@@ -158,7 +158,7 @@ export function SearchSelect<Id extends string | number = number>({
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => choose(row)}
       >
-        <span aria-hidden="true" className="inline-block w-3 text-center">
+        <span aria-hidden="true" className="inline-block w-3 shrink-0 text-center">
           {selected ? '✓' : ''}
         </span>
         {row.name}
@@ -194,7 +194,7 @@ export function SearchSelect<Id extends string | number = number>({
       <PopoverContent
         align="start"
         aria-label={ariaLabel}
-        className="w-64 min-w-[var(--radix-popover-trigger-width)] p-0"
+        className="w-80 max-w-[var(--radix-popover-content-available-width)] min-w-[var(--radix-popover-trigger-width)] p-0"
       >
         <div className="p-1">
           <SearchInput
@@ -238,7 +238,7 @@ export function SearchSelect<Id extends string | number = number>({
           id={listId}
           role="listbox"
           aria-label={ariaLabel}
-          className="max-h-64 overflow-y-auto p-1"
+          className="max-h-[min(24rem,calc(var(--radix-popover-content-available-height)-4rem))] overflow-y-auto p-1"
         >
           {segments.map((segment, at) =>
             segment.group === undefined ? (
@@ -247,7 +247,7 @@ export function SearchSelect<Id extends string | number = number>({
               <div key={segment.group} role="group" aria-labelledby={`${listId}-group-${at}`}>
                 <div
                   id={`${listId}-group-${at}`}
-                  className={cx(eyebrowClassName, 'px-2 pt-2 pb-1')}
+                  className={cx(eyebrowClassName, 'pt-2 pr-2 pb-1 pl-7')}
                 >
                   {segment.group}
                 </div>
