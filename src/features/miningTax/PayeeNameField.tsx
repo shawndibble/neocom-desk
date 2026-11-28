@@ -13,6 +13,7 @@ import {
   type PayeeEntityMatch,
 } from './payeeEntitySearch';
 import type { PayeeEntityKind } from './payees';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const SEARCH_ENDPOINTS = ['getCharacterSearch'] as const;
 export function PayeeNameField({
@@ -92,7 +93,7 @@ export function PayeeNameField({
       combo.reset();
       return;
     }
-    if (e.key === 'Enter') {
+    if (isEnterCommit(e)) {
       const picked = combo.highlight === null ? undefined : shown[combo.highlight];
       if (open && picked) {
         e.preventDefault();

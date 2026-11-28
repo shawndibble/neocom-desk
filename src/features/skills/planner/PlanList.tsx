@@ -22,6 +22,7 @@ import { formatCountdown } from '@/lib/duration';
 import { formatLocalDate } from '@/lib/localDate';
 import { useTimeZone } from '@/lib/timeFormat';
 import { useFocusAfterCommit } from '@/lib/useFocusAfterCommit';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 export interface PlanRowStats {
   totalSeconds: number;
@@ -110,7 +111,7 @@ function PlanRow({
           onChange={(e) => setDraftName(e.target.value)}
           onBlur={commitRename}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
+            if (isEnterCommit(e)) {
               e.preventDefault();
               endRename(true);
             }

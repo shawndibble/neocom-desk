@@ -15,6 +15,7 @@ import { parseLocalizedNumber } from '@/engine/numbers/parseLocalizedNumber';
 import { cx } from '@/lib/cx';
 import { PledgeBar } from './PledgeBar';
 import { formatQuantity } from './requestFormat';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 function parseDelivered(text: string, max: number): number | null {
   const value = parseLocalizedNumber(text) === 0 ? 0 : parseQuantity(text);
@@ -120,7 +121,7 @@ export function PledgeRow({
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && parsed !== null && !busy) onPledge(parsed);
+              if (isEnterCommit(e) && parsed !== null && !busy) onPledge(parsed);
             }}
           />
           <NeedsConnection>
@@ -165,7 +166,7 @@ export function PledgeRow({
             value={deliveredText}
             onChange={(e) => setDeliveredText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && deliveredAmount !== null && !busy)
+              if (isEnterCommit(e) && deliveredAmount !== null && !busy)
                 onSaveDelivered(deliveredAmount);
             }}
           />

@@ -13,6 +13,7 @@ import { textActionClassName } from '@/components/ui/textActionClassName';
 import { cx } from '@/lib/cx';
 import { useCombobox } from '@/lib/useCombobox';
 import { listShipTypes, searchShips, type ShipType } from './ownShip';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 export interface OwnShipPickerProps {
   typeId: number | null;
@@ -70,7 +71,7 @@ export function OwnShipPicker({ typeId, autoTypeId, onChange }: OwnShipPickerPro
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (combo.handleNavKey(event)) return;
-    if (event.key === 'Enter' && open) {
+    if (isEnterCommit(event) && open) {
       event.preventDefault();
       choose(matches[combo.highlight ?? 0]);
     } else if (event.key === 'Escape') {

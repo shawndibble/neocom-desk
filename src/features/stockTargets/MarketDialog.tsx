@@ -14,6 +14,7 @@ import { rankedSearch } from '@/lib/rankedSearch';
 import { loadNpcStations } from '@/sde/loadMarketSde';
 import type { NpcStationEntry } from '@/sde/marketTypes';
 import { loadListedAtMarket, loadSellLocations, type SellLocation } from './stockTargetsData';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const SEARCH_SCOPE = ESI_REGISTRY.getCharacterSearch.scope;
 const STATION_LIMIT = 20;
@@ -141,7 +142,7 @@ function MarketPlacePicker({
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (combo.handleNavKey(event)) {
       setOpen(true);
-    } else if (event.key === 'Enter' && active !== null) {
+    } else if (isEnterCommit(event) && active !== null) {
       event.preventDefault();
       choose(options[active]);
     } else if (event.key === 'Escape' && open) {

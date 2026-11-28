@@ -7,12 +7,10 @@ export type ReleaseComparison = 'different' | 'same' | 'unknown';
 export async function fetchLatestRelease(
   timeoutMs: number = RELEASE_FETCH_TIMEOUT_MS
 ): Promise<string | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(`${import.meta.env.BASE_URL}${RELEASE_FILE}`, {
       cache: 'no-store',
-      signal: controller.signal,
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) return null;
     const body: unknown = await response.json();
@@ -20,8 +18,6 @@ export async function fetchLatestRelease(
     return typeof release === 'string' && release ? release : null;
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 

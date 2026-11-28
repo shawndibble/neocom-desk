@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 import { useTranslation } from 'react-i18next';
 import { Button, TextInput, Field, Fields } from '@/components/ui';
 import { CharacterAvatar } from '@/components/ui/CharacterAvatar';
@@ -57,8 +58,7 @@ export function MemberCombobox({ members, query, onQuery, onPick, inputRef }: Me
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       setActive(Math.max(0, current - 1));
-    } else if (event.key === 'Enter') {
-      if (event.nativeEvent.isComposing) return;
+    } else if (isEnterCommit(event)) {
       event.preventDefault();
       const row = rows[current];
       if (row && pickable(row)) onPick(row);

@@ -15,6 +15,7 @@ import {
   rowInteractiveClassName,
   type ControlSize,
 } from './controlStyles';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 export interface SearchSelectOption<Id extends string | number = number> {
   readonly id: Id;
@@ -126,7 +127,7 @@ export function SearchSelect<Id extends string | number = number>({
     if (COMBOBOX_NAV_KEYS.includes(event.key)) {
       event.preventDefault();
       setHighlight(moveHighlight(event.key as ComboboxNavKey, highlight, rows.length));
-    } else if (event.key === 'Enter' && highlight !== null && rows[highlight]) {
+    } else if (isEnterCommit(event) && highlight !== null && rows[highlight]) {
       event.preventDefault();
       choose(rows[highlight]);
     }

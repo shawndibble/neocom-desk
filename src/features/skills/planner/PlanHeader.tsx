@@ -9,6 +9,7 @@ import { formatCompactNumber } from '@/lib/compactNumber';
 import type { PlanProgress } from '@/engine/skills/planProgress';
 import { MIN_MEANINGFUL_SAVINGS_SECONDS, type OptimizationBadge } from './planHeaderStats';
 import type { WhatIfVerdict } from './whatIfImplants';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const WHAT_IF_TONE: Record<WhatIfVerdict['kind'], StatChipTone> = {
   saves: 'success',
@@ -78,7 +79,7 @@ export function PlanHeader({
             onChange={(e) => setDraftName(e.target.value)}
             onBlur={commitName}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') e.currentTarget.blur();
+              if (isEnterCommit(e)) e.currentTarget.blur();
               if (e.key === 'Escape') {
                 setDraftName(null);
               }

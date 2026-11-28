@@ -28,6 +28,7 @@ import {
   withPercent,
 } from './pagePricePercents';
 import { isValidPricePercent } from './pricePercent';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 export type HubPickKind = 'hub' | 'scope';
 
@@ -183,7 +184,7 @@ function PercentRow({ area, side }: { area: PageHubArea; side: PriceSide }) {
           }}
           onBlur={commit}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') commit();
+            if (isEnterCommit(event)) commit();
           }}
         />
         <span aria-hidden="true" className="text-sm text-text-dim">

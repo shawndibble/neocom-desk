@@ -24,6 +24,7 @@ import {
   searchStructures,
   type SurveyPlace,
 } from './surveyPlaces';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const SEARCH_SCOPE = ESI_REGISTRY.getCharacterSearch.scope;
 
@@ -153,7 +154,7 @@ export function SurveyLocationPicker({
     if (combo.handleNavKey(event)) {
       setOpen(true);
       setHeldEnter(null);
-    } else if (event.key === 'Enter') {
+    } else if (isEnterCommit(event)) {
       const place = enterPick();
       if (active === null && searching && query !== null) {
         event.preventDefault();

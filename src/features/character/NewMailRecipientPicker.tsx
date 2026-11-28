@@ -21,6 +21,7 @@ import {
 import { loadMailingLists } from './mail';
 import { RecipientAvatar } from './RecipientAvatar';
 import { MIN_RECIPIENT_SEARCH_LENGTH, searchTypedMailRecipients } from './mailRecipientSearch';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const MAX_QUICK_PICKS = 8;
 const SEARCH_ENDPOINTS = ['getCharacterSearch'] as const;
@@ -142,7 +143,7 @@ export function NewMailRecipientPicker({
       }
       return;
     }
-    if (e.key === 'Enter') {
+    if (isEnterCommit(e)) {
       e.preventDefault();
       if (combo.highlight !== null && candidates[combo.highlight])
         pick(candidates[combo.highlight]);

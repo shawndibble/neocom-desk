@@ -17,6 +17,7 @@ import { TRADE_HUBS } from '@/market/hubs';
 import { HAULING_CATEGORY_OPTIONS } from './haulingCategories';
 import { HAUL_MODES, type HaulMode } from './haulingData';
 import { ANY_HUB, type HaulingHubChoice } from './haulingHubs';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 export function HubField({
   label,
@@ -106,7 +107,7 @@ export function IskCapField({
         }}
         onBlur={settle}
         onKeyDown={(event) => {
-          if (event.key === 'Enter') settle();
+          if (isEnterCommit(event)) settle();
         }}
       />
       {hint !== undefined && (

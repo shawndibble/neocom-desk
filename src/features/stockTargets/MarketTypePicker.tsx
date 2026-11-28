@@ -7,6 +7,7 @@ import { useCombobox } from '@/lib/useCombobox';
 import { useRetryableLoad } from '@/lib/useRetryableLoad';
 import { loadMarketTypes } from '@/sde/loadMarketSde';
 import type { MarketTypeEntry } from '@/sde/marketTypes';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const SEARCH_LIMIT = 8;
 
@@ -84,7 +85,7 @@ export function MarketTypePicker({
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (combo.handleNavKey(event)) return;
-    if (event.key === 'Enter' && open) {
+    if (isEnterCommit(event) && open) {
       event.preventDefault();
       choose(matches[combo.highlight ?? 0]);
     } else if (event.key === 'Escape' && open) {

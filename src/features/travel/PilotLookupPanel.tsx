@@ -50,6 +50,7 @@ import { DscanShareControl, PilotListView } from './PilotListView';
 import { PilotProfileView } from './PilotProfileView';
 import { useSharedDscanSeed } from './sharedDscanSeed';
 import type { TravelTabProps } from './travelTab';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const PILOT_PARAMS = { pilot: optionalIdParam() };
 const SEARCH_ENDPOINTS = ['getCharacterSearch'] as const;
@@ -270,7 +271,7 @@ function PilotSearch({
       combo.reset();
       return;
     }
-    if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+    if (isEnterCommit(e) && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
       const picked = combo.highlight === null ? undefined : shown[combo.highlight];
       if (open && picked) {
         e.preventDefault();

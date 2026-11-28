@@ -29,6 +29,7 @@ import { stockCsvColumns } from './stockCsv';
 import { TableActionsMenu } from '@/components/ui/TableExport';
 import { useTableExport } from '@/components/ui/useTableExport';
 import { STOCK_COLUMN_IDS, useVisibleStockColumns, type StockColumnId } from './stockColumns';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 function TargetCell({
   row,
@@ -94,7 +95,7 @@ function TargetCell({
             commit(false);
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') commit();
+            if (isEnterCommit(e)) commit();
             if (e.key === 'Escape') {
               e.stopPropagation();
               close();

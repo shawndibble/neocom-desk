@@ -26,6 +26,7 @@ import {
   useSkillComparisons,
   type SavedComparison,
 } from '../comparisons';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 interface SavedComparisonRowProps {
   comparison: SavedComparison;
@@ -75,7 +76,7 @@ function SavedComparisonRow({
           onChange={(e) => setDraftName(e.target.value)}
           onBlur={commitRename}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
+            if (isEnterCommit(e)) {
               e.preventDefault();
               endRename(true);
             }

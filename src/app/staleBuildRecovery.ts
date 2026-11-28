@@ -46,19 +46,15 @@ export async function purgeStaleBuildCaches(): Promise<void> {
 }
 
 async function probeNetwork(): Promise<boolean> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
   try {
     const res = await fetch(`${import.meta.env.BASE_URL}sw.js`, {
       method: 'HEAD',
       cache: 'no-store',
-      signal: controller.signal,
+      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
     });
     return res.ok;
   } catch {
     return false;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
