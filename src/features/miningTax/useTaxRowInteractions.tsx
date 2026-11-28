@@ -36,10 +36,7 @@ export function useTaxRowInteractions(
   );
 
   const rowClassName = (dr: DisplayRow) =>
-    cx(
-      dr.status === 'paid' && 'text-text-dim',
-      expandedCombined.has(dr.key) && 'sm:[&>td]:align-top'
-    );
+    cx(expandedCombined.has(dr.key) && 'sm:[&>td]:align-top');
 
   const rowProps: TaxRowProps = {
     rowClassName,
