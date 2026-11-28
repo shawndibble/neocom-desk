@@ -38,7 +38,7 @@ export function buildMaterialsColumns({
     {
       id: 'material',
       header: t('industry.material'),
-      headerCellClassName: 'max-[78.125rem]:w-40',
+      headerCellClassName: 'max-xl:w-40',
       sortValue: (material) => nameFor(material.typeID),
       render: (material) => renderName(material, true),
     },
@@ -90,8 +90,8 @@ export function buildMaterialsColumns({
       id: 'volume',
       header: t('industry.volume'),
       align: 'right',
-      className: 'tabular-nums max-[78.125rem]:hidden',
-      headerCellClassName: 'w-24 max-[78.125rem]:hidden',
+      className: 'tabular-nums',
+      headerCellClassName: 'w-24',
       sortValue: (material) =>
         material.subBuilds.length > 0 ? undefined : (rowVolume(material, volumeFor) ?? undefined),
       render: (material) => {
