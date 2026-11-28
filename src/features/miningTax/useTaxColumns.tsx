@@ -279,7 +279,7 @@ export function useTaxColumns({
               : dr.status === 'outstanding'
                 ? 'text-isk-neg'
                 : dr.status === 'paid' || dr.status === 'dismissed' || dr.status === 'tracked'
-                  ? 'text-text-dim font-normal'
+                  ? 'font-normal'
                   : undefined,
         render: (dr) =>
           dr.corp?.kind === 'row' && dr.corp.view.state === 'conflict' ? (

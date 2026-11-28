@@ -265,11 +265,7 @@ function usePersonalColumns(withSelect: boolean): DataTableColumn<PersonalRow>[]
       className: 'whitespace-nowrap',
       cardCorner: true,
       cellClassName: (row) =>
-        owesNow(row)
-          ? 'text-isk-neg'
-          : settled(row)
-            ? 'text-text-dim font-normal'
-            : 'text-text-dim',
+        owesNow(row) ? 'text-isk-neg' : settled(row) ? 'font-normal' : 'text-text-dim',
       render: (row) => (row.tax === null ? '—' : `${isk(row.tax)} ISK`),
       sortValue: (row) => row.tax ?? undefined,
     },
