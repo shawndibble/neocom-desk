@@ -367,7 +367,6 @@ export function PersonalF({ detail, diff }: { detail?: boolean; diff?: boolean }
     ],
     source: 'sorted-rows',
   });
-  const rowClassName = (row: PersonalRow) => cx(settled(row) && 'text-text-dim');
   return (
     <div className="mx-auto max-w-page space-y-4 px-4 py-4">
       <PageHeader
@@ -463,7 +462,6 @@ export function PersonalF({ detail, diff }: { detail?: boolean; diff?: boolean }
                 sort={sort}
                 onSortChange={(next) => next && setSort(next)}
                 stackLayout="dense"
-                rowClassName={rowClassName}
                 onRowClick={() => {}}
                 selectedRowKey={detail ? BILLED.id : null}
               />
@@ -486,7 +484,6 @@ export function PersonalF({ detail, diff }: { detail?: boolean; diff?: boolean }
               sort={historySort}
               onSortChange={(next) => next && setHistorySort(next)}
               stackLayout="dense"
-              rowClassName={rowClassName}
               onRowClick={() => {}}
               groupBy={{
                 key: (row) => row.date.slice(0, 7),

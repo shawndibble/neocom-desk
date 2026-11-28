@@ -1,5 +1,4 @@
 import { useCallback, useState, type ReactElement } from 'react';
-import { cx } from '@/lib/cx';
 import type { DisplayRow } from '@/features/miningTax/groupRows';
 import { TaxRowMenu } from '@/features/miningTax/TaxRowMenu';
 import type { TaxDialogActions } from '@/features/miningTax/useTaxDialogs';
@@ -36,7 +35,7 @@ export function useTaxRowInteractions(
   );
 
   const rowClassName = (dr: DisplayRow) =>
-    cx(expandedCombined.has(dr.key) && 'sm:[&>td]:align-top');
+    expandedCombined.has(dr.key) ? 'sm:[&>td]:align-top' : '';
 
   const rowProps: TaxRowProps = {
     rowClassName,
