@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { calculate } from '@eveshipfit/dogma-engine';
+import { seenBuffs } from '@/engine/fittings/commandBursts';
 import { fittingToDogmaFit } from '@/engine/fittings/fitMapper';
 import { mutaplasmidLookup, type MutaplasmidLookup } from '@/engine/fittings/mutaplasmids';
 import type { MutaplasmidData } from '@/sde/types';
@@ -1378,6 +1379,43 @@ describe('dogma engine integration (real WASM + real pinned SDE)', () => {
     expect(trained).toContain(3315);
     const untrained = sourcesUnder(new Map([[3300, 5]]));
     expect(untrained).not.toContain(3315);
+  });
+
+  it('takes in a burst typed from the game, signed as the game signs it, strongest of each buff landing', () => {
+    const fit = fittingToDogmaFit(
+      {
+        name: 'Rifter',
+        shipTypeId: RIFTER,
+        modules: [{ slot: 'medium', slotIndex: 0, typeId: AFTERBURNER_1MN_II, state: 'active' }],
+        drones: [],
+        cargo: [],
+      },
+      buildAllVProfile([...SUPPORT_SKILL_IDS])
+    );
+    const alone = calculate(fit);
+    const typed = calculate(
+      withIncoming(fit, {
+        buffs: seenBuffs([
+          { buffId: 22, percent: 20 },
+          { buffId: 10, percent: 25 },
+        ]),
+        effects: [],
+      })
+    );
+    const ship = (c: typeof alone, id: number) => c.ship.attributes.get(id)!.value;
+    expect(ship(typed, 37)).toBeGreaterThan(ship(alone, 37));
+    expect(ship(typed, 271)).toBeCloseTo(ship(alone, 271) * 0.75, 4);
+
+    const both = calculate(
+      withIncoming(fit, {
+        buffs: [
+          { id: 22, value: 10 },
+          { id: 22, value: 30 },
+        ],
+        effects: [],
+      })
+    );
+    expect(both.buffs).toEqual([expect.objectContaining({ id: 22, value: 30 })]);
   });
 
   it('takes in what another Fitting projects: its web, its remote reps, its command burst', () => {

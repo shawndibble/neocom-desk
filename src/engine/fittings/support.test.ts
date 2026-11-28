@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { SUPPORT_ATTRIBUTE as A, extractSupport } from './support';
+import {
+  SUPPORT_ATTRIBUTE as A,
+  extractSupport,
+  supportTimesShips,
+  type SupportRow,
+} from './support';
 
 function attrs(entries: Record<number, number>) {
   return new Map(Object.entries(entries).map(([id, value]) => [Number(id), { value }]));
@@ -270,5 +275,28 @@ describe('extractSupport', () => {
     ]);
     expect(support.rows).toEqual([]);
     expect(support.remoteRepair).toEqual({ shield: 0, armor: 0, hull: 0 });
+  });
+});
+
+describe('supportTimesShips', () => {
+  const row = (kind: SupportRow['kind'], amount: number) => ({
+    kind,
+    typeId: 1,
+    count: 3,
+    amount,
+    optimal: 1,
+    falloff: 0,
+    effects: [],
+  });
+
+  it('adds up what sums, ship by ship, and counts every module', () => {
+    expect(supportTimesShips(row('remoteShield', 648), 2)).toMatchObject({
+      count: 6,
+      amount: 1296,
+    });
+  });
+
+  it('keeps a strength that does not add up, like a web', () => {
+    expect(supportTimesShips(row('web', 60), 2)).toMatchObject({ count: 6, amount: 60 });
   });
 });

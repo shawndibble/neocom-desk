@@ -1141,7 +1141,9 @@
         "subtitle": "The conditions every figure on this page assumes",
         "overheated": "overheated",
         "projected_one": "{{count}} ship projected",
-        "projected_other": "{{count}} ships projected"
+        "projected_other": "{{count}} ships projected",
+        "seen_one": "{{count}} burst typed",
+        "seen_other": "{{count}} bursts typed"
       },
       "layerHp": "{{hp}} HP",
       "rahRow": "Reactive Armor Hardener",
@@ -2406,7 +2408,56 @@
       "remove": "Stop projecting {{name}}",
       "failed": "Couldn't work out what {{name}} projects.",
       "meta_one": "{{count}} ship",
-      "meta_other": "{{count}} ships"
+      "meta_other": "{{count}} ships",
+      "metaBursts_one": "{{count}} burst",
+      "metaBursts_other": "{{count}} bursts",
+      "ships": "Ships",
+      "expand": "What {{name}} projects",
+      "buffs_one": "{{count}} burst buff",
+      "buffs_other": "{{count}} burst buffs",
+      "buffValue": "{{value}}%",
+      "notUsedBy": "Not used: {{name}} gives {{value}}%",
+      "notUsed": "Not used: a stronger one lands",
+      "seen": {
+        "title": "Bursts seen in game",
+        "pick": "Burst",
+        "pickPlaceholder": "Pick a burst…",
+        "percent": "Strength, %",
+        "add": "Add",
+        "remove": "Remove {{name}}",
+        "edit": "Strength of {{name}}",
+        "you": "a burst you typed",
+        "hint": "Type the % on the buff icon in game. It already counts the booster's skills.",
+        "kind": {
+          "shield": "Shield",
+          "armor": "Armor",
+          "skirmish": "Skirmish",
+          "information": "Information",
+          "mining": "Mining",
+          "expedition": "Expedition"
+        }
+      },
+      "group": {
+        "label": "Effect group",
+        "none": "None",
+        "menu": "Effect group {{name}}",
+        "notSaved": "Not saved",
+        "saveAs": "Save as group",
+        "changed": "Changed since you saved it",
+        "undo": "Undo",
+        "save": "Save changes",
+        "rename": "Rename",
+        "saveAsNew": "Save as new group",
+        "delete": "Delete",
+        "deleted": "Deleted \"{{name}}\".",
+        "name": "Name",
+        "renameTitle": "Rename effect group",
+        "saveButton": "Save",
+        "renameButton": "Rename",
+        "cancel": "Cancel",
+        "saveNote": "Saves the ships, their counts and the bursts you typed. Use it on any fitting.",
+        "missing": "Couldn't load {{names}} from this group."
+      }
     },
     "mode": {
       "label": "Tactical mode",

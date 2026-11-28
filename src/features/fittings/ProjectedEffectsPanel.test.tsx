@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@/i18n';
 import { db } from '@/db';
@@ -7,8 +7,21 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 
 const outgoing = vi.hoisted(() => ({
   computeOutgoing: vi.fn(async () => ({
-    buffs: [],
-    effects: [{ typeId: 26913, effectId: -86, attributes: { [-45]: 42.5 } }],
+    projection: {
+      buffs: [{ id: 10, value: -25.9 }],
+      effects: [{ typeId: 26913, effectId: -86, attributes: { [-45]: 42.5 } }],
+    },
+    support: [
+      {
+        kind: 'remoteShield',
+        typeId: 3608,
+        count: 1,
+        amount: 42.5,
+        optimal: 30000,
+        falloff: 0,
+        effects: [],
+      },
+    ],
   })),
 }));
 const inGame = vi.hoisted(() => ({ data: [] as unknown[] }));
@@ -36,10 +49,16 @@ vi.mock('@/engine/fittings/fittingShare', () => ({
 }));
 
 const { ProjectedEffectsPanel } = await import('./ProjectedEffectsPanel');
-const { useProjectedSources, useStatsConditions } = await import('./statsConditions');
+const { NOTHING_PROJECTED, useProjectedSources, useStatsConditions } =
+  await import('./statsConditions');
+const { useEffectGroups } = await import('./effectGroupsSetting');
+
+const typeName = (typeId: number) => (typeId === 3608 ? 'Large Remote Shield Booster II' : '?');
 
 beforeEach(async () => {
   await db.fittings.clear();
+  await db.settings.clear();
+  useEffectGroups.setState({ value: [], hydrated: false });
   await db.fittings.put({
     id: 'logi',
     characterId: 7,
@@ -52,13 +71,20 @@ beforeEach(async () => {
 
 afterEach(() => {
   inGame.data = [];
-  useProjectedSources.setState({ sources: [] });
+  useProjectedSources.setState(NOTHING_PROJECTED);
   useActiveCharacter.setState({ activeCharacterId: null });
 });
 
 function Conditions() {
   const conditions = useStatsConditions();
-  return <output>{conditions.projected ? conditions.projected.effects.length : 'none'}</output>;
+  const projected = conditions.projected;
+  return (
+    <output>
+      {projected
+        ? `${projected.effects.length} ${projected.buffs.map((b) => `${b.id}:${b.value}`).join(',')}`
+        : 'none'}
+    </output>
+  );
 }
 
 describe('ProjectedEffectsPanel', () => {
@@ -66,7 +92,7 @@ describe('ProjectedEffectsPanel', () => {
     const user = userEvent.setup();
     render(
       <>
-        <ProjectedEffectsPanel />
+        <ProjectedEffectsPanel typeName={typeName} />
         <Conditions />
       </>
     );
@@ -75,11 +101,11 @@ describe('ProjectedEffectsPanel', () => {
     await user.click(await screen.findByRole('combobox', { name: 'Project a fitting' }));
     await user.click(await screen.findByRole('option', { name: 'Logi Caracal' }));
     expect(await screen.findByText('Logi Caracal')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('1');
+    expect(screen.getByRole('status')).toHaveTextContent('1 10:-25.9');
 
     await user.click(screen.getByRole('button', { name: 'One more Logi Caracal' }));
     expect(screen.getByText('2 ships')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('2');
+    expect(screen.getByRole('status')).toHaveTextContent('2 10:-25.9');
 
     await user.click(screen.getByRole('button', { name: 'Stop projecting Logi Caracal' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('none'));
@@ -88,7 +114,7 @@ describe('ProjectedEffectsPanel', () => {
   it('projects an In-game fitting too', async () => {
     const user = userEvent.setup();
     inGame.data = [{ fitting_id: 9, name: 'Game Logi', ship_type_id: 621, items: [] }];
-    render(<ProjectedEffectsPanel />);
+    render(<ProjectedEffectsPanel typeName={typeName} />);
 
     await user.click(await screen.findByRole('combobox', { name: 'Project a fitting' }));
     await user.click(await screen.findByRole('option', { name: 'Game Logi' }));
@@ -97,11 +123,123 @@ describe('ProjectedEffectsPanel', () => {
 
   it('says a Character is needed when there are no saved fittings to project', () => {
     useActiveCharacter.setState({ activeCharacterId: null });
-    render(<ProjectedEffectsPanel />);
+    render(<ProjectedEffectsPanel typeName={typeName} />);
     expect(
       screen.getByText(
         'Save fittings to My Fittings, or grant In-game Fittings access, to project them onto this one.'
       )
     ).toBeInTheDocument();
+  });
+  it('shows what each fitting lands, times its ships', async () => {
+    const user = userEvent.setup();
+    render(<ProjectedEffectsPanel typeName={typeName} />);
+    await user.click(await screen.findByRole('combobox', { name: 'Project a fitting' }));
+    await user.click(await screen.findByRole('option', { name: 'Logi Caracal' }));
+
+    const rowElement = (await screen.findByText('Logi Caracal')).closest('li')!;
+    const row = within(rowElement);
+    expect(row.getByText('Shield Resistance Bonus')).toBeInTheDocument();
+    expect(row.getByText('25.9%')).toBeInTheDocument();
+    expect(row.getByText(/Large Remote Shield Booster II/)).toBeInTheDocument();
+    expect(row.getByText('42.5 HP/s shield')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'One more Logi Caracal' }));
+    expect(row.getByText('85.0 HP/s shield')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'What Logi Caracal projects' }));
+    expect(row.queryByText('Shield Resistance Bonus')).not.toBeInTheDocument();
+    expect(rowElement).toHaveTextContent(/1 burst buff.*2 modules/);
+  });
+
+  it('takes a burst typed from the game into the stats, and marks it when a stronger one lands', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <>
+        <ProjectedEffectsPanel typeName={typeName} />
+        <Conditions />
+      </>
+    );
+    await user.click(screen.getByRole('combobox', { name: 'Burst' }));
+    await user.click(
+      await screen.findByRole('option', { name: 'AB/MWD module speed increase bonus' })
+    );
+    const add = screen.getByRole('button', { name: 'Add' });
+    expect(add).toBeDisabled();
+    await user.type(screen.getByRole('textbox', { name: 'Strength, %' }), '22.4');
+    await user.click(add);
+    expect(screen.getByRole('status')).toHaveTextContent('22:22.4');
+
+    rerender(
+      <>
+        <ProjectedEffectsPanel typeName={typeName} landedBuffs={[{ id: 22, value: 30 }]} />
+        <Conditions />
+      </>
+    );
+    expect(screen.getByText('Not used: a stronger one lands')).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remove AB/MWD module speed increase bonus' })
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('none');
+  });
+
+  it('saves the set as an effect group, sees a change, and deletes it with Undo', async () => {
+    const user = userEvent.setup();
+    render(<ProjectedEffectsPanel typeName={typeName} />);
+    await user.click(await screen.findByRole('combobox', { name: 'Project a fitting' }));
+    await user.click(await screen.findByRole('option', { name: 'Logi Caracal' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Save as group' }));
+    const save = screen.getByRole('button', { name: 'Save' });
+    expect(save).toBeDisabled();
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Logi wing');
+    await user.click(save);
+    expect(await screen.findByRole('combobox', { name: 'Effect group' })).toHaveTextContent(
+      'Logi wing'
+    );
+    await waitFor(async () =>
+      expect((await db.settings.get('fittings.effectGroups'))?.value).toHaveLength(1)
+    );
+
+    await user.click(screen.getByRole('button', { name: 'One more Logi Caracal' }));
+    expect(screen.getByText('Changed since you saved it')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.queryByText('Changed since you saved it')).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'More actions for Effect group Logi wing' })
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    expect((await screen.findAllByText('Deleted "Logi wing".')).length).toBeGreaterThan(0);
+    expect(screen.getByRole('combobox', { name: 'Effect group' })).toHaveTextContent('None');
+    expect(screen.getByText('2 ships')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByRole('combobox', { name: 'Effect group' })).toHaveTextContent('Logi wing');
+  });
+
+  it('loads a saved group, naming a fitting it cannot find', async () => {
+    const user = userEvent.setup();
+    useEffectGroups.setState({
+      hydrated: true,
+      value: [
+        {
+          id: 'g1',
+          name: 'Home fleet',
+          fittings: [
+            { id: 'logi', name: 'Logi Caracal', count: 3 },
+            { id: 'gone', name: 'Old Booster', count: 1 },
+          ],
+          seen: [{ buffId: 22, percent: 20 }],
+        },
+      ],
+    });
+    render(<ProjectedEffectsPanel typeName={typeName} />);
+    await user.click(screen.getByRole('combobox', { name: 'Effect group' }));
+    await user.click(await screen.findByRole('option', { name: 'Home fleet' }));
+
+    expect(await screen.findByText('3 ships')).toBeInTheDocument();
+    expect(screen.getByText('AB/MWD module speed increase bonus')).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load Old Booster from this group.")).toBeInTheDocument();
   });
 });

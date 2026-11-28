@@ -442,6 +442,7 @@ here — they go one per file in `docs/context/decisions/`.
   or lapsed-Omega clone; active alone understates a level just finished.
   The skill-gate marker deliberately stays on the raw active level.
   Used for PI, industry job time and fees, job slots and clone jump cooldown.
+- **Effect group**: A named set of **Projected effects** — the Fittings projected, how many ships of each, and the bursts typed in from the game — saved on this device and loaded onto any Fitting from the Situation panel. Written in full: a bare "group" collides with **Build Group** and **Market Group**.
 - **EIV (Estimated Item Value)**: The SCC's reference price for the materials
   a manufacturing job consumes, at ME0 quantities. Used only to size the
   **Job Fee** — it is not what the materials actually cost to buy.

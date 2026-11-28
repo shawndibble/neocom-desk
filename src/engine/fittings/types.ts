@@ -258,6 +258,7 @@ export interface FittingStats {
   explore: ExploreStats;
   moduleFigures: ModuleFigures;
   fleetSupport: FleetSupportStats;
+  landedBuffs: { id: number; value: number }[];
   fighters: FighterStats;
   sensor: SensorStats;
   holds: HoldStats;

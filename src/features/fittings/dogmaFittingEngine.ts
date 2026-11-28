@@ -18,6 +18,7 @@ import {
 } from './dogmaEngineLoader';
 import { classifyRuleBreaks, type CandidateRack } from '@/engine/fittings/candidates';
 import type { PlanEntry } from '@/engine/types';
+import { extractSupport, type SupportRow } from '@/engine/fittings/support';
 import { loadTypeEffects, loadTypes } from '@/sde/loadSde';
 import { racksWithSlots } from '@/engine/fittings/hullFitKey';
 import { fittingToDogmaFit } from '@/engine/fittings/fitMapper';
@@ -202,12 +203,19 @@ function attributeRecord(
   return values instanceof Map ? Object.fromEntries(values) : { ...values };
 }
 
-export async function computeOutgoing(
-  fitting: Fitting,
-  profile: PilotProfile
-): Promise<ProjectedEffects> {
+export interface Outgoing {
+  projection: ProjectedEffects;
+  support: SupportRow[];
+}
+
+export async function computeOutgoing(fitting: Fitting, profile: PilotProfile): Promise<Outgoing> {
   await loadDogmaEngine();
-  return toProjectedEffects(calculate(toDogmaFit(fitting, profile)).outgoing);
+  const dogmaFit = toDogmaFit(fitting, profile);
+  const calculation = calculate(dogmaFit);
+  return {
+    projection: toProjectedEffects(calculation.outgoing),
+    support: extractSupport(dogmaFit.items, calculation.items).rows,
+  };
 }
 
 export function toProjectedEffects(outgoing: Projection | undefined): ProjectedEffects {

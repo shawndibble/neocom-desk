@@ -25,6 +25,7 @@ export function neutralExtendedStats(): Pick<
   | 'explore'
   | 'moduleFigures'
   | 'fleetSupport'
+  | 'landedBuffs'
   | 'fighters'
   | 'sensor'
   | 'holds'
@@ -47,6 +48,7 @@ export function neutralExtendedStats(): Pick<
     explore: NO_EXPLORE,
     moduleFigures: NO_MODULE_FIGURES,
     fleetSupport: { bursts: [], compressors: [], core: null },
+    landedBuffs: [],
     support: {
       rows: [],
       remoteRepair: { shield: 0, armor: 0, hull: 0 },
