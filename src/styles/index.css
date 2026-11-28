@@ -1717,6 +1717,13 @@
     overflow: hidden;
   }
 
+  /* Recharts positions its tooltip absolutely with no z-index, so any later
+     positioned element (a relative IskAmount in the stats below a chart)
+     paints over it. Same layer as the Tooltip primitive (z-50). */
+  .recharts-tooltip-wrapper {
+    z-index: 50;
+  }
+
   :root {
     color-scheme: dark;
     /* A viewport-bounded scroller (useViewportBoundedHeight) shrinking can
