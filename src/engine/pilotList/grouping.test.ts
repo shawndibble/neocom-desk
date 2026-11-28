@@ -25,21 +25,17 @@ const row = (over: Partial<GroupableRow> = {}): GroupableRow => ({
 
 describe('groupOf', () => {
   it('puts a red or orange contact first, whatever they have killed', () => {
-    const orange = { band: 'orange', value: -5, via: 'corporation' } as const;
+    const orange = { band: 'orange' } as const;
     expect(groupOf(row({ standing: orange, activity: summary({ nullsec: 3 }) }), 'highsec')).toBe(
       'marked'
     );
-    expect(groupOf(row({ standing: { ...orange, band: 'red', value: -10 } }), 'highsec')).toBe(
-      'marked'
-    );
+    expect(groupOf(row({ standing: { band: 'red' } }), 'highsec')).toBe('marked');
   });
 
   it('puts your corporation or alliance, and blue contacts, in friendly', () => {
     expect(groupOf(row({ ownOrganization: 'corporation' }), 'highsec')).toBe('friendly');
     expect(groupOf(row({ ownOrganization: 'alliance' }), 'highsec')).toBe('friendly');
-    expect(
-      groupOf(row({ standing: { band: 'blue', value: 5, via: 'character' } }), 'highsec')
-    ).toBe('friendly');
+    expect(groupOf(row({ standing: { band: 'blue' } }), 'highsec')).toBe('friendly');
   });
 
   it('lets your own organisation outrank a red contact on the same pilot', () => {
@@ -47,7 +43,7 @@ describe('groupOf', () => {
       groupOf(
         row({
           ownOrganization: 'corporation',
-          standing: { band: 'red', value: -10, via: 'character' },
+          standing: { band: 'red' },
         }),
         'highsec'
       )
@@ -55,9 +51,7 @@ describe('groupOf', () => {
   });
 
   it('keeps a neutral contact in the activity groups', () => {
-    expect(
-      groupOf(row({ standing: { band: 'neutral', value: 0, via: 'corporation' } }), 'highsec')
-    ).toBe('quiet');
+    expect(groupOf(row({ standing: { band: 'neutral' } }), 'highsec')).toBe('quiet');
   });
 
   it('splits the rest by kills in the space you are in', () => {
@@ -75,7 +69,10 @@ describe('groupOf', () => {
     expect(groupOf(row({ activity: null }), 'highsec')).toBe('pending');
     expect(
       groupOf(
-        row({ activity: null, standing: { band: 'red', value: -10, via: 'character' } }),
+        row({
+          activity: null,
+          standing: { band: 'red' },
+        }),
         'highsec'
       )
     ).toBe('marked');

@@ -22,7 +22,7 @@ const AFFILIATIONS = new Map<number, CharacterAffiliation>([
   [1, { character_id: 1, corporation_id: 500, alliance_id: 600 }],
   [2, { character_id: 2, corporation_id: 700 }],
 ]);
-const NO_INDEX = buildContactStandingIndex([]);
+const NO_INDEX = buildContactStandingIndex({ personal: [] });
 
 describe('contactAffiliationRow', () => {
   it('reports where a player contact is now', () => {
@@ -71,7 +71,7 @@ describe('contactAffiliationRow', () => {
   });
 
   it('surfaces a corp entry of yours that also covers the pilot', () => {
-    const index = buildContactStandingIndex([contact(500, 'corporation', -10)]);
+    const index = buildContactStandingIndex({ personal: [contact(500, 'corporation', -10)] });
 
     expect(contactAffiliationRow(PILOT, AFFILIATIONS, {}, index).alsoVia).toMatchObject({
       standing: -10,
@@ -80,7 +80,7 @@ describe('contactAffiliationRow', () => {
   });
 
   it('falls back to an alliance entry when the corp is not one of yours', () => {
-    const index = buildContactStandingIndex([contact(600, 'alliance', -5)]);
+    const index = buildContactStandingIndex({ personal: [contact(600, 'alliance', -5)] });
 
     expect(contactAffiliationRow(PILOT, AFFILIATIONS, {}, index).alsoVia).toMatchObject({
       standing: -5,
@@ -88,8 +88,18 @@ describe('contactAffiliationRow', () => {
     });
   });
 
+  it("surfaces your corporation's entry on the pilot's corp", () => {
+    const index = buildContactStandingIndex({ corporation: [contact(500, 'corporation', 5)] });
+
+    expect(contactAffiliationRow(PILOT, AFFILIATIONS, {}, index).alsoVia).toMatchObject({
+      standing: 5,
+      source: 'corporation',
+      owner: 'corporation',
+    });
+  });
+
   it('never reports the pilot’s own entry as a second source', () => {
-    const index = buildContactStandingIndex([PILOT]);
+    const index = buildContactStandingIndex({ personal: [PILOT] });
 
     expect(contactAffiliationRow(PILOT, AFFILIATIONS, {}, index).alsoVia).toBeNull();
   });

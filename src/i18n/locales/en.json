@@ -12828,6 +12828,20 @@
       "faction": "faction"
     },
     "standingSummaryOwn": "Your contact: {{tier}} standing ({{value}})",
+    "standingSummaryOrg": {
+      "corporation": "{{tier}} standing ({{value}}) — your corporation's entry on {{target}}",
+      "alliance": "{{tier}} standing ({{value}}) — your alliance's entry on {{target}}"
+    },
+    "target": {
+      "character": "this pilot",
+      "corporation": "their corporation",
+      "alliance": "their alliance",
+      "faction": "their faction"
+    },
+    "setBy": {
+      "corporation": "{{target}}, set by your corporation",
+      "alliance": "{{target}}, set by your alliance"
+    },
     "standingSummaryInherited": "{{tier}} standing ({{value}}) — your entry on their {{source}}, not on them",
     "tabContacts": "Contacts",
     "tabAcrossCharacters": "Across characters",
@@ -15079,7 +15093,7 @@
     },
     "characterDetails": {
       "label": "Character details",
-      "caption": "Implants, clones, location, contacts, standings and loyalty."
+      "caption": "Implants, clones, location, contacts (yours, your corporation's and your alliance's), standings and loyalty."
     },
     "fittings": {
       "label": "Fittings",
@@ -17462,11 +17476,6 @@
         "own": {
           "corporation": "Your corporation",
           "alliance": "Your alliance"
-        },
-        "via": {
-          "character": "this pilot",
-          "corporation": "their corporation",
-          "alliance": "their alliance"
         },
         "hereLabel": "Last known system",
         "hereLabelPicked": "System",

@@ -1,6 +1,6 @@
 import { securityBand } from '@/engine/securityStatus';
 import type { KillSpace, KillSummary } from './killActivity';
-import type { ContactStanding } from './standing';
+import type { StandingBand } from '@/engine/standings';
 
 export type PilotGroupId = 'marked' | 'here' | 'elsewhere' | 'quiet' | 'pending' | 'friendly';
 
@@ -14,7 +14,7 @@ export const PILOT_GROUP_ORDER: readonly PilotGroupId[] = [
 ];
 
 export interface GroupableRow {
-  standing: ContactStanding | null;
+  standing: { band: StandingBand } | null;
   ownOrganization: 'corporation' | 'alliance' | null;
   activity: KillSummary | null;
 }

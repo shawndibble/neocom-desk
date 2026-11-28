@@ -1,6 +1,9 @@
 import type { CachedResult } from '@/esi/cache';
 import type { CharacterAffiliation, Contract } from '@/esi/endpoints';
-import type { ContactStandingIndex } from '@/features/character/contactStandings';
+import {
+  NO_STANDING_INDEX,
+  type ContactStandingIndex,
+} from '@/features/character/contactStandings';
 import type { NameCategory } from '@/features/character/names';
 import { NO_AFFILIATIONS, NO_NAMES } from '@/lib/emptyCollections';
 import type { AllContractsSnapshot } from './allContractsSnapshot';
@@ -9,7 +12,6 @@ import type { CorpContractsSnapshot } from './corpContractsSnapshot';
 
 export type ContractsHistorySource = 'current' | 'all' | 'corporation';
 
-const NO_STANDING_INDEX: ContactStandingIndex = new Map();
 const NO_CATEGORIES: ReadonlyMap<number, NameCategory> = new Map();
 
 export interface ContractsHistoryView {

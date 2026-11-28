@@ -130,6 +130,8 @@ export async function installEsiMock(page: Page): Promise<void> {
     }
     if (path === `/corporations/${CORPORATION_ID}`) return json(CORPORATION_INFO);
     if (path === `/alliances/${ALLIANCE_ID}`) return json(ALLIANCE_INFO);
+    if (path === `/corporations/${CORPORATION_ID}/contacts`) return json([]);
+    if (path === `/alliances/${ALLIANCE_ID}/contacts`) return json([]);
     if (path === '/markets/prices') return json(MARKET_PRICES);
     if (/^\/markets\/\d+\/history\/?$/.test(path)) return json([]);
     if (/^\/markets\/\d+\/types\/?$/.test(path)) {

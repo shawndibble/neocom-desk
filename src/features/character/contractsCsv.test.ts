@@ -150,7 +150,7 @@ describe('contractsCsvColumns', () => {
       selfId: 999,
       locationName: (id) => (id === 60003760 ? 'Jita IV - Moon 4' : null),
       buybackFor: () => 'Quote A',
-      standingFor: () => ({ standing: 5, inherited: false }) as never,
+      standingFor: () => ({ standing: 5, source: 'character', owner: 'personal' }) as never,
     });
     const at = (header: string, c: Contract) => columns.find((x) => x.header === header)!.value(c);
     const courier = contract({ type: 'courier', start_location_id: 60003760, end_location_id: 5 });

@@ -5,7 +5,14 @@ import type { EffectiveStanding } from './contactStandings';
 export function standingLabel(t: Translate, standing: EffectiveStanding | null): string | null {
   if (standing === null) return null;
   const tier = t(`contacts.tier.${standingTier(standing.standing)}`);
-  return standing.inherited
+  if (standing.owner !== 'personal') {
+    return t(`contacts.standingSummaryOrg.${standing.owner}`, {
+      tier,
+      value: standing.standing,
+      target: t(`contacts.target.${standing.source}`),
+    });
+  }
+  return standing.source !== 'character'
     ? t('contacts.standingSummaryInherited', {
         tier,
         value: standing.standing,

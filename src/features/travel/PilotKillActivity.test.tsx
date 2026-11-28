@@ -9,9 +9,10 @@ vi.mock('@/lib/zkillboard', () => ({ fetchPilotKillHistory: mocks.fetchPilotKill
 vi.mock('@/features/character/typeNames', () => ({
   loadTypeNames: () => Promise.resolve(new Map([[22456, 'Sabre']])),
 }));
-vi.mock('./pilotListData', () => ({
-  loadViewerContext: () =>
-    Promise.resolve({ contacts: new Map(), corporationId: null, allianceId: null }),
+vi.mock('@/features/character/contactStandings', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/character/contactStandings')>()),
+  loadViewerStandings: () =>
+    Promise.resolve({ index: new Map(), corporationId: null, allianceId: null }),
 }));
 vi.mock('@/stores/activeCharacter', () => ({
   useActiveCharacter: (select: (state: { activeCharacterId: number }) => unknown) =>

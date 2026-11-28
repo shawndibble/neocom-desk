@@ -432,6 +432,16 @@ export const ESI_REGISTRY = {
     scope: 'esi-characters.read_contacts.v1',
     group: 'characterDetails',
   },
+  getCorporationContacts: {
+    route: '/corporations/{corporation_id}/contacts',
+    scope: 'esi-corporations.read_contacts.v1',
+    group: 'characterDetails',
+  },
+  getAllianceContacts: {
+    route: '/alliances/{alliance_id}/contacts',
+    scope: 'esi-alliances.read_contacts.v1',
+    group: 'characterDetails',
+  },
   getCharacterLoyaltyPoints: {
     route: '/characters/{character_id}/loyalty/points',
     scope: 'esi-characters.read_loyalty.v1',

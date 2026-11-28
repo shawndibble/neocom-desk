@@ -6,14 +6,13 @@ import {
   type CorporationGroup,
   type OrgSection,
 } from '@/engine/pilotList/orgGroups';
-import type { ContactStanding } from '@/engine/pilotList/standing';
 import type { ThreatLevel } from '@/engine/pilotList/threatVerdict';
 import { AllianceLink, CorporationLink } from '@/features/entities';
 import { allianceLogoUrl, corporationLogoUrl } from '@/lib/eveImages';
 import { cx } from '@/lib/cx';
 import { useIsPhone } from '@/lib/useIsPhone';
 import type { PilotListRow } from './pilotListData';
-import { PilotStandingTag } from './PilotStandingTag';
+import { StandingTag } from '@/features/character/StandingTag';
 
 type Threat = ThreatLevel | 'pending' | null;
 
@@ -98,8 +97,8 @@ function OrgSectionView({
   const name = section.name ?? t('travel.pilot.list.org.unnamed', { id: section.id });
   const shown = !isPhone || open;
   const standing =
-    standingVia(section.rows, 'alliance') ??
-    (section.kind === 'corporation' ? standingVia(section.rows, 'corporation') : null);
+    section.rows[0]?.allianceStanding ??
+    (section.kind === 'corporation' ? (section.rows[0]?.corporationStanding ?? null) : null);
   return (
     <section className="space-y-2">
       <h3
@@ -129,7 +128,7 @@ function OrgSectionView({
             </AllianceLink>
           </span>
         )}
-        {standing !== null && <PilotStandingTag standing={standing} />}
+        <StandingTag standing={standing} />
         <Counts rows={section.rows} threatOf={threatOf} />
       </h3>
       {shown &&
@@ -162,25 +161,18 @@ function CorporationView({
 }) {
   const { t } = useTranslation();
   const name = corporation.name ?? t('travel.pilot.list.org.unnamed', { id: corporation.id });
-  const standing = standingVia(corporation.rows, 'corporation');
+  const standing = corporation.rows[0]?.corporationStanding ?? null;
   return (
     <div className="space-y-1.5">
       <h4 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-text">
         <OrgLogo kind="corporation" id={corporation.id} size="sm" />
         <CorporationLink id={corporation.id}>{name}</CorporationLink>
-        {standing !== null && <PilotStandingTag standing={standing} />}
+        <StandingTag standing={standing} />
         <Counts rows={corporation.rows} threatOf={threatOf} />
       </h4>
       {renderRows(name, corporation.rows, false)}
     </div>
   );
-}
-
-function standingVia(
-  rows: readonly PilotListRow[],
-  via: ContactStanding['via']
-): ContactStanding | null {
-  return rows.find((row) => row.standing?.via === via)?.standing ?? null;
 }
 
 function Counts({

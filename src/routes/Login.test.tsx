@@ -35,6 +35,8 @@ const READ_ONLY_PHRASES: Record<string, string> = {
   'esi-characters.read_contacts.v1': 'contacts',
   'esi-characters.read_loyalty.v1': 'loyalty points',
   'esi-characters.read_standings.v1': 'standings',
+  'esi-corporations.read_contacts.v1': 'corporation contacts',
+  'esi-alliances.read_contacts.v1': 'alliance contacts',
   'esi-location.read_location.v1': 'current location',
   'esi-location.read_ship_type.v1': 'the ship you are flying',
   'esi-fittings.read_fittings.v1': 'in-game fittings',
