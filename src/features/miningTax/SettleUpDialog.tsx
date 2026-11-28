@@ -214,7 +214,7 @@ export function SettleUpDialog({
       )}
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         {record && (
-          <div className="min-w-0 flex-1 basis-36">
+          <div className="flex-auto">
             <SettleSentOnAndMethod
               paidOn={paidOn}
               onPaidOn={setPaidOn}
@@ -280,16 +280,6 @@ export function SettleUpDialog({
       footer={footer}
     >
       <div className="space-y-3 text-sm">
-        <OreArrivalNotice
-          entries={rows.map((r) => ({
-            characterId: r.assignment.characterId,
-            date: r.assignment.date,
-            solarSystemId: r.assignment.solarSystemId,
-            typeIds: r.assignment.oreLines.map((line) => line.typeId),
-          }))}
-          checking={arrivalCheck?.checking ?? false}
-          pullStartedAt={arrivalCheck?.pullStartedAt ?? null}
-        />
         {payers.length > 1 && payer !== null && (
           <div className="space-y-1">
             <p id={fromId} className={SETTLE_FIELD_LABEL}>
@@ -324,16 +314,31 @@ export function SettleUpDialog({
           </div>
         )}
 
-        <div className="flex justify-end empty:hidden">
-          <PayeeOpenInEveButton
-            name={payeeName}
-            entityId={first?.payeeEntityId}
-            payeeId={first?.payeeId}
-            fromCharacter={
-              payer === null || payerName === undefined ? undefined : { id: payer, name: payerName }
-            }
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 empty:hidden">
+          <OreArrivalNotice
+            entries={rows.map((r) => ({
+              characterId: r.assignment.characterId,
+              date: r.assignment.date,
+              solarSystemId: r.assignment.solarSystemId,
+              typeIds: r.assignment.oreLines.map((line) => line.typeId),
+            }))}
+            checking={arrivalCheck?.checking ?? false}
+            pullStartedAt={arrivalCheck?.pullStartedAt ?? null}
           />
+          <div className="ml-auto empty:hidden">
+            <PayeeOpenInEveButton
+              name={payeeName}
+              entityId={first?.payeeEntityId}
+              payeeId={first?.payeeId}
+              fromCharacter={
+                payer === null || payerName === undefined
+                  ? undefined
+                  : { id: payer, name: payerName }
+              }
+            />
+          </div>
         </div>
+
         <DividedList>
           {copyRow('to', t('miningTax.settleUp.toLabel'), payeeName, payeeName)}
           {toAccount}
