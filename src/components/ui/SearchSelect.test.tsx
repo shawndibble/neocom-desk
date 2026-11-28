@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SearchSelect, type SearchSelectShortcut } from './SearchSelect';
 
@@ -208,6 +208,9 @@ describe('SearchSelect shortcut', () => {
     expect(screen.getAllByText('Unavailable')).toHaveLength(2);
     expect(onSelect).not.toHaveBeenCalled();
   });
+});
+
+describe('SearchSelect groups', () => {
   it('heads each group, keeps the group order, filters within them and picks a text id', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -232,7 +235,9 @@ describe('SearchSelect shortcut', () => {
       'Zealot',
       'Logi Scimitar',
     ]);
-    expect(screen.getByText('Mine')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Mine' })).getAllByRole('option')).toHaveLength(
+      2
+    );
 
     await user.type(screen.getByRole('combobox', { name: 'Search fittings…' }), 'logi');
     expect(screen.queryByText('Mine')).not.toBeInTheDocument();

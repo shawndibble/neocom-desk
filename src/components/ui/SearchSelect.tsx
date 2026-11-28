@@ -1,11 +1,12 @@
 import { LiveNote } from '@/components/ui/LiveStatus';
-import { Fragment, useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { cx } from '@/lib/cx';
 import { COARSE_POINTER_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { COMBOBOX_NAV_KEYS, moveHighlight, type ComboboxNavKey } from '@/lib/comboboxNav';
 import { LiveStatus } from './LiveStatus';
 import { Popover, PopoverContent, PopoverTrigger } from './Popover';
 import { SearchInput } from './SearchInput';
+import { eyebrowClassName } from './eyebrowClassName';
 import * as Icon from './icons';
 import {
   activeOptionClassName,
@@ -131,6 +132,40 @@ export function SearchSelect<Id extends string | number = number>({
     }
   }
 
+  const segments = rows.reduce<{ group?: string; items: { row: Row<Id>; index: number }[] }[]>(
+    (all, row, index) => {
+      const last = all.at(-1);
+      if (last && last.group === row.group) last.items.push({ row, index });
+      else all.push({ group: row.group, items: [{ row, index }] });
+      return all;
+    },
+    []
+  );
+
+  const option = ({ row, index }: { row: Row<Id>; index: number }) => {
+    const selected = row.id === value;
+    return (
+      <div
+        key={row.id ?? 'all'}
+        id={`${listId}-${index}`}
+        role="option"
+        aria-selected={selected}
+        className={cx(
+          'flex cursor-pointer items-center gap-2 rounded-xs px-2 py-1.5 text-sm',
+          rowInteractiveClassName,
+          index === highlight && `bg-panel-2 ${activeOptionClassName}`
+        )}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => choose(row)}
+      >
+        <span aria-hidden="true" className="inline-block w-3 text-center">
+          {selected ? '✓' : ''}
+        </span>
+        {row.name}
+      </div>
+    );
+  };
+
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
@@ -205,39 +240,21 @@ export function SearchSelect<Id extends string | number = number>({
           aria-label={ariaLabel}
           className="max-h-64 overflow-y-auto p-1"
         >
-          {rows.map((row, index) => {
-            const selected = row.id === value;
-            const heading = row.group !== undefined && row.group !== rows[index - 1]?.group;
-            return (
-              <Fragment key={row.id ?? 'all'}>
-                {heading && (
-                  <div
-                    role="presentation"
-                    className="px-2 pt-2 pb-1 text-xs font-semibold text-text-dim first:pt-1"
-                  >
-                    {row.group}
-                  </div>
-                )}
+          {segments.map((segment, at) =>
+            segment.group === undefined ? (
+              segment.items.map(option)
+            ) : (
+              <div key={segment.group} role="group" aria-labelledby={`${listId}-group-${at}`}>
                 <div
-                  id={`${listId}-${index}`}
-                  role="option"
-                  aria-selected={selected}
-                  className={cx(
-                    'flex cursor-pointer items-center gap-2 rounded-xs px-2 py-1.5 text-sm',
-                    rowInteractiveClassName,
-                    index === highlight && `bg-panel-2 ${activeOptionClassName}`
-                  )}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => choose(row)}
+                  id={`${listId}-group-${at}`}
+                  className={cx(eyebrowClassName, 'px-2 pt-2 pb-1')}
                 >
-                  <span aria-hidden="true" className="inline-block w-3 text-center">
-                    {selected ? '✓' : ''}
-                  </span>
-                  {row.name}
+                  {segment.group}
                 </div>
-              </Fragment>
-            );
-          })}
+                {segment.items.map(option)}
+              </div>
+            )
+          )}
           {matches.length === 0 && (
             <p aria-hidden="true" className="px-2 py-1.5 text-sm text-text-dim">
               {noResultsLabel}

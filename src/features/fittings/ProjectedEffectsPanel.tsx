@@ -44,9 +44,13 @@ export function ProjectedEffectsPanel({
   const loading = useRef(0);
   const choices = useFittingChoices(characterId);
   const isFree = (choice: { id: string }) => !sources.some((source) => source.id === choice.id);
+  const inGroup = (group: string) => (choice: { id: string; name: string }) => ({
+    ...choice,
+    group,
+  });
   const options = [
-    ...choices.saved.filter(isFree).map((c) => ({ ...c, group: t('fittings.myFittings.title') })),
-    ...choices.inGame.filter(isFree).map((c) => ({ ...c, group: t('fittings.start.tabInGame') })),
+    ...choices.saved.filter(isFree).map(inGroup(t('fittings.myFittings.title'))),
+    ...choices.inGame.filter(isFree).map(inGroup(t('fittings.start.tabInGame'))),
   ];
   const buffSources = [
     ...sources.map((source) => ({ name: source.name, buffs: source.projection.buffs })),

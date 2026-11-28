@@ -11,7 +11,7 @@ import {
 } from '@/engine/fittings/commandBursts';
 import { InlinePercent } from '@/features/refining/InlinePercent';
 import { StatGroup, StatNote, StatRowContent, StatRows } from './StatFacts';
-import { STAT_DETAIL, STAT_NOT_USED, statRowClassName } from './statKit';
+import { STAT_NOT_USED, statRowClassName } from './statKit';
 
 const MIN_PERCENT = 0.01;
 const MAX_PERCENT = MAX_SEEN_PERCENT - MIN_PERCENT;
@@ -50,6 +50,7 @@ export function SeenBurstsSection({
                 <StatRowContent
                   inline
                   name={<span className={lost ? STAT_NOT_USED : undefined}>{name}</span>}
+                  detail={lost}
                   action={
                     <IconButton
                       variant="plain"
@@ -77,7 +78,6 @@ export function SeenBurstsSection({
                     />
                   }
                 />
-                {lost && <span className={STAT_DETAIL}>{lost}</span>}
               </li>
             );
           })}
