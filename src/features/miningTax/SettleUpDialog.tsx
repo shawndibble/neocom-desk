@@ -314,7 +314,7 @@ export function SettleUpDialog({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 empty:hidden">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 empty:hidden">
           <OreArrivalNotice
             entries={rows.map((r) => ({
               characterId: r.assignment.characterId,
@@ -325,20 +325,16 @@ export function SettleUpDialog({
             checking={arrivalCheck?.checking ?? false}
             pullStartedAt={arrivalCheck?.pullStartedAt ?? null}
           />
-          <div className="ml-auto empty:hidden">
-            <PayeeOpenInEveButton
-              name={payeeName}
-              entityId={first?.payeeEntityId}
-              payeeId={first?.payeeId}
-              fromCharacter={
-                payer === null || payerName === undefined
-                  ? undefined
-                  : { id: payer, name: payerName }
-              }
-            />
-          </div>
+          <PayeeOpenInEveButton
+            className="ml-auto"
+            name={payeeName}
+            entityId={first?.payeeEntityId}
+            payeeId={first?.payeeId}
+            fromCharacter={
+              payer === null || payerName === undefined ? undefined : { id: payer, name: payerName }
+            }
+          />
         </div>
-
         <DividedList>
           {copyRow('to', t('miningTax.settleUp.toLabel'), payeeName, payeeName)}
           {toAccount}
