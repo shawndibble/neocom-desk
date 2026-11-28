@@ -90,8 +90,8 @@ export function buildMaterialsColumns({
       id: 'volume',
       header: t('industry.volume'),
       align: 'right',
-      className: 'tabular-nums',
-      headerCellClassName: 'w-24',
+      className: 'tabular-nums max-[78.125rem]:hidden',
+      headerCellClassName: 'w-24 max-[78.125rem]:hidden',
       sortValue: (material) =>
         material.subBuilds.length > 0 ? undefined : (rowVolume(material, volumeFor) ?? undefined),
       render: (material) => {

@@ -52,7 +52,7 @@ export function CharacterIdentity({
       <p
         className={cx(
           'flex min-w-0 text-xs text-text-dim',
-          wrapping ? 'flex-wrap' : 'whitespace-nowrap'
+          wrapping ? 'flex-wrap gap-y-1' : 'whitespace-nowrap'
         )}
       >
         {publicInfo?.corporationName && publicInfo.corporationId !== undefined ? (
