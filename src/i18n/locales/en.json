@@ -2417,7 +2417,7 @@
       "buffs_other": "{{count}} burst buffs",
       "buffValue": "{{value}}%",
       "notUsedBy": "Not used: {{name}} gives {{value}}%",
-      "notUsed": "Not used: a stronger one lands",
+      "notUsed": "Not used: a stronger {{value}}% lands",
       "seen": {
         "title": "Bursts seen in game",
         "pick": "Burst",
@@ -2442,12 +2442,12 @@
         "none": "None",
         "menu": "Effect group {{name}}",
         "notSaved": "Not saved",
-        "saveAs": "Save as group",
+        "saveAs": "Save as effect group",
         "changed": "Changed since you saved it",
         "undo": "Undo",
         "save": "Save changes",
         "rename": "Rename",
-        "saveAsNew": "Save as new group",
+        "saveAsNew": "Save as new effect group",
         "delete": "Delete",
         "deleted": "Deleted \"{{name}}\".",
         "name": "Name",
@@ -2456,7 +2456,7 @@
         "renameButton": "Rename",
         "cancel": "Cancel",
         "saveNote": "Saves the ships, their counts and the bursts you typed. Use it on any fitting.",
-        "missing": "Couldn't load {{names}} from this group."
+        "missing": "Couldn't load {{names}} from this effect group. Saving keeps them in it."
       }
     },
     "mode": {

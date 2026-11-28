@@ -16,7 +16,12 @@ import {
 } from '@/components/ui';
 import { DialogFooter } from '@/components/ui/DialogFooter';
 import type { SeenBurst } from '@/engine/fittings/commandBursts';
-import { matchesEffectGroup, type EffectGroup } from '@/engine/fittings/effectGroups';
+import {
+  MAX_EFFECT_GROUP_NAME,
+  matchesEffectGroup,
+  type EffectGroup,
+  type EffectGroupFitting,
+} from '@/engine/fittings/effectGroups';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { useEffectGroups } from './effectGroupsSetting';
 import { STAT_DETAIL } from './statKit';
@@ -30,12 +35,14 @@ export function EffectGroupBar({
   sources,
   seen,
   groupId,
+  kept,
   onLoad,
   onSaved,
 }: {
   sources: readonly ProjectedSource[];
   seen: readonly SeenBurst[];
   groupId: string | null;
+  kept: readonly EffectGroupFitting[];
   onLoad: (group: EffectGroup | null) => void;
   onSaved: (groupId: string | null) => void;
 }) {
@@ -44,21 +51,21 @@ export function EffectGroupBar({
   const setGroups = useEffectGroups((s) => s.setValue);
   const hydrated = useHydratedStore(useEffectGroups);
   const [naming, setNaming] = useState<Naming | null>(null);
-  const [deleted, setDeleted] = useState<EffectGroup | null>(null);
+  const [deleted, setDeleted] = useState<{ group: EffectGroup; index: number } | null>(null);
   const group = groups.find((g) => g.id === groupId) ?? null;
-  const contents = () => ({
-    fittings: sources.map(({ id, name, count }) => ({ id, name, count })),
-    seen: [...seen],
-  });
+  const fittings = [...sources.map(({ id, name, count }) => ({ id, name, count })), ...kept];
+  const contents = () => ({ fittings, seen: [...seen] });
   const anything = sources.length > 0 || seen.length > 0;
   if (!hydrated || (groups.length === 0 && !anything && !deleted)) return null;
 
-  const store = (next: EffectGroup) =>
+  const store = (next: EffectGroup) => {
+    const current = useEffectGroups.getState().value;
     void setGroups(
-      groups.some((g) => g.id === next.id)
-        ? groups.map((g) => (g.id === next.id ? next : g))
-        : [...groups, next]
+      current.some((g) => g.id === next.id)
+        ? current.map((g) => (g.id === next.id ? next : g))
+        : [...current, next]
     );
+  };
 
   function saveNamed(name: string) {
     if (naming?.kind === 'rename') store({ ...naming.group, name });
@@ -71,18 +78,20 @@ export function EffectGroupBar({
   }
 
   function remove(target: EffectGroup) {
-    void setGroups(groups.filter((g) => g.id !== target.id));
+    const current = useEffectGroups.getState().value;
+    setDeleted({ group: target, index: current.findIndex((g) => g.id === target.id) });
+    void setGroups(current.filter((g) => g.id !== target.id));
     onSaved(null);
-    setDeleted(target);
   }
 
-  function undoDelete(target: EffectGroup) {
-    void setGroups([...useEffectGroups.getState().value, target]);
-    onSaved(target.id);
+  function undoDelete({ group: target, index }: { group: EffectGroup; index: number }) {
+    const current = useEffectGroups.getState().value;
+    void setGroups([...current.slice(0, index), target, ...current.slice(index)]);
+    if (groupId === null) onSaved(target.id);
     setDeleted(null);
   }
 
-  const changed = group !== null && !matchesEffectGroup(group, sources, seen);
+  const changed = group !== null && !matchesEffectGroup(group, fittings, seen);
   const picker = (
     <Select
       value={group?.id ?? NONE}
@@ -169,7 +178,7 @@ export function EffectGroupBar({
       )}
       {deleted && (
         <Toast
-          message={t('fittings.projected.group.deleted', { name: deleted.name })}
+          message={t('fittings.projected.group.deleted', { name: deleted.group.name })}
           instance={deleted}
           undo={{ label: t('fittings.projected.group.undo'), onUndo: () => undoDelete(deleted) }}
           onClose={() => setDeleted(null)}
@@ -224,7 +233,7 @@ function GroupNameDialog({
           <TextInput
             autoFocus
             value={name}
-            maxLength={80}
+            maxLength={MAX_EFFECT_GROUP_NAME}
             onChange={(event) => setName(event.target.value)}
             className="w-full"
           />

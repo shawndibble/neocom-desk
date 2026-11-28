@@ -8,26 +8,24 @@ import { supportTimesShips } from '@/engine/fittings/support';
 import { MAX_PROJECTED_SHIPS } from '@/engine/fittings/effectGroups';
 import { fixed1 } from '@/lib/fixedFormat';
 import { StatRowContent } from './StatFacts';
-import { STAT_DETAIL, joinDetail, statRowClassName } from './statKit';
+import { STAT_DETAIL, STAT_NOT_USED, joinDetail, statRowClassName } from './statKit';
 import type { ProjectedSource } from './statsConditions';
 import { supportAmountText } from './supportText';
 
-export interface EffectLine {
+interface EffectLine {
   key: string;
   name: string;
   figure: string;
   notUsed?: string;
 }
 
-export function EffectLines({ lines }: { lines: readonly EffectLine[] }) {
+function EffectLines({ lines }: { lines: readonly EffectLine[] }) {
   return (
     <ul className="mt-1 ml-4 border-l border-line pl-3 text-xs">
       {lines.map((line) => (
         <li key={line.key} className="flex items-start justify-between gap-3 py-0.5">
           <span className="min-w-0 flex-1">
-            <span className={line.notUsed ? 'text-text-dim line-through' : undefined}>
-              {line.name}
-            </span>
+            <span className={line.notUsed ? STAT_NOT_USED : undefined}>{line.name}</span>
             {line.notUsed && <span className={`block ${STAT_DETAIL}`}>{line.notUsed}</span>}
           </span>
           <span className={`shrink-0 tabular-nums ${line.notUsed ? 'text-text-dim' : ''}`}>
@@ -48,7 +46,7 @@ export function ProjectedSourceRow({
 }: {
   source: ProjectedSource;
   typeName: (typeId: number) => string;
-  notUsed: (buffId: number, value: number) => string | undefined;
+  notUsed: (buffId: number, strength: number) => string | undefined;
   onCount: (count: number) => void;
   onRemove: () => void;
 }) {
@@ -64,7 +62,7 @@ export function ProjectedSourceRow({
       key: `buff:${buff.id}`,
       name: buff.name,
       figure: t('fittings.projected.buffValue', { value: fixed1(Math.abs(buff.value)) }),
-      notUsed: notUsed(buff.id, buff.value),
+      notUsed: notUsed(buff.id, Math.abs(buff.value)),
     })),
     ...support.map((row, index) => ({
       key: `support:${row.kind}:${row.typeId}:${index}`,
@@ -106,7 +104,6 @@ export function ProjectedSourceRow({
           <IconButton
             variant="plain"
             size="sm"
-            tone="danger"
             icon={<Icon.Close />}
             label={t('fittings.projected.remove', { name: source.name })}
             onClick={onRemove}

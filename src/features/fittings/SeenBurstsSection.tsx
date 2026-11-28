@@ -16,17 +16,17 @@ import * as Icon from '@/components/ui/icons';
 import {
   BURST_BUFFS,
   BURST_KINDS,
+  MAX_SEEN_PERCENT,
   burstBuff,
   parseSeenPercent,
-  seenBuffs,
   type SeenBurst,
 } from '@/engine/fittings/commandBursts';
 import { InlinePercent } from '@/features/refining/InlinePercent';
 import { StatGroup, StatNote, StatRowContent, StatRows } from './StatFacts';
-import { statRowClassName } from './statKit';
+import { STAT_NOT_USED, statRowClassName } from './statKit';
 
-const MIN_PERCENT = 0.1;
-const MAX_PERCENT = 999;
+const MIN_PERCENT = 0.01;
+const MAX_PERCENT = MAX_SEEN_PERCENT - 1;
 
 export function SeenBurstsSection({
   seen,
@@ -35,14 +35,13 @@ export function SeenBurstsSection({
 }: {
   seen: readonly SeenBurst[];
   onChange: (seen: SeenBurst[]) => void;
-  notUsed: (buffId: number, value: number) => string | undefined;
+  notUsed: (buffId: number, strength: number) => string | undefined;
 }) {
   const { t } = useTranslation();
   const [buffId, setBuffId] = useState<string>('');
   const [percentText, setPercentText] = useState('');
   const percent = parseSeenPercent(percentText);
   const free = BURST_BUFFS.filter((buff) => !seen.some((s) => s.buffId === buff.id));
-  const values = new Map(seenBuffs(seen).map((buff) => [buff.id, buff.value]));
 
   function add() {
     if (!buffId || percent === null) return;
@@ -57,19 +56,16 @@ export function SeenBurstsSection({
         <StatRows>
           {seen.map((entry) => {
             const name = burstBuff(entry.buffId)?.name ?? String(entry.buffId);
-            const lost = notUsed(entry.buffId, values.get(entry.buffId) ?? 0);
+            const lost = notUsed(entry.buffId, entry.percent);
             return (
               <li key={entry.buffId} className={statRowClassName()}>
                 <StatRowContent
-                  name={
-                    <span className={lost ? 'text-text-dim line-through' : undefined}>{name}</span>
-                  }
+                  name={<span className={lost ? STAT_NOT_USED : undefined}>{name}</span>}
                   detail={lost}
                   action={
                     <IconButton
                       variant="plain"
                       size="sm"
-                      tone="danger"
                       icon={<Icon.Close />}
                       label={t('fittings.projected.seen.remove', { name })}
                       onClick={() => onChange(seen.filter((s) => s.buffId !== entry.buffId))}

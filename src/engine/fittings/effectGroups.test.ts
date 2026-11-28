@@ -29,6 +29,18 @@ describe('parseEffectGroups', () => {
       ])
     ).toEqual([group]);
   });
+  it('drops a burst stronger than the game can show, a repeat, and an over-long name', () => {
+    expect(
+      parseEffectGroups([
+        {
+          ...group,
+          fittings: [...group.fittings, { id: 'saved:1', name: 'Claymore again', count: 1 }],
+          seen: [...group.seen, { buffId: 22, percent: 30 }, { buffId: 10, percent: 1e6 }],
+        },
+        { ...group, id: 'g2', name: 'x'.repeat(81) },
+      ])
+    ).toEqual([group]);
+  });
 });
 
 describe('matchesEffectGroup', () => {

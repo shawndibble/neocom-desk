@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Select,
@@ -9,13 +9,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui';
-import { seenBuffs, type BuffValue } from '@/engine/fittings/commandBursts';
+import { buffWinner, seenBuffs, type BuffValue } from '@/engine/fittings/commandBursts';
 import { MAX_PROJECTED_SHIPS, type EffectGroup } from '@/engine/fittings/effectGroups';
 import { applyImplantBasis, defaultImplantBasis } from '@/engine/fittings/implantBasis';
 import { buildAllVProfile } from '@/engine/fittings/pilotProfile';
+import { clamp } from '@/engine/math';
 import type { Fitting } from '@/engine/fittings/types';
 import { fixed1 } from '@/lib/fixedFormat';
-import type { Translate } from '@/lib/translate';
 import { loadSkills } from '@/sde/loadSde';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { computeOutgoing } from './dogmaFittingEngine';
@@ -26,33 +26,10 @@ import { StatGroup, StatNote, StatRows } from './StatFacts';
 import { useProjectedSources, type ProjectedSource } from './statsConditions';
 import { useFittingChoices } from './useFittingChoices';
 
-const SAME_STRENGTH = 0.05;
-
 async function projectionOf(id: string, name: string, fitting: Fitting): Promise<ProjectedSource> {
   const allV = buildAllVProfile((await loadSkills()).map((skill) => skill.typeID));
   const pilot = applyImplantBasis(allV, fitting.implantSet, defaultImplantBasis(fitting));
   return { id, name, count: 1, ...(await computeOutgoing(fitting, pilot)) };
-}
-
-function notUsedBy(
-  t: Translate,
-  landed: readonly BuffValue[] | undefined,
-  sources: readonly ProjectedSource[],
-  typed: readonly BuffValue[]
-) {
-  const same = (a: number, b: number) => Math.abs(Math.abs(a) - Math.abs(b)) < SAME_STRENGTH;
-  return (buffId: number, value: number): string | undefined => {
-    const won = landed?.find((buff) => buff.id === buffId);
-    if (!won || Math.abs(won.value) <= Math.abs(value) + SAME_STRENGTH) return undefined;
-    const has = (buffs: readonly BuffValue[]) =>
-      buffs.some((buff) => buff.id === buffId && same(buff.value, won.value));
-    const name =
-      sources.find((source) => has(source.projection.buffs))?.name ??
-      (has(typed) ? t('fittings.projected.seen.you') : null);
-    return name
-      ? t('fittings.projected.notUsedBy', { name, value: fixed1(Math.abs(won.value)) })
-      : t('fittings.projected.notUsed');
-  };
 }
 
 export function ProjectedEffectsPanel({
@@ -67,10 +44,12 @@ export function ProjectedEffectsPanel({
   const sources = useProjectedSources((state) => state.sources);
   const seen = useProjectedSources((state) => state.seen);
   const groupId = useProjectedSources((state) => state.groupId);
+  const kept = useProjectedSources((state) => state.kept);
   const setSources = useProjectedSources((state) => state.setSources);
   const setSeen = useProjectedSources((state) => state.setSeen);
   const setGroupId = useProjectedSources((state) => state.setGroupId);
   const [failed, setFailed] = useState<string | null>(null);
+  const loading = useRef(0);
   const choices = useFittingChoices(characterId);
   const isFree = (choice: { id: string }) => !sources.some((source) => source.id === choice.id);
   const groups = [
@@ -86,51 +65,64 @@ export function ProjectedEffectsPanel({
     },
   ].filter((group) => group.options.length > 0);
   const label = t('fittings.projected.add');
-  const notUsed = notUsedBy(t, landedBuffs, sources, seenBuffs(seen));
+  const typed = seenBuffs(seen);
+  const buffSources = sources.map((source) => ({
+    name: source.name,
+    buffs: source.projection.buffs,
+  }));
+  const notUsed = (buffId: number, strength: number) => {
+    const won = landedBuffs && buffWinner(landedBuffs, buffSources, typed, buffId, strength);
+    if (!won) return undefined;
+    const value = fixed1(won.strength);
+    const name = won.source ?? (won.typed ? t('fittings.projected.seen.you') : null);
+    return name
+      ? t('fittings.projected.notUsedBy', { name, value })
+      : t('fittings.projected.notUsed', { value });
+  };
 
   const update = (change: (current: ProjectedSource[]) => ProjectedSource[]) =>
     setSources(change(useProjectedSources.getState().sources));
+
+  async function resolveSource(id: string, count = 1): Promise<ProjectedSource | null> {
+    try {
+      const picked = await choices.resolve(id);
+      return picked && { ...(await projectionOf(id, picked.name, picked.fitting)), count };
+    } catch {
+      return null;
+    }
+  }
 
   async function add(id: string) {
     const choice = choices.all.find((c) => c.id === id);
     if (!choice) return;
     setFailed(null);
-    try {
-      const picked = await choices.resolve(id);
-      if (picked === null) throw new Error('unreadable');
-      const source = await projectionOf(id, picked.name, picked.fitting);
-      update((current) =>
-        current.some((s) => s.id === source.id) ? current : [...current, source]
-      );
-    } catch {
+    const source = await resolveSource(id);
+    if (!source) {
       setFailed(t('fittings.projected.failed', { name: choice.name }));
+      return;
     }
+    update((current) => (current.some((s) => s.id === id) ? current : [...current, source]));
   }
 
   async function load(group: EffectGroup | null) {
     setFailed(null);
+    const generation = ++loading.current;
     if (group === null) {
-      setGroupId(null);
+      useProjectedSources.setState({ groupId: null, kept: [] });
       return;
     }
     const loaded = await Promise.all(
-      group.fittings.map(async (fitting) => {
-        try {
-          const picked = await choices.resolve(fitting.id);
-          if (picked === null) return null;
-          const source = await projectionOf(fitting.id, picked.name, picked.fitting);
-          return { ...source, count: fitting.count };
-        } catch {
-          return null;
-        }
-      })
+      group.fittings.map((fitting) => resolveSource(fitting.id, fitting.count))
     );
+    const stale = useActiveCharacter.getState().activeCharacterId !== characterId;
+    if (generation !== loading.current || stale) return;
+    const missing = group.fittings.filter((_, index) => loaded[index] === null);
     useProjectedSources.setState({
       sources: loaded.filter((source) => source !== null),
       seen: group.seen,
       groupId: group.id,
+      kept: missing,
     });
-    const missing = group.fittings.filter((_, index) => loaded[index] === null);
     if (missing.length > 0)
       setFailed(
         t('fittings.projected.group.missing', { names: missing.map((f) => f.name).join(', ') })
@@ -139,9 +131,7 @@ export function ProjectedEffectsPanel({
 
   const setCount = (id: string, count: number) =>
     update((current) =>
-      current.map((s) =>
-        s.id === id ? { ...s, count: Math.min(MAX_PROJECTED_SHIPS, Math.max(1, count)) } : s
-      )
+      current.map((s) => (s.id === id ? { ...s, count: clamp(count, 1, MAX_PROJECTED_SHIPS) } : s))
     );
 
   return (
@@ -150,6 +140,7 @@ export function ProjectedEffectsPanel({
         sources={sources}
         seen={seen}
         groupId={groupId}
+        kept={kept}
         onLoad={(group) => void load(group)}
         onSaved={setGroupId}
       />

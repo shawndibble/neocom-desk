@@ -1,4 +1,4 @@
-export type BurstKind = 'shield' | 'armor' | 'skirmish' | 'information' | 'mining' | 'expedition';
+import { parsePercent } from '@/lib/parsePercent';
 
 export interface BurstBuff {
   id: number;
@@ -17,14 +17,16 @@ export interface BuffValue {
   value: number;
 }
 
-export const BURST_KINDS: readonly BurstKind[] = [
+export const BURST_KINDS = [
   'shield',
   'armor',
   'skirmish',
   'information',
   'mining',
   'expedition',
-];
+] as const;
+
+export type BurstKind = (typeof BURST_KINDS)[number];
 
 export const BURST_BUFFS: readonly BurstBuff[] = [
   { id: 10, kind: 'shield', name: 'Shield Resistance Bonus', negative: true },
@@ -97,17 +99,20 @@ export function seenBuffs(seen: readonly SeenBurst[]): BuffValue[] {
   });
 }
 
-const MAX_PERCENT = 1000;
+export const MAX_SEEN_PERCENT = 1000;
+
+export function isSeenPercent(percent: number): boolean {
+  return percent > 0 && percent < MAX_SEEN_PERCENT;
+}
 
 export function parseSeenPercent(text: string): number | null {
-  const cleaned = text
-    .trim()
-    .replace(/%$/, '')
-    .replace(',', '.')
-    .replace(/^[+\-−]/, '');
-  if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
-  const percent = Number(cleaned);
-  return percent > 0 && percent < MAX_PERCENT ? percent : null;
+  const percent = parsePercent(
+    text
+      .trim()
+      .replace(/%$/, '')
+      .replace(/^[+\-−]/, '')
+  );
+  return percent !== null && isSeenPercent(percent) ? percent : null;
 }
 
 export function strongestPerBuff(buffs: readonly BuffValue[]): BuffValue[] {
@@ -117,4 +122,33 @@ export function strongestPerBuff(buffs: readonly BuffValue[]): BuffValue[] {
     if (!held || Math.abs(buff.value) > Math.abs(held.value)) strongest.set(buff.id, buff);
   }
   return [...strongest.values()];
+}
+
+const SAME_STRENGTH = 0.05;
+
+export interface BuffWinner {
+  strength: number;
+  source: string | null;
+  typed: boolean;
+}
+
+export function buffWinner(
+  landed: readonly BuffValue[],
+  sources: readonly { name: string; buffs: readonly BuffValue[] }[],
+  typed: readonly BuffValue[],
+  buffId: number,
+  strength: number
+): BuffWinner | null {
+  const won = landed.find((buff) => buff.id === buffId);
+  if (!won || Math.abs(won.value) <= strength + SAME_STRENGTH) return null;
+  const gave = (buffs: readonly BuffValue[]) =>
+    buffs.some(
+      (buff) =>
+        buff.id === buffId && Math.abs(Math.abs(buff.value) - Math.abs(won.value)) < SAME_STRENGTH
+    );
+  return {
+    strength: Math.abs(won.value),
+    source: sources.find((source) => gave(source.buffs))?.name ?? null,
+    typed: gave(typed),
+  };
 }

@@ -7,6 +7,7 @@ import {
   type SkillOverrides,
 } from '@/engine/fittings/skillOverrides';
 import { seenBuffs, type SeenBurst } from '@/engine/fittings/commandBursts';
+import type { EffectGroupFitting } from '@/engine/fittings/effectGroups';
 import { combineProjections, projectsNothing } from '@/engine/fittings/projection';
 import type { SupportRow } from '@/engine/fittings/support';
 import type { PilotProfile, ProjectedEffects } from '@/engine/fittings/types';
@@ -47,6 +48,7 @@ interface ProjectedSourcesSelection {
   sources: ProjectedSource[];
   seen: SeenBurst[];
   groupId: string | null;
+  kept: EffectGroupFitting[];
   setSources: (sources: ProjectedSource[]) => void;
   setSeen: (seen: SeenBurst[]) => void;
   setGroupId: (groupId: string | null) => void;
@@ -56,19 +58,17 @@ export const useProjectedSources = create<ProjectedSourcesSelection>((set) => ({
   sources: [],
   seen: [],
   groupId: null,
+  kept: [],
   setSources: (sources) => set({ sources }),
   setSeen: (seen) => set({ seen }),
   setGroupId: (groupId) => set({ groupId }),
 }));
 
-export const NOTHING_PROJECTED = { sources: [], seen: [], groupId: null };
+export const NOTHING_PROJECTED = { sources: [], seen: [], groupId: null, kept: [] };
 
 useActiveCharacter.subscribe((state, previous) => {
   if (state.activeCharacterId === previous.activeCharacterId) return;
-  const { sources, seen, groupId } = useProjectedSources.getState();
-  if (sources.length > 0 || seen.length > 0 || groupId !== null) {
-    useProjectedSources.setState(NOTHING_PROJECTED);
-  }
+  useProjectedSources.setState(NOTHING_PROJECTED);
 });
 
 export interface StatsConditions {

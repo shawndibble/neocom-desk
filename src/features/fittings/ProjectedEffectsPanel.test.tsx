@@ -5,8 +5,8 @@ import '@/i18n';
 import { db } from '@/db';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 
-const outgoing = vi.hoisted(() => ({
-  computeOutgoing: vi.fn(async () => ({
+const outgoing = vi.hoisted(() => {
+  const result = {
     projection: {
       buffs: [{ id: 10, value: -25.9 }],
       effects: [{ typeId: 26913, effectId: -86, attributes: { [-45]: 42.5 } }],
@@ -22,8 +22,9 @@ const outgoing = vi.hoisted(() => ({
         effects: [],
       },
     ],
-  })),
-}));
+  };
+  return { result, computeOutgoing: vi.fn(async () => result) };
+});
 const inGame = vi.hoisted(() => ({ data: [] as unknown[] }));
 vi.mock('./useLibraryFittings', () => ({
   useInGameFittings: () => ({ result: { data: inGame.data } }),
@@ -175,7 +176,7 @@ describe('ProjectedEffectsPanel', () => {
         <Conditions />
       </>
     );
-    expect(screen.getByText('Not used: a stronger one lands')).toBeInTheDocument();
+    expect(screen.getByText('Not used: a stronger 30.0% lands')).toBeInTheDocument();
 
     await user.click(
       screen.getByRole('button', { name: 'Remove AB/MWD module speed increase bonus' })
@@ -189,7 +190,7 @@ describe('ProjectedEffectsPanel', () => {
     await user.click(await screen.findByRole('combobox', { name: 'Project a fitting' }));
     await user.click(await screen.findByRole('option', { name: 'Logi Caracal' }));
 
-    await user.click(await screen.findByRole('button', { name: 'Save as group' }));
+    await user.click(await screen.findByRole('button', { name: 'Save as effect group' }));
     const save = screen.getByRole('button', { name: 'Save' });
     expect(save).toBeDisabled();
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Logi wing');
@@ -240,6 +241,48 @@ describe('ProjectedEffectsPanel', () => {
 
     expect(await screen.findByText('3 ships')).toBeInTheDocument();
     expect(screen.getByText('AB/MWD module speed increase bonus')).toBeInTheDocument();
-    expect(screen.getByText("Couldn't load Old Booster from this group.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Couldn't load Old Booster from this effect group. Saving keeps them in it.")
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Changed since you saved it')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'One more Logi Caracal' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(async () =>
+      expect((await db.settings.get('fittings.effectGroups'))?.value).toEqual([
+        expect.objectContaining({
+          fittings: [
+            { id: 'logi', name: 'Logi Caracal', count: 4 },
+            { id: 'gone', name: 'Old Booster', count: 1 },
+          ],
+        }),
+      ])
+    );
+  });
+  it('drops a group load the pilot switched away from before it finished', async () => {
+    const user = userEvent.setup();
+    let finish = () => {};
+    outgoing.computeOutgoing.mockImplementationOnce(
+      () => new Promise((resolve) => (finish = () => resolve(outgoing.result)))
+    );
+    useEffectGroups.setState({
+      hydrated: true,
+      value: [
+        {
+          id: 'g1',
+          name: 'Home fleet',
+          fittings: [{ id: 'logi', name: 'Logi Caracal', count: 2 }],
+          seen: [],
+        },
+      ],
+    });
+    render(<ProjectedEffectsPanel typeName={typeName} />);
+    await user.click(screen.getByRole('combobox', { name: 'Effect group' }));
+    await user.click(await screen.findByRole('option', { name: 'Home fleet' }));
+    await waitFor(() => expect(outgoing.computeOutgoing).toHaveBeenCalled());
+
+    useActiveCharacter.setState({ activeCharacterId: 8 });
+    finish();
+    await user.click(screen.getByRole('combobox', { name: 'Effect group' }));
+    expect(useProjectedSources.getState()).toMatchObject({ sources: [], groupId: null });
   });
 });
