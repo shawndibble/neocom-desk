@@ -9,14 +9,19 @@ import {
   shownLastKill,
   summarizeKills,
 } from '@/engine/pilotList/killActivity';
-import { effectiveStanding, type ViewerStandings } from '@/features/character/contactStandings';
+import type { CharacterAffiliation } from '@/esi/endpoints';
+import { resolveAffiliations } from '@/features/character/affiliations';
+import {
+  effectiveStanding,
+  loadViewerStandings,
+  type ViewerStandings,
+} from '@/features/character/contactStandings';
 import { formatAge } from '@/lib/age';
 import { cx } from '@/lib/cx';
 import { useRetryFocus } from '@/lib/useRetryFocus';
 import { useNow } from '@/lib/useNow';
 import { zkillFailureKey } from '@/lib/zkillFailureKey';
 import { useActiveCharacter } from '@/stores/activeCharacter';
-import { loadViewerContext } from './pilotListData';
 import { StandingTag } from '@/features/character/StandingTag';
 import { PilotStandingNote } from './PilotStandingNote';
 import { SPACE_BAR, SPACE_RULE, SPACE_TEXT } from './pilotListStyles';
@@ -242,16 +247,31 @@ export function PilotStandingLine({
   const { t } = useTranslation();
   const activeId = useActiveCharacter((state) => state.activeCharacterId);
   const [viewer, setViewer] = useState<ViewerStandings | null>(null);
+  const [affiliations, setAffiliations] = useState<ReadonlyMap<number, CharacterAffiliation>>(
+    new Map()
+  );
 
   useEffect(() => {
     let cancelled = false;
-    void loadViewerContext(activeId).then((loaded) => {
+    void loadViewerStandings(activeId).then((loaded) => {
       if (!cancelled) setViewer(loaded);
     });
     return () => {
       cancelled = true;
     };
   }, [activeId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void resolveAffiliations([characterId])
+      .catch(() => new Map<number, CharacterAffiliation>())
+      .then((loaded) => {
+        if (!cancelled) setAffiliations(loaded);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [characterId]);
 
   if (viewer === null || activeId === null) return null;
   const own =
@@ -264,6 +284,7 @@ export function PilotStandingLine({
     characterId,
     corporationId,
     allianceId: allianceId ?? undefined,
+    factionId: affiliations.get(characterId)?.faction_id,
   });
   if (own === null && standing === null) return null;
   return (

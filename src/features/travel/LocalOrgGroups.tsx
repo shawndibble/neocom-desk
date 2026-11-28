@@ -6,7 +6,6 @@ import {
   type CorporationGroup,
   type OrgSection,
 } from '@/engine/pilotList/orgGroups';
-import type { EffectiveStanding } from '@/features/character/contactStandings';
 import type { ThreatLevel } from '@/engine/pilotList/threatVerdict';
 import { AllianceLink, CorporationLink } from '@/features/entities';
 import { allianceLogoUrl, corporationLogoUrl } from '@/lib/eveImages';
@@ -98,8 +97,8 @@ function OrgSectionView({
   const name = section.name ?? t('travel.pilot.list.org.unnamed', { id: section.id });
   const shown = !isPhone || open;
   const standing =
-    standingVia(section.rows, 'alliance') ??
-    (section.kind === 'corporation' ? standingVia(section.rows, 'corporation') : null);
+    section.rows[0]?.allianceStanding ??
+    (section.kind === 'corporation' ? (section.rows[0]?.corporationStanding ?? null) : null);
   return (
     <section className="space-y-2">
       <h3
@@ -162,7 +161,7 @@ function CorporationView({
 }) {
   const { t } = useTranslation();
   const name = corporation.name ?? t('travel.pilot.list.org.unnamed', { id: corporation.id });
-  const standing = standingVia(corporation.rows, 'corporation');
+  const standing = corporation.rows[0]?.corporationStanding ?? null;
   return (
     <div className="space-y-1.5">
       <h4 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-text">
@@ -174,13 +173,6 @@ function CorporationView({
       {renderRows(name, corporation.rows, false)}
     </div>
   );
-}
-
-function standingVia(
-  rows: readonly PilotListRow[],
-  source: EffectiveStanding['source']
-): EffectiveStanding | null {
-  return rows.find((row) => row.standing?.source === source)?.standing ?? null;
 }
 
 function Counts({

@@ -132,6 +132,13 @@ describe('loadOrgContacts', () => {
   });
 
   it("reads the corporation's and the alliance's lists", async () => {
+    await db.tokens.put({
+      characterId: CHAR_ID,
+      accessToken: 'a',
+      refreshToken: 'r',
+      expiresAt: Date.now() + 60_000,
+      scopes: ['esi-corporations.read_contacts.v1', 'esi-alliances.read_contacts.v1'],
+    });
     server.use(
       http.get(`${ESI_BASE_URL}/corporations/70/contacts`, () =>
         HttpResponse.json([{ contact_id: 5, contact_type: 'corporation', standing: 5 }])
@@ -149,6 +156,13 @@ describe('loadOrgContacts', () => {
   });
 
   it('is empty, with no reconnect banner, when ESI refuses', async () => {
+    await db.tokens.put({
+      characterId: CHAR_ID,
+      accessToken: 'a',
+      refreshToken: 'r',
+      expiresAt: Date.now() + 60_000,
+      scopes: ['esi-corporations.read_contacts.v1'],
+    });
     server.use(
       http.get(`${ESI_BASE_URL}/corporations/70/contacts`, () =>
         HttpResponse.json({ error: 'missing scope' }, { status: 403 })

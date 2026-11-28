@@ -7,7 +7,7 @@ import {
   type OrgContact,
 } from '@/esi/endpoints';
 import { ESI_REGISTRY } from '@/esi/registry';
-import { db } from '@/db';
+import { loadGrantedScopes } from '@/app/grantedScopes';
 import {
   conditionalPagedFetch,
   conditionalFetch,
@@ -30,14 +30,13 @@ export async function loadOrgContacts(
   kind: 'corporation' | 'alliance',
   orgId: number
 ): Promise<OrgContact[]> {
-  const fetch = kind === 'corporation' ? getCorporationContacts : getAllianceContacts;
+  const getOrgContacts = kind === 'corporation' ? getCorporationContacts : getAllianceContacts;
   const endpoint =
     ESI_REGISTRY[kind === 'corporation' ? 'getCorporationContacts' : 'getAllianceContacts'];
   try {
-    const token = await db.tokens.get(characterId);
-    if (token && !(token.scopes ?? []).includes(endpoint.scope)) return [];
+    if (!(await loadGrantedScopes(characterId)).has(endpoint.scope)) return [];
     const { fetchLive, conditional } = conditionalPagedFetch((options) =>
-      fetch(characterId, orgId, options)
+      getOrgContacts(characterId, orgId, options)
     );
     const { cached } = await loadPaginatedWithCacheStatus(
       characterId,

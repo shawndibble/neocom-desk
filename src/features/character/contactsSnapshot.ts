@@ -38,6 +38,7 @@ export async function loadContactsSnapshot(
   characterId: number,
   signal: RouteSnapshotSignal
 ): Promise<ContactsSnapshot> {
+  const standingsPromise = loadViewerStandings(characterId);
   const { cached: contactsResult, needsReauth: contactsNeedsReauth } =
     await loadContacts(characterId);
   const contactsTruncated = contactsResult?.truncated ?? false;
@@ -57,7 +58,7 @@ export async function loadContactsSnapshot(
   );
   const acrossLists = await loadContactsAcrossCharacters();
   const contactLabels = await loadContactLabels(characterId);
-  const { index: standingIndex } = await loadViewerStandings(characterId);
+  const { index: standingIndex } = await standingsPromise;
   const contactNames = await resolveNames([
     ...contacts.map((c) => c.contact_id),
     ...affiliationIds,

@@ -69,7 +69,6 @@ describe('effectiveStanding', () => {
       source: 'character',
       sourceId: 1,
       owner: 'personal',
-      inherited: false,
       contact: entry,
     });
   });
@@ -80,13 +79,13 @@ describe('effectiveStanding', () => {
         buildContactStandingIndex({ corporation: [contact(2, 'corporation', 5)] }),
         target
       )
-    ).toMatchObject({ standing: 5, source: 'corporation', owner: 'corporation', inherited: true });
+    ).toMatchObject({ standing: 5, source: 'corporation', owner: 'corporation' });
     expect(
       effectiveStanding(
         buildContactStandingIndex({ alliance: [contact(1, 'character', -10)] }),
         target
       )
-    ).toMatchObject({ standing: -10, source: 'character', owner: 'alliance', inherited: true });
+    ).toMatchObject({ standing: -10, source: 'character', owner: 'alliance' });
   });
 
   it("counts the target's faction", () => {
@@ -172,7 +171,6 @@ describe('characterStanding', () => {
       standing: -10,
       source: 'corporation',
       owner: 'corporation',
-      inherited: true,
     });
   });
 

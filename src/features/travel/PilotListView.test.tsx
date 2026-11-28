@@ -18,7 +18,6 @@ function stand(standing: number, source: EffectiveStanding['source']): Effective
     source,
     sourceId: 1,
     owner: 'personal',
-    inherited: source !== 'character',
     contact: { contact_id: 1, contact_type: source, standing },
   };
 }
@@ -30,9 +29,9 @@ const mocks = vi.hoisted(() => ({
   phone: false,
 }));
 vi.mock('@/lib/useIsPhone', () => ({ useIsPhone: () => mocks.phone }));
-vi.mock('./pilotListData', () => ({
-  loadPilotList: mocks.loadPilotList,
-  loadViewerContext: () => Promise.resolve({}),
+vi.mock('./pilotListData', () => ({ loadPilotList: mocks.loadPilotList }));
+vi.mock('@/features/character/contactStandings', () => ({
+  loadViewerStandings: () => Promise.resolve({}),
 }));
 vi.mock('@/app/syncStatus', () => ({ isSyncConfigured: () => mocks.syncConfigured }));
 vi.mock('@/features/character/typeNames', () => ({
@@ -77,6 +76,8 @@ function row(name: string, over: Partial<PilotListRow> = {}): PilotListRow {
     corporationName: `${name} Corp`,
     allianceName: null,
     standing: null,
+    corporationStanding: null,
+    allianceStanding: null,
     ownOrganization: null,
     kills: { kind: 'skipped' },
     extras: { kind: 'idle' },
@@ -583,7 +584,11 @@ describe('PilotListView (Group by Organization, issue #5668)', () => {
     const red = stand(-10, 'corporation');
     mocks.loadPilotList.mockImplementation(
       (_names: string[], { onRows }: { onRows: (rows: PilotListRow[]) => void }) => {
-        onRows(ORG_ROWS.map((r) => (r.corporationId === 602 ? { ...r, standing: red } : r)));
+        onRows(
+          ORG_ROWS.map((r) =>
+            r.corporationId === 602 ? { ...r, standing: red, corporationStanding: red } : r
+          )
+        );
         return Promise.resolve();
       }
     );
@@ -593,6 +598,26 @@ describe('PilotListView (Group by Organization, issue #5668)', () => {
     expect(within(alliance as HTMLElement).queryByRole('img')).toBeNull();
     const harbor = screen.getByRole('link', { name: 'Harbor' }).closest('h4');
     expect(within(harbor as HTMLElement).getByRole('img')).toBeInTheDocument();
+  });
+
+  it("tags an alliance's heading from its own standing, even when a pilot's personal entry wins on the row", async () => {
+    const blue = stand(10, 'alliance');
+    mocks.loadPilotList.mockImplementation(
+      (_names: string[], { onRows }: { onRows: (rows: PilotListRow[]) => void }) => {
+        onRows(
+          ORG_ROWS.map((r) =>
+            r.allianceId === 501
+              ? { ...r, standing: stand(-10, 'character'), allianceStanding: blue }
+              : r
+          )
+        );
+        return Promise.resolve();
+      }
+    );
+    await db.settings.put({ key: LOCAL_GROUP_MODE_KEY, value: 'organization' });
+    renderOrgList();
+    const alliance = (await screen.findByRole('link', { name: 'Black Lotus' })).closest('h3');
+    expect(within(alliance as HTMLElement).getByRole('img')).toBeInTheDocument();
   });
 
   it('places a pilot past the zKillboard cap by organization, saying the kills were not looked up', async () => {

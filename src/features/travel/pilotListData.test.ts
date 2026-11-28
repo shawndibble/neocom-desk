@@ -24,7 +24,7 @@ import { db } from '@/db';
 import { rowThreat } from './rowThreat';
 import { storeCharacterIds, storeKillHistory } from './pilotHistoryStore';
 import { summarizeKills } from '@/engine/pilotList/killActivity';
-import { loadPilotList, loadViewerContext, type PilotListRow } from './pilotListData';
+import { loadPilotList, type PilotListRow } from './pilotListData';
 import {
   buildContactStandingIndex,
   type ViewerStandings,
@@ -214,6 +214,8 @@ describe('loadPilotList', () => {
       source: 'corporation',
       owner: 'corporation',
     });
+    expect(beta.corporationStanding).toMatchObject({ standing: 5, owner: 'corporation' });
+    expect(beta.allianceStanding).toBeNull();
     expect(beta.kills.kind).toBe('skipped');
   });
 
@@ -352,6 +354,8 @@ describe('loadPilotList', () => {
         corporationName: null,
         allianceName: null,
         standing: null,
+        corporationStanding: null,
+        allianceStanding: null,
         ownOrganization: null,
       } satisfies Partial<PilotListRow>;
       expect(
@@ -402,11 +406,5 @@ describe('loadPilotList', () => {
     expect(rows.slice(0, 40).every((row) => row.kills.kind === 'ready')).toBe(true);
     expect(rows.slice(40).map((row) => row.kills.kind)).toEqual(Array(5).fill('notLookedUp'));
     expect(rows.every((row) => row.corporationId === 50 && row.allianceId === 60)).toBe(true);
-  });
-});
-
-describe('loadViewerContext', () => {
-  it('is empty without a Character', async () => {
-    expect((await loadViewerContext(null)).index.size).toBe(0);
   });
 });

@@ -23,7 +23,6 @@ export interface EffectiveStanding {
   source: StandingSource;
   sourceId: number;
   owner: StandingOwner;
-  inherited: boolean;
   contact: OrgContact;
 }
 
@@ -55,10 +54,11 @@ export function buildContactStandingIndex(lists: ContactLists): ContactStandingI
   return index;
 }
 
-function rank(value: number): number {
-  if (value > 0) return 20 + value;
-  if (value < 0) return 10 - value;
-  return 0;
+const SIGN_PRIORITY: Record<number, number> = { 1: 2, [-1]: 1, 0: 0 };
+
+function outranks(value: number, current: number): boolean {
+  const bySign = SIGN_PRIORITY[Math.sign(value)] - SIGN_PRIORITY[Math.sign(current)];
+  return bySign !== 0 ? bySign > 0 : Math.abs(value) > Math.abs(current);
 }
 
 export function effectiveStanding(
@@ -72,14 +72,13 @@ export function effectiveStanding(
       if (id === undefined) continue;
       const contact = index.get(indexKey(owner, source, id));
       if (!contact) continue;
-      if (best === null || rank(contact.standing) > rank(best.standing)) {
+      if (best === null || outranks(contact.standing, best.standing)) {
         best = {
           standing: contact.standing,
           band: standingBand(contact.standing),
           source,
           sourceId: id,
           owner,
-          inherited: owner !== 'personal' || source !== 'character',
           contact,
         };
       }
@@ -114,7 +113,8 @@ export const NO_VIEWER_STANDINGS: ViewerStandings = {
   allianceId: null,
 };
 
-export async function loadViewerStandings(characterId: number): Promise<ViewerStandings> {
+export async function loadViewerStandings(characterId: number | null): Promise<ViewerStandings> {
+  if (characterId === null) return NO_VIEWER_STANDINGS;
   const personal = loadContacts(characterId)
     .then((result) => result.cached?.data ?? [])
     .catch(() => []);
@@ -125,8 +125,8 @@ export async function loadViewerStandings(characterId: number): Promise<ViewerSt
     personal,
     corporationId === null || isNpcCorporationId(corporationId)
       ? []
-      : loadOrgContacts(characterId, 'corporation', corporationId).catch(() => []),
-    allianceId === null ? [] : loadOrgContacts(characterId, 'alliance', allianceId).catch(() => []),
+      : loadOrgContacts(characterId, 'corporation', corporationId),
+    allianceId === null ? [] : loadOrgContacts(characterId, 'alliance', allianceId),
   ]);
   return {
     index: buildContactStandingIndex({ personal: mine, corporation, alliance }),

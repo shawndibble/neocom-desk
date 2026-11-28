@@ -47,6 +47,11 @@ describe('loadViewerStandings', () => {
     expect(mocks.loadOrgContacts).not.toHaveBeenCalled();
   });
 
+  it('is empty without a Character, asking ESI nothing', async () => {
+    expect((await loadViewerStandings(null)).index.size).toBe(0);
+    expect(mocks.loadContacts).not.toHaveBeenCalled();
+  });
+
   it('is empty when every request fails', async () => {
     mocks.loadContacts.mockRejectedValue(new Error('no scope'));
     mocks.resolveAffiliations.mockRejectedValue(new Error('down'));

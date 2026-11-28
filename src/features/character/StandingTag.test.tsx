@@ -21,7 +21,6 @@ describe('StandingTag', () => {
           band: 'red',
           owner: 'personal',
           sourceId: 500001,
-          inherited: false,
           contact: CONTACT,
         }}
       />
@@ -40,7 +39,6 @@ describe('StandingTag', () => {
           band: 'red',
           owner: 'personal',
           sourceId: 2,
-          inherited: true,
           contact: { ...CONTACT, contact_id: 2, contact_type: 'corporation' },
         }}
       />

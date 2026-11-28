@@ -12,7 +12,7 @@ export function standingLabel(t: Translate, standing: EffectiveStanding | null):
       target: t(`contacts.target.${standing.source}`),
     });
   }
-  return standing.inherited
+  return standing.source !== 'character'
     ? t('contacts.standingSummaryInherited', {
         tier,
         value: standing.standing,

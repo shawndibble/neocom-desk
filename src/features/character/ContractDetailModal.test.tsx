@@ -574,7 +574,6 @@ describe('ContractDetailModal', () => {
         band: 'red',
         owner: 'personal',
         sourceId: ITEM_EXCHANGE.issuer_id,
-        inherited: false,
         contact: { contact_id: ITEM_EXCHANGE.issuer_id, contact_type: 'character', standing: -10 },
       },
       onClose: () => {},

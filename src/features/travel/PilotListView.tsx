@@ -59,7 +59,8 @@ import { useLocalGroupMode, type LocalGroupMode } from './localGroupMode';
 import { LocalOrgGroups } from './LocalOrgGroups';
 import { useLastLocal } from './lastLocal';
 import { NewArrivalTag } from './NewArrivalTag';
-import { loadPilotList, loadViewerContext, type PilotListRow } from './pilotListData';
+import { loadViewerStandings } from '@/features/character/contactStandings';
+import { loadPilotList, type PilotListRow } from './pilotListData';
 import { rowThreat, rowThreatRead } from './rowThreat';
 import { orgMatesOf, useLocalThreatContext } from './localThreatContext';
 import { PilotAffiliation } from './PilotAffiliation';
@@ -148,7 +149,7 @@ function LocalList({ paste }: { paste: LocalPaste }) {
     loadPilotList(paste.names, {
       signal: controller.signal,
       onRows,
-      viewer: loadViewerContext(characterId),
+      viewer: loadViewerStandings(characterId),
     }).catch(() => {
       if (!controller.signal.aborted) setFailed(true);
     });

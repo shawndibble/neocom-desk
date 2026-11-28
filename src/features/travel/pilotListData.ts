@@ -2,7 +2,7 @@ import { postUniverseIds } from '@/esi/endpoints';
 import { resolveAffiliations } from '@/features/character/affiliations';
 import {
   characterStanding,
-  loadViewerStandings,
+  effectiveStanding,
   NO_VIEWER_STANDINGS,
   type EffectiveStanding,
   type ViewerStandings,
@@ -28,12 +28,6 @@ import {
 import { fetchPilotKillHistory, fetchPilotKillmails, fetchPilotStats } from '@/lib/zkillboard';
 
 const ZKILL_CONCURRENCY = 4;
-
-export function loadViewerContext(characterId: number | null): Promise<ViewerStandings> {
-  return characterId === null
-    ? Promise.resolve(NO_VIEWER_STANDINGS)
-    : loadViewerStandings(characterId);
-}
 
 export type PilotKillsState =
   | { kind: 'loading' }
@@ -66,6 +60,8 @@ export interface PilotListRow {
   corporationName: string | null;
   allianceName: string | null;
   standing: EffectiveStanding | null;
+  corporationStanding: EffectiveStanding | null;
+  allianceStanding: EffectiveStanding | null;
   ownOrganization: 'corporation' | 'alliance' | null;
   kills: PilotKillsState;
   extras: PilotThreatExtras;
@@ -104,6 +100,8 @@ export async function loadPilotList(
     corporationName: null,
     allianceName: null,
     standing: null,
+    corporationStanding: null,
+    allianceStanding: null,
     ownOrganization: null,
     kills: index < MAX_LIST_PILOTS ? { kind: 'loading' } : { kind: 'notLookedUp' },
     extras: { kind: 'idle' },
@@ -161,6 +159,10 @@ export async function loadPilotList(
       allianceId,
       ownOrganization: own,
       standing: characterStanding(viewerContext.index, row.characterId, affiliations),
+      corporationStanding:
+        corporationId === null ? null : effectiveStanding(viewerContext.index, { corporationId }),
+      allianceStanding:
+        allianceId === null ? null : effectiveStanding(viewerContext.index, { allianceId }),
     };
     return isFriendly(placed) ? { ...placed, kills: { kind: 'skipped' } } : placed;
   });
