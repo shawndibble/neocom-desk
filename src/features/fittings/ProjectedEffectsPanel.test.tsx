@@ -150,6 +150,8 @@ describe('ProjectedEffectsPanel', () => {
     await user.click(screen.getByRole('button', { name: 'What Logi Caracal projects' }));
     expect(row.queryByText('Shield Resistance Bonus')).not.toBeInTheDocument();
     expect(rowElement).toHaveTextContent(/1 burst buff.*2 modules/);
+    await user.click(row.getByText('Logi Caracal'));
+    expect(row.getByText('Shield Resistance Bonus')).toBeInTheDocument();
   });
 
   it('takes a burst typed from the game into the stats, and marks it when a stronger one lands', async () => {
@@ -254,6 +256,22 @@ describe('ProjectedEffectsPanel', () => {
             { id: 'logi', name: 'Logi Caracal', count: 4 },
             { id: 'gone', name: 'Old Booster', count: 1 },
           ],
+        }),
+      ])
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'More actions for Effect group Home fleet' })
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    await user.click(await screen.findByRole('button', { name: 'Save as effect group' }));
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Fresh');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(async () =>
+      expect((await db.settings.get('fittings.effectGroups'))?.value).toEqual([
+        expect.objectContaining({
+          name: 'Fresh',
+          fittings: [{ id: 'logi', name: 'Logi Caracal', count: 4 }],
         }),
       ])
     );

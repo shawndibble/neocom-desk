@@ -65,18 +65,16 @@ export function ProjectedEffectsPanel({
     },
   ].filter((group) => group.options.length > 0);
   const label = t('fittings.projected.add');
-  const typed = seenBuffs(seen);
-  const buffSources = sources.map((source) => ({
-    name: source.name,
-    buffs: source.projection.buffs,
-  }));
+  const buffSources = [
+    ...sources.map((source) => ({ name: source.name, buffs: source.projection.buffs })),
+    { name: t('fittings.projected.seen.you'), buffs: seenBuffs(seen) },
+  ];
   const notUsed = (buffId: number, strength: number) => {
-    const won = landedBuffs && buffWinner(landedBuffs, buffSources, typed, buffId, strength);
+    const won = landedBuffs && buffWinner(landedBuffs, buffSources, buffId, strength);
     if (!won) return undefined;
     const value = fixed1(won.strength);
-    const name = won.source ?? (won.typed ? t('fittings.projected.seen.you') : null);
-    return name
-      ? t('fittings.projected.notUsedBy', { name, value })
+    return won.source
+      ? t('fittings.projected.notUsedBy', { name: won.source, value })
       : t('fittings.projected.notUsed', { value });
   };
 
@@ -97,6 +95,7 @@ export function ProjectedEffectsPanel({
     if (!choice) return;
     setFailed(null);
     const source = await resolveSource(id);
+    if (useActiveCharacter.getState().activeCharacterId !== characterId) return;
     if (!source) {
       setFailed(t('fittings.projected.failed', { name: choice.name }));
       return;

@@ -26,7 +26,7 @@ import { StatGroup, StatNote, StatRowContent, StatRows } from './StatFacts';
 import { STAT_NOT_USED, statRowClassName } from './statKit';
 
 const MIN_PERCENT = 0.01;
-const MAX_PERCENT = MAX_SEEN_PERCENT - 1;
+const MAX_PERCENT = MAX_SEEN_PERCENT - MIN_PERCENT;
 
 export function SeenBurstsSection({
   seen,

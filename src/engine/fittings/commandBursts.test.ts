@@ -77,29 +77,16 @@ describe('buffWinner', () => {
   ];
 
   it('is nothing when this buff is what landed, or nothing landed for it', () => {
-    expect(buffWinner(landed, sources, [], 10, 25.9)).toBeNull();
-    expect(buffWinner(landed, sources, [], 22, 10)).toBeNull();
+    expect(buffWinner(landed, sources, 10, 25.9)).toBeNull();
+    expect(buffWinner(landed, sources, 22, 10)).toBeNull();
   });
 
   it('names the source whose buff landed over a weaker one', () => {
-    expect(buffWinner(landed, sources, [], 10, 20)).toEqual({
-      strength: 25.9,
-      source: 'Claymore',
-      typed: false,
-    });
+    expect(buffWinner(landed, sources, 10, 20)).toEqual({ strength: 25.9, source: 'Claymore' });
   });
 
-  it('says a typed burst won, or that no listed source did', () => {
-    expect(buffWinner(landed, [], [{ id: 10, value: -25.9 }], 10, 20)).toEqual({
-      strength: 25.9,
-      source: null,
-      typed: true,
-    });
-    expect(buffWinner(landed, [], [], 10, 20)).toEqual({
-      strength: 25.9,
-      source: null,
-      typed: false,
-    });
+  it('names no one when no listed source gave what landed', () => {
+    expect(buffWinner(landed, [], 10, 20)).toEqual({ strength: 25.9, source: null });
   });
 });
 

@@ -15,6 +15,7 @@ import {
   Toast,
 } from '@/components/ui';
 import { DialogFooter } from '@/components/ui/DialogFooter';
+import { useOpenAfterMenu } from '@/components/ui/useOpenAfterMenu';
 import type { SeenBurst } from '@/engine/fittings/commandBursts';
 import {
   MAX_EFFECT_GROUP_NAME,
@@ -23,7 +24,12 @@ import {
   type EffectGroupFitting,
 } from '@/engine/fittings/effectGroups';
 import { useHydratedStore } from '@/lib/useHydratedStore';
-import { useEffectGroups } from './effectGroupsSetting';
+import {
+  removeEffectGroup,
+  restoreEffectGroup,
+  upsertEffectGroup,
+  useEffectGroups,
+} from './effectGroupsSetting';
 import { STAT_DETAIL } from './statKit';
 import type { ProjectedSource } from './statsConditions';
 
@@ -48,45 +54,36 @@ export function EffectGroupBar({
 }) {
   const { t } = useTranslation();
   const groups = useEffectGroups((s) => s.value);
-  const setGroups = useEffectGroups((s) => s.setValue);
   const hydrated = useHydratedStore(useEffectGroups);
   const [naming, setNaming] = useState<Naming | null>(null);
+  const { run, onCloseAutoFocus } = useOpenAfterMenu();
   const [deleted, setDeleted] = useState<{ group: EffectGroup; index: number } | null>(null);
   const group = groups.find((g) => g.id === groupId) ?? null;
-  const fittings = [...sources.map(({ id, name, count }) => ({ id, name, count })), ...kept];
-  const contents = () => ({ fittings, seen: [...seen] });
+  const shown = sources.map(({ id, name, count }) => ({ id, name, count }));
+  const unloaded = kept.filter((k) => !sources.some((s) => s.id === k.id));
+  const fittings = groupId === null ? shown : [...shown, ...unloaded];
+  const contents = { fittings, seen: [...seen] };
   const anything = sources.length > 0 || seen.length > 0;
   if (!hydrated || (groups.length === 0 && !anything && !deleted)) return null;
 
-  const store = (next: EffectGroup) => {
-    const current = useEffectGroups.getState().value;
-    void setGroups(
-      current.some((g) => g.id === next.id)
-        ? current.map((g) => (g.id === next.id ? next : g))
-        : [...current, next]
-    );
-  };
-
   function saveNamed(name: string) {
-    if (naming?.kind === 'rename') store({ ...naming.group, name });
+    if (naming?.kind === 'rename') upsertEffectGroup({ ...naming.group, name });
     else {
       const id = crypto.randomUUID();
-      store({ id, name, ...contents() });
+      upsertEffectGroup({ id, name, ...contents });
       onSaved(id);
     }
     setNaming(null);
   }
 
   function remove(target: EffectGroup) {
-    const current = useEffectGroups.getState().value;
-    setDeleted({ group: target, index: current.findIndex((g) => g.id === target.id) });
-    void setGroups(current.filter((g) => g.id !== target.id));
+    setDeleted({ group: target, index: groups.findIndex((g) => g.id === target.id) });
+    removeEffectGroup(target.id);
     onSaved(null);
   }
 
   function undoDelete({ group: target, index }: { group: EffectGroup; index: number }) {
-    const current = useEffectGroups.getState().value;
-    void setGroups([...current.slice(0, index), target, ...current.slice(index)]);
+    restoreEffectGroup(target, index);
     if (groupId === null) onSaved(target.id);
     setDeleted(null);
   }
@@ -122,16 +119,17 @@ export function EffectGroupBar({
     <div className="space-y-2">
       {group ? (
         <RowActionsMenu
+          onCloseAutoFocus={onCloseAutoFocus}
           name={t('fittings.projected.group.menu', { name: group.name })}
           items={
             <>
-              <MenuItem onSelect={() => setNaming({ kind: 'rename', group })}>
+              <MenuItem onSelect={() => run(() => setNaming({ kind: 'rename', group }))}>
                 {t('fittings.projected.group.rename')}
               </MenuItem>
-              <MenuItem onSelect={() => setNaming({ kind: 'new' })}>
+              <MenuItem onSelect={() => run(() => setNaming({ kind: 'new' }))}>
                 {t('fittings.projected.group.saveAsNew')}
               </MenuItem>
-              <MenuItem className="text-danger" onSelect={() => remove(group)}>
+              <MenuItem className="text-danger" onSelect={() => run(() => remove(group))}>
                 {t('fittings.projected.group.delete')}
               </MenuItem>
             </>
@@ -139,7 +137,7 @@ export function EffectGroupBar({
         >
           <div className="flex items-center gap-2">
             {picker}
-            <RowMoreActions variant="ghost" size="sm" hints={false} />
+            <RowMoreActions variant="ghost" hints={false} />
           </div>
         </RowActionsMenu>
       ) : (
@@ -162,7 +160,11 @@ export function EffectGroupBar({
             <Button size="sm" variant="ghost" onClick={() => onLoad(group)}>
               {t('fittings.projected.group.undo')}
             </Button>
-            <Button size="sm" variant="primary" onClick={() => store({ ...group, ...contents() })}>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => upsertEffectGroup({ ...group, ...contents })}
+            >
               {t('fittings.projected.group.save')}
             </Button>
           </span>

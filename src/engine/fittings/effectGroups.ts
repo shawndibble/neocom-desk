@@ -63,20 +63,15 @@ export function parseEffectGroups(raw: unknown): EffectGroup[] | null {
   return firstOfEach(groups, (group) => group.id);
 }
 
+const sortedKey = (parts: string[]) => parts.sort().join('|');
+
 export function matchesEffectGroup(
   group: EffectGroup,
   fittings: readonly Pick<EffectGroupFitting, 'id' | 'count'>[],
   seen: readonly SeenBurst[]
 ): boolean {
-  const fitKey = (list: readonly Pick<EffectGroupFitting, 'id' | 'count'>[]) =>
-    list
-      .map((f) => `${f.id}×${f.count}`)
-      .sort()
-      .join('|');
+  const fitKey = (list: typeof fittings) => sortedKey(list.map((f) => `${f.id}×${f.count}`));
   const seenKey = (list: readonly SeenBurst[]) =>
-    list
-      .map((s) => `${s.buffId}=${s.percent}`)
-      .sort()
-      .join('|');
+    sortedKey(list.map((s) => `${s.buffId}=${s.percent}`));
   return fitKey(group.fittings) === fitKey(fittings) && seenKey(group.seen) === seenKey(seen);
 }

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CaretToggle, IconButton } from '@/components/ui';
+import { CaretToggle, IconButton, isRowOwnEvent } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { burstBuff, strongestPerBuff } from '@/engine/fittings/commandBursts';
 import { projectsNothing } from '@/engine/fittings/projection';
 import { supportTimesShips } from '@/engine/fittings/support';
 import { MAX_PROJECTED_SHIPS } from '@/engine/fittings/effectGroups';
+import { sum } from '@/engine/math';
 import { fixed1 } from '@/lib/fixedFormat';
 import { StatRowContent } from './StatFacts';
 import { STAT_DETAIL, STAT_NOT_USED, joinDetail, statRowClassName } from './statKit';
@@ -70,8 +71,9 @@ export function ProjectedSourceRow({
       figure: supportAmountText(row, t),
     })),
   ];
-  const modules = support.reduce((sum, row) => sum + row.count, 0);
-  const summary = projectsNothing(source.projection)
+  const modules = sum(support.map((row) => row.count));
+  const nothing = projectsNothing(source.projection);
+  const summary = nothing
     ? t('fittings.projected.nothing')
     : joinDetail(
         [
@@ -82,7 +84,10 @@ export function ProjectedSourceRow({
   const expandable = lines.length > 0;
 
   return (
-    <li className={statRowClassName()}>
+    <li
+      className={statRowClassName()}
+      onClick={expandable ? (event) => isRowOwnEvent(event) && setOpen(!open) : undefined}
+    >
       <StatRowContent
         name={
           <span className="-my-2 -ml-2 flex items-center">
@@ -99,7 +104,7 @@ export function ProjectedSourceRow({
           </span>
         }
         detail={expandable && open ? undefined : summary}
-        detailTone={projectsNothing(source.projection) ? 'warning' : undefined}
+        detailTone={nothing ? 'warning' : undefined}
         action={
           <IconButton
             variant="plain"

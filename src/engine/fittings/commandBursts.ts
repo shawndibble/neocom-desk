@@ -129,13 +129,11 @@ const SAME_STRENGTH = 0.05;
 export interface BuffWinner {
   strength: number;
   source: string | null;
-  typed: boolean;
 }
 
 export function buffWinner(
   landed: readonly BuffValue[],
   sources: readonly { name: string; buffs: readonly BuffValue[] }[],
-  typed: readonly BuffValue[],
   buffId: number,
   strength: number
 ): BuffWinner | null {
@@ -149,6 +147,5 @@ export function buffWinner(
   return {
     strength: Math.abs(won.value),
     source: sources.find((source) => gave(source.buffs))?.name ?? null,
-    typed: gave(typed),
   };
 }
