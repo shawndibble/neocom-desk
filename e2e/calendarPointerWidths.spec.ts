@@ -36,7 +36,7 @@ async function seedEventsAndOpen(page: Page, viewport: { width: number; height: 
   const rail = list.locator('xpath=ancestor::*[contains(@class,"min-w-72")][1]');
   const map = page
     .getByRole('group', { name: 'Calendar map' })
-    .locator('xpath=ancestor::*[contains(@class,"md:flex-1")][1]');
+    .locator('xpath=ancestor::*[contains(@class,"lg:flex-1")][1]');
   return { list, rail, map };
 }
 

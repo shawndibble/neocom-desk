@@ -543,7 +543,7 @@ export function ActiveJobsPanel({ characterId }: ActiveJobsPanelProps) {
   );
 
   const jobsMeta = (
-    <span className="flex min-w-0 flex-1 basis-0 flex-wrap items-center gap-x-3 gap-y-1">
+    <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 md:flex-1 md:basis-0">
       {showHistorySegment && (
         <SegmentedControl
           label={t('industry.jobsViewLabel')}

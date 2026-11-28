@@ -99,7 +99,7 @@ test.describe('Build Group detail — buy-materials table on a phone', () => {
     await seedGroupWithPlan(page);
   });
 
-  test('is a dense two-line card at 390px: Qty, Owned and Still to buy shown, Volume dropped', async ({
+  test('is a dense two-line card at 390px: Need, Have and Buy shown, Volume dropped', async ({
     page,
   }) => {
     await page.setViewportSize(PHONE);
@@ -111,9 +111,9 @@ test.describe('Build Group detail — buy-materials table on a phone', () => {
       .filter((cell) => cell.width > 0)
       .map((cell) => cell.label)
       .sort();
-    expect(visible).toEqual(['', 'Material', 'Owned', 'Qty', 'Still to buy']);
+    expect(visible).toEqual(['', 'Buy', 'Have', 'Material', 'Need']);
 
-    const qty = cellFor(cells, 'Qty');
+    const qty = cellFor(cells, 'Need');
     expect(qty.text).toContain('640,000');
     expect(qty.overflows).toBe(false);
 
@@ -130,7 +130,7 @@ test.describe('Build Group detail — buy-materials table on a phone', () => {
     );
     await expect(row.getByText('No price')).toBeVisible();
 
-    const stillToBuy = cellFor(cells, 'Still to buy');
+    const stillToBuy = cellFor(cells, 'Buy');
     expect(stillToBuy.text).toContain('No price');
     expect(stillToBuy.overflows).toBe(false);
   });
@@ -143,10 +143,10 @@ test.describe('Build Group detail — buy-materials table on a phone', () => {
     expect(display).toBe('table-row');
     expect(cells.map((cell) => cell.label)).toEqual([
       'Material',
-      'Qty',
+      'Need',
       'Volume',
-      'Owned',
-      'Still to buy',
+      'Have',
+      'Buy',
       '',
     ]);
   });

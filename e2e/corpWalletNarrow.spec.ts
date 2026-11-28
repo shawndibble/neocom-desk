@@ -138,7 +138,7 @@ test.describe('Corp Wallet divisions panel (issue #2593)', () => {
 
     const show = page.getByRole('button', { name: 'Show all divisions' });
     await expect(show).toBeVisible();
-    await expect(page.getByText('Master Wallet')).toBeVisible();
+    await expect(page.getByText('Master Wallet', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /Second/ })).toBeHidden();
     await expectNoPageOverflow(page);
 
@@ -156,7 +156,7 @@ test.describe('Corp Wallet divisions panel (issue #2593)', () => {
     await page.setViewportSize(PHONE);
     await page.goto('./corp/wallet?division=2');
     await expect(page.getByRole('button', { name: 'Show all divisions' })).toBeVisible();
-    await expect(page.getByText(LONG_NAME)).toBeVisible();
+    await expect(page.getByText(LONG_NAME, { exact: true })).toBeVisible();
     await expect(page.getByText(/123,456,789,012,345/)).toBeVisible();
     await expectNoPageOverflow(page);
   });

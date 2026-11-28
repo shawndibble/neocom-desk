@@ -115,7 +115,7 @@ export interface MaterialsTableHandle {
 
 const parsePrice = unmaskNumber;
 
-const BESIDE_COSTS_QUERY = '(min-width: 78.125rem) and (max-width: 95.999rem)';
+const VOLUME_HIDDEN_QUERY = '(max-width: 95.999rem)';
 
 type PhoneSort = 'plan' | 'total' | 'toBuy' | 'name';
 const PHONE_SORTS: readonly PhoneSort[] = ['plan', 'total', 'toBuy', 'name'];
@@ -150,7 +150,7 @@ export function MaterialsTable({
 }: MaterialsTableProps) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
-  const besideCosts = useMediaQuery(BESIDE_COSTS_QUERY);
+  const volumeHidden = useMediaQuery(VOLUME_HIDDEN_QUERY);
   const idPrefix = useId();
 
   const [session, dispatch] = useReducer(reduceEditSession, INITIAL_EDIT_SESSION);
@@ -641,7 +641,7 @@ export function MaterialsTable({
     renderTotal,
   });
 
-  const tableColumns = besideCosts ? columns.filter((column) => column.id !== 'volume') : columns;
+  const tableColumns = volumeHidden ? columns.filter((column) => column.id !== 'volume') : columns;
 
   function holdSection(errand: MaterialErrand) {
     dispatch({ type: 'focusEntered', errand, typeIDs: groups[errand].map((row) => row.typeID) });

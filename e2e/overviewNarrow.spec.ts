@@ -192,13 +192,25 @@ for (const viewport of [{ width: 1280, height: 900 }, PHONE]) {
       customize: (await customize.boundingBox())!,
       bell: (await bell.boundingBox())!,
     };
-    expect(Math.abs(boxes.next.height - boxes.customize.height)).toBeLessThan(1);
     expect(Math.abs(boxes.bell.height - boxes.customize.height)).toBeLessThan(1);
-    if (phone) expect(boxes.customize.height).toBeGreaterThanOrEqual(36);
-    expect(Math.abs(boxes.bell.y - boxes.customize.y)).toBeLessThan(2);
-    expect(boxes.bell.x).toBeGreaterThan(boxes.customize.x);
-    expect(Math.abs(boxes.next.y - boxes.customize.y)).toBeLessThan(2);
-    expect(boxes.next.x + boxes.next.width).toBeLessThanOrEqual(boxes.customize.x + 1);
+    if (phone) {
+      expect(boxes.customize.height).toBeGreaterThanOrEqual(36);
+      expect(Math.abs(boxes.bell.x - boxes.customize.x)).toBeLessThan(2);
+      expect(boxes.bell.y + boxes.bell.height).toBeLessThanOrEqual(boxes.customize.y);
+      expect(boxes.next.y).toBeGreaterThanOrEqual(boxes.customize.y + boxes.customize.height - 1);
+      const head = (await main
+        .locator('header', { has: page.getByRole('button', { name: /^Alerts/ }) })
+        .boundingBox())!;
+      expect(boxes.bell.x + boxes.bell.width).toBeGreaterThan(head.x + head.width - 2);
+      expect(boxes.bell.y).toBeLessThan(head.y + 4);
+      expect(boxes.next.width).toBeGreaterThan(head.width - 2);
+    } else {
+      expect(Math.abs(boxes.next.height - boxes.customize.height)).toBeLessThan(1);
+      expect(Math.abs(boxes.bell.y - boxes.customize.y)).toBeLessThan(2);
+      expect(boxes.bell.x).toBeGreaterThan(boxes.customize.x);
+      expect(Math.abs(boxes.next.y - boxes.customize.y)).toBeLessThan(2);
+      expect(boxes.next.x + boxes.next.width).toBeLessThanOrEqual(boxes.customize.x + 1);
+    }
 
     await expect(next).toHaveAttribute('href', /\/contracts/);
     expect(await hasHorizontalOverflow(page)).toBe(false);
@@ -263,7 +275,7 @@ for (const viewport of [
   { width: 1024, height: 900 },
   { width: 1280, height: 900 },
 ]) {
-  test(`a long corporation / alliance line fits the header, with the controls beside it from 768px, at ${viewport.width}px`, async ({
+  test(`a long corporation / alliance line fits the header, with the controls beside it, at ${viewport.width}px`, async ({
     page,
   }) => {
     await mockLongAffiliation(page);
@@ -286,15 +298,12 @@ for (const viewport of [
       .boundingBox())!;
     for (const link of [allianceLink, header.getByRole('link', { name: LONG_CORP })]) {
       const box = (await link.boundingBox())!;
-      if (phone) {
-        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
-      } else {
-        expect(box.x + box.width).toBeLessThanOrEqual(customize.x - HEADER_GAP_MIN);
-      }
+      expect(box.x + box.width).toBeLessThanOrEqual(Math.min(customize.x, bell.x) - HEADER_GAP_MIN);
     }
     if (phone) {
-      expect(customize.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
-      expect(Math.abs(bell.y - customize.y)).toBeLessThan(2);
+      expect(Math.abs(bell.x - customize.x)).toBeLessThan(2);
+      expect(bell.y + bell.height).toBeLessThanOrEqual(customize.y);
+      expect(bell.y).toBeLessThan(name.y + name.height);
     } else {
       for (const control of [customize, bell]) {
         expect(control.y).toBeLessThan(name.y + name.height);
