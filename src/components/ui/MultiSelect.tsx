@@ -15,6 +15,7 @@ import { SearchInput } from './SearchInput';
 import { activeOptionClassName, selectTriggerClassName, type ControlSize } from './controlStyles';
 import { SelectChevron } from './SelectChevron';
 import { menuItemClassName } from './menuStyles';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 export type { MultiSelectGroup, MultiSelectOption };
 
@@ -108,7 +109,7 @@ export function MultiSelect<Id>({
     if (COMBOBOX_NAV_KEYS.includes(event.key)) {
       event.preventDefault();
       setHighlight(moveHighlight(event.key as ComboboxNavKey, highlight, navItems.length));
-    } else if (event.key === 'Enter' && highlight !== null && navItems[highlight]) {
+    } else if (isEnterCommit(event) && highlight !== null && navItems[highlight]) {
       event.preventDefault();
       activate(navItems[highlight]);
     }

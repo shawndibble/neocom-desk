@@ -4,6 +4,7 @@ import { Button, Field, Fields, IskInput } from '@/components/ui';
 import { DEFAULT_LP_VALUE, useLpValue } from '@/features/loyalty/lpValue';
 import { SettingsFormLoading } from './settingsFields';
 import { useHydratedStore } from '@/lib/useHydratedStore';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 export function LpValueField({ id, note }: { id: string; note?: string }) {
   const { t } = useTranslation();
@@ -44,7 +45,7 @@ export function LpValueField({ id, note }: { id: string; note?: string }) {
           onParseableChange={setParseable}
           onBlur={commit}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') commit();
+            if (isEnterCommit(e)) commit();
             else if (e.key === 'Escape' && draft !== null) {
               e.stopPropagation();
               revert();

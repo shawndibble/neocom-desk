@@ -4,6 +4,7 @@ import { IconButton, TextInput } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import type { CharacterGroup } from '@/features/character/groups';
 import { useFocusAfterCommit } from '@/lib/useFocusAfterCommit';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 interface GroupSectionHeaderProps {
   group: CharacterGroup;
@@ -47,7 +48,7 @@ export function GroupSectionHeader({
           onChange={(e) => setDraftName(e.target.value)}
           onBlur={() => commitRename(false)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
+            if (isEnterCommit(e)) {
               e.preventDefault();
               commitRename(true);
             }

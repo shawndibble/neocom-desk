@@ -10,6 +10,7 @@ import {
   selectedRowClassName,
 } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 import { moveHighlight, type ComboboxNavKey } from '@/lib/comboboxNav';
 import { loadLpCorporations } from '@/sde/loadMarketSde';
 import type { LpCorporationEntry } from '@/sde/marketTypes';
@@ -126,7 +127,7 @@ export function LpStorePicker({ corporationName, size = 'md', className }: LpSto
         break;
       case 'Enter': {
         const target = highlighted ?? (listOpen && trimmed !== '' ? options[0] : null);
-        if (target) {
+        if (target && isEnterCommit(e)) {
           e.preventDefault();
           pick(target);
         }

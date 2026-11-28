@@ -5,6 +5,7 @@ import { suggestionListClassName, suggestionOptionClassName } from '@/components
 import { useCombobox } from '@/lib/useCombobox';
 import { resolvePlace, searchPlaces } from '@/engine/communities/requestPlaces';
 import { usePlaceIndex } from './usePlaceIndex';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const SUGGESTIONS = 6;
 
@@ -36,7 +37,7 @@ export function LocationPicker({
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (combo.handleNavKey(event)) return;
-    if (event.key === 'Enter' && combo.highlight !== null && suggestions[combo.highlight]) {
+    if (isEnterCommit(event) && combo.highlight !== null && suggestions[combo.highlight]) {
       event.preventDefault();
       choose(suggestions[combo.highlight].text);
     } else if (event.key === 'Escape' && suggestions.length > 0) {

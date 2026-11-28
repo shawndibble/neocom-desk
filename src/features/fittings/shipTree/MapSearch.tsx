@@ -8,6 +8,7 @@ import type { ShipTreeData, ShipTreeShip } from '@/sde/types';
 import { FlyDot } from './FlyDot';
 import { flyLabel } from './flyLabel';
 import { searchHulls } from './shipTreeModel';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 export function MapSearch({
   data,
@@ -56,7 +57,7 @@ export function MapSearch({
         aria-label={t('ships.tree.searchLabel')}
         aria-keyshortcuts="/"
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && results[0]) {
+          if (isEnterCommit(e) && results[0]) {
             e.preventDefault();
             pick(results[0]);
           }

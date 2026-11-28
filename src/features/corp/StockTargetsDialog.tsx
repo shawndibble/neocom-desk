@@ -17,6 +17,7 @@ import { cx } from '@/lib/cx';
 import { formatNumber } from '@/lib/numberLocale';
 import type { MarketTypeEntry } from '@/sde/marketTypes';
 import { useCorpStockTargets } from './stockTargets';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 export interface StockTargetsDialogProps {
   corporationId: number | null;
@@ -158,7 +159,7 @@ function TargetRow({
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') {
+          if (isEnterCommit(e)) {
             e.preventDefault();
             commit();
           } else if (e.key === 'Escape' && draft !== null) {

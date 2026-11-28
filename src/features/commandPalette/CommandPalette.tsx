@@ -76,6 +76,7 @@ import { createLpStoresProvider, NO_BALANCES } from './lpStoresProvider';
 import { type PaletteAltOutcome, type PaletteProvider, type PaletteResult } from './types';
 import { groupCountLabel, rankGroups, visibleRowCounts } from './rowBudget';
 import { usePaletteSearch } from './usePaletteSearch';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const NO_CONTACTS: readonly PaletteContact[] = [];
 const NO_ASSETS: readonly PaletteAsset[] = [];
@@ -395,7 +396,7 @@ export function CommandPalette({ onClose }: CommandPaletteProps) {
         break;
       }
       case 'Enter':
-        if (highlightedIndex === null) return;
+        if (highlightedIndex === null || !isEnterCommit(event)) return;
         event.preventDefault();
         if (event.shiftKey && options[highlightedIndex].result.altAction) {
           activateAlt(options[highlightedIndex].result);

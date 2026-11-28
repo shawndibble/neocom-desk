@@ -88,6 +88,7 @@ import { useCharacterCorpStanding } from '@/features/corp/useCharacterCorpStandi
 import { useAlertsGrants } from '@/features/notifications/alertsGrant';
 import { isSyncConfigured } from '@/app/syncStatus';
 import { FONT_SCALE_LABEL_KEYS } from '@/features/settings/fontScaleLabelKeys';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const NO_CHARACTER_IDS: readonly number[] = [];
 
@@ -464,7 +465,7 @@ export function Characters() {
                   aria-label={t('characters.newGroupName')}
                   onChange={(e) => setNewGroupName(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
+                    if (isEnterCommit(e)) {
                       e.preventDefault();
                       void handleCreateGroup(true);
                     }

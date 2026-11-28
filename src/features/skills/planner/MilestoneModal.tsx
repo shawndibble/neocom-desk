@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Modal, TextInput, Tooltip } from '@/components/ui';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 interface MilestoneModalProps {
   open: boolean;
@@ -43,7 +44,7 @@ export function MilestoneModal({ open, initialName, onClose, onSave }: Milestone
           placeholder={t('plans.milestone.namePlaceholder')}
           aria-label={t('plans.milestone.namePlaceholder')}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') save();
+            if (isEnterCommit(e)) save();
           }}
         />
         <div className="flex gap-2">

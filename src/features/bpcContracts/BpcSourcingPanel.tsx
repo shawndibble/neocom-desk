@@ -74,6 +74,7 @@ import { BuildPlanContextMenu } from '@/features/industry/BuildPlanContextMenu';
 import { useRetryFocus } from '@/lib/useRetryFocus';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { cx } from '@/lib/cx';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 import { moveHighlight, type ComboboxNavKey } from '@/lib/comboboxNav';
 import { TableScroll } from '@/components/ui/TableScroll';
 
@@ -221,7 +222,7 @@ export function BpcSourcingPanel({
         );
         break;
       case 'Enter':
-        if (highlightedSuggestion !== null) {
+        if (highlightedSuggestion !== null && isEnterCommit(e)) {
           e.preventDefault();
           selectBlueprint(highlightedSuggestion);
         }
