@@ -9,13 +9,16 @@ export function PayeeOpenInEveButton({
   entityId,
   payeeId,
   fromCharacter,
+  className,
 }: {
   name: string;
   entityId?: number;
   payeeId?: string;
   fromCharacter?: { id: number; name: string };
+  className?: string;
 }) {
   const { t } = useTranslation();
+  const shared = className === undefined ? {} : { className };
   const from =
     fromCharacter === undefined
       ? {}
@@ -24,13 +27,14 @@ export function PayeeOpenInEveButton({
           label: t('miningTax.settleUp.openInEveAs', { name: fromCharacter.name }),
         };
   if (entityId !== undefined) {
-    return <OpenInEveButton kind="information" id={entityId} name={name} {...from} />;
+    return <OpenInEveButton kind="information" id={entityId} name={name} {...shared} {...from} />;
   }
   return (
     <OpenInEveButton
       kind="information"
       id={0}
       name={name}
+      {...shared}
       {...from}
       lookup={{
         unresolvedText: t('miningTax.payees.verify.openUnresolved', { name }),
