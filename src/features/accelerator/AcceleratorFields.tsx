@@ -9,6 +9,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { EditableValue, TextInput } from '@/components/ui';
 import { useFocusAfterCommit } from '@/lib/useFocusAfterCommit';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 import {
   MAX_BOOSTER_BONUS,
   clampBoosterBonus,
@@ -119,7 +120,7 @@ export function AcceleratorFields({
   };
   const onFieldKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
     if (!isSet || formOpen || editing === null) return;
-    if (event.key !== 'Enter' && event.key !== 'Escape') return;
+    if (!isEnterCommit(event) && event.key !== 'Escape') return;
     event.preventDefault();
     if (event.key === 'Escape' && snapshot !== null) {
       if (editing === 'bonus') onBonusChange(snapshot.bonus);
