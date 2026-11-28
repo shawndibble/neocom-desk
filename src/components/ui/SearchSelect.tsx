@@ -194,7 +194,7 @@ export function SearchSelect<Id extends string | number = number>({
       <PopoverContent
         align="start"
         aria-label={ariaLabel}
-        className="w-80 max-w-[var(--radix-popover-content-available-width)] min-w-[var(--radix-popover-trigger-width)] p-0"
+        className="flex max-h-[min(28rem,var(--radix-popover-content-available-height))] w-80 max-w-[var(--radix-popover-content-available-width)] min-w-[var(--radix-popover-trigger-width)] flex-col p-0"
       >
         <div className="p-1">
           <SearchInput
@@ -238,7 +238,7 @@ export function SearchSelect<Id extends string | number = number>({
           id={listId}
           role="listbox"
           aria-label={ariaLabel}
-          className="max-h-[min(24rem,calc(var(--radix-popover-content-available-height)-4rem))] overflow-y-auto p-1"
+          className="min-h-0 flex-1 overflow-y-auto p-1"
         >
           {segments.map((segment, at) =>
             segment.group === undefined ? (
