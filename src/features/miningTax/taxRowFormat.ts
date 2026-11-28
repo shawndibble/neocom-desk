@@ -23,6 +23,18 @@ export function taxOwedOf(dr: DisplayRow): number {
   return allMembers(dr).reduce((sum, m) => sum + m.assignment.taxOwed, 0);
 }
 
+const SETTLED_STATUSES: ReadonlySet<DisplayRow['status']> = new Set([
+  'paid',
+  'dismissed',
+  'tracked',
+]);
+
+export function taxOwedTone(dr: DisplayRow): string | undefined {
+  if (dr.corp?.kind === 'row' && dr.corp.view.state === 'conflict') return 'text-text-dim';
+  if (dr.status === 'outstanding') return taxOwedOf(dr) > 0 ? 'text-isk-neg' : 'text-text-dim';
+  return SETTLED_STATUSES.has(dr.status) ? 'font-normal' : undefined;
+}
+
 export function oreTypeIdsOf(dr: DisplayRow): number[] {
   const lines = dr.assignment
     ? allMembers(dr).flatMap((m) => m.assignment.oreLines)

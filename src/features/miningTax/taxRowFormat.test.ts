@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { MiningTaxAssignmentRecord } from '@/db';
 import type { DisplayRow, GroupMember } from './groupRows';
 import type { MoonMiningTaxRow } from './snapshot';
-import { dateLabel, dateRangeOf, oreTypeIdsOf, shortDateLabel, taxOwedOf } from './taxRowFormat';
+import {
+  dateLabel,
+  dateRangeOf,
+  oreTypeIdsOf,
+  shortDateLabel,
+  taxOwedOf,
+  taxOwedTone,
+} from './taxRowFormat';
 
 function assignment(date: string, over: Partial<MiningTaxAssignmentRecord> = {}) {
   return {
@@ -85,5 +92,33 @@ describe('taxRowFormat', () => {
       status: 'unassigned',
     };
     expect(oreTypeIdsOf(residual)).toEqual([99]);
+  });
+
+  describe('taxOwedTone', () => {
+    it('reds what is still owed', () => {
+      expect(taxOwedTone(single('2026-10-03'))).toBe('text-isk-neg');
+    });
+
+    it.each(['paid', 'dismissed', 'tracked'] as const)(
+      'leaves a %s figure in the row text colour',
+      (status) => {
+        expect(taxOwedTone({ ...single('2026-10-03'), status })).toBe('font-normal');
+      }
+    );
+
+    it('dims an outstanding entry that owes nothing', () => {
+      const a = assignment('2026-10-03', { taxOwed: 0 });
+      expect(
+        taxOwedTone({ key: a.id, row: row('2026-10-03', a), assignment: a, status: 'outstanding' })
+      ).toBe('text-text-dim');
+    });
+
+    it('dims a Corp Tax Book conflict row', () => {
+      const conflict = {
+        ...single('2026-10-03'),
+        corp: { kind: 'row', view: { state: 'conflict' } },
+      } as DisplayRow;
+      expect(taxOwedTone(conflict)).toBe('text-text-dim');
+    });
   });
 });
