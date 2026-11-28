@@ -1717,6 +1717,14 @@
     overflow: hidden;
   }
 
+  /* Recharts positions its tooltip absolutely with no z-index, so any later
+     positioned element (a relative IskAmount in the stats below a chart)
+     paints over it. Not portalled, so z-10 (a hover bubble) keeps it under
+     the fixed app chrome. */
+  .recharts-tooltip-wrapper {
+    z-index: 10;
+  }
+
   :root {
     color-scheme: dark;
     /* A viewport-bounded scroller (useViewportBoundedHeight) shrinking can

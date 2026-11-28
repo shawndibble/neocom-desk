@@ -458,6 +458,7 @@ shape has to be carried into them by hand.
   sticky table column, a hover bubble); `z-20` an anchored dropdown or picker
   list; `z-30` a sticky bar or the desktop rail; `z-40` the phone tab bar, a
   `SlideOver` and toasts; `z-50` modals, menus, tooltips and floating prompts.
+  Recharts' tooltip wrapper is pinned to `z-10` in `src/styles/index.css`.
 
 ## 4. Component inventory
 
