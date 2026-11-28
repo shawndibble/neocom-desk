@@ -4,8 +4,11 @@ import type { CharacterAffiliation, MailHeader, MailLabel, MailingList } from '@
 import { buildLabelTabMap, type MailTab } from '@/engine/mail/mail';
 import type { RouteSnapshotSignal } from '@/lib/useRouteSnapshot';
 import { resolveAffiliations } from './affiliations';
-import { loadContacts } from './contacts';
-import { buildContactStandingIndex, type ContactStandingIndex } from './contactStandings';
+import {
+  loadViewerStandings,
+  NO_STANDING_INDEX,
+  type ContactStandingIndex,
+} from './contactStandings';
 import { loadMailOwner, type MailOwnerLoad } from './mail';
 import { loadMailForCharacters, type SkippedMailCharacter } from './mailAll';
 import { resolveCategories, resolveNames } from './names';
@@ -31,7 +34,6 @@ export interface Snapshot {
 
 export const NO_OWNERS: readonly OwnerSnapshot[] = [];
 export const NO_MAILING_LISTS: readonly MailingList[] = [];
-export const NO_STANDING_INDEX: ContactStandingIndex = new Map();
 export const NO_HAS_MORE: ReadonlyMap<number, boolean> = new Map();
 
 export function namePartyIds(headers: readonly MailHeader[]): number[] {
@@ -69,10 +71,12 @@ async function buildSnapshot(
 ): Promise<Snapshot> {
   const allHeaders = loaded.flatMap((o) => o.load.headers?.data ?? []);
   const ids = signal.cancelled ? [] : namePartyIds(allHeaders);
-  const [names, contacts, senderAffiliations] = await Promise.all([
+  const [names, standings, senderAffiliations] = await Promise.all([
     resolveNames(ids),
     Promise.all(
-      loaded.map((o) => (signal.cancelled ? Promise.resolve(null) : loadContacts(o.characterId)))
+      loaded.map((o) =>
+        signal.cancelled ? Promise.resolve(null) : loadViewerStandings(o.characterId)
+      )
     ),
     resolveSenderAffiliations(signal.cancelled ? [] : allHeaders),
   ]);
@@ -85,7 +89,7 @@ async function buildSnapshot(
       labels,
       labelTabById: buildLabelTabMap(labels),
       hasMore: o.load.hasMore,
-      standingIndex: buildContactStandingIndex(contacts[i]?.cached?.data ?? []),
+      standingIndex: standings[i]?.index ?? NO_STANDING_INDEX,
     };
   });
   return {

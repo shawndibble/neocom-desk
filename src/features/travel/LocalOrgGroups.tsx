@@ -6,14 +6,14 @@ import {
   type CorporationGroup,
   type OrgSection,
 } from '@/engine/pilotList/orgGroups';
-import type { ContactStanding } from '@/engine/pilotList/standing';
+import type { EffectiveStanding } from '@/features/character/contactStandings';
 import type { ThreatLevel } from '@/engine/pilotList/threatVerdict';
 import { AllianceLink, CorporationLink } from '@/features/entities';
 import { allianceLogoUrl, corporationLogoUrl } from '@/lib/eveImages';
 import { cx } from '@/lib/cx';
 import { useIsPhone } from '@/lib/useIsPhone';
 import type { PilotListRow } from './pilotListData';
-import { PilotStandingTag } from './PilotStandingTag';
+import { StandingTag } from '@/features/character/StandingTag';
 
 type Threat = ThreatLevel | 'pending' | null;
 
@@ -129,7 +129,7 @@ function OrgSectionView({
             </AllianceLink>
           </span>
         )}
-        {standing !== null && <PilotStandingTag standing={standing} />}
+        <StandingTag standing={standing} />
         <Counts rows={section.rows} threatOf={threatOf} />
       </h3>
       {shown &&
@@ -168,7 +168,7 @@ function CorporationView({
       <h4 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-text">
         <OrgLogo kind="corporation" id={corporation.id} size="sm" />
         <CorporationLink id={corporation.id}>{name}</CorporationLink>
-        {standing !== null && <PilotStandingTag standing={standing} />}
+        <StandingTag standing={standing} />
         <Counts rows={corporation.rows} threatOf={threatOf} />
       </h4>
       {renderRows(name, corporation.rows, false)}
@@ -178,9 +178,9 @@ function CorporationView({
 
 function standingVia(
   rows: readonly PilotListRow[],
-  via: ContactStanding['via']
-): ContactStanding | null {
-  return rows.find((row) => row.standing?.via === via)?.standing ?? null;
+  source: EffectiveStanding['source']
+): EffectiveStanding | null {
+  return rows.find((row) => row.standing?.source === source)?.standing ?? null;
 }
 
 function Counts({

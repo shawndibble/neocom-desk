@@ -1,8 +1,13 @@
 import {
+  getAllianceContacts,
   getCharacterContactLabels,
   getCharacterContacts,
+  getCorporationContacts,
   type CharacterContact,
+  type OrgContact,
 } from '@/esi/endpoints';
+import { ESI_REGISTRY } from '@/esi/registry';
+import { db } from '@/db';
 import {
   conditionalPagedFetch,
   conditionalFetch,
@@ -18,6 +23,32 @@ export function loadContacts(characterId: number): Promise<StatusResult<Characte
     getCharacterContacts(characterId, options)
   );
   return loadPaginatedWithCacheStatus(characterId, KEY, fetchLive, { conditional });
+}
+
+export async function loadOrgContacts(
+  characterId: number,
+  kind: 'corporation' | 'alliance',
+  orgId: number
+): Promise<OrgContact[]> {
+  const fetch = kind === 'corporation' ? getCorporationContacts : getAllianceContacts;
+  const endpoint =
+    ESI_REGISTRY[kind === 'corporation' ? 'getCorporationContacts' : 'getAllianceContacts'];
+  try {
+    const token = await db.tokens.get(characterId);
+    if (token && !(token.scopes ?? []).includes(endpoint.scope)) return [];
+    const { fetchLive, conditional } = conditionalPagedFetch((options) =>
+      fetch(characterId, orgId, options)
+    );
+    const { cached } = await loadPaginatedWithCacheStatus(
+      characterId,
+      `${kind}Contacts:${orgId}`,
+      fetchLive,
+      { conditional, detectAuthFailure: () => false }
+    );
+    return cached?.data ?? [];
+  } catch {
+    return [];
+  }
 }
 
 const LABELS_KEY = 'contactLabels';

@@ -3,7 +3,8 @@ import { http, HttpResponse } from 'msw';
 import { mswServer } from '@/test/msw';
 import { configureEsi, ESI_BASE_URL } from '@/esi/client';
 import { db } from '@/db';
-import { contactLabelNames, loadContactLabels, loadContacts } from './contacts';
+import { useAuthFailure } from '@/stores/authFailure';
+import { contactLabelNames, loadContactLabels, loadContacts, loadOrgContacts } from './contacts';
 
 const CHAR_ID = 91;
 const server = mswServer();
@@ -121,5 +122,58 @@ describe('contactLabelNames', () => {
 
   it('is empty for an unlabelled contact', () => {
     expect(contactLabelNames({}, labels)).toEqual([]);
+  });
+});
+
+describe('loadOrgContacts', () => {
+  beforeEach(async () => {
+    await db.tokens.clear();
+    useAuthFailure.getState().dismiss();
+  });
+
+  it("reads the corporation's and the alliance's lists", async () => {
+    server.use(
+      http.get(`${ESI_BASE_URL}/corporations/70/contacts`, () =>
+        HttpResponse.json([{ contact_id: 5, contact_type: 'corporation', standing: 5 }])
+      ),
+      http.get(`${ESI_BASE_URL}/alliances/71/contacts`, () =>
+        HttpResponse.json([{ contact_id: 6, contact_type: 'alliance', standing: -10 }])
+      )
+    );
+    expect(await loadOrgContacts(CHAR_ID, 'corporation', 70)).toEqual([
+      { contact_id: 5, contact_type: 'corporation', standing: 5 },
+    ]);
+    expect(await loadOrgContacts(CHAR_ID, 'alliance', 71)).toEqual([
+      { contact_id: 6, contact_type: 'alliance', standing: -10 },
+    ]);
+  });
+
+  it('is empty, with no reconnect banner, when ESI refuses', async () => {
+    server.use(
+      http.get(`${ESI_BASE_URL}/corporations/70/contacts`, () =>
+        HttpResponse.json({ error: 'missing scope' }, { status: 403 })
+      )
+    );
+    expect(await loadOrgContacts(CHAR_ID, 'corporation', 70)).toEqual([]);
+    expect(useAuthFailure.getState().failure).toBeNull();
+  });
+
+  it('does not call ESI when the stored grant lacks the scope', async () => {
+    const seen = vi.fn();
+    server.use(
+      http.get(`${ESI_BASE_URL}/alliances/71/contacts`, () => {
+        seen();
+        return HttpResponse.json([]);
+      })
+    );
+    await db.tokens.put({
+      characterId: CHAR_ID,
+      accessToken: 'a',
+      refreshToken: 'r',
+      expiresAt: Date.now() + 60_000,
+      scopes: ['esi-characters.read_contacts.v1'],
+    });
+    expect(await loadOrgContacts(CHAR_ID, 'alliance', 71)).toEqual([]);
+    expect(seen).not.toHaveBeenCalled();
   });
 });

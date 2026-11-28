@@ -571,6 +571,8 @@ describe('ContractDetailModal', () => {
       issuerStanding: {
         standing: -10,
         source: 'character',
+        band: 'red',
+        owner: 'personal',
         sourceId: ITEM_EXCHANGE.issuer_id,
         inherited: false,
         contact: { contact_id: ITEM_EXCHANGE.issuer_id, contact_type: 'character', standing: -10 },

@@ -1,7 +1,7 @@
 import { characterGet, characterPages } from './characterRequest';
 import { esiFetch } from '../client';
 import type { EsiResult } from '../client';
-import type { TruncatableResult } from '../paginated';
+import { fetchAllPagesStatus, type TruncatableResult } from '../paginated';
 import type { EndpointOptions } from './options';
 
 export interface CharacterContact {
@@ -18,6 +18,32 @@ export function getCharacterContacts(
   options: EndpointOptions = {}
 ): Promise<TruncatableResult<CharacterContact>> {
   return characterPages<CharacterContact>('getCharacterContacts', characterId, options);
+}
+
+export type OrgContact = Pick<CharacterContact, 'contact_id' | 'contact_type' | 'standing'>;
+
+export function getCorporationContacts(
+  characterId: number,
+  corporationId: number,
+  options: EndpointOptions = {}
+): Promise<TruncatableResult<OrgContact>> {
+  return fetchAllPagesStatus<OrgContact>(`/corporations/${corporationId}/contacts`, {
+    ...options,
+    characterId,
+    endpointId: 'getCorporationContacts',
+  });
+}
+
+export function getAllianceContacts(
+  characterId: number,
+  allianceId: number,
+  options: EndpointOptions = {}
+): Promise<TruncatableResult<OrgContact>> {
+  return fetchAllPagesStatus<OrgContact>(`/alliances/${allianceId}/contacts`, {
+    ...options,
+    characterId,
+    endpointId: 'getAllianceContacts',
+  });
 }
 
 export interface CharacterContactLabel {

@@ -8,6 +8,10 @@ import type { CharacterAffiliation, CharacterContact } from '@/esi/endpoints';
 import { resolveNames } from '@/features/character/names';
 import { resolveAffiliations } from '@/features/character/affiliations';
 import { type OwnAffiliation } from '@/features/character/contactAffiliation';
+import {
+  loadViewerStandings,
+  type ContactStandingIndex,
+} from '@/features/character/contactStandings';
 import { type RouteSnapshotSignal } from '@/lib/useRouteSnapshot';
 
 export interface ContactsSnapshot {
@@ -19,6 +23,7 @@ export interface ContactsSnapshot {
   affiliations: Map<number, CharacterAffiliation>;
   ownAffiliation: OwnAffiliation;
   acrossLists: CharacterContactList[];
+  standingIndex: ContactStandingIndex;
 }
 
 export function entityName(names: ReadonlyMap<number, string>, id: number): string {
@@ -52,6 +57,7 @@ export async function loadContactsSnapshot(
   );
   const acrossLists = await loadContactsAcrossCharacters();
   const contactLabels = await loadContactLabels(characterId);
+  const { index: standingIndex } = await loadViewerStandings(characterId);
   const contactNames = await resolveNames([
     ...contacts.map((c) => c.contact_id),
     ...affiliationIds,
@@ -66,5 +72,6 @@ export async function loadContactsSnapshot(
     affiliations,
     ownAffiliation,
     acrossLists,
+    standingIndex,
   };
 }

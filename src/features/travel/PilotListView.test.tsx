@@ -8,6 +8,20 @@ import type { KillSpace } from '@/engine/pilotList/killActivity';
 import { summarizeKills } from '@/engine/pilotList/killActivity';
 import { useLocalThreatContext } from './localThreatContext';
 import type { PilotListRow } from './pilotListData';
+import type { EffectiveStanding } from '@/features/character/contactStandings';
+import { standingBand } from '@/engine/standings';
+
+function stand(standing: number, source: EffectiveStanding['source']): EffectiveStanding {
+  return {
+    standing,
+    band: standingBand(standing),
+    source,
+    sourceId: 1,
+    owner: 'personal',
+    inherited: source !== 'character',
+    contact: { contact_id: 1, contact_type: source, standing },
+  };
+}
 
 const mocks = vi.hoisted(() => ({
   loadPilotList: vi.fn(),
@@ -79,11 +93,11 @@ const ROWS: PilotListRow[] = [
   row('Nullbear', { kills: ready(kill(2 * HOUR_MS, 'nullsec'), kill(3 * DAY_MS, 'nullsec')) }),
   row('Sleeper', { kills: ready(kill(90 * DAY_MS, 'lowsec')) }),
   row('Suspect', {
-    standing: { band: 'orange', value: -5, via: 'corporation' },
+    standing: stand(-5, 'corporation'),
     kills: ready(kill(5 * DAY_MS, 'lowsec')),
   }),
   row('Corpmate', { ownOrganization: 'corporation' }),
-  row('Ally', { standing: { band: 'blue', value: 10, via: 'alliance' } }),
+  row('Ally', { standing: stand(10, 'alliance') }),
   row('Ghost', { characterId: null, notFound: true }),
   row('Offline', { kills: { kind: 'unreachable' } }),
 ];
@@ -566,7 +580,7 @@ describe('PilotListView (Group by Organization, issue #5668)', () => {
   });
 
   it("shows a corporation's contact on that corporation, never on its alliance's heading", async () => {
-    const red = { band: 'red' as const, value: -10, via: 'corporation' as const };
+    const red = stand(-10, 'corporation');
     mocks.loadPilotList.mockImplementation(
       (_names: string[], { onRows }: { onRows: (rows: PilotListRow[]) => void }) => {
         onRows(ORG_ROWS.map((r) => (r.corporationId === 602 ? { ...r, standing: red } : r)));

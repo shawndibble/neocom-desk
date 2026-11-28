@@ -23,7 +23,7 @@ import { CONTRACTS_HISTORY_COLUMN_IDS } from '@/features/contracts/contractsColu
 import { GrantBanner } from '@/app/GrantNote';
 import { ContractDetailModal } from '@/features/character/ContractDetailModal';
 import { contractIssuer } from '@/features/character/contractCounterparty';
-import { characterStanding } from '@/features/character/entityStanding';
+import { characterStanding } from '@/features/character/contactStandings';
 import { CONTRACT_STATUS_KEY, CONTRACT_TYPE_KEY } from '@/features/character/contractLabels';
 import {
   contractStatusOptions,

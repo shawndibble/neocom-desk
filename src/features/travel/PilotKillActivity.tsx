@@ -9,15 +9,16 @@ import {
   shownLastKill,
   summarizeKills,
 } from '@/engine/pilotList/killActivity';
-import { resolveStanding } from '@/engine/pilotList/standing';
+import { effectiveStanding, type ViewerStandings } from '@/features/character/contactStandings';
 import { formatAge } from '@/lib/age';
 import { cx } from '@/lib/cx';
 import { useRetryFocus } from '@/lib/useRetryFocus';
 import { useNow } from '@/lib/useNow';
 import { zkillFailureKey } from '@/lib/zkillFailureKey';
 import { useActiveCharacter } from '@/stores/activeCharacter';
-import { loadViewerContext, type ViewerContext } from './pilotListData';
-import { PilotStandingTag } from './PilotStandingTag';
+import { loadViewerContext } from './pilotListData';
+import { StandingTag } from '@/features/character/StandingTag';
+import { PilotStandingNote } from './PilotStandingNote';
 import { SPACE_BAR, SPACE_RULE, SPACE_TEXT } from './pilotListStyles';
 import { usePilotKillHistory, type PilotKillHistoryState } from './usePilotKillHistory';
 
@@ -240,7 +241,7 @@ export function PilotStandingLine({
 }) {
   const { t } = useTranslation();
   const activeId = useActiveCharacter((state) => state.activeCharacterId);
-  const [viewer, setViewer] = useState<ViewerContext | null>(null);
+  const [viewer, setViewer] = useState<ViewerStandings | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -259,7 +260,11 @@ export function PilotStandingLine({
       : corporationId === viewer.corporationId
         ? 'corporation'
         : null;
-  const standing = resolveStanding(viewer.contacts, { characterId, corporationId, allianceId });
+  const standing = effectiveStanding(viewer.index, {
+    characterId,
+    corporationId,
+    allianceId: allianceId ?? undefined,
+  });
   if (own === null && standing === null) return null;
   return (
     <p className="flex flex-wrap items-center gap-x-3 text-sm">
@@ -267,12 +272,8 @@ export function PilotStandingLine({
       {own !== null && <span>{t(`travel.pilot.list.own.${own}`)}</span>}
       {standing !== null && (
         <span className="inline-flex items-center gap-1.5">
-          <PilotStandingTag standing={standing} />
-          {standing.via !== 'character' && (
-            <span className="text-xs text-text-dim">
-              {t(`travel.pilot.list.via.${standing.via}`)}
-            </span>
-          )}
+          <StandingTag standing={standing} />
+          <PilotStandingNote standing={standing} className="text-xs text-text-dim" />
         </span>
       )}
     </p>

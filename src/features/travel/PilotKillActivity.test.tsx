@@ -11,7 +11,11 @@ vi.mock('@/features/character/typeNames', () => ({
 }));
 vi.mock('./pilotListData', () => ({
   loadViewerContext: () =>
-    Promise.resolve({ contacts: new Map(), corporationId: null, allianceId: null }),
+    Promise.resolve({
+      index: new Map(),
+      corporationId: null,
+      allianceId: null,
+    }),
 }));
 vi.mock('@/stores/activeCharacter', () => ({
   useActiveCharacter: (select: (state: { activeCharacterId: number }) => unknown) =>

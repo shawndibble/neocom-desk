@@ -13,8 +13,10 @@ import { contractIssuer, contractReceiver } from '@/features/character/contractC
 import { ContractIdentity } from '@/features/character/ContractIdentity';
 import { ContractReceiverLink } from '@/features/character/ContractReceiverLink';
 import { CONTRACT_STATUS_KEY, CONTRACT_TYPE_KEY } from '@/features/character/contractLabels';
-import type { ContactStandingIndex } from '@/features/character/contactStandings';
-import { characterStanding } from '@/features/character/entityStanding';
+import {
+  characterStanding,
+  type ContactStandingIndex,
+} from '@/features/character/contactStandings';
 import type { NameCategory } from '@/features/character/names';
 import { StandingTag } from '@/features/character/StandingTag';
 import {

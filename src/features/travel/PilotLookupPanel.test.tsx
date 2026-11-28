@@ -64,7 +64,11 @@ vi.mock('./pilotLookup', async (importOriginal) => ({
 vi.mock('./pilotListData', () => ({
   loadPilotList: () => new Promise(() => undefined),
   loadViewerContext: () =>
-    Promise.resolve({ contacts: new Map(), corporationId: null, allianceId: null }),
+    Promise.resolve({
+      index: new Map(),
+      corporationId: null,
+      allianceId: null,
+    }),
 }));
 vi.mock('./useHereSpace', () => ({
   useHereSpace: () => ({

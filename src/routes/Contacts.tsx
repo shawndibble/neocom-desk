@@ -64,6 +64,7 @@ import {
   NO_OWN_AFFILIATION,
   loadContactsSnapshot,
 } from '@/features/character/contactsSnapshot';
+import { NO_STANDING_INDEX } from '@/features/character/contactStandings';
 import { TableScroll } from '@/components/ui/TableScroll';
 
 const FILTER_PARAMS = {
@@ -114,6 +115,7 @@ export function Contacts() {
   const affiliations = data?.affiliations ?? NO_AFFILIATIONS;
   const acrossLists = data?.acrossLists ?? NO_LISTS;
   const ownAffiliation = data?.ownAffiliation ?? NO_OWN_AFFILIATION;
+  const standingIndex = data?.standingIndex ?? NO_STANDING_INDEX;
 
   const [exportArmed, setExportArmed] = useState(false);
   const contacts = useMemo(() => contactsResult?.data ?? [], [contactsResult]);
@@ -132,6 +134,7 @@ export function Contacts() {
     contactLabels,
     affiliations,
     ownAffiliation,
+    standingIndex,
     exportArmed,
   });
 

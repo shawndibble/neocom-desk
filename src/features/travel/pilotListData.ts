@@ -1,11 +1,16 @@
 import { postUniverseIds } from '@/esi/endpoints';
 import { resolveAffiliations } from '@/features/character/affiliations';
-import { loadContacts } from '@/features/character/contacts';
+import {
+  characterStanding,
+  loadViewerStandings,
+  NO_VIEWER_STANDINGS,
+  type EffectiveStanding,
+  type ViewerStandings,
+} from '@/features/character/contactStandings';
 import { resolveNames } from '@/features/character/names';
 import { summarizeKills, type KillRecord, type KillSummary } from '@/engine/pilotList/killActivity';
 import { isFriendly } from '@/engine/pilotList/grouping';
 import { MAX_LIST_PILOTS } from '@/engine/pilotList/parsePilotPaste';
-import { resolveStanding, type ContactStanding } from '@/engine/pilotList/standing';
 import { needsDangerRatio, needsLossHistory } from '@/engine/pilotList/threatVerdict';
 import { mapWithConcurrencyLimit } from '@/lib/concurrency';
 import { lossTimesMs } from './pilotLossTimes';
@@ -24,32 +29,10 @@ import { fetchPilotKillHistory, fetchPilotKillmails, fetchPilotStats } from '@/l
 
 const ZKILL_CONCURRENCY = 4;
 
-export interface ViewerContext {
-  contacts: ReadonlyMap<number, number>;
-  corporationId: number | null;
-  allianceId: number | null;
-}
-
-export const NO_VIEWER: ViewerContext = {
-  contacts: new Map(),
-  corporationId: null,
-  allianceId: null,
-};
-
-export async function loadViewerContext(characterId: number | null): Promise<ViewerContext> {
-  if (characterId === null) return NO_VIEWER;
-  const [contacts, affiliations] = await Promise.all([
-    loadContacts(characterId)
-      .then((result) => result.cached?.data ?? [])
-      .catch(() => []),
-    resolveAffiliations([characterId]).catch(() => new Map()),
-  ]);
-  const own = affiliations.get(characterId);
-  return {
-    contacts: new Map(contacts.map((c) => [c.contact_id, c.standing])),
-    corporationId: own?.corporation_id ?? null,
-    allianceId: own?.alliance_id ?? null,
-  };
+export function loadViewerContext(characterId: number | null): Promise<ViewerStandings> {
+  return characterId === null
+    ? Promise.resolve(NO_VIEWER_STANDINGS)
+    : loadViewerStandings(characterId);
 }
 
 export type PilotKillsState =
@@ -82,7 +65,7 @@ export interface PilotListRow {
   allianceId: number | null;
   corporationName: string | null;
   allianceName: string | null;
-  standing: ContactStanding | null;
+  standing: EffectiveStanding | null;
   ownOrganization: 'corporation' | 'alliance' | null;
   kills: PilotKillsState;
   extras: PilotThreatExtras;
@@ -91,7 +74,7 @@ export interface PilotListRow {
 export interface LoadPilotListOptions {
   signal?: AbortSignal;
   onRows: (rows: PilotListRow[]) => void;
-  viewer?: Promise<ViewerContext>;
+  viewer?: Promise<ViewerStandings>;
 }
 
 function extrasNeeded(kills: KillRecord[], now: number): boolean {
@@ -110,7 +93,7 @@ function isKnownBad(row: PilotListRow): boolean {
 
 export async function loadPilotList(
   names: readonly string[],
-  { signal, onRows, viewer = Promise.resolve(NO_VIEWER) }: LoadPilotListOptions
+  { signal, onRows, viewer = Promise.resolve(NO_VIEWER_STANDINGS) }: LoadPilotListOptions
 ): Promise<void> {
   let rows: PilotListRow[] = names.map((name, index) => ({
     name,
@@ -158,7 +141,7 @@ export async function loadPilotList(
 
   const [affiliations, viewerContext] = await Promise.all([
     resolveAffiliations(characterIds).catch(() => new Map()),
-    viewer.catch(() => NO_VIEWER),
+    viewer.catch(() => NO_VIEWER_STANDINGS),
   ]);
   if (signal?.aborted) return;
   rows = rows.map((row) => {
@@ -177,11 +160,7 @@ export async function loadPilotList(
       corporationId,
       allianceId,
       ownOrganization: own,
-      standing: resolveStanding(viewerContext.contacts, {
-        characterId: row.characterId,
-        corporationId,
-        allianceId,
-      }),
+      standing: characterStanding(viewerContext.index, row.characterId, affiliations),
     };
     return isFriendly(placed) ? { ...placed, kills: { kind: 'skipped' } } : placed;
   });

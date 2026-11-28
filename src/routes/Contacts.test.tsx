@@ -101,8 +101,12 @@ describe('Contacts', () => {
     renderContactsRoute();
     await screen.findByText('Stranger Pilot');
 
-    const tags = await screen.findAllByRole('img', { name: 'Bad standing (-5)' });
-    expect(tags.length).toBe(2);
+    expect(await screen.findByRole('img', { name: 'Bad standing (-5)' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', {
+        name: 'Bad standing (-5) — your entry on their corp, not on them',
+      })
+    ).toBeInTheDocument();
   });
 
   it('filters by standing category', async () => {

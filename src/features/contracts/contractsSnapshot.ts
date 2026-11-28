@@ -1,8 +1,8 @@
 import { loadContractsWithArchive } from '@/features/character/contracts';
 import { contractIssuer, contractReceiver } from '@/features/character/contractCounterparty';
-import { loadContacts } from '@/features/character/contacts';
 import {
-  buildContactStandingIndex,
+  loadViewerStandings,
+  NO_STANDING_INDEX,
   type ContactStandingIndex,
 } from '@/features/character/contactStandings';
 import { resolveAffiliations } from '@/features/character/affiliations';
@@ -43,9 +43,9 @@ export async function resolveContractLookups(
   const receiverIds = live.flatMap((g) =>
     g.contracts.flatMap((c) => contractReceiver(c, g.ownerId)?.id ?? [])
   );
-  const contactsPromise = Promise.all(
+  const standingsPromise = Promise.all(
     live.map(async (g) =>
-      signal.cancelled || !g.withStandings ? null : await loadContacts(g.ownerId)
+      signal.cancelled || !g.withStandings ? null : await loadViewerStandings(g.ownerId)
     )
   );
   const namesPromise = resolveNames([...issuers.map((i) => i.id), ...receiverIds]);
@@ -53,9 +53,9 @@ export async function resolveContractLookups(
   const receivers = live.flatMap((g) =>
     g.contracts.flatMap((c) => contractReceiver(c, g.ownerId, receiverCategories) ?? [])
   );
-  const [issuerNames, contactsStatuses, issuerAffiliations] = await Promise.all([
+  const [issuerNames, standings, issuerAffiliations] = await Promise.all([
     namesPromise,
-    contactsPromise,
+    standingsPromise,
     resolveAffiliations([
       ...issuers.filter((i) => i.kind === 'character').map((i) => i.id),
       ...receivers.filter((r) => r.kind === 'character').map((r) => r.id),
@@ -63,10 +63,7 @@ export async function resolveContractLookups(
   ]);
   const standingIndexByOwner = new Map<number, ContactStandingIndex>();
   live.forEach((g, i) =>
-    standingIndexByOwner.set(
-      g.ownerId,
-      buildContactStandingIndex(contactsStatuses[i]?.cached?.data ?? [])
-    )
+    standingIndexByOwner.set(g.ownerId, standings[i]?.index ?? NO_STANDING_INDEX)
   );
   return { issuerNames, receiverCategories, standingIndexByOwner, issuerAffiliations };
 }
