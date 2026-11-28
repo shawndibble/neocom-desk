@@ -198,6 +198,12 @@ for (const viewport of [{ width: 1280, height: 900 }, PHONE]) {
       expect(Math.abs(boxes.bell.x - boxes.customize.x)).toBeLessThan(2);
       expect(boxes.bell.y + boxes.bell.height).toBeLessThanOrEqual(boxes.customize.y);
       expect(boxes.next.y).toBeGreaterThanOrEqual(boxes.customize.y + boxes.customize.height - 1);
+      const head = (await main
+        .locator('header', { has: page.getByRole('button', { name: /^Alerts/ }) })
+        .boundingBox())!;
+      expect(boxes.bell.x + boxes.bell.width).toBeGreaterThan(head.x + head.width - 2);
+      expect(boxes.bell.y).toBeLessThan(head.y + 4);
+      expect(boxes.next.width).toBeGreaterThan(head.width - 2);
     } else {
       expect(Math.abs(boxes.next.height - boxes.customize.height)).toBeLessThan(1);
       expect(Math.abs(boxes.bell.y - boxes.customize.y)).toBeLessThan(2);
