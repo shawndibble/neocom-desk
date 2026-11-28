@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { RegionSelect } from './RegionSelect';
+import { SearchSelect } from './SearchSelect';
 
 const REGIONS = [
   { id: 10000002, name: 'The Forge' },
@@ -10,8 +10,8 @@ const REGIONS = [
 ];
 
 const meta = {
-  title: 'ui/RegionSelect',
-  component: RegionSelect,
+  title: 'ui/SearchSelect',
+  component: SearchSelect,
   tags: ['autodocs'],
   args: {
     options: REGIONS,
@@ -25,9 +25,9 @@ const meta = {
   },
   render: function Render(args) {
     const [value, setValue] = useState(args.value);
-    return <RegionSelect {...args} value={value} onChange={setValue} />;
+    return <SearchSelect {...args} value={value} onChange={setValue} />;
   },
-} satisfies Meta<typeof RegionSelect>;
+} satisfies Meta<typeof SearchSelect>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -49,5 +49,19 @@ export const ShortcutDisabledWithNote: Story = {
       note: 'Your current location is unavailable',
       onSelect: () => null,
     },
+  },
+};
+
+/** @summary Options with a `group` are headed by it, groups in the order given, names sorted within. */
+export const Grouped: Story = {
+  args: {
+    options: [
+      { id: 10000002, name: 'The Forge', group: 'Caldari' },
+      { id: 10000016, name: 'Lonetrek', group: 'Caldari' },
+      { id: 10000043, name: 'Domain', group: 'Amarr' },
+      { id: 10000052, name: 'Kador', group: 'Amarr' },
+    ],
+    allLabel: undefined,
+    placeholder: 'Pick a region…',
   },
 };

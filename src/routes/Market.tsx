@@ -21,7 +21,7 @@ import {
   LiveStatus,
   PageHeader,
   Panel,
-  RegionSelect,
+  SearchSelect,
   SearchInput,
   SegmentedControl,
   Spinner,
@@ -545,7 +545,7 @@ export function Market() {
                     className={tab === 'browser' ? 'w-32 max-lg:flex-1 sm:w-44' : 'w-32 sm:w-44'}
                   />
                 ) : (
-                  <RegionSelect
+                  <SearchSelect
                     options={marketRegions ?? []}
                     value={allRegions ? null : chosenRegionId}
                     onChange={(regionId) => handleRegionChange(regionId ?? ALL_REGIONS)}

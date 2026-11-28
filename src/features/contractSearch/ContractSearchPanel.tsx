@@ -19,7 +19,7 @@ import {
   IskInput,
   Panel,
   ProgressBar,
-  RegionSelect,
+  SearchSelect,
   SearchInput,
   Select,
   SelectContent,
@@ -267,7 +267,7 @@ function ContractSearchFilterBar({
       {(draft, setDraft) => (
         <>
           <FilterField label={t('contractSearch.regionLabel')}>
-            <RegionSelect
+            <SearchSelect
               options={regionOptions}
               value={draft.regionId}
               onChange={(regionId) => setDraft({ ...draft, regionId })}

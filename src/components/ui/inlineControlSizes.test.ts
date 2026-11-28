@@ -10,7 +10,7 @@ const DEFAULT_SIZE: Readonly<Record<string, string>> = {
   SelectTrigger: 'md',
   MultiSelect: 'md',
   CheckboxSelect: 'md',
-  RegionSelect: 'md',
+  SearchSelect: 'md',
   DataTableSortPicker: 'md',
   SegmentedControl: 'md',
   FilterChip: 'sm',

@@ -8,7 +8,7 @@ import {
   CollapsiblePanel,
   InfoTooltip,
   Panel,
-  RegionSelect,
+  SearchSelect,
   SegmentedControl,
   TextInput,
   type ControlSize,
@@ -195,7 +195,7 @@ export function GoalsSection({
           })}
         </ul>
       )}
-      <RegionSelect
+      <SearchSelect
         options={options}
         value={null}
         onChange={(typeId) => {

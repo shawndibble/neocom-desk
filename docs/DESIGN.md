@@ -15,7 +15,7 @@ system's tokens rather than a component library's own defaults — `Select`,
 Radix primitive before hand-rolling focus/keyboard/portal behavior for a new
 composite control; icons (§5) are built to compose with it directly.
 
-Keyboard: Tab inside an open `DropdownMenu` dismisses it (focus returns to the trigger) rather than being swallowed. A popover's search field (`MultiSelect`, `RegionSelect`) is not autofocused on a coarse pointer, so a phone keyboard doesn't cover the list.
+Keyboard: Tab inside an open `DropdownMenu` dismisses it (focus returns to the trigger) rather than being swallowed. A popover's search field (`MultiSelect`, `SearchSelect`) is not autofocused on a coarse pointer, so a phone keyboard doesn't cover the list.
 
 **Prefer the Radix wrapper over the platform control.** For a select that
 means `Select`, always, unless you can say why this one needs the OS picker —
@@ -1379,7 +1379,7 @@ Retired meanings, each with its replacement:
 ### Filter set away from its default
 
 A select-shaped filter (`SelectTrigger`, `CheckboxSelect`, `MultiSelect`,
-`RegionSelect`, `JumpRangeSelect`) whose value differs from its default takes `active`, which
+`SearchSelect`, `JumpRangeSelect`) whose value differs from its default takes `active`, which
 draws the accent border, so "which filter is on?" is answered by looking at the
 row. The border never carries it alone: the trigger's text still names the value
 and the funnel's badge still counts it, except on a key filter shown inline in
@@ -1391,7 +1391,7 @@ row (trade hub, price basis) are not filters and are never marked.
 A shortcut that fills a select-shaped filter (Courier's "From my region") is a
 pinned row inside that picker's popover, never a separate button beside it: the
 control it fills already owns the space, and a second control next to it reads as
-a second filter. `RegionSelect`'s `shortcut` prop draws it as a full-width text
+a second filter. `SearchSelect`'s `shortcut` prop draws it as a full-width text
 row under the search box, accent text, with the reason drawn beneath when it is
 disabled. It resolves to one value and closes the picker; an answer of `null`
 keeps the picker open.
@@ -1827,7 +1827,7 @@ Every interactive element takes its states from one shared recipe in
   (Escape closes the list before it closes a dialog).
   Not on the hook, by design: pickers that key the highlight by record id
   (`LpStorePicker`, `BuildLocationPicker`, `BpcSourcingPanel`), the in-flow
-  `MemberCombobox` (no Home/End, no wrap), `RegionSelect` and `MultiSelect`
+  `MemberCombobox` (no Home/End, no wrap), `SearchSelect` and `MultiSelect`
   (a trigger plus popover, one with a select-all row) and the command palette.
 - **Disabled:** `opacity-40` and `cursor-not-allowed`. When there's a reason
   to show, use `aria-disabled` plus a tooltip instead of the native

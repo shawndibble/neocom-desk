@@ -1,5 +1,5 @@
 import { LiveNote } from '@/components/ui/LiveStatus';
-import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
+import { Fragment, useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { cx } from '@/lib/cx';
 import { COARSE_POINTER_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import { COMBOBOX_NAV_KEYS, moveHighlight, type ComboboxNavKey } from '@/lib/comboboxNav';
@@ -15,22 +15,23 @@ import {
   type ControlSize,
 } from './controlStyles';
 
-export interface RegionSelectOption {
-  readonly id: number;
+export interface SearchSelectOption<Id extends string | number = number> {
+  readonly id: Id;
   readonly name: string;
+  readonly group?: string;
 }
 
-export interface RegionSelectShortcut {
+export interface SearchSelectShortcut<Id extends string | number = number> {
   label: string;
   disabled?: boolean;
   note?: string | null;
-  onSelect: () => Promise<number | null | undefined> | number | null | undefined;
+  onSelect: () => Promise<Id | null | undefined> | Id | null | undefined;
 }
 
-export interface RegionSelectProps {
-  options: readonly RegionSelectOption[];
-  value: number | null;
-  onChange: (regionId: number | null) => void;
+export interface SearchSelectProps<Id extends string | number = number> {
+  options: readonly SearchSelectOption<Id>[];
+  value: Id | null;
+  onChange: (id: Id | null) => void;
   allLabel?: string;
   placeholder?: string;
   searchPlaceholder: string;
@@ -39,15 +40,16 @@ export interface RegionSelectProps {
   className?: string;
   size?: ControlSize;
   active?: boolean;
-  shortcut?: RegionSelectShortcut;
+  shortcut?: SearchSelectShortcut<Id>;
 }
 
-interface Row {
-  id: number | null;
+interface Row<Id> {
+  id: Id | null;
   name: string;
+  group?: string;
 }
 
-export function RegionSelect({
+export function SearchSelect<Id extends string | number = number>({
   options,
   value,
   onChange,
@@ -60,24 +62,26 @@ export function RegionSelect({
   size = 'md',
   active,
   shortcut,
-}: RegionSelectProps) {
+}: SearchSelectProps<Id>) {
   const [open, setOpen] = useState(false);
   const coarse = useMediaQuery(COARSE_POINTER_QUERY);
   const [query, setQuery] = useState('');
   const [highlight, setHighlight] = useState<number | null>(null);
   const listId = useId();
 
-  const sorted = useMemo(
-    () => [...options].sort((a, b) => a.name.localeCompare(b.name)),
-    [options]
-  );
+  const sorted = useMemo(() => {
+    const groups = [...new Set(options.map((o) => o.group))];
+    return [...options].sort(
+      (a, b) => groups.indexOf(a.group) - groups.indexOf(b.group) || a.name.localeCompare(b.name)
+    );
+  }, [options]);
 
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return needle ? sorted.filter((o) => o.name.toLowerCase().includes(needle)) : sorted;
   }, [sorted, query]);
 
-  const rows = useMemo<Row[]>(
+  const rows = useMemo<Row<Id>[]>(
     () => (allLabel === undefined ? matches : [{ id: null, name: allLabel }, ...matches]),
     [allLabel, matches]
   );
@@ -103,16 +107,16 @@ export function RegionSelect({
     }
   }
 
-  function choose(row: Row) {
+  function choose(row: Row<Id>) {
     onChange(row.id);
     setOpen(false);
   }
 
   async function runShortcut() {
     if (!shortcut) return;
-    const regionId = await shortcut.onSelect();
-    if (regionId !== null && regionId !== undefined) {
-      onChange(regionId);
+    const id = await shortcut.onSelect();
+    if (id !== null && id !== undefined) {
+      onChange(id);
       setOpen(false);
     }
   }
@@ -203,25 +207,35 @@ export function RegionSelect({
         >
           {rows.map((row, index) => {
             const selected = row.id === value;
+            const heading = row.group !== undefined && row.group !== rows[index - 1]?.group;
             return (
-              <div
-                key={row.id ?? 'all'}
-                id={`${listId}-${index}`}
-                role="option"
-                aria-selected={selected}
-                className={cx(
-                  'flex cursor-pointer items-center gap-2 rounded-xs px-2 py-1.5 text-sm',
-                  rowInteractiveClassName,
-                  index === highlight && `bg-panel-2 ${activeOptionClassName}`
+              <Fragment key={row.id ?? 'all'}>
+                {heading && (
+                  <div
+                    role="presentation"
+                    className="px-2 pt-2 pb-1 text-xs font-semibold text-text-dim first:pt-1"
+                  >
+                    {row.group}
+                  </div>
                 )}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => choose(row)}
-              >
-                <span aria-hidden="true" className="inline-block w-3 text-center">
-                  {selected ? '✓' : ''}
-                </span>
-                {row.name}
-              </div>
+                <div
+                  id={`${listId}-${index}`}
+                  role="option"
+                  aria-selected={selected}
+                  className={cx(
+                    'flex cursor-pointer items-center gap-2 rounded-xs px-2 py-1.5 text-sm',
+                    rowInteractiveClassName,
+                    index === highlight && `bg-panel-2 ${activeOptionClassName}`
+                  )}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => choose(row)}
+                >
+                  <span aria-hidden="true" className="inline-block w-3 text-center">
+                    {selected ? '✓' : ''}
+                  </span>
+                  {row.name}
+                </div>
+              </Fragment>
             );
           })}
           {matches.length === 0 && (
