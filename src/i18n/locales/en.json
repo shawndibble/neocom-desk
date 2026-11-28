@@ -8996,6 +8996,7 @@
       "sentAmountPlaceholder": "ISK, e.g. 1,250,000",
       "hint": "Send it in EVE, then record it here. The wallet payment links itself once it shows in your journal.",
       "recordAction": "Record payment",
+      "recordHeading": "Record it",
       "dismiss": {
         "action": "Dismiss balance",
         "title": "Dismiss what {{payee}} is owed",
@@ -9009,6 +9010,7 @@
       "openInEveAs": "Open in EVE · {{name}}",
       "preview": {
         "pays": "Pays your oldest unpaid days first:",
+        "paysOne": "Pays {{date}} in full",
         "estimateNote": "Estimate until the day closes",
         "credit": "Credit for your next days",
         "owedAfter": "Still owed after it"
