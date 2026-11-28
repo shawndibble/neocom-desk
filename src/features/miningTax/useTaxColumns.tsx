@@ -25,6 +25,7 @@ import {
   oreTypeIdsOf,
   shortDateLabel,
   taxOwedOf,
+  taxOwedTone,
 } from '@/features/miningTax/taxRowFormat';
 import { StatusPill } from '@/features/miningTax/StatusPill';
 import { CorpStatusPill } from '@/features/miningTax/corpBook/CorpStatusPill';
@@ -271,16 +272,7 @@ export function useTaxColumns({
         align: 'right',
         className: 'whitespace-nowrap',
         cardCorner: true,
-        cellClassName: (dr) =>
-          dr.corp?.kind === 'row' && dr.corp.view.state === 'conflict'
-            ? 'text-text-dim'
-            : dr.status === 'outstanding' && taxOwedOf(dr) <= 0
-              ? 'text-text-dim'
-              : dr.status === 'outstanding'
-                ? 'text-isk-neg'
-                : dr.status === 'paid' || dr.status === 'dismissed' || dr.status === 'tracked'
-                  ? 'font-normal'
-                  : undefined,
+        cellClassName: taxOwedTone,
         render: (dr) =>
           dr.corp?.kind === 'row' && dr.corp.view.state === 'conflict' ? (
             <span className="block">

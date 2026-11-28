@@ -13,3 +13,12 @@ _Recorded 2026-11-28._
   tone that marks something to act on. It rules out re-dimming settled rows
   or their figures. An outstanding entry that owes nothing and a Corp Tax
   Book conflict row stay dim, since those figures are not money owed.
+- **The red figure carries no `−`, an exception to DESIGN.md §1's "pair sign
+  with colour".** `taxOwed` is never negative, so a sign would be painted on
+  (the reason `20260915-231054` gave). The colour is not the only signal: the
+  same row's Status pill says Outstanding in words, which is what §1's
+  colour-blind rule asks for.
+- **A settled figure keeps `font-normal`, so it matches the row's other
+  cells,** including the phone card's corner, which is bold by default. Only
+  a figure still owed reads heavier. The rule lives in `taxOwedTone`
+  (`taxRowFormat.ts`).
