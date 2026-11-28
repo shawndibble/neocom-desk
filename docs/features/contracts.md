@@ -110,7 +110,7 @@ States (in order, `ContractSearchPanel.tsx:964-1031`):
 ### Filter bar (`FilterBar`; below md a funnel sheet with active-count badge; search stays inline)
 
 - Search box "Search item name…": ranked search (`rankedSearch`) over only item types currently listed (`listedContractTypeOptions`), limit 50 types for free text; `deferredTypeQuery` so a keystroke does not stall on ~370k rows (#2024).
-- Region (`RegionSelect`, searchable; only regions present in rows) → `items.region`.
+- Region (`SearchSelect`, searchable; only regions present in rows) → `items.region`.
 - Max price (`IskInput`, shorthand ok). Min quantity (number).
 - Exclude (`CheckboxSelect`): Item Exchange (`items.hideExchanges`), Auctions (`items.hideAuctions`), PLEX contracts (`items.hidePlex`, tooltip "Hide contracts asking for PLEX in return, rather than ISK"). Nothing is excluded by default. There is no separate type chip.
 - Hide overpriced chip (`items.hideOverpriced`, in the funnel like Market Browser's Hide bait sells): drops the rows the price flag marks and prints a dim "N overpriced contracts hidden" under the filter bar. Judged after the engine's filter, since it needs hub prices.

@@ -163,6 +163,8 @@ describe('ProjectedEffectsPanel', () => {
       </>
     );
     await user.click(screen.getByRole('combobox', { name: 'Burst' }));
+    await user.type(screen.getByRole('combobox', { name: 'Search bursts…' }), 'speed');
+    expect(screen.queryByRole('option', { name: 'Shield HP Bonus' })).not.toBeInTheDocument();
     await user.click(
       await screen.findByRole('option', { name: 'AB/MWD module speed increase bonus' })
     );

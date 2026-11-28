@@ -160,6 +160,8 @@ describe('interaction grammar source guards (DESIGN.md §6c)', () => {
       'src/features/travel/StopsPanel.tsx',
       'src/features/character/CharacterCard.tsx',
       'src/features/travel/RouteSystemsTable.tsx',
+      'src/features/fittings/CompareFitCard.tsx',
+      'src/features/fittings/EffectGroupBar.tsx',
     ];
     const stripComments = (src: string) => src.replace(/\/\*[\s\S]*?\*\/|(^|[^:])\/\/.*$/gm, '$1');
     const placing = offendersOf((src) => /<RowMoreActions\b/.test(stripComments(src)));

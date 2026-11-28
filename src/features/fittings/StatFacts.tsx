@@ -103,13 +103,23 @@ export function StatRowContent({
   action,
   inline = false,
 }: StatRowProps) {
+  const detailLine = (
+    <span
+      className={`min-w-0 flex-1 ${STAT_DETAIL} ${detailTone === 'warning' ? 'text-warning' : ''}`}
+    >
+      {detail}
+    </span>
+  );
   if (inline)
     return (
-      <span className="flex items-start justify-between gap-3">
-        <span className="min-w-0 flex-1 font-semibold">{name}</span>
-        {figure !== undefined && <span className={FIGURE}>{figure}</span>}
-        {action}
-      </span>
+      <>
+        <span className="flex items-start justify-between gap-3">
+          <span className="min-w-0 flex-1 font-semibold">{name}</span>
+          {figure !== undefined && <span className={FIGURE}>{figure}</span>}
+          {action}
+        </span>
+        {detail !== undefined && detailLine}
+      </>
     );
   return (
     <>
@@ -119,11 +129,7 @@ export function StatRowContent({
       </span>
       {(detail !== undefined || figure !== undefined) && (
         <span className="flex items-start justify-between gap-3">
-          <span
-            className={`min-w-0 flex-1 ${STAT_DETAIL} ${detailTone === 'warning' ? 'text-warning' : ''}`}
-          >
-            {detail}
-          </span>
+          {detailLine}
           {figure !== undefined && <span className={FIGURE}>{figure}</span>}
         </span>
       )}

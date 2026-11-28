@@ -1,14 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui';
+import { SearchSelect } from '@/components/ui';
 import { buffWinner, seenBuffs, type BuffValue } from '@/engine/fittings/commandBursts';
 import { MAX_PROJECTED_SHIPS, type EffectGroup } from '@/engine/fittings/effectGroups';
 import { applyImplantBasis, defaultImplantBasis } from '@/engine/fittings/implantBasis';
@@ -52,19 +44,14 @@ export function ProjectedEffectsPanel({
   const loading = useRef(0);
   const choices = useFittingChoices(characterId);
   const isFree = (choice: { id: string }) => !sources.some((source) => source.id === choice.id);
-  const groups = [
-    {
-      key: 'saved',
-      heading: t('fittings.myFittings.title'),
-      options: choices.saved.filter(isFree),
-    },
-    {
-      key: 'inGame',
-      heading: t('fittings.start.tabInGame'),
-      options: choices.inGame.filter(isFree),
-    },
-  ].filter((group) => group.options.length > 0);
-  const label = t('fittings.projected.add');
+  const inGroup = (group: string) => (choice: { id: string; name: string }) => ({
+    ...choice,
+    group,
+  });
+  const options = [
+    ...choices.saved.filter(isFree).map(inGroup(t('fittings.myFittings.title'))),
+    ...choices.inGame.filter(isFree).map(inGroup(t('fittings.start.tabInGame'))),
+  ];
   const buffSources = [
     ...sources.map((source) => ({ name: source.name, buffs: source.projection.buffs })),
     { name: t('fittings.projected.seen.you'), buffs: seenBuffs(seen) },
@@ -163,24 +150,18 @@ export function ProjectedEffectsPanel({
         {characterId === null || (choices.ready && choices.all.length === 0) ? (
           <StatNote>{t('fittings.projected.needsCharacter')}</StatNote>
         ) : (
-          groups.length > 0 && (
-            <Select key={sources.length} onValueChange={(id) => void add(id)}>
-              <SelectTrigger aria-label={label} size="sm" className="w-full sm:w-64">
-                <SelectValue placeholder={t('fittings.projected.addPlaceholder')} />
-              </SelectTrigger>
-              <SelectContent>
-                {groups.map((group) => (
-                  <SelectGroup key={group.key}>
-                    <SelectLabel>{group.heading}</SelectLabel>
-                    {group.options.map((choice) => (
-                      <SelectItem key={choice.id} value={choice.id}>
-                        {choice.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                ))}
-              </SelectContent>
-            </Select>
+          options.length > 0 && (
+            <SearchSelect<string>
+              options={options}
+              value={null}
+              onChange={(id) => id !== null && void add(id)}
+              placeholder={t('fittings.projected.addPlaceholder')}
+              searchPlaceholder={t('fittings.projected.search')}
+              noResultsLabel={t('fittings.projected.noMatch')}
+              aria-label={t('fittings.projected.add')}
+              size="sm"
+              className="w-full sm:w-64"
+            />
           )
         )}
         {failed && <StatNote tone="danger">{failed}</StatNote>}

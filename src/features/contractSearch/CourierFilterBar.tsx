@@ -6,8 +6,8 @@ import {
   FilterChip,
   FilterField,
   IskInput,
-  RegionSelect,
-  type RegionSelectShortcut,
+  SearchSelect,
+  type SearchSelectShortcut,
   Select,
   SelectContent,
   SelectItem,
@@ -38,12 +38,12 @@ function RegionFilterField({
   value: number | null;
   options: RegionOption[];
   onChange: (regionId: number | null) => void;
-  shortcut?: RegionSelectShortcut;
+  shortcut?: SearchSelectShortcut;
 }) {
   const { t } = useTranslation();
   return (
     <FilterField captionInline label={label}>
-      <RegionSelect
+      <SearchSelect
         options={options}
         value={value}
         onChange={onChange}
@@ -70,7 +70,7 @@ function myRegionShortcut({
   pending: boolean;
   options: RegionOption[];
   onResolve: () => Promise<MyRegion>;
-}): RegionSelectShortcut {
+}): SearchSelectShortcut {
   const offered = (regionId: number) => options.some((option) => option.id === regionId);
   const eligible = state.kind === 'region' && offered(state.regionId);
   const disabled =

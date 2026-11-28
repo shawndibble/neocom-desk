@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { RegionSelect } from './RegionSelect';
+import { SearchSelect, type SearchSelectShortcut } from './SearchSelect';
 
 const REGIONS = [
   { id: 10000002, name: 'The Forge' },
@@ -22,7 +22,7 @@ function Harness({
 }) {
   const [value, setValue] = useState<number | null>(initial);
   return (
-    <RegionSelect
+    <SearchSelect
       options={REGIONS}
       value={value}
       onChange={(id) => {
@@ -41,7 +41,7 @@ const trigger = () => screen.getByRole('combobox', { name: 'Region' });
 const optionNames = () =>
   screen.getAllByRole('option').map((o) => o.textContent?.replace(/^✓/, ''));
 
-describe('RegionSelect', () => {
+describe('SearchSelect', () => {
   it('shows the accent focus ring on keyboard focus', () => {
     render(<Harness />);
     const el = screen.getByRole('combobox', { name: 'Region' });
@@ -137,16 +137,16 @@ describe('RegionSelect', () => {
   });
 });
 
-describe('RegionSelect shortcut', () => {
+describe('SearchSelect shortcut', () => {
   function WithShortcut({
     shortcut,
     onChange = () => {},
   }: {
-    shortcut: NonNullable<Parameters<typeof RegionSelect>[0]['shortcut']>;
+    shortcut: SearchSelectShortcut;
     onChange?: (id: number | null) => void;
   }) {
     return (
-      <RegionSelect
+      <SearchSelect
         options={REGIONS}
         value={null}
         onChange={onChange}
@@ -207,5 +207,41 @@ describe('RegionSelect shortcut', () => {
 
     expect(screen.getAllByText('Unavailable')).toHaveLength(2);
     expect(onSelect).not.toHaveBeenCalled();
+  });
+});
+
+describe('SearchSelect groups', () => {
+  it('heads each group, keeps the group order, filters within them and picks a text id', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <SearchSelect<string>
+        options={[
+          { id: 'b', name: 'Zealot', group: 'Mine' },
+          { id: 'a', name: 'Apocalypse', group: 'Mine' },
+          { id: 'c', name: 'Logi Scimitar', group: 'In game' },
+        ]}
+        value={null}
+        onChange={onChange}
+        placeholder="Pick a fitting…"
+        searchPlaceholder="Search fittings…"
+        noResultsLabel="No matching fittings"
+        aria-label="Fitting"
+      />
+    );
+    await user.click(screen.getByRole('combobox', { name: 'Fitting' }));
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Apocalypse',
+      'Zealot',
+      'Logi Scimitar',
+    ]);
+    expect(within(screen.getByRole('group', { name: 'Mine' })).getAllByRole('option')).toHaveLength(
+      2
+    );
+
+    await user.type(screen.getByRole('combobox', { name: 'Search fittings…' }), 'logi');
+    expect(screen.queryByText('Mine')).not.toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(onChange).toHaveBeenCalledWith('c');
   });
 });

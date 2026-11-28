@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
+  Field,
+  Fields,
   MenuItem,
   Modal,
   RowActionsMenu,
@@ -229,18 +231,21 @@ function GroupNameDialog({
         </DialogFooter>
       }
     >
-      <form id={formId} onSubmit={submit} className="space-y-3 text-xs">
-        <label className="block space-y-1">
-          <span className="text-text-dim">{t('fittings.projected.group.name')}</span>
-          <TextInput
-            autoFocus
-            value={name}
-            maxLength={MAX_EFFECT_GROUP_NAME}
-            onChange={(event) => setName(event.target.value)}
-            className="w-full"
-          />
-        </label>
-        {!rename && <p className="text-text-dim">{t('fittings.projected.group.saveNote')}</p>}
+      <form id={formId} onSubmit={submit}>
+        <Fields variant="stacked">
+          <Field
+            label={t('fittings.projected.group.name')}
+            note={rename ? undefined : t('fittings.projected.group.saveNote')}
+          >
+            <TextInput
+              autoFocus
+              value={name}
+              maxLength={MAX_EFFECT_GROUP_NAME}
+              onChange={(event) => setName(event.target.value)}
+              className="w-full"
+            />
+          </Field>
+        </Fields>
       </form>
     </Modal>
   );
