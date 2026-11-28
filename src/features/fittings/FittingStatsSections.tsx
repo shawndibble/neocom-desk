@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { usePrefersReducedMotion } from '@/lib/useMediaQuery';
 import { Button } from '@/components/ui';
 import { useShipDataNeedsConnection } from './useDogmaEngineStatus';
 import type {
@@ -106,12 +107,14 @@ export function FittingStatsSections({
   previewIsk = null,
 }: FittingStatsSectionsProps) {
   const { t } = useTranslation();
+  const reduced = usePrefersReducedMotion();
   const shipDataNeedsConnection = useShipDataNeedsConnection();
   const profileName = useDamageProfileName()(damageProfiles.selected);
   const { section, group } = useSectionBuilder();
   const projectedShips = useProjectedSources((state) =>
     state.sources.reduce((sum, source) => sum + source.count, 0)
   );
+  const typedBursts = useProjectedSources((state) => state.seen.length);
   const [panel, setPanel] = useState<'pilot' | 'situation' | null>(null);
   const [shownPanel, setShownPanel] = useState<'pilot' | 'situation'>('pilot');
   const openPanel = (which: 'pilot' | 'situation') => {
@@ -131,7 +134,7 @@ export function FittingStatsSections({
     const el = trainRef.current;
     if (!scrollToTrain.current || !el) return;
     scrollToTrain.current = false;
-    el.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    el.scrollIntoView?.({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
   });
   const pilotTriggerRef = useRef<HTMLButtonElement>(null);
   const situationTriggerRef = useRef<HTMLButtonElement>(null);
@@ -161,6 +164,7 @@ export function FittingStatsSections({
         weatherName ?? t('fittings.weather.none'),
         mode && t(`fittings.mode.kind.${mode}`),
         projectedShips > 0 && t('fittings.stats.situation.projected', { count: projectedShips }),
+        typedBursts > 0 && t('fittings.stats.situation.seen', { count: typedBursts }),
       ]
         .filter(Boolean)
         .join(' · ')}
@@ -345,10 +349,13 @@ export function FittingStatsSections({
                 )}
               {section(
                 'projected',
-                projectedShips > 0
-                  ? t('fittings.projected.meta', { count: projectedShips })
-                  : undefined,
-                <ProjectedEffectsPanel />,
+                [
+                  projectedShips > 0 && t('fittings.projected.meta', { count: projectedShips }),
+                  typedBursts > 0 && t('fittings.projected.metaBursts', { count: typedBursts }),
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || undefined,
+                <ProjectedEffectsPanel typeName={typeName} landedBuffs={stats?.landedBuffs} />,
                 undefined,
                 'h3'
               )}

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Button,
   Caret,
+  Eyebrow,
   Modal,
   IskInput,
   SegmentedControl,
@@ -12,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
   TextInput,
+  plainTextActionClassName,
   textActionClassName,
   Tooltip,
 } from '@/components/ui';
@@ -33,6 +35,7 @@ import { payerOptions } from './settlePayer';
 import type { SettleUpRecheck } from './useSettleUpRecheck';
 import { DividedList } from '@/components/ui/DividedList';
 import { DialogFooter } from '@/components/ui/DialogFooter';
+import { Well } from '@/components/ui/Well';
 import { UnlinkedSentNote, type UnlinkedSent } from './UnlinkedSentNote';
 
 export interface SettleUpRow {
@@ -99,6 +102,7 @@ export function SettleUpDialog({
     () => (payers.some((p) => p.characterId === payerId) ? payerId : payers[0]?.characterId) ?? null
   );
   const fromId = useId();
+  const recordId = useId();
   const payerName = payers.find((p) => p.characterId === payer)?.characterName;
   const [paidOn, setPaidOn] = useState(() => formatLocalDate(new Date()));
   const [method, setMethod] = useState<MiningTaxPaymentMethod>('donation');
@@ -180,10 +184,10 @@ export function SettleUpDialog({
     <div className="space-y-2">
       <LedgerActionError error={saveError} />
       {confirmingDismiss && onDismissBalance && (
-        <div
+        <Well
           role="group"
           aria-label={t('miningTax.settleUp.dismiss.title')}
-          className="space-y-2 rounded-xs border border-line bg-panel-2 p-2 text-xs"
+          className="space-y-2 text-xs"
         >
           <p>
             {t('miningTax.settleUp.dismiss.intro', {
@@ -209,46 +213,22 @@ export function SettleUpDialog({
               {t('common.cancel')}
             </Button>
           </div>
-        </div>
+        </Well>
       )}
-      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-        {record && (
-          <div className="min-w-0 flex-1 basis-36">
-            <SettleSentOnAndMethod
-              paidOn={paidOn}
-              onPaidOn={setPaidOn}
-              method={method}
-              onMethod={setMethod}
-              {...(methods ? { methods } : {})}
-              extra={
-                method === 'contract' ? (
-                  <div className="space-y-1 sm:w-32 sm:shrink-0">
-                    <p className={SETTLE_FIELD_LABEL}>{t('miningTax.settleUpContractIdLabel')}</p>
-                    <TextInput
-                      type="text"
-                      inputMode="numeric"
-                      value={contractId}
-                      onChange={(e) => setContractId(e.target.value)}
-                      placeholder={t('miningTax.settleUpContractIdPlaceholder')}
-                      aria-label={t('miningTax.settleUpContractIdLabel')}
-                      className="w-full"
-                    />
-                  </div>
-                ) : null
-              }
-            />
-          </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {onDismissBalance && !confirmingDismiss && (
+          <button
+            type="button"
+            className={plainTextActionClassName()}
+            aria-disabled={saving || undefined}
+            onClick={() => {
+              if (!saving) setConfirmingDismiss(true);
+            }}
+          >
+            {t('miningTax.settleUp.dismiss.action')}
+          </button>
         )}
         <DialogFooter className="ml-auto">
-          {onDismissBalance && !confirmingDismiss && (
-            <Button
-              variant="danger"
-              aria-disabled={saving || undefined}
-              onClick={() => setConfirmingDismiss(true)}
-            >
-              {t('miningTax.settleUp.dismiss.action')}
-            </Button>
-          )}
           {record ? (
             <Tooltip content={amountToSend <= 0 || paidOn === '' ? t('common.needsInput') : null}>
               <Button
@@ -279,16 +259,6 @@ export function SettleUpDialog({
       footer={footer}
     >
       <div className="space-y-3 text-sm">
-        <OreArrivalNotice
-          entries={rows.map((r) => ({
-            characterId: r.assignment.characterId,
-            date: r.assignment.date,
-            solarSystemId: r.assignment.solarSystemId,
-            typeIds: r.assignment.oreLines.map((line) => line.typeId),
-          }))}
-          checking={arrivalCheck?.checking ?? false}
-          pullStartedAt={arrivalCheck?.pullStartedAt ?? null}
-        />
         {payers.length > 1 && payer !== null && (
           <div className="space-y-1">
             <p id={fromId} className={SETTLE_FIELD_LABEL}>
@@ -323,8 +293,19 @@ export function SettleUpDialog({
           </div>
         )}
 
-        <div className="flex justify-end empty:hidden">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 empty:hidden">
+          <OreArrivalNotice
+            entries={rows.map((r) => ({
+              characterId: r.assignment.characterId,
+              date: r.assignment.date,
+              solarSystemId: r.assignment.solarSystemId,
+              typeIds: r.assignment.oreLines.map((line) => line.typeId),
+            }))}
+            checking={arrivalCheck?.checking ?? false}
+            pullStartedAt={arrivalCheck?.pullStartedAt ?? null}
+          />
           <PayeeOpenInEveButton
+            className="ml-auto"
             name={payeeName}
             entityId={first?.payeeEntityId}
             payeeId={first?.payeeId}
@@ -391,17 +372,42 @@ export function SettleUpDialog({
         </div>
 
         {record && (
-          <p className="text-xs text-text-dim">
-            {t('miningTax.settleUp.hint')}
-            {onPickFromWallet && (
-              <>
-                {' '}
+          <section aria-labelledby={recordId} className="space-y-2 border-t border-line pt-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <Eyebrow as="h3" id={recordId}>
+                {t('miningTax.settleUp.recordHeading')}
+              </Eyebrow>
+              {onPickFromWallet && (
                 <button type="button" className={inlineLinkClassName} onClick={onPickFromWallet}>
                   {t('miningTax.settleUp.pickFromWallet')}
                 </button>
-              </>
-            )}
-          </p>
+              )}
+            </div>
+            <p className="text-xs text-text-dim">{t('miningTax.settleUp.hint')}</p>
+            <SettleSentOnAndMethod
+              paidOn={paidOn}
+              onPaidOn={setPaidOn}
+              method={method}
+              onMethod={setMethod}
+              {...(methods ? { methods } : {})}
+              extra={
+                method === 'contract' ? (
+                  <div className="space-y-1 sm:w-32 sm:shrink-0">
+                    <p className={SETTLE_FIELD_LABEL}>{t('miningTax.settleUpContractIdLabel')}</p>
+                    <TextInput
+                      type="text"
+                      inputMode="numeric"
+                      value={contractId}
+                      onChange={(e) => setContractId(e.target.value)}
+                      placeholder={t('miningTax.settleUpContractIdPlaceholder')}
+                      aria-label={t('miningTax.settleUpContractIdLabel')}
+                      className="w-full"
+                    />
+                  </div>
+                ) : null
+              }
+            />
+          </section>
         )}
       </div>
     </Modal>
@@ -441,12 +447,21 @@ function PreviewRow({
 
 export function PaymentPreview({ outcome }: { outcome: PaymentOutcome }) {
   const { t } = useTranslation();
-  const k = (key: string) => t(`miningTax.settleUp.preview.${key}`);
+  const k = (key: string, options?: Record<string, unknown>) =>
+    t(`miningTax.settleUp.preview.${key}`, options);
   const open = outcome.openLines;
   const pays = outcome.lines.length > 0 || open.length > 0;
   const credit = outcome.creditAdded >= 1;
   const owedAfter = outcome.owedAfter >= 1;
   if (!pays && !credit && !owedAfter) return null;
+  const [only, ...more] = outcome.lines;
+  if (only?.settled && more.length === 0 && open.length === 0 && !credit && !owedAfter) {
+    return (
+      <p role="status" className="text-xs text-text-dim">
+        {k('paysOne', { date: only.date })}
+      </p>
+    );
+  }
   return (
     <div role="status" className="space-y-1 text-xs">
       {pays && <p className="text-text-dim">{k('pays')}</p>}

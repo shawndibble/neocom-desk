@@ -73,6 +73,8 @@ describe('SCOPES (Base Grant)', () => {
         'esi-characters.read_contacts.v1',
         'esi-characters.read_loyalty.v1',
         'esi-characters.read_standings.v1',
+        'esi-corporations.read_contacts.v1',
+        'esi-alliances.read_contacts.v1',
         'esi-location.read_location.v1',
         'esi-location.read_ship_type.v1',
         'esi-characters.read_notifications.v1',

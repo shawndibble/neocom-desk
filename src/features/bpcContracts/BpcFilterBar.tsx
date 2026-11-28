@@ -7,7 +7,7 @@ import {
   FilterBar,
   FilterField,
   IskInput,
-  RegionSelect,
+  SearchSelect,
   SearchInput,
   TextInput,
   summarizeFilterValues,
@@ -172,7 +172,7 @@ export function BpcFilterBar({
       {(draft, setDraft) => (
         <>
           <FilterField label={t('bpcContracts.regionLabel')}>
-            <RegionSelect
+            <SearchSelect
               options={regionOptions}
               value={draft.regionId}
               active={draft.regionId !== null}

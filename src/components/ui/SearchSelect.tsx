@@ -6,30 +6,34 @@ import { COMBOBOX_NAV_KEYS, moveHighlight, type ComboboxNavKey } from '@/lib/com
 import { LiveStatus } from './LiveStatus';
 import { Popover, PopoverContent, PopoverTrigger } from './Popover';
 import { SearchInput } from './SearchInput';
+import { eyebrowClassName } from './eyebrowClassName';
 import * as Icon from './icons';
 import {
   activeOptionClassName,
   fieldBaseClassName,
   fieldSizeClassName,
+  rowInteractiveClassName,
   type ControlSize,
 } from './controlStyles';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
-export interface RegionSelectOption {
-  readonly id: number;
+export interface SearchSelectOption<Id extends string | number = number> {
+  readonly id: Id;
   readonly name: string;
+  readonly group?: string;
 }
 
-export interface RegionSelectShortcut {
+export interface SearchSelectShortcut<Id extends string | number = number> {
   label: string;
   disabled?: boolean;
   note?: string | null;
-  onSelect: () => Promise<number | null | undefined> | number | null | undefined;
+  onSelect: () => Promise<Id | null | undefined> | Id | null | undefined;
 }
 
-export interface RegionSelectProps {
-  options: readonly RegionSelectOption[];
-  value: number | null;
-  onChange: (regionId: number | null) => void;
+export interface SearchSelectProps<Id extends string | number = number> {
+  options: readonly SearchSelectOption<Id>[];
+  value: Id | null;
+  onChange: (id: Id | null) => void;
   allLabel?: string;
   placeholder?: string;
   searchPlaceholder: string;
@@ -38,15 +42,16 @@ export interface RegionSelectProps {
   className?: string;
   size?: ControlSize;
   active?: boolean;
-  shortcut?: RegionSelectShortcut;
+  shortcut?: SearchSelectShortcut<Id>;
 }
 
-interface Row {
-  id: number | null;
+interface Row<Id> {
+  id: Id | null;
   name: string;
+  group?: string;
 }
 
-export function RegionSelect({
+export function SearchSelect<Id extends string | number = number>({
   options,
   value,
   onChange,
@@ -59,24 +64,26 @@ export function RegionSelect({
   size = 'md',
   active,
   shortcut,
-}: RegionSelectProps) {
+}: SearchSelectProps<Id>) {
   const [open, setOpen] = useState(false);
   const coarse = useMediaQuery(COARSE_POINTER_QUERY);
   const [query, setQuery] = useState('');
   const [highlight, setHighlight] = useState<number | null>(null);
   const listId = useId();
 
-  const sorted = useMemo(
-    () => [...options].sort((a, b) => a.name.localeCompare(b.name)),
-    [options]
-  );
+  const sorted = useMemo(() => {
+    const groups = [...new Set(options.map((o) => o.group))];
+    return [...options].sort(
+      (a, b) => groups.indexOf(a.group) - groups.indexOf(b.group) || a.name.localeCompare(b.name)
+    );
+  }, [options]);
 
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return needle ? sorted.filter((o) => o.name.toLowerCase().includes(needle)) : sorted;
   }, [sorted, query]);
 
-  const rows = useMemo<Row[]>(
+  const rows = useMemo<Row<Id>[]>(
     () => (allLabel === undefined ? matches : [{ id: null, name: allLabel }, ...matches]),
     [allLabel, matches]
   );
@@ -102,16 +109,16 @@ export function RegionSelect({
     }
   }
 
-  function choose(row: Row) {
+  function choose(row: Row<Id>) {
     onChange(row.id);
     setOpen(false);
   }
 
   async function runShortcut() {
     if (!shortcut) return;
-    const regionId = await shortcut.onSelect();
-    if (regionId !== null && regionId !== undefined) {
-      onChange(regionId);
+    const id = await shortcut.onSelect();
+    if (id !== null && id !== undefined) {
+      onChange(id);
       setOpen(false);
     }
   }
@@ -120,11 +127,45 @@ export function RegionSelect({
     if (COMBOBOX_NAV_KEYS.includes(event.key)) {
       event.preventDefault();
       setHighlight(moveHighlight(event.key as ComboboxNavKey, highlight, rows.length));
-    } else if (event.key === 'Enter' && highlight !== null && rows[highlight]) {
+    } else if (isEnterCommit(event) && highlight !== null && rows[highlight]) {
       event.preventDefault();
       choose(rows[highlight]);
     }
   }
+
+  const segments = rows.reduce<{ group?: string; items: { row: Row<Id>; index: number }[] }[]>(
+    (all, row, index) => {
+      const last = all.at(-1);
+      if (last && last.group === row.group) last.items.push({ row, index });
+      else all.push({ group: row.group, items: [{ row, index }] });
+      return all;
+    },
+    []
+  );
+
+  const option = ({ row, index }: { row: Row<Id>; index: number }) => {
+    const selected = row.id === value;
+    return (
+      <div
+        key={row.id ?? 'all'}
+        id={`${listId}-${index}`}
+        role="option"
+        aria-selected={selected}
+        className={cx(
+          'flex cursor-pointer items-center gap-2 rounded-xs px-2 py-1.5 text-sm',
+          rowInteractiveClassName,
+          index === highlight && `bg-panel-2 ${activeOptionClassName}`
+        )}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => choose(row)}
+      >
+        <span aria-hidden="true" className="inline-block w-3 shrink-0 text-center">
+          {selected ? '✓' : ''}
+        </span>
+        {row.name}
+      </div>
+    );
+  };
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
@@ -154,7 +195,7 @@ export function RegionSelect({
       <PopoverContent
         align="start"
         aria-label={ariaLabel}
-        className="w-64 min-w-[var(--radix-popover-trigger-width)] p-0"
+        className="flex max-h-[min(28rem,var(--radix-popover-content-available-height))] w-80 max-w-[var(--radix-popover-content-available-width)] min-w-[var(--radix-popover-trigger-width)] flex-col p-0"
       >
         <div className="p-1">
           <SearchInput
@@ -183,7 +224,7 @@ export function RegionSelect({
               type="button"
               disabled={shortcut.disabled}
               onClick={() => void runShortcut()}
-              className="w-full rounded-xs px-2 py-1.5 text-left text-sm text-accent hover:bg-panel-2 disabled:cursor-not-allowed disabled:text-text-dim disabled:hover:bg-transparent"
+              className={`w-full rounded-xs px-2 py-1.5 text-left text-sm text-accent ${rowInteractiveClassName} disabled:cursor-not-allowed disabled:text-text-dim disabled:hover:bg-transparent`}
             >
               {shortcut.label}
             </button>
@@ -198,30 +239,23 @@ export function RegionSelect({
           id={listId}
           role="listbox"
           aria-label={ariaLabel}
-          className="max-h-64 overflow-y-auto p-1"
+          className="min-h-0 flex-1 overflow-y-auto p-1"
         >
-          {rows.map((row, index) => {
-            const selected = row.id === value;
-            return (
-              <div
-                key={row.id ?? 'all'}
-                id={`${listId}-${index}`}
-                role="option"
-                aria-selected={selected}
-                className={cx(
-                  'flex cursor-pointer items-center gap-2 rounded-xs px-2 py-1.5 text-sm hover:bg-panel-2',
-                  index === highlight && `bg-panel-2 ${activeOptionClassName}`
-                )}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => choose(row)}
-              >
-                <span aria-hidden="true" className="inline-block w-3 text-center">
-                  {selected ? '✓' : ''}
-                </span>
-                {row.name}
+          {segments.map((segment, at) =>
+            segment.group === undefined ? (
+              segment.items.map(option)
+            ) : (
+              <div key={segment.group} role="group" aria-labelledby={`${listId}-group-${at}`}>
+                <div
+                  id={`${listId}-group-${at}`}
+                  className={cx(eyebrowClassName, 'pt-2 pr-2 pb-1 pl-7')}
+                >
+                  {segment.group}
+                </div>
+                {segment.items.map(option)}
               </div>
-            );
-          })}
+            )
+          )}
           {matches.length === 0 && (
             <p aria-hidden="true" className="px-2 py-1.5 text-sm text-text-dim">
               {noResultsLabel}

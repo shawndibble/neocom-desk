@@ -119,8 +119,9 @@ export function useBpcColumns({
               </span>
               {row.source === 'lp'
                 ? row.stationName && (
-                    <span className="block truncate text-xs text-text-dim">
+                    <span className="block truncate text-xs text-text-dim max-sm:whitespace-normal">
                       {row.stationName}
+                      {security && ' '}
                       {security}
                     </span>
                   )
@@ -132,9 +133,7 @@ export function useBpcColumns({
           return (
             <span className="inline-flex flex-wrap items-center gap-x-1.5">
               {place}
-              <span className="text-[0.6875rem] font-semibold tracking-widest text-text-dim uppercase">
-                {t('bpcContracts.atTradeHub')}
-              </span>
+              <span className={eyebrowClassName}>{t('bpcContracts.atTradeHub')}</span>
             </span>
           );
         },
@@ -202,7 +201,7 @@ export function useBpcColumns({
       price: {
         id: 'price',
         header: t('bpcContracts.priceColumn'),
-        width: '20ch',
+        width: '15ch',
         align: 'right',
         cardCorner: true,
         className: 'tabular-nums whitespace-nowrap',
@@ -269,7 +268,7 @@ export function useBpcColumns({
       iskPerRun: {
         id: 'iskPerRun',
         header: t('bpcContracts.iskPerRunColumn'),
-        width: '16ch',
+        width: '15.5ch',
         align: 'right',
         className: 'tabular-nums whitespace-nowrap',
         sortValue: (row) => {
@@ -333,7 +332,7 @@ export function useBpcColumns({
       space: {
         id: 'space',
         header: t('bpcContracts.spaceColumn'),
-        width: '12ch',
+        width: '10ch',
         sortValue: (row) => row.space ?? '',
         render: (row) =>
           row.space ? t(`common.spaceOption.${row.space}`) : t('bpcContracts.notApplicable'),
@@ -388,6 +387,7 @@ export function useBpcColumns({
         id: 'item',
         header: t('bpcContracts.itemColumn'),
         primary: true,
+        width: '28ch',
         className: 'truncate',
         sortValue: itemSortValue,
         render: (row) => {

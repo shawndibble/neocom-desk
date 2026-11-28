@@ -4,6 +4,7 @@ import { FieldError, TextInput } from '@/components/ui';
 import { popoverValueClassName } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
 import { formatNumber } from '@/lib/numberLocale';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 export function StockTargetCell({
   itemName,
@@ -95,7 +96,7 @@ export function StockTargetCell({
           setInvalid(false);
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') {
+          if (isEnterCommit(e)) {
             e.preventDefault();
             finish(true, true);
           } else if (e.key === 'Escape') {

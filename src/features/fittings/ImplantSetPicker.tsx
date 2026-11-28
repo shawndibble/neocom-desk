@@ -46,6 +46,7 @@ import { loadImplantCatalog } from './useImplantFinder';
 import { guarded } from '@/app/routeChunks';
 import { enumParam } from '@/lib/urlState';
 import { useUrlParam } from '@/lib/useUrlState';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const ImplantFinder = lazy(() =>
   guarded(() => import('./ImplantFinder')).then((m) => ({ default: m.ImplantFinder }))
@@ -139,7 +140,7 @@ function AddItemForm({ onAdd, error }: { onAdd: (name: string) => void; error: s
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (!open) return;
     if (combo.handleNavKey(event)) return;
-    if (event.key === 'Enter') {
+    if (isEnterCommit(event)) {
       event.preventDefault();
       choose(matches[combo.highlight ?? 0]!.name);
     } else if (event.key === 'Escape') {
@@ -240,7 +241,6 @@ function SlotList({ heading, typeIds, names, onRemove, onInfo, renderDetail }: S
                   <IconButton
                     variant="plain"
                     size="sm"
-                    tone="danger"
                     icon={<Icon.Close />}
                     label={t('fittings.implants.remove', { name })}
                     onClick={() => onRemove(index)}

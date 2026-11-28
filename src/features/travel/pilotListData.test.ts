@@ -8,14 +8,12 @@ const mocks = vi.hoisted(() => ({
   fetchPilotKillHistory: vi.fn(),
   fetchPilotStats: vi.fn(),
   fetchPilotKillmails: vi.fn(),
-  loadContacts: vi.fn(),
 }));
 vi.mock('@/esi/endpoints', () => ({ postUniverseIds: mocks.postUniverseIds }));
 vi.mock('@/features/character/affiliations', () => ({
   resolveAffiliations: mocks.resolveAffiliations,
 }));
 vi.mock('@/features/character/names', () => ({ resolveNames: mocks.resolveNames }));
-vi.mock('@/features/character/contacts', () => ({ loadContacts: mocks.loadContacts }));
 vi.mock('@/lib/zkillboard', () => ({
   fetchPilotKillHistory: mocks.fetchPilotKillHistory,
   fetchPilotStats: mocks.fetchPilotStats,
@@ -26,12 +24,17 @@ import { db } from '@/db';
 import { rowThreat } from './rowThreat';
 import { storeCharacterIds, storeKillHistory } from './pilotHistoryStore';
 import { summarizeKills } from '@/engine/pilotList/killActivity';
+import { loadPilotList, type PilotListRow } from './pilotListData';
 import {
-  loadPilotList,
-  loadViewerContext,
-  type PilotListRow,
-  type ViewerContext,
-} from './pilotListData';
+  buildContactStandingIndex,
+  type ViewerStandings,
+} from '@/features/character/contactStandings';
+
+type Entry = [number, 'character' | 'corporation' | 'alliance', number];
+const toContacts = (entries: Entry[]) =>
+  entries.map(([contact_id, contact_type, standing]) => ({ contact_id, contact_type, standing }));
+const personal = (entries: Entry[] = []) =>
+  buildContactStandingIndex({ personal: toContacts(entries) });
 
 const kill = (agoMs: number) => ({
   timeMs: Date.now() - agoMs,
@@ -73,16 +76,16 @@ describe('loadPilotList', () => {
     );
   });
 
-  const viewer: ViewerContext = {
-    contacts: new Map([
-      [11, -5],
-      [12, 5],
+  const viewer: ViewerStandings = {
+    index: personal([
+      [11, 'corporation', -5],
+      [12, 'corporation', 5],
     ]),
     corporationId: 99,
     allianceId: null,
   };
 
-  async function run(names: string[], context: ViewerContext = viewer) {
+  async function run(names: string[], context: ViewerStandings = viewer) {
     let last: PilotListRow[] = [];
     await loadPilotList(names, {
       onRows: (rows) => (last = rows),
@@ -186,7 +189,12 @@ describe('loadPilotList', () => {
   it('reads contact standing and skips the kill list of friendly pilots', async () => {
     const rows = await run(['Beta', 'Gamma', 'Delta']);
     const [beta, gamma, delta] = rows;
-    expect(beta.standing).toEqual({ band: 'orange', value: -5, via: 'corporation' });
+    expect(beta.standing).toMatchObject({
+      band: 'orange',
+      standing: -5,
+      source: 'corporation',
+      owner: 'personal',
+    });
     expect(gamma.ownOrganization).toBe('corporation');
     expect(gamma.kills.kind).toBe('skipped');
     expect(delta.standing?.band).toBe('blue');
@@ -195,12 +203,28 @@ describe('loadPilotList', () => {
     expect(mocks.fetchPilotKillHistory).toHaveBeenCalledWith(2);
   });
 
+  it("shows your corporation's blue entry on a pilot you have no entry for, and skips them", async () => {
+    const [beta] = await run(['Beta'], {
+      ...viewer,
+      index: buildContactStandingIndex({ corporation: toContacts([[11, 'corporation', 5]]) }),
+    });
+    expect(beta.standing).toMatchObject({
+      band: 'blue',
+      standing: 5,
+      source: 'corporation',
+      owner: 'corporation',
+    });
+    expect(beta.corporationStanding).toMatchObject({ standing: 5, owner: 'corporation' });
+    expect(beta.allianceStanding).toBeNull();
+    expect(beta.kills.kind).toBe('skipped');
+  });
+
   it('asks zKillboard about unknown and neutral pilots before red and orange contacts', async () => {
-    const contacts = new Map([
-      [1, -10],
-      [11, -5],
+    const index = personal([
+      [1, 'character', -10],
+      [11, 'corporation', -5],
     ]);
-    await run(['Alpha', 'Beta', 'Delta'], { ...viewer, contacts });
+    await run(['Alpha', 'Beta', 'Delta'], { ...viewer, index });
     expect(mocks.fetchPilotKillHistory.mock.calls.map(([id]) => id)).toEqual([4, 1, 2]);
   });
 
@@ -215,7 +239,7 @@ describe('loadPilotList', () => {
         kind: 'stats',
         stats: { dangerRatio: 60, kills: 10, losses: 10 },
       });
-      const [alpha, beta] = await run(['Alpha', 'Beta'], { ...viewer, contacts: new Map() });
+      const [alpha, beta] = await run(['Alpha', 'Beta'], { ...viewer, index: personal() });
       expect(mocks.fetchPilotStats).toHaveBeenCalledTimes(1);
       expect(mocks.fetchPilotStats).toHaveBeenCalledWith(1);
       expect(rowThreat(alpha, Date.now())).toBe('dangerous');
@@ -229,9 +253,9 @@ describe('loadPilotList', () => {
         kind: 'stats',
         stats: { dangerRatio: 60, kills: 10, losses: 10 },
       });
-      await run(['Alpha'], { ...viewer, contacts: new Map() });
+      await run(['Alpha'], { ...viewer, index: personal() });
       vi.clearAllMocks();
-      const [alpha] = await run(['Alpha'], { ...viewer, contacts: new Map() });
+      const [alpha] = await run(['Alpha'], { ...viewer, index: personal() });
       expect(mocks.fetchPilotKillHistory).not.toHaveBeenCalled();
       expect(mocks.fetchPilotStats).not.toHaveBeenCalled();
       expect(mocks.fetchPilotKillmails).not.toHaveBeenCalled();
@@ -244,7 +268,7 @@ describe('loadPilotList', () => {
         kind: 'stats',
         stats: { dangerRatio: 60, kills: 10, losses: 10 },
       });
-      const [fresh] = await run(['Alpha'], { ...viewer, contacts: new Map() });
+      const [fresh] = await run(['Alpha'], { ...viewer, index: personal() });
       if (fresh.kills.kind !== 'ready') throw new Error('expected a ready row');
       const rank = ['inactive', 'low', 'active', 'dangerous'];
       for (let n = 0; n <= busy.length; n++) {
@@ -266,7 +290,7 @@ describe('loadPilotList', () => {
         kind: 'stats',
         stats: { dangerRatio: 42, kills: 610, losses: 304 },
       });
-      const [alpha] = await run(['Alpha'], { ...viewer, contacts: new Map() });
+      const [alpha] = await run(['Alpha'], { ...viewer, index: personal() });
       expect(rowThreat(alpha, Date.now())).toBe('dangerous');
     });
 
@@ -286,7 +310,7 @@ describe('loadPilotList', () => {
           },
         ],
       });
-      const [alpha, beta] = await run(['Alpha', 'Beta'], { ...viewer, contacts: new Map() });
+      const [alpha, beta] = await run(['Alpha', 'Beta'], { ...viewer, index: personal() });
       expect(mocks.fetchPilotKillmails).toHaveBeenCalledTimes(1);
       expect(mocks.fetchPilotKillmails).toHaveBeenCalledWith(1);
       expect(mocks.fetchPilotStats).not.toHaveBeenCalled();
@@ -297,7 +321,7 @@ describe('loadPilotList', () => {
     it('is inactive when a pilot with no recent kill has no recent loss either', async () => {
       mocks.fetchPilotKillHistory.mockResolvedValue({ ok: true, kills: [kill(100 * DAY_MS)] });
       mocks.fetchPilotKillmails.mockResolvedValue({ ok: true, entries: [] });
-      const [alpha] = await run(['Alpha'], { ...viewer, contacts: new Map() });
+      const [alpha] = await run(['Alpha'], { ...viewer, index: personal() });
       expect(rowThreat(alpha, Date.now())).toBe('inactive');
     });
 
@@ -308,7 +332,7 @@ describe('loadPilotList', () => {
         ok: true,
         entries: [{ killmailId: 5, hash: 'h', side: 'loss', value: null, detail: null }],
       });
-      const [alpha, beta] = await run(['Alpha', 'Beta'], { ...viewer, contacts: new Map() });
+      const [alpha, beta] = await run(['Alpha', 'Beta'], { ...viewer, index: personal() });
       expect(rowThreat(alpha, Date.now())).toBeNull();
       expect(rowThreat(beta, Date.now())).toBeNull();
     });
@@ -316,7 +340,7 @@ describe('loadPilotList', () => {
     it('falls back to active when the stats could not be read', async () => {
       mocks.fetchPilotKillHistory.mockResolvedValue({ ok: true, kills: busy });
       mocks.fetchPilotStats.mockResolvedValue({ kind: 'failed' });
-      const [alpha] = await run(['Alpha'], { ...viewer, contacts: new Map() });
+      const [alpha] = await run(['Alpha'], { ...viewer, index: personal() });
       expect(rowThreat(alpha, Date.now())).toBe('active');
     });
 
@@ -330,6 +354,8 @@ describe('loadPilotList', () => {
         corporationName: null,
         allianceName: null,
         standing: null,
+        corporationStanding: null,
+        allianceStanding: null,
         ownOrganization: null,
       } satisfies Partial<PilotListRow>;
       expect(
@@ -380,34 +406,5 @@ describe('loadPilotList', () => {
     expect(rows.slice(0, 40).every((row) => row.kills.kind === 'ready')).toBe(true);
     expect(rows.slice(40).map((row) => row.kills.kind)).toEqual(Array(5).fill('notLookedUp'));
     expect(rows.every((row) => row.corporationId === 50 && row.allianceId === 60)).toBe(true);
-  });
-});
-
-describe('loadViewerContext', () => {
-  beforeEach(() => vi.resetAllMocks());
-
-  it('maps contacts and reads the viewer corporation and alliance', async () => {
-    mocks.loadContacts.mockResolvedValue({
-      cached: { data: [{ contact_id: 5, contact_type: 'corporation', standing: -10 }] },
-    });
-    mocks.resolveAffiliations.mockResolvedValue(
-      new Map([[7, { character_id: 7, corporation_id: 70, alliance_id: 71 }]])
-    );
-    expect(await loadViewerContext(7)).toEqual({
-      contacts: new Map([[5, -10]]),
-      corporationId: 70,
-      allianceId: 71,
-    });
-  });
-
-  it('is empty without a Character, and when both requests fail', async () => {
-    expect((await loadViewerContext(null)).contacts.size).toBe(0);
-    mocks.loadContacts.mockRejectedValue(new Error('no scope'));
-    mocks.resolveAffiliations.mockRejectedValue(new Error('down'));
-    expect(await loadViewerContext(7)).toEqual({
-      contacts: new Map(),
-      corporationId: null,
-      allianceId: null,
-    });
   });
 });

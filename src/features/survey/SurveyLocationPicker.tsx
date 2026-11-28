@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useGrantedScopes } from '@/app/useGrantedScopes';
 import { SecurityStatus } from '@/components/SecurityStatus';
 import { Button, LiveStatus, Spinner, TextInput } from '@/components/ui';
-import { activeOptionClassName } from '@/components/ui/controlStyles';
+import { activeOptionClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
 import { useRetryFocus } from '@/lib/useRetryFocus';
 import { ESI_REGISTRY } from '@/esi/registry';
 import { useSolarSystemList } from '@/features/route/useSolarSystems';
@@ -24,6 +24,7 @@ import {
   searchStructures,
   type SurveyPlace,
 } from './surveyPlaces';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const SEARCH_SCOPE = ESI_REGISTRY.getCharacterSearch.scope;
 
@@ -153,7 +154,7 @@ export function SurveyLocationPicker({
     if (combo.handleNavKey(event)) {
       setOpen(true);
       setHeldEnter(null);
-    } else if (event.key === 'Enter') {
+    } else if (isEnterCommit(event)) {
       const place = enterPick();
       if (active === null && searching && query !== null) {
         event.preventDefault();
@@ -231,7 +232,8 @@ export function SurveyLocationPicker({
                 key={`${place.kind}-${place.id ?? place.name}`}
                 {...combo.optionProps(index)}
                 className={cx(
-                  'flex cursor-pointer items-baseline justify-between gap-3 px-2 py-1 hover:bg-panel-2 touch:min-h-9 touch:items-center',
+                  'flex cursor-pointer items-baseline justify-between gap-3 px-2 py-1 touch:min-h-9 touch:items-center',
+                  rowInteractiveClassName,
                   index === active && `bg-panel-2 ${activeOptionClassName}`
                 )}
                 onMouseDown={(event) => event.preventDefault()}

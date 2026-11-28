@@ -104,6 +104,50 @@ describe('SettleUpDialog', () => {
     expect(status).not.toHaveTextContent(/· paid/);
   });
 
+  it('says in one line which day it pays when the amount clears a single day in full', () => {
+    renderDialog({ record: vi.fn(), rows: [row(assignment('a-1', '2026-09-04', 100_000))] });
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Pays 2026-09-04 in full');
+    expect(within(status).queryByRole('listitem')).not.toBeInTheDocument();
+  });
+
+  it('keeps the list when the single day it touches is not settled', () => {
+    const outcome: PaymentOutcome = {
+      lines: [{ date: '2026-09-05', applied: 50_000, remainingAfter: 150_000, settled: false }],
+      openLines: [],
+      owedBefore: 200_000,
+      owedAfter: 0,
+      creditAfter: 0,
+      creditAdded: 0,
+    };
+    render(
+      <SettleUpDialog
+        open
+        onClose={vi.fn()}
+        rows={ROWS}
+        onPaid={vi.fn()}
+        owedFor={() => 50_000}
+        preview={() => outcome}
+        reason="x"
+        record={vi.fn()}
+      />
+    );
+    const status = screen.getByRole('status');
+    expect(status).not.toHaveTextContent(/in full/);
+    expect(within(status).getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('asks when and how it was paid in a Record it section of the body', () => {
+    renderDialog({ record: vi.fn(), onPickFromWallet: vi.fn() });
+    const section = screen.getByRole('region', { name: 'Record it' });
+    expect(within(section).getByLabelText('Paid on')).toBeInTheDocument();
+    expect(within(section).getByRole('button', { name: 'Donation' })).toBeInTheDocument();
+    expect(
+      within(section).getByRole('button', { name: 'Already in my wallet? Pick it' })
+    ).toBeInTheDocument();
+    expect(within(section).queryByRole('button', { name: 'Record payment' })).toBeNull();
+  });
+
   it("lists an open day's estimate the amount covers, noted as an estimate, and credit only beyond it", () => {
     const outcome: PaymentOutcome = {
       lines: [{ date: '2026-09-05', applied: 200_000, remainingAfter: 0, settled: true }],

@@ -9,15 +9,21 @@ import {
   shownLastKill,
   summarizeKills,
 } from '@/engine/pilotList/killActivity';
-import { resolveStanding } from '@/engine/pilotList/standing';
+import type { CharacterAffiliation } from '@/esi/endpoints';
+import { resolveAffiliations } from '@/features/character/affiliations';
+import {
+  effectiveStanding,
+  loadViewerStandings,
+  type ViewerStandings,
+} from '@/features/character/contactStandings';
 import { formatAge } from '@/lib/age';
 import { cx } from '@/lib/cx';
 import { useRetryFocus } from '@/lib/useRetryFocus';
 import { useNow } from '@/lib/useNow';
 import { zkillFailureKey } from '@/lib/zkillFailureKey';
 import { useActiveCharacter } from '@/stores/activeCharacter';
-import { loadViewerContext, type ViewerContext } from './pilotListData';
-import { PilotStandingTag } from './PilotStandingTag';
+import { StandingTag } from '@/features/character/StandingTag';
+import { PilotStandingNote } from './PilotStandingNote';
 import { SPACE_BAR, SPACE_RULE, SPACE_TEXT } from './pilotListStyles';
 import { usePilotKillHistory, type PilotKillHistoryState } from './usePilotKillHistory';
 
@@ -37,11 +43,9 @@ export function PilotKillActivity({ characterId }: { characterId: number }) {
 export function PilotKillActivityView({
   history,
   onRetry,
-  unknown = false,
 }: {
   history: PilotKillHistoryState;
   onRetry: () => void;
-  unknown?: boolean;
 }) {
   const { t, i18n } = useTranslation();
 
@@ -106,9 +110,7 @@ export function PilotKillActivityView({
     return (
       <section ref={resultRef} tabIndex={-1} className="space-y-2 outline-none">
         {heading}
-        <p className="text-sm text-text-dim">
-          {unknown ? t('travel.pilot.activity.unknown') : t('travel.pilot.activity.empty')}
-        </p>
+        <p className="text-sm text-text-dim">{t('travel.pilot.activity.empty')}</p>
       </section>
     );
   }
@@ -208,7 +210,7 @@ export function PilotKillActivityView({
               </span>
               <span
                 className={cx(
-                  'block text-xl leading-tight font-semibold tabular-nums @sm/kills:text-2xl',
+                  'block text-xl leading-tight font-semibold tabular-nums',
                   count > 0 ? SPACE_TEXT[space] : 'text-text-dim'
                 )}
               >
@@ -244,17 +246,32 @@ export function PilotStandingLine({
 }) {
   const { t } = useTranslation();
   const activeId = useActiveCharacter((state) => state.activeCharacterId);
-  const [viewer, setViewer] = useState<ViewerContext | null>(null);
+  const [viewer, setViewer] = useState<ViewerStandings | null>(null);
+  const [affiliations, setAffiliations] = useState<ReadonlyMap<number, CharacterAffiliation>>(
+    new Map()
+  );
 
   useEffect(() => {
     let cancelled = false;
-    void loadViewerContext(activeId).then((loaded) => {
+    void loadViewerStandings(activeId).then((loaded) => {
       if (!cancelled) setViewer(loaded);
     });
     return () => {
       cancelled = true;
     };
   }, [activeId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void resolveAffiliations([characterId])
+      .catch(() => new Map<number, CharacterAffiliation>())
+      .then((loaded) => {
+        if (!cancelled) setAffiliations(loaded);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [characterId]);
 
   if (viewer === null || activeId === null) return null;
   const own =
@@ -263,7 +280,12 @@ export function PilotStandingLine({
       : corporationId === viewer.corporationId
         ? 'corporation'
         : null;
-  const standing = resolveStanding(viewer.contacts, { characterId, corporationId, allianceId });
+  const standing = effectiveStanding(viewer.index, {
+    characterId,
+    corporationId,
+    allianceId: allianceId ?? undefined,
+    factionId: affiliations.get(characterId)?.faction_id,
+  });
   if (own === null && standing === null) return null;
   return (
     <p className="flex flex-wrap items-center gap-x-3 text-sm">
@@ -271,12 +293,8 @@ export function PilotStandingLine({
       {own !== null && <span>{t(`travel.pilot.list.own.${own}`)}</span>}
       {standing !== null && (
         <span className="inline-flex items-center gap-1.5">
-          <PilotStandingTag standing={standing} />
-          {standing.via !== 'character' && (
-            <span className="text-xs text-text-dim">
-              {t(`travel.pilot.list.via.${standing.via}`)}
-            </span>
-          )}
+          <StandingTag standing={standing} />
+          <PilotStandingNote standing={standing} className="text-xs text-text-dim" />
         </span>
       )}
     </p>

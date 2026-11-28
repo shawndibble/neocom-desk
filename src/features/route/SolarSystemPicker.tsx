@@ -17,6 +17,7 @@ import type { PickedStation } from '@/features/places/placeSearch';
 import { useKnownPlaces } from '@/features/places/useKnownPlaces';
 import { buildPickerOptions, pickedStationOf, type PickerOption } from './pickerOptions';
 import { useSolarSystemList, useSystemName } from './useSolarSystems';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const MATCH_LIMIT = 8;
 
@@ -81,7 +82,7 @@ export function SolarSystemPicker({
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (combo.handleNavKey(event)) return;
     const pick = matches[combo.highlight ?? 0];
-    if (event.key === 'Enter' && pick) {
+    if (isEnterCommit(event) && pick) {
       event.preventDefault();
       choose(pick);
     }

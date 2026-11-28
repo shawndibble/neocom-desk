@@ -442,6 +442,7 @@ here — they go one per file in `docs/context/decisions/`.
   or lapsed-Omega clone; active alone understates a level just finished.
   The skill-gate marker deliberately stays on the raw active level.
   Used for PI, industry job time and fees, job slots and clone jump cooldown.
+- **Effect group**: A named set of **Projected effects** — the Fittings projected, how many ships of each, and the bursts typed in from the game — saved on this device and loaded onto any Fitting from the Situation panel. Written in full: a bare "group" collides with **Build Group** and **Market Group**.
 - **EIV (Estimated Item Value)**: The SCC's reference price for the materials
   a manufacturing job consumes, at ME0 quantities. Used only to size the
   **Job Fee** — it is not what the materials actually cost to buy.
@@ -484,7 +485,7 @@ here — they go one per file in `docs/context/decisions/`.
 - **Settled otherwise**: A **Feeder** mode in which it is compensated another way, such as fuel or rock access: nothing builds up from the day it starts, and what was owed before stays owed. Player-facing: "Settled otherwise".
 - **Skill Comparison**: The drawer over Skills › Trained that sets several **Character**s' trained skills against one **Baseline Character**, skill by skill, with saved selections. Opened by "Compare with…"; not a page or a tab. Distinct from Market **Compare**, Appraisal's **Compare hubs**, **Fitting Compare** and **Build Plan Compare**: it shares nothing with them.
 - **Baseline Character**: The **Character** in a **Skill Comparison** every other column is measured against (`+2`, `−3`, `missing`). Defaults to the active Character; any selected Character can be set as it.
-- **Fitting Compare**: The Ships section's page showing up to three **Fitting**s side by side, their stats worked out for the active Character's skills. The whole comparison lives in the URL as **Fitting Share Code**s. Distinct from Market **Compare** / **Compare Set**, Appraisal's **Compare hubs**, and **Build Plan Compare**: it shares nothing with them.
+- **Fitting Compare**: The Ships section's page showing up to three **Fitting**s side by side, their stats worked out for the active Character's skills. The whole comparison lives in the URL as **Fitting Share Code**s; the first one is the **Baseline** every percentage is measured against. Distinct from Market **Compare** / **Compare Set**, Appraisal's **Compare hubs**, and **Build Plan Compare**: it shares nothing with them.
 - **Fitting Share Code**: A **Fitting** compressed into its URL: hull,
   modules and their state, charges, drones, cargo, any implant set, and each
   **Mutated module**'s base, mutaplasmid and **Roll**s.
@@ -639,6 +640,7 @@ here — they go one per file in `docs/context/decisions/`.
   alone, and the app then states the module as unknown rather than guessing
   its base.
 - **Need Book**: The marker on a skill in the Trained board that the Character's ESI skills do not list at all, so its skill book is still to buy and inject. Not shown for a skill ESI lists at level 0 (injected, untrained). Cannot tell a book the Character owns but has not injected from one it lacks; that needs assets.
+- **Neocom Desk**: The product's name. Never bare "Neocom": in EVE that is the game's own sidebar.
 - **Notification Allow-List**: The closed set of EVE Notification `type` strings the app delivers. A type outside it is dropped at the poller.
 - **Folded Wallet Change**: A Wallet Balance Changed line that a contract caused (ESI names the contract on the journal line), shown inside that contract's Contract Accepted / Completed / Failed alert instead of as its own alert. A Character choice under Wallet Balance Changed, on by default. Only folded when the contract alert is there to carry it; the ISK often arrives after the contract alert (the journal lags the contract list by up to an hour), so the contract's Feed row is revised rather than a second alert raised.
 - **Notification Event**: One of a fixed catalog of character-state changes a user can be notified about — Skill Level Complete, Character Not Training, Industry Job Complete, New Mail, Planetary Extraction Done, Market Order Filled, New Calendar Event, Calendar Event Starting, Contract Accepted, Wallet Balance Changed, Shared Moon Pop. Each is independently toggleable per Character.

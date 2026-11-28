@@ -4,6 +4,7 @@ import { suggestionListClassName, suggestionOptionClassName } from '@/components
 import type { AppraisalCatalogue } from '@/engine/market/appraisalMatch';
 import { useCombobox } from '@/lib/useCombobox';
 import { namedLike, needleOf } from './shareLists';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const SEARCH_RESULTS = 8;
 const MIN_SEARCH_CHARS = 2;
@@ -40,7 +41,7 @@ export function ItemSearchPicker({
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (combo.handleNavKey(event)) return;
-    if (event.key === 'Enter' && open) {
+    if (isEnterCommit(event) && open) {
       event.preventDefault();
       choose(results[combo.highlight ?? 0]);
     } else if (event.key === 'Escape' && open) {

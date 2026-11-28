@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 import { TextInput } from '@/components/ui';
 import { cx } from '@/lib/cx';
 import { maskNumber } from '@/lib/numberMask';
@@ -89,7 +90,7 @@ export function SourcingInput({
         if (settled) onSettle?.(settled);
       }}
       onKeyDown={(event) => {
-        if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+        if (isEnterCommit(event)) {
           if (onSettle) event.preventDefault();
           settledRef.current = 'enter';
           event.currentTarget.blur();

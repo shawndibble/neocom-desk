@@ -46,7 +46,7 @@ Only fields fixed at install are trusted: `expiry_time`, `extractor_details.{cyc
 
 One table, with keys, scope and defaults: section 11 ("Settings and persisted state"). Device-local unless the table says synced.
 
-PI settings form fields (`src/features/settings/PiSettingsForm.tsx`): Sell at (Settings page only; the modal leaves it to the strip, `showSellAt`), "Buy tiers" FilterChips P1/P2/P3, "Restart every" and "Haul every" selects, "I will haul between my planets" checkbox (Bigger chains opt-in), Expiring-soon window ChipRow. Modal wrapper: `PageSettingsModal`.
+PI settings form fields (`src/features/settings/PiSettingsForm.tsx`): Sell at (Settings page only; the modal leaves it to the strip, `showSellAt`), "Buy tiers" FilterChips P1/P2/P3, "Restart every" and "Haul every" selects, "I will haul between my planets" checkbox (Bigger chains opt-in), Expiring-soon window `SegmentedRow`. Modal wrapper: `PageSettingsModal`.
 
 ## 2. Header strip (`src/features/pi/PiHeaderStrip.tsx`)
 
@@ -115,7 +115,7 @@ Pipeline: `planBest` (`engine/pi/planBest.ts:122`) solves `planGoals` once per e
 
 **Rail**
 
-- **Goals**: `RegionSelect` combobox adds a product ("Product (Tn)", searchable; only plannable types: P1+, `usePiPlannable`; a P0 is refused because `planGoals` throws on it). New goal starts at 10/day (`DEFAULT_GOAL_PER_DAY`, `goalsParam.ts:18`). Per goal: tier chip, `PiProductLink`, units/day `UnitsBox` (commits on blur/Enter; invalid text shows `numberInvalid`), row menu (item menu + Remove). URL `?goals=typeId:perDay,...`; duplicate ids merge by summing, non-positive ids and negative/non-finite rates are dropped on parse, zero rate is kept (solver drops it). Hand-edited links naming a non-plannable type are filtered (`plannableGoals`), never crash.
+- **Goals**: `SearchSelect` combobox adds a product ("Product (Tn)", searchable; only plannable types: P1+, `usePiPlannable`; a P0 is refused because `planGoals` throws on it). New goal starts at 10/day (`DEFAULT_GOAL_PER_DAY`, `goalsParam.ts:18`). Per goal: tier chip, `PiProductLink`, units/day `UnitsBox` (commits on blur/Enter; invalid text shows `numberInvalid`), row menu (item menu + Remove). URL `?goals=typeId:perDay,...`; duplicate ids merge by summing, non-positive ids and negative/non-finite rates are dropped on parse, zero rate is kept (solver drops it). Hand-edited links naming a non-plannable type are filtered (`plannableGoals`), never crash.
 - **Colonies** (folded on phone): per colony tick `Checkbox`; switched-off ids go to `?off=`. Row: facts, exclusion reason (no detail / no planet type / no link cost: such a colony cannot be planned), customs `PercentInput` (+ reset). Customs source text: highsec skill-derived, "assumed 10%" when skill unread, player POCO 0% outside highsec (`customsRate.ts:55`). `#customs` deep link expands and focuses it. Customs override is per system and synced (`sync.piCustomsRates`).
 - **Assumptions**: settings summary (sell market, buy tiers, cadences) + "Change" opens the PI settings modal; "Max P0 types per colony" `SegmentedControl` 1 / 2 (default 2; one-per-planet gave false shortfalls on ordinary two-ECU colonies); fallback P0/h per ECU (default 6,000) shown only when some colony's rate is assumed. Both are device-local (`goalPlannerPrefs.ts`, key `piGoalPlanner`).
 

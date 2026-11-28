@@ -3,7 +3,6 @@ import { fetchLatestRelease, compareRelease, RELEASE_FILE } from './latestReleas
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.useRealTimers();
 });
 
 const reply = (body: unknown, ok = true) =>
@@ -51,18 +50,17 @@ describe('fetchLatestRelease', () => {
   });
 
   it('is null when the read does not settle in time', async () => {
-    vi.useFakeTimers();
     vi.stubGlobal(
       'fetch',
       vi.fn(
         (_url: string, init: RequestInit) =>
           new Promise((_resolve, reject) =>
-            init.signal?.addEventListener('abort', () => reject(new DOMException('', 'AbortError')))
+            init.signal?.addEventListener('abort', () =>
+              reject(new DOMException('', 'TimeoutError'))
+            )
           )
       )
     );
-    const result = fetchLatestRelease(1000);
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(await result).toBeNull();
+    expect(await fetchLatestRelease(20)).toBeNull();
   });
 });

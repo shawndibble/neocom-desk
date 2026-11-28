@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { lazyNamed } from '@/app/lazyNamed';
 import { useTranslation } from 'react-i18next';
+import { formatDateOnly } from '@/lib/timestamp';
 import {
   CollapsiblePanel,
   DataAgeBadge,
@@ -59,6 +60,7 @@ interface SurveyBoardProps {
   owned?: boolean;
   footerActions?: ReactNode;
   afterPanel?: (summary: SurveySummary) => ReactNode;
+  emptyPaste?: ReactNode;
   emptyExtra?: ReactNode;
   panelTitle?: ReactNode;
 }
@@ -88,10 +90,11 @@ export function SurveyBoard({
   expiresAt,
   footerActions,
   afterPanel,
+  emptyPaste,
   emptyExtra,
   panelTitle,
 }: SurveyBoardProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const scans = useMemo(() => countedScans(allScans, ignored), [allScans, ignored]);
   const oreNames = useMemo(() => scans.flatMap((s) => s.rocks.map((r) => r.ore)), [scans]);
   const orePrices = useOrePrices(oreNames);
@@ -167,7 +170,7 @@ export function SurveyBoard({
     return (
       <div className="space-y-4">
         <EmptyState title={t('survey.emptyTitle')} hint={t('survey.emptyHint')} className="py-10" />
-        {emptyExtra}
+        {emptyPaste}
         <CollapsiblePanel
           title={t('survey.start.howToCopy')}
           expanded={howToOpen}
@@ -175,6 +178,7 @@ export function SurveyBoard({
         >
           <SurveyHowTo heading={false} />
         </CollapsiblePanel>
+        {emptyExtra}
         {footerActions}
         {scanList}
       </div>
@@ -244,7 +248,7 @@ export function SurveyBoard({
             {expiresAt !== null && (
               <p className="text-xs text-text-dim">
                 {t('survey.expires', {
-                  date: new Date(expiresAt).toLocaleDateString(i18n.language),
+                  date: formatDateOnly(new Date(expiresAt)),
                 })}
               </p>
             )}

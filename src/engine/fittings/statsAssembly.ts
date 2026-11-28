@@ -101,6 +101,7 @@ export function assembleStats({
     explore: extractExplore(dogmaFit.items, shown.items, covertCloaks),
     moduleFigures: extractModuleFigures(dogmaFit.items, shown.items),
     fleetSupport: extractFleetSupport(dogmaFit.items, shown.items),
+    landedBuffs: (shown.buffs ?? []).map((buff) => ({ id: buff.id, value: buff.value })),
     fighters: extractFighterStats(shown.ship.attributes),
     lockedTargets,
   };

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EditableValue, TextInput } from '@/components/ui';
 import { formatPercent } from './formatPercent';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 export function InlinePercent({
   fraction,
@@ -54,7 +55,7 @@ export function InlinePercent({
         onClick={(e) => e.stopPropagation()}
         onBlur={() => close(true, false)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') {
+          if (isEnterCommit(e)) {
             e.preventDefault();
             close(true, true);
           }

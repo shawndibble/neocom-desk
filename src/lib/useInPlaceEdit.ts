@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent, type KeyboardEvent, type RefObject } from 'react';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 import { useFocusAfterCommit } from './useFocusAfterCommit';
 
 export interface InPlaceEditOptions {
@@ -74,7 +75,7 @@ export function useInPlaceEdit<T extends HTMLElement = HTMLButtonElement>({
       onChange: (e) => setDraft(e.target.value),
       onBlur: () => close(true, false),
       onKeyDown: (e) => {
-        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+        if (isEnterCommit(e)) {
           e.preventDefault();
           close(true, true);
         }

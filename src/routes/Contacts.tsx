@@ -35,6 +35,7 @@ import { useTableExport } from '@/components/ui/useTableExport';
 import { contactsAcrossCsvColumns, contactsCsvColumns } from '@/features/character/contactsCsv';
 import {
   ALL_CONTACT_KINDS,
+  DEFAULT_CONTACT_KINDS,
   STANDING_CATEGORIES,
   EMPTY_CONTACTS_FILTER,
   activeContactsFilterCount,
@@ -64,10 +65,12 @@ import {
   NO_OWN_AFFILIATION,
   loadContactsSnapshot,
 } from '@/features/character/contactsSnapshot';
+import { NO_STANDING_INDEX } from '@/features/character/contactStandings';
+import { TableScroll } from '@/components/ui/TableScroll';
 
 const FILTER_PARAMS = {
   q: textParam(),
-  types: enumSetParam(ALL_CONTACT_KINDS),
+  types: enumSetParam(ALL_CONTACT_KINDS, DEFAULT_CONTACT_KINDS),
   standing: enumSetParam(STANDING_CATEGORIES),
   'across.disagree': boolParam(),
 };
@@ -113,6 +116,7 @@ export function Contacts() {
   const affiliations = data?.affiliations ?? NO_AFFILIATIONS;
   const acrossLists = data?.acrossLists ?? NO_LISTS;
   const ownAffiliation = data?.ownAffiliation ?? NO_OWN_AFFILIATION;
+  const standingIndex = data?.standingIndex ?? NO_STANDING_INDEX;
 
   const [exportArmed, setExportArmed] = useState(false);
   const contacts = useMemo(() => contactsResult?.data ?? [], [contactsResult]);
@@ -131,6 +135,7 @@ export function Contacts() {
     contactLabels,
     affiliations,
     ownAffiliation,
+    standingIndex,
     exportArmed,
   });
 
@@ -351,7 +356,16 @@ export function Contacts() {
                     title={t('contacts.noResults')}
                     className="py-8"
                     action={
-                      activeContactsFilterCount(filter) > 0 ? (
+                      !filter.types.has('npc') && counts.type.npc > 0 ? (
+                        <Button
+                          size="sm"
+                          onClick={() =>
+                            setFilter({ ...filter, types: new Set([...filter.types, 'npc']) })
+                          }
+                        >
+                          {t('contacts.showNpcs')}
+                        </Button>
+                      ) : activeContactsFilterCount(filter) > 0 ? (
                         <Button size="sm" onClick={() => setFilter(EMPTY_CONTACTS_FILTER)}>
                           {t('common.resetFilters')}
                         </Button>
@@ -359,21 +373,23 @@ export function Contacts() {
                     }
                   />
                 ) : (
-                  <DataTable
-                    {...characterExport.tableProps}
-                    label={t('contacts.title')}
-                    columns={columns}
-                    rows={filteredContacts}
-                    rowKey={(contact) => contact.contact_id}
-                    {...characterSortProps}
-                    mobileSort
-                    stackLayout="dense"
-                    onRowClick={(contact) => {
-                      const kind = contactPublicInfoKind(contact);
-                      if (kind) openPublicInfo(kind, contact.contact_id);
-                    }}
-                    rowClickable={(contact) => contactPublicInfoKind(contact) !== null}
-                  />
+                  <TableScroll>
+                    <DataTable
+                      {...characterExport.tableProps}
+                      label={t('contacts.title')}
+                      columns={columns}
+                      rows={filteredContacts}
+                      rowKey={(contact) => contact.contact_id}
+                      {...characterSortProps}
+                      mobileSort
+                      stackLayout="dense"
+                      onRowClick={(contact) => {
+                        const kind = contactPublicInfoKind(contact);
+                        if (kind) openPublicInfo(kind, contact.contact_id);
+                      }}
+                      rowClickable={(contact) => contactPublicInfoKind(contact) !== null}
+                    />
+                  </TableScroll>
                 )}
               </Panel>
             )}

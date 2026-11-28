@@ -14,6 +14,7 @@ import type { PickedStation } from '@/features/places/placeSearch';
 import { buildPickerOptions, pickedStationOf, type PickerOption } from './pickerOptions';
 import { useKnownPlaces } from '@/features/places/useKnownPlaces';
 import { useSolarSystemList } from './useSolarSystems';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const MATCH_LIMIT = 8;
 export function SolarSystemSearchField({
@@ -58,7 +59,7 @@ export function SolarSystemSearchField({
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (combo.handleNavKey(event)) return;
-    if (event.key === 'Enter') {
+    if (isEnterCommit(event)) {
       const pick = matches[combo.highlight ?? 0];
       if (pick) {
         event.preventDefault();

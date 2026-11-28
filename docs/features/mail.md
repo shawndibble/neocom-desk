@@ -164,20 +164,21 @@ Not verified in this slice: real iOS Safari / Android Chrome soft keyboards (aut
 
 ## Data sources and scopes
 
-| Data                                         | Endpoint                                               | Scope                                | Cache                             |
-| -------------------------------------------- | ------------------------------------------------------ | ------------------------------------ | --------------------------------- |
-| Headers (50, `last_mail_id` paging)          | `GET /characters/{id}/mail`                            | `esi-mail.read_mail.v1`              | default, conditional              |
-| Body                                         | `GET /characters/{id}/mail/{mail_id}`                  | `esi-mail.read_mail.v1`              | static tier                       |
-| Labels + unread counts                       | `GET /characters/{id}/mail/labels`                     | `esi-mail.read_mail.v1`              | default                           |
-| Mailing lists                                | `GET /characters/{id}/mail/lists`                      | `esi-mail.read_mail.v1`              | static                            |
-| Mark read / unread                           | `PUT /characters/{id}/mail/{mail_id}/` (`{read}` only) | `esi-mail.organize_mail.v1`          | patches cached header             |
-| Delete                                       | `DELETE /characters/{id}/mail/{mail_id}/`              | `esi-mail.organize_mail.v1`          | drops cached header, body, draft  |
-| Send                                         | `POST /characters/{id}/mail/`                          | `esi-mail.send_mail.v1` (base grant) | deletes cached headers row        |
-| Names                                        | `POST /universe/names`                                 | public                               | name cache                        |
-| Affiliations                                 | `POST /characters/affiliation`                         | public                               | affiliation cache                 |
-| Contacts (standing tag, forward quick-picks) | `GET /characters/{id}/contacts`                        | `esi-characters.read_contacts.v1`    | default; empty when scope missing |
-| Recipient search                             | `GET /characters/{id}/search`                          | `esi-search.search_structures.v1`    | none                              |
-| Local only                                   | Dexie `mailDrafts`, setting `mailFolders`              | n/a                                  | device                            |
+| Data                                                                    | Endpoint                                                          | Scope                                                                 | Cache                               |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------- |
+| Headers (50, `last_mail_id` paging)                                     | `GET /characters/{id}/mail`                                       | `esi-mail.read_mail.v1`                                               | default, conditional                |
+| Body                                                                    | `GET /characters/{id}/mail/{mail_id}`                             | `esi-mail.read_mail.v1`                                               | static tier                         |
+| Labels + unread counts                                                  | `GET /characters/{id}/mail/labels`                                | `esi-mail.read_mail.v1`                                               | default                             |
+| Mailing lists                                                           | `GET /characters/{id}/mail/lists`                                 | `esi-mail.read_mail.v1`                                               | static                              |
+| Mark read / unread                                                      | `PUT /characters/{id}/mail/{mail_id}/` (`{read}` only)            | `esi-mail.organize_mail.v1`                                           | patches cached header               |
+| Delete                                                                  | `DELETE /characters/{id}/mail/{mail_id}/`                         | `esi-mail.organize_mail.v1`                                           | drops cached header, body, draft    |
+| Send                                                                    | `POST /characters/{id}/mail/`                                     | `esi-mail.send_mail.v1` (base grant)                                  | deletes cached headers row          |
+| Names                                                                   | `POST /universe/names`                                            | public                                                                | name cache                          |
+| Affiliations                                                            | `POST /characters/affiliation`                                    | public                                                                | affiliation cache                   |
+| Contacts (standing tag, forward quick-picks)                            | `GET /characters/{id}/contacts`                                   | `esi-characters.read_contacts.v1`                                     | default; empty when scope missing   |
+| Corporation and alliance contacts (standing tag, `loadViewerStandings`) | `GET /corporations/{id}/contacts`, `GET /alliances/{id}/contacts` | `esi-corporations.read_contacts.v1`, `esi-alliances.read_contacts.v1` | default; skipped when scope missing |
+| Recipient search                                                        | `GET /characters/{id}/search`                                     | `esi-search.search_structures.v1`                                     | none                                |
+| Local only                                                              | Dexie `mailDrafts`, setting `mailFolders`                         | n/a                                                                   | device                              |
 
 Registry: `src/esi/registry.ts:249-281`. Mail is not synced to Firestore.
 

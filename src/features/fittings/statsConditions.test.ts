@@ -50,6 +50,7 @@ describe('useProjectedSources', () => {
       name: 'Booster',
       count: 1,
       projection: { buffs: [{ id: 12, value: 25 }], effects: [] },
+      support: [],
     };
     useProjectedSources.getState().setSources([source]);
     useActiveCharacter.setState({ activeCharacterId: 1 });

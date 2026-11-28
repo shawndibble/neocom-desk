@@ -78,6 +78,9 @@ import { recordAttributes } from '@/features/abyssal/dynamicItems';
 import type { DynamicItemRecord } from '@/db';
 import { formatIsk, formatIskCompact, marketIskDecimals } from '@/lib/isk';
 import { formatCount } from '@/lib/formatCount';
+import { assetHref } from '@/features/assets/assetBrowseModel';
+import { useOwnedAssetIndex } from '@/features/assets/useOwnedAssetIndex';
+import { useIsPhone } from '@/lib/useIsPhone';
 
 export interface ItemDetailModalProps {
   typeId: number;
@@ -113,6 +116,7 @@ export function ItemDetailModal({
   onLeave,
 }: ItemDetailModalProps) {
   const { t } = useTranslation();
+  const isPhone = useIsPhone();
   const leave = onLeave ?? onClose;
   const [data, setData] = useState<DetailData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -279,7 +283,7 @@ export function ItemDetailModal({
       open
       onClose={onClose}
       closeOnBack={onLeave === undefined}
-      placement="detail"
+      placement={isPhone ? 'sheet-full' : 'detail'}
       title={
         <span className="text-sm font-semibold tracking-normal text-text normal-case">
           {itemName}
@@ -360,6 +364,12 @@ export function ItemDetailModal({
                     </p>
                   )}
                   <VolumeLine type={data.type} />
+                  <FindInAssetsLink
+                    typeId={typeId}
+                    itemName={itemName}
+                    onNavigate={leave}
+                    replace={onLeave !== undefined}
+                  />
                   {abyssal === null
                     ? null
                     : abyssal
@@ -518,6 +528,36 @@ function OpenInMarketLink({
     >
       {t('market.itemDetail.openInMarket')}
     </Link>
+  );
+}
+
+function FindInAssetsLink({
+  typeId,
+  itemName,
+  onNavigate,
+  replace,
+}: {
+  typeId: number;
+  itemName: string;
+  onNavigate: () => void;
+  replace: boolean;
+}) {
+  const { t } = useTranslation();
+  const inRouter = useInRouterContext();
+  const signedIn = useActiveCharacter((state) => state.activeCharacterId !== null);
+  const owned = useOwnedAssetIndex(inRouter && signedIn);
+  if (owned?.typeIds.has(typeId) !== true) return null;
+  return (
+    <p>
+      <Link
+        to={assetHref(null, [], `?chars=all&q=${encodeURIComponent(itemName)}`)}
+        replace={replace}
+        onClick={onNavigate}
+        className={inlineLinkClassName}
+      >
+        {t('market.itemDetail.findInAssets')}
+      </Link>
+    </p>
   );
 }
 

@@ -1,6 +1,7 @@
+import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StandingIcon, Tooltip } from '@/components/ui';
+import { Tooltip } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { ICON_SIZE } from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
@@ -8,6 +9,7 @@ import { contactKind, type ContactIdentity } from '@/features/character/contacts
 import { allianceLogoUrl, characterPortraitUrl, corporationLogoUrl } from '@/lib/eveImages';
 import type { CharacterContact } from '@/esi/endpoints';
 import { type EffectiveStanding } from '@/features/character/contactStandings';
+import { StandingTag } from '@/features/character/StandingTag';
 
 export function FlagBadge({
   icon,
@@ -69,9 +71,7 @@ export function ContactNameCell({
     <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
       <span className="truncate">{name}</span>
       {contactKind(contact) === 'npc' && (
-        <span className="shrink-0 text-[0.6875rem] font-semibold tracking-widest text-text-dim uppercase">
-          {t('contacts.npcBadge')}
-        </span>
+        <span className={`${eyebrowClassName} shrink-0`}>{t('contacts.npcBadge')}</span>
       )}
       {flags && <span className="inline-flex shrink-0 sm:hidden">{flags}</span>}
     </span>
@@ -126,7 +126,7 @@ export function AffiliationLine({
 }) {
   return (
     <span className={cx('inline-flex min-w-0 items-center gap-1.5', dim && 'text-text-dim')}>
-      {alsoVia && <StandingIcon value={alsoVia.standing} />}
+      <StandingTag standing={alsoVia} />
       <span className="truncate">{name}</span>
       {own && (
         <Tooltip content={ownLabel} openOnTap>

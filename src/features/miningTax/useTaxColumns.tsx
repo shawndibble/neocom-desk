@@ -1,3 +1,4 @@
+import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -24,6 +25,7 @@ import {
   oreTypeIdsOf,
   shortDateLabel,
   taxOwedOf,
+  taxOwedTone,
 } from '@/features/miningTax/taxRowFormat';
 import { StatusPill } from '@/features/miningTax/StatusPill';
 import { CorpStatusPill } from '@/features/miningTax/corpBook/CorpStatusPill';
@@ -125,7 +127,7 @@ export function useTaxColumns({
         withDayLines(
           dr,
           dr.groupMembers ? (
-            <span className="inline-flex text-[0.6875rem] font-semibold tracking-wider text-text-dim uppercase">
+            <span className={`${eyebrowClassName} inline-flex`}>
               {t('miningTax.combined.days', { count: allMembers(dr).length })}
             </span>
           ) : (
@@ -217,7 +219,7 @@ export function useTaxColumns({
               )}
               {shortDateLabel(dr)}
               {isPhone && dr.groupMembers && (
-                <span className="ml-1.5 text-[0.6875rem] font-semibold tracking-wider text-accent uppercase">
+                <span className="ml-1.5 text-[0.6875rem] font-semibold tracking-widest text-accent uppercase">
                   {t('miningTax.combined.days', { count: allMembers(dr).length })}
                 </span>
               )}
@@ -270,16 +272,7 @@ export function useTaxColumns({
         align: 'right',
         className: 'whitespace-nowrap',
         cardCorner: true,
-        cellClassName: (dr) =>
-          dr.corp?.kind === 'row' && dr.corp.view.state === 'conflict'
-            ? 'text-text-dim'
-            : dr.status === 'outstanding' && taxOwedOf(dr) <= 0
-              ? 'text-text-dim'
-              : dr.status === 'outstanding'
-                ? 'text-isk-neg'
-                : dr.status === 'paid' || dr.status === 'dismissed' || dr.status === 'tracked'
-                  ? 'text-text-dim font-normal'
-                  : undefined,
+        cellClassName: taxOwedTone,
         render: (dr) =>
           dr.corp?.kind === 'row' && dr.corp.view.state === 'conflict' ? (
             <span className="block">

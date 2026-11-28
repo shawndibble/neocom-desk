@@ -59,14 +59,16 @@ import { useLocalGroupMode, type LocalGroupMode } from './localGroupMode';
 import { LocalOrgGroups } from './LocalOrgGroups';
 import { useLastLocal } from './lastLocal';
 import { NewArrivalTag } from './NewArrivalTag';
-import { loadPilotList, loadViewerContext, type PilotListRow } from './pilotListData';
+import { loadViewerStandings } from '@/features/character/contactStandings';
+import { loadPilotList, type PilotListRow } from './pilotListData';
 import { rowThreat, rowThreatRead } from './rowThreat';
 import { orgMatesOf, useLocalThreatContext } from './localThreatContext';
 import { PilotAffiliation } from './PilotAffiliation';
 import { PilotCard } from './PilotCard';
 import { ThreatBadge } from './ThreatBadge';
 import { THREAT_LEVEL_TONE, THREAT_ROW_CLASS } from './threatTone';
-import { PilotStandingTag } from './PilotStandingTag';
+import { StandingTag } from '@/features/character/StandingTag';
+import { PilotStandingNote } from './PilotStandingNote';
 import { AGE_TEXT, SPACE_TEXT } from './pilotListStyles';
 import { useHereSpace, type HereSpace } from './useHereSpace';
 import { formatNumber } from '@/lib/numberLocale';
@@ -147,7 +149,7 @@ function LocalList({ paste }: { paste: LocalPaste }) {
     loadPilotList(paste.names, {
       signal: controller.signal,
       onRows,
-      viewer: loadViewerContext(characterId),
+      viewer: loadViewerStandings(characterId),
     }).catch(() => {
       if (!controller.signal.aborted) setFailed(true);
     });
@@ -272,7 +274,7 @@ function LocalList({ paste }: { paste: LocalPaste }) {
       id: 'standing',
       header: t('travel.pilot.list.standing'),
       headerCellClassName: STANDING_COLUMN_WIDTH,
-      sortValue: (row) => row.standing?.value,
+      sortValue: (row) => row.standing?.standing,
       sortFirst: 'asc',
       render: (row) => <StandingCell row={row} />,
     },
@@ -583,12 +585,8 @@ function StandingCell({ row }: { row: PilotListRow }) {
       )}
       {standing !== null && (
         <span className="flex items-center gap-1.5">
-          <PilotStandingTag standing={standing} />
-          {standing.via !== 'character' && (
-            <span className="text-[0.6875rem] text-text-dim">
-              {t(`travel.pilot.list.via.${standing.via}`)}
-            </span>
-          )}
+          <StandingTag standing={standing} />
+          <PilotStandingNote standing={standing} className="text-[0.6875rem] text-text-dim" />
         </span>
       )}
     </span>

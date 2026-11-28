@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { InfoTooltip, Spinner, TextInput } from '@/components/ui';
 import { resolveSolarSystem, type SolarSystemRef } from '@/features/character/systemLookup';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 interface BuildSystemInputProps {
   systemName: string | undefined;
@@ -70,7 +71,7 @@ export function BuildSystemInput({
           }}
           onBlur={() => void commit()}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
+            if (isEnterCommit(e)) {
               e.preventDefault();
               void commit();
             }

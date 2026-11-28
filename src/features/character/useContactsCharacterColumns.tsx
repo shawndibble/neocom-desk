@@ -16,7 +16,7 @@ import { achievementColumn } from '@/features/character/achievementColumn';
 import { useCharacterAchievements } from '@/features/character/useCharacterAchievements';
 import { contactLabelNames } from '@/features/character/contacts';
 import { contactTypeLabelKey } from '@/features/character/contactsFilter';
-import { buildContactStandingIndex } from '@/features/character/contactStandings';
+import type { ContactStandingIndex } from '@/features/character/contactStandings';
 import {
   contactAffiliationRow,
   type ContactAffiliationRow,
@@ -42,6 +42,7 @@ interface ContactsCharacterColumnsInput {
   contactLabels: ReadonlyMap<number, string>;
   affiliations: ReadonlyMap<number, CharacterAffiliation>;
   ownAffiliation: OwnAffiliation;
+  standingIndex: ContactStandingIndex;
   exportArmed?: boolean;
 }
 
@@ -51,6 +52,7 @@ export function useContactsCharacterColumns({
   contactLabels,
   affiliations,
   ownAffiliation,
+  standingIndex,
   exportArmed = false,
 }: ContactsCharacterColumnsInput) {
   const { t } = useTranslation();
@@ -60,15 +62,16 @@ export function useContactsCharacterColumns({
   );
   const hasLabels = contactLabels.size > 0;
 
-  const affiliationRows = useMemo(() => {
-    const index = buildContactStandingIndex(contacts);
-    return new Map<number, ContactAffiliationRow>(
-      contacts.map((contact) => [
-        contact.contact_id,
-        contactAffiliationRow(contact, affiliations, ownAffiliation, index),
-      ])
-    );
-  }, [contacts, affiliations, ownAffiliation]);
+  const affiliationRows = useMemo(
+    () =>
+      new Map<number, ContactAffiliationRow>(
+        contacts.map((contact) => [
+          contact.contact_id,
+          contactAffiliationRow(contact, affiliations, ownAffiliation, standingIndex),
+        ])
+      ),
+    [contacts, affiliations, ownAffiliation, standingIndex]
+  );
 
   const achievementIds = useMemo(() => achievementContactIds(contacts), [contacts]);
   const achievements = useCharacterAchievements(

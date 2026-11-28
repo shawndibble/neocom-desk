@@ -12,6 +12,7 @@ import {
 import type { ControlSize } from '@/components/ui';
 import { PI_CADENCE_DAYS, type PiCadenceDays } from './cadencePref';
 import { parseDecimal } from './goalPlannerFormat';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 export function Assume({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
@@ -145,7 +146,7 @@ export function PercentInput({
           setInvalid(false);
         }}
         onKeyDown={(event) => {
-          if (event.key === 'Enter' && commitOn === 'blur') settle(event.currentTarget.value, true);
+          if (isEnterCommit(event) && commitOn === 'blur') settle(event.currentTarget.value, true);
         }}
       />
       {invalid && (

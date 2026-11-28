@@ -8,7 +8,7 @@ import {
   CollapsiblePanel,
   InfoTooltip,
   Panel,
-  RegionSelect,
+  SearchSelect,
   SegmentedControl,
   TextInput,
   type ControlSize,
@@ -31,6 +31,7 @@ import { PiSettingsForm } from '@/features/settings/PiSettingsForm';
 import { PercentInput } from './piControls';
 import { parseDecimal } from './goalPlannerFormat';
 import { PI_MAP_HREF, piProductHref } from './piPlanLink';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const COMMIT_DEBOUNCE_MS = 300;
 
@@ -95,7 +96,7 @@ function UnitsBox({
           setInvalid(false);
         }}
         onKeyDown={(event) => {
-          if (event.key === 'Enter') settle(event.currentTarget.value);
+          if (isEnterCommit(event)) settle(event.currentTarget.value);
         }}
       />
       {invalid && (
@@ -195,7 +196,7 @@ export function GoalsSection({
           })}
         </ul>
       )}
-      <RegionSelect
+      <SearchSelect
         options={options}
         value={null}
         onChange={(typeId) => {

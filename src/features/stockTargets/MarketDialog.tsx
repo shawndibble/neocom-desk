@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { useTranslation } from 'react-i18next';
 import { useGrantedScopes } from '@/app/useGrantedScopes';
 import { Button, Checkbox, FieldError, Modal, TextInput } from '@/components/ui';
-import { tappableRowClassName } from '@/components/ui/controlStyles';
+import { rowInteractiveClassName, tappableRowClassName } from '@/components/ui/controlStyles';
 import type { StockTarget } from '@/engine/stockTargets/stockLists';
 import { ESI_REGISTRY } from '@/esi/registry';
 import { MIN_STRUCTURE_SEARCH_LENGTH, searchStructures } from '@/features/survey/surveyPlaces';
@@ -14,6 +14,7 @@ import { rankedSearch } from '@/lib/rankedSearch';
 import { loadNpcStations } from '@/sde/loadMarketSde';
 import type { NpcStationEntry } from '@/sde/marketTypes';
 import { loadListedAtMarket, loadSellLocations, type SellLocation } from './stockTargetsData';
+import { isEnterCommit } from '@/lib/isEnterCommit';
 
 const SEARCH_SCOPE = ESI_REGISTRY.getCharacterSearch.scope;
 const STATION_LIMIT = 20;
@@ -141,7 +142,7 @@ function MarketPlacePicker({
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (combo.handleNavKey(event)) {
       setOpen(true);
-    } else if (event.key === 'Enter' && active !== null) {
+    } else if (isEnterCommit(event) && active !== null) {
       event.preventDefault();
       choose(options[active]);
     } else if (event.key === 'Escape' && open) {
@@ -178,7 +179,9 @@ function MarketPlacePicker({
       className={cx(
         tappableRowClassName,
         'flex cursor-pointer flex-col justify-center border-l-2 px-3 py-1 text-sm',
-        index === active ? 'border-accent bg-panel-2' : 'border-transparent hover:bg-panel-2'
+        index === active
+          ? 'border-accent bg-panel-2'
+          : `border-transparent ${rowInteractiveClassName}`
       )}
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => choose(place)}

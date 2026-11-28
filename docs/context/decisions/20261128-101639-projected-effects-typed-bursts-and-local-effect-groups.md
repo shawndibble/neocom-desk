@@ -1,0 +1,9 @@
+# Scope decisions — Projected effects: typed bursts and local Effect groups
+
+_Recorded 2026-11-28._
+
+- **Projected effects can now be saved, as Effect groups, on this device only.** Until now a projection was "not saved, not in a link", like the weather. The owner chose local storage (a `createLocalSetting` key, `fittings.effectGroups`, in Dexie's settings table) over syncing: no Firestore change, nothing new to state in What We Store. A group keeps fitting ids, names, ship counts and typed bursts, never the computed projection: loading works each fitting out again, and names any it can no longer find. Rules out sharing a group in a link or across devices until someone asks.
+- **A typed burst is one buff, not one charge.** The game shows each buff as its own icon, and one charge can hand out two buffs at different strengths (Sensor Optimization: scan resolution ×9, targeting range ×18). The pilot types the % on the icon, without a sign; the sign comes from the charge's `warfareBuffNMultiplier`. No skill math: the % already counts the booster's skills.
+- **The buff list is a hand table from the SDE, not a bake.** `src/engine/fittings/commandBursts.ts` lists every non-hidden buff of the published Command Burst Charges groups (1769, 1771–1774, 4905) with its `dbuffCollections` name, taken from SDE build 3698585. A new burst charge needs a row added there; the Enhanced Mining Surveyor buff (2474, shown as `Hide`) stays out.
+- **"Not used" reads what the engine landed.** `FittingStats.landedBuffs` is the calculation's `buffs`: the strongest of each buff from every source, the fit's own bursts included. A projected or typed buff weaker than what landed is struck through, naming the source that won when it is one on the list.
+- **Deleting an Effect group has no confirm.** It goes at once with an Undo toast; what is projected stays.
