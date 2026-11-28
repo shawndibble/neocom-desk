@@ -6,7 +6,10 @@ import {
   hasSkillOverrides,
   type SkillOverrides,
 } from '@/engine/fittings/skillOverrides';
+import { seenBuffs, type SeenBurst } from '@/engine/fittings/commandBursts';
+import type { EffectGroupFitting } from '@/engine/fittings/effectGroups';
 import { combineProjections, projectsNothing } from '@/engine/fittings/projection';
+import type { SupportRow } from '@/engine/fittings/support';
 import type { PilotProfile, ProjectedEffects } from '@/engine/fittings/types';
 import { loadSkills } from '@/sde/loadSde';
 import { useActiveCharacter } from '@/stores/activeCharacter';
@@ -38,23 +41,34 @@ export interface ProjectedSource {
   name: string;
   count: number;
   projection: ProjectedEffects;
+  support: SupportRow[];
 }
 
 interface ProjectedSourcesSelection {
   sources: ProjectedSource[];
+  seen: SeenBurst[];
+  groupId: string | null;
+  kept: EffectGroupFitting[];
   setSources: (sources: ProjectedSource[]) => void;
+  setSeen: (seen: SeenBurst[]) => void;
+  setGroupId: (groupId: string | null) => void;
 }
 
 export const useProjectedSources = create<ProjectedSourcesSelection>((set) => ({
   sources: [],
+  seen: [],
+  groupId: null,
+  kept: [],
   setSources: (sources) => set({ sources }),
+  setSeen: (seen) => set({ seen }),
+  setGroupId: (groupId) => set({ groupId }),
 }));
+
+export const NOTHING_PROJECTED = { sources: [], seen: [], groupId: null, kept: [] };
 
 useActiveCharacter.subscribe((state, previous) => {
   if (state.activeCharacterId === previous.activeCharacterId) return;
-  if (useProjectedSources.getState().sources.length > 0) {
-    useProjectedSources.setState({ sources: [] });
-  }
+  useProjectedSources.setState(NOTHING_PROJECTED);
 });
 
 export interface StatsConditions {
@@ -69,15 +83,19 @@ export function useStatsConditions(): StatsConditions {
   const overheatAll = useOverheatAll((state) => state.overheatAll);
   const skills = useSkillOverrides((state) => state.skills);
   const sources = useProjectedSources((state) => state.sources);
+  const seen = useProjectedSources((state) => state.seen);
   return useMemo(() => {
-    const projected = combineProjections(sources);
+    const projected = combineProjections([
+      ...sources,
+      { projection: { buffs: seenBuffs(seen), effects: [] }, count: 1 },
+    ]);
     return {
       weatherTypeId,
       overheatAll,
       ...(hasSkillOverrides(skills) ? { skills } : {}),
       ...(projectsNothing(projected) ? {} : { projected }),
     };
-  }, [weatherTypeId, overheatAll, skills, sources]);
+  }, [weatherTypeId, overheatAll, skills, sources, seen]);
 }
 
 export function pilotUnder(

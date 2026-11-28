@@ -114,6 +114,7 @@ export function FittingStatsSections({
   const projectedShips = useProjectedSources((state) =>
     state.sources.reduce((sum, source) => sum + source.count, 0)
   );
+  const typedBursts = useProjectedSources((state) => state.seen.length);
   const [panel, setPanel] = useState<'pilot' | 'situation' | null>(null);
   const [shownPanel, setShownPanel] = useState<'pilot' | 'situation'>('pilot');
   const openPanel = (which: 'pilot' | 'situation') => {
@@ -163,6 +164,7 @@ export function FittingStatsSections({
         weatherName ?? t('fittings.weather.none'),
         mode && t(`fittings.mode.kind.${mode}`),
         projectedShips > 0 && t('fittings.stats.situation.projected', { count: projectedShips }),
+        typedBursts > 0 && t('fittings.stats.situation.seen', { count: typedBursts }),
       ]
         .filter(Boolean)
         .join(' · ')}
@@ -347,10 +349,13 @@ export function FittingStatsSections({
                 )}
               {section(
                 'projected',
-                projectedShips > 0
-                  ? t('fittings.projected.meta', { count: projectedShips })
-                  : undefined,
-                <ProjectedEffectsPanel />,
+                [
+                  projectedShips > 0 && t('fittings.projected.meta', { count: projectedShips }),
+                  typedBursts > 0 && t('fittings.projected.metaBursts', { count: typedBursts }),
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || undefined,
+                <ProjectedEffectsPanel typeName={typeName} landedBuffs={stats?.landedBuffs} />,
                 undefined,
                 'h3'
               )}

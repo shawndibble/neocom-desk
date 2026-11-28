@@ -1,4 +1,5 @@
 import type { AppliedDpsInputs } from './appliedDps';
+import type { BuffValue } from './commandBursts';
 import type { CapacitorBudget } from './tank';
 import type { SupportStats } from './support';
 import type { ExploreStats } from './explore';
@@ -87,7 +88,7 @@ export interface PilotProfile {
 }
 
 export interface ProjectedEffects {
-  buffs: { id: number; value: number }[];
+  buffs: BuffValue[];
   effects: {
     typeId: number;
     effectId: number;
@@ -258,6 +259,7 @@ export interface FittingStats {
   explore: ExploreStats;
   moduleFigures: ModuleFigures;
   fleetSupport: FleetSupportStats;
+  landedBuffs: BuffValue[];
   fighters: FighterStats;
   sensor: SensorStats;
   holds: HoldStats;

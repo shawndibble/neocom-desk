@@ -225,3 +225,11 @@ export function extractSupport(
     nosferatu: total('nosferatu'),
   };
 }
+
+export function supportTimesShips(row: SupportRow, ships: number): SupportRow {
+  return {
+    ...row,
+    count: row.count * ships,
+    amount: SUMMED.has(row.kind) ? row.amount * ships : row.amount,
+  };
+}

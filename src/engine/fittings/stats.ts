@@ -253,6 +253,7 @@ export function extractFittingStats(
   | 'explore'
   | 'moduleFigures'
   | 'fleetSupport'
+  | 'landedBuffs'
   | 'fighters'
   | 'lockedTargets'
   | 'allOverheated'
