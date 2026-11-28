@@ -81,9 +81,11 @@ for (const width of RHYTHM_WIDTHS) {
     test.skip(width === 390, 'phone layout stacks the table');
     await page.setViewportSize({ width, height: 768 });
     await openWithSampleCommunities(page, `/communities?community=${ADMIN}`);
-    const heights = await page
-      .locator('main table thead th')
-      .evaluateAll((ths) => ths.map((th) => Math.round(th.getBoundingClientRect().height)));
+    const headers = page.locator('main table thead th');
+    await expect(headers.first()).toBeVisible();
+    const heights = await headers.evaluateAll((ths) =>
+      ths.map((th) => Math.round(th.getBoundingClientRect().height))
+    );
     expect(heights.length).toBeGreaterThan(1);
     expect(new Set(heights).size, `header heights ${heights.join(',')}`).toBe(1);
   });
