@@ -111,6 +111,32 @@ describe('SettleUpDialog', () => {
     expect(within(status).queryByRole('listitem')).not.toBeInTheDocument();
   });
 
+  it('keeps the list when the single day it touches is not settled', () => {
+    const outcome: PaymentOutcome = {
+      lines: [{ date: '2026-09-05', applied: 50_000, remainingAfter: 150_000, settled: false }],
+      openLines: [],
+      owedBefore: 200_000,
+      owedAfter: 0,
+      creditAfter: 0,
+      creditAdded: 0,
+    };
+    render(
+      <SettleUpDialog
+        open
+        onClose={vi.fn()}
+        rows={ROWS}
+        onPaid={vi.fn()}
+        owedFor={() => 50_000}
+        preview={() => outcome}
+        reason="x"
+        record={vi.fn()}
+      />
+    );
+    const status = screen.getByRole('status');
+    expect(status).not.toHaveTextContent(/in full/);
+    expect(within(status).getAllByRole('listitem')).toHaveLength(1);
+  });
+
   it('asks when and how it was paid in a Record it section of the body', () => {
     renderDialog({ record: vi.fn(), onPickFromWallet: vi.fn() });
     const section = screen.getByRole('region', { name: 'Record it' });

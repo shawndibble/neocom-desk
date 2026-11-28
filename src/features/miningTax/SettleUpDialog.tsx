@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Button,
   Caret,
+  Eyebrow,
   Modal,
   IskInput,
   SegmentedControl,
@@ -12,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
   TextInput,
+  plainTextActionClassName,
   textActionClassName,
   Tooltip,
 } from '@/components/ui';
@@ -217,9 +219,11 @@ export function SettleUpDialog({
         {onDismissBalance && !confirmingDismiss && (
           <button
             type="button"
-            className={textActionClassName()}
-            disabled={saving}
-            onClick={() => setConfirmingDismiss(true)}
+            className={plainTextActionClassName()}
+            aria-disabled={saving || undefined}
+            onClick={() => {
+              if (!saving) setConfirmingDismiss(true);
+            }}
           >
             {t('miningTax.settleUp.dismiss.action')}
           </button>
@@ -370,9 +374,9 @@ export function SettleUpDialog({
         {record && (
           <section aria-labelledby={recordId} className="space-y-2 border-t border-line pt-3">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <h3 id={recordId} className={SETTLE_FIELD_LABEL}>
+              <Eyebrow as="h3" id={recordId}>
                 {t('miningTax.settleUp.recordHeading')}
-              </h3>
+              </Eyebrow>
               {onPickFromWallet && (
                 <button type="button" className={inlineLinkClassName} onClick={onPickFromWallet}>
                   {t('miningTax.settleUp.pickFromWallet')}
@@ -443,17 +447,18 @@ function PreviewRow({
 
 export function PaymentPreview({ outcome }: { outcome: PaymentOutcome }) {
   const { t } = useTranslation();
-  const k = (key: string) => t(`miningTax.settleUp.preview.${key}`);
+  const k = (key: string, options?: Record<string, unknown>) =>
+    t(`miningTax.settleUp.preview.${key}`, options);
   const open = outcome.openLines;
   const pays = outcome.lines.length > 0 || open.length > 0;
   const credit = outcome.creditAdded >= 1;
   const owedAfter = outcome.owedAfter >= 1;
   if (!pays && !credit && !owedAfter) return null;
-  const [only] = outcome.lines;
-  if (outcome.lines.length === 1 && open.length === 0 && !credit && !owedAfter && only) {
+  const [only, ...more] = outcome.lines;
+  if (only?.settled && more.length === 0 && open.length === 0 && !credit && !owedAfter) {
     return (
       <p role="status" className="text-xs text-text-dim">
-        {t('miningTax.settleUp.preview.paysOne', { date: only.date })}
+        {k('paysOne', { date: only.date })}
       </p>
     );
   }
