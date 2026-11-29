@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { InlineError } from '@/components/ui/InlineError';
 import { useTranslation } from 'react-i18next';
 import { GrantMissingLink } from '@/app/GrantMissingLink';
@@ -18,6 +18,7 @@ import {
   isStalePledge,
   lineKey,
   lineProgress,
+  offersExtend,
   pledgedRequestLines,
   withPledgeLine,
   withdrawPledgeLine,
@@ -26,7 +27,7 @@ import {
   type RequestPledge,
 } from '@/engine/communities/requests';
 import * as Icon from '@/components/ui/icons';
-import { DAY_MS, formatAge } from '@/lib/age';
+import { formatAge } from '@/lib/age';
 import { formatIsk } from '@/lib/isk';
 import { itemsSummary, mailSubject } from '@/engine/communities/requestMail';
 import { mailSafe } from '@/lib/mailSafe';
@@ -61,7 +62,6 @@ import {
 
 const DELIVERY_GROUPS = permissionsForEndpoints(DELIVERY_ENDPOINTS);
 const SEND_MAIL_GROUPS = permissionsForEndpoints(SEND_MAIL_ENDPOINTS);
-const EXTEND_OFFER_MS = 7 * DAY_MS;
 
 function lineSpec(line: RequestLine, t: (key: string, opts?: Record<string, unknown>) => string) {
   if (line.kind === 'item') return '';
@@ -73,6 +73,15 @@ function lineSpec(line: RequestLine, t: (key: string, opts?: Record<string, unkn
   ]
     .filter(Boolean)
     .join(', ');
+}
+
+function RequestFooter({ start, end }: { start?: ReactNode; end: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+      {start}
+      <div className="ml-auto flex items-center gap-2">{end}</div>
+    </div>
+  );
 }
 
 export function RequestPanel({
@@ -208,17 +217,6 @@ export function RequestPanel({
       setBusy(null);
     }
   };
-
-  const canClose = mine && !request.closed;
-  const showExtend = canClose && !request.standing && request.expiresAt - now <= EXTEND_OFFER_MS;
-  const mayRemove = isAdmin && !mine;
-  const closeRequest = () =>
-    void run('close', () => setRequestClosed(characterId, communityId, request.id, true));
-  const removeWholeRequest = () =>
-    onRemove({
-      message: t('communities.board.admin.requestRemoved', { name: request.ownerName }),
-      commit: () => removeRequest(characterId, communityId, request.id),
-    });
 
   const requesterId = mine ? null : characterIdForUid(request.ownerUid);
   const items = request.standing
@@ -446,69 +444,74 @@ export function RequestPanel({
             </ul>
           </section>
         )}
-        {(mine || mayRemove) && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-            {mine && request.closed && (
+        {mine ? (
+          <RequestFooter
+            start={
+              !request.closed && (
+                <>
+                  <NeedsConnection>
+                    <Button size="sm" onClick={onEdit}>
+                      {t('communities.board.edit')}
+                    </Button>
+                  </NeedsConnection>
+                  {offersExtend(request, now) && (
+                    <NeedsConnection>
+                      <Button
+                        size="sm"
+                        loading={busy === 'extend'}
+                        onClick={() =>
+                          void run('extend', () =>
+                            extendRequest(characterId, communityId, request.id)
+                          )
+                        }
+                      >
+                        {t('communities.board.extend')}
+                      </Button>
+                    </NeedsConnection>
+                  )}
+                </>
+              )
+            }
+            end={
               <NeedsConnection>
                 <Button
                   size="sm"
+                  variant="ghost"
                   loading={busy === 'close'}
                   onClick={() =>
                     void run('close', () =>
-                      setRequestClosed(characterId, communityId, request.id, false)
+                      setRequestClosed(characterId, communityId, request.id, !request.closed)
                     )
                   }
                 >
-                  {t('communities.board.reopen')}
+                  {request.closed ? t('communities.board.reopen') : t('communities.board.close')}
                 </Button>
               </NeedsConnection>
-            )}
-            {mine && !request.closed && (
-              <>
-                <NeedsConnection>
-                  <Button size="sm" onClick={onEdit}>
-                    {t('communities.board.edit')}
-                  </Button>
-                </NeedsConnection>
-                {showExtend && (
-                  <NeedsConnection>
-                    <Button
-                      size="sm"
-                      loading={busy === 'extend'}
-                      onClick={() =>
-                        void run('extend', () =>
-                          extendRequest(characterId, communityId, request.id)
-                        )
-                      }
-                    >
-                      {t('communities.board.extend')}
-                    </Button>
-                  </NeedsConnection>
-                )}
-              </>
-            )}
-            <div className="ml-auto flex items-center gap-2">
-              {canClose && (
+            }
+          />
+        ) : (
+          isAdmin && (
+            <RequestFooter
+              end={
                 <NeedsConnection>
                   <Button
                     size="sm"
-                    variant="ghost"
-                    loading={busy === 'close'}
-                    onClick={closeRequest}
+                    variant="danger"
+                    onClick={() =>
+                      onRemove({
+                        message: t('communities.board.admin.requestRemoved', {
+                          name: request.ownerName,
+                        }),
+                        commit: () => removeRequest(characterId, communityId, request.id),
+                      })
+                    }
                   >
-                    {t('communities.board.close')}
-                  </Button>
-                </NeedsConnection>
-              )}
-              {mayRemove && (
-                <NeedsConnection>
-                  <Button size="sm" variant="danger" onClick={removeWholeRequest}>
                     {t('communities.board.admin.removeRequest')}
                   </Button>
                 </NeedsConnection>
-              )}
-            </div>
-          </div>
+              }
+            />
+          )
         )}
         {error && <InlineError>{error}</InlineError>}
       </div>

@@ -12598,7 +12598,6 @@
         "pledgesLabel": "Pledges on this request",
         "pledgeSummary_one": "{{count}} line",
         "pledgeSummary_other": "{{count}} lines",
-        "removePledge": "Remove",
         "removePledgeFor": "Remove {{name}}'s Pledge",
         "pledgeRemoved": "Removed {{name}}'s Pledge",
         "unknownPledger": "Former Member",
