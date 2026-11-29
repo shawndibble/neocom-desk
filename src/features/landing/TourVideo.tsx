@@ -1,31 +1,24 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal } from '@/components/ui';
 import { buttonClassName } from '@/components/ui/buttonClassName';
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
 import { ICON_SIZE, PlayVideo } from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
-import {
-  TOUR_VIDEOS,
-  promoEmbedUrl,
-  EMBED_IFRAME_PROPS,
-  type TourVideoId,
-} from './promoVideoConfig';
+import { TOUR_VIDEOS, type TourVideoId } from '@/features/videos/videoCatalog';
+import { VideoPlayerModal } from '@/features/videos/VideoPlayerModal';
 
 export function TourVideoLink({
   video,
-  labelKey = 'link',
   variant = 'link',
   className,
 }: {
   video: TourVideoId;
-  labelKey?: 'link' | 'fullTour';
   variant?: 'link' | 'button';
   className?: string;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const { youtubeId, duration } = TOUR_VIDEOS[video];
+  const { youtubeId } = TOUR_VIDEOS[video];
   const title = t(`login.tourVideos.${video}.title`);
   return (
     <>
@@ -41,18 +34,14 @@ export function TourVideoLink({
         )}
       >
         <PlayVideo size={ICON_SIZE.sm} aria-hidden="true" className="shrink-0" />
-        {t(`login.tourVideos.${video}.${labelKey}`, { duration })}
+        {t(`login.tourVideos.${video}.link`)}
       </button>
-      <Modal open={open} onClose={() => setOpen(false)} title={title} placement="wide">
-        <div className="mx-auto aspect-video w-full max-w-[calc((85dvh-5rem)*16/9)] bg-bg">
-          <iframe
-            src={promoEmbedUrl(youtubeId)}
-            aria-label={title}
-            {...EMBED_IFRAME_PROPS}
-            className="block size-full"
-          />
-        </div>
-      </Modal>
+      <VideoPlayerModal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={title}
+        youtubeId={youtubeId}
+      />
     </>
   );
 }

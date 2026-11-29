@@ -72,16 +72,20 @@ describe('FeatureShowcase tour videos', () => {
     render(<FeatureShowcase />);
     const user = userEvent.setup();
     const watch: Record<string, string[]> = {
-      Trade: ['Watch a full evening'],
-      Build: ['Watch an industry build, start to sale'],
-      Fly: ['Watch a skill queue get optimised', 'Watch a fit go from paste to undock'],
-      'Run a corp': ['Watch the officer pages'],
+      Trade: ['A full evening', 'Pricing loot and LP'],
+      Build: ['Build to sale', 'PI check-in'],
+      Fly: ['Skill queue', 'Fit to undock', 'Move to nullsec'],
+      'Run a corp': ['Officer pages', 'Moon to tax', 'Playing as a group'],
       'Stay in touch': [],
     };
     for (const [tab, labels] of Object.entries(watch)) {
       await user.click(screen.getByRole('tab', { name: tab }));
       const panel = within(screen.getByRole('tabpanel'));
-      expect(panel.queryAllByRole('button', { name: /^Watch/ })).toHaveLength(labels.length);
+      expect(
+        panel
+          .queryAllByRole('button')
+          .filter((button) => button.getAttribute('aria-haspopup') === 'dialog')
+      ).toHaveLength(labels.length);
       for (const label of labels) {
         expect(panel.getByRole('button', { name: label })).toBeInTheDocument();
       }
@@ -92,7 +96,7 @@ describe('FeatureShowcase tour videos', () => {
     render(<FeatureShowcase />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('tab', { name: 'Fly' }));
-    await user.click(screen.getByRole('button', { name: 'Watch a skill queue get optimised' }));
+    await user.click(screen.getByRole('button', { name: 'Skill queue' }));
     expect(
       await screen.findByRole('dialog', {
         name: 'Plan Your EVE Online Skills: A Faster Queue, Remaps, Accelerators and Masteries',

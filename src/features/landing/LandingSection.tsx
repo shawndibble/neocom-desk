@@ -85,7 +85,7 @@ export function LandingSection({
     <section
       id={id}
       aria-labelledby={`${id}-heading`}
-      className="relative isolate scroll-mt-16 overflow-hidden"
+      className="relative isolate scroll-mt-16 overflow-clip"
     >
       <LandingBackdrop tone={tone} ship={ship} />
       <Reveal className="relative mx-auto max-w-page px-4 py-16 sm:px-6">

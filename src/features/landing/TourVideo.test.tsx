@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import '@/i18n';
 import en from '@/i18n/locales/en.json';
 import { TourVideoLink } from './TourVideo';
-import { TOUR_VIDEOS, promoEmbedUrl, type TourVideoId } from './promoVideoConfig';
+import { TOUR_VIDEOS, videoEmbedUrl, type TourVideoId } from '@/features/videos/videoCatalog';
 
 const IDS = Object.keys(TOUR_VIDEOS) as TourVideoId[];
 
@@ -19,13 +19,6 @@ describe('TourVideoLink', () => {
     }
   );
 
-  it('can label the evening video as the full tour, with its length', () => {
-    render(<TourVideoLink video="evening" labelKey="fullTour" />);
-    expect(
-      screen.getByRole('button', { name: `Watch the full tour (${TOUR_VIDEOS.evening.duration})` })
-    ).toBeInTheDocument();
-  });
-
   it.each(IDS)('plays the %s video in a dialog and unloads it on close', async (id) => {
     const user = userEvent.setup();
     const { container } = render(<TourVideoLink video={id} />);
@@ -34,7 +27,7 @@ describe('TourVideoLink', () => {
     const dialog = screen.getByRole('dialog', { name: en.login.tourVideos[id].title });
     const player = within(dialog).getByLabelText(en.login.tourVideos[id].title);
     expect(player.tagName).toBe('IFRAME');
-    expect(player).toHaveAttribute('src', promoEmbedUrl(TOUR_VIDEOS[id].youtubeId));
+    expect(player).toHaveAttribute('src', videoEmbedUrl(TOUR_VIDEOS[id].youtubeId));
 
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
