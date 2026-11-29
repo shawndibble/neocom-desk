@@ -161,7 +161,7 @@ export function SharedBlueprintTable({
     {
       id: 'member',
       header: t('communities.library.columns.member'),
-      width: '26ch',
+      width: '22ch',
       render: (row) => (
         <span className="flex min-w-0 items-center">
           <span className="truncate">{row.memberName}</span>
@@ -209,7 +209,7 @@ export function SharedBlueprintTable({
       id: 'runs',
       header: t('communities.library.columns.runs'),
       align: 'right',
-      width: '12ch',
+      width: '10ch',
       className: 'whitespace-nowrap',
       render: (row) =>
         row.runs < 0
