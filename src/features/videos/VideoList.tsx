@@ -9,14 +9,47 @@ import { VIDEO_GROUPS, libraryVideo, type LibraryVideoId } from './videoCatalog'
 export function VideoList({
   selected,
   opensDialog = false,
+  compact = false,
   onSelect,
 }: {
   selected?: LibraryVideoId;
   opensDialog?: boolean;
+  compact?: boolean;
   onSelect: (id: LibraryVideoId) => void;
 }) {
   const { t } = useTranslation();
   const baseId = useId();
+  if (compact) {
+    return (
+      <DividedList as="ul" surface="none">
+        {VIDEO_GROUPS.flatMap((group) => group.videos).map((id) => {
+          const { duration } = libraryVideo(id);
+          const name = t(`videos.library.${id}.name`);
+          const isSelected = selected === id;
+          return (
+            <li key={id}>
+              <button
+                type="button"
+                onClick={() => onSelect(id)}
+                aria-label={t('videos.play', { name, duration })}
+                aria-current={isSelected ? 'true' : undefined}
+                className={cx(
+                  'flex w-full items-baseline justify-between gap-3 border-l-2 px-3 py-1.5 text-left text-sm transition-colors duration-120 motion-reduce:transition-none',
+                  isSelected
+                    ? 'border-accent bg-panel-2 text-accent'
+                    : 'border-transparent hover:bg-panel active:bg-panel-2',
+                  focusRingInsetClassName
+                )}
+              >
+                <span className="truncate font-semibold">{name}</span>
+                <span className="shrink-0 font-mono text-xs text-text-dim">{duration}</span>
+              </button>
+            </li>
+          );
+        })}
+      </DividedList>
+    );
+  }
   return (
     <div className="space-y-5">
       {VIDEO_GROUPS.map((group) => (

@@ -288,9 +288,7 @@ describe('Login', () => {
       'aria-current',
       'true'
     );
-    expect(
-      picker.getByRole('button', { name: 'Play Planetary industry (6:17)' })
-    ).toHaveAccessibleDescription(/which colonies stop next/i);
+    expect(tour.getByText(/market search by jumps, fit upgrades/i)).toBeInTheDocument();
     expect(tour.getByRole('link', { name: /more walkthroughs on youtube/i })).toHaveAttribute(
       'href',
       YOUTUBE_CHANNEL_URL

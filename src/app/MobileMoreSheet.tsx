@@ -22,7 +22,6 @@ import { canHide, FOOTER_PAGES, recentNavFor, viewPathFor } from './navRail';
 import { useHiddenNav, useRecentNav } from './navPreferences';
 import { NavHideToggle, NavItem } from './NavItem';
 import { MoreSheetUpdateRow } from './MoreSheetUpdateRow';
-import { PageVideoMoreRow } from '@/features/videos/PageVideoMoreRow';
 import { useSettingsNeedsAttention } from './settingsAttention';
 
 export const MORE_SHEET_ID = 'mobile-more-sheet';
@@ -159,8 +158,6 @@ export function MobileMoreSheet({
           <Icon.Search aria-hidden="true" size={Icon.ICON_SIZE.md} />
           {t('nav.searchPlaceholder')}
         </button>
-
-        <PageVideoMoreRow />
 
         {recentViews.length > 0 && (
           <section aria-labelledby={`${MORE_SHEET_ID}-recent`} className="space-y-1.5">

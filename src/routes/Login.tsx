@@ -180,17 +180,23 @@ export function Login() {
               lead={t('login.video.lead', { duration: PROMO_VIDEO.duration })}
               tone="space"
             >
-              <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
-                <div className="lg:sticky lg:top-20 lg:order-2">
+              <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-10">
+                <div className="lg:order-2">
                   <PromoVideo plays={player.plays} onPlay={playPromo} video={player.video} />
-                  <div className="mt-4 flex justify-center">
+                  <p className="mt-4 text-sm text-text-dim" aria-live="polite">
+                    <b className="font-semibold text-text">
+                      {t(`videos.library.${player.video}.name`)}
+                    </b>{' '}
+                    {t(`videos.library.${player.video}.summary`)}
+                  </p>
+                  <div className="mt-3 flex justify-center lg:justify-start">
                     <ExternalLink href={YOUTUBE_CHANNEL_URL} className="text-sm">
                       {t('login.video.moreLink')}
                     </ExternalLink>
                   </div>
                 </div>
                 <div role="group" aria-label={t('login.video.listLabel')}>
-                  <VideoList selected={player.video} onSelect={playVideo} />
+                  <VideoList compact selected={player.video} onSelect={playVideo} />
                 </div>
               </div>
             </LandingSection>

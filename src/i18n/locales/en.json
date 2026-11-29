@@ -4798,47 +4798,47 @@
     "tourVideos": {
       "evening": {
         "title": "An Evening in EVE Online: Sell Loot, Fit a Ship and Fly a Safer Route",
-        "link": "Watch a full evening"
+        "link": "A full evening"
       },
       "undock": {
         "title": "From a Fit to Undocking in EVE Online: Skills, Price and a Safe Route",
-        "link": "Watch a fit go from paste to undock"
+        "link": "Fit to undock"
       },
       "industry": {
         "title": "Plan, build, sell and track real industry profit in EVE Online",
-        "link": "Watch an industry build, start to sale"
+        "link": "Build to sale"
       },
       "corp": {
         "title": "Run your EVE Online corp: fuel, SRP, vetting and mining tax",
-        "link": "Watch the officer pages"
+        "link": "Officer pages"
       },
       "skills": {
         "title": "Plan Your EVE Online Skills: A Faster Queue, Remaps, Accelerators and Masteries",
-        "link": "Watch a skill queue get optimised"
+        "link": "Skill queue"
       },
       "alerts": {
         "title": "Alerts That Matter in EVE Online: Skills, Orders, Attacks and Push to Your Phone",
-        "link": "Watch how alerts work"
+        "link": "Alerts"
       },
       "moons": {
         "title": "EVE Online Moon Mining: From the Pop Alert to Paying the Corp Tax",
-        "link": "Watch a moon go from pop to tax"
+        "link": "Moon to tax"
       },
       "pi": {
         "title": "EVE Online Planetary Industry: Which Colonies Are About to Stop?",
-        "link": "Watch a PI check-in"
+        "link": "PI check-in"
       },
       "lpLoot": {
         "title": "400k LP and a Hold of Loot: What's It Really Worth?",
-        "link": "Watch a haul of loot and LP get priced"
+        "link": "Pricing loot and LP"
       },
       "moving": {
         "title": "EVE Online Moving Night: Haul Everything to Nullsec",
-        "link": "Watch a move to nullsec"
+        "link": "Move to nullsec"
       },
       "communities": {
         "title": "EVE Online with Friends: Share Blueprints and Fits, Split the Fleet's Loot",
-        "link": "Watch a group play together"
+        "link": "Playing as a group"
       }
     },
     "screenshotEnlarge": "Enlarge: {{alt}}",
@@ -22811,7 +22811,6 @@
     "channelLink": "All videos on YouTube",
     "page": {
       "button": "Video: {{chapter}}",
-      "moreRow": "Video for this page",
       "chapters": {
         "fittings": "Make it fit and Make flyable",
         "skills": "Optimize queue",

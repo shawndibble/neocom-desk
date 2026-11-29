@@ -7,7 +7,6 @@ import { PageHeader } from '@/components/ui';
 import { PageHeaderSlotProvider } from '@/components/ui/PageHeaderSlotProvider';
 import { TOUR_VIDEOS, videoEmbedUrl } from './videoCatalog';
 import { PageVideoHost } from './PageVideoHost';
-import { PageVideoMoreRow } from './PageVideoMoreRow';
 
 function renderAt(path: string) {
   return render(
@@ -35,30 +34,5 @@ describe('PageVideoHost', () => {
   it('adds nothing to a page without a video', () => {
     renderAt('/market');
     expect(screen.queryByRole('button', { name: "Watch this page's video" })).toBeNull();
-  });
-});
-
-describe('PageVideoMoreRow', () => {
-  it('offers the page video in the More sheet', async () => {
-    const user = userEvent.setup();
-    render(
-      <MemoryRouter initialEntries={['/skills/plans']}>
-        <PageVideoMoreRow />
-      </MemoryRouter>
-    );
-    await user.click(screen.getByRole('button', { name: /video for this page/i }));
-    expect(screen.getByRole('dialog').querySelector('iframe')).toHaveAttribute(
-      'src',
-      videoEmbedUrl(TOUR_VIDEOS.skills.youtubeId, 39)
-    );
-  });
-
-  it('renders nothing on a page without a video', () => {
-    const { container } = render(
-      <MemoryRouter initialEntries={['/market']}>
-        <PageVideoMoreRow />
-      </MemoryRouter>
-    );
-    expect(container).toBeEmptyDOMElement();
   });
 });
