@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
+import { Eyebrow } from '@/components/ui';
+import { DividedList } from '@/components/ui/DividedList';
 import { focusRingInsetClassName } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
 import { VIDEO_GROUPS, libraryVideo, type LibraryVideoId } from './videoCatalog';
@@ -19,11 +20,11 @@ export function VideoList({
   return (
     <div className="space-y-5">
       {VIDEO_GROUPS.map((group) => (
-        <section key={group.id} aria-labelledby={`${baseId}-${group.id}`}>
-          <h3 id={`${baseId}-${group.id}`} className={cx(eyebrowClassName, 'mb-1.5 text-accent')}>
+        <section key={group.id} aria-labelledby={`${baseId}-group-${group.id}`}>
+          <Eyebrow as="h3" id={`${baseId}-group-${group.id}`} className="mb-1.5">
             {t(`videos.groups.${group.id}`)}
-          </h3>
-          <ul className="divide-y divide-line border-y border-line">
+          </Eyebrow>
+          <DividedList as="ul" surface="none">
             {group.videos.map((id) => {
               const { duration } = libraryVideo(id);
               const name = t(`videos.library.${id}.name`);
@@ -34,13 +35,13 @@ export function VideoList({
                     type="button"
                     onClick={() => onSelect(id)}
                     aria-label={t('videos.play', { name, duration })}
-                    aria-describedby={`${baseId}-${id}`}
-                    aria-pressed={selected === undefined ? undefined : isSelected}
+                    aria-describedby={`${baseId}-desc-${id}`}
+                    aria-current={isSelected ? 'true' : undefined}
                     aria-haspopup={opensDialog ? 'dialog' : undefined}
                     className={cx(
                       'block w-full border-l-2 px-3 py-2.5 text-left transition-colors duration-120 motion-reduce:transition-none',
                       isSelected
-                        ? 'border-accent bg-panel'
+                        ? 'border-accent bg-panel-2'
                         : 'border-transparent hover:bg-panel active:bg-panel-2',
                       focusRingInsetClassName
                     )}
@@ -51,14 +52,17 @@ export function VideoList({
                       </span>
                       <span className="shrink-0 font-mono text-xs text-text-dim">{duration}</span>
                     </span>
-                    <span id={`${baseId}-${id}`} className="mt-0.5 block text-sm text-text-dim">
+                    <span
+                      id={`${baseId}-desc-${id}`}
+                      className="mt-0.5 block text-sm text-text-dim"
+                    >
                       {t(`videos.library.${id}.summary`)}
                     </span>
                   </button>
                 </li>
               );
             })}
-          </ul>
+          </DividedList>
         </section>
       ))}
     </div>

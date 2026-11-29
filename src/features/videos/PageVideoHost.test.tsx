@@ -42,7 +42,7 @@ describe('PageVideoMoreRow', () => {
   it('offers the page video in the More sheet', async () => {
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/skills']}>
+      <MemoryRouter initialEntries={['/skills/plans']}>
         <PageVideoMoreRow />
       </MemoryRouter>
     );

@@ -15,7 +15,6 @@ export function PageVideoHost() {
     <>
       <IconButton
         variant="plain"
-        size="sm"
         icon={<PlayVideo size={ICON_SIZE.sm} aria-hidden="true" />}
         label={video.label}
         aria-haspopup="dialog"

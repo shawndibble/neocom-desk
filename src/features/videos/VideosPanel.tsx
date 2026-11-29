@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { YOUTUBE_CHANNEL_URL } from '@/lib/links';
-import { libraryVideo, type LibraryVideoId } from './videoCatalog';
+import { libraryVideo, videoTitleKey, type LibraryVideoId } from './videoCatalog';
 import { VideoList } from './VideoList';
 import { VideoPlayerModal } from './VideoPlayerModal';
 
@@ -20,11 +20,7 @@ export function VideosPanel() {
         <VideoPlayerModal
           open
           onClose={() => setPlaying(null)}
-          title={
-            playing === 'promo'
-              ? t('login.video.playerTitle')
-              : t(`login.tourVideos.${playing}.title`)
-          }
+          title={t(videoTitleKey(playing))}
           youtubeId={libraryVideo(playing).youtubeId}
         />
       )}

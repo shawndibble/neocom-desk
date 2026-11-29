@@ -35,6 +35,10 @@ export function libraryVideo(id: LibraryVideoId): { youtubeId: string; duration:
   return id === 'promo' ? PROMO_VIDEO : TOUR_VIDEOS[id];
 }
 
+export function videoTitleKey(id: LibraryVideoId): string {
+  return id === 'promo' ? 'login.video.playerTitle' : `login.tourVideos.${id}.title`;
+}
+
 export const VIDEO_GROUPS = [
   { id: 'start', videos: ['promo', 'evening'] },
   { id: 'trade', videos: ['lpLoot'] },
@@ -44,8 +48,19 @@ export const VIDEO_GROUPS = [
   { id: 'social', videos: ['alerts', 'communities'] },
 ] as const satisfies readonly { id: string; videos: readonly LibraryVideoId[] }[];
 
+export type PageVideoChapter =
+  | 'fittings'
+  | 'skills'
+  | 'industry'
+  | 'pi'
+  | 'move'
+  | 'lpStore'
+  | 'moons'
+  | 'communities'
+  | 'notifications';
+
 export interface PageVideo {
-  readonly chapter: string;
+  readonly chapter: PageVideoChapter;
   readonly video: TourVideoId;
   readonly start: number;
   readonly paths: readonly string[];
@@ -53,7 +68,7 @@ export interface PageVideo {
 
 export const PAGE_VIDEOS: readonly PageVideo[] = [
   { chapter: 'fittings', video: 'undock', start: 32, paths: ['/ships', '/ships/fittings/*'] },
-  { chapter: 'skills', video: 'skills', start: 39, paths: ['/skills', '/skills/plans/*'] },
+  { chapter: 'skills', video: 'skills', start: 39, paths: ['/skills/plans/*'] },
   { chapter: 'industry', video: 'industry', start: 16, paths: ['/industry/*'] },
   { chapter: 'pi', video: 'pi', start: 29, paths: ['/planetary-industry/*'] },
   { chapter: 'move', video: 'moving', start: 85, paths: ['/assets/move/*'] },

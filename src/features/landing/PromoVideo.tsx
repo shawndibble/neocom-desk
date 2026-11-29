@@ -7,6 +7,7 @@ import {
   EMBED_IFRAME_PROPS,
   PROMO_VIDEO,
   libraryVideo,
+  videoTitleKey,
   videoEmbedUrl,
   type LibraryVideoId,
 } from '@/features/videos/videoCatalog';
@@ -26,20 +27,20 @@ export function PromoVideo({
   const { t } = useTranslation();
   const { duration } = PROMO_VIDEO;
   const { youtubeId } = libraryVideo(video);
-  const playerTitle =
-    video === 'promo' ? t('login.video.playerTitle') : t(`login.tourVideos.${video}.title`);
+  const playerTitle = t(videoTitleKey(video));
   const player = useRef<HTMLIFrameElement>(null);
 
   useLayoutEffect(() => {
     if (plays === 0) return;
     player.current?.scrollIntoView({ block: 'nearest' });
-    player.current?.focus({ preventScroll: true });
-  }, [plays]);
+    if (video === 'promo') player.current?.focus({ preventScroll: true });
+  }, [plays, video]);
 
   return (
     <div className="lp-hud relative aspect-video w-full border border-accent/30 bg-bg">
       {plays > 0 ? (
         <iframe
+          key={youtubeId}
           ref={player}
           src={videoEmbedUrl(youtubeId)}
           aria-label={playerTitle}

@@ -13,6 +13,13 @@ describe('VideosPanel', () => {
     expect(container.querySelector('iframe')).toBeNull();
   });
 
+  it('describes each video by its own summary, even when a group shares its id', () => {
+    render(<VideosPanel />);
+    expect(
+      screen.getByRole('button', { name: 'Play Officer tools (2:58)' })
+    ).toHaveAccessibleDescription(/structure fuel, corp hangars/i);
+  });
+
   it('plays a picked video in a dialog and unloads it on close', async () => {
     const user = userEvent.setup();
     const { container } = render(<VideosPanel />);

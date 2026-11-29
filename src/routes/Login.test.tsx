@@ -285,7 +285,7 @@ describe('Login', () => {
     const picker = within(tour.getByRole('group', { name: 'Walkthrough videos' }));
     expect(picker.getAllByRole('button')).toHaveLength(12);
     expect(picker.getByRole('button', { name: 'Play The quick tour (1:38)' })).toHaveAttribute(
-      'aria-pressed',
+      'aria-current',
       'true'
     );
     expect(
@@ -303,7 +303,7 @@ describe('Login', () => {
     const tour = within(await screen.findByRole('region', { name: /watch it work/i }));
     await user.click(tour.getByRole('button', { name: 'Play Move house (5:04)' }));
     expect(tour.getByRole('button', { name: 'Play Move house (5:04)' })).toHaveAttribute(
-      'aria-pressed',
+      'aria-current',
       'true'
     );
     expect(tour.getByLabelText('EVE Online Moving Night: Haul Everything to Nullsec').tagName).toBe(

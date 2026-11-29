@@ -40,7 +40,8 @@ describe('pageVideoFor', () => {
   it.each([
     ['/ships', 'fittings'],
     ['/ships/fittings/edit', 'fittings'],
-    ['/skills', 'skills'],
+    ['/skills/plans', 'skills'],
+    ['/skills/plans/abc', 'skills'],
     ['/industry', 'industry'],
     ['/industry/logs', 'industry'],
     ['/planetary-industry/map', 'pi'],
@@ -63,9 +64,7 @@ describe('pageVideoFor', () => {
 
   it('names every chapter it links to', () => {
     for (const entry of PAGE_VIDEOS) {
-      expect(
-        en.videos.page.chapters[entry.chapter as keyof typeof en.videos.page.chapters]
-      ).toBeTruthy();
+      expect(en.videos.page.chapters[entry.chapter]).toBeTruthy();
     }
   });
 });
