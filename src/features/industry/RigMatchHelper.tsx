@@ -24,9 +24,7 @@ export function RigMatchHelper({ facility, security, onApply }: RigMatchHelperPr
 
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)}>
-        {t('industry.rigMatch.open')}
-      </Button>
+      <Button onClick={() => setOpen(true)}>{t('industry.rigMatch.open')}</Button>
       {open && (
         <Modal open onClose={() => setOpen(false)} title={t('industry.rigMatch.title')}>
           <div className="flex flex-col gap-3 text-xs">

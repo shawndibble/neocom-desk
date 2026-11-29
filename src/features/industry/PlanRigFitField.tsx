@@ -26,7 +26,7 @@ export function PlanRigFitField({
 }: PlanRigFitFieldProps) {
   const { t } = useTranslation();
   return (
-    <div className="col-span-2 flex flex-col gap-1 text-xs sm:col-span-3">
+    <div className="flex max-w-full flex-col gap-1 text-xs">
       <span>{t('industry.rigFitLabel')}</span>
       <div className="flex flex-wrap items-center gap-2">
         {fit.map((kind, slot) => (

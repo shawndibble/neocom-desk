@@ -56,7 +56,7 @@ describe('PlanRunsControl', () => {
       expect(onRunsChange).toHaveBeenCalledWith(12);
     });
 
-    it('names the limiting material with no button when stock covers none', () => {
+    it('says nothing about stock when it covers no runs', () => {
       render(
         <PlanRunsControl
           {...base}
@@ -64,8 +64,7 @@ describe('PlanRunsControl', () => {
           stockRuns={{ runs: 0, limitingName: 'Pyerite' }}
         />
       );
-      expect(screen.getByText(/Stock covers no runs\. Limited by Pyerite\./)).toBeVisible();
-      expect(screen.queryByRole('button', { name: /^Set to/ })).toBeNull();
+      expect(screen.queryByTestId('stock-runs')).toBeNull();
     });
 
     it('offers no button when the plan already runs that many, and no limit at the cap', () => {

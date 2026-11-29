@@ -118,7 +118,7 @@ export function PlanBuildLocationFields({
         />
       </BuildLocationPicker>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="flex flex-wrap items-start gap-3">
         {facilityPreset.structure && (
           <PlanRigFitField
             fit={resolveRigFit(plan)}
@@ -132,7 +132,7 @@ export function PlanBuildLocationFields({
         )}
 
         {facilityPreset.structure && (
-          <div className="flex flex-col gap-1 text-xs">
+          <div className="flex min-w-28 flex-1 flex-col gap-1 text-xs">
             <span className="flex items-center gap-1">
               <label htmlFor="build-plan-facility-tax">{t('industry.facilityTax')}</label>
               <InfoTooltip
@@ -146,6 +146,7 @@ export function PlanBuildLocationFields({
               label={t('industry.facilityTax')}
               inputMode="decimal"
               widthClassName="w-full"
+              size="md"
               parse={(raw) => parseTaxPct(plan.facilityTaxPct ?? 0, raw)}
               onCommit={(facilityTaxPct) => update({ facilityTaxPct })}
             />
@@ -153,7 +154,7 @@ export function PlanBuildLocationFields({
         )}
 
         {(costIndexMissing || plan.costIndexOverridePct !== undefined) && (
-          <div className="flex flex-col gap-1 text-xs">
+          <div className="flex min-w-28 flex-1 flex-col gap-1 text-xs">
             <span className="flex items-center gap-1">
               <label htmlFor="build-plan-cost-index">{t('industry.costIndexOverride')}</label>
               <InfoTooltip
@@ -167,6 +168,7 @@ export function PlanBuildLocationFields({
               label={t('industry.costIndexOverride')}
               inputMode="decimal"
               widthClassName="w-full"
+              size="md"
               placeholder="0"
               mine={costIndexSource(snapshot, plan.costIndexOverridePct) === 'override'}
               describedBy={
@@ -188,7 +190,7 @@ export function PlanBuildLocationFields({
           </div>
         )}
 
-        <label className="flex flex-col gap-1 text-xs">
+        <label className="flex min-w-28 flex-1 flex-col gap-1 text-xs">
           {t('industry.tradeHub')}
           <Select
             value={plan.hubId}
@@ -207,7 +209,7 @@ export function PlanBuildLocationFields({
           </Select>
         </label>
 
-        <div className="flex flex-col gap-1 text-xs">
+        <div className="flex min-w-28 flex-1 flex-col gap-1 text-xs">
           <span className="flex items-center gap-1">
             <label htmlFor="build-plan-material-price-basis">
               {t('industry.materialPriceBasis')}
@@ -234,7 +236,7 @@ export function PlanBuildLocationFields({
           </Select>
         </div>
 
-        <div className="flex flex-col gap-1 text-xs">
+        <div className="flex min-w-28 flex-1 flex-col gap-1 text-xs">
           <span className="flex items-center gap-1">
             <label htmlFor="build-plan-sale-price">{t('industry.salePrice')}</label>
             <InfoTooltip
@@ -249,6 +251,7 @@ export function PlanBuildLocationFields({
               label={t('industry.salePrice')}
               inputMode="decimal"
               widthClassName="w-full"
+              size="md"
               placeholder={t('industry.salePricePlaceholder')}
               mine={plan.productSalePrice !== undefined}
               parse={(raw) => {
@@ -260,7 +263,7 @@ export function PlanBuildLocationFields({
             />
             {plan.productSalePrice !== undefined && (
               <IconButton
-                size="sm"
+                size="md"
                 variant="plain"
                 icon={<Icon.Revert size={Icon.ICON_SIZE.sm} />}
                 label={t('industry.resetSalePrice', {
