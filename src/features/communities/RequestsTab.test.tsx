@@ -269,9 +269,19 @@ describe('Request panel', () => {
     expect(within(panel).queryByRole('button', { name: /Extend|Close request/ })).toBeNull();
   });
 
+  it('offers Extend only in the last week', async () => {
+    const user = userEvent.setup();
+    renderTab([request({ ownerUid: 'char:1', ownerName: 'Me' })]);
+    await user.click(screen.getByText('Tritanium'));
+    const panel = screen.getByRole('dialog', { name: 'Your request' });
+    expect(within(panel).queryByRole('button', { name: 'Extend 30 days' })).toBeNull();
+  });
+
   it('lets the requester extend and close, then asks for a refetch', async () => {
     const user = userEvent.setup();
-    const reload = renderTab([request({ ownerUid: 'char:1', ownerName: 'Me' })]);
+    const reload = renderTab([
+      request({ ownerUid: 'char:1', ownerName: 'Me', expiresAt: NOW + 3 * DAY_MS }),
+    ]);
     await user.click(screen.getByText('Tritanium'));
     await user.click(screen.getByRole('button', { name: 'Extend 30 days' }));
     expect(store.extendRequest).toHaveBeenCalledWith(1, 'c1', 'r1');
@@ -840,18 +850,13 @@ describe('Admin removal', () => {
     await waitFor(() => expect(reload).toHaveBeenCalled());
   });
 
-  it('folds Close and Remove into More actions when the admin owns the Request', async () => {
+  it('gives an admin on their own Request Close, not Remove', async () => {
     const user = userEvent.setup();
     renderTab([request({ ownerUid: 'char:1', ownerName: 'Me' })], vi.fn(), {}, false, true);
     await user.click(screen.getByText('Tritanium'));
     const panel = screen.getByRole('dialog', { name: 'Your request' });
-    expect(within(panel).getByRole('button', { name: 'Extend 30 days' })).toBeInTheDocument();
-    expect(
-      within(panel).queryByRole('button', { name: /Close request|Remove request/ })
-    ).toBeNull();
-    await user.click(within(panel).getByRole('button', { name: 'More actions' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Remove request' }));
-    expect(await screen.findByRole('button', { name: 'Undo' })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Close request' })).toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: 'Remove request' })).toBeNull();
   });
 
   it('Undo keeps the Request and writes nothing', async () => {

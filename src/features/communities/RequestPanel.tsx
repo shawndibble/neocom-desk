@@ -7,8 +7,6 @@ import {
   SlideOver,
   NeedsConnection,
   Button,
-  DropdownMenuItem,
-  HeaderMoreMenu,
   IconButton,
   ToastStack,
   useDeferredCommits,
@@ -28,8 +26,7 @@ import {
   type RequestPledge,
 } from '@/engine/communities/requests';
 import * as Icon from '@/components/ui/icons';
-import { formatAge } from '@/lib/age';
-import { useOnline } from '@/stores/network';
+import { DAY_MS, formatAge } from '@/lib/age';
 import { formatIsk } from '@/lib/isk';
 import { itemsSummary, mailSubject } from '@/engine/communities/requestMail';
 import { mailSafe } from '@/lib/mailSafe';
@@ -64,6 +61,7 @@ import {
 
 const DELIVERY_GROUPS = permissionsForEndpoints(DELIVERY_ENDPOINTS);
 const SEND_MAIL_GROUPS = permissionsForEndpoints(SEND_MAIL_ENDPOINTS);
+const EXTEND_OFFER_MS = 7 * DAY_MS;
 
 function lineSpec(line: RequestLine, t: (key: string, opts?: Record<string, unknown>) => string) {
   if (line.kind === 'item') return '';
@@ -119,7 +117,6 @@ export function RequestPanel({
   const [mailOutcome, setMailOutcome] = useState<PledgeMailOutcome | null>(null);
   const mailSettled = useRef(false);
   const pendingPledgeRemovals = useDeferredCommits();
-  const online = useOnline();
   const pledgesHeadingId = useId();
   const pledges = useMemo(
     () => allPledges.filter((p) => !pendingPledgeRemovals.hiddenIds.has(p.uid)),
@@ -213,6 +210,8 @@ export function RequestPanel({
   };
 
   const canClose = mine && !request.closed;
+  const showExtend = canClose && !request.standing && request.expiresAt - now <= EXTEND_OFFER_MS;
+  const mayRemove = isAdmin && !mine;
   const closeRequest = () =>
     void run('close', () => setRequestClosed(characterId, communityId, request.id, true));
   const removeWholeRequest = () =>
@@ -447,7 +446,7 @@ export function RequestPanel({
             </ul>
           </section>
         )}
-        {(mine || isAdmin) && (
+        {(mine || mayRemove) && (
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
             {mine && request.closed && (
               <NeedsConnection>
@@ -471,7 +470,7 @@ export function RequestPanel({
                     {t('communities.board.edit')}
                   </Button>
                 </NeedsConnection>
-                {!request.standing && (
+                {showExtend && (
                   <NeedsConnection>
                     <Button
                       size="sm"
@@ -489,41 +488,24 @@ export function RequestPanel({
               </>
             )}
             <div className="ml-auto flex items-center gap-2">
-              {canClose && isAdmin ? (
-                <HeaderMoreMenu>
-                  <DropdownMenuItem disabled={!online || busy !== null} onSelect={closeRequest}>
-                    {t('communities.board.close')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="text-danger"
-                    disabled={!online}
-                    onSelect={removeWholeRequest}
+              {canClose && (
+                <NeedsConnection>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    loading={busy === 'close'}
+                    onClick={closeRequest}
                   >
+                    {t('communities.board.close')}
+                  </Button>
+                </NeedsConnection>
+              )}
+              {mayRemove && (
+                <NeedsConnection>
+                  <Button size="sm" variant="danger" onClick={removeWholeRequest}>
                     {t('communities.board.admin.removeRequest')}
-                  </DropdownMenuItem>
-                </HeaderMoreMenu>
-              ) : (
-                <>
-                  {canClose && (
-                    <NeedsConnection>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        loading={busy === 'close'}
-                        onClick={closeRequest}
-                      >
-                        {t('communities.board.close')}
-                      </Button>
-                    </NeedsConnection>
-                  )}
-                  {isAdmin && (
-                    <NeedsConnection>
-                      <Button size="sm" variant="danger" onClick={removeWholeRequest}>
-                        {t('communities.board.admin.removeRequest')}
-                      </Button>
-                    </NeedsConnection>
-                  )}
-                </>
+                  </Button>
+                </NeedsConnection>
               )}
             </div>
           </div>
