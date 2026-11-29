@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { InlineError } from '@/components/ui/InlineError';
 import { useTranslation } from 'react-i18next';
 import {
@@ -9,7 +10,7 @@ import {
   SlideOver,
   Spinner,
 } from '@/components/ui';
-import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
+import { inlineLinkClassName, touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { Pill } from '@/components/ui/Pill';
 import {
   fleetPayoutProgress,
@@ -17,48 +18,107 @@ import {
   type FleetPayout,
   type FleetShare,
 } from '@/engine/communities/fleetPayouts';
+import {
+  autoTickKey,
+  receivedShareEntry,
+  sentShareLinks,
+  type LinkWindow,
+  type ShareLink,
+  type ShareWalletEntry,
+} from '@/engine/communities/fleetShareWallet';
+import { highlightHref } from '@/lib/highlightParam';
+import { useTimeZone } from '@/lib/timeFormat';
+import { formatTimestamp } from '@/lib/timestamp';
+import { characterIdForUid } from '@/sync/uid';
 import { formatIsk } from '@/lib/isk';
 import { Well } from '@/components/ui/Well';
 import { loadFleetShares, removeFleetPayout, setFleetShareDone } from './fleetPayoutStore';
+import {
+  rememberTouchedShares,
+  useAutoTickShares,
+  useOwnWalletJournal,
+} from './fleetShareWalletLinks';
 import { formatLeft, formatShortAge } from './requestFormat';
 import { useMyFleetShare } from './useMyFleetShare';
 
+const NO_LINKS: ReadonlyMap<string, ShareLink> = new Map();
+
+function WalletEntryLink({
+  entry,
+  labelKey,
+}: {
+  entry: ShareWalletEntry;
+  labelKey: 'communities.payouts.detail.sentInGame' | 'communities.payouts.detail.received';
+}) {
+  const { t } = useTranslation();
+  const timeZone = useTimeZone();
+  return (
+    <Link
+      to={highlightHref('/wallet/journal', entry.journalEntryId)}
+      className={inlineLinkClassName}
+    >
+      {t(labelKey, { when: formatTimestamp(new Date(entry.date), timeZone) })}
+    </Link>
+  );
+}
+
+function ShareLinkLine({ link }: { link: ShareLink | undefined }) {
+  const { t } = useTranslation();
+  if (!link) return null;
+  if (link.kind === 'kept') return <span>{t('communities.payouts.detail.kept')}</span>;
+  return <WalletEntryLink entry={link} labelKey="communities.payouts.detail.sentInGame" />;
+}
+
 function MemberView({
   payout,
+  journalWindow,
   characterId,
   communityId,
 }: {
   payout: FleetPayout;
+  journalWindow: LinkWindow;
   characterId: number;
   communityId: string;
 }) {
   const { t } = useTranslation();
   const mine = useMyFleetShare(characterId, communityId, payout.id);
+  const journal = useOwnWalletJournal(characterId, true);
+  const share = mine.status === 'ready' ? mine.share : null;
+  const received =
+    share && journal
+      ? receivedShareEntry(journalWindow, characterIdForUid(payout.ownerUid), share, journal)
+      : null;
   if (mine.status === 'loading') {
     return <Spinner size="sm" label={t('communities.payouts.myShareLoading')} />;
   }
   if (mine.status === 'failed') {
     return <InlineError>{t('communities.payouts.myShareFailed')}</InlineError>;
   }
-  if (!mine.share)
-    return <p className="text-text-dim">{t('communities.payouts.detail.noShare')}</p>;
+  if (!share) return <p className="text-text-dim">{t('communities.payouts.detail.noShare')}</p>;
+  const paid = share.paid || received !== null;
   return (
     <Well size="lg" className="space-y-2">
       <p className="text-text-dim">
-        {t('communities.payouts.detail.yourPilot', { name: mine.share.pilotName })}
+        {t('communities.payouts.detail.yourPilot', { name: share.pilotName })}
       </p>
       <p className="text-base font-medium tabular-nums">
-        {t('communities.payouts.isk', { isk: formatIsk(mine.share.isk) })}
+        {t('communities.payouts.isk', { isk: formatIsk(share.isk) })}
       </p>
-      <Pill tone={mine.share.paid ? 'success' : 'neutral'}>
-        {t(mine.share.paid ? 'communities.payouts.youPaid' : 'communities.payouts.youUnpaid')}
+      <Pill tone={paid ? 'success' : 'neutral'}>
+        {t(paid ? 'communities.payouts.youPaid' : 'communities.payouts.youUnpaid')}
       </Pill>
+      {received && (
+        <p className="text-xs">
+          <WalletEntryLink entry={received} labelKey="communities.payouts.detail.received" />
+        </p>
+      )}
     </Well>
   );
 }
 
 export function FleetPayoutDetail({
   payout,
+  journalWindow,
   mine,
   now,
   characterId,
@@ -68,6 +128,7 @@ export function FleetPayoutDetail({
   onRemove,
 }: {
   payout: FleetPayout;
+  journalWindow: LinkWindow;
   mine: boolean;
   now: number;
   characterId: number;
@@ -97,11 +158,34 @@ export function FleetPayoutDetail({
     if (mine) void readShares();
   }, [mine, readShares]);
 
+  const journal = useOwnWalletJournal(characterId, mine);
+  const { from, until } = journalWindow;
+  const links = useMemo(
+    () =>
+      shares
+        ? sentShareLinks({ from, until }, characterIdForUid(payout.ownerUid), shares, journal ?? [])
+        : NO_LINKS,
+    [shares, journal, from, until, payout.ownerUid]
+  );
+  useAutoTickShares({
+    characterId,
+    communityId,
+    payoutId: payout.id,
+    shares,
+    links,
+    onTicked: () => {
+      void readShares();
+      onChanged();
+    },
+    onFailed: () => setError(t('communities.payouts.detail.setFailed')),
+  });
+
   const toggle = async (share: FleetShare, paid: boolean) => {
     setBusyId(share.id);
     setError(null);
     try {
       await setFleetShareDone(characterId, communityId, payout.id, share.id, paid);
+      await rememberTouchedShares([autoTickKey(payout.id, share.id)]);
       await readShares();
       onChanged();
     } catch {
@@ -148,7 +232,12 @@ export function FleetPayoutDetail({
     >
       <div className="space-y-3 text-sm">
         {!mine ? (
-          <MemberView payout={payout} characterId={characterId} communityId={communityId} />
+          <MemberView
+            payout={payout}
+            journalWindow={journalWindow}
+            characterId={characterId}
+            communityId={communityId}
+          />
         ) : (
           <>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
@@ -201,6 +290,7 @@ export function FleetPayoutDetail({
                             {t('communities.payouts.detail.weight', { weight: share.weight })}
                           </span>
                         )}
+                        <ShareLinkLine link={links.get(share.id)} />
                       </span>
                     </span>
                     <span className="tabular-nums">

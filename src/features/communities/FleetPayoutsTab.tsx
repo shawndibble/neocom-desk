@@ -20,6 +20,7 @@ import {
 } from '@/engine/communities/fleetPayouts';
 import { formatIsk } from '@/lib/isk';
 import { ComposeFleetPayoutDialog } from './ComposeFleetPayoutDialog';
+import { linkWindow } from '@/engine/communities/fleetShareWallet';
 import { FleetPayoutDetail } from './FleetPayoutDetail';
 import { formatShortAge } from './requestFormat';
 import { useMyFleetShare } from './useMyFleetShare';
@@ -179,6 +180,7 @@ export function FleetPayoutsTab({
       {open && (
         <FleetPayoutDetail
           payout={open}
+          journalWindow={linkWindow(open, payouts)}
           mine={open.ownerUid === myUid}
           now={now}
           characterId={characterId}
