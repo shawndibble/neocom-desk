@@ -131,8 +131,8 @@ describe('clock charts', () => {
   const ring: ChartModel = {
     kind: 'ring',
     fraction: 0.4,
-    clock: 'industryJob',
-    centre: '40%',
+    color: 'industryJob',
+    centre: '5h',
     lines: ['Industry job', 'Share of its run done'],
     summary: 'Next: Rifter (Industry job), 40% of the way there.',
   };
@@ -157,7 +157,6 @@ describe('clock charts', () => {
   };
   const timeline: ChartModel = {
     kind: 'timeline',
-    wide: true,
     axis: { from: 0, to: 100, now: 10 },
     nowLabel: 'Now',
     ticks: [{ key: 'd1', atMs: 50, label: 'Tomorrow' }],
@@ -167,14 +166,14 @@ describe('clock charts', () => {
       {
         key: 'industryJob',
         label: 'Industry job',
-        clock: 'industryJob',
+        color: 'industryJob',
         rows: 1,
         marks: [{ key: 'a', atMs: 40, startMs: 0, label: 'Rifter', row: 0 }],
       },
       {
         key: 'calendarEvent',
         label: 'Event',
-        clock: 'calendarEvent',
+        color: 'calendarEvent',
         rows: 1,
         marks: [{ key: 'b', atMs: 70, label: 'Fleet', row: 0 }],
       },
@@ -184,9 +183,10 @@ describe('clock charts', () => {
 
   it('draws a ring with its centre figure and the kind beside it', () => {
     const { container, getByText } = render(<Chart model={ring} size="S" />);
-    expect(getByText('40%')).toBeTruthy();
+    expect(getByText('5h')).toBeTruthy();
     expect(getByText('Industry job')).toBeTruthy();
-    expect(container.querySelectorAll('circle')).toHaveLength(2);
+    const [, arc] = container.querySelectorAll('circle');
+    expect(arc?.getAttribute('stroke')).toBe('var(--color-kind-industry-job)');
   });
 
   it('lists the agenda under day headings', () => {
@@ -227,6 +227,37 @@ describe('clock charts', () => {
     expect(getByText('Industry job')).toBeTruthy();
     expect(getByText('Tomorrow')).toBeTruthy();
     expect(getByText('Two clocks in two types.')).toBeTruthy();
+  });
+
+  it('says how many clocks a full lane and a capped chart leave out', () => {
+    const capped: ChartModel = {
+      ...(timeline as Extract<ChartModel, { kind: 'timeline' }>),
+      moreLanes: '+2 more types',
+    };
+    if (capped.kind === 'timeline') capped.lanes[0] = { ...capped.lanes[0]!, more: '+1 more' };
+    const { getByText } = render(<Chart model={capped} size="F" />);
+    expect(getByText('+1 more')).toBeTruthy();
+    expect(getByText('+2 more types')).toBeTruthy();
+  });
+
+  it('labels a lone deadline even when a bar comes first in its row', () => {
+    const mixed: ChartModel = {
+      ...(timeline as Extract<ChartModel, { kind: 'timeline' }>),
+      lanes: [
+        {
+          key: 'skillTraining',
+          label: 'Skill queue',
+          color: 'skillTraining',
+          rows: 1,
+          marks: [
+            { key: 'a', atMs: 20, startMs: 0, label: 'Gunnery V', row: 0 },
+            { key: 'b', atMs: 60, label: 'Paused skill', row: 0 },
+          ],
+        },
+      ],
+    };
+    const { getByText } = render(<Chart model={mixed} size="L" />);
+    expect(getByText('Paused skill')).toBeTruthy();
   });
 });
 

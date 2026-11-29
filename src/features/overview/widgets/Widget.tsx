@@ -25,7 +25,8 @@ import { formatAge } from '@/lib/age';
 import { useTicker } from '@/lib/ticker';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOverviewRefresh } from './data/refreshContext';
-import { chartFor, type KindView, type NumberModel, type NumberSecondary } from './data/types';
+import type { KindView, NumberModel, NumberSecondary } from './data/types';
+import { chartFor, isWide } from './charts/sizing';
 import { useWidgetView } from './data/useWidgetView';
 import { getKind, widgetKeys } from './kinds';
 import { endpointsOf } from './data/models';
@@ -222,7 +223,7 @@ function ChartBody({
 }) {
   const chart = chartFor(view, size, phone);
   if (!chart) return <NumberBody model={view.number} />;
-  const table = !chart.wide && (size === 'L' || size === 'F') ? tableOf(view) : null;
+  const table = !isWide(chart) && (size === 'L' || size === 'F') ? tableOf(view) : null;
   const beside = table !== null && table.rows.length > 0;
   return (
     <div>

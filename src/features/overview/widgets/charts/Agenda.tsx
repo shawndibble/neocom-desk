@@ -1,5 +1,7 @@
-import { KIND_FILL } from '@/components/ui/kindTone';
-import { SEVERITY_TEXT } from '@/components/ui';
+import { eyebrowClassName, SEVERITY_TEXT } from '@/components/ui';
+import { KIND_TEXT } from '@/components/ui/kindTone';
+import { ICON_SIZE } from '@/components/ui/icons';
+import { KIND_ICON } from '@/features/character/calendarKindIcons';
 import { cx } from '@/lib/cx';
 import type { AgendaChartModel } from './types';
 
@@ -17,26 +19,22 @@ export function Agenda({ model, maxRows }: { model: AgendaChartModel; maxRows: n
     <div aria-hidden="true" className="grid gap-1 text-xs">
       {days.map((day) => (
         <div key={day.key} className="grid">
-          <span className="pb-0.5 text-[0.6875rem] font-semibold tracking-widest text-text-dim uppercase">
-            {day.label}
-          </span>
-          {day.rows.map((row) => (
-            <span
-              key={row.key}
-              className="flex items-center gap-2 border-b border-line py-1 last:border-b-0"
-            >
-              <i className={cx('block size-2 flex-none rounded-full', KIND_FILL[row.clock])} />
-              <span className="min-w-0 flex-1 truncate">{row.label}</span>
+          <span className={cx(eyebrowClassName, 'pb-0.5')}>{day.label}</span>
+          {day.rows.map((row) => {
+            const KindIcon = KIND_ICON[row.clock];
+            return (
               <span
-                className={cx(
-                  'flex-none tabular-nums',
-                  row.tone === 'clear' ? 'text-text-dim' : SEVERITY_TEXT[row.tone]
-                )}
+                key={row.key}
+                className="flex items-center gap-2 border-b border-line py-1 last:border-b-0"
               >
-                {row.when}
+                <KindIcon size={ICON_SIZE.sm} className={cx('flex-none', KIND_TEXT[row.clock])} />
+                <span className="min-w-0 flex-1 truncate">{row.label}</span>
+                <span className={cx('flex-none tabular-nums', SEVERITY_TEXT[row.tone])}>
+                  {row.when}
+                </span>
               </span>
-            </span>
-          ))}
+            );
+          })}
         </div>
       ))}
     </div>

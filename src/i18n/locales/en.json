@@ -6332,7 +6332,10 @@
           "ring": {
             "elapsed": "Share of its run done",
             "day": "Fills over its last 24 hours",
-            "summary": "Next: {{subject}} ({{kind}}), {{percent}}% of the way there."
+            "summary": {
+              "elapsed": "Next: {{subject}} ({{kind}}), {{percent}}% of its run done.",
+              "day": "Next: {{subject}} ({{kind}}). The ring fills over its last 24 hours and is {{percent}}% full."
+            }
           },
           "agenda": {
             "summary_one": "{{count}} clock coming up, listed by day.",
@@ -6342,6 +6345,8 @@
             "now": "Now",
             "downtime": "Downtime",
             "more": "+{{count}} more",
+            "moreLanes_one": "+{{count}} more type",
+            "moreLanes_other": "+{{count}} more types",
             "note": "A bar runs from start to finish. A diamond is a set time.",
             "summary_one": "{{count}} clock in the next {{days}} days, in {{lanes}} types.",
             "summary_other": "{{count}} clocks in the next {{days}} days, in {{lanes}} types."

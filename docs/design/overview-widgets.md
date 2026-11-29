@@ -184,7 +184,7 @@ stay the keyboard and screen-reader route. Small Net worth is a single stacked b
 Per-size charts: a kind may give `KindView.charts` a chart per size, so a bigger
 widget shows a wider slice of the same question instead of the small chart
 stretched (decision `20261129-173218`). A Full widget on a phone draws its Large
-chart. A `wide` chart drops the table beside it at Large and Full.
+chart. A timeline (`isWide`) drops the table beside it at Large and Full.
 
 ### Alerts (global)
 - **Bell** in every page header (replaces the Alerts link): badge = unread

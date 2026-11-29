@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ChartModel } from '../charts/types';
-import { chartFor, type KindView } from './types';
+import type { KindView } from '../data/types';
+import type { ChartModel } from './types';
+import { chartFor, isWide } from './sizing';
 
 const chart = (summary: string): ChartModel => ({
   kind: 'hbars',
@@ -22,5 +23,10 @@ describe('chartFor', () => {
     const sized = view({ charts: { L: chart('large'), F: chart('full') } });
     expect(chartFor(sized, 'F', true)?.summary).toBe('large');
     expect(chartFor(sized, 'L', true)?.summary).toBe('large');
+  });
+
+  it('gives a timeline the full width, with no table squeezed beside it', () => {
+    expect(isWide({ kind: 'timeline' } as ChartModel)).toBe(true);
+    expect(isWide(chart('bars'))).toBe(false);
   });
 });

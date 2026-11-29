@@ -214,12 +214,6 @@ export interface KindView {
   settling?: boolean;
 }
 
-export const chartFor = (
-  view: KindView,
-  size: WidgetSize,
-  phone: boolean
-): ChartModel | undefined => view.charts?.[phone && size === 'F' ? 'L' : size] ?? view.chart;
-
 export interface FeedState<T> {
   data: T | null;
   error: boolean;

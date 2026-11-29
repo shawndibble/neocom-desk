@@ -332,7 +332,7 @@ export const comingUp: Builder = (
       tone: comingUpEventSeverity(item.deadlineMs, now),
       to: boardItemHref(item),
     })),
-    charts: comingUpCharts({ t, now, zone, items, countdown }),
+    charts: next ? comingUpCharts({ t, now, zone, items, next, countdown }) : undefined,
     table: calendarTable(
       t,
       items.map((item) => ({
