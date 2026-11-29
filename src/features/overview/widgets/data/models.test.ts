@@ -562,6 +562,34 @@ describe('comingUp (the Calendar widget)', () => {
     expect(view.deadlines.map((d) => d.at)).toEqual([NOW + 5 * HOUR_MS]);
   });
 
+  it('draws a ring at Small, an agenda at Medium and a timeline from Large up', () => {
+    const feeds: Feeds = {
+      calendar: board({
+        calendarEvents: [ev(1, 30)],
+        industryJobs: [{ ...job(7, 2), startMs: NOW - 6 * HOUR_MS }],
+      }),
+    };
+    const charts = buildView('comingUp', feeds, ctx({ zone: 'UTC' })).charts;
+    expect(charts?.S).toMatchObject({ kind: 'ring', fraction: 0.75, clock: 'industryJob' });
+    expect(charts?.M?.kind).toBe('agenda');
+    const agenda = charts?.M?.kind === 'agenda' ? charts.M : null;
+    expect(agenda?.days.map((day) => day.rows.map((row) => row.label))).toEqual([
+      ['Job 7'],
+      ['Event 1'],
+    ]);
+    const timeline = charts?.L?.kind === 'timeline' ? charts.L : null;
+    expect(timeline?.wide).toBe(true);
+    expect(timeline?.lanes.map((lane) => lane.clock)).toEqual(['industryJob', 'calendarEvent']);
+    expect(timeline?.lanes[0]?.marks[0]?.startMs).toBe(NOW - 6 * HOUR_MS);
+    expect(timeline?.axis.to).toBe(NOW + 48 * HOUR_MS);
+    expect(charts?.F?.kind === 'timeline' && charts.F.axis.to).toBe(NOW + 7 * 24 * HOUR_MS);
+  });
+
+  it('draws no chart with nothing ahead', () => {
+    const feeds: Feeds = { calendar: board({ industryJobs: [job(7, -1)] }) };
+    expect(buildView('comingUp', feeds, ctx({ zone: 'UTC' })).charts).toBeUndefined();
+  });
+
   it('keeps the readable clocks with a sign-in note, and asks for the grant when none read', () => {
     const lapsed = board({ readableKinds: ['industryJob'], reauthKinds: ['calendarEvent'] });
     expect(resolveWidget(buildView('comingUp', { calendar: lapsed }, ctx()).status)).toMatchObject({

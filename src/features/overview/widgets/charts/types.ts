@@ -1,4 +1,6 @@
 import type { SurveySummary } from '@/engine/survey/series';
+import type { CharacterBoardItemKind } from '@/engine/character/board';
+import type { DeadlineSeverity } from '@/engine/character/severity';
 
 export type ChartColor =
   'accent' | 'neutral' | 'warning' | 'iskPos' | 'iskNeg' | 's1' | 's2' | 's3' | 's4' | 's5';
@@ -11,6 +13,7 @@ export interface ChartTip {
 interface ChartBase {
   summary: string;
   note?: string;
+  wide?: true;
 }
 
 export interface AreaChartModel extends ChartBase {
@@ -157,6 +160,54 @@ export interface LinesChartModel extends ChartBase {
   tips?: ChartTip[];
 }
 
+export interface RingChartModel extends ChartBase {
+  kind: 'ring';
+  fraction: number;
+  clock: CharacterBoardItemKind;
+  centre: string;
+  lines: string[];
+}
+
+export interface AgendaRow {
+  key: string;
+  label: string;
+  when: string;
+  clock: CharacterBoardItemKind;
+  tone: DeadlineSeverity;
+}
+
+export interface AgendaChartModel extends ChartBase {
+  kind: 'agenda';
+  days: { key: string; label: string; rows: AgendaRow[] }[];
+}
+
+export interface TimelineMarkModel {
+  key: string;
+  atMs: number;
+  startMs?: number;
+  label: string;
+  row: number;
+}
+
+export interface TimelineLaneModel {
+  key: string;
+  label: string;
+  clock: CharacterBoardItemKind;
+  marks: TimelineMarkModel[];
+  rows: number;
+  more?: string;
+}
+
+export interface TimelineChartModel extends ChartBase {
+  kind: 'timeline';
+  axis: { from: number; to: number; now: number };
+  nowLabel: string;
+  ticks: { key: string; atMs: number; label: string }[];
+  bands: { fromMs: number; toMs: number }[];
+  bandLabel: string;
+  lanes: TimelineLaneModel[];
+}
+
 export type ChartModel =
   | AreaChartModel
   | BarsChartModel
@@ -169,4 +220,7 @@ export type ChartModel =
   | SparkChartModel
   | SurveyChartModel
   | OmegaChartModel
-  | LinesChartModel;
+  | LinesChartModel
+  | RingChartModel
+  | AgendaChartModel
+  | TimelineChartModel;

@@ -52,3 +52,7 @@ export function splitTimestamp(date: Date, timeZone?: string): { date: string; t
   if (!time || !full.endsWith(time)) return { date: full, time: '' };
   return { date: full.slice(0, full.length - time.length), time };
 }
+
+export function formatWeekday(date: Date, timeZone?: string): string {
+  return date.toLocaleDateString(undefined, { weekday: 'short', timeZone });
+}

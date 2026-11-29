@@ -127,6 +127,109 @@ const MODELS: Record<string, ChartModel> = {
   },
 };
 
+describe('clock charts', () => {
+  const ring: ChartModel = {
+    kind: 'ring',
+    fraction: 0.4,
+    clock: 'industryJob',
+    centre: '40%',
+    lines: ['Industry job', 'Share of its run done'],
+    summary: 'Next: Rifter (Industry job), 40% of the way there.',
+  };
+  const agenda: ChartModel = {
+    kind: 'agenda',
+    days: [
+      {
+        key: 'today',
+        label: 'Today',
+        rows: [
+          { key: 'a', label: 'Rifter', when: '1h 0m', clock: 'industryJob', tone: 'warning' },
+          { key: 'b', label: 'Fleet', when: '5h 0m', clock: 'calendarEvent', tone: 'clear' },
+        ],
+      },
+      {
+        key: 'tomorrow',
+        label: 'Tomorrow',
+        rows: [{ key: 'c', label: 'Timer', when: '1d 2h', clock: 'structureTimer', tone: 'clear' }],
+      },
+    ],
+    summary: 'Three clocks coming up.',
+  };
+  const timeline: ChartModel = {
+    kind: 'timeline',
+    wide: true,
+    axis: { from: 0, to: 100, now: 10 },
+    nowLabel: 'Now',
+    ticks: [{ key: 'd1', atMs: 50, label: 'Tomorrow' }],
+    bands: [{ fromMs: 60, toMs: 61 }],
+    bandLabel: 'Downtime',
+    lanes: [
+      {
+        key: 'industryJob',
+        label: 'Industry job',
+        clock: 'industryJob',
+        rows: 1,
+        marks: [{ key: 'a', atMs: 40, startMs: 0, label: 'Rifter', row: 0 }],
+      },
+      {
+        key: 'calendarEvent',
+        label: 'Event',
+        clock: 'calendarEvent',
+        rows: 1,
+        marks: [{ key: 'b', atMs: 70, label: 'Fleet', row: 0 }],
+      },
+    ],
+    summary: 'Two clocks in two types.',
+  };
+
+  it('draws a ring with its centre figure and the kind beside it', () => {
+    const { container, getByText } = render(<Chart model={ring} size="S" />);
+    expect(getByText('40%')).toBeTruthy();
+    expect(getByText('Industry job')).toBeTruthy();
+    expect(container.querySelectorAll('circle')).toHaveLength(2);
+  });
+
+  it('lists the agenda under day headings', () => {
+    const { getByText } = render(<Chart model={agenda} size="S" />);
+    expect(getByText('Today')).toBeTruthy();
+    expect(getByText('Fleet')).toBeTruthy();
+    expect(getByText('Tomorrow')).toBeTruthy();
+  });
+
+  it('stops the agenda at the size limit, dropping a day left with no rows', () => {
+    const four: ChartModel = {
+      ...agenda,
+      days: [
+        {
+          key: 'today',
+          label: 'Today',
+          rows: ['a', 'b', 'c'].map((key) => ({
+            key,
+            label: `Clock ${key}`,
+            when: '1h',
+            clock: 'industryJob' as const,
+            tone: 'clear' as const,
+          })),
+        },
+        agenda.days[1]!,
+      ],
+    };
+    const { getByText, queryByText } = render(<Chart model={four} size="S" />);
+    expect(getByText('Clock c')).toBeTruthy();
+    expect(queryByText('Tomorrow')).toBeNull();
+  });
+
+  it('draws a timed clock as a bar and a bare deadline as a diamond, with lanes, ticks and downtime', () => {
+    const { container, getByText } = render(<Chart model={timeline} size="L" />);
+    expect(container.querySelectorAll('[data-mark="bar"]')).toHaveLength(1);
+    expect(container.querySelectorAll('[data-mark="moment"]')).toHaveLength(1);
+    expect(container.querySelectorAll('[data-band]')).toHaveLength(1);
+    expect(getByText('Industry job')).toBeTruthy();
+    expect(getByText('Tomorrow')).toBeTruthy();
+    expect(getByText('Two clocks in two types.')).toBeTruthy();
+  });
+});
+
 describe('Chart', () => {
   it.each(Object.entries(MODELS))(
     'draws %s aria-hidden with a visually hidden summary',

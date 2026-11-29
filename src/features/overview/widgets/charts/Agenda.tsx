@@ -1,0 +1,44 @@
+import { KIND_FILL } from '@/components/ui/kindTone';
+import { SEVERITY_TEXT } from '@/components/ui';
+import { cx } from '@/lib/cx';
+import type { AgendaChartModel } from './types';
+
+export function Agenda({ model, maxRows }: { model: AgendaChartModel; maxRows: number }) {
+  const { days } = model.days.reduce<{ days: AgendaChartModel['days']; left: number }>(
+    (acc, day) => {
+      const rows = day.rows.slice(0, acc.left);
+      return rows.length === 0
+        ? acc
+        : { days: [...acc.days, { ...day, rows }], left: acc.left - rows.length };
+    },
+    { days: [], left: maxRows }
+  );
+  return (
+    <div aria-hidden="true" className="grid gap-1 text-xs">
+      {days.map((day) => (
+        <div key={day.key} className="grid">
+          <span className="pb-0.5 text-[0.6875rem] font-semibold tracking-widest text-text-dim uppercase">
+            {day.label}
+          </span>
+          {day.rows.map((row) => (
+            <span
+              key={row.key}
+              className="flex items-center gap-2 border-b border-line py-1 last:border-b-0"
+            >
+              <i className={cx('block size-2 flex-none rounded-full', KIND_FILL[row.clock])} />
+              <span className="min-w-0 flex-1 truncate">{row.label}</span>
+              <span
+                className={cx(
+                  'flex-none tabular-nums',
+                  row.tone === 'clear' ? 'text-text-dim' : SEVERITY_TEXT[row.tone]
+                )}
+              >
+                {row.when}
+              </span>
+            </span>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -48,11 +48,13 @@ export function toSkillTrainingSources(
     const deadlineMs = parseInstant(entry.finish_date);
     if (deadlineMs === null) continue;
     const level = romanLevel(entry.finished_level);
+    const startMs = parseInstant(entry.start_date);
     sources.push({
       id: String(entry.queue_position),
       subject: `${typeName(entry.skill_id)} ${level}`,
       detail: '',
       deadlineMs,
+      ...(startMs === null ? {} : { startMs }),
     });
   }
   return sources;
@@ -70,11 +72,13 @@ export function toIndustryJobSources(
     if (!LIVE_JOB_STATUSES.has(job.status)) continue;
     const deadlineMs = parseInstant(job.end_date);
     if (deadlineMs === null) continue;
+    const startMs = parseInstant(job.start_date);
     sources.push({
       id: String(job.job_id),
       subject: typeName(job.product_type_id ?? job.blueprint_type_id),
       detail: deadlineMs <= nowMs ? '' : job.status,
       deadlineMs,
+      ...(startMs === null ? {} : { startMs }),
     });
   }
   return sources;
@@ -92,11 +96,13 @@ export function toPlanetExtractionSources(colonies: readonly ColonyPins[]): Boar
       if (!pin.extractor_details) continue;
       const deadlineMs = parseInstant(pin.expiry_time);
       if (deadlineMs === null) continue;
+      const startMs = parseInstant(pin.install_time);
       sources.push({
         id: String(pin.pin_id),
         subject: colony.planetName,
         detail: '',
         deadlineMs,
+        ...(startMs === null ? {} : { startMs }),
       });
     }
   }

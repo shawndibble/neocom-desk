@@ -25,6 +25,7 @@ import { highlightHref, openHref } from '@/lib/highlightParam';
 import type { BoardDeadline } from '../nextDeadline';
 import type { ListRow } from './types';
 import { createNumberFormat, formatNumber } from '@/lib/numberLocale';
+import { comingUpCharts } from './comingUpCharts';
 
 const formatSp = createNumberFormat({ maximumFractionDigits: 3 });
 
@@ -331,6 +332,7 @@ export const comingUp: Builder = (
       tone: comingUpEventSeverity(item.deadlineMs, now),
       to: boardItemHref(item),
     })),
+    charts: comingUpCharts({ t, now, zone, items, countdown }),
     table: calendarTable(
       t,
       items.map((item) => ({

@@ -25,7 +25,7 @@ import { formatAge } from '@/lib/age';
 import { useTicker } from '@/lib/ticker';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOverviewRefresh } from './data/refreshContext';
-import type { KindView, NumberModel, NumberSecondary } from './data/types';
+import { chartFor, type KindView, type NumberModel, type NumberSecondary } from './data/types';
 import { useWidgetView } from './data/useWidgetView';
 import { getKind, widgetKeys } from './kinds';
 import { endpointsOf } from './data/models';
@@ -213,20 +213,23 @@ function ChartBody({
   view,
   size,
   title,
+  phone,
 }: {
   view: KindView;
   size: WidgetModel['size'];
   title: string;
+  phone: boolean;
 }) {
-  if (!view.chart) return <NumberBody model={view.number} />;
-  const table = size === 'L' || size === 'F' ? tableOf(view) : null;
+  const chart = chartFor(view, size, phone);
+  if (!chart) return <NumberBody model={view.number} />;
+  const table = !chart.wide && (size === 'L' || size === 'F') ? tableOf(view) : null;
   const beside = table !== null && table.rows.length > 0;
   return (
     <div>
       <NumberBody model={{ ...view.number, notes: undefined, link: undefined }} />
       <div className={cx(beside && 'md:flex md:items-start')}>
         <Chart
-          model={view.chart}
+          model={chart}
           size={size}
           className={cx('px-3 pb-2.5', beside && 'md:w-[55%] md:shrink-0')}
         />
@@ -499,7 +502,7 @@ function WidgetFrame({
           }}
         />
       ) : widget.view === 'chart' ? (
-        <ChartBody view={view} size={widget.size} title={title} />
+        <ChartBody view={view} size={widget.size} title={title} phone={isPhone} />
       ) : (
         <NumberBody model={view.number} />
       );
