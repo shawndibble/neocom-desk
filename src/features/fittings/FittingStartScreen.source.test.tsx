@@ -71,6 +71,7 @@ function renderScreen(characterId = 7, url = '/fittings') {
     loadFittingXmlDocument: vi.fn(),
     openLoaded: vi.fn().mockResolvedValue(undefined),
     openSaved: vi.fn(),
+    openCode: vi.fn(),
   };
   const ui = (id: number) => (
     <MemoryRouter initialEntries={[url]}>

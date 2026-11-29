@@ -67,6 +67,7 @@ function renderScreen() {
     loadFittingXmlDocument: vi.fn(),
     openLoaded: vi.fn().mockResolvedValue(undefined),
     openSaved: vi.fn(),
+    openCode: vi.fn(),
   };
   render(
     <MemoryRouter>
@@ -94,7 +95,7 @@ beforeEach(async () => {
 });
 
 describe('Community Fittings in the library', () => {
-  it('lists another Member’s Fitting beside the saved ones, and Open loads it as an import', async () => {
+  it('lists another Member’s Fitting beside the saved ones, and Open opens its code under its own name', async () => {
     loaded([PALS], [theirs(), theirs({ id: 'char:7~saved-r1', ownerUid: 'char:7', name: 'Mine' })]);
     const workspace = renderScreen();
     const row = await screen.findByRole('button', { name: /^Bob’s Rifter/ });
@@ -102,7 +103,7 @@ describe('Community Fittings in the library', () => {
     expect(screen.getByRole('img', { name: 'Shared in a Community' })).toBeInTheDocument();
 
     await userEvent.click(row);
-    expect(workspace.loadFromInput).toHaveBeenCalledWith(code);
+    expect(workspace.openCode).toHaveBeenCalledWith({ name: 'Bob’s Rifter', code });
     expect(workspace.openSaved).not.toHaveBeenCalled();
   });
 

@@ -16,6 +16,7 @@ export type FittingLibrarySource = Pick<
   | 'loadFittingXmlDocument'
   | 'openLoaded'
   | 'openSaved'
+  | 'openCode'
 >;
 
 export function useFittingPicker(onPick: (code: string) => void): FittingLibrarySource {
@@ -55,7 +56,7 @@ export function useFittingPicker(onPick: (code: string) => void): FittingLibrary
     [pickFitting]
   );
 
-  const openSaved = useCallback((record: { code: string }) => onPick(record.code), [onPick]);
+  const openCode = useCallback((record: { code: string }) => onPick(record.code), [onPick]);
 
   return {
     lastLoad,
@@ -64,6 +65,7 @@ export function useFittingPicker(onPick: (code: string) => void): FittingLibrary
     loadFromInput,
     loadFittingXmlDocument: resolveFittingXmlDocument,
     openLoaded,
-    openSaved,
+    openSaved: openCode,
+    openCode,
   };
 }

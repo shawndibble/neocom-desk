@@ -107,6 +107,7 @@ const workspace: FittingLibrarySource = {
   loadFittingXmlDocument: async () => [],
   openLoaded: async () => {},
   openSaved: () => {},
+  openCode: () => {},
 };
 
 function WithDoctrines({ children }: { children: ReactNode }) {

@@ -108,6 +108,7 @@ function makeWorkspace(): FittingLibrarySource {
     loadFittingXmlDocument: vi.fn(),
     openLoaded: vi.fn().mockResolvedValue(undefined),
     openSaved: vi.fn(),
+    openCode: vi.fn(),
   };
 }
 
