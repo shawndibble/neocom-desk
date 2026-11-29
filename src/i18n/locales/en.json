@@ -12724,8 +12724,6 @@
         "rate": "Rate (%)",
         "rateInvalid": "Rate must be 1 to 200 percent, with at most one decimal.",
         "basis": "Percent of the hub",
-        "basisBuy": "Buy price",
-        "basisSell": "Sell price",
         "hub": "Trade Hub",
         "buyer": "Send contracts to",
         "buyerHint": "Members make the item exchange contract to this Character.",

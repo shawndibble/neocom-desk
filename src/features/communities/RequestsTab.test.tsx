@@ -405,6 +405,50 @@ describe('New request dialog', () => {
     ]);
   });
 
+  it('hides the preferred specs for an Original and posts it as one', async () => {
+    const user = userEvent.setup();
+    renderTab([]);
+    await user.click(screen.getByRole('button', { name: 'New request' }));
+    await user.type(await screen.findByRole('combobox', { name: 'Add an item' }), 'ishtar');
+    await user.click(await screen.findByRole('option', { name: 'Ishtar Blueprint' }));
+    expect(screen.getByLabelText('Runs')).toBeInTheDocument();
+    const kind = screen.getByRole('group', { name: 'Ishtar Blueprint: copy or original' });
+    await user.click(within(kind).getByRole('button', { name: 'Original' }));
+    expect(screen.queryByLabelText('Runs')).not.toBeInTheDocument();
+    await postFromDialog(user);
+    expect(store.postRequest.mock.calls[0][2].lines).toEqual([
+      { typeId: 99, name: 'Ishtar Blueprint', quantity: 1, kind: 'bpo' },
+    ]);
+  });
+
+  it('counts the items on the post button and swaps the form for a buyback', async () => {
+    const user = userEvent.setup();
+    renderTab([]);
+    await user.click(screen.getByRole('button', { name: 'New request' }));
+    expect(await screen.findByRole('button', { name: 'Post request' })).toBeInTheDocument();
+    await user.type(screen.getByRole('combobox', { name: 'Add an item' }), 'ishtar');
+    await user.click(await screen.findByRole('option', { name: 'Ishtar Blueprint' }));
+    expect(screen.getByRole('button', { name: 'Post request (1 item)' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Buyback at a rate' }));
+    expect(screen.getByLabelText('Rate (%)')).toHaveValue('90');
+    expect(screen.queryByLabelText('Ishtar Blueprint quantity')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Post buyback' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /Tell me when/ })).not.toBeInTheDocument();
+  });
+
+  it('collapses the paste box again after a list was pasted', async () => {
+    const user = userEvent.setup();
+    renderTab([]);
+    await user.click(screen.getByRole('button', { name: 'New request' }));
+    const toggle = await screen.findByRole('button', { name: 'Paste list' });
+    await user.click(toggle);
+    await user.click(screen.getByLabelText(/Paste a list/));
+    await user.paste('Tritanium 5');
+    await user.click(toggle);
+    expect(screen.queryByLabelText(/Paste a list/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Tritanium quantity')).toHaveValue('5');
+  });
+
   it('cannot post with no lines or a bad quantity', async () => {
     const user = userEvent.setup();
     renderTab([]);

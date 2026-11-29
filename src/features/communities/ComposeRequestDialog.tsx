@@ -130,6 +130,7 @@ export function ComposeRequestDialog({
   const [location, setLocation] = useState(editing?.request.location ?? '');
   const [terms, setTerms] = useState(editing?.request.terms ?? '');
   const [text, setText] = useState('');
+  const [pasteOpen, setPasteOpen] = useState(false);
   const [added, setAdded] = useState<RequestLine[]>(
     () => mergeLines([], editing?.request.lines ?? prefill?.lines ?? []).lines
   );
@@ -176,10 +177,13 @@ export function ComposeRequestDialog({
     };
   }, [matches, added, removed, edits]);
 
-  const edit = (key: string, patch: LineEdit) =>
+  const edit = (key: string, patch: LineEdit) => {
+    setTouched(true);
     setEdits((current) => ({ ...current, [key]: { ...current[key], ...patch } }));
+  };
 
   const addItem = (item: { typeId: number; name: string }) => {
+    setTouched(true);
     const first = defaultKind(item.name);
     const kinds: RequestLineKind[] = isBlueprintName(item.name)
       ? [first, first === 'bpc' ? 'bpo' : 'bpc']
@@ -282,8 +286,6 @@ export function ComposeRequestDialog({
 
   const unmatched = matches.unmatched.length;
   const formId = `${id}-form`;
-  const [pasteOpen, setPasteOpen] = useState(false);
-  const pasteShown = pasteOpen || text !== '';
   const submitLabel = editing
     ? t('communities.board.compose.save')
     : standingMode
@@ -348,7 +350,10 @@ export function ComposeRequestDialog({
               label={t('communities.board.compose.modeLabel')}
               options={modeOptions}
               value={standingMode ? 'buyback' : 'items'}
-              onChange={(mode) => setStandingMode(mode === 'buyback')}
+              onChange={(mode) => {
+                setStandingMode(mode === 'buyback');
+                setTouched(true);
+              }}
               size="sm"
               uppercase={false}
             />
@@ -356,7 +361,10 @@ export function ComposeRequestDialog({
           {standingMode && (
             <BuybackFields
               draft={buyback}
-              onChange={setBuyback}
+              onChange={(next) => {
+                setBuyback(next);
+                setTouched(true);
+              }}
               catalogue={catalogue}
               buyers={buyers}
               ownCharacterId={characterId}
@@ -384,14 +392,14 @@ export function ComposeRequestDialog({
                   <Button
                     size="md"
                     variant="ghost"
-                    aria-expanded={pasteShown}
+                    aria-expanded={pasteOpen}
                     onClick={() => setPasteOpen((open) => !open)}
                   >
                     {t('communities.board.compose.pasteOpen')}
                   </Button>
                 </div>
               )}
-              {!linesLocked && pasteShown && (
+              {!linesLocked && pasteOpen && (
                 <Fields variant="stacked">
                   <Field label={t('communities.board.compose.paste')}>
                     <TextArea
@@ -441,16 +449,18 @@ export function ComposeRequestDialog({
                                   {
                                     value: 'bpc',
                                     label: t('communities.board.compose.kindBpc'),
-                                    disabled: linesLocked,
+                                    disabled: linesLocked && line.kind === 'bpo',
                                   },
                                   {
                                     value: 'bpo',
                                     label: t('communities.board.compose.kindBpo'),
-                                    disabled: linesLocked,
+                                    disabled: linesLocked && line.kind !== 'bpo',
                                   },
                                 ]}
                                 value={line.kind === 'bpo' ? 'bpo' : 'bpc'}
-                                onChange={(kind) => edit(key, { kind })}
+                                onChange={(kind) => {
+                                  edit(key, { kind });
+                                }}
                                 size="sm"
                                 uppercase={false}
                               />
@@ -476,6 +486,7 @@ export function ComposeRequestDialog({
                                 name: line.name,
                               })}
                               onClick={() => {
+                                setTouched(true);
                                 setRemoved((current) => new Set(current).add(key));
                                 setAnnounce((a) => ({
                                   text: t('communities.board.compose.removed', { name: line.name }),
