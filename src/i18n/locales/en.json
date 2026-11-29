@@ -12335,6 +12335,8 @@
         "loadFailed": "Couldn't load the shares.",
         "setFailed": "Couldn't update that share. Try again.",
         "yourPilot": "Pilot: {{name}}",
+        "sentInGame": "Sent in game · {{when}}",
+        "received": "Received in your wallet · {{when}}",
         "noShare": "You aren't on this payout's list.",
         "remove": "Remove payout",
         "removed": "Removed payout {{name}}",
