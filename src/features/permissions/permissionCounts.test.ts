@@ -9,8 +9,13 @@ describe('countGrantedPermissions', () => {
   });
 
   it('counts Corporation, Military Campaigns and the Write to EVE Permissions', () => {
-    for (const group of ['corp', 'militaryCampaigns', ...WRITE_GROUPS] as const) {
-      expect(countGrantedPermissions([...scopesForGroup(group)]).granted).toBeGreaterThanOrEqual(1);
+    const named = ['corp', 'militaryCampaigns', ...WRITE_GROUPS] as const;
+    const held = SCOPE_GROUPS.filter((g) => !named.includes(g as (typeof named)[number]));
+    const base = held.flatMap((group) => [...scopesForGroup(group)]);
+    for (const group of named) {
+      const without = countGrantedPermissions(base).granted;
+      const withGroup = countGrantedPermissions([...base, ...scopesForGroup(group)]).granted;
+      expect(withGroup).toBe(without + 1);
     }
   });
 

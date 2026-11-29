@@ -288,14 +288,12 @@ describe('PermissionsPanel — granting several at once', () => {
 });
 
 describe('PermissionsPanel — the Corporation row', () => {
-  it('none: hidden, because granting would unlock nothing', async () => {
+  it('no Corp Role: still listed, and granted once its scopes are held', async () => {
     mockedGrantedScopes.mockReturnValue(ALL_CORP_SCOPES);
     mockedLoadRoles.mockResolvedValue(rolesResolvingTo(['Hangar_Take_1']));
     renderPanel();
-    await waitFor(() =>
-      expect(screen.getAllByRole('listitem')).toHaveLength(SCOPE_GROUPS.length - 1)
-    );
-    expect(screen.queryByText('Corporation', { selector: 'div' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(SCOPE_GROUPS.length));
+    expect(within(row('Corporation')).getByText('Granted')).toBeInTheDocument();
   });
 
   it('roles-without-grant: names the roles held and offers Grant', async () => {
@@ -319,11 +317,11 @@ describe('PermissionsPanel — the Corporation row', () => {
     expect(mockedLoadRoles).not.toHaveBeenCalled();
   });
 
-  it('unknown: checking, with no Grant button', () => {
+  it('roles still loading: granted from its scopes, with no Grant button', () => {
     mockedGrantedScopes.mockReturnValue(ALL_CORP_SCOPES);
     mockedLoadRoles.mockReturnValue(new Promise(() => {}));
     renderPanel();
-    expect(within(row('Corporation')).getByText('Checking…')).toBeInTheDocument();
+    expect(within(row('Corporation')).getByText('Granted')).toBeInTheDocument();
     expect(
       within(row('Corporation')).queryByRole('button', { name: /Grant/ })
     ).not.toBeInTheDocument();
@@ -343,7 +341,7 @@ describe('PermissionsPanel — the Corporation row', () => {
 });
 
 describe('PermissionsPanel — an NPC corporation', () => {
-  it('hides the Corporation and Corporation projects rows, which no NPC member can use', async () => {
+  it('lists the Corporation and Corporation projects rows, so the list matches the n of N count', async () => {
     await db.characters.put({
       characterId: CHARACTER_ID,
       name: 'Pilot',
@@ -353,11 +351,9 @@ describe('PermissionsPanel — an NPC corporation', () => {
     });
     mockedGrantedScopes.mockReturnValue([...PRE_6102_BASE]);
     renderPanel();
-    await waitFor(() =>
-      expect(screen.getAllByRole('listitem')).toHaveLength(SCOPE_GROUPS.length - 2)
-    );
-    expect(screen.queryByText('Corporation', { selector: 'div' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Corporation projects', { selector: 'div' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(SCOPE_GROUPS.length));
+    expect(screen.getByRole('button', { name: 'Grant Corporation' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Grant Corporation projects' })).toBeInTheDocument();
   });
 });
 
