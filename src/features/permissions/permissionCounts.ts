@@ -1,4 +1,4 @@
-import { PERMISSIONS, SCOPE_GROUPS } from '@/esi/registry';
+import { SCOPE_GROUPS } from '@/esi/registry';
 import { isPermissionGranted } from '@/esi/scopes';
 
 export interface PermissionCount {
@@ -11,15 +11,10 @@ export interface CharacterPermissionCount extends PermissionCount {
   name: string;
 }
 
-export const COUNTED_PERMISSIONS = SCOPE_GROUPS.filter(
-  (group) =>
-    group !== 'corp' && group !== 'militaryCampaigns' && PERMISSIONS[group].section !== 'write'
-);
-
 export function countGrantedPermissions(scopes: readonly string[]): PermissionCount {
   return {
-    granted: COUNTED_PERMISSIONS.filter((group) => isPermissionGranted(group, scopes)).length,
-    total: COUNTED_PERMISSIONS.length,
+    granted: SCOPE_GROUPS.filter((group) => isPermissionGranted(group, scopes)).length,
+    total: SCOPE_GROUPS.length,
   };
 }
 

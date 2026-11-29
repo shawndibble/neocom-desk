@@ -1,47 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { SCOPE_GROUPS } from '@/esi/registry';
+import { SCOPE_GROUPS, WRITE_GROUPS } from '@/esi/registry';
 import { CORE_GRANT, SCOPES, scopesForGroup } from '@/esi/scopes';
-import { FORMERLY_OPT_IN_GROUPS } from './customizeSelection';
-import {
-  COUNTED_PERMISSIONS,
-  countGrantedPermissions,
-  orderForPicker,
-  pickerTone,
-} from './permissionCounts';
+import { countGrantedPermissions, orderForPicker, pickerTone } from './permissionCounts';
 
 describe('countGrantedPermissions', () => {
-  it('counts none for an empty grant, out of every Permission but Corporation', () => {
-    expect(countGrantedPermissions([])).toEqual({ granted: 0, total: COUNTED_PERMISSIONS.length });
+  it('counts out of every Permission the app asks for', () => {
+    expect(countGrantedPermissions([])).toEqual({ granted: 0, total: SCOPE_GROUPS.length });
   });
 
-  it('leaves Corporation out, granted or not', () => {
-    const all = COUNTED_PERMISSIONS.flatMap((group) => [...scopesForGroup(group)]);
-    expect(countGrantedPermissions(all)).toEqual({
-      granted: COUNTED_PERMISSIONS.length,
-      total: COUNTED_PERMISSIONS.length,
-    });
-    expect(countGrantedPermissions([...scopesForGroup('corp')]).granted).toBe(0);
-  });
-
-  it('counts a Permission when all of its scopes are held', () => {
-    const [first] = COUNTED_PERMISSIONS;
-    expect(countGrantedPermissions([...scopesForGroup(first)]).granted).toBeGreaterThanOrEqual(1);
+  it('counts Corporation, Military Campaigns and the Write to EVE Permissions', () => {
+    for (const group of ['corp', 'militaryCampaigns', ...WRITE_GROUPS] as const) {
+      expect(countGrantedPermissions([...scopesForGroup(group)]).granted).toBeGreaterThanOrEqual(1);
+    }
   });
 
   it('does not count a Permission with one of its scopes missing', () => {
-    const group = COUNTED_PERMISSIONS.find((g) => scopesForGroup(g).length > 1);
+    const group = SCOPE_GROUPS.find((g) => scopesForGroup(g).length > 1);
     if (group === undefined) return;
     const partial = scopesForGroup(group).slice(1);
     expect(countGrantedPermissions(partial).granted).toBe(
-      COUNTED_PERMISSIONS.filter((g) => scopesForGroup(g).every((s) => partial.includes(s))).length
+      SCOPE_GROUPS.filter((g) => scopesForGroup(g).every((s) => partial.includes(s))).length
     );
   });
 
-  it('counts every counted Permission for a grant of every scope', () => {
+  it('counts every Permission for a grant of every scope', () => {
     const all = SCOPE_GROUPS.flatMap((group) => [...scopesForGroup(group)]);
     expect(countGrantedPermissions(all)).toEqual({
-      granted: COUNTED_PERMISSIONS.length,
-      total: COUNTED_PERMISSIONS.length,
+      granted: SCOPE_GROUPS.length,
+      total: SCOPE_GROUPS.length,
     });
   });
 
@@ -49,17 +35,10 @@ describe('countGrantedPermissions', () => {
     expect(countGrantedPermissions([...CORE_GRANT]).granted).toBe(0);
   });
 
-  it('counts the whole Base Grant complete', () => {
-    const base = countGrantedPermissions([...SCOPES]);
-    expect(base.granted).toBe(base.total);
-  });
-
-  it('counts a pre-#6102 Base Grant exactly as before the default changed', () => {
-    const formerlyOptIn = new Set(FORMERLY_OPT_IN_GROUPS.flatMap((g) => [...scopesForGroup(g)]));
-    const legacy = SCOPES.filter((scope) => !formerlyOptIn.has(scope));
-    expect(countGrantedPermissions(legacy)).toEqual({
-      granted: COUNTED_PERMISSIONS.length - 5,
-      total: COUNTED_PERMISSIONS.length,
+  it('counts the Base Grant short only by the opt-in Write to EVE Permissions', () => {
+    expect(countGrantedPermissions([...SCOPES])).toEqual({
+      granted: SCOPE_GROUPS.length - WRITE_GROUPS.length,
+      total: SCOPE_GROUPS.length,
     });
   });
 });
@@ -96,11 +75,5 @@ describe('orderForPicker', () => {
   it('breaks a tie on granted count by name', () => {
     const { needs } = orderForPicker([row(1, 'Bea', 5), row(2, 'Ann', 5)]);
     expect(needs.map((r) => r.name)).toEqual(['Ann', 'Bea']);
-  });
-});
-
-describe('COUNTED_PERMISSIONS', () => {
-  it('leaves Military Campaigns out, so Characters from before it shipped stay complete', () => {
-    expect(COUNTED_PERMISSIONS).not.toContain('militaryCampaigns');
   });
 });
