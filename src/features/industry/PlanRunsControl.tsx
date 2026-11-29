@@ -30,20 +30,7 @@ export function PlanRunsControl({
     runs: number;
     profit: number | null;
   } | null>(null);
-  const stockRunsText =
-    stockRuns &&
-    (stockRuns.runs > 0
-      ? t(
-          stockRuns.limitingName === null
-            ? 'industry.stockRuns.covers'
-            : 'industry.stockRuns.coversLimited',
-          {
-            count: stockRuns.runs,
-            runs: formatNumber(stockRuns.runs),
-            name: stockRuns.limitingName,
-          }
-        )
-      : null);
+  const coveredStock = stockRuns && stockRuns.runs > 0 ? stockRuns : null;
   return (
     <span className="flex flex-wrap items-center gap-2 text-sm text-text-dim">
       <SourcingInput
@@ -71,12 +58,24 @@ export function PlanRunsControl({
           {t('industry.breakEvenRuns')}
         </Button>
       )}
-      {stockRuns && stockRunsText && (
+      {coveredStock && (
         <span className="flex flex-wrap items-center gap-2" data-testid="stock-runs">
-          <span className="text-xs">{stockRunsText}</span>
-          {stockRuns.runs > 0 && stockRuns.runs !== runs && (
-            <Button size="sm" onClick={() => onRunsChange(stockRuns.runs)}>
-              {t('industry.stockRuns.set', { runs: formatNumber(stockRuns.runs) })}
+          <span aria-hidden="true">·</span>
+          <span className="text-xs">
+            {t(
+              coveredStock.limitingName === null
+                ? 'industry.stockRuns.covers'
+                : 'industry.stockRuns.coversLimited',
+              {
+                count: coveredStock.runs,
+                runs: formatNumber(coveredStock.runs),
+                name: coveredStock.limitingName,
+              }
+            )}
+          </span>
+          {coveredStock.runs !== runs && (
+            <Button size="sm" onClick={() => onRunsChange(coveredStock.runs)}>
+              {t('industry.stockRuns.set', { runs: formatNumber(coveredStock.runs) })}
             </Button>
           )}
         </span>

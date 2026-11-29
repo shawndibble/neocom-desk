@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { isEnterCommit } from '@/lib/isEnterCommit';
-import { TextInput } from '@/components/ui';
-import type { ControlSize } from '@/components/ui/controlStyles';
+import { TextInput, type ControlSize } from '@/components/ui';
 import { cx } from '@/lib/cx';
 import { maskNumber } from '@/lib/numberMask';
 
