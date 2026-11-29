@@ -64,6 +64,7 @@ function renderDialog(
       | string
       | ((payerId: number | null, outcome: PaymentOutcome | undefined) => string | undefined);
     onDismissBalance?: () => Promise<LedgerActionResult>;
+    recordHint?: string;
   } = {}
 ) {
   const rows = extra.rows ?? ROWS;
@@ -81,11 +82,21 @@ function renderDialog(
       {...(extra.onPickFromWallet ? { onPickFromWallet: extra.onPickFromWallet } : {})}
       {...(extra.unlinked ? { unlinked: extra.unlinked } : {})}
       {...(extra.onDismissBalance ? { onDismissBalance: extra.onDismissBalance } : {})}
+      {...(extra.recordHint ? { recordHint: extra.recordHint } : {})}
     />
   );
 }
 
 describe('SettleUpDialog', () => {
+  it('promises the wallet payment links itself, unless the caller gives its own hint', () => {
+    const { unmount } = renderDialog({ record: vi.fn() });
+    expect(screen.getByText(/links itself once it shows in your journal/)).toBeInTheDocument();
+    unmount();
+    renderDialog({ record: vi.fn(), recordHint: 'The book counts it.' });
+    expect(screen.getByText('The book counts it.')).toBeInTheDocument();
+    expect(screen.queryByText(/links itself/)).not.toBeInTheDocument();
+  });
+
   it("offers what the Payee's account owes, with no entries to tick", () => {
     renderDialog({ record: vi.fn() });
     expect(screen.getByText('600,000 ISK')).toBeInTheDocument();

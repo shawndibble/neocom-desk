@@ -70,6 +70,7 @@ interface SettleUpDialogProps {
   reason:
     string | ((payerId: number | null, outcome: PaymentOutcome | undefined) => string | undefined);
   reasonHint?: string;
+  recordHint?: string;
   methods?: readonly MiningTaxPaymentMethod[];
   notice?: ReactNode | ((payerId: number | null, amount: number) => ReactNode);
   toAccount?: ReactNode;
@@ -92,6 +93,7 @@ export function SettleUpDialog({
   payerId,
   reason: reasonOf,
   reasonHint,
+  recordHint,
   methods,
   notice,
   toAccount,
@@ -383,7 +385,7 @@ export function SettleUpDialog({
                 </button>
               )}
             </div>
-            <p className="text-xs text-text-dim">{t('miningTax.settleUp.hint')}</p>
+            <p className="text-xs text-text-dim">{recordHint ?? t('miningTax.settleUp.hint')}</p>
             <SettleSentOnAndMethod
               paidOn={paidOn}
               onPaidOn={setPaidOn}

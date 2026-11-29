@@ -93,6 +93,12 @@ const lines = () =>
     .map((li) => li.textContent);
 
 describe('CorpPayDialog', () => {
+  it('does not promise the wallet payment links itself: the book counts the donation from the journal', () => {
+    renderDialog();
+    expect(screen.queryByText(/links itself/)).not.toBeInTheDocument();
+    expect(screen.getByText(/book counts the donation/i)).toBeInTheDocument();
+  });
+
   it("offers the billed days plus the open day's estimate, each on its own line, with no credit", () => {
     renderDialog();
     expect(screen.getByText('20,443,740 ISK')).toBeInTheDocument();
