@@ -17,6 +17,7 @@ export function PageVideoHost() {
         variant="plain"
         icon={<PlayVideo size={ICON_SIZE.sm} aria-hidden="true" />}
         label={video.label}
+        tooltip={video.tooltip}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
         className="shrink-0 max-md:hidden"

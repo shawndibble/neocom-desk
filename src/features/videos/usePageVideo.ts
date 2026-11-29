@@ -12,6 +12,7 @@ export function usePageVideo() {
     start: entry.start,
     title: t(videoTitleKey(entry.video)),
     chapter,
-    label: t('videos.page.button', { chapter }),
+    label: t('videos.page.label'),
+    tooltip: t('videos.page.button', { chapter }),
   };
 }

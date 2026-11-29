@@ -25,7 +25,7 @@ describe('PageVideoHost', () => {
     const user = userEvent.setup();
     renderAt('/assets/move');
     const header = within(screen.getByRole('banner'));
-    await user.click(header.getByRole('button', { name: 'Video: Pack it up: the Move plan' }));
+    await user.click(header.getByRole('button', { name: "Watch this page's video" }));
     expect(screen.getByRole('dialog').querySelector('iframe')).toHaveAttribute(
       'src',
       videoEmbedUrl(TOUR_VIDEOS.moving.youtubeId, 85)
@@ -34,7 +34,7 @@ describe('PageVideoHost', () => {
 
   it('adds nothing to a page without a video', () => {
     renderAt('/market');
-    expect(screen.queryByRole('button', { name: /^Video:/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: "Watch this page's video" })).toBeNull();
   });
 });
 

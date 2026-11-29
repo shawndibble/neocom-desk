@@ -22822,7 +22822,8 @@
         "moons": "The Corp Tax Book",
         "communities": "Play with friends",
         "notifications": "Push notifications"
-      }
+      },
+      "label": "Watch this page's video"
     }
   }
 }
