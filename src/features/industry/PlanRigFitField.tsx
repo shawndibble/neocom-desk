@@ -9,6 +9,9 @@ import {
 import { RigKindOptions } from './RigKindOptions';
 import { RigMatchHelper } from './RigMatchHelper';
 
+export const planSetupRowClassName =
+  'flex flex-wrap items-start gap-3 [&>:not([data-rig-fit])]:min-w-28 [&>:not([data-rig-fit])]:flex-1';
+
 interface PlanRigFitFieldProps {
   fit: RigFit;
   facility: FacilityKind;
@@ -26,7 +29,7 @@ export function PlanRigFitField({
 }: PlanRigFitFieldProps) {
   const { t } = useTranslation();
   return (
-    <div className="col-span-2 flex flex-col gap-1 text-xs sm:col-span-3">
+    <div data-rig-fit className="flex max-w-full flex-col gap-1 text-xs">
       <span>{t('industry.rigFitLabel')}</span>
       <div className="flex flex-wrap items-center gap-2">
         {fit.map((kind, slot) => (

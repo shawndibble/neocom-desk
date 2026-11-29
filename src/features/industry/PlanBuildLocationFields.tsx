@@ -28,7 +28,7 @@ import { buildLocationPatch } from './buildLocationPatch';
 import { BuildLocationPicker } from './BuildLocationPicker';
 import { BuildSystemInput } from './BuildSystemInput';
 import { SourcingInput } from './SourcingInput';
-import { PlanRigFitField } from './PlanRigFitField';
+import { PlanRigFitField, planSetupRowClassName } from './PlanRigFitField';
 import { clearedBuildLocation, type PlanPatch } from './planPatch';
 import type { MaterialPriceBasis } from '@/engine/industry/types';
 
@@ -118,7 +118,7 @@ export function PlanBuildLocationFields({
         />
       </BuildLocationPicker>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className={planSetupRowClassName}>
         {facilityPreset.structure && (
           <PlanRigFitField
             fit={resolveRigFit(plan)}
@@ -146,6 +146,7 @@ export function PlanBuildLocationFields({
               label={t('industry.facilityTax')}
               inputMode="decimal"
               widthClassName="w-full"
+              size="md"
               parse={(raw) => parseTaxPct(plan.facilityTaxPct ?? 0, raw)}
               onCommit={(facilityTaxPct) => update({ facilityTaxPct })}
             />
@@ -167,6 +168,7 @@ export function PlanBuildLocationFields({
               label={t('industry.costIndexOverride')}
               inputMode="decimal"
               widthClassName="w-full"
+              size="md"
               placeholder="0"
               mine={costIndexSource(snapshot, plan.costIndexOverridePct) === 'override'}
               describedBy={
@@ -249,6 +251,7 @@ export function PlanBuildLocationFields({
               label={t('industry.salePrice')}
               inputMode="decimal"
               widthClassName="w-full"
+              size="md"
               placeholder={t('industry.salePricePlaceholder')}
               mine={plan.productSalePrice !== undefined}
               parse={(raw) => {

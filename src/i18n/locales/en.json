@@ -3581,8 +3581,6 @@
       "covers_other": "Stock covers {{runs}} runs.",
       "coversLimited_one": "Stock covers {{runs}} run. Limited by {{name}}.",
       "coversLimited_other": "Stock covers {{runs}} runs. Limited by {{name}}.",
-      "none": "Stock covers no runs.",
-      "noneLimited": "Stock covers no runs. Limited by {{name}}.",
       "set": "Set to {{runs}}"
     },
     "facility": "Facility",

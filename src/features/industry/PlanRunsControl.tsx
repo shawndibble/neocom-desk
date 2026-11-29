@@ -43,14 +43,7 @@ export function PlanRunsControl({
             name: stockRuns.limitingName,
           }
         )
-      : t(
-          stockRuns.limitingName === null
-            ? 'industry.stockRuns.none'
-            : 'industry.stockRuns.noneLimited',
-          {
-            name: stockRuns.limitingName,
-          }
-        ));
+      : null);
   return (
     <span className="flex flex-wrap items-center gap-2 text-sm text-text-dim">
       <SourcingInput
@@ -78,7 +71,7 @@ export function PlanRunsControl({
           {t('industry.breakEvenRuns')}
         </Button>
       )}
-      {stockRuns && (
+      {stockRuns && stockRunsText && (
         <span className="flex flex-wrap items-center gap-2" data-testid="stock-runs">
           <span className="text-xs">{stockRunsText}</span>
           {stockRuns.runs > 0 && stockRuns.runs !== runs && (

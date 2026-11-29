@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { isEnterCommit } from '@/lib/isEnterCommit';
 import { TextInput } from '@/components/ui';
+import type { ControlSize } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
 import { maskNumber } from '@/lib/numberMask';
 
@@ -9,6 +10,7 @@ interface SourcingInputProps {
   label: string;
   inputMode: 'numeric' | 'decimal';
   widthClassName: string;
+  size?: ControlSize;
   placeholder?: string;
   id?: string;
   invalid?: boolean;
@@ -26,6 +28,7 @@ export function SourcingInput({
   label,
   inputMode,
   widthClassName,
+  size = 'sm',
   placeholder,
   id,
   invalid,
@@ -60,7 +63,7 @@ export function SourcingInput({
       id={id}
       aria-invalid={invalid}
       aria-describedby={describedBy}
-      size="sm"
+      size={size}
       type="text"
       inputMode={inputMode}
       aria-label={label}

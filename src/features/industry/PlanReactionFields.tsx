@@ -21,7 +21,7 @@ import { reactionBuildLocationPatch } from './buildLocationPatch';
 import { BuildLocationPicker } from './BuildLocationPicker';
 import { BuildSystemInput } from './BuildSystemInput';
 import { SourcingInput } from './SourcingInput';
-import { PlanRigFitField } from './PlanRigFitField';
+import { PlanRigFitField, planSetupRowClassName } from './PlanRigFitField';
 import { REACTION_FACILITY_PRESETS } from './reactionFacilityDefaults';
 import { clearedReactionBuildLocation, type PlanPatch } from './planPatch';
 
@@ -128,7 +128,7 @@ export function PlanReactionFields({
             <p className="text-xs text-warning">{t('industry.reactionBlocked.setupRule')}</p>
           )}
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className={planSetupRowClassName}>
             <PlanRigFitField
               fit={resolveRigFit({ rigFit: plan.reactionRigFit })}
               facility={plan.reactionFacility ?? 'athanor'}
@@ -161,6 +161,7 @@ export function PlanReactionFields({
                 label={t('industry.facilityTax')}
                 inputMode="decimal"
                 widthClassName="w-full"
+                size="md"
                 parse={(raw) => parseTaxPct(plan.reactionFacilityTaxPct ?? 0, raw)}
                 onCommit={(reactionFacilityTaxPct) => update({ reactionFacilityTaxPct })}
               />
