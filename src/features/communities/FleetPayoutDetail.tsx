@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { InlineError } from '@/components/ui/InlineError';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +19,8 @@ import {
   type FleetShare,
 } from '@/engine/communities/fleetPayouts';
 import {
+  autoTickKey,
+  autoTickShareIds,
   receivedShareEntry,
   sentShareEntries,
   type ShareWalletEntry,
@@ -30,7 +32,7 @@ import { characterIdForUid } from '@/sync/uid';
 import { formatIsk } from '@/lib/isk';
 import { Well } from '@/components/ui/Well';
 import { loadFleetShares, removeFleetPayout, setFleetShareDone } from './fleetPayoutStore';
-import { claimAutoTicks, rememberTouchedShare, useOwnWalletJournal } from './fleetShareWallet';
+import { loadTouchedShares, rememberTouchedShares, useOwnWalletJournal } from './fleetShareWallet';
 import { formatLeft, formatShortAge } from './requestFormat';
 import { useMyFleetShare } from './useMyFleetShare';
 
@@ -146,20 +148,25 @@ export function FleetPayoutDetail({
     () => (shares && journal ? sentShareEntries(payout.createdAt, shares, journal) : NO_LINKS),
     [shares, journal, payout.createdAt]
   );
+  const autoTicking = useRef(false);
   useEffect(() => {
-    if (!shares || sent.size === 0) return;
+    if (!shares || sent.size === 0 || autoTicking.current) return;
+    autoTicking.current = true;
     void (async () => {
-      const ids = await claimAutoTicks(payout.id, shares, sent);
-      if (ids.length === 0) return;
       try {
-        await Promise.all(
+        const ids = autoTickShareIds(payout.id, shares, sent, await loadTouchedShares());
+        const results = await Promise.allSettled(
           ids.map((id) => setFleetShareDone(characterId, communityId, payout.id, id, true))
         );
-      } catch {
-        setError(t('communities.payouts.detail.setFailed'));
+        const ticked = ids.filter((_, i) => results[i].status === 'fulfilled');
+        await rememberTouchedShares(ticked.map((id) => autoTickKey(payout.id, id)));
+        if (ticked.length < ids.length) setError(t('communities.payouts.detail.setFailed'));
+        if (ticked.length === 0) return;
+        await readShares();
+        onChanged();
+      } finally {
+        autoTicking.current = false;
       }
-      await readShares();
-      onChanged();
     })();
   }, [shares, sent, payout.id, characterId, communityId, readShares, onChanged, t]);
 
@@ -167,7 +174,7 @@ export function FleetPayoutDetail({
     setBusyId(share.id);
     setError(null);
     try {
-      await rememberTouchedShare(payout.id, share.id);
+      await rememberTouchedShares([autoTickKey(payout.id, share.id)]);
       await setFleetShareDone(characterId, communityId, payout.id, share.id, paid);
       await readShares();
       onChanged();

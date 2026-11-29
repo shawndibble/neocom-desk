@@ -1,12 +1,6 @@
 import { useCallback } from 'react';
 import type { WalletJournalEntry } from '@/esi/endpoints';
 import { MAX_FLEET_SHARES, MAX_OPEN_PAYOUTS_PER_MEMBER } from '@/engine/communities/fleetPayouts';
-import type { FleetShare } from '@/engine/communities/fleetPayouts';
-import {
-  autoTickKey,
-  autoTickShareIds,
-  type ShareWalletEntry,
-} from '@/engine/communities/fleetShareWallet';
 import { hasWalletScope, loadWalletJournalHistory } from '@/features/character/wallet';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { createLocalSetting } from '@/lib/useLocalSetting';
@@ -20,27 +14,18 @@ const touchedShares = createLocalSetting<string[]>({
     Array.isArray(raw) && raw.every((key) => typeof key === 'string') ? (raw as string[]) : null,
 });
 
-function remember(keys: readonly string[]): Promise<void> {
+export async function loadTouchedShares(): Promise<ReadonlySet<string>> {
+  await touchedShares.getState().hydrate();
+  return new Set(touchedShares.getState().value);
+}
+
+export async function rememberTouchedShares(keys: readonly string[]): Promise<void> {
+  if (keys.length === 0) return;
+  await touchedShares.getState().hydrate();
   const { value, setValue } = touchedShares.getState();
-  return setValue(
+  await setValue(
     [...value.filter((key) => !keys.includes(key)), ...keys].slice(-MAX_REMEMBERED)
   ).catch(() => undefined);
-}
-
-export async function rememberTouchedShare(payoutId: string, shareId: string): Promise<void> {
-  await touchedShares.getState().hydrate();
-  await remember([autoTickKey(payoutId, shareId)]);
-}
-
-export async function claimAutoTicks(
-  payoutId: string,
-  shares: readonly FleetShare[],
-  sent: ReadonlyMap<string, ShareWalletEntry>
-): Promise<string[]> {
-  await touchedShares.getState().hydrate();
-  const ids = autoTickShareIds(payoutId, shares, sent, new Set(touchedShares.getState().value));
-  if (ids.length > 0) await remember(ids.map((id) => autoTickKey(payoutId, id)));
-  return ids;
 }
 
 export function useOwnWalletJournal(
