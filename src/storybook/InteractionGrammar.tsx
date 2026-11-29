@@ -9,6 +9,7 @@ import { Pill } from '@/components/ui/Pill';
 import { AddPreviewReadout } from '@/features/fittings/AddPreviewReadout';
 import { NeedsLoginAction } from '@/features/character/NeedsLoginAction';
 import { TourVideoLink } from '@/features/landing/TourVideo';
+import { VideoList } from '@/features/videos/VideoList';
 import { useNeedsLogin } from '@/stores/authFailure';
 import { useState, type ReactNode } from 'react';
 import { Chart } from '@/features/overview/widgets/charts/Chart';
@@ -202,6 +203,17 @@ export function InteractionGrammar() {
         </Cue>
         <Cue rule={k('rules.mediaDialog')}>
           <TourVideoLink video="industry" />
+        </Cue>
+        <Cue rule={k('rules.videoList')}>
+          <VideoList selected="pi" onSelect={() => undefined} />
+        </Cue>
+        <Cue rule={k('rules.pageVideo')}>
+          <IconButton
+            variant="plain"
+            size="sm"
+            icon={<Icon.PlayVideo size={Icon.ICON_SIZE.sm} aria-hidden="true" />}
+            label={k('rules.pageVideo')}
+          />
         </Cue>
       </Group>
 

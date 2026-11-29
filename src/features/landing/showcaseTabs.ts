@@ -20,7 +20,7 @@ import {
   Wallet,
   type IconProps,
 } from '@/components/ui/icons';
-import type { TourVideoId } from './promoVideoConfig';
+import type { TourVideoId } from '@/features/videos/videoCatalog';
 import { DESKTOP_SIZE, type Screenshot } from './screenshots';
 
 export interface Feature {
@@ -50,7 +50,7 @@ export const SHOWCASE_TABS: ShowcaseTab[] = [
       { icon: Container, key: 'assets' },
       { icon: Contracts, key: 'contracts' },
     ],
-    videos: ['evening'],
+    videos: ['evening', 'lpLoot'],
   },
   {
     id: 'build',
@@ -61,7 +61,7 @@ export const SHOWCASE_TABS: ShowcaseTab[] = [
       { icon: MoonMining, key: 'miningTax' },
       { icon: Planetary, key: 'planetary' },
     ],
-    videos: ['industry'],
+    videos: ['industry', 'pi'],
   },
   {
     id: 'fly',
@@ -73,7 +73,7 @@ export const SHOWCASE_TABS: ShowcaseTab[] = [
       { icon: Clones, key: 'clones' },
       { icon: NavTravel, key: 'travel' },
     ],
-    videos: ['skills', 'undock'],
+    videos: ['skills', 'undock', 'moving'],
   },
   {
     id: 'corp',
@@ -85,7 +85,7 @@ export const SHOWCASE_TABS: ShowcaseTab[] = [
       { icon: NavCorpSrp, key: 'srp' },
       { icon: NavCommunities, key: 'communities' },
     ],
-    videos: ['corp'],
+    videos: ['corp', 'moons', 'communities'],
   },
   {
     id: 'social',

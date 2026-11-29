@@ -4788,35 +4788,17 @@
     },
     "video": {
       "heading": "Watch it work",
-      "lead": "Start with the {{duration}} overview. Then pick the walkthrough for the area you care about, each one following a real job from start to finish.",
+      "lead": "Start with the {{duration}} overview, then pick the walkthrough for what you do in EVE. Each one follows a real job from start to finish.",
       "play": "Play the {{duration}} tour video",
       "playerTitle": "Neocom Desk tour video",
       "heroLink": "Watch the tour ({{duration}})",
-      "points": {
-        "market": {
-          "lead": "Market search by jumps",
-          "rest": "on your own route rules"
-        },
-        "fit": {
-          "lead": "Fit upgrades",
-          "rest": "and what to train next"
-        },
-        "plans": {
-          "lead": "Skill plans, industry and orders",
-          "rest": "across characters"
-        },
-        "alerts": {
-          "lead": "Alerts",
-          "rest": "while the game is closed"
-        }
-      },
-      "moreLink": "More walkthroughs on YouTube"
+      "moreLink": "More walkthroughs on YouTube",
+      "listLabel": "Walkthrough videos"
     },
     "tourVideos": {
       "evening": {
         "title": "An Evening in EVE Online: Sell Loot, Fit a Ship and Fly a Safer Route",
-        "link": "Watch a full evening",
-        "fullTour": "Watch the full tour ({{duration}})"
+        "link": "Watch a full evening"
       },
       "undock": {
         "title": "From a Fit to Undocking in EVE Online: Skills, Price and a Safe Route",
@@ -4837,6 +4819,26 @@
       "alerts": {
         "title": "Alerts That Matter in EVE Online: Skills, Orders, Attacks and Push to Your Phone",
         "link": "Watch how alerts work"
+      },
+      "moons": {
+        "title": "EVE Online Moon Mining: From the Pop Alert to Paying the Corp Tax",
+        "link": "Watch a moon go from pop to tax"
+      },
+      "pi": {
+        "title": "EVE Online Planetary Industry: Which Colonies Are About to Stop?",
+        "link": "Watch a PI check-in"
+      },
+      "lpLoot": {
+        "title": "400k LP and a Hold of Loot: What's It Really Worth?",
+        "link": "Watch a haul of loot and LP get priced"
+      },
+      "moving": {
+        "title": "EVE Online Moving Night: Haul Everything to Nullsec",
+        "link": "Watch a move to nullsec"
+      },
+      "communities": {
+        "title": "EVE Online with Friends: Share Blueprints and Fits, Split the Fleet's Loot",
+        "link": "Watch a group play together"
       }
     },
     "screenshotEnlarge": "Enlarge: {{alt}}",
@@ -15648,7 +15650,8 @@
       "thanksTitle": "Say thanks",
       "thanksBody": "In game: <pilot>Mero Otichoda</pilot>.",
       "thanksHint": "Donations welcome, never expected. The app stays free.",
-      "tabShortcuts": "Shortcuts"
+      "tabShortcuts": "Shortcuts",
+      "tabVideos": "Videos"
     },
     "fontScaleLabel": "Text size",
     "singleKeyShortcutsLabel": "Single-key shortcuts",
@@ -21225,7 +21228,9 @@
       "stateSelectedSegment": "Selected segment",
       "lockBoundary": "Boundary row",
       "fieldCaret": "CaretDown in field chrome (a box sized like a field): opens a list to pick from",
-      "pending": "Hourglass: pending, awaiting an answer"
+      "pending": "Hourglass: pending, awaiting an answer",
+      "videoList": "A video row (name, length, one-line summary; the playing one has an accent bar) plays that video beside the list, or in a dialog on Help.",
+      "pageVideo": "A dim play icon after a page title opens that page's walkthrough at its chapter."
     },
     "notes": {
       "textAction": "Actions only. Navigation is a link or a row.",
@@ -22741,5 +22746,83 @@
       "esi-forbidden": "EVE refused that login. Log in again."
     },
     "copyFailed": "Couldn’t copy"
+  },
+  "videos": {
+    "groups": {
+      "start": "Start here",
+      "trade": "Trade",
+      "build": "Build",
+      "fly": "Fly",
+      "corp": "Run a corp",
+      "social": "Stay in touch"
+    },
+    "library": {
+      "promo": {
+        "name": "The quick tour",
+        "summary": "Market search by jumps, fit upgrades, skill plans and alerts in one quick look."
+      },
+      "evening": {
+        "name": "An evening in EVE",
+        "summary": "One night from dock to log-off: sell the loot, fit a ship, fly a safer route, then check it all on your phone the next morning."
+      },
+      "lpLoot": {
+        "name": "Cash in LP and loot",
+        "summary": "Paste a hold of loot, find what is worth more handed in, and spend LP where it pays the most."
+      },
+      "industry": {
+        "name": "Build, sell, see the profit",
+        "summary": "Pick a build, make or buy each part, then follow every sale through to the real profit."
+      },
+      "pi": {
+        "name": "Planetary industry",
+        "summary": "See which colonies stop next, fix them, and find the best thing to build on a free planet."
+      },
+      "moons": {
+        "name": "Moon mining",
+        "summary": "From the moon pop alert to the scan, the fleet's haul, the sale and paying the corp tax."
+      },
+      "undock": {
+        "name": "Fit a ship and undock",
+        "summary": "Paste a fit, make it flyable, train what is missing, find the cheapest hub and plot a safer route."
+      },
+      "skills": {
+        "name": "Plan your skills",
+        "summary": "Speed up a long queue with Optimize, remaps and accelerators, and plan masteries from the Ship Tree."
+      },
+      "moving": {
+        "name": "Move house",
+        "summary": "Haul everything to a new home: a Move plan, courier contracts, Thera shortcuts and jump drive legs."
+      },
+      "corp": {
+        "name": "Officer tools",
+        "summary": "Structure fuel, corp hangars, ship replacement, vetting and the moon tax book, for corp officers."
+      },
+      "alerts": {
+        "name": "Alerts on your phone",
+        "summary": "Get told about finished skills, undercut orders and attacks, even with EVE and the app closed."
+      },
+      "communities": {
+        "name": "Play with friends",
+        "summary": "Share fits, plans and blueprints with your group, sell to a buyback and split the fleet's loot."
+      }
+    },
+    "play": "Play {{name}} ({{duration}})",
+    "helpLead": "Short walkthroughs of real jobs in EVE, each from start to finish. Pick one to play it here.",
+    "channelLink": "All videos on YouTube",
+    "page": {
+      "button": "Video: {{chapter}}",
+      "moreRow": "Video for this page",
+      "chapters": {
+        "fittings": "Make it fit and Make flyable",
+        "skills": "Optimize queue",
+        "industry": "Opportunities and the Build Plan",
+        "pi": "Today's check: what stops next",
+        "move": "Pack it up: the Move plan",
+        "lpStore": "What is the LP worth?",
+        "moons": "The Corp Tax Book",
+        "communities": "Play with friends",
+        "notifications": "Push notifications"
+      }
+    }
   }
 }

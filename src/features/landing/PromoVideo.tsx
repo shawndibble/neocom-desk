@@ -3,14 +3,31 @@ import { useTranslation } from 'react-i18next';
 import { focusRingInsetClassName } from '@/components/ui/controlStyles';
 import { ICON_SIZE, PlayVideo } from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
-import { PROMO_VIDEO, promoEmbedUrl, EMBED_IFRAME_PROPS } from './promoVideoConfig';
+import {
+  EMBED_IFRAME_PROPS,
+  PROMO_VIDEO,
+  libraryVideo,
+  videoEmbedUrl,
+  type LibraryVideoId,
+} from '@/features/videos/videoCatalog';
 
 const POSTER = '/promo/promo-poster-1280.webp';
 const POSTER_SRCSET = '/promo/promo-poster-640.webp 640w, /promo/promo-poster-1280.webp 1280w';
 
-export function PromoVideo({ plays, onPlay }: { plays: number; onPlay: () => void }) {
+export function PromoVideo({
+  plays,
+  onPlay,
+  video = 'promo',
+}: {
+  plays: number;
+  onPlay: () => void;
+  video?: LibraryVideoId;
+}) {
   const { t } = useTranslation();
-  const { youtubeId, duration } = PROMO_VIDEO;
+  const { duration } = PROMO_VIDEO;
+  const { youtubeId } = libraryVideo(video);
+  const playerTitle =
+    video === 'promo' ? t('login.video.playerTitle') : t(`login.tourVideos.${video}.title`);
   const player = useRef<HTMLIFrameElement>(null);
 
   useLayoutEffect(() => {
@@ -24,8 +41,8 @@ export function PromoVideo({ plays, onPlay }: { plays: number; onPlay: () => voi
       {plays > 0 ? (
         <iframe
           ref={player}
-          src={promoEmbedUrl(youtubeId)}
-          aria-label={t('login.video.playerTitle')}
+          src={videoEmbedUrl(youtubeId)}
+          aria-label={playerTitle}
           {...EMBED_IFRAME_PROPS}
           className="absolute inset-0 size-full"
         />

@@ -282,10 +282,32 @@ describe('Login', () => {
       await screen.findByRole('heading', { name: /it keeps watching while eve is closed/i })
     ).toBeInTheDocument();
     const tour = within(screen.getByRole('region', { name: /watch it work/i }));
-    expect(tour.getByRole('button', { name: /watch the full tour \(5:40\)/i })).toBeInTheDocument();
+    const picker = within(tour.getByRole('group', { name: 'Walkthrough videos' }));
+    expect(picker.getAllByRole('button')).toHaveLength(12);
+    expect(picker.getByRole('button', { name: 'Play The quick tour (1:38)' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(
+      picker.getByRole('button', { name: 'Play Planetary industry (6:17)' })
+    ).toHaveAccessibleDescription(/which colonies stop next/i);
     expect(tour.getByRole('link', { name: /more walkthroughs on youtube/i })).toHaveAttribute(
       'href',
       YOUTUBE_CHANNEL_URL
+    );
+  });
+
+  it('plays a picked walkthrough in the tour player', async () => {
+    const user = userEvent.setup();
+    renderLogin();
+    const tour = within(await screen.findByRole('region', { name: /watch it work/i }));
+    await user.click(tour.getByRole('button', { name: 'Play Move house (5:04)' }));
+    expect(tour.getByRole('button', { name: 'Play Move house (5:04)' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(tour.getByLabelText('EVE Online Moving Night: Haul Everything to Nullsec').tagName).toBe(
+      'IFRAME'
     );
   });
 

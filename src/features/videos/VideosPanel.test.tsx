@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import '@/i18n';
+import { TOUR_VIDEOS, videoEmbedUrl } from './videoCatalog';
+import { VideosPanel } from './VideosPanel';
+
+describe('VideosPanel', () => {
+  it('groups the videos by goal and loads nothing before a press', () => {
+    const { container } = render(<VideosPanel />);
+    expect(screen.getByRole('region', { name: 'Build' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button')).toHaveLength(12);
+    expect(container.querySelector('iframe')).toBeNull();
+  });
+
+  it('plays a picked video in a dialog and unloads it on close', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<VideosPanel />);
+    await user.click(screen.getByRole('button', { name: 'Play Moon mining (4:40)' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.querySelector('iframe')).toHaveAttribute(
+      'src',
+      videoEmbedUrl(TOUR_VIDEOS.moons.youtubeId)
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(container.querySelector('iframe')).toBeNull();
+  });
+});

@@ -25,8 +25,9 @@ import { hudLabelClassName } from '@/features/landing/hudLabel';
 import { ProofStrip } from '@/features/landing/ProofStrip';
 import { Reveal } from '@/features/landing/Reveal';
 import { PromoVideo } from '@/features/landing/PromoVideo';
-import { TourVideoLink } from '@/features/landing/TourVideo';
-import { PROMO_VIDEO, PROMO_VIDEO_ANCHOR } from '@/features/landing/promoVideoConfig';
+import { PROMO_VIDEO_ANCHOR } from '@/features/landing/promoVideoConfig';
+import { PROMO_VIDEO, type LibraryVideoId } from '@/features/videos/videoCatalog';
+import { VideoList } from '@/features/videos/VideoList';
 import { CustomizePermissionsDialog } from '@/features/permissions/CustomizePermissionsDialog';
 import { focusRingClassName, interactiveClassName } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
@@ -43,8 +44,13 @@ export function Login() {
 
   const [customizing, setCustomizing] = useState(false);
 
-  const [promoPlays, setPromoPlays] = useState(0);
-  const playPromo = () => setPromoPlays((n) => n + 1);
+  const [player, setPlayer] = useState<{ video: LibraryVideoId; plays: number }>({
+    video: 'promo',
+    plays: 0,
+  });
+  const playVideo = (video: LibraryVideoId) =>
+    setPlayer((state) => ({ video, plays: state.plays + 1 }));
+  const playPromo = () => playVideo('promo');
 
   const heroCtaRef = useRef<HTMLDivElement>(null);
   const ctaRefs = useMemo(() => [heroCtaRef], []);
@@ -168,36 +174,23 @@ export function Login() {
             >
               <AwaySection />
             </LandingSection>
-            <LandingSection id={PROMO_VIDEO_ANCHOR} heading={t('login.video.heading')} tone="space">
-              <div className="mt-8 grid items-center gap-8 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-14">
-                <div>
-                  <p className="max-w-md text-text-dim">
-                    {t('login.video.lead', { duration: PROMO_VIDEO.duration })}
-                  </p>
-                  <ul className="mt-5 space-y-3.5 text-text-dim">
-                    {(['market', 'fit', 'plans', 'alerts'] as const).map((point) => (
-                      <li key={point} className="flex gap-2.5">
-                        <span aria-hidden="true" className="pt-1 text-xs text-accent">
-                          ◆
-                        </span>
-                        <span>
-                          <b className="font-semibold text-text">
-                            {t(`login.video.points.${point}.lead`)}
-                          </b>{' '}
-                          {t(`login.video.points.${point}.rest`)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <PromoVideo plays={promoPlays} onPlay={playPromo} />
-                  <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2">
-                    <TourVideoLink video="evening" labelKey="fullTour" />
+            <LandingSection
+              id={PROMO_VIDEO_ANCHOR}
+              heading={t('login.video.heading')}
+              lead={t('login.video.lead', { duration: PROMO_VIDEO.duration })}
+              tone="space"
+            >
+              <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
+                <div className="lg:sticky lg:top-20 lg:order-2">
+                  <PromoVideo plays={player.plays} onPlay={playPromo} video={player.video} />
+                  <div className="mt-4 flex justify-center">
                     <ExternalLink href={YOUTUBE_CHANNEL_URL} className="text-sm">
                       {t('login.video.moreLink')}
                     </ExternalLink>
                   </div>
+                </div>
+                <div role="group" aria-label={t('login.video.listLabel')}>
+                  <VideoList selected={player.video} onSelect={playVideo} />
                 </div>
               </div>
             </LandingSection>

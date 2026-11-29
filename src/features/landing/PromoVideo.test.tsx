@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PromoVideo } from './PromoVideo';
-import { PROMO_VIDEO, promoEmbedUrl } from './promoVideoConfig';
+import { PROMO_VIDEO, TOUR_VIDEOS, videoEmbedUrl } from '@/features/videos/videoCatalog';
 
 function Harness() {
   const [plays, setPlays] = useState(0);
@@ -21,7 +21,7 @@ describe('PromoVideo', () => {
     await userEvent.click(screen.getByRole('button', { name: 'login.video.play' }));
 
     const player = screen.getByLabelText('login.video.playerTitle');
-    expect(player.getAttribute('src')).toBe(promoEmbedUrl(PROMO_VIDEO.youtubeId));
+    expect(player.getAttribute('src')).toBe(videoEmbedUrl(PROMO_VIDEO.youtubeId));
     expect(player).toHaveFocus();
     expect(screen.queryByRole('button')).toBeNull();
   });
@@ -37,10 +37,10 @@ describe('PromoVideo', () => {
   });
 });
 
-describe('promoEmbedUrl', () => {
-  it('uses the no-cookie host and autoplays, since the press was the play', () => {
-    expect(promoEmbedUrl('abc123')).toBe(
-      'https://www.youtube-nocookie.com/embed/abc123?autoplay=1&rel=0&playsinline=1'
-    );
+describe('PromoVideo with a picked walkthrough', () => {
+  it('plays the picked video in the same player', () => {
+    render(<PromoVideo plays={1} onPlay={() => {}} video="pi" />);
+    const player = screen.getByLabelText('login.tourVideos.pi.title');
+    expect(player.getAttribute('src')).toBe(videoEmbedUrl(TOUR_VIDEOS.pi.youtubeId));
   });
 });

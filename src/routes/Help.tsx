@@ -5,6 +5,7 @@ import { HELP_TABS } from '@/app/pageTabs';
 import { FaqPanel } from '@/features/faq/FaqPanel';
 import { HelpPanel } from '@/features/help/HelpPanel';
 import { ShortcutsPanel } from '@/features/help/ShortcutsPanel';
+import { VideosPanel } from '@/features/videos/VideosPanel';
 
 export function Help() {
   const { t } = useTranslation();
@@ -22,6 +23,7 @@ export function Help() {
         tabs={HELP_TABS.tabs.map((item) => ({ id: item.id, label: t(item.labelKey) }))}
       />
       <TabPanel tabsId={tabsId} tabId={tab}>
+        {tab === 'videos' && <VideosPanel />}
         {tab === 'shortcuts' && <ShortcutsPanel />}
         {tab === 'faq' && <FaqPanel />}
         {tab === 'support' && <HelpPanel />}

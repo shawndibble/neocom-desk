@@ -51,6 +51,7 @@ export const SETTINGS_TABS = definePageTabs(
 );
 
 export const HELP_TABS = definePageTabs('/help', [
+  { id: 'videos', labelKey: 'settings.help.tabVideos' },
   { id: 'shortcuts', labelKey: 'settings.help.tabShortcuts' },
   { id: 'faq', labelKey: 'settings.help.tabFaq' },
   { id: 'support', labelKey: 'settings.help.tabSupport' },
