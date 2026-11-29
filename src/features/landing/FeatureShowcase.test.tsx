@@ -72,10 +72,18 @@ describe('FeatureShowcase tour videos', () => {
     render(<FeatureShowcase />);
     const user = userEvent.setup();
     const watch: Record<string, string[]> = {
-      Trade: ['Watch a full evening'],
-      Build: ['Watch an industry build, start to sale'],
-      Fly: ['Watch a skill queue get optimised', 'Watch a fit go from paste to undock'],
-      'Run a corp': ['Watch the officer pages'],
+      Trade: ['Watch a full evening', 'Watch a haul of loot and LP get priced'],
+      Build: ['Watch an industry build, start to sale', 'Watch a PI check-in'],
+      Fly: [
+        'Watch a skill queue get optimised',
+        'Watch a fit go from paste to undock',
+        'Watch a move to nullsec',
+      ],
+      'Run a corp': [
+        'Watch the officer pages',
+        'Watch a moon go from pop to tax',
+        'Watch a group play together',
+      ],
       'Stay in touch': [],
     };
     for (const [tab, labels] of Object.entries(watch)) {
