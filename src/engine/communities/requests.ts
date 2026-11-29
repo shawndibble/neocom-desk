@@ -17,6 +17,7 @@ export const MAX_TERMS_LENGTH = 140;
 export const MAX_PLEDGE_QUANTITY = 1_000_000_000_000;
 export const STALE_PLEDGE_DAYS = 14;
 export const MAX_REQUEST_MAILS_PER_DAY = 100;
+export const EXTEND_OFFER_DAYS = 7;
 
 export type RequestLineKind = 'item' | 'bpc' | 'bpo';
 
@@ -258,6 +259,14 @@ export type PledgesByRequest = ReadonlyMap<string, readonly RequestPledge[]>;
 
 export function canPledge(request: CommunityRequest, myUid: string, now: number): boolean {
   return request.ownerUid !== myUid && isOpenRequest(request, now);
+}
+
+export function offersExtend(request: CommunityRequest, now: number): boolean {
+  return (
+    !request.closed &&
+    request.standing === undefined &&
+    request.expiresAt - now <= EXTEND_OFFER_DAYS * DAY_MS
+  );
 }
 
 export function pledgeOverage(progress: LineProgress): number {
