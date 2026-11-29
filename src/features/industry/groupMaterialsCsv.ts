@@ -13,10 +13,10 @@ export function groupMaterialsCsvColumns(
 ): CsvColumn<GroupMaterialCsvRow>[] {
   return [
     { header: t('industry.material'), value: (row) => nameFor(row.typeID) },
-    { header: t('industry.quantity'), value: (row) => row.quantity },
+    { header: t('industry.errands.need'), value: (row) => row.quantity },
     { header: t('industry.volume'), value: (row) => rowVolume(row, volumeFor) },
-    { header: t('industry.ownedQuantity'), value: (row) => ownedFor(row.typeID) ?? null },
-    { header: t('industry.stillToBuyColumn'), value: (row) => row.buyToShow },
+    { header: t('industry.errands.haveColumn'), value: (row) => ownedFor(row.typeID) ?? null },
+    { header: t('industry.errands.buyColumn'), value: (row) => row.buyToShow },
     {
       header: t('industry.csvUnpriced'),
       value: (row) => exportFlag(t, row.unpriced && row.buyToShow > 0),
