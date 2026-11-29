@@ -66,6 +66,7 @@ function renderScreen(characterId = 7) {
     loadFittingXmlDocument: vi.fn(),
     openLoaded: vi.fn().mockResolvedValue(undefined),
     openSaved: vi.fn(),
+    openCode: vi.fn(),
   };
   const ui = (id: number) => (
     <MemoryRouter>
@@ -99,7 +100,7 @@ beforeEach(async () => {
 });
 
 describe('Doctrine Fits in the library', () => {
-  it('lists the corp’s fits under their hull with a Doctrine tag, and opens one like an import', async () => {
+  it('lists the corp’s fits under their hull with a Doctrine tag, and opens its code under its own name', async () => {
     const { workspace } = renderScreen();
     const row = await screen.findByRole('button', { name: /^Fleet Rifter/ });
     expect(within(row).getByText('Doctrine')).toBeInTheDocument();
@@ -107,7 +108,7 @@ describe('Doctrine Fits in the library', () => {
     expect(doctrines.listCorpDoctrineFits).toHaveBeenCalledWith(7, CORP);
 
     await userEvent.click(row);
-    expect(workspace.loadFromInput).toHaveBeenCalledWith(code);
+    expect(workspace.openCode).toHaveBeenCalledWith({ name: 'Fleet Rifter', code });
     expect(workspace.openSaved).not.toHaveBeenCalled();
   });
 

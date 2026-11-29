@@ -16,6 +16,7 @@ export type FittingLibrarySource = Pick<
   | 'loadFittingXmlDocument'
   | 'openLoaded'
   | 'openSaved'
+  | 'openCode'
 >;
 
 export function useFittingPicker(onPick: (code: string) => void): FittingLibrarySource {
@@ -65,5 +66,6 @@ export function useFittingPicker(onPick: (code: string) => void): FittingLibrary
     loadFittingXmlDocument: resolveFittingXmlDocument,
     openLoaded,
     openSaved,
+    openCode: openSaved,
   };
 }

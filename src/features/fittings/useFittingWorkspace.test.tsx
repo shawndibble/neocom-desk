@@ -265,6 +265,19 @@ describe('useFittingWorkspace saving (My Fittings)', () => {
     expect(view.result.current.workspace.savedId).toBe('r1');
   });
 
+  it('opens a bare share code from the library under its name, with no saved record', async () => {
+    const view = await renderAt(RIFTER);
+    const encoded = await encodeFittingShare(
+      fittingToShareInput(addModule(RIFTER, 'medium', 0, 438))
+    );
+    if (!encoded.ok) throw new Error('encode failed');
+    act(() =>
+      view.result.current.workspace.openCode({ name: 'Bob’s kite', code: encoded.payload })
+    );
+    await waitFor(() => expect(view.result.current.workspace.fitting?.name).toBe('Bob’s kite'));
+    expect(view.result.current.workspace.savedId).toBeNull();
+  });
+
   it('opening an In-game Fitting clears the previous saved id, so Save creates a new record rather than overwriting it (issue #1539)', async () => {
     const view = await renderAt(RIFTER);
     const encoded = await encodeFittingShare(
