@@ -21,10 +21,10 @@ describe('groupMaterialsCsvColumns', () => {
   it("orders columns as the table does, on the table's own header keys", () => {
     expect(columns.map((c) => c.header)).toEqual([
       'industry.material',
-      'industry.quantity',
+      'industry.errands.need',
       'industry.volume',
-      'industry.ownedQuantity',
-      'industry.stillToBuyColumn',
+      'industry.errands.haveColumn',
+      'industry.errands.buyColumn',
       'industry.csvUnpriced',
     ]);
   });
