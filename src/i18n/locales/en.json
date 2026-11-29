@@ -6439,7 +6439,8 @@
       "rowDetail": {
         "jumps_one": "{{count}} jump away",
         "jumps_other": "{{count}} jumps away",
-        "routeLabel": "Open route safety to {{place}}"
+        "routeLabel": "Open route safety to {{place}}",
+        "moreActions": "More actions"
       },
       "corpSovereignty": {
         "title": "Sovereignty",
