@@ -97,10 +97,10 @@ Default / storage / sync for every control. "Local" = device-only.
 
 `src/features/permissions/PermissionsPanel.tsx`. Active Character only (message "select a character" when none).
 
-- One row per `SCOPE_GROUPS` entry (25; `src/esi/registry.ts`): every read Permission is default-on and part of the Base Grant (#6102, `20261112-075549`), the six Write to EVE ones are opt-in and listed under their own heading. A Character signed in before #6102 sees the formerly opt-in rows as Not granted exactly as before; no banner or count is added for them. Label + caption from `PERMISSIONS[group]`.
+- One row per `SCOPE_GROUPS` entry (26; `src/esi/registry.ts`), none hidden, so the rows match the Character strip's "n of N" (`20261128-233112`): every read Permission is default-on and part of the Base Grant (#6102, `20261112-075549`), the six Write to EVE ones are opt-in and listed under their own heading. A Character signed in before #6102 sees the formerly opt-in rows as Not granted exactly as before; no banner is added for them. Label + caption from `PERMISSIONS[group]`.
 - Row status: Granted / Missing / Checking (never flashes Missing while loading).
 - Missing rows: checkbox, per-row Grant button (`beginEveLogin({characterId, groups:[group]})`, which also fills every other default-on gap not unticked in Customize), plus Select all / Select none / "Grant selected (N)" bar. Selection is tagged with Character id and dropped on switch.
-- Corporation row: hidden when Corp Access is `none` (no corp role). Shows `not-granted` note ("roles unknown") or the corp roles held (`corpRoleLabel`). Grantable for `not-granted` and `roles-without-grant`.
+- Corporation row: status from its scopes like every row, listed even with no corp role or in an NPC corporation. Shows `not-granted` note ("roles unknown") or the corp roles held (`corpRoleLabel`). Grantable whenever its scopes are missing.
 - No Remove: revoke is on CCP's authorized-apps site (external link in hint).
 - Grant buttons are `ghost`/default, not primary (page already spends its one primary on Notifications Enable).
 - Related, outside Settings: "Customize permissions" at sign-in (`CustomizePermissionsDialog.tsx`, Login + Characters add flow): Core Grant rows locked, all 26 Permissions, every read ticked by default, only the Write to EVE ones tagged opt-in. Selection stored device-local on submit (`customizeSelection.ts`, key via `useCustomizePermissionsSelection`).

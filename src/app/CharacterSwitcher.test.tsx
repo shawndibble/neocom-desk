@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import '@/i18n';
 import { db } from '@/db';
-import { COUNTED_PERMISSIONS } from '@/features/permissions/permissionCounts';
+import { SCOPE_GROUPS } from '@/esi/registry';
 import { scopesForGroup } from '@/esi/scopes';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { seedCharacter, seedGrant } from '@/test/seed';
@@ -13,13 +13,13 @@ import { beginAddCharacterLogin } from './loginFlow';
 
 vi.mock('./loginFlow', () => ({ beginAddCharacterLogin: vi.fn(async () => undefined) }));
 
-const TOTAL = COUNTED_PERMISSIONS.length;
+const TOTAL = SCOPE_GROUPS.length;
 
 async function seed(id: number, name: string, n: number) {
   await seedCharacter(id, name, { addedAt: id });
   await seedGrant(
     id,
-    COUNTED_PERMISSIONS.slice(0, n).flatMap((group) => [...scopesForGroup(group)])
+    SCOPE_GROUPS.slice(0, n).flatMap((group) => [...scopesForGroup(group)])
   );
 }
 

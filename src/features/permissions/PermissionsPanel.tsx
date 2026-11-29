@@ -11,22 +11,13 @@ import { PERMISSIONS, SCOPE_GROUPS, WRITE_GROUPS, type ScopeGroup } from '@/esi/
 import { isPermissionGranted } from '@/esi/scopes';
 import { AUTHORIZED_APPS_URL } from '@/lib/links';
 import { useActiveCharacter } from '@/stores/activeCharacter';
-import { useCorpAccess, type CorpAccessState } from '@/features/corp/useCorpAccess';
-import { useActiveNpcCorporation } from '@/features/corp/useActiveNpcCorporation';
+import { useCorpAccess } from '@/features/corp/useCorpAccess';
 import { corpRoleLabel } from '@/features/corp/roles';
 import { SettingsHint } from '@/features/settings/settingsFields';
 import { usePhoneFold } from '@/features/settings/usePhoneFold';
 import { usePermissionMarkDismissals } from './permissionMarkDismissals';
 
 type RowStatus = 'checking' | 'granted' | 'missing';
-
-const CORP_STATUS = {
-  unknown: 'checking',
-  'not-granted': 'missing',
-  none: 'checking',
-  'roles-without-grant': 'missing',
-  ready: 'granted',
-} as const satisfies Record<CorpAccessState, RowStatus>;
 
 const UNLOCKS_TOOLTIP: Partial<Record<ScopeGroup, string>> = {
   corp: 'settings.permissions.unlocks.corp',
@@ -57,7 +48,6 @@ export function PermissionsPanel() {
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
   const granted = useGrantedScopes();
   const corp = useCorpAccess();
-  const inNpcCorporation = useActiveNpcCorporation() != null;
   const grantedFold = usePhoneFold();
   const marks = usePermissionMarkDismissals();
   const [selection, setSelection] = useState<{
@@ -76,7 +66,6 @@ export function PermissionsPanel() {
   }
 
   function statusOf(group: ScopeGroup): RowStatus {
-    if (group === 'corp') return CORP_STATUS[corp.state];
     if (granted === undefined) return 'checking';
     return isPermissionGranted(group, granted) ? 'granted' : 'missing';
   }
@@ -89,12 +78,8 @@ export function PermissionsPanel() {
     });
   }
 
-  const hideCorp = inNpcCorporation || corp.state === 'none';
-  const groups = SCOPE_GROUPS.filter(
-    (group) => !(group === 'corp' && hideCorp) && !(group === 'corpProjects' && inNpcCorporation)
-  );
-  const missing = groups.filter((group) => statusOf(group) === 'missing');
-  const rows = [...missing, ...groups.filter((group) => statusOf(group) !== 'missing')];
+  const missing = SCOPE_GROUPS.filter((group) => statusOf(group) === 'missing');
+  const rows = [...missing, ...SCOPE_GROUPS.filter((group) => statusOf(group) !== 'missing')];
   const foldedRows = grantedFold.phone ? rows.filter((group) => statusOf(group) === 'granted') : [];
   const shownRows = rows.filter((group) => !foldedRows.includes(group));
   const firstFlagged = rows.find((group) => flagged.has(group) && missing.includes(group));
