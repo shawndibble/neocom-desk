@@ -89,6 +89,7 @@ export function CorpPayDialog({ onClose, onPaid, book, rows, codes, focus }: Pro
         )
       }
       reasonHint={t('miningTax.corpBook.pay.codeInReason')}
+      recordHint={t('miningTax.corpBook.pay.recordHint')}
       methods={['donation']}
       record={(payment) =>
         linkPayment(

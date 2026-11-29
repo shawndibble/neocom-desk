@@ -8657,6 +8657,7 @@
         "codeOf": "{{character}} · code:",
         "accountLabel": "Account",
         "orAccounts": "or {{accounts}}",
+        "recordHint": "Send it in EVE, then record it here. The book counts the donation from your wallet journal on its own; the recorded payment stands in until it shows.",
         "codeInReason": "The Reason starts with your own code, which tells the book the money is yours, then the days this pays (month-day). A payment pays your oldest unpaid days first."
       },
       "attention": {
