@@ -17,6 +17,12 @@ const INDUSTRY: EngineSkill = {
   prereqs: [],
 };
 const ELECTRONICS: EngineSkill = { ...INDUSTRY, typeID: 45746, name: 'Electronic Engineering' };
+const CAPITAL: EngineSkill = {
+  ...INDUSTRY,
+  typeID: 22242,
+  name: 'Capital Ship Construction',
+  prereqs: [{ typeID: 3380, level: 4 }],
+};
 
 vi.mock('@/features/skills/planner/usePlanEditorData', () => ({
   usePlanEditorData: () => ({
@@ -24,6 +30,7 @@ vi.mock('@/features/skills/planner/usePlanEditorData', () => ({
       engineSkills: new Map([
         [3380, INDUSTRY],
         [45746, ELECTRONICS],
+        [22242, CAPITAL],
       ]),
     },
     trainedSkills: new Map(),
@@ -49,7 +56,13 @@ vi.mock('@/features/skills/useTargetPlan', async (importOriginal) => ({
 }));
 
 const nameForSkill = (typeID: number) =>
-  typeID === 3380 ? 'Industry' : typeID === 45746 ? 'Electronic Engineering' : `#${typeID}`;
+  typeID === 3380
+    ? 'Industry'
+    : typeID === 22242
+      ? 'Capital Ship Construction'
+      : typeID === 45746
+        ? 'Electronic Engineering'
+        : `#${typeID}`;
 const nameForCharacter = (id: number) => (id === 7 ? 'Vex Kado' : `#${id}`);
 
 function renderMarker(verdict: Extract<SkillGateVerdict, { gated: true }>) {
@@ -100,6 +113,19 @@ describe('SkillGateMarker', () => {
     expect(screen.getByRole('link', { name: 'Electronic Engineering' })).toBeInTheDocument();
     expect(screen.getByText('— → III')).toBeInTheDocument();
     expect(screen.getByText(/Closest: Vex Kado · .* to train/)).toBeInTheDocument();
+  });
+
+  it('lists a prerequisite skill the pilot must also train', async () => {
+    const user = userEvent.setup();
+    renderMarker({
+      gated: true,
+      shortfall: [{ typeID: 22242, haveLevel: 0, needLevel: 1 }],
+      bestCharacterId: 7,
+    });
+    await user.click(screen.getByRole('button', { name: /Capital Ship Construction I/ }));
+    expect(await screen.findByRole('link', { name: 'Industry' })).toBeInTheDocument();
+    expect(screen.getByText('→ IV')).toBeInTheDocument();
+    expect(screen.getByText('Prerequisite')).toBeInTheDocument();
   });
 
   it('adds the missing skills to the Skill Plan', async () => {
