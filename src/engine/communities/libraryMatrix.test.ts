@@ -44,15 +44,15 @@ describe('filterLibraryRows', () => {
   const rows = buildLibraryRows(catalog, libraries);
   const ids = (list: { typeId: number }[]) => list.map((r) => r.typeId);
 
-  it('missing from the Community: nobody holds it', () => {
+  it('nobody shares: nobody holds it', () => {
     expect(ids(filterLibraryRows(rows, 'me', 'missingCommunity', ''))).toEqual([3]);
   });
 
-  it('owned by me', () => {
+  it('shared by me', () => {
     expect(ids(filterLibraryRows(rows, 'me', 'ownedByMe', ''))).toEqual([1]);
   });
 
-  it('missing from me: someone else holds it, I do not', () => {
+  it('shared by others only: someone else holds it, I do not', () => {
     expect(ids(filterLibraryRows(rows, 'me', 'missingFromMe', ''))).toEqual([2]);
   });
 
