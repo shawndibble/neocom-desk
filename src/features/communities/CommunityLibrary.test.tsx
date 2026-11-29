@@ -262,7 +262,7 @@ describe('CommunityLibrary', () => {
     expect(within(table).queryByText('Jita IV')).not.toBeInTheDocument();
   });
 
-  it('missing from the Community lists what nobody holds', async () => {
+  it('nobody shares lists what nobody holds', async () => {
     const user = userEvent.setup();
     renderLibrary();
     await pickView(user, l.missingCommunity);
@@ -271,7 +271,7 @@ describe('CommunityLibrary', () => {
     expect(screen.queryByText('Rifter Blueprint')).not.toBeInTheDocument();
   });
 
-  it('missing from me lists what others hold, with the stale Member marked', async () => {
+  it('shared by others only lists what others hold, with the stale Member marked', async () => {
     const user = userEvent.setup();
     renderLibrary();
     await pickView(user, l.missingFromMe);
