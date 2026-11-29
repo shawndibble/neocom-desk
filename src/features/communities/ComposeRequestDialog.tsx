@@ -7,8 +7,8 @@ import {
   FieldError,
   LiveStatus,
   Modal,
-  NativeSelect,
-  Checkbox,
+  Eyebrow,
+  SegmentedControl,
   TextArea,
   TextInput,
   Tooltip,
@@ -37,8 +37,7 @@ import {
   emptyBuybackDraft,
   type BuybackDraft,
 } from './buybackDraft';
-import { tappableRowClassName } from '@/components/ui/controlStyles';
-import { cx } from '@/lib/cx';
+import { Well } from '@/components/ui/Well';
 import { useAsyncLoad } from '@/lib/useAsyncLoad';
 import { LocationPicker } from './LocationPicker';
 import { callableErrorReason } from './callableError';
@@ -282,6 +281,20 @@ export function ComposeRequestDialog({
   };
 
   const unmatched = matches.unmatched.length;
+  const formId = `${id}-form`;
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const pasteShown = pasteOpen || text !== '';
+  const submitLabel = editing
+    ? t('communities.board.compose.save')
+    : standingMode
+      ? t('communities.board.buyback.post')
+      : lines.length > 0
+        ? t('communities.board.compose.postCount', { count: lines.length })
+        : t('communities.board.compose.post');
+  const modeOptions = [
+    { value: 'items', label: t('communities.board.compose.modeItems') },
+    { value: 'buyback', label: t('communities.board.compose.modeBuyback') },
+  ] as const;
 
   return (
     <Modal
@@ -298,10 +311,30 @@ export function ComposeRequestDialog({
       )}
       placement="wide"
       dirty={touched && !busy}
+      footer={
+        <DialogFooter>
+          <Button size="sm" variant="ghost" aria-disabled={busy || undefined} onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Tooltip content={!canSubmit ? t('common.needsInput') : null}>
+            <Button
+              size="sm"
+              variant="primary"
+              type="submit"
+              form={formId}
+              loading={busy}
+              aria-disabled={!canSubmit || undefined}
+            >
+              {submitLabel}
+            </Button>
+          </Tooltip>
+        </DialogFooter>
+      }
     >
       <form
-        className="space-y-4 text-sm"
+        id={formId}
         onInput={() => setTouched(true)}
+        className="grid gap-4 text-sm md:grid-cols-[minmax(0,1fr)_15rem] md:items-start"
         onSubmit={(e) => {
           e.preventDefault();
           if (!canSubmit || busy) return;
@@ -309,152 +342,170 @@ export function ComposeRequestDialog({
           else void post();
         }}
       >
-        <div className="grid gap-3 md:grid-cols-2">
-          <LocationPicker value={location} maxLength={MAX_LOCATION_LENGTH} onChange={setLocation} />
-          <Fields variant="stacked">
-            <Field label={t('communities.board.compose.terms')}>
-              <TextInput
-                value={terms}
-                maxLength={MAX_TERMS_LENGTH}
-                placeholder={t('communities.board.compose.termsPlaceholder')}
-                onChange={(e) => setTerms(e.target.value)}
-              />
-            </Field>
-          </Fields>
-        </div>
-        {!editing && (
-          <label className={cx('flex items-start gap-2', tappableRowClassName)}>
-            <Checkbox
-              className="mt-0.5"
-              checked={standingMode}
-              onChange={(e) => setStandingMode(e.target.checked)}
+        <div className="min-w-0 space-y-3">
+          {!editing && (
+            <SegmentedControl
+              label={t('communities.board.compose.modeLabel')}
+              options={modeOptions}
+              value={standingMode ? 'buyback' : 'items'}
+              onChange={(mode) => setStandingMode(mode === 'buyback')}
+              size="sm"
+              uppercase={false}
             />
-            <span>
-              {t('communities.board.buyback.toggle')}
-              <span className="block text-xs text-text-dim">
-                {t('communities.board.buyback.toggleHint')}
-              </span>
-            </span>
-          </label>
-        )}
-        {standingMode && (
-          <BuybackFields
-            draft={buyback}
-            onChange={setBuyback}
-            catalogue={catalogue}
-            buyers={buyers}
-            ownCharacterId={characterId}
-          />
-        )}
-        {!standingMode && (
-          <>
-            {linesLocked && (
-              <LiveNote className="text-xs text-text-dim">
-                {t('communities.board.compose.linesLockedNote')}
-              </LiveNote>
-            )}
-            {!linesLocked && (
-              <Fields variant="stacked">
-                <Field label={t('communities.board.compose.paste')}>
-                  <TextArea
-                    rows={4}
-                    value={text}
-                    aria-describedby={unmatched > 0 ? `${id}-unmatched` : undefined}
-                    onChange={(e) => setText(e.target.value)}
-                  />
-                </Field>
-              </Fields>
-            )}
-            {unmatched > 0 && (
-              <p id={`${id}-unmatched`} className="text-xs text-warning">
-                {t('communities.board.compose.unmatched', {
-                  count: unmatched,
-                  names: matches.unmatched.map((u) => u.name).join(', '),
-                })}
-              </p>
-            )}
-            {catalogueFailed && (
-              <InlineError>{t('communities.board.compose.catalogueFailed')}</InlineError>
-            )}
-            {over > 0 && (
-              <p className="text-xs text-warning">
-                {t('communities.board.compose.over', { count: over, max: MAX_LINES_PER_REQUEST })}
-              </p>
-            )}
-            {lines.length > 0 && (
-              <ul
-                aria-label={t('communities.board.linesLabel')}
-                className="divide-y divide-line rounded-xs border border-line"
-              >
-                {lines.map(({ key, line, quantityValid, specValid, duplicate }) => {
-                  const quantityErrorId = `${id}-q-${key}`;
-                  const specErrorId = `${id}-s-${key}`;
-                  const e = edits[key];
-                  const blueprint = isBlueprintName(line.name);
-                  return (
-                    <li key={key} className="space-y-1.5 px-3 py-1.5">
-                      <div className="flex items-center gap-2">
-                        <span className="min-w-0 flex-1 truncate">{line.name}</span>
-                        <TextInput
-                          size="sm"
-                          inputMode="numeric"
-                          aria-label={t('communities.board.compose.quantityOf', {
-                            name: line.name,
-                          })}
-                          aria-invalid={!quantityValid || undefined}
-                          aria-describedby={!quantityValid ? quantityErrorId : undefined}
-                          className="w-28 tabular-nums"
-                          value={e?.quantity ?? String(line.quantity)}
-                          onChange={(ev) => edit(key, { quantity: ev.target.value })}
-                        />
-                        {!linesLocked && (
-                          <Button
+          )}
+          {standingMode && (
+            <BuybackFields
+              draft={buyback}
+              onChange={setBuyback}
+              catalogue={catalogue}
+              buyers={buyers}
+              ownCharacterId={characterId}
+            />
+          )}
+          {!standingMode && (
+            <>
+              {linesLocked && (
+                <LiveNote className="text-xs text-text-dim">
+                  {t('communities.board.compose.linesLockedNote')}
+                </LiveNote>
+              )}
+              {!linesLocked && (
+                <div className="flex items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <ItemSearchPicker
+                      catalogue={catalogue}
+                      inputRef={searchRef}
+                      label={t('communities.board.compose.addLabel')}
+                      placeholder={t('communities.board.compose.addPlaceholder')}
+                      resultsLabel={t('communities.board.compose.results')}
+                      onPick={addItem}
+                    />
+                  </div>
+                  <Button
+                    size="md"
+                    variant="ghost"
+                    aria-expanded={pasteShown}
+                    onClick={() => setPasteOpen((open) => !open)}
+                  >
+                    {t('communities.board.compose.pasteOpen')}
+                  </Button>
+                </div>
+              )}
+              {!linesLocked && pasteShown && (
+                <Fields variant="stacked">
+                  <Field label={t('communities.board.compose.paste')}>
+                    <TextArea
+                      rows={4}
+                      value={text}
+                      aria-describedby={unmatched > 0 ? `${id}-unmatched` : undefined}
+                      onChange={(e) => setText(e.target.value)}
+                    />
+                  </Field>
+                </Fields>
+              )}
+              {unmatched > 0 && (
+                <p id={`${id}-unmatched`} className="text-xs text-warning">
+                  {t('communities.board.compose.unmatched', {
+                    count: unmatched,
+                    names: matches.unmatched.map((u) => u.name).join(', '),
+                  })}
+                </p>
+              )}
+              {catalogueFailed && (
+                <InlineError>{t('communities.board.compose.catalogueFailed')}</InlineError>
+              )}
+              {over > 0 && (
+                <p className="text-xs text-warning">
+                  {t('communities.board.compose.over', { count: over, max: MAX_LINES_PER_REQUEST })}
+                </p>
+              )}
+              {lines.length > 0 && (
+                <ul
+                  aria-label={t('communities.board.linesLabel')}
+                  className="divide-y divide-line rounded-xs border border-line"
+                >
+                  {lines.map(({ key, line, quantityValid, specValid, duplicate }) => {
+                    const quantityErrorId = `${id}-q-${key}`;
+                    const specErrorId = `${id}-s-${key}`;
+                    const e = edits[key];
+                    const blueprint = isBlueprintName(line.name);
+                    return (
+                      <li key={key} className="space-y-2 px-3 py-2">
+                        <div className="grid grid-cols-[minmax(0,1fr)_7rem_auto] items-center gap-3">
+                          <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                            <span className="truncate">{line.name}</span>
+                            {blueprint && (
+                              <SegmentedControl
+                                label={t('communities.board.compose.kindOf', { name: line.name })}
+                                options={[
+                                  {
+                                    value: 'bpc',
+                                    label: t('communities.board.compose.kindBpc'),
+                                    disabled: linesLocked,
+                                  },
+                                  {
+                                    value: 'bpo',
+                                    label: t('communities.board.compose.kindBpo'),
+                                    disabled: linesLocked,
+                                  },
+                                ]}
+                                value={line.kind === 'bpo' ? 'bpo' : 'bpc'}
+                                onChange={(kind) => edit(key, { kind })}
+                                size="sm"
+                                uppercase={false}
+                              />
+                            )}
+                          </span>
+                          <TextInput
                             size="sm"
-                            variant="ghost"
-                            aria-label={t('communities.board.compose.removeLine', {
+                            inputMode="numeric"
+                            aria-label={t('communities.board.compose.quantityOf', {
                               name: line.name,
                             })}
-                            onClick={() => {
-                              setRemoved((current) => new Set(current).add(key));
-                              setAnnounce((a) => ({
-                                text: t('communities.board.compose.removed', { name: line.name }),
-                                key: a.key + 1,
-                              }));
-                              searchRef.current?.focus();
-                            }}
-                          >
-                            {t('communities.board.compose.remove')}
-                          </Button>
-                        )}
-                      </div>
-                      {blueprint && (
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-text-dim">
-                          <NativeSelect
-                            size="sm"
-                            className="w-44"
-                            aria-label={t('communities.board.compose.kindOf', { name: line.name })}
-                            value={line.kind}
-                            disabled={linesLocked}
-                            onChange={(ev) =>
-                              edit(key, { kind: ev.target.value as RequestLineKind })
-                            }
-                          >
-                            <option value="bpc">{t('communities.board.compose.kindBpc')}</option>
-                            <option value="bpo">{t('communities.board.compose.kindBpo')}</option>
-                          </NativeSelect>
-                          {line.kind === 'bpc' &&
-                            (
+                            aria-invalid={!quantityValid || undefined}
+                            aria-describedby={!quantityValid ? quantityErrorId : undefined}
+                            className="w-full tabular-nums"
+                            value={e?.quantity ?? String(line.quantity)}
+                            onChange={(ev) => edit(key, { quantity: ev.target.value })}
+                          />
+                          {!linesLocked ? (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-label={t('communities.board.compose.removeLine', {
+                                name: line.name,
+                              })}
+                              onClick={() => {
+                                setRemoved((current) => new Set(current).add(key));
+                                setAnnounce((a) => ({
+                                  text: t('communities.board.compose.removed', { name: line.name }),
+                                  key: a.key + 1,
+                                }));
+                                searchRef.current?.focus();
+                              }}
+                            >
+                              {t('communities.board.compose.remove')}
+                            </Button>
+                          ) : (
+                            <span />
+                          )}
+                        </div>
+                        {blueprint && line.kind === 'bpc' && (
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-text-dim">
+                            <span>{t('communities.board.compose.specLead')}</span>
+                            {(
                               [
                                 ['runs', t('communities.board.compose.runs')],
                                 ['me', t('communities.board.compose.me')],
                                 ['te', t('communities.board.compose.te')],
                               ] as const
                             ).map(([field, label]) => (
-                              <label key={field} className="flex items-center gap-1">
+                              <label key={field} className="flex items-center gap-1.5">
                                 {label}
                                 <TextInput
                                   size="sm"
                                   inputMode="numeric"
+                                  placeholder={t('communities.board.compose.specAny')}
                                   aria-invalid={!specValid || undefined}
                                   aria-describedby={!specValid ? specErrorId : undefined}
                                   className="w-16 tabular-nums"
@@ -466,64 +517,59 @@ export function ComposeRequestDialog({
                                 />
                               </label>
                             ))}
-                        </div>
-                      )}
-                      {!quantityValid && (
-                        <FieldError id={quantityErrorId} className="block text-xs">
-                          {t('communities.board.compose.quantityInvalid', { name: line.name })}
-                        </FieldError>
-                      )}
-                      {line.kind === 'bpc' && !specValid && (
-                        <FieldError id={specErrorId} className="block text-xs">
-                          {t('communities.board.compose.specInvalid', { name: line.name })}
-                        </FieldError>
-                      )}
-                      {duplicate && (
-                        <InlineError>
-                          {t('communities.board.compose.duplicate', { name: line.name })}
-                        </InlineError>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+                          </div>
+                        )}
+                        {!quantityValid && (
+                          <FieldError id={quantityErrorId} className="block text-xs">
+                            {t('communities.board.compose.quantityInvalid', { name: line.name })}
+                          </FieldError>
+                        )}
+                        {line.kind === 'bpc' && !specValid && (
+                          <FieldError id={specErrorId} className="block text-xs">
+                            {t('communities.board.compose.specInvalid', { name: line.name })}
+                          </FieldError>
+                        )}
+                        {duplicate && (
+                          <InlineError>
+                            {t('communities.board.compose.duplicate', { name: line.name })}
+                          </InlineError>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </>
+          )}
+          {error && <InlineError>{error}</InlineError>}
+          <LiveStatus announceKey={announce.key}>{announce.text}</LiveStatus>
+        </div>
+        <aside className="min-w-0">
+          <Well size="lg" className="space-y-3">
+            <Eyebrow as="h3">{t('communities.board.compose.details')}</Eyebrow>
+            <LocationPicker
+              value={location}
+              maxLength={MAX_LOCATION_LENGTH}
+              onChange={setLocation}
+            />
+            <Fields variant="stacked">
+              <Field label={t('communities.board.compose.terms')}>
+                <TextArea
+                  rows={2}
+                  value={terms}
+                  maxLength={MAX_TERMS_LENGTH}
+                  placeholder={t('communities.board.compose.termsPlaceholder')}
+                  onChange={(e) => setTerms(e.target.value)}
+                />
+              </Field>
+            </Fields>
+            {!standingMode && (
+              <div className="border-t border-line pt-3">
+                <RequestNotifyChoice value={notify} onChange={setNotify} />
+              </div>
             )}
-            {!linesLocked && (
-              <ItemSearchPicker
-                catalogue={catalogue}
-                inputRef={searchRef}
-                label={t('communities.board.compose.addLabel')}
-                placeholder={t('communities.board.compose.addPlaceholder')}
-                resultsLabel={t('communities.board.compose.results')}
-                onPick={addItem}
-              />
-            )}
-          </>
-        )}
-        {!standingMode && <RequestNotifyChoice value={notify} onChange={setNotify} />}
-        {error && <InlineError>{error}</InlineError>}
-        <LiveStatus announceKey={announce.key}>{announce.text}</LiveStatus>
-        <DialogFooter>
-          <Button variant="ghost" aria-disabled={busy || undefined} onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Tooltip content={!canSubmit ? t('common.needsInput') : null}>
-            <Button
-              variant="primary"
-              type="submit"
-              loading={busy}
-              aria-disabled={!canSubmit || undefined}
-            >
-              {editing
-                ? t('communities.board.compose.save')
-                : t(
-                    standingMode
-                      ? 'communities.board.buyback.post'
-                      : 'communities.board.compose.post'
-                  )}
-            </Button>
-          </Tooltip>
-        </DialogFooter>
+          </Well>
+        </aside>
       </form>
     </Modal>
   );

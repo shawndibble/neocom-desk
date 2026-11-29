@@ -1,13 +1,14 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Checkbox,
+  Button,
+  Eyebrow,
+  Field,
   FieldError,
+  Fields,
+  FilterChip,
   NativeSelect,
   TextInput,
-  Button,
-  Field,
-  Fields,
 } from '@/components/ui';
 import {
   BUYBACK_GROUP_KEYS,
@@ -16,8 +17,6 @@ import {
   type RateBasis,
 } from '@/engine/communities/buyback';
 import type { AppraisalCatalogue } from '@/engine/market/appraisalMatch';
-import { tappableRowClassName } from '@/components/ui/controlStyles';
-import { cx } from '@/lib/cx';
 import { COMPARED_HUBS } from '@/market/hubs';
 import { addType, removeType, toggleGroup, type BuybackDraft } from './buybackDraft';
 import { ItemSearchPicker } from './ItemSearchPicker';
@@ -46,48 +45,47 @@ export function BuybackFields({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Fields variant="stacked">
-          <Field label={t('communities.board.buyback.rate')}>
-            <TextInput
-              className="tabular-nums"
-              inputMode="decimal"
-              aria-invalid={!rateValid || undefined}
-              aria-describedby={rateValid ? undefined : rateErrorId}
-              value={draft.rate}
-              onChange={(e) => onChange({ ...draft, rate: e.target.value })}
-            />
-          </Field>
-        </Fields>
-        <Fields variant="stacked">
-          <Field label={t('communities.board.buyback.basis')}>
-            <NativeSelect
-              value={draft.rateBasis}
-              onChange={(e) => onChange({ ...draft, rateBasis: e.target.value as RateBasis })}
-            >
-              <option value="buy">{t('communities.board.buyback.basisBuy')}</option>
-              <option value="sell">{t('communities.board.buyback.basisSell')}</option>
-            </NativeSelect>
-          </Field>
-        </Fields>
-        <Fields variant="stacked">
-          <Field label={t('communities.board.buyback.hub')}>
-            <NativeSelect
-              value={draft.hubId}
-              onChange={(e) => onChange({ ...draft, hubId: e.target.value as BuybackHubId })}
-            >
-              {COMPARED_HUBS.map((hub) => (
-                <option key={hub.id} value={hub.id}>
-                  {hub.systemName}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>
-        </Fields>
-      </div>
-      {!rateValid && (
-        <FieldError id={rateErrorId}>{t('communities.board.buyback.rateInvalid')}</FieldError>
-      )}
+      <section className="space-y-2">
+        <Eyebrow as="h3">{t('communities.board.buyback.payTitle')}</Eyebrow>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+          <span>{t('communities.board.buyback.payLead')}</span>
+          <TextInput
+            className="w-20 tabular-nums"
+            inputMode="decimal"
+            aria-label={t('communities.board.buyback.rate')}
+            aria-invalid={!rateValid || undefined}
+            aria-describedby={rateValid ? undefined : rateErrorId}
+            value={draft.rate}
+            onChange={(e) => onChange({ ...draft, rate: e.target.value })}
+          />
+          <span>{t('communities.board.buyback.payOf')}</span>
+          <NativeSelect
+            className="w-auto"
+            aria-label={t('communities.board.buyback.hub')}
+            value={draft.hubId}
+            onChange={(e) => onChange({ ...draft, hubId: e.target.value as BuybackHubId })}
+          >
+            {COMPARED_HUBS.map((hub) => (
+              <option key={hub.id} value={hub.id}>
+                {hub.systemName}
+              </option>
+            ))}
+          </NativeSelect>
+          <NativeSelect
+            className="w-auto"
+            aria-label={t('communities.board.buyback.basis')}
+            value={draft.rateBasis}
+            onChange={(e) => onChange({ ...draft, rateBasis: e.target.value as RateBasis })}
+          >
+            <option value="buy">{t('communities.board.buyback.basisWordBuy')}</option>
+            <option value="sell">{t('communities.board.buyback.basisWordSell')}</option>
+          </NativeSelect>
+          <span>{t('communities.board.buyback.payTail')}</span>
+        </div>
+        {!rateValid && (
+          <FieldError id={rateErrorId}>{t('communities.board.buyback.rateInvalid')}</FieldError>
+        )}
+      </section>
       {buyers.length > 1 && (
         <Fields variant="stacked">
           <Field label={t('communities.board.buyback.buyer')}>
@@ -111,47 +109,47 @@ export function BuybackFields({
           </Field>
         </Fields>
       )}
-      <fieldset className="space-y-2">
-        <legend className="text-xs text-text-dim">{t('communities.board.buyback.buys')}</legend>
-        <div className="flex flex-wrap gap-x-4 gap-y-2">
+      <section className="space-y-2">
+        <Eyebrow as="h3">{t('communities.board.buyback.buys')}</Eyebrow>
+        <div className="flex flex-wrap gap-2">
           {BUYBACK_GROUP_KEYS.map((group) => (
-            <label key={group} className={cx('flex items-center gap-2', tappableRowClassName)}>
-              <Checkbox
-                checked={draft.groups.includes(group)}
-                onChange={() => onChange(toggleGroup(draft, group))}
-              />
-              {t(`communities.board.buyback.group.${group}`)}
-            </label>
+            <FilterChip
+              key={group}
+              size="md"
+              label={t(`communities.board.buyback.group.${group}`)}
+              selected={draft.groups.includes(group)}
+              onToggle={() => onChange(toggleGroup(draft, group))}
+            />
           ))}
         </div>
-      </fieldset>
-      <ItemSearchPicker
-        catalogue={catalogue}
-        label={t('communities.board.buyback.addLabel')}
-        placeholder={t('communities.board.buyback.addPlaceholder')}
-        resultsLabel={t('communities.board.compose.results')}
-        onPick={(item) => onChange(addType(draft, item))}
-      />
-      {draft.types.length > 0 && (
-        <ul
-          aria-label={t('communities.board.buyback.typesLabel')}
-          className="divide-y divide-line rounded-xs border border-line"
-        >
-          {draft.types.map((type) => (
-            <li key={type.typeId} className="flex items-center gap-2 px-3 py-1.5">
-              <span className="min-w-0 flex-1 truncate">{type.name}</span>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={t('communities.board.compose.removeLine', { name: type.name })}
-                onClick={() => onChange(removeType(draft, type.typeId))}
-              >
-                {t('communities.board.compose.remove')}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
+        <ItemSearchPicker
+          catalogue={catalogue}
+          label={t('communities.board.buyback.addLabel')}
+          placeholder={t('communities.board.buyback.addPlaceholder')}
+          resultsLabel={t('communities.board.compose.results')}
+          onPick={(item) => onChange(addType(draft, item))}
+        />
+        {draft.types.length > 0 && (
+          <ul
+            aria-label={t('communities.board.buyback.typesLabel')}
+            className="divide-y divide-line rounded-xs border border-line"
+          >
+            {draft.types.map((type) => (
+              <li key={type.typeId} className="flex items-center gap-2 px-3 py-1.5">
+                <span className="min-w-0 flex-1 truncate">{type.name}</span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={t('communities.board.compose.removeLine', { name: type.name })}
+                  onClick={() => onChange(removeType(draft, type.typeId))}
+                >
+                  {t('communities.board.compose.remove')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
