@@ -168,8 +168,11 @@ export interface RowDetailModel {
     jumps?: number;
     structureId?: number;
   };
-  link?: { label: string; to: string };
-  secondaryLink?: { label: string; to: string };
+  link?: {
+    label: string;
+    to: string;
+    more?: { menuLabel: string; label: string; to: string };
+  };
 }
 
 export interface TableModel {

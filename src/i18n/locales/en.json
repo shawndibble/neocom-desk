@@ -6439,8 +6439,7 @@
       "rowDetail": {
         "jumps_one": "{{count}} jump away",
         "jumps_other": "{{count}} jumps away",
-        "routeLabel": "Open route safety to {{place}}",
-        "moreActions": "More actions"
+        "routeLabel": "Open route safety to {{place}}"
       },
       "corpSovereignty": {
         "title": "Sovereignty",
@@ -10071,6 +10070,7 @@
       "startSurvey": "Start a Survey here",
       "openSurvey": "Open Survey",
       "startNewSurvey": "Start a new Survey",
+      "moreSurvey": "More Survey options",
       "mining": "Mining",
       "fullyMinedBy": "100% recorded by {{name}} on {{date}}",
       "fullyMined": "Fully mined",

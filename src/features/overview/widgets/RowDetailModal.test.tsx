@@ -5,11 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { RowDetailModal } from './RowDetailModal';
 import type { RowDetailModel } from './data/types';
 
-const base: RowDetailModel = {
-  title: 'Ainsan - Zak loves fifty',
-  facts: [],
-  link: { label: 'Open Survey', to: '/s/abc' },
-};
+const openSurvey = { label: 'Open Survey', to: '/s/abc' };
+const base: RowDetailModel = { title: 'Ainsan - Zak loves fifty', facts: [], link: openSurvey };
 
 function renderModal(detail: RowDetailModel) {
   render(
@@ -24,18 +21,20 @@ describe('RowDetailModal footer', () => {
     renderModal(base);
 
     expect(screen.getByRole('link', { name: 'Open Survey' })).toHaveAttribute('href', '/s/abc');
-    expect(
-      screen.queryByRole('button', { name: 'overview.widgets.rowDetail.moreActions' })
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More Survey options' })).not.toBeInTheDocument();
   });
 
   it('tucks the secondary link into the split button menu', async () => {
-    renderModal({ ...base, secondaryLink: { label: 'Start a new Survey', to: '/survey/new' } });
+    renderModal({
+      ...base,
+      link: {
+        ...openSurvey,
+        more: { menuLabel: 'More Survey options', label: 'Start a new Survey', to: '/survey/new' },
+      },
+    });
 
     expect(screen.queryByRole('link', { name: 'Start a new Survey' })).not.toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole('button', { name: 'overview.widgets.rowDetail.moreActions' })
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'More Survey options' }));
 
     expect(await screen.findByRole('menuitem', { name: 'Start a new Survey' })).toHaveAttribute(
       'href',

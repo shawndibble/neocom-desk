@@ -113,7 +113,6 @@ export function RowDetailModal({
   detail: RowDetailModel | null;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
   const hasActions = detail !== null && (detail.place !== undefined || detail.link !== undefined);
   return (
     <Modal
@@ -131,19 +130,19 @@ export function RowDetailModal({
                   to={detail.link.to}
                   className={buttonClassName({
                     variant: 'primary',
-                    className: detail.secondaryLink ? 'rounded-r-none' : undefined,
+                    className: detail.link.more ? 'rounded-r-none' : undefined,
                   })}
                 >
                   {detail.link.label}
                 </Link>
-                {detail.secondaryLink && (
+                {detail.link.more && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <SplitButtonChevron label={t('overview.widgets.rowDetail.moreActions')} />
+                      <SplitButtonChevron label={detail.link.more.menuLabel} />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="min-w-44">
                       <DropdownMenuItem asChild>
-                        <Link to={detail.secondaryLink.to}>{detail.secondaryLink.label}</Link>
+                        <Link to={detail.link.more.to}>{detail.link.more.label}</Link>
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>

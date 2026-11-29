@@ -200,7 +200,7 @@ function surveyLinks(
   entry: SharedPopEntry,
   fullyMined: boolean,
   t: Translate
-): Pick<RowDetailModel, 'link' | 'secondaryLink'> {
+): Pick<RowDetailModel, 'link'> {
   const { pop } = entry;
   const start = { label: t('calendar.sharedPop.startSurvey'), to: sharedPopStartLink(entry) };
   if (pop.surveyId) {
@@ -208,8 +208,14 @@ function surveyLinks(
     return fullyMined
       ? { link: open }
       : {
-          link: open,
-          secondaryLink: { label: t('calendar.sharedPop.startNewSurvey'), to: start.to },
+          link: {
+            ...open,
+            more: {
+              menuLabel: t('calendar.sharedPop.moreSurvey'),
+              label: t('calendar.sharedPop.startNewSurvey'),
+              to: start.to,
+            },
+          },
         };
   }
   return fullyMined ? {} : { link: start };
