@@ -4582,6 +4582,7 @@
     "skillGateMarkerMany_other": "{{count}} skills short",
     "skillGateTooltipTitle": "No character on this account can install this job",
     "skillGateShortfallRow": "{{skill}} {{have}} → {{need}}",
+    "skillGatePrerequisite": "Prerequisite",
     "skillGateBestOn": "Best on {{character}}",
     "skillGateBestOnTime": "Closest: {{character}} · {{time}} to train",
     "skillGatePlanName": "Industry skills",
