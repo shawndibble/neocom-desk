@@ -840,6 +840,20 @@ describe('Admin removal', () => {
     await waitFor(() => expect(reload).toHaveBeenCalled());
   });
 
+  it('folds Close and Remove into More actions when the admin owns the Request', async () => {
+    const user = userEvent.setup();
+    renderTab([request({ ownerUid: 'char:1', ownerName: 'Me' })], vi.fn(), {}, false, true);
+    await user.click(screen.getByText('Tritanium'));
+    const panel = screen.getByRole('dialog', { name: 'Your request' });
+    expect(within(panel).getByRole('button', { name: 'Extend 30 days' })).toBeInTheDocument();
+    expect(
+      within(panel).queryByRole('button', { name: /Close request|Remove request/ })
+    ).toBeNull();
+    await user.click(within(panel).getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Remove request' }));
+    expect(await screen.findByRole('button', { name: 'Undo' })).toBeInTheDocument();
+  });
+
   it('Undo keeps the Request and writes nothing', async () => {
     const user = userEvent.setup();
     renderTab([request({})], vi.fn(), {}, false, true);

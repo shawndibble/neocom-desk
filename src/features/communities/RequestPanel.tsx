@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { InlineError } from '@/components/ui/InlineError';
 import { useTranslation } from 'react-i18next';
 import { GrantMissingLink } from '@/app/GrantMissingLink';
@@ -7,6 +7,9 @@ import {
   SlideOver,
   NeedsConnection,
   Button,
+  DropdownMenuItem,
+  HeaderMoreMenu,
+  IconButton,
   ToastStack,
   useDeferredCommits,
 } from '@/components/ui';
@@ -24,7 +27,9 @@ import {
   type RequestLine,
   type RequestPledge,
 } from '@/engine/communities/requests';
+import * as Icon from '@/components/ui/icons';
 import { formatAge } from '@/lib/age';
+import { useOnline } from '@/stores/network';
 import { formatIsk } from '@/lib/isk';
 import { itemsSummary, mailSubject } from '@/engine/communities/requestMail';
 import { mailSafe } from '@/lib/mailSafe';
@@ -114,6 +119,8 @@ export function RequestPanel({
   const [mailOutcome, setMailOutcome] = useState<PledgeMailOutcome | null>(null);
   const mailSettled = useRef(false);
   const pendingPledgeRemovals = useDeferredCommits();
+  const online = useOnline();
+  const pledgesHeadingId = useId();
   const pledges = useMemo(
     () => allPledges.filter((p) => !pendingPledgeRemovals.hiddenIds.has(p.uid)),
     [allPledges, pendingPledgeRemovals.hiddenIds]
@@ -204,6 +211,15 @@ export function RequestPanel({
       setBusy(null);
     }
   };
+
+  const canClose = mine && !request.closed;
+  const closeRequest = () =>
+    void run('close', () => setRequestClosed(characterId, communityId, request.id, true));
+  const removeWholeRequest = () =>
+    onRemove({
+      message: t('communities.board.admin.requestRemoved', { name: request.ownerName }),
+      commit: () => removeRequest(characterId, communityId, request.id),
+    });
 
   const requesterId = mine ? null : characterIdForUid(request.ownerUid);
   const items = request.standing
@@ -386,16 +402,18 @@ export function RequestPanel({
           />
         )}
         {isAdmin && pledges.length > 0 && (
-          <section aria-label={t('communities.board.admin.pledgesLabel')} className="space-y-1">
-            <p className="text-xs text-text-dim">{t('communities.board.admin.pledgesLabel')}</p>
+          <section aria-labelledby={pledgesHeadingId} className="space-y-1">
+            <h3 id={pledgesHeadingId} className="text-xs text-text-dim">
+              {t('communities.board.admin.pledgesLabel')}
+            </h3>
             <ul className="divide-y divide-line">
               {pledges.map((pledge) => {
                 const name =
                   memberNames.get(pledge.uid) ?? t('communities.board.admin.unknownPledger');
                 return (
-                  <li key={pledge.uid} className="flex min-h-9 items-center gap-2 py-1.5 text-xs">
+                  <li key={pledge.uid} className="flex min-h-9 items-center gap-2 py-1 text-xs">
                     <span className="min-w-0 flex-1 truncate">{name}</span>
-                    <span className="text-text-dim">
+                    <span className="text-text-dim tabular-nums">
                       {pledge.quote
                         ? t('communities.board.admin.quoteSummary', {
                             price: formatIsk(pledge.quote.total),
@@ -405,10 +423,12 @@ export function RequestPanel({
                           })}
                     </span>
                     <NeedsConnection>
-                      <Button
+                      <IconButton
                         size="sm"
-                        variant="ghost"
-                        aria-label={t('communities.board.admin.removePledgeFor', { name })}
+                        variant="plain"
+                        tone="danger"
+                        icon={<Icon.Close />}
+                        label={t('communities.board.admin.removePledgeFor', { name })}
                         onClick={() =>
                           pendingPledgeRemovals.defer({
                             id: pledge.uid,
@@ -419,9 +439,7 @@ export function RequestPanel({
                             },
                           })
                         }
-                      >
-                        {t('communities.board.admin.removePledge')}
-                      </Button>
+                      />
                     </NeedsConnection>
                   </li>
                 );
@@ -429,29 +447,9 @@ export function RequestPanel({
             </ul>
           </section>
         )}
-        {isAdmin && (
-          <div>
-            <NeedsConnection>
-              <Button
-                size="sm"
-                variant="danger"
-                onClick={() =>
-                  onRemove({
-                    message: t('communities.board.admin.requestRemoved', {
-                      name: request.ownerName,
-                    }),
-                    commit: () => removeRequest(characterId, communityId, request.id),
-                  })
-                }
-              >
-                {t('communities.board.admin.removeRequest')}
-              </Button>
-            </NeedsConnection>
-          </div>
-        )}
-        {mine && (
-          <div className="flex flex-wrap gap-2">
-            {request.closed ? (
+        {(mine || isAdmin) && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+            {mine && request.closed && (
               <NeedsConnection>
                 <Button
                   size="sm"
@@ -465,7 +463,8 @@ export function RequestPanel({
                   {t('communities.board.reopen')}
                 </Button>
               </NeedsConnection>
-            ) : (
+            )}
+            {mine && !request.closed && (
               <>
                 <NeedsConnection>
                   <Button size="sm" onClick={onEdit}>
@@ -487,22 +486,46 @@ export function RequestPanel({
                     </Button>
                   </NeedsConnection>
                 )}
-                <NeedsConnection>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    loading={busy === 'close'}
-                    onClick={() =>
-                      void run('close', () =>
-                        setRequestClosed(characterId, communityId, request.id, true)
-                      )
-                    }
-                  >
-                    {t('communities.board.close')}
-                  </Button>
-                </NeedsConnection>
               </>
             )}
+            <div className="ml-auto flex items-center gap-2">
+              {canClose && isAdmin ? (
+                <HeaderMoreMenu>
+                  <DropdownMenuItem disabled={!online || busy !== null} onSelect={closeRequest}>
+                    {t('communities.board.close')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="text-danger"
+                    disabled={!online}
+                    onSelect={removeWholeRequest}
+                  >
+                    {t('communities.board.admin.removeRequest')}
+                  </DropdownMenuItem>
+                </HeaderMoreMenu>
+              ) : (
+                <>
+                  {canClose && (
+                    <NeedsConnection>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        loading={busy === 'close'}
+                        onClick={closeRequest}
+                      >
+                        {t('communities.board.close')}
+                      </Button>
+                    </NeedsConnection>
+                  )}
+                  {isAdmin && (
+                    <NeedsConnection>
+                      <Button size="sm" variant="danger" onClick={removeWholeRequest}>
+                        {t('communities.board.admin.removeRequest')}
+                      </Button>
+                    </NeedsConnection>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         )}
         {error && <InlineError>{error}</InlineError>}
