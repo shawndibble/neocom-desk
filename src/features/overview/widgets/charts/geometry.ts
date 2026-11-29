@@ -1,4 +1,5 @@
 import { HOUR_MS, DAY_MS } from '@/lib/age';
+import { clampPct } from '@/lib/clampPct';
 
 const MIN_BAR_PERCENT = 3;
 
@@ -122,9 +123,12 @@ export interface GanttBar {
   clippedEnd: boolean;
 }
 
+export function axisPercent(ms: number, axis: Pick<GanttAxis, 'from' | 'to'>): number {
+  return clampPct(((ms - axis.from) / (axis.to - axis.from || 1)) * 100);
+}
+
 export function ganttBar(startMs: number, endMs: number, axis: GanttAxis): GanttBar {
-  const span = axis.to - axis.from || 1;
-  const pct = (ms: number) => Math.min(100, Math.max(0, ((ms - axis.from) / span) * 100));
+  const pct = (ms: number) => axisPercent(ms, axis);
   const left = pct(startMs);
   const width = Math.max(MIN_GANTT_BAR_PERCENT, pct(endMs) - left);
   return {
@@ -136,8 +140,7 @@ export function ganttBar(startMs: number, endMs: number, axis: GanttAxis): Gantt
 }
 
 export function ganttNowPercent(axis: GanttAxis): number {
-  const span = axis.to - axis.from || 1;
-  return Math.min(100, Math.max(0, ((axis.now - axis.from) / span) * 100));
+  return axisPercent(axis.now, axis);
 }
 
 export function linesRuns(

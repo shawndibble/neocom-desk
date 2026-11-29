@@ -340,7 +340,7 @@ const SPECS = {
   eveTime: { category: 'travel', views: N, view: 'number', size: 'S', endpoints: [] },
   comingUp: {
     category: 'messages',
-    views: NT,
+    views: NCT,
     view: 'table',
     size: 'M',
     calendarEvents: true,

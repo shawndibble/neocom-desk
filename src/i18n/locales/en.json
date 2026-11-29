@@ -6325,6 +6325,32 @@
           "item": "What",
           "in": "In",
           "kind": "Type"
+        },
+        "chart": {
+          "today": "Today",
+          "tomorrow": "Tomorrow",
+          "ring": {
+            "elapsed": "Share of its run done",
+            "day": "Fills over its last 24 hours",
+            "summary": {
+              "elapsed": "Next: {{subject}} ({{kind}}), {{percent}}% of its run done.",
+              "day": "Next: {{subject}} ({{kind}}). The ring fills over its last 24 hours and is {{percent}}% full."
+            }
+          },
+          "agenda": {
+            "summary_one": "{{count}} clock coming up, listed by day.",
+            "summary_other": "{{count}} clocks coming up, listed by day."
+          },
+          "timeline": {
+            "now": "Now",
+            "downtime": "Downtime",
+            "more": "+{{count}} more",
+            "moreLanes_one": "+{{count}} more type",
+            "moreLanes_other": "+{{count}} more types",
+            "note": "A bar runs from start to finish. A diamond is a set time.",
+            "summary_one": "{{count}} clock in the next {{days}} days, in {{lanes}} types.",
+            "summary_other": "{{count}} clocks in the next {{days}} days, in {{lanes}} types."
+          }
         }
       },
       "contracts": {

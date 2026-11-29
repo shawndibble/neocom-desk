@@ -13,7 +13,10 @@ import { StackRows } from './StackRows';
 import { Lines } from './Lines';
 import { OmegaCoverage } from './OmegaCoverage';
 import { SurveyVolume } from './SurveyVolume';
-import { donutSize, ganttRows, hbarRows, sparkRows } from './sizing';
+import { Agenda } from './Agenda';
+import { Ring } from './Ring';
+import { Timeline } from './Timeline';
+import { agendaRows, donutSize, ganttRows, hbarRows, RING_SIZE, sparkRows } from './sizing';
 import type { ChartModel } from './types';
 
 function Drawing({ model, size }: { model: ChartModel; size: WidgetSize }) {
@@ -47,6 +50,12 @@ function Drawing({ model, size }: { model: ChartModel; size: WidgetSize }) {
       return <Lines model={model} height={height} />;
     case 'survey':
       return <SurveyVolume summary={model.data} size={size} />;
+    case 'ring':
+      return <Ring model={model} size={RING_SIZE} />;
+    case 'agenda':
+      return <Agenda model={model} maxRows={agendaRows(size)} />;
+    case 'timeline':
+      return <Timeline model={model} />;
   }
 }
 

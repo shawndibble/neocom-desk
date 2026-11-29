@@ -1,4 +1,5 @@
-import type { ChartColor } from './types';
+import type { CharacterBoardItemKind } from '@/engine/character/board';
+import type { ChartColor, ChartTone } from './types';
 
 export const CHART_COLOR: Record<ChartColor, string> = {
   accent: 'var(--color-accent)',
@@ -12,3 +13,11 @@ export const CHART_COLOR: Record<ChartColor, string> = {
   s4: 'var(--color-kind-shared-moon-pop)',
   s5: 'var(--color-kind-order-expiry)',
 };
+
+const kebab = (kind: CharacterBoardItemKind) =>
+  kind.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+
+export const toneColor = (tone: ChartTone): string =>
+  tone in CHART_COLOR
+    ? CHART_COLOR[tone as ChartColor]
+    : `var(--color-kind-${kebab(tone as CharacterBoardItemKind)})`;

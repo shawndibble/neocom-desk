@@ -30,6 +30,7 @@ export interface BoardClockSource {
   subject: string;
   detail: string;
   deadlineMs: number;
+  startMs?: number;
   corporation?: BoardCorporation;
   characterName?: string;
   sharedBy?: BoardCorporation;
@@ -116,6 +117,7 @@ function toItem(
     subject: source.subject,
     detail: source.detail,
     deadlineMs: source.deadlineMs,
+    ...(source.startMs !== undefined ? { startMs: source.startMs } : {}),
     remainingMs,
     response: isCalendarEvent(source) ? source.response : null,
     important: isCalendarEvent(source) ? source.important : false,

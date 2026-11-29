@@ -1,0 +1,105 @@
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/lib/age';
+import { clamp } from './math';
+
+export interface TimeWindow {
+  fromMs: number;
+  toMs: number;
+}
+
+export interface TimelineSpan {
+  key: string;
+  label: string;
+  atMs: number;
+  startMs?: number;
+}
+
+export interface PlacedSpan extends TimelineSpan {
+  row: number;
+}
+
+export interface PackedLane<K> {
+  key: K;
+  marks: PlacedSpan[];
+  rows: number;
+  hidden: number;
+}
+
+const MOMENT_SHARE = 0.02;
+const DOWNTIME_START_MS = 11 * HOUR_MS;
+const DOWNTIME_LENGTH_MS = 15 * MINUTE_MS;
+
+type Timing = Pick<TimelineSpan, 'atMs' | 'startMs'>;
+
+const startOf = (span: Timing) =>
+  span.startMs !== undefined && span.startMs < span.atMs ? span.startMs : undefined;
+
+const inWindow = (span: Timing, window: TimeWindow) =>
+  span.atMs >= window.fromMs && (startOf(span) ?? span.atMs) <= window.toMs;
+
+export function packLanes<K>(
+  groups: ReadonlyMap<K, readonly TimelineSpan[]>,
+  window: TimeWindow,
+  maxRows = Infinity
+): PackedLane<K>[] {
+  const room = (window.toMs - window.fromMs) * MOMENT_SHARE;
+  const extent = (span: TimelineSpan) => {
+    const start = startOf(span);
+    return start === undefined
+      ? { from: span.atMs - room / 2, to: span.atMs + room / 2 }
+      : { from: start, to: span.atMs };
+  };
+  const lanes: PackedLane<K>[] = [];
+  for (const [key, spans] of groups) {
+    const rows: { from: number; to: number }[][] = [];
+    const marks: PlacedSpan[] = [];
+    let hidden = 0;
+    const shown = spans.filter((span) => inWindow(span, window)).sort((a, b) => a.atMs - b.atMs);
+    for (const span of shown) {
+      const own = extent(span);
+      const free = rows.findIndex((row) => row.every((o) => o.to <= own.from || o.from >= own.to));
+      const row = free === -1 ? rows.length : free;
+      if (row >= maxRows) {
+        hidden += 1;
+        continue;
+      }
+      (rows[row] ??= []).push(own);
+      const start = startOf(span);
+      marks.push({
+        key: span.key,
+        label: span.label,
+        atMs: span.atMs,
+        ...(start === undefined ? {} : { startMs: start }),
+        row,
+      });
+    }
+    if (marks.length > 0) lanes.push({ key, marks, rows: rows.length, hidden });
+  }
+  return lanes.sort((a, b) => a.marks[0]!.atMs - b.marks[0]!.atMs);
+}
+
+export function downtimeWindows(window: TimeWindow): TimeWindow[] {
+  const windows: TimeWindow[] = [];
+  const firstDay = window.fromMs - (((window.fromMs % DAY_MS) + DAY_MS) % DAY_MS);
+  for (let day = firstDay; day <= window.toMs; day += DAY_MS) {
+    const fromMs = day + DOWNTIME_START_MS;
+    const toMs = fromMs + DOWNTIME_LENGTH_MS;
+    if (toMs > window.fromMs && fromMs < window.toMs) windows.push({ fromMs, toMs });
+  }
+  return windows;
+}
+
+export interface SpanProgress {
+  fraction: number;
+  basis: 'elapsed' | 'day';
+}
+
+export function spanProgress(span: Timing, nowMs: number): SpanProgress {
+  const start = startOf(span);
+  if (start !== undefined) {
+    return {
+      fraction: clamp((nowMs - start) / (span.atMs - start), 0, 1),
+      basis: 'elapsed',
+    };
+  }
+  return { fraction: clamp(1 - (span.atMs - nowMs) / DAY_MS, 0, 1), basis: 'day' };
+}

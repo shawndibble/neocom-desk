@@ -181,6 +181,11 @@ through the shared `ChartHover` bubble (`ChartTip` titles and rows on the model)
 The drawing is aria-hidden and takes no focus, so the summary and Table view
 stay the keyboard and screen-reader route. Small Net worth is a single stacked bar with its legend, so it has no hover.
 
+Per-size charts: a kind may give `KindView.charts` a chart per size, so a bigger
+widget shows a wider slice of the same question instead of the small chart
+stretched (decision `20261129-173218`). A Full widget on a phone draws its Large
+chart. A timeline (`isWide`) drops the table beside it at Large and Full.
+
 ### Alerts (global)
 - **Bell** in every page header (replaces the Alerts link): badge = unread
   count; badge is **red only when an unacknowledged danger Alert exists**, else
@@ -353,7 +358,7 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | structures | Table | M | Number, Chart, Table |
 | moonChunks | Table | M | Number, Table |
 | incursions | Table | S | Number, Table |
-| comingUp | Table | M | Number, Table |
+| comingUp | Table | M | Number, Chart (ring S, agenda M, timeline L/Full), Table |
 | contracts | Table | M | Number, Table |
 | mail | Table | M | Number, Table |
 
