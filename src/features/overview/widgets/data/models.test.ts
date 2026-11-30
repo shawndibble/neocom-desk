@@ -1,7 +1,16 @@
 import { HOUR_MS } from '@/lib/age';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { resolveWidget } from '../state';
-import { buildView, feedsFor, feedsOf, allKindIds, ensureBuilders } from './models';
+import {
+  buildView,
+  feedsFor,
+  feedsOf,
+  allKindIds,
+  ensureBuilders,
+  registerKindDefs,
+  viewFeedsOf,
+} from './models';
+import { CORP_DEFS } from './corpModels';
 import type { BuildContext, FeedState, Feeds } from './types';
 
 beforeAll(() => ensureBuilders(allKindIds()));
@@ -25,6 +34,28 @@ const ok = <T>(data: T): FeedState<T> => ({ data, error: false, loading: false }
 const stateOf = (view: ReturnType<typeof buildView>) => resolveWidget(view.status).state;
 
 describe('feedsFor', () => {
+  it('reads a kind’s chart-only feeds just for a chart at the sizes that draw them', () => {
+    registerKindDefs(CORP_DEFS);
+    const kills = (view: 'number' | 'chart', size: 'S' | 'M') => ({
+      kind: 'corpKills',
+      view,
+      size,
+    });
+    expect(feedsFor([kills('number', 'M')])).toEqual(['corpKills']);
+    expect(feedsFor([kills('chart', 'S')])).toEqual(['corpKills']);
+    expect(feedsFor([kills('chart', 'M')])).toEqual(['corpKills', 'corpKillmails']);
+    expect(feedsFor([{ kind: 'corpKills', view: 'chart', size: 'L', scope: 'all' }])).toEqual([
+      'corpKillsAll',
+      'corpKillmailsAll',
+    ]);
+    expect(feedsFor([{ kind: 'corpMining', view: 'chart', size: 'S' }])).toEqual([
+      'corpMining',
+      'corpMiningPrices',
+    ]);
+    expect(feedsFor([{ kind: 'corpMining', view: 'table', size: 'M' }])).toEqual(['corpMining']);
+    expect(viewFeedsOf('corpKills')).toEqual(['corpKills', 'corpKillmails']);
+  });
+
   it('lists each feed once, for only the kinds given', () => {
     expect(feedsFor(['training', 'sp', 'wallet']).sort()).toEqual(
       ['accelerator', 'journal', 'skills', 'spExtras', 'wallet'].sort()

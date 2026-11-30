@@ -5,7 +5,7 @@ import type { MemberActivity } from '@/engine/corp/members';
 import type { WidgetRange } from '../layout';
 import { corpInactive, corpMembers, corpMining } from './corpPeopleModels';
 import { CORP_DEFS } from './corpModels';
-import type { CorpMembersFeed, CorpMiningFeed } from './corpFeeds';
+import type { CorpMembersFeed, CorpMiningFeed, CorpMiningPricesFeed } from './corpFeeds';
 import type { BuildContext, FeedState, Feeds } from './types';
 
 const t = (key: string, options?: Record<string, unknown>) =>
@@ -380,8 +380,25 @@ describe('corpMining', () => {
 });
 
 describe('corpMining per-size charts', () => {
-  const priced = (over: Partial<CorpMiningFeed> = {}) =>
-    miningFeed({
+  const prices = (over: Partial<CorpMiningPricesFeed> = {}) =>
+    ok<CorpMiningPricesFeed>({
+      readable: true,
+      needsReauth: false,
+      fetchedAt: new Date(NOW),
+      fromCache: false,
+      unitPrices: new Map([
+        [10, 100],
+        [11, 2000],
+      ]),
+      hub: 'Amarr',
+      failed: false,
+      ...over,
+    });
+  const priced = (
+    over: Partial<CorpMiningFeed> = {},
+    pricing: Feeds['corpMiningPrices'] = prices()
+  ): Feeds => ({
+    ...miningFeed({
       rows: [row(1, 10, 1, 100), row(2, 10, 2, 50), row(2, 11, 2, 10), row(1, 12, 0, 5)],
       typeNames: new Map([
         [10, 'Zeolites'],
@@ -392,19 +409,16 @@ describe('corpMining per-size charts', () => {
         [1, 'Ann'],
         [2, 'Bea'],
       ]),
-      unitPrices: new Map([
-        [10, 100],
-        [11, 2000],
-      ]),
-      priceHub: 'Jita',
       ...over,
-    });
+    }),
+    corpMiningPrices: pricing,
+  });
 
   it('draws ISK mined per day at Small, oldest first, saying where it is priced', () => {
     const small = corpMining(priced(), ctx(7)).charts?.S;
     if (small?.kind !== 'area') throw new Error('area');
     expect(small.values).toEqual([0, 0, 0, 0, 25000, 10000, 0]);
-    expect(small.note).toContain('overview.widgets.corpMining.chart.priced{"hub":"Jita"}');
+    expect(small.note).toContain('overview.widgets.corpMining.chart.priced{"hub":"Amarr"}');
     expect(small.note).toContain('overview.widgets.corpMining.chart.unpriced{"count":1}');
   });
 
@@ -450,8 +464,24 @@ describe('corpMining per-size charts', () => {
     expect(view.chartTables?.F?.columns.map((c) => c.key)).not.toContain('miner');
   });
 
+  it('draws the units headline and Table while prices load, then the ISK charts', () => {
+    const loading = corpMining(priced({}, { loading: true, error: false, data: null }), ctx(7));
+    expect(loading.number.value).toBe('165');
+    expect(loading.table?.rows).toHaveLength(2);
+    expect(loading.charts).toBeUndefined();
+    expect(loading.chart?.kind).toBe('hbars');
+  });
+
+  it('tells a failed price read from no prices', () => {
+    const failed = corpMining(priced({}, prices({ unitPrices: null, failed: true })), ctx(7));
+    expect(failed.charts).toBeUndefined();
+    expect(failed.chart?.note).toContain('overview.widgets.corpMining.chart.pricesFailed');
+    const none = corpMining(priced({}, prices({ unitPrices: null })), ctx(7));
+    expect(none.chart?.note).not.toContain('pricesFailed');
+  });
+
   it('draws no per-size charts without prices or with nothing mined', () => {
-    expect(corpMining(priced({ unitPrices: undefined }), ctx(7)).charts).toBeUndefined();
+    expect(corpMining(priced({}, prices({ unitPrices: null })), ctx(7)).charts).toBeUndefined();
     expect(corpMining(priced({ rows: [] }), ctx(7)).charts).toBeUndefined();
   });
 });

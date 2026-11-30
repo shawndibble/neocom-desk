@@ -11,8 +11,10 @@ import { corpJobs } from './data/corpClockModels';
 import type {
   CorpFeedBase,
   CorpJobsFeed,
+  CorpKillmailsFeed,
   CorpKillsFeed,
   CorpMiningFeed,
+  CorpMiningPricesFeed,
   CorpSovereigntyFeed,
 } from './data/corpFeeds';
 import { corpKills } from './data/corpOpsModels';
@@ -136,8 +138,13 @@ const MINING: CorpMiningFeed = {
   truncated: false,
   typeNames: new Map(ORES.map(([id, name]) => [id, name])),
   minerNames: new Map(MINERS),
+};
+
+const MINING_PRICES: CorpMiningPricesFeed = {
+  ...BASE,
   unitPrices: new Map(ORES.map(([id, , price]) => [id, price])),
-  priceHub: 'Jita',
+  hub: 'Amarr',
+  failed: false,
 };
 
 const SHIPS = [626, 22456, 11993, 12034];
@@ -182,6 +189,12 @@ const KILLS: CorpKillsFeed = {
   ...BASE,
   corporationId: 98000001,
   stats: STATS,
+  failed: null,
+};
+
+const KILLMAILS: CorpKillmailsFeed = {
+  ...BASE,
+  corporationId: 98000001,
   failed: null,
   killmails: {
     entries: killmails(),
@@ -232,7 +245,9 @@ const SOVEREIGNTY: CorpSovereigntyFeed = {
 const FEEDS: Feeds = {
   corpJobs: ok(JOBS),
   corpMining: ok(MINING),
+  corpMiningPrices: ok(MINING_PRICES),
   corpKills: ok(KILLS),
+  corpKillmails: ok(KILLMAILS),
   corpSovereignty: ok(SOVEREIGNTY),
 };
 const BUILDERS = { corpJobs, corpMining, corpKills, corpSovereignty };

@@ -5530,6 +5530,8 @@
           "elsewhere": "In space / other",
           "summary": "Asset value by station: {{stations}}.",
           "topShare": "{{place}} holds {{share}}% of the value.",
+          "onePlace": "All the value sits at {{place}}: {{value}}.",
+          "partial": "Covers only the assets that were read.",
           "rest_one": "Rest ({{count}})",
           "rest_other": "Rest ({{count}})",
           "col": {
@@ -7193,6 +7195,7 @@
           "note": "Share of units mined, last {{count}} days",
           "daily": "ISK mined per day at your refineries, last {{count}} days",
           "priced": "(valued at today’s {{hub}} price)",
+          "pricesFailed": "Prices could not be read, so the ledger is shown in units.",
           "unpriced_one": "({{count}} ore has no price and is left out)",
           "unpriced_other": "({{count}} ores have no price and are left out)",
           "summary": "{{total}} mined at your refineries over the last {{count}} days, {{average}} a day on average."
@@ -7221,7 +7224,8 @@
         "summary": "{{kills}} kills, {{losses}} losses, {{efficiency}} ISK efficiency, all time.",
         "chart": {
           "unread_one": "{{count}} corporation’s killmails could not be read and are not counted.",
-          "unread_other": "{{count}} corporations’ killmails could not be read and are not counted."
+          "unread_other": "{{count}} corporations’ killmails could not be read and are not counted.",
+          "failed": "zKillboard’s killmail lists could not be read."
         }
       },
       "corpContracts": {

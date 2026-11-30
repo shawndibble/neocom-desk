@@ -10,7 +10,7 @@ import { KIND_SHAPES } from './kindShapes';
 import type { BuildContext, FeedId, Feeds, KindView } from './types';
 import { settingsContext, type ViewSettings } from './viewSettings';
 import type { EsiEndpointId } from '@/esi/registry';
-import { getKind } from '../kinds';
+import { getKind, type WidgetSize, type WidgetView } from '../kinds';
 import type { WidgetScope } from '../layout';
 
 const loadOverviewBuilders = () => import('./overviewBuilders').then((m) => m.OVERVIEW_BUILDERS);
@@ -64,15 +64,46 @@ export function feedsOf(
 
 export const kindHasAllFeeds = (kind: string): boolean => KINDS[kind]?.allFeeds !== undefined;
 
-export type FeedReader = string | ({ kind: string; scope?: WidgetScope } & ViewSettings);
+function chartFeedsOf(kind: string, scopeAll: boolean): readonly FeedId[] {
+  const chart = KINDS[kind]?.chartFeeds;
+  if (!chart) return [];
+  return scopeAll && chart.allFeeds ? chart.allFeeds : chart.feeds;
+}
+
+export function viewFeedsOf(
+  kind: string,
+  settings?: ViewSettings,
+  scopeAll = false
+): readonly FeedId[] | undefined {
+  const feeds = feedsOf(kind, settings, scopeAll);
+  const chart = chartFeedsOf(kind, scopeAll);
+  return feeds && chart.length > 0 ? [...feeds, ...chart] : feeds;
+}
+
+export type FeedReader =
+  | string
+  | ({ kind: string; scope?: WidgetScope; view?: WidgetView; size?: WidgetSize } & ViewSettings);
+
+const drawsChartFeeds = (reader: Exclude<FeedReader, string>): boolean => {
+  const sizes = KINDS[reader.kind]?.chartFeeds?.sizes;
+  return (
+    sizes !== undefined &&
+    reader.view === 'chart' &&
+    (reader.size === undefined || sizes.includes(reader.size))
+  );
+};
 
 export function feedsFor(readers: readonly FeedReader[]): FeedId[] {
   const out = new Set<FeedId>();
   for (const reader of readers) {
-    const feeds =
-      typeof reader === 'string'
-        ? feedsOf(reader)
-        : feedsOf(reader.kind, reader, reader.scope !== undefined && reader.scope !== 'header');
+    if (typeof reader === 'string') {
+      for (const feed of feedsOf(reader) ?? []) out.add(feed);
+      continue;
+    }
+    const scopeAll = reader.scope !== undefined && reader.scope !== 'header';
+    const feeds = drawsChartFeeds(reader)
+      ? viewFeedsOf(reader.kind, reader, scopeAll)
+      : feedsOf(reader.kind, reader, scopeAll);
     for (const feed of feeds ?? []) out.add(feed);
   }
   return [...out];

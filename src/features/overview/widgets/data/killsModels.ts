@@ -191,7 +191,7 @@ export function killmailTable(
             ? { systemId: entry.systemId, name: systemName(entry.systemId) }
             : undefined,
       };
-      return { key: String(entry.killmailId), cells, detail };
+      return { key: `${entry.killmailId}:${entry.side}`, cells, detail };
     }),
   };
 }

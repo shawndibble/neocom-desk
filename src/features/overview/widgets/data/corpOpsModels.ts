@@ -14,7 +14,7 @@ import { killmailTable, nameIn } from './killsModels';
 import { topShipsTable } from './killsShips';
 import { corpCell } from './cellKit';
 import { corpReads, flagPartlyFailed, oldestRead } from './corpAcrossKit';
-import type { CorpKillmails, CorpKillsFeed } from './corpFeeds';
+import type { CorpKillmails, CorpKillmailsFeed, CorpKillsFeed } from './corpFeeds';
 import type { BuildContext, Feeds, FeedState, KindView, TableModel } from './types';
 
 const K = 'overview.widgets.corpKills';
@@ -55,11 +55,6 @@ function killsTable(rows: readonly KillsRow[], t: Translate): TableModel {
   };
 }
 
-interface ChartRead {
-  stats: PilotStats | null;
-  killmails?: CorpKillmails | null;
-}
-
 function windowed(loaded: readonly CorpKillmails[], since: number, now: number) {
   const seen = new Set<string>();
   const entries = loaded
@@ -78,22 +73,50 @@ function windowed(loaded: readonly CorpKillmails[], since: number, now: number) 
   return { entries, names };
 }
 
+type MailsOf = (corporationId: number | null) => CorpKillmailsFeed | undefined;
+
+function mailsLookup(feeds: Feeds, scopeAll: boolean): MailsOf {
+  if (!scopeAll) {
+    const own = feeds.corpKillmails?.data ?? undefined;
+    return (corporationId) => (own && own.corporationId === corporationId ? own : undefined);
+  }
+  const byCorporation = new Map(
+    (feeds.corpKillmailsAll?.data?.corporations ?? []).map((read) => [
+      read.corporationId,
+      read.feed,
+    ])
+  );
+  return (corporationId) => (corporationId === null ? undefined : byCorporation.get(corporationId));
+}
+
+interface ChartRead {
+  stats: PilotStats | null;
+  mails: CorpKillmailsFeed | undefined;
+}
+
 function corpKillsCharts(
   reads: readonly ChartRead[],
   { t, now }: Pick<BuildContext, 't' | 'now'>
 ): Pick<KindView, 'charts' | 'chartTables'> {
   const answered = reads.flatMap((read) => (read.stats ? [read.stats] : []));
-  const ring = iskEfficiencyRing(
-    t,
-    sum(answered.map((stats) => stats.iskDestroyed)),
-    sum(answered.map((stats) => stats.iskLost)),
-    t(`${K}.allTime`)
-  );
-  const loaded = reads.flatMap((read) => (read.killmails ? [read.killmails] : []));
+  const killed = sum(answered.map((stats) => stats.iskDestroyed));
+  const lost = sum(answered.map((stats) => stats.iskLost));
+  const ring = iskEfficiencyRing(t, killed, lost, t(`${K}.allTime`));
+  const loaded = reads.flatMap((read) => (read.mails?.killmails ? [read.mails.killmails] : []));
+  const unread = reads.filter((read) => read.mails?.failed != null).length;
   const days = rangeDates(`${CHART_DAYS}d`, eveToday(new Date(now)));
   const since = Date.parse(`${days[0]}T00:00:00Z`);
   const { entries, names } = windowed(loaded, since, now);
-  if (entries.length === 0) return { charts: sizeLadder({ S: ring }) };
+  if (entries.length === 0) {
+    if (unread === 0) return { charts: sizeLadder({ S: ring }) };
+    const failedRing = iskEfficiencyRing(
+      t,
+      killed,
+      lost,
+      joinNotes(t(`${K}.allTime`), t(`${K}.chart.failed`))
+    );
+    return { charts: sizeLadder({ S: ring, M: failedRing, L: failedRing, F: failedRing }) };
+  }
 
   const reaches = loaded.flatMap((read) =>
     read.reachesBackTo === null ? [] : [read.reachesBackTo]
@@ -103,7 +126,6 @@ function corpKillsCharts(
     reachesBackTo !== null && reachesBackTo > since
       ? Math.max(1, Math.ceil((now - reachesBackTo) / DAY_MS))
       : null;
-  const unread = reads.length - loaded.length;
   const ships = topShipsTable(t, entries, nameIn(names.typeNames));
   const listed = killmailTable(t, now, entries.slice(0, LISTED_KILLMAILS), names);
   const charts = killsCharts({
@@ -125,7 +147,8 @@ function corpKillsCharts(
 
 function killsAcross(feeds: Feeds, ctx: Pick<BuildContext, 't' | 'now'>): KindView {
   const { t } = ctx;
-  const across = corpReads(feeds.corpKillsAll, null, t, (feed) => killsOne(feed, ctx));
+  const mailsOf = mailsLookup(feeds, true);
+  const across = corpReads(feeds.corpKillsAll, null, t, (feed) => killsOne(feed, mailsOf, ctx));
   if ('view' in across) return across.view;
   const { reads, data } = across;
   const answered = reads.flatMap(({ feed }) => (feed.stats ? [feed.stats] : []));
@@ -164,7 +187,10 @@ function killsAcross(feeds: Feeds, ctx: Pick<BuildContext, 't' | 'now'>): KindVi
         efficiency,
       }),
       ...corpKillsCharts(
-        reads.map(({ feed }) => feed),
+        reads.map(({ corporationId, feed }) => ({
+          stats: feed.stats,
+          mails: mailsOf(corporationId),
+        })),
         ctx
       ),
     },
@@ -173,10 +199,13 @@ function killsAcross(feeds: Feeds, ctx: Pick<BuildContext, 't' | 'now'>): KindVi
 }
 
 export const corpKills: Builder = (feeds, ctx) =>
-  ctx.scopeAll ? killsAcross(feeds, ctx) : killsOne(feeds.corpKills, ctx);
+  ctx.scopeAll
+    ? killsAcross(feeds, ctx)
+    : killsOne(feeds.corpKills, mailsLookup(feeds, false), ctx);
 
 function killsOne(
   feed: FeedState<CorpKillsFeed> | undefined,
+  mailsOf: MailsOf,
   ctx: Pick<BuildContext, 't' | 'now'>
 ): KindView {
   const { t } = ctx;
@@ -222,6 +251,6 @@ function killsOne(
       losses: formatNumber(losses),
       efficiency,
     }),
-    ...corpKillsCharts([data], ctx),
+    ...corpKillsCharts([{ stats: data.stats, mails: mailsOf(data.corporationId) }], ctx),
   };
 }
