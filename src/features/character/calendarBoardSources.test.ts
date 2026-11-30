@@ -85,6 +85,15 @@ describe('toSkillTrainingSources', () => {
     );
     expect(sources.map((source) => source.id)).toEqual(['0', '1']);
   });
+
+  it('carries the start of the level so a timeline can draw it as a bar', () => {
+    expect(toSkillTrainingSources([entry()], name)[0].startMs).toBe(
+      Date.parse('2026-09-01T00:00:00Z')
+    );
+    expect(toSkillTrainingSources([entry({ start_date: undefined })], name)[0]).not.toHaveProperty(
+      'startMs'
+    );
+  });
 });
 
 describe('toIndustryJobSources', () => {
@@ -131,6 +140,10 @@ describe('toIndustryJobSources', () => {
     expect(toIndustryJobSources([job({ status: 'active' })], name, AFTER_END)[0].detail).toBe('');
   });
 
+  it('carries the job start', () => {
+    expect(toIndustryJobSources([job()], name, BEFORE_END)[0].startMs).toBe(BEFORE_END);
+  });
+
   it('keeps the status as detail while the job is still running', () => {
     expect(toIndustryJobSources([job({ status: 'active' })], name, BEFORE_END)[0].detail).toBe(
       'active'
@@ -153,6 +166,13 @@ describe('toPlanetExtractionSources', () => {
     const [source] = toPlanetExtractionSources([{ planetName: 'Pochven IV', pins: [pin()] }]);
     expect(source).toMatchObject({ id: '7', subject: 'Pochven IV' });
     expect(source.deadlineMs).toBe(Date.parse('2026-09-08T02:00:00Z'));
+  });
+
+  it('starts the program at the extractor install time', () => {
+    const [source] = toPlanetExtractionSources([
+      { planetName: 'Pochven IV', pins: [pin({ install_time: ISO('2026-09-05T02:00:00Z') })] },
+    ]);
+    expect(source.startMs).toBe(Date.parse('2026-09-05T02:00:00Z'));
   });
 
   it('ignores pins that are not extractors', () => {

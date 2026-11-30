@@ -1,7 +1,22 @@
 import type { WidgetSize } from '../kinds';
+import type { KindView } from '../data/types';
+import type { ChartModel } from './types';
 
 export const hbarRows = (size: WidgetSize): number => (size === 'S' ? 3 : 6);
 export const sparkRows = (size: WidgetSize): number => (size === 'S' ? 2 : 4);
 export const donutSize = (size: WidgetSize): number => (size === 'S' ? 72 : 96);
 export const ganttRows = (size: WidgetSize): number =>
   size === 'S' ? 3 : size === 'M' ? 5 : size === 'L' ? 8 : 10;
+export const agendaRows = (size: WidgetSize): number =>
+  size === 'S' ? 3 : size === 'M' ? 6 : size === 'L' ? 8 : 10;
+export const RING_SIZE = 64;
+
+const WIDE_KINDS: ReadonlySet<ChartModel['kind']> = new Set(['timeline']);
+
+export const isWide = (model: ChartModel): boolean => WIDE_KINDS.has(model.kind);
+
+export const chartFor = (
+  view: Pick<KindView, 'chart' | 'charts'>,
+  size: WidgetSize,
+  phone: boolean
+): ChartModel | undefined => view.charts?.[phone && size === 'F' ? 'L' : size] ?? view.chart;

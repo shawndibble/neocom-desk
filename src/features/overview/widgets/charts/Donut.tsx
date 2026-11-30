@@ -1,5 +1,5 @@
 import { donutSegments } from './geometry';
-import { CHART_COLOR } from './palette';
+import { toneColor } from './palette';
 import type { DonutChartModel } from './types';
 
 export function Donut({
@@ -38,7 +38,7 @@ export function Donut({
                 r="15.9155"
                 fill="none"
                 strokeWidth="5"
-                stroke={CHART_COLOR[part.color]}
+                stroke={toneColor(part.color)}
                 strokeDasharray={`${segment.dash.toFixed(2)} ${segment.gap.toFixed(2)}`}
                 strokeDashoffset={segment.offset.toFixed(2)}
               />
@@ -60,7 +60,7 @@ export function Donut({
             <li key={part.key} className="flex items-center gap-1.5">
               <i
                 className="inline-block size-2 flex-none rounded-[1px]"
-                style={{ backgroundColor: CHART_COLOR[part.color] }}
+                style={{ backgroundColor: toneColor(part.color) }}
               />
               <span className="min-w-0 truncate">
                 {part.label} <span className="tabular-nums">{part.value}</span>

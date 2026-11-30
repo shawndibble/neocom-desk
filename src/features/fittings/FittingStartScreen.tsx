@@ -227,8 +227,8 @@ export function FittingStartScreen({
 
   function open(row: LibraryRow) {
     if (row.source === 'saved') workspace.openSaved(row.record);
-    else if (row.source === 'shared') void workspace.loadFromInput(row.shared.code);
-    else if (row.source === 'doctrine') void workspace.loadFromInput(row.code);
+    else if (row.source === 'shared') workspace.openCode({ name: row.name, code: row.shared.code });
+    else if (row.source === 'doctrine') workspace.openCode({ name: row.name, code: row.code });
     else if (row.source === 'active')
       void workspace.openLoaded({
         kind: 'fitting',

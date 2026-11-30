@@ -269,9 +269,19 @@ describe('Request panel', () => {
     expect(within(panel).queryByRole('button', { name: /Extend|Close request/ })).toBeNull();
   });
 
+  it('offers Extend only in the last week', async () => {
+    const user = userEvent.setup();
+    renderTab([request({ ownerUid: 'char:1', ownerName: 'Me' })]);
+    await user.click(screen.getByText('Tritanium'));
+    const panel = screen.getByRole('dialog', { name: 'Your request' });
+    expect(within(panel).queryByRole('button', { name: 'Extend 30 days' })).toBeNull();
+  });
+
   it('lets the requester extend and close, then asks for a refetch', async () => {
     const user = userEvent.setup();
-    const reload = renderTab([request({ ownerUid: 'char:1', ownerName: 'Me' })]);
+    const reload = renderTab([
+      request({ ownerUid: 'char:1', ownerName: 'Me', expiresAt: NOW + 3 * DAY_MS }),
+    ]);
     await user.click(screen.getByText('Tritanium'));
     await user.click(screen.getByRole('button', { name: 'Extend 30 days' }));
     expect(store.extendRequest).toHaveBeenCalledWith(1, 'c1', 'r1');
@@ -295,7 +305,7 @@ describe('Request panel', () => {
     await user.click(screen.getByText('Tritanium'));
     await user.click(screen.getByRole('button', { name: 'Edit' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit request' });
-    expect(within(dialog).getByLabelText(/^Location/)).toHaveValue('Efa');
+    expect(within(dialog).getByLabelText(/^Deliver to/)).toHaveValue('Efa');
     expect(
       within(dialog)
         .getAllByText(/Members have Pledged on this Request/)
@@ -332,7 +342,7 @@ describe('Request panel', () => {
 });
 
 async function postFromDialog(user: ReturnType<typeof userEvent.setup>) {
-  const post = screen.getByRole('button', { name: 'Post request' });
+  const post = screen.getByRole('button', { name: /^Post request/ });
   await waitFor(() => expect(post).toBeEnabled());
   await user.click(post);
 }
@@ -342,12 +352,13 @@ describe('New request dialog', () => {
     const user = userEvent.setup();
     const reload = renderTab([]);
     await user.click(screen.getByRole('button', { name: 'New request' }));
-    await user.type(await screen.findByLabelText(/^Location/), 'Efa');
-    await user.type(screen.getByLabelText(/^Terms/), '90% JBV');
+    await user.type(await screen.findByLabelText(/^Deliver to/), 'Efa');
+    await user.type(screen.getByLabelText(/^Note to members/), '90% JBV');
+    await user.click(await screen.findByRole('button', { name: 'Paste list' }));
     await user.click(screen.getByLabelText(/Paste a list/));
     await user.paste('Tritanium\t1,000\nPyerite 50\nMystery Thing 3');
     expect(await screen.findByLabelText('Tritanium quantity')).toHaveValue('1000');
-    expect(screen.getByText(/1 line wasn't recognised.*Mystery Thing/)).toBeInTheDocument();
+    expect(screen.getByText(/1 item wasn't recognised.*Mystery Thing/)).toBeInTheDocument();
     const quantity = screen.getByLabelText('Pyerite quantity');
     await user.clear(quantity);
     await user.type(quantity, '75');
@@ -366,7 +377,7 @@ describe('New request dialog', () => {
     const user = userEvent.setup();
     renderTab([]);
     await user.click(screen.getByRole('button', { name: 'New request' }));
-    const field = await screen.findByLabelText(/^Location/);
+    const field = await screen.findByLabelText(/^Deliver to/);
     await user.type(field, 'my hangar');
     expect(screen.getByText(/Not a system or region/)).toBeInTheDocument();
     await user.clear(field);
@@ -381,7 +392,7 @@ describe('New request dialog', () => {
     const user = userEvent.setup();
     renderTab([]);
     await user.click(screen.getByRole('button', { name: 'New request' }));
-    const field = await screen.findByRole('combobox', { name: /^Location/ });
+    const field = await screen.findByRole('combobox', { name: /^Deliver to/ });
     await user.type(field, 'badi');
     await screen.findByRole('option', { name: 'Badivefi, Khanid' });
     await user.keyboard('{Enter}');
@@ -404,20 +415,65 @@ describe('New request dialog', () => {
     ]);
   });
 
+  it('hides the preferred specs for an Original and posts it as one', async () => {
+    const user = userEvent.setup();
+    renderTab([]);
+    await user.click(screen.getByRole('button', { name: 'New request' }));
+    await user.type(await screen.findByRole('combobox', { name: 'Add an item' }), 'ishtar');
+    await user.click(await screen.findByRole('option', { name: 'Ishtar Blueprint' }));
+    expect(screen.getByLabelText('Runs')).toBeInTheDocument();
+    const kind = screen.getByRole('group', { name: 'Ishtar Blueprint: copy or original' });
+    await user.click(within(kind).getByRole('button', { name: 'Original' }));
+    expect(screen.queryByLabelText('Runs')).not.toBeInTheDocument();
+    await postFromDialog(user);
+    expect(store.postRequest.mock.calls[0][2].lines).toEqual([
+      { typeId: 99, name: 'Ishtar Blueprint', quantity: 1, kind: 'bpo' },
+    ]);
+  });
+
+  it('counts the items on the post button and swaps the form for a buyback', async () => {
+    const user = userEvent.setup();
+    renderTab([]);
+    await user.click(screen.getByRole('button', { name: 'New request' }));
+    expect(await screen.findByRole('button', { name: 'Post request' })).toBeInTheDocument();
+    await user.type(screen.getByRole('combobox', { name: 'Add an item' }), 'ishtar');
+    await user.click(await screen.findByRole('option', { name: 'Ishtar Blueprint' }));
+    expect(screen.getByRole('button', { name: 'Post request (1 item)' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Buyback at a rate' }));
+    expect(screen.getByLabelText('Rate (%)')).toHaveValue('90');
+    expect(screen.queryByLabelText('Ishtar Blueprint quantity')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Post buyback' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /Tell me when/ })).not.toBeInTheDocument();
+  });
+
+  it('collapses the paste box again after a list was pasted', async () => {
+    const user = userEvent.setup();
+    renderTab([]);
+    await user.click(screen.getByRole('button', { name: 'New request' }));
+    const toggle = await screen.findByRole('button', { name: 'Paste list' });
+    await user.click(toggle);
+    await user.click(screen.getByLabelText(/Paste a list/));
+    await user.paste('Tritanium 5');
+    await user.click(toggle);
+    expect(screen.queryByLabelText(/Paste a list/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Tritanium quantity')).toHaveValue('5');
+  });
+
   it('cannot post with no lines or a bad quantity', async () => {
     const user = userEvent.setup();
     renderTab([]);
     await user.click(screen.getByRole('button', { name: 'New request' }));
-    expect(await screen.findByRole('button', { name: 'Post request' })).toHaveAttribute(
+    expect(await screen.findByRole('button', { name: /^Post request/ })).toHaveAttribute(
       'aria-disabled',
       'true'
     );
+    await user.click(await screen.findByRole('button', { name: 'Paste list' }));
     await user.click(screen.getByLabelText(/Paste a list/));
     await user.paste('Tritanium 5');
     const quantity = await screen.findByLabelText('Tritanium quantity');
     await user.clear(quantity);
     await user.type(quantity, 'lots');
-    expect(screen.getByRole('button', { name: 'Post request' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /^Post request/ })).toHaveAttribute(
       'aria-disabled',
       'true'
     );
@@ -428,7 +484,8 @@ describe('New request dialog', () => {
     store.postRequest.mockRejectedValue({ details: { reason: 'too-many-open-requests' } });
     renderTab([]);
     await user.click(screen.getByRole('button', { name: 'New request' }));
-    await user.click(await screen.findByLabelText(/Paste a list/));
+    await user.click(await screen.findByRole('button', { name: 'Paste list' }));
+    await user.click(screen.getByLabelText(/Paste a list/));
     await user.paste('Tritanium 5');
     await screen.findByLabelText('Tritanium quantity');
     await postFromDialog(user);
@@ -439,16 +496,17 @@ describe('New request dialog', () => {
     const user = userEvent.setup();
     renderTab([]);
     await user.click(screen.getByRole('button', { name: 'New request' }));
-    await user.click(await screen.findByLabelText(/Paste a list/));
+    await user.click(await screen.findByRole('button', { name: 'Paste list' }));
+    await user.click(screen.getByLabelText(/Paste a list/));
     await user.paste(Array.from({ length: 51 }, (_, i) => `Bulk ${i + 1} 5`).join('\n'));
-    expect(await screen.findByText(/Over the 50-line limit by 1/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Post request' })).toHaveAttribute(
+    expect(await screen.findByText(/Over the 50-item limit by 1/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Post request/ })).toHaveAttribute(
       'aria-disabled',
       'true'
     );
     await user.click(screen.getByRole('button', { name: 'Remove Bulk 1' }));
-    expect(screen.queryByText(/-line limit/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Post request' })).toBeEnabled();
+    expect(screen.queryByText(/-item limit/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Post request/ })).toBeEnabled();
   });
 
   it('adds the same blueprint again as the other kind, so a copy and an original coexist', async () => {
@@ -840,6 +898,15 @@ describe('Admin removal', () => {
     await waitFor(() => expect(reload).toHaveBeenCalled());
   });
 
+  it('gives an admin on their own Request Close, not Remove', async () => {
+    const user = userEvent.setup();
+    renderTab([request({ ownerUid: 'char:1', ownerName: 'Me' })], vi.fn(), {}, false, true);
+    await user.click(screen.getByText('Tritanium'));
+    const panel = screen.getByRole('dialog', { name: 'Your request' });
+    expect(within(panel).getByRole('button', { name: 'Close request' })).toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: 'Remove request' })).toBeNull();
+  });
+
   it('Undo keeps the Request and writes nothing', async () => {
     const user = userEvent.setup();
     renderTab([request({})], vi.fn(), {}, false, true);
@@ -866,9 +933,11 @@ describe('Telling the requester about a Pledge', () => {
     const user = userEvent.setup();
     renderTab([]);
     await user.click(screen.getByRole('button', { name: 'New request' }));
-    const group = await screen.findByRole('group', { name: 'Tell me when someone Pledges' });
-    expect(within(group).getByRole('checkbox', { name: 'In the app' })).toBeChecked();
-    expect(within(group).getByRole('checkbox', { name: 'By in-game mail' })).not.toBeChecked();
+    const group = await screen.findByRole('group', {
+      name: 'Tell me when a member offers to supply',
+    });
+    expect(within(group).getByRole('checkbox', { name: 'Notify me in the app' })).toBeChecked();
+    expect(within(group).getByRole('checkbox', { name: 'Mail me in game' })).not.toBeChecked();
     expect(group).toHaveAccessibleDescription(/allow mail/);
     expect(screen.queryByText('Mail to (optional)')).toBeNull();
   });
@@ -877,8 +946,9 @@ describe('Telling the requester about a Pledge', () => {
     const user = userEvent.setup();
     renderTab([]);
     await user.click(screen.getByRole('button', { name: 'New request' }));
-    await user.click(await screen.findByRole('checkbox', { name: 'By in-game mail' }));
-    await user.click(screen.getByRole('checkbox', { name: 'In the app' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Mail me in game' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Notify me in the app' }));
+    await user.click(await screen.findByRole('button', { name: 'Paste list' }));
     await user.click(screen.getByLabelText(/Paste a list/));
     await user.paste('Tritanium 5');
     await postFromDialog(user);
@@ -891,9 +961,11 @@ describe('Telling the requester about a Pledge', () => {
     await user.click(screen.getByText('Tritanium'));
     await user.click(screen.getByRole('button', { name: 'Edit' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit request' });
-    expect(within(dialog).getByRole('checkbox', { name: 'In the app' })).not.toBeChecked();
-    expect(within(dialog).getByRole('checkbox', { name: 'By in-game mail' })).toBeChecked();
-    await user.click(within(dialog).getByRole('checkbox', { name: 'In the app' }));
+    expect(
+      within(dialog).getByRole('checkbox', { name: 'Notify me in the app' })
+    ).not.toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'Mail me in game' })).toBeChecked();
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Notify me in the app' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     expect(store.editRequest.mock.calls[0][3].notify).toEqual({ app: true, mail: true });
   });

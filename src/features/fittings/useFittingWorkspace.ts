@@ -56,6 +56,7 @@ export interface FittingWorkspace extends FittingEvaluation {
   saveAsNew: (name: string) => Promise<void>;
   rename: (name: string) => void;
   openSaved: (record: { id: string; name: string; code: string }) => void;
+  openCode: (record: { name: string; code: string }) => void;
 }
 
 export function useFittingWorkspace(): FittingWorkspace {
@@ -364,17 +365,27 @@ export function useFittingWorkspace(): FittingWorkspace {
     setSavedId(null);
   }, [activeCharacterId]);
 
-  const openSaved = useCallback(
-    (record: { id: string; name: string; code: string }) => {
+  const openRecordCode = useCallback(
+    (record: { name: string; code: string }, savedRecordId: string | null) => {
       pendingOpenRef.current = { code: record.code, name: record.name };
       editSeqRef.current++;
       void clearFittingDraft();
-      setSavedId(record.id);
+      setSavedId(savedRecordId);
       setLastLoad(null);
       setTooLargeToShare(false);
       setShareCode(record.code, { push: true });
     },
     [setShareCode]
+  );
+
+  const openSaved = useCallback(
+    (record: { id: string; name: string; code: string }) => openRecordCode(record, record.id),
+    [openRecordCode]
+  );
+
+  const openCode = useCallback(
+    (record: { name: string; code: string }) => openRecordCode(record, null),
+    [openRecordCode]
   );
 
   const canUseCloneBasis = activeCharacterId !== null;
@@ -438,5 +449,6 @@ export function useFittingWorkspace(): FittingWorkspace {
     saveAsNew,
     rename,
     openSaved,
+    openCode,
   };
 }

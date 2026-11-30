@@ -1,6 +1,16 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Eyebrow, Modal, ProgressBar, STAT_CHIP_TONE_TEXT_CLASS } from '@/components/ui';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Eyebrow,
+  Modal,
+  ProgressBar,
+  SplitButtonChevron,
+  STAT_CHIP_TONE_TEXT_CLASS,
+} from '@/components/ui';
 import { Well } from '@/components/ui/Well';
 import { Pill } from '@/components/ui/Pill';
 import { buttonClassName } from '@/components/ui/buttonClassName';
@@ -114,24 +124,30 @@ export function RowDetailModal({
         hasActions && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             {detail.place && <Place place={detail.place} />}
-            {detail.secondaryLink && (
-              <Link
-                to={detail.secondaryLink.to}
-                className={buttonClassName({ className: 'ml-auto' })}
-              >
-                {detail.secondaryLink.label}
-              </Link>
-            )}
             {detail.link && (
-              <Link
-                to={detail.link.to}
-                className={buttonClassName({
-                  variant: 'primary',
-                  className: detail.secondaryLink ? undefined : 'ml-auto',
-                })}
-              >
-                {detail.link.label}
-              </Link>
+              <div className="ml-auto flex">
+                <Link
+                  to={detail.link.to}
+                  className={buttonClassName({
+                    variant: 'primary',
+                    className: detail.link.more ? 'rounded-r-none' : undefined,
+                  })}
+                >
+                  {detail.link.label}
+                </Link>
+                {detail.link.more && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <SplitButtonChevron label={detail.link.more.menuLabel} />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="min-w-44">
+                      <DropdownMenuItem asChild>
+                        <Link to={detail.link.more.to}>{detail.link.more.label}</Link>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </div>
             )}
           </div>
         )

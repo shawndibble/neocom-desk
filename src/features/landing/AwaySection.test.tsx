@@ -24,7 +24,7 @@ describe('AwaySection', () => {
 
   it('offers the alerts walkthrough', () => {
     render(<AwaySection />);
-    expect(screen.getByRole('button', { name: 'Watch how alerts work' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'How alerts work' })).toBeInTheDocument();
   });
 
   it('shows the three phone captures, lazily, and enlarges one in a dialog', async () => {

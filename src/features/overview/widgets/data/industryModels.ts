@@ -22,6 +22,7 @@ import { blank, count, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { hbarsFromRows } from './chartBuilders';
 import type { NumberSecondary, TableCell, TableColumn, TableModel, TableRowModel } from './types';
 import type { Translate } from '@/lib/translate';
+import { industryLaneCharts, type SlotRow } from './industryCharts';
 
 const C = 'overview.widgets.chart';
 
@@ -48,17 +49,20 @@ function shortLocation(name: string | undefined): string | undefined {
   return name?.split(' - ')[0];
 }
 
+const jobSubject =
+  (data: IndustryBoardData, t: Translate) => (job: IndustryBoardData['jobs'][number]) =>
+    t('overview.board.jobSubject', {
+      name: data.productNames.get(job.job_id) ?? t('overview.board.unknownProduct'),
+      count: job.runs,
+    });
+
 function jobFacts(
   data: IndustryBoardData,
   jobs: IndustryBoardData['jobs'],
   t: Translate,
   now: number
 ): JobFacts[] {
-  const label = (job: IndustryBoardData['jobs'][number]) =>
-    t('overview.board.jobSubject', {
-      name: data.productNames.get(job.job_id) ?? t('overview.board.unknownProduct'),
-      count: job.runs,
-    });
+  const label = jobSubject(data, t);
   const facts = (job: IndustryBoardData['jobs'][number]): JobFacts => {
     const done = isJobDone(job, now);
     const endMs = Date.parse(job.end_date);
@@ -99,14 +103,11 @@ function slotPools(row: IndustryCharacterSlots, now: number): SlotPools {
   return pools;
 }
 
-interface SlotRow {
-  row: IndustryCharacterSlots;
+interface PooledSlotRow extends SlotRow {
   pools: SlotPools;
-  free: number;
-  max: number;
 }
 
-function slotsTable(t: Translate, rows: readonly SlotRow[]): TableModel {
+function slotsTable(t: Translate, rows: readonly PooledSlotRow[]): TableModel {
   const W = 'overview.widgets.industry';
   return {
     columns: [
@@ -126,7 +127,7 @@ function slotsTable(t: Translate, rows: readonly SlotRow[]): TableModel {
   };
 }
 
-function slotsChart(t: Translate, rows: readonly SlotRow[]): ChartModel | undefined {
+function slotsChart(t: Translate, rows: readonly PooledSlotRow[]): ChartModel | undefined {
   return (
     hbarsFromRows(
       t,
@@ -141,14 +142,14 @@ function slotsChart(t: Translate, rows: readonly SlotRow[]): ChartModel | undefi
   );
 }
 
-export const industry: Builder = (feeds, { t, now, activeCharacterId, scopeAll }) => {
+export const industry: Builder = (feeds, { t, now, zone, activeCharacterId, scopeAll }) => {
   const feed = feeds.industry;
   const data = feed?.data ?? null;
   const to = '/industry';
   if (!data) return blank(to, statusOf(feed));
   const everyone = scopeAll || activeCharacterId === null;
   const jobs = everyone ? (data.allJobs ?? data.jobs) : data.jobs;
-  const slotRows: SlotRow[] = (data.slots ?? [])
+  const slotRows: PooledSlotRow[] = (data.slots ?? [])
     .filter((row) => everyone || row.characterId === activeCharacterId)
     .map((row) => {
       const pools = slotPools(row, now);
@@ -207,10 +208,7 @@ export const industry: Builder = (feeds, { t, now, activeCharacterId, scopeAll }
   const secondary: NumberSecondary | undefined = next
     ? {
         text: t('overview.widgets.industry.next', {
-          name: t('overview.board.jobSubject', {
-            name: data.productNames.get(next.job_id) ?? t('overview.board.unknownProduct'),
-            count: next.runs,
-          }),
+          name: jobSubject(data, t)(next),
           duration: formatCountdown(secondsRemaining(next, now)),
         }),
       }
@@ -245,6 +243,9 @@ export const industry: Builder = (feeds, { t, now, activeCharacterId, scopeAll }
       : [{ at: nextJobMs, note: t('overview.board.nextJob'), severity: 'watch', to }],
     summary: industrySummary(t, { ...data, jobs }, now),
     chart: slotView ? slotsChart(t, slotRows) : industryChart(t, facts, now),
+    charts: slotView
+      ? industryLaneCharts({ t, now, zone, rows: slotRows, jobs, jobLabel: jobSubject(data, t) })
+      : undefined,
   };
 };
 

@@ -45,12 +45,12 @@ export function MarketGroupTree({
             style={{ paddingLeft: `${itemDepth * 0.75 + 0.75}rem` }}
             data-tree-item-id={item.typeId}
             aria-current={selectedTypeId === item.typeId ? 'true' : undefined}
-            className={`flex min-h-9 min-w-0 flex-1 items-center gap-1.5 truncate py-1 text-left text-xs hover:text-accent md:min-h-0 ${interactiveClassName} ${focusRingInsetClassName} ${
+            className={`flex min-h-9 min-w-0 flex-1 items-center gap-1.5 py-1 text-left text-xs hover:text-accent md:min-h-0 ${interactiveClassName} ${focusRingInsetClassName} ${
               selectedTypeId === item.typeId ? 'text-accent' : 'text-text-dim'
             }`}
           >
             <TypeIcon typeId={item.typeId} size={32} className="h-4 w-4 shrink-0" />
-            <span className="truncate">{item.name}</span>
+            <span className="min-w-0 break-words">{item.name}</span>
             {unlisted && (
               <>
                 {' '}

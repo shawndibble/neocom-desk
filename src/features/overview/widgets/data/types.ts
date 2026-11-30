@@ -46,6 +46,7 @@ import type {
   WidgetShow,
 } from '../layout';
 import type { ChartModel, DonutChartModel } from '../charts/types';
+import type { WidgetSize } from '../kinds';
 import type { ScopeGroup } from '@/esi/registry';
 import type { TurnInOfferDetail } from '@/features/campaigns/useTurnIns';
 import type { MilitaryCampaignsWidgetData } from '@/features/campaigns/militaryCampaignsWidget';
@@ -168,8 +169,11 @@ export interface RowDetailModel {
     jumps?: number;
     structureId?: number;
   };
-  link?: { label: string; to: string };
-  secondaryLink?: { label: string; to: string };
+  link?: {
+    label: string;
+    to: string;
+    more?: { menuLabel: string; label: string; to: string };
+  };
 }
 
 export interface TableModel {
@@ -206,6 +210,7 @@ export interface KindView {
   };
   emptyLinkLabel?: string;
   chart?: ChartModel;
+  charts?: Partial<Record<WidgetSize, ChartModel>>;
   settling?: boolean;
 }
 

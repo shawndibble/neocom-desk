@@ -562,6 +562,69 @@ describe('comingUp (the Calendar widget)', () => {
     expect(view.deadlines.map((d) => d.at)).toEqual([NOW + 5 * HOUR_MS]);
   });
 
+  it('draws a ring at Small, an agenda at Medium and a timeline from Large up', () => {
+    const feeds: Feeds = {
+      calendar: board({
+        calendarEvents: [ev(1, 30)],
+        industryJobs: [{ ...job(7, 2), startMs: NOW - 6 * HOUR_MS }],
+      }),
+    };
+    const charts = buildView('comingUp', feeds, ctx({ zone: 'UTC' })).charts;
+    expect(charts?.S).toMatchObject({
+      kind: 'ring',
+      fraction: 0.75,
+      color: 'industryJob',
+      centre: '2h',
+    });
+    const agenda = charts?.M?.kind === 'agenda' ? charts.M : null;
+    expect(agenda?.days.map((day) => day.rows.map((row) => row.label))).toEqual([
+      ['Job 7'],
+      ['Event 1'],
+    ]);
+    const timeline = charts?.L?.kind === 'timeline' ? charts.L : null;
+    expect(timeline?.lanes.map((lane) => lane.color)).toEqual(['industryJob', 'calendarEvent']);
+    expect(timeline?.lanes[0]?.marks[0]?.startMs).toBe(NOW - 6 * HOUR_MS);
+    expect(timeline?.axis.to).toBe(NOW + 48 * HOUR_MS);
+    expect(charts?.F?.kind === 'timeline' && charts.F.axis.to).toBe(NOW + 7 * 24 * HOUR_MS);
+  });
+
+  it('puts a tick on each day boundary, named Tomorrow then by weekday', () => {
+    const feeds: Feeds = { calendar: board({ industryJobs: [job(7, 2)] }) };
+    const charts = buildView('comingUp', feeds, ctx({ zone: 'UTC' })).charts;
+    const large = charts?.L?.kind === 'timeline' ? charts.L : null;
+    const dayMs = 24 * HOUR_MS;
+    const midnight = Math.ceil(NOW / dayMs) * dayMs;
+    expect(large?.ticks.map((tick) => tick.atMs)).toEqual([midnight, midnight + dayMs]);
+    expect(large?.ticks[0]?.label).toBe('overview.widgets.chart.timeline.tomorrow');
+    expect(large?.ticks[1]?.label).not.toContain('overview.');
+  });
+
+  it('says how many clocks a full lane leaves out', () => {
+    const feeds: Feeds = {
+      calendar: board({
+        industryJobs: [1, 2, 3, 4].map((n) => ({ ...job(n, 10 + n), startMs: NOW - HOUR_MS })),
+      }),
+    };
+    const charts = buildView('comingUp', feeds, ctx({ zone: 'UTC' })).charts;
+    const large = charts?.L?.kind === 'timeline' ? charts.L : null;
+    expect(large?.lanes[0]?.rows).toBe(3);
+    expect(large?.lanes[0]?.more).toContain('"count":1');
+  });
+
+  it('names the Character on each mark when the board reads every Character', () => {
+    const feeds: Feeds = {
+      calendar: board({ industryJobs: [{ ...job(7, 2), characterName: 'Kestrel Vane' }] }),
+    };
+    const charts = buildView('comingUp', feeds, ctx({ zone: 'UTC' })).charts;
+    const agenda = charts?.M?.kind === 'agenda' ? charts.M : null;
+    expect(agenda?.days[0]?.rows[0]?.label).toBe('Job 7 · Kestrel Vane');
+  });
+
+  it('draws no chart with nothing ahead', () => {
+    const feeds: Feeds = { calendar: board({ industryJobs: [job(7, -1)] }) };
+    expect(buildView('comingUp', feeds, ctx({ zone: 'UTC' })).charts).toBeUndefined();
+  });
+
   it('keeps the readable clocks with a sign-in note, and asks for the grant when none read', () => {
     const lapsed = board({ readableKinds: ['industryJob'], reauthKinds: ['calendarEvent'] });
     expect(resolveWidget(buildView('comingUp', { calendar: lapsed }, ctx()).status)).toMatchObject({

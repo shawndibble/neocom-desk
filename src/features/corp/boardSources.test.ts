@@ -117,6 +117,12 @@ describe('toBoardJobs', () => {
     expect(source.status).toBe('ready');
   });
 
+  it('carries the start ESI gives, so a timeline can draw the run', () => {
+    const [source] = toBoardJobs([job], new Map());
+    expect(source.startMs).toBe(Date.parse('2026-09-01T00:00:00Z'));
+    expect(toBoardJobs([{ ...job, start_date: '' }], new Map())[0]).not.toHaveProperty('startMs');
+  });
+
   it('falls back to the blueprint for an activity with no product', () => {
     const [source] = toBoardJobs(
       [{ ...job, activity_id: 5, product_type_id: undefined }],

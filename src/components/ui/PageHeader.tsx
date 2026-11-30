@@ -2,7 +2,7 @@ import { useCallback, useRef, type ReactNode } from 'react';
 import { cx } from '@/lib/cx';
 import { AlertsBell } from './AlertsBell';
 import { PageHeaderClusterContext } from './pageHeaderCluster';
-import { usePageHeaderSlot } from './pageHeaderSlot';
+import { usePageHeaderSlot, usePageHeaderTitleSlot, type PageHeaderSlot } from './pageHeaderSlot';
 
 interface PageHeaderProps {
   /** @summary Already-translated page title, rendered as the route's one `<h1>`. */
@@ -28,20 +28,8 @@ export function PageHeader({
   subNav,
   className = '',
 }: PageHeaderProps) {
-  const { register, unregister } = usePageHeaderSlot();
-  const mine = useRef<HTMLElement | null>(null);
-  const slotRef = useCallback(
-    (el: HTMLElement | null) => {
-      if (el) {
-        mine.current = el;
-        register(el);
-      } else if (mine.current) {
-        unregister(mine.current);
-        mine.current = null;
-      }
-    },
-    [register, unregister]
-  );
+  const slotRef = useSlotRef(usePageHeaderSlot());
+  const titleSlotRef = useSlotRef(usePageHeaderTitleSlot());
   const singleLine = scope !== undefined && scope !== null && scope !== false;
   const h1 = (
     <h1
@@ -54,6 +42,7 @@ export function PageHeader({
       {title}
     </h1>
   );
+  const titleSlot = <span ref={titleSlotRef} className="contents" />;
   return (
     <header
       className={cx(
@@ -70,6 +59,7 @@ export function PageHeader({
         )}
       >
         {h1}
+        {titleSlot}
         {singleLine
           ? meta && (
               <div className="-m-1 flex min-w-10 shrink-[4] items-center gap-2 overflow-hidden p-1 whitespace-nowrap empty:hidden has-[>:only-child:empty]:hidden max-md:has-[>.hidden:only-child]:hidden">
@@ -97,5 +87,21 @@ export function PageHeader({
         <div className="order-last w-full min-w-0 md:order-none md:w-auto md:flex-1">{subNav}</div>
       )}
     </header>
+  );
+}
+
+function useSlotRef({ register, unregister }: PageHeaderSlot) {
+  const mine = useRef<HTMLElement | null>(null);
+  return useCallback(
+    (el: HTMLElement | null) => {
+      if (el) {
+        mine.current = el;
+        register(el);
+      } else if (mine.current) {
+        unregister(mine.current);
+        mine.current = null;
+      }
+    },
+    [register, unregister]
   );
 }

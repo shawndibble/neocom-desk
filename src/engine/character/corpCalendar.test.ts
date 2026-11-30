@@ -44,7 +44,14 @@ function twoCorporations() {
           },
         ],
         jobs: [
-          { jobId: 7, subject: 'Rifter', endMs: NOW + 4 * DAY_MS, status: 'active', typeId: 587 },
+          {
+            jobId: 7,
+            subject: 'Rifter',
+            startMs: NOW - DAY_MS,
+            endMs: NOW + 4 * DAY_MS,
+            status: 'active',
+            typeId: 587,
+          },
           { jobId: 8, subject: 'Slasher', endMs: NOW - HOUR_MS, status: 'active', typeId: 585 },
         ],
       }),
@@ -109,10 +116,15 @@ describe('toCorpCalendarSources', () => {
   it('dates a running corp job at its finish and marks a finished one ready', () => {
     const { corpJobs } = toCorpCalendarSources(twoCorporations(), LABELS);
     expect(
-      corpJobs.map(({ subject, detail, deadlineMs }) => ({ subject, detail, deadlineMs }))
+      corpJobs.map(({ subject, detail, deadlineMs, startMs }) => ({
+        subject,
+        detail,
+        deadlineMs,
+        startMs,
+      }))
     ).toEqual([
-      { subject: 'Slasher', detail: 'ready', deadlineMs: NOW - HOUR_MS },
-      { subject: 'Rifter', detail: 'active', deadlineMs: NOW + 4 * DAY_MS },
+      { subject: 'Slasher', detail: 'ready', deadlineMs: NOW - HOUR_MS, startMs: undefined },
+      { subject: 'Rifter', detail: 'active', deadlineMs: NOW + 4 * DAY_MS, startMs: NOW - DAY_MS },
     ]);
   });
 

@@ -18,6 +18,11 @@ const roster = vi.hoisted(() => ({ resolveFleetRoster: vi.fn() }));
 vi.mock('./fleetRoster', () => roster);
 const market = vi.hoisted(() => ({ appraisePaste: vi.fn() }));
 vi.mock('@/features/market/appraisalData', () => market);
+const wallet = vi.hoisted(() => ({
+  hasWalletScope: vi.fn(async () => true),
+  loadWalletJournalHistory: vi.fn(async () => ({ cached: { data: [] as unknown[] } })),
+}));
+vi.mock('@/features/character/wallet', () => wallet);
 
 import { FleetPayoutsTab } from './FleetPayoutsTab';
 
@@ -50,7 +55,7 @@ const share = (over: Partial<FleetShare>): FleetShare => ({
 });
 
 function renderTab(payouts: FleetPayout[] | null, onReload = vi.fn()) {
-  render(
+  const view = render(
     <MemoryRouter>
       <FleetPayoutsTab
         characterId={1}
@@ -64,10 +69,24 @@ function renderTab(payouts: FleetPayout[] | null, onReload = vi.fn()) {
       />
     </MemoryRouter>
   );
-  return onReload;
+  return { onReload, unmount: view.unmount };
 }
 
-beforeEach(() => vi.clearAllMocks());
+const donation = (over: Record<string, unknown>) => ({
+  id: 77,
+  date: new Date(NOW).toISOString(),
+  ref_type: 'player_donation',
+  description: '',
+  amount: -300_000,
+  first_party_id: 1,
+  second_party_id: 11,
+  ...over,
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  wallet.loadWalletJournalHistory.mockResolvedValue({ cached: { data: [] } });
+});
 
 describe('FleetPayoutsTab', () => {
   it('says when there are none', () => {
@@ -103,7 +122,7 @@ describe('FleetPayoutsTab', () => {
       share({ id: '1', pilotName: 'Dax', memberUid: null, characterId: null }),
     ]);
     store.setFleetShareDone.mockResolvedValue(undefined);
-    const onReload = renderTab([payout({})]);
+    const { onReload } = renderTab([payout({})]);
     await userEvent.click(screen.getByText('Tuesday fleet'));
     const box = await screen.findByRole('checkbox', { name: 'Paid: Aria Voss' });
     expect(screen.getByText('Typed name')).toBeInTheDocument();
@@ -125,6 +144,129 @@ describe('FleetPayoutsTab', () => {
     expect(store.loadFleetShares).not.toHaveBeenCalled();
   });
 
+  it('boss sees a share sent in game, linked to the journal entry, and ticks it once', async () => {
+    let paid = false;
+    store.loadFleetShares.mockImplementation(async () => [share({ id: '0', paid })]);
+    store.setFleetShareDone.mockImplementation(
+      async (_c: number, _co: string, _p: string, _s: string, value: boolean) => {
+        paid = value;
+      }
+    );
+    wallet.loadWalletJournalHistory.mockResolvedValue({ cached: { data: [donation({})] } });
+    const { onReload } = renderTab([payout({ id: 'auto1' })]);
+    await userEvent.click(screen.getByText('Tuesday fleet'));
+    const link = await screen.findByRole('link', { name: /^Sent in game · / });
+    expect(link).toHaveAttribute('href', '/wallet/journal?highlight=77');
+    await waitFor(() =>
+      expect(screen.getByRole('checkbox', { name: 'Paid: Aria Voss' })).toBeChecked()
+    );
+    expect(store.setFleetShareDone).toHaveBeenCalledTimes(1);
+    expect(store.setFleetShareDone).toHaveBeenCalledWith(1, 'c1', 'auto1', '0', true);
+    expect(onReload).toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Paid: Aria Voss' }));
+    await waitFor(() =>
+      expect(store.setFleetShareDone).toHaveBeenLastCalledWith(1, 'c1', 'auto1', '0', false)
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('checkbox', { name: 'Paid: Aria Voss' })).not.toBeChecked()
+    );
+    expect(store.setFleetShareDone).toHaveBeenCalledTimes(2);
+  });
+
+  it('remembers a hand untick across a reopen, so the share is not ticked again', async () => {
+    let paid = false;
+    store.loadFleetShares.mockImplementation(async () => [share({ id: '0', paid })]);
+    store.setFleetShareDone.mockImplementation(
+      async (_c: number, _co: string, _p: string, _s: string, value: boolean) => {
+        paid = value;
+      }
+    );
+    wallet.loadWalletJournalHistory.mockResolvedValue({ cached: { data: [donation({})] } });
+    const first = renderTab([payout({ id: 'reopen1' })]);
+    await userEvent.click(screen.getByText('Tuesday fleet'));
+    const box = await screen.findByRole('checkbox', { name: 'Paid: Aria Voss' });
+    await waitFor(() => expect(box).toBeChecked());
+    await userEvent.click(box);
+    await waitFor(() => expect(box).not.toBeChecked());
+    first.unmount();
+
+    renderTab([payout({ id: 'reopen1' })]);
+    await userEvent.click(screen.getByText('Tuesday fleet'));
+    await screen.findByRole('link', { name: /^Sent in game · / });
+    expect(screen.getByRole('checkbox', { name: 'Paid: Aria Voss' })).not.toBeChecked();
+    expect(store.setFleetShareDone).toHaveBeenCalledTimes(2);
+  });
+
+  it('a failed auto-tick shows the error and is tried again on the next open', async () => {
+    store.loadFleetShares.mockResolvedValue([share({ id: '0' })]);
+    store.setFleetShareDone.mockRejectedValue(new Error('offline'));
+    wallet.loadWalletJournalHistory.mockResolvedValue({ cached: { data: [donation({})] } });
+    const first = renderTab([payout({ id: 'fail1' })]);
+    await userEvent.click(screen.getByText('Tuesday fleet'));
+    expect(await screen.findByText("Couldn't update that share. Try again.")).toBeInTheDocument();
+    expect(store.setFleetShareDone).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    renderTab([payout({ id: 'fail1' })]);
+    await userEvent.click(screen.getByText('Tuesday fleet'));
+    await waitFor(() => expect(store.setFleetShareDone).toHaveBeenCalledTimes(2));
+  });
+
+  it('a partial auto-tick failure ticks the rest and does not retry in the same open', async () => {
+    const paid = new Set<string>();
+    store.loadFleetShares.mockImplementation(async () => [
+      share({ id: 'a', paid: paid.has('a') }),
+      share({ id: 'b', pilotName: 'Bo', characterId: 12, paid: paid.has('b') }),
+    ]);
+    store.setFleetShareDone.mockImplementation(
+      async (_c: number, _co: string, _p: string, id: string) => {
+        if (id === 'b') throw new Error('nope');
+        paid.add(id);
+      }
+    );
+    wallet.loadWalletJournalHistory.mockResolvedValue({
+      cached: { data: [donation({ id: 1 }), donation({ id: 2, second_party_id: 12 })] },
+    });
+    const { onReload } = renderTab([payout({ id: 'partial1' })]);
+    await userEvent.click(screen.getByText('Tuesday fleet'));
+    expect(await screen.findByText("Couldn't update that share. Try again.")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('checkbox', { name: 'Paid: Aria Voss' })).toBeChecked()
+    );
+    expect(screen.getByRole('checkbox', { name: 'Paid: Bo' })).not.toBeChecked();
+    expect(onReload).toHaveBeenCalled();
+    expect(store.setFleetShareDone).toHaveBeenCalledTimes(2);
+  });
+
+  it('the boss’s own share reads as kept and is ticked', async () => {
+    store.loadFleetShares.mockResolvedValue([
+      share({ id: 'me', pilotName: 'Me Boss', characterId: 1, memberUid: 'char:1' }),
+    ]);
+    store.setFleetShareDone.mockResolvedValue(undefined);
+    renderTab([payout({ id: 'kept1' })]);
+    await userEvent.click(screen.getByText('Tuesday fleet'));
+    expect(await screen.findByText('Your share, kept')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(store.setFleetShareDone).toHaveBeenCalledWith(1, 'c1', 'kept1', 'me', true)
+    );
+  });
+
+  it('a Member sees their share received in their wallet before the boss ticks it', async () => {
+    store.loadMyFleetShare.mockResolvedValue(share({ isk: 500, pilotName: 'Me Pilot' }));
+    wallet.loadWalletJournalHistory.mockResolvedValue({
+      cached: {
+        data: [donation({ id: 88, amount: 500, first_party_id: 9, second_party_id: 1 })],
+      },
+    });
+    renderTab([payout({ ownerUid: 'char:9', ownerName: 'Dax', memberUids: ['char:1'] })]);
+    await userEvent.click(screen.getByText('Tuesday fleet'));
+    const dialog = await screen.findByRole('dialog');
+    const link = await within(dialog).findByRole('link', { name: /^Received in your wallet · / });
+    expect(link).toHaveAttribute('href', '/wallet/journal?highlight=88');
+    expect(within(dialog).getByText('Paid')).toBeInTheDocument();
+  });
+
   it('composes a payout: roster, priced loot, preview, create', async () => {
     roster.resolveFleetRoster.mockResolvedValue([
       { pilotName: 'Aria Voss', characterId: 11, isMember: true, notFound: false },
@@ -137,7 +279,7 @@ describe('FleetPayoutsTab', () => {
     });
     store.createFleetPayout.mockResolvedValue({ payoutId: 'new1' });
     store.loadFleetShares.mockResolvedValue([]);
-    const onReload = renderTab([]);
+    const { onReload } = renderTab([]);
     await userEvent.click(screen.getByRole('button', { name: 'New payout' }));
     const dialog = await screen.findByRole('dialog');
     const create = within(dialog).getByRole('button', { name: 'Create payout' });

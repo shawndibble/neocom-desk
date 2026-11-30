@@ -182,6 +182,7 @@ export interface IndustryCharacterSlots {
   characterName: string;
   skills: JobSlotSkills;
   jobs: JobSlotJob[];
+  jobIds?: number[];
 }
 
 export interface IndustryBoardData {
@@ -213,6 +214,7 @@ async function loadIndustrySlots(
           characterName: entry.characterName,
           skills,
           jobs: toJobSlotJobs(entry.jobs),
+          jobIds: entry.jobs.map((job) => job.job_id),
         };
       } catch {}
     }

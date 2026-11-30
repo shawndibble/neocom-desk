@@ -502,7 +502,7 @@ describe('Shared Pop start link and detail', () => {
       'UTC'
     );
     expect(linked.link?.to).toBe('/s/abc');
-    expect(linked.secondaryLink).toBeUndefined();
+    expect(linked.link?.more).toBeUndefined();
   });
 
   it("falls back to the linked Survey's ores when the book has no make-up", () => {
@@ -540,9 +540,9 @@ describe('Shared Pop start link and detail', () => {
 
   it('opens the linked Survey first and keeps starting a new one as the second action', () => {
     const detail = sharedPopDetail(entry({ surveyId: 'abc123' }), NOW, t, 'UTC');
-    expect(detail.link).toEqual({ label: 'calendar.sharedPop.openSurvey', to: '/s/abc123' });
-    expect(detail.secondaryLink?.to).toBe(sharedPopStartLink(entry()));
-    expect(sharedPopDetail(entry(), NOW, t, 'UTC').secondaryLink).toBeUndefined();
+    expect(detail.link).toMatchObject({ label: 'calendar.sharedPop.openSurvey', to: '/s/abc123' });
+    expect(detail.link?.more?.to).toBe(sharedPopStartLink(entry()));
+    expect(sharedPopDetail(entry(), NOW, t, 'UTC').link?.more).toBeUndefined();
   });
 
   it('leaves out the ore list and the notes when the book shares none', () => {

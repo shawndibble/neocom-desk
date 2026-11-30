@@ -9,6 +9,7 @@ import {
   MAX_TERMS_LENGTH,
   STALE_PLEDGE_DAYS,
   lineKey,
+  offersExtend,
   filterRequests,
   canFillRequest,
   withinJumps,
@@ -360,6 +361,20 @@ describe('canPledge', () => {
   });
 });
 
+describe('offersExtend', () => {
+  const now = 50 * DAY_MS;
+  it('waits for the last week, since Extend resets the expiry to 30 days from now', () => {
+    expect(offersExtend(request({ expiresAt: now + 8 * DAY_MS }), now)).toBe(false);
+    expect(offersExtend(request({ expiresAt: now + 7 * DAY_MS }), now)).toBe(true);
+  });
+  it('still offers it once expired, during the grace week', () => {
+    expect(offersExtend(request({ expiresAt: now - DAY_MS }), now)).toBe(true);
+  });
+  it('never offers it on a closed Request', () => {
+    expect(offersExtend(request({ closed: true, expiresAt: now }), now)).toBe(false);
+  });
+});
+
 describe('pledgeOverage', () => {
   it('is the amount pledged beyond the need, else zero', () => {
     expect(pledgeOverage({ needed: 350, pledged: 410, delivered: 120 })).toBe(60);
@@ -567,6 +582,10 @@ describe('standing buyback Requests', () => {
       },
       ...over,
     });
+
+  it('never offers Extend, having no expiry', () => {
+    expect(offersExtend(standing(), 10 ** 15)).toBe(false);
+  });
 
   it('never expires: open until its owner closes it', () => {
     expect(isOpenRequest(standing(), 10 ** 15)).toBe(true);

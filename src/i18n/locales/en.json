@@ -1635,7 +1635,7 @@
         "rebalance": "Variations and other modules of the same kind are tried. Rework tries more.",
         "rework": "Only the module groups that can move this goal are tried."
       },
-      "reachLabel": "Improve Reach",
+      "reachLabel": "Improve Scope",
       "reach": {
         "upgrade": "Upgrade",
         "rebalance": "Rebalance",
@@ -3581,8 +3581,6 @@
       "covers_other": "Stock covers {{runs}} runs.",
       "coversLimited_one": "Stock covers {{runs}} run. Limited by {{name}}.",
       "coversLimited_other": "Stock covers {{runs}} runs. Limited by {{name}}.",
-      "none": "Stock covers no runs.",
-      "noneLimited": "Stock covers no runs. Limited by {{name}}.",
       "set": "Set to {{runs}}"
     },
     "facility": "Facility",
@@ -3701,7 +3699,6 @@
     "totalVolumeAtLeast": "At least {{volume}}",
     "groupVerdictVolume": "volume {{volume}}",
     "groupVerdictVolumeAtLeast": "volume at least {{volume}}",
-    "ownedQuantity": "Owned",
     "detectedOwned": "You own {{quantity}}",
     "detectedOwnedAtLeast": "You own ≥ {{quantity}}",
     "detectedOwnedPlacement": "{{character}} — {{location}}",
@@ -4104,7 +4101,6 @@
     "groupMemberCount_one": "{{count}} plan",
     "groupMemberCount_other": "{{count}} plans",
     "groupMaterials": "Everything this group needs",
-    "stillToBuyColumn": "Still to buy",
     "stillToBuyCovered": "Covered",
     "groupCraftedTitle_one": "Crafted in this group · {{count}}",
     "groupCraftedTitle_other": "Crafted in this group · {{count}}",
@@ -4586,6 +4582,7 @@
     "skillGateMarkerMany_other": "{{count}} skills short",
     "skillGateTooltipTitle": "No character on this account can install this job",
     "skillGateShortfallRow": "{{skill}} {{have}} → {{need}}",
+    "skillGatePrerequisite": "Prerequisite",
     "skillGateBestOn": "Best on {{character}}",
     "skillGateBestOnTime": "Closest: {{character}} · {{time}} to train",
     "skillGatePlanName": "Industry skills",
@@ -4791,55 +4788,57 @@
     },
     "video": {
       "heading": "Watch it work",
-      "lead": "Start with the {{duration}} overview. Then pick the walkthrough for the area you care about, each one following a real job from start to finish.",
+      "lead": "Start with the {{duration}} overview, then pick the walkthrough for what you do in EVE. Each one follows a real job from start to finish.",
       "play": "Play the {{duration}} tour video",
       "playerTitle": "Neocom Desk tour video",
       "heroLink": "Watch the tour ({{duration}})",
-      "points": {
-        "market": {
-          "lead": "Market search by jumps",
-          "rest": "on your own route rules"
-        },
-        "fit": {
-          "lead": "Fit upgrades",
-          "rest": "and what to train next"
-        },
-        "plans": {
-          "lead": "Skill plans, industry and orders",
-          "rest": "across characters"
-        },
-        "alerts": {
-          "lead": "Alerts",
-          "rest": "while the game is closed"
-        }
-      },
-      "moreLink": "More walkthroughs on YouTube"
+      "moreLink": "More walkthroughs on YouTube",
+      "listLabel": "Walkthrough videos"
     },
     "tourVideos": {
       "evening": {
         "title": "An Evening in EVE Online: Sell Loot, Fit a Ship and Fly a Safer Route",
-        "link": "Watch a full evening",
-        "fullTour": "Watch the full tour ({{duration}})"
+        "link": "A full evening"
       },
       "undock": {
         "title": "From a Fit to Undocking in EVE Online: Skills, Price and a Safe Route",
-        "link": "Watch a fit go from paste to undock"
+        "link": "Fit to undock"
       },
       "industry": {
         "title": "Plan, build, sell and track real industry profit in EVE Online",
-        "link": "Watch an industry build, start to sale"
+        "link": "Build to sale"
       },
       "corp": {
         "title": "Run your EVE Online corp: fuel, SRP, vetting and mining tax",
-        "link": "Watch the officer pages"
+        "link": "Officer pages"
       },
       "skills": {
         "title": "Plan Your EVE Online Skills: A Faster Queue, Remaps, Accelerators and Masteries",
-        "link": "Watch a skill queue get optimised"
+        "link": "Skill queue"
       },
       "alerts": {
         "title": "Alerts That Matter in EVE Online: Skills, Orders, Attacks and Push to Your Phone",
-        "link": "Watch how alerts work"
+        "link": "How alerts work"
+      },
+      "moons": {
+        "title": "EVE Online Moon Mining: From the Pop Alert to Paying the Corp Tax",
+        "link": "Moon to tax"
+      },
+      "pi": {
+        "title": "EVE Online Planetary Industry: Which Colonies Are About to Stop?",
+        "link": "PI check-in"
+      },
+      "lpLoot": {
+        "title": "400k LP and a Hold of Loot: What's It Really Worth?",
+        "link": "Pricing loot and LP"
+      },
+      "moving": {
+        "title": "EVE Online Moving Night: Haul Everything to Nullsec",
+        "link": "Move to nullsec"
+      },
+      "communities": {
+        "title": "EVE Online with Friends: Share Blueprints and Fits, Split the Fleet's Loot",
+        "link": "Playing as a group"
       }
     },
     "screenshotEnlarge": "Enlarge: {{alt}}",
@@ -5690,6 +5689,13 @@
           "summaryLine": "{{item}} {{change}}.",
           "summarySmoothed": "Lines are {{days}}-day averages.",
           "tip": "{{change}} · {{price}} ISK · {{volume}} sold"
+        },
+        "timeline": {
+          "today": "Today",
+          "tomorrow": "Tomorrow",
+          "now": "Now",
+          "downtime": "Downtime",
+          "more": "+{{count}} more"
         }
       },
       "data": {
@@ -6022,6 +6028,28 @@
           "manufacturing": "Manufacturing",
           "science": "Science",
           "reactions": "Reactions"
+        },
+        "chart": {
+          "ring": {
+            "inUse": "Slots in use",
+            "noJobs_one": "{{count}} with no job running",
+            "noJobs_other": "{{count}} with no job running",
+            "summary_one": "{{busy}} of {{max}} job slots in use; {{count}} Character has no job running.",
+            "summary_other": "{{busy}} of {{max}} job slots in use; {{count}} Characters have no job running."
+          },
+          "lanes": {
+            "free_one": "{{count}} free",
+            "free_other": "{{count}} free",
+            "freeNoJobs_one": "No jobs · {{count}} free",
+            "freeNoJobs_other": "No jobs · {{count}} free",
+            "moreCharacters_one": "+{{count}} more Character",
+            "moreCharacters_other": "+{{count}} more Characters",
+            "note": "One lane per Character, Characters with nothing running first. A bar runs from job start to delivery.",
+            "summary_one": "{{count}} job delivers in the next {{days}} days.",
+            "summary_other": "{{count}} jobs deliver in the next {{days}} days.",
+            "characters_one": "{{count}} Character shown; {{idle}} with no job running.",
+            "characters_other": "{{count}} Characters shown; {{idle}} with no job running."
+          }
         }
       },
       "profit": {
@@ -6326,6 +6354,27 @@
           "item": "What",
           "in": "In",
           "kind": "Type"
+        },
+        "chart": {
+          "ring": {
+            "elapsed": "Share of its run done",
+            "day": "Fills over its last 24 hours",
+            "summary": {
+              "elapsed": "Next: {{subject}} ({{kind}}), {{percent}}% of its run done.",
+              "day": "Next: {{subject}} ({{kind}}). The ring fills over its last 24 hours and is {{percent}}% full."
+            }
+          },
+          "agenda": {
+            "summary_one": "{{count}} clock coming up, listed by day.",
+            "summary_other": "{{count}} clocks coming up, listed by day."
+          },
+          "timeline": {
+            "moreLanes_one": "+{{count}} more type",
+            "moreLanes_other": "+{{count}} more types",
+            "note": "A bar runs from start to finish. A diamond is a set time.",
+            "summary_one": "{{count}} clock in the next {{days}} days, in {{lanes}} types.",
+            "summary_other": "{{count}} clocks in the next {{days}} days, in {{lanes}} types."
+          }
         }
       },
       "contracts": {
@@ -8659,6 +8708,7 @@
         "codeOf": "{{character}} · code:",
         "accountLabel": "Account",
         "orAccounts": "or {{accounts}}",
+        "recordHint": "Send it in EVE, then record it here. The book counts the donation from your wallet journal on its own; the recorded payment stands in until it shows.",
         "codeInReason": "The Reason starts with your own code, which tells the book the money is yours, then the days this pays (month-day). A payment pays your oldest unpaid days first."
       },
       "attention": {
@@ -10071,6 +10121,7 @@
       "startSurvey": "Start a Survey here",
       "openSurvey": "Open Survey",
       "startNewSurvey": "Start a new Survey",
+      "moreSurvey": "More Survey options",
       "mining": "Mining",
       "fullyMinedBy": "100% recorded by {{name}} on {{date}}",
       "fullyMined": "Fully mined",
@@ -12161,9 +12212,9 @@
       "systemUnknown": "This blueprint's system could not be found.",
       "runs_one": "{{count}} run",
       "runs_other": "{{count}} runs",
-      "missingCommunity": "Missing from the Community",
-      "ownedByMe": "Owned by me",
-      "missingFromMe": "Missing from me",
+      "missingCommunity": "Nobody shares",
+      "ownedByMe": "Shared by me",
+      "missingFromMe": "Shared by others only",
       "search": "Search blueprints",
       "loadFailed": "Could not load the shared blueprints.",
       "none": "No blueprints match.",
@@ -12335,6 +12386,9 @@
         "loadFailed": "Couldn't load the shares.",
         "setFailed": "Couldn't update that share. Try again.",
         "yourPilot": "Pilot: {{name}}",
+        "sentInGame": "Sent in game · {{when}}",
+        "received": "Received in your wallet · {{when}}",
+        "kept": "Your share, kept",
         "noShare": "You aren't on this payout's list.",
         "remove": "Remove payout",
         "removed": "Removed payout {{name}}",
@@ -12599,7 +12653,6 @@
         "pledgesLabel": "Pledges on this request",
         "pledgeSummary_one": "{{count}} line",
         "pledgeSummary_other": "{{count}} lines",
-        "removePledge": "Remove",
         "removePledgeFor": "Remove {{name}}'s Pledge",
         "pledgeRemoved": "Removed {{name}}'s Pledge",
         "unknownPledger": "Former Member",
@@ -12630,14 +12683,21 @@
       },
       "compose": {
         "title": "New request",
-        "location": "Location (optional)",
-        "terms": "Terms (optional)",
+        "location": "Deliver to (optional)",
+        "terms": "Note to members (optional)",
         "termsPlaceholder": "Budget, price basis, payment negotiable…",
-        "paste": "Paste a list (an Appraisal, an inventory copy)",
-        "unmatched_one": "{{count}} line wasn't recognised and was left out: {{names}}",
-        "unmatched_other": "{{count}} lines weren't recognised and were left out: {{names}}",
+        "paste": "Paste a list (Appraisal or inventory copy)",
+        "pasteOpen": "Paste list",
+        "modeLabel": "What are you posting",
+        "modeItems": "Items I need",
+        "modeBuyback": "Buyback at a rate",
+        "details": "Details",
+        "specLead": "Preferred, if you care:",
+        "specAny": "any",
+        "unmatched_one": "{{count}} item wasn't recognised and was left out: {{names}}",
+        "unmatched_other": "{{count}} items weren't recognised and were left out: {{names}}",
         "catalogueFailed": "Couldn't load the item list, so pasting and searching won't work. Close this and try again.",
-        "over": "Over the {{max}}-line limit by {{count}}. Remove some lines to post.",
+        "over": "Over the {{max}}-item limit by {{count}}. Remove some items to post.",
         "duplicate": "{{name}} is listed twice as the same kind. Change one or remove it.",
         "quantityOf": "{{name}} quantity",
         "quantityInvalid": "{{name}}: quantity is a whole number, 1 or more.",
@@ -12646,8 +12706,8 @@
         "remove": "Remove",
         "removed": "{{name}} removed",
         "kindOf": "{{name}}: copy or original",
-        "kindBpc": "Blueprint copy",
-        "kindBpo": "Original (loan)",
+        "kindBpc": "Copy",
+        "kindBpo": "Original",
         "runs": "Runs",
         "me": "ME",
         "te": "TE",
@@ -12655,9 +12715,11 @@
         "addPlaceholder": "Add an item or blueprint…",
         "results": "Matching items",
         "added": "{{name}} added",
-        "tooManyLines": "A Request holds at most {{count}} lines.",
+        "tooManyLines": "A Request holds at most {{count}} items.",
         "failed": "Couldn't post the Request. Try again.",
         "post": "Post request",
+        "postCount_one": "Post request ({{count}} item)",
+        "postCount_other": "Post request ({{count}} items)",
         "places": "Matching systems and regions",
         "locationHint": "A system or region lets others filter Requests by distance.",
         "locationMeasurable": "Others can filter this Request by distance.",
@@ -12691,10 +12753,10 @@
         "body": "Hi {{name}}, about your Request in {{community}} for {{items}}: "
       },
       "notify": {
-        "legend": "Tell me when someone Pledges",
-        "app": "In the app",
-        "mail": "By in-game mail",
-        "hint": "The mail comes from the Pledger's own character, counts toward their daily mail limit, and is only sent if they allow mail. Leave both off to just check the board."
+        "legend": "Tell me when a member offers to supply",
+        "app": "Notify me in the app",
+        "mail": "Mail me in game",
+        "hint": "The mail comes from the member's own character and is only sent if they allow mail. Leave both off to just check the board."
       },
       "pledgeMail": {
         "subject": "{{pledger}} Pledged on your Request in {{community}}",
@@ -12713,17 +12775,17 @@
       "buyback": {
         "title": "New buyback",
         "editTitle": "Edit buyback",
-        "toggle": "Standing buyback",
-        "toggleHint": "Buy items at a fixed rate. It stays open until you close it.",
         "rate": "Rate (%)",
         "rateInvalid": "Rate must be 1 to 200 percent, with at most one decimal.",
         "basis": "Percent of the hub",
-        "basisBuy": "Buy price",
-        "basisSell": "Sell price",
         "hub": "Trade Hub",
-        "buyer": "Contracts go to",
+        "buyer": "Send contracts to",
         "buyerHint": "Members make the item exchange contract to this Character.",
-        "buys": "Buys",
+        "buys": "What you buy",
+        "payTitle": "Rate",
+        "payLead": "Pay",
+        "payOf": "% of the",
+        "payTail": "price",
         "group": {
           "ore": "All ore",
           "ice": "All ice",
@@ -15638,7 +15700,8 @@
       "thanksTitle": "Say thanks",
       "thanksBody": "In game: <pilot>Mero Otichoda</pilot>.",
       "thanksHint": "Donations welcome, never expected. The app stays free.",
-      "tabShortcuts": "Shortcuts"
+      "tabShortcuts": "Shortcuts",
+      "tabVideos": "Videos"
     },
     "fontScaleLabel": "Text size",
     "singleKeyShortcutsLabel": "Single-key shortcuts",
@@ -21215,7 +21278,9 @@
       "stateSelectedSegment": "Selected segment",
       "lockBoundary": "Boundary row",
       "fieldCaret": "CaretDown in field chrome (a box sized like a field): opens a list to pick from",
-      "pending": "Hourglass: pending, awaiting an answer"
+      "pending": "Hourglass: pending, awaiting an answer",
+      "videoList": "A video row (name, length, one-line summary; the playing one has an accent bar) plays that video beside the list, or in a dialog on Help.",
+      "pageVideo": "A dim play icon after a page title opens that page's walkthrough at its chapter."
     },
     "notes": {
       "textAction": "Actions only. Navigation is a link or a row.",
@@ -22731,5 +22796,116 @@
       "esi-forbidden": "EVE refused that login. Log in again."
     },
     "copyFailed": "Couldn’t copy"
+  },
+  "videos": {
+    "groups": {
+      "start": "Start here",
+      "trade": "Trade",
+      "build": "Build",
+      "fly": "Fly",
+      "corp": "Run a corp",
+      "social": "Stay in touch",
+      "tips": "Quick tips"
+    },
+    "library": {
+      "promo": {
+        "name": "The quick tour",
+        "summary": "Market search by jumps, fit upgrades, skill plans and alerts in one quick look."
+      },
+      "evening": {
+        "name": "An evening in EVE",
+        "summary": "One night from dock to log-off: sell the loot, fit a ship, fly a safer route, then check it all on your phone the next morning."
+      },
+      "lpLoot": {
+        "name": "Cash in LP and loot",
+        "summary": "Paste a hold of loot, find what is worth more handed in, and spend LP where it pays the most."
+      },
+      "industry": {
+        "name": "Build, sell, see the profit",
+        "summary": "Pick a build, make or buy each part, then follow every sale through to the real profit."
+      },
+      "pi": {
+        "name": "Planetary industry",
+        "summary": "See which colonies stop next, fix them, and find the best thing to build on a free planet."
+      },
+      "moons": {
+        "name": "Moon mining",
+        "summary": "From the moon pop alert to the scan, the fleet's haul, the sale and paying the corp tax."
+      },
+      "undock": {
+        "name": "Fit a ship and undock",
+        "summary": "Paste a fit, make it flyable, train what is missing, find the cheapest hub and plot a safer route."
+      },
+      "skills": {
+        "name": "Plan your skills",
+        "summary": "Speed up a long queue with Optimize, remaps and accelerators, and plan masteries from the Ship Tree."
+      },
+      "moving": {
+        "name": "Move house",
+        "summary": "Haul everything to a new home: a Move plan, courier contracts, Thera shortcuts and jump drive legs."
+      },
+      "corp": {
+        "name": "Officer tools",
+        "summary": "Structure fuel, corp hangars, ship replacement, vetting and the moon tax book, for corp officers."
+      },
+      "alerts": {
+        "name": "Alerts on your phone",
+        "summary": "Get told about finished skills, undercut orders and attacks, even with EVE and the app closed."
+      },
+      "communities": {
+        "name": "Play with friends",
+        "summary": "Share fits, plans and blueprints with your group, sell to a buyback and split the fleet's loot."
+      },
+      "pasteAnything": {
+        "name": "Paste anything from EVE",
+        "summary": "Copy loot, a fit, a skill plan, a local list or a D-Scan in the game and paste it on any page: it opens where it belongs."
+      },
+      "nearestSeller": {
+        "name": "Find the nearest seller, in every region",
+        "summary": "Look an item up and see its closest sell orders across every region, counted in jumps from where you are."
+      },
+      "improveFit": {
+        "name": "Improve a fit on your budget",
+        "summary": "Improve, Makeover and the Implant Finder: a better fit for the ISK you set."
+      },
+      "compareFits": {
+        "name": "Compare fittings",
+        "summary": "Put up to three fits side by side, worked out for your skills, against the first one."
+      },
+      "fastestClone": {
+        "name": "Pick the clone that trains fastest",
+        "summary": "See which of your Jump Clones finishes your queue soonest, and whether a jump is worth it."
+      },
+      "npcStandings": {
+        "name": "Read your NPC standings",
+        "summary": "Your standings with NPC factions and corporations, and which mission agents they open."
+      }
+    },
+    "play": "Play {{name}} ({{duration}})",
+    "helpLead": "Short walkthroughs of real jobs in EVE, each from start to finish. Pick one to play it here.",
+    "channelLink": "All videos on YouTube",
+    "page": {
+      "button": "Video: {{chapter}}",
+      "chapters": {
+        "fittings": "Make it fit and Make flyable",
+        "skills": "Optimize queue",
+        "industry": "Opportunities and the Build Plan",
+        "pi": "Today's check: what stops next",
+        "move": "Pack it up: the Move plan",
+        "lpStore": "What is the LP worth?",
+        "moons": "The Corp Tax Book",
+        "communities": "Play with friends",
+        "notifications": "Push notifications",
+        "improveFit": "Improve a fit on your budget",
+        "nearestSeller": "Find the nearest seller",
+        "pasteAnything": "Paste anything from EVE",
+        "compareFits": "Compare fittings",
+        "npcStandings": "Read your NPC standings",
+        "fastestClone": "Pick the clone that trains fastest"
+      },
+      "label": "Watch this page's video",
+      "menuLabel": "Watch this page's videos",
+      "menuTooltip": "Videos for this page"
+    }
   }
 }

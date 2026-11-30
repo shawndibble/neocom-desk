@@ -125,6 +125,18 @@ function SkillGatePopoverBody({
     (e) => !isEntryCovered(planEntries, e.skillTypeID, e.targetLevel)
   );
   const totalSeconds = scheduled?.reduce((sum, step) => sum + step.seconds, 0) ?? null;
+  const stepsBySkill = useMemo(() => {
+    const bySkill = new Map<number, { targetLevel: number; seconds: number }>();
+    for (const step of scheduled ?? []) {
+      const row = bySkill.get(step.skillTypeID) ?? { targetLevel: 0, seconds: 0 };
+      row.targetLevel = Math.max(row.targetLevel, step.level);
+      row.seconds += step.seconds;
+      bySkill.set(step.skillTypeID, row);
+    }
+    return bySkill;
+  }, [scheduled]);
+  const shortfallIds = new Set(shortfall.map((s) => s.typeID));
+  const prerequisites = [...stepsBySkill].filter(([typeID]) => !shortfallIds.has(typeID));
   const planName = newPlanName ?? t('industry.skillGatePlanName');
 
   async function add() {
@@ -138,9 +150,7 @@ function SkillGatePopoverBody({
       <p className="text-xs font-semibold text-text">{t('industry.skillGateTooltipTitle')}</p>
       <ul className="space-y-1 text-xs">
         {shortfall.map((s) => {
-          const seconds = scheduled
-            ?.filter((step) => step.skillTypeID === s.typeID)
-            .reduce((sum, step) => sum + step.seconds, 0);
+          const seconds = stepsBySkill.get(s.typeID)?.seconds;
           return (
             <li key={s.typeID} className="flex flex-wrap items-baseline gap-x-2">
               <SkillLink typeId={s.typeID}>{nameForSkill(s.typeID)}</SkillLink>
@@ -151,6 +161,24 @@ function SkillGatePopoverBody({
                 <span className="text-text-dim">{formatCountdown(seconds)}</span>
               )}
               {isEntryCovered(planEntries, s.typeID, s.needLevel) && (
+                <span className="text-accent">{t('skills.fitCheck.inPlan')}</span>
+              )}
+            </li>
+          );
+        })}
+        {prerequisites.map(([typeID, row]) => {
+          const haveLevel = trainedSkills.get(typeID)?.level ?? 0;
+          return (
+            <li key={typeID} className="flex flex-wrap items-baseline gap-x-2">
+              <SkillLink typeId={typeID}>{nameForSkill(typeID)}</SkillLink>
+              <span className="text-text-dim tabular-nums">
+                {haveLevel === 0 ? '—' : romanLevel(haveLevel)} → {romanLevel(row.targetLevel)}
+              </span>
+              {row.seconds > 0 && (
+                <span className="text-text-dim">{formatCountdown(row.seconds)}</span>
+              )}
+              <span className="text-text-dim">{t('industry.skillGatePrerequisite')}</span>
+              {isEntryCovered(planEntries, typeID, row.targetLevel) && (
                 <span className="text-accent">{t('skills.fitCheck.inPlan')}</span>
               )}
             </li>
