@@ -1,16 +1,8 @@
 import type { CharacterBoardItem, CharacterBoardItemKind } from '@/engine/character/board';
-import {
-  downtimeWindows,
-  packLanes,
-  spanProgress,
-  type TimelineSpan,
-  type TimeWindow,
-} from '@/engine/timeline';
-import { dayStart, nextDay, type DayZone } from '@/engine/localDay';
+import { packLanes, spanProgress, type TimelineSpan, type TimeWindow } from '@/engine/timeline';
+import { dayStart } from '@/engine/localDay';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { formatCountdown } from '@/lib/duration';
-import { formatDateOnly, formatWeekday } from '@/lib/timestamp';
-import type { Translate } from '@/lib/translate';
 import { KIND_LABEL } from '@/features/character/calendarKindLabels';
 import { comingUpEventSeverity } from '../../data/boardSeverity';
 import type {
@@ -20,14 +12,12 @@ import type {
   TimelineChartModel,
 } from '../charts/types';
 import type { WidgetSize } from '../kinds';
+import { dayLabel, laneMore, timelineFrame, windowDays, type FrameClock } from './timelineFrame';
 
 const C = 'overview.widgets.comingUp.chart';
 const MAX_LANE_ROWS = 3;
 
-interface ChartInput {
-  t: Translate;
-  now: number;
-  zone: DayZone;
+interface ChartInput extends FrameClock {
   items: readonly CharacterBoardItem[];
   next: CharacterBoardItem;
   countdown: (item: CharacterBoardItem) => string;
@@ -35,15 +25,6 @@ interface ChartInput {
 
 const labelOf = (item: CharacterBoardItem) =>
   item.characterName ? `${item.subject} · ${item.characterName}` : item.subject;
-
-function dayLabel(dayMs: number, { t, now, zone }: ChartInput): string {
-  const today = dayStart(now, zone);
-  if (dayMs === today) return t(`${C}.today`);
-  if (dayMs === nextDay(today, zone)) return t(`${C}.tomorrow`);
-  return dayMs - today < 7 * DAY_MS
-    ? formatWeekday(new Date(dayMs), zone)
-    : formatDateOnly(new Date(dayMs), zone);
-}
 
 function ring({ t, now, next }: ChartInput): RingChartModel {
   const progress = spanProgress({ atMs: next.deadlineMs, startMs: next.startMs }, now);
@@ -85,7 +66,7 @@ function agenda(input: ChartInput): AgendaChartModel {
 }
 
 function timeline(input: ChartInput, window: TimeWindow, maxLanes: number): TimelineChartModel {
-  const { t, now, zone, items } = input;
+  const { t, now, items } = input;
   const groups = new Map<CharacterBoardItemKind, TimelineSpan[]>();
   for (const item of items) {
     const spans = groups.get(item.kind) ?? [];
@@ -99,11 +80,6 @@ function timeline(input: ChartInput, window: TimeWindow, maxLanes: number): Time
   }
   const packed = packLanes(groups, window, MAX_LANE_ROWS);
   const lanes = packed.slice(0, maxLanes);
-  const ticks: TimelineChartModel['ticks'] = [];
-  for (let day = nextDay(dayStart(window.fromMs, zone), zone); day < window.toMs;) {
-    ticks.push({ key: String(day), atMs: day, label: dayLabel(day, input) });
-    day = nextDay(day, zone);
-  }
   const ahead = lanes.reduce(
     (sum, lane) => sum + lane.marks.filter((mark) => mark.atMs >= now).length,
     0
@@ -111,18 +87,14 @@ function timeline(input: ChartInput, window: TimeWindow, maxLanes: number): Time
   const droppedLanes = packed.length - lanes.length;
   return {
     kind: 'timeline',
-    axis: { from: window.fromMs, to: window.toMs, now },
-    nowLabel: t(`${C}.timeline.now`),
-    ticks,
-    bands: downtimeWindows(window),
-    bandLabel: t(`${C}.timeline.downtime`),
+    ...timelineFrame(input, window),
     lanes: lanes.map((lane) => ({
       key: lane.key,
       label: t(KIND_LABEL[lane.key]),
       color: lane.key,
       rows: lane.rows,
       marks: lane.marks,
-      ...(lane.hidden > 0 ? { more: t(`${C}.timeline.more`, { count: lane.hidden }) } : {}),
+      ...laneMore(t, lane.hidden),
     })),
     ...(droppedLanes > 0
       ? { moreLanes: t(`${C}.timeline.moreLanes`, { count: droppedLanes }) }
@@ -130,7 +102,7 @@ function timeline(input: ChartInput, window: TimeWindow, maxLanes: number): Time
     note: t(`${C}.timeline.note`),
     summary: t(`${C}.timeline.summary`, {
       count: ahead,
-      days: Math.round((window.toMs - now) / DAY_MS),
+      days: windowDays(window, now),
       lanes: lanes.length,
     }),
   };

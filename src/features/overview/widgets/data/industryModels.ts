@@ -22,6 +22,8 @@ import { blank, count, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { hbarsFromRows } from './chartBuilders';
 import type { NumberSecondary, TableCell, TableColumn, TableModel, TableRowModel } from './types';
 import type { Translate } from '@/lib/translate';
+import type { DayZone } from '@/engine/localDay';
+import { industryLaneCharts } from './industryCharts';
 
 const C = 'overview.widgets.chart';
 
@@ -48,17 +50,20 @@ function shortLocation(name: string | undefined): string | undefined {
   return name?.split(' - ')[0];
 }
 
+const jobSubject =
+  (data: IndustryBoardData, t: Translate) => (job: IndustryBoardData['jobs'][number]) =>
+    t('overview.board.jobSubject', {
+      name: data.productNames.get(job.job_id) ?? t('overview.board.unknownProduct'),
+      count: job.runs,
+    });
+
 function jobFacts(
   data: IndustryBoardData,
   jobs: IndustryBoardData['jobs'],
   t: Translate,
   now: number
 ): JobFacts[] {
-  const label = (job: IndustryBoardData['jobs'][number]) =>
-    t('overview.board.jobSubject', {
-      name: data.productNames.get(job.job_id) ?? t('overview.board.unknownProduct'),
-      count: job.runs,
-    });
+  const label = jobSubject(data, t);
   const facts = (job: IndustryBoardData['jobs'][number]): JobFacts => {
     const done = isJobDone(job, now);
     const endMs = Date.parse(job.end_date);
@@ -141,7 +146,7 @@ function slotsChart(t: Translate, rows: readonly SlotRow[]): ChartModel | undefi
   );
 }
 
-export const industry: Builder = (feeds, { t, now, activeCharacterId, scopeAll }) => {
+export const industry: Builder = (feeds, { t, now, zone, activeCharacterId, scopeAll }) => {
   const feed = feeds.industry;
   const data = feed?.data ?? null;
   const to = '/industry';
@@ -207,10 +212,7 @@ export const industry: Builder = (feeds, { t, now, activeCharacterId, scopeAll }
   const secondary: NumberSecondary | undefined = next
     ? {
         text: t('overview.widgets.industry.next', {
-          name: t('overview.board.jobSubject', {
-            name: data.productNames.get(next.job_id) ?? t('overview.board.unknownProduct'),
-            count: next.runs,
-          }),
+          name: jobSubject(data, t)(next),
           duration: formatCountdown(secondsRemaining(next, now)),
         }),
       }
@@ -245,8 +247,41 @@ export const industry: Builder = (feeds, { t, now, activeCharacterId, scopeAll }
       : [{ at: nextJobMs, note: t('overview.board.nextJob'), severity: 'watch', to }],
     summary: industrySummary(t, { ...data, jobs }, now),
     chart: slotView ? slotsChart(t, slotRows) : industryChart(t, facts, now),
+    charts: slotView ? laneCharts(t, now, zone, data, jobs, slotRows) : undefined,
   };
 };
+
+function laneCharts(
+  t: Translate,
+  now: number,
+  zone: DayZone,
+  data: IndustryBoardData,
+  jobs: IndustryBoardData['jobs'],
+  rows: readonly SlotRow[]
+) {
+  const characters = rows.flatMap(({ row, free, max }) =>
+    row.jobIds
+      ? [
+          {
+            characterId: row.characterId,
+            characterName: row.characterName,
+            free,
+            max,
+            jobIds: row.jobIds,
+          },
+        ]
+      : []
+  );
+  if (characters.length < rows.length) return undefined;
+  return industryLaneCharts({
+    t,
+    now,
+    zone,
+    characters,
+    jobs: new Map(jobs.map((job) => [job.job_id, job])),
+    jobLabel: jobSubject(data, t),
+  });
+}
 
 function industryChart(
   t: Translate,

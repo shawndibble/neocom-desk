@@ -40,6 +40,7 @@ export function toCorpCalendarSources(
             : 'ready'
           : item.detail,
       deadlineMs: item.deadlineMs,
+      ...(item.startMs === undefined ? {} : { startMs: item.startMs }),
       ...(corporation ? { corporation } : {}),
     });
   }

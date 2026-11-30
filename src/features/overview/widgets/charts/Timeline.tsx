@@ -3,13 +3,17 @@ import { clamp } from '@/engine/math';
 import { cx } from '@/lib/cx';
 import { axisPercent, ganttBar, ganttNowPercent } from './geometry';
 import { toneColor } from './palette';
-import type { ChartTone, TimelineChartModel } from './types';
+import type { ChartTone, TimelineChartModel, TimelineLaneModel } from './types';
 
 const ROW_REM = 1.25;
 const LABEL_FLIP_PERCENT = 70;
 const TICK_LABEL_MAX_PERCENT = 90;
 
-const laneHeight = (rows: number) => `${Math.max(1, rows) * ROW_REM}rem`;
+const laneNotes = (lane: TimelineLaneModel) =>
+  [lane.detail, lane.more].filter((note): note is string => note !== undefined);
+
+const laneHeight = (lane: TimelineLaneModel) =>
+  `${Math.max(1 + laneNotes(lane).length, lane.rows) * ROW_REM}rem`;
 
 function Mark({
   mark,
@@ -102,10 +106,14 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
           <span
             key={lane.key}
             className="grid content-start text-text-dim"
-            style={{ height: laneHeight(lane.rows) }}
+            style={{ height: laneHeight(lane) }}
           >
             <span className="flex h-5 items-center truncate">{lane.label}</span>
-            {lane.more && <span className="truncate text-[0.6875rem]">{lane.more}</span>}
+            {laneNotes(lane).map((note) => (
+              <span key={note} className="flex h-5 items-center truncate text-[0.6875rem]">
+                {note}
+              </span>
+            ))}
           </span>
         ))}
         {model.moreLanes && (
@@ -137,7 +145,7 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
             <span
               key={lane.key}
               className="relative block overflow-hidden border-b border-line/50"
-              style={{ height: laneHeight(lane.rows) }}
+              style={{ height: laneHeight(lane) }}
             >
               {lane.marks.map((mark) => (
                 <Mark

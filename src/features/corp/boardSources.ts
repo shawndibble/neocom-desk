@@ -68,10 +68,12 @@ export function toBoardJobs(
     const productName =
       (job.product_type_id === undefined ? undefined : typeNames.get(job.product_type_id)) ??
       typeNames.get(job.blueprint_type_id);
+    const startMs = parseInstant(job.start_date);
     sources.push({
       jobId: job.job_id,
       subject: productName ?? `#${job.job_id}`,
       endMs,
+      ...(startMs === null ? {} : { startMs }),
       status: job.status,
       typeId,
     });

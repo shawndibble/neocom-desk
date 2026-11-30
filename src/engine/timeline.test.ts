@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR_MS as HOUR } from '@/lib/age';
-import { downtimeWindows, packLanes, spanProgress, type TimelineSpan } from './timeline';
+import { downtimeWindows, packLane, packLanes, spanProgress, type TimelineSpan } from './timeline';
 
 const NOW = Date.UTC(2026, 10, 29, 8, 0, 0);
 const WINDOW = { fromMs: NOW - 2 * HOUR, toMs: NOW + 48 * HOUR };
@@ -63,6 +63,20 @@ describe('packLanes', () => {
     expect(lane!.marks.map((mark) => mark.key)).toEqual(['d', 'a', 'b']);
     expect(lane!.rows).toBe(3);
     expect(lane!.hidden).toBe(1);
+  });
+
+  it('leaves out a lane with nothing in the window', () => {
+    expect(lanes({ idle: [], gone: [span('old', -10)] })).toEqual([]);
+  });
+});
+
+describe('packLane', () => {
+  it('packs one lane, and an empty one stays as zero rows', () => {
+    expect(packLane([], WINDOW)).toEqual({ marks: [], rows: 0, hidden: 0 });
+    expect(packLane([span('a', 5, -6), span('b', 4, -1)], WINDOW, 1)).toMatchObject({
+      rows: 1,
+      hidden: 1,
+    });
   });
 });
 

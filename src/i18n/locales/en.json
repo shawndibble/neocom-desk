@@ -5689,6 +5689,13 @@
           "summaryLine": "{{item}} {{change}}.",
           "summarySmoothed": "Lines are {{days}}-day averages.",
           "tip": "{{change}} · {{price}} ISK · {{volume}} sold"
+        },
+        "timeline": {
+          "today": "Today",
+          "tomorrow": "Tomorrow",
+          "now": "Now",
+          "downtime": "Downtime",
+          "more": "+{{count}} more"
         }
       },
       "data": {
@@ -6021,6 +6028,24 @@
           "manufacturing": "Manufacturing",
           "science": "Science",
           "reactions": "Reactions"
+        },
+        "chart": {
+          "ring": {
+            "inUse": "Slots in use",
+            "idle_one": "{{count}} Character idle",
+            "idle_other": "{{count}} Characters idle",
+            "summary_one": "{{busy}} of {{max}} job slots in use; {{count}} Character has nothing running.",
+            "summary_other": "{{busy}} of {{max}} job slots in use; {{count}} Characters have nothing running."
+          },
+          "lanes": {
+            "free_one": "{{count}} free",
+            "free_other": "{{count}} free",
+            "moreCharacters_one": "+{{count}} more Character",
+            "moreCharacters_other": "+{{count}} more Characters",
+            "note": "One lane per Character. A bar runs from job start to delivery; an empty lane has nothing running.",
+            "summary_one": "{{count}} job in the next {{days}} days across {{lanes}} Characters; {{idle}} with nothing running.",
+            "summary_other": "{{count}} jobs in the next {{days}} days across {{lanes}} Characters; {{idle}} with nothing running."
+          }
         }
       },
       "profit": {
@@ -6327,8 +6352,6 @@
           "kind": "Type"
         },
         "chart": {
-          "today": "Today",
-          "tomorrow": "Tomorrow",
           "ring": {
             "elapsed": "Share of its run done",
             "day": "Fills over its last 24 hours",
@@ -6342,9 +6365,6 @@
             "summary_other": "{{count}} clocks coming up, listed by day."
           },
           "timeline": {
-            "now": "Now",
-            "downtime": "Downtime",
-            "more": "+{{count}} more",
             "moreLanes_one": "+{{count}} more type",
             "moreLanes_other": "+{{count}} more types",
             "note": "A bar runs from start to finish. A diamond is a set time.",

@@ -189,6 +189,7 @@ export interface TimelineLaneModel {
   color: ChartTone;
   marks: PlacedSpan[];
   rows: number;
+  detail?: string;
   more?: string;
 }
 

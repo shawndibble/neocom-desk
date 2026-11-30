@@ -36,11 +36,13 @@ const startOf = (span: Timing) =>
 const inWindow = (span: Timing, window: TimeWindow) =>
   span.atMs >= window.fromMs && (startOf(span) ?? span.atMs) <= window.toMs;
 
-export function packLanes<K>(
-  groups: ReadonlyMap<K, readonly TimelineSpan[]>,
+export type PackedRows = Omit<PackedLane<never>, 'key'>;
+
+export function packLane(
+  spans: readonly TimelineSpan[],
   window: TimeWindow,
   maxRows = Infinity
-): PackedLane<K>[] {
+): PackedRows {
   const room = (window.toMs - window.fromMs) * MOMENT_SHARE;
   const extent = (span: TimelineSpan) => {
     const start = startOf(span);
@@ -48,31 +50,40 @@ export function packLanes<K>(
       ? { from: span.atMs - room / 2, to: span.atMs + room / 2 }
       : { from: start, to: span.atMs };
   };
+  const rows: { from: number; to: number }[][] = [];
+  const marks: PlacedSpan[] = [];
+  let hidden = 0;
+  const shown = spans.filter((span) => inWindow(span, window)).sort((a, b) => a.atMs - b.atMs);
+  for (const span of shown) {
+    const own = extent(span);
+    const free = rows.findIndex((row) => row.every((o) => o.to <= own.from || o.from >= own.to));
+    const row = free === -1 ? rows.length : free;
+    if (row >= maxRows) {
+      hidden += 1;
+      continue;
+    }
+    (rows[row] ??= []).push(own);
+    const start = startOf(span);
+    marks.push({
+      key: span.key,
+      label: span.label,
+      atMs: span.atMs,
+      ...(start === undefined ? {} : { startMs: start }),
+      row,
+    });
+  }
+  return { marks, rows: rows.length, hidden };
+}
+
+export function packLanes<K>(
+  groups: ReadonlyMap<K, readonly TimelineSpan[]>,
+  window: TimeWindow,
+  maxRows = Infinity
+): PackedLane<K>[] {
   const lanes: PackedLane<K>[] = [];
   for (const [key, spans] of groups) {
-    const rows: { from: number; to: number }[][] = [];
-    const marks: PlacedSpan[] = [];
-    let hidden = 0;
-    const shown = spans.filter((span) => inWindow(span, window)).sort((a, b) => a.atMs - b.atMs);
-    for (const span of shown) {
-      const own = extent(span);
-      const free = rows.findIndex((row) => row.every((o) => o.to <= own.from || o.from >= own.to));
-      const row = free === -1 ? rows.length : free;
-      if (row >= maxRows) {
-        hidden += 1;
-        continue;
-      }
-      (rows[row] ??= []).push(own);
-      const start = startOf(span);
-      marks.push({
-        key: span.key,
-        label: span.label,
-        atMs: span.atMs,
-        ...(start === undefined ? {} : { startMs: start }),
-        row,
-      });
-    }
-    if (marks.length > 0) lanes.push({ key, marks, rows: rows.length, hidden });
+    const lane = packLane(spans, window, maxRows);
+    if (lane.marks.length > 0) lanes.push({ key, ...lane });
   }
   return lanes.sort((a, b) => a.marks[0]!.atMs - b.marks[0]!.atMs);
 }

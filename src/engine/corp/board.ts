@@ -29,6 +29,7 @@ export interface CorpBoardItem {
   typeId: number | null;
   withinStaleWindow: boolean;
   corporationId?: number;
+  startMs?: number;
 }
 
 export interface BoardStructureSource {
@@ -82,6 +83,7 @@ export interface BoardJobSource {
   jobId: number;
   subject: string;
   endMs: number;
+  startMs?: number;
   status: 'active' | 'cancelled' | 'delivered' | 'paused' | 'ready' | 'reverted';
   typeId: number | null;
 }
@@ -100,7 +102,7 @@ export interface CorpBoardSources {
 
 export { severityForRemaining };
 
-type ItemBase = Pick<CorpBoardItem, 'id' | 'kind' | 'subject' | 'detail' | 'typeId'>;
+type ItemBase = Pick<CorpBoardItem, 'id' | 'kind' | 'subject' | 'detail' | 'typeId' | 'startMs'>;
 
 function timedItem(
   base: ItemBase,
@@ -280,6 +282,7 @@ function jobItem(
       subject: job.subject,
       detail: '',
       typeId: job.typeId,
+      ...(job.startMs === undefined ? {} : { startMs: job.startMs }),
     },
     job.endMs,
     clock
