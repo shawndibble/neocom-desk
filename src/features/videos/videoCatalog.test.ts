@@ -74,7 +74,7 @@ describe('pageVideosFor', () => {
 
   it.each([
     ['/ships', ['improveFit']],
-    ['/ships/fittings/edit', ['improveFit']],
+    ['/ships/fittings/edit', ['improveFit', 'fixFit']],
     ['/ships/fittings/compare', ['compareFits']],
     ['/skills/plans', ['skills']],
     ['/skills/plans/abc', ['skills']],
@@ -88,16 +88,30 @@ describe('pageVideosFor', () => {
     ['/market/browser', ['nearestSeller']],
     ['/contacts/standings', ['npcStandings']],
     ['/clones', ['fastestClone']],
+    ['/market/appraisal', ['appraisal']],
+    ['/market/orders', ['marketOrders']],
+    ['/wallet/lp-store', ['lpStore']],
+    ['/wallet/lp-store/1000035', ['lpStore']],
+    ['/contracts/search/items', ['contracts']],
+    ['/contracts/search/courier', ['contracts']],
+    ['/assets/move', ['moveAssets']],
+    ['/travel', ['routeSafety']],
+    ['/travel/route', ['routeSafety']],
+    ['/mining/survey', ['miningSurvey']],
+    ['/srp', ['srpClaim']],
+    ['/corp/moons/miners', ['corpTaxBook']],
+    ['/corp/vetting/open', ['corpVetting']],
+    ['/corp/srp/queue', ['corpSrp']],
+    ['/corp/structures', ['corpStructures']],
   ])('links %s to %j', (path, chapters) => {
     expect(chaptersAt(path)).toEqual(chapters);
   });
 
   it.each([
-    '/market/orders',
-    '/market/appraisal',
-    '/wallet/lp-store',
-    '/assets/move',
-    '/corp/moons/miners',
+    '/market/hauling',
+    '/contracts/history',
+    '/travel/pilot',
+    '/corp/members',
     '/ships/tree',
     '/skills/trained',
     '/assets',

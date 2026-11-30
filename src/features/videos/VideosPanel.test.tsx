@@ -9,15 +9,15 @@ describe('VideosPanel', () => {
   it('groups the videos by goal and loads nothing before a press', () => {
     const { container } = render(<VideosPanel />);
     expect(screen.getByRole('region', { name: 'Build' })).toBeInTheDocument();
-    expect(screen.getAllByRole('button')).toHaveLength(18);
+    expect(screen.getAllByRole('button')).toHaveLength(31);
     expect(container.querySelector('iframe')).toBeNull();
   });
 
   it('lists the quick tips in a group of their own', () => {
     render(<VideosPanel />);
     const tips = within(screen.getByRole('region', { name: 'Quick tips' }));
-    expect(tips.getAllByRole('button')).toHaveLength(6);
-    expect(tips.getByRole('button', { name: 'Play Compare fittings (0:42)' })).toBeInTheDocument();
+    expect(tips.getAllByRole('button')).toHaveLength(19);
+    expect(tips.getByRole('button', { name: 'Play Compare fittings (0:36)' })).toBeInTheDocument();
   });
 
   it('describes each video by its own summary, even when a group shares its id', () => {
