@@ -132,7 +132,6 @@ export const PAGE_VIDEOS: readonly PageVideos[] = [
     videos: [{ chapter: 'notifications', video: 'alerts', start: 128 }],
   },
   { paths: ['/market', '/market/browser/*'], videos: [tip('nearestSeller')] },
-  { paths: ['/market/appraisal/*'], videos: [tip('pasteAnything')] },
   { paths: ['/contacts/standings/*'], videos: [tip('npcStandings')] },
   { paths: ['/clones/*'], videos: [tip('fastestClone')] },
 ];
