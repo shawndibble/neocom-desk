@@ -264,15 +264,11 @@ describe('clock charts', () => {
     const grouped: ChartModel = {
       ...base,
       lanes: [
-        { ...base.lanes[0]!, label: 'Orsa', detail: 'Manufacturing · 1 free' },
         {
-          key: 'sci',
+          ...base.lanes[0]!,
           label: 'Orsa',
-          color: 's2',
-          rows: 1,
-          marks: [],
-          detail: 'Science · 2 free',
-          continues: true,
+          detail: 'Manufacturing · 1 free',
+          tracks: [{ key: 'sci', color: 's2', rows: 1, marks: [], detail: 'Science · 2 free' }],
         },
       ],
     };

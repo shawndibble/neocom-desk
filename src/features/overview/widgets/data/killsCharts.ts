@@ -32,8 +32,7 @@ interface KillsChartInput {
   days: readonly string[];
   entries: readonly KillsEntry[];
   partial?: string;
-  tableRows: number;
-  shipsTable?: boolean;
+  listedRows: { L: number | null; F: number | null };
 }
 
 export const killWhen = (timeMs: number): string =>
@@ -134,16 +133,16 @@ function killsLossesBars(input: KillsChartInput): BarsChartModel {
 
 function punchcard(
   input: KillsChartInput,
-  tableRows: number | null
+  listedRows: number | null
 ): PunchcardChartModel | undefined {
   const { t, range, entries, partial } = input;
   const kills = entries.filter((entry) => entry.side === 'kill');
   if (kills.length === 0) return undefined;
   const grid = weekHourGrid(kills.map((entry) => entry.timeMs));
   const counted =
-    tableRows !== null &&
-    entries.length > tableRows &&
-    t(`${C}.punchcard.counted`, { count: kills.length, rows: tableRows });
+    listedRows !== null &&
+    entries.length > listedRows &&
+    t(`${C}.punchcard.counted`, { count: kills.length, rows: listedRows });
   return weekHourPunchcard(t, grid, {
     color: 'accent',
     note: joinNotes(t(`${C}.punchcard.note`, { count: range }), counted, partial),
@@ -169,7 +168,7 @@ export function killsCharts(
   return sizeLadder({
     S: efficiencyRing(input),
     M: killsLossesBars(input),
-    L: punchcard(input, input.tableRows),
-    F: punchcard(input, input.shipsTable ? null : input.tableRows),
+    L: punchcard(input, input.listedRows.L),
+    F: punchcard(input, input.listedRows.F),
   });
 }

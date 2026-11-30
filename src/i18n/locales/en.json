@@ -6612,7 +6612,9 @@
             "lost": "ISK lost"
           },
           "unknown_one": "{{count}} kill or loss has no ship recorded and is not counted.",
-          "unknown_other": "{{count}} kills and losses have no ship recorded and are not counted."
+          "unknown_other": "{{count}} kills and losses have no ship recorded and are not counted.",
+          "unvalued_one": "{{count}} kill or loss has no zKillboard value, so its ISK is not in the totals.",
+          "unvalued_other": "{{count}} kills and losses have no zKillboard value, so their ISK is not in the totals."
         }
       },
       "comingUp": {

@@ -822,18 +822,20 @@ describe('industry job slots', () => {
     const pool = (name: string, count: number) =>
       `${L}.poolFree{"pool":"overview.widgets.industry.col.${name}","count":${count}}`;
     expect(
-      chart.lanes.map((lane) => [
-        lane.label,
-        lane.detail,
-        lane.color,
-        lane.continues ?? false,
-        lane.marks.map((m) => m.key),
+      chart.lanes.flatMap((lane) => [
+        [lane.label, lane.detail, lane.color, lane.marks.map((m) => m.key)],
+        ...(lane.tracks ?? []).map((track) => [
+          null,
+          track.detail,
+          track.color,
+          track.marks.map((m) => m.key),
+        ]),
       ])
     ).toEqual([
-      ['Orsa Tellemar', `${L}.freeNoJobs{"count":3}`, 'industryJob', false, ['2']],
-      ['Kestrel Vane', pool('manufacturing', 1), 'industryJob', false, ['1']],
-      ['Kestrel Vane', pool('science', 1), 's2', true, []],
-      ['Kestrel Vane', pool('reactions', 1), 's3', true, []],
+      ['Orsa Tellemar', `${L}.freeNoJobs{"count":3}`, 'industryJob', ['2']],
+      ['Kestrel Vane', pool('manufacturing', 1), 'industryJob', ['1']],
+      [null, pool('science', 1), 's2', []],
+      [null, pool('reactions', 1), 's3', []],
     ]);
     expect(chart.note).toBe(`${L}.notePools`);
     expect(chart.summary).toContain(`${L}.characters{"count":2,"idle":1}`);
@@ -852,8 +854,8 @@ describe('industry job slots', () => {
       ctx({ scopeAll: true })
     ).charts?.F;
     if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
-    expect(chart.lanes).toHaveLength(12);
-    expect(new Set(chart.lanes.map((lane) => lane.label)).size).toBe(4);
+    expect(chart.lanes).toHaveLength(4);
+    expect(chart.lanes.flatMap((lane) => [lane, ...(lane.tracks ?? [])])).toHaveLength(12);
     expect(chart.moreLanes).toBe('overview.widgets.industry.chart.lanes.moreCharacters{"count":1}');
   });
 

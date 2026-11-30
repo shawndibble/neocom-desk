@@ -1,6 +1,6 @@
 import { formatIskCompact } from '@/lib/isk';
 import type { Translate } from '@/lib/translate';
-import { count } from './builderKit';
+import { count, joinNotes } from './builderKit';
 import type { KillsEntry } from './kindLoaders';
 import type { TableModel } from './types';
 
@@ -17,14 +17,17 @@ interface ShipTotals {
 export function topShips(entries: readonly KillsEntry[]): {
   ships: ShipTotals[];
   unknown: number;
+  unvalued: number;
 } {
   const byShip = new Map<number, ShipTotals>();
   let unknown = 0;
+  let unvalued = 0;
   for (const entry of entries) {
     if (entry.flownTypeId === null) {
       unknown += 1;
       continue;
     }
+    if (entry.value === null) unvalued += 1;
     const ship = byShip.get(entry.flownTypeId) ?? {
       typeId: entry.flownTypeId,
       kills: 0,
@@ -47,7 +50,7 @@ export function topShips(entries: readonly KillsEntry[]): {
       b.destroyed + b.lost - (a.destroyed + a.lost) ||
       a.typeId - b.typeId
   );
-  return { ships, unknown };
+  return { ships, unknown, unvalued };
 }
 
 const isk = (value: number) => ({ text: formatIskCompact(value), iskAmount: value });
@@ -57,7 +60,7 @@ export function topShipsTable(
   entries: readonly KillsEntry[],
   shipName: (typeId: number) => string
 ): TableModel | undefined {
-  const { ships, unknown } = topShips(entries);
+  const { ships, unknown, unvalued } = topShips(entries);
   if (ships.length === 0) return undefined;
   return {
     columns: [
@@ -79,6 +82,10 @@ export function topShipsTable(
       info: { typeId: ship.typeId },
     })),
     fitWidth: true,
-    footer: unknown > 0 ? t(`${K}.unknown`, { count: unknown }) : undefined,
+    footer:
+      joinNotes(
+        unknown > 0 && t(`${K}.unknown`, { count: unknown }),
+        unvalued > 0 && t(`${K}.unvalued`, { count: unvalued })
+      ) || undefined,
   };
 }
