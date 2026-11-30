@@ -107,6 +107,7 @@ const LONG_BOARD: CalendarBoardData = {
   ],
   sharedMoonPops: [],
   sharedPops: [
+    sharedPop('p0', 'Efa V - Athanor', -20),
     sharedPop('p1', 'Efa - Tatara', 6),
     sharedPop('p2', 'Hophib - Athanor', 26),
     sharedPop('p3', 'Ichoriya - Athanor', 40),
@@ -173,6 +174,18 @@ export const ChartPhone: Story = {
 export const TableMedium: Story = { render: () => <Board sizes={['M']} view="table" /> };
 export const ChartLongSpan: Story = {
   render: () => <Board sizes={['L', 'F']} view="chart" data={LONG_BOARD} />,
+};
+export const ChartVeryLongSpan: Story = {
+  render: () => (
+    <Board
+      sizes={['L', 'F']}
+      view="chart"
+      data={{
+        ...LONG_BOARD,
+        structureFuel: [...(LONG_BOARD.structureFuel ?? []), clock('f3', 'Efa Sotiyo', 300 * 24)],
+      }}
+    />
+  ),
 };
 export const ChartLongSpanPhone: Story = {
   render: () => <Board sizes={['L']} view="chart" data={LONG_BOARD} />,

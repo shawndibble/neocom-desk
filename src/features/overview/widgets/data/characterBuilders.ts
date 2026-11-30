@@ -259,13 +259,14 @@ export const comingUp: Builder = (
   });
   const all = calendarEvents === 'all';
   const shown = shownKinds(hiddenKinds);
-  const items = splitOverdueBeforeToday(
+  const { beforeToday, rest: items } = splitOverdueBeforeToday(
     filterByKinds(board, shown).filter(
       (item) => all || item.kind !== 'calendarEvent' || isCommitted(item)
     ),
     now,
     zone
-  ).rest;
+  );
+  const timelineItems = [...items, ...beforeToday.filter((item) => item.range)];
   const next = items.find((item) => item.deadlineMs > now);
   const laterToday = items.filter(
     (item) => item !== next && item.deadlineMs > now && item.deadlineMs <= now + DAY_MS
@@ -321,7 +322,9 @@ export const comingUp: Builder = (
       tone: comingUpEventSeverity(item.deadlineMs, now),
       to: boardItemHref(item),
     })),
-    charts: next ? comingUpCharts({ t, now, zone, items, next, countdown }) : undefined,
+    charts: next
+      ? comingUpCharts({ t, now, zone, items, timelineItems, next, countdown })
+      : undefined,
     table: calendarTable(
       t,
       items.map((item) => ({

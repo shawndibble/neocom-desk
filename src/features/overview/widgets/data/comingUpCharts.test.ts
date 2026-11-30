@@ -6,7 +6,12 @@ import {
   type CharacterBoardSources,
 } from '@/engine/character/board';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
+import type { CalendarBoardData } from '@/features/character/calendarBoardData';
+import type { SharedPopEntry } from '@/features/character/calendarSharedPops';
+import type { SharedPopView } from '@/sync/sharedPops';
 import type { TimelineChartModel } from '../charts/types';
+import type { BuildContext } from './types';
+import { comingUp } from './characterBuilders';
 import { comingUpCharts } from './comingUpCharts';
 
 const NOW = Date.parse('2026-11-30T12:00:00Z');
@@ -24,10 +29,17 @@ const range = (from: number, to: number) => ({
   range: { startMs: NOW + from * HOUR_MS, endMs: NOW + to * HOUR_MS },
 });
 
-function charts(sources: Omit<CharacterBoardSources, 'nowMs'>) {
+function charts(sources: Omit<CharacterBoardSources, 'nowMs'>, translate = t) {
   const items: CharacterBoardItem[] = buildCharacterBoard({ nowMs: NOW, ...sources });
   const next = items.find((item) => item.deadlineMs > NOW) ?? items[0]!;
-  const built = comingUpCharts({ t, now: NOW, zone: 'UTC', items, next, countdown: () => '' });
+  const built = comingUpCharts({
+    t: translate,
+    now: NOW,
+    zone: 'UTC',
+    items,
+    next,
+    countdown: () => '',
+  });
   const timeline = (size: 'L' | 'F') => built[size] as TimelineChartModel;
   return { built, L: timeline('L'), F: timeline('F') };
 }
@@ -153,5 +165,98 @@ describe('the Coming up timeline', () => {
     expect(F.ticks).toHaveLength(7);
     expect(F.bands.length).toBeGreaterThan(0);
     expect(F).not.toHaveProperty('bandsHidden');
+  });
+});
+
+const iso = (hours: number) => new Date(NOW + hours * HOUR_MS).toISOString();
+
+const pop = (id: string, popHours: number, expiresHours: number): SharedPopEntry => ({
+  pop: {
+    id,
+    structureId: Number(id.replace(/\D/g, '')),
+    refineryName: id,
+    popTime: 'ready',
+    popAt: iso(popHours),
+    readyAt: iso(popHours),
+    autoFractureAt: iso(popHours + 3),
+    fractured: false,
+    startedAt: iso(-200),
+    expiresAt: iso(expiresHours),
+  } as SharedPopView,
+  moonName: null,
+  corporation: { id: 1, name: 'Tax Corp', ticker: 'TAX' },
+  ore: null,
+});
+
+function builtTimeline(sharedPops: SharedPopEntry[]) {
+  const data = {
+    sharedMoonPops: [],
+    sharedPops,
+    corporations: [],
+    readableRefineries: [],
+    sharingCorporations: [],
+    skyhookRaidDetails: [],
+    readableKinds: ['sharedMoonPop'],
+    reauthKinds: [],
+    oldestFetchedAt: new Date(NOW),
+    fromCache: false,
+    events: [],
+    loadedAtMs: NOW,
+  } as CalendarBoardData;
+  const view = comingUp({ calendar: { data, error: false, loading: false } }, {
+    t,
+    now: NOW,
+    zone: 'UTC',
+  } as BuildContext);
+  return { view, L: view.charts?.L as TimelineChartModel };
+}
+
+describe('a Shared Pop that popped before today', () => {
+  it('still draws as one bar spanning now, with no lone expiry diamond', () => {
+    const { L, view } = builtTimeline([pop('p1', -26, 20)]);
+    const marks = L.lanes.flatMap((lane) => lane.marks);
+    expect(marks).toEqual([
+      expect.objectContaining({
+        key: 'sharedMoonPop:p1',
+        startMs: NOW - 26 * HOUR_MS,
+        atMs: NOW + 20 * HOUR_MS,
+      }),
+    ]);
+    expect(view.rows?.map((row) => row.key)).toEqual(['sharedMoonPop:p1:expires']);
+  });
+
+  it('stacks on its own row beside a pop that popped today', () => {
+    const { L } = builtTimeline([pop('p1', -26, 20), pop('p2', -2, 46)]);
+    const lane = L.lanes.find((l) => l.key === 'sharedMoonPop')!;
+    expect(lane.marks.map((m) => [m.key, m.row])).toEqual([
+      ['sharedMoonPop:p1', 0],
+      ['sharedMoonPop:p2', 1],
+    ]);
+  });
+});
+
+describe('the span the Coming up timeline states', () => {
+  it('names the last day it runs through', () => {
+    const withDate = (key: string, options?: Record<string, unknown>) =>
+      `${key} ${String(options?.date)}`;
+    const { L, F } = charts({ industryJobs: [clock('j', 5)] }, withDate);
+    expect(L.note).toBe('overview.widgets.comingUp.chart.timeline.note Dec 2');
+    expect(F.note).toBe('overview.widgets.comingUp.chart.timeline.note Dec 7');
+  });
+
+  it('keeps a 300-day fuel clock in the window but says the near term is crowded at Large', () => {
+    const { L, F } = charts({
+      industryJobs: [clock('j', 5)],
+      structureFuel: [clock('far', 300 * 24)],
+    });
+    expect(L.axis.to).toBe(Date.parse('2027-09-27T00:00:00Z'));
+    expect(L.note).toBe('overview.widgets.comingUp.chart.timeline.noteCrowded');
+    expect(F.note).toBe('overview.widgets.comingUp.chart.timeline.noteCrowded');
+    expect(L.lanes.flatMap((l) => l.marks.map((m) => m.key))).toContain('industryJob:j');
+  });
+
+  it('says nothing is crowded under 60 days at Large', () => {
+    const { L } = charts({ structureFuel: [clock('far', 50 * 24)] });
+    expect(L.note).toBe('overview.widgets.comingUp.chart.timeline.note');
   });
 });

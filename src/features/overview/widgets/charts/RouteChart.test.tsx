@@ -81,6 +81,18 @@ describe('RouteChart', () => {
     expect(container.querySelector('[data-orientation="angled"]')).not.toBeNull();
   });
 
+  it('draws every name, both orientations and the kills caption at the one 12px label size', () => {
+    const long = Array.from({ length: 30 }, (_, i) => sys(`System ${i}`, 0.5));
+    for (const over of [
+      { labels: 'danger' as const, showKills: true, killsLabel: 'Kills' },
+      { systems: long, labels: 'all' as const },
+    ]) {
+      const { container } = render(<RouteChart model={model(over)} />);
+      expect((container.firstChild as HTMLElement).className).toContain('text-xs');
+      expect(container.innerHTML).not.toContain('0.6875rem');
+    }
+  });
+
   it('switches to a continuous bar on a route too long for separate pips', () => {
     const long = Array.from({ length: 200 }, (_, i) => sys(`S${i}`, -0.4));
     const { container } = render(<RouteChart model={model({ systems: long })} />);
