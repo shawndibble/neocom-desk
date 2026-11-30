@@ -168,22 +168,29 @@ describe('corpCashFlow per-size charts', () => {
       line(i + 0.25, -40, 'brokers_fee'),
     ]).flat();
 
-  it('draws the master balance area at S, net bars at M, a bridged waterfall at L, the calendar at Full', () => {
+  it('draws the master balance area at S, net bars at M, a bridged waterfall at L, the calendar beside the waterfall at Full', () => {
     const journal = running(month(), 750);
     const view = corpCashFlow(feed({ journal }), ctx());
     expect(view.charts?.S).toMatchObject({ kind: 'area' });
     expect(view.charts?.M).toMatchObject({ kind: 'bars', gains: true });
     expect(view.charts?.L).toMatchObject({ kind: 'waterfall', end: { value: 750 } });
     expect(view.charts?.L).toHaveProperty('start');
-    expect(view.charts?.F).toMatchObject({ kind: 'calendar' });
+    expect(view.charts?.F).toMatchObject({
+      kind: 'pair',
+      first: { kind: 'calendar' },
+      second: { kind: 'waterfall', end: { value: 750 } },
+    });
     expect(view.charts?.S?.note).toBe(
       'overview.widgets.corpCashFlow.divisionOnly{"division":"Master"}'
     );
-    for (const size of ['M', 'L', 'F'] as const) {
+    for (const size of ['M', 'L'] as const) {
       expect(view.charts?.[size]?.note).toContain(
         'overview.widgets.corpCashFlow.divisionAfter{"division":"Master"}'
       );
     }
+    expect(view.charts?.F?.note).toBe(
+      'overview.widgets.corpCashFlow.divisionOnly{"division":"Master"}'
+    );
   });
 
   it('holds the waterfall in the L and Full Table, with the start and current balance rows', () => {

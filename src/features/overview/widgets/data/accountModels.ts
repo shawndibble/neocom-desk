@@ -93,7 +93,7 @@ function balanceLadder(
   now: number,
   range: number,
   balance: number | null = null
-): Pick<KindView, 'charts' | 'tables'> {
+): Pick<KindView, 'charts' | 'tables' | 'chartTables'> {
   if (!journal) return {};
   const window = flowWindow(t, journal, now, range);
   const bars = netBars(window, flowSummary(t, journalRefTypeBreakdown(window.entries), range));
@@ -102,6 +102,7 @@ function balanceLadder(
   return {
     charts: sizeLadder({ M: bars, ...flowLadder(window, bridge) }),
     tables: groups.rows.length > 0 ? { L: groups, F: groups } : undefined,
+    chartTables: groups.rows.length > 0 ? { F: groups } : undefined,
   };
 }
 
@@ -251,6 +252,7 @@ const walletAcross: Builder = (feeds, ctx) => {
     chart: breakdown ?? undefined,
     charts: breakdown ? sizeLadder({ L: ladder.charts?.L, F: ladder.charts?.F }) : ladder.charts,
     tables: ladder.tables,
+    chartTables: ladder.chartTables,
   };
 };
 

@@ -1,5 +1,11 @@
 export const CALENDAR_STEPS = 4;
 export const CALENDAR_ROWS = 7;
+export const CALENDAR_LABEL_REM = 1.75;
+export const CALENDAR_GAP_REM = 0.1875;
+export const CALENDAR_CELL_MAX_REM = 2;
+
+export const calendarMaxWidthRem = (weeks: number): number =>
+  CALENDAR_LABEL_REM + Math.max(1, weeks) * (CALENDAR_CELL_MAX_REM + CALENDAR_GAP_REM);
 
 export interface CalendarDay {
   key: string;

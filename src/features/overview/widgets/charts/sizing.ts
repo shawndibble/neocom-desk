@@ -20,6 +20,7 @@ const WIDE_KINDS: ReadonlySet<ChartModel['kind']> = new Set([
   'punchcard',
   'route',
   'multiples',
+  'pair',
 ]);
 
 export const isWide = (model: ChartModel): boolean => WIDE_KINDS.has(model.kind);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { KindView, TableModel } from '../data/types';
-import type { ChartModel } from './types';
+import { pairOf } from './pair';
+import type { ChartModel, SingleChartModel } from './types';
 import { chartFor, chartLayout, chartSize, isWide } from './sizing';
 
 const chart = (summary: string): ChartModel => ({
@@ -37,6 +38,12 @@ describe('chartFor', () => {
     expect(isWide({ kind: 'route' } as ChartModel)).toBe(true);
     expect(isWide(chart('bars'))).toBe(false);
   });
+
+  it('gives a pair of charts the full width, so its Table goes below it', () => {
+    expect(isWide(pairOf(chart('one') as SingleChartModel, chart('two') as SingleChartModel))).toBe(
+      true
+    );
+  });
 });
 
 const table = (name: string, fitWidth = false): TableModel => ({
@@ -68,6 +75,17 @@ describe('chartLayout', () => {
   it('draws a wide chart’s own Table below it on a desktop, never the Table view’s list', () => {
     expect(layoutOf(below, 'F', false)).toEqual(['full', 'ships', 'below', 'F']);
     expect(layoutOf(below, 'L', false)).toEqual(['large', null, null, 'L']);
+  });
+
+  it('draws a pair of charts at Full with its own Table below, full width', () => {
+    const one = chart('one') as SingleChartModel;
+    const paired = {
+      table: table('list'),
+      charts: { L: chart('large'), F: pairOf(one, one) },
+      chartTables: { F: table('groups') },
+    };
+    expect(layoutOf(paired, 'F', false)).toEqual(['one one', 'groups', 'below', 'F']);
+    expect(layoutOf(paired, 'L', false)).toEqual(['large', 'list', 'beside', 'S']);
   });
 
   it('on a phone a Full widget is drawn as Large, chart and Table alike', () => {
