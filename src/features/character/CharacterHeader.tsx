@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { PageHeaderClusterContext } from '@/components/ui/pageHeaderCluster';
 import { useTranslation } from 'react-i18next';
 import { cx } from '@/lib/cx';
-import { AlertsBell, StatChip, StatChips } from '@/components/ui';
+import { AlertsBell, PageHeaderTitleSlot, StatChip, StatChips } from '@/components/ui';
 import { CharacterIdentity, CharacterPortrait } from './CharacterIdentity';
 import { useCharacterIdentity } from './useCharacterIdentity';
 
@@ -37,7 +37,16 @@ export function CharacterHeader({
     <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <CharacterPortrait characterId={characterId} name={identity.name} />
       <div className={cx('min-w-0 flex-1', overview || actions ? 'basis-36' : 'basis-48')}>
-        <CharacterIdentity characterId={characterId} identity={identity} aside={aside} />
+        <CharacterIdentity
+          characterId={characterId}
+          identity={identity}
+          aside={
+            <>
+              <PageHeaderTitleSlot />
+              {aside}
+            </>
+          }
+        />
       </div>
       {scope && (
         <PageHeaderClusterContext.Provider value={true}>{scope}</PageHeaderClusterContext.Provider>

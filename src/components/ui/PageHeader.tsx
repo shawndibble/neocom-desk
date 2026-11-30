@@ -29,7 +29,6 @@ export function PageHeader({
   className = '',
 }: PageHeaderProps) {
   const slotRef = useSlotRef(usePageHeaderSlot());
-  const titleSlotRef = useSlotRef(usePageHeaderTitleSlot());
   const singleLine = scope !== undefined && scope !== null && scope !== false;
   const h1 = (
     <h1
@@ -42,7 +41,6 @@ export function PageHeader({
       {title}
     </h1>
   );
-  const titleSlot = <span ref={titleSlotRef} className="contents" />;
   return (
     <header
       className={cx(
@@ -59,7 +57,7 @@ export function PageHeader({
         )}
       >
         {h1}
-        {titleSlot}
+        <PageHeaderTitleSlot />
         {singleLine
           ? meta && (
               <div className="-m-1 flex min-w-10 shrink-[4] items-center gap-2 overflow-hidden p-1 whitespace-nowrap empty:hidden has-[>:only-child:empty]:hidden max-md:has-[>.hidden:only-child]:hidden">
@@ -88,6 +86,11 @@ export function PageHeader({
       )}
     </header>
   );
+}
+
+/** @summary Where a page's title-side extras land, such as its video button: place it right after a route's `<h1>`. */
+export function PageHeaderTitleSlot() {
+  return <span ref={useSlotRef(usePageHeaderTitleSlot())} className="contents" />;
 }
 
 function useSlotRef({ register, unregister }: PageHeaderSlot) {

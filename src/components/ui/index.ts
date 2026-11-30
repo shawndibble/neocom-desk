@@ -1,6 +1,6 @@
 export { Panel } from './Panel';
 export { CollapsiblePanel } from './CollapsiblePanel';
-export { PageHeader } from './PageHeader';
+export { PageHeader, PageHeaderTitleSlot } from './PageHeader';
 export { HeaderMoreMenu } from './HeaderMoreMenu';
 export { AlertsBell } from './AlertsBell';
 export { Button } from './Button';
