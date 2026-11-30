@@ -14,6 +14,15 @@ vi.mock('@/market/prices', () => ({ getAveragePriceByType: () => getPrices() }))
 vi.mock('@/features/corp/blueprints', () => ({
   loadCorporationBlueprints: async () => ({ cached: null }),
 }));
+const loadStationName = vi.fn<(id: number) => Promise<string | null>>(
+  async () => 'Jita IV - Moon 4'
+);
+vi.mock('@/features/character/stations', () => ({
+  loadStationName: (id: number) => loadStationName(id),
+}));
+vi.mock('@/features/character/structures', () => ({
+  loadStructureName: async () => null,
+}));
 
 import { loadCorpAssets } from './corpFeedLoaders';
 
@@ -63,5 +72,38 @@ describe('loadCorpAssets', () => {
     getPrices.mockRejectedValueOnce(new Error('prices down'));
     const feed = await loadCorpAssets(1);
     expect(feed.summary?.assetSafety).toEqual({ stacks: 1, value: null });
+  });
+
+  it('values the assets by station with the same prices, and names each station', async () => {
+    resolveCorpReadAccess.mockResolvedValue(access(true));
+    loadCorporationAssets.mockResolvedValue({
+      cached: {
+        data: [asset(1, 'CorpSAG1'), asset(2, 'CorpDeliveries')],
+        fetchedAt: new Date(0),
+        fromCache: false,
+        truncated: false,
+      },
+      needsReauth: false,
+    });
+    const feed = await loadCorpAssets(1);
+    expect(feed.locations).toEqual([
+      { id: 60003760, kind: 'station', value: 60, name: 'Jita IV - Moon 4' },
+    ]);
+    expect(loadStationName).toHaveBeenCalledWith(60003760);
+  });
+
+  it('places nothing when the price read fails', async () => {
+    resolveCorpReadAccess.mockResolvedValue(access(true));
+    loadCorporationAssets.mockResolvedValue({
+      cached: {
+        data: [asset(1, 'CorpSAG1')],
+        fetchedAt: new Date(0),
+        fromCache: false,
+        truncated: false,
+      },
+      needsReauth: false,
+    });
+    getPrices.mockRejectedValueOnce(new Error('prices down'));
+    expect((await loadCorpAssets(1)).locations).toEqual([]);
   });
 });

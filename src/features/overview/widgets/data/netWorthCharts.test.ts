@@ -25,7 +25,7 @@ describe('assetsByStation', () => {
     const stations = assetsByStation(t, [character()], 'As of day');
     expect(stations?.treemap.items[0]?.label).toBe(`assets.stationLabel{"id":${JITA}}`);
     expect(stations?.treemap.note).toBe(
-      'overview.widgets.netWorth.chart.byStation As of day overview.widgets.netWorth.chart.historyAtLarge'
+      'overview.widgets.chart.places.note As of day overview.widgets.netWorth.chart.historyAtLarge'
     );
     expect(stations?.table.footer).toBeUndefined();
   });
@@ -36,7 +36,7 @@ describe('assetsByStation', () => {
     const stations = assetsByStation(t, [character({ locationsAt: at }), later], 'As of day');
     const asOf = `overview.widgets.netWorth.chart.locationsAsOf{"time":"${formatTimestamp(new Date(at))}"}`;
     expect(stations?.treemap.note).toBe(
-      `overview.widgets.netWorth.chart.byStation ${asOf} overview.widgets.netWorth.chart.historyAtLarge`
+      `overview.widgets.chart.places.note ${asOf} overview.widgets.netWorth.chart.historyAtLarge`
     );
     expect(stations?.table.footer).toBe(asOf);
   });

@@ -153,6 +153,72 @@ describe('corpCashFlow', () => {
   });
 });
 
+describe('corpCashFlow per-size charts', () => {
+  const running = (lines: CorpJournalLine[], end: number): CorpJournalLine[] => {
+    const ordered = [...lines].sort((a, b) => a.atMs - b.atMs);
+    let balance = end - ordered.reduce((sum, l) => sum + l.amount, 0);
+    return ordered.map((l, i) => {
+      balance += l.amount;
+      return { ...l, id: i + 1, balance };
+    });
+  };
+  const month = (): CorpJournalLine[] =>
+    Array.from({ length: 29 }, (_, i) => [
+      line(i + 0.5, 100 + i, 'bounty_prizes'),
+      line(i + 0.25, -40, 'brokers_fee'),
+    ]).flat();
+
+  it('draws the master balance area at S, net bars at M, a bridged waterfall at L, the calendar at Full', () => {
+    const journal = running(month(), 750);
+    const view = corpCashFlow(feed({ journal }), ctx());
+    expect(view.charts?.S).toMatchObject({ kind: 'area' });
+    expect(view.charts?.M).toMatchObject({ kind: 'bars', gains: true });
+    expect(view.charts?.L).toMatchObject({ kind: 'waterfall', end: { value: 750 } });
+    expect(view.charts?.L).toHaveProperty('start');
+    expect(view.charts?.F).toMatchObject({ kind: 'calendar' });
+    expect(view.charts?.S?.note).toBe(
+      'overview.widgets.corpCashFlow.divisionOnly{"division":"Master"}'
+    );
+    for (const size of ['M', 'L', 'F'] as const) {
+      expect(view.charts?.[size]?.note).toContain(
+        'overview.widgets.corpCashFlow.divisionAfter{"division":"Master"}'
+      );
+    }
+  });
+
+  it('holds the waterfall in the L and Full Table, with the start and current balance rows', () => {
+    const view = corpCashFlow(feed({ journal: running(month(), 750) }), ctx());
+    const keys = view.chartTables?.L?.rows.map((r) => r.key);
+    expect(keys?.[0]).toBe('start');
+    expect(keys?.at(-1)).toBe('now');
+    expect(keys).toEqual(expect.arrayContaining(['bounties', 'fees']));
+    expect(view.chartTables?.F).toBe(view.chartTables?.L);
+    expect(view.table!.rows[0]!.cells).toHaveLength(4);
+  });
+
+  it('measures from zero and keeps bars at S when the journal carries no running balances', () => {
+    const view = corpCashFlow(
+      feed({ journal: [line(1, 900), line(2, -300, 'market_transaction')] }),
+      ctx(7)
+    );
+    expect(view.charts?.S).toMatchObject({ kind: 'bars' });
+    expect(view.charts?.L).toMatchObject({ kind: 'waterfall', end: { value: 600 } });
+    expect(view.charts?.L).not.toHaveProperty('start');
+    expect(view.charts?.F).toMatchObject({ kind: 'waterfall' });
+  });
+
+  it('keeps the waterfall at Full under 28 days of journal', () => {
+    const view = corpCashFlow(feed({ journal: running(month().slice(0, 20), 750) }), ctx());
+    expect(view.charts?.F).toMatchObject({ kind: 'waterfall' });
+  });
+
+  it('draws no chart when nothing moved in range', () => {
+    const view = corpCashFlow(feed({ journal: [line(40, 5)] }), ctx(7));
+    expect(view.charts).toBeUndefined();
+    expect(view.chartTables).toBeUndefined();
+  });
+});
+
 describe('corpIncome', () => {
   const journal = [
     line(1, 600, 'bounty_prizes'),

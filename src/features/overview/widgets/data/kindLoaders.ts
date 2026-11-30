@@ -9,11 +9,8 @@ import type { SurveySummary } from '@/engine/survey/series';
 import type { RouteKillSystem } from '@/engine/route/routeKillTrend';
 import type { RaidWindow } from '@/engine/corp/sovereignty';
 import { parseInstant } from '@/engine/esiInstant';
-import type { NetWorthSnapshotRow, SnapshotAssetLocations } from '@/engine/netWorth/snapshot';
-import type { AssetLocationValue } from '@/engine/netWorth/assetLocations';
-import { loadStationName } from '@/features/character/stations';
-import { loadStructureName } from '@/features/character/structures';
-import { ESI_FANOUT_CONCURRENCY, mapWithConcurrencyLimit } from '@/lib/concurrency';
+import type { NetWorthSnapshotRow } from '@/engine/netWorth/snapshot';
+import { assetLocationNames, type NamedAssetLocation } from './assetLocationNames';
 import type { WalletJournalEntry, WalletTransaction } from '@/esi/endpoints';
 import type { CachedResult } from '@/esi/cache';
 import { summarizeProductionRun } from '@/features/industry/productionRunSummary';
@@ -102,9 +99,7 @@ export interface NetWorthDay {
 
 export const NET_WORTH_HISTORY_DAYS = 365;
 
-export interface NetWorthLocation extends AssetLocationValue {
-  name: string | null;
-}
+export type NetWorthLocation = NamedAssetLocation;
 
 export interface NetWorthCharacter {
   characterId: number;
@@ -125,30 +120,6 @@ const NET_WORTH_ENDPOINTS = [
   'getCharacterAssets',
   'getCharacterOrders',
 ] as const;
-
-async function locationNames(
-  located: readonly SnapshotAssetLocations[]
-): Promise<Map<string, string>> {
-  const wanted = new Map<string, { characterId: number; place: AssetLocationValue }>();
-  for (const record of located) {
-    for (const place of record.locations) {
-      const key = `${place.kind}:${place.id}`;
-      if ((place.kind === 'station' || place.kind === 'structure') && !wanted.has(key)) {
-        wanted.set(key, { characterId: record.characterId, place });
-      }
-    }
-  }
-  const names = new Map<string, string>();
-  await mapWithConcurrencyLimit([...wanted], ESI_FANOUT_CONCURRENCY, async ([key, want]) => {
-    const name = await (
-      want.place.kind === 'station'
-        ? loadStationName(want.place.id)
-        : loadStructureName(want.characterId, want.place.id)
-    ).catch(() => null);
-    if (name) names.set(key, name);
-  });
-  return names;
-}
 
 export async function loadNetWorthWidget(): Promise<NetWorthWidgetData> {
   const [rows, coveredIds] = await Promise.all([
@@ -172,7 +143,7 @@ export async function loadNetWorthWidget(): Promise<NetWorthWidgetData> {
   const locatedById = new Map(
     newest.flatMap((record) => (record && !record.unsplit ? [[record.id, record] as const] : []))
   );
-  const names = await locationNames([...locatedById.values()]);
+  const names = await assetLocationNames([...locatedById.values()]);
   return {
     characters: sortedByCharacter.map(([characterId, sorted]) => {
       const latest = sorted[sorted.length - 1]!;

@@ -434,7 +434,7 @@ const SPECS = {
   corpOrders: {
     corp: 'corpMoney',
     capabilities: ['canReadOrders'],
-    views: NT,
+    views: NCT,
     view: 'table',
     size: 'M',
     endpoints: ['getCorporationOrders'],
@@ -492,7 +492,7 @@ const SPECS = {
   corpAssets: {
     corp: 'corpOps',
     capabilities: ['canReadAssets'],
-    views: NT,
+    views: NCT,
     view: 'table',
     size: 'M',
     endpoints: ['getCorporationAssets'],

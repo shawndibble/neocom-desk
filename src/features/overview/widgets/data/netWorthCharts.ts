@@ -1,17 +1,14 @@
 import { formatIskCompact } from '@/lib/isk';
 import { formatTimestamp } from '@/lib/timestamp';
 import type { Translate } from '@/lib/translate';
-import { placeLabel } from '@/features/assets/placeLabel';
-import type { DonutChartModel, StackPart, TreemapChartModel, TreemapTile } from '../charts/types';
-import { TREEMAP_TILES } from '../charts/sizing';
+import type { DonutChartModel, StackPart, TreemapChartModel } from '../charts/types';
 import type { NetWorthCharacter } from './kindLoaders';
-import { shareCell } from './cellKit';
-import { foldTail, joinNotes } from './builderKit';
+import { joinNotes } from './builderKit';
+import { placeTable, placeTreemap, rankPlaces, type PlaceValue } from './placeCharts';
 import type { TableModel } from './types';
 
 const C = 'overview.widgets.chart';
 const N = 'overview.widgets.netWorth';
-const ELSEWHERE = 'elsewhere';
 
 function wholePercents(values: readonly number[]): number[] {
   const sum = values.reduce((acc, value) => acc + Math.max(0, value), 0);
@@ -53,43 +50,15 @@ export function layerDonut(
   };
 }
 
-interface StationValue {
-  key: string;
-  label: string;
-  value: number;
-}
-
 function stationValues(
   t: Translate,
   characters: readonly NetWorthCharacter[]
-): StationValue[] | null {
-  const byKey = new Map<string, StationValue>();
-  for (const character of characters) {
-    if (!character.locations) {
-      if (character.layers.assets > 0) return null;
-      continue;
-    }
-    for (const place of character.locations) {
-      const docked = place.kind === 'station' || place.kind === 'structure';
-      const key = docked ? `${place.kind}:${place.id}` : ELSEWHERE;
-      const held = byKey.get(key);
-      if (held) {
-        held.value += place.value;
-        if (docked && place.name && held.label !== place.name) held.label = place.name;
-        continue;
-      }
-      byKey.set(key, {
-        key,
-        label: docked
-          ? placeLabel(place.kind === 'station' ? 'station' : 'other', place.id, place.name, t)
-          : t(`${N}.chart.elsewhere`),
-        value: place.value,
-      });
-    }
-  }
-  const ranked = [...byKey.values()]
-    .filter((row) => row.value > 0)
-    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+): PlaceValue[] | null {
+  if (characters.some((c) => !c.locations && c.layers.assets > 0)) return null;
+  const ranked = rankPlaces(
+    t,
+    characters.map((c) => c.locations ?? [])
+  );
   return ranked.length > 0 ? ranked : null;
 }
 
@@ -111,48 +80,13 @@ export function assetsByStation(
 ): AssetsByStation | null {
   const stations = stationValues(t, characters);
   if (!stations) return null;
-  const total = stations.reduce((sum, row) => sum + row.value, 0);
   const splitAsOf = locationsAsOf(t, characters);
-  const tiles = stations.map((row): TreemapTile => ({
-    key: row.key,
-    label: row.label,
-    value: row.value,
-    text: formatIskCompact(row.value),
-    color: 's1',
-  }));
   return {
-    treemap: {
-      kind: 'treemap',
-      items: foldTail(tiles, TREEMAP_TILES, (rest) => {
-        const value = rest.reduce((sum, tile) => sum + tile.value, 0);
-        return {
-          key: 'other',
-          label: t(`${C}.otherSteps`, { count: rest.length }),
-          value,
-          text: formatIskCompact(value),
-          color: 'neutral',
-        };
-      }),
-      note: joinNotes(t(`${N}.chart.byStation`), splitAsOf ?? asOf, t(`${N}.chart.historyAtLarge`)),
-      summary: t(`${N}.chart.treemapSummary`, {
-        stations: stations.map((row) => `${row.label} ${formatIskCompact(row.value)}`).join(', '),
-      }),
-    },
-    table: {
-      columns: [
-        { key: 'station', label: t(`${N}.col.station`), priority: 0 },
-        { key: 'value', label: t(`${N}.col.value`), align: 'end', priority: 1 },
-        { key: 'share', label: t(`${N}.col.share`), align: 'end', priority: 2 },
-      ],
-      rows: stations.map((row) => ({
-        key: row.key,
-        cells: [
-          row.label,
-          { text: formatIskCompact(row.value), iskAmount: row.value },
-          shareCell(row.value, total),
-        ],
-      })),
-      ...(splitAsOf && { footer: splitAsOf }),
-    },
+    treemap: placeTreemap(
+      t,
+      stations,
+      joinNotes(t(`${C}.places.note`), splitAsOf ?? asOf, t(`${N}.chart.historyAtLarge`))
+    ),
+    table: placeTable(t, stations, splitAsOf),
   };
 }
