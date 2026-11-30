@@ -105,6 +105,8 @@ export interface KindDef {
   bySettings?: (settings: SettingsContext) => SettingsReads;
 }
 
+export type KindShape = Omit<KindDef, 'build' | 'loadBuild'>;
+
 export function detailToneOf(severity: DeadlineSeverity): DetailTone {
   if (severity === 'critical') return 'danger';
   return severity === 'warning' || severity === 'watch' ? 'warning' : 'neutral';

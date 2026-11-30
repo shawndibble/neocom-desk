@@ -1,6 +1,4 @@
 import { DAY_MS } from '@/lib/age';
-import { eveClock } from '@/lib/eveTime';
-import { utcDay } from '@/engine/localDay';
 import type { DeadlineSeverity } from '@/engine/character/severity';
 import { filterYieldRange, eveToday, rangeDates, daysCovered } from '@/engine/miningTax/yieldRange';
 import type { MiningYieldRange } from '@/engine/miningTax/yieldRange';
@@ -15,15 +13,7 @@ import {
 import type { IncursionsBoardData } from '../../data/incursionsBoard';
 import type { ProfitWidgetData } from './kindLoaders';
 import { unknownCharacterName } from '@/features/corp/playerRows';
-import {
-  blank,
-  count,
-  joinNotes,
-  statusOf,
-  UNKNOWN,
-  type Builder,
-  type KindDef,
-} from './builderKit';
+import { blank, count, joinNotes, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { signedCell } from './cellKit';
 import { backwardBucketSums } from './chartSeries';
 import { miningCharts, oreTable } from './miningCharts';
@@ -429,64 +419,13 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
   };
 };
 
-const sovRaidsPending: Builder = (feeds) =>
-  blank(
-    '/travel/route',
-    statusOf(feeds.sovRaids, { loading: !feeds.sovRaids?.error, hasData: false })
-  );
-
-export const eveTime: Builder = (_feeds, { t, now }) => ({
-  ...blank(null, {
-    hasStaleData: false,
-    loading: false,
-    needsPermission: false,
-    error: false,
-    hasData: true,
-    isEmpty: false,
-  }),
-  number: {
-    value: eveClock(now),
-    secondary: { text: utcDay(now) },
-    tone: 'clear',
-  },
-  summary: t('overview.widgets.eveTime.summary', { time: eveClock(now) }),
-});
-
-export const WORLD_DEFS: Readonly<Record<string, KindDef>> = {
-  eveTime: { feeds: [], scope: 'character', build: eveTime },
-  industry: { feeds: ['industry'], scope: 'account', build: industry },
-  planetary: {
-    feeds: ['planetary'],
-    allFeeds: ['planetaryAll'],
-    scope: 'account',
-    build: (feeds, ctx) =>
-      planetary(ctx.scopeAll ? { ...feeds, planetary: feeds.planetaryAll } : feeds, ctx),
-  },
-  mercenaryDens: { feeds: ['mercenaryDens'], scope: 'account', build: mercenaryDens },
-  militaryCampaigns: {
-    feeds: ['militaryCampaigns'],
-    scope: 'account',
-    build: (feeds) => blank(null, statusOf(feeds.militaryCampaigns, { loading: true })),
-    loadBuild: () => import('./militaryCampaignsModels').then((m) => m.militaryCampaigns),
-  },
-  structures: {
-    feeds: ['structures', 'corpStarbases'],
-    allFeeds: ['structuresAll', 'corpStarbasesAll'],
-    scope: 'account',
-    build: structures,
-  },
-  moonChunks: {
-    feeds: ['moonChunks'],
-    allFeeds: ['moonChunksAll'],
-    scope: 'account',
-    build: moonChunks,
-  },
-  incursions: { feeds: ['incursions'], scope: 'account', build: incursions },
-  sovRaids: {
-    feeds: ['sovRaids'],
-    scope: 'character',
-    build: sovRaidsPending,
-    loadBuild: () => import('./sovRaidsModel').then((m) => m.sovRaids),
-  },
-  miningYield: { feeds: ['miningYield'], scope: 'account', build: miningYield },
+export const WORLD_BUILDERS: Readonly<Record<string, Builder>> = {
+  industry,
+  planetary: (feeds, ctx) =>
+    planetary(ctx.scopeAll ? { ...feeds, planetary: feeds.planetaryAll } : feeds, ctx),
+  mercenaryDens,
+  structures,
+  moonChunks,
+  incursions,
+  miningYield,
 };

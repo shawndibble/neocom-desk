@@ -23,11 +23,9 @@ import {
   statusOf,
   UNKNOWN,
   type Builder,
-  type KindDef,
 } from './builderKit';
 import { marketTrend } from './marketTrendModel';
 import { omega } from './omegaModel';
-import { WALLET_TRADE_ENDPOINTS } from '../kinds';
 import { profit } from './profitModel';
 import { hbarsFromRows } from './chartBuilders';
 import { kills } from './killsModels';
@@ -751,44 +749,18 @@ const routeSafety: Builder = (feeds, { t, now }) => {
   };
 };
 
-export const KIND_DEFS: Readonly<Record<string, KindDef>> = {
-  netWorth: { feeds: ['netWorth'], scope: 'account', build: netWorth },
-  lp: { feeds: ['lp'], scope: 'character', build: lp },
-  clones: { feeds: ['clones'], scope: 'character', build: clones },
-  location: { feeds: ['location'], scope: 'character', build: location },
-  survey: { feeds: ['survey'], scope: 'character', build: survey },
-  hauling: { feeds: ['hauling'], scope: 'character', build: hauling },
-  belowMarket: { feeds: ['belowMarket'], scope: 'character', build: belowMarket },
-  jumpTimers: { feeds: ['jumpTimers'], scope: 'character', build: jumpTimers },
-  routeSafety: { feeds: ['routeSafety'], scope: 'account', build: routeSafety },
-  kills: { feeds: ['kills'], scope: 'account', build: kills },
-  marketTrend: { feeds: ['marketTrend'], scope: 'character', build: marketTrend },
-  omega: { feeds: ['omega'], scope: 'account', build: omega },
-  profit: {
-    feeds: ['profit', 'tradingProfit'],
-    allFeeds: ['profitAll', 'tradingProfit'],
-    scope: 'account',
-    build: profit,
-    bySettings: ({ profitSource }) =>
-      profitSource === 'trading'
-        ? {
-            feeds: ['tradingProfit'],
-            allFeeds: ['tradingProfit'],
-            scope: 'account',
-            endpoints: WALLET_TRADE_ENDPOINTS,
-          }
-        : profitSource === 'both'
-          ? {
-              feeds: ['profit', 'tradingProfit'],
-              allFeeds: ['profitAll', 'tradingProfit'],
-              scope: 'account',
-              endpoints: WALLET_TRADE_ENDPOINTS,
-            }
-          : {
-              feeds: ['profit'],
-              allFeeds: ['profitAll'],
-              scope: 'account',
-              endpoints: [],
-            },
-  },
+export const KIND_BUILDERS: Readonly<Record<string, Builder>> = {
+  netWorth,
+  lp,
+  clones,
+  location,
+  survey,
+  hauling,
+  belowMarket,
+  jumpTimers,
+  routeSafety,
+  kills,
+  marketTrend,
+  omega,
+  profit,
 };

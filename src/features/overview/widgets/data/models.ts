@@ -1,34 +1,39 @@
-import { blank, failedBuilders, type Builder, type KindDef } from './builderKit';
-import { ACCOUNT_DEFS } from './accountModels';
-import { comingUp, sp, training } from './characterBuilders';
-import { trainingAcross } from './trainingAcross';
-import { KIND_DEFS } from './kindModels';
-import { WORLD_DEFS } from './worldModels';
+import {
+  blank,
+  failedBuilders,
+  statusOf,
+  type Builder,
+  type KindDef,
+  type KindShape,
+} from './builderKit';
+import { KIND_SHAPES } from './kindShapes';
 import type { BuildContext, FeedId, Feeds, KindView } from './types';
 import { settingsContext, type ViewSettings } from './viewSettings';
 import type { EsiEndpointId } from '@/esi/registry';
 import { getKind } from '../kinds';
 import type { WidgetScope } from '../layout';
 
-const KINDS: Record<string, KindDef> = {
-  ...ACCOUNT_DEFS,
-  training: {
-    feeds: ['skills', 'accelerator'],
-    allFeeds: ['trainingAll'],
-    scope: 'account',
-    build: (feeds, ctx) => (ctx.scopeAll ? trainingAcross(feeds, ctx) : training(feeds, ctx)),
-  },
-  sp: { feeds: ['skills', 'spExtras'], scope: 'character', build: sp },
-  comingUp: {
-    feeds: ['calendar'],
-    allFeeds: ['calendarAll'],
-    scope: 'account',
-    build: (feeds, ctx) =>
-      comingUp(ctx.scopeAll ? { ...feeds, calendar: feeds.calendarAll } : feeds, ctx),
-  },
-  ...WORLD_DEFS,
-  ...KIND_DEFS,
-};
+const loadOverviewBuilders = () => import('./overviewBuilders').then((m) => m.OVERVIEW_BUILDERS);
+
+const awaitingBuilder: Builder = () => blank(null, statusOf(undefined, { loading: true }));
+
+function withBuilder(kind: string, shape: KindShape | KindDef): KindDef {
+  if ('build' in shape) return shape;
+  return {
+    ...shape,
+    build: awaitingBuilder,
+    loadBuild: () =>
+      loadOverviewBuilders().then((builders) => {
+        const build = builders[kind];
+        if (!build) throw new Error(`No Overview builder for ${kind}`);
+        return build;
+      }),
+  };
+}
+
+const KINDS: Record<string, KindDef> = Object.fromEntries(
+  Object.entries(KIND_SHAPES).map(([kind, shape]) => [kind, withBuilder(kind, shape)])
+);
 
 export function registerKindDefs(defs: Readonly<Record<string, KindDef>>): void {
   Object.assign(KINDS, defs);

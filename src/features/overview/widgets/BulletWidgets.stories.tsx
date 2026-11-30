@@ -6,7 +6,7 @@ import { HOUR_MS } from '@/lib/age';
 import type { StockBoardItem } from '@/features/stockTargets/stockBoard';
 import type { PayeeOwed } from '../data/miningTaxPayees';
 import { Widget } from './Widget';
-import { buildView } from './data/models';
+import { buildView, allKindIds, ensureBuilders } from './data/models';
 import { corpStarbases } from './data/corpStarbaseModels';
 import type { CorpStarbaseRow } from './data/corpFeeds';
 import type { BuildContext, Feeds, KindView } from './data/types';
@@ -16,6 +16,7 @@ import type { WidgetSize } from './kinds';
 const meta = {
   title: 'overview/BulletWidgets',
   parameters: { layout: 'fullscreen' },
+  loaders: [() => ensureBuilders(allKindIds())],
 } satisfies Meta;
 
 export default meta;

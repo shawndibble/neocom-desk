@@ -39,7 +39,6 @@ import {
   byShow,
   sizeLadder,
   type Builder,
-  type KindDef,
 } from './builderKit';
 import { hbarsFromRows, walletArea } from './chartBuilders';
 import { walletFlow } from './kindModels';
@@ -53,7 +52,6 @@ import {
 } from './moneyCharts';
 import { journalRefTypeBreakdown } from '@/features/character/walletJournalFilter';
 import type { WalletJournalEntry } from '@/esi/endpoints';
-import { getKind } from '../kinds';
 import { dailyBalanceSeries } from './chartSeries';
 import { contractsTable, mailTable } from './characterTables';
 import {
@@ -594,40 +592,19 @@ const priceWatch: Builder = (feeds, { t }) => {
   };
 };
 
-export const ACCOUNT_DEFS: Readonly<Record<string, KindDef>> = {
-  wallet: {
-    feeds: ['wallet', 'journal'],
-    allFeeds: ['walletAll', 'journalAll'],
-    scope: 'account',
-    bySettings: ({ show }) => ({
-      feeds: ['wallet', 'journal'],
-      allFeeds: show === 'flow' ? ['journalAll'] : ['walletAll', 'journalAll'],
-      scope: 'account',
-      endpoints: getKind('wallet')?.endpoints ?? [],
-    }),
-    build: (feeds, ctx) =>
-      byShow(
-        ctx.scopeAll
-          ? { balance: walletAcross, flow: walletFlowAcross }
-          : { balance: wallet, flow: walletFlow },
-        ctx.scopeAll ? walletAcross : wallet
-      )(feeds, ctx),
-  },
-  mail: {
-    feeds: ['mail'],
-    allFeeds: ['mailAll'],
-    scope: 'account',
-    build: (feeds, ctx) => mail(ctx.scopeAll ? { ...feeds, mail: feeds.mailAll } : feeds, ctx),
-  },
-  orders: { feeds: ['orders', 'skills'], scope: 'account', build: orders },
-  contracts: {
-    feeds: ['contracts'],
-    allFeeds: ['contractsAll'],
-    scope: 'account',
-    build: (feeds, ctx) =>
-      contracts(ctx.scopeAll ? { ...feeds, contracts: feeds.contractsAll } : feeds, ctx),
-  },
-  miningTax: { feeds: ['mining'], scope: 'account', build: miningTax },
-  stock: { feeds: ['stock'], scope: 'account', build: stock },
-  priceWatch: { feeds: ['priceAlerts'], scope: 'account', build: priceWatch },
+export const ACCOUNT_BUILDERS: Readonly<Record<string, Builder>> = {
+  wallet: (feeds, ctx) =>
+    byShow(
+      ctx.scopeAll
+        ? { balance: walletAcross, flow: walletFlowAcross }
+        : { balance: wallet, flow: walletFlow },
+      ctx.scopeAll ? walletAcross : wallet
+    )(feeds, ctx),
+  mail: (feeds, ctx) => mail(ctx.scopeAll ? { ...feeds, mail: feeds.mailAll } : feeds, ctx),
+  orders,
+  contracts: (feeds, ctx) =>
+    contracts(ctx.scopeAll ? { ...feeds, contracts: feeds.contractsAll } : feeds, ctx),
+  miningTax,
+  stock,
+  priceWatch,
 };

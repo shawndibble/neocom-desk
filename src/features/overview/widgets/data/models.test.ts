@@ -1,8 +1,10 @@
 import { HOUR_MS } from '@/lib/age';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { resolveWidget } from '../state';
-import { buildView, feedsFor, feedsOf } from './models';
+import { buildView, feedsFor, feedsOf, allKindIds, ensureBuilders } from './models';
 import type { BuildContext, FeedState, Feeds } from './types';
+
+beforeAll(() => ensureBuilders(allKindIds()));
 
 const NOW = Date.parse('2026-10-11T12:00:00Z');
 
