@@ -109,6 +109,10 @@ describe('pageVideosFor', () => {
     expect(pageVideosFor(path)).toEqual([]);
   });
 
+  it('starts the planetary industry video at its beginning', () => {
+    expect(pageVideosFor('/planetary-industry/colonies')[0]?.start).toBe(0);
+  });
+
   it('starts every quick tip at its beginning', () => {
     const tips = PAGE_VIDEOS.flatMap((page) => page.videos).filter(
       (entry) => entry.video in TIP_VIDEOS

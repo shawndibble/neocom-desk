@@ -119,7 +119,7 @@ export const PAGE_VIDEOS: readonly PageVideos[] = [
   },
   { paths: ['/skills/plans/*'], videos: [{ chapter: 'skills', video: 'skills', start: 39 }] },
   { paths: ['/industry/*'], videos: [{ chapter: 'industry', video: 'industry', start: 16 }] },
-  { paths: ['/planetary-industry/*'], videos: [{ chapter: 'pi', video: 'pi', start: 29 }] },
+  { paths: ['/planetary-industry/*'], videos: [{ chapter: 'pi', video: 'pi', start: 0 }] },
   { paths: ['/assets/move/*'], videos: [{ chapter: 'move', video: 'moving', start: 85 }] },
   { paths: ['/wallet/lp-store/*'], videos: [{ chapter: 'lpStore', video: 'lpLoot', start: 181 }] },
   { paths: ['/corp/moons/*'], videos: [{ chapter: 'moons', video: 'corp', start: 132 }] },
