@@ -318,7 +318,7 @@ export const mercenaryDens: Builder = (feeds, { t, now, zone, activeCharacterId,
   const showCharacter = everyone && data.granted.length > 1;
   const columns: TableColumn[] = [
     { key: 'planet', label: t(k(`col.planet`)), priority: 0, minWidth: 96 },
-    { key: 'state', label: t(k(`col.state`)), priority: 1, minWidth: 124 },
+    { key: 'state', label: t(k(`col.state`)), priority: 1, minWidth: 140 },
     {
       key: 'operations',
       label: t(k(`col.operations`)),
@@ -332,7 +332,7 @@ export const mercenaryDens: Builder = (feeds, { t, now, zone, activeCharacterId,
       label: t(k(`col.infomorphs`)),
       align: 'end',
       priority: 4,
-      minWidth: 96,
+      minWidth: 116,
     },
     { key: 'jumps', label: t(k(`col.jumps`)), align: 'end', priority: 5, minWidth: 64 },
     { key: 'system', label: t(k(`col.system`)), priority: 6, minWidth: 96 },
