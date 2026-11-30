@@ -510,6 +510,17 @@ describe('assessVetting kill history', () => {
     expect(result.kills).toBeUndefined();
   });
 
+  it('counts a killmail once when two of the pilot characters were on it', () => {
+    const shared = kill({ killmailId: 5, value: 100 });
+    const result = assessVetting(
+      input([
+        character({ characterId: 1, kills: [shared] }),
+        character({ characterId: 2, kills: [shared, kill({ killmailId: 6, value: 10 })] }),
+      ])
+    );
+    expect(result.kills).toMatchObject({ kills: 2, iskDestroyed: 110 });
+  });
+
   it('summarises kills, losses, ISK, solo kills, ships and systems', () => {
     const result = assessVetting(
       input(

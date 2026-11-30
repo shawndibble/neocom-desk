@@ -22712,7 +22712,7 @@
         "mail": "Who sent and who received each mail. Never the subject or the text",
         "contract": "Every contract from the last 30 days",
         "skills": "Every trained skill",
-        "kills": "Public, from zKillboard: your kills and losses from the last 12 months, and who was on them. Read for every Character you add, even one that shares nothing else"
+        "kills": "Public, from zKillboard, so it needs no sign-in: your kills and losses from the last 12 months, and who was on them. Read for every Character you add, even one that shares nothing else"
       },
       "kept": "Kept after you press Send",
       "keptRows": "Every row listed here, kept with your report",
@@ -23155,7 +23155,9 @@
       "openAll": "Open all kills and losses in Kill history",
       "capped": "zKillboard returned its newest {{count}} kills and {{count}} losses per Character, so older ones are not counted.",
       "cleanTitle": "No kills or losses found",
-      "cleanHint": "zKillboard has nothing for these Characters in the last 12 months. That is a result, not a clearance: it shows only what has been posted to it."
+      "cleanHint": "zKillboard has nothing for these Characters in the last 12 months. That is a result, not a clearance: it shows only what has been posted to it.",
+      "topEntry": "{{name}} {{count}}",
+      "soloValue": "{{percent}}%"
     }
   },
   "videos": {

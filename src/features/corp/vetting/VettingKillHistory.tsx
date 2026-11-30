@@ -56,7 +56,7 @@ export function VettingKillHistory({
             />
             <ValueRow
               label={t('vetting.kills.soloLabel')}
-              value={`${solo}%`}
+              value={t('vetting.kills.soloValue', { percent: solo })}
               note={t('vetting.kills.soloNote')}
             />
             {summary.lastAt !== null && (
@@ -71,8 +71,11 @@ export function VettingKillHistory({
               <Eyebrow>{t('vetting.kills.mostFlown')}</Eyebrow>
               <p>
                 {formatList(
-                  summary.ships.map(
-                    (ship) => `${typeNames.get(ship.shipTypeId) ?? ship.shipTypeId} ${ship.count}`
+                  summary.ships.map((ship) =>
+                    t('vetting.kills.topEntry', {
+                      name: typeNames.get(ship.shipTypeId) ?? ship.shipTypeId,
+                      count: ship.count,
+                    })
                   )
                 )}
               </p>
@@ -81,9 +84,11 @@ export function VettingKillHistory({
               <Eyebrow>{t('vetting.kills.mostActive')}</Eyebrow>
               <p>
                 {formatList(
-                  summary.systems.map(
-                    (system) =>
-                      `${systemNames.get(system.systemId) ?? system.systemId} ${system.count}`
+                  summary.systems.map((system) =>
+                    t('vetting.kills.topEntry', {
+                      name: systemNames.get(system.systemId) ?? system.systemId,
+                      count: system.count,
+                    })
                   )
                 )}
               </p>

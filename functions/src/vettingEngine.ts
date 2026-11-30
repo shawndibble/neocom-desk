@@ -269,15 +269,11 @@ function topCounts<K extends 'shipTypeId' | 'systemId'>(
     .map(([id, count]) => ({ [key]: id, count }) as { count: number } & Record<K, number>);
 }
 
-function killChecks(
+function killFlags(
   input: VettingInput,
   watch: ReadonlySet<number>,
-  flags: VettingFlag[]
-): VettingKillSummary | undefined {
-  const readers = input.characters.filter(
-    (character) => character.kills !== undefined && !character.missing.includes('kills')
-  );
-  if (readers.length === 0) return undefined;
+  readers: readonly VettingCharacterInput[]
+): VettingFlag[] {
   const ours = new Set<number>();
   if (input.own) {
     ours.add(input.own.corporationId);
@@ -286,10 +282,8 @@ function killChecks(
   const killedOurs: VettingEvidence[] = [];
   const killedByOurs: VettingEvidence[] = [];
   const flewWith: VettingEvidence[] = [];
-  const all: VettingKill[] = [];
   for (const character of readers) {
     for (const kill of character.kills ?? []) {
-      all.push(kill);
       if (kill.side === 'kill') {
         const victim = matchSide(kill.opposing, ours);
         if (victim !== null) {
@@ -308,14 +302,33 @@ function killChecks(
     ['killedByOurs', 'warning', killedByOurs],
     ['flewWithWatchlist', 'warning', flewWith],
   ];
-  for (const [check, severity, rows] of found) {
-    if (rows.length > 0) {
-      flags.push(flag(check, severity, rows, { kills: rows.length, partyId: leadParty(rows) }));
+  return found.flatMap(([check, severity, rows]) =>
+    rows.length === 0
+      ? []
+      : [flag(check, severity, rows, { kills: rows.length, partyId: leadParty(rows) })]
+  );
+}
+
+function summarizeKills(readers: readonly VettingCharacterInput[]): VettingKillSummary {
+  const seen = new Set<string>();
+  const all: VettingKill[] = [];
+  let capped = false;
+  for (const character of readers) {
+    let won = 0;
+    let lost = 0;
+    for (const kill of character.kills ?? []) {
+      if (kill.side === 'kill') won += 1;
+      else lost += 1;
+      const key = `${kill.side}:${kill.killmailId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      all.push(kill);
     }
+    capped ||= won >= VETTING_KILLS_PER_SIDE || lost >= VETTING_KILLS_PER_SIDE;
   }
   const won = all.filter((kill) => kill.side === 'kill');
   const lost = all.filter((kill) => kill.side === 'loss');
-  const latest = Math.max(...all.map((kill) => Date.parse(kill.at)));
+  const latest = all.reduce((most, kill) => Math.max(most, Date.parse(kill.at)), -Infinity);
   return {
     kills: won.length,
     losses: lost.length,
@@ -325,13 +338,7 @@ function killChecks(
     lastAt: all.length === 0 ? null : new Date(latest).toISOString(),
     ships: topCounts(all, 'shipTypeId', VETTING_KILL_TOP_SHIPS),
     systems: topCounts(all, 'systemId', VETTING_KILL_TOP_SYSTEMS),
-    capped: readers.some((character) => {
-      const held = character.kills ?? [];
-      return (
-        held.filter((kill) => kill.side === 'kill').length >= VETTING_KILLS_PER_SIDE ||
-        held.filter((kill) => kill.side === 'loss').length >= VETTING_KILLS_PER_SIDE
-      );
-    }),
+    capped,
   };
 }
 
@@ -483,7 +490,11 @@ export function assessVetting(input: VettingInput): VettingAssessment {
     }
   }
 
-  const kills = killChecks(input, watch, flags);
+  const killReaders = input.characters.filter(
+    (character) => character.kills !== undefined && !character.missing.includes('kills')
+  );
+  if (killReaders.length > 0) flags.push(...killFlags(input, watch, killReaders));
+  const kills = killReaders.length > 0 ? summarizeKills(killReaders) : undefined;
 
   flags.sort(
     (a, b) =>

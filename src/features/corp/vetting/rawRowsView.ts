@@ -1,13 +1,19 @@
-import type {
-  VettingCheckId,
-  VettingFlag,
-  VettingParty,
-  VettingRawRow,
-  VettingRawSource,
-  VettingSeverity,
+import {
+  VETTING_RAW_SOURCES,
+  type VettingRawCounts,
+  type VettingCheckId,
+  type VettingFlag,
+  type VettingParty,
+  type VettingRawRow,
+  type VettingRawSource,
+  type VettingSeverity,
 } from '@/engine/vetting';
 
 export const CYNO_SKILL_ID = 21603;
+
+export function readRawSources(counts: VettingRawCounts): VettingRawSource[] {
+  return VETTING_RAW_SOURCES.filter((id) => id !== 'kills' || counts.kills !== undefined);
+}
 
 export const RAW_DATED: Record<VettingRawSource, boolean> = {
   wallet: true,

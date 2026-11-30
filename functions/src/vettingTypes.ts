@@ -109,7 +109,9 @@ export interface VettingRead {
   raw: Record<VettingScopedRawSource, VettingRawRow[]>;
 }
 
-export type VettingRawRows = Record<VettingRawSource, VettingRawRow[]>;
+export type VettingRawRows = Record<VettingScopedRawSource, VettingRawRow[]> & {
+  kills?: VettingRawRow[];
+};
 
 export interface StoredVettingReview {
   corporationId: number;

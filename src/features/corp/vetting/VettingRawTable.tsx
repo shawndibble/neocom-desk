@@ -346,7 +346,11 @@ export function VettingRawTable({
                 )}
                 <span className="block truncate text-xs text-text-dim">
                   {[
-                    t(`vetting.data.role.${item.row.what}`, { defaultValue: '' }),
+                    item.row.what === 'kill'
+                      ? t('vetting.data.role.kill')
+                      : item.row.what === 'loss'
+                        ? t('vetting.data.role.loss')
+                        : undefined,
                     corporation?.name,
                     alliance?.name,
                   ]

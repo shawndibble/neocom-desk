@@ -12,6 +12,7 @@ import {
 export const VETTING_ZKILL_TIMEOUT_MS = 15_000;
 const ZKILL_API = 'https://zkillboard.com/api';
 const SIDE_CHARACTERS_MAX = 20;
+const SIDE_GROUPS_MAX = 60;
 
 export interface VettingKillRead {
   kills: VettingKill[];
@@ -29,6 +30,15 @@ interface ParsedKill {
 
 const id = (value: unknown): number | null => (isFiniteNumber(value) && value > 0 ? value : null);
 
+function hasKillmailShape(entry: unknown): boolean {
+  return (
+    isPlainRecord(entry) &&
+    id(entry.killmail_id) !== null &&
+    isPlainRecord(entry.victim) &&
+    Array.isArray(entry.attackers)
+  );
+}
+
 function emptySide(): VettingKillSide {
   return { characterIds: [], corporationIds: [], allianceIds: [] };
 }
@@ -41,8 +51,8 @@ function sideOf(parties: readonly Record<string, unknown>[]): VettingKillSide {
   };
   for (const party of parties) {
     add(side.characterIds, party.character_id, SIDE_CHARACTERS_MAX);
-    add(side.corporationIds, party.corporation_id);
-    add(side.allianceIds, party.alliance_id);
+    add(side.corporationIds, party.corporation_id, SIDE_GROUPS_MAX);
+    add(side.allianceIds, party.alliance_id, SIDE_GROUPS_MAX);
   }
   return side;
 }
@@ -125,9 +135,8 @@ export function parseZkillList(
   for (const entry of body) {
     const parsed = parseOne(entry, characterId, side, cutoff);
     if (parsed) rows.push(parsed);
-    if (rows.length === VETTING_KILLS_PER_SIDE) break;
   }
-  return rows;
+  return rows.sort((a, b) => b.kill.at.localeCompare(a.kill.at)).slice(0, VETTING_KILLS_PER_SIDE);
 }
 
 export function zkillVettingReader(
@@ -142,7 +151,8 @@ export function zkillVettingReader(
       });
       if (!response.ok) return null;
       const body: unknown = await response.json();
-      return Array.isArray(body) ? body : null;
+      if (!Array.isArray(body)) return null;
+      return body.length > 0 && !body.some(hasKillmailShape) ? null : body;
     } catch {
       return null;
     }
@@ -150,10 +160,11 @@ export function zkillVettingReader(
 
   return {
     async read(characterId) {
-      const kills = await list(`kills/characterID/${characterId}`);
-      if (kills === null) return null;
-      const losses = await list(`losses/characterID/${characterId}`);
-      if (losses === null) return null;
+      const [kills, losses] = await Promise.all([
+        list(`kills/characterID/${characterId}`),
+        list(`losses/characterID/${characterId}`),
+      ]);
+      if (kills === null || losses === null) return null;
       const parsed = [
         ...parseZkillList(kills, characterId, 'kill', now()),
         ...parseZkillList(losses, characterId, 'loss', now()),

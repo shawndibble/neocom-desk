@@ -66,8 +66,10 @@ export async function prepareRaw(
   const sources = {} as StoredVettingRaw['sources'];
   const chunks: PreparedRaw['chunks'] = [];
   for (const source of VETTING_RAW_SOURCES) {
-    const made = chunkRawRows(read[source], parties, opts.chunkBytes ?? VETTING_RAW_CHUNK_BYTES);
-    sources[source] = { rows: read[source].length, chunks: made.length };
+    const held = read[source];
+    if (held === undefined) continue;
+    const made = chunkRawRows(held, parties, opts.chunkBytes ?? VETTING_RAW_CHUNK_BYTES);
+    sources[source] = { rows: held.length, chunks: made.length };
     made.forEach((piece, seq) => {
       chunks.push({
         id: rawChunkId(characterId, gen, source, seq),

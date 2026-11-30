@@ -605,6 +605,7 @@ emulatorSuite('vetting (emulator)', () => {
       flewWithWatchlist: 'missing',
     });
     expect(review?.assessment.kills).toBeUndefined();
+    expect(review?.rawCounts).not.toHaveProperty('kills');
     expect(review?.reportCharacters[0]?.missing).toContain('kills');
   });
 

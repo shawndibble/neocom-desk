@@ -131,6 +131,36 @@ describe('parseZkillList', () => {
     expect(parseZkillList(many, PILOT, 'kill', NOW)).toHaveLength(VETTING_KILLS_PER_SIDE);
   });
 
+  it('keeps the newest killmails when the list is not newest first', () => {
+    const many = Array.from({ length: VETTING_KILLS_PER_SIDE + 1 }, (_, index) =>
+      killmail({
+        killmail_id: index + 1,
+        killmail_time: new Date(NOW - (index + 1) * 60_000).toISOString(),
+      })
+    ).reverse();
+    const kept = parseZkillList(many, PILOT, 'kill', NOW).map((row) => row.kill.killmailId);
+    expect(kept).toHaveLength(VETTING_KILLS_PER_SIDE);
+    expect(kept[0]).toBe(1);
+    expect(kept).not.toContain(VETTING_KILLS_PER_SIDE + 1);
+  });
+
+  it('caps the corporations and alliances listed for one side', () => {
+    const fleet = Array.from({ length: 200 }, (_, index) => ({
+      character_id: 5000 + index,
+      corporation_id: 98100000 + index,
+      alliance_id: 99100000 + index,
+    }));
+    const [row] = parseZkillList(
+      [killmail({ victim: { character_id: PILOT, corporation_id: 1 }, attackers: fleet })],
+      PILOT,
+      'loss',
+      NOW
+    );
+    expect(row?.kill.opposing.characterIds).toHaveLength(20);
+    expect(row?.kill.opposing.corporationIds).toHaveLength(60);
+    expect(row?.kill.opposing.allianceIds).toHaveLength(60);
+  });
+
   it('keeps a missing value as no value', () => {
     const [row] = parseZkillList([killmail({ zkb: {} })], PILOT, 'kill', NOW);
     expect(row?.kill.value).toBeNull();
@@ -174,6 +204,11 @@ describe('zkillVettingReader', () => {
     expect(got?.raw.map((row) => row.what)).toEqual(['kill', 'loss']);
   });
 
+  it('reads a list whose killmails are all older than the window as empty, not failed', async () => {
+    const { read } = reader(() => json([killmail({ killmail_time: '2020-01-01T00:00:00Z' })]));
+    expect(await read(PILOT)).toEqual({ kills: [], raw: [] });
+  });
+
   it('reports an empty history as read, not failed', async () => {
     const { read } = reader(() => json([]));
     expect(await read(PILOT)).toEqual({ kills: [], raw: [] });
@@ -183,6 +218,7 @@ describe('zkillVettingReader', () => {
     ['a rate limit', () => json({}, 429)],
     ['a server error', () => json({}, 503)],
     ['a body that is not a list', () => json({ error: 'nope' })],
+    ['a list where nothing is a killmail', () => json([{ killmail_id: 1, zkb: { hash: 'x' } }])],
     [
       'a request that throws',
       () => {

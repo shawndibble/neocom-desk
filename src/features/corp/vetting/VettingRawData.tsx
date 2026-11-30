@@ -17,11 +17,12 @@ import {
   textActionClassName,
   useTabsId,
 } from '@/components/ui';
-import { VETTING_RAW_SOURCES, type VettingRawSource, type VettingReview } from '@/engine/vetting';
+import type { VettingRawSource, VettingReview } from '@/engine/vetting';
 import { callableErrorReason } from '@/lib/callableError';
 import { cx } from '@/lib/cx';
 import { useTimeZone } from '@/lib/timeFormat';
 import { formatTimestamp } from '@/lib/timestamp';
+import { readRawSources } from './rawRowsView';
 import { useSkillNames } from './useSkillNames';
 import { useVettingRawRows } from './useVettingRawRows';
 import { VettingRawTable } from './VettingRawTable';
@@ -202,9 +203,7 @@ function Browser({
             label={t('vetting.data.sourcesLabel')}
             value={source}
             onChange={(id) => goto(id as VettingRawSource)}
-            tabs={VETTING_RAW_SOURCES.filter(
-              (id) => id !== 'kills' || counts.kills !== undefined
-            ).map((id) => ({
+            tabs={readRawSources(counts).map((id) => ({
               id,
               label: t(`vetting.data.source.${id}`),
               count: counts[id] ?? 0,

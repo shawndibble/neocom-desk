@@ -291,13 +291,17 @@ async function readVerified(
     deps.esi.readCharacter(claims.characterId, accessToken, claims.scopes),
     deps.kills.read(claims.characterId),
   ]);
-  if (zkill === null) input.missing = [...input.missing, 'kills'];
-  else input.kills = zkill.kills;
+  if (zkill === null) {
+    input.missing = [...input.missing, 'kills'];
+    deps.logWarn?.('vetting zkillboard read failed', { characterId: claims.characterId });
+  } else {
+    input.kills = zkill.kills;
+  }
   const [corporation] = await deps.esi.names([input.corporationId]);
   const prepared = await prepareRaw(
     deps.esi,
     input.characterId,
-    { ...raw, kills: zkill?.raw ?? [] },
+    zkill === null ? raw : { ...raw, kills: zkill.raw },
     { chunkBytes: deps.rawChunkBytes, logWarn: deps.logWarn }
   );
   return {
@@ -603,8 +607,7 @@ async function assess(
   corporationId: number
 ) {
   const own = await ownOf(deps, corporationId);
-  const ids = new Set<number>([own.corporationId, ...(own.allianceId ? [own.allianceId] : [])]);
-  for (const entry of watchlist) ids.add(entry.id);
+  const ids = new Set<number>();
   for (const character of characters) {
     ids.add(character.corporationId);
     for (const stay of character.history) ids.add(stay.corporationId);
@@ -631,6 +634,9 @@ async function assess(
     watchlist: watchlist.map((entry) => entry.id),
     own,
   });
+
+  const unnamedRefs = referencedPartyIds(assessment).filter((id) => !parties.has(id));
+  for (const party of await deps.esi.names(unnamedRefs)) parties.set(party.id, party);
 
   const kept = new Map<number, VettingParty>();
   for (const id of referencedPartyIds(assessment)) {
