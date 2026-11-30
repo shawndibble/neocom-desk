@@ -286,10 +286,17 @@ export interface WaterfallStep {
   text: string;
 }
 
+export interface WaterfallBaseline {
+  value: number;
+  text: string;
+}
+
 export interface WaterfallChartModel extends ChartBase {
   kind: 'waterfall';
+  start?: WaterfallTotal;
   steps: WaterfallStep[];
   end: WaterfallTotal;
+  baseline?: WaterfallBaseline;
 }
 
 export type ChartModel =

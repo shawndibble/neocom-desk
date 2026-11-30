@@ -41,7 +41,14 @@ import {
 } from './builderKit';
 import { hbarsFromRows, walletArea } from './chartBuilders';
 import { walletFlow } from './kindModels';
-import { flowLadder, flowSummary, flowWindow, groupTable, netBars } from './moneyCharts';
+import {
+  balanceBridge,
+  flowLadder,
+  flowSummary,
+  flowWindow,
+  groupTable,
+  netBars,
+} from './moneyCharts';
 import { journalRefTypeBreakdown } from '@/features/character/walletJournalFilter';
 import type { WalletJournalEntry } from '@/esi/endpoints';
 import { getKind } from '../kinds';
@@ -82,14 +89,16 @@ function balanceLadder(
   t: Translate,
   journal: readonly WalletJournalEntry[] | undefined,
   now: number,
-  range: number
+  range: number,
+  balance: number | null = null
 ): Pick<KindView, 'charts' | 'tables'> {
   if (!journal) return {};
   const window = flowWindow(t, journal, now, range);
   const bars = netBars(window, flowSummary(t, journalRefTypeBreakdown(window.entries), range));
-  const groups = groupTable(window);
+  const bridge = balance === null ? null : balanceBridge(window.entries, balance);
+  const groups = groupTable(window, bridge);
   return {
-    charts: sizeLadder({ M: bars, ...flowLadder(window) }),
+    charts: sizeLadder({ M: bars, ...flowLadder(window, bridge) }),
     tables: groups.rows.length > 0 ? { L: groups, F: groups } : undefined,
   };
 }
@@ -126,7 +135,7 @@ function walletView(
     table: balance !== null && journal ? journalTable(t, journal, now) : undefined,
     summary: balance === null ? UNKNOWN : `${formatIsk(balance, 2)} ${t('overview.isk')}`,
     chart: (series && walletArea(t, series, formatIskCompact)) ?? undefined,
-    ...(balance === null ? {} : balanceLadder(t, journal, now, range)),
+    ...(balance === null ? {} : balanceLadder(t, journal, now, range, balance)),
   };
 }
 

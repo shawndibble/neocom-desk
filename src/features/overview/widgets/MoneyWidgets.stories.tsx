@@ -49,7 +49,7 @@ function journal(): WalletJournalEntry[] {
       if (value === 0) return;
       out.push({
         id: i * 100 + k,
-        date: new Date(NOW - age * DAY_MS - (k + 1) * HOUR_MS).toISOString(),
+        date: new Date(NOW - age * DAY_MS - (JOURNAL_DAY.length - k) * HOUR_MS).toISOString(),
         ref_type: ref,
         description: '',
         amount: value,

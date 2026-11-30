@@ -119,7 +119,9 @@ describe('Wallet across every Character', () => {
     expect(view.charts?.M?.kind).toBe('bars');
     const large = view.charts?.L;
     if (large?.kind !== 'waterfall') throw new Error('waterfall');
-    expect(large.end.value).toBe(200);
+    expect(large.start?.value).toBe(300);
+    expect(large.end.value).toBe(500);
+    expect(view.tables?.L?.rows.map((r) => r.key)).toEqual(['start', 'bounties', 'now']);
   });
 
   it('builds the one Character view from the Character the feed read, not a made-up balance', () => {
@@ -198,7 +200,9 @@ describe('Wallet across every Character', () => {
     expect(view.chart?.kind).toBe('hbars');
     const large = view.charts?.L;
     if (large?.kind !== 'waterfall') throw new Error('waterfall');
+    expect(large.start).toBeUndefined();
     expect(large.end.value).toBe(100);
+    expect(view.tables?.L?.rows.map((r) => r.key)).toEqual(['bounties', 'fees']);
     expect(view.charts?.F?.kind).toBe('waterfall');
     expect(view.charts?.M).toBeUndefined();
     expect(view.table?.columns[0]?.key).toBe('character');

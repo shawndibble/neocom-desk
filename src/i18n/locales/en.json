@@ -6032,6 +6032,11 @@
         "description": "Your balance, or what came in against what went out",
         "chart": {
           "net": "Net",
+          "start": "Start",
+          "now": "Now",
+          "startRow": "Balance at the start",
+          "nowRow": "Balance now",
+          "unlistedHint": "The change in your balance the journal does not list yet",
           "col": {
             "group": "Group"
           },
@@ -6046,10 +6051,13 @@
             "skills": "Skills",
             "transfers": "Transfers",
             "insurance": "Insurance",
-            "other": "Other"
+            "other": "Other",
+            "unlisted": "Unlisted"
           },
           "waterfall": {
-            "summary": "Net {{net}} over the range: {{steps}}."
+            "summary": "Net {{net}} over the range: {{steps}}.",
+            "bridgeSummary": "Balance from {{start}} to {{end}} over the range: {{steps}}.",
+            "from": "from {{isk}}"
           },
           "calendar": {
             "note_one": "Daily net, last {{count}} day",

@@ -12,19 +12,22 @@ import type {
   WaterfallChartModel,
   WaterfallStep,
 } from '../charts/types';
+import { waterfallBaseline } from '../charts/waterfallGeometry';
 import type { WidgetSize } from '../kinds';
 import { calendarFrame } from './calendarFrame';
 import { journalCoverageDays, withinRange } from './chartSeries';
 import { dayTitle } from './chartTips';
 import { foldTail, joinNotes, sizeLadder } from './builderKit';
 import { flowBars, flowRowsTable } from './moneyModels';
-import type { TableModel } from './types';
+import { signedCell } from './cellKit';
+import type { TableModel, TableRowModel } from './types';
 
 const G = 'overview.widgets.wallet.chart';
 const C = 'overview.widgets.chart';
 
 export const WATERFALL_STEPS = { L: 4, F: 7 } as const;
 export const CALENDAR_MIN_DAYS = 28;
+const BALANCE_TOLERANCE = 1;
 
 type RefGroup =
   | 'bounties'
@@ -129,6 +132,34 @@ function groupFlows(entries: readonly WalletJournalEntry[]): GroupFlow[] {
   return [...flows.values()];
 }
 
+export interface BalanceBridge {
+  start: number;
+  end: number;
+  unlisted: number;
+}
+
+export function balanceBridge(
+  entries: readonly WalletJournalEntry[],
+  balance: number
+): BalanceBridge | null {
+  const sorted = [...entries].sort(
+    (a, b) => Date.parse(a.date) - Date.parse(b.date) || a.id - b.id
+  );
+  const first = sorted[0];
+  const last = sorted.at(-1);
+  if (typeof first?.balance !== 'number' || typeof first.amount !== 'number') return null;
+  if (typeof last?.balance !== 'number') return null;
+  const start = first.balance - first.amount;
+  const net = sorted.reduce((sum, entry) => sum + (entry.amount ?? 0), 0);
+  if (Math.abs(start + net - last.balance) > BALANCE_TOLERANCE) return null;
+  const unlisted = balance - last.balance;
+  return {
+    start,
+    end: balance,
+    unlisted: Math.abs(unlisted) > BALANCE_TOLERANCE ? unlisted : 0,
+  };
+}
+
 type GroupNet = readonly [RefGroup, number];
 
 const bySize = (a: GroupNet, b: GroupNet) => Math.abs(b[1]) - Math.abs(a[1]);
@@ -161,22 +192,104 @@ function waterfallSteps(t: Translate, flows: readonly GroupFlow[], maxSteps: num
   ];
 }
 
-export function groupTable(window: FlowWindow): TableModel {
+const balanceRow = (key: string, label: string, value: number): TableRowModel => ({
+  key,
+  cells: [label, { text: formatIskCompact(value), iskAmount: value }, '', '', ''],
+});
+
+export function groupTable(window: FlowWindow, bridge: BalanceBridge | null = null): TableModel {
   const { t, entries } = window;
-  return flowRowsTable(
+  const table = flowRowsTable(
     t,
     { key: 'group', label: t(`${G}.col.group`) },
     groupFlows(entries)
       .sort((a, b) => Math.abs(b.net) - Math.abs(a.net))
       .map((flow) => ({ ...flow, key: flow.group, label: t(`${G}.group.${flow.group}`) }))
   );
+  if (!bridge || table.rows.length === 0) return table;
+  const unlisted: TableRowModel[] =
+    bridge.unlisted === 0
+      ? []
+      : [
+          {
+            key: 'unlisted',
+            cells: [
+              { text: t(`${G}.group.unlisted`), hint: t(`${G}.unlistedHint`) },
+              signedCell(formatIskCompactSigned(bridge.unlisted), bridge.unlisted),
+              '',
+              '',
+              '',
+            ],
+          },
+        ];
+  return {
+    ...table,
+    rows: [
+      balanceRow('start', t(`${G}.startRow`), bridge.start),
+      ...table.rows,
+      ...unlisted,
+      balanceRow('now', t(`${G}.nowRow`), bridge.end),
+    ],
+  };
 }
 
-export function walletWaterfall(window: FlowWindow, maxSteps: number): WaterfallChartModel | null {
+const stepList = (steps: readonly WaterfallStep[]) =>
+  steps.map((s) => `${s.label} ${s.text}`).join(', ');
+
+function bridged(
+  t: Translate,
+  steps: readonly WaterfallStep[],
+  bridge: BalanceBridge
+): Pick<WaterfallChartModel, 'start' | 'end' | 'baseline' | 'summary'> {
+  const start = {
+    label: t(`${G}.start`),
+    value: bridge.start,
+    text: formatIskCompact(bridge.start),
+  };
+  const end = { label: t(`${G}.now`), value: bridge.end, text: formatIskCompact(bridge.end) };
+  const base = waterfallBaseline({ start, steps: [...steps], end });
+  return {
+    start,
+    end,
+    ...(base === null
+      ? {}
+      : {
+          baseline: {
+            value: base,
+            text: t(`${G}.waterfall.from`, { isk: formatIskCompact(base) }),
+          },
+        }),
+    summary: t(`${G}.waterfall.bridgeSummary`, {
+      start: start.text,
+      end: end.text,
+      steps: stepList(steps),
+    }),
+  };
+}
+
+export function walletWaterfall(
+  window: FlowWindow,
+  maxSteps: number,
+  bridge: BalanceBridge | null = null
+): WaterfallChartModel | null {
   const { t, entries, note } = window;
   const flows = groupFlows(entries);
-  const steps = waterfallSteps(t, flows, maxSteps);
-  if (steps.length === 0) return null;
+  const unlisted = bridge && bridge.unlisted !== 0 ? bridge.unlisted : 0;
+  const grouped = waterfallSteps(t, flows, maxSteps - (unlisted === 0 ? 0 : 1));
+  if (grouped.length === 0) return null;
+  const steps: WaterfallStep[] =
+    unlisted === 0
+      ? grouped
+      : [
+          ...grouped,
+          {
+            key: 'unlisted',
+            label: t(`${G}.group.unlisted`),
+            delta: unlisted,
+            text: formatIskCompactSigned(unlisted),
+          },
+        ];
+  if (bridge) return { kind: 'waterfall', steps, note, ...bridged(t, steps, bridge) };
   const net = flows.reduce((sum, flow) => sum + flow.net, 0);
   return {
     kind: 'waterfall',
@@ -185,7 +298,7 @@ export function walletWaterfall(window: FlowWindow, maxSteps: number): Waterfall
     note,
     summary: t(`${G}.waterfall.summary`, {
       net: formatIskCompactSigned(net),
-      steps: steps.map((s) => `${s.label} ${s.text}`).join(', '),
+      steps: stepList(steps),
     }),
   };
 }
@@ -224,9 +337,12 @@ export function walletCalendar(window: FlowWindow): CalendarHeatmapChartModel | 
   };
 }
 
-export function flowLadder(window: FlowWindow): Partial<Record<WidgetSize, ChartModel>> {
-  const large = walletWaterfall(window, WATERFALL_STEPS.L);
-  const full = walletCalendar(window) ?? walletWaterfall(window, WATERFALL_STEPS.F);
+export function flowLadder(
+  window: FlowWindow,
+  bridge: BalanceBridge | null = null
+): Partial<Record<WidgetSize, ChartModel>> {
+  const large = walletWaterfall(window, WATERFALL_STEPS.L, bridge);
+  const full = walletCalendar(window) ?? walletWaterfall(window, WATERFALL_STEPS.F, bridge);
   return sizeLadder({ L: large, F: full }) ?? {};
 }
 
