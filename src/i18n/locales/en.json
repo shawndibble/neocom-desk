@@ -5819,14 +5819,55 @@
         "next": "Next",
         "accelerator": "Accelerator +{{bonus}}",
         "acceleratorEnds": "Runs out",
-        "idle": "Idle",
         "col": {
           "skill": "Skill",
           "endsIn": "Ends in",
           "takes": "Takes",
           "level": "Level",
           "spPerHour": "SP/h"
-        }
+        },
+        "across": {
+          "notTrainingUnit": "not training",
+          "trainingUnit": "training",
+          "shortest": "Shortest queue: {{name}}, {{duration}}",
+          "chartNote": "Time left in each Character’s queue",
+          "summary": "{{count}} of {{total}} Characters training",
+          "col": {
+            "character": "Character",
+            "skill": "Training",
+            "endsIn": "Skill ends",
+            "queueEnds": "Queue ends"
+          },
+          "reauth_one": "{{count}} Character needs a login",
+          "reauth_other": "{{count}} Characters need a login",
+          "skipped_one": "{{count}} Character’s queue could not be read",
+          "skipped_other": "{{count}} Characters’ queues could not be read"
+        },
+        "chart": {
+          "ring": {
+            "done": "Share of this level done",
+            "summary": "Training {{skill}}, {{percent}}% of the level done."
+          },
+          "roster": {
+            "training": "Characters training",
+            "notTraining_one": "{{count}} not training",
+            "notTraining_other": "{{count}} not training",
+            "summary_one": "{{training}} of {{total}} Characters training; {{count}} is not.",
+            "summary_other": "{{training}} of {{total}} Characters training; {{count}} are not."
+          },
+          "lanes": {
+            "queue": "Queue",
+            "ends": "Ends in {{duration}}",
+            "moreCharacters_one": "+{{count}} more Character",
+            "moreCharacters_other": "+{{count}} more Characters",
+            "note": "A bar is a skill level, from its start to when it finishes.",
+            "summary_one": "{{count}} skill level finishes in the next {{days}} days.",
+            "summary_other": "{{count}} skill levels finish in the next {{days}} days.",
+            "characters_one": "{{count}} lane shown; {{idle}} not training.",
+            "characters_other": "{{count}} lanes shown; {{idle}} not training."
+          }
+        },
+        "notTraining": "Not training"
       },
       "sp": {
         "title": "Skill points",
@@ -22810,7 +22851,8 @@
       "build": "Build",
       "fly": "Fly",
       "corp": "Run a corp",
-      "social": "Stay in touch"
+      "social": "Stay in touch",
+      "tips": "Quick tips"
     },
     "library": {
       "promo": {
@@ -22860,6 +22902,30 @@
       "communities": {
         "name": "Play with friends",
         "summary": "Share fits, plans and blueprints with your group, sell to a buyback and split the fleet's loot."
+      },
+      "pasteAnything": {
+        "name": "Paste anything from EVE",
+        "summary": "Copy loot, a fit, a skill plan, a local list or a D-Scan in the game and paste it on any page: it opens where it belongs."
+      },
+      "nearestSeller": {
+        "name": "Find the nearest seller, in every region",
+        "summary": "Look an item up and see its closest sell orders across every region, counted in jumps from where you are."
+      },
+      "improveFit": {
+        "name": "Improve a fit on your budget",
+        "summary": "Improve, Makeover and the Implant Finder: a better fit for the ISK you set."
+      },
+      "compareFits": {
+        "name": "Compare fittings",
+        "summary": "Put up to three fits side by side, worked out for your skills, against the first one."
+      },
+      "fastestClone": {
+        "name": "Pick the clone that trains fastest",
+        "summary": "See which of your Jump Clones finishes your queue soonest, and whether a jump is worth it."
+      },
+      "npcStandings": {
+        "name": "Read your NPC standings",
+        "summary": "Your standings with NPC factions and corporations, and which mission agents they open."
       }
     },
     "play": "Play {{name}} ({{duration}})",
@@ -22876,9 +22942,17 @@
         "lpStore": "What is the LP worth?",
         "moons": "The Corp Tax Book",
         "communities": "Play with friends",
-        "notifications": "Push notifications"
+        "notifications": "Push notifications",
+        "improveFit": "Improve a fit on your budget",
+        "nearestSeller": "Find the nearest seller",
+        "pasteAnything": "Paste anything from EVE",
+        "compareFits": "Compare fittings",
+        "npcStandings": "Read your NPC standings",
+        "fastestClone": "Pick the clone that trains fastest"
       },
-      "label": "Watch this page's video"
+      "label": "Watch this page's video",
+      "menuLabel": "Watch this page's videos",
+      "menuTooltip": "Videos for this page"
     }
   }
 }

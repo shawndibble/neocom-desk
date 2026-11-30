@@ -33,6 +33,7 @@ import { useFeedStore } from './feedStoreContext';
 import {
   loadOrdersBoard,
   loadSkillsQueuePanel,
+  loadTrainingAll,
   loadStockBoardFor,
   loadWalletPanel,
 } from './loaders';
@@ -203,6 +204,7 @@ function CorpStockTargetsSource() {
 export const FEED_SOURCES: { readonly [K in FeedId]: FeedSource<K> } = {
   wallet: snapshot(loadWalletPanel, 'overview:wallet'),
   skills: snapshot(loadSkillsQueuePanel, 'overview:skill-queue'),
+  trainingAll: snapshot(loadTrainingAll, 'overview:training-all', { accountWide: true }),
   orders: snapshot(loadOrdersBoard, 'overview:orders'),
   mining: snapshot(loadMiningTaxBoard, 'overview:mining-tax'),
   planetary: snapshot(loadPlanetaryBoard, 'overview:planetary'),

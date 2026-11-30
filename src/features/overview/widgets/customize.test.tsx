@@ -325,8 +325,8 @@ describe('Widget menu', () => {
   });
 
   it('disables All characters for a kind that reads the header Character only, with the reason', async () => {
-    const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'Settings for Training' }));
+    const { user } = setup({ initial: { version: 1, widgets: [w('a', 'sp')] } });
+    await user.click(screen.getByRole('button', { name: 'Settings for Skill points' }));
     expect(screen.getByRole('menuitemradio', { name: 'All characters' })).toHaveAttribute(
       'aria-disabled',
       'true'

@@ -2,9 +2,9 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eyebrow } from '@/components/ui';
 import { DividedList } from '@/components/ui/DividedList';
-import { focusRingInsetClassName } from '@/components/ui/controlStyles';
+import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
-import { VIDEO_GROUPS, libraryVideo, type LibraryVideoId } from './videoCatalog';
+import { LOGIN_VIDEOS, VIDEO_GROUPS, libraryVideo, type LibraryVideoId } from './videoCatalog';
 
 export function VideoList({
   selected,
@@ -22,7 +22,7 @@ export function VideoList({
   if (compact) {
     return (
       <DividedList as="ul" surface="none">
-        {VIDEO_GROUPS.flatMap((group) => group.videos).map((id) => {
+        {LOGIN_VIDEOS.map((id) => {
           const { duration } = libraryVideo(id);
           const name = t(`videos.library.${id}.name`);
           const isSelected = selected === id;
@@ -34,10 +34,10 @@ export function VideoList({
                 aria-label={t('videos.play', { name, duration })}
                 aria-current={isSelected ? 'true' : undefined}
                 className={cx(
-                  'flex w-full items-baseline justify-between gap-3 border-l-2 px-3 py-1.5 text-left text-sm transition-colors duration-120 motion-reduce:transition-none',
+                  'flex w-full items-baseline justify-between gap-3 border-l-2 px-3 py-1.5 text-left text-sm',
                   isSelected
                     ? 'border-accent bg-panel-2 text-accent'
-                    : 'border-transparent hover:bg-panel active:bg-panel-2',
+                    : cx('border-transparent', rowInteractiveClassName),
                   focusRingInsetClassName
                 )}
               >
@@ -72,10 +72,10 @@ export function VideoList({
                     aria-current={isSelected ? 'true' : undefined}
                     aria-haspopup={opensDialog ? 'dialog' : undefined}
                     className={cx(
-                      'block w-full border-l-2 px-3 py-2.5 text-left transition-colors duration-120 motion-reduce:transition-none',
+                      'block w-full border-l-2 px-3 py-2.5 text-left',
                       isSelected
                         ? 'border-accent bg-panel-2'
-                        : 'border-transparent hover:bg-panel active:bg-panel-2',
+                        : cx('border-transparent', rowInteractiveClassName),
                       focusRingInsetClassName
                     )}
                   >

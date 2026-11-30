@@ -433,11 +433,11 @@ describe('Overview widget grid', () => {
       ownerHash: 'oh2',
       addedAt: 2,
     });
-    await seedLayout(widget('w', 'training', { size: 'S', scope: 'all' }));
+    await seedLayout(widget('w', 'sp', { size: 'S', scope: 'all' }));
     renderOverviewRoute();
 
-    const training = await widgetCard('Training');
-    expect(await within(training).findByText('Pilot One only')).toBeInTheDocument();
+    const sp = await widgetCard('Skill points');
+    expect(await within(sp).findByText('Pilot One only')).toBeInTheDocument();
   });
 
   it('draws no Character switcher in the header, and no SP chips', async () => {

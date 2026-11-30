@@ -288,7 +288,7 @@ describe('structures', () => {
     expect(buildView('structures', merged, ctx({ scopeAll: true })).table!.rows).toHaveLength(3);
     expect(buildView('structures', merged, ctx()).table).toBeUndefined();
     expect(kindHasAllFeeds('structures')).toBe(true);
-    expect(kindHasAllFeeds('training')).toBe(false);
+    expect(kindHasAllFeeds('sp')).toBe(false);
     expect(feedsOf('structures')).toEqual(['structures', 'corpStarbases']);
     expect(feedsOf('structures', undefined, true)).toEqual(['structuresAll', 'corpStarbasesAll']);
     expect(feedsFor([{ kind: 'structures', scope: 'all' }])).toEqual([
@@ -299,9 +299,7 @@ describe('structures', () => {
       'structures',
       'corpStarbases',
     ]);
-    expect(feedsFor([{ kind: 'training', scope: 'all' }]).sort()).toEqual(
-      [...feedsOf('training')!].sort()
-    );
+    expect(feedsFor([{ kind: 'sp', scope: 'all' }]).sort()).toEqual([...feedsOf('sp')!].sort());
   });
 
   it("names each structure's corporation when the All read spans several, and not for one", () => {
