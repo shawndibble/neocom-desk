@@ -51,7 +51,9 @@ import {
   stockChart,
   stockTable,
 } from './moneyModels';
-import { ordersListed, ordersStateChart, ordersTable } from './ordersModels';
+import { ordersCharts } from './ordersCharts';
+import { priceWatchCharts } from './priceWatchCharts';
+import { ordersListed, ordersTable } from './ordersModels';
 import type { Feeds, ListRow, NumberModel, NumberSecondary } from './types';
 import type { Translate } from '@/lib/translate';
 import { utcDay } from '@/engine/localDay';
@@ -291,7 +293,7 @@ const orders: Builder = (feeds, { t, now, activeCharacterId, scopeAll }) => {
       maxOrders !== null ? { used: rows.length, total: maxOrders } : null
     ),
     summary: ordersSummary(t, rows, needsReauth),
-    chart: ordersStateChart(t, rows) ?? undefined,
+    ...ordersCharts(t, rows),
   };
 };
 
@@ -502,6 +504,7 @@ const priceWatch: Builder = (feeds, { t }) => {
     rows: [],
     table: priceWatchTable(t, data.alerts),
     summary: priceAlertsSummary(t, data),
+    ...priceWatchCharts(t, data.alerts),
   };
 };
 

@@ -368,7 +368,7 @@ export function stockChart(
   };
 }
 
-interface WatchedPrice {
+export interface WatchedPrice {
   typeId: number;
   name: string;
   direction: 'above' | 'below';
@@ -378,7 +378,7 @@ interface WatchedPrice {
   vs90d?: number | null;
 }
 
-function signedPercentOf(ratio: number): string {
+export function signedPercentOf(ratio: number): string {
   const pct = ratio * 100;
   const rounded = Math.abs(pct) < 10 ? Math.round(pct * 10) / 10 : Math.round(pct);
   if (rounded === 0) return '0%';
@@ -407,14 +407,18 @@ function vs90dCell(value: number | null | undefined): TableCell {
   return isPriceSpike(value) ? { text, tone: 'caution' } : text;
 }
 
-export function priceWatchTable(t: Translate, alerts: readonly WatchedPrice[]): TableModel {
+export function byUrgency<T extends WatchedPrice>(alerts: readonly T[]): T[] {
   const distance = (alert: WatchedPrice) =>
     alert.price === null || alert.targetPrice <= 0
       ? Number.POSITIVE_INFINITY
       : Math.abs(alert.price - alert.targetPrice) / alert.targetPrice;
-  const sorted = [...alerts].sort(
+  return [...alerts].sort(
     (a, b) => Number(b.crossed) - Number(a.crossed) || distance(a) - distance(b)
   );
+}
+
+export function priceWatchTable(t: Translate, alerts: readonly WatchedPrice[]): TableModel {
+  const sorted = byUrgency(alerts);
   return {
     columns: [
       { key: 'item', label: t(`${W}.priceWatch.col.item`), priority: 0 },

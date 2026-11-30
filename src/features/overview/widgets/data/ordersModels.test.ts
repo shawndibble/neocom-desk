@@ -1,7 +1,9 @@
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { describe, expect, it } from 'vitest';
 import type { OpenOrderRow } from '@/features/market/openOrdersModel';
-import { ordersListed, ordersStateChart, ordersTable } from './ordersModels';
+import { chartFor } from '../charts/sizing';
+import { ordersCharts } from './ordersCharts';
+import { ordersListed, ordersTable } from './ordersModels';
 
 const t = (key: string, options?: Record<string, unknown>) =>
   options ? `${key}${JSON.stringify(options)}` : key;
@@ -187,41 +189,89 @@ describe('ordersTable', () => {
   });
 });
 
-describe('ordersStateChart', () => {
-  it('is null with no orders', () => {
-    expect(ordersStateChart(t, [])).toBeNull();
+describe('ordersCharts', () => {
+  const pick = (charts: ReturnType<typeof ordersCharts>, size: 'S' | 'M' | 'L' | 'F') =>
+    chartFor(charts, size, false);
+  const amarr = (over: Partial<OpenOrderRow> & { orderId: number }) =>
+    order({
+      locationId: 60008494,
+      stationName: 'Amarr VIII (Oris) - Emperor Family Academy',
+      ...over,
+    });
+
+  it('draws nothing with no orders', () => {
+    expect(ordersCharts(t, [])).toEqual({});
   });
 
-  it('is one stack of the states that have orders, the counts in the legend', () => {
-    const model = ordersStateChart(t, [healthy, healthy, undercut, outbid, floor, expiring])!;
-    expect(model.kind).toBe('stack');
-    expect(model.parts.map((p) => [p.key, p.value, p.text])).toEqual([
-      ['healthy', 2, '2'],
-      ['undercut', 1, '1'],
-      ['outbid', 1, '1'],
-      ['expiring', 1, '1'],
-      ['belowFloor', 1, '1'],
-    ]);
-  });
-
-  it('counts an unchecked healthy order as Not checked, never in the Healthy part', () => {
-    const unchecked = order({ orderId: 8, problem: 'healthy', competitionUnchecked: true });
-    const model = ordersStateChart(t, [healthy, unchecked, unchecked])!;
+  it('S is a donut of the open orders by undercut state, the open count in the centre', () => {
+    const unchecked = order({ orderId: 8, competitionUnchecked: true });
+    const model = pick(ordersCharts(t, [healthy, undercut, outbid, floor, unchecked]), 'S');
+    expect(model?.kind).toBe('donut');
+    if (model?.kind !== 'donut') return;
+    expect(model.centre).toBe('5');
     expect(model.parts.map((p) => [p.key, p.value])).toEqual([
-      ['healthy', 1],
-      ['notChecked', 2],
+      ['undercut', 1],
+      ['outbid', 1],
+      ['notChecked', 1],
+      ['notUndercut', 2],
     ]);
-  });
-
-  it('folds the three undercut scopes into one Undercut part and skips empty states', () => {
-    const region = order({ orderId: 7, problem: 'undercutRegion' });
-    const model = ordersStateChart(t, [undercut, region])!;
-    expect(model.parts.map((p) => [p.key, p.value])).toEqual([['undercut', 2]]);
-  });
-
-  it('says every count in the hidden summary and never colours a part red', () => {
-    const model = ordersStateChart(t, [healthy, undercut])!;
-    expect(model.summary).toContain('"open":2');
     expect(model.parts.map((p) => p.color)).not.toContain('iskNeg');
+  });
+
+  it('M and L are one bullet per priced order, beaten first by the widest gap', () => {
+    const deep = order({
+      orderId: 6,
+      typeName: 'Zydrine',
+      price: 200,
+      problem: 'undercutStation',
+      station: { bestPrice: 180, beatsMe: true, gapIsk: 20, gapPct: 10 },
+    });
+    const charts = ordersCharts(t, [healthy, undercut, expiring, deep, outbid]);
+    const model = pick(charts, 'M');
+    expect(pick(charts, 'L')).toBe(model);
+    expect(model?.kind).toBe('bullet');
+    if (model?.kind !== 'bullet') return;
+    expect(model.rows.map((r) => [r.key, r.text, r.color])).toEqual([
+      ['6', '+10%', 'warning'],
+      ['3', '-10%', 's1'],
+      ['2', '+5%', 'warning'],
+      ['1', 'overview.widgets.chart.orders.best', 'accent'],
+    ]);
+    const nocxium = model.rows[2]!;
+    expect(nocxium.value).toBeCloseTo(0.95);
+    expect(nocxium.target).toBe(1);
+    expect(model.rows.every((r) => r.max === model.rows[0]!.max)).toBe(true);
+    expect(model.rows[1]!.label).toContain('buyLabel');
+    expect(model.note).toContain('moreInTable');
+    expect(model.summary).toContain('Nocxium +5%');
+  });
+
+  it('F splits the orders of every Character by station, one share scale, at two or more', () => {
+    const alt = order({ orderId: 11, characterId: 2, characterName: 'B' });
+    const model = pick(
+      ordersCharts(t, [healthy, undercut, alt, amarr({ orderId: 9 }), amarr({ orderId: 10 })]),
+      'F'
+    );
+    expect(model?.kind).toBe('stackRows');
+    if (model?.kind !== 'stackRows') return;
+    expect(model.rows.map((r) => r.label)).toEqual(['Jita IV', 'Amarr VIII (Oris)']);
+    expect(model.rows[0]!.parts.find((p) => p.key === 'undercut')!.value).toBe(1);
+    expect(model.legend.map((p) => [p.key, p.text])).toEqual([
+      ['undercut', '1'],
+      ['notUndercut', '4'],
+    ]);
+    expect(model.summary).toContain('Jita IV: 3');
+  });
+
+  it('one Character at one station: no per-Character grouping, Full keeps the bullets', () => {
+    const charts = ordersCharts(t, [healthy, undercut]);
+    expect(charts.charts?.F).toBeUndefined();
+    expect(pick(charts, 'F')?.kind).toBe('bullet');
+    expect(JSON.stringify(charts)).not.toContain('characterName');
+  });
+
+  it('falls back to the donut when no order has a station price', () => {
+    const charts = ordersCharts(t, [expiring]);
+    expect(pick(charts, 'M')?.kind).toBe('donut');
   });
 });

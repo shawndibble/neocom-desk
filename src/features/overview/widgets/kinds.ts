@@ -171,7 +171,7 @@ const SPECS = {
   },
   priceWatch: {
     category: 'trade',
-    views: NT,
+    views: NCT,
     view: 'table',
     size: 'M',
     endpoints: [],

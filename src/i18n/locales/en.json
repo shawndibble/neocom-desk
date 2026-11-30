@@ -5529,7 +5529,31 @@
           "outbid": "Outbid",
           "expiring": "Expiring",
           "belowFloor": "Below floor",
-          "summary": "{{open}} open orders: {{parts}}. Switch to Table for each order."
+          "notUndercut": "Not undercut"
+        },
+        "orders": {
+          "open": "open",
+          "best": "Best",
+          "buyLabel": "{{item}} (buy)",
+          "bulletNote": "Bars show the best price at the station as a share of yours; the line is your price.",
+          "moreInTable": "Showing {{shown}} of {{count}} orders; the Table lists every one.",
+          "bulletSummary_one": "Your price against the best at the station for {{count}} order: {{rows}}.",
+          "bulletSummary_other": "Your price against the best at the station for {{count}} orders: {{rows}}.",
+          "donutSummary": "{{open}} open orders: {{parts}}.",
+          "stationOrders_one": "{{count}} order",
+          "stationOrders_other": "{{count}} orders",
+          "stationsNote": "Each bar splits one station's orders into shares.",
+          "moreStations_one": "{{count}} more station in the Table.",
+          "moreStations_other": "{{count}} more stations in the Table.",
+          "stationsSummary_one": "Orders at {{count}} station: {{stations}}.",
+          "stationsSummary_other": "Orders at {{count}} stations: {{stations}}."
+        },
+        "priceWatch": {
+          "hit": "{{gap}} · hit",
+          "note": "Bars show each price as a share of its target; the line is the target.",
+          "moreInTable": "Showing {{shown}} of {{count}} watched prices; the Table lists every one.",
+          "summary_one": "Price against target for {{count}} item: {{rows}}.",
+          "summary_other": "Price against target for {{count}} items: {{rows}}."
         },
         "industry": {
           "note": "How far along each job is; time left at the end",
@@ -5686,9 +5710,13 @@
           "noteNoHistory_other": "No price history for {{lines}}.",
           "noteFailed_one": "{{lines}} could not be loaded.",
           "noteFailed_other": "{{lines}} could not be loaded.",
-          "summaryLine": "{{item}} {{change}}.",
-          "summarySmoothed": "Lines are {{days}}-day averages.",
-          "tip": "{{change}} · {{price}} ISK · {{volume}} sold"
+          "tip": "{{change}} · {{price}} ISK · {{volume}} sold",
+          "tileSummary": "{{item}} {{change}} over {{days}} days, from {{low}} to {{high}}.",
+          "tileRange": "{{change}} in {{days}} days",
+          "tileText": "{{change}} · {{low}}–{{high}}",
+          "tilesNote": "Each line is scaled to its own low and high over {{days}} days, printed beside it.",
+          "tilesSummary_one": "{{count}} item, one small chart each, over {{days}} days.",
+          "tilesSummary_other": "{{count}} items, one small chart each, over {{days}} days."
         },
         "timeline": {
           "today": "Today",
