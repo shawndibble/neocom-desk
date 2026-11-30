@@ -344,8 +344,8 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | sp | Number | S | Number, Table |
 | location | Number | S | Number, Table |
 | clones | Table | M | Number, Table |
-| wallet (Show: Balance, Flow) | Chart | S (Wallet flow preset: M) | Number, Chart, Table |
-| netWorth | Chart | M | Number, Chart, Table |
+| wallet (Show: Balance, Flow) | Chart | S (Wallet flow preset: M) | Number, Chart (Balance: balance area S, net bars M; Flow: net bars S/M; both: net waterfall by group L, daily-net calendar Full when the journal covers 28+ days, else the waterfall), Table |
+| netWorth | Chart | M | Number, Chart (layer donut in % S/M, stacked area L/Full), Table |
 | orders | Table | L | Number, Chart, Table |
 | priceWatch | Table | M | Number, Table |
 | stock | Table | M | Number, Chart, Table |
@@ -355,7 +355,7 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | miningTax | Number | S | Number, Table |
 | industry | Table | M | Number, Chart (All characters: ring S, slot bars M, lane per Character L/Full), Table |
 | profit | Chart | M | Number, Chart, Table |
-| miningYield | Chart | M | Number, Chart, Table |
+| miningYield | Chart | M | Number, Chart (ISK per day area S, ore share bars M, one-tone treemap of ISK by ore L/Full), Table (Top miner column with 2+ miners) |
 | planetary | Table | M | Number, Chart, Table |
 | structures | Table | M | Number, Chart, Table |
 | moonChunks | Table | M | Number, Table |

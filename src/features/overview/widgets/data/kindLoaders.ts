@@ -214,6 +214,7 @@ export interface MiningYieldDay {
 export interface MiningYieldWidgetData {
   rows: MiningYieldDay[];
   typeNames: Map<number, string>;
+  characterNames: Map<number, string>;
   trackedIds: number[];
   reauthIds: number[];
   oldestSaved: string | null;
@@ -236,6 +237,7 @@ export async function loadMiningYieldWidget(): Promise<MiningYieldWidgetData> {
   return {
     rows,
     typeNames: snapshot.typeNames,
+    characterNames: new Map(snapshot.characters.map((c) => [c.characterId, c.characterName])),
     trackedIds: snapshot.characters.map((c) => c.characterId),
     reauthIds: snapshot.reauthCharacters.map((c) => c.characterId),
     oldestSaved: rows.reduce<string | null>(

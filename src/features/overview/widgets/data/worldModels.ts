@@ -17,6 +17,7 @@ import type { ProfitWidgetData } from './kindLoaders';
 import { blank, count, statusOf, UNKNOWN, type Builder, type KindDef } from './builderKit';
 import { fractionBar, signedCell } from './cellKit';
 import { backwardBucketSums } from './chartSeries';
+import { miningCharts } from './miningCharts';
 import { profitBuckets, type SourceProfit } from './profitCombine';
 import { dayTitle, rollingTitles, signTone } from './chartTips';
 import type { NumberModel, NumberSecondary, TableCell, TableColumn, TableModel } from './types';
@@ -289,18 +290,26 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
   const today = eveToday(new Date(now));
   const inRange = filterYieldRange(rows, window, today);
   const perDay = new Map<string, number>();
-  const perOre = new Map<number, { isk: number; units: number | null }>();
+  const perOre = new Map<
+    number,
+    { isk: number; units: number | null; byCharacter: Map<number, number> }
+  >();
   for (const row of inRange) {
     perDay.set(row.date, (perDay.get(row.date) ?? 0) + row.isk);
     for (const ore of row.ores) {
-      const entry = perOre.get(ore.typeId) ?? { isk: 0, units: 0 };
+      const entry = perOre.get(ore.typeId) ?? { isk: 0, units: 0, byCharacter: new Map() };
       entry.isk += ore.isk;
       entry.units =
         ore.units === undefined || entry.units === null ? null : entry.units + ore.units;
+      entry.byCharacter.set(
+        row.characterId,
+        (entry.byCharacter.get(row.characterId) ?? 0) + ore.isk
+      );
       perOre.set(ore.typeId, entry);
     }
   }
-  const values = rangeDates(window, today).map((date) => perDay.get(date) ?? 0);
+  const dates = rangeDates(window, today);
+  const values = dates.map((date) => perDay.get(date) ?? 0);
   const total = values.reduce((sum, v) => sum + v, 0);
   const average = total / range;
   const best = Math.max(...values);
@@ -315,6 +324,16 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
   const nameOf = (typeId: number) => data.typeNames.get(typeId) ?? `#${typeId}`;
   const sharePct = (isk: number) => Math.round((isk / oreTotal) * 100);
   const showUnits = ores.some(([, ore]) => ore.units !== null);
+  const miners = new Set(inRange.map((row) => row.characterId));
+  const showMiner = miners.size > 1;
+  const topMiner = (byCharacter: Map<number, number>, isk: number): TableCell => {
+    const [id, mined] = [...byCharacter].sort((a, b) => b[1] - a[1])[0] ?? [];
+    if (id === undefined || mined === undefined || isk <= 0) return UNKNOWN;
+    return t('overview.widgets.miningYield.topMiner', {
+      name: data.characterNames.get(id) ?? t('overview.widgets.miningYield.unnamed', { id }),
+      pct: Math.round((mined / isk) * 100),
+    });
+  };
 
   const columns: TableColumn[] = [
     { key: 'ore', label: t('overview.widgets.miningYield.col.ore'), priority: 0 },
@@ -326,6 +345,13 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
       key: 'units',
       label: t('overview.widgets.miningYield.col.units'),
       align: 'end',
+      priority: showMiner ? 4 : 3,
+    });
+  }
+  if (showMiner) {
+    columns.push({
+      key: 'miner',
+      label: t('overview.widgets.miningYield.col.miner'),
       priority: 3,
     });
   }
@@ -340,6 +366,7 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
           : UNKNOWN,
       ];
       if (showUnits) cells.push(ore.units === null ? UNKNOWN : formatCompactNumber(ore.units));
+      if (showMiner) cells.push(topMiner(ore.byCharacter, ore.isk));
       return { key: String(typeId), cells, tone: 'clear' as DeadlineSeverity, info: { typeId } };
     }),
   };
@@ -350,6 +377,10 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
     range,
     total: formatIskCompact(total),
   });
+  const note =
+    covered.historyStartsInRange !== null
+      ? t(`${C}.miningYield.noteSince`, { date: covered.historyStartsInRange })
+      : t(`${C}.miningYield.note`);
   return {
     ...blank(
       to,
@@ -386,7 +417,7 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
             max: t(`${C}.max`, { value: formatIskCompact(best) }),
             xStart: t(`${C}.daysAgo`, { count: range }),
             xEnd: t(`${C}.today`),
-            tips: rangeDates(window, today).map((date, i) => ({
+            tips: dates.map((date, i) => ({
               title: dayTitle(date),
               rows: [{ label: t(`${C}.tip.mined`), value: formatIskCompact(values[i]!) }],
             })),
@@ -394,12 +425,24 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
               value: average,
               label: t(`${C}.miningYield.average`, { value: formatIskCompact(average) }),
             },
-            note:
-              covered.historyStartsInRange !== null
-                ? t(`${C}.miningYield.noteSince`, { date: covered.historyStartsInRange })
-                : t(`${C}.miningYield.note`),
+            note,
             summary,
           },
+    charts:
+      total <= 0
+        ? undefined
+        : miningCharts({
+            t,
+            dates,
+            values,
+            ores: ores.map(([typeId, ore]) => ({
+              key: String(typeId),
+              name: nameOf(typeId),
+              isk: ore.isk,
+            })),
+            note,
+            summary,
+          }),
   };
 };
 

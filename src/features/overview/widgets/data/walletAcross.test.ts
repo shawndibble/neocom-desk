@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DAY_MS } from '@/lib/age';
 import { feedsOf, kindSumsAcrossCharacters } from './models';
 import { buildView } from './models';
 import type { BuildContext, FeedState } from './types';
@@ -31,7 +32,7 @@ describe('Wallet across every Character', () => {
     expect(kindSumsAcrossCharacters('wallet')).toBe(true);
     expect(feedsOf('wallet', undefined, true)).toEqual(['walletAll', 'journalAll']);
     expect(feedsOf('wallet')).toEqual(['wallet', 'journal']);
-    expect(feedsOf('wallet', { show: 'balance' }, true)).toEqual(['walletAll']);
+    expect(feedsOf('wallet', { show: 'balance' }, true)).toEqual(['walletAll', 'journalAll']);
     expect(feedsOf('wallet', { show: 'flow' }, true)).toEqual(['journalAll']);
   });
 
@@ -87,5 +88,64 @@ describe('Wallet across every Character', () => {
     });
     const view = buildView('wallet', { journalAll } as never, ctx({ show: 'flow' }));
     expect(view.number.iskAmount).toBe(150);
+  });
+
+  const journalEntry = (id: number, ago: number, amount: number, refType = 'bounty_prizes') => ({
+    id,
+    amount,
+    balance: 0,
+    date: new Date(NOW - ago).toISOString(),
+    ref_type: refType,
+    description: '',
+  });
+  const journalAll = (entries: ReturnType<typeof journalEntry>[]) =>
+    ok({
+      result: { data: entries, fetchedAt: new Date(NOW), fromCache: false, truncated: false },
+      needsReauth: false,
+    });
+
+  it('with one Character, falls back to that Character alone: no one-bar breakdown', () => {
+    const data: WalletAllData = { characters: [character(1, 500)], skippedCount: 0 };
+    const journal = journalAll([
+      { ...journalEntry(1, 3 * DAY_MS, 100), balance: 400 },
+      { ...journalEntry(2, DAY_MS, 100), balance: 500 },
+    ]);
+    const view = buildView('wallet', { walletAll: ok(data), journalAll: journal }, ctx());
+    expect(view.number.iskAmount).toBe(500);
+    expect(view.number.notes).toBeUndefined();
+    expect(view.chart?.kind).toBe('area');
+    expect(view.rows).toEqual([]);
+    expect(view.table?.columns.map((c) => c.key)).toEqual(['type', 'amount', 'when', 'balance']);
+    expect(view.charts?.M?.kind).toBe('bars');
+    const large = view.charts?.L;
+    if (large?.kind !== 'waterfall') throw new Error('waterfall');
+    expect([large.start.value, large.end.value]).toEqual([0, 200]);
+  });
+
+  it('keeps the not-read note when only one Character could be read', () => {
+    const data: WalletAllData = {
+      characters: [character(1, 500), character(2, null, true)],
+      skippedCount: 0,
+    };
+    const view = buildView('wallet', { walletAll: ok(data) }, ctx());
+    expect(view.number.notes).toEqual(['overview.widgets.wallet.across.missing{"count":1}']);
+    expect(view.rows).toEqual([]);
+  });
+
+  it('with several Characters, keeps the per-Character bars and bridges the combined net at L', () => {
+    const data: WalletAllData = {
+      characters: [character(1, 100), character(2, 300)],
+      skippedCount: 0,
+    };
+    const journal = journalAll([
+      journalEntry(1, DAY_MS, 150),
+      journalEntry(2, DAY_MS, -50, 'brokers_fee'),
+    ]);
+    const view = buildView('wallet', { walletAll: ok(data), journalAll: journal }, ctx());
+    expect(view.chart?.kind).toBe('hbars');
+    const large = view.charts?.L;
+    if (large?.kind !== 'waterfall') throw new Error('waterfall');
+    expect([large.start.value, large.end.value]).toEqual([0, 100]);
+    expect(view.charts?.F?.kind).toBe('waterfall');
   });
 });

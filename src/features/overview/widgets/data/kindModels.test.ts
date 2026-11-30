@@ -163,6 +163,113 @@ describe('wallet chart', () => {
   });
 });
 
+describe('wallet charts per size', () => {
+  const entry = (id: number, ago: number, amount: number, refType: string) => ({
+    id,
+    date: iso(NOW - ago),
+    ref_type: refType,
+    description: '',
+    amount,
+    balance: 1000,
+  });
+  const feeds = (entries: ReturnType<typeof entry>[], balance = 1000): Feeds => ({
+    wallet: ok({
+      result: { data: balance, fetchedAt: new Date(NOW), fromCache: false, truncated: false },
+      needsReauth: false,
+    }),
+    journal: ok({
+      result: { data: entries, fetchedAt: new Date(NOW), fromCache: false, truncated: false },
+      needsReauth: false,
+    }),
+  });
+  const month = [
+    entry(1, HOUR_MS, 400, 'bounty_prizes'),
+    entry(2, 2 * DAY_MS, -150, 'market_transaction'),
+    entry(3, 3 * DAY_MS, 90, 'market_transaction'),
+    entry(4, 5 * DAY_MS, -20, 'brokers_fee'),
+    entry(5, 6 * DAY_MS, -10, 'transaction_tax'),
+    entry(6, 8 * DAY_MS, 35, 'contract_reward'),
+    entry(7, 9 * DAY_MS, -5, 'planetary_import_tax'),
+    entry(8, 10 * DAY_MS, -3, 'skill_purchase'),
+    entry(9, 29.5 * DAY_MS, 7, 'some_new_ref_type'),
+  ];
+
+  it('draws balance at S, net bars at M, a waterfall at L and the calendar at Full', () => {
+    const view = buildView('wallet', feeds(month), ctx({ range: 30 }));
+    expect(view.chart?.kind).toBe('area');
+    expect(view.charts?.S).toBeUndefined();
+    expect(view.charts?.M?.kind).toBe('bars');
+    expect(view.charts?.L?.kind).toBe('waterfall');
+    expect(view.charts?.F?.kind).toBe('calendar');
+  });
+
+  it('bridges zero to the net of the range by group, at most four steps at L', () => {
+    const view = buildView('wallet', feeds(month), ctx({ range: 30 }));
+    const large = view.charts?.L;
+    if (large?.kind !== 'waterfall') throw new Error('waterfall');
+    expect(large.start.value).toBe(0);
+    expect(large.end.value).toBe(344);
+    expect(large.steps.map((s) => [s.key, s.delta])).toEqual([
+      ['bounties', 400],
+      ['contracts', 35],
+      ['market', -60],
+      ['other', -31],
+    ]);
+    expect(large.steps.map((s) => s.label)).toEqual([
+      'overview.widgets.wallet.chart.group.bounties',
+      'overview.widgets.wallet.chart.group.contracts',
+      'overview.widgets.wallet.chart.group.market',
+      'overview.widgets.wallet.chart.group.other',
+    ]);
+    expect(large.summary).toContain('waterfall.summary');
+  });
+
+  it('keeps the waterfall at Full when the journal reaches back less than four weeks', () => {
+    const short = month.filter((e) => e.id !== 9);
+    const view = buildView('wallet', feeds(short), ctx({ range: 30 }));
+    const full = view.charts?.F;
+    if (full?.kind !== 'waterfall') throw new Error('waterfall');
+    expect(full.steps.map((s) => s.key)).toEqual([
+      'bounties',
+      'contracts',
+      'market',
+      'fees',
+      'planetary',
+      'skills',
+    ]);
+    expect(buildView('wallet', feeds(month), ctx({ range: 7 })).charts?.F?.kind).toBe('waterfall');
+  });
+
+  it('colours each day of the calendar by its net, spanning the covered days only', () => {
+    const view = buildView('wallet', feeds(month), ctx({ range: 90 }));
+    const full = view.charts?.F;
+    if (full?.kind !== 'calendar') throw new Error('calendar');
+    expect(full.days).toHaveLength(30);
+    expect(full.diverging).toBe(true);
+    expect(full.days.at(-1)?.value).toBe(400);
+    expect(full.days.at(-3)?.value).toBe(-150);
+    expect(full.weekStartsOn).toBe(1);
+    expect(full.weekdayLabels.map((l) => l.row)).toEqual([0, 2, 4]);
+    expect(full.monthLabels.length).toBeGreaterThan(0);
+  });
+
+  it('gives the Flow Show its bars at S and M and the same waterfall and calendar above', () => {
+    const view = buildView('wallet', feeds(month), { ...ctx({ range: 30 }), show: 'flow' });
+    expect(view.chart?.kind).toBe('bars');
+    expect(view.charts?.M).toBeUndefined();
+    expect(view.charts?.L?.kind).toBe('waterfall');
+    expect(view.charts?.F?.kind).toBe('calendar');
+  });
+
+  it('draws no ladder without a journal, and no waterfall when nothing moved', () => {
+    const noJournal = buildView('wallet', { wallet: feeds([]).wallet }, ctx());
+    expect(noJournal.charts).toBeUndefined();
+    const quiet = buildView('wallet', feeds([]), ctx());
+    expect(quiet.charts?.L).toBeUndefined();
+    expect(quiet.charts?.F).toBeUndefined();
+  });
+});
+
 describe('netWorth', () => {
   const char = (characterId: number, covered = true, day = '2026-10-10') => ({
     characterId,
@@ -265,6 +372,48 @@ describe('netWorth', () => {
     expect(buildView('netWorth', feeds, ctx({ scopeAll: true })).number.iskAmount).toBe(24_000);
   });
 
+  it('draws the layers as a donut of whole percents at S and M, the total in the centre at M', () => {
+    const view = buildView('netWorth', { netWorth: ok({ characters: [char(91)] }) }, ctx());
+    for (const size of ['S', 'M'] as const) {
+      const donut = view.charts?.[size];
+      if (donut?.kind !== 'donut') throw new Error('donut');
+      expect(donut.parts.map((p) => [p.key, p.value])).toEqual([
+        ['assets', 75],
+        ['sellOrders', 17],
+        ['isk', 8],
+      ]);
+      expect(donut.centre).toBe(size === 'M' ? '12K' : '');
+      expect(donut.summary).toBe(view.chart?.summary);
+    }
+    expect(view.charts?.L).toBeUndefined();
+    expect(view.charts?.F).toBeUndefined();
+  });
+
+  it('keeps a small layer visible in the donut and draws none when a layer is below zero', () => {
+    const tiny = {
+      ...char(91),
+      layers: { isk: 10, assets: 99_990, escrow: 0, sellOrders: 0, contracts: 0 },
+    };
+    const view = buildView('netWorth', { netWorth: ok({ characters: [tiny] }) }, ctx());
+    if (view.charts?.S?.kind !== 'donut') throw new Error('donut');
+    expect(view.charts.S.parts.find((p) => p.key === 'isk')?.value).toBe(1);
+    const owing = {
+      ...char(91),
+      layers: { isk: -500, assets: 9000, escrow: 0, sellOrders: 0, contracts: 0 },
+    };
+    const negative = buildView('netWorth', { netWorth: ok({ characters: [owing] }) }, ctx());
+    expect(negative.charts).toBeUndefined();
+  });
+
+  it('with one Character on All characters, draws the same view as that Character alone', () => {
+    const feeds: Feeds = { netWorth: ok({ characters: [char(91)] }) };
+    const alone = buildView('netWorth', feeds, ctx());
+    const all = buildView('netWorth', feeds, ctx({ scopeAll: true }));
+    expect(all.charts).toEqual(alone.charts);
+    expect(all.chart).toEqual(alone.chart);
+    expect(all.table).toEqual(alone.table);
+  });
+
   it('asks for the grant when the Character has a snapshot but lost a permission, and is empty with none', () => {
     const lost: Feeds = { netWorth: ok({ characters: [char(91, false)] }) };
     expect(stateOf(buildView('netWorth', lost, ctx()))).toBe('needsPermission');
@@ -342,6 +491,7 @@ describe('miningYield', () => {
     ok({
       rows,
       typeNames: new Map([[1, 'Veldspar']]),
+      characterNames: new Map(),
       trackedIds: [91, 92],
       reauthIds: [],
       oldestSaved: '2026-09-01',
@@ -375,6 +525,7 @@ describe('miningYield', () => {
       miningYield: ok({
         rows: [row(91, '2026-10-10', 10)],
         typeNames: new Map(),
+        characterNames: new Map(),
         trackedIds: [91],
         reauthIds: [],
         oldestSaved: '2026-10-05',
@@ -386,11 +537,77 @@ describe('miningYield', () => {
     expect(view.chart?.note).toContain('noteSince');
   });
 
+  it('draws ISK per day at S, ore shares at M and the ISK value by ore as one-tone tiles at L and Full', () => {
+    const ores = [
+      { typeId: 1, isk: 600, units: 100 },
+      { typeId: 2, isk: 200, units: 50 },
+    ];
+    const view = buildView(
+      'miningYield',
+      {
+        miningYield: data([
+          row(91, '2026-10-11', 800, ores),
+          row(91, '2026-10-09', 200, [{ typeId: 1, isk: 200 }]),
+        ]),
+      },
+      ctx({ range: 7 })
+    );
+    expect(view.chart?.kind).toBe('bars');
+    const small = view.charts?.S;
+    if (small?.kind !== 'area') throw new Error('area');
+    expect(small.values).toEqual([0, 0, 0, 0, 200, 0, 800]);
+    const medium = view.charts?.M;
+    if (medium?.kind !== 'hbars') throw new Error('hbars');
+    expect(medium.rows.map((r) => [r.label, r.text])).toEqual([
+      ['Veldspar', '80%'],
+      ['#2', '20%'],
+    ]);
+    const large = view.charts?.L;
+    if (large?.kind !== 'treemap') throw new Error('treemap');
+    expect(large.items.map((i) => [i.label, i.value])).toEqual([
+      ['Veldspar', 800],
+      ['#2', 200],
+    ]);
+    expect(new Set(large.items.map((i) => i.color))).toEqual(new Set(['s3']));
+    expect(view.charts?.F).toBe(large);
+  });
+
+  it('names the top miner of each ore at Full only when more than one Character mined', () => {
+    const both = {
+      miningYield: ok({
+        ...data([
+          row(91, '2026-10-11', 300, [{ typeId: 1, isk: 300 }]),
+          row(92, '2026-10-11', 100, [{ typeId: 1, isk: 100 }]),
+        ]).data!,
+        characterNames: new Map([
+          [91, 'Mirae Hask'],
+          [92, 'Ivo Brask'],
+        ]),
+      }),
+    };
+    const all = buildView('miningYield', both, ctx({ range: 7, scopeAll: true }));
+    expect(all.table?.columns.map((c) => c.key)).toContain('miner');
+    expect(all.table?.rows[0]?.cells.at(-1)).toBe(
+      'overview.widgets.miningYield.topMiner{"name":"Mirae Hask","pct":75}'
+    );
+    const one = buildView('miningYield', both, ctx({ range: 7 }));
+    expect(one.table?.columns.map((c) => c.key)).not.toContain('miner');
+  });
+
+  it('with one Character on All characters, draws the same view as that Character alone', () => {
+    const feeds = { miningYield: data([row(91, '2026-10-11', 70), row(91, '2026-10-10', 30)]) };
+    const alone = buildView('miningYield', feeds, ctx({ range: 7 }));
+    const all = buildView('miningYield', feeds, ctx({ range: 7, scopeAll: true }));
+    expect(all.table).toEqual(alone.table);
+    expect(all.charts).toEqual(alone.charts);
+  });
+
   it('needs the grant when the Character is unreadable, and has no chart when nothing was mined in range', () => {
     const lapsed = {
       miningYield: ok({
         rows: [],
         typeNames: new Map(),
+        characterNames: new Map(),
         trackedIds: [91],
         reauthIds: [91],
         oldestSaved: null,
@@ -404,6 +621,7 @@ describe('miningYield', () => {
       ctx({ range: 7 })
     );
     expect(quiet.chart).toBeUndefined();
+    expect(quiet.charts).toBeUndefined();
   });
 });
 

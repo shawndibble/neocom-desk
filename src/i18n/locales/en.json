@@ -5873,6 +5873,32 @@
       "wallet": {
         "title": "Wallet",
         "description": "Your balance, or what came in against what went out",
+        "chart": {
+          "start": "Start",
+          "net": "Net",
+          "group": {
+            "bounties": "Bounties",
+            "missions": "Missions",
+            "market": "Market",
+            "fees": "Fees",
+            "contracts": "Contracts",
+            "industry": "Industry",
+            "planetary": "PI",
+            "skills": "Skills",
+            "transfers": "Transfers",
+            "insurance": "Insurance",
+            "other": "Other"
+          },
+          "waterfall": {
+            "summary": "Net {{net}} over the range: {{steps}}."
+          },
+          "calendar": {
+            "note_one": "Daily net, last {{count}} day",
+            "note_other": "Daily net, last {{count}} days",
+            "summary_one": "Daily net over the last {{count}} day: {{up}} up, {{down}} down. Best {{best}} on {{bestDay}}, worst {{worst}} on {{worstDay}}.",
+            "summary_other": "Daily net over the last {{count}} days: {{up}} up, {{down}} down. Best {{best}} on {{bestDay}}, worst {{worst}} on {{worstDay}}."
+          }
+        },
         "empty": "Your wallet has not loaded yet.",
         "shows": {
           "flow": {
@@ -5921,6 +5947,9 @@
       "netWorth": {
         "title": "Net worth",
         "description": "Everything you own, by layer",
+        "chart": {
+          "donutNote": "Share of the total by layer, in %"
+        },
         "empty": "No net worth has been recorded yet.",
         "change_one": "{{isk}} in {{count}} day",
         "change_other": "{{isk}} in {{count}} days",
@@ -6090,13 +6119,21 @@
       "miningYield": {
         "title": "Mining yield",
         "description": "ISK per day from your mining",
+        "chart": {
+          "byOreShare": "Share of ISK by ore",
+          "byOreValue": "ISK value by ore",
+          "treemapSummary": "ISK value by ore: {{ores}}."
+        },
+        "topMiner": "{{name}} {{pct}}%",
+        "unnamed": "Character {{id}}",
         "empty": "No mining recorded in this range.",
         "emptyLink": "Open Mining",
         "col": {
           "ore": "Ore",
           "isk": "ISK",
           "share": "Share",
-          "units": "Units"
+          "units": "Units",
+          "miner": "Top miner"
         }
       },
       "survey": {

@@ -40,6 +40,12 @@ import {
 } from './builderKit';
 import { hbarsFromRows, walletArea } from './chartBuilders';
 import { walletFlow } from './kindModels';
+import { flowLadder, flowSummary, flowWindow, netBars } from './moneyCharts';
+import { journalRefTypeBreakdown } from '@/features/character/walletJournalFilter';
+import type { WalletJournalEntry } from '@/esi/endpoints';
+import type { ChartModel } from '../charts/types';
+import type { WidgetSize } from '../kinds';
+import type { WalletAllCharacter } from './kindLoaders';
 import { getKind } from '../kinds';
 import { dailyBalanceSeries } from './chartSeries';
 import { contractsTable, mailTable } from './characterTables';
@@ -52,7 +58,7 @@ import {
   stockTable,
 } from './moneyModels';
 import { ordersListed, ordersStateChart, ordersTable } from './ordersModels';
-import type { Feeds, ListRow, NumberModel, NumberSecondary } from './types';
+import type { BuildContext, Feeds, ListRow, NumberModel, NumberSecondary } from './types';
 import type { Translate } from '@/lib/translate';
 import { utcDay } from '@/engine/localDay';
 
@@ -64,6 +70,18 @@ function walletSeries(feeds: Feeds, now: number, range: number, balance: number 
   return dailyBalanceSeries(dailyWalletFromJournal(journal), utcDay(now), range);
 }
 
+function balanceLadder(
+  t: Translate,
+  journal: readonly WalletJournalEntry[] | undefined,
+  now: number,
+  range: number
+): Partial<Record<WidgetSize, ChartModel>> | undefined {
+  if (!journal) return undefined;
+  const window = flowWindow(t, journal, now, range);
+  const bars = netBars(window, flowSummary(t, journalRefTypeBreakdown(window.entries), range));
+  return { ...(bars ? { M: bars } : {}), ...flowLadder(window) };
+}
+
 const wallet: Builder = (feeds, { t, now, range }) => {
   const feed = feeds.wallet;
   const data = feed?.data ?? null;
@@ -71,6 +89,7 @@ const wallet: Builder = (feeds, { t, now, range }) => {
   const balance = data.result?.data ?? null;
   const series = walletSeries(feeds, now, range, balance);
   const journal = feeds.journal?.data?.result?.data;
+  const area = series ? walletArea(t, series, formatIskCompact) : null;
   return {
     ...blank(
       '/wallet',
@@ -91,11 +110,34 @@ const wallet: Builder = (feeds, { t, now, range }) => {
     rows: [],
     table: balance !== null && journal ? journalTable(t, journal, now) : undefined,
     summary: balance === null ? UNKNOWN : `${formatIsk(balance, 2)} ${t('overview.isk')}`,
-    chart: series ? (walletArea(t, series, formatIskCompact) ?? undefined) : undefined,
+    chart: area ?? undefined,
+    charts: balance === null ? undefined : balanceLadder(t, journal, now, range),
   };
 };
 
-const walletAcross: Builder = (feeds, { t }) => {
+const singleWallet = (feeds: Feeds, ctx: BuildContext, only: WalletAllCharacter) =>
+  wallet(
+    {
+      wallet: {
+        data: {
+          result: {
+            data: only.balance ?? 0,
+            fetchedAt: new Date(only.fetchedAt ?? ctx.now),
+            fromCache: only.fromCache,
+            truncated: false,
+          },
+          needsReauth: only.needsReauth,
+        },
+        error: false,
+        loading: false,
+      },
+      journal: feeds.journalAll,
+    },
+    ctx
+  );
+
+const walletAcross: Builder = (feeds, ctx) => {
+  const { t, now, range } = ctx;
   const feed = feeds.walletAll;
   const data = feed?.data ?? null;
   if (!data) return blank('/wallet', statusOf(feed));
@@ -103,6 +145,12 @@ const walletAcross: Builder = (feeds, { t }) => {
   const read = data.characters.filter((c) => c.balance !== null);
   const total = read.reduce((sum, c) => sum + (c.balance ?? 0), 0);
   const lapsed = data.characters.length - read.length + data.skippedCount;
+  const missing = lapsed > 0 ? [t(`${K}.across.missing`, { count: lapsed })] : undefined;
+  if (read.length === 1) {
+    const single = singleWallet(feeds, ctx, read[0]!);
+    return { ...single, number: { ...single.number, notes: missing } };
+  }
+  const journal = feeds.journalAll?.data?.result?.data;
   const times = read.flatMap((c) => (c.fetchedAt === null ? [] : [c.fetchedAt]));
   const rows = [...read].sort((a, b) => (b.balance ?? 0) - (a.balance ?? 0));
   return {
@@ -121,7 +169,7 @@ const walletAcross: Builder = (feeds, { t }) => {
       iskAmount: total,
       unit: t('overview.isk'),
       secondary: { text: t(`${K}.across.characters`, { count: read.length }) },
-      notes: lapsed > 0 ? [t(`${K}.across.missing`, { count: lapsed })] : undefined,
+      notes: missing,
       tone: 'clear',
     },
     rows: rows.map((c) => ({
@@ -167,6 +215,7 @@ const walletAcross: Builder = (feeds, { t }) => {
             t(`${K}.across.chartNote`)
           ) ?? undefined)
         : undefined,
+    charts: journal ? flowLadder(flowWindow(t, journal, now, range)) : undefined,
   };
 };
 
@@ -512,7 +561,7 @@ export const ACCOUNT_DEFS: Readonly<Record<string, KindDef>> = {
     scope: 'account',
     bySettings: ({ show }) => ({
       feeds: ['wallet', 'journal'],
-      allFeeds: show === 'flow' ? ['journalAll'] : ['walletAll'],
+      allFeeds: show === 'flow' ? ['journalAll'] : ['walletAll', 'journalAll'],
       scope: 'account',
       endpoints: getKind('wallet')?.endpoints ?? [],
     }),
