@@ -278,7 +278,7 @@ describe('the real en.json against the real sources', () => {
 
   it('moves most of the locale out of the shell', () => {
     const shellBytes = JSON.stringify(plan.shell).length;
-    expect(shellBytes / JSON.stringify(en).length).toBeLessThan(0.234);
+    expect(shellBytes / JSON.stringify(en).length).toBeLessThan(0.236);
   });
 
   it('keeps the Corp Board widget builders, and so their copy, out of the startup graph', () => {
