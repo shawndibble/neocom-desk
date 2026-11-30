@@ -2,7 +2,6 @@ import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/lib/age';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { BoardExtractionSource, BoardStructureSource } from '@/engine/corp/board';
 import type { CorporationIndustryJob } from '@/esi/endpoints';
-import { formatDateOnly } from '@/lib/timestamp';
 import type { MoonChunksBoardData, StructuresBoardData } from '../../data/boardData';
 import type {
   CorpDeadlinesAllFeed,
@@ -279,9 +278,12 @@ describe('corpDeadlines', () => {
       ['X-7OMU IV', 'corp.board.detail.sovRaid.skyhook.upcoming', 'critical'],
       ['Efa VI', 'corp.board.detail.sovRaid.skyhook.upcoming', 'watch'],
     ]);
-    const chart = view.chart;
-    if (chart?.kind !== 'bars') throw new Error('expected the day-bar chart');
-    expect(chart.values.reduce((a: number, b: number) => a + b, 0)).toBe(2);
+    const agenda = view.charts?.M;
+    if (agenda?.kind !== 'agenda') throw new Error('expected the agenda');
+    expect(agenda.days.flatMap((day) => day.rows.map((row) => row.clock))).toEqual([
+      'skyhookRaid',
+      'skyhookRaid',
+    ]);
   });
 
   it('is not blocked by a starbase read this Character may not make', () => {
@@ -314,18 +316,25 @@ describe('corpDeadlines', () => {
     expect(view.number.secondary?.text).toContain('corp.board.underCacheWindow');
   });
 
-  it('draws a day bar per day of the strip', () => {
+  it('draws a ring, an agenda, then a timeline with each clock’s EVE time below it', () => {
     const feeds: Feeds = {
-      structures: structuresFeed([structure({ fuelExpiresMs: NOW + 5 * HOUR_MS })]),
+      structures: structuresFeed([
+        structure({ fuelExpiresMs: NOW + 5 * HOUR_MS, stateTimerEndMs: NOW + 30 * HOUR_MS }),
+      ]),
       moonChunks: moonFeed([]),
       corpJobs: jobsFeed([]),
     };
-    const chart = corpDeadlines(feeds, ctx).chart;
-    expect(chart?.kind).toBe('bars');
-    if (chart?.kind !== 'bars') return;
-    expect(chart.values).toHaveLength(14);
-    expect(chart.values[0]).toBe(1);
-    expect(chart.summary).toContain('corp.standing.strip.describe');
+    const view = corpDeadlines(feeds, { ...ctx, zone: 'UTC' });
+    expect([view.charts?.S?.kind, view.charts?.M?.kind, view.charts?.L?.kind]).toEqual([
+      'ring',
+      'agenda',
+      'timeline',
+    ]);
+    expect(view.besideTables).toBeUndefined();
+    const layout = chartLayout(view, 'L', false);
+    expect(layout?.placement).toBe('below');
+    expect(layout?.table?.columns.map((c) => c.key)).toEqual(['subject', 'what', 'eve', 'when']);
+    expect(layout?.table?.rows[0]?.cells[2]).toMatch(/17:00/);
   });
 
   describe('on the Time format clock', () => {
@@ -339,22 +348,20 @@ describe('corpDeadlines', () => {
       moonChunks: moonFeed([]),
       corpJobs: jobsFeed([]),
     });
-    const bars = (zone: 'UTC' | undefined) => {
-      const chart = corpDeadlines(feeds(), { ...ctx, zone }).chart;
-      if (chart?.kind !== 'bars') throw new Error('expected a bars chart');
-      return chart;
+    const days = (zone: 'UTC' | undefined) => {
+      const chart = corpDeadlines(feeds(), { ...ctx, zone }).charts?.M;
+      if (chart?.kind !== 'agenda') throw new Error('expected the agenda');
+      return chart.days.map((day) => day.label);
     };
 
-    it('buckets the day bars on the pilot local days by default', () => {
+    it('groups the agenda on the pilot local days by default', () => {
       process.env.TZ = 'America/Los_Angeles';
-      expect(bars(undefined).values.slice(0, 3)).toEqual([1, 0, 0]);
+      expect(days(undefined)).toEqual(['overview.widgets.chart.timeline.today']);
     });
 
-    it('buckets and labels the day bars on EVE days when the setting is eve', () => {
+    it('groups the agenda on EVE days when the setting is eve', () => {
       process.env.TZ = 'America/Los_Angeles';
-      const chart = bars('UTC');
-      expect(chart.values.slice(0, 3)).toEqual([0, 1, 0]);
-      expect(chart.tips?.[1]?.title).toBe(formatDateOnly(new Date(Date.UTC(2026, 9, 12)), 'UTC'));
+      expect(days('UTC')).toEqual(['overview.widgets.chart.timeline.tomorrow']);
     });
   });
 

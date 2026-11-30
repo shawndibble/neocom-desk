@@ -83,6 +83,17 @@ describe('toBoardExtractions', () => {
     expect(source.chunkArrivalMs).toBe(Date.parse('2026-09-08T00:00:00Z'));
   });
 
+  it('keeps the extraction start, so the drill can be drawn from start to arrival', () => {
+    const [source] = toBoardExtractions([extraction], new Map());
+    expect(source.extractionStartMs).toBe(Date.parse('2026-09-01T00:00:00Z'));
+  });
+
+  it('leaves the start out when it does not parse, never inventing one', () => {
+    const [source] = toBoardExtractions([{ ...extraction, extraction_start_time: '' }], new Map());
+    expect(source.extractionStartMs).toBeUndefined();
+    expect(source.chunkArrivalMs).toBe(Date.parse('2026-09-08T00:00:00Z'));
+  });
+
   it('falls back to the moon id when the structure list has no name for it', () => {
     const [source] = toBoardExtractions([extraction], new Map());
     expect(source.subject).toBe('Moon 40000001');

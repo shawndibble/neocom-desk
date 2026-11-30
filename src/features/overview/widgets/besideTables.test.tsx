@@ -11,6 +11,7 @@ import { visibleColumns } from './tableModel';
 import { allKindIds, ensureBuilders } from './data/models';
 import * as bulletStories from './BulletWidgets.stories';
 import * as comingUpStories from './ComingUpWidget.stories';
+import * as corpClocksStories from './CorpClocksWidgets.stories';
 import * as corpMoneyStories from './CorpMoneyWidgets.stories';
 import * as corpOpsStories from './CorpOpsWidgets.stories';
 import * as industryStories from './IndustryWidget.stories';
@@ -92,6 +93,7 @@ const MODULES: Record<string, Parameters<typeof composeStories>[0]> = {
   Money: moneyStories,
   Market: marketStories,
   CorpMoney: corpMoneyStories,
+  CorpClocks: corpClocksStories,
   Bullets: bulletStories,
   Structures: structureStories,
   CorpOps: corpOpsStories,

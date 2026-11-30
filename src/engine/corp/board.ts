@@ -77,6 +77,7 @@ export interface BoardExtractionSource {
   subject: string;
   chunkArrivalMs: number;
   naturalDecayMs: number;
+  extractionStartMs?: number;
 }
 
 export interface BoardJobSource {

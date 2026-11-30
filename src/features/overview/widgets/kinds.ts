@@ -287,7 +287,7 @@ const SPECS = {
     category: 'planets',
     corp: 'corpClocks',
     capabilities: ['canReadMoonExtractions', 'canViewTaxBook'],
-    views: NT,
+    views: NCT,
     view: 'table',
     size: 'M',
     endpoints: ['getCorporationMiningExtractions'],
