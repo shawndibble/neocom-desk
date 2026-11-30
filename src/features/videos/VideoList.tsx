@@ -4,7 +4,7 @@ import { Eyebrow } from '@/components/ui';
 import { DividedList } from '@/components/ui/DividedList';
 import { focusRingInsetClassName } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
-import { VIDEO_GROUPS, libraryVideo, type LibraryVideoId } from './videoCatalog';
+import { LOGIN_VIDEOS, VIDEO_GROUPS, libraryVideo, type LibraryVideoId } from './videoCatalog';
 
 export function VideoList({
   selected,
@@ -22,7 +22,7 @@ export function VideoList({
   if (compact) {
     return (
       <DividedList as="ul" surface="none">
-        {VIDEO_GROUPS.flatMap((group) => group.videos).map((id) => {
+        {LOGIN_VIDEOS.map((id) => {
           const { duration } = libraryVideo(id);
           const name = t(`videos.library.${id}.name`);
           const isSelected = selected === id;
