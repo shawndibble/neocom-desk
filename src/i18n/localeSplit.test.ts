@@ -1,6 +1,10 @@
-import { createInstance } from 'i18next';
-import { describe, expect, it } from 'vitest';
+import { createInstance, type i18n as I18n } from 'i18next';
+import { createElement, type ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { I18nextProvider } from 'react-i18next';
+import { describe, expect, it, vi } from 'vitest';
 import { jumpTimerCharts } from '@/features/overview/widgets/data/jumpTimerCharts';
+import { allKindIds, ensureBuilders } from '@/features/overview/widgets/data/models';
 import type { Translate } from '@/lib/translate';
 import en from './locales/en.json';
 import {
@@ -12,6 +16,14 @@ import {
   staticImportClosure,
   type LocaleTree,
 } from './localeSplit';
+
+const drawn = vi.hoisted(() => [] as { story: string; kind: string; view: unknown }[]);
+vi.mock('@/features/overview/widgets/Widget', () => ({
+  Widget: ({ widget, previewView }: { widget: { kind: string }; previewView?: unknown }) => {
+    drawn.push({ story: '', kind: widget.kind, view: previewView });
+    return null;
+  },
+}));
 
 const EN: LocaleTree = {
   common: { save: 'Save' },
@@ -284,22 +296,31 @@ describe('the real en.json against the real sources', () => {
     expect(shellBytes / JSON.stringify(en).length).toBeLessThan(0.208);
   });
 
-  it('ships the widget chart copy with the Overview builder chunk, so a chart never shows a raw key', async () => {
-    const chunk = staticImportClosure(
-      all,
-      ['/src/features/overview/widgets/data/overviewBuilders.ts'],
-      '/src'
-    );
+  const chunk = staticImportClosure(
+    all,
+    ['/src/features/overview/widgets/data/overviewBuilders.ts'],
+    '/src'
+  );
+  const corpChunk = staticImportClosure(all, ['/src/routes/Corp.tsx'], '/src');
+  const translator = async (...chunks: ReadonlySet<string>[]): Promise<I18n> => {
     const i18n = createInstance();
     await i18n.init({
       lng: 'en',
       resources: { en: { translation: plan.shell } },
       interpolation: { escapeValue: false },
     });
-    const t: Translate = (key, opts) => i18n.t(key, opts);
+    const files = chunks.flatMap((closure) => [...closure]);
+    for (const id of new Set(files.flatMap((file) => plan.importsByFile.get(file) ?? []))) {
+      i18n.addResourceBundle('en', 'translation', plan.groups.get(id)!, true, false);
+    }
+    return i18n;
+  };
+
+  it('ships the widget chart copy with the Overview builder chunk, so a chart never shows a raw key', async () => {
     const NOW = Date.UTC(2026, 10, 30, 8, 0);
-    const draw = () =>
-      JSON.stringify(
+    const draw = (i18n: I18n) => {
+      const t: Translate = (key, opts) => i18n.t(key, opts);
+      return JSON.stringify(
         jumpTimerCharts({
           t,
           now: NOW,
@@ -308,12 +329,11 @@ describe('the real en.json against the real sources', () => {
           idle: [],
         })
       );
-    expect(draw()).toMatch(/widgetCharts\./);
+    };
+    expect(draw(await translator())).toMatch(/widgetCharts\./);
 
-    for (const id of new Set([...chunk].flatMap((file) => plan.importsByFile.get(file) ?? []))) {
-      i18n.addResourceBundle('en', 'translation', plan.groups.get(id)!, true, false);
-    }
-    expect(draw()).not.toMatch(/widgetCharts\./);
+    const i18n = await translator(chunk);
+    expect(draw(i18n)).not.toMatch(/widgetCharts\./);
     const named = new Set(
       [...chunk].flatMap((file) => [
         ...referencedLeaves(all[file] ?? '', leafPaths(en, ['widgetCharts']), ['widgetCharts']),
@@ -321,6 +341,36 @@ describe('the real en.json against the real sources', () => {
     );
     expect(named.size).toBeGreaterThan(0);
     for (const leaf of named) expect(i18n.exists(leaf), leaf).toBe(true);
+  });
+
+  it('draws every Overview and Corp widget story from the copy its chunk loads, with no raw key', async () => {
+    const stories = import.meta.glob<Record<string, unknown>>(
+      '/src/features/overview/widgets/*.stories.tsx'
+    );
+    const i18n = await translator(chunk, corpChunk);
+    await ensureBuilders(allKindIds());
+    drawn.length = 0;
+    for (const [file, load] of Object.entries(stories)) {
+      const module = await load();
+      const meta = module.default as { loaders?: (() => unknown)[] } | undefined;
+      for (const loader of meta?.loaders ?? []) await loader();
+      for (const [name, story] of Object.entries(module)) {
+        const render = (story as { render?: (args: object, ctx: object) => ReactElement })?.render;
+        if (name === 'default' || !render) continue;
+        const from = drawn.length;
+        renderToStaticMarkup(createElement(I18nextProvider, { i18n }, render({}, {})));
+        for (const entry of drawn.slice(from)) entry.story = `${file.split('/').pop()} ${name}`;
+      }
+    }
+    const raw = drawn.flatMap(({ story, kind, view }) =>
+      [...JSON.stringify(view).matchAll(/\b(?:overview\.widgets|widgetCharts)\.[\w.-]+/g)].map(
+        ([key]) => `${story} (${kind}): ${key}`
+      )
+    );
+    expect(raw).toEqual([]);
+    const kinds = new Set(drawn.map(({ kind }) => kind));
+    expect(kinds).toContain('mercenaryDens');
+    expect(kinds).toContain('corpDeadlines');
   });
 
   it('keeps the Corp Board widget builders, and so their copy, out of the startup graph', () => {

@@ -49,7 +49,7 @@ import { besideTable } from '../tableModel';
 import { dayTitle } from './chartTips';
 import type { ListRow, NumberModel, TableModel } from './types';
 import { jumpTimerCharts, type JumpClock } from './jumpTimerCharts';
-import { formatCalendarTimestamp } from '@/lib/timestamp';
+import { eveCalendarTime } from '@/lib/eveTime';
 import { formatNumber } from '@/lib/numberLocale';
 
 const D = 'overview.widgets.data';
@@ -488,8 +488,7 @@ const jumpTimers: Builder = (feeds, { t, now, zone }) => {
         ]
       : []
   );
-  const eveTime = (ms: number | null | undefined) =>
-    ms === null || ms === undefined ? UNKNOWN : formatCalendarTimestamp(new Date(ms), 'UTC');
+  const eveTime = (ms: number | undefined) => (ms === undefined ? UNKNOWN : eveCalendarTime(ms));
   const clockOf = (x: (typeof timers)[number]) => running.find((clock) => clock.key === x.key);
   const table: TableModel = {
     columns: [

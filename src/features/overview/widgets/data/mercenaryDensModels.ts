@@ -229,12 +229,12 @@ function chartRow(
   const stateText =
     state === 'unknown' ? t(k(`detail.stateUnknown`)) : t(k(`detail.state.${state}`));
   const reinforced: DenClock[] =
-    state === 'reinforced'
+    state === 'reinforced' && row.reinforcedUntilMs !== null
       ? [
           {
             key: `${row.key}:reinforced`,
-            event: t(k(`chart.event.reinforced`)),
-            atMs: row.reinforcedUntilMs!,
+            event: t(`widgetCharts.mercenaryDens.event.reinforced`),
+            atMs: row.reinforcedUntilMs,
             severity: 'critical',
           },
         ]
@@ -242,7 +242,9 @@ function chartRow(
   const operations: DenClock[] = row.operationsRead
     ? openOperations(row.operations, now).map((op, i) => ({
         key: `${row.key}:op${i}`,
-        event: t(k(`chart.event.${op.state === 'available' ? 'available' : 'started'}`)),
+        event: t(
+          `widgetCharts.mercenaryDens.event.${op.state === 'available' ? 'available' : 'started'}`
+        ),
         atMs: op.expiresMs,
         severity:
           op.state === 'available' && op.expiresMs - now < OPERATION_SOON_MS ? 'warning' : 'watch',
@@ -334,7 +336,7 @@ export const mercenaryDens: Builder = (feeds, { t, now, zone, activeCharacterId,
     },
     { key: 'jumps', label: t(k(`col.jumps`)), align: 'end', priority: 5, minWidth: 64 },
     { key: 'system', label: t(k(`col.system`)), priority: 6, minWidth: 96 },
-    { key: 'owner', label: t(k(`detail.owner`)), priority: 7, minWidth: 116 },
+    { key: 'owner', label: t(k(`col.owner`)), priority: 7, minWidth: 116 },
   ];
   if (showCharacter) {
     columns.push({ key: 'character', label: t(k(`col.character`)), priority: 8, minWidth: 116 });

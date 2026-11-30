@@ -632,15 +632,43 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         ['Efa Athanor', t('corp.board.detail.fuel'), '3d 4h'],
         ['Efa Astrahus', t('corp.board.detail.fuel'), '19d'],
       ],
-      chart: {
-        kind: 'bars',
-        summary: '',
-        values: [1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
-        max: '1',
-        xStart: t('corp.standing.strip.today'),
-        xEnd: 'Nov 2',
-        note: t('overview.widgets.corpDeadlines.chartNote', { days: 14 }),
-      },
+      chart: ((): ChartModel => {
+        const hour = 3_600_000;
+        const lane = (
+          key: 'moonExtraction' | 'structureFuel',
+          color: 'moonChunk' | 'structureFuel',
+          marks: [label: string, hours: number][]
+        ) => ({
+          key,
+          label: t(`widgetCharts.corpDeadlines.lane.${key}`),
+          color,
+          rows: 1,
+          marks: marks.map(([label, hours], i) => ({
+            key: `${key}${i}`,
+            label,
+            atMs: hours * hour,
+            row: 0,
+          })),
+        });
+        return {
+          kind: 'timeline',
+          summary: '',
+          axis: { from: -2 * hour, to: 7 * 24 * hour, now: 0 },
+          nowLabel: t('widgetCharts.common.timeline.now'),
+          ticks: [1, 2, 3, 4, 5, 6].map((day) => ({
+            key: `d${day}`,
+            atMs: day * 24 * hour,
+            label: day === 1 ? t('widgetCharts.common.timeline.tomorrow') : `Nov ${day + 1}`,
+          })),
+          bands: [],
+          bandLabel: t('widgetCharts.common.timeline.downtime'),
+          lanes: [
+            lane('moonExtraction', 'moonChunk', [['Efa VI - Moon 4', 11]]),
+            lane('structureFuel', 'structureFuel', [['Efa Athanor', 76]]),
+          ],
+          note: t('widgetCharts.corpDeadlines.timeline.note', { date: 'Nov 7' }),
+        };
+      })(),
     },
     corpStarbases: {
       value: '4',

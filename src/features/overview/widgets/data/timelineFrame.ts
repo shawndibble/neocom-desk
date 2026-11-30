@@ -6,10 +6,16 @@ import {
   type TimeWindow,
 } from '@/engine/timeline';
 import { dayStart, nextDay, type DayZone } from '@/engine/localDay';
-import { DAY_MS } from '@/lib/age';
+import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { formatDateOnly, formatMonthDay, formatWeekday } from '@/lib/timestamp';
 import type { Translate } from '@/lib/translate';
-import type { ChartTone, TimelineChartModel, TimelineTrackModel } from '../charts/types';
+import type {
+  AgendaChartModel,
+  AgendaRow,
+  ChartTone,
+  TimelineChartModel,
+  TimelineTrackModel,
+} from '../charts/types';
 
 const T = 'widgetCharts.common.timeline';
 
@@ -34,6 +40,60 @@ export function dayLabel(dayMs: number, { t, now, zone }: FrameClock): string {
   return dayMs - today < 7 * DAY_MS
     ? formatWeekday(new Date(dayMs), zone)
     : formatDateOnly(new Date(dayMs), zone);
+}
+
+export interface AgendaItem {
+  atMs: number;
+  row: AgendaRow;
+}
+
+export function agendaByDay(
+  clock: FrameClock,
+  items: readonly AgendaItem[],
+  summary: string
+): AgendaChartModel {
+  const days = new Map<number, AgendaChartModel['days'][number]>();
+  for (const { atMs, row } of [...items].sort((a, b) => a.atMs - b.atMs)) {
+    const day = dayStart(Math.max(atMs, clock.now), clock.zone);
+    const group = days.get(day) ?? { key: String(day), label: dayLabel(day, clock), rows: [] };
+    group.rows.push(row);
+    days.set(day, group);
+  }
+  return { kind: 'agenda', days: [...days.values()], summary };
+}
+
+export interface WindowSpec {
+  leadMs: number;
+  minMs: number;
+  capMs?: number;
+}
+
+export interface LaneSpec extends WindowSpec {
+  maxLanes: number;
+  maxTicks: number;
+}
+
+export const L_SPEC: LaneSpec = {
+  leadMs: 2 * HOUR_MS,
+  minMs: 2 * DAY_MS,
+  maxLanes: 7,
+  maxTicks: 7,
+};
+export const F_SPEC: LaneSpec = {
+  leadMs: 6 * HOUR_MS,
+  minMs: 7 * DAY_MS,
+  maxLanes: 10,
+  maxTicks: 14,
+};
+
+export function timelineWindow(
+  spans: readonly TimelineSpan[],
+  { now, zone }: FrameClock,
+  { leadMs, minMs, capMs = Infinity }: WindowSpec
+): TimeWindow {
+  const latest = Math.max(now, ...spans.map((span) => span.atMs));
+  const toMs = Math.max(now + minMs, nextDay(dayStart(latest, zone), zone));
+  return { fromMs: now - leadMs, toMs: Math.min(toMs, now + capMs) };
 }
 
 function tickLabel(dayMs: number, clock: FrameClock): string {
@@ -94,9 +154,10 @@ export interface EntityLanes {
   lanes: readonly EntityLane[];
   maxLanes: number;
   maxRows: number;
+  maxTicks?: number;
   color: ChartTone;
   note: string;
-  moreLanes: (count: number) => string;
+  moreLanes?: (count: number) => string;
   summary: (counts: { ahead: number; shown: number; days: number }) => string;
 }
 
@@ -154,9 +215,9 @@ export function entityLanes(
     .reduce((sum, track) => sum + marksAhead(track.marks, now, window), 0);
   return {
     kind: 'timeline',
-    ...timelineFrame(clock, window),
+    ...timelineFrame(clock, window, spec.maxTicks),
     lanes,
-    ...(dropped > 0 ? { moreLanes: spec.moreLanes(dropped) } : {}),
+    ...(dropped > 0 && spec.moreLanes ? { moreLanes: spec.moreLanes(dropped) } : {}),
     note: spec.note,
     summary: spec.summary({ ahead, shown: shown.length, days: windowDays(window, now) }),
   };
