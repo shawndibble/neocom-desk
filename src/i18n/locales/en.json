@@ -22712,7 +22712,7 @@
         "mail": "Who sent and who received each mail. Never the subject or the text",
         "contract": "Every contract from the last 30 days",
         "skills": "Every trained skill",
-        "kills": "Public, from zKillboard, so it needs no sign-in: your kills and losses from the last 12 months, and who was on them. Read for every Character you add, even one that shares nothing else"
+        "kills": "Public, from zKillboard, so it needs no EVE login: your kills and losses from the last 12 months, and who was on them. Read for every Character you add, even one that shares nothing else"
       },
       "kept": "Kept after you press Send",
       "keptRows": "Every row listed here, kept with your report",
