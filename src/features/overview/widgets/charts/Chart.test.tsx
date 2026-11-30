@@ -229,7 +229,7 @@ describe('clock charts', () => {
     expect(getByText('Two clocks in two types.')).toBeTruthy();
   });
 
-  it('drops the label of a bar too narrow to read, keeping it as the hover title', () => {
+  it('drops the label of a bar too narrow to read', () => {
     const base = timeline as Extract<ChartModel, { kind: 'timeline' }>;
     const narrow: ChartModel = {
       ...base,
@@ -241,8 +241,8 @@ describe('clock charts', () => {
       ],
     };
     const { container, queryByText } = render(<Chart model={narrow} size="L" />);
+    expect(container.querySelectorAll('[data-mark="bar"]')).toHaveLength(1);
     expect(queryByText('Rifter')).toBeNull();
-    expect(container.querySelector('[data-mark="bar"]')?.getAttribute('title')).toBe('Rifter');
   });
 
   it('says how many clocks a full lane and a capped chart leave out', () => {

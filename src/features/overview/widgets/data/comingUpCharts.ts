@@ -137,7 +137,9 @@ function timeline(
   );
   const ahead = lanes.reduce((sum, lane) => sum + marksAhead(lane.marks, now, window), 0);
   const droppedLanes = groups.length - shown.size;
-  const beyond = [...shown.values()].flat().filter((span) => span.atMs > window.toMs).length;
+  const beyond = [...shown.values()]
+    .flat()
+    .filter((span) => (span.startMs ?? span.atMs) > window.toMs).length;
   return {
     kind: 'timeline',
     ...timelineFrame(input, window, maxTicks),
