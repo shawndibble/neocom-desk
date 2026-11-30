@@ -6584,6 +6584,40 @@
           "corp": "Corporation",
           "in": "In",
           "event": "Event"
+        },
+        "chart": {
+          "ring": {
+            "elapsed": "Share of its extraction done",
+            "day": "Fills over its last 24 hours",
+            "ready": "Share of its Ready window gone",
+            "summary": {
+              "elapsed": "Next chunk: {{name}}, in {{when}}. {{percent}}% of its extraction is done.",
+              "day": "Next chunk: {{name}}, in {{when}}. The ring fills over its last 24 hours and is {{percent}}% full.",
+              "ready": "{{name}} is Ready and auto-fractures in {{when}}. {{percent}}% of its Ready window has gone."
+            }
+          },
+          "agenda": {
+            "ready": "{{name}} · auto-fractures",
+            "summary_one": "{{count}} moon drill, its next chunk time listed by day.",
+            "summary_other": "{{count}} moon drills, each one's next chunk time listed by day."
+          },
+          "timeline": {
+            "extracting": "Extracting",
+            "arrives": "Chunk arrives",
+            "autoFracture": "Auto-fracture",
+            "note": "A bar is a drill extracting, from its start to the chunk's arrival. A diamond is a set time: an arrival whose start is not known, or a Ready chunk's auto-fracture. Every auto-fracture time is in the table below. Through {{date}}.",
+            "moreLanes_one": "+{{count}} more drill",
+            "moreLanes_other": "+{{count}} more drills",
+            "summary_one": "{{count}} chunk time in the next {{days}} days, on {{refineries}} refineries.",
+            "summary_other": "{{count}} chunk times in the next {{days}} days, on {{refineries}} refineries."
+          },
+          "below": {
+            "arrives": "Arrives (EVE)",
+            "fracture": "Auto-fracture (EVE)",
+            "extraction": "Extraction",
+            "cycle": "{{percent}}% of {{days}}d",
+            "noStart": "Start not known"
+          }
         }
       },
       "eveTime": {
@@ -6813,12 +6847,33 @@
           "subject": "Subject",
           "corp": "Corporation",
           "what": "What",
-          "when": "When"
+          "when": "When",
+          "eve": "EVE time"
         },
         "next": "Next: {{name}}, {{when}}",
         "chartNote": "Deadlines per day, next {{days}} days",
         "summary_one": "{{count}} corp deadline is due in 24 hours, {{overdue}} already overdue.",
-        "summary_other": "{{count}} corp deadlines are due in 24 hours, {{overdue}} already overdue."
+        "summary_other": "{{count}} corp deadlines are due in 24 hours, {{overdue}} already overdue.",
+        "chart": {
+          "lane": {
+            "structureTimer": "Structure timers",
+            "sovRaid": "Sov raids and hubs",
+            "structureFuel": "Fuel",
+            "sovHubFuel": "Hub reagents",
+            "moonExtraction": "Moon chunks",
+            "jobDelivery": "Corp jobs",
+            "serviceOffline": "Services"
+          },
+          "timeline": {
+            "note": "A diamond is a deadline: no corp clock here has a known start. Through {{date}}.",
+            "later_one": "{{count}} more (run dry, or later) is in the table below.",
+            "later_other": "{{count}} more (run dry, or later) are in the table below.",
+            "moreLanes_one": "+{{count}} more kind",
+            "moreLanes_other": "+{{count}} more kinds",
+            "summary_one": "{{count}} deadline in the next {{days}} days, in {{lanes}} kinds.",
+            "summary_other": "{{count}} deadlines in the next {{days}} days, in {{lanes}} kinds."
+          }
+        }
       },
       "rowDetail": {
         "jumps_one": "{{count}} jump away",

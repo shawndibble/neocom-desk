@@ -26,6 +26,7 @@ import { corpCell, fractionBar } from './cellKit';
 import { flagPartlyFailed } from './corpAcrossKit';
 import { hbarsFromRows, severityColor } from './chartBuilders';
 import { structureCharts } from './structureCharts';
+import { chunkCycleTable, moonChunkCharts, type ChunkClock } from './moonChunkCharts';
 import type { NumberModel, TableCell, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 import { popShareMarkLabel } from '@/features/corp/taxBook/popShareMarkLabel';
@@ -230,7 +231,7 @@ export const structures: Builder = (feeds, { t, now, zone, show, scopeAll }) => 
   };
 };
 
-export const moonChunks: Builder = (feeds, { t, now, scopeAll }) => {
+export const moonChunks: Builder = (feeds, { t, now, zone, scopeAll }) => {
   const feed = scopeAll ? feeds.moonChunksAll : feeds.moonChunks;
   const data = feed?.data ?? null;
   const to = '/corp/moons/extractions';
@@ -265,6 +266,23 @@ export const moonChunks: Builder = (feeds, { t, now, scopeAll }) => {
       ? { text, share: { label: popShareMarkLabel(t, mark), off: mark.kind === 'opted-out' } }
       : text;
   };
+
+  const extractions = new Map((data.extractions ?? []).map((x) => [String(x.structureId), x]));
+  const clocks: ChunkClock[] = chunks.map((chunk, i) => {
+    const extraction = extractions.get(chunk.id);
+    const startMs = extraction?.extractionStartMs;
+    const ticker = corpOf(chunk)?.ticker;
+    return {
+      key: `${chunk.corporation?.id ?? ''}:${chunk.id}:${i}`,
+      name: shortStructureName(chunk.subject),
+      ...(ticker ? { corp: ticker } : {}),
+      ...(startMs === undefined ? {} : { startMs }),
+      arrivalMs: extraction?.chunkArrivalMs ?? chunk.range?.startMs ?? chunk.deadlineMs,
+      decayMs: extraction?.naturalDecayMs ?? chunk.range?.endMs ?? chunk.deadlineMs,
+      tone: moonChunkSeverity(chunk, now),
+    };
+  });
+  const cycles = chunkCycleTable(t, now, clocks);
 
   const table: TableModel = {
     columns: [
@@ -324,6 +342,8 @@ export const moonChunks: Builder = (feeds, { t, now, scopeAll }) => {
       };
     }),
     table,
+    belowTables: { L: cycles, F: cycles },
+    charts: moonChunkCharts({ t, now, zone, chunks: clocks }),
     deadlines: nextChunk
       ? [
           {

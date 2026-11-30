@@ -17,6 +17,7 @@ import type { ZkillFailureReason } from '@/lib/zkillboard';
 import { corpWallet } from './corpMoneyModels';
 import { corpKills } from './corpOpsModels';
 import { moonChunks } from './structureModels';
+import { chartLayout } from '../charts/sizing';
 import type { BuildContext, FeedState, TableCell } from './types';
 
 const t = (key: string, options?: Record<string, unknown>) =>
@@ -349,6 +350,43 @@ describe('moonChunks across corporations', () => {
   it('names no corporation when every drill is one corporation’s', () => {
     const view = moonChunks({ moonChunksAll: moons({ chunks: [chunk('a', 30, 10)] }) }, ctx);
     expect(view.table?.columns.map((c) => c.key)).toEqual(['drill', 'in', 'event']);
+  });
+
+  it('names the ticker beside each refinery lane only when the drills span several corporations', () => {
+    const lanes = (chunks: ReturnType<typeof chunk>[]) => {
+      const chart = moonChunks({ moonChunksAll: moons({ chunks }) }, ctx).charts?.L;
+      if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
+      return chart.lanes.map((lane) => [lane.label, lane.detail]);
+    };
+    expect(lanes([chunk('a', 30, 10), chunk('b', 5, 20)])).toEqual([
+      ['Refinery b', 'MOON'],
+      ['Refinery a', 'HOLD'],
+    ]);
+    expect(lanes([chunk('a', 30, 10)])).toEqual([['Refinery a', undefined]]);
+  });
+
+  it('draws the drill from its extraction start when the read knows it', () => {
+    const view = moonChunks(
+      {
+        moonChunksAll: moons({
+          chunks: [chunk('7', 30, 10)],
+          extractions: [
+            {
+              structureId: 7,
+              subject: 'Refinery 7',
+              extractionStartMs: NOW - 48 * HOUR_MS,
+              chunkArrivalMs: NOW + 10 * HOUR_MS,
+              naturalDecayMs: NOW + 13 * HOUR_MS,
+            },
+          ],
+        }),
+      },
+      ctx
+    );
+    const ring = view.charts?.S;
+    if (ring?.kind !== 'ring') throw new Error('expected a ring');
+    expect(ring.fraction).toBeCloseTo(48 / 58);
+    expect(chartLayout(view, 'L', false)?.placement).toBe('below');
   });
 
   it("keeps the other corporation's drills when one corporation's read failed, flagged", () => {

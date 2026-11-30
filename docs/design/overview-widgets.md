@@ -204,7 +204,8 @@ not training first.
 Structures, Planetary and Kills chart per size too (decision `20261129-215034`), and
 Market stock, Mining tax and Starbases draw bullets per size (decision `20261130-080946`).
 Corp industry jobs, Moon mining ledger and Corp kills reuse Industry's, Mining
-yield's and Kills' per-size charts (decision `20261130-082558`).
+yield's and Kills' per-size charts (decision `20261130-082558`). Moon extractions and
+Corp deadlines chart per size too (decision `20261130-125207`).
 
 Columns: a widget table with more than two columns offers Columns in the ⋯ menu,
 a checkbox per column after the first plus Default columns. The pick is ordered;
@@ -382,13 +383,14 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | miningYield | Chart | M | Number, Chart (ISK per day area S, ore share bars M, one-tone treemap of ISK by ore L/Full), Table (Top miner column with 2+ miners) |
 | planetary | Table | M | Number, Chart (extractor ring S, time-left bars M, lane per colony L, a panel per colony with extractor time left and storage fill Full; boards without storage keep the lanes), Table (Storage column once storage is read) |
 | structures | Table | M | Number, Chart (lowest-fuel bullet S, fuel bullets M/L, 7-day timer timeline Full), Table |
-| moonChunks | Table | M | Number, Table |
+| moonChunks | Table | M | Number, Chart (share of the next extraction done ring S, chunk times by day M, lane per refinery L/Full: extracting bar to arrival, diamond at an arrived chunk's auto-fracture, with arrival, auto-fracture in EVE time and extraction run below), Table |
 | kills | Number | M | Number, Chart (ISK-efficiency ring S, kills up and losses down M, weekday × EVE-hour punchcard L/Full), Table |
 | routeSafety | Chart | M | Number, Chart (security pip strip with end names and lowsec/nullsec counts S, danger systems named and Gank Chokepoints marked M, 24-hour kill bars above the pips L, every system named Full), Table |
 | corpWallet (Show: Divisions, Cash flow, Income by source) | Table | M | Number, Chart (Divisions: share per division; Cash flow, master division only: balance area S, net bars M, a balance bridge waterfall by group L when the journal's balances add up, else zero-based; Full is the daily-net calendar beside the waterfall with up to seven steps when the journal covers 28+ days, else that waterfall alone), Table (Cash flow chart L/F: the groups between the start and current balance rows, below the pair at Full) |
 | corpAssets | Table | M | Number, Chart (top station's share over a top-three-vs-rest stack S, value bars of the top six M, one-tone treemap by station or structure L/Full; none when prices could not be read), Table (its lines to look at, beside the L/F chart) |
 | corpOrders | Table | M | Number, Chart (as orders: donut by order problem S, bullet per order M/L, orders per station by problem Full), Table |
 | corpMembers | Number | S | Number, Chart (share seen within 7 days ring S, last-seen buckets M, last login by EVE hour L/Full; no login data: joins by month), Table |
+| corpDeadlines | Chart | L | Number, Chart (next deadline ring S, agenda by day M, lane per clock kind L (2 to 7 days) / Full (7 to 14 days), each clock a diamond, with the deadlines table plus EVE time below), Table |
 | corpStarbases | Table | M | Number, Chart (lowest-fuel tower bullet S, fuel bullets M/L, 7-day reinforcement and fuel-out timeline Full), Table |
 | corpJobs | Table | M | Number, Chart (running and ready jobs stack S, progress bars ready-first M, lane per installer L, lane per installer and slot pool Full; one installer: lane per slot pool L, per activity Full), Table |
 | corpMining | Table | M | Number, Chart (ISK per day area S, ore share bars M, one-tone treemap of ISK by ore L/Full with an ore Table beside it, Top miner column at Full with 2+ members; unpriced feed: units per miner), Table |
