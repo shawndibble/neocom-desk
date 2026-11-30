@@ -23364,9 +23364,9 @@
         "name": "Fix the orders that need you",
         "summary": "Every character's orders in one list: what's undercut, outbid, below cost or expiring, and the price to fix it."
       },
-      "contracts": {
+      "contractSearch": {
         "name": "Bargain contracts and good hauls",
-        "summary": "Public contracts valued at your trade hub, and courier jobs ranked by pay per jump against the going rate."
+        "summary": "Public contracts valued at your Trade Hub, and courier jobs ranked by pay per jump against the going rate."
       },
       "moveAssets": {
         "name": "Bring scattered stuff to one place",
@@ -23378,11 +23378,11 @@
       },
       "miningSurvey": {
         "name": "Track a field, pay your moon tax",
-        "summary": "Paste Mining Surveyor scans to see when the field runs dry, then assign and settle moon tax."
+        "summary": "Paste Survey Scanner copies to see when the field runs dry, then assign and settle moon tax."
       },
       "srpClaim": {
         "name": "File a ship replacement claim",
-        "summary": "Lost a ship on a corp fleet? File it, see if the fit matches doctrine, and follow it in My claims."
+        "summary": "Lost a ship on a corp fleet? File it, see if the fit matches a Doctrine Fit, and follow it in My claims."
       },
       "corpTaxBook": {
         "name": "Bill your corp's moon miners",
@@ -23398,7 +23398,7 @@
       },
       "corpStructures": {
         "name": "See which structures run out of fuel",
-        "summary": "Fuel left, blocks needed until a date, reinforcement timers and offline services, for every corp you can read."
+        "summary": "Fuel left, fuel blocks needed until a date, reinforcement timers and offline services, for every corp you can read."
       }
     },
     "play": "Play {{name}} ({{duration}})",
@@ -23422,7 +23422,7 @@
         "lpStore": "What your LP is worth",
         "appraisal": "Price a pile of loot",
         "marketOrders": "Fix the orders that need you",
-        "contracts": "Bargain contracts and good hauls",
+        "contractSearch": "Bargain contracts and good hauls",
         "moveAssets": "Bring scattered stuff to one place",
         "routeSafety": "Check a route before you undock",
         "miningSurvey": "Track a field, pay your moon tax",

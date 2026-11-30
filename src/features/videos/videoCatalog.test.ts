@@ -74,6 +74,7 @@ describe('pageVideosFor', () => {
 
   it.each([
     ['/ships', ['improveFit']],
+    ['/ships/fittings', ['improveFit']],
     ['/ships/fittings/edit', ['improveFit', 'fixFit']],
     ['/ships/fittings/compare', ['compareFits']],
     ['/skills/plans', ['skills']],
@@ -92,8 +93,8 @@ describe('pageVideosFor', () => {
     ['/market/orders', ['marketOrders']],
     ['/wallet/lp-store', ['lpStore']],
     ['/wallet/lp-store/1000035', ['lpStore']],
-    ['/contracts/search/items', ['contracts']],
-    ['/contracts/search/courier', ['contracts']],
+    ['/contracts/search/items', ['contractSearch']],
+    ['/contracts/search/courier', ['contractSearch']],
     ['/assets/move', ['moveAssets']],
     ['/travel', ['routeSafety']],
     ['/travel/route', ['routeSafety']],

@@ -6,3 +6,5 @@ _Recorded 2026-11-30._
 - **These clips have no title card, end card or closing site line, and the first six were re-cut the same way and re-uploaded under new YouTube ids.** They play from the page's own button, so a card only delays the answer. The old ids are retired from the catalog.
 - **SRP is two clips, pilot and officer, and the pilot's page never links the officer's.** A pilot filing a claim should not be shown the review queue.
 - **"Paste anything from EVE" stays a Help › Videos tip with no page button.** It works on every page, so no one page owns it.
+- **A Quick tip is a short single-page clip, and the 1:20 cap is raised to 1:30** (Shawn: Appraisal may run longer when it covers more). Appraisal runs 1:29; the rest stay near a minute.
+- **A clip covers its whole page, so tabbed pages link it from every tab** (Corp moons, Mining, Corp SRP). Each clip walks the page's main tabs rather than one feature on one tab.
