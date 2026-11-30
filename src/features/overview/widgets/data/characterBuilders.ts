@@ -4,11 +4,11 @@ import { extractableSp, extractorCount } from '@/engine/skills/spExtraction';
 import { formatCompactNumber } from '@/lib/compactNumber';
 import { formatCountdown } from '@/lib/duration';
 import { DAY_MS } from '@/lib/age';
-import { sortQueueEntries, selectActiveEntryFromSorted } from '@/features/overview/overviewQueue';
+import { sortQueueEntries } from '@/features/overview/overviewQueue';
+import { parseInstant } from '@/engine/esiInstant';
 import { comingUpEventSeverity, spExtractionSeverity } from '../../data/boardSeverity';
 import { spExtractionSummary } from '../../data/boardSummary';
 import { blank, count, NEUTRAL_NUMBER, statusOf, UNKNOWN, type Builder } from './builderKit';
-import { queueSegments, queueStack } from './chartBuilders';
 import { acceleratorSlot, calendarTable, spTable, trainingTable } from './characterTables';
 import {
   buildCharacterBoard,
@@ -26,17 +26,27 @@ import type { BoardDeadline } from '../nextDeadline';
 import type { ListRow } from './types';
 import { createNumberFormat, formatNumber } from '@/lib/numberLocale';
 import { comingUpCharts } from './comingUpCharts';
+import { queueCharts, queueFacts, queueSplit, skillLabeler } from './trainingCharts';
 
 const formatSp = createNumberFormat({ maximumFractionDigits: 3 });
 
-export const training: Builder = (feeds, { t, now, notTrainingAlert, activeCharacterId, show }) => {
+export const training: Builder = (
+  feeds,
+  { t, now, zone, notTrainingAlert, activeCharacterId, show }
+) => {
   const feed = feeds.skills;
   const data = feed?.data ?? null;
   const to = '/skills/plans';
   if (!data) return blank(to, statusOf(feed));
   const queue = data.queueResult?.data ?? [];
   const sorted = sortQueueEntries(queue);
-  const active = selectActiveEntryFromSorted(sorted, now);
+  const label = skillLabeler(t, data.catalog);
+  const facts = queueFacts(
+    { key: 'queue', name: t('widgetCharts.training.lanes.queue'), queue },
+    now,
+    label
+  );
+  const { active } = facts;
   const nameOf = (skillId: number) =>
     data.catalog.bySkillTypeID.get(skillId)?.name ?? `#${skillId}`;
   const base = {
@@ -85,8 +95,7 @@ export const training: Builder = (feeds, { t, now, notTrainingAlert, activeChara
       ]
     : [];
 
-  const finishOf = (entry: { finish_date?: string }) =>
-    entry.finish_date ? Date.parse(entry.finish_date) : null;
+  const finishOf = (entry: { finish_date?: string }) => parseInstant(entry.finish_date);
   const liveEntries = sorted.filter((entry) => {
     const finish = finishOf(entry);
     return finish === null || finish > now;
@@ -95,10 +104,7 @@ export const training: Builder = (feeds, { t, now, notTrainingAlert, activeChara
     const finish = finishOf(entry);
     return {
       key: `${entry.skill_id}:${entry.queue_position}`,
-      title: t('overview.widgets.training.skillLevel', {
-        name: nameOf(entry.skill_id),
-        level: entry.finished_level,
-      }),
+      title: label(entry),
       detail: t(
         entry === active ? 'overview.widgets.training.now' : 'overview.widgets.training.next'
       ),
@@ -123,7 +129,7 @@ export const training: Builder = (feeds, { t, now, notTrainingAlert, activeChara
     return {
       ...base,
       number: {
-        value: t('overview.widgets.training.idle'),
+        value: t('overview.widgets.training.notTraining'),
         tone: notTrainingAlert ? 'warning' : 'clear',
       },
       rows,
@@ -131,32 +137,15 @@ export const training: Builder = (feeds, { t, now, notTrainingAlert, activeChara
       summary: t('overview.board.notTraining'),
     };
   }
-  const finish = finishOf(active);
-  const segments = queueSegments(sorted, now);
+  const finish = facts.activeFinish;
   return {
     ...base,
-    chart:
-      queueStack(
-        t,
-        segments.map(({ entry, seconds }) => ({
-          key: `${entry.skill_id}:${entry.queue_position}`,
-          label: t('overview.widgets.training.skillLevel', {
-            name: nameOf(entry.skill_id),
-            level: entry.finished_level,
-          }),
-          seconds,
-        })),
-        (seconds) => formatCountdown(seconds)
-      ) ?? undefined,
+    charts: queueCharts({ t, now, zone }, facts),
+    chart: queueSplit(t, queue, now, label),
     table: trainingTable(t, sorted, now, nameOf, accelerator),
     number: {
       value: finish === null ? UNKNOWN : formatCountdown(Math.max(0, finish - now) / 1000),
-      secondary: {
-        text: t('overview.widgets.training.skillLevel', {
-          name: nameOf(active.skill_id),
-          level: active.finished_level,
-        }),
-      },
+      secondary: { text: label(active) },
       tone: 'clear',
     },
     rows,
@@ -258,7 +247,15 @@ const isCommitted = (item: CharacterBoardItem) =>
 
 export const comingUp: Builder = (
   feeds,
-  { t, now, zone, calendarEvents, hiddenKinds = [], sharedPopTime = DEFAULT_SHARED_POP_TIME }
+  {
+    t,
+    now,
+    zone,
+    rangeDays,
+    calendarEvents,
+    hiddenKinds = [],
+    sharedPopTime = DEFAULT_SHARED_POP_TIME,
+  }
 ) => {
   const feed = feeds.calendar;
   const data = feed?.data ?? null;
@@ -270,13 +267,14 @@ export const comingUp: Builder = (
   });
   const all = calendarEvents === 'all';
   const shown = shownKinds(hiddenKinds);
-  const items = splitOverdueBeforeToday(
+  const { beforeToday, rest: items } = splitOverdueBeforeToday(
     filterByKinds(board, shown).filter(
       (item) => all || item.kind !== 'calendarEvent' || isCommitted(item)
     ),
     now,
     zone
-  ).rest;
+  );
+  const timelineItems = [...items, ...beforeToday.filter((item) => item.range)];
   const next = items.find((item) => item.deadlineMs > now);
   const laterToday = items.filter(
     (item) => item !== next && item.deadlineMs > now && item.deadlineMs <= now + DAY_MS
@@ -332,7 +330,18 @@ export const comingUp: Builder = (
       tone: comingUpEventSeverity(item.deadlineMs, now),
       to: boardItemHref(item),
     })),
-    charts: next ? comingUpCharts({ t, now, zone, items, next, countdown }) : undefined,
+    charts: next
+      ? comingUpCharts({
+          t,
+          now,
+          zone,
+          items,
+          timelineItems,
+          next,
+          countdown,
+          days: rangeDays,
+        })
+      : undefined,
     table: calendarTable(
       t,
       items.map((item) => ({

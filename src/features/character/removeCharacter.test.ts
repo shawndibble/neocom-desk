@@ -28,6 +28,8 @@ const alertsApi = vi.hoisted(() => ({
   deleteAlertGrantRemote: vi.fn<(characterId: number) => Promise<void>>(async () => {}),
 }));
 vi.mock('@/sync/alertsGrantApi', () => alertsApi);
+const sentry = vi.hoisted(() => ({ captureException: vi.fn() }));
+vi.mock('@sentry/react', () => sentry);
 vi.mock('@/features/notifications/projectionUpload', () => ({
   unregisterProjectionRegistration: pushMock.unregisterProjectionRegistration,
 }));
@@ -138,6 +140,13 @@ async function seedCharacter(characterId: number): Promise<void> {
     hubId: 'jita',
     updatedAt: 1,
   });
+  await db.netWorthAssetLocations.put({
+    id: `${characterId}:2026-10-07`,
+    characterId,
+    day: '2026-10-07',
+    recordedAt: 1,
+    locations: [{ id: 60003760, kind: 'station', value: 2 }],
+  });
   await db.industryJobHistory.put({
     characterId,
     jobs: [
@@ -177,6 +186,8 @@ beforeEach(async () => {
     db.miningLedgerHistory.clear(),
     db.industryJobHistory.clear(),
     db.netWorthSnapshots.clear(),
+    db.netWorthAssetLocations.clear(),
+    db.corpLogins.clear(),
   ]);
   useActiveCharacter.setState({ activeCharacterId: null, hydrated: true });
 });
@@ -187,6 +198,28 @@ describe('removeCharacter', () => {
     useHubByCharacter.setState({ value: { 1: 'hek', 9: 'rens' }, hydrated: true });
     await removeCharacter(1);
     expect(useHubByCharacter.getState().value).toEqual({ 9: 'rens' });
+  });
+
+  it('forgets the logins seen for a corporation no Character here is in any more', async () => {
+    await seedCharacterRow(1, 'One', { corporationId: 100 });
+    await seedCharacterRow(2, 'Two', { corporationId: 200 });
+    for (const corporationId of [100, 200]) {
+      await db.corpLogins.add({ corporationId, characterId: 9, logonMs: 1, seenAt: 1 });
+    }
+    await removeCharacter(1);
+    expect((await db.corpLogins.toArray()).map((row) => row.corporationId)).toEqual([200]);
+  });
+
+  it('reports a failed login prune and still finishes the removal', async () => {
+    await seedCharacterRow(1, 'One', { corporationId: 100 });
+    const failure = new Error('blocked');
+    const prune = vi.spyOn(db.corpLogins, 'orderBy').mockImplementationOnce(() => {
+      throw failure;
+    });
+    await removeCharacter(1);
+    prune.mockRestore();
+    expect(sentry.captureException).toHaveBeenCalledWith(failure);
+    expect(await db.characters.count()).toBe(0);
   });
 
   it('wipes the Character’s officer-only Corp Tax Book copy and no other Character’s', async () => {
@@ -280,6 +313,7 @@ describe('removeCharacter', () => {
     expect(await db.walletTransactionArchive.where('characterId').equals(1).count()).toBe(0);
     expect(await db.walletArchiveCoverage.where('characterId').equals(1).count()).toBe(0);
     expect(await db.netWorthSnapshots.where('characterId').equals(1).count()).toBe(0);
+    expect(await db.netWorthAssetLocations.where('characterId').equals(1).count()).toBe(0);
   });
 
   it('deletes every synced collection’s local rows, Production Log included', async () => {
@@ -311,6 +345,7 @@ describe('removeCharacter', () => {
     expect(await db.miningLedgerHistory.get(2)).toBeDefined();
     expect(await db.industryJobHistory.get(2)).toBeDefined();
     expect(await db.netWorthSnapshots.where('characterId').equals(2).count()).toBe(1);
+    expect(await db.netWorthAssetLocations.where('characterId').equals(2).count()).toBe(1);
   });
 
   it("deletes the removed Character's saved Community snapshots and no one else's", async () => {

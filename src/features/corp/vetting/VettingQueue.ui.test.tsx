@@ -95,7 +95,7 @@ describe('VettingPage queue', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Tamsin Vell' })
     ).toBeInTheDocument();
-    expect(await screen.findByText('3 flags in 9 checks')).toBeInTheDocument();
+    expect(await screen.findByText('3 flags in 12 checks')).toBeInTheDocument();
     expect(screen.getByText('ISK with the watchlist')).toBeInTheDocument();
     expect(screen.getByText('Serious')).toBeInTheDocument();
     expect(screen.getByText(/1,200,000,000 ISK in 3 wallet rows/)).toBeInTheDocument();
@@ -203,7 +203,7 @@ describe('VettingPage queue', () => {
 
   it('says nothing found neutrally, with the checks listed', async () => {
     await setup(`/corp/vetting/open/${VETTING_FIXTURE_REVIEWS.nothing}`);
-    expect(await screen.findAllByText('Nothing found in 9 checks')).toHaveLength(2);
+    expect(await screen.findAllByText('Nothing found in 12 checks')).toHaveLength(2);
     expect(
       screen.getByText('Not a verdict. A character the pilot did not declare cannot be checked.')
     ).toBeInTheDocument();

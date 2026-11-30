@@ -65,6 +65,17 @@ describe('corpWallet', () => {
     expect(view.chart).toMatchObject({ kind: 'hbars' });
   });
 
+  it('prints ISK and share on each division bar, linked, and keeps no table beside it', () => {
+    const view = corpWallet(feed(), ctx());
+    if (view.chart?.kind !== 'hbars') throw new Error('hbars');
+    expect(view.chart.rows[0]).toMatchObject({
+      text: '750',
+      cells: ['75%'],
+      to: '/corp/wallet?division=1',
+    });
+    expect(view.besideTables).toBeUndefined();
+  });
+
   it('folds unnamed zero-balance divisions into one dim footer line', () => {
     const view = corpWallet(
       feed({
@@ -153,6 +164,101 @@ describe('corpCashFlow', () => {
   });
 });
 
+describe('corpCashFlow per-size charts', () => {
+  const running = (lines: CorpJournalLine[], end: number): CorpJournalLine[] => {
+    const ordered = [...lines].sort((a, b) => a.atMs - b.atMs);
+    let balance = end - ordered.reduce((sum, l) => sum + l.amount, 0);
+    return ordered.map((l, i) => {
+      balance += l.amount;
+      return { ...l, id: i + 1, balance };
+    });
+  };
+  const month = (): CorpJournalLine[] =>
+    Array.from({ length: 29 }, (_, i) => [
+      line(i + 0.5, 100 + i, 'bounty_prizes'),
+      line(i + 0.25, -40, 'brokers_fee'),
+    ]).flat();
+
+  it('draws the master balance area at S, net bars at M, a bridged waterfall at L, the calendar beside the waterfall at Full', () => {
+    const journal = running(month(), 750);
+    const view = corpCashFlow(feed({ journal }), ctx());
+    expect(view.charts?.S).toMatchObject({ kind: 'area' });
+    expect(view.charts?.M).toMatchObject({ kind: 'bars', gains: true });
+    expect(view.charts?.L).toMatchObject({ kind: 'waterfall', end: { value: 750 } });
+    expect(view.charts?.L).toHaveProperty('start');
+    expect(view.charts?.F).toMatchObject({
+      kind: 'pair',
+      first: { kind: 'calendar' },
+      second: { kind: 'waterfall', end: { value: 750 } },
+    });
+    expect(view.charts?.S?.note).toBe(
+      'overview.widgets.corpCashFlow.divisionOnly{"division":"Master"}'
+    );
+    for (const size of ['M', 'L'] as const) {
+      expect(view.charts?.[size]?.note).toContain(
+        'overview.widgets.corpCashFlow.divisionAfter{"division":"Master"}'
+      );
+    }
+    const full = view.charts?.F;
+    if (full?.kind !== 'pair') throw new Error('pair');
+    expect(full.note).toBeUndefined();
+    expect(full.second.note).toContain(
+      'overview.widgets.corpCashFlow.divisionAfter{"division":"Master"}'
+    );
+    expect(full.first.note).not.toContain('Master');
+  });
+
+  it('puts the same group income and spending under the Full pair, not the balances it bridges', () => {
+    const view = corpCashFlow(feed({ journal: running(month(), 750) }), ctx());
+    const keys = view.belowTables?.F?.rows.map((r) => r.key);
+    expect(keys).not.toContain('start');
+    expect(keys).not.toContain('now');
+    expect(keys).toEqual(expect.arrayContaining(['bounties', 'fees']));
+    expect(view.belowTables?.F).toBe(view.besideTables?.L);
+    expect(view.table!.rows[0]!.cells).toHaveLength(4);
+  });
+
+  it('puts each group’s share of flow, net per day, change and entries beside the L waterfall, never the net it draws', () => {
+    const view = corpCashFlow(feed({ journal: running(month(), 750) }), ctx(7));
+    const beside = view.besideTables?.L;
+    expect(beside?.columns.map((c) => c.key)).toEqual([
+      'group',
+      'share',
+      'perDay',
+      'vsPrevious',
+      'entries',
+    ]);
+    const unread = corpCashFlow(feed({ journal: running(month(), 750) }), ctx()).besideTables?.L;
+    expect(unread?.columns.map((c) => c.key)).toEqual(['group', 'share', 'perDay', 'entries']);
+    expect(beside?.rows.map((r) => r.key)).not.toContain('start');
+    expect(beside?.rows.map((r) => r.key)).not.toContain('now');
+    expect(beside?.rows.map((r) => r.key)).toEqual(expect.arrayContaining(['bounties', 'fees']));
+  });
+
+  it('measures from zero and keeps bars at S when the journal carries no running balances', () => {
+    const view = corpCashFlow(
+      feed({ journal: [line(1, 900), line(2, -300, 'market_transaction')] }),
+      ctx(7)
+    );
+    expect(view.charts?.S).toMatchObject({ kind: 'bars' });
+    expect(view.charts?.L).toMatchObject({ kind: 'waterfall', end: { value: 600 } });
+    expect(view.charts?.L).not.toHaveProperty('start');
+    expect(view.charts?.F).toMatchObject({ kind: 'waterfall' });
+  });
+
+  it('keeps the waterfall at Full under 28 days of journal', () => {
+    const view = corpCashFlow(feed({ journal: running(month().slice(0, 20), 750) }), ctx());
+    expect(view.charts?.F).toMatchObject({ kind: 'waterfall' });
+  });
+
+  it('draws no chart when nothing moved in range', () => {
+    const view = corpCashFlow(feed({ journal: [line(40, 5)] }), ctx(7));
+    expect(view.charts).toBeUndefined();
+    expect(view.besideTables).toBeUndefined();
+    expect(view.belowTables).toBeUndefined();
+  });
+});
+
 describe('corpIncome', () => {
   const journal = [
     line(1, 600, 'bounty_prizes'),
@@ -172,6 +278,26 @@ describe('corpIncome', () => {
     expect(rows[1]!.cells[0]).toContain('Weird new type');
     expect(rows[0]!.cells[2]).toMatchObject({ text: '80%', bar: 0.8 });
     expect(view.chart).toMatchObject({ kind: 'hbars' });
+  });
+
+  it('puts ISK a day and entries beside the share bars, and the change once the journal reaches back', () => {
+    const short = corpIncome(feed({ journal }), ctx(30));
+    expect(short.besideTables?.L?.columns.map((c) => c.key)).toEqual([
+      'source',
+      'perDay',
+      'entries',
+    ]);
+    expect(short.besideTables?.L?.rows[0]!.cells[2]).toBe('2');
+    expect(short.table!.columns.map((c) => c.key)).not.toContain('change');
+    const longer = [...journal, line(9, 400, 'bounty_prizes')];
+    const weekly = corpIncome(feed({ journal: longer }), ctx(7));
+    expect(weekly.besideTables?.L?.columns.map((c) => c.key)).toEqual([
+      'source',
+      'perDay',
+      'change',
+      'entries',
+    ]);
+    expect(weekly.besideTables?.L?.rows[0]!.cells[2]).toMatchObject({ text: '+100.0%' });
   });
 
   it('is unknown with no journal and empty with no income', () => {

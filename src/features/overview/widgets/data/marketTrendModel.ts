@@ -1,34 +1,17 @@
-import {
-  alignTrendSeries,
-  indexToStart,
-  isPricedDay,
-  percentChange,
-  trailingAverage,
-} from '@/engine/market/priceTrend';
+import { alignTrendSeries, isPricedDay, percentChange } from '@/engine/market/priceTrend';
 import { planTrendSeries } from '@/engine/market/trendSeries';
 import { getTradeHub } from '@/market/hubs';
-import { formatCompactNumber } from '@/lib/compactNumber';
 import { formatIskCompact } from '@/lib/isk';
-import type { ChartColor, ChartModel } from '../charts/types';
-import { blank, statusOf, UNKNOWN, type Builder } from './builderKit';
+import { blank, joinNotes, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { signedCell } from './cellKit';
-import { dayTitle, signTone } from './chartTips';
+import { marketTrendCharts, trendText } from './marketTrendCharts';
 import type { MarketTrendFeed, MarketTrendSeries } from './marketTrendLoader';
 import type { BuildContext, FeedState, KindView, TableRowModel } from './types';
 
 const D = 'overview.widgets.data.marketTrend';
-const C = 'overview.widgets.chart.marketTrend';
+const C = 'widgetCharts.common.marketTrend';
 const W = 'overview.widgets.marketTrend';
 const MARKET_PATH = '/market/browser';
-const SMOOTH_FROM_DAYS = 30;
-const SMOOTH_WINDOW = 7;
-const COLORS: ChartColor[] = ['accent', 's1', 's2', 's3', 's4', 's5'];
-
-export function trendText(change: number | null): string {
-  if (change === null) return UNKNOWN;
-  const pct = change * 100;
-  return `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`;
-}
 
 type TrendLine = MarketTrendSeries & { label: string };
 
@@ -134,7 +117,7 @@ export const marketTrend: Builder = (feeds, { t, range, trendItems, trendHubs })
       { key: 'd30', label: t(`${W}.col.d30`), align: 'end' as const, priority: 3 },
     ],
     rows,
-    footer: notes.length > 0 ? notes.join(' ') : undefined,
+    footer: joinNotes(...notes) || undefined,
   };
 
   const mover = changes
@@ -160,64 +143,24 @@ export const marketTrend: Builder = (feeds, { t, range, trendItems, trendHubs })
     data.items.map((i) => i.points),
     range
   );
-  const indexed = axis.values.map(indexToStart);
-  const plotted = indexed.flatMap((v, i) => (v.some((x) => x !== null) ? [i] : []));
-  if (axis.dates.length < 2 || plotted.length === 0) return base;
-
-  const volumes = data.items.map((i) => new Map(i.points.map((p) => [p.date, p.volume])));
-  const rel = (v: number) => v / 100 - 1;
-  const smoothed = range >= SMOOTH_FROM_DAYS && plotted.length > 1;
-  const lastOf = (values: (number | null)[]) => values.filter((v) => v !== null).at(-1) ?? null;
-  const lineValues = (values: (number | null)[]) => {
-    const pct = values.map((v) => (v === null ? null : rel(v) * 100));
-    if (!smoothed) return pct;
-    return trailingAverage(pct, SMOOTH_WINDOW).map((v, k) => (pct[k] === null ? null : v));
-  };
-  const drawn = indexed.map(lineValues);
-  const chart: ChartModel = {
-    kind: 'lines',
-    summary: [
-      t(`${C}.summary`, { count: plotted.length, days: range, where }),
-      ...(smoothed ? [t(`${C}.summarySmoothed`, { days: SMOOTH_WINDOW })] : []),
-      ...plotted.map((i) =>
-        t(`${C}.summaryLine`, {
-          item: data.items[i]!.label,
-          change: trendText(lastOf(drawn[i]!) === null ? null : lastOf(drawn[i]!)! / 100),
-        })
-      ),
-    ].join(' '),
-    ...(notes.length > 0 ? { note: notes.join(' ') } : {}),
-    series: plotted.map((i, n) => {
-      const end = lastOf(drawn[i]!);
-      return {
-        key: data.items[i]!.key,
-        label: data.items[i]!.label,
-        color: COLORS[n % COLORS.length]!,
-        end: trendText(end === null ? null : end / 100),
-        values: drawn[i]!,
-      };
-    }),
-    tips: axis.dates.map((date, d) => ({
-      title: dayTitle(date),
-      rows: plotted.flatMap((i) => {
-        const index = indexed[i]![d];
-        const price = axis.values[i]![d];
-        if (index === null || index === undefined || price === null || price === undefined)
-          return [];
-        const change = rel(index);
-        return [
-          {
-            label: data.items[i]!.label,
-            value: t(`${C}.tip`, {
-              change: trendText(change),
-              price: formatIskCompact(price),
-              volume: formatCompactNumber(volumes[i]!.get(date) ?? 0),
-            }),
-            tone: signTone(change),
-          },
-        ];
-      }),
-    })),
-  };
-  return { ...base, chart };
+  if (axis.dates.length < 2) return base;
+  const byMove = (change: number | null) => (change === null ? -1 : Math.abs(change));
+  const charts = marketTrendCharts(t, {
+    tiles: changes
+      .map(({ item, now }, i) => ({
+        key: item.key,
+        label: item.label,
+        prices: axis.values[i]!,
+        change: percentChange(item.points, range),
+        volumes: new Map(item.points.map((p) => [p.date, p.volume])),
+        now,
+        to: item.to,
+      }))
+      .sort((a, b) => byMove(b.change) - byMove(a.change)),
+    lead: mover?.item.key,
+    dates: axis.dates,
+    days: range,
+    notes,
+  });
+  return { ...base, charts };
 };

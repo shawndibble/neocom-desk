@@ -1,3 +1,4 @@
+import type { BoardCorporation } from '../character/board';
 import { severityForRemaining, type DeadlineSeverity } from '../character/severity';
 import { raidState, type SovereigntyKind } from './sovereignty';
 
@@ -77,6 +78,11 @@ export interface BoardExtractionSource {
   subject: string;
   chunkArrivalMs: number;
   naturalDecayMs: number;
+  extractionStartMs?: number;
+  laserFiredMs?: number;
+  expiryHours?: number;
+  fullyMinedMs?: number;
+  corporation?: BoardCorporation;
 }
 
 export interface BoardJobSource {

@@ -2,18 +2,24 @@ import { HOUR_MS } from '@/lib/age';
 import { describe, expect, it } from 'vitest';
 import type { CorporationIndustryJob } from '@/esi/endpoints';
 import type { PilotStats } from '@/lib/zkillboard';
+import type { BoardExtractionSource } from '@/engine/corp/board';
+import { toMoonChunkSources } from '@/features/character/calendarBoardSources';
 import type { MoonChunksBoardData } from '../../data/boardData';
 import { corpJobs } from './corpClockModels';
 import type {
   CorpAllFeed,
   CorpFeedBase,
   CorpJobsFeed,
+  CorpKillmails,
+  CorpKillmailsFeed,
   CorpKillsFeed,
   CorpWalletFeed,
 } from './corpFeeds';
+import type { ZkillFailureReason } from '@/lib/zkillboard';
 import { corpWallet } from './corpMoneyModels';
 import { corpKills } from './corpOpsModels';
 import { moonChunks } from './structureModels';
+import { chartLayout } from '../charts/sizing';
 import type { BuildContext, FeedState, TableCell } from './types';
 
 const t = (key: string, options?: Record<string, unknown>) =>
@@ -158,6 +164,7 @@ describe('corpJobs across corporations', () => {
       'ends',
       'installer',
       'activity',
+      'progress',
     ]);
     expect(table.rows.map((row) => [row.key, textOf(row.cells[1])])).toEqual([
       ['4', 'MOON'],
@@ -194,6 +201,24 @@ describe('corpJobs across corporations', () => {
   it('reads the header feed outside All', () => {
     const view = corpJobs({ corpJobs: ok(jobs(job(1, 5))) }, { ...ctx, scopeAll: false });
     expect(view.table?.rows).toHaveLength(1);
+  });
+
+  it('draws a lane per installer per corporation, naming the corporation on each lane', () => {
+    const view = corpJobs(
+      {
+        corpJobsAll: across([
+          [10, jobs(job(1, 5))],
+          [20, jobs(job(2, 3))],
+        ]),
+      },
+      { ...ctx, zone: 'UTC' }
+    );
+    const large = view.charts?.L;
+    if (large?.kind !== 'timeline') throw new Error('timeline');
+    expect(large.lanes.map((lane) => [lane.label, lane.detail])).toEqual([
+      ['Aria', 'MOON · widgetCharts.corpJobs.lanes.running{"count":1}'],
+      ['Aria', 'HOLD · widgetCharts.corpJobs.lanes.running{"count":1}'],
+    ]);
   });
 });
 
@@ -237,6 +262,65 @@ describe('corpKills across corporations', () => {
     ]);
   });
 
+  it('pools every corporation’s killmails once, sums the ring, and counts an unread one', () => {
+    const mail = (killmailId: number, side: 'kill' | 'loss') => ({
+      killmailId,
+      side,
+      timeMs: NOW - HOUR_MS,
+      systemId: null,
+      shipTypeId: null,
+      flownTypeId: 587,
+      value: 10,
+    });
+    const mails = (...entries: ReturnType<typeof mail>[]) => ({
+      entries,
+      reachesBackTo: null,
+      typeNames: new Map(),
+      systemNames: new Map(),
+    });
+    const read = (
+      corporationId: number,
+      killmails: CorpKillmails | null,
+      failed: ZkillFailureReason | null = null
+    ): CorpKillmailsFeed => ({ ...BASE, corporationId, killmails, failed });
+    const statsAll = across([
+      [10, kills(10, stats(10, 2, 900, 100))],
+      [20, kills(20, stats(1, 5, 0, 1000))],
+      [30, kills(30, stats(1, 1, 0, 0))],
+    ]);
+    const view = corpKills(
+      {
+        corpKillsAll: statsAll,
+        corpKillmailsAll: across([
+          [10, read(10, mails(mail(1, 'kill')))],
+          [20, read(20, mails(mail(1, 'loss'), mail(1, 'kill')))],
+          [30, read(30, null, 'http')],
+        ]),
+      },
+      ctx
+    );
+    const ring = view.charts?.S;
+    if (ring?.kind !== 'ring') throw new Error('ring');
+    expect(ring.fraction).toBeCloseTo(900 / 2000);
+    expect(view.belowTables?.L?.rows.map((row) => row.key)).toEqual(['1:kill', '1:loss']);
+    expect(view.charts?.M?.note).toContain('widgetCharts.corpKills.unread{"count":1}');
+  });
+
+  it('draws the headline and ring while the killmail lists are still loading', () => {
+    const view = corpKills(
+      {
+        corpKillsAll: across([
+          [10, kills(10, stats(10, 2, 900, 100))],
+          [20, kills(20, stats(1, 5, 0, 1000))],
+        ]),
+        corpKillmailsAll: { data: null, error: false, loading: true },
+      },
+      ctx
+    );
+    expect(view.number.value).toBe('11');
+    expect(Object.keys(view.charts ?? {})).toEqual(['S']);
+  });
+
   it('names no corporation with one, and draws its one-row table', () => {
     const view = corpKills({ corpKillsAll: across([[10, kills(10, stats(3, 1, 3, 1))]]) }, ctx);
     expect(view.table?.columns.map((c) => c.key)).toEqual(['kills', 'losses', 'efficiency']);
@@ -244,40 +328,98 @@ describe('corpKills across corporations', () => {
   });
 });
 
-const chunk = (id: string, inHours: number, corp: number) => ({
-  id,
-  subject: `Refinery ${id}`,
-  detail: 'arrival',
-  deadlineMs: NOW + inHours * HOUR_MS,
-  corporation: { id: corp, ...LABELS.get(corp)! },
+const drill = (
+  structureId: number,
+  inHours: number,
+  corp?: number,
+  over: Partial<BoardExtractionSource> = {}
+): BoardExtractionSource => ({
+  structureId,
+  subject: `Refinery ${structureId}`,
+  chunkArrivalMs: NOW + inHours * HOUR_MS,
+  naturalDecayMs: NOW + (inHours + 3) * HOUR_MS,
+  ...(corp === undefined ? {} : { corporation: { id: corp, ...LABELS.get(corp)! } }),
+  ...over,
 });
 
-const moons = (data: Partial<MoonChunksBoardData>): FeedState<MoonChunksBoardData> =>
-  ok({ chunks: [], needsReauth: false, fetchedAt: READ_AT, loadedAt: NOW, ...data });
+const moons = (
+  extractions: BoardExtractionSource[],
+  data: Partial<MoonChunksBoardData> = {}
+): FeedState<MoonChunksBoardData> =>
+  ok({
+    chunks: extractions.flatMap((x) =>
+      toMoonChunkSources([x], NOW).map((c) => ({ ...c, corporation: x.corporation }))
+    ),
+    extractions,
+    needsReauth: false,
+    fetchedAt: READ_AT,
+    loadedAt: NOW,
+    ...data,
+  });
 
 describe('moonChunks across corporations', () => {
   it('lists every corporation’s drills soonest first, each naming its corporation', () => {
-    const view = moonChunks(
-      { moonChunksAll: moons({ chunks: [chunk('a', 30, 10), chunk('b', 5, 20)] }) },
-      ctx
-    );
+    const view = moonChunks({ moonChunksAll: moons([drill(1, 30, 10), drill(2, 5, 20)]) }, ctx);
     expect(view.table?.columns.map((c) => c.key)).toEqual(['drill', 'corp', 'in', 'event']);
     expect(view.table?.rows.map((row) => textOf(row.cells[1]))).toEqual(['MOON', 'HOLD']);
   });
 
   it('names no corporation when every drill is one corporation’s', () => {
-    const view = moonChunks({ moonChunksAll: moons({ chunks: [chunk('a', 30, 10)] }) }, ctx);
+    const view = moonChunks({ moonChunksAll: moons([drill(1, 30, 10)]) }, ctx);
     expect(view.table?.columns.map((c) => c.key)).toEqual(['drill', 'in', 'event']);
+  });
+
+  it('names the ticker beside each refinery lane only when the drills span several corporations', () => {
+    const lanes = (extractions: BoardExtractionSource[]) => {
+      const chart = moonChunks({ moonChunksAll: moons(extractions) }, ctx).charts?.L;
+      if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
+      return chart.lanes.map((lane) => [lane.label, lane.detail]);
+    };
+    expect(lanes([drill(1, 30, 10), drill(2, 5, 20)])).toEqual([
+      ['Refinery 2', 'MOON'],
+      ['Refinery 1', 'HOLD'],
+    ]);
+    expect(lanes([drill(1, 30, 10)])).toEqual([['Refinery 1', undefined]]);
+  });
+
+  it('names the ticker of a belt the Corp Tax Book keeps past its auto-fracture', () => {
+    const belt = drill(3, -20, 20, { expiryHours: 24 });
+    const view = moonChunks({ moonChunksAll: moons([drill(1, 30, 10), belt]) }, ctx);
+    expect(view.table?.rows.map((row) => [textOf(row.cells[0]), textOf(row.cells[1])])).toEqual([
+      ['Refinery 3', 'MOON'],
+      ['Refinery 1', 'HOLD'],
+    ]);
+    const chart = view.charts?.L;
+    if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
+    expect(chart.lanes.map((lane) => lane.detail)).toEqual(['MOON', 'HOLD']);
+  });
+
+  it('draws the drill from its extraction start when the read knows it', () => {
+    const view = moonChunks(
+      { moonChunksAll: moons([drill(7, 10, 10, { extractionStartMs: NOW - 48 * HOUR_MS })]) },
+      ctx
+    );
+    const ring = view.charts?.S;
+    if (ring?.kind !== 'ring') throw new Error('expected a ring');
+    expect(ring.fraction).toBeCloseTo(48 / 58);
+    expect(chartLayout(view, 'L', false)?.placement).toBe('below');
+  });
+
+  it('keeps a belt still minable after its auto-fracture on its lane, and drops an expired one', () => {
+    const belt = (structureId: number, arrivedHoursAgo: number) =>
+      drill(structureId, -arrivedHoursAgo, undefined, { expiryHours: 24 });
+    const view = moonChunks({ moonChunksAll: moons([belt(7, 20), belt(8, 30)]) }, ctx);
+    const chart = view.charts?.L;
+    if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
+    expect(chart.lanes.map((lane) => [lane.label, lane.marks.at(-1)?.atMs])).toEqual([
+      ['Refinery 7', NOW + 7 * HOUR_MS],
+    ]);
+    expect(view.status.isEmpty).toBe(false);
   });
 
   it("keeps the other corporation's drills when one corporation's read failed, flagged", () => {
     const view = moonChunks(
-      {
-        moonChunksAll: moons({
-          chunks: [chunk('a', 30, 10), chunk('b', 5, 20)],
-          partlyFailed: true,
-        }),
-      },
+      { moonChunksAll: moons([drill(1, 30, 10), drill(2, 5, 20)], { partlyFailed: true }) },
       ctx
     );
     expect(view.status.error).toBe(true);

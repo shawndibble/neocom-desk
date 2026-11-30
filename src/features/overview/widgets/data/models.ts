@@ -1,28 +1,36 @@
-import { blank, failedBuilders, type Builder, type KindDef } from './builderKit';
-import { ACCOUNT_DEFS } from './accountModels';
-import { comingUp, sp, training } from './characterBuilders';
-import { KIND_DEFS } from './kindModels';
-import { WORLD_DEFS } from './worldModels';
+import {
+  blank,
+  failedBuilders,
+  statusOf,
+  type Builder,
+  type KindDef,
+  type KindShape,
+} from './builderKit';
+import { guarded } from '@/app/routeChunks';
+import { KIND_SHAPES, type LazyKind } from './kindShapes';
 import type { BuildContext, FeedId, Feeds, KindView } from './types';
 import { settingsContext, type ViewSettings } from './viewSettings';
 import type { EsiEndpointId } from '@/esi/registry';
-import { getKind } from '../kinds';
+import { getKind, type WidgetSize, type WidgetView } from '../kinds';
 import type { WidgetScope } from '../layout';
 
-const KINDS: Record<string, KindDef> = {
-  ...ACCOUNT_DEFS,
-  training: { feeds: ['skills', 'accelerator'], scope: 'character', build: training },
-  sp: { feeds: ['skills', 'spExtras'], scope: 'character', build: sp },
-  comingUp: {
-    feeds: ['calendar'],
-    allFeeds: ['calendarAll'],
-    scope: 'account',
-    build: (feeds, ctx) =>
-      comingUp(ctx.scopeAll ? { ...feeds, calendar: feeds.calendarAll } : feeds, ctx),
-  },
-  ...WORLD_DEFS,
-  ...KIND_DEFS,
-};
+const loadOverviewBuilders = () =>
+  guarded(() => import('./overviewBuilders')).then((m) => m.OVERVIEW_BUILDERS);
+
+const awaitingBuilder: Builder = () => blank(null, statusOf(undefined, { loading: true }));
+
+function withBuilder(kind: string, shape: KindShape | KindDef): KindDef {
+  if ('build' in shape) return shape;
+  return {
+    ...shape,
+    build: awaitingBuilder,
+    loadBuild: () => loadOverviewBuilders().then((builders) => builders[kind as LazyKind]),
+  };
+}
+
+const KINDS: Record<string, KindDef> = Object.fromEntries(
+  Object.entries(KIND_SHAPES).map(([kind, shape]) => [kind, withBuilder(kind, shape)])
+);
 
 export function registerKindDefs(defs: Readonly<Record<string, KindDef>>): void {
   Object.assign(KINDS, defs);
@@ -53,15 +61,46 @@ export function feedsOf(
 
 export const kindHasAllFeeds = (kind: string): boolean => KINDS[kind]?.allFeeds !== undefined;
 
-export type FeedReader = string | ({ kind: string; scope?: WidgetScope } & ViewSettings);
+function chartFeedsOf(kind: string, scopeAll: boolean): readonly FeedId[] {
+  const chart = KINDS[kind]?.chartFeeds;
+  if (!chart) return [];
+  return scopeAll && chart.allFeeds ? chart.allFeeds : chart.feeds;
+}
+
+export function viewFeedsOf(
+  kind: string,
+  settings?: ViewSettings,
+  scopeAll = false
+): readonly FeedId[] | undefined {
+  const feeds = feedsOf(kind, settings, scopeAll);
+  const chart = chartFeedsOf(kind, scopeAll);
+  return feeds && chart.length > 0 ? [...feeds, ...chart] : feeds;
+}
+
+export type FeedReader =
+  | string
+  | ({ kind: string; scope?: WidgetScope; view?: WidgetView; size?: WidgetSize } & ViewSettings);
+
+const drawsChartFeeds = (reader: Exclude<FeedReader, string>): boolean => {
+  const sizes = KINDS[reader.kind]?.chartFeeds?.sizes;
+  return (
+    sizes !== undefined &&
+    reader.view === 'chart' &&
+    (reader.size === undefined || sizes.includes(reader.size))
+  );
+};
 
 export function feedsFor(readers: readonly FeedReader[]): FeedId[] {
   const out = new Set<FeedId>();
   for (const reader of readers) {
-    const feeds =
-      typeof reader === 'string'
-        ? feedsOf(reader)
-        : feedsOf(reader.kind, reader, reader.scope !== undefined && reader.scope !== 'header');
+    if (typeof reader === 'string') {
+      for (const feed of feedsOf(reader) ?? []) out.add(feed);
+      continue;
+    }
+    const scopeAll = reader.scope !== undefined && reader.scope !== 'header';
+    const feeds = drawsChartFeeds(reader)
+      ? viewFeedsOf(reader.kind, reader, scopeAll)
+      : feedsOf(reader.kind, reader, scopeAll);
     for (const feed of feeds ?? []) out.add(feed);
   }
   return [...out];

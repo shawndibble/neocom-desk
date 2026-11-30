@@ -37,6 +37,19 @@ describe('parseLayout', () => {
     expect(wallet).not.toHaveProperty('trendHubs');
   });
 
+  it('keeps a widget’s picked columns, deduped, and drops junk or an empty list', () => {
+    const [picked, junk, empty] = parseLayout(
+      wrap(
+        good({ id: 'a', columns: ['price', 'qty', 'price'] }),
+        good({ id: 'b', columns: [3, 'bad key!'] }),
+        good({ id: 'c', columns: [] })
+      )
+    )!.widgets;
+    expect(picked.columns).toEqual(['price', 'qty']);
+    expect(junk).not.toHaveProperty('columns');
+    expect(empty).not.toHaveProperty('columns');
+  });
+
   it('drops a Market Trend pick that is not a known id', () => {
     const [trend] = parseLayout(
       wrap(good({ id: 'a', kind: 'marketTrend', trendItems: ['x'], trendHubs: ['nowhere'] }))
@@ -116,6 +129,23 @@ describe('parseLayout', () => {
     expect(w.showOnPhone).toBe(true);
     expect(w.range).toBe(30);
     expect('title' in w).toBe(false);
+  });
+
+  it('reads a stored Coming up widget with no range as 7 days, and keeps All', () => {
+    const [old, all, junk] = parseLayout(
+      wrap(
+        good({ id: 'a', kind: 'comingUp' }),
+        good({ id: 'b', kind: 'comingUp', range: 'all' }),
+        good({ id: 'c', kind: 'comingUp', range: 90 })
+      )
+    )!.widgets;
+    expect(old.range).toBe(7);
+    expect(all.range).toBe('all');
+    expect(junk.range).toBe(7);
+  });
+
+  it('never gives a kind other than Coming up the All range', () => {
+    expect(parseLayout(wrap(good({ kind: 'wallet', range: 'all' })))!.widgets[0].range).toBe(30);
   });
 
   it('drops a range from a kind that has none', () => {

@@ -29,12 +29,26 @@ export const TOUR_VIDEOS = {
 } as const satisfies Record<string, { youtubeId: string; duration: string }>;
 
 export const TIP_VIDEOS = {
-  improveFit: { youtubeId: 'e7zdlVYVnbE', duration: '1:19' },
-  nearestSeller: { youtubeId: '6tiFh1KgYxQ', duration: '0:55' },
-  pasteAnything: { youtubeId: 'NKdwCxvoX_k', duration: '0:57' },
-  compareFits: { youtubeId: 'DiRkFsCABKQ', duration: '0:42' },
-  npcStandings: { youtubeId: 'raqSNTii7-0', duration: '0:47' },
-  fastestClone: { youtubeId: 'ceMU2tvg3uM', duration: '0:39' },
+  improveFit: { youtubeId: '9YhJXdjT-4c', duration: '1:09' },
+  fixFit: { youtubeId: 'zfoXnkwP_xg', duration: '1:02' },
+  nearestSeller: { youtubeId: 'DhMa2G8lQc4', duration: '0:50' },
+  pasteAnything: { youtubeId: 'EfLcPtAz18U', duration: '0:52' },
+  compareFits: { youtubeId: '7sqOD1otHBs', duration: '0:36' },
+  npcStandings: { youtubeId: 'rNe-EdfygPs', duration: '0:42' },
+  fastestClone: { youtubeId: '38x47nMkKwQ', duration: '0:33' },
+  lpStore: { youtubeId: 'vtsTPKpaxos', duration: '0:58' },
+  appraisal: { youtubeId: 'hk747QL8PXE', duration: '1:29' },
+  marketOrders: { youtubeId: 'mCu17sVlewE', duration: '0:55' },
+  contractSearch: { youtubeId: 'F71mUq0l66k', duration: '0:56' },
+  moveAssets: { youtubeId: 'nm7MJeO0L3w', duration: '0:53' },
+  routeSafety: { youtubeId: 'RjoT03AgVuE', duration: '1:02' },
+  miningSurvey: { youtubeId: 'j3cegFLuzKw', duration: '1:02' },
+  srpClaim: { youtubeId: '6sM6RC0LZPk', duration: '0:30' },
+  corpTaxBook: { youtubeId: 'fNW54Q7SAA8', duration: '0:56' },
+  corpVetting: { youtubeId: 'FTf0GZxO5Xo', duration: '1:01' },
+  corpSrp: { youtubeId: 'DE818KgUtf4', duration: '0:39' },
+  corpStructures: { youtubeId: 'f-mtyboxZvA', duration: '0:51' },
+  overview: { youtubeId: 'B2Le1ZVopU8', duration: '0:50' },
 } as const satisfies Record<string, { youtubeId: string; duration: string }>;
 
 export type TourVideoId = keyof typeof TOUR_VIDEOS;
@@ -70,12 +84,26 @@ export const VIDEO_GROUPS = [
   {
     id: 'tips',
     videos: [
+      'overview',
       'pasteAnything',
       'nearestSeller',
+      'appraisal',
+      'marketOrders',
+      'lpStore',
+      'contractSearch',
       'improveFit',
+      'fixFit',
       'compareFits',
       'fastestClone',
       'npcStandings',
+      'routeSafety',
+      'moveAssets',
+      'miningSurvey',
+      'srpClaim',
+      'corpTaxBook',
+      'corpVetting',
+      'corpSrp',
+      'corpStructures',
     ],
   },
 ] as const satisfies readonly { id: string; videos: readonly LibraryVideoId[] }[];
@@ -85,16 +113,7 @@ export const LOGIN_VIDEOS: readonly LibraryVideoId[] = VIDEO_GROUPS.flatMap((gro
 );
 
 export type PageVideoChapter =
-  | 'fittings'
-  | 'skills'
-  | 'industry'
-  | 'pi'
-  | 'move'
-  | 'lpStore'
-  | 'moons'
-  | 'communities'
-  | 'notifications'
-  | TipVideoId;
+  'skills' | 'industry' | 'pi' | 'communities' | 'notifications' | TipVideoId;
 
 export interface PageVideo {
   readonly chapter: PageVideoChapter;
@@ -112,29 +131,36 @@ function tip(video: TipVideoId): PageVideo {
 }
 
 export const PAGE_VIDEOS: readonly PageVideos[] = [
+  { paths: ['/overview'], videos: [tip('overview')] },
   { paths: ['/ships/fittings/compare'], videos: [tip('compareFits')] },
-  {
-    paths: ['/ships', '/ships/fittings/*'],
-    videos: [{ chapter: 'fittings', video: 'undock', start: 32 }, tip('improveFit')],
-  },
-  { paths: ['/skills/plans/*'], videos: [{ chapter: 'skills', video: 'skills', start: 39 }] },
-  { paths: ['/industry/*'], videos: [{ chapter: 'industry', video: 'industry', start: 16 }] },
-  { paths: ['/planetary-industry/*'], videos: [{ chapter: 'pi', video: 'pi', start: 29 }] },
-  { paths: ['/assets/move/*'], videos: [{ chapter: 'move', video: 'moving', start: 85 }] },
-  { paths: ['/wallet/lp-store/*'], videos: [{ chapter: 'lpStore', video: 'lpLoot', start: 181 }] },
-  { paths: ['/corp/moons/*'], videos: [{ chapter: 'moons', video: 'corp', start: 132 }] },
+  { paths: ['/ships/fittings/edit/*'], videos: [tip('improveFit'), tip('fixFit')] },
+  { paths: ['/ships', '/ships/fittings/*'], videos: [tip('improveFit')] },
+  { paths: ['/skills/plans/*'], videos: [{ chapter: 'skills', video: 'skills', start: 0 }] },
+  { paths: ['/industry/*'], videos: [{ chapter: 'industry', video: 'industry', start: 0 }] },
+  { paths: ['/planetary-industry/*'], videos: [{ chapter: 'pi', video: 'pi', start: 0 }] },
   {
     paths: ['/communities/*'],
     videos: [{ chapter: 'communities', video: 'communities', start: 0 }],
   },
   {
     paths: ['/settings/notifications'],
-    videos: [{ chapter: 'notifications', video: 'alerts', start: 128 }],
+    videos: [{ chapter: 'notifications', video: 'alerts', start: 0 }],
   },
   { paths: ['/market', '/market/browser/*'], videos: [tip('nearestSeller')] },
-  { paths: ['/market/appraisal/*'], videos: [tip('pasteAnything')] },
   { paths: ['/contacts/standings/*'], videos: [tip('npcStandings')] },
   { paths: ['/clones/*'], videos: [tip('fastestClone')] },
+  { paths: ['/market/appraisal/*'], videos: [tip('appraisal')] },
+  { paths: ['/market/orders/*'], videos: [tip('marketOrders')] },
+  { paths: ['/wallet/lp-store/*'], videos: [tip('lpStore')] },
+  { paths: ['/contracts/search/*'], videos: [tip('contractSearch')] },
+  { paths: ['/assets/move/*'], videos: [tip('moveAssets')] },
+  { paths: ['/travel', '/travel/route/*'], videos: [tip('routeSafety')] },
+  { paths: ['/mining/*'], videos: [tip('miningSurvey')] },
+  { paths: ['/srp/*'], videos: [tip('srpClaim')] },
+  { paths: ['/corp/moons/*'], videos: [tip('corpTaxBook')] },
+  { paths: ['/corp/vetting/*'], videos: [tip('corpVetting')] },
+  { paths: ['/corp/srp/*'], videos: [tip('corpSrp')] },
+  { paths: ['/corp/structures/*'], videos: [tip('corpStructures')] },
 ];
 
 function matches(pattern: string, pathname: string): boolean {

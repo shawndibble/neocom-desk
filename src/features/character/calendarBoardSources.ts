@@ -122,6 +122,9 @@ export function toMoonChunkSources(
         subject: extraction.subject,
         detail: arrived ? 'decay' : 'arrival',
         deadlineMs: arrived ? extraction.naturalDecayMs : extraction.chunkArrivalMs,
+        ...(extraction.naturalDecayMs > extraction.chunkArrivalMs
+          ? { range: { startMs: extraction.chunkArrivalMs, endMs: extraction.naturalDecayMs } }
+          : {}),
       };
     });
 }

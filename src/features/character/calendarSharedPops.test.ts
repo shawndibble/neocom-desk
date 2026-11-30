@@ -61,6 +61,7 @@ describe('Shared Pops as Calendar clocks', () => {
       subject: 'Efa - Tatara',
       detail: 'ready',
       deadlineMs: NOW + 10 * HOUR_MS,
+      range: { startMs: NOW + 10 * HOUR_MS, endMs: NOW + 61 * HOUR_MS },
       sharedBy: CORP,
       pastLabelKey: 'calendar.popped',
     });
@@ -86,6 +87,39 @@ describe('Shared Pops as Calendar clocks', () => {
       deadlineMs: NOW + 61 * HOUR_MS,
       muted: true,
     });
+  });
+
+  it('covers the range from the earliest Pop Time to the belt expiry, whichever time it lists', () => {
+    const both = entry({
+      popTime: 'auto-fracture',
+      popAt: iso(NOW + 13 * HOUR_MS),
+      readyAt: iso(NOW + 10 * HOUR_MS),
+      autoFractureAt: iso(NOW + 13 * HOUR_MS),
+    });
+    const [row] = toSharedPopSources([both], new Set(), NOW);
+    expect(row).toMatchObject({
+      deadlineMs: NOW + 13 * HOUR_MS,
+      range: { startMs: NOW + 10 * HOUR_MS, endMs: NOW + 61 * HOUR_MS },
+    });
+    const fractured = entry({ popAt: iso(NOW - HOUR_MS), fractured: true });
+    expect(toSharedPopSources([fractured], new Set(), NOW)[0]!.range).toEqual({
+      startMs: NOW - HOUR_MS,
+      endMs: NOW + 61 * HOUR_MS,
+    });
+  });
+
+  it('has no range once fully mined, or when the expiry is not after the pop', () => {
+    const mined = entry({ fullyMined: { byName: 'Officer', at: iso(NOW) } });
+    const odd = entry({ expiresAt: iso(NOW + 10 * HOUR_MS) });
+    for (const e of [mined, odd]) {
+      expect(toSharedPopSources([e], new Set(), NOW)[0]).not.toHaveProperty('range');
+    }
+  });
+
+  it('keeps the range on the pop row only, never on the muted expiry row', () => {
+    const rows = toSharedPopSources([entry({ popAt: iso(NOW - HOUR_MS) })], new Set(), NOW);
+    expect(rows[0]).toHaveProperty('range');
+    expect(rows[1]).not.toHaveProperty('range');
   });
 
   it('holds the expiry row back until the moon is ready', () => {

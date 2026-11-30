@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR_MS as HOUR } from '@/lib/age';
-import { downtimeWindows, packLane, packLanes, spanProgress, type TimelineSpan } from './timeline';
+import {
+  downtimeWindows,
+  packLane,
+  packLanes,
+  spanInWindow,
+  spanProgress,
+  type TimelineSpan,
+} from './timeline';
 
 const NOW = Date.UTC(2026, 10, 29, 8, 0, 0);
 const WINDOW = { fromMs: NOW - 2 * HOUR, toMs: NOW + 48 * HOUR };
@@ -77,6 +84,24 @@ describe('packLane', () => {
       rows: 1,
       hidden: 1,
     });
+  });
+
+  it('keeps a moment on the row of a bar that starts at it', () => {
+    const packed = packLane([span('arrives', 5), span('minable', 29, 5)], WINDOW);
+    expect(packed.rows).toBe(1);
+    expect(packed.marks.map((m) => m.row)).toEqual([0, 0]);
+  });
+
+  it('still stacks a moment just off a bar start', () => {
+    expect(packLane([span('fleet', 5.5), span('minable', 29, 5)], WINDOW).rows).toBe(2);
+  });
+});
+
+describe('spanInWindow', () => {
+  it('holds a span that ends in the window, or started before it ends', () => {
+    expect(spanInWindow(span('a', 5), WINDOW)).toBe(true);
+    expect(spanInWindow({ atMs: WINDOW.fromMs - 1 }, WINDOW)).toBe(false);
+    expect(spanInWindow({ atMs: WINDOW.toMs + HOUR }, WINDOW)).toBe(false);
   });
 });
 

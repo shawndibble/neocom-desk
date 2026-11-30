@@ -51,10 +51,11 @@ import {
   rangesOf,
   type CalendarEventsChoice,
   type Widget,
-  type WidgetRange,
   type WidgetScope,
 } from './layout';
 import type { WidgetShow, WidgetView } from './kinds';
+import type { MenuTable } from './Widget';
+import { COLUMN_BUDGET, shownPick, togglePick } from './tableModel';
 import { DialogFooter } from '@/components/ui/DialogFooter';
 
 function RenameDialog({
@@ -190,6 +191,83 @@ function PlexPlanDialog({
   );
 }
 
+function ColumnsSub({ widget, table }: { widget: Widget; table: MenuTable }) {
+  const { t } = useTranslation();
+  const edit = useOverviewEdit();
+  const { columns, size } = table;
+  const ticked = shownPick(columns, size, widget.columns);
+  const budget = COLUMN_BUDGET[size];
+  return (
+    <MenuSub>
+      <MenuSubTrigger>{t('overview.menu.columns')}</MenuSubTrigger>
+      <MenuSubContent className="min-w-56">
+        <MenuLabel>{columns[0]?.label || t('overview.menu.columnsFirst')}</MenuLabel>
+        {columns.slice(1).map((column) => (
+          <MenuCheckboxItem
+            key={column.key}
+            checked={ticked.includes(column.key)}
+            disabled={ticked.length === 1 && ticked[0] === column.key}
+            onSelect={(event) => event.preventDefault()}
+            onCheckedChange={() =>
+              edit.setColumns(widget.id, togglePick(columns, size, widget.columns, column.key))
+            }
+          >
+            {column.label}
+          </MenuCheckboxItem>
+        ))}
+        {Number.isFinite(budget) && (
+          <p className="px-2 pb-1 text-xs text-text-dim">
+            {t('overview.menu.columnsBudget', { count: budget - 1 })}
+          </p>
+        )}
+        <MenuSeparator />
+        {(widget.columns ?? []).length === 0 ? (
+          <DisabledMenuItem reason={t('overview.menu.columnsAlreadyDefault')}>
+            {t('overview.menu.columnsDefault')}
+          </DisabledMenuItem>
+        ) : (
+          <MenuItem
+            onSelect={(event) => {
+              event.preventDefault();
+              edit.setColumns(widget.id, []);
+            }}
+          >
+            {t('overview.menu.columnsDefault')}
+          </MenuItem>
+        )}
+      </MenuSubContent>
+    </MenuSub>
+  );
+}
+
+function RangeGroup({ widget }: { widget: Widget }) {
+  const { t } = useTranslation();
+  const edit = useOverviewEdit();
+  const ranges = rangesOf(widget.kind);
+  return (
+    <>
+      <MenuLabel>{t('overview.menu.range')}</MenuLabel>
+      <MenuRadioGroup
+        value={String(widget.range ?? getKind(widget.kind)?.defaultRange)}
+        onValueChange={(next) => {
+          const range = ranges.find((option) => String(option) === next);
+          if (range !== undefined) edit.setRange(widget.id, range);
+        }}
+      >
+        {ranges.map((range) => (
+          <MenuRadioItem key={range} value={String(range)}>
+            {range === 'all'
+              ? t('overview.menu.rangeAll')
+              : range === 365
+                ? t('overview.menu.rangeYear')
+                : t('overview.menu.rangeDays', { days: range })}
+          </MenuRadioItem>
+        ))}
+      </MenuRadioGroup>
+    </>
+  );
+}
+
 function CalendarTypesSub({ widget }: { widget: Widget }) {
   const { t } = useTranslation();
   const edit = useOverviewEdit();
@@ -243,11 +321,13 @@ function CalendarTypesSub({ widget }: { widget: Widget }) {
 export function WidgetMenu({
   widget,
   to = null,
+  table = null,
   inert = false,
   children,
 }: {
   widget: Widget;
   to?: string | null;
+  table?: MenuTable | null;
   inert?: boolean;
   children: ReactElement;
 }) {
@@ -265,7 +345,7 @@ export function WidgetMenu({
 
   const fallbackTitle = t(widgetKeys(kind, widget.show).titleKey);
   const title = widget.title ?? fallbackTitle;
-  const hasRange = rangeAppliesTo(kind, widget.show);
+  const hasRange = rangeAppliesTo(kind, widget.show, widget.view);
   const canSum = kindSumsAcrossCharacters(widget.kind, widget);
   const offersScope =
     board.characterScope === 'always' || (canSum && board.allScopeOffered(widget.kind));
@@ -323,6 +403,12 @@ export function WidgetMenu({
           <MenuSeparator />
         </>
       )}
+      {table && table.columns.length > 2 && (
+        <>
+          <ColumnsSub widget={widget} table={table} />
+          <MenuSeparator />
+        </>
+      )}
       {offersScope && (
         <>
           <MenuLabel>{t(`${scopeKey}.character`)}</MenuLabel>
@@ -346,24 +432,6 @@ export function WidgetMenu({
           )}
         </>
       )}
-      {hasRange && (
-        <>
-          {offersScope && <MenuSeparator />}
-          <MenuLabel>{t('overview.menu.range')}</MenuLabel>
-          <MenuRadioGroup
-            value={String(widget.range)}
-            onValueChange={(next) => edit.setRange(widget.id, Number(next) as WidgetRange)}
-          >
-            {rangesOf(widget.kind).map((days) => (
-              <MenuRadioItem key={days} value={String(days)}>
-                {days === 365
-                  ? t('overview.menu.rangeYear')
-                  : t('overview.menu.rangeDays', { days })}
-              </MenuRadioItem>
-            ))}
-          </MenuRadioGroup>
-        </>
-      )}
       {kind.hasCalendarEvents && (
         <>
           <MenuSeparator />
@@ -381,6 +449,12 @@ export function WidgetMenu({
               </MenuRadioItem>
             ))}
           </MenuRadioGroup>
+        </>
+      )}
+      {hasRange && (
+        <>
+          {(offersScope || kind.hasCalendarEvents) && <MenuSeparator />}
+          <RangeGroup widget={widget} />
         </>
       )}
       {kind.hasRaidsWhere && (

@@ -6,8 +6,10 @@ import type {
   VettingKind,
   VettingLogEntry,
   VettingParty,
+  VettingRawCounts,
   VettingRawRow,
   VettingRawSource,
+  VettingScopedRawSource,
   VettingReportCharacter,
   VettingSettings,
   VettingSource,
@@ -82,9 +84,14 @@ export interface StoredVettingCharacter {
   raw?: StoredVettingRaw;
 }
 
+export interface RawSourceMeta {
+  rows: number;
+  chunks: number;
+}
+
 export interface StoredVettingRaw {
   gen: string;
-  sources: Record<VettingRawSource, { rows: number; chunks: number }>;
+  sources: Record<VettingScopedRawSource, RawSourceMeta> & { kills?: RawSourceMeta };
 }
 
 export interface StoredRawChunk {
@@ -99,8 +106,12 @@ export interface StoredRawChunk {
 
 export interface VettingRead {
   input: VettingCharacterInput;
-  raw: Record<VettingRawSource, VettingRawRow[]>;
+  raw: Record<VettingScopedRawSource, VettingRawRow[]>;
 }
+
+export type VettingRawRows = Record<VettingScopedRawSource, VettingRawRow[]> & {
+  kills?: VettingRawRow[];
+};
 
 export interface StoredVettingReview {
   corporationId: number;
@@ -124,7 +135,7 @@ export interface StoredVettingReview {
   signOffs: StoredSignOff[];
   log: VettingLogEntry[];
   signOffsNeeded: number;
-  rawCounts?: Record<VettingRawSource, number>;
+  rawCounts?: VettingRawCounts;
   createdAt: number;
   readAt: number | null;
   decidedAt: number | null;

@@ -1,15 +1,8 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type PointerEvent,
-  type ReactNode,
-} from 'react';
-import { ChartTooltipShell } from '@/components/ui/ChartTooltipShell';
+import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { PointTooltip } from '@/components/ui/PointTooltip';
 import { cx } from '@/lib/cx';
-import { ChartTipBody } from './ChartTipBody';
+import { ChartTipCard } from './ChartTipBody';
+import { useTipDismiss } from './useMarkTip';
 import type { ChartTip } from './types';
 
 export function ChartHover({
@@ -47,19 +40,7 @@ export function ChartHover({
     );
   }
 
-  useEffect(() => {
-    if (!live) return;
-    const dismiss = (event: Event) => {
-      if (event.type === 'pointerdown' && ref.current?.contains(event.target as Node)) return;
-      setActive(null);
-    };
-    document.addEventListener('pointerdown', dismiss, true);
-    window.addEventListener('scroll', dismiss, true);
-    return () => {
-      document.removeEventListener('pointerdown', dismiss, true);
-      window.removeEventListener('scroll', dismiss, true);
-    };
-  }, [live]);
+  useTipDismiss(live, () => setActive(null), ref);
 
   if (!tips || count === 0) {
     return (
@@ -118,11 +99,7 @@ export function ChartHover({
           />
         }
       >
-        {tip && (
-          <ChartTooltipShell>
-            <ChartTipBody tip={tip} />
-          </ChartTooltipShell>
-        )}
+        {tip && <ChartTipCard tip={tip} />}
       </PointTooltip>
     </div>
   );

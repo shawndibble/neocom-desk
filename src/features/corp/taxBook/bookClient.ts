@@ -144,6 +144,7 @@ async function asOfficer<T>(
 
 export interface FeederChunkParts {
   extractions: SyncExtraction[];
+  structureExpiryHours?: Record<string, number>;
   feeders: (Pick<BookFeeder, 'corporationId' | 'refineryLabels' | 'refineryStructures'> & {
     lastReadWellAt?: number;
   })[];
@@ -170,7 +171,9 @@ export async function readFeederChunkParts(
   await ensureSignedIn(characterId);
   const db = getSyncFirestore(characterId);
   const book = doc(db, 'corps', String(corporationId));
-  if (!(await getDoc(book)).exists()) return null;
+  const bookDoc = await getDoc(book);
+  if (!bookDoc.exists()) return null;
+  const { structureExpiryHours } = parseBookSettings(bookDoc.data());
   return asOfficer(characterId, corporationId, async () => {
     const [overview, feeders, sharing] = await Promise.all([
       getDoc(doc(book, 'readModels', 'overview')),
@@ -207,7 +210,8 @@ export async function readFeederChunkParts(
         ).structures
       : undefined;
     return {
-      extractions: extractions.filter((x) => x.sourceCorporationId !== undefined),
+      extractions,
+      structureExpiryHours,
       ...(shareMarks ? { shareMarks } : {}),
       feeders: records.map(
         ({ corporationId, refineryLabels, refineryStructures, lastReadWellAt }) => {

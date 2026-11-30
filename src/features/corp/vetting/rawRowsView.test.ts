@@ -53,6 +53,8 @@ const ctx = (over: Partial<RawContext> = {}): RawContext => ({
     [3300, { name: 'Gunnery', group: 'Gunnery' }],
   ]),
   whatLabel: (what) => what,
+  typeNames: new Map([[17738, 'Loki']]),
+  systemNames: new Map([[30000142, 'Jita']]),
   ...over,
 });
 
@@ -88,6 +90,61 @@ describe('prepareRawItems', () => {
   it('gives every item a unique key, even for identical rows', () => {
     const items = prepareRawItems('wallet', [wallet(), wallet()], ctx());
     expect(new Set(items.map((item) => item.key)).size).toBe(2);
+  });
+});
+
+const killFlag: VettingFlag = {
+  check: 'killedOurs',
+  severity: 'critical',
+  characterIds: [1],
+  facts: { kills: 1, partyId: 10 },
+  evidence: [
+    {
+      characterId: 1,
+      at: '2026-11-05T04:00:00.000Z',
+      partyId: 10,
+      what: 'kill',
+      amount: 612_000_000,
+      killmailId: 900,
+    },
+  ],
+  evidenceTotal: 1,
+};
+
+const killRow = (over: Partial<VettingRawRow> = {}): VettingRawRow => ({
+  characterId: 1,
+  at: '2026-11-05T04:00:00.000Z',
+  what: 'kill',
+  partyId: 10,
+  amount: 612_000_000,
+  killmailId: 900,
+  shipTypeId: 17738,
+  systemId: 30000142,
+  ...over,
+});
+
+describe('kill rows', () => {
+  it('marks the row of a flagged killmail, for that character only', () => {
+    const items = prepareRawItems(
+      'kills',
+      [killRow(), killRow({ killmailId: 901 }), killRow({ characterId: 3 })],
+      ctx({ flags: [killFlag] })
+    );
+    expect(items.map((item) => item.flag?.check)).toEqual(['killedOurs', undefined, undefined]);
+  });
+
+  it('uses the side as the kind and searches ship and system names', () => {
+    const items = prepareRawItems('kills', [killRow(), killRow({ what: 'loss' })], ctx());
+    expect(items.map((item) => item.kind)).toEqual(['kill', 'loss']);
+    expect(filterRawItems(items, { ...NO_RAW_FILTERS, query: 'loki' })).toHaveLength(2);
+    expect(filterRawItems(items, { ...NO_RAW_FILTERS, query: 'jita' })).toHaveLength(2);
+    expect(filterRawItems(items, { ...NO_RAW_FILTERS, query: 'rifter' })).toHaveLength(0);
+  });
+
+  it('points each kill flag at the kill history rows, with the count', () => {
+    for (const check of ['killedOurs', 'killedByOurs', 'flewWithWatchlist'] as const) {
+      expect(flagDataTarget({ ...killFlag, check })).toEqual({ source: 'kills', count: 1 });
+    }
   });
 });
 

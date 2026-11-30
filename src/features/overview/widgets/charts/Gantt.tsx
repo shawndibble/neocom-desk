@@ -1,9 +1,12 @@
 import { ganttBar, ganttNowPercent } from './geometry';
+import { useMarkTip } from './useMarkTip';
 import { CHART_COLOR } from './palette';
+import { spanTip } from './tipContent';
 import type { GanttChartModel } from './types';
 
 export function Gantt({ model, maxRows }: { model: GanttChartModel; maxRows: number }) {
   const now = ganttNowPercent(model.axis);
+  const { bind, tip } = useMarkTip();
   return (
     <div aria-hidden="true" className="grid gap-1.5 text-xs">
       {model.rows.slice(0, maxRows).map((row) => {
@@ -11,6 +14,7 @@ export function Gantt({ model, maxRows }: { model: GanttChartModel; maxRows: num
         return (
           <div
             key={row.key}
+            {...bind(row.key, ({ t }) => spanTip(row, CHART_COLOR[row.color], model.axis.now, t))}
             className="grid grid-cols-[minmax(0,5rem)_1fr_4.5rem] items-center gap-2"
           >
             <span className="truncate text-text-dim">{row.label}</span>
@@ -58,6 +62,7 @@ export function Gantt({ model, maxRows }: { model: GanttChartModel; maxRows: num
         </span>
         <span />
       </div>
+      {tip}
     </div>
   );
 }

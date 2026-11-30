@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { KindView, ListRow, TableColumn } from './data/types';
-import { fitColumns, rowsToTable, tableOf, visibleColumns } from './tableModel';
+import {
+  besideTable,
+  columnSize,
+  fitColumns,
+  rowsToTable,
+  shownPick,
+  tableOf,
+  togglePick,
+  visibleColumns,
+} from './tableModel';
 
 const col = (key: string, priority?: number, align?: 'start' | 'end'): TableColumn => ({
   key,
@@ -25,14 +34,54 @@ describe('visibleColumns', () => {
     expect(visibleColumns(cols, 'M').map((c) => c.key)).toEqual(['a', 'c', 'd', 'e']);
   });
 
-  it('keeps everything at Large and Full', () => {
-    expect(visibleColumns(FIVE, 'L')).toHaveLength(5);
-    expect(visibleColumns(FIVE, 'F')).toHaveLength(5);
+  it('keeps six at Large and everything at Full', () => {
+    const eight = [...FIVE, col('f'), col('g'), col('h')];
+    expect(visibleColumns(eight, 'L').map((c) => c.key)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+    expect(visibleColumns(eight, 'F')).toHaveLength(8);
+  });
+
+  it('shows the picked columns after the first, the first picked leading at a small size', () => {
+    expect(visibleColumns(FIVE, 'L', ['e', 'c']).map((c) => c.key)).toEqual(['a', 'c', 'e']);
+    expect(visibleColumns(FIVE, 'S', ['e', 'c']).map((c) => c.key)).toEqual(['a', 'e']);
+  });
+
+  it('ignores picks the table no longer has, falling back to the default when none is left', () => {
+    expect(visibleColumns(FIVE, 'M', ['gone', 'd']).map((c) => c.key)).toEqual(['a', 'd']);
+    expect(visibleColumns(FIVE, 'M', ['gone', 'a'])).toHaveLength(4);
   });
 
   it('never drops below what it has', () => {
     expect(visibleColumns([col('a'), col('b')], 'M')).toHaveLength(2);
     expect(visibleColumns([col('a')], 'S')).toHaveLength(1);
+  });
+});
+
+describe('columnSize', () => {
+  it('gives a Large or Full table the Medium budget on a phone, where it is one column wide', () => {
+    expect(columnSize('L', true)).toBe('M');
+    expect(columnSize('F', true)).toBe('M');
+    expect(columnSize('L', false)).toBe('L');
+    expect(columnSize('S', true)).toBe('S');
+  });
+});
+
+describe('shownPick and togglePick', () => {
+  const ranked = [col('a'), col('b', 3), col('c', 1), col('d', 2), col('e', 4)];
+
+  it('ticks the default columns for the size in priority order', () => {
+    expect(shownPick(ranked, 'M')).toEqual(['c', 'd', 'b']);
+    expect(shownPick(ranked, 'F')).toEqual(['c', 'd', 'b', 'e']);
+  });
+
+  it('starts a pick from that priority order, so the first tick keeps what led', () => {
+    expect(togglePick(ranked, 'M', undefined, 'e')).toEqual(['c', 'd', 'b', 'e']);
+    expect(togglePick(ranked, 'M', undefined, 'd')).toEqual(['c', 'b']);
+  });
+
+  it('drops keys the table no longer has, and falls back when none is left', () => {
+    expect(shownPick(ranked, 'M', ['gone', 'e'])).toEqual(['e']);
+    expect(togglePick(ranked, 'M', ['gone', 'e'], 'b')).toEqual(['e', 'b']);
+    expect(shownPick(ranked, 'S', ['gone'])).toEqual(['c']);
   });
 });
 
@@ -80,10 +129,17 @@ describe('tableOf', () => {
   const base = { rows } as KindView;
   it('prefers the kind own table', () => {
     const table = { columns: [col('only')], rows: [] };
-    expect(tableOf({ ...base, table })).toBe(table);
+    expect(tableOf({ ...base, table }, 'M')).toBe(table);
+  });
+  it('takes the table drawn for the size when the kind has one', () => {
+    const table = { columns: [col('only')], rows: [] };
+    const large = { columns: [col('large')], rows: [] };
+    const view = { ...base, table, tables: { L: large, F: large } };
+    expect(tableOf(view, 'M')).toBe(table);
+    expect(tableOf(view, 'L')).toBe(large);
   });
   it('falls back to the list rows', () => {
-    expect(tableOf(base).rows).toHaveLength(2);
+    expect(tableOf(base, 'S').rows).toHaveLength(2);
   });
 });
 
@@ -119,5 +175,35 @@ describe('fitColumns', () => {
   it('stops at the first column that does not fit, never skipping to a smaller one', () => {
     const cols = [wide('a', 100), wide('b', 300, 1), wide('c', 50, 2)];
     expect(keys(fitColumns(cols, 200))).toEqual(['a']);
+  });
+});
+
+describe('besideTable', () => {
+  const table = {
+    columns: [col('name', 0), col('gap', 1), col('now', 2), col('target', 3)],
+    rows: [
+      { key: 'a', cells: ['Tritanium', '+4%', '5.1', '5.0'], sort: ['Tritanium', 4, 5.1, 5] },
+      { key: 'b', cells: ['Pyerite', '-2%', '9.9', '10'], to: '/market' },
+    ],
+    footer: 'note',
+  };
+
+  it('drops the columns the chart already prints, cells and sort keys with them', () => {
+    const beside = besideTable(table, { omit: ['gap'] });
+    expect(beside.columns.map((c) => c.key)).toEqual(['name', 'now', 'target']);
+    expect(beside.rows[0]).toMatchObject({
+      cells: ['Tritanium', '5.1', '5.0'],
+      sort: ['Tritanium', 5.1, 5],
+    });
+    expect(beside.rows[1]).toMatchObject({ cells: ['Pyerite', '9.9', '10'], to: '/market' });
+    expect(beside.footer).toBe('note');
+    expect(visibleColumns(beside.columns, 'S').map((c) => c.key)).toEqual(['name', 'now']);
+  });
+
+  it('never drops the name column and can fit to width', () => {
+    const beside = besideTable(table, { omit: ['name', 'now'], fitWidth: true });
+    expect(beside.columns.map((c) => c.key)).toEqual(['name', 'gap', 'target']);
+    expect(beside.fitWidth).toBe(true);
+    expect(table.columns).toHaveLength(4);
   });
 });

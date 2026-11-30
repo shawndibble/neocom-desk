@@ -2,8 +2,8 @@ import { createSyncedSetting } from '@/lib/useSyncedSetting';
 import { getKind, storedShow } from './kinds';
 import {
   cleanTrendHubs,
+  cleanColumns,
   cleanTrendItems,
-  DEFAULT_RANGE,
   DEFAULT_RAIDS_RADIUS,
   isPlexPlan,
   isWidgetScope,
@@ -38,7 +38,7 @@ function parseWidget(stored: unknown): Widget | null {
   if (typeof raw.showOnPhone !== 'boolean') out.showOnPhone = true;
   if (typeof raw.title !== 'string') delete out.title;
   if (!rangesOf(def.id).includes(raw.range as WidgetRange)) {
-    if (def.hasRange) out.range = DEFAULT_RANGE;
+    if (def.hasRange) out.range = def.defaultRange;
     else delete out.range;
   }
   if (!isRowsPerPage(raw.rowsPerPage)) delete out.rowsPerPage;
@@ -72,6 +72,9 @@ function parseWidget(stored: unknown): Widget | null {
   const items = cleanTrendItems(raw.trendItems);
   if (!def.hasTrendSources || items.length === 0) delete out.trendItems;
   else out.trendItems = items;
+  const columns = cleanColumns(raw.columns);
+  if (columns.length === 0) delete out.columns;
+  else out.columns = columns;
   const hubs = cleanTrendHubs(raw.trendHubs);
   if (!def.hasTrendSources || hubs.length === 0) delete out.trendHubs;
   else out.trendHubs = hubs;

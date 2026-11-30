@@ -28,7 +28,8 @@ export interface PackedLane<K> extends PackedRows {
 }
 
 const MOMENT_SHARE = 0.02;
-const DOWNTIME_START_MS = 11 * HOUR_MS;
+export const DOWNTIME_UTC_HOUR = 11;
+const DOWNTIME_START_MS = DOWNTIME_UTC_HOUR * HOUR_MS;
 const DOWNTIME_LENGTH_MS = 15 * MINUTE_MS;
 
 type Timing = Pick<TimelineSpan, 'atMs' | 'startMs'>;
@@ -36,8 +37,21 @@ type Timing = Pick<TimelineSpan, 'atMs' | 'startMs'>;
 const startOf = (span: Timing) =>
   span.startMs !== undefined && span.startMs < span.atMs ? span.startMs : undefined;
 
-const inWindow = (span: Timing, window: TimeWindow) =>
+export const spanInWindow = (span: Timing, window: TimeWindow): boolean =>
   span.atMs >= window.fromMs && (startOf(span) ?? span.atMs) <= window.toMs;
+
+interface Extent {
+  from: number;
+  to: number;
+  moment?: number;
+  start?: number;
+}
+
+const opens = (moment: Extent, bar: Extent) =>
+  moment.moment !== undefined && moment.moment === bar.start;
+
+const clashes = (a: Extent, b: Extent) =>
+  a.to > b.from && a.from < b.to && !opens(a, b) && !opens(b, a);
 
 export function packLane(
   spans: readonly TimelineSpan[],
@@ -45,19 +59,19 @@ export function packLane(
   maxRows = Infinity
 ): PackedRows {
   const room = (window.toMs - window.fromMs) * MOMENT_SHARE;
-  const extent = (span: TimelineSpan) => {
+  const extent = (span: TimelineSpan): Extent => {
     const start = startOf(span);
     return start === undefined
-      ? { from: span.atMs - room / 2, to: span.atMs + room / 2 }
-      : { from: start, to: span.atMs };
+      ? { from: span.atMs - room / 2, to: span.atMs + room / 2, moment: span.atMs }
+      : { from: start, to: span.atMs, start };
   };
-  const rows: { from: number; to: number }[][] = [];
+  const rows: Extent[][] = [];
   const marks: PlacedSpan[] = [];
   let hidden = 0;
-  const shown = spans.filter((span) => inWindow(span, window)).sort((a, b) => a.atMs - b.atMs);
+  const shown = spans.filter((span) => spanInWindow(span, window)).sort((a, b) => a.atMs - b.atMs);
   for (const span of shown) {
     const own = extent(span);
-    const free = rows.findIndex((row) => row.every((o) => o.to <= own.from || o.from >= own.to));
+    const free = rows.findIndex((row) => row.every((o) => !clashes(o, own)));
     const row = free === -1 ? rows.length : free;
     if (row >= maxRows) {
       hidden += 1;

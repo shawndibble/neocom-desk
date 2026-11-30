@@ -25,10 +25,10 @@ import { formatAge } from '@/lib/age';
 import { useTicker } from '@/lib/ticker';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOverviewRefresh } from './data/refreshContext';
-import type { KindView, NumberModel, NumberSecondary } from './data/types';
-import { chartFor, isWide } from './charts/sizing';
+import type { KindView, NumberModel, NumberSecondary, TableColumn } from './data/types';
+import { chartLayout } from './charts/sizing';
 import { useWidgetView } from './data/useWidgetView';
-import { getKind, widgetKeys } from './kinds';
+import { getKind, widgetKeys, type WidgetSize } from './kinds';
 import { endpointsOf } from './data/models';
 import { Chart } from './charts/Chart';
 import { Donut } from './charts/Donut';
@@ -43,7 +43,7 @@ import { resolveWidget } from './state';
 import { TableBody, type TableBodyProps } from './TableBody';
 import { useOverviewEdit } from './editContext';
 import { DEFAULT_ROWS_PER_PAGE } from './tableSortPage';
-import { TABLE_ROWS, tableOf } from './tableModel';
+import { TABLE_ROWS, tableOf, columnSize } from './tableModel';
 import {
   estimatedBodyHeight,
   heightKey,
@@ -54,7 +54,10 @@ import {
 interface WidgetProps {
   widget: WidgetModel;
   editing?: boolean;
-  menu?: (card: ReactElement, to: string | null) => ReactElement;
+  menu?: (
+    card: ReactElement,
+    context: { to: string | null; table: MenuTable | null }
+  ) => ReactElement;
   headerStart?: ReactNode;
   editControls?: ReactNode;
   previewView?: KindView;
@@ -180,17 +183,21 @@ function NumberBody({ model, dimmed = false }: { model: NumberModel; dimmed?: bo
 function TableViewBody({
   view,
   size,
+  phone,
+  picked,
   title,
   paging,
   inert,
 }: {
   view: KindView;
   size: WidgetModel['size'];
+  phone: boolean;
+  picked: WidgetModel['columns'];
   title: string;
   paging: TableBodyProps['paging'];
   inert: boolean;
 }) {
-  const table = tableOf(view);
+  const table = tableOf(view, size);
   return (
     <div>
       <NumberBody
@@ -200,7 +207,8 @@ function TableViewBody({
         table={
           inert ? { ...table, rows: table.rows.map((row) => ({ ...row, to: undefined })) } : table
         }
-        columnsFor={size}
+        columnsFor={columnSize(size, phone)}
+        pickedColumns={picked}
         rowLimit={TABLE_ROWS[size]}
         paging={paging}
         ariaLabel={title}
@@ -210,37 +218,55 @@ function TableViewBody({
   );
 }
 
+export interface MenuTable {
+  columns: readonly TableColumn[];
+  size: WidgetSize;
+}
+
+function shownTable(widget: WidgetModel, view: KindView, phone: boolean): MenuTable | null {
+  if (widget.view === 'table')
+    return { columns: tableOf(view, widget.size).columns, size: columnSize(widget.size, phone) };
+  if (widget.view !== 'chart') return null;
+  const layout = chartLayout(view, widget.size, phone);
+  return layout?.table ? { columns: layout.table.columns, size: layout.columnsSize } : null;
+}
+
 function ChartBody({
   view,
   size,
+  picked,
   title,
   phone,
 }: {
   view: KindView;
   size: WidgetModel['size'];
+  picked: WidgetModel['columns'];
   title: string;
   phone: boolean;
 }) {
-  const chart = chartFor(view, size, phone);
-  if (!chart) return <NumberBody model={view.number} />;
-  const table = !isWide(chart) && (size === 'L' || size === 'F') ? tableOf(view) : null;
-  const beside = table !== null && table.rows.length > 0;
+  const layout = chartLayout(view, size, phone);
+  if (!layout) return <NumberBody model={view.number} />;
+  const beside = layout.placement === 'beside';
   return (
     <div>
       <NumberBody model={{ ...view.number, notes: undefined, link: undefined }} />
       <div className={cx(beside && 'md:flex md:items-start')}>
         <Chart
-          model={chart}
+          model={layout.chart}
           size={size}
           className={cx('px-3 pb-2.5', beside && 'md:w-[55%] md:shrink-0')}
         />
-        {beside && (
+        {layout.table && (
           <TableBody
-            table={table}
-            columnsFor={size === 'F' || table.fitWidth ? 'M' : 'S'}
+            table={layout.table}
+            columnsFor={layout.columnsSize}
+            pickedColumns={picked}
             rowLimit={size === 'F' ? 8 : 5}
             ariaLabel={title}
-            className="border-t border-line md:min-w-0 md:flex-1 md:border-t-0 md:border-l"
+            className={cx(
+              'border-t border-line',
+              beside && 'md:min-w-0 md:flex-1 md:border-t-0 md:border-l'
+            )}
           />
         )}
       </div>
@@ -495,6 +521,8 @@ function WidgetFrame({
         <TableViewBody
           view={view}
           size={widget.size}
+          phone={isPhone}
+          picked={widget.columns}
           title={title}
           inert={inertTitle}
           paging={{
@@ -503,7 +531,13 @@ function WidgetFrame({
           }}
         />
       ) : widget.view === 'chart' ? (
-        <ChartBody view={view} size={widget.size} title={title} phone={isPhone} />
+        <ChartBody
+          view={view}
+          size={widget.size}
+          picked={widget.columns}
+          title={title}
+          phone={isPhone}
+        />
       ) : (
         <NumberBody model={view.number} />
       );
@@ -624,5 +658,5 @@ function WidgetFrame({
       )}
     </section>
   );
-  return menu ? menu(card, view.to) : card;
+  return menu ? menu(card, { to: view.to, table: shownTable(widget, view, isPhone) }) : card;
 }

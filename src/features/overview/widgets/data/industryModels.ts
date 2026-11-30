@@ -1,4 +1,5 @@
 import type { DeadlineSeverity } from '@/engine/character/severity';
+import type { IndustryJob } from '@/esi/endpoints';
 import {
   activityI18nKey,
   isJobDone,
@@ -11,20 +12,22 @@ import { highlightHref } from '@/lib/highlightParam';
 import { jobSeverity, industrySeverity } from '../../data/boardSeverity';
 import { industrySummary } from '../../data/boardSummary';
 import type { IndustryBoardData, IndustryCharacterSlots } from '../../data/boardData';
-import {
-  aggregateJobSlotSummary,
-  JOB_SLOT_CATEGORIES,
-  type JobSlotCategory,
-} from '@/engine/industry/jobSlots';
+import { aggregateJobSlotSummary, JOB_SLOT_CATEGORIES } from '@/engine/industry/jobSlots';
 import { ganttAxis } from '../charts/geometry';
-import type { ChartModel } from '../charts/types';
+import type { ChartModel, HBarsChartModel } from '../charts/types';
 import { blank, count, statusOf, UNKNOWN, type Builder } from './builderKit';
+import { shareCell } from './cellKit';
 import { hbarsFromRows } from './chartBuilders';
 import type { NumberSecondary, TableCell, TableColumn, TableModel, TableRowModel } from './types';
 import type { Translate } from '@/lib/translate';
-import { industryLaneCharts, type SlotRow } from './industryCharts';
+import {
+  industryJobCharts,
+  industryLaneCharts,
+  type SlotPools,
+  type SlotRow,
+} from './industryCharts';
 
-const C = 'overview.widgets.chart';
+const C = 'widgetCharts.common';
 
 export function elapsedShare(startMs: number, endMs: number, now: number): number | null {
   const span = endMs - startMs;
@@ -50,7 +53,7 @@ function shortLocation(name: string | undefined): string | undefined {
 }
 
 const jobSubject =
-  (data: IndustryBoardData, t: Translate) => (job: IndustryBoardData['jobs'][number]) =>
+  (data: IndustryBoardData, t: Translate) => (job: Pick<IndustryJob, 'job_id' | 'runs'>) =>
     t('overview.board.jobSubject', {
       name: data.productNames.get(job.job_id) ?? t('overview.board.unknownProduct'),
       count: job.runs,
@@ -89,9 +92,7 @@ function jobFacts(
 }
 
 const percent = (share: number | null): TableCell =>
-  share === null ? UNKNOWN : { text: `${Math.round(share * 100)}%`, bar: share };
-
-type SlotPools = Record<JobSlotCategory, { open: number; max: number }>;
+  share === null ? UNKNOWN : shareCell(share, 1);
 
 function slotPools(row: IndustryCharacterSlots, now: number): SlotPools {
   const summary = aggregateJobSlotSummary([row], now);
@@ -103,19 +104,22 @@ function slotPools(row: IndustryCharacterSlots, now: number): SlotPools {
   return pools;
 }
 
-interface PooledSlotRow extends SlotRow {
-  pools: SlotPools;
-}
-
-function slotsTable(t: Translate, rows: readonly PooledSlotRow[]): TableModel {
+function slotsTable(t: Translate, rows: readonly SlotRow[]): TableModel {
   const W = 'overview.widgets.industry';
   return {
     columns: [
-      { key: 'character', label: t(`${W}.col.character`), nameFloor: true },
-      { key: 'mfg', label: t(`${W}.col.manufacturing`), align: 'end', priority: 1 },
-      { key: 'sci', label: t(`${W}.col.science`), align: 'end', priority: 2 },
-      { key: 'react', label: t(`${W}.col.reactions`), align: 'end', priority: 3 },
+      { key: 'character', label: t(`${W}.col.character`), nameFloor: true, minWidth: 112 },
+      {
+        key: 'mfg',
+        label: t(`${W}.col.manufacturing`),
+        align: 'end',
+        priority: 1,
+        minWidth: 120,
+      },
+      { key: 'sci', label: t(`${W}.col.science`), align: 'end', priority: 2, minWidth: 80 },
+      { key: 'react', label: t(`${W}.col.reactions`), align: 'end', priority: 3, minWidth: 96 },
     ],
+    fitWidth: true,
     rows: rows.map(({ row, pools }) => ({
       key: String(row.characterId),
       cells: [
@@ -127,7 +131,7 @@ function slotsTable(t: Translate, rows: readonly PooledSlotRow[]): TableModel {
   };
 }
 
-function slotsChart(t: Translate, rows: readonly PooledSlotRow[]): ChartModel | undefined {
+function slotsChart(t: Translate, rows: readonly SlotRow[]): ChartModel | undefined {
   return (
     hbarsFromRows(
       t,
@@ -149,7 +153,7 @@ export const industry: Builder = (feeds, { t, now, zone, activeCharacterId, scop
   if (!data) return blank(to, statusOf(feed));
   const everyone = scopeAll || activeCharacterId === null;
   const jobs = everyone ? (data.allJobs ?? data.jobs) : data.jobs;
-  const slotRows: PooledSlotRow[] = (data.slots ?? [])
+  const slotRows: SlotRow[] = (data.slots ?? [])
     .filter((row) => everyone || row.characterId === activeCharacterId)
     .map((row) => {
       const pools = slotPools(row, now);
@@ -169,10 +173,12 @@ export const industry: Builder = (feeds, { t, now, zone, activeCharacterId, scop
           }),
         ]
       : undefined;
-  const slotView = everyone && slotRows.length > 0;
+  const slotView = everyone && slotRows.length > 1;
   const summary = summarizeJobs(jobs, now);
   const running = sortJobsBySoonest(jobs.filter((job) => !isJobDone(job, now)));
   const facts = jobFacts(data, jobs, t, now);
+  const bars = jobBars(t, facts);
+  const jobLabel = jobSubject(data, t);
   const showLocation = facts.some((job) => job.location !== undefined);
 
   const columns: TableColumn[] = [
@@ -184,7 +190,12 @@ export const industry: Builder = (feeds, { t, now, zone, activeCharacterId, scop
       align: 'end',
       priority: 2,
     },
-    { key: 'activity', label: t('overview.widgets.industry.col.activity'), priority: 3 },
+    {
+      key: 'activity',
+      label: t('overview.widgets.industry.col.activity'),
+      priority: 3,
+      capped: true,
+    },
   ];
   if (showLocation) {
     columns.push({
@@ -242,19 +253,18 @@ export const industry: Builder = (feeds, { t, now, zone, activeCharacterId, scop
       ? []
       : [{ at: nextJobMs, note: t('overview.board.nextJob'), severity: 'watch', to }],
     summary: industrySummary(t, { ...data, jobs }, now),
-    chart: slotView ? slotsChart(t, slotRows) : industryChart(t, facts, now),
+    chart: slotView ? slotsChart(t, slotRows) : industryChart(t, facts, now, bars),
     charts: slotView
-      ? industryLaneCharts({ t, now, zone, rows: slotRows, jobs, jobLabel: jobSubject(data, t) })
-      : undefined,
+      ? industryLaneCharts({ t, now, zone, rows: slotRows, jobs, jobLabel })
+      : industryJobCharts({ t, now, zone, jobs, jobLabel, pools: slotRows[0]?.pools, bars }),
   };
 };
 
-function industryChart(
+export function jobBars(
   t: Translate,
-  facts: readonly JobFacts[],
-  now: number
-): ChartModel | undefined {
-  const fallback = hbarsFromRows(
+  facts: readonly Pick<JobFacts, 'key' | 'label' | 'progress' | 'when' | 'done'>[]
+): HBarsChartModel | null {
+  return hbarsFromRows(
     t,
     facts.map((job) => ({
       key: job.key,
@@ -266,6 +276,14 @@ function industryChart(
     })),
     t(`${C}.industry.note`)
   );
+}
+
+function industryChart(
+  t: Translate,
+  facts: readonly JobFacts[],
+  now: number,
+  fallback: HBarsChartModel | null
+): ChartModel | undefined {
   if (!fallback) return undefined;
   const axis = ganttAxis(facts, now);
   const rows = facts.map((job) => ({

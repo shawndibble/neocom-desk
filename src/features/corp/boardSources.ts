@@ -9,6 +9,9 @@ import type {
   BoardStructureSource,
 } from '@/engine/corp/board';
 import { parseInstant } from '@/engine/esiInstant';
+import i18n from '@/i18n';
+
+export const moonName = (id: number) => i18n.t('overview.board.moonFallback', { id });
 
 export function structureName(structure: Pick<CorporationStructure, 'name' | 'structure_id'>) {
   return structure.name ?? `#${structure.structure_id}`;
@@ -46,11 +49,13 @@ export function toBoardExtractions(
     const chunkArrivalMs = parseInstant(extraction.chunk_arrival_time);
     const naturalDecayMs = parseInstant(extraction.natural_decay_time);
     if (chunkArrivalMs === null || naturalDecayMs === null) continue;
+    const extractionStartMs = parseInstant(extraction.extraction_start_time);
     sources.push({
       structureId: extraction.structure_id,
-      subject: structureNames.get(extraction.structure_id) ?? `Moon ${extraction.moon_id}`,
+      subject: structureNames.get(extraction.structure_id) ?? moonName(extraction.moon_id),
       chunkArrivalMs,
       naturalDecayMs,
+      ...(extractionStartMs === null ? {} : { extractionStartMs }),
     });
   }
   return sources;

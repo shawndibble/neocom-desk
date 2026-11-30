@@ -31,7 +31,7 @@ function setup({ to = '/mail', editing = false }: { to?: string | null; editing?
           widget={widget}
           editing={editing}
           previewView={view}
-          menu={(card, target) => (
+          menu={(card, { to: target }) => (
             <WidgetMenu widget={widget} to={target}>
               {card}
             </WidgetMenu>

@@ -25,6 +25,9 @@ import {
   priceAlertsSummary,
   stockBoardSummary,
 } from '../../data/boardSummary';
+import { besideTable } from '../tableModel';
+import { miningTaxCharts } from './miningTaxCharts';
+import { stockCharts } from './stockCharts';
 import type { MailBoardData, MiningTaxBoardData, PriceAlertsBoardData } from '../../data/boardData';
 import {
   blank,
@@ -35,14 +38,32 @@ import {
   UNKNOWN,
   ageText,
   byShow,
+  sizeLadder,
   type Builder,
-  type KindDef,
 } from './builderKit';
+import { shareText } from '@/lib/share';
 import { hbarsFromRows, walletArea } from './chartBuilders';
 import { walletFlow } from './kindModels';
-import { getKind } from '../kinds';
+import {
+  balanceBridge,
+  flowLadder,
+  flowSummary,
+  flowWindow,
+  groupFlowTables,
+  groupTable,
+  netBars,
+} from './moneyCharts';
+import { journalRefTypeBreakdown } from '@/features/character/walletJournalFilter';
+import type { WalletJournalEntry } from '@/esi/endpoints';
 import { dailyBalanceSeries } from './chartSeries';
-import { contractsTable, mailTable } from './characterTables';
+import {
+  contractName,
+  contractStatus,
+  contractTone,
+  contractsTable,
+  mailTable,
+} from './characterTables';
+import { contractsCharts } from './contractsCharts';
 import {
   balanceChange,
   journalTable,
@@ -51,33 +72,68 @@ import {
   stockChart,
   stockTable,
 } from './moneyModels';
-import { ordersListed, ordersStateChart, ordersTable } from './ordersModels';
-import type { Feeds, ListRow, NumberModel, NumberSecondary } from './types';
+import { ordersCharts } from './ordersCharts';
+import { priceWatchCharts } from './priceWatchCharts';
+import { ordersListed, ordersTable } from './ordersModels';
+import type {
+  BuildContext,
+  FeedState,
+  KindView,
+  ListRow,
+  NumberModel,
+  NumberSecondary,
+  TableModel,
+} from './types';
 import type { Translate } from '@/lib/translate';
 import { utcDay } from '@/engine/localDay';
 
 export const CONTRACTS_HREF = '/contracts/history';
 
-function walletSeries(feeds: Feeds, now: number, range: number, balance: number | null) {
-  const journal = feeds.journal?.data?.result?.data;
-  if (!journal || balance === null) return null;
-  return dailyBalanceSeries(dailyWalletFromJournal(journal), utcDay(now), range);
+interface WalletRead {
+  balance: number | null;
+  fetchedAt: Date | null;
+  fromCache: boolean;
+  needsReauth: boolean;
 }
 
-const wallet: Builder = (feeds, { t, now, range }) => {
-  const feed = feeds.wallet;
-  const data = feed?.data ?? null;
-  if (!data) return blank('/wallet', statusOf(feed));
-  const balance = data.result?.data ?? null;
-  const series = walletSeries(feeds, now, range, balance);
-  const journal = feeds.journal?.data?.result?.data;
+function balanceLadder(
+  t: Translate,
+  journal: readonly WalletJournalEntry[] | undefined,
+  now: number,
+  range: number,
+  balance: number | null = null
+): Pick<KindView, 'charts' | 'tables' | 'besideTables' | 'belowTables'> {
+  if (!journal) return {};
+  const window = flowWindow(t, journal, now, range);
+  const bars = netBars(window, flowSummary(t, journalRefTypeBreakdown(window.entries), range));
+  const bridge = balance === null ? null : balanceBridge(window.entries, balance);
+  const groups = groupTable(window, bridge);
+  return {
+    charts: sizeLadder({ M: bars, ...flowLadder(window, bridge) }),
+    ...(groups.rows.length > 0 && { tables: { L: groups, F: groups } }),
+    ...groupFlowTables(window),
+  };
+}
+
+function walletView(
+  { t, now, range }: BuildContext,
+  feed: FeedState<unknown> | undefined,
+  read: WalletRead,
+  journal: readonly WalletJournalEntry[] | undefined
+): KindView {
+  const { balance } = read;
+  const journalRows = balance !== null && journal ? journalTable(t, journal, now) : undefined;
+  const series =
+    journal && balance !== null
+      ? dailyBalanceSeries(dailyWalletFromJournal(journal), utcDay(now), range)
+      : null;
   return {
     ...blank(
       '/wallet',
-      statusOf(feed, { needsPermission: data.needsReauth, hasStaleData: balance !== null })
+      statusOf(feed, { needsPermission: read.needsReauth, hasStaleData: balance !== null })
     ),
-    fetchedAt: data.result?.fetchedAt ?? null,
-    fromCache: data.result?.fromCache ?? false,
+    fetchedAt: read.fetchedAt,
+    fromCache: read.fromCache,
     number:
       balance === null
         ? NEUTRAL_NUMBER
@@ -89,13 +145,33 @@ const wallet: Builder = (feeds, { t, now, range }) => {
             tone: 'clear',
           },
     rows: [],
-    table: balance !== null && journal ? journalTable(t, journal, now) : undefined,
+    table: journalRows,
+    besideTables: journalRows && { L: journalRows, F: journalRows },
     summary: balance === null ? UNKNOWN : `${formatIsk(balance, 2)} ${t('overview.isk')}`,
-    chart: series ? (walletArea(t, series, formatIskCompact) ?? undefined) : undefined,
+    chart: (series && walletArea(t, series, formatIskCompact)) ?? undefined,
+    ...(balance === null ? {} : balanceLadder(t, journal, now, range, balance)),
   };
+}
+
+const wallet: Builder = (feeds, ctx) => {
+  const feed = feeds.wallet;
+  const data = feed?.data ?? null;
+  if (!data) return blank('/wallet', statusOf(feed));
+  return walletView(
+    ctx,
+    feed,
+    {
+      balance: data.result?.data ?? null,
+      fetchedAt: data.result?.fetchedAt ?? null,
+      fromCache: data.result?.fromCache ?? false,
+      needsReauth: data.needsReauth,
+    },
+    feeds.journal?.data?.result?.data
+  );
 };
 
-const walletAcross: Builder = (feeds, { t }) => {
+const walletAcross: Builder = (feeds, ctx) => {
+  const { t, now, range } = ctx;
   const feed = feeds.walletAll;
   const data = feed?.data ?? null;
   if (!data) return blank('/wallet', statusOf(feed));
@@ -103,8 +179,60 @@ const walletAcross: Builder = (feeds, { t }) => {
   const read = data.characters.filter((c) => c.balance !== null);
   const total = read.reduce((sum, c) => sum + (c.balance ?? 0), 0);
   const lapsed = data.characters.length - read.length + data.skippedCount;
+  const missing = lapsed > 0 ? [t(`${K}.across.missing`, { count: lapsed })] : undefined;
+  const journal = feeds.journalAll?.data?.result?.data;
+  const [only] = data.characters;
+  if (only && data.characters.length === 1 && data.skippedCount === 0) {
+    const single = walletView(
+      ctx,
+      feed,
+      {
+        balance: only.balance,
+        fetchedAt: only.fetchedAt === null ? null : new Date(only.fetchedAt),
+        fromCache: only.fromCache,
+        needsReauth: only.needsReauth,
+      },
+      journal
+    );
+    return { ...single, number: { ...single.number, notes: missing } };
+  }
   const times = read.flatMap((c) => (c.fetchedAt === null ? [] : [c.fetchedAt]));
   const rows = [...read].sort((a, b) => (b.balance ?? 0) - (a.balance ?? 0));
+  const holding = rows.filter((c) => (c.balance ?? 0) > 0);
+  const breakdown =
+    total > 0 && holding.length > 1
+      ? hbarsFromRows(
+          t,
+          holding.map((c) => {
+            const share = (c.balance ?? 0) / total;
+            return {
+              key: String(c.characterId),
+              label: c.name,
+              value: c.balance ?? 0,
+              share,
+              text: shareText(c.balance ?? 0, total),
+            };
+          }),
+          t(`${K}.across.chartNote`)
+        )
+      : null;
+  const ladder = balanceLadder(t, journal, now, range);
+  const balances: TableModel = {
+    columns: [
+      { key: 'character', label: t(`${K}.across.col.character`), priority: 0 },
+      { key: 'balance', label: t(`${K}.col.balance`), align: 'end', priority: 1 },
+      { key: 'share', label: t(`${K}.across.col.share`), align: 'end', priority: 2 },
+    ],
+    rows: rows.map((c) => ({
+      key: String(c.characterId),
+      to: '/wallet',
+      cells: [
+        c.name,
+        { text: formatIskCompact(c.balance ?? 0), iskAmount: c.balance ?? 0 },
+        total > 0 ? shareText(c.balance ?? 0, total) : UNKNOWN,
+      ],
+    })),
+  };
   return {
     ...blank(
       '/wallet',
@@ -121,7 +249,7 @@ const walletAcross: Builder = (feeds, { t }) => {
       iskAmount: total,
       unit: t('overview.isk'),
       secondary: { text: t(`${K}.across.characters`, { count: read.length }) },
-      notes: lapsed > 0 ? [t(`${K}.across.missing`, { count: lapsed })] : undefined,
+      notes: missing,
       tone: 'clear',
     },
     rows: rows.map((c) => ({
@@ -131,42 +259,13 @@ const walletAcross: Builder = (feeds, { t }) => {
       iskAmount: c.balance ?? 0,
       tone: 'clear',
     })),
-    table: {
-      columns: [
-        { key: 'character', label: t(`${K}.across.col.character`), priority: 0 },
-        { key: 'balance', label: t(`${K}.col.balance`), align: 'end', priority: 1 },
-        { key: 'share', label: t(`${K}.across.col.share`), align: 'end', priority: 2 },
-      ],
-      rows: rows.map((c) => ({
-        key: String(c.characterId),
-        to: '/wallet',
-        cells: [
-          c.name,
-          { text: formatIskCompact(c.balance ?? 0), iskAmount: c.balance ?? 0 },
-          total > 0 ? `${Math.round(((c.balance ?? 0) / total) * 100)}%` : UNKNOWN,
-        ],
-      })),
-    },
+    table: balances,
     summary: t(`${K}.across.summary`, { isk: formatIskCompact(total), count: read.length }),
-    chart:
-      total > 0
-        ? (hbarsFromRows(
-            t,
-            rows
-              .filter((c) => (c.balance ?? 0) > 0)
-              .map((c) => {
-                const share = (c.balance ?? 0) / total;
-                return {
-                  key: String(c.characterId),
-                  label: c.name,
-                  value: c.balance ?? 0,
-                  share,
-                  text: `${Math.round(share * 100)}%`,
-                };
-              }),
-            t(`${K}.across.chartNote`)
-          ) ?? undefined)
-        : undefined,
+    chart: breakdown ?? undefined,
+    charts: breakdown ? sizeLadder({ L: ladder.charts?.L, F: ladder.charts?.F }) : ladder.charts,
+    tables: ladder.tables,
+    besideTables: ladder.besideTables ?? { L: balances, F: balances },
+    belowTables: ladder.belowTables,
   };
 };
 
@@ -251,6 +350,13 @@ const orders: Builder = (feeds, { t, now, activeCharacterId, scopeAll }) => {
   const unchecked = notCheckedCount(rows);
   const severity = ordersSeverity(rows, needsReauth);
   const needFix = needsAttentionCount(rows);
+  const table = ordersTable(
+    t,
+    rows,
+    now,
+    maxOrders !== null ? { used: rows.length, total: maxOrders } : null
+  );
+  const charts = ordersCharts(t, rows, table);
   return {
     ...blank(
       to,
@@ -284,18 +390,13 @@ const orders: Builder = (feeds, { t, now, activeCharacterId, scopeAll }) => {
           : undefined,
     },
     rows: [],
-    table: ordersTable(
-      t,
-      rows,
-      now,
-      maxOrders !== null ? { used: rows.length, total: maxOrders } : null
-    ),
+    table,
     summary: ordersSummary(t, rows, needsReauth),
-    chart: ordersStateChart(t, rows) ?? undefined,
+    ...charts,
   };
 };
 
-const contracts: Builder = (feeds, { t, now }) => {
+const contracts: Builder = (feeds, { t, now, zone }) => {
   const feed = feeds.contracts;
   const data = feed?.data ?? null;
   const to = CONTRACTS_HREF;
@@ -366,6 +467,7 @@ const contracts: Builder = (feeds, { t, now }) => {
         secondary: noClockSecondary(),
         tone,
       };
+  const table = contractsTable(t, summary.rows, data.routes, now);
   return {
     ...blank(
       to,
@@ -374,7 +476,22 @@ const contracts: Builder = (feeds, { t, now }) => {
     fetchedAt: data.fetchedAt,
     number,
     rows: list,
-    table: contractsTable(t, summary.rows, data.routes, now),
+    table,
+    belowTables: { F: besideTable(table, { omit: ['expires', 'status'] }) },
+    charts: contractsCharts({
+      t,
+      now,
+      zone,
+      rows: summary.rows.map((row) => ({
+        key: String(row.contractId),
+        name: contractName(t, row, data.routes),
+        status: contractStatus(t, row),
+        atMs: row.atMs,
+        ...(row.startMs === undefined ? {} : { startMs: row.startMs }),
+        overdue: row.overdue,
+        tone: contractTone(row, now),
+      })),
+    }),
     deadlines:
       soonest && note !== null
         ? [
@@ -427,6 +544,7 @@ const miningTax: Builder = (feeds, { t, activeCharacterId }) => {
     },
     rows: [],
     table: data.payees ? miningTaxTable(t, data.payees, data.unassignedCount) : undefined,
+    charts: data.payees ? miningTaxCharts(t, data.payees) : undefined,
     summary: miningTaxSummary(t, data),
   };
 };
@@ -466,6 +584,7 @@ const stock: Builder = (feeds, { t }) => {
     table: stockTable(t, board.markets),
     summary: stockBoardSummary(t, board),
     chart: stockChart(t, board.markets) ?? undefined,
+    ...stockCharts(t, board.markets),
   };
 };
 
@@ -491,6 +610,8 @@ const priceWatch: Builder = (feeds, { t }) => {
   const to = '/market';
   if (!data) return blank(to, statusOf(feed));
   const crossed = data.alerts.filter((alert) => alert.crossed).length;
+  const table = priceWatchTable(t, data.alerts);
+  const beside = besideTable(table, { omit: ['gap'], fitWidth: true });
   return {
     ...blank(to, statusOf(feed, { isEmpty: data.alerts.length === 0 })),
     number: {
@@ -500,45 +621,26 @@ const priceWatch: Builder = (feeds, { t }) => {
       tone: priceAlertsSeverity(data) ?? 'clear',
     },
     rows: [],
-    table: priceWatchTable(t, data.alerts),
+    table,
+    besideTables: { L: beside, F: beside },
     summary: priceAlertsSummary(t, data),
+    ...priceWatchCharts(t, data.alerts),
   };
 };
 
-export const ACCOUNT_DEFS: Readonly<Record<string, KindDef>> = {
-  wallet: {
-    feeds: ['wallet', 'journal'],
-    allFeeds: ['walletAll', 'journalAll'],
-    scope: 'account',
-    bySettings: ({ show }) => ({
-      feeds: ['wallet', 'journal'],
-      allFeeds: show === 'flow' ? ['journalAll'] : ['walletAll'],
-      scope: 'account',
-      endpoints: getKind('wallet')?.endpoints ?? [],
-    }),
-    build: (feeds, ctx) =>
-      byShow(
-        ctx.scopeAll
-          ? { balance: walletAcross, flow: walletFlowAcross }
-          : { balance: wallet, flow: walletFlow },
-        ctx.scopeAll ? walletAcross : wallet
-      )(feeds, ctx),
-  },
-  mail: {
-    feeds: ['mail'],
-    allFeeds: ['mailAll'],
-    scope: 'account',
-    build: (feeds, ctx) => mail(ctx.scopeAll ? { ...feeds, mail: feeds.mailAll } : feeds, ctx),
-  },
-  orders: { feeds: ['orders', 'skills'], scope: 'account', build: orders },
-  contracts: {
-    feeds: ['contracts'],
-    allFeeds: ['contractsAll'],
-    scope: 'account',
-    build: (feeds, ctx) =>
-      contracts(ctx.scopeAll ? { ...feeds, contracts: feeds.contractsAll } : feeds, ctx),
-  },
-  miningTax: { feeds: ['mining'], scope: 'account', build: miningTax },
-  stock: { feeds: ['stock'], scope: 'account', build: stock },
-  priceWatch: { feeds: ['priceAlerts'], scope: 'account', build: priceWatch },
-};
+export const ACCOUNT_BUILDERS = {
+  wallet: (feeds, ctx) =>
+    byShow(
+      ctx.scopeAll
+        ? { balance: walletAcross, flow: walletFlowAcross }
+        : { balance: wallet, flow: walletFlow },
+      ctx.scopeAll ? walletAcross : wallet
+    )(feeds, ctx),
+  mail: (feeds, ctx) => mail(ctx.scopeAll ? { ...feeds, mail: feeds.mailAll } : feeds, ctx),
+  orders,
+  contracts: (feeds, ctx) =>
+    contracts(ctx.scopeAll ? { ...feeds, contracts: feeds.contractsAll } : feeds, ctx),
+  miningTax,
+  stock,
+  priceWatch,
+} satisfies Readonly<Record<string, Builder>>;

@@ -1,5 +1,11 @@
 import { rankMarkets } from '@/engine/stockTargets/markets';
-import { buildStockRows, summarizeStock, type StockSummary } from '@/engine/stockTargets/stockRows';
+import {
+  buildStockRows,
+  summarizeStock,
+  type StockRow,
+  type StockStatus,
+  type StockSummary,
+} from '@/engine/stockTargets/stockRows';
 import type { DeadlineSeverity } from '@/engine/character/severity';
 import { loadHubFor } from '@/features/market/hub';
 import { DEFAULT_TRADE_HUB, getTradeHub } from '@/market/hubs';
@@ -7,11 +13,34 @@ import { getHubPrices } from '@/market/prices';
 import { useStockLists } from './stockListsStore';
 import { loadStockAlertEntries } from './stockTargetsData';
 
+export interface StockBoardItem {
+  typeId: number;
+  name: string;
+  target: number;
+  listed: number;
+  fromHangar: number;
+  fromJobs: number;
+  toSource: number;
+  status: StockStatus;
+}
+
 export interface StockBoardMarket {
   listId: string;
   name: string;
   summary: StockSummary;
+  items?: StockBoardItem[];
 }
+
+const boardItem = (row: StockRow, name: string): StockBoardItem => ({
+  typeId: row.typeId,
+  name,
+  target: row.target,
+  listed: row.listed,
+  fromHangar: row.fromHangar,
+  fromJobs: row.fromJobs,
+  toSource: row.toSource,
+  status: row.status,
+});
 
 export interface StockBoardData {
   markets: StockBoardMarket[];
@@ -31,24 +60,29 @@ export async function loadStockBoard(): Promise<StockBoardData | null> {
   ]);
   const counted = entries.every((entry) => entry.listed !== null);
   const markets = lists.map((list) => {
+    const listEntries = entries.filter((entry) => entry.listId === list.id);
+    const names = new Map(listEntries.map((entry) => [entry.typeId, entry.name]));
     const rows = counted
       ? buildStockRows(
-          entries
-            .filter((entry) => entry.listId === list.id)
-            .map((entry) => ({
-              typeId: entry.typeId,
-              target: entry.target,
-              listed: entry.listed ?? 0,
-              inHangar: entry.inHangar,
-              inJobs: entry.inJobs,
-              price: prices.get(entry.typeId)?.sellMin ?? null,
-            }))
+          listEntries.map((entry) => ({
+            typeId: entry.typeId,
+            target: entry.target,
+            listed: entry.listed ?? 0,
+            inHangar: entry.inHangar,
+            inJobs: entry.inJobs,
+            price: prices.get(entry.typeId)?.sellMin ?? null,
+          }))
         )
       : [];
-    return { listId: list.id, name: list.name, summary: summarizeStock(rows) };
+    return {
+      listId: list.id,
+      name: list.name,
+      summary: summarizeStock(rows),
+      items: rows.map((row) => boardItem(row, names.get(row.typeId) ?? `#${row.typeId}`)),
+    };
   });
   const ranked = rankMarkets(markets.map((market) => ({ ...market, ...market.summary }))).map(
-    ({ listId, name, summary }) => ({ listId, name, summary })
+    ({ listId, name, summary, items }) => ({ listId, name, summary, items })
   );
   return {
     markets: ranked,

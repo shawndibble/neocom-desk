@@ -197,37 +197,46 @@ export function calendarTable(t: Translate, rows: readonly CalendarTableRow[]): 
 const isk = (amount: number | null): TableCell =>
   amount === null || amount <= 0 ? UNKNOWN : { text: formatIskCompact(amount), iskAmount: amount };
 
+export type ContractRoutes = Readonly<Record<number, readonly [string, string]>> | undefined;
+
+export function contractName(t: Translate, item: ContractTableRow, routes: ContractRoutes): string {
+  const route = routes?.[item.contractId];
+  if (item.kind !== 'courier') return item.title ?? t(`${W}.contracts.listing`);
+  return route
+    ? `${shortPlaceName(route[0])} → ${shortPlaceName(route[1])}`
+    : (item.title ?? t(`${W}.contracts.courier`));
+}
+
+export function contractStatus(t: Translate, item: ContractTableRow): string {
+  if (item.state === 'outstanding') return t(`${W}.contracts.statusOutstanding`);
+  return t(`${W}.contracts.${item.overdue ? 'statusOverdue' : 'statusTransit'}`);
+}
+
+export function contractTone(item: ContractTableRow, now: number): DeadlineSeverity {
+  if (item.overdue) return 'critical';
+  return item.state === 'in_progress' && item.atMs - now <= DAY_MS ? 'warning' : 'clear';
+}
+
 export function contractsTable(
   t: Translate,
   items: readonly ContractTableRow[],
-  routes: Readonly<Record<number, readonly [string, string]>> | undefined,
+  routes: ContractRoutes,
   now: number
 ): TableModel {
   const rows: TableRowModel[] = items.map((item) => {
-    const route = routes?.[item.contractId];
     const courier = item.kind === 'courier';
-    const name = courier
-      ? route
-        ? `${shortPlaceName(route[0])} → ${shortPlaceName(route[1])}`
-        : (item.title ?? t(`${W}.contracts.courier`))
-      : (item.title ?? t(`${W}.contracts.listing`));
+    const name = contractName(t, item, routes);
     const left = item.atMs - now;
     return {
       key: String(item.contractId),
       cells: [
         name,
         item.overdue ? t(`${W}.contracts.overdue`) : formatCountdown(left / 1000),
-        item.state === 'outstanding'
-          ? t(`${W}.contracts.statusOutstanding`)
-          : t(`${W}.contracts.${item.overdue ? 'statusOverdue' : 'statusTransit'}`),
+        contractStatus(t, item),
         isk(courier ? item.reward : item.price),
         isk(courier ? item.collateral : null),
       ],
-      tone: item.overdue
-        ? 'critical'
-        : item.state === 'in_progress' && left <= DAY_MS
-          ? 'warning'
-          : 'clear',
+      tone: contractTone(item, now),
       to: openHref(CONTRACTS_PATH, item.contractId),
     };
   });
@@ -325,6 +334,11 @@ export function clonesTable(t: Translate, rows: readonly CloneTableRow[]): Table
 
 const SECURITY_TONE = { highsec: 'good', lowsec: 'caution', nullsec: 'bad' } as const;
 
+export const securityCell = (security: number): TableCell => ({
+  text: fixed1(shownSecurity(security)),
+  tone: SECURITY_TONE[securityBand(security)],
+});
+
 export function locationTable(
   t: Translate,
   input: { system: string; security: number | null; ship: string | null }
@@ -335,13 +349,7 @@ export function locationTable(
   if (input.security !== null) {
     rows.push({
       key: 'security',
-      cells: [
-        t(`${D}.location.securityLabel`),
-        {
-          text: fixed1(shownSecurity(input.security)),
-          tone: SECURITY_TONE[securityBand(input.security)],
-        },
-      ],
+      cells: [t(`${D}.location.securityLabel`), securityCell(input.security)],
     });
   }
   rows.push({ key: 'ship', cells: [t(`${D}.location.ship`), input.ship ?? UNKNOWN] });

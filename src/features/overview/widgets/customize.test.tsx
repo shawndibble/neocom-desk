@@ -245,6 +245,34 @@ describe('Widget menu', () => {
     expect(screen.queryByRole('menuitemradio', { name: '90d' })).toBeNull();
   });
 
+  it('offers the Calendar a Range of 7d, 30d or All, on 7d for a widget stored without one', async () => {
+    const board: OverviewLayout = {
+      version: 1,
+      widgets: [w('c', 'comingUp', { view: 'chart', size: 'L' })],
+    };
+    const { user, seen } = setup({ initial: board });
+    await user.click(screen.getByRole('button', { name: /^Settings for / }));
+    expect(screen.getByRole('menuitemradio', { name: '7d' })).toBeChecked();
+    expect(screen.getByRole('menuitemradio', { name: '30d' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitemradio', { name: '90d' })).toBeNull();
+    await user.click(screen.getByRole('menuitemradio', { name: 'All' }));
+    expect(seen.current.widgets[0].range).toBe('all');
+  });
+
+  it('offers the Calendar its Range only on the Chart view, the only view it cuts', async () => {
+    const board: OverviewLayout = {
+      version: 1,
+      widgets: [w('c', 'comingUp', { view: 'table', size: 'L' })],
+    };
+    const { user } = setup({ initial: board });
+    await user.click(screen.getByRole('button', { name: /^Settings for / }));
+    expect(screen.queryByRole('menuitemradio', { name: '7d' })).toBeNull();
+    await user.click(screen.getByRole('menuitemradio', { name: 'Chart' }));
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: /^Settings for / }));
+    expect(screen.getByRole('menuitemradio', { name: '7d' })).toBeChecked();
+  });
+
   it('offers Show to Structures and stores Problems only', async () => {
     const fleet: OverviewLayout = {
       version: 1,
@@ -325,8 +353,8 @@ describe('Widget menu', () => {
   });
 
   it('disables All characters for a kind that reads the header Character only, with the reason', async () => {
-    const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'Settings for Training' }));
+    const { user } = setup({ initial: { version: 1, widgets: [w('a', 'sp')] } });
+    await user.click(screen.getByRole('button', { name: 'Settings for Skill points' }));
     expect(screen.getByRole('menuitemradio', { name: 'All characters' })).toHaveAttribute(
       'aria-disabled',
       'true'

@@ -10,6 +10,7 @@ import type { RouteKillSystem } from '@/engine/route/routeKillTrend';
 import type { RaidWindow } from '@/engine/corp/sovereignty';
 import { parseInstant } from '@/engine/esiInstant';
 import type { NetWorthSnapshotRow } from '@/engine/netWorth/snapshot';
+import { assetLocationNames, type NamedAssetLocation } from './assetLocationNames';
 import type { WalletJournalEntry, WalletTransaction } from '@/esi/endpoints';
 import type { CachedResult } from '@/esi/cache';
 import { summarizeProductionRun } from '@/features/industry/productionRunSummary';
@@ -22,6 +23,12 @@ import {
 } from '@/features/character/wallet';
 import type { SovRaidsWidgetData } from './sovRaidsLoader';
 import { DAY_MS } from '@/lib/age';
+import {
+  killmailEntries,
+  killmailNames,
+  type KillmailEntry,
+  type KillmailNames,
+} from './killmailFeed';
 
 export type { ClonesWidgetData } from '@/features/character/cloneVerdictLoad';
 export type { JumpTimersWidgetData } from '@/features/character/jumpTimers';
@@ -98,12 +105,16 @@ export interface NetWorthDay {
 
 export const NET_WORTH_HISTORY_DAYS = 365;
 
+export type NetWorthLocation = NamedAssetLocation;
+
 export interface NetWorthCharacter {
   characterId: number;
   day: string;
   layers: LayerValues;
   covered: boolean;
   history: NetWorthDay[];
+  locations?: NetWorthLocation[];
+  locationsAt?: number;
 }
 
 export interface NetWorthWidgetData {
@@ -128,10 +139,21 @@ export async function loadNetWorthWidget(): Promise<NetWorthWidgetData> {
     if (list) list.push(row);
     else byCharacter.set(row.characterId, [row]);
   }
+  const sortedByCharacter = [...byCharacter.entries()].map(
+    ([characterId, list]) =>
+      [characterId, list.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))] as const
+  );
+  const newest = await db.netWorthAssetLocations.bulkGet(
+    sortedByCharacter.map(([, list]) => list[list.length - 1]!.id)
+  );
+  const locatedById = new Map(
+    newest.flatMap((record) => (record && !record.unsplit ? [[record.id, record] as const] : []))
+  );
+  const names = await assetLocationNames([...locatedById.values()]);
   return {
-    characters: [...byCharacter.entries()].map(([characterId, list]) => {
-      const sorted = list.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+    characters: sortedByCharacter.map(([characterId, sorted]) => {
       const latest = sorted[sorted.length - 1]!;
+      const located = locatedById.get(latest.id);
       const since = new Date(Date.parse(latest.day) - (NET_WORTH_HISTORY_DAYS - 1) * DAY_MS)
         .toISOString()
         .slice(0, 10);
@@ -143,6 +165,13 @@ export async function loadNetWorthWidget(): Promise<NetWorthWidgetData> {
         history: sorted
           .filter((row) => row.day >= since)
           .map((row) => ({ day: row.day, layers: layerValues(row) })),
+        ...(located && {
+          locations: located.locations.map((place) => ({
+            ...place,
+            name: names.get(`${place.kind}:${place.id}`) ?? null,
+          })),
+          ...(located.recordedAt !== latest.updatedAt && { locationsAt: located.recordedAt }),
+        }),
       };
     }),
   };
@@ -214,6 +243,7 @@ export interface MiningYieldDay {
 export interface MiningYieldWidgetData {
   rows: MiningYieldDay[];
   typeNames: Map<number, string>;
+  characterNames: Map<number, string>;
   trackedIds: number[];
   reauthIds: number[];
   oldestSaved: string | null;
@@ -236,6 +266,7 @@ export async function loadMiningYieldWidget(): Promise<MiningYieldWidgetData> {
   return {
     rows,
     typeNames: snapshot.typeNames,
+    characterNames: new Map(snapshot.characters.map((c) => [c.characterId, c.characterName])),
     trackedIds: snapshot.characters.map((c) => c.characterId),
     reauthIds: snapshot.reauthCharacters.map((c) => c.characterId),
     oldestSaved: rows.reduce<string | null>(
@@ -519,10 +550,14 @@ export async function loadBelowMarketWidget(characterId: number): Promise<BelowM
   };
 }
 
+export interface RouteSafetySystem extends RouteKillSystem {
+  security?: number | null;
+}
+
 export interface RouteSafetyWidgetData {
   hasRoute: boolean;
   href: string | null;
-  systems: RouteKillSystem[];
+  systems: RouteSafetySystem[];
   raidable: RouteRaidableSkyhook[];
   fetchedAt: Date | null;
 }
@@ -561,6 +596,7 @@ export async function loadRouteSafetyWidget(): Promise<RouteSafetyWidgetData> {
   const systems = route.systems.map((systemId) => ({
     systemId,
     name: names?.get(systemId)?.name ?? `#${systemId}`,
+    security: names?.get(systemId)?.security ?? null,
     kills: kills.get(systemId) ?? null,
   }));
   if (systems.every((system) => system.kills === null)) {
@@ -594,27 +630,18 @@ export async function loadRouteSafetyWidget(): Promise<RouteSafetyWidgetData> {
   };
 }
 
-export interface KillsEntry {
+export interface KillsEntry extends KillmailEntry {
   characterId: number;
-  killmailId: number;
-  side: 'kill' | 'loss';
-  timeMs: number;
-  systemId: number | null;
-  shipTypeId: number | null;
-  value: number | null;
 }
 
-export interface KillsWidgetData {
+export interface KillsWidgetData extends KillmailNames {
   entries: KillsEntry[];
   reach: Record<number, number | null>;
   failedIds: number[];
   trackedIds: number[];
-  systemNames: Map<number, string>;
-  typeNames: Map<number, string>;
   fetchedAt: Date;
 }
 
-const KILLS_NAMED_ENTRIES = 40;
 const KILLS_FANOUT = 2;
 
 export async function loadKillsWidget(): Promise<KillsWidgetData> {
@@ -631,44 +658,18 @@ export async function loadKillsWidget(): Promise<KillsWidgetData> {
       return;
     }
     reach[characterId] = result.reachesBackTo;
-    for (const entry of result.entries) {
-      entries.push({
-        characterId,
-        killmailId: entry.killmailId,
-        side: entry.side,
-        timeMs: Date.parse(entry.detail?.time ?? ''),
-        systemId: entry.detail?.systemId ?? null,
-        shipTypeId: entry.detail?.victim.ship_type_id ?? null,
-        value: entry.value,
-      });
-    }
+    for (const entry of killmailEntries(result)) entries.push({ ...entry, characterId });
   });
   if (trackedIds.length > 0 && failedIds.length === trackedIds.length) {
     throw new Error('Kills and losses could not be read');
   }
   entries.sort((a, b) => b.timeMs - a.timeMs);
-  const named = entries.slice(0, KILLS_NAMED_ENTRIES);
-  const typeIds = [...new Set(named.flatMap((e) => (e.shipTypeId === null ? [] : [e.shipTypeId])))];
-  const [typeNames, systems] = await Promise.all([
-    typeIds.length === 0
-      ? new Map<number, string>()
-      : import('@/features/character/typeNames')
-          .then((m) => m.loadTypeNames(typeIds))
-          .catch(() => new Map<number, string>()),
-    import('@/sde/solarSystems').then((m) => m.loadSolarSystemsById()).catch(() => null),
-  ]);
-  const systemNames = new Map<number, string>();
-  for (const entry of named) {
-    const name = entry.systemId === null ? undefined : systems?.get(entry.systemId)?.name;
-    if (entry.systemId !== null && name !== undefined) systemNames.set(entry.systemId, name);
-  }
   return {
     entries,
     reach,
     failedIds,
     trackedIds,
-    systemNames,
-    typeNames,
+    ...(await killmailNames(entries)),
     fetchedAt: new Date(),
   };
 }

@@ -7,6 +7,9 @@ import { loadWalletBalanceWithStatus } from '@/features/character/wallet';
 import type { RouteSnapshotSignal } from '@/lib/useRouteSnapshot';
 import { loadStockBoard } from '@/features/stockTargets/stockBoard';
 import type { CharacterSkills, SkillQueueEntry } from '@/esi/endpoints';
+import { loadCharacterSkillQueueWithStatus } from '@/features/skills/data';
+import { fanOutAllCharacters } from '@/features/character/allCharactersFanOut';
+import { anyFromCache, oldestFetchedAt } from '@/features/assets/assetReads';
 
 export interface WalletPanelData {
   result: CachedResult<number> | null;
@@ -43,6 +46,47 @@ export async function loadSkillsQueuePanel(characterId: number): Promise<SkillsQ
     totalSp: corrected.totalSp,
     catalog,
     maxOrders: corrected.skillsResult ? maxMarketOrders(corrected.trained) : null,
+  };
+}
+
+export interface CharacterQueue {
+  characterId: number;
+  name: string;
+  queue: SkillQueueEntry[] | null;
+  needsReauth: boolean;
+}
+
+export interface TrainingAllData {
+  characters: CharacterQueue[];
+  skipped: number;
+  catalog: SkillCatalog;
+  fetchedAt: Date | null;
+  fromCache: boolean;
+}
+
+export async function loadTrainingAll(): Promise<TrainingAllData> {
+  const [fanOut, catalog] = await Promise.all([
+    fanOutAllCharacters({
+      scope: 'esi-skills.read_skillqueue.v1',
+      load: async ({ characterId, name }) => {
+        const { cached, needsReauth } = await loadCharacterSkillQueueWithStatus(characterId);
+        return cached || needsReauth ? { characterId, name, cached, needsReauth } : null;
+      },
+    }),
+    loadSkillCatalog(),
+  ]);
+  if (fanOut.entries.length === 0) throw new Error('No skill queue could be read');
+  return {
+    characters: fanOut.entries.map(({ characterId, name, cached, needsReauth }) => ({
+      characterId,
+      name,
+      queue: cached?.data ?? null,
+      needsReauth,
+    })),
+    skipped: fanOut.skipped.length,
+    catalog,
+    fetchedAt: oldestFetchedAt(fanOut.entries),
+    fromCache: anyFromCache(fanOut.entries),
   };
 }
 

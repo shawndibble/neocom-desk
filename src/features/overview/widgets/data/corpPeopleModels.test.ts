@@ -4,7 +4,8 @@ import type { ObservedRow } from '@/engine/corpTaxBook/types';
 import type { MemberActivity } from '@/engine/corp/members';
 import type { WidgetRange } from '../layout';
 import { corpInactive, corpMembers, corpMining } from './corpPeopleModels';
-import type { CorpMembersFeed, CorpMiningFeed } from './corpFeeds';
+import { CORP_DEFS } from './corpModels';
+import type { CorpMembersFeed, CorpMiningFeed, CorpMiningPricesFeed } from './corpFeeds';
 import type { BuildContext, FeedState, Feeds } from './types';
 
 const t = (key: string, options?: Record<string, unknown>) =>
@@ -119,6 +120,155 @@ describe('corpMembers', () => {
   });
 });
 
+describe('corpMembers per-size charts', () => {
+  const HOUR = 3_600_000;
+  const seen = (id: number, ago: number) => member(id, { logonMs: NOW - ago, logoffMs: null });
+  const roster = [
+    seen(1, 2 * HOUR),
+    seen(2, 3 * DAY_MS),
+    seen(3, 10 * DAY_MS),
+    seen(4, 45 * DAY_MS),
+    member(5),
+  ];
+  const charts = (members: MemberActivity[] = roster) =>
+    corpMembers(membersFeed({ members }), ctx()).charts!;
+
+  it('rings the members who logged in within 7 days out of every member at Small', () => {
+    const ring = charts().S;
+    if (ring?.kind !== 'ring') throw new Error('ring');
+    expect(ring.fraction).toBeCloseTo(2 / 5);
+    expect(ring.centre).toBe('40%');
+    expect(ring.lines[1]).toContain('"active":2,"total":5');
+    expect(ring.lines[2]).toContain('ring.unknown{"count":1}');
+    expect(ring.summary).toContain('"percent":40');
+  });
+
+  it('buckets last logins on one scale at Medium, unknown apart from old', () => {
+    const bars = charts().M;
+    if (bars?.kind !== 'hbars') throw new Error('hbars');
+    expect(bars.rows.map((r) => [r.key, r.text])).toEqual([
+      ['day', '1'],
+      ['week', '1'],
+      ['month', '1'],
+      ['older', '1'],
+      ['unknown', '1'],
+    ]);
+    expect(bars.rows.every((r) => r.share === 1)).toBe(true);
+    expect(bars.rows.find((r) => r.key === 'older')?.color).toBe('warning');
+  });
+
+  it('drops the unknown bucket when every member has a login', () => {
+    const bars = charts([seen(1, HOUR), seen(2, HOUR)]).M;
+    if (bars?.kind !== 'hbars') throw new Error('hbars');
+    expect(bars.rows.map((r) => r.key)).toEqual(['day', 'week', 'month', 'older']);
+  });
+
+  it('counts last logins in the last 30 days by EVE hour at Large and Full', () => {
+    const all = charts();
+    const hours = all.L;
+    if (hours?.kind !== 'bars') throw new Error('bars');
+    expect(all.F).toBe(hours);
+    expect(hours.values).toHaveLength(24);
+    expect(hours.values.reduce((a, b) => a + b, 0)).toBe(3);
+    expect(hours.values[10]).toBe(1);
+    expect(hours.tips).toHaveLength(24);
+    expect(hours.summary).toContain('"count":3');
+  });
+
+  describe('with logins recorded in this browser', () => {
+    const recorded = (days: number, logons: number[]) =>
+      corpMembers(
+        membersFeed({
+          members: roster,
+          logins: [{ corporationId: 7, since: NOW - days * DAY_MS, logons }],
+        }),
+        ctx()
+      ).charts!;
+
+    it('draws a weekday by EVE hour punchcard at Large and Full once a week is recorded', () => {
+      const all = recorded(10, [NOW - HOUR, NOW - DAY_MS - HOUR, NOW - 8 * DAY_MS]);
+      const card = all.L;
+      if (card?.kind !== 'punchcard') throw new Error('punchcard');
+      expect(all.F).toBe(card);
+      expect(card.values.flat().reduce((a, b) => a + b, 0)).toBe(3);
+      expect(card.values[0]![11]).toBe(1);
+      expect(card.downtime?.hour).toBe(11);
+      expect(card.note).toMatch(/punchcard\.note\{"date":".+"\}/);
+      expect(card.summary).toContain('"count":3');
+      expect(all.M?.kind).toBe('hbars');
+    });
+
+    it('keeps the hourly bars under a week, saying the punchcard fills in as history builds', () => {
+      const all = recorded(3, [NOW - HOUR]);
+      const hours = all.L;
+      if (hours?.kind !== 'bars') throw new Error('bars');
+      expect(hours.note).toContain('punchcard.filling{"count":3,"needed":7');
+      expect(hours.summary).toContain('punchcard.filling');
+    });
+
+    it('pools corporations from the latest start', () => {
+      const all = corpMembers(
+        membersFeed({
+          members: roster,
+          logins: [
+            { corporationId: 7, since: NOW - 20 * DAY_MS, logons: [NOW - HOUR] },
+            { corporationId: 8, since: NOW - 2 * DAY_MS, logons: [NOW - HOUR] },
+          ],
+        }),
+        ctx()
+      ).charts!;
+      expect(all.L?.kind).toBe('bars');
+    });
+  });
+
+  it('places a member by the hour they logged in, not the hour they logged off', () => {
+    const hours = charts([member(1, { logonMs: NOW - 5 * HOUR, logoffMs: NOW - HOUR })]).L;
+    if (hours?.kind !== 'bars') throw new Error('bars');
+    expect(hours.values[7]).toBe(1);
+    expect(hours.values[11]).toBe(0);
+  });
+
+  it('keeps the buckets at Large when nobody logged in within 30 days', () => {
+    const all = charts([seen(1, 60 * DAY_MS), member(2)]);
+    expect(all.L?.kind).toBe('hbars');
+    expect(all.F).toBe(all.L);
+  });
+
+  it('draws no login charts without login data, falling back to joins by month', () => {
+    const view = corpMembers(
+      membersFeed({ members: [member(1, { startMs: NOW - DAY_MS }), member(2)] }),
+      ctx()
+    );
+    expect(view.charts).toBeUndefined();
+    expect(view.chart?.kind).toBe('bars');
+  });
+
+  it('makes sense for a one-Character corporation: a whole ring, one filled bucket, no names', () => {
+    const all = charts([seen(1, HOUR)]);
+    if (all.S?.kind !== 'ring') throw new Error('ring');
+    expect(all.S.fraction).toBe(1);
+    expect(all.S.lines).toHaveLength(2);
+    if (all.M?.kind !== 'hbars') throw new Error('hbars');
+    expect(all.M.rows.map((r) => r.text)).toEqual(['1', '0', '0', '0']);
+    expect(JSON.stringify(all)).not.toContain('#1');
+  });
+
+  it('draws the same charts on All my corporations with one corporation', () => {
+    const feed = membersFeed({ members: roster }).corpMembers!;
+    const one = CORP_DEFS.corpMembers!.build({ corpMembers: feed } as Feeds, ctx());
+    const all = CORP_DEFS.corpMembers!.build(
+      {
+        corpMembersAll: {
+          ...feed,
+          data: { ...feed.data!, corporations: new Map([[7, { ticker: 'A', name: 'A' }]]) },
+        },
+      } as Feeds,
+      { ...ctx(), scopeAll: true }
+    );
+    expect(all.charts).toEqual(one.charts);
+  });
+});
+
 describe('corpInactive', () => {
   it('lists dark members longest-absent first, never-seen counted from their join date', () => {
     const view = corpInactive(
@@ -226,5 +376,112 @@ describe('corpMining', () => {
   it('is unreadable without access', () => {
     const view = corpMining(miningFeed({ readable: false }), ctx());
     expect(view.emptyMessage).toBe('overview.board.corpUnreadable');
+  });
+});
+
+describe('corpMining per-size charts', () => {
+  const prices = (over: Partial<CorpMiningPricesFeed> = {}) =>
+    ok<CorpMiningPricesFeed>({
+      readable: true,
+      needsReauth: false,
+      fetchedAt: new Date(NOW),
+      fromCache: false,
+      unitPrices: new Map([
+        [10, 100],
+        [11, 2000],
+      ]),
+      hub: 'Amarr',
+      failed: false,
+      ...over,
+    });
+  const priced = (
+    over: Partial<CorpMiningFeed> = {},
+    pricing: Feeds['corpMiningPrices'] = prices()
+  ): Feeds => ({
+    ...miningFeed({
+      rows: [row(1, 10, 1, 100), row(2, 10, 2, 50), row(2, 11, 2, 10), row(1, 12, 0, 5)],
+      typeNames: new Map([
+        [10, 'Zeolites'],
+        [11, 'Sylvite'],
+        [12, 'Mystery'],
+      ]),
+      minerNames: new Map([
+        [1, 'Ann'],
+        [2, 'Bea'],
+      ]),
+      ...over,
+    }),
+    corpMiningPrices: pricing,
+  });
+
+  it('draws ISK mined per day at Small, oldest first, saying where it is priced', () => {
+    const small = corpMining(priced(), ctx(7)).charts?.S;
+    if (small?.kind !== 'area') throw new Error('area');
+    expect(small.values).toEqual([0, 0, 0, 0, 25000, 10000, 0]);
+    expect(small.note).toContain('widgetCharts.corpMining.priced{"hub":"Amarr"}');
+    expect(small.note).toContain('widgetCharts.corpMining.unpriced{"count":1}');
+  });
+
+  it('draws ore share bars at Medium and a one-tone ISK treemap at Large and Full', () => {
+    const view = corpMining(priced(), ctx(7));
+    const medium = view.charts?.M;
+    if (medium?.kind !== 'hbars') throw new Error('hbars');
+    expect(medium.rows.map((r) => [r.label, r.text])).toEqual([
+      ['Sylvite', '57%'],
+      ['Zeolites', '43%'],
+    ]);
+    const large = view.charts?.L;
+    if (large?.kind !== 'treemap') throw new Error('treemap');
+    expect(large.items.map((tile) => [tile.label, tile.color])).toEqual([
+      ['Sylvite', 's3'],
+      ['Zeolites', 's3'],
+    ]);
+    expect(view.charts?.F).toBe(large);
+  });
+
+  it('adds a top-miner column to the Full Table with two or more miners, not at Large', () => {
+    const view = corpMining(priced(), ctx(7));
+    expect(view.besideTables?.L?.columns.map((c) => c.key)).toEqual([
+      'ore',
+      'share',
+      'units',
+      'perUnit',
+    ]);
+    expect(view.besideTables?.F?.columns.map((c) => c.key)).toEqual([
+      'ore',
+      'share',
+      'units',
+      'miner',
+      'perUnit',
+    ]);
+    expect(view.besideTables?.F?.rows[1]?.cells[3]).toBe(
+      'overview.widgets.miningYield.topMiner{"name":"Ann","pct":67}'
+    );
+  });
+
+  it('names no top miner with one miner', () => {
+    const view = corpMining(priced({ rows: [row(1, 10, 1, 100), row(1, 11, 2, 10)] }), ctx(7));
+    expect(view.besideTables?.F?.columns.map((c) => c.key)).not.toContain('miner');
+  });
+
+  it('draws the units headline and Table while prices load, then the ISK charts', () => {
+    const loading = corpMining(priced({}, { loading: true, error: false, data: null }), ctx(7));
+    expect(loading.number.value).toBe('165');
+    expect(loading.table?.rows).toHaveLength(2);
+    expect(loading.charts).toBeUndefined();
+    expect(loading.chart?.kind).toBe('hbars');
+  });
+
+  it('tells a failed price read from no prices', () => {
+    const failed = corpMining(priced({}, prices({ unitPrices: null, failed: true })), ctx(7));
+    expect(failed.charts).toBeUndefined();
+    expect(failed.chart?.note).toContain('widgetCharts.corpMining.pricesFailed');
+    const none = corpMining(priced({}, prices({ unitPrices: null })), ctx(7));
+    expect(none.chart?.note).not.toContain('pricesFailed');
+  });
+
+  it('draws no per-size charts without prices or with nothing mined', () => {
+    expect(corpMining(priced({}, prices({ unitPrices: null })), ctx(7)).charts).toBeUndefined();
+    expect(corpMining(priced({ rows: [] }), ctx(7)).charts).toBeUndefined();
   });
 });

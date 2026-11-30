@@ -2,7 +2,6 @@ import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/lib/age';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { BoardExtractionSource, BoardStructureSource } from '@/engine/corp/board';
 import type { CorporationIndustryJob } from '@/esi/endpoints';
-import { formatDateOnly } from '@/lib/timestamp';
 import type { MoonChunksBoardData, StructuresBoardData } from '../../data/boardData';
 import type {
   CorpDeadlinesAllFeed,
@@ -11,6 +10,7 @@ import type {
   CorpSovereigntyFeed,
   CorpStarbasesFeed,
 } from './corpFeeds';
+import { chartLayout } from '../charts/sizing';
 import { corpDeadlines, corpJobs } from './corpClockModels';
 import type { BuildContext, FeedState, Feeds } from './types';
 
@@ -278,9 +278,12 @@ describe('corpDeadlines', () => {
       ['X-7OMU IV', 'corp.board.detail.sovRaid.skyhook.upcoming', 'critical'],
       ['Efa VI', 'corp.board.detail.sovRaid.skyhook.upcoming', 'watch'],
     ]);
-    const chart = view.chart;
-    if (chart?.kind !== 'bars') throw new Error('expected the day-bar chart');
-    expect(chart.values.reduce((a: number, b: number) => a + b, 0)).toBe(2);
+    const agenda = view.charts?.M;
+    if (agenda?.kind !== 'agenda') throw new Error('expected the agenda');
+    expect(agenda.days.flatMap((day) => day.rows.map((row) => row.clock))).toEqual([
+      'skyhookRaid',
+      'skyhookRaid',
+    ]);
   });
 
   it('is not blocked by a starbase read this Character may not make', () => {
@@ -313,18 +316,25 @@ describe('corpDeadlines', () => {
     expect(view.number.secondary?.text).toContain('corp.board.underCacheWindow');
   });
 
-  it('draws a day bar per day of the strip', () => {
+  it('draws a ring, an agenda, then a timeline with each clock’s EVE time below it', () => {
     const feeds: Feeds = {
-      structures: structuresFeed([structure({ fuelExpiresMs: NOW + 5 * HOUR_MS })]),
+      structures: structuresFeed([
+        structure({ fuelExpiresMs: NOW + 5 * HOUR_MS, stateTimerEndMs: NOW + 30 * HOUR_MS }),
+      ]),
       moonChunks: moonFeed([]),
       corpJobs: jobsFeed([]),
     };
-    const chart = corpDeadlines(feeds, ctx).chart;
-    expect(chart?.kind).toBe('bars');
-    if (chart?.kind !== 'bars') return;
-    expect(chart.values).toHaveLength(14);
-    expect(chart.values[0]).toBe(1);
-    expect(chart.summary).toContain('corp.standing.strip.describe');
+    const view = corpDeadlines(feeds, { ...ctx, zone: 'UTC' });
+    expect([view.charts?.S?.kind, view.charts?.M?.kind, view.charts?.L?.kind]).toEqual([
+      'ring',
+      'agenda',
+      'timeline',
+    ]);
+    expect(view.besideTables).toBeUndefined();
+    const layout = chartLayout(view, 'L', false);
+    expect(layout?.placement).toBe('below');
+    expect(layout?.table?.columns.map((c) => c.key)).toEqual(['subject', 'what', 'eve', 'when']);
+    expect(layout?.table?.rows[0]?.cells[2]).toMatch(/17:00/);
   });
 
   describe('on the Time format clock', () => {
@@ -338,22 +348,20 @@ describe('corpDeadlines', () => {
       moonChunks: moonFeed([]),
       corpJobs: jobsFeed([]),
     });
-    const bars = (zone: 'UTC' | undefined) => {
-      const chart = corpDeadlines(feeds(), { ...ctx, zone }).chart;
-      if (chart?.kind !== 'bars') throw new Error('expected a bars chart');
-      return chart;
+    const days = (zone: 'UTC' | undefined) => {
+      const chart = corpDeadlines(feeds(), { ...ctx, zone }).charts?.M;
+      if (chart?.kind !== 'agenda') throw new Error('expected the agenda');
+      return chart.days.map((day) => day.label);
     };
 
-    it('buckets the day bars on the pilot local days by default', () => {
+    it('groups the agenda on the pilot local days by default', () => {
       process.env.TZ = 'America/Los_Angeles';
-      expect(bars(undefined).values.slice(0, 3)).toEqual([1, 0, 0]);
+      expect(days(undefined)).toEqual(['widgetCharts.common.timeline.today']);
     });
 
-    it('buckets and labels the day bars on EVE days when the setting is eve', () => {
+    it('groups the agenda on EVE days when the setting is eve', () => {
       process.env.TZ = 'America/Los_Angeles';
-      const chart = bars('UTC');
-      expect(chart.values.slice(0, 3)).toEqual([0, 1, 0]);
-      expect(chart.tips?.[1]?.title).toBe(formatDateOnly(new Date(Date.UTC(2026, 9, 12)), 'UTC'));
+      expect(days('UTC')).toEqual(['widgetCharts.common.timeline.tomorrow']);
     });
   });
 
@@ -571,8 +579,25 @@ describe('corpJobs', () => {
       'ends',
       'installer',
       'activity',
+      'progress',
     ]);
     expect(merlin.cells[2]).toBe('Ada Pilot');
+    expect(merlin.cells[4]).toBe('50%');
+  });
+
+  it('puts no table under a timeline, only beside a narrow chart, and never the time left it draws', () => {
+    const view = corpJobs(feeds(), ctx);
+    for (const size of ['L', 'F'] as const) {
+      const layout = chartLayout(view, size, false);
+      if (layout?.chart.kind === 'timeline') expect(layout.table).toBeNull();
+      else
+        expect(layout?.table?.columns.map((c) => c.key)).toEqual([
+          'product',
+          'installer',
+          'activity',
+          'progress',
+        ]);
+    }
   });
 
   it('charts the time left per job', () => {
@@ -622,5 +647,104 @@ describe('corpJobs row detail', () => {
     const detail = view.table!.rows[0]!.detail!;
 
     expect(detail.facts[2]!.value).toBe('overview.board.ready');
+  });
+});
+
+describe('corpJobs per-size charts', () => {
+  const at = (hours: number) => new Date(NOW + hours * HOUR_MS).toISOString();
+  const zoned = { ...ctx, zone: 'UTC' as const };
+  const twoInstallers = (): Feeds => ({
+    corpJobs: jobsFeed(
+      [
+        job({ job_id: 1, installer_id: 77, end_date: at(5) }),
+        job({ job_id: 2, installer_id: 77, activity_id: 4, end_date: at(30) }),
+        job({ job_id: 3, installer_id: 88, status: 'ready', end_date: at(-3) }),
+      ],
+      {
+        installerNames: new Map([
+          [77, 'Ada Pilot'],
+          [88, 'Bo Builder'],
+        ]),
+      }
+    ),
+  });
+
+  it('stacks running against ready jobs at Small, a true part of the whole', () => {
+    const small = corpJobs(twoInstallers(), zoned).charts?.S;
+    if (small?.kind !== 'stack') throw new Error('stack');
+    expect(small.parts.map((part) => [part.key, part.value, part.color])).toEqual([
+      ['running', 2, 'accent'],
+      ['ready', 1, 'warning'],
+    ]);
+    expect(small.summary).toContain('"count":3');
+  });
+
+  it('draws progress bars ready-first at Medium', () => {
+    const medium = corpJobs(twoInstallers(), zoned).charts?.M;
+    if (medium?.kind !== 'hbars') throw new Error('hbars');
+    expect(medium.rows.map((row) => [row.key, row.share])).toEqual([
+      ['3', 1],
+      ['1', 2 / 7],
+      ['2', 2 / 32],
+    ]);
+  });
+
+  it('draws a lane per installer at Large, ready jobs first, counts beside each', () => {
+    const large = corpJobs(twoInstallers(), zoned).charts?.L;
+    if (large?.kind !== 'timeline') throw new Error('timeline');
+    expect(large.lanes.map((lane) => [lane.label, lane.detail])).toEqual([
+      ['Bo Builder', 'widgetCharts.corpJobs.lanes.ready{"count":1}'],
+      ['Ada Pilot', 'widgetCharts.corpJobs.lanes.running{"count":2}'],
+    ]);
+    expect(large.note).toBe('widgetCharts.corpJobs.lanes.note');
+  });
+
+  it('says how many of an installer’s jobs are ready when some still run', () => {
+    const feeds = twoInstallers();
+    const data = feeds.corpJobs!.data!;
+    const mixed = {
+      corpJobs: {
+        ...feeds.corpJobs!,
+        data: {
+          ...data,
+          jobs: [...data.jobs, job({ job_id: 9, installer_id: 77, end_date: at(-1) })],
+        },
+      },
+    };
+    const large = corpJobs(mixed, zoned).charts?.L;
+    if (large?.kind !== 'timeline') throw new Error('timeline');
+    expect(large.lanes.find((lane) => lane.label === 'Ada Pilot')?.detail).toBe(
+      'widgetCharts.corpJobs.lanes.readyOf{"ready":1,"count":3}'
+    );
+  });
+
+  it('splits each running installer into its busy slot pools at Full', () => {
+    const full = corpJobs(twoInstallers(), zoned).charts?.F;
+    if (full?.kind !== 'timeline') throw new Error('timeline');
+    const ada = full.lanes.find((lane) => lane.label === 'Ada Pilot')!;
+    expect([ada.detail, ...(ada.tracks ?? []).map((track) => track.detail)]).toEqual([
+      'widgetCharts.corpJobs.lanes.pool{"pool":"overview.widgets.industry.col.manufacturing","count":1}',
+      'widgetCharts.corpJobs.lanes.pool{"pool":"overview.widgets.industry.col.science","count":1}',
+    ]);
+    const bo = full.lanes.find((lane) => lane.label === 'Bo Builder')!;
+    expect(bo.tracks).toBeUndefined();
+  });
+
+  it('draws the jobs’ own pool and activity lanes with one installer, never a one-lane roster', () => {
+    const view = corpJobs(
+      { corpJobs: jobsFeed([job({ job_id: 1 }), job({ job_id: 2, activity_id: 4 })]) },
+      zoned
+    );
+    const large = view.charts?.L;
+    if (large?.kind !== 'timeline') throw new Error('timeline');
+    expect(large.lanes.map((lane) => lane.key)).toEqual(['manufacturing', 'science']);
+    expect(large.note).toBe('widgetCharts.industry.pool.noteNoSlots');
+    const full = view.charts?.F;
+    if (full?.kind !== 'timeline') throw new Error('timeline');
+    expect(full.lanes.map((lane) => lane.key)).toEqual(['activity:1', 'activity:4']);
+  });
+
+  it('draws no per-size charts with no jobs', () => {
+    expect(corpJobs({ corpJobs: jobsFeed([]) }, zoned).charts).toBeUndefined();
   });
 });

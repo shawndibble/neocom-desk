@@ -6,10 +6,11 @@ import { OPENS_ON_ALL, seedKind } from '../layout';
 import { BASE_KINDS, ROLES } from '../roles';
 import { CORP_DEFS } from './corpModels';
 import { FEED_SOURCES } from './feedSources';
+import { KIND_SHAPES } from './kindShapes';
 import {
   allKindIds,
   ensureBuilders,
-  feedsOf,
+  viewFeedsOf,
   kindDef,
   kindSumsAcrossCharacters,
   registerKindDefs,
@@ -26,8 +27,8 @@ describe('feeds and sources', () => {
   it('gives every feed a source, and every source is read by some kind', () => {
     const read = new Set<FeedId>();
     for (const kind of allKindIds()) {
-      for (const feed of feedsOf(kind) ?? []) read.add(feed);
-      for (const feed of feedsOf(kind, undefined, true) ?? []) read.add(feed);
+      for (const feed of viewFeedsOf(kind) ?? []) read.add(feed);
+      for (const feed of viewFeedsOf(kind, undefined, true) ?? []) read.add(feed);
     }
     for (const feed of read) expect(FEED_IDS, feed).toContain(feed);
     for (const feed of FEED_IDS) expect(read, `${feed} is never read`).toContain(feed);
@@ -123,13 +124,24 @@ describe('kind declarations', () => {
     await ensureBuilders(['sovRaids', 'wallet']);
     expect(buildView('sovRaids', {}, ctx)).not.toBe(before);
   });
+
+  it('gives every Overview kind with no builder of its own a lazy one, and no builder without a kind', async () => {
+    const { OVERVIEW_BUILDERS } = await import('./overviewBuilders');
+    const lazy = Object.entries(KIND_SHAPES)
+      .filter(([, shape]) => !('build' in shape))
+      .map(([kind]) => kind);
+    expect(Object.keys(OVERVIEW_BUILDERS).sort()).toEqual(lazy.sort());
+    for (const kind of lazy) expect(kindDef(kind)!.loadBuild, kind).toBeTypeOf('function');
+  });
 });
+
+const otherRanges = (k: WidgetKindDef) => k.ranges.filter((range) => range !== k.defaultRange);
 
 type Variant = ViewRequest | ((kind: WidgetKindDef) => ViewRequest);
 const ALT: Record<keyof typeof VIEW_SETTINGS, Variant[]> = {
   range: [
-    { kind: '', scopeAll: false, range: 7 },
-    { kind: '', scopeAll: false, range: 90 },
+    (k) => ({ kind: '', scopeAll: false, range: otherRanges(k).at(0) }),
+    (k) => ({ kind: '', scopeAll: false, range: otherRanges(k).at(-1) }),
   ],
   plexPlan: [{ kind: '', scopeAll: false, plexPer30Days: 1000 }],
   calendarEvents: [{ kind: '', scopeAll: false, calendarEvents: 'all' }],
@@ -199,6 +211,19 @@ describe('view key', () => {
     expect(viewKey({ kind: 'profit', scopeAll: false })).toBe(
       viewKey({ kind: 'profit', scopeAll: false, profitSource: 'builds' })
     );
+  });
+
+  it('hands Coming up its range in days, or All as no end', () => {
+    expect(settingsContext('comingUp', {}).rangeDays).toBe(7);
+    expect(settingsContext('comingUp', { range: 30 }).rangeDays).toBe(30);
+    expect(settingsContext('comingUp', { range: 'all' }).rangeDays).toBeUndefined();
+    expect(settingsContext('comingUp', { range: 90 }).rangeDays).toBe(7);
+    expect(settingsContext('wallet', { range: 90 })).toMatchObject({ range: 90 });
+    expect(settingsContext('wallet', {}).rangeDays).toBeUndefined();
+    const key = (range?: 7 | 30 | 'all') =>
+      viewKey({ kind: 'comingUp', scopeAll: false, ...(range ? { range } : {}) });
+    expect(new Set([key(), key(30), key('all')]).size).toBe(3);
+    expect(key()).toBe(key(7));
   });
 
   it("hands the builder the kind's default Show for a missing or unknown one", () => {

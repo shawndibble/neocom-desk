@@ -7,6 +7,7 @@ import { humanizeRefType } from '@/features/character/format';
 import { LAYER_LABEL_KEYS } from '@/features/netWorth/layerMeta';
 import { formatAge } from '@/lib/age';
 import { formatCompactNumber } from '@/lib/compactNumber';
+import { formatSignedPercent } from '@/lib/formatSignedPercent';
 import { highlightHref } from '@/lib/highlightParam';
 import { formatIskCompact, formatIskCompactSigned } from '@/lib/isk';
 import type { RefTypeBreakdownRow } from '@/features/character/walletJournalFilter';
@@ -14,10 +15,11 @@ import type { StockBoardMarket } from '@/features/stockTargets/stockBoard';
 import type { PayeeOwed } from '../../data/miningTaxPayees';
 import type { BarsChartModel, StackPart, StackRowsChartModel } from '../charts/types';
 import { backwardBucketSums } from './chartSeries';
-import { rollingTitles, signTone } from './chartTips';
+import { signTone } from '@/lib/share';
+import { rollingTips } from './chartTips';
 import type { NetWorthCharacter } from './kindLoaders';
 import { STOCK_PATH, UNKNOWN } from './builderKit';
-import { fractionBar, shareCell, signedCell } from './cellKit';
+import { shareCell, signedCell } from './cellKit';
 import type { NumberSecondary, TableCell, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 
@@ -121,9 +123,9 @@ export function flowBars(
   const { daily, income, spending } = flowBuckets(entries, now, range);
   const tallest = Math.max(...income, ...spending);
   if (tallest <= 0) return null;
-  const C = `${W}.chart`;
+  const C = 'widgetCharts.common';
   const nets = income.map((v, i) => v - spending[i]!);
-  const titles = rollingTitles(t, daily ? 'day' : 'week', nets.length);
+  const heads = rollingTips(t, daily ? 'day' : 'week', nets.length, now);
   return {
     kind: 'bars',
     values: nets,
@@ -133,7 +135,7 @@ export function flowBars(
     xStart: t(daily ? `${C}.daysAgo` : `${C}.weeksAgo`, { count: income.length }),
     xEnd: t(daily ? `${C}.today` : `${C}.thisWeek`),
     tips: nets.map((net, i) => ({
-      title: titles[i]!,
+      ...heads[i]!,
       rows: [
         { label: t(`${C}.tip.income`), value: formatIskCompact(income[i]!), tone: 'good' },
         { label: t(`${C}.tip.spending`), value: formatIskCompact(spending[i]!), tone: 'bad' },
@@ -145,24 +147,36 @@ export function flowBars(
   };
 }
 
-function directionCell(text: string, value: number, tone: 'good' | 'bad'): TableCell {
+export function directionCell(text: string, value: number, tone: 'good' | 'bad'): TableCell {
   return value > 0 ? { text, tone } : text;
 }
 
-export function flowTable(t: Translate, rows: readonly RefTypeBreakdownRow[]): TableModel {
+export interface FlowRow {
+  key: string;
+  label: string;
+  income: number;
+  expense: number;
+  net: number;
+}
+
+export function flowRowsTable(
+  t: Translate,
+  first: { key: string; label: string },
+  rows: readonly FlowRow[]
+): TableModel {
   const moved = rows.reduce((sum, row) => sum + row.income + row.expense, 0);
   return {
     columns: [
-      { key: 'type', label: t(`${W}.walletFlow.col.type`), priority: 0 },
+      { ...first, priority: 0 },
       { key: 'net', label: t(`${W}.walletFlow.col.net`), align: 'end', priority: 1 },
       { key: 'income', label: t(`${W}.walletFlow.col.income`), align: 'end', priority: 2 },
       { key: 'spending', label: t(`${W}.walletFlow.col.spending`), align: 'end', priority: 3 },
       { key: 'share', label: t(`${W}.walletFlow.col.share`), align: 'end', priority: 4 },
     ],
     rows: rows.map((row) => ({
-      key: row.refType,
+      key: row.key,
       cells: [
-        humanizeRefType(row.refType),
+        row.label,
         signedCell(formatIskCompactSigned(row.net), row.net),
         directionCell(formatIskCompact(row.income), row.income, 'good'),
         directionCell(formatIskCompact(row.expense), row.expense, 'bad'),
@@ -171,6 +185,13 @@ export function flowTable(t: Translate, rows: readonly RefTypeBreakdownRow[]): T
     })),
   };
 }
+
+export const flowTable = (t: Translate, rows: readonly RefTypeBreakdownRow[]): TableModel =>
+  flowRowsTable(
+    t,
+    { key: 'type', label: t(`${W}.walletFlow.col.type`) },
+    rows.map((row) => ({ ...row, key: row.refType, label: humanizeRefType(row.refType) }))
+  );
 
 export function flowSecondary(
   t: Translate,
@@ -284,7 +305,7 @@ export function netWorthTable(
   };
 }
 
-const marketName = (name: string): string => name.split(' - ')[0] ?? name;
+export const marketName = (name: string): string => name.split(' - ')[0] ?? name;
 
 function worstFirst(markets: readonly StockBoardMarket[]): StockBoardMarket[] {
   return [...markets].sort(
@@ -338,7 +359,7 @@ export function stockChart(
   if (stocked.length === 0) return null;
   const legend: StackPart[] = STOCK_STATES.map(({ key, color }) => {
     const value = stocked.reduce((sum, market) => sum + market.summary[key], 0);
-    return { key, label: t(`${W}.chart.stock.${key}`), value, text: String(value), color };
+    return { key, label: t(`widgetCharts.common.stock.${key}`), value, text: String(value), color };
   });
   return {
     kind: 'stackRows',
@@ -356,8 +377,8 @@ export function stockChart(
       };
     }),
     legend,
-    note: t(`${W}.chart.stock.note`),
-    summary: t(`${W}.chart.stock.summary`, {
+    note: t('widgetCharts.common.stock.note'),
+    summary: t('widgetCharts.common.stock.summary', {
       markets: stocked
         .map((market) => {
           const { out, low, ok, over } = market.summary;
@@ -368,7 +389,7 @@ export function stockChart(
   };
 }
 
-interface WatchedPrice {
+export interface WatchedPrice {
   typeId: number;
   name: string;
   direction: 'above' | 'below';
@@ -376,13 +397,6 @@ interface WatchedPrice {
   price: number | null;
   crossed: boolean;
   vs90d?: number | null;
-}
-
-function signedPercentOf(ratio: number): string {
-  const pct = ratio * 100;
-  const rounded = Math.abs(pct) < 10 ? Math.round(pct * 10) / 10 : Math.round(pct);
-  if (rounded === 0) return '0%';
-  return `${rounded > 0 ? '+' : '-'}${Math.abs(rounded)}%`;
 }
 
 export const NEAR_TARGET = 0.05;
@@ -396,7 +410,7 @@ function targetCell(direction: string, targetPrice: number): TableCell {
 }
 
 function gapCell(alert: WatchedPrice, ratio: number): TableCell {
-  const text = signedPercentOf(ratio);
+  const text = formatSignedPercent(ratio * 100);
   if (alert.crossed) return { text, tone: 'good' };
   return Math.abs(ratio) <= NEAR_TARGET ? { text, tone: 'caution' } : text;
 }
@@ -407,14 +421,18 @@ function vs90dCell(value: number | null | undefined): TableCell {
   return isPriceSpike(value) ? { text, tone: 'caution' } : text;
 }
 
-export function priceWatchTable(t: Translate, alerts: readonly WatchedPrice[]): TableModel {
+export function byUrgency<T extends WatchedPrice>(alerts: readonly T[]): T[] {
   const distance = (alert: WatchedPrice) =>
     alert.price === null || alert.targetPrice <= 0
       ? Number.POSITIVE_INFINITY
       : Math.abs(alert.price - alert.targetPrice) / alert.targetPrice;
-  const sorted = [...alerts].sort(
+  return [...alerts].sort(
     (a, b) => Number(b.crossed) - Number(a.crossed) || distance(a) - distance(b)
   );
+}
+
+export function priceWatchTable(t: Translate, alerts: readonly WatchedPrice[]): TableModel {
+  const sorted = byUrgency(alerts);
   return {
     columns: [
       { key: 'item', label: t(`${W}.priceWatch.col.item`), priority: 0 },
@@ -450,12 +468,7 @@ export function lpTable(
   entries: readonly { corporationId: number; name: string | null; points: number }[]
 ): TableModel {
   const total = entries.reduce((sum, entry) => sum + entry.points, 0);
-  const shareOf = (points: number): TableCell => {
-    const bar = fractionBar(Math.max(0, points), total);
-    if (bar === undefined) return '0%';
-    const pct = Math.round(bar * 100);
-    return { text: pct === 0 && points > 0 ? '<1%' : `${pct}%`, bar };
-  };
+  const shareOf = (points: number): TableCell => shareCell(points, total);
   return {
     columns: [
       { key: 'corporation', label: t(`${W}.lp.col.corporation`), priority: 0 },

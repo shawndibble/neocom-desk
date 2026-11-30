@@ -9,6 +9,7 @@ import {
   statusOf,
   type Builder,
 } from './builderKit';
+import { ordersCharts } from './ordersCharts';
 import { ordersListed, ordersTable } from './ordersModels';
 
 const C = 'overview.widgets.corpOrders';
@@ -30,6 +31,8 @@ export const corpOrders: Builder = (feeds, { t, now, scopeAll }) => {
     data.orders.map((order) => [order.order_id, data.issuerNames.get(order.issued_by ?? 0) ?? ''])
   );
   for (const [id, name] of issuedBy) if (name === '') issuedBy.delete(id);
+  const table = ordersTable(t, rows, now, null, issuedBy, TO);
+  const charts = ordersCharts(t, rows, table);
 
   return acrossCorporations(
     {
@@ -52,8 +55,9 @@ export const corpOrders: Builder = (feeds, { t, now, scopeAll }) => {
         tone: undercut > 0 ? 'warning' : 'clear',
       },
       rows: [],
-      table: ordersTable(t, rows, now, null, issuedBy, TO),
+      table,
       summary: t(`${C}.summary`, { count: rows.length, undercut }),
+      ...charts,
     },
     data,
     t

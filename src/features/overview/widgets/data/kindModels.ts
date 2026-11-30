@@ -6,33 +6,37 @@ import { CLONE_NOTE_KEY } from '@/features/character/cloneVerdictGate';
 import { journalRefTypeBreakdown } from '@/features/character/walletJournalFilter';
 import { formatEveClock } from '@/engine/survey/chatMessage';
 import { formatCompactNumber } from '@/lib/compactNumber';
-import { eveToday, rangeDates, type MiningYieldRange } from '@/engine/miningTax/yieldRange';
 import { longestRemainingSeconds, secondsLeft } from '@/engine/clone/jumpTimers';
 import { liveRaids, raidState } from '@/engine/corp/sovereignty';
 import { formatCountdown, formatDuration } from '@/lib/duration';
 import { formatIskCompact, formatIskCompactSigned } from '@/lib/isk';
 import { netWorthOf, type LayerId } from '@/engine/netWorth/series';
 import { summarizeRouteKills, type KillLevel } from '@/engine/route/routeKillTrend';
-import type { ChartColor, StackPart } from '../charts/types';
+import { isGankChokepoint } from '@/engine/route/chokepoints';
+import { pairOf } from '../charts/pair';
+import type { ChartColor, StackedAreaChartModel, StackPart } from '../charts/types';
 import {
-  ageText,
   blank,
   count,
   NEUTRAL_NUMBER,
+  sizeLadder,
   statusOf,
+  tableBeside,
   UNKNOWN,
   type Builder,
-  type KindDef,
 } from './builderKit';
+import { shareText } from '@/lib/share';
 import { marketTrend } from './marketTrendModel';
 import { omega } from './omegaModel';
-import { WALLET_TRADE_ENDPOINTS } from '../kinds';
 import { profit } from './profitModel';
 import { hbarsFromRows } from './chartBuilders';
-import { clonesTable, locationTable } from './characterTables';
+import { kills } from './killsModels';
+import { clonesTable, locationTable, securityCell } from './characterTables';
+import { flowLadder, flowSummary, flowWindow, netBars } from './moneyCharts';
+import { assetsByStation, layerDonut } from './netWorthCharts';
+import { routeSafetyCharts } from './routeCharts';
 import {
   balanceChange,
-  flowBars,
   flowSecondary,
   flowTable,
   LP_STORE_PATH,
@@ -40,15 +44,16 @@ import {
   netWorthSeries,
   netWorthTable,
 } from './moneyModels';
-import { journalCoverageDays, withinRange } from './chartSeries';
-import { dayTitle, rollingTitles } from './chartTips';
-import type { ListRow, NumberModel, RowDetailModel, TableCell } from './types';
+import { journalCoverageDays } from './chartSeries';
+import { besideTable } from '../tableModel';
+import { dayTitle } from './chartTips';
+import type { ListRow, NumberModel, TableModel } from './types';
+import { jumpTimerCharts, type JumpClock } from './jumpTimerCharts';
+import { eveCalendarTime } from '@/lib/eveTime';
 import { formatNumber } from '@/lib/numberLocale';
-import { utcDay } from '@/engine/localDay';
-import { DAY_MS } from '@/lib/age';
 
 const D = 'overview.widgets.data';
-const C = 'overview.widgets.chart';
+const C = 'widgetCharts.common';
 const W = 'overview.widgets';
 
 const NET_WORTH_BAR: readonly { id: LayerId; color: ChartColor }[] = [
@@ -70,21 +75,12 @@ export const walletFlow: Builder = (feeds, { t, now, range }) => {
   const to = '/wallet';
   if (!data) return blank(to, statusOf(feed));
   const all = data.result?.data ?? [];
-  const entries = withinRange(all, now, range);
+  const window = flowWindow(t, all, now, range);
+  const { entries } = window;
   const flow = journalRefTypeBreakdown(entries);
   const covered = journalCoverageDays(all, now);
-  const note =
-    covered > 0 && covered < range
-      ? t(`${C}.walletFlow.noteCovered`, { count: range, covered })
-      : t(`${C}.walletFlow.note`, { count: range });
-  const income = formatIskCompact(flow.totalIn);
-  const spending = formatIskCompact(flow.totalOut);
-  const summary = t(`${C}.walletFlow.summary`, {
-    income,
-    spending,
-    net: formatIskCompactSigned(flow.net),
-    count: range,
-  });
+  const summary = flowSummary(t, flow, range);
+  const table = flowTable(t, flow.rows);
   return {
     ...blank(
       to,
@@ -100,9 +96,14 @@ export const walletFlow: Builder = (feeds, { t, now, range }) => {
       tone: 'clear',
     },
     rows: [],
-    table: flowTable(t, flow.rows),
+    table,
+    ...(table.rows.length > 0 && {
+      besideTables: { L: table, F: table },
+      belowTables: { F: table },
+    }),
     summary,
-    chart: flowBars(t, entries, now, range, note, summary) ?? undefined,
+    chart: netBars(window, summary) ?? undefined,
+    charts: flowLadder(window),
   };
 };
 
@@ -162,6 +163,45 @@ const netWorth: Builder = (feeds, { t, activeCharacterId, scopeAll, hiddenLayers
     ),
   };
   const note = t(`${C}.netWorth.note`, { day });
+  const donut = shown.some(({ id }) => layers[id] < 0)
+    ? null
+    : layerDonut(t, parts, total, summary);
+  const stations = shown.some(({ id }) => id === 'assets')
+    ? assetsByStation(t, included, note)
+    : null;
+  const layerTable = netWorthTable(
+    t,
+    layers,
+    series,
+    shown.map(({ id }) => id)
+  );
+  const history: StackedAreaChartModel | null =
+    series.days.length >= 2
+      ? {
+          kind: 'stackedArea',
+          layers: shown.map(({ id, color }) => ({
+            key: id,
+            values: series.layers[id],
+            color,
+          })),
+          parts,
+          max: t(`${C}.max`, { value: formatIskCompact(Math.max(...series.totals)) }),
+          xStart: t(`${C}.daysAgo`, { count: series.days.length }),
+          xEnd: t(`${C}.today`),
+          tips: series.days.map((day, i) => ({
+            title: dayTitle(day),
+            rows: [
+              ...shown.map(({ id }) => ({
+                label: t(LAYER_LABEL_KEYS[id]),
+                value: formatIskCompact(series.layers[id][i] ?? 0),
+              })),
+              { label: t(`${C}.tip.total`), value: formatIskCompact(series.totals[i] ?? 0) },
+            ],
+          })),
+          note,
+          summary,
+        }
+      : null;
   return {
     ...blank(to, statusOf(feed)),
     fetchedAt: new Date(Date.parse(day)),
@@ -174,40 +214,20 @@ const netWorth: Builder = (feeds, { t, activeCharacterId, scopeAll, hiddenLayers
       tone: 'clear',
     },
     rows: [],
-    table: netWorthTable(
-      t,
-      layers,
-      series,
-      shown.map(({ id }) => id)
-    ),
+    table: layerTable,
     summary,
-    chart:
-      series.days.length >= 2
-        ? {
-            kind: 'stackedArea',
-            layers: shown.map(({ id, color }) => ({
-              key: id,
-              values: series.layers[id],
-              color,
-            })),
-            parts,
-            max: t(`${C}.max`, { value: formatIskCompact(Math.max(...series.totals)) }),
-            xStart: t(`${C}.daysAgo`, { count: series.days.length }),
-            xEnd: t(`${C}.today`),
-            tips: series.days.map((day, i) => ({
-              title: dayTitle(day),
-              rows: [
-                ...shown.map(({ id }) => ({
-                  label: t(LAYER_LABEL_KEYS[id]),
-                  value: formatIskCompact(series.layers[id][i] ?? 0),
-                })),
-                { label: t(`${C}.tip.total`), value: formatIskCompact(series.totals[i] ?? 0) },
-              ],
-            })),
-            note,
-            summary,
-          }
-        : { kind: 'stack', parts, note, summary },
+    chart: history ?? { kind: 'stack', parts, note, summary },
+    charts: sizeLadder({
+      S: donut && { ...donut, centre: '', centreNote: '' },
+      M: donut,
+      F: stations && (history ? pairOf(history, stations.treemap) : stations.treemap),
+    }),
+    tables: stations ? { F: stations.table } : undefined,
+    besideTables: {
+      L: besideTable(layerTable, { omit: ['value'], fitWidth: true }),
+      F: stations?.table ?? layerTable,
+    },
+    belowTables: stations ? { F: stations.table } : undefined,
   };
 };
 
@@ -257,6 +277,8 @@ const lp: Builder = (feeds, { t }) => {
           label: nameOf(entry),
           value: entry.points,
           text: formatCompactNumber(entry.points),
+          cells: [shareText(entry.points, total)],
+          to: `${LP_STORE_PATH}/${entry.corporationId}`,
         })),
         t(`${C}.lp.note`)
       ) ?? undefined,
@@ -307,7 +329,7 @@ const survey: Builder = (feeds, { t, now }) => {
     ...base,
     number,
     rows: [],
-    table: {
+    ...tableBeside({
       columns: [
         { key: 'ore', label: t(`${W}.survey.col.ore`), priority: 0 },
         { key: 'left', label: t(`${W}.survey.col.left`), align: 'end', priority: 0 },
@@ -320,7 +342,7 @@ const survey: Builder = (feeds, { t, now }) => {
           info: typeId === undefined ? undefined : { typeId },
         };
       }),
-    },
+    }),
     summary: note,
     chart:
       summary.points.length > 1
@@ -435,7 +457,7 @@ const belowMarket: Builder = (feeds, { t }) => {
   };
 };
 
-const jumpTimers: Builder = (feeds, { t, now }) => {
+const jumpTimers: Builder = (feeds, { t, now, zone }) => {
   const feed = feeds.jumpTimers;
   const data = feed?.data ?? null;
   const to = '/clones';
@@ -454,6 +476,38 @@ const jumpTimers: Builder = (feeds, { t, now }) => {
     timers.map((x) => (x.read.state === 'read' ? x.read.endsAt : null)),
     now
   );
+  const running: JumpClock[] = timers.flatMap((x) =>
+    x.read.state === 'read' && x.read.endsAt !== null && x.read.endsAt > now
+      ? [
+          {
+            key: x.key,
+            label: t(`${W}.jumpTimers.${x.key}`),
+            endsAt: x.read.endsAt,
+            ...(x.read.startsAt === undefined ? {} : { startsAt: x.read.startsAt }),
+          },
+        ]
+      : []
+  );
+  const eveTime = (ms: number | undefined) => (ms === undefined ? UNKNOWN : eveCalendarTime(ms));
+  const clockOf = (x: (typeof timers)[number]) => running.find((clock) => clock.key === x.key);
+  const table: TableModel = {
+    columns: [
+      { key: 'timer', label: t(`${W}.jumpTimers.col.timer`), priority: 0 },
+      { key: 'left', label: t(`${W}.jumpTimers.col.left`), align: 'end', priority: 1 },
+      { key: 'readyAt', label: t(`${W}.jumpTimers.col.readyAt`), align: 'end', priority: 2 },
+      { key: 'since', label: t(`${W}.jumpTimers.col.since`), align: 'end', priority: 3 },
+    ],
+    rows: timers.map((x) => ({
+      key: x.key,
+      cells: [
+        t(`${W}.jumpTimers.${x.key}`),
+        label(x),
+        eveTime(clockOf(x)?.endsAt),
+        eveTime(clockOf(x)?.startsAt),
+      ],
+    })),
+  };
+  const below = besideTable(table, { omit: ['left'] });
   const firstMissing = missing[0];
   return {
     ...blank(to, statusOf(feed, { needsPermission: missing.length === timers.length })),
@@ -468,16 +522,17 @@ const jumpTimers: Builder = (feeds, { t, now }) => {
       tone: 'clear',
     },
     rows: [],
-    table: {
-      columns: [
-        { key: 'timer', label: t(`${W}.jumpTimers.col.timer`), priority: 0 },
-        { key: 'left', label: t(`${W}.jumpTimers.col.left`), align: 'end', priority: 1 },
-      ],
-      rows: timers.map((x) => ({
-        key: x.key,
-        cells: [t(`${W}.jumpTimers.${x.key}`), label(x)],
-      })),
-    },
+    table,
+    belowTables: { L: below, F: below },
+    charts: jumpTimerCharts({
+      t,
+      now,
+      zone,
+      running,
+      idle: timers
+        .filter((x) => x.read.state === 'read' && !clockOf(x))
+        .map((x) => t(`widgetCharts.jumpTimers.idle.${x.key}`)),
+    }),
     summary: t(`${W}.jumpTimers.summary`, {
       clone: label(timers[0]),
       fatigue: label(timers[1]),
@@ -659,16 +714,16 @@ const routeSafety: Builder = (feeds, { t, now }) => {
         ? t(`${D}.routeSafety.secondaryUnread`, { count: trend.total, unread: trend.unknown })
         : t(`${D}.routeSafety.secondary`, { count: trend.total }),
   };
-  const peak = Math.max(0, ...(trend.hourly ?? []));
   const unreadNote =
     trend.unknown > 0 ? ` ${t(`${C}.routeSafety.unread`, { count: trend.unknown })}` : '';
   const summary = t(`${C}.routeSafety.summary`, {
     count: trend.total,
     systems: trend.known,
     busy: trend.busy,
-    peak,
-    hours: (trend.hourly ?? []).join(', '),
   });
+  const counts = new Map(trend.rows.map((row) => [row.systemId, row.count]));
+  const securityOf = new Map(data.systems.map((system) => [system.systemId, system.security]));
+  const chokepoint = t('travel.chokepoint');
   return {
     ...base,
     number: {
@@ -683,20 +738,27 @@ const routeSafety: Builder = (feeds, { t, now }) => {
         { key: 'system', label: t(`${W}.routeSafety.col.system`), priority: 0 },
         { key: 'kills', label: t(`${W}.routeSafety.col.kills`), align: 'end', priority: 1 },
         { key: 'level', label: t(`${W}.routeSafety.col.level`), priority: 2 },
+        { key: 'security', label: t(`${W}.routeSafety.col.security`), align: 'end', priority: 3 },
       ],
       rows: [
-        ...trend.rows.map((row) => ({
-          key: String(row.systemId),
-          cells: [
-            row.name,
-            row.count === null ? UNKNOWN : count(row.count),
-            row.level === null
-              ? UNKNOWN
-              : row.level === 'busy'
-                ? { text: levelWord(row.level), tone: 'caution' as const }
-                : levelWord(row.level),
-          ],
-        })),
+        ...trend.rows.map((row) => {
+          const word = row.level === null ? UNKNOWN : levelWord(row.level);
+          const marked = isGankChokepoint(row.systemId);
+          const security = securityOf.get(row.systemId) ?? null;
+          return {
+            key: String(row.systemId),
+            cells: [
+              row.name,
+              row.count === null ? UNKNOWN : count(row.count),
+              marked
+                ? { text: `${word} · ${chokepoint}`, tone: 'caution' as const }
+                : row.level === 'busy'
+                  ? { text: word, tone: 'caution' as const }
+                  : word,
+              security === null ? UNKNOWN : securityCell(security),
+            ],
+          };
+        }),
         ...liveRaids(data.raidable, now).map((hook) => {
           const open = raidState(hook.window, now) === 'open';
           const duration = formatCountdown(
@@ -716,226 +778,37 @@ const routeSafety: Builder = (feeds, { t, now }) => {
                 }),
                 tone: 'caution' as const,
               },
+              '',
             ],
           };
         }),
       ],
     },
     summary: `${summary}${unreadNote}`,
-    chart:
-      trend.hourly && trend.total > 0
-        ? {
-            kind: 'bars',
-            values: trend.hourly,
-            max: t(`${C}.routeSafety.max`, { count: peak }),
-            xStart: t(`${C}.routeSafety.xStart`),
-            xEnd: t(`${C}.routeSafety.xEnd`),
-            tips: rollingTitles(t, 'hour', trend.hourly.length).map((title, i) => ({
-              title,
-              rows: [{ label: t(`${C}.tip.kills`), value: count(trend.hourly![i] ?? 0) }],
-            })),
-            note: t(`${C}.routeSafety.note`),
-            summary: `${summary}${unreadNote}`,
-          }
-        : undefined,
-  };
-};
-
-const KILLS_PATH = '/travel/pilot';
-const KILLS_TABLE_ROWS = 25;
-const KILLS_DAY_MS = DAY_MS;
-
-const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacterId }) => {
-  const feed = feeds.kills;
-  const data = feed?.data ?? null;
-  if (!data) return blank(KILLS_PATH, statusOf(feed));
-  const everyone = scopeAll || activeCharacterId === null;
-  const failedHere = !everyone && data.failedIds.includes(activeCharacterId);
-  const tracked = everyone || data.trackedIds.includes(activeCharacterId);
-  const window = `${range}d` as MiningYieldRange;
-  const today = eveToday(new Date(now));
-  const days = rangeDates(window, today);
-  const since = Date.parse(`${days[0]}T00:00:00Z`);
-  const seen = new Set<number>();
-  const inRange = data.entries.filter((entry) => {
-    if (!everyone && entry.characterId !== activeCharacterId) return false;
-    if (entry.timeMs < since || entry.timeMs > now || seen.has(entry.killmailId)) return false;
-    seen.add(entry.killmailId);
-    return true;
-  });
-  const base = {
-    ...blank(
-      KILLS_PATH,
-      statusOf(failedHere ? { data, loading: false, error: true } : feed, {
-        isEmpty: !failedHere && (!tracked || inRange.length === 0),
-      })
-    ),
-    fetchedAt: data.fetchedAt,
-  };
-  if (inRange.length === 0) return base;
-
-  const killCount = inRange.filter((entry) => entry.side === 'kill').length;
-  const lossCount = inRange.length - killCount;
-  const perDay = new Map<string, number>();
-  const lossesPerDay = new Map<string, number>();
-  for (const entry of inRange) {
-    const day = utcDay(entry.timeMs);
-    perDay.set(day, (perDay.get(day) ?? 0) + 1);
-    if (entry.side === 'loss') lossesPerDay.set(day, (lossesPerDay.get(day) ?? 0) + 1);
-  }
-  const values = days.map((date) => perDay.get(date) ?? 0);
-  const peak = Math.max(...values);
-
-  const reaches = (everyone ? data.trackedIds : [activeCharacterId]).flatMap((id) => {
-    const value = data.reach[id];
-    return value === undefined || value === null ? [] : [value];
-  });
-  const reachesBackTo = reaches.length === 0 ? null : Math.max(...reaches);
-  const covered =
-    reachesBackTo !== null && reachesBackTo > since
-      ? Math.max(1, Math.ceil((now - reachesBackTo) / KILLS_DAY_MS))
-      : null;
-
-  const summary = t(`${C}.kills.summary`, {
-    count: inRange.length,
-    kills: killCount,
-    losses: lossCount,
-    range,
-    peak,
-    days: values.join(', '),
-  });
-  const shipName = (id: number | null) =>
-    id === null ? UNKNOWN : (data.typeNames.get(id) ?? `#${id}`);
-  const systemName = (id: number | null) =>
-    id === null ? UNKNOWN : (data.systemNames.get(id) ?? `#${id}`);
-  return {
-    ...base,
-    number: {
-      value: count(inRange.length),
-      unit: t(`${D}.kills.unit`, { count: inRange.length }),
-      secondary: { text: t(`${D}.kills.secondary`, { kills: killCount, losses: lossCount }) },
-      tone: 'clear',
-    },
-    rows: [],
-    table: {
-      columns: [
-        { key: 'ship', label: t(`${W}.kills.col.ship`), priority: 0 },
-        { key: 'system', label: t(`${W}.kills.col.system`), priority: 2 },
-        { key: 'value', label: t(`${W}.kills.col.value`), align: 'end', priority: 3 },
-        { key: 'side', label: t(`${W}.kills.col.side`), priority: 1 },
-      ],
-      rows: inRange.slice(0, KILLS_TABLE_ROWS).map((entry) => {
-        const cells: TableCell[] = [
-          shipName(entry.shipTypeId),
-          systemName(entry.systemId),
-          entry.value === null
-            ? UNKNOWN
-            : { text: formatIskCompact(entry.value), iskAmount: entry.value },
-          entry.side === 'loss'
-            ? { text: t(`${W}.kills.side.loss`), tone: 'bad' }
-            : { text: t(`${W}.kills.side.kill`), tone: 'good' },
-        ];
-        const detail: RowDetailModel = {
-          title: shipName(entry.shipTypeId),
-          status:
-            entry.side === 'loss'
-              ? { badge: t(`${W}.kills.side.loss`), tone: 'danger' }
-              : { badge: t(`${W}.kills.side.kill`), tone: 'success' },
-          facts: [
-            { label: t(`${W}.kills.col.system`), value: systemName(entry.systemId) },
-            {
-              label: t(`${W}.kills.col.value`),
-              value: entry.value === null ? UNKNOWN : formatIskCompact(entry.value),
-            },
-            {
-              label: t('overview.widgets.kills.detail.when'),
-              value: ageText(t, now, entry.timeMs),
-            },
-            { label: t('overview.widgets.kills.detail.killmail'), value: `#${entry.killmailId}` },
-          ],
-          place:
-            entry.systemId !== null && data.systemNames.has(entry.systemId)
-              ? { systemId: entry.systemId, name: systemName(entry.systemId) }
-              : undefined,
-        };
-        return { key: String(entry.killmailId), cells, detail };
-      }),
-    },
-    summary,
-    chart: {
-      kind: 'bars',
-      values,
-      max: t(`${C}.kills.max`, { count: peak }),
-      xStart: t(`${C}.kills.xStart`, { count: range }),
-      xEnd: t(`${C}.kills.xEnd`),
-      tips: days.map((date, i) => ({
-        title: dayTitle(date),
-        rows: [
-          {
-            label: t(`${C}.tip.kills`),
-            value: count(values[i]! - (lossesPerDay.get(date) ?? 0)),
-            tone: 'good' as const,
-          },
-          {
-            label: t(`${C}.tip.losses`),
-            value: count(lossesPerDay.get(date) ?? 0),
-            tone: 'bad' as const,
-          },
-        ],
+    charts: routeSafetyCharts({
+      t,
+      stops: data.systems.map((system) => ({
+        systemId: system.systemId,
+        name: system.name,
+        security: system.security ?? null,
+        kills: counts.get(system.systemId) ?? null,
       })),
-      note: [
-        covered === null
-          ? t(`${C}.kills.note`, { count: range })
-          : t(`${C}.kills.noteCovered`, { count: range, covered }),
-        everyone && data.failedIds.length > 0
-          ? t(`${C}.kills.unread`, { count: data.failedIds.length })
-          : '',
-      ]
-        .filter(Boolean)
-        .join(' '),
-      summary,
-    },
+    }),
   };
 };
 
-export const KIND_DEFS: Readonly<Record<string, KindDef>> = {
-  netWorth: { feeds: ['netWorth'], scope: 'account', build: netWorth },
-  lp: { feeds: ['lp'], scope: 'character', build: lp },
-  clones: { feeds: ['clones'], scope: 'character', build: clones },
-  location: { feeds: ['location'], scope: 'character', build: location },
-  survey: { feeds: ['survey'], scope: 'character', build: survey },
-  hauling: { feeds: ['hauling'], scope: 'character', build: hauling },
-  belowMarket: { feeds: ['belowMarket'], scope: 'character', build: belowMarket },
-  jumpTimers: { feeds: ['jumpTimers'], scope: 'character', build: jumpTimers },
-  routeSafety: { feeds: ['routeSafety'], scope: 'account', build: routeSafety },
-  kills: { feeds: ['kills'], scope: 'account', build: kills },
-  marketTrend: { feeds: ['marketTrend'], scope: 'character', build: marketTrend },
-  omega: { feeds: ['omega'], scope: 'account', build: omega },
-  profit: {
-    feeds: ['profit', 'tradingProfit'],
-    allFeeds: ['profitAll', 'tradingProfit'],
-    scope: 'account',
-    build: profit,
-    bySettings: ({ profitSource }) =>
-      profitSource === 'trading'
-        ? {
-            feeds: ['tradingProfit'],
-            allFeeds: ['tradingProfit'],
-            scope: 'account',
-            endpoints: WALLET_TRADE_ENDPOINTS,
-          }
-        : profitSource === 'both'
-          ? {
-              feeds: ['profit', 'tradingProfit'],
-              allFeeds: ['profitAll', 'tradingProfit'],
-              scope: 'account',
-              endpoints: WALLET_TRADE_ENDPOINTS,
-            }
-          : {
-              feeds: ['profit'],
-              allFeeds: ['profitAll'],
-              scope: 'account',
-              endpoints: [],
-            },
-  },
-};
+export const KIND_BUILDERS = {
+  netWorth,
+  lp,
+  clones,
+  location,
+  survey,
+  hauling,
+  belowMarket,
+  jumpTimers,
+  routeSafety,
+  kills,
+  marketTrend,
+  omega,
+  profit,
+} satisfies Readonly<Record<string, Builder>>;

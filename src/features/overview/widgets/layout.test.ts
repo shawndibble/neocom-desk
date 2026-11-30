@@ -15,6 +15,7 @@ import {
   resizeWidget,
   resizeWidgetUndoable,
   restoreLayout,
+  rangesOf,
   setRange,
   setCalendarEvents,
   setRaidsRadius,
@@ -35,6 +36,7 @@ import {
   snapshotLayout,
   stepWidget,
   moveToWidget,
+  setColumns,
   type OverviewLayout,
   type Widget,
 } from './layout';
@@ -69,9 +71,10 @@ describe('addWidget', () => {
     });
   });
 
-  it('starts a ranged kind on 30 days', () => {
+  it('starts a ranged kind on 30 days, and Coming up on 7', () => {
     const next = addWidget(layoutOf(), 'wallet', counter());
     expect(next.widgets[0].range).toBe(30);
+    expect(addWidget(layoutOf(), 'comingUp', counter()).widgets[0].range).toBe(7);
   });
 
   it('allows the same kind twice', () => {
@@ -172,7 +175,7 @@ describe('setView', () => {
     expect(setView(l, 'a', 'chart').widgets[0].view).toBe('chart');
   });
   it('refuses a view the kind lacks', () => {
-    const l = layoutOf(w('a', 'sp'), w('b', 'priceWatch'));
+    const l = layoutOf(w('a', 'sp'), w('b', 'location'));
     expect(setView(l, 'a', 'chart')).toBe(l);
     expect(setView(l, 'b', 'chart')).toBe(l);
   });
@@ -205,6 +208,19 @@ describe('a year of range', () => {
     const l = layoutOf(w('a', 'marketTrend', { range: 30 }), w('b', 'wallet', { range: 30 }));
     expect(setRange(l, 'a', 365).widgets[0].range).toBe(365);
     expect(setRange(l, 'b', 365)).toBe(l);
+  });
+});
+
+describe('the Coming up range', () => {
+  it('offers 7d, 30d and All, and All to no other kind', () => {
+    expect(rangesOf('comingUp')).toEqual([7, 30, 'all']);
+    expect(rangesOf('wallet')).toEqual([7, 30, 90]);
+    expect(rangesOf('marketTrend')).toEqual([7, 30, 90, 365]);
+    expect(rangesOf('orders')).toEqual([]);
+    const l = layoutOf(w('a', 'comingUp', { range: 7 }), w('b', 'wallet', { range: 30 }));
+    expect(setRange(l, 'a', 'all').widgets[0].range).toBe('all');
+    expect(setRange(l, 'a', 90)).toBe(l);
+    expect(setRange(l, 'b', 'all')).toBe(l);
   });
 });
 
@@ -582,5 +598,25 @@ describe('moveToIndexOfWidget', () => {
     const l = layoutOf(w('a', 'wallet'), w('b', 'mail'));
     expect(moveToWidget(l, 'a', 'a')).toBe(l);
     expect(moveToWidget(l, 'a', 'nope')).toBe(l);
+  });
+});
+
+describe('setColumns', () => {
+  const base = (): OverviewLayout => ({
+    version: 1,
+    widgets: [
+      { id: 'a', kind: 'orders', size: 'M', view: 'table', scope: 'header', showOnPhone: true },
+    ],
+  });
+
+  it('stores the picked keys in order and clears them back to the default', () => {
+    const picked = setColumns(base(), 'a', ['price', 'qty']);
+    expect(picked.widgets[0]!.columns).toEqual(['price', 'qty']);
+    expect(setColumns(picked, 'a', []).widgets[0]).not.toHaveProperty('columns');
+  });
+
+  it('returns the same layout when nothing changes', () => {
+    const picked = setColumns(base(), 'a', ['price']);
+    expect(setColumns(picked, 'a', ['price'])).toBe(picked);
   });
 });

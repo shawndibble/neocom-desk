@@ -145,6 +145,7 @@ describe('the data page', () => {
       expect.stringMatching(/^Contracts\s*3$/),
       expect.stringMatching(/^Skills\s*31$/),
       expect.stringMatching(/^Corporation history\s*9$/),
+      expect.stringMatching(/^Kill history\s*0$/),
     ]);
     expect(
       await screen.findByText('All 4,652 rows read. Scroll for the rest.')

@@ -2,13 +2,19 @@ import { DAY_MS } from '@/lib/age';
 import { dailyOutgoings, runwayDays, VITALS_WINDOW_DAYS } from '@/engine/corp/vitals';
 import { humanizeRefType } from '@/features/character/format';
 import { formatIskCompact, formatIskCompactSigned } from '@/lib/isk';
+import { formatSignedPercent } from '@/lib/formatSignedPercent';
+import { formatNumber } from '@/lib/numberLocale';
+import { besideTable } from '../tableModel';
 import { blank, corpUnreadable, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { walletBalancesAcross } from '@/engine/corp/acrossCorps';
+import { shareText } from '@/lib/share';
 import { corpCell, fractionBar, shareCell, signedCell } from './cellKit';
 import { corpReads, flagPartlyFailed, oldestRead } from './corpAcrossKit';
 import { hbarsFromRows } from './chartBuilders';
 import { backwardBucketSums } from './chartSeries';
-import { rollingTitles, signTone } from './chartTips';
+import { corpFlowLadder } from './corpWalletCharts';
+import { signTone } from '@/lib/share';
+import { rollingTips, rollingTitles } from './chartTips';
 import type { CorpJournalLine, CorpWalletFeed } from './corpFeeds';
 import type { BarsChartModel } from '../charts/types';
 import type {
@@ -117,7 +123,9 @@ function divisionsView(feed: FeedState<CorpWalletFeed> | undefined, t: Translate
                     label: d.label,
                     value: d.balance,
                     share,
-                    text: `${Math.round(share * 100)}%`,
+                    text: formatIskCompact(d.balance),
+                    cells: [shareText(d.balance, total)],
+                    to: `${TO}?division=${d.division}`,
                   };
                 }),
               t(`${K}.chartNote`)
@@ -188,7 +196,9 @@ function walletAcross(feeds: Feeds, { t }: Pick<BuildContext, 't'>): KindView {
                     label: label(row.corporationId).ticker,
                     value: row.total,
                     share,
-                    text: `${Math.round(share * 100)}%`,
+                    text: formatIskCompact(row.total),
+                    cells: [shareText(row.total, total)],
+                    to: TO,
                   };
                 }),
               t(`${K}.chartNoteAcross`)
@@ -204,15 +214,16 @@ export const corpWallet: Builder = (feeds, ctx) =>
 
 function cashFlowChart(
   t: Translate,
+  now: number,
   income: number[],
   spending: number[],
   note: string,
   summary: string
 ): BarsChartModel | undefined {
-  const C = `${W}.chart`;
+  const C = 'widgetCharts.common';
   if (Math.max(...income, ...spending) <= 0) return undefined;
   const nets = income.map((v, i) => v - spending[i]!);
-  const titles = rollingTitles(t, 'day', nets.length);
+  const heads = rollingTips(t, 'day', nets.length, now);
   return {
     kind: 'bars',
     values: nets,
@@ -222,7 +233,7 @@ function cashFlowChart(
     xStart: t(`${C}.daysAgo`, { count: nets.length }),
     xEnd: t(`${C}.today`),
     tips: nets.map((net, i) => ({
-      title: titles[i]!,
+      ...heads[i]!,
       rows: [
         { label: t(`${C}.tip.income`), value: formatIskCompact(income[i]!), tone: 'good' },
         { label: t(`${C}.tip.spending`), value: formatIskCompact(spending[i]!), tone: 'bad' },
@@ -263,7 +274,8 @@ export const corpCashFlow: Builder = (feeds, { t, now, range }) => {
   const totalIn = income.reduce((a, b) => a + b, 0);
   const totalOut = spending.reduce((a, b) => a + b, 0);
 
-  const balance = data.divisions.find((d) => d.division === data.journalDivision)?.balance ?? 0;
+  const master = data.divisions.find((d) => d.division === data.journalDivision);
+  const balance = master?.balance ?? 0;
   const runway = runwayDays(balance, dailyOutgoings(data.journal, now));
   const runwayDaysWhole = runway === null ? null : Math.floor(runway);
   const netPositive =
@@ -305,6 +317,7 @@ export const corpCashFlow: Builder = (feeds, { t, now, range }) => {
     spending: formatIskCompact(totalOut),
   });
 
+  const bars = cashFlowChart(t, now, income, spending, t(`${K}.chartNote`), summary);
   return withFeed(
     {
       ...blank(TO, statusOf(feeds.corpWallet, { isEmpty: lines.length === 0 })),
@@ -327,11 +340,35 @@ export const corpCashFlow: Builder = (feeds, { t, now, range }) => {
       },
       table,
       summary,
-      chart: cashFlowChart(t, income, spending, t(`${K}.chartNote`), summary),
+      chart: bars,
+      ...corpFlowLadder({
+        t,
+        now,
+        range,
+        journal: data.journal,
+        balance: master ? master.balance : null,
+        division: master?.name ?? t('corp.vitals.division', { division: data.journalDivision }),
+        bars,
+      }),
     },
     data
   );
 };
+
+function incomeBySource(
+  lines: readonly CorpJournalLine[]
+): Map<string, { amount: number; entries: number }> {
+  const bySource = new Map<string, { amount: number; entries: number }>();
+  for (const line of lines) {
+    if (line.amount <= 0) continue;
+    const source = bySource.get(line.refType) ?? { amount: 0, entries: 0 };
+    bySource.set(line.refType, {
+      amount: source.amount + line.amount,
+      entries: source.entries + 1,
+    });
+  }
+  return bySource;
+}
 
 function sourceLabel(t: Translate, refType: string): string {
   return t(`${W}.corpIncome.refType.${refType}`, { defaultValue: humanizeRefType(refType) });
@@ -354,33 +391,57 @@ export const corpIncome: Builder = (feeds, { t, now, range }) => {
     );
   }
 
-  const bySource = new Map<string, number>();
-  for (const line of inRange(data.journal, now, range)) {
-    if (line.amount > 0)
-      bySource.set(line.refType, (bySource.get(line.refType) ?? 0) + line.amount);
-  }
+  const bySource = incomeBySource(inRange(data.journal, now, range));
   const sources = [...bySource.entries()]
-    .map(([refType, amount]) => ({ refType, amount, label: sourceLabel(t, refType) }))
+    .map(([refType, { amount, entries }]) => ({
+      refType,
+      amount,
+      entries,
+      label: sourceLabel(t, refType),
+    }))
     .sort((a, b) => b.amount - a.amount || a.refType.localeCompare(b.refType));
   const total = sources.reduce((sum, s) => sum + s.amount, 0);
   const top = sources[0];
 
   const covered = coveredDays(data.journal, now);
   const coverage = range > covered ? t(`${K}.coverage`, { count: covered }) : undefined;
+  const days = Math.max(1, Math.min(range, covered));
+  const previous =
+    covered >= range * 2
+      ? incomeBySource(inRange(data.journal, now - range * DAY_MS, range))
+      : null;
+  const changeCell = (refType: string, amount: number): TableCell => {
+    const before = previous?.get(refType)?.amount ?? 0;
+    if (previous === null || before <= 0) return UNKNOWN;
+    const change = amount / before - 1;
+    return signedCell(formatSignedPercent(change * 100), change);
+  };
 
   const table: TableModel = {
+    fitWidth: true,
     columns: [
-      { key: 'source', label: t(`${K}.col.source`), priority: 0 },
-      { key: 'amount', label: t(`${K}.col.amount`), align: 'end', priority: 1 },
-      { key: 'share', label: t(`${K}.col.share`), align: 'end', priority: 2 },
+      { key: 'source', label: t(`${K}.col.source`), priority: 0, minWidth: 112 },
+      { key: 'amount', label: t(`${K}.col.amount`), align: 'end', priority: 1, minWidth: 72 },
+      { key: 'share', label: t(`${K}.col.share`), align: 'end', priority: 2, minWidth: 64 },
+      { key: 'perDay', label: t(`${K}.col.perDay`), align: 'end', priority: 3, minWidth: 80 },
+      { key: 'change', label: t(`${K}.col.change`), align: 'end', priority: 4, minWidth: 72 },
+      { key: 'entries', label: t(`${K}.col.entries`), align: 'end', priority: 5, minWidth: 72 },
     ],
     rows: sources.map((s) => ({
       key: s.refType,
-      cells: [s.label, iskCell(s.amount), shareCell(s.amount, total, UNKNOWN)],
+      cells: [
+        s.label,
+        iskCell(s.amount),
+        shareCell(s.amount, total, UNKNOWN),
+        iskCell(s.amount / days),
+        changeCell(s.refType, s.amount),
+        formatNumber(s.entries),
+      ],
     })),
     footer: coverage,
   };
-
+  const shown = previous === null ? besideTable(table, { omit: ['change'] }) : table;
+  const beside = besideTable(shown, { omit: ['amount', 'share'], fitWidth: true });
   return withFeed(
     {
       ...blank(TO, statusOf(feeds.corpWallet, { isEmpty: sources.length === 0 })),
@@ -399,7 +460,8 @@ export const corpIncome: Builder = (feeds, { t, now, range }) => {
           : undefined,
         notes: coverage ? [coverage] : undefined,
       },
-      table,
+      table: shown,
+      besideTables: { L: beside, F: beside },
       summary: t(`${K}.summary`, {
         isk: formatIskCompact(total),
         days: range,
@@ -415,7 +477,7 @@ export const corpIncome: Builder = (feeds, { t, now, range }) => {
               label: s.label,
               value: s.amount,
               share,
-              text: `${Math.round(share * 100)}%`,
+              text: shareText(s.amount, total),
             };
           }),
           t(`${K}.chartNote`)

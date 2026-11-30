@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  CORP_LIST_CACHE_MS,
+  fetchKillmailHistory,
   fetchPilotKillmailHistory,
   fetchPilotKillmails,
   parsePilotKillmails,
@@ -178,6 +180,40 @@ describe('fetchPilotKillmailHistory', () => {
     expect(result.ok && result.reachesBackTo).toBeNull();
   });
 
+  it('keeps the ship the pilot flew on each kill, read from its own attacker row', async () => {
+    respond({
+      [KILLS]: [
+        at(1, '2026-09-01T00:00:00Z'),
+        { ...at(3, '2026-09-03T00:00:00Z'), attackers: [{ character_id: 7, ship_type_id: 9 }] },
+      ],
+      [LOSSES]: [at(2, '2026-09-02T00:00:00Z')],
+    });
+    const result = await fetchPilotKillmailHistory(42);
+    expect(result.ok && [...result.flownShips]).toEqual([[1, 11]]);
+  });
+
+  it('reads a corporation’s lists, keeping its top-damage member’s ship on each kill', async () => {
+    respond({
+      'https://zkillboard.com/api/kills/corporationID/200/': [
+        {
+          ...at(1, '2026-09-01T00:00:00Z'),
+          attackers: [
+            { character_id: 42, corporation_id: 200, ship_type_id: 11, damage_done: 100 },
+            { character_id: 44, corporation_id: 200, ship_type_id: 17, damage_done: 900 },
+            { character_id: 43, corporation_id: 201, ship_type_id: 12, damage_done: 5000 },
+          ],
+        },
+      ],
+      'https://zkillboard.com/api/losses/corporationID/200/': [at(2, '2026-09-02T00:00:00Z')],
+    });
+    const result = await fetchKillmailHistory('corporationID', 200);
+    expect(result.ok && result.entries.map((e) => [e.killmailId, e.side])).toEqual([
+      [2, 'loss'],
+      [1, 'kill'],
+    ]);
+    expect(result.ok && [...result.flownShips]).toEqual([[1, 17]]);
+  });
+
   it('reports how far back a full page reaches', async () => {
     const full = Array.from({ length: PILOT_LIST_PAGE_SIZE }, (_, i) =>
       at(1000 + i, new Date(Date.parse('2026-10-01T00:00:00Z') - i * 3_600_000).toISOString())
@@ -194,6 +230,30 @@ describe('fetchPilotKillmailHistory', () => {
     await fetchPilotKillmailHistory(42);
     await fetchPilotKillmailHistory(42);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps a corporation’s lists for 30 minutes, a pilot’s for 10', async () => {
+    vi.useFakeTimers();
+    try {
+      respond({
+        [KILLS]: [],
+        [LOSSES]: [],
+        'https://zkillboard.com/api/kills/corporationID/200/': [],
+        'https://zkillboard.com/api/losses/corporationID/200/': [],
+      });
+      await fetchPilotKillmailHistory(42);
+      await fetchKillmailHistory('corporationID', 200);
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+      vi.advanceTimersByTime(CORP_LIST_CACHE_MS - 60_000);
+      await fetchPilotKillmailHistory(42);
+      await fetchKillmailHistory('corporationID', 200);
+      expect(fetchMock).toHaveBeenCalledTimes(6);
+      vi.advanceTimersByTime(2 * 60_000);
+      await fetchKillmailHistory('corporationID', 200);
+      expect(fetchMock).toHaveBeenCalledTimes(8);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('fails when a list fails, and when entries carry no time to count by', async () => {

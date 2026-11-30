@@ -32,6 +32,7 @@ import { signedIsk } from '@/lib/signedIsk';
 import { useTimeZone } from '@/lib/timeFormat';
 import { formatDateOnly, formatTimestamp } from '@/lib/timestamp';
 import { SkillLink } from '@/features/entities';
+import { useKillNames } from './useKillNames';
 import { VettingEntity } from './VettingEntity';
 import type { RawRows } from './useVettingRawRows';
 import type { SkillNames } from './useSkillNames';
@@ -50,6 +51,7 @@ import { evidenceWhatKey } from './vettingView';
 import { TableScroll } from '@/components/ui/TableScroll';
 
 const ALL = '__all';
+const NO_IDS: readonly number[] = [];
 
 const DEFAULT_SORT: Record<VettingRawSource, DataTableSort> = {
   wallet: { columnId: 'at', direction: 'desc' },
@@ -58,6 +60,7 @@ const DEFAULT_SORT: Record<VettingRawSource, DataTableSort> = {
   contract: { columnId: 'at', direction: 'desc' },
   skills: { columnId: 'level', direction: 'desc' },
   history: { columnId: 'joined', direction: 'desc' },
+  kills: { columnId: 'at', direction: 'desc' },
 };
 
 interface TableProps {
@@ -122,6 +125,14 @@ export function VettingRawTable({
     }
   };
 
+  const shipIds = useMemo(
+    () =>
+      source === 'kills'
+        ? data.rows.flatMap((row) => (row.shipTypeId === undefined ? [] : [row.shipTypeId]))
+        : NO_IDS,
+    [source, data.rows]
+  );
+  const { typeNames, systemNames } = useKillNames(shipIds, source === 'kills');
   const every = useMemo(
     () =>
       prepareRawItems(source, data.rows, {
@@ -129,9 +140,11 @@ export function VettingRawTable({
         flags,
         skills,
         whatLabel,
+        typeNames,
+        systemNames,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [source, data.rows, data.parties, flags, skills, t]
+    [source, data.rows, data.parties, flags, skills, typeNames, systemNames, t]
   );
   const scope = useMemo(
     () =>
@@ -304,6 +317,59 @@ export function VettingRawTable({
           render: (item) => <SkillBar level={item.row.level ?? 0} />,
         },
       ],
+      kills: [
+        when(t('vetting.data.columns.when')),
+        kind('10ch'),
+        {
+          id: 'ship',
+          header: t('vetting.data.columns.ship'),
+          width: '16ch',
+          sortValue: (item) => typeNames.get(item.row.shipTypeId ?? -1),
+          render: (item) => typeNames.get(item.row.shipTypeId ?? -1) ?? '-',
+        },
+        {
+          ...withParty(t('vetting.data.columns.otherPilot')),
+          minWidth: '30ch',
+          render: (item) => {
+            const who =
+              item.row.partyId === undefined ? undefined : data.parties.get(item.row.partyId);
+            const corporation = corporationName(item.row.corporationId);
+            const alliance = corporationName(item.row.allianceId);
+            return (
+              <span className="min-w-0">
+                {who ? (
+                  <VettingEntity id={who.id} category={who.category}>
+                    {who.name}
+                  </VettingEntity>
+                ) : (
+                  <span className="text-text-faint">-</span>
+                )}
+                <span className="block truncate text-xs text-text-dim">
+                  {[
+                    item.row.what === 'kill'
+                      ? t('vetting.data.role.kill')
+                      : item.row.what === 'loss'
+                        ? t('vetting.data.role.loss')
+                        : undefined,
+                    corporation?.name,
+                    alliance?.name,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </span>
+            );
+          },
+        },
+        {
+          id: 'system',
+          header: t('vetting.data.columns.system'),
+          width: '16ch',
+          sortValue: (item) => systemNames.get(item.row.systemId ?? -1),
+          render: (item) => systemNames.get(item.row.systemId ?? -1) ?? '-',
+        },
+        money(t('vetting.data.columns.value')),
+      ],
       history: [
         {
           id: 'corporation',
@@ -399,6 +465,8 @@ export function VettingRawTable({
     names,
     data.parties,
     skills,
+    typeNames,
+    systemNames,
     readAt,
     reportPath,
     timeZone,

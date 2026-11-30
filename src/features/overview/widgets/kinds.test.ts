@@ -189,10 +189,10 @@ describe('widget kind catalogue', () => {
   it('reduces the views the spec says are reduced', () => {
     const v = (id: string) => getKind(id)!.views;
     expect(v('sp')).toEqual(['number', 'table']);
-    expect(v('priceWatch')).toEqual(['number', 'table']);
-    expect(v('miningTax')).toEqual(['number', 'table']);
+    expect(v('priceWatch')).toEqual(['number', 'chart', 'table']);
+    expect(v('miningTax')).toEqual(['number', 'chart', 'table']);
     expect(v('wallet')).toEqual(['number', 'chart', 'table']);
-    expect(v('corpKills')).toEqual(['number', 'table']);
+    expect(v('corpKills')).toEqual(['number', 'chart', 'table']);
     expect(v('netWorth')).toEqual(['number', 'chart', 'table']);
   });
 
@@ -248,6 +248,7 @@ describe('widget kind catalogue', () => {
   it('gives a range only to the kinds that read a time window', () => {
     const ranged = WIDGET_KINDS.filter((k: WidgetKindDef) => k.hasRange).map((k) => k.id);
     expect(ranged.sort()).toEqual([
+      'comingUp',
       'corpMining',
       'corpWallet',
       'kills',
@@ -280,13 +281,21 @@ describe('widget kind catalogue', () => {
 
   it('applies the range only to a Show that reads a window', () => {
     const corp = getKind('corpWallet')!;
-    expect(rangeAppliesTo(corp, undefined)).toBe(false);
-    expect(rangeAppliesTo(corp, 'divisions')).toBe(false);
-    expect(rangeAppliesTo(corp, 'flow')).toBe(true);
-    expect(rangeAppliesTo(corp, 'sources')).toBe(true);
-    expect(rangeAppliesTo(getKind('wallet')!, undefined)).toBe(true);
-    expect(rangeAppliesTo(getKind('wallet')!, 'flow')).toBe(true);
-    expect(rangeAppliesTo(getKind('sp')!, undefined)).toBe(false);
+    expect(rangeAppliesTo(corp, undefined, 'chart')).toBe(false);
+    expect(rangeAppliesTo(corp, 'divisions', 'chart')).toBe(false);
+    expect(rangeAppliesTo(corp, 'flow', 'chart')).toBe(true);
+    expect(rangeAppliesTo(corp, 'sources', 'chart')).toBe(true);
+    expect(rangeAppliesTo(getKind('wallet')!, undefined, 'chart')).toBe(true);
+    expect(rangeAppliesTo(getKind('wallet')!, 'flow', 'chart')).toBe(true);
+    expect(rangeAppliesTo(getKind('sp')!, undefined, 'chart')).toBe(false);
+  });
+
+  it('applies the Calendar range only to its Chart view, which is all it cuts', () => {
+    const calendar = getKind('comingUp')!;
+    expect(rangeAppliesTo(calendar, undefined, 'chart')).toBe(true);
+    expect(rangeAppliesTo(calendar, undefined, 'table')).toBe(false);
+    expect(rangeAppliesTo(calendar, undefined, 'number')).toBe(false);
+    expect(rangeAppliesTo(getKind('wallet')!, undefined, 'table')).toBe(true);
   });
 
   it('names a widget after its Show when it is not the default', () => {

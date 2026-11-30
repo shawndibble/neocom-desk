@@ -26,8 +26,10 @@ import type {
   CorpRoleAuditFeed,
   CorpJobsFeed,
   CorpKillsFeed,
+  CorpKillmailsFeed,
   CorpMembersFeed,
   CorpMiningFeed,
+  CorpMiningPricesFeed,
   CorpSovereigntyFeed,
   CorpDeadlinesAllFeed,
   CorpAllFeed,
@@ -42,7 +44,7 @@ import type {
   CampaignFaction,
   ProfitSource,
   RaidsWhere,
-  WidgetRange,
+  DayRange,
   WidgetShow,
 } from '../layout';
 import type { ChartModel, DonutChartModel } from '../charts/types';
@@ -50,7 +52,7 @@ import type { WidgetSize } from '../kinds';
 import type { ScopeGroup } from '@/esi/registry';
 import type { TurnInOfferDetail } from '@/features/campaigns/useTurnIns';
 import type { MilitaryCampaignsWidgetData } from '@/features/campaigns/militaryCampaignsWidget';
-import type { SkillsQueuePanelData, WalletPanelData } from './loaders';
+import type { SkillsQueuePanelData, TrainingAllData, WalletPanelData } from './loaders';
 import type {
   ClonesWidgetData,
   JournalData,
@@ -176,6 +178,8 @@ export interface RowDetailModel {
   };
 }
 
+export type BesideSize = Extract<WidgetSize, 'L' | 'F'>;
+
 export interface TableModel {
   columns: TableColumn[];
   rows: TableRowModel[];
@@ -192,6 +196,9 @@ export interface KindView {
   number: NumberModel;
   rows: ListRow[];
   table?: TableModel;
+  tables?: Partial<Record<WidgetSize, TableModel>>;
+  besideTables?: Partial<Record<BesideSize, TableModel>>;
+  belowTables?: Partial<Record<WidgetSize, TableModel>>;
   deadlines: BoardDeadline[];
   summary: string;
   to: string | null;
@@ -229,6 +236,7 @@ export interface SpExtras {
 export interface FeedMap {
   wallet: WalletPanelData;
   skills: SkillsQueuePanelData;
+  trainingAll: TrainingAllData;
   orders: OpenOrdersPageSnapshot;
   mining: MiningTaxBoardData;
   planetary: PlanetaryBoardData;
@@ -250,6 +258,7 @@ export interface FeedMap {
   corpWalletAll: CorpAllFeed<CorpWalletFeed>;
   corpJobsAll: CorpAllFeed<CorpJobsFeed>;
   corpKillsAll: CorpAllFeed<CorpKillsFeed>;
+  corpKillmailsAll: CorpAllFeed<CorpKillmailsFeed>;
   incursions: IncursionsBoardData;
   sovRaids: SovRaidsWidgetData;
   spExtras: SpExtras;
@@ -283,6 +292,7 @@ export interface FeedMap {
   corpRoleAudit: CorpRoleAuditFeed;
   corpMembers: CorpMembersFeed;
   corpMining: CorpMiningFeed;
+  corpMiningPrices: CorpMiningPricesFeed;
   corpStarbases: CorpStarbasesFeed;
   corpSovereignty: CorpSovereigntyFeed;
   corpContracts: CorpContractsFeed;
@@ -297,6 +307,7 @@ export interface FeedMap {
   corpMembersAll: CorpMembersFeed;
   corpRoleAuditAll: CorpRoleAuditFeed;
   corpKills: CorpKillsFeed;
+  corpKillmails: CorpKillmailsFeed;
   corpSrp: CorpSrpFeed;
 }
 
@@ -309,7 +320,8 @@ export interface BuildContext {
   activeCharacterId: number | null;
   scopeAll: boolean;
   notTrainingAlert: boolean;
-  range: WidgetRange;
+  range: DayRange;
+  rangeDays?: number;
   plexPer30Days?: number;
   calendarEvents?: CalendarEventsChoice;
   hiddenKinds?: CharacterBoardItemKind[];

@@ -61,6 +61,7 @@ function membersOf(data: CorpMembersFeed, corporationId: number): CorpMembersFee
   );
   return {
     ...narrowed,
+    logins: data.logins?.filter((history) => history.corporationId === corporationId),
     diff: data.diff && {
       joined: data.diff.joined.filter((id) => own(joinedKey(id))),
       left: data.diff.left.filter((id) => own(leftKey(id))),
@@ -98,6 +99,7 @@ const NARROW: { readonly [K in FeedId]?: Narrow } = {
   corpWalletAll: perCorporation as Narrow,
   corpJobsAll: perCorporation as Narrow,
   corpKillsAll: perCorporation as Narrow,
+  corpKillmailsAll: perCorporation as Narrow,
   corpDeadlinesAll: deadlines as Narrow,
   corpCustomsAll: merged('offices', customsOfficeKey) as Narrow,
   corpStarbasesAll: merged('starbases', starbaseKey) as Narrow,
@@ -121,19 +123,15 @@ const NARROW: { readonly [K in FeedId]?: Narrow } = {
   })) as Narrow,
   moonChunksAll: ((
     data: {
-      chunks: { id: string; corporation?: { id: number } }[] | null;
-      extractions?: { structureId: number }[];
+      chunks: { corporation?: { id: number } }[] | null;
+      extractions?: { corporation?: { id: number } }[];
     },
     corporationId: number
-  ) => {
-    const chunks = data.chunks?.filter((c) => c.corporation?.id === corporationId) ?? null;
-    const kept = new Set(chunks?.map((c) => c.id));
-    return {
-      ...data,
-      chunks,
-      extractions: data.extractions?.filter((e) => kept.has(String(e.structureId))),
-    };
-  }) as Narrow,
+  ) => ({
+    ...data,
+    chunks: data.chunks?.filter((c) => c.corporation?.id === corporationId) ?? null,
+    extractions: data.extractions?.filter((e) => e.corporation?.id === corporationId),
+  })) as Narrow,
 };
 
 export function narrowFeedsToCorporation(feeds: Feeds, corporationId: number): Feeds {

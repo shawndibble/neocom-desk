@@ -596,6 +596,24 @@ describe('colonyCheckRow against the shared advice model', () => {
     expect(without.quickWins).toEqual([]);
   });
 
+  it('fills storage from the Launchpad and Storage pins only, as the widget does', () => {
+    const d = detail(70);
+    const stocked: CharacterPlanetDetail = {
+      ...d,
+      pins: d.pins.map((pin) =>
+        pin.type_id === LAUNCHPAD
+          ? { ...pin, contents: [{ type_id: MICROORGANISMS, amount: 200_000 }] }
+          : pin.type_id === BASIC
+            ? { ...pin, contents: [{ type_id: MICROORGANISMS, amount: 900_000 }] }
+            : pin
+      ),
+    };
+    expect(colonyCheckRow(input(stocked, null)).storage).toMatchObject({
+      usedM3: 1_000,
+      capacityM3: 10_000,
+    });
+  });
+
   it('is unknown when the colony detail never loaded', () => {
     const result = colonyCheckRow(input(null, null));
     expect(result.status).toBe('unknown');

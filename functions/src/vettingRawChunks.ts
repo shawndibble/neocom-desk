@@ -1,5 +1,10 @@
 import { VETTING_RAW_SOURCES } from './vettingEngine.js';
-import type { VettingParty, VettingRawRow, VettingRawSource } from './vettingEngine.js';
+import type {
+  VettingParty,
+  VettingRawCounts,
+  VettingRawRow,
+  VettingRawSource,
+} from './vettingEngine.js';
 import type { StoredVettingCharacter, StoredVettingRaw } from './vettingTypes.js';
 
 export const VETTING_RAW_CHUNK_BYTES = 400_000;
@@ -14,6 +19,7 @@ export function rawRowIds(row: VettingRawRow): number[] {
   if (row.partyId !== undefined) ids.add(row.partyId);
   for (const recipient of row.recipients ?? []) ids.add(recipient);
   if (row.corporationId !== undefined) ids.add(row.corporationId);
+  if (row.allianceId !== undefined) ids.add(row.allianceId);
   return [...ids];
 }
 
@@ -68,15 +74,18 @@ export function decodeRawCursor(cursor: string): { characterId: number; seq: num
 
 export function sumRawCounts(
   characters: readonly Pick<StoredVettingCharacter, 'raw'>[]
-): Record<VettingRawSource, number> | undefined {
+): VettingRawCounts | undefined {
   const held = characters.flatMap((character) => (character.raw ? [character.raw] : []));
   if (held.length === 0) return undefined;
+  const sources = VETTING_RAW_SOURCES.filter(
+    (source) => source !== 'kills' || held.some((raw) => raw.sources.kills !== undefined)
+  );
   return Object.fromEntries(
-    VETTING_RAW_SOURCES.map((source) => [
+    sources.map((source) => [
       source,
-      held.reduce((sum, raw) => sum + raw.sources[source].rows, 0),
+      held.reduce((sum, raw) => sum + (raw.sources[source]?.rows ?? 0), 0),
     ])
-  ) as Record<VettingRawSource, number>;
+  ) as VettingRawCounts;
 }
 
 export interface RawChunkRef {
@@ -91,7 +100,7 @@ export function rawChunkOrder(
 ): RawChunkRef[] {
   return characters.flatMap(({ characterId, raw }) =>
     raw
-      ? Array.from({ length: raw.sources[source].chunks }, (_, seq) => ({
+      ? Array.from({ length: raw.sources[source]?.chunks ?? 0 }, (_, seq) => ({
           characterId,
           gen: raw.gen,
           seq,
@@ -109,7 +118,7 @@ export const rawChunkId = (
 
 export const rawChunkIdsOf = (characterId: number, raw: StoredVettingRaw): string[] =>
   VETTING_RAW_SOURCES.flatMap((source) =>
-    Array.from({ length: raw.sources[source].chunks }, (_, seq) =>
+    Array.from({ length: raw.sources[source]?.chunks ?? 0 }, (_, seq) =>
       rawChunkId(characterId, raw.gen, source, seq)
     )
   );

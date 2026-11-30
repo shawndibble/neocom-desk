@@ -2,10 +2,21 @@ import { shiftUtcDate, utcDay } from '@/engine/localDay';
 import { label, memberStanding, type MemberActivity } from '@/engine/corp/members';
 import { DAY_MS } from '@/lib/age';
 import { formatNumber } from '@/lib/numberLocale';
-import { ageText, blank, corpUnreadable, count, statusOf, type Builder } from './builderKit';
+import {
+  ageText,
+  blank,
+  corpUnreadable,
+  count,
+  joinNotes,
+  statusOf,
+  type Builder,
+} from './builderKit';
+import { besideTable } from '../tableModel';
 import { fractionBar } from './cellKit';
 import { joinedKey, leftKey } from './corpRowKeys';
 import { hbarsFromRows } from './chartBuilders';
+import { corpMembersCharts } from './corpMembersCharts';
+import { corpMiningCharts } from './corpMiningCharts';
 import type { BarsChartModel } from '../charts/types';
 import type { TableModel } from './types';
 import type { Translate } from '@/lib/translate';
@@ -58,15 +69,15 @@ function joinsChart(t: Translate, members: readonly MemberActivity[], now: numbe
   const chart: BarsChartModel = {
     kind: 'bars',
     values,
-    max: t(`${M}.chart.max`, { value: formatNumber(tallest) }),
-    xStart: t(`${M}.chart.monthsAgo`, { count: CHART_MONTHS - 1 }),
-    xEnd: t(`${M}.chart.thisMonth`),
+    max: t('widgetCharts.corpMembers.max', { value: formatNumber(tallest) }),
+    xStart: t('widgetCharts.corpMembers.monthsAgo', { count: CHART_MONTHS - 1 }),
+    xEnd: t('widgetCharts.corpMembers.thisMonth'),
     tips: values.map((value, i) => ({
       title: titles[i]!,
-      rows: [{ label: t(`${M}.chart.joined`), value: formatNumber(value) }],
+      rows: [{ label: t('widgetCharts.corpMembers.joined'), value: formatNumber(value) }],
     })),
-    note: t(`${M}.chart.note`),
-    summary: t(`${M}.chart.summary`, {
+    note: t('widgetCharts.corpMembers.note'),
+    summary: t('widgetCharts.corpMembers.summary', {
       count: values.reduce((sum, v) => sum + v, 0),
       months: CHART_MONTHS,
       items: values.map((value, i) => `${titles[i]} ${value}`).join(', '),
@@ -123,14 +134,14 @@ export const corpMembers: Builder = (feeds, { t, now }) => {
       tone: 'clear',
     },
     table,
+    besideTables: { L: table, F: table },
     chart: joinsChart(t, members, now),
-    summary: [
+    charts: corpMembersCharts({ t, members, loadedAt: data.loadedAt, logins: data.logins }),
+    summary: joinNotes(
       t(`${M}.summary`, { count: members.length }),
       changeText,
-      diff === null ? t(`${M}.unknownDiff`) : undefined,
-    ]
-      .filter(Boolean)
-      .join(' '),
+      diff === null && t(`${M}.unknownDiff`)
+    ),
   };
 };
 
@@ -188,6 +199,7 @@ interface MinerTotal {
   id: number;
   units: number;
   ores: Map<number, number>;
+  days: Set<string>;
 }
 
 function topOre(miner: MinerTotal): number {
@@ -234,8 +246,10 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
       id: row.characterId,
       units: 0,
       ores: new Map<number, number>(),
+      days: new Set<string>(),
     };
     miner.units += row.quantity;
+    miner.days.add(row.date);
     miner.ores.set(row.typeId, (miner.ores.get(row.typeId) ?? 0) + row.quantity);
     byMiner.set(row.characterId, miner);
     total += row.quantity;
@@ -259,9 +273,7 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
       : null;
   const coverage =
     covered !== null && covered < range ? t(`${G}.covered`, { count: range, covered }) : undefined;
-  const footer =
-    [coverage, data.truncated ? t(`${G}.truncated`) : undefined].filter(Boolean).join(' ') ||
-    undefined;
+  const footer = joinNotes(coverage, data.truncated && t(`${G}.truncated`)) || undefined;
 
   const table: TableModel = {
     columns: [
@@ -269,6 +281,7 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
       { key: 'units', label: t(`${G}.col.units`), align: 'end', priority: 1 },
       { key: 'share', label: t(`${G}.col.share`), align: 'end', priority: 2 },
       { key: 'ore', label: t(`${G}.col.ore`), priority: 3 },
+      { key: 'days', label: t(`${G}.col.days`), align: 'end', priority: 4 },
     ],
     rows: miners.map((miner) => {
       const share = total > 0 ? miner.units / total : 0;
@@ -282,6 +295,7 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
           formatNumber(miner.units),
           bar === undefined ? text : { text, bar },
           oreName(topOre(miner)),
+          formatNumber(miner.days.size),
         ],
       };
     }),
@@ -289,6 +303,9 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
     footer,
   };
 
+  const beside = besideTable(table, { omit: ['share'], fitWidth: true });
+  const pricing = feeds.corpMiningPrices?.data ?? null;
+  const priced = pricing?.readable ? pricing : null;
   const top = miners[0];
   const topShare = top && total > 0 ? top.units / total : 0;
   return {
@@ -310,6 +327,7 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
       tone: 'clear',
     },
     table,
+    besideTables: { L: beside, F: beside },
     chart:
       hbarsFromRows(
         t,
@@ -320,8 +338,21 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
           text: percentText(t, total > 0 ? miner.units / total : 0),
           share: total > 0 ? miner.units / total : 0,
         })),
-        t(`${G}.chart.note`, { count: range })
+        joinNotes(
+          t('widgetCharts.corpMining.note', { count: range }),
+          priced?.failed && t('widgetCharts.corpMining.pricesFailed')
+        )
       ) ?? undefined,
+    ...corpMiningCharts({
+      t,
+      rows: inRange,
+      dates: Array.from({ length: range }, (_, i) => shiftUtcDate(start, i)),
+      prices: priced?.unitPrices ?? undefined,
+      hub: priced?.hub ?? undefined,
+      oreName,
+      minerName,
+      coverage,
+    }),
     summary: t(`${G}.summary`, { units: formatNumber(total), count: miners.length, days: range }),
   };
 };

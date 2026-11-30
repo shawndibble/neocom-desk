@@ -75,7 +75,15 @@ function rowOf(characterId: number, dealing: VettingDealing): VettingRawRow {
 }
 
 export function rawRowsFor(samples: readonly RawSample[], now: number): RawSet {
-  const set: RawSet = { wallet: [], contact: [], mail: [], contract: [], skills: [], history: [] };
+  const set: RawSet = {
+    wallet: [],
+    contact: [],
+    mail: [],
+    contract: [],
+    skills: [],
+    history: [],
+    kills: [],
+  };
   for (const sample of samples) {
     const random = seeded(sample.characterId);
     const id = sample.characterId;

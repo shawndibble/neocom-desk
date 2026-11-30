@@ -1,8 +1,19 @@
 import { HOUR_MS } from '@/lib/age';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { resolveWidget } from '../state';
-import { buildView, feedsFor } from './models';
+import {
+  buildView,
+  feedsFor,
+  feedsOf,
+  allKindIds,
+  ensureBuilders,
+  registerKindDefs,
+  viewFeedsOf,
+} from './models';
+import { CORP_DEFS } from './corpModels';
 import type { BuildContext, FeedState, Feeds } from './types';
+
+beforeAll(() => ensureBuilders(allKindIds()));
 
 const NOW = Date.parse('2026-10-11T12:00:00Z');
 
@@ -23,6 +34,28 @@ const ok = <T>(data: T): FeedState<T> => ({ data, error: false, loading: false }
 const stateOf = (view: ReturnType<typeof buildView>) => resolveWidget(view.status).state;
 
 describe('feedsFor', () => {
+  it('reads a kind’s chart-only feeds just for a chart at the sizes that draw them', () => {
+    registerKindDefs(CORP_DEFS);
+    const kills = (view: 'number' | 'chart', size: 'S' | 'M') => ({
+      kind: 'corpKills',
+      view,
+      size,
+    });
+    expect(feedsFor([kills('number', 'M')])).toEqual(['corpKills']);
+    expect(feedsFor([kills('chart', 'S')])).toEqual(['corpKills']);
+    expect(feedsFor([kills('chart', 'M')])).toEqual(['corpKills', 'corpKillmails']);
+    expect(feedsFor([{ kind: 'corpKills', view: 'chart', size: 'L', scope: 'all' }])).toEqual([
+      'corpKillsAll',
+      'corpKillmailsAll',
+    ]);
+    expect(feedsFor([{ kind: 'corpMining', view: 'chart', size: 'S' }])).toEqual([
+      'corpMining',
+      'corpMiningPrices',
+    ]);
+    expect(feedsFor([{ kind: 'corpMining', view: 'table', size: 'M' }])).toEqual(['corpMining']);
+    expect(viewFeedsOf('corpKills')).toEqual(['corpKills', 'corpKillmails']);
+  });
+
   it('lists each feed once, for only the kinds given', () => {
     expect(feedsFor(['training', 'sp', 'wallet']).sort()).toEqual(
       ['accelerator', 'journal', 'skills', 'spExtras', 'wallet'].sort()
@@ -215,6 +248,14 @@ describe('moon extractions widget with a Feeder from a Corp Tax Book (#6116)', (
             deadlineMs: NOW + HOUR_MS,
           },
         ],
+        extractions: [
+          {
+            structureId: 7001,
+            subject: 'Efa - Tatara [ABCD]',
+            chunkArrivalMs: NOW + HOUR_MS,
+            naturalDecayMs: NOW + 4 * HOUR_MS,
+          },
+        ],
         needsReauth: false,
         fetchedAt: new Date(NOW - HOUR_MS),
         loadedAt: NOW,
@@ -256,6 +297,90 @@ describe('structures row link', () => {
       expect(row.to).toBe('/corp/structures?structure=1');
       expect(row.detail).toBeUndefined();
     }
+  });
+});
+
+describe('structures charts per size', () => {
+  const structure = (
+    structureId: number,
+    name: string,
+    fuelDays: number | null,
+    timerHours: number | null = null
+  ) => ({
+    structureId,
+    name,
+    fuelExpiresMs: fuelDays === null ? null : NOW + fuelDays * 24 * HOUR_MS,
+    state: timerHours === null ? 'shield_vulnerable' : 'armor_reinforce',
+    stateTimerEndMs: timerHours === null ? null : NOW + timerHours * HOUR_MS,
+    unanchorsAtMs: null,
+    services: [],
+  });
+  const board = (structures: ReturnType<typeof structure>[]) => ({
+    structures,
+    structureCount: structures.length,
+    needsReauth: false,
+    fetchedAt: new Date(NOW),
+  });
+  const charts = (structures: ReturnType<typeof structure>[]) =>
+    buildView('structures', { structures: ok(board(structures)) }, ctx({ show: 'all' })).charts!;
+  const three = [
+    structure(1, 'Efa - Sotiyo', 20),
+    structure(2, 'Efa - Athanor', 3),
+    structure(3, 'Kador - Astrahus', 60, 9),
+  ];
+
+  it('draws the lowest fuel as one bullet against 30 days, the 7-day tick its target, at Small', () => {
+    const small = charts(three).S;
+    if (small?.kind !== 'bullet') throw new Error('bullet');
+    expect(small.rows).toHaveLength(1);
+    expect(small.rows[0]).toMatchObject({ label: 'Athanor', max: 30, target: 7, color: 'warning' });
+    expect(small.rows[0]!.value).toBeCloseTo(3);
+  });
+
+  it('draws a fuel bullet per structure, lowest first, warning under 7 days, at Medium and Large', () => {
+    const all = charts(three);
+    const medium = all.M;
+    if (medium?.kind !== 'bullet') throw new Error('bullet');
+    expect(all.L).toBe(medium);
+    expect(medium.rows.map((row) => [row.label, row.color])).toEqual([
+      ['Athanor', 'warning'],
+      ['Sotiyo', 'neutral'],
+      ['Astrahus', 'neutral'],
+    ]);
+    expect(medium.summary).toContain('"low":1');
+  });
+
+  it('puts timers and fuel run-outs on a shared 7-day timeline at Full, as diamonds', () => {
+    const full = charts(three).F;
+    if (full?.kind !== 'timeline') throw new Error('timeline');
+    expect(full.lanes.map((lane) => [lane.label, lane.color])).toEqual([
+      ['Astrahus', 'structureTimer'],
+      ['Athanor', 'structureFuel'],
+    ]);
+    expect(full.lanes.flatMap((lane) => lane.marks).every((m) => m.startMs === undefined)).toBe(
+      true
+    );
+    expect(full.axis.to - NOW).toBe(7 * 24 * HOUR_MS);
+  });
+
+  it('draws at most six fuel bullets and says how many more there are', () => {
+    const many = Array.from({ length: 9 }, (_, i) => structure(i + 1, `Efa - Hub ${i}`, i + 1));
+    const medium = charts(many).M;
+    if (medium?.kind !== 'bullet') throw new Error('bullet');
+    expect(medium.rows).toHaveLength(6);
+    expect(medium.note).toContain('moreInTable{"shown":6,"count":9}');
+    const few = charts(three).M;
+    if (few?.kind !== 'bullet') throw new Error('bullet');
+    expect(few.note).not.toContain('moreInTable');
+  });
+
+  it('keeps the bullets at Full when nothing falls in the next 7 days', () => {
+    const full = charts([structure(1, 'Efa - Sotiyo', 20)]).F;
+    expect(full?.kind).toBe('bullet');
+  });
+
+  it('draws no chart without a fuel clock or a timer', () => {
+    expect(charts([structure(1, 'Efa - Sotiyo', null)])).toBeUndefined();
   });
 });
 
@@ -339,6 +464,211 @@ describe('stock', () => {
     expect(view.table?.rows[0]!.cells[0]).toBe('Jita IV');
     expect(view.table?.rows[0]!.to).toBe('/market/stock/a');
     expect(view.chart?.kind).toBe('stackRows');
+    expect(view.charts).toBeUndefined();
+  });
+
+  it('draws a bullet per Stock Target once the board carries its items', () => {
+    const summary = { out: 1, low: 0, ok: 0, over: 0, readyToList: 0, costToFill: 0 };
+    const items = [
+      {
+        typeId: 1,
+        name: 'Drake',
+        target: 10,
+        listed: 0,
+        fromHangar: 0,
+        fromJobs: 0,
+        toSource: 10,
+        status: 'out' as const,
+      },
+    ];
+    const feeds: Feeds = {
+      stock: ok({
+        board: {
+          markets: [{ listId: 'a', name: 'Efa', summary: summary as never, items }],
+          totals: { out: 1, low: 0 },
+          counted: true,
+        },
+      }),
+    };
+    const view = buildView('stock', feeds, ctx());
+    expect(view.charts?.S?.kind).toBe('bullet');
+    expect(view.besideTables?.F?.rows[0]!.cells[0]).toBe('Drake');
+  });
+});
+
+describe('training on All characters', () => {
+  const entry = (skill: number, position: number, startHours: number, endHours: number) => ({
+    skill_id: skill,
+    queue_position: position,
+    finished_level: 4,
+    start_date: new Date(NOW + startHours * HOUR_MS).toISOString(),
+    finish_date: new Date(NOW + endHours * HOUR_MS).toISOString(),
+  });
+  const feeds = (): Feeds => ({
+    trainingAll: ok({
+      characters: [
+        {
+          characterId: 1,
+          name: 'Kestrel Vane',
+          queue: [entry(3300, 0, -2, 3), entry(3301, 1, 3, 30)],
+          needsReauth: false,
+        },
+        { characterId: 2, name: 'Orsa Tellemar', queue: [], needsReauth: false },
+        {
+          characterId: 3,
+          name: 'Mira Halcyon',
+          queue: [entry(3300, 0, -5, 10)],
+          needsReauth: false,
+        },
+        { characterId: 4, name: 'Ivo Brask', queue: [entry(3300, 0, -50, -1)], needsReauth: false },
+      ],
+      skipped: 0,
+      catalog: {
+        bySkillTypeID: new Map([
+          [3300, { name: 'Gunnery' }],
+          [3301, { name: 'Navigation' }],
+        ]),
+      },
+      fetchedAt: new Date(NOW),
+    }) as never,
+  });
+  const allCtx = () => ctx({ scopeAll: true, notTrainingAlert: true });
+
+  it('reads every Character’s queue only on All characters', () => {
+    expect(feedsOf('training', undefined, true)).toEqual(['trainingAll']);
+    expect(feedsOf('training')).toEqual(['skills', 'accelerator']);
+  });
+
+  it('heads with the Characters not training and lists them first', () => {
+    const view = buildView('training', feeds(), allCtx());
+    expect(view.number.value).toBe('2');
+    expect(view.number.unit).toBe('overview.widgets.training.across.notTrainingUnit');
+    expect(view.number.tone).toBe('warning');
+    expect(view.table!.rows.map((row) => row.cells[0])).toEqual([
+      'Orsa Tellemar',
+      'Ivo Brask',
+      'Mira Halcyon',
+      'Kestrel Vane',
+    ]);
+    expect(view.table!.rows[3]!.cells[3]).toBe('1d 6h');
+  });
+
+  it('keeps a Character needing a login out of the not-training count, without blocking the rest', () => {
+    const base = feeds();
+    const data = base.trainingAll!.data!;
+    const characters = [
+      ...data.characters,
+      { characterId: 5, name: 'Lapsed', queue: null, needsReauth: true },
+    ];
+    const view = buildView(
+      'training',
+      { trainingAll: ok({ ...data, characters }) as never },
+      allCtx()
+    );
+    expect(view.status.needsPermission).toBe(false);
+    expect(view.status.hasStaleData).toBe(true);
+    expect(view.number.value).toBe('2');
+    expect(view.number.notes).toEqual(['overview.widgets.training.across.reauth{"count":1}']);
+    expect(view.table!.rows.at(-1)!.cells.slice(0, 2)).toEqual(['Lapsed', 'overview.board.reauth']);
+    expect(view.charts?.S).toMatchObject({ centre: '2/4' });
+  });
+
+  it('counts a paused queue, with no finish dates, as not training', () => {
+    const base = feeds();
+    const data = base.trainingAll!.data!;
+    const paused = { skill_id: 3300, queue_position: 0, finished_level: 4 };
+    const view = buildView(
+      'training',
+      {
+        trainingAll: ok({
+          ...data,
+          characters: [{ characterId: 9, name: 'Paused', queue: [paused], needsReauth: false }],
+        }) as never,
+      },
+      allCtx()
+    );
+    expect(view.number.unit).toBe('overview.widgets.training.across.notTrainingUnit');
+    expect(view.table!.rows[0]!.cells[1]).toBe('overview.widgets.training.notTraining');
+  });
+
+  it('offers the soonest skill finish as the header deadline', () => {
+    const view = buildView('training', feeds(), allCtx());
+    expect(view.deadlines.map((d) => d.at)).toEqual([NOW + 3 * HOUR_MS]);
+  });
+
+  it('with one Character draws that Character’s own queue charts, not a one-lane roster', () => {
+    const base = feeds();
+    const data = base.trainingAll!.data!;
+    const view = buildView(
+      'training',
+      { trainingAll: ok({ ...data, characters: data.characters.slice(0, 1) }) as never },
+      allCtx()
+    );
+    expect(view.chart?.kind).toBe('stack');
+    expect(view.charts?.S).toMatchObject({ kind: 'ring', fraction: 0.4 });
+    const lane = view.charts?.L;
+    if (lane?.kind !== 'timeline') throw new Error('expected a timeline');
+    expect(lane.lanes.map((l) => l.label)).toEqual(['widgetCharts.training.lanes.queue']);
+  });
+
+  it('with one Character known and one needing a login draws the known one’s queue, not a 1 of 1 roster', () => {
+    const data = feeds().trainingAll!.data!;
+    const characters = [
+      data.characters[0]!,
+      { characterId: 5, name: 'Lapsed', queue: null, needsReauth: true },
+    ];
+    const view = buildView(
+      'training',
+      { trainingAll: ok({ ...data, characters }) as never },
+      allCtx()
+    );
+    expect(view.chart?.kind).toBe('stack');
+    expect(view.charts?.S).toMatchObject({ kind: 'ring', fraction: 0.4 });
+    expect(view.table!.rows).toHaveLength(2);
+  });
+
+  it('with the one known Character not training draws what its own view draws: no chart', () => {
+    const data = feeds().trainingAll!.data!;
+    const characters = [
+      data.characters[1]!,
+      { characterId: 5, name: 'Lapsed', queue: null, needsReauth: true },
+    ];
+    const view = buildView(
+      'training',
+      { trainingAll: ok({ ...data, characters }) as never },
+      allCtx()
+    );
+    expect(view.chart).toBeUndefined();
+    expect(view.charts).toBeUndefined();
+  });
+
+  it('counts every Character training when none is idle', () => {
+    const base = feeds();
+    const data = base.trainingAll!.data!;
+    const view = buildView(
+      'training',
+      { trainingAll: ok({ ...data, characters: data.characters.slice(2, 3) }) as never },
+      allCtx()
+    );
+    expect(view.number.value).toBe('1');
+    expect(view.number.unit).toBe('overview.widgets.training.across.trainingUnit');
+    expect(view.number.tone).toBe('clear');
+  });
+
+  it('rings the share training at Small and gives each Character a lane at Large', () => {
+    const view = buildView('training', feeds(), allCtx());
+    expect(view.charts?.S).toMatchObject({ kind: 'ring', fraction: 0.5, centre: '2/4' });
+    const lanes = view.charts?.L;
+    if (lanes?.kind !== 'timeline') throw new Error('expected a timeline');
+    expect(lanes.lanes.map((lane) => [lane.label, lane.marks.length])).toEqual([
+      ['Orsa Tellemar', 0],
+      ['Ivo Brask', 1],
+      ['Mira Halcyon', 1],
+      ['Kestrel Vane', 2],
+    ]);
+    expect(lanes.lanes[0]!.detail).toBe('overview.widgets.training.notTraining');
+    expect(lanes.lanes[3]!.detail).toBe('widgetCharts.training.lanes.ends{"duration":"1d 6h"}');
+    expect(view.chart?.kind).toBe('hbars');
   });
 });
 
@@ -365,6 +695,8 @@ describe('training', () => {
       },
     ];
     const view = buildView('training', { skills: skills(queue) as never }, ctx());
+    expect(view.charts?.S).toMatchObject({ kind: 'ring', fraction: 0.2, centre: '4h' });
+    expect(view.charts?.L?.kind).toBe('timeline');
     expect(view.number.value).toBe('4h 0m');
     expect(view.number.secondary?.text).toContain('Gunnery');
     expect(view.deadlines).toEqual([
@@ -595,7 +927,7 @@ describe('comingUp (the Calendar widget)', () => {
     const dayMs = 24 * HOUR_MS;
     const midnight = Math.ceil(NOW / dayMs) * dayMs;
     expect(large?.ticks.map((tick) => tick.atMs)).toEqual([midnight, midnight + dayMs]);
-    expect(large?.ticks[0]?.label).toBe('overview.widgets.chart.timeline.tomorrow');
+    expect(large?.ticks[0]?.label).toBe('widgetCharts.common.timeline.tomorrow');
     expect(large?.ticks[1]?.label).not.toContain('overview.');
   });
 
@@ -839,7 +1171,10 @@ describe('the Number view says one new thing', () => {
     expect(withPayees.rows).toEqual([]);
     expect(withPayees.table?.rows[0]!.cells[0]).toBe('Corp Tax');
     expect(withPayees.table?.footer).toContain('"count":2');
-    expect(buildView('miningTax', { mining: ok(data) as never }, ctx()).table).toBeUndefined();
+    expect(withPayees.charts?.M?.kind).toBe('bullet');
+    const old = buildView('miningTax', { mining: ok(data) as never }, ctx());
+    expect(old.table).toBeUndefined();
+    expect(old.charts).toBeUndefined();
   });
 
   describe('mining tax with a Character whose ledger cannot be read', () => {

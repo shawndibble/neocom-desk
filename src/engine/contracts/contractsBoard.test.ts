@@ -118,6 +118,27 @@ describe('summarizeContractsBoard', () => {
     });
   });
 
+  it('starts each clock where its run began: accepted for a haul, issued for an offer', () => {
+    const s = summarizeContractsBoard(
+      [
+        courier({ contract_id: 1 }),
+        courier({
+          contract_id: 2,
+          days_to_complete: 0,
+          date_issued: iso(NOW - 3 * HOUR_MS),
+          date_expired: iso(NOW + 5 * HOUR_MS),
+        }),
+        contract({ contract_id: 3, date_issued: iso(NOW - 2 * HOUR_MS) }),
+      ],
+      ME,
+      NOW
+    );
+    const startOf = (id: number) => s.rows.find((r) => r.contractId === id)?.startMs;
+    expect(startOf(1)).toBe(NOW - HOUR_MS);
+    expect(startOf(2)).toBe(NOW - 3 * HOUR_MS);
+    expect(startOf(3)).toBe(NOW - 2 * HOUR_MS);
+  });
+
   it('ignores a courier the pilot issued that someone else is hauling', () => {
     const s = summarizeContractsBoard([courier({ issuer_id: ME, acceptor_id: 999 })], ME, NOW);
     expect(s.inProgress).toBe(0);

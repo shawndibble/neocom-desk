@@ -131,9 +131,9 @@ describe('wallet flow', () => {
       expect(m.gains).toBe(true);
       expect(m.values.slice(-2)).toEqual([-250, 100]);
       expect(m.barLabels).toHaveLength(m.values.length);
-      expect(m.max).toBe('overview.widgets.chart.max{"value":"100"}');
-      expect(m.xStart).toBe('overview.widgets.chart.weeksAgo{"count":5}');
-      expect(m.xEnd).toBe('overview.widgets.chart.thisWeek');
+      expect(m.max).toBe('widgetCharts.common.max{"value":"100"}');
+      expect(m.xStart).toBe('widgetCharts.common.weeksAgo{"count":5}');
+      expect(m.xEnd).toBe('widgetCharts.common.thisWeek');
       expect(m.note).toBe('a note');
       expect(m.summary).toBe('the summary');
     });
@@ -142,11 +142,17 @@ describe('wallet flow', () => {
       const m = flowBars(t, [e(1, 100), e(1, -30)], NOW, 7, 'n', 's')!;
       const last = m.tips!.at(-2)!;
       expect(last.rows.map((r) => r.label)).toEqual([
-        'overview.widgets.chart.tip.income',
-        'overview.widgets.chart.tip.spending',
-        'overview.widgets.chart.tip.net',
+        'widgetCharts.common.tip.income',
+        'widgetCharts.common.tip.spending',
+        'widgetCharts.common.tip.net',
       ]);
       expect(last.rows.map((r) => r.value)).toEqual(['100', '30', '+70']);
+    });
+
+    it('gives each bar the exact period it sums, ending now', () => {
+      const m = flowBars(t, [e(1, 100)], NOW, 7, 'n', 's')!;
+      expect(m.tips!.at(-1)!.when).toEqual({ fromMs: NOW - DAY_MS, atMs: NOW });
+      expect(m.tips![0]!.when).toEqual({ fromMs: NOW - 7 * DAY_MS, atMs: NOW - 6 * DAY_MS });
     });
   });
 
@@ -443,7 +449,7 @@ describe('price watch', () => {
     const [near] = priceWatchTable(t, [alert('Near', 'below', 100, 105)]).rows;
     expect(near!.cells).toEqual([
       'Near',
-      { text: '+5%', tone: 'caution' },
+      { text: '+5.0%', tone: 'caution' },
       { text: '105', iskAmount: 105 },
       {
         text: 'overview.widgets.priceWatch.target.below 100',
@@ -453,9 +459,9 @@ describe('price watch', () => {
       '',
     ]);
     const [far] = priceWatchTable(t, [alert('Far', 'above', 100, 50)]).rows;
-    expect(far!.cells[1]).toBe('-50%');
+    expect(far!.cells[1]).toBe('−50.0%');
     const [hit] = priceWatchTable(t, [alert('Hit', 'above', 100, 130, true)]).rows;
-    expect(hit!.cells[1]).toEqual({ text: '+30%', tone: 'good' });
+    expect(hit!.cells[1]).toEqual({ text: '+30.0%', tone: 'good' });
     expect(far!.cells[3]).toMatchObject({
       iskAmount: 100,
       prefix: 'overview.widgets.priceWatch.target.above',

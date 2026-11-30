@@ -35,14 +35,20 @@ const job = (id: number, activity: number, startHours: number, endHours: number)
 });
 
 const KESTREL = [job(1, 1, -20, 5), job(2, 1, -4, 30), job(3, 5, -50, 60)];
-const ORSA = [job(4, 3, -2, 14)];
+const KESTREL_ALL = [...KESTREL, job(6, 1, -12, -2), job(7, 8, -6, 40)];
+const ORSA = [job(4, 3, -2, 14), job(8, 11, -10, 20)];
 const MIRA = [job(5, 1, -30, -1)];
+const TOVA = [job(9, 1, -3, 70)];
 const NAMES = new Map([
   [1, 'Hobgoblin I'],
   [2, 'Helium Fuel Block'],
   [3, 'Tengu Blueprint'],
   [4, 'Raven Blueprint'],
   [5, 'Scourge Heavy Missile'],
+  [6, 'Hammerhead I'],
+  [7, 'Ishtar Blueprint'],
+  [8, 'Fullerides Reaction Formula'],
+  [9, 'Warrior II'],
 ]);
 
 const skills = (massProduction: number, laboratoryOperation: number) => ({
@@ -70,37 +76,61 @@ const slotsOf = (
 
 const DATA: IndustryBoardData = {
   jobs: KESTREL,
-  allJobs: [...KESTREL, ...ORSA, ...MIRA],
+  allJobs: [...KESTREL, ...ORSA, ...MIRA, ...TOVA],
   slots: [
     slotsOf(91, 'Kestrel Vane', KESTREL, 4, 3),
     slotsOf(92, 'Orsa Tellemar', ORSA, 2, 2),
     slotsOf(93, 'Mira Halcyon', MIRA, 5, 0),
     slotsOf(94, 'Ivo Brask', [], 3, 1),
+    slotsOf(95, 'Tova Rennick', TOVA, 1, 0),
   ],
   productNames: NAMES,
   needsReauth: false,
   fetchedAt: new Date(NOW),
 };
 
-function Board({ sizes, view }: { sizes: WidgetSize[]; view: WidgetView }): ReactNode {
+const HEADER: IndustryBoardData = {
+  ...DATA,
+  jobs: KESTREL_ALL,
+  allJobs: undefined,
+  slots: [slotsOf(91, 'Kestrel Vane', KESTREL_ALL, 4, 3)],
+};
+
+function Board({
+  sizes,
+  view,
+  scopeAll = true,
+}: {
+  sizes: WidgetSize[];
+  view: WidgetView;
+  scopeAll?: boolean;
+}): ReactNode {
   const { t } = useTranslation();
-  const built = industry({ industry: { data: DATA, error: false, loading: false } }, {
+  const data = scopeAll ? DATA : HEADER;
+  const built = industry({ industry: { data, error: false, loading: false } }, {
     t,
     now: NOW,
     zone: 'UTC',
     range: 30,
     activeCharacterId: 91,
-    scopeAll: true,
+    scopeAll,
     notTrainingAlert: false,
   } as BuildContext);
   return (
     <div className="mx-auto grid max-w-page gap-3 px-4 pt-3 pb-8">
-      <PageHeader title="Overview" meta="All characters" />
+      <PageHeader title="Overview" meta={scopeAll ? 'All characters' : 'Kestrel Vane'} />
       <div className="flex flex-wrap items-start" style={{ gap: GRID_GAP }}>
         {sizes.map((size) => (
           <div key={size} style={flexRule(size, false)}>
             <Widget
-              widget={{ id: size, kind: 'industry', size, view, scope: 'all', showOnPhone: true }}
+              widget={{
+                id: size,
+                kind: 'industry',
+                size,
+                view,
+                scope: scopeAll ? 'all' : 'header',
+                showOnPhone: true,
+              }}
               previewView={built}
             />
           </div>
@@ -117,4 +147,7 @@ export const AllCharactersFull: Story = { render: () => <Board sizes={['F']} vie
 export const AllCharactersPhone: Story = {
   render: () => <Board sizes={['S', 'L']} view="chart" />,
   globals: { viewport: { value: 'mobile1', isRotated: false } },
+};
+export const HeaderCharacterEverySize: Story = {
+  render: () => <Board sizes={['S', 'M', 'L', 'F']} view="chart" scopeAll={false} />,
 };

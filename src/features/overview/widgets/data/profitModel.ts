@@ -2,15 +2,16 @@ import { formatIskCompactSigned } from '@/lib/isk';
 import { WALLET_TRADE_ENDPOINTS } from '../kinds';
 import { blank, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { signedCell } from './cellKit';
-import { rollingTitles, signTone } from './chartTips';
+import { signTone } from '@/lib/share';
+import { rollingTips } from './chartTips';
 import { combineProfit, type ProfitOrigin } from './profitCombine';
 import { readTrading, tradingNotes, tradingProfit, tradingSource } from './tradingProfitModel';
 import type { KindView, ListRow, TableModel } from './types';
 import { buildProfit, buildsSource, vsPrevious } from './worldModels';
 
 const W = 'overview.widgets.profit';
-const C = 'overview.widgets.chart.profit';
-const CS = 'overview.widgets.chart';
+const C = 'widgetCharts.common.profit';
+const CS = 'widgetCharts.common';
 
 export const profit: Builder = (allFeeds, ctx) => {
   const feeds = ctx.scopeAll ? { ...allFeeds, profit: allFeeds.profitAll } : allFeeds;
@@ -65,7 +66,7 @@ const bothProfit: Builder = (feeds, ctx) => {
 
   const { daily, buckets } = combined.buckets;
   const { builds: buildValues, trading: tradeValues, total: totals } = combined.series;
-  const summary = t('overview.widgets.chart.profit.summaryBoth', {
+  const summary = t('widgetCharts.common.profit.summaryBoth', {
     total: formatIskCompactSigned(combined.total),
     builds: formatIskCompactSigned(buildsTotal),
     trading: formatIskCompactSigned(tradingTotal),
@@ -99,6 +100,7 @@ const bothProfit: Builder = (feeds, ctx) => {
     },
     rows: listRows,
     table,
+    besideTables: { L: table, F: table },
     summary,
     chart: !drawn
       ? undefined
@@ -123,9 +125,9 @@ const bothProfit: Builder = (feeds, ctx) => {
           low: formatIskCompactSigned(Math.min(...known)),
           high: formatIskCompactSigned(Math.max(...known)),
           xStart: t(daily ? `${CS}.daysAgo` : `${CS}.weeksAgo`, { count: buckets }),
-          xEnd: t(daily ? `${CS}.today` : 'overview.widgets.chart.thisWeek'),
-          tips: rollingTitles(t, daily ? 'day' : 'week', buckets).map((title, i) => ({
-            title,
+          xEnd: t(daily ? `${CS}.today` : 'widgetCharts.common.thisWeek'),
+          tips: rollingTips(t, daily ? 'day' : 'week', buckets, now).map((head, i) => ({
+            ...head,
             rows: [
               {
                 label: label('builds'),

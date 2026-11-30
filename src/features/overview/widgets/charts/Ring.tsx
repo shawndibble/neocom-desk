@@ -1,9 +1,17 @@
 import { Donut } from './Donut';
+import { useMarkTip } from './useMarkTip';
+import { toneColor } from './palette';
+import { ringTip } from './tipContent';
 import type { RingChartModel } from './types';
 
 export function Ring({ model, size }: { model: RingChartModel; size: number }) {
+  const { bind, tip } = useMarkTip();
   return (
-    <div aria-hidden="true" className="flex items-center gap-3">
+    <div
+      aria-hidden="true"
+      {...bind('ring', ({ t, now }) => ringTip(model, toneColor(model.color), now, t))}
+      className="flex items-center gap-3"
+    >
       <Donut
         model={{
           kind: 'donut',
@@ -23,6 +31,7 @@ export function Ring({ model, size }: { model: RingChartModel; size: number }) {
           </li>
         ))}
       </ul>
+      {tip}
     </div>
   );
 }

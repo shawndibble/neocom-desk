@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SyncExtraction } from '@/engine/corpTaxBook/sync';
+import type { MoonChunksBoardData } from '@/features/overview/data/boardData';
 
 const readFeederChunkParts = vi.hoisted(() => vi.fn());
 vi.mock('./bookClient', () => ({ readFeederChunkParts }));
@@ -9,6 +10,7 @@ import {
   feederChunkReads,
   feederShareMarks,
   readFeederBooks,
+  withOwnBook,
 } from './feederBookChunks';
 
 const NOW = Date.parse('2026-11-12T08:00:00Z');
@@ -82,6 +84,44 @@ describe('Feeder pops from Corp Tax Books', () => {
   it('reads nothing for Characters that view no book', async () => {
     expect(await readFeederBooks([viewer(1, 20, false)], undefined, NOW)).toEqual([]);
     expect(readFeederChunkParts).not.toHaveBeenCalled();
+  });
+});
+
+describe('the own corporation’s belts from its book', () => {
+  const popped: SyncExtraction = {
+    ...chunk(7001, 0),
+    sourceCorporationId: undefined,
+    chunkArrivalTime: '2026-11-11T00:00:00.000Z',
+    naturalDecayTime: '2026-11-11T03:00:00.000Z',
+  };
+  const esiRead: MoonChunksBoardData = {
+    chunks: [],
+    extractions: [],
+    needsReauth: false,
+    fetchedAt: null,
+    loadedAt: NOW,
+  };
+  const names = new Map([[7001, 'Efa - Tatara']]);
+
+  it('keeps a belt past its auto-fracture on the read of the corporation whose book it is', async () => {
+    readFeederChunkParts.mockResolvedValue({
+      extractions: [popped],
+      structureExpiryHours: { 7001: 72 },
+      feeders: [],
+    });
+    const books = await readFeederBooks([viewer(1, 20)], undefined, NOW);
+    expect(withOwnBook(books, 20, esiRead, names, NOW).extractions).toEqual([
+      expect.objectContaining({ subject: 'Efa - Tatara', expiryHours: 72 }),
+    ]);
+    expect(withOwnBook(books, 21, esiRead, names, NOW)).toBe(esiRead);
+    expect(feederChunkReads(books, new Set(), NOW).size).toBe(0);
+  });
+
+  it('leaves an unreadable ESI read as it was', async () => {
+    readFeederChunkParts.mockResolvedValue({ extractions: [popped], feeders: [] });
+    const books = await readFeederBooks([viewer(1, 20)], undefined, NOW);
+    const unreadable = { ...esiRead, chunks: null, extractions: undefined };
+    expect(withOwnBook(books, 20, unreadable, names, NOW)).toBe(unreadable);
   });
 });
 
