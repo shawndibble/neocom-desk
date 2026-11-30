@@ -1635,7 +1635,7 @@
         "rebalance": "Variations and other modules of the same kind are tried. Rework tries more.",
         "rework": "Only the module groups that can move this goal are tried."
       },
-      "reachLabel": "Improve Reach",
+      "reachLabel": "Improve Scope",
       "reach": {
         "upgrade": "Upgrade",
         "rebalance": "Rebalance",

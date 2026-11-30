@@ -597,7 +597,7 @@ describe('ImprovePanel', () => {
       'aria-expanded',
       'false'
     );
-    expect(screen.queryByRole('group', { name: 'Improve Reach' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Improve Scope' })).not.toBeInTheDocument();
   });
 
   it('names the settings toggle with its label and summary, and toggles on click', async () => {
@@ -606,7 +606,7 @@ describe('ImprovePanel', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('group', { name: 'Improve Reach' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Improve Scope' })).toBeInTheDocument();
   });
 
   it('says nothing could be added on a fit with no modules', () => {
@@ -633,7 +633,7 @@ describe('ImprovePanel', () => {
     const config = settings({ reach: 'rebalance' });
     renderPanel(search({ status: 'idle' }), vi.fn(), vi.fn(), config, { goal: 'tank' });
     await openSettings();
-    expect(screen.getByRole('group', { name: 'Improve Reach' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Improve Scope' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Defense Choice' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Rework' }));
     expect(config.onChange).toHaveBeenCalledWith({ reach: 'rework' });

@@ -92,7 +92,7 @@ function fit(modules: [FittingSlotKind, number, number][]): Fitting {
 const targets = (list: ImproveCandidate[]) =>
   list.map((c) => `${c.fromTypeId ?? '-'}>${c.toTypeId}@${c.at.map((a) => a.slotIndex).join(',')}`);
 
-describe('Improve Reach', () => {
+describe('Improve Scope', () => {
   it('Upgrade turns a module into a variation of itself and nothing else', () => {
     const f = fit([['medium', 0, 1]]);
     expect(targets(improveCandidates(f.modules, index, rackOf, { ...base, goal: 'tank' }))).toEqual(
