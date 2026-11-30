@@ -126,7 +126,7 @@ const SPECS = {
   },
   jumpTimers: {
     category: 'travel',
-    views: NT,
+    views: NCT,
     view: 'number',
     size: 'S',
     endpoints: ['getCharacterClones', 'getCharacterFatigue'],
@@ -263,7 +263,7 @@ const SPECS = {
   },
   mercenaryDens: {
     category: 'planets',
-    views: NT,
+    views: NCT,
     view: 'table',
     size: 'L',
     endpoints: [
@@ -356,7 +356,7 @@ const SPECS = {
   },
   contracts: {
     category: 'messages',
-    views: NT,
+    views: NCT,
     view: 'table',
     size: 'M',
     endpoints: ['getCharacterContracts'],

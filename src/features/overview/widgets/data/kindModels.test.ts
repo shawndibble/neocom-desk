@@ -1744,11 +1744,36 @@ describe('jumpTimers', () => {
     const view = buildView('jumpTimers', { jumpTimers: ok(data()) }, ctx());
     expect(stateOf(view)).toBe('ok');
     expect(view.number.value).toBe('5h 0m');
-    expect(view.table?.rows.map((r) => r.cells)).toEqual([
+    expect(view.table?.rows.map((r) => r.cells.slice(0, 2))).toEqual([
       ['overview.widgets.jumpTimers.clone', '3h 0m'],
       ['overview.widgets.jumpTimers.fatigue', '5h 0m'],
     ]);
+    expect(view.table?.columns.map((c) => c.key)).toEqual(['timer', 'left', 'readyAt', 'since']);
     expect(view.grantEndpoints).toBeUndefined();
+  });
+
+  it('charts the running timers and keeps when each is ready below the timeline', () => {
+    const view = buildView(
+      'jumpTimers',
+      {
+        jumpTimers: ok(
+          data({ clone: { state: 'read', endsAt: NOW + 3 * HOUR_MS, startsAt: NOW - HOUR_MS } })
+        ),
+      },
+      ctx()
+    );
+    expect(view.charts?.S?.kind).toBe('ring');
+    expect(view.charts?.M?.kind).toBe('bullet');
+    expect(view.charts?.L?.kind).toBe('timeline');
+    expect(view.belowTables?.F?.columns.map((c) => c.key)).toEqual(['timer', 'readyAt', 'since']);
+  });
+
+  it('draws no chart when both timers are idle', () => {
+    const idle = data({
+      clone: { state: 'read', endsAt: null },
+      fatigue: { state: 'read', endsAt: null },
+    });
+    expect(buildView('jumpTimers', { jumpTimers: ok(idle) }, ctx()).charts).toBeUndefined();
   });
 
   it('says Ready, and No fatigue, when nothing is running or a timer has passed', () => {

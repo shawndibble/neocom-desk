@@ -6080,7 +6080,32 @@
         "summary": "Clone jump: {{clone}}. Jump fatigue: {{fatigue}}.",
         "col": {
           "timer": "Timer",
-          "left": "Time left"
+          "left": "Time left",
+          "readyAt": "Ready at (EVE)",
+          "since": "Started (EVE)"
+        },
+        "chart": {
+          "idle": {
+            "clone": "Clone jump ready.",
+            "fatigue": "No jump fatigue."
+          },
+          "ring": {
+            "elapsed": "Share of the cooldown passed",
+            "day": "Fills over its last 24 hours",
+            "summary": {
+              "elapsed": "{{timer}} ends in {{left}}, {{percent}}% of the cooldown passed.",
+              "day": "{{timer}} ends in {{left}}. The ring fills over its last 24 hours and is {{percent}}% full."
+            }
+          },
+          "bullet": {
+            "note": "Time left against the whole cooldown.",
+            "summary": "Time left: {{timers}}."
+          },
+          "timeline": {
+            "note": "A bar runs from the jump that started a timer to when it ends.",
+            "summary_one": "{{count}} timer running: {{timers}}.",
+            "summary_other": "{{count}} timers running: {{timers}}."
+          }
         }
       },
       "clones": {
@@ -6510,7 +6535,8 @@
           "infomorphs": "Infomorphs",
           "jumps": "Jumps",
           "character": "Character",
-          "development": "Development"
+          "development": "Development",
+          "system": "System"
         },
         "deadline": {
           "reinforced": "Den at {{planet}} leaves reinforcement",
@@ -6545,6 +6571,28 @@
           "operationName": "Tactical operation",
           "expiresIn": "expires in {{duration}}",
           "ended": "Ended"
+        },
+        "chart": {
+          "event": {
+            "reinforced": "Reinforcement ends",
+            "available": "Operation expires",
+            "started": "Operation ends"
+          },
+          "ring": {
+            "day": "Fills over its last 24 hours",
+            "summary": "Next: {{event}} at {{planet}} in {{left}}. The ring fills over its last 24 hours and is {{percent}}% full."
+          },
+          "agenda": {
+            "summary_one": "{{count}} den clock coming up, listed by day.",
+            "summary_other": "{{count}} den clocks coming up, listed by day."
+          },
+          "timeline": {
+            "note": "A diamond is when a reinforcement or an operation ends; ESI gives neither a start.",
+            "moreLanes_one": "+{{count}} more den",
+            "moreLanes_other": "+{{count}} more dens",
+            "summary_one": "{{count}} den clock in the next {{days}} days, on {{dens}} dens.",
+            "summary_other": "{{count}} den clocks in the next {{days}} days, on {{dens}} dens."
+          }
         }
       },
       "structures": {
@@ -6731,6 +6779,32 @@
           "status": "Status",
           "reward": "Reward",
           "collateral": "Collateral"
+        },
+        "chart": {
+          "overdue": "Overdue",
+          "ring": {
+            "elapsed": "Share of its time passed",
+            "day": "Fills over its last 24 hours",
+            "overdue_one": "{{count}} overdue, in the Table",
+            "overdue_other": "{{count}} overdue, in the Table",
+            "summary": {
+              "elapsed": "Next: {{name}} in {{left}}, {{percent}}% of its time passed.",
+              "day": "Next: {{name}} in {{left}}. The ring fills over its last 24 hours and is {{percent}}% full."
+            }
+          },
+          "agenda": {
+            "summary_one": "{{count}} contract on a clock, listed by day.",
+            "summary_other": "{{count}} contracts on a clock, listed by day."
+          },
+          "timeline": {
+            "note": "A bar runs from when a contract was issued, or a haul accepted, to when it is due.",
+            "overdue_one": "{{count}} overdue haul is before the start; the Table lists it.",
+            "overdue_other": "{{count}} overdue hauls are before the start; the Table lists them.",
+            "moreLanes_one": "+{{count}} more contract",
+            "moreLanes_other": "+{{count}} more contracts",
+            "summary_one": "{{count}} contract due in the next {{days}} days, {{contracts}} drawn.",
+            "summary_other": "{{count}} contracts due in the next {{days}} days, {{contracts}} drawn."
+          }
         }
       },
       "mail": {

@@ -395,7 +395,9 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | corpKills | Number | S | Number, Chart (all-time ISK-efficiency ring S, weekly kills up and losses down M, weekday × EVE-hour punchcard L with the latest 25 killmails below, punchcard with top ships below Full; last 30 days), Table |
 | incursions | Table | S | Number, Table |
 | comingUp | Table | M | Number, Chart (ring S, agenda M, timeline L/Full running to the day of the last clock shown, at least 48 hours L / 7 days Full; Shared Pops a bar from the first Pop Time to the belt expiry, own moon chunks arrival to natural decay), Table |
-| contracts | Table | M | Number, Table |
+| contracts | Table | M | Number, Chart (soonest contract's share of its time passed ring S, agenda by day M, lane per contract from issued or accepted to due L/Full, with reward and collateral below at Full), Table |
+| mercenaryDens | Table | L | Number, Chart (next den clock ring over its last 24 hours S, agenda M, lane per den with reinforcement and operation diamonds L/Full, with system, owner and Anarchy below at Full), Table |
+| jumpTimers | Number | S | Number, Chart (cooldown-passed ring S, time-left bullets M, lane per running timer L/Full with ready and started EVE times below), Table |
 | mail | Table | M | Number, Table |
 
 Coming-soon kinds open as a Number until they are built.
