@@ -5589,6 +5589,15 @@
             "note": "A bar runs from a program's install to its end.",
             "summary_one": "{{count}} of {{colonies}} colonies has an extractor ending in the next {{days}} days.",
             "summary_other": "{{count}} of {{colonies}} colonies have an extractor ending in the next {{days}} days."
+          },
+          "multiples": {
+            "extractor": "Extractor",
+            "storage": "Storage",
+            "note_one": "Extractor bars share one scale: time left, up to {{count}} day. Storage fills against its capacity; the tick marks {{target}}%.",
+            "note_other": "Extractor bars share one scale: time left, up to {{count}} days. Storage fills against its capacity; the tick marks {{target}}%.",
+            "item": "{{name}}: extractor {{program}}, storage {{storage}}",
+            "summary_one": "{{count}} colony. {{list}}.",
+            "summary_other": "{{count}} colonies. {{list}}."
           }
         },
         "structures": {
@@ -6353,7 +6362,12 @@
           "colony": "Colony",
           "ends": "Ends in",
           "state": "State",
-          "programs": "Programs"
+          "programs": "Programs",
+          "storage": "Storage"
+        },
+        "storage": {
+          "percent": "{{percent}}%",
+          "none": "No storage"
         }
       },
       "militaryCampaigns": {

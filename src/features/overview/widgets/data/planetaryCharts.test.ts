@@ -69,4 +69,52 @@ describe('planetaryCharts', () => {
     expect(large.lanes).toHaveLength(7);
     expect(large.moreLanes).toBe('overview.widgets.chart.planetary.lanes.moreColonies{"count":2}');
   });
+
+  it('keeps the Full lanes for a board with no storage read', () => {
+    expect(charts([colony('a', 20)]).F?.kind).toBe('timeline');
+  });
+
+  it('draws Full as a panel per colony: extractor time left on one shared scale and storage fill', () => {
+    const full = charts([
+      { ...colony('a', 12), storage: { usedM3: 9_500, capacityM3: 10_000 } },
+      { ...colony('b', 60), storage: { usedM3: 2_000, capacityM3: 10_000 } },
+      { ...colony('c', -30, 'expired'), storage: { usedM3: 0, capacityM3: 0 } },
+      colony('d', 0, 'idle'),
+    ]).F;
+    if (full?.kind !== 'multiples') throw new Error('multiples');
+    const [a, b, c, d] = full.panels;
+    expect(a.title).toBe('Colony a');
+    expect(a.rows[0]).toMatchObject({ value: 12 * HOUR_MS, max: 3 * DAY_MS });
+    expect(b.rows[0]).toMatchObject({ value: 60 * HOUR_MS, max: 3 * DAY_MS });
+    expect(a.rows[1]).toMatchObject({
+      value: 0.95,
+      max: 1,
+      target: 0.9,
+      color: 'warning',
+      text: 'overview.widgets.planetary.storage.percent{"percent":95}',
+    });
+    expect(b.rows[1]).toMatchObject({ value: 0.2, color: 'neutral' });
+    expect(c.rows[0]).toMatchObject({
+      value: 0,
+      color: 'warning',
+      text: 'overview.widgets.planetary.state.stopped',
+    });
+    expect(c.rows[1].text).toBe('overview.widgets.planetary.storage.none');
+    expect(c.rows[1].target).toBeUndefined();
+    expect(d.rows[0]).toMatchObject({ value: 0, color: 'neutral', text: 'state:idle' });
+    expect(d.rows[1].text).toBe('—');
+    expect(full.note).toContain('multiples.note{"count":3,"target":90}');
+  });
+
+  it('caps Full at twelve panels and says the Table lists the rest', () => {
+    const many = Array.from({ length: 14 }, (_, i) => ({
+      ...colony(String(i), 20),
+      storage: { usedM3: 1, capacityM3: 10 },
+    }));
+    const full = charts(many).F;
+    if (full?.kind !== 'multiples') throw new Error('multiples');
+    expect(full.panels).toHaveLength(12);
+    expect(full.note).toContain('bullet.moreInTable{"shown":12,"count":14}');
+    expect(full.summary).toContain('"count":14');
+  });
 });

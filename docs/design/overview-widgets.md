@@ -366,7 +366,7 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | industry | Table | M | Number, Chart (All characters: ring S, slot bars M, lane per Character L/Full), Table |
 | profit | Chart | M | Number, Chart, Table |
 | miningYield | Chart | M | Number, Chart (ISK per day area S, ore share bars M, one-tone treemap of ISK by ore L/Full), Table (Top miner column with 2+ miners) |
-| planetary | Table | M | Number, Chart (extractor ring S, time-left bars M, lane per colony L/Full), Table |
+| planetary | Table | M | Number, Chart (extractor ring S, time-left bars M, lane per colony L, a panel per colony with extractor time left and storage fill Full; boards without storage keep the lanes), Table (Storage column once storage is read) |
 | structures | Table | M | Number, Chart (lowest-fuel bullet S, fuel bullets M/L, 7-day timer timeline Full), Table |
 | moonChunks | Table | M | Number, Table |
 | kills | Number | M | Number, Chart (ISK-efficiency ring S, kills up and losses down M, weekday × EVE-hour punchcard L/Full), Table |

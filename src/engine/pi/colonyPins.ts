@@ -6,6 +6,7 @@ import { pinsLoad } from '@/engine/pi/pinBudget';
 import { linksLoad, newLinkLoad, type LinkGeometry } from '@/engine/pi/linkCost';
 import type { PlanetLink } from '@/esi/endpoints';
 import { parseInstant } from '../esiInstant';
+import { volumeOf } from '@/engine/pi/haulEffort';
 
 export type PinRole = 'extractor' | 'factory' | 'other';
 
@@ -141,4 +142,32 @@ export function colonyPinLoad(
 
 export function colonyStatusFromPins(pins: readonly PlanetPin[], nowMs: number): ColonyStatus {
   return colonyStatus(extractorProgramsFromPins(pins), nowMs);
+}
+
+export interface ColonyStorageFill {
+  usedM3: number;
+  capacityM3: number;
+}
+
+const STORAGE_KINDS: ReadonlySet<PiPinKind> = new Set(['storage', 'launchpad']);
+
+export function colonyStorageFill(
+  pins: readonly PlanetPin[],
+  pi: PiData
+): ColonyStorageFill | null {
+  let usedM3 = 0;
+  let capacityM3 = 0;
+  for (const pin of pins) {
+    const kind = pi.infrastructure.pinKindByTypeId[String(pin.type_id)];
+    if (!kind || !STORAGE_KINDS.has(kind)) continue;
+    capacityM3 += pi.infrastructure.pins[kind]?.capacity ?? 0;
+    for (const item of pin.contents ?? []) {
+      try {
+        usedM3 += item.amount * volumeOf(item.type_id, pi);
+      } catch {
+        return null;
+      }
+    }
+  }
+  return { usedM3, capacityM3 };
 }

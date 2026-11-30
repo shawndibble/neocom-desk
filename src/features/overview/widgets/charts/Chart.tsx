@@ -5,6 +5,7 @@ import { AreaChart } from './AreaChart';
 import { Bars } from './Bars';
 import { Bullet } from './Bullet';
 import { Donut } from './Donut';
+import { Multiples } from './Multiples';
 import { Gantt } from './Gantt';
 import { HBars } from './HBars';
 import { Sparklines } from './Sparklines';
@@ -36,6 +37,8 @@ function Drawing({ model, size }: { model: ChartModel; size: WidgetSize }) {
       return <HBars model={model} maxRows={hbarRows(size)} />;
     case 'bullet':
       return <Bullet model={model} />;
+    case 'multiples':
+      return <Multiples model={model} />;
     case 'gantt':
       return size === 'S' ? (
         <HBars model={model.fallback} maxRows={hbarRows(size)} />

@@ -7,6 +7,7 @@ import {
   groupFactoryPins,
   colonyPinLoad,
   colonyStatusFromPins,
+  colonyStorageFill,
 } from '@/engine/pi/colonyPins';
 import { colonyStatus } from '@/engine/pi/colonyStatus';
 import type { PlanetPin } from '@/esi/endpoints';
@@ -403,5 +404,51 @@ describe('colonyStatusFromPins', () => {
 
   it('reads an empty pin list as idle:false, no expiry', () => {
     expect(colonyStatusFromPins([], 0)).toEqual({ idle: false, soonestExpiryMs: null });
+  });
+});
+
+describe('colonyStorageFill', () => {
+  const pi = piFixture({
+    raw: [{ typeID: 2268, name: 'Aqueous Liquids', volume: 0.01, planetTypes: ['temperate'] }],
+  });
+  const pin = (pin_id: number, type_id: number, contents?: PlanetPin['contents']): PlanetPin => ({
+    pin_id,
+    type_id,
+    latitude: 0,
+    longitude: 0,
+    ...(contents ? { contents } : {}),
+  });
+
+  it('adds the Launchpad and Storage Facility capacity and what they hold', () => {
+    expect(
+      colonyStorageFill(
+        [
+          pin(1, 2256, [{ type_id: 2268, amount: 500_000 }]),
+          pin(2, 2562, [{ type_id: 2268, amount: 100_000 }]),
+        ],
+        pi
+      )
+    ).toEqual({ usedM3: 6_000, capacityM3: 22_000 });
+  });
+
+  it('leaves factory, extractor and Command Center contents out', () => {
+    expect(
+      colonyStorageFill(
+        [
+          pin(1, 2256),
+          pin(2, 2481, [{ type_id: 2268, amount: 3_000 }]),
+          pin(3, 2254, [{ type_id: 2268, amount: 9_000 }]),
+        ],
+        pi
+      )
+    ).toEqual({ usedM3: 0, capacityM3: 10_000 });
+  });
+
+  it('is zero capacity for a colony with no storage pin', () => {
+    expect(colonyStorageFill([pin(1, 3068)], pi)).toEqual({ usedM3: 0, capacityM3: 0 });
+  });
+
+  it('is unknown when a held item is not a planetary commodity', () => {
+    expect(colonyStorageFill([pin(1, 2256, [{ type_id: 34, amount: 1 }])], pi)).toBeNull();
   });
 });
