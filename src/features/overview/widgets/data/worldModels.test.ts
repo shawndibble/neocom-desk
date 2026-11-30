@@ -715,8 +715,33 @@ describe('miningYield (world)', () => {
       },
       ctx({ range: 7 })
     );
-    expect(withUnits.table!.columns.map((c) => c.key)).toEqual(['ore', 'isk', 'share', 'units']);
+    expect(withUnits.table!.columns.map((c) => c.key)).toEqual([
+      'ore',
+      'isk',
+      'share',
+      'units',
+      'perUnit',
+    ]);
     expect(text(withUnits.table!.rows[0]!.cells[2])).toBe('75%');
+    expect(text(withUnits.table!.rows[0]!.cells[4])).toBe('0.05');
+  });
+
+  it('puts share, units and ISK/unit beside the ore treemap, never the ISK it draws', () => {
+    const view = buildView(
+      'miningYield',
+      {
+        miningYield: data([
+          { typeId: 1, isk: 600, units: 12000 },
+          { typeId: 2, isk: 200, units: 3000 },
+        ]),
+      },
+      ctx({ range: 7 })
+    );
+    expect(view.charts?.L?.kind).toBe('treemap');
+    const beside = view.chartTables?.L;
+    expect(beside?.columns.map((c) => c.key)).toEqual(['ore', 'share', 'units', 'perUnit']);
+    expect(beside?.fitWidth).toBe(true);
+    expect(view.chartTables?.F).toBe(beside);
   });
 
   it('links an empty yield to the Mining page', () => {

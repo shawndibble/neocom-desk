@@ -29,7 +29,8 @@ point.
   settings apply (range), its ESI permission, its empty message.
 - **View** — Number / Chart / Table. A Widget shows one. Number is a figure and
   at most one secondary line, never a chart. Table is also the text equivalent
-  of a Chart, and at Large and Full the Chart view shows it beside the chart.
+  of a Chart. At Large and Full the Chart view may show a table beside the chart,
+  one that adds what the chart doesn't print (§8).
   Each kind has a default view (appendix A); a stored layout keeps its own.
 - **Size** — S / M / L / Full: a share of one row's width (¼, ⅓, ½, whole), not
   a height. Content sets height.
@@ -186,6 +187,15 @@ Per-size charts: a kind may give `KindView.charts` a chart per size, so a bigger
 widget shows a wider slice of the same question instead of the small chart
 stretched (decision `20261129-173218`). A Full widget on a phone draws its Large
 chart, and the Table beside it is the Large one, so the two answer the same question. A timeline (`isWide`) drops the table beside it at Large and Full.
+
+A table beside a chart says what the chart doesn't (decision `20261130-090431`). It never
+repeats the labels and figures the chart prints; it carries what the hover tooltip reads, a
+calculation, a count or a cross-reference. Where the chart's rows can hold those figures they
+print them as rich rows (`cells`, right-aligned after the mark, trailing ones dropped when the
+width runs out, still linked where the Table row links) and the kind sets
+`chartTables: { L: null, F: null }` so nothing sits beside; otherwise the beside table is
+`besideTable(table, { omit })`, the Table view's table less the columns the chart prints.
+`besideTables.test.tsx` guards every widget story.
 Industry on All characters draws a lane per Character, those with nothing
 running first, each with its free slots (decision `20261129-194441`). Training
 on All characters reads every Character's queue and draws a lane each, those
@@ -363,7 +373,7 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | omega | Chart | M | Number, Chart, Table |
 | lp | Chart | M | Number, Chart, Table |
 | belowMarket | Number | S | Number, Table |
-| miningTax | Number | S | Number, Chart (largest debt S, a bullet per Payee owed M/L/Full: days unpaid against the 30-day tick, ISK owed beside), Table |
+| miningTax | Number | S | Number, Chart (largest debt S, a bullet per Payee owed M/L/Full: days unpaid against the 30-day tick, ISK owed and entries printed on each row, no table beside), Table |
 | industry | Table | M | Number, Chart (All characters: ring S, slot bars M, lane per Character L/Full), Table |
 | profit | Chart | M | Number, Chart, Table |
 | miningYield | Chart | M | Number, Chart (ISK per day area S, ore share bars M, one-tone treemap of ISK by ore L/Full), Table (Top miner column with 2+ miners) |
@@ -373,7 +383,7 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | kills | Number | M | Number, Chart (ISK-efficiency ring S, kills up and losses down M, weekday × EVE-hour punchcard L/Full), Table |
 | routeSafety | Chart | M | Number, Chart (security pip strip with end names and lowsec/nullsec counts S, danger systems named and Gank Chokepoints marked M, 24-hour kill bars above the pips L, every system named Full), Table |
 | corpWallet (Show: Divisions, Cash flow, Income by source) | Table | M | Number, Chart (Divisions: share per division; Cash flow, master division only: balance area S, net bars M, a balance bridge waterfall by group L when the journal's balances add up, else zero-based; daily-net calendar Full when the journal covers 28+ days, else the L waterfall with up to seven steps), Table (Cash flow chart L/F: the groups between the start and current balance rows) |
-| corpAssets | Table | M | Number, Chart (top station's share over a top-three-vs-rest stack S, value bars of the top six M, one-tone treemap by station or structure L/Full; none when prices could not be read), Table (by station beside the L/F chart) |
+| corpAssets | Table | M | Number, Chart (top station's share over a top-three-vs-rest stack S, value bars of the top six M, one-tone treemap by station or structure L/Full; none when prices could not be read), Table (its lines to look at, beside the L/F chart) |
 | corpOrders | Table | M | Number, Chart (as orders: donut by order problem S, bullet per order M/L, orders per station by problem Full), Table |
 | corpMembers | Number | S | Number, Chart (share seen within 7 days ring S, last-seen buckets M, last login by EVE hour L/Full; no login data: joins by month), Table |
 | corpStarbases | Table | M | Number, Chart (lowest-fuel tower bullet S, fuel bullets M/L, 7-day reinforcement and fuel-out timeline Full), Table |

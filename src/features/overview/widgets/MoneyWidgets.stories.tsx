@@ -325,3 +325,32 @@ export const MiningYieldAllCharacters: Story = {
     <Board kind="miningYield" feeds={miningFeeds(MINERS)} scopeAll sizes={['L', 'F']} />
   ),
 };
+
+const LP_CORPS: readonly [number, string, number][] = [
+  [1000125, 'Sisters of EVE', 412_000],
+  [1000180, 'Federal Navy Academy', 186_500],
+  [1000051, 'Republic Fleet', 92_300],
+  [1000084, 'Amarr Navy', 41_800],
+  [1000035, 'Caldari Navy', 12_600],
+  [1000166, 'Inner Zone Shipping', 2_150],
+];
+
+export const LpEverySize: Story = {
+  render: () => (
+    <Board
+      kind="lp"
+      feeds={{
+        lp: ok({
+          entries: LP_CORPS.map(([corporationId, name, points]) => ({
+            corporationId,
+            name,
+            points,
+          })),
+          everMarks: 0,
+          needsReauth: false,
+          fetchedAt: new Date(NOW),
+        }),
+      }}
+    />
+  ),
+};

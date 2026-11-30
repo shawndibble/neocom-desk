@@ -39,11 +39,13 @@ import {
   flowSecondary,
   flowTable,
   LP_STORE_PATH,
+  lpShareText,
   lpTable,
   netWorthSeries,
   netWorthTable,
 } from './moneyModels';
 import { journalCoverageDays } from './chartSeries';
+import { besideTable } from '../tableModel';
 import { dayTitle } from './chartTips';
 import type { ListRow, NumberModel } from './types';
 import { formatNumber } from '@/lib/numberLocale';
@@ -160,6 +162,12 @@ const netWorth: Builder = (feeds, { t, activeCharacterId, scopeAll, hiddenLayers
   const stations = shown.some(({ id }) => id === 'assets')
     ? assetsByStation(t, included, note)
     : null;
+  const layerTable = netWorthTable(
+    t,
+    layers,
+    series,
+    shown.map(({ id }) => id)
+  );
   return {
     ...blank(to, statusOf(feed)),
     fetchedAt: new Date(Date.parse(day)),
@@ -172,12 +180,8 @@ const netWorth: Builder = (feeds, { t, activeCharacterId, scopeAll, hiddenLayers
       tone: 'clear',
     },
     rows: [],
-    table: netWorthTable(
-      t,
-      layers,
-      series,
-      shown.map(({ id }) => id)
-    ),
+    table: layerTable,
+    chartTables: { L: besideTable(layerTable, { omit: ['value'], fitWidth: true }) },
     summary,
     chart:
       series.days.length >= 2
@@ -261,9 +265,12 @@ const lp: Builder = (feeds, { t }) => {
           label: nameOf(entry),
           value: entry.points,
           text: formatCompactNumber(entry.points),
+          cells: [lpShareText(entry.points, total)],
+          to: `${LP_STORE_PATH}/${entry.corporationId}`,
         })),
         t(`${C}.lp.note`)
       ) ?? undefined,
+    chartTables: { L: null, F: null },
   };
 };
 

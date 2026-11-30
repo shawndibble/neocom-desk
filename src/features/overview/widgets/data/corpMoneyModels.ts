@@ -2,6 +2,9 @@ import { DAY_MS } from '@/lib/age';
 import { dailyOutgoings, runwayDays, VITALS_WINDOW_DAYS } from '@/engine/corp/vitals';
 import { humanizeRefType } from '@/features/character/format';
 import { formatIskCompact, formatIskCompactSigned } from '@/lib/isk';
+import { formatSignedPercent } from '@/lib/formatSignedPercent';
+import { formatNumber } from '@/lib/numberLocale';
+import { besideTable } from '../tableModel';
 import { blank, corpUnreadable, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { walletBalancesAcross } from '@/engine/corp/acrossCorps';
 import { corpCell, fractionBar, shareCell, signedCell } from './cellKit';
@@ -118,12 +121,15 @@ function divisionsView(feed: FeedState<CorpWalletFeed> | undefined, t: Translate
                     label: d.label,
                     value: d.balance,
                     share,
-                    text: `${Math.round(share * 100)}%`,
+                    text: formatIskCompact(d.balance),
+                    cells: [`${Math.round(share * 100)}%`],
+                    to: `${TO}?division=${d.division}`,
                   };
                 }),
               t(`${K}.chartNote`)
             ) ?? undefined)
           : undefined,
+      chartTables: { L: null, F: null },
     },
     data
   );
@@ -189,12 +195,15 @@ function walletAcross(feeds: Feeds, { t }: Pick<BuildContext, 't'>): KindView {
                     label: label(row.corporationId).ticker,
                     value: row.total,
                     share,
-                    text: `${Math.round(share * 100)}%`,
+                    text: formatIskCompact(row.total),
+                    cells: [`${Math.round(share * 100)}%`],
+                    to: TO,
                   };
                 }),
               t(`${K}.chartNoteAcross`)
             ) ?? undefined)
           : undefined,
+      chartTables: { L: null, F: null },
     },
     data.partlyFailed
   );
@@ -345,6 +354,21 @@ export const corpCashFlow: Builder = (feeds, { t, now, range }) => {
   );
 };
 
+function incomeBySource(
+  lines: readonly CorpJournalLine[]
+): Map<string, { amount: number; entries: number }> {
+  const bySource = new Map<string, { amount: number; entries: number }>();
+  for (const line of lines) {
+    if (line.amount <= 0) continue;
+    const source = bySource.get(line.refType) ?? { amount: 0, entries: 0 };
+    bySource.set(line.refType, {
+      amount: source.amount + line.amount,
+      entries: source.entries + 1,
+    });
+  }
+  return bySource;
+}
+
 function sourceLabel(t: Translate, refType: string): string {
   return t(`${W}.corpIncome.refType.${refType}`, { defaultValue: humanizeRefType(refType) });
 }
@@ -366,33 +390,56 @@ export const corpIncome: Builder = (feeds, { t, now, range }) => {
     );
   }
 
-  const bySource = new Map<string, number>();
-  for (const line of inRange(data.journal, now, range)) {
-    if (line.amount > 0)
-      bySource.set(line.refType, (bySource.get(line.refType) ?? 0) + line.amount);
-  }
+  const bySource = incomeBySource(inRange(data.journal, now, range));
   const sources = [...bySource.entries()]
-    .map(([refType, amount]) => ({ refType, amount, label: sourceLabel(t, refType) }))
+    .map(([refType, { amount, entries }]) => ({
+      refType,
+      amount,
+      entries,
+      label: sourceLabel(t, refType),
+    }))
     .sort((a, b) => b.amount - a.amount || a.refType.localeCompare(b.refType));
   const total = sources.reduce((sum, s) => sum + s.amount, 0);
   const top = sources[0];
 
   const covered = coveredDays(data.journal, now);
   const coverage = range > covered ? t(`${K}.coverage`, { count: covered }) : undefined;
+  const days = Math.max(1, Math.min(range, covered));
+  const previous =
+    covered >= range * 2
+      ? incomeBySource(inRange(data.journal, now - range * DAY_MS, range))
+      : null;
+  const changeCell = (refType: string, amount: number): TableCell => {
+    const before = previous?.get(refType)?.amount ?? 0;
+    if (previous === null || before <= 0) return UNKNOWN;
+    const change = amount / before - 1;
+    return signedCell(formatSignedPercent(change * 100), change);
+  };
 
   const table: TableModel = {
     columns: [
       { key: 'source', label: t(`${K}.col.source`), priority: 0 },
       { key: 'amount', label: t(`${K}.col.amount`), align: 'end', priority: 1 },
       { key: 'share', label: t(`${K}.col.share`), align: 'end', priority: 2 },
+      { key: 'perDay', label: t(`${K}.col.perDay`), align: 'end', priority: 3 },
+      { key: 'change', label: t(`${K}.col.change`), align: 'end', priority: 4 },
+      { key: 'entries', label: t(`${K}.col.entries`), align: 'end', priority: 5 },
     ],
     rows: sources.map((s) => ({
       key: s.refType,
-      cells: [s.label, iskCell(s.amount), shareCell(s.amount, total, UNKNOWN)],
+      cells: [
+        s.label,
+        iskCell(s.amount),
+        shareCell(s.amount, total, UNKNOWN),
+        iskCell(s.amount / days),
+        changeCell(s.refType, s.amount),
+        formatNumber(s.entries),
+      ],
     })),
     footer: coverage,
   };
-
+  const shown = previous === null ? besideTable(table, { omit: ['change'] }) : table;
+  const beside = besideTable(shown, { omit: ['amount', 'share'], fitWidth: true });
   return withFeed(
     {
       ...blank(TO, statusOf(feeds.corpWallet, { isEmpty: sources.length === 0 })),
@@ -411,7 +458,8 @@ export const corpIncome: Builder = (feeds, { t, now, range }) => {
           : undefined,
         notes: coverage ? [coverage] : undefined,
       },
-      table,
+      table: shown,
+      chartTables: { L: beside, F: beside },
       summary: t(`${K}.summary`, {
         isk: formatIskCompact(total),
         days: range,

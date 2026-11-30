@@ -8,7 +8,7 @@ import { joinNotes, sizeLadder } from './builderKit';
 import { walletArea } from './chartBuilders';
 import { dailyBalanceSeries } from './chartSeries';
 import type { CorpJournalLine } from './corpFeeds';
-import { balanceBridge, flowLadder, flowWindow, groupTable } from './moneyCharts';
+import { balanceBridge, flowLadder, flowWindow, groupBesideTable, groupTable } from './moneyCharts';
 import type { KindView } from './types';
 
 export function corpJournalEntries(lines: readonly CorpJournalLine[]): WalletJournalEntry[] {
@@ -63,6 +63,6 @@ export function corpFlowLadder({
       L: tagged(L),
       F: tagged(F),
     }),
-    chartTables: groups.rows.length > 0 ? { L: groups, F: groups } : undefined,
+    chartTables: groups.rows.length > 0 ? { L: groupBesideTable(window), F: groups } : undefined,
   };
 }

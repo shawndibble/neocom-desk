@@ -571,8 +571,22 @@ describe('corpJobs', () => {
       'ends',
       'installer',
       'activity',
+      'progress',
     ]);
     expect(merlin.cells[2]).toBe('Ada Pilot');
+    expect(merlin.cells[4]).toBe('50%');
+  });
+
+  it('puts installer, activity and progress beside the chart, never the time left it draws', () => {
+    const view = corpJobs(feeds(), ctx);
+    const beside = view.chartTables?.L;
+    expect(beside?.columns.map((c) => c.key)).toEqual([
+      'product',
+      'installer',
+      'activity',
+      'progress',
+    ]);
+    expect(view.chartTables?.F).toBe(beside);
   });
 
   it('charts the time left per job', () => {

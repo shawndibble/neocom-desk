@@ -6,7 +6,7 @@ import type { CorporationOrder } from '@/esi/endpoints';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { Widget } from './Widget';
 import { corpAssets } from './data/corpAssetsModels';
-import { corpCashFlow } from './data/corpMoneyModels';
+import { corpCashFlow, corpIncome, corpWallet } from './data/corpMoneyModels';
 import { corpOrders } from './data/corpOrdersModels';
 import type {
   CorpAssetsFeed,
@@ -258,9 +258,27 @@ function Board({
   );
 }
 
+export const CorpWalletDivisionsEverySize: Story = {
+  render: () => <Board kind="corpWallet" build={corpWallet} feeds={wallet(corpJournal(DAYS))} />,
+};
 export const CorpWalletFlowEverySize: Story = {
   render: () => (
-    <Board kind="corpWallet" build={corpCashFlow} feeds={wallet(corpJournal(DAYS))} show="flow" />
+    <Board
+      kind="corpWallet"
+      build={corpCashFlow}
+      feeds={wallet(corpJournal(DAYS * 2))}
+      show="flow"
+    />
+  ),
+};
+export const CorpWalletSourcesEverySize: Story = {
+  render: () => (
+    <Board
+      kind="corpWallet"
+      build={corpIncome}
+      feeds={wallet(corpJournal(DAYS * 2))}
+      show="sources"
+    />
   ),
 };
 export const CorpWalletFlowShortJournal: Story = {

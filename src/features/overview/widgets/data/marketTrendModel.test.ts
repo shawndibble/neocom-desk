@@ -3,7 +3,7 @@ import type { MarketHistoryPoint } from '@/engine/market/priceHistory';
 import { marketTrendCharts, trendText } from './marketTrendCharts';
 import { marketTrend } from './marketTrendModel';
 import type { MarketTrendFeed, MarketTrendSeries } from './marketTrendLoader';
-import type { BuildContext, FeedState } from './types';
+import type { BuildContext, FeedState, TableCell } from './types';
 
 const t = (key: string, options?: Record<string, unknown>) =>
   options ? `${key}${JSON.stringify(options)}` : key;
@@ -185,10 +185,23 @@ describe('marketTrend builder', () => {
     it('labels each tile with its own range and says the tiles do not share a scale', () => {
       const chart = view.charts!.M!;
       if (chart.kind !== 'spark') throw new Error('expected sparklines');
-      expect(chart.rows[0]!.text).toContain('"low":"118","high":"154"');
+      expect(chart.rows[0]!.text).toMatch(/^\+/);
+      expect(chart.rows[0]!.cells?.[1]).toContain('"low":"118","high":"154"');
       expect(chart.rows[0]!.color).toBe('iskPos');
       expect(chart.note).toContain('tilesNote');
       expect(chart.summary).toContain('Item 5');
+    });
+
+    it('prints Now and the range on each L tile and keeps no table beside it', () => {
+      const chart = view.charts!.L!;
+      if (chart.kind !== 'spark') throw new Error('expected sparklines');
+      const [first] = chart.rows;
+      expect(first!.cells).toHaveLength(2);
+      const row = view.table!.rows.find((r) => r.key === first!.key)!;
+      const now = row.cells[1] as TableCell;
+      expect(first!.cells![0]).toBe(typeof now === 'string' ? now : now.text);
+      expect(first!.to).toBe(row.to);
+      expect(view.chartTables).toEqual({ L: null, F: null });
     });
   });
 

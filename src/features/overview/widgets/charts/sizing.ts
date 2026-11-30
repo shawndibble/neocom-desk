@@ -40,7 +40,7 @@ export interface ChartLayout {
   columnsSize: WidgetSize;
 }
 
-const withRows = (table: TableModel | undefined): TableModel | null =>
+const withRows = (table: TableModel | null | undefined): TableModel | null =>
   table && table.rows.length > 0 ? table : null;
 
 export function chartLayout(view: KindView, size: WidgetSize, phone: boolean): ChartLayout | null {
@@ -53,7 +53,10 @@ export function chartLayout(view: KindView, size: WidgetSize, phone: boolean): C
     const below = withRows(own);
     return below ? { ...none, table: below, placement: 'below' } : none;
   }
-  const beside = drawn === 'L' || drawn === 'F' ? withRows(own ?? tableOf(view, drawn)) : null;
+  const beside =
+    drawn === 'L' || drawn === 'F'
+      ? withRows(own === undefined ? tableOf(view, drawn) : own)
+      : null;
   if (!beside) return none;
   return {
     chart,

@@ -5,7 +5,7 @@ import type { DeadlineSeverity } from '@/engine/character/severity';
 import { filterYieldRange, eveToday, rangeDates, daysCovered } from '@/engine/miningTax/yieldRange';
 import type { MiningYieldRange } from '@/engine/miningTax/yieldRange';
 import { routeToHref } from '@/features/route/routeSafetyLink';
-import { formatIskCompact, formatIskCompactSigned } from '@/lib/isk';
+import { formatIskAuto, formatIskCompact, formatIskCompactSigned } from '@/lib/isk';
 import { formatCompactNumber } from '@/lib/compactNumber';
 import {
   incursionJumpsWhen,
@@ -13,6 +13,7 @@ import {
   incursionsSummary,
 } from '../../data/incursionsBoard';
 import type { IncursionsBoardData } from '../../data/incursionsBoard';
+import { besideTable } from '../tableModel';
 import type { ProfitWidgetData } from './kindLoaders';
 import { unknownCharacterName } from '@/features/corp/playerRows';
 import {
@@ -364,6 +365,14 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
       priority: 3,
     });
   }
+  if (showUnits) {
+    columns.push({
+      key: 'perUnit',
+      label: t('overview.widgets.miningYield.col.perUnit'),
+      align: 'end',
+      priority: 5,
+    });
+  }
   const table: TableModel = {
     columns,
     rows: ores.map(([typeId, ore]) => {
@@ -376,10 +385,16 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
       ];
       if (showUnits) cells.push(ore.units === null ? UNKNOWN : formatCompactNumber(ore.units));
       if (showMiner) cells.push(topMiner(ore.byCharacter, ore.isk));
+      if (showUnits) {
+        cells.push(
+          ore.units === null || ore.units <= 0 ? UNKNOWN : formatIskAuto(ore.isk / ore.units)
+        );
+      }
       return { key: String(typeId), cells, tone: 'clear' as DeadlineSeverity, info: { typeId } };
     }),
   };
 
+  const beside = besideTable(table, { omit: ['isk'], fitWidth: true });
   const summary = t(`${C}.miningYield.summary`, {
     average: formatIskCompact(average),
     days: covered.daysWithData,
@@ -419,6 +434,7 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
       tone: 'clear' as DeadlineSeverity,
     })),
     table,
+    chartTables: { L: beside, F: beside },
     summary,
     chart:
       total <= 0

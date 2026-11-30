@@ -1,13 +1,6 @@
 import { formatIskCompact } from '@/lib/isk';
 import { blank, corpUnreadable, count, sizeLadder, statusOf, type Builder } from './builderKit';
-import {
-  placeBars,
-  placeStack,
-  placeTable,
-  placeTreemap,
-  rankPlaces,
-  type PlaceValue,
-} from './placeCharts';
+import { placeBars, placeStack, placeTreemap, rankPlaces, type PlaceValue } from './placeCharts';
 import { countShortTypes, type CorpAssetsSummary } from './corpAssetsSummary';
 import { targetsForCorp } from '@/features/corp/stockTargets';
 import type { DeadlineSeverity } from '@/engine/character/severity';
@@ -83,7 +76,6 @@ interface AssetsRead {
 function placeCharts(t: Translate, places: readonly PlaceValue[]): Partial<KindView> {
   if (places.length === 0) return {};
   const treemap = placeTreemap(t, places, t('overview.widgets.chart.places.note'));
-  const table = placeTable(t, places);
   return {
     charts: sizeLadder({
       S: placeStack(t, places),
@@ -91,7 +83,6 @@ function placeCharts(t: Translate, places: readonly PlaceValue[]): Partial<KindV
       L: treemap,
       F: treemap,
     }),
-    chartTables: { L: table, F: table },
   };
 }
 

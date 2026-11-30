@@ -25,6 +25,7 @@ import {
   priceAlertsSummary,
   stockBoardSummary,
 } from '../../data/boardSummary';
+import { besideTable } from '../tableModel';
 import { miningTaxCharts } from './miningTaxCharts';
 import { stockCharts } from './stockCharts';
 import type { MailBoardData, MiningTaxBoardData, PriceAlertsBoardData } from '../../data/boardData';
@@ -48,6 +49,7 @@ import {
   flowLadder,
   flowSummary,
   flowWindow,
+  groupBesideTable,
   groupTable,
   netBars,
 } from './moneyCharts';
@@ -66,7 +68,7 @@ import {
 } from './moneyModels';
 import { ordersCharts } from './ordersCharts';
 import { priceWatchCharts } from './priceWatchCharts';
-import { ordersListed, ordersTable } from './ordersModels';
+import { ordersChartTables, ordersListed, ordersTable } from './ordersModels';
 import type {
   BuildContext,
   FeedState,
@@ -93,7 +95,7 @@ function balanceLadder(
   now: number,
   range: number,
   balance: number | null = null
-): Pick<KindView, 'charts' | 'tables'> {
+): Pick<KindView, 'charts' | 'tables' | 'chartTables'> {
   if (!journal) return {};
   const window = flowWindow(t, journal, now, range);
   const bars = netBars(window, flowSummary(t, journalRefTypeBreakdown(window.entries), range));
@@ -102,6 +104,7 @@ function balanceLadder(
   return {
     charts: sizeLadder({ M: bars, ...flowLadder(window, bridge) }),
     tables: groups.rows.length > 0 ? { L: groups, F: groups } : undefined,
+    chartTables: groups.rows.length > 0 ? { L: groupBesideTable(window) } : undefined,
   };
 }
 
@@ -251,6 +254,7 @@ const walletAcross: Builder = (feeds, ctx) => {
     chart: breakdown ?? undefined,
     charts: breakdown ? sizeLadder({ L: ladder.charts?.L, F: ladder.charts?.F }) : ladder.charts,
     tables: ladder.tables,
+    chartTables: ladder.chartTables,
   };
 };
 
@@ -335,6 +339,13 @@ const orders: Builder = (feeds, { t, now, activeCharacterId, scopeAll }) => {
   const unchecked = notCheckedCount(rows);
   const severity = ordersSeverity(rows, needsReauth);
   const needFix = needsAttentionCount(rows);
+  const table = ordersTable(
+    t,
+    rows,
+    now,
+    maxOrders !== null ? { used: rows.length, total: maxOrders } : null
+  );
+  const charts = ordersCharts(t, rows);
   return {
     ...blank(
       to,
@@ -368,14 +379,10 @@ const orders: Builder = (feeds, { t, now, activeCharacterId, scopeAll }) => {
           : undefined,
     },
     rows: [],
-    table: ordersTable(
-      t,
-      rows,
-      now,
-      maxOrders !== null ? { used: rows.length, total: maxOrders } : null
-    ),
+    table,
     summary: ordersSummary(t, rows, needsReauth),
-    ...ordersCharts(t, rows),
+    ...charts,
+    chartTables: ordersChartTables(table, charts.charts),
   };
 };
 
@@ -512,6 +519,7 @@ const miningTax: Builder = (feeds, { t, activeCharacterId }) => {
     rows: [],
     table: data.payees ? miningTaxTable(t, data.payees, data.unassignedCount) : undefined,
     charts: data.payees ? miningTaxCharts(t, data.payees) : undefined,
+    chartTables: { L: null, F: null },
     summary: miningTaxSummary(t, data),
   };
 };
@@ -577,6 +585,8 @@ const priceWatch: Builder = (feeds, { t }) => {
   const to = '/market';
   if (!data) return blank(to, statusOf(feed));
   const crossed = data.alerts.filter((alert) => alert.crossed).length;
+  const table = priceWatchTable(t, data.alerts);
+  const beside = besideTable(table, { omit: ['gap'], fitWidth: true });
   return {
     ...blank(to, statusOf(feed, { isEmpty: data.alerts.length === 0 })),
     number: {
@@ -586,7 +596,8 @@ const priceWatch: Builder = (feeds, { t }) => {
       tone: priceAlertsSeverity(data) ?? 'clear',
     },
     rows: [],
-    table: priceWatchTable(t, data.alerts),
+    table,
+    chartTables: { L: beside, F: beside },
     summary: priceAlertsSummary(t, data),
     ...priceWatchCharts(t, data.alerts),
   };

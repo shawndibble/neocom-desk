@@ -24,6 +24,8 @@ export interface TrendTile {
   prices: readonly (number | null)[];
   change: number | null;
   volumes: ReadonlyMap<string, number>;
+  now?: number | null;
+  to?: string;
 }
 
 interface TrendChartsInput {
@@ -102,11 +104,12 @@ function tiles(t: Translate, lines: readonly Drawn[], { days, notes }: TrendChar
     key: line.tile.key,
     label: line.tile.label,
     values: line.days.map((day) => day.price),
-    text: t(`${C}.tileText`, {
-      low: line.low,
-      high: line.high,
-      change: trendText(line.tile.change),
-    }),
+    text: trendText(line.tile.change),
+    cells: [
+      line.tile.now == null ? UNKNOWN : formatIskCompact(line.tile.now),
+      t(`${C}.tileLowHigh`, { low: line.low, high: line.high }),
+    ],
+    ...(line.tile.to !== undefined && { to: line.tile.to }),
     color: line.tile.change === null ? 'neutral' : line.tile.change >= 0 ? 'iskPos' : 'iskNeg',
   }));
   return {

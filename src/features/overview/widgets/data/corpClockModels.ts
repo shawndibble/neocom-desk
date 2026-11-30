@@ -23,6 +23,7 @@ import { boardOf, readableSources } from './corpDeadlineSources';
 import type { CorpJobsFeed } from './corpFeeds';
 import { corpReads, flagPartlyFailed, oldestRead } from './corpAcrossKit';
 import { elapsedShare } from './industryModels';
+import { besideTable } from '../tableModel';
 import { shortStructureName } from '@/features/corp/structures/structureRows';
 import type {
   BuildContext,
@@ -425,6 +426,11 @@ function jobsView(
     const bar = share === null ? undefined : fractionBar(share, 1);
     return bar === undefined ? text : { text, bar };
   };
+  const progressText = (f: JobFacts): string => {
+    if (f.done) return '100%';
+    const share = elapsedShare(Date.parse(f.job.start_date), f.endMs, now);
+    return share === null ? UNKNOWN : `${Math.floor(share * 100)}%`;
+  };
   const activityOf = (job: CorporationIndustryJob) =>
     t(activityI18nKey(job.activity_id), { id: job.activity_id });
 
@@ -441,6 +447,47 @@ function jobsView(
     ],
   });
 
+  const table: TableModel = {
+    columns: [
+      { key: 'product', label: t('overview.widgets.corpJobs.col.product'), priority: 0 },
+      ...(named
+        ? [{ key: 'corp', label: t('overview.widgets.corpJobs.col.corp'), priority: 4 }]
+        : []),
+      { key: 'ends', label: t('overview.widgets.corpJobs.col.ends'), align: 'end', priority: 1 },
+      {
+        key: 'installer',
+        label: t('overview.widgets.corpJobs.col.installer'),
+        priority: 2,
+        hideNarrow: true,
+      },
+      {
+        key: 'activity',
+        label: t('overview.widgets.corpJobs.col.activity'),
+        priority: 3,
+        hideNarrow: true,
+      },
+      {
+        key: 'progress',
+        label: t('overview.widgets.corpJobs.col.progress'),
+        align: 'end',
+        priority: 5,
+      },
+    ],
+    rows: facts.map((f): TableRowModel => ({
+      key: String(f.job.job_id),
+      cells: [
+        f.label,
+        ...(named ? [f.corp ? corpCell(f.corp) : UNKNOWN] : []),
+        endsCell(f),
+        f.installer,
+        activityOf(f.job),
+        progressText(f),
+      ],
+      tone: f.tone,
+      detail: detailOf(f),
+    })),
+  };
+  const beside = besideTable(table, { omit: ['ends'], fitWidth: true });
   return {
     ...blank(null, statusOf(feed, { isEmpty: facts.length === 0 })),
     fetchedAt: age.fetchedAt,
@@ -458,39 +505,8 @@ function jobsView(
       value: f.done ? t('overview.board.ready') : left(f),
       tone: f.tone,
     })),
-    table: {
-      columns: [
-        { key: 'product', label: t('overview.widgets.corpJobs.col.product'), priority: 0 },
-        ...(named
-          ? [{ key: 'corp', label: t('overview.widgets.corpJobs.col.corp'), priority: 4 }]
-          : []),
-        { key: 'ends', label: t('overview.widgets.corpJobs.col.ends'), align: 'end', priority: 1 },
-        {
-          key: 'installer',
-          label: t('overview.widgets.corpJobs.col.installer'),
-          priority: 2,
-          hideNarrow: true,
-        },
-        {
-          key: 'activity',
-          label: t('overview.widgets.corpJobs.col.activity'),
-          priority: 3,
-          hideNarrow: true,
-        },
-      ],
-      rows: facts.map((f): TableRowModel => ({
-        key: String(f.job.job_id),
-        cells: [
-          f.label,
-          ...(named ? [f.corp ? corpCell(f.corp) : UNKNOWN] : []),
-          endsCell(f),
-          f.installer,
-          activityOf(f.job),
-        ],
-        tone: f.tone,
-        detail: detailOf(f),
-      })),
-    },
+    table,
+    chartTables: { L: beside, F: beside },
     summary: t('overview.widgets.corpJobs.summary', {
       running: running.length,
       ready: ready.length,

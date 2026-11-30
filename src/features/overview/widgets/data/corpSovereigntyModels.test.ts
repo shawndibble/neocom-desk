@@ -104,8 +104,16 @@ describe('corpSovereignty', () => {
       'Jita IV',
       'overview.widgets.corpSovereignty.windowIn{"duration":"6h 0m"}',
       { text: '40M', iskAmount: 40_000_000 },
+      expect.any(String),
     ]);
     expect(first!.tone).toBe('warning');
+  });
+
+  it('names the system beside the Full gantt, not the window it draws', () => {
+    const view = corpSovereignty(feeds({ rows: [row(), hub()] }), ctx);
+    const beside = view.chartTables?.F;
+    expect(beside?.columns.map((c) => c.key)).toEqual(['skyhook', 'unsecured', 'system']);
+    expect(view.chartTables?.L).toBeUndefined();
   });
 
   it('opens a detail modal instead of linking the row away', () => {

@@ -16,7 +16,8 @@ import {
   type Builder,
 } from './builderKit';
 import type { CorpStarbaseRow } from './corpFeeds';
-import type { NumberSecondary, RowDetailModel, TableRowModel } from './types';
+import type { NumberSecondary, RowDetailModel, TableModel, TableRowModel } from './types';
+import { besideTable } from '../tableModel';
 import type { Translate } from '@/lib/translate';
 import { HOUR_MS } from '@/lib/age';
 
@@ -125,6 +126,56 @@ export const corpStarbases: Builder = (feeds, { t, now, zone, scopeAll }) => {
     (tower) => tower.expiresMs !== null && fuelTone(tower.expiresMs - now) !== 'clear'
   ).length;
 
+  const table: TableModel = {
+    columns: [
+      { key: 'tower', label: t(`${W}.col.tower`), priority: 0 },
+      { key: 'system', label: t(`${W}.col.system`), priority: 1 },
+      { key: 'state', label: t(`${W}.col.state`), priority: 2, hideNarrow: true },
+      { key: 'fuel', label: t(`${W}.col.fuel`), align: 'end', priority: 1 },
+      {
+        key: 'strontium',
+        label: t(`${W}.col.strontium`),
+        align: 'end',
+        priority: 3,
+        hideNarrow: true,
+      },
+      {
+        key: 'reinforced',
+        label: t(`${W}.col.reinforced`),
+        align: 'end',
+        priority: 2,
+        hideNarrow: true,
+      },
+    ],
+    rows: towers.map((tower): TableRowModel => ({
+      key: String(tower.row.starbaseId),
+      cells: [
+        tower.type,
+        tower.system,
+        stateText(tower.row.state),
+        fuelText(tower),
+        strontiumText(tower),
+        reinforceText(tower),
+      ],
+      tone: tower.tone,
+      detail: detailOf(tower),
+    })),
+  };
+  const trimmed = besideTable(table, { omit: ['system', 'fuel'], fitWidth: true });
+  const beside: TableModel = {
+    ...trimmed,
+    rows: trimmed.rows.map((row, i) => ({
+      ...row,
+      cells: [
+        towers[i]!.system === UNKNOWN
+          ? towers[i]!.type
+          : `${towers[i]!.system} · ${towers[i]!.type}`,
+        ...row.cells.slice(1),
+      ],
+    })),
+  };
+  const charts = structureCharts({ t, now, zone, rows: towerChartRows(data, now) }, STARBASES);
+
   return acrossCorporations(
     {
       ...blank(null, statusOf(feed, { isEmpty: towers.length === 0 })),
@@ -147,43 +198,10 @@ export const corpStarbases: Builder = (feeds, { t, now, zone, scopeAll }) => {
         value: fuelText(tower),
         tone: tower.tone,
       })),
-      table: {
-        columns: [
-          { key: 'tower', label: t(`${W}.col.tower`), priority: 0 },
-          { key: 'system', label: t(`${W}.col.system`), priority: 1 },
-          { key: 'state', label: t(`${W}.col.state`), priority: 2, hideNarrow: true },
-          { key: 'fuel', label: t(`${W}.col.fuel`), align: 'end', priority: 1 },
-          {
-            key: 'strontium',
-            label: t(`${W}.col.strontium`),
-            align: 'end',
-            priority: 3,
-            hideNarrow: true,
-          },
-          {
-            key: 'reinforced',
-            label: t(`${W}.col.reinforced`),
-            align: 'end',
-            priority: 2,
-            hideNarrow: true,
-          },
-        ],
-        rows: towers.map((tower): TableRowModel => ({
-          key: String(tower.row.starbaseId),
-          cells: [
-            tower.type,
-            tower.system,
-            stateText(tower.row.state),
-            fuelText(tower),
-            strontiumText(tower),
-            reinforceText(tower),
-          ],
-          tone: tower.tone,
-          detail: detailOf(tower),
-        })),
-      },
+      table,
+      chartTables: { L: beside, ...(charts?.F?.kind === 'bullet' && { F: beside }) },
       summary: t(`${W}.summary`, { count: towers.length, low: lowFuel }),
-      charts: structureCharts({ t, now, zone, rows: towerChartRows(data, now) }, STARBASES),
+      charts,
     },
     data,
     t

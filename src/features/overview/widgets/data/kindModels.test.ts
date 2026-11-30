@@ -891,6 +891,11 @@ describe('lp', () => {
     ]);
     if (view.chart?.kind !== 'hbars') throw new Error('hbars');
     expect(view.chart.rows.map((r) => r.share)).toEqual([1, 0.5]);
+    expect(view.chart.rows.map((r) => [r.text, r.cells, r.to])).toEqual([
+      ['800', ['67%'], '/wallet/lp-store/1'],
+      ['400', ['33%'], '/wallet/lp-store/2'],
+    ]);
+    expect(view.chartTables).toEqual({ L: null, F: null });
   });
 
   it('is empty with no balances and needs the grant when it lapsed', () => {
