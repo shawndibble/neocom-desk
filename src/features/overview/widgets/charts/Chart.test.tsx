@@ -229,6 +229,22 @@ describe('clock charts', () => {
     expect(getByText('Two clocks in two types.')).toBeTruthy();
   });
 
+  it('drops the label of a bar too narrow to read', () => {
+    const base = timeline as Extract<ChartModel, { kind: 'timeline' }>;
+    const narrow: ChartModel = {
+      ...base,
+      lanes: [
+        {
+          ...base.lanes[0]!,
+          marks: [{ key: 'a', atMs: 4, startMs: 0, label: 'Rifter', row: 0 }],
+        },
+      ],
+    };
+    const { container, queryByText } = render(<Chart model={narrow} size="L" />);
+    expect(container.querySelectorAll('[data-mark="bar"]')).toHaveLength(1);
+    expect(queryByText('Rifter')).toBeNull();
+  });
+
   it('says how many clocks a full lane and a capped chart leave out', () => {
     const base = timeline as Extract<ChartModel, { kind: 'timeline' }>;
     const capped: ChartModel = {

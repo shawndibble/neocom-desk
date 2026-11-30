@@ -1,6 +1,7 @@
 import type { CharacterBoardItem, CharacterBoardItemKind } from '@/engine/character/board';
 import { packLanes, spanProgress, type TimelineSpan, type TimeWindow } from '@/engine/timeline';
 import { dayStart, nextDay } from '@/engine/localDay';
+import { clamp } from '@/engine/math';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { countdownLead } from '@/lib/duration';
 import { formatMonthDay } from '@/lib/timestamp';
@@ -107,16 +108,16 @@ export function timelineSpans(
 export interface WindowSpec {
   leadMs: number;
   minMs: number;
-  crowdedMs?: number;
+  maxMs: number;
 }
 
 export function timelineWindow(
   spans: readonly TimelineSpan[],
   { now, zone }: FrameClock,
-  { leadMs, minMs }: WindowSpec
+  { leadMs, minMs, maxMs }: WindowSpec
 ): TimeWindow {
   const latest = Math.max(now, ...spans.map((span) => span.atMs));
-  const toMs = Math.max(now + minMs, nextDay(dayStart(latest, zone), zone));
+  const toMs = clamp(nextDay(dayStart(latest, zone), zone), now + minMs, now + maxMs);
   return { fromMs: now - leadMs, toMs };
 }
 
@@ -136,7 +137,9 @@ function timeline(
   );
   const ahead = lanes.reduce((sum, lane) => sum + marksAhead(lane.marks, now, window), 0);
   const droppedLanes = groups.length - shown.size;
-  const crowded = spec.crowdedMs !== undefined && window.toMs - now > spec.crowdedMs;
+  const beyond = [...shown.values()]
+    .flat()
+    .filter((span) => (span.startMs ?? span.atMs) > window.toMs).length;
   return {
     kind: 'timeline',
     ...timelineFrame(input, window, maxTicks),
@@ -151,8 +154,9 @@ function timeline(
     ...(droppedLanes > 0
       ? { moreLanes: t(`${C}.timeline.moreLanes`, { count: droppedLanes }) }
       : {}),
-    note: t(`${C}.timeline.${crowded ? 'noteCrowded' : 'note'}`, {
+    note: t(`${C}.timeline.${beyond > 0 ? 'noteBeyond' : 'note'}`, {
       date: formatMonthDay(new Date(dayStart(window.toMs - 1, zone)), zone),
+      count: beyond,
     }),
     summary: t(`${C}.timeline.summary`, {
       count: ahead,
@@ -166,7 +170,7 @@ export function comingUpCharts(input: ChartInput): Partial<Record<WidgetSize, Ch
   return {
     S: ring(input),
     M: agenda(input),
-    L: timeline(input, { leadMs: 2 * HOUR_MS, minMs: 2 * DAY_MS, crowdedMs: 60 * DAY_MS }, 7, 7),
-    F: timeline(input, { leadMs: 6 * HOUR_MS, minMs: 7 * DAY_MS, crowdedMs: 120 * DAY_MS }, 10, 14),
+    L: timeline(input, { leadMs: 2 * HOUR_MS, minMs: 2 * DAY_MS, maxMs: 7 * DAY_MS }, 7, 7),
+    F: timeline(input, { leadMs: 6 * HOUR_MS, minMs: 7 * DAY_MS, maxMs: 14 * DAY_MS }, 10, 14),
   };
 }
