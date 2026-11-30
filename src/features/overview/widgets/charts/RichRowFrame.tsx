@@ -4,8 +4,10 @@ import { rowInteractiveClassName } from '@/components/ui/controlStyles';
 import { RowCaret } from '@/components/ui/RowCaret';
 import { cx } from '@/lib/cx';
 import { ROW_TARGET_CLASS } from '../rowTarget';
+import { MarkTip } from './MarkTip';
+import { useMarkTip } from './useMarkTip';
 import type { RichLayout } from './richRows';
-import type { LinkedRichRow } from './types';
+import type { ChartTip, LinkedRichRow } from './types';
 
 export function RichRowFrame({
   row,
@@ -13,20 +15,24 @@ export function RichRowFrame({
   style,
   mark,
   text,
+  tip,
 }: {
   row: LinkedRichRow & { key: string; label: string };
   layout: RichLayout;
   style: CSSProperties;
   mark: ReactNode;
   text: ReactNode;
+  tip?: ChartTip;
 }) {
   const linked = row.to !== undefined;
+  const { active, bind, close } = useMarkTip();
   return (
     <div
+      {...(tip && bind(row.key))}
       data-row={row.key}
       className={cx(
-        'grid items-center gap-2 text-xs',
-        linked && cx('group relative -mx-1 rounded-xs px-1', rowInteractiveClassName)
+        'relative grid items-center gap-2 text-xs',
+        linked && cx('group -mx-1 rounded-xs px-1', rowInteractiveClassName)
       )}
       style={style}
     >
@@ -49,6 +55,7 @@ export function RichRowFrame({
         ))}
         {layout.linked && <span>{linked && <RowCaret />}</span>}
       </span>
+      {tip && active === row.key && <MarkTip tip={tip} onClose={close} />}
     </div>
   );
 }

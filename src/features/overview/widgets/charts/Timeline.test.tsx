@@ -1,5 +1,6 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import '@/i18n';
 import { Timeline } from './Timeline';
 import type { TimelineChartModel } from './types';
 
@@ -67,4 +68,53 @@ it('leaves a moment that opens a bar on its row unlabelled, the bar’s name car
     (mark) => mark.textContent
   );
   expect(moments).toEqual(['', 'Chunk arrives']);
+});
+
+describe('Timeline tooltip', () => {
+  const NOW = Date.UTC(2026, 11, 3, 14, 5);
+  const HOUR = 3_600_000;
+  const timed: TimelineChartModel = {
+    ...model,
+    axis: { from: NOW - 4 * HOUR, to: NOW + 20 * HOUR, now: NOW },
+    lanes: [
+      {
+        key: 'jobs',
+        label: 'Industry',
+        detail: 'Pilot One',
+        color: 's2',
+        rows: 1,
+        marks: [
+          { key: 'job', atMs: NOW + 6 * HOUR, startMs: NOW - 2 * HOUR, label: 'Rifter', row: 0 },
+          { key: 'fuel', atMs: NOW + 10 * HOUR, label: 'Fuel out', row: 0 },
+        ],
+      },
+    ],
+  };
+
+  it('reads a bar on hover: exact start and end, duration, share done and time left', () => {
+    const { container } = render(<Timeline model={timed} />);
+    const bar = container.querySelector<HTMLElement>('[data-mark="bar"]')!;
+    fireEvent.pointerEnter(bar, { pointerType: 'mouse' });
+    const tip = document.body.querySelector<HTMLElement>('[data-chart-tip]')!;
+    expect(tip.textContent).toContain('Rifter');
+    expect(tip.textContent).toContain('Industry · Pilot One');
+    expect(tip.textContent).toMatch(/StartThu, Dec 3, 2026, 12:05\sPM local/);
+    expect(tip.textContent).toMatch(/EndThu, Dec 3, 2026, 8:05\sPM local/);
+    expect(tip.textContent).toContain('Duration8h 0m');
+    expect(tip.textContent).toContain('Done25%');
+    expect(tip.textContent).toContain('Remaining6h 0m');
+    fireEvent.pointerLeave(bar, { pointerType: 'mouse' });
+    expect(document.body.querySelector('[data-chart-tip]')).toBeNull();
+  });
+
+  it('opens a diamond on a tap and closes it on a tap elsewhere', () => {
+    const { container } = render(<Timeline model={timed} />);
+    const diamond = container.querySelector<HTMLElement>('[data-mark="moment"]')!;
+    fireEvent.pointerDown(diamond, { pointerType: 'touch' });
+    const tip = document.body.querySelector<HTMLElement>('[data-chart-tip]')!;
+    expect(tip.textContent).toMatch(/WhenFri, Dec 4, 2026, 12:05\sAM local/);
+    expect(tip.textContent).toContain('In10h 0m');
+    fireEvent.pointerDown(document.body, { pointerType: 'touch' });
+    expect(document.body.querySelector('[data-chart-tip]')).toBeNull();
+  });
 });

@@ -18,9 +18,25 @@ export type ChartColor =
 
 export type ChartTone = ChartColor | CharacterBoardItemKind;
 
+export interface ChartTipRow {
+  label: string;
+  value: string;
+  tone?: 'good' | 'bad';
+  sub?: string;
+}
+
+export interface ChartTipWhen {
+  atMs: number;
+  fromMs?: number;
+}
+
 export interface ChartTip {
   title: string;
-  rows: { label: string; value: string; tone?: 'good' | 'bad' }[];
+  caption?: string;
+  swatch?: string;
+  when?: ChartTipWhen;
+  rows: ChartTipRow[];
+  footer?: string;
 }
 
 interface ChartBase {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatCalendarTimestamp,
   formatDateOnly,
+  formatFullTimestamp,
   formatTimeOfDay,
   formatTimestamp,
   splitTimestamp,
@@ -44,6 +45,20 @@ describe('formatCalendarTimestamp', () => {
   it('omits the year and the seconds, whatever the host locale', () => {
     expect(formatCalendarTimestamp(SAMPLE)).not.toMatch(/\d{4}/);
     expect(formatCalendarTimestamp(SAMPLE)).not.toMatch(SECONDS);
+  });
+});
+
+describe('formatFullTimestamp', () => {
+  it('renders weekday, date with year and time, without seconds', () => {
+    const text = formatFullTimestamp(SAMPLE, 'UTC');
+    expect(text).toMatch(/Sun/);
+    expect(text).toMatch(/2026/);
+    expect(text).toMatch(/\b14:30\b/);
+    expect(text).not.toMatch(SECONDS);
+  });
+
+  it('follows the zone it is given', () => {
+    expect(formatFullTimestamp(SAMPLE, 'America/New_York')).toMatch(/10:30/);
   });
 });
 

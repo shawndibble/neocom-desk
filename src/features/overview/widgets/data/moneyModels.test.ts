@@ -148,6 +148,12 @@ describe('wallet flow', () => {
       ]);
       expect(last.rows.map((r) => r.value)).toEqual(['100', '30', '+70']);
     });
+
+    it('gives each bar the exact period it sums, ending now', () => {
+      const m = flowBars(t, [e(1, 100)], NOW, 7, 'n', 's')!;
+      expect(m.tips!.at(-1)!.when).toEqual({ fromMs: NOW - DAY_MS, atMs: NOW });
+      expect(m.tips![0]!.when).toEqual({ fromMs: NOW - 7 * DAY_MS, atMs: NOW - 6 * DAY_MS });
+    });
   });
 
   describe('flowTable', () => {

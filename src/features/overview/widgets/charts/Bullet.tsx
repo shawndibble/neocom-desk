@@ -3,6 +3,7 @@ import { cx } from '@/lib/cx';
 import { toneColor } from './palette';
 import { scalePx } from '@/lib/fontScale';
 import { RichRowFrame } from './RichRowFrame';
+import { richRowTip } from './tipContent';
 import { labelWidthPx, richColumns, useRichLayout } from './richRows';
 import type { BulletChartModel, BulletRow } from './types';
 
@@ -53,6 +54,7 @@ function BulletRows({ model }: { model: BulletChartModel }) {
           style={style}
           mark={<BulletTrack row={row} />}
           text={<span className="text-end tabular-nums">{row.text}</span>}
+          tip={richRowTip(row, toneColor(row.color))}
         />
       ))}
       {model.more && (

@@ -1,10 +1,15 @@
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { PlacedSpan } from '@/engine/timeline';
 import { clamp } from '@/engine/math';
 import { cx } from '@/lib/cx';
 import { useElementWidth } from '@/lib/useElementWidth';
 import { axisPercent, ganttBar, ganttNowPercent } from './geometry';
+import { MarkTip } from './MarkTip';
+import { useMarkTip } from './useMarkTip';
 import { toneColor } from './palette';
 import { barNameShows, labelledTicks, timelineStacks } from './timelineGeometry';
+import { timelineTip } from './tipContent';
 import type { ChartTone, TimelineChartModel, TimelineTrackModel } from './types';
 
 const ROW_REM = 1.25;
@@ -15,13 +20,16 @@ const TICK_LABEL_MAX_PERCENT = 90;
 interface Row {
   track: TimelineTrackModel;
   label: string | null;
+  lane: string;
 }
 
 const rowsOf = (model: TimelineChartModel): Row[] =>
   model.lanes.flatMap((lane) => [
-    { track: lane, label: lane.label },
-    ...(lane.tracks ?? []).map((track) => ({ track, label: null })),
+    { track: lane, label: lane.label, lane: lane.label },
+    ...(lane.tracks ?? []).map((track) => ({ track, label: null, lane: lane.label })),
   ]);
+
+type TipBind = ReturnType<ReturnType<typeof useMarkTip>['bind']>;
 
 const trackNotes = (track: TimelineTrackModel) =>
   (['detail', 'more'] as const).flatMap((key) => {
@@ -62,6 +70,8 @@ function Mark({
   labelled,
   offset,
   plotPx,
+  tipBind,
+  tip,
 }: {
   mark: PlacedSpan;
   color: ChartTone;
@@ -69,6 +79,8 @@ function Mark({
   labelled: boolean;
   offset: number;
   plotPx: number;
+  tipBind: TipBind;
+  tip: ReactNode;
 }) {
   const top = `${(mark.row + offset) * ROW_REM}rem`;
   if (mark.startMs !== undefined) {
@@ -76,6 +88,7 @@ function Mark({
     const named = barNameShows(mark.label, (bar.width / 100) * plotPx);
     return (
       <i
+        {...tipBind}
         data-mark="bar"
         className={cx(
           'absolute mt-0.5 block h-4 overflow-hidden rounded-[2px] px-1 text-[0.6875rem] leading-4 font-semibold not-italic text-bg',
@@ -90,6 +103,7 @@ function Mark({
         }}
       >
         {named && <span className="block truncate">{mark.label}</span>}
+        {tip}
       </i>
     );
   }
@@ -97,6 +111,7 @@ function Mark({
   const before = left > LABEL_FLIP_PERCENT;
   return (
     <span
+      {...tipBind}
       data-mark="moment"
       className={cx('absolute flex h-5 items-center', before && 'flex-row-reverse')}
       style={{ ...(before ? { right: `${100 - left}%` } : { left: `${left}%` }), top }}
@@ -115,6 +130,7 @@ function Mark({
           {mark.label}
         </span>
       )}
+      {tip}
     </span>
   );
 }
@@ -136,6 +152,8 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
   const rows = rowsOf(model);
   const [ref, widthPx] = useElementWidth();
   const [plotRef, plotPx] = useElementWidth<HTMLSpanElement>();
+  const { t } = useTranslation();
+  const { active, bind, close } = useMarkTip();
   const stacked = timelineStacks(widthPx);
   const grouped = model.lanes.some(
     (lane) =>
@@ -222,17 +240,35 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
               style={{ height: rowHeight(row, stacked) }}
             >
               {offset > 0 && <LaneHeader row={row} />}
-              {track.marks.map((mark) => (
-                <Mark
-                  key={mark.key}
-                  mark={mark}
-                  color={mark.color ?? track.color}
-                  axis={model.axis}
-                  labelled={labelled.has(mark.key)}
-                  offset={offset}
-                  plotPx={plotPx}
-                />
-              ))}
+              {track.marks.map((mark) => {
+                const id = `${track.key}:${mark.key}`;
+                const color = mark.color ?? track.color;
+                const place = {
+                  lane: row.lane,
+                  notes: track.detail === undefined ? [] : [track.detail],
+                  swatch: toneColor(color),
+                };
+                return (
+                  <Mark
+                    key={mark.key}
+                    mark={mark}
+                    color={color}
+                    axis={model.axis}
+                    labelled={labelled.has(mark.key)}
+                    offset={offset}
+                    plotPx={plotPx}
+                    tipBind={bind(id)}
+                    tip={
+                      active === id && (
+                        <MarkTip
+                          tip={timelineTip(mark, place, model.axis.now, t)}
+                          onClose={close}
+                        />
+                      )
+                    }
+                  />
+                );
+              })}
             </span>
           );
         })}

@@ -2,7 +2,7 @@ import { formatIskCompactSigned } from '@/lib/isk';
 import { WALLET_TRADE_ENDPOINTS } from '../kinds';
 import { blank, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { signedCell } from './cellKit';
-import { rollingTitles, signTone } from './chartTips';
+import { rollingTips, signTone } from './chartTips';
 import { combineProfit, type ProfitOrigin } from './profitCombine';
 import { readTrading, tradingNotes, tradingProfit, tradingSource } from './tradingProfitModel';
 import type { KindView, ListRow, TableModel } from './types';
@@ -125,8 +125,8 @@ const bothProfit: Builder = (feeds, ctx) => {
           high: formatIskCompactSigned(Math.max(...known)),
           xStart: t(daily ? `${CS}.daysAgo` : `${CS}.weeksAgo`, { count: buckets }),
           xEnd: t(daily ? `${CS}.today` : 'widgetCharts.common.thisWeek'),
-          tips: rollingTitles(t, daily ? 'day' : 'week', buckets).map((title, i) => ({
-            title,
+          tips: rollingTips(t, daily ? 'day' : 'week', buckets, now).map((head, i) => ({
+            ...head,
             rows: [
               {
                 label: label('builds'),
