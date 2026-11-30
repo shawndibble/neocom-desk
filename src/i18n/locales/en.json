@@ -22928,15 +22928,11 @@
     "page": {
       "button": "Video: {{chapter}}",
       "chapters": {
-        "fittings": "Make it fit and Make flyable",
-        "skills": "Optimize queue",
-        "industry": "Opportunities and the Build Plan",
+        "skills": "Skill plans and the queue",
+        "industry": "Build, sell and profit",
         "pi": "Planetary Industry walkthrough",
-        "move": "Pack it up: the Move plan",
-        "lpStore": "What is the LP worth?",
-        "moons": "The Corp Tax Book",
         "communities": "Play with friends",
-        "notifications": "Push notifications",
+        "notifications": "Alerts and notifications",
         "improveFit": "Improve a fit on your budget",
         "nearestSeller": "Find the nearest seller",
         "pasteAnything": "Paste anything from EVE",

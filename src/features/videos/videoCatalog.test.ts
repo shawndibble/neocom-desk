@@ -73,17 +73,14 @@ describe('pageVideosFor', () => {
   const chaptersAt = (path: string) => pageVideosFor(path).map((entry) => entry.chapter);
 
   it.each([
-    ['/ships', ['fittings', 'improveFit']],
-    ['/ships/fittings/edit', ['fittings', 'improveFit']],
+    ['/ships', ['improveFit']],
+    ['/ships/fittings/edit', ['improveFit']],
     ['/ships/fittings/compare', ['compareFits']],
     ['/skills/plans', ['skills']],
     ['/skills/plans/abc', ['skills']],
     ['/industry', ['industry']],
     ['/industry/logs', ['industry']],
     ['/planetary-industry/map', ['pi']],
-    ['/assets/move', ['move']],
-    ['/wallet/lp-store', ['lpStore']],
-    ['/corp/moons/miners', ['moons']],
     ['/communities', ['communities']],
     ['/settings/notifications', ['notifications']],
     ['/communities/', ['communities']],
@@ -98,6 +95,9 @@ describe('pageVideosFor', () => {
   it.each([
     '/market/orders',
     '/market/appraisal',
+    '/wallet/lp-store',
+    '/assets/move',
+    '/corp/moons/miners',
     '/ships/tree',
     '/skills/trained',
     '/assets',
@@ -109,8 +109,8 @@ describe('pageVideosFor', () => {
     expect(pageVideosFor(path)).toEqual([]);
   });
 
-  it('starts the planetary industry video at its beginning', () => {
-    expect(pageVideosFor('/planetary-industry/colonies')[0]?.start).toBe(0);
+  it('starts every page video at its beginning', () => {
+    for (const page of PAGE_VIDEOS) for (const entry of page.videos) expect(entry.start).toBe(0);
   });
 
   it('starts every quick tip at its beginning', () => {
