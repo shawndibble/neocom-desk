@@ -31,9 +31,9 @@ import { profit } from './profitModel';
 import { hbarsFromRows } from './chartBuilders';
 import { killsCharts, killWhen } from './killsCharts';
 import { clonesTable, locationTable } from './characterTables';
+import { flowLadder, flowSummary, flowWindow, layerDonut, netBars } from './moneyCharts';
 import {
   balanceChange,
-  flowBars,
   flowSecondary,
   flowTable,
   LP_STORE_PATH,
@@ -41,7 +41,7 @@ import {
   netWorthSeries,
   netWorthTable,
 } from './moneyModels';
-import { journalCoverageDays, withinRange } from './chartSeries';
+import { journalCoverageDays } from './chartSeries';
 import { dayTitle, rollingTitles } from './chartTips';
 import type { ListRow, NumberModel, RowDetailModel, TableCell } from './types';
 import { formatNumber } from '@/lib/numberLocale';
@@ -71,21 +71,11 @@ export const walletFlow: Builder = (feeds, { t, now, range }) => {
   const to = '/wallet';
   if (!data) return blank(to, statusOf(feed));
   const all = data.result?.data ?? [];
-  const entries = withinRange(all, now, range);
+  const window = flowWindow(t, all, now, range);
+  const { entries } = window;
   const flow = journalRefTypeBreakdown(entries);
   const covered = journalCoverageDays(all, now);
-  const note =
-    covered > 0 && covered < range
-      ? t(`${C}.walletFlow.noteCovered`, { count: range, covered })
-      : t(`${C}.walletFlow.note`, { count: range });
-  const income = formatIskCompact(flow.totalIn);
-  const spending = formatIskCompact(flow.totalOut);
-  const summary = t(`${C}.walletFlow.summary`, {
-    income,
-    spending,
-    net: formatIskCompactSigned(flow.net),
-    count: range,
-  });
+  const summary = flowSummary(t, flow, range);
   return {
     ...blank(
       to,
@@ -103,7 +93,8 @@ export const walletFlow: Builder = (feeds, { t, now, range }) => {
     rows: [],
     table: flowTable(t, flow.rows),
     summary,
-    chart: flowBars(t, entries, now, range, note, summary) ?? undefined,
+    chart: netBars(window, summary) ?? undefined,
+    charts: flowLadder(window),
   };
 };
 
@@ -163,6 +154,9 @@ const netWorth: Builder = (feeds, { t, activeCharacterId, scopeAll, hiddenLayers
     ),
   };
   const note = t(`${C}.netWorth.note`, { day });
+  const donut = shown.some(({ id }) => layers[id] < 0)
+    ? null
+    : layerDonut(t, parts, total, summary);
   return {
     ...blank(to, statusOf(feed)),
     fetchedAt: new Date(Date.parse(day)),
@@ -209,6 +203,7 @@ const netWorth: Builder = (feeds, { t, activeCharacterId, scopeAll, hiddenLayers
             summary,
           }
         : { kind: 'stack', parts, note, summary },
+    charts: donut ? { S: { ...donut, centre: '', centreNote: '' }, M: donut } : undefined,
   };
 };
 

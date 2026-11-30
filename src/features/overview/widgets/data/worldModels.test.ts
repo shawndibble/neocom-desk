@@ -681,6 +681,7 @@ describe('miningYield (world)', () => {
         [1, 'Veldspar'],
         [2, 'Scordite'],
       ]),
+      characterNames: new Map(),
       trackedIds: [91],
       reauthIds: [],
       oldestSaved: '2026-10-01',
@@ -722,6 +723,7 @@ describe('miningYield (world)', () => {
     const empty = ok({
       rows: [],
       typeNames: new Map(),
+      characterNames: new Map(),
       trackedIds: [91],
       reauthIds: [],
       oldestSaved: null,
