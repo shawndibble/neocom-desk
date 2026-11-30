@@ -85,6 +85,16 @@ describe('packLane', () => {
       hidden: 1,
     });
   });
+
+  it('keeps a moment on the row of a bar that starts at it', () => {
+    const packed = packLane([span('arrives', 5), span('minable', 29, 5)], WINDOW);
+    expect(packed.rows).toBe(1);
+    expect(packed.marks.map((m) => m.row)).toEqual([0, 0]);
+  });
+
+  it('still stacks a moment just off a bar start', () => {
+    expect(packLane([span('fleet', 5.5), span('minable', 29, 5)], WINDOW).rows).toBe(2);
+  });
 });
 
 describe('spanInWindow', () => {

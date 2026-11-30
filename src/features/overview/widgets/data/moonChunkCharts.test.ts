@@ -136,6 +136,8 @@ describe('Moon extractions at Large and Full', () => {
       ['widgetCharts.moonChunks.timeline.arrives', undefined],
       [MINABLE, NOW + 10 * HOUR_MS],
     ]);
+    expect(lane!.rows).toBe(1);
+    expect(lane!.marks.map((m) => m.row)).toEqual([0, 0]);
   });
 
   it('puts the ticker beside a lane when the drills span several corporations', () => {

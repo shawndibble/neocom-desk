@@ -38,10 +38,12 @@ vi.mock('@/features/character/calendarMoonChunks', () => ({
   },
 }));
 const feederShareMarks = vi.hoisted(() => vi.fn(() => ({})));
+const withOwnBook = vi.hoisted(() => vi.fn((...args: unknown[]) => args[2]));
 vi.mock('@/features/corp/taxBook/feederBookChunks', () => ({
   readFeederBooks,
   feederChunkReads,
   feederShareMarks,
+  withOwnBook,
 }));
 
 import { loadAllMoonChunksBoardData, loadMoonChunksWithBook } from './corpBoard';
@@ -52,6 +54,7 @@ const esiRead = (id: string) => ({
   result: { cached: { data: [], fetchedAt: AT }, needsReauth: false },
   sources: [clock(id)],
   extractions: [],
+  names: new Map([[1, `Refinery ${id}`]]),
 });
 const bookRead = (id: string): MoonChunksBoardData => ({
   chunks: [clock(id)] as MoonChunksBoardData['chunks'],
@@ -73,6 +76,7 @@ beforeEach(() => {
   readFeederBooks.mockReset().mockResolvedValue([{}]);
   feederChunkReads.mockReset().mockReturnValue(new Map());
   feederShareMarks.mockReset().mockReturnValue({});
+  withOwnBook.mockReset().mockImplementation((...args: unknown[]) => args[2]);
 });
 
 describe("moon owners' pops from a Corp Tax Book (#6116)", () => {
@@ -156,6 +160,23 @@ describe("moon owners' pops from a Corp Tax Book (#6116)", () => {
     access.set(2, { corporationId: 20, can: only('canViewTaxBook') });
     expect((await loadMoonChunksWithBook(2)).chunks).toEqual([]);
     expect((await loadAllMoonChunksBoardData()).chunks).toEqual([]);
+  });
+
+  it('joins the own corporation’s book to its ESI read, with ESI’s refinery names', async () => {
+    characters.push(1);
+    access.set(1, { corporationId: 10, can: either('canReadMoonExtractions', 'canViewTaxBook') });
+    esiChunks.set(10, esiRead('own'));
+    const belt = { structureId: 1, subject: 'Refinery own', chunkArrivalMs: 1, naturalDecayMs: 2 };
+    withOwnBook.mockImplementation((...args: unknown[]) => ({
+      ...(args[2] as MoonChunksBoardData),
+      extractions: [belt],
+    }));
+    expect((await loadMoonChunksWithBook(1)).extractions).toEqual([belt]);
+    expect((await loadAllMoonChunksBoardData()).extractions).toEqual([belt]);
+    expect(withOwnBook.mock.calls.map((call) => [call[1], call[3]])).toEqual([
+      [10, new Map([[1, 'Refinery own']])],
+      [10, new Map([[1, 'Refinery own']])],
+    ]);
   });
 
   it('one Character: a book that fails to load leaves its own read as it was', async () => {

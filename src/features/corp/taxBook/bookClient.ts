@@ -210,7 +210,7 @@ export async function readFeederChunkParts(
         ).structures
       : undefined;
     return {
-      extractions: extractions.filter((x) => x.sourceCorporationId !== undefined),
+      extractions,
       structureExpiryHours,
       ...(shareMarks ? { shareMarks } : {}),
       feeders: records.map(

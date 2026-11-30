@@ -39,17 +39,32 @@ export async function loadStructuresBoardData(characterId: number): Promise<Stru
   };
 }
 
-export async function loadMoonChunksBoardData(characterId: number): Promise<MoonChunksBoardData> {
+interface OwnMoonChunks {
+  read: MoonChunksBoardData;
+  names: ReadonlyMap<number, string>;
+}
+
+async function readOwnMoonChunks(characterId: number): Promise<OwnMoonChunks> {
   const loadedAt = Date.now();
-  const { result, sources, extractions, failed } = await loadMoonChunks(characterId, loadedAt);
+  const { result, sources, extractions, names, failed } = await loadMoonChunks(
+    characterId,
+    loadedAt
+  );
   if (failed) throw new CorpReadFailed('moon extractions');
   return {
-    chunks: sources ?? null,
-    extractions,
-    needsReauth: result.needsReauth,
-    fetchedAt: result.cached?.fetchedAt ?? null,
-    loadedAt,
+    read: {
+      chunks: sources ?? null,
+      extractions,
+      needsReauth: result.needsReauth,
+      fetchedAt: result.cached?.fetchedAt ?? null,
+      loadedAt,
+    },
+    names: names ?? new Map(),
   };
+}
+
+export async function loadMoonChunksBoardData(characterId: number): Promise<MoonChunksBoardData> {
+  return (await readOwnMoonChunks(characterId)).read;
 }
 
 export function oldest(dates: readonly (Date | null)[]): Date | null {
@@ -128,7 +143,17 @@ const BOOK_READ_LIMIT_MS = 15_000;
 
 export type FeederChunks = ((
   esiCorporations: ReadonlySet<number>
-) => Map<number, MoonChunksBoardData>) & { shareMarks?: MoonChunksBoardData['shareMarks'] };
+) => Map<number, MoonChunksBoardData>) & {
+  shareMarks?: MoonChunksBoardData['shareMarks'];
+  own?: (
+    corporationId: number,
+    read: MoonChunksBoardData,
+    names: ReadonlyMap<number, string>
+  ) => MoonChunksBoardData;
+};
+
+const joinOwnBook = (feeders: FeederChunks, corporationId: number, own: OwnMoonChunks) =>
+  feeders.own ? feeders.own(corporationId, own.read, own.names) : own.read;
 
 const NO_FEEDER_CHUNKS: FeederChunks = () => new Map();
 
@@ -138,16 +163,19 @@ export async function startFeederChunks(
 ): Promise<FeederChunks> {
   if (!accounts.some(({ access }) => access.can('canViewTaxBook'))) return NO_FEEDER_CHUNKS;
   try {
-    const { readFeederBooks, feederChunkReads, feederShareMarks } =
+    const { readFeederBooks, feederChunkReads, feederShareMarks, withOwnBook } =
       await import('@/features/corp/taxBook/feederBookChunks');
     const books = await Promise.race([
       readFeederBooks(accounts, preferred),
       new Promise<[]>((resolve) => setTimeout(() => resolve([]), BOOK_READ_LIMIT_MS)),
     ]);
     if (books.length === 0) return NO_FEEDER_CHUNKS;
-    const reads: FeederChunks = (esi) => feederChunkReads(books, esi);
     const shareMarks = feederShareMarks(books);
-    return Object.keys(shareMarks).length > 0 ? Object.assign(reads, { shareMarks }) : reads;
+    return Object.assign((esi: ReadonlySet<number>) => feederChunkReads(books, esi), {
+      own: (corporationId: number, read: MoonChunksBoardData, names: ReadonlyMap<number, string>) =>
+        withOwnBook(books, corporationId, read, names),
+      ...(Object.keys(shareMarks).length > 0 ? { shareMarks } : {}),
+    });
   } catch {
     return NO_FEEDER_CHUNKS;
   }
@@ -188,21 +216,22 @@ const withShareMarks =
 export async function loadMoonChunksWithBook(characterId: number): Promise<MoonChunksBoardData> {
   const access = await resolveCorpReadAccess(characterId);
   if (!access?.can('canViewTaxBook')) return loadMoonChunksBoardData(characterId);
-  const [own, feeders] = await Promise.all([
-    loadMoonChunksBoardData(characterId).then(
-      (read) => ({ read }),
+  const [settled, feeders] = await Promise.all([
+    readOwnMoonChunks(characterId).then(
+      (own) => ({ own }),
       (error: unknown) => ({ error })
     ),
     startFeederChunks([{ characterId, access }], characterId),
   ]);
   const book = await namedByCorporation(feeders(new Set([access.corporationId])));
   const marked = withShareMarks(feeders.shareMarks);
-  if ('error' in own) {
-    if (book.length === 0) throw own.error;
+  if ('error' in settled) {
+    if (book.length === 0) throw settled.error;
     return marked(mergeMoonChunks(book, false, Date.now()));
   }
-  if (book.length === 0) return marked(openToOfficer(own.read));
-  return marked(mergeMoonChunks([own.read, ...book], own.read.needsReauth, own.read.loadedAt));
+  const own = joinOwnBook(feeders, access.corporationId, settled.own);
+  if (book.length === 0) return marked(openToOfficer(own));
+  return marked(mergeMoonChunks([own, ...book], own.needsReauth, own.loadedAt));
 }
 
 function withCorporation(
@@ -222,17 +251,21 @@ export async function loadAllMoonChunksBoardData(): Promise<MoonChunksBoardData>
   const preferred = activeReader();
   const readers = corpReadersFor(accounts, 'canReadMoonExtractions', preferred);
   const [esiRead, feeders] = await Promise.all([
-    settleCorps(readers, 'moon extractions', loadMoonChunksBoardData).then(
+    settleCorps(readers, 'moon extractions', readOwnMoonChunks).then(
       ({ reads, partlyFailed }) => ({ reads, partlyFailed, failed: null as unknown }),
       (error: unknown) => ({
-        reads: [] as (MoonChunksBoardData & { corporationId: number })[],
+        reads: [] as (OwnMoonChunks & { corporationId: number })[],
         partlyFailed: true,
         failed: error,
       })
     ),
     startFeederChunks(accounts, preferred),
   ]);
-  const { reads, partlyFailed, failed } = esiRead;
+  const { partlyFailed, failed } = esiRead;
+  const reads = esiRead.reads.map((own) => ({
+    ...joinOwnBook(feeders, own.corporationId, own),
+    corporationId: own.corporationId,
+  }));
   const esi = new Set(reads.filter((r) => r.chunks !== null).map((r) => r.corporationId));
   const bookReads = feeders(esi);
   const book = await namedByCorporation(bookReads);
