@@ -49,6 +49,7 @@ const agenda = (input: DeadlineChartInput) =>
     input,
     input.items.map((item) => ({
       atMs: item.deadlineMs ?? input.now,
+      untimed: item.deadlineMs === null,
       row: {
         key: item.id,
         label: `${input.labelOf(item)} · ${input.whatOf(item)}`,

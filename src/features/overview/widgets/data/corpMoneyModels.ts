@@ -7,12 +7,14 @@ import { formatNumber } from '@/lib/numberLocale';
 import { besideTable } from '../tableModel';
 import { blank, corpUnreadable, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { walletBalancesAcross } from '@/engine/corp/acrossCorps';
-import { corpCell, fractionBar, shareCell, shareText, signedCell } from './cellKit';
+import { shareText } from '@/lib/share';
+import { corpCell, fractionBar, shareCell, signedCell } from './cellKit';
 import { corpReads, flagPartlyFailed, oldestRead } from './corpAcrossKit';
 import { hbarsFromRows } from './chartBuilders';
 import { backwardBucketSums } from './chartSeries';
 import { corpFlowLadder } from './corpWalletCharts';
-import { rollingTips, rollingTitles, signTone } from './chartTips';
+import { signTone } from '@/lib/share';
+import { rollingTips, rollingTitles } from './chartTips';
 import type { CorpJournalLine, CorpWalletFeed } from './corpFeeds';
 import type { BarsChartModel } from '../charts/types';
 import type {

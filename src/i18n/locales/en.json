@@ -7474,8 +7474,6 @@
         "total": "Total",
         "eve": "{{time}} EVE",
         "local": "{{time}} local",
-        "eveTime": "EVE time",
-        "localTime": "Your time",
         "when": "When",
         "start": "Start",
         "end": "End",

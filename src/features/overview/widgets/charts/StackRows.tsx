@@ -1,7 +1,10 @@
 import { CHART_COLOR } from './palette';
+import { stackRowTip } from './tipContent';
+import { useMarkTip } from './useMarkTip';
 import type { StackRowsChartModel } from './types';
 
 export function StackRows({ model, maxRows }: { model: StackRowsChartModel; maxRows: number }) {
+  const { bind, tip } = useMarkTip();
   return (
     <div aria-hidden="true" className="grid gap-2">
       <div className="grid gap-1.5">
@@ -10,6 +13,7 @@ export function StackRows({ model, maxRows }: { model: StackRowsChartModel; maxR
           return (
             <div
               key={row.key}
+              {...bind(row.key, ({ t }) => stackRowTip(row, model.legend, t))}
               className="grid grid-cols-[minmax(0,6rem)_1fr_auto] items-center gap-2 text-xs"
             >
               <span className="truncate text-text-dim">{row.label}</span>
@@ -45,6 +49,7 @@ export function StackRows({ model, maxRows }: { model: StackRowsChartModel; maxR
           </li>
         ))}
       </ul>
+      {tip}
     </div>
   );
 }

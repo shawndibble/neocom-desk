@@ -1,16 +1,17 @@
-import { useTranslation } from 'react-i18next';
 import { Donut } from './Donut';
-import { MarkTip } from './MarkTip';
 import { useMarkTip } from './useMarkTip';
 import { toneColor } from './palette';
 import { ringTip } from './tipContent';
 import type { RingChartModel } from './types';
 
 export function Ring({ model, size }: { model: RingChartModel; size: number }) {
-  const { t } = useTranslation();
-  const { active, bind, close } = useMarkTip();
+  const { bind, tip } = useMarkTip();
   return (
-    <div aria-hidden="true" {...bind('ring')} className="relative flex items-center gap-3">
+    <div
+      aria-hidden="true"
+      {...bind('ring', ({ t, now }) => ringTip(model, toneColor(model.color), now, t))}
+      className="flex items-center gap-3"
+    >
       <Donut
         model={{
           kind: 'donut',
@@ -30,9 +31,7 @@ export function Ring({ model, size }: { model: RingChartModel; size: number }) {
           </li>
         ))}
       </ul>
-      {active === 'ring' && (
-        <MarkTip tip={ringTip(model, toneColor(model.color), t)} onClose={close} />
-      )}
+      {tip}
     </div>
   );
 }

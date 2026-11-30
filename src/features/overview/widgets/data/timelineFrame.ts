@@ -44,6 +44,8 @@ export function dayLabel(dayMs: number, { t, now, zone }: FrameClock): string {
 
 export interface AgendaItem {
   atMs: number;
+  startMs?: number;
+  untimed?: boolean;
   row: AgendaRow;
 }
 
@@ -53,10 +55,10 @@ export function agendaByDay(
   summary: string
 ): AgendaChartModel {
   const days = new Map<number, AgendaChartModel['days'][number]>();
-  for (const { atMs, row } of [...items].sort((a, b) => a.atMs - b.atMs)) {
+  for (const { atMs, startMs, untimed, row } of [...items].sort((a, b) => a.atMs - b.atMs)) {
     const day = dayStart(Math.max(atMs, clock.now), clock.zone);
     const group = days.get(day) ?? { key: String(day), label: dayLabel(day, clock), rows: [] };
-    group.rows.push(row);
+    group.rows.push(untimed ? row : { ...row, atMs, ...(startMs !== undefined && { startMs }) });
     days.set(day, group);
   }
   return { kind: 'agenda', days: [...days.values()], summary };

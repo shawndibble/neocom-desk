@@ -1,12 +1,10 @@
-import { useTranslation } from 'react-i18next';
 import { cx } from '@/lib/cx';
 import { scalePx } from '@/lib/fontScale';
 import { useElementWidth } from '@/lib/useElementWidth';
 import { squarify } from '@/engine/treemap';
-import { MarkTip } from './MarkTip';
 import { useMarkTip } from './useMarkTip';
 import { toneColor } from './palette';
-import { treemapTip } from './tipContent';
+import { partTip } from './tipContent';
 import type { TreemapChartModel, TreemapTile } from './types';
 
 const FALLBACK_WIDTH = 320;
@@ -29,8 +27,7 @@ export function Treemap({ model, tall = false }: { model: TreemapChartModel; tal
   const byKey = new Map(tiles.map((tile) => [tile.key, tile]));
   const rects = squarify(tiles, { x: 0, y: 0, w: width, h: height });
   const total = tiles.reduce((sum, tile) => sum + tile.value, 0);
-  const { t } = useTranslation();
-  const { active, bind, close } = useMarkTip();
+  const { bind, tip } = useMarkTip();
   const order = rects.filter((rect) => ranked(byKey.get(rect.key)!)).map((rect) => rect.key);
   return (
     <div
@@ -50,7 +47,7 @@ export function Treemap({ model, tall = false }: { model: TreemapChartModel; tal
         return (
           <div
             key={rect.key}
-            {...bind(rect.key)}
+            {...bind(rect.key, ({ t }) => partTip(tile, total, tone, t))}
             data-tile={rect.key}
             className="absolute"
             style={{
@@ -84,12 +81,10 @@ export function Treemap({ model, tall = false }: { model: TreemapChartModel; tal
                 </>
               )}
             </div>
-            {active === rect.key && (
-              <MarkTip tip={treemapTip(tile, total, tone, t)} onClose={close} />
-            )}
           </div>
         );
       })}
+      {tip}
     </div>
   );
 }

@@ -52,6 +52,12 @@ function ring(
     color: 'contractExpiry',
     centre: countdownLead((next.atMs - now) / 1000),
     lines: [next.name, t(`${C}.ring.${progress.basis}`)],
+    time: {
+      subject: next.name,
+      kind: next.status,
+      atMs: next.atMs,
+      ...(next.startMs !== undefined && { startMs: next.startMs }),
+    },
     ...(overdue > 0 ? { note: t(`${C}.ring.overdue`, { count: overdue }) } : {}),
     summary: t(`${C}.ring.summary.${progress.basis}`, {
       name: next.name,

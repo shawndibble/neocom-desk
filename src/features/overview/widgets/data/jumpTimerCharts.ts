@@ -39,6 +39,12 @@ function ring({ t, now }: JumpChartInput, timer: JumpClock): RingChartModel {
     color: COLOR[timer.key],
     centre: countdownLead((timer.endsAt - now) / 1000),
     lines: [timer.label, t(`${J}.ring.${progress.basis}`)],
+    time: {
+      subject: timer.label,
+      kind: t('overview.widgets.jumpTimers.title'),
+      atMs: timer.endsAt,
+      ...(timer.startsAt !== undefined && { startMs: timer.startsAt }),
+    },
     summary: t(`${J}.ring.summary.${progress.basis}`, {
       timer: timer.label,
       left: leftText(timer, now),

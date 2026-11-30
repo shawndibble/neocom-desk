@@ -4,7 +4,6 @@ import { rowInteractiveClassName } from '@/components/ui/controlStyles';
 import { RowCaret } from '@/components/ui/RowCaret';
 import { cx } from '@/lib/cx';
 import { ROW_TARGET_CLASS } from '../rowTarget';
-import { MarkTip } from './MarkTip';
 import { useMarkTip } from './useMarkTip';
 import type { RichLayout } from './richRows';
 import type { ChartTip, LinkedRichRow } from './types';
@@ -25,13 +24,13 @@ export function RichRowFrame({
   tip?: ChartTip;
 }) {
   const linked = row.to !== undefined;
-  const { active, bind, close } = useMarkTip();
+  const { bind, tip: shown } = useMarkTip();
   return (
     <div
-      {...(tip && bind(row.key))}
+      {...(tip && bind(row.key, () => tip, { touch: !linked }))}
       data-row={row.key}
       className={cx(
-        'relative grid items-center gap-2 text-xs',
+        'grid items-center gap-2 text-xs',
         linked && cx('group -mx-1 rounded-xs px-1', rowInteractiveClassName)
       )}
       style={style}
@@ -55,7 +54,7 @@ export function RichRowFrame({
         ))}
         {layout.linked && <span>{linked && <RowCaret />}</span>}
       </span>
-      {tip && active === row.key && <MarkTip tip={tip} onClose={close} />}
+      {shown}
     </div>
   );
 }

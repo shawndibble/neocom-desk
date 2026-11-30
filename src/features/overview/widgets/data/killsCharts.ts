@@ -14,13 +14,8 @@ import type {
 import type { WidgetSize } from '../kinds';
 import { count, joinNotes, sizeLadder } from './builderKit';
 import { dayTitle } from './chartTips';
-import {
-  hourText,
-  weekdayName,
-  weekdayOf,
-  weekHourGrid,
-  weekHourPunchcard,
-} from './punchcardFrame';
+import { weekdayOf } from '../charts/punchcardGeometry';
+import { hourText, weekdayName, weekHourGrid, weekHourPunchcard } from './punchcardFrame';
 import type { KillmailEntry } from './killmailFeed';
 
 const C = 'widgetCharts.common.kills';

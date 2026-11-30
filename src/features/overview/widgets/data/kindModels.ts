@@ -25,7 +25,7 @@ import {
   UNKNOWN,
   type Builder,
 } from './builderKit';
-import { shareText } from './cellKit';
+import { shareText } from '@/lib/share';
 import { marketTrend } from './marketTrendModel';
 import { omega } from './omegaModel';
 import { profit } from './profitModel';

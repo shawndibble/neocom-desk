@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ChartTooltipShell } from '@/components/ui/ChartTooltipShell';
 import { cx } from '@/lib/cx';
 import { useTimeZone } from '@/lib/timeFormat';
 import { whenRows } from './tipContent';
@@ -39,7 +40,7 @@ export function ChartTipBody({ tip }: { tip: ChartTip }) {
       {rows.length > 0 && (
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 border-t border-line pt-1.5">
           {rows.map((row, i) =>
-            row.label === '' ? (
+            row.label === undefined ? (
               <dd key={i} className="col-span-2 text-end">
                 <Value row={row} />
               </dd>
@@ -56,5 +57,13 @@ export function ChartTipBody({ tip }: { tip: ChartTip }) {
       )}
       {tip.footer && <p className="border-t border-line pt-1.5">{tip.footer}</p>}
     </div>
+  );
+}
+
+export function ChartTipCard({ tip }: { tip: ChartTip }) {
+  return (
+    <ChartTooltipShell hidden>
+      <ChartTipBody tip={tip} />
+    </ChartTooltipShell>
   );
 }

@@ -1,9 +1,5 @@
 import type { CSSProperties } from 'react';
-import { useTranslation } from 'react-i18next';
 import { cx } from '@/lib/cx';
-import { useTimeZone } from '@/lib/timeFormat';
-import { useNow } from '@/lib/useNow';
-import { MarkTip } from './MarkTip';
 import { useMarkTip } from './useMarkTip';
 import { toneColor } from './palette';
 import { dotFraction, PUNCHCARD_HOURS, punchcardMax } from './punchcardGeometry';
@@ -21,25 +17,8 @@ const gridStyle = {
 
 const dotSize = (size: number) => `max(0.1875rem, calc(var(--cell) * ${size * DOT_FILL}))`;
 
-function SlotTip({
-  values,
-  row,
-  hour,
-  onClose,
-}: {
-  values: PunchcardChartModel['values'];
-  row: number;
-  hour: number;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const timeZone = useTimeZone();
-  const now = useNow();
-  return <MarkTip tip={punchcardTip(values, row, hour, timeZone, now, t)} onClose={onClose} />;
-}
-
 export function Punchcard({ model }: { model: PunchcardChartModel }) {
-  const { active, bind, close } = useMarkTip();
+  const { bind, tip } = useMarkTip();
   const max = punchcardMax(model.values);
   const color = toneColor(model.color);
   const downtime = (hour: number) => hour === model.downtime?.hour;
@@ -57,11 +36,13 @@ export function Punchcard({ model }: { model: PunchcardChartModel }) {
               return (
                 <span
                   key={hour}
-                  {...bind(`${r}:${hour}`)}
+                  {...bind(`${r}:${hour}`, ({ t, now }) =>
+                    punchcardTip(model.values, r, hour, now, t)
+                  )}
                   data-cell={hour}
                   data-downtime={downtime(hour) || undefined}
                   className={cx(
-                    'relative flex h-[max(0.875rem,var(--cell))] items-center justify-center',
+                    'flex h-[max(0.875rem,var(--cell))] items-center justify-center',
                     downtime(hour) && 'bg-line-bright/20'
                   )}
                 >
@@ -77,9 +58,6 @@ export function Punchcard({ model }: { model: PunchcardChartModel }) {
                     />
                   ) : (
                     <i data-empty className="block size-0.5 rounded-full bg-line" />
-                  )}
-                  {active === `${r}:${hour}` && (
-                    <SlotTip values={model.values} row={r} hour={hour} onClose={close} />
                   )}
                 </span>
               );
@@ -103,6 +81,7 @@ export function Punchcard({ model }: { model: PunchcardChartModel }) {
           {model.downtime.label}
         </span>
       )}
+      {tip}
     </div>
   );
 }

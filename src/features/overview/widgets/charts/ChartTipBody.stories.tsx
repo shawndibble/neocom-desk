@@ -1,10 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useTranslation } from 'react-i18next';
-import { ChartTooltipShell } from '@/components/ui/ChartTooltipShell';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
-import { ChartTipBody } from './ChartTipBody';
+import { ChartTipCard } from './ChartTipBody';
 import { CHART_COLOR } from './palette';
-import { punchcardTip, timelineTip, treemapTip, waterfallTips } from './tipContent';
+import {
+  agendaTip,
+  partTip,
+  punchcardTip,
+  ringTip,
+  timelineTip,
+  waterfallTips,
+} from './tipContent';
 import type { ChartTip } from './types';
 
 const meta = {
@@ -36,8 +42,39 @@ function Gallery() {
       NOW,
       t
     ),
-    treemapTip(
-      { key: 'efa', label: 'Efa VII - Sotiyo', value: 4.2e9, text: '4.20B', color: 'accent' },
+    ringTip(
+      {
+        kind: 'ring',
+        fraction: 0.62,
+        color: 'moonChunk',
+        centre: '2d',
+        lines: [],
+        summary: '',
+        time: {
+          subject: 'Pilot Corp · Efa VII Athanor',
+          kind: 'Extracting',
+          startMs: NOW - 5 * DAY_MS,
+          atMs: NOW + 3 * DAY_MS,
+        },
+      },
+      CHART_COLOR.s3,
+      NOW,
+      t
+    ),
+    agendaTip(
+      {
+        key: 'fuel',
+        label: 'Efa VII - Sotiyo · Fuel runs out',
+        when: '1d 4h',
+        clock: 'structureFuel',
+        tone: 'watch',
+        atMs: NOW + DAY_MS + 4 * HOUR_MS,
+      },
+      NOW,
+      t
+    ),
+    partTip(
+      { label: 'Efa VII - Sotiyo', value: 4.2e9, text: '4.20B' },
       9.72e9,
       CHART_COLOR.accent,
       t
@@ -52,7 +89,7 @@ function Gallery() {
       },
       t
     )[1]!,
-    punchcardTip(grid, 2, 19, 'UTC', NOW, t),
+    punchcardTip(grid, 2, 19, NOW, t),
     {
       title: 'Today',
       when: { fromMs: NOW - DAY_MS, atMs: NOW },
@@ -67,9 +104,7 @@ function Gallery() {
   return (
     <div className="flex flex-wrap items-start gap-4">
       {tips.map((tip) => (
-        <ChartTooltipShell key={tip.title}>
-          <ChartTipBody tip={tip} />
-        </ChartTooltipShell>
+        <ChartTipCard key={tip.title} tip={tip} />
       ))}
     </div>
   );
