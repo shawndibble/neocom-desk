@@ -4,7 +4,17 @@ import type { DeadlineSeverity } from '@/engine/character/severity';
 import type { PlacedSpan, TimeWindow } from '@/engine/timeline';
 
 export type ChartColor =
-  'accent' | 'neutral' | 'warning' | 'iskPos' | 'iskNeg' | 's1' | 's2' | 's3' | 's4' | 's5';
+  | 'accent'
+  | 'neutral'
+  | 'warning'
+  | 'success'
+  | 'iskPos'
+  | 'iskNeg'
+  | 's1'
+  | 's2'
+  | 's3'
+  | 's4'
+  | 's5';
 
 export type ChartTone = ChartColor | CharacterBoardItemKind;
 
@@ -218,10 +228,14 @@ export interface AgendaChartModel extends ChartBase {
   days: { key: string; label: string; rows: AgendaRow[] }[];
 }
 
+export interface TimelineMark extends PlacedSpan {
+  color?: ChartTone;
+}
+
 export interface TimelineTrackModel {
   key: string;
   color: ChartTone;
-  marks: PlacedSpan[];
+  marks: TimelineMark[];
   rows: number;
   detail?: string;
   more?: string;

@@ -5,6 +5,7 @@ export const CHART_COLOR: Record<ChartColor, string> = {
   accent: 'var(--color-accent)',
   neutral: 'var(--color-text-dim)',
   warning: 'var(--color-warning)',
+  success: 'var(--color-success)',
   iskPos: 'var(--color-isk-pos)',
   iskNeg: 'var(--color-isk-neg)',
   s1: 'var(--color-kind-calendar-event)',

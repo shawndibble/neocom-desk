@@ -32,6 +32,7 @@ describe('feederChunksByCorporation', () => {
         subject: 'Moon 40000001',
         chunkArrivalMs: Date.parse('2026-11-15T00:00:00Z'),
         naturalDecayMs: Date.parse('2026-11-15T03:00:00Z'),
+        extractionStartMs: Date.parse('2026-11-01T00:00:00Z'),
       },
     ]);
   });
@@ -50,7 +51,7 @@ describe('feederChunksByCorporation', () => {
     expect(out.size).toBe(0);
   });
 
-  it('leaves out a chunk that has already decayed, so a Feeder with only past pops adds nothing', () => {
+  it('leaves out a belt that has expired, so a Feeder with only past pops adds nothing', () => {
     const out = run([
       book([
         chunk({
@@ -61,6 +62,49 @@ describe('feederChunksByCorporation', () => {
       ]),
     ]);
     expect(out.size).toBe(0);
+  });
+
+  describe('a belt past its auto-fracture', () => {
+    const popped = (over: Partial<SyncExtraction> = {}) =>
+      chunk({
+        chunkArrivalTime: '2026-11-11T00:00:00.000Z',
+        naturalDecayTime: '2026-11-11T03:00:00.000Z',
+        ...over,
+      });
+    const runWith = (x: SyncExtraction, structureExpiryHours?: Record<string, number>) =>
+      feederChunksByCorporation({
+        books: [{ ...book([x]), ...(structureExpiryHours ? { structureExpiryHours } : {}) }],
+        skip: new Set(),
+        now: NOW,
+      }).get(OWNER_A);
+
+    it('stays listed while its belt is minable, carrying what ends the belt', () => {
+      expect(
+        runWith(
+          popped({
+            laserFiredAt: '2026-11-11T01:00:00.000Z',
+            fullyMined: { by: 1, byName: 'Officer', at: '2026-11-12T20:00:00.000Z' },
+          }),
+          { 7001: 72 }
+        )
+      ).toEqual([
+        expect.objectContaining({
+          laserFiredMs: Date.parse('2026-11-11T01:00:00Z'),
+          fullyMinedMs: Date.parse('2026-11-12T20:00:00Z'),
+          expiryHours: 72,
+        }),
+      ]);
+    });
+
+    it('leaves once the refinery’s own expiry has passed, or once it is marked Fully Mined', () => {
+      expect(runWith(popped())).toHaveLength(1);
+      expect(runWith(popped(), { 7001: 24 })).toBeUndefined();
+      expect(
+        runWith(
+          popped({ fullyMined: { by: 1, byName: 'Officer', at: '2026-11-11T10:00:00.000Z' } })
+        )
+      ).toBeUndefined();
+    });
   });
 
   it('names a refinery by its own book’s officer label, then the structure name the grant read', () => {

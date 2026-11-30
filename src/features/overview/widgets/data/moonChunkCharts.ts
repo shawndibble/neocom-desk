@@ -1,9 +1,15 @@
 import type { DeadlineSeverity } from '@/engine/character/severity';
+import {
+  extractionStatus,
+  fractureAndExpiry,
+  type Extraction,
+  type ExtractionState,
+} from '@/engine/corpTaxBook/extraction';
 import { dayStart } from '@/engine/localDay';
-import { spanProgress, type TimelineSpan } from '@/engine/timeline';
+import { spanProgress } from '@/engine/timeline';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { countdownLead, formatCountdown } from '@/lib/duration';
-import { formatCalendarTimestamp, formatMonthDay } from '@/lib/timestamp';
+import { formatCalendarTimestamp, formatMonthDay, formatTimeOfDay } from '@/lib/timestamp';
 import type { Translate } from '@/lib/translate';
 import type {
   AgendaChartModel,
@@ -19,6 +25,8 @@ import type { TableModel } from './types';
 
 const M = 'widgetCharts.moonChunks';
 const MAX_LANE_ROWS = 2;
+const DRILL_PX = 96;
+const TIME_PX = 120;
 
 export interface ChunkClock {
   key: string;
@@ -27,6 +35,9 @@ export interface ChunkClock {
   startMs?: number;
   arrivalMs: number;
   decayMs: number;
+  laserMs?: number;
+  expiryHours?: number;
+  fullyMinedMs?: number;
   tone: DeadlineSeverity;
 }
 
@@ -34,30 +45,72 @@ interface ChunkChartInput extends FrameClock {
   chunks: readonly ChunkClock[];
 }
 
-const arrived = (chunk: ChunkClock, now: number) => now >= chunk.arrivalMs;
-const deadlineOf = (chunk: ChunkClock, now: number) =>
-  arrived(chunk, now) ? chunk.decayMs : chunk.arrivalMs;
+export interface Belt {
+  state: ExtractionState;
+  endMs: number;
+  fullyMined: boolean;
+}
+
+const iso = (ms: number) => new Date(ms).toISOString();
+
+export function chunkBelt(chunk: ChunkClock, now: number): Belt {
+  const extraction: Extraction = {
+    id: chunk.key,
+    structureId: 0,
+    moonId: 0,
+    startedAt: iso(chunk.startMs ?? chunk.arrivalMs),
+    chunkArrivalAt: iso(chunk.arrivalMs),
+    naturalDecayAt: iso(chunk.decayMs),
+    ...(chunk.laserMs === undefined ? {} : { laserFiredAt: iso(chunk.laserMs) }),
+  };
+  const status = extractionStatus(extraction, iso(now), {
+    ...(chunk.expiryHours === undefined ? {} : { expiryHours: chunk.expiryHours }),
+    ...(chunk.fullyMinedMs === undefined ? {} : { fullyMinedAt: iso(chunk.fullyMinedMs) }),
+  });
+  const planned = fractureAndExpiry(extraction, chunk.expiryHours);
+  const endMs = status.expiresAt === undefined ? planned.expiresAt : Date.parse(status.expiresAt);
+  return {
+    state: status.state,
+    endMs,
+    fullyMined: endMs < planned.expiresAt,
+  };
+}
+
+export const beltMinable = ({ state }: Belt) => state === 'ready' || state === 'fractured';
+
+interface Placed {
+  chunk: ChunkClock;
+  belt: Belt;
+}
+
+const place = (chunks: readonly ChunkClock[], now: number): Placed[] =>
+  chunks.map((chunk) => ({ chunk, belt: chunkBelt(chunk, now) }));
+const deadlineOf = ({ chunk, belt }: Placed) =>
+  beltMinable(belt) || belt.state === 'expired' ? belt.endMs : chunk.arrivalMs;
+const byDeadline = (a: Placed, b: Placed) => deadlineOf(a) - deadlineOf(b);
 const named = (chunk: ChunkClock) => (chunk.corp ? `${chunk.corp} · ${chunk.name}` : chunk.name);
 
 function ring({ t, now, chunks }: ChunkChartInput): RingChartModel | undefined {
-  const pending = chunks.filter((chunk) => !arrived(chunk, now));
-  const next = pending.sort((a, b) => a.arrivalMs - b.arrivalMs)[0];
-  const ready = [...chunks].sort((a, b) => a.decayMs - b.decayMs)[0];
-  const chunk = next ?? ready;
-  if (!chunk) return undefined;
-  const progress = next
-    ? spanProgress({ atMs: next.arrivalMs, startMs: next.startMs }, now)
-    : spanProgress({ atMs: chunk.decayMs, startMs: chunk.arrivalMs }, now);
-  const basis = next ? progress.basis : 'ready';
+  const placed = place(chunks, now);
+  const minable = placed.filter(({ belt }) => beltMinable(belt)).sort(byDeadline)[0];
+  const next = placed.filter(({ belt }) => belt.state === 'extracting').sort(byDeadline)[0];
+  const shown = minable ?? next;
+  if (!shown) return undefined;
+  const { chunk, belt } = shown;
+  const progress = minable
+    ? spanProgress({ atMs: belt.endMs, startMs: chunk.arrivalMs }, now)
+    : spanProgress({ atMs: chunk.arrivalMs, startMs: chunk.startMs }, now);
+  const basis = minable ? 'minable' : progress.basis;
+  const left = (deadlineOf(shown) - now) / 1000;
   return {
     kind: 'ring',
     fraction: progress.fraction,
     color: 'moonChunk',
-    centre: countdownLead((deadlineOf(chunk, now) - now) / 1000),
+    centre: countdownLead(left),
     lines: [named(chunk), t(`${M}.ring.${basis}`)],
     summary: t(`${M}.ring.summary.${basis}`, {
       name: named(chunk),
-      when: formatCountdown((deadlineOf(chunk, now) - now) / 1000),
+      when: formatCountdown(left),
       percent: Math.floor(progress.fraction * 100),
     }),
   };
@@ -66,14 +119,22 @@ function ring({ t, now, chunks }: ChunkChartInput): RingChartModel | undefined {
 function agenda(input: ChunkChartInput): AgendaChartModel {
   const { t, now, zone, chunks } = input;
   const days = new Map<number, AgendaChartModel['days'][number]>();
-  const ordered = [...chunks].sort((a, b) => deadlineOf(a, now) - deadlineOf(b, now));
-  for (const chunk of ordered) {
-    const at = deadlineOf(chunk, now);
+  const ordered = place(chunks, now)
+    .filter(({ belt }) => belt.state === 'extracting' || beltMinable(belt))
+    .sort(byDeadline);
+  for (const placed of ordered) {
+    const { chunk, belt } = placed;
+    const at = deadlineOf(placed);
     const day = dayStart(at, zone);
     const group = days.get(day) ?? { key: String(day), label: dayLabel(day, input), rows: [] };
     group.rows.push({
       key: chunk.key,
-      label: arrived(chunk, now) ? t(`${M}.agenda.ready`, { name: named(chunk) }) : named(chunk),
+      label: beltMinable(belt)
+        ? t(`${M}.agenda.minable`, {
+            name: named(chunk),
+            time: formatTimeOfDay(new Date(at), zone),
+          })
+        : named(chunk),
       when: formatCountdown((at - now) / 1000),
       clock: 'moonChunk',
       tone: chunk.tone,
@@ -83,18 +144,32 @@ function agenda(input: ChunkChartInput): AgendaChartModel {
   return {
     kind: 'agenda',
     days: [...days.values()],
-    summary: t(`${M}.agenda.summary`, { count: chunks.length }),
+    summary: t(`${M}.agenda.summary`, { count: ordered.length }),
   };
 }
 
-function chunkSpan(t: Translate, chunk: ChunkClock, now: number): TimelineSpan {
+function chunkSpans(t: Translate, { chunk, belt }: Placed): EntityLane['spans'] {
   const key = chunk.key;
-  if (arrived(chunk, now)) {
-    return { key, label: t(`${M}.timeline.autoFracture`), atMs: chunk.decayMs };
-  }
-  return chunk.startMs !== undefined && chunk.startMs < chunk.arrivalMs
-    ? { key, label: t(`${M}.timeline.extracting`), atMs: chunk.arrivalMs, startMs: chunk.startMs }
-    : { key, label: t(`${M}.timeline.arrives`), atMs: chunk.arrivalMs };
+  const extracting =
+    chunk.startMs !== undefined && chunk.startMs < chunk.arrivalMs
+      ? {
+          key: `${key}:extracting`,
+          label: t(`${M}.timeline.extracting`),
+          atMs: chunk.arrivalMs,
+          startMs: chunk.startMs,
+        }
+      : { key: `${key}:arrives`, label: t(`${M}.timeline.arrives`), atMs: chunk.arrivalMs };
+  if (belt.endMs <= chunk.arrivalMs) return [extracting];
+  return [
+    extracting,
+    {
+      key: `${key}:minable`,
+      label: t(`${M}.timeline.minable`),
+      atMs: belt.endMs,
+      startMs: chunk.arrivalMs,
+      color: 'success',
+    },
+  ];
 }
 
 function timeline(
@@ -103,13 +178,13 @@ function timeline(
   maxLanes: number
 ): TimelineChartModel | undefined {
   const { t, now, zone, chunks } = input;
-  const lanes: EntityLane[] = [...chunks]
-    .sort((a, b) => deadlineOf(a, now) - deadlineOf(b, now))
-    .map((chunk) => ({
-      key: chunk.key,
-      label: chunk.name,
-      spans: [chunkSpan(t, chunk, now)],
-      ...(chunk.corp ? { detail: chunk.corp } : {}),
+  const lanes: EntityLane[] = place(chunks, now)
+    .sort(byDeadline)
+    .map((placed) => ({
+      key: placed.chunk.key,
+      label: placed.chunk.name,
+      spans: chunkSpans(t, placed),
+      ...(placed.chunk.corp ? { detail: placed.chunk.corp } : {}),
     }));
   if (lanes.length === 0) return undefined;
   const shown = capLanes(lanes, maxLanes).shown.flatMap((lane) => lane.spans);
@@ -152,6 +227,12 @@ function cycleText(t: Translate, now: number, chunk: ChunkClock): string {
   });
 }
 
+function expiryText(t: Translate, now: number, chunk: ChunkClock): string {
+  const belt = chunkBelt(chunk, now);
+  const time = eveTime(belt.endMs);
+  return belt.fullyMined ? t(`${M}.below.fullyMined`, { time }) : time;
+}
+
 export function chunkCycleTable(
   t: Translate,
   now: number,
@@ -159,14 +240,39 @@ export function chunkCycleTable(
 ): TableModel {
   const corp = chunks.some((chunk) => chunk.corp);
   return {
+    fitWidth: true,
     columns: [
-      { key: 'drill', label: t('overview.widgets.moonChunks.col.drill'), priority: 0 },
+      {
+        key: 'drill',
+        label: t('overview.widgets.moonChunks.col.drill'),
+        priority: 0,
+        minWidth: DRILL_PX,
+      },
       ...(corp
-        ? [{ key: 'corp', label: t('overview.widgets.moonChunks.col.corp'), priority: 4 }]
+        ? [{ key: 'corp', label: t('overview.widgets.moonChunks.col.corp'), priority: 5 }]
         : []),
-      { key: 'arrives', label: t(`${M}.below.arrives`), align: 'end' as const, priority: 1 },
-      { key: 'fracture', label: t(`${M}.below.fracture`), align: 'end' as const, priority: 2 },
-      { key: 'cycle', label: t(`${M}.below.extraction`), align: 'end' as const, priority: 3 },
+      {
+        key: 'arrives',
+        label: t(`${M}.below.arrives`),
+        align: 'end' as const,
+        priority: 1,
+        minWidth: TIME_PX,
+      },
+      {
+        key: 'fracture',
+        label: t(`${M}.below.fracture`),
+        align: 'end' as const,
+        priority: 3,
+        minWidth: TIME_PX,
+      },
+      {
+        key: 'expires',
+        label: t(`${M}.below.expires`),
+        align: 'end' as const,
+        priority: 2,
+        minWidth: TIME_PX,
+      },
+      { key: 'cycle', label: t(`${M}.below.extraction`), align: 'end' as const, priority: 4 },
     ],
     rows: chunks.map((chunk) => ({
       key: chunk.key,
@@ -175,6 +281,7 @@ export function chunkCycleTable(
         ...(corp ? [chunk.corp ?? ''] : []),
         eveTime(chunk.arrivalMs),
         eveTime(chunk.decayMs),
+        expiryText(t, now, chunk),
         cycleText(t, now, chunk),
       ],
       tone: chunk.tone,

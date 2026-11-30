@@ -37,25 +37,40 @@ describe('Moon extractions at Small', () => {
     expect(ring.lines[1]).toBe('widgetCharts.moonChunks.ring.day');
   });
 
-  it('rings the Ready window gone when every chunk has already arrived', () => {
+  it('rings the share of a minable belt’s window gone, counting down to its expiry', () => {
+    const ring = build([
+      chunk('Tatara', 24, { startMs: NOW - 3 * DAY_MS }),
+      chunk('Athanor', -20, { expiryHours: 24 }),
+    ])!.S as RingChartModel;
+    expect(ring.fraction).toBeCloseTo(20 / 27);
+    expect(ring.centre).toBe('7h');
+    expect(ring.lines).toEqual(['Athanor', 'widgetCharts.moonChunks.ring.minable']);
+  });
+
+  it('counts a Ready chunk’s window to its belt’s default expiry, not to its auto-fracture', () => {
     const ring = build([chunk('Athanor', -1)])!.S as RingChartModel;
-    expect(ring.fraction).toBeCloseTo(1 / 3);
-    expect(ring.centre).toBe('2h');
-    expect(ring.lines[1]).toBe('widgetCharts.moonChunks.ring.ready');
+    expect(ring.fraction).toBeCloseTo(1 / 51);
+    expect(ring.centre).toBe('2d');
   });
 });
 
 describe('Moon extractions at Medium', () => {
-  it('lists the chunk times by day, an arrived chunk by its auto-fracture', () => {
-    const agenda = build([chunk('Tatara', 30), chunk('Athanor', -1)])!.M as AgendaChartModel;
+  it('lists the chunk times by day, a minable belt by when it expires', () => {
+    const agenda = build([chunk('Tatara', 30), chunk('Athanor', -20, { expiryHours: 24 })])!
+      .M as AgendaChartModel;
     expect(agenda.days.map((day) => [day.label, day.rows.map((row) => row.label)])).toEqual([
       [
         'widgetCharts.common.timeline.today',
-        ['widgetCharts.moonChunks.agenda.ready{"name":"Athanor"}'],
+        [
+          expect.stringMatching(
+            /^widgetCharts\.moonChunks\.agenda\.minable\{"name":"Athanor","time":"19:00"\}$/
+          ),
+        ],
       ],
       ['widgetCharts.common.timeline.tomorrow', ['Tatara']],
     ]);
     expect(agenda.days[0]!.rows[0]!.clock).toBe('moonChunk');
+    expect(agenda.days[0]!.rows[0]!.when).toBe('7h 0m');
     expect(agenda.days[1]!.rows[0]!.when).toBe('1d 6h');
   });
 
@@ -69,24 +84,58 @@ describe('Moon extractions at Large and Full', () => {
   const timeline = (chunks: ChunkClock[], size: 'L' | 'F' = 'L') =>
     build(chunks)![size] as TimelineChartModel;
 
-  it('draws a lane per refinery: the drill as a bar to its arrival, an arrived chunk’s auto-fracture as a diamond', () => {
+  const marksOf = (chart: TimelineChartModel) =>
+    chart.lanes.map((lane) => lane.marks.map((m) => [m.label, m.startMs, m.atMs, m.color]));
+  const EXTRACTING = 'widgetCharts.moonChunks.timeline.extracting';
+  const MINABLE = 'widgetCharts.moonChunks.timeline.minable';
+
+  it('draws the drill’s whole life on its lane: extracting to the arrival, then the belt minable to its expiry', () => {
     const chart = timeline([
       chunk('Tatara', 40, { startMs: NOW - 5 * DAY_MS }),
       chunk('Athanor', -1, { startMs: NOW - 2 * DAY_MS }),
     ]);
     expect(chart.kind).toBe('timeline');
-    expect(chart.lanes.map((lane) => lane.label)).toEqual(['Athanor', 'Tatara']);
+    expect(chart.lanes.map((lane) => lane.label)).toEqual(['Tatara', 'Athanor']);
     expect(chart.lanes[0]!.color).toBe('moonChunk');
-    expect(chart.lanes.map((lane) => lane.marks.map((m) => [m.label, m.startMs, m.atMs]))).toEqual([
-      [['widgetCharts.moonChunks.timeline.autoFracture', undefined, NOW + 2 * HOUR_MS]],
-      [['widgetCharts.moonChunks.timeline.extracting', NOW - 5 * DAY_MS, NOW + 40 * HOUR_MS]],
+    expect(marksOf(chart)).toEqual([
+      [
+        [EXTRACTING, NOW - 5 * DAY_MS, NOW + 40 * HOUR_MS, undefined],
+        [MINABLE, NOW + 40 * HOUR_MS, NOW + 91 * HOUR_MS, 'success'],
+      ],
+      [
+        [EXTRACTING, NOW - 2 * DAY_MS, NOW - HOUR_MS, undefined],
+        [MINABLE, NOW - HOUR_MS, NOW + 50 * HOUR_MS, 'success'],
+      ],
     ]);
   });
 
+  it('keeps the lane of a belt that arrived yesterday and auto-fractured, its window drawn across now', () => {
+    const chart = timeline([chunk('Athanor', -20, { startMs: NOW - 9 * DAY_MS, expiryHours: 24 })]);
+    expect(marksOf(chart)).toEqual([[[MINABLE, NOW - 20 * HOUR_MS, NOW + 7 * HOUR_MS, 'success']]]);
+  });
+
+  it('runs the window to the refinery’s configured expiry, capped at the engine’s most', () => {
+    const at = (expiryHours: number) =>
+      timeline([chunk('Athanor', -20, { expiryHours })]).lanes[0]!.marks.at(-1)!.atMs;
+    expect(at(72)).toBe(NOW + 55 * HOUR_MS);
+    expect(at(500)).toBe(NOW + 79 * HOUR_MS);
+  });
+
+  it('ends a Fully Mined belt at its mark, and starts its window at a laser fired early', () => {
+    const mined = chunk('Athanor', -20, { fullyMinedMs: NOW - 3 * HOUR_MS });
+    expect(marksOf(timeline([mined], 'F'))).toEqual([
+      [[MINABLE, NOW - 20 * HOUR_MS, NOW - 3 * HOUR_MS, 'success']],
+    ]);
+    const lasered = chunk('Athanor', -20, { laserMs: NOW - 19 * HOUR_MS });
+    expect(timeline([lasered]).lanes[0]!.marks[0]!.atMs).toBe(NOW + 29 * HOUR_MS);
+  });
+
   it('marks an arrival with no known start as a diamond, never an invented bar', () => {
-    const [lane] = timeline([chunk('Book drill', 10)]).lanes;
-    expect(lane!.marks.every((m) => m.startMs === undefined)).toBe(true);
-    expect(lane!.marks[0]!.label).toBe('widgetCharts.moonChunks.timeline.arrives');
+    const [lane] = timeline([chunk('Book drill', 10)], 'F').lanes;
+    expect(lane!.marks.map((m) => [m.label, m.startMs])).toEqual([
+      ['widgetCharts.moonChunks.timeline.arrives', undefined],
+      [MINABLE, NOW + 10 * HOUR_MS],
+    ]);
   });
 
   it('puts the ticker beside a lane when the drills span several corporations', () => {
@@ -94,12 +143,12 @@ describe('Moon extractions at Large and Full', () => {
     expect(lane!.detail).toBe('ASHV');
   });
 
-  it('runs at least two days at Large and a week at Full, to the day of the last chunk time', () => {
-    const near = [chunk('Tatara', 4, { startMs: NOW - DAY_MS })];
+  it('runs at least two days at Large and a week at Full, to the day the last belt expires', () => {
+    const near = [chunk('Tatara', -40, { startMs: NOW - 9 * DAY_MS })];
     expect(timeline(near, 'L').axis.to).toBe(NOW + 2 * DAY_MS);
     expect(timeline(near, 'F').axis.to).toBe(NOW + 7 * DAY_MS);
     const far = [chunk('Tatara', 20 * 24, { startMs: NOW - DAY_MS })];
-    expect(timeline(far, 'L').axis.to).toBe(Date.parse('2026-12-21T00:00:00Z'));
+    expect(timeline(far, 'L').axis.to).toBe(Date.parse('2026-12-23T00:00:00Z'));
   });
 
   it('caps the lanes and counts the rest', () => {
@@ -112,19 +161,38 @@ describe('Moon extractions at Large and Full', () => {
 });
 
 describe('the table under the timeline', () => {
-  it('gives each drill’s EVE times and how far its extraction has run', () => {
+  it('gives each drill’s Ready, auto-fracture and belt expiry in EVE time, and how far its extraction has run', () => {
     const table = chunkCycleTable(t, NOW, [
       chunk('Tatara', 24, { startMs: NOW - 3 * DAY_MS }),
-      chunk('Book drill', 6),
+      chunk('Book drill', 6, { expiryHours: 24 }),
     ]);
-    expect(table.columns.map((c) => c.key)).toEqual(['drill', 'arrives', 'fracture', 'cycle']);
+    expect(table.columns.map((c) => c.key)).toEqual([
+      'drill',
+      'arrives',
+      'fracture',
+      'expires',
+      'cycle',
+    ]);
     expect(table.rows[0]!.cells).toEqual([
       'Tatara',
       expect.stringMatching(/Dec 1.*12:00/),
       expect.stringMatching(/Dec 1.*15:00/),
+      expect.stringMatching(/Dec 3.*15:00/),
       'widgetCharts.moonChunks.below.cycle{"percent":75,"days":4}',
     ]);
-    expect(table.rows[1]!.cells[3]).toBe('widgetCharts.moonChunks.below.noStart');
+    expect(table.rows[1]!.cells[3]).toEqual(expect.stringMatching(/Dec 1.*21:00/));
+    expect(table.rows[1]!.cells[4]).toBe('widgetCharts.moonChunks.below.noStart');
+  });
+
+  it('gives a Fully Mined belt’s mark as its end', () => {
+    const table = chunkCycleTable(t, NOW, [
+      chunk('Athanor', -20, { fullyMinedMs: NOW - 3 * HOUR_MS }),
+    ]);
+    expect(table.rows[0]!.cells[3]).toEqual(
+      expect.stringMatching(
+        /^widgetCharts\.moonChunks\.below\.fullyMined\{"time":".*Nov 30.*09:00"\}$/
+      )
+    );
   });
 
   it('adds the corporation column when the drills span several', () => {
@@ -134,6 +202,7 @@ describe('the table under the timeline', () => {
       'corp',
       'arrives',
       'fracture',
+      'expires',
       'cycle',
     ]);
   });

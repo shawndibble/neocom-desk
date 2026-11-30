@@ -223,7 +223,7 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
                 <Mark
                   key={mark.key}
                   mark={mark}
-                  color={track.color}
+                  color={mark.color ?? track.color}
                   axis={model.axis}
                   labelled={labelled.has(mark.key)}
                   offset={offset}

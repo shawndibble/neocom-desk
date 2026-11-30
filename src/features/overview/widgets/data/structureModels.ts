@@ -1,7 +1,7 @@
 import { besideTable } from '../tableModel';
 import { DAY_MS } from '@/lib/age';
 import { worstSeverity, type DeadlineSeverity } from '@/engine/character/severity';
-import type { CorpBoardItem } from '@/engine/corp/board';
+import type { BoardExtractionSource, CorpBoardItem } from '@/engine/corp/board';
 import type { BoardClockSource } from '@/engine/character/board';
 import { structureStateLabel } from '@/features/corp/boardSources';
 import { toBoardStarbases, toStructureSources } from './towerSources';
@@ -26,7 +26,13 @@ import { corpCell, fractionBar } from './cellKit';
 import { flagPartlyFailed } from './corpAcrossKit';
 import { hbarsFromRows, severityColor } from './chartBuilders';
 import { structureCharts } from './structureCharts';
-import { chunkCycleTable, moonChunkCharts, type ChunkClock } from './moonChunkCharts';
+import {
+  beltMinable,
+  chunkBelt,
+  chunkCycleTable,
+  moonChunkCharts,
+  type ChunkClock,
+} from './moonChunkCharts';
 import type { NumberModel, TableCell, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 import { popShareMarkLabel } from '@/features/corp/taxBook/popShareMarkLabel';
@@ -231,6 +237,13 @@ export const structures: Builder = (feeds, { t, now, zone, show, scopeAll }) => 
   };
 };
 
+const beltFacts = (source: BoardExtractionSource) => ({
+  ...(source.extractionStartMs === undefined ? {} : { startMs: source.extractionStartMs }),
+  ...(source.laserFiredMs === undefined ? {} : { laserMs: source.laserFiredMs }),
+  ...(source.expiryHours === undefined ? {} : { expiryHours: source.expiryHours }),
+  ...(source.fullyMinedMs === undefined ? {} : { fullyMinedMs: source.fullyMinedMs }),
+});
+
 export const moonChunks: Builder = (feeds, { t, now, zone, scopeAll }) => {
   const feed = scopeAll ? feeds.moonChunksAll : feeds.moonChunks;
   const data = feed?.data ?? null;
@@ -267,21 +280,41 @@ export const moonChunks: Builder = (feeds, { t, now, zone, scopeAll }) => {
       : text;
   };
 
-  const extractions = new Map((data.extractions ?? []).map((x) => [String(x.structureId), x]));
-  const clocks: ChunkClock[] = chunks.map((chunk, i) => {
-    const extraction = extractions.get(chunk.id);
-    const startMs = extraction?.extractionStartMs;
+  const sources = data.extractions ?? [];
+  const used = new Set<BoardExtractionSource>();
+  const sourceOf = (chunk: BoardClockSource) => {
+    const onRefinery = sources.filter((x) => String(x.structureId) === chunk.id);
+    const source =
+      onRefinery.find((x) => x.chunkArrivalMs === (chunk.range?.startMs ?? chunk.deadlineMs)) ??
+      onRefinery[0];
+    if (source) used.add(source);
+    return source;
+  };
+  const live: ChunkClock[] = chunks.map((chunk, i) => {
+    const source = sourceOf(chunk);
     const ticker = corpOf(chunk)?.ticker;
     return {
+      ...(source ? beltFacts(source) : {}),
       key: `${chunk.corporation?.id ?? ''}:${chunk.id}:${i}`,
       name: shortStructureName(chunk.subject),
       ...(ticker ? { corp: ticker } : {}),
-      ...(startMs === undefined ? {} : { startMs }),
-      arrivalMs: extraction?.chunkArrivalMs ?? chunk.range?.startMs ?? chunk.deadlineMs,
-      decayMs: extraction?.naturalDecayMs ?? chunk.range?.endMs ?? chunk.deadlineMs,
+      arrivalMs: source?.chunkArrivalMs ?? chunk.range?.startMs ?? chunk.deadlineMs,
+      decayMs: source?.naturalDecayMs ?? chunk.range?.endMs ?? chunk.deadlineMs,
       tone: moonChunkSeverity(chunk, now),
     };
   });
+  const belts: ChunkClock[] = sources
+    .filter((source) => !used.has(source))
+    .map((source): ChunkClock => ({
+      ...beltFacts(source),
+      key: `belt:${source.structureId}:${source.chunkArrivalMs}`,
+      name: shortStructureName(source.subject),
+      arrivalMs: source.chunkArrivalMs,
+      decayMs: source.naturalDecayMs,
+      tone: 'clear',
+    }))
+    .filter((clock) => beltMinable(chunkBelt(clock, now)));
+  const clocks = [...live, ...belts];
   const cycles = chunkCycleTable(t, now, clocks);
 
   const table: TableModel = {
@@ -310,7 +343,7 @@ export const moonChunks: Builder = (feeds, { t, now, zone, scopeAll }) => {
 
   return {
     ...flagPartlyFailed(
-      blank(to, statusOf(feed, { isEmpty: chunks.length === 0 })),
+      blank(to, statusOf(feed, { isEmpty: clocks.length === 0 })),
       scopeAll && data.partlyFailed === true
     ),
     fetchedAt: data.fetchedAt,

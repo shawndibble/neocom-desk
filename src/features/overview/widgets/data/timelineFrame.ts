@@ -80,7 +80,7 @@ export const marksAhead = (marks: readonly PlacedSpan[], now: number, window: Ti
 
 export interface EntityTrack {
   key: string;
-  spans: readonly TimelineSpan[];
+  spans: readonly (TimelineSpan & { color?: ChartTone })[];
   detail?: string;
   color?: ChartTone;
 }
@@ -129,11 +129,17 @@ export function entityLanes(
   const { shown, dropped } = capLanes(spec.lanes, spec.maxLanes);
   const trackOf = (track: EntityTrack): TimelineTrackModel => {
     const packed = packLane(track.spans, window, spec.maxRows);
+    const colors = new Map(
+      track.spans.flatMap((span) => (span.color ? [[span.key, span.color]] : []))
+    );
     return {
       key: track.key,
       color: track.color ?? spec.color,
       rows: packed.rows,
-      marks: packed.marks,
+      marks: packed.marks.map((mark) => {
+        const color = colors.get(mark.key);
+        return color ? { ...mark, color } : mark;
+      }),
       ...(track.detail === undefined ? {} : { detail: track.detail }),
       ...laneMore(t, packed.hidden),
     };

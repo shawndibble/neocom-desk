@@ -78,6 +78,9 @@ export interface BoardExtractionSource {
   chunkArrivalMs: number;
   naturalDecayMs: number;
   extractionStartMs?: number;
+  laserFiredMs?: number;
+  expiryHours?: number;
+  fullyMinedMs?: number;
 }
 
 export interface BoardJobSource {

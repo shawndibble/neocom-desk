@@ -52,6 +52,7 @@ const DRILLS: BoardExtractionSource[] = [
   drill(3, 'Kador II - Moon 2 - Athanor', 52, 21),
   drill(4, 'Efa III - Moon 9 - Athanor', 100, 28),
   drill(5, 'Stain IV - Moon 3 - Tatara [ABCD]', 30, null),
+  { ...drill(6, 'Efa II - Moon 5 - Tatara [HLD1]', -20, 14), expiryHours: 36 },
 ];
 
 const moonRead = (extractions: BoardExtractionSource[]): MoonChunksBoardData => ({

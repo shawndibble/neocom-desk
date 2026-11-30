@@ -389,6 +389,26 @@ describe('moonChunks across corporations', () => {
     expect(chartLayout(view, 'L', false)?.placement).toBe('below');
   });
 
+  it('keeps a belt still minable after its auto-fracture on its lane, and drops an expired one', () => {
+    const belt = (structureId: number, arrivedHoursAgo: number) => ({
+      structureId,
+      subject: `Refinery ${structureId}`,
+      chunkArrivalMs: NOW - arrivedHoursAgo * HOUR_MS,
+      naturalDecayMs: NOW - (arrivedHoursAgo - 3) * HOUR_MS,
+      expiryHours: 24,
+    });
+    const view = moonChunks(
+      { moonChunksAll: moons({ chunks: [], extractions: [belt(7, 20), belt(8, 30)] }) },
+      ctx
+    );
+    const chart = view.charts?.L;
+    if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
+    expect(chart.lanes.map((lane) => [lane.label, lane.marks.at(-1)?.atMs])).toEqual([
+      ['Refinery 7', NOW + 7 * HOUR_MS],
+    ]);
+    expect(view.status.isEmpty).toBe(false);
+  });
+
   it("keeps the other corporation's drills when one corporation's read failed, flagged", () => {
     const view = moonChunks(
       {

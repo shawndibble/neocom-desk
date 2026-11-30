@@ -7700,31 +7700,33 @@
       "ring": {
         "elapsed": "Share of its extraction done",
         "day": "Fills over its last 24 hours",
-        "ready": "Share of its Ready window gone",
+        "minable": "Share of its mining window gone",
         "summary": {
           "elapsed": "Next chunk: {{name}}, in {{when}}. {{percent}}% of its extraction is done.",
           "day": "Next chunk: {{name}}, in {{when}}. The ring fills over its last 24 hours and is {{percent}}% full.",
-          "ready": "{{name}} is Ready and auto-fractures in {{when}}. {{percent}}% of its Ready window has gone."
+          "minable": "{{name}}'s belt is minable and expires in {{when}}. {{percent}}% of its mining window, from the chunk's arrival to the belt's expiry, has gone."
         }
       },
       "agenda": {
-        "ready": "{{name}} · auto-fractures",
-        "summary_one": "{{count}} moon drill, its next chunk time listed by day.",
-        "summary_other": "{{count}} moon drills, each one's next chunk time listed by day."
+        "minable": "{{name}} · minable until {{time}}",
+        "summary_one": "{{count}} moon drill, its next chunk or belt expiry listed by day.",
+        "summary_other": "{{count}} moon drills, each one's next chunk or belt expiry listed by day."
       },
       "timeline": {
         "extracting": "Extracting",
         "arrives": "Chunk arrives",
-        "autoFracture": "Auto-fracture",
-        "note": "A bar is a drill extracting, from its start to the chunk's arrival. A diamond is a set time: an arrival whose start is not known, or a Ready chunk's auto-fracture. Every auto-fracture time is in the table below. Through {{date}}.",
+        "minable": "Minable",
+        "note": "Each lane is one drill: Extracting runs from its start to the chunk's arrival (a diamond when the start is not known), then Minable from the arrival until the belt expires: the refinery's expiry after the fracture, or when the belt is marked Fully Mined. Auto-fracture and expiry times are in the table below. Through {{date}}.",
         "moreLanes_one": "+{{count}} more drill",
         "moreLanes_other": "+{{count}} more drills",
-        "summary_one": "{{count}} chunk time in the next {{days}} days, on {{refineries}} refineries.",
-        "summary_other": "{{count}} chunk times in the next {{days}} days, on {{refineries}} refineries."
+        "summary_one": "{{count}} chunk arrival or belt expiry in the next {{days}} days, on {{refineries}} refineries.",
+        "summary_other": "{{count}} chunk arrivals and belt expiries in the next {{days}} days, on {{refineries}} refineries."
       },
       "below": {
-        "arrives": "Arrives (EVE)",
+        "arrives": "Ready (EVE)",
         "fracture": "Auto-fracture (EVE)",
+        "expires": "Belt expires (EVE)",
+        "fullyMined": "{{time}} · Fully Mined",
         "extraction": "Extraction",
         "cycle": "{{percent}}% of {{days}}d",
         "noStart": "Start not known"
