@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/ui';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { stationPriceKey } from '@/features/market/stationPriceKey';
 import { Widget } from './Widget';
-import { buildView } from './data/models';
+import { buildView, allKindIds, ensureBuilders } from './data/models';
 import type { MarketTrendSeries } from './data/marketTrendLoader';
 import type { BuildContext, Feeds } from './data/types';
 import { GRID_GAP, flexRule } from './gridStyle';
@@ -14,6 +14,7 @@ import type { WidgetSize } from './kinds';
 const meta = {
   title: 'overview/MarketWidgets',
   parameters: { layout: 'fullscreen' },
+  loaders: [() => ensureBuilders(allKindIds())],
 } satisfies Meta;
 
 export default meta;

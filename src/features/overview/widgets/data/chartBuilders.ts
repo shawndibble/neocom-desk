@@ -27,7 +27,12 @@ export interface HBarInput {
   text: string;
   color?: ChartColor;
   share?: number;
+  cells?: string[];
+  to?: string;
 }
+
+export const richRowText = (row: { label: string; text: string; cells?: readonly string[] }) =>
+  [row.label, row.text, ...(row.cells ?? [])].join(' ');
 
 export function hbarsFromRows(
   t: Translate,
@@ -42,6 +47,8 @@ export function hbarsFromRows(
     share: row.share ?? relative[i]!,
     text: row.text,
     color: row.color,
+    ...(row.cells && { cells: row.cells }),
+    ...(row.to !== undefined && { to: row.to }),
   }));
   return {
     kind: 'hbars',
@@ -49,7 +56,7 @@ export function hbarsFromRows(
     note,
     summary: t(`${K}.listSummary`, {
       note,
-      items: rows.map((row) => `${row.label} ${row.text}`).join(', '),
+      items: rows.map(richRowText).join(', '),
     }),
   };
 }

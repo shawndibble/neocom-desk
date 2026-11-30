@@ -11,10 +11,12 @@ import {
   statusOf,
   type Builder,
 } from './builderKit';
+import { besideTable } from '../tableModel';
 import { fractionBar } from './cellKit';
 import { joinedKey, leftKey } from './corpRowKeys';
 import { hbarsFromRows } from './chartBuilders';
 import { corpMembersCharts } from './corpMembersCharts';
+import { corpMiningCharts } from './corpMiningCharts';
 import type { BarsChartModel } from '../charts/types';
 import type { TableModel } from './types';
 import type { Translate } from '@/lib/translate';
@@ -132,6 +134,7 @@ export const corpMembers: Builder = (feeds, { t, now }) => {
       tone: 'clear',
     },
     table,
+    besideTables: { L: table, F: table },
     chart: joinsChart(t, members, now),
     charts: corpMembersCharts({ t, members, loadedAt: data.loadedAt, logins: data.logins }),
     summary: joinNotes(
@@ -196,6 +199,7 @@ interface MinerTotal {
   id: number;
   units: number;
   ores: Map<number, number>;
+  days: Set<string>;
 }
 
 function topOre(miner: MinerTotal): number {
@@ -242,8 +246,10 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
       id: row.characterId,
       units: 0,
       ores: new Map<number, number>(),
+      days: new Set<string>(),
     };
     miner.units += row.quantity;
+    miner.days.add(row.date);
     miner.ores.set(row.typeId, (miner.ores.get(row.typeId) ?? 0) + row.quantity);
     byMiner.set(row.characterId, miner);
     total += row.quantity;
@@ -275,6 +281,7 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
       { key: 'units', label: t(`${G}.col.units`), align: 'end', priority: 1 },
       { key: 'share', label: t(`${G}.col.share`), align: 'end', priority: 2 },
       { key: 'ore', label: t(`${G}.col.ore`), priority: 3 },
+      { key: 'days', label: t(`${G}.col.days`), align: 'end', priority: 4 },
     ],
     rows: miners.map((miner) => {
       const share = total > 0 ? miner.units / total : 0;
@@ -288,6 +295,7 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
           formatNumber(miner.units),
           bar === undefined ? text : { text, bar },
           oreName(topOre(miner)),
+          formatNumber(miner.days.size),
         ],
       };
     }),
@@ -295,6 +303,9 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
     footer,
   };
 
+  const beside = besideTable(table, { omit: ['share'], fitWidth: true });
+  const pricing = feeds.corpMiningPrices?.data ?? null;
+  const priced = pricing?.readable ? pricing : null;
   const top = miners[0];
   const topShare = top && total > 0 ? top.units / total : 0;
   return {
@@ -316,6 +327,7 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
       tone: 'clear',
     },
     table,
+    besideTables: { L: beside, F: beside },
     chart:
       hbarsFromRows(
         t,
@@ -326,8 +338,21 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
           text: percentText(t, total > 0 ? miner.units / total : 0),
           share: total > 0 ? miner.units / total : 0,
         })),
-        t(`${G}.chart.note`, { count: range })
+        joinNotes(
+          t(`${G}.chart.note`, { count: range }),
+          priced?.failed && t(`${G}.chart.pricesFailed`)
+        )
       ) ?? undefined,
+    ...corpMiningCharts({
+      t,
+      rows: inRange,
+      dates: Array.from({ length: range }, (_, i) => shiftUtcDate(start, i)),
+      prices: priced?.unitPrices ?? undefined,
+      hub: priced?.hub ?? undefined,
+      oreName,
+      minerName,
+      coverage,
+    }),
     summary: t(`${G}.summary`, { units: formatNumber(total), count: miners.length, days: range }),
   };
 };

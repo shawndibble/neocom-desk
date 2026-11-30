@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { chartLabelWidthPx } from '@/lib/chartLabelFit';
 import {
   killFractions,
   pipCenterPx,
   pipLayout,
+  routeChartLayout,
   routeLabels,
-  UPRIGHT_FOOTPRINT_PX,
+  ANGLED_FOOTPRINT_PX,
+  ANGLED_MAX_PX,
+  ANGLE_DEG,
+  XS_OVER_LABEL,
 } from './routeGeometry';
 import type { RouteSystem } from './types';
 
@@ -133,23 +138,61 @@ describe('routeLabels', () => {
     expect(labels).toHaveLength(4);
   });
 
-  it('stands names upright in all mode when they would collide across', () => {
+  it('angles names in all mode when they would collide across', () => {
     const { orientation, labels } = routeLabels(jitaAmarr, 'all', 300);
-    expect(orientation).toBe('upright');
+    expect(orientation).toBe('angled');
     expect(labels).toHaveLength(10);
   });
 
-  it('thins upright names on a route too dense to name every system', () => {
+  it('thins angled names on a route too dense to name every system', () => {
     const route = highsec(60);
     const width = 400;
     const { orientation, labels } = routeLabels(route, 'all', width);
-    expect(orientation).toBe('upright');
+    expect(orientation).toBe('angled');
     expect(labels.length).toBeLessThan(60);
-    expect(labels.length).toBeLessThanOrEqual(Math.floor(width / UPRIGHT_FOOTPRINT_PX) + 1);
+    expect(labels.length).toBeLessThanOrEqual(Math.floor(width / ANGLED_FOOTPRINT_PX) + 1);
     expect(labels.map((l) => l.index)).toEqual(expect.arrayContaining([0, 59]));
   });
 
   it('names a one-system route once', () => {
     expect(routeLabels([sys('Jita', 0.9)], 'ends', 200).labels).toHaveLength(1);
+  });
+});
+
+describe('routeChartLayout', () => {
+  const across = [sys('Jita', 0.9), sys('Amarr', 1)];
+
+  it('keeps the full width and one line of height when names fit across', () => {
+    expect(routeChartLayout({ systems: across, labels: 'all' }, 300)).toMatchObject({
+      orientation: 'across',
+      widthPx: 300,
+      reservePx: 0,
+      heightPx: 16,
+    });
+  });
+
+  it('reserves room on the right for the last angled name and drops by its reach', () => {
+    const route = Array.from({ length: 30 }, (_, i) => sys(`System ${i}`, 0.5));
+    const layout = routeChartLayout({ systems: route, labels: 'all' }, 300);
+    const angle = (ANGLE_DEG * Math.PI) / 180;
+    expect(layout.orientation).toBe('angled');
+    expect(layout.reservePx).toBeGreaterThan(0);
+    expect(layout.widthPx).toBeCloseTo(300 - layout.reservePx);
+    const reach = layout.reservePx / Math.cos(angle);
+    expect(layout.heightPx).toBeCloseTo(reach * Math.sin(angle) + 18);
+    expect(layout.labels.every((l) => l.leftPx + l.widthPx <= layout.widthPx)).toBe(true);
+  });
+
+  it('caps the reach of a very long name', () => {
+    const route = Array.from({ length: 30 }, (_, i) =>
+      sys(`A very long system name number ${i}`, 0.5)
+    );
+    const layout = routeChartLayout({ systems: route, labels: 'all' }, 300);
+    expect(layout.reservePx).toBeCloseTo(ANGLED_MAX_PX * Math.cos((ANGLE_DEG * Math.PI) / 180));
+  });
+
+  it('measures names across at the 12px label size the chart draws them in', () => {
+    const layout = routeChartLayout({ systems: across, labels: 'ends' }, 300);
+    expect(layout.labels[0]!.widthPx).toBeCloseTo(chartLabelWidthPx('Jita') * XS_OVER_LABEL);
   });
 });

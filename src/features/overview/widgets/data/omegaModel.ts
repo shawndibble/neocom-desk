@@ -10,7 +10,7 @@ import {
 } from '@/engine/omegaCoverage';
 import { formatIskCompact } from '@/lib/isk';
 import type { ChartModel } from '../charts/types';
-import { blank, statusOf, UNKNOWN, type Builder } from './builderKit';
+import { blank, statusOf, tableBeside, UNKNOWN, type Builder } from './builderKit';
 import { dayTitle } from './chartTips';
 import type { KindView, TableRowModel } from './types';
 import type { Translate } from '@/lib/translate';
@@ -169,14 +169,14 @@ export const omega: Builder = (
       notes: numberNotes,
       tone: 'clear',
     },
-    table: {
+    ...tableBeside({
       columns: tableColumns(t, range),
       rows: periodRows(t, periods, cost),
       footer: t(`${D}.plexPrice`, {
         price: formatIskCompact(data.plex!.price),
         plex: plexPer30Days,
       }),
-    },
+    }),
     summary,
     chart,
   };

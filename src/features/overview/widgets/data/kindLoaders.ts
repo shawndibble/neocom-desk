@@ -9,11 +9,8 @@ import type { SurveySummary } from '@/engine/survey/series';
 import type { RouteKillSystem } from '@/engine/route/routeKillTrend';
 import type { RaidWindow } from '@/engine/corp/sovereignty';
 import { parseInstant } from '@/engine/esiInstant';
-import type { NetWorthSnapshotRow, SnapshotAssetLocations } from '@/engine/netWorth/snapshot';
-import type { AssetLocationValue } from '@/engine/netWorth/assetLocations';
-import { loadStationName } from '@/features/character/stations';
-import { loadStructureName } from '@/features/character/structures';
-import { ESI_FANOUT_CONCURRENCY, mapWithConcurrencyLimit } from '@/lib/concurrency';
+import type { NetWorthSnapshotRow } from '@/engine/netWorth/snapshot';
+import { assetLocationNames, type NamedAssetLocation } from './assetLocationNames';
 import type { WalletJournalEntry, WalletTransaction } from '@/esi/endpoints';
 import type { CachedResult } from '@/esi/cache';
 import { summarizeProductionRun } from '@/features/industry/productionRunSummary';
@@ -26,6 +23,12 @@ import {
 } from '@/features/character/wallet';
 import type { SovRaidsWidgetData } from './sovRaidsLoader';
 import { DAY_MS } from '@/lib/age';
+import {
+  killmailEntries,
+  killmailNames,
+  type KillmailEntry,
+  type KillmailNames,
+} from './killmailFeed';
 
 export type { ClonesWidgetData } from '@/features/character/cloneVerdictLoad';
 export type { JumpTimersWidgetData } from '@/features/character/jumpTimers';
@@ -102,9 +105,7 @@ export interface NetWorthDay {
 
 export const NET_WORTH_HISTORY_DAYS = 365;
 
-export interface NetWorthLocation extends AssetLocationValue {
-  name: string | null;
-}
+export type NetWorthLocation = NamedAssetLocation;
 
 export interface NetWorthCharacter {
   characterId: number;
@@ -125,30 +126,6 @@ const NET_WORTH_ENDPOINTS = [
   'getCharacterAssets',
   'getCharacterOrders',
 ] as const;
-
-async function locationNames(
-  located: readonly SnapshotAssetLocations[]
-): Promise<Map<string, string>> {
-  const wanted = new Map<string, { characterId: number; place: AssetLocationValue }>();
-  for (const record of located) {
-    for (const place of record.locations) {
-      const key = `${place.kind}:${place.id}`;
-      if ((place.kind === 'station' || place.kind === 'structure') && !wanted.has(key)) {
-        wanted.set(key, { characterId: record.characterId, place });
-      }
-    }
-  }
-  const names = new Map<string, string>();
-  await mapWithConcurrencyLimit([...wanted], ESI_FANOUT_CONCURRENCY, async ([key, want]) => {
-    const name = await (
-      want.place.kind === 'station'
-        ? loadStationName(want.place.id)
-        : loadStructureName(want.characterId, want.place.id)
-    ).catch(() => null);
-    if (name) names.set(key, name);
-  });
-  return names;
-}
 
 export async function loadNetWorthWidget(): Promise<NetWorthWidgetData> {
   const [rows, coveredIds] = await Promise.all([
@@ -172,7 +149,7 @@ export async function loadNetWorthWidget(): Promise<NetWorthWidgetData> {
   const locatedById = new Map(
     newest.flatMap((record) => (record && !record.unsplit ? [[record.id, record] as const] : []))
   );
-  const names = await locationNames([...locatedById.values()]);
+  const names = await assetLocationNames([...locatedById.values()]);
   return {
     characters: sortedByCharacter.map(([characterId, sorted]) => {
       const latest = sorted[sorted.length - 1]!;
@@ -653,28 +630,18 @@ export async function loadRouteSafetyWidget(): Promise<RouteSafetyWidgetData> {
   };
 }
 
-export interface KillsEntry {
+export interface KillsEntry extends KillmailEntry {
   characterId: number;
-  killmailId: number;
-  side: 'kill' | 'loss';
-  timeMs: number;
-  systemId: number | null;
-  shipTypeId: number | null;
-  flownTypeId: number | null;
-  value: number | null;
 }
 
-export interface KillsWidgetData {
+export interface KillsWidgetData extends KillmailNames {
   entries: KillsEntry[];
   reach: Record<number, number | null>;
   failedIds: number[];
   trackedIds: number[];
-  systemNames: Map<number, string>;
-  typeNames: Map<number, string>;
   fetchedAt: Date;
 }
 
-const KILLS_NAMED_ENTRIES = 40;
 const KILLS_FANOUT = 2;
 
 export async function loadKillsWidget(): Promise<KillsWidgetData> {
@@ -691,53 +658,18 @@ export async function loadKillsWidget(): Promise<KillsWidgetData> {
       return;
     }
     reach[characterId] = result.reachesBackTo;
-    for (const entry of result.entries) {
-      entries.push({
-        characterId,
-        killmailId: entry.killmailId,
-        side: entry.side,
-        timeMs: Date.parse(entry.detail?.time ?? ''),
-        systemId: entry.detail?.systemId ?? null,
-        shipTypeId: entry.detail?.victim.ship_type_id ?? null,
-        flownTypeId:
-          entry.side === 'loss'
-            ? (entry.detail?.victim.ship_type_id ?? null)
-            : (result.flownShips.get(entry.killmailId) ?? null),
-        value: entry.value,
-      });
-    }
+    for (const entry of killmailEntries(result)) entries.push({ ...entry, characterId });
   });
   if (trackedIds.length > 0 && failedIds.length === trackedIds.length) {
     throw new Error('Kills and losses could not be read');
   }
   entries.sort((a, b) => b.timeMs - a.timeMs);
-  const named = entries.slice(0, KILLS_NAMED_ENTRIES);
-  const typeIds = [
-    ...new Set([
-      ...named.flatMap((e) => (e.shipTypeId === null ? [] : [e.shipTypeId])),
-      ...entries.flatMap((e) => (e.flownTypeId === null ? [] : [e.flownTypeId])),
-    ]),
-  ];
-  const [typeNames, systems] = await Promise.all([
-    typeIds.length === 0
-      ? new Map<number, string>()
-      : import('@/features/character/typeNames')
-          .then((m) => m.loadTypeNames(typeIds))
-          .catch(() => new Map<number, string>()),
-    import('@/sde/solarSystems').then((m) => m.loadSolarSystemsById()).catch(() => null),
-  ]);
-  const systemNames = new Map<number, string>();
-  for (const entry of named) {
-    const name = entry.systemId === null ? undefined : systems?.get(entry.systemId)?.name;
-    if (entry.systemId !== null && name !== undefined) systemNames.set(entry.systemId, name);
-  }
   return {
     entries,
     reach,
     failedIds,
     trackedIds,
-    systemNames,
-    typeNames,
+    ...(await killmailNames(entries)),
     fetchedAt: new Date(),
   };
 }

@@ -95,6 +95,11 @@ export function toSharedPopSources(
     const otherKey: PopTimeKey = key === 'ready' ? 'autoFracture' : 'ready';
     const otherAtMs = popTimes(pop)[otherKey];
     const base = { subject: sharedPopTitle(entry), sharedBy: entry.corporation };
+    const earliestPopMs = Math.min(
+      shownAtMs,
+      ...Object.values(popTimes(pop)).filter((ms) => !Number.isNaN(ms))
+    );
+    const expiresAtMs = Date.parse(pop.expiresAt);
     sources.push({
       ...base,
       id: pop.id,
@@ -103,14 +108,12 @@ export function toSharedPopSources(
       ...(!popped && !pop.fractured && !Number.isNaN(otherAtMs) && otherAtMs !== shownAtMs
         ? { extra: { detail: otherKey, atMs: otherAtMs } }
         : {}),
+      ...(!fullyMined && expiresAtMs > earliestPopMs
+        ? { range: { startMs: earliestPopMs, endMs: expiresAtMs } }
+        : {}),
       pastLabelKey: fullyMined ? 'calendar.fullyMined' : 'calendar.popped',
     });
-    const earliestPopMs = Math.min(
-      shownAtMs,
-      ...Object.values(popTimes(pop)).filter((ms) => !Number.isNaN(ms))
-    );
     if (fullyMined || nowMs < earliestPopMs) continue;
-    const expiresAtMs = Date.parse(pop.expiresAt);
     sources.push({
       ...base,
       id: `${pop.id}:expires`,

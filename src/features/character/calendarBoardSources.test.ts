@@ -213,6 +213,15 @@ describe('toMoonChunkSources', () => {
     expect(source.deadlineMs).toBe(DECAYS);
   });
 
+  it('covers the range from arrival to natural decay, before and after the chunk arrives', () => {
+    for (const now of [ARRIVES - 1, ARRIVES]) {
+      expect(toMoonChunkSources([drill()], now)[0]!.range).toEqual({
+        startMs: ARRIVES,
+        endMs: DECAYS,
+      });
+    }
+  });
+
   it('drops a chunk past its natural decay', () => {
     expect(toMoonChunkSources([drill()], DECAYS)).toEqual([]);
   });

@@ -1,4 +1,5 @@
 import type { DeadlineSeverity } from '@/engine/character/severity';
+import type { IndustryJob } from '@/esi/endpoints';
 import {
   activityI18nKey,
   isJobDone,
@@ -15,6 +16,7 @@ import { aggregateJobSlotSummary, JOB_SLOT_CATEGORIES } from '@/engine/industry/
 import { ganttAxis } from '../charts/geometry';
 import type { ChartModel, HBarsChartModel } from '../charts/types';
 import { blank, count, statusOf, UNKNOWN, type Builder } from './builderKit';
+import { shareCell } from './cellKit';
 import { hbarsFromRows } from './chartBuilders';
 import type { NumberSecondary, TableCell, TableColumn, TableModel, TableRowModel } from './types';
 import type { Translate } from '@/lib/translate';
@@ -51,7 +53,7 @@ function shortLocation(name: string | undefined): string | undefined {
 }
 
 const jobSubject =
-  (data: IndustryBoardData, t: Translate) => (job: IndustryBoardData['jobs'][number]) =>
+  (data: IndustryBoardData, t: Translate) => (job: Pick<IndustryJob, 'job_id' | 'runs'>) =>
     t('overview.board.jobSubject', {
       name: data.productNames.get(job.job_id) ?? t('overview.board.unknownProduct'),
       count: job.runs,
@@ -90,7 +92,7 @@ function jobFacts(
 }
 
 const percent = (share: number | null): TableCell =>
-  share === null ? UNKNOWN : { text: `${Math.round(share * 100)}%`, bar: share };
+  share === null ? UNKNOWN : shareCell(share, 1);
 
 function slotPools(row: IndustryCharacterSlots, now: number): SlotPools {
   const summary = aggregateJobSlotSummary([row], now);
@@ -106,11 +108,18 @@ function slotsTable(t: Translate, rows: readonly SlotRow[]): TableModel {
   const W = 'overview.widgets.industry';
   return {
     columns: [
-      { key: 'character', label: t(`${W}.col.character`), nameFloor: true },
-      { key: 'mfg', label: t(`${W}.col.manufacturing`), align: 'end', priority: 1 },
-      { key: 'sci', label: t(`${W}.col.science`), align: 'end', priority: 2 },
-      { key: 'react', label: t(`${W}.col.reactions`), align: 'end', priority: 3 },
+      { key: 'character', label: t(`${W}.col.character`), nameFloor: true, minWidth: 112 },
+      {
+        key: 'mfg',
+        label: t(`${W}.col.manufacturing`),
+        align: 'end',
+        priority: 1,
+        minWidth: 120,
+      },
+      { key: 'sci', label: t(`${W}.col.science`), align: 'end', priority: 2, minWidth: 80 },
+      { key: 'react', label: t(`${W}.col.reactions`), align: 'end', priority: 3, minWidth: 96 },
     ],
+    fitWidth: true,
     rows: rows.map(({ row, pools }) => ({
       key: String(row.characterId),
       cells: [
@@ -251,7 +260,10 @@ export const industry: Builder = (feeds, { t, now, zone, activeCharacterId, scop
   };
 };
 
-function jobBars(t: Translate, facts: readonly JobFacts[]): HBarsChartModel | null {
+export function jobBars(
+  t: Translate,
+  facts: readonly Pick<JobFacts, 'key' | 'label' | 'progress' | 'when' | 'done'>[]
+): HBarsChartModel | null {
   return hbarsFromRows(
     t,
     facts.map((job) => ({

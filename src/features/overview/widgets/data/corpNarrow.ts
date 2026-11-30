@@ -99,6 +99,7 @@ const NARROW: { readonly [K in FeedId]?: Narrow } = {
   corpWalletAll: perCorporation as Narrow,
   corpJobsAll: perCorporation as Narrow,
   corpKillsAll: perCorporation as Narrow,
+  corpKillmailsAll: perCorporation as Narrow,
   corpDeadlinesAll: deadlines as Narrow,
   corpCustomsAll: merged('offices', customsOfficeKey) as Narrow,
   corpStarbasesAll: merged('starbases', starbaseKey) as Narrow,

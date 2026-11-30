@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { DAY_MS } from '@/lib/age';
-import { feedsOf, kindSumsAcrossCharacters } from './models';
+import { feedsOf, kindSumsAcrossCharacters, allKindIds, ensureBuilders } from './models';
 import { buildView } from './models';
 import type { BuildContext, FeedState } from './types';
 import type { WalletAllData } from './kindLoaders';
+
+beforeAll(() => ensureBuilders(allKindIds()));
 
 const NOW = Date.parse('2026-10-11T12:00:00Z');
 const t = (key: string, options?: Record<string, unknown>) =>

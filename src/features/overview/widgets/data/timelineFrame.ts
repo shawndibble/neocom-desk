@@ -7,7 +7,7 @@ import {
 } from '@/engine/timeline';
 import { dayStart, nextDay, type DayZone } from '@/engine/localDay';
 import { DAY_MS } from '@/lib/age';
-import { formatDateOnly, formatWeekday } from '@/lib/timestamp';
+import { formatDateOnly, formatMonthDay, formatWeekday } from '@/lib/timestamp';
 import type { Translate } from '@/lib/translate';
 import type { ChartTone, TimelineChartModel, TimelineTrackModel } from '../charts/types';
 
@@ -21,8 +21,11 @@ export interface FrameClock {
 
 export type TimelineFrame = Pick<
   TimelineChartModel,
-  'axis' | 'nowLabel' | 'ticks' | 'bands' | 'bandLabel'
+  'axis' | 'nowLabel' | 'ticks' | 'bands' | 'bandLabel' | 'bandsHidden'
 >;
+
+export const BANDS_MAX_DAYS = 14;
+const TICK_STEPS = [1, 2, 7, 14, 28];
 
 export function dayLabel(dayMs: number, { t, now, zone }: FrameClock): string {
   const today = dayStart(now, zone);
@@ -33,19 +36,36 @@ export function dayLabel(dayMs: number, { t, now, zone }: FrameClock): string {
     : formatDateOnly(new Date(dayMs), zone);
 }
 
-export function timelineFrame(clock: FrameClock, window: TimeWindow): TimelineFrame {
+function tickLabel(dayMs: number, clock: FrameClock): string {
+  return dayMs - dayStart(clock.now, clock.zone) < 7 * DAY_MS
+    ? dayLabel(dayMs, clock)
+    : formatMonthDay(new Date(dayMs), clock.zone);
+}
+
+export function timelineFrame(
+  clock: FrameClock,
+  window: TimeWindow,
+  maxTicks = Infinity
+): TimelineFrame {
   const { t, now, zone } = clock;
-  const ticks: TimelineChartModel['ticks'] = [];
+  const days: number[] = [];
   for (let day = nextDay(dayStart(window.fromMs, zone), zone); day < window.toMs;) {
-    ticks.push({ key: String(day), atMs: day, label: dayLabel(day, clock) });
+    days.push(day);
     day = nextDay(day, zone);
   }
+  const need = Math.ceil(days.length / maxTicks);
+  const step = TICK_STEPS.find((s) => s >= need) ?? need;
+  const ticks = days
+    .filter((_, i) => i % step === 0)
+    .map((day) => ({ key: String(day), atMs: day, label: tickLabel(day, clock) }));
+  const long = window.toMs - window.fromMs > BANDS_MAX_DAYS * DAY_MS;
   return {
     axis: { from: window.fromMs, to: window.toMs, now },
     nowLabel: t(`${T}.now`),
     ticks,
-    bands: downtimeWindows(window),
-    bandLabel: t(`${T}.downtime`),
+    bands: long ? [] : downtimeWindows(window),
+    bandLabel: t(long ? `${T}.downtimeHidden` : `${T}.downtime`),
+    ...(long ? { bandsHidden: true } : {}),
   };
 }
 

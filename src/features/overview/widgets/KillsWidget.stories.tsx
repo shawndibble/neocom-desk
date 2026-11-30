@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/ui';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { Widget } from './Widget';
-import { KIND_DEFS } from './data/kindModels';
+import { KIND_BUILDERS } from './data/kindModels';
 import type { KillsEntry, KillsWidgetData } from './data/kindLoaders';
 import type { BuildContext } from './data/types';
 import { GRID_GAP, flexRule } from './gridStyle';
@@ -66,7 +66,7 @@ const DATA: KillsWidgetData = {
 
 function Board({ sizes, view }: { sizes: WidgetSize[]; view: WidgetView }): ReactNode {
   const { t } = useTranslation();
-  const built = KIND_DEFS.kills!.build({ kills: { data: DATA, error: false, loading: false } }, {
+  const built = KIND_BUILDERS.kills({ kills: { data: DATA, error: false, loading: false } }, {
     t,
     now: NOW,
     zone: 'UTC',

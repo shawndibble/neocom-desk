@@ -125,3 +125,94 @@ describe('corpAssets', () => {
     expect(view.number.tone).toBe('warning');
   });
 });
+
+describe('corpAssets per-size charts', () => {
+  const JITA = 60003760;
+  const places = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      id: JITA + i,
+      kind: 'station' as const,
+      value: (count - i) * 1000,
+      name: `Station ${i + 1}`,
+    }));
+
+  it('draws the top three stations against the rest at S, bars at M, a treemap at L and Full', () => {
+    const view = corpAssets(feeds(summary(), {}, { locations: places(9) }), ctx);
+    const small = view.charts?.S;
+    if (small?.kind !== 'stack') throw new Error('stack');
+    expect(small.parts.map((p) => [p.label, p.text])).toEqual([
+      ['Station 1', '20%'],
+      ['Station 2', '18%'],
+      ['Station 3', '16%'],
+      ['overview.widgets.chart.places.rest{"count":6}', '47%'],
+    ]);
+    expect(small.note).toBe(
+      'overview.widgets.chart.places.topShare{"place":"Station 1","share":20}'
+    );
+    const medium = view.charts?.M;
+    if (medium?.kind !== 'hbars') throw new Error('hbars');
+    expect(medium.rows).toHaveLength(6);
+    expect(medium.note).toContain('overview.widgets.chart.moreInTable{"shown":6,"count":9}');
+    const large = view.charts?.L;
+    if (large?.kind !== 'treemap') throw new Error('treemap');
+    expect(large.items).toHaveLength(8);
+    expect(view.charts?.F).toBe(large);
+    expect(view.besideTables).toEqual({ L: view.table, F: view.table });
+    expect(view.table?.columns.map((c) => c.key)).toEqual(['line', 'count', 'value']);
+  });
+
+  it('names a station it could not name by its id and folds space into one entry', () => {
+    const view = corpAssets(
+      feeds(
+        summary(),
+        {},
+        {
+          locations: [
+            { id: JITA, kind: 'station', value: 600, name: null },
+            { id: 30000142, kind: 'space', value: 300, name: null },
+            { id: 0, kind: 'other', value: 100, name: null },
+          ],
+        }
+      ),
+      ctx
+    );
+    const large = view.charts?.L;
+    if (large?.kind !== 'treemap') throw new Error('treemap');
+    expect(large.items.map((tile) => tile.label)).toEqual([
+      `assets.stationLabel{"id":${JITA}}`,
+      'overview.widgets.chart.places.elsewhere',
+    ]);
+  });
+
+  it('draws no chart when no asset was priced or located', () => {
+    expect(corpAssets(feeds(summary(), {}, { locations: [] }), ctx).charts).toBeUndefined();
+    expect(corpAssets(feeds(summary()), ctx).charts).toBeUndefined();
+  });
+
+  it('names the one place as text instead of a one-part chart at every size', () => {
+    const view = corpAssets(feeds(summary(), {}, { locations: places(1) }), ctx);
+    expect(view.charts).toBeUndefined();
+    expect(view.chart).toBeUndefined();
+    expect(view.number.notes).toEqual([
+      'overview.widgets.chart.places.onePlace{"place":"Station 1","value":"1K"}',
+    ]);
+  });
+
+  it('says the split covers only the assets read when the read was cut short', () => {
+    const view = corpAssets(feeds(summary(), {}, { locations: places(4), truncated: true }), ctx);
+    const partial = 'overview.widgets.chart.places.partial';
+    expect(view.charts?.S?.note).toContain(partial);
+    expect(view.charts?.M?.note).toContain(partial);
+    expect(view.charts?.L?.note).toContain(partial);
+    const whole = corpAssets(feeds(summary(), {}, { locations: places(4) }), ctx);
+    expect(whole.charts?.L?.note).not.toContain(partial);
+  });
+
+  it('keeps the Number on the lines to look at', () => {
+    const view = corpAssets(
+      feeds(summary({ impounded: { stacks: 1, value: 5 } }), {}, { locations: places(2) }),
+      ctx
+    );
+    expect(view.number.value).toBe('1');
+  });
+});

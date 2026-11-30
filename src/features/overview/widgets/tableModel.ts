@@ -97,3 +97,24 @@ export function rowsToTable(rows: readonly ListRow[]): TableModel {
 export function tableOf(view: KindView, size: WidgetSize): TableModel {
   return view.tables?.[size] ?? view.table ?? rowsToTable(view.rows);
 }
+
+export function besideTable(
+  table: TableModel,
+  { omit, fitWidth }: { omit: readonly string[]; fitWidth?: boolean }
+): TableModel {
+  const keep = table.columns.flatMap((column, index) =>
+    index === 0 || !omit.includes(column.key) ? [index] : []
+  );
+  const pick = <T>(values: readonly T[]): T[] =>
+    keep.flatMap((i) => (i < values.length ? [values[i]!] : []));
+  return {
+    ...table,
+    columns: pick(table.columns),
+    rows: table.rows.map((row) => ({
+      ...row,
+      cells: pick(row.cells),
+      ...(row.sort && { sort: pick(row.sort) }),
+    })),
+    ...(fitWidth && { fitWidth: true as const }),
+  };
+}

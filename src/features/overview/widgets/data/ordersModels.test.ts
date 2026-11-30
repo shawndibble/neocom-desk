@@ -74,6 +74,8 @@ describe('ordersListed', () => {
   });
 });
 
+const chartsOf = (rows: OpenOrderRow[]) => ordersCharts(t, rows, ordersTable(t, rows, NOW, null));
+
 describe('ordersTable', () => {
   const table = ordersTable(t, [healthy, expiring, outbid, undercut, floor], NOW, null);
 
@@ -89,6 +91,7 @@ describe('ordersTable', () => {
       'price',
       'vsBest',
       'expires',
+      'tiedUp',
       'station',
     ]);
     const byPriority = [...table.columns].sort((a, b) => a.priority! - b.priority!);
@@ -99,6 +102,7 @@ describe('ordersTable', () => {
   it('drops the side and station on a narrow widget so the item name keeps its width', () => {
     expect(table.columns.filter((c) => c.hideNarrow).map((c) => c.key)).toEqual([
       'side',
+      'tiedUp',
       'station',
     ]);
     expect(table.columns.filter((c) => c.nameFloor).map((c) => c.key)).toEqual(['item']);
@@ -151,20 +155,22 @@ describe('ordersTable', () => {
     const row = table.rows.find((r) => r.key === '3')!;
     expect(row.cells[1]).toBe('overview.widgets.orders.sideBuy');
     expect(row.cells[2]).toEqual({ text: '10', iskAmount: 10 });
-    expect(row.cells[5]).toBe('Jita IV');
+    expect(row.cells[6]).toBe('Jita IV');
     const unnamed = ordersTable(t, [order({ orderId: 9, stationName: null })], NOW, null);
-    expect(unnamed.rows[0]!.cells[5]).toBe('overview.widgets.orders.stationUnknown');
+    expect(unnamed.rows[0]!.cells[6]).toBe('overview.widgets.orders.stationUnknown');
   });
 
   it('opts every column into sorting and sorts on the real value, not the compact text', () => {
     expect(table.columns.every((c) => c.sortable)).toBe(true);
     const sortOf = (key: string) => table.rows.find((r) => r.key === key)!.sort!;
-    const [item, side, price, vsBest, expires, station] = sortOf('2');
+    const [item, side, price, vsBest, expires, tiedUp, station] = sortOf('2');
     expect(item).toBe('Nocxium');
     expect(side).toBe('overview.widgets.orders.sideSell');
     expect(price).toBe(1_000);
     expect(vsBest).toBe(5);
     expect(expires).toBe(NOW + 3 * DAY_MS);
+    expect(table.rows.find((r) => r.key === '2')!.cells[5]).toMatchObject({ iskAmount: tiedUp });
+    expect(tiedUp).toBeGreaterThan(0);
     expect(station).toBe('Jita IV');
     expect(sortOf('3')[3]).toBe(-10);
   });
@@ -179,7 +185,7 @@ describe('ordersTable', () => {
     const sort = ordersTable(t, [noRival], NOW, null).rows[0]!.sort!;
     expect(sort[3]).toBeUndefined();
     expect(sort[4]).toBeUndefined();
-    expect(sort[5]).toBeUndefined();
+    expect(sort[6]).toBeUndefined();
   });
 
   it('carries the slots used as the footer only when the cap is known', () => {
@@ -200,12 +206,12 @@ describe('ordersCharts', () => {
     });
 
   it('draws nothing with no orders', () => {
-    expect(ordersCharts(t, [])).toEqual({});
+    expect(ordersCharts(t, [], ordersTable(t, [], NOW, null))).toEqual({});
   });
 
   it('S is a donut of the open orders by worst Order Problem, the open count in the centre', () => {
     const unchecked = order({ orderId: 8, competitionUnchecked: true });
-    const model = pick(ordersCharts(t, [healthy, undercut, outbid, floor, unchecked]), 'S');
+    const model = pick(chartsOf([healthy, undercut, outbid, floor, unchecked]), 'S');
     expect(model?.kind).toBe('donut');
     if (model?.kind !== 'donut') return;
     expect(model.centre).toBe('5');
@@ -228,7 +234,7 @@ describe('ordersCharts', () => {
       problem: 'undercutStation',
       station: { bestPrice: 180, beatsMe: true, gapIsk: 20, gapPct: 10 },
     });
-    const charts = ordersCharts(t, [healthy, undercut, expiring, deep, outbid]);
+    const charts = chartsOf([healthy, undercut, expiring, deep, outbid]);
     const model = pick(charts, 'M');
     expect(pick(charts, 'L')).toBe(model);
     expect(model?.kind).toBe('bullet');
@@ -251,7 +257,7 @@ describe('ordersCharts', () => {
   it('F splits the orders of every Character by station, one share scale, at two or more', () => {
     const alt = order({ orderId: 11, characterId: 2, characterName: 'B' });
     const model = pick(
-      ordersCharts(t, [healthy, undercut, alt, amarr({ orderId: 9 }), amarr({ orderId: 10 })]),
+      chartsOf([healthy, undercut, alt, amarr({ orderId: 9 }), amarr({ orderId: 10 })]),
       'F'
     );
     expect(model?.kind).toBe('stackRows');
@@ -265,15 +271,24 @@ describe('ordersCharts', () => {
     expect(model.summary).toContain('Jita IV: 3');
   });
 
+  it('lists each order beside the station split, and only what the bullets do not draw beside them', () => {
+    const alt = order({ orderId: 11, characterId: 2, characterName: 'B' });
+    const split = chartsOf([healthy, undercut, alt, amarr({ orderId: 9 })]).besideTables;
+    expect(split?.F?.columns.map((c) => c.key)).toContain('vsBest');
+    expect(split?.L?.columns.map((c) => c.key)).not.toContain('vsBest');
+    const one = chartsOf([healthy, undercut]).besideTables;
+    expect(one?.F).toBe(one?.L);
+  });
+
   it('one Character at one station: no per-Character grouping, Full keeps the bullets', () => {
-    const charts = ordersCharts(t, [healthy, undercut]);
+    const charts = chartsOf([healthy, undercut]);
     expect(charts.charts?.F).toBeUndefined();
     expect(pick(charts, 'F')?.kind).toBe('bullet');
     expect(JSON.stringify(charts)).not.toContain('characterName');
   });
 
   it('falls back to the donut when no order has a station price', () => {
-    const charts = ordersCharts(t, [expiring]);
+    const charts = chartsOf([expiring]);
     expect(pick(charts, 'M')?.kind).toBe('donut');
   });
 });

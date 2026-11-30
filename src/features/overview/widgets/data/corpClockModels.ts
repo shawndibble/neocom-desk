@@ -15,14 +15,24 @@ import { formatCountdown, formatDuration } from '@/lib/duration';
 import { formatDateOnly } from '@/lib/timestamp';
 import { CORP_CACHE_WINDOW_MS } from '../../data/corpCards';
 import type { BarsChartModel } from '../charts/types';
-import { blank, corpUnreadable, count, statusOf, UNKNOWN, type Builder } from './builderKit';
+import {
+  blank,
+  corpUnreadable,
+  count,
+  sizeLadder,
+  statusOf,
+  UNKNOWN,
+  type Builder,
+} from './builderKit';
 import { corpCell, fractionBar } from './cellKit';
 import { hbarsFromRows } from './chartBuilders';
 import type { CorpLabel } from '@/features/corp/corpTicker';
 import { boardOf, readableSources } from './corpDeadlineSources';
 import type { CorpJobsFeed } from './corpFeeds';
 import { corpReads, flagPartlyFailed, oldestRead } from './corpAcrossKit';
-import { elapsedShare } from './industryModels';
+import { elapsedShare, jobBars } from './industryModels';
+import { industryJobCharts, jobStateStack, ownerLanes, type JobOwner } from './industryCharts';
+import { besideTable } from '../tableModel';
 import { shortStructureName } from '@/features/corp/structures/structureRows';
 import type {
   BuildContext,
@@ -231,6 +241,7 @@ function deadlinesView(
       };
     }),
     table,
+    besideTables: { L: table, F: table },
     summary: t('overview.widgets.corpDeadlines.summary', {
       count: due.total,
       overdue: due.overdue,
@@ -389,12 +400,93 @@ function jobsAcross(feeds: Feeds, ctx: BuildContext): KindView {
 export const corpJobs: Builder = (feeds, ctx) =>
   ctx.scopeAll ? jobsAcross(feeds, ctx) : jobsOne(feeds.corpJobs, ctx);
 
+const J = 'overview.widgets.corpJobs.chart';
+
+function installers(facts: readonly JobFacts[], t: Translate): JobOwner[] {
+  const byKey = new Map<string, JobFacts[]>();
+  for (const f of facts) {
+    const key = `${f.corp?.ticker ?? ''}:${f.job.installer_id}`;
+    byKey.set(key, [...(byKey.get(key) ?? []), f]);
+  }
+  return [...byKey].map(([key, mine]) => {
+    const ready = mine.filter((f) => f.done).length;
+    const running = mine.length - ready;
+    const corp = mine[0]!.corp;
+    return {
+      key,
+      name: mine[0]!.installer,
+      jobs: mine.map((f) => f.job),
+      running: running > 0,
+      detail: [
+        corp?.ticker,
+        ready === 0
+          ? t(`${J}.lanes.running`, { count: running })
+          : running === 0
+            ? t(`${J}.lanes.ready`, { count: ready })
+            : t(`${J}.lanes.readyOf`, { ready, count: mine.length }),
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      poolDetail: (pool, jobs) =>
+        jobs.length === 0 ? null : t(`${J}.lanes.pool`, { pool, count: jobs.length }),
+    };
+  });
+}
+
+function jobsCharts(
+  facts: readonly JobFacts[],
+  left: (f: JobFacts) => string,
+  { t, now, zone }: Pick<BuildContext, 't' | 'now' | 'zone'>
+) {
+  const ready = facts.filter((f) => f.done).length;
+  const labels = new Map(facts.map((f) => [f.job.job_id, f.label]));
+  const clock = {
+    t,
+    now,
+    zone,
+    jobLabel: (job: { job_id: number }) => labels.get(job.job_id) ?? '',
+  };
+  const bars = jobBars(
+    t,
+    facts.map((f) => ({
+      key: String(f.job.job_id),
+      label: f.label,
+      done: f.done,
+      progress: f.done ? 1 : elapsedShare(Date.parse(f.job.start_date), f.endMs, now),
+      when: f.done ? t('overview.board.ready') : left(f),
+    }))
+  );
+  const own = industryJobCharts({
+    ...clock,
+    jobs: facts.map((f) => f.job),
+    pools: undefined,
+    bars,
+  });
+  const owners = installers(facts, t);
+  const lanes = (size: 'L' | 'F') =>
+    owners.length > 1
+      ? ownerLanes(clock, owners, size, {
+          note: t(`${J}.lanes.note`),
+          notePools: t(`${J}.lanes.notePools`),
+          moreLanes: (count) => t(`${J}.lanes.more`, { count }),
+          shown: (count) => t(`${J}.lanes.shown`, { count }),
+        })
+      : own?.[size];
+  return sizeLadder({
+    S: jobStateStack(t, { running: facts.length - ready, ready }),
+    M: own?.M,
+    L: lanes('L'),
+    F: lanes('F'),
+  });
+}
+
 function jobsView(
   facts: readonly JobFacts[],
   feed: FeedState<unknown> | undefined,
   age: { fetchedAt: Date | null; fromCache: boolean },
-  { t, now }: Pick<BuildContext, 't' | 'now'>
+  ctx: Pick<BuildContext, 't' | 'now' | 'zone'>
 ): KindView {
+  const { t, now } = ctx;
   const named = facts.some((f) => f.corp !== undefined);
   const ready = facts.filter((f) => f.done);
   const running = facts.filter((f) => !f.done);
@@ -425,6 +517,11 @@ function jobsView(
     const bar = share === null ? undefined : fractionBar(share, 1);
     return bar === undefined ? text : { text, bar };
   };
+  const progressText = (f: JobFacts): string => {
+    if (f.done) return '100%';
+    const share = elapsedShare(Date.parse(f.job.start_date), f.endMs, now);
+    return share === null ? UNKNOWN : `${Math.floor(share * 100)}%`;
+  };
   const activityOf = (job: CorporationIndustryJob) =>
     t(activityI18nKey(job.activity_id), { id: job.activity_id });
 
@@ -441,6 +538,63 @@ function jobsView(
     ],
   });
 
+  const table: TableModel = {
+    columns: [
+      { key: 'product', label: t('overview.widgets.corpJobs.col.product'), priority: 0 },
+      ...(named
+        ? [{ key: 'corp', label: t('overview.widgets.corpJobs.col.corp'), priority: 4 }]
+        : []),
+      { key: 'ends', label: t('overview.widgets.corpJobs.col.ends'), align: 'end', priority: 1 },
+      {
+        key: 'installer',
+        label: t('overview.widgets.corpJobs.col.installer'),
+        priority: 2,
+        hideNarrow: true,
+      },
+      {
+        key: 'activity',
+        label: t('overview.widgets.corpJobs.col.activity'),
+        priority: 3,
+        hideNarrow: true,
+      },
+      {
+        key: 'progress',
+        label: t('overview.widgets.corpJobs.col.progress'),
+        align: 'end',
+        priority: 5,
+      },
+    ],
+    rows: facts.map((f): TableRowModel => ({
+      key: String(f.job.job_id),
+      cells: [
+        f.label,
+        ...(named ? [f.corp ? corpCell(f.corp) : UNKNOWN] : []),
+        endsCell(f),
+        f.installer,
+        activityOf(f.job),
+        progressText(f),
+      ],
+      tone: f.tone,
+      detail: detailOf(f),
+    })),
+  };
+  const beside = besideTable(table, { omit: ['ends'], fitWidth: true });
+  const chart =
+    hbarsFromRows(
+      t,
+      facts.map((f) => {
+        const seconds = f.done ? 0 : (f.endMs - now) / 1000;
+        return {
+          key: String(f.job.job_id),
+          label: f.label,
+          value: seconds,
+          text: f.done ? t('overview.board.ready') : left(f),
+          color: f.done ? ('warning' as const) : ('accent' as const),
+        };
+      }),
+      t('overview.widgets.corpJobs.chartNote')
+    ) ?? undefined;
+  const charts = jobsCharts(facts, left, ctx);
   return {
     ...blank(null, statusOf(feed, { isEmpty: facts.length === 0 })),
     fetchedAt: age.fetchedAt,
@@ -458,57 +612,13 @@ function jobsView(
       value: f.done ? t('overview.board.ready') : left(f),
       tone: f.tone,
     })),
-    table: {
-      columns: [
-        { key: 'product', label: t('overview.widgets.corpJobs.col.product'), priority: 0 },
-        ...(named
-          ? [{ key: 'corp', label: t('overview.widgets.corpJobs.col.corp'), priority: 4 }]
-          : []),
-        { key: 'ends', label: t('overview.widgets.corpJobs.col.ends'), align: 'end', priority: 1 },
-        {
-          key: 'installer',
-          label: t('overview.widgets.corpJobs.col.installer'),
-          priority: 2,
-          hideNarrow: true,
-        },
-        {
-          key: 'activity',
-          label: t('overview.widgets.corpJobs.col.activity'),
-          priority: 3,
-          hideNarrow: true,
-        },
-      ],
-      rows: facts.map((f): TableRowModel => ({
-        key: String(f.job.job_id),
-        cells: [
-          f.label,
-          ...(named ? [f.corp ? corpCell(f.corp) : UNKNOWN] : []),
-          endsCell(f),
-          f.installer,
-          activityOf(f.job),
-        ],
-        tone: f.tone,
-        detail: detailOf(f),
-      })),
-    },
+    table,
+    besideTables: { L: beside, F: beside },
     summary: t('overview.widgets.corpJobs.summary', {
       running: running.length,
       ready: ready.length,
     }),
-    chart:
-      hbarsFromRows(
-        t,
-        facts.map((f) => {
-          const seconds = f.done ? 0 : (f.endMs - now) / 1000;
-          return {
-            key: String(f.job.job_id),
-            label: f.label,
-            value: seconds,
-            text: f.done ? t('overview.board.ready') : left(f),
-            color: f.done ? ('warning' as const) : ('accent' as const),
-          };
-        }),
-        t('overview.widgets.corpJobs.chartNote')
-      ) ?? undefined,
+    chart,
+    charts,
   };
 }

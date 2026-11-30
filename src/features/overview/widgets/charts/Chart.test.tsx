@@ -295,6 +295,18 @@ describe('clock charts', () => {
     expect(short.querySelector('[class*="md:grid-cols-[minmax(0,8.5rem)_1fr]"]')).toBeNull();
   });
 
+  it('widens the lane label column on a wider screen when a lane note is long', () => {
+    const base = timeline as Extract<ChartModel, { kind: 'timeline' }>;
+    const noted: ChartModel = {
+      ...base,
+      lanes: [{ ...base.lanes[0]!, detail: '1 running · 1 ready' }],
+    };
+    const { container } = render(<Chart model={noted} size="L" />);
+    expect(
+      container.querySelector('[class*="md:grid-cols-[minmax(0,8.5rem)_1fr]"]')
+    ).not.toBeNull();
+  });
+
   it('labels a lone deadline even when a bar comes first in its row', () => {
     const mixed: ChartModel = {
       ...(timeline as Extract<ChartModel, { kind: 'timeline' }>),

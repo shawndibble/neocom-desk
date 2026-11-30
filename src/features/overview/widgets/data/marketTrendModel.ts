@@ -147,12 +147,14 @@ export const marketTrend: Builder = (feeds, { t, range, trendItems, trendHubs })
   const byMove = (change: number | null) => (change === null ? -1 : Math.abs(change));
   const charts = marketTrendCharts(t, {
     tiles: changes
-      .map(({ item }, i) => ({
+      .map(({ item, now }, i) => ({
         key: item.key,
         label: item.label,
         prices: axis.values[i]!,
         change: percentChange(item.points, range),
         volumes: new Map(item.points.map((p) => [p.date, p.volume])),
+        now,
+        to: item.to,
       }))
       .sort((a, b) => byMove(b.change) - byMove(a.change)),
     lead: mover?.item.key,

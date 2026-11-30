@@ -5,7 +5,7 @@ import type { MemberActivity } from '@/engine/corp/members';
 import type { WidgetRange } from '../layout';
 import { corpInactive, corpMembers, corpMining } from './corpPeopleModels';
 import { CORP_DEFS } from './corpModels';
-import type { CorpMembersFeed, CorpMiningFeed } from './corpFeeds';
+import type { CorpMembersFeed, CorpMiningFeed, CorpMiningPricesFeed } from './corpFeeds';
 import type { BuildContext, FeedState, Feeds } from './types';
 
 const t = (key: string, options?: Record<string, unknown>) =>
@@ -376,5 +376,112 @@ describe('corpMining', () => {
   it('is unreadable without access', () => {
     const view = corpMining(miningFeed({ readable: false }), ctx());
     expect(view.emptyMessage).toBe('overview.board.corpUnreadable');
+  });
+});
+
+describe('corpMining per-size charts', () => {
+  const prices = (over: Partial<CorpMiningPricesFeed> = {}) =>
+    ok<CorpMiningPricesFeed>({
+      readable: true,
+      needsReauth: false,
+      fetchedAt: new Date(NOW),
+      fromCache: false,
+      unitPrices: new Map([
+        [10, 100],
+        [11, 2000],
+      ]),
+      hub: 'Amarr',
+      failed: false,
+      ...over,
+    });
+  const priced = (
+    over: Partial<CorpMiningFeed> = {},
+    pricing: Feeds['corpMiningPrices'] = prices()
+  ): Feeds => ({
+    ...miningFeed({
+      rows: [row(1, 10, 1, 100), row(2, 10, 2, 50), row(2, 11, 2, 10), row(1, 12, 0, 5)],
+      typeNames: new Map([
+        [10, 'Zeolites'],
+        [11, 'Sylvite'],
+        [12, 'Mystery'],
+      ]),
+      minerNames: new Map([
+        [1, 'Ann'],
+        [2, 'Bea'],
+      ]),
+      ...over,
+    }),
+    corpMiningPrices: pricing,
+  });
+
+  it('draws ISK mined per day at Small, oldest first, saying where it is priced', () => {
+    const small = corpMining(priced(), ctx(7)).charts?.S;
+    if (small?.kind !== 'area') throw new Error('area');
+    expect(small.values).toEqual([0, 0, 0, 0, 25000, 10000, 0]);
+    expect(small.note).toContain('overview.widgets.corpMining.chart.priced{"hub":"Amarr"}');
+    expect(small.note).toContain('overview.widgets.corpMining.chart.unpriced{"count":1}');
+  });
+
+  it('draws ore share bars at Medium and a one-tone ISK treemap at Large and Full', () => {
+    const view = corpMining(priced(), ctx(7));
+    const medium = view.charts?.M;
+    if (medium?.kind !== 'hbars') throw new Error('hbars');
+    expect(medium.rows.map((r) => [r.label, r.text])).toEqual([
+      ['Sylvite', '57%'],
+      ['Zeolites', '43%'],
+    ]);
+    const large = view.charts?.L;
+    if (large?.kind !== 'treemap') throw new Error('treemap');
+    expect(large.items.map((tile) => [tile.label, tile.color])).toEqual([
+      ['Sylvite', 's3'],
+      ['Zeolites', 's3'],
+    ]);
+    expect(view.charts?.F).toBe(large);
+  });
+
+  it('adds a top-miner column to the Full Table with two or more miners, not at Large', () => {
+    const view = corpMining(priced(), ctx(7));
+    expect(view.besideTables?.L?.columns.map((c) => c.key)).toEqual([
+      'ore',
+      'share',
+      'units',
+      'perUnit',
+    ]);
+    expect(view.besideTables?.F?.columns.map((c) => c.key)).toEqual([
+      'ore',
+      'share',
+      'units',
+      'miner',
+      'perUnit',
+    ]);
+    expect(view.besideTables?.F?.rows[1]?.cells[3]).toBe(
+      'overview.widgets.miningYield.topMiner{"name":"Ann","pct":67}'
+    );
+  });
+
+  it('names no top miner with one miner', () => {
+    const view = corpMining(priced({ rows: [row(1, 10, 1, 100), row(1, 11, 2, 10)] }), ctx(7));
+    expect(view.besideTables?.F?.columns.map((c) => c.key)).not.toContain('miner');
+  });
+
+  it('draws the units headline and Table while prices load, then the ISK charts', () => {
+    const loading = corpMining(priced({}, { loading: true, error: false, data: null }), ctx(7));
+    expect(loading.number.value).toBe('165');
+    expect(loading.table?.rows).toHaveLength(2);
+    expect(loading.charts).toBeUndefined();
+    expect(loading.chart?.kind).toBe('hbars');
+  });
+
+  it('tells a failed price read from no prices', () => {
+    const failed = corpMining(priced({}, prices({ unitPrices: null, failed: true })), ctx(7));
+    expect(failed.charts).toBeUndefined();
+    expect(failed.chart?.note).toContain('overview.widgets.corpMining.chart.pricesFailed');
+    const none = corpMining(priced({}, prices({ unitPrices: null })), ctx(7));
+    expect(none.chart?.note).not.toContain('pricesFailed');
+  });
+
+  it('draws no per-size charts without prices or with nothing mined', () => {
+    expect(corpMining(priced({}, prices({ unitPrices: null })), ctx(7)).charts).toBeUndefined();
+    expect(corpMining(priced({ rows: [] }), ctx(7)).charts).toBeUndefined();
   });
 });

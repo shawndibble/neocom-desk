@@ -102,7 +102,10 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
   const at = (ms: number) => axisPercent(ms, model.axis);
   const rows = rowsOf(model);
   const grouped = model.lanes.some(
-    (lane) => (lane.tracks?.length ?? 0) > 0 || lane.label.length > LONG_LANE_LABEL
+    (lane) =>
+      (lane.tracks?.length ?? 0) > 0 ||
+      lane.label.length > LONG_LANE_LABEL ||
+      (lane.detail?.length ?? 0) > LONG_LANE_LABEL
   );
   return (
     <div
@@ -201,9 +204,9 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
         >
           {model.nowLabel}
         </span>
-        {model.bands.length > 0 && (
+        {(model.bands.length > 0 || model.bandsHidden) && (
           <span className="absolute right-0 flex items-center gap-1">
-            <i className="block h-2 w-3 bg-line-bright/20" />
+            {model.bands.length > 0 && <i className="block h-2 w-3 bg-line-bright/20" />}
             {model.bandLabel}
           </span>
         )}

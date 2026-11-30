@@ -44,6 +44,17 @@ describe('buildCharacterBoard', () => {
     expect(plain).not.toHaveProperty('detailId');
   });
 
+  it('carries the range a clock covers, and still orders by the deadline it counts to', () => {
+    const range = { startMs: at(HOUR_MS), endMs: at(50 * HOUR_MS) };
+    const board = build({
+      sharedMoonPops: [clock({ id: 'p', deadlineMs: at(HOUR_MS), range })],
+      industryJobs: [clock({ id: 'j', deadlineMs: at(2 * HOUR_MS) })],
+    });
+    expect(board.map((item) => item.sourceId)).toEqual(['p', 'j']);
+    expect(board[0]).toMatchObject({ deadlineMs: at(HOUR_MS), range });
+    expect(board[1]).not.toHaveProperty('range');
+  });
+
   it('merges every source into one deadline-ordered list', () => {
     const board = build({
       calendarEvents: [event({ id: 'e', deadlineMs: at(5 * HOUR_MS) })],

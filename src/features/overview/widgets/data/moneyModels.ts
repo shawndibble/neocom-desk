@@ -18,7 +18,7 @@ import { backwardBucketSums } from './chartSeries';
 import { rollingTitles, signTone } from './chartTips';
 import type { NetWorthCharacter } from './kindLoaders';
 import { STOCK_PATH, UNKNOWN } from './builderKit';
-import { fractionBar, shareCell, signedCell } from './cellKit';
+import { shareCell, signedCell } from './cellKit';
 import type { NumberSecondary, TableCell, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 
@@ -146,7 +146,7 @@ export function flowBars(
   };
 }
 
-function directionCell(text: string, value: number, tone: 'good' | 'bad'): TableCell {
+export function directionCell(text: string, value: number, tone: 'good' | 'bad'): TableCell {
   return value > 0 ? { text, tone } : text;
 }
 
@@ -304,7 +304,7 @@ export function netWorthTable(
   };
 }
 
-const marketName = (name: string): string => name.split(' - ')[0] ?? name;
+export const marketName = (name: string): string => name.split(' - ')[0] ?? name;
 
 function worstFirst(markets: readonly StockBoardMarket[]): StockBoardMarket[] {
   return [...markets].sort(
@@ -467,12 +467,7 @@ export function lpTable(
   entries: readonly { corporationId: number; name: string | null; points: number }[]
 ): TableModel {
   const total = entries.reduce((sum, entry) => sum + entry.points, 0);
-  const shareOf = (points: number): TableCell => {
-    const bar = fractionBar(Math.max(0, points), total);
-    if (bar === undefined) return '0%';
-    const pct = Math.round(bar * 100);
-    return { text: pct === 0 && points > 0 ? '<1%' : `${pct}%`, bar };
-  };
+  const shareOf = (points: number): TableCell => shareCell(points, total);
   return {
     columns: [
       { key: 'corporation', label: t(`${W}.lp.col.corporation`), priority: 0 },

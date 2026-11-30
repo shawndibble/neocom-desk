@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { KindView, ListRow, TableColumn } from './data/types';
 import {
+  besideTable,
   columnSize,
   fitColumns,
   rowsToTable,
@@ -174,5 +175,35 @@ describe('fitColumns', () => {
   it('stops at the first column that does not fit, never skipping to a smaller one', () => {
     const cols = [wide('a', 100), wide('b', 300, 1), wide('c', 50, 2)];
     expect(keys(fitColumns(cols, 200))).toEqual(['a']);
+  });
+});
+
+describe('besideTable', () => {
+  const table = {
+    columns: [col('name', 0), col('gap', 1), col('now', 2), col('target', 3)],
+    rows: [
+      { key: 'a', cells: ['Tritanium', '+4%', '5.1', '5.0'], sort: ['Tritanium', 4, 5.1, 5] },
+      { key: 'b', cells: ['Pyerite', '-2%', '9.9', '10'], to: '/market' },
+    ],
+    footer: 'note',
+  };
+
+  it('drops the columns the chart already prints, cells and sort keys with them', () => {
+    const beside = besideTable(table, { omit: ['gap'] });
+    expect(beside.columns.map((c) => c.key)).toEqual(['name', 'now', 'target']);
+    expect(beside.rows[0]).toMatchObject({
+      cells: ['Tritanium', '5.1', '5.0'],
+      sort: ['Tritanium', 5.1, 5],
+    });
+    expect(beside.rows[1]).toMatchObject({ cells: ['Pyerite', '9.9', '10'], to: '/market' });
+    expect(beside.footer).toBe('note');
+    expect(visibleColumns(beside.columns, 'S').map((c) => c.key)).toEqual(['name', 'now']);
+  });
+
+  it('never drops the name column and can fit to width', () => {
+    const beside = besideTable(table, { omit: ['name', 'now'], fitWidth: true });
+    expect(beside.columns.map((c) => c.key)).toEqual(['name', 'gap', 'target']);
+    expect(beside.fitWidth).toBe(true);
+    expect(table.columns).toHaveLength(4);
   });
 });

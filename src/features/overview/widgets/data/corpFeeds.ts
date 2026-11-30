@@ -1,3 +1,4 @@
+import type { KillmailEntry, KillmailNames } from './killmailFeed';
 import type { CorpLoginHistory } from '@/engine/corp/loginHistory';
 import type {
   Contract,
@@ -12,6 +13,7 @@ import type { ObservedRow } from '@/engine/corpTaxBook/types';
 import type { RoleAuditData } from '@/features/corp/roleAudit';
 import type { WalletDivision } from '@/features/corp/divisions';
 import type { CorpAssetsSummary } from './corpAssetsSummary';
+import type { NamedAssetLocation } from './assetLocationNames';
 import type { PilotStats, ZkillFailureReason } from '@/lib/zkillboard';
 import type { SrpClaim } from '@/features/corp/srpClaimTypes';
 import type { CorpLabel } from '@/features/corp/corpTicker';
@@ -36,6 +38,8 @@ export interface CorpJournalLine {
   atMs: number;
   amount: number;
   refType: string;
+  id?: number;
+  balance?: number;
 }
 
 export interface CorpWalletFeed extends CorpFeedBase {
@@ -60,6 +64,7 @@ export interface CorpAssetsFeed extends CorpFeedBase {
   corporationId: number | null;
   summary: CorpAssetsSummary | null;
   truncated: boolean;
+  locations?: NamedAssetLocation[];
 }
 
 export interface CorpRoleAuditFeed extends CorpFeedBase {
@@ -81,6 +86,12 @@ export interface CorpMiningFeed extends CorpFeedBase {
   truncated: boolean;
   typeNames: ReadonlyMap<number, string>;
   minerNames: ReadonlyMap<number, string>;
+}
+
+export interface CorpMiningPricesFeed extends CorpFeedBase {
+  unitPrices: ReadonlyMap<number, number> | null;
+  hub: string | null;
+  failed: boolean;
 }
 
 export interface CorpStarbaseRow {
@@ -113,9 +124,20 @@ export interface CorpOrdersFeed extends CorpFeedBase {
   issuerNames: ReadonlyMap<number, string>;
 }
 
+export interface CorpKillmails extends KillmailNames {
+  entries: KillmailEntry[];
+  reachesBackTo: number | null;
+}
+
 export interface CorpKillsFeed extends CorpFeedBase {
   corporationId: number | null;
   stats: PilotStats | null;
+  failed: ZkillFailureReason | null;
+}
+
+export interface CorpKillmailsFeed extends CorpFeedBase {
+  corporationId: number | null;
+  killmails: CorpKillmails | null;
   failed: ZkillFailureReason | null;
 }
 
@@ -187,8 +209,13 @@ export async function loadCorpJobsAllFeed(): Promise<CorpAllFeed<CorpJobsFeed>> 
 }
 
 export async function loadCorpKillsAllFeed(): Promise<CorpAllFeed<CorpKillsFeed>> {
-  const { loadCorpKillsAll } = await import('./corpFeedLoaders');
+  const { loadCorpKillsAll } = await import('./corpKillsLoaders');
   return loadCorpKillsAll();
+}
+
+export async function loadCorpKillmailsAllFeed(): Promise<CorpAllFeed<CorpKillmailsFeed>> {
+  const { loadCorpKillmailsAll } = await import('./corpKillsLoaders');
+  return loadCorpKillmailsAll();
 }
 
 export async function loadCorpAssetsAllFeed(): Promise<CorpAllFeed<CorpAssetsFeed>> {
@@ -236,6 +263,11 @@ export async function loadCorpMiningFeed(characterId: number): Promise<CorpMinin
   return loadCorpMining(characterId);
 }
 
+export async function loadCorpMiningPricesFeed(characterId: number): Promise<CorpMiningPricesFeed> {
+  const { loadCorpMiningPrices } = await import('./corpMiningPrices');
+  return loadCorpMiningPrices(characterId);
+}
+
 export async function loadCorpStarbasesFeed(characterId: number): Promise<CorpStarbasesFeed> {
   const { loadCorpStarbases } = await import('./corpFeedLoaders');
   return loadCorpStarbases(characterId);
@@ -252,8 +284,13 @@ export async function loadCorpOrdersFeed(characterId: number): Promise<CorpOrder
 }
 
 export async function loadCorpKillsFeed(characterId: number): Promise<CorpKillsFeed> {
-  const { loadCorpKills } = await import('./corpFeedLoaders');
+  const { loadCorpKills } = await import('./corpKillsLoaders');
   return loadCorpKills(characterId);
+}
+
+export async function loadCorpKillmailsFeed(characterId: number): Promise<CorpKillmailsFeed> {
+  const { loadCorpKillmails } = await import('./corpKillsLoaders');
+  return loadCorpKillmails(characterId);
 }
 
 export async function loadCorpSrpFeed(characterId: number): Promise<CorpSrpFeed> {

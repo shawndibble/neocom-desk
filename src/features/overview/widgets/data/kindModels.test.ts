@@ -1,9 +1,17 @@
 import { DAY_MS, HOUR_MS } from '@/lib/age';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { summarizeSurvey } from '@/engine/survey/series';
 import { formatDuration } from '@/lib/duration';
 import { resolveWidget } from '../state';
-import { buildView, endpointsOf, feedsFor, feedsOf, kindSumsAcrossCharacters } from './models';
+import {
+  buildView,
+  endpointsOf,
+  feedsFor,
+  feedsOf,
+  kindSumsAcrossCharacters,
+  allKindIds,
+  ensureBuilders,
+} from './models';
 import { scopePresentation } from '../scope';
 import { humanizeRefType } from './kindModels';
 import { killWhen } from './killsCharts';
@@ -21,6 +29,8 @@ import type {
   TradingProfitWidgetData,
 } from './kindLoaders';
 import type { BuildContext, FeedState, Feeds } from './types';
+
+beforeAll(() => ensureBuilders(allKindIds()));
 
 const NOW = Date.parse('2026-10-11T12:00:00Z');
 
@@ -198,13 +208,20 @@ describe('wallet charts per size', () => {
     entry(9, 29.5 * DAY_MS, 7, 'some_new_ref_type'),
   ];
 
-  it('draws balance at S, net bars at M, a waterfall at L and the calendar at Full', () => {
+  it('draws balance at S, net bars at M, a waterfall at L and the calendar beside the waterfall at Full', () => {
     const view = buildView('wallet', feeds(month), ctx({ range: 30 }));
     expect(view.chart?.kind).toBe('area');
     expect(view.charts?.S).toBeUndefined();
     expect(view.charts?.M?.kind).toBe('bars');
     expect(view.charts?.L?.kind).toBe('waterfall');
-    expect(view.charts?.F?.kind).toBe('calendar');
+    const full = view.charts?.F;
+    if (full?.kind !== 'pair') throw new Error('pair');
+    expect([full.first.kind, full.second.kind]).toEqual(['calendar', 'waterfall']);
+    expect(full.summary).toBe(`${full.first.summary} ${full.second.summary}`);
+    const flow = view.belowTables?.F;
+    expect(flow?.columns.map((c) => c.key)).toEqual(['group', 'share', 'perDay', 'entries']);
+    expect(flow?.rows.map((r) => r.key)).not.toContain('start');
+    expect(view.besideTables?.L).toBe(flow);
   });
 
   it("bridges zero to the net by each group's income and spending, at most four steps at L", () => {
@@ -244,12 +261,16 @@ describe('wallet charts per size', () => {
       'skills.out',
     ]);
     expect(buildView('wallet', feeds(month), ctx({ range: 7 })).charts?.F?.kind).toBe('waterfall');
+    expect(
+      buildView('wallet', feeds(short), { ...ctx({ range: 30 }), show: 'flow' }).charts?.F?.kind
+    ).toBe('waterfall');
   });
 
   it('colours each day of the calendar by its net, spanning the covered days only', () => {
     const view = buildView('wallet', feeds(month), ctx({ range: 90 }));
-    const full = view.charts?.F;
-    if (full?.kind !== 'calendar') throw new Error('calendar');
+    const pair = view.charts?.F;
+    if (pair?.kind !== 'pair' || pair.first.kind !== 'calendar') throw new Error('calendar');
+    const full = pair.first;
     expect(full.days).toHaveLength(30);
     expect(full.scale.kind).toBe('diverging');
     expect(full.days.at(-1)?.value).toBe(400);
@@ -264,7 +285,9 @@ describe('wallet charts per size', () => {
     expect(view.chart?.kind).toBe('bars');
     expect(view.charts?.M).toBeUndefined();
     expect(view.charts?.L?.kind).toBe('waterfall');
-    expect(view.charts?.F?.kind).toBe('calendar');
+    expect(view.charts?.F?.kind).toBe('pair');
+    expect(view.belowTables?.F).toBe(view.table);
+    expect(view.besideTables?.L).toBe(view.table);
   });
 
   it('draws no ladder without a journal, and no waterfall when nothing moved', () => {
@@ -544,7 +567,7 @@ describe('netWorth', () => {
     expect(full.items.map((tile) => [tile.label, tile.value, tile.color])).toEqual([
       ['Jita IV - Moon 4', 6000, 's1'],
       ['assets.structureLabel{"id":7}', 2000, 's1'],
-      ['overview.widgets.netWorth.chart.elsewhere', 1000, 's1'],
+      ['overview.widgets.chart.places.elsewhere', 1000, 's1'],
     ]);
     expect(view.charts?.L).toBeUndefined();
     const table = view.tables?.F;
@@ -552,8 +575,45 @@ describe('netWorth', () => {
     expect(table?.rows.map((r) => [r.cells[0], r.cells[2]])).toEqual([
       ['Jita IV - Moon 4', { text: '67%', bar: 6000 / 9000 }],
       ['assets.structureLabel{"id":7}', { text: '22%', bar: 2000 / 9000 }],
-      ['overview.widgets.netWorth.chart.elsewhere', { text: '11%', bar: 1000 / 9000 }],
+      ['overview.widgets.chart.places.elsewhere', { text: '11%', bar: 1000 / 9000 }],
     ]);
+  });
+
+  it('draws the stacked area beside the station treemap at Full when there is a history, the Table below', () => {
+    const history = [
+      {
+        day: '2026-10-09',
+        layers: { isk: 500, assets: 8000, escrow: 0, sellOrders: 1500, contracts: 0 },
+      },
+      {
+        day: '2026-10-10',
+        layers: { isk: 1000, assets: 9000, escrow: 0, sellOrders: 2000, contracts: 0 },
+      },
+    ];
+    const view = buildView(
+      'netWorth',
+      {
+        netWorth: ok({
+          characters: [{ ...placed(91, [station(JITA, 9000, 'Jita IV - Moon 4')]), history }],
+        }),
+      },
+      ctx()
+    );
+    const full = view.charts?.F;
+    if (full?.kind !== 'pair') throw new Error('pair');
+    expect(full.first).toBe(view.chart);
+    expect(full.second.kind).toBe('treemap');
+    expect(full.second.note).not.toContain('historyAtLarge');
+    expect(view.belowTables?.F?.columns.map((c) => c.key)).toEqual(['station', 'value', 'share']);
+    const unsplit = buildView(
+      'netWorth',
+      { netWorth: ok({ characters: [{ ...char(91), history }] }) },
+      ctx()
+    );
+    expect(unsplit.charts?.F).toBeUndefined();
+    expect(unsplit.chart?.kind).toBe('stackedArea');
+    expect(unsplit.belowTables).toBeUndefined();
+    expect(unsplit.besideTables?.F).toBe(unsplit.table);
   });
 
   it('sums every Character by station on All characters, and folds past seven tiles', () => {
@@ -891,6 +951,11 @@ describe('lp', () => {
     ]);
     if (view.chart?.kind !== 'hbars') throw new Error('hbars');
     expect(view.chart.rows.map((r) => r.share)).toEqual([1, 0.5]);
+    expect(view.chart.rows.map((r) => [r.text, r.cells, r.to])).toEqual([
+      ['800', ['67%'], '/wallet/lp-store/1'],
+      ['400', ['33%'], '/wallet/lp-store/2'],
+    ]);
+    expect(view.besideTables).toBeUndefined();
   });
 
   it('is empty with no balances and needs the grant when it lapsed', () => {
@@ -1799,7 +1864,7 @@ describe('kills', () => {
     );
     expect(view.table?.rows).toHaveLength(25);
     expect(view.tables).toBeUndefined();
-    const ships = view.chartTables?.F;
+    const ships = view.belowTables?.F;
     expect(ships?.rows.map((row) => row.cells)).toEqual([
       [
         'Rifter',
@@ -1812,7 +1877,7 @@ describe('kills', () => {
     ]);
     expect(ships?.footer).toContain('"count":1');
     expect(ships?.footer).not.toContain('unvalued');
-    expect(view.chartTables?.L).toBeUndefined();
+    expect(view.belowTables?.L).toBeUndefined();
     const full = view.charts?.F;
     if (full?.kind !== 'punchcard') throw new Error('punchcard');
     expect(full.note).not.toContain('counted');
@@ -1835,7 +1900,7 @@ describe('kills', () => {
       },
       ctx({ range: 7 })
     );
-    expect(view.chartTables?.F?.footer).toBe('overview.widgets.kills.ships.unvalued{"count":2}');
+    expect(view.belowTables?.F?.footer).toBe('overview.widgets.kills.ships.unvalued{"count":2}');
   });
 
   it('counts the header Character’s kills and losses in the range, with the split beneath', () => {

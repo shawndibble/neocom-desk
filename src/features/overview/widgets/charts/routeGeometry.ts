@@ -1,13 +1,22 @@
 import { securityBand } from '@/engine/securityStatus';
 import { chartLabelWidthPx } from '@/lib/chartLabelFit';
 import { scalePx } from '@/lib/fontScale';
-import type { RouteLabels, RouteSystem } from './types';
+import type { RouteChartModel, RouteLabels, RouteSystem } from './types';
 
 const LABEL_GAP_PX = 6;
 const WIDE_PITCH_PX = 8;
 const MIN_PIP_PX = 2;
-export const UPRIGHT_FOOTPRINT_PX = 14;
-const UPRIGHT_GAP_PX = 2;
+export const ANGLE_DEG = 50;
+export const ANGLED_FOOTPRINT_PX = 20;
+const ANGLED_GAP_PX = 2;
+export const ANGLED_MAX_PX = 120;
+export const ANGLED_TOP_PX = 6;
+const XS_LINE_PX = 16;
+const ANGLED_DROP_PX = 12;
+const ANGLE_RAD = (ANGLE_DEG * Math.PI) / 180;
+export const XS_OVER_LABEL = 12 / 11;
+
+const xsLabelWidthPx = (name: string) => chartLabelWidthPx(name) * XS_OVER_LABEL;
 
 export interface PipLayout {
   pitchPx: number;
@@ -22,7 +31,7 @@ export interface PlacedLabel {
 }
 
 export interface RouteLabelLayout {
-  orientation: 'across' | 'upright';
+  orientation: 'across' | 'angled';
   labels: PlacedLabel[];
 }
 
@@ -90,7 +99,7 @@ function acrossBox(systems: readonly RouteSystem[], widthPx: number, layout: Pip
   const last = systems.length - 1;
   const endCap = last > 0 ? widthPx / 2 - scalePx(LABEL_GAP_PX) / 2 : widthPx;
   return (index: number): PlacedLabel => {
-    const natural = chartLabelWidthPx(systems[index]?.name ?? '');
+    const natural = xsLabelWidthPx(systems[index]?.name ?? '');
     if (index === 0) return { index, leftPx: 0, widthPx: Math.min(natural, endCap) };
     if (index === last) {
       const width = Math.min(natural, endCap);
@@ -105,8 +114,8 @@ function acrossBox(systems: readonly RouteSystem[], widthPx: number, layout: Pip
   };
 }
 
-function uprightBox(widthPx: number, layout: PipLayout) {
-  const footprint = scalePx(UPRIGHT_FOOTPRINT_PX);
+function angledBox(widthPx: number, layout: PipLayout) {
+  const footprint = scalePx(ANGLED_FOOTPRINT_PX);
   return (index: number): PlacedLabel => ({
     index,
     leftPx: clampLeft(pipCenterPx(index, layout) - footprint / 2, footprint, widthPx),
@@ -127,7 +136,41 @@ export function routeLabels(
     return { orientation: 'across', labels: across };
   }
   return {
-    orientation: 'upright',
-    labels: placeGreedy(order, uprightBox(widthPx, layout), scalePx(UPRIGHT_GAP_PX)),
+    orientation: 'angled',
+    labels: placeGreedy(order, angledBox(widthPx, layout), scalePx(ANGLED_GAP_PX)),
   };
+}
+
+export interface RouteChartLayout extends RouteLabelLayout {
+  widthPx: number;
+  reservePx: number;
+  heightPx: number;
+}
+
+function angledReachPx(systems: readonly RouteSystem[], labels: readonly PlacedLabel[]): number {
+  const widest = Math.max(
+    0,
+    ...labels.map((label) => xsLabelWidthPx(systems[label.index]?.name ?? ''))
+  );
+  return Math.min(scalePx(ANGLED_MAX_PX), widest);
+}
+
+export function routeChartLayout(
+  { systems, labels: mode }: Pick<RouteChartModel, 'systems' | 'labels'>,
+  outerPx: number
+): RouteChartLayout {
+  const first = routeLabels(systems, mode, outerPx);
+  const across = scalePx(XS_LINE_PX);
+  if (first.orientation === 'across') {
+    return { ...first, widthPx: outerPx, reservePx: 0, heightPx: across };
+  }
+  const reservePx = angledReachPx(systems, first.labels) * Math.cos(ANGLE_RAD);
+  const widthPx = Math.max(1, outerPx - reservePx);
+  const placed = routeLabels(systems, mode, widthPx);
+  const heightPx =
+    placed.orientation === 'angled'
+      ? angledReachPx(systems, placed.labels) * Math.sin(ANGLE_RAD) +
+        scalePx(ANGLED_TOP_PX + ANGLED_DROP_PX)
+      : across;
+  return { ...placed, widthPx, reservePx, heightPx };
 }

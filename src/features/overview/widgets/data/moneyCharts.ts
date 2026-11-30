@@ -10,15 +10,20 @@ import type {
   WaterfallChartModel,
   WaterfallStep,
 } from '../charts/types';
+import { pairOf } from '../charts/pair';
 import { waterfallBaseline } from '../charts/waterfallGeometry';
 import type { WidgetSize } from '../kinds';
 import { calendarFrame } from './calendarFrame';
 import { journalCoverageDays, withinRange } from './chartSeries';
 import { dayTitle } from './chartTips';
-import { foldTail, sizeLadder } from './builderKit';
+import { foldTail, sizeLadder, UNKNOWN } from './builderKit';
+import { besideTable } from '../tableModel';
+import { DAY_MS } from '@/lib/age';
+import { formatNumber } from '@/lib/numberLocale';
 import { flowBars, flowRowsTable } from './moneyModels';
+import { shareText } from './cellKit';
 import { signedCell } from './cellKit';
-import type { TableCell, TableModel, TableRowModel } from './types';
+import type { KindView, TableCell, TableModel, TableRowModel } from './types';
 
 const G = 'overview.widgets.wallet.chart';
 const C = 'overview.widgets.chart';
@@ -54,6 +59,7 @@ const BY_REF: Readonly<Record<string, RefGroup>> = {
   market_provider_tax: 'fees',
   contract_brokers_fee: 'fees',
   contract_sales_tax: 'fees',
+  office_rental_fee: 'fees',
   industry_job_tax: 'industry',
   reprocessing_tax: 'industry',
   manufacturing: 'industry',
@@ -221,7 +227,7 @@ export function groupTable(window: FlowWindow, bridge: BalanceBridge | null = nu
     t,
     { key: 'group', label: t(`${G}.col.group`) },
     groupFlows(entries)
-      .sort((a, b) => b.income + b.expense - (a.income + a.expense))
+      .sort(byMoved)
       .map((flow) => ({ ...flow, key: flow.group, label: t(`${G}.group.${flow.group}`) }))
   );
   if (!bridge || table.rows.length === 0) return table;
@@ -250,6 +256,67 @@ export function groupTable(window: FlowWindow, bridge: BalanceBridge | null = nu
       balanceRow('now', t(`${G}.nowRow`), bridge.end),
     ],
   };
+}
+
+const byMoved = (a: GroupFlow, b: GroupFlow) => b.income + b.expense - (a.income + a.expense);
+
+function groupFlowTable(window: FlowWindow): TableModel {
+  const { t, entries, all, now, range } = window;
+  const before =
+    journalCoverageDays(all, now) >= range * 2
+      ? new Map(
+          groupFlows(withinRange(all, now - range * DAY_MS, range)).map((flow) => [
+            flow.group,
+            flow.net,
+          ])
+        )
+      : null;
+  const counts = new Map<RefGroup, number>();
+  for (const entry of entries) {
+    if ((entry.amount ?? 0) === 0) continue;
+    const group = refGroup(journalRefKey(entry));
+    counts.set(group, (counts.get(group) ?? 0) + 1);
+  }
+  const changeCell = (flow: GroupFlow): TableCell => {
+    if (before === null) return UNKNOWN;
+    const change = flow.net - (before.get(flow.group) ?? 0);
+    return signedCell(formatIskCompactSigned(change), change);
+  };
+  const flows = groupFlows(entries).sort(byMoved);
+  const moved = flows.reduce((sum, flow) => sum + flow.income + flow.expense, 0);
+  const perDay = (flow: GroupFlow): TableCell => {
+    const daily = flow.net / Math.max(1, range);
+    return signedCell(formatIskCompactSigned(daily), daily);
+  };
+  const table: TableModel = {
+    columns: [
+      { key: 'group', label: t(`${G}.col.group`), priority: 0 },
+      { key: 'share', label: t(`${G}.col.shareMoved`), align: 'end', priority: 1 },
+      { key: 'perDay', label: t(`${G}.col.perDay`), align: 'end', priority: 2 },
+      { key: 'vsPrevious', label: t(`${G}.col.vsPrevious`), align: 'end', priority: 3 },
+      { key: 'entries', label: t(`${G}.col.entries`), align: 'end', priority: 4 },
+    ],
+    rows: flows.map((flow) => ({
+      key: flow.group,
+      cells: [
+        t(`${G}.group.${flow.group}`),
+        shareText(flow.income + flow.expense, moved),
+        perDay(flow),
+        changeCell(flow),
+        formatNumber(counts.get(flow.group) ?? 0),
+      ],
+    })),
+    fitWidth: true,
+  };
+  return before === null ? besideTable(table, { omit: ['vsPrevious'] }) : table;
+}
+
+export function groupFlowTables(
+  window: FlowWindow
+): Pick<KindView, 'besideTables' | 'belowTables'> {
+  const table = groupFlowTable(window);
+  if (table.rows.length === 0) return {};
+  return { besideTables: { L: table, F: table }, belowTables: { F: table } };
 }
 
 const stepList = (steps: readonly WaterfallStep[]) =>
@@ -361,7 +428,9 @@ export function flowLadder(
   bridge: BalanceBridge | null = null
 ): Partial<Record<WidgetSize, ChartModel>> {
   const large = walletWaterfall(window, WATERFALL_STEPS.L, bridge);
-  const full = walletCalendar(window) ?? walletWaterfall(window, WATERFALL_STEPS.F, bridge);
+  const calendar = walletCalendar(window);
+  const waterfall = walletWaterfall(window, WATERFALL_STEPS.F, bridge);
+  const full = calendar && waterfall ? pairOf(calendar, waterfall) : (calendar ?? waterfall);
   return sizeLadder({ L: large, F: full }) ?? {};
 }
 

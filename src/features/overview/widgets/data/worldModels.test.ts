@@ -1,12 +1,21 @@
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/lib/age';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { BoardStructureSource } from '@/engine/corp/board';
 import { visibleColumns } from '../tableModel';
-import { buildView, feedsFor, feedsOf, kindHasAllFeeds } from './models';
+import {
+  buildView,
+  feedsFor,
+  feedsOf,
+  kindHasAllFeeds,
+  allKindIds,
+  ensureBuilders,
+} from './models';
 import { elapsedShare } from './industryModels';
 import { FUEL_BAR_HORIZON_MS } from './structureModels';
 import { shortStructureName } from '@/features/corp/structures/structureRows';
 import type { BuildContext, FeedState, Feeds, KindView, TableCell } from './types';
+
+beforeAll(() => ensureBuilders(allKindIds()));
 
 const NOW = Date.parse('2026-10-11T12:00:00Z');
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -715,8 +724,33 @@ describe('miningYield (world)', () => {
       },
       ctx({ range: 7 })
     );
-    expect(withUnits.table!.columns.map((c) => c.key)).toEqual(['ore', 'isk', 'share', 'units']);
+    expect(withUnits.table!.columns.map((c) => c.key)).toEqual([
+      'ore',
+      'isk',
+      'share',
+      'units',
+      'perUnit',
+    ]);
     expect(text(withUnits.table!.rows[0]!.cells[2])).toBe('75%');
+    expect(text(withUnits.table!.rows[0]!.cells[4])).toBe('0.05');
+  });
+
+  it('puts share, units and ISK/unit beside the ore treemap, never the ISK it draws', () => {
+    const view = buildView(
+      'miningYield',
+      {
+        miningYield: data([
+          { typeId: 1, isk: 600, units: 12000 },
+          { typeId: 2, isk: 200, units: 3000 },
+        ]),
+      },
+      ctx({ range: 7 })
+    );
+    expect(view.charts?.L?.kind).toBe('treemap');
+    const beside = view.besideTables?.L;
+    expect(beside?.columns.map((c) => c.key)).toEqual(['ore', 'share', 'units', 'perUnit']);
+    expect(beside?.fitWidth).toBe(true);
+    expect(view.besideTables?.F).toBe(beside);
   });
 
   it('links an empty yield to the Mining page', () => {

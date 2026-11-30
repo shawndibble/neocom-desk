@@ -13,6 +13,7 @@ import type {
   Feeds,
   KindView,
   NumberModel,
+  TableModel,
 } from './types';
 import type { Translate } from '@/lib/translate';
 import { corpCell } from './cellKit';
@@ -96,14 +97,23 @@ export interface SettingsReads {
   endpoints: readonly EsiEndpointId[];
 }
 
+export interface ChartFeeds {
+  feeds: readonly FeedId[];
+  allFeeds?: readonly FeedId[];
+  sizes: readonly WidgetSize[];
+}
+
 export interface KindDef {
   feeds: readonly FeedId[];
   scope: KindScope;
   allFeeds?: readonly FeedId[];
+  chartFeeds?: ChartFeeds;
   build: Builder;
   loadBuild?: () => Promise<Builder>;
   bySettings?: (settings: SettingsContext) => SettingsReads;
 }
+
+export type KindShape = Omit<KindDef, 'build' | 'loadBuild'>;
 
 export function detailToneOf(severity: DeadlineSeverity): DetailTone {
   if (severity === 'critical') return 'danger';
@@ -127,7 +137,32 @@ export function acrossCorporations(view: KindView, data: CorpFeedBase, t: Transl
     return id === undefined ? undefined : labels.get(id);
   };
   const label = t('overview.board.corporation');
-  const { table } = flagged;
+  const withCorp = (table: TableModel): TableModel => ({
+    ...table,
+    columns: [
+      ...table.columns.slice(0, 1),
+      { key: 'corp', label, priority: 1, sortable: table.columns[0]?.sortable },
+      ...table.columns.slice(1),
+    ],
+    rows: table.rows.map((row) => {
+      const corp = corpOf(row.key);
+      return {
+        ...row,
+        cells: [...row.cells.slice(0, 1), corp ? corpCell(corp) : UNKNOWN, ...row.cells.slice(1)],
+        ...(row.sort && {
+          sort: [...row.sort.slice(0, 1), corp?.ticker, ...row.sort.slice(1)],
+        }),
+        ...(row.detail &&
+          corp && {
+            detail: {
+              ...row.detail,
+              facts: [{ label, value: corp.name }, ...row.detail.facts],
+            },
+          }),
+      };
+    }),
+  });
+  const { table, besideTables, belowTables } = flagged;
   return {
     ...flagged,
     rows: flagged.rows.map((row) => {
@@ -135,39 +170,24 @@ export function acrossCorporations(view: KindView, data: CorpFeedBase, t: Transl
       if (!corp) return row;
       return { ...row, detail: row.detail ? `${row.detail} · ${corp.ticker}` : corp.ticker };
     }),
-    ...(table && {
-      table: {
-        ...table,
-        columns: [
-          ...table.columns.slice(0, 1),
-          { key: 'corp', label, priority: 1, sortable: table.columns[0]?.sortable },
-          ...table.columns.slice(1),
-        ],
-        rows: table.rows.map((row) => {
-          const corp = corpOf(row.key);
-          return {
-            ...row,
-            cells: [
-              ...row.cells.slice(0, 1),
-              corp ? corpCell(corp) : UNKNOWN,
-              ...row.cells.slice(1),
-            ],
-            ...(row.sort && {
-              sort: [...row.sort.slice(0, 1), corp?.ticker, ...row.sort.slice(1)],
-            }),
-            ...(row.detail &&
-              corp && {
-                detail: {
-                  ...row.detail,
-                  facts: [{ label, value: corp.name }, ...row.detail.facts],
-                },
-              }),
-          };
-        }),
-      },
-    }),
+    ...(table && { table: withCorp(table) }),
+    ...(besideTables && { besideTables: eachTable(besideTables, withCorp) }),
+    ...(belowTables && { belowTables: eachTable(belowTables, withCorp) }),
   };
 }
+
+const eachTable = <K extends string>(
+  tables: Partial<Record<K, TableModel>>,
+  map: (table: TableModel) => TableModel
+): Partial<Record<K, TableModel>> =>
+  Object.fromEntries(
+    Object.entries<TableModel | undefined>(tables).map(([k, v]) => [k, v && map(v)])
+  ) as Partial<Record<K, TableModel>>;
+
+export const tableBeside = (table: TableModel): Pick<KindView, 'table' | 'besideTables'> => ({
+  table,
+  besideTables: { L: table, F: table },
+});
 
 export function sizeLadder(
   charts: Partial<Record<WidgetSize, ChartModel | null | undefined>>

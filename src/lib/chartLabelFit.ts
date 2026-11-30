@@ -15,5 +15,10 @@ export function chartLabelWidthPx(text: string, scale: number = rootFontScale())
   return [...text].reduce((sum, char) => sum + charPx(char), LABEL_PAD_PX) * scale;
 }
 
+const XS_OVER_LABEL = 12 / 11;
+
+export const xsLabelWidthPx = (text: string): number =>
+  Math.ceil(chartLabelWidthPx(text) * XS_OVER_LABEL);
+
 export const chartLabelFits = (text: string, slotPx: number): boolean =>
   slotPx <= 0 || chartLabelWidthPx(text) <= slotPx;

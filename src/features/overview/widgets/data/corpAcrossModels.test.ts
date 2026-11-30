@@ -8,9 +8,12 @@ import type {
   CorpAllFeed,
   CorpFeedBase,
   CorpJobsFeed,
+  CorpKillmails,
+  CorpKillmailsFeed,
   CorpKillsFeed,
   CorpWalletFeed,
 } from './corpFeeds';
+import type { ZkillFailureReason } from '@/lib/zkillboard';
 import { corpWallet } from './corpMoneyModels';
 import { corpKills } from './corpOpsModels';
 import { moonChunks } from './structureModels';
@@ -158,6 +161,7 @@ describe('corpJobs across corporations', () => {
       'ends',
       'installer',
       'activity',
+      'progress',
     ]);
     expect(table.rows.map((row) => [row.key, textOf(row.cells[1])])).toEqual([
       ['4', 'MOON'],
@@ -194,6 +198,24 @@ describe('corpJobs across corporations', () => {
   it('reads the header feed outside All', () => {
     const view = corpJobs({ corpJobs: ok(jobs(job(1, 5))) }, { ...ctx, scopeAll: false });
     expect(view.table?.rows).toHaveLength(1);
+  });
+
+  it('draws a lane per installer per corporation, naming the corporation on each lane', () => {
+    const view = corpJobs(
+      {
+        corpJobsAll: across([
+          [10, jobs(job(1, 5))],
+          [20, jobs(job(2, 3))],
+        ]),
+      },
+      { ...ctx, zone: 'UTC' }
+    );
+    const large = view.charts?.L;
+    if (large?.kind !== 'timeline') throw new Error('timeline');
+    expect(large.lanes.map((lane) => [lane.label, lane.detail])).toEqual([
+      ['Aria', 'MOON · overview.widgets.corpJobs.chart.lanes.running{"count":1}'],
+      ['Aria', 'HOLD · overview.widgets.corpJobs.chart.lanes.running{"count":1}'],
+    ]);
   });
 });
 
@@ -235,6 +257,65 @@ describe('corpKills across corporations', () => {
       ['HOLD', '10', '2', '90%'],
       ['MOON', '1', '5', '0%'],
     ]);
+  });
+
+  it('pools every corporation’s killmails once, sums the ring, and counts an unread one', () => {
+    const mail = (killmailId: number, side: 'kill' | 'loss') => ({
+      killmailId,
+      side,
+      timeMs: NOW - HOUR_MS,
+      systemId: null,
+      shipTypeId: null,
+      flownTypeId: 587,
+      value: 10,
+    });
+    const mails = (...entries: ReturnType<typeof mail>[]) => ({
+      entries,
+      reachesBackTo: null,
+      typeNames: new Map(),
+      systemNames: new Map(),
+    });
+    const read = (
+      corporationId: number,
+      killmails: CorpKillmails | null,
+      failed: ZkillFailureReason | null = null
+    ): CorpKillmailsFeed => ({ ...BASE, corporationId, killmails, failed });
+    const statsAll = across([
+      [10, kills(10, stats(10, 2, 900, 100))],
+      [20, kills(20, stats(1, 5, 0, 1000))],
+      [30, kills(30, stats(1, 1, 0, 0))],
+    ]);
+    const view = corpKills(
+      {
+        corpKillsAll: statsAll,
+        corpKillmailsAll: across([
+          [10, read(10, mails(mail(1, 'kill')))],
+          [20, read(20, mails(mail(1, 'loss'), mail(1, 'kill')))],
+          [30, read(30, null, 'http')],
+        ]),
+      },
+      ctx
+    );
+    const ring = view.charts?.S;
+    if (ring?.kind !== 'ring') throw new Error('ring');
+    expect(ring.fraction).toBeCloseTo(900 / 2000);
+    expect(view.belowTables?.L?.rows.map((row) => row.key)).toEqual(['1:kill', '1:loss']);
+    expect(view.charts?.M?.note).toContain('overview.widgets.corpKills.chart.unread{"count":1}');
+  });
+
+  it('draws the headline and ring while the killmail lists are still loading', () => {
+    const view = corpKills(
+      {
+        corpKillsAll: across([
+          [10, kills(10, stats(10, 2, 900, 100))],
+          [20, kills(20, stats(1, 5, 0, 1000))],
+        ]),
+        corpKillmailsAll: { data: null, error: false, loading: true },
+      },
+      ctx
+    );
+    expect(view.number.value).toBe('11');
+    expect(Object.keys(view.charts ?? {})).toEqual(['S']);
   });
 
   it('names no corporation with one, and draws its one-row table', () => {

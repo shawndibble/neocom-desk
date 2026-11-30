@@ -4,7 +4,7 @@ import { planetInfo } from './spaceLookups';
 import { summariseBay } from '@/engine/corp/starbases';
 import { resolveNames } from '@/features/character/names';
 import { loadTypeNames } from '@/features/character/typeNames';
-import { loadCorporationId, MASTER_WALLET_DIVISION } from '@/features/corp/boardData';
+import { MASTER_WALLET_DIVISION } from '@/features/corp/boardData';
 import { jobTypeIds } from '@/features/corp/boardSources';
 import { classifyCorpAssets } from '@/engine/corp/assetLedger';
 import { loadCorporationAssets, toCorpAssetInputs } from '@/features/corp/assets';
@@ -12,6 +12,8 @@ import { loadCorporationBlueprints } from '@/features/corp/blueprints';
 import { loadAssetCopyValues } from '@/features/assets/assetCopyValues';
 import { getAveragePriceByType } from '@/market/prices';
 import { summariseCorpAssets } from './corpAssetsSummary';
+import { assetValueByLocation } from '@/engine/netWorth/assetLocations';
+import { nameAssetLocations } from './assetLocationNames';
 import { loadCorporationContracts } from '@/features/corp/contracts';
 import { loadCorporationOrders } from '@/features/corp/orders';
 import { loadStationBestPrices } from '@/features/market/orderCompetition';
@@ -39,13 +41,12 @@ import {
 import { loadCorporationStarbases, loadStarbaseDetails } from '@/features/corp/starbases';
 import { readPreviousRoster } from '@/features/corp/rosterState';
 import { recordCorpLogins } from '@/features/corp/corpLoginStore';
-import { loadObserverFeed } from '@/features/corp/taxBook/esiFeed';
+import { readObserverFeedShared } from './corpMiningPrices';
 import {
   loadCorporationDivisions,
   loadCorporationWalletJournal,
   loadCorporationWallets,
 } from '@/features/corp/wallet';
-import { isNpcCorporationId } from '@/esi/entityIds';
 import { DAY_MS } from '@/lib/age';
 import {
   accountCorpReaders,
@@ -75,7 +76,6 @@ import {
   sovereigntyRowKey,
   starbaseKey,
 } from './corpRowKeys';
-import { fetchCorporationStatsRead } from '@/lib/zkillboard';
 import { parseInstant } from '@/engine/esiInstant';
 import type {
   CorpAllFeed,
@@ -88,7 +88,6 @@ import type {
   CorpFeedBase,
   CorpJobsFeed,
   CorpJournalLine,
-  CorpKillsFeed,
   CorpSrpFeed,
   CorpMembersFeed,
   CorpMiningFeed,
@@ -120,7 +119,15 @@ export function loadCorpWallet(characterId: number, withJournal = true): Promise
           : journal.cached.data.flatMap((entry) => {
               const atMs = parseInstant(entry.date);
               if (atMs === null || entry.amount === undefined) return [];
-              return [{ atMs, amount: entry.amount, refType: entry.ref_type }];
+              return [
+                {
+                  atMs,
+                  amount: entry.amount,
+                  refType: entry.ref_type,
+                  id: entry.id,
+                  ...(entry.balance !== undefined && { balance: entry.balance }),
+                },
+              ];
             });
       return {
         reads: [wallets, divisions, journal],
@@ -196,12 +203,17 @@ export function loadCorpAssets(characterId: number): Promise<CorpAssetsFeed> {
         ),
       ]);
       const { items } = classifyCorpAssets(toCorpAssetInputs(assets));
+      const locations =
+        prices.size === 0
+          ? []
+          : await nameAssetLocations(characterId, assetValueByLocation(assets, prices, copyValues));
       return {
         reads: [result],
         body: {
           corporationId,
           summary: summariseCorpAssets(items, { prices, copyValues }),
           truncated: result.cached.truncated,
+          locations,
         },
       };
     },
@@ -281,14 +293,15 @@ export function loadCorpMining(characterId: number): Promise<CorpMiningFeed> {
     capability: 'canReadMiningLedger',
     empty,
     read: async ({ corporationId }) => {
-      const feed = await loadObserverFeed(characterId, corporationId);
+      const feed = await readObserverFeedShared(characterId, corporationId);
       if (feed === 'needs-reauth') return { needsReauth: true };
       if (feed === 'unavailable') throw new CorpReadFailed('mining ledger');
       if (feed === 'no-refineries') {
         return { age: { fetchedAt: new Date(), fromCache: false }, body: empty };
       }
+      const typeIds = [...new Set(feed.rows.map((row) => row.typeId))];
       const [typeNames, minerNames] = await Promise.all([
-        loadTypeNames([...new Set(feed.rows.map((row) => row.typeId))]),
+        loadTypeNames(typeIds),
         resolveNames([...new Set(feed.rows.map((row) => row.characterId))]),
       ]);
       const oldest = feed.rows.reduce((min, row) => {
@@ -448,24 +461,6 @@ export function loadCorpSrp(characterId: number): Promise<CorpSrpFeed> {
       return { age, body: { ...base, enabled: true, claims, typeNames, systemNames } };
     },
   });
-}
-
-export async function loadCorpKills(characterId: number): Promise<CorpKillsFeed> {
-  const none: CorpKillsFeed = { ...UNREADABLE, corporationId: null, stats: null, failed: null };
-  const corporationId = await loadCorporationId(characterId);
-  if (corporationId === null) return none;
-  if (isNpcCorporationId(corporationId)) return { ...none, corporationId };
-  const { result, fetchedAt, fromCache } = await fetchCorporationStatsRead(corporationId);
-  const base = { readable: true, needsReauth: false, fetchedAt, fromCache };
-  if (result.kind === 'failed') {
-    return { ...base, corporationId, stats: null, failed: result.reason };
-  }
-  return {
-    ...base,
-    corporationId,
-    stats: result.kind === 'stats' ? result.stats : null,
-    failed: null,
-  };
 }
 
 export function loadCorpSovereignty(characterId: number): Promise<CorpSovereigntyFeed> {
@@ -663,16 +658,18 @@ export async function loadCorpDeadlinesAll(
   };
 }
 
-async function loadEveryCorp<F extends CorpFeedBase>(
+export async function loadEveryCorp<F extends CorpFeedBase>(
   capability: CorpCapability | null,
   what: string,
-  load: (characterId: number) => Promise<F>
+  load: (characterId: number) => Promise<F>,
+  concurrency?: number
 ): Promise<CorpAllFeed<F>> {
   const accounts = await loadAccountCorpAccess();
   const { reads, partlyFailed } = await settleCorps(
     corpReadersFor(accounts, capability, activeReader()),
     what,
-    load
+    load,
+    concurrency
   );
   return {
     corporations: reads.map((read) => ({ corporationId: read.corporationId, feed: read })),
@@ -686,8 +683,6 @@ export const loadCorpWalletAll = () =>
 
 export const loadCorpJobsAll = () =>
   loadEveryCorp('canReadIndustry', 'industry jobs', loadCorpJobs);
-
-export const loadCorpKillsAll = () => loadEveryCorp(null, 'kills', loadCorpKills);
 
 type CorpTagged<F> = F & { corporationId: number };
 

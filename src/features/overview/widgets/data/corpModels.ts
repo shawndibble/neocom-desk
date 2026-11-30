@@ -75,7 +75,12 @@ export const CORP_DEFS: Readonly<Record<string, KindDef>> = {
     scope: 'account',
     build: acrossFeed(corpInactive, 'corpMembers', 'corpMembersAll'),
   },
-  corpMining: { feeds: ['corpMining'], scope: 'character', build: corpMining },
+  corpMining: {
+    feeds: ['corpMining'],
+    chartFeeds: { feeds: ['corpMiningPrices'], sizes: ['S', 'M', 'L', 'F'] },
+    scope: 'character',
+    build: corpMining,
+  },
   corpOrders: {
     feeds: ['corpOrders'],
     allFeeds: ['corpOrdersAll'],
@@ -97,6 +102,11 @@ export const CORP_DEFS: Readonly<Record<string, KindDef>> = {
   corpKills: {
     feeds: ['corpKills'],
     allFeeds: ['corpKillsAll'],
+    chartFeeds: {
+      feeds: ['corpKillmails'],
+      allFeeds: ['corpKillmailsAll'],
+      sizes: ['M', 'L', 'F'],
+    },
     scope: 'account',
     build: corpKills,
   },

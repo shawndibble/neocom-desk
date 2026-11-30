@@ -1,7 +1,12 @@
 import { clamp } from '@/engine/math';
 import { cx } from '@/lib/cx';
 import { toneColor } from './palette';
+import { scalePx } from '@/lib/fontScale';
+import { RichRowFrame } from './RichRowFrame';
+import { labelWidthPx, richColumns, useRichLayout } from './richRows';
 import type { BulletChartModel, BulletRow } from './types';
+
+const LABEL_CAP_REM = 14;
 
 const bulletPercent = (value: number, max: number): number =>
   max > 0 ? (clamp(value, 0, max) / max) * 100 : 0;
@@ -28,9 +33,44 @@ export function BulletTrack({ row, tall }: { row: BulletRow; tall?: boolean }) {
   );
 }
 
+function BulletRows({ model }: { model: BulletChartModel }) {
+  const { rows } = model;
+  const labelPx = labelWidthPx(rows, scalePx(LABEL_CAP_REM * 16));
+  const [ref, layout] = useRichLayout(rows, labelPx, 0.4);
+  const style = richColumns(`${labelPx}px`, layout, 'minmax(40%,1fr)');
+  return (
+    <div
+      ref={ref}
+      aria-hidden={layout.linked ? undefined : true}
+      data-layout="rows"
+      className="grid gap-y-2"
+    >
+      {rows.map((row) => (
+        <RichRowFrame
+          key={row.key}
+          row={row}
+          layout={layout}
+          style={style}
+          mark={<BulletTrack row={row} />}
+          text={<span className="text-end tabular-nums">{row.text}</span>}
+        />
+      ))}
+      {model.more && (
+        <span
+          aria-hidden="true"
+          data-part="more"
+          className="truncate text-[0.6875rem] text-text-dim"
+        >
+          {model.more}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function Bullet({ model }: { model: BulletChartModel }) {
   const { rows } = model;
-  if (rows.length === 1 && !model.more) {
+  if (rows.length === 1 && !model.more && !rows[0]!.cells?.length && !rows[0]!.to) {
     const [row] = rows;
     return (
       <div aria-hidden="true" data-layout="single" className="grid gap-1.5 text-xs">
@@ -42,24 +82,5 @@ export function Bullet({ model }: { model: BulletChartModel }) {
       </div>
     );
   }
-  return (
-    <div
-      aria-hidden="true"
-      data-layout="rows"
-      className="grid grid-cols-[minmax(0,max-content)_minmax(40%,1fr)_auto] items-center gap-x-2 gap-y-2 text-xs"
-    >
-      {rows.map((row) => (
-        <div key={row.key} data-row={row.key} className="contents">
-          <span className="max-w-56 truncate text-text-dim">{row.label}</span>
-          <BulletTrack row={row} />
-          <span className="min-w-[2.5rem] text-end tabular-nums">{row.text}</span>
-        </div>
-      ))}
-      {model.more && (
-        <span data-part="more" className="col-span-3 truncate text-[0.6875rem] text-text-dim">
-          {model.more}
-        </span>
-      )}
-    </div>
-  );
+  return <BulletRows model={model} />;
 }

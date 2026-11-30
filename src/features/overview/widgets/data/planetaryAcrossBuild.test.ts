@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { buildView, feedsOf, kindSumsAcrossCharacters } from './models';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { buildView, feedsOf, kindSumsAcrossCharacters, allKindIds, ensureBuilders } from './models';
 import type { BuildContext, FeedState } from './types';
 import type { PlanetaryBoardData } from '../../data/boardData';
 import { groupColoniesIntoBatches } from '@/engine/pi/colonyBatches';
+
+beforeAll(() => ensureBuilders(allKindIds()));
 
 const NOW = Date.parse('2026-10-11T12:00:00Z');
 const t = (key: string, options?: Record<string, unknown>) =>

@@ -1,6 +1,6 @@
 import type { WidgetSize } from '../kinds';
-import type { KindView, TableModel } from '../data/types';
-import { columnSize, tableOf } from '../tableModel';
+import type { BesideSize, KindView, TableModel } from '../data/types';
+import { columnSize } from '../tableModel';
 import type { ChartModel } from './types';
 
 export const hbarRows = (size: WidgetSize): number => (size === 'S' ? 3 : 6);
@@ -20,6 +20,7 @@ const WIDE_KINDS: ReadonlySet<ChartModel['kind']> = new Set([
   'punchcard',
   'route',
   'multiples',
+  'pair',
 ]);
 
 export const isWide = (model: ChartModel): boolean => WIDE_KINDS.has(model.kind);
@@ -43,17 +44,18 @@ export interface ChartLayout {
 const withRows = (table: TableModel | undefined): TableModel | null =>
   table && table.rows.length > 0 ? table : null;
 
+const besideSize = (size: WidgetSize): size is BesideSize => size === 'L' || size === 'F';
+
 export function chartLayout(view: KindView, size: WidgetSize, phone: boolean): ChartLayout | null {
   const drawn = chartSize(size, phone);
   const chart = chartFor(view, size, phone);
   if (!chart) return null;
-  const own = view.chartTables?.[drawn];
   const none = { chart, table: null, placement: null, columnsSize: columnSize(size, phone) };
   if (isWide(chart)) {
-    const below = withRows(own);
+    const below = withRows(view.belowTables?.[drawn]);
     return below ? { ...none, table: below, placement: 'below' } : none;
   }
-  const beside = drawn === 'L' || drawn === 'F' ? withRows(own ?? tableOf(view, drawn)) : null;
+  const beside = besideSize(drawn) ? withRows(view.besideTables?.[drawn]) : null;
   if (!beside) return none;
   return {
     chart,

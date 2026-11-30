@@ -1,6 +1,4 @@
 import { DAY_MS } from '@/lib/age';
-import { eveClock } from '@/lib/eveTime';
-import { utcDay } from '@/engine/localDay';
 import type { DeadlineSeverity } from '@/engine/character/severity';
 import { filterYieldRange, eveToday, rangeDates, daysCovered } from '@/engine/miningTax/yieldRange';
 import type { MiningYieldRange } from '@/engine/miningTax/yieldRange';
@@ -13,23 +11,16 @@ import {
   incursionsSummary,
 } from '../../data/incursionsBoard';
 import type { IncursionsBoardData } from '../../data/incursionsBoard';
+import { besideTable } from '../tableModel';
 import type { ProfitWidgetData } from './kindLoaders';
 import { unknownCharacterName } from '@/features/corp/playerRows';
-import {
-  blank,
-  count,
-  joinNotes,
-  statusOf,
-  UNKNOWN,
-  type Builder,
-  type KindDef,
-} from './builderKit';
-import { fractionBar, signedCell } from './cellKit';
+import { blank, count, joinNotes, statusOf, UNKNOWN, type Builder } from './builderKit';
+import { signedCell } from './cellKit';
 import { backwardBucketSums } from './chartSeries';
-import { miningCharts } from './miningCharts';
+import { miningCharts, oreTable } from './miningCharts';
 import { profitBuckets, type SourceProfit } from './profitCombine';
 import { dayTitle, rollingTitles, signTone } from './chartTips';
-import type { NumberModel, NumberSecondary, TableCell, TableColumn, TableModel } from './types';
+import type { NumberModel, NumberSecondary, TableCell, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 import { industry } from './industryModels';
 import { mercenaryDens } from './mercenaryDensModels';
@@ -256,6 +247,7 @@ export const buildProfit: Builder = (feeds, { t, now, range }) => {
       tone: 'clear' as DeadlineSeverity,
     })),
     table,
+    besideTables: { L: table, F: table },
     summary,
     chart:
       inRange.length === 0
@@ -332,54 +324,25 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
   const ores = [...perOre.entries()].sort((a, b) => b[1].isk - a[1].isk);
   const nameOf = (typeId: number) => data.typeNames.get(typeId) ?? `#${typeId}`;
   const sharePct = (isk: number) => Math.round((isk / oreTotal) * 100);
-  const showUnits = ores.some(([, ore]) => ore.units !== null);
-  const miners = new Set(inRange.map((row) => row.characterId));
-  const showMiner = miners.size > 1;
-  const topMiner = (byCharacter: Map<number, number>, isk: number): TableCell => {
-    const [id, mined] = [...byCharacter].sort((a, b) => b[1] - a[1])[0] ?? [];
-    if (id === undefined || mined === undefined || isk <= 0) return UNKNOWN;
-    return t('overview.widgets.miningYield.topMiner', {
-      name: data.characterNames.get(id) ?? unknownCharacterName(id),
-      pct: Math.round((mined / isk) * 100),
-    });
+  const showMiner = new Set(inRange.map((row) => row.characterId)).size > 1;
+  const topOf = (byCharacter: Map<number, number>) => {
+    const [id, isk] = [...byCharacter].sort((a, b) => b[1] - a[1])[0] ?? [];
+    if (id === undefined || isk === undefined) return undefined;
+    return { name: data.characterNames.get(id) ?? unknownCharacterName(id), isk };
   };
+  const table = oreTable(
+    t,
+    ores.map(([typeId, ore]) => ({
+      typeId,
+      name: nameOf(typeId),
+      isk: ore.isk,
+      units: ore.units,
+      top: topOf(ore.byCharacter),
+    })),
+    showMiner
+  );
 
-  const columns: TableColumn[] = [
-    { key: 'ore', label: t('overview.widgets.miningYield.col.ore'), priority: 0 },
-    { key: 'isk', label: t('overview.widgets.miningYield.col.isk'), align: 'end', priority: 1 },
-    { key: 'share', label: t('overview.widgets.miningYield.col.share'), align: 'end', priority: 2 },
-  ];
-  if (showUnits) {
-    columns.push({
-      key: 'units',
-      label: t('overview.widgets.miningYield.col.units'),
-      align: 'end',
-      priority: showMiner ? 4 : 3,
-    });
-  }
-  if (showMiner) {
-    columns.push({
-      key: 'miner',
-      label: t('overview.widgets.miningYield.col.miner'),
-      priority: 3,
-    });
-  }
-  const table: TableModel = {
-    columns,
-    rows: ores.map(([typeId, ore]) => {
-      const cells: TableCell[] = [
-        nameOf(typeId),
-        iskCell(ore.isk, formatIskCompact(ore.isk)),
-        oreTotal > 0
-          ? { text: `${sharePct(ore.isk)}%`, bar: fractionBar(ore.isk, oreTotal) }
-          : UNKNOWN,
-      ];
-      if (showUnits) cells.push(ore.units === null ? UNKNOWN : formatCompactNumber(ore.units));
-      if (showMiner) cells.push(topMiner(ore.byCharacter, ore.isk));
-      return { key: String(typeId), cells, tone: 'clear' as DeadlineSeverity, info: { typeId } };
-    }),
-  };
-
+  const beside = besideTable(table, { omit: ['isk'], fitWidth: true });
   const summary = t(`${C}.miningYield.summary`, {
     average: formatIskCompact(average),
     days: covered.daysWithData,
@@ -419,6 +382,7 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
       tone: 'clear' as DeadlineSeverity,
     })),
     table,
+    besideTables: { L: beside, F: beside },
     summary,
     chart:
       total <= 0
@@ -459,64 +423,13 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
   };
 };
 
-const sovRaidsPending: Builder = (feeds) =>
-  blank(
-    '/travel/route',
-    statusOf(feeds.sovRaids, { loading: !feeds.sovRaids?.error, hasData: false })
-  );
-
-export const eveTime: Builder = (_feeds, { t, now }) => ({
-  ...blank(null, {
-    hasStaleData: false,
-    loading: false,
-    needsPermission: false,
-    error: false,
-    hasData: true,
-    isEmpty: false,
-  }),
-  number: {
-    value: eveClock(now),
-    secondary: { text: utcDay(now) },
-    tone: 'clear',
-  },
-  summary: t('overview.widgets.eveTime.summary', { time: eveClock(now) }),
-});
-
-export const WORLD_DEFS: Readonly<Record<string, KindDef>> = {
-  eveTime: { feeds: [], scope: 'character', build: eveTime },
-  industry: { feeds: ['industry'], scope: 'account', build: industry },
-  planetary: {
-    feeds: ['planetary'],
-    allFeeds: ['planetaryAll'],
-    scope: 'account',
-    build: (feeds, ctx) =>
-      planetary(ctx.scopeAll ? { ...feeds, planetary: feeds.planetaryAll } : feeds, ctx),
-  },
-  mercenaryDens: { feeds: ['mercenaryDens'], scope: 'account', build: mercenaryDens },
-  militaryCampaigns: {
-    feeds: ['militaryCampaigns'],
-    scope: 'account',
-    build: (feeds) => blank(null, statusOf(feeds.militaryCampaigns, { loading: true })),
-    loadBuild: () => import('./militaryCampaignsModels').then((m) => m.militaryCampaigns),
-  },
-  structures: {
-    feeds: ['structures', 'corpStarbases'],
-    allFeeds: ['structuresAll', 'corpStarbasesAll'],
-    scope: 'account',
-    build: structures,
-  },
-  moonChunks: {
-    feeds: ['moonChunks'],
-    allFeeds: ['moonChunksAll'],
-    scope: 'account',
-    build: moonChunks,
-  },
-  incursions: { feeds: ['incursions'], scope: 'account', build: incursions },
-  sovRaids: {
-    feeds: ['sovRaids'],
-    scope: 'character',
-    build: sovRaidsPending,
-    loadBuild: () => import('./sovRaidsModel').then((m) => m.sovRaids),
-  },
-  miningYield: { feeds: ['miningYield'], scope: 'account', build: miningYield },
-};
+export const WORLD_BUILDERS = {
+  industry,
+  planetary: (feeds, ctx) =>
+    planetary(ctx.scopeAll ? { ...feeds, planetary: feeds.planetaryAll } : feeds, ctx),
+  mercenaryDens,
+  structures,
+  moonChunks,
+  incursions,
+  miningYield,
+} satisfies Readonly<Record<string, Builder>>;

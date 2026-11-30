@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { feedsOf, kindSumsAcrossCharacters, buildView } from './models';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { feedsOf, kindSumsAcrossCharacters, buildView, allKindIds, ensureBuilders } from './models';
 import type { BuildContext, FeedState } from './types';
 import type { ContractsBoardData } from '../../data/boardData';
 import { summarizeContractsBoard } from '@/engine/contracts/contractsBoard';
+
+beforeAll(() => ensureBuilders(allKindIds()));
 
 const NOW = Date.parse('2026-10-11T12:00:00Z');
 const t = (key: string, options?: Record<string, unknown>) =>

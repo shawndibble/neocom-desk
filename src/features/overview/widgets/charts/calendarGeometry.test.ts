@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CALENDAR_STEPS,
   calendarLayout,
+  calendarMaxWidthRem,
   calendarScale,
   calendarStep,
   scaleFor,
@@ -91,5 +92,12 @@ describe('calendarScale', () => {
   it('takes one shared magnitude when not diverging, ignoring missing days', () => {
     expect(calendarScale([3, -9, null, 4], false)).toEqual({ up: 9, down: 9 });
     expect(calendarScale([null, 0], false)).toEqual({ up: 0, down: 0 });
+  });
+});
+
+describe('calendarMaxWidthRem', () => {
+  it('is the weekday labels plus every week at the largest cell and its gap', () => {
+    expect(calendarMaxWidthRem(5)).toBe(1.75 + 5 * 2.1875);
+    expect(calendarMaxWidthRem(0)).toBe(1.75 + 2.1875);
   });
 });

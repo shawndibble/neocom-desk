@@ -218,7 +218,7 @@ const SPECS = {
   },
   miningTax: {
     category: 'industry',
-    views: NT,
+    views: NCT,
     view: 'number',
     size: 'S',
     endpoints: ['getCharacterMining'],
@@ -392,7 +392,7 @@ const SPECS = {
   corpStarbases: {
     corp: 'corpStructures',
     capabilities: ['canReadStarbases'],
-    views: NT,
+    views: NCT,
     view: 'table',
     size: 'M',
     endpoints: ['getCorporationStarbases', 'getCorporationStarbase'],
@@ -434,7 +434,7 @@ const SPECS = {
   corpOrders: {
     corp: 'corpMoney',
     capabilities: ['canReadOrders'],
-    views: NT,
+    views: NCT,
     view: 'table',
     size: 'M',
     endpoints: ['getCorporationOrders'],
@@ -480,7 +480,7 @@ const SPECS = {
     range: true,
     endpoints: ['getCorporationMiningObservers', 'getCorporationMiningObserver'],
   },
-  corpKills: { corp: 'corpOps', views: NT, view: 'number', size: 'S', endpoints: [] },
+  corpKills: { corp: 'corpOps', views: NCT, view: 'number', size: 'S', endpoints: [] },
   corpContracts: {
     corp: 'corpOps',
     capabilities: ['canReadContracts'],
@@ -492,7 +492,7 @@ const SPECS = {
   corpAssets: {
     corp: 'corpOps',
     capabilities: ['canReadAssets'],
-    views: NT,
+    views: NCT,
     view: 'table',
     size: 'M',
     endpoints: ['getCorporationAssets'],

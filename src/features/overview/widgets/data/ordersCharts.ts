@@ -3,15 +3,15 @@ import type { OpenOrderRow } from '@/features/market/openOrdersModel';
 import type {
   BulletChartModel,
   ChartColor,
-  ChartModel,
   DonutChartModel,
   StackRowsChartModel,
 } from '../charts/types';
-import type { WidgetSize } from '../kinds';
 import { joinNotes, sizeLadder } from './builderKit';
 import { ratioBullets } from './chartBuilders';
 import { shortStation, signedPercent } from './ordersModels';
 import type { Translate } from '@/lib/translate';
+import { besideTable } from '../tableModel';
+import type { KindView, TableModel } from './types';
 
 const C = 'overview.widgets.chart.orders';
 const S = 'overview.widgets.chart.ordersStates';
@@ -161,13 +161,16 @@ function byStation(t: Translate, rows: readonly OpenOrderRow[]): StackRowsChartM
 
 export function ordersCharts(
   t: Translate,
-  rows: readonly OpenOrderRow[]
-): { chart?: ChartModel; charts?: Partial<Record<WidgetSize, ChartModel>> } {
+  rows: readonly OpenOrderRow[],
+  table: TableModel
+): Pick<KindView, 'chart' | 'charts' | 'besideTables'> {
   if (rows.length === 0) return {};
   const shares = donut(t, rows);
   const stations = byStation(t, rows);
+  const beside = besideTable(table, { omit: ['vsBest', 'side', 'station'], fitWidth: true });
   return {
     chart: bullet(t, rows) ?? shares,
     charts: sizeLadder({ S: shares, F: stations }),
+    besideTables: { L: beside, F: stations ? table : beside },
   };
 }

@@ -1,7 +1,7 @@
 import { formatIskCompact } from '@/lib/isk';
 import type { Translate } from '@/lib/translate';
 import { count, joinNotes } from './builderKit';
-import type { KillsEntry } from './kindLoaders';
+import type { KillmailEntry } from './killmailFeed';
 import type { TableModel } from './types';
 
 const K = 'overview.widgets.kills.ships';
@@ -14,7 +14,7 @@ interface ShipTotals {
   lost: number;
 }
 
-export function topShips(entries: readonly KillsEntry[]): {
+export function topShips(entries: readonly KillmailEntry[]): {
   ships: ShipTotals[];
   unknown: number;
   unvalued: number;
@@ -57,7 +57,7 @@ const isk = (value: number) => ({ text: formatIskCompact(value), iskAmount: valu
 
 export function topShipsTable(
   t: Translate,
-  entries: readonly KillsEntry[],
+  entries: readonly KillmailEntry[],
   shipName: (typeId: number) => string
 ): TableModel | undefined {
   const { ships, unknown, unvalued } = topShips(entries);

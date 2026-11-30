@@ -5,6 +5,7 @@ import { formatCompactNumber } from '@/lib/compactNumber';
 import { formatCountdown } from '@/lib/duration';
 import { formatSignedPercent } from '@/lib/formatSignedPercent';
 import { openHref } from '@/lib/highlightParam';
+import { formatIskCompact } from '@/lib/isk';
 import { UNKNOWN } from './builderKit';
 import type { TableCell, TableModel, TableRowModel } from './types';
 import type { Translate } from '@/lib/translate';
@@ -80,6 +81,7 @@ export function ordersTable(
       { text: formatCompactNumber(row.price), iskAmount: row.price },
       vsBestCell(row),
       expiresIn(t, row, now),
+      { text: formatIskCompact(row.iskTiedUp), iskAmount: row.iskTiedUp },
       shortStation(t, row.stationName),
     ],
     sort: [
@@ -88,6 +90,7 @@ export function ordersTable(
       row.price,
       vsBestSort(row),
       row.expiry?.expiresAt,
+      row.iskTiedUp,
       row.stationName === null ? undefined : shortStation(t, row.stationName),
     ],
     tone: PROBLEM_TONE[row.problem],
@@ -137,6 +140,14 @@ export function ordersTable(
       priority: 3,
     },
     {
+      key: 'tiedUp',
+      label: t(`${W}.orders.col.tiedUp`),
+      sortable: true,
+      align: 'end',
+      priority: 6,
+      hideNarrow: true,
+    },
+    {
       key: 'station',
       label: t(`${W}.orders.col.station`),
       sortable: true,
@@ -153,7 +164,7 @@ export function ordersTable(
       hideNarrow: true,
     });
     const station = columns[columns.length - 1]!;
-    columns[columns.length - 1] = { ...station, priority: 6 };
+    columns[columns.length - 1] = { ...station, priority: 7 };
   }
   return {
     columns,

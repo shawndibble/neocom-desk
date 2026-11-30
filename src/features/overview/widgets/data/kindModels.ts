@@ -13,20 +13,21 @@ import { formatIskCompact, formatIskCompactSigned } from '@/lib/isk';
 import { netWorthOf, type LayerId } from '@/engine/netWorth/series';
 import { summarizeRouteKills, type KillLevel } from '@/engine/route/routeKillTrend';
 import { isGankChokepoint } from '@/engine/route/chokepoints';
-import type { ChartColor, StackPart } from '../charts/types';
+import { pairOf } from '../charts/pair';
+import type { ChartColor, StackedAreaChartModel, StackPart } from '../charts/types';
 import {
   blank,
   count,
   NEUTRAL_NUMBER,
   sizeLadder,
   statusOf,
+  tableBeside,
   UNKNOWN,
   type Builder,
-  type KindDef,
 } from './builderKit';
+import { shareText } from './cellKit';
 import { marketTrend } from './marketTrendModel';
 import { omega } from './omegaModel';
-import { WALLET_TRADE_ENDPOINTS } from '../kinds';
 import { profit } from './profitModel';
 import { hbarsFromRows } from './chartBuilders';
 import { kills } from './killsModels';
@@ -44,6 +45,7 @@ import {
   netWorthTable,
 } from './moneyModels';
 import { journalCoverageDays } from './chartSeries';
+import { besideTable } from '../tableModel';
 import { dayTitle } from './chartTips';
 import type { ListRow, NumberModel } from './types';
 import { formatNumber } from '@/lib/numberLocale';
@@ -76,6 +78,7 @@ export const walletFlow: Builder = (feeds, { t, now, range }) => {
   const flow = journalRefTypeBreakdown(entries);
   const covered = journalCoverageDays(all, now);
   const summary = flowSummary(t, flow, range);
+  const table = flowTable(t, flow.rows);
   return {
     ...blank(
       to,
@@ -91,7 +94,11 @@ export const walletFlow: Builder = (feeds, { t, now, range }) => {
       tone: 'clear',
     },
     rows: [],
-    table: flowTable(t, flow.rows),
+    table,
+    ...(table.rows.length > 0 && {
+      besideTables: { L: table, F: table },
+      belowTables: { F: table },
+    }),
     summary,
     chart: netBars(window, summary) ?? undefined,
     charts: flowLadder(window),
@@ -160,6 +167,39 @@ const netWorth: Builder = (feeds, { t, activeCharacterId, scopeAll, hiddenLayers
   const stations = shown.some(({ id }) => id === 'assets')
     ? assetsByStation(t, included, note)
     : null;
+  const layerTable = netWorthTable(
+    t,
+    layers,
+    series,
+    shown.map(({ id }) => id)
+  );
+  const history: StackedAreaChartModel | null =
+    series.days.length >= 2
+      ? {
+          kind: 'stackedArea',
+          layers: shown.map(({ id, color }) => ({
+            key: id,
+            values: series.layers[id],
+            color,
+          })),
+          parts,
+          max: t(`${C}.max`, { value: formatIskCompact(Math.max(...series.totals)) }),
+          xStart: t(`${C}.daysAgo`, { count: series.days.length }),
+          xEnd: t(`${C}.today`),
+          tips: series.days.map((day, i) => ({
+            title: dayTitle(day),
+            rows: [
+              ...shown.map(({ id }) => ({
+                label: t(LAYER_LABEL_KEYS[id]),
+                value: formatIskCompact(series.layers[id][i] ?? 0),
+              })),
+              { label: t(`${C}.tip.total`), value: formatIskCompact(series.totals[i] ?? 0) },
+            ],
+          })),
+          note,
+          summary,
+        }
+      : null;
   return {
     ...blank(to, statusOf(feed)),
     fetchedAt: new Date(Date.parse(day)),
@@ -172,46 +212,20 @@ const netWorth: Builder = (feeds, { t, activeCharacterId, scopeAll, hiddenLayers
       tone: 'clear',
     },
     rows: [],
-    table: netWorthTable(
-      t,
-      layers,
-      series,
-      shown.map(({ id }) => id)
-    ),
+    table: layerTable,
     summary,
-    chart:
-      series.days.length >= 2
-        ? {
-            kind: 'stackedArea',
-            layers: shown.map(({ id, color }) => ({
-              key: id,
-              values: series.layers[id],
-              color,
-            })),
-            parts,
-            max: t(`${C}.max`, { value: formatIskCompact(Math.max(...series.totals)) }),
-            xStart: t(`${C}.daysAgo`, { count: series.days.length }),
-            xEnd: t(`${C}.today`),
-            tips: series.days.map((day, i) => ({
-              title: dayTitle(day),
-              rows: [
-                ...shown.map(({ id }) => ({
-                  label: t(LAYER_LABEL_KEYS[id]),
-                  value: formatIskCompact(series.layers[id][i] ?? 0),
-                })),
-                { label: t(`${C}.tip.total`), value: formatIskCompact(series.totals[i] ?? 0) },
-              ],
-            })),
-            note,
-            summary,
-          }
-        : { kind: 'stack', parts, note, summary },
+    chart: history ?? { kind: 'stack', parts, note, summary },
     charts: sizeLadder({
       S: donut && { ...donut, centre: '', centreNote: '' },
       M: donut,
-      F: stations?.treemap,
+      F: stations && (history ? pairOf(history, stations.treemap) : stations.treemap),
     }),
     tables: stations ? { F: stations.table } : undefined,
+    besideTables: {
+      L: besideTable(layerTable, { omit: ['value'], fitWidth: true }),
+      F: stations?.table ?? layerTable,
+    },
+    belowTables: stations ? { F: stations.table } : undefined,
   };
 };
 
@@ -261,6 +275,8 @@ const lp: Builder = (feeds, { t }) => {
           label: nameOf(entry),
           value: entry.points,
           text: formatCompactNumber(entry.points),
+          cells: [shareText(entry.points, total)],
+          to: `${LP_STORE_PATH}/${entry.corporationId}`,
         })),
         t(`${C}.lp.note`)
       ) ?? undefined,
@@ -311,7 +327,7 @@ const survey: Builder = (feeds, { t, now }) => {
     ...base,
     number,
     rows: [],
-    table: {
+    ...tableBeside({
       columns: [
         { key: 'ore', label: t(`${W}.survey.col.ore`), priority: 0 },
         { key: 'left', label: t(`${W}.survey.col.left`), align: 'end', priority: 0 },
@@ -324,7 +340,7 @@ const survey: Builder = (feeds, { t, now }) => {
           info: typeId === undefined ? undefined : { typeId },
         };
       }),
-    },
+    }),
     summary: note,
     chart:
       summary.points.length > 1
@@ -746,44 +762,18 @@ const routeSafety: Builder = (feeds, { t, now }) => {
   };
 };
 
-export const KIND_DEFS: Readonly<Record<string, KindDef>> = {
-  netWorth: { feeds: ['netWorth'], scope: 'account', build: netWorth },
-  lp: { feeds: ['lp'], scope: 'character', build: lp },
-  clones: { feeds: ['clones'], scope: 'character', build: clones },
-  location: { feeds: ['location'], scope: 'character', build: location },
-  survey: { feeds: ['survey'], scope: 'character', build: survey },
-  hauling: { feeds: ['hauling'], scope: 'character', build: hauling },
-  belowMarket: { feeds: ['belowMarket'], scope: 'character', build: belowMarket },
-  jumpTimers: { feeds: ['jumpTimers'], scope: 'character', build: jumpTimers },
-  routeSafety: { feeds: ['routeSafety'], scope: 'account', build: routeSafety },
-  kills: { feeds: ['kills'], scope: 'account', build: kills },
-  marketTrend: { feeds: ['marketTrend'], scope: 'character', build: marketTrend },
-  omega: { feeds: ['omega'], scope: 'account', build: omega },
-  profit: {
-    feeds: ['profit', 'tradingProfit'],
-    allFeeds: ['profitAll', 'tradingProfit'],
-    scope: 'account',
-    build: profit,
-    bySettings: ({ profitSource }) =>
-      profitSource === 'trading'
-        ? {
-            feeds: ['tradingProfit'],
-            allFeeds: ['tradingProfit'],
-            scope: 'account',
-            endpoints: WALLET_TRADE_ENDPOINTS,
-          }
-        : profitSource === 'both'
-          ? {
-              feeds: ['profit', 'tradingProfit'],
-              allFeeds: ['profitAll', 'tradingProfit'],
-              scope: 'account',
-              endpoints: WALLET_TRADE_ENDPOINTS,
-            }
-          : {
-              feeds: ['profit'],
-              allFeeds: ['profitAll'],
-              scope: 'account',
-              endpoints: [],
-            },
-  },
-};
+export const KIND_BUILDERS = {
+  netWorth,
+  lp,
+  clones,
+  location,
+  survey,
+  hauling,
+  belowMarket,
+  jumpTimers,
+  routeSafety,
+  kills,
+  marketTrend,
+  omega,
+  profit,
+} satisfies Readonly<Record<string, Builder>>;
