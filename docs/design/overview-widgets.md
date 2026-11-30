@@ -190,7 +190,8 @@ Industry on All characters draws a lane per Character, those with nothing
 running first, each with its free slots (decision `20261129-194441`). Training
 on All characters reads every Character's queue and draws a lane each, those
 not training first.
-Structures, Planetary and Kills chart per size too (decision `20261129-215034`).
+Structures, Planetary and Kills chart per size too (decision `20261129-215034`), and
+Market stock, Mining tax and Starbases draw bullets per size (decision `20261130-080946`).
 
 Columns: a widget table with more than two columns offers Columns in the ⋯ menu,
 a checkbox per column after the first plus Default columns. The pick is ordered;
@@ -358,11 +359,11 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | orders | Table | L | Number, Chart (undercut donut S, bullet per order M/L, share per station Full), Table |
 | priceWatch | Table | M | Number, Chart (most urgent bullet S, bullet per watch M/L/Full), Table |
 | marketTrend | Chart | M | Number, Chart (mover's price S, small multiples 4 M / up to 8 L / up to 12 Full), Table |
-| stock | Table | M | Number, Chart, Table |
+| stock | Table | M | Number, Chart (most-short Stock Target bullet S, a bullet per Stock Target as a share of it M/L/Full, with a Table of the Shortfall split beside at L/Full; boards cached without items keep the per-market stack), Table |
 | omega | Chart | M | Number, Chart, Table |
 | lp | Chart | M | Number, Chart, Table |
 | belowMarket | Number | S | Number, Table |
-| miningTax | Number | S | Number, Table |
+| miningTax | Number | S | Number, Chart (largest debt S, a bullet per Payee owed M/L/Full: days unpaid against the 30-day tick, ISK owed beside), Table |
 | industry | Table | M | Number, Chart (All characters: ring S, slot bars M, lane per Character L/Full), Table |
 | profit | Chart | M | Number, Chart, Table |
 | miningYield | Chart | M | Number, Chart (ISK per day area S, ore share bars M, one-tone treemap of ISK by ore L/Full), Table (Top miner column with 2+ miners) |
@@ -375,6 +376,7 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | corpAssets | Table | M | Number, Chart (top station's share over a top-three-vs-rest stack S, value bars of the top six M, one-tone treemap by station or structure L/Full; none when prices could not be read), Table (by station beside the L/F chart) |
 | corpOrders | Table | M | Number, Chart (as orders: donut by order problem S, bullet per order M/L, orders per station by problem Full), Table |
 | corpMembers | Number | S | Number, Chart (share seen within 7 days ring S, last-seen buckets M, last login by EVE hour L/Full; no login data: joins by month), Table |
+| corpStarbases | Table | M | Number, Chart (lowest-fuel tower bullet S, fuel bullets M/L, 7-day reinforcement and fuel-out timeline Full), Table |
 | incursions | Table | S | Number, Table |
 | comingUp | Table | M | Number, Chart (ring S, agenda M, timeline L/Full), Table |
 | contracts | Table | M | Number, Table |

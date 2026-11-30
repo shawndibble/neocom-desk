@@ -5630,13 +5630,46 @@
             "summary_other": "{{count}} timers and fuel run-outs in the next {{days}} days, on {{structures}} structures ({{timers}} with a reinforcement timer)."
           }
         },
+        "starbases": {
+          "bullet": {
+            "note": "Days of fuel against {{max}}; the tick marks {{target}} days.",
+            "lowest": "Lowest fuel: {{name}}, {{when}} left.",
+            "summary_one": "Fuel for {{count}} starbase, lowest first: {{name}} has {{when}} left. {{low}} under {{target}} days.",
+            "summary_other": "Fuel for {{count}} starbases, lowest first: {{name}} has {{when}} left. {{low}} under {{target}} days.",
+            "moreInTable": "Showing {{shown}} of {{count}} starbases; the Table lists every one."
+          },
+          "timeline": {
+            "note": "A diamond is when a reinforcement timer ends or fuel runs out; neither has a known start.",
+            "moreLanes_one": "+{{count}} more starbase",
+            "moreLanes_other": "+{{count}} more starbases",
+            "summary_one": "{{count}} timer or fuel run-out in the next {{days}} days, on {{structures}} starbases ({{timers}} reinforced).",
+            "summary_other": "{{count}} timers and fuel run-outs in the next {{days}} days, on {{structures}} starbases ({{timers}} reinforced)."
+          }
+        },
         "stock": {
           "out": "Out",
           "low": "Low",
           "ok": "OK",
           "over": "Over",
           "note": "Items by state in each market",
-          "summary": "Items by state, per market. {{markets}}."
+          "summary": "Items by state, per market. {{markets}}.",
+          "row": "{{listed}} of {{target}} · {{status}}",
+          "bullet": {
+            "note": "Units listed as a share of each Stock Target, on one scale; the tick marks the Stock Target.",
+            "more": "Showing {{shown}} of {{count}} items, most short first.",
+            "mostShort": "Most short against its Stock Target: {{item}}.",
+            "summary_one": "{{count}} item against its Stock Target: {{items}}.",
+            "summary_other": "{{count}} items against their Stock Targets, most short first: {{items}}."
+          }
+        },
+        "miningTax": {
+          "row_one": "{{isk}} · {{count}} day",
+          "row_other": "{{isk}} · {{count}} days",
+          "note": "Days since the oldest unpaid day, up to {{max}}; the tick marks {{target}} days. ISK owed beside each.",
+          "moreInTable": "Showing {{shown}} of {{count}} Payees; the Table lists every one.",
+          "largest": "Largest debt: {{payee}}.",
+          "summary_one": "{{count}} Payee owed, largest first; {{late}} unpaid {{target}} days or more: {{payees}}.",
+          "summary_other": "{{count}} Payees owed, largest first; {{late}} unpaid {{target}} days or more: {{payees}}."
         },
         "lp": {
           "note": "Loyalty points by corporation"
@@ -6205,7 +6238,12 @@
           "out": "Out",
           "low": "Low",
           "restock": "To restock",
-          "ready": "Ready to list"
+          "ready": "Ready to list",
+          "item": "Item",
+          "listed": "Listed",
+          "target": "Stock Target",
+          "inJobs": "In jobs",
+          "toSource": "To buy or build"
         }
       },
       "lp": {

@@ -304,7 +304,7 @@ export function netWorthTable(
   };
 }
 
-const marketName = (name: string): string => name.split(' - ')[0] ?? name;
+export const marketName = (name: string): string => name.split(' - ')[0] ?? name;
 
 function worstFirst(markets: readonly StockBoardMarket[]): StockBoardMarket[] {
   return [...markets].sort(
