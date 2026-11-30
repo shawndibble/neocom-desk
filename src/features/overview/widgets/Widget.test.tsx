@@ -545,12 +545,20 @@ describe('Route safety widget', () => {
       loading: false,
     });
 
-  it('draws kills per hour with its max, its range and a text equivalent', () => {
-    renderWidget(model({ kind: 'routeSafety', view: 'chart' }), (store) => day(store));
+  it('draws the route strip with its band counts and a text equivalent', () => {
+    renderWidget(model({ kind: 'routeSafety', view: 'chart' }), (store) =>
+      day(store, {
+        systems: [
+          { systemId: 1, name: 'Efa', security: 0.4, kills: [] },
+          { systemId: 2, name: 'Niarja', security: 0.5, kills: [Date.now() - 60_000] },
+        ],
+      })
+    );
     const region = screen.getByRole('region', { name: 'Route safety' });
-    expect(within(region).getByText('max 2 per hour')).toBeInTheDocument();
-    expect(within(region).getByText('24 h ago')).toBeInTheDocument();
-    expect(within(region).getByText(/2 player kills in the last 24 hours/)).toBeInTheDocument();
+    expect(within(region).getByText('2 systems: 1 lowsec, 0 nullsec.')).toBeInTheDocument();
+    expect(
+      within(region).getByText(/Saved route of 2 systems from Efa to Niarja\. Lowsec: Efa\./)
+    ).toBeInTheDocument();
     expect(within(region).getByText('0')).toBeInTheDocument();
   });
 
@@ -592,13 +600,13 @@ describe('Kills and losses widget', () => {
     value: 5_000_000,
   });
 
-  it('draws kills per day with its max and a text equivalent', () => {
+  it('draws kills and losses per week with its max and a text equivalent', () => {
     renderWidget(model({ kind: 'kills', view: 'chart', range: 30, scope: 'all' }), (store) =>
       feed(store, [kill(1, 'kill'), kill(2, 'loss')])
     );
     const region = screen.getByRole('region', { name: 'Kills and losses' });
-    expect(within(region).getByText('max 2 per day')).toBeInTheDocument();
-    expect(within(region).getByText(/2 kills and losses in the last 30 days/)).toBeInTheDocument();
+    expect(within(region).getByText('max 1 per week')).toBeInTheDocument();
+    expect(within(region).getByText(/Kills and losses per week over 5 weeks/)).toBeInTheDocument();
   });
 
   it('says No kills or losses in this range when the range holds none', () => {

@@ -475,12 +475,28 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         ['Sivala', '', '2'],
       ],
       chart: {
-        kind: 'bars',
+        kind: 'route',
         summary: '',
-        values: [1, 0, 2, 1, 3, 2, 0, 1, 4, 3, 2, 5, 3, 2, 1, 0, 2, 3, 4, 6, 3, 2, 1, 2],
-        max: t('overview.widgets.chart.routeSafety.max', { count: 6 }),
-        xStart: t('overview.widgets.chart.routeSafety.xStart'),
-        xEnd: t('overview.widgets.chart.routeSafety.xEnd'),
+        showKills: false,
+        labels: 'danger',
+        systems: (
+          [
+            ['Efa', 0.4],
+            ['Hama', 0.3],
+            ['Tama', 0.3],
+            ['Nourvukaiken', 0.8],
+            ['Hakonen', 0.9],
+            ['Sasta', 0.5],
+            ['Nakah', 0.6],
+            ['Kehour', 0.8],
+            ['Kador Prime', 0.9],
+            ['Hadonoo', 0.7],
+            ['Ashab', 0.6],
+            ['Sarum Prime', 1],
+            ['Madirmilire', 0.5],
+            ['Amarr', 1],
+          ] as const
+        ).map(([name, security]) => ({ key: name, name, security })),
       },
     },
     kills: {

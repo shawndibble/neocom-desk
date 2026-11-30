@@ -7,6 +7,7 @@ import { buildView, endpointsOf, feedsFor, feedsOf, kindSumsAcrossCharacters } f
 import { scopePresentation } from '../scope';
 import { humanizeRefType } from './kindModels';
 import { killWhen } from './killsCharts';
+import type { RouteChartModel } from '../charts/types';
 import type {
   BelowMarketWidgetData,
   JumpTimersWidgetData,
@@ -1169,31 +1170,126 @@ describe('routeSafety', () => {
   it('tables system, kills and a condition word, busiest first, unknown kept apart from zero', () => {
     const view = buildView('routeSafety', { routeSafety: ok(data()) }, ctx());
     expect(view.table?.rows.map((r) => r.cells)).toEqual([
-      ['Niarja', '6', { text: 'overview.widgets.routeSafety.level.busy', tone: 'caution' }],
-      ['Amarr', '1', 'overview.widgets.routeSafety.level.some'],
-      ['Efa', '0', 'overview.widgets.routeSafety.level.quiet'],
-      ['Unread', '—', '—'],
+      ['Niarja', '6', { text: 'overview.widgets.routeSafety.level.busy', tone: 'caution' }, '—'],
+      ['Amarr', '1', 'overview.widgets.routeSafety.level.some', '—'],
+      ['Efa', '0', 'overview.widgets.routeSafety.level.quiet', '—'],
+      ['Unread', '—', '—', '—'],
     ]);
   });
 
-  it('charts kills per hour with its max, its range and a text summary', () => {
-    const view = buildView('routeSafety', { routeSafety: ok(data()) }, ctx());
-    if (view.chart?.kind !== 'bars') throw new Error('bars');
-    expect(view.chart.values).toHaveLength(24);
-    expect(view.chart.values[23]).toBe(6);
-    expect(view.chart.values[18]).toBe(1);
-    expect(view.chart.max).toContain('"count":6');
-    expect(view.chart.xStart).toBe('overview.widgets.chart.routeSafety.xStart');
-    expect(view.chart.xEnd).toBe('overview.widgets.chart.routeSafety.xEnd');
-    expect(view.chart.summary).toContain('"count":7');
-    expect(view.chart.summary).toContain('unread');
+  it("tables each system's security and names a Gank Chokepoint in words", () => {
+    const view = buildView(
+      'routeSafety',
+      {
+        routeSafety: ok(
+          data({
+            systems: [
+              { systemId: 30002768, name: 'Uedama', security: 0.5, kills: kills(2) },
+              { systemId: 5, name: 'Tama', security: 0.3, kills: [] },
+            ],
+          })
+        ),
+      },
+      ctx()
+    );
+    expect(view.table?.rows.map((r) => r.cells)).toEqual([
+      [
+        'Uedama',
+        '2',
+        { text: 'overview.widgets.routeSafety.level.some · travel.chokepoint', tone: 'caution' },
+        { text: '0.5', tone: 'good' },
+      ],
+      ['Tama', '0', 'overview.widgets.routeSafety.level.quiet', { text: '0.3', tone: 'caution' }],
+    ]);
   });
 
-  it('draws no chart when nothing died, and says so with a zero rather than an unknown', () => {
+  describe('per-size charts', () => {
+    const route = (systems: RouteSafetyWidgetData['systems']) =>
+      buildView('routeSafety', { routeSafety: ok(data({ systems })) }, ctx()).charts!;
+    const hops: RouteSafetyWidgetData['systems'] = [
+      { systemId: 1, name: 'Efa', security: 0.4, kills: [] },
+      { systemId: 30002768, name: 'Uedama', security: 0.5, kills: kills(3) },
+      { systemId: 3, name: 'Hed', security: -0.2, kills: null },
+      { systemId: 4, name: 'Jita', kills: kills(1) },
+    ];
+    const asRoute = (model: unknown) => {
+      if ((model as { kind?: string } | undefined)?.kind !== 'route') throw new Error('route');
+      return model as RouteChartModel;
+    };
+
+    it('draws the route strip at every size, in route order, security from the SDE', () => {
+      const charts = route(hops);
+      for (const size of ['S', 'M', 'L', 'F'] as const) {
+        const model = asRoute(charts[size]);
+        expect(model.systems.map((s) => [s.name, s.security])).toEqual([
+          ['Efa', 0.4],
+          ['Uedama', 0.5],
+          ['Hed', -0.2],
+          ['Jita', null],
+        ]);
+      }
+    });
+
+    it('labels the ends at Small, danger systems at Medium and Large, every system at Full', () => {
+      const charts = route(hops);
+      expect(asRoute(charts.S).labels).toBe('ends');
+      expect(asRoute(charts.M).labels).toBe('danger');
+      expect(asRoute(charts.L).labels).toBe('danger');
+      expect(asRoute(charts.F).labels).toBe('all');
+    });
+
+    it('counts lowsec, nullsec and unknown security in the note', () => {
+      const note = asRoute(route(hops).S).note!;
+      expect(note).toContain('"count":4');
+      expect(note).toContain('"low":1');
+      expect(note).toContain('"nul":1');
+      expect(note).toContain('bandsUnknown{"count":1}');
+    });
+
+    it('draws kills only at Large and Full, unknown kills left out rather than zero', () => {
+      const charts = route(hops);
+      expect(asRoute(charts.S).showKills).toBe(false);
+      expect(asRoute(charts.M).systems.every((s) => s.kills === undefined)).toBe(true);
+      const large = asRoute(charts.L);
+      expect(large.showKills).toBe(true);
+      expect(large.systems.map((s) => s.kills)).toEqual([0, 3, undefined, 1]);
+      expect(large.killsLabel).toBe('overview.widgets.chart.routeSafety.route.killsLabel');
+      expect(large.summary).toContain('Uedama 3, Jita 1');
+      expect(large.summary).toContain('unread');
+    });
+
+    it('flags a Gank Chokepoint from Medium up, and names it in the summary', () => {
+      const charts = route(hops);
+      expect(asRoute(charts.S).systems.some((s) => s.flag)).toBe(false);
+      for (const size of ['M', 'L', 'F'] as const) {
+        const model = asRoute(charts[size]);
+        expect(model.systems.filter((s) => s.flag).map((s) => s.name)).toEqual(['Uedama']);
+        expect(model.summary).toContain('"names":"Uedama"');
+        expect(model.note).toContain('route.flagged');
+      }
+    });
+
+    it('keeps the strip without kill bars when nothing died, and says so', () => {
+      const quiet = route([
+        { systemId: 1, name: 'Efa', security: 0.4, kills: [] },
+        { systemId: 2, name: 'Amarr', security: 1, kills: [] },
+      ]);
+      expect(asRoute(quiet.L).showKills).toBe(false);
+      expect(asRoute(quiet.F).note).toContain('route.quiet');
+    });
+
+    it('draws a neutral pip for a route cached before security was kept', () => {
+      const old = route([{ systemId: 1, name: 'Efa', kills: [] }]);
+      expect(asRoute(old.S).systems[0]?.security).toBeNull();
+    });
+  });
+
+  it('draws the strip with a zero headline when nothing died', () => {
     const quiet = data({ systems: [{ systemId: 1, name: 'Efa', kills: [] }] });
     const view = buildView('routeSafety', { routeSafety: ok(quiet) }, ctx());
     expect(stateOf(view)).toBe('ok');
     expect(view.chart).toBeUndefined();
+    expect(view.charts?.M?.kind).toBe('route');
     expect(view.number.value).toBe('0');
   });
 
