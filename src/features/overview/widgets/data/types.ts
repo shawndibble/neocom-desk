@@ -50,7 +50,7 @@ import type { WidgetSize } from '../kinds';
 import type { ScopeGroup } from '@/esi/registry';
 import type { TurnInOfferDetail } from '@/features/campaigns/useTurnIns';
 import type { MilitaryCampaignsWidgetData } from '@/features/campaigns/militaryCampaignsWidget';
-import type { SkillsQueuePanelData, WalletPanelData } from './loaders';
+import type { SkillsQueuePanelData, TrainingAllData, WalletPanelData } from './loaders';
 import type {
   ClonesWidgetData,
   JournalData,
@@ -229,6 +229,7 @@ export interface SpExtras {
 export interface FeedMap {
   wallet: WalletPanelData;
   skills: SkillsQueuePanelData;
+  trainingAll: TrainingAllData;
   orders: OpenOrdersPageSnapshot;
   mining: MiningTaxBoardData;
   planetary: PlanetaryBoardData;

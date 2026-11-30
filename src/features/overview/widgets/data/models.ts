@@ -1,6 +1,6 @@
 import { blank, failedBuilders, type Builder, type KindDef } from './builderKit';
 import { ACCOUNT_DEFS } from './accountModels';
-import { comingUp, sp, training } from './characterBuilders';
+import { comingUp, sp, training, trainingAcross } from './characterBuilders';
 import { KIND_DEFS } from './kindModels';
 import { WORLD_DEFS } from './worldModels';
 import type { BuildContext, FeedId, Feeds, KindView } from './types';
@@ -11,7 +11,12 @@ import type { WidgetScope } from '../layout';
 
 const KINDS: Record<string, KindDef> = {
   ...ACCOUNT_DEFS,
-  training: { feeds: ['skills', 'accelerator'], scope: 'character', build: training },
+  training: {
+    feeds: ['skills', 'accelerator'],
+    allFeeds: ['trainingAll'],
+    scope: 'account',
+    build: (feeds, ctx) => (ctx.scopeAll ? trainingAcross(feeds, ctx) : training(feeds, ctx)),
+  },
   sp: { feeds: ['skills', 'spExtras'], scope: 'character', build: sp },
   comingUp: {
     feeds: ['calendar'],

@@ -186,7 +186,9 @@ widget shows a wider slice of the same question instead of the small chart
 stretched (decision `20261129-173218`). A Full widget on a phone draws its Large
 chart. A timeline (`isWide`) drops the table beside it at Large and Full.
 Industry on All characters draws a lane per Character, those with nothing
-running first, each with its free slots (decision `20261129-194441`).
+running first, each with its free slots (decision `20261129-194441`). Training
+on All characters reads every Character's queue and draws a lane each, those
+not training first.
 
 ### Alerts (global)
 - **Bell** in every page header (replaces the Alerts link): badge = unread
@@ -340,7 +342,7 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 
 | Kind | Default view | Default size | Views offered |
 |---|---|---|---|
-| training | Number | S | Number, Chart, Table |
+| training | Number | S | Number, Chart (ring S, queue bar M, queue lane L/Full; All characters: ring S, queue bars M, lane per Character L/Full), Table |
 | sp | Number | S | Number, Table |
 | location | Number | S | Number, Table |
 | clones | Table | M | Number, Table |

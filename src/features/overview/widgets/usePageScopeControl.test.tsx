@@ -61,10 +61,7 @@ function setup(
 
 describe('the page scope control on the Overview', () => {
   it('reads the scope the widgets share and writes a choice onto every widget that can take it', async () => {
-    const onLayoutChange = setup([
-      widget('a', 'orders', 'header'),
-      widget('b', 'training', 'header'),
-    ]);
+    const onLayoutChange = setup([widget('a', 'orders', 'header'), widget('b', 'sp', 'header')]);
     await userEvent.click(screen.getByRole('button', { name: 'This character' }));
     await userEvent.click(screen.getByRole('menuitemradio', { name: /^All characters/ }));
     expect(onLayoutChange.mock.calls[0]![0].widgets.map((w) => w.scope)).toEqual(['all', 'header']);
