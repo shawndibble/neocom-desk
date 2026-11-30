@@ -195,6 +195,24 @@ describe('corpJobs across corporations', () => {
     const view = corpJobs({ corpJobs: ok(jobs(job(1, 5))) }, { ...ctx, scopeAll: false });
     expect(view.table?.rows).toHaveLength(1);
   });
+
+  it('draws a lane per installer per corporation, naming the corporation on each lane', () => {
+    const view = corpJobs(
+      {
+        corpJobsAll: across([
+          [10, jobs(job(1, 5))],
+          [20, jobs(job(2, 3))],
+        ]),
+      },
+      { ...ctx, zone: 'UTC' }
+    );
+    const large = view.charts?.L;
+    if (large?.kind !== 'timeline') throw new Error('timeline');
+    expect(large.lanes.map((lane) => [lane.label, lane.detail])).toEqual([
+      ['Aria', 'MOON · overview.widgets.corpJobs.chart.lanes.running{"count":1}'],
+      ['Aria', 'HOLD · overview.widgets.corpJobs.chart.lanes.running{"count":1}'],
+    ]);
+  });
 });
 
 const stats = (kills: number, losses: number, destroyed: number, lost: number): PilotStats => ({
