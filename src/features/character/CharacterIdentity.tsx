@@ -37,7 +37,7 @@ export function CharacterIdentity({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-3">
+      <div className="flex flex-wrap items-center gap-x-3 has-[button]:mb-1">
         <h1
           tabIndex={-1}
           className={cx(
