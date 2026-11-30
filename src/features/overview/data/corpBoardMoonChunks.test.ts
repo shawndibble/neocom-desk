@@ -162,7 +162,7 @@ describe("moon owners' pops from a Corp Tax Book (#6116)", () => {
     expect((await loadAllMoonChunksBoardData()).chunks).toEqual([]);
   });
 
-  it('joins the own corporation’s book to its ESI read, with ESI’s refinery names', async () => {
+  it('joins the own corporation’s book to its ESI read, with ESI’s refinery names, each belt naming its corporation', async () => {
     characters.push(1);
     access.set(1, { corporationId: 10, can: either('canReadMoonExtractions', 'canViewTaxBook') });
     esiChunks.set(10, esiRead('own'));
@@ -172,7 +172,9 @@ describe("moon owners' pops from a Corp Tax Book (#6116)", () => {
       extractions: [belt],
     }));
     expect((await loadMoonChunksWithBook(1)).extractions).toEqual([belt]);
-    expect((await loadAllMoonChunksBoardData()).extractions).toEqual([belt]);
+    expect((await loadAllMoonChunksBoardData()).extractions).toEqual([
+      { ...belt, corporation: { id: 10, name: '10', ticker: 'T10' } },
+    ]);
     expect(withOwnBook.mock.calls.map((call) => [call[1], call[3]])).toEqual([
       [10, new Map([[1, 'Refinery own']])],
       [10, new Map([[1, 'Refinery own']])],

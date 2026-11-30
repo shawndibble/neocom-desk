@@ -46,3 +46,25 @@ describe('Timeline in a narrow card', () => {
     expect(bars).toEqual(['Ichoriya - Athanor', '']);
   });
 });
+
+it('leaves a moment that opens a bar on its row unlabelled, the bar’s name carrying it', () => {
+  const lane = model.lanes[0]!;
+  const opened: TimelineChartModel = {
+    ...model,
+    lanes: [
+      {
+        ...lane,
+        marks: [
+          { key: 'arrives', atMs: 20, label: 'Chunk arrives', row: 0 },
+          { key: 'minable', atMs: 90, startMs: 20, label: 'Minable', row: 0 },
+          { key: 'later', atMs: 50, label: 'Chunk arrives', row: 1 },
+        ],
+      },
+    ],
+  };
+  const { container } = render(<Timeline model={opened} />);
+  const moments = [...container.querySelectorAll('[data-mark="moment"]')].map(
+    (mark) => mark.textContent
+  );
+  expect(moments).toEqual(['', 'Chunk arrives']);
+});

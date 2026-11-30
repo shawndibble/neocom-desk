@@ -1,28 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import type { AgendaChartModel, RingChartModel, TimelineChartModel } from '../charts/types';
+import type { BoardExtractionSource } from '@/engine/corp/board';
 import { chunkCycleTable, moonChunkCharts, type ChunkClock } from './moonChunkCharts';
 
 const NOW = Date.parse('2026-11-30T12:00:00Z');
 const t = (key: string, options?: Record<string, unknown>) =>
   options ? `${key}${JSON.stringify(options)}` : key;
 
-const chunk = (key: string, arrivalHours: number, over: Partial<ChunkClock> = {}): ChunkClock => ({
-  key,
-  name: key,
-  arrivalMs: NOW + arrivalHours * HOUR_MS,
-  decayMs: NOW + (arrivalHours + 3) * HOUR_MS,
-  tone: 'clear',
-  ...over,
-});
+type Over = Partial<BoardExtractionSource> & { corp?: string; key?: string };
+
+let structureId = 0;
+const chunk = (name: string, arrivalHours: number, over: Over = {}): ChunkClock => {
+  const { corp, key, ...source } = over;
+  structureId += 1;
+  return {
+    source: {
+      structureId,
+      subject: name,
+      chunkArrivalMs: NOW + arrivalHours * HOUR_MS,
+      naturalDecayMs: NOW + (arrivalHours + 3) * HOUR_MS,
+      ...source,
+    },
+    key: key ?? name,
+    name,
+    ...(corp ? { corp } : {}),
+    tone: 'clear',
+  };
+};
 
 const build = (chunks: ChunkClock[]) => moonChunkCharts({ t, now: NOW, zone: 'UTC', chunks });
 
 describe('Moon extractions at Small', () => {
   it('rings the share of the next drill’s extraction done, counting down to its arrival', () => {
     const ring = build([
-      chunk('Athanor', 30 * 24, { startMs: NOW - 10 * DAY_MS }),
-      chunk('Tatara', 24, { startMs: NOW - 3 * DAY_MS }),
+      chunk('Athanor', 30 * 24, { extractionStartMs: NOW - 10 * DAY_MS }),
+      chunk('Tatara', 24, { extractionStartMs: NOW - 3 * DAY_MS }),
     ])!.S as RingChartModel;
     expect(ring.kind).toBe('ring');
     expect(ring.fraction).toBeCloseTo(0.75);
@@ -39,7 +52,7 @@ describe('Moon extractions at Small', () => {
 
   it('rings the share of a minable belt’s window gone, counting down to its expiry', () => {
     const ring = build([
-      chunk('Tatara', 24, { startMs: NOW - 3 * DAY_MS }),
+      chunk('Tatara', 24, { extractionStartMs: NOW - 3 * DAY_MS }),
       chunk('Athanor', -20, { expiryHours: 24 }),
     ])!.S as RingChartModel;
     expect(ring.fraction).toBeCloseTo(20 / 27);
@@ -91,8 +104,8 @@ describe('Moon extractions at Large and Full', () => {
 
   it('draws the drill’s whole life on its lane: extracting to the arrival, then the belt minable to its expiry', () => {
     const chart = timeline([
-      chunk('Tatara', 40, { startMs: NOW - 5 * DAY_MS }),
-      chunk('Athanor', -1, { startMs: NOW - 2 * DAY_MS }),
+      chunk('Tatara', 40, { extractionStartMs: NOW - 5 * DAY_MS }),
+      chunk('Athanor', -1, { extractionStartMs: NOW - 2 * DAY_MS }),
     ]);
     expect(chart.kind).toBe('timeline');
     expect(chart.lanes.map((lane) => lane.label)).toEqual(['Tatara', 'Athanor']);
@@ -109,8 +122,31 @@ describe('Moon extractions at Large and Full', () => {
     ]);
   });
 
+  it('keeps one lane per refinery: its last belt still minable beside the extraction that started after it', () => {
+    const refinery = { structureId: 77, corporation: { id: 9, name: 'Nine', ticker: 'NINE' } };
+    const chart = timeline([
+      chunk('Athanor', -20, { ...refinery, key: 'last', expiryHours: 24 }),
+      chunk('Athanor', 14 * 24 - 10, {
+        ...refinery,
+        key: 'next',
+        extractionStartMs: NOW - 10 * HOUR_MS,
+      }),
+      ...Array.from({ length: 6 }, (_, i) => chunk(`Drill ${i}`, 30 + i)),
+    ]);
+    expect(chart.lanes).toHaveLength(7);
+    expect(chart.moreLanes).toBeUndefined();
+    expect(chart.lanes[0]!.label).toBe('Athanor');
+    expect(chart.lanes[0]!.marks.map((m) => [m.label, m.row])).toEqual([
+      [MINABLE, 0],
+      [EXTRACTING, 1],
+      [MINABLE, 0],
+    ]);
+  });
+
   it('keeps the lane of a belt that arrived yesterday and auto-fractured, its window drawn across now', () => {
-    const chart = timeline([chunk('Athanor', -20, { startMs: NOW - 9 * DAY_MS, expiryHours: 24 })]);
+    const chart = timeline([
+      chunk('Athanor', -20, { extractionStartMs: NOW - 9 * DAY_MS, expiryHours: 24 }),
+    ]);
     expect(marksOf(chart)).toEqual([[[MINABLE, NOW - 20 * HOUR_MS, NOW + 7 * HOUR_MS, 'success']]]);
   });
 
@@ -126,7 +162,7 @@ describe('Moon extractions at Large and Full', () => {
     expect(marksOf(timeline([mined], 'F'))).toEqual([
       [[MINABLE, NOW - 20 * HOUR_MS, NOW - 3 * HOUR_MS, 'success']],
     ]);
-    const lasered = chunk('Athanor', -20, { laserMs: NOW - 19 * HOUR_MS });
+    const lasered = chunk('Athanor', -20, { laserFiredMs: NOW - 19 * HOUR_MS });
     expect(timeline([lasered]).lanes[0]!.marks[0]!.atMs).toBe(NOW + 29 * HOUR_MS);
   });
 
@@ -146,10 +182,10 @@ describe('Moon extractions at Large and Full', () => {
   });
 
   it('runs at least two days at Large and a week at Full, to the day the last belt expires', () => {
-    const near = [chunk('Tatara', -40, { startMs: NOW - 9 * DAY_MS })];
+    const near = [chunk('Tatara', -40, { extractionStartMs: NOW - 9 * DAY_MS })];
     expect(timeline(near, 'L').axis.to).toBe(NOW + 2 * DAY_MS);
     expect(timeline(near, 'F').axis.to).toBe(NOW + 7 * DAY_MS);
-    const far = [chunk('Tatara', 20 * 24, { startMs: NOW - DAY_MS })];
+    const far = [chunk('Tatara', 20 * 24, { extractionStartMs: NOW - DAY_MS })];
     expect(timeline(far, 'L').axis.to).toBe(Date.parse('2026-12-23T00:00:00Z'));
   });
 
@@ -165,7 +201,7 @@ describe('Moon extractions at Large and Full', () => {
 describe('the table under the timeline', () => {
   it('gives each drill’s Ready, auto-fracture and belt expiry in EVE time, and how far its extraction has run', () => {
     const table = chunkCycleTable(t, NOW, [
-      chunk('Tatara', 24, { startMs: NOW - 3 * DAY_MS }),
+      chunk('Tatara', 24, { extractionStartMs: NOW - 3 * DAY_MS }),
       chunk('Book drill', 6, { expiryHours: 24 }),
     ]);
     expect(table.columns.map((c) => c.key)).toEqual([

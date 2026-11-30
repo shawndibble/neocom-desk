@@ -53,26 +53,28 @@ const DRILLS: BoardExtractionSource[] = [
   drill(4, 'Efa III - Moon 9 - Athanor', 100, 28),
   drill(5, 'Stain IV - Moon 3 - Tatara [ABCD]', 30, null),
   { ...drill(6, 'Efa II - Moon 5 - Tatara [HLD1]', -20, 14), expiryHours: 36 },
+  { ...drill(6, 'Efa II - Moon 5 - Tatara [HLD1]', 14 * 24 - 10, 14), expiryHours: 36 },
 ];
 
 const moonRead = (extractions: BoardExtractionSource[]): MoonChunksBoardData => ({
-  chunks: toMoonChunkSources(extractions, NOW),
+  chunks: extractions.flatMap((extraction) =>
+    toMoonChunkSources([extraction], NOW).map((chunk) =>
+      extraction.corporation ? { ...chunk, corporation: extraction.corporation } : chunk
+    )
+  ),
   extractions,
   needsReauth: false,
   fetchedAt: FETCHED,
   loadedAt: NOW,
 });
 
-const allMoons = (): MoonChunksBoardData => {
-  const read = moonRead(DRILLS.slice(0, 4));
-  return {
-    ...read,
-    chunks: (read.chunks ?? []).map((chunk, i) => ({
-      ...chunk,
+const allMoons = (): MoonChunksBoardData =>
+  moonRead(
+    [...DRILLS.slice(0, 4), DRILLS[5]!].map((extraction, i) => ({
+      ...extraction,
       corporation: CORPS[i % 2]!,
-    })),
-  };
-};
+    }))
+  );
 
 const structure = (
   structureId: number,

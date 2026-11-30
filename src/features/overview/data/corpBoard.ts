@@ -141,21 +141,17 @@ function mergeMoonChunks(
 
 const BOOK_READ_LIMIT_MS = 15_000;
 
-export type FeederChunks = ((
-  esiCorporations: ReadonlySet<number>
-) => Map<number, MoonChunksBoardData>) & {
-  shareMarks?: MoonChunksBoardData['shareMarks'];
-  own?: (
+export interface FeederChunks {
+  reads: (esiCorporations: ReadonlySet<number>) => Map<number, MoonChunksBoardData>;
+  own: (
     corporationId: number,
     read: MoonChunksBoardData,
     names: ReadonlyMap<number, string>
   ) => MoonChunksBoardData;
-};
+  shareMarks?: MoonChunksBoardData['shareMarks'];
+}
 
-const joinOwnBook = (feeders: FeederChunks, corporationId: number, own: OwnMoonChunks) =>
-  feeders.own ? feeders.own(corporationId, own.read, own.names) : own.read;
-
-const NO_FEEDER_CHUNKS: FeederChunks = () => new Map();
+export const NO_FEEDER_CHUNKS: FeederChunks = { reads: () => new Map(), own: (_, read) => read };
 
 export async function startFeederChunks(
   accounts: readonly AccountCorpAccess[],
@@ -171,11 +167,11 @@ export async function startFeederChunks(
     ]);
     if (books.length === 0) return NO_FEEDER_CHUNKS;
     const shareMarks = feederShareMarks(books);
-    return Object.assign((esi: ReadonlySet<number>) => feederChunkReads(books, esi), {
-      own: (corporationId: number, read: MoonChunksBoardData, names: ReadonlyMap<number, string>) =>
-        withOwnBook(books, corporationId, read, names),
+    return {
+      reads: (esi) => feederChunkReads(books, esi),
+      own: (corporationId, read, names) => withOwnBook(books, corporationId, read, names),
       ...(Object.keys(shareMarks).length > 0 ? { shareMarks } : {}),
-    });
+    };
   } catch {
     return NO_FEEDER_CHUNKS;
   }
@@ -223,13 +219,13 @@ export async function loadMoonChunksWithBook(characterId: number): Promise<MoonC
     ),
     startFeederChunks([{ characterId, access }], characterId),
   ]);
-  const book = await namedByCorporation(feeders(new Set([access.corporationId])));
+  const book = await namedByCorporation(feeders.reads(new Set([access.corporationId])));
   const marked = withShareMarks(feeders.shareMarks);
   if ('error' in settled) {
     if (book.length === 0) throw settled.error;
     return marked(mergeMoonChunks(book, false, Date.now()));
   }
-  const own = joinOwnBook(feeders, access.corporationId, settled.own);
+  const own = feeders.own(access.corporationId, settled.own.read, settled.own.names);
   if (book.length === 0) return marked(openToOfficer(own));
   return marked(mergeMoonChunks([own, ...book], own.needsReauth, own.loadedAt));
 }
@@ -243,6 +239,9 @@ function withCorporation(
   return {
     ...read,
     chunks: read.chunks?.map((chunk) => ({ ...chunk, corporation })) ?? null,
+    ...(read.extractions
+      ? { extractions: read.extractions.map((extraction) => ({ ...extraction, corporation })) }
+      : {}),
   };
 }
 
@@ -263,11 +262,11 @@ export async function loadAllMoonChunksBoardData(): Promise<MoonChunksBoardData>
   ]);
   const { partlyFailed, failed } = esiRead;
   const reads = esiRead.reads.map((own) => ({
-    ...joinOwnBook(feeders, own.corporationId, own),
+    ...feeders.own(own.corporationId, own.read, own.names),
     corporationId: own.corporationId,
   }));
   const esi = new Set(reads.filter((r) => r.chunks !== null).map((r) => r.corporationId));
-  const bookReads = feeders(esi);
+  const bookReads = feeders.reads(esi);
   const book = await namedByCorporation(bookReads);
   if (failed !== null && book.length === 0) throw failed;
   const sources: [number, MoonChunksBoardData][] = [

@@ -6,6 +6,7 @@ import { feederChunksByCorporation, ownBookBelts, type FeederChunkBook } from '.
 const OWNER_A = 98000002;
 const OWNER_B = 98000003;
 const NOW = Date.parse('2026-11-12T08:00:00Z');
+const moonName = (id: number) => `moon:${id}`;
 
 const chunk = (over: Partial<SyncExtraction> = {}): SyncExtraction => ({
   structureId: 7001,
@@ -21,7 +22,7 @@ const book = (extractions: SyncExtraction[], feeders: FeederChunkBook['feeders']
   feeders,
 });
 const run = (books: FeederChunkBook[], skip: number[] = []) =>
-  feederChunksByCorporation({ books, skip: new Set(skip), now: NOW });
+  feederChunksByCorporation({ books, skip: new Set(skip), moonName, now: NOW });
 
 describe('feederChunksByCorporation', () => {
   it("lists each Feeder's chunks under its corporation, as board sources", () => {
@@ -30,7 +31,7 @@ describe('feederChunksByCorporation', () => {
     expect(out.get(OWNER_A)).toEqual([
       {
         structureId: 7001,
-        subject: 'Moon 40000001',
+        subject: 'moon:40000001',
         chunkArrivalMs: Date.parse('2026-11-15T00:00:00Z'),
         naturalDecayMs: Date.parse('2026-11-15T03:00:00Z'),
         extractionStartMs: Date.parse('2026-11-01T00:00:00Z'),
@@ -76,6 +77,7 @@ describe('feederChunksByCorporation', () => {
       feederChunksByCorporation({
         books: [{ ...book([x]), ...(structureExpiryHours ? { structureExpiryHours } : {}) }],
         skip: new Set(),
+        moonName,
         now: NOW,
       }).get(OWNER_A);
 
@@ -134,7 +136,7 @@ describe('feederChunksByCorporation', () => {
         [{ refineryLabels: { 7001: { label: 'Not yours', setAt: '2026-11-02T00:00:00.000Z' } } }]
       ),
     ]);
-    expect(out.get(OWNER_A)?.[0]?.subject).toBe('Moon 40000001');
+    expect(out.get(OWNER_A)?.[0]?.subject).toBe('moon:40000001');
   });
 
   it('lists one Extraction once, however many books hold it', () => {
@@ -170,6 +172,7 @@ describe('ownBookBelts', () => {
       book: { extractions, ...(structureExpiryHours ? { structureExpiryHours } : {}) },
       esi: listed,
       names: new Map([[7001, 'Efa - Tatara']]),
+      moonName,
       now: NOW,
     });
 
@@ -201,12 +204,25 @@ describe('ownBookBelts', () => {
     });
     const previous = own({ laserFiredAt: '2026-11-11T00:30:00.000Z' });
     expect(runOwn([current, previous], [esi()], { 7001: 60 })).toEqual([
-      esi({ laserFiredMs: Date.parse('2026-11-15T01:00:00Z'), expiryHours: 60 }),
+      esi({
+        extractionStartMs: Date.parse('2026-11-01T00:00:00Z'),
+        laserFiredMs: Date.parse('2026-11-15T01:00:00Z'),
+        expiryHours: 60,
+      }),
       expect.objectContaining({
         chunkArrivalMs: Date.parse('2026-11-11T00:00:00Z'),
         laserFiredMs: Date.parse('2026-11-11T00:30:00Z'),
       }),
     ]);
+  });
+
+  it('never lends one cycle’s book facts to another cycle on the same refinery', () => {
+    const later = own({
+      chunkArrivalTime: '2026-11-20T00:00:00.000Z',
+      naturalDecayTime: '2026-11-20T03:00:00.000Z',
+      laserFiredAt: '2026-11-20T01:00:00.000Z',
+    });
+    expect(runOwn([later], [esi()], { 7001: 60 })).toEqual([esi()]);
   });
 
   it('adds nothing for a feeder’s or a cancelled extraction, or one ESI no longer lists before its auto-fracture', () => {
@@ -226,6 +242,6 @@ describe('ownBookBelts', () => {
   });
 
   it('names a refinery ESI cannot name by its moon', () => {
-    expect(runOwn([own({ structureId: 7009 })], [])[0]?.subject).toBe('Moon 40000001');
+    expect(runOwn([own({ structureId: 7009 })], [])[0]?.subject).toBe('moon:40000001');
   });
 });

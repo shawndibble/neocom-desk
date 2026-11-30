@@ -1,5 +1,6 @@
 import { feederChunksByCorporation, ownBookBelts } from '@/engine/corpTaxBook/feederChunks';
 import { MINUTE_MS } from '@/lib/age';
+import { moonName } from '@/features/corp/boardSources';
 import { toMoonChunkSources } from '@/features/character/calendarBoardSources';
 import type { MoonChunksBoardData } from '@/features/overview/data/boardData';
 import type { AccountCorpAccess } from '../corpReadAccess';
@@ -59,7 +60,12 @@ export function feederChunkReads(
   esiCorporations: ReadonlySet<number>,
   now: number = Date.now()
 ): Map<number, MoonChunksBoardData> {
-  const byCorporation = feederChunksByCorporation({ books, skip: esiCorporations, now });
+  const byCorporation = feederChunksByCorporation({
+    books,
+    skip: esiCorporations,
+    moonName,
+    now,
+  });
   const lastRead = new Map(
     books.flatMap((b) => b.feeders).map((f) => [f.corporationId, f.lastReadWellAt])
   );
@@ -87,7 +93,10 @@ export function withOwnBook(
 ): MoonChunksBoardData {
   const book = books.find((b) => b.corporationId === corporationId);
   if (!book || !read.extractions) return read;
-  return { ...read, extractions: ownBookBelts({ book, esi: read.extractions, names, now }) };
+  return {
+    ...read,
+    extractions: ownBookBelts({ book, esi: read.extractions, names, moonName, now }),
+  };
 }
 
 export function feederShareMarks(

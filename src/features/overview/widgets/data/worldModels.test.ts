@@ -1,6 +1,7 @@
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/lib/age';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { BoardStructureSource } from '@/engine/corp/board';
+import type { BoardExtractionSource, BoardStructureSource } from '@/engine/corp/board';
+import { toMoonChunkSources } from '@/features/character/calendarBoardSources';
 import { visibleColumns } from '../tableModel';
 import {
   buildView,
@@ -476,25 +477,28 @@ describe('structures', () => {
 });
 
 describe('moonChunks', () => {
-  const chunk = (id: string, detail: 'arrival' | 'decay', at: number) => ({
-    id,
+  const drill = (structureId: number, arrivalMs: number): BoardExtractionSource => ({
+    structureId,
     subject: 'Efa Moon Drill',
-    detail,
-    deadlineMs: at,
+    chunkArrivalMs: arrivalMs,
+    naturalDecayMs: arrivalMs + 3 * HOUR_MS,
   });
-  const feeds = (chunks: ReturnType<typeof chunk>[]): Feeds => ({
-    moonChunks: ok({
-      chunks,
-      needsReauth: false,
-      fetchedAt: new Date(NOW),
-      loadedAt: NOW,
-    }) as never,
+  const read = (extractions: BoardExtractionSource[]) => ({
+    chunks: toMoonChunkSources(extractions, NOW),
+    extractions,
+    needsReauth: false,
+    fetchedAt: new Date(NOW),
+    loadedAt: NOW,
   });
+  const feeds = (extractions: BoardExtractionSource[]): Feeds => ({
+    moonChunks: ok(read(extractions)) as never,
+  });
+  const LAPSED = NOW - 4 * DAY_MS;
 
   it('tells two chunks on one refinery apart by event and clock', () => {
     const view = buildView(
       'moonChunks',
-      feeds([chunk('a', 'arrival', NOW + DAY_MS), chunk('b', 'arrival', NOW + 3 * DAY_MS)]),
+      feeds([drill(1, NOW + DAY_MS), drill(1, NOW + 3 * DAY_MS)]),
       ctx()
     );
     const inAt = column(view, 'in');
@@ -505,28 +509,37 @@ describe('moonChunks', () => {
   it('shows the drill and the queue behind it as the fact the countdown lacks', () => {
     const view = buildView(
       'moonChunks',
-      feeds([chunk('a', 'arrival', NOW + DAY_MS), chunk('b', 'arrival', NOW + 3 * DAY_MS)]),
+      feeds([drill(1, NOW + DAY_MS), drill(2, NOW + 3 * DAY_MS)]),
       ctx()
     );
     expect(view.number.secondary?.text).toContain('overview.widgets.moonChunks.queued');
     expect(view.number.secondary?.text).toContain('"count":2');
   });
 
-  it('drops a chunk whose clock has passed so rows and Due soon agree', () => {
-    const view = buildView(
-      'moonChunks',
-      feeds([chunk('gone', 'arrival', NOW - 1000), chunk('a', 'arrival', NOW + DAY_MS)]),
-      ctx()
-    );
+  it('drops a drill whose belt has expired so rows and Due soon agree', () => {
+    const view = buildView('moonChunks', feeds([drill(1, LAPSED), drill(2, NOW + DAY_MS)]), ctx());
     expect(view.table!.rows).toHaveLength(1);
     expect(view.rows).toHaveLength(1);
     expect(view.number.secondary?.text).not.toContain('queued');
   });
 
-  it('keeps no warning tone when every chunk has lapsed and no row is left', () => {
-    const view = buildView('moonChunks', feeds([chunk('gone', 'decay', NOW - 1000)]), ctx());
+  it('keeps no warning tone when every belt has expired and no row is left', () => {
+    const view = buildView('moonChunks', feeds([drill(1, LAPSED)]), ctx());
     expect(view.table!.rows).toHaveLength(0);
     expect(view.number.tone).toBe('clear');
+  });
+
+  it('lists a belt minable past its auto-fracture until it expires, not until the auto-fracture', () => {
+    const fractured = { ...drill(1, NOW - 20 * HOUR_MS), expiryHours: 24 };
+    const mined = { ...drill(2, NOW - 20 * HOUR_MS), fullyMinedMs: NOW - HOUR_MS };
+    const view = buildView('moonChunks', feeds([fractured, mined, drill(3, NOW - HOUR_MS)]), ctx());
+    const inAt = column(view, 'in');
+    const eventAt = column(view, 'event');
+    expect(view.table!.rows.map((r) => [text(r.cells[inAt]), r.cells[eventAt], r.tone])).toEqual([
+      ['7h 0m', 'overview.widgets.moonChunks.event.expires', 'clear'],
+      ['2d 2h', 'overview.widgets.moonChunks.event.expires', 'warning'],
+    ]);
+    expect(view.number.value).toBe('1');
   });
 
   it('marks a drill its book shares, or whose moon owner opted out, and leaves the rest bare', () => {
@@ -534,14 +547,7 @@ describe('moonChunks', () => {
       'moonChunks',
       {
         moonChunks: ok({
-          chunks: [
-            chunk('1', 'arrival', NOW + DAY_MS),
-            chunk('2', 'arrival', NOW + 2 * DAY_MS),
-            chunk('3', 'arrival', NOW + 3 * DAY_MS),
-          ],
-          needsReauth: false,
-          fetchedAt: new Date(NOW),
-          loadedAt: NOW,
+          ...read([drill(1, NOW + DAY_MS), drill(2, NOW + 2 * DAY_MS), drill(3, NOW + 3 * DAY_MS)]),
           shareMarks: {
             '1': { kind: 'shared', audiences: [{ kind: 'corp' }] },
             '2': { kind: 'opted-out' },

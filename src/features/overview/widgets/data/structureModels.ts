@@ -2,7 +2,6 @@ import { besideTable } from '../tableModel';
 import { DAY_MS } from '@/lib/age';
 import { worstSeverity, type DeadlineSeverity } from '@/engine/character/severity';
 import type { BoardExtractionSource, CorpBoardItem } from '@/engine/corp/board';
-import type { BoardClockSource } from '@/engine/character/board';
 import { structureStateLabel } from '@/features/corp/boardSources';
 import { toBoardStarbases, toStructureSources } from './towerSources';
 import {
@@ -26,13 +25,8 @@ import { corpCell, fractionBar } from './cellKit';
 import { flagPartlyFailed } from './corpAcrossKit';
 import { hbarsFromRows, severityColor } from './chartBuilders';
 import { structureCharts } from './structureCharts';
-import {
-  beltMinable,
-  chunkBelt,
-  chunkCycleTable,
-  moonChunkCharts,
-  type ChunkClock,
-} from './moonChunkCharts';
+import { chunkCycleTable, moonChunkCharts, type ChunkClock } from './moonChunkCharts';
+import { beltWindow } from '@/engine/corpTaxBook/extraction';
 import type { NumberModel, TableCell, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 import { popShareMarkLabel } from '@/features/corp/taxBook/popShareMarkLabel';
@@ -237,12 +231,33 @@ export const structures: Builder = (feeds, { t, now, zone, show, scopeAll }) => 
   };
 };
 
-const beltFacts = (source: BoardExtractionSource) => ({
-  ...(source.extractionStartMs === undefined ? {} : { startMs: source.extractionStartMs }),
-  ...(source.laserFiredMs === undefined ? {} : { laserMs: source.laserFiredMs }),
-  ...(source.expiryHours === undefined ? {} : { expiryHours: source.expiryHours }),
-  ...(source.fullyMinedMs === undefined ? {} : { fullyMinedMs: source.fullyMinedMs }),
-});
+type ChunkEvent = 'arrival' | 'expires' | 'fullyMined';
+
+function chunkClock(
+  source: BoardExtractionSource,
+  ticker: string | undefined,
+  now: number
+): (ChunkClock & { event: ChunkEvent; dueMs: number }) | null {
+  const belt = beltWindow(source, now);
+  if (belt.state === 'expired') return null;
+  const extracting = belt.state === 'extracting';
+  const dueMs = extracting ? source.chunkArrivalMs : belt.expiresMs;
+  return {
+    source,
+    key: `${source.corporation?.id ?? ''}:${source.structureId}:${source.chunkArrivalMs}`,
+    name: shortStructureName(source.subject),
+    ...(ticker ? { corp: ticker } : {}),
+    tone: extracting
+      ? dueMs - now <= DAY_MS
+        ? 'watch'
+        : 'clear'
+      : belt.state === 'ready'
+        ? 'warning'
+        : 'clear',
+    event: extracting ? 'arrival' : belt.fullyMined ? 'fullyMined' : 'expires',
+    dueMs,
+  };
+}
 
 export const moonChunks: Builder = (feeds, { t, now, zone, scopeAll }) => {
   const feed = scopeAll ? feeds.moonChunksAll : feeds.moonChunks;
@@ -264,58 +279,26 @@ export const moonChunks: Builder = (feeds, { t, now, zone, scopeAll }) => {
     .sort((a, b) => a.deadlineMs - b.deadlineMs);
   const ready = chunks.filter((chunk) => chunk.detail === 'decay').length;
   const nextChunk = moonChunksDeadline(data.chunks, now);
-  const eventOf = (detail: string) =>
-    t(`overview.widgets.moonChunks.event.${detail === 'decay' ? 'decay' : 'arrival'}`);
-  const untilOf = (deadlineMs: number) => formatCountdown(Math.max(0, deadlineMs - now) / 1000);
   const tone = moonChunksSeverity({ ...data, chunks }, now) ?? 'clear';
 
-  const named =
-    scopeAll && new Set(chunks.map((chunk) => chunk.corporation?.id).filter(Boolean)).size > 1;
-  const corpOf = (chunk: BoardClockSource) => (named ? chunk.corporation : undefined);
-  const drillCell = (chunk: BoardClockSource): TableCell => {
-    const text = shortStructureName(chunk.subject);
-    const mark = data.shareMarks?.[chunk.id];
-    return mark
-      ? { text, share: { label: popShareMarkLabel(t, mark), off: mark.kind === 'opted-out' } }
-      : text;
-  };
-
   const sources = data.extractions ?? [];
-  const used = new Set<BoardExtractionSource>();
-  const sourceOf = (chunk: BoardClockSource) => {
-    const onRefinery = sources.filter((x) => String(x.structureId) === chunk.id);
-    const source =
-      onRefinery.find((x) => x.chunkArrivalMs === (chunk.range?.startMs ?? chunk.deadlineMs)) ??
-      onRefinery[0];
-    if (source) used.add(source);
-    return source;
-  };
-  const live: ChunkClock[] = chunks.map((chunk, i) => {
-    const source = sourceOf(chunk);
-    const ticker = corpOf(chunk)?.ticker;
-    return {
-      ...(source ? beltFacts(source) : {}),
-      key: `${chunk.corporation?.id ?? ''}:${chunk.id}:${i}`,
-      name: shortStructureName(chunk.subject),
-      ...(ticker ? { corp: ticker } : {}),
-      arrivalMs: source?.chunkArrivalMs ?? chunk.range?.startMs ?? chunk.deadlineMs,
-      decayMs: source?.naturalDecayMs ?? chunk.range?.endMs ?? chunk.deadlineMs,
-      tone: moonChunkSeverity(chunk, now),
-    };
-  });
-  const belts: ChunkClock[] = sources
-    .filter((source) => !used.has(source))
-    .map((source): ChunkClock => ({
-      ...beltFacts(source),
-      key: `belt:${source.structureId}:${source.chunkArrivalMs}`,
-      name: shortStructureName(source.subject),
-      arrivalMs: source.chunkArrivalMs,
-      decayMs: source.naturalDecayMs,
-      tone: 'clear',
-    }))
-    .filter((clock) => beltMinable(chunkBelt(clock, now)));
-  const clocks = [...live, ...belts];
+  const named =
+    scopeAll && new Set(sources.map((source) => source.corporation?.id).filter(Boolean)).size > 1;
+  const clocks = sources
+    .flatMap((source) => {
+      const clock = chunkClock(source, named ? source.corporation?.ticker : undefined, now);
+      return clock ? [clock] : [];
+    })
+    .sort((a, b) => a.dueMs - b.dueMs);
   const cycles = chunkCycleTable(t, now, clocks);
+  const untilOf = (dueMs: number) => formatCountdown(Math.max(0, dueMs - now) / 1000);
+  const eventOf = (event: ChunkEvent) => t(`overview.widgets.moonChunks.event.${event}`);
+  const drillCell = ({ source, name }: ChunkClock): TableCell => {
+    const mark = data.shareMarks?.[String(source.structureId)];
+    return mark
+      ? { text: name, share: { label: popShareMarkLabel(t, mark), off: mark.kind === 'opted-out' } }
+      : name;
+  };
 
   const table: TableModel = {
     columns: [
@@ -326,17 +309,17 @@ export const moonChunks: Builder = (feeds, { t, now, zone, scopeAll }) => {
       { key: 'in', label: t('overview.widgets.moonChunks.col.in'), align: 'end', priority: 1 },
       { key: 'event', label: t('overview.widgets.moonChunks.col.event'), priority: 2 },
     ],
-    rows: chunks.map((chunk, i) => {
-      const corp = corpOf(chunk);
+    rows: clocks.map((clock) => {
+      const corp = clock.source.corporation;
       return {
-        key: `${chunk.corporation?.id ?? ''}:${chunk.id}:${i}`,
+        key: clock.key,
         cells: [
-          drillCell(chunk),
+          drillCell(clock),
           ...(named ? [corp ? corpCell(corp) : UNKNOWN] : []),
-          untilOf(chunk.deadlineMs),
-          eventOf(chunk.detail),
+          untilOf(clock.dueMs),
+          eventOf(clock.event),
         ],
-        tone: moonChunkSeverity(chunk, now),
+        tone: clock.tone,
       };
     }),
   };
@@ -364,16 +347,13 @@ export const moonChunks: Builder = (feeds, { t, now, zone, scopeAll }) => {
             },
             tone,
           },
-    rows: chunks.map((chunk, i) => {
-      const corp = corpOf(chunk);
-      return {
-        key: `${chunk.corporation?.id ?? ''}:${chunk.id}:${i}`,
-        title: shortStructureName(chunk.subject),
-        detail: corp ? `${corp.ticker} · ${eventOf(chunk.detail)}` : eventOf(chunk.detail),
-        value: untilOf(chunk.deadlineMs),
-        tone: moonChunkSeverity(chunk, now),
-      };
-    }),
+    rows: clocks.map((clock) => ({
+      key: clock.key,
+      title: clock.name,
+      detail: clock.corp ? `${clock.corp} · ${eventOf(clock.event)}` : eventOf(clock.event),
+      value: untilOf(clock.dueMs),
+      tone: clock.tone,
+    })),
     table,
     belowTables: { L: cycles, F: cycles },
     charts: moonChunkCharts({ t, now, zone, chunks: clocks }),

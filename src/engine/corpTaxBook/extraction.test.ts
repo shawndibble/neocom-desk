@@ -4,6 +4,7 @@ import {
   DEFAULT_EXPIRY_HOURS,
   MAX_EXPIRY_HOURS,
   MEASURED_RATE_WINDOW,
+  beltWindow,
   chunkRateFor,
   estimateChunk,
   extractionStatus,
@@ -29,6 +30,48 @@ const ex: Extraction = {
   chunkArrivalAt: '2026-07-07T00:00:00Z',
   naturalDecayAt: '2026-07-07T03:00:00Z',
 };
+
+describe('beltWindow', () => {
+  const HOUR = 3_600_000;
+  const arrival = Date.parse('2026-07-07T00:00:00Z');
+  const belt = { chunkArrivalMs: arrival, naturalDecayMs: arrival + 3 * HOUR };
+
+  it('walks Extracting, Ready, fractured and expired on the default expiry', () => {
+    const at = (h: number) => beltWindow(belt, arrival + h * HOUR);
+    expect(at(-1)).toEqual({
+      state: 'extracting',
+      fracturedMs: arrival + 3 * HOUR,
+      expiresMs: arrival + (3 + DEFAULT_EXPIRY_HOURS) * HOUR,
+      fullyMined: false,
+    });
+    expect(at(0).state).toBe('ready');
+    expect(at(3).state).toBe('fractured');
+    expect(at(3 + DEFAULT_EXPIRY_HOURS).state).toBe('expired');
+  });
+
+  it('fractures at the laser and runs the refinery’s expiry, capped at the most', () => {
+    const lasered = { ...belt, laserFiredMs: arrival + HOUR, expiryHours: 500 };
+    expect(beltWindow(lasered, arrival + 2 * HOUR)).toMatchObject({
+      state: 'fractured',
+      fracturedMs: arrival + HOUR,
+      expiresMs: arrival + (1 + MAX_EXPIRY_HOURS) * HOUR,
+    });
+  });
+
+  it('ends at a Fully Mined mark, never before the fracture', () => {
+    const mined = { ...belt, fullyMinedMs: arrival + 10 * HOUR };
+    expect(beltWindow(mined, arrival + 5 * HOUR)).toEqual({
+      state: 'fractured',
+      fracturedMs: arrival + 3 * HOUR,
+      expiresMs: arrival + 10 * HOUR,
+      fullyMined: true,
+    });
+    expect(beltWindow({ ...belt, fullyMinedMs: arrival }, arrival + 3 * HOUR)).toMatchObject({
+      state: 'expired',
+      expiresMs: arrival + 3 * HOUR,
+    });
+  });
+});
 
 describe('extractionStatus', () => {
   it('is Extracting until the chunk arrives', () => {
