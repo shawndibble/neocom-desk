@@ -3,7 +3,7 @@ import { dailyWalletFromJournal } from '@/engine/netWorth/series';
 import { utcDay } from '@/engine/localDay';
 import { formatIskCompact } from '@/lib/isk';
 import type { Translate } from '@/lib/translate';
-import type { ChartModel } from '../charts/types';
+import type { ChartModel, SingleChartModel } from '../charts/types';
 import { joinNotes, sizeLadder } from './builderKit';
 import { walletArea } from './chartBuilders';
 import { dailyBalanceSeries } from './chartSeries';
@@ -47,12 +47,14 @@ export function corpFlowLadder({
   const series = dailyBalanceSeries(dailyWalletFromJournal(entries), utcDay(now), range);
   const area = walletArea(t, series, formatIskCompact);
   const K = 'overview.widgets.corpCashFlow';
-  const noted = (chart: ChartModel): ChartModel => ({
+  const notedPart = (chart: SingleChartModel): SingleChartModel => ({
     ...chart,
     note: chart.note
       ? joinNotes(chart.note, t(`${K}.divisionAfter`, { division }))
       : t(`${K}.divisionOnly`, { division }),
   });
+  const noted = (chart: ChartModel): ChartModel =>
+    chart.kind === 'pair' ? { ...chart, second: notedPart(chart.second) } : notedPart(chart);
   const { L, F } = flowLadder(window, bridge);
   const tagged = (chart: ChartModel | null | undefined) => chart && noted(chart);
   return {

@@ -18,7 +18,7 @@ import { backwardBucketSums } from './chartSeries';
 import { rollingTitles, signTone } from './chartTips';
 import type { NetWorthCharacter } from './kindLoaders';
 import { STOCK_PATH, UNKNOWN } from './builderKit';
-import { fractionBar, shareCell, signedCell } from './cellKit';
+import { shareCell, signedCell } from './cellKit';
 import type { NumberSecondary, TableCell, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 
@@ -462,22 +462,12 @@ export function priceWatchTable(t: Translate, alerts: readonly WatchedPrice[]): 
 
 export const LP_STORE_PATH = '/wallet/lp-store';
 
-export function lpShareText(points: number, total: number): string {
-  const bar = fractionBar(Math.max(0, points), total);
-  if (bar === undefined) return '0%';
-  const pct = Math.round(bar * 100);
-  return pct === 0 && points > 0 ? '<1%' : `${pct}%`;
-}
-
 export function lpTable(
   t: Translate,
   entries: readonly { corporationId: number; name: string | null; points: number }[]
 ): TableModel {
   const total = entries.reduce((sum, entry) => sum + entry.points, 0);
-  const shareOf = (points: number): TableCell => {
-    const bar = fractionBar(Math.max(0, points), total);
-    return bar === undefined ? '0%' : { text: lpShareText(points, total), bar };
-  };
+  const shareOf = (points: number): TableCell => shareCell(points, total);
   return {
     columns: [
       { key: 'corporation', label: t(`${W}.lp.col.corporation`), priority: 0 },

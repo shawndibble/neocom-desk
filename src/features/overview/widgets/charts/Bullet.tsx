@@ -1,10 +1,12 @@
 import { clamp } from '@/engine/math';
 import { cx } from '@/lib/cx';
 import { toneColor } from './palette';
+import { scalePx } from '@/lib/fontScale';
+import { RichRowFrame } from './RichRowFrame';
 import { labelWidthPx, richColumns, useRichLayout } from './richRows';
 import type { BulletChartModel, BulletRow } from './types';
 
-const LABEL_CAP_PX = 224;
+const LABEL_CAP_REM = 14;
 
 const bulletPercent = (value: number, max: number): number =>
   max > 0 ? (clamp(value, 0, max) / max) * 100 : 0;
@@ -33,37 +35,31 @@ export function BulletTrack({ row, tall }: { row: BulletRow; tall?: boolean }) {
 
 function BulletRows({ model }: { model: BulletChartModel }) {
   const { rows } = model;
-  const [ref, layout] = useRichLayout(rows, labelWidthPx(rows, LABEL_CAP_PX), 0.4);
-  const style = richColumns('max-content', layout, 'minmax(40%,1fr)');
-  const span = 3 + layout.cells.length;
+  const labelPx = labelWidthPx(rows, scalePx(LABEL_CAP_REM * 16));
+  const [ref, layout] = useRichLayout(rows, labelPx, 0.4);
+  const style = richColumns(`${labelPx}px`, layout, 'minmax(40%,1fr)');
   return (
     <div
       ref={ref}
-      aria-hidden="true"
+      aria-hidden={layout.linked ? undefined : true}
       data-layout="rows"
-      className={cx(
-        'grid items-center gap-x-2 gap-y-2 text-xs',
-        style === undefined && 'grid-cols-[minmax(0,max-content)_minmax(40%,1fr)_auto]'
-      )}
-      style={style}
+      className="grid gap-y-2"
     >
       {rows.map((row) => (
-        <div key={row.key} data-row={row.key} className="contents">
-          <span className="max-w-56 truncate text-text-dim">{row.label}</span>
-          <BulletTrack row={row} />
-          <span className="min-w-[2.5rem] text-end tabular-nums">{row.text}</span>
-          {layout.cells.map((_, i) => (
-            <span key={i} data-cell className="truncate text-end tabular-nums text-text-dim">
-              {row.cells?.[i] ?? ''}
-            </span>
-          ))}
-        </div>
+        <RichRowFrame
+          key={row.key}
+          row={row}
+          layout={layout}
+          style={style}
+          mark={<BulletTrack row={row} />}
+          text={<span className="text-end tabular-nums">{row.text}</span>}
+        />
       ))}
       {model.more && (
         <span
+          aria-hidden="true"
           data-part="more"
           className="truncate text-[0.6875rem] text-text-dim"
-          style={{ gridColumn: `span ${span} / span ${span}` }}
         >
           {model.more}
         </span>
@@ -74,7 +70,7 @@ function BulletRows({ model }: { model: BulletChartModel }) {
 
 export function Bullet({ model }: { model: BulletChartModel }) {
   const { rows } = model;
-  if (rows.length === 1 && !model.more && !rows[0]!.cells?.length) {
+  if (rows.length === 1 && !model.more && !rows[0]!.cells?.length && !rows[0]!.to) {
     const [row] = rows;
     return (
       <div aria-hidden="true" data-layout="single" className="grid gap-1.5 text-xs">

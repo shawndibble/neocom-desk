@@ -199,9 +199,13 @@ describe('corpCashFlow per-size charts', () => {
         'overview.widgets.corpCashFlow.divisionAfter{"division":"Master"}'
       );
     }
-    expect(view.charts?.F?.note).toBe(
-      'overview.widgets.corpCashFlow.divisionOnly{"division":"Master"}'
+    const full = view.charts?.F;
+    if (full?.kind !== 'pair') throw new Error('pair');
+    expect(full.note).toBeUndefined();
+    expect(full.second.note).toContain(
+      'overview.widgets.corpCashFlow.divisionAfter{"division":"Master"}'
     );
+    expect(full.first.note).not.toContain('Master');
   });
 
   it('puts the same group income and spending under the Full pair, not the balances it bridges', () => {

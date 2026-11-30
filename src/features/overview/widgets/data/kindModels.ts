@@ -25,6 +25,7 @@ import {
   UNKNOWN,
   type Builder,
 } from './builderKit';
+import { shareText } from './cellKit';
 import { marketTrend } from './marketTrendModel';
 import { omega } from './omegaModel';
 import { profit } from './profitModel';
@@ -39,7 +40,6 @@ import {
   flowSecondary,
   flowTable,
   LP_STORE_PATH,
-  lpShareText,
   lpTable,
   netWorthSeries,
   netWorthTable,
@@ -275,7 +275,7 @@ const lp: Builder = (feeds, { t }) => {
           label: nameOf(entry),
           value: entry.points,
           text: formatCompactNumber(entry.points),
-          cells: [lpShareText(entry.points, total)],
+          cells: [shareText(entry.points, total)],
           to: `${LP_STORE_PATH}/${entry.corporationId}`,
         })),
         t(`${C}.lp.note`)

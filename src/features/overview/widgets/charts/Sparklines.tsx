@@ -1,17 +1,17 @@
 import { areaPoints } from './geometry';
 import { CHART_COLOR } from './palette';
+import { scalePx } from '@/lib/fontScale';
 import { RichRowFrame } from './RichRowFrame';
 import { richColumns, useRichLayout } from './richRows';
 import type { SparkChartModel } from './types';
 
 const SPARK_HEIGHT = 22;
-const LABEL = '4.875rem';
-const LABEL_PX = 78;
+const LABEL_REM = 4.875;
 
 export function Sparklines({ model, maxRows }: { model: SparkChartModel; maxRows: number }) {
   const rows = model.rows.slice(0, maxRows);
-  const [ref, layout] = useRichLayout(rows, LABEL_PX);
-  const style = richColumns(LABEL, layout);
+  const [ref, layout] = useRichLayout(rows, scalePx(LABEL_REM * 16));
+  const style = richColumns(`${LABEL_REM}rem`, layout);
   return (
     <div ref={ref} aria-hidden={layout.linked ? undefined : true} className="grid gap-1.5">
       {rows.map((row) => (
@@ -19,7 +19,6 @@ export function Sparklines({ model, maxRows }: { model: SparkChartModel; maxRows
           key={row.key}
           row={row}
           layout={layout}
-          className="grid-cols-[minmax(0,4.875rem)_1fr_auto]"
           style={style}
           mark={
             <svg

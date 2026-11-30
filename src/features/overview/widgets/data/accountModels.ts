@@ -41,6 +41,7 @@ import {
   sizeLadder,
   type Builder,
 } from './builderKit';
+import { shareText } from './cellKit';
 import { hbarsFromRows, walletArea } from './chartBuilders';
 import { walletFlow } from './kindModels';
 import {
@@ -202,7 +203,7 @@ const walletAcross: Builder = (feeds, ctx) => {
               label: c.name,
               value: c.balance ?? 0,
               share,
-              text: `${Math.round(share * 100)}%`,
+              text: shareText(c.balance ?? 0, total),
             };
           }),
           t(`${K}.across.chartNote`)
@@ -221,7 +222,7 @@ const walletAcross: Builder = (feeds, ctx) => {
       cells: [
         c.name,
         { text: formatIskCompact(c.balance ?? 0), iskAmount: c.balance ?? 0 },
-        total > 0 ? `${Math.round(((c.balance ?? 0) / total) * 100)}%` : UNKNOWN,
+        total > 0 ? shareText(c.balance ?? 0, total) : UNKNOWN,
       ],
     })),
   };

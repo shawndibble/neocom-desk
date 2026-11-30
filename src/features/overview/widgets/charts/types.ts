@@ -60,7 +60,7 @@ export interface HBarsChartModel extends ChartBase {
   rows: HBarRow[];
 }
 
-export interface BulletRow extends RichRow {
+export interface BulletRow extends LinkedRichRow {
   key: string;
   label: string;
   value: number;
@@ -347,8 +347,10 @@ export type SingleChartModel =
   | RouteChartModel
   | WaterfallChartModel;
 
-export interface PairChartModel extends ChartBase {
+export interface PairChartModel {
   kind: 'pair';
+  summary: string;
+  note?: undefined;
   first: SingleChartModel;
   second: SingleChartModel;
 }
