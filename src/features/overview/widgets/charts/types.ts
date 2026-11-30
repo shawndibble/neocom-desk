@@ -52,6 +52,21 @@ export interface HBarsChartModel extends ChartBase {
   rows: HBarRow[];
 }
 
+export interface BulletRow {
+  key: string;
+  label: string;
+  value: number;
+  max: number;
+  target?: number;
+  color: ChartTone;
+  text: string;
+}
+
+export interface BulletChartModel extends ChartBase {
+  kind: 'bullet';
+  rows: BulletRow[];
+}
+
 export interface DonutPart {
   key: string;
   label: string;
@@ -208,6 +223,7 @@ export type ChartModel =
   | AreaChartModel
   | BarsChartModel
   | HBarsChartModel
+  | BulletChartModel
   | GanttChartModel
   | DonutChartModel
   | StackChartModel
