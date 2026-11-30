@@ -42,11 +42,17 @@ import type { PopShareMark } from '@/engine/corpTaxBook/popShareMarks';
 import type { CorpLabel } from '@/features/corp/corpTicker';
 import { DAY_MS } from '@/lib/age';
 
+export interface ColonyProgramSpan {
+  endMs: number;
+  startMs?: number;
+}
+
 export interface BoardColony {
   planetId: number;
   name: string | null;
   status: ColonyStatus;
   programCount?: number;
+  programs?: ColonyProgramSpan[];
   ownerId?: number;
   ownerName?: string;
 }
@@ -104,6 +110,10 @@ export async function loadPlanetaryBoard(
       name: names[i],
       status: colonyStatus(programs, loadedAt),
       programCount: programs.length,
+      programs: programs.map((program) => ({
+        endMs: program.expiryTimeMs,
+        ...(program.installTimeMs === undefined ? {} : { startMs: program.installTimeMs }),
+      })),
     };
   });
 

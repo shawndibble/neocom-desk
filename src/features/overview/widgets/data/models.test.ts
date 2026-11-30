@@ -259,6 +259,79 @@ describe('structures row link', () => {
   });
 });
 
+describe('structures charts per size', () => {
+  const structure = (
+    structureId: number,
+    name: string,
+    fuelDays: number | null,
+    timerHours: number | null = null
+  ) => ({
+    structureId,
+    name,
+    fuelExpiresMs: fuelDays === null ? null : NOW + fuelDays * 24 * HOUR_MS,
+    state: timerHours === null ? 'shield_vulnerable' : 'armor_reinforce',
+    stateTimerEndMs: timerHours === null ? null : NOW + timerHours * HOUR_MS,
+    unanchorsAtMs: null,
+    services: [],
+  });
+  const board = (structures: ReturnType<typeof structure>[]) => ({
+    structures,
+    structureCount: structures.length,
+    needsReauth: false,
+    fetchedAt: new Date(NOW),
+  });
+  const charts = (structures: ReturnType<typeof structure>[]) =>
+    buildView('structures', { structures: ok(board(structures)) }, ctx({ show: 'all' })).charts!;
+  const three = [
+    structure(1, 'Efa - Sotiyo', 20),
+    structure(2, 'Efa - Athanor', 3),
+    structure(3, 'Kador - Astrahus', 60, 9),
+  ];
+
+  it('draws the lowest fuel as one bullet against 30 days, the 7-day tick its target, at Small', () => {
+    const small = charts(three).S;
+    if (small?.kind !== 'bullet') throw new Error('bullet');
+    expect(small.rows).toHaveLength(1);
+    expect(small.rows[0]).toMatchObject({ label: 'Athanor', max: 30, target: 7, color: 'warning' });
+    expect(small.rows[0]!.value).toBeCloseTo(3);
+  });
+
+  it('draws a fuel bullet per structure, lowest first, warning under 7 days, at Medium and Large', () => {
+    const all = charts(three);
+    const medium = all.M;
+    if (medium?.kind !== 'bullet') throw new Error('bullet');
+    expect(all.L).toBe(medium);
+    expect(medium.rows.map((row) => [row.label, row.color])).toEqual([
+      ['Athanor', 'warning'],
+      ['Sotiyo', 'neutral'],
+      ['Astrahus', 'neutral'],
+    ]);
+    expect(medium.summary).toContain('"low":1');
+  });
+
+  it('puts timers and fuel run-outs on a shared 7-day timeline at Full, as diamonds', () => {
+    const full = charts(three).F;
+    if (full?.kind !== 'timeline') throw new Error('timeline');
+    expect(full.lanes.map((lane) => [lane.label, lane.color])).toEqual([
+      ['Astrahus', 'structureTimer'],
+      ['Athanor', 'structureFuel'],
+    ]);
+    expect(full.lanes.flatMap((lane) => lane.marks).every((m) => m.startMs === undefined)).toBe(
+      true
+    );
+    expect(full.axis.to - NOW).toBe(7 * 24 * HOUR_MS);
+  });
+
+  it('keeps the bullets at Full when nothing falls in the next 7 days', () => {
+    const full = charts([structure(1, 'Efa - Sotiyo', 20)]).F;
+    expect(full?.kind).toBe('bullet');
+  });
+
+  it('draws no chart without a fuel clock or a timer', () => {
+    expect(charts([structure(1, 'Efa - Sotiyo', null)])).toBeUndefined();
+  });
+});
+
 describe('structures with a control tower', () => {
   const feeds = (): Feeds => ({
     structures: ok({

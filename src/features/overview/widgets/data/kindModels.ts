@@ -29,6 +29,7 @@ import { omega } from './omegaModel';
 import { WALLET_TRADE_ENDPOINTS } from '../kinds';
 import { profit } from './profitModel';
 import { hbarsFromRows } from './chartBuilders';
+import { killsCharts, killWhen } from './killsCharts';
 import { clonesTable, locationTable } from './characterTables';
 import {
   balanceChange,
@@ -823,6 +824,7 @@ const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacterId }) =
         { key: 'system', label: t(`${W}.kills.col.system`), priority: 2 },
         { key: 'value', label: t(`${W}.kills.col.value`), align: 'end', priority: 3 },
         { key: 'side', label: t(`${W}.kills.col.side`), priority: 1 },
+        { key: 'when', label: t(`${W}.kills.col.when`), priority: 4 },
       ],
       rows: inRange.slice(0, KILLS_TABLE_ROWS).map((entry) => {
         const cells: TableCell[] = [
@@ -834,6 +836,7 @@ const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacterId }) =
           entry.side === 'loss'
             ? { text: t(`${W}.kills.side.loss`), tone: 'bad' }
             : { text: t(`${W}.kills.side.kill`), tone: 'good' },
+          killWhen(entry.timeMs),
         ];
         const detail: RowDetailModel = {
           title: shipName(entry.shipTypeId),
@@ -862,6 +865,7 @@ const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacterId }) =
       }),
     },
     summary,
+    charts: killsCharts({ t, range, days, entries: inRange }),
     chart: {
       kind: 'bars',
       values,

@@ -24,6 +24,7 @@ import { blank, count, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { corpCell, fractionBar } from './cellKit';
 import { flagPartlyFailed } from './corpAcrossKit';
 import { hbarsFromRows, severityColor } from './chartBuilders';
+import { structureCharts } from './structureCharts';
 import type { NumberModel, TableCell, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 import { popShareMarkLabel } from '@/features/corp/taxBook/popShareMarkLabel';
@@ -81,7 +82,7 @@ function problemsNumber(
   };
 }
 
-export const structures: Builder = (feeds, { t, now, show, scopeAll }) => {
+export const structures: Builder = (feeds, { t, now, zone, show, scopeAll }) => {
   const feed = scopeAll ? feeds.structuresAll : feeds.structures;
   const raw = feed?.data ?? null;
   const to = STRUCTURES_PAGE;
@@ -168,6 +169,7 @@ export const structures: Builder = (feeds, { t, now, show, scopeAll }) => {
       tone: row.tone,
       to: `${to}?structure=${row.id}`,
     })),
+    fitWidth: true,
   };
 
   return {
@@ -205,6 +207,7 @@ export const structures: Builder = (feeds, { t, now, show, scopeAll }) => {
         ]
       : [],
     summary: structuresSummary(t, { ...view, structureCount, items: shown }),
+    charts: structureCharts({ t, now, zone, rows }),
     chart:
       hbarsFromRows(
         t,
