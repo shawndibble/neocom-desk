@@ -5,6 +5,7 @@ import { ESI_REGISTRY } from '@/esi/registry';
 import { PLEX_TYPE_ID } from '@/engine/contracts/contractOffers';
 import { openIssuedItemContracts, type StockContractItem } from '@/engine/netWorth/contractStock';
 import {
+  buildAssetLocations,
   buildSnapshotRow,
   lacksLayer,
   snapshotId,
@@ -119,24 +120,38 @@ export const liveSources: SnapshotSources = {
   },
 };
 
-export type SnapshotOutcome = 'written' | 'upgraded' | 'already-recorded' | 'skipped';
+export type SnapshotOutcome = 'written' | 'upgraded' | 'located' | 'already-recorded' | 'skipped';
 
 async function recordOne(
   characterId: number,
   sources: SnapshotSources,
   now: number
 ): Promise<SnapshotOutcome> {
-  const held = await db.netWorthSnapshots.get(snapshotId(characterId, utcDay(now)));
+  const id = snapshotId(characterId, utcDay(now));
+  const [held, heldLocations] = await Promise.all([
+    db.netWorthSnapshots.get(id),
+    db.netWorthAssetLocations.get(id),
+  ]);
+  let complete = false;
   if (held) {
     const scopes = await loadGrantedScopes(characterId);
     const contracts = scopes.has(ESI_REGISTRY.getCharacterContracts.scope);
-    if (!lacksLayer(held, { contracts })) return 'already-recorded';
+    complete = !lacksLayer(held, { contracts });
+    if (complete && heldLocations) return 'already-recorded';
   }
   const fetched = await sources.fetch(characterId);
   if (!fetched) return 'skipped';
-  const row = buildSnapshotRow({ ...fetched, characterId, now });
+  const inputs = { ...fetched, characterId, now };
+  const locations = buildAssetLocations(inputs);
+  if (complete) {
+    if (!locations) return 'already-recorded';
+    await db.netWorthAssetLocations.put(locations);
+    return 'located';
+  }
+  const row = buildSnapshotRow(inputs);
   if (!row) return 'skipped';
   await db.netWorthSnapshots.put(row);
+  if (locations) await db.netWorthAssetLocations.put(locations);
   scheduleSync(characterId, { collections: ['netWorthSnapshots'] });
   return held ? 'upgraded' : 'written';
 }

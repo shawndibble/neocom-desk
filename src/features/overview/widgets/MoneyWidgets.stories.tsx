@@ -118,6 +118,66 @@ const netWorthCharacter = (characterId: number, scale: number): NetWorthCharacte
   };
 };
 
+const STATIONS: {
+  id: number;
+  kind: 'station' | 'structure' | 'space';
+  share: number;
+  name: string | null;
+}[] = [
+  {
+    id: 60003760,
+    kind: 'station',
+    share: 0.41,
+    name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant',
+  },
+  {
+    id: 1035466617946,
+    kind: 'structure',
+    share: 0.22,
+    name: 'K-6K16 - Staging Keepstar',
+  },
+  {
+    id: 60008494,
+    kind: 'station',
+    share: 0.11,
+    name: 'Amarr VIII (Oris) - Emperor Family Academy',
+  },
+  {
+    id: 1022734985679,
+    kind: 'structure',
+    share: 0.08,
+    name: 'Perimeter - Tranquility Trading Tower',
+  },
+  {
+    id: 60011866,
+    kind: 'station',
+    share: 0.05,
+    name: 'Dodixie IX - Moon 20 - Federation Navy Assembly Plant',
+  },
+  { id: 30000142, kind: 'space', share: 0.04, name: null },
+  { id: 60004588, kind: 'station', share: 0.035, name: 'Rens VI - Moon 8 - Brutor Tribe Treasury' },
+  {
+    id: 60005686,
+    kind: 'station',
+    share: 0.03,
+    name: 'Hek VIII - Moon 12 - Boundless Creation Factory',
+  },
+  {
+    id: 60015073,
+    kind: 'station',
+    share: 0.025,
+    name: 'Efa VII - Moon 1 - Ammatar Consulate Bureau',
+  },
+];
+
+const withStations = (character: NetWorthCharacter): NetWorthCharacter => ({
+  ...character,
+  locations: STATIONS.map(({ share, ...place }) => ({
+    ...place,
+    value: Math.round(character.layers.assets * share),
+  })),
+});
+
 const ORES = [
   { typeId: 1, name: 'Hemorphite', isk: 10.4e6, units: 900 },
   { typeId: 2, name: 'Kernite', isk: 9.0e6, units: 6400 },
@@ -224,7 +284,19 @@ export const WalletShortJournal: Story = {
 };
 export const NetWorthEverySize: Story = {
   render: () => (
-    <Board kind="netWorth" feeds={{ netWorth: ok({ characters: [netWorthCharacter(91, 1)] }) }} />
+    <Board
+      kind="netWorth"
+      feeds={{ netWorth: ok({ characters: [withStations(netWorthCharacter(91, 1))] }) }}
+    />
+  ),
+};
+export const NetWorthSavedBeforeStations: Story = {
+  render: () => (
+    <Board
+      kind="netWorth"
+      feeds={{ netWorth: ok({ characters: [netWorthCharacter(91, 1)] }) }}
+      sizes={['L', 'F']}
+    />
   ),
 };
 export const MiningYieldEverySize: Story = {

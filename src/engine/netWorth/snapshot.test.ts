@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildAssetLocations,
   buildSnapshotRow,
   findMissingDays,
   lacksLayer,
@@ -9,6 +10,7 @@ import {
 
 const PLEX = 44992;
 const NOW = Date.UTC(2026, 9, 7, 13, 0, 0);
+const JITA = 60003760;
 
 const base = {
   characterId: 1,
@@ -16,8 +18,15 @@ const base = {
   hubId: 'jita',
   wallet: 1_000,
   assets: [
-    { type_id: 34, quantity: 10, item_id: 1 },
-    { type_id: PLEX, quantity: 5, item_id: 2, location_flag: 'Hangar' },
+    { type_id: 34, quantity: 10, item_id: 1, location_id: JITA, location_type: 'station' as const },
+    {
+      type_id: PLEX,
+      quantity: 5,
+      item_id: 2,
+      location_flag: 'Hangar',
+      location_id: JITA,
+      location_type: 'station' as const,
+    },
   ],
   orders: [
     { is_buy_order: true, escrow: 300 },
@@ -51,6 +60,11 @@ describe('buildSnapshotRow', () => {
       hubId: 'jita',
       updatedAt: NOW,
     });
+  });
+
+  it('keeps the asset value by location off the synced row', () => {
+    expect(buildSnapshotRow(base)).not.toHaveProperty('assetLocations');
+    expect(buildSnapshotRow(base)).not.toHaveProperty('locations');
   });
 
   it("adds an item's own value (an abyssal module's last known estimate) instead of a type price", () => {
@@ -93,6 +107,27 @@ describe('buildSnapshotRow', () => {
     expect(buildSnapshotRow({ ...base, wallet: null })).toBeNull();
     expect(buildSnapshotRow({ ...base, assets: null })).toBeNull();
     expect(buildSnapshotRow({ ...base, orders: null })).toBeNull();
+  });
+});
+
+describe('buildAssetLocations', () => {
+  it("splits the day's asset value by station under the snapshot's id, PLEX left out", () => {
+    expect(buildAssetLocations(base)).toEqual({
+      id: '1:2026-10-07',
+      characterId: 1,
+      day: '2026-10-07',
+      locations: [{ id: JITA, kind: 'station', value: 60 }],
+    });
+  });
+
+  it('records nothing when an asset has no location or the assets were not read', () => {
+    expect(
+      buildAssetLocations({
+        ...base,
+        assets: [...base.assets, { type_id: 34, quantity: 1, item_id: 9 }],
+      })
+    ).toBeNull();
+    expect(buildAssetLocations({ ...base, assets: null })).toBeNull();
   });
 });
 

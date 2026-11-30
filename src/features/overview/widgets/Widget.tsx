@@ -26,7 +26,7 @@ import { useTicker } from '@/lib/ticker';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOverviewRefresh } from './data/refreshContext';
 import type { KindView, NumberModel, NumberSecondary, TableColumn } from './data/types';
-import { chartFor, isWide } from './charts/sizing';
+import { chartFor, chartSize, isWide } from './charts/sizing';
 import { useWidgetView } from './data/useWidgetView';
 import { getKind, widgetKeys, type WidgetSize } from './kinds';
 import { endpointsOf } from './data/models';
@@ -226,7 +226,7 @@ export interface MenuTable {
 function besideTable(view: KindView, size: WidgetSize, phone: boolean): MenuTable | null {
   const chart = chartFor(view, size, phone);
   if (!chart || isWide(chart) || (size !== 'L' && size !== 'F')) return null;
-  const table = tableOf(view, size);
+  const table = tableOf(view, chartSize(size, phone));
   if (table.rows.length === 0) return null;
   return { columns: table.columns, size: size === 'F' || table.fitWidth ? 'M' : 'S' };
 }
@@ -254,7 +254,7 @@ function ChartBody({
   const chart = chartFor(view, size, phone);
   if (!chart) return <NumberBody model={view.number} />;
   const beside = besideTable(view, size, phone);
-  const table = beside ? tableOf(view, size) : null;
+  const table = beside ? tableOf(view, chartSize(size, phone)) : null;
   return (
     <div>
       <NumberBody model={{ ...view.number, notes: undefined, link: undefined }} />

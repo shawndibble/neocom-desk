@@ -9,11 +9,16 @@ import type {
   ChartModel,
   DonutChartModel,
   StackPart,
+  TreemapChartModel,
+  TreemapTile,
   WaterfallChartModel,
   WaterfallStep,
 } from '../charts/types';
 import { waterfallBaseline } from '../charts/waterfallGeometry';
 import type { WidgetSize } from '../kinds';
+import { TREEMAP_TILES } from '../charts/sizing';
+import type { NetWorthCharacter, NetWorthLocation } from './kindLoaders';
+import { shareCell } from './cellKit';
 import { calendarFrame } from './calendarFrame';
 import { journalCoverageDays, withinRange } from './chartSeries';
 import { dayTitle } from './chartTips';
@@ -399,5 +404,109 @@ export function layerDonut(
         })
     ),
     summary,
+  };
+}
+
+const N = 'overview.widgets.netWorth';
+const ELSEWHERE = 'elsewhere';
+
+interface StationValue {
+  key: string;
+  label: string;
+  value: number;
+}
+
+function stationLabel(t: Translate, place: NetWorthLocation): string {
+  if (place.name) return place.name;
+  return place.kind === 'station'
+    ? t('assets.stationLabel', { id: place.id })
+    : t('assets.structureLabel', { id: place.id });
+}
+
+function stationValues(
+  t: Translate,
+  characters: readonly NetWorthCharacter[]
+): StationValue[] | null {
+  const byKey = new Map<string, StationValue>();
+  for (const character of characters) {
+    if (!character.locations) {
+      if (character.layers.assets > 0) return null;
+      continue;
+    }
+    for (const place of character.locations) {
+      const docked = place.kind === 'station' || place.kind === 'structure';
+      const key = docked ? `${place.kind}:${place.id}` : ELSEWHERE;
+      const held = byKey.get(key);
+      if (held) {
+        held.value += place.value;
+        if (docked && place.name && held.label !== place.name) held.label = place.name;
+        continue;
+      }
+      byKey.set(key, {
+        key,
+        label: docked ? stationLabel(t, place) : t(`${N}.chart.elsewhere`),
+        value: place.value,
+      });
+    }
+  }
+  const ranked = [...byKey.values()]
+    .filter((row) => row.value > 0)
+    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+  return ranked.length > 0 ? ranked : null;
+}
+
+export interface AssetsByStation {
+  treemap: TreemapChartModel;
+  table: TableModel;
+}
+
+export function assetsByStation(
+  t: Translate,
+  characters: readonly NetWorthCharacter[],
+  asOf: string
+): AssetsByStation | null {
+  const stations = stationValues(t, characters);
+  if (!stations) return null;
+  const total = stations.reduce((sum, row) => sum + row.value, 0);
+  const tiles = stations.map((row): TreemapTile => ({
+    key: row.key,
+    label: row.label,
+    value: row.value,
+    text: formatIskCompact(row.value),
+    color: 's1',
+  }));
+  return {
+    treemap: {
+      kind: 'treemap',
+      items: foldTail(tiles, TREEMAP_TILES, (rest) => {
+        const value = rest.reduce((sum, tile) => sum + tile.value, 0);
+        return {
+          key: 'other',
+          label: t(`${C}.otherSteps`, { count: rest.length }),
+          value,
+          text: formatIskCompact(value),
+          color: 'neutral',
+        };
+      }),
+      note: joinNotes(t(`${N}.chart.byStation`), asOf),
+      summary: t(`${N}.chart.treemapSummary`, {
+        stations: stations.map((row) => `${row.label} ${formatIskCompact(row.value)}`).join(', '),
+      }),
+    },
+    table: {
+      columns: [
+        { key: 'station', label: t(`${N}.col.station`), priority: 0 },
+        { key: 'value', label: t(`${N}.col.value`), align: 'end', priority: 1 },
+        { key: 'share', label: t(`${N}.col.share`), align: 'end', priority: 2 },
+      ],
+      rows: stations.map((row) => ({
+        key: row.key,
+        cells: [
+          row.label,
+          { text: formatIskCompact(row.value), iskAmount: row.value },
+          shareCell(row.value, total),
+        ],
+      })),
+    },
   };
 }

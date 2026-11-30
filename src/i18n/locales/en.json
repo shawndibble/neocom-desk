@@ -6125,7 +6125,10 @@
         "description": "Everything you own, by layer",
         "chart": {
           "donutNote": "Share of the total by layer, in %.",
-          "underOne": "Under 1%: {{layers}}."
+          "underOne": "Under 1%: {{layers}}.",
+          "byStation": "Asset value by station.",
+          "elsewhere": "In space / other",
+          "treemapSummary": "Asset value by station: {{stations}}."
         },
         "empty": "No net worth has been recorded yet.",
         "change_one": "{{isk}} in {{count}} day",
@@ -6134,6 +6137,7 @@
         "unchanged_other": "No change in {{count}} days",
         "col": {
           "layer": "Layer",
+          "station": "Station",
           "value": "Value",
           "share": "Share",
           "change": "Change"

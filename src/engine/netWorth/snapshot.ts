@@ -3,6 +3,8 @@ import { PLEX_TYPE_ID } from '@/engine/contracts/contractOffers';
 import { assetStackValue } from '@/engine/assetTree';
 import { contractStockValue, type StockContract, type StockContractItem } from './contractStock';
 import { DAY_MS } from '@/lib/age';
+import type { EngineAsset } from '@/engine/assetTree';
+import { assetValueByLocation, type AssetLocationValue } from './assetLocations';
 
 export interface NetWorthSnapshotRow {
   id: string;
@@ -36,7 +38,23 @@ export interface SnapshotAsset {
   type_id: number;
   quantity: number;
   location_flag?: string;
+  location_id?: number;
+  location_type?: EngineAsset['location_type'];
   is_blueprint_copy?: boolean;
+}
+
+function located(assets: readonly SnapshotAsset[]): EngineAsset[] | null {
+  const out: EngineAsset[] = [];
+  for (const asset of assets) {
+    if (asset.location_id === undefined || asset.location_type === undefined) return null;
+    out.push({
+      ...asset,
+      location_id: asset.location_id,
+      location_type: asset.location_type,
+      location_flag: asset.location_flag ?? '',
+    });
+  }
+  return out;
 }
 
 export interface SnapshotOrder {
@@ -97,6 +115,25 @@ export function buildSnapshotRow(input: SnapshotInputs): NetWorthSnapshotRow | n
       : {}),
     hubId: input.hubId,
     updatedAt: input.now,
+  };
+}
+
+export interface SnapshotAssetLocations {
+  id: string;
+  characterId: number;
+  day: string;
+  locations: AssetLocationValue[];
+}
+
+export function buildAssetLocations(input: SnapshotInputs): SnapshotAssetLocations | null {
+  const placed = input.assets ? located(input.assets) : null;
+  if (!placed) return null;
+  const day = utcDay(input.now);
+  return {
+    id: snapshotId(input.characterId, day),
+    characterId: input.characterId,
+    day,
+    locations: assetValueByLocation(placed, input.priceByTypeId, input.itemValueByItemId),
   };
 }
 
