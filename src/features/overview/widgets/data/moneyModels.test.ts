@@ -443,7 +443,7 @@ describe('price watch', () => {
     const [near] = priceWatchTable(t, [alert('Near', 'below', 100, 105)]).rows;
     expect(near!.cells).toEqual([
       'Near',
-      { text: '+5%', tone: 'caution' },
+      { text: '+5.0%', tone: 'caution' },
       { text: '105', iskAmount: 105 },
       {
         text: 'overview.widgets.priceWatch.target.below 100',
@@ -453,9 +453,9 @@ describe('price watch', () => {
       '',
     ]);
     const [far] = priceWatchTable(t, [alert('Far', 'above', 100, 50)]).rows;
-    expect(far!.cells[1]).toBe('-50%');
+    expect(far!.cells[1]).toBe('−50.0%');
     const [hit] = priceWatchTable(t, [alert('Hit', 'above', 100, 130, true)]).rows;
-    expect(hit!.cells[1]).toEqual({ text: '+30%', tone: 'good' });
+    expect(hit!.cells[1]).toEqual({ text: '+30.0%', tone: 'good' });
     expect(far!.cells[3]).toMatchObject({
       iskAmount: 100,
       prefix: 'overview.widgets.priceWatch.target.above',

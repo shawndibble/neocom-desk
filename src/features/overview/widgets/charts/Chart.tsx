@@ -3,6 +3,7 @@ import type { WidgetSize } from '../kinds';
 import { chartHeight } from '../sizes';
 import { AreaChart } from './AreaChart';
 import { Bars } from './Bars';
+import { Bullet } from './Bullet';
 import { Donut } from './Donut';
 import { Gantt } from './Gantt';
 import { HBars } from './HBars';
@@ -16,6 +17,11 @@ import { SurveyVolume } from './SurveyVolume';
 import { Agenda } from './Agenda';
 import { Ring } from './Ring';
 import { Timeline } from './Timeline';
+import { Punchcard } from './Punchcard';
+import { Treemap } from './Treemap';
+import { CalendarHeatmap } from './CalendarHeatmap';
+import { RouteChart } from './RouteChart';
+import { Waterfall } from './Waterfall';
 import { agendaRows, donutSize, ganttRows, hbarRows, RING_SIZE, sparkRows } from './sizing';
 import type { ChartModel } from './types';
 
@@ -28,6 +34,8 @@ function Drawing({ model, size }: { model: ChartModel; size: WidgetSize }) {
       return <Bars model={model} height={height} />;
     case 'hbars':
       return <HBars model={model} maxRows={hbarRows(size)} />;
+    case 'bullet':
+      return <Bullet model={model} />;
     case 'gantt':
       return size === 'S' ? (
         <HBars model={model.fallback} maxRows={hbarRows(size)} />
@@ -56,6 +64,20 @@ function Drawing({ model, size }: { model: ChartModel; size: WidgetSize }) {
       return <Agenda model={model} maxRows={agendaRows(size)} />;
     case 'timeline':
       return <Timeline model={model} />;
+    case 'punchcard':
+      return <Punchcard model={model} />;
+    case 'treemap':
+      return <Treemap model={model} tall={size === 'L' || size === 'F'} />;
+    case 'calendar':
+      return <CalendarHeatmap model={model} />;
+    case 'route':
+      return <RouteChart model={model} />;
+    case 'waterfall':
+      return <Waterfall model={model} height={height} />;
+    default: {
+      const unknown: never = model;
+      return unknown;
+    }
   }
 }
 

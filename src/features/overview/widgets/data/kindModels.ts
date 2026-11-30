@@ -13,11 +13,13 @@ import { formatCountdown, formatDuration } from '@/lib/duration';
 import { formatIskCompact, formatIskCompactSigned } from '@/lib/isk';
 import { netWorthOf, type LayerId } from '@/engine/netWorth/series';
 import { summarizeRouteKills, type KillLevel } from '@/engine/route/routeKillTrend';
+import { isGankChokepoint } from '@/engine/route/chokepoints';
 import type { ChartColor, StackPart } from '../charts/types';
 import {
   ageText,
   blank,
   count,
+  joinNotes,
   NEUTRAL_NUMBER,
   statusOf,
   UNKNOWN,
@@ -29,10 +31,12 @@ import { omega } from './omegaModel';
 import { WALLET_TRADE_ENDPOINTS } from '../kinds';
 import { profit } from './profitModel';
 import { hbarsFromRows } from './chartBuilders';
-import { clonesTable, locationTable } from './characterTables';
+import { killsCharts, killWhen } from './killsCharts';
+import { clonesTable, locationTable, securityCell } from './characterTables';
+import { flowLadder, flowSummary, flowWindow, layerDonut, netBars } from './moneyCharts';
+import { routeSafetyCharts } from './routeCharts';
 import {
   balanceChange,
-  flowBars,
   flowSecondary,
   flowTable,
   LP_STORE_PATH,
@@ -40,8 +44,8 @@ import {
   netWorthSeries,
   netWorthTable,
 } from './moneyModels';
-import { journalCoverageDays, withinRange } from './chartSeries';
-import { dayTitle, rollingTitles } from './chartTips';
+import { journalCoverageDays } from './chartSeries';
+import { dayTitle } from './chartTips';
 import type { ListRow, NumberModel, RowDetailModel, TableCell } from './types';
 import { formatNumber } from '@/lib/numberLocale';
 import { utcDay } from '@/engine/localDay';
@@ -70,21 +74,11 @@ export const walletFlow: Builder = (feeds, { t, now, range }) => {
   const to = '/wallet';
   if (!data) return blank(to, statusOf(feed));
   const all = data.result?.data ?? [];
-  const entries = withinRange(all, now, range);
+  const window = flowWindow(t, all, now, range);
+  const { entries } = window;
   const flow = journalRefTypeBreakdown(entries);
   const covered = journalCoverageDays(all, now);
-  const note =
-    covered > 0 && covered < range
-      ? t(`${C}.walletFlow.noteCovered`, { count: range, covered })
-      : t(`${C}.walletFlow.note`, { count: range });
-  const income = formatIskCompact(flow.totalIn);
-  const spending = formatIskCompact(flow.totalOut);
-  const summary = t(`${C}.walletFlow.summary`, {
-    income,
-    spending,
-    net: formatIskCompactSigned(flow.net),
-    count: range,
-  });
+  const summary = flowSummary(t, flow, range);
   return {
     ...blank(
       to,
@@ -102,7 +96,8 @@ export const walletFlow: Builder = (feeds, { t, now, range }) => {
     rows: [],
     table: flowTable(t, flow.rows),
     summary,
-    chart: flowBars(t, entries, now, range, note, summary) ?? undefined,
+    chart: netBars(window, summary) ?? undefined,
+    charts: flowLadder(window),
   };
 };
 
@@ -162,6 +157,9 @@ const netWorth: Builder = (feeds, { t, activeCharacterId, scopeAll, hiddenLayers
     ),
   };
   const note = t(`${C}.netWorth.note`, { day });
+  const donut = shown.some(({ id }) => layers[id] < 0)
+    ? null
+    : layerDonut(t, parts, total, summary);
   return {
     ...blank(to, statusOf(feed)),
     fetchedAt: new Date(Date.parse(day)),
@@ -208,6 +206,7 @@ const netWorth: Builder = (feeds, { t, activeCharacterId, scopeAll, hiddenLayers
             summary,
           }
         : { kind: 'stack', parts, note, summary },
+    charts: donut ? { S: { ...donut, centre: '', centreNote: '' }, M: donut } : undefined,
   };
 };
 
@@ -659,16 +658,16 @@ const routeSafety: Builder = (feeds, { t, now }) => {
         ? t(`${D}.routeSafety.secondaryUnread`, { count: trend.total, unread: trend.unknown })
         : t(`${D}.routeSafety.secondary`, { count: trend.total }),
   };
-  const peak = Math.max(0, ...(trend.hourly ?? []));
   const unreadNote =
     trend.unknown > 0 ? ` ${t(`${C}.routeSafety.unread`, { count: trend.unknown })}` : '';
   const summary = t(`${C}.routeSafety.summary`, {
     count: trend.total,
     systems: trend.known,
     busy: trend.busy,
-    peak,
-    hours: (trend.hourly ?? []).join(', '),
   });
+  const counts = new Map(trend.rows.map((row) => [row.systemId, row.count]));
+  const securityOf = new Map(data.systems.map((system) => [system.systemId, system.security]));
+  const chokepoint = t('travel.chokepoint');
   return {
     ...base,
     number: {
@@ -683,20 +682,27 @@ const routeSafety: Builder = (feeds, { t, now }) => {
         { key: 'system', label: t(`${W}.routeSafety.col.system`), priority: 0 },
         { key: 'kills', label: t(`${W}.routeSafety.col.kills`), align: 'end', priority: 1 },
         { key: 'level', label: t(`${W}.routeSafety.col.level`), priority: 2 },
+        { key: 'security', label: t(`${W}.routeSafety.col.security`), align: 'end', priority: 3 },
       ],
       rows: [
-        ...trend.rows.map((row) => ({
-          key: String(row.systemId),
-          cells: [
-            row.name,
-            row.count === null ? UNKNOWN : count(row.count),
-            row.level === null
-              ? UNKNOWN
-              : row.level === 'busy'
-                ? { text: levelWord(row.level), tone: 'caution' as const }
-                : levelWord(row.level),
-          ],
-        })),
+        ...trend.rows.map((row) => {
+          const word = row.level === null ? UNKNOWN : levelWord(row.level);
+          const marked = isGankChokepoint(row.systemId);
+          const security = securityOf.get(row.systemId) ?? null;
+          return {
+            key: String(row.systemId),
+            cells: [
+              row.name,
+              row.count === null ? UNKNOWN : count(row.count),
+              marked
+                ? { text: `${word} · ${chokepoint}`, tone: 'caution' as const }
+                : row.level === 'busy'
+                  ? { text: word, tone: 'caution' as const }
+                  : word,
+              security === null ? UNKNOWN : securityCell(security),
+            ],
+          };
+        }),
         ...liveRaids(data.raidable, now).map((hook) => {
           const open = raidState(hook.window, now) === 'open';
           const duration = formatCountdown(
@@ -716,28 +722,22 @@ const routeSafety: Builder = (feeds, { t, now }) => {
                 }),
                 tone: 'caution' as const,
               },
+              '',
             ],
           };
         }),
       ],
     },
     summary: `${summary}${unreadNote}`,
-    chart:
-      trend.hourly && trend.total > 0
-        ? {
-            kind: 'bars',
-            values: trend.hourly,
-            max: t(`${C}.routeSafety.max`, { count: peak }),
-            xStart: t(`${C}.routeSafety.xStart`),
-            xEnd: t(`${C}.routeSafety.xEnd`),
-            tips: rollingTitles(t, 'hour', trend.hourly.length).map((title, i) => ({
-              title,
-              rows: [{ label: t(`${C}.tip.kills`), value: count(trend.hourly![i] ?? 0) }],
-            })),
-            note: t(`${C}.routeSafety.note`),
-            summary: `${summary}${unreadNote}`,
-          }
-        : undefined,
+    charts: routeSafetyCharts({
+      t,
+      stops: data.systems.map((system) => ({
+        systemId: system.systemId,
+        name: system.name,
+        security: system.security ?? null,
+        kills: counts.get(system.systemId) ?? null,
+      })),
+    }),
   };
 };
 
@@ -796,6 +796,10 @@ const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacterId }) =
       ? Math.max(1, Math.ceil((now - reachesBackTo) / KILLS_DAY_MS))
       : null;
 
+  const unread =
+    everyone && data.failedIds.length > 0
+      ? t(`${C}.kills.unread`, { count: data.failedIds.length })
+      : undefined;
   const summary = t(`${C}.kills.summary`, {
     count: inRange.length,
     kills: killCount,
@@ -823,6 +827,7 @@ const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacterId }) =
         { key: 'system', label: t(`${W}.kills.col.system`), priority: 2 },
         { key: 'value', label: t(`${W}.kills.col.value`), align: 'end', priority: 3 },
         { key: 'side', label: t(`${W}.kills.col.side`), priority: 1 },
+        { key: 'when', label: t(`${W}.kills.col.when`), priority: 4 },
       ],
       rows: inRange.slice(0, KILLS_TABLE_ROWS).map((entry) => {
         const cells: TableCell[] = [
@@ -834,6 +839,7 @@ const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacterId }) =
           entry.side === 'loss'
             ? { text: t(`${W}.kills.side.loss`), tone: 'bad' }
             : { text: t(`${W}.kills.side.kill`), tone: 'good' },
+          killWhen(entry.timeMs),
         ];
         const detail: RowDetailModel = {
           title: shipName(entry.shipTypeId),
@@ -862,6 +868,17 @@ const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacterId }) =
       }),
     },
     summary,
+    charts: killsCharts({
+      t,
+      range,
+      days,
+      entries: inRange,
+      partial: joinNotes(
+        covered !== null && t(`${C}.kills.partly`, { count: range, covered }),
+        unread
+      ),
+      tableRows: KILLS_TABLE_ROWS,
+    }),
     chart: {
       kind: 'bars',
       values,
@@ -883,16 +900,12 @@ const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacterId }) =
           },
         ],
       })),
-      note: [
+      note: joinNotes(
         covered === null
           ? t(`${C}.kills.note`, { count: range })
           : t(`${C}.kills.noteCovered`, { count: range, covered }),
-        everyone && data.failedIds.length > 0
-          ? t(`${C}.kills.unread`, { count: data.failedIds.length })
-          : '',
-      ]
-        .filter(Boolean)
-        .join(' '),
+        unread
+      ),
       summary,
     },
   };

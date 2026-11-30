@@ -2,10 +2,19 @@ import { shiftUtcDate, utcDay } from '@/engine/localDay';
 import { label, memberStanding, type MemberActivity } from '@/engine/corp/members';
 import { DAY_MS } from '@/lib/age';
 import { formatNumber } from '@/lib/numberLocale';
-import { ageText, blank, corpUnreadable, count, statusOf, type Builder } from './builderKit';
+import {
+  ageText,
+  blank,
+  corpUnreadable,
+  count,
+  joinNotes,
+  statusOf,
+  type Builder,
+} from './builderKit';
 import { fractionBar } from './cellKit';
 import { joinedKey, leftKey } from './corpRowKeys';
 import { hbarsFromRows } from './chartBuilders';
+import { corpMembersCharts } from './corpMembersCharts';
 import type { BarsChartModel } from '../charts/types';
 import type { TableModel } from './types';
 import type { Translate } from '@/lib/translate';
@@ -124,13 +133,12 @@ export const corpMembers: Builder = (feeds, { t, now }) => {
     },
     table,
     chart: joinsChart(t, members, now),
-    summary: [
+    charts: corpMembersCharts({ t, members, loadedAt: data.loadedAt }),
+    summary: joinNotes(
       t(`${M}.summary`, { count: members.length }),
       changeText,
-      diff === null ? t(`${M}.unknownDiff`) : undefined,
-    ]
-      .filter(Boolean)
-      .join(' '),
+      diff === null && t(`${M}.unknownDiff`)
+    ),
   };
 };
 
@@ -259,9 +267,7 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
       : null;
   const coverage =
     covered !== null && covered < range ? t(`${G}.covered`, { count: range, covered }) : undefined;
-  const footer =
-    [coverage, data.truncated ? t(`${G}.truncated`) : undefined].filter(Boolean).join(' ') ||
-    undefined;
+  const footer = joinNotes(coverage, data.truncated && t(`${G}.truncated`)) || undefined;
 
   const table: TableModel = {
     columns: [

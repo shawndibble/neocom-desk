@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { KindView, ListRow, TableColumn } from './data/types';
 import {
+  columnSize,
   fitColumns,
   rowsToTable,
   shownPick,
@@ -51,6 +52,15 @@ describe('visibleColumns', () => {
   it('never drops below what it has', () => {
     expect(visibleColumns([col('a'), col('b')], 'M')).toHaveLength(2);
     expect(visibleColumns([col('a')], 'S')).toHaveLength(1);
+  });
+});
+
+describe('columnSize', () => {
+  it('gives a Large or Full table the Medium budget on a phone, where it is one column wide', () => {
+    expect(columnSize('L', true)).toBe('M');
+    expect(columnSize('F', true)).toBe('M');
+    expect(columnSize('L', false)).toBe('L');
+    expect(columnSize('S', true)).toBe('S');
   });
 });
 
@@ -118,10 +128,17 @@ describe('tableOf', () => {
   const base = { rows } as KindView;
   it('prefers the kind own table', () => {
     const table = { columns: [col('only')], rows: [] };
-    expect(tableOf({ ...base, table })).toBe(table);
+    expect(tableOf({ ...base, table }, 'M')).toBe(table);
+  });
+  it('takes the table drawn for the size when the kind has one', () => {
+    const table = { columns: [col('only')], rows: [] };
+    const large = { columns: [col('large')], rows: [] };
+    const view = { ...base, table, tables: { L: large, F: large } };
+    expect(tableOf(view, 'M')).toBe(table);
+    expect(tableOf(view, 'L')).toBe(large);
   });
   it('falls back to the list rows', () => {
-    expect(tableOf(base).rows).toHaveLength(2);
+    expect(tableOf(base, 'S').rows).toHaveLength(2);
   });
 });
 

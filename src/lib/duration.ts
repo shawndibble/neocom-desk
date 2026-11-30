@@ -31,6 +31,13 @@ export function formatCountdown(totalSeconds: number): string {
   return `${days}d ${hours}h`;
 }
 
+export function countdownLead(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.round(totalSeconds));
+  if (seconds >= 86_400) return `${Math.floor(seconds / 86_400)}d`;
+  if (seconds >= 3_600) return `${Math.floor(seconds / 3_600)}h`;
+  return `${Math.floor(seconds / 60)}m`;
+}
+
 export function stepFinish(cumulativeSeconds: number, startDate: Date): Date {
   return new Date(startDate.getTime() + cumulativeSeconds * 1000);
 }

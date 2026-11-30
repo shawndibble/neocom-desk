@@ -1,5 +1,7 @@
+import { chartLabelWidthPx } from '@/lib/chartLabelFit';
+import { scalePx } from '@/lib/fontScale';
+
 const MIN_BAR_PERCENT = 3;
-export const LABEL_CHAR_PX = 7;
 const LABEL_LINE_PX = 11;
 const LABEL_OFFSET_PX = 2;
 
@@ -48,20 +50,22 @@ export function signedBarGeometry(values: readonly number[], ref?: number): Sign
 export function labelClearsBars(
   bars: readonly SignedBar[],
   index: number,
-  labelChars: number,
+  label: string,
   widthPx: number,
   heightPx: number
 ): boolean {
   const bar = bars[index];
   if (!bar) return false;
   const slot = widthPx / bars.length;
-  const half = (labelChars * LABEL_CHAR_PX) / 2;
+  const half = chartLabelWidthPx(label) / 2;
+  const line = scalePx(LABEL_LINE_PX);
+  const offset = scalePx(LABEL_OFFSET_PX);
   const left = (index + 0.5) * slot - half;
   const right = left + 2 * half;
   const bottom = bar.negative
-    ? (bar.from / 100) * heightPx - LABEL_OFFSET_PX - LABEL_LINE_PX
-    : ((bar.from + bar.size) / 100) * heightPx + LABEL_OFFSET_PX;
-  const top = bottom + LABEL_LINE_PX;
+    ? (bar.from / 100) * heightPx - offset - line
+    : ((bar.from + bar.size) / 100) * heightPx + offset;
+  const top = bottom + line;
   return bars.every((other, j) => {
     if (j === index || other.size === 0) return true;
     const overlapsX = j * slot < right && (j + 1) * slot > left;

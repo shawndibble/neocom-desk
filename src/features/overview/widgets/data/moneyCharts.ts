@@ -1,0 +1,287 @@
+import type { WalletJournalEntry } from '@/esi/endpoints';
+import type { JournalBreakdown } from '@/features/character/walletJournalFilter';
+import { journalRefKey } from '@/engine/journalNetting';
+import { shiftUtcDate, utcDay, utcDayOf } from '@/engine/localDay';
+import { formatIskCompact, formatIskCompactSigned } from '@/lib/isk';
+import type { Translate } from '@/lib/translate';
+import type {
+  CalendarHeatmapChartModel,
+  ChartModel,
+  DonutChartModel,
+  StackPart,
+  WaterfallChartModel,
+  WaterfallStep,
+} from '../charts/types';
+import type { WidgetSize } from '../kinds';
+import { calendarFrame } from './calendarFrame';
+import { journalCoverageDays, withinRange } from './chartSeries';
+import { dayTitle } from './chartTips';
+import { foldTail, joinNotes, sizeLadder } from './builderKit';
+import { flowBars, flowRowsTable } from './moneyModels';
+import type { TableModel } from './types';
+
+const G = 'overview.widgets.wallet.chart';
+const C = 'overview.widgets.chart';
+
+export const WATERFALL_STEPS = { L: 4, F: 7 } as const;
+export const CALENDAR_MIN_DAYS = 28;
+
+type RefGroup =
+  | 'bounties'
+  | 'missions'
+  | 'market'
+  | 'fees'
+  | 'contracts'
+  | 'industry'
+  | 'planetary'
+  | 'skills'
+  | 'transfers'
+  | 'insurance'
+  | 'other';
+
+const BY_REF: Readonly<Record<string, RefGroup>> = {
+  bounty_prize: 'bounties',
+  bounty_prizes: 'bounties',
+  ess_escrow_transfer: 'bounties',
+  corporate_reward_payout: 'missions',
+  market_transaction: 'market',
+  market_escrow: 'market',
+  plex_bought: 'market',
+  plex_sold: 'market',
+  brokers_fee: 'fees',
+  transaction_tax: 'fees',
+  market_provider_tax: 'fees',
+  contract_brokers_fee: 'fees',
+  contract_sales_tax: 'fees',
+  industry_job_tax: 'industry',
+  reprocessing_tax: 'industry',
+  manufacturing: 'industry',
+  copying: 'industry',
+  reaction: 'industry',
+  reverse_engineering: 'industry',
+  skill_purchase: 'skills',
+  player_donation: 'transfers',
+  player_trading: 'transfers',
+  corporation_account_withdrawal: 'transfers',
+  insurance: 'insurance',
+};
+
+const BY_PREFIX: readonly (readonly [string, RefGroup])[] = [
+  ['bounty_', 'bounties'],
+  ['agent_', 'missions'],
+  ['contract_', 'contracts'],
+  ['researching_', 'industry'],
+  ['planetary_', 'planetary'],
+];
+
+export function refGroup(refKey: string): RefGroup {
+  return BY_REF[refKey] ?? BY_PREFIX.find(([prefix]) => refKey.startsWith(prefix))?.[1] ?? 'other';
+}
+
+export interface FlowWindow {
+  t: Translate;
+  now: number;
+  range: number;
+  all: readonly WalletJournalEntry[];
+  entries: WalletJournalEntry[];
+  note: string;
+}
+
+export function flowWindow(
+  t: Translate,
+  all: readonly WalletJournalEntry[],
+  now: number,
+  range: number
+): FlowWindow {
+  const covered = journalCoverageDays(all, now);
+  return {
+    t,
+    now,
+    range,
+    all,
+    entries: withinRange(all, now, range),
+    note:
+      covered > 0 && covered < range
+        ? t(`${C}.walletFlow.noteCovered`, { count: range, covered })
+        : t(`${C}.walletFlow.note`, { count: range }),
+  };
+}
+
+interface GroupFlow {
+  group: RefGroup;
+  income: number;
+  expense: number;
+  net: number;
+}
+
+function groupFlows(entries: readonly WalletJournalEntry[]): GroupFlow[] {
+  const flows = new Map<RefGroup, GroupFlow>();
+  for (const entry of entries) {
+    const amount = entry.amount ?? 0;
+    if (amount === 0) continue;
+    const group = refGroup(journalRefKey(entry));
+    const flow = flows.get(group) ?? { group, income: 0, expense: 0, net: 0 };
+    if (amount > 0) flow.income += amount;
+    else flow.expense -= amount;
+    flow.net += amount;
+    flows.set(group, flow);
+  }
+  return [...flows.values()];
+}
+
+type GroupNet = readonly [RefGroup, number];
+
+const bySize = (a: GroupNet, b: GroupNet) => Math.abs(b[1]) - Math.abs(a[1]);
+
+function waterfallSteps(t: Translate, flows: readonly GroupFlow[], maxSteps: number) {
+  const moved = flows
+    .filter((flow) => flow.net !== 0)
+    .map((flow): GroupNet => [flow.group, flow.net]);
+  const ranked = [
+    ...moved.filter(([group]) => group !== 'other').sort(bySize),
+    ...moved.filter(([group]) => group === 'other'),
+  ];
+  const folded = foldTail(ranked, maxSteps, (rest): GroupNet => [
+    'other',
+    rest.reduce((sum, [, net]) => sum + net, 0),
+  ]);
+  const step = ([key, delta]: GroupNet): WaterfallStep => ({
+    key,
+    label: t(`${G}.group.${key}`),
+    delta,
+    text: formatIskCompactSigned(delta),
+  });
+  const other = folded.find(([group]) => group === 'other');
+  return [
+    ...folded
+      .filter(([group]) => group !== 'other')
+      .sort((a, b) => Number(b[1] > 0) - Number(a[1] > 0) || bySize(a, b))
+      .map(step),
+    ...(other && other[1] !== 0 ? [step(other)] : []),
+  ];
+}
+
+export function groupTable(window: FlowWindow): TableModel {
+  const { t, entries } = window;
+  return flowRowsTable(
+    t,
+    { key: 'group', label: t(`${G}.col.group`) },
+    groupFlows(entries)
+      .sort((a, b) => Math.abs(b.net) - Math.abs(a.net))
+      .map((flow) => ({ ...flow, key: flow.group, label: t(`${G}.group.${flow.group}`) }))
+  );
+}
+
+export function walletWaterfall(window: FlowWindow, maxSteps: number): WaterfallChartModel | null {
+  const { t, entries, note } = window;
+  const flows = groupFlows(entries);
+  const steps = waterfallSteps(t, flows, maxSteps);
+  if (steps.length === 0) return null;
+  const net = flows.reduce((sum, flow) => sum + flow.net, 0);
+  return {
+    kind: 'waterfall',
+    steps,
+    end: { label: t(`${G}.net`), value: net, text: formatIskCompactSigned(net) },
+    note,
+    summary: t(`${G}.waterfall.summary`, {
+      net: formatIskCompactSigned(net),
+      steps: steps.map((s) => `${s.label} ${s.text}`).join(', '),
+    }),
+  };
+}
+
+export function walletCalendar(window: FlowWindow): CalendarHeatmapChartModel | null {
+  const { t, all, now, range } = window;
+  const span = Math.min(range, journalCoverageDays(all, now));
+  if (span < CALENDAR_MIN_DAYS) return null;
+  const byDay = new Map<string, number>();
+  for (const entry of all) {
+    const day = utcDayOf(entry.date);
+    byDay.set(day, (byDay.get(day) ?? 0) + (entry.amount ?? 0));
+  }
+  const today = utcDay(now);
+  const values = Array.from({ length: span }, (_, i) => {
+    const day = shiftUtcDate(today, i - (span - 1));
+    return { day, value: byDay.get(day) ?? 0 };
+  });
+  const best = values.reduce((top, v) => (v.value > top.value ? v : top), values[0]!);
+  const worst = values.reduce((low, v) => (v.value < low.value ? v : low), values[0]!);
+  return {
+    kind: 'calendar',
+    ...calendarFrame(values),
+    scale: { kind: 'diverging', gain: t(`${C}.calendar.gain`), loss: t(`${C}.calendar.loss`) },
+    legend: { less: t(`${C}.calendar.less`), more: t(`${C}.calendar.more`) },
+    note: t(`${G}.calendar.note`, { count: span }),
+    summary: t(`${G}.calendar.summary`, {
+      count: span,
+      up: values.filter((v) => v.value > 0).length,
+      down: values.filter((v) => v.value < 0).length,
+      best: formatIskCompactSigned(best.value),
+      bestDay: dayTitle(best.day),
+      worst: formatIskCompactSigned(worst.value),
+      worstDay: dayTitle(worst.day),
+    }),
+  };
+}
+
+export function flowLadder(window: FlowWindow): Partial<Record<WidgetSize, ChartModel>> {
+  const large = walletWaterfall(window, WATERFALL_STEPS.L);
+  const full = walletCalendar(window) ?? walletWaterfall(window, WATERFALL_STEPS.F);
+  return sizeLadder({ L: large, F: full }) ?? {};
+}
+
+export function flowSummary(t: Translate, flow: JournalBreakdown, range: number): string {
+  return t(`${C}.walletFlow.summary`, {
+    income: formatIskCompact(flow.totalIn),
+    spending: formatIskCompact(flow.totalOut),
+    net: formatIskCompactSigned(flow.net),
+    count: range,
+  });
+}
+
+export function netBars(window: FlowWindow, summary: string) {
+  const { t, entries, now, range, note } = window;
+  return flowBars(t, entries, now, range, note, summary);
+}
+
+function wholePercents(values: readonly number[]): number[] {
+  const sum = values.reduce((acc, value) => acc + Math.max(0, value), 0);
+  if (sum <= 0) return values.map(() => 0);
+  const exact = values.map((value) => (Math.max(0, value) / sum) * 100);
+  const floors = exact.map(Math.floor);
+  const short = 100 - floors.reduce((acc, value) => acc + value, 0);
+  const byRemainder = exact
+    .map((value, i) => ({ i, rest: value - floors[i]! }))
+    .sort((a, b) => b.rest - a.rest || a.i - b.i);
+  for (const { i } of byRemainder.slice(0, short)) floors[i] = floors[i]! + 1;
+  return floors;
+}
+
+export function layerDonut(
+  t: Translate,
+  parts: readonly StackPart[],
+  total: number,
+  summary: string
+): DonutChartModel | null {
+  const percents = wholePercents(parts.map((part) => part.value));
+  if (percents.every((value) => value === 0)) return null;
+  const underOne = parts.filter((part, i) => part.value > 0 && percents[i] === 0);
+  return {
+    kind: 'donut',
+    parts: parts.flatMap((part, i) =>
+      percents[i]! > 0
+        ? [{ key: part.key, label: part.label, value: percents[i]!, color: part.color }]
+        : []
+    ),
+    centre: formatIskCompact(total),
+    centreNote: t('overview.isk'),
+    note: joinNotes(
+      t('overview.widgets.netWorth.chart.donutNote'),
+      underOne.length > 0 &&
+        t('overview.widgets.netWorth.chart.underOne', {
+          layers: underOne.map((part) => part.label).join(', '),
+        })
+    ),
+    summary,
+  };
+}

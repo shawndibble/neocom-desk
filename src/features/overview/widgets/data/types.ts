@@ -192,6 +192,7 @@ export interface KindView {
   number: NumberModel;
   rows: ListRow[];
   table?: TableModel;
+  tables?: Partial<Record<WidgetSize, TableModel>>;
   deadlines: BoardDeadline[];
   summary: string;
   to: string | null;

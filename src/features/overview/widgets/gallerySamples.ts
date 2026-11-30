@@ -137,31 +137,31 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         [t('overview.gallery.samples.netWorth.orders'), '', '2.9B'],
       ],
       chart: {
-        kind: 'stack',
+        kind: 'donut',
         summary: '',
         parts: [
           {
             key: 'assets',
             label: t('overview.gallery.samples.netWorth.assets'),
-            value: 34.9,
-            text: '34.9B',
+            value: 84,
             color: 's1',
           },
           {
             key: 'isk',
             label: t('overview.gallery.samples.netWorth.wallet'),
-            value: 3.8,
-            text: '3.8B',
+            value: 9,
             color: 'accent',
           },
           {
             key: 'orders',
             label: t('overview.gallery.samples.netWorth.orders'),
-            value: 2.9,
-            text: '2.9B',
+            value: 7,
             color: 's3',
           },
         ],
+        centre: '41.6B',
+        centreNote: 'ISK',
+        note: t('overview.widgets.netWorth.chart.donutNote'),
       },
     },
     orders: {
@@ -174,38 +174,24 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         ['Nocxium', 'Jita', '1.9K'],
       ],
       chart: {
-        kind: 'stack',
+        kind: 'bullet',
         summary: '',
-        parts: [
-          {
-            key: 'healthy',
-            label: t('overview.widgets.chart.ordersStates.healthy'),
-            value: 12,
-            text: '12',
-            color: 'neutral',
-          },
-          {
-            key: 'undercut',
-            label: t('overview.widgets.chart.ordersStates.undercut'),
-            value: 21,
-            text: '21',
-            color: 'warning',
-          },
-          {
-            key: 'outbid',
-            label: t('overview.widgets.chart.ordersStates.outbid'),
-            value: 3,
-            text: '3',
-            color: 's1',
-          },
-          {
-            key: 'expiring',
-            label: t('overview.widgets.chart.ordersStates.expiring'),
-            value: 2,
-            text: '2',
-            color: 's2',
-          },
-        ],
+        rows: (
+          [
+            ['Compressed Veldspar', 0.969, '+3.2%', 'warning'],
+            ['Tritanium', 0.989, '+1.1%', 'warning'],
+            ['Nocxium', 1, t('overview.widgets.chart.orders.best'), 'accent'],
+          ] as const
+        ).map(([label, value, text, color]) => ({
+          key: label,
+          label,
+          value,
+          target: 1,
+          max: 1 / 0.9,
+          color,
+          text,
+        })),
+        note: t('overview.widgets.chart.orders.bulletNote'),
       },
     },
     priceWatch: {
@@ -217,6 +203,31 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         ['Nocxium', t('overview.gallery.samples.priceWatch.armed'), '1.9K'],
         ['Tritanium', t('overview.gallery.samples.priceWatch.armed'), '5.2'],
       ],
+      chart: {
+        kind: 'bullet',
+        summary: '',
+        rows: (
+          [
+            [
+              'PLEX',
+              0.976,
+              t('overview.widgets.chart.priceWatch.hit', { gap: '−2.4%' }),
+              'warning',
+            ],
+            ['Nocxium', 1.04, '+4.0%', 'accent'],
+            ['Tritanium', 0.8, '−20.0%', 'neutral'],
+          ] as const
+        ).map(([label, value, text, color]) => ({
+          key: label,
+          label,
+          value,
+          target: 1,
+          max: 1.04 / 0.9,
+          color,
+          text,
+        })),
+        note: t('overview.widgets.chart.priceWatch.note'),
+      },
     },
     stock: {
       value: t('overview.gallery.samples.stock.value'),
@@ -356,24 +367,44 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         ['Large Skill Injector', '', '+0.6%'],
       ],
       chart: {
-        kind: 'lines',
+        kind: 'spark',
         summary: '',
-        series: [
+        rows: [
           {
             key: 'a',
             label: 'Tritanium',
-            color: 'accent',
-            end: '+8.4%',
-            values: [0, 2, 1, 5, 9, 8.4],
+            values: series(30, 3.75, 4.06, 0.02),
+            text: t('overview.widgets.chart.marketTrend.tileText', {
+              change: '+8.4%',
+              low: '3.71',
+              high: '4.06',
+            }),
+            color: 'iskPos',
           },
           {
             key: 'b',
             label: 'PLEX',
-            color: 's1',
-            end: '-2.1%',
-            values: [0, -1, -3, -2, -2.5, -2.1],
+            values: series(30, 4.9, 4.8, 0.01),
+            text: t('overview.widgets.chart.marketTrend.tileText', {
+              change: '−2.1%',
+              low: '4.78M',
+              high: '4.93M',
+            }),
+            color: 'iskNeg',
+          },
+          {
+            key: 'c',
+            label: 'Large Skill Injector',
+            values: series(30, 845, 850, 0.008),
+            text: t('overview.widgets.chart.marketTrend.tileText', {
+              change: '+0.6%',
+              low: '843M',
+              high: '861M',
+            }),
+            color: 'iskPos',
           },
         ],
+        note: t('overview.widgets.chart.marketTrend.tilesNote', { days: 30 }),
       },
     },
     marketTrendPlex: {
@@ -381,17 +412,22 @@ function buildSamples(t: TFunction): Record<string, Sample> {
       unit: t('overview.widgets.data.marketTrend.unit', { item: 'PLEX', days: 7 }),
       rows: [['PLEX', '', '+1.7%']],
       chart: {
-        kind: 'lines',
+        kind: 'spark',
         summary: '',
-        series: [
+        rows: [
           {
             key: 'a',
             label: 'PLEX',
-            color: 'accent',
-            end: '+1.7%',
-            values: [0, -1, -0.5, 0.4, 1.2, 0.8, 1.7],
+            values: series(30, 4.75, 4.83, 0.01),
+            text: t('overview.widgets.chart.marketTrend.tileText', {
+              change: '+1.7%',
+              low: '4.71M',
+              high: '4.86M',
+            }),
+            color: 'iskPos',
           },
         ],
+        note: t('overview.widgets.chart.marketTrend.tilesNote', { days: 30 }),
       },
     },
     marketTrendInjector: {
@@ -399,17 +435,22 @@ function buildSamples(t: TFunction): Record<string, Sample> {
       unit: t('overview.widgets.data.marketTrend.unit', { item: 'Large Skill Injector', days: 7 }),
       rows: [['Large Skill Injector', '', '-0.5%']],
       chart: {
-        kind: 'lines',
+        kind: 'spark',
         summary: '',
-        series: [
+        rows: [
           {
             key: 'a',
             label: 'Large Skill Injector',
-            color: 'accent',
-            end: '-0.5%',
-            values: [0, 1.2, 0.4, 1.8, -0.6, 0.3, -0.5],
+            values: series(30, 850, 846, 0.008),
+            text: t('overview.widgets.chart.marketTrend.tileText', {
+              change: '−0.5%',
+              low: '838M',
+              high: '857M',
+            }),
+            color: 'iskNeg',
           },
         ],
+        note: t('overview.widgets.chart.marketTrend.tilesNote', { days: 30 }),
       },
     },
     miningYield: {
@@ -421,14 +462,11 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         ['Veldspar', '', '21M'],
         ['Pyroxeres', '', '13M'],
       ],
-      chart: {
-        kind: 'bars',
-        summary: '',
-        values: series(14, 40, 70, 0.3),
-        max: '74M',
-        xStart: t('overview.widgets.chart.daysAgo', { count: 14 }),
-        xEnd: t('overview.widgets.chart.today'),
-      },
+      chart: hbars([
+        ['Scordite', 1, '41%'],
+        ['Veldspar', 0.88, '36%'],
+        ['Pyroxeres', 0.54, '22%'],
+      ]),
     },
     hauling: {
       value: '48M',
@@ -475,12 +513,28 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         ['Sivala', '', '2'],
       ],
       chart: {
-        kind: 'bars',
+        kind: 'route',
         summary: '',
-        values: [1, 0, 2, 1, 3, 2, 0, 1, 4, 3, 2, 5, 3, 2, 1, 0, 2, 3, 4, 6, 3, 2, 1, 2],
-        max: t('overview.widgets.chart.routeSafety.max', { count: 6 }),
-        xStart: t('overview.widgets.chart.routeSafety.xStart'),
-        xEnd: t('overview.widgets.chart.routeSafety.xEnd'),
+        showKills: false,
+        labels: 'danger',
+        systems: (
+          [
+            ['Efa', 0.4],
+            ['Hama', 0.3],
+            ['Tama', 0.3],
+            ['Nourvukaiken', 0.8],
+            ['Hakonen', 0.9],
+            ['Sasta', 0.5],
+            ['Nakah', 0.6],
+            ['Kehour', 0.8],
+            ['Kador Prime', 0.9],
+            ['Hadonoo', 0.7],
+            ['Ashab', 0.6],
+            ['Sarum Prime', 1],
+            ['Madirmilire', 0.5],
+            ['Amarr', 1],
+          ] as const
+        ).map(([name, security]) => ({ key: name, name, security })),
       },
     },
     kills: {

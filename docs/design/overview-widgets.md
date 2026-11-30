@@ -169,8 +169,9 @@ hauling, incursions, location.
   button: Remove lives in the ⋮ menu.
 
 ### Charts
-Honest and accessible: Orders chart is Not-undercut vs Undercut (expiring is a
-separate count); Wallet flow is one net bar per day or week (green up for a net
+Honest and accessible: Orders chart is Undercut, Outbid, Not checked and Not
+undercut (a donut at S; at M and L a bullet per order against the best price at
+its station; at Full the same split per station); Wallet flow is one net bar per day or week (green up for a net
 gain, red down for a net loss) with its figure printed beside it, and hovering a
 bar reads Income, Spending and Net apart; Profit is drawn the same way; Net worth stack has no
 red and a legend in bar order; bars carry a max and a time range; every chart
@@ -189,6 +190,7 @@ Industry on All characters draws a lane per Character, those with nothing
 running first, each with its free slots (decision `20261129-194441`). Training
 on All characters reads every Character's queue and draws a lane each, those
 not training first.
+Structures, Planetary and Kills chart per size too (decision `20261129-215034`).
 
 Columns: a widget table with more than two columns offers Columns in the ⋯ menu,
 a checkbox per column after the first plus Default columns. The pick is ordered;
@@ -351,10 +353,11 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | sp | Number | S | Number, Table |
 | location | Number | S | Number, Table |
 | clones | Table | M | Number, Table |
-| wallet (Show: Balance, Flow) | Chart | S (Wallet flow preset: M) | Number, Chart, Table |
-| netWorth | Chart | M | Number, Chart, Table |
-| orders | Table | L | Number, Chart, Table |
-| priceWatch | Table | M | Number, Table |
+| wallet (Show: Balance, Flow) | Chart | S (Wallet flow preset: M) | Number, Chart (Balance: balance area S, net bars M; Flow: net bars S/M; both: net waterfall by group L, daily-net calendar Full when the journal covers 28+ days, else the waterfall), Table |
+| netWorth | Chart | M | Number, Chart (layer donut in % S/M, stacked area L/Full), Table |
+| orders | Table | L | Number, Chart (undercut donut S, bullet per order M/L, share per station Full), Table |
+| priceWatch | Table | M | Number, Chart (most urgent bullet S, bullet per watch M/L/Full), Table |
+| marketTrend | Chart | M | Number, Chart (mover's price S, small multiples 4 M / up to 8 L / up to 12 Full), Table |
 | stock | Table | M | Number, Chart, Table |
 | omega | Chart | M | Number, Chart, Table |
 | lp | Chart | M | Number, Chart, Table |
@@ -362,10 +365,13 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | miningTax | Number | S | Number, Table |
 | industry | Table | M | Number, Chart (All characters: ring S, slot bars M, lane per Character L/Full), Table |
 | profit | Chart | M | Number, Chart, Table |
-| miningYield | Chart | M | Number, Chart, Table |
-| planetary | Table | M | Number, Chart, Table |
-| structures | Table | M | Number, Chart, Table |
+| miningYield | Chart | M | Number, Chart (ISK per day area S, ore share bars M, one-tone treemap of ISK by ore L/Full), Table (Top miner column with 2+ miners) |
+| planetary | Table | M | Number, Chart (extractor ring S, time-left bars M, lane per colony L/Full), Table |
+| structures | Table | M | Number, Chart (lowest-fuel bullet S, fuel bullets M/L, 7-day timer timeline Full), Table |
 | moonChunks | Table | M | Number, Table |
+| kills | Number | M | Number, Chart (ISK-efficiency ring S, kills up and losses down M, weekday × EVE-hour punchcard L/Full), Table |
+| routeSafety | Chart | M | Number, Chart (security pip strip with end names and lowsec/nullsec counts S, danger systems named and Gank Chokepoints marked M, 24-hour kill bars above the pips L, every system named Full), Table |
+| corpMembers | Number | S | Number, Chart (share seen within 7 days ring S, last-seen buckets M, last login by EVE hour L/Full; no login data: joins by month), Table |
 | incursions | Table | S | Number, Table |
 | comingUp | Table | M | Number, Chart (ring S, agenda M, timeline L/Full), Table |
 | contracts | Table | M | Number, Table |

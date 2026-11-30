@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  countdownLead,
   formatCountdown,
   formatDuration,
   formatSeconds,
@@ -23,6 +24,18 @@ describe('formatDuration', () => {
   it('floors negative or zero to 0m', () => {
     expect(formatDuration(0)).toBe('0m');
     expect(formatDuration(-5)).toBe('0m');
+  });
+});
+
+describe('countdownLead', () => {
+  it('keeps the largest unit of the countdown', () => {
+    expect(countdownLead(90_125)).toBe('1d');
+    expect(countdownLead(3_725)).toBe('1h');
+    expect(countdownLead(125)).toBe('2m');
+  });
+
+  it('floors negative or zero to 0m', () => {
+    expect(countdownLead(-5)).toBe('0m');
   });
 });
 

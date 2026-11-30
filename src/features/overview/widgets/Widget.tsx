@@ -43,7 +43,7 @@ import { resolveWidget } from './state';
 import { TableBody, type TableBodyProps } from './TableBody';
 import { useOverviewEdit } from './editContext';
 import { DEFAULT_ROWS_PER_PAGE } from './tableSortPage';
-import { TABLE_ROWS, tableOf } from './tableModel';
+import { TABLE_ROWS, tableOf, columnSize } from './tableModel';
 import {
   estimatedBodyHeight,
   heightKey,
@@ -183,6 +183,7 @@ function NumberBody({ model, dimmed = false }: { model: NumberModel; dimmed?: bo
 function TableViewBody({
   view,
   size,
+  phone,
   picked,
   title,
   paging,
@@ -190,12 +191,13 @@ function TableViewBody({
 }: {
   view: KindView;
   size: WidgetModel['size'];
+  phone: boolean;
   picked: WidgetModel['columns'];
   title: string;
   paging: TableBodyProps['paging'];
   inert: boolean;
 }) {
-  const table = tableOf(view);
+  const table = tableOf(view, size);
   return (
     <div>
       <NumberBody
@@ -205,7 +207,7 @@ function TableViewBody({
         table={
           inert ? { ...table, rows: table.rows.map((row) => ({ ...row, to: undefined })) } : table
         }
-        columnsFor={size}
+        columnsFor={columnSize(size, phone)}
         pickedColumns={picked}
         rowLimit={TABLE_ROWS[size]}
         paging={paging}
@@ -224,13 +226,14 @@ export interface MenuTable {
 function besideTable(view: KindView, size: WidgetSize, phone: boolean): MenuTable | null {
   const chart = chartFor(view, size, phone);
   if (!chart || isWide(chart) || (size !== 'L' && size !== 'F')) return null;
-  const table = tableOf(view);
+  const table = tableOf(view, size);
   if (table.rows.length === 0) return null;
   return { columns: table.columns, size: size === 'F' || table.fitWidth ? 'M' : 'S' };
 }
 
 function shownTable(widget: WidgetModel, view: KindView, phone: boolean): MenuTable | null {
-  if (widget.view === 'table') return { columns: tableOf(view).columns, size: widget.size };
+  if (widget.view === 'table')
+    return { columns: tableOf(view, widget.size).columns, size: columnSize(widget.size, phone) };
   if (widget.view === 'chart') return besideTable(view, widget.size, phone);
   return null;
 }
@@ -251,7 +254,7 @@ function ChartBody({
   const chart = chartFor(view, size, phone);
   if (!chart) return <NumberBody model={view.number} />;
   const beside = besideTable(view, size, phone);
-  const table = beside ? tableOf(view) : null;
+  const table = beside ? tableOf(view, size) : null;
   return (
     <div>
       <NumberBody model={{ ...view.number, notes: undefined, link: undefined }} />
@@ -523,6 +526,7 @@ function WidgetFrame({
         <TableViewBody
           view={view}
           size={widget.size}
+          phone={isPhone}
           picked={widget.columns}
           title={title}
           inert={inertTitle}

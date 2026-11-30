@@ -9,7 +9,6 @@ import { parseInstant } from '@/engine/esiInstant';
 import { comingUpEventSeverity, spExtractionSeverity } from '../../data/boardSeverity';
 import { spExtractionSummary } from '../../data/boardSummary';
 import { blank, count, NEUTRAL_NUMBER, statusOf, UNKNOWN, type Builder } from './builderKit';
-import { queueSegments, queueStack } from './chartBuilders';
 import { acceleratorSlot, calendarTable, spTable, trainingTable } from './characterTables';
 import {
   buildCharacterBoard,
@@ -27,7 +26,7 @@ import type { BoardDeadline } from '../nextDeadline';
 import type { ListRow } from './types';
 import { createNumberFormat, formatNumber } from '@/lib/numberLocale';
 import { comingUpCharts } from './comingUpCharts';
-import { queueCharts, queueFacts, skillLabeler } from './trainingCharts';
+import { queueCharts, queueFacts, queueSplit, skillLabeler } from './trainingCharts';
 
 const formatSp = createNumberFormat({ maximumFractionDigits: 3 });
 
@@ -139,20 +138,10 @@ export const training: Builder = (
     };
   }
   const finish = facts.activeFinish;
-  const segments = queueSegments(sorted, now);
   return {
     ...base,
     charts: queueCharts({ t, now, zone }, facts),
-    chart:
-      queueStack(
-        t,
-        segments.map(({ entry, seconds }) => ({
-          key: `${entry.skill_id}:${entry.queue_position}`,
-          label: label(entry),
-          seconds,
-        })),
-        (seconds) => formatCountdown(seconds)
-      ) ?? undefined,
+    chart: queueSplit(t, queue, now, label),
     table: trainingTable(t, sorted, now, nameOf, accelerator),
     number: {
       value: finish === null ? UNKNOWN : formatCountdown(Math.max(0, finish - now) / 1000),

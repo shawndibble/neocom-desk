@@ -214,6 +214,7 @@ export interface MiningYieldDay {
 export interface MiningYieldWidgetData {
   rows: MiningYieldDay[];
   typeNames: Map<number, string>;
+  characterNames: Map<number, string>;
   trackedIds: number[];
   reauthIds: number[];
   oldestSaved: string | null;
@@ -236,6 +237,7 @@ export async function loadMiningYieldWidget(): Promise<MiningYieldWidgetData> {
   return {
     rows,
     typeNames: snapshot.typeNames,
+    characterNames: new Map(snapshot.characters.map((c) => [c.characterId, c.characterName])),
     trackedIds: snapshot.characters.map((c) => c.characterId),
     reauthIds: snapshot.reauthCharacters.map((c) => c.characterId),
     oldestSaved: rows.reduce<string | null>(
@@ -519,10 +521,14 @@ export async function loadBelowMarketWidget(characterId: number): Promise<BelowM
   };
 }
 
+export interface RouteSafetySystem extends RouteKillSystem {
+  security?: number | null;
+}
+
 export interface RouteSafetyWidgetData {
   hasRoute: boolean;
   href: string | null;
-  systems: RouteKillSystem[];
+  systems: RouteSafetySystem[];
   raidable: RouteRaidableSkyhook[];
   fetchedAt: Date | null;
 }
@@ -561,6 +567,7 @@ export async function loadRouteSafetyWidget(): Promise<RouteSafetyWidgetData> {
   const systems = route.systems.map((systemId) => ({
     systemId,
     name: names?.get(systemId)?.name ?? `#${systemId}`,
+    security: names?.get(systemId)?.security ?? null,
     kills: kills.get(systemId) ?? null,
   }));
   if (systems.every((system) => system.kills === null)) {

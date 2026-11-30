@@ -52,6 +52,22 @@ export interface HBarsChartModel extends ChartBase {
   rows: HBarRow[];
 }
 
+export interface BulletRow {
+  key: string;
+  label: string;
+  value: number;
+  max: number;
+  target?: number;
+  color: ChartTone;
+  text: string;
+}
+
+export interface BulletChartModel extends ChartBase {
+  kind: 'bullet';
+  rows: BulletRow[];
+  more?: string;
+}
+
 export interface DonutPart {
   key: string;
   label: string;
@@ -204,10 +220,83 @@ export interface TimelineChartModel extends ChartBase {
   moreLanes?: string;
 }
 
+export interface PunchcardChartModel extends ChartBase {
+  kind: 'punchcard';
+  rows: { key: string; label: string }[];
+  values: number[][];
+  color: ChartTone;
+  hourLabels: { hour: number; label: string }[];
+  downtime?: { hour: number; label: string };
+}
+
+export interface TreemapTile {
+  key: string;
+  label: string;
+  value: number;
+  text: string;
+  color: ChartTone;
+}
+
+export interface TreemapChartModel extends ChartBase {
+  kind: 'treemap';
+  items: TreemapTile[];
+}
+
+export type CalendarScaleKind =
+  { kind: 'diverging'; gain: string; loss: string } | { kind: 'single'; color: ChartTone };
+
+export interface CalendarHeatmapChartModel extends ChartBase {
+  kind: 'calendar';
+  days: { key: string; dayMs: number; value: number | null }[];
+  weekStartsOn: number;
+  weekdayLabels: { row: number; label: string }[];
+  monthLabels: { col: number; label: string }[];
+  scale: CalendarScaleKind;
+  legend: { less: string; more: string };
+}
+
+export interface RouteSystem {
+  key: string;
+  name: string;
+  security: number | null;
+  kills?: number;
+  flag?: string;
+}
+
+export type RouteLabels = 'ends' | 'danger' | 'all';
+
+export interface RouteChartModel extends ChartBase {
+  kind: 'route';
+  systems: RouteSystem[];
+  showKills: boolean;
+  labels: RouteLabels;
+  killsLabel?: string;
+}
+
+export interface WaterfallTotal {
+  label: string;
+  value: number;
+  text: string;
+}
+
+export interface WaterfallStep {
+  key: string;
+  label: string;
+  delta: number;
+  text: string;
+}
+
+export interface WaterfallChartModel extends ChartBase {
+  kind: 'waterfall';
+  steps: WaterfallStep[];
+  end: WaterfallTotal;
+}
+
 export type ChartModel =
   | AreaChartModel
   | BarsChartModel
   | HBarsChartModel
+  | BulletChartModel
   | GanttChartModel
   | DonutChartModel
   | StackChartModel
@@ -219,4 +308,9 @@ export type ChartModel =
   | LinesChartModel
   | RingChartModel
   | AgendaChartModel
-  | TimelineChartModel;
+  | TimelineChartModel
+  | PunchcardChartModel
+  | TreemapChartModel
+  | CalendarHeatmapChartModel
+  | RouteChartModel
+  | WaterfallChartModel;

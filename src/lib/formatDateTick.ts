@@ -11,6 +11,11 @@ export const formatDateTick = (date: string): string => format(date, false);
 
 export const formatDateWithYear = (date: string): string => format(date, true);
 
+export function formatIsoMonth(date: string): string {
+  const [year, month] = date.split('-').map(Number);
+  return new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: 'short' });
+}
+
 export function formatIsoDay(date: string): string {
   const [year, month, day] = date.split('-').map(Number);
   return new Date(year, month - 1, day).toLocaleDateString();

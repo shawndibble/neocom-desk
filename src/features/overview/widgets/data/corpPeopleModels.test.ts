@@ -4,6 +4,7 @@ import type { ObservedRow } from '@/engine/corpTaxBook/types';
 import type { MemberActivity } from '@/engine/corp/members';
 import type { WidgetRange } from '../layout';
 import { corpInactive, corpMembers, corpMining } from './corpPeopleModels';
+import { CORP_DEFS } from './corpModels';
 import type { CorpMembersFeed, CorpMiningFeed } from './corpFeeds';
 import type { BuildContext, FeedState, Feeds } from './types';
 
@@ -116,6 +117,109 @@ describe('corpMembers', () => {
     expect(view.chart.values[11]).toBe(2);
     expect(view.chart.values[0]).toBe(1);
     expect(view.chart.values.reduce((a, b) => a + b, 0)).toBe(3);
+  });
+});
+
+describe('corpMembers per-size charts', () => {
+  const HOUR = 3_600_000;
+  const seen = (id: number, ago: number) => member(id, { logonMs: NOW - ago, logoffMs: null });
+  const roster = [
+    seen(1, 2 * HOUR),
+    seen(2, 3 * DAY_MS),
+    seen(3, 10 * DAY_MS),
+    seen(4, 45 * DAY_MS),
+    member(5),
+  ];
+  const charts = (members: MemberActivity[] = roster) =>
+    corpMembers(membersFeed({ members }), ctx()).charts!;
+
+  it('rings the members who logged in within 7 days out of every member at Small', () => {
+    const ring = charts().S;
+    if (ring?.kind !== 'ring') throw new Error('ring');
+    expect(ring.fraction).toBeCloseTo(2 / 5);
+    expect(ring.centre).toBe('40%');
+    expect(ring.lines[1]).toContain('"active":2,"total":5');
+    expect(ring.lines[2]).toContain('ring.unknown{"count":1}');
+    expect(ring.summary).toContain('"percent":40');
+  });
+
+  it('buckets last logins on one scale at Medium, unknown apart from old', () => {
+    const bars = charts().M;
+    if (bars?.kind !== 'hbars') throw new Error('hbars');
+    expect(bars.rows.map((r) => [r.key, r.text])).toEqual([
+      ['day', '1'],
+      ['week', '1'],
+      ['month', '1'],
+      ['older', '1'],
+      ['unknown', '1'],
+    ]);
+    expect(bars.rows.every((r) => r.share === 1)).toBe(true);
+    expect(bars.rows.find((r) => r.key === 'older')?.color).toBe('warning');
+  });
+
+  it('drops the unknown bucket when every member has a login', () => {
+    const bars = charts([seen(1, HOUR), seen(2, HOUR)]).M;
+    if (bars?.kind !== 'hbars') throw new Error('hbars');
+    expect(bars.rows.map((r) => r.key)).toEqual(['day', 'week', 'month', 'older']);
+  });
+
+  it('counts last logins in the last 30 days by EVE hour at Large and Full', () => {
+    const all = charts();
+    const hours = all.L;
+    if (hours?.kind !== 'bars') throw new Error('bars');
+    expect(all.F).toBe(hours);
+    expect(hours.values).toHaveLength(24);
+    expect(hours.values.reduce((a, b) => a + b, 0)).toBe(3);
+    expect(hours.values[10]).toBe(1);
+    expect(hours.tips).toHaveLength(24);
+    expect(hours.summary).toContain('"count":3');
+  });
+
+  it('places a member by the hour they logged in, not the hour they logged off', () => {
+    const hours = charts([member(1, { logonMs: NOW - 5 * HOUR, logoffMs: NOW - HOUR })]).L;
+    if (hours?.kind !== 'bars') throw new Error('bars');
+    expect(hours.values[7]).toBe(1);
+    expect(hours.values[11]).toBe(0);
+  });
+
+  it('keeps the buckets at Large when nobody logged in within 30 days', () => {
+    const all = charts([seen(1, 60 * DAY_MS), member(2)]);
+    expect(all.L?.kind).toBe('hbars');
+    expect(all.F).toBe(all.L);
+  });
+
+  it('draws no login charts without login data, falling back to joins by month', () => {
+    const view = corpMembers(
+      membersFeed({ members: [member(1, { startMs: NOW - DAY_MS }), member(2)] }),
+      ctx()
+    );
+    expect(view.charts).toBeUndefined();
+    expect(view.chart?.kind).toBe('bars');
+  });
+
+  it('makes sense for a one-Character corporation: a whole ring, one filled bucket, no names', () => {
+    const all = charts([seen(1, HOUR)]);
+    if (all.S?.kind !== 'ring') throw new Error('ring');
+    expect(all.S.fraction).toBe(1);
+    expect(all.S.lines).toHaveLength(2);
+    if (all.M?.kind !== 'hbars') throw new Error('hbars');
+    expect(all.M.rows.map((r) => r.text)).toEqual(['1', '0', '0', '0']);
+    expect(JSON.stringify(all)).not.toContain('#1');
+  });
+
+  it('draws the same charts on All my corporations with one corporation', () => {
+    const feed = membersFeed({ members: roster }).corpMembers!;
+    const one = CORP_DEFS.corpMembers!.build({ corpMembers: feed } as Feeds, ctx());
+    const all = CORP_DEFS.corpMembers!.build(
+      {
+        corpMembersAll: {
+          ...feed,
+          data: { ...feed.data!, corporations: new Map([[7, { ticker: 'A', name: 'A' }]]) },
+        },
+      } as Feeds,
+      { ...ctx(), scopeAll: true }
+    );
+    expect(all.charts).toEqual(one.charts);
   });
 });
 

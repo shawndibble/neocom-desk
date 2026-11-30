@@ -5,11 +5,12 @@ import type { SkillQueueEntry } from '@/esi/endpoints';
 import { sortQueueEntries, selectActiveEntryFromSorted } from '@/features/overview/overviewQueue';
 import type { SkillCatalog } from '@/features/skills/skillMap';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
-import { formatCountdown } from '@/lib/duration';
+import { countdownLead, formatCountdown } from '@/lib/duration';
 import type { Translate } from '@/lib/translate';
 import type { ChartModel, RingChartModel } from '../charts/types';
 import type { WidgetSize } from '../kinds';
-import { hbarsFromRows } from './chartBuilders';
+import { joinNotes, sizeLadder } from './builderKit';
+import { hbarsFromRows, queueSegments, queueStack } from './chartBuilders';
 import { entityLanes, type FrameClock } from './timelineFrame';
 
 const W = 'overview.widgets.training';
@@ -20,6 +21,25 @@ export function skillLabeler(t: Translate, catalog: Pick<SkillCatalog, 'bySkillT
   const nameOf = (skillId: number) => catalog.bySkillTypeID.get(skillId)?.name ?? `#${skillId}`;
   return (entry: Pick<SkillQueueEntry, 'skill_id' | 'finished_level'>) =>
     t(`${W}.skillLevel`, { name: nameOf(entry.skill_id), level: entry.finished_level });
+}
+
+export function queueSplit(
+  t: Translate,
+  queue: readonly SkillQueueEntry[],
+  now: number,
+  label: (entry: SkillQueueEntry) => string
+): ChartModel | undefined {
+  return (
+    queueStack(
+      t,
+      queueSegments(sortQueueEntries(queue), now).map(({ entry, seconds }) => ({
+        key: `${entry.skill_id}:${entry.queue_position}`,
+        label: label(entry),
+        seconds,
+      })),
+      (seconds) => formatCountdown(seconds)
+    ) ?? undefined
+  );
 }
 
 export type QueueState = 'notTraining' | 'training' | 'unknown';
@@ -95,7 +115,7 @@ function levelRing(t: Translate, facts: QueueFacts, now: number): RingChartModel
     kind: 'ring',
     fraction,
     color: 'skillTraining',
-    centre: formatCountdown((facts.activeFinish - now) / 1000).split(' ')[0]!,
+    centre: countdownLead((facts.activeFinish - now) / 1000),
     lines: [span.label, t(`${C}.ring.done`)],
     summary: t(`${C}.ring.summary`, { skill: span.label, percent: Math.floor(fraction * 100) }),
   };
@@ -167,10 +187,10 @@ function queueLanes(
       note: t(`${C}.lanes.note`),
       moreLanes: (count) => t(`${C}.lanes.moreCharacters`, { count }),
       summary: ({ ahead, shown, days }) =>
-        [
+        joinNotes(
           t(`${C}.lanes.summary`, { count: ahead, days }),
-          t(`${C}.lanes.characters`, { count: shown, idle }),
-        ].join(' '),
+          t(`${C}.lanes.characters`, { count: shown, idle })
+        ),
     });
   const { L, F } = LANE_WINDOWS(now);
   return { L: chart(L), F: chart(F) };
@@ -182,7 +202,7 @@ export function queueCharts(
 ): Partial<Record<WidgetSize, ChartModel>> {
   const ring = levelRing(clock.t, facts, clock.now);
   return {
-    ...(ring ? { S: ring } : {}),
+    ...sizeLadder({ S: ring }),
     ...queueLanes(clock, [facts], () => clock.t(`${C}.lanes.queue`)),
   };
 }
@@ -192,8 +212,5 @@ export function rosterCharts(
   all: readonly QueueFacts[]
 ): Partial<Record<WidgetSize, ChartModel>> {
   const ring = rosterRing(clock.t, all);
-  return {
-    ...(ring ? { S: ring } : {}),
-    ...queueLanes(clock, all, (facts) => facts.name),
-  };
+  return { ...sizeLadder({ S: ring }), ...queueLanes(clock, all, (facts) => facts.name) };
 }

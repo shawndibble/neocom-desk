@@ -6,6 +6,8 @@ import { resolveWidget } from '../state';
 import { buildView, endpointsOf, feedsFor, feedsOf, kindSumsAcrossCharacters } from './models';
 import { scopePresentation } from '../scope';
 import { humanizeRefType } from './kindModels';
+import { killWhen } from './killsCharts';
+import type { RouteChartModel } from '../charts/types';
 import type {
   BelowMarketWidgetData,
   JumpTimersWidgetData,
@@ -163,6 +165,112 @@ describe('wallet chart', () => {
   });
 });
 
+describe('wallet charts per size', () => {
+  const entry = (id: number, ago: number, amount: number, refType: string) => ({
+    id,
+    date: iso(NOW - ago),
+    ref_type: refType,
+    description: '',
+    amount,
+    balance: 1000,
+  });
+  const feeds = (entries: ReturnType<typeof entry>[], balance = 1000): Feeds => ({
+    wallet: ok({
+      result: { data: balance, fetchedAt: new Date(NOW), fromCache: false, truncated: false },
+      needsReauth: false,
+    }),
+    journal: ok({
+      result: { data: entries, fetchedAt: new Date(NOW), fromCache: false, truncated: false },
+      needsReauth: false,
+    }),
+  });
+  const month = [
+    entry(1, HOUR_MS, 400, 'bounty_prizes'),
+    entry(2, 2 * DAY_MS, -150, 'market_transaction'),
+    entry(3, 3 * DAY_MS, 90, 'market_transaction'),
+    entry(4, 5 * DAY_MS, -20, 'brokers_fee'),
+    entry(5, 6 * DAY_MS, -10, 'transaction_tax'),
+    entry(6, 8 * DAY_MS, 35, 'contract_reward'),
+    entry(7, 9 * DAY_MS, -5, 'planetary_import_tax'),
+    entry(8, 10 * DAY_MS, -3, 'skill_purchase'),
+    entry(9, 29.5 * DAY_MS, 7, 'some_new_ref_type'),
+  ];
+
+  it('draws balance at S, net bars at M, a waterfall at L and the calendar at Full', () => {
+    const view = buildView('wallet', feeds(month), ctx({ range: 30 }));
+    expect(view.chart?.kind).toBe('area');
+    expect(view.charts?.S).toBeUndefined();
+    expect(view.charts?.M?.kind).toBe('bars');
+    expect(view.charts?.L?.kind).toBe('waterfall');
+    expect(view.charts?.F?.kind).toBe('calendar');
+  });
+
+  it('bridges zero to the net of the range by group, at most four steps at L', () => {
+    const view = buildView('wallet', feeds(month), ctx({ range: 30 }));
+    const large = view.charts?.L;
+    if (large?.kind !== 'waterfall') throw new Error('waterfall');
+    expect(large.end.value).toBe(344);
+    expect(large.steps.map((s) => [s.key, s.delta])).toEqual([
+      ['bounties', 400],
+      ['contracts', 35],
+      ['market', -60],
+      ['other', -31],
+    ]);
+    expect(large.steps.map((s) => s.label)).toEqual([
+      'overview.widgets.wallet.chart.group.bounties',
+      'overview.widgets.wallet.chart.group.contracts',
+      'overview.widgets.wallet.chart.group.market',
+      'overview.widgets.wallet.chart.group.other',
+    ]);
+    expect(large.summary).toContain('waterfall.summary');
+  });
+
+  it('keeps the waterfall at Full when the journal reaches back less than four weeks', () => {
+    const short = month.filter((e) => e.id !== 9);
+    const view = buildView('wallet', feeds(short), ctx({ range: 30 }));
+    const full = view.charts?.F;
+    if (full?.kind !== 'waterfall') throw new Error('waterfall');
+    expect(full.steps.map((s) => s.key)).toEqual([
+      'bounties',
+      'contracts',
+      'market',
+      'fees',
+      'planetary',
+      'skills',
+    ]);
+    expect(buildView('wallet', feeds(month), ctx({ range: 7 })).charts?.F?.kind).toBe('waterfall');
+  });
+
+  it('colours each day of the calendar by its net, spanning the covered days only', () => {
+    const view = buildView('wallet', feeds(month), ctx({ range: 90 }));
+    const full = view.charts?.F;
+    if (full?.kind !== 'calendar') throw new Error('calendar');
+    expect(full.days).toHaveLength(30);
+    expect(full.scale.kind).toBe('diverging');
+    expect(full.days.at(-1)?.value).toBe(400);
+    expect(full.days.at(-3)?.value).toBe(-150);
+    expect(full.weekStartsOn).toBe(1);
+    expect(full.weekdayLabels.map((l) => l.row)).toEqual([0, 2, 4]);
+    expect(full.monthLabels.length).toBeGreaterThan(0);
+  });
+
+  it('gives the Flow Show its bars at S and M and the same waterfall and calendar above', () => {
+    const view = buildView('wallet', feeds(month), { ...ctx({ range: 30 }), show: 'flow' });
+    expect(view.chart?.kind).toBe('bars');
+    expect(view.charts?.M).toBeUndefined();
+    expect(view.charts?.L?.kind).toBe('waterfall');
+    expect(view.charts?.F?.kind).toBe('calendar');
+  });
+
+  it('draws no ladder without a journal, and no waterfall when nothing moved', () => {
+    const noJournal = buildView('wallet', { wallet: feeds([]).wallet }, ctx());
+    expect(noJournal.charts).toBeUndefined();
+    const quiet = buildView('wallet', feeds([]), ctx());
+    expect(quiet.charts?.L).toBeUndefined();
+    expect(quiet.charts?.F).toBeUndefined();
+  });
+});
+
 describe('netWorth', () => {
   const char = (characterId: number, covered = true, day = '2026-10-10') => ({
     characterId,
@@ -265,6 +373,61 @@ describe('netWorth', () => {
     expect(buildView('netWorth', feeds, ctx({ scopeAll: true })).number.iskAmount).toBe(24_000);
   });
 
+  it('draws the layers as a donut of whole percents at S and M, the total in the centre at M', () => {
+    const view = buildView('netWorth', { netWorth: ok({ characters: [char(91)] }) }, ctx());
+    for (const size of ['S', 'M'] as const) {
+      const donut = view.charts?.[size];
+      if (donut?.kind !== 'donut') throw new Error('donut');
+      expect(donut.parts.map((p) => [p.key, p.value])).toEqual([
+        ['assets', 75],
+        ['sellOrders', 17],
+        ['isk', 8],
+      ]);
+      expect(donut.centre).toBe(size === 'M' ? '12K' : '');
+      expect(donut.summary).toBe(view.chart?.summary);
+    }
+    expect(view.charts?.L).toBeUndefined();
+    expect(view.charts?.F).toBeUndefined();
+  });
+
+  it('rounds the donut parts so they always add up to 100', () => {
+    const thirds = {
+      ...char(91),
+      layers: { isk: 1, assets: 1, escrow: 0, sellOrders: 1, contracts: 0 },
+    };
+    const view = buildView('netWorth', { netWorth: ok({ characters: [thirds] }) }, ctx());
+    if (view.charts?.S?.kind !== 'donut') throw new Error('donut');
+    const values = view.charts.S.parts.map((p) => p.value);
+    expect(values.reduce((sum, value) => sum + value, 0)).toBe(100);
+    expect([...values].sort()).toEqual([33, 33, 34]);
+  });
+
+  it('names a layer under 1% in the note and draws no donut when a layer is below zero', () => {
+    const tiny = {
+      ...char(91),
+      layers: { isk: 10, assets: 99_990, escrow: 0, sellOrders: 0, contracts: 0 },
+    };
+    const view = buildView('netWorth', { netWorth: ok({ characters: [tiny] }) }, ctx());
+    if (view.charts?.S?.kind !== 'donut') throw new Error('donut');
+    expect(view.charts.S.parts.map((p) => [p.key, p.value])).toEqual([['assets', 100]]);
+    expect(view.charts.S.note).toContain('underOne{"layers":"');
+    const owing = {
+      ...char(91),
+      layers: { isk: -500, assets: 9000, escrow: 0, sellOrders: 0, contracts: 0 },
+    };
+    const negative = buildView('netWorth', { netWorth: ok({ characters: [owing] }) }, ctx());
+    expect(negative.charts).toBeUndefined();
+  });
+
+  it('with one Character on All characters, draws the same view as that Character alone', () => {
+    const feeds: Feeds = { netWorth: ok({ characters: [char(91)] }) };
+    const alone = buildView('netWorth', feeds, ctx());
+    const all = buildView('netWorth', feeds, ctx({ scopeAll: true }));
+    expect(all.charts).toEqual(alone.charts);
+    expect(all.chart).toEqual(alone.chart);
+    expect(all.table).toEqual(alone.table);
+  });
+
   it('asks for the grant when the Character has a snapshot but lost a permission, and is empty with none', () => {
     const lost: Feeds = { netWorth: ok({ characters: [char(91, false)] }) };
     expect(stateOf(buildView('netWorth', lost, ctx()))).toBe('needsPermission');
@@ -342,6 +505,7 @@ describe('miningYield', () => {
     ok({
       rows,
       typeNames: new Map([[1, 'Veldspar']]),
+      characterNames: new Map(),
       trackedIds: [91, 92],
       reauthIds: [],
       oldestSaved: '2026-09-01',
@@ -375,6 +539,7 @@ describe('miningYield', () => {
       miningYield: ok({
         rows: [row(91, '2026-10-10', 10)],
         typeNames: new Map(),
+        characterNames: new Map(),
         trackedIds: [91],
         reauthIds: [],
         oldestSaved: '2026-10-05',
@@ -383,7 +548,93 @@ describe('miningYield', () => {
     };
     const view = buildView('miningYield', feeds, ctx({ range: 30 }));
     expect(view.number.secondary?.text).toContain('bestDay');
-    expect(view.chart?.note).toContain('noteSince');
+    expect(view.chart?.note).toContain('historySince{"date":"2026-10-05"}');
+    for (const size of ['M', 'L'] as const) {
+      expect(view.charts?.[size]?.note).toContain('historySince{"date":"2026-10-05"}');
+    }
+  });
+
+  it('draws ISK per day at S, ore shares at M and the ISK value by ore as one-tone tiles at L and Full', () => {
+    const ores = [
+      { typeId: 1, isk: 600, units: 100 },
+      { typeId: 2, isk: 200, units: 50 },
+    ];
+    const view = buildView(
+      'miningYield',
+      {
+        miningYield: data([
+          row(91, '2026-10-11', 800, ores),
+          row(91, '2026-10-09', 200, [{ typeId: 1, isk: 200 }]),
+        ]),
+      },
+      ctx({ range: 7 })
+    );
+    expect(view.chart?.kind).toBe('bars');
+    const small = view.charts?.S;
+    if (small?.kind !== 'area') throw new Error('area');
+    expect(small.values).toEqual([0, 0, 0, 0, 200, 0, 800]);
+    const medium = view.charts?.M;
+    if (medium?.kind !== 'hbars') throw new Error('hbars');
+    expect(medium.rows.map((r) => [r.label, r.text])).toEqual([
+      ['Veldspar', '80%'],
+      ['#2', '20%'],
+    ]);
+    const large = view.charts?.L;
+    if (large?.kind !== 'treemap') throw new Error('treemap');
+    expect(large.items.map((i) => [i.label, i.value])).toEqual([
+      ['Veldspar', 800],
+      ['#2', 200],
+    ]);
+    expect(new Set(large.items.map((i) => i.color))).toEqual(new Set(['s3']));
+    expect(view.charts?.F).toBe(large);
+  });
+
+  it('folds the ores past the eighth tile into one neutral tile named for the rest', () => {
+    const ores = Array.from({ length: 11 }, (_, i) => ({ typeId: i + 1, isk: 1100 - i * 100 }));
+    const view = buildView(
+      'miningYield',
+      { miningYield: data([row(91, '2026-10-11', 6600, ores)]) },
+      ctx({ range: 7 })
+    );
+    const large = view.charts?.L;
+    if (large?.kind !== 'treemap') throw new Error('treemap');
+    expect(large.items).toHaveLength(8);
+    expect(large.items.at(-1)).toMatchObject({
+      key: 'other',
+      label: 'overview.widgets.chart.otherSteps{"count":4}',
+      value: 400 + 300 + 200 + 100,
+      color: 'neutral',
+    });
+  });
+
+  it('names the top miner of each ore at Full only when more than one Character mined', () => {
+    const both = {
+      miningYield: ok({
+        ...data([
+          row(91, '2026-10-11', 300, [{ typeId: 1, isk: 300 }]),
+          row(92, '2026-10-11', 100, [{ typeId: 1, isk: 100 }]),
+        ]).data!,
+        characterNames: new Map([
+          [91, 'Mirae Hask'],
+          [92, 'Ivo Brask'],
+        ]),
+      }),
+    };
+    const all = buildView('miningYield', both, ctx({ range: 7, scopeAll: true }));
+    expect(all.table?.columns.map((c) => c.key)).toContain('miner');
+    expect(all.table?.rows[0]?.cells.at(-1)).toBe(
+      'overview.widgets.miningYield.topMiner{"name":"Mirae Hask","pct":75}'
+    );
+    const one = buildView('miningYield', both, ctx({ range: 7 }));
+    expect(one.table?.columns.map((c) => c.key)).not.toContain('miner');
+  });
+
+  it('with one Character on All characters, draws the same view as that Character alone', () => {
+    const feeds = { miningYield: data([row(91, '2026-10-11', 70), row(91, '2026-10-10', 30)]) };
+    const alone = buildView('miningYield', feeds, ctx({ range: 7 }));
+    const all = buildView('miningYield', feeds, ctx({ range: 7, scopeAll: true }));
+    expect(all.table).toEqual(alone.table);
+    expect(all.charts).toEqual(alone.charts);
   });
 
   it('needs the grant when the Character is unreadable, and has no chart when nothing was mined in range', () => {
@@ -391,6 +642,7 @@ describe('miningYield', () => {
       miningYield: ok({
         rows: [],
         typeNames: new Map(),
+        characterNames: new Map(),
         trackedIds: [91],
         reauthIds: [91],
         oldestSaved: null,
@@ -404,6 +656,7 @@ describe('miningYield', () => {
       ctx({ range: 7 })
     );
     expect(quiet.chart).toBeUndefined();
+    expect(quiet.charts).toBeUndefined();
   });
 });
 
@@ -950,31 +1203,126 @@ describe('routeSafety', () => {
   it('tables system, kills and a condition word, busiest first, unknown kept apart from zero', () => {
     const view = buildView('routeSafety', { routeSafety: ok(data()) }, ctx());
     expect(view.table?.rows.map((r) => r.cells)).toEqual([
-      ['Niarja', '6', { text: 'overview.widgets.routeSafety.level.busy', tone: 'caution' }],
-      ['Amarr', '1', 'overview.widgets.routeSafety.level.some'],
-      ['Efa', '0', 'overview.widgets.routeSafety.level.quiet'],
-      ['Unread', '—', '—'],
+      ['Niarja', '6', { text: 'overview.widgets.routeSafety.level.busy', tone: 'caution' }, '—'],
+      ['Amarr', '1', 'overview.widgets.routeSafety.level.some', '—'],
+      ['Efa', '0', 'overview.widgets.routeSafety.level.quiet', '—'],
+      ['Unread', '—', '—', '—'],
     ]);
   });
 
-  it('charts kills per hour with its max, its range and a text summary', () => {
-    const view = buildView('routeSafety', { routeSafety: ok(data()) }, ctx());
-    if (view.chart?.kind !== 'bars') throw new Error('bars');
-    expect(view.chart.values).toHaveLength(24);
-    expect(view.chart.values[23]).toBe(6);
-    expect(view.chart.values[18]).toBe(1);
-    expect(view.chart.max).toContain('"count":6');
-    expect(view.chart.xStart).toBe('overview.widgets.chart.routeSafety.xStart');
-    expect(view.chart.xEnd).toBe('overview.widgets.chart.routeSafety.xEnd');
-    expect(view.chart.summary).toContain('"count":7');
-    expect(view.chart.summary).toContain('unread');
+  it("tables each system's security and names a Gank Chokepoint in words", () => {
+    const view = buildView(
+      'routeSafety',
+      {
+        routeSafety: ok(
+          data({
+            systems: [
+              { systemId: 30002768, name: 'Uedama', security: 0.5, kills: kills(2) },
+              { systemId: 5, name: 'Tama', security: 0.3, kills: [] },
+            ],
+          })
+        ),
+      },
+      ctx()
+    );
+    expect(view.table?.rows.map((r) => r.cells)).toEqual([
+      [
+        'Uedama',
+        '2',
+        { text: 'overview.widgets.routeSafety.level.some · travel.chokepoint', tone: 'caution' },
+        { text: '0.5', tone: 'good' },
+      ],
+      ['Tama', '0', 'overview.widgets.routeSafety.level.quiet', { text: '0.3', tone: 'caution' }],
+    ]);
   });
 
-  it('draws no chart when nothing died, and says so with a zero rather than an unknown', () => {
+  describe('per-size charts', () => {
+    const route = (systems: RouteSafetyWidgetData['systems']) =>
+      buildView('routeSafety', { routeSafety: ok(data({ systems })) }, ctx()).charts!;
+    const hops: RouteSafetyWidgetData['systems'] = [
+      { systemId: 1, name: 'Efa', security: 0.4, kills: [] },
+      { systemId: 30002768, name: 'Uedama', security: 0.5, kills: kills(3) },
+      { systemId: 3, name: 'Hed', security: -0.2, kills: null },
+      { systemId: 4, name: 'Jita', kills: kills(1) },
+    ];
+    const asRoute = (model: unknown) => {
+      if ((model as { kind?: string } | undefined)?.kind !== 'route') throw new Error('route');
+      return model as RouteChartModel;
+    };
+
+    it('draws the route strip at every size, in route order, security from the SDE', () => {
+      const charts = route(hops);
+      for (const size of ['S', 'M', 'L', 'F'] as const) {
+        const model = asRoute(charts[size]);
+        expect(model.systems.map((s) => [s.name, s.security])).toEqual([
+          ['Efa', 0.4],
+          ['Uedama', 0.5],
+          ['Hed', -0.2],
+          ['Jita', null],
+        ]);
+      }
+    });
+
+    it('labels the ends at Small, danger systems at Medium and Large, every system at Full', () => {
+      const charts = route(hops);
+      expect(asRoute(charts.S).labels).toBe('ends');
+      expect(asRoute(charts.M).labels).toBe('danger');
+      expect(asRoute(charts.L).labels).toBe('danger');
+      expect(asRoute(charts.F).labels).toBe('all');
+    });
+
+    it('counts lowsec, nullsec and unknown security in the note', () => {
+      const note = asRoute(route(hops).S).note!;
+      expect(note).toContain('"count":4');
+      expect(note).toContain('"low":1');
+      expect(note).toContain('"nul":1');
+      expect(note).toContain('bandsUnknown{"count":1}');
+    });
+
+    it('draws kills only at Large and Full, unknown kills left out rather than zero', () => {
+      const charts = route(hops);
+      expect(asRoute(charts.S).showKills).toBe(false);
+      expect(asRoute(charts.M).systems.every((s) => s.kills === undefined)).toBe(true);
+      const large = asRoute(charts.L);
+      expect(large.showKills).toBe(true);
+      expect(large.systems.map((s) => s.kills)).toEqual([0, 3, undefined, 1]);
+      expect(large.killsLabel).toBe('overview.widgets.chart.routeSafety.route.killsLabel');
+      expect(large.summary).toContain('Uedama 3, Jita 1');
+      expect(large.summary).toContain('unread');
+    });
+
+    it('flags a Gank Chokepoint from Medium up, and names it in the summary', () => {
+      const charts = route(hops);
+      expect(asRoute(charts.S).systems.some((s) => s.flag)).toBe(false);
+      for (const size of ['M', 'L', 'F'] as const) {
+        const model = asRoute(charts[size]);
+        expect(model.systems.filter((s) => s.flag).map((s) => s.name)).toEqual(['Uedama']);
+        expect(model.summary).toContain('"names":"Uedama"');
+        expect(model.note).toContain('route.flagged');
+      }
+    });
+
+    it('keeps the strip without kill bars when nothing died, and says so', () => {
+      const quiet = route([
+        { systemId: 1, name: 'Efa', security: 0.4, kills: [] },
+        { systemId: 2, name: 'Amarr', security: 1, kills: [] },
+      ]);
+      expect(asRoute(quiet.L).showKills).toBe(false);
+      expect(asRoute(quiet.F).note).toContain('route.quiet');
+    });
+
+    it('draws a neutral pip for a route cached before security was kept', () => {
+      const old = route([{ systemId: 1, name: 'Efa', kills: [] }]);
+      expect(asRoute(old.S).systems[0]?.security).toBeNull();
+    });
+  });
+
+  it('draws the strip with a zero headline when nothing died', () => {
     const quiet = data({ systems: [{ systemId: 1, name: 'Efa', kills: [] }] });
     const view = buildView('routeSafety', { routeSafety: ok(quiet) }, ctx());
     expect(stateOf(view)).toBe('ok');
     expect(view.chart).toBeUndefined();
+    expect(view.charts?.M?.kind).toBe('route');
     expect(view.number.value).toBe('0');
   });
 
@@ -1248,9 +1596,83 @@ describe('kills', () => {
         'Jita',
         { text: '5M', iskAmount: 5_000_000 },
         { text: 'overview.widgets.kills.side.kill', tone: 'good' },
+        killWhen(NOW - HOUR_MS),
       ],
-      ['Vexor', 'Jita', '—', { text: 'overview.widgets.kills.side.loss', tone: 'bad' }],
+      [
+        'Vexor',
+        'Jita',
+        '—',
+        { text: 'overview.widgets.kills.side.loss', tone: 'bad' },
+        killWhen(NOW - 2 * DAY_MS),
+      ],
     ]);
+    expect(killWhen(NOW - HOUR_MS)).toMatch(/ 11:00$/);
+  });
+
+  describe('per-size charts', () => {
+    const priced = () =>
+      data({
+        entries: [
+          entry(1, HOUR_MS, { value: 300 }),
+          entry(2, 2 * DAY_MS, { side: 'loss', value: 100 }),
+          entry(3, 10 * DAY_MS, { value: 600 }),
+        ],
+      });
+    const charts = (over: Partial<KillsWidgetData> = {}, patch: Partial<BuildContext> = {}) =>
+      buildView('kills', { kills: ok(data(over)) }, ctx({ range: 30, ...patch })).charts!;
+
+    it('rings ISK efficiency at Small, killed over killed plus lost', () => {
+      const view = buildView('kills', { kills: ok(priced()) }, ctx({ range: 30 }));
+      const ring = view.charts?.S;
+      if (ring?.kind !== 'ring') throw new Error('ring');
+      expect(ring.fraction).toBeCloseTo(0.9);
+      expect(ring.centre).toBe('90%');
+      expect(ring.summary).toContain('"percent":90');
+    });
+
+    it('draws no ring when a value is unknown', () => {
+      expect(charts().S).toBeUndefined();
+    });
+
+    it('draws kills up and losses down per week at Medium, per day over a week', () => {
+      const weekly = charts().M;
+      if (weekly?.kind !== 'bars') throw new Error('bars');
+      expect(weekly.gains).toBe(true);
+      expect(weekly.values).toHaveLength(10);
+      expect(weekly.values.slice(-2)).toEqual([1, -1]);
+      expect(weekly.values.filter((v) => v > 0).reduce((a, b) => a + b, 0)).toBe(2);
+      expect(weekly.tips).toHaveLength(10);
+      const daily = charts({}, { range: 7 }).M;
+      if (daily?.kind !== 'bars') throw new Error('bars');
+      expect(daily.values).toHaveLength(14);
+    });
+
+    it('puts kills on a weekday by EVE hour punchcard at Large and Full, downtime marked', () => {
+      const all = charts();
+      const card = all.L;
+      if (card?.kind !== 'punchcard') throw new Error('punchcard');
+      expect(all.F).toBe(card);
+      expect(card.rows).toHaveLength(7);
+      expect(card.values.flat().reduce((a, b) => a + b, 0)).toBe(2);
+      expect(card.values[6]![11]).toBe(1);
+      expect(card.downtime?.hour).toBe(11);
+      expect(card.values[3]![12]).toBe(1);
+      expect(card.summary).toContain('"hour":"12:00"');
+    });
+
+    it('falls back to the daily bars at Large when there are only losses', () => {
+      const lossesOnly = charts({
+        entries: [entry(2, 2 * DAY_MS, { side: 'loss', value: 100 })],
+      });
+      expect(lossesOnly.L).toBeUndefined();
+      expect(lossesOnly.S).toMatchObject({ kind: 'ring', fraction: 0 });
+    });
+
+    it('draws the same charts on All characters with one Character as for that Character', () => {
+      const one = { trackedIds: [91], reach: { 91: null } };
+      const entries = priced().entries;
+      expect(charts({ ...one, entries }, { scopeAll: true })).toEqual(charts({ ...one, entries }));
+    });
   });
 
   it('opens a killmail modal with the ship, side, system, value and time', () => {

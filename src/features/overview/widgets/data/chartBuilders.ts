@@ -2,12 +2,15 @@ import type { DeadlineSeverity } from '@/engine/character/severity';
 import type { SkillQueueEntry } from '@/esi/endpoints';
 import type {
   AreaChartModel,
+  BulletChartModel,
+  BulletRow,
   ChartColor,
   HBarRow,
   HBarsChartModel,
   StackChartModel,
 } from '../charts/types';
 import { sharesOfMax } from '../charts/geometry';
+import { joinNotes } from './builderKit';
 import { dayTitle } from './chartTips';
 import type { Translate } from '@/lib/translate';
 
@@ -51,13 +54,43 @@ export function hbarsFromRows(
   };
 }
 
-export function walletArea(
+export const RATIO_HEADROOM = 0.9;
+export const MAX_RATIO = 2;
+
+export type RatioRow = Omit<BulletRow, 'max' | 'target'>;
+
+export function ratioBullets(
   t: Translate,
-  series: { days: readonly string[]; values: readonly number[] },
-  format: (value: number) => string
+  { rows, listed, noteKey }: { rows: readonly RatioRow[]; listed: number; noteKey: string }
+): Omit<BulletChartModel, 'summary'> {
+  const max = Math.min(MAX_RATIO, Math.max(1, ...rows.map((row) => row.value))) / RATIO_HEADROOM;
+  return {
+    kind: 'bullet',
+    rows: rows.map((row) => ({ ...row, target: 1, max })),
+    note: joinNotes(
+      t(noteKey),
+      listed > rows.length && t(`${K}.moreInTable`, { shown: rows.length, count: listed })
+    ),
+  };
+}
+
+export interface DailySeries {
+  days: readonly string[];
+  values: readonly number[];
+}
+
+export function dailyArea(
+  t: Translate,
+  { days, values }: DailySeries,
+  shape: {
+    format: (value: number) => string;
+    tipLabel: string;
+    summary: (low: number, high: number) => string;
+    note?: string;
+  }
 ): AreaChartModel | null {
-  const { values } = series;
   if (values.length < 2) return null;
+  const { format } = shape;
   const low = Math.min(...values);
   const high = Math.max(...values);
   return {
@@ -67,17 +100,32 @@ export function walletArea(
     high: t(`${K}.high`, { value: format(high) }),
     rangeLabel: t(`${K}.span`, { count: values.length }),
     tips: values.map((value, i) => ({
-      title: dayTitle(series.days[i] ?? ''),
-      rows: [{ label: t(`${K}.tip.balance`), value: format(value) }],
+      title: dayTitle(days[i] ?? ''),
+      rows: [{ label: shape.tipLabel, value: format(value) }],
     })),
-    summary: t(`${K}.wallet.summary`, {
-      from: format(values[0]!),
-      to: format(values[values.length - 1]!),
-      days: values.length,
-      low: format(low),
-      high: format(high),
-    }),
+    ...(shape.note && { note: shape.note }),
+    summary: shape.summary(low, high),
   };
+}
+
+export function walletArea(
+  t: Translate,
+  series: DailySeries,
+  format: (value: number) => string
+): AreaChartModel | null {
+  const { values } = series;
+  return dailyArea(t, series, {
+    format,
+    tipLabel: t(`${K}.tip.balance`),
+    summary: (low, high) =>
+      t(`${K}.wallet.summary`, {
+        from: format(values[0]!),
+        to: format(values[values.length - 1]!),
+        days: values.length,
+        low: format(low),
+        high: format(high),
+      }),
+  });
 }
 
 export interface QueueSegment {

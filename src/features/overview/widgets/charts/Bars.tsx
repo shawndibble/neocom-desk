@@ -1,27 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { chartLabelWidthPx } from '@/lib/chartLabelFit';
+import { scalePx } from '@/lib/fontScale';
+import { useElementWidth } from '@/lib/useElementWidth';
 import { ChartHover } from './ChartHover';
 import { barHeights } from './geometry';
 import { CHART_COLOR } from './palette';
-import { LABEL_CHAR_PX, labelClearsBars, signedBarGeometry } from './signedBars';
+import { labelClearsBars, signedBarGeometry } from './signedBars';
 import type { BarsChartModel } from './types';
 
 const LABEL_GAP_PX = 8;
 const LABEL_ROOM = 'my-3.5';
 
 function useLabelStride(labels: readonly string[] | undefined) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!labels || !el || typeof ResizeObserver === 'undefined') return;
-    setWidth(el.clientWidth);
-    const observer = new ResizeObserver(([entry]) => setWidth(entry?.contentRect.width ?? 0));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [labels]);
+  const [ref, width] = useElementWidth();
   if (!labels || width <= 0) return { ref, width, stride: 1 };
-  const widest = labels.reduce((m, label) => Math.max(m, label.length), 0);
-  const slot = widest * LABEL_CHAR_PX + LABEL_GAP_PX;
+  const widest = labels.reduce((m, label) => Math.max(m, chartLabelWidthPx(label)), 0);
+  const slot = widest + scalePx(LABEL_GAP_PX);
   return { ref, width, stride: Math.max(1, Math.ceil((labels.length * slot) / width)) };
 }
 
@@ -124,15 +117,15 @@ function SignedPlot({
         (count - 1 - i) % stride === 0 &&
         bars[i] &&
         bars[i].size > 0 &&
-        (width <= 0 || labelClearsBars(bars, i, label.length, width, height)) ? (
+        (width <= 0 || labelClearsBars(bars, i, label, width, height)) ? (
           <b
             key={i}
             className="pointer-events-none absolute -translate-x-1/2 text-[0.6875rem] leading-none font-normal whitespace-nowrap text-text-dim tabular-nums"
             style={{
               left: `${((i + 0.5) / count) * 100}%`,
               ...(bars[i].negative
-                ? { top: `calc(${100 - bars[i].from}% + 2px)` }
-                : { bottom: `calc(${bars[i].from + bars[i].size}% + 2px)` }),
+                ? { top: `calc(${100 - bars[i].from}% + 0.125rem)` }
+                : { bottom: `calc(${bars[i].from + bars[i].size}% + 0.125rem)` }),
             }}
           >
             {label}

@@ -25,8 +25,10 @@ describe('chartFor', () => {
     expect(chartFor(sized, 'L', true)?.summary).toBe('large');
   });
 
-  it('gives a timeline the full width, with no table squeezed beside it', () => {
+  it('gives a timeline, punchcard and route strip the full width, with no table beside them', () => {
     expect(isWide({ kind: 'timeline' } as ChartModel)).toBe(true);
+    expect(isWide({ kind: 'punchcard' } as ChartModel)).toBe(true);
+    expect(isWide({ kind: 'route' } as ChartModel)).toBe(true);
     expect(isWide(chart('bars'))).toBe(false);
   });
 });
