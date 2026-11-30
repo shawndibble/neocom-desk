@@ -284,6 +284,7 @@ describe('Login', () => {
     const tour = within(screen.getByRole('region', { name: /watch it work/i }));
     const picker = within(tour.getByRole('group', { name: 'Walkthrough videos' }));
     expect(picker.getAllByRole('button')).toHaveLength(12);
+    expect(picker.queryByRole('button', { name: /compare fittings/i })).toBeNull();
     expect(picker.getByRole('button', { name: 'Play The quick tour (1:38)' })).toHaveAttribute(
       'aria-current',
       'true'
