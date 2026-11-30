@@ -18,8 +18,11 @@ const WIDE_KINDS: ReadonlySet<ChartModel['kind']> = new Set(['timeline', 'punchc
 
 export const isWide = (model: ChartModel): boolean => WIDE_KINDS.has(model.kind);
 
+export const chartSize = (size: WidgetSize, phone: boolean): WidgetSize =>
+  phone && size === 'F' ? 'L' : size;
+
 export const chartFor = (
   view: Pick<KindView, 'chart' | 'charts'>,
   size: WidgetSize,
   phone: boolean
-): ChartModel | undefined => view.charts?.[phone && size === 'F' ? 'L' : size] ?? view.chart;
+): ChartModel | undefined => view.charts?.[chartSize(size, phone)] ?? view.chart;

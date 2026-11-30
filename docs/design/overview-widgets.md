@@ -185,7 +185,7 @@ stay the keyboard and screen-reader route. Small Net worth is a single stacked b
 Per-size charts: a kind may give `KindView.charts` a chart per size, so a bigger
 widget shows a wider slice of the same question instead of the small chart
 stretched (decision `20261129-173218`). A Full widget on a phone draws its Large
-chart. A timeline (`isWide`) drops the table beside it at Large and Full.
+chart, and the Table beside it is the Large one, so the two answer the same question. A timeline (`isWide`) drops the table beside it at Large and Full.
 Industry on All characters draws a lane per Character, those with nothing
 running first, each with its free slots (decision `20261129-194441`). Training
 on All characters reads every Character's queue and draws a lane each, those
@@ -354,7 +354,7 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | location | Number | S | Number, Table |
 | clones | Table | M | Number, Table |
 | wallet (Show: Balance, Flow) | Chart | S (Wallet flow preset: M) | Number, Chart (Balance: balance area S, net bars M; Flow: net bars S/M; both: net waterfall by group L, daily-net calendar Full when the journal covers 28+ days, else the waterfall), Table |
-| netWorth | Chart | M | Number, Chart (layer donut in % S/M, stacked area L/Full), Table |
+| netWorth | Chart | M | Number, Chart (layer donut in % S/M, stacked area L, treemap of assets by station Full when the newest snapshots carry it, else the stacked area), Table (by station at Full) |
 | orders | Table | L | Number, Chart (undercut donut S, bullet per order M/L, share per station Full), Table |
 | priceWatch | Table | M | Number, Chart (most urgent bullet S, bullet per watch M/L/Full), Table |
 | marketTrend | Chart | M | Number, Chart (mover's price S, small multiples 4 M / up to 8 L / up to 12 Full), Table |

@@ -13,6 +13,7 @@ import type {
   JumpTimersWidgetData,
   HaulingWidgetData,
   KillsWidgetData,
+  NetWorthLocation,
   OmegaWidgetData,
   RouteSafetyWidgetData,
   SurveyWidgetData,
@@ -388,6 +389,92 @@ describe('netWorth', () => {
     }
     expect(view.charts?.L).toBeUndefined();
     expect(view.charts?.F).toBeUndefined();
+  });
+
+  const JITA = 60003760;
+  const placed = (characterId: number, locations: NetWorthLocation[]) => ({
+    ...char(characterId),
+    locations,
+  });
+  const station = (id: number, value: number, name: string | null = `Station ${id}`) => ({
+    id,
+    kind: 'station' as const,
+    value,
+    name,
+  });
+
+  it('draws a treemap of assets by station at Full, with a Table of its facts', () => {
+    const view = buildView(
+      'netWorth',
+      {
+        netWorth: ok({
+          characters: [
+            placed(91, [
+              station(JITA, 6000, 'Jita IV - Moon 4'),
+              { id: 7, kind: 'structure', value: 2000, name: null },
+              { id: 30000142, kind: 'space', value: 600, name: null },
+              { id: 0, kind: 'other', value: 400, name: null },
+            ]),
+          ],
+        }),
+      },
+      ctx()
+    );
+    const full = view.charts?.F;
+    if (full?.kind !== 'treemap') throw new Error('treemap');
+    expect(full.items.map((tile) => [tile.label, tile.value, tile.color])).toEqual([
+      ['Jita IV - Moon 4', 6000, 's1'],
+      ['assets.structureLabel{"id":7}', 2000, 's1'],
+      ['overview.widgets.netWorth.chart.elsewhere', 1000, 's1'],
+    ]);
+    expect(view.charts?.L).toBeUndefined();
+    const table = view.tables?.F;
+    expect(table?.columns.map((c) => c.key)).toEqual(['station', 'value', 'share']);
+    expect(table?.rows.map((r) => [r.cells[0], r.cells[2]])).toEqual([
+      ['Jita IV - Moon 4', { text: '67%', bar: 6000 / 9000 }],
+      ['assets.structureLabel{"id":7}', { text: '22%', bar: 2000 / 9000 }],
+      ['overview.widgets.netWorth.chart.elsewhere', { text: '11%', bar: 1000 / 9000 }],
+    ]);
+  });
+
+  it('sums every Character by station on All characters, and folds past seven tiles', () => {
+    const many = Array.from({ length: 9 }, (_, i) => station(100 + i, 900 - i * 10));
+    const view = buildView(
+      'netWorth',
+      {
+        netWorth: ok({
+          characters: [placed(91, many), placed(92, [station(100, 1000), station(JITA, 50)])],
+        }),
+      },
+      ctx({ scopeAll: true })
+    );
+    const full = view.charts?.F;
+    if (full?.kind !== 'treemap') throw new Error('treemap');
+    expect(full.items).toHaveLength(8);
+    expect(full.items[0]).toMatchObject({ key: 'station:100', value: 1900 });
+    expect(full.items[7]).toMatchObject({
+      key: 'other',
+      label: 'overview.widgets.chart.otherSteps{"count":3}',
+      value: 830 + 820 + 50,
+      color: 'neutral',
+    });
+    expect(view.tables?.F?.rows).toHaveLength(10);
+  });
+
+  it('keeps the stacked area at Full when a Character has no locations or assets are switched off', () => {
+    const partial = buildView(
+      'netWorth',
+      { netWorth: ok({ characters: [placed(91, [station(JITA, 9000)]), char(92)] }) },
+      ctx({ scopeAll: true })
+    );
+    expect(partial.charts?.F).toBeUndefined();
+    expect(partial.tables).toBeUndefined();
+    const hidden = buildView(
+      'netWorth',
+      { netWorth: ok({ characters: [placed(91, [station(JITA, 9000)])] }) },
+      { ...ctx(), hiddenLayers: ['assets'] }
+    );
+    expect(hidden.charts?.F).toBeUndefined();
   });
 
   it('rounds the donut parts so they always add up to 100', () => {

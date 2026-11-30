@@ -33,12 +33,21 @@ vi.mock('@/market/prices', () => ({
 const DAY1 = Date.UTC(2026, 9, 7, 8);
 const DAY1_LATER = Date.UTC(2026, 9, 7, 22);
 const DAY2 = Date.UTC(2026, 9, 8, 1);
+const JITA = 60003760;
+const HANGAR_TRITANIUM = {
+  item_id: 1,
+  type_id: 34,
+  quantity: 2,
+  location_id: JITA,
+  location_type: 'station' as const,
+};
+const JITA_10 = [{ id: JITA, kind: 'station', value: 10 }];
 
 function sourcesWith(wallet: number | null = 100) {
   const fetch = vi.fn(async () => ({
     hubId: 'jita',
     wallet,
-    assets: [{ item_id: 1, type_id: 34, quantity: 2 }],
+    assets: [HANGAR_TRITANIUM],
     orders: [{ is_buy_order: true, escrow: 7 }],
     priceByTypeId: new Map([[34, 5]]),
   }));
@@ -64,6 +73,7 @@ describe('recordNetWorthSnapshot', () => {
         assetValue: 10,
         escrow: 7,
         sellStock: 0,
+        assetLocations: JITA_10,
         hubId: 'jita',
         updatedAt: DAY1,
       },
@@ -85,7 +95,7 @@ describe('recordNetWorthSnapshot', () => {
     const fetch = vi.fn(async () => ({
       hubId: 'jita',
       wallet: 100,
-      assets: [{ item_id: 1, type_id: 34, quantity: 2 }],
+      assets: [HANGAR_TRITANIUM],
       orders: [
         { is_buy_order: true, escrow: 7 },
         { is_buy_order: false, price: 10, volume_remain: 3 },
@@ -96,7 +106,7 @@ describe('recordNetWorthSnapshot', () => {
     const sources = { fetch } satisfies SnapshotSources;
     expect(await recordNetWorthSnapshot(1, sources, DAY1_LATER)).toBe('upgraded');
     expect(await db.netWorthSnapshots.toArray()).toEqual([
-      { ...stale, wallet: 100, sellStock: 30, updatedAt: DAY1_LATER },
+      { ...stale, wallet: 100, sellStock: 30, assetLocations: JITA_10, updatedAt: DAY1_LATER },
     ]);
     expect(await recordNetWorthSnapshot(1, sources, DAY1_LATER)).toBe('already-recorded');
     expect(fetch).toHaveBeenCalledTimes(1);

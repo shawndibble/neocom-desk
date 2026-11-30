@@ -10,6 +10,10 @@ import type { RouteKillSystem } from '@/engine/route/routeKillTrend';
 import type { RaidWindow } from '@/engine/corp/sovereignty';
 import { parseInstant } from '@/engine/esiInstant';
 import type { NetWorthSnapshotRow } from '@/engine/netWorth/snapshot';
+import type { AssetLocationValue } from '@/engine/netWorth/assetLocations';
+import { loadStationName } from '@/features/character/stations';
+import { loadStructureName } from '@/features/character/structures';
+import { ESI_FANOUT_CONCURRENCY, mapWithConcurrencyLimit } from '@/lib/concurrency';
 import type { WalletJournalEntry, WalletTransaction } from '@/esi/endpoints';
 import type { CachedResult } from '@/esi/cache';
 import { summarizeProductionRun } from '@/features/industry/productionRunSummary';
@@ -98,12 +102,17 @@ export interface NetWorthDay {
 
 export const NET_WORTH_HISTORY_DAYS = 365;
 
+export interface NetWorthLocation extends AssetLocationValue {
+  name: string | null;
+}
+
 export interface NetWorthCharacter {
   characterId: number;
   day: string;
   layers: LayerValues;
   covered: boolean;
   history: NetWorthDay[];
+  locations?: NetWorthLocation[];
 }
 
 export interface NetWorthWidgetData {
@@ -115,6 +124,28 @@ const NET_WORTH_ENDPOINTS = [
   'getCharacterAssets',
   'getCharacterOrders',
 ] as const;
+
+async function locationNames(latest: readonly NetWorthSnapshotRow[]): Promise<Map<string, string>> {
+  const wanted = new Map<string, { characterId: number; place: AssetLocationValue }>();
+  for (const row of latest) {
+    for (const place of row.assetLocations ?? []) {
+      const key = `${place.kind}:${place.id}`;
+      if ((place.kind === 'station' || place.kind === 'structure') && !wanted.has(key)) {
+        wanted.set(key, { characterId: row.characterId, place });
+      }
+    }
+  }
+  const names = new Map<string, string>();
+  await mapWithConcurrencyLimit([...wanted], ESI_FANOUT_CONCURRENCY, async ([key, want]) => {
+    const name = await (
+      want.place.kind === 'station'
+        ? loadStationName(want.place.id)
+        : loadStructureName(want.characterId, want.place.id)
+    ).catch(() => null);
+    if (name) names.set(key, name);
+  });
+  return names;
+}
 
 export async function loadNetWorthWidget(): Promise<NetWorthWidgetData> {
   const [rows, coveredIds] = await Promise.all([
@@ -128,9 +159,13 @@ export async function loadNetWorthWidget(): Promise<NetWorthWidgetData> {
     if (list) list.push(row);
     else byCharacter.set(row.characterId, [row]);
   }
+  const sortedByCharacter = [...byCharacter.entries()].map(
+    ([characterId, list]) =>
+      [characterId, list.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))] as const
+  );
+  const names = await locationNames(sortedByCharacter.map(([, list]) => list[list.length - 1]!));
   return {
-    characters: [...byCharacter.entries()].map(([characterId, list]) => {
-      const sorted = list.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+    characters: sortedByCharacter.map(([characterId, sorted]) => {
       const latest = sorted[sorted.length - 1]!;
       const since = new Date(Date.parse(latest.day) - (NET_WORTH_HISTORY_DAYS - 1) * DAY_MS)
         .toISOString()
@@ -143,6 +178,12 @@ export async function loadNetWorthWidget(): Promise<NetWorthWidgetData> {
         history: sorted
           .filter((row) => row.day >= since)
           .map((row) => ({ day: row.day, layers: layerValues(row) })),
+        ...(latest.assetLocations && {
+          locations: latest.assetLocations.map((place) => ({
+            ...place,
+            name: names.get(`${place.kind}:${place.id}`) ?? null,
+          })),
+        }),
       };
     }),
   };

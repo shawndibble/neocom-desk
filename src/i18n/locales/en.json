@@ -6108,7 +6108,10 @@
         "description": "Everything you own, by layer",
         "chart": {
           "donutNote": "Share of the total by layer, in %.",
-          "underOne": "Under 1%: {{layers}}."
+          "underOne": "Under 1%: {{layers}}.",
+          "byStation": "Asset value by station.",
+          "elsewhere": "In space / other",
+          "treemapSummary": "Asset value by station: {{stations}}."
         },
         "empty": "No net worth has been recorded yet.",
         "change_one": "{{isk}} in {{count}} day",
@@ -6117,6 +6120,7 @@
         "unchanged_other": "No change in {{count}} days",
         "col": {
           "layer": "Layer",
+          "station": "Station",
           "value": "Value",
           "share": "Share",
           "change": "Change"
@@ -15829,7 +15833,7 @@
           "piPicks": "Resources you picked per planet on the PI tab.",
           "miningTax": "Moon Mining payees, assignments, payment links and the record of changes the app made to them for you.",
           "fittings": "Fittings saved to My Fittings: name and share code.",
-          "netWorthSnapshots": "Your daily net worth history: wallet, asset value, PLEX and order escrow per day, as plain numbers.",
+          "netWorthSnapshots": "Your daily net worth history: wallet, asset value (and how much of it sits at each station), PLEX and order escrow per day, as plain numbers.",
           "characterAccelerators": "Which cerebral accelerator you told us is running on each Character: its bonus and when it ends.",
           "miningTaxNote": "Includes the ore and ISK totals as recorded, because that record is the invoice.",
           "notificationFeed": "Alerts you've already seen.",

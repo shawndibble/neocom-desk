@@ -21,6 +21,7 @@ import {
   count,
   joinNotes,
   NEUTRAL_NUMBER,
+  sizeLadder,
   statusOf,
   UNKNOWN,
   type Builder,
@@ -33,7 +34,14 @@ import { profit } from './profitModel';
 import { hbarsFromRows } from './chartBuilders';
 import { killsCharts, killWhen } from './killsCharts';
 import { clonesTable, locationTable, securityCell } from './characterTables';
-import { flowLadder, flowSummary, flowWindow, layerDonut, netBars } from './moneyCharts';
+import {
+  assetsByStation,
+  flowLadder,
+  flowSummary,
+  flowWindow,
+  layerDonut,
+  netBars,
+} from './moneyCharts';
 import { routeSafetyCharts } from './routeCharts';
 import {
   balanceChange,
@@ -160,6 +168,9 @@ const netWorth: Builder = (feeds, { t, activeCharacterId, scopeAll, hiddenLayers
   const donut = shown.some(({ id }) => layers[id] < 0)
     ? null
     : layerDonut(t, parts, total, summary);
+  const stations = shown.some(({ id }) => id === 'assets')
+    ? assetsByStation(t, included, note)
+    : null;
   return {
     ...blank(to, statusOf(feed)),
     fetchedAt: new Date(Date.parse(day)),
@@ -206,7 +217,12 @@ const netWorth: Builder = (feeds, { t, activeCharacterId, scopeAll, hiddenLayers
             summary,
           }
         : { kind: 'stack', parts, note, summary },
-    charts: donut ? { S: { ...donut, centre: '', centreNote: '' }, M: donut } : undefined,
+    charts: sizeLadder({
+      S: donut && { ...donut, centre: '', centreNote: '' },
+      M: donut,
+      F: stations?.treemap,
+    }),
+    tables: stations ? { F: stations.table } : undefined,
   };
 };
 

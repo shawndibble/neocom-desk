@@ -9,6 +9,7 @@ import {
 
 const PLEX = 44992;
 const NOW = Date.UTC(2026, 9, 7, 13, 0, 0);
+const JITA = 60003760;
 
 const base = {
   characterId: 1,
@@ -16,8 +17,15 @@ const base = {
   hubId: 'jita',
   wallet: 1_000,
   assets: [
-    { type_id: 34, quantity: 10, item_id: 1 },
-    { type_id: PLEX, quantity: 5, item_id: 2, location_flag: 'Hangar' },
+    { type_id: 34, quantity: 10, item_id: 1, location_id: JITA, location_type: 'station' as const },
+    {
+      type_id: PLEX,
+      quantity: 5,
+      item_id: 2,
+      location_flag: 'Hangar',
+      location_id: JITA,
+      location_type: 'station' as const,
+    },
   ],
   orders: [
     { is_buy_order: true, escrow: 300 },
@@ -48,9 +56,19 @@ describe('buildSnapshotRow', () => {
       assetValue: 60,
       escrow: 300,
       sellStock: 30,
+      assetLocations: [{ id: JITA, kind: 'station', value: 60 }],
       hubId: 'jita',
       updatedAt: NOW,
     });
+  });
+
+  it('leaves the asset locations off when an asset has no location', () => {
+    const row = buildSnapshotRow({
+      ...base,
+      assets: [...base.assets, { type_id: 34, quantity: 1, item_id: 9 }],
+    });
+    expect(row?.assetValue).toBe(66);
+    expect(row).not.toHaveProperty('assetLocations');
   });
 
   it("adds an item's own value (an abyssal module's last known estimate) instead of a type price", () => {
@@ -115,6 +133,13 @@ describe('lacksLayer', () => {
     const old = { ...row };
     delete old.sellStock;
     expect(lacksLayer(old)).toBe(true);
+  });
+
+  it('is true for a row written before asset value by location was recorded', () => {
+    const old = { ...row };
+    delete old.assetLocations;
+    expect(lacksLayer(old)).toBe(true);
+    expect(lacksLayer({ ...row, assetLocations: [] })).toBe(false);
   });
 
   it('is true for a row without the contracts layer only when the Character holds the permission', () => {
