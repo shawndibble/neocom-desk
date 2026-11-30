@@ -255,6 +255,24 @@ export interface CalendarHeatmapChartModel extends ChartBase {
   legend: { less: string; more: string };
 }
 
+export interface RouteSystem {
+  key: string;
+  name: string;
+  security: number | null;
+  kills?: number;
+  flag?: string;
+}
+
+export type RouteLabels = 'ends' | 'danger' | 'all';
+
+export interface RouteChartModel extends ChartBase {
+  kind: 'route';
+  systems: RouteSystem[];
+  showKills: boolean;
+  labels: RouteLabels;
+  killsLabel?: string;
+}
+
 export type ChartModel =
   | AreaChartModel
   | BarsChartModel
@@ -274,4 +292,5 @@ export type ChartModel =
   | TimelineChartModel
   | PunchcardChartModel
   | TreemapChartModel
-  | CalendarHeatmapChartModel;
+  | CalendarHeatmapChartModel
+  | RouteChartModel;
