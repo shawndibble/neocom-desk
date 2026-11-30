@@ -9,6 +9,7 @@ import {
   type VettingCharacterInput,
   type VettingDealing,
   type VettingInput,
+  type VettingKill,
   type VettingParty,
 } from './vetting';
 
@@ -33,6 +34,7 @@ function character(patch: Partial<VettingCharacterInput> = {}): VettingCharacter
     history: [{ corporationId: HOME_CORP, startDate: '2024-01-01T00:00:00Z' }],
     dealings: [],
     skills: [],
+    kills: [],
     missing: [],
     ...patch,
   };
@@ -377,5 +379,178 @@ describe('settleVettingAnswers', () => {
     expect(
       settleVettingAnswers(questions, [{ questionId: 'tz', answer: '  ' }]).unanswered
     ).toEqual(['tz']);
+  });
+});
+
+const OUR_CORP = 98000100;
+const OUR_ALLIANCE = 99000100;
+const BLACK_KITE_PILOT = 9001;
+
+const none = { characterIds: [], corporationIds: [], allianceIds: [] };
+
+function kill(patch: Partial<VettingKill> = {}): VettingKill {
+  return {
+    killmailId: 1,
+    at: '2026-11-05T04:00:00Z',
+    side: 'kill',
+    shipTypeId: 17738,
+    systemId: 30000142,
+    value: 612_400_000,
+    solo: false,
+    partyId: 7001,
+    opposing: none,
+    alongside: none,
+    ...patch,
+  };
+}
+
+const own = { corporationId: OUR_CORP, allianceId: OUR_ALLIANCE };
+
+describe('assessVetting kill history', () => {
+  it('flags a kill of our corporation as serious, naming the victim', () => {
+    const result = assessVetting(
+      input(
+        [
+          character({
+            kills: [
+              kill({ opposing: { ...none, characterIds: [7001], corporationIds: [OUR_CORP] } }),
+            ],
+          }),
+        ],
+        { own }
+      )
+    );
+    const found = flagOf(result, 'killedOurs');
+    expect(found?.severity).toBe('critical');
+    expect(found?.facts.kills).toBe(1);
+    expect(found?.evidence[0]).toMatchObject({
+      what: 'kill',
+      partyId: 7001,
+      amount: 612_400_000,
+      killmailId: 1,
+      shipTypeId: 17738,
+      systemId: 30000142,
+    });
+  });
+
+  it('flags a kill of our alliance the same way', () => {
+    const result = assessVetting(
+      input(
+        [character({ kills: [kill({ opposing: { ...none, allianceIds: [OUR_ALLIANCE] } })] })],
+        { own }
+      )
+    );
+    expect(flagOf(result, 'killedOurs')?.severity).toBe('critical');
+  });
+
+  it('flags a loss to one of our pilots as ask-about, naming our corporation', () => {
+    const result = assessVetting(
+      input(
+        [
+          character({
+            kills: [
+              kill({
+                side: 'loss',
+                opposing: { ...none, characterIds: [7002], corporationIds: [OUR_CORP] },
+              }),
+            ],
+          }),
+        ],
+        { own }
+      )
+    );
+    const found = flagOf(result, 'killedByOurs');
+    expect(found?.severity).toBe('warning');
+    expect(found?.evidence[0]).toMatchObject({ what: 'loss', partyId: OUR_CORP });
+    expect(flagOf(result, 'killedOurs')).toBeUndefined();
+  });
+
+  it('flags flying with a watchlist pilot, but not killing one', () => {
+    const flew = kill({
+      killmailId: 2,
+      alongside: { ...none, characterIds: [BLACK_KITE_PILOT], corporationIds: [HOSTILE_CORP] },
+    });
+    const killed = kill({
+      killmailId: 3,
+      opposing: { ...none, characterIds: [BLACK_KITE_PILOT], corporationIds: [HOSTILE_CORP] },
+    });
+    const result = assessVetting(input([character({ kills: [flew, killed] })], { own }));
+    const found = flagOf(result, 'flewWithWatchlist');
+    expect(found?.severity).toBe('warning');
+    expect(found?.evidenceTotal).toBe(1);
+    expect(found?.evidence[0]).toMatchObject({ what: 'flewWith', partyId: HOSTILE_CORP });
+  });
+
+  it('does nothing without our own ids', () => {
+    const result = assessVetting(
+      input([
+        character({
+          kills: [kill({ opposing: { ...none, corporationIds: [OUR_CORP] } })],
+        }),
+      ])
+    );
+    expect(result.flags).toEqual([]);
+  });
+
+  it('treats a character stored without a kills list as not read, never as clear', () => {
+    const result = assessVetting(input([character({ kills: undefined })], { own }));
+    expect(result.checks.find((c) => c.check === 'killedOurs')?.state).toBe('missing');
+    expect(result.kills).toBeUndefined();
+  });
+
+  it('reports the three checks as missing when zKillboard could not be read', () => {
+    const result = assessVetting(input([character({ missing: ['kills'] })], { own }));
+    const states = Object.fromEntries(result.checks.map((c) => [c.check, c.state]));
+    expect(states).toMatchObject({
+      killedOurs: 'missing',
+      killedByOurs: 'missing',
+      flewWithWatchlist: 'missing',
+      watchlistIsk: 'clear',
+    });
+    expect(result.kills).toBeUndefined();
+  });
+
+  it('counts a killmail once when two of the pilot characters were on it', () => {
+    const shared = kill({ killmailId: 5, value: 100 });
+    const result = assessVetting(
+      input([
+        character({ characterId: 1, kills: [shared] }),
+        character({ characterId: 2, kills: [shared, kill({ killmailId: 6, value: 10 })] }),
+      ])
+    );
+    expect(result.kills).toMatchObject({ kills: 2, iskDestroyed: 110 });
+  });
+
+  it('summarises kills, losses, ISK, solo kills, ships and systems', () => {
+    const result = assessVetting(
+      input(
+        [
+          character({
+            kills: [
+              kill({ killmailId: 1, value: 100, solo: true }),
+              kill({ killmailId: 2, value: 50, at: '2026-11-10T00:00:00Z' }),
+              kill({ killmailId: 3, side: 'loss', value: 30, shipTypeId: 587, systemId: 30002187 }),
+            ],
+          }),
+        ],
+        { own }
+      )
+    );
+    expect(result.kills).toMatchObject({
+      kills: 2,
+      losses: 1,
+      iskDestroyed: 150,
+      iskLost: 30,
+      soloKills: 1,
+      lastAt: '2026-11-10T00:00:00.000Z',
+      ships: [
+        { shipTypeId: 17738, count: 2 },
+        { shipTypeId: 587, count: 1 },
+      ],
+      systems: [
+        { systemId: 30000142, count: 2 },
+        { systemId: 30002187, count: 1 },
+      ],
+    });
   });
 });

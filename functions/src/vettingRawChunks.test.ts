@@ -4,6 +4,8 @@ import {
   chunkRawRows,
   decodeRawCursor,
   encodeRawCursor,
+  rawChunkIdsOf,
+  rawChunkOrder,
   rawRowIds,
   sumRawCounts,
 } from './vettingRawChunks.js';
@@ -115,5 +117,18 @@ describe('sumRawCounts', () => {
         {},
       ])
     ).toEqual({ wallet: 5, contact: 0, mail: 1, contract: 0, skills: 0, history: 0 });
+  });
+
+  it('counts kill history only when a character was read with it', () => {
+    expect(sumRawCounts([raw('a', { kills: { rows: 4, chunks: 1 } }), raw('b', {})])).toMatchObject(
+      { kills: 4 }
+    );
+    expect(sumRawCounts([raw('b', {})])).not.toHaveProperty('kills');
+  });
+
+  it('reads a character stored before kill history as having no kill chunks', () => {
+    const legacy = raw('a', {});
+    expect(rawChunkOrder([{ characterId: 1, ...legacy }], 'kills')).toEqual([]);
+    expect(rawChunkIdsOf(1, legacy.raw)).not.toContain(expect.stringContaining('kills'));
   });
 });

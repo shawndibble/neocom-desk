@@ -43,7 +43,9 @@ export function resetVettingEsiBackoff(): void {
   notBefore = 0;
 }
 
-export const SOURCE_SCOPE: Record<VettingSource, VettingScope> = {
+type ScopedSource = Exclude<VettingSource, 'kills'>;
+
+export const SOURCE_SCOPE: Record<ScopedSource, VettingScope> = {
   wallet: 'esi-wallet.read_character_wallet.v1',
   contact: 'esi-characters.read_contacts.v1',
   mail: 'esi-mail.read_mail.v1',
@@ -63,7 +65,9 @@ export interface VettingEsi {
     accessToken: string,
     scopes: readonly string[]
   ): Promise<VettingRead>;
-  corporation(corporationId: number): Promise<{ name: string; ticker: string } | null>;
+  corporation(
+    corporationId: number
+  ): Promise<{ name: string; ticker: string; allianceId?: number } | null>;
   names(ids: readonly number[]): Promise<VettingParty[]>;
   affiliations(characterIds: readonly number[]): Promise<VettingAffiliation[]>;
   ids(names: readonly string[]): Promise<VettingWatchEntry[]>;
@@ -225,8 +229,8 @@ export function esiVettingReader(
         return unavailable();
       }
 
-      const missing: VettingSource[] = [];
-      async function shared<T>(source: VettingSource, read: () => Promise<T | null>) {
+      const missing: ScopedSource[] = [];
+      async function shared<T>(source: ScopedSource, read: () => Promise<T | null>) {
         const got = scopes.includes(SOURCE_SCOPE[source]) ? await read() : null;
         if (got === null) missing.push(source);
         return got;
@@ -250,7 +254,7 @@ export function esiVettingReader(
         ...mailDealings(characterId, mail ?? []),
         ...contractDealings(characterId, contracts ?? []),
       ];
-      const order: VettingSource[] = ['wallet', 'contact', 'mail', 'contract', 'skills'];
+      const order: ScopedSource[] = ['wallet', 'contact', 'mail', 'contract', 'skills'];
       return {
         input: {
           characterId,
@@ -279,9 +283,9 @@ export function esiVettingReader(
       if (got.kind === 'not-found') return null;
       if (got.kind === 'backoff') return backoff();
       if (got.kind !== 'ok' || !isPlainRecord(got.body)) return unavailable();
-      const { name, ticker } = got.body;
+      const { name, ticker, alliance_id: allianceId } = got.body;
       if (typeof name !== 'string' || typeof ticker !== 'string') return unavailable();
-      return { name, ticker };
+      return { name, ticker, ...(isFiniteNumber(allianceId) ? { allianceId } : {}) };
     },
 
     async names(ids) {

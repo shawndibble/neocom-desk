@@ -116,6 +116,10 @@ export function flagFindingParams(
       return { count: fact('joined') };
     case 'cynoNoCapital':
       return { level: ROMAN[fact('level')] ?? String(fact('level')) };
+    case 'killedOurs':
+    case 'killedByOurs':
+    case 'flewWithWatchlist':
+      return { count: fact('kills'), party: format.party(fact('partyId')) };
     case 'thinCharacter':
       return {
         skillPoints: format.compact(fact('skillPoints')),
@@ -136,6 +140,9 @@ export const CHECK_SOURCE_LABEL: Record<VettingCheckId, VettingSourceLabel> = {
   corpHopping: 'history',
   cynoNoCapital: 'skills',
   thinCharacter: 'skills',
+  killedOurs: 'kills',
+  killedByOurs: 'kills',
+  flewWithWatchlist: 'kills',
 };
 
 const KNOWN_WHAT: ReadonlySet<string> = new Set([
@@ -148,6 +155,9 @@ const KNOWN_WHAT: ReadonlySet<string> = new Set([
   'item_exchange',
   'courier',
   'auction',
+  'kill',
+  'loss',
+  'flewWith',
 ]);
 
 export function evidenceWhatKey(what: string): string {

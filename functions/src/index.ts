@@ -300,6 +300,7 @@ import { sweepFleetPayouts } from './communityFleetPayoutsCleanup.js';
 import { sweepSrpClaims } from './srpCleanup.js';
 import { sweepVetting } from './vettingCleanup.js';
 import { esiVettingReader } from './vettingEsi.js';
+import { zkillVettingReader } from './vettingZkill.js';
 import {
   parseVettingAddCharacter,
   parseVettingCorp,
@@ -1370,6 +1371,7 @@ export const corpTaxBookCall = onCall<unknown>(
 const vettingDeps = (): VettingDeps => ({
   ...srpDeps(),
   esi: esiVettingReader(),
+  kills: zkillVettingReader(),
   push: getMessaging(),
   logWarn,
 });

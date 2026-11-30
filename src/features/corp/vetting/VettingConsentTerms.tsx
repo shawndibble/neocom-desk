@@ -9,6 +9,7 @@ const READS: readonly { id: string }[] = [
   { id: 'mail' },
   { id: 'contract' },
   { id: 'skills' },
+  { id: 'kills' },
 ];
 
 export function VettingConsentTerms({ readers }: { readers: 'recruiters' | 'officers' }) {
