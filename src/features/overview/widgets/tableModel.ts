@@ -5,6 +5,9 @@ export const TABLE_ROWS: Record<WidgetSize, number> = { S: 4, M: 5, L: 8, F: 12 
 
 export const COLUMN_BUDGET: Record<WidgetSize, number> = { S: 2, M: 4, L: 6, F: Infinity };
 
+export const columnSize = (size: WidgetSize, phone: boolean): WidgetSize =>
+  phone && (size === 'L' || size === 'F') ? 'M' : size;
+
 function pickIndexes(columns: readonly TableColumn[], picked: readonly string[] = []): number[] {
   const indexes = picked.flatMap((key) => {
     const index = columns.findIndex((column, i) => i > 0 && column.key === key);

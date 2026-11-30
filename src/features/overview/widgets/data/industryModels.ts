@@ -185,7 +185,12 @@ export const industry: Builder = (feeds, { t, now, zone, activeCharacterId, scop
       align: 'end',
       priority: 2,
     },
-    { key: 'activity', label: t('overview.widgets.industry.col.activity'), priority: 3 },
+    {
+      key: 'activity',
+      label: t('overview.widgets.industry.col.activity'),
+      priority: 3,
+      capped: true,
+    },
   ];
   if (showLocation) {
     columns.push({

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { KindView, ListRow, TableColumn } from './data/types';
 import {
+  columnSize,
   fitColumns,
   rowsToTable,
   shownPick,
@@ -51,6 +52,15 @@ describe('visibleColumns', () => {
   it('never drops below what it has', () => {
     expect(visibleColumns([col('a'), col('b')], 'M')).toHaveLength(2);
     expect(visibleColumns([col('a')], 'S')).toHaveLength(1);
+  });
+});
+
+describe('columnSize', () => {
+  it('gives a Large or Full table the Medium budget on a phone, where it is one column wide', () => {
+    expect(columnSize('L', true)).toBe('M');
+    expect(columnSize('F', true)).toBe('M');
+    expect(columnSize('L', false)).toBe('L');
+    expect(columnSize('S', true)).toBe('S');
   });
 });
 

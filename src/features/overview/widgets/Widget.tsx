@@ -43,7 +43,7 @@ import { resolveWidget } from './state';
 import { TableBody, type TableBodyProps } from './TableBody';
 import { useOverviewEdit } from './editContext';
 import { DEFAULT_ROWS_PER_PAGE } from './tableSortPage';
-import { TABLE_ROWS, tableOf } from './tableModel';
+import { TABLE_ROWS, tableOf, columnSize } from './tableModel';
 import {
   estimatedBodyHeight,
   heightKey,
@@ -183,6 +183,7 @@ function NumberBody({ model, dimmed = false }: { model: NumberModel; dimmed?: bo
 function TableViewBody({
   view,
   size,
+  phone,
   picked,
   title,
   paging,
@@ -190,6 +191,7 @@ function TableViewBody({
 }: {
   view: KindView;
   size: WidgetModel['size'];
+  phone: boolean;
   picked: WidgetModel['columns'];
   title: string;
   paging: TableBodyProps['paging'];
@@ -205,7 +207,7 @@ function TableViewBody({
         table={
           inert ? { ...table, rows: table.rows.map((row) => ({ ...row, to: undefined })) } : table
         }
-        columnsFor={size}
+        columnsFor={columnSize(size, phone)}
         pickedColumns={picked}
         rowLimit={TABLE_ROWS[size]}
         paging={paging}
@@ -231,7 +233,7 @@ function besideTable(view: KindView, size: WidgetSize, phone: boolean): MenuTabl
 
 function shownTable(widget: WidgetModel, view: KindView, phone: boolean): MenuTable | null {
   if (widget.view === 'table')
-    return { columns: tableOf(view, widget.size).columns, size: widget.size };
+    return { columns: tableOf(view, widget.size).columns, size: columnSize(widget.size, phone) };
   if (widget.view === 'chart') return besideTable(view, widget.size, phone);
   return null;
 }
@@ -524,6 +526,7 @@ function WidgetFrame({
         <TableViewBody
           view={view}
           size={widget.size}
+          phone={isPhone}
           picked={widget.columns}
           title={title}
           inert={inertTitle}
