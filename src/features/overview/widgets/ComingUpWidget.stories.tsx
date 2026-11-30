@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/ui';
 import { HOUR_MS } from '@/lib/age';
 import type { CalendarBoardData } from '@/features/character/calendarBoardData';
+import type { SharedPopEntry } from '@/features/character/calendarSharedPops';
+import type { SharedPopView } from '@/sync/sharedPops';
 import { Widget } from './Widget';
 import { comingUp } from './data/characterBuilders';
 import type { BuildContext } from './data/types';
@@ -68,9 +70,62 @@ const BOARD: CalendarBoardData = {
   loadedAtMs: NOW,
 };
 
-function Board({ sizes, view }: { sizes: WidgetSize[]; view: WidgetView }): ReactNode {
+const iso = (hours: number) => new Date(at(hours)).toISOString();
+const TAX_CORP = { id: 98_000_001, name: 'Efa Mining Tax', ticker: 'EMT' };
+
+const sharedPop = (id: string, refinery: string, readyHours: number): SharedPopEntry => ({
+  pop: {
+    id,
+    extractionId: id,
+    moonId: 40_000_001,
+    structureId: Number(id.replace(/\D/g, '')),
+    refineryName: refinery,
+    solarSystemId: 30_000_001,
+    popTime: 'ready',
+    popAt: iso(readyHours),
+    readyAt: iso(readyHours),
+    autoFractureAt: iso(readyHours + 3),
+    fractured: false,
+    startedAt: iso(-200),
+    expiresAt: iso(readyHours + 51),
+    ore: null,
+    notes: '',
+    ratePct: 10,
+    corporationId: TAX_CORP.id,
+    syncedAt: NOW,
+  } as SharedPopView,
+  moonName: null,
+  corporation: TAX_CORP,
+  ore: null,
+});
+
+const LONG_BOARD: CalendarBoardData = {
+  ...BOARD,
+  structureFuel: [...(BOARD.structureFuel ?? []), clock('f2', 'Efa Raitaru', 21 * 24 + 5)],
+  moonChunks: [
+    { ...clock('m1', 'Efa IV - Home Athanor', 30), range: { startMs: at(30), endMs: at(33) } },
+  ],
+  sharedMoonPops: [],
+  sharedPops: [
+    sharedPop('p1', 'Efa - Tatara', 6),
+    sharedPop('p2', 'Hophib - Athanor', 26),
+    sharedPop('p3', 'Ichoriya - Athanor', 40),
+    sharedPop('p4', 'Efa VI - Athanor', 140),
+  ],
+  readableKinds: [...BOARD.readableKinds, 'moonChunk', 'sharedMoonPop'],
+};
+
+function Board({
+  sizes,
+  view,
+  data = BOARD,
+}: {
+  sizes: WidgetSize[];
+  view: WidgetView;
+  data?: CalendarBoardData;
+}): ReactNode {
   const { t } = useTranslation();
-  const built = comingUp({ calendar: { data: BOARD, error: false, loading: false } }, {
+  const built = comingUp({ calendar: { data, error: false, loading: false } }, {
     t,
     now: NOW,
     zone: 'UTC',
@@ -116,3 +171,10 @@ export const ChartPhone: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
 };
 export const TableMedium: Story = { render: () => <Board sizes={['M']} view="table" /> };
+export const ChartLongSpan: Story = {
+  render: () => <Board sizes={['L', 'F']} view="chart" data={LONG_BOARD} />,
+};
+export const ChartLongSpanPhone: Story = {
+  render: () => <Board sizes={['L']} view="chart" data={LONG_BOARD} />,
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+};

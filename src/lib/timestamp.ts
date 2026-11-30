@@ -56,3 +56,7 @@ export function splitTimestamp(date: Date, timeZone?: string): { date: string; t
 export function formatWeekday(date: Date, timeZone?: string): string {
   return date.toLocaleDateString(undefined, { weekday: 'short', timeZone });
 }
+
+export function formatMonthDay(date: Date, timeZone?: string): string {
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone });
+}

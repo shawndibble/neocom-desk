@@ -1,6 +1,6 @@
 import type { CharacterBoardItem, CharacterBoardItemKind } from '@/engine/character/board';
 import { packLanes, spanProgress, type TimelineSpan, type TimeWindow } from '@/engine/timeline';
-import { dayStart } from '@/engine/localDay';
+import { dayStart, nextDay } from '@/engine/localDay';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { countdownLead } from '@/lib/duration';
 import { KIND_LABEL } from '@/features/character/calendarKindLabels';
@@ -72,26 +72,70 @@ function agenda(input: ChartInput): AgendaChartModel {
   };
 }
 
-function timeline(input: ChartInput, window: TimeWindow, maxLanes: number): TimelineChartModel {
-  const { t, now, items } = input;
-  const groups = new Map<CharacterBoardItemKind, TimelineSpan[]>();
+const spanOf = (item: CharacterBoardItem): TimelineSpan => ({
+  key: item.id,
+  label: labelOf(item),
+  ...(item.range
+    ? { atMs: item.range.endMs, startMs: item.range.startMs }
+    : { atMs: item.deadlineMs, startMs: item.startMs }),
+});
+
+export function timelineSpans(
+  items: readonly CharacterBoardItem[],
+  fromMs: number
+): Map<CharacterBoardItemKind, TimelineSpan[]> {
+  const ranged = new Set(items.filter((item) => item.range).map((item) => item.sourceId));
+  const groups = new Map<CharacterBoardItemKind, { soonest: number; spans: TimelineSpan[] }>();
   for (const item of items) {
-    const spans = groups.get(item.kind) ?? [];
-    spans.push({
-      key: item.id,
-      label: labelOf(item),
-      atMs: item.deadlineMs,
-      startMs: item.startMs,
-    });
-    groups.set(item.kind, spans);
+    if (item.muted && item.detailId !== undefined && ranged.has(item.detailId)) continue;
+    const span = spanOf(item);
+    if (span.atMs < fromMs) continue;
+    const group = groups.get(item.kind) ?? { soonest: item.deadlineMs, spans: [] };
+    group.soonest = Math.min(group.soonest, item.deadlineMs);
+    group.spans.push(span);
+    groups.set(item.kind, group);
   }
-  const packed = packLanes(groups, window, MAX_LANE_ROWS);
-  const lanes = packed.slice(0, maxLanes);
+  return new Map(
+    [...groups]
+      .sort(([, a], [, b]) => a.soonest - b.soonest)
+      .map(([kind, group]) => [kind, group.spans])
+  );
+}
+
+export interface WindowSpec {
+  leadMs: number;
+  minMs: number;
+}
+
+export function timelineWindow(
+  spans: readonly TimelineSpan[],
+  { now, zone }: FrameClock,
+  { leadMs, minMs }: WindowSpec
+): TimeWindow {
+  const latest = Math.max(now, ...spans.map((span) => span.atMs));
+  const toMs = Math.max(now + minMs, nextDay(dayStart(latest, zone), zone));
+  return { fromMs: now - leadMs, toMs };
+}
+
+function timeline(
+  input: ChartInput,
+  spec: WindowSpec,
+  maxLanes: number,
+  maxTicks: number
+): TimelineChartModel {
+  const { t, now, items } = input;
+  const groups = [...timelineSpans(items, now - spec.leadMs)];
+  const shown = new Map(groups.slice(0, maxLanes));
+  const window = timelineWindow([...shown.values()].flat(), input, spec);
+  const order = [...shown.keys()];
+  const lanes = packLanes(shown, window, MAX_LANE_ROWS).sort(
+    (a, b) => order.indexOf(a.key) - order.indexOf(b.key)
+  );
   const ahead = lanes.reduce((sum, lane) => sum + marksAhead(lane.marks, now, window), 0);
-  const droppedLanes = packed.length - lanes.length;
+  const droppedLanes = groups.length - shown.size;
   return {
     kind: 'timeline',
-    ...timelineFrame(input, window),
+    ...timelineFrame(input, window, maxTicks),
     lanes: lanes.map((lane) => ({
       key: lane.key,
       label: t(KIND_LABEL[lane.key]),
@@ -113,11 +157,10 @@ function timeline(input: ChartInput, window: TimeWindow, maxLanes: number): Time
 }
 
 export function comingUpCharts(input: ChartInput): Partial<Record<WidgetSize, ChartModel>> {
-  const { now } = input;
   return {
     S: ring(input),
     M: agenda(input),
-    L: timeline(input, { fromMs: now - 2 * HOUR_MS, toMs: now + 2 * DAY_MS }, 7),
-    F: timeline(input, { fromMs: now - 6 * HOUR_MS, toMs: now + 7 * DAY_MS }, 10),
+    L: timeline(input, { leadMs: 2 * HOUR_MS, minMs: 2 * DAY_MS }, 7, 7),
+    F: timeline(input, { leadMs: 6 * HOUR_MS, minMs: 7 * DAY_MS }, 10, 14),
   };
 }
