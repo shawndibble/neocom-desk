@@ -1,7 +1,5 @@
 import type { DeadlineSeverity } from '@/engine/character/severity';
-import { dayStart } from '@/engine/localDay';
 import { spanProgress } from '@/engine/timeline';
-import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { countdownLead, formatCountdown } from '@/lib/duration';
 import type {
   AgendaChartModel,
@@ -11,8 +9,15 @@ import type {
 } from '../charts/types';
 import type { WidgetSize } from '../kinds';
 import { sizeLadder } from './builderKit';
-import { timelineWindow, type WindowSpec } from './comingUpCharts';
-import { dayLabel, entityLanes, timelineFrame, type FrameClock } from './timelineFrame';
+import {
+  agendaByDay,
+  entityLanes,
+  F_SPEC,
+  L_SPEC,
+  timelineWindow,
+  type FrameClock,
+  type LaneSpec,
+} from './timelineFrame';
 
 const D = 'widgetCharts.mercenaryDens';
 const MAX_LANE_ROWS = 2;
@@ -59,34 +64,23 @@ function ring({ t, now }: DenChartInput, clocks: readonly PlacedClock[]): RingCh
   };
 }
 
-function agenda(input: DenChartInput, clocks: readonly PlacedClock[]): AgendaChartModel {
-  const { t, now, zone } = input;
-  const days = new Map<number, AgendaChartModel['days'][number]>();
-  for (const clock of clocks) {
-    const day = dayStart(clock.atMs, zone);
-    const group = days.get(day) ?? { key: String(day), label: dayLabel(day, input), rows: [] };
-    group.rows.push({
-      key: clock.key,
-      label: `${clock.planet} · ${clock.event}`,
-      when: leftText(clock.atMs, now),
-      clock: 'mercenaryDen',
-      tone: clock.severity,
-    });
-    days.set(day, group);
-  }
-  return {
-    kind: 'agenda',
-    days: [...days.values()],
-    summary: t(`${D}.agenda.summary`, { count: clocks.length }),
-  };
-}
+const agenda = (input: DenChartInput, clocks: readonly PlacedClock[]): AgendaChartModel =>
+  agendaByDay(
+    input,
+    clocks.map((clock) => ({
+      atMs: clock.atMs,
+      row: {
+        key: clock.key,
+        label: `${clock.planet} · ${clock.event}`,
+        when: leftText(clock.atMs, input.now),
+        clock: 'mercenaryDen',
+        tone: clock.severity,
+      },
+    })),
+    input.t(`${D}.agenda.summary`, { count: clocks.length })
+  );
 
-function timeline(
-  input: DenChartInput,
-  spec: WindowSpec,
-  maxLanes: number,
-  maxTicks: number
-): TimelineChartModel {
+function timeline(input: DenChartInput, spec: LaneSpec): TimelineChartModel {
   const { t } = input;
   const window = timelineWindow(
     input.dens.flatMap((den) => den.clocks.map((clock) => ({ ...clock, label: clock.event }))),
@@ -106,17 +100,17 @@ function timeline(
     .sort(
       (a, b) => Math.min(...a.spans.map((s) => s.atMs)) - Math.min(...b.spans.map((s) => s.atMs))
     );
-  const chart = entityLanes(input, window, {
+  return entityLanes(input, window, {
     lanes,
-    maxLanes,
+    maxLanes: spec.maxLanes,
     maxRows: MAX_LANE_ROWS,
+    maxTicks: spec.maxTicks,
     color: 'mercenaryDen',
     note: t(`${D}.timeline.note`),
     moreLanes: (count) => t(`${D}.timeline.moreLanes`, { count }),
     summary: ({ ahead, shown, days }) =>
       t(`${D}.timeline.summary`, { count: ahead, days, dens: shown }),
   });
-  return { ...chart, ...timelineFrame(input, window, maxTicks) };
 }
 
 export function mercenaryDenCharts(
@@ -130,7 +124,7 @@ export function mercenaryDenCharts(
   return sizeLadder({
     S: ring(input, clocks),
     M: agenda(input, clocks),
-    L: timeline(input, { leadMs: 2 * HOUR_MS, minMs: 2 * DAY_MS }, 7, 7),
-    F: timeline(input, { leadMs: 6 * HOUR_MS, minMs: 7 * DAY_MS }, 10, 14),
+    L: timeline(input, L_SPEC),
+    F: timeline(input, F_SPEC),
   });
 }

@@ -1,7 +1,5 @@
 import type { DeadlineSeverity } from '@/engine/character/severity';
-import { dayStart } from '@/engine/localDay';
 import { spanProgress } from '@/engine/timeline';
-import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { countdownLead, formatCountdown } from '@/lib/duration';
 import type {
   AgendaChartModel,
@@ -11,8 +9,15 @@ import type {
 } from '../charts/types';
 import type { WidgetSize } from '../kinds';
 import { joinNotes, sizeLadder } from './builderKit';
-import { timelineWindow, type WindowSpec } from './comingUpCharts';
-import { dayLabel, entityLanes, timelineFrame, type FrameClock } from './timelineFrame';
+import {
+  agendaByDay,
+  entityLanes,
+  F_SPEC,
+  L_SPEC,
+  timelineWindow,
+  type FrameClock,
+  type LaneSpec,
+} from './timelineFrame';
 
 const C = 'widgetCharts.contracts';
 
@@ -56,34 +61,26 @@ function ring(
   };
 }
 
-function agenda(input: ContractChartInput, rows: readonly ContractChartRow[]): AgendaChartModel {
-  const { t, now, zone } = input;
-  const days = new Map<number, AgendaChartModel['days'][number]>();
-  for (const row of rows) {
-    const day = dayStart(Math.max(row.atMs, now), zone);
-    const group = days.get(day) ?? { key: String(day), label: dayLabel(day, input), rows: [] };
-    group.rows.push({
-      key: row.key,
-      label: row.name,
-      when: whenText(t, row, now),
-      clock: 'contractExpiry',
-      tone: row.tone,
-    });
-    days.set(day, group);
-  }
-  return {
-    kind: 'agenda',
-    days: [...days.values()],
-    summary: t(`${C}.agenda.summary`, { count: rows.length }),
-  };
-}
+const agenda = (input: ContractChartInput, rows: readonly ContractChartRow[]): AgendaChartModel =>
+  agendaByDay(
+    input,
+    rows.map((row) => ({
+      atMs: row.atMs,
+      row: {
+        key: row.key,
+        label: row.name,
+        when: whenText(input.t, row, input.now),
+        clock: 'contractExpiry',
+        tone: row.tone,
+      },
+    })),
+    input.t(`${C}.agenda.summary`, { count: rows.length })
+  );
 
 function timeline(
   input: ContractChartInput,
   rows: readonly ContractChartRow[],
-  spec: WindowSpec,
-  maxLanes: number,
-  maxTicks: number
+  spec: LaneSpec
 ): TimelineChartModel {
   const { t, now } = input;
   const spans = rows.map((row) => ({
@@ -99,10 +96,11 @@ function timeline(
       : []
   );
   const before = rows.length - shown.length;
-  const chart = entityLanes(input, window, {
+  return entityLanes(input, window, {
     lanes: shown,
-    maxLanes,
+    maxLanes: spec.maxLanes,
     maxRows: 1,
+    maxTicks: spec.maxTicks,
     color: 'contractExpiry',
     note: joinNotes(
       t(`${C}.timeline.note`),
@@ -112,7 +110,6 @@ function timeline(
     summary: ({ ahead, shown: lanes, days }) =>
       t(`${C}.timeline.summary`, { count: ahead, days, contracts: lanes }),
   });
-  return { ...chart, ...timelineFrame(input, window, maxTicks) };
 }
 
 export function contractsCharts(
@@ -123,7 +120,7 @@ export function contractsCharts(
   return sizeLadder({
     S: ring(input, rows),
     M: agenda(input, rows),
-    L: timeline(input, rows, { leadMs: 2 * HOUR_MS, minMs: 2 * DAY_MS }, 7, 7),
-    F: timeline(input, rows, { leadMs: 6 * HOUR_MS, minMs: 7 * DAY_MS }, 10, 14),
+    L: timeline(input, rows, L_SPEC),
+    F: timeline(input, rows, F_SPEC),
   });
 }

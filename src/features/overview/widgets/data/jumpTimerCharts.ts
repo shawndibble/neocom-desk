@@ -10,8 +10,7 @@ import type {
 } from '../charts/types';
 import type { WidgetSize } from '../kinds';
 import { joinNotes, sizeLadder } from './builderKit';
-import { timelineWindow } from './comingUpCharts';
-import { entityLanes, type FrameClock } from './timelineFrame';
+import { entityLanes, timelineWindow, type FrameClock } from './timelineFrame';
 
 const J = 'widgetCharts.jumpTimers';
 
@@ -102,7 +101,6 @@ function timeline(
     maxRows: 1,
     color: 's1',
     note: joinNotes(t(`${J}.timeline.note`), ...idle),
-    moreLanes: () => '',
     summary: ({ shown }) =>
       t(`${J}.timeline.summary`, {
         count: shown,

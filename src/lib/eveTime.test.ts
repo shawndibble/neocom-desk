@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { eveWhen, formatEveDateTime } from './eveTime';
+import { eveCalendarTime, eveWhen, formatEveDateTime } from './eveTime';
+import { formatCalendarTimestamp } from './timestamp';
 
 const ORIGINAL_TZ = process.env.TZ;
 afterEach(() => {
@@ -31,5 +32,12 @@ describe('eveWhen', () => {
 
   it('falls back to the date once the weekday would repeat', () => {
     expect(eveWhen(NOW + 8 * 86_400_000, NOW)).toBe('10-23 12:00');
+  });
+});
+
+describe('eveCalendarTime', () => {
+  it('is the calendar stamp in EVE time, whatever the viewer zone', () => {
+    const ms = Date.UTC(2026, 10, 30, 23, 30);
+    expect(eveCalendarTime(ms)).toBe(formatCalendarTimestamp(new Date(ms), 'UTC'));
   });
 });

@@ -50,7 +50,7 @@ describe('Due soon at Small', () => {
     expect(ring.color).toBe('structureTimer');
     expect(ring.fraction).toBeCloseTo(0.75);
     expect(ring.centre).toBe('6h');
-    expect(ring.lines[1]).toBe('widgetCharts.comingUp.ring.day');
+    expect(ring.lines[1]).toBe('widgetCharts.common.clockRing.day');
   });
 
   it('draws no ring when nothing is ahead', () => {

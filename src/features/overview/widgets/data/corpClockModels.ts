@@ -6,7 +6,7 @@ import type { CorporationIndustryJob } from '@/esi/endpoints';
 import { structureStateLabel } from '@/features/corp/boardSources';
 import { activityI18nKey, isCompletingSoon } from '@/features/industry/jobs';
 import { formatCountdown, formatDuration } from '@/lib/duration';
-import { formatCalendarTimestamp } from '@/lib/timestamp';
+import { eveCalendarTime } from '@/lib/eveTime';
 import { CORP_CACHE_WINDOW_MS } from '../../data/corpCards';
 import {
   blank,
@@ -116,7 +116,7 @@ function deadlinesView(
       }
     : undefined;
 
-  const table: TableModel = {
+  const below: TableModel = {
     fitWidth: true,
     columns: [
       {
@@ -136,6 +136,12 @@ function deadlinesView(
         grow: true,
       },
       {
+        key: 'eve',
+        label: t('overview.widgets.corpDeadlines.col.eve'),
+        align: 'end',
+        priority: 2,
+      },
+      {
         key: 'when',
         label: t('overview.widgets.corpDeadlines.col.when'),
         align: 'end',
@@ -150,37 +156,18 @@ function deadlinesView(
           subjectOf(item),
           ...(labels ? [corp ? corpCell(corp) : UNKNOWN] : []),
           whatOf(item, t),
+          item.deadlineMs === null ? UNKNOWN : eveCalendarTime(item.deadlineMs),
           whenOf(item, t),
         ],
         tone: item.severity,
       };
     }),
   };
+  const table = besideTable(below, { omit: ['eve'] });
 
   const labelOf = (item: CorpBoardItem) => {
     const corp = corpOf(item);
     return corp ? `${corp.ticker} · ${subjectOf(item)}` : subjectOf(item);
-  };
-  const eveColumn = {
-    key: 'eve',
-    label: t('overview.widgets.corpDeadlines.col.eve'),
-    align: 'end' as const,
-    priority: 2,
-  };
-  const below: TableModel = {
-    ...table,
-    columns: [...table.columns.slice(0, -1), eveColumn, table.columns[table.columns.length - 1]!],
-    rows: table.rows.map((row, i) => {
-      const at = timed[i]!.deadlineMs;
-      return {
-        ...row,
-        cells: [
-          ...row.cells.slice(0, -1),
-          at === null ? UNKNOWN : formatCalendarTimestamp(new Date(at), 'UTC'),
-          ...row.cells.slice(-1),
-        ],
-      };
-    }),
   };
 
   return {

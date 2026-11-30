@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { capLanes, type EntityLane } from './timelineFrame';
+import { DAY_MS, HOUR_MS } from '@/lib/age';
+import type { Translate } from '@/lib/translate';
+import {
+  agendaByDay,
+  capLanes,
+  entityLanes,
+  timelineWindow,
+  type EntityLane,
+  type FrameClock,
+} from './timelineFrame';
+
+const t: Translate = (key) => key;
+const NOW = Date.UTC(2026, 10, 30, 8, 0);
+const clock: FrameClock = { t, now: NOW, zone: 'UTC' };
+const row = (key: string) => ({
+  key,
+  label: key,
+  when: '',
+  clock: 'contractExpiry' as const,
+  tone: 'watch' as const,
+});
 
 const lane = (key: string, tracks = 0): EntityLane => ({
   key,
@@ -27,5 +47,71 @@ describe('capLanes', () => {
     const { shown, dropped } = capLanes([lane('a', 2)], 2);
     expect(shown.map((l) => [l.key, l.tracks?.length])).toEqual([['a', 1]]);
     expect(dropped).toBe(0);
+  });
+});
+
+describe('agendaByDay', () => {
+  it('lists clocks by day in time order, with a past clock under today', () => {
+    const agenda = agendaByDay(
+      clock,
+      [
+        { atMs: NOW + 2 * DAY_MS, row: row('later') },
+        { atMs: NOW + HOUR_MS, row: row('soon') },
+        { atMs: NOW - DAY_MS, row: row('overdue') },
+      ],
+      'summary'
+    );
+    expect(agenda.days.map((day) => [day.label, day.rows.map((r) => r.key)])).toEqual([
+      ['widgetCharts.common.timeline.today', ['overdue', 'soon']],
+      [expect.any(String), ['later']],
+    ]);
+    expect(agenda.summary).toBe('summary');
+  });
+});
+
+describe('timelineWindow', () => {
+  const spans = [{ key: 'a', label: 'a', atMs: NOW + 30 * DAY_MS }];
+
+  it('runs to the end of the last clock day, at least the minimum', () => {
+    const window = timelineWindow(spans, clock, { leadMs: HOUR_MS, minMs: 2 * DAY_MS });
+    expect(window).toEqual({ fromMs: NOW - HOUR_MS, toMs: Date.UTC(2026, 11, 31) });
+  });
+
+  it('stops at the cap when one is given', () => {
+    const window = timelineWindow(spans, clock, {
+      leadMs: HOUR_MS,
+      minMs: 2 * DAY_MS,
+      capMs: 7 * DAY_MS,
+    });
+    expect(window.toMs).toBe(NOW + 7 * DAY_MS);
+  });
+});
+
+describe('entityLanes', () => {
+  const window = { fromMs: NOW, toMs: NOW + 28 * DAY_MS };
+  const lanes = ['a', 'b'].map((key) => ({
+    key,
+    label: key,
+    spans: [{ key, label: key, atMs: NOW + DAY_MS }],
+  }));
+  const spec = {
+    lanes,
+    maxLanes: 1,
+    maxRows: 1,
+    color: 's1' as const,
+    note: '',
+    summary: () => '',
+  };
+
+  it('thins day ticks to maxTicks', () => {
+    expect(entityLanes(clock, window, spec).ticks.length).toBeGreaterThan(7);
+    expect(entityLanes(clock, window, { ...spec, maxTicks: 7 }).ticks.length).toBeLessThanOrEqual(
+      7
+    );
+  });
+
+  it('names dropped lanes only when given moreLanes', () => {
+    expect(entityLanes(clock, window, spec).moreLanes).toBeUndefined();
+    expect(entityLanes(clock, window, { ...spec, moreLanes: (n) => `+${n}` }).moreLanes).toBe('+1');
   });
 });

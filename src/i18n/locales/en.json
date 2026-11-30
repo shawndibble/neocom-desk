@@ -5774,7 +5774,8 @@
           "vsBest": "vs best",
           "expires": "Expires",
           "tiedUp": "ISK tied up",
-          "station": "Station"
+          "station": "Station",
+          "issuedBy": "Issued by"
         }
       },
       "priceWatch": {
@@ -6013,7 +6014,8 @@
           "jumps": "Jumps",
           "character": "Character",
           "development": "Development",
-          "system": "System"
+          "system": "System",
+          "owner": "Skyhook owner"
         },
         "deadline": {
           "reinforced": "Den at {{planet}} leaves reinforcement",
@@ -6298,7 +6300,6 @@
           "eve": "EVE time"
         },
         "next": "Next: {{name}}, {{when}}",
-        "chartNote": "Deadlines per day, next {{days}} days",
         "summary_one": "{{count}} corp deadline is due in 24 hours, {{overdue}} already overdue.",
         "summary_other": "{{count}} corp deadlines are due in 24 hours, {{overdue}} already overdue."
       },
@@ -7524,6 +7525,14 @@
         "more": "More",
         "gain": "Gain",
         "loss": "Loss"
+      },
+      "clockRing": {
+        "elapsed": "Share of its run done",
+        "day": "Fills over its last 24 hours",
+        "summary": {
+          "elapsed": "Next: {{subject}} ({{kind}}), {{percent}}% of its run done.",
+          "day": "Next: {{subject}} ({{kind}}). The ring fills over its last 24 hours and is {{percent}}% full."
+        }
       }
     },
     "training": {
@@ -7733,14 +7742,6 @@
       }
     },
     "comingUp": {
-      "ring": {
-        "elapsed": "Share of its run done",
-        "day": "Fills over its last 24 hours",
-        "summary": {
-          "elapsed": "Next: {{subject}} ({{kind}}), {{percent}}% of its run done.",
-          "day": "Next: {{subject}} ({{kind}}). The ring fills over its last 24 hours and is {{percent}}% full."
-        }
-      },
       "agenda": {
         "summary_one": "{{count}} clock coming up, listed by day.",
         "summary_other": "{{count}} clocks coming up, listed by day."
@@ -7789,6 +7790,10 @@
         "moonExtraction": "Moon chunks",
         "jobDelivery": "Corp jobs",
         "serviceOffline": "Services"
+      },
+      "agenda": {
+        "summary_one": "{{count}} corp deadline coming up, listed by day.",
+        "summary_other": "{{count}} corp deadlines coming up, listed by day."
       },
       "timeline": {
         "note": "A diamond is a deadline: no corp clock here has a known start. Through {{date}}.",
@@ -17241,13 +17246,7 @@
       "dueSoon": "Due in 24h",
       "dueSoonOverdue_one": "{{count}} already overdue",
       "dueSoonOverdue_other": "{{count}} already overdue",
-      "dueSoonNoneLate": "Nothing overdue",
-      "strip": {
-        "title": "Deadlines per day — next {{days}} days",
-        "today": "Today",
-        "describe": "Deadlines per day for the next {{days}} days: {{detail}}.",
-        "describeDay": "{{day}}, {{count}} due, worst {{severity}}"
-      }
+      "dueSoonNoneLate": "Nothing overdue"
     },
     "cards": {
       "fuel": "Fuel",

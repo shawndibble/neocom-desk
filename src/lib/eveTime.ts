@@ -1,4 +1,5 @@
 import { DAY_MS } from '@/lib/age';
+import { formatCalendarTimestamp } from '@/lib/timestamp';
 
 export function formatEveDateTime(date: Date): string {
   return date.toISOString().slice(5, 16).replace('T', ' ');
@@ -31,4 +32,8 @@ const WEEK_MS = 7 * DAY_MS;
 
 export function eveWhen(ms: number, nowMs: number): string {
   return ms - nowMs < WEEK_MS ? eveClock(ms) : formatEveDateTime(new Date(ms));
+}
+
+export function eveCalendarTime(ms: number): string {
+  return formatCalendarTimestamp(new Date(ms), 'UTC');
 }
