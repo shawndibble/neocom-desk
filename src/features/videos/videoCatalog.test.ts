@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import en from '@/i18n/locales/en.json';
 import {
+  LOGIN_VIDEOS,
   PAGE_VIDEOS,
+  TIP_VIDEOS,
   TOUR_VIDEOS,
   VIDEO_GROUPS,
-  pageVideoFor,
+  libraryVideo,
+  pageVideosFor,
   videoEmbedUrl,
+  videoTitleKey,
 } from './videoCatalog';
 
 describe('videoEmbedUrl', () => {
@@ -23,9 +27,16 @@ describe('videoEmbedUrl', () => {
 });
 
 describe('VIDEO_GROUPS', () => {
-  it('lists the promo and every tour video exactly once', () => {
+  it('lists the promo, every tour video and every quick tip exactly once', () => {
     const listed = VIDEO_GROUPS.flatMap((group) => [...group.videos]);
-    expect([...listed].sort()).toEqual(['promo', ...Object.keys(TOUR_VIDEOS)].sort());
+    expect([...listed].sort()).toEqual(
+      ['promo', ...Object.keys(TOUR_VIDEOS), ...Object.keys(TIP_VIDEOS)].sort()
+    );
+  });
+
+  it('puts the quick tips in a group of their own', () => {
+    const tips = VIDEO_GROUPS.find((group) => group.id === 'tips');
+    expect([...(tips?.videos ?? [])].sort()).toEqual(Object.keys(TIP_VIDEOS).sort());
   });
 
   it('names and describes every listed video', () => {
@@ -34,36 +45,80 @@ describe('VIDEO_GROUPS', () => {
       expect(en.videos.library[id].summary).toBeTruthy();
     }
   });
+
+  it('heads every group', () => {
+    for (const group of VIDEO_GROUPS) {
+      expect(en.videos.groups[group.id]).toBeTruthy();
+    }
+  });
 });
 
-describe('pageVideoFor', () => {
-  it.each([
-    ['/ships', 'fittings'],
-    ['/ships/fittings/edit', 'fittings'],
-    ['/skills/plans', 'skills'],
-    ['/skills/plans/abc', 'skills'],
-    ['/industry', 'industry'],
-    ['/industry/logs', 'industry'],
-    ['/planetary-industry/map', 'pi'],
-    ['/assets/move', 'move'],
-    ['/wallet/lp-store', 'lpStore'],
-    ['/corp/moons/miners', 'moons'],
-    ['/communities', 'communities'],
-    ['/settings/notifications', 'notifications'],
-    ['/communities/', 'communities'],
-  ])('links %s to the %s chapter', (path, chapter) => {
-    expect(pageVideoFor(path)?.chapter).toBe(chapter);
+describe('LOGIN_VIDEOS', () => {
+  it('keeps the login list to the promo and the long walkthroughs', () => {
+    expect([...LOGIN_VIDEOS].sort()).toEqual(['promo', ...Object.keys(TOUR_VIDEOS)].sort());
+  });
+});
+
+describe('libraryVideo', () => {
+  it('finds a quick tip by its id', () => {
+    expect(libraryVideo('compareFits')).toBe(TIP_VIDEOS.compareFits);
   });
 
-  it.each(['/market', '/ships/tree', '/skills/trained', '/assets', '/wallet', '/settings', '/'])(
-    'leaves %s without a video',
-    (path) => {
-      expect(pageVideoFor(path)).toBeUndefined();
-    }
-  );
+  it('titles a quick tip by its name', () => {
+    expect(videoTitleKey('npcStandings')).toBe('videos.library.npcStandings.name');
+  });
+});
+
+describe('pageVideosFor', () => {
+  const chaptersAt = (path: string) => pageVideosFor(path).map((entry) => entry.chapter);
+
+  it.each([
+    ['/ships', ['fittings', 'improveFit']],
+    ['/ships/fittings/edit', ['fittings', 'improveFit']],
+    ['/ships/fittings/compare', ['compareFits']],
+    ['/skills/plans', ['skills']],
+    ['/skills/plans/abc', ['skills']],
+    ['/industry', ['industry']],
+    ['/industry/logs', ['industry']],
+    ['/planetary-industry/map', ['pi']],
+    ['/assets/move', ['move']],
+    ['/wallet/lp-store', ['lpStore']],
+    ['/corp/moons/miners', ['moons']],
+    ['/communities', ['communities']],
+    ['/settings/notifications', ['notifications']],
+    ['/communities/', ['communities']],
+    ['/market', ['nearestSeller']],
+    ['/market/browser', ['nearestSeller']],
+    ['/market/appraisal', ['pasteAnything']],
+    ['/contacts/standings', ['npcStandings']],
+    ['/clones', ['fastestClone']],
+  ])('links %s to %j', (path, chapters) => {
+    expect(chaptersAt(path)).toEqual(chapters);
+  });
+
+  it.each([
+    '/market/orders',
+    '/ships/tree',
+    '/skills/trained',
+    '/assets',
+    '/wallet',
+    '/contacts',
+    '/settings',
+    '/',
+  ])('leaves %s without a video', (path) => {
+    expect(pageVideosFor(path)).toEqual([]);
+  });
+
+  it('starts every quick tip at its beginning', () => {
+    const tips = PAGE_VIDEOS.flatMap((page) => page.videos).filter(
+      (entry) => entry.video in TIP_VIDEOS
+    );
+    expect(tips.length).toBeGreaterThan(0);
+    for (const entry of tips) expect(entry.start).toBe(0);
+  });
 
   it('names every chapter it links to', () => {
-    for (const entry of PAGE_VIDEOS) {
+    for (const entry of PAGE_VIDEOS.flatMap((page) => page.videos)) {
       expect(en.videos.page.chapters[entry.chapter]).toBeTruthy();
     }
   });

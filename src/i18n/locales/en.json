@@ -22804,7 +22804,8 @@
       "build": "Build",
       "fly": "Fly",
       "corp": "Run a corp",
-      "social": "Stay in touch"
+      "social": "Stay in touch",
+      "tips": "Quick tips"
     },
     "library": {
       "promo": {
@@ -22854,6 +22855,30 @@
       "communities": {
         "name": "Play with friends",
         "summary": "Share fits, plans and blueprints with your group, sell to a buyback and split the fleet's loot."
+      },
+      "pasteAnything": {
+        "name": "Paste anything from EVE",
+        "summary": "Copy loot, a fit, a skill plan, a local list or a D-Scan in the game and paste it on any page: it opens where it belongs."
+      },
+      "nearestSeller": {
+        "name": "Find the nearest seller, in every region",
+        "summary": "Look an item up and see its closest sell orders across every region, counted in jumps from where you are."
+      },
+      "improveFit": {
+        "name": "Improve a fit on your budget",
+        "summary": "Improve, Makeover and the Implant Finder: a better fit for the ISK you set."
+      },
+      "compareFits": {
+        "name": "Compare fittings",
+        "summary": "Put up to three fits side by side, worked out for your skills, against the first one."
+      },
+      "fastestClone": {
+        "name": "Pick the clone that trains fastest",
+        "summary": "See which of your Jump Clones finishes your queue soonest, and whether a jump is worth it."
+      },
+      "npcStandings": {
+        "name": "Read your NPC standings",
+        "summary": "Your standings with NPC factions and corporations, and which mission agents they open."
       }
     },
     "play": "Play {{name}} ({{duration}})",
@@ -22870,9 +22895,17 @@
         "lpStore": "What is the LP worth?",
         "moons": "The Corp Tax Book",
         "communities": "Play with friends",
-        "notifications": "Push notifications"
+        "notifications": "Push notifications",
+        "improveFit": "Improve a fit on your budget",
+        "nearestSeller": "Find the nearest seller",
+        "pasteAnything": "Paste anything from EVE",
+        "compareFits": "Compare fittings",
+        "npcStandings": "Read your NPC standings",
+        "fastestClone": "Pick the clone that trains fastest"
       },
-      "label": "Watch this page's video"
+      "label": "Watch this page's video",
+      "menuLabel": "Watch this page's videos",
+      "menuTooltip": "Videos for this page"
     }
   }
 }
