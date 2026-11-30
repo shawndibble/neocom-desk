@@ -248,6 +248,7 @@ describe('widget kind catalogue', () => {
   it('gives a range only to the kinds that read a time window', () => {
     const ranged = WIDGET_KINDS.filter((k: WidgetKindDef) => k.hasRange).map((k) => k.id);
     expect(ranged.sort()).toEqual([
+      'comingUp',
       'corpMining',
       'corpWallet',
       'kills',

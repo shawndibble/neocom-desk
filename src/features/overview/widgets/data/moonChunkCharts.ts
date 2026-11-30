@@ -3,9 +3,10 @@ import type { BoardExtractionSource } from '@/engine/corp/board';
 import { beltWindow, type BeltWindow } from '@/engine/corpTaxBook/extraction';
 import { dayStart } from '@/engine/localDay';
 import { spanProgress } from '@/engine/timeline';
-import { DAY_MS, HOUR_MS } from '@/lib/age';
+import { DAY_MS } from '@/lib/age';
 import { countdownLead, formatCountdown } from '@/lib/duration';
-import { formatCalendarTimestamp, formatMonthDay, formatTimeOfDay } from '@/lib/timestamp';
+import { eveCalendarTime } from '@/lib/eveTime';
+import { formatMonthDay, formatTimeOfDay } from '@/lib/timestamp';
 import type { Translate } from '@/lib/translate';
 import type {
   AgendaChartModel,
@@ -15,8 +16,17 @@ import type {
 } from '../charts/types';
 import type { WidgetSize } from '../kinds';
 import { sizeLadder } from './builderKit';
-import { timelineWindow, type WindowSpec } from './comingUpCharts';
-import { capLanes, dayLabel, entityLanes, type EntityLane, type FrameClock } from './timelineFrame';
+import {
+  agendaByDay,
+  capLanes,
+  entityLanes,
+  F_SPEC,
+  L_SPEC,
+  timelineWindow,
+  type EntityLane,
+  type FrameClock,
+  type LaneSpec,
+} from './timelineFrame';
 import type { TableModel } from './types';
 
 const M = 'widgetCharts.moonChunks';
@@ -83,34 +93,32 @@ function ring({ t, now, chunks }: ChunkChartInput): RingChartModel | undefined {
 
 function agenda(input: ChunkChartInput): AgendaChartModel {
   const { t, now, zone, chunks } = input;
-  const days = new Map<number, AgendaChartModel['days'][number]>();
   const ordered = place(chunks, now)
     .filter(({ belt }) => belt.state === 'extracting' || beltMinable(belt))
     .sort(byDeadline);
-  for (const placed of ordered) {
-    const { chunk, belt } = placed;
-    const at = deadlineOf(placed);
-    const day = dayStart(at, zone);
-    const group = days.get(day) ?? { key: String(day), label: dayLabel(day, input), rows: [] };
-    group.rows.push({
-      key: chunk.key,
-      label: beltMinable(belt)
-        ? t(`${M}.agenda.minable`, {
-            name: named(chunk),
-            time: formatTimeOfDay(new Date(at), zone),
-          })
-        : named(chunk),
-      when: formatCountdown((at - now) / 1000),
-      clock: 'moonChunk',
-      tone: chunk.tone,
-    });
-    days.set(day, group);
-  }
-  return {
-    kind: 'agenda',
-    days: [...days.values()],
-    summary: t(`${M}.agenda.summary`, { count: ordered.length }),
-  };
+  return agendaByDay(
+    input,
+    ordered.map((placed) => {
+      const { chunk, belt } = placed;
+      const at = deadlineOf(placed);
+      return {
+        atMs: at,
+        row: {
+          key: chunk.key,
+          label: beltMinable(belt)
+            ? t(`${M}.agenda.minable`, {
+                name: named(chunk),
+                time: formatTimeOfDay(new Date(at), zone),
+              })
+            : named(chunk),
+          when: formatCountdown((at - now) / 1000),
+          clock: 'moonChunk',
+          tone: chunk.tone,
+        },
+      };
+    }),
+    t(`${M}.agenda.summary`, { count: ordered.length })
+  );
 }
 
 function chunkSpans(t: Translate, { chunk, belt }: Placed): EntityLane['spans'] {
@@ -163,12 +171,9 @@ function refineryLanes(t: Translate, placed: readonly Placed[]): EntityLane[] {
   return [...lanes.values()];
 }
 
-function timeline(
-  input: ChunkChartInput,
-  spec: WindowSpec,
-  maxLanes: number
-): TimelineChartModel | undefined {
+function timeline(input: ChunkChartInput, spec: LaneSpec): TimelineChartModel | undefined {
   const { t, now, zone, chunks } = input;
+  const { maxLanes, maxTicks } = spec;
   const lanes = refineryLanes(t, place(chunks, now));
   if (lanes.length === 0) return undefined;
   const shown = capLanes(lanes, maxLanes).shown.flatMap((lane) => lane.spans);
@@ -176,6 +181,7 @@ function timeline(
   return entityLanes(input, window, {
     lanes,
     maxLanes,
+    maxTicks,
     maxRows: MAX_LANE_ROWS,
     color: 'moonChunk',
     note: t(`${M}.timeline.note`, {
@@ -194,12 +200,10 @@ export function moonChunkCharts(
   return sizeLadder({
     S: ring(input),
     M: agenda(input),
-    L: timeline(input, { leadMs: 2 * HOUR_MS, minMs: 2 * DAY_MS }, 7),
-    F: timeline(input, { leadMs: 6 * HOUR_MS, minMs: 7 * DAY_MS }, 10),
+    L: timeline(input, L_SPEC),
+    F: timeline(input, F_SPEC),
   });
 }
-
-const eveTime = (ms: number) => formatCalendarTimestamp(new Date(ms), 'UTC');
 
 function cycleText(t: Translate, now: number, { source }: ChunkClock): string {
   const startMs = startOf(source);
@@ -213,7 +217,7 @@ function cycleText(t: Translate, now: number, { source }: ChunkClock): string {
 
 function expiryText(t: Translate, now: number, { source }: ChunkClock): string {
   const belt = beltWindow(source, now);
-  const time = eveTime(belt.expiresMs);
+  const time = eveCalendarTime(belt.expiresMs);
   return belt.fullyMined ? t(`${M}.below.fullyMined`, { time }) : time;
 }
 
@@ -263,8 +267,8 @@ export function chunkCycleTable(
       cells: [
         chunk.name,
         ...(corp ? [chunk.corp ?? ''] : []),
-        eveTime(chunk.source.chunkArrivalMs),
-        eveTime(chunk.source.naturalDecayMs),
+        eveCalendarTime(chunk.source.chunkArrivalMs),
+        eveCalendarTime(chunk.source.naturalDecayMs),
         expiryText(t, now, chunk),
         cycleText(t, now, chunk),
       ],

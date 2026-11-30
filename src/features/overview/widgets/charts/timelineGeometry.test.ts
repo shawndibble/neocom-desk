@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barNameShows, STACK_BELOW_PX, timelineStacks } from './timelineGeometry';
+import { barNameShows, labelledTicks, STACK_BELOW_PX, timelineStacks } from './timelineGeometry';
 
 describe('timelineStacks', () => {
   it('keeps the side label column until the chart is measured', () => {
@@ -46,5 +46,35 @@ describe('barNameShows', () => {
 
   it('needs a wider bar when the text size is raised', () => {
     expect(barNameShows('Helium Fuel Block', 40, 1.25)).toBe(false);
+  });
+});
+
+describe('labelledTicks', () => {
+  const DAY = 86_400_000;
+  const days = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ atMs: (i + 1) * DAY, label: `Dec ${i + 1}` }));
+  const axis = { from: 0, to: 16 * DAY };
+
+  it('labels every tick until the plot is measured', () => {
+    expect(labelledTicks(days(15), axis, 0, 1)).toHaveLength(15);
+  });
+
+  it('labels every tick that has room on a wide plot', () => {
+    expect(labelledTicks(days(15), axis, 1200, 1)).toHaveLength(15);
+  });
+
+  it('labels every few ticks at an even stride when a phone-wide plot has no room', () => {
+    const shown = labelledTicks(days(15), axis, 340, 1);
+    expect(shown.map((tick) => tick.label)).toEqual([
+      'Dec 1',
+      'Dec 4',
+      'Dec 7',
+      'Dec 10',
+      'Dec 13',
+    ]);
+  });
+
+  it('thins further when the text size is raised', () => {
+    expect(labelledTicks(days(15), axis, 340, 1.5).length).toBeLessThan(5);
   });
 });

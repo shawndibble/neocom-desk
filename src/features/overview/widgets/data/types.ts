@@ -44,7 +44,7 @@ import type {
   CampaignFaction,
   ProfitSource,
   RaidsWhere,
-  WidgetRange,
+  DayRange,
   WidgetShow,
 } from '../layout';
 import type { ChartModel, DonutChartModel } from '../charts/types';
@@ -320,7 +320,8 @@ export interface BuildContext {
   activeCharacterId: number | null;
   scopeAll: boolean;
   notTrainingAlert: boolean;
-  range: WidgetRange;
+  range: DayRange;
+  rangeAll?: true;
   plexPer30Days?: number;
   calendarEvents?: CalendarEventsChoice;
   hiddenKinds?: CharacterBoardItemKind[];

@@ -51,7 +51,6 @@ import {
   rangesOf,
   type CalendarEventsChoice,
   type Widget,
-  type WidgetRange,
   type WidgetScope,
 } from './layout';
 import type { WidgetShow, WidgetView } from './kinds';
@@ -241,6 +240,34 @@ function ColumnsSub({ widget, table }: { widget: Widget; table: MenuTable }) {
   );
 }
 
+function RangeGroup({ widget }: { widget: Widget }) {
+  const { t } = useTranslation();
+  const edit = useOverviewEdit();
+  const ranges = rangesOf(widget.kind);
+  return (
+    <>
+      <MenuLabel>{t('overview.menu.range')}</MenuLabel>
+      <MenuRadioGroup
+        value={String(widget.range ?? getKind(widget.kind)?.defaultRange)}
+        onValueChange={(next) => {
+          const range = ranges.find((option) => String(option) === next);
+          if (range !== undefined) edit.setRange(widget.id, range);
+        }}
+      >
+        {ranges.map((range) => (
+          <MenuRadioItem key={range} value={String(range)}>
+            {range === 'all'
+              ? t('overview.menu.rangeAll')
+              : range === 365
+                ? t('overview.menu.rangeYear')
+                : t('overview.menu.rangeDays', { days: range })}
+          </MenuRadioItem>
+        ))}
+      </MenuRadioGroup>
+    </>
+  );
+}
+
 function CalendarTypesSub({ widget }: { widget: Widget }) {
   const { t } = useTranslation();
   const edit = useOverviewEdit();
@@ -405,22 +432,10 @@ export function WidgetMenu({
           )}
         </>
       )}
-      {hasRange && (
+      {hasRange && !kind.hasCalendarEvents && (
         <>
           {offersScope && <MenuSeparator />}
-          <MenuLabel>{t('overview.menu.range')}</MenuLabel>
-          <MenuRadioGroup
-            value={String(widget.range)}
-            onValueChange={(next) => edit.setRange(widget.id, Number(next) as WidgetRange)}
-          >
-            {rangesOf(widget.kind).map((days) => (
-              <MenuRadioItem key={days} value={String(days)}>
-                {days === 365
-                  ? t('overview.menu.rangeYear')
-                  : t('overview.menu.rangeDays', { days })}
-              </MenuRadioItem>
-            ))}
-          </MenuRadioGroup>
+          <RangeGroup widget={widget} />
         </>
       )}
       {kind.hasCalendarEvents && (
@@ -440,6 +455,12 @@ export function WidgetMenu({
               </MenuRadioItem>
             ))}
           </MenuRadioGroup>
+          {hasRange && (
+            <>
+              <MenuSeparator />
+              <RangeGroup widget={widget} />
+            </>
+          )}
         </>
       )}
       {kind.hasRaidsWhere && (

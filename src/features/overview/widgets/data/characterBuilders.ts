@@ -247,7 +247,16 @@ const isCommitted = (item: CharacterBoardItem) =>
 
 export const comingUp: Builder = (
   feeds,
-  { t, now, zone, calendarEvents, hiddenKinds = [], sharedPopTime = DEFAULT_SHARED_POP_TIME }
+  {
+    t,
+    now,
+    zone,
+    range,
+    rangeAll,
+    calendarEvents,
+    hiddenKinds = [],
+    sharedPopTime = DEFAULT_SHARED_POP_TIME,
+  }
 ) => {
   const feed = feeds.calendar;
   const data = feed?.data ?? null;
@@ -323,7 +332,16 @@ export const comingUp: Builder = (
       to: boardItemHref(item),
     })),
     charts: next
-      ? comingUpCharts({ t, now, zone, items, timelineItems, next, countdown })
+      ? comingUpCharts({
+          t,
+          now,
+          zone,
+          items,
+          timelineItems,
+          next,
+          countdown,
+          ...(rangeAll ? {} : { days: range }),
+        })
       : undefined,
     table: calendarTable(
       t,

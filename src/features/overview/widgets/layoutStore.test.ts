@@ -131,6 +131,23 @@ describe('parseLayout', () => {
     expect('title' in w).toBe(false);
   });
 
+  it('reads a stored Coming up widget with no range as 7 days, and keeps All', () => {
+    const [old, all, junk] = parseLayout(
+      wrap(
+        good({ id: 'a', kind: 'comingUp' }),
+        good({ id: 'b', kind: 'comingUp', range: 'all' }),
+        good({ id: 'c', kind: 'comingUp', range: 90 })
+      )
+    )!.widgets;
+    expect(old.range).toBe(7);
+    expect(all.range).toBe('all');
+    expect(junk.range).toBe(7);
+  });
+
+  it('never gives a kind other than Coming up the All range', () => {
+    expect(parseLayout(wrap(good({ kind: 'wallet', range: 'all' })))!.widgets[0].range).toBe(30);
+  });
+
   it('drops a range from a kind that has none', () => {
     const out = parseLayout(wrap(good({ kind: 'orders', range: 12 })));
     expect('range' in out!.widgets[0]).toBe(false);

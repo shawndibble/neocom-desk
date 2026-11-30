@@ -4,7 +4,7 @@ import { cx } from '@/lib/cx';
 import { useElementWidth } from '@/lib/useElementWidth';
 import { axisPercent, ganttBar, ganttNowPercent } from './geometry';
 import { toneColor } from './palette';
-import { barNameShows, timelineStacks } from './timelineGeometry';
+import { barNameShows, labelledTicks, timelineStacks } from './timelineGeometry';
 import type { ChartTone, TimelineChartModel, TimelineTrackModel } from './types';
 
 const ROW_REM = 1.25;
@@ -156,7 +156,7 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
     >
       {!stacked && <span />}
       <span className="relative block h-4 text-[0.6875rem] text-text-dim">
-        {model.ticks
+        {labelledTicks(model.ticks, model.axis, plotPx)
           .filter((tick) => at(tick.atMs) <= TICK_LABEL_MAX_PERCENT)
           .map((tick) => (
             <span
