@@ -68,6 +68,17 @@ export interface BulletChartModel extends ChartBase {
   more?: string;
 }
 
+export interface MultiplesPanel {
+  key: string;
+  title: string;
+  rows: BulletRow[];
+}
+
+export interface MultiplesChartModel extends ChartBase {
+  kind: 'multiples';
+  panels: MultiplesPanel[];
+}
+
 export interface DonutPart {
   key: string;
   label: string;
@@ -304,6 +315,7 @@ export type ChartModel =
   | BarsChartModel
   | HBarsChartModel
   | BulletChartModel
+  | MultiplesChartModel
   | GanttChartModel
   | DonutChartModel
   | StackChartModel

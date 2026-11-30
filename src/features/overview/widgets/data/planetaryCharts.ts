@@ -1,22 +1,28 @@
 import { spanProgress, type TimelineSpan, type TimeWindow } from '@/engine/timeline';
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/lib/age';
 import { countdownLead, formatCountdown } from '@/lib/duration';
+import type { ColonyStorageFill } from '@/engine/pi/colonyPins';
+import type { Translate } from '@/lib/translate';
 import type { ColonyProgramSpan } from '../../data/boardData';
 import type {
   BulletChartModel,
   BulletRow,
   ChartModel,
+  MultiplesChartModel,
+  MultiplesPanel,
   RingChartModel,
   TimelineChartModel,
 } from '../charts/types';
 import { BULLET_ROWS } from '../charts/sizing';
 import type { WidgetSize } from '../kinds';
-import { joinNotes, sizeLadder } from './builderKit';
+import { joinNotes, sizeLadder, UNKNOWN } from './builderKit';
 import { entityLanes, type FrameClock } from './timelineFrame';
 
 const C = 'overview.widgets.chart.planetary';
 const SOON_MS = 12 * HOUR_MS;
 const MAX_LANE_ROWS = 2;
+const FULL_PANELS = 12;
+const STORAGE_WARN = 0.9;
 
 export interface PlanetaryChartColony {
   key: string;
@@ -24,6 +30,7 @@ export interface PlanetaryChartColony {
   kind: 'running' | 'expired' | 'idle';
   state: string;
   programs: readonly ColonyProgramSpan[] | undefined;
+  storage?: ColonyStorageFill;
 }
 
 interface PlanetaryChartInput extends FrameClock {
@@ -180,6 +187,98 @@ function lanes(
   });
 }
 
+export const storageFraction = (storage: ColonyStorageFill): number | null =>
+  storage.capacityM3 > 0 ? storage.usedM3 / storage.capacityM3 : null;
+
+export function storageText(t: Translate, storage: ColonyStorageFill | undefined): string {
+  if (!storage) return UNKNOWN;
+  const fraction = storageFraction(storage);
+  return fraction === null
+    ? t('overview.widgets.planetary.storage.none')
+    : t('overview.widgets.planetary.storage.percent', { percent: Math.floor(fraction * 100) });
+}
+
+function storageRow(t: Translate, colony: PlanetaryChartColony): BulletRow {
+  const fraction = colony.storage ? storageFraction(colony.storage) : null;
+  return {
+    key: 'storage',
+    label: t(`${C}.multiples.storage`),
+    value: fraction ?? 0,
+    max: 1,
+    ...(fraction === null ? {} : { target: STORAGE_WARN }),
+    color: fraction !== null && fraction >= STORAGE_WARN ? 'warning' : 'neutral',
+    text: storageText(t, colony.storage),
+  };
+}
+
+function programRow(
+  t: Translate,
+  colony: PlanetaryChartColony,
+  now: number,
+  axisMs: number
+): BulletRow {
+  const label = t(`${C}.multiples.extractor`);
+  const program = colony.kind === 'running' ? soonestLive(colony, now) : undefined;
+  if (!program) {
+    const stopped = colony.kind !== 'idle';
+    return {
+      key: 'program',
+      label,
+      value: 0,
+      max: axisMs,
+      color: stopped ? 'warning' : 'neutral',
+      text: stopped ? t('overview.widgets.planetary.state.stopped') : colony.state,
+    };
+  }
+  const left = program.endMs - now;
+  return {
+    key: 'program',
+    label,
+    value: left,
+    max: axisMs,
+    color: left < SOON_MS ? 'warning' : 'planetExtraction',
+    text: remainingText(left),
+  };
+}
+
+function multiples({ t, now, colonies }: PlanetaryChartInput): MultiplesChartModel | undefined {
+  if (colonies.length === 0 || colonies.every((colony) => colony.storage === undefined)) {
+    return undefined;
+  }
+  const longest = Math.max(
+    0,
+    ...colonies.map((colony) => (soonestLive(colony, now)?.endMs ?? now) - now)
+  );
+  const days = Math.max(1, Math.ceil(longest / DAY_MS));
+  const panels: MultiplesPanel[] = colonies.map((colony) => ({
+    key: colony.key,
+    title: colony.name,
+    rows: [programRow(t, colony, now, days * DAY_MS), storageRow(t, colony)],
+  }));
+  const shown = panels.slice(0, FULL_PANELS);
+  return {
+    kind: 'multiples',
+    panels: shown,
+    note: joinNotes(
+      t(`${C}.multiples.note`, { count: days, target: STORAGE_WARN * 100 }),
+      panels.length > shown.length &&
+        t(`${C}.bullet.moreInTable`, { shown: shown.length, count: panels.length })
+    ),
+    summary: t(`${C}.multiples.summary`, {
+      count: panels.length,
+      list: panels
+        .map((panel) =>
+          t(`${C}.multiples.item`, {
+            name: panel.title,
+            program: panel.rows[0].text,
+            storage: panel.rows[1].text,
+          })
+        )
+        .join('; '),
+    }),
+  };
+}
+
 export function planetaryCharts(
   input: PlanetaryChartInput
 ): Partial<Record<WidgetSize, ChartModel>> | undefined {
@@ -188,6 +287,6 @@ export function planetaryCharts(
     S: ring(input),
     M: bullets(input),
     L: lanes(input, { fromMs: now - DAY_MS, toMs: now + 3 * DAY_MS }, 7),
-    F: lanes(input, { fromMs: now - DAY_MS, toMs: now + 7 * DAY_MS }, 12),
+    F: multiples(input) ?? lanes(input, { fromMs: now - DAY_MS, toMs: now + 7 * DAY_MS }, 12),
   });
 }

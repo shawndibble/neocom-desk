@@ -7,7 +7,8 @@ import { planetarySummary } from '../../data/boardSummary';
 import type { BoardColony, ColonyProgramSpan, PlanetaryBoardData } from '../../data/boardData';
 import { blank, count, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { hbarsFromRows, severityColor } from './chartBuilders';
-import { planetaryCharts } from './planetaryCharts';
+import { planetaryCharts, storageText } from './planetaryCharts';
+import type { ColonyStorageFill } from '@/engine/pi/colonyPins';
 import type { NumberModel, NumberSecondary, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 
@@ -22,6 +23,7 @@ interface ColonyFacts {
   severity: DeadlineSeverity;
   programs: number | undefined;
   spans: ColonyProgramSpan[] | undefined;
+  storage: ColonyStorageFill | undefined;
 }
 
 const COLONY_ORDER = { expired: 0, running: 1, idle: 2 } as const;
@@ -50,6 +52,7 @@ function colonyFacts(data: PlanetaryBoardData, t: Translate, owners: boolean): C
         severity: batch.severity,
         programs: colony.programCount,
         spans: colony.programs,
+        storage: colony.storage,
       });
     }
   }
@@ -112,6 +115,7 @@ export const planetary: Builder = (feeds, { t, now, zone }) => {
     number = { value: count(data.colonyCount), unit: t('overview.widgets.planetary.unit'), tone };
   }
 
+  const withStorage = colonies.some((colony) => colony.storage !== undefined);
   const table: TableModel = {
     columns: [
       { key: 'colony', label: t('overview.widgets.planetary.col.colony'), priority: 0 },
@@ -123,6 +127,16 @@ export const planetary: Builder = (feeds, { t, now, zone }) => {
         align: 'end',
         priority: 3,
       },
+      ...(withStorage
+        ? [
+            {
+              key: 'storage',
+              label: t('overview.widgets.planetary.col.storage'),
+              align: 'end' as const,
+              priority: 4,
+            },
+          ]
+        : []),
     ],
     rows: colonies.map((colony) => ({
       key: colony.key,
@@ -133,6 +147,7 @@ export const planetary: Builder = (feeds, { t, now, zone }) => {
           : UNKNOWN,
         colonyState(t, colony),
         colony.programs === undefined ? UNKNOWN : count(colony.programs),
+        ...(withStorage ? [storageText(t, colony.storage)] : []),
       ],
       tone: colony.severity,
       to: highlightHref(`${to}/colonies`, String(colony.planetId)),
@@ -186,6 +201,7 @@ export const planetary: Builder = (feeds, { t, now, zone }) => {
         kind: colony.kind,
         state: colonyState(t, colony),
         programs: colony.spans,
+        ...(colony.storage ? { storage: colony.storage } : {}),
       })),
     }),
     chart:

@@ -2,13 +2,13 @@ import type { CharacterPlanet, CharacterPlanetDetail, PlanetPin } from '@/esi/en
 import type { PiData } from '@/sde/types';
 import { colonyAttention } from '@/engine/pi/colonyStatus';
 import { fractionOfFirstDayRate, hasYieldBaseline } from '@/engine/pi/extraction';
-import { volumeOf } from '@/engine/pi/haulEffort';
 import { quickWinMinutes, type QuickWin } from '@/engine/pi/planAdvice';
 import type { ColonyStatus } from '@/engine/pi/types';
 import {
   extractorExpiryMs,
   extractorInstallMs,
   colonyStatusFromPins,
+  colonyStorageFill,
   extractorProgramsFromPins,
   hasUnverifiedExtractors,
   pinRole,
@@ -253,22 +253,6 @@ function extractorFacts(
   };
 }
 
-function usedVolume(pins: readonly PlanetPin[], pi: PiData): number | null {
-  let total = 0;
-  let any = false;
-  for (const pin of pins) {
-    for (const item of pin.contents ?? []) {
-      try {
-        total += item.amount * volumeOf(item.type_id, pi);
-        any = true;
-      } catch {
-        return null;
-      }
-    }
-  }
-  return any ? total : 0;
-}
-
 const fraction = (used: number, budget: number): number | null =>
   budget > 0 ? used / budget : null;
 
@@ -351,7 +335,7 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
           ? haulHours - Math.max(0, hoursToFull)
           : 0,
       capacityM3: storage?.bufferM3 ?? null,
-      usedM3: pi ? usedVolume(pins, pi) : null,
+      usedM3: pi ? (colonyStorageFill(pins, pi)?.usedM3 ?? null) : null,
     },
     load: {
       cpu: built ? fraction(built.pinLoad.load.cpu, built.budget.cpu) : null,

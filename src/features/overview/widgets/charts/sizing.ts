@@ -14,7 +14,12 @@ export const RING_SIZE = 64;
 export const TREEMAP_TILES = 8;
 export const BULLET_ROWS = 6;
 
-const WIDE_KINDS: ReadonlySet<ChartModel['kind']> = new Set(['timeline', 'punchcard', 'route']);
+const WIDE_KINDS: ReadonlySet<ChartModel['kind']> = new Set([
+  'timeline',
+  'punchcard',
+  'route',
+  'multiples',
+]);
 
 export const isWide = (model: ChartModel): boolean => WIDE_KINDS.has(model.kind);
 
