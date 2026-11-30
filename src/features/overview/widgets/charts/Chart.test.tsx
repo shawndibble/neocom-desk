@@ -259,6 +259,32 @@ describe('clock charts', () => {
     expect(heights).toEqual(['2.5rem', '1.25rem']);
   });
 
+  it('names a lane group once: a continuing lane shows only its note, a row tall', () => {
+    const base = timeline as Extract<ChartModel, { kind: 'timeline' }>;
+    const grouped: ChartModel = {
+      ...base,
+      lanes: [
+        { ...base.lanes[0]!, label: 'Orsa', detail: 'Manufacturing · 1 free' },
+        {
+          key: 'sci',
+          label: 'Orsa',
+          color: 's2',
+          rows: 1,
+          marks: [],
+          detail: 'Science · 2 free',
+          continues: true,
+        },
+      ],
+    };
+    const { container, getAllByText, getByText } = render(<Chart model={grouped} size="F" />);
+    expect(getAllByText('Orsa')).toHaveLength(1);
+    expect(getByText('Science · 2 free')).toBeTruthy();
+    const heights = [...container.querySelectorAll<HTMLElement>('[data-lane]')].map(
+      (lane) => lane.style.height
+    );
+    expect(heights).toEqual(['2.5rem', '1.25rem']);
+  });
+
   it('labels a lone deadline even when a bar comes first in its row', () => {
     const mixed: ChartModel = {
       ...(timeline as Extract<ChartModel, { kind: 'timeline' }>),

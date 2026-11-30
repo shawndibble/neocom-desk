@@ -64,6 +64,7 @@ export interface EntityLane {
   spans: readonly TimelineSpan[];
   detail?: string;
   color?: ChartTone;
+  group?: string;
 }
 
 export interface EntityLanes {
@@ -76,22 +77,38 @@ export interface EntityLanes {
   summary: (counts: { ahead: number; shown: number; days: number }) => string;
 }
 
+const groupOf = (lane: EntityLane) => lane.group ?? lane.key;
+
+export function capLanes<T extends EntityLane>(
+  lanes: readonly T[],
+  maxLanes: number
+): { shown: T[]; groups: number; dropped: number } {
+  const kept = lanes.slice(0, maxLanes);
+  const cut = lanes[maxLanes];
+  const whole = cut === undefined ? kept : kept.filter((lane) => groupOf(lane) !== groupOf(cut));
+  const shown = whole.length > 0 ? whole : kept;
+  const groups = new Set(shown.map(groupOf)).size;
+  return { shown, groups, dropped: new Set(lanes.map(groupOf)).size - groups };
+}
+
 export function entityLanes(
   clock: FrameClock,
   window: TimeWindow,
   spec: EntityLanes
 ): TimelineChartModel {
   const { t, now } = clock;
-  const shown = spec.lanes.slice(0, spec.maxLanes).map((lane) => ({
+  const capped = capLanes(spec.lanes, spec.maxLanes);
+  const shown = capped.shown.map((lane, i) => ({
     lane,
     packed: packLane(lane.spans, window, spec.maxRows),
+    continues: lane.group !== undefined && capped.shown[i - 1]?.group === lane.group,
   }));
-  const dropped = spec.lanes.length - shown.length;
+  const { dropped } = capped;
   const ahead = shown.reduce((sum, { packed }) => sum + marksAhead(packed.marks, now, window), 0);
   return {
     kind: 'timeline',
     ...timelineFrame(clock, window),
-    lanes: shown.map(({ lane, packed }) => ({
+    lanes: shown.map(({ lane, packed, continues }) => ({
       key: lane.key,
       label: lane.label,
       color: lane.color ?? spec.color,
@@ -99,9 +116,10 @@ export function entityLanes(
       marks: packed.marks,
       ...(lane.detail === undefined ? {} : { detail: lane.detail }),
       ...laneMore(t, packed.hidden),
+      ...(continues ? { continues } : {}),
     })),
     ...(dropped > 0 ? { moreLanes: spec.moreLanes(dropped) } : {}),
     note: spec.note,
-    summary: spec.summary({ ahead, shown: shown.length, days: windowDays(window, now) }),
+    summary: spec.summary({ ahead, shown: capped.groups, days: windowDays(window, now) }),
   };
 }

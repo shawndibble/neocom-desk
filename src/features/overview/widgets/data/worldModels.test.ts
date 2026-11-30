@@ -815,6 +815,48 @@ describe('industry job slots', () => {
     expect(view.charts?.F?.kind).toBe('timeline');
   });
 
+  it('on All characters at Full draws a lane per Character and slot pool, coloured by pool', () => {
+    const chart = buildView('industry', feeds(), ctx({ scopeAll: true })).charts?.F;
+    if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
+    const L = 'overview.widgets.industry.chart.lanes';
+    const pool = (name: string, count: number) =>
+      `${L}.poolFree{"pool":"overview.widgets.industry.col.${name}","count":${count}}`;
+    expect(
+      chart.lanes.map((lane) => [
+        lane.label,
+        lane.detail,
+        lane.color,
+        lane.continues ?? false,
+        lane.marks.map((m) => m.key),
+      ])
+    ).toEqual([
+      ['Orsa Tellemar', `${L}.freeNoJobs{"count":3}`, 'industryJob', false, ['2']],
+      ['Kestrel Vane', pool('manufacturing', 1), 'industryJob', false, ['1']],
+      ['Kestrel Vane', pool('science', 1), 's2', true, []],
+      ['Kestrel Vane', pool('reactions', 1), 's3', true, []],
+    ]);
+    expect(chart.note).toBe(`${L}.notePools`);
+    expect(chart.summary).toContain(`${L}.characters{"count":2,"idle":1}`);
+  });
+
+  it('cuts whole Characters at the Full lane cap and counts them', () => {
+    const data = feeds().industry!.data!;
+    const busy = (n: number) => ({
+      ...data.slots![0]!,
+      characterId: 100 + n,
+      characterName: `B${n}`,
+    });
+    const chart = buildView(
+      'industry',
+      { industry: ok({ ...data, slots: [1, 2, 3, 4, 5].map(busy) }) },
+      ctx({ scopeAll: true })
+    ).charts?.F;
+    if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
+    expect(chart.lanes).toHaveLength(12);
+    expect(new Set(chart.lanes.map((lane) => lane.label)).size).toBe(4);
+    expect(chart.moreLanes).toBe('overview.widgets.industry.chart.lanes.moreCharacters{"count":1}');
+  });
+
   it('never cuts a Character with nothing running at the lane cap, and counts the rest', () => {
     const base = feeds();
     const data = base.industry!.data!;

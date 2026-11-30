@@ -16,7 +16,7 @@ const laneNotes = (lane: TimelineLaneModel) =>
   });
 
 const laneHeight = (lane: TimelineLaneModel) =>
-  `${Math.max(1 + laneNotes(lane).length, lane.rows) * ROW_REM}rem`;
+  `${Math.max((lane.continues ? 0 : 1) + laneNotes(lane).length, lane.rows) * ROW_REM}rem`;
 
 function Mark({
   mark,
@@ -88,8 +88,15 @@ const firstMomentPerRow = (marks: readonly PlacedSpan[]) =>
 export function Timeline({ model }: { model: TimelineChartModel }) {
   const now = ganttNowPercent(model.axis);
   const at = (ms: number) => axisPercent(ms, model.axis);
+  const grouped = model.lanes.some((lane) => lane.continues);
   return (
-    <div aria-hidden="true" className="grid grid-cols-[minmax(0,5.5rem)_1fr] gap-x-2 text-xs">
+    <div
+      aria-hidden="true"
+      className={cx(
+        'grid grid-cols-[minmax(0,5.5rem)_1fr] gap-x-2 text-xs',
+        grouped && 'md:grid-cols-[minmax(0,8.5rem)_1fr]'
+      )}
+    >
       <span />
       <span className="relative block h-4 text-[0.6875rem] text-text-dim">
         {model.ticks
@@ -111,7 +118,9 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
             className="grid content-start text-text-dim"
             style={{ height: laneHeight(lane) }}
           >
-            <span className="flex h-5 items-center truncate">{lane.label}</span>
+            {!lane.continues && (
+              <span className="flex h-5 items-center truncate">{lane.label}</span>
+            )}
             {laneNotes(lane).map((note) => (
               <span key={note.key} className="flex h-5 items-center truncate text-[0.6875rem]">
                 {note.text}

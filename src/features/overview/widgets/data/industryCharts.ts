@@ -31,6 +31,7 @@ export interface SlotRow {
   row: IndustryCharacterSlots;
   free: number;
   max: number;
+  pools: SlotPools;
 }
 
 interface LanesInput extends FrameClock {
@@ -86,24 +87,52 @@ function spanOf(job: IndustryJob, label: string): TimelineSpan {
   };
 }
 
+type CharacterLanesBy = 'character' | 'pool';
+
+function characterLanes(
+  { t, jobLabel }: LanesInput,
+  { row, free, running, jobs, pools }: CharacterJobs,
+  by: CharacterLanesBy
+): EntityLane[] {
+  const key = String(row.characterId);
+  const spansOf = (list: readonly IndustryJob[]) => list.map((job) => spanOf(job, jobLabel(job)));
+  if (by === 'character' || !running) {
+    return [
+      {
+        key,
+        label: row.characterName,
+        spans: spansOf(jobs),
+        detail: t(running ? `${C}.lanes.free` : `${C}.lanes.freeNoJobs`, { count: free }),
+      },
+    ];
+  }
+  return JOB_SLOT_CATEGORIES.map((category) => ({
+    key: `${key}:${category}`,
+    label: row.characterName,
+    group: key,
+    color: POOL_COLOR[category],
+    spans: spansOf(jobs.filter((job) => jobSlotCategory(job.activity_id) === category)),
+    detail: t(`${C}.lanes.poolFree`, {
+      pool: t(POOL_LABEL[category]),
+      count: pools[category].open,
+    }),
+  }));
+}
+
 function lanes(
   input: LanesInput,
   characters: readonly CharacterJobs[],
   window: TimeWindow,
-  maxLanes: number
+  maxLanes: number,
+  by: CharacterLanesBy
 ): TimelineChartModel {
-  const { t, jobLabel } = input;
+  const { t } = input;
   return entityLanes(input, window, {
-    lanes: characters.map(({ row, free, running, jobs }) => ({
-      key: String(row.characterId),
-      label: row.characterName,
-      spans: jobs.map((job) => spanOf(job, jobLabel(job))),
-      detail: t(running ? `${C}.lanes.free` : `${C}.lanes.freeNoJobs`, { count: free }),
-    })),
+    lanes: characters.flatMap((character) => characterLanes(input, character, by)),
     maxLanes,
     maxRows: MAX_LANE_ROWS,
     color: 'industryJob',
-    note: t(`${C}.lanes.note`),
+    note: t(by === 'pool' ? `${C}.lanes.notePools` : `${C}.lanes.note`),
     moreLanes: (count) => t(`${C}.lanes.moreCharacters`, { count }),
     summary: ({ ahead, shown, days }) =>
       joinNotes(
@@ -121,8 +150,14 @@ export function industryLaneCharts(
   const { t, now } = input;
   return sizeLadder({
     S: ring(t, characters),
-    L: lanes(input, characters, { fromMs: now - 12 * HOUR_MS, toMs: now + 2 * DAY_MS }, 7),
-    F: lanes(input, characters, { fromMs: now - DAY_MS, toMs: now + 7 * DAY_MS }, 12),
+    L: lanes(
+      input,
+      characters,
+      { fromMs: now - 12 * HOUR_MS, toMs: now + 2 * DAY_MS },
+      7,
+      'character'
+    ),
+    F: lanes(input, characters, { fromMs: now - DAY_MS, toMs: now + 7 * DAY_MS }, 12, 'pool'),
   });
 }
 
