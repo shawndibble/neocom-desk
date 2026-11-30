@@ -106,11 +106,18 @@ function slotsTable(t: Translate, rows: readonly SlotRow[]): TableModel {
   const W = 'overview.widgets.industry';
   return {
     columns: [
-      { key: 'character', label: t(`${W}.col.character`), nameFloor: true },
-      { key: 'mfg', label: t(`${W}.col.manufacturing`), align: 'end', priority: 1 },
-      { key: 'sci', label: t(`${W}.col.science`), align: 'end', priority: 2 },
-      { key: 'react', label: t(`${W}.col.reactions`), align: 'end', priority: 3 },
+      { key: 'character', label: t(`${W}.col.character`), nameFloor: true, minWidth: 112 },
+      {
+        key: 'mfg',
+        label: t(`${W}.col.manufacturing`),
+        align: 'end',
+        priority: 1,
+        minWidth: 120,
+      },
+      { key: 'sci', label: t(`${W}.col.science`), align: 'end', priority: 2, minWidth: 80 },
+      { key: 'react', label: t(`${W}.col.reactions`), align: 'end', priority: 3, minWidth: 96 },
     ],
+    fitWidth: true,
     rows: rows.map(({ row, pools }) => ({
       key: String(row.characterId),
       cells: [
