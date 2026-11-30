@@ -28,7 +28,8 @@ export interface PackedLane<K> extends PackedRows {
 }
 
 const MOMENT_SHARE = 0.02;
-const DOWNTIME_START_MS = 11 * HOUR_MS;
+export const DOWNTIME_UTC_HOUR = 11;
+const DOWNTIME_START_MS = DOWNTIME_UTC_HOUR * HOUR_MS;
 const DOWNTIME_LENGTH_MS = 15 * MINUTE_MS;
 
 type Timing = Pick<TimelineSpan, 'atMs' | 'startMs'>;

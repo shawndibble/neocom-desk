@@ -6,6 +6,7 @@ import { resolveWidget } from '../state';
 import { buildView, endpointsOf, feedsFor, feedsOf, kindSumsAcrossCharacters } from './models';
 import { scopePresentation } from '../scope';
 import { humanizeRefType } from './kindModels';
+import { killWhen } from './killsCharts';
 import type {
   BelowMarketWidgetData,
   JumpTimersWidgetData,
@@ -1248,9 +1249,83 @@ describe('kills', () => {
         'Jita',
         { text: '5M', iskAmount: 5_000_000 },
         { text: 'overview.widgets.kills.side.kill', tone: 'good' },
+        killWhen(NOW - HOUR_MS),
       ],
-      ['Vexor', 'Jita', '—', { text: 'overview.widgets.kills.side.loss', tone: 'bad' }],
+      [
+        'Vexor',
+        'Jita',
+        '—',
+        { text: 'overview.widgets.kills.side.loss', tone: 'bad' },
+        killWhen(NOW - 2 * DAY_MS),
+      ],
     ]);
+    expect(killWhen(NOW - HOUR_MS)).toMatch(/ 11:00$/);
+  });
+
+  describe('per-size charts', () => {
+    const priced = () =>
+      data({
+        entries: [
+          entry(1, HOUR_MS, { value: 300 }),
+          entry(2, 2 * DAY_MS, { side: 'loss', value: 100 }),
+          entry(3, 10 * DAY_MS, { value: 600 }),
+        ],
+      });
+    const charts = (over: Partial<KillsWidgetData> = {}, patch: Partial<BuildContext> = {}) =>
+      buildView('kills', { kills: ok(data(over)) }, ctx({ range: 30, ...patch })).charts!;
+
+    it('rings ISK efficiency at Small, killed over killed plus lost', () => {
+      const view = buildView('kills', { kills: ok(priced()) }, ctx({ range: 30 }));
+      const ring = view.charts?.S;
+      if (ring?.kind !== 'ring') throw new Error('ring');
+      expect(ring.fraction).toBeCloseTo(0.9);
+      expect(ring.centre).toBe('90%');
+      expect(ring.summary).toContain('"percent":90');
+    });
+
+    it('draws no ring when a value is unknown', () => {
+      expect(charts().S).toBeUndefined();
+    });
+
+    it('draws kills up and losses down per week at Medium, per day over a week', () => {
+      const weekly = charts().M;
+      if (weekly?.kind !== 'bars') throw new Error('bars');
+      expect(weekly.gains).toBe(true);
+      expect(weekly.values).toHaveLength(10);
+      expect(weekly.values.slice(-2)).toEqual([1, -1]);
+      expect(weekly.values.filter((v) => v > 0).reduce((a, b) => a + b, 0)).toBe(2);
+      expect(weekly.tips).toHaveLength(10);
+      const daily = charts({}, { range: 7 }).M;
+      if (daily?.kind !== 'bars') throw new Error('bars');
+      expect(daily.values).toHaveLength(14);
+    });
+
+    it('puts kills on a weekday by EVE hour punchcard at Large and Full, downtime marked', () => {
+      const all = charts();
+      const card = all.L;
+      if (card?.kind !== 'punchcard') throw new Error('punchcard');
+      expect(all.F).toBe(card);
+      expect(card.rows).toHaveLength(7);
+      expect(card.values.flat().reduce((a, b) => a + b, 0)).toBe(2);
+      expect(card.values[6]![11]).toBe(1);
+      expect(card.downtimeHour).toBe(11);
+      expect(card.values[3]![12]).toBe(1);
+      expect(card.summary).toContain('"hour":"12:00"');
+    });
+
+    it('falls back to the daily bars at Large when there are only losses', () => {
+      const lossesOnly = charts({
+        entries: [entry(2, 2 * DAY_MS, { side: 'loss', value: 100 })],
+      });
+      expect(lossesOnly.L).toBeUndefined();
+      expect(lossesOnly.S).toMatchObject({ kind: 'ring', fraction: 0 });
+    });
+
+    it('draws the same charts on All characters with one Character as for that Character', () => {
+      const one = { trackedIds: [91], reach: { 91: null } };
+      const entries = priced().entries;
+      expect(charts({ ...one, entries }, { scopeAll: true })).toEqual(charts({ ...one, entries }));
+    });
   });
 
   it('opens a killmail modal with the ship, side, system, value and time', () => {

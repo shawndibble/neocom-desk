@@ -1,0 +1,107 @@
+import type { ReactNode } from 'react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useTranslation } from 'react-i18next';
+import { PageHeader } from '@/components/ui';
+import { HOUR_MS } from '@/lib/age';
+import { groupColoniesIntoBatches } from '@/engine/pi/colonyBatches';
+import type { BoardColony, PlanetaryBoardData } from '../data/boardData';
+import { Widget } from './Widget';
+import { planetary } from './data/planetaryModels';
+import type { BuildContext } from './data/types';
+import { GRID_GAP, flexRule } from './gridStyle';
+import type { WidgetSize, WidgetView } from './kinds';
+
+const meta = {
+  title: 'overview/PlanetaryWidget',
+  parameters: { layout: 'fullscreen' },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const NOW = Date.UTC(2026, 10, 29, 8, 0);
+const at = (hours: number) => NOW + hours * HOUR_MS;
+
+const colony = (
+  planetId: number,
+  name: string,
+  runs: [startHours: number, endHours: number, heads: number][]
+): BoardColony => {
+  const programs = runs.flatMap(([start, end, heads]) =>
+    Array.from({ length: heads }, () => ({ startMs: at(start), endMs: at(end) }))
+  );
+  return {
+    planetId,
+    name,
+    status: {
+      idle: programs.some((program) => program.endMs <= NOW),
+      soonestExpiryMs: programs.length
+        ? Math.min(...programs.map((program) => program.endMs))
+        : null,
+    },
+    programCount: programs.length,
+    programs,
+  };
+};
+
+const COLONIES = [
+  colony(1, 'Efa IV', [[-68.9, 3.1, 2]]),
+  colony(2, 'Efa VII', [[-50, 22, 2]]),
+  colony(3, 'Efa II', [[-65, 31, 1]]),
+  colony(4, 'Kador III', [[-71, 49, 2]]),
+  colony(5, 'Efa IX', [[-30, -4, 1]]),
+  colony(6, 'Efa V', []),
+];
+
+const DATA: PlanetaryBoardData = {
+  batches: groupColoniesIntoBatches(COLONIES, (c) => c.status, NOW),
+  colonyCount: COLONIES.length,
+  programCount: COLONIES.reduce((sum, c) => sum + (c.programCount ?? 0), 0),
+  needsReauth: false,
+  fetchedAt: new Date(NOW),
+  loadedAt: NOW,
+};
+
+function Board({ sizes, view }: { sizes: WidgetSize[]; view: WidgetView }): ReactNode {
+  const { t } = useTranslation();
+  const built = planetary({ planetary: { data: DATA, error: false, loading: false } }, {
+    t,
+    now: NOW,
+    zone: 'UTC',
+    range: 30,
+    activeCharacterId: 91,
+    scopeAll: false,
+    notTrainingAlert: false,
+  } as BuildContext);
+  return (
+    <div className="mx-auto grid max-w-page gap-3 px-4 pt-3 pb-8">
+      <PageHeader title="Overview" />
+      <div className="flex flex-wrap items-start" style={{ gap: GRID_GAP }}>
+        {sizes.map((size) => (
+          <div key={size} style={flexRule(size, false)}>
+            <Widget
+              widget={{
+                id: size,
+                kind: 'planetary',
+                size,
+                view,
+                scope: 'header',
+                showOnPhone: true,
+              }}
+              previewView={built}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export const EverySize: Story = {
+  render: () => <Board sizes={['S', 'M', 'L', 'F']} view="chart" />,
+};
+export const Full: Story = { render: () => <Board sizes={['F']} view="chart" /> };
+export const Phone: Story = {
+  render: () => <Board sizes={['S', 'M', 'L']} view="chart" />,
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+};

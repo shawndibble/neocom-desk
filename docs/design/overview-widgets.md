@@ -189,6 +189,7 @@ Industry on All characters draws a lane per Character, those with nothing
 running first, each with its free slots (decision `20261129-194441`). Training
 on All characters reads every Character's queue and draws a lane each, those
 not training first.
+Structures, Planetary and Kills chart per size too (decision `20261129-215034`).
 
 ### Alerts (global)
 - **Bell** in every page header (replaces the Alerts link): badge = unread
@@ -358,9 +359,10 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | industry | Table | M | Number, Chart (All characters: ring S, slot bars M, lane per Character L/Full), Table |
 | profit | Chart | M | Number, Chart, Table |
 | miningYield | Chart | M | Number, Chart, Table |
-| planetary | Table | M | Number, Chart, Table |
-| structures | Table | M | Number, Chart, Table |
+| planetary | Table | M | Number, Chart (extractor ring S, time-left bars M, lane per colony L/Full), Table |
+| structures | Table | M | Number, Chart (lowest-fuel bullet S, fuel bullets M/L, 7-day timer timeline Full), Table |
 | moonChunks | Table | M | Number, Table |
+| kills | Number | M | Number, Chart (ISK-efficiency ring S, kills up and losses down M, weekday × EVE-hour punchcard L/Full), Table |
 | incursions | Table | S | Number, Table |
 | comingUp | Table | M | Number, Chart (ring S, agenda M, timeline L/Full), Table |
 | contracts | Table | M | Number, Table |

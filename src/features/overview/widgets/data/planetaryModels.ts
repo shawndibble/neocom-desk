@@ -4,9 +4,10 @@ import { highlightHref } from '@/lib/highlightParam';
 import { formatCountdown } from '@/lib/duration';
 import { planetarySeverity } from '../../data/boardSeverity';
 import { planetarySummary } from '../../data/boardSummary';
-import type { BoardColony, PlanetaryBoardData } from '../../data/boardData';
+import type { BoardColony, ColonyProgramSpan, PlanetaryBoardData } from '../../data/boardData';
 import { blank, count, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { hbarsFromRows, severityColor } from './chartBuilders';
+import { planetaryCharts } from './planetaryCharts';
 import type { NumberModel, NumberSecondary, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 
@@ -20,16 +21,20 @@ interface ColonyFacts {
   expiryMs: number | null;
   severity: DeadlineSeverity;
   programs: number | undefined;
+  spans: ColonyProgramSpan[] | undefined;
 }
 
 const COLONY_ORDER = { expired: 0, running: 1, idle: 2 } as const;
 
-function colonyLabel(t: Translate, colony: BoardColony): string {
+function colonyLabel(t: Translate, colony: BoardColony, owners: boolean): string {
   const name = colony.name ?? t('overview.widgets.planetary.unnamed', { id: colony.planetId });
-  return colony.ownerName === undefined ? name : `${name} · ${colony.ownerName}`;
+  return colony.ownerName === undefined || !owners ? name : `${name} · ${colony.ownerName}`;
 }
 
-function colonyFacts(data: PlanetaryBoardData, t: Translate): ColonyFacts[] {
+const severalOwners = (data: PlanetaryBoardData) =>
+  new Set(data.batches.flatMap((batch) => batch.colonies.map((colony) => colony.ownerId))).size > 1;
+
+function colonyFacts(data: PlanetaryBoardData, t: Translate, owners: boolean): ColonyFacts[] {
   const out: ColonyFacts[] = [];
   for (const batch of data.batches) {
     for (const colony of batch.colonies) {
@@ -39,11 +44,12 @@ function colonyFacts(data: PlanetaryBoardData, t: Translate): ColonyFacts[] {
             ? String(colony.planetId)
             : `${colony.ownerId}:${colony.planetId}`,
         planetId: colony.planetId,
-        name: colonyLabel(t, colony),
+        name: colonyLabel(t, colony, owners),
         kind: batch.kind,
         expiryMs: colony.status.soonestExpiryMs,
         severity: batch.severity,
         programs: colony.programCount,
+        spans: colony.programs,
       });
     }
   }
@@ -62,12 +68,13 @@ function colonyState(t: Translate, colony: ColonyFacts): string {
     : t('overview.widgets.planetary.state.running');
 }
 
-export const planetary: Builder = (feeds, { t, now }) => {
+export const planetary: Builder = (feeds, { t, now, zone }) => {
   const feed = feeds.planetary;
   const data = feed?.data ?? null;
   const to = '/planetary-industry';
   if (!data) return blank(to, statusOf(feed));
-  const colonies = colonyFacts(data, t);
+  const owners = severalOwners(data);
+  const colonies = colonyFacts(data, t, owners);
   const nextBatch = data.batches.find((batch) => batch.kind === 'running');
   const stopped = colonies.filter((colony) => colony.kind === 'expired').length;
   const idle = colonies.filter((colony) => colony.kind === 'idle').length;
@@ -88,7 +95,7 @@ export const planetary: Builder = (feeds, { t, now }) => {
             }
           : nextBatch.colonies[0]
             ? {
-                text: colonyLabel(t, nextBatch.colonies[0]),
+                text: colonyLabel(t, nextBatch.colonies[0], owners),
               }
             : undefined;
     number = {
@@ -144,9 +151,9 @@ export const planetary: Builder = (feeds, { t, now }) => {
       title: t(`overview.board.batch.${batch.kind}`, { count: batch.colonies.length }),
       detail: batch.colonies
         .map((colony) =>
-          colony.ownerName === undefined
+          colony.ownerName === undefined || !owners
             ? (colony.name ?? `#${colony.planetId}`)
-            : colonyLabel(t, colony)
+            : colonyLabel(t, colony, owners)
         )
         .join(', '),
       value:
@@ -169,6 +176,18 @@ export const planetary: Builder = (feeds, { t, now }) => {
         ]
       : [],
     summary: planetarySummary(t, data),
+    charts: planetaryCharts({
+      t,
+      now,
+      zone,
+      colonies: colonies.map((colony) => ({
+        key: colony.key,
+        name: colony.name,
+        kind: colony.kind,
+        state: colonyState(t, colony),
+        programs: colony.spans,
+      })),
+    }),
     chart:
       hbarsFromRows(
         t,

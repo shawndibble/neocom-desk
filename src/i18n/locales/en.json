@@ -5547,10 +5547,41 @@
           "note": "Queue ends in {{duration}}"
         },
         "planetary": {
-          "note": "Time until extractors run out"
+          "note": "Time until extractors run out",
+          "ring": {
+            "elapsed": "of its program run",
+            "summary": "Next extractor to end: {{name}}, in {{left}}. {{percent}}% of its program has run."
+          },
+          "bullet": {
+            "note": "Time left against each colony's program length",
+            "summary_one": "{{count}} colony, {{running}} running: {{list}}.",
+            "summary_other": "{{count}} colonies, {{running}} running: {{list}}."
+          },
+          "lanes": {
+            "extractors_one": "{{count}} extractor",
+            "extractors_other": "{{count}} extractors",
+            "moreColonies_one": "+{{count}} more colony",
+            "moreColonies_other": "+{{count}} more colonies",
+            "note": "A bar runs from a program's install to its end.",
+            "summary_one": "{{count}} of {{colonies}} colonies has an extractor ending in the next {{days}} days.",
+            "summary_other": "{{count}} of {{colonies}} colonies have an extractor ending in the next {{days}} days."
+          }
         },
         "structures": {
-          "note": "Time of fuel left"
+          "note": "Time of fuel left",
+          "bullet": {
+            "note": "Days of fuel against {{max}}; the tick marks {{target}} days",
+            "lowest": "Lowest fuel: {{name}}, {{when}} left.",
+            "summary_one": "Fuel for {{count}} structure, lowest first: {{name}} has {{when}} left. {{low}} under {{target}} days.",
+            "summary_other": "Fuel for {{count}} structures, lowest first: {{name}} has {{when}} left. {{low}} under {{target}} days."
+          },
+          "timeline": {
+            "note": "A diamond is when a timer ends or fuel runs out; neither has a known start.",
+            "moreLanes_one": "+{{count}} more structure",
+            "moreLanes_other": "+{{count}} more structures",
+            "summary_one": "{{count}} timer or fuel run-out in the next {{days}} days, on {{structures}} structures ({{timers}} with a reinforcement timer).",
+            "summary_other": "{{count}} timers and fuel run-outs in the next {{days}} days, on {{structures}} structures ({{timers}} with a reinforcement timer)."
+          }
         },
         "stock": {
           "out": "Out",
@@ -5626,7 +5657,45 @@
           "xStart": "{{count}} days ago",
           "xEnd": "today",
           "summary_one": "{{count}} kill or loss in the last {{range}} days: {{kills}} kills and {{losses}} losses. Busiest day: {{peak}}. Per day, oldest first: {{days}}.",
-          "summary_other": "{{count}} kills and losses in the last {{range}} days: {{kills}} kills and {{losses}} losses. Busiest day: {{peak}}. Per day, oldest first: {{days}}."
+          "summary_other": "{{count}} kills and losses in the last {{range}} days: {{kills}} kills and {{losses}} losses. Busiest day: {{peak}}. Per day, oldest first: {{days}}.",
+          "ring": {
+            "efficiency": "ISK efficiency",
+            "lost": "{{lost}} lost",
+            "summary": "ISK efficiency {{percent}}%: {{killed}} killed, {{lost}} lost."
+          },
+          "signed": {
+            "weekOf": "Week of {{date}}",
+            "bucket": "{{kills}} kills, {{losses}} losses",
+            "max": {
+              "week": "max {{count}} per week",
+              "day": "max {{count}} per day"
+            },
+            "xStart": {
+              "week_one": "{{count}} week ago",
+              "week_other": "{{count}} weeks ago",
+              "day_one": "{{count}} day ago",
+              "day_other": "{{count}} days ago"
+            },
+            "xEnd": {
+              "week": "this week",
+              "day": "today"
+            },
+            "note": {
+              "week": "Kills above the line, losses below, per week",
+              "day": "Kills above the line, losses below, per day"
+            },
+            "summary": {
+              "week_one": "Kills and losses over {{count}} week: {{buckets}}.",
+              "week_other": "Kills and losses per week over {{count}} weeks, oldest first: {{buckets}}.",
+              "day_one": "Kills and losses over {{count}} day: {{buckets}}.",
+              "day_other": "Kills and losses per day over {{count}} days, oldest first: {{buckets}}."
+            }
+          },
+          "punchcard": {
+            "note": "Kills by weekday and EVE hour, last {{count}} days",
+            "summary_one": "{{count}} kill in the last {{range}} days: {{slotDay}} at {{hour}} EVE.",
+            "summary_other": "{{count}} kills in the last {{range}} days. Busiest day: {{day}} ({{dayCount}}). Busiest hour: {{slotDay}} at {{hour}} EVE ({{slotCount}})."
+          }
         },
         "tip": {
           "day": {
@@ -6380,7 +6449,8 @@
           "ship": "Ship",
           "system": "System",
           "value": "Value",
-          "side": "Result"
+          "side": "Result",
+          "when": "EVE time"
         },
         "side": {
           "kill": "Kill",
