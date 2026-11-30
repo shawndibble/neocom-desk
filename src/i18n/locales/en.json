@@ -5577,9 +5577,10 @@
             "summary": "Next extractor to end: {{name}}, in {{left}}. {{percent}}% of its program has run."
           },
           "bullet": {
-            "note": "Time left against each colony's program length",
+            "note": "Time left against each colony's program length.",
             "summary_one": "{{count}} colony, {{running}} running: {{list}}.",
-            "summary_other": "{{count}} colonies, {{running}} running: {{list}}."
+            "summary_other": "{{count}} colonies, {{running}} running: {{list}}.",
+            "moreInTable": "Showing {{shown}} of {{count}} colonies; the Table lists every one."
           },
           "lanes": {
             "extractors_one": "{{count}} extractor",
@@ -5594,10 +5595,11 @@
         "structures": {
           "note": "Time of fuel left",
           "bullet": {
-            "note": "Days of fuel against {{max}}; the tick marks {{target}} days",
+            "note": "Days of fuel against {{max}}; the tick marks {{target}} days.",
             "lowest": "Lowest fuel: {{name}}, {{when}} left.",
             "summary_one": "Fuel for {{count}} structure, lowest first: {{name}} has {{when}} left. {{low}} under {{target}} days.",
-            "summary_other": "Fuel for {{count}} structures, lowest first: {{name}} has {{when}} left. {{low}} under {{target}} days."
+            "summary_other": "Fuel for {{count}} structures, lowest first: {{name}} has {{when}} left. {{low}} under {{target}} days.",
+            "moreInTable": "Showing {{shown}} of {{count}} structures; the Table lists every one."
           },
           "timeline": {
             "note": "A diamond is when a timer ends or fuel runs out; neither has a known start.",
@@ -5683,7 +5685,7 @@
           }
         },
         "kills": {
-          "note": "Kills and losses per day, last {{count}} days",
+          "note": "Kills and losses per day, last {{count}} days.",
           "noteCovered": "Kills and losses per day. zKillboard only returned the last {{covered}} of {{count}} days.",
           "unread_one": "{{count}} Character could not be read and is not counted.",
           "unread_other": "{{count}} Characters could not be read and are not counted.",
@@ -5715,21 +5717,28 @@
               "day": "today"
             },
             "note": {
-              "week": "Kills above the line, losses below, per week",
-              "day": "Kills above the line, losses below, per day"
+              "week": "Kills above the line, losses below, per week.",
+              "day": "Kills above the line, losses below, per day."
             },
             "summary": {
               "week_one": "Kills and losses over {{count}} week: {{buckets}}.",
               "week_other": "Kills and losses per week over {{count}} weeks, oldest first: {{buckets}}.",
               "day_one": "Kills and losses over {{count}} day: {{buckets}}.",
               "day_other": "Kills and losses per day over {{count}} days, oldest first: {{buckets}}."
-            }
+            },
+            "daysFrom_one": "{{count}} day from {{date}}",
+            "daysFrom_other": "{{count}} days from {{date}}",
+            "shortFirst_one": "The first column holds only {{count}} day.",
+            "shortFirst_other": "The first column holds only {{count}} days."
           },
           "punchcard": {
-            "note": "Kills by weekday and EVE hour, last {{count}} days",
+            "note": "Kills by weekday and EVE hour, last {{count}} days.",
             "summary_one": "{{count}} kill in the last {{range}} days: {{slotDay}} at {{hour}} EVE.",
-            "summary_other": "{{count}} kills in the last {{range}} days. Busiest day: {{day}} ({{dayCount}}). Busiest hour: {{slotDay}} at {{hour}} EVE ({{slotCount}})."
-          }
+            "summary_other": "{{count}} kills in the last {{range}} days. Busiest day: {{day}} ({{dayCount}}). Busiest hour: {{slotDay}} at {{hour}} EVE ({{slotCount}}).",
+            "counted_one": "Counts {{count}} kill; the Table lists the latest {{rows}} kills and losses.",
+            "counted_other": "Counts all {{count}} kills; the Table lists the latest {{rows}} kills and losses."
+          },
+          "partly": "zKillboard only returned the last {{covered}} of {{count}} days."
         },
         "tip": {
           "day": {
@@ -6231,6 +6240,30 @@
             "summary_other": "{{count}} jobs deliver in the next {{days}} days.",
             "characters_one": "{{count}} Character shown; {{idle}} with no job running.",
             "characters_other": "{{count}} Characters shown; {{idle}} with no job running."
+          },
+          "slots": {
+            "running": "Running",
+            "free": "Free",
+            "note": "Of {{max}} job slots",
+            "ready_one": "{{count}} job is ready to deliver; a finished job no longer holds its slot.",
+            "ready_other": "{{count}} jobs are ready to deliver; finished jobs no longer hold a slot.",
+            "summary": "{{busy}} of {{max}} job slots in use, {{free}} free."
+          },
+          "bars": {
+            "moreInTable": "Showing {{shown}} of {{count}} jobs; the Table lists every one.",
+            "note": "How far along each job is, ready jobs first; time left at the end."
+          },
+          "pool": {
+            "note": "One lane per slot pool, free slots beside it. A bar runs from job start to delivery.",
+            "more_one": "+{{count}} more lane",
+            "more_other": "+{{count}} more lanes",
+            "free_one": "{{count}} slot free.",
+            "free_other": "{{count}} slots free."
+          },
+          "activity": {
+            "note": "One lane per activity, coloured by slot pool. A bar runs from job start to delivery.",
+            "more_one": "+{{count}} more activity",
+            "more_other": "+{{count}} more activities"
           }
         }
       },

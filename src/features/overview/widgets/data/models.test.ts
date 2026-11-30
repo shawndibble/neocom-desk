@@ -530,6 +530,37 @@ describe('training on All characters', () => {
     expect(lane.lanes.map((l) => l.label)).toEqual(['overview.widgets.training.chart.lanes.queue']);
   });
 
+  it('with one Character known and one needing a login draws the known one’s queue, not a 1 of 1 roster', () => {
+    const data = feeds().trainingAll!.data!;
+    const characters = [
+      data.characters[0]!,
+      { characterId: 5, name: 'Lapsed', queue: null, needsReauth: true },
+    ];
+    const view = buildView(
+      'training',
+      { trainingAll: ok({ ...data, characters }) as never },
+      allCtx()
+    );
+    expect(view.chart?.kind).toBe('stack');
+    expect(view.charts?.S).toMatchObject({ kind: 'ring', fraction: 0.4 });
+    expect(view.table!.rows).toHaveLength(2);
+  });
+
+  it('with the one known Character not training draws what its own view draws: no chart', () => {
+    const data = feeds().trainingAll!.data!;
+    const characters = [
+      data.characters[1]!,
+      { characterId: 5, name: 'Lapsed', queue: null, needsReauth: true },
+    ];
+    const view = buildView(
+      'training',
+      { trainingAll: ok({ ...data, characters }) as never },
+      allCtx()
+    );
+    expect(view.chart).toBeUndefined();
+    expect(view.charts).toBeUndefined();
+  });
+
   it('counts every Character training when none is idle', () => {
     const base = feeds();
     const data = base.trainingAll!.data!;

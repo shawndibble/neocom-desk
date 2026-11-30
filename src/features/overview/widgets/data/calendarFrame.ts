@@ -1,11 +1,10 @@
 import { formatIsoMonth } from '@/lib/formatDateTick';
-import { formatWeekday } from '@/lib/timestamp';
+import { weekdayLabels } from '@/lib/calendarGrid';
 import { calendarLayout } from '../charts/calendarGeometry';
 import type { CalendarHeatmapChartModel } from '../charts/types';
 
 const WEEK_STARTS_ON = 1;
 const LABELLED_ROWS = [0, 2, 4];
-const FIRST_MONDAY = { year: 2024, month: 0, day: 1 };
 const MONTH_STARTS_BY = 7;
 const LEAD_MONTH_BY = 17;
 
@@ -38,13 +37,11 @@ export function calendarFrame(values: readonly CalendarDayValue[]): CalendarFram
     seen.add(month);
     return [{ col: cell.col, label: formatIsoMonth(cell.key) }];
   });
+  const names = weekdayLabels('monday');
   return {
     days,
     weekStartsOn: WEEK_STARTS_ON,
-    weekdayLabels: LABELLED_ROWS.map((row) => ({
-      row,
-      label: formatWeekday(new Date(FIRST_MONDAY.year, FIRST_MONDAY.month, FIRST_MONDAY.day + row)),
-    })),
+    weekdayLabels: LABELLED_ROWS.map((row) => ({ row, label: names[row]! })),
     monthLabels,
   };
 }

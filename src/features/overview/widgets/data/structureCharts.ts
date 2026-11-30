@@ -1,17 +1,20 @@
 import type { CorpBoardItem } from '@/engine/corp/board';
-import { packLanes, type TimelineSpan, type TimeWindow } from '@/engine/timeline';
+import { spanInWindow, type TimelineSpan, type TimeWindow } from '@/engine/timeline';
 import { structureStateLabel } from '@/features/corp/boardSources';
 import { structureWhen } from '@/features/corp/structures/structureRows';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import type { BulletChartModel, BulletRow, ChartModel, TimelineChartModel } from '../charts/types';
 import type { WidgetSize } from '../kinds';
-import { laneMore, timelineFrame, windowDays, type FrameClock } from './timelineFrame';
+import { hbarRows } from '../charts/sizing';
+import { joinNotes, sizeLadder } from './builderKit';
+import { entityLanes, type EntityLane, type FrameClock } from './timelineFrame';
 
 const C = 'overview.widgets.chart.structures';
 const FUEL_MAX_DAYS = 30;
 const FUEL_TARGET_DAYS = 7;
 const MAX_LANE_ROWS = 2;
 const MAX_LANES = 10;
+const BULLET_ROWS = hbarRows('M');
 
 export interface StructureChartRow {
   id: number | string;
@@ -44,22 +47,24 @@ function fuelBullets(
   rows: readonly StructureChartRow[],
   only?: 'lowest'
 ): BulletChartModel | undefined {
-  const bullets = rows
-    .flatMap((row) => fuelRow(t, row) ?? [])
-    .sort((a, b) => a.value - b.value)
-    .slice(0, only === 'lowest' ? 1 : undefined);
+  const all = rows.flatMap((row) => fuelRow(t, row) ?? []).sort((a, b) => a.value - b.value);
+  const bullets = all.slice(0, only === 'lowest' ? 1 : BULLET_ROWS);
   if (bullets.length === 0) return undefined;
-  const low = bullets.filter((row) => row.value < FUEL_TARGET_DAYS).length;
+  const low = all.filter((row) => row.value < FUEL_TARGET_DAYS).length;
   const lowest = bullets[0]!;
+  const cut = only === undefined && all.length > bullets.length;
   return {
     kind: 'bullet',
     rows: bullets,
-    note: t(`${C}.bullet.note`, { max: FUEL_MAX_DAYS, target: FUEL_TARGET_DAYS }),
+    note: joinNotes(
+      t(`${C}.bullet.note`, { max: FUEL_MAX_DAYS, target: FUEL_TARGET_DAYS }),
+      cut && t(`${C}.bullet.moreInTable`, { shown: bullets.length, count: all.length })
+    ),
     summary:
       only === 'lowest'
         ? t(`${C}.bullet.lowest`, { name: lowest.label, when: lowest.text })
         : t(`${C}.bullet.summary`, {
-            count: bullets.length,
+            count: all.length,
             low,
             target: FUEL_TARGET_DAYS,
             name: lowest.label,
@@ -78,54 +83,57 @@ function clockSpan(item: CorpBoardItem, label: string): TimelineSpan | undefined
   };
 }
 
+interface StructureLane extends EntityLane {
+  timer: boolean;
+  firstMs: number;
+}
+
+function structureLane(
+  t: FrameClock['t'],
+  row: StructureChartRow,
+  window: TimeWindow
+): StructureLane | undefined {
+  const timer = row.timer && clockSpan(row.timer, structureStateLabel(row.timer.detail));
+  const fuel = row.fuel && clockSpan(row.fuel, t('overview.board.fuelRunsOut'));
+  const spans = [timer, fuel].filter(
+    (span): span is TimelineSpan => span !== undefined && spanInWindow(span, window)
+  );
+  if (spans.length === 0) return undefined;
+  const timed = spans.some((span) => span === timer);
+  return {
+    key: String(row.id),
+    label: row.name,
+    spans,
+    color: timed ? 'structureTimer' : 'structureFuel',
+    timer: timed,
+    firstMs: Math.min(...spans.map((span) => span.atMs)),
+  };
+}
+
 function timersTimeline(
   input: StructureChartInput,
   window: TimeWindow
 ): TimelineChartModel | undefined {
-  const { t, now, rows } = input;
-  const byKey = new Map(rows.map((row) => [String(row.id), row]));
-  const groups = new Map<string, TimelineSpan[]>();
-  for (const row of rows) {
-    const spans = [
-      row.timer ? clockSpan(row.timer, structureStateLabel(row.timer.detail)) : undefined,
-      row.fuel ? clockSpan(row.fuel, t('overview.board.fuelRunsOut')) : undefined,
-    ].filter((span): span is TimelineSpan => span !== undefined);
-    if (spans.length > 0) groups.set(String(row.id), spans);
-  }
-  const packed = packLanes(groups, window, MAX_LANE_ROWS);
-  if (packed.length === 0) return undefined;
-  const lanes = packed.slice(0, MAX_LANES);
-  const timers = lanes.filter((lane) => byKey.get(lane.key)?.timer !== undefined).length;
-  const ahead = lanes.reduce(
-    (total, lane) =>
-      total + lane.marks.filter((mark) => mark.atMs >= now && mark.atMs <= window.toMs).length,
-    0
-  );
-  const dropped = packed.length - lanes.length;
-  return {
-    kind: 'timeline',
-    ...timelineFrame(input, window),
-    lanes: lanes.map((lane) => {
-      const row = byKey.get(lane.key);
-      const timed = lane.marks.some((mark) => mark.key === row?.timer?.id);
-      return {
-        key: lane.key,
-        label: row?.name ?? lane.key,
-        color: timed ? 'structureTimer' : 'structureFuel',
-        rows: lane.rows,
-        marks: lane.marks,
-        ...laneMore(t, lane.hidden),
-      };
-    }),
-    ...(dropped > 0 ? { moreLanes: t(`${C}.timeline.moreLanes`, { count: dropped }) } : {}),
+  const { t, rows } = input;
+  const lanes = rows
+    .flatMap((row) => structureLane(t, row, window) ?? [])
+    .sort((a, b) => a.firstMs - b.firstMs);
+  if (lanes.length === 0) return undefined;
+  return entityLanes(input, window, {
+    lanes,
+    maxLanes: MAX_LANES,
+    maxRows: MAX_LANE_ROWS,
+    color: 'structureFuel',
     note: t(`${C}.timeline.note`),
-    summary: t(`${C}.timeline.summary`, {
-      count: ahead,
-      days: windowDays(window, now),
-      structures: lanes.length,
-      timers,
-    }),
-  };
+    moreLanes: (count) => t(`${C}.timeline.moreLanes`, { count }),
+    summary: ({ ahead, shown, days }) =>
+      t(`${C}.timeline.summary`, {
+        count: ahead,
+        days,
+        structures: shown,
+        timers: lanes.slice(0, shown).filter((lane) => lane.timer).length,
+      }),
+  });
 }
 
 export function structureCharts(
@@ -140,9 +148,5 @@ export function structureCharts(
   });
   const full = timeline ?? every;
   if (!full) return undefined;
-  return {
-    ...(lowest ? { S: lowest } : {}),
-    ...(every ? { M: every, L: every } : {}),
-    ...(full ? { F: full } : {}),
-  };
+  return sizeLadder({ S: lowest, M: every, L: every, F: full });
 }

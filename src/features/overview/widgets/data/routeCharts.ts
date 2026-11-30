@@ -3,6 +3,7 @@ import { securityBand } from '@/engine/securityStatus';
 import type { Translate } from '@/lib/translate';
 import type { ChartModel, RouteChartModel, RouteLabels, RouteSystem } from '../charts/types';
 import type { WidgetSize } from '../kinds';
+import { joinNotes } from './builderKit';
 
 const C = 'overview.widgets.chart.routeSafety';
 
@@ -100,13 +101,11 @@ function routeModel(
     ...(flags && isGankChokepoint(stop.systemId) ? { flag: flagText } : {}),
   }));
   const marked = flags && facts.chokepoints.length > 0;
-  const note = [
+  const note = joinNotes(
     bandNote(t, stops, facts),
-    marked ? t(`${C}.route.flagged`) : '',
-    quiet ? t(`${C}.route.quiet`) : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+    marked && t(`${C}.route.flagged`),
+    quiet && t(`${C}.route.quiet`)
+  );
   return {
     kind: 'route',
     systems,

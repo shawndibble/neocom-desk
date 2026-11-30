@@ -2,7 +2,7 @@ import type { CharacterBoardItem, CharacterBoardItemKind } from '@/engine/charac
 import { packLanes, spanProgress, type TimelineSpan, type TimeWindow } from '@/engine/timeline';
 import { dayStart } from '@/engine/localDay';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
-import { formatCountdown } from '@/lib/duration';
+import { countdownLead } from '@/lib/duration';
 import { KIND_LABEL } from '@/features/character/calendarKindLabels';
 import { comingUpEventSeverity } from '../../data/boardSeverity';
 import type {
@@ -40,7 +40,7 @@ function ring({ t, now, next }: ChartInput): RingChartModel {
     kind: 'ring',
     fraction: progress.fraction,
     color: next.kind,
-    centre: formatCountdown((next.deadlineMs - now) / 1000).split(' ')[0]!,
+    centre: countdownLead((next.deadlineMs - now) / 1000),
     lines: [kind, t(`${C}.ring.${progress.basis}`)],
     summary: t(`${C}.ring.summary.${progress.basis}`, {
       subject: labelOf(next),

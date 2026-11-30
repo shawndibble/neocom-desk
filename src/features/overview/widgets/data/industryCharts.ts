@@ -1,12 +1,28 @@
 import { parseInstant } from '@/engine/esiInstant';
 import type { TimelineSpan, TimeWindow } from '@/engine/timeline';
 import type { IndustryJob } from '@/esi/endpoints';
-import { isJobDone } from '@/features/industry/jobs';
+import {
+  JOB_SLOT_CATEGORIES,
+  jobSlotCategory,
+  type JobSlotCategory,
+} from '@/engine/industry/jobSlots';
+import { activityI18nKey, isJobDone } from '@/features/industry/jobs';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import type { IndustryCharacterSlots } from '../../data/boardData';
-import type { ChartModel, RingChartModel, TimelineChartModel } from '../charts/types';
+import type {
+  ChartColor,
+  ChartModel,
+  ChartTone,
+  HBarsChartModel,
+  RingChartModel,
+  StackChartModel,
+  TimelineChartModel,
+} from '../charts/types';
+import { hbarRows } from '../charts/sizing';
 import type { WidgetSize } from '../kinds';
-import { entityLanes, type FrameClock } from './timelineFrame';
+import { count, joinNotes, sizeLadder } from './builderKit';
+import type { Translate } from '@/lib/translate';
+import { entityLanes, type EntityLane, type FrameClock } from './timelineFrame';
 
 const C = 'overview.widgets.industry.chart';
 const MAX_LANE_ROWS = 3;
@@ -90,10 +106,10 @@ function lanes(
     note: t(`${C}.lanes.note`),
     moreLanes: (count) => t(`${C}.lanes.moreCharacters`, { count }),
     summary: ({ ahead, shown, days }) =>
-      [
+      joinNotes(
         t(`${C}.lanes.summary`, { count: ahead, days }),
-        t(`${C}.lanes.characters`, { count: shown, idle: notRunning(characters) }),
-      ].join(' '),
+        t(`${C}.lanes.characters`, { count: shown, idle: notRunning(characters) })
+      ),
   });
 }
 
@@ -103,10 +119,156 @@ export function industryLaneCharts(
   const characters = characterJobs(input);
   if (!characters) return undefined;
   const { t, now } = input;
-  const small = ring(t, characters);
-  return {
-    ...(small ? { S: small } : {}),
+  return sizeLadder({
+    S: ring(t, characters),
     L: lanes(input, characters, { fromMs: now - 12 * HOUR_MS, toMs: now + 2 * DAY_MS }, 7),
     F: lanes(input, characters, { fromMs: now - DAY_MS, toMs: now + 7 * DAY_MS }, 12),
+  });
+}
+
+export type SlotPools = Record<JobSlotCategory, { open: number; max: number }>;
+
+interface JobChartsInput extends FrameClock {
+  jobs: readonly IndustryJob[];
+  jobLabel: (job: IndustryJob) => string;
+  pools: SlotPools | undefined;
+  bars: HBarsChartModel | null;
+}
+
+const POOL_COLOR: Record<JobSlotCategory, ChartTone> = {
+  manufacturing: 'industryJob',
+  science: 's2',
+  reaction: 's3',
+};
+
+const POOL_LABEL: Record<JobSlotCategory, string> = {
+  manufacturing: 'overview.widgets.industry.col.manufacturing',
+  science: 'overview.widgets.industry.col.science',
+  reaction: 'overview.widgets.industry.col.reactions',
+};
+
+const BAR_ROWS = hbarRows('M');
+
+function slotStack({ t, now, jobs, pools }: JobChartsInput): StackChartModel | undefined {
+  if (!pools) return undefined;
+  const all = JOB_SLOT_CATEGORIES.map((category) => pools[category]);
+  const max = all.reduce((total, pool) => total + pool.max, 0);
+  if (max === 0) return undefined;
+  const free = all.reduce((total, pool) => total + pool.open, 0);
+  const busy = max - free;
+  const ready = jobs.filter((job) => isJobDone(job, now)).length;
+  const part = (key: 'running' | 'free', value: number, color: ChartColor) => ({
+    key,
+    label: t(`${C}.slots.${key}`),
+    value,
+    text: count(value),
+    color,
+  });
+  const readyNote = ready > 0 && t(`${C}.slots.ready`, { count: ready });
+  return {
+    kind: 'stack',
+    parts: [part('running', busy, 'accent'), part('free', free, 'neutral')],
+    note: joinNotes(t(`${C}.slots.note`, { max }), readyNote),
+    summary: joinNotes(t(`${C}.slots.summary`, { busy, max, free }), readyNote),
   };
+}
+
+function progressBars({ t, bars }: JobChartsInput): HBarsChartModel | undefined {
+  if (!bars) return undefined;
+  const shown = bars.rows.slice(0, BAR_ROWS);
+  const cut =
+    bars.rows.length > shown.length &&
+    t(`${C}.bars.moreInTable`, { shown: shown.length, count: bars.rows.length });
+  return { ...bars, rows: shown, note: joinNotes(t(`${C}.bars.note`), cut) };
+}
+
+type LaneBy = 'pool' | 'activity';
+
+interface JobLane extends EntityLane {
+  category: JobSlotCategory | null;
+  order: number;
+}
+
+function laneOf(t: Translate, job: IndustryJob, by: LaneBy): Omit<JobLane, 'spans'> {
+  const category = jobSlotCategory(job.activity_id);
+  const order = category ? JOB_SLOT_CATEGORIES.indexOf(category) : JOB_SLOT_CATEGORIES.length;
+  const color = category ? POOL_COLOR[category] : 'neutral';
+  if (by === 'pool' && category) {
+    return { key: category, label: t(POOL_LABEL[category]), category, order, color };
+  }
+  return {
+    key: `activity:${job.activity_id}`,
+    label: t(activityI18nKey(job.activity_id), { id: job.activity_id }),
+    category,
+    order,
+    color,
+  };
+}
+
+function poolLanes(t: Translate, pools: SlotPools): JobLane[] {
+  return JOB_SLOT_CATEGORIES.map((category, order) => ({
+    key: category,
+    label: t(POOL_LABEL[category]),
+    spans: [],
+    color: POOL_COLOR[category],
+    category,
+    order,
+    detail: t(`${C}.lanes.free`, { count: pools[category].open }),
+  }));
+}
+
+function jobLanes(input: JobChartsInput, by: LaneBy): JobLane[] {
+  const { t, jobs, jobLabel, pools } = input;
+  const lanes = new Map<string, JobLane>(
+    by === 'pool' && pools ? poolLanes(t, pools).map((lane) => [lane.key, lane]) : []
+  );
+  for (const job of jobs) {
+    const lane = laneOf(t, job, by);
+    const spans = lanes.get(lane.key)?.spans ?? [];
+    lanes.set(lane.key, {
+      ...lane,
+      ...lanes.get(lane.key),
+      spans: [...spans, spanOf(job, jobLabel(job))],
+    });
+  }
+  return [...lanes.values()].sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));
+}
+
+function jobTimeline(
+  input: JobChartsInput,
+  by: LaneBy,
+  window: TimeWindow,
+  maxLanes: number
+): TimelineChartModel | undefined {
+  const { t, pools } = input;
+  const lanes = jobLanes(input, by);
+  if (lanes.length === 0) return undefined;
+  const free = pools
+    ? JOB_SLOT_CATEGORIES.reduce((total, category) => total + pools[category].open, 0)
+    : undefined;
+  return entityLanes(input, window, {
+    lanes,
+    maxLanes,
+    maxRows: MAX_LANE_ROWS,
+    color: 'industryJob',
+    note: t(`${C}.${by}.note`),
+    moreLanes: (count) => t(`${C}.${by}.more`, { count }),
+    summary: ({ ahead, days }) =>
+      joinNotes(
+        t(`${C}.lanes.summary`, { count: ahead, days }),
+        free !== undefined && t(`${C}.pool.free`, { count: free })
+      ),
+  });
+}
+
+export function industryJobCharts(
+  input: JobChartsInput
+): Partial<Record<WidgetSize, ChartModel>> | undefined {
+  const { now } = input;
+  return sizeLadder({
+    S: slotStack(input),
+    M: progressBars(input),
+    L: jobTimeline(input, 'pool', { fromMs: now - 12 * HOUR_MS, toMs: now + 2 * DAY_MS }, 7),
+    F: jobTimeline(input, 'activity', { fromMs: now - DAY_MS, toMs: now + 7 * DAY_MS }, 12),
+  });
 }
