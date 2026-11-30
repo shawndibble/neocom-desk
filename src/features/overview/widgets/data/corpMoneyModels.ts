@@ -418,13 +418,14 @@ export const corpIncome: Builder = (feeds, { t, now, range }) => {
   };
 
   const table: TableModel = {
+    fitWidth: true,
     columns: [
-      { key: 'source', label: t(`${K}.col.source`), priority: 0 },
-      { key: 'amount', label: t(`${K}.col.amount`), align: 'end', priority: 1 },
-      { key: 'share', label: t(`${K}.col.share`), align: 'end', priority: 2 },
-      { key: 'perDay', label: t(`${K}.col.perDay`), align: 'end', priority: 3 },
-      { key: 'change', label: t(`${K}.col.change`), align: 'end', priority: 4 },
-      { key: 'entries', label: t(`${K}.col.entries`), align: 'end', priority: 5 },
+      { key: 'source', label: t(`${K}.col.source`), priority: 0, minWidth: 112 },
+      { key: 'amount', label: t(`${K}.col.amount`), align: 'end', priority: 1, minWidth: 72 },
+      { key: 'share', label: t(`${K}.col.share`), align: 'end', priority: 2, minWidth: 64 },
+      { key: 'perDay', label: t(`${K}.col.perDay`), align: 'end', priority: 3, minWidth: 80 },
+      { key: 'change', label: t(`${K}.col.change`), align: 'end', priority: 4, minWidth: 72 },
+      { key: 'entries', label: t(`${K}.col.entries`), align: 'end', priority: 5, minWidth: 72 },
     ],
     rows: sources.map((s) => ({
       key: s.refType,

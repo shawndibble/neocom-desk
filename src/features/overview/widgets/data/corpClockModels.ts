@@ -139,13 +139,15 @@ function deadlinesView(
         key: 'eve',
         label: t('overview.widgets.corpDeadlines.col.eve'),
         align: 'end',
-        priority: 2,
+        priority: 4,
+        minWidth: 120,
       },
       {
         key: 'when',
         label: t('overview.widgets.corpDeadlines.col.when'),
         align: 'end',
         priority: 1,
+        minWidth: 72,
       },
     ],
     rows: timed.map((item): TableRowModel => {
