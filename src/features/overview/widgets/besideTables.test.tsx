@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { composeStories, setProjectAnnotations } from '@storybook/react-vite';
 import * as preview from '../../../../.storybook/preview';
@@ -7,6 +7,7 @@ import type { WidgetSize } from './kinds';
 import type { ChartLayout } from './charts/sizing';
 import type { ChartModel } from './charts/types';
 import { visibleColumns } from './tableModel';
+import { allKindIds, ensureBuilders } from './data/models';
 import * as bulletStories from './BulletWidgets.stories';
 import * as corpMoneyStories from './CorpMoneyWidgets.stories';
 import * as corpOpsStories from './CorpOpsWidgets.stories';
@@ -106,6 +107,8 @@ const story = (name: string) => {
 beforeEach(() => {
   seen.length = 0;
 });
+
+beforeAll(() => ensureBuilders(allKindIds()));
 
 describe('the rule: a table beside a chart says what the chart does not', () => {
   it('catches a table that only repeats the bars’ labels and figures', () => {
