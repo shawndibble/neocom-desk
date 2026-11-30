@@ -3,6 +3,7 @@ import { ORDER_PROBLEMS, type OrderProblem } from '@/engine/market/orderProblems
 import type { OpenOrderRow } from '@/features/market/openOrdersModel';
 import { formatCompactNumber } from '@/lib/compactNumber';
 import { formatCountdown } from '@/lib/duration';
+import { formatSignedPercent } from '@/lib/formatSignedPercent';
 import { openHref } from '@/lib/highlightParam';
 import { UNKNOWN } from './builderKit';
 import type { TableCell, TableModel, TableRowModel } from './types';
@@ -30,9 +31,7 @@ const PROBLEM_RANK = new Map(ORDER_PROBLEMS.map((problem, i) => [problem, i]));
 export function signedPercent(row: OpenOrderRow): string {
   const best = row.station.bestPrice;
   if (best === null) return UNKNOWN;
-  const gap = Math.round(row.station.gapPct * 10) / 10;
-  if (gap === 0) return '0%';
-  return `${row.price >= best ? '+' : '-'}${gap}%`;
+  return formatSignedPercent(row.price >= best ? row.station.gapPct : -row.station.gapPct);
 }
 
 function vsBestSort(row: OpenOrderRow): number | undefined {

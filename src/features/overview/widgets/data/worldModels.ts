@@ -14,7 +14,16 @@ import {
 } from '../../data/incursionsBoard';
 import type { IncursionsBoardData } from '../../data/incursionsBoard';
 import type { ProfitWidgetData } from './kindLoaders';
-import { blank, count, statusOf, UNKNOWN, type Builder, type KindDef } from './builderKit';
+import { unknownCharacterName } from '@/features/corp/playerRows';
+import {
+  blank,
+  count,
+  joinNotes,
+  statusOf,
+  UNKNOWN,
+  type Builder,
+  type KindDef,
+} from './builderKit';
 import { fractionBar, signedCell } from './cellKit';
 import { backwardBucketSums } from './chartSeries';
 import { miningCharts } from './miningCharts';
@@ -330,7 +339,7 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
     const [id, mined] = [...byCharacter].sort((a, b) => b[1] - a[1])[0] ?? [];
     if (id === undefined || mined === undefined || isk <= 0) return UNKNOWN;
     return t('overview.widgets.miningYield.topMiner', {
-      name: data.characterNames.get(id) ?? t('overview.widgets.miningYield.unnamed', { id }),
+      name: data.characterNames.get(id) ?? unknownCharacterName(id),
       pct: Math.round((mined / isk) * 100),
     });
   };
@@ -377,10 +386,13 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
     range,
     total: formatIskCompact(total),
   });
-  const note =
-    covered.historyStartsInRange !== null
-      ? t(`${C}.miningYield.noteSince`, { date: covered.historyStartsInRange })
-      : t(`${C}.miningYield.note`);
+  const since =
+    covered.historyStartsInRange === null
+      ? undefined
+      : t('overview.widgets.miningYield.chart.historySince', {
+          date: covered.historyStartsInRange,
+        });
+  const note = joinNotes(t(`${C}.miningYield.note`), since);
   return {
     ...blank(
       to,
@@ -441,6 +453,7 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
               isk: ore.isk,
             })),
             note,
+            since,
             summary,
           }),
   };

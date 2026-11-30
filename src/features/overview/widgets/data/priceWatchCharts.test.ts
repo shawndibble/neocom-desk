@@ -37,7 +37,7 @@ describe('priceWatchCharts', () => {
     const s = bulletAt(priceWatchCharts(t, alerts), 'S');
     expect(s.rows).toHaveLength(1);
     expect(s.rows[0]!.label).toBe('Hit overview.widgets.priceWatch.target.above 100');
-    expect(s.rows[0]!.text).toBe('overview.widgets.chart.priceWatch.hit{"gap":"+30%"}');
+    expect(s.rows[0]!.text).toBe('overview.widgets.chart.priceWatch.hit{"gap":"+30.0%"}');
     expect(s.note).not.toContain('moreInTable');
   });
 
@@ -46,9 +46,9 @@ describe('priceWatchCharts', () => {
     const m = bulletAt(charts, 'M');
     expect(bulletAt(charts, 'F')).toBe(m);
     expect(m.rows.map((r) => [r.label, r.text, r.color])).toEqual([
-      ['Hit', 'overview.widgets.chart.priceWatch.hit{"gap":"+30%"}', 'warning'],
-      ['Near', '+4%', 'accent'],
-      ['Far', '-50%', 'neutral'],
+      ['Hit', 'overview.widgets.chart.priceWatch.hit{"gap":"+30.0%"}', 'warning'],
+      ['Near', '+4.0%', 'accent'],
+      ['Far', '−50.0%', 'neutral'],
     ]);
     expect(m.rows.map((r) => [r.value, r.target])).toEqual([
       [1.3, 1],
@@ -57,7 +57,7 @@ describe('priceWatchCharts', () => {
     ]);
     expect(new Set(m.rows.map((r) => r.max)).size).toBe(1);
     expect(m.note).toContain('moreInTable');
-    expect(m.summary).toContain('Near overview.widgets.priceWatch.target.below 100: +4%');
+    expect(m.summary).toContain('Near overview.widgets.priceWatch.target.below 100: +4.0%');
   });
 
   it('caps the shared scale so one runaway price does not flatten the rest', () => {

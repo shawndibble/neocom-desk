@@ -122,14 +122,67 @@ describe('Wallet across every Character', () => {
     expect(large.end.value).toBe(200);
   });
 
-  it('keeps the not-read note when only one Character could be read', () => {
+  it('builds the one Character view from the Character the feed read, not a made-up balance', () => {
+    const data: WalletAllData = { characters: [character(1, null, true)], skippedCount: 0 };
+    const view = buildView('wallet', { walletAll: ok(data) }, ctx());
+    expect(view.number.iskAmount).toBeUndefined();
+    expect(view.fetchedAt).toBeNull();
+    expect(view.number.notes).toEqual(['overview.widgets.wallet.across.missing{"count":1}']);
+  });
+
+  it('keeps the across view when a skipped Character may be in the merged journal', () => {
+    const data: WalletAllData = { characters: [character(1, 500)], skippedCount: 1 };
+    const journal = journalAll([
+      journalEntry(1, DAY_MS, 100),
+      journalEntry(2, DAY_MS, 900, 'player_donation'),
+    ]);
+    const view = buildView('wallet', { walletAll: ok(data), journalAll: journal }, ctx());
+    expect(view.number.secondary?.text).toBe(
+      'overview.widgets.wallet.across.characters{"count":1}'
+    );
+    expect(view.number.notes).toEqual(['overview.widgets.wallet.across.missing{"count":1}']);
+    expect(view.table?.columns.map((c) => c.key)).toEqual(['character', 'balance', 'share']);
+    expect(view.chart).toBeUndefined();
+  });
+
+  it('with only one Character holding ISK, draws no one-entry breakdown but the merged flow', () => {
     const data: WalletAllData = {
       characters: [character(1, 500), character(2, null, true)],
       skippedCount: 0,
     };
-    const view = buildView('wallet', { walletAll: ok(data) }, ctx());
+    const journal = journalAll([journalEntry(1, DAY_MS, 150)]);
+    const view = buildView('wallet', { walletAll: ok(data), journalAll: journal }, ctx());
     expect(view.number.notes).toEqual(['overview.widgets.wallet.across.missing{"count":1}']);
-    expect(view.rows).toEqual([]);
+    expect(view.chart).toBeUndefined();
+    expect(view.charts?.M?.kind).toBe('bars');
+    expect(view.charts?.L?.kind).toBe('waterfall');
+  });
+
+  it('lists the waterfall groups as the Table at L and Full, the newest journal rows below', () => {
+    const data: WalletAllData = { characters: [character(1, 500)], skippedCount: 0 };
+    const journal = journalAll([
+      journalEntry(1, DAY_MS, 150),
+      journalEntry(2, DAY_MS, 50, 'bounty_prize'),
+      journalEntry(3, DAY_MS, -40, 'brokers_fee'),
+    ]);
+    const view = buildView('wallet', { walletAll: ok(data), journalAll: journal }, ctx());
+    expect(view.table?.columns[0]?.key).toBe('type');
+    const large = view.tables?.L;
+    expect(view.tables?.F).toBe(large);
+    expect(large?.columns.map((c) => c.key)).toEqual([
+      'group',
+      'net',
+      'income',
+      'spending',
+      'share',
+    ]);
+    expect(large?.rows.map((r) => [r.key, r.cells[0]])).toEqual([
+      ['bounties', 'overview.widgets.wallet.chart.group.bounties'],
+      ['fees', 'overview.widgets.wallet.chart.group.fees'],
+    ]);
+    const waterfall = view.charts?.L;
+    if (waterfall?.kind !== 'waterfall') throw new Error('waterfall');
+    expect(waterfall.steps.map((step) => step.key)).toEqual(['bounties', 'fees']);
   });
 
   it('with several Characters, keeps the per-Character bars and bridges the combined net at L', () => {
@@ -147,5 +200,8 @@ describe('Wallet across every Character', () => {
     if (large?.kind !== 'waterfall') throw new Error('waterfall');
     expect(large.end.value).toBe(100);
     expect(view.charts?.F?.kind).toBe('waterfall');
+    expect(view.charts?.M).toBeUndefined();
+    expect(view.table?.columns[0]?.key).toBe('character');
+    expect(view.tables?.L?.columns[0]?.key).toBe('group');
   });
 });

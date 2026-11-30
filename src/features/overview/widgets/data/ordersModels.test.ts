@@ -119,9 +119,9 @@ describe('ordersTable', () => {
 
   it('writes vs best from the row gap, signed by which side of the best price it sits, and a dash with no rival price', () => {
     const cell = (key: string) => table.rows.find((r) => r.key === key)!.cells[3];
-    expect(cell('2')).toEqual({ text: '+5%', tone: 'bad' });
-    expect(cell('3')).toEqual({ text: '-10%', tone: 'bad' });
-    expect(cell('1')).toBe('0%');
+    expect(cell('2')).toEqual({ text: '+5.0%', tone: 'bad' });
+    expect(cell('3')).toEqual({ text: '−10.0%', tone: 'bad' });
+    expect(cell('1')).toBe('0.0%');
     expect(cell('5')).toBe('—');
   });
 
@@ -132,7 +132,7 @@ describe('ordersTable', () => {
       station: { bestPrice: 95, beatsMe: false, gapIsk: 5, gapPct: 5 },
     });
     const cell = ordersTable(t, [ahead], NOW, null).rows[0]!.cells[3];
-    expect(cell).toBe('+5%');
+    expect(cell).toBe('+5.0%');
   });
 
   it('counts down to expiry and calls a lapsed order expired', () => {
@@ -203,7 +203,7 @@ describe('ordersCharts', () => {
     expect(ordersCharts(t, [])).toEqual({});
   });
 
-  it('S is a donut of the open orders by undercut state, the open count in the centre', () => {
+  it('S is a donut of the open orders by worst Order Problem, the open count in the centre', () => {
     const unchecked = order({ orderId: 8, competitionUnchecked: true });
     const model = pick(ordersCharts(t, [healthy, undercut, outbid, floor, unchecked]), 'S');
     expect(model?.kind).toBe('donut');
@@ -212,9 +212,11 @@ describe('ordersCharts', () => {
     expect(model.parts.map((p) => [p.key, p.value])).toEqual([
       ['undercut', 1],
       ['outbid', 1],
+      ['belowFloor', 1],
       ['notChecked', 1],
-      ['notUndercut', 2],
+      ['healthy', 1],
     ]);
+    expect(model.parts.reduce((sum, p) => sum + p.value, 0)).toBe(5);
     expect(model.parts.map((p) => p.color)).not.toContain('iskNeg');
   });
 
@@ -232,9 +234,9 @@ describe('ordersCharts', () => {
     expect(model?.kind).toBe('bullet');
     if (model?.kind !== 'bullet') return;
     expect(model.rows.map((r) => [r.key, r.text, r.color])).toEqual([
-      ['6', '+10%', 'warning'],
-      ['3', '-10%', 's1'],
-      ['2', '+5%', 'warning'],
+      ['6', '+10.0%', 'warning'],
+      ['3', '−10.0%', 's1'],
+      ['2', '+5.0%', 'warning'],
       ['1', 'overview.widgets.chart.orders.best', 'accent'],
     ]);
     const nocxium = model.rows[2]!;
@@ -243,7 +245,7 @@ describe('ordersCharts', () => {
     expect(model.rows.every((r) => r.max === model.rows[0]!.max)).toBe(true);
     expect(model.rows[1]!.label).toContain('buyLabel');
     expect(model.note).toContain('moreInTable');
-    expect(model.summary).toContain('Nocxium +5%');
+    expect(model.summary).toContain('Nocxium +5.0%');
   });
 
   it('F splits the orders of every Character by station, one share scale, at two or more', () => {
@@ -258,7 +260,7 @@ describe('ordersCharts', () => {
     expect(model.rows[0]!.parts.find((p) => p.key === 'undercut')!.value).toBe(1);
     expect(model.legend.map((p) => [p.key, p.text])).toEqual([
       ['undercut', '1'],
-      ['notUndercut', '4'],
+      ['healthy', '4'],
     ]);
     expect(model.summary).toContain('Jita IV: 3');
   });

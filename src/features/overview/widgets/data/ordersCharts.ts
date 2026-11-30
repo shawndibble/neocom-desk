@@ -2,13 +2,14 @@ import type { OrderProblem } from '@/engine/market/orderProblems';
 import type { OpenOrderRow } from '@/features/market/openOrdersModel';
 import type {
   BulletChartModel,
-  BulletRow,
   ChartColor,
   ChartModel,
   DonutChartModel,
   StackRowsChartModel,
 } from '../charts/types';
 import type { WidgetSize } from '../kinds';
+import { joinNotes, sizeLadder } from './builderKit';
+import { ratioBullets } from './chartBuilders';
 import { shortStation, signedPercent } from './ordersModels';
 import type { Translate } from '@/lib/translate';
 
@@ -16,29 +17,34 @@ const C = 'overview.widgets.chart.orders';
 const S = 'overview.widgets.chart.ordersStates';
 const BULLET_ROWS = 6;
 const STATION_ROWS = 6;
-const HEADROOM = 0.9;
-const MAX_RATIO = 2;
 
-type Bucket = 'undercut' | 'outbid' | 'notChecked' | 'notUndercut';
+type Bucket =
+  'undercut' | 'outbid' | 'notChecked' | 'belowFloor' | 'expiring' | 'turnIn' | 'healthy';
 
 const BUCKETS: readonly { key: Bucket; color: ChartColor }[] = [
   { key: 'undercut', color: 'warning' },
   { key: 'outbid', color: 's1' },
+  { key: 'belowFloor', color: 's4' },
+  { key: 'expiring', color: 's2' },
+  { key: 'turnIn', color: 's3' },
   { key: 'notChecked', color: 'neutral' },
-  { key: 'notUndercut', color: 'accent' },
+  { key: 'healthy', color: 'accent' },
 ];
 
-const UNDERCUT: ReadonlySet<OrderProblem> = new Set([
-  'undercutStation',
-  'undercutSystem',
-  'undercutRegion',
-]);
+const BY_PROBLEM: Readonly<Record<OrderProblem, Bucket>> = {
+  undercutStation: 'undercut',
+  undercutSystem: 'undercut',
+  undercutRegion: 'undercut',
+  outbid: 'outbid',
+  belowFloor: 'belowFloor',
+  expiringOrStale: 'expiring',
+  turnInPays: 'turnIn',
+  healthy: 'healthy',
+};
 
 function bucketOf(row: OpenOrderRow): Bucket {
-  if (UNDERCUT.has(row.problem)) return 'undercut';
-  if (row.problem === 'outbid') return 'outbid';
   if (row.competitionUnchecked === true && row.problem === 'healthy') return 'notChecked';
-  return 'notUndercut';
+  return BY_PROBLEM[row.problem];
 }
 
 function countBuckets(rows: readonly OpenOrderRow[]): Map<Bucket, number> {
@@ -90,28 +96,22 @@ function bullet(t: Translate, rows: readonly OpenOrderRow[]): BulletChartModel |
     );
   if (ranked.length === 0) return null;
   const shown = ranked.slice(0, BULLET_ROWS);
-  const ratio = (row: (typeof shown)[number]) => row.station.bestPrice / row.price;
-  const max = Math.min(MAX_RATIO, Math.max(1, ...shown.map(ratio))) / HEADROOM;
-  const bulletRows: BulletRow[] = shown.map((row) => ({
-    key: String(row.orderId),
-    label: row.isBuyOrder ? t(`${C}.buyLabel`, { item: row.typeName }) : row.typeName,
-    value: ratio(row),
-    target: 1,
-    max,
-    color: !row.station.beatsMe ? 'accent' : row.isBuyOrder ? 's1' : 'warning',
-    text: gapText(t, row),
-  }));
-  const more = rows.length - shown.length;
+  const bullets = ratioBullets(t, {
+    rows: shown.map((row) => ({
+      key: String(row.orderId),
+      label: row.isBuyOrder ? t(`${C}.buyLabel`, { item: row.typeName }) : row.typeName,
+      value: row.station.bestPrice / row.price,
+      color: !row.station.beatsMe ? 'accent' : row.isBuyOrder ? 's1' : 'warning',
+      text: gapText(t, row),
+    })),
+    listed: rows.length,
+    noteKey: `${C}.bulletNote`,
+  });
   return {
-    kind: 'bullet',
-    rows: bulletRows,
-    note: [
-      t(`${C}.bulletNote`),
-      ...(more > 0 ? [t(`${C}.moreInTable`, { shown: shown.length, count: rows.length })] : []),
-    ].join(' '),
+    ...bullets,
     summary: t(`${C}.bulletSummary`, {
       count: shown.length,
-      rows: bulletRows.map((row) => `${row.label} ${row.text}`).join(', '),
+      rows: bullets.rows.map((row) => `${row.label} ${row.text}`).join(', '),
     }),
   };
 }
@@ -149,10 +149,7 @@ function byStation(t: Translate, rows: readonly OpenOrderRow[]): StackRowsChartM
       text: String(totals.get(b.key)),
       color: b.color,
     })),
-    note: [
-      t(`${C}.stationsNote`),
-      ...(more > 0 ? [t(`${C}.moreStations`, { count: more })] : []),
-    ].join(' '),
+    note: joinNotes(t(`${C}.stationsNote`), more > 0 && t(`${C}.moreStations`, { count: more })),
     summary: t(`${C}.stationsSummary`, {
       count: stations.length,
       stations: stations
@@ -171,6 +168,6 @@ export function ordersCharts(
   const stations = byStation(t, rows);
   return {
     chart: bullet(t, rows) ?? shares,
-    charts: { S: shares, ...(stations ? { F: stations } : {}) },
+    charts: sizeLadder({ S: shares, F: stations }),
   };
 }

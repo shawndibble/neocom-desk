@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  dailyArea,
   hbarsFromRows,
   queueSegments,
   queueStack,
+  ratioBullets,
   severityColor,
   walletArea,
 } from './chartBuilders';
@@ -61,6 +63,52 @@ describe('walletArea', () => {
     expect(model.rangeLabel).toContain('"count":3');
     expect(model.summary).toContain('"from":"3B"');
     expect(model.summary).toContain('"to":"5B"');
+  });
+});
+
+describe('dailyArea', () => {
+  it('takes the tip label, note and summary it is given', () => {
+    const model = dailyArea(
+      t,
+      { days: ['2026-10-10', '2026-10-11'], values: [2, 4] },
+      { format: String, tipLabel: 'Mined', note: 'note', summary: (low, high) => `${low}-${high}` }
+    )!;
+    expect(model.tips?.[1]?.rows).toEqual([{ label: 'Mined', value: '4' }]);
+    expect([model.note, model.summary]).toEqual(['note', '2-4']);
+  });
+});
+
+describe('ratioBullets', () => {
+  const row = (key: string, value: number) => ({
+    key,
+    label: key,
+    value,
+    color: 'accent' as const,
+    text: key,
+  });
+
+  it('puts every row on one scale with the line at 1, capped at twice the line', () => {
+    const model = ratioBullets(t, {
+      rows: [row('a', 0.5), row('b', 1.2)],
+      listed: 2,
+      noteKey: 'note',
+    });
+    expect(model.rows.map((r) => [r.target, r.max])).toEqual([
+      [1, 1.2 / 0.9],
+      [1, 1.2 / 0.9],
+    ]);
+    expect(ratioBullets(t, { rows: [row('c', 9)], listed: 1, noteKey: 'n' }).rows[0]!.max).toBe(
+      2 / 0.9
+    );
+    expect(ratioBullets(t, { rows: [row('d', 0.2)], listed: 1, noteKey: 'n' }).rows[0]!.max).toBe(
+      1 / 0.9
+    );
+    expect(model.note).toBe('note');
+  });
+
+  it('says how many the Table holds when it draws fewer', () => {
+    const model = ratioBullets(t, { rows: [row('a', 1)], listed: 3, noteKey: 'note' });
+    expect(model.note).toBe('note overview.widgets.chart.moreInTable{"shown":1,"count":3}');
   });
 });
 

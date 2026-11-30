@@ -118,10 +118,17 @@ describe('tableOf', () => {
   const base = { rows } as KindView;
   it('prefers the kind own table', () => {
     const table = { columns: [col('only')], rows: [] };
-    expect(tableOf({ ...base, table })).toBe(table);
+    expect(tableOf({ ...base, table }, 'M')).toBe(table);
+  });
+  it('takes the table drawn for the size when the kind has one', () => {
+    const table = { columns: [col('only')], rows: [] };
+    const large = { columns: [col('large')], rows: [] };
+    const view = { ...base, table, tables: { L: large, F: large } };
+    expect(tableOf(view, 'M')).toBe(table);
+    expect(tableOf(view, 'L')).toBe(large);
   });
   it('falls back to the list rows', () => {
-    expect(tableOf(base).rows).toHaveLength(2);
+    expect(tableOf(base, 'S').rows).toHaveLength(2);
   });
 });
 

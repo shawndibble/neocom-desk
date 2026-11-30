@@ -2,7 +2,7 @@ import { alignTrendSeries, isPricedDay, percentChange } from '@/engine/market/pr
 import { planTrendSeries } from '@/engine/market/trendSeries';
 import { getTradeHub } from '@/market/hubs';
 import { formatIskCompact } from '@/lib/isk';
-import { blank, statusOf, UNKNOWN, type Builder } from './builderKit';
+import { blank, joinNotes, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { signedCell } from './cellKit';
 import { marketTrendCharts, trendText } from './marketTrendCharts';
 import type { MarketTrendFeed, MarketTrendSeries } from './marketTrendLoader';
@@ -117,7 +117,7 @@ export const marketTrend: Builder = (feeds, { t, range, trendItems, trendHubs })
       { key: 'd30', label: t(`${W}.col.d30`), align: 'end' as const, priority: 3 },
     ],
     rows,
-    footer: notes.length > 0 ? notes.join(' ') : undefined,
+    footer: joinNotes(...notes) || undefined,
   };
 
   const mover = changes
@@ -144,18 +144,18 @@ export const marketTrend: Builder = (feeds, { t, range, trendItems, trendHubs })
     range
   );
   if (axis.dates.length < 2) return base;
-  const byMove = (d7: number | null) => (d7 === null ? -1 : Math.abs(d7));
+  const byMove = (change: number | null) => (change === null ? -1 : Math.abs(change));
   const charts = marketTrendCharts(t, {
     tiles: changes
-      .map((change, i) => ({ ...change, prices: axis.values[i]! }))
-      .sort((a, b) => byMove(b.d7) - byMove(a.d7))
-      .map(({ item, prices }) => ({
+      .map(({ item }, i) => ({
         key: item.key,
         label: item.label,
-        prices,
+        prices: axis.values[i]!,
         change: percentChange(item.points, range),
         volumes: new Map(item.points.map((p) => [p.date, p.volume])),
-      })),
+      }))
+      .sort((a, b) => byMove(b.change) - byMove(a.change)),
+    lead: mover?.item.key,
     dates: axis.dates,
     days: range,
     notes,

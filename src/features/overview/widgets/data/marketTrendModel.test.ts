@@ -61,9 +61,9 @@ const data = (
 });
 
 describe('trendText', () => {
-  it('signs a change and keeps unknown as a dash', () => {
+  it('signs a change with a real minus and keeps unknown as a dash', () => {
     expect(trendText(0.1234)).toBe('+12.3%');
-    expect(trendText(-0.03)).toBe('-3.0%');
+    expect(trendText(-0.03)).toBe('−3.0%');
     expect(trendText(0)).toBe('0.0%');
     expect(trendText(null)).toBe('—');
   });
@@ -143,7 +143,7 @@ describe('marketTrend builder', () => {
       expect(rowsOf('F')).toHaveLength(6);
     });
 
-    it('stops at 8 tiles on L and 12 on Full when more lines are drawn', () => {
+    it('stops at the six lines the feed reads on L and Full when more are drawn', () => {
       const dates = ['2026-10-01', '2026-10-02'];
       const tiles = Array.from({ length: 14 }, (_, i) => ({
         key: String(i),
@@ -152,12 +152,34 @@ describe('marketTrend builder', () => {
         change: 1,
         volumes: new Map<string, number>(),
       }));
-      const charts = marketTrendCharts(t, { tiles, dates, days: 7, notes: [] });
-      const count = (size: 'L' | 'F') => {
+      const charts = marketTrendCharts(t, { tiles, lead: undefined, dates, days: 7, notes: [] });
+      const count = (size: 'M' | 'L' | 'F') => {
         const chart = charts[size]!;
         return chart.kind === 'spark' ? chart.rows.length : 0;
       };
-      expect([count('L'), count('F')]).toEqual([8, 12]);
+      expect([count('M'), count('L'), count('F')]).toEqual([4, 6, 6]);
+    });
+
+    it('orders the tiles by the change they print, and S keeps the headline mover', () => {
+      const jumpedLately = line(301, 'Jumped lately', [
+        ...Array.from({ length: 24 }, () => 100),
+        ...Array.from({ length: 7 }, (_, d) => 100 + (d + 1) * 5),
+      ]);
+      const fellEarly = line(302, 'Fell early', [
+        ...Array.from({ length: 24 }, (_, d) => 300 - d * 8),
+        ...Array.from({ length: 7 }, () => 108),
+      ]);
+      const both = marketTrend(
+        data([jumpedLately, fellEarly]),
+        ctx(30, { trendItems: [301, 302] })
+      );
+      expect(both.number.unit).toContain('Jumped lately');
+      const tiles = both.charts!.M!;
+      if (tiles.kind !== 'spark') throw new Error('expected sparklines');
+      expect(tiles.rows.map((r) => r.label)).toEqual(['Fell early', 'Jumped lately']);
+      const s = both.charts!.S!;
+      if (s.kind !== 'area') throw new Error('expected an area chart');
+      expect(s.summary).toContain('Jumped lately');
     });
 
     it('labels each tile with its own range and says the tiles do not share a scale', () => {
