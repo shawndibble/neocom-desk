@@ -3,8 +3,10 @@ import { blank, count, statusOf, UNKNOWN, type Builder } from './builderKit';
 import {
   byNotTrainingFirst,
   notTrainingTone,
+  queueCharts,
   queueEndText,
   queueFacts,
+  queueSplit,
   rosterBars,
   rosterCharts,
   skillLabeler,
@@ -26,6 +28,9 @@ export const trainingAcross: Builder = (feeds, { t, now, zone, notTrainingAlert 
     )
     .sort(byNotTrainingFirst);
   const idle = all.filter((facts) => facts.state === 'notTraining');
+  const only = data.characters.length === 1 ? data.characters[0] : undefined;
+  const lone =
+    only && all[0] ? { state: all[0].state, facts: all[0], queue: only.queue ?? [] } : undefined;
   const training = all.filter((facts) => facts.state === 'training');
   const reauth = data.characters.filter((c) => c.needsReauth).length;
   const skillOf = (facts: QueueFacts) =>
@@ -86,8 +91,20 @@ export const trainingAcross: Builder = (feeds, { t, now, zone, notTrainingAlert 
         tone: notTrainingTone(facts, notTrainingAlert),
       })),
     },
-    chart: rosterBars(t, all, now, notTrainingAlert),
-    charts: rosterCharts({ t, now, zone }, all),
+    ...(lone
+      ? lone.state === 'training'
+        ? {
+            chart: queueSplit(t, lone.queue, now, label),
+            charts: queueCharts(
+              { t, now, zone },
+              { ...lone.facts, name: t(`${W}.chart.lanes.queue`) }
+            ),
+          }
+        : {}
+      : {
+          chart: rosterBars(t, all, now, notTrainingAlert),
+          charts: rosterCharts({ t, now, zone }, all),
+        }),
     deadlines:
       soonest === undefined
         ? []

@@ -9,7 +9,7 @@ import { formatCountdown } from '@/lib/duration';
 import type { Translate } from '@/lib/translate';
 import type { ChartModel, RingChartModel } from '../charts/types';
 import type { WidgetSize } from '../kinds';
-import { hbarsFromRows } from './chartBuilders';
+import { hbarsFromRows, queueSegments, queueStack } from './chartBuilders';
 import { entityLanes, type FrameClock } from './timelineFrame';
 
 const W = 'overview.widgets.training';
@@ -20,6 +20,25 @@ export function skillLabeler(t: Translate, catalog: Pick<SkillCatalog, 'bySkillT
   const nameOf = (skillId: number) => catalog.bySkillTypeID.get(skillId)?.name ?? `#${skillId}`;
   return (entry: Pick<SkillQueueEntry, 'skill_id' | 'finished_level'>) =>
     t(`${W}.skillLevel`, { name: nameOf(entry.skill_id), level: entry.finished_level });
+}
+
+export function queueSplit(
+  t: Translate,
+  queue: readonly SkillQueueEntry[],
+  now: number,
+  label: (entry: SkillQueueEntry) => string
+): ChartModel | undefined {
+  return (
+    queueStack(
+      t,
+      queueSegments(sortQueueEntries(queue), now).map(({ entry, seconds }) => ({
+        key: `${entry.skill_id}:${entry.queue_position}`,
+        label: label(entry),
+        seconds,
+      })),
+      (seconds) => formatCountdown(seconds)
+    ) ?? undefined
+  );
 }
 
 export type QueueState = 'notTraining' | 'training' | 'unknown';

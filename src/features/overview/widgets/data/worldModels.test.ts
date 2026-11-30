@@ -863,6 +863,19 @@ describe('industry job slots', () => {
     expect(view.charts).toBeUndefined();
   });
 
+  it('with one Character on All characters shows its jobs, not a one-row slot view', () => {
+    const base = feeds();
+    const data = base.industry!.data!;
+    const view = buildView(
+      'industry',
+      { industry: ok({ ...data, slots: data.slots!.slice(0, 1) }) },
+      ctx({ scopeAll: true })
+    );
+    expect(view.table!.columns[0]!.key).toBe('job');
+    expect(view.chart!.kind).toBe('gantt');
+    expect(view.charts).toBeUndefined();
+  });
+
   it('keeps one chart at every size for the header Character', () => {
     expect(buildView('industry', feeds(), ctx()).charts).toBeUndefined();
   });

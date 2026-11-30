@@ -442,6 +442,21 @@ describe('training on All characters', () => {
     expect(view.deadlines.map((d) => d.at)).toEqual([NOW + 3 * HOUR_MS]);
   });
 
+  it('with one Character draws that Character’s own queue charts, not a one-lane roster', () => {
+    const base = feeds();
+    const data = base.trainingAll!.data!;
+    const view = buildView(
+      'training',
+      { trainingAll: ok({ ...data, characters: data.characters.slice(0, 1) }) as never },
+      allCtx()
+    );
+    expect(view.chart?.kind).toBe('stack');
+    expect(view.charts?.S).toMatchObject({ kind: 'ring', fraction: 0.4 });
+    const lane = view.charts?.L;
+    if (lane?.kind !== 'timeline') throw new Error('expected a timeline');
+    expect(lane.lanes.map((l) => l.label)).toEqual(['overview.widgets.training.chart.lanes.queue']);
+  });
+
   it('counts every Character training when none is idle', () => {
     const base = feeds();
     const data = base.trainingAll!.data!;

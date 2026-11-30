@@ -169,7 +169,7 @@ export const industry: Builder = (feeds, { t, now, zone, activeCharacterId, scop
           }),
         ]
       : undefined;
-  const slotView = everyone && slotRows.length > 0;
+  const slotView = everyone && slotRows.length > 1;
   const summary = summarizeJobs(jobs, now);
   const running = sortJobsBySoonest(jobs.filter((job) => !isJobDone(job, now)));
   const facts = jobFacts(data, jobs, t, now);
