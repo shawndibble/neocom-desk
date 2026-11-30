@@ -89,7 +89,6 @@ describe('pageVideosFor', () => {
     ['/communities/', ['communities']],
     ['/market', ['nearestSeller']],
     ['/market/browser', ['nearestSeller']],
-    ['/market/appraisal', ['pasteAnything']],
     ['/contacts/standings', ['npcStandings']],
     ['/clones', ['fastestClone']],
   ])('links %s to %j', (path, chapters) => {
@@ -98,6 +97,7 @@ describe('pageVideosFor', () => {
 
   it.each([
     '/market/orders',
+    '/market/appraisal',
     '/ships/tree',
     '/skills/trained',
     '/assets',
