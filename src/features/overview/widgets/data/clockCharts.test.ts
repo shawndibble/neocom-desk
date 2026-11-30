@@ -32,6 +32,12 @@ describe('clockRing', () => {
     });
     expect(ring.fraction).toBeCloseTo(0.25);
     expect(ring.lines[1]).toBe('widgetCharts.common.clockRing.elapsed');
+    expect(ring.time).toEqual({
+      atMs: NOW + 3 * DAY_MS,
+      startMs: NOW - DAY_MS,
+      subject: 'Efa',
+      kind: 'Job',
+    });
   });
 });
 

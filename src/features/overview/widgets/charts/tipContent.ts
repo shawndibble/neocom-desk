@@ -1,6 +1,8 @@
 import type { PlacedSpan } from '@/engine/timeline';
 import { spanProgress } from '@/engine/timeline';
 import { shownSecurity } from '@/engine/securityStatus';
+import { dayStart } from '@/engine/localDay';
+import { KIND_LABEL } from '@/features/character/calendarKindLabels';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { formatCountdown } from '@/lib/duration';
 import { fixed1 } from '@/lib/fixedFormat';
@@ -8,10 +10,13 @@ import { formatCount } from '@/lib/formatCount';
 import { formatDateWithYear } from '@/lib/formatDateTick';
 import { formatIskCompact, formatIskCompactSigned } from '@/lib/isk';
 import { formatLocalDate } from '@/lib/localDate';
+import { shareText, signTone } from '@/lib/share';
 import { formatFullTimestamp, formatTimeOfDay, formatWeekday } from '@/lib/timestamp';
 import type { Translate } from '@/lib/translate';
-import { shareText } from '../data/cellKit';
+import { toneColor } from './palette';
+import { weekdayOf } from './punchcardGeometry';
 import type {
+  AgendaRow,
   CalendarHeatmapChartModel,
   ChartTip,
   ChartTipRow,
@@ -19,16 +24,19 @@ import type {
   PunchcardChartModel,
   RingChartModel,
   RouteChartModel,
-  TreemapTile,
+  StackRow,
   WaterfallChartModel,
 } from './types';
 
 export type TipZone = 'UTC' | undefined;
 
-const seconds = (ms: number) => ms / 1000;
+export interface TipContext {
+  t: Translate;
+  zone: TipZone;
+  now: number;
+}
 
-const toneOf = (value: number): 'good' | 'bad' | undefined =>
-  value > 0 ? 'good' : value < 0 ? 'bad' : undefined;
+const seconds = (ms: number) => ms / 1000;
 
 const localIsUtc = (date: Date, localZone: string | undefined) =>
   localZone === 'UTC' || (localZone === undefined && date.getTimezoneOffset() === 0);
@@ -112,13 +120,14 @@ export function timelineTip(
   nowMs: number,
   t: Translate
 ): ChartTip {
-  const bar = mark.startMs !== undefined && mark.startMs < mark.atMs;
+  const start = mark.startMs;
+  const bar = start !== undefined && start < mark.atMs;
   return {
     title: mark.label,
     caption: [place.lane, ...place.notes].filter(Boolean).join(' · '),
     swatch: place.swatch,
-    when: bar ? { fromMs: mark.startMs, atMs: mark.atMs } : { atMs: mark.atMs },
-    rows: bar ? barRows(mark.startMs!, mark.atMs, nowMs, t) : momentRows(mark.atMs, nowMs, t),
+    when: bar ? { fromMs: start, atMs: mark.atMs } : { atMs: mark.atMs },
+    rows: bar ? barRows(start, mark.atMs, nowMs, t) : momentRows(mark.atMs, nowMs, t),
   };
 }
 
@@ -137,20 +146,53 @@ export function spanTip(
   };
 }
 
-export function treemapTip(
-  tile: TreemapTile,
-  total: number,
+export function partTip(
+  part: { label: string; value: number; text?: string },
+  whole: number,
   swatch: string,
   t: Translate
 ): ChartTip {
   return {
-    title: tile.label,
+    title: part.label,
     swatch,
     rows: [
-      { label: t('widgetCharts.common.tip.value'), value: tile.text },
-      { label: t('widgetCharts.common.tip.share'), value: shareText(tile.value, total) },
+      { label: t('widgetCharts.common.tip.value'), value: part.text ?? formatCount(part.value) },
+      { label: t('widgetCharts.common.tip.share'), value: shareText(part.value, whole) },
     ],
   };
+}
+
+export function stackRowTip(
+  row: StackRow,
+  legend: readonly { key: string; label: string }[],
+  t: Translate
+): ChartTip {
+  const total = row.parts.reduce((sum, part) => sum + Math.max(0, part.value), 0);
+  return {
+    title: row.label,
+    rows: [
+      ...(row.text ? [{ label: t('widgetCharts.common.tip.total'), value: row.text }] : []),
+      ...row.parts
+        .filter((part) => part.value > 0)
+        .map((part) => ({
+          label: legend.find((entry) => entry.key === part.key)?.label ?? part.key,
+          value: shareText(part.value, total),
+        })),
+    ],
+  };
+}
+
+export function agendaTip(row: AgendaRow, nowMs: number, t: Translate): ChartTip {
+  const place = { lane: t(KIND_LABEL[row.clock]), notes: [], swatch: toneColor(row.clock) };
+  if (row.atMs === undefined) {
+    return {
+      title: row.label,
+      caption: place.lane,
+      swatch: place.swatch,
+      rows: [{ label: t('widgetCharts.common.tip.when'), value: row.when }],
+    };
+  }
+  return timelineTip({ label: row.label, atMs: row.atMs, startMs: row.startMs }, place, nowMs, t);
 }
 
 export function calendarTip(
@@ -167,52 +209,35 @@ export function calendarTip(
         ? {
             label: t('widgetCharts.common.tip.net'),
             value: formatIskCompactSigned(day.value),
-            tone: toneOf(day.value),
+            tone: signTone(day.value),
           }
         : { label: t('widgetCharts.common.tip.total'), value: formatCount(day.value) },
     ],
   };
 }
 
-const startOfUtcWeek = (nowMs: number) => {
-  const day = Math.floor(nowMs / DAY_MS) * DAY_MS;
-  return day - ((new Date(day).getUTCDay() + 6) % 7) * DAY_MS;
-};
-
-function slotText(fromMs: number, timeZone: string | undefined, t: Translate): string {
-  const from = new Date(fromMs);
-  return t('widgetCharts.common.tip.slot', {
-    day: formatWeekday(from, timeZone),
-    from: formatTimeOfDay(from, timeZone),
-    to: formatTimeOfDay(new Date(fromMs + HOUR_MS), timeZone),
-  });
-}
+const startOfUtcWeek = (nowMs: number) => dayStart(nowMs, 'UTC') - weekdayOf(nowMs) * DAY_MS;
 
 export function punchcardTip(
   values: PunchcardChartModel['values'],
   row: number,
   hour: number,
-  timeZone: TipZone,
   nowMs: number,
-  t: Translate,
-  localZone?: string
+  t: Translate
 ): ChartTip {
   const count = values[row]?.[hour] ?? 0;
   const week = values.flat().reduce((sum, v) => sum + v, 0);
-  const slotMs = startOfUtcWeek(nowMs) + row * DAY_MS + hour * HOUR_MS;
-  const eve = t('widgetCharts.common.tip.eve', { time: slotText(slotMs, 'UTC', t) });
-  const local = t('widgetCharts.common.tip.local', { time: slotText(slotMs, localZone, t) });
-  const other: ChartTipRow[] = localIsUtc(new Date(slotMs), localZone)
-    ? []
-    : [
-        timeZone === 'UTC'
-          ? { label: t('widgetCharts.common.tip.localTime'), value: local }
-          : { label: t('widgetCharts.common.tip.eveTime'), value: eve },
-      ];
+  const fromMs = startOfUtcWeek(nowMs) + row * DAY_MS + hour * HOUR_MS;
+  const from = new Date(fromMs);
+  const slot = t('widgetCharts.common.tip.slot', {
+    day: formatWeekday(from, 'UTC'),
+    from: formatTimeOfDay(from, 'UTC'),
+    to: formatTimeOfDay(new Date(fromMs + HOUR_MS), 'UTC'),
+  });
   return {
-    title: timeZone === 'UTC' || other.length === 0 ? eve : local,
+    title: t('widgetCharts.common.tip.eve', { time: slot }),
+    when: { fromMs, atMs: fromMs + HOUR_MS },
     rows: [
-      ...other,
       { label: t('widgetCharts.common.tip.count'), value: formatCount(count) },
       { label: t('widgetCharts.common.tip.shareOfWeek'), value: shareText(count, week) },
     ],
@@ -240,7 +265,7 @@ export function waterfallTips(model: WaterfallChartModel, t: Translate): ChartTi
   const steps = model.steps.map((step, i) => ({
     title: step.label,
     rows: [
-      { label: t('widgetCharts.common.tip.change'), value: step.text, tone: toneOf(step.delta) },
+      { label: t('widgetCharts.common.tip.change'), value: step.text, tone: signTone(step.delta) },
       { label: t('widgetCharts.common.tip.runningTotal'), value: total(running[i]!) },
     ],
   }));
@@ -255,7 +280,7 @@ export function waterfallTips(model: WaterfallChartModel, t: Translate): ChartTi
     endRows.push({
       label: t('widgetCharts.common.tip.vsStart'),
       value: formatIskCompactSigned(change),
-      tone: toneOf(change),
+      tone: signTone(change),
     });
   }
   return [...start, ...steps, { title: model.end.label, rows: endRows }];
@@ -287,18 +312,52 @@ export function routeTips(model: RouteChartModel, t: Translate): ChartTip[] {
   }));
 }
 
-export function ringTip(model: RingChartModel, swatch: string, t: Translate): ChartTip {
-  const [first = model.centre, ...rest] = model.lines;
+function leftRows(atMs: number, nowMs: number, t: Translate): ChartTipRow[] {
+  return atMs > nowMs
+    ? [{ label: t('widgetCharts.common.tip.remaining'), value: countdown(atMs - nowMs) }]
+    : [
+        {
+          label: t('widgetCharts.common.tip.ended'),
+          value: t('widgetCharts.common.tip.ago', { time: countdown(nowMs - atMs) }),
+        },
+      ];
+}
+
+export function ringTip(
+  model: RingChartModel,
+  swatch: string,
+  nowMs: number,
+  t: Translate
+): ChartTip {
+  const progress = {
+    label: t('widgetCharts.common.tip.progress'),
+    value: `${Math.floor(model.fraction * 100)}%`,
+  };
+  const { time } = model;
+  if (!time) {
+    const [first = model.centre, ...rest] = model.lines;
+    return {
+      title: first,
+      swatch,
+      rows: [progress],
+      ...(rest.length > 0 && { footer: rest.join(' · ') }),
+    };
+  }
+  const start = time.startMs;
+  const ranged = start !== undefined && start < time.atMs;
   return {
-    title: first,
+    title: time.subject,
+    caption: time.kind,
     swatch,
+    when: ranged ? { fromMs: start, atMs: time.atMs } : { atMs: time.atMs },
     rows: [
-      {
-        label: t('widgetCharts.common.tip.progress'),
-        value: `${Math.round(model.fraction * 100)}%`,
-      },
+      progress,
+      ...(ranged
+        ? [{ label: t('widgetCharts.common.tip.duration'), value: countdown(time.atMs - start) }]
+        : []),
+      ...leftRows(time.atMs, nowMs, t),
     ],
-    ...(rest.length > 0 && { footer: rest.join(' · ') }),
+    ...(model.note && { footer: model.note }),
   };
 }
 
@@ -313,6 +372,6 @@ export function richRowTip(
     ...(caption && { caption }),
     rows: [row.text, ...(row.cells ?? [])]
       .filter((value) => value !== '')
-      .map((value) => ({ label: '', value })),
+      .map((value) => ({ value })),
   };
 }

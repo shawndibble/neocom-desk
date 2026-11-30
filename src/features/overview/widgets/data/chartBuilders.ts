@@ -12,6 +12,7 @@ import type {
 import { sharesOfMax } from '../charts/geometry';
 import { joinNotes } from './builderKit';
 import { dayTitle } from './chartTips';
+import { signTone } from '@/lib/share';
 import type { Translate } from '@/lib/translate';
 
 const K = 'widgetCharts.common';
@@ -90,7 +91,7 @@ function changeRow(t: Translate, delta: number, format: (value: number) => strin
   return {
     label: t(`${K}.tip.vsPrevious`),
     value: `${delta < 0 ? '−' : '+'}${format(Math.abs(delta))}`,
-    ...(delta !== 0 && { tone: delta > 0 ? ('good' as const) : ('bad' as const) }),
+    tone: signTone(delta),
   };
 }
 

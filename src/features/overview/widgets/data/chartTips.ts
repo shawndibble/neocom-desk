@@ -31,7 +31,3 @@ export function rollingTips(
 export function dayTitle(isoDay: string): string {
   return formatDateOnly(new Date(`${isoDay}T00:00:00Z`), 'UTC');
 }
-
-export function signTone(value: number): 'good' | 'bad' | undefined {
-  return value > 0 ? 'good' : value < 0 ? 'bad' : undefined;
-}

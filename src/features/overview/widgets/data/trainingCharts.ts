@@ -7,6 +7,7 @@ import type { SkillCatalog } from '@/features/skills/skillMap';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { countdownLead, formatCountdown } from '@/lib/duration';
 import type { Translate } from '@/lib/translate';
+import { KIND_LABEL } from '@/features/character/calendarKindLabels';
 import type { ChartModel, RingChartModel } from '../charts/types';
 import type { WidgetSize } from '../kinds';
 import { joinNotes, sizeLadder } from './builderKit';
@@ -117,6 +118,12 @@ function levelRing(t: Translate, facts: QueueFacts, now: number): RingChartModel
     color: 'skillTraining',
     centre: countdownLead((facts.activeFinish - now) / 1000),
     lines: [span.label, t(`${C}.ring.done`)],
+    time: {
+      subject: span.label,
+      kind: t(KIND_LABEL.skillTraining),
+      atMs: facts.activeFinish,
+      startMs: span.startMs,
+    },
     summary: t(`${C}.ring.summary`, { skill: span.label, percent: Math.floor(fraction * 100) }),
   };
 }

@@ -21,7 +21,7 @@ import { besideTable } from '../tableModel';
 import { DAY_MS } from '@/lib/age';
 import { formatNumber } from '@/lib/numberLocale';
 import { flowBars, flowRowsTable } from './moneyModels';
-import { shareText } from './cellKit';
+import { shareText } from '@/lib/share';
 import { signedCell } from './cellKit';
 import type { KindView, TableCell, TableModel, TableRowModel } from './types';
 

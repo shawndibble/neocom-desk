@@ -1,6 +1,6 @@
 import { packLanes, spanProgress, type TimelineSpan, type TimeWindow } from '@/engine/timeline';
 import { countdownLead } from '@/lib/duration';
-import type { ChartTone, RingChartModel, TimelineChartModel } from '../charts/types';
+import type { ChartTone, RingChartModel, RingTime, TimelineChartModel } from '../charts/types';
 import {
   laneMore,
   marksAhead,
@@ -14,25 +14,22 @@ import {
 const R = 'widgetCharts.common.clockRing';
 const MAX_LANE_ROWS = 3;
 
-export interface RingClock {
-  atMs: number;
-  startMs?: number;
-  subject: string;
-  kind: string;
+export interface RingClock extends RingTime {
   color: ChartTone;
 }
 
-export function clockRing({ t, now }: FrameClock, clock: RingClock): RingChartModel {
-  const progress = spanProgress({ atMs: clock.atMs, startMs: clock.startMs }, now);
+export function clockRing({ t, now }: FrameClock, { color, ...time }: RingClock): RingChartModel {
+  const progress = spanProgress({ atMs: time.atMs, startMs: time.startMs }, now);
   return {
     kind: 'ring',
     fraction: progress.fraction,
-    color: clock.color,
-    centre: countdownLead((clock.atMs - now) / 1000),
-    lines: [clock.kind, t(`${R}.${progress.basis}`)],
+    color,
+    centre: countdownLead((time.atMs - now) / 1000),
+    lines: [time.kind, t(`${R}.${progress.basis}`)],
+    time,
     summary: t(`${R}.summary.${progress.basis}`, {
-      subject: clock.subject,
-      kind: clock.kind,
+      subject: time.subject,
+      kind: time.kind,
       percent: Math.floor(progress.fraction * 100),
     }),
   };

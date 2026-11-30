@@ -72,10 +72,16 @@ function ring({ t, now, chunks }: ChunkChartInput): RingChartModel | undefined {
   if (!shown) return undefined;
   const { chunk, belt } = shown;
   const { chunkArrivalMs, extractionStartMs } = chunk.source;
-  const progress = minable
-    ? spanProgress({ atMs: belt.expiresMs, startMs: chunkArrivalMs }, now)
-    : spanProgress({ atMs: chunkArrivalMs, startMs: extractionStartMs }, now);
+  const span = minable
+    ? { atMs: belt.expiresMs, startMs: chunkArrivalMs }
+    : { atMs: chunkArrivalMs, startMs: extractionStartMs };
+  const progress = spanProgress(span, now);
   const basis = minable ? 'minable' : progress.basis;
+  const stage = minable
+    ? 'minable'
+    : startOf(chunk.source) === undefined
+      ? 'arrives'
+      : 'extracting';
   const left = (deadlineOf(shown) - now) / 1000;
   return {
     kind: 'ring',
@@ -83,6 +89,12 @@ function ring({ t, now, chunks }: ChunkChartInput): RingChartModel | undefined {
     color: 'moonChunk',
     centre: countdownLead(left),
     lines: [named(chunk), t(`${M}.ring.${basis}`)],
+    time: {
+      subject: named(chunk),
+      kind: t(`${M}.timeline.${stage}`),
+      atMs: span.atMs,
+      ...(span.startMs !== undefined && { startMs: span.startMs }),
+    },
     summary: t(`${M}.ring.summary.${basis}`, {
       name: named(chunk),
       when: formatCountdown(left),

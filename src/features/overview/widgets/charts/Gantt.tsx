@@ -1,6 +1,4 @@
-import { useTranslation } from 'react-i18next';
 import { ganttBar, ganttNowPercent } from './geometry';
-import { MarkTip } from './MarkTip';
 import { useMarkTip } from './useMarkTip';
 import { CHART_COLOR } from './palette';
 import { spanTip } from './tipContent';
@@ -8,8 +6,7 @@ import type { GanttChartModel } from './types';
 
 export function Gantt({ model, maxRows }: { model: GanttChartModel; maxRows: number }) {
   const now = ganttNowPercent(model.axis);
-  const { t } = useTranslation();
-  const { active, bind, close } = useMarkTip();
+  const { bind, tip } = useMarkTip();
   return (
     <div aria-hidden="true" className="grid gap-1.5 text-xs">
       {model.rows.slice(0, maxRows).map((row) => {
@@ -17,8 +14,8 @@ export function Gantt({ model, maxRows }: { model: GanttChartModel; maxRows: num
         return (
           <div
             key={row.key}
-            {...bind(row.key)}
-            className="relative grid grid-cols-[minmax(0,5rem)_1fr_4.5rem] items-center gap-2"
+            {...bind(row.key, ({ t }) => spanTip(row, CHART_COLOR[row.color], model.axis.now, t))}
+            className="grid grid-cols-[minmax(0,5rem)_1fr_4.5rem] items-center gap-2"
           >
             <span className="truncate text-text-dim">{row.label}</span>
             <span className="relative block h-2.5 rounded-[1px] bg-panel-2">
@@ -48,12 +45,6 @@ export function Gantt({ model, maxRows }: { model: GanttChartModel; maxRows: num
               />
             </span>
             <span className="text-right tabular-nums">{row.text}</span>
-            {active === row.key && (
-              <MarkTip
-                tip={spanTip(row, CHART_COLOR[row.color], model.axis.now, t)}
-                onClose={close}
-              />
-            )}
           </div>
         );
       })}
@@ -71,6 +62,7 @@ export function Gantt({ model, maxRows }: { model: GanttChartModel; maxRows: num
         </span>
         <span />
       </div>
+      {tip}
     </div>
   );
 }

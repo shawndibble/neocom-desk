@@ -55,6 +55,7 @@ function ring({ t, now }: DenChartInput, clocks: readonly PlacedClock[]): RingCh
     color: 'mercenaryDen',
     centre: countdownLead((next.atMs - now) / 1000),
     lines: [next.planet, t(`${D}.ring.day`)],
+    time: { subject: next.planet, kind: next.event, atMs: next.atMs },
     summary: t(`${D}.ring.summary`, {
       planet: next.planet,
       event: next.event,

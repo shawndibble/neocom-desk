@@ -5,7 +5,8 @@ import type { AreaChartModel, ChartModel, TreemapChartModel, TreemapTile } from 
 import type { WidgetSize } from '../kinds';
 import { formatCompactNumber } from '@/lib/compactNumber';
 import { foldTail, joinNotes, sizeLadder, UNKNOWN } from './builderKit';
-import { shareCell, shareText } from './cellKit';
+import { shareText } from '@/lib/share';
+import { shareCell } from './cellKit';
 import { dailyArea, hbarsFromRows } from './chartBuilders';
 import type { TableCell, TableColumn, TableModel } from './types';
 

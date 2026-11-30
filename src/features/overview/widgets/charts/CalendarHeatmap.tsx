@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react';
-import { useTranslation } from 'react-i18next';
 import {
   calendarLayout,
   calendarScale,
@@ -10,7 +9,6 @@ import {
   CALENDAR_ROWS,
   scaleFor,
 } from './calendarGeometry';
-import { MarkTip } from './MarkTip';
 import { useMarkTip } from './useMarkTip';
 import { CHART_COLOR, toneColor } from './palette';
 import { calendarTip } from './tipContent';
@@ -50,8 +48,7 @@ export function CalendarHeatmap({ model }: { model: CalendarHeatmapChartModel })
     model.days.map((day) => day.value),
     diverging
   );
-  const { t } = useTranslation();
-  const { active, bind, close } = useMarkTip();
+  const { bind, tip } = useMarkTip();
   const tone = model.scale.kind === 'single' ? toneColor(model.scale.color) : CHART_COLOR.neutral;
   const fill = (value: number) => {
     if (!diverging) return tone;
@@ -96,13 +93,11 @@ export function CalendarHeatmap({ model }: { model: CalendarHeatmapChartModel })
           return (
             <i
               key={cell.key}
-              {...bind(cell.key)}
+              {...bind(cell.key, ({ t }) => calendarTip({ ...cell, value }, model.scale, t))}
               data-step={step}
               data-sign={loss ? 'neg' : undefined}
               className={
-                step === 0
-                  ? 'relative block rounded-[0.125rem] bg-line'
-                  : 'relative block rounded-[0.125rem]'
+                step === 0 ? 'block rounded-[0.125rem] bg-line' : 'block rounded-[0.125rem]'
               }
               style={
                 step === 0
@@ -113,11 +108,7 @@ export function CalendarHeatmap({ model }: { model: CalendarHeatmapChartModel })
                       backgroundImage: loss ? LOSS_MARK : undefined,
                     }
               }
-            >
-              {active === cell.key && (
-                <MarkTip tip={calendarTip({ ...cell, value }, model.scale, t)} onClose={close} />
-              )}
-            </i>
+            />
           );
         })}
       </div>
@@ -140,6 +131,7 @@ export function CalendarHeatmap({ model }: { model: CalendarHeatmapChartModel })
           </>
         )}
       </span>
+      {tip}
     </div>
   );
 }

@@ -1,12 +1,9 @@
-import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { PlacedSpan } from '@/engine/timeline';
 import { clamp } from '@/engine/math';
 import { cx } from '@/lib/cx';
 import { useElementWidth } from '@/lib/useElementWidth';
 import { axisPercent, ganttBar, ganttNowPercent } from './geometry';
-import { MarkTip } from './MarkTip';
-import { useMarkTip } from './useMarkTip';
+import { useMarkTip, type MarkTipBind } from './useMarkTip';
 import { toneColor } from './palette';
 import { barNameShows, labelledTicks, timelineStacks } from './timelineGeometry';
 import { timelineTip } from './tipContent';
@@ -28,8 +25,6 @@ const rowsOf = (model: TimelineChartModel): Row[] =>
     { track: lane, label: lane.label, lane: lane.label },
     ...(lane.tracks ?? []).map((track) => ({ track, label: null, lane: lane.label })),
   ]);
-
-type TipBind = ReturnType<ReturnType<typeof useMarkTip>['bind']>;
 
 const trackNotes = (track: TimelineTrackModel) =>
   (['detail', 'more'] as const).flatMap((key) => {
@@ -71,7 +66,6 @@ function Mark({
   offset,
   plotPx,
   tipBind,
-  tip,
 }: {
   mark: PlacedSpan;
   color: ChartTone;
@@ -79,8 +73,7 @@ function Mark({
   labelled: boolean;
   offset: number;
   plotPx: number;
-  tipBind: TipBind;
-  tip: ReactNode;
+  tipBind: MarkTipBind;
 }) {
   const top = `${(mark.row + offset) * ROW_REM}rem`;
   if (mark.startMs !== undefined) {
@@ -103,7 +96,6 @@ function Mark({
         }}
       >
         {named && <span className="block truncate">{mark.label}</span>}
-        {tip}
       </i>
     );
   }
@@ -130,7 +122,6 @@ function Mark({
           {mark.label}
         </span>
       )}
-      {tip}
     </span>
   );
 }
@@ -152,8 +143,7 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
   const rows = rowsOf(model);
   const [ref, widthPx] = useElementWidth();
   const [plotRef, plotPx] = useElementWidth<HTMLSpanElement>();
-  const { t } = useTranslation();
-  const { active, bind, close } = useMarkTip();
+  const { bind, tip } = useMarkTip();
   const stacked = timelineStacks(widthPx);
   const grouped = model.lanes.some(
     (lane) =>
@@ -257,15 +247,7 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
                     labelled={labelled.has(mark.key)}
                     offset={offset}
                     plotPx={plotPx}
-                    tipBind={bind(id)}
-                    tip={
-                      active === id && (
-                        <MarkTip
-                          tip={timelineTip(mark, place, model.axis.now, t)}
-                          onClose={close}
-                        />
-                      )
-                    }
+                    tipBind={bind(id, ({ t }) => timelineTip(mark, place, model.axis.now, t))}
                   />
                 );
               })}
@@ -295,6 +277,7 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
       {stacked && model.moreLanes && (
         <span className="truncate pt-1 text-[0.6875rem] text-text-dim">{model.moreLanes}</span>
       )}
+      {tip}
     </div>
   );
 }

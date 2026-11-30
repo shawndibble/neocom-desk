@@ -42,6 +42,12 @@ describe('Moon extractions at Small', () => {
     expect(ring.centre).toBe('1d');
     expect(ring.color).toBe('moonChunk');
     expect(ring.lines).toEqual(['Tatara', 'widgetCharts.moonChunks.ring.elapsed']);
+    expect(ring.time).toEqual({
+      subject: 'Tatara',
+      kind: 'widgetCharts.moonChunks.timeline.extracting',
+      atMs: NOW + DAY_MS,
+      startMs: NOW - 3 * DAY_MS,
+    });
   });
 
   it('fills over the last 24 hours when the extraction start is not known', () => {
@@ -58,6 +64,11 @@ describe('Moon extractions at Small', () => {
     expect(ring.fraction).toBeCloseTo(20 / 27);
     expect(ring.centre).toBe('7h');
     expect(ring.lines).toEqual(['Athanor', 'widgetCharts.moonChunks.ring.minable']);
+    expect(ring.time).toMatchObject({
+      subject: 'Athanor',
+      kind: 'widgetCharts.moonChunks.timeline.minable',
+      startMs: NOW - 20 * HOUR_MS,
+    });
   });
 
   it('counts a Ready chunk’s window to its belt’s default expiry, not to its auto-fracture', () => {

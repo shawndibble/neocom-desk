@@ -6,7 +6,8 @@ import type { AreaChartModel, ChartModel, SparkChartModel, SparkRow } from '../c
 import type { WidgetSize } from '../kinds';
 import type { Translate } from '@/lib/translate';
 import { joinNotes, UNKNOWN } from './builderKit';
-import { dayTitle, signTone } from './chartTips';
+import { signTone } from '@/lib/share';
+import { dayTitle } from './chartTips';
 
 const C = 'widgetCharts.common.marketTrend';
 export const TILES: Record<Exclude<WidgetSize, 'S'>, number> = {

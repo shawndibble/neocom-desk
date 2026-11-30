@@ -1,8 +1,7 @@
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
-import { ChartTooltipShell } from '@/components/ui/ChartTooltipShell';
 import { PointTooltip } from '@/components/ui/PointTooltip';
 import { cx } from '@/lib/cx';
-import { ChartTipBody } from './ChartTipBody';
+import { ChartTipCard } from './ChartTipBody';
 import { useTipDismiss } from './useMarkTip';
 import type { ChartTip } from './types';
 
@@ -100,11 +99,7 @@ export function ChartHover({
           />
         }
       >
-        {tip && (
-          <ChartTooltipShell>
-            <ChartTipBody tip={tip} />
-          </ChartTooltipShell>
-        )}
+        {tip && <ChartTipCard tip={tip} />}
       </PointTooltip>
     </div>
   );

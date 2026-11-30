@@ -41,7 +41,7 @@ import {
   sizeLadder,
   type Builder,
 } from './builderKit';
-import { shareText } from './cellKit';
+import { shareText } from '@/lib/share';
 import { hbarsFromRows, walletArea } from './chartBuilders';
 import { walletFlow } from './kindModels';
 import {

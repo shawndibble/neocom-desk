@@ -67,6 +67,23 @@ describe('agendaByDay', () => {
     ]);
     expect(agenda.summary).toBe('summary');
   });
+
+  it('carries each clock time onto its row for the tooltip, but not an untimed one', () => {
+    const agenda = agendaByDay(
+      clock,
+      [
+        { atMs: NOW + HOUR_MS, startMs: NOW - HOUR_MS, row: row('ranged') },
+        { atMs: NOW, untimed: true, row: row('untimed') },
+      ],
+      'summary'
+    );
+    const rows = agenda.days.flatMap((day) => day.rows);
+    expect(rows.find((r) => r.key === 'ranged')).toMatchObject({
+      atMs: NOW + HOUR_MS,
+      startMs: NOW - HOUR_MS,
+    });
+    expect(rows.find((r) => r.key === 'untimed')?.atMs).toBeUndefined();
+  });
 });
 
 describe('timelineWindow', () => {

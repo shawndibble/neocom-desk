@@ -19,7 +19,7 @@ export type ChartColor =
 export type ChartTone = ChartColor | CharacterBoardItemKind;
 
 export interface ChartTipRow {
-  label: string;
+  label?: string;
   value: string;
   tone?: 'good' | 'bad';
   sub?: string;
@@ -117,6 +117,7 @@ export interface DonutPart {
   key: string;
   label: string;
   value: number;
+  text?: string;
   color: ChartTone;
 }
 
@@ -223,12 +224,20 @@ export interface LinesChartModel extends ChartBase {
   tips?: ChartTip[];
 }
 
+export interface RingTime {
+  subject: string;
+  kind: string;
+  atMs: number;
+  startMs?: number;
+}
+
 export interface RingChartModel extends ChartBase {
   kind: 'ring';
   fraction: number;
   color: ChartTone;
   centre: string;
   lines: string[];
+  time?: RingTime;
 }
 
 export interface AgendaRow {
@@ -237,6 +246,8 @@ export interface AgendaRow {
   when: string;
   clock: CharacterBoardItemKind;
   tone: DeadlineSeverity;
+  atMs?: number;
+  startMs?: number;
 }
 
 export interface AgendaChartModel extends ChartBase {

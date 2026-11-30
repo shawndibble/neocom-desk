@@ -35,7 +35,15 @@ export function layerDonut(
     kind: 'donut',
     parts: parts.flatMap((part, i) =>
       percents[i]! > 0
-        ? [{ key: part.key, label: part.label, value: percents[i]!, color: part.color }]
+        ? [
+            {
+              key: part.key,
+              label: part.label,
+              value: percents[i]!,
+              text: part.text,
+              color: part.color,
+            },
+          ]
         : []
     ),
     centre: formatIskCompact(total),
