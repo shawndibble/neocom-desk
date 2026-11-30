@@ -11,6 +11,7 @@ import {
   statusOf,
   type Builder,
 } from './builderKit';
+import { besideTable } from '../tableModel';
 import { fractionBar } from './cellKit';
 import { joinedKey, leftKey } from './corpRowKeys';
 import { hbarsFromRows } from './chartBuilders';
@@ -197,6 +198,7 @@ interface MinerTotal {
   id: number;
   units: number;
   ores: Map<number, number>;
+  days: Set<string>;
 }
 
 function topOre(miner: MinerTotal): number {
@@ -243,8 +245,10 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
       id: row.characterId,
       units: 0,
       ores: new Map<number, number>(),
+      days: new Set<string>(),
     };
     miner.units += row.quantity;
+    miner.days.add(row.date);
     miner.ores.set(row.typeId, (miner.ores.get(row.typeId) ?? 0) + row.quantity);
     byMiner.set(row.characterId, miner);
     total += row.quantity;
@@ -276,6 +280,7 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
       { key: 'units', label: t(`${G}.col.units`), align: 'end', priority: 1 },
       { key: 'share', label: t(`${G}.col.share`), align: 'end', priority: 2 },
       { key: 'ore', label: t(`${G}.col.ore`), priority: 3 },
+      { key: 'days', label: t(`${G}.col.days`), align: 'end', priority: 4 },
     ],
     rows: miners.map((miner) => {
       const share = total > 0 ? miner.units / total : 0;
@@ -289,6 +294,7 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
           formatNumber(miner.units),
           bar === undefined ? text : { text, bar },
           oreName(topOre(miner)),
+          formatNumber(miner.days.size),
         ],
       };
     }),
@@ -296,6 +302,7 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
     footer,
   };
 
+  const beside = besideTable(table, { omit: ['share'], fitWidth: true });
   const top = miners[0];
   const topShare = top && total > 0 ? top.units / total : 0;
   return {
@@ -317,6 +324,7 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
       tone: 'clear',
     },
     table,
+    chartTables: { L: beside, F: beside },
     chart:
       hbarsFromRows(
         t,

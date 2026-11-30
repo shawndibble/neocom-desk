@@ -157,8 +157,7 @@ describe('corpAssets per-size charts', () => {
     if (large?.kind !== 'treemap') throw new Error('treemap');
     expect(large.items).toHaveLength(8);
     expect(view.charts?.F).toBe(large);
-    expect(view.chartTables?.L?.rows).toHaveLength(9);
-    expect(view.chartTables?.L?.columns.map((c) => c.key)).toEqual(['station', 'value', 'share']);
+    expect(view.chartTables).toBeUndefined();
     expect(view.table?.columns.map((c) => c.key)).toEqual(['line', 'count', 'value']);
   });
 
@@ -177,7 +176,9 @@ describe('corpAssets per-size charts', () => {
       ),
       ctx
     );
-    expect(view.chartTables?.L?.rows.map((r) => r.cells[0])).toEqual([
+    const large = view.charts?.L;
+    if (large?.kind !== 'treemap') throw new Error('treemap');
+    expect(large.items.map((tile) => tile.label)).toEqual([
       `assets.stationLabel{"id":${JITA}}`,
       'overview.widgets.chart.places.elsewhere',
     ]);

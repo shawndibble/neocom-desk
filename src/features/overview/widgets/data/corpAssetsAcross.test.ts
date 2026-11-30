@@ -90,9 +90,11 @@ describe('Corp assets charts across every corporation', () => {
       },
       ctx()
     );
-    expect(view.chartTables?.L?.rows.map((r) => [r.key, r.cells[1]])).toEqual([
-      ['station:60003760', { text: '800', iskAmount: 800 }],
-      ['station:60008494', { text: '100', iskAmount: 100 }],
+    const large = view.charts?.L;
+    if (large?.kind !== 'treemap') throw new Error('treemap');
+    expect(large.items.map((tile) => [tile.key, tile.value])).toEqual([
+      ['station:60003760', 800],
+      ['station:60008494', 100],
     ]);
   });
 

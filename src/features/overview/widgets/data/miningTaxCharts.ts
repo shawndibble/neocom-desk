@@ -6,6 +6,7 @@ import type { BulletChartModel, BulletRow, ChartModel } from '../charts/types';
 import { BULLET_ROWS } from '../charts/sizing';
 import type { WidgetSize } from '../kinds';
 import { joinNotes, sizeLadder } from './builderKit';
+import { richRowText } from './chartBuilders';
 
 const C = 'overview.widgets.chart.miningTax';
 const MAX_DAYS = MINING_TAX_WARNING_DAYS * 2;
@@ -21,6 +22,7 @@ function payeeRow(t: Translate, payee: PayeeOwed): BulletRow {
     target: MINING_TAX_WARNING_DAYS,
     color: days !== null && days >= MINING_TAX_WARNING_DAYS ? 'warning' : 'accent',
     text: days === null ? isk : t(`${C}.row`, { isk, count: days }),
+    cells: [t(`${C}.entries`, { count: payee.entries })],
   };
 }
 
@@ -29,9 +31,12 @@ function bullets(
   payees: readonly PayeeOwed[],
   only: boolean
 ): BulletChartModel | undefined {
-  const rows = payees.slice(0, only ? 1 : BULLET_ROWS).map((payee) => payeeRow(t, payee));
+  const rows = payees.slice(0, only ? 1 : BULLET_ROWS).map((payee) => {
+    const row = payeeRow(t, payee);
+    return only ? { ...row, cells: undefined } : row;
+  });
   if (rows.length === 0) return undefined;
-  const described = rows.map((row) => `${row.label} ${row.text}`).join(', ');
+  const described = rows.map(richRowText).join(', ');
   return {
     kind: 'bullet',
     rows,

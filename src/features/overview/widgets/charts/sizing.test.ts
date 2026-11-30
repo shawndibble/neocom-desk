@@ -116,6 +116,12 @@ describe('chartLayout', () => {
     expect(layoutOf(own, 'L', false)).toEqual(['any', 'own', 'beside', 'S']);
   });
 
+  it('draws no table beside a chart whose rows already carry the figures, Table view untouched', () => {
+    const rich = { table: table('list'), chart: chart('any'), chartTables: { L: null } };
+    expect(layoutOf(rich, 'L', false)).toEqual(['any', null, null, 'L']);
+    expect(layoutOf(rich, 'F', false)).toEqual(['any', 'list', 'beside', 'M']);
+  });
+
   it('draws no table at Small and Medium, with no rows, or without a chart', () => {
     const narrow = { table: table('list'), chart: chart('any') };
     expect(layoutOf(narrow, 'M', false)).toEqual(['any', null, null, 'M']);

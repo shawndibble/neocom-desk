@@ -8,9 +8,16 @@ import { DAY_MS, HOUR_MS } from '@/lib/age';
 import type { PilotStats } from '@/lib/zkillboard';
 import { Widget } from './Widget';
 import { corpJobs } from './data/corpClockModels';
-import type { CorpFeedBase, CorpJobsFeed, CorpKillsFeed, CorpMiningFeed } from './data/corpFeeds';
+import type {
+  CorpFeedBase,
+  CorpJobsFeed,
+  CorpKillsFeed,
+  CorpMiningFeed,
+  CorpSovereigntyFeed,
+} from './data/corpFeeds';
 import { corpKills } from './data/corpOpsModels';
 import { corpMining } from './data/corpPeopleModels';
+import { corpSovereignty } from './data/corpSovereigntyModels';
 import type { KillmailEntry } from './data/killmailFeed';
 import type { BuildContext, Feeds } from './data/types';
 import { GRID_GAP, flexRule } from './gridStyle';
@@ -191,8 +198,44 @@ const KILLS: CorpKillsFeed = {
 };
 
 const ok = <T,>(data: T) => ({ data, error: false, loading: false });
-const FEEDS: Feeds = { corpJobs: ok(JOBS), corpMining: ok(MINING), corpKills: ok(KILLS) };
-const BUILDERS = { corpJobs, corpMining, corpKills };
+const SKYHOOKS: readonly [id: number, system: number, planet: string, opensH: number][] = [
+  [1, 30002813, 'Tama IV', 2],
+  [2, 30003504, 'Efa II', 7],
+  [3, 30002187, 'Amarr VIII', 15],
+  [4, 30002813, 'Tama VII', 26],
+];
+
+const SOVEREIGNTY: CorpSovereigntyFeed = {
+  ...BASE,
+  rows: SKYHOOKS.map(([id, systemId, planetName, opensH]) => ({
+    key: `skyhook:${id}`,
+    kind: 'skyhook' as const,
+    structureId: id,
+    systemId,
+    planetName,
+    windowStartMs: NOW + opensH * HOUR_MS,
+    windowEndMs: NOW + (opensH + 2) * HOUR_MS,
+    reagents: [{ typeId: 81143, secured: 800, unsecured: 100 * id }],
+    state: 'ShieldVulnerable',
+    hubBay: null,
+  })),
+  systemNames: new Map([
+    [30002813, 'Tama'],
+    [30003504, 'Efa'],
+    [30002187, 'Amarr'],
+  ]),
+  typeNames: new Map([[81143, 'Magmatic Gas']]),
+  prices: new Map([[81143, 100_000]]),
+  jumps: new Map(),
+};
+
+const FEEDS: Feeds = {
+  corpJobs: ok(JOBS),
+  corpMining: ok(MINING),
+  corpKills: ok(KILLS),
+  corpSovereignty: ok(SOVEREIGNTY),
+};
+const BUILDERS = { corpJobs, corpMining, corpKills, corpSovereignty };
 type Kind = keyof typeof BUILDERS;
 
 function Board({ kind, sizes }: { kind: Kind; sizes: WidgetSize[] }): ReactNode {
@@ -244,4 +287,7 @@ export const CorpKillsEverySize: Story = {
 export const CorpKillsPhone: Story = {
   render: () => <Board kind="corpKills" sizes={['S', 'M', 'L']} />,
   globals: PHONE,
+};
+export const CorpSovereigntyEverySize: Story = {
+  render: () => <Board kind="corpSovereignty" sizes={EVERY} />,
 };

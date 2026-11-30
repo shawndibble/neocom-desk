@@ -41,7 +41,7 @@ export interface ChartLayout {
   columnsSize: WidgetSize;
 }
 
-const withRows = (table: TableModel | undefined): TableModel | null =>
+const withRows = (table: TableModel | null | undefined): TableModel | null =>
   table && table.rows.length > 0 ? table : null;
 
 export function chartLayout(view: KindView, size: WidgetSize, phone: boolean): ChartLayout | null {
@@ -54,7 +54,10 @@ export function chartLayout(view: KindView, size: WidgetSize, phone: boolean): C
     const below = withRows(own);
     return below ? { ...none, table: below, placement: 'below' } : none;
   }
-  const beside = drawn === 'L' || drawn === 'F' ? withRows(own ?? tableOf(view, drawn)) : null;
+  const beside =
+    drawn === 'L' || drawn === 'F'
+      ? withRows(own === undefined ? tableOf(view, drawn) : own)
+      : null;
   if (!beside) return none;
   return {
     chart,
@@ -62,4 +65,16 @@ export function chartLayout(view: KindView, size: WidgetSize, phone: boolean): C
     placement: 'beside',
     columnsSize: drawn === 'F' || beside.fitWidth ? 'M' : 'S',
   };
+}
+
+export function besideNarrow(
+  view: Pick<KindView, 'chart' | 'charts'>,
+  tables: Partial<Record<WidgetSize, TableModel | null>>
+): Partial<Record<WidgetSize, TableModel | null>> {
+  return Object.fromEntries(
+    Object.entries(tables).filter(([size]) => {
+      const chart = chartFor(view, size as WidgetSize, false);
+      return chart !== undefined && !isWide(chart);
+    })
+  );
 }

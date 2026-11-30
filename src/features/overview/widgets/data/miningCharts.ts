@@ -1,4 +1,4 @@
-import { formatIskCompact } from '@/lib/isk';
+import { formatIskAuto, formatIskCompact } from '@/lib/isk';
 import type { Translate } from '@/lib/translate';
 import { TREEMAP_TILES } from '../charts/sizing';
 import type { AreaChartModel, ChartModel, TreemapChartModel, TreemapTile } from '../charts/types';
@@ -121,6 +121,9 @@ export function oreTable(t: Translate, ores: readonly OreRow[], showMiner: boole
     });
   }
   if (showMiner) columns.push({ key: 'miner', label: t(`${Y}.col.miner`), priority: 3 });
+  if (showUnits) {
+    columns.push({ key: 'perUnit', label: t(`${Y}.col.perUnit`), align: 'end', priority: 5 });
+  }
   const topCell = ({ top, isk }: OreRow): TableCell =>
     top && isk > 0
       ? t(`${Y}.topMiner`, { name: top.name, pct: Math.round((top.isk / isk) * 100) })
@@ -137,6 +140,11 @@ export function oreTable(t: Translate, ores: readonly OreRow[], showMiner: boole
       ];
       if (showUnits) cells.push(ore.units === null ? UNKNOWN : formatCompactNumber(ore.units));
       if (showMiner) cells.push(topCell(ore));
+      if (showUnits) {
+        cells.push(
+          ore.units === null || ore.units <= 0 ? UNKNOWN : formatIskAuto(ore.isk / ore.units)
+        );
+      }
       return { key: String(ore.typeId), cells, tone: 'clear', info: { typeId: ore.typeId } };
     }),
   };

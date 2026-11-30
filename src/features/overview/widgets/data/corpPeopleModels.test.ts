@@ -429,18 +429,18 @@ describe('corpMining per-size charts', () => {
     const view = corpMining(priced(), ctx(7));
     expect(view.chartTables?.L?.columns.map((c) => c.key)).toEqual([
       'ore',
-      'isk',
       'share',
       'units',
+      'perUnit',
     ]);
     expect(view.chartTables?.F?.columns.map((c) => c.key)).toEqual([
       'ore',
-      'isk',
       'share',
       'units',
       'miner',
+      'perUnit',
     ]);
-    expect(view.chartTables?.F?.rows[1]?.cells[4]).toBe(
+    expect(view.chartTables?.F?.rows[1]?.cells[3]).toBe(
       'overview.widgets.miningYield.topMiner{"name":"Ann","pct":67}'
     );
   });

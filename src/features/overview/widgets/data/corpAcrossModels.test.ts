@@ -158,6 +158,7 @@ describe('corpJobs across corporations', () => {
       'ends',
       'installer',
       'activity',
+      'progress',
     ]);
     expect(table.rows.map((row) => [row.key, textOf(row.cells[1])])).toEqual([
       ['4', 'MOON'],

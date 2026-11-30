@@ -600,7 +600,7 @@ describe('netWorth', () => {
     );
     expect(unsplit.charts?.F).toBeUndefined();
     expect(unsplit.chart?.kind).toBe('stackedArea');
-    expect(unsplit.chartTables).toBeUndefined();
+    expect(unsplit.chartTables?.F).toBeUndefined();
   });
 
   it('sums every Character by station on All characters, and folds past seven tiles', () => {
@@ -938,6 +938,11 @@ describe('lp', () => {
     ]);
     if (view.chart?.kind !== 'hbars') throw new Error('hbars');
     expect(view.chart.rows.map((r) => r.share)).toEqual([1, 0.5]);
+    expect(view.chart.rows.map((r) => [r.text, r.cells, r.to])).toEqual([
+      ['800', ['67%'], '/wallet/lp-store/1'],
+      ['400', ['33%'], '/wallet/lp-store/2'],
+    ]);
+    expect(view.chartTables).toEqual({ L: null, F: null });
   });
 
   it('is empty with no balances and needs the grant when it lapsed', () => {

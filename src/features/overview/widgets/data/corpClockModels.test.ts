@@ -571,8 +571,26 @@ describe('corpJobs', () => {
       'ends',
       'installer',
       'activity',
+      'progress',
     ]);
     expect(merlin.cells[2]).toBe('Ada Pilot');
+    expect(merlin.cells[4]).toBe('50%');
+  });
+
+  it('puts no table under a timeline, only beside a narrow chart, and never the time left it draws', () => {
+    const view = corpJobs(feeds(), ctx);
+    for (const size of ['L', 'F'] as const) {
+      const chart = view.charts?.[size] ?? view.chart;
+      const beside = view.chartTables?.[size];
+      if (chart?.kind === 'timeline') expect(beside).toBeUndefined();
+      else
+        expect(beside?.columns.map((c) => c.key)).toEqual([
+          'product',
+          'installer',
+          'activity',
+          'progress',
+        ]);
+    }
   });
 
   it('charts the time left per job', () => {

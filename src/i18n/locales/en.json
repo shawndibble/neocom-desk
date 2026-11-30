@@ -5665,6 +5665,8 @@
         "miningTax": {
           "row_one": "{{isk}} · {{count}} day",
           "row_other": "{{isk}} · {{count}} days",
+          "entries_one": "{{count}} entry",
+          "entries_other": "{{count}} entries",
           "note": "Days since the oldest unpaid day, up to {{max}}; the tick marks {{target}} days. ISK owed beside each.",
           "moreInTable": "Showing {{shown}} of {{count}} Payees; the Table lists every one.",
           "largest": "Largest debt: {{payee}}.",
@@ -5857,6 +5859,7 @@
           "tileSummary": "{{item}} {{change}} over {{days}} days, from {{low}} to {{high}}.",
           "tileRange": "{{change}} in {{days}} days",
           "tileText": "{{change}} · {{low}}–{{high}}",
+          "tileLowHigh": "{{low}}–{{high}}",
           "tilesNote": "Each line is scaled to its own low and high over {{days}} days, printed beside it.",
           "tilesSummary_one": "{{count}} item, one small chart each, over {{days}} days.",
           "tilesSummary_other": "{{count}} items, one small chart each, over {{days}} days."
@@ -6094,7 +6097,9 @@
           "nowRow": "Balance now",
           "unlistedHint": "The change in your balance the journal does not list yet",
           "col": {
-            "group": "Group"
+            "group": "Group",
+            "vsPrevious": "vs previous",
+            "entries": "Entries"
           },
           "group": {
             "bounties": "Bounties",
@@ -6206,6 +6211,7 @@
           "price": "Price",
           "vsBest": "vs best",
           "expires": "Expires",
+          "tiedUp": "ISK tied up",
           "station": "Station"
         }
       },
@@ -6391,7 +6397,8 @@
           "isk": "ISK",
           "share": "Share",
           "units": "Units",
-          "miner": "Top miner"
+          "miner": "Top miner",
+          "perUnit": "ISK/unit"
         }
       },
       "survey": {
@@ -6834,7 +6841,8 @@
         "col": {
           "skyhook": "Skyhook",
           "window": "Window opens",
-          "unsecured": "Unsecured"
+          "unsecured": "Unsecured",
+          "system": "System"
         },
         "fact": {
           "window": "Theft window",
@@ -6974,7 +6982,10 @@
         "col": {
           "source": "Source",
           "amount": "Amount",
-          "share": "Share"
+          "share": "Share",
+          "perDay": "ISK/day",
+          "change": "vs previous",
+          "entries": "Entries"
         },
         "unit": "ISK in",
         "top": "{{name}} brings in {{share}}%",
@@ -7123,7 +7134,8 @@
           "ends": "Ends in",
           "installer": "Installer",
           "corp": "Corporation",
-          "activity": "Activity"
+          "activity": "Activity",
+          "progress": "Progress"
         },
         "unit": "running",
         "ready_one": "{{count}} ready to deliver",
@@ -7170,7 +7182,8 @@
           "miner": "Miner",
           "units": "Units",
           "share": "Share",
-          "ore": "Top ore"
+          "ore": "Top ore",
+          "days": "Days mined"
         },
         "noRefineries": "Your corporation has no refineries with a mining ledger.",
         "truncated": "Some of the ledger could not be read, so figures may be low.",

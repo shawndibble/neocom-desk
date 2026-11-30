@@ -81,8 +81,17 @@ describe('corpOrders', () => {
   it('adds an issued-by column, naming who placed each order', () => {
     const view = corpOrders(feed([order(1), order(2, { issued_by: 8 })]), ctx);
     const columns = view.table?.columns.map((c) => c.key);
-    expect(columns).toEqual(['item', 'side', 'price', 'vsBest', 'expires', 'issuedBy', 'station']);
-    const byKey = new Map(view.table?.rows.map((r) => [r.key, r.cells[5]]));
+    expect(columns).toEqual([
+      'item',
+      'side',
+      'price',
+      'vsBest',
+      'expires',
+      'tiedUp',
+      'issuedBy',
+      'station',
+    ]);
+    const byKey = new Map(view.table?.rows.map((r) => [r.key, r.cells[6]]));
     expect(byKey.get('1')).toBe('Efa Astrahus');
     expect(byKey.get('2')).not.toBe('Efa Astrahus');
     expect(view.table?.rows.every((r) => r.cells.length === columns?.length)).toBe(true);

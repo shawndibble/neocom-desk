@@ -28,7 +28,8 @@ import {
 import { hbarsFromRows } from './chartBuilders';
 import type { CorpSovereigntyFeed, CorpSovereigntyRow } from './corpFeeds';
 import type { ChartModel } from '../charts/types';
-import type { RowDetailModel, TableCell, TableRowModel } from './types';
+import type { RowDetailModel, TableCell, TableModel, TableRowModel } from './types';
+import { besideTable } from '../tableModel';
 import type { Translate } from '@/lib/translate';
 import { HOUR_MS, DAY_MS } from '@/lib/age';
 
@@ -253,6 +254,21 @@ export const corpSovereignty: Builder = (feeds, { t, now, scopeAll }) => {
     });
   }
 
+  const table: TableModel = {
+    columns: [
+      { key: 'skyhook', label: t(`${W}.col.skyhook`), priority: 0, nameFloor: true },
+      { key: 'window', label: t(`${W}.col.window`), align: 'end', priority: 2 },
+      { key: 'unsecured', label: t(`${W}.col.unsecured`), align: 'end', priority: 1 },
+      { key: 'system', label: t(`${W}.col.system`), priority: 3, hideNarrow: true },
+    ],
+    rows: skyhooks.map((row): TableRowModel => ({
+      key: row.key,
+      cells: [nameOf(data, row), windowText(row), riskCell(row), systemOf(data, row)],
+      tone: tone(row, now),
+      detail: detailOf(row),
+    })),
+  };
+
   return acrossCorporations(
     {
       ...blank(null, statusOf(feed, { isEmpty: skyhooks.length === 0 })),
@@ -270,19 +286,8 @@ export const corpSovereignty: Builder = (feeds, { t, now, scopeAll }) => {
         value: windowText(row),
         tone: tone(row, now),
       })),
-      table: {
-        columns: [
-          { key: 'skyhook', label: t(`${W}.col.skyhook`), priority: 0, nameFloor: true },
-          { key: 'window', label: t(`${W}.col.window`), align: 'end', priority: 2 },
-          { key: 'unsecured', label: t(`${W}.col.unsecured`), align: 'end', priority: 1 },
-        ],
-        rows: skyhooks.map((row): TableRowModel => ({
-          key: row.key,
-          cells: [nameOf(data, row), windowText(row), riskCell(row)],
-          tone: tone(row, now),
-          detail: detailOf(row),
-        })),
-      },
+      table,
+      chartTables: { F: besideTable(table, { omit: ['window'] }) },
       chart: raidChart(t, data, skyhooks, now, windowText),
       deadlines,
       summary: t(`${W}.summary`, { count: headline.count, total: skyhooks.length }),

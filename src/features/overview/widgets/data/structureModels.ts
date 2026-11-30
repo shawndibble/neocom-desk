@@ -1,3 +1,4 @@
+import { besideTable } from '../tableModel';
 import { DAY_MS } from '@/lib/age';
 import { worstSeverity, type DeadlineSeverity } from '@/engine/character/severity';
 import type { CorpBoardItem } from '@/engine/corp/board';
@@ -197,6 +198,7 @@ export const structures: Builder = (feeds, { t, now, zone, show, scopeAll }) => 
       tone: item.severity,
     })),
     table,
+    chartTables: { L: besideTable(table, { omit: ['fuel'] }) },
     deadlines: clock
       ? [
           {

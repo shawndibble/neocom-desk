@@ -1,3 +1,4 @@
+import { besideTable } from '../tableModel';
 import type { ObservedRow } from '@/engine/corpTaxBook/types';
 import { formatIskCompact } from '@/lib/isk';
 import type { Translate } from '@/lib/translate';
@@ -86,8 +87,8 @@ export function corpMiningCharts(input: CorpMiningChartInput): {
       }),
     }),
     chartTables: {
-      L: oreTable(t, ores, false),
-      F: oreTable(t, ores, miners.size > 1),
+      L: besideTable(oreTable(t, ores, false), { omit: ['isk'], fitWidth: true }),
+      F: besideTable(oreTable(t, ores, miners.size > 1), { omit: ['isk'], fitWidth: true }),
     },
   };
 }

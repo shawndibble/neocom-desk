@@ -39,7 +39,15 @@ export interface BarsChartModel extends ChartBase {
   tips?: ChartTip[];
 }
 
-export interface HBarRow {
+export interface RichRow {
+  cells?: string[];
+}
+
+export interface LinkedRichRow extends RichRow {
+  to?: string;
+}
+
+export interface HBarRow extends LinkedRichRow {
   key: string;
   label: string;
   share: number;
@@ -52,7 +60,7 @@ export interface HBarsChartModel extends ChartBase {
   rows: HBarRow[];
 }
 
-export interface BulletRow {
+export interface BulletRow extends RichRow {
   key: string;
   label: string;
   value: number;
@@ -131,7 +139,7 @@ export interface StackRowsChartModel extends ChartBase {
   legend: StackPart[];
 }
 
-export interface SparkRow {
+export interface SparkRow extends LinkedRichRow {
   key: string;
   label: string;
   values: number[];

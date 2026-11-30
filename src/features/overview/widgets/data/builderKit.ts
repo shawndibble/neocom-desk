@@ -13,6 +13,7 @@ import type {
   Feeds,
   KindView,
   NumberModel,
+  TableModel,
 } from './types';
 import type { Translate } from '@/lib/translate';
 import { corpCell } from './cellKit';
@@ -127,7 +128,32 @@ export function acrossCorporations(view: KindView, data: CorpFeedBase, t: Transl
     return id === undefined ? undefined : labels.get(id);
   };
   const label = t('overview.board.corporation');
-  const { table } = flagged;
+  const withCorp = (table: TableModel): TableModel => ({
+    ...table,
+    columns: [
+      ...table.columns.slice(0, 1),
+      { key: 'corp', label, priority: 1, sortable: table.columns[0]?.sortable },
+      ...table.columns.slice(1),
+    ],
+    rows: table.rows.map((row) => {
+      const corp = corpOf(row.key);
+      return {
+        ...row,
+        cells: [...row.cells.slice(0, 1), corp ? corpCell(corp) : UNKNOWN, ...row.cells.slice(1)],
+        ...(row.sort && {
+          sort: [...row.sort.slice(0, 1), corp?.ticker, ...row.sort.slice(1)],
+        }),
+        ...(row.detail &&
+          corp && {
+            detail: {
+              ...row.detail,
+              facts: [{ label, value: corp.name }, ...row.detail.facts],
+            },
+          }),
+      };
+    }),
+  });
+  const { table, chartTables } = flagged;
   return {
     ...flagged,
     rows: flagged.rows.map((row) => {
@@ -135,36 +161,11 @@ export function acrossCorporations(view: KindView, data: CorpFeedBase, t: Transl
       if (!corp) return row;
       return { ...row, detail: row.detail ? `${row.detail} · ${corp.ticker}` : corp.ticker };
     }),
-    ...(table && {
-      table: {
-        ...table,
-        columns: [
-          ...table.columns.slice(0, 1),
-          { key: 'corp', label, priority: 1, sortable: table.columns[0]?.sortable },
-          ...table.columns.slice(1),
-        ],
-        rows: table.rows.map((row) => {
-          const corp = corpOf(row.key);
-          return {
-            ...row,
-            cells: [
-              ...row.cells.slice(0, 1),
-              corp ? corpCell(corp) : UNKNOWN,
-              ...row.cells.slice(1),
-            ],
-            ...(row.sort && {
-              sort: [...row.sort.slice(0, 1), corp?.ticker, ...row.sort.slice(1)],
-            }),
-            ...(row.detail &&
-              corp && {
-                detail: {
-                  ...row.detail,
-                  facts: [{ label, value: corp.name }, ...row.detail.facts],
-                },
-              }),
-          };
-        }),
-      },
+    ...(table && { table: withCorp(table) }),
+    ...(chartTables && {
+      chartTables: Object.fromEntries(
+        Object.entries(chartTables).map(([size, beside]) => [size, beside && withCorp(beside)])
+      ),
     }),
   };
 }

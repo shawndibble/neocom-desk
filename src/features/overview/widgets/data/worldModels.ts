@@ -13,6 +13,7 @@ import {
   incursionsSummary,
 } from '../../data/incursionsBoard';
 import type { IncursionsBoardData } from '../../data/incursionsBoard';
+import { besideTable } from '../tableModel';
 import type { ProfitWidgetData } from './kindLoaders';
 import { unknownCharacterName } from '@/features/corp/playerRows';
 import {
@@ -350,6 +351,7 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
     showMiner
   );
 
+  const beside = besideTable(table, { omit: ['isk'], fitWidth: true });
   const summary = t(`${C}.miningYield.summary`, {
     average: formatIskCompact(average),
     days: covered.daysWithData,
@@ -389,6 +391,7 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
       tone: 'clear' as DeadlineSeverity,
     })),
     table,
+    chartTables: { L: beside, F: beside },
     summary,
     chart:
       total <= 0
