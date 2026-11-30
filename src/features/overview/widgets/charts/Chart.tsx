@@ -142,9 +142,11 @@ export function Chart({
       {model.kind === 'pair' ? (
         <Pair model={model} size={size} />
       ) : (
-        <Drawing model={model} size={size} />
+        <>
+          <Drawing model={model} size={size} />
+          {model.note && <p className={NOTE}>{model.note}</p>}
+        </>
       )}
-      {model.note && <p className={NOTE}>{model.note}</p>}
       <p className="sr-only">{model.summary}</p>
     </div>
   );

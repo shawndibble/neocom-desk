@@ -747,10 +747,10 @@ describe('miningYield (world)', () => {
       ctx({ range: 7 })
     );
     expect(view.charts?.L?.kind).toBe('treemap');
-    const beside = view.chartTables?.L;
+    const beside = view.besideTables?.L;
     expect(beside?.columns.map((c) => c.key)).toEqual(['ore', 'share', 'units', 'perUnit']);
     expect(beside?.fitWidth).toBe(true);
-    expect(view.chartTables?.F).toBe(beside);
+    expect(view.besideTables?.F).toBe(beside);
   });
 
   it('links an empty yield to the Mining page', () => {

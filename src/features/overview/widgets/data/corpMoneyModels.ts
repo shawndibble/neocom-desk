@@ -7,7 +7,7 @@ import { formatNumber } from '@/lib/numberLocale';
 import { besideTable } from '../tableModel';
 import { blank, corpUnreadable, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { walletBalancesAcross } from '@/engine/corp/acrossCorps';
-import { corpCell, fractionBar, shareCell, signedCell } from './cellKit';
+import { corpCell, fractionBar, shareCell, shareText, signedCell } from './cellKit';
 import { corpReads, flagPartlyFailed, oldestRead } from './corpAcrossKit';
 import { hbarsFromRows } from './chartBuilders';
 import { backwardBucketSums } from './chartSeries';
@@ -122,14 +122,13 @@ function divisionsView(feed: FeedState<CorpWalletFeed> | undefined, t: Translate
                     value: d.balance,
                     share,
                     text: formatIskCompact(d.balance),
-                    cells: [`${Math.round(share * 100)}%`],
+                    cells: [shareText(d.balance, total)],
                     to: `${TO}?division=${d.division}`,
                   };
                 }),
               t(`${K}.chartNote`)
             ) ?? undefined)
           : undefined,
-      chartTables: { L: null, F: null },
     },
     data
   );
@@ -196,14 +195,13 @@ function walletAcross(feeds: Feeds, { t }: Pick<BuildContext, 't'>): KindView {
                     value: row.total,
                     share,
                     text: formatIskCompact(row.total),
-                    cells: [`${Math.round(share * 100)}%`],
+                    cells: [shareText(row.total, total)],
                     to: TO,
                   };
                 }),
               t(`${K}.chartNoteAcross`)
             ) ?? undefined)
           : undefined,
-      chartTables: { L: null, F: null },
     },
     data.partlyFailed
   );
@@ -459,7 +457,7 @@ export const corpIncome: Builder = (feeds, { t, now, range }) => {
         notes: coverage ? [coverage] : undefined,
       },
       table: shown,
-      chartTables: { L: beside, F: beside },
+      besideTables: { L: beside, F: beside },
       summary: t(`${K}.summary`, {
         isk: formatIskCompact(total),
         days: range,
@@ -475,7 +473,7 @@ export const corpIncome: Builder = (feeds, { t, now, range }) => {
               label: s.label,
               value: s.amount,
               share,
-              text: `${Math.round(share * 100)}%`,
+              text: shareText(s.amount, total),
             };
           }),
           t(`${K}.chartNote`)

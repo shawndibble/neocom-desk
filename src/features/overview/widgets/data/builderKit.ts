@@ -162,7 +162,7 @@ export function acrossCorporations(view: KindView, data: CorpFeedBase, t: Transl
       };
     }),
   });
-  const { table, chartTables } = flagged;
+  const { table, besideTables, belowTables } = flagged;
   return {
     ...flagged,
     rows: flagged.rows.map((row) => {
@@ -171,13 +171,23 @@ export function acrossCorporations(view: KindView, data: CorpFeedBase, t: Transl
       return { ...row, detail: row.detail ? `${row.detail} · ${corp.ticker}` : corp.ticker };
     }),
     ...(table && { table: withCorp(table) }),
-    ...(chartTables && {
-      chartTables: Object.fromEntries(
-        Object.entries(chartTables).map(([size, beside]) => [size, beside && withCorp(beside)])
-      ),
-    }),
+    ...(besideTables && { besideTables: eachTable(besideTables, withCorp) }),
+    ...(belowTables && { belowTables: eachTable(belowTables, withCorp) }),
   };
 }
+
+const eachTable = <K extends string>(
+  tables: Partial<Record<K, TableModel>>,
+  map: (table: TableModel) => TableModel
+): Partial<Record<K, TableModel>> =>
+  Object.fromEntries(
+    Object.entries<TableModel | undefined>(tables).map(([k, v]) => [k, v && map(v)])
+  ) as Partial<Record<K, TableModel>>;
+
+export const tableBeside = (table: TableModel): Pick<KindView, 'table' | 'besideTables'> => ({
+  table,
+  besideTables: { L: table, F: table },
+});
 
 export function sizeLadder(
   charts: Partial<Record<WidgetSize, ChartModel | null | undefined>>

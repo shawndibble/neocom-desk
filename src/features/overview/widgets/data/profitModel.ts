@@ -99,6 +99,7 @@ const bothProfit: Builder = (feeds, ctx) => {
     },
     rows: listRows,
     table,
+    besideTables: { L: table, F: table },
     summary,
     chart: !drawn
       ? undefined

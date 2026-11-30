@@ -16,6 +16,7 @@ import { aggregateJobSlotSummary, JOB_SLOT_CATEGORIES } from '@/engine/industry/
 import { ganttAxis } from '../charts/geometry';
 import type { ChartModel, HBarsChartModel } from '../charts/types';
 import { blank, count, statusOf, UNKNOWN, type Builder } from './builderKit';
+import { shareCell } from './cellKit';
 import { hbarsFromRows } from './chartBuilders';
 import type { NumberSecondary, TableCell, TableColumn, TableModel, TableRowModel } from './types';
 import type { Translate } from '@/lib/translate';
@@ -91,7 +92,7 @@ function jobFacts(
 }
 
 const percent = (share: number | null): TableCell =>
-  share === null ? UNKNOWN : { text: `${Math.round(share * 100)}%`, bar: share };
+  share === null ? UNKNOWN : shareCell(share, 1);
 
 function slotPools(row: IndustryCharacterSlots, now: number): SlotPools {
   const summary = aggregateJobSlotSummary([row], now);

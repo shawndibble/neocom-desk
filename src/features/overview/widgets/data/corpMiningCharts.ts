@@ -2,11 +2,9 @@ import { besideTable } from '../tableModel';
 import type { ObservedRow } from '@/engine/corpTaxBook/types';
 import { formatIskCompact } from '@/lib/isk';
 import type { Translate } from '@/lib/translate';
-import type { ChartModel } from '../charts/types';
-import type { WidgetSize } from '../kinds';
 import { joinNotes } from './builderKit';
 import { miningCharts, oreTable, type OreRow } from './miningCharts';
-import type { TableModel } from './types';
+import type { KindView } from './types';
 
 const G = 'overview.widgets.corpMining.chart';
 
@@ -27,10 +25,9 @@ interface OreTotal {
   byMiner: Map<number, number>;
 }
 
-export function corpMiningCharts(input: CorpMiningChartInput): {
-  charts?: Partial<Record<WidgetSize, ChartModel>>;
-  chartTables?: Partial<Record<WidgetSize, TableModel>>;
-} {
+export function corpMiningCharts(
+  input: CorpMiningChartInput
+): Pick<KindView, 'charts' | 'besideTables'> {
   const { t, rows, dates, prices, oreName, minerName } = input;
   if (!prices) return {};
   const perDay = new Map<string, number>();
@@ -86,7 +83,7 @@ export function corpMiningCharts(input: CorpMiningChartInput): {
         count: dates.length,
       }),
     }),
-    chartTables: {
+    besideTables: {
       L: besideTable(oreTable(t, ores, false), { omit: ['isk'], fitWidth: true }),
       F: besideTable(oreTable(t, ores, miners.size > 1), { omit: ['isk'], fitWidth: true }),
     },

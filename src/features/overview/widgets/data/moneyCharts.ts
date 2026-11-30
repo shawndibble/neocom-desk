@@ -20,9 +20,9 @@ import { foldTail, sizeLadder, UNKNOWN } from './builderKit';
 import { besideTable } from '../tableModel';
 import { DAY_MS } from '@/lib/age';
 import { formatNumber } from '@/lib/numberLocale';
-import { flowBars, flowRowsTable } from './moneyModels';
+import { directionCell, flowBars, flowRowsTable } from './moneyModels';
 import { signedCell } from './cellKit';
-import type { TableCell, TableModel, TableRowModel } from './types';
+import type { KindView, TableCell, TableModel, TableRowModel } from './types';
 
 const G = 'overview.widgets.wallet.chart';
 const C = 'overview.widgets.chart';
@@ -260,7 +260,7 @@ export function groupTable(window: FlowWindow, bridge: BalanceBridge | null = nu
 
 const byMoved = (a: GroupFlow, b: GroupFlow) => b.income + b.expense - (a.income + a.expense);
 
-export function groupBesideTable(window: FlowWindow): TableModel {
+function groupFlowTable(window: FlowWindow): TableModel {
   const { t, entries, all, now, range } = window;
   const before =
     journalCoverageDays(all, now) >= range * 2
@@ -285,9 +285,10 @@ export function groupBesideTable(window: FlowWindow): TableModel {
   const table: TableModel = {
     columns: [
       { key: 'group', label: t(`${G}.col.group`), priority: 0 },
-      { key: 'net', label: t(`${W}.walletFlow.col.net`), align: 'end', priority: 1 },
-      { key: 'vsPrevious', label: t(`${G}.col.vsPrevious`), align: 'end', priority: 2 },
-      { key: 'entries', label: t(`${G}.col.entries`), align: 'end', priority: 3 },
+      { key: 'income', label: t(`${W}.walletFlow.col.income`), align: 'end', priority: 1 },
+      { key: 'spending', label: t(`${W}.walletFlow.col.spending`), align: 'end', priority: 2 },
+      { key: 'vsPrevious', label: t(`${G}.col.vsPrevious`), align: 'end', priority: 3 },
+      { key: 'entries', label: t(`${G}.col.entries`), align: 'end', priority: 4 },
     ],
     rows: groupFlows(entries)
       .sort(byMoved)
@@ -295,7 +296,8 @@ export function groupBesideTable(window: FlowWindow): TableModel {
         key: flow.group,
         cells: [
           t(`${G}.group.${flow.group}`),
-          signedCell(formatIskCompactSigned(flow.net), flow.net),
+          directionCell(formatIskCompact(flow.income), flow.income, 'good'),
+          directionCell(formatIskCompact(flow.expense), flow.expense, 'bad'),
           changeCell(flow),
           formatNumber(counts.get(flow.group) ?? 0),
         ],
@@ -303,6 +305,14 @@ export function groupBesideTable(window: FlowWindow): TableModel {
     fitWidth: true,
   };
   return before === null ? besideTable(table, { omit: ['vsPrevious'] }) : table;
+}
+
+export function groupFlowTables(
+  window: FlowWindow
+): Pick<KindView, 'besideTables' | 'belowTables'> {
+  const table = groupFlowTable(window);
+  if (table.rows.length === 0) return {};
+  return { besideTables: { L: table, F: table }, belowTables: { F: table } };
 }
 
 const stepList = (steps: readonly WaterfallStep[]) =>

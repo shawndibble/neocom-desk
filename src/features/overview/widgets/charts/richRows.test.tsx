@@ -51,7 +51,43 @@ describe('rich chart rows', () => {
     const { container } = render(<HBars model={plain} maxRows={6} />);
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
     expect(cellsOf(container)).toEqual([[], []]);
-    expect(container.querySelector<HTMLElement>('[data-row]')!.style.gridTemplateColumns).toBe('');
+    expect(
+      container.querySelector<HTMLElement>('[data-row]')!.style.gridTemplateColumns.split(' ')
+    ).toHaveLength(3);
+  });
+
+  it('exposes only the link label of a linked row, so the summary stays the text route for the figures', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <HBars model={hbars} maxRows={6} />
+      </MemoryRouter>
+    );
+    const link = screen.getByRole('link', { name: 'Sisters of EVE' });
+    expect(link).toHaveClass('truncate');
+    const row = container.querySelector('[data-row]')!;
+    for (const child of row.children) {
+      if (child !== link) expect(child).toHaveAttribute('aria-hidden', 'true');
+    }
+  });
+
+  it('links a bullet row like a bar row, on the same frame', () => {
+    const linked: BulletChartModel = {
+      kind: 'bullet',
+      summary: '',
+      rows: [
+        { key: 'a', label: 'Ada', value: 3, max: 30, color: 'accent', text: '3', to: '/a' },
+        { key: 'b', label: 'Bo', value: 9, max: 30, color: 'accent', text: '9' },
+      ],
+    };
+    const { container } = render(
+      <MemoryRouter>
+        <Bullet model={linked} />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('link', { name: 'Ada' })).toHaveAttribute('href', '/a');
+    expect(container.querySelector('[data-layout="rows"]')).not.toHaveAttribute('aria-hidden');
+    const [first, second] = [...container.querySelectorAll<HTMLElement>('[data-row]')];
+    expect(first!.style.gridTemplateColumns).toBe(second!.style.gridTemplateColumns);
   });
 
   it('draws cells on sparkline and bullet rows too', () => {

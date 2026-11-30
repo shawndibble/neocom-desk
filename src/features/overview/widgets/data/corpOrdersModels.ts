@@ -10,7 +10,7 @@ import {
   type Builder,
 } from './builderKit';
 import { ordersCharts } from './ordersCharts';
-import { ordersChartTables, ordersListed, ordersTable } from './ordersModels';
+import { ordersListed, ordersTable } from './ordersModels';
 
 const C = 'overview.widgets.corpOrders';
 const TO = '/market/orders?scope=corp';
@@ -32,7 +32,7 @@ export const corpOrders: Builder = (feeds, { t, now, scopeAll }) => {
   );
   for (const [id, name] of issuedBy) if (name === '') issuedBy.delete(id);
   const table = ordersTable(t, rows, now, null, issuedBy, TO);
-  const charts = ordersCharts(t, rows);
+  const charts = ordersCharts(t, rows, table);
 
   return acrossCorporations(
     {
@@ -58,7 +58,6 @@ export const corpOrders: Builder = (feeds, { t, now, scopeAll }) => {
       table,
       summary: t(`${C}.summary`, { count: rows.length, undercut }),
       ...charts,
-      chartTables: ordersChartTables(table, charts.charts),
     },
     data,
     t

@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Chart } from './Chart';
-import { pairColumns, pairOf } from './pair';
+import { CALENDAR_PAIR_HEIGHT, pairColumns, pairHeight, pairOf } from './pair';
 import type { CalendarHeatmapChartModel, WaterfallChartModel } from './types';
 
 const day = (offset: number) => {
@@ -39,6 +39,12 @@ describe('pair', () => {
   it('sizes a calendar part to its weeks at the largest cell and gives the other part the rest', () => {
     expect(pairColumns(pairOf(calendar, waterfall))).toBe('minmax(0, 10.5rem) minmax(0, 1fr)');
     expect(pairColumns(pairOf(waterfall, waterfall))).toBe('minmax(0, 1fr) minmax(0, 1fr)');
+  });
+
+  it('draws both parts at a calendar’s height beside it, either side, and the size’s height otherwise', () => {
+    expect(pairHeight(pairOf(waterfall, calendar), 120)).toBe(CALENDAR_PAIR_HEIGHT);
+    expect(pairHeight(pairOf(calendar, waterfall), 120)).toBe(CALENDAR_PAIR_HEIGHT);
+    expect(pairHeight(pairOf(waterfall, waterfall), 120)).toBe(120);
   });
 
   it('draws both charts with their own notes, hidden drawings and one combined summary', () => {

@@ -157,7 +157,7 @@ describe('corpAssets per-size charts', () => {
     if (large?.kind !== 'treemap') throw new Error('treemap');
     expect(large.items).toHaveLength(8);
     expect(view.charts?.F).toBe(large);
-    expect(view.chartTables).toBeUndefined();
+    expect(view.besideTables).toEqual({ L: view.table, F: view.table });
     expect(view.table?.columns.map((c) => c.key)).toEqual(['line', 'count', 'value']);
   });
 

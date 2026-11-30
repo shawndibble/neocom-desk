@@ -10,7 +10,7 @@ import type {
 } from '../charts/types';
 import { hbarRows, TREEMAP_TILES } from '../charts/sizing';
 import type { NamedAssetLocation } from './assetLocationNames';
-import { shareCell } from './cellKit';
+import { shareCell, shareText } from './cellKit';
 import { foldTail, joinNotes } from './builderKit';
 import { hbarsFromRows } from './chartBuilders';
 import type { TableModel } from './types';
@@ -142,13 +142,12 @@ export function placeStack(
   const total = totalOf(places);
   const [top] = places;
   if (!top || total <= 0) return null;
-  const pct = (value: number) => `${Math.round((value / total) * 100)}%`;
   const colors = ['s1', 'accent', 's2'] as const;
   const parts: StackPart[] = places.slice(0, STACK_TOP).map((row, i) => ({
     key: row.key,
     label: row.label,
     value: row.value,
-    text: pct(row.value),
+    text: shareText(row.value, total),
     color: colors[i]!,
   }));
   const rest = places.slice(STACK_TOP);
@@ -158,7 +157,7 @@ export function placeStack(
       key: 'rest',
       label: t(`${P}.rest`, { count: rest.length }),
       value: restValue,
-      text: pct(restValue),
+      text: shareText(restValue, total),
       color: 'neutral',
     });
   }

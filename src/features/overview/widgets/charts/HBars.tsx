@@ -1,16 +1,16 @@
 import { hbarPercent } from './geometry';
 import { CHART_COLOR } from './palette';
+import { scalePx } from '@/lib/fontScale';
 import { RichRowFrame } from './RichRowFrame';
 import { richColumns, useRichLayout } from './richRows';
 import type { HBarsChartModel } from './types';
 
-const LABEL = '6rem';
-const LABEL_PX = 96;
+const LABEL_REM = 6;
 
 export function HBars({ model, maxRows }: { model: HBarsChartModel; maxRows: number }) {
   const rows = model.rows.slice(0, maxRows);
-  const [ref, layout] = useRichLayout(rows, LABEL_PX);
-  const style = richColumns(LABEL, layout);
+  const [ref, layout] = useRichLayout(rows, scalePx(LABEL_REM * 16));
+  const style = richColumns(`${LABEL_REM}rem`, layout);
   return (
     <div ref={ref} aria-hidden={layout.linked ? undefined : true} className="grid gap-1.5">
       {rows.map((row) => (
@@ -18,7 +18,6 @@ export function HBars({ model, maxRows }: { model: HBarsChartModel; maxRows: num
           key={row.key}
           row={row}
           layout={layout}
-          className="grid-cols-[minmax(0,6rem)_1fr_auto]"
           style={style}
           mark={
             <span className="block h-2 overflow-hidden rounded-[1px] bg-panel-2">

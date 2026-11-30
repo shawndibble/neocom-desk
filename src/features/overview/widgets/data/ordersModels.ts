@@ -6,9 +6,6 @@ import { formatCountdown } from '@/lib/duration';
 import { formatSignedPercent } from '@/lib/formatSignedPercent';
 import { openHref } from '@/lib/highlightParam';
 import { formatIskCompact } from '@/lib/isk';
-import type { ChartModel } from '../charts/types';
-import type { WidgetSize } from '../kinds';
-import { besideTable } from '../tableModel';
 import { UNKNOWN } from './builderKit';
 import type { TableCell, TableModel, TableRowModel } from './types';
 import type { Translate } from '@/lib/translate';
@@ -175,12 +172,4 @@ export function ordersTable(
     pageable: true,
     footer: slots ? t(`${W}.orders.slots`, slots) : undefined,
   };
-}
-
-export function ordersChartTables(
-  table: TableModel,
-  charts: Partial<Record<WidgetSize, ChartModel>> | undefined
-): Partial<Record<WidgetSize, TableModel>> {
-  const beside = besideTable(table, { omit: ['vsBest', 'side', 'station'], fitWidth: true });
-  return { L: beside, ...(charts?.F === undefined && { F: beside }) };
 }

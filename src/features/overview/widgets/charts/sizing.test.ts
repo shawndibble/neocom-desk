@@ -69,28 +69,30 @@ describe('chartLayout', () => {
   const below = {
     table: table('list'),
     charts: { L: wide('large'), F: wide('full') },
-    chartTables: { F: table('ships') },
+    belowTables: { F: table('ships') },
+    besideTables: { L: table('beside'), F: table('beside') },
   };
 
-  it('draws a wide chart’s own Table below it on a desktop, never the Table view’s list', () => {
+  it('draws a wide chart’s below Table under it, never a beside one or the Table view’s list', () => {
     expect(layoutOf(below, 'F', false)).toEqual(['full', 'ships', 'below', 'F']);
     expect(layoutOf(below, 'L', false)).toEqual(['large', null, null, 'L']);
   });
 
-  it('draws a pair of charts at Full with its own Table below, full width', () => {
+  it('draws a pair of charts at Full with its below Table, and the beside one by the narrow Large chart', () => {
     const one = chart('one') as SingleChartModel;
     const paired = {
       table: table('list'),
       charts: { L: chart('large'), F: pairOf(one, one) },
-      chartTables: { F: table('groups') },
+      besideTables: { L: table('groups'), F: table('groups') },
+      belowTables: { F: table('groups') },
     };
     expect(layoutOf(paired, 'F', false)).toEqual(['one one', 'groups', 'below', 'F']);
-    expect(layoutOf(paired, 'L', false)).toEqual(['large', 'list', 'beside', 'S']);
+    expect(layoutOf(paired, 'L', false)).toEqual(['large', 'groups', 'beside', 'S']);
   });
 
   it('on a phone a Full widget is drawn as Large, chart and Table alike', () => {
     expect(layoutOf(below, 'F', true)).toEqual(['large', null, null, 'M']);
-    expect(layoutOf({ ...below, chartTables: { L: table('ships') } }, 'F', true)).toEqual([
+    expect(layoutOf({ ...below, belowTables: { L: table('ships') } }, 'F', true)).toEqual([
       'large',
       'ships',
       'below',
@@ -98,36 +100,36 @@ describe('chartLayout', () => {
     ]);
   });
 
-  it('puts the Table view’s table beside a narrow chart at Large and Full', () => {
-    const narrow = { table: table('list'), charts: { L: chart('large'), F: chart('full') } };
-    expect(layoutOf(narrow, 'L', false)).toEqual(['large', 'list', 'beside', 'S']);
-    expect(layoutOf(narrow, 'F', false)).toEqual(['full', 'list', 'beside', 'M']);
-    expect(layoutOf({ ...narrow, table: table('list', true) }, 'L', false)).toEqual([
+  it('puts the beside Table by a narrow chart at Large and Full', () => {
+    const narrow = {
+      table: table('list'),
+      charts: { L: chart('large'), F: chart('full') },
+      besideTables: { L: table('own'), F: table('own') },
+      belowTables: { F: table('ships') },
+    };
+    expect(layoutOf(narrow, 'L', false)).toEqual(['large', 'own', 'beside', 'S']);
+    expect(layoutOf(narrow, 'F', false)).toEqual(['full', 'own', 'beside', 'M']);
+    expect(layoutOf({ ...narrow, besideTables: { L: table('own', true) } }, 'L', false)).toEqual([
       'large',
-      'list',
+      'own',
       'beside',
       'M',
     ]);
-    expect(layoutOf(narrow, 'F', true)).toEqual(['large', 'list', 'beside', 'S']);
+    expect(layoutOf(narrow, 'F', true)).toEqual(['large', 'own', 'beside', 'S']);
   });
 
-  it('prefers the chart’s own Table beside it over the Table view’s', () => {
-    const own = { table: table('list'), chart: chart('any'), chartTables: { L: table('own') } };
-    expect(layoutOf(own, 'L', false)).toEqual(['any', 'own', 'beside', 'S']);
-  });
-
-  it('draws no table beside a chart whose rows already carry the figures, Table view untouched', () => {
-    const rich = { table: table('list'), chart: chart('any'), chartTables: { L: null } };
-    expect(layoutOf(rich, 'L', false)).toEqual(['any', null, null, 'L']);
-    expect(layoutOf(rich, 'F', false)).toEqual(['any', 'list', 'beside', 'M']);
+  it('never falls back to the Table view’s table beside a chart', () => {
+    const plain = { table: table('list'), chart: chart('any') };
+    expect(layoutOf(plain, 'L', false)).toEqual(['any', null, null, 'L']);
+    expect(layoutOf(plain, 'F', false)).toEqual(['any', null, null, 'F']);
   });
 
   it('draws no table at Small and Medium, with no rows, or without a chart', () => {
-    const narrow = { table: table('list'), chart: chart('any') };
+    const narrow = { besideTables: { L: table('own') }, chart: chart('any') };
     expect(layoutOf(narrow, 'M', false)).toEqual(['any', null, null, 'M']);
-    expect(layoutOf({ chart: chart('any'), table: { columns: [], rows: [] } }, 'L', false)).toEqual(
-      ['any', null, null, 'L']
-    );
-    expect(layoutOf({ table: table('list') }, 'L', false)).toBeNull();
+    expect(
+      layoutOf({ chart: chart('any'), besideTables: { L: { columns: [], rows: [] } } }, 'L', false)
+    ).toEqual(['any', null, null, 'L']);
+    expect(layoutOf({ besideTables: { L: table('own') } }, 'L', false)).toBeNull();
   });
 });

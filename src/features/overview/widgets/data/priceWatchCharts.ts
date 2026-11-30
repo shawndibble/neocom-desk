@@ -1,10 +1,10 @@
 import { formatSignedPercent } from '@/lib/formatSignedPercent';
 import { formatIskCompact } from '@/lib/isk';
-import type { BulletChartModel, ChartModel } from '../charts/types';
-import type { WidgetSize } from '../kinds';
+import type { BulletChartModel } from '../charts/types';
 import { ratioBullets } from './chartBuilders';
 import { byUrgency, NEAR_TARGET, type WatchedPrice } from './moneyModels';
 import type { Translate } from '@/lib/translate';
+import type { KindView } from './types';
 
 const C = 'overview.widgets.chart.priceWatch';
 const W = 'overview.widgets.priceWatch';
@@ -60,7 +60,7 @@ function bullet(
 export function priceWatchCharts(
   t: Translate,
   alerts: readonly WatchedPrice[]
-): { chart?: ChartModel; charts?: Partial<Record<WidgetSize, ChartModel>> } {
+): Pick<KindView, 'chart' | 'charts'> {
   const ranked = byUrgency(alerts).filter(isPriced);
   if (ranked.length === 0) return {};
   return {

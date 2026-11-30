@@ -247,6 +247,7 @@ export const buildProfit: Builder = (feeds, { t, now, range }) => {
       tone: 'clear' as DeadlineSeverity,
     })),
     table,
+    besideTables: { L: table, F: table },
     summary,
     chart:
       inRange.length === 0
@@ -381,7 +382,7 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
       tone: 'clear' as DeadlineSeverity,
     })),
     table,
-    chartTables: { L: beside, F: beside },
+    besideTables: { L: beside, F: beside },
     summary,
     chart:
       total <= 0
@@ -422,7 +423,7 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
   };
 };
 
-export const WORLD_BUILDERS: Readonly<Record<string, Builder>> = {
+export const WORLD_BUILDERS = {
   industry,
   planetary: (feeds, ctx) =>
     planetary(ctx.scopeAll ? { ...feeds, planetary: feeds.planetaryAll } : feeds, ctx),
@@ -431,4 +432,4 @@ export const WORLD_BUILDERS: Readonly<Record<string, Builder>> = {
   moonChunks,
   incursions,
   miningYield,
-};
+} satisfies Readonly<Record<string, Builder>>;

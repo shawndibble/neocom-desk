@@ -21,9 +21,11 @@ import {
   NEUTRAL_NUMBER,
   sizeLadder,
   statusOf,
+  tableBeside,
   UNKNOWN,
   type Builder,
 } from './builderKit';
+import { shareText } from './cellKit';
 import { marketTrend } from './marketTrendModel';
 import { omega } from './omegaModel';
 import { profit } from './profitModel';
@@ -38,7 +40,6 @@ import {
   flowSecondary,
   flowTable,
   LP_STORE_PATH,
-  lpShareText,
   lpTable,
   netWorthSeries,
   netWorthTable,
@@ -94,7 +95,10 @@ export const walletFlow: Builder = (feeds, { t, now, range }) => {
     },
     rows: [],
     table,
-    chartTables: table.rows.length > 0 ? { F: table } : undefined,
+    ...(table.rows.length > 0 && {
+      besideTables: { L: table, F: table },
+      belowTables: { F: table },
+    }),
     summary,
     chart: netBars(window, summary) ?? undefined,
     charts: flowLadder(window),
@@ -217,10 +221,11 @@ const netWorth: Builder = (feeds, { t, activeCharacterId, scopeAll, hiddenLayers
       F: stations && (history ? pairOf(history, stations.treemap) : stations.treemap),
     }),
     tables: stations ? { F: stations.table } : undefined,
-    chartTables: {
+    besideTables: {
       L: besideTable(layerTable, { omit: ['value'], fitWidth: true }),
-      ...(stations && { F: stations.table }),
+      F: stations?.table ?? layerTable,
     },
+    belowTables: stations ? { F: stations.table } : undefined,
   };
 };
 
@@ -270,12 +275,11 @@ const lp: Builder = (feeds, { t }) => {
           label: nameOf(entry),
           value: entry.points,
           text: formatCompactNumber(entry.points),
-          cells: [lpShareText(entry.points, total)],
+          cells: [shareText(entry.points, total)],
           to: `${LP_STORE_PATH}/${entry.corporationId}`,
         })),
         t(`${C}.lp.note`)
       ) ?? undefined,
-    chartTables: { L: null, F: null },
   };
 };
 
@@ -323,7 +327,7 @@ const survey: Builder = (feeds, { t, now }) => {
     ...base,
     number,
     rows: [],
-    table: {
+    ...tableBeside({
       columns: [
         { key: 'ore', label: t(`${W}.survey.col.ore`), priority: 0 },
         { key: 'left', label: t(`${W}.survey.col.left`), align: 'end', priority: 0 },
@@ -336,7 +340,7 @@ const survey: Builder = (feeds, { t, now }) => {
           info: typeId === undefined ? undefined : { typeId },
         };
       }),
-    },
+    }),
     summary: note,
     chart:
       summary.points.length > 1
@@ -758,7 +762,7 @@ const routeSafety: Builder = (feeds, { t, now }) => {
   };
 };
 
-export const KIND_BUILDERS: Readonly<Record<string, Builder>> = {
+export const KIND_BUILDERS = {
   netWorth,
   lp,
   clones,
@@ -772,4 +776,4 @@ export const KIND_BUILDERS: Readonly<Record<string, Builder>> = {
   marketTrend,
   omega,
   profit,
-};
+} satisfies Readonly<Record<string, Builder>>;

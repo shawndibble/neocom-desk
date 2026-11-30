@@ -97,7 +97,7 @@ interface ChartRead {
 function corpKillsCharts(
   reads: readonly ChartRead[],
   { t, now }: Pick<BuildContext, 't' | 'now'>
-): Pick<KindView, 'charts' | 'chartTables'> {
+): Pick<KindView, 'charts' | 'belowTables'> {
   const answered = reads.flatMap((read) => (read.stats ? [read.stats] : []));
   const killed = sum(answered.map((stats) => stats.iskDestroyed));
   const lost = sum(answered.map((stats) => stats.iskLost));
@@ -141,7 +141,7 @@ function corpKillsCharts(
   });
   return {
     charts: sizeLadder({ ...charts, S: ring }),
-    chartTables: { L: listed, F: ships ?? listed },
+    belowTables: { L: listed, F: ships ?? listed },
   };
 }
 

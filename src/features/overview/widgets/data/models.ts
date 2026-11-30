@@ -6,14 +6,16 @@ import {
   type KindDef,
   type KindShape,
 } from './builderKit';
-import { KIND_SHAPES } from './kindShapes';
+import { guarded } from '@/app/routeChunks';
+import { KIND_SHAPES, type LazyKind } from './kindShapes';
 import type { BuildContext, FeedId, Feeds, KindView } from './types';
 import { settingsContext, type ViewSettings } from './viewSettings';
 import type { EsiEndpointId } from '@/esi/registry';
 import { getKind, type WidgetSize, type WidgetView } from '../kinds';
 import type { WidgetScope } from '../layout';
 
-const loadOverviewBuilders = () => import('./overviewBuilders').then((m) => m.OVERVIEW_BUILDERS);
+const loadOverviewBuilders = () =>
+  guarded(() => import('./overviewBuilders')).then((m) => m.OVERVIEW_BUILDERS);
 
 const awaitingBuilder: Builder = () => blank(null, statusOf(undefined, { loading: true }));
 
@@ -22,12 +24,7 @@ function withBuilder(kind: string, shape: KindShape | KindDef): KindDef {
   return {
     ...shape,
     build: awaitingBuilder,
-    loadBuild: () =>
-      loadOverviewBuilders().then((builders) => {
-        const build = builders[kind];
-        if (!build) throw new Error(`No Overview builder for ${kind}`);
-        return build;
-      }),
+    loadBuild: () => loadOverviewBuilders().then((builders) => builders[kind as LazyKind]),
   };
 }
 

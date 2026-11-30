@@ -1,14 +1,13 @@
 import type { CSSProperties, RefObject } from 'react';
-import { chartLabelWidthPx } from '@/lib/chartLabelFit';
+import { xsLabelWidthPx } from '@/lib/chartLabelFit';
 import { useElementWidth } from '@/lib/useElementWidth';
 import type { LinkedRichRow, RichRow } from './types';
 
-const XS_SCALE = 12 / 11;
 const GAP_PX = 8;
 const MIN_MARK_PX = 48;
 export const CARET_PX = 20;
 
-const textPx = (text: string): number => Math.ceil(chartLabelWidthPx(text) * XS_SCALE);
+const textPx = xsLabelWidthPx;
 
 export function cellWidths(rows: readonly RichRow[]): number[] {
   const count = Math.max(0, ...rows.map((row) => row.cells?.length ?? 0));
@@ -60,8 +59,7 @@ export function richColumns(
   label: string,
   { cells, textWidth, linked }: RichLayout,
   mark = 'minmax(0,1fr)'
-): CSSProperties | undefined {
-  if (cells.length === 0 && !linked) return undefined;
+): CSSProperties {
   const tracks = [
     `minmax(0,${label})`,
     mark,

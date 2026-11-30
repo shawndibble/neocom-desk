@@ -157,14 +157,14 @@ describe('corpKills per-size charts', () => {
     const view = corpKills(withMails([mail(1, 1, 'kill'), mail(2, 2, 'loss')]), at);
     expect(view.charts?.L?.kind).toBe('punchcard');
     expect(view.charts?.F?.kind).toBe('punchcard');
-    expect(view.chartTables?.L?.columns.map((c) => c.key)).toEqual([
+    expect(view.belowTables?.L?.columns.map((c) => c.key)).toEqual([
       'ship',
       'system',
       'value',
       'side',
       'when',
     ]);
-    expect(view.chartTables?.F?.rows.map((r) => r.key)).toEqual(['587']);
+    expect(view.belowTables?.F?.rows.map((r) => r.key)).toEqual(['587']);
     expect(view.table?.columns.map((c) => c.key)).toEqual(['kills', 'losses', 'efficiency']);
   });
 
@@ -196,7 +196,7 @@ describe('corpKills per-size charts', () => {
 
   it('lists a killmail once per side, keyed by side', () => {
     const view = corpKills(withMails([mail(7, 1, 'kill'), mail(7, 1, 'loss')]), at);
-    expect(view.chartTables?.L?.rows.map((row) => row.key)).toEqual(['7:kill', '7:loss']);
+    expect(view.belowTables?.L?.rows.map((row) => row.key)).toEqual(['7:kill', '7:loss']);
   });
 
   it('draws no charts for a corporation with no killboard history', () => {

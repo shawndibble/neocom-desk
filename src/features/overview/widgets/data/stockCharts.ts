@@ -1,13 +1,12 @@
 import type { StockBoardItem, StockBoardMarket } from '@/features/stockTargets/stockBoard';
 import { formatNumber } from '@/lib/numberLocale';
 import type { Translate } from '@/lib/translate';
-import type { BulletChartModel, ChartModel } from '../charts/types';
+import type { BulletChartModel } from '../charts/types';
 import { BULLET_ROWS } from '../charts/sizing';
-import type { WidgetSize } from '../kinds';
 import { joinNotes, sizeLadder, STOCK_PATH } from './builderKit';
 import { ratioBullets } from './chartBuilders';
 import { marketName } from './moneyModels';
-import type { TableModel } from './types';
+import type { KindView, TableModel } from './types';
 
 const C = 'overview.widgets.chart.stock';
 const W = 'overview.widgets.stock';
@@ -106,10 +105,7 @@ function itemTable(t: Translate, rows: readonly StockItemRow[]): TableModel {
 export function stockCharts(
   t: Translate,
   markets: readonly StockBoardMarket[]
-): {
-  charts?: Partial<Record<WidgetSize, ChartModel>>;
-  chartTables?: Partial<Record<WidgetSize, TableModel>>;
-} {
+): Pick<KindView, 'charts' | 'besideTables'> {
   const rows = itemRows(markets);
   if (rows.length === 0) return {};
   const every = bullets(t, rows.slice(0, BULLET_ROWS), rows.length);
@@ -121,6 +117,6 @@ export function stockCharts(
       L: every,
       F: every,
     }),
-    chartTables: { L: table, F: table },
+    besideTables: { L: table, F: table },
   };
 }

@@ -5,7 +5,7 @@ import type { AreaChartModel, ChartModel, TreemapChartModel, TreemapTile } from 
 import type { WidgetSize } from '../kinds';
 import { formatCompactNumber } from '@/lib/compactNumber';
 import { foldTail, joinNotes, sizeLadder, UNKNOWN } from './builderKit';
-import { fractionBar } from './cellKit';
+import { shareCell, shareText } from './cellKit';
 import { dailyArea, hbarsFromRows } from './chartBuilders';
 import type { TableCell, TableColumn, TableModel } from './types';
 
@@ -43,8 +43,6 @@ function dailyIsk({ t, dates, values, note, summary }: MiningChartInput): AreaCh
   );
 }
 
-const pctOf = (isk: number, total: number) => Math.round((isk / total) * 100);
-
 function oreBars({ t, ores, since }: MiningChartInput) {
   const total = ores.reduce((sum, ore) => sum + ore.isk, 0);
   if (total <= 0) return null;
@@ -54,7 +52,7 @@ function oreBars({ t, ores, since }: MiningChartInput) {
       key: ore.key,
       label: ore.name,
       value: ore.isk,
-      text: `${pctOf(ore.isk, total)}%`,
+      text: shareText(ore.isk, total),
     })),
     joinNotes(t(`${M}.byOreShare`), since)
   );
@@ -134,9 +132,7 @@ export function oreTable(t: Translate, ores: readonly OreRow[], showMiner: boole
       const cells: TableCell[] = [
         ore.name,
         { text: formatIskCompact(ore.isk), iskAmount: ore.isk },
-        total > 0
-          ? { text: `${pctOf(ore.isk, total)}%`, bar: fractionBar(ore.isk, total) }
-          : UNKNOWN,
+        total > 0 ? shareCell(ore.isk, total) : UNKNOWN,
       ];
       if (showUnits) cells.push(ore.units === null ? UNKNOWN : formatCompactNumber(ore.units));
       if (showMiner) cells.push(topCell(ore));

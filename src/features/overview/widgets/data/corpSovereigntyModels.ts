@@ -287,7 +287,7 @@ export const corpSovereignty: Builder = (feeds, { t, now, scopeAll }) => {
         tone: tone(row, now),
       })),
       table,
-      chartTables: { F: besideTable(table, { omit: ['window'] }) },
+      besideTables: { L: table, F: besideTable(table, { omit: ['window'] }) },
       chart: raidChart(t, data, skyhooks, now, windowText),
       deadlines,
       summary: t(`${W}.summary`, { count: headline.count, total: skyhooks.length }),
