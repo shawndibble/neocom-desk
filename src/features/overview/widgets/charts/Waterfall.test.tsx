@@ -50,4 +50,27 @@ describe('Waterfall', () => {
     expect(container.querySelectorAll('[data-bar]')).toHaveLength(12);
     expect(container.querySelector('[data-bar="s10"]')).not.toBeNull();
   });
+
+  it('draws a balance bridge from a cut axis, marking the break and naming the baseline', () => {
+    const bridge: WaterfallChartModel = {
+      ...WALLET,
+      start: { label: 'Start', value: 2.8e9, text: '2.80B' },
+      end: { label: 'Now', value: 3.32e9, text: '3.32B' },
+      baseline: { value: 2.4e9, text: 'from 2.40B' },
+    };
+    const { container, getByText } = render(<Chart model={bridge} size="L" />);
+    expect(bars(container)).toEqual(['start:total', 'bounty:up', 'buys:down', 'end:total']);
+    expect(getByText('from 2.40B').dataset.part).toBe('baseline');
+    const breaks = [...container.querySelectorAll('[data-part="break"]')].map(
+      (el) => (el.closest('[data-bar]') as HTMLElement).dataset.bar
+    );
+    expect(breaks).toEqual(['start', 'end']);
+    expect(container.querySelectorAll('[data-part="connector"]')).toHaveLength(3);
+  });
+
+  it('marks no break and no baseline when the axis starts at zero', () => {
+    const { container } = render(<Chart model={WALLET} size="L" />);
+    expect(container.querySelector('[data-part="break"]')).toBeNull();
+    expect(container.querySelector('[data-part="baseline"]')).toBeNull();
+  });
 });

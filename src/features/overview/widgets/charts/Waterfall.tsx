@@ -29,9 +29,49 @@ function Value({ bar }: { bar: WaterfallBar }) {
   );
 }
 
+const BAR_CLASS = 'absolute inset-x-[18%] mx-auto block max-w-12 rounded-[1px]';
+const BREAK_STUB = '0.375rem';
+const BREAK_LIFT = '0.4375rem';
+const STUB_EDGE = 'polygon(0 100%, 0 50%, 25% 0, 50% 50%, 75% 0, 100% 50%, 100% 100%)';
+const BAR_EDGE =
+  'polygon(0 0, 100% 0, 100% 100%, 75% calc(100% - 0.1875rem), 50% 100%, 25% calc(100% - 0.1875rem), 0 100%)';
+
+function Column({ bar }: { bar: WaterfallBar }) {
+  const fill = {
+    backgroundColor: FILL[bar.kind],
+    opacity: bar.kind === 'total' ? 0.6 : 1,
+  };
+  if (!bar.cut) {
+    return (
+      <i
+        className={BAR_CLASS}
+        style={{ ...fill, bottom: `${bar.bottom}%`, height: `${bar.size}%` }}
+      />
+    );
+  }
+  return (
+    <>
+      <i
+        data-part="break"
+        className={BAR_CLASS}
+        style={{ ...fill, bottom: `${bar.bottom}%`, height: BREAK_STUB, clipPath: STUB_EDGE }}
+      />
+      <i
+        className={BAR_CLASS}
+        style={{
+          ...fill,
+          bottom: `calc(${bar.bottom}% + ${BREAK_LIFT})`,
+          height: `calc(${bar.size}% - ${BREAK_LIFT})`,
+          clipPath: BAR_EDGE,
+        }}
+      />
+    </>
+  );
+}
+
 export function Waterfall({ model, height }: { model: WaterfallChartModel; height: number }) {
   const [ref, width] = useElementWidth();
-  const { bars, zero, connectors } = waterfallGeometry(model);
+  const { bars, axis, connectors, baseline } = waterfallGeometry(model);
   const count = bars.length;
   const slot = width / count;
   const centre = (i: number) => `${((i + 0.5) / count) * 100}%`;
@@ -43,8 +83,16 @@ export function Waterfall({ model, height }: { model: WaterfallChartModel; heigh
       <div className="relative my-3.5 w-full" style={{ height }}>
         <i
           className="pointer-events-none absolute inset-x-0 block border-t border-line-bright"
-          style={{ bottom: `${zero}%` }}
+          style={{ bottom: `${axis}%` }}
         />
+        {baseline !== null && (
+          <b
+            data-part="baseline"
+            className="pointer-events-none absolute top-full left-0 mt-0.5 text-[0.6875rem] leading-none font-normal whitespace-nowrap text-text-dim tabular-nums"
+          >
+            {baseline}
+          </b>
+        )}
         {connectors.map((level, i) => (
           <i
             key={`link-${bars[i]!.key}`}
@@ -65,15 +113,7 @@ export function Waterfall({ model, height }: { model: WaterfallChartModel; heigh
             className="absolute inset-y-0 block"
             style={{ left: `${(i / count) * 100}%`, width: `${100 / count}%` }}
           >
-            <i
-              className="absolute inset-x-[18%] mx-auto block max-w-12 rounded-[1px]"
-              style={{
-                bottom: `${bar.bottom}%`,
-                height: `${bar.size}%`,
-                backgroundColor: FILL[bar.kind],
-                opacity: bar.kind === 'total' ? 0.6 : 1,
-              }}
-            />
+            <Column bar={bar} />
             {showValue(bar) && <Value bar={bar} />}
           </span>
         ))}

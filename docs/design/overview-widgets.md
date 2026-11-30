@@ -353,7 +353,7 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | sp | Number | S | Number, Table |
 | location | Number | S | Number, Table |
 | clones | Table | M | Number, Table |
-| wallet (Show: Balance, Flow) | Chart | S (Wallet flow preset: M) | Number, Chart (Balance: balance area S, net bars M; Flow: net bars S/M; both: net waterfall by group L, daily-net calendar Full when the journal covers 28+ days, else the waterfall), Table |
+| wallet (Show: Balance, Flow) | Chart | S (Wallet flow preset: M) | Number, Chart (Balance: balance area S, net bars M, a balance bridge waterfall L from the start balance through the groups to today's balance on a cut axis marked with a break and a "from" baseline, zero-based net waterfall when the journal's balances do not add up or on All characters with several; Flow: net bars S/M, net waterfall by group L; both: daily-net calendar Full when the journal covers 28+ days, else the L waterfall with up to seven steps), Table (Balance L/F: the groups between the start and current balance rows) |
 | netWorth | Chart | M | Number, Chart (layer donut in % S/M, stacked area L/Full), Table |
 | orders | Table | L | Number, Chart (undercut donut S, bullet per order M/L, share per station Full), Table |
 | priceWatch | Table | M | Number, Chart (most urgent bullet S, bullet per watch M/L/Full), Table |

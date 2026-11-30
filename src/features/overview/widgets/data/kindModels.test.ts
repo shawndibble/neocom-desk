@@ -7,6 +7,7 @@ import { buildView, endpointsOf, feedsFor, feedsOf, kindSumsAcrossCharacters } f
 import { scopePresentation } from '../scope';
 import { humanizeRefType } from './kindModels';
 import { killWhen } from './killsCharts';
+import type { WalletJournalEntry } from '@/esi/endpoints';
 import type { RouteChartModel } from '../charts/types';
 import type {
   BelowMarketWidgetData,
@@ -223,6 +224,8 @@ describe('wallet charts per size', () => {
       'overview.widgets.wallet.chart.group.other',
     ]);
     expect(large.summary).toContain('waterfall.summary');
+    expect(large.start).toBeUndefined();
+    expect(large.baseline).toBeUndefined();
   });
 
   it('keeps the waterfall at Full when the journal reaches back less than four weeks', () => {
@@ -268,6 +271,121 @@ describe('wallet charts per size', () => {
     const quiet = buildView('wallet', feeds([]), ctx());
     expect(quiet.charts?.L).toBeUndefined();
     expect(quiet.charts?.F).toBeUndefined();
+  });
+});
+
+describe('wallet balance bridge', () => {
+  const chain = (start: number, moves: [number, number, number, string][]) => {
+    let balance = start;
+    return [...moves]
+      .sort((a, b) => b[1] - a[1])
+      .map(([id, ago, amount, refType]) => {
+        balance += amount;
+        return { id, date: iso(NOW - ago), ref_type: refType, description: '', amount, balance };
+      });
+  };
+  const moves: [number, number, number, string][] = [
+    [1, 20 * DAY_MS, 700e6, 'bounty_prizes'],
+    [2, 15 * DAY_MS, -300e6, 'market_transaction'],
+    [3, 10 * DAY_MS, 50e6, 'contract_reward'],
+    [4, 5 * DAY_MS, -20e6, 'brokers_fee'],
+  ];
+  const feeds = (entries: WalletJournalEntry[], balance: number): Feeds => ({
+    wallet: ok({
+      result: { data: balance, fetchedAt: new Date(NOW), fromCache: false, truncated: false },
+      needsReauth: false,
+    }),
+    journal: ok({
+      result: { data: entries, fetchedAt: new Date(NOW), fromCache: false, truncated: false },
+      needsReauth: false,
+    }),
+  });
+  const largeOf = (view: ReturnType<typeof buildView>) => {
+    const large = view.charts?.L;
+    if (large?.kind !== 'waterfall') throw new Error('waterfall');
+    return large;
+  };
+
+  it('bridges the balance before the first entry of the range to the current balance', () => {
+    const large = largeOf(buildView('wallet', feeds(chain(2.8e9, moves), 3.23e9), ctx()));
+    expect(large.start?.value).toBe(2.8e9);
+    expect(large.start?.label).toBe('overview.widgets.wallet.chart.start');
+    expect(large.end.value).toBe(3.23e9);
+    expect(large.end.label).toBe('overview.widgets.wallet.chart.now');
+    expect(large.steps.map((s) => [s.key, s.delta])).toEqual([
+      ['bounties', 700e6],
+      ['contracts', 50e6],
+      ['market', -300e6],
+      ['fees', -20e6],
+    ]);
+    expect(large.summary).toContain('waterfall.bridgeSummary');
+  });
+
+  it('cuts the axis at a round baseline below the lowest total, and names it', () => {
+    const large = largeOf(buildView('wallet', feeds(chain(2.8e9, moves), 3.23e9), ctx()));
+    expect(large.baseline?.value).toBe(2.4e9);
+    expect(large.baseline?.text).toMatch(/^overview\.widgets\.wallet\.chart\.waterfall\.from/);
+  });
+
+  it('measures from zero when the balance is small against the flow', () => {
+    const large = largeOf(buildView('wallet', feeds(chain(10e6, moves), 440e6), ctx()));
+    expect(large.start?.value).toBe(10e6);
+    expect(large.baseline).toBeUndefined();
+  });
+
+  it('steps the balance the journal does not list yet as its own step', () => {
+    const large = largeOf(buildView('wallet', feeds(chain(2.8e9, moves), 3.28e9), ctx()));
+    expect(large.end.value).toBe(3.28e9);
+    expect(large.steps.map((s) => [s.key, s.delta])).toEqual([
+      ['bounties', 700e6],
+      ['market', -300e6],
+      ['other', 30e6],
+      ['unlisted', 50e6],
+    ]);
+  });
+
+  it('keeps the zero-based net when the balances in the journal do not add up', () => {
+    const all = chain(2.8e9, moves);
+    const broken = all.map((e) => (e.id === 1 ? { ...e, balance: 1 } : e));
+    const gap = all.filter((e) => e.id !== 3);
+    const noBalance = all.map((e) => ({ ...e, balance: undefined }));
+    for (const entries of [broken, gap, noBalance]) {
+      const large = largeOf(buildView('wallet', feeds(entries, 3.23e9), ctx()));
+      expect(large.start).toBeUndefined();
+      expect(large.baseline).toBeUndefined();
+    }
+  });
+
+  it('bridges at Full when the heatmap is not chosen, and never on the Flow Show', () => {
+    const view = buildView('wallet', feeds(chain(2.8e9, moves), 3.23e9), ctx());
+    const full = view.charts?.F;
+    if (full?.kind !== 'waterfall') throw new Error('waterfall');
+    expect(full.start?.value).toBe(2.8e9);
+    const flow = buildView('wallet', feeds(chain(2.8e9, moves), 3.23e9), {
+      ...ctx(),
+      show: 'flow',
+    });
+    const flowLarge = largeOf(flow);
+    expect(flowLarge.start).toBeUndefined();
+    expect(flowLarge.end.value).toBe(430e6);
+  });
+
+  it('puts the start and current balance around the groups in the L and Full Table', () => {
+    const view = buildView('wallet', feeds(chain(2.8e9, moves), 3.28e9), ctx());
+    const table = view.tables?.L;
+    expect(view.tables?.F).toBe(table);
+    expect(table?.rows.map((r) => r.key)).toEqual([
+      'start',
+      'bounties',
+      'market',
+      'contracts',
+      'fees',
+      'unlisted',
+      'now',
+    ]);
+    expect(table?.rows[0]?.cells[0]).toBe('overview.widgets.wallet.chart.startRow');
+    expect(table?.rows[0]?.cells[1]).toMatchObject({ iskAmount: 2.8e9 });
+    expect(table?.rows.at(-1)?.cells[1]).toMatchObject({ iskAmount: 3.28e9 });
   });
 });
 
