@@ -22,7 +22,7 @@ import {
   type FrameClock,
 } from './timelineFrame';
 
-const C = 'overview.widgets.comingUp.chart';
+const C = 'widgetCharts.comingUp';
 const MAX_LANE_ROWS = 3;
 
 interface ChartInput extends FrameClock {

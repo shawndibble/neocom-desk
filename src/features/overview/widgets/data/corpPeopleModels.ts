@@ -69,15 +69,15 @@ function joinsChart(t: Translate, members: readonly MemberActivity[], now: numbe
   const chart: BarsChartModel = {
     kind: 'bars',
     values,
-    max: t(`${M}.chart.max`, { value: formatNumber(tallest) }),
-    xStart: t(`${M}.chart.monthsAgo`, { count: CHART_MONTHS - 1 }),
-    xEnd: t(`${M}.chart.thisMonth`),
+    max: t('widgetCharts.corpMembers.max', { value: formatNumber(tallest) }),
+    xStart: t('widgetCharts.corpMembers.monthsAgo', { count: CHART_MONTHS - 1 }),
+    xEnd: t('widgetCharts.corpMembers.thisMonth'),
     tips: values.map((value, i) => ({
       title: titles[i]!,
-      rows: [{ label: t(`${M}.chart.joined`), value: formatNumber(value) }],
+      rows: [{ label: t('widgetCharts.corpMembers.joined'), value: formatNumber(value) }],
     })),
-    note: t(`${M}.chart.note`),
-    summary: t(`${M}.chart.summary`, {
+    note: t('widgetCharts.corpMembers.note'),
+    summary: t('widgetCharts.corpMembers.summary', {
       count: values.reduce((sum, v) => sum + v, 0),
       months: CHART_MONTHS,
       items: values.map((value, i) => `${titles[i]} ${value}`).join(', '),
@@ -339,8 +339,8 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
           share: total > 0 ? miner.units / total : 0,
         })),
         joinNotes(
-          t(`${G}.chart.note`, { count: range }),
-          priced?.failed && t(`${G}.chart.pricesFailed`)
+          t('widgetCharts.corpMining.note', { count: range }),
+          priced?.failed && t('widgetCharts.corpMining.pricesFailed')
         )
       ) ?? undefined,
     ...corpMiningCharts({

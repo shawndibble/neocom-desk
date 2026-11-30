@@ -9,8 +9,8 @@ import { shareCell, shareText } from './cellKit';
 import { dailyArea, hbarsFromRows } from './chartBuilders';
 import type { TableCell, TableColumn, TableModel } from './types';
 
-const C = 'overview.widgets.chart';
-const M = 'overview.widgets.miningYield.chart';
+const C = 'widgetCharts.common';
+const M = 'widgetCharts.miningYield';
 const OTHER_TILE = 'other';
 
 export interface OreValue {

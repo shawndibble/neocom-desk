@@ -53,7 +53,7 @@ import { formatCalendarTimestamp } from '@/lib/timestamp';
 import { formatNumber } from '@/lib/numberLocale';
 
 const D = 'overview.widgets.data';
-const C = 'overview.widgets.chart';
+const C = 'widgetCharts.common';
 const W = 'overview.widgets';
 
 const NET_WORTH_BAR: readonly { id: LayerId; color: ChartColor }[] = [
@@ -532,7 +532,7 @@ const jumpTimers: Builder = (feeds, { t, now, zone }) => {
       running,
       idle: timers
         .filter((x) => x.read.state === 'read' && !clockOf(x))
-        .map((x) => t(`${W}.jumpTimers.chart.idle.${x.key}`)),
+        .map((x) => t(`widgetCharts.jumpTimers.idle.${x.key}`)),
     }),
     summary: t(`${W}.jumpTimers.summary`, {
       clone: label(timers[0]),

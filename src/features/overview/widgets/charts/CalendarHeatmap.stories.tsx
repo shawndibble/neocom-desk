@@ -72,13 +72,13 @@ function useModel(kind: 'wallet' | 'mining'): CalendarHeatmapChartModel {
       kind === 'wallet'
         ? {
             kind: 'diverging',
-            gain: t('overview.widgets.chart.calendar.gain'),
-            loss: t('overview.widgets.chart.calendar.loss'),
+            gain: t('widgetCharts.common.calendar.gain'),
+            loss: t('widgetCharts.common.calendar.loss'),
           }
         : { kind: 'single', color: 's3' },
     legend: {
-      less: t('overview.widgets.chart.calendar.less'),
-      more: t('overview.widgets.chart.calendar.more'),
+      less: t('widgetCharts.common.calendar.less'),
+      more: t('widgetCharts.common.calendar.more'),
     },
     note: kind === 'wallet' ? 'Daily net, last 90 days' : 'Mined m³ per day, last 90 days',
     summary:

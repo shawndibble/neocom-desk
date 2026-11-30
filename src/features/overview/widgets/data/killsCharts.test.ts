@@ -51,10 +51,10 @@ describe('killsCharts', () => {
     const medium = charts().M;
     if (medium?.kind !== 'bars') throw new Error('bars');
     expect(medium.values).toHaveLength(10);
-    expect(medium.tips![0]!.title).toContain('overview.widgets.chart.kills.signed.daysFrom');
+    expect(medium.tips![0]!.title).toContain('widgetCharts.common.kills.signed.daysFrom');
     expect(medium.tips![0]!.title).toContain('"count":2');
-    expect(medium.tips![2]!.title).toContain('overview.widgets.chart.kills.signed.weekOf');
-    expect(medium.note).toContain('overview.widgets.chart.kills.signed.shortFirst{"count":2}');
+    expect(medium.tips![2]!.title).toContain('widgetCharts.common.kills.signed.weekOf');
+    expect(medium.note).toContain('widgetCharts.common.kills.signed.shortFirst{"count":2}');
   });
 
   it('adds no short-week note when the range splits into whole weeks', () => {
@@ -70,9 +70,7 @@ describe('killsCharts', () => {
 
   it('says the punchcard counts every kill when the Table holds fewer', () => {
     const card = charts({ listedRows: { L: 2, F: 2 } }).L;
-    expect(card?.note).toContain(
-      'overview.widgets.chart.kills.punchcard.counted{"count":2,"rows":2}'
-    );
+    expect(card?.note).toContain('widgetCharts.common.kills.punchcard.counted{"count":2,"rows":2}');
     expect(card?.summary).toContain('punchcard.counted');
     expect(charts().L?.note).not.toContain('counted');
   });

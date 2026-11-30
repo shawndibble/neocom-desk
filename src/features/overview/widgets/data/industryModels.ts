@@ -27,7 +27,7 @@ import {
   type SlotRow,
 } from './industryCharts';
 
-const C = 'overview.widgets.chart';
+const C = 'widgetCharts.common';
 
 export function elapsedShare(startMs: number, endMs: number, now: number): number | null {
   const span = endMs - startMs;

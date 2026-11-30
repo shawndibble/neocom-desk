@@ -113,7 +113,7 @@ function corpKillsCharts(
       t,
       killed,
       lost,
-      joinNotes(t(`${K}.allTime`), t(`${K}.chart.failed`))
+      joinNotes(t(`${K}.allTime`), t('widgetCharts.corpKills.failed'))
     );
     return { charts: sizeLadder({ S: ring, M: failedRing, L: failedRing, F: failedRing }) };
   }
@@ -135,8 +135,8 @@ function corpKillsCharts(
     entries,
     listedRows: { L: LISTED_KILLMAILS, F: ships ? null : LISTED_KILLMAILS },
     partial: joinNotes(
-      covered !== null && t('overview.widgets.chart.kills.partly', { count: CHART_DAYS, covered }),
-      unread > 0 && t(`${K}.chart.unread`, { count: unread })
+      covered !== null && t('widgetCharts.common.kills.partly', { count: CHART_DAYS, covered }),
+      unread > 0 && t('widgetCharts.corpKills.unread', { count: unread })
     ),
   });
   return {

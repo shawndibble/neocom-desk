@@ -40,7 +40,7 @@ function trainingChartsOf(
   const queue = characters.find((c) => String(c.characterId) === lone.key)?.queue ?? [];
   return {
     chart: queueSplit(t, queue, now, label),
-    charts: queueCharts(clock, { ...lone, name: t(`${W}.chart.lanes.queue`) }),
+    charts: queueCharts(clock, { ...lone, name: t('widgetCharts.training.lanes.queue') }),
   };
 }
 

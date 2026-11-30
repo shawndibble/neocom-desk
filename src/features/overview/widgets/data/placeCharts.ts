@@ -15,7 +15,7 @@ import { foldTail, joinNotes } from './builderKit';
 import { hbarsFromRows } from './chartBuilders';
 import type { TableModel } from './types';
 
-const C = 'overview.widgets.chart';
+const C = 'widgetCharts.common';
 const P = `${C}.places`;
 const ELSEWHERE = 'elsewhere';
 const STACK_TOP = 3;

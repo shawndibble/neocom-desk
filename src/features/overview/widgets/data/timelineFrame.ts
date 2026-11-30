@@ -11,7 +11,7 @@ import { formatDateOnly, formatMonthDay, formatWeekday } from '@/lib/timestamp';
 import type { Translate } from '@/lib/translate';
 import type { ChartTone, TimelineChartModel, TimelineTrackModel } from '../charts/types';
 
-const T = 'overview.widgets.chart.timeline';
+const T = 'widgetCharts.common.timeline';
 
 export interface FrameClock {
   t: Translate;

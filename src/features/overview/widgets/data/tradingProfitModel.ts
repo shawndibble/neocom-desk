@@ -14,8 +14,8 @@ import type { BuildContext, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 
 const D = 'overview.widgets.data.tradingProfit';
-const C = 'overview.widgets.chart.tradingProfit';
-const CS = 'overview.widgets.chart';
+const C = 'widgetCharts.common.tradingProfit';
+const CS = 'widgetCharts.common';
 const W = 'overview.widgets.profit.trading';
 const HISTORY_PATH = '/market/history';
 

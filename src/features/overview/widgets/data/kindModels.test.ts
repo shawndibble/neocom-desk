@@ -236,10 +236,10 @@ describe('wallet charts per size', () => {
       ['other', 4],
     ]);
     expect(large.steps.map((s) => s.label)).toEqual([
-      'overview.widgets.wallet.chart.group.bounties',
-      'overview.widgets.wallet.chart.group.market',
-      'overview.widgets.wallet.chart.group.market',
-      'overview.widgets.wallet.chart.group.other',
+      'widgetCharts.wallet.group.bounties',
+      'widgetCharts.wallet.group.market',
+      'widgetCharts.wallet.group.market',
+      'widgetCharts.wallet.group.other',
     ]);
     expect(large.summary).toContain('waterfall.summary');
     expect(large.start).toBeUndefined();
@@ -334,9 +334,9 @@ describe('wallet balance bridge', () => {
   it('bridges the balance before the first entry of the range to the current balance', () => {
     const large = largeOf(buildView('wallet', feeds(chain(2.8e9, moves), 3.23e9), ctx()));
     expect(large.start?.value).toBe(2.8e9);
-    expect(large.start?.label).toBe('overview.widgets.wallet.chart.start');
+    expect(large.start?.label).toBe('widgetCharts.wallet.start');
     expect(large.end.value).toBe(3.23e9);
-    expect(large.end.label).toBe('overview.widgets.wallet.chart.now');
+    expect(large.end.label).toBe('widgetCharts.wallet.now');
     expect(large.steps.map((s) => [s.key, s.delta])).toEqual([
       ['bounties.in', 700e6],
       ['contracts.in', 50e6],
@@ -349,7 +349,7 @@ describe('wallet balance bridge', () => {
   it('cuts the axis at a round baseline below the lowest total, and names it', () => {
     const large = largeOf(buildView('wallet', feeds(chain(2.8e9, moves), 3.23e9), ctx()));
     expect(large.baseline?.value).toBe(2.4e9);
-    expect(large.baseline?.text).toMatch(/^overview\.widgets\.wallet\.chart\.waterfall\.from/);
+    expect(large.baseline?.text).toMatch(/^widgetCharts\.wallet\.waterfall\.from/);
   });
 
   it('measures from zero when the balance is small against the flow', () => {
@@ -408,7 +408,7 @@ describe('wallet balance bridge', () => {
       'unlisted',
       'now',
     ]);
-    expect(table?.rows[0]?.cells[0]).toBe('overview.widgets.wallet.chart.startRow');
+    expect(table?.rows[0]?.cells[0]).toBe('widgetCharts.wallet.startRow');
     expect(table?.rows[0]?.cells[1]).toMatchObject({ iskAmount: 2.8e9 });
     expect(table?.rows.at(-1)?.cells[1]).toMatchObject({ iskAmount: 3.28e9 });
   });
@@ -567,7 +567,7 @@ describe('netWorth', () => {
     expect(full.items.map((tile) => [tile.label, tile.value, tile.color])).toEqual([
       ['Jita IV - Moon 4', 6000, 's1'],
       ['assets.structureLabel{"id":7}', 2000, 's1'],
-      ['overview.widgets.chart.places.elsewhere', 1000, 's1'],
+      ['widgetCharts.common.places.elsewhere', 1000, 's1'],
     ]);
     expect(view.charts?.L).toBeUndefined();
     const table = view.tables?.F;
@@ -575,7 +575,7 @@ describe('netWorth', () => {
     expect(table?.rows.map((r) => [r.cells[0], r.cells[2]])).toEqual([
       ['Jita IV - Moon 4', { text: '67%', bar: 6000 / 9000 }],
       ['assets.structureLabel{"id":7}', { text: '22%', bar: 2000 / 9000 }],
-      ['overview.widgets.chart.places.elsewhere', { text: '11%', bar: 1000 / 9000 }],
+      ['widgetCharts.common.places.elsewhere', { text: '11%', bar: 1000 / 9000 }],
     ]);
   });
 
@@ -633,7 +633,7 @@ describe('netWorth', () => {
     expect(full.items[0]).toMatchObject({ key: 'station:100', value: 1900 });
     expect(full.items[7]).toMatchObject({
       key: 'other',
-      label: 'overview.widgets.chart.otherSteps{"count":3}',
+      label: 'widgetCharts.common.otherSteps{"count":3}',
       value: 830 + 820 + 50,
       color: 'neutral',
     });
@@ -867,7 +867,7 @@ describe('miningYield', () => {
     expect(large.items).toHaveLength(8);
     expect(large.items.at(-1)).toMatchObject({
       key: 'other',
-      label: 'overview.widgets.chart.otherSteps{"count":4}',
+      label: 'widgetCharts.common.otherSteps{"count":4}',
       value: 400 + 300 + 200 + 100,
       color: 'neutral',
     });
@@ -1129,7 +1129,7 @@ describe('charts on the existing kinds', () => {
     const view = buildView('training', feeds, ctx());
     if (view.chart?.kind !== 'stack') throw new Error('stack');
     expect(view.chart.parts.map((p) => p.value)).toEqual([4 * 3600, 20 * 3600]);
-    expect(view.chart.note).toContain('overview.widgets.chart.training.note');
+    expect(view.chart.note).toContain('widgetCharts.common.training.note');
   });
 
   it('charts each market as a bar split Out, Low, OK, Over, worst market first', () => {
@@ -1557,7 +1557,7 @@ describe('routeSafety', () => {
       const large = asRoute(charts.L);
       expect(large.showKills).toBe(true);
       expect(large.systems.map((s) => s.kills)).toEqual([0, 3, undefined, 1]);
-      expect(large.killsLabel).toBe('overview.widgets.chart.routeSafety.route.killsLabel');
+      expect(large.killsLabel).toBe('widgetCharts.common.routeSafety.route.killsLabel');
       expect(large.summary).toContain('Uedama 3, Jita 1');
       expect(large.summary).toContain('unread');
     });
@@ -2085,7 +2085,7 @@ describe('kills', () => {
       ctx({ scopeAll: true, range: 7 })
     );
     if (view.chart?.kind !== 'bars') throw new Error('bars');
-    expect(view.chart.note).toContain('overview.widgets.chart.kills.unread');
+    expect(view.chart.note).toContain('widgetCharts.common.kills.unread');
   });
 
   it('is empty with no kills in range, and when the header Character is not tracked', () => {
@@ -2167,7 +2167,7 @@ describe('omega coverage', () => {
     expect(view.chart.bars[1]!.partial).toBe(false);
     expect(view.chart.lines.map((l) => l.value)).toEqual([1 * B, 2 * B]);
     expect(view.chart.bars[1]!.tip.rows.map((r) => r.label)).toContain(
-      'overview.widgets.chart.omega.tip.covers'
+      'widgetCharts.common.omega.tip.covers'
     );
   });
 
@@ -2458,8 +2458,8 @@ describe('profit on Both', () => {
     expect(view.chart.series[1]!.values).toEqual([0, 0, 0, 0, 40, 0, 0]);
     expect(view.chart.tips).toHaveLength(7);
     expect(view.chart.series.map((s) => s.end)).toEqual(['+300', '0']);
-    expect(view.chart.xStart).toBe('overview.widgets.chart.daysAgo{"count":7}');
-    expect(view.chart.xEnd).toBe('overview.widgets.chart.today');
+    expect(view.chart.xStart).toBe('widgetCharts.common.daysAgo{"count":7}');
+    expect(view.chart.xEnd).toBe('widgetCharts.common.today');
   });
 
   it('keeps showing the builds, with a grant, when the header Character has no wallet read', () => {

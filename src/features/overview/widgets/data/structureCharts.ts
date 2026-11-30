@@ -9,8 +9,8 @@ import type { WidgetSize } from '../kinds';
 import { joinNotes, sizeLadder } from './builderKit';
 import { entityLanes, type EntityLane, type FrameClock } from './timelineFrame';
 
-const STRUCTURES = 'overview.widgets.chart.structures';
-export const STARBASES = 'overview.widgets.chart.starbases';
+const STRUCTURES = 'widgetCharts.common.structures';
+export const STARBASES = 'widgetCharts.common.starbases';
 const FUEL_MAX_DAYS = 30;
 const FUEL_TARGET_DAYS = 7;
 const MAX_LANE_ROWS = 2;

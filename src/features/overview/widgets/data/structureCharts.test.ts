@@ -42,7 +42,7 @@ describe('structureCharts', () => {
     ]);
     expect(full.moreLanes).toBeUndefined();
     expect(full.summary).toBe(
-      'overview.widgets.chart.structures.timeline.summary{"count":2,"days":7,"structures":2,"timers":1}'
+      'widgetCharts.common.structures.timeline.summary{"count":2,"days":7,"structures":2,"timers":1}'
     );
   });
 
@@ -51,7 +51,7 @@ describe('structureCharts', () => {
     const full = charts(rows).F;
     if (full?.kind !== 'timeline') throw new Error('timeline');
     expect(full.lanes).toHaveLength(10);
-    expect(full.moreLanes).toBe('overview.widgets.chart.structures.timeline.moreLanes{"count":2}');
+    expect(full.moreLanes).toBe('widgetCharts.common.structures.timeline.moreLanes{"count":2}');
   });
 
   it('shows six fuel bullets and says the Table lists the rest', () => {
@@ -60,7 +60,7 @@ describe('structureCharts', () => {
     if (medium?.kind !== 'bullet') throw new Error('bullet');
     expect(medium.rows).toHaveLength(6);
     expect(medium.note).toContain(
-      'overview.widgets.chart.structures.bullet.moreInTable{"shown":6,"count":8}'
+      'widgetCharts.common.structures.bullet.moreInTable{"shown":6,"count":8}'
     );
     expect(medium.summary).toContain('"count":8');
   });

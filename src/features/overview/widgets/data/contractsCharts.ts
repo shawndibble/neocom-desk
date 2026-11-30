@@ -14,7 +14,7 @@ import { joinNotes, sizeLadder } from './builderKit';
 import { timelineWindow, type WindowSpec } from './comingUpCharts';
 import { dayLabel, entityLanes, timelineFrame, type FrameClock } from './timelineFrame';
 
-const C = 'overview.widgets.contracts.chart';
+const C = 'widgetCharts.contracts';
 
 export interface ContractChartRow {
   key: string;

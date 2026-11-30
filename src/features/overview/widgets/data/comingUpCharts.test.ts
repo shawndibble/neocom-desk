@@ -131,7 +131,7 @@ describe('the Coming up timeline', () => {
       structureFuel: [clock('far', 21 * 24)],
     });
     expect(L.axis.to).toBe(NOW + 2 * DAY_MS);
-    expect(L.moreLanes).toBe('overview.widgets.comingUp.chart.timeline.moreLanes');
+    expect(L.moreLanes).toBe('widgetCharts.comingUp.timeline.moreLanes');
     expect(F.axis.to).toBe(Date.parse('2026-12-22T00:00:00Z'));
   });
 
@@ -156,7 +156,7 @@ describe('the Coming up timeline', () => {
     expect(F.bands).toEqual([]);
     expect(F).toMatchObject({
       bandsHidden: true,
-      bandLabel: 'overview.widgets.chart.timeline.downtimeHidden',
+      bandLabel: 'widgetCharts.common.timeline.downtimeHidden',
     });
   });
 
@@ -240,8 +240,8 @@ describe('the span the Coming up timeline states', () => {
     const withDate = (key: string, options?: Record<string, unknown>) =>
       `${key} ${String(options?.date)}`;
     const { L, F } = charts({ industryJobs: [clock('j', 5)] }, withDate);
-    expect(L.note).toBe('overview.widgets.comingUp.chart.timeline.note Dec 2');
-    expect(F.note).toBe('overview.widgets.comingUp.chart.timeline.note Dec 7');
+    expect(L.note).toBe('widgetCharts.comingUp.timeline.note Dec 2');
+    expect(F.note).toBe('widgetCharts.comingUp.timeline.note Dec 7');
   });
 
   it('keeps a 300-day fuel clock in the window but says the near term is crowded at Large', () => {
@@ -250,13 +250,13 @@ describe('the span the Coming up timeline states', () => {
       structureFuel: [clock('far', 300 * 24)],
     });
     expect(L.axis.to).toBe(Date.parse('2027-09-27T00:00:00Z'));
-    expect(L.note).toBe('overview.widgets.comingUp.chart.timeline.noteCrowded');
-    expect(F.note).toBe('overview.widgets.comingUp.chart.timeline.noteCrowded');
+    expect(L.note).toBe('widgetCharts.comingUp.timeline.noteCrowded');
+    expect(F.note).toBe('widgetCharts.comingUp.timeline.noteCrowded');
     expect(L.lanes.flatMap((l) => l.marks.map((m) => m.key))).toContain('industryJob:j');
   });
 
   it('says nothing is crowded under 60 days at Large', () => {
     const { L } = charts({ structureFuel: [clock('far', 50 * 24)] });
-    expect(L.note).toBe('overview.widgets.comingUp.chart.timeline.note');
+    expect(L.note).toBe('widgetCharts.comingUp.timeline.note');
   });
 });

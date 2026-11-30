@@ -12,7 +12,7 @@ import type { ColonyStorageFill } from '@/engine/pi/colonyPins';
 import type { NumberModel, NumberSecondary, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 
-const C = 'overview.widgets.chart';
+const C = 'widgetCharts.common';
 
 interface ColonyFacts {
   key: string;

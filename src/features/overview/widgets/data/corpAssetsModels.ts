@@ -82,7 +82,7 @@ interface AssetsRead {
   places: readonly PlaceValue[];
 }
 
-const PLACES = 'overview.widgets.chart.places';
+const PLACES = 'widgetCharts.common.places';
 
 function placeCharts(
   t: Translate,

@@ -214,8 +214,8 @@ describe('corpJobs across corporations', () => {
     const large = view.charts?.L;
     if (large?.kind !== 'timeline') throw new Error('timeline');
     expect(large.lanes.map((lane) => [lane.label, lane.detail])).toEqual([
-      ['Aria', 'MOON · overview.widgets.corpJobs.chart.lanes.running{"count":1}'],
-      ['Aria', 'HOLD · overview.widgets.corpJobs.chart.lanes.running{"count":1}'],
+      ['Aria', 'MOON · widgetCharts.corpJobs.lanes.running{"count":1}'],
+      ['Aria', 'HOLD · widgetCharts.corpJobs.lanes.running{"count":1}'],
     ]);
   });
 });
@@ -301,7 +301,7 @@ describe('corpKills across corporations', () => {
     if (ring?.kind !== 'ring') throw new Error('ring');
     expect(ring.fraction).toBeCloseTo(900 / 2000);
     expect(view.belowTables?.L?.rows.map((row) => row.key)).toEqual(['1:kill', '1:loss']);
-    expect(view.charts?.M?.note).toContain('overview.widgets.corpKills.chart.unread{"count":1}');
+    expect(view.charts?.M?.note).toContain('widgetCharts.corpKills.unread{"count":1}');
   });
 
   it('draws the headline and ring while the killmail lists are still loading', () => {

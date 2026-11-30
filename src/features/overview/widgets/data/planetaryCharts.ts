@@ -18,7 +18,7 @@ import type { WidgetSize } from '../kinds';
 import { joinNotes, sizeLadder, UNKNOWN } from './builderKit';
 import { entityLanes, type FrameClock } from './timelineFrame';
 
-const C = 'overview.widgets.chart.planetary';
+const C = 'widgetCharts.common.planetary';
 const SOON_MS = 12 * HOUR_MS;
 const MAX_LANE_ROWS = 2;
 const FULL_PANELS = 12;

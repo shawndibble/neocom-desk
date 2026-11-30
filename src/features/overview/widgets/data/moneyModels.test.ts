@@ -131,9 +131,9 @@ describe('wallet flow', () => {
       expect(m.gains).toBe(true);
       expect(m.values.slice(-2)).toEqual([-250, 100]);
       expect(m.barLabels).toHaveLength(m.values.length);
-      expect(m.max).toBe('overview.widgets.chart.max{"value":"100"}');
-      expect(m.xStart).toBe('overview.widgets.chart.weeksAgo{"count":5}');
-      expect(m.xEnd).toBe('overview.widgets.chart.thisWeek');
+      expect(m.max).toBe('widgetCharts.common.max{"value":"100"}');
+      expect(m.xStart).toBe('widgetCharts.common.weeksAgo{"count":5}');
+      expect(m.xEnd).toBe('widgetCharts.common.thisWeek');
       expect(m.note).toBe('a note');
       expect(m.summary).toBe('the summary');
     });
@@ -142,9 +142,9 @@ describe('wallet flow', () => {
       const m = flowBars(t, [e(1, 100), e(1, -30)], NOW, 7, 'n', 's')!;
       const last = m.tips!.at(-2)!;
       expect(last.rows.map((r) => r.label)).toEqual([
-        'overview.widgets.chart.tip.income',
-        'overview.widgets.chart.tip.spending',
-        'overview.widgets.chart.tip.net',
+        'widgetCharts.common.tip.income',
+        'widgetCharts.common.tip.spending',
+        'widgetCharts.common.tip.net',
       ]);
       expect(last.rows.map((r) => r.value)).toEqual(['100', '30', '+70']);
     });

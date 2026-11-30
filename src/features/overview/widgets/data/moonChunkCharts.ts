@@ -17,7 +17,7 @@ import { timelineWindow, type WindowSpec } from './comingUpCharts';
 import { capLanes, dayLabel, entityLanes, type EntityLane, type FrameClock } from './timelineFrame';
 import type { TableModel } from './types';
 
-const M = 'overview.widgets.moonChunks.chart';
+const M = 'widgetCharts.moonChunks';
 const MAX_LANE_ROWS = 2;
 
 export interface ChunkClock {

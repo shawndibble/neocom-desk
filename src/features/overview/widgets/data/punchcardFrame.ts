@@ -44,7 +44,7 @@ export function weekHourPunchcard(
     values: grid.values,
     color: spec.color,
     hourLabels: [0, 6, 12, 18].map((hour) => ({ hour, label: String(hour).padStart(2, '0') })),
-    downtime: { hour: DOWNTIME_UTC_HOUR, label: t('overview.widgets.chart.timeline.downtime') },
+    downtime: { hour: DOWNTIME_UTC_HOUR, label: t('widgetCharts.common.timeline.downtime') },
     note: spec.note,
     summary: spec.summary,
   };

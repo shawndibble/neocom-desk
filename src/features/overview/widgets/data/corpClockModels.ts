@@ -389,7 +389,7 @@ function jobsAcross(feeds: Feeds, ctx: BuildContext): KindView {
 export const corpJobs: Builder = (feeds, ctx) =>
   ctx.scopeAll ? jobsAcross(feeds, ctx) : jobsOne(feeds.corpJobs, ctx);
 
-const J = 'overview.widgets.corpJobs.chart';
+const J = 'widgetCharts.corpJobs';
 
 function installers(facts: readonly JobFacts[], t: Translate): JobOwner[] {
   const byKey = new Map<string, JobFacts[]>();

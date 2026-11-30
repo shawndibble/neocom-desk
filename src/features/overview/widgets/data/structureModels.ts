@@ -31,7 +31,7 @@ import type { NumberModel, TableCell, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 import { popShareMarkLabel } from '@/features/corp/taxBook/popShareMarkLabel';
 
-const C = 'overview.widgets.chart';
+const C = 'widgetCharts.common';
 const STRUCTURES_PAGE = '/corp/structures';
 
 export const FUEL_BAR_HORIZON_MS = 30 * DAY_MS;

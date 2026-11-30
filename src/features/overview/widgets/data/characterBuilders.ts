@@ -42,7 +42,7 @@ export const training: Builder = (
   const sorted = sortQueueEntries(queue);
   const label = skillLabeler(t, data.catalog);
   const facts = queueFacts(
-    { key: 'queue', name: t('overview.widgets.training.chart.lanes.queue'), queue },
+    { key: 'queue', name: t('widgetCharts.training.lanes.queue'), queue },
     now,
     label
   );

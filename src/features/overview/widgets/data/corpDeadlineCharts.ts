@@ -29,8 +29,8 @@ import {
   type FrameClock,
 } from './timelineFrame';
 
-const D = 'overview.widgets.corpDeadlines.chart';
-const RING = 'overview.widgets.comingUp.chart.ring';
+const D = 'widgetCharts.corpDeadlines';
+const RING = 'widgetCharts.comingUp.ring';
 const MAX_LANE_ROWS = 3;
 
 const CLOCK_OF: Record<CorpBoardItemKind, CharacterBoardItemKind> = {
@@ -93,7 +93,7 @@ function agenda(input: DeadlineChartInput): AgendaChartModel {
   return {
     kind: 'agenda',
     days: [...days.values()].sort((a, b) => Number(a.key) - Number(b.key)),
-    summary: t('overview.widgets.comingUp.chart.agenda.summary', { count: items.length }),
+    summary: t('widgetCharts.comingUp.agenda.summary', { count: items.length }),
   };
 }
 

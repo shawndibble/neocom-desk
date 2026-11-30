@@ -14,7 +14,7 @@ import { hbarsFromRows, queueSegments, queueStack } from './chartBuilders';
 import { entityLanes, type FrameClock } from './timelineFrame';
 
 const W = 'overview.widgets.training';
-const C = `${W}.chart`;
+const C = 'widgetCharts.training';
 const MAX_LANE_ROWS = 2;
 
 export function skillLabeler(t: Translate, catalog: Pick<SkillCatalog, 'bySkillTypeID'>) {

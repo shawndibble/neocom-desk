@@ -9,8 +9,8 @@ import type { KindView, ListRow, TableModel } from './types';
 import { buildProfit, buildsSource, vsPrevious } from './worldModels';
 
 const W = 'overview.widgets.profit';
-const C = 'overview.widgets.chart.profit';
-const CS = 'overview.widgets.chart';
+const C = 'widgetCharts.common.profit';
+const CS = 'widgetCharts.common';
 
 export const profit: Builder = (allFeeds, ctx) => {
   const feeds = ctx.scopeAll ? { ...allFeeds, profit: allFeeds.profitAll } : allFeeds;
@@ -65,7 +65,7 @@ const bothProfit: Builder = (feeds, ctx) => {
 
   const { daily, buckets } = combined.buckets;
   const { builds: buildValues, trading: tradeValues, total: totals } = combined.series;
-  const summary = t('overview.widgets.chart.profit.summaryBoth', {
+  const summary = t('widgetCharts.common.profit.summaryBoth', {
     total: formatIskCompactSigned(combined.total),
     builds: formatIskCompactSigned(buildsTotal),
     trading: formatIskCompactSigned(tradingTotal),
@@ -124,7 +124,7 @@ const bothProfit: Builder = (feeds, ctx) => {
           low: formatIskCompactSigned(Math.min(...known)),
           high: formatIskCompactSigned(Math.max(...known)),
           xStart: t(daily ? `${CS}.daysAgo` : `${CS}.weeksAgo`, { count: buckets }),
-          xEnd: t(daily ? `${CS}.today` : 'overview.widgets.chart.thisWeek'),
+          xEnd: t(daily ? `${CS}.today` : 'widgetCharts.common.thisWeek'),
           tips: rollingTitles(t, daily ? 'day' : 'week', buckets).map((title, i) => ({
             title,
             rows: [

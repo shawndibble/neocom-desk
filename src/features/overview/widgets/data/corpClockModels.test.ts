@@ -356,12 +356,12 @@ describe('corpDeadlines', () => {
 
     it('groups the agenda on the pilot local days by default', () => {
       process.env.TZ = 'America/Los_Angeles';
-      expect(days(undefined)).toEqual(['overview.widgets.chart.timeline.today']);
+      expect(days(undefined)).toEqual(['widgetCharts.common.timeline.today']);
     });
 
     it('groups the agenda on EVE days when the setting is eve', () => {
       process.env.TZ = 'America/Los_Angeles';
-      expect(days('UTC')).toEqual(['overview.widgets.chart.timeline.tomorrow']);
+      expect(days('UTC')).toEqual(['widgetCharts.common.timeline.tomorrow']);
     });
   });
 
@@ -693,10 +693,10 @@ describe('corpJobs per-size charts', () => {
     const large = corpJobs(twoInstallers(), zoned).charts?.L;
     if (large?.kind !== 'timeline') throw new Error('timeline');
     expect(large.lanes.map((lane) => [lane.label, lane.detail])).toEqual([
-      ['Bo Builder', 'overview.widgets.corpJobs.chart.lanes.ready{"count":1}'],
-      ['Ada Pilot', 'overview.widgets.corpJobs.chart.lanes.running{"count":2}'],
+      ['Bo Builder', 'widgetCharts.corpJobs.lanes.ready{"count":1}'],
+      ['Ada Pilot', 'widgetCharts.corpJobs.lanes.running{"count":2}'],
     ]);
-    expect(large.note).toBe('overview.widgets.corpJobs.chart.lanes.note');
+    expect(large.note).toBe('widgetCharts.corpJobs.lanes.note');
   });
 
   it('says how many of an installer’s jobs are ready when some still run', () => {
@@ -714,7 +714,7 @@ describe('corpJobs per-size charts', () => {
     const large = corpJobs(mixed, zoned).charts?.L;
     if (large?.kind !== 'timeline') throw new Error('timeline');
     expect(large.lanes.find((lane) => lane.label === 'Ada Pilot')?.detail).toBe(
-      'overview.widgets.corpJobs.chart.lanes.readyOf{"ready":1,"count":3}'
+      'widgetCharts.corpJobs.lanes.readyOf{"ready":1,"count":3}'
     );
   });
 
@@ -723,8 +723,8 @@ describe('corpJobs per-size charts', () => {
     if (full?.kind !== 'timeline') throw new Error('timeline');
     const ada = full.lanes.find((lane) => lane.label === 'Ada Pilot')!;
     expect([ada.detail, ...(ada.tracks ?? []).map((track) => track.detail)]).toEqual([
-      'overview.widgets.corpJobs.chart.lanes.pool{"pool":"overview.widgets.industry.col.manufacturing","count":1}',
-      'overview.widgets.corpJobs.chart.lanes.pool{"pool":"overview.widgets.industry.col.science","count":1}',
+      'widgetCharts.corpJobs.lanes.pool{"pool":"overview.widgets.industry.col.manufacturing","count":1}',
+      'widgetCharts.corpJobs.lanes.pool{"pool":"overview.widgets.industry.col.science","count":1}',
     ]);
     const bo = full.lanes.find((lane) => lane.label === 'Bo Builder')!;
     expect(bo.tracks).toBeUndefined();
@@ -738,7 +738,7 @@ describe('corpJobs per-size charts', () => {
     const large = view.charts?.L;
     if (large?.kind !== 'timeline') throw new Error('timeline');
     expect(large.lanes.map((lane) => lane.key)).toEqual(['manufacturing', 'science']);
-    expect(large.note).toBe('overview.widgets.industry.chart.pool.noteNoSlots');
+    expect(large.note).toBe('widgetCharts.industry.pool.noteNoSlots');
     const full = view.charts?.F;
     if (full?.kind !== 'timeline') throw new Error('timeline');
     expect(full.lanes.map((lane) => lane.key)).toEqual(['activity:1', 'activity:4']);

@@ -24,7 +24,7 @@ import { count, joinNotes, sizeLadder } from './builderKit';
 import type { Translate } from '@/lib/translate';
 import { entityLanes, type EntityLane, type EntityTrack, type FrameClock } from './timelineFrame';
 
-const C = 'overview.widgets.industry.chart';
+const C = 'widgetCharts.industry';
 const MAX_LANE_ROWS = 3;
 
 export interface SlotRow {
@@ -230,7 +230,7 @@ export function jobStateStack(
 ): StackChartModel | undefined {
   const total = running + ready;
   if (total === 0) return undefined;
-  const J = 'overview.widgets.corpJobs.chart.stack';
+  const J = 'widgetCharts.corpJobs.stack';
   return {
     kind: 'stack',
     parts: [

@@ -50,7 +50,7 @@ describe('Due soon at Small', () => {
     expect(ring.color).toBe('structureTimer');
     expect(ring.fraction).toBeCloseTo(0.75);
     expect(ring.centre).toBe('6h');
-    expect(ring.lines[1]).toBe('overview.widgets.comingUp.chart.ring.day');
+    expect(ring.lines[1]).toBe('widgetCharts.comingUp.ring.day');
   });
 
   it('draws no ring when nothing is ahead', () => {
@@ -69,16 +69,13 @@ describe('Due soon at Medium', () => {
       agenda.days.map((day) => [day.label, day.rows.map((r) => [r.label, r.when, r.clock])])
     ).toEqual([
       [
-        'overview.widgets.chart.timeline.today',
+        'widgetCharts.common.timeline.today',
         [
           ['Dry · what Dry', 'when Dry', 'structureFuel'],
           ['Raid · what Raid', 'when Raid', 'skyhookRaid'],
         ],
       ],
-      [
-        'overview.widgets.chart.timeline.tomorrow',
-        [['Hub · what Hub', 'when Hub', 'structureFuel']],
-      ],
+      ['widgetCharts.common.timeline.tomorrow', [['Hub · what Hub', 'when Hub', 'structureFuel']]],
     ]);
   });
 });
@@ -94,13 +91,9 @@ describe('Due soon at Large and Full', () => {
       item('Home', 'structureFuel', 40),
     ]);
     expect(chart.lanes.map((l) => [l.key, l.color, l.label])).toEqual([
-      ['moonExtraction', 'moonChunk', 'overview.widgets.corpDeadlines.chart.lane.moonExtraction'],
-      [
-        'structureTimer',
-        'structureTimer',
-        'overview.widgets.corpDeadlines.chart.lane.structureTimer',
-      ],
-      ['structureFuel', 'structureFuel', 'overview.widgets.corpDeadlines.chart.lane.structureFuel'],
+      ['moonExtraction', 'moonChunk', 'widgetCharts.corpDeadlines.lane.moonExtraction'],
+      ['structureTimer', 'structureTimer', 'widgetCharts.corpDeadlines.lane.structureTimer'],
+      ['structureFuel', 'structureFuel', 'widgetCharts.corpDeadlines.lane.structureFuel'],
     ]);
     expect(chart.lanes[0]!.marks[0]).toMatchObject({ atMs: NOW + 5 * HOUR_MS });
     expect(chart.lanes.flatMap((l) => l.marks).every((m) => m.startMs === undefined)).toBe(true);
@@ -121,7 +114,7 @@ describe('Due soon at Large and Full', () => {
       item('Keep', 'structureTimer', 3),
       item('Home', 'structureFuel', 40 * 24),
     ]);
-    expect(chart.note).toContain('overview.widgets.corpDeadlines.chart.timeline.later{"count":2}');
+    expect(chart.note).toContain('widgetCharts.corpDeadlines.timeline.later{"count":2}');
   });
 
   it('keeps the agenda at Large when nothing falls in the window', () => {

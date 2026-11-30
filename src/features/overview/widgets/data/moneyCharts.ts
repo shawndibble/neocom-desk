@@ -25,8 +25,8 @@ import { shareText } from './cellKit';
 import { signedCell } from './cellKit';
 import type { KindView, TableCell, TableModel, TableRowModel } from './types';
 
-const G = 'overview.widgets.wallet.chart';
-const C = 'overview.widgets.chart';
+const G = 'widgetCharts.wallet';
+const C = 'widgetCharts.common';
 
 export const WATERFALL_STEPS = { L: 4, F: 7 } as const;
 export const CALENDAR_MIN_DAYS = 28;

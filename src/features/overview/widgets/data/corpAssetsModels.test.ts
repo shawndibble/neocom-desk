@@ -144,15 +144,13 @@ describe('corpAssets per-size charts', () => {
       ['Station 1', '20%'],
       ['Station 2', '18%'],
       ['Station 3', '16%'],
-      ['overview.widgets.chart.places.rest{"count":6}', '47%'],
+      ['widgetCharts.common.places.rest{"count":6}', '47%'],
     ]);
-    expect(small.note).toBe(
-      'overview.widgets.chart.places.topShare{"place":"Station 1","share":20}'
-    );
+    expect(small.note).toBe('widgetCharts.common.places.topShare{"place":"Station 1","share":20}');
     const medium = view.charts?.M;
     if (medium?.kind !== 'hbars') throw new Error('hbars');
     expect(medium.rows).toHaveLength(6);
-    expect(medium.note).toContain('overview.widgets.chart.moreInTable{"shown":6,"count":9}');
+    expect(medium.note).toContain('widgetCharts.common.moreInTable{"shown":6,"count":9}');
     const large = view.charts?.L;
     if (large?.kind !== 'treemap') throw new Error('treemap');
     expect(large.items).toHaveLength(8);
@@ -180,7 +178,7 @@ describe('corpAssets per-size charts', () => {
     if (large?.kind !== 'treemap') throw new Error('treemap');
     expect(large.items.map((tile) => tile.label)).toEqual([
       `assets.stationLabel{"id":${JITA}}`,
-      'overview.widgets.chart.places.elsewhere',
+      'widgetCharts.common.places.elsewhere',
     ]);
   });
 
@@ -194,13 +192,13 @@ describe('corpAssets per-size charts', () => {
     expect(view.charts).toBeUndefined();
     expect(view.chart).toBeUndefined();
     expect(view.number.notes).toEqual([
-      'overview.widgets.chart.places.onePlace{"place":"Station 1","value":"1K"}',
+      'widgetCharts.common.places.onePlace{"place":"Station 1","value":"1K"}',
     ]);
   });
 
   it('says the split covers only the assets read when the read was cut short', () => {
     const view = corpAssets(feeds(summary(), {}, { locations: places(4), truncated: true }), ctx);
-    const partial = 'overview.widgets.chart.places.partial';
+    const partial = 'widgetCharts.common.places.partial';
     expect(view.charts?.S?.note).toContain(partial);
     expect(view.charts?.M?.note).toContain(partial);
     expect(view.charts?.L?.note).toContain(partial);

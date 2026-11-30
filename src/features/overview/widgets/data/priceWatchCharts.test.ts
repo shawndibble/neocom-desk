@@ -37,7 +37,7 @@ describe('priceWatchCharts', () => {
     const s = bulletAt(priceWatchCharts(t, alerts), 'S');
     expect(s.rows).toHaveLength(1);
     expect(s.rows[0]!.label).toBe('Hit overview.widgets.priceWatch.target.above 100');
-    expect(s.rows[0]!.text).toBe('overview.widgets.chart.priceWatch.hit{"gap":"+30.0%"}');
+    expect(s.rows[0]!.text).toBe('widgetCharts.common.priceWatch.hit{"gap":"+30.0%"}');
     expect(s.note).not.toContain('moreInTable');
   });
 
@@ -46,7 +46,7 @@ describe('priceWatchCharts', () => {
     const m = bulletAt(charts, 'M');
     expect(bulletAt(charts, 'F')).toBe(m);
     expect(m.rows.map((r) => [r.label, r.text, r.color])).toEqual([
-      ['Hit', 'overview.widgets.chart.priceWatch.hit{"gap":"+30.0%"}', 'warning'],
+      ['Hit', 'widgetCharts.common.priceWatch.hit{"gap":"+30.0%"}', 'warning'],
       ['Near', '+4.0%', 'accent'],
       ['Far', '−50.0%', 'neutral'],
     ]);

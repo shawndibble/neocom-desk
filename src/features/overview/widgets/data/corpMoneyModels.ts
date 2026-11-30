@@ -217,7 +217,7 @@ function cashFlowChart(
   note: string,
   summary: string
 ): BarsChartModel | undefined {
-  const C = `${W}.chart`;
+  const C = 'widgetCharts.common';
   if (Math.max(...income, ...spending) <= 0) return undefined;
   const nets = income.map((v, i) => v - spending[i]!);
   const titles = rollingTitles(t, 'day', nets.length);

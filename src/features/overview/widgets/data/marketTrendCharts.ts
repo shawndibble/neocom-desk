@@ -8,7 +8,7 @@ import type { Translate } from '@/lib/translate';
 import { joinNotes, UNKNOWN } from './builderKit';
 import { dayTitle, signTone } from './chartTips';
 
-const C = 'overview.widgets.chart.marketTrend';
+const C = 'widgetCharts.common.marketTrend';
 export const TILES: Record<Exclude<WidgetSize, 'S'>, number> = {
   M: 4,
   L: TREND_MAX_SERIES,
@@ -77,8 +77,8 @@ function single(t: Translate, line: Drawn, { days, notes }: TrendChartsInput): A
   return {
     kind: 'area',
     values: line.days.map((day) => day.price),
-    low: t('overview.widgets.chart.low', { value: line.low }),
-    high: t('overview.widgets.chart.high', { value: line.high }),
+    low: t('widgetCharts.common.low', { value: line.low }),
+    high: t('widgetCharts.common.high', { value: line.high }),
     rangeLabel: t(`${C}.tileRange`, { days, change: trendText(line.tile.change) }),
     tips: line.days.map(({ date, price }) => ({
       title: dayTitle(date),

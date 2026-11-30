@@ -8,7 +8,7 @@ import type { WidgetSize } from '../kinds';
 import { joinNotes, sizeLadder } from './builderKit';
 import { richRowText } from './chartBuilders';
 
-const C = 'overview.widgets.chart.miningTax';
+const C = 'widgetCharts.common.miningTax';
 const MAX_DAYS = MINING_TAX_WARNING_DAYS * 2;
 
 function payeeRow(t: Translate, payee: PayeeOwed): BulletRow {

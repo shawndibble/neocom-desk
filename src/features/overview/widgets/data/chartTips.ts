@@ -1,7 +1,7 @@
 import { formatDateOnly } from '@/lib/timestamp';
 import type { Translate } from '@/lib/translate';
 
-const TIP = 'overview.widgets.chart.tip';
+const TIP = 'widgetCharts.common.tip';
 
 export type TipUnit = 'day' | 'week' | 'hour';
 

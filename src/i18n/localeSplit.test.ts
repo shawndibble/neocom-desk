@@ -1,4 +1,7 @@
+import { createInstance } from 'i18next';
 import { describe, expect, it } from 'vitest';
+import { jumpTimerCharts } from '@/features/overview/widgets/data/jumpTimerCharts';
+import type { Translate } from '@/lib/translate';
 import en from './locales/en.json';
 import {
   LAZY_SECTIONS,
@@ -278,7 +281,46 @@ describe('the real en.json against the real sources', () => {
 
   it('moves most of the locale out of the shell', () => {
     const shellBytes = JSON.stringify(plan.shell).length;
-    expect(shellBytes / JSON.stringify(en).length).toBeLessThan(0.234);
+    expect(shellBytes / JSON.stringify(en).length).toBeLessThan(0.208);
+  });
+
+  it('ships the widget chart copy with the Overview builder chunk, so a chart never shows a raw key', async () => {
+    const chunk = staticImportClosure(
+      all,
+      ['/src/features/overview/widgets/data/overviewBuilders.ts'],
+      '/src'
+    );
+    const i18n = createInstance();
+    await i18n.init({
+      lng: 'en',
+      resources: { en: { translation: plan.shell } },
+      interpolation: { escapeValue: false },
+    });
+    const t: Translate = (key, opts) => i18n.t(key, opts);
+    const NOW = Date.UTC(2026, 10, 30, 8, 0);
+    const draw = () =>
+      JSON.stringify(
+        jumpTimerCharts({
+          t,
+          now: NOW,
+          zone: 'UTC',
+          running: [{ key: 'clone', label: 'Clone jump', endsAt: NOW + 3_600_000 }],
+          idle: [],
+        })
+      );
+    expect(draw()).toMatch(/widgetCharts\./);
+
+    for (const id of new Set([...chunk].flatMap((file) => plan.importsByFile.get(file) ?? []))) {
+      i18n.addResourceBundle('en', 'translation', plan.groups.get(id)!, true, false);
+    }
+    expect(draw()).not.toMatch(/widgetCharts\./);
+    const named = new Set(
+      [...chunk].flatMap((file) => [
+        ...referencedLeaves(all[file] ?? '', leafPaths(en, ['widgetCharts']), ['widgetCharts']),
+      ])
+    );
+    expect(named.size).toBeGreaterThan(0);
+    for (const leaf of named) expect(i18n.exists(leaf), leaf).toBe(true);
   });
 
   it('keeps the Corp Board widget builders, and so their copy, out of the startup graph', () => {

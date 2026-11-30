@@ -171,7 +171,7 @@ describe('corpKills per-size charts', () => {
   it('says when zKillboard reached back fewer than 30 days', () => {
     const view = corpKills(withMails([mail(1, 1, 'kill')], NOW - 3 * DAY_MS), at);
     expect(view.charts?.M?.note).toContain(
-      'overview.widgets.chart.kills.partly{"count":30,"covered":3}'
+      'widgetCharts.common.kills.partly{"count":30,"covered":3}'
     );
   });
 
@@ -190,7 +190,7 @@ describe('corpKills per-size charts', () => {
     const view = corpKills({ ...feeds(), corpKillmails: mailsFeed(null, 'rate-limited') }, at);
     expect(view.charts?.S?.note).toBe('overview.widgets.corpKills.allTime');
     expect(view.charts?.M?.note).toBe(
-      'overview.widgets.corpKills.allTime overview.widgets.corpKills.chart.failed'
+      'overview.widgets.corpKills.allTime widgetCharts.corpKills.failed'
     );
   });
 

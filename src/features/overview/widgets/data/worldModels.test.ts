@@ -124,7 +124,7 @@ describe('industry', () => {
       to: NOW + 4 * HOUR_MS,
       now: NOW,
     });
-    expect(view.chart.summary).toContain('overview.widgets.chart.industry.ganttJob');
+    expect(view.chart.summary).toContain('widgetCharts.common.industry.ganttJob');
   });
 
   it('keeps one progress bar per job as the Small fallback', () => {
@@ -827,10 +827,7 @@ describe('industry job slots', () => {
       kind: 'ring',
       fraction: 1 / 7,
       centre: '1/7',
-      lines: [
-        'overview.widgets.industry.chart.ring.inUse',
-        'overview.widgets.industry.chart.ring.noJobs{"count":1}',
-      ],
+      lines: ['widgetCharts.industry.ring.inUse', 'widgetCharts.industry.ring.noJobs{"count":1}'],
     });
   });
 
@@ -842,8 +839,8 @@ describe('industry job slots', () => {
     expect(
       chart.lanes.map((lane) => [lane.label, lane.detail, lane.marks.map((m) => m.key)])
     ).toEqual([
-      ['Orsa Tellemar', 'overview.widgets.industry.chart.lanes.freeNoJobs{"count":3}', ['2']],
-      ['Kestrel Vane', 'overview.widgets.industry.chart.lanes.free{"count":3}', ['1']],
+      ['Orsa Tellemar', 'widgetCharts.industry.lanes.freeNoJobs{"count":3}', ['2']],
+      ['Kestrel Vane', 'widgetCharts.industry.lanes.free{"count":3}', ['1']],
     ]);
     expect(chart.lanes[1]!.marks[0]!.startMs).toBe(NOW + HOUR_MS);
     expect(view.charts?.F?.kind).toBe('timeline');
@@ -852,7 +849,7 @@ describe('industry job slots', () => {
   it('on All characters at Full draws a lane per Character and slot pool, coloured by pool', () => {
     const chart = buildView('industry', feeds(), ctx({ scopeAll: true })).charts?.F;
     if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
-    const L = 'overview.widgets.industry.chart.lanes';
+    const L = 'widgetCharts.industry.lanes';
     const pool = (name: string, count: number) =>
       `${L}.poolFree{"pool":"overview.widgets.industry.col.${name}","count":${count}}`;
     expect(
@@ -890,7 +887,7 @@ describe('industry job slots', () => {
     if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
     expect(chart.lanes).toHaveLength(4);
     expect(chart.lanes.flatMap((lane) => [lane, ...(lane.tracks ?? [])])).toHaveLength(12);
-    expect(chart.moreLanes).toBe('overview.widgets.industry.chart.lanes.moreCharacters{"count":1}');
+    expect(chart.moreLanes).toBe('widgetCharts.industry.lanes.moreCharacters{"count":1}');
   });
 
   it('never cuts a Character with nothing running at the lane cap, and counts the rest', () => {
@@ -916,7 +913,7 @@ describe('industry job slots', () => {
     if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
     expect(chart.lanes.slice(0, 2).map((lane) => lane.label)).toEqual(['Idle last', 'Busy 200']);
     expect(chart.lanes).toHaveLength(7);
-    expect(chart.moreLanes).toBe('overview.widgets.industry.chart.lanes.moreCharacters{"count":1}');
+    expect(chart.moreLanes).toBe('widgetCharts.industry.lanes.moreCharacters{"count":1}');
   });
 
   it('keeps a Character with nothing in the window as an empty lane', () => {
@@ -970,9 +967,9 @@ describe('industry job slots', () => {
     const large = charts?.L;
     if (large?.kind !== 'timeline') throw new Error('timeline');
     expect(large.lanes.map((lane) => [lane.key, lane.marks.length, lane.detail])).toEqual([
-      ['manufacturing', 1, 'overview.widgets.industry.chart.lanes.free{"count":1}'],
-      ['science', 0, 'overview.widgets.industry.chart.lanes.free{"count":1}'],
-      ['reaction', 0, 'overview.widgets.industry.chart.lanes.free{"count":1}'],
+      ['manufacturing', 1, 'widgetCharts.industry.lanes.free{"count":1}'],
+      ['science', 0, 'widgetCharts.industry.lanes.free{"count":1}'],
+      ['reaction', 0, 'widgetCharts.industry.lanes.free{"count":1}'],
     ]);
     const full = charts?.F;
     if (full?.kind !== 'timeline') throw new Error('timeline');

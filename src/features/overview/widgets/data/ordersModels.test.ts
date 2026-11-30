@@ -243,7 +243,7 @@ describe('ordersCharts', () => {
       ['6', '+10.0%', 'warning'],
       ['3', '−10.0%', 's1'],
       ['2', '+5.0%', 'warning'],
-      ['1', 'overview.widgets.chart.orders.best', 'accent'],
+      ['1', 'widgetCharts.common.orders.best', 'accent'],
     ]);
     const nocxium = model.rows[2]!;
     expect(nocxium.value).toBeCloseTo(0.95);

@@ -13,7 +13,7 @@ import { joinNotes, sizeLadder } from './builderKit';
 import { timelineWindow } from './comingUpCharts';
 import { entityLanes, type FrameClock } from './timelineFrame';
 
-const J = 'overview.widgets.jumpTimers.chart';
+const J = 'widgetCharts.jumpTimers';
 
 export interface JumpClock {
   key: 'clone' | 'fatigue';

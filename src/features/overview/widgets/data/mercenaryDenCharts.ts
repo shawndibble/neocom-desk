@@ -14,7 +14,7 @@ import { sizeLadder } from './builderKit';
 import { timelineWindow, type WindowSpec } from './comingUpCharts';
 import { dayLabel, entityLanes, timelineFrame, type FrameClock } from './timelineFrame';
 
-const D = 'overview.widgets.mercenaryDens.chart';
+const D = 'widgetCharts.mercenaryDens';
 const MAX_LANE_ROWS = 2;
 
 export interface DenClock {

@@ -309,7 +309,7 @@ describe('corpStarbases charts', () => {
         color: 'warning',
       }),
     ]);
-    expect(s.summary).toContain('overview.widgets.chart.starbases.bullet.lowest');
+    expect(s.summary).toContain('widgetCharts.common.starbases.bullet.lowest');
   });
 
   it('M and L are a fuel bullet per tower; one tower stays one bullet', () => {
@@ -336,7 +336,7 @@ describe('corpStarbases charts', () => {
       ['Efa · Caldari Control Tower', 'structureTimer'],
       ['Jita · Caldari Control Tower', 'structureFuel'],
     ]);
-    expect(full.summary).toContain('overview.widgets.chart.starbases.timeline.summary');
+    expect(full.summary).toContain('widgetCharts.common.starbases.timeline.summary');
   });
 
   it('a tower whose bay could not be read draws no bullet', () => {

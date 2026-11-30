@@ -122,7 +122,7 @@ export function flowBars(
   const { daily, income, spending } = flowBuckets(entries, now, range);
   const tallest = Math.max(...income, ...spending);
   if (tallest <= 0) return null;
-  const C = `${W}.chart`;
+  const C = 'widgetCharts.common';
   const nets = income.map((v, i) => v - spending[i]!);
   const titles = rollingTitles(t, daily ? 'day' : 'week', nets.length);
   return {
@@ -358,7 +358,7 @@ export function stockChart(
   if (stocked.length === 0) return null;
   const legend: StackPart[] = STOCK_STATES.map(({ key, color }) => {
     const value = stocked.reduce((sum, market) => sum + market.summary[key], 0);
-    return { key, label: t(`${W}.chart.stock.${key}`), value, text: String(value), color };
+    return { key, label: t(`widgetCharts.common.stock.${key}`), value, text: String(value), color };
   });
   return {
     kind: 'stackRows',
@@ -376,8 +376,8 @@ export function stockChart(
       };
     }),
     legend,
-    note: t(`${W}.chart.stock.note`),
-    summary: t(`${W}.chart.stock.summary`, {
+    note: t('widgetCharts.common.stock.note'),
+    summary: t('widgetCharts.common.stock.summary', {
       markets: stocked
         .map((market) => {
           const { out, low, ok, over } = market.summary;

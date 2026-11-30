@@ -17,7 +17,7 @@ import type { Translate } from '@/lib/translate';
 import { utcDay } from '@/engine/localDay';
 
 const D = 'overview.widgets.data.omega';
-const C = 'overview.widgets.chart.omega';
+const C = 'widgetCharts.common.omega';
 const W = 'overview.widgets.omega';
 const OMEGA_PATH = '/wallet';
 

@@ -27,7 +27,7 @@ import { mercenaryDens } from './mercenaryDensModels';
 import { planetary } from './planetaryModels';
 import { moonChunks, structures } from './structureModels';
 
-const C = 'overview.widgets.chart';
+const C = 'widgetCharts.common';
 const D = 'overview.widgets.data';
 
 const iskCell = (isk: number, text = formatIskCompactSigned(isk)): TableCell => ({
@@ -352,7 +352,7 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
   const since =
     covered.historyStartsInRange === null
       ? undefined
-      : t('overview.widgets.miningYield.chart.historySince', {
+      : t('widgetCharts.miningYield.historySince', {
           date: covered.historyStartsInRange,
         });
   const note = joinNotes(t(`${C}.miningYield.note`), since);

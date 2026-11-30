@@ -14,7 +14,7 @@ import { joinNotes } from './builderKit';
 import { dayTitle } from './chartTips';
 import type { Translate } from '@/lib/translate';
 
-const K = 'overview.widgets.chart';
+const K = 'widgetCharts.common';
 
 export function severityColor(severity: DeadlineSeverity): ChartColor {
   return severity === 'warning' || severity === 'critical' ? 'warning' : 'accent';

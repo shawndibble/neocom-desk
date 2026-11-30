@@ -6,7 +6,7 @@ import { joinNotes } from './builderKit';
 import { miningCharts, oreTable, type OreRow } from './miningCharts';
 import type { KindView } from './types';
 
-const G = 'overview.widgets.corpMining.chart';
+const G = 'widgetCharts.corpMining';
 
 interface CorpMiningChartInput {
   t: Translate;
