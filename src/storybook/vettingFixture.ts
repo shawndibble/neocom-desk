@@ -230,6 +230,7 @@ function inputFor(sample: Sample, now: number): VettingCharacterInput {
     history: [{ corporationId: sample.corporationId, startDate: iso(now, 400 * DAY_MS) }],
     dealings: sample.dealings?.(now) ?? [],
     skills: sample.skills ?? [],
+    kills: [],
     missing: sample.missing ?? [],
   };
 }

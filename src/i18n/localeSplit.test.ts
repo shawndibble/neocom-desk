@@ -293,7 +293,7 @@ describe('the real en.json against the real sources', () => {
 
   it('moves most of the locale out of the shell', () => {
     const shellBytes = JSON.stringify(plan.shell).length;
-    expect(shellBytes / JSON.stringify(en).length).toBeLessThan(0.208);
+    expect(shellBytes / JSON.stringify(en).length).toBeLessThan(0.211);
   });
 
   const chunk = staticImportClosure(

@@ -16210,7 +16210,7 @@
           "description": "Only if your corporation uses SRP or a Corp Tax Book, or you shared a Vetting report with a corporation. These are the corporation's records, not yours: they sit on our server (Google Firebase) under the corporation's ID, and Delete all data leaves them with it. A Vetting report is the exception: the pilot can delete their own from its status page.",
           "srp": "SRP Claims: the killmail, the Character's name and ID, the hull, system and loss value, the fleet or FC and note you gave, the Reimbursement and the claim's state. Also the corporation's SRP settings, its Doctrine Fits and its SRP log: each filing (with the pilot's name, killmail, hull and amount) and each officer action. The CEO, Directors and Accountants read all of it; a pilot reads only their own claims.",
           "corpTaxBook": "The Corp Tax Book: what each Character mined at the refineries it covers (corp members, Guests, and miners at a moon owner's refineries it collects for), the late notices sent, the payments that pay each Miner's oldest days, write-offs and corrections (an officer can reverse one, and it stays on record marked reversed), the day each Miner is recorded paid through, an officer's limit on how much of a short day is forgiven, a miner's own \"I paid this another way\" declarations and disputes of a line with the officers' answers, a log of who did each, and which books bill each Character (kept under that Character's ID), the groups of Characters an officer set up or removed (a Miner's characters, and any an officer added from outside the corporation by name, which see nothing of the group until their owner logs in as them). Logging in with several Characters also lets the app prove they are one Player: for each, a one-way owner hash and the time it was proven are kept (never a token), readable only by those Characters, and a corporation sees a link only for a Character in its own book. The CEO, Directors, Accountants and Junior Accountants read the whole book; a corp member reads only their own lines; a moon owner reads only its own mined volume, rate, amount due and payouts, never what each miner owes. A late notice's link, sent by mail, shows that notice and what the Miner owes now to whoever has the link. With Pop Sharing on, each shared moon's pop (refinery, moon, Pop Time, ore make-up if shared, notes and rate, never ISK) is kept for the pilots in the audiences the officers chose, until the belt expires; a Community admin's block of a sharing corporation is kept in the Community.",
-          "vetting": "Vetting: for a pilot who applied to a corporation or shared a review with it, a report of what one read of their Characters found. It holds each Character's name, corporation, age and skill points, the flags raised with up to 10 rows behind each (who a wallet, contract, contact or mail row was with, when, and the ISK), and every row the read returned, kept as it was read: the last 30 days of wallet journal and contracts, every contact, mail headers (who wrote to whom, never a subject or text), every trained skill and corporation history, which the corporation's officers can browse, the pilot's note and their answers to the corporation's questions, the invite link it started from, and who opened or decided it. No mail subject or text is kept, and no login is kept. The corporation's CEO, Directors and Personnel Managers read it; the pilot sees who opened it and can delete it. Also the corporation's watchlist, questions, invite links and settings, and which of its reviewers opened the vetting page in the last 30 days, used only to send the alert for a new report."
+          "vetting": "Vetting: for a pilot who applied to a corporation or shared a review with it, a report of what one read of their Characters found. It holds each Character's name, corporation, age and skill points, the flags raised with up to 10 rows behind each (who a wallet, contract, contact or mail row was with, when, and the ISK), and every row the read returned, kept as it was read: the last 30 days of wallet journal and contracts, every contact, mail headers (who wrote to whom, never a subject or text), every trained skill, corporation history and kill history from zKillboard (the last 12 months of kills and losses, who was on them), which the corporation's officers can browse, the pilot's note and their answers to the corporation's questions, the invite link it started from, and who opened or decided it. No mail subject or text is kept, and no login is kept. The corporation's CEO, Directors and Personnel Managers read it; the pilot sees who opened it and can delete it. Also the corporation's watchlist, questions, invite links and settings, and which of its reviewers opened the vetting page in the last 30 days, used only to send the alert for a new report."
         },
         "notes": {
           "push": "Push notifications, if on: this device's token, its character IDs, and the next 72 hours of alert text, so alerts arrive while the app is closed. The EVE token used to verify each character is discarded right after.",
@@ -22725,7 +22725,8 @@
       "skills": "Skills",
       "history": "Corporation history",
       "walletRecent": "Wallet journal, about the last 30 days",
-      "walletContracts": "Wallet journal (about the last 30 days), contracts"
+      "walletContracts": "Wallet journal (about the last 30 days), contracts",
+      "kills": "Kill history"
     },
     "checks": {
       "watchlistIsk": {
@@ -22780,6 +22781,24 @@
         "finding_one": "{{skillPoints}} skill points after {{count}} year.",
         "finding_other": "{{skillPoints}} skill points after {{count}} years.",
         "looksAt": "Character age against skill points"
+      },
+      "killedOurs": {
+        "title": "Killed our members",
+        "finding_one": "Was on a killmail that killed {{party}}, one of ours.",
+        "finding_other": "Was on {{count}} killmails that killed our pilots, {{party}} among them.",
+        "looksAt": "zKillboard kills where the victim is in our corporation or alliance"
+      },
+      "killedByOurs": {
+        "title": "Lost a ship to our members",
+        "finding_one": "Lost a ship to {{party}}.",
+        "finding_other": "Lost {{count}} ships to {{party}}.",
+        "looksAt": "zKillboard losses with a pilot from our corporation or alliance on the killmail"
+      },
+      "flewWithWatchlist": {
+        "title": "Flew with the watchlist",
+        "finding_one": "Was on a killmail with a pilot from {{party}} (watchlist).",
+        "finding_other": "Was on {{count}} killmails with the watchlist, most with {{party}}.",
+        "looksAt": "zKillboard kills alongside anyone on the watchlist. Killing a watchlist pilot is not flagged"
       }
     },
     "what": {
@@ -22792,7 +22811,10 @@
       "item_exchange": "Item exchange contract",
       "courier": "Courier contract",
       "auction": "Auction contract",
-      "other": "Other"
+      "other": "Other",
+      "kill": "Kill",
+      "loss": "Loss",
+      "flewWith": "Flew with"
     },
     "report": {
       "title": "Vetting report",
@@ -22854,7 +22876,8 @@
         "signInKept": "Login kept",
         "none": "None",
         "log": "Record"
-      }
+      },
+      "zkillDown": "zKillboard did not answer when this was read."
     },
     "log": {
       "started": "opened the apply link",
@@ -22953,7 +22976,8 @@
         "contact": "Contacts and standings",
         "mail": "Mail",
         "contract": "Contracts",
-        "skills": "Skills"
+        "skills": "Skills",
+        "kills": "Kill history"
       },
       "readNotes": {
         "history": "Public. Every corporation you have been in",
@@ -22961,7 +22985,8 @@
         "contact": "Every contact",
         "mail": "Who sent and who received each mail. Never the subject or the text",
         "contract": "Every contract from the last 30 days",
-        "skills": "Every trained skill"
+        "skills": "Every trained skill",
+        "kills": "Public, from zKillboard, so it needs no EVE login: your kills and losses from the last 12 months, and who was on them. Read for every Character you add, even one that shares nothing else"
       },
       "kept": "Kept after you press Send",
       "keptRows": "Every row listed here, kept with your report",
@@ -23000,14 +23025,16 @@
         "mail": "Mail headers",
         "contract": "Contracts",
         "skills": "Skills",
-        "history": "Corporation history"
+        "history": "Corporation history",
+        "kills": "Kill history"
       },
       "kind": {
         "wallet": "Type",
         "contact": "Standing",
         "mail": "Direction",
         "contract": "Contract type",
-        "skills": "Skill group"
+        "skills": "Skill group",
+        "kills": "Side"
       },
       "allKinds": "All {{kind}}s",
       "direction": {
@@ -23045,7 +23072,11 @@
         "left": "Left",
         "timeThere": "Time there",
         "character": "Character",
-        "flag": "Flag"
+        "flag": "Flag",
+        "ship": "Ship",
+        "otherPilot": "Other pilot",
+        "system": "System",
+        "value": "Value"
       },
       "unknownSkill": "Skill {{id}}",
       "stillThere": "Still there",
@@ -23075,7 +23106,11 @@
       "noMatchHint_other": "None of the {{shown}} rows we read match these filters.",
       "openRows_one": "Open the {{count}} row in {{source}}",
       "openRows_other": "Open the {{count}} rows in {{source}}",
-      "openRowCyno": "Open the skill in {{source}}"
+      "openRowCyno": "Open the skill in {{source}}",
+      "role": {
+        "kill": "Victim",
+        "loss": "Killer"
+      }
     },
     "dataWeRead": {
       "source": "Source",
@@ -23379,7 +23414,25 @@
       "esi-error": "EVE's servers did not answer. Try again in a few minutes.",
       "esi-forbidden": "EVE refused that login. Log in again."
     },
-    "copyFailed": "Couldn’t copy"
+    "copyFailed": "Couldn’t copy",
+    "kills": {
+      "title": "Kill history",
+      "subtitle_one": "From zKillboard, the last 12 months, {{count}} Character",
+      "subtitle_other": "From zKillboard, the last 12 months, {{count}} Characters",
+      "killsLabel": "Kills",
+      "lossesLabel": "Losses",
+      "soloLabel": "Flies alone",
+      "soloNote": "of their kills",
+      "lastLabel": "Last on a killmail",
+      "mostFlown": "Most flown",
+      "mostActive": "Most active in",
+      "openAll": "Open all kills and losses in Kill history",
+      "capped": "zKillboard returned its newest {{count}} kills and {{count}} losses per Character, so older ones are not counted.",
+      "cleanTitle": "No kills or losses found",
+      "cleanHint": "zKillboard has nothing for these Characters in the last 12 months. That is a result, not a clearance: it shows only what has been posted to it.",
+      "topEntry": "{{name}} {{count}}",
+      "soloValue": "{{percent}}%"
+    }
   },
   "videos": {
     "groups": {
@@ -23463,6 +23516,62 @@
       "npcStandings": {
         "name": "Read your NPC standings",
         "summary": "Your standings with NPC factions and corporations, and which mission agents they open."
+      },
+      "fixFit": {
+        "name": "Fix a fit that won't fit",
+        "summary": "Over CPU or powergrid, or a module you can't fly yet: train, plug in an implant, swap a module or Make Flyable."
+      },
+      "lpStore": {
+        "name": "See what your LP is worth",
+        "summary": "Your LP across every corporation, what it's worth, the best offers per LP, and Spend my LP."
+      },
+      "appraisal": {
+        "name": "Price a pile of loot",
+        "summary": "Paste a hold, see what it sells for after fees, compare refining and trade hubs, and copy lists for the game."
+      },
+      "marketOrders": {
+        "name": "Fix the orders that need you",
+        "summary": "Every character's orders in one list: what's undercut, outbid, below cost or expiring, and the price to fix it."
+      },
+      "contractSearch": {
+        "name": "Bargain contracts and good hauls",
+        "summary": "Public contracts valued at your Trade Hub, and courier jobs ranked by pay per jump against the going rate."
+      },
+      "moveAssets": {
+        "name": "Bring scattered stuff to one place",
+        "summary": "Pick where to deliver and what to move, and get a haul plan with ships, trips and a route."
+      },
+      "routeSafety": {
+        "name": "Check a route before you undock",
+        "summary": "Compare routes with last hour's kills, avoid a system, and use Thera, Turnur and jump bridges."
+      },
+      "miningSurvey": {
+        "name": "Track a field, pay your moon tax",
+        "summary": "Paste Survey Scanner copies to see when the field runs dry, then assign and settle moon tax."
+      },
+      "srpClaim": {
+        "name": "File a ship replacement claim",
+        "summary": "Lost a ship on a corp fleet? File it, see if the fit matches a Doctrine Fit, and follow it in My claims."
+      },
+      "corpTaxBook": {
+        "name": "Bill your corp's moon miners",
+        "summary": "The Corp Tax Book reads your refinery ledgers, works out what each miner owes and sends late notices."
+      },
+      "corpVetting": {
+        "name": "Check an applicant before they join",
+        "summary": "Send an apply link, read the flags in their report and the rows behind them, then sign off."
+      },
+      "corpSrp": {
+        "name": "Review and pay SRP claims",
+        "summary": "Each claim priced by your Hull Rules: change the amount, approve or reject, pay what's owed."
+      },
+      "corpStructures": {
+        "name": "See which structures run out of fuel",
+        "summary": "Fuel left, fuel blocks needed until a date, reinforcement timers and offline services, for every corp you can read."
+      },
+      "overview": {
+        "name": "Build your Overview",
+        "summary": "Add widgets from the gallery, choose what each shows, reorder and resize them, or start from a role."
       }
     },
     "play": "Play {{name}} ({{duration}})",
@@ -23481,7 +23590,21 @@
         "pasteAnything": "Paste anything from EVE",
         "compareFits": "Compare fittings",
         "npcStandings": "Read your NPC standings",
-        "fastestClone": "Pick the clone that trains fastest"
+        "fastestClone": "Pick the clone that trains fastest",
+        "fixFit": "Fix a fit that won't fit",
+        "lpStore": "What your LP is worth",
+        "appraisal": "Price a pile of loot",
+        "marketOrders": "Fix the orders that need you",
+        "contractSearch": "Bargain contracts and good hauls",
+        "moveAssets": "Bring scattered stuff to one place",
+        "routeSafety": "Check a route before you undock",
+        "miningSurvey": "Track a field, pay your moon tax",
+        "srpClaim": "File a ship replacement claim",
+        "corpTaxBook": "Bill your corp's moon miners",
+        "corpVetting": "Check an applicant before they join",
+        "corpSrp": "Review and pay SRP claims",
+        "corpStructures": "Which structures run out of fuel",
+        "overview": "Build your Overview"
       },
       "label": "Watch this page's video",
       "menuLabel": "Watch this page's videos",

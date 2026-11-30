@@ -36,6 +36,7 @@ import { useNow } from '@/lib/useNow';
 import { VettingAnswerList } from './VettingAnswerList';
 import { RequestPanel } from './RequestPanel';
 import { VettingDataWeRead } from './VettingDataWeRead';
+import { VettingKillHistory } from './VettingKillHistory';
 import { VettingDecision } from './VettingDecision';
 import { VettingEntity } from './VettingEntity';
 import { VettingFlagList } from './VettingFlagList';
@@ -90,11 +91,13 @@ function MissingChecksPanel({
               {t(`vetting.checks.${row.check}.title`)}
             </span>
             <span className="text-text-dim">
-              {t('vetting.report.didNotShare', {
-                count: row.names.length,
-                names: formatList(row.names),
-                source: formatList(row.sources.map((id) => t(`vetting.sources.${id}`))),
-              })}
+              {row.sources.every((id) => id === 'kills')
+                ? t('vetting.report.zkillDown')
+                : t('vetting.report.didNotShare', {
+                    count: row.names.length,
+                    names: formatList(row.names),
+                    source: formatList(row.sources.map((id) => t(`vetting.sources.${id}`))),
+                  })}
             </span>
           </li>
         ))}
@@ -489,6 +492,14 @@ export function VettingReport({
                     }
                   />
                 </Panel>
+              )}
+              {assessment.kills !== undefined && (
+                <VettingKillHistory
+                  summary={assessment.kills}
+                  characters={review.reportCharacters.length}
+                  tab={tab}
+                  reviewId={review.id}
+                />
               )}
               {review.rawCounts !== undefined && (
                 <VettingDataWeRead tab={tab} reviewId={review.id} counts={review.rawCounts} />

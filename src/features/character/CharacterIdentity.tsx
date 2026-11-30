@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '@/lib/cx';
-import { CharacterAvatar } from '@/components/ui';
+import { CharacterAvatar, PageHeaderTitleSlot } from '@/components/ui';
 import { AllianceLink, CorporationLink } from '@/features/entities';
 import { CharacterAchievementLine } from './AchievementLine';
 import type { useCharacterIdentity } from './useCharacterIdentity';
@@ -47,6 +47,7 @@ export function CharacterIdentity({
         >
           {name ?? t('common.unknown')}
         </h1>
+        <PageHeaderTitleSlot />
         {aside}
       </div>
       <p

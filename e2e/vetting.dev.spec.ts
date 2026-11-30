@@ -74,7 +74,7 @@ test('a Director opens a review from the vetting queue and sees its flags', asyn
   await row.click();
   await expect(page).toHaveURL(/\/corp\/vetting\/open\/v-0042$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vell' })).toBeVisible();
-  await expect(page.getByText('3 flags in 9 checks')).toBeVisible();
+  await expect(page.getByText('3 flags in 12 checks')).toBeVisible();
   await expect(page.getByText('ISK with the watchlist')).toBeVisible();
   await expect(page.getByText('Mira Vell did not share Mail.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Accept' })).toBeVisible();

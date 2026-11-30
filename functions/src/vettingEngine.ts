@@ -1,6 +1,6 @@
 import { DAY_MS } from './timeConstants.js';
 
-export type VettingSource = 'wallet' | 'contact' | 'mail' | 'contract' | 'skills';
+export type VettingSource = 'wallet' | 'contact' | 'mail' | 'contract' | 'skills' | 'kills';
 
 export const VETTING_CHECKS = [
   'watchlistIsk',
@@ -12,6 +12,9 @@ export const VETTING_CHECKS = [
   'corpHopping',
   'cynoNoCapital',
   'thinCharacter',
+  'killedOurs',
+  'killedByOurs',
+  'flewWithWatchlist',
 ] as const;
 
 export type VettingCheckId = (typeof VETTING_CHECKS)[number];
@@ -26,12 +29,36 @@ export interface VettingParty {
 }
 
 export interface VettingDealing {
-  source: Exclude<VettingSource, 'skills'>;
+  source: Exclude<VettingSource, 'skills' | 'kills'>;
   at: string | null;
   partyId: number;
   what: string;
   amount?: number;
   standing?: number;
+}
+
+export interface VettingKillSide {
+  characterIds: number[];
+  corporationIds: number[];
+  allianceIds: number[];
+}
+
+export interface VettingKill {
+  killmailId: number;
+  at: string;
+  side: 'kill' | 'loss';
+  shipTypeId: number | null;
+  systemId: number | null;
+  value: number | null;
+  solo: boolean;
+  partyId: number | null;
+  opposing: VettingKillSide;
+  alongside: VettingKillSide;
+}
+
+export interface VettingOwn {
+  corporationId: number;
+  allianceId?: number;
 }
 
 export interface VettingCharacterInput {
@@ -43,6 +70,7 @@ export interface VettingCharacterInput {
   history: { corporationId: number; startDate: string }[];
   dealings: VettingDealing[];
   skills: { id: number; level: number }[];
+  kills?: VettingKill[];
   missing: VettingSource[];
 }
 
@@ -51,6 +79,7 @@ export interface VettingInput {
   characters: VettingCharacterInput[];
   parties: VettingParty[];
   watchlist: number[];
+  own?: VettingOwn;
 }
 
 export interface VettingEvidence {
@@ -59,6 +88,9 @@ export interface VettingEvidence {
   partyId: number;
   what: string;
   amount?: number;
+  killmailId?: number;
+  shipTypeId?: number;
+  systemId?: number;
 }
 
 export interface VettingFlag {
@@ -76,12 +108,29 @@ export interface VettingCheckResult {
   missingFor: number[];
 }
 
+export interface VettingKillSummary {
+  kills: number;
+  losses: number;
+  iskDestroyed: number;
+  iskLost: number;
+  soloKills: number;
+  lastAt: string | null;
+  ships: { shipTypeId: number; count: number }[];
+  systems: { systemId: number; count: number }[];
+  capped: boolean;
+}
+
 export interface VettingAssessment {
   flags: VettingFlag[];
   checks: VettingCheckResult[];
+  kills?: VettingKillSummary;
 }
 
 export const VETTING_EVIDENCE_CAP = 10;
+export const VETTING_KILLS_PER_SIDE = 200;
+export const VETTING_KILLS_WINDOW_DAYS = 365;
+export const VETTING_KILL_TOP_SHIPS = 4;
+export const VETTING_KILL_TOP_SYSTEMS = 3;
 export const VETTING_SERIOUS_ISK = 100_000_000;
 export const VETTING_RECENT_DAYS = 180;
 export const VETTING_HOP_JOINS = 4;
@@ -106,6 +155,9 @@ export const VETTING_CHECK_SOURCES: Record<VettingCheckId, readonly VettingSourc
   corpHopping: [],
   cynoNoCapital: ['skills'],
   thinCharacter: ['skills'],
+  killedOurs: ['kills'],
+  killedByOurs: ['kills'],
+  flewWithWatchlist: ['kills'],
 };
 
 function isNpcCorporation(id: number): boolean {
@@ -144,6 +196,9 @@ function flag(
         what: row.what,
       };
       if (row.amount !== undefined) evidence.amount = row.amount;
+      if (row.killmailId !== undefined) evidence.killmailId = row.killmailId;
+      if (row.shipTypeId !== undefined) evidence.shipTypeId = row.shipTypeId;
+      if (row.systemId !== undefined) evidence.systemId = row.systemId;
       return evidence;
     }),
     evidenceTotal: rows.length,
@@ -162,6 +217,129 @@ function leadParty(rows: VettingEvidence[]): number {
     }
   }
   return lead;
+}
+
+function lacksSource(character: VettingCharacterInput, source: VettingSource): boolean {
+  return (
+    character.missing.includes(source) || (source === 'kills' && character.kills === undefined)
+  );
+}
+
+function matchSide(side: VettingKillSide, ids: ReadonlySet<number>): number | null {
+  return (
+    side.corporationIds.find((id) => ids.has(id)) ??
+    side.allianceIds.find((id) => ids.has(id)) ??
+    side.characterIds.find((id) => ids.has(id)) ??
+    null
+  );
+}
+
+function killEvidence(
+  character: VettingCharacterInput,
+  kill: VettingKill,
+  partyId: number,
+  what: 'kill' | 'loss' | 'flewWith'
+): VettingEvidence {
+  const row: VettingEvidence = {
+    characterId: character.characterId,
+    at: kill.at,
+    partyId,
+    what,
+    killmailId: kill.killmailId,
+  };
+  if (kill.value !== null) row.amount = kill.value;
+  if (kill.shipTypeId !== null) row.shipTypeId = kill.shipTypeId;
+  if (kill.systemId !== null) row.systemId = kill.systemId;
+  return row;
+}
+
+function topCounts<K extends 'shipTypeId' | 'systemId'>(
+  kills: readonly VettingKill[],
+  key: K,
+  limit: number
+): ({ count: number } & Record<K, number>)[] {
+  const counts = new Map<number, number>();
+  for (const kill of kills) {
+    const id = kill[key];
+    if (id !== null) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+    .slice(0, limit)
+    .map(([id, count]) => ({ [key]: id, count }) as { count: number } & Record<K, number>);
+}
+
+function killFlags(
+  input: VettingInput,
+  watch: ReadonlySet<number>,
+  readers: readonly VettingCharacterInput[]
+): VettingFlag[] {
+  const ours = new Set<number>();
+  if (input.own) {
+    ours.add(input.own.corporationId);
+    if (input.own.allianceId !== undefined) ours.add(input.own.allianceId);
+  }
+  const killedOurs: VettingEvidence[] = [];
+  const killedByOurs: VettingEvidence[] = [];
+  const flewWith: VettingEvidence[] = [];
+  for (const character of readers) {
+    for (const kill of character.kills ?? []) {
+      if (kill.side === 'kill') {
+        const victim = matchSide(kill.opposing, ours);
+        if (victim !== null) {
+          killedOurs.push(killEvidence(character, kill, kill.partyId ?? victim, 'kill'));
+        }
+        const mate = matchSide(kill.alongside, watch);
+        if (mate !== null) flewWith.push(killEvidence(character, kill, mate, 'flewWith'));
+      } else {
+        const killer = matchSide(kill.opposing, ours);
+        if (killer !== null) killedByOurs.push(killEvidence(character, kill, killer, 'loss'));
+      }
+    }
+  }
+  const found: [VettingCheckId, VettingSeverity, VettingEvidence[]][] = [
+    ['killedOurs', 'critical', killedOurs],
+    ['killedByOurs', 'warning', killedByOurs],
+    ['flewWithWatchlist', 'warning', flewWith],
+  ];
+  return found.flatMap(([check, severity, rows]) =>
+    rows.length === 0
+      ? []
+      : [flag(check, severity, rows, { kills: rows.length, partyId: leadParty(rows) })]
+  );
+}
+
+function summarizeKills(readers: readonly VettingCharacterInput[]): VettingKillSummary {
+  const seen = new Set<string>();
+  const all: VettingKill[] = [];
+  let capped = false;
+  for (const character of readers) {
+    let won = 0;
+    let lost = 0;
+    for (const kill of character.kills ?? []) {
+      if (kill.side === 'kill') won += 1;
+      else lost += 1;
+      const key = `${kill.side}:${kill.killmailId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      all.push(kill);
+    }
+    capped ||= won >= VETTING_KILLS_PER_SIDE || lost >= VETTING_KILLS_PER_SIDE;
+  }
+  const won = all.filter((kill) => kill.side === 'kill');
+  const lost = all.filter((kill) => kill.side === 'loss');
+  const latest = all.reduce((most, kill) => Math.max(most, Date.parse(kill.at)), -Infinity);
+  return {
+    kills: won.length,
+    losses: lost.length,
+    iskDestroyed: won.reduce((sum, kill) => sum + (kill.value ?? 0), 0),
+    iskLost: lost.reduce((sum, kill) => sum + (kill.value ?? 0), 0),
+    soloKills: won.filter((kill) => kill.solo).length,
+    lastAt: all.length === 0 ? null : new Date(latest).toISOString(),
+    ships: topCounts(all, 'shipTypeId', VETTING_KILL_TOP_SHIPS),
+    systems: topCounts(all, 'systemId', VETTING_KILL_TOP_SYSTEMS),
+    capped,
+  };
 }
 
 export function assessVetting(input: VettingInput): VettingAssessment {
@@ -312,6 +490,12 @@ export function assessVetting(input: VettingInput): VettingAssessment {
     }
   }
 
+  const killReaders = input.characters.filter(
+    (character) => character.kills !== undefined && !character.missing.includes('kills')
+  );
+  if (killReaders.length > 0) flags.push(...killFlags(input, watch, killReaders));
+  const kills = killReaders.length > 0 ? summarizeKills(killReaders) : undefined;
+
   flags.sort(
     (a, b) =>
       Number(b.severity === 'critical') - Number(a.severity === 'critical') ||
@@ -321,7 +505,7 @@ export function assessVetting(input: VettingInput): VettingAssessment {
   const checks = VETTING_CHECKS.map((check): VettingCheckResult => {
     const sources = VETTING_CHECK_SOURCES[check];
     const missingFor = input.characters
-      .filter((character) => sources.some((source) => character.missing.includes(source)))
+      .filter((character) => sources.some((source) => lacksSource(character, source)))
       .map((character) => character.characterId);
     const flagged = flags.some((found) => found.check === check);
     return {
@@ -331,7 +515,7 @@ export function assessVetting(input: VettingInput): VettingAssessment {
     };
   });
 
-  return { flags, checks };
+  return kills ? { flags, checks, kills } : { flags, checks };
 }
 
 export type VettingKind = 'application' | 'promotion';
@@ -580,7 +764,7 @@ export interface VettingReview extends VettingReviewSummary {
   signOffs: VettingSignOffView[];
   log: VettingLogEntry[];
   deleteAt: number | null;
-  rawCounts?: Record<VettingRawSource, number>;
+  rawCounts?: VettingRawCounts;
 }
 
 export const VETTING_RAW_SOURCES = [
@@ -590,8 +774,11 @@ export const VETTING_RAW_SOURCES = [
   'contract',
   'skills',
   'history',
+  'kills',
 ] as const;
 export type VettingRawSource = (typeof VETTING_RAW_SOURCES)[number];
+export type VettingScopedRawSource = Exclude<VettingRawSource, 'kills'>;
+export type VettingRawCounts = Record<VettingScopedRawSource, number> & { kills?: number };
 
 export interface VettingRawRow {
   characterId: number;
@@ -605,6 +792,11 @@ export interface VettingRawRow {
   skillId?: number;
   level?: number;
   corporationId?: number;
+  allianceId?: number;
+  killmailId?: number;
+  shipTypeId?: number;
+  systemId?: number;
+  solo?: boolean;
   joined?: string;
   left?: string | null;
 }
