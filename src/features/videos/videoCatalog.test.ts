@@ -73,6 +73,7 @@ describe('pageVideosFor', () => {
   const chaptersAt = (path: string) => pageVideosFor(path).map((entry) => entry.chapter);
 
   it.each([
+    ['/overview', ['overview']],
     ['/ships', ['improveFit']],
     ['/ships/fittings', ['improveFit']],
     ['/ships/fittings/edit', ['improveFit', 'fixFit']],

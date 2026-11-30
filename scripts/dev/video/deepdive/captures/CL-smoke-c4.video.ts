@@ -1,0 +1,21 @@
+import { test } from '@playwright/test';
+import { hideSandboxNoise } from '../../recorder';
+import { openWorld } from '../world';
+test.setTimeout(900_000);
+const OUT = '/mnt/project-files/deep-dive-video/captures/clips/smoke';
+const ROLES = (process.env.ROLES ?? 'Trader,Industrialist').split(',');
+test('C4 roles smoke', async ({ page }) => {
+  await hideSandboxNoise(page);
+  await openWorld(page, './overview', { overview: [{ kind: 'training', size: 'M' }, { kind: 'wallet', size: 'M' }], warm: false });
+  await page.getByText('Rapid Firing').first().waitFor();
+  await page.waitForTimeout(3000);
+  await page.getByRole('button', { name: 'Customize' }).last().click();
+  await page.getByRole('button', { name: 'Start from a role' }).click();
+  for (const r of ROLES) await page.getByRole('button', { name: r, exact: true }).click();
+  await page.getByRole('button', { name: 'Build my Overview' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).last().click();
+  await page.waitForTimeout(12000);
+  await page.setViewportSize({ width: 1440, height: 2600 });
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: `${OUT}/C4r-${ROLES.join('-')}.png` });
+});

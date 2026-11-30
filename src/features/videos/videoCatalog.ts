@@ -48,6 +48,7 @@ export const TIP_VIDEOS = {
   corpVetting: { youtubeId: 'FTf0GZxO5Xo', duration: '1:01' },
   corpSrp: { youtubeId: 'DE818KgUtf4', duration: '0:39' },
   corpStructures: { youtubeId: 'f-mtyboxZvA', duration: '0:51' },
+  overview: { youtubeId: 'B2Le1ZVopU8', duration: '0:50' },
 } as const satisfies Record<string, { youtubeId: string; duration: string }>;
 
 export type TourVideoId = keyof typeof TOUR_VIDEOS;
@@ -83,6 +84,7 @@ export const VIDEO_GROUPS = [
   {
     id: 'tips',
     videos: [
+      'overview',
       'pasteAnything',
       'nearestSeller',
       'appraisal',
@@ -129,6 +131,7 @@ function tip(video: TipVideoId): PageVideo {
 }
 
 export const PAGE_VIDEOS: readonly PageVideos[] = [
+  { paths: ['/overview'], videos: [tip('overview')] },
   { paths: ['/ships/fittings/compare'], videos: [tip('compareFits')] },
   { paths: ['/ships/fittings/edit/*'], videos: [tip('improveFit'), tip('fixFit')] },
   { paths: ['/ships', '/ships/fittings/*'], videos: [tip('improveFit')] },

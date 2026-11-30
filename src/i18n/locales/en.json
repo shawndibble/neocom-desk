@@ -23399,6 +23399,10 @@
       "corpStructures": {
         "name": "See which structures run out of fuel",
         "summary": "Fuel left, fuel blocks needed until a date, reinforcement timers and offline services, for every corp you can read."
+      },
+      "overview": {
+        "name": "Build your Overview",
+        "summary": "Add widgets from the gallery, choose what each shows, reorder and resize them, or start from a role."
       }
     },
     "play": "Play {{name}} ({{duration}})",
@@ -23430,7 +23434,8 @@
         "corpTaxBook": "Bill your corp's moon miners",
         "corpVetting": "Check an applicant before they join",
         "corpSrp": "Review and pay SRP claims",
-        "corpStructures": "Which structures run out of fuel"
+        "corpStructures": "Which structures run out of fuel",
+        "overview": "Build your Overview"
       },
       "label": "Watch this page's video",
       "menuLabel": "Watch this page's videos",
