@@ -210,15 +210,18 @@ export interface AgendaChartModel extends ChartBase {
   days: { key: string; label: string; rows: AgendaRow[] }[];
 }
 
-export interface TimelineLaneModel {
+export interface TimelineTrackModel {
   key: string;
-  label: string;
   color: ChartTone;
   marks: PlacedSpan[];
   rows: number;
   detail?: string;
   more?: string;
-  continues?: boolean;
+}
+
+export interface TimelineLaneModel extends TimelineTrackModel {
+  label: string;
+  tracks?: TimelineTrackModel[];
 }
 
 export interface TimelineChartModel extends ChartBase {

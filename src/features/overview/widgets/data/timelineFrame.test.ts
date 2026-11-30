@@ -1,29 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { capLanes, type EntityLane } from './timelineFrame';
 
-const lane = (key: string, group?: string): EntityLane => ({
+const lane = (key: string, tracks = 0): EntityLane => ({
   key,
   label: key,
   spans: [],
-  ...(group === undefined ? {} : { group }),
+  ...(tracks === 0
+    ? {}
+    : { tracks: Array.from({ length: tracks }, (_, i) => ({ key: `${key}${i}`, spans: [] })) }),
 });
 
 describe('capLanes', () => {
   it('cuts single lanes at the cap and counts each one dropped', () => {
-    const { shown, groups, dropped } = capLanes([lane('a'), lane('b'), lane('c')], 2);
+    const { shown, dropped } = capLanes([lane('a'), lane('b'), lane('c')], 2);
     expect(shown.map((l) => l.key)).toEqual(['a', 'b']);
-    expect([groups, dropped]).toEqual([2, 1]);
+    expect(dropped).toBe(1);
   });
 
-  it('never splits a group: a group the cap would cut is dropped whole and counted once', () => {
-    const lanes = [lane('a1', 'a'), lane('a2', 'a'), lane('b1', 'b'), lane('b2', 'b'), lane('c')];
-    const { shown, groups, dropped } = capLanes(lanes, 3);
-    expect(shown.map((l) => l.key)).toEqual(['a1', 'a2']);
-    expect([groups, dropped]).toEqual([1, 2]);
+  it('never splits a grouped lane: one the cap would cut is dropped whole and counted once', () => {
+    const { shown, dropped } = capLanes([lane('a', 1), lane('b', 1), lane('c')], 3);
+    expect(shown.map((l) => l.key)).toEqual(['a']);
+    expect(dropped).toBe(2);
   });
 
-  it('keeps the cut lanes when the first group alone is over the cap', () => {
-    const lanes = [lane('a1', 'a'), lane('a2', 'a'), lane('a3', 'a')];
-    expect(capLanes(lanes, 2).shown).toHaveLength(2);
+  it('keeps the first grouped lane, cut to the cap, when it alone is over the cap', () => {
+    const { shown, dropped } = capLanes([lane('a', 2)], 2);
+    expect(shown.map((l) => [l.key, l.tracks?.length])).toEqual([['a', 1]]);
+    expect(dropped).toBe(0);
   });
 });
