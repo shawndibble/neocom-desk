@@ -7,25 +7,18 @@ import type { Translate } from '@/lib/translate';
 import type {
   CalendarHeatmapChartModel,
   ChartModel,
-  DonutChartModel,
-  StackPart,
-  TreemapChartModel,
-  TreemapTile,
   WaterfallChartModel,
   WaterfallStep,
 } from '../charts/types';
 import { waterfallBaseline } from '../charts/waterfallGeometry';
 import type { WidgetSize } from '../kinds';
-import { TREEMAP_TILES } from '../charts/sizing';
-import type { NetWorthCharacter, NetWorthLocation } from './kindLoaders';
-import { shareCell } from './cellKit';
 import { calendarFrame } from './calendarFrame';
 import { journalCoverageDays, withinRange } from './chartSeries';
 import { dayTitle } from './chartTips';
-import { foldTail, joinNotes, sizeLadder } from './builderKit';
+import { foldTail, sizeLadder } from './builderKit';
 import { flowBars, flowRowsTable } from './moneyModels';
 import { signedCell } from './cellKit';
-import type { TableModel, TableRowModel } from './types';
+import type { TableCell, TableModel, TableRowModel } from './types';
 
 const G = 'overview.widgets.wallet.chart';
 const C = 'overview.widgets.chart';
@@ -165,42 +158,62 @@ export function balanceBridge(
   };
 }
 
-type GroupNet = readonly [RefGroup, number];
+interface FlowPart {
+  key: string;
+  group: RefGroup;
+  delta: number;
+}
 
-const bySize = (a: GroupNet, b: GroupNet) => Math.abs(b[1]) - Math.abs(a[1]);
+const bySize = (a: FlowPart, b: FlowPart) => Math.abs(b.delta) - Math.abs(a.delta);
+
+function flowParts(flows: readonly GroupFlow[]): FlowPart[] {
+  return flows.flatMap((flow): FlowPart[] =>
+    flow.group === 'other'
+      ? flow.net === 0
+        ? []
+        : [{ key: 'other', group: 'other', delta: flow.net }]
+      : [
+          ...(flow.income > 0
+            ? [{ key: `${flow.group}.in`, group: flow.group, delta: flow.income }]
+            : []),
+          ...(flow.expense > 0
+            ? [{ key: `${flow.group}.out`, group: flow.group, delta: -flow.expense }]
+            : []),
+        ]
+  );
+}
 
 function waterfallSteps(t: Translate, flows: readonly GroupFlow[], maxSteps: number) {
-  const moved = flows
-    .filter((flow) => flow.net !== 0)
-    .map((flow): GroupNet => [flow.group, flow.net]);
+  const parts = flowParts(flows);
   const ranked = [
-    ...moved.filter(([group]) => group !== 'other').sort(bySize),
-    ...moved.filter(([group]) => group === 'other'),
+    ...parts.filter((part) => part.group !== 'other').sort(bySize),
+    ...parts.filter((part) => part.group === 'other'),
   ];
-  const folded = foldTail(ranked, maxSteps, (rest): GroupNet => [
-    'other',
-    rest.reduce((sum, [, net]) => sum + net, 0),
-  ]);
-  const step = ([key, delta]: GroupNet): WaterfallStep => ({
+  const folded = foldTail(ranked, maxSteps, (rest): FlowPart => ({
+    key: 'other',
+    group: 'other',
+    delta: rest.reduce((sum, part) => sum + part.delta, 0),
+  }));
+  const step = ({ key, group, delta }: FlowPart): WaterfallStep => ({
     key,
-    label: t(`${G}.group.${key}`),
+    label: t(`${G}.group.${group}`),
     delta,
     text: formatIskCompactSigned(delta),
   });
-  const other = folded.find(([group]) => group === 'other');
+  const other = folded.find((part) => part.group === 'other');
   return [
     ...folded
-      .filter(([group]) => group !== 'other')
-      .sort((a, b) => Number(b[1] > 0) - Number(a[1] > 0) || bySize(a, b))
+      .filter((part) => part.group !== 'other')
+      .sort((a, b) => Number(b.delta > 0) - Number(a.delta > 0) || bySize(a, b))
       .map(step),
-    ...(other && other[1] !== 0 ? [step(other)] : []),
+    ...(other && other.delta !== 0 ? [step(other)] : []),
   ];
 }
 
-const balanceRow = (key: string, label: string, value: number): TableRowModel => ({
-  key,
-  cells: [label, { text: formatIskCompact(value), iskAmount: value }, '', '', ''],
-});
+const padded = (table: TableModel, cells: readonly TableCell[]): TableCell[] => [
+  ...cells,
+  ...Array.from({ length: table.columns.length - cells.length }, () => ''),
+];
 
 export function groupTable(window: FlowWindow, bridge: BalanceBridge | null = null): TableModel {
   const { t, entries } = window;
@@ -208,23 +221,24 @@ export function groupTable(window: FlowWindow, bridge: BalanceBridge | null = nu
     t,
     { key: 'group', label: t(`${G}.col.group`) },
     groupFlows(entries)
-      .sort((a, b) => Math.abs(b.net) - Math.abs(a.net))
+      .sort((a, b) => b.income + b.expense - (a.income + a.expense))
       .map((flow) => ({ ...flow, key: flow.group, label: t(`${G}.group.${flow.group}`) }))
   );
   if (!bridge || table.rows.length === 0) return table;
+  const balanceRow = (key: string, label: string, value: number): TableRowModel => ({
+    key,
+    cells: padded(table, [label, { text: formatIskCompact(value), iskAmount: value }]),
+  });
   const unlisted: TableRowModel[] =
     bridge.unlisted === 0
       ? []
       : [
           {
             key: 'unlisted',
-            cells: [
+            cells: padded(table, [
               { text: t(`${G}.group.unlisted`), hint: t(`${G}.unlistedHint`) },
               signedCell(formatIskCompactSigned(bridge.unlisted), bridge.unlisted),
-              '',
-              '',
-              '',
-            ],
+            ]),
           },
         ];
   return {
@@ -363,150 +377,4 @@ export function flowSummary(t: Translate, flow: JournalBreakdown, range: number)
 export function netBars(window: FlowWindow, summary: string) {
   const { t, entries, now, range, note } = window;
   return flowBars(t, entries, now, range, note, summary);
-}
-
-function wholePercents(values: readonly number[]): number[] {
-  const sum = values.reduce((acc, value) => acc + Math.max(0, value), 0);
-  if (sum <= 0) return values.map(() => 0);
-  const exact = values.map((value) => (Math.max(0, value) / sum) * 100);
-  const floors = exact.map(Math.floor);
-  const short = 100 - floors.reduce((acc, value) => acc + value, 0);
-  const byRemainder = exact
-    .map((value, i) => ({ i, rest: value - floors[i]! }))
-    .sort((a, b) => b.rest - a.rest || a.i - b.i);
-  for (const { i } of byRemainder.slice(0, short)) floors[i] = floors[i]! + 1;
-  return floors;
-}
-
-export function layerDonut(
-  t: Translate,
-  parts: readonly StackPart[],
-  total: number,
-  summary: string
-): DonutChartModel | null {
-  const percents = wholePercents(parts.map((part) => part.value));
-  if (percents.every((value) => value === 0)) return null;
-  const underOne = parts.filter((part, i) => part.value > 0 && percents[i] === 0);
-  return {
-    kind: 'donut',
-    parts: parts.flatMap((part, i) =>
-      percents[i]! > 0
-        ? [{ key: part.key, label: part.label, value: percents[i]!, color: part.color }]
-        : []
-    ),
-    centre: formatIskCompact(total),
-    centreNote: t('overview.isk'),
-    note: joinNotes(
-      t('overview.widgets.netWorth.chart.donutNote'),
-      underOne.length > 0 &&
-        t('overview.widgets.netWorth.chart.underOne', {
-          layers: underOne.map((part) => part.label).join(', '),
-        })
-    ),
-    summary,
-  };
-}
-
-const N = 'overview.widgets.netWorth';
-const ELSEWHERE = 'elsewhere';
-
-interface StationValue {
-  key: string;
-  label: string;
-  value: number;
-}
-
-function stationLabel(t: Translate, place: NetWorthLocation): string {
-  if (place.name) return place.name;
-  return place.kind === 'station'
-    ? t('assets.stationLabel', { id: place.id })
-    : t('assets.structureLabel', { id: place.id });
-}
-
-function stationValues(
-  t: Translate,
-  characters: readonly NetWorthCharacter[]
-): StationValue[] | null {
-  const byKey = new Map<string, StationValue>();
-  for (const character of characters) {
-    if (!character.locations) {
-      if (character.layers.assets > 0) return null;
-      continue;
-    }
-    for (const place of character.locations) {
-      const docked = place.kind === 'station' || place.kind === 'structure';
-      const key = docked ? `${place.kind}:${place.id}` : ELSEWHERE;
-      const held = byKey.get(key);
-      if (held) {
-        held.value += place.value;
-        if (docked && place.name && held.label !== place.name) held.label = place.name;
-        continue;
-      }
-      byKey.set(key, {
-        key,
-        label: docked ? stationLabel(t, place) : t(`${N}.chart.elsewhere`),
-        value: place.value,
-      });
-    }
-  }
-  const ranked = [...byKey.values()]
-    .filter((row) => row.value > 0)
-    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
-  return ranked.length > 0 ? ranked : null;
-}
-
-export interface AssetsByStation {
-  treemap: TreemapChartModel;
-  table: TableModel;
-}
-
-export function assetsByStation(
-  t: Translate,
-  characters: readonly NetWorthCharacter[],
-  asOf: string
-): AssetsByStation | null {
-  const stations = stationValues(t, characters);
-  if (!stations) return null;
-  const total = stations.reduce((sum, row) => sum + row.value, 0);
-  const tiles = stations.map((row): TreemapTile => ({
-    key: row.key,
-    label: row.label,
-    value: row.value,
-    text: formatIskCompact(row.value),
-    color: 's1',
-  }));
-  return {
-    treemap: {
-      kind: 'treemap',
-      items: foldTail(tiles, TREEMAP_TILES, (rest) => {
-        const value = rest.reduce((sum, tile) => sum + tile.value, 0);
-        return {
-          key: 'other',
-          label: t(`${C}.otherSteps`, { count: rest.length }),
-          value,
-          text: formatIskCompact(value),
-          color: 'neutral',
-        };
-      }),
-      note: joinNotes(t(`${N}.chart.byStation`), asOf),
-      summary: t(`${N}.chart.treemapSummary`, {
-        stations: stations.map((row) => `${row.label} ${formatIskCompact(row.value)}`).join(', '),
-      }),
-    },
-    table: {
-      columns: [
-        { key: 'station', label: t(`${N}.col.station`), priority: 0 },
-        { key: 'value', label: t(`${N}.col.value`), align: 'end', priority: 1 },
-        { key: 'share', label: t(`${N}.col.share`), align: 'end', priority: 2 },
-      ],
-      rows: stations.map((row) => ({
-        key: row.key,
-        cells: [
-          row.label,
-          { text: formatIskCompact(row.value), iskAmount: row.value },
-          shareCell(row.value, total),
-        ],
-      })),
-    },
-  };
 }

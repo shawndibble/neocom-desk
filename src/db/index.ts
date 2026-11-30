@@ -3,12 +3,12 @@ import { emitUpgradeBlocked } from './blockedSignal';
 import { esiCacheMetaMiddleware } from './esiCacheMeta';
 import type { MailQueueItem } from '@/engine/corpTaxBook/mailQueue';
 import type { CorpLoginRecord } from '@/engine/corp/loginHistory';
+import type { SnapshotAssetLocations } from '@/engine/netWorth/snapshot';
 import type {
   CorpBookObservedMetaRecord,
   CorpBookObservedRecord,
   CorpBookPartRecord,
   RouteSnapshotRecord,
-  NetWorthAssetLocationsRecord,
   AnsiblexGateRecord,
   ArchiveKind,
   BuildPlanRecord,
@@ -88,7 +88,7 @@ export const db = new Dexie('neocom') as Dexie & {
   corpBookObservedMeta: Dexie.Table<CorpBookObservedMetaRecord, [number, number]>;
   corpBookParts: Dexie.Table<CorpBookPartRecord, [number, number, string]>;
   routeSnapshots: Dexie.Table<RouteSnapshotRecord, [number, string]>;
-  netWorthAssetLocations: EntityTable<NetWorthAssetLocationsRecord, 'id'>;
+  netWorthAssetLocations: EntityTable<SnapshotAssetLocations, 'id'>;
   corpLogins: Dexie.Table<CorpLoginRecord, [number, number, number]>;
 };
 

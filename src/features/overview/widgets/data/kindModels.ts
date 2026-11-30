@@ -35,14 +35,8 @@ import { hbarsFromRows } from './chartBuilders';
 import { killsCharts, killWhen } from './killsCharts';
 import { topShipsTable } from './killsShips';
 import { clonesTable, locationTable, securityCell } from './characterTables';
-import {
-  assetsByStation,
-  flowLadder,
-  flowSummary,
-  flowWindow,
-  layerDonut,
-  netBars,
-} from './moneyCharts';
+import { flowLadder, flowSummary, flowWindow, netBars } from './moneyCharts';
+import { assetsByStation, layerDonut } from './netWorthCharts';
 import { routeSafetyCharts } from './routeCharts';
 import {
   balanceChange,

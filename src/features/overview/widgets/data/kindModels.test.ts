@@ -207,20 +207,20 @@ describe('wallet charts per size', () => {
     expect(view.charts?.F?.kind).toBe('calendar');
   });
 
-  it('bridges zero to the net of the range by group, at most four steps at L', () => {
+  it("bridges zero to the net by each group's income and spending, at most four steps at L", () => {
     const view = buildView('wallet', feeds(month), ctx({ range: 30 }));
     const large = view.charts?.L;
     if (large?.kind !== 'waterfall') throw new Error('waterfall');
     expect(large.end.value).toBe(344);
     expect(large.steps.map((s) => [s.key, s.delta])).toEqual([
-      ['bounties', 400],
-      ['contracts', 35],
-      ['market', -60],
-      ['other', -31],
+      ['bounties.in', 400],
+      ['market.in', 90],
+      ['market.out', -150],
+      ['other', 4],
     ]);
     expect(large.steps.map((s) => s.label)).toEqual([
       'overview.widgets.wallet.chart.group.bounties',
-      'overview.widgets.wallet.chart.group.contracts',
+      'overview.widgets.wallet.chart.group.market',
       'overview.widgets.wallet.chart.group.market',
       'overview.widgets.wallet.chart.group.other',
     ]);
@@ -235,12 +235,13 @@ describe('wallet charts per size', () => {
     const full = view.charts?.F;
     if (full?.kind !== 'waterfall') throw new Error('waterfall');
     expect(full.steps.map((s) => s.key)).toEqual([
-      'bounties',
-      'contracts',
-      'market',
-      'fees',
-      'planetary',
-      'skills',
+      'bounties.in',
+      'market.in',
+      'contracts.in',
+      'market.out',
+      'fees.out',
+      'planetary.out',
+      'skills.out',
     ]);
     expect(buildView('wallet', feeds(month), ctx({ range: 7 })).charts?.F?.kind).toBe('waterfall');
   });
@@ -314,10 +315,10 @@ describe('wallet balance bridge', () => {
     expect(large.end.value).toBe(3.23e9);
     expect(large.end.label).toBe('overview.widgets.wallet.chart.now');
     expect(large.steps.map((s) => [s.key, s.delta])).toEqual([
-      ['bounties', 700e6],
-      ['contracts', 50e6],
-      ['market', -300e6],
-      ['fees', -20e6],
+      ['bounties.in', 700e6],
+      ['contracts.in', 50e6],
+      ['market.out', -300e6],
+      ['fees.out', -20e6],
     ]);
     expect(large.summary).toContain('waterfall.bridgeSummary');
   });
@@ -338,8 +339,8 @@ describe('wallet balance bridge', () => {
     const large = largeOf(buildView('wallet', feeds(chain(2.8e9, moves), 3.28e9), ctx()));
     expect(large.end.value).toBe(3.28e9);
     expect(large.steps.map((s) => [s.key, s.delta])).toEqual([
-      ['bounties', 700e6],
-      ['market', -300e6],
+      ['bounties.in', 700e6],
+      ['market.out', -300e6],
       ['other', 30e6],
       ['unlisted', 50e6],
     ]);

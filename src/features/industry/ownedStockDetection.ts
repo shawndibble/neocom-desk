@@ -10,6 +10,7 @@ import { loadAllCharactersIndustryJobs } from './jobs';
 import { loadCharacterBlueprints } from './data';
 import { loadBlueprintCatalog, toIndustryBlueprint } from './blueprintCatalog';
 import { loadAllCharactersAssets } from '@/features/assets/assets';
+import { placeLabel } from '@/features/assets/placeLabel';
 import { loadStationName } from '@/features/character/stations';
 import { loadStructureName } from '@/features/character/structures';
 import { loadSystemName } from '@/features/character/systemSecurity';
@@ -160,16 +161,8 @@ export function stockLocationLabel(
   names: ReadonlyMap<number, string>,
   t: Translate
 ): string {
-  const name = names.get(placement.locationId);
-  if (placement.locationType === 'station') {
-    return name ?? t('assets.stationLabel', { id: placement.locationId });
-  }
-  if (placement.locationType === 'solar_system') {
-    return name
-      ? t('assets.inSpaceNamedLabel', { name })
-      : t('assets.inSpaceLabel', { id: placement.locationId });
-  }
-  return name ?? t('assets.structureLabel', { id: placement.locationId });
+  const type = placement.locationType === 'item' ? 'other' : placement.locationType;
+  return placeLabel(type, placement.locationId, names.get(placement.locationId), t);
 }
 
 export interface OwnedStockDetection {

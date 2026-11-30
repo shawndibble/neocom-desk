@@ -6128,6 +6128,8 @@
           "underOne": "Under 1%: {{layers}}.",
           "byStation": "Asset value by station.",
           "elsewhere": "In space / other",
+          "locationsAsOf": "Stations as of {{time}} on this device.",
+          "historyAtLarge": "History by layer is at the Large size.",
           "treemapSummary": "Asset value by station: {{stations}}."
         },
         "empty": "No net worth has been recorded yet.",

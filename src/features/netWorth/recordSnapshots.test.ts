@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db';
+import type { SnapshotAsset } from '@/engine/netWorth/snapshot';
 import { useHubByCharacter } from '@/features/market/characterHubs';
 import { useDefaultMarketHub } from '@/features/market/hub';
 import { useActiveCharacter } from '@/stores/activeCharacter';
@@ -43,11 +44,11 @@ const HANGAR_TRITANIUM = {
 };
 const JITA_10 = [{ id: JITA, kind: 'station', value: 10 }];
 
-function sourcesWith(wallet: number | null = 100) {
+function sourcesWith(wallet: number | null = 100, assets: SnapshotAsset[] = [HANGAR_TRITANIUM]) {
   const fetch = vi.fn(async () => ({
     hubId: 'jita',
     wallet,
-    assets: [HANGAR_TRITANIUM],
+    assets,
     orders: [{ is_buy_order: true, escrow: 7 }],
     priceByTypeId: new Map([[34, 5]]),
   }));
@@ -82,7 +83,13 @@ describe('recordNetWorthSnapshot', () => {
       },
     ]);
     expect(await db.netWorthAssetLocations.toArray()).toEqual([
-      { id: '1:2026-10-07', characterId: 1, day: '2026-10-07', locations: JITA_10 },
+      {
+        id: '1:2026-10-07',
+        characterId: 1,
+        day: '2026-10-07',
+        recordedAt: DAY1,
+        locations: JITA_10,
+      },
     ]);
   });
 
@@ -99,6 +106,38 @@ describe('recordNetWorthSnapshot', () => {
     expect((await db.netWorthAssetLocations.get('1:2026-10-07'))?.locations).toEqual(JITA_10);
     expect(await recordNetWorthSnapshot(1, sources, DAY1_LATER)).toBe('already-recorded');
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('fetches once a day when the split cannot be built, then leaves the day alone', async () => {
+    const { sources } = sourcesWith();
+    expect(await recordNetWorthSnapshot(1, sources, DAY1)).toBe('written');
+    await db.netWorthAssetLocations.clear();
+    const unlocated = sourcesWith(100, [{ item_id: 1, type_id: 34, quantity: 2 }]);
+    expect(await recordNetWorthSnapshot(1, unlocated.sources, DAY1_LATER)).toBe('unsplit');
+    expect(await db.netWorthAssetLocations.get('1:2026-10-07')).toEqual({
+      id: '1:2026-10-07',
+      characterId: 1,
+      day: '2026-10-07',
+      recordedAt: DAY1_LATER,
+      locations: [],
+      unsplit: 'unlocated',
+    });
+    for (const tick of [DAY1_LATER + 1_800_000, DAY1_LATER + 3_600_000]) {
+      expect(await recordNetWorthSnapshot(1, unlocated.sources, tick)).toBe('already-recorded');
+    }
+    expect(unlocated.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes the row and its split together, or neither', async () => {
+    const { sources } = sourcesWith();
+    const put = vi
+      .spyOn(db.netWorthAssetLocations, 'put')
+      .mockRejectedValueOnce(new Error('quota'));
+    expect(await recordNetWorthSnapshot(1, sources, DAY1)).toBe('skipped');
+    put.mockRestore();
+    expect(await db.netWorthSnapshots.count()).toBe(0);
+    expect(await recordNetWorthSnapshot(1, sources, DAY1)).toBe('written');
+    expect(await db.netWorthAssetLocations.count()).toBe(1);
   });
 
   it('rewrites a same-day row that predates the Sell orders layer, once', async () => {

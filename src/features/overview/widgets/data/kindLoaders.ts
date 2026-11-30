@@ -1,4 +1,4 @@
-import { db, type NetWorthAssetLocationsRecord } from '@/db';
+import { db } from '@/db';
 import { characterIdsWithScopes } from '@/app/characterIdsWithScopes';
 import { ESI_REGISTRY, requiredScopesForEndpoints } from '@/esi/registry';
 import { layerValues, type LayerValues } from '@/engine/netWorth/series';
@@ -9,7 +9,7 @@ import type { SurveySummary } from '@/engine/survey/series';
 import type { RouteKillSystem } from '@/engine/route/routeKillTrend';
 import type { RaidWindow } from '@/engine/corp/sovereignty';
 import { parseInstant } from '@/engine/esiInstant';
-import type { NetWorthSnapshotRow } from '@/engine/netWorth/snapshot';
+import type { NetWorthSnapshotRow, SnapshotAssetLocations } from '@/engine/netWorth/snapshot';
 import type { AssetLocationValue } from '@/engine/netWorth/assetLocations';
 import { loadStationName } from '@/features/character/stations';
 import { loadStructureName } from '@/features/character/structures';
@@ -113,6 +113,7 @@ export interface NetWorthCharacter {
   covered: boolean;
   history: NetWorthDay[];
   locations?: NetWorthLocation[];
+  locationsAt?: number;
 }
 
 export interface NetWorthWidgetData {
@@ -126,7 +127,7 @@ const NET_WORTH_ENDPOINTS = [
 ] as const;
 
 async function locationNames(
-  located: readonly NetWorthAssetLocationsRecord[]
+  located: readonly SnapshotAssetLocations[]
 ): Promise<Map<string, string>> {
   const wanted = new Map<string, { characterId: number; place: AssetLocationValue }>();
   for (const record of located) {
@@ -169,7 +170,7 @@ export async function loadNetWorthWidget(): Promise<NetWorthWidgetData> {
     sortedByCharacter.map(([, list]) => list[list.length - 1]!.id)
   );
   const locatedById = new Map(
-    newest.flatMap((record) => (record ? [[record.id, record] as const] : []))
+    newest.flatMap((record) => (record && !record.unsplit ? [[record.id, record] as const] : []))
   );
   const names = await locationNames([...locatedById.values()]);
   return {
@@ -192,6 +193,7 @@ export async function loadNetWorthWidget(): Promise<NetWorthWidgetData> {
             ...place,
             name: names.get(`${place.kind}:${place.id}`) ?? null,
           })),
+          ...(located.recordedAt !== latest.updatedAt && { locationsAt: located.recordedAt }),
         }),
       };
     }),

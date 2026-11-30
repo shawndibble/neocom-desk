@@ -184,7 +184,7 @@ describe('Wallet across every Character', () => {
     ]);
     const waterfall = view.charts?.L;
     if (waterfall?.kind !== 'waterfall') throw new Error('waterfall');
-    expect(waterfall.steps.map((step) => step.key)).toEqual(['bounties', 'fees']);
+    expect(waterfall.steps.map((step) => step.key)).toEqual(['bounties.in', 'fees.out']);
   });
 
   it('with several Characters, keeps the per-Character bars and bridges the combined net at L', () => {
