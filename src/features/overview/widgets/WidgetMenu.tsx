@@ -55,8 +55,8 @@ import {
   type WidgetScope,
 } from './layout';
 import type { WidgetShow, WidgetView } from './kinds';
-import type { TableColumn } from './data/types';
-import { COLUMN_BUDGET, visibleColumns } from './tableModel';
+import type { MenuTable } from './Widget';
+import { COLUMN_BUDGET, shownPick, togglePick } from './tableModel';
 import { DialogFooter } from '@/components/ui/DialogFooter';
 
 function RenameDialog({
@@ -192,35 +192,26 @@ function PlexPlanDialog({
   );
 }
 
-function ColumnsSub({ widget, columns }: { widget: Widget; columns: readonly TableColumn[] }) {
+function ColumnsSub({ widget, table }: { widget: Widget; table: MenuTable }) {
   const { t } = useTranslation();
   const edit = useOverviewEdit();
-  const picked = widget.columns ?? [];
-  const current =
-    picked.length > 0
-      ? picked
-      : visibleColumns(columns, widget.size)
-          .slice(1)
-          .map((column) => column.key);
-  const choosable = columns.slice(1);
-  const budget = COLUMN_BUDGET[widget.size];
-  const toggle = (key: string) =>
-    edit.setColumns(
-      widget.id,
-      current.includes(key) ? current.filter((k) => k !== key) : [...current, key]
-    );
+  const { columns, size } = table;
+  const ticked = shownPick(columns, size, widget.columns);
+  const budget = COLUMN_BUDGET[size];
   return (
     <MenuSub>
       <MenuSubTrigger>{t('overview.menu.columns')}</MenuSubTrigger>
       <MenuSubContent className="min-w-56">
         <MenuLabel>{columns[0]?.label || t('overview.menu.columnsFirst')}</MenuLabel>
-        {choosable.map((column) => (
+        {columns.slice(1).map((column) => (
           <MenuCheckboxItem
             key={column.key}
-            checked={current.includes(column.key)}
-            disabled={current.length === 1 && current[0] === column.key}
+            checked={ticked.includes(column.key)}
+            disabled={ticked.length === 1 && ticked[0] === column.key}
             onSelect={(event) => event.preventDefault()}
-            onCheckedChange={() => toggle(column.key)}
+            onCheckedChange={() =>
+              edit.setColumns(widget.id, togglePick(columns, size, widget.columns, column.key))
+            }
           >
             {column.label}
           </MenuCheckboxItem>
@@ -231,7 +222,7 @@ function ColumnsSub({ widget, columns }: { widget: Widget; columns: readonly Tab
           </p>
         )}
         <MenuSeparator />
-        {picked.length === 0 ? (
+        {(widget.columns ?? []).length === 0 ? (
           <DisabledMenuItem reason={t('overview.menu.columnsAlreadyDefault')}>
             {t('overview.menu.columnsDefault')}
           </DisabledMenuItem>
@@ -303,13 +294,13 @@ function CalendarTypesSub({ widget }: { widget: Widget }) {
 export function WidgetMenu({
   widget,
   to = null,
-  columns = [],
+  table = null,
   inert = false,
   children,
 }: {
   widget: Widget;
   to?: string | null;
-  columns?: readonly TableColumn[];
+  table?: MenuTable | null;
   inert?: boolean;
   children: ReactElement;
 }) {
@@ -385,9 +376,9 @@ export function WidgetMenu({
           <MenuSeparator />
         </>
       )}
-      {widget.view !== 'number' && columns.length > 2 && (
+      {table && table.columns.length > 2 && (
         <>
-          <ColumnsSub widget={widget} columns={columns} />
+          <ColumnsSub widget={widget} table={table} />
           <MenuSeparator />
         </>
       )}

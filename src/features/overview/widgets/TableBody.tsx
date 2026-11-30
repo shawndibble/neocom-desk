@@ -366,11 +366,12 @@ export function TableBody({
     return () => observer.disconnect();
   }, [fit, box]);
   const budgeted = visibleColumns(table.columns, columnsFor, pickedColumns);
-  const indexOfColumn = (column: TableColumn) =>
-    table.columns.findIndex((c) => c.key === column.key);
   const caretWidth = table.rows.some((row) => row.to !== undefined) ? CARET_WIDTH : 0;
-  const columns = fit && boxWidth !== null ? fitColumns(budgeted, boxWidth - caretWidth) : budgeted;
-  const indexes = columns.map(indexOfColumn);
+  const columns =
+    fit && boxWidth !== null
+      ? fitColumns(budgeted, boxWidth - caretWidth, pickedColumns)
+      : budgeted;
+  const indexes = columns.map((column) => table.columns.indexOf(column));
   const [sort, setSort] = useState<{ columnId: string; direction: 'asc' | 'desc' } | null>(null);
   const [opened, setOpened] = useState<TableRowModel | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -465,7 +466,7 @@ export function TableBody({
                               sort,
                               column.key,
                               firstSortDirection(
-                                { sortValue: (row) => row.sort?.[indexOfColumn(column)] },
+                                { sortValue: (row) => row.sort?.[table.columns.indexOf(column)] },
                                 table.rows
                               )
                             )

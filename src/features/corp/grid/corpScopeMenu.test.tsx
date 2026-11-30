@@ -52,7 +52,7 @@ function setup(
           <Widget
             widget={widget}
             previewView={sampleView(kind, i18n.t.bind(i18n))!}
-            menu={(card, target) => (
+            menu={(card, { to: target }) => (
               <WidgetMenu widget={widget} to={target}>
                 {card}
               </WidgetMenu>

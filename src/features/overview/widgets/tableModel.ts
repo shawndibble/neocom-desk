@@ -5,17 +5,43 @@ export const TABLE_ROWS: Record<WidgetSize, number> = { S: 4, M: 5, L: 8, F: 12 
 
 export const COLUMN_BUDGET: Record<WidgetSize, number> = { S: 2, M: 4, L: 6, F: Infinity };
 
-export function pickedColumns(
-  columns: readonly TableColumn[],
-  picked: readonly string[] = []
-): TableColumn[] {
-  const known = picked.filter((key) => columns.some((column, i) => i > 0 && column.key === key));
-  if (known.length === 0) return [...columns];
-  return columns.flatMap((column, index) => {
-    if (index === 0) return [column];
-    const rank = known.indexOf(column.key);
-    return rank === -1 ? [] : [{ ...column, priority: rank }];
+function pickIndexes(columns: readonly TableColumn[], picked: readonly string[] = []): number[] {
+  const indexes = picked.flatMap((key) => {
+    const index = columns.findIndex((column, i) => i > 0 && column.key === key);
+    return index === -1 ? [] : [index];
   });
+  return [...new Set(indexes)];
+}
+
+function rankedIndexes(columns: readonly TableColumn[], picked?: readonly string[]): number[] {
+  const byPick = pickIndexes(columns, picked);
+  if (byPick.length > 0) return byPick;
+  return columns
+    .map((column, index) => ({ index, rank: column.priority ?? index }))
+    .filter(({ index }) => index > 0)
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(({ index }) => index);
+}
+
+export function shownPick(
+  columns: readonly TableColumn[],
+  size: WidgetSize,
+  picked?: readonly string[]
+): string[] {
+  const byPick = pickIndexes(columns, picked);
+  const kept =
+    byPick.length > 0 ? byPick : rankedIndexes(columns).slice(0, COLUMN_BUDGET[size] - 1);
+  return kept.map((index) => columns[index]!.key);
+}
+
+export function togglePick(
+  columns: readonly TableColumn[],
+  size: WidgetSize,
+  picked: readonly string[] | undefined,
+  key: string
+): string[] {
+  const current = shownPick(columns, size, picked);
+  return current.includes(key) ? current.filter((k) => k !== key) : [...current, key];
 }
 
 export function visibleColumns(
@@ -23,31 +49,23 @@ export function visibleColumns(
   size: WidgetSize,
   picked?: readonly string[]
 ): TableColumn[] {
-  if (picked && picked.length > 0) return visibleColumns(pickedColumns(columns, picked), size);
-  const budget = COLUMN_BUDGET[size];
-  if (columns.length <= budget) return [...columns];
-  const keep = columns
-    .map((column, index) => ({ index, rank: column.priority ?? index }))
-    .filter(({ index }) => index > 0)
-    .sort((a, b) => a.rank - b.rank || a.index - b.index)
-    .slice(0, budget - 1)
-    .map(({ index }) => index);
+  const keep = rankedIndexes(columns, picked).slice(0, COLUMN_BUDGET[size] - 1);
   const kept = new Set([0, ...keep]);
   return columns.filter((_, index) => kept.has(index));
 }
 
 const DEFAULT_MIN_WIDTH = 64;
 
-export function fitColumns(columns: readonly TableColumn[], boxWidth: number): TableColumn[] {
+export function fitColumns(
+  columns: readonly TableColumn[],
+  boxWidth: number,
+  picked?: readonly string[]
+): TableColumn[] {
   if (columns.length === 0) return [];
   const need = (column: TableColumn) => column.minWidth ?? DEFAULT_MIN_WIDTH;
   let used = need(columns[0]);
   const kept = new Set([0]);
-  const ranked = columns
-    .map((column, index) => ({ index, rank: column.priority ?? index }))
-    .filter(({ index }) => index > 0)
-    .sort((a, b) => a.rank - b.rank || a.index - b.index);
-  for (const { index } of ranked) {
+  for (const index of rankedIndexes(columns, picked)) {
     used += need(columns[index]);
     if (used > boxWidth) break;
     kept.add(index);

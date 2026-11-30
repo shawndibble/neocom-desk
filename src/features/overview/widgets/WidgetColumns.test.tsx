@@ -45,8 +45,8 @@ function Card() {
     <Widget
       widget={widget}
       previewView={VIEW}
-      menu={(card, to, columns) => (
-        <WidgetMenu widget={widget} to={to} columns={columns}>
+      menu={(card, { to, table }) => (
+        <WidgetMenu widget={widget} to={to} table={table}>
           {card}
         </WidgetMenu>
       )}
@@ -54,12 +54,20 @@ function Card() {
   );
 }
 
-function setup() {
+function setup(widget: Partial<OverviewLayout['widgets'][number]> = {}) {
   const seen: { current: OverviewLayout } = {
     current: {
       version: 1,
       widgets: [
-        { id: 'a', kind: 'orders', size: 'M', view: 'table', scope: 'header', showOnPhone: true },
+        {
+          id: 'a',
+          kind: 'orders',
+          size: 'M',
+          view: 'table',
+          scope: 'header',
+          showOnPhone: true,
+          ...widget,
+        },
       ],
     },
   };
@@ -103,5 +111,11 @@ describe('the widget Columns menu', () => {
     expect(seen.current.widgets[0]!.columns).toEqual(['price', 'station', 'expires']);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Default columns' }));
     expect(seen.current.widgets[0]).not.toHaveProperty('columns');
+  });
+
+  it('is not offered where the widget draws no table', async () => {
+    const { user } = setup({ view: 'chart', size: 'S' });
+    await user.click(screen.getByRole('button', { name: /^Settings for/ }));
+    expect(screen.queryByRole('menuitem', { name: 'Columns' })).toBeNull();
   });
 });

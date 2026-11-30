@@ -28,7 +28,7 @@ import { useOverviewRefresh } from './data/refreshContext';
 import type { KindView, NumberModel, NumberSecondary, TableColumn } from './data/types';
 import { chartFor, isWide } from './charts/sizing';
 import { useWidgetView } from './data/useWidgetView';
-import { getKind, widgetKeys } from './kinds';
+import { getKind, widgetKeys, type WidgetSize } from './kinds';
 import { endpointsOf } from './data/models';
 import { Chart } from './charts/Chart';
 import { Donut } from './charts/Donut';
@@ -54,7 +54,10 @@ import {
 interface WidgetProps {
   widget: WidgetModel;
   editing?: boolean;
-  menu?: (card: ReactElement, to: string | null, columns: readonly TableColumn[]) => ReactElement;
+  menu?: (
+    card: ReactElement,
+    context: { to: string | null; table: MenuTable | null }
+  ) => ReactElement;
   headerStart?: ReactNode;
   editControls?: ReactNode;
   previewView?: KindView;
@@ -213,6 +216,25 @@ function TableViewBody({
   );
 }
 
+export interface MenuTable {
+  columns: readonly TableColumn[];
+  size: WidgetSize;
+}
+
+function besideTable(view: KindView, size: WidgetSize, phone: boolean): MenuTable | null {
+  const chart = chartFor(view, size, phone);
+  if (!chart || isWide(chart) || (size !== 'L' && size !== 'F')) return null;
+  const table = tableOf(view);
+  if (table.rows.length === 0) return null;
+  return { columns: table.columns, size: size === 'F' || table.fitWidth ? 'M' : 'S' };
+}
+
+function shownTable(widget: WidgetModel, view: KindView, phone: boolean): MenuTable | null {
+  if (widget.view === 'table') return { columns: tableOf(view).columns, size: widget.size };
+  if (widget.view === 'chart') return besideTable(view, widget.size, phone);
+  return null;
+}
+
 function ChartBody({
   view,
   size,
@@ -228,21 +250,21 @@ function ChartBody({
 }) {
   const chart = chartFor(view, size, phone);
   if (!chart) return <NumberBody model={view.number} />;
-  const table = !isWide(chart) && (size === 'L' || size === 'F') ? tableOf(view) : null;
-  const beside = table !== null && table.rows.length > 0;
+  const beside = besideTable(view, size, phone);
+  const table = beside ? tableOf(view) : null;
   return (
     <div>
       <NumberBody model={{ ...view.number, notes: undefined, link: undefined }} />
-      <div className={cx(beside && 'md:flex md:items-start')}>
+      <div className={cx(beside !== null && 'md:flex md:items-start')}>
         <Chart
           model={chart}
           size={size}
-          className={cx('px-3 pb-2.5', beside && 'md:w-[55%] md:shrink-0')}
+          className={cx('px-3 pb-2.5', beside !== null && 'md:w-[55%] md:shrink-0')}
         />
-        {beside && (
+        {beside && table && (
           <TableBody
             table={table}
-            columnsFor={size === 'F' || table.fitWidth ? 'M' : 'S'}
+            columnsFor={beside.size}
             pickedColumns={picked}
             rowLimit={size === 'F' ? 8 : 5}
             ariaLabel={title}
@@ -637,5 +659,5 @@ function WidgetFrame({
       )}
     </section>
   );
-  return menu ? menu(card, view.to, view.table?.columns ?? []) : card;
+  return menu ? menu(card, { to: view.to, table: shownTable(widget, view, isPhone) }) : card;
 }
