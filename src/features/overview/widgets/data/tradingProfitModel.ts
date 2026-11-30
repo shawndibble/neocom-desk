@@ -166,6 +166,7 @@ export const tradingProfit: Builder = (feeds, ctx) => {
       tone: 'clear',
     },
     table,
+    besideTables: { L: table, F: table },
     summary,
     chart:
       matchedSales.length === 0

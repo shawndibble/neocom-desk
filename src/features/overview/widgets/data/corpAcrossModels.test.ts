@@ -291,7 +291,7 @@ describe('corpKills across corporations', () => {
     const ring = view.charts?.S;
     if (ring?.kind !== 'ring') throw new Error('ring');
     expect(ring.fraction).toBeCloseTo(900 / 2000);
-    expect(view.chartTables?.L?.rows).toHaveLength(2);
+    expect(view.belowTables?.L?.rows).toHaveLength(2);
     expect(view.charts?.M?.note).toContain('overview.widgets.corpKills.chart.unread{"count":1}');
   });
 

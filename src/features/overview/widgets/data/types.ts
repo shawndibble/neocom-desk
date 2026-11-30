@@ -176,6 +176,8 @@ export interface RowDetailModel {
   };
 }
 
+export type BesideSize = Extract<WidgetSize, 'L' | 'F'>;
+
 export interface TableModel {
   columns: TableColumn[];
   rows: TableRowModel[];
@@ -193,7 +195,8 @@ export interface KindView {
   rows: ListRow[];
   table?: TableModel;
   tables?: Partial<Record<WidgetSize, TableModel>>;
-  chartTables?: Partial<Record<WidgetSize, TableModel | null>>;
+  besideTables?: Partial<Record<BesideSize, TableModel>>;
+  belowTables?: Partial<Record<WidgetSize, TableModel>>;
   deadlines: BoardDeadline[];
   summary: string;
   to: string | null;

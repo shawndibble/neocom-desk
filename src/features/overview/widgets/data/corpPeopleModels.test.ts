@@ -427,27 +427,27 @@ describe('corpMining per-size charts', () => {
 
   it('adds a top-miner column to the Full Table with two or more miners, not at Large', () => {
     const view = corpMining(priced(), ctx(7));
-    expect(view.chartTables?.L?.columns.map((c) => c.key)).toEqual([
+    expect(view.besideTables?.L?.columns.map((c) => c.key)).toEqual([
       'ore',
       'share',
       'units',
       'perUnit',
     ]);
-    expect(view.chartTables?.F?.columns.map((c) => c.key)).toEqual([
+    expect(view.besideTables?.F?.columns.map((c) => c.key)).toEqual([
       'ore',
       'share',
       'units',
       'miner',
       'perUnit',
     ]);
-    expect(view.chartTables?.F?.rows[1]?.cells[3]).toBe(
+    expect(view.besideTables?.F?.rows[1]?.cells[3]).toBe(
       'overview.widgets.miningYield.topMiner{"name":"Ann","pct":67}'
     );
   });
 
   it('names no top miner with one miner', () => {
     const view = corpMining(priced({ rows: [row(1, 10, 1, 100), row(1, 11, 2, 10)] }), ctx(7));
-    expect(view.chartTables?.F?.columns.map((c) => c.key)).not.toContain('miner');
+    expect(view.besideTables?.F?.columns.map((c) => c.key)).not.toContain('miner');
   });
 
   it('draws no per-size charts without prices or with nothing mined', () => {

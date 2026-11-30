@@ -247,6 +247,7 @@ export const buildProfit: Builder = (feeds, { t, now, range }) => {
       tone: 'clear' as DeadlineSeverity,
     })),
     table,
+    besideTables: { L: table, F: table },
     summary,
     chart:
       inRange.length === 0
@@ -381,7 +382,7 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
       tone: 'clear' as DeadlineSeverity,
     })),
     table,
-    chartTables: { L: beside, F: beside },
+    besideTables: { L: beside, F: beside },
     summary,
     chart:
       total <= 0

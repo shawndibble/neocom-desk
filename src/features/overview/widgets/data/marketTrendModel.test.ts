@@ -201,7 +201,7 @@ describe('marketTrend builder', () => {
       const now = row.cells[1] as TableCell;
       expect(first!.cells![0]).toBe(typeof now === 'string' ? now : now.text);
       expect(first!.to).toBe(row.to);
-      expect(view.chartTables).toEqual({ L: null, F: null });
+      expect(view.besideTables).toBeUndefined();
     });
   });
 

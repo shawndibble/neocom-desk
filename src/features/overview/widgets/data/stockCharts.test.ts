@@ -93,7 +93,7 @@ describe('stockCharts', () => {
       'Drake · Efa',
       'Drake · Amarr',
     ]);
-    expect(two.chartTables?.F?.rows.map((row) => row.cells[0])).toEqual([
+    expect(two.besideTables?.F?.rows.map((row) => row.cells[0])).toEqual([
       'Drake · Efa',
       'Drake · Amarr',
     ]);
@@ -103,7 +103,7 @@ describe('stockCharts', () => {
     const charts = stockCharts(t, [
       market('a', 'Efa', [{ ...item(1, 'Drake', 2, 10), fromHangar: 3, fromJobs: 1, toSource: 4 }]),
     ]);
-    const table = charts.chartTables?.F;
+    const table = charts.besideTables?.F;
     expect(table?.columns.map((column) => column.key)).toEqual([
       'item',
       'toSource',
@@ -114,7 +114,7 @@ describe('stockCharts', () => {
     ]);
     expect(table?.rows[0]!.cells).toEqual(['Drake', '4', '3', '1', '2', '10']);
     expect(table?.rows[0]!.to).toBe('/market/stock/a');
-    const view = { charts: charts.charts, chartTables: charts.chartTables } as KindView;
+    const view = { charts: charts.charts, besideTables: charts.besideTables } as KindView;
     expect(chartLayout(view, 'F', false)).toMatchObject({ table, placement: 'beside' });
   });
 });

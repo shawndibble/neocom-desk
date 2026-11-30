@@ -139,14 +139,14 @@ describe('corpKills per-size charts', () => {
     const view = corpKills(withMails([mail(1, 1, 'kill'), mail(2, 2, 'loss')]), at);
     expect(view.charts?.L?.kind).toBe('punchcard');
     expect(view.charts?.F?.kind).toBe('punchcard');
-    expect(view.chartTables?.L?.columns.map((c) => c.key)).toEqual([
+    expect(view.belowTables?.L?.columns.map((c) => c.key)).toEqual([
       'ship',
       'system',
       'value',
       'side',
       'when',
     ]);
-    expect(view.chartTables?.F?.rows.map((r) => r.key)).toEqual(['587']);
+    expect(view.belowTables?.F?.rows.map((r) => r.key)).toEqual(['587']);
     expect(view.table?.columns.map((c) => c.key)).toEqual(['kills', 'losses', 'efficiency']);
   });
 

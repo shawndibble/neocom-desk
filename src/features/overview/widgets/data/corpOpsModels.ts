@@ -81,7 +81,7 @@ function windowed(loaded: readonly CorpKillmails[], since: number, now: number) 
 function corpKillsCharts(
   reads: readonly ChartRead[],
   { t, now }: Pick<BuildContext, 't' | 'now'>
-): Pick<KindView, 'charts' | 'chartTables'> {
+): Pick<KindView, 'charts' | 'belowTables'> {
   const answered = reads.flatMap((read) => (read.stats ? [read.stats] : []));
   const ring = iskEfficiencyRing(
     t,
@@ -119,7 +119,7 @@ function corpKillsCharts(
   });
   return {
     charts: sizeLadder({ ...charts, S: ring }),
-    chartTables: { L: listed, F: ships ?? listed },
+    belowTables: { L: listed, F: ships ?? listed },
   };
 }
 

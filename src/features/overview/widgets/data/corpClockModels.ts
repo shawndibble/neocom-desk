@@ -33,7 +33,6 @@ import { corpReads, flagPartlyFailed, oldestRead } from './corpAcrossKit';
 import { elapsedShare, jobBars } from './industryModels';
 import { industryJobCharts, jobStateStack, ownerLanes, type JobOwner } from './industryCharts';
 import { besideTable } from '../tableModel';
-import { besideNarrow } from '../charts/sizing';
 import { shortStructureName } from '@/features/corp/structures/structureRows';
 import type {
   BuildContext,
@@ -242,6 +241,7 @@ function deadlinesView(
       };
     }),
     table,
+    besideTables: { L: table, F: table },
     summary: t('overview.widgets.corpDeadlines.summary', {
       count: due.total,
       overdue: due.overdue,
@@ -613,7 +613,7 @@ function jobsView(
       tone: f.tone,
     })),
     table,
-    chartTables: besideNarrow({ chart, charts }, { L: beside, F: beside }),
+    besideTables: { L: beside, F: beside },
     summary: t('overview.widgets.corpJobs.summary', {
       running: running.length,
       ready: ready.length,

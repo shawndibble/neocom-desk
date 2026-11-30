@@ -11,6 +11,7 @@ import type {
   CorpSovereigntyFeed,
   CorpStarbasesFeed,
 } from './corpFeeds';
+import { chartLayout } from '../charts/sizing';
 import { corpDeadlines, corpJobs } from './corpClockModels';
 import type { BuildContext, FeedState, Feeds } from './types';
 
@@ -580,11 +581,10 @@ describe('corpJobs', () => {
   it('puts no table under a timeline, only beside a narrow chart, and never the time left it draws', () => {
     const view = corpJobs(feeds(), ctx);
     for (const size of ['L', 'F'] as const) {
-      const chart = view.charts?.[size] ?? view.chart;
-      const beside = view.chartTables?.[size];
-      if (chart?.kind === 'timeline') expect(beside).toBeUndefined();
+      const layout = chartLayout(view, size, false);
+      if (layout?.chart.kind === 'timeline') expect(layout.table).toBeNull();
       else
-        expect(beside?.columns.map((c) => c.key)).toEqual([
+        expect(layout?.table?.columns.map((c) => c.key)).toEqual([
           'product',
           'installer',
           'activity',

@@ -453,7 +453,7 @@ describe('stock', () => {
     };
     const view = buildView('stock', feeds, ctx());
     expect(view.charts?.S?.kind).toBe('bullet');
-    expect(view.chartTables?.F?.rows[0]!.cells[0]).toBe('Drake');
+    expect(view.besideTables?.F?.rows[0]!.cells[0]).toBe('Drake');
   });
 });
 

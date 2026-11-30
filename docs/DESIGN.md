@@ -1626,10 +1626,14 @@ is clutter, and clutter hides the actions that matter.
   a glance: what its hover tooltip reads, a calculation (share, per day, per
   unit, change against the period before), a count, or a cross-reference
   (installer, system, issued by). When the chart's rows can hold those figures,
-  they print them (rich rows, `cells`) and there is no table beside
-  (`chartTables: { L: null }`); otherwise the beside table is the Table view's
-  without the columns the chart prints (`besideTable(table, { omit })`).
-  `besideTables.test.tsx` guards it over the widget stories
+  they print them (rich rows, `cells`) and there is no table beside. A table
+  by a chart is always the kind's explicit choice, never a fallback to the
+  Table view: `besideTables` (Large, Full) sits beside a narrow chart and
+  `belowTables` under a wide one (timeline, punchcard, route, multiples,
+  pair); a kind sets both when its chart at a size can be either. Usually it
+  is the Table view's table without the columns the chart prints
+  (`besideTable(table, { omit })`). `besideTables.test.tsx` guards beside and
+  below tables over the widget stories
   (`docs/context/decisions/20261130-090431-a-table-beside-a-chart-says-what-the.md`).
 - **Check first.** Before adding any cue or control, check whether the row
   click, a visible link or name, a header action, a bulk action or the detail

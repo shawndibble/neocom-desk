@@ -146,7 +146,7 @@ export function flowBars(
   };
 }
 
-function directionCell(text: string, value: number, tone: 'good' | 'bad'): TableCell {
+export function directionCell(text: string, value: number, tone: 'good' | 'bad'): TableCell {
   return value > 0 ? { text, tone } : text;
 }
 

@@ -198,7 +198,7 @@ export const structures: Builder = (feeds, { t, now, zone, show, scopeAll }) => 
       tone: item.severity,
     })),
     table,
-    chartTables: { L: besideTable(table, { omit: ['fuel'] }) },
+    besideTables: { L: besideTable(table, { omit: ['fuel'] }), F: table },
     deadlines: clock
       ? [
           {

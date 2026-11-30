@@ -48,7 +48,7 @@ import {
   flowLadder,
   flowSummary,
   flowWindow,
-  groupBesideTable,
+  groupFlowTables,
   groupTable,
   netBars,
 } from './moneyCharts';
@@ -66,7 +66,7 @@ import {
 } from './moneyModels';
 import { ordersCharts } from './ordersCharts';
 import { priceWatchCharts } from './priceWatchCharts';
-import { ordersChartTables, ordersListed, ordersTable } from './ordersModels';
+import { ordersListed, ordersTable } from './ordersModels';
 import type {
   BuildContext,
   FeedState,
@@ -74,6 +74,7 @@ import type {
   ListRow,
   NumberModel,
   NumberSecondary,
+  TableModel,
 } from './types';
 import type { Translate } from '@/lib/translate';
 import { utcDay } from '@/engine/localDay';
@@ -93,7 +94,7 @@ function balanceLadder(
   now: number,
   range: number,
   balance: number | null = null
-): Pick<KindView, 'charts' | 'tables' | 'chartTables'> {
+): Pick<KindView, 'charts' | 'tables' | 'besideTables' | 'belowTables'> {
   if (!journal) return {};
   const window = flowWindow(t, journal, now, range);
   const bars = netBars(window, flowSummary(t, journalRefTypeBreakdown(window.entries), range));
@@ -101,8 +102,8 @@ function balanceLadder(
   const groups = groupTable(window, bridge);
   return {
     charts: sizeLadder({ M: bars, ...flowLadder(window, bridge) }),
-    tables: groups.rows.length > 0 ? { L: groups, F: groups } : undefined,
-    chartTables: groups.rows.length > 0 ? { L: groupBesideTable(window), F: groups } : undefined,
+    ...(groups.rows.length > 0 && { tables: { L: groups, F: groups } }),
+    ...groupFlowTables(window),
   };
 }
 
@@ -113,6 +114,7 @@ function walletView(
   journal: readonly WalletJournalEntry[] | undefined
 ): KindView {
   const { balance } = read;
+  const journalRows = balance !== null && journal ? journalTable(t, journal, now) : undefined;
   const series =
     journal && balance !== null
       ? dailyBalanceSeries(dailyWalletFromJournal(journal), utcDay(now), range)
@@ -135,7 +137,8 @@ function walletView(
             tone: 'clear',
           },
     rows: [],
-    table: balance !== null && journal ? journalTable(t, journal, now) : undefined,
+    table: journalRows,
+    besideTables: journalRows && { L: journalRows, F: journalRows },
     summary: balance === null ? UNKNOWN : `${formatIsk(balance, 2)} ${t('overview.isk')}`,
     chart: (series && walletArea(t, series, formatIskCompact)) ?? undefined,
     ...(balance === null ? {} : balanceLadder(t, journal, now, range, balance)),
@@ -206,6 +209,22 @@ const walletAcross: Builder = (feeds, ctx) => {
         )
       : null;
   const ladder = balanceLadder(t, journal, now, range);
+  const balances: TableModel = {
+    columns: [
+      { key: 'character', label: t(`${K}.across.col.character`), priority: 0 },
+      { key: 'balance', label: t(`${K}.col.balance`), align: 'end', priority: 1 },
+      { key: 'share', label: t(`${K}.across.col.share`), align: 'end', priority: 2 },
+    ],
+    rows: rows.map((c) => ({
+      key: String(c.characterId),
+      to: '/wallet',
+      cells: [
+        c.name,
+        { text: formatIskCompact(c.balance ?? 0), iskAmount: c.balance ?? 0 },
+        total > 0 ? `${Math.round(((c.balance ?? 0) / total) * 100)}%` : UNKNOWN,
+      ],
+    })),
+  };
   return {
     ...blank(
       '/wallet',
@@ -232,27 +251,13 @@ const walletAcross: Builder = (feeds, ctx) => {
       iskAmount: c.balance ?? 0,
       tone: 'clear',
     })),
-    table: {
-      columns: [
-        { key: 'character', label: t(`${K}.across.col.character`), priority: 0 },
-        { key: 'balance', label: t(`${K}.col.balance`), align: 'end', priority: 1 },
-        { key: 'share', label: t(`${K}.across.col.share`), align: 'end', priority: 2 },
-      ],
-      rows: rows.map((c) => ({
-        key: String(c.characterId),
-        to: '/wallet',
-        cells: [
-          c.name,
-          { text: formatIskCompact(c.balance ?? 0), iskAmount: c.balance ?? 0 },
-          total > 0 ? `${Math.round(((c.balance ?? 0) / total) * 100)}%` : UNKNOWN,
-        ],
-      })),
-    },
+    table: balances,
     summary: t(`${K}.across.summary`, { isk: formatIskCompact(total), count: read.length }),
     chart: breakdown ?? undefined,
     charts: breakdown ? sizeLadder({ L: ladder.charts?.L, F: ladder.charts?.F }) : ladder.charts,
     tables: ladder.tables,
-    chartTables: ladder.chartTables,
+    besideTables: ladder.besideTables ?? { L: balances, F: balances },
+    belowTables: ladder.belowTables,
   };
 };
 
@@ -343,7 +348,7 @@ const orders: Builder = (feeds, { t, now, activeCharacterId, scopeAll }) => {
     now,
     maxOrders !== null ? { used: rows.length, total: maxOrders } : null
   );
-  const charts = ordersCharts(t, rows);
+  const charts = ordersCharts(t, rows, table);
   return {
     ...blank(
       to,
@@ -380,7 +385,6 @@ const orders: Builder = (feeds, { t, now, activeCharacterId, scopeAll }) => {
     table,
     summary: ordersSummary(t, rows, needsReauth),
     ...charts,
-    chartTables: ordersChartTables(table, charts.charts),
   };
 };
 
@@ -517,7 +521,6 @@ const miningTax: Builder = (feeds, { t, activeCharacterId }) => {
     rows: [],
     table: data.payees ? miningTaxTable(t, data.payees, data.unassignedCount) : undefined,
     charts: data.payees ? miningTaxCharts(t, data.payees) : undefined,
-    chartTables: { L: null, F: null },
     summary: miningTaxSummary(t, data),
   };
 };
@@ -595,7 +598,7 @@ const priceWatch: Builder = (feeds, { t }) => {
     },
     rows: [],
     table,
-    chartTables: { L: beside, F: beside },
+    besideTables: { L: beside, F: beside },
     summary: priceAlertsSummary(t, data),
     ...priceWatchCharts(t, data.alerts),
   };

@@ -129,7 +129,6 @@ function divisionsView(feed: FeedState<CorpWalletFeed> | undefined, t: Translate
               t(`${K}.chartNote`)
             ) ?? undefined)
           : undefined,
-      chartTables: { L: null, F: null },
     },
     data
   );
@@ -203,7 +202,6 @@ function walletAcross(feeds: Feeds, { t }: Pick<BuildContext, 't'>): KindView {
               t(`${K}.chartNoteAcross`)
             ) ?? undefined)
           : undefined,
-      chartTables: { L: null, F: null },
     },
     data.partlyFailed
   );
@@ -459,7 +457,7 @@ export const corpIncome: Builder = (feeds, { t, now, range }) => {
         notes: coverage ? [coverage] : undefined,
       },
       table: shown,
-      chartTables: { L: beside, F: beside },
+      besideTables: { L: beside, F: beside },
       summary: t(`${K}.summary`, {
         isk: formatIskCompact(total),
         days: range,

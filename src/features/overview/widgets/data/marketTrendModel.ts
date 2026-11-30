@@ -162,5 +162,5 @@ export const marketTrend: Builder = (feeds, { t, range, trendItems, trendHubs })
     days: range,
     notes,
   });
-  return { ...base, charts, chartTables: { L: null, F: null } };
+  return { ...base, charts };
 };

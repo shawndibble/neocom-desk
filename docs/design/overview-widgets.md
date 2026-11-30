@@ -192,10 +192,11 @@ A table beside a chart says what the chart doesn't (decision `20261130-090431`).
 repeats the labels and figures the chart prints; it carries what the hover tooltip reads, a
 calculation, a count or a cross-reference. Where the chart's rows can hold those figures they
 print them as rich rows (`cells`, right-aligned after the mark, trailing ones dropped when the
-width runs out, still linked where the Table row links) and the kind sets
-`chartTables: { L: null, F: null }` so nothing sits beside; otherwise the beside table is
+width runs out, still linked where the Table row links) and the kind sets no table by the
+chart. A table by a chart is opt-in: `besideTables` (Large, Full) beside a narrow chart,
+`belowTables` under a wide one; the Table view's table never stands in. Usually it is
 `besideTable(table, { omit })`, the Table view's table less the columns the chart prints.
-`besideTables.test.tsx` guards every widget story.
+`besideTables.test.tsx` guards every widget story, beside and below.
 Industry on All characters draws a lane per Character, those with nothing
 running first, each with its free slots (decision `20261129-194441`). Training
 on All characters reads every Character's queue and draws a lane each, those

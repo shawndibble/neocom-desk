@@ -73,7 +73,7 @@ describe('corpWallet', () => {
       cells: ['75%'],
       to: '/corp/wallet?division=1',
     });
-    expect(view.chartTables).toEqual({ L: null, F: null });
+    expect(view.besideTables).toBeUndefined();
   });
 
   it('folds unnamed zero-balance divisions into one dim footer line', () => {
@@ -204,21 +204,28 @@ describe('corpCashFlow per-size charts', () => {
     );
   });
 
-  it('holds the waterfall in the Full Table, with the start and current balance rows', () => {
+  it('puts the same group income and spending under the Full pair, not the balances it bridges', () => {
     const view = corpCashFlow(feed({ journal: running(month(), 750) }), ctx());
-    const keys = view.chartTables?.F?.rows.map((r) => r.key);
-    expect(keys?.[0]).toBe('start');
-    expect(keys?.at(-1)).toBe('now');
+    const keys = view.belowTables?.F?.rows.map((r) => r.key);
+    expect(keys).not.toContain('start');
+    expect(keys).not.toContain('now');
     expect(keys).toEqual(expect.arrayContaining(['bounties', 'fees']));
+    expect(view.belowTables?.F).toBe(view.besideTables?.L);
     expect(view.table!.rows[0]!.cells).toHaveLength(4);
   });
 
-  it('puts each group’s net, change and entry count beside the L waterfall, not its balances', () => {
+  it('puts each group’s income, spending, change and entries beside the L waterfall, never the net it draws', () => {
     const view = corpCashFlow(feed({ journal: running(month(), 750) }), ctx(7));
-    const beside = view.chartTables?.L;
-    expect(beside?.columns.map((c) => c.key)).toEqual(['group', 'net', 'vsPrevious', 'entries']);
-    const unread = corpCashFlow(feed({ journal: running(month(), 750) }), ctx()).chartTables?.L;
-    expect(unread?.columns.map((c) => c.key)).toEqual(['group', 'net', 'entries']);
+    const beside = view.besideTables?.L;
+    expect(beside?.columns.map((c) => c.key)).toEqual([
+      'group',
+      'income',
+      'spending',
+      'vsPrevious',
+      'entries',
+    ]);
+    const unread = corpCashFlow(feed({ journal: running(month(), 750) }), ctx()).besideTables?.L;
+    expect(unread?.columns.map((c) => c.key)).toEqual(['group', 'income', 'spending', 'entries']);
     expect(beside?.rows.map((r) => r.key)).not.toContain('start');
     expect(beside?.rows.map((r) => r.key)).not.toContain('now');
     expect(beside?.rows.map((r) => r.key)).toEqual(expect.arrayContaining(['bounties', 'fees']));
@@ -243,7 +250,8 @@ describe('corpCashFlow per-size charts', () => {
   it('draws no chart when nothing moved in range', () => {
     const view = corpCashFlow(feed({ journal: [line(40, 5)] }), ctx(7));
     expect(view.charts).toBeUndefined();
-    expect(view.chartTables).toBeUndefined();
+    expect(view.besideTables).toBeUndefined();
+    expect(view.belowTables).toBeUndefined();
   });
 });
 
@@ -270,22 +278,22 @@ describe('corpIncome', () => {
 
   it('puts ISK a day and entries beside the share bars, and the change once the journal reaches back', () => {
     const short = corpIncome(feed({ journal }), ctx(30));
-    expect(short.chartTables?.L?.columns.map((c) => c.key)).toEqual([
+    expect(short.besideTables?.L?.columns.map((c) => c.key)).toEqual([
       'source',
       'perDay',
       'entries',
     ]);
-    expect(short.chartTables?.L?.rows[0]!.cells[2]).toBe('2');
+    expect(short.besideTables?.L?.rows[0]!.cells[2]).toBe('2');
     expect(short.table!.columns.map((c) => c.key)).not.toContain('change');
     const longer = [...journal, line(9, 400, 'bounty_prizes')];
     const weekly = corpIncome(feed({ journal: longer }), ctx(7));
-    expect(weekly.chartTables?.L?.columns.map((c) => c.key)).toEqual([
+    expect(weekly.besideTables?.L?.columns.map((c) => c.key)).toEqual([
       'source',
       'perDay',
       'change',
       'entries',
     ]);
-    expect(weekly.chartTables?.L?.rows[0]!.cells[2]).toMatchObject({ text: '+100.0%' });
+    expect(weekly.besideTables?.L?.rows[0]!.cells[2]).toMatchObject({ text: '+100.0%' });
   });
 
   it('is unknown with no journal and empty with no income', () => {

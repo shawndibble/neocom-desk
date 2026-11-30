@@ -1,5 +1,13 @@
 import { formatIskCompact } from '@/lib/isk';
-import { blank, corpUnreadable, count, sizeLadder, statusOf, type Builder } from './builderKit';
+import {
+  blank,
+  corpUnreadable,
+  count,
+  sizeLadder,
+  statusOf,
+  tableBeside,
+  type Builder,
+} from './builderKit';
 import { placeBars, placeStack, placeTreemap, rankPlaces, type PlaceValue } from './placeCharts';
 import { countShortTypes, type CorpAssetsSummary } from './corpAssetsSummary';
 import { targetsForCorp } from '@/features/corp/stockTargets';
@@ -130,14 +138,14 @@ function assetsView(
       tone: line.tone,
       to: line.to,
     })),
-    table: {
+    ...tableBeside({
       columns: [
         { key: 'line', label: t(`${K}.col.line`), priority: 0 },
         { key: 'count', label: t(`${K}.col.count`), align: 'end', priority: 1 },
         { key: 'value', label: t(`${K}.col.value`), align: 'end', priority: 2, hideNarrow: true },
       ],
       rows,
-    },
+    }),
     summary:
       lines.length === 0
         ? t(`${K}.summaryClear`)

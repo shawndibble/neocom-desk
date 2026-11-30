@@ -92,7 +92,7 @@ export const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacter
     },
     rows: [],
     table: killmailTable(t, now, inRange.slice(0, KILLS_TABLE_ROWS), data),
-    chartTables: ships && { F: ships },
+    belowTables: ships && { F: ships },
     summary,
     charts: killsCharts({
       t,

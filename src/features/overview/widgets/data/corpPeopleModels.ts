@@ -134,6 +134,7 @@ export const corpMembers: Builder = (feeds, { t, now }) => {
       tone: 'clear',
     },
     table,
+    besideTables: { L: table, F: table },
     chart: joinsChart(t, members, now),
     charts: corpMembersCharts({ t, members, loadedAt: data.loadedAt, logins: data.logins }),
     summary: joinNotes(
@@ -324,7 +325,7 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
       tone: 'clear',
     },
     table,
-    chartTables: { L: beside, F: beside },
+    besideTables: { L: beside, F: beside },
     chart:
       hbarsFromRows(
         t,
