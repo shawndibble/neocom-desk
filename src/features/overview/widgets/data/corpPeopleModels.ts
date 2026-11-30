@@ -6,6 +6,7 @@ import { ageText, blank, corpUnreadable, count, statusOf, type Builder } from '.
 import { fractionBar } from './cellKit';
 import { joinedKey, leftKey } from './corpRowKeys';
 import { hbarsFromRows } from './chartBuilders';
+import { corpMembersCharts } from './corpMembersCharts';
 import type { BarsChartModel } from '../charts/types';
 import type { TableModel } from './types';
 import type { Translate } from '@/lib/translate';
@@ -124,6 +125,7 @@ export const corpMembers: Builder = (feeds, { t, now }) => {
     },
     table,
     chart: joinsChart(t, members, now),
+    charts: corpMembersCharts({ t, members, loadedAt: data.loadedAt }),
     summary: [
       t(`${M}.summary`, { count: members.length }),
       changeText,

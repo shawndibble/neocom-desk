@@ -13,6 +13,7 @@ import { formatCountdown, formatDuration } from '@/lib/duration';
 import { formatIskCompact, formatIskCompactSigned } from '@/lib/isk';
 import { netWorthOf, type LayerId } from '@/engine/netWorth/series';
 import { summarizeRouteKills, type KillLevel } from '@/engine/route/routeKillTrend';
+import { isGankChokepoint } from '@/engine/route/chokepoints';
 import type { ChartColor, StackPart } from '../charts/types';
 import {
   ageText,
@@ -30,7 +31,8 @@ import { WALLET_TRADE_ENDPOINTS } from '../kinds';
 import { profit } from './profitModel';
 import { hbarsFromRows } from './chartBuilders';
 import { killsCharts, killWhen } from './killsCharts';
-import { clonesTable, locationTable } from './characterTables';
+import { routeSafetyCharts } from './routeCharts';
+import { clonesTable, locationTable, securityCell } from './characterTables';
 import {
   balanceChange,
   flowBars,
@@ -42,7 +44,7 @@ import {
   netWorthTable,
 } from './moneyModels';
 import { journalCoverageDays, withinRange } from './chartSeries';
-import { dayTitle, rollingTitles } from './chartTips';
+import { dayTitle } from './chartTips';
 import type { ListRow, NumberModel, RowDetailModel, TableCell } from './types';
 import { formatNumber } from '@/lib/numberLocale';
 import { utcDay } from '@/engine/localDay';
@@ -660,16 +662,16 @@ const routeSafety: Builder = (feeds, { t, now }) => {
         ? t(`${D}.routeSafety.secondaryUnread`, { count: trend.total, unread: trend.unknown })
         : t(`${D}.routeSafety.secondary`, { count: trend.total }),
   };
-  const peak = Math.max(0, ...(trend.hourly ?? []));
   const unreadNote =
     trend.unknown > 0 ? ` ${t(`${C}.routeSafety.unread`, { count: trend.unknown })}` : '';
   const summary = t(`${C}.routeSafety.summary`, {
     count: trend.total,
     systems: trend.known,
     busy: trend.busy,
-    peak,
-    hours: (trend.hourly ?? []).join(', '),
   });
+  const counts = new Map(trend.rows.map((row) => [row.systemId, row.count]));
+  const securityOf = new Map(data.systems.map((system) => [system.systemId, system.security]));
+  const chokepoint = t('travel.chokepoint');
   return {
     ...base,
     number: {
@@ -684,20 +686,27 @@ const routeSafety: Builder = (feeds, { t, now }) => {
         { key: 'system', label: t(`${W}.routeSafety.col.system`), priority: 0 },
         { key: 'kills', label: t(`${W}.routeSafety.col.kills`), align: 'end', priority: 1 },
         { key: 'level', label: t(`${W}.routeSafety.col.level`), priority: 2 },
+        { key: 'security', label: t(`${W}.routeSafety.col.security`), align: 'end', priority: 3 },
       ],
       rows: [
-        ...trend.rows.map((row) => ({
-          key: String(row.systemId),
-          cells: [
-            row.name,
-            row.count === null ? UNKNOWN : count(row.count),
-            row.level === null
-              ? UNKNOWN
-              : row.level === 'busy'
-                ? { text: levelWord(row.level), tone: 'caution' as const }
-                : levelWord(row.level),
-          ],
-        })),
+        ...trend.rows.map((row) => {
+          const word = row.level === null ? UNKNOWN : levelWord(row.level);
+          const marked = isGankChokepoint(row.systemId);
+          const security = securityOf.get(row.systemId) ?? null;
+          return {
+            key: String(row.systemId),
+            cells: [
+              row.name,
+              row.count === null ? UNKNOWN : count(row.count),
+              marked
+                ? { text: `${word} · ${chokepoint}`, tone: 'caution' as const }
+                : row.level === 'busy'
+                  ? { text: word, tone: 'caution' as const }
+                  : word,
+              security === null ? UNKNOWN : securityCell(security),
+            ],
+          };
+        }),
         ...liveRaids(data.raidable, now).map((hook) => {
           const open = raidState(hook.window, now) === 'open';
           const duration = formatCountdown(
@@ -717,28 +726,22 @@ const routeSafety: Builder = (feeds, { t, now }) => {
                 }),
                 tone: 'caution' as const,
               },
+              '',
             ],
           };
         }),
       ],
     },
     summary: `${summary}${unreadNote}`,
-    chart:
-      trend.hourly && trend.total > 0
-        ? {
-            kind: 'bars',
-            values: trend.hourly,
-            max: t(`${C}.routeSafety.max`, { count: peak }),
-            xStart: t(`${C}.routeSafety.xStart`),
-            xEnd: t(`${C}.routeSafety.xEnd`),
-            tips: rollingTitles(t, 'hour', trend.hourly.length).map((title, i) => ({
-              title,
-              rows: [{ label: t(`${C}.tip.kills`), value: count(trend.hourly![i] ?? 0) }],
-            })),
-            note: t(`${C}.routeSafety.note`),
-            summary: `${summary}${unreadNote}`,
-          }
-        : undefined,
+    charts: routeSafetyCharts({
+      t,
+      stops: data.systems.map((system) => ({
+        systemId: system.systemId,
+        name: system.name,
+        security: system.security ?? null,
+        kills: counts.get(system.systemId) ?? null,
+      })),
+    }),
   };
 };
 

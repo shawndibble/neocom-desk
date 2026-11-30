@@ -365,6 +365,8 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | structures | Table | M | Number, Chart (lowest-fuel bullet S, fuel bullets M/L, 7-day timer timeline Full), Table |
 | moonChunks | Table | M | Number, Table |
 | kills | Number | M | Number, Chart (ISK-efficiency ring S, kills up and losses down M, weekday × EVE-hour punchcard L/Full), Table |
+| routeSafety | Chart | M | Number, Chart (security pip strip with end names and lowsec/nullsec counts S, danger systems named and Gank Chokepoints marked M, 24-hour kill bars above the pips L, every system named Full), Table |
+| corpMembers | Number | S | Number, Chart (share seen within 7 days ring S, last-seen buckets M, last login by EVE hour L/Full; no login data: joins by month), Table |
 | incursions | Table | S | Number, Table |
 | comingUp | Table | M | Number, Chart (ring S, agenda M, timeline L/Full), Table |
 | contracts | Table | M | Number, Table |

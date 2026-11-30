@@ -325,6 +325,11 @@ export function clonesTable(t: Translate, rows: readonly CloneTableRow[]): Table
 
 const SECURITY_TONE = { highsec: 'good', lowsec: 'caution', nullsec: 'bad' } as const;
 
+export const securityCell = (security: number): TableCell => ({
+  text: fixed1(shownSecurity(security)),
+  tone: SECURITY_TONE[securityBand(security)],
+});
+
 export function locationTable(
   t: Translate,
   input: { system: string; security: number | null; ship: string | null }
@@ -335,13 +340,7 @@ export function locationTable(
   if (input.security !== null) {
     rows.push({
       key: 'security',
-      cells: [
-        t(`${D}.location.securityLabel`),
-        {
-          text: fixed1(shownSecurity(input.security)),
-          tone: SECURITY_TONE[securityBand(input.security)],
-        },
-      ],
+      cells: [t(`${D}.location.securityLabel`), securityCell(input.security)],
     });
   }
   rows.push({ key: 'ship', cells: [t(`${D}.location.ship`), input.ship ?? UNKNOWN] });

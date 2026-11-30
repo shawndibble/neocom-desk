@@ -5663,14 +5663,24 @@
           "summary": "{{percent}}% of the field is mined and {{left}} m³ is left: {{ores}}."
         },
         "routeSafety": {
-          "note": "Player kills per hour across the route",
-          "max": "max {{count}} per hour",
-          "xStart": "24 h ago",
-          "xEnd": "now",
-          "summary_one": "{{count}} player kill in the last 24 hours across {{systems}} systems on the saved route, {{busy}} of them busy (5 or more kills). Busiest hour: {{peak}}. Kills per hour, oldest first: {{hours}}.",
-          "summary_other": "{{count}} player kills in the last 24 hours across {{systems}} systems on the saved route, {{busy}} of them busy (5 or more kills). Busiest hour: {{peak}}. Kills per hour, oldest first: {{hours}}.",
+          "summary_one": "{{count}} player kill in the last 24 hours across {{systems}} systems on the saved route, {{busy}} of them busy (5 or more kills).",
+          "summary_other": "{{count}} player kills in the last 24 hours across {{systems}} systems on the saved route, {{busy}} of them busy (5 or more kills).",
           "unread_one": "{{count}} system could not be read and is not counted.",
-          "unread_other": "{{count}} systems could not be read and are not counted."
+          "unread_other": "{{count}} systems could not be read and are not counted.",
+          "bands_one": "{{count}} system: {{low}} lowsec, {{nul}} nullsec.",
+          "bands_other": "{{count}} systems: {{low}} lowsec, {{nul}} nullsec.",
+          "bandsUnknown_one": "{{count}} system's security is unknown.",
+          "bandsUnknown_other": "{{count}} systems' security is unknown.",
+          "none": "none",
+          "route": {
+            "summary_one": "Saved route of {{count}} system, {{from}}. Lowsec: {{low}}. Nullsec: {{nul}}.",
+            "summary_other": "Saved route of {{count}} systems from {{from}} to {{to}}. Lowsec: {{low}}. Nullsec: {{nul}}.",
+            "chokepoints": "Gank Chokepoints: {{names}}.",
+            "kills": "Player kills in the last 24 hours: {{items}}.",
+            "killsLabel": "Player kills, last 24 h",
+            "flagged": "Marked: Gank Chokepoints.",
+            "quiet": "No player kills in the last 24 hours."
+          }
         },
         "kills": {
           "note": "Kills and losses per day, last {{count}} days",
@@ -6449,7 +6459,8 @@
         "col": {
           "system": "System",
           "kills": "Kills (24 h)",
-          "level": "Activity"
+          "level": "Activity",
+          "security": "Security"
         },
         "level": {
           "quiet": "Quiet",
@@ -6865,7 +6876,31 @@
           "monthsAgo_other": "{{count}} months ago",
           "thisMonth": "This month",
           "joined": "Joined",
-          "summary": "{{count}} current members joined in the last {{months}} months. By month: {{items}}."
+          "summary": "{{count}} current members joined in the last {{months}} months. By month: {{items}}.",
+          "ring": {
+            "active": "Seen within {{days}} days",
+            "of": "{{active}} of {{total}} members",
+            "unknown_one": "{{count}} never seen",
+            "unknown_other": "{{count}} never seen",
+            "summary": "{{active}} of {{total}} members ({{percent}}%) were seen in the last {{days}} days."
+          },
+          "bucket": {
+            "note": "Members by when they were last seen",
+            "day": "Under a day",
+            "week": "1 to 7 days",
+            "month": "7 to 30 days",
+            "older": "30 days or more",
+            "unknown": "Never seen"
+          },
+          "hours": {
+            "note": "Each member's last login by EVE hour, last {{days}} days",
+            "max_one": "max {{count}} member",
+            "max_other": "max {{count}} members",
+            "tip": "{{hour}} EVE",
+            "members": "Members",
+            "summary_one": "{{count}} member last logged in within the last {{days}} days. Last login by EVE hour, busiest {{hour}} with {{peak}}: {{items}}.",
+            "summary_other": "{{count}} members last logged in within the last {{days}} days. Last login by EVE hour, busiest {{hour}} with {{peak}}: {{items}}."
+          }
         }
       },
       "corpInactive": {

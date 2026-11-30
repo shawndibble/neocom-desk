@@ -519,10 +519,14 @@ export async function loadBelowMarketWidget(characterId: number): Promise<BelowM
   };
 }
 
+export interface RouteSafetySystem extends RouteKillSystem {
+  security?: number | null;
+}
+
 export interface RouteSafetyWidgetData {
   hasRoute: boolean;
   href: string | null;
-  systems: RouteKillSystem[];
+  systems: RouteSafetySystem[];
   raidable: RouteRaidableSkyhook[];
   fetchedAt: Date | null;
 }
@@ -561,6 +565,7 @@ export async function loadRouteSafetyWidget(): Promise<RouteSafetyWidgetData> {
   const systems = route.systems.map((systemId) => ({
     systemId,
     name: names?.get(systemId)?.name ?? `#${systemId}`,
+    security: names?.get(systemId)?.security ?? null,
     kills: kills.get(systemId) ?? null,
   }));
   if (systems.every((system) => system.kills === null)) {
