@@ -7,6 +7,7 @@ import type { ChartTone, TimelineChartModel, TimelineTrackModel } from './types'
 
 const ROW_REM = 1.25;
 const LABEL_FLIP_PERCENT = 70;
+const LONG_LANE_LABEL = 14;
 const TICK_LABEL_MAX_PERCENT = 90;
 
 interface Row {
@@ -100,7 +101,9 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
   const now = ganttNowPercent(model.axis);
   const at = (ms: number) => axisPercent(ms, model.axis);
   const rows = rowsOf(model);
-  const grouped = model.lanes.some((lane) => (lane.tracks?.length ?? 0) > 0);
+  const grouped = model.lanes.some(
+    (lane) => (lane.tracks?.length ?? 0) > 0 || lane.label.length > LONG_LANE_LABEL
+  );
   return (
     <div
       aria-hidden="true"
