@@ -22,7 +22,7 @@ import {
   type StoredRawChunk,
   type StoredVettingCharacter,
   type StoredVettingRaw,
-  type VettingRead,
+  type VettingRawRows,
 } from './vettingTypes.js';
 
 const WRITE_BATCH = 10;
@@ -58,7 +58,7 @@ async function namesFor(
 export async function prepareRaw(
   esi: VettingEsi,
   characterId: number,
-  read: VettingRead['raw'],
+  read: VettingRawRows,
   opts: { chunkBytes?: number; logWarn?: (message: string, meta?: Record<string, unknown>) => void }
 ): Promise<PreparedRaw> {
   const parties = await namesFor(esi, Object.values(read).flat(), opts.logWarn);

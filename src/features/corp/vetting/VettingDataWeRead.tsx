@@ -1,7 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { DataTable, Panel, textActionClassName, type DataTableColumn } from '@/components/ui';
-import { VETTING_RAW_SOURCES, type VettingRawSource } from '@/engine/vetting';
+import {
+  VETTING_RAW_SOURCES,
+  type VettingRawCounts,
+  type VettingRawSource,
+} from '@/engine/vetting';
 import { formatCount } from '@/lib/formatCount';
 import { dataPath } from './vettingTabs';
 import { TableScroll } from '@/components/ui/TableScroll';
@@ -18,11 +22,13 @@ export function VettingDataWeRead({
 }: {
   tab: 'open' | 'decided';
   reviewId: string;
-  counts: Record<VettingRawSource, number>;
+  counts: VettingRawCounts;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const lines: Line[] = VETTING_RAW_SOURCES.map((id) => ({ id, rows: counts[id] }));
+  const lines: Line[] = VETTING_RAW_SOURCES.filter(
+    (id) => id !== 'kills' || counts.kills !== undefined
+  ).map((id) => ({ id, rows: counts[id] ?? 0 }));
   const columns: DataTableColumn<Line>[] = [
     {
       id: 'source',

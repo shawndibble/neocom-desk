@@ -2,10 +2,10 @@
 
 _Recorded 2026-11-30._
 
-- **zKillboard is a seventh source, and the one that needs no sign-in.** Kill history is public,
-  so the server reads it for every declared character, including one that did not sign in or
-  declined a scope. It reverses the first build's "Not in the first build: zKillboard checks"
-  (20261112-063331). It is read once with the rest, on Send, and the report keeps the rows.
+- **zKillboard is a seventh source, and the one that needs no scope.** Kill history is public,
+  so it is read for every Character a pilot adds, including one that declined every ESI scope.
+  It reverses the first build's "Not in the first build: zKillboard checks" (20261112-063331).
+  It is read with the rest when a Character is added, and the report keeps the rows.
 - **What is read.** One kills list and one losses list per character from
   `zkillboard.com/api/{kills|losses}/characterID/{id}/`. The list carries each killmail's
   victim and attackers with corporation and alliance ids, so no per-killmail ESI call is made.
@@ -16,8 +16,13 @@ _Recorded 2026-11-30._
   about): a character was the victim of a killmail with one of our corporation's or alliance's
   pilots among the attackers. "Flew with the watchlist" (Ask about): a character was on a
   killmail with an attacker or victim from a watchlist corporation, alliance or character.
-  "Ours" is the reviewing corporation's id and its alliance id at the time of the read.
+  "Ours" is the reviewing corporation's id and its alliance id when the pilot presses Send.
+  Fellow attackers are matched by corporation and alliance, and by character for the first 20
+  on a killmail, so a very large fleet can hide a single watchlist character but not a corporation.
   None of these says the pilot did anything wrong; a flag is a reason to ask.
+- **A review stored before this never says "clear" for it.** A Character read without a kills
+  list counts as not read, and the review shows no Kill history tab or row count, so an older
+  report cannot claim a history was checked. Stored data stays additive and backward compatible.
 - **Nothing found is not clearance, and a failed read is not "nothing found".** zKillboard
   shows only what has been posted. An empty history says so in words. When zKillboard did not
   answer, the check is listed under "could not run", never as passed, like a source the pilot

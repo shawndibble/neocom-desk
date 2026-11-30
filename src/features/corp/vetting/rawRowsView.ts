@@ -16,6 +16,7 @@ export const RAW_DATED: Record<VettingRawSource, boolean> = {
   contract: true,
   skills: false,
   history: false,
+  kills: true,
 };
 
 export interface RawFilters {
@@ -52,6 +53,8 @@ export interface RawContext {
   flags: readonly VettingFlag[];
   skills: ReadonlyMap<number, { name: string; group: string }>;
   whatLabel: (what: string) => string;
+  typeNames: ReadonlyMap<number, string>;
+  systemNames: ReadonlyMap<number, string>;
 }
 
 export type StandingBucket = 'hostile' | 'neutral' | 'friendly';
@@ -79,8 +82,17 @@ function flagFinder(flags: readonly VettingFlag[]) {
       if (!byEvidence.has(key)) byEvidence.set(key, { check: flag.check, severity: flag.severity });
     }
   }
+  const byKill = new Map<string, RawFlagRef>();
+  for (const flag of flags) {
+    for (const entry of flag.evidence) {
+      if (entry.killmailId === undefined) continue;
+      const key = `${entry.characterId}|${entry.killmailId}`;
+      if (!byKill.has(key)) byKill.set(key, { check: flag.check, severity: flag.severity });
+    }
+  }
   const cyno = flags.find((flag) => flag.check === 'cynoNoCapital');
   return (source: VettingRawSource, row: VettingRawRow): RawFlagRef | null => {
+    if (source === 'kills') return byKill.get(`${row.characterId}|${row.killmailId}`) ?? null;
     if (source === 'wallet' || source === 'contract') {
       return (
         byEvidence.get(evidenceKey(row.characterId, row.at, row.partyId, row.what, row.amount)) ??
@@ -104,6 +116,7 @@ function kindOf(source: VettingRawSource, row: VettingRawRow, ctx: RawContext): 
     case 'wallet':
     case 'contract':
     case 'mail':
+    case 'kills':
       return row.what;
     case 'contact':
       return standingBucket(row.standing);
@@ -130,6 +143,9 @@ export function prepareRawItems(
       party?.name,
       ...(row.recipients ?? []).map(name),
       name(row.corporationId),
+      name(row.allianceId),
+      row.shipTypeId === undefined ? undefined : ctx.typeNames.get(row.shipTypeId),
+      row.systemId === undefined ? undefined : ctx.systemNames.get(row.systemId),
       row.status,
       skill?.name,
       skill?.group,
@@ -196,6 +212,10 @@ export function flagDataTarget(
         ? { source: 'contract', count: contracts }
         : { source: 'wallet', count: wallet };
     }
+    case 'killedOurs':
+    case 'killedByOurs':
+    case 'flewWithWatchlist':
+      return { source: 'kills', count: flag.evidence.length };
     case 'cynoNoCapital':
       return { source: 'skills', count: null };
     default:

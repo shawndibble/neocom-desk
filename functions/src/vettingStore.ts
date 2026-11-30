@@ -77,6 +77,7 @@ import {
   type VettingCharacterInput,
   type VettingCorpInfo,
   type VettingOverview,
+  type VettingOwn,
   type VettingParty,
   type VettingRawPage,
   type VettingReview,
@@ -84,6 +85,7 @@ import {
   type VettingWatchEntry,
 } from './vettingEngine.js';
 import type { VettingEsi } from './vettingEsi.js';
+import type { VettingKillReader } from './vettingZkill.js';
 import {
   VETTING_INVITE_CODE_LENGTH,
   type VettingDecideInput,
@@ -112,6 +114,7 @@ import { HOUR_MS } from './timeConstants.js';
 
 export interface VettingDeps extends SrpDeps {
   esi: VettingEsi;
+  kills: VettingKillReader;
   push: PushSender;
   logWarn?: (message: string, meta?: Record<string, unknown>) => void;
   notifyBudgetMs?: number;
@@ -235,7 +238,8 @@ function requireOn(settings: StoredVettingSettings): void {
 
 const CORP_CACHE_MAX = 500;
 const CORP_CACHE_MS = HOUR_MS;
-const corpCache = new Map<number, TimedEntry<{ name: string; ticker: string } | null>>();
+type CorporationFacts = { name: string; ticker: string; allianceId?: number };
+const corpCache = new Map<number, TimedEntry<CorporationFacts | null>>();
 
 export function clearVettingCorpCache(): void {
   corpCache.clear();
@@ -283,16 +287,19 @@ async function readVerified(
   claims: EveTokenClaims,
   accessToken: string
 ): Promise<CharacterRead> {
-  const { input, raw } = await deps.esi.readCharacter(
-    claims.characterId,
-    accessToken,
-    claims.scopes
-  );
+  const [{ input, raw }, zkill] = await Promise.all([
+    deps.esi.readCharacter(claims.characterId, accessToken, claims.scopes),
+    deps.kills.read(claims.characterId),
+  ]);
+  if (zkill === null) input.missing = [...input.missing, 'kills'];
+  else input.kills = zkill.kills;
   const [corporation] = await deps.esi.names([input.corporationId]);
-  const prepared = await prepareRaw(deps.esi, input.characterId, raw, {
-    chunkBytes: deps.rawChunkBytes,
-    logWarn: deps.logWarn,
-  });
+  const prepared = await prepareRaw(
+    deps.esi,
+    input.characterId,
+    { ...raw, kills: zkill?.raw ?? [] },
+    { chunkBytes: deps.rawChunkBytes, logWarn: deps.logWarn }
+  );
   return {
     input,
     raw: prepared,
@@ -576,16 +583,35 @@ function parseInput(json: unknown): VettingCharacterInput | undefined {
   }
 }
 
+async function ownOf(deps: VettingDeps, corporationId: number): Promise<VettingOwn> {
+  const now = deps.now();
+  let found = recallTimed(corpCache, corporationId, now, CORP_CACHE_MS)?.value;
+  if (found === undefined) {
+    found = await deps.esi.corporation(corporationId);
+    rememberTimed(corpCache, corporationId, found, now, CORP_CACHE_MAX);
+  }
+  return {
+    corporationId,
+    ...(found?.allianceId !== undefined ? { allianceId: found.allianceId } : {}),
+  };
+}
+
 async function assess(
   deps: VettingDeps,
   characters: VettingCharacterInput[],
-  watchlist: readonly VettingWatchEntry[]
+  watchlist: readonly VettingWatchEntry[],
+  corporationId: number
 ) {
-  const ids = new Set<number>();
+  const own = await ownOf(deps, corporationId);
+  const ids = new Set<number>([own.corporationId, ...(own.allianceId ? [own.allianceId] : [])]);
+  for (const entry of watchlist) ids.add(entry.id);
   for (const character of characters) {
     ids.add(character.corporationId);
     for (const stay of character.history) ids.add(stay.corporationId);
     for (const dealing of character.dealings) ids.add(dealing.partyId);
+    for (const kill of character.kills ?? []) {
+      if (kill.partyId !== null) ids.add(kill.partyId);
+    }
   }
   const parties = new Map<number, VettingParty>(
     (await deps.esi.names([...ids])).map((party) => [party.id, party])
@@ -603,6 +629,7 @@ async function assess(
     characters,
     parties: [...parties.values()],
     watchlist: watchlist.map((entry) => entry.id),
+    own,
   });
 
   const kept = new Map<number, VettingParty>();
@@ -723,7 +750,12 @@ export async function submitVetting(
     before.kind === 'application'
       ? requireApplicationMet(settings, input.answers, characters, deps.now())
       : [];
-  const { assessment, parties, kept } = await assess(deps, characters, settings.watchlist);
+  const { assessment, parties, kept } = await assess(
+    deps,
+    characters,
+    settings.watchlist,
+    input.corporationId
+  );
   const listed = new Map(before.characters.map((character) => [character.characterId, character]));
 
   const shared = await deps.db.runTransaction(async (tx) => {

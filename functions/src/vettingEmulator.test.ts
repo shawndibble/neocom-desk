@@ -18,11 +18,13 @@ import {
   VETTING_OPEN_KEEP_DAYS,
   type VettingCharacterInput,
   type VettingDealing,
+  type VettingKill,
   type VettingParty,
   type VettingRawRow,
   type VettingRawSource,
 } from './vettingEngine.js';
 import type { VettingEsi } from './vettingEsi.js';
+import type { VettingKillRead } from './vettingZkill.js';
 import { parseVettingSettingsPatch, type VettingHandle } from './vettingParse.js';
 import { VETTING_SCOPES } from './vettingScopes.js';
 import {
@@ -65,6 +67,8 @@ const APPLICANT = 2_100_000_050;
 const APPLICANT_ALT = 2_100_000_051;
 const SPY = 2_100_000_066;
 const STRANGER = 2_100_000_077;
+const VICTIM = 2_100_000_088;
+const OUR_ALLIANCE = 99000001;
 
 let now = T0;
 const identities = new Map<number, CorpIdentity>();
@@ -73,6 +77,8 @@ const sheets = new Map<number, VettingCharacterInput>();
 const names = new Map<number, VettingParty>();
 const homes = new Map<number, { corporationId: number; allianceId?: number }>();
 const scopes = new Map<number, string[]>();
+const zkill = new Map<number, VettingKillRead | null>();
+const corpAlliance = new Map<number, number>();
 const rawOverride = new Map<number, Partial<Record<VettingRawSource, VettingRawRow[]>>>();
 let rawChunkBytes: number | undefined;
 const esiCalls: string[] = [];
@@ -133,7 +139,14 @@ const esi: VettingEsi = {
   corporation: async (corporationId) => {
     esiCalls.push(`corporation:${corporationId}`);
     const found = names.get(corporationId);
-    return found ? { name: found.name, ticker: 'TEST' } : null;
+    const alliance = corpAlliance.get(corporationId);
+    return found
+      ? {
+          name: found.name,
+          ticker: 'TEST',
+          ...(alliance === undefined ? {} : { allianceId: alliance }),
+        }
+      : null;
   },
   names: async (ids) => ids.flatMap((id) => (names.has(id) ? [{ ...names.get(id)! }] : [])),
   affiliations: async (ids) =>
@@ -167,6 +180,7 @@ const deps = (): VettingDeps => ({
   },
   lookupCorporation: async (characterId) => homes.get(characterId)?.corporationId ?? CORP,
   esi,
+  kills: { read: async (id) => (zkill.has(id) ? zkill.get(id)! : { kills: [], raw: [] }) },
   rawChunkBytes,
   push: {
     send: async (message) => {
@@ -284,7 +298,19 @@ emulatorSuite('vetting (emulator)', () => {
     esiCalls.length = 0;
     pushed.length = 0;
     pushFails = false;
-    for (const map of [identities, owners, sheets, names, homes, scopes, rawOverride]) map.clear();
+    for (const map of [
+      identities,
+      owners,
+      sheets,
+      names,
+      homes,
+      scopes,
+      rawOverride,
+      zkill,
+      corpAlliance,
+    ]) {
+      map.clear();
+    }
     rawChunkBytes = undefined;
     identities.set(CEO, { corporationId: CORP, ceoId: CEO, roles: [] });
     identities.set(DIRECTOR, { corporationId: CORP, ceoId: CEO, roles: ['Director'] });
@@ -504,6 +530,82 @@ emulatorSuite('vetting (emulator)', () => {
       readAt: T0,
       deleteAt: T0 + VETTING_OPEN_KEEP_DAYS * DAY_MS,
     });
+  });
+
+  it('reads zKillboard for every character, even one who shared nothing, and flags a kill of our own', async () => {
+    await turnOn();
+    names.set(CORP, { id: CORP, name: 'Our Corp', category: 'corporation' });
+    names.set(OUR_ALLIANCE, { id: OUR_ALLIANCE, name: 'Our Alliance', category: 'alliance' });
+    names.set(VICTIM, { id: VICTIM, name: 'Victim Pilot', category: 'character' });
+    homes.set(VICTIM, { corporationId: CORP, allianceId: OUR_ALLIANCE });
+    corpAlliance.set(CORP, OUR_ALLIANCE);
+    scopes.set(APPLICANT, []);
+    const side = { characterIds: [], corporationIds: [], allianceIds: [] };
+    const kill: VettingKill = {
+      killmailId: 900,
+      at: '2026-10-30T10:00:00.000Z',
+      side: 'kill',
+      shipTypeId: 17738,
+      systemId: 30000142,
+      value: 612_000_000,
+      solo: true,
+      partyId: VICTIM,
+      opposing: { characterIds: [VICTIM], corporationIds: [CORP], allianceIds: [OUR_ALLIANCE] },
+      alongside: side,
+    };
+    zkill.set(APPLICANT, {
+      kills: [kill],
+      raw: [
+        {
+          characterId: APPLICANT,
+          at: kill.at,
+          what: 'kill',
+          partyId: VICTIM,
+          amount: 612_000_000,
+          corporationId: CORP,
+          allianceId: OUR_ALLIANCE,
+          killmailId: 900,
+          shipTypeId: 17738,
+          systemId: 30000142,
+          solo: true,
+        },
+      ],
+    });
+    const { handle } = await start();
+    await submit(handle);
+    const review = await stored(handle.reviewId);
+    expect(review?.assessment.flags).toMatchObject([
+      { check: 'killedOurs', severity: 'critical', facts: { kills: 1, partyId: VICTIM } },
+    ]);
+    expect(review?.assessment.kills).toMatchObject({ kills: 1, losses: 0, soloKills: 1 });
+    expect(review?.rawCounts).toMatchObject({ kills: 1 });
+    expect((review?.parties as VettingParty[]).map((party) => party.id)).toContain(VICTIM);
+    const rows = await rawAll(handle.reviewId, RECRUITER, 'kills');
+    expect(rows.rows).toHaveLength(1);
+    expect(rows.parties.map((party) => party.id)).toEqual(
+      expect.arrayContaining([VICTIM, CORP, OUR_ALLIANCE])
+    );
+  });
+
+  it('lists the kill checks as could not run when zKillboard did not answer', async () => {
+    await turnOn();
+    zkill.set(APPLICANT, null);
+    const { handle } = await start();
+    await submit(handle);
+    const review = await stored(handle.reviewId);
+    const states = Object.fromEntries(
+      (review?.assessment.checks as { check: string; state: string }[]).map((check) => [
+        check.check,
+        check.state,
+      ])
+    );
+    expect(states).toMatchObject({
+      killedOurs: 'missing',
+      killedByOurs: 'missing',
+      flewWithWatchlist: 'missing',
+    });
+    expect(review?.assessment.kills).toBeUndefined();
+    expect(review?.reportCharacters[0]?.missing).toContain('kills');
   });
 
   it('treats a draft past its day as gone, before the sweep has run', async () => {
@@ -809,6 +911,7 @@ emulatorSuite('vetting (emulator)', () => {
       contract: 0,
       skills: 0,
       history: 0,
+      kills: 0,
     });
     expect((await open(id, RECRUITER)).rawCounts).toEqual(review?.rawCounts);
 

@@ -202,10 +202,12 @@ function Browser({
             label={t('vetting.data.sourcesLabel')}
             value={source}
             onChange={(id) => goto(id as VettingRawSource)}
-            tabs={VETTING_RAW_SOURCES.map((id) => ({
+            tabs={VETTING_RAW_SOURCES.filter(
+              (id) => id !== 'kills' || counts.kills !== undefined
+            ).map((id) => ({
               id,
               label: t(`vetting.data.source.${id}`),
-              count: counts[id],
+              count: counts[id] ?? 0,
             }))}
           />
           {characters.length > 1 && (
@@ -250,7 +252,7 @@ function Browser({
               readAt={review.readAt ?? review.createdAt}
               flags={review.assessment?.flags ?? []}
               data={data}
-              total={counts[source]}
+              total={counts[source] ?? 0}
               skills={skills}
               reportPath={reportPath}
               initial={flaggedOnly ? { flagged: true } : undefined}
