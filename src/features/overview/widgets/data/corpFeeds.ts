@@ -81,6 +81,8 @@ export interface CorpMiningFeed extends CorpFeedBase {
   truncated: boolean;
   typeNames: ReadonlyMap<number, string>;
   minerNames: ReadonlyMap<number, string>;
+  unitPrices?: ReadonlyMap<number, number>;
+  priceHub?: string;
 }
 
 export interface CorpStarbaseRow {

@@ -47,6 +47,10 @@ import {
 } from '@/features/corp/wallet';
 import { isNpcCorporationId } from '@/esi/entityIds';
 import { DAY_MS } from '@/lib/age';
+import { utcDay } from '@/engine/localDay';
+import { DEFAULT_TRADE_HUB } from '@/market/hubs';
+import { loadUnitPricesOnDate } from '@/features/miningTax/pricing';
+import { readCompressedOre } from '@/features/miningTax/oreForm';
 import {
   accountCorpReaders,
   corpReadersFor,
@@ -269,6 +273,20 @@ export function loadCorpMembers(characterId: number): Promise<CorpMembersFeed> {
   });
 }
 
+async function oreUnitPricesToday(
+  typeIds: readonly number[]
+): Promise<ReadonlyMap<number, number> | undefined> {
+  if (typeIds.length === 0) return undefined;
+  try {
+    const compressed = await readCompressedOre();
+    const { prices } = await loadUnitPricesOnDate(typeIds, DEFAULT_TRADE_HUB, utcDay(), compressed);
+    const priced = new Map([...prices].filter(([, price]) => price > 0));
+    return priced.size > 0 ? priced : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function loadCorpMining(characterId: number): Promise<CorpMiningFeed> {
   const empty = {
     rows: [],
@@ -287,9 +305,11 @@ export function loadCorpMining(characterId: number): Promise<CorpMiningFeed> {
       if (feed === 'no-refineries') {
         return { age: { fetchedAt: new Date(), fromCache: false }, body: empty };
       }
-      const [typeNames, minerNames] = await Promise.all([
-        loadTypeNames([...new Set(feed.rows.map((row) => row.typeId))]),
+      const typeIds = [...new Set(feed.rows.map((row) => row.typeId))];
+      const [typeNames, minerNames, unitPrices] = await Promise.all([
+        loadTypeNames(typeIds),
         resolveNames([...new Set(feed.rows.map((row) => row.characterId))]),
+        oreUnitPricesToday(typeIds),
       ]);
       const oldest = feed.rows.reduce((min, row) => {
         const at = Date.parse(row.cachedAt);
@@ -306,6 +326,7 @@ export function loadCorpMining(characterId: number): Promise<CorpMiningFeed> {
           truncated: feed.truncated,
           typeNames,
           minerNames,
+          ...(unitPrices ? { unitPrices, priceHub: DEFAULT_TRADE_HUB.name } : {}),
         },
       };
     },

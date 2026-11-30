@@ -7125,7 +7125,12 @@
         "truncated": "Some of the ledger could not be read, so figures may be low.",
         "covered": "The ledger only holds about {{covered}} of the last {{count}} days.",
         "chart": {
-          "note": "Share of units mined, last {{count}} days"
+          "note": "Share of units mined, last {{count}} days",
+          "daily": "ISK mined per day at your refineries, last {{count}} days.",
+          "priced": "Valued at today’s {{hub}} price.",
+          "unpriced_one": "{{count}} ore has no price and is left out.",
+          "unpriced_other": "{{count}} ores have no price and are left out.",
+          "summary": "{{total}} mined at your refineries over the last {{count}} days, {{average}} a day on average."
         },
         "summary_one": "{{units}} units mined by {{count}} miner in the last {{days}} days.",
         "summary_other": "{{units}} units mined by {{count}} miners in the last {{days}} days."
