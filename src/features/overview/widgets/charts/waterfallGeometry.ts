@@ -65,7 +65,7 @@ function spansOf(model: WaterfallChartModel, steps: readonly WaterfallStep[]) {
         },
       ]
     : [];
-  const levels = [running];
+  const levels = model.start ? [running] : [];
   for (const step of steps) {
     const from = running;
     running += step.delta;

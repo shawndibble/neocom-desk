@@ -62,7 +62,8 @@ export interface EntityLane {
   key: string;
   label: string;
   spans: readonly TimelineSpan[];
-  detail: string;
+  detail?: string;
+  color?: ChartTone;
 }
 
 export interface EntityLanes {
@@ -93,10 +94,10 @@ export function entityLanes(
     lanes: shown.map(({ lane, packed }) => ({
       key: lane.key,
       label: lane.label,
-      color: spec.color,
+      color: lane.color ?? spec.color,
       rows: packed.rows,
       marks: packed.marks,
-      detail: lane.detail,
+      ...(lane.detail === undefined ? {} : { detail: lane.detail }),
       ...laneMore(t, packed.hidden),
     })),
     ...(dropped > 0 ? { moreLanes: spec.moreLanes(dropped) } : {}),

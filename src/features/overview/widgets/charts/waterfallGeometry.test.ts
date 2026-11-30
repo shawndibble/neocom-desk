@@ -62,6 +62,9 @@ describe('waterfallGeometry without a start', () => {
     const { bars } = waterfallGeometry(flow);
     expect(bars.map((b) => b.kind)).toEqual(['up', 'down', 'total']);
     expect(bars[0]).toMatchObject({ bottom: 0, below: false });
+    const { connectors } = waterfallGeometry(flow);
+    expect(connectors).toHaveLength(2);
+    expect(connectors[0]).toBeCloseTo(bars[0]!.bottom + bars[0]!.size);
   });
 });
 

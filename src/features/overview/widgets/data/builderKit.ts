@@ -1,7 +1,8 @@
 import type { DeadlineSeverity } from '@/engine/character/severity';
 import { formatAge } from '@/lib/age';
 import type { WidgetStateInput } from '../state';
-import type { WidgetShow } from '../kinds';
+import type { WidgetShow, WidgetSize } from '../kinds';
+import type { ChartModel } from '../charts/types';
 import type { EsiEndpointId } from '@/esi/registry';
 import type { SettingsContext } from './viewSettings';
 import type {
@@ -166,4 +167,25 @@ export function acrossCorporations(view: KindView, data: CorpFeedBase, t: Transl
       },
     }),
   };
+}
+
+export function sizeLadder(
+  charts: Partial<Record<WidgetSize, ChartModel | null | undefined>>
+): Partial<Record<WidgetSize, ChartModel>> | undefined {
+  const kept = Object.entries(charts).filter(
+    (entry): entry is [WidgetSize, ChartModel] => entry[1] !== null && entry[1] !== undefined
+  );
+  return kept.length > 0 ? Object.fromEntries(kept) : undefined;
+}
+
+export const joinNotes = (...parts: readonly (string | false | null | undefined)[]): string =>
+  parts.filter((part): part is string => typeof part === 'string' && part.length > 0).join(' ');
+
+export function foldTail<T>(
+  items: readonly T[],
+  keep: number,
+  fold: (rest: readonly T[]) => T
+): T[] {
+  if (items.length <= keep) return [...items];
+  return [...items.slice(0, keep - 1), fold(items.slice(keep - 1))];
 }
