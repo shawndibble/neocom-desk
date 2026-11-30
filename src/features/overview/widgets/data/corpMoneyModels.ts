@@ -8,6 +8,7 @@ import { corpCell, fractionBar, shareCell, signedCell } from './cellKit';
 import { corpReads, flagPartlyFailed, oldestRead } from './corpAcrossKit';
 import { hbarsFromRows } from './chartBuilders';
 import { backwardBucketSums } from './chartSeries';
+import { corpFlowLadder } from './corpWalletCharts';
 import { rollingTitles, signTone } from './chartTips';
 import type { CorpJournalLine, CorpWalletFeed } from './corpFeeds';
 import type { BarsChartModel } from '../charts/types';
@@ -263,7 +264,8 @@ export const corpCashFlow: Builder = (feeds, { t, now, range }) => {
   const totalIn = income.reduce((a, b) => a + b, 0);
   const totalOut = spending.reduce((a, b) => a + b, 0);
 
-  const balance = data.divisions.find((d) => d.division === data.journalDivision)?.balance ?? 0;
+  const master = data.divisions.find((d) => d.division === data.journalDivision);
+  const balance = master?.balance ?? 0;
   const runway = runwayDays(balance, dailyOutgoings(data.journal, now));
   const runwayDaysWhole = runway === null ? null : Math.floor(runway);
   const netPositive =
@@ -305,6 +307,7 @@ export const corpCashFlow: Builder = (feeds, { t, now, range }) => {
     spending: formatIskCompact(totalOut),
   });
 
+  const bars = cashFlowChart(t, income, spending, t(`${K}.chartNote`), summary);
   return withFeed(
     {
       ...blank(TO, statusOf(feeds.corpWallet, { isEmpty: lines.length === 0 })),
@@ -327,7 +330,16 @@ export const corpCashFlow: Builder = (feeds, { t, now, range }) => {
       },
       table,
       summary,
-      chart: cashFlowChart(t, income, spending, t(`${K}.chartNote`), summary),
+      chart: bars,
+      ...corpFlowLadder({
+        t,
+        now,
+        range,
+        journal: data.journal,
+        balance: master ? master.balance : null,
+        division: master?.name ?? t('corp.vitals.division', { division: data.journalDivision }),
+        bars,
+      }),
     },
     data
   );

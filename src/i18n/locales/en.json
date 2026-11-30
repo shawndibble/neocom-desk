@@ -5525,6 +5525,19 @@
         "otherSteps_other": "Other ({{count}})",
         "listSummary": "{{note}}: {{items}}. Switch to Table for the figures.",
         "moreInTable": "Showing {{shown}} of {{count}}; the Table lists every one.",
+        "places": {
+          "note": "Asset value by station.",
+          "elsewhere": "In space / other",
+          "summary": "Asset value by station: {{stations}}.",
+          "topShare": "{{place}} holds {{share}}% of the value.",
+          "rest_one": "Rest ({{count}})",
+          "rest_other": "Rest ({{count}})",
+          "col": {
+            "station": "Station",
+            "value": "Value",
+            "share": "Share"
+          }
+        },
         "ordersStates": {
           "healthy": "Healthy",
           "notChecked": "Not checked",
@@ -6126,11 +6139,8 @@
         "chart": {
           "donutNote": "Share of the total by layer, in %.",
           "underOne": "Under 1%: {{layers}}.",
-          "byStation": "Asset value by station.",
-          "elsewhere": "In space / other",
           "locationsAsOf": "Stations as of {{time}} on this device.",
-          "historyAtLarge": "History by layer is at the Large size.",
-          "treemapSummary": "Asset value by station: {{stations}}."
+          "historyAtLarge": "History by layer is at the Large size."
         },
         "empty": "No net worth has been recorded yet.",
         "change_one": "{{isk}} in {{count}} day",
@@ -6139,7 +6149,6 @@
         "unchanged_other": "No change in {{count}} days",
         "col": {
           "layer": "Layer",
-          "station": "Station",
           "value": "Value",
           "share": "Share",
           "change": "Change"
@@ -6918,6 +6927,8 @@
         "coverage_one": "The journal reaches back {{count}} day.",
         "coverage_other": "The journal reaches back {{count}} days.",
         "chartNote": "Net ISK per day",
+        "divisionOnly": "{{division}} only",
+        "divisionAfter": "({{division}} only)",
         "summary": "Net {{isk}} ISK over {{count}} days: {{income}} in, {{spending}} out."
       },
       "corpIncome": {

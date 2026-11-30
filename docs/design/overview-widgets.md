@@ -371,6 +371,9 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | moonChunks | Table | M | Number, Table |
 | kills | Number | M | Number, Chart (ISK-efficiency ring S, kills up and losses down M, weekday × EVE-hour punchcard L/Full), Table |
 | routeSafety | Chart | M | Number, Chart (security pip strip with end names and lowsec/nullsec counts S, danger systems named and Gank Chokepoints marked M, 24-hour kill bars above the pips L, every system named Full), Table |
+| corpWallet (Show: Divisions, Cash flow, Income by source) | Table | M | Number, Chart (Divisions: share per division; Cash flow, master division only: balance area S, net bars M, a balance bridge waterfall by group L when the journal's balances add up, else zero-based; daily-net calendar Full when the journal covers 28+ days, else the L waterfall with up to seven steps), Table (Cash flow chart L/F: the groups between the start and current balance rows) |
+| corpAssets | Table | M | Number, Chart (top station's share over a top-three-vs-rest stack S, value bars of the top six M, one-tone treemap by station or structure L/Full; none when prices could not be read), Table (by station beside the L/F chart) |
+| corpOrders | Table | M | Number, Chart (as orders: donut by order problem S, bullet per order M/L, orders per station by problem Full), Table |
 | corpMembers | Number | S | Number, Chart (share seen within 7 days ring S, last-seen buckets M, last login by EVE hour L/Full; no login data: joins by month), Table |
 | incursions | Table | S | Number, Table |
 | comingUp | Table | M | Number, Chart (ring S, agenda M, timeline L/Full), Table |

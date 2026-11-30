@@ -12,6 +12,8 @@ import { loadCorporationBlueprints } from '@/features/corp/blueprints';
 import { loadAssetCopyValues } from '@/features/assets/assetCopyValues';
 import { getAveragePriceByType } from '@/market/prices';
 import { summariseCorpAssets } from './corpAssetsSummary';
+import { assetValueByLocation } from '@/engine/netWorth/assetLocations';
+import { nameAssetLocations } from './assetLocationNames';
 import { loadCorporationContracts } from '@/features/corp/contracts';
 import { loadCorporationOrders } from '@/features/corp/orders';
 import { loadStationBestPrices } from '@/features/market/orderCompetition';
@@ -120,7 +122,15 @@ export function loadCorpWallet(characterId: number, withJournal = true): Promise
           : journal.cached.data.flatMap((entry) => {
               const atMs = parseInstant(entry.date);
               if (atMs === null || entry.amount === undefined) return [];
-              return [{ atMs, amount: entry.amount, refType: entry.ref_type }];
+              return [
+                {
+                  atMs,
+                  amount: entry.amount,
+                  refType: entry.ref_type,
+                  id: entry.id,
+                  ...(entry.balance !== undefined && { balance: entry.balance }),
+                },
+              ];
             });
       return {
         reads: [wallets, divisions, journal],
@@ -196,12 +206,17 @@ export function loadCorpAssets(characterId: number): Promise<CorpAssetsFeed> {
         ),
       ]);
       const { items } = classifyCorpAssets(toCorpAssetInputs(assets));
+      const locations =
+        prices.size === 0
+          ? []
+          : await nameAssetLocations(characterId, assetValueByLocation(assets, prices, copyValues));
       return {
         reads: [result],
         body: {
           corporationId,
           summary: summariseCorpAssets(items, { prices, copyValues }),
           truncated: result.cached.truncated,
+          locations,
         },
       };
     },

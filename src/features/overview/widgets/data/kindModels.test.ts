@@ -544,7 +544,7 @@ describe('netWorth', () => {
     expect(full.items.map((tile) => [tile.label, tile.value, tile.color])).toEqual([
       ['Jita IV - Moon 4', 6000, 's1'],
       ['assets.structureLabel{"id":7}', 2000, 's1'],
-      ['overview.widgets.netWorth.chart.elsewhere', 1000, 's1'],
+      ['overview.widgets.chart.places.elsewhere', 1000, 's1'],
     ]);
     expect(view.charts?.L).toBeUndefined();
     const table = view.tables?.F;
@@ -552,7 +552,7 @@ describe('netWorth', () => {
     expect(table?.rows.map((r) => [r.cells[0], r.cells[2]])).toEqual([
       ['Jita IV - Moon 4', { text: '67%', bar: 6000 / 9000 }],
       ['assets.structureLabel{"id":7}', { text: '22%', bar: 2000 / 9000 }],
-      ['overview.widgets.netWorth.chart.elsewhere', { text: '11%', bar: 1000 / 9000 }],
+      ['overview.widgets.chart.places.elsewhere', { text: '11%', bar: 1000 / 9000 }],
     ]);
   });
 

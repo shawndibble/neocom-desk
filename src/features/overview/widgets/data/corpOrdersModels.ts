@@ -9,6 +9,7 @@ import {
   statusOf,
   type Builder,
 } from './builderKit';
+import { ordersCharts } from './ordersCharts';
 import { ordersListed, ordersTable } from './ordersModels';
 
 const C = 'overview.widgets.corpOrders';
@@ -54,6 +55,7 @@ export const corpOrders: Builder = (feeds, { t, now, scopeAll }) => {
       rows: [],
       table: ordersTable(t, rows, now, null, issuedBy, TO),
       summary: t(`${C}.summary`, { count: rows.length, undercut }),
+      ...ordersCharts(t, rows),
     },
     data,
     t

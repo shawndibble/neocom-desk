@@ -67,3 +67,47 @@ describe('Corp assets across every corporation', () => {
     expect(view.table?.rows[0]?.cells[2]).toMatchObject({ iskAmount: 50 });
   });
 });
+
+describe('Corp assets charts across every corporation', () => {
+  const at = (id: number, value: number) => ({
+    id,
+    kind: 'station' as const,
+    value,
+    name: `S${id}`,
+  });
+
+  it('sums each station over the corporations, never a per-corporation breakdown', () => {
+    const view = buildView(
+      'corpAssets',
+      {
+        corpAssetsAll: ok(
+          all(
+            { ...read(98000001, 0), locations: [at(60003760, 500), at(60008494, 100)] },
+            { ...read(98000002, 0), locations: [at(60003760, 300)] }
+          )
+        ),
+        corpStockTargets: targets({}),
+      },
+      ctx()
+    );
+    expect(view.chartTables?.L?.rows.map((r) => [r.key, r.cells[1]])).toEqual([
+      ['station:60003760', { text: '800', iskAmount: 800 }],
+      ['station:60008494', { text: '100', iskAmount: 100 }],
+    ]);
+  });
+
+  it("with one corporation draws that corporation's own charts", () => {
+    const one = { ...read(98000001, 0), locations: [at(60003760, 500), at(60008494, 100)] };
+    const across = buildView(
+      'corpAssets',
+      { corpAssetsAll: ok(all(one)), corpStockTargets: targets({}) },
+      ctx()
+    );
+    const single = buildView(
+      'corpAssets',
+      { corpAssets: ok(one), corpStockTargets: targets({}) },
+      ctx({ scopeAll: false })
+    );
+    expect(across.charts).toEqual(single.charts);
+  });
+});

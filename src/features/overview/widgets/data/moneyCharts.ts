@@ -54,6 +54,7 @@ const BY_REF: Readonly<Record<string, RefGroup>> = {
   market_provider_tax: 'fees',
   contract_brokers_fee: 'fees',
   contract_sales_tax: 'fees',
+  office_rental_fee: 'fees',
   industry_job_tax: 'industry',
   reprocessing_tax: 'industry',
   manufacturing: 'industry',

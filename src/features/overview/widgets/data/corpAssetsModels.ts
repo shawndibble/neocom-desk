@@ -1,5 +1,13 @@
 import { formatIskCompact } from '@/lib/isk';
-import { blank, corpUnreadable, count, statusOf, type Builder } from './builderKit';
+import { blank, corpUnreadable, count, sizeLadder, statusOf, type Builder } from './builderKit';
+import {
+  placeBars,
+  placeStack,
+  placeTable,
+  placeTreemap,
+  rankPlaces,
+  type PlaceValue,
+} from './placeCharts';
 import { countShortTypes, type CorpAssetsSummary } from './corpAssetsSummary';
 import { targetsForCorp } from '@/features/corp/stockTargets';
 import type { DeadlineSeverity } from '@/engine/character/severity';
@@ -69,6 +77,22 @@ interface AssetsRead {
   fromCache: boolean;
   truncated: boolean;
   nothingHeld: boolean;
+  places: readonly PlaceValue[];
+}
+
+function placeCharts(t: Translate, places: readonly PlaceValue[]): Partial<KindView> {
+  if (places.length === 0) return {};
+  const treemap = placeTreemap(t, places, t('overview.widgets.chart.places.note'));
+  const table = placeTable(t, places);
+  return {
+    charts: sizeLadder({
+      S: placeStack(t, places),
+      M: placeBars(t, places),
+      L: treemap,
+      F: treemap,
+    }),
+    chartTables: { L: table, F: table },
+  };
 }
 
 function assetsView(
@@ -131,6 +155,7 @@ function assetsView(
               .map((line) => `${t(`${K}.line.${line.key}`)}: ${countText(line)}`)
               .join(', '),
           }),
+    ...placeCharts(t, read.places),
   };
 }
 
@@ -151,6 +176,7 @@ export const corpAssets: Builder = (feeds, { t }) => {
     fromCache: data.fromCache,
     truncated: data.truncated,
     nothingHeld: summary.totalStacks === 0 && targets.size === 0,
+    places: rankPlaces(t, [data.locations ?? []]),
   });
 };
 
@@ -183,6 +209,10 @@ export const corpAssetsAcross: Builder = (feeds, ctx) => {
       truncated: held.some(({ read }) => read.truncated),
       nothingHeld: held.every(
         ({ summary, targets }) => summary.totalStacks === 0 && targets.size === 0
+      ),
+      places: rankPlaces(
+        t,
+        held.map(({ read }) => read.locations ?? [])
       ),
     }),
     reads.data.partlyFailed

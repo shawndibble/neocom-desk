@@ -12,6 +12,7 @@ import type { ObservedRow } from '@/engine/corpTaxBook/types';
 import type { RoleAuditData } from '@/features/corp/roleAudit';
 import type { WalletDivision } from '@/features/corp/divisions';
 import type { CorpAssetsSummary } from './corpAssetsSummary';
+import type { NamedAssetLocation } from './assetLocationNames';
 import type { PilotStats, ZkillFailureReason } from '@/lib/zkillboard';
 import type { SrpClaim } from '@/features/corp/srpClaimTypes';
 import type { CorpLabel } from '@/features/corp/corpTicker';
@@ -36,6 +37,8 @@ export interface CorpJournalLine {
   atMs: number;
   amount: number;
   refType: string;
+  id?: number;
+  balance?: number;
 }
 
 export interface CorpWalletFeed extends CorpFeedBase {
@@ -60,6 +63,7 @@ export interface CorpAssetsFeed extends CorpFeedBase {
   corporationId: number | null;
   summary: CorpAssetsSummary | null;
   truncated: boolean;
+  locations?: NamedAssetLocation[];
 }
 
 export interface CorpRoleAuditFeed extends CorpFeedBase {
