@@ -193,7 +193,7 @@ describe('corpMembers per-size charts', () => {
       membersFeed({ members: [member(1, { startMs: NOW - DAY_MS }), member(2)] }),
       ctx()
     );
-    expect(view.charts).toEqual({});
+    expect(view.charts).toBeUndefined();
     expect(view.chart?.kind).toBe('bars');
   });
 

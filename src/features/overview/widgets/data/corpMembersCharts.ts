@@ -1,5 +1,6 @@
 import { memberStanding, type MemberActivity } from '@/engine/corp/members';
-import { DAY_MS } from '@/lib/age';
+import { DAY_MS, HOUR_MS } from '@/lib/age';
+import { formatTimeOfDay } from '@/lib/timestamp';
 import type { Translate } from '@/lib/translate';
 import type {
   BarsChartModel,
@@ -9,13 +10,14 @@ import type {
   RingChartModel,
 } from '../charts/types';
 import type { WidgetSize } from '../kinds';
-import { count } from './builderKit';
+import { count, joinNotes, sizeLadder } from './builderKit';
 import { hbarsFromRows } from './chartBuilders';
 
 const C = 'overview.widgets.corpMembers.chart';
 const ACTIVE_DAYS = 7;
 const HOURS_DAYS = 30;
 const HOURS = 24;
+const hour = (h: number) => formatTimeOfDay(new Date(h * HOUR_MS), 'UTC');
 
 type BucketId = 'day' | 'week' | 'month' | 'older' | 'unknown';
 
@@ -62,12 +64,10 @@ function activeRing(input: MembersChartInput, seen: readonly Seen[]): RingChartM
       t(`${C}.ring.of`, facts),
       ...(unknown > 0 ? [t(`${C}.ring.unknown`, { count: unknown })] : []),
     ],
-    summary: [
+    summary: joinNotes(
       t(`${C}.ring.summary`, { ...facts, percent }),
-      unknown > 0 ? t(`${C}.ring.unknown`, { count: unknown }) : '',
-    ]
-      .filter(Boolean)
-      .join(' '),
+      unknown > 0 && t(`${C}.ring.unknown`, { count: unknown })
+    ),
   };
 }
 
@@ -99,7 +99,6 @@ function loginHours(input: MembersChartInput, seen: readonly Seen[]): BarsChartM
   for (const logonMs of recent) values[new Date(logonMs).getUTCHours()]! += 1;
   const peak = Math.max(...values);
   const peakHour = values.indexOf(peak);
-  const hour = (h: number) => `${String(h).padStart(2, '0')}:00`;
   return {
     kind: 'bars',
     values,
@@ -123,14 +122,10 @@ function loginHours(input: MembersChartInput, seen: readonly Seen[]): BarsChartM
 
 export function corpMembersCharts(
   input: MembersChartInput
-): Partial<Record<WidgetSize, ChartModel>> {
+): Partial<Record<WidgetSize, ChartModel>> | undefined {
   const seen = seenOf(input);
-  if (input.members.length === 0 || seen.length === 0) return {};
+  if (input.members.length === 0 || seen.length === 0) return undefined;
   const buckets = lastLoginBars(input, seen);
-  const hours = loginHours(input, seen) ?? buckets ?? undefined;
-  return {
-    S: activeRing(input, seen),
-    ...(buckets ? { M: buckets } : {}),
-    ...(hours ? { L: hours, F: hours } : {}),
-  };
+  const hours = loginHours(input, seen) ?? buckets;
+  return sizeLadder({ S: activeRing(input, seen), M: buckets, L: hours, F: hours });
 }

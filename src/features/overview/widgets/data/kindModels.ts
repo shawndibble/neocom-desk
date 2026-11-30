@@ -19,6 +19,7 @@ import {
   ageText,
   blank,
   count,
+  joinNotes,
   NEUTRAL_NUMBER,
   statusOf,
   UNKNOWN,
@@ -795,6 +796,10 @@ const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacterId }) =
       ? Math.max(1, Math.ceil((now - reachesBackTo) / KILLS_DAY_MS))
       : null;
 
+  const unread =
+    everyone && data.failedIds.length > 0
+      ? t(`${C}.kills.unread`, { count: data.failedIds.length })
+      : undefined;
   const summary = t(`${C}.kills.summary`, {
     count: inRange.length,
     kills: killCount,
@@ -863,7 +868,17 @@ const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacterId }) =
       }),
     },
     summary,
-    charts: killsCharts({ t, range, days, entries: inRange }),
+    charts: killsCharts({
+      t,
+      range,
+      days,
+      entries: inRange,
+      partial: joinNotes(
+        covered !== null && t(`${C}.kills.partly`, { count: range, covered }),
+        unread
+      ),
+      tableRows: KILLS_TABLE_ROWS,
+    }),
     chart: {
       kind: 'bars',
       values,
@@ -885,16 +900,12 @@ const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacterId }) =
           },
         ],
       })),
-      note: [
+      note: joinNotes(
         covered === null
           ? t(`${C}.kills.note`, { count: range })
           : t(`${C}.kills.noteCovered`, { count: range, covered }),
-        everyone && data.failedIds.length > 0
-          ? t(`${C}.kills.unread`, { count: data.failedIds.length })
-          : '',
-      ]
-        .filter(Boolean)
-        .join(' '),
+        unread
+      ),
       summary,
     },
   };

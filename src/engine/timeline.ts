@@ -37,7 +37,7 @@ type Timing = Pick<TimelineSpan, 'atMs' | 'startMs'>;
 const startOf = (span: Timing) =>
   span.startMs !== undefined && span.startMs < span.atMs ? span.startMs : undefined;
 
-const inWindow = (span: Timing, window: TimeWindow) =>
+export const spanInWindow = (span: Timing, window: TimeWindow): boolean =>
   span.atMs >= window.fromMs && (startOf(span) ?? span.atMs) <= window.toMs;
 
 export function packLane(
@@ -55,7 +55,7 @@ export function packLane(
   const rows: { from: number; to: number }[][] = [];
   const marks: PlacedSpan[] = [];
   let hidden = 0;
-  const shown = spans.filter((span) => inWindow(span, window)).sort((a, b) => a.atMs - b.atMs);
+  const shown = spans.filter((span) => spanInWindow(span, window)).sort((a, b) => a.atMs - b.atMs);
   for (const span of shown) {
     const own = extent(span);
     const free = rows.findIndex((row) => row.every((o) => o.to <= own.from || o.from >= own.to));

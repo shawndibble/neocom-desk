@@ -875,11 +875,32 @@ describe('industry job slots', () => {
     );
     expect(view.table!.columns[0]!.key).toBe('job');
     expect(view.chart!.kind).toBe('gantt');
-    expect(view.charts).toBeUndefined();
+    expect(view.charts?.S?.kind).toBe('stack');
+    expect(view.charts?.L?.kind).toBe('timeline');
   });
 
-  it('keeps one chart at every size for the header Character', () => {
-    expect(buildView('industry', feeds(), ctx()).charts).toBeUndefined();
+  it('draws the header Character’s slots, progress bars and slot-pool lanes per size', () => {
+    const charts = buildView('industry', feeds(), ctx()).charts;
+    expect(charts?.S).toMatchObject({
+      kind: 'stack',
+      parts: [
+        { key: 'running', value: 1 },
+        { key: 'free', value: 3 },
+      ],
+    });
+    expect(charts?.M?.kind).toBe('hbars');
+    const large = charts?.L;
+    if (large?.kind !== 'timeline') throw new Error('timeline');
+    expect(large.lanes.map((lane) => [lane.key, lane.marks.length, lane.detail])).toEqual([
+      ['manufacturing', 1, 'overview.widgets.industry.chart.lanes.free{"count":1}'],
+      ['science', 0, 'overview.widgets.industry.chart.lanes.free{"count":1}'],
+      ['reaction', 0, 'overview.widgets.industry.chart.lanes.free{"count":1}'],
+    ]);
+    const full = charts?.F;
+    if (full?.kind !== 'timeline') throw new Error('timeline');
+    expect(full.lanes.map((lane) => lane.label)).toEqual([
+      'industry.activity.manufacturing{"id":1}',
+    ]);
   });
 
   it('adds the header Character’s free slots to the Number view and keeps the jobs table', () => {

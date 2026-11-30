@@ -1,6 +1,6 @@
-import { packLane, spanProgress, type TimelineSpan, type TimeWindow } from '@/engine/timeline';
+import { spanProgress, type TimelineSpan, type TimeWindow } from '@/engine/timeline';
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/lib/age';
-import { formatCountdown } from '@/lib/duration';
+import { countdownLead, formatCountdown } from '@/lib/duration';
 import type { ColonyProgramSpan } from '../../data/boardData';
 import type {
   BulletChartModel,
@@ -11,7 +11,8 @@ import type {
 } from '../charts/types';
 import { BULLET_ROWS } from '../charts/sizing';
 import type { WidgetSize } from '../kinds';
-import { laneMore, timelineFrame, windowDays, type FrameClock } from './timelineFrame';
+import { joinNotes, sizeLadder } from './builderKit';
+import { entityLanes, type FrameClock } from './timelineFrame';
 
 const C = 'overview.widgets.chart.planetary';
 const SOON_MS = 12 * HOUR_MS;
@@ -53,12 +54,13 @@ function ring({ t, now, colonies }: PlanetaryChartInput): RingChartModel | undef
     { atMs: next.program.endMs, startMs: next.program.startMs },
     now
   );
-  const left = remainingText(next.program.endMs - now);
+  const leftMs = next.program.endMs - now;
+  const left = remainingText(leftMs);
   return {
     kind: 'ring',
     fraction,
-    color: next.program.endMs - now < SOON_MS ? 'warning' : 'planetExtraction',
-    centre: left.split(' ')[0]!,
+    color: leftMs < SOON_MS ? 'warning' : 'planetExtraction',
+    centre: countdownLead(leftMs / 1000),
     lines: [next.colony.name, t(`${C}.ring.elapsed`)],
     summary: t(`${C}.ring.summary`, {
       name: next.colony.name,
@@ -68,39 +70,57 @@ function ring({ t, now, colonies }: PlanetaryChartInput): RingChartModel | undef
   };
 }
 
+function stateRow(colony: PlanetaryChartColony, text: string, expired: boolean): BulletRow {
+  return {
+    key: colony.key,
+    label: colony.name,
+    value: 0,
+    max: 1,
+    color: expired ? 'warning' : 'neutral',
+    text,
+  };
+}
+
+function bulletRow(
+  t: PlanetaryChartInput['t'],
+  colony: PlanetaryChartColony,
+  now: number
+): BulletRow | undefined {
+  if (colony.kind !== 'running') {
+    return stateRow(colony, colony.state, colony.kind === 'expired');
+  }
+  const program = soonestLive(colony, now);
+  if (!program) return stateRow(colony, t('overview.widgets.planetary.state.stopped'), true);
+  if (!hasStart(program)) return undefined;
+  const left = program.endMs - now;
+  return {
+    key: colony.key,
+    label: colony.name,
+    value: left,
+    max: program.endMs - program.startMs,
+    color: left < SOON_MS ? 'warning' : 'planetExtraction',
+    text: remainingText(left),
+  };
+}
+
 function bullets({ t, now, colonies }: PlanetaryChartInput): BulletChartModel | undefined {
   const rows: BulletRow[] = [];
   for (const colony of colonies) {
-    if (colony.kind !== 'running') {
-      rows.push({
-        key: colony.key,
-        label: colony.name,
-        value: 0,
-        max: 1,
-        color: colony.kind === 'expired' ? 'warning' : 'neutral',
-        text: colony.state,
-      });
-      continue;
-    }
-    const program = soonestLive(colony, now);
-    if (!program || !hasStart(program)) return undefined;
-    const left = program.endMs - now;
-    rows.push({
-      key: colony.key,
-      label: colony.name,
-      value: left,
-      max: program.endMs - program.startMs,
-      color: left < SOON_MS ? 'warning' : 'planetExtraction',
-      text: remainingText(left),
-    });
+    const row = bulletRow(t, colony, now);
+    if (!row) return undefined;
+    rows.push(row);
   }
   if (rows.length === 0) return undefined;
+  const shown = rows.slice(0, BULLET_ROWS);
   const running = colonies.filter((colony) => colony.kind === 'running');
   return {
     kind: 'bullet',
-    rows: rows.slice(0, BULLET_ROWS),
-    ...laneMore(t, rows.length - BULLET_ROWS),
-    note: t(`${C}.bullet.note`),
+    rows: shown,
+    note: joinNotes(
+      t(`${C}.bullet.note`),
+      rows.length > shown.length &&
+        t(`${C}.bullet.moreInTable`, { shown: shown.length, count: rows.length })
+    ),
     summary: t(`${C}.bullet.summary`, {
       count: rows.length,
       running: running.length,
@@ -134,53 +154,40 @@ function lanes(
   if (colonies.length === 0 || colonies.some((colony) => colony.programs === undefined)) {
     return undefined;
   }
-  const shown = colonies.slice(0, maxLanes).map((colony) => ({
-    colony,
-    packed: packLane(
-      programSpans(colony, (count) => t(`${C}.lanes.extractors`, { count })),
-      window,
-      MAX_LANE_ROWS
-    ),
-  }));
-  const dropped = colonies.length - shown.length;
-  const ending = shown.filter(({ colony }) => {
+  const endsInWindow = (colony: PlanetaryChartColony) => {
     const program = soonestLive(colony, now);
     return program !== undefined && program.endMs <= window.toMs;
-  }).length;
-  return {
-    kind: 'timeline',
-    ...timelineFrame(input, window),
-    lanes: shown.map(({ colony, packed }) => ({
+  };
+  return entityLanes(input, window, {
+    lanes: colonies.map((colony) => ({
       key: colony.key,
       label: colony.name,
+      spans: programSpans(colony, (count) => t(`${C}.lanes.extractors`, { count })),
       color: colony.kind === 'expired' ? 'warning' : 'planetExtraction',
-      rows: packed.rows,
-      marks: packed.marks,
       ...(colony.kind === 'running' ? {} : { detail: colony.state }),
-      ...laneMore(t, packed.hidden),
     })),
-    ...(dropped > 0 ? { moreLanes: t(`${C}.lanes.moreColonies`, { count: dropped }) } : {}),
+    maxLanes,
+    maxRows: MAX_LANE_ROWS,
+    color: 'planetExtraction',
     note: t(`${C}.lanes.note`),
-    summary: t(`${C}.lanes.summary`, {
-      count: ending,
-      colonies: shown.length,
-      days: windowDays(window, now),
-    }),
-  };
+    moreLanes: (count) => t(`${C}.lanes.moreColonies`, { count }),
+    summary: ({ shown, days }) =>
+      t(`${C}.lanes.summary`, {
+        count: colonies.slice(0, shown).filter(endsInWindow).length,
+        colonies: shown,
+        days,
+      }),
+  });
 }
 
 export function planetaryCharts(
   input: PlanetaryChartInput
-): Partial<Record<WidgetSize, ChartModel>> {
+): Partial<Record<WidgetSize, ChartModel>> | undefined {
   const { now } = input;
-  const small = ring(input);
-  const medium = bullets(input);
-  const large = lanes(input, { fromMs: now - DAY_MS, toMs: now + 3 * DAY_MS }, 7);
-  const full = lanes(input, { fromMs: now - DAY_MS, toMs: now + 7 * DAY_MS }, 12);
-  return {
-    ...(small ? { S: small } : {}),
-    ...(medium ? { M: medium } : {}),
-    ...(large ? { L: large } : {}),
-    ...(full ? { F: full } : {}),
-  };
+  return sizeLadder({
+    S: ring(input),
+    M: bullets(input),
+    L: lanes(input, { fromMs: now - DAY_MS, toMs: now + 3 * DAY_MS }, 7),
+    F: lanes(input, { fromMs: now - DAY_MS, toMs: now + 7 * DAY_MS }, 12),
+  });
 }

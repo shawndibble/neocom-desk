@@ -2,10 +2,10 @@ import { DOWNTIME_UTC_HOUR } from '@/engine/timeline';
 import { sum } from '@/engine/math';
 import { chunk } from '@/lib/chunk';
 import { formatIskCompact } from '@/lib/isk';
-import { formatWeekday } from '@/lib/timestamp';
+import { formatTimeOfDay } from '@/lib/timestamp';
+import { weekdayLabels } from '@/lib/calendarGrid';
 import { utcDay } from '@/engine/localDay';
-import { formatEveClock } from '@/engine/survey/chatMessage';
-import { DAY_MS } from '@/lib/age';
+import { HOUR_MS } from '@/lib/age';
 import type { Translate } from '@/lib/translate';
 import type {
   BarsChartModel,
@@ -14,30 +14,30 @@ import type {
   PunchcardChartModel,
   RingChartModel,
 } from '../charts/types';
+import { PUNCHCARD_HOURS } from '../charts/punchcardGeometry';
 import type { WidgetSize } from '../kinds';
-import { count } from './builderKit';
+import { count, joinNotes, sizeLadder } from './builderKit';
 import { dayTitle } from './chartTips';
 import type { KillsEntry } from './kindLoaders';
 
 const C = 'overview.widgets.chart.kills';
 const WEEK_DAYS = 7;
-const WEEKDAYS = 7;
-const HOURS = 24;
-const A_MONDAY = Date.UTC(2024, 0, 1);
 
 interface KillsChartInput {
   t: Translate;
   range: number;
   days: readonly string[];
   entries: readonly KillsEntry[];
+  partial?: string;
+  tableRows: number;
 }
 
-const weekdayOf = (ms: number) => (new Date(ms).getUTCDay() + 6) % WEEKDAYS;
-const weekdayName = (index: number) => formatWeekday(new Date(A_MONDAY + index * DAY_MS), 'UTC');
-const hourText = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
+const weekdayOf = (ms: number) => (new Date(ms).getUTCDay() + 6) % WEEK_DAYS;
+const weekdayName = (index: number) => weekdayLabels('monday')[index]!;
+const hourText = (hour: number) => formatTimeOfDay(new Date(hour * HOUR_MS), 'UTC');
 
 export const killWhen = (timeMs: number): string =>
-  `${weekdayName(weekdayOf(timeMs))} ${formatEveClock(timeMs)}`;
+  `${weekdayName(weekdayOf(timeMs))} ${formatTimeOfDay(new Date(timeMs), 'UTC')}`;
 
 function efficiencyRing({ t, entries }: KillsChartInput): RingChartModel | undefined {
   if (entries.some((entry) => entry.value === null)) return undefined;
@@ -52,7 +52,7 @@ function efficiencyRing({ t, entries }: KillsChartInput): RingChartModel | undef
   return {
     kind: 'ring',
     fraction,
-    color: 'iskPos',
+    color: 'accent',
     centre: `${percent}%`,
     lines: [t(`${C}.ring.efficiency`), t(`${C}.ring.lost`, isk)],
     summary: t(`${C}.ring.summary`, { percent, ...isk }),
@@ -89,19 +89,27 @@ function buckets({ range, days, entries }: KillsChartInput): { weekly: boolean; 
 }
 
 function killsLossesBars(input: KillsChartInput): BarsChartModel {
-  const { t } = input;
+  const { t, partial } = input;
   const { weekly, list } = buckets(input);
   const unit = weekly ? 'week' : 'day';
   const peak = Math.max(0, ...list.flatMap((b) => [b.kills, b.losses]));
+  const isShort = (bucket: Bucket) => weekly && bucket.days.size < WEEK_DAYS;
+  const short = list.find(isShort);
+  const bucketTitle = (bucket: Bucket) => {
+    const date = dayTitle(bucket.first);
+    if (!weekly) return date;
+    return isShort(bucket)
+      ? t(`${C}.signed.daysFrom`, { count: bucket.days.size, date })
+      : t(`${C}.signed.weekOf`, { date });
+  };
   const tips = list.map((bucket): ChartTip => ({
-    title: weekly
-      ? t(`${C}.signed.weekOf`, { date: dayTitle(bucket.first) })
-      : dayTitle(bucket.first),
+    title: bucketTitle(bucket),
     rows: [
       { label: t(`overview.widgets.chart.tip.kills`), value: count(bucket.kills), tone: 'good' },
       { label: t(`overview.widgets.chart.tip.losses`), value: count(bucket.losses), tone: 'bad' },
     ],
   }));
+  const shortNote = short && t(`${C}.signed.shortFirst`, { count: short.days.size });
   return {
     kind: 'bars',
     gains: true,
@@ -110,20 +118,25 @@ function killsLossesBars(input: KillsChartInput): BarsChartModel {
     xStart: t(`${C}.signed.xStart.${unit}`, { count: list.length }),
     xEnd: t(`${C}.signed.xEnd.${unit}`),
     tips: tips.flatMap((tip) => [tip, tip]),
-    note: t(`${C}.signed.note.${unit}`),
-    summary: t(`${C}.signed.summary.${unit}`, {
-      count: list.length,
-      buckets: list
-        .map((bucket) => t(`${C}.signed.bucket`, { kills: bucket.kills, losses: bucket.losses }))
-        .join('; '),
-    }),
+    note: joinNotes(t(`${C}.signed.note.${unit}`), shortNote, partial),
+    summary: joinNotes(
+      t(`${C}.signed.summary.${unit}`, {
+        count: list.length,
+        buckets: list
+          .map((bucket) => t(`${C}.signed.bucket`, { kills: bucket.kills, losses: bucket.losses }))
+          .join('; '),
+      }),
+      shortNote,
+      partial
+    ),
   };
 }
 
-function punchcard({ t, range, entries }: KillsChartInput): PunchcardChartModel | undefined {
+function punchcard(input: KillsChartInput): PunchcardChartModel | undefined {
+  const { t, range, entries, partial, tableRows } = input;
   const kills = entries.filter((entry) => entry.side === 'kill');
   if (kills.length === 0) return undefined;
-  const values = Array.from({ length: WEEKDAYS }, () => Array<number>(HOURS).fill(0));
+  const values = Array.from({ length: WEEK_DAYS }, () => Array<number>(PUNCHCARD_HOURS).fill(0));
   for (const entry of kills) {
     values[weekdayOf(entry.timeMs)]![new Date(entry.timeMs).getUTCHours()]! += 1;
   }
@@ -135,32 +148,41 @@ function punchcard({ t, range, entries }: KillsChartInput): PunchcardChartModel 
   );
   const dayTotals = values.map((row) => sum(row));
   const topDay = dayTotals.indexOf(Math.max(...dayTotals));
+  const counted =
+    entries.length > tableRows &&
+    t(`${C}.punchcard.counted`, { count: kills.length, rows: tableRows });
   return {
     kind: 'punchcard',
     rows: values.map((_, day) => ({ key: String(day), label: weekdayName(day) })),
     values,
-    color: 'iskPos',
+    color: 'accent',
     hourLabels: [0, 6, 12, 18].map((hour) => ({ hour, label: String(hour).padStart(2, '0') })),
     downtime: { hour: DOWNTIME_UTC_HOUR, label: t('overview.widgets.chart.timeline.downtime') },
-    note: t(`${C}.punchcard.note`, { count: range }),
-    summary: t(`${C}.punchcard.summary`, {
-      count: kills.length,
-      range,
-      day: weekdayName(topDay),
-      dayCount: dayTotals[topDay],
-      slotDay: weekdayName(best.day),
-      hour: hourText(best.hour),
-      slotCount: best.value,
-    }),
+    note: joinNotes(t(`${C}.punchcard.note`, { count: range }), counted, partial),
+    summary: joinNotes(
+      t(`${C}.punchcard.summary`, {
+        count: kills.length,
+        range,
+        day: weekdayName(topDay),
+        dayCount: dayTotals[topDay],
+        slotDay: weekdayName(best.day),
+        hour: hourText(best.hour),
+        slotCount: best.value,
+      }),
+      counted,
+      partial
+    ),
   };
 }
 
-export function killsCharts(input: KillsChartInput): Partial<Record<WidgetSize, ChartModel>> {
-  const ring = efficiencyRing(input);
+export function killsCharts(
+  input: KillsChartInput
+): Partial<Record<WidgetSize, ChartModel>> | undefined {
   const card = punchcard(input);
-  return {
-    ...(ring ? { S: ring } : {}),
+  return sizeLadder({
+    S: efficiencyRing(input),
     M: killsLossesBars(input),
-    ...(card ? { L: card, F: card } : {}),
-  };
+    L: card,
+    F: card,
+  });
 }
