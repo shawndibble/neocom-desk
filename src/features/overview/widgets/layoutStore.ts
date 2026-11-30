@@ -2,6 +2,7 @@ import { createSyncedSetting } from '@/lib/useSyncedSetting';
 import { getKind, storedShow } from './kinds';
 import {
   cleanTrendHubs,
+  cleanColumns,
   cleanTrendItems,
   DEFAULT_RANGE,
   DEFAULT_RAIDS_RADIUS,
@@ -72,6 +73,9 @@ function parseWidget(stored: unknown): Widget | null {
   const items = cleanTrendItems(raw.trendItems);
   if (!def.hasTrendSources || items.length === 0) delete out.trendItems;
   else out.trendItems = items;
+  const columns = cleanColumns(raw.columns);
+  if (columns.length === 0) delete out.columns;
+  else out.columns = columns;
   const hubs = cleanTrendHubs(raw.trendHubs);
   if (!def.hasTrendSources || hubs.length === 0) delete out.trendHubs;
   else out.trendHubs = hubs;

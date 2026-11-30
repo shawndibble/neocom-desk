@@ -190,6 +190,11 @@ running first, each with its free slots (decision `20261129-194441`). Training
 on All characters reads every Character's queue and draws a lane each, those
 not training first.
 
+Columns: a widget table with more than two columns offers Columns in the ⋯ menu,
+a checkbox per column after the first plus Default columns. The pick is ordered;
+Small shows 2 columns, Medium 4, Large 6 and Full all, the first picked leading
+(decision `20261129-204941`).
+
 ### Alerts (global)
 - **Bell** in every page header (replaces the Alerts link): badge = unread
   count; badge is **red only when an unacknowledged danger Alert exists**, else

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { KindView, ListRow, TableColumn } from './data/types';
-import { fitColumns, rowsToTable, tableOf, visibleColumns } from './tableModel';
+import {
+  fitColumns,
+  rowsToTable,
+  shownPick,
+  tableOf,
+  togglePick,
+  visibleColumns,
+} from './tableModel';
 
 const col = (key: string, priority?: number, align?: 'start' | 'end'): TableColumn => ({
   key,
@@ -25,14 +32,45 @@ describe('visibleColumns', () => {
     expect(visibleColumns(cols, 'M').map((c) => c.key)).toEqual(['a', 'c', 'd', 'e']);
   });
 
-  it('keeps everything at Large and Full', () => {
-    expect(visibleColumns(FIVE, 'L')).toHaveLength(5);
-    expect(visibleColumns(FIVE, 'F')).toHaveLength(5);
+  it('keeps six at Large and everything at Full', () => {
+    const eight = [...FIVE, col('f'), col('g'), col('h')];
+    expect(visibleColumns(eight, 'L').map((c) => c.key)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+    expect(visibleColumns(eight, 'F')).toHaveLength(8);
+  });
+
+  it('shows the picked columns after the first, the first picked leading at a small size', () => {
+    expect(visibleColumns(FIVE, 'L', ['e', 'c']).map((c) => c.key)).toEqual(['a', 'c', 'e']);
+    expect(visibleColumns(FIVE, 'S', ['e', 'c']).map((c) => c.key)).toEqual(['a', 'e']);
+  });
+
+  it('ignores picks the table no longer has, falling back to the default when none is left', () => {
+    expect(visibleColumns(FIVE, 'M', ['gone', 'd']).map((c) => c.key)).toEqual(['a', 'd']);
+    expect(visibleColumns(FIVE, 'M', ['gone', 'a'])).toHaveLength(4);
   });
 
   it('never drops below what it has', () => {
     expect(visibleColumns([col('a'), col('b')], 'M')).toHaveLength(2);
     expect(visibleColumns([col('a')], 'S')).toHaveLength(1);
+  });
+});
+
+describe('shownPick and togglePick', () => {
+  const ranked = [col('a'), col('b', 3), col('c', 1), col('d', 2), col('e', 4)];
+
+  it('ticks the default columns for the size in priority order', () => {
+    expect(shownPick(ranked, 'M')).toEqual(['c', 'd', 'b']);
+    expect(shownPick(ranked, 'F')).toEqual(['c', 'd', 'b', 'e']);
+  });
+
+  it('starts a pick from that priority order, so the first tick keeps what led', () => {
+    expect(togglePick(ranked, 'M', undefined, 'e')).toEqual(['c', 'd', 'b', 'e']);
+    expect(togglePick(ranked, 'M', undefined, 'd')).toEqual(['c', 'b']);
+  });
+
+  it('drops keys the table no longer has, and falls back when none is left', () => {
+    expect(shownPick(ranked, 'M', ['gone', 'e'])).toEqual(['e']);
+    expect(togglePick(ranked, 'M', ['gone', 'e'], 'b')).toEqual(['e', 'b']);
+    expect(shownPick(ranked, 'S', ['gone'])).toEqual(['c']);
   });
 });
 

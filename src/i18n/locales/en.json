@@ -7371,7 +7371,13 @@
       "duplicateAtLimit": "The board is at its widget limit",
       "alreadyTop": "Already at the top",
       "alreadyBottom": "Already at the bottom",
-      "trendSaveEmpty": "Pick at least one item"
+      "trendSaveEmpty": "Pick at least one item",
+      "columns": "Columns",
+      "columnsFirst": "First column",
+      "columnsDefault": "Default columns",
+      "columnsAlreadyDefault": "These are the default columns",
+      "columnsBudget_one": "This size shows the first {{count}} ticked",
+      "columnsBudget_other": "This size shows the first {{count}} ticked"
     }
   },
   "alerts": {
