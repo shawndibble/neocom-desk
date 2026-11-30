@@ -219,7 +219,7 @@ describe('wallet charts per size', () => {
     expect([full.first.kind, full.second.kind]).toEqual(['calendar', 'waterfall']);
     expect(full.summary).toBe(`${full.first.summary} ${full.second.summary}`);
     const flow = view.belowTables?.F;
-    expect(flow?.columns.map((c) => c.key)).toEqual(['group', 'income', 'spending', 'entries']);
+    expect(flow?.columns.map((c) => c.key)).toEqual(['group', 'share', 'perDay', 'entries']);
     expect(flow?.rows.map((r) => r.key)).not.toContain('start');
     expect(view.besideTables?.L).toBe(flow);
   });

@@ -218,18 +218,18 @@ describe('corpCashFlow per-size charts', () => {
     expect(view.table!.rows[0]!.cells).toHaveLength(4);
   });
 
-  it('puts each group’s income, spending, change and entries beside the L waterfall, never the net it draws', () => {
+  it('puts each group’s share of flow, net per day, change and entries beside the L waterfall, never the net it draws', () => {
     const view = corpCashFlow(feed({ journal: running(month(), 750) }), ctx(7));
     const beside = view.besideTables?.L;
     expect(beside?.columns.map((c) => c.key)).toEqual([
       'group',
-      'income',
-      'spending',
+      'share',
+      'perDay',
       'vsPrevious',
       'entries',
     ]);
     const unread = corpCashFlow(feed({ journal: running(month(), 750) }), ctx()).besideTables?.L;
-    expect(unread?.columns.map((c) => c.key)).toEqual(['group', 'income', 'spending', 'entries']);
+    expect(unread?.columns.map((c) => c.key)).toEqual(['group', 'share', 'perDay', 'entries']);
     expect(beside?.rows.map((r) => r.key)).not.toContain('start');
     expect(beside?.rows.map((r) => r.key)).not.toContain('now');
     expect(beside?.rows.map((r) => r.key)).toEqual(expect.arrayContaining(['bounties', 'fees']));

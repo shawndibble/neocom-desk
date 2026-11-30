@@ -20,13 +20,13 @@ import { foldTail, sizeLadder, UNKNOWN } from './builderKit';
 import { besideTable } from '../tableModel';
 import { DAY_MS } from '@/lib/age';
 import { formatNumber } from '@/lib/numberLocale';
-import { directionCell, flowBars, flowRowsTable } from './moneyModels';
+import { flowBars, flowRowsTable } from './moneyModels';
+import { shareText } from './cellKit';
 import { signedCell } from './cellKit';
 import type { KindView, TableCell, TableModel, TableRowModel } from './types';
 
 const G = 'overview.widgets.wallet.chart';
 const C = 'overview.widgets.chart';
-const W = 'overview.widgets';
 
 export const WATERFALL_STEPS = { L: 4, F: 7 } as const;
 export const CALENDAR_MIN_DAYS = 28;
@@ -282,26 +282,30 @@ function groupFlowTable(window: FlowWindow): TableModel {
     const change = flow.net - (before.get(flow.group) ?? 0);
     return signedCell(formatIskCompactSigned(change), change);
   };
+  const flows = groupFlows(entries).sort(byMoved);
+  const moved = flows.reduce((sum, flow) => sum + flow.income + flow.expense, 0);
+  const perDay = (flow: GroupFlow): TableCell => {
+    const daily = flow.net / Math.max(1, range);
+    return signedCell(formatIskCompactSigned(daily), daily);
+  };
   const table: TableModel = {
     columns: [
       { key: 'group', label: t(`${G}.col.group`), priority: 0 },
-      { key: 'income', label: t(`${W}.walletFlow.col.income`), align: 'end', priority: 1 },
-      { key: 'spending', label: t(`${W}.walletFlow.col.spending`), align: 'end', priority: 2 },
+      { key: 'share', label: t(`${G}.col.shareMoved`), align: 'end', priority: 1 },
+      { key: 'perDay', label: t(`${G}.col.perDay`), align: 'end', priority: 2 },
       { key: 'vsPrevious', label: t(`${G}.col.vsPrevious`), align: 'end', priority: 3 },
       { key: 'entries', label: t(`${G}.col.entries`), align: 'end', priority: 4 },
     ],
-    rows: groupFlows(entries)
-      .sort(byMoved)
-      .map((flow) => ({
-        key: flow.group,
-        cells: [
-          t(`${G}.group.${flow.group}`),
-          directionCell(formatIskCompact(flow.income), flow.income, 'good'),
-          directionCell(formatIskCompact(flow.expense), flow.expense, 'bad'),
-          changeCell(flow),
-          formatNumber(counts.get(flow.group) ?? 0),
-        ],
-      })),
+    rows: flows.map((flow) => ({
+      key: flow.group,
+      cells: [
+        t(`${G}.group.${flow.group}`),
+        shareText(flow.income + flow.expense, moved),
+        perDay(flow),
+        changeCell(flow),
+        formatNumber(counts.get(flow.group) ?? 0),
+      ],
+    })),
     fitWidth: true,
   };
   return before === null ? besideTable(table, { omit: ['vsPrevious'] }) : table;

@@ -6101,7 +6101,9 @@
           "col": {
             "group": "Group",
             "vsPrevious": "vs previous",
-            "entries": "Entries"
+            "entries": "Entries",
+            "shareMoved": "Share of flow",
+            "perDay": "Net per day"
           },
           "group": {
             "bounties": "Bounties",

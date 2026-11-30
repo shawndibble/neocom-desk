@@ -269,13 +269,13 @@ describe('what each widget puts beside its chart', () => {
     for (const keys of Object.values(beside)) expect(keys[0]).toBe('line');
   });
 
-  it('the wallet waterfall lists income, spending and entries beside and below, never the net or balances it draws', () => {
+  it('the wallet waterfall lists share of flow, net per day and entries beside and below, never the net or balances it draws', () => {
     const wallet = keysBeside(story('WalletEverySize'));
-    expect(wallet.L).toEqual(['group', 'income', 'spending', 'entries']);
+    expect(wallet.L).toEqual(['group', 'share', 'perDay', 'entries']);
     expect(keysBeside(story('CorpWalletFlowEverySize')).L).toEqual([
       'group',
-      'income',
-      'spending',
+      'share',
+      'perDay',
       'vsPrevious',
     ]);
   });
