@@ -126,7 +126,7 @@ describe('useKindViews', () => {
       vi.useRealTimers();
     });
 
-    it('rebuilds the corp deadline strip on EVE days when the setting changes', () => {
+    it('regroups the corp deadline agenda on EVE days when the setting changes', () => {
       process.env.TZ = 'America/Los_Angeles';
       vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 9, 11, 12) });
       const store = createFeedStore();
@@ -174,15 +174,15 @@ describe('useKindViews', () => {
       );
       const request: ViewRequest = { kind: 'corpDeadlines', scopeAll: false };
       const hook = renderHook(() => useKindViews([request]), { wrapper });
-      const strip = () => {
-        const chart = [...hook.result.current.values()][0]?.chart;
-        if (chart?.kind !== 'bars') throw new Error('expected a bars chart');
-        return chart.values.slice(0, 3);
+      const fuelDay = () => {
+        const chart = [...hook.result.current.values()][0]?.charts?.M;
+        if (chart?.kind !== 'agenda') throw new Error('expected an agenda chart');
+        return chart.days.map((day) => Number(day.key));
       };
 
-      expect(strip()).toEqual([1, 0, 0]);
+      expect(fuelDay()).toEqual([Date.UTC(2026, 9, 11, 7)]);
       act(() => useTimeFormat.setState({ value: 'eve', hydrated: true }));
-      expect(strip()).toEqual([0, 1, 0]);
+      expect(fuelDay()).toEqual([Date.UTC(2026, 9, 12)]);
     });
   });
 });
