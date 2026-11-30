@@ -5,7 +5,7 @@ import { Chart } from './Chart';
 import type { RouteChartModel, RouteLabels, RouteSystem } from './types';
 
 const meta = {
-  title: 'overview/charts/RouteStrip',
+  title: 'overview/charts/RouteChart',
   parameters: { layout: 'fullscreen' },
 } satisfies Meta;
 

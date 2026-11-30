@@ -98,7 +98,7 @@ function Labels({ model, widthPx }: { model: RouteChartModel; widthPx: number })
   );
 }
 
-export function RouteStrip({ model }: { model: RouteChartModel }) {
+export function RouteChart({ model }: { model: RouteChartModel }) {
   const [ref, measured] = useWidth();
   const widthPx = measured > 0 ? measured : FALLBACK_WIDTH_PX;
   const count = model.systems.length;

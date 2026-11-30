@@ -18,7 +18,7 @@ import { Agenda } from './Agenda';
 import { Ring } from './Ring';
 import { Timeline } from './Timeline';
 import { Punchcard } from './Punchcard';
-import { RouteStrip } from './RouteStrip';
+import { RouteChart } from './RouteChart';
 import { agendaRows, donutSize, ganttRows, hbarRows, RING_SIZE, sparkRows } from './sizing';
 import type { ChartModel } from './types';
 
@@ -64,7 +64,7 @@ function Drawing({ model, size }: { model: ChartModel; size: WidgetSize }) {
     case 'punchcard':
       return <Punchcard model={model} />;
     case 'route':
-      return <RouteStrip model={model} />;
+      return <RouteChart model={model} />;
   }
 }
 
