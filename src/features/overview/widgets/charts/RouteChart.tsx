@@ -1,21 +1,21 @@
 import type { CSSProperties } from 'react';
 import { securityStatusColor } from '@/engine/securityStatus';
-import { chartLabelWidthPx } from '@/lib/chartLabelFit';
 import { cx } from '@/lib/cx';
 import { scalePx } from '@/lib/fontScale';
 import { useElementWidth } from '@/lib/useElementWidth';
 import {
   ANGLE_DEG,
+  ANGLED_MAX_PX,
+  ANGLED_TOP_PX,
   killFractions,
   pipLayout,
-  routeLabels,
+  routeChartLayout,
   type PipLayout,
-  type RouteLabelLayout,
+  type RouteChartLayout,
 } from './routeGeometry';
 import type { RouteChartModel, RouteSystem } from './types';
 
 const FALLBACK_WIDTH_PX = 300;
-const ANGLED_MAX_PX = 120;
 const KILL_BAR_MAX_REM = 0.375;
 const MIN_KILL_PERCENT = 8;
 
@@ -27,82 +27,49 @@ const slot = (index: number, count: number, layout: PipLayout): CSSProperties =>
 const pipColor = (system: RouteSystem) =>
   system.security === null ? undefined : securityStatusColor(system.security);
 
-const ANGLE_RAD = (ANGLE_DEG * Math.PI) / 180;
-const ANGLED_GAP_REM = 0.375;
-const XS_OVER_LABEL = 12 / 11;
-
-const angledReach = (names: readonly string[]) =>
-  Math.min(
-    scalePx(ANGLED_MAX_PX),
-    Math.max(0, ...names.map((name) => chartLabelWidthPx(name) * XS_OVER_LABEL))
-  );
-
-function Labels({
-  model,
-  widthPx,
-  layout,
-}: {
-  model: RouteChartModel;
-  widthPx: number;
-  layout: RouteLabelLayout;
-}) {
-  const { orientation, labels } = layout;
+function Labels({ model, layout }: { model: RouteChartModel; layout: RouteChartLayout }) {
+  const { orientation, labels, widthPx, heightPx } = layout;
   const last = model.systems.length - 1;
   const percent = (px: number) => `${(px / widthPx) * 100}%`;
+  const tone = (index: number) => (model.systems[index]?.flag ? 'text-warning' : 'text-text-dim');
   if (orientation === 'angled') {
-    const reach = angledReach(labels.map((label) => model.systems[label.index]?.name ?? ''));
     return (
-      <div
-        data-orientation="angled"
-        className="relative"
-        style={{
-          height: `calc(${reach * Math.sin(ANGLE_RAD)}px + ${ANGLED_GAP_REM + 0.75}rem)`,
-        }}
-      >
-        {labels.map((label) => {
-          const system = model.systems[label.index];
-          return (
-            <span
-              key={label.index}
-              data-label={label.index}
-              className={cx(
-                'absolute truncate text-xs leading-4 whitespace-nowrap',
-                system?.flag ? 'text-warning' : 'text-text-dim'
-              )}
-              style={{
-                left: percent(label.leftPx + label.widthPx / 2),
-                top: `${ANGLED_GAP_REM}rem`,
-                maxWidth: scalePx(ANGLED_MAX_PX),
-                transformOrigin: 'left top',
-                transform: `rotate(${ANGLE_DEG}deg)`,
-              }}
-            >
-              {system?.name}
-            </span>
-          );
-        })}
+      <div data-orientation="angled" className="relative" style={{ height: heightPx }}>
+        {labels.map((label) => (
+          <span
+            key={label.index}
+            data-label={label.index}
+            className={cx('absolute truncate leading-4 whitespace-nowrap', tone(label.index))}
+            style={{
+              left: percent(label.leftPx + label.widthPx / 2),
+              top: scalePx(ANGLED_TOP_PX),
+              maxWidth: scalePx(ANGLED_MAX_PX),
+              transformOrigin: 'left top',
+              transform: `rotate(${ANGLE_DEG}deg)`,
+            }}
+          >
+            {model.systems[label.index]?.name}
+          </span>
+        ))}
       </div>
     );
   }
   return (
-    <div data-orientation="across" className="relative h-4">
-      {labels.map((label) => {
-        const system = model.systems[label.index];
-        return (
-          <span
-            key={label.index}
-            data-label={label.index}
-            className={cx(
-              'absolute top-0.5 truncate leading-none',
-              label.index === 0 ? 'text-left' : label.index === last ? 'text-right' : 'text-center',
-              system?.flag ? 'text-warning' : 'text-text-dim'
-            )}
-            style={{ left: percent(label.leftPx), width: percent(label.widthPx) }}
-          >
-            {system?.name}
-          </span>
-        );
-      })}
+    <div data-orientation="across" className="relative" style={{ height: heightPx }}>
+      {labels.map((label) => (
+        <span
+          key={label.index}
+          data-label={label.index}
+          className={cx(
+            'absolute top-0.5 truncate leading-none',
+            label.index === 0 ? 'text-left' : label.index === last ? 'text-right' : 'text-center',
+            tone(label.index)
+          )}
+          style={{ left: percent(label.leftPx), width: percent(label.widthPx) }}
+        >
+          {model.systems[label.index]?.name}
+        </span>
+      ))}
     </div>
   );
 }
@@ -110,21 +77,14 @@ function Labels({
 export function RouteChart({ model }: { model: RouteChartModel }) {
   const [ref, measured] = useElementWidth();
   const outerPx = measured > 0 ? measured : FALLBACK_WIDTH_PX;
-  const first = routeLabels(model.systems, model.labels, outerPx);
-  const reserve =
-    first.orientation === 'angled'
-      ? angledReach(first.labels.map((label) => model.systems[label.index]?.name ?? '')) *
-        Math.cos(ANGLE_RAD)
-      : 0;
-  const widthPx = Math.max(1, outerPx - reserve);
-  const labelLayout = reserve > 0 ? routeLabels(model.systems, model.labels, widthPx) : first;
+  const labelLayout = routeChartLayout(model, outerPx);
   const count = model.systems.length;
-  const layout = pipLayout(count, widthPx);
+  const layout = pipLayout(count, labelLayout.widthPx);
   const kills = killFractions(model.systems);
   const flagged = model.systems.some((system) => system.flag !== undefined);
   return (
-    <div ref={ref} aria-hidden="true" className="min-w-0 text-[0.6875rem]">
-      <div style={{ marginRight: reserve }}>
+    <div ref={ref} aria-hidden="true" className="min-w-0 text-xs">
+      <div style={{ marginRight: labelLayout.reservePx }}>
         {model.showKills && (
           <>
             {model.killsLabel && (
@@ -190,7 +150,7 @@ export function RouteChart({ model }: { model: RouteChartModel }) {
             />
           ))}
         </div>
-        <Labels model={model} widthPx={widthPx} layout={labelLayout} />
+        <Labels model={model} layout={labelLayout} />
       </div>
     </div>
   );
