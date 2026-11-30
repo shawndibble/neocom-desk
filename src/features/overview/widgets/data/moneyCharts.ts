@@ -10,6 +10,7 @@ import type {
   WaterfallChartModel,
   WaterfallStep,
 } from '../charts/types';
+import { pairOf } from '../charts/pair';
 import { waterfallBaseline } from '../charts/waterfallGeometry';
 import type { WidgetSize } from '../kinds';
 import { calendarFrame } from './calendarFrame';
@@ -413,7 +414,9 @@ export function flowLadder(
   bridge: BalanceBridge | null = null
 ): Partial<Record<WidgetSize, ChartModel>> {
   const large = walletWaterfall(window, WATERFALL_STEPS.L, bridge);
-  const full = walletCalendar(window) ?? walletWaterfall(window, WATERFALL_STEPS.F, bridge);
+  const calendar = walletCalendar(window);
+  const waterfall = walletWaterfall(window, WATERFALL_STEPS.F, bridge);
+  const full = calendar && waterfall ? pairOf(calendar, waterfall) : (calendar ?? waterfall);
   return sizeLadder({ L: large, F: full }) ?? {};
 }
 

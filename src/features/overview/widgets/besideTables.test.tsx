@@ -213,14 +213,14 @@ describe('what each widget puts beside its chart', () => {
     ]);
   });
 
-  it('corp ops: jobs, mining and sovereignty add what their bars do not draw', () => {
-    expect(keysBeside(story('CorpJobsEverySize')).L).toEqual([
-      'product',
-      'installer',
-      'activity',
-      'progress',
+  it('corp ops: jobs, mining and sovereignty add what their charts do not draw', () => {
+    expect(keysBeside(story('CorpJobsEverySize')).L).toBeUndefined();
+    expect(keysBeside(story('CorpMiningEverySize')).L).toEqual([
+      'ore',
+      'share',
+      'units',
+      'perUnit',
     ]);
-    expect(keysBeside(story('CorpMiningEverySize')).L).toEqual(['miner', 'units', 'ore', 'days']);
     expect(keysBeside(story('CorpSovereigntyEverySize')).F).toEqual([
       'skyhook',
       'unsecured',

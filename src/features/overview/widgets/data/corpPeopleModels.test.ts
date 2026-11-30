@@ -378,3 +378,80 @@ describe('corpMining', () => {
     expect(view.emptyMessage).toBe('overview.board.corpUnreadable');
   });
 });
+
+describe('corpMining per-size charts', () => {
+  const priced = (over: Partial<CorpMiningFeed> = {}) =>
+    miningFeed({
+      rows: [row(1, 10, 1, 100), row(2, 10, 2, 50), row(2, 11, 2, 10), row(1, 12, 0, 5)],
+      typeNames: new Map([
+        [10, 'Zeolites'],
+        [11, 'Sylvite'],
+        [12, 'Mystery'],
+      ]),
+      minerNames: new Map([
+        [1, 'Ann'],
+        [2, 'Bea'],
+      ]),
+      unitPrices: new Map([
+        [10, 100],
+        [11, 2000],
+      ]),
+      priceHub: 'Jita',
+      ...over,
+    });
+
+  it('draws ISK mined per day at Small, oldest first, saying where it is priced', () => {
+    const small = corpMining(priced(), ctx(7)).charts?.S;
+    if (small?.kind !== 'area') throw new Error('area');
+    expect(small.values).toEqual([0, 0, 0, 0, 25000, 10000, 0]);
+    expect(small.note).toContain('overview.widgets.corpMining.chart.priced{"hub":"Jita"}');
+    expect(small.note).toContain('overview.widgets.corpMining.chart.unpriced{"count":1}');
+  });
+
+  it('draws ore share bars at Medium and a one-tone ISK treemap at Large and Full', () => {
+    const view = corpMining(priced(), ctx(7));
+    const medium = view.charts?.M;
+    if (medium?.kind !== 'hbars') throw new Error('hbars');
+    expect(medium.rows.map((r) => [r.label, r.text])).toEqual([
+      ['Sylvite', '57%'],
+      ['Zeolites', '43%'],
+    ]);
+    const large = view.charts?.L;
+    if (large?.kind !== 'treemap') throw new Error('treemap');
+    expect(large.items.map((tile) => [tile.label, tile.color])).toEqual([
+      ['Sylvite', 's3'],
+      ['Zeolites', 's3'],
+    ]);
+    expect(view.charts?.F).toBe(large);
+  });
+
+  it('adds a top-miner column to the Full Table with two or more miners, not at Large', () => {
+    const view = corpMining(priced(), ctx(7));
+    expect(view.chartTables?.L?.columns.map((c) => c.key)).toEqual([
+      'ore',
+      'share',
+      'units',
+      'perUnit',
+    ]);
+    expect(view.chartTables?.F?.columns.map((c) => c.key)).toEqual([
+      'ore',
+      'share',
+      'units',
+      'miner',
+      'perUnit',
+    ]);
+    expect(view.chartTables?.F?.rows[1]?.cells[3]).toBe(
+      'overview.widgets.miningYield.topMiner{"name":"Ann","pct":67}'
+    );
+  });
+
+  it('names no top miner with one miner', () => {
+    const view = corpMining(priced({ rows: [row(1, 10, 1, 100), row(1, 11, 2, 10)] }), ctx(7));
+    expect(view.chartTables?.F?.columns.map((c) => c.key)).not.toContain('miner');
+  });
+
+  it('draws no per-size charts without prices or with nothing mined', () => {
+    expect(corpMining(priced({ unitPrices: undefined }), ctx(7)).charts).toBeUndefined();
+    expect(corpMining(priced({ rows: [] }), ctx(7)).charts).toBeUndefined();
+  });
+});

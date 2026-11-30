@@ -104,7 +104,7 @@ function balanceLadder(
   return {
     charts: sizeLadder({ M: bars, ...flowLadder(window, bridge) }),
     tables: groups.rows.length > 0 ? { L: groups, F: groups } : undefined,
-    chartTables: groups.rows.length > 0 ? { L: groupBesideTable(window) } : undefined,
+    chartTables: groups.rows.length > 0 ? { L: groupBesideTable(window), F: groups } : undefined,
   };
 }
 

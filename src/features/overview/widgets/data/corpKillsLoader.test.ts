@@ -6,8 +6,16 @@ vi.mock('@/features/corp/boardData', () => ({
   loadCorporationId: (...a: unknown[]) => loadCorporationId(...a),
   MASTER_WALLET_DIVISION: 1,
 }));
+const fetchKillmailHistory = vi.fn();
 vi.mock('@/lib/zkillboard', () => ({
   fetchCorporationStatsRead: (...a: unknown[]) => fetchCorporationStatsRead(...a),
+  fetchKillmailHistory: (...a: unknown[]) => fetchKillmailHistory(...a),
+}));
+vi.mock('@/features/character/typeNames', () => ({
+  loadTypeNames: () => Promise.resolve(new Map([[587, 'Rifter']])),
+}));
+vi.mock('@/sde/solarSystems', () => ({
+  loadSolarSystemsById: () => Promise.resolve(new Map([[30000142, { name: 'Jita' }]])),
 }));
 vi.mock('@/features/corp/corpReadAccess', () => ({ resolveCorpReadAccess: vi.fn() }));
 
@@ -18,6 +26,46 @@ beforeEach(() => {
 });
 
 describe('loadCorpKills', () => {
+  it('carries the corporation’s killmails, newest first, with ship and system names', async () => {
+    loadCorporationId.mockResolvedValue(98000001);
+    fetchCorporationStatsRead.mockResolvedValue({
+      result: { kind: 'no-history' },
+      fetchedAt: new Date(0),
+      fromCache: false,
+    });
+    const mail = (killmailId: number, time: string, side: 'kill' | 'loss') => ({
+      killmailId,
+      side,
+      value: 10,
+      detail: { time, systemId: 30000142, victim: { ship_type_id: 587 } },
+    });
+    fetchKillmailHistory.mockResolvedValue({
+      ok: true,
+      entries: [mail(1, '2026-10-01T00:00:00Z', 'kill'), mail(2, '2026-10-02T00:00:00Z', 'loss')],
+      reachesBackTo: null,
+      flownShips: new Map([[1, 587]]),
+    });
+    const feed = await loadCorpKills(1);
+    expect(fetchKillmailHistory).toHaveBeenCalledWith('corporationID', 98000001);
+    expect(feed.killmails?.entries.map((e) => [e.killmailId, e.flownTypeId])).toEqual([
+      [2, 587],
+      [1, 587],
+    ]);
+    expect(feed.killmails?.typeNames.get(587)).toBe('Rifter');
+    expect(feed.killmails?.systemNames.get(30000142)).toBe('Jita');
+  });
+
+  it('keeps the totals when the killmail lists cannot be read', async () => {
+    loadCorporationId.mockResolvedValue(98000001);
+    fetchCorporationStatsRead.mockResolvedValue({
+      result: { kind: 'stats', stats: { kills: 3 } },
+      fetchedAt: new Date(0),
+      fromCache: false,
+    });
+    fetchKillmailHistory.mockResolvedValue({ ok: false, reason: 'http' });
+    expect(await loadCorpKills(1)).toMatchObject({ stats: { kills: 3 }, killmails: null });
+  });
+
   it('asks zKillboard nothing for an NPC corporation', async () => {
     loadCorporationId.mockResolvedValue(1000125);
     const feed = await loadCorpKills(1);

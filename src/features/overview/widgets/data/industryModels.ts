@@ -1,4 +1,5 @@
 import type { DeadlineSeverity } from '@/engine/character/severity';
+import type { IndustryJob } from '@/esi/endpoints';
 import {
   activityI18nKey,
   isJobDone,
@@ -51,7 +52,7 @@ function shortLocation(name: string | undefined): string | undefined {
 }
 
 const jobSubject =
-  (data: IndustryBoardData, t: Translate) => (job: IndustryBoardData['jobs'][number]) =>
+  (data: IndustryBoardData, t: Translate) => (job: Pick<IndustryJob, 'job_id' | 'runs'>) =>
     t('overview.board.jobSubject', {
       name: data.productNames.get(job.job_id) ?? t('overview.board.unknownProduct'),
       count: job.runs,
@@ -258,7 +259,10 @@ export const industry: Builder = (feeds, { t, now, zone, activeCharacterId, scop
   };
 };
 
-function jobBars(t: Translate, facts: readonly JobFacts[]): HBarsChartModel | null {
+export function jobBars(
+  t: Translate,
+  facts: readonly Pick<JobFacts, 'key' | 'label' | 'progress' | 'when' | 'done'>[]
+): HBarsChartModel | null {
   return hbarsFromRows(
     t,
     facts.map((job) => ({

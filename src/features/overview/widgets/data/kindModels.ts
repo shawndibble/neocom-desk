@@ -13,7 +13,8 @@ import { formatIskCompact, formatIskCompactSigned } from '@/lib/isk';
 import { netWorthOf, type LayerId } from '@/engine/netWorth/series';
 import { summarizeRouteKills, type KillLevel } from '@/engine/route/routeKillTrend';
 import { isGankChokepoint } from '@/engine/route/chokepoints';
-import type { ChartColor, StackPart } from '../charts/types';
+import { pairOf } from '../charts/pair';
+import type { ChartColor, StackedAreaChartModel, StackPart } from '../charts/types';
 import {
   blank,
   count,
@@ -78,6 +79,7 @@ export const walletFlow: Builder = (feeds, { t, now, range }) => {
   const flow = journalRefTypeBreakdown(entries);
   const covered = journalCoverageDays(all, now);
   const summary = flowSummary(t, flow, range);
+  const table = flowTable(t, flow.rows);
   return {
     ...blank(
       to,
@@ -93,7 +95,8 @@ export const walletFlow: Builder = (feeds, { t, now, range }) => {
       tone: 'clear',
     },
     rows: [],
-    table: flowTable(t, flow.rows),
+    table,
+    chartTables: table.rows.length > 0 ? { F: table } : undefined,
     summary,
     chart: netBars(window, summary) ?? undefined,
     charts: flowLadder(window),
@@ -168,6 +171,33 @@ const netWorth: Builder = (feeds, { t, activeCharacterId, scopeAll, hiddenLayers
     series,
     shown.map(({ id }) => id)
   );
+  const history: StackedAreaChartModel | null =
+    series.days.length >= 2
+      ? {
+          kind: 'stackedArea',
+          layers: shown.map(({ id, color }) => ({
+            key: id,
+            values: series.layers[id],
+            color,
+          })),
+          parts,
+          max: t(`${C}.max`, { value: formatIskCompact(Math.max(...series.totals)) }),
+          xStart: t(`${C}.daysAgo`, { count: series.days.length }),
+          xEnd: t(`${C}.today`),
+          tips: series.days.map((day, i) => ({
+            title: dayTitle(day),
+            rows: [
+              ...shown.map(({ id }) => ({
+                label: t(LAYER_LABEL_KEYS[id]),
+                value: formatIskCompact(series.layers[id][i] ?? 0),
+              })),
+              { label: t(`${C}.tip.total`), value: formatIskCompact(series.totals[i] ?? 0) },
+            ],
+          })),
+          note,
+          summary,
+        }
+      : null;
   return {
     ...blank(to, statusOf(feed)),
     fetchedAt: new Date(Date.parse(day)),
@@ -181,41 +211,18 @@ const netWorth: Builder = (feeds, { t, activeCharacterId, scopeAll, hiddenLayers
     },
     rows: [],
     table: layerTable,
-    chartTables: { L: besideTable(layerTable, { omit: ['value'], fitWidth: true }) },
     summary,
-    chart:
-      series.days.length >= 2
-        ? {
-            kind: 'stackedArea',
-            layers: shown.map(({ id, color }) => ({
-              key: id,
-              values: series.layers[id],
-              color,
-            })),
-            parts,
-            max: t(`${C}.max`, { value: formatIskCompact(Math.max(...series.totals)) }),
-            xStart: t(`${C}.daysAgo`, { count: series.days.length }),
-            xEnd: t(`${C}.today`),
-            tips: series.days.map((day, i) => ({
-              title: dayTitle(day),
-              rows: [
-                ...shown.map(({ id }) => ({
-                  label: t(LAYER_LABEL_KEYS[id]),
-                  value: formatIskCompact(series.layers[id][i] ?? 0),
-                })),
-                { label: t(`${C}.tip.total`), value: formatIskCompact(series.totals[i] ?? 0) },
-              ],
-            })),
-            note,
-            summary,
-          }
-        : { kind: 'stack', parts, note, summary },
+    chart: history ?? { kind: 'stack', parts, note, summary },
     charts: sizeLadder({
       S: donut && { ...donut, centre: '', centreNote: '' },
       M: donut,
-      F: stations?.treemap,
+      F: stations && (history ? pairOf(history, stations.treemap) : stations.treemap),
     }),
     tables: stations ? { F: stations.table } : undefined,
+    chartTables: {
+      L: besideTable(layerTable, { omit: ['value'], fitWidth: true }),
+      ...(stations && { F: stations.table }),
+    },
   };
 };
 

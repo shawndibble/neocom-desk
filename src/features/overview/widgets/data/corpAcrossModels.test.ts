@@ -196,6 +196,24 @@ describe('corpJobs across corporations', () => {
     const view = corpJobs({ corpJobs: ok(jobs(job(1, 5))) }, { ...ctx, scopeAll: false });
     expect(view.table?.rows).toHaveLength(1);
   });
+
+  it('draws a lane per installer per corporation, naming the corporation on each lane', () => {
+    const view = corpJobs(
+      {
+        corpJobsAll: across([
+          [10, jobs(job(1, 5))],
+          [20, jobs(job(2, 3))],
+        ]),
+      },
+      { ...ctx, zone: 'UTC' }
+    );
+    const large = view.charts?.L;
+    if (large?.kind !== 'timeline') throw new Error('timeline');
+    expect(large.lanes.map((lane) => [lane.label, lane.detail])).toEqual([
+      ['Aria', 'MOON · overview.widgets.corpJobs.chart.lanes.running{"count":1}'],
+      ['Aria', 'HOLD · overview.widgets.corpJobs.chart.lanes.running{"count":1}'],
+    ]);
+  });
 });
 
 const stats = (kills: number, losses: number, destroyed: number, lost: number): PilotStats => ({
@@ -236,6 +254,45 @@ describe('corpKills across corporations', () => {
       ['HOLD', '10', '2', '90%'],
       ['MOON', '1', '5', '0%'],
     ]);
+  });
+
+  it('pools every corporation’s killmails once, sums the ring, and counts an unread one', () => {
+    const mail = (killmailId: number, side: 'kill' | 'loss') => ({
+      killmailId,
+      side,
+      timeMs: NOW - HOUR_MS,
+      systemId: null,
+      shipTypeId: null,
+      flownTypeId: 587,
+      value: 10,
+    });
+    const mails = (...entries: ReturnType<typeof mail>[]) => ({
+      entries,
+      reachesBackTo: null,
+      typeNames: new Map(),
+      systemNames: new Map(),
+    });
+    const view = corpKills(
+      {
+        corpKillsAll: across([
+          [10, { ...kills(10, stats(10, 2, 900, 100)), killmails: mails(mail(1, 'kill')) }],
+          [
+            20,
+            {
+              ...kills(20, stats(1, 5, 0, 1000)),
+              killmails: mails(mail(1, 'loss'), mail(1, 'kill')),
+            },
+          ],
+          [30, { ...kills(30, stats(1, 1, 0, 0)), killmails: null }],
+        ]),
+      },
+      ctx
+    );
+    const ring = view.charts?.S;
+    if (ring?.kind !== 'ring') throw new Error('ring');
+    expect(ring.fraction).toBeCloseTo(900 / 2000);
+    expect(view.chartTables?.L?.rows).toHaveLength(2);
+    expect(view.charts?.M?.note).toContain('overview.widgets.corpKills.chart.unread{"count":1}');
   });
 
   it('names no corporation with one, and draws its one-row table', () => {

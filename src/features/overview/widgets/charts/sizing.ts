@@ -20,6 +20,7 @@ const WIDE_KINDS: ReadonlySet<ChartModel['kind']> = new Set([
   'punchcard',
   'route',
   'multiples',
+  'pair',
 ]);
 
 export const isWide = (model: ChartModel): boolean => WIDE_KINDS.has(model.kind);
@@ -64,4 +65,16 @@ export function chartLayout(view: KindView, size: WidgetSize, phone: boolean): C
     placement: 'beside',
     columnsSize: drawn === 'F' || beside.fitWidth ? 'M' : 'S',
   };
+}
+
+export function besideNarrow(
+  view: Pick<KindView, 'chart' | 'charts'>,
+  tables: Partial<Record<WidgetSize, TableModel | null>>
+): Partial<Record<WidgetSize, TableModel | null>> {
+  return Object.fromEntries(
+    Object.entries(tables).filter(([size]) => {
+      const chart = chartFor(view, size as WidgetSize, false);
+      return chart !== undefined && !isWide(chart);
+    })
+  );
 }

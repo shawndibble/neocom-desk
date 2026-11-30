@@ -16,6 +16,7 @@ import { fractionBar } from './cellKit';
 import { joinedKey, leftKey } from './corpRowKeys';
 import { hbarsFromRows } from './chartBuilders';
 import { corpMembersCharts } from './corpMembersCharts';
+import { corpMiningCharts } from './corpMiningCharts';
 import type { BarsChartModel } from '../charts/types';
 import type { TableModel } from './types';
 import type { Translate } from '@/lib/translate';
@@ -336,6 +337,16 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
         })),
         t(`${G}.chart.note`, { count: range })
       ) ?? undefined,
+    ...corpMiningCharts({
+      t,
+      rows: inRange,
+      dates: Array.from({ length: range }, (_, i) => shiftUtcDate(start, i)),
+      prices: data.unitPrices,
+      hub: data.priceHub,
+      oreName,
+      minerName,
+      coverage,
+    }),
     summary: t(`${G}.summary`, { units: formatNumber(total), count: miners.length, days: range }),
   };
 };

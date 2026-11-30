@@ -323,7 +323,7 @@ export interface WaterfallChartModel extends ChartBase {
   baseline?: WaterfallBaseline;
 }
 
-export type ChartModel =
+export type SingleChartModel =
   | AreaChartModel
   | BarsChartModel
   | HBarsChartModel
@@ -346,3 +346,11 @@ export type ChartModel =
   | CalendarHeatmapChartModel
   | RouteChartModel
   | WaterfallChartModel;
+
+export interface PairChartModel extends ChartBase {
+  kind: 'pair';
+  first: SingleChartModel;
+  second: SingleChartModel;
+}
+
+export type ChartModel = SingleChartModel | PairChartModel;

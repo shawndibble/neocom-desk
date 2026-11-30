@@ -198,13 +198,19 @@ describe('wallet charts per size', () => {
     entry(9, 29.5 * DAY_MS, 7, 'some_new_ref_type'),
   ];
 
-  it('draws balance at S, net bars at M, a waterfall at L and the calendar at Full', () => {
+  it('draws balance at S, net bars at M, a waterfall at L and the calendar beside the waterfall at Full', () => {
     const view = buildView('wallet', feeds(month), ctx({ range: 30 }));
     expect(view.chart?.kind).toBe('area');
     expect(view.charts?.S).toBeUndefined();
     expect(view.charts?.M?.kind).toBe('bars');
     expect(view.charts?.L?.kind).toBe('waterfall');
-    expect(view.charts?.F?.kind).toBe('calendar');
+    const full = view.charts?.F;
+    if (full?.kind !== 'pair') throw new Error('pair');
+    expect([full.first.kind, full.second.kind]).toEqual(['calendar', 'waterfall']);
+    expect(full.summary).toBe(`${full.first.summary} ${full.second.summary}`);
+    expect(view.chartTables?.F?.rows.map((r) => r.key)).toEqual(
+      view.tables?.F?.rows.map((r) => r.key)
+    );
   });
 
   it("bridges zero to the net by each group's income and spending, at most four steps at L", () => {
@@ -244,12 +250,16 @@ describe('wallet charts per size', () => {
       'skills.out',
     ]);
     expect(buildView('wallet', feeds(month), ctx({ range: 7 })).charts?.F?.kind).toBe('waterfall');
+    expect(
+      buildView('wallet', feeds(short), { ...ctx({ range: 30 }), show: 'flow' }).charts?.F?.kind
+    ).toBe('waterfall');
   });
 
   it('colours each day of the calendar by its net, spanning the covered days only', () => {
     const view = buildView('wallet', feeds(month), ctx({ range: 90 }));
-    const full = view.charts?.F;
-    if (full?.kind !== 'calendar') throw new Error('calendar');
+    const pair = view.charts?.F;
+    if (pair?.kind !== 'pair' || pair.first.kind !== 'calendar') throw new Error('calendar');
+    const full = pair.first;
     expect(full.days).toHaveLength(30);
     expect(full.scale.kind).toBe('diverging');
     expect(full.days.at(-1)?.value).toBe(400);
@@ -264,7 +274,8 @@ describe('wallet charts per size', () => {
     expect(view.chart?.kind).toBe('bars');
     expect(view.charts?.M).toBeUndefined();
     expect(view.charts?.L?.kind).toBe('waterfall');
-    expect(view.charts?.F?.kind).toBe('calendar');
+    expect(view.charts?.F?.kind).toBe('pair');
+    expect(view.chartTables?.F).toBe(view.table);
   });
 
   it('draws no ladder without a journal, and no waterfall when nothing moved', () => {
@@ -554,6 +565,42 @@ describe('netWorth', () => {
       ['assets.structureLabel{"id":7}', { text: '22%', bar: 2000 / 9000 }],
       ['overview.widgets.chart.places.elsewhere', { text: '11%', bar: 1000 / 9000 }],
     ]);
+  });
+
+  it('draws the stacked area beside the station treemap at Full when there is a history, the Table below', () => {
+    const history = [
+      {
+        day: '2026-10-09',
+        layers: { isk: 500, assets: 8000, escrow: 0, sellOrders: 1500, contracts: 0 },
+      },
+      {
+        day: '2026-10-10',
+        layers: { isk: 1000, assets: 9000, escrow: 0, sellOrders: 2000, contracts: 0 },
+      },
+    ];
+    const view = buildView(
+      'netWorth',
+      {
+        netWorth: ok({
+          characters: [{ ...placed(91, [station(JITA, 9000, 'Jita IV - Moon 4')]), history }],
+        }),
+      },
+      ctx()
+    );
+    const full = view.charts?.F;
+    if (full?.kind !== 'pair') throw new Error('pair');
+    expect(full.first).toBe(view.chart);
+    expect(full.second.kind).toBe('treemap');
+    expect(full.second.note).not.toContain('historyAtLarge');
+    expect(view.chartTables?.F?.columns.map((c) => c.key)).toEqual(['station', 'value', 'share']);
+    const unsplit = buildView(
+      'netWorth',
+      { netWorth: ok({ characters: [{ ...char(91), history }] }) },
+      ctx()
+    );
+    expect(unsplit.charts?.F).toBeUndefined();
+    expect(unsplit.chart?.kind).toBe('stackedArea');
+    expect(unsplit.chartTables?.F).toBeUndefined();
   });
 
   it('sums every Character by station on All characters, and folds past seven tiles', () => {

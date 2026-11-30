@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { cx } from '@/lib/cx';
 import type { WidgetSize } from '../kinds';
 import { chartHeight } from '../sizes';
@@ -24,10 +25,18 @@ import { CalendarHeatmap } from './CalendarHeatmap';
 import { RouteChart } from './RouteChart';
 import { Waterfall } from './Waterfall';
 import { agendaRows, donutSize, ganttRows, hbarRows, RING_SIZE, sparkRows } from './sizing';
-import type { ChartModel } from './types';
+import { pairColumns, pairHeight } from './pair';
+import type { ChartModel, PairChartModel, SingleChartModel } from './types';
 
-function Drawing({ model, size }: { model: ChartModel; size: WidgetSize }) {
-  const height = chartHeight[size];
+function Drawing({
+  model,
+  size,
+  height = chartHeight[size],
+}: {
+  model: SingleChartModel;
+  size: WidgetSize;
+  height?: number;
+}) {
   switch (model.kind) {
     case 'area':
       return <AreaChart model={model} height={height} />;
@@ -84,6 +93,41 @@ function Drawing({ model, size }: { model: ChartModel; size: WidgetSize }) {
   }
 }
 
+const NOTE = 'text-[0.6875rem] text-text-dim';
+
+function Part({
+  model,
+  size,
+  height,
+}: {
+  model: SingleChartModel;
+  size: WidgetSize;
+  height: number;
+}) {
+  return (
+    <div data-pair-part={model.kind} className="grid min-w-0 content-start gap-1.5">
+      <Drawing model={model} size={size} height={height} />
+      {model.note && <p className={NOTE}>{model.note}</p>}
+    </div>
+  );
+}
+
+function Pair({ model, size }: { model: PairChartModel; size: WidgetSize }) {
+  const height = pairHeight(model, chartHeight[size]);
+  return (
+    <div className="@container">
+      <div
+        data-pair
+        className="grid gap-x-6 gap-y-4 @2xl:[grid-template-columns:var(--pair-columns)]"
+        style={{ '--pair-columns': pairColumns(model) } as CSSProperties}
+      >
+        <Part model={model.first} size={size} height={height} />
+        <Part model={model.second} size={size} height={height} />
+      </div>
+    </div>
+  );
+}
+
 export function Chart({
   model,
   size,
@@ -95,8 +139,12 @@ export function Chart({
 }) {
   return (
     <div data-card-click-ignore className={cx('grid gap-1.5', className)}>
-      <Drawing model={model} size={size} />
-      {model.note && <p className="text-[0.6875rem] text-text-dim">{model.note}</p>}
+      {model.kind === 'pair' ? (
+        <Pair model={model} size={size} />
+      ) : (
+        <Drawing model={model} size={size} />
+      )}
+      {model.note && <p className={NOTE}>{model.note}</p>}
       <p className="sr-only">{model.summary}</p>
     </div>
   );

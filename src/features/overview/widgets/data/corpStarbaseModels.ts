@@ -18,6 +18,7 @@ import {
 import type { CorpStarbaseRow } from './corpFeeds';
 import type { NumberSecondary, RowDetailModel, TableModel, TableRowModel } from './types';
 import { besideTable } from '../tableModel';
+import { besideNarrow } from '../charts/sizing';
 import type { Translate } from '@/lib/translate';
 import { HOUR_MS } from '@/lib/age';
 
@@ -199,7 +200,7 @@ export const corpStarbases: Builder = (feeds, { t, now, zone, scopeAll }) => {
         tone: tower.tone,
       })),
       table,
-      chartTables: { L: beside, ...(charts?.F?.kind === 'bullet' && { F: beside }) },
+      chartTables: besideNarrow({ charts }, { L: beside, F: beside }),
       summary: t(`${W}.summary`, { count: towers.length, low: lowFuel }),
       charts,
     },

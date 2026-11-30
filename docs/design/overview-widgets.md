@@ -202,6 +202,8 @@ on All characters reads every Character's queue and draws a lane each, those
 not training first.
 Structures, Planetary and Kills chart per size too (decision `20261129-215034`), and
 Market stock, Mining tax and Starbases draw bullets per size (decision `20261130-080946`).
+Corp industry jobs, Moon mining ledger and Corp kills reuse Industry's, Mining
+yield's and Kills' per-size charts (decision `20261130-082558`).
 
 Columns: a widget table with more than two columns offers Columns in the ⋯ menu,
 a checkbox per column after the first plus Default columns. The pick is ordered;
@@ -364,8 +366,8 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | sp | Number | S | Number, Table |
 | location | Number | S | Number, Table |
 | clones | Table | M | Number, Table |
-| wallet (Show: Balance, Flow) | Chart | S (Wallet flow preset: M) | Number, Chart (Balance: balance area S, net bars M, a balance bridge waterfall L from the start balance through the groups to today's balance on a cut axis marked with a break and a "from" baseline, zero-based net waterfall when the journal's balances do not add up or on All characters with several; Flow: net bars S/M, net waterfall by group L; both: daily-net calendar Full when the journal covers 28+ days, else the L waterfall with up to seven steps), Table (Balance L/F: the groups between the start and current balance rows) |
-| netWorth | Chart | M | Number, Chart (layer donut in % S/M, stacked area L, treemap of assets by station Full when this device recorded the newest snapshots' split, else the stacked area), Table (by station at Full) |
+| wallet (Show: Balance, Flow) | Chart | S (Wallet flow preset: M) | Number, Chart (Balance: balance area S, net bars M, a balance bridge waterfall L from the start balance through the groups to today's balance on a cut axis marked with a break and a "from" baseline, zero-based net waterfall when the journal's balances do not add up or on All characters with several; Flow: net bars S/M, net waterfall by group L; both: Full is the daily-net calendar beside the waterfall with up to seven steps when the journal covers 28+ days, else that waterfall alone), Table (Balance L/F: the groups between the start and current balance rows; Full: the chart's Table, groups or by type, full width below the pair) |
+| netWorth | Chart | M | Number, Chart (layer donut in % S/M, stacked area L; Full: the stacked area beside a treemap of assets by station when this device recorded the newest snapshots' split, else the stacked area), Table (by station at Full, full width below the pair) |
 | orders | Table | L | Number, Chart (undercut donut S, bullet per order M/L, share per station Full), Table |
 | priceWatch | Table | M | Number, Chart (most urgent bullet S, bullet per watch M/L/Full), Table |
 | marketTrend | Chart | M | Number, Chart (mover's price S, small multiples 4 M / up to 8 L / up to 12 Full), Table |
@@ -382,11 +384,14 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | moonChunks | Table | M | Number, Table |
 | kills | Number | M | Number, Chart (ISK-efficiency ring S, kills up and losses down M, weekday × EVE-hour punchcard L/Full), Table |
 | routeSafety | Chart | M | Number, Chart (security pip strip with end names and lowsec/nullsec counts S, danger systems named and Gank Chokepoints marked M, 24-hour kill bars above the pips L, every system named Full), Table |
-| corpWallet (Show: Divisions, Cash flow, Income by source) | Table | M | Number, Chart (Divisions: share per division; Cash flow, master division only: balance area S, net bars M, a balance bridge waterfall by group L when the journal's balances add up, else zero-based; daily-net calendar Full when the journal covers 28+ days, else the L waterfall with up to seven steps), Table (Cash flow chart L/F: the groups between the start and current balance rows) |
+| corpWallet (Show: Divisions, Cash flow, Income by source) | Table | M | Number, Chart (Divisions: share per division; Cash flow, master division only: balance area S, net bars M, a balance bridge waterfall by group L when the journal's balances add up, else zero-based; Full is the daily-net calendar beside the waterfall with up to seven steps when the journal covers 28+ days, else that waterfall alone), Table (Cash flow chart L/F: the groups between the start and current balance rows, below the pair at Full) |
 | corpAssets | Table | M | Number, Chart (top station's share over a top-three-vs-rest stack S, value bars of the top six M, one-tone treemap by station or structure L/Full; none when prices could not be read), Table (its lines to look at, beside the L/F chart) |
 | corpOrders | Table | M | Number, Chart (as orders: donut by order problem S, bullet per order M/L, orders per station by problem Full), Table |
 | corpMembers | Number | S | Number, Chart (share seen within 7 days ring S, last-seen buckets M, last login by EVE hour L/Full; no login data: joins by month), Table |
 | corpStarbases | Table | M | Number, Chart (lowest-fuel tower bullet S, fuel bullets M/L, 7-day reinforcement and fuel-out timeline Full), Table |
+| corpJobs | Table | M | Number, Chart (running and ready jobs stack S, progress bars ready-first M, lane per installer L, lane per installer and slot pool Full; one installer: lane per slot pool L, per activity Full), Table |
+| corpMining | Table | M | Number, Chart (ISK per day area S, ore share bars M, one-tone treemap of ISK by ore L/Full with an ore Table beside it, Top miner column at Full with 2+ members; unpriced feed: units per miner), Table |
+| corpKills | Number | S | Number, Chart (all-time ISK-efficiency ring S, weekly kills up and losses down M, weekday × EVE-hour punchcard L with the latest 25 killmails below, punchcard with top ships below Full; last 30 days), Table |
 | incursions | Table | S | Number, Table |
 | comingUp | Table | M | Number, Chart (ring S, agenda M, timeline L/Full running to the day of the last clock shown, at least 48 hours L / 7 days Full; Shared Pops a bar from the first Pop Time to the belt expiry, own moon chunks arrival to natural decay), Table |
 | contracts | Table | M | Number, Table |

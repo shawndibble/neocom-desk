@@ -82,11 +82,7 @@ export function assetsByStation(
   if (!stations) return null;
   const splitAsOf = locationsAsOf(t, characters);
   return {
-    treemap: placeTreemap(
-      t,
-      stations,
-      joinNotes(t(`${C}.places.note`), splitAsOf ?? asOf, t(`${N}.chart.historyAtLarge`))
-    ),
+    treemap: placeTreemap(t, stations, joinNotes(t(`${C}.places.note`), splitAsOf ?? asOf)),
     table: placeTable(t, stations, splitAsOf),
   };
 }

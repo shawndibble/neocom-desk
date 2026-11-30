@@ -91,4 +91,14 @@ describe('CalendarHeatmap', () => {
     expect(container.querySelector('[aria-hidden="true"]')).toBeTruthy();
     expect(getByText('Net positive on 3 of 4 days.').className).toContain('sr-only');
   });
+
+  it('grows its square cells with the card width up to 2rem, so a month fills its space', () => {
+    const { container } = render(<Chart model={model()} size="F" />);
+    const grid = container.querySelector<HTMLElement>('[style*="--cell"]')!;
+    expect(grid.style.getPropertyValue('--cell')).toBe(
+      'min(2rem, calc((100cqw - 1.75rem - 0.1875rem) / 1))'
+    );
+    expect(grid.style.gridTemplateColumns).toBe('1.75rem repeat(1, var(--cell))');
+    expect(grid.style.gridTemplateRows).toBe('auto repeat(7, var(--cell))');
+  });
 });

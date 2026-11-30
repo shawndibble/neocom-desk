@@ -6,7 +6,9 @@ import { ageText, blank, count, joinNotes, statusOf, UNKNOWN, type Builder } fro
 import { killsCharts, killWhen } from './killsCharts';
 import { topShipsTable } from './killsShips';
 import { dayTitle } from './chartTips';
-import type { RowDetailModel, TableCell } from './types';
+import type { KillmailEntry, KillmailNames } from './killmailFeed';
+import type { RowDetailModel, TableCell, TableModel } from './types';
+import type { Translate } from '@/lib/translate';
 
 const D = 'overview.widgets.data';
 const C = 'overview.widgets.chart';
@@ -79,11 +81,7 @@ export const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacter
     peak,
     days: values.join(', '),
   });
-  const shipName = (id: number | null) =>
-    id === null ? UNKNOWN : (data.typeNames.get(id) ?? `#${id}`);
-  const systemName = (id: number | null) =>
-    id === null ? UNKNOWN : (data.systemNames.get(id) ?? `#${id}`);
-  const ships = topShipsTable(t, inRange, shipName);
+  const ships = topShipsTable(t, inRange, nameIn(data.typeNames));
   return {
     ...base,
     number: {
@@ -93,52 +91,7 @@ export const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacter
       tone: 'clear',
     },
     rows: [],
-    table: {
-      columns: [
-        { key: 'ship', label: t(`${W}.kills.col.ship`), priority: 0 },
-        { key: 'system', label: t(`${W}.kills.col.system`), priority: 2 },
-        { key: 'value', label: t(`${W}.kills.col.value`), align: 'end', priority: 3 },
-        { key: 'side', label: t(`${W}.kills.col.side`), priority: 1 },
-        { key: 'when', label: t(`${W}.kills.col.when`), priority: 4 },
-      ],
-      rows: inRange.slice(0, KILLS_TABLE_ROWS).map((entry) => {
-        const cells: TableCell[] = [
-          shipName(entry.shipTypeId),
-          systemName(entry.systemId),
-          entry.value === null
-            ? UNKNOWN
-            : { text: formatIskCompact(entry.value), iskAmount: entry.value },
-          entry.side === 'loss'
-            ? { text: t(`${W}.kills.side.loss`), tone: 'bad' }
-            : { text: t(`${W}.kills.side.kill`), tone: 'good' },
-          killWhen(entry.timeMs),
-        ];
-        const detail: RowDetailModel = {
-          title: shipName(entry.shipTypeId),
-          status:
-            entry.side === 'loss'
-              ? { badge: t(`${W}.kills.side.loss`), tone: 'danger' }
-              : { badge: t(`${W}.kills.side.kill`), tone: 'success' },
-          facts: [
-            { label: t(`${W}.kills.col.system`), value: systemName(entry.systemId) },
-            {
-              label: t(`${W}.kills.col.value`),
-              value: entry.value === null ? UNKNOWN : formatIskCompact(entry.value),
-            },
-            {
-              label: t('overview.widgets.kills.detail.when'),
-              value: ageText(t, now, entry.timeMs),
-            },
-            { label: t('overview.widgets.kills.detail.killmail'), value: `#${entry.killmailId}` },
-          ],
-          place:
-            entry.systemId !== null && data.systemNames.has(entry.systemId)
-              ? { systemId: entry.systemId, name: systemName(entry.systemId) }
-              : undefined,
-        };
-        return { key: String(entry.killmailId), cells, detail };
-      }),
-    },
+    table: killmailTable(t, now, inRange.slice(0, KILLS_TABLE_ROWS), data),
     chartTables: ships && { F: ships },
     summary,
     charts: killsCharts({
@@ -183,3 +136,62 @@ export const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacter
     },
   };
 };
+
+export const nameIn = (names: ReadonlyMap<number, string>) => (id: number | null) =>
+  id === null ? UNKNOWN : (names.get(id) ?? `#${id}`);
+
+export function killmailTable(
+  t: Translate,
+  now: number,
+  entries: readonly KillmailEntry[],
+  names: KillmailNames
+): TableModel {
+  const shipName = nameIn(names.typeNames);
+  const systemName = nameIn(names.systemNames);
+  return {
+    columns: [
+      { key: 'ship', label: t(`${W}.kills.col.ship`), priority: 0 },
+      { key: 'system', label: t(`${W}.kills.col.system`), priority: 2 },
+      { key: 'value', label: t(`${W}.kills.col.value`), align: 'end', priority: 3 },
+      { key: 'side', label: t(`${W}.kills.col.side`), priority: 1 },
+      { key: 'when', label: t(`${W}.kills.col.when`), priority: 4 },
+    ],
+    rows: entries.map((entry) => {
+      const cells: TableCell[] = [
+        shipName(entry.shipTypeId),
+        systemName(entry.systemId),
+        entry.value === null
+          ? UNKNOWN
+          : { text: formatIskCompact(entry.value), iskAmount: entry.value },
+        entry.side === 'loss'
+          ? { text: t(`${W}.kills.side.loss`), tone: 'bad' }
+          : { text: t(`${W}.kills.side.kill`), tone: 'good' },
+        killWhen(entry.timeMs),
+      ];
+      const detail: RowDetailModel = {
+        title: shipName(entry.shipTypeId),
+        status:
+          entry.side === 'loss'
+            ? { badge: t(`${W}.kills.side.loss`), tone: 'danger' }
+            : { badge: t(`${W}.kills.side.kill`), tone: 'success' },
+        facts: [
+          { label: t(`${W}.kills.col.system`), value: systemName(entry.systemId) },
+          {
+            label: t(`${W}.kills.col.value`),
+            value: entry.value === null ? UNKNOWN : formatIskCompact(entry.value),
+          },
+          {
+            label: t('overview.widgets.kills.detail.when'),
+            value: ageText(t, now, entry.timeMs),
+          },
+          { label: t('overview.widgets.kills.detail.killmail'), value: `#${entry.killmailId}` },
+        ],
+        place:
+          entry.systemId !== null && names.systemNames.has(entry.systemId)
+            ? { systemId: entry.systemId, name: systemName(entry.systemId) }
+            : undefined,
+      };
+      return { key: String(entry.killmailId), cells, detail };
+    }),
+  };
+}
