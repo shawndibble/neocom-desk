@@ -18,8 +18,13 @@ vi.mock('@/features/character/structures', () => ({ loadStructureName: mocks.str
 const JITA = 60003760;
 const KEEPSTAR = 1_035_466_617_946;
 
-function located(characterId: number, day: string, locations: AssetLocationValue[]) {
-  return { id: `${characterId}:${day}`, characterId, day, locations };
+function located(
+  characterId: number,
+  day: string,
+  locations: AssetLocationValue[],
+  recordedAt = 0
+) {
+  return { id: `${characterId}:${day}`, characterId, day, recordedAt, locations };
 }
 
 function row(characterId: number, day: string, extra: Partial<NetWorthSnapshotRow> = {}) {
@@ -77,5 +82,24 @@ describe('loadNetWorthWidget asset locations', () => {
     const { characters } = await loadNetWorthWidget();
     expect(characters[0]).not.toHaveProperty('locations');
     expect(mocks.station).not.toHaveBeenCalled();
+  });
+
+  it('marks a split recorded at another time than the snapshot row with its own time', async () => {
+    await db.netWorthSnapshots.put(row(1, '2026-11-28', { updatedAt: 1_000 }));
+    await db.netWorthAssetLocations.put(
+      located(1, '2026-11-28', [{ id: JITA, kind: 'station', value: 50 }], 9_000)
+    );
+    const { characters } = await loadNetWorthWidget();
+    expect(characters[0]!.locationsAt).toBe(9_000);
+  });
+
+  it('reads an unsplit marker as no split', async () => {
+    await db.netWorthSnapshots.put(row(1, '2026-11-28'));
+    await db.netWorthAssetLocations.put({
+      ...located(1, '2026-11-28', []),
+      unsplit: 'unlocated',
+    });
+    const { characters } = await loadNetWorthWidget();
+    expect(characters[0]).not.toHaveProperty('locations');
   });
 });

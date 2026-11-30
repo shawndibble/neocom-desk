@@ -122,17 +122,23 @@ export interface SnapshotAssetLocations {
   id: string;
   characterId: number;
   day: string;
+  recordedAt: number;
   locations: AssetLocationValue[];
+  unsplit?: 'unlocated';
 }
 
-export function buildAssetLocations(input: SnapshotInputs): SnapshotAssetLocations | null {
-  const placed = input.assets ? located(input.assets) : null;
-  if (!placed) return null;
+export function buildAssetLocations(input: SnapshotInputs): SnapshotAssetLocations {
   const day = utcDay(input.now);
-  return {
+  const head = {
     id: snapshotId(input.characterId, day),
     characterId: input.characterId,
     day,
+    recordedAt: input.now,
+  };
+  const placed = input.assets ? located(input.assets) : null;
+  if (!placed) return { ...head, locations: [], unsplit: 'unlocated' };
+  return {
+    ...head,
     locations: assetValueByLocation(placed, input.priceByTypeId, input.itemValueByItemId),
   };
 }

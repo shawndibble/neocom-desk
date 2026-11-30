@@ -120,7 +120,8 @@ export const liveSources: SnapshotSources = {
   },
 };
 
-export type SnapshotOutcome = 'written' | 'upgraded' | 'located' | 'already-recorded' | 'skipped';
+export type SnapshotOutcome =
+  'written' | 'upgraded' | 'located' | 'unsplit' | 'already-recorded' | 'skipped';
 
 async function recordOne(
   characterId: number,
@@ -144,14 +145,15 @@ async function recordOne(
   const inputs = { ...fetched, characterId, now };
   const locations = buildAssetLocations(inputs);
   if (complete) {
-    if (!locations) return 'already-recorded';
     await db.netWorthAssetLocations.put(locations);
-    return 'located';
+    return locations.unsplit ? 'unsplit' : 'located';
   }
   const row = buildSnapshotRow(inputs);
   if (!row) return 'skipped';
-  await db.netWorthSnapshots.put(row);
-  if (locations) await db.netWorthAssetLocations.put(locations);
+  await db.transaction('rw', db.netWorthSnapshots, db.netWorthAssetLocations, async () => {
+    await db.netWorthSnapshots.put(row);
+    await db.netWorthAssetLocations.put(locations);
+  });
   scheduleSync(characterId, { collections: ['netWorthSnapshots'] });
   return held ? 'upgraded' : 'written';
 }

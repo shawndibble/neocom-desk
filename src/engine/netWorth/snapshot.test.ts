@@ -116,18 +116,27 @@ describe('buildAssetLocations', () => {
       id: '1:2026-10-07',
       characterId: 1,
       day: '2026-10-07',
+      recordedAt: NOW,
       locations: [{ id: JITA, kind: 'station', value: 60 }],
     });
   });
 
-  it('records nothing when an asset has no location or the assets were not read', () => {
+  it('marks the day unsplit when an asset has no location or the assets were not read', () => {
+    const unsplit = {
+      id: '1:2026-10-07',
+      characterId: 1,
+      day: '2026-10-07',
+      recordedAt: NOW,
+      locations: [],
+      unsplit: 'unlocated',
+    };
     expect(
       buildAssetLocations({
         ...base,
         assets: [...base.assets, { type_id: 34, quantity: 1, item_id: 9 }],
       })
-    ).toBeNull();
-    expect(buildAssetLocations({ ...base, assets: null })).toBeNull();
+    ).toEqual(unsplit);
+    expect(buildAssetLocations({ ...base, assets: null })).toEqual(unsplit);
   });
 });
 

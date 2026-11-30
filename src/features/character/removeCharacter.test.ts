@@ -28,6 +28,8 @@ const alertsApi = vi.hoisted(() => ({
   deleteAlertGrantRemote: vi.fn<(characterId: number) => Promise<void>>(async () => {}),
 }));
 vi.mock('@/sync/alertsGrantApi', () => alertsApi);
+const sentry = vi.hoisted(() => ({ captureException: vi.fn() }));
+vi.mock('@sentry/react', () => sentry);
 vi.mock('@/features/notifications/projectionUpload', () => ({
   unregisterProjectionRegistration: pushMock.unregisterProjectionRegistration,
 }));
@@ -142,6 +144,7 @@ async function seedCharacter(characterId: number): Promise<void> {
     id: `${characterId}:2026-10-07`,
     characterId,
     day: '2026-10-07',
+    recordedAt: 1,
     locations: [{ id: 60003760, kind: 'station', value: 2 }],
   });
   await db.industryJobHistory.put({
@@ -205,6 +208,18 @@ describe('removeCharacter', () => {
     }
     await removeCharacter(1);
     expect((await db.corpLogins.toArray()).map((row) => row.corporationId)).toEqual([200]);
+  });
+
+  it('reports a failed login prune and still finishes the removal', async () => {
+    await seedCharacterRow(1, 'One', { corporationId: 100 });
+    const failure = new Error('blocked');
+    const prune = vi.spyOn(db.corpLogins, 'orderBy').mockImplementationOnce(() => {
+      throw failure;
+    });
+    await removeCharacter(1);
+    prune.mockRestore();
+    expect(sentry.captureException).toHaveBeenCalledWith(failure);
+    expect(await db.characters.count()).toBe(0);
   });
 
   it('wipes the Character’s officer-only Corp Tax Book copy and no other Character’s', async () => {

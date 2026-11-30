@@ -290,6 +290,24 @@ export const NetWorthEverySize: Story = {
     />
   ),
 };
+export const NetWorthStationsFromThisDevice: Story = {
+  render: () => (
+    <Board
+      kind="netWorth"
+      feeds={{
+        netWorth: ok({
+          characters: [
+            {
+              ...withStations(netWorthCharacter(91, 1)),
+              locationsAt: Date.UTC(2026, 10, 28, 14, 30),
+            },
+          ],
+        }),
+      }}
+      sizes={['F']}
+    />
+  ),
+};
 export const NetWorthSavedBeforeStations: Story = {
   render: () => (
     <Board

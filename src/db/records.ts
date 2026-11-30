@@ -13,7 +13,6 @@ import type {
 import type { TradeHub } from '@/market/hubs';
 import type { OrderProblemSample } from '@/engine/market/orderProblemHistory';
 import type { MiningLedgerRow } from '@/engine/miningTax/types';
-import type { AssetLocationValue } from '@/engine/netWorth/assetLocations';
 import type { PayeePaymentLink } from '@/engine/miningTax/payeeRunningAccount';
 import type {
   AssignmentChange,
@@ -455,13 +454,6 @@ export interface CorpBookObservedMetaRecord {
   fullAt: number;
   watermark: number | null;
   bookCreatedAt?: number;
-}
-
-export interface NetWorthAssetLocationsRecord {
-  id: string;
-  characterId: number;
-  day: string;
-  locations: AssetLocationValue[];
 }
 
 export interface RouteSnapshotRecord {

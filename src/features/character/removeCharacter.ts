@@ -1,3 +1,4 @@
+import { captureException } from '@sentry/react';
 import { dropCharacterHubEntry } from '@/features/market/tradeHubActions';
 import { clearBookCache } from '@/features/corp/taxBook/bookCache';
 import { clearVettingSession } from '@/features/corp/vetting/vettingSession';
@@ -129,7 +130,7 @@ export async function removeCharacter(characterId: number, syncPush = true): Pro
       await db.netWorthAssetLocations.where('characterId').equals(characterId).delete();
     }
   );
-  await forgetCorpLoginsOutside(await remainingCorporations()).catch(() => {});
+  await forgetCorpLoginsOutside(await remainingCorporations()).catch(captureException);
   await dropCharacterHubEntry(characterId).catch(() => {});
   await forgetAlertsGrants([characterId]);
   if (isSyncConfigured()) await removeCharacterSession(characterId).catch(() => {});

@@ -269,6 +269,7 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
     ? idle.lines.reduce((sum, entry) => sum + entry.line.surplusPins, 0)
     : 0;
   const hoursToFull = storage?.hoursToFull ?? null;
+  const fill = pi ? colonyStorageFill(pins, pi) : null;
 
   const { facts: extractor } = extractorFacts(pins, nowMs);
   const slowed = status.decayed
@@ -334,8 +335,8 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
         hoursToFull !== null && fillsBeforeHaul(hoursToFull, haulHours)
           ? haulHours - Math.max(0, hoursToFull)
           : 0,
-      capacityM3: storage?.bufferM3 ?? null,
-      usedM3: pi ? (colonyStorageFill(pins, pi)?.usedM3 ?? null) : null,
+      capacityM3: fill?.capacityM3 ?? null,
+      usedM3: fill?.usedM3 ?? null,
     },
     load: {
       cpu: built ? fraction(built.pinLoad.load.cpu, built.budget.cpu) : null,
