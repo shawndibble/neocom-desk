@@ -1,6 +1,7 @@
 import { blank, failedBuilders, type Builder, type KindDef } from './builderKit';
 import { ACCOUNT_DEFS } from './accountModels';
-import { comingUp, sp, training, trainingAcross } from './characterBuilders';
+import { comingUp, sp, training } from './characterBuilders';
+import { trainingAcross } from './trainingAcross';
 import { KIND_DEFS } from './kindModels';
 import { WORLD_DEFS } from './worldModels';
 import type { BuildContext, FeedId, Feeds, KindView } from './types';

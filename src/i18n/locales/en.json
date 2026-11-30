@@ -5813,7 +5813,6 @@
         "next": "Next",
         "accelerator": "Accelerator +{{bonus}}",
         "acceleratorEnds": "Runs out",
-        "idle": "Idle",
         "col": {
           "skill": "Skill",
           "endsIn": "Ends in",
@@ -5822,7 +5821,6 @@
           "spPerHour": "SP/h"
         },
         "across": {
-          "notTraining": "Not training",
           "notTrainingUnit": "not training",
           "trainingUnit": "training",
           "shortest": "Shortest queue: {{name}}, {{duration}}",
@@ -5833,16 +5831,16 @@
             "skill": "Training",
             "endsIn": "Skill ends",
             "queueEnds": "Queue ends"
-          }
+          },
+          "reauth_one": "{{count}} Character needs a login",
+          "reauth_other": "{{count}} Characters need a login",
+          "skipped_one": "{{count}} Character’s queue could not be read",
+          "skipped_other": "{{count}} Characters’ queues could not be read"
         },
         "chart": {
           "ring": {
-            "elapsed": "Share of this level done",
-            "day": "Fills over its last 24 hours",
-            "summary": {
-              "elapsed": "Training {{skill}}, {{percent}}% of the level done.",
-              "day": "Training {{skill}}. The ring fills over its last 24 hours and is {{percent}}% full."
-            }
+            "done": "Share of this level done",
+            "summary": "Training {{skill}}, {{percent}}% of the level done."
           },
           "roster": {
             "training": "Characters training",
@@ -5853,7 +5851,6 @@
           },
           "lanes": {
             "queue": "Queue",
-            "notTraining": "Not training",
             "ends": "Ends in {{duration}}",
             "moreCharacters_one": "+{{count}} more Character",
             "moreCharacters_other": "+{{count}} more Characters",
@@ -5863,7 +5860,8 @@
             "characters_one": "{{count}} lane shown; {{idle}} not training.",
             "characters_other": "{{count}} lanes shown; {{idle}} not training."
           }
-        }
+        },
+        "notTraining": "Not training"
       },
       "sp": {
         "title": "Skill points",

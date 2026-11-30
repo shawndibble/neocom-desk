@@ -6,7 +6,7 @@ import { HOUR_MS } from '@/lib/age';
 import type { SkillQueueEntry } from '@/esi/endpoints';
 import type { SkillCatalog } from '@/features/skills/skillMap';
 import { Widget } from './Widget';
-import { trainingAcross } from './data/characterBuilders';
+import { trainingAcross } from './data/trainingAcross';
 import type { TrainingAllData } from './data/loaders';
 import type { BuildContext } from './data/types';
 import { GRID_GAP, flexRule } from './gridStyle';
@@ -63,6 +63,7 @@ const DATA: TrainingAllData = {
     bySkillTypeID: new Map(Object.entries(NAMES).map(([id, name]) => [Number(id), { name }])),
   } as unknown as SkillCatalog,
   fetchedAt: new Date(NOW),
+  fromCache: false,
 };
 
 function Board({ sizes, view }: { sizes: WidgetSize[]; view: WidgetView }): ReactNode {

@@ -9,6 +9,7 @@ import { loadStockBoard } from '@/features/stockTargets/stockBoard';
 import type { CharacterSkills, SkillQueueEntry } from '@/esi/endpoints';
 import { loadCharacterSkillQueueWithStatus } from '@/features/skills/data';
 import { fanOutAllCharacters } from '@/features/character/allCharactersFanOut';
+import { anyFromCache, oldestFetchedAt } from '@/features/assets/assetReads';
 
 export interface WalletPanelData {
   result: CachedResult<number> | null;
@@ -51,7 +52,7 @@ export async function loadSkillsQueuePanel(characterId: number): Promise<SkillsQ
 export interface CharacterQueue {
   characterId: number;
   name: string;
-  queue: SkillQueueEntry[];
+  queue: SkillQueueEntry[] | null;
   needsReauth: boolean;
 }
 
@@ -60,38 +61,32 @@ export interface TrainingAllData {
   skipped: number;
   catalog: SkillCatalog;
   fetchedAt: Date | null;
+  fromCache: boolean;
 }
 
 export async function loadTrainingAll(): Promise<TrainingAllData> {
   const [fanOut, catalog] = await Promise.all([
-    fanOutAllCharacters<CharacterQueue & { fetchedAt: Date | null }>({
+    fanOutAllCharacters({
       scope: 'esi-skills.read_skillqueue.v1',
       load: async ({ characterId, name }) => {
         const { cached, needsReauth } = await loadCharacterSkillQueueWithStatus(characterId);
-        if (!cached && !needsReauth) return null;
-        return {
-          characterId,
-          name,
-          queue: cached?.data ?? [],
-          needsReauth,
-          fetchedAt: cached?.fetchedAt ?? null,
-        };
+        return cached || needsReauth ? { characterId, name, cached, needsReauth } : null;
       },
     }),
     loadSkillCatalog(),
   ]);
   if (fanOut.entries.length === 0) throw new Error('No skill queue could be read');
-  const fetched = fanOut.entries.flatMap((entry) => (entry.fetchedAt ? [entry.fetchedAt] : []));
   return {
-    characters: fanOut.entries.map(({ characterId, name, queue, needsReauth }) => ({
+    characters: fanOut.entries.map(({ characterId, name, cached, needsReauth }) => ({
       characterId,
       name,
-      queue,
+      queue: cached?.data ?? null,
       needsReauth,
     })),
     skipped: fanOut.skipped.length,
     catalog,
-    fetchedAt: fetched.length > 0 ? new Date(Math.min(...fetched.map((d) => d.getTime()))) : null,
+    fetchedAt: oldestFetchedAt(fanOut.entries),
+    fromCache: anyFromCache(fanOut.entries),
   };
 }
 

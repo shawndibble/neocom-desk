@@ -1,12 +1,12 @@
 import { parseInstant } from '@/engine/esiInstant';
-import { packLane, type TimelineSpan, type TimeWindow } from '@/engine/timeline';
+import type { TimelineSpan, TimeWindow } from '@/engine/timeline';
 import type { IndustryJob } from '@/esi/endpoints';
 import { isJobDone } from '@/features/industry/jobs';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import type { IndustryCharacterSlots } from '../../data/boardData';
 import type { ChartModel, RingChartModel, TimelineChartModel } from '../charts/types';
 import type { WidgetSize } from '../kinds';
-import { laneMore, timelineFrame, windowDays, type FrameClock } from './timelineFrame';
+import { entityLanes, type FrameClock } from './timelineFrame';
 
 const C = 'overview.widgets.industry.chart';
 const MAX_LANE_ROWS = 3;
@@ -76,40 +76,25 @@ function lanes(
   window: TimeWindow,
   maxLanes: number
 ): TimelineChartModel {
-  const { t, now, jobLabel } = input;
-  const shown = characters.slice(0, maxLanes).map((character) => ({
-    character,
-    packed: packLane(
-      character.jobs.map((job) => spanOf(job, jobLabel(job))),
-      window,
-      MAX_LANE_ROWS
-    ),
-  }));
-  const dropped = characters.length - shown.length;
-  const ahead = shown.reduce(
-    (sum, { packed }) =>
-      sum + packed.marks.filter((mark) => mark.atMs >= now && mark.atMs <= window.toMs).length,
-    0
-  );
-  return {
-    kind: 'timeline',
-    ...timelineFrame(input, window),
-    lanes: shown.map(({ character: { row, free, running }, packed }) => ({
+  const { t, jobLabel } = input;
+  return entityLanes(input, window, {
+    lanes: characters.map(({ row, free, running, jobs }) => ({
       key: String(row.characterId),
       label: row.characterName,
-      color: 'industryJob',
-      rows: packed.rows,
-      marks: packed.marks,
+      spans: jobs.map((job) => spanOf(job, jobLabel(job))),
       detail: t(running ? `${C}.lanes.free` : `${C}.lanes.freeNoJobs`, { count: free }),
-      ...laneMore(t, packed.hidden),
     })),
-    ...(dropped > 0 ? { moreLanes: t(`${C}.lanes.moreCharacters`, { count: dropped }) } : {}),
+    maxLanes,
+    maxRows: MAX_LANE_ROWS,
+    color: 'industryJob',
     note: t(`${C}.lanes.note`),
-    summary: [
-      t(`${C}.lanes.summary`, { count: ahead, days: windowDays(window, now) }),
-      t(`${C}.lanes.characters`, { count: shown.length, idle: notRunning(characters) }),
-    ].join(' '),
-  };
+    moreLanes: (count) => t(`${C}.lanes.moreCharacters`, { count }),
+    summary: ({ ahead, shown, days }) =>
+      [
+        t(`${C}.lanes.summary`, { count: ahead, days }),
+        t(`${C}.lanes.characters`, { count: shown, idle: notRunning(characters) }),
+      ].join(' '),
+  });
 }
 
 export function industryLaneCharts(

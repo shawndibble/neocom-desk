@@ -1,165 +1,189 @@
 import { parseInstant } from '@/engine/esiInstant';
-import { packLane, spanProgress, type TimelineSpan, type TimeWindow } from '@/engine/timeline';
+import { spanProgress, type TimelineSpan } from '@/engine/timeline';
+import type { DeadlineSeverity } from '@/engine/character/severity';
 import type { SkillQueueEntry } from '@/esi/endpoints';
 import { sortQueueEntries, selectActiveEntryFromSorted } from '@/features/overview/overviewQueue';
+import type { SkillCatalog } from '@/features/skills/skillMap';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { formatCountdown } from '@/lib/duration';
 import type { Translate } from '@/lib/translate';
-import type { ChartModel, RingChartModel, TimelineChartModel } from '../charts/types';
+import type { ChartModel, RingChartModel } from '../charts/types';
 import type { WidgetSize } from '../kinds';
-import { laneMore, timelineFrame, windowDays, type FrameClock } from './timelineFrame';
+import { hbarsFromRows } from './chartBuilders';
+import { entityLanes, type FrameClock } from './timelineFrame';
 
-const C = 'overview.widgets.training.chart';
+const W = 'overview.widgets.training';
+const C = `${W}.chart`;
 const MAX_LANE_ROWS = 2;
+
+export function skillLabeler(t: Translate, catalog: Pick<SkillCatalog, 'bySkillTypeID'>) {
+  const nameOf = (skillId: number) => catalog.bySkillTypeID.get(skillId)?.name ?? `#${skillId}`;
+  return (entry: Pick<SkillQueueEntry, 'skill_id' | 'finished_level'>) =>
+    t(`${W}.skillLevel`, { name: nameOf(entry.skill_id), level: entry.finished_level });
+}
+
+export type QueueState = 'notTraining' | 'training' | 'unknown';
 
 export interface QueueFacts {
   key: string;
   name: string;
+  state: QueueState;
   active: SkillQueueEntry | null;
   activeFinish: number | null;
   queueEnd: number | null;
   spans: TimelineSpan[];
 }
 
+export interface QueueSource {
+  key: string;
+  name: string;
+  queue: readonly SkillQueueEntry[] | null;
+}
+
 export function queueFacts(
-  key: string,
-  name: string,
-  queue: readonly SkillQueueEntry[],
+  { key, name, queue }: QueueSource,
   now: number,
-  skillLevel: (entry: SkillQueueEntry) => string
+  label: (entry: SkillQueueEntry) => string
 ): QueueFacts {
-  const sorted = sortQueueEntries(queue);
+  const sorted = sortQueueEntries(queue ?? []);
   const active = selectActiveEntryFromSorted(sorted, now);
-  const spans: TimelineSpan[] = [];
-  let previous: number | null = null;
-  for (const entry of sorted) {
+  const spans = sorted.flatMap((entry): TimelineSpan[] => {
     const finish = parseInstant(entry.finish_date);
-    if (finish === null) continue;
-    const start = parseInstant(entry.start_date) ?? previous;
-    spans.push({
-      key: `${key}:${entry.skill_id}:${entry.queue_position}`,
-      label: skillLevel(entry),
-      atMs: finish,
-      ...(start === null ? {} : { startMs: start }),
-    });
-    previous = finish;
-  }
-  const live = spans.filter((span) => span.atMs > now);
+    if (finish === null) return [];
+    const start = parseInstant(entry.start_date);
+    return [
+      {
+        key: `${key}:${entry.skill_id}:${entry.queue_position}`,
+        label: label(entry),
+        atMs: finish,
+        ...(start === null ? {} : { startMs: start }),
+      },
+    ];
+  });
+  const live = spans.filter((span) => span.atMs > now).map((span) => span.atMs);
   return {
     key,
     name,
+    state: queue === null ? 'unknown' : active ? 'training' : 'notTraining',
     active,
     activeFinish: active ? parseInstant(active.finish_date) : null,
-    queueEnd: active && live.length > 0 ? Math.max(...live.map((span) => span.atMs)) : null,
+    queueEnd: active && live.length > 0 ? Math.max(...live) : null,
     spans,
   };
 }
 
-export const isTraining = (facts: QueueFacts) => facts.active !== null;
+const STATE_ORDER: Record<QueueState, number> = { notTraining: 0, training: 1, unknown: 2 };
 
-export function byNotTrainingFirst(a: QueueFacts, b: QueueFacts): number {
-  return (
-    Number(isTraining(a)) - Number(isTraining(b)) ||
-    (a.queueEnd ?? Infinity) - (b.queueEnd ?? Infinity)
-  );
+export const byNotTrainingFirst = (a: QueueFacts, b: QueueFacts) =>
+  STATE_ORDER[a.state] - STATE_ORDER[b.state] ||
+  (a.queueEnd ?? Infinity) - (b.queueEnd ?? Infinity);
+
+export const notTrainingTone = (facts: QueueFacts, alert: boolean): DeadlineSeverity =>
+  facts.state === 'notTraining' && alert ? 'warning' : 'clear';
+
+export function queueEndText(t: Translate, facts: QueueFacts, now: number): string {
+  if (facts.state === 'unknown') return t('overview.board.reauth');
+  if (facts.queueEnd === null) return t(`${W}.notTraining`);
+  return formatCountdown(Math.max(0, facts.queueEnd - now) / 1000);
 }
 
-function skillRing(t: Translate, facts: QueueFacts, now: number): RingChartModel | undefined {
+function levelRing(t: Translate, facts: QueueFacts, now: number): RingChartModel | undefined {
   const span = facts.spans.find((s) => s.atMs === facts.activeFinish);
-  if (!span || facts.activeFinish === null) return undefined;
-  const progress = spanProgress(span, now);
+  if (!span || span.startMs === undefined || facts.activeFinish === null) return undefined;
+  const { fraction } = spanProgress(span, now);
   return {
     kind: 'ring',
-    fraction: progress.fraction,
+    fraction,
     color: 'skillTraining',
     centre: formatCountdown((facts.activeFinish - now) / 1000).split(' ')[0]!,
-    lines: [span.label, t(`${C}.ring.${progress.basis}`)],
-    summary: t(`${C}.ring.summary.${progress.basis}`, {
-      skill: span.label,
-      percent: Math.floor(progress.fraction * 100),
-    }),
+    lines: [span.label, t(`${C}.ring.done`)],
+    summary: t(`${C}.ring.summary`, { skill: span.label, percent: Math.floor(fraction * 100) }),
   };
 }
 
 function rosterRing(t: Translate, all: readonly QueueFacts[]): RingChartModel | undefined {
-  if (all.length === 0) return undefined;
-  const training = all.filter(isTraining).length;
-  const count = all.length - training;
+  const known = all.filter((facts) => facts.state !== 'unknown');
+  if (known.length === 0) return undefined;
+  const training = known.filter((facts) => facts.state === 'training').length;
+  const count = known.length - training;
   return {
     kind: 'ring',
-    fraction: training / all.length,
+    fraction: training / known.length,
     color: 'skillTraining',
-    centre: `${training}/${all.length}`,
+    centre: `${training}/${known.length}`,
     lines: [t(`${C}.roster.training`), t(`${C}.roster.notTraining`, { count })],
-    summary: t(`${C}.roster.summary`, { training, total: all.length, count }),
+    summary: t(`${C}.roster.summary`, { training, total: known.length, count }),
   };
 }
 
-function laneDetail(t: Translate, facts: QueueFacts, now: number): string {
-  return facts.queueEnd === null
-    ? t(`${C}.lanes.notTraining`)
-    : t(`${C}.lanes.ends`, { duration: formatCountdown((facts.queueEnd - now) / 1000) });
+export function rosterBars(
+  t: Translate,
+  all: readonly QueueFacts[],
+  now: number,
+  alert: boolean
+): ChartModel | undefined {
+  return (
+    hbarsFromRows(
+      t,
+      all.map((facts) => ({
+        key: facts.key,
+        label: facts.name,
+        value: facts.queueEnd === null ? 0 : facts.queueEnd - now,
+        text: queueEndText(t, facts, now),
+        color: notTrainingTone(facts, alert) === 'warning' ? 'warning' : 'accent',
+      })),
+      t(`${W}.across.chartNote`)
+    ) ?? undefined
+  );
 }
 
-function lanes(
+const LANE_WINDOWS = (now: number) => ({
+  L: { window: { fromMs: now - 2 * HOUR_MS, toMs: now + 2 * DAY_MS }, maxLanes: 7 },
+  F: { window: { fromMs: now - 6 * HOUR_MS, toMs: now + 7 * DAY_MS }, maxLanes: 12 },
+});
+
+function queueLanes(
   clock: FrameClock,
   all: readonly QueueFacts[],
-  window: TimeWindow,
-  maxLanes: number,
-  laneLabel: (facts: QueueFacts) => string
-): TimelineChartModel {
+  labelOf: (facts: QueueFacts) => string
+): Pick<Record<WidgetSize, ChartModel>, 'L' | 'F'> {
   const { t, now } = clock;
-  const shown = all.slice(0, maxLanes).map((facts) => ({
-    facts,
-    packed: packLane(facts.spans, window, MAX_LANE_ROWS),
+  const idle = all.filter((facts) => facts.state === 'notTraining').length;
+  const lanes = all.map((facts) => ({
+    key: facts.key,
+    label: labelOf(facts),
+    spans: facts.spans,
+    detail:
+      facts.queueEnd === null
+        ? queueEndText(t, facts, now)
+        : t(`${C}.lanes.ends`, { duration: queueEndText(t, facts, now) }),
   }));
-  const dropped = all.length - shown.length;
-  const ahead = shown.reduce(
-    (sum, { packed }) =>
-      sum + packed.marks.filter((mark) => mark.atMs >= now && mark.atMs <= window.toMs).length,
-    0
-  );
-  return {
-    kind: 'timeline',
-    ...timelineFrame(clock, window),
-    lanes: shown.map(({ facts, packed }) => ({
-      key: facts.key,
-      label: laneLabel(facts),
+  const chart = ({ window, maxLanes }: ReturnType<typeof LANE_WINDOWS>['L']) =>
+    entityLanes(clock, window, {
+      lanes,
+      maxLanes,
+      maxRows: MAX_LANE_ROWS,
       color: 'skillTraining',
-      rows: packed.rows,
-      marks: packed.marks,
-      detail: laneDetail(t, facts, now),
-      ...laneMore(t, packed.hidden),
-    })),
-    ...(dropped > 0 ? { moreLanes: t(`${C}.lanes.moreCharacters`, { count: dropped }) } : {}),
-    note: t(`${C}.lanes.note`),
-    summary: [
-      t(`${C}.lanes.summary`, { count: ahead, days: windowDays(window, now) }),
-      t(`${C}.lanes.characters`, {
-        count: shown.length,
-        idle: all.filter((facts) => !isTraining(facts)).length,
-      }),
-    ].join(' '),
-  };
+      note: t(`${C}.lanes.note`),
+      moreLanes: (count) => t(`${C}.lanes.moreCharacters`, { count }),
+      summary: ({ ahead, shown, days }) =>
+        [
+          t(`${C}.lanes.summary`, { count: ahead, days }),
+          t(`${C}.lanes.characters`, { count: shown, idle }),
+        ].join(' '),
+    });
+  const { L, F } = LANE_WINDOWS(now);
+  return { L: chart(L), F: chart(F) };
 }
-
-const windows = (now: number) => ({
-  L: { fromMs: now - 2 * HOUR_MS, toMs: now + 2 * DAY_MS },
-  F: { fromMs: now - 6 * HOUR_MS, toMs: now + 7 * DAY_MS },
-});
 
 export function queueCharts(
   clock: FrameClock,
   facts: QueueFacts
 ): Partial<Record<WidgetSize, ChartModel>> {
-  const { t, now } = clock;
-  const ring = skillRing(t, facts, now);
-  const label = () => t(`${C}.lanes.queue`);
-  const { L, F } = windows(now);
+  const ring = levelRing(clock.t, facts, clock.now);
   return {
     ...(ring ? { S: ring } : {}),
-    L: lanes(clock, [facts], L, 1, label),
-    F: lanes(clock, [facts], F, 1, label),
+    ...queueLanes(clock, [facts], () => clock.t(`${C}.lanes.queue`)),
   };
 }
 
@@ -168,11 +192,8 @@ export function rosterCharts(
   all: readonly QueueFacts[]
 ): Partial<Record<WidgetSize, ChartModel>> {
   const ring = rosterRing(clock.t, all);
-  const label = (facts: QueueFacts) => facts.name;
-  const { L, F } = windows(clock.now);
   return {
     ...(ring ? { S: ring } : {}),
-    L: lanes(clock, all, L, 7, label),
-    F: lanes(clock, all, F, 12, label),
+    ...queueLanes(clock, all, (facts) => facts.name),
   };
 }

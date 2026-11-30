@@ -33,12 +33,12 @@ vi.mock('@/features/skills/skillMap', () => ({
 }));
 
 describe('loadTrainingAll', () => {
-  it('keeps a Character with an empty queue, flags one needing a login, and drops an unread one', async () => {
+  it('keeps an empty queue apart from an unknown one needing a login, and drops an unread one', async () => {
     const data = await loadTrainingAll();
-    expect(data.characters.map((c) => [c.name, c.queue.length, c.needsReauth])).toEqual([
+    expect(data.characters.map((c) => [c.name, c.queue?.length ?? null, c.needsReauth])).toEqual([
       ['C1', 1, false],
       ['C2', 0, false],
-      ['C3', 0, true],
+      ['C3', null, true],
     ]);
     expect(data.skipped).toBe(1);
     expect(data.fetchedAt).toEqual(new Date(1000));

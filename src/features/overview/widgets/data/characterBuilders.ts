@@ -4,7 +4,8 @@ import { extractableSp, extractorCount } from '@/engine/skills/spExtraction';
 import { formatCompactNumber } from '@/lib/compactNumber';
 import { formatCountdown } from '@/lib/duration';
 import { DAY_MS } from '@/lib/age';
-import { sortQueueEntries, selectActiveEntryFromSorted } from '@/features/overview/overviewQueue';
+import { sortQueueEntries } from '@/features/overview/overviewQueue';
+import { parseInstant } from '@/engine/esiInstant';
 import { comingUpEventSeverity, spExtractionSeverity } from '../../data/boardSeverity';
 import { spExtractionSummary } from '../../data/boardSummary';
 import { blank, count, NEUTRAL_NUMBER, statusOf, UNKNOWN, type Builder } from './builderKit';
@@ -26,17 +27,7 @@ import type { BoardDeadline } from '../nextDeadline';
 import type { ListRow } from './types';
 import { createNumberFormat, formatNumber } from '@/lib/numberLocale';
 import { comingUpCharts } from './comingUpCharts';
-import { hbarsFromRows } from './chartBuilders';
-import {
-  byNotTrainingFirst,
-  isTraining,
-  queueCharts,
-  queueFacts,
-  rosterCharts,
-  type QueueFacts,
-} from './trainingCharts';
-import type { SkillQueueEntry } from '@/esi/endpoints';
-import type { Translate } from '@/lib/translate';
+import { queueCharts, queueFacts, skillLabeler } from './trainingCharts';
 
 const formatSp = createNumberFormat({ maximumFractionDigits: 3 });
 
@@ -50,7 +41,13 @@ export const training: Builder = (
   if (!data) return blank(to, statusOf(feed));
   const queue = data.queueResult?.data ?? [];
   const sorted = sortQueueEntries(queue);
-  const active = selectActiveEntryFromSorted(sorted, now);
+  const label = skillLabeler(t, data.catalog);
+  const facts = queueFacts(
+    { key: 'queue', name: t('overview.widgets.training.chart.lanes.queue'), queue },
+    now,
+    label
+  );
+  const { active } = facts;
   const nameOf = (skillId: number) =>
     data.catalog.bySkillTypeID.get(skillId)?.name ?? `#${skillId}`;
   const base = {
@@ -99,8 +96,7 @@ export const training: Builder = (
       ]
     : [];
 
-  const finishOf = (entry: { finish_date?: string }) =>
-    entry.finish_date ? Date.parse(entry.finish_date) : null;
+  const finishOf = (entry: { finish_date?: string }) => parseInstant(entry.finish_date);
   const liveEntries = sorted.filter((entry) => {
     const finish = finishOf(entry);
     return finish === null || finish > now;
@@ -109,10 +105,7 @@ export const training: Builder = (
     const finish = finishOf(entry);
     return {
       key: `${entry.skill_id}:${entry.queue_position}`,
-      title: t('overview.widgets.training.skillLevel', {
-        name: nameOf(entry.skill_id),
-        level: entry.finished_level,
-      }),
+      title: label(entry),
       detail: t(
         entry === active ? 'overview.widgets.training.now' : 'overview.widgets.training.next'
       ),
@@ -137,7 +130,7 @@ export const training: Builder = (
     return {
       ...base,
       number: {
-        value: t('overview.widgets.training.idle'),
+        value: t('overview.widgets.training.notTraining'),
         tone: notTrainingAlert ? 'warning' : 'clear',
       },
       rows,
@@ -145,25 +138,17 @@ export const training: Builder = (
       summary: t('overview.board.notTraining'),
     };
   }
-  const finish = finishOf(active);
+  const finish = facts.activeFinish;
   const segments = queueSegments(sorted, now);
-  const skillLevel = (entry: SkillQueueEntry) =>
-    t('overview.widgets.training.skillLevel', {
-      name: nameOf(entry.skill_id),
-      level: entry.finished_level,
-    });
   return {
     ...base,
-    charts: queueCharts({ t, now, zone }, queueFacts('queue', '', queue, now, skillLevel)),
+    charts: queueCharts({ t, now, zone }, facts),
     chart:
       queueStack(
         t,
         segments.map(({ entry, seconds }) => ({
           key: `${entry.skill_id}:${entry.queue_position}`,
-          label: t('overview.widgets.training.skillLevel', {
-            name: nameOf(entry.skill_id),
-            level: entry.finished_level,
-          }),
+          label: label(entry),
           seconds,
         })),
         (seconds) => formatCountdown(seconds)
@@ -171,12 +156,7 @@ export const training: Builder = (
     table: trainingTable(t, sorted, now, nameOf, accelerator),
     number: {
       value: finish === null ? UNKNOWN : formatCountdown(Math.max(0, finish - now) / 1000),
-      secondary: {
-        text: t('overview.widgets.training.skillLevel', {
-          name: nameOf(active.skill_id),
-          level: active.finished_level,
-        }),
-      },
+      secondary: { text: label(active) },
       tone: 'clear',
     },
     rows,
@@ -187,104 +167,6 @@ export const training: Builder = (
       ...acceleratorDeadlines,
     ],
     summary: nameOf(active.skill_id),
-  };
-};
-
-const remaining = (facts: QueueFacts, now: number) =>
-  facts.queueEnd === null ? 0 : (facts.queueEnd - now) / 1000;
-
-function rosterChart(t: Translate, all: readonly QueueFacts[], now: number) {
-  return (
-    hbarsFromRows(
-      t,
-      all.map((facts) => ({
-        key: facts.key,
-        label: facts.name,
-        value: remaining(facts, now),
-        text:
-          facts.queueEnd === null
-            ? t('overview.widgets.training.across.notTraining')
-            : formatCountdown(remaining(facts, now)),
-        color: isTraining(facts) ? ('accent' as const) : ('warning' as const),
-      })),
-      t('overview.widgets.training.across.chartNote')
-    ) ?? undefined
-  );
-}
-
-export const trainingAcross: Builder = (feeds, { t, now, zone, notTrainingAlert }) => {
-  const feed = feeds.trainingAll;
-  const data = feed?.data ?? null;
-  const to = '/skills/plans';
-  if (!data) return blank(to, statusOf(feed));
-  const A = 'overview.widgets.training.across';
-  const nameOf = (skillId: number) =>
-    data.catalog.bySkillTypeID.get(skillId)?.name ?? `#${skillId}`;
-  const skillLevel = (entry: SkillQueueEntry) =>
-    t('overview.widgets.training.skillLevel', {
-      name: nameOf(entry.skill_id),
-      level: entry.finished_level,
-    });
-  const all = data.characters
-    .map((c) => queueFacts(String(c.characterId), c.name, c.queue, now, skillLevel))
-    .sort(byNotTrainingFirst);
-  const idle = all.filter((facts) => !isTraining(facts));
-  const countdown = (at: number | null) =>
-    at === null ? UNKNOWN : formatCountdown(Math.max(0, at - now) / 1000);
-  const skillOf = (facts: QueueFacts) =>
-    facts.active ? skillLevel(facts.active) : t(`${A}.notTraining`);
-  const shortest = all.find(isTraining);
-  return {
-    ...blank(
-      to,
-      statusOf(feed, {
-        needsPermission: data.characters.some((c) => c.needsReauth),
-        isEmpty: all.length === 0,
-      })
-    ),
-    fetchedAt: data.fetchedAt,
-    number: {
-      value: count(idle.length > 0 ? idle.length : all.length),
-      unit: t(idle.length > 0 ? `${A}.notTrainingUnit` : `${A}.trainingUnit`),
-      secondary: shortest
-        ? {
-            text: t(`${A}.shortest`, {
-              name: shortest.name,
-              duration: countdown(shortest.queueEnd),
-            }),
-          }
-        : undefined,
-      tone: idle.length > 0 && notTrainingAlert ? 'warning' : 'clear',
-    },
-    rows: all.map((facts) => ({
-      key: facts.key,
-      title: facts.name,
-      detail: skillOf(facts),
-      value: facts.queueEnd === null ? t(`${A}.notTraining`) : countdown(facts.queueEnd),
-      tone: isTraining(facts) ? 'clear' : notTrainingAlert ? 'warning' : 'clear',
-    })),
-    table: {
-      columns: [
-        { key: 'character', label: t(`${A}.col.character`), nameFloor: true },
-        { key: 'skill', label: t(`${A}.col.skill`), priority: 1 },
-        { key: 'endsIn', label: t(`${A}.col.endsIn`), align: 'end', priority: 2 },
-        { key: 'queueEnds', label: t(`${A}.col.queueEnds`), align: 'end', priority: 3 },
-      ],
-      rows: all.map((facts) => ({
-        key: facts.key,
-        cells: [
-          facts.name,
-          skillOf(facts),
-          countdown(facts.activeFinish),
-          countdown(facts.queueEnd),
-        ],
-        tone: isTraining(facts) ? 'clear' : notTrainingAlert ? 'warning' : 'clear',
-      })),
-    },
-    chart: rosterChart(t, all, now),
-    charts: rosterCharts({ t, now, zone }, all),
-    deadlines: [],
-    summary: t(`${A}.summary`, { count: all.length - idle.length, total: all.length }),
   };
 };
 

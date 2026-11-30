@@ -399,6 +399,49 @@ describe('training on All characters', () => {
     expect(view.table!.rows[3]!.cells[3]).toBe('1d 6h');
   });
 
+  it('keeps a Character needing a login out of the not-training count, without blocking the rest', () => {
+    const base = feeds();
+    const data = base.trainingAll!.data!;
+    const characters = [
+      ...data.characters,
+      { characterId: 5, name: 'Lapsed', queue: null, needsReauth: true },
+    ];
+    const view = buildView(
+      'training',
+      { trainingAll: ok({ ...data, characters }) as never },
+      allCtx()
+    );
+    expect(view.status.needsPermission).toBe(false);
+    expect(view.status.hasStaleData).toBe(true);
+    expect(view.number.value).toBe('2');
+    expect(view.number.notes).toEqual(['overview.widgets.training.across.reauth{"count":1}']);
+    expect(view.table!.rows.at(-1)!.cells.slice(0, 2)).toEqual(['Lapsed', 'overview.board.reauth']);
+    expect(view.charts?.S).toMatchObject({ centre: '2/4' });
+  });
+
+  it('counts a paused queue, with no finish dates, as not training', () => {
+    const base = feeds();
+    const data = base.trainingAll!.data!;
+    const paused = { skill_id: 3300, queue_position: 0, finished_level: 4 };
+    const view = buildView(
+      'training',
+      {
+        trainingAll: ok({
+          ...data,
+          characters: [{ characterId: 9, name: 'Paused', queue: [paused], needsReauth: false }],
+        }) as never,
+      },
+      allCtx()
+    );
+    expect(view.number.unit).toBe('overview.widgets.training.across.notTrainingUnit');
+    expect(view.table!.rows[0]!.cells[1]).toBe('overview.widgets.training.notTraining');
+  });
+
+  it('offers the soonest skill finish as the header deadline', () => {
+    const view = buildView('training', feeds(), allCtx());
+    expect(view.deadlines.map((d) => d.at)).toEqual([NOW + 3 * HOUR_MS]);
+  });
+
   it('counts every Character training when none is idle', () => {
     const base = feeds();
     const data = base.trainingAll!.data!;
@@ -423,7 +466,7 @@ describe('training on All characters', () => {
       ['Mira Halcyon', 1],
       ['Kestrel Vane', 2],
     ]);
-    expect(lanes.lanes[0]!.detail).toBe('overview.widgets.training.chart.lanes.notTraining');
+    expect(lanes.lanes[0]!.detail).toBe('overview.widgets.training.notTraining');
     expect(lanes.lanes[3]!.detail).toBe(
       'overview.widgets.training.chart.lanes.ends{"duration":"1d 6h"}'
     );
