@@ -47,7 +47,7 @@ describe('Treemap', () => {
     expect(queryByText('Tiny')).toBeNull();
   });
 
-  it('folds past eight items into one tile the caller names', () => {
+  it('draws every tile it is given, folding none of them', () => {
     const items = Array.from({ length: 11 }, (_, i) => ({
       key: `s${i}`,
       label: `Station ${i}`,
@@ -55,39 +55,27 @@ describe('Treemap', () => {
       text: String(100 - i),
       color: 'accent' as const,
     }));
-    const { container } = render(
-      <Chart model={{ ...STATIONS, items, more: 'Other (4)' }} size="F" />
-    );
-    expect(tiles(container).sort()).toEqual(['more', 's0', 's1', 's2', 's3', 's4', 's5', 's6']);
-    expect(container.textContent).toContain('Other (4)');
+    const { container } = render(<Chart model={{ ...STATIONS, items }} size="F" />);
+    expect(tiles(container)).toHaveLength(11);
   });
 
-  it('tints the biggest tile strongest and the rest weaker, with the fold kept neutral', () => {
-    const items = Array.from({ length: 9 }, (_, i) => ({
-      key: `s${i}`,
-      label: `S${i}`,
-      value: 100 - i,
-      text: '',
-      color: 'accent' as const,
-    }));
-    const { container } = render(<Chart model={{ ...STATIONS, items, more: 'Other' }} size="L" />);
+  it('tints the biggest tile strongest and the rest weaker, with a neutral rest tile faintest', () => {
+    const items = [
+      ...Array.from({ length: 7 }, (_, i) => ({
+        key: `s${i}`,
+        label: `S${i}`,
+        value: 100 - i,
+        text: '',
+        color: 'accent' as const,
+      })),
+      { key: 'other', label: 'Other (3)', value: 150, text: '', color: 'neutral' as const },
+    ];
+    const { container } = render(<Chart model={{ ...STATIONS, items }} size="L" />);
     const fill = (key: string) =>
       (container.querySelector(`[data-tile="${key}"] > div`) as HTMLElement).style.backgroundColor;
     expect(fill('s0')).toContain('45%');
     expect(fill('s6')).toContain('18%');
-    expect(fill('more')).toContain('var(--color-text-dim)');
-  });
-
-  it('keeps the top eight when no name for the rest is given', () => {
-    const items = Array.from({ length: 10 }, (_, i) => ({
-      key: `s${i}`,
-      label: `S${i}`,
-      value: 10 - i,
-      text: '',
-      color: 'accent' as const,
-    }));
-    const { container } = render(<Chart model={{ ...STATIONS, items }} size="M" />);
-    expect(tiles(container)).toHaveLength(8);
+    expect(fill('other')).toContain('var(--color-text-dim) 18%');
   });
 
   it('draws taller at Large than at Medium', () => {

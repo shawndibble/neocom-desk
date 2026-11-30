@@ -9,6 +9,7 @@ import type {
   RingChartModel,
   TimelineChartModel,
 } from '../charts/types';
+import { BULLET_ROWS } from '../charts/sizing';
 import type { WidgetSize } from '../kinds';
 import { laneMore, timelineFrame, windowDays, type FrameClock } from './timelineFrame';
 
@@ -97,7 +98,8 @@ function bullets({ t, now, colonies }: PlanetaryChartInput): BulletChartModel | 
   const running = colonies.filter((colony) => colony.kind === 'running');
   return {
     kind: 'bullet',
-    rows,
+    rows: rows.slice(0, BULLET_ROWS),
+    ...laneMore(t, rows.length - BULLET_ROWS),
     note: t(`${C}.bullet.note`),
     summary: t(`${C}.bullet.summary`, {
       count: rows.length,

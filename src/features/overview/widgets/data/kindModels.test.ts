@@ -209,7 +209,6 @@ describe('wallet charts per size', () => {
     const view = buildView('wallet', feeds(month), ctx({ range: 30 }));
     const large = view.charts?.L;
     if (large?.kind !== 'waterfall') throw new Error('waterfall');
-    expect(large.start).toBeUndefined();
     expect(large.end.value).toBe(344);
     expect(large.steps.map((s) => [s.key, s.delta])).toEqual([
       ['bounties', 400],
@@ -247,7 +246,7 @@ describe('wallet charts per size', () => {
     const full = view.charts?.F;
     if (full?.kind !== 'calendar') throw new Error('calendar');
     expect(full.days).toHaveLength(30);
-    expect(full.diverging).toBe(true);
+    expect(full.scale.kind).toBe('diverging');
     expect(full.days.at(-1)?.value).toBe(400);
     expect(full.days.at(-3)?.value).toBe(-150);
     expect(full.weekStartsOn).toBe(1);
@@ -572,6 +571,24 @@ describe('miningYield', () => {
     ]);
     expect(new Set(large.items.map((i) => i.color))).toEqual(new Set(['s3']));
     expect(view.charts?.F).toBe(large);
+  });
+
+  it('folds the ores past the eighth tile into one neutral tile named for the rest', () => {
+    const ores = Array.from({ length: 11 }, (_, i) => ({ typeId: i + 1, isk: 1100 - i * 100 }));
+    const view = buildView(
+      'miningYield',
+      { miningYield: data([row(91, '2026-10-11', 6600, ores)]) },
+      ctx({ range: 7 })
+    );
+    const large = view.charts?.L;
+    if (large?.kind !== 'treemap') throw new Error('treemap');
+    expect(large.items).toHaveLength(8);
+    expect(large.items.at(-1)).toMatchObject({
+      key: 'other',
+      label: 'overview.widgets.chart.otherSteps{"count":4}',
+      value: 400 + 300 + 200 + 100,
+      color: 'neutral',
+    });
   });
 
   it('names the top miner of each ore at Full only when more than one Character mined', () => {
@@ -1622,7 +1639,7 @@ describe('kills', () => {
       expect(card.rows).toHaveLength(7);
       expect(card.values.flat().reduce((a, b) => a + b, 0)).toBe(2);
       expect(card.values[6]![11]).toBe(1);
-      expect(card.downtimeHour).toBe(11);
+      expect(card.downtime?.hour).toBe(11);
       expect(card.values[3]![12]).toBe(1);
       expect(card.summary).toContain('"hour":"12:00"');
     });

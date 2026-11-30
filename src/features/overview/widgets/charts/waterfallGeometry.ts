@@ -1,7 +1,5 @@
-import type { WaterfallChartModel, WaterfallStep } from './types';
+import type { WaterfallChartModel } from './types';
 
-export const WATERFALL_MAX_STEPS = 8;
-export const OTHER_STEP_KEY = 'other';
 const MIN_BAR_PERCENT = 1.5;
 
 export type WaterfallBarKind = 'total' | 'up' | 'down';
@@ -22,26 +20,6 @@ export interface WaterfallGeometry {
   connectors: number[];
 }
 
-export function foldSteps(
-  steps: readonly WaterfallStep[],
-  otherLabel: string,
-  format: (delta: number) => string
-): readonly WaterfallStep[] {
-  if (steps.length <= WATERFALL_MAX_STEPS) return steps;
-  const kept = new Set(
-    steps
-      .map((s, i) => ({ i, size: Math.abs(s.delta) }))
-      .sort((a, b) => b.size - a.size || a.i - b.i)
-      .slice(0, WATERFALL_MAX_STEPS - 1)
-      .map((s) => s.i)
-  );
-  const rest = steps.filter((_, i) => !kept.has(i)).reduce((sum, s) => sum + s.delta, 0);
-  return [
-    ...steps.filter((_, i) => kept.has(i)),
-    { key: OTHER_STEP_KEY, label: otherLabel, delta: rest, text: format(rest) },
-  ];
-}
-
 interface Span {
   key: string;
   label: string;
@@ -51,22 +29,11 @@ interface Span {
   to: number;
 }
 
-function spansOf(model: WaterfallChartModel, steps: readonly WaterfallStep[]) {
-  let running = model.start?.value ?? 0;
-  const spans: Span[] = model.start
-    ? [
-        {
-          key: 'start',
-          label: model.start.label,
-          text: model.start.text,
-          kind: 'total',
-          from: 0,
-          to: running,
-        },
-      ]
-    : [];
-  const levels = model.start ? [running] : [];
-  for (const step of steps) {
+function spansOf(model: WaterfallChartModel) {
+  let running = 0;
+  const spans: Span[] = [];
+  const levels: number[] = [];
+  for (const step of model.steps) {
     const from = running;
     running += step.delta;
     spans.push({
@@ -90,11 +57,8 @@ function spansOf(model: WaterfallChartModel, steps: readonly WaterfallStep[]) {
   return { spans, levels };
 }
 
-export function waterfallGeometry(
-  model: WaterfallChartModel,
-  steps: readonly WaterfallStep[] = model.steps
-): WaterfallGeometry {
-  const { spans, levels } = spansOf(model, steps);
+export function waterfallGeometry(model: WaterfallChartModel): WaterfallGeometry {
+  const { spans, levels } = spansOf(model);
   const values = spans.flatMap((s) => [s.from, s.to]);
   const lo = Math.min(0, ...values);
   const hi = Math.max(0, ...values);

@@ -1,10 +1,8 @@
 import { securityBand } from '@/engine/securityStatus';
+import { chartLabelWidthPx } from '@/lib/chartLabelFit';
+import { scalePx } from '@/lib/fontScale';
 import type { RouteLabels, RouteSystem } from './types';
 
-const NARROW_CHAR_PX = 6.2;
-const WIDE_CHAR_PX = 7.6;
-const WIDE_CHAR = /[A-Z0-9-]/;
-const LABEL_PAD_PX = 4;
 const LABEL_GAP_PX = 6;
 const WIDE_PITCH_PX = 8;
 const MIN_PIP_PX = 2;
@@ -38,10 +36,6 @@ export function pipLayout(count: number, widthPx: number): PipLayout {
 
 export const pipCenterPx = (index: number, layout: PipLayout): number =>
   index * layout.pitchPx + (layout.pitchPx - layout.gapPx) / 2;
-
-export const labelWidthPx = (name: string): number =>
-  [...name].reduce((sum, char) => sum + (WIDE_CHAR.test(char) ? WIDE_CHAR_PX : NARROW_CHAR_PX), 0) +
-  LABEL_PAD_PX;
 
 export function killFractions(systems: readonly RouteSystem[]): number[] {
   const max = Math.max(0, ...systems.map((system) => system.kills ?? 0));
@@ -94,9 +88,9 @@ function placeGreedy(
 
 function acrossBox(systems: readonly RouteSystem[], widthPx: number, layout: PipLayout) {
   const last = systems.length - 1;
-  const endCap = last > 0 ? widthPx / 2 - LABEL_GAP_PX / 2 : widthPx;
+  const endCap = last > 0 ? widthPx / 2 - scalePx(LABEL_GAP_PX) / 2 : widthPx;
   return (index: number): PlacedLabel => {
-    const natural = labelWidthPx(systems[index]?.name ?? '');
+    const natural = chartLabelWidthPx(systems[index]?.name ?? '');
     if (index === 0) return { index, leftPx: 0, widthPx: Math.min(natural, endCap) };
     if (index === last) {
       const width = Math.min(natural, endCap);
@@ -112,14 +106,11 @@ function acrossBox(systems: readonly RouteSystem[], widthPx: number, layout: Pip
 }
 
 function uprightBox(widthPx: number, layout: PipLayout) {
+  const footprint = scalePx(UPRIGHT_FOOTPRINT_PX);
   return (index: number): PlacedLabel => ({
     index,
-    leftPx: clampLeft(
-      pipCenterPx(index, layout) - UPRIGHT_FOOTPRINT_PX / 2,
-      UPRIGHT_FOOTPRINT_PX,
-      widthPx
-    ),
-    widthPx: UPRIGHT_FOOTPRINT_PX,
+    leftPx: clampLeft(pipCenterPx(index, layout) - footprint / 2, footprint, widthPx),
+    widthPx: footprint,
   });
 }
 
@@ -131,12 +122,12 @@ export function routeLabels(
   if (systems.length === 0 || widthPx <= 0) return { orientation: 'across', labels: [] };
   const layout = pipLayout(systems.length, widthPx);
   const order = labelOrder(systems, mode);
-  const across = placeGreedy(order, acrossBox(systems, widthPx, layout), LABEL_GAP_PX);
+  const across = placeGreedy(order, acrossBox(systems, widthPx, layout), scalePx(LABEL_GAP_PX));
   if (mode !== 'all' || across.length === order.length) {
     return { orientation: 'across', labels: across };
   }
   return {
     orientation: 'upright',
-    labels: placeGreedy(order, uprightBox(widthPx, layout), UPRIGHT_GAP_PX),
+    labels: placeGreedy(order, uprightBox(widthPx, layout), scalePx(UPRIGHT_GAP_PX)),
   };
 }

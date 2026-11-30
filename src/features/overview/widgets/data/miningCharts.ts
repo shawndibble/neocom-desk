@@ -1,13 +1,15 @@
 import { formatIskCompact } from '@/lib/isk';
 import type { Translate } from '@/lib/translate';
-import type { AreaChartModel, ChartModel, TreemapChartModel } from '../charts/types';
+import { TREEMAP_TILES } from '../charts/sizing';
+import type { AreaChartModel, ChartModel, TreemapChartModel, TreemapTile } from '../charts/types';
 import type { WidgetSize } from '../kinds';
+import { foldTail } from './builderKit';
 import { hbarsFromRows } from './chartBuilders';
 import { dayTitle } from './chartTips';
 
 const C = 'overview.widgets.chart';
 const M = 'overview.widgets.miningYield.chart';
-const TREEMAP_TILES = 8;
+const OTHER_TILE = 'other';
 
 export interface OreValue {
   key: string;
@@ -59,19 +61,27 @@ function oreBars({ t, ores }: MiningChartInput) {
 }
 
 function oreTreemap({ t, ores }: MiningChartInput): TreemapChartModel | null {
-  const priced = ores.filter((ore) => ore.isk > 0);
+  const priced = ores.filter((ore) => ore.isk > 0).sort((a, b) => b.isk - a.isk);
   if (priced.length === 0) return null;
-  const folded = priced.length - (TREEMAP_TILES - 1);
+  const tiles = priced.map((ore): TreemapTile => ({
+    key: ore.key,
+    label: ore.name,
+    value: ore.isk,
+    text: formatIskCompact(ore.isk),
+    color: 's3',
+  }));
   return {
     kind: 'treemap',
-    items: priced.map((ore) => ({
-      key: ore.key,
-      label: ore.name,
-      value: ore.isk,
-      text: formatIskCompact(ore.isk),
-      color: 's3',
-    })),
-    ...(priced.length > TREEMAP_TILES ? { more: t(`${C}.otherSteps`, { count: folded }) } : {}),
+    items: foldTail(tiles, TREEMAP_TILES, (rest) => {
+      const value = rest.reduce((sum, tile) => sum + tile.value, 0);
+      return {
+        key: OTHER_TILE,
+        label: t(`${C}.otherSteps`, { count: rest.length }),
+        value,
+        text: formatIskCompact(value),
+        color: 'neutral',
+      };
+    }),
     note: t(`${M}.byOreValue`),
     summary: t(`${M}.treemapSummary`, {
       ores: priced.map((ore) => `${ore.name} ${formatIskCompact(ore.isk)}`).join(', '),

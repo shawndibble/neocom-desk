@@ -28,9 +28,9 @@ function Track({ row, tall }: { row: BulletRow; tall?: boolean }) {
   );
 }
 
-export function Bullet({ model, maxRows }: { model: BulletChartModel; maxRows: number }) {
-  const rows = model.rows.slice(0, maxRows);
-  if (rows.length === 1) {
+export function Bullet({ model }: { model: BulletChartModel }) {
+  const { rows } = model;
+  if (rows.length === 1 && !model.more) {
     const [row] = rows;
     return (
       <div aria-hidden="true" data-layout="single" className="grid gap-1.5 text-xs">
@@ -55,6 +55,11 @@ export function Bullet({ model, maxRows }: { model: BulletChartModel; maxRows: n
           <span className="min-w-[2.5rem] text-end tabular-nums">{row.text}</span>
         </div>
       ))}
+      {model.more && (
+        <span data-part="more" className="col-span-3 truncate text-[0.6875rem] text-text-dim">
+          {model.more}
+        </span>
+      )}
     </div>
   );
 }

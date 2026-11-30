@@ -1,37 +1,16 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { securityStatusColor } from '@/engine/securityStatus';
+import { chartLabelWidthPx } from '@/lib/chartLabelFit';
 import { cx } from '@/lib/cx';
-import {
-  killFractions,
-  labelWidthPx,
-  pipLayout,
-  routeLabels,
-  type PipLayout,
-} from './routeGeometry';
+import { scalePx } from '@/lib/fontScale';
+import { useElementWidth } from '@/lib/useElementWidth';
+import { killFractions, pipLayout, routeLabels, type PipLayout } from './routeGeometry';
 import type { RouteChartModel, RouteSystem } from './types';
 
 const FALLBACK_WIDTH_PX = 300;
 const UPRIGHT_MAX_PX = 112;
 const KILL_BAR_MAX_REM = 0.375;
 const MIN_KILL_PERCENT = 8;
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    setWidth(el.getBoundingClientRect().width);
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver((entries) => {
-      const next = entries[0]?.contentRect.width;
-      if (next !== undefined) setWidth(next);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width] as const;
-}
 
 const slot = (index: number, count: number, layout: PipLayout): CSSProperties => ({
   left: `${(index / count) * 100}%`,
@@ -48,13 +27,13 @@ function Labels({ model, widthPx }: { model: RouteChartModel; widthPx: number })
   if (orientation === 'upright') {
     const tallest = Math.max(
       0,
-      ...labels.map((label) => labelWidthPx(model.systems[label.index]?.name ?? ''))
+      ...labels.map((label) => chartLabelWidthPx(model.systems[label.index]?.name ?? ''))
     );
     return (
       <div
         data-orientation="upright"
         className="relative"
-        style={{ height: `${Math.min(UPRIGHT_MAX_PX, tallest) / 16}rem` }}
+        style={{ height: Math.min(scalePx(UPRIGHT_MAX_PX), tallest) }}
       >
         {labels.map((label) => {
           const system = model.systems[label.index];
@@ -66,7 +45,7 @@ function Labels({ model, widthPx }: { model: RouteChartModel; widthPx: number })
                 'absolute top-0 max-h-full truncate text-center leading-[0.875rem] [writing-mode:vertical-rl] rotate-180',
                 system?.flag ? 'text-warning' : 'text-text-dim'
               )}
-              style={{ left: percent(label.leftPx), width: `${label.widthPx}px` }}
+              style={{ left: percent(label.leftPx), width: percent(label.widthPx) }}
             >
               {system?.name}
             </span>
@@ -88,7 +67,7 @@ function Labels({ model, widthPx }: { model: RouteChartModel; widthPx: number })
               label.index === 0 ? 'text-left' : label.index === last ? 'text-right' : 'text-center',
               system?.flag ? 'text-warning' : 'text-text-dim'
             )}
-            style={{ left: percent(label.leftPx), width: `${label.widthPx}px` }}
+            style={{ left: percent(label.leftPx), width: percent(label.widthPx) }}
           >
             {system?.name}
           </span>
@@ -99,7 +78,7 @@ function Labels({ model, widthPx }: { model: RouteChartModel; widthPx: number })
 }
 
 export function RouteChart({ model }: { model: RouteChartModel }) {
-  const [ref, measured] = useWidth();
+  const [ref, measured] = useElementWidth();
   const widthPx = measured > 0 ? measured : FALLBACK_WIDTH_PX;
   const count = model.systems.length;
   const layout = pipLayout(count, widthPx);

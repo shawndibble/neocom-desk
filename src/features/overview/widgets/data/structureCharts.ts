@@ -4,6 +4,7 @@ import { structureStateLabel } from '@/features/corp/boardSources';
 import { structureWhen } from '@/features/corp/structures/structureRows';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import type { BulletChartModel, BulletRow, ChartModel, TimelineChartModel } from '../charts/types';
+import { BULLET_ROWS } from '../charts/sizing';
 import type { WidgetSize } from '../kinds';
 import { laneMore, timelineFrame, windowDays, type FrameClock } from './timelineFrame';
 
@@ -53,7 +54,8 @@ function fuelBullets(
   const lowest = bullets[0]!;
   return {
     kind: 'bullet',
-    rows: bullets,
+    rows: bullets.slice(0, BULLET_ROWS),
+    ...laneMore(t, bullets.length - BULLET_ROWS),
     note: t(`${C}.bullet.note`, { max: FUEL_MAX_DAYS, target: FUEL_TARGET_DAYS }),
     summary:
       only === 'lowest'

@@ -16,9 +16,9 @@ const gridStyle = {
 const dotSize = (size: number) => `max(0.1875rem, calc(var(--cell) * ${size * DOT_FILL}))`;
 
 export function Punchcard({ model }: { model: PunchcardChartModel }) {
-  const max = punchcardMax(model.values, model.max);
+  const max = punchcardMax(model.values);
   const color = toneColor(model.color);
-  const downtime = (hour: number) => hour === model.downtimeHour;
+  const downtime = (hour: number) => hour === model.downtime?.hour;
   return (
     <div aria-hidden="true" className="@container text-[0.6875rem] text-text-dim">
       <div className="grid" style={gridStyle}>
@@ -69,10 +69,10 @@ export function Punchcard({ model }: { model: PunchcardChartModel }) {
           </span>
         ))}
       </div>
-      {model.downtimeHour !== undefined && model.downtimeLabel && (
+      {model.downtime && (
         <span className="mt-0.5 flex items-center justify-end gap-1">
           <i className="block h-2 w-3 bg-line-bright/20" />
-          {model.downtimeLabel}
+          {model.downtime.label}
         </span>
       )}
     </div>

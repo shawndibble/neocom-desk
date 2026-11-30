@@ -17,7 +17,7 @@ const model = (over: Partial<CalendarHeatmapChartModel> = {}): CalendarHeatmapCh
     { row: 2, label: 'Wed' },
   ],
   monthLabels: [{ col: 0, label: 'Nov' }],
-  diverging: true,
+  scale: { kind: 'diverging', gain: 'Gain', loss: 'Loss' },
   legend: { less: 'Less', more: 'More' },
   summary: 'Net positive on 3 of 4 days.',
   ...over,
@@ -43,9 +43,32 @@ describe('CalendarHeatmap', () => {
 
   it('uses one tone and no sign when not diverging', () => {
     const { container } = render(
-      <Chart model={model({ diverging: false, color: 'accent' })} size="L" />
+      <Chart model={model({ scale: { kind: 'single', color: 'accent' } })} size="L" />
     );
     expect(container.querySelectorAll('[data-sign]')).toHaveLength(0);
+  });
+
+  it('marks a loss day with a diagonal stroke, so it differs from a gain by more than hue', () => {
+    const { container } = render(<Chart model={model()} size="L" />);
+    const [gain, loss] = cells(container) as HTMLElement[];
+    expect(loss!.style.backgroundImage).toContain('linear-gradient');
+    expect(gain!.style.backgroundImage).toBe('');
+  });
+
+  it('names both gain and loss in the legend, the loss swatch carrying the same stroke', () => {
+    const { container, getByText } = render(<Chart model={model()} size="L" />);
+    expect(getByText('Gain')).toBeTruthy();
+    expect(getByText('Loss')).toBeTruthy();
+    const swatch = container.querySelector<HTMLElement>('[data-swatch="loss"]');
+    expect(swatch?.style.backgroundImage).toContain('linear-gradient');
+  });
+
+  it('has no gain or loss legend and no stroke on a single-tone calendar', () => {
+    const { container, queryByText } = render(
+      <Chart model={model({ scale: { kind: 'single', color: 'accent' } })} size="L" />
+    );
+    expect(queryByText('Loss')).toBeNull();
+    expect(container.querySelector('[data-swatch="loss"]')).toBeNull();
   });
 
   it('draws a missing day as an empty outline', () => {
