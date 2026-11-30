@@ -25,6 +25,8 @@ import {
   priceAlertsSummary,
   stockBoardSummary,
 } from '../../data/boardSummary';
+import { miningTaxCharts } from './miningTaxCharts';
+import { stockCharts } from './stockCharts';
 import type { MailBoardData, MiningTaxBoardData, PriceAlertsBoardData } from '../../data/boardData';
 import {
   blank,
@@ -509,6 +511,7 @@ const miningTax: Builder = (feeds, { t, activeCharacterId }) => {
     },
     rows: [],
     table: data.payees ? miningTaxTable(t, data.payees, data.unassignedCount) : undefined,
+    charts: data.payees ? miningTaxCharts(t, data.payees) : undefined,
     summary: miningTaxSummary(t, data),
   };
 };
@@ -548,6 +551,7 @@ const stock: Builder = (feeds, { t }) => {
     table: stockTable(t, board.markets),
     summary: stockBoardSummary(t, board),
     chart: stockChart(t, board.markets) ?? undefined,
+    ...stockCharts(t, board.markets),
   };
 };
 

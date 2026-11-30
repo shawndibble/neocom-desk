@@ -423,6 +423,35 @@ describe('stock', () => {
     expect(view.table?.rows[0]!.cells[0]).toBe('Jita IV');
     expect(view.table?.rows[0]!.to).toBe('/market/stock/a');
     expect(view.chart?.kind).toBe('stackRows');
+    expect(view.charts).toBeUndefined();
+  });
+
+  it('draws a bullet per Stock Target once the board carries its items', () => {
+    const summary = { out: 1, low: 0, ok: 0, over: 0, readyToList: 0, costToFill: 0 };
+    const items = [
+      {
+        typeId: 1,
+        name: 'Drake',
+        target: 10,
+        listed: 0,
+        fromHangar: 0,
+        fromJobs: 0,
+        toSource: 10,
+        status: 'out' as const,
+      },
+    ];
+    const feeds: Feeds = {
+      stock: ok({
+        board: {
+          markets: [{ listId: 'a', name: 'Efa', summary: summary as never, items }],
+          totals: { out: 1, low: 0 },
+          counted: true,
+        },
+      }),
+    };
+    const view = buildView('stock', feeds, ctx());
+    expect(view.charts?.S?.kind).toBe('bullet');
+    expect(view.chartTables?.F?.rows[0]!.cells[0]).toBe('Drake');
   });
 });
 
@@ -1103,7 +1132,10 @@ describe('the Number view says one new thing', () => {
     expect(withPayees.rows).toEqual([]);
     expect(withPayees.table?.rows[0]!.cells[0]).toBe('Corp Tax');
     expect(withPayees.table?.footer).toContain('"count":2');
-    expect(buildView('miningTax', { mining: ok(data) as never }, ctx()).table).toBeUndefined();
+    expect(withPayees.charts?.M?.kind).toBe('bullet');
+    const old = buildView('miningTax', { mining: ok(data) as never }, ctx());
+    expect(old.table).toBeUndefined();
+    expect(old.charts).toBeUndefined();
   });
 
   describe('mining tax with a Character whose ledger cannot be read', () => {

@@ -286,3 +286,60 @@ describe('toStructureSources', () => {
     expect(unknown?.tower).toEqual({ blocks: 4000, perDay: null });
   });
 });
+
+describe('corpStarbases charts', () => {
+  const blocksFor = (days: number) => ({ fuelBlocks: 40 * 24 * days, strontium: 400 });
+  const charted = (starbases: CorpStarbaseRow[]) => build(ok(feedOf(starbases))).charts;
+
+  it('draws no chart for a corporation with no towers', () => {
+    expect(charted([])).toBeUndefined();
+  });
+
+  it('S is the lowest-fuel tower against 30 days, with the 7-day tick', () => {
+    const s = charted([
+      tower({ starbaseId: 1, bay: blocksFor(20) }),
+      tower({ starbaseId: 2, systemId: 200, bay: blocksFor(3) }),
+    ])?.S;
+    if (s?.kind !== 'bullet') throw new Error('bullet');
+    expect(s.rows).toEqual([
+      expect.objectContaining({
+        label: 'Jita · Caldari Control Tower',
+        max: 30,
+        target: 7,
+        color: 'warning',
+      }),
+    ]);
+    expect(s.summary).toContain('overview.widgets.chart.starbases.bullet.lowest');
+  });
+
+  it('M and L are a fuel bullet per tower; one tower stays one bullet', () => {
+    const one = charted([tower({ bay: blocksFor(12) })]);
+    if (one?.M?.kind !== 'bullet') throw new Error('bullet');
+    expect(one.M.rows).toHaveLength(1);
+    expect(one.M.rows[0]!.color).toBe('neutral');
+    expect(one.L).toBe(one.M);
+    expect(one.F).toBe(one.M);
+  });
+
+  it('Full is a timeline of reinforcement and fuel-out clocks when one falls in 7 days', () => {
+    const full = charted([
+      tower({
+        starbaseId: 1,
+        bay: blocksFor(20),
+        state: 'reinforced',
+        reinforcedUntilMs: NOW + 9 * HOUR_MS,
+      }),
+      tower({ starbaseId: 2, systemId: 200, bay: blocksFor(3) }),
+    ])?.F;
+    if (full?.kind !== 'timeline') throw new Error('timeline');
+    expect(full.lanes.map((lane) => [lane.label, lane.color])).toEqual([
+      ['Efa · Caldari Control Tower', 'structureTimer'],
+      ['Jita · Caldari Control Tower', 'structureFuel'],
+    ]);
+    expect(full.summary).toContain('overview.widgets.chart.starbases.timeline.summary');
+  });
+
+  it('a tower whose bay could not be read draws no bullet', () => {
+    expect(charted([tower({ bay: null })])).toBeUndefined();
+  });
+});

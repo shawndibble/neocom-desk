@@ -218,7 +218,7 @@ const SPECS = {
   },
   miningTax: {
     category: 'industry',
-    views: NT,
+    views: NCT,
     view: 'number',
     size: 'S',
     endpoints: ['getCharacterMining'],
@@ -392,7 +392,7 @@ const SPECS = {
   corpStarbases: {
     corp: 'corpStructures',
     capabilities: ['canReadStarbases'],
-    views: NT,
+    views: NCT,
     view: 'table',
     size: 'M',
     endpoints: ['getCorporationStarbases', 'getCorporationStarbase'],

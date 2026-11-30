@@ -9,7 +9,8 @@ import type { WidgetSize } from '../kinds';
 import { joinNotes, sizeLadder } from './builderKit';
 import { entityLanes, type EntityLane, type FrameClock } from './timelineFrame';
 
-const C = 'overview.widgets.chart.structures';
+const STRUCTURES = 'overview.widgets.chart.structures';
+export const STARBASES = 'overview.widgets.chart.starbases';
 const FUEL_MAX_DAYS = 30;
 const FUEL_TARGET_DAYS = 7;
 const MAX_LANE_ROWS = 2;
@@ -43,6 +44,7 @@ function fuelRow(t: FrameClock['t'], row: StructureChartRow): BulletRow | undefi
 
 function fuelBullets(
   t: FrameClock['t'],
+  copy: string,
   rows: readonly StructureChartRow[],
   only?: 'lowest'
 ): BulletChartModel | undefined {
@@ -56,13 +58,13 @@ function fuelBullets(
     kind: 'bullet',
     rows: bullets,
     note: joinNotes(
-      t(`${C}.bullet.note`, { max: FUEL_MAX_DAYS, target: FUEL_TARGET_DAYS }),
-      cut && t(`${C}.bullet.moreInTable`, { shown: bullets.length, count: all.length })
+      t(`${copy}.bullet.note`, { max: FUEL_MAX_DAYS, target: FUEL_TARGET_DAYS }),
+      cut && t(`${copy}.bullet.moreInTable`, { shown: bullets.length, count: all.length })
     ),
     summary:
       only === 'lowest'
-        ? t(`${C}.bullet.lowest`, { name: lowest.label, when: lowest.text })
-        : t(`${C}.bullet.summary`, {
+        ? t(`${copy}.bullet.lowest`, { name: lowest.label, when: lowest.text })
+        : t(`${copy}.bullet.summary`, {
             count: all.length,
             low,
             target: FUEL_TARGET_DAYS,
@@ -111,6 +113,7 @@ function structureLane(
 
 function timersTimeline(
   input: StructureChartInput,
+  copy: string,
   window: TimeWindow
 ): TimelineChartModel | undefined {
   const { t, rows } = input;
@@ -123,10 +126,10 @@ function timersTimeline(
     maxLanes: MAX_LANES,
     maxRows: MAX_LANE_ROWS,
     color: 'structureFuel',
-    note: t(`${C}.timeline.note`),
-    moreLanes: (count) => t(`${C}.timeline.moreLanes`, { count }),
+    note: t(`${copy}.timeline.note`),
+    moreLanes: (count) => t(`${copy}.timeline.moreLanes`, { count }),
     summary: ({ ahead, shown, days }) =>
-      t(`${C}.timeline.summary`, {
+      t(`${copy}.timeline.summary`, {
         count: ahead,
         days,
         structures: shown,
@@ -136,12 +139,13 @@ function timersTimeline(
 }
 
 export function structureCharts(
-  input: StructureChartInput
+  input: StructureChartInput,
+  copy = STRUCTURES
 ): Partial<Record<WidgetSize, ChartModel>> | undefined {
   const { t, now, rows } = input;
-  const every = fuelBullets(t, rows);
-  const lowest = fuelBullets(t, rows, 'lowest');
-  const timeline = timersTimeline(input, {
+  const every = fuelBullets(t, copy, rows);
+  const lowest = fuelBullets(t, copy, rows, 'lowest');
+  const timeline = timersTimeline(input, copy, {
     fromMs: now - 6 * HOUR_MS,
     toMs: now + 7 * DAY_MS,
   });

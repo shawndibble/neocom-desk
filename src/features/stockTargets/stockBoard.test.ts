@@ -58,6 +58,26 @@ describe('loadStockBoard', () => {
     expect(stockBoardSeverity(board)).toBe('warning');
   });
 
+  it('keeps each Stock Target with its name, listed count and Shortfall split', async () => {
+    seed([{ id: 'a', name: 'Efa' }]);
+    vi.mocked(loadStockAlertEntries).mockResolvedValue([
+      entry({ listed: 10, inHangar: 4, inJobs: 6 }),
+    ]);
+    const board = await loadStockBoard();
+    expect(board?.markets[0].items).toEqual([
+      {
+        typeId: 1,
+        name: 'Catalyst',
+        target: 40,
+        listed: 10,
+        fromHangar: 4,
+        fromJobs: 6,
+        toSource: 20,
+        status: 'low',
+      },
+    ]);
+  });
+
   it('is clear when every market is stocked', async () => {
     seed([{ id: 'a', name: 'Efa' }]);
     vi.mocked(loadStockAlertEntries).mockResolvedValue([entry({ listed: 40 })]);

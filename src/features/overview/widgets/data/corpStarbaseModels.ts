@@ -1,4 +1,5 @@
-import { fuelExpiresMs } from './towerSources';
+import { fuelExpiresMs, towerChartRows } from './towerSources';
+import { STARBASES, structureCharts } from './structureCharts';
 import { worstSeverity, type DeadlineSeverity } from '@/engine/character/severity';
 import { STARBASE_FUEL_WARNING_HOURS } from '@/engine/corp/starbases';
 import { formatCountdown } from '@/lib/duration';
@@ -45,7 +46,7 @@ function fuelTone(remainingMs: number | null): DeadlineSeverity {
   return remainingMs < STARBASE_FUEL_WARNING_HOURS * HOUR_MS ? 'warning' : 'clear';
 }
 
-export const corpStarbases: Builder = (feeds, { t, now, scopeAll }) => {
+export const corpStarbases: Builder = (feeds, { t, now, zone, scopeAll }) => {
   const feed = scopeAll ? feeds.corpStarbasesAll : feeds.corpStarbases;
   const data = feed?.data ?? null;
   if (!data) return blank(null, statusOf(feed));
@@ -182,6 +183,7 @@ export const corpStarbases: Builder = (feeds, { t, now, scopeAll }) => {
         })),
       },
       summary: t(`${W}.summary`, { count: towers.length, low: lowFuel }),
+      charts: structureCharts({ t, now, zone, rows: towerChartRows(data, now) }, STARBASES),
     },
     data,
     t
