@@ -68,8 +68,14 @@ function useModel(kind: 'wallet' | 'mining'): CalendarHeatmapChartModel {
     weekStartsOn: WEEK_STARTS_ON,
     weekdayLabels,
     monthLabels: monthLabels(days),
-    diverging: kind === 'wallet',
-    color: kind === 'mining' ? 's3' : undefined,
+    scale:
+      kind === 'wallet'
+        ? {
+            kind: 'diverging',
+            gain: t('overview.widgets.chart.calendar.gain'),
+            loss: t('overview.widgets.chart.calendar.loss'),
+          }
+        : { kind: 'single', color: 's3' },
     legend: {
       less: t('overview.widgets.chart.calendar.less'),
       more: t('overview.widgets.chart.calendar.more'),

@@ -23,17 +23,32 @@ const gridStyle = (weeks: number) =>
     '--cell': `min(${MAX_CELL_REM}rem, calc((100cqw - ${LABEL_REM}rem - ${weeks * GAP_REM}rem) / ${weeks}))`,
   }) as CSSProperties;
 
-const DIVERGING_SWATCH = `linear-gradient(135deg, ${CHART_COLOR.iskPos} 50%, ${CHART_COLOR.iskNeg} 50%)`;
+const LOSS_MARK =
+  'linear-gradient(to top right, transparent calc(50% - 0.75px), var(--color-panel) calc(50% - 0.75px) calc(50% + 0.75px), transparent calc(50% + 0.75px))';
+
+const tint = (color: string, step: number) =>
+  `color-mix(in oklab, ${color} ${STEP_OPACITY[step]! * 100}%, transparent)`;
+
+function Swatch({ color, step = 4, loss }: { color: string; step?: number; loss?: boolean }) {
+  return (
+    <i
+      data-swatch={loss ? 'loss' : undefined}
+      className="block size-2.5 rounded-[0.125rem]"
+      style={{ backgroundColor: tint(color, step), backgroundImage: loss ? LOSS_MARK : undefined }}
+    />
+  );
+}
 
 export function CalendarHeatmap({ model }: { model: CalendarHeatmapChartModel }) {
   const { cells, weeks } = calendarLayout(model.days, model.weekStartsOn);
+  const diverging = model.scale.kind === 'diverging';
   const scale = calendarScale(
     model.days.map((day) => day.value),
-    model.diverging
+    diverging
   );
-  const tone = toneColor(model.color ?? 'accent');
+  const tone = model.scale.kind === 'single' ? toneColor(model.scale.color) : CHART_COLOR.neutral;
   const fill = (value: number) => {
-    if (!model.diverging) return tone;
+    if (!diverging) return tone;
     return value < 0 ? CHART_COLOR.iskNeg : CHART_COLOR.iskPos;
   };
   return (
@@ -70,36 +85,46 @@ export function CalendarHeatmap({ model }: { model: CalendarHeatmapChartModel })
             );
           }
           const step = calendarStep(cell.value, scaleFor(cell.value, scale));
+          const loss = diverging && cell.value < 0;
           return (
             <i
               key={cell.key}
               data-step={step}
-              data-sign={model.diverging && cell.value < 0 ? 'neg' : undefined}
+              data-sign={loss ? 'neg' : undefined}
               className={
                 step === 0 ? 'block rounded-[0.125rem] bg-line' : 'block rounded-[0.125rem]'
               }
               style={
                 step === 0
                   ? place
-                  : { ...place, backgroundColor: fill(cell.value), opacity: STEP_OPACITY[step] }
+                  : {
+                      ...place,
+                      backgroundColor: tint(fill(cell.value), step),
+                      backgroundImage: loss ? LOSS_MARK : undefined,
+                    }
               }
             />
           );
         })}
       </div>
-      <span className="mt-1 flex items-center gap-1">
+      <span className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5">
         <span>{model.legend.less}</span>
         {LEGEND_STEPS.map((step) => (
-          <i
-            key={step}
-            className="block size-2.5 rounded-[0.125rem]"
-            style={{
-              background: model.diverging ? DIVERGING_SWATCH : tone,
-              opacity: STEP_OPACITY[step],
-            }}
-          />
+          <Swatch key={step} color={tone} step={step} />
         ))}
         <span>{model.legend.more}</span>
+        {model.scale.kind === 'diverging' && (
+          <>
+            <span className="ml-2 flex items-center gap-1">
+              <Swatch color={CHART_COLOR.iskPos} />
+              {model.scale.gain}
+            </span>
+            <span className="ml-1 flex items-center gap-1">
+              <Swatch color={CHART_COLOR.iskNeg} loss />
+              {model.scale.loss}
+            </span>
+          </>
+        )}
       </span>
     </div>
   );

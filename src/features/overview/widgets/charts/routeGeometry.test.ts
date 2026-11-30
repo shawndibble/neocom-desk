@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   killFractions,
-  labelWidthPx,
   pipCenterPx,
   pipLayout,
   routeLabels,
@@ -152,10 +151,5 @@ describe('routeLabels', () => {
 
   it('names a one-system route once', () => {
     expect(routeLabels([sys('Jita', 0.9)], 'ends', 200).labels).toHaveLength(1);
-  });
-
-  it('estimates wider labels for longer names and for capitals and digits', () => {
-    expect(labelWidthPx('Kassigainen')).toBeGreaterThan(labelWidthPx('Jita'));
-    expect(labelWidthPx('Y-MPWL')).toBeGreaterThan(labelWidthPx('Yamaha'));
   });
 });

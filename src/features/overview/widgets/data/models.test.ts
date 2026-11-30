@@ -322,6 +322,15 @@ describe('structures charts per size', () => {
     expect(full.axis.to - NOW).toBe(7 * 24 * HOUR_MS);
   });
 
+  it('draws at most six fuel bullets and says how many more there are', () => {
+    const many = Array.from({ length: 9 }, (_, i) => structure(i + 1, `Efa - Hub ${i}`, i + 1));
+    const medium = charts(many).M;
+    if (medium?.kind !== 'bullet') throw new Error('bullet');
+    expect(medium.rows).toHaveLength(6);
+    expect(medium.more).toBe('overview.widgets.chart.timeline.more{"count":3}');
+    expect(charts(three).M).not.toHaveProperty('more');
+  });
+
   it('keeps the bullets at Full when nothing falls in the next 7 days', () => {
     const full = charts([structure(1, 'Efa - Sotiyo', 20)]).F;
     expect(full?.kind).toBe('bullet');

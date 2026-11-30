@@ -19,8 +19,7 @@ const model = (over: Partial<PunchcardChartModel> = {}): PunchcardChartModel => 
     { hour: 0, label: '00' },
     { hour: 12, label: '12' },
   ],
-  downtimeHour: 11,
-  downtimeLabel: 'Downtime',
+  downtime: { hour: 11, label: 'Downtime' },
   summary: 'Most kills on Saturday 21:00 EVE.',
   ...over,
 });
@@ -42,9 +41,8 @@ describe('punchcard sizing', () => {
     expect(dotFraction(1, 10_000)).toBe(MIN_DOT);
   });
 
-  it('takes the grid maximum unless a max is given, and clamps values above it', () => {
+  it('takes the grid maximum, and clamps values above it', () => {
     expect(punchcardMax([[1, 5], [3]])).toBe(5);
-    expect(punchcardMax([[1, 5]], 20)).toBe(20);
     expect(punchcardMax([[0, 0]])).toBe(0);
     expect(dotFraction(30, 20)).toBe(1);
   });
@@ -73,7 +71,7 @@ describe('Punchcard', () => {
 
   it('has no downtime shading or legend when no downtime hour is given', () => {
     const { container, queryByText } = render(
-      <Chart model={model({ downtimeHour: undefined })} size="L" />
+      <Chart model={model({ downtime: undefined })} size="L" />
     );
     expect(container.querySelectorAll('[data-downtime]')).toHaveLength(0);
     expect(queryByText('Downtime')).toBeNull();

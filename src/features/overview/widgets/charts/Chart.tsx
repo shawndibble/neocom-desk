@@ -35,7 +35,7 @@ function Drawing({ model, size }: { model: ChartModel; size: WidgetSize }) {
     case 'hbars':
       return <HBars model={model} maxRows={hbarRows(size)} />;
     case 'bullet':
-      return <Bullet model={model} maxRows={hbarRows(size)} />;
+      return <Bullet model={model} />;
     case 'gantt':
       return size === 'S' ? (
         <HBars model={model.fallback} maxRows={hbarRows(size)} />
@@ -74,6 +74,10 @@ function Drawing({ model, size }: { model: ChartModel; size: WidgetSize }) {
       return <RouteChart model={model} />;
     case 'waterfall':
       return <Waterfall model={model} height={height} />;
+    default: {
+      const unknown: never = model;
+      return unknown;
+    }
   }
 }
 

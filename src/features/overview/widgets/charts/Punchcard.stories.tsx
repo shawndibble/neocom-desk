@@ -40,8 +40,7 @@ function useModel(): PunchcardChartModel {
       hour,
       label: String(hour).padStart(2, '0'),
     })),
-    downtimeHour: DOWNTIME_HOUR,
-    downtimeLabel: t('overview.widgets.chart.timeline.downtime'),
+    downtime: { hour: DOWNTIME_HOUR, label: t('overview.widgets.chart.timeline.downtime') },
     note: 'Kills by weekday and EVE hour, last 90 days',
     summary: 'Most kills come between 18:00 and 23:00 EVE on Saturday and Sunday.',
   };

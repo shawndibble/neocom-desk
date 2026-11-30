@@ -1,19 +1,8 @@
-import { useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { formatIskCompactSigned } from '@/lib/isk';
-import { useObservedMeasure } from '@/lib/useObservedMeasure';
+import { chartLabelFits } from '@/lib/chartLabelFit';
+import { useElementWidth } from '@/lib/useElementWidth';
 import { CHART_COLOR } from './palette';
 import type { WaterfallChartModel } from './types';
-import {
-  foldSteps,
-  WATERFALL_MAX_STEPS,
-  waterfallGeometry,
-  type WaterfallBar,
-  type WaterfallBarKind,
-} from './waterfallGeometry';
-
-const TEXT_CHAR_PX = 6;
-const TEXT_GAP_PX = 4;
+import { waterfallGeometry, type WaterfallBar, type WaterfallBarKind } from './waterfallGeometry';
 
 const FILL: Record<WaterfallBarKind, string> = {
   total: CHART_COLOR.neutral,
@@ -21,22 +10,8 @@ const FILL: Record<WaterfallBarKind, string> = {
   down: CHART_COLOR.iskNeg,
 };
 
-const fits = (text: string, slotPx: number) =>
-  slotPx <= 0 || text.length * TEXT_CHAR_PX + TEXT_GAP_PX <= slotPx;
-
 const longestWord = (label: string) =>
   label.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), '');
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useObservedMeasure(
-    () => (ref.current ? [ref.current] : null),
-    () => setWidth(ref.current?.clientWidth ?? 0),
-    []
-  );
-  return { ref, width };
-}
 
 function Value({ bar }: { bar: WaterfallBar }) {
   return (
@@ -45,8 +20,8 @@ function Value({ bar }: { bar: WaterfallBar }) {
       className="pointer-events-none absolute inset-x-0 text-center text-[0.6875rem] leading-none font-normal whitespace-nowrap text-text tabular-nums"
       style={
         bar.below
-          ? { top: `calc(${100 - bar.bottom}% + 2px)` }
-          : { bottom: `calc(${bar.bottom + bar.size}% + 2px)` }
+          ? { top: `calc(${100 - bar.bottom}% + 0.125rem)` }
+          : { bottom: `calc(${bar.bottom + bar.size}% + 0.125rem)` }
       }
     >
       {bar.text}
@@ -55,20 +30,12 @@ function Value({ bar }: { bar: WaterfallBar }) {
 }
 
 export function Waterfall({ model, height }: { model: WaterfallChartModel; height: number }) {
-  const { t } = useTranslation();
-  const { ref, width } = useWidth();
-  const steps = foldSteps(
-    model.steps,
-    t('overview.widgets.chart.otherSteps', {
-      count: model.steps.length - (WATERFALL_MAX_STEPS - 1),
-    }),
-    formatIskCompactSigned
-  );
-  const { bars, zero, connectors } = waterfallGeometry(model, steps);
+  const [ref, width] = useElementWidth();
+  const { bars, zero, connectors } = waterfallGeometry(model);
   const count = bars.length;
   const slot = width / count;
   const centre = (i: number) => `${((i + 0.5) / count) * 100}%`;
-  const everyValueFits = bars.every((bar) => fits(bar.text, slot));
+  const everyValueFits = bars.every((bar) => chartLabelFits(bar.text, slot));
   const showValue = (bar: WaterfallBar) =>
     bar.text !== '' && (everyValueFits || bar.kind === 'total');
   return (
@@ -119,7 +86,7 @@ export function Waterfall({ model, height }: { model: WaterfallChartModel; heigh
           <span
             key={bar.key}
             data-label={bar.key}
-            className={fits(longestWord(bar.label), slot) ? 'line-clamp-2' : 'truncate'}
+            className={chartLabelFits(longestWord(bar.label), slot) ? 'line-clamp-2' : 'truncate'}
           >
             {bar.label}
           </span>

@@ -5808,7 +5808,9 @@
         },
         "calendar": {
           "less": "Less",
-          "more": "More"
+          "more": "More",
+          "gain": "Gain",
+          "loss": "Loss"
         }
       },
       "data": {

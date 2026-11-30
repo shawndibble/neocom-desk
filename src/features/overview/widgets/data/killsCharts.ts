@@ -141,8 +141,7 @@ function punchcard({ t, range, entries }: KillsChartInput): PunchcardChartModel 
     values,
     color: 'iskPos',
     hourLabels: [0, 6, 12, 18].map((hour) => ({ hour, label: String(hour).padStart(2, '0') })),
-    downtimeHour: DOWNTIME_UTC_HOUR,
-    downtimeLabel: t('overview.widgets.chart.timeline.downtime'),
+    downtime: { hour: DOWNTIME_UTC_HOUR, label: t('overview.widgets.chart.timeline.downtime') },
     note: t(`${C}.punchcard.note`, { count: range }),
     summary: t(`${C}.punchcard.summary`, {
       count: kills.length,

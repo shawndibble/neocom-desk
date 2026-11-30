@@ -21,11 +21,8 @@ const STATIONS: TreemapChartModel = {
     { key: 'kador', label: 'Kador III', value: 0.31e9, text: '310M', color: 'accent' },
     { key: 'hek', label: 'Hek VIII', value: 0.12e9, text: '120M', color: 'accent' },
     { key: 'rens', label: 'Rens VI', value: 0.09e9, text: '90M', color: 'accent' },
-    { key: 'dodixie', label: 'Dodixie IX', value: 0.05e9, text: '50M', color: 'accent' },
-    { key: 'oursulaert', label: 'Oursulaert III', value: 0.03e9, text: '30M', color: 'accent' },
-    { key: 'tash', label: 'Tash-Murkon', value: 0.02e9, text: '20M', color: 'accent' },
+    { key: 'other', label: 'Other (3)', value: 0.1e9, text: '100M', color: 'neutral' },
   ],
-  more: 'Other (3)',
   note: 'Assets by station',
   summary: 'Efa VII - Sotiyo holds 4.20B of 9.72B in assets; Amarr VIII 2.60B; Jita 1.50B.',
 };

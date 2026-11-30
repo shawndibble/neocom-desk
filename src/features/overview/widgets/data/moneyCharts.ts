@@ -177,7 +177,7 @@ export function walletCalendar(window: FlowWindow): CalendarHeatmapChartModel | 
   return {
     kind: 'calendar',
     ...calendarFrame(values),
-    diverging: true,
+    scale: { kind: 'diverging', gain: t(`${C}.calendar.gain`), loss: t(`${C}.calendar.loss`) },
     legend: { less: t(`${C}.calendar.less`), more: t(`${C}.calendar.more`) },
     note: t(`${G}.calendar.note`, { count: span }),
     summary: t(`${G}.calendar.summary`, {

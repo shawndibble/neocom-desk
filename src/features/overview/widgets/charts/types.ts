@@ -65,6 +65,7 @@ export interface BulletRow {
 export interface BulletChartModel extends ChartBase {
   kind: 'bullet';
   rows: BulletRow[];
+  more?: string;
 }
 
 export interface DonutPart {
@@ -225,9 +226,7 @@ export interface PunchcardChartModel extends ChartBase {
   values: number[][];
   color: ChartTone;
   hourLabels: { hour: number; label: string }[];
-  downtimeHour?: number;
-  downtimeLabel?: string;
-  max?: number;
+  downtime?: { hour: number; label: string };
 }
 
 export interface TreemapTile {
@@ -241,8 +240,10 @@ export interface TreemapTile {
 export interface TreemapChartModel extends ChartBase {
   kind: 'treemap';
   items: TreemapTile[];
-  more?: string;
 }
+
+export type CalendarScaleKind =
+  { kind: 'diverging'; gain: string; loss: string } | { kind: 'single'; color: ChartTone };
 
 export interface CalendarHeatmapChartModel extends ChartBase {
   kind: 'calendar';
@@ -250,8 +251,7 @@ export interface CalendarHeatmapChartModel extends ChartBase {
   weekStartsOn: number;
   weekdayLabels: { row: number; label: string }[];
   monthLabels: { col: number; label: string }[];
-  diverging: boolean;
-  color?: ChartTone;
+  scale: CalendarScaleKind;
   legend: { less: string; more: string };
 }
 
@@ -288,7 +288,6 @@ export interface WaterfallStep {
 
 export interface WaterfallChartModel extends ChartBase {
   kind: 'waterfall';
-  start?: WaterfallTotal;
   steps: WaterfallStep[];
   end: WaterfallTotal;
 }
