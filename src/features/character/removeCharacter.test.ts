@@ -184,6 +184,7 @@ beforeEach(async () => {
     db.industryJobHistory.clear(),
     db.netWorthSnapshots.clear(),
     db.netWorthAssetLocations.clear(),
+    db.corpLogins.clear(),
   ]);
   useActiveCharacter.setState({ activeCharacterId: null, hydrated: true });
 });
@@ -194,6 +195,16 @@ describe('removeCharacter', () => {
     useHubByCharacter.setState({ value: { 1: 'hek', 9: 'rens' }, hydrated: true });
     await removeCharacter(1);
     expect(useHubByCharacter.getState().value).toEqual({ 9: 'rens' });
+  });
+
+  it('forgets the logins seen for a corporation no Character here is in any more', async () => {
+    await seedCharacterRow(1, 'One', { corporationId: 100 });
+    await seedCharacterRow(2, 'Two', { corporationId: 200 });
+    for (const corporationId of [100, 200]) {
+      await db.corpLogins.add({ corporationId, characterId: 9, logonMs: 1, seenAt: 1 });
+    }
+    await removeCharacter(1);
+    expect((await db.corpLogins.toArray()).map((row) => row.corporationId)).toEqual([200]);
   });
 
   it('wipes the Character’s officer-only Corp Tax Book copy and no other Character’s', async () => {

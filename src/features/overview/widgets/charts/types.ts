@@ -218,6 +218,7 @@ export interface TimelineLaneModel {
   rows: number;
   detail?: string;
   more?: string;
+  continues?: boolean;
 }
 
 export interface TimelineChartModel extends ChartBase {

@@ -27,6 +27,7 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOverviewRefresh } from './data/refreshContext';
 import type { KindView, NumberModel, NumberSecondary, TableColumn } from './data/types';
 import { chartFor, chartSize, isWide } from './charts/sizing';
+import type { ChartModel } from './charts/types';
 import { useWidgetView } from './data/useWidgetView';
 import { getKind, widgetKeys, type WidgetSize } from './kinds';
 import { endpointsOf } from './data/models';
@@ -223,18 +224,34 @@ export interface MenuTable {
   size: WidgetSize;
 }
 
-function besideTable(view: KindView, size: WidgetSize, phone: boolean): MenuTable | null {
+type ChartTable = MenuTable & ({ below: false } | { below: true; chart: ChartModel });
+
+function chartTable(view: KindView, size: WidgetSize, phone: boolean): ChartTable | null {
+  const fullChart = size === 'F' ? view.charts?.F : undefined;
+  const fullTable = view.tables?.F;
+  if (fullChart && isWide(fullChart) && fullTable && fullTable.rows.length > 0) {
+    return {
+      columns: fullTable.columns,
+      size: columnSize(size, phone),
+      below: true,
+      chart: fullChart,
+    };
+  }
   const chart = chartFor(view, size, phone);
   if (!chart || isWide(chart) || (size !== 'L' && size !== 'F')) return null;
   const table = tableOf(view, chartSize(size, phone));
   if (table.rows.length === 0) return null;
-  return { columns: table.columns, size: size === 'F' || table.fitWidth ? 'M' : 'S' };
+  return {
+    columns: table.columns,
+    size: size === 'F' || table.fitWidth ? 'M' : 'S',
+    below: false,
+  };
 }
 
 function shownTable(widget: WidgetModel, view: KindView, phone: boolean): MenuTable | null {
   if (widget.view === 'table')
     return { columns: tableOf(view, widget.size).columns, size: columnSize(widget.size, phone) };
-  if (widget.view === 'chart') return besideTable(view, widget.size, phone);
+  if (widget.view === 'chart') return chartTable(view, widget.size, phone);
   return null;
 }
 
@@ -251,27 +268,31 @@ function ChartBody({
   title: string;
   phone: boolean;
 }) {
-  const chart = chartFor(view, size, phone);
+  const placed = chartTable(view, size, phone);
+  const chart = placed?.below ? placed.chart : chartFor(view, size, phone);
   if (!chart) return <NumberBody model={view.number} />;
-  const beside = besideTable(view, size, phone);
-  const table = beside ? tableOf(view, chartSize(size, phone)) : null;
+  const beside = placed !== null && !placed.below;
+  const table = placed ? tableOf(view, placed.below ? 'F' : chartSize(size, phone)) : null;
   return (
     <div>
       <NumberBody model={{ ...view.number, notes: undefined, link: undefined }} />
-      <div className={cx(beside !== null && 'md:flex md:items-start')}>
+      <div className={cx(beside && 'md:flex md:items-start')}>
         <Chart
           model={chart}
           size={size}
-          className={cx('px-3 pb-2.5', beside !== null && 'md:w-[55%] md:shrink-0')}
+          className={cx('px-3 pb-2.5', beside && 'md:w-[55%] md:shrink-0')}
         />
-        {beside && table && (
+        {placed && table && (
           <TableBody
             table={table}
-            columnsFor={beside.size}
+            columnsFor={placed.size}
             pickedColumns={picked}
             rowLimit={size === 'F' ? 8 : 5}
             ariaLabel={title}
-            className="border-t border-line md:min-w-0 md:flex-1 md:border-t-0 md:border-l"
+            className={cx(
+              'border-t border-line',
+              beside && 'md:min-w-0 md:flex-1 md:border-t-0 md:border-l'
+            )}
           />
         )}
       </div>

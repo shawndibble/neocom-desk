@@ -102,11 +102,7 @@ function slotPools(row: IndustryCharacterSlots, now: number): SlotPools {
   return pools;
 }
 
-interface PooledSlotRow extends SlotRow {
-  pools: SlotPools;
-}
-
-function slotsTable(t: Translate, rows: readonly PooledSlotRow[]): TableModel {
+function slotsTable(t: Translate, rows: readonly SlotRow[]): TableModel {
   const W = 'overview.widgets.industry';
   return {
     columns: [
@@ -126,7 +122,7 @@ function slotsTable(t: Translate, rows: readonly PooledSlotRow[]): TableModel {
   };
 }
 
-function slotsChart(t: Translate, rows: readonly PooledSlotRow[]): ChartModel | undefined {
+function slotsChart(t: Translate, rows: readonly SlotRow[]): ChartModel | undefined {
   return (
     hbarsFromRows(
       t,
@@ -148,7 +144,7 @@ export const industry: Builder = (feeds, { t, now, zone, activeCharacterId, scop
   if (!data) return blank(to, statusOf(feed));
   const everyone = scopeAll || activeCharacterId === null;
   const jobs = everyone ? (data.allJobs ?? data.jobs) : data.jobs;
-  const slotRows: PooledSlotRow[] = (data.slots ?? [])
+  const slotRows: SlotRow[] = (data.slots ?? [])
     .filter((row) => everyone || row.characterId === activeCharacterId)
     .map((row) => {
       const pools = slotPools(row, now);

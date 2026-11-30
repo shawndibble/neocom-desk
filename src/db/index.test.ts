@@ -217,7 +217,7 @@ describe('schema upgrade v6 -> v7', () => {
   });
 
   it('the shipped database is at its current version with v7’s index live', () => {
-    expect(db.verno).toBe(36);
+    expect(db.verno).toBe(37);
     expect(db.characters.schema.indexes.map((i) => i.name)).toContain('corporationId');
   });
 });
@@ -260,6 +260,7 @@ describe('schema upgrade v8 -> v9 (Production Log, issue #525)', () => {
         'contractArchive',
         'contractItemArchive',
         'corpBookParts',
+        'corpLogins',
         'corpMailQueue',
         'dynamicItems',
         'esiCache',
@@ -405,5 +406,12 @@ describe('schema upgrade v23 -> v24 (wallet journal and transaction archive)', (
   it('adds wallet archive coverage keyed by character and kind', () => {
     expect(db.walletArchiveCoverage.schema.primKey.name).toBe('[characterId+kind]');
     expect(db.walletArchiveCoverage.schema.indexes.map((i) => i.name)).toEqual(['characterId']);
+  });
+});
+
+describe('schema upgrade v36 -> v37 (corp member logins seen in this browser)', () => {
+  it('keys a logon by corporation, member and instant, so a repeat read adds nothing', () => {
+    expect(db.corpLogins.schema.primKey.name).toBe('[corporationId+characterId+logonMs]');
+    expect(db.corpLogins.schema.indexes.map((i) => i.name)).toEqual(['corporationId', 'logonMs']);
   });
 });

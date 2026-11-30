@@ -6258,9 +6258,12 @@
             "free_other": "{{count}} free",
             "freeNoJobs_one": "No jobs · {{count}} free",
             "freeNoJobs_other": "No jobs · {{count}} free",
+            "poolFree_one": "{{pool}} · {{count}} free",
+            "poolFree_other": "{{pool}} · {{count}} free",
             "moreCharacters_one": "+{{count}} more Character",
             "moreCharacters_other": "+{{count}} more Characters",
             "note": "One lane per Character, Characters with nothing running first. A bar runs from job start to delivery.",
+            "notePools": "One lane per Character and slot pool, Characters with nothing running first. A bar runs from job start to delivery.",
             "summary_one": "{{count}} job delivers in the next {{days}} days.",
             "summary_other": "{{count}} jobs deliver in the next {{days}} days.",
             "characters_one": "{{count}} Character shown; {{idle}} with no job running.",
@@ -6597,6 +6600,17 @@
         "detail": {
           "when": "When",
           "killmail": "Killmail"
+        },
+        "ships": {
+          "col": {
+            "ship": "Ship flown",
+            "kills": "Kills",
+            "losses": "Losses",
+            "destroyed": "ISK destroyed",
+            "lost": "ISK lost"
+          },
+          "unknown_one": "{{count}} kill or loss has no ship recorded and is not counted.",
+          "unknown_other": "{{count}} kills and losses have no ship recorded and are not counted."
         }
       },
       "comingUp": {
@@ -6992,13 +7006,20 @@
             "unknown": "Never seen"
           },
           "hours": {
-            "note": "Each member's last login by EVE hour, last {{days}} days",
+            "note": "Each member's last login by EVE hour, last {{days}} days.",
             "max_one": "max {{count}} member",
             "max_other": "max {{count}} members",
             "tip": "{{hour}} EVE",
             "members": "Members",
             "summary_one": "{{count}} member last logged in within the last {{days}} days. Last login by EVE hour, busiest {{hour}} with {{peak}}: {{items}}.",
             "summary_other": "{{count}} members last logged in within the last {{days}} days. Last login by EVE hour, busiest {{hour}} with {{peak}}: {{items}}."
+          },
+          "punchcard": {
+            "note": "Logins seen since {{date}} (recorded in this browser), by weekday and EVE hour.",
+            "summary_one": "{{count}} login seen since {{date}}, recorded in this browser: {{slotDay}} at {{hour}} EVE.",
+            "summary_other": "{{count}} logins seen since {{date}}, recorded in this browser. Busiest day: {{day}} ({{dayCount}}). Busiest hour: {{slotDay}} at {{hour}} EVE ({{slotCount}}).",
+            "filling_one": "The weekday punchcard fills in as login history builds: {{count}} of {{needed}} days recorded in this browser since {{date}}.",
+            "filling_other": "The weekday punchcard fills in as login history builds: {{count}} of {{needed}} days recorded in this browser since {{date}}."
           }
         }
       },

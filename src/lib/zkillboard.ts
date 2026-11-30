@@ -407,12 +407,26 @@ export type PilotKillmailHistoryResult =
       ok: true;
       entries: PilotKillmail[];
       reachesBackTo: number | null;
+      flownShips: Map<number, number>;
     }
   | { ok: false; reason: ZkillFailureReason };
 
 function timeOf(entry: PilotKillmail): number {
   const at = entry.detail?.time ? Date.parse(entry.detail.time) : Number.NaN;
   return Number.isFinite(at) ? at : Number.NaN;
+}
+
+export function pilotShipsOnKills(body: unknown, characterId: number): Map<number, number> {
+  const ships = new Map<number, number>();
+  if (!Array.isArray(body)) return ships;
+  for (const entry of body) {
+    if (!isRecord(entry) || typeof entry.killmail_id !== 'number') continue;
+    if (!Array.isArray(entry.attackers)) continue;
+    const own = entry.attackers.find((a) => isRecord(a) && a.character_id === characterId);
+    const ship = isRecord(own) ? finiteOrNull(own.ship_type_id) : null;
+    if (ship !== null) ships.set(entry.killmail_id, ship);
+  }
+  return ships;
 }
 
 export async function fetchPilotKillmailHistory(
@@ -449,7 +463,12 @@ export async function fetchPilotKillmailHistory(
       }
     }
     entries.sort((a, b) => timeOf(b) - timeOf(a));
-    return { ok: true, entries, reachesBackTo };
+    return {
+      ok: true,
+      entries,
+      reachesBackTo,
+      flownShips: pilotShipsOnKills(killBody, characterId),
+    };
   } catch {
     return { ok: false, reason: 'parse' };
   }

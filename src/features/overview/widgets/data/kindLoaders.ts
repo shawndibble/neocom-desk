@@ -658,6 +658,7 @@ export interface KillsEntry {
   timeMs: number;
   systemId: number | null;
   shipTypeId: number | null;
+  flownTypeId: number | null;
   value: number | null;
 }
 
@@ -696,6 +697,10 @@ export async function loadKillsWidget(): Promise<KillsWidgetData> {
         timeMs: Date.parse(entry.detail?.time ?? ''),
         systemId: entry.detail?.systemId ?? null,
         shipTypeId: entry.detail?.victim.ship_type_id ?? null,
+        flownTypeId:
+          entry.side === 'loss'
+            ? (entry.detail?.victim.ship_type_id ?? null)
+            : (result.flownShips.get(entry.killmailId) ?? null),
         value: entry.value,
       });
     }
@@ -705,7 +710,12 @@ export async function loadKillsWidget(): Promise<KillsWidgetData> {
   }
   entries.sort((a, b) => b.timeMs - a.timeMs);
   const named = entries.slice(0, KILLS_NAMED_ENTRIES);
-  const typeIds = [...new Set(named.flatMap((e) => (e.shipTypeId === null ? [] : [e.shipTypeId])))];
+  const typeIds = [
+    ...new Set([
+      ...named.flatMap((e) => (e.shipTypeId === null ? [] : [e.shipTypeId])),
+      ...entries.flatMap((e) => (e.flownTypeId === null ? [] : [e.flownTypeId])),
+    ]),
+  ];
   const [typeNames, systems] = await Promise.all([
     typeIds.length === 0
       ? new Map<number, string>()

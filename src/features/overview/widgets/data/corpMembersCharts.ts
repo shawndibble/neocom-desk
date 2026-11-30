@@ -1,22 +1,26 @@
 import { memberStanding, type MemberActivity } from '@/engine/corp/members';
+import { pooledLoginHistory, type CorpLoginHistory } from '@/engine/corp/loginHistory';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
-import { formatTimeOfDay } from '@/lib/timestamp';
+import { formatDateOnly, formatTimeOfDay } from '@/lib/timestamp';
 import type { Translate } from '@/lib/translate';
 import type {
   BarsChartModel,
   ChartColor,
   ChartModel,
   HBarsChartModel,
+  PunchcardChartModel,
   RingChartModel,
 } from '../charts/types';
 import type { WidgetSize } from '../kinds';
 import { count, joinNotes, sizeLadder } from './builderKit';
 import { hbarsFromRows } from './chartBuilders';
+import { hourText, weekdayName, weekHourGrid, weekHourPunchcard } from './punchcardFrame';
 
 const C = 'overview.widgets.corpMembers.chart';
 const ACTIVE_DAYS = 7;
 const HOURS_DAYS = 30;
 const HOURS = 24;
+const PUNCHCARD_AFTER_DAYS = 7;
 const hour = (h: number) => formatTimeOfDay(new Date(h * HOUR_MS), 'UTC');
 
 type BucketId = 'day' | 'week' | 'month' | 'older' | 'unknown';
@@ -32,6 +36,7 @@ interface MembersChartInput {
   t: Translate;
   members: readonly MemberActivity[];
   loadedAt: number;
+  logins?: readonly CorpLoginHistory[];
 }
 
 interface Seen {
@@ -89,6 +94,38 @@ function lastLoginBars(input: MembersChartInput, seen: readonly Seen[]): HBarsCh
   return hbarsFromRows(t, rows, t(`${C}.bucket.note`));
 }
 
+type Recorded = NonNullable<ReturnType<typeof pooledLoginHistory>>;
+
+const sinceText = (since: number) => formatDateOnly(new Date(since), 'UTC');
+
+function loginPunchcard(t: Translate, { since, logons }: Recorded): PunchcardChartModel {
+  const grid = weekHourGrid(logons);
+  const date = sinceText(since);
+  return weekHourPunchcard(t, grid, {
+    color: 'accent',
+    note: t(`${C}.punchcard.note`, { date }),
+    summary: t(`${C}.punchcard.summary`, {
+      count: logons.length,
+      date,
+      day: weekdayName(grid.topDay.day),
+      dayCount: grid.topDay.count,
+      slotDay: weekdayName(grid.topSlot.day),
+      hour: hourText(grid.topSlot.hour),
+      slotCount: grid.topSlot.count,
+    }),
+  });
+}
+
+function filling(t: Translate, recorded: Recorded | null, loadedAt: number): string | undefined {
+  if (!recorded) return undefined;
+  const days = Math.floor((loadedAt - recorded.since) / DAY_MS);
+  return t(`${C}.punchcard.filling`, {
+    count: days,
+    needed: PUNCHCARD_AFTER_DAYS,
+    date: sinceText(recorded.since),
+  });
+}
+
 function loginHours(input: MembersChartInput, seen: readonly Seen[]): BarsChartModel | undefined {
   const { t, loadedAt } = input;
   const recent = seen.flatMap(({ logonMs }) =>
@@ -125,7 +162,26 @@ export function corpMembersCharts(
 ): Partial<Record<WidgetSize, ChartModel>> | undefined {
   const seen = seenOf(input);
   if (input.members.length === 0 || seen.length === 0) return undefined;
+  const { t, loadedAt } = input;
   const buckets = lastLoginBars(input, seen);
-  const hours = loginHours(input, seen) ?? buckets;
-  return sizeLadder({ S: activeRing(input, seen), M: buckets, L: hours, F: hours });
+  const recorded = pooledLoginHistory(input.logins ?? []);
+  const enough =
+    recorded !== null &&
+    recorded.logons.length > 0 &&
+    loadedAt - recorded.since >= PUNCHCARD_AFTER_DAYS * DAY_MS;
+  const hours = loginHours(input, seen);
+  const pending = filling(t, recorded, loadedAt);
+  const large = enough
+    ? loginPunchcard(t, recorded)
+    : hours && {
+        ...hours,
+        note: joinNotes(hours.note, pending),
+        summary: joinNotes(hours.summary, pending),
+      };
+  return sizeLadder({
+    S: activeRing(input, seen),
+    M: buckets,
+    L: large ?? buckets,
+    F: large ?? buckets,
+  });
 }

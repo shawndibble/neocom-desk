@@ -178,6 +178,18 @@ describe('fetchPilotKillmailHistory', () => {
     expect(result.ok && result.reachesBackTo).toBeNull();
   });
 
+  it('keeps the ship the pilot flew on each kill, read from its own attacker row', async () => {
+    respond({
+      [KILLS]: [
+        at(1, '2026-09-01T00:00:00Z'),
+        { ...at(3, '2026-09-03T00:00:00Z'), attackers: [{ character_id: 7, ship_type_id: 9 }] },
+      ],
+      [LOSSES]: [at(2, '2026-09-02T00:00:00Z')],
+    });
+    const result = await fetchPilotKillmailHistory(42);
+    expect(result.ok && [...result.flownShips]).toEqual([[1, 11]]);
+  });
+
   it('reports how far back a full page reaches', async () => {
     const full = Array.from({ length: PILOT_LIST_PAGE_SIZE }, (_, i) =>
       at(1000 + i, new Date(Date.parse('2026-10-01T00:00:00Z') - i * 3_600_000).toISOString())
