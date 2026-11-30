@@ -35,17 +35,15 @@ import {
   UNKNOWN,
   ageText,
   byShow,
+  sizeLadder,
   type Builder,
   type KindDef,
 } from './builderKit';
 import { hbarsFromRows, walletArea } from './chartBuilders';
 import { walletFlow } from './kindModels';
-import { flowLadder, flowSummary, flowWindow, netBars } from './moneyCharts';
+import { flowLadder, flowSummary, flowWindow, groupTable, netBars } from './moneyCharts';
 import { journalRefTypeBreakdown } from '@/features/character/walletJournalFilter';
 import type { WalletJournalEntry } from '@/esi/endpoints';
-import type { ChartModel } from '../charts/types';
-import type { WidgetSize } from '../kinds';
-import type { WalletAllCharacter } from './kindLoaders';
 import { getKind } from '../kinds';
 import { dailyBalanceSeries } from './chartSeries';
 import { contractsTable, mailTable } from './characterTables';
@@ -60,16 +58,24 @@ import {
 import { ordersCharts } from './ordersCharts';
 import { priceWatchCharts } from './priceWatchCharts';
 import { ordersListed, ordersTable } from './ordersModels';
-import type { BuildContext, Feeds, ListRow, NumberModel, NumberSecondary } from './types';
+import type {
+  BuildContext,
+  FeedState,
+  KindView,
+  ListRow,
+  NumberModel,
+  NumberSecondary,
+} from './types';
 import type { Translate } from '@/lib/translate';
 import { utcDay } from '@/engine/localDay';
 
 export const CONTRACTS_HREF = '/contracts/history';
 
-function walletSeries(feeds: Feeds, now: number, range: number, balance: number | null) {
-  const journal = feeds.journal?.data?.result?.data;
-  if (!journal || balance === null) return null;
-  return dailyBalanceSeries(dailyWalletFromJournal(journal), utcDay(now), range);
+interface WalletRead {
+  balance: number | null;
+  fetchedAt: Date | null;
+  fromCache: boolean;
+  needsReauth: boolean;
 }
 
 function balanceLadder(
@@ -77,28 +83,35 @@ function balanceLadder(
   journal: readonly WalletJournalEntry[] | undefined,
   now: number,
   range: number
-): Partial<Record<WidgetSize, ChartModel>> | undefined {
-  if (!journal) return undefined;
+): Pick<KindView, 'charts' | 'tables'> {
+  if (!journal) return {};
   const window = flowWindow(t, journal, now, range);
   const bars = netBars(window, flowSummary(t, journalRefTypeBreakdown(window.entries), range));
-  return { ...(bars ? { M: bars } : {}), ...flowLadder(window) };
+  const groups = groupTable(window);
+  return {
+    charts: sizeLadder({ M: bars, ...flowLadder(window) }),
+    tables: groups.rows.length > 0 ? { L: groups, F: groups } : undefined,
+  };
 }
 
-const wallet: Builder = (feeds, { t, now, range }) => {
-  const feed = feeds.wallet;
-  const data = feed?.data ?? null;
-  if (!data) return blank('/wallet', statusOf(feed));
-  const balance = data.result?.data ?? null;
-  const series = walletSeries(feeds, now, range, balance);
-  const journal = feeds.journal?.data?.result?.data;
-  const area = series ? walletArea(t, series, formatIskCompact) : null;
+function walletView(
+  { t, now, range }: BuildContext,
+  feed: FeedState<unknown> | undefined,
+  read: WalletRead,
+  journal: readonly WalletJournalEntry[] | undefined
+): KindView {
+  const { balance } = read;
+  const series =
+    journal && balance !== null
+      ? dailyBalanceSeries(dailyWalletFromJournal(journal), utcDay(now), range)
+      : null;
   return {
     ...blank(
       '/wallet',
-      statusOf(feed, { needsPermission: data.needsReauth, hasStaleData: balance !== null })
+      statusOf(feed, { needsPermission: read.needsReauth, hasStaleData: balance !== null })
     ),
-    fetchedAt: data.result?.fetchedAt ?? null,
-    fromCache: data.result?.fromCache ?? false,
+    fetchedAt: read.fetchedAt,
+    fromCache: read.fromCache,
     number:
       balance === null
         ? NEUTRAL_NUMBER
@@ -112,31 +125,27 @@ const wallet: Builder = (feeds, { t, now, range }) => {
     rows: [],
     table: balance !== null && journal ? journalTable(t, journal, now) : undefined,
     summary: balance === null ? UNKNOWN : `${formatIsk(balance, 2)} ${t('overview.isk')}`,
-    chart: area ?? undefined,
-    charts: balance === null ? undefined : balanceLadder(t, journal, now, range),
+    chart: (series && walletArea(t, series, formatIskCompact)) ?? undefined,
+    ...(balance === null ? {} : balanceLadder(t, journal, now, range)),
   };
-};
+}
 
-const singleWallet = (feeds: Feeds, ctx: BuildContext, only: WalletAllCharacter) =>
-  wallet(
+const wallet: Builder = (feeds, ctx) => {
+  const feed = feeds.wallet;
+  const data = feed?.data ?? null;
+  if (!data) return blank('/wallet', statusOf(feed));
+  return walletView(
+    ctx,
+    feed,
     {
-      wallet: {
-        data: {
-          result: {
-            data: only.balance ?? 0,
-            fetchedAt: new Date(only.fetchedAt ?? ctx.now),
-            fromCache: only.fromCache,
-            truncated: false,
-          },
-          needsReauth: only.needsReauth,
-        },
-        error: false,
-        loading: false,
-      },
-      journal: feeds.journalAll,
+      balance: data.result?.data ?? null,
+      fetchedAt: data.result?.fetchedAt ?? null,
+      fromCache: data.result?.fromCache ?? false,
+      needsReauth: data.needsReauth,
     },
-    ctx
+    feeds.journal?.data?.result?.data
   );
+};
 
 const walletAcross: Builder = (feeds, ctx) => {
   const { t, now, range } = ctx;
@@ -148,13 +157,43 @@ const walletAcross: Builder = (feeds, ctx) => {
   const total = read.reduce((sum, c) => sum + (c.balance ?? 0), 0);
   const lapsed = data.characters.length - read.length + data.skippedCount;
   const missing = lapsed > 0 ? [t(`${K}.across.missing`, { count: lapsed })] : undefined;
-  if (read.length === 1) {
-    const single = singleWallet(feeds, ctx, read[0]!);
+  const journal = feeds.journalAll?.data?.result?.data;
+  const [only] = data.characters;
+  if (only && data.characters.length === 1 && data.skippedCount === 0) {
+    const single = walletView(
+      ctx,
+      feed,
+      {
+        balance: only.balance,
+        fetchedAt: only.fetchedAt === null ? null : new Date(only.fetchedAt),
+        fromCache: only.fromCache,
+        needsReauth: only.needsReauth,
+      },
+      journal
+    );
     return { ...single, number: { ...single.number, notes: missing } };
   }
-  const journal = feeds.journalAll?.data?.result?.data;
   const times = read.flatMap((c) => (c.fetchedAt === null ? [] : [c.fetchedAt]));
   const rows = [...read].sort((a, b) => (b.balance ?? 0) - (a.balance ?? 0));
+  const holding = rows.filter((c) => (c.balance ?? 0) > 0);
+  const breakdown =
+    total > 0 && holding.length > 1
+      ? hbarsFromRows(
+          t,
+          holding.map((c) => {
+            const share = (c.balance ?? 0) / total;
+            return {
+              key: String(c.characterId),
+              label: c.name,
+              value: c.balance ?? 0,
+              share,
+              text: `${Math.round(share * 100)}%`,
+            };
+          }),
+          t(`${K}.across.chartNote`)
+        )
+      : null;
+  const ladder = balanceLadder(t, journal, now, range);
   return {
     ...blank(
       '/wallet',
@@ -198,26 +237,9 @@ const walletAcross: Builder = (feeds, ctx) => {
       })),
     },
     summary: t(`${K}.across.summary`, { isk: formatIskCompact(total), count: read.length }),
-    chart:
-      total > 0
-        ? (hbarsFromRows(
-            t,
-            rows
-              .filter((c) => (c.balance ?? 0) > 0)
-              .map((c) => {
-                const share = (c.balance ?? 0) / total;
-                return {
-                  key: String(c.characterId),
-                  label: c.name,
-                  value: c.balance ?? 0,
-                  share,
-                  text: `${Math.round(share * 100)}%`,
-                };
-              }),
-            t(`${K}.across.chartNote`)
-          ) ?? undefined)
-        : undefined,
-    charts: journal ? flowLadder(flowWindow(t, journal, now, range)) : undefined,
+    chart: breakdown ?? undefined,
+    charts: breakdown ? sizeLadder({ L: ladder.charts?.L, F: ladder.charts?.F }) : ladder.charts,
+    tables: ladder.tables,
   };
 };
 

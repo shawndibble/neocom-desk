@@ -91,6 +91,6 @@ export function rowsToTable(rows: readonly ListRow[]): TableModel {
   };
 }
 
-export function tableOf(view: KindView): TableModel {
-  return view.table ?? rowsToTable(view.rows);
+export function tableOf(view: KindView, size: WidgetSize): TableModel {
+  return view.tables?.[size] ?? view.table ?? rowsToTable(view.rows);
 }

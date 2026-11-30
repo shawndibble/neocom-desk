@@ -7,6 +7,7 @@ import { humanizeRefType } from '@/features/character/format';
 import { LAYER_LABEL_KEYS } from '@/features/netWorth/layerMeta';
 import { formatAge } from '@/lib/age';
 import { formatCompactNumber } from '@/lib/compactNumber';
+import { formatSignedPercent } from '@/lib/formatSignedPercent';
 import { highlightHref } from '@/lib/highlightParam';
 import { formatIskCompact, formatIskCompactSigned } from '@/lib/isk';
 import type { RefTypeBreakdownRow } from '@/features/character/walletJournalFilter';
@@ -149,20 +150,32 @@ function directionCell(text: string, value: number, tone: 'good' | 'bad'): Table
   return value > 0 ? { text, tone } : text;
 }
 
-export function flowTable(t: Translate, rows: readonly RefTypeBreakdownRow[]): TableModel {
+export interface FlowRow {
+  key: string;
+  label: string;
+  income: number;
+  expense: number;
+  net: number;
+}
+
+export function flowRowsTable(
+  t: Translate,
+  first: { key: string; label: string },
+  rows: readonly FlowRow[]
+): TableModel {
   const moved = rows.reduce((sum, row) => sum + row.income + row.expense, 0);
   return {
     columns: [
-      { key: 'type', label: t(`${W}.walletFlow.col.type`), priority: 0 },
+      { ...first, priority: 0 },
       { key: 'net', label: t(`${W}.walletFlow.col.net`), align: 'end', priority: 1 },
       { key: 'income', label: t(`${W}.walletFlow.col.income`), align: 'end', priority: 2 },
       { key: 'spending', label: t(`${W}.walletFlow.col.spending`), align: 'end', priority: 3 },
       { key: 'share', label: t(`${W}.walletFlow.col.share`), align: 'end', priority: 4 },
     ],
     rows: rows.map((row) => ({
-      key: row.refType,
+      key: row.key,
       cells: [
-        humanizeRefType(row.refType),
+        row.label,
         signedCell(formatIskCompactSigned(row.net), row.net),
         directionCell(formatIskCompact(row.income), row.income, 'good'),
         directionCell(formatIskCompact(row.expense), row.expense, 'bad'),
@@ -171,6 +184,13 @@ export function flowTable(t: Translate, rows: readonly RefTypeBreakdownRow[]): T
     })),
   };
 }
+
+export const flowTable = (t: Translate, rows: readonly RefTypeBreakdownRow[]): TableModel =>
+  flowRowsTable(
+    t,
+    { key: 'type', label: t(`${W}.walletFlow.col.type`) },
+    rows.map((row) => ({ ...row, key: row.refType, label: humanizeRefType(row.refType) }))
+  );
 
 export function flowSecondary(
   t: Translate,
@@ -378,13 +398,6 @@ export interface WatchedPrice {
   vs90d?: number | null;
 }
 
-export function signedPercentOf(ratio: number): string {
-  const pct = ratio * 100;
-  const rounded = Math.abs(pct) < 10 ? Math.round(pct * 10) / 10 : Math.round(pct);
-  if (rounded === 0) return '0%';
-  return `${rounded > 0 ? '+' : '-'}${Math.abs(rounded)}%`;
-}
-
 export const NEAR_TARGET = 0.05;
 
 function targetCell(direction: string, targetPrice: number): TableCell {
@@ -396,7 +409,7 @@ function targetCell(direction: string, targetPrice: number): TableCell {
 }
 
 function gapCell(alert: WatchedPrice, ratio: number): TableCell {
-  const text = signedPercentOf(ratio);
+  const text = formatSignedPercent(ratio * 100);
   if (alert.crossed) return { text, tone: 'good' };
   return Math.abs(ratio) <= NEAR_TARGET ? { text, tone: 'caution' } : text;
 }

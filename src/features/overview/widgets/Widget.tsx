@@ -195,7 +195,7 @@ function TableViewBody({
   paging: TableBodyProps['paging'];
   inert: boolean;
 }) {
-  const table = tableOf(view);
+  const table = tableOf(view, size);
   return (
     <div>
       <NumberBody
@@ -224,13 +224,14 @@ export interface MenuTable {
 function besideTable(view: KindView, size: WidgetSize, phone: boolean): MenuTable | null {
   const chart = chartFor(view, size, phone);
   if (!chart || isWide(chart) || (size !== 'L' && size !== 'F')) return null;
-  const table = tableOf(view);
+  const table = tableOf(view, size);
   if (table.rows.length === 0) return null;
   return { columns: table.columns, size: size === 'F' || table.fitWidth ? 'M' : 'S' };
 }
 
 function shownTable(widget: WidgetModel, view: KindView, phone: boolean): MenuTable | null {
-  if (widget.view === 'table') return { columns: tableOf(view).columns, size: widget.size };
+  if (widget.view === 'table')
+    return { columns: tableOf(view, widget.size).columns, size: widget.size };
   if (widget.view === 'chart') return besideTable(view, widget.size, phone);
   return null;
 }
@@ -251,7 +252,7 @@ function ChartBody({
   const chart = chartFor(view, size, phone);
   if (!chart) return <NumberBody model={view.number} />;
   const beside = besideTable(view, size, phone);
-  const table = beside ? tableOf(view) : null;
+  const table = beside ? tableOf(view, size) : null;
   return (
     <div>
       <NumberBody model={{ ...view.number, notes: undefined, link: undefined }} />

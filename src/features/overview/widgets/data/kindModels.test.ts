@@ -391,14 +391,27 @@ describe('netWorth', () => {
     expect(view.charts?.F).toBeUndefined();
   });
 
-  it('keeps a small layer visible in the donut and draws none when a layer is below zero', () => {
+  it('rounds the donut parts so they always add up to 100', () => {
+    const thirds = {
+      ...char(91),
+      layers: { isk: 1, assets: 1, escrow: 0, sellOrders: 1, contracts: 0 },
+    };
+    const view = buildView('netWorth', { netWorth: ok({ characters: [thirds] }) }, ctx());
+    if (view.charts?.S?.kind !== 'donut') throw new Error('donut');
+    const values = view.charts.S.parts.map((p) => p.value);
+    expect(values.reduce((sum, value) => sum + value, 0)).toBe(100);
+    expect([...values].sort()).toEqual([33, 33, 34]);
+  });
+
+  it('names a layer under 1% in the note and draws no donut when a layer is below zero', () => {
     const tiny = {
       ...char(91),
       layers: { isk: 10, assets: 99_990, escrow: 0, sellOrders: 0, contracts: 0 },
     };
     const view = buildView('netWorth', { netWorth: ok({ characters: [tiny] }) }, ctx());
     if (view.charts?.S?.kind !== 'donut') throw new Error('donut');
-    expect(view.charts.S.parts.find((p) => p.key === 'isk')?.value).toBe(1);
+    expect(view.charts.S.parts.map((p) => [p.key, p.value])).toEqual([['assets', 100]]);
+    expect(view.charts.S.note).toContain('underOne{"layers":"');
     const owing = {
       ...char(91),
       layers: { isk: -500, assets: 9000, escrow: 0, sellOrders: 0, contracts: 0 },
@@ -536,7 +549,10 @@ describe('miningYield', () => {
     };
     const view = buildView('miningYield', feeds, ctx({ range: 30 }));
     expect(view.number.secondary?.text).toContain('bestDay');
-    expect(view.chart?.note).toContain('noteSince');
+    expect(view.chart?.note).toContain('historySince{"date":"2026-10-05"}');
+    for (const size of ['M', 'L'] as const) {
+      expect(view.charts?.[size]?.note).toContain('historySince{"date":"2026-10-05"}');
+    }
   });
 
   it('draws ISK per day at S, ore shares at M and the ISK value by ore as one-tone tiles at L and Full', () => {

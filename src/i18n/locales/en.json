@@ -5524,6 +5524,7 @@
         "otherSteps_one": "Other ({{count}})",
         "otherSteps_other": "Other ({{count}})",
         "listSummary": "{{note}}: {{items}}. Switch to Table for the figures.",
+        "moreInTable": "Showing {{shown}} of {{count}}; the Table lists every one.",
         "ordersStates": {
           "healthy": "Healthy",
           "notChecked": "Not checked",
@@ -5531,14 +5532,13 @@
           "outbid": "Outbid",
           "expiring": "Expiring",
           "belowFloor": "Below floor",
-          "notUndercut": "Not undercut"
+          "turnIn": "Turn in"
         },
         "orders": {
           "open": "open",
           "best": "Best",
           "buyLabel": "{{item}} (buy)",
           "bulletNote": "Bars show the best price at the station as a share of yours; the line is your price.",
-          "moreInTable": "Showing {{shown}} of {{count}} orders; the Table lists every one.",
           "bulletSummary_one": "Your price against the best at the station for {{count}} order: {{rows}}.",
           "bulletSummary_other": "Your price against the best at the station for {{count}} orders: {{rows}}.",
           "donutSummary": "{{open}} open orders: {{parts}}.",
@@ -5553,7 +5553,6 @@
         "priceWatch": {
           "hit": "{{gap}} · hit",
           "note": "Bars show each price as a share of its target; the line is the target.",
-          "moreInTable": "Showing {{shown}} of {{count}} watched prices; the Table lists every one.",
           "summary_one": "Price against target for {{count}} item: {{rows}}.",
           "summary_other": "Price against target for {{count}} items: {{rows}}."
         },
@@ -5655,7 +5654,6 @@
         "miningYield": {
           "summary": "Averaging {{average}} ISK a day over the last {{range}} days, {{days}} of them with mining, {{total}} in all.",
           "note": "ISK mined per day",
-          "noteSince": "ISK mined per day (saved history starts {{date}})",
           "average": "avg {{value}}/day"
         },
         "survey": {
@@ -6023,6 +6021,9 @@
         "description": "Your balance, or what came in against what went out",
         "chart": {
           "net": "Net",
+          "col": {
+            "group": "Group"
+          },
           "group": {
             "bounties": "Bounties",
             "missions": "Missions",
@@ -6095,7 +6096,8 @@
         "title": "Net worth",
         "description": "Everything you own, by layer",
         "chart": {
-          "donutNote": "Share of the total by layer, in %"
+          "donutNote": "Share of the total by layer, in %.",
+          "underOne": "Under 1%: {{layers}}."
         },
         "empty": "No net worth has been recorded yet.",
         "change_one": "{{isk}} in {{count}} day",
@@ -6269,10 +6271,10 @@
         "chart": {
           "byOreShare": "Share of ISK by ore",
           "byOreValue": "ISK value by ore",
-          "treemapSummary": "ISK value by ore: {{ores}}."
+          "treemapSummary": "ISK value by ore: {{ores}}.",
+          "historySince": "(saved history starts {{date}})"
         },
         "topMiner": "{{name}} {{pct}}%",
-        "unnamed": "Character {{id}}",
         "empty": "No mining recorded in this range.",
         "emptyLink": "Open Mining",
         "col": {

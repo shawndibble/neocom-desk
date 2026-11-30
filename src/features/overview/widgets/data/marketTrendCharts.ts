@@ -1,19 +1,22 @@
+import { TREND_MAX_SERIES } from '@/engine/market/trendSeries';
 import { formatCompactNumber } from '@/lib/compactNumber';
+import { formatSignedPercent } from '@/lib/formatSignedPercent';
 import { formatIskCompact } from '@/lib/isk';
 import type { AreaChartModel, ChartModel, SparkChartModel, SparkRow } from '../charts/types';
 import type { WidgetSize } from '../kinds';
 import type { Translate } from '@/lib/translate';
-import { UNKNOWN } from './builderKit';
+import { joinNotes, UNKNOWN } from './builderKit';
 import { dayTitle, signTone } from './chartTips';
 
 const C = 'overview.widgets.chart.marketTrend';
-const TILES: Record<Exclude<WidgetSize, 'S'>, number> = { M: 4, L: 8, F: 12 };
+export const TILES: Record<Exclude<WidgetSize, 'S'>, number> = {
+  M: 4,
+  L: TREND_MAX_SERIES,
+  F: TREND_MAX_SERIES,
+};
 
-export function trendText(change: number | null): string {
-  if (change === null) return UNKNOWN;
-  const pct = change * 100;
-  return `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`;
-}
+export const trendText = (change: number | null): string =>
+  change === null ? UNKNOWN : formatSignedPercent(change * 100);
 
 export interface TrendTile {
   key: string;
@@ -25,6 +28,7 @@ export interface TrendTile {
 
 interface TrendChartsInput {
   tiles: readonly TrendTile[];
+  lead: string | undefined;
   dates: readonly string[];
   days: number;
   notes: readonly string[];
@@ -61,7 +65,10 @@ const lineText = (t: Translate, line: Drawn, days: number): string =>
     high: line.high,
   });
 
-const noteOf = (parts: readonly string[]) => (parts.length > 0 ? { note: parts.join(' ') } : {});
+const noteOf = (parts: readonly string[]) => {
+  const note = joinNotes(...parts);
+  return note ? { note } : {};
+};
 
 function single(t: Translate, line: Drawn, { days, notes }: TrendChartsInput): AreaChartModel {
   const first = line.days[0]!.price;
@@ -106,10 +113,10 @@ function tiles(t: Translate, lines: readonly Drawn[], { days, notes }: TrendChar
     kind: 'spark',
     rows,
     ...noteOf([t(`${C}.tilesNote`, { days }), ...notes]),
-    summary: [
+    summary: joinNotes(
       t(`${C}.tilesSummary`, { count: lines.length, days }),
-      ...lines.map((line) => lineText(t, line, days)),
-    ].join(' '),
+      ...lines.map((line) => lineText(t, line, days))
+    ),
   } satisfies SparkChartModel;
 }
 
@@ -120,8 +127,9 @@ export function marketTrendCharts(
   const lines = input.tiles.flatMap((tile) => drawn(tile, input.dates) ?? []);
   const [first] = lines;
   if (first === undefined) return {};
+  const lead = lines.find((line) => line.tile.key === input.lead) ?? first;
   return {
-    S: single(t, first, input),
+    S: single(t, lead, input),
     M: tiles(t, lines.slice(0, TILES.M), input),
     L: tiles(t, lines.slice(0, TILES.L), input),
     F: tiles(t, lines.slice(0, TILES.F), input),

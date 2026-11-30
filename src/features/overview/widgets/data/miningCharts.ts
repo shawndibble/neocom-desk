@@ -2,8 +2,8 @@ import { formatIskCompact } from '@/lib/isk';
 import type { Translate } from '@/lib/translate';
 import type { AreaChartModel, ChartModel, TreemapChartModel } from '../charts/types';
 import type { WidgetSize } from '../kinds';
-import { hbarsFromRows } from './chartBuilders';
-import { dayTitle } from './chartTips';
+import { joinNotes, sizeLadder } from './builderKit';
+import { dailyArea, hbarsFromRows } from './chartBuilders';
 
 const C = 'overview.widgets.chart';
 const M = 'overview.widgets.miningYield.chart';
@@ -21,29 +21,27 @@ interface MiningChartInput {
   values: readonly number[];
   ores: readonly OreValue[];
   note: string;
+  since: string | undefined;
   summary: string;
 }
 
-function dailyArea({ t, dates, values, note, summary }: MiningChartInput): AreaChartModel | null {
-  if (values.length < 2 || values.every((v) => v === 0)) return null;
-  return {
-    kind: 'area',
-    values: [...values],
-    low: t(`${C}.low`, { value: formatIskCompact(Math.min(...values)) }),
-    high: t(`${C}.high`, { value: formatIskCompact(Math.max(...values)) }),
-    rangeLabel: t(`${C}.span`, { count: values.length }),
-    tips: values.map((value, i) => ({
-      title: dayTitle(dates[i] ?? ''),
-      rows: [{ label: t(`${C}.tip.mined`), value: formatIskCompact(value) }],
-    })),
-    note,
-    summary,
-  };
+function dailyIsk({ t, dates, values, note, summary }: MiningChartInput): AreaChartModel | null {
+  if (values.every((v) => v === 0)) return null;
+  return dailyArea(
+    t,
+    { days: dates, values },
+    {
+      format: formatIskCompact,
+      tipLabel: t(`${C}.tip.mined`),
+      note,
+      summary: () => summary,
+    }
+  );
 }
 
 const pctOf = (isk: number, total: number) => Math.round((isk / total) * 100);
 
-function oreBars({ t, ores }: MiningChartInput) {
+function oreBars({ t, ores, since }: MiningChartInput) {
   const total = ores.reduce((sum, ore) => sum + ore.isk, 0);
   if (total <= 0) return null;
   return hbarsFromRows(
@@ -54,11 +52,11 @@ function oreBars({ t, ores }: MiningChartInput) {
       value: ore.isk,
       text: `${pctOf(ore.isk, total)}%`,
     })),
-    t(`${M}.byOreShare`)
+    joinNotes(t(`${M}.byOreShare`), since)
   );
 }
 
-function oreTreemap({ t, ores }: MiningChartInput): TreemapChartModel | null {
+function oreTreemap({ t, ores, since }: MiningChartInput): TreemapChartModel | null {
   const priced = ores.filter((ore) => ore.isk > 0);
   if (priced.length === 0) return null;
   const folded = priced.length - (TREEMAP_TILES - 1);
@@ -72,7 +70,7 @@ function oreTreemap({ t, ores }: MiningChartInput): TreemapChartModel | null {
       color: 's3',
     })),
     ...(priced.length > TREEMAP_TILES ? { more: t(`${C}.otherSteps`, { count: folded }) } : {}),
-    note: t(`${M}.byOreValue`),
+    note: joinNotes(t(`${M}.byOreValue`), since),
     summary: t(`${M}.treemapSummary`, {
       ores: priced.map((ore) => `${ore.name} ${formatIskCompact(ore.isk)}`).join(', '),
     }),
@@ -80,12 +78,6 @@ function oreTreemap({ t, ores }: MiningChartInput): TreemapChartModel | null {
 }
 
 export function miningCharts(input: MiningChartInput): Partial<Record<WidgetSize, ChartModel>> {
-  const small = dailyArea(input);
-  const medium = oreBars(input);
   const large = oreTreemap(input);
-  return {
-    ...(small ? { S: small } : {}),
-    ...(medium ? { M: medium } : {}),
-    ...(large ? { L: large, F: large } : {}),
-  };
+  return sizeLadder({ S: dailyIsk(input), M: oreBars(input), L: large, F: large }) ?? {};
 }

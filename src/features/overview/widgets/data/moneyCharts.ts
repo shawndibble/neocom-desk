@@ -16,7 +16,9 @@ import type { WidgetSize } from '../kinds';
 import { calendarFrame } from './calendarFrame';
 import { journalCoverageDays, withinRange } from './chartSeries';
 import { dayTitle } from './chartTips';
-import { flowBars } from './moneyModels';
+import { foldTail, joinNotes, sizeLadder } from './builderKit';
+import { flowBars, flowRowsTable } from './moneyModels';
+import type { TableModel } from './types';
 
 const G = 'overview.widgets.wallet.chart';
 const C = 'overview.widgets.chart';
@@ -105,47 +107,77 @@ export function flowWindow(
   };
 }
 
-function groupNets(entries: readonly WalletJournalEntry[]): Map<RefGroup, number> {
-  const nets = new Map<RefGroup, number>();
+interface GroupFlow {
+  group: RefGroup;
+  income: number;
+  expense: number;
+  net: number;
+}
+
+function groupFlows(entries: readonly WalletJournalEntry[]): GroupFlow[] {
+  const flows = new Map<RefGroup, GroupFlow>();
   for (const entry of entries) {
     const amount = entry.amount ?? 0;
     if (amount === 0) continue;
     const group = refGroup(journalRefKey(entry));
-    nets.set(group, (nets.get(group) ?? 0) + amount);
+    const flow = flows.get(group) ?? { group, income: 0, expense: 0, net: 0 };
+    if (amount > 0) flow.income += amount;
+    else flow.expense -= amount;
+    flow.net += amount;
+    flows.set(group, flow);
   }
-  return nets;
+  return [...flows.values()];
 }
 
-function waterfallSteps(t: Translate, nets: Map<RefGroup, number>, maxSteps: number) {
-  const moved = [...nets].filter(([, net]) => net !== 0);
-  const named = moved
-    .filter(([group]) => group !== 'other')
-    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
-  const room = moved.length > maxSteps ? maxSteps - 1 : maxSteps;
-  const kept = named.slice(0, room);
-  const keptGroups = new Set(kept.map(([group]) => group));
-  const rest = moved.filter(([group]) => !keptGroups.has(group));
-  const restNet = rest.reduce((sum, [, net]) => sum + net, 0);
-  const ordered = [...kept].sort(
-    (a, b) => Number(b[1] > 0) - Number(a[1] > 0) || Math.abs(b[1]) - Math.abs(a[1])
-  );
-  const step = (key: RefGroup, delta: number): WaterfallStep => ({
+type GroupNet = readonly [RefGroup, number];
+
+const bySize = (a: GroupNet, b: GroupNet) => Math.abs(b[1]) - Math.abs(a[1]);
+
+function waterfallSteps(t: Translate, flows: readonly GroupFlow[], maxSteps: number) {
+  const moved = flows
+    .filter((flow) => flow.net !== 0)
+    .map((flow): GroupNet => [flow.group, flow.net]);
+  const ranked = [
+    ...moved.filter(([group]) => group !== 'other').sort(bySize),
+    ...moved.filter(([group]) => group === 'other'),
+  ];
+  const folded = foldTail(ranked, maxSteps, (rest): GroupNet => [
+    'other',
+    rest.reduce((sum, [, net]) => sum + net, 0),
+  ]);
+  const step = ([key, delta]: GroupNet): WaterfallStep => ({
     key,
     label: t(`${G}.group.${key}`),
     delta,
     text: formatIskCompactSigned(delta),
   });
-  const steps = ordered.map(([group, net]) => step(group, net));
-  if (rest.length > 0 && restNet !== 0) steps.push(step('other', restNet));
-  return steps;
+  const other = folded.find(([group]) => group === 'other');
+  return [
+    ...folded
+      .filter(([group]) => group !== 'other')
+      .sort((a, b) => Number(b[1] > 0) - Number(a[1] > 0) || bySize(a, b))
+      .map(step),
+    ...(other && other[1] !== 0 ? [step(other)] : []),
+  ];
+}
+
+export function groupTable(window: FlowWindow): TableModel {
+  const { t, entries } = window;
+  return flowRowsTable(
+    t,
+    { key: 'group', label: t(`${G}.col.group`) },
+    groupFlows(entries)
+      .sort((a, b) => Math.abs(b.net) - Math.abs(a.net))
+      .map((flow) => ({ ...flow, key: flow.group, label: t(`${G}.group.${flow.group}`) }))
+  );
 }
 
 export function walletWaterfall(window: FlowWindow, maxSteps: number): WaterfallChartModel | null {
   const { t, entries, note } = window;
-  const nets = groupNets(entries);
-  const steps = waterfallSteps(t, nets, maxSteps);
+  const flows = groupFlows(entries);
+  const steps = waterfallSteps(t, flows, maxSteps);
   if (steps.length === 0) return null;
-  const net = [...nets.values()].reduce((sum, value) => sum + value, 0);
+  const net = flows.reduce((sum, flow) => sum + flow.net, 0);
   return {
     kind: 'waterfall',
     steps,
@@ -195,7 +227,7 @@ export function walletCalendar(window: FlowWindow): CalendarHeatmapChartModel | 
 export function flowLadder(window: FlowWindow): Partial<Record<WidgetSize, ChartModel>> {
   const large = walletWaterfall(window, WATERFALL_STEPS.L);
   const full = walletCalendar(window) ?? walletWaterfall(window, WATERFALL_STEPS.F);
-  return { ...(large ? { L: large } : {}), ...(full ? { F: full } : {}) };
+  return sizeLadder({ L: large, F: full }) ?? {};
 }
 
 export function flowSummary(t: Translate, flow: JournalBreakdown, range: number): string {
@@ -212,25 +244,44 @@ export function netBars(window: FlowWindow, summary: string) {
   return flowBars(t, entries, now, range, note, summary);
 }
 
+function wholePercents(values: readonly number[]): number[] {
+  const sum = values.reduce((acc, value) => acc + Math.max(0, value), 0);
+  if (sum <= 0) return values.map(() => 0);
+  const exact = values.map((value) => (Math.max(0, value) / sum) * 100);
+  const floors = exact.map(Math.floor);
+  const short = 100 - floors.reduce((acc, value) => acc + value, 0);
+  const byRemainder = exact
+    .map((value, i) => ({ i, rest: value - floors[i]! }))
+    .sort((a, b) => b.rest - a.rest || a.i - b.i);
+  for (const { i } of byRemainder.slice(0, short)) floors[i] = floors[i]! + 1;
+  return floors;
+}
+
 export function layerDonut(
   t: Translate,
   parts: readonly StackPart[],
   total: number,
   summary: string
 ): DonutChartModel | null {
-  const sum = parts.reduce((acc, part) => acc + part.value, 0);
-  if (sum <= 0) return null;
+  const percents = wholePercents(parts.map((part) => part.value));
+  if (percents.every((value) => value === 0)) return null;
+  const underOne = parts.filter((part, i) => part.value > 0 && percents[i] === 0);
   return {
     kind: 'donut',
-    parts: parts.map((part) => ({
-      key: part.key,
-      label: part.label,
-      value: part.value > 0 ? Math.max(1, Math.round((part.value / sum) * 100)) : 0,
-      color: part.color,
-    })),
+    parts: parts.flatMap((part, i) =>
+      percents[i]! > 0
+        ? [{ key: part.key, label: part.label, value: percents[i]!, color: part.color }]
+        : []
+    ),
     centre: formatIskCompact(total),
     centreNote: t('overview.isk'),
-    note: t('overview.widgets.netWorth.chart.donutNote'),
+    note: joinNotes(
+      t('overview.widgets.netWorth.chart.donutNote'),
+      underOne.length > 0 &&
+        t('overview.widgets.netWorth.chart.underOne', {
+          layers: underOne.map((part) => part.label).join(', '),
+        })
+    ),
     summary,
   };
 }
