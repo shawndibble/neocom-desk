@@ -22,21 +22,9 @@ import type {
   WhereRow,
 } from './npcInfoModel';
 
-function Card({
-  title,
-  children,
-  fill = false,
-}: {
-  title: string;
-  children: ReactNode;
-  fill?: boolean;
-}) {
+function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Well
-      as="section"
-      size="lg"
-      className={cx('flex flex-col gap-2', fill ? 'w-full' : 'w-fit max-w-full')}
-    >
+    <Well as="section" size="lg" className="flex flex-col gap-2">
       <Eyebrow as="h3">{title}</Eyebrow>
       {children}
     </Well>
@@ -65,7 +53,13 @@ function Jumps({
   );
 }
 
-export function StandingBlock({ model }: { model: StandingModel }) {
+export function StandingBlock({
+  model,
+  access,
+}: {
+  model: StandingModel;
+  access: AccessModel | null;
+}) {
   const { t } = useTranslation();
   const { note } = model;
   return (
@@ -114,11 +108,12 @@ export function StandingBlock({ model }: { model: StandingModel }) {
           })}
         </Note>
       )}
+      {access && <AccessSection model={access} />}
     </Card>
   );
 }
 
-export function AccessBlock({ model }: { model: AccessModel }) {
+function AccessSection({ model }: { model: AccessModel }) {
   const { t } = useTranslation();
   const { verdict } = model;
   let sentence: string;
@@ -157,13 +152,14 @@ export function AccessBlock({ model }: { model: AccessModel }) {
       break;
   }
   return (
-    <Card
-      title={t(
-        verdict.kind === 'agent'
-          ? 'publicInfo.npc.access.titleAgent'
-          : 'publicInfo.npc.access.title'
-      )}
-    >
+    <section className="mt-1 flex flex-col gap-1.5 border-t border-line pt-2">
+      <h4 className="text-xs font-semibold text-text-dim">
+        {t(
+          verdict.kind === 'agent'
+            ? 'publicInfo.npc.access.titleAgent'
+            : 'publicInfo.npc.access.title'
+        )}
+      </h4>
       <div className="flex w-fit gap-1.5">
         {model.segments.map(({ level, needs, open, own }) => (
           <div
@@ -200,7 +196,7 @@ export function AccessBlock({ model }: { model: AccessModel }) {
         ))}
       </div>
       <Note>{sentence}</Note>
-    </Card>
+    </section>
   );
 }
 
@@ -217,9 +213,9 @@ function FeeRow({ row }: { row: StationFeeRow }) {
   const saving = Number(format(row.savingPct));
   const amount = `${approx}${format(Math.abs(row.savingPct))}%`;
   return (
-    <div className="flex items-baseline gap-3">
-      <dt className="text-text-dim">{label}</dt>
-      <dd className="ml-auto tabular-nums">
+    <div className="flex flex-wrap items-baseline gap-x-3">
+      <dt className="whitespace-nowrap text-text-dim">{label}</dt>
+      <dd className="ml-auto whitespace-nowrap tabular-nums">
         {saving !== 0 && (
           <>
             <s className="text-text-dim">{format(row.atZeroPct)}%</s>{' '}
@@ -241,8 +237,8 @@ function FeeRow({ row }: { row: StationFeeRow }) {
 export function StationsBlock({ model }: { model: StationsModel }) {
   const { t } = useTranslation();
   return (
-    <Card title={t('publicInfo.npc.stations.title')} fill>
-      <dl className="flex flex-col gap-1 overflow-x-auto whitespace-nowrap">
+    <Card title={t('publicInfo.npc.stations.title')}>
+      <dl className="flex flex-col gap-1">
         {model.rows.map((row) => (
           <FeeRow key={`${row.kind}-${row.place}`} row={row} />
         ))}
@@ -328,63 +324,69 @@ export function WhereBlock({ rows }: { rows: readonly WhereRow[] }) {
   );
 }
 
-const AGENTS_SHOWN_PER_LEVEL = 3;
+const AGENTS_SHOWN_PER_LEVEL = 5;
 
 function AgentRow({ row }: { row: KnownAgentRow }) {
   const { t } = useTranslation();
   return (
-    <li className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+    <li className="flex items-start gap-2">
       {row.hasStanding ? (
-        <>
+        <span className="flex shrink-0 items-center gap-2">
           <StandingIcon value={row.effective} />
           <span className="w-10 text-right tabular-nums">{fixed2(row.effective)}</span>
-        </>
+        </span>
       ) : (
         <span className="w-[calc(1rem+2.5rem+0.5rem)] shrink-0" aria-hidden="true" />
       )}
-      <CharacterLink id={row.agentId} className="min-w-0 truncate">
-        {row.name}
-      </CharacterLink>
-      <span className="text-xs whitespace-nowrap text-text-dim">
-        {row.divisionName ?? ''}
-        {row.isLocator && (
-          <>
-            {row.divisionName !== undefined && ' · '}
-            {t('publicInfo.npc.known.locator')}
-          </>
-        )}
-      </span>
-      {row.access && (
-        <span
-          className={cx(
-            'text-xs whitespace-nowrap',
-            row.access.open ? 'text-text-dim' : 'text-warning'
-          )}
-        >
-          {row.access.open
-            ? t('publicInfo.npc.known.accessOpen')
-            : t('publicInfo.npc.known.accessNeeds', { needs: fixed1(row.access.needs ?? 0) })}
-        </span>
-      )}
-      {row.place && (
-        <span className="flex items-center gap-1 text-xs whitespace-nowrap">
-          {row.place.systemName !== null && (
-            <span>
-              {row.place.systemName}
-              {row.place.security !== null && (
-                <>
-                  {' ('}
-                  <SecurityStatus security={row.place.security} />
-                  {')'}
-                </>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <CharacterLink id={row.agentId} className="min-w-0 truncate">
+            {row.name}
+          </CharacterLink>
+          <span className="truncate text-xs text-text-dim">
+            {row.divisionName ?? ''}
+            {row.isLocator && (
+              <>
+                {row.divisionName !== undefined && ' · '}
+                {t('publicInfo.npc.known.locator')}
+              </>
+            )}
+          </span>
+          {row.access && (
+            <span
+              className={cx(
+                'ml-auto shrink-0 text-xs whitespace-nowrap',
+                row.access.open ? 'text-text-dim' : 'text-warning'
               )}
+            >
+              {row.access.open
+                ? t('publicInfo.npc.known.accessOpen')
+                : t('publicInfo.npc.known.accessNeeds', { needs: fixed1(row.access.needs ?? 0) })}
             </span>
           )}
-          {row.place.jumps != null && (
-            <Jumps systemId={row.place.systemId} count={row.place.jumps} />
-          )}
-        </span>
-      )}
+        </div>
+        {row.place && (
+          <span className="flex flex-wrap items-center gap-x-2 text-xs text-text-dim">
+            {row.place.systemName !== null && (
+              <span className="whitespace-nowrap">
+                {row.place.systemName}
+                {row.place.security !== null && (
+                  <>
+                    {' ('}
+                    <SecurityStatus security={row.place.security} />
+                    {')'}
+                  </>
+                )}
+              </span>
+            )}
+            {row.place.jumps != null && (
+              <span className="whitespace-nowrap">
+                <Jumps systemId={row.place.systemId} count={row.place.jumps} />
+              </span>
+            )}
+          </span>
+        )}
+      </div>
     </li>
   );
 }
@@ -399,7 +401,7 @@ function AgentLevelSection({ group }: { group: AgentLevelGroup }) {
       <h4 className="text-xs font-semibold text-text-dim">
         {t('publicInfo.npc.known.levelHeading', { level: group.level })}
       </h4>
-      <ul className={cx('flex flex-col gap-1.5', showAll && 'max-h-64 overflow-y-auto')}>
+      <ul className={cx('flex flex-col gap-2.5', showAll && 'max-h-96 overflow-y-auto')}>
         {shown.map((row) => (
           <AgentRow key={row.agentId} row={row} />
         ))}

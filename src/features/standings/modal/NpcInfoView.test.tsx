@@ -191,9 +191,12 @@ describe('NpcInfoView, a corporation', () => {
     expect(within(card).getByText('Agents use your highest: Caldari Navy.')).toBeInTheDocument();
   });
 
-  it('says what the next agent level takes, with each level’s need and an accessible name per pip', async () => {
+  it('says what the next agent level takes inside the standing card, with an accessible name per pip', async () => {
     renderView('corporation', CALDARI_NAVY);
-    const heading = await screen.findByRole('heading', { name: 'Agent access' });
+    const standing = (await screen.findByRole('heading', { name: 'Your standing' })).closest(
+      'section'
+    )!;
+    const heading = within(standing).getByRole('heading', { name: 'Agent access' });
     const card = heading.closest('section')!;
     expect(within(card).getByRole('img', { name: 'Level 3 needs 3.00, open' })).toBeInTheDocument();
     expect(
@@ -207,9 +210,12 @@ describe('NpcInfoView, a corporation', () => {
     const heading = await screen.findByRole('heading', { name: 'At their stations' });
     const card = heading.closest('section')!;
     const list = card.querySelector('dl')!;
-    expect(list).toHaveClass('whitespace-nowrap');
     const rows = [...list.children];
     expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row.querySelector('dt')).toHaveClass('whitespace-nowrap');
+      expect(row.querySelector('dd')).toHaveClass('whitespace-nowrap');
+    }
     expect(rows[0]).toHaveTextContent('Broker fee at Jita 4-41.80% 1.53% saves 0.27%');
     expect(rows[0]!.querySelector('s')).toHaveTextContent('1.80%');
     expect(rows[1]).toHaveTextContent('Reprocessing tax5.0% ~0.5% saves ~4.5%');
@@ -250,7 +256,7 @@ describe('NpcInfoView, a corporation', () => {
     );
   });
 
-  it('lists agents the pilot never met, three per level, with Show all for the rest', async () => {
+  it('lists agents the pilot never met, five per level, with Show all for the rest', async () => {
     mocks.agents.mockResolvedValue(
       buildAgentIndex({
         divisions: { 22: 'Security' },
@@ -259,17 +265,19 @@ describe('NpcInfoView, a corporation', () => {
           [3009101, 'Never Met A', 3, 22, ISHUKONE, 60000020, 1],
           [3009102, 'Never Met B', 3, 22, ISHUKONE, 60000020, 0],
           [3009103, 'Never Met C', 3, 22, ISHUKONE, 60000020, 0],
+          [3009104, 'Never Met D', 3, 22, ISHUKONE, 60000020, 0],
+          [3009105, 'Never Met E', 3, 22, ISHUKONE, 60000020, 0],
         ],
       } as never)
     );
     renderView('corporation', ISHUKONE);
     const card = (await screen.findByRole('heading', { name: 'Agents' })).closest('section')!;
-    expect(within(card).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(card).getAllByRole('listitem')).toHaveLength(5);
     expect(within(card).getAllByRole('listitem')[1]).toHaveTextContent(
       'Never Met ASecurity · Locator'
     );
-    fireEvent.click(within(card).getByRole('button', { name: 'Show all 4' }));
-    expect(within(card).getAllByRole('listitem')).toHaveLength(4);
+    fireEvent.click(within(card).getByRole('button', { name: 'Show all 6' }));
+    expect(within(card).getAllByRole('listitem')).toHaveLength(6);
     expect(within(card).getByRole('button', { name: 'Show fewer' })).toBeInTheDocument();
   });
 
@@ -403,7 +411,9 @@ describe('NpcInfoView, a vetoed chain', () => {
         'Caldari Navy is at -2.50. At -2.0 or lower, it blocks level 2+ agents.'
       )
     ).toBeInTheDocument();
-    const access = screen.getByRole('heading', { name: 'Agent access' }).closest('section')!;
+    const access = within(standing)
+      .getByRole('heading', { name: 'Agent access' })
+      .closest('section')!;
     expect(
       within(access).getByRole('img', { name: 'Level 2 needs 1.00, closed' })
     ).toBeInTheDocument();
