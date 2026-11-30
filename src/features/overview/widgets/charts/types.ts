@@ -244,6 +244,26 @@ export interface TreemapChartModel extends ChartBase {
   more?: string;
 }
 
+export interface WaterfallTotal {
+  label: string;
+  value: number;
+  text: string;
+}
+
+export interface WaterfallStep {
+  key: string;
+  label: string;
+  delta: number;
+  text: string;
+}
+
+export interface WaterfallChartModel extends ChartBase {
+  kind: 'waterfall';
+  start: WaterfallTotal;
+  steps: WaterfallStep[];
+  end: WaterfallTotal;
+}
+
 export type ChartModel =
   | AreaChartModel
   | BarsChartModel
@@ -262,4 +282,5 @@ export type ChartModel =
   | AgendaChartModel
   | TimelineChartModel
   | PunchcardChartModel
-  | TreemapChartModel;
+  | TreemapChartModel
+  | WaterfallChartModel;
