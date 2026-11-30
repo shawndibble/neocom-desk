@@ -139,7 +139,7 @@ export function acrossCorporations(view: KindView, data: CorpFeedBase, t: Transl
         ...table,
         columns: [
           ...table.columns.slice(0, 1),
-          { key: 'corp', label, priority: 4, sortable: table.columns[0]?.sortable },
+          { key: 'corp', label, priority: 1, sortable: table.columns[0]?.sortable },
           ...table.columns.slice(1),
         ],
         rows: table.rows.map((row) => {

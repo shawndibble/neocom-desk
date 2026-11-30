@@ -85,16 +85,7 @@ export const LOGIN_VIDEOS: readonly LibraryVideoId[] = VIDEO_GROUPS.flatMap((gro
 );
 
 export type PageVideoChapter =
-  | 'fittings'
-  | 'skills'
-  | 'industry'
-  | 'pi'
-  | 'move'
-  | 'lpStore'
-  | 'moons'
-  | 'communities'
-  | 'notifications'
-  | TipVideoId;
+  'skills' | 'industry' | 'pi' | 'communities' | 'notifications' | TipVideoId;
 
 export interface PageVideo {
   readonly chapter: PageVideoChapter;
@@ -115,21 +106,18 @@ export const PAGE_VIDEOS: readonly PageVideos[] = [
   { paths: ['/ships/fittings/compare'], videos: [tip('compareFits')] },
   {
     paths: ['/ships', '/ships/fittings/*'],
-    videos: [{ chapter: 'fittings', video: 'undock', start: 32 }, tip('improveFit')],
+    videos: [tip('improveFit')],
   },
-  { paths: ['/skills/plans/*'], videos: [{ chapter: 'skills', video: 'skills', start: 39 }] },
-  { paths: ['/industry/*'], videos: [{ chapter: 'industry', video: 'industry', start: 16 }] },
-  { paths: ['/planetary-industry/*'], videos: [{ chapter: 'pi', video: 'pi', start: 29 }] },
-  { paths: ['/assets/move/*'], videos: [{ chapter: 'move', video: 'moving', start: 85 }] },
-  { paths: ['/wallet/lp-store/*'], videos: [{ chapter: 'lpStore', video: 'lpLoot', start: 181 }] },
-  { paths: ['/corp/moons/*'], videos: [{ chapter: 'moons', video: 'corp', start: 132 }] },
+  { paths: ['/skills/plans/*'], videos: [{ chapter: 'skills', video: 'skills', start: 0 }] },
+  { paths: ['/industry/*'], videos: [{ chapter: 'industry', video: 'industry', start: 0 }] },
+  { paths: ['/planetary-industry/*'], videos: [{ chapter: 'pi', video: 'pi', start: 0 }] },
   {
     paths: ['/communities/*'],
     videos: [{ chapter: 'communities', video: 'communities', start: 0 }],
   },
   {
     paths: ['/settings/notifications'],
-    videos: [{ chapter: 'notifications', video: 'alerts', start: 128 }],
+    videos: [{ chapter: 'notifications', video: 'alerts', start: 0 }],
   },
   { paths: ['/market', '/market/browser/*'], videos: [tip('nearestSeller')] },
   { paths: ['/contacts/standings/*'], videos: [tip('npcStandings')] },

@@ -35,6 +35,7 @@ import {
   snapshotLayout,
   stepWidget,
   moveToWidget,
+  setColumns,
   type OverviewLayout,
   type Widget,
 } from './layout';
@@ -582,5 +583,25 @@ describe('moveToIndexOfWidget', () => {
     const l = layoutOf(w('a', 'wallet'), w('b', 'mail'));
     expect(moveToWidget(l, 'a', 'a')).toBe(l);
     expect(moveToWidget(l, 'a', 'nope')).toBe(l);
+  });
+});
+
+describe('setColumns', () => {
+  const base = (): OverviewLayout => ({
+    version: 1,
+    widgets: [
+      { id: 'a', kind: 'orders', size: 'M', view: 'table', scope: 'header', showOnPhone: true },
+    ],
+  });
+
+  it('stores the picked keys in order and clears them back to the default', () => {
+    const picked = setColumns(base(), 'a', ['price', 'qty']);
+    expect(picked.widgets[0]!.columns).toEqual(['price', 'qty']);
+    expect(setColumns(picked, 'a', []).widgets[0]).not.toHaveProperty('columns');
+  });
+
+  it('returns the same layout when nothing changes', () => {
+    const picked = setColumns(base(), 'a', ['price']);
+    expect(setColumns(picked, 'a', ['price'])).toBe(picked);
   });
 });

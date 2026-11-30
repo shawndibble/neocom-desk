@@ -37,6 +37,19 @@ describe('parseLayout', () => {
     expect(wallet).not.toHaveProperty('trendHubs');
   });
 
+  it('keeps a widget’s picked columns, deduped, and drops junk or an empty list', () => {
+    const [picked, junk, empty] = parseLayout(
+      wrap(
+        good({ id: 'a', columns: ['price', 'qty', 'price'] }),
+        good({ id: 'b', columns: [3, 'bad key!'] }),
+        good({ id: 'c', columns: [] })
+      )
+    )!.widgets;
+    expect(picked.columns).toEqual(['price', 'qty']);
+    expect(junk).not.toHaveProperty('columns');
+    expect(empty).not.toHaveProperty('columns');
+  });
+
   it('drops a Market Trend pick that is not a known id', () => {
     const [trend] = parseLayout(
       wrap(good({ id: 'a', kind: 'marketTrend', trendItems: ['x'], trendHubs: ['nowhere'] }))

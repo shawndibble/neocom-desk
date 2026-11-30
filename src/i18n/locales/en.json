@@ -7546,7 +7546,13 @@
       "duplicateAtLimit": "The board is at its widget limit",
       "alreadyTop": "Already at the top",
       "alreadyBottom": "Already at the bottom",
-      "trendSaveEmpty": "Pick at least one item"
+      "trendSaveEmpty": "Pick at least one item",
+      "columns": "Columns",
+      "columnsFirst": "First column",
+      "columnsDefault": "Default columns",
+      "columnsAlreadyDefault": "These are the default columns",
+      "columnsBudget_one": "This size shows the first {{count}} ticked",
+      "columnsBudget_other": "This size shows the first {{count}} ticked"
     }
   },
   "alerts": {
@@ -23103,15 +23109,11 @@
     "page": {
       "button": "Video: {{chapter}}",
       "chapters": {
-        "fittings": "Make it fit and Make flyable",
-        "skills": "Optimize queue",
-        "industry": "Opportunities and the Build Plan",
-        "pi": "Today's check: what stops next",
-        "move": "Pack it up: the Move plan",
-        "lpStore": "What is the LP worth?",
-        "moons": "The Corp Tax Book",
+        "skills": "Skill plans and the queue",
+        "industry": "Build, sell and profit",
+        "pi": "Planetary Industry walkthrough",
         "communities": "Play with friends",
-        "notifications": "Push notifications",
+        "notifications": "Alerts and notifications",
         "improveFit": "Improve a fit on your budget",
         "nearestSeller": "Find the nearest seller",
         "pasteAnything": "Paste anything from EVE",
