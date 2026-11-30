@@ -6244,7 +6244,7 @@
           "slots": {
             "running": "Running",
             "free": "Free",
-            "note": "Of {{max}} job slots",
+            "note": "Of {{max}} job slots.",
             "ready_one": "{{count}} job is ready to deliver; a finished job no longer holds its slot.",
             "ready_other": "{{count}} jobs are ready to deliver; finished jobs no longer hold a slot.",
             "summary": "{{busy}} of {{max}} job slots in use, {{free}} free."

@@ -101,6 +101,12 @@ describe('industryJobCharts', () => {
     ]);
   });
 
+  it('leaves out an activity whose jobs all fall before the Full window', () => {
+    const full = charts({ jobs: [...jobs, job(9, 5, -100, -60)] }).F;
+    if (full?.kind !== 'timeline') throw new Error('timeline');
+    expect(full.lanes).toHaveLength(2);
+  });
+
   it('draws no charts with no jobs and no slots', () => {
     expect(
       industryJobCharts({

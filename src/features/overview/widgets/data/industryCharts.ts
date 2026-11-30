@@ -1,5 +1,5 @@
 import { parseInstant } from '@/engine/esiInstant';
-import type { TimelineSpan, TimeWindow } from '@/engine/timeline';
+import { spanInWindow, type TimelineSpan, type TimeWindow } from '@/engine/timeline';
 import type { IndustryJob } from '@/esi/endpoints';
 import {
   JOB_SLOT_CATEGORIES,
@@ -223,13 +223,9 @@ function jobLanes(input: JobChartsInput, by: LaneBy): JobLane[] {
     by === 'pool' && pools ? poolLanes(t, pools).map((lane) => [lane.key, lane]) : []
   );
   for (const job of jobs) {
-    const lane = laneOf(t, job, by);
-    const spans = lanes.get(lane.key)?.spans ?? [];
-    lanes.set(lane.key, {
-      ...lane,
-      ...lanes.get(lane.key),
-      spans: [...spans, spanOf(job, jobLabel(job))],
-    });
+    const fresh = laneOf(t, job, by);
+    const lane = lanes.get(fresh.key) ?? { ...fresh, spans: [] };
+    lanes.set(fresh.key, { ...lane, spans: [...lane.spans, spanOf(job, jobLabel(job))] });
   }
   return [...lanes.values()].sort((a, b) => a.order - b.order || a.label.localeCompare(b.label));
 }
@@ -241,7 +237,9 @@ function jobTimeline(
   maxLanes: number
 ): TimelineChartModel | undefined {
   const { t, pools } = input;
-  const lanes = jobLanes(input, by);
+  const lanes = jobLanes(input, by).filter(
+    (lane) => lane.detail !== undefined || lane.spans.some((span) => spanInWindow(span, window))
+  );
   if (lanes.length === 0) return undefined;
   const free = pools
     ? JOB_SLOT_CATEGORIES.reduce((total, category) => total + pools[category].open, 0)
