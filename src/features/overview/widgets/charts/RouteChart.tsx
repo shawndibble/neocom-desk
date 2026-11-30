@@ -1,8 +1,11 @@
 import type { CSSProperties } from 'react';
+import { useTranslation } from 'react-i18next';
 import { securityStatusColor } from '@/engine/securityStatus';
 import { cx } from '@/lib/cx';
 import { scalePx } from '@/lib/fontScale';
 import { useElementWidth } from '@/lib/useElementWidth';
+import { ChartHover } from './ChartHover';
+import { routeTips } from './tipContent';
 import {
   ANGLE_DEG,
   ANGLED_MAX_PX,
@@ -82,9 +85,14 @@ export function RouteChart({ model }: { model: RouteChartModel }) {
   const layout = pipLayout(count, labelLayout.widthPx);
   const kills = killFractions(model.systems);
   const flagged = model.systems.some((system) => system.flag !== undefined);
+  const { t } = useTranslation();
   return (
     <div ref={ref} aria-hidden="true" className="min-w-0 text-xs">
-      <div style={{ marginRight: labelLayout.reservePx }}>
+      <ChartHover
+        tips={routeTips(model, t)}
+        layout="columns"
+        style={{ marginRight: labelLayout.reservePx }}
+      >
         {model.showKills && (
           <>
             {model.killsLabel && (
@@ -151,7 +159,7 @@ export function RouteChart({ model }: { model: RouteChartModel }) {
           ))}
         </div>
         <Labels model={model} layout={labelLayout} />
-      </div>
+      </ChartHover>
     </div>
   );
 }

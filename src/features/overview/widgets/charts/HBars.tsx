@@ -2,6 +2,7 @@ import { hbarPercent } from './geometry';
 import { CHART_COLOR } from './palette';
 import { scalePx } from '@/lib/fontScale';
 import { RichRowFrame } from './RichRowFrame';
+import { richRowTip } from './tipContent';
 import { richColumns, useRichLayout } from './richRows';
 import type { HBarsChartModel } from './types';
 
@@ -31,6 +32,7 @@ export function HBars({ model, maxRows }: { model: HBarsChartModel; maxRows: num
             </span>
           }
           text={<span className="text-end tabular-nums">{row.text}</span>}
+          tip={richRowTip(row, CHART_COLOR[row.color ?? 'accent'])}
         />
       ))}
     </div>

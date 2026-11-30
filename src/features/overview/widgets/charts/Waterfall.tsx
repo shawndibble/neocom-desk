@@ -1,6 +1,9 @@
+import { useTranslation } from 'react-i18next';
 import { chartLabelFits } from '@/lib/chartLabelFit';
 import { useElementWidth } from '@/lib/useElementWidth';
+import { ChartHover } from './ChartHover';
 import { CHART_COLOR } from './palette';
+import { waterfallTips } from './tipContent';
 import type { WaterfallChartModel } from './types';
 import { waterfallGeometry, type WaterfallBar, type WaterfallBarKind } from './waterfallGeometry';
 
@@ -73,6 +76,8 @@ export function Waterfall({ model, height }: { model: WaterfallChartModel; heigh
   const [ref, width] = useElementWidth();
   const { bars, axis, connectors, baseline } = waterfallGeometry(model);
   const count = bars.length;
+  const { t } = useTranslation();
+  const tips = waterfallTips(model, t);
   const slot = width / count;
   const centre = (i: number) => `${((i + 0.5) / count) * 100}%`;
   const everyValueFits = bars.every((bar) => chartLabelFits(bar.text, slot));
@@ -80,7 +85,12 @@ export function Waterfall({ model, height }: { model: WaterfallChartModel; heigh
     bar.text !== '' && (everyValueFits || bar.kind === 'total');
   return (
     <div aria-hidden="true" ref={ref} className="grid gap-1">
-      <div className="relative my-3.5 w-full" style={{ height }}>
+      <ChartHover
+        tips={tips.length === count ? tips : undefined}
+        layout="columns"
+        className="my-3.5 w-full"
+        style={{ height }}
+      >
         <i
           className="pointer-events-none absolute inset-x-0 block border-t border-line-bright"
           style={{ bottom: `${axis}%` }}
@@ -117,7 +127,7 @@ export function Waterfall({ model, height }: { model: WaterfallChartModel; heigh
             {showValue(bar) && <Value bar={bar} />}
           </span>
         ))}
-      </div>
+      </ChartHover>
       <div
         className="grid gap-0.5 text-center text-[0.6875rem] leading-tight text-text-dim"
         style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}

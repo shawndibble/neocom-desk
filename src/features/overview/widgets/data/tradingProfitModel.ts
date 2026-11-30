@@ -7,7 +7,7 @@ import { formatIskCompact, formatIskCompactSigned } from '@/lib/isk';
 import { blank, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { signedCell } from './cellKit';
 import { backwardBucketSums } from './chartSeries';
-import { rollingTitles, signTone } from './chartTips';
+import { rollingTips, signTone } from './chartTips';
 import type { TradingProfitWidgetData } from './kindLoaders';
 import type { SourceProfit } from './profitCombine';
 import type { BuildContext, TableModel } from './types';
@@ -179,8 +179,8 @@ export const tradingProfit: Builder = (feeds, ctx) => {
             barLabels: values.map((v) => (v === 0 ? '' : formatIskCompactSigned(v))),
             xStart: t(`${CS}.daysAgo`, { count: range }),
             xEnd: t(`${CS}.today`),
-            tips: rollingTitles(t, 'day', range).map((title, i) => ({
-              title,
+            tips: rollingTips(t, 'day', range, now).map((head, i) => ({
+              ...head,
               rows: [
                 {
                   label: t(`${C}.tip.margin`),

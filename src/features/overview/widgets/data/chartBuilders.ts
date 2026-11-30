@@ -86,6 +86,14 @@ export interface DailySeries {
   values: readonly number[];
 }
 
+function changeRow(t: Translate, delta: number, format: (value: number) => string) {
+  return {
+    label: t(`${K}.tip.vsPrevious`),
+    value: `${delta < 0 ? '−' : '+'}${format(Math.abs(delta))}`,
+    ...(delta !== 0 && { tone: delta > 0 ? ('good' as const) : ('bad' as const) }),
+  };
+}
+
 export function dailyArea(
   t: Translate,
   { days, values }: DailySeries,
@@ -108,7 +116,10 @@ export function dailyArea(
     rangeLabel: t(`${K}.span`, { count: values.length }),
     tips: values.map((value, i) => ({
       title: dayTitle(days[i] ?? ''),
-      rows: [{ label: shape.tipLabel, value: format(value) }],
+      rows: [
+        { label: shape.tipLabel, value: format(value) },
+        ...(i > 0 ? [changeRow(t, value - values[i - 1]!, format)] : []),
+      ],
     })),
     ...(shape.note && { note: shape.note }),
     summary: shape.summary(low, high),

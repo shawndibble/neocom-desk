@@ -19,7 +19,7 @@ import { signedCell } from './cellKit';
 import { backwardBucketSums } from './chartSeries';
 import { miningCharts, oreTable } from './miningCharts';
 import { profitBuckets, type SourceProfit } from './profitCombine';
-import { dayTitle, rollingTitles, signTone } from './chartTips';
+import { dayTitle, rollingTips, signTone } from './chartTips';
 import type { NumberModel, NumberSecondary, TableCell, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 import { industry } from './industryModels';
@@ -260,8 +260,8 @@ export const buildProfit: Builder = (feeds, { t, now, range }) => {
             barLabels: values.map((v) => (v === 0 ? '' : formatIskCompactSigned(v))),
             xStart: t(daily ? `${C}.daysAgo` : `${C}.weeksAgo`, { count: buckets }),
             xEnd: t(daily ? `${C}.today` : `${C}.thisWeek`),
-            tips: rollingTitles(t, daily ? 'day' : 'week', buckets).map((title, i) => ({
-              title,
+            tips: rollingTips(t, daily ? 'day' : 'week', buckets, now).map((head, i) => ({
+              ...head,
               rows: [
                 {
                   label: t(`${C}.tip.profit`),

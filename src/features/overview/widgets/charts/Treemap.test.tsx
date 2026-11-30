@@ -1,5 +1,6 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import '@/i18n';
 import { Chart } from './Chart';
 import type { TreemapChartModel } from './types';
 
@@ -83,5 +84,15 @@ describe('Treemap', () => {
     const large = render(<Chart model={STATIONS} size="L" />).container;
     expect(medium.querySelector('.h-28')).not.toBeNull();
     expect(large.querySelector('.h-36')).not.toBeNull();
+  });
+});
+
+describe('Treemap tooltip', () => {
+  it('reads a tile on hover: its name, figure and share of the whole', () => {
+    const { container } = render(<Chart model={STATIONS} size="M" />);
+    const tile = container.querySelector<HTMLElement>('[data-tile="amarr"]')!;
+    fireEvent.pointerEnter(tile, { pointerType: 'mouse' });
+    const tip = document.body.querySelector<HTMLElement>('[data-chart-tip]')!;
+    expect(tip.textContent).toBe('Amarr VIIIValue2.60BShare31%');
   });
 });

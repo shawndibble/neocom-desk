@@ -15,7 +15,7 @@ import type { StockBoardMarket } from '@/features/stockTargets/stockBoard';
 import type { PayeeOwed } from '../../data/miningTaxPayees';
 import type { BarsChartModel, StackPart, StackRowsChartModel } from '../charts/types';
 import { backwardBucketSums } from './chartSeries';
-import { rollingTitles, signTone } from './chartTips';
+import { rollingTips, signTone } from './chartTips';
 import type { NetWorthCharacter } from './kindLoaders';
 import { STOCK_PATH, UNKNOWN } from './builderKit';
 import { shareCell, signedCell } from './cellKit';
@@ -124,7 +124,7 @@ export function flowBars(
   if (tallest <= 0) return null;
   const C = 'widgetCharts.common';
   const nets = income.map((v, i) => v - spending[i]!);
-  const titles = rollingTitles(t, daily ? 'day' : 'week', nets.length);
+  const heads = rollingTips(t, daily ? 'day' : 'week', nets.length, now);
   return {
     kind: 'bars',
     values: nets,
@@ -134,7 +134,7 @@ export function flowBars(
     xStart: t(daily ? `${C}.daysAgo` : `${C}.weeksAgo`, { count: income.length }),
     xEnd: t(daily ? `${C}.today` : `${C}.thisWeek`),
     tips: nets.map((net, i) => ({
-      title: titles[i]!,
+      ...heads[i]!,
       rows: [
         { label: t(`${C}.tip.income`), value: formatIskCompact(income[i]!), tone: 'good' },
         { label: t(`${C}.tip.spending`), value: formatIskCompact(spending[i]!), tone: 'bad' },
