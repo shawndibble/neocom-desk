@@ -3,6 +3,7 @@ import type { WidgetSize } from '../kinds';
 import { chartHeight } from '../sizes';
 import { AreaChart } from './AreaChart';
 import { Bars } from './Bars';
+import { Bullet } from './Bullet';
 import { Donut } from './Donut';
 import { Gantt } from './Gantt';
 import { HBars } from './HBars';
@@ -29,6 +30,8 @@ function Drawing({ model, size }: { model: ChartModel; size: WidgetSize }) {
       return <Bars model={model} height={height} />;
     case 'hbars':
       return <HBars model={model} maxRows={hbarRows(size)} />;
+    case 'bullet':
+      return <Bullet model={model} maxRows={hbarRows(size)} />;
     case 'gantt':
       return size === 'S' ? (
         <HBars model={model.fallback} maxRows={hbarRows(size)} />
