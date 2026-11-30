@@ -62,6 +62,22 @@ describe('Treemap', () => {
     expect(container.textContent).toContain('Other (4)');
   });
 
+  it('tints the biggest tile strongest and the rest weaker, with the fold kept neutral', () => {
+    const items = Array.from({ length: 9 }, (_, i) => ({
+      key: `s${i}`,
+      label: `S${i}`,
+      value: 100 - i,
+      text: '',
+      color: 'accent' as const,
+    }));
+    const { container } = render(<Chart model={{ ...STATIONS, items, more: 'Other' }} size="L" />);
+    const fill = (key: string) =>
+      (container.querySelector(`[data-tile="${key}"] > div`) as HTMLElement).style.backgroundColor;
+    expect(fill('s0')).toContain('45%');
+    expect(fill('s6')).toContain('18%');
+    expect(fill('more')).toContain('var(--color-text-dim)');
+  });
+
   it('keeps the top eight when no name for the rest is given', () => {
     const items = Array.from({ length: 10 }, (_, i) => ({
       key: `s${i}`,
