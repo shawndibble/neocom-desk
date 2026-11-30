@@ -189,7 +189,7 @@ describe('widget kind catalogue', () => {
   it('reduces the views the spec says are reduced', () => {
     const v = (id: string) => getKind(id)!.views;
     expect(v('sp')).toEqual(['number', 'table']);
-    expect(v('priceWatch')).toEqual(['number', 'table']);
+    expect(v('priceWatch')).toEqual(['number', 'chart', 'table']);
     expect(v('miningTax')).toEqual(['number', 'table']);
     expect(v('wallet')).toEqual(['number', 'chart', 'table']);
     expect(v('corpKills')).toEqual(['number', 'table']);

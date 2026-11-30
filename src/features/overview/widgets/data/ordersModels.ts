@@ -1,10 +1,9 @@
 import type { DeadlineSeverity } from '@/engine/character/severity';
 import { ORDER_PROBLEMS, type OrderProblem } from '@/engine/market/orderProblems';
-import { notCheckedCount, type OpenOrderRow } from '@/features/market/openOrdersModel';
+import type { OpenOrderRow } from '@/features/market/openOrdersModel';
 import { formatCompactNumber } from '@/lib/compactNumber';
 import { formatCountdown } from '@/lib/duration';
 import { openHref } from '@/lib/highlightParam';
-import type { StackChartModel, StackPart } from '../charts/types';
 import { UNKNOWN } from './builderKit';
 import type { TableCell, TableModel, TableRowModel } from './types';
 import type { Translate } from '@/lib/translate';
@@ -28,7 +27,7 @@ const PROBLEM_TONE: Record<OrderProblem, DeadlineSeverity> = {
 
 const PROBLEM_RANK = new Map(ORDER_PROBLEMS.map((problem, i) => [problem, i]));
 
-function signedPercent(row: OpenOrderRow): string {
+export function signedPercent(row: OpenOrderRow): string {
   const best = row.station.bestPrice;
   if (best === null) return UNKNOWN;
   const gap = Math.round(row.station.gapPct * 10) / 10;
@@ -48,7 +47,7 @@ function vsBestCell(row: OpenOrderRow): TableCell {
   return row.station.beatsMe ? { text, tone: 'bad' } : text;
 }
 
-function shortStation(t: Translate, name: string | null): string {
+export function shortStation(t: Translate, name: string | null): string {
   return name === null ? t(`${W}.orders.stationUnknown`) : (name.split(' - ')[0] ?? name);
 }
 
@@ -162,59 +161,5 @@ export function ordersTable(
     rows: tableRows,
     pageable: true,
     footer: slots ? t(`${W}.orders.slots`, slots) : undefined,
-  };
-}
-
-const STATE_PARTS: readonly {
-  key: string;
-  problems: readonly OrderProblem[];
-  color: StackPart['color'];
-}[] = [
-  { key: 'healthy', problems: ['healthy', 'turnInPays'], color: 'neutral' },
-  {
-    key: 'undercut',
-    problems: ['undercutStation', 'undercutSystem', 'undercutRegion'],
-    color: 'warning',
-  },
-  { key: 'outbid', problems: ['outbid'], color: 's1' },
-  { key: 'expiring', problems: ['expiringOrStale'], color: 's2' },
-  { key: 'belowFloor', problems: ['belowFloor'], color: 's4' },
-];
-
-export function ordersStateChart(
-  t: Translate,
-  rows: readonly OpenOrderRow[]
-): StackChartModel | null {
-  if (rows.length === 0) return null;
-  const parts: StackPart[] = [];
-  const unchecked = notCheckedCount(rows);
-  for (const state of STATE_PARTS) {
-    let n = rows.filter((row) => state.problems.includes(row.problem)).length;
-    if (state.key === 'healthy') n -= unchecked;
-    if (n === 0) continue;
-    parts.push({
-      key: state.key,
-      label: t(`${W}.chart.ordersStates.${state.key}`),
-      value: n,
-      text: String(n),
-      color: state.color,
-    });
-  }
-  if (unchecked > 0) {
-    parts.splice(1, 0, {
-      key: 'notChecked',
-      label: t(`${W}.chart.ordersStates.notChecked`),
-      value: unchecked,
-      text: String(unchecked),
-      color: 's3',
-    });
-  }
-  return {
-    kind: 'stack',
-    parts,
-    summary: t(`${W}.chart.ordersStates.summary`, {
-      open: rows.length,
-      parts: parts.map((part) => `${part.label} ${part.text}`).join(', '),
-    }),
   };
 }

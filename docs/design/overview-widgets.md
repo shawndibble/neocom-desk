@@ -169,8 +169,9 @@ hauling, incursions, location.
   button: Remove lives in the ⋮ menu.
 
 ### Charts
-Honest and accessible: Orders chart is Not-undercut vs Undercut (expiring is a
-separate count); Wallet flow is one net bar per day or week (green up for a net
+Honest and accessible: Orders chart is Undercut, Outbid, Not checked and Not
+undercut (a donut at S; at M and L a bullet per order against the best price at
+its station; at Full the same split per station); Wallet flow is one net bar per day or week (green up for a net
 gain, red down for a net loss) with its figure printed beside it, and hovering a
 bar reads Income, Spending and Net apart; Profit is drawn the same way; Net worth stack has no
 red and a legend in bar order; bars carry a max and a time range; every chart
@@ -349,8 +350,9 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | clones | Table | M | Number, Table |
 | wallet (Show: Balance, Flow) | Chart | S (Wallet flow preset: M) | Number, Chart, Table |
 | netWorth | Chart | M | Number, Chart, Table |
-| orders | Table | L | Number, Chart, Table |
-| priceWatch | Table | M | Number, Table |
+| orders | Table | L | Number, Chart (undercut donut S, bullet per order M/L, share per station Full), Table |
+| priceWatch | Table | M | Number, Chart (most urgent bullet S, bullet per watch M/L/Full), Table |
+| marketTrend | Chart | M | Number, Chart (mover's price S, small multiples 4 M / up to 8 L / up to 12 Full), Table |
 | stock | Table | M | Number, Chart, Table |
 | omega | Chart | M | Number, Chart, Table |
 | lp | Chart | M | Number, Chart, Table |
