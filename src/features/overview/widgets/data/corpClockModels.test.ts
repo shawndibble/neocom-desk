@@ -624,3 +624,102 @@ describe('corpJobs row detail', () => {
     expect(detail.facts[2]!.value).toBe('overview.board.ready');
   });
 });
+
+describe('corpJobs per-size charts', () => {
+  const at = (hours: number) => new Date(NOW + hours * HOUR_MS).toISOString();
+  const zoned = { ...ctx, zone: 'UTC' as const };
+  const twoInstallers = (): Feeds => ({
+    corpJobs: jobsFeed(
+      [
+        job({ job_id: 1, installer_id: 77, end_date: at(5) }),
+        job({ job_id: 2, installer_id: 77, activity_id: 4, end_date: at(30) }),
+        job({ job_id: 3, installer_id: 88, status: 'ready', end_date: at(-3) }),
+      ],
+      {
+        installerNames: new Map([
+          [77, 'Ada Pilot'],
+          [88, 'Bo Builder'],
+        ]),
+      }
+    ),
+  });
+
+  it('stacks running against ready jobs at Small, a true part of the whole', () => {
+    const small = corpJobs(twoInstallers(), zoned).charts?.S;
+    if (small?.kind !== 'stack') throw new Error('stack');
+    expect(small.parts.map((part) => [part.key, part.value, part.color])).toEqual([
+      ['running', 2, 'accent'],
+      ['ready', 1, 'warning'],
+    ]);
+    expect(small.summary).toContain('"count":3');
+  });
+
+  it('draws progress bars ready-first at Medium', () => {
+    const medium = corpJobs(twoInstallers(), zoned).charts?.M;
+    if (medium?.kind !== 'hbars') throw new Error('hbars');
+    expect(medium.rows.map((row) => [row.key, row.share])).toEqual([
+      ['3', 1],
+      ['1', 2 / 7],
+      ['2', 2 / 32],
+    ]);
+  });
+
+  it('draws a lane per installer at Large, ready jobs first, counts beside each', () => {
+    const large = corpJobs(twoInstallers(), zoned).charts?.L;
+    if (large?.kind !== 'timeline') throw new Error('timeline');
+    expect(large.lanes.map((lane) => [lane.label, lane.detail])).toEqual([
+      ['Bo Builder', 'overview.widgets.corpJobs.chart.lanes.ready{"count":1}'],
+      ['Ada Pilot', 'overview.widgets.corpJobs.chart.lanes.running{"count":2}'],
+    ]);
+    expect(large.note).toBe('overview.widgets.corpJobs.chart.lanes.note');
+  });
+
+  it('says how many of an installer’s jobs are ready when some still run', () => {
+    const feeds = twoInstallers();
+    const data = feeds.corpJobs!.data!;
+    const mixed = {
+      corpJobs: {
+        ...feeds.corpJobs!,
+        data: {
+          ...data,
+          jobs: [...data.jobs, job({ job_id: 9, installer_id: 77, end_date: at(-1) })],
+        },
+      },
+    };
+    const large = corpJobs(mixed, zoned).charts?.L;
+    if (large?.kind !== 'timeline') throw new Error('timeline');
+    expect(large.lanes.find((lane) => lane.label === 'Ada Pilot')?.detail).toBe(
+      'overview.widgets.corpJobs.chart.lanes.readyOf{"ready":1,"count":3}'
+    );
+  });
+
+  it('splits each running installer into its busy slot pools at Full', () => {
+    const full = corpJobs(twoInstallers(), zoned).charts?.F;
+    if (full?.kind !== 'timeline') throw new Error('timeline');
+    const ada = full.lanes.find((lane) => lane.label === 'Ada Pilot')!;
+    expect([ada.detail, ...(ada.tracks ?? []).map((track) => track.detail)]).toEqual([
+      'overview.widgets.corpJobs.chart.lanes.pool{"pool":"overview.widgets.industry.col.manufacturing","count":1}',
+      'overview.widgets.corpJobs.chart.lanes.pool{"pool":"overview.widgets.industry.col.science","count":1}',
+    ]);
+    const bo = full.lanes.find((lane) => lane.label === 'Bo Builder')!;
+    expect(bo.tracks).toBeUndefined();
+  });
+
+  it('draws the jobs’ own pool and activity lanes with one installer, never a one-lane roster', () => {
+    const view = corpJobs(
+      { corpJobs: jobsFeed([job({ job_id: 1 }), job({ job_id: 2, activity_id: 4 })]) },
+      zoned
+    );
+    const large = view.charts?.L;
+    if (large?.kind !== 'timeline') throw new Error('timeline');
+    expect(large.lanes.map((lane) => lane.key)).toEqual(['manufacturing', 'science']);
+    expect(large.note).toBe('overview.widgets.industry.chart.pool.noteNoSlots');
+    const full = view.charts?.F;
+    if (full?.kind !== 'timeline') throw new Error('timeline');
+    expect(full.lanes.map((lane) => lane.key)).toEqual(['activity:1', 'activity:4']);
+  });
+
+  it('draws no per-size charts with no jobs', () => {
+    expect(corpJobs({ corpJobs: jobsFeed([]) }, zoned).charts).toBeUndefined();
+  });
+});

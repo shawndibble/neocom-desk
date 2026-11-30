@@ -6335,7 +6335,8 @@
             "more_one": "+{{count}} more lane",
             "more_other": "+{{count}} more lanes",
             "free_one": "{{count}} slot free.",
-            "free_other": "{{count}} slots free."
+            "free_other": "{{count}} slots free.",
+            "noteNoSlots": "One lane per slot pool. A bar runs from job start to delivery."
           },
           "activity": {
             "note": "One lane per activity, coloured by slot pool. A bar runs from job start to delivery.",
@@ -7129,7 +7130,33 @@
         "ready_other": "{{count}} ready to deliver",
         "next": "Next: {{name}} in {{duration}}",
         "chartNote": "Time left on each corp job",
-        "summary": "{{running}} corp jobs running, {{ready}} ready to deliver."
+        "summary": "{{running}} corp jobs running, {{ready}} ready to deliver.",
+        "chart": {
+          "stack": {
+            "running": "Running",
+            "ready": "Ready to deliver",
+            "note_one": "Of {{count}} corp job.",
+            "note_other": "Of {{count}} corp jobs.",
+            "summary_one": "{{running}} running and {{ready}} ready to deliver, of {{count}} corp job.",
+            "summary_other": "{{running}} running and {{ready}} ready to deliver, of {{count}} corp jobs."
+          },
+          "lanes": {
+            "running_one": "{{count}} running",
+            "running_other": "{{count}} running",
+            "ready_one": "{{count}} ready",
+            "ready_other": "{{count}} ready",
+            "readyOf_one": "{{ready}} of {{count}} ready",
+            "readyOf_other": "{{ready}} of {{count}} ready",
+            "pool_one": "{{pool}} · {{count}} job",
+            "pool_other": "{{pool}} · {{count}} jobs",
+            "note": "One lane per installer, those with jobs ready to deliver first. A bar runs from job start to delivery.",
+            "notePools": "One lane per installer and slot pool, those with jobs ready to deliver first. A bar runs from job start to delivery.",
+            "more_one": "+{{count}} more installer",
+            "more_other": "+{{count}} more installers",
+            "shown_one": "{{count}} installer shown.",
+            "shown_other": "{{count}} installers shown."
+          }
+        }
       },
       "corpMining": {
         "title": "Moon mining ledger",
@@ -7149,7 +7176,12 @@
         "truncated": "Some of the ledger could not be read, so figures may be low.",
         "covered": "The ledger only holds about {{covered}} of the last {{count}} days.",
         "chart": {
-          "note": "Share of units mined, last {{count}} days"
+          "note": "Share of units mined, last {{count}} days",
+          "daily": "ISK mined per day at your refineries, last {{count}} days",
+          "priced": "(valued at today’s {{hub}} price)",
+          "unpriced_one": "({{count}} ore has no price and is left out)",
+          "unpriced_other": "({{count}} ores have no price and are left out)",
+          "summary": "{{total}} mined at your refineries over the last {{count}} days, {{average}} a day on average."
         },
         "summary_one": "{{units}} units mined by {{count}} miner in the last {{days}} days.",
         "summary_other": "{{units}} units mined by {{count}} miners in the last {{days}} days."
@@ -7172,7 +7204,11 @@
           "losses": "Losses",
           "efficiency": "ISK efficiency"
         },
-        "summary": "{{kills}} kills, {{losses}} losses, {{efficiency}} ISK efficiency, all time."
+        "summary": "{{kills}} kills, {{losses}} losses, {{efficiency}} ISK efficiency, all time.",
+        "chart": {
+          "unread_one": "{{count}} corporation’s killmails could not be read and are not counted.",
+          "unread_other": "{{count}} corporations’ killmails could not be read and are not counted."
+        }
       },
       "corpContracts": {
         "title": "Corp contracts",

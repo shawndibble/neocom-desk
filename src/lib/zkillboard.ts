@@ -354,25 +354,35 @@ export function resetPilotKillmailsCache(): void {
   failureReasons.clear();
 }
 
-function fetchPilotList(characterId: number, path: PilotListPath): Promise<unknown[] | null> {
-  const key = `${path}/${characterId}`;
+type ListEntity = 'characterID' | 'corporationID';
+
+const listKey = (entity: ListEntity, id: number, path: PilotListPath) =>
+  entity === 'characterID' ? `${path}/${id}` : `${path}/${entity}/${id}`;
+
+function fetchEntityList(
+  entity: ListEntity,
+  id: number,
+  path: PilotListPath
+): Promise<unknown[] | null> {
+  const key = listKey(entity, id, path);
   return pilotListCache.get(key, () =>
     guarded(key, async () => {
-      const result = await zkillJson(
-        `https://zkillboard.com/api/${path}/characterID/${characterId}/`
-      );
+      const result = await zkillJson(`https://zkillboard.com/api/${path}/${entity}/${id}/`);
       if (!result.ok) return settle(key, null, result.reason);
       return settle(key, Array.isArray(result.body) ? result.body : null, 'parse');
     })
   );
 }
 
+const fetchPilotList = (characterId: number, path: PilotListPath) =>
+  fetchEntityList('characterID', characterId, path);
+
 function pilotListFailure(characterId: number, path: PilotListPath): ZkillFailureReason {
-  return failureReason(`${path}/${characterId}`);
+  return failureReason(listKey('characterID', characterId, path));
 }
 
 function forgetPilotList(characterId: number, path: PilotListPath): void {
-  pilotListCache.delete(`${path}/${characterId}`);
+  pilotListCache.delete(listKey('characterID', characterId, path));
 }
 
 async function fetchPilotSide(
@@ -416,37 +426,57 @@ function timeOf(entry: PilotKillmail): number {
   return Number.isFinite(at) ? at : Number.NaN;
 }
 
-export function pilotShipsOnKills(body: unknown, characterId: number): Map<number, number> {
+const PARTY_FIELD: Record<ListEntity, string> = {
+  characterID: 'character_id',
+  corporationID: 'corporation_id',
+};
+
+function shipsOnKills(body: unknown, entity: ListEntity, id: number): Map<number, number> {
   const ships = new Map<number, number>();
   if (!Array.isArray(body)) return ships;
+  const field = PARTY_FIELD[entity];
   for (const entry of body) {
     if (!isRecord(entry) || typeof entry.killmail_id !== 'number') continue;
     if (!Array.isArray(entry.attackers)) continue;
-    const own = entry.attackers.find((a) => isRecord(a) && a.character_id === characterId);
-    const ship = isRecord(own) ? finiteOrNull(own.ship_type_id) : null;
+    let ship: number | null = null;
+    let most = Number.NEGATIVE_INFINITY;
+    for (const attacker of entry.attackers) {
+      if (!isRecord(attacker) || attacker[field] !== id) continue;
+      const type = finiteOrNull(attacker.ship_type_id);
+      const damage = finiteOrNull(attacker.damage_done) ?? 0;
+      if (type !== null && damage > most) {
+        ship = type;
+        most = damage;
+      }
+    }
     if (ship !== null) ships.set(entry.killmail_id, ship);
   }
   return ships;
 }
 
-export async function fetchPilotKillmailHistory(
-  characterId: number
+export const pilotShipsOnKills = (body: unknown, characterId: number): Map<number, number> =>
+  shipsOnKills(body, 'characterID', characterId);
+
+export async function fetchKillmailHistory(
+  entity: ListEntity,
+  id: number
 ): Promise<PilotKillmailHistoryResult> {
   try {
     const [killBody, lossBody] = await Promise.all([
-      fetchPilotList(characterId, 'kills'),
-      fetchPilotList(characterId, 'losses'),
+      fetchEntityList(entity, id, 'kills'),
+      fetchEntityList(entity, id, 'losses'),
     ]);
-    if (killBody === null) return { ok: false, reason: pilotListFailure(characterId, 'kills') };
-    if (lossBody === null) return { ok: false, reason: pilotListFailure(characterId, 'losses') };
+    const failure = (path: PilotListPath) => failureReason(listKey(entity, id, path));
+    if (killBody === null) return { ok: false, reason: failure('kills') };
+    if (lossBody === null) return { ok: false, reason: failure('losses') };
     const parsed = [
       ...parsePilotKillmails(killBody, 'kill'),
       ...parsePilotKillmails(lossBody, 'loss'),
     ];
     const entries = parsed.filter((entry) => Number.isFinite(timeOf(entry)));
     if (killBody.length + lossBody.length > 0 && entries.length === 0) {
-      forgetPilotList(characterId, 'kills');
-      forgetPilotList(characterId, 'losses');
+      pilotListCache.delete(listKey(entity, id, 'kills'));
+      pilotListCache.delete(listKey(entity, id, 'losses'));
       return { ok: false, reason: 'parse' };
     }
     let reachesBackTo: number | null = null;
@@ -467,12 +497,15 @@ export async function fetchPilotKillmailHistory(
       ok: true,
       entries,
       reachesBackTo,
-      flownShips: pilotShipsOnKills(killBody, characterId),
+      flownShips: shipsOnKills(killBody, entity, id),
     };
   } catch {
     return { ok: false, reason: 'parse' };
   }
 }
+
+export const fetchPilotKillmailHistory = (characterId: number) =>
+  fetchKillmailHistory('characterID', characterId);
 
 const SPACE_BY_LABEL: Record<string, KillSpace> = {
   'loc:highsec': 'highsec',

@@ -49,6 +49,10 @@ import {
 } from '@/features/corp/wallet';
 import { isNpcCorporationId } from '@/esi/entityIds';
 import { DAY_MS } from '@/lib/age';
+import { utcDay } from '@/engine/localDay';
+import { DEFAULT_TRADE_HUB } from '@/market/hubs';
+import { loadUnitPricesOnDate } from '@/features/miningTax/pricing';
+import { readCompressedOre } from '@/features/miningTax/oreForm';
 import {
   accountCorpReaders,
   corpReadersFor,
@@ -77,7 +81,8 @@ import {
   sovereigntyRowKey,
   starbaseKey,
 } from './corpRowKeys';
-import { fetchCorporationStatsRead } from '@/lib/zkillboard';
+import { fetchCorporationStatsRead, fetchKillmailHistory } from '@/lib/zkillboard';
+import { killmailEntries, killmailNames } from './killmailFeed';
 import { parseInstant } from '@/engine/esiInstant';
 import type {
   CorpAllFeed,
@@ -90,6 +95,7 @@ import type {
   CorpFeedBase,
   CorpJobsFeed,
   CorpJournalLine,
+  CorpKillmails,
   CorpKillsFeed,
   CorpSrpFeed,
   CorpMembersFeed,
@@ -284,6 +290,20 @@ export function loadCorpMembers(characterId: number): Promise<CorpMembersFeed> {
   });
 }
 
+async function oreUnitPricesToday(
+  typeIds: readonly number[]
+): Promise<ReadonlyMap<number, number> | undefined> {
+  if (typeIds.length === 0) return undefined;
+  try {
+    const compressed = await readCompressedOre();
+    const { prices } = await loadUnitPricesOnDate(typeIds, DEFAULT_TRADE_HUB, utcDay(), compressed);
+    const priced = new Map([...prices].filter(([, price]) => price > 0));
+    return priced.size > 0 ? priced : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function loadCorpMining(characterId: number): Promise<CorpMiningFeed> {
   const empty = {
     rows: [],
@@ -302,9 +322,11 @@ export function loadCorpMining(characterId: number): Promise<CorpMiningFeed> {
       if (feed === 'no-refineries') {
         return { age: { fetchedAt: new Date(), fromCache: false }, body: empty };
       }
-      const [typeNames, minerNames] = await Promise.all([
-        loadTypeNames([...new Set(feed.rows.map((row) => row.typeId))]),
+      const typeIds = [...new Set(feed.rows.map((row) => row.typeId))];
+      const [typeNames, minerNames, unitPrices] = await Promise.all([
+        loadTypeNames(typeIds),
         resolveNames([...new Set(feed.rows.map((row) => row.characterId))]),
+        oreUnitPricesToday(typeIds),
       ]);
       const oldest = feed.rows.reduce((min, row) => {
         const at = Date.parse(row.cachedAt);
@@ -321,6 +343,7 @@ export function loadCorpMining(characterId: number): Promise<CorpMiningFeed> {
           truncated: feed.truncated,
           typeNames,
           minerNames,
+          ...(unitPrices ? { unitPrices, priceHub: DEFAULT_TRADE_HUB.name } : {}),
         },
       };
     },
@@ -470,8 +493,11 @@ export async function loadCorpKills(characterId: number): Promise<CorpKillsFeed>
   const corporationId = await loadCorporationId(characterId);
   if (corporationId === null) return none;
   if (isNpcCorporationId(corporationId)) return { ...none, corporationId };
-  const { result, fetchedAt, fromCache } = await fetchCorporationStatsRead(corporationId);
-  const base = { readable: true, needsReauth: false, fetchedAt, fromCache };
+  const [{ result, fetchedAt, fromCache }, killmails] = await Promise.all([
+    fetchCorporationStatsRead(corporationId),
+    loadCorpKillmails(corporationId),
+  ]);
+  const base = { readable: true, needsReauth: false, fetchedAt, fromCache, killmails };
   if (result.kind === 'failed') {
     return { ...base, corporationId, stats: null, failed: result.reason };
   }
@@ -481,6 +507,21 @@ export async function loadCorpKills(characterId: number): Promise<CorpKillsFeed>
     stats: result.kind === 'stats' ? result.stats : null,
     failed: null,
   };
+}
+
+async function loadCorpKillmails(corporationId: number): Promise<CorpKillmails | null> {
+  try {
+    const result = await fetchKillmailHistory('corporationID', corporationId);
+    if (!result.ok) return null;
+    const entries = killmailEntries(result).sort((a, b) => b.timeMs - a.timeMs);
+    return {
+      entries,
+      reachesBackTo: result.reachesBackTo,
+      ...(await killmailNames(entries)),
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function loadCorpSovereignty(characterId: number): Promise<CorpSovereigntyFeed> {

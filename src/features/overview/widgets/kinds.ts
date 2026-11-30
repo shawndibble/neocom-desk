@@ -480,7 +480,7 @@ const SPECS = {
     range: true,
     endpoints: ['getCorporationMiningObservers', 'getCorporationMiningObserver'],
   },
-  corpKills: { corp: 'corpOps', views: NT, view: 'number', size: 'S', endpoints: [] },
+  corpKills: { corp: 'corpOps', views: NCT, view: 'number', size: 'S', endpoints: [] },
   corpContracts: {
     corp: 'corpOps',
     capabilities: ['canReadContracts'],
