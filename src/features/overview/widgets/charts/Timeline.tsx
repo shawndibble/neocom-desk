@@ -9,6 +9,7 @@ const ROW_REM = 1.25;
 const LABEL_FLIP_PERCENT = 70;
 const LONG_LANE_LABEL = 14;
 const TICK_LABEL_MAX_PERCENT = 90;
+const BAR_LABEL_MIN_PERCENT = 8;
 
 interface Row {
   track: TimelineTrackModel;
@@ -47,6 +48,7 @@ function Mark({
     return (
       <i
         data-mark="bar"
+        title={mark.label}
         className={cx(
           'absolute mt-0.5 block h-4 overflow-hidden rounded-[2px] px-1 text-[0.6875rem] leading-4 font-semibold not-italic text-bg',
           bar.clippedStart && 'rounded-l-none',
@@ -59,7 +61,7 @@ function Mark({
           backgroundColor: toneColor(color),
         }}
       >
-        <span className="block truncate">{mark.label}</span>
+        {bar.width >= BAR_LABEL_MIN_PERCENT && <span className="block truncate">{mark.label}</span>}
       </i>
     );
   }
@@ -68,6 +70,7 @@ function Mark({
   return (
     <span
       data-mark="moment"
+      title={mark.label}
       className={cx('absolute flex h-5 items-center', before && 'flex-row-reverse')}
       style={{ ...(before ? { right: `${100 - left}%` } : { left: `${left}%` }), top }}
     >

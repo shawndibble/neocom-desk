@@ -109,13 +109,25 @@ describe('the Coming up timeline', () => {
   it('extends to the end of the day of the latest clock, a range counted by its end', () => {
     const { L, F } = charts({
       industryJobs: [clock('j', 5)],
-      structureFuel: [clock('far', 21 * 24)],
-      sharedMoonPops: [clock('p', 3 * 24, range(3 * 24, 22 * 24 + 6))],
+      sharedMoonPops: [clock('p', 3 * 24, range(3 * 24, 9 * 24 + 6))],
     });
-    const endOfDay = Date.parse('2026-12-23T00:00:00Z');
-    expect(L.axis.to).toBe(endOfDay);
-    expect(F.axis.to).toBe(endOfDay);
-    expect(F.lanes.flatMap((l) => l.marks.map((m) => m.key))).toContain('structureFuel:far');
+    expect(L.axis.to).toBe(NOW + 7 * DAY_MS);
+    expect(F.axis.to).toBe(Date.parse('2026-12-10T00:00:00Z'));
+    expect(F.lanes.flatMap((l) => l.marks.map((m) => m.key))).toContain('sharedMoonPop:p');
+  });
+
+  it('stops at 7 days at Large and 14 at Full, clipping a bar that runs past and dropping a clock that starts past', () => {
+    const { L, F } = charts({
+      industryJobs: [clock('j', 5)],
+      sharedMoonPops: [clock('long', 24, range(24, 300 * 24))],
+      structureFuel: [clock('far', 300 * 24)],
+    });
+    expect(L.axis.to).toBe(NOW + 7 * DAY_MS);
+    expect(F.axis.to).toBe(NOW + 14 * DAY_MS);
+    const keys = (model: TimelineChartModel) =>
+      model.lanes.flatMap((l) => l.marks.map((m) => m.key));
+    expect(keys(L)).toEqual(expect.arrayContaining(['industryJob:j', 'sharedMoonPop:long']));
+    expect(keys(L)).not.toContain('structureFuel:far');
   });
 
   it('runs only as far as the lanes it draws: a type past the lane cap does not stretch it', () => {
@@ -132,7 +144,7 @@ describe('the Coming up timeline', () => {
     });
     expect(L.axis.to).toBe(NOW + 2 * DAY_MS);
     expect(L.moreLanes).toBe('overview.widgets.comingUp.chart.timeline.moreLanes');
-    expect(F.axis.to).toBe(Date.parse('2026-12-22T00:00:00Z'));
+    expect(F.axis.to).toBe(NOW + 14 * DAY_MS);
   });
 
   it('leaves out a clock that ended before the lead, and its type with it', () => {
@@ -144,14 +156,15 @@ describe('the Coming up timeline', () => {
     expect(L).not.toHaveProperty('moreLanes');
   });
 
-  it('thins the day ticks over a long span and stops shading downtime past two weeks', () => {
+  it('keeps one tick a day over the capped window and stops shading downtime past two weeks', () => {
     const { L, F } = charts({ structureFuel: [clock('far', 21 * 24)] });
     const gaps = (model: TimelineChartModel) =>
       model.ticks.slice(1).map((tick, i) => (tick.atMs - model.ticks[i]!.atMs) / DAY_MS);
     expect(L.ticks.length).toBeLessThanOrEqual(7);
-    expect(new Set(gaps(L))).toEqual(new Set([7]));
+    expect(new Set(gaps(L))).toEqual(new Set([1]));
+    expect(L.bands.length).toBeGreaterThan(0);
     expect(F.ticks.length).toBeLessThanOrEqual(14);
-    expect(new Set(gaps(F))).toEqual(new Set([2]));
+    expect(new Set(gaps(F))).toEqual(new Set([1]));
     expect(F.ticks.at(-1)?.label).not.toContain('overview.');
     expect(F.bands).toEqual([]);
     expect(F).toMatchObject({
@@ -244,19 +257,19 @@ describe('the span the Coming up timeline states', () => {
     expect(F.note).toBe('overview.widgets.comingUp.chart.timeline.note Dec 7');
   });
 
-  it('keeps a 300-day fuel clock in the window but says the near term is crowded at Large', () => {
+  it('draws a 300-day fuel clock nowhere but counts it in the note, so the near term keeps the width', () => {
     const { L, F } = charts({
       industryJobs: [clock('j', 5)],
       structureFuel: [clock('far', 300 * 24)],
     });
-    expect(L.axis.to).toBe(Date.parse('2027-09-27T00:00:00Z'));
-    expect(L.note).toBe('overview.widgets.comingUp.chart.timeline.noteCrowded');
-    expect(F.note).toBe('overview.widgets.comingUp.chart.timeline.noteCrowded');
+    expect(L.axis.to).toBe(NOW + 7 * DAY_MS);
+    expect(L.note).toBe('overview.widgets.comingUp.chart.timeline.noteBeyond');
+    expect(F.note).toBe('overview.widgets.comingUp.chart.timeline.noteBeyond');
     expect(L.lanes.flatMap((l) => l.marks.map((m) => m.key))).toContain('industryJob:j');
   });
 
-  it('says nothing is crowded under 60 days at Large', () => {
-    const { L } = charts({ structureFuel: [clock('far', 50 * 24)] });
+  it('says nothing past the window when every clock ends inside it', () => {
+    const { L } = charts({ structureFuel: [clock('far', 4 * 24)] });
     expect(L.note).toBe('overview.widgets.comingUp.chart.timeline.note');
   });
 });

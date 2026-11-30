@@ -6704,7 +6704,8 @@
             "moreLanes_one": "+{{count}} more type",
             "moreLanes_other": "+{{count}} more types",
             "note": "A bar runs from start to finish. A diamond is a set time. Through {{date}}.",
-            "noteCrowded": "A bar runs from start to finish. A diamond is a set time. Through {{date}}, so this week's clocks crowd the left edge: the Table view lists them in order.",
+            "noteBeyond_one": "A bar runs from start to finish. A diamond is a set time. Through {{date}}; {{count}} clock runs past that, so the Table view lists it.",
+            "noteBeyond_other": "A bar runs from start to finish. A diamond is a set time. Through {{date}}; {{count}} clocks run past that, so the Table view lists them.",
             "summary_one": "{{count}} clock in the next {{days}} days, in {{lanes}} types.",
             "summary_other": "{{count}} clocks in the next {{days}} days, in {{lanes}} types."
           }
