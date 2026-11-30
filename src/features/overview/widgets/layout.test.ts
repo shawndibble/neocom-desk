@@ -173,7 +173,7 @@ describe('setView', () => {
     expect(setView(l, 'a', 'chart').widgets[0].view).toBe('chart');
   });
   it('refuses a view the kind lacks', () => {
-    const l = layoutOf(w('a', 'sp'), w('b', 'priceWatch'));
+    const l = layoutOf(w('a', 'sp'), w('b', 'location'));
     expect(setView(l, 'a', 'chart')).toBe(l);
     expect(setView(l, 'b', 'chart')).toBe(l);
   });
