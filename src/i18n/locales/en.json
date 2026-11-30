@@ -5521,6 +5521,8 @@
         "low": "low {{value}}",
         "high": "high {{value}}",
         "max": "max {{value}}",
+        "otherSteps_one": "Other ({{count}})",
+        "otherSteps_other": "Other ({{count}})",
         "listSummary": "{{note}}: {{items}}. Switch to Table for the figures.",
         "ordersStates": {
           "healthy": "Healthy",

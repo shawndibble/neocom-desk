@@ -21,6 +21,7 @@ import { Punchcard } from './Punchcard';
 import { Treemap } from './Treemap';
 import { CalendarHeatmap } from './CalendarHeatmap';
 import { RouteChart } from './RouteChart';
+import { Waterfall } from './Waterfall';
 import { agendaRows, donutSize, ganttRows, hbarRows, RING_SIZE, sparkRows } from './sizing';
 import type { ChartModel } from './types';
 
@@ -71,6 +72,8 @@ function Drawing({ model, size }: { model: ChartModel; size: WidgetSize }) {
       return <CalendarHeatmap model={model} />;
     case 'route':
       return <RouteChart model={model} />;
+    case 'waterfall':
+      return <Waterfall model={model} height={height} />;
   }
 }
 
