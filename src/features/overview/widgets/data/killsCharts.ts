@@ -21,16 +21,16 @@ import {
   weekHourGrid,
   weekHourPunchcard,
 } from './punchcardFrame';
-import type { KillsEntry } from './kindLoaders';
+import type { KillmailEntry } from './killmailFeed';
 
 const C = 'overview.widgets.chart.kills';
 const WEEK_DAYS = 7;
 
-interface KillsChartInput {
+export interface KillsChartInput {
   t: Translate;
   range: number;
   days: readonly string[];
-  entries: readonly KillsEntry[];
+  entries: readonly KillmailEntry[];
   partial?: string;
   listedRows: { L: number | null; F: number | null };
 }
@@ -40,10 +40,17 @@ export const killWhen = (timeMs: number): string =>
 
 function efficiencyRing({ t, entries }: KillsChartInput): RingChartModel | undefined {
   if (entries.some((entry) => entry.value === null)) return undefined;
-  const iskOf = (side: KillsEntry['side']) =>
+  const iskOf = (side: KillmailEntry['side']) =>
     sum(entries.filter((entry) => entry.side === side).map((entry) => entry.value ?? 0));
-  const killed = iskOf('kill');
-  const lost = iskOf('loss');
+  return iskEfficiencyRing(t, iskOf('kill'), iskOf('loss'));
+}
+
+export function iskEfficiencyRing(
+  t: Translate,
+  killed: number,
+  lost: number,
+  note?: string
+): RingChartModel | undefined {
   if (killed + lost <= 0) return undefined;
   const fraction = killed / (killed + lost);
   const percent = Math.round(fraction * 100);
@@ -54,7 +61,8 @@ function efficiencyRing({ t, entries }: KillsChartInput): RingChartModel | undef
     color: 'accent',
     centre: `${percent}%`,
     lines: [t(`${C}.ring.efficiency`), t(`${C}.ring.lost`, isk)],
-    summary: t(`${C}.ring.summary`, { percent, ...isk }),
+    ...(note ? { note } : {}),
+    summary: joinNotes(t(`${C}.ring.summary`, { percent, ...isk }), note),
   };
 }
 

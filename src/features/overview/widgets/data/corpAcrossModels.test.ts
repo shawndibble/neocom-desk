@@ -255,6 +255,45 @@ describe('corpKills across corporations', () => {
     ]);
   });
 
+  it('pools every corporation’s killmails once, sums the ring, and counts an unread one', () => {
+    const mail = (killmailId: number, side: 'kill' | 'loss') => ({
+      killmailId,
+      side,
+      timeMs: NOW - HOUR_MS,
+      systemId: null,
+      shipTypeId: null,
+      flownTypeId: 587,
+      value: 10,
+    });
+    const mails = (...entries: ReturnType<typeof mail>[]) => ({
+      entries,
+      reachesBackTo: null,
+      typeNames: new Map(),
+      systemNames: new Map(),
+    });
+    const view = corpKills(
+      {
+        corpKillsAll: across([
+          [10, { ...kills(10, stats(10, 2, 900, 100)), killmails: mails(mail(1, 'kill')) }],
+          [
+            20,
+            {
+              ...kills(20, stats(1, 5, 0, 1000)),
+              killmails: mails(mail(1, 'loss'), mail(1, 'kill')),
+            },
+          ],
+          [30, { ...kills(30, stats(1, 1, 0, 0)), killmails: null }],
+        ]),
+      },
+      ctx
+    );
+    const ring = view.charts?.S;
+    if (ring?.kind !== 'ring') throw new Error('ring');
+    expect(ring.fraction).toBeCloseTo(900 / 2000);
+    expect(view.chartTables?.L?.rows).toHaveLength(2);
+    expect(view.charts?.M?.note).toContain('overview.widgets.corpKills.chart.unread{"count":1}');
+  });
+
   it('names no corporation with one, and draws its one-row table', () => {
     const view = corpKills({ corpKillsAll: across([[10, kills(10, stats(3, 1, 3, 1))]]) }, ctx);
     expect(view.table?.columns.map((c) => c.key)).toEqual(['kills', 'losses', 'efficiency']);

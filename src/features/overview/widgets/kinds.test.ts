@@ -192,7 +192,7 @@ describe('widget kind catalogue', () => {
     expect(v('priceWatch')).toEqual(['number', 'chart', 'table']);
     expect(v('miningTax')).toEqual(['number', 'table']);
     expect(v('wallet')).toEqual(['number', 'chart', 'table']);
-    expect(v('corpKills')).toEqual(['number', 'table']);
+    expect(v('corpKills')).toEqual(['number', 'chart', 'table']);
     expect(v('netWorth')).toEqual(['number', 'chart', 'table']);
   });
 

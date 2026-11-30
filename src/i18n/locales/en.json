@@ -7153,7 +7153,11 @@
           "losses": "Losses",
           "efficiency": "ISK efficiency"
         },
-        "summary": "{{kills}} kills, {{losses}} losses, {{efficiency}} ISK efficiency, all time."
+        "summary": "{{kills}} kills, {{losses}} losses, {{efficiency}} ISK efficiency, all time.",
+        "chart": {
+          "unread_one": "{{count}} corporation’s killmails could not be read and are not counted.",
+          "unread_other": "{{count}} corporations’ killmails could not be read and are not counted."
+        }
       },
       "corpContracts": {
         "title": "Corp contracts",

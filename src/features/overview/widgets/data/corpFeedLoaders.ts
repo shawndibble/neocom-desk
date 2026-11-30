@@ -79,7 +79,8 @@ import {
   sovereigntyRowKey,
   starbaseKey,
 } from './corpRowKeys';
-import { fetchCorporationStatsRead } from '@/lib/zkillboard';
+import { fetchCorporationStatsRead, fetchKillmailHistory } from '@/lib/zkillboard';
+import { killmailEntries, killmailNames } from './killmailFeed';
 import { parseInstant } from '@/engine/esiInstant';
 import type {
   CorpAllFeed,
@@ -92,6 +93,7 @@ import type {
   CorpFeedBase,
   CorpJobsFeed,
   CorpJournalLine,
+  CorpKillmails,
   CorpKillsFeed,
   CorpSrpFeed,
   CorpMembersFeed,
@@ -476,8 +478,11 @@ export async function loadCorpKills(characterId: number): Promise<CorpKillsFeed>
   const corporationId = await loadCorporationId(characterId);
   if (corporationId === null) return none;
   if (isNpcCorporationId(corporationId)) return { ...none, corporationId };
-  const { result, fetchedAt, fromCache } = await fetchCorporationStatsRead(corporationId);
-  const base = { readable: true, needsReauth: false, fetchedAt, fromCache };
+  const [{ result, fetchedAt, fromCache }, killmails] = await Promise.all([
+    fetchCorporationStatsRead(corporationId),
+    loadCorpKillmails(corporationId),
+  ]);
+  const base = { readable: true, needsReauth: false, fetchedAt, fromCache, killmails };
   if (result.kind === 'failed') {
     return { ...base, corporationId, stats: null, failed: result.reason };
   }
@@ -487,6 +492,21 @@ export async function loadCorpKills(characterId: number): Promise<CorpKillsFeed>
     stats: result.kind === 'stats' ? result.stats : null,
     failed: null,
   };
+}
+
+async function loadCorpKillmails(corporationId: number): Promise<CorpKillmails | null> {
+  try {
+    const result = await fetchKillmailHistory('corporationID', corporationId);
+    if (!result.ok) return null;
+    const entries = killmailEntries(result).sort((a, b) => b.timeMs - a.timeMs);
+    return {
+      entries,
+      reachesBackTo: result.reachesBackTo,
+      ...(await killmailNames(entries)),
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function loadCorpSovereignty(characterId: number): Promise<CorpSovereigntyFeed> {

@@ -1,3 +1,4 @@
+import type { KillmailEntry, KillmailNames } from './killmailFeed';
 import type { CorpLoginHistory } from '@/engine/corp/loginHistory';
 import type {
   Contract,
@@ -115,10 +116,16 @@ export interface CorpOrdersFeed extends CorpFeedBase {
   issuerNames: ReadonlyMap<number, string>;
 }
 
+export interface CorpKillmails extends KillmailNames {
+  entries: KillmailEntry[];
+  reachesBackTo: number | null;
+}
+
 export interface CorpKillsFeed extends CorpFeedBase {
   corporationId: number | null;
   stats: PilotStats | null;
   failed: ZkillFailureReason | null;
+  killmails?: CorpKillmails | null;
 }
 
 export interface CorpSrpFeed extends CorpFeedBase {

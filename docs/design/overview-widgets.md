@@ -191,6 +191,8 @@ running first, each with its free slots (decision `20261129-194441`). Training
 on All characters reads every Character's queue and draws a lane each, those
 not training first.
 Structures, Planetary and Kills chart per size too (decision `20261129-215034`).
+Corp industry jobs, Moon mining ledger and Corp kills reuse Industry's, Mining
+yield's and Kills' per-size charts (decision `20261130-082558`).
 
 Columns: a widget table with more than two columns offers Columns in the ⋯ menu,
 a checkbox per column after the first plus Default columns. The pick is ordered;
@@ -372,6 +374,9 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | kills | Number | M | Number, Chart (ISK-efficiency ring S, kills up and losses down M, weekday × EVE-hour punchcard L/Full), Table |
 | routeSafety | Chart | M | Number, Chart (security pip strip with end names and lowsec/nullsec counts S, danger systems named and Gank Chokepoints marked M, 24-hour kill bars above the pips L, every system named Full), Table |
 | corpMembers | Number | S | Number, Chart (share seen within 7 days ring S, last-seen buckets M, last login by EVE hour L/Full; no login data: joins by month), Table |
+| corpJobs | Table | M | Number, Chart (running and ready jobs stack S, progress bars ready-first M, lane per installer L, lane per installer and slot pool Full; one installer: lane per slot pool L, per activity Full), Table |
+| corpMining | Table | M | Number, Chart (ISK per day area S, ore share bars M, one-tone treemap of ISK by ore L/Full with an ore Table beside it, Top miner column at Full with 2+ members; unpriced feed: units per miner), Table |
+| corpKills | Number | S | Number, Chart (all-time ISK-efficiency ring S, weekly kills up and losses down M, weekday × EVE-hour punchcard L with the latest 25 killmails below, punchcard with top ships below Full; last 30 days), Table |
 | incursions | Table | S | Number, Table |
 | comingUp | Table | M | Number, Chart (ring S, agenda M, timeline L/Full), Table |
 | contracts | Table | M | Number, Table |
