@@ -259,6 +259,20 @@ describe('Widget menu', () => {
     expect(seen.current.widgets[0].range).toBe('all');
   });
 
+  it('offers the Calendar its Range only on the Chart view, the only view it cuts', async () => {
+    const board: OverviewLayout = {
+      version: 1,
+      widgets: [w('c', 'comingUp', { view: 'table', size: 'L' })],
+    };
+    const { user } = setup({ initial: board });
+    await user.click(screen.getByRole('button', { name: /^Settings for / }));
+    expect(screen.queryByRole('menuitemradio', { name: '7d' })).toBeNull();
+    await user.click(screen.getByRole('menuitemradio', { name: 'Chart' }));
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: /^Settings for / }));
+    expect(screen.getByRole('menuitemradio', { name: '7d' })).toBeChecked();
+  });
+
   it('offers Show to Structures and stores Problems only', async () => {
     const fleet: OverviewLayout = {
       version: 1,

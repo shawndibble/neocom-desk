@@ -18,10 +18,15 @@ export type DayRange = 7 | 30 | 90 | 365;
 export type WidgetRange = DayRange | 'all';
 type RangeSet = 'days' | 'year' | 'clocks';
 
-const RANGE_SETS: Record<RangeSet, { ranges: readonly WidgetRange[]; fallback: WidgetRange }> = {
+export const DEFAULT_RANGE: DayRange = 30;
+
+const RANGE_SETS: Record<
+  RangeSet,
+  { ranges: readonly WidgetRange[]; fallback: WidgetRange; chartOnly?: true }
+> = {
   days: { ranges: [7, 30, 90], fallback: 30 },
   year: { ranges: [7, 30, 90, 365], fallback: 30 },
-  clocks: { ranges: [7, 30, 'all'], fallback: 7 },
+  clocks: { ranges: [7, 30, 'all'], fallback: 7, chartOnly: true },
 };
 
 export const KIND_CATEGORIES = [
@@ -64,7 +69,8 @@ export interface WidgetKindDef {
   defaultView: WidgetView;
   hasRange: boolean;
   ranges: readonly WidgetRange[];
-  defaultRange: WidgetRange | undefined;
+  defaultRange: WidgetRange;
+  rangeChartOnly: boolean;
   hasTrendSources: boolean;
   hasPlexPlan: boolean;
   hasCalendarEvents: boolean;
@@ -519,6 +525,18 @@ const SPECS = {
 
 export type DefinedKindId = keyof typeof SPECS;
 
+function rangeFields(
+  set: RangeSet | undefined
+): Pick<WidgetKindDef, 'hasRange' | 'ranges' | 'defaultRange' | 'rangeChartOnly'> {
+  const ranges = set ? RANGE_SETS[set].ranges : [];
+  return {
+    hasRange: ranges.length > 0,
+    ranges,
+    defaultRange: set ? RANGE_SETS[set].fallback : DEFAULT_RANGE,
+    rangeChartOnly: set ? RANGE_SETS[set].chartOnly === true : false,
+  };
+}
+
 export const WIDGET_KINDS: readonly WidgetKindDef[] = Object.entries(
   SPECS as Record<string, Spec>
 ).map(([id, s]) => ({
@@ -534,9 +552,7 @@ export const WIDGET_KINDS: readonly WidgetKindDef[] = Object.entries(
   views: s.views,
   defaultSize: s.size,
   defaultView: s.view,
-  hasRange: s.range !== undefined,
-  ranges: s.range ? RANGE_SETS[s.range].ranges : [],
-  defaultRange: s.range && RANGE_SETS[s.range].fallback,
+  ...rangeFields(s.range),
   hasTrendSources: s.trendSources === true,
   hasPlexPlan: s.plexPlan === true,
   hasCalendarEvents: s.calendarEvents === true,
@@ -569,9 +585,13 @@ export function storedShow(kind: WidgetKindDef, value: unknown): WidgetShow | un
   return isShowOf(kind, value) && value !== kind.shows[0] ? value : undefined;
 }
 
-export function rangeAppliesTo(kind: WidgetKindDef, stored: unknown): boolean {
+export function rangeAppliesTo(kind: WidgetKindDef, stored: unknown, view: WidgetView): boolean {
   const show = showOf(kind, stored);
-  return kind.hasRange && (show === undefined || !kind.rangelessShows.includes(show));
+  return (
+    kind.hasRange &&
+    (show === undefined || !kind.rangelessShows.includes(show)) &&
+    (!kind.rangeChartOnly || view === 'chart')
+  );
 }
 
 export function widgetKeys(

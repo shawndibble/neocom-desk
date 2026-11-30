@@ -345,7 +345,7 @@ export function WidgetMenu({
 
   const fallbackTitle = t(widgetKeys(kind, widget.show).titleKey);
   const title = widget.title ?? fallbackTitle;
-  const hasRange = rangeAppliesTo(kind, widget.show);
+  const hasRange = rangeAppliesTo(kind, widget.show, widget.view);
   const canSum = kindSumsAcrossCharacters(widget.kind, widget);
   const offersScope =
     board.characterScope === 'always' || (canSum && board.allScopeOffered(widget.kind));
@@ -432,12 +432,6 @@ export function WidgetMenu({
           )}
         </>
       )}
-      {hasRange && !kind.hasCalendarEvents && (
-        <>
-          {offersScope && <MenuSeparator />}
-          <RangeGroup widget={widget} />
-        </>
-      )}
       {kind.hasCalendarEvents && (
         <>
           <MenuSeparator />
@@ -455,12 +449,12 @@ export function WidgetMenu({
               </MenuRadioItem>
             ))}
           </MenuRadioGroup>
-          {hasRange && (
-            <>
-              <MenuSeparator />
-              <RangeGroup widget={widget} />
-            </>
-          )}
+        </>
+      )}
+      {hasRange && (
+        <>
+          {(offersScope || kind.hasCalendarEvents) && <MenuSeparator />}
+          <RangeGroup widget={widget} />
         </>
       )}
       {kind.hasRaidsWhere && (

@@ -12,9 +12,7 @@ import {
 import { formatCountdown } from '@/lib/duration';
 import { moonChunksSummary, structuresSummary } from '../../data/boardSummary';
 import {
-  moonChunkSeverity,
-  moonChunksDeadline,
-  moonChunksSeverity,
+  moonBelts,
   structureCounts,
   structuresDeadline,
   structuresSeverity,
@@ -26,7 +24,7 @@ import { flagPartlyFailed } from './corpAcrossKit';
 import { hbarsFromRows, severityColor } from './chartBuilders';
 import { structureCharts } from './structureCharts';
 import { chunkCycleTable, moonChunkCharts, type ChunkClock } from './moonChunkCharts';
-import { beltWindow } from '@/engine/corpTaxBook/extraction';
+import { beltSeverity, beltWindow } from '@/engine/corpTaxBook/extraction';
 import type { NumberModel, TableCell, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 import { popShareMarkLabel } from '@/features/corp/taxBook/popShareMarkLabel';
@@ -241,21 +239,14 @@ function chunkClock(
   const belt = beltWindow(source, now);
   if (belt.state === 'expired') return null;
   const extracting = belt.state === 'extracting';
-  const dueMs = extracting ? source.chunkArrivalMs : belt.expiresMs;
   return {
     source,
     key: `${source.corporation?.id ?? ''}:${source.structureId}:${source.chunkArrivalMs}`,
     name: shortStructureName(source.subject),
     ...(ticker ? { corp: ticker } : {}),
-    tone: extracting
-      ? dueMs - now <= DAY_MS
-        ? 'watch'
-        : 'clear'
-      : belt.state === 'ready'
-        ? 'warning'
-        : 'clear',
+    tone: beltSeverity(belt, now),
     event: extracting ? 'arrival' : belt.fullyMined ? 'fullyMined' : 'expires',
-    dueMs,
+    dueMs: extracting ? source.chunkArrivalMs : belt.expiresMs,
   };
 }
 
@@ -274,13 +265,6 @@ export const moonChunks: Builder = (feeds, { t, now, zone, scopeAll }) => {
       summary: moonChunksSummary(t, data, now),
     };
   }
-  const chunks = data.chunks
-    .filter((chunk) => chunk.deadlineMs > now)
-    .sort((a, b) => a.deadlineMs - b.deadlineMs);
-  const ready = chunks.filter((chunk) => chunk.detail === 'decay').length;
-  const nextChunk = moonChunksDeadline(data.chunks, now);
-  const tone = moonChunksSeverity({ ...data, chunks }, now) ?? 'clear';
-
   const sources = data.extractions ?? [];
   const named =
     scopeAll && new Set(sources.map((source) => source.corporation?.id).filter(Boolean)).size > 1;
@@ -290,6 +274,9 @@ export const moonChunks: Builder = (feeds, { t, now, zone, scopeAll }) => {
       return clock ? [clock] : [];
     })
     .sort((a, b) => a.dueMs - b.dueMs);
+  const belts = moonBelts(sources, now);
+  const tone = worstSeverity(clocks.map((clock) => clock.tone));
+  const soonest = clocks[0];
   const cycles = chunkCycleTable(t, now, clocks);
   const untilOf = (dueMs: number) => formatCountdown(Math.max(0, dueMs - now) / 1000);
   const eventOf = (event: ChunkEvent) => t(`overview.widgets.moonChunks.event.${event}`);
@@ -331,19 +318,23 @@ export const moonChunks: Builder = (feeds, { t, now, zone, scopeAll }) => {
     ),
     fetchedAt: data.fetchedAt,
     number:
-      ready > 0 || !nextChunk
-        ? { value: count(ready), unit: t('overview.widgets.moonChunks.ready'), tone }
+      belts.minable > 0 || !belts.next
+        ? {
+            value: count(belts.minable),
+            unit: t('overview.widgets.moonChunks.minable', { count: belts.minable }),
+            tone,
+          }
         : {
-            value: formatCountdown(Math.max(0, nextChunk.deadlineMs - now) / 1000),
+            value: formatCountdown(Math.max(0, belts.next.chunkArrivalMs - now) / 1000),
             unit: t('overview.widgets.moonChunks.untilNext'),
             secondary: {
               text:
-                chunks.length > 1
+                belts.extracting > 1
                   ? t('overview.widgets.moonChunks.queued', {
-                      name: shortStructureName(nextChunk.subject),
-                      count: chunks.length,
+                      name: shortStructureName(belts.next.subject),
+                      count: belts.extracting,
                     })
-                  : shortStructureName(nextChunk.subject),
+                  : shortStructureName(belts.next.subject),
             },
             tone,
           },
@@ -357,15 +348,15 @@ export const moonChunks: Builder = (feeds, { t, now, zone, scopeAll }) => {
     table,
     belowTables: { L: cycles, F: cycles },
     charts: moonChunkCharts({ t, now, zone, chunks: clocks }),
-    deadlines: nextChunk
+    deadlines: soonest
       ? [
           {
-            at: nextChunk.deadlineMs,
+            at: soonest.dueMs,
             note: t(
-              `overview.board.chunkDeadline.${nextChunk.detail === 'decay' ? 'decay' : 'arrival'}`,
-              { subject: nextChunk.subject }
+              `overview.board.chunkDeadline.${soonest.event === 'arrival' ? 'arrival' : 'expires'}`,
+              { subject: soonest.source.subject }
             ),
-            severity: moonChunkSeverity(nextChunk, now),
+            severity: soonest.tone,
             to,
           },
         ]

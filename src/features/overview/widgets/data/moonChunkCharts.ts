@@ -1,6 +1,6 @@
 import type { DeadlineSeverity } from '@/engine/character/severity';
 import type { BoardExtractionSource } from '@/engine/corp/board';
-import { beltWindow, type BeltWindow } from '@/engine/corpTaxBook/extraction';
+import { beltMinable, beltWindow, type BeltWindow } from '@/engine/corpTaxBook/extraction';
 import { dayStart } from '@/engine/localDay';
 import { spanProgress } from '@/engine/timeline';
 import { DAY_MS } from '@/lib/age';
@@ -45,8 +45,6 @@ export interface ChunkClock {
 interface ChunkChartInput extends FrameClock {
   chunks: readonly ChunkClock[];
 }
-
-const beltMinable = ({ state }: BeltWindow) => state === 'ready' || state === 'fractured';
 
 interface Placed {
   chunk: ChunkClock;

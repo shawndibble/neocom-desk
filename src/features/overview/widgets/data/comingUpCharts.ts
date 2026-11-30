@@ -18,11 +18,13 @@ interface ChartInput extends FrameClock {
   timelineItems?: readonly CharacterBoardItem[];
   next: CharacterBoardItem;
   countdown: (item: CharacterBoardItem) => string;
-  days?: number;
+  days: number | undefined;
 }
 
-const windowEnd = ({ now, days }: ChartInput) =>
-  days === undefined ? Infinity : now + days * DAY_MS;
+const reachOf = ({ now, days }: ChartInput): TimeWindow => ({
+  fromMs: -Infinity,
+  toMs: days === undefined ? Infinity : now + days * DAY_MS,
+});
 
 const laterNote = (t: ChartInput['t'], later: number) =>
   later > 0 ? t(`${C}.later`, { count: later }) : undefined;
@@ -30,8 +32,19 @@ const laterNote = (t: ChartInput['t'], later: number) =>
 const labelOf = (item: CharacterBoardItem) =>
   item.characterName ? `${item.subject} · ${item.characterName}` : item.subject;
 
+const spanOf = (item: CharacterBoardItem): TimelineSpan => ({
+  key: item.id,
+  label: labelOf(item),
+  ...(item.range
+    ? { atMs: item.range.endMs, startMs: item.range.startMs }
+    : { atMs: item.deadlineMs, startMs: item.startMs }),
+});
+
+const inReach = (item: CharacterBoardItem, input: ChartInput) =>
+  spanInWindow(spanOf(item), reachOf(input));
+
 const ring = (input: ChartInput) =>
-  input.next.deadlineMs > windowEnd(input)
+  !inReach(input.next, input)
     ? agenda(input)
     : clockRing(input, {
         atMs: input.next.deadlineMs,
@@ -42,8 +55,7 @@ const ring = (input: ChartInput) =>
       });
 
 function agenda(input: ChartInput): ChartModel {
-  const end = windowEnd(input);
-  const shown = input.items.filter((item) => item.deadlineMs <= end);
+  const shown = input.items.filter((item) => inReach(item, input));
   const chart = agendaByDay(
     input,
     shown.map((item) => ({
@@ -64,14 +76,6 @@ function agenda(input: ChartInput): ChartModel {
   );
   return note ? { ...chart, note } : chart;
 }
-
-const spanOf = (item: CharacterBoardItem): TimelineSpan => ({
-  key: item.id,
-  label: labelOf(item),
-  ...(item.range
-    ? { atMs: item.range.endMs, startMs: item.range.startMs }
-    : { atMs: item.deadlineMs, startMs: item.startMs }),
-});
 
 export function timelineSpans(
   items: readonly CharacterBoardItem[],
@@ -98,14 +102,12 @@ export function timelineSpans(
 function timeline(input: ChartInput, spec: LaneSpec, crowdedMs: number): ChartModel {
   const { t, now, zone } = input;
   const groups = timelineSpans(input.timelineItems ?? input.items, now - spec.leadMs);
-  const reach: TimeWindow = { fromMs: -Infinity, toMs: windowEnd(input) };
-  const inReach = (span: TimelineSpan) => spanInWindow(span, reach);
-  const later = [...groups.values()].flat().filter((span) => !inReach(span)).length;
-  const capMs = input.days === undefined ? undefined : input.days * DAY_MS;
-  const window =
-    capMs === undefined ? spec : { ...spec, minMs: Math.max(spec.minMs, capMs), capMs };
+  const reach = reachOf(input);
+  const spanInReach = (span: TimelineSpan) => spanInWindow(span, reach);
+  const later = [...groups.values()].flat().filter((span) => !spanInReach(span)).length;
+  const window = input.days === undefined ? spec : { ...spec, capMs: input.days * DAY_MS };
   const chart = kindLanes(input, window, {
-    lanes: [...groups].map(([key, spans]) => ({ key, spans: spans.filter(inReach) })),
+    lanes: [...groups].map(([key, spans]) => ({ key, spans: spans.filter(spanInReach) })),
     label: (kind) => t(KIND_LABEL[kind]),
     color: (kind) => kind,
     moreLanes: (count) => t(`${C}.timeline.moreLanes`, { count }),

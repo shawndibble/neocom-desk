@@ -281,13 +281,21 @@ describe('widget kind catalogue', () => {
 
   it('applies the range only to a Show that reads a window', () => {
     const corp = getKind('corpWallet')!;
-    expect(rangeAppliesTo(corp, undefined)).toBe(false);
-    expect(rangeAppliesTo(corp, 'divisions')).toBe(false);
-    expect(rangeAppliesTo(corp, 'flow')).toBe(true);
-    expect(rangeAppliesTo(corp, 'sources')).toBe(true);
-    expect(rangeAppliesTo(getKind('wallet')!, undefined)).toBe(true);
-    expect(rangeAppliesTo(getKind('wallet')!, 'flow')).toBe(true);
-    expect(rangeAppliesTo(getKind('sp')!, undefined)).toBe(false);
+    expect(rangeAppliesTo(corp, undefined, 'chart')).toBe(false);
+    expect(rangeAppliesTo(corp, 'divisions', 'chart')).toBe(false);
+    expect(rangeAppliesTo(corp, 'flow', 'chart')).toBe(true);
+    expect(rangeAppliesTo(corp, 'sources', 'chart')).toBe(true);
+    expect(rangeAppliesTo(getKind('wallet')!, undefined, 'chart')).toBe(true);
+    expect(rangeAppliesTo(getKind('wallet')!, 'flow', 'chart')).toBe(true);
+    expect(rangeAppliesTo(getKind('sp')!, undefined, 'chart')).toBe(false);
+  });
+
+  it('applies the Calendar range only to its Chart view, which is all it cuts', () => {
+    const calendar = getKind('comingUp')!;
+    expect(rangeAppliesTo(calendar, undefined, 'chart')).toBe(true);
+    expect(rangeAppliesTo(calendar, undefined, 'table')).toBe(false);
+    expect(rangeAppliesTo(calendar, undefined, 'number')).toBe(false);
+    expect(rangeAppliesTo(getKind('wallet')!, undefined, 'table')).toBe(true);
   });
 
   it('names a widget after its Show when it is not the default', () => {

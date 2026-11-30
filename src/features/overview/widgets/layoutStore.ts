@@ -38,7 +38,7 @@ function parseWidget(stored: unknown): Widget | null {
   if (typeof raw.showOnPhone !== 'boolean') out.showOnPhone = true;
   if (typeof raw.title !== 'string') delete out.title;
   if (!rangesOf(def.id).includes(raw.range as WidgetRange)) {
-    if (def.defaultRange !== undefined) out.range = def.defaultRange;
+    if (def.hasRange) out.range = def.defaultRange;
     else delete out.range;
   }
   if (!isRowsPerPage(raw.rowsPerPage)) delete out.rowsPerPage;

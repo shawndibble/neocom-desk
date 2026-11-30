@@ -214,13 +214,16 @@ describe('view key', () => {
   });
 
   it('hands Coming up its range in days, or All as no end', () => {
-    expect(settingsContext('comingUp', {})).toMatchObject({ range: 7 });
-    expect(settingsContext('comingUp', {}).rangeAll).toBeUndefined();
-    expect(settingsContext('comingUp', { range: 30 })).toMatchObject({ range: 30 });
-    expect(settingsContext('comingUp', { range: 'all' }).rangeAll).toBe(true);
-    expect(viewKey({ kind: 'comingUp', scopeAll: false, range: 'all' })).not.toBe(
-      viewKey({ kind: 'comingUp', scopeAll: false })
-    );
+    expect(settingsContext('comingUp', {}).rangeDays).toBe(7);
+    expect(settingsContext('comingUp', { range: 30 }).rangeDays).toBe(30);
+    expect(settingsContext('comingUp', { range: 'all' }).rangeDays).toBeUndefined();
+    expect(settingsContext('comingUp', { range: 90 }).rangeDays).toBe(7);
+    expect(settingsContext('wallet', { range: 90 })).toMatchObject({ range: 90 });
+    expect(settingsContext('wallet', {}).rangeDays).toBeUndefined();
+    const key = (range?: 7 | 30 | 'all') =>
+      viewKey({ kind: 'comingUp', scopeAll: false, ...(range ? { range } : {}) });
+    expect(new Set([key(), key(30), key('all')]).size).toBe(3);
+    expect(key()).toBe(key(7));
   });
 
   it("hands the builder the kind's default Show for a missing or unknown one", () => {

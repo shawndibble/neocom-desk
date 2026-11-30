@@ -1,5 +1,6 @@
 import type { ObservedMiningEntry, OreLine } from './types';
-import { HOUR_MS } from '@/lib/age';
+import type { DeadlineSeverity } from '@/engine/character/severity';
+import { DAY_MS, HOUR_MS } from '@/lib/age';
 
 export const DEFAULT_EXPIRY_HOURS = 48;
 export const MAX_EXPIRY_HOURS = 96;
@@ -30,15 +31,6 @@ function iso(ms: number): string {
   return new Date(ms).toISOString();
 }
 
-const expiryAfter = (fracturedMs: number, expiryHours: number | undefined) =>
-  fracturedMs + Math.min(expiryHours ?? DEFAULT_EXPIRY_HOURS, MAX_EXPIRY_HOURS) * HOUR_MS;
-
-export function fractureAndExpiry(ex: Extraction, expiryHours: number | undefined) {
-  const fracturedBy: 'laser' | 'auto' = ex.laserFiredAt ? 'laser' : 'auto';
-  const fracturedAt = Date.parse(ex.laserFiredAt ?? ex.naturalDecayAt);
-  return { fracturedAt, fracturedBy, expiresAt: expiryAfter(fracturedAt, expiryHours) };
-}
-
 export interface BeltTimes {
   chunkArrivalMs: number;
   naturalDecayMs: number;
@@ -49,6 +41,7 @@ export interface BeltTimes {
 
 export interface BeltWindow {
   state: Exclude<ExtractionState, 'cancelled'>;
+  arrivalMs: number;
   fracturedMs: number;
   expiresMs: number;
   fullyMined: boolean;
@@ -56,7 +49,8 @@ export interface BeltWindow {
 
 export function beltWindow(belt: BeltTimes, nowMs: number): BeltWindow {
   const fracturedMs = belt.laserFiredMs ?? belt.naturalDecayMs;
-  const plannedMs = expiryAfter(fracturedMs, belt.expiryHours);
+  const plannedMs =
+    fracturedMs + Math.min(belt.expiryHours ?? DEFAULT_EXPIRY_HOURS, MAX_EXPIRY_HOURS) * HOUR_MS;
   const expiresMs =
     belt.fullyMinedMs === undefined
       ? plannedMs
@@ -69,29 +63,53 @@ export function beltWindow(belt: BeltTimes, nowMs: number): BeltWindow {
         : nowMs < expiresMs
           ? 'fractured'
           : 'expired';
-  return { state, fracturedMs, expiresMs, fullyMined: expiresMs < plannedMs };
+  return {
+    state,
+    arrivalMs: belt.chunkArrivalMs,
+    fracturedMs,
+    expiresMs,
+    fullyMined: expiresMs < plannedMs,
+  };
+}
+
+export const beltMinable = ({ state }: BeltWindow): boolean =>
+  state === 'ready' || state === 'fractured';
+
+export function beltSeverity(window: BeltWindow, nowMs: number): DeadlineSeverity {
+  if (window.state === 'ready') return 'warning';
+  if (window.state === 'extracting' && window.arrivalMs - nowMs <= DAY_MS) return 'watch';
+  return 'clear';
 }
 
 const finite = (ms: number) => (Number.isFinite(ms) ? ms : undefined);
 
+interface ExtractionOpts {
+  expiryHours?: number;
+  fullyMinedAt?: string;
+}
+
+function extractionBelt(ex: Extraction, opts: ExtractionOpts = {}): BeltTimes {
+  const laserFiredMs = ex.laserFiredAt === undefined ? undefined : Date.parse(ex.laserFiredAt);
+  const fullyMinedMs = finite(opts.fullyMinedAt ? Date.parse(opts.fullyMinedAt) : NaN);
+  return {
+    chunkArrivalMs: Date.parse(ex.chunkArrivalAt),
+    naturalDecayMs: Date.parse(ex.naturalDecayAt),
+    ...(laserFiredMs === undefined ? {} : { laserFiredMs }),
+    ...(opts.expiryHours === undefined ? {} : { expiryHours: opts.expiryHours }),
+    ...(fullyMinedMs === undefined ? {} : { fullyMinedMs }),
+  };
+}
+
+export const plannedBelt = (ex: Extraction, expiryHours: number | undefined): BeltWindow =>
+  beltWindow(extractionBelt(ex, expiryHours === undefined ? {} : { expiryHours }), 0);
+
 export function extractionStatus(
   ex: Extraction,
   now: string,
-  opts: { expiryHours?: number; fullyMinedAt?: string } = {}
+  opts: ExtractionOpts = {}
 ): ExtractionStatus {
   if (ex.cancelledAt) return { state: 'cancelled' };
-  const laserFiredMs = ex.laserFiredAt === undefined ? undefined : Date.parse(ex.laserFiredAt);
-  const fullyMinedMs = finite(opts.fullyMinedAt ? Date.parse(opts.fullyMinedAt) : NaN);
-  const window = beltWindow(
-    {
-      chunkArrivalMs: Date.parse(ex.chunkArrivalAt),
-      naturalDecayMs: Date.parse(ex.naturalDecayAt),
-      ...(laserFiredMs === undefined ? {} : { laserFiredMs }),
-      ...(opts.expiryHours === undefined ? {} : { expiryHours: opts.expiryHours }),
-      ...(fullyMinedMs === undefined ? {} : { fullyMinedMs }),
-    },
-    Date.parse(now)
-  );
+  const window = beltWindow(extractionBelt(ex, opts), Date.parse(now));
   if (window.state === 'extracting' || window.state === 'ready') return { state: window.state };
   return {
     state: window.state,
@@ -234,7 +252,7 @@ export interface ChunkEstimate {
 
 function scanInCycle(ex: Extraction, at: number | undefined, expiryHours: number | undefined) {
   if (at === undefined) return true;
-  return at >= Date.parse(ex.chunkArrivalAt) && at <= fractureAndExpiry(ex, expiryHours).expiresAt;
+  return at >= Date.parse(ex.chunkArrivalAt) && at <= plannedBelt(ex, expiryHours).expiresMs;
 }
 
 export function estimateChunk(ex: Extraction, sources: ChunkSources): ChunkEstimate {
@@ -269,9 +287,9 @@ export function minedDuringExtraction(
   entries: readonly ObservedMiningEntry[],
   opts: { expiryHours?: number } = {}
 ): OreLine[] {
-  const { fracturedAt, expiresAt } = fractureAndExpiry(ex, opts.expiryHours);
-  const from = iso(fracturedAt).slice(0, 10);
-  const through = iso(expiresAt).slice(0, 10);
+  const { fracturedMs, expiresMs } = plannedBelt(ex, opts.expiryHours);
+  const from = iso(fracturedMs).slice(0, 10);
+  const through = iso(expiresMs).slice(0, 10);
   const mined = new Map<number, number>();
   for (const entry of entries) {
     if (entry.structureId !== ex.structureId || entry.date < from || entry.date > through) continue;
