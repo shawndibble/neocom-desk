@@ -674,6 +674,25 @@ describe('corpJobs per-size charts', () => {
     expect(large.note).toBe('overview.widgets.corpJobs.chart.lanes.note');
   });
 
+  it('says how many of an installer’s jobs are ready when some still run', () => {
+    const feeds = twoInstallers();
+    const data = feeds.corpJobs!.data!;
+    const mixed = {
+      corpJobs: {
+        ...feeds.corpJobs!,
+        data: {
+          ...data,
+          jobs: [...data.jobs, job({ job_id: 9, installer_id: 77, end_date: at(-1) })],
+        },
+      },
+    };
+    const large = corpJobs(mixed, zoned).charts?.L;
+    if (large?.kind !== 'timeline') throw new Error('timeline');
+    expect(large.lanes.find((lane) => lane.label === 'Ada Pilot')?.detail).toBe(
+      'overview.widgets.corpJobs.chart.lanes.readyOf{"ready":1,"count":3}'
+    );
+  });
+
   it('splits each running installer into its busy slot pools at Full', () => {
     const full = corpJobs(twoInstallers(), zoned).charts?.F;
     if (full?.kind !== 'timeline') throw new Error('timeline');

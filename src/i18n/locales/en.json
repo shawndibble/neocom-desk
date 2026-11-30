@@ -7096,6 +7096,8 @@
             "running_other": "{{count}} running",
             "ready_one": "{{count}} ready",
             "ready_other": "{{count}} ready",
+            "readyOf_one": "{{ready}} of {{count}} ready",
+            "readyOf_other": "{{ready}} of {{count}} ready",
             "pool_one": "{{pool}} · {{count}} job",
             "pool_other": "{{pool}} · {{count}} jobs",
             "note": "One lane per installer, those with jobs ready to deliver first. A bar runs from job start to delivery.",
@@ -7126,10 +7128,10 @@
         "covered": "The ledger only holds about {{covered}} of the last {{count}} days.",
         "chart": {
           "note": "Share of units mined, last {{count}} days",
-          "daily": "ISK mined per day at your refineries, last {{count}} days.",
-          "priced": "Valued at today’s {{hub}} price.",
-          "unpriced_one": "{{count}} ore has no price and is left out.",
-          "unpriced_other": "{{count}} ores have no price and are left out.",
+          "daily": "ISK mined per day at your refineries, last {{count}} days",
+          "priced": "(valued at today’s {{hub}} price)",
+          "unpriced_one": "({{count}} ore has no price and is left out)",
+          "unpriced_other": "({{count}} ores have no price and are left out)",
           "summary": "{{total}} mined at your refineries over the last {{count}} days, {{average}} a day on average."
         },
         "summary_one": "{{units}} units mined by {{count}} miner in the last {{days}} days.",

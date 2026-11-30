@@ -417,8 +417,11 @@ function installers(facts: readonly JobFacts[], t: Translate): JobOwner[] {
       running: running > 0,
       detail: [
         corp?.ticker,
-        running > 0 && t(`${J}.lanes.running`, { count: running }),
-        ready > 0 && t(`${J}.lanes.ready`, { count: ready }),
+        ready === 0
+          ? t(`${J}.lanes.running`, { count: running })
+          : running === 0
+            ? t(`${J}.lanes.ready`, { count: ready })
+            : t(`${J}.lanes.readyOf`, { ready, count: mine.length }),
       ]
         .filter(Boolean)
         .join(' · '),
