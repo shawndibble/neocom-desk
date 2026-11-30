@@ -3,6 +3,9 @@ import { render, screen } from '@testing-library/react';
 import '@/i18n';
 import { db } from '@/db';
 import { usePublicInfo } from '@/stores/publicInfo';
+import { MemoryRouter } from 'react-router-dom';
+import { PageHeaderSlotProvider } from '@/components/ui/PageHeaderSlotProvider';
+import { PageVideoHost } from '@/features/videos/PageVideoHost';
 import { CharacterHeader } from './CharacterHeader';
 
 const CHARACTER_ID = 77;
@@ -107,5 +110,19 @@ describe('CharacterHeader', () => {
     expect(heading.parentElement).toContainElement(screen.getByText('aside-slot'));
     expect(screen.getByRole('button', { name: 'actions-slot' })).toBeInTheDocument();
     expect(screen.queryByText('Total SP')).not.toBeInTheDocument();
+  });
+
+  it("puts the page's video button right after the character's name", async () => {
+    render(
+      <MemoryRouter initialEntries={['/overview']}>
+        <PageHeaderSlotProvider>
+          <PageVideoHost />
+          <CharacterHeader characterId={CHARACTER_ID} overview />
+        </PageHeaderSlotProvider>
+      </MemoryRouter>
+    );
+    const name = await screen.findByRole('heading', { level: 1, name: 'Mero Otichoda' });
+    const button = screen.getByRole('button', { name: "Watch this page's video" });
+    expect(name.nextElementSibling).toContainElement(button);
   });
 });
