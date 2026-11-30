@@ -26,7 +26,7 @@ import { useTicker } from '@/lib/ticker';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOverviewRefresh } from './data/refreshContext';
 import type { KindView, NumberModel, NumberSecondary, TableColumn } from './data/types';
-import { chartFor, isWide } from './charts/sizing';
+import { chartLayout } from './charts/sizing';
 import { useWidgetView } from './data/useWidgetView';
 import { getKind, widgetKeys, type WidgetSize } from './kinds';
 import { endpointsOf } from './data/models';
@@ -223,19 +223,12 @@ export interface MenuTable {
   size: WidgetSize;
 }
 
-function besideTable(view: KindView, size: WidgetSize, phone: boolean): MenuTable | null {
-  const chart = chartFor(view, size, phone);
-  if (!chart || isWide(chart) || (size !== 'L' && size !== 'F')) return null;
-  const table = tableOf(view, size);
-  if (table.rows.length === 0) return null;
-  return { columns: table.columns, size: size === 'F' || table.fitWidth ? 'M' : 'S' };
-}
-
 function shownTable(widget: WidgetModel, view: KindView, phone: boolean): MenuTable | null {
   if (widget.view === 'table')
     return { columns: tableOf(view, widget.size).columns, size: columnSize(widget.size, phone) };
-  if (widget.view === 'chart') return besideTable(view, widget.size, phone);
-  return null;
+  if (widget.view !== 'chart') return null;
+  const layout = chartLayout(view, widget.size, phone);
+  return layout?.table ? { columns: layout.table.columns, size: layout.columnsSize } : null;
 }
 
 function ChartBody({
@@ -251,27 +244,29 @@ function ChartBody({
   title: string;
   phone: boolean;
 }) {
-  const chart = chartFor(view, size, phone);
-  if (!chart) return <NumberBody model={view.number} />;
-  const beside = besideTable(view, size, phone);
-  const table = beside ? tableOf(view, size) : null;
+  const layout = chartLayout(view, size, phone);
+  if (!layout) return <NumberBody model={view.number} />;
+  const beside = layout.placement === 'beside';
   return (
     <div>
       <NumberBody model={{ ...view.number, notes: undefined, link: undefined }} />
-      <div className={cx(beside !== null && 'md:flex md:items-start')}>
+      <div className={cx(beside && 'md:flex md:items-start')}>
         <Chart
-          model={chart}
+          model={layout.chart}
           size={size}
-          className={cx('px-3 pb-2.5', beside !== null && 'md:w-[55%] md:shrink-0')}
+          className={cx('px-3 pb-2.5', beside && 'md:w-[55%] md:shrink-0')}
         />
-        {beside && table && (
+        {layout.table && (
           <TableBody
-            table={table}
-            columnsFor={beside.size}
+            table={layout.table}
+            columnsFor={layout.columnsSize}
             pickedColumns={picked}
             rowLimit={size === 'F' ? 8 : 5}
             ariaLabel={title}
-            className="border-t border-line md:min-w-0 md:flex-1 md:border-t-0 md:border-l"
+            className={cx(
+              'border-t border-line',
+              beside && 'md:min-w-0 md:flex-1 md:border-t-0 md:border-l'
+            )}
           />
         )}
       </div>

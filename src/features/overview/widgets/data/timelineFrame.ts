@@ -9,7 +9,7 @@ import { dayStart, nextDay, type DayZone } from '@/engine/localDay';
 import { DAY_MS } from '@/lib/age';
 import { formatDateOnly, formatWeekday } from '@/lib/timestamp';
 import type { Translate } from '@/lib/translate';
-import type { ChartTone, TimelineChartModel } from '../charts/types';
+import type { ChartTone, TimelineChartModel, TimelineTrackModel } from '../charts/types';
 
 const T = 'overview.widgets.chart.timeline';
 
@@ -58,12 +58,16 @@ export const windowDays = (window: TimeWindow, now: number) =>
 export const marksAhead = (marks: readonly PlacedSpan[], now: number, window: TimeWindow) =>
   marks.filter((mark) => mark.atMs >= now && mark.atMs <= window.toMs).length;
 
-export interface EntityLane {
+export interface EntityTrack {
   key: string;
-  label: string;
   spans: readonly TimelineSpan[];
   detail?: string;
   color?: ChartTone;
+}
+
+export interface EntityLane extends EntityTrack {
+  label: string;
+  tracks?: readonly EntityTrack[];
 }
 
 export interface EntityLanes {
@@ -76,30 +80,56 @@ export interface EntityLanes {
   summary: (counts: { ahead: number; shown: number; days: number }) => string;
 }
 
+const weightOf = (lane: EntityLane) => 1 + (lane.tracks?.length ?? 0);
+
+export function capLanes<T extends EntityLane>(
+  lanes: readonly T[],
+  maxLanes: number
+): { shown: T[]; dropped: number } {
+  const shown: T[] = [];
+  let used = 0;
+  for (const lane of lanes) {
+    used += weightOf(lane);
+    if (used > maxLanes) break;
+    shown.push(lane);
+  }
+  const first = lanes[0];
+  if (shown.length === 0 && first) {
+    shown.push({ ...first, tracks: first.tracks?.slice(0, maxLanes - 1) });
+  }
+  return { shown, dropped: lanes.length - shown.length };
+}
+
 export function entityLanes(
   clock: FrameClock,
   window: TimeWindow,
   spec: EntityLanes
 ): TimelineChartModel {
   const { t, now } = clock;
-  const shown = spec.lanes.slice(0, spec.maxLanes).map((lane) => ({
-    lane,
-    packed: packLane(lane.spans, window, spec.maxRows),
+  const { shown, dropped } = capLanes(spec.lanes, spec.maxLanes);
+  const trackOf = (track: EntityTrack): TimelineTrackModel => {
+    const packed = packLane(track.spans, window, spec.maxRows);
+    return {
+      key: track.key,
+      color: track.color ?? spec.color,
+      rows: packed.rows,
+      marks: packed.marks,
+      ...(track.detail === undefined ? {} : { detail: track.detail }),
+      ...laneMore(t, packed.hidden),
+    };
+  };
+  const lanes = shown.map((lane) => ({
+    ...trackOf(lane),
+    label: lane.label,
+    ...(lane.tracks?.length ? { tracks: lane.tracks.map(trackOf) } : {}),
   }));
-  const dropped = spec.lanes.length - shown.length;
-  const ahead = shown.reduce((sum, { packed }) => sum + marksAhead(packed.marks, now, window), 0);
+  const ahead = lanes
+    .flatMap((lane) => [lane, ...(lane.tracks ?? [])])
+    .reduce((sum, track) => sum + marksAhead(track.marks, now, window), 0);
   return {
     kind: 'timeline',
     ...timelineFrame(clock, window),
-    lanes: shown.map(({ lane, packed }) => ({
-      key: lane.key,
-      label: lane.label,
-      color: lane.color ?? spec.color,
-      rows: packed.rows,
-      marks: packed.marks,
-      ...(lane.detail === undefined ? {} : { detail: lane.detail }),
-      ...laneMore(t, packed.hidden),
-    })),
+    lanes,
     ...(dropped > 0 ? { moreLanes: spec.moreLanes(dropped) } : {}),
     note: spec.note,
     summary: spec.summary({ ahead, shown: shown.length, days: windowDays(window, now) }),

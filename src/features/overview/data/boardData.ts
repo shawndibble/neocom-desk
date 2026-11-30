@@ -11,7 +11,12 @@ import { ESI_REGISTRY } from '@/esi/registry';
 import type { RouteSnapshotSignal } from '@/lib/useRouteSnapshot';
 import { loadAllColonyDetails, loadCharacterPlanets } from '@/features/pi/data';
 import { loadPlanetName } from '@/features/pi/names';
-import { extractorProgramsFromPins } from '@/engine/pi/colonyPins';
+import {
+  colonyStorageFill,
+  extractorProgramsFromPins,
+  type ColonyStorageFill,
+} from '@/engine/pi/colonyPins';
+import { loadPi } from '@/sde/loadSde';
 import { loadTypeNames } from '@/features/character/typeNames';
 import { mergePlanetaryBoards, type CharacterPlanetaryBoard } from './planetaryAcross';
 import { INBOX_ROWS, mergeMailBoards, RECENT_ROWS } from './mailAcross';
@@ -53,6 +58,7 @@ export interface BoardColony {
   status: ColonyStatus;
   programCount?: number;
   programs?: ColonyProgramSpan[];
+  storage?: ColonyStorageFill;
   ownerId?: number;
   ownerName?: string;
 }
@@ -92,19 +98,22 @@ export async function loadPlanetaryBoard(
   };
   if (signal.cancelled || planets.length === 0) return base;
 
-  const [details, names] = await Promise.all([
+  const [details, names, pi] = await Promise.all([
     loadAllColonyDetails(
       characterId,
       planets.map((planet) => planet.planet_id)
     ),
     Promise.all(planets.map((planet) => loadPlanetName(planet.planet_id))),
+    loadPi().catch(() => null),
   ]);
 
   let programCount = 0;
   const colonies: BoardColony[] = planets.map((planet, i) => {
-    const pins = details.get(planet.planet_id)?.cached?.data.pins ?? [];
+    const detail = details.get(planet.planet_id)?.cached?.data;
+    const pins = detail?.pins ?? [];
     const programs = extractorProgramsFromPins(pins);
     programCount += programs.length;
+    const storage = pi && detail ? colonyStorageFill(pins, pi) : null;
     return {
       planetId: planet.planet_id,
       name: names[i],
@@ -114,6 +123,7 @@ export async function loadPlanetaryBoard(
         endMs: program.expiryTimeMs,
         ...(program.installTimeMs === undefined ? {} : { startMs: program.installTimeMs }),
       })),
+      ...(storage ? { storage } : {}),
     };
   });
 

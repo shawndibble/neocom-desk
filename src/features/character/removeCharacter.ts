@@ -1,7 +1,9 @@
+import { captureException } from '@sentry/react';
 import { dropCharacterHubEntry } from '@/features/market/tradeHubActions';
 import { clearBookCache } from '@/features/corp/taxBook/bookCache';
 import { clearVettingSession } from '@/features/corp/vetting/vettingSession';
 import { clearObservedCopies } from '@/features/corp/taxBook/observedStore';
+import { forgetCorpLoginsOutside } from '@/features/corp/corpLoginStore';
 import { clearWalletArchive } from '@/features/character/walletArchive';
 import { clearContractArchive } from '@/features/character/contractArchive';
 import { deleteCommunitySnapshots } from '@/features/communities/communityCache';
@@ -69,6 +71,13 @@ export async function removeCharacterAfterSync(
   await removeCharacter(characterId);
 }
 
+async function remainingCorporations(): Promise<Set<number>> {
+  const characters = await db.characters.toArray();
+  return new Set(
+    characters.flatMap((c) => (c.corporationId === undefined ? [] : [c.corporationId]))
+  );
+}
+
 export async function removeCharacter(characterId: number, syncPush = true): Promise<void> {
   const deletedTables = EDITABLE_COLLECTIONS.filter(
     (collection) => collection.onRemoval === 'delete'
@@ -93,6 +102,7 @@ export async function removeCharacter(characterId: number, syncPush = true): Pro
       db.corpBookObservedMeta,
       db.corpBookParts,
       db.routeSnapshots,
+      db.netWorthAssetLocations,
       db.notificationFeed,
       db.settings,
     ],
@@ -117,8 +127,10 @@ export async function removeCharacter(characterId: number, syncPush = true): Pro
       await deleteShareSelections(characterId);
       await deleteCommunitySnapshots(characterId);
       await db.routeSnapshots.where('characterId').equals(characterId).delete();
+      await db.netWorthAssetLocations.where('characterId').equals(characterId).delete();
     }
   );
+  await forgetCorpLoginsOutside(await remainingCorporations()).catch(captureException);
   await dropCharacterHubEntry(characterId).catch(() => {});
   await forgetAlertsGrants([characterId]);
   if (isSyncConfigured()) await removeCharacterSession(characterId).catch(() => {});

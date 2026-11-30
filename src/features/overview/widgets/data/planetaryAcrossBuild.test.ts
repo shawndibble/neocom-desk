@@ -152,4 +152,32 @@ describe('Planetary charts per size', () => {
     if (timeline?.kind !== 'timeline') throw new Error('timeline');
     expect(timeline.lanes.map((lane) => lane.label)).toEqual(['Efa IV', 'Efa VII', 'Efa II']);
   });
+
+  it('draws Full as a storage panel per colony and adds Storage to the Table once storage is read', () => {
+    const list = three().map((c, i) => ({
+      ...c,
+      storage: { usedM3: [9_300, 1_000, 0][i]!, capacityM3: [10_000, 22_000, 0][i]! },
+    }));
+    const view = buildView('planetary', { planetary: ok(boardOf(list)) }, ctx({ scopeAll: false }));
+    const full = view.charts?.F;
+    if (full?.kind !== 'multiples') throw new Error('multiples');
+    expect(full.panels.map((panel) => [panel.title, panel.rows[1]!.text])).toEqual([
+      ['Efa IV', 'overview.widgets.planetary.storage.percent{"percent":93}'],
+      ['Efa VII', 'overview.widgets.planetary.storage.percent{"percent":4}'],
+      ['Efa II', 'overview.widgets.planetary.storage.none'],
+    ]);
+    expect(view.table?.columns.at(-1)?.key).toBe('storage');
+    expect(view.table?.rows[0]!.cells.at(-1)).toBe(
+      'overview.widgets.planetary.storage.percent{"percent":93}'
+    );
+  });
+
+  it('keeps the Table without a Storage column for a board cached before storage was read', () => {
+    const view = buildView(
+      'planetary',
+      { planetary: ok(boardOf(three())) },
+      ctx({ scopeAll: false })
+    );
+    expect(view.table?.columns.map((column) => column.key)).not.toContain('storage');
+  });
 });

@@ -5589,6 +5589,15 @@
             "note": "A bar runs from a program's install to its end.",
             "summary_one": "{{count}} of {{colonies}} colonies has an extractor ending in the next {{days}} days.",
             "summary_other": "{{count}} of {{colonies}} colonies have an extractor ending in the next {{days}} days."
+          },
+          "multiples": {
+            "extractor": "Extractor",
+            "storage": "Storage",
+            "note_one": "Extractor bars share one scale: time left, up to {{count}} day. Storage fills against its capacity; the tick marks {{target}}%.",
+            "note_other": "Extractor bars share one scale: time left, up to {{count}} days. Storage fills against its capacity; the tick marks {{target}}%.",
+            "item": "{{name}}: extractor {{program}}, storage {{storage}}",
+            "summary_one": "{{count}} colony. {{list}}.",
+            "summary_other": "{{count}} colonies. {{list}}."
           }
         },
         "structures": {
@@ -6032,6 +6041,11 @@
         "description": "Your balance, or what came in against what went out",
         "chart": {
           "net": "Net",
+          "start": "Start",
+          "now": "Now",
+          "startRow": "Balance at the start",
+          "nowRow": "Balance now",
+          "unlistedHint": "The change in your balance the journal does not list yet",
           "col": {
             "group": "Group"
           },
@@ -6046,10 +6060,13 @@
             "skills": "Skills",
             "transfers": "Transfers",
             "insurance": "Insurance",
-            "other": "Other"
+            "other": "Other",
+            "unlisted": "Unlisted"
           },
           "waterfall": {
-            "summary": "Net {{net}} over the range: {{steps}}."
+            "summary": "Net {{net}} over the range: {{steps}}.",
+            "bridgeSummary": "Balance from {{start}} to {{end}} over the range: {{steps}}.",
+            "from": "from {{isk}}"
           },
           "calendar": {
             "note_one": "Daily net, last {{count}} day",
@@ -6108,7 +6125,12 @@
         "description": "Everything you own, by layer",
         "chart": {
           "donutNote": "Share of the total by layer, in %.",
-          "underOne": "Under 1%: {{layers}}."
+          "underOne": "Under 1%: {{layers}}.",
+          "byStation": "Asset value by station.",
+          "elsewhere": "In space / other",
+          "locationsAsOf": "Stations as of {{time}} on this device.",
+          "historyAtLarge": "History by layer is at the Large size.",
+          "treemapSummary": "Asset value by station: {{stations}}."
         },
         "empty": "No net worth has been recorded yet.",
         "change_one": "{{isk}} in {{count}} day",
@@ -6117,6 +6139,7 @@
         "unchanged_other": "No change in {{count}} days",
         "col": {
           "layer": "Layer",
+          "station": "Station",
           "value": "Value",
           "share": "Share",
           "change": "Change"
@@ -6237,9 +6260,12 @@
             "free_other": "{{count}} free",
             "freeNoJobs_one": "No jobs · {{count}} free",
             "freeNoJobs_other": "No jobs · {{count}} free",
+            "poolFree_one": "{{pool}} · {{count}} free",
+            "poolFree_other": "{{pool}} · {{count}} free",
             "moreCharacters_one": "+{{count}} more Character",
             "moreCharacters_other": "+{{count}} more Characters",
             "note": "One lane per Character, Characters with nothing running first. A bar runs from job start to delivery.",
+            "notePools": "One lane per Character and slot pool, Characters with nothing running first. A bar runs from job start to delivery.",
             "summary_one": "{{count}} job delivers in the next {{days}} days.",
             "summary_other": "{{count}} jobs deliver in the next {{days}} days.",
             "characters_one": "{{count}} Character shown; {{idle}} with no job running.",
@@ -6353,7 +6379,12 @@
           "colony": "Colony",
           "ends": "Ends in",
           "state": "State",
-          "programs": "Programs"
+          "programs": "Programs",
+          "storage": "Storage"
+        },
+        "storage": {
+          "percent": "{{percent}}%",
+          "none": "No storage"
         }
       },
       "militaryCampaigns": {
@@ -6571,6 +6602,19 @@
         "detail": {
           "when": "When",
           "killmail": "Killmail"
+        },
+        "ships": {
+          "col": {
+            "ship": "Ship flown",
+            "kills": "Kills",
+            "losses": "Losses",
+            "destroyed": "ISK destroyed",
+            "lost": "ISK lost"
+          },
+          "unknown_one": "{{count}} kill or loss has no ship recorded and is not counted.",
+          "unknown_other": "{{count}} kills and losses have no ship recorded and are not counted.",
+          "unvalued_one": "{{count}} kill or loss has no zKillboard value, so its ISK is not in the totals.",
+          "unvalued_other": "{{count}} kills and losses have no zKillboard value, so their ISK is not in the totals."
         }
       },
       "comingUp": {
@@ -6966,13 +7010,20 @@
             "unknown": "Never seen"
           },
           "hours": {
-            "note": "Each member's last login by EVE hour, last {{days}} days",
+            "note": "Each member's last login by EVE hour, last {{days}} days.",
             "max_one": "max {{count}} member",
             "max_other": "max {{count}} members",
             "tip": "{{hour}} EVE",
             "members": "Members",
             "summary_one": "{{count}} member last logged in within the last {{days}} days. Last login by EVE hour, busiest {{hour}} with {{peak}}: {{items}}.",
             "summary_other": "{{count}} members last logged in within the last {{days}} days. Last login by EVE hour, busiest {{hour}} with {{peak}}: {{items}}."
+          },
+          "punchcard": {
+            "note": "Logins seen since {{date}} (recorded in this browser), by weekday and EVE hour.",
+            "summary_one": "{{count}} login seen since {{date}}, recorded in this browser: {{slotDay}} at {{hour}} EVE.",
+            "summary_other": "{{count}} logins seen since {{date}}, recorded in this browser. Busiest day: {{day}} ({{dayCount}}). Busiest hour: {{slotDay}} at {{hour}} EVE ({{slotCount}}).",
+            "filling_one": "The weekday punchcard fills in as login history builds: {{count}} of {{needed}} days recorded in this browser since {{date}}.",
+            "filling_other": "The weekday punchcard fills in as login history builds: {{count}} of {{needed}} days recorded in this browser since {{date}}."
           }
         }
       },

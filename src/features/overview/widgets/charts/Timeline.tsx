@@ -3,20 +3,32 @@ import { clamp } from '@/engine/math';
 import { cx } from '@/lib/cx';
 import { axisPercent, ganttBar, ganttNowPercent } from './geometry';
 import { toneColor } from './palette';
-import type { ChartTone, TimelineChartModel, TimelineLaneModel } from './types';
+import type { ChartTone, TimelineChartModel, TimelineTrackModel } from './types';
 
 const ROW_REM = 1.25;
 const LABEL_FLIP_PERCENT = 70;
+const LONG_LANE_LABEL = 14;
 const TICK_LABEL_MAX_PERCENT = 90;
 
-const laneNotes = (lane: TimelineLaneModel) =>
+interface Row {
+  track: TimelineTrackModel;
+  label: string | null;
+}
+
+const rowsOf = (model: TimelineChartModel): Row[] =>
+  model.lanes.flatMap((lane) => [
+    { track: lane, label: lane.label },
+    ...(lane.tracks ?? []).map((track) => ({ track, label: null })),
+  ]);
+
+const trackNotes = (track: TimelineTrackModel) =>
   (['detail', 'more'] as const).flatMap((key) => {
-    const text = lane[key];
+    const text = track[key];
     return text === undefined ? [] : [{ key, text }];
   });
 
-const laneHeight = (lane: TimelineLaneModel) =>
-  `${Math.max(1 + laneNotes(lane).length, lane.rows) * ROW_REM}rem`;
+const rowHeight = ({ track, label }: Row) =>
+  `${Math.max((label === null ? 0 : 1) + trackNotes(track).length, track.rows) * ROW_REM}rem`;
 
 function Mark({
   mark,
@@ -88,8 +100,18 @@ const firstMomentPerRow = (marks: readonly PlacedSpan[]) =>
 export function Timeline({ model }: { model: TimelineChartModel }) {
   const now = ganttNowPercent(model.axis);
   const at = (ms: number) => axisPercent(ms, model.axis);
+  const rows = rowsOf(model);
+  const grouped = model.lanes.some(
+    (lane) => (lane.tracks?.length ?? 0) > 0 || lane.label.length > LONG_LANE_LABEL
+  );
   return (
-    <div aria-hidden="true" className="grid grid-cols-[minmax(0,5.5rem)_1fr] gap-x-2 text-xs">
+    <div
+      aria-hidden="true"
+      className={cx(
+        'grid grid-cols-[minmax(0,5.5rem)_1fr] gap-x-2 text-xs',
+        grouped && 'md:grid-cols-[minmax(0,8.5rem)_1fr]'
+      )}
+    >
       <span />
       <span className="relative block h-4 text-[0.6875rem] text-text-dim">
         {model.ticks
@@ -105,14 +127,16 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
           ))}
       </span>
       <span className="grid content-start">
-        {model.lanes.map((lane) => (
+        {rows.map((row) => (
           <span
-            key={lane.key}
+            key={row.track.key}
             className="grid content-start text-text-dim"
-            style={{ height: laneHeight(lane) }}
+            style={{ height: rowHeight(row) }}
           >
-            <span className="flex h-5 items-center truncate">{lane.label}</span>
-            {laneNotes(lane).map((note) => (
+            {row.label !== null && (
+              <span className="flex h-5 items-center truncate">{row.label}</span>
+            )}
+            {trackNotes(row.track).map((note) => (
               <span key={note.key} className="flex h-5 items-center truncate text-[0.6875rem]">
                 {note.text}
               </span>
@@ -142,20 +166,21 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
             style={{ left: `${at(tick.atMs)}%` }}
           />
         ))}
-        {model.lanes.map((lane) => {
-          const labelled = firstMomentPerRow(lane.marks);
+        {rows.map((row) => {
+          const { track } = row;
+          const labelled = firstMomentPerRow(track.marks);
           return (
             <span
-              key={lane.key}
+              key={track.key}
               data-lane
               className="relative block overflow-hidden border-b border-line/50"
-              style={{ height: laneHeight(lane) }}
+              style={{ height: rowHeight(row) }}
             >
-              {lane.marks.map((mark) => (
+              {track.marks.map((mark) => (
                 <Mark
                   key={mark.key}
                   mark={mark}
-                  color={lane.color}
+                  color={track.color}
                   axis={model.axis}
                   labelled={labelled.has(mark.key)}
                 />

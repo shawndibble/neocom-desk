@@ -68,6 +68,17 @@ export interface BulletChartModel extends ChartBase {
   more?: string;
 }
 
+export interface MultiplesPanel {
+  key: string;
+  title: string;
+  rows: BulletRow[];
+}
+
+export interface MultiplesChartModel extends ChartBase {
+  kind: 'multiples';
+  panels: MultiplesPanel[];
+}
+
 export interface DonutPart {
   key: string;
   label: string;
@@ -199,14 +210,18 @@ export interface AgendaChartModel extends ChartBase {
   days: { key: string; label: string; rows: AgendaRow[] }[];
 }
 
-export interface TimelineLaneModel {
+export interface TimelineTrackModel {
   key: string;
-  label: string;
   color: ChartTone;
   marks: PlacedSpan[];
   rows: number;
   detail?: string;
   more?: string;
+}
+
+export interface TimelineLaneModel extends TimelineTrackModel {
+  label: string;
+  tracks?: TimelineTrackModel[];
 }
 
 export interface TimelineChartModel extends ChartBase {
@@ -286,10 +301,17 @@ export interface WaterfallStep {
   text: string;
 }
 
+export interface WaterfallBaseline {
+  value: number;
+  text: string;
+}
+
 export interface WaterfallChartModel extends ChartBase {
   kind: 'waterfall';
+  start?: WaterfallTotal;
   steps: WaterfallStep[];
   end: WaterfallTotal;
+  baseline?: WaterfallBaseline;
 }
 
 export type ChartModel =
@@ -297,6 +319,7 @@ export type ChartModel =
   | BarsChartModel
   | HBarsChartModel
   | BulletChartModel
+  | MultiplesChartModel
   | GanttChartModel
   | DonutChartModel
   | StackChartModel

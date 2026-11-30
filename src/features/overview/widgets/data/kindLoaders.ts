@@ -9,7 +9,11 @@ import type { SurveySummary } from '@/engine/survey/series';
 import type { RouteKillSystem } from '@/engine/route/routeKillTrend';
 import type { RaidWindow } from '@/engine/corp/sovereignty';
 import { parseInstant } from '@/engine/esiInstant';
-import type { NetWorthSnapshotRow } from '@/engine/netWorth/snapshot';
+import type { NetWorthSnapshotRow, SnapshotAssetLocations } from '@/engine/netWorth/snapshot';
+import type { AssetLocationValue } from '@/engine/netWorth/assetLocations';
+import { loadStationName } from '@/features/character/stations';
+import { loadStructureName } from '@/features/character/structures';
+import { ESI_FANOUT_CONCURRENCY, mapWithConcurrencyLimit } from '@/lib/concurrency';
 import type { WalletJournalEntry, WalletTransaction } from '@/esi/endpoints';
 import type { CachedResult } from '@/esi/cache';
 import { summarizeProductionRun } from '@/features/industry/productionRunSummary';
@@ -98,12 +102,18 @@ export interface NetWorthDay {
 
 export const NET_WORTH_HISTORY_DAYS = 365;
 
+export interface NetWorthLocation extends AssetLocationValue {
+  name: string | null;
+}
+
 export interface NetWorthCharacter {
   characterId: number;
   day: string;
   layers: LayerValues;
   covered: boolean;
   history: NetWorthDay[];
+  locations?: NetWorthLocation[];
+  locationsAt?: number;
 }
 
 export interface NetWorthWidgetData {
@@ -115,6 +125,30 @@ const NET_WORTH_ENDPOINTS = [
   'getCharacterAssets',
   'getCharacterOrders',
 ] as const;
+
+async function locationNames(
+  located: readonly SnapshotAssetLocations[]
+): Promise<Map<string, string>> {
+  const wanted = new Map<string, { characterId: number; place: AssetLocationValue }>();
+  for (const record of located) {
+    for (const place of record.locations) {
+      const key = `${place.kind}:${place.id}`;
+      if ((place.kind === 'station' || place.kind === 'structure') && !wanted.has(key)) {
+        wanted.set(key, { characterId: record.characterId, place });
+      }
+    }
+  }
+  const names = new Map<string, string>();
+  await mapWithConcurrencyLimit([...wanted], ESI_FANOUT_CONCURRENCY, async ([key, want]) => {
+    const name = await (
+      want.place.kind === 'station'
+        ? loadStationName(want.place.id)
+        : loadStructureName(want.characterId, want.place.id)
+    ).catch(() => null);
+    if (name) names.set(key, name);
+  });
+  return names;
+}
 
 export async function loadNetWorthWidget(): Promise<NetWorthWidgetData> {
   const [rows, coveredIds] = await Promise.all([
@@ -128,10 +162,21 @@ export async function loadNetWorthWidget(): Promise<NetWorthWidgetData> {
     if (list) list.push(row);
     else byCharacter.set(row.characterId, [row]);
   }
+  const sortedByCharacter = [...byCharacter.entries()].map(
+    ([characterId, list]) =>
+      [characterId, list.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))] as const
+  );
+  const newest = await db.netWorthAssetLocations.bulkGet(
+    sortedByCharacter.map(([, list]) => list[list.length - 1]!.id)
+  );
+  const locatedById = new Map(
+    newest.flatMap((record) => (record && !record.unsplit ? [[record.id, record] as const] : []))
+  );
+  const names = await locationNames([...locatedById.values()]);
   return {
-    characters: [...byCharacter.entries()].map(([characterId, list]) => {
-      const sorted = list.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+    characters: sortedByCharacter.map(([characterId, sorted]) => {
       const latest = sorted[sorted.length - 1]!;
+      const located = locatedById.get(latest.id);
       const since = new Date(Date.parse(latest.day) - (NET_WORTH_HISTORY_DAYS - 1) * DAY_MS)
         .toISOString()
         .slice(0, 10);
@@ -143,6 +188,13 @@ export async function loadNetWorthWidget(): Promise<NetWorthWidgetData> {
         history: sorted
           .filter((row) => row.day >= since)
           .map((row) => ({ day: row.day, layers: layerValues(row) })),
+        ...(located && {
+          locations: located.locations.map((place) => ({
+            ...place,
+            name: names.get(`${place.kind}:${place.id}`) ?? null,
+          })),
+          ...(located.recordedAt !== latest.updatedAt && { locationsAt: located.recordedAt }),
+        }),
       };
     }),
   };
@@ -608,6 +660,7 @@ export interface KillsEntry {
   timeMs: number;
   systemId: number | null;
   shipTypeId: number | null;
+  flownTypeId: number | null;
   value: number | null;
 }
 
@@ -646,6 +699,10 @@ export async function loadKillsWidget(): Promise<KillsWidgetData> {
         timeMs: Date.parse(entry.detail?.time ?? ''),
         systemId: entry.detail?.systemId ?? null,
         shipTypeId: entry.detail?.victim.ship_type_id ?? null,
+        flownTypeId:
+          entry.side === 'loss'
+            ? (entry.detail?.victim.ship_type_id ?? null)
+            : (result.flownShips.get(entry.killmailId) ?? null),
         value: entry.value,
       });
     }
@@ -655,7 +712,12 @@ export async function loadKillsWidget(): Promise<KillsWidgetData> {
   }
   entries.sort((a, b) => b.timeMs - a.timeMs);
   const named = entries.slice(0, KILLS_NAMED_ENTRIES);
-  const typeIds = [...new Set(named.flatMap((e) => (e.shipTypeId === null ? [] : [e.shipTypeId])))];
+  const typeIds = [
+    ...new Set([
+      ...named.flatMap((e) => (e.shipTypeId === null ? [] : [e.shipTypeId])),
+      ...entries.flatMap((e) => (e.flownTypeId === null ? [] : [e.flownTypeId])),
+    ]),
+  ];
   const [typeNames, systems] = await Promise.all([
     typeIds.length === 0
       ? new Map<number, string>()

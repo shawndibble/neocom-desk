@@ -39,6 +39,22 @@ const OVERDRAWN: WaterfallChartModel = {
   summary: 'Corp wallet net -950M.',
 };
 
+const BRIDGE: WaterfallChartModel = {
+  kind: 'waterfall',
+  start: { label: 'Start', value: 2.8e9, text: '2.80B' },
+  steps: [
+    { key: 'bounties', label: 'Bounties', delta: 0.7e9, text: '+700M' },
+    { key: 'contracts', label: 'Contracts', delta: 0.05e9, text: '+50M' },
+    { key: 'market', label: 'Market', delta: -0.3e9, text: '-300M' },
+    { key: 'fees', label: 'Fees', delta: -0.02e9, text: '-20M' },
+  ],
+  end: { label: 'Now', value: 3.23e9, text: '3.23B' },
+  baseline: { value: 2.4e9, text: 'from 2.40B' },
+  note: 'Wallet, last 30 days',
+  summary:
+    'Balance from 2.80B to 3.23B over the range: bounties +700M, contracts +50M, market -300M, fees -20M.',
+};
+
 function Frame({
   width,
   size,
@@ -71,3 +87,5 @@ function Gallery({ model }: { model: WaterfallChartModel }) {
 export const WalletThirtyDays: Story = { render: () => <Gallery model={WALLET} /> };
 
 export const BelowZero: Story = { render: () => <Gallery model={OVERDRAWN} /> };
+
+export const BalanceBridge: Story = { render: () => <Gallery model={BRIDGE} /> };

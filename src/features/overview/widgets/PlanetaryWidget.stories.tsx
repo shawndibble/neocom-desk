@@ -25,7 +25,8 @@ const at = (hours: number) => NOW + hours * HOUR_MS;
 const colony = (
   planetId: number,
   name: string,
-  runs: [startHours: number, endHours: number, heads: number][]
+  runs: [startHours: number, endHours: number, heads: number][],
+  storage?: [usedM3: number, capacityM3: number]
 ): BoardColony => {
   const programs = runs.flatMap(([start, end, heads]) =>
     Array.from({ length: heads }, () => ({ startMs: at(start), endMs: at(end) }))
@@ -41,30 +42,42 @@ const colony = (
     },
     programCount: programs.length,
     programs,
+    ...(storage ? { storage: { usedM3: storage[0], capacityM3: storage[1] } } : {}),
   };
 };
 
 const COLONIES = [
-  colony(1, 'Efa IV', [[-68.9, 3.1, 2]]),
-  colony(2, 'Efa VII', [[-50, 22, 2]]),
-  colony(3, 'Efa II', [[-65, 31, 1]]),
-  colony(4, 'Kador III', [[-71, 49, 2]]),
-  colony(5, 'Efa IX', [[-30, -4, 1]]),
-  colony(6, 'Efa V', []),
+  colony(1, 'Efa IV', [[-68.9, 3.1, 2]], [4_100, 10_000]),
+  colony(2, 'Efa VII', [[-50, 22, 2]], [15_400, 22_000]),
+  colony(3, 'Efa II', [[-65, 31, 1]], [2_200, 10_000]),
+  colony(4, 'Kador III', [[-71, 49, 2]], [20_300, 22_000]),
+  colony(5, 'Efa IX', [[-30, -4, 1]], [9_800, 10_000]),
+  colony(6, 'Efa V', [], [0, 0]),
 ];
 
-const DATA: PlanetaryBoardData = {
-  batches: groupColoniesIntoBatches(COLONIES, (c) => c.status, NOW),
-  colonyCount: COLONIES.length,
-  programCount: COLONIES.reduce((sum, c) => sum + (c.programCount ?? 0), 0),
+const boardOf = (colonies: BoardColony[]): PlanetaryBoardData => ({
+  batches: groupColoniesIntoBatches(colonies, (c) => c.status, NOW),
+  colonyCount: colonies.length,
+  programCount: colonies.reduce((sum, c) => sum + (c.programCount ?? 0), 0),
   needsReauth: false,
   fetchedAt: new Date(NOW),
   loadedAt: NOW,
-};
+});
 
-function Board({ sizes, view }: { sizes: WidgetSize[]; view: WidgetView }): ReactNode {
+const DATA = boardOf(COLONIES);
+const BEFORE_STORAGE = boardOf(COLONIES.map((c) => ({ ...c, storage: undefined })));
+
+function Board({
+  sizes,
+  view,
+  data = DATA,
+}: {
+  sizes: WidgetSize[];
+  view: WidgetView;
+  data?: PlanetaryBoardData;
+}): ReactNode {
   const { t } = useTranslation();
-  const built = planetary({ planetary: { data: DATA, error: false, loading: false } }, {
+  const built = planetary({ planetary: { data, error: false, loading: false } }, {
     t,
     now: NOW,
     zone: 'UTC',
@@ -101,6 +114,10 @@ export const EverySize: Story = {
   render: () => <Board sizes={['S', 'M', 'L', 'F']} view="chart" />,
 };
 export const Full: Story = { render: () => <Board sizes={['F']} view="chart" /> };
+export const FullTable: Story = { render: () => <Board sizes={['F']} view="table" /> };
+export const FullBeforeStorage: Story = {
+  render: () => <Board sizes={['F']} view="chart" data={BEFORE_STORAGE} />,
+};
 export const Phone: Story = {
   render: () => <Board sizes={['S', 'M', 'L']} view="chart" />,
   globals: { viewport: { value: 'mobile1', isRotated: false } },

@@ -11,6 +11,7 @@ import { type AssetSortField } from '@/features/assets/assetSortPreference';
 import { type AssetMatch } from '@/features/assets/assetBrowseModel';
 import type { Translate } from '@/lib/translate';
 import { NO_ASSET_NAMES, type AssetNameMap } from '@/engine/assetNames';
+import { placeLabel } from './placeLabel';
 
 export function locationLabel(
   locationId: number,
@@ -20,27 +21,17 @@ export function locationLabel(
   typeNames: ReadonlyMap<number, string>,
   t: Translate
 ): string {
-  if (locationType === 'station')
-    return locationNames.get(locationId) ?? t('assets.stationLabel', { id: locationId });
-  if (locationType === 'other')
-    return locationNames.get(locationId) ?? t('assets.structureLabel', { id: locationId });
-  if (locationType === 'solar_system') {
-    const name = locationNames.get(locationId);
-    return name
-      ? t('assets.inSpaceNamedLabel', { name })
-      : t('assets.inSpaceLabel', { id: locationId });
+  if (locationType !== 'item') {
+    return placeLabel(locationType, locationId, locationNames.get(locationId), t);
   }
-  if (locationType === 'item') {
-    const resolvedName = locationNames.get(locationId);
-    if (resolvedName) return resolvedName;
-    const parent = assetsByItemId.get(locationId);
-    if (parent) {
-      const parentName = typeNames.get(parent.type_id);
-      if (parentName && parentName !== `Type #${parent.type_id}`) return parentName;
-    }
-    return t('assets.containerLabel');
+  const resolvedName = locationNames.get(locationId);
+  if (resolvedName) return resolvedName;
+  const parent = assetsByItemId.get(locationId);
+  if (parent) {
+    const parentName = typeNames.get(parent.type_id);
+    if (parentName && parentName !== `Type #${parent.type_id}`) return parentName;
   }
-  return t('assets.structureLabel', { id: locationId });
+  return t('assets.containerLabel');
 }
 
 export function assetHolderChain(

@@ -52,6 +52,7 @@ export function mergeMembersReads(reads: readonly Tagged<CorpMembersFeed>[]) {
       names: mergeLookups(reads.map((read) => read.names)),
       darkAfterDays: reads[0]?.darkAfterDays ?? 0,
       loadedAt: Math.max(0, ...reads.map((read) => read.loadedAt)),
+      logins: reads.flatMap((read) => read.logins ?? []),
     },
   };
 }

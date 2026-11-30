@@ -7,24 +7,25 @@ import type { Translate } from '@/lib/translate';
 import type {
   CalendarHeatmapChartModel,
   ChartModel,
-  DonutChartModel,
-  StackPart,
   WaterfallChartModel,
   WaterfallStep,
 } from '../charts/types';
+import { waterfallBaseline } from '../charts/waterfallGeometry';
 import type { WidgetSize } from '../kinds';
 import { calendarFrame } from './calendarFrame';
 import { journalCoverageDays, withinRange } from './chartSeries';
 import { dayTitle } from './chartTips';
-import { foldTail, joinNotes, sizeLadder } from './builderKit';
+import { foldTail, sizeLadder } from './builderKit';
 import { flowBars, flowRowsTable } from './moneyModels';
-import type { TableModel } from './types';
+import { signedCell } from './cellKit';
+import type { TableCell, TableModel, TableRowModel } from './types';
 
 const G = 'overview.widgets.wallet.chart';
 const C = 'overview.widgets.chart';
 
 export const WATERFALL_STEPS = { L: 4, F: 7 } as const;
 export const CALENDAR_MIN_DAYS = 28;
+const BALANCE_TOLERANCE = 1;
 
 type RefGroup =
   | 'bounties'
@@ -129,54 +130,185 @@ function groupFlows(entries: readonly WalletJournalEntry[]): GroupFlow[] {
   return [...flows.values()];
 }
 
-type GroupNet = readonly [RefGroup, number];
-
-const bySize = (a: GroupNet, b: GroupNet) => Math.abs(b[1]) - Math.abs(a[1]);
-
-function waterfallSteps(t: Translate, flows: readonly GroupFlow[], maxSteps: number) {
-  const moved = flows
-    .filter((flow) => flow.net !== 0)
-    .map((flow): GroupNet => [flow.group, flow.net]);
-  const ranked = [
-    ...moved.filter(([group]) => group !== 'other').sort(bySize),
-    ...moved.filter(([group]) => group === 'other'),
-  ];
-  const folded = foldTail(ranked, maxSteps, (rest): GroupNet => [
-    'other',
-    rest.reduce((sum, [, net]) => sum + net, 0),
-  ]);
-  const step = ([key, delta]: GroupNet): WaterfallStep => ({
-    key,
-    label: t(`${G}.group.${key}`),
-    delta,
-    text: formatIskCompactSigned(delta),
-  });
-  const other = folded.find(([group]) => group === 'other');
-  return [
-    ...folded
-      .filter(([group]) => group !== 'other')
-      .sort((a, b) => Number(b[1] > 0) - Number(a[1] > 0) || bySize(a, b))
-      .map(step),
-    ...(other && other[1] !== 0 ? [step(other)] : []),
-  ];
+export interface BalanceBridge {
+  start: number;
+  end: number;
+  unlisted: number;
 }
 
-export function groupTable(window: FlowWindow): TableModel {
-  const { t, entries } = window;
-  return flowRowsTable(
-    t,
-    { key: 'group', label: t(`${G}.col.group`) },
-    groupFlows(entries)
-      .sort((a, b) => Math.abs(b.net) - Math.abs(a.net))
-      .map((flow) => ({ ...flow, key: flow.group, label: t(`${G}.group.${flow.group}`) }))
+export function balanceBridge(
+  entries: readonly WalletJournalEntry[],
+  balance: number
+): BalanceBridge | null {
+  const sorted = [...entries].sort(
+    (a, b) => Date.parse(a.date) - Date.parse(b.date) || a.id - b.id
+  );
+  const first = sorted[0];
+  const last = sorted.at(-1);
+  if (typeof first?.balance !== 'number' || typeof first.amount !== 'number') return null;
+  if (typeof last?.balance !== 'number') return null;
+  const start = first.balance - first.amount;
+  const net = sorted.reduce((sum, entry) => sum + (entry.amount ?? 0), 0);
+  if (Math.abs(start + net - last.balance) > BALANCE_TOLERANCE) return null;
+  const unlisted = balance - last.balance;
+  return {
+    start,
+    end: balance,
+    unlisted: Math.abs(unlisted) > BALANCE_TOLERANCE ? unlisted : 0,
+  };
+}
+
+interface FlowPart {
+  key: string;
+  group: RefGroup;
+  delta: number;
+}
+
+const bySize = (a: FlowPart, b: FlowPart) => Math.abs(b.delta) - Math.abs(a.delta);
+
+function flowParts(flows: readonly GroupFlow[]): FlowPart[] {
+  return flows.flatMap((flow): FlowPart[] =>
+    flow.group === 'other'
+      ? flow.net === 0
+        ? []
+        : [{ key: 'other', group: 'other', delta: flow.net }]
+      : [
+          ...(flow.income > 0
+            ? [{ key: `${flow.group}.in`, group: flow.group, delta: flow.income }]
+            : []),
+          ...(flow.expense > 0
+            ? [{ key: `${flow.group}.out`, group: flow.group, delta: -flow.expense }]
+            : []),
+        ]
   );
 }
 
-export function walletWaterfall(window: FlowWindow, maxSteps: number): WaterfallChartModel | null {
+function waterfallSteps(t: Translate, flows: readonly GroupFlow[], maxSteps: number) {
+  const parts = flowParts(flows);
+  const ranked = [
+    ...parts.filter((part) => part.group !== 'other').sort(bySize),
+    ...parts.filter((part) => part.group === 'other'),
+  ];
+  const folded = foldTail(ranked, maxSteps, (rest): FlowPart => ({
+    key: 'other',
+    group: 'other',
+    delta: rest.reduce((sum, part) => sum + part.delta, 0),
+  }));
+  const step = ({ key, group, delta }: FlowPart): WaterfallStep => ({
+    key,
+    label: t(`${G}.group.${group}`),
+    delta,
+    text: formatIskCompactSigned(delta),
+  });
+  const other = folded.find((part) => part.group === 'other');
+  return [
+    ...folded
+      .filter((part) => part.group !== 'other')
+      .sort((a, b) => Number(b.delta > 0) - Number(a.delta > 0) || bySize(a, b))
+      .map(step),
+    ...(other && other.delta !== 0 ? [step(other)] : []),
+  ];
+}
+
+const padded = (table: TableModel, cells: readonly TableCell[]): TableCell[] => [
+  ...cells,
+  ...Array.from({ length: table.columns.length - cells.length }, () => ''),
+];
+
+export function groupTable(window: FlowWindow, bridge: BalanceBridge | null = null): TableModel {
+  const { t, entries } = window;
+  const table = flowRowsTable(
+    t,
+    { key: 'group', label: t(`${G}.col.group`) },
+    groupFlows(entries)
+      .sort((a, b) => b.income + b.expense - (a.income + a.expense))
+      .map((flow) => ({ ...flow, key: flow.group, label: t(`${G}.group.${flow.group}`) }))
+  );
+  if (!bridge || table.rows.length === 0) return table;
+  const balanceRow = (key: string, label: string, value: number): TableRowModel => ({
+    key,
+    cells: padded(table, [label, { text: formatIskCompact(value), iskAmount: value }]),
+  });
+  const unlisted: TableRowModel[] =
+    bridge.unlisted === 0
+      ? []
+      : [
+          {
+            key: 'unlisted',
+            cells: padded(table, [
+              { text: t(`${G}.group.unlisted`), hint: t(`${G}.unlistedHint`) },
+              signedCell(formatIskCompactSigned(bridge.unlisted), bridge.unlisted),
+            ]),
+          },
+        ];
+  return {
+    ...table,
+    rows: [
+      balanceRow('start', t(`${G}.startRow`), bridge.start),
+      ...table.rows,
+      ...unlisted,
+      balanceRow('now', t(`${G}.nowRow`), bridge.end),
+    ],
+  };
+}
+
+const stepList = (steps: readonly WaterfallStep[]) =>
+  steps.map((s) => `${s.label} ${s.text}`).join(', ');
+
+function bridged(
+  t: Translate,
+  steps: readonly WaterfallStep[],
+  bridge: BalanceBridge
+): Pick<WaterfallChartModel, 'start' | 'end' | 'baseline' | 'summary'> {
+  const start = {
+    label: t(`${G}.start`),
+    value: bridge.start,
+    text: formatIskCompact(bridge.start),
+  };
+  const end = { label: t(`${G}.now`), value: bridge.end, text: formatIskCompact(bridge.end) };
+  const base = waterfallBaseline({ start, steps: [...steps], end });
+  return {
+    start,
+    end,
+    ...(base === null
+      ? {}
+      : {
+          baseline: {
+            value: base,
+            text: t(`${G}.waterfall.from`, { isk: formatIskCompact(base) }),
+          },
+        }),
+    summary: t(`${G}.waterfall.bridgeSummary`, {
+      start: start.text,
+      end: end.text,
+      steps: stepList(steps),
+    }),
+  };
+}
+
+export function walletWaterfall(
+  window: FlowWindow,
+  maxSteps: number,
+  bridge: BalanceBridge | null = null
+): WaterfallChartModel | null {
   const { t, entries, note } = window;
   const flows = groupFlows(entries);
-  const steps = waterfallSteps(t, flows, maxSteps);
-  if (steps.length === 0) return null;
+  const unlisted = bridge && bridge.unlisted !== 0 ? bridge.unlisted : 0;
+  const grouped = waterfallSteps(t, flows, maxSteps - (unlisted === 0 ? 0 : 1));
+  if (grouped.length === 0) return null;
+  const steps: WaterfallStep[] =
+    unlisted === 0
+      ? grouped
+      : [
+          ...grouped,
+          {
+            key: 'unlisted',
+            label: t(`${G}.group.unlisted`),
+            delta: unlisted,
+            text: formatIskCompactSigned(unlisted),
+          },
+        ];
+  if (bridge) return { kind: 'waterfall', steps, note, ...bridged(t, steps, bridge) };
   const net = flows.reduce((sum, flow) => sum + flow.net, 0);
   return {
     kind: 'waterfall',
@@ -185,7 +317,7 @@ export function walletWaterfall(window: FlowWindow, maxSteps: number): Waterfall
     note,
     summary: t(`${G}.waterfall.summary`, {
       net: formatIskCompactSigned(net),
-      steps: steps.map((s) => `${s.label} ${s.text}`).join(', '),
+      steps: stepList(steps),
     }),
   };
 }
@@ -224,9 +356,12 @@ export function walletCalendar(window: FlowWindow): CalendarHeatmapChartModel | 
   };
 }
 
-export function flowLadder(window: FlowWindow): Partial<Record<WidgetSize, ChartModel>> {
-  const large = walletWaterfall(window, WATERFALL_STEPS.L);
-  const full = walletCalendar(window) ?? walletWaterfall(window, WATERFALL_STEPS.F);
+export function flowLadder(
+  window: FlowWindow,
+  bridge: BalanceBridge | null = null
+): Partial<Record<WidgetSize, ChartModel>> {
+  const large = walletWaterfall(window, WATERFALL_STEPS.L, bridge);
+  const full = walletCalendar(window) ?? walletWaterfall(window, WATERFALL_STEPS.F, bridge);
   return sizeLadder({ L: large, F: full }) ?? {};
 }
 
@@ -242,46 +377,4 @@ export function flowSummary(t: Translate, flow: JournalBreakdown, range: number)
 export function netBars(window: FlowWindow, summary: string) {
   const { t, entries, now, range, note } = window;
   return flowBars(t, entries, now, range, note, summary);
-}
-
-function wholePercents(values: readonly number[]): number[] {
-  const sum = values.reduce((acc, value) => acc + Math.max(0, value), 0);
-  if (sum <= 0) return values.map(() => 0);
-  const exact = values.map((value) => (Math.max(0, value) / sum) * 100);
-  const floors = exact.map(Math.floor);
-  const short = 100 - floors.reduce((acc, value) => acc + value, 0);
-  const byRemainder = exact
-    .map((value, i) => ({ i, rest: value - floors[i]! }))
-    .sort((a, b) => b.rest - a.rest || a.i - b.i);
-  for (const { i } of byRemainder.slice(0, short)) floors[i] = floors[i]! + 1;
-  return floors;
-}
-
-export function layerDonut(
-  t: Translate,
-  parts: readonly StackPart[],
-  total: number,
-  summary: string
-): DonutChartModel | null {
-  const percents = wholePercents(parts.map((part) => part.value));
-  if (percents.every((value) => value === 0)) return null;
-  const underOne = parts.filter((part, i) => part.value > 0 && percents[i] === 0);
-  return {
-    kind: 'donut',
-    parts: parts.flatMap((part, i) =>
-      percents[i]! > 0
-        ? [{ key: part.key, label: part.label, value: percents[i]!, color: part.color }]
-        : []
-    ),
-    centre: formatIskCompact(total),
-    centreNote: t('overview.isk'),
-    note: joinNotes(
-      t('overview.widgets.netWorth.chart.donutNote'),
-      underOne.length > 0 &&
-        t('overview.widgets.netWorth.chart.underOne', {
-          layers: underOne.map((part) => part.label).join(', '),
-        })
-    ),
-    summary,
-  };
 }

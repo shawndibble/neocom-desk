@@ -18,6 +18,7 @@ const entry = (id: number, side: KillsEntry['side'], agoMs: number): KillsEntry 
   timeMs: NOW - agoMs,
   systemId: null,
   shipTypeId: null,
+  flownTypeId: null,
   value: 1_000_000,
 });
 
@@ -28,7 +29,14 @@ const entries = [
 ];
 
 const charts = (patch: Partial<Parameters<typeof killsCharts>[0]> = {}) =>
-  killsCharts({ t, range: 30, days: daysBack(30), entries, tableRows: 25, ...patch })!;
+  killsCharts({
+    t,
+    range: 30,
+    days: daysBack(30),
+    entries,
+    listedRows: { L: 25, F: 25 },
+    ...patch,
+  })!;
 
 describe('killsCharts', () => {
   it('carries the partial-data note into Medium, Large and Full', () => {
@@ -61,11 +69,17 @@ describe('killsCharts', () => {
   });
 
   it('says the punchcard counts every kill when the Table holds fewer', () => {
-    const card = charts({ tableRows: 2 }).L;
+    const card = charts({ listedRows: { L: 2, F: 2 } }).L;
     expect(card?.note).toContain(
       'overview.widgets.chart.kills.punchcard.counted{"count":2,"rows":2}'
     );
     expect(card?.summary).toContain('punchcard.counted');
     expect(charts().L?.note).not.toContain('counted');
+  });
+
+  it('drops the counted note from a size whose chart lists no killmails', () => {
+    const all = charts({ listedRows: { L: 2, F: null } });
+    expect(all.L?.note).toContain('punchcard.counted');
+    expect(all.F?.note).not.toContain('counted');
   });
 });

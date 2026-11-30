@@ -7,12 +7,14 @@ import { buildView, endpointsOf, feedsFor, feedsOf, kindSumsAcrossCharacters } f
 import { scopePresentation } from '../scope';
 import { humanizeRefType } from './kindModels';
 import { killWhen } from './killsCharts';
+import type { WalletJournalEntry } from '@/esi/endpoints';
 import type { RouteChartModel } from '../charts/types';
 import type {
   BelowMarketWidgetData,
   JumpTimersWidgetData,
   HaulingWidgetData,
   KillsWidgetData,
+  NetWorthLocation,
   OmegaWidgetData,
   RouteSafetyWidgetData,
   SurveyWidgetData,
@@ -205,24 +207,26 @@ describe('wallet charts per size', () => {
     expect(view.charts?.F?.kind).toBe('calendar');
   });
 
-  it('bridges zero to the net of the range by group, at most four steps at L', () => {
+  it("bridges zero to the net by each group's income and spending, at most four steps at L", () => {
     const view = buildView('wallet', feeds(month), ctx({ range: 30 }));
     const large = view.charts?.L;
     if (large?.kind !== 'waterfall') throw new Error('waterfall');
     expect(large.end.value).toBe(344);
     expect(large.steps.map((s) => [s.key, s.delta])).toEqual([
-      ['bounties', 400],
-      ['contracts', 35],
-      ['market', -60],
-      ['other', -31],
+      ['bounties.in', 400],
+      ['market.in', 90],
+      ['market.out', -150],
+      ['other', 4],
     ]);
     expect(large.steps.map((s) => s.label)).toEqual([
       'overview.widgets.wallet.chart.group.bounties',
-      'overview.widgets.wallet.chart.group.contracts',
+      'overview.widgets.wallet.chart.group.market',
       'overview.widgets.wallet.chart.group.market',
       'overview.widgets.wallet.chart.group.other',
     ]);
     expect(large.summary).toContain('waterfall.summary');
+    expect(large.start).toBeUndefined();
+    expect(large.baseline).toBeUndefined();
   });
 
   it('keeps the waterfall at Full when the journal reaches back less than four weeks', () => {
@@ -231,12 +235,13 @@ describe('wallet charts per size', () => {
     const full = view.charts?.F;
     if (full?.kind !== 'waterfall') throw new Error('waterfall');
     expect(full.steps.map((s) => s.key)).toEqual([
-      'bounties',
-      'contracts',
-      'market',
-      'fees',
-      'planetary',
-      'skills',
+      'bounties.in',
+      'market.in',
+      'contracts.in',
+      'market.out',
+      'fees.out',
+      'planetary.out',
+      'skills.out',
     ]);
     expect(buildView('wallet', feeds(month), ctx({ range: 7 })).charts?.F?.kind).toBe('waterfall');
   });
@@ -268,6 +273,121 @@ describe('wallet charts per size', () => {
     const quiet = buildView('wallet', feeds([]), ctx());
     expect(quiet.charts?.L).toBeUndefined();
     expect(quiet.charts?.F).toBeUndefined();
+  });
+});
+
+describe('wallet balance bridge', () => {
+  const chain = (start: number, moves: [number, number, number, string][]) => {
+    let balance = start;
+    return [...moves]
+      .sort((a, b) => b[1] - a[1])
+      .map(([id, ago, amount, refType]) => {
+        balance += amount;
+        return { id, date: iso(NOW - ago), ref_type: refType, description: '', amount, balance };
+      });
+  };
+  const moves: [number, number, number, string][] = [
+    [1, 20 * DAY_MS, 700e6, 'bounty_prizes'],
+    [2, 15 * DAY_MS, -300e6, 'market_transaction'],
+    [3, 10 * DAY_MS, 50e6, 'contract_reward'],
+    [4, 5 * DAY_MS, -20e6, 'brokers_fee'],
+  ];
+  const feeds = (entries: WalletJournalEntry[], balance: number): Feeds => ({
+    wallet: ok({
+      result: { data: balance, fetchedAt: new Date(NOW), fromCache: false, truncated: false },
+      needsReauth: false,
+    }),
+    journal: ok({
+      result: { data: entries, fetchedAt: new Date(NOW), fromCache: false, truncated: false },
+      needsReauth: false,
+    }),
+  });
+  const largeOf = (view: ReturnType<typeof buildView>) => {
+    const large = view.charts?.L;
+    if (large?.kind !== 'waterfall') throw new Error('waterfall');
+    return large;
+  };
+
+  it('bridges the balance before the first entry of the range to the current balance', () => {
+    const large = largeOf(buildView('wallet', feeds(chain(2.8e9, moves), 3.23e9), ctx()));
+    expect(large.start?.value).toBe(2.8e9);
+    expect(large.start?.label).toBe('overview.widgets.wallet.chart.start');
+    expect(large.end.value).toBe(3.23e9);
+    expect(large.end.label).toBe('overview.widgets.wallet.chart.now');
+    expect(large.steps.map((s) => [s.key, s.delta])).toEqual([
+      ['bounties.in', 700e6],
+      ['contracts.in', 50e6],
+      ['market.out', -300e6],
+      ['fees.out', -20e6],
+    ]);
+    expect(large.summary).toContain('waterfall.bridgeSummary');
+  });
+
+  it('cuts the axis at a round baseline below the lowest total, and names it', () => {
+    const large = largeOf(buildView('wallet', feeds(chain(2.8e9, moves), 3.23e9), ctx()));
+    expect(large.baseline?.value).toBe(2.4e9);
+    expect(large.baseline?.text).toMatch(/^overview\.widgets\.wallet\.chart\.waterfall\.from/);
+  });
+
+  it('measures from zero when the balance is small against the flow', () => {
+    const large = largeOf(buildView('wallet', feeds(chain(10e6, moves), 440e6), ctx()));
+    expect(large.start?.value).toBe(10e6);
+    expect(large.baseline).toBeUndefined();
+  });
+
+  it('steps the balance the journal does not list yet as its own step', () => {
+    const large = largeOf(buildView('wallet', feeds(chain(2.8e9, moves), 3.28e9), ctx()));
+    expect(large.end.value).toBe(3.28e9);
+    expect(large.steps.map((s) => [s.key, s.delta])).toEqual([
+      ['bounties.in', 700e6],
+      ['market.out', -300e6],
+      ['other', 30e6],
+      ['unlisted', 50e6],
+    ]);
+  });
+
+  it('keeps the zero-based net when the balances in the journal do not add up', () => {
+    const all = chain(2.8e9, moves);
+    const broken = all.map((e) => (e.id === 1 ? { ...e, balance: 1 } : e));
+    const gap = all.filter((e) => e.id !== 3);
+    const noBalance = all.map((e) => ({ ...e, balance: undefined }));
+    for (const entries of [broken, gap, noBalance]) {
+      const large = largeOf(buildView('wallet', feeds(entries, 3.23e9), ctx()));
+      expect(large.start).toBeUndefined();
+      expect(large.baseline).toBeUndefined();
+    }
+  });
+
+  it('bridges at Full when the heatmap is not chosen, and never on the Flow Show', () => {
+    const view = buildView('wallet', feeds(chain(2.8e9, moves), 3.23e9), ctx());
+    const full = view.charts?.F;
+    if (full?.kind !== 'waterfall') throw new Error('waterfall');
+    expect(full.start?.value).toBe(2.8e9);
+    const flow = buildView('wallet', feeds(chain(2.8e9, moves), 3.23e9), {
+      ...ctx(),
+      show: 'flow',
+    });
+    const flowLarge = largeOf(flow);
+    expect(flowLarge.start).toBeUndefined();
+    expect(flowLarge.end.value).toBe(430e6);
+  });
+
+  it('puts the start and current balance around the groups in the L and Full Table', () => {
+    const view = buildView('wallet', feeds(chain(2.8e9, moves), 3.28e9), ctx());
+    const table = view.tables?.L;
+    expect(view.tables?.F).toBe(table);
+    expect(table?.rows.map((r) => r.key)).toEqual([
+      'start',
+      'bounties',
+      'market',
+      'contracts',
+      'fees',
+      'unlisted',
+      'now',
+    ]);
+    expect(table?.rows[0]?.cells[0]).toBe('overview.widgets.wallet.chart.startRow');
+    expect(table?.rows[0]?.cells[1]).toMatchObject({ iskAmount: 2.8e9 });
+    expect(table?.rows.at(-1)?.cells[1]).toMatchObject({ iskAmount: 3.28e9 });
   });
 });
 
@@ -388,6 +508,92 @@ describe('netWorth', () => {
     }
     expect(view.charts?.L).toBeUndefined();
     expect(view.charts?.F).toBeUndefined();
+  });
+
+  const JITA = 60003760;
+  const placed = (characterId: number, locations: NetWorthLocation[]) => ({
+    ...char(characterId),
+    locations,
+  });
+  const station = (id: number, value: number, name: string | null = `Station ${id}`) => ({
+    id,
+    kind: 'station' as const,
+    value,
+    name,
+  });
+
+  it('draws a treemap of assets by station at Full, with a Table of its facts', () => {
+    const view = buildView(
+      'netWorth',
+      {
+        netWorth: ok({
+          characters: [
+            placed(91, [
+              station(JITA, 6000, 'Jita IV - Moon 4'),
+              { id: 7, kind: 'structure', value: 2000, name: null },
+              { id: 30000142, kind: 'space', value: 600, name: null },
+              { id: 0, kind: 'other', value: 400, name: null },
+            ]),
+          ],
+        }),
+      },
+      ctx()
+    );
+    const full = view.charts?.F;
+    if (full?.kind !== 'treemap') throw new Error('treemap');
+    expect(full.items.map((tile) => [tile.label, tile.value, tile.color])).toEqual([
+      ['Jita IV - Moon 4', 6000, 's1'],
+      ['assets.structureLabel{"id":7}', 2000, 's1'],
+      ['overview.widgets.netWorth.chart.elsewhere', 1000, 's1'],
+    ]);
+    expect(view.charts?.L).toBeUndefined();
+    const table = view.tables?.F;
+    expect(table?.columns.map((c) => c.key)).toEqual(['station', 'value', 'share']);
+    expect(table?.rows.map((r) => [r.cells[0], r.cells[2]])).toEqual([
+      ['Jita IV - Moon 4', { text: '67%', bar: 6000 / 9000 }],
+      ['assets.structureLabel{"id":7}', { text: '22%', bar: 2000 / 9000 }],
+      ['overview.widgets.netWorth.chart.elsewhere', { text: '11%', bar: 1000 / 9000 }],
+    ]);
+  });
+
+  it('sums every Character by station on All characters, and folds past seven tiles', () => {
+    const many = Array.from({ length: 9 }, (_, i) => station(100 + i, 900 - i * 10));
+    const view = buildView(
+      'netWorth',
+      {
+        netWorth: ok({
+          characters: [placed(91, many), placed(92, [station(100, 1000), station(JITA, 50)])],
+        }),
+      },
+      ctx({ scopeAll: true })
+    );
+    const full = view.charts?.F;
+    if (full?.kind !== 'treemap') throw new Error('treemap');
+    expect(full.items).toHaveLength(8);
+    expect(full.items[0]).toMatchObject({ key: 'station:100', value: 1900 });
+    expect(full.items[7]).toMatchObject({
+      key: 'other',
+      label: 'overview.widgets.chart.otherSteps{"count":3}',
+      value: 830 + 820 + 50,
+      color: 'neutral',
+    });
+    expect(view.tables?.F?.rows).toHaveLength(10);
+  });
+
+  it('keeps the stacked area at Full when a Character has no locations or assets are switched off', () => {
+    const partial = buildView(
+      'netWorth',
+      { netWorth: ok({ characters: [placed(91, [station(JITA, 9000)]), char(92)] }) },
+      ctx({ scopeAll: true })
+    );
+    expect(partial.charts?.F).toBeUndefined();
+    expect(partial.tables).toBeUndefined();
+    const hidden = buildView(
+      'netWorth',
+      { netWorth: ok({ characters: [placed(91, [station(JITA, 9000)])] }) },
+      { ...ctx(), hiddenLayers: ['assets'] }
+    );
+    expect(hidden.charts?.F).toBeUndefined();
   });
 
   it('rounds the donut parts so they always add up to 100', () => {
@@ -1543,6 +1749,7 @@ describe('kills', () => {
     timeMs: NOW - agoMs,
     systemId: 30000142,
     shipTypeId: 626,
+    flownTypeId: 11,
     value: 5_000_000,
     ...over,
   });
@@ -1558,13 +1765,77 @@ describe('kills', () => {
     failedIds: [],
     trackedIds: [91, 92],
     systemNames: new Map([[30000142, 'Jita']]),
-    typeNames: new Map([[626, 'Vexor']]),
+    typeNames: new Map([
+      [626, 'Vexor'],
+      [11, 'Rifter'],
+    ]),
     fetchedAt: new Date(NOW),
     ...over,
   });
 
   it('reads from its own feed', () => {
     expect(feedsOf('kills')).toEqual(['kills']);
+  });
+
+  it('draws a top-ships Table under the Full chart over every kill and loss in range, not only the listed 25', () => {
+    const many = Array.from({ length: 30 }, (_, i) =>
+      entry(100 + i, HOUR_MS + i * 60_000, { flownTypeId: 11, value: 1_000_000 })
+    );
+    const view = buildView(
+      'kills',
+      {
+        kills: ok(
+          data({
+            entries: [
+              ...many,
+              entry(1, 2 * HOUR_MS, { side: 'loss', flownTypeId: 626, value: 50_000_000 }),
+              entry(2, 3 * HOUR_MS, { side: 'loss', flownTypeId: 11, value: 2_000_000 }),
+              entry(3, 4 * HOUR_MS, { flownTypeId: null }),
+            ],
+          })
+        ),
+      },
+      ctx({ range: 7 })
+    );
+    expect(view.table?.rows).toHaveLength(25);
+    expect(view.tables).toBeUndefined();
+    const ships = view.chartTables?.F;
+    expect(ships?.rows.map((row) => row.cells)).toEqual([
+      [
+        'Rifter',
+        '30',
+        '1',
+        { text: '30M', iskAmount: 30_000_000 },
+        { text: '2M', iskAmount: 2_000_000 },
+      ],
+      ['Vexor', '0', '1', { text: '0', iskAmount: 0 }, { text: '50M', iskAmount: 50_000_000 }],
+    ]);
+    expect(ships?.footer).toContain('"count":1');
+    expect(ships?.footer).not.toContain('unvalued');
+    expect(view.chartTables?.L).toBeUndefined();
+    const full = view.charts?.F;
+    if (full?.kind !== 'punchcard') throw new Error('punchcard');
+    expect(full.note).not.toContain('counted');
+    expect(view.charts?.L?.note).toContain('counted');
+  });
+
+  it('counts a kill or loss with no zKillboard value in the top-ships footer', () => {
+    const view = buildView(
+      'kills',
+      {
+        kills: ok(
+          data({
+            entries: [
+              entry(1, HOUR_MS, { value: null }),
+              entry(2, 2 * HOUR_MS, { side: 'loss', value: null }),
+              entry(3, 3 * HOUR_MS),
+            ],
+          })
+        ),
+      },
+      ctx({ range: 7 })
+    );
+    expect(view.chartTables?.F?.footer).toBe('overview.widgets.kills.ships.unvalued{"count":2}');
   });
 
   it('counts the header Character’s kills and losses in the range, with the split beneath', () => {
@@ -1651,7 +1922,7 @@ describe('kills', () => {
       const all = charts();
       const card = all.L;
       if (card?.kind !== 'punchcard') throw new Error('punchcard');
-      expect(all.F).toBe(card);
+      expect(all.F).toEqual(card);
       expect(card.rows).toHaveLength(7);
       expect(card.values.flat().reduce((a, b) => a + b, 0)).toBe(2);
       expect(card.values[6]![11]).toBe(1);

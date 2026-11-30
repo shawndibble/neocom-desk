@@ -36,8 +36,9 @@ const job = (id: number, activity: number, startHours: number, endHours: number)
 
 const KESTREL = [job(1, 1, -20, 5), job(2, 1, -4, 30), job(3, 5, -50, 60)];
 const KESTREL_ALL = [...KESTREL, job(6, 1, -12, -2), job(7, 8, -6, 40)];
-const ORSA = [job(4, 3, -2, 14)];
+const ORSA = [job(4, 3, -2, 14), job(8, 11, -10, 20)];
 const MIRA = [job(5, 1, -30, -1)];
+const TOVA = [job(9, 1, -3, 70)];
 const NAMES = new Map([
   [1, 'Hobgoblin I'],
   [2, 'Helium Fuel Block'],
@@ -46,6 +47,8 @@ const NAMES = new Map([
   [5, 'Scourge Heavy Missile'],
   [6, 'Hammerhead I'],
   [7, 'Ishtar Blueprint'],
+  [8, 'Fullerides Reaction Formula'],
+  [9, 'Warrior II'],
 ]);
 
 const skills = (massProduction: number, laboratoryOperation: number) => ({
@@ -73,12 +76,13 @@ const slotsOf = (
 
 const DATA: IndustryBoardData = {
   jobs: KESTREL,
-  allJobs: [...KESTREL, ...ORSA, ...MIRA],
+  allJobs: [...KESTREL, ...ORSA, ...MIRA, ...TOVA],
   slots: [
     slotsOf(91, 'Kestrel Vane', KESTREL, 4, 3),
     slotsOf(92, 'Orsa Tellemar', ORSA, 2, 2),
     slotsOf(93, 'Mira Halcyon', MIRA, 5, 0),
     slotsOf(94, 'Ivo Brask', [], 3, 1),
+    slotsOf(95, 'Tova Rennick', TOVA, 1, 0),
   ],
   productNames: NAMES,
   needsReauth: false,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { KindView } from '../data/types';
+import type { KindView, TableModel } from '../data/types';
 import type { ChartModel } from './types';
-import { chartFor, isWide } from './sizing';
+import { chartFor, chartLayout, chartSize, isWide } from './sizing';
 
 const chart = (summary: string): ChartModel => ({
   kind: 'hbars',
@@ -25,10 +25,85 @@ describe('chartFor', () => {
     expect(chartFor(sized, 'L', true)?.summary).toBe('large');
   });
 
+  it('names the size whose chart is drawn, so the Table beside it is the one for that chart', () => {
+    expect(chartSize('F', true)).toBe('L');
+    expect(chartSize('F', false)).toBe('F');
+    expect(chartSize('M', true)).toBe('M');
+  });
+
   it('gives a timeline, punchcard and route strip the full width, with no table beside them', () => {
     expect(isWide({ kind: 'timeline' } as ChartModel)).toBe(true);
     expect(isWide({ kind: 'punchcard' } as ChartModel)).toBe(true);
     expect(isWide({ kind: 'route' } as ChartModel)).toBe(true);
     expect(isWide(chart('bars'))).toBe(false);
+  });
+});
+
+const table = (name: string, fitWidth = false): TableModel => ({
+  columns: [{ key: name, label: name }],
+  rows: [{ key: 'r', cells: [name] }],
+  ...(fitWidth ? { fitWidth } : {}),
+});
+const wide = (summary: string): ChartModel =>
+  ({ kind: 'punchcard', summary }) as unknown as ChartModel;
+const layoutOf = (over: Partial<KindView>, size: 'S' | 'M' | 'L' | 'F', phone: boolean) => {
+  const layout = chartLayout(view({ rows: [], ...over }), size, phone);
+  return (
+    layout && [
+      layout.chart.summary,
+      layout.table?.columns[0]?.key ?? null,
+      layout.placement,
+      layout.columnsSize,
+    ]
+  );
+};
+
+describe('chartLayout', () => {
+  const below = {
+    table: table('list'),
+    charts: { L: wide('large'), F: wide('full') },
+    chartTables: { F: table('ships') },
+  };
+
+  it('draws a wide chart’s own Table below it on a desktop, never the Table view’s list', () => {
+    expect(layoutOf(below, 'F', false)).toEqual(['full', 'ships', 'below', 'F']);
+    expect(layoutOf(below, 'L', false)).toEqual(['large', null, null, 'L']);
+  });
+
+  it('on a phone a Full widget is drawn as Large, chart and Table alike', () => {
+    expect(layoutOf(below, 'F', true)).toEqual(['large', null, null, 'M']);
+    expect(layoutOf({ ...below, chartTables: { L: table('ships') } }, 'F', true)).toEqual([
+      'large',
+      'ships',
+      'below',
+      'M',
+    ]);
+  });
+
+  it('puts the Table view’s table beside a narrow chart at Large and Full', () => {
+    const narrow = { table: table('list'), charts: { L: chart('large'), F: chart('full') } };
+    expect(layoutOf(narrow, 'L', false)).toEqual(['large', 'list', 'beside', 'S']);
+    expect(layoutOf(narrow, 'F', false)).toEqual(['full', 'list', 'beside', 'M']);
+    expect(layoutOf({ ...narrow, table: table('list', true) }, 'L', false)).toEqual([
+      'large',
+      'list',
+      'beside',
+      'M',
+    ]);
+    expect(layoutOf(narrow, 'F', true)).toEqual(['large', 'list', 'beside', 'S']);
+  });
+
+  it('prefers the chart’s own Table beside it over the Table view’s', () => {
+    const own = { table: table('list'), chart: chart('any'), chartTables: { L: table('own') } };
+    expect(layoutOf(own, 'L', false)).toEqual(['any', 'own', 'beside', 'S']);
+  });
+
+  it('draws no table at Small and Medium, with no rows, or without a chart', () => {
+    const narrow = { table: table('list'), chart: chart('any') };
+    expect(layoutOf(narrow, 'M', false)).toEqual(['any', null, null, 'M']);
+    expect(layoutOf({ chart: chart('any'), table: { columns: [], rows: [] } }, 'L', false)).toEqual(
+      ['any', null, null, 'L']
+    );
+    expect(layoutOf({ table: table('list') }, 'L', false)).toBeNull();
   });
 });

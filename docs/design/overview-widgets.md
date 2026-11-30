@@ -185,7 +185,7 @@ stay the keyboard and screen-reader route. Small Net worth is a single stacked b
 Per-size charts: a kind may give `KindView.charts` a chart per size, so a bigger
 widget shows a wider slice of the same question instead of the small chart
 stretched (decision `20261129-173218`). A Full widget on a phone draws its Large
-chart. A timeline (`isWide`) drops the table beside it at Large and Full.
+chart, and the Table beside it is the Large one, so the two answer the same question. A timeline (`isWide`) drops the table beside it at Large and Full.
 Industry on All characters draws a lane per Character, those with nothing
 running first, each with its free slots (decision `20261129-194441`). Training
 on All characters reads every Character's queue and draws a lane each, those
@@ -353,8 +353,8 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | sp | Number | S | Number, Table |
 | location | Number | S | Number, Table |
 | clones | Table | M | Number, Table |
-| wallet (Show: Balance, Flow) | Chart | S (Wallet flow preset: M) | Number, Chart (Balance: balance area S, net bars M; Flow: net bars S/M; both: net waterfall by group L, daily-net calendar Full when the journal covers 28+ days, else the waterfall), Table |
-| netWorth | Chart | M | Number, Chart (layer donut in % S/M, stacked area L/Full), Table |
+| wallet (Show: Balance, Flow) | Chart | S (Wallet flow preset: M) | Number, Chart (Balance: balance area S, net bars M, a balance bridge waterfall L from the start balance through the groups to today's balance on a cut axis marked with a break and a "from" baseline, zero-based net waterfall when the journal's balances do not add up or on All characters with several; Flow: net bars S/M, net waterfall by group L; both: daily-net calendar Full when the journal covers 28+ days, else the L waterfall with up to seven steps), Table (Balance L/F: the groups between the start and current balance rows) |
+| netWorth | Chart | M | Number, Chart (layer donut in % S/M, stacked area L, treemap of assets by station Full when this device recorded the newest snapshots' split, else the stacked area), Table (by station at Full) |
 | orders | Table | L | Number, Chart (undercut donut S, bullet per order M/L, share per station Full), Table |
 | priceWatch | Table | M | Number, Chart (most urgent bullet S, bullet per watch M/L/Full), Table |
 | marketTrend | Chart | M | Number, Chart (mover's price S, small multiples 4 M / up to 8 L / up to 12 Full), Table |
@@ -366,7 +366,7 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | industry | Table | M | Number, Chart (All characters: ring S, slot bars M, lane per Character L/Full), Table |
 | profit | Chart | M | Number, Chart, Table |
 | miningYield | Chart | M | Number, Chart (ISK per day area S, ore share bars M, one-tone treemap of ISK by ore L/Full), Table (Top miner column with 2+ miners) |
-| planetary | Table | M | Number, Chart (extractor ring S, time-left bars M, lane per colony L/Full), Table |
+| planetary | Table | M | Number, Chart (extractor ring S, time-left bars M, lane per colony L, a panel per colony with extractor time left and storage fill Full; boards without storage keep the lanes), Table (Storage column once storage is read) |
 | structures | Table | M | Number, Chart (lowest-fuel bullet S, fuel bullets M/L, 7-day timer timeline Full), Table |
 | moonChunks | Table | M | Number, Table |
 | kills | Number | M | Number, Chart (ISK-efficiency ring S, kills up and losses down M, weekday × EVE-hour punchcard L/Full), Table |

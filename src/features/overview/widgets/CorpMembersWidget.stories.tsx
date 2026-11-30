@@ -57,10 +57,39 @@ const FEED: CorpMembersFeed = {
   loadedAt: NOW,
 };
 
-function Board({ sizes, view }: { sizes: WidgetSize[]; view: WidgetView }): ReactNode {
+function recordedLogons(days: number): number[] {
+  const logons: number[] = [];
+  for (let day = 0; day < days; day++) {
+    const dayStart = Math.floor((NOW - day * DAY_MS) / DAY_MS) * DAY_MS;
+    const weekday = new Date(dayStart).getUTCDay();
+    const weekend = weekday === 0 || weekday === 6;
+    const count = (weekend ? 26 : 14) + ((day * 7) % 9);
+    for (let i = 0; i < count; i++) {
+      const hour = EVENING[(day * 3 + i * 5) % EVENING.length]!;
+      const at = dayStart + hour * HOUR_MS + ((i * 13) % 60) * 60_000;
+      if (at < NOW) logons.push(at);
+    }
+  }
+  return logons.sort((a, b) => a - b);
+}
+
+const recorded = (days: number): CorpMembersFeed => ({
+  ...FEED,
+  logins: [{ corporationId: 98_000_001, since: NOW - days * DAY_MS, logons: recordedLogons(days) }],
+});
+
+function Board({
+  sizes,
+  view,
+  feed = FEED,
+}: {
+  sizes: WidgetSize[];
+  view: WidgetView;
+  feed?: CorpMembersFeed;
+}): ReactNode {
   const { t } = useTranslation();
   const built = corpMembers(
-    { corpMembers: { data: FEED, error: false, loading: false } } as Feeds,
+    { corpMembers: { data: feed, error: false, loading: false } } as Feeds,
     {
       t,
       now: NOW,
@@ -102,4 +131,10 @@ export const Full: Story = { render: () => <Board sizes={['F']} view="chart" /> 
 export const Phone: Story = {
   render: () => <Board sizes={['S', 'M', 'L']} view="chart" />,
   globals: { viewport: { value: 'mobile1', isRotated: false } },
+};
+export const RecordedLoginsEverySize: Story = {
+  render: () => <Board sizes={['S', 'M', 'L', 'F']} view="chart" feed={recorded(30)} />,
+};
+export const HistoryBuildingEverySize: Story = {
+  render: () => <Board sizes={['L', 'F']} view="chart" feed={recorded(3)} />,
 };

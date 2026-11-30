@@ -6,7 +6,7 @@ import type { BulletChartModel, BulletRow } from './types';
 const bulletPercent = (value: number, max: number): number =>
   max > 0 ? (clamp(value, 0, max) / max) * 100 : 0;
 
-function Track({ row, tall }: { row: BulletRow; tall?: boolean }) {
+export function BulletTrack({ row, tall }: { row: BulletRow; tall?: boolean }) {
   return (
     <span className={cx('relative block rounded-[2px] bg-line/60', tall ? 'h-3' : 'h-2.5')}>
       <i
@@ -38,7 +38,7 @@ export function Bullet({ model }: { model: BulletChartModel }) {
           <span className="min-w-0 truncate text-text-dim">{row.label}</span>
           <span className="shrink-0 tabular-nums">{row.text}</span>
         </div>
-        <Track row={row} tall />
+        <BulletTrack row={row} tall />
       </div>
     );
   }
@@ -51,7 +51,7 @@ export function Bullet({ model }: { model: BulletChartModel }) {
       {rows.map((row) => (
         <div key={row.key} data-row={row.key} className="contents">
           <span className="max-w-56 truncate text-text-dim">{row.label}</span>
-          <Track row={row} />
+          <BulletTrack row={row} />
           <span className="min-w-[2.5rem] text-end tabular-nums">{row.text}</span>
         </div>
       ))}
