@@ -18,6 +18,7 @@ const entry = (id: number, side: KillsEntry['side'], agoMs: number): KillsEntry 
   timeMs: NOW - agoMs,
   systemId: null,
   shipTypeId: null,
+  flownTypeId: null,
   value: 1_000_000,
 });
 

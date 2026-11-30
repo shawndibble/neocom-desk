@@ -6579,6 +6579,17 @@
         "detail": {
           "when": "When",
           "killmail": "Killmail"
+        },
+        "ships": {
+          "col": {
+            "ship": "Ship flown",
+            "kills": "Kills",
+            "losses": "Losses",
+            "destroyed": "ISK destroyed",
+            "lost": "ISK lost"
+          },
+          "unknown_one": "{{count}} kill or loss has no ship recorded and is not counted.",
+          "unknown_other": "{{count}} kills and losses have no ship recorded and are not counted."
         }
       },
       "comingUp": {

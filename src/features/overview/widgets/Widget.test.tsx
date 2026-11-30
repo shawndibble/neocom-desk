@@ -597,7 +597,44 @@ describe('Kills and losses widget', () => {
     timeMs: NOW - 3_600_000,
     systemId: 30000142,
     shipTypeId: 626,
+    flownTypeId: 626,
     value: 5_000_000,
+  });
+
+  it('draws the top-ships Table below the Full punchcard, across the card, and none at Large', () => {
+    const both = (store: FeedStore) => feed(store, [kill(1, 'kill'), kill(2, 'loss')]);
+    renderWidget(
+      model({
+        id: 'f',
+        kind: 'kills',
+        view: 'chart',
+        size: 'F',
+        range: 30,
+        scope: 'all',
+        title: 'Full',
+      }),
+      both
+    );
+    renderWidget(
+      model({
+        id: 'l',
+        kind: 'kills',
+        view: 'chart',
+        size: 'L',
+        range: 30,
+        scope: 'all',
+        title: 'Large',
+      }),
+      both
+    );
+    const full = screen.getByRole('region', { name: 'Full' });
+    const table = within(full).getByRole('table');
+    expect(within(table).getByRole('columnheader', { name: 'Ship flown' })).toBeInTheDocument();
+    expect(within(table).getByText('Vexor')).toBeInTheDocument();
+    expect(table.closest('.md\\:flex')).toBeNull();
+    expect(
+      within(screen.getByRole('region', { name: 'Large' })).queryByRole('table')
+    ).not.toBeInTheDocument();
   });
 
   it('draws kills and losses per week with its max and a text equivalent', () => {

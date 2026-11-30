@@ -1661,6 +1661,7 @@ describe('kills', () => {
     timeMs: NOW - agoMs,
     systemId: 30000142,
     shipTypeId: 626,
+    flownTypeId: 11,
     value: 5_000_000,
     ...over,
   });
@@ -1676,13 +1677,56 @@ describe('kills', () => {
     failedIds: [],
     trackedIds: [91, 92],
     systemNames: new Map([[30000142, 'Jita']]),
-    typeNames: new Map([[626, 'Vexor']]),
+    typeNames: new Map([
+      [626, 'Vexor'],
+      [11, 'Rifter'],
+    ]),
     fetchedAt: new Date(NOW),
     ...over,
   });
 
   it('reads from its own feed', () => {
     expect(feedsOf('kills')).toEqual(['kills']);
+  });
+
+  it('gives Full a top-ships Table over every kill and loss in range, not only the listed 25', () => {
+    const many = Array.from({ length: 30 }, (_, i) =>
+      entry(100 + i, HOUR_MS + i * 60_000, { flownTypeId: 11, value: 1_000_000 })
+    );
+    const view = buildView(
+      'kills',
+      {
+        kills: ok(
+          data({
+            entries: [
+              ...many,
+              entry(1, 2 * HOUR_MS, { side: 'loss', flownTypeId: 626, value: 50_000_000 }),
+              entry(2, 3 * HOUR_MS, { side: 'loss', flownTypeId: 11, value: 2_000_000 }),
+              entry(3, 4 * HOUR_MS, { flownTypeId: null }),
+            ],
+          })
+        ),
+      },
+      ctx({ range: 7 })
+    );
+    expect(view.table?.rows).toHaveLength(25);
+    const ships = view.tables?.F;
+    expect(ships?.rows.map((row) => row.cells)).toEqual([
+      [
+        'Rifter',
+        '30',
+        '1',
+        { text: '30M', iskAmount: 30_000_000 },
+        { text: '2M', iskAmount: 2_000_000 },
+      ],
+      ['Vexor', '0', '1', { text: '0', iskAmount: 0 }, { text: '50M', iskAmount: 50_000_000 }],
+    ]);
+    expect(ships?.footer).toContain('"count":1');
+    expect(view.tables?.L).toBeUndefined();
+    const full = view.charts?.F;
+    if (full?.kind !== 'punchcard') throw new Error('punchcard');
+    expect(full.note).not.toContain('counted');
+    expect(view.charts?.L?.note).toContain('counted');
   });
 
   it('counts the header Character’s kills and losses in the range, with the split beneath', () => {
@@ -1769,7 +1813,7 @@ describe('kills', () => {
       const all = charts();
       const card = all.L;
       if (card?.kind !== 'punchcard') throw new Error('punchcard');
-      expect(all.F).toBe(card);
+      expect(all.F).toEqual(card);
       expect(card.rows).toHaveLength(7);
       expect(card.values.flat().reduce((a, b) => a + b, 0)).toBe(2);
       expect(card.values[6]![11]).toBe(1);

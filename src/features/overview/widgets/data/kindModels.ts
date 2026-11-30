@@ -32,6 +32,7 @@ import { WALLET_TRADE_ENDPOINTS } from '../kinds';
 import { profit } from './profitModel';
 import { hbarsFromRows } from './chartBuilders';
 import { killsCharts, killWhen } from './killsCharts';
+import { topShipsTable } from './killsShips';
 import { clonesTable, locationTable, securityCell } from './characterTables';
 import { flowLadder, flowSummary, flowWindow, layerDonut, netBars } from './moneyCharts';
 import { routeSafetyCharts } from './routeCharts';
@@ -812,6 +813,7 @@ const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacterId }) =
     id === null ? UNKNOWN : (data.typeNames.get(id) ?? `#${id}`);
   const systemName = (id: number | null) =>
     id === null ? UNKNOWN : (data.systemNames.get(id) ?? `#${id}`);
+  const ships = topShipsTable(t, inRange, shipName);
   return {
     ...base,
     number: {
@@ -867,12 +869,14 @@ const kills: Builder = (feeds, { t, now, range, scopeAll, activeCharacterId }) =
         return { key: String(entry.killmailId), cells, detail };
       }),
     },
+    tables: ships && { F: ships },
     summary,
     charts: killsCharts({
       t,
       range,
       days,
       entries: inRange,
+      shipsTable: ships !== undefined,
       partial: joinNotes(
         covered !== null && t(`${C}.kills.partly`, { count: range, covered }),
         unread

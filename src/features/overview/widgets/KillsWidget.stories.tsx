@@ -20,6 +20,7 @@ type Story = StoryObj<typeof meta>;
 
 const NOW = Date.UTC(2026, 10, 29, 8, 0);
 const SHIPS = [626, 22456, 11993, 12034];
+const FLOWN = [22456, 22456, 11993, 626, 22456, 17738];
 const EVENING = [19, 20, 21, 21, 22, 22, 23, 0, 18, 20];
 
 function entries(): KillsEntry[] {
@@ -40,6 +41,7 @@ function entries(): KillsEntry[] {
       timeMs,
       systemId: 30002187,
       shipTypeId: SHIPS[i % SHIPS.length]!,
+      flownTypeId: loss ? SHIPS[i % SHIPS.length]! : FLOWN[i % FLOWN.length]!,
       value: loss ? 180_000_000 : 40_000_000 + ((i * 37) % 9) * 25_000_000,
     });
   }
@@ -57,6 +59,7 @@ const DATA: KillsWidgetData = {
     [22456, 'Sabre'],
     [11993, 'Cerberus'],
     [12034, 'Hound'],
+    [17738, 'Machariel'],
   ]),
   fetchedAt: new Date(NOW),
 };

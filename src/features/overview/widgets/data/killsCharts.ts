@@ -30,6 +30,7 @@ interface KillsChartInput {
   entries: readonly KillsEntry[];
   partial?: string;
   tableRows: number;
+  shipsTable?: boolean;
 }
 
 const weekdayOf = (ms: number) => (new Date(ms).getUTCDay() + 6) % WEEK_DAYS;
@@ -132,8 +133,11 @@ function killsLossesBars(input: KillsChartInput): BarsChartModel {
   };
 }
 
-function punchcard(input: KillsChartInput): PunchcardChartModel | undefined {
-  const { t, range, entries, partial, tableRows } = input;
+function punchcard(
+  input: KillsChartInput,
+  tableRows: number | null
+): PunchcardChartModel | undefined {
+  const { t, range, entries, partial } = input;
   const kills = entries.filter((entry) => entry.side === 'kill');
   if (kills.length === 0) return undefined;
   const values = Array.from({ length: WEEK_DAYS }, () => Array<number>(PUNCHCARD_HOURS).fill(0));
@@ -149,6 +153,7 @@ function punchcard(input: KillsChartInput): PunchcardChartModel | undefined {
   const dayTotals = values.map((row) => sum(row));
   const topDay = dayTotals.indexOf(Math.max(...dayTotals));
   const counted =
+    tableRows !== null &&
     entries.length > tableRows &&
     t(`${C}.punchcard.counted`, { count: kills.length, rows: tableRows });
   return {
@@ -178,11 +183,10 @@ function punchcard(input: KillsChartInput): PunchcardChartModel | undefined {
 export function killsCharts(
   input: KillsChartInput
 ): Partial<Record<WidgetSize, ChartModel>> | undefined {
-  const card = punchcard(input);
   return sizeLadder({
     S: efficiencyRing(input),
     M: killsLossesBars(input),
-    L: card,
-    F: card,
+    L: punchcard(input, input.tableRows),
+    F: punchcard(input, input.shipsTable ? null : input.tableRows),
   });
 }
