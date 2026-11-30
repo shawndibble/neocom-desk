@@ -1,3 +1,4 @@
+import type { CorpLoginHistory } from '@/engine/corp/loginHistory';
 import type {
   Contract,
   CorporationCustomsOffice,
@@ -71,6 +72,7 @@ export interface CorpMembersFeed extends CorpFeedBase {
   names: ReadonlyMap<number, string>;
   darkAfterDays: number;
   loadedAt: number;
+  logins?: CorpLoginHistory[];
 }
 
 export interface CorpMiningFeed extends CorpFeedBase {

@@ -133,7 +133,7 @@ export const corpMembers: Builder = (feeds, { t, now }) => {
     },
     table,
     chart: joinsChart(t, members, now),
-    charts: corpMembersCharts({ t, members, loadedAt: data.loadedAt }),
+    charts: corpMembersCharts({ t, members, loadedAt: data.loadedAt, logins: data.logins }),
     summary: joinNotes(
       t(`${M}.summary`, { count: members.length }),
       changeText,

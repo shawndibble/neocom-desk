@@ -1,11 +1,8 @@
-import { DOWNTIME_UTC_HOUR } from '@/engine/timeline';
 import { sum } from '@/engine/math';
 import { chunk } from '@/lib/chunk';
 import { formatIskCompact } from '@/lib/isk';
 import { formatTimeOfDay } from '@/lib/timestamp';
-import { weekdayLabels } from '@/lib/calendarGrid';
 import { utcDay } from '@/engine/localDay';
-import { HOUR_MS } from '@/lib/age';
 import type { Translate } from '@/lib/translate';
 import type {
   BarsChartModel,
@@ -14,10 +11,16 @@ import type {
   PunchcardChartModel,
   RingChartModel,
 } from '../charts/types';
-import { PUNCHCARD_HOURS } from '../charts/punchcardGeometry';
 import type { WidgetSize } from '../kinds';
 import { count, joinNotes, sizeLadder } from './builderKit';
 import { dayTitle } from './chartTips';
+import {
+  hourText,
+  weekdayName,
+  weekdayOf,
+  weekHourGrid,
+  weekHourPunchcard,
+} from './punchcardFrame';
 import type { KillsEntry } from './kindLoaders';
 
 const C = 'overview.widgets.chart.kills';
@@ -32,10 +35,6 @@ interface KillsChartInput {
   tableRows: number;
   shipsTable?: boolean;
 }
-
-const weekdayOf = (ms: number) => (new Date(ms).getUTCDay() + 6) % WEEK_DAYS;
-const weekdayName = (index: number) => weekdayLabels('monday')[index]!;
-const hourText = (hour: number) => formatTimeOfDay(new Date(hour * HOUR_MS), 'UTC');
 
 export const killWhen = (timeMs: number): string =>
   `${weekdayName(weekdayOf(timeMs))} ${formatTimeOfDay(new Date(timeMs), 'UTC')}`;
@@ -140,44 +139,28 @@ function punchcard(
   const { t, range, entries, partial } = input;
   const kills = entries.filter((entry) => entry.side === 'kill');
   if (kills.length === 0) return undefined;
-  const values = Array.from({ length: WEEK_DAYS }, () => Array<number>(PUNCHCARD_HOURS).fill(0));
-  for (const entry of kills) {
-    values[weekdayOf(entry.timeMs)]![new Date(entry.timeMs).getUTCHours()]! += 1;
-  }
-  let best = { day: 0, hour: 0, value: -1 };
-  values.forEach((row, day) =>
-    row.forEach((value, hour) => {
-      if (value > best.value) best = { day, hour, value };
-    })
-  );
-  const dayTotals = values.map((row) => sum(row));
-  const topDay = dayTotals.indexOf(Math.max(...dayTotals));
+  const grid = weekHourGrid(kills.map((entry) => entry.timeMs));
   const counted =
     tableRows !== null &&
     entries.length > tableRows &&
     t(`${C}.punchcard.counted`, { count: kills.length, rows: tableRows });
-  return {
-    kind: 'punchcard',
-    rows: values.map((_, day) => ({ key: String(day), label: weekdayName(day) })),
-    values,
+  return weekHourPunchcard(t, grid, {
     color: 'accent',
-    hourLabels: [0, 6, 12, 18].map((hour) => ({ hour, label: String(hour).padStart(2, '0') })),
-    downtime: { hour: DOWNTIME_UTC_HOUR, label: t('overview.widgets.chart.timeline.downtime') },
     note: joinNotes(t(`${C}.punchcard.note`, { count: range }), counted, partial),
     summary: joinNotes(
       t(`${C}.punchcard.summary`, {
         count: kills.length,
         range,
-        day: weekdayName(topDay),
-        dayCount: dayTotals[topDay],
-        slotDay: weekdayName(best.day),
-        hour: hourText(best.hour),
-        slotCount: best.value,
+        day: weekdayName(grid.topDay.day),
+        dayCount: grid.topDay.count,
+        slotDay: weekdayName(grid.topSlot.day),
+        hour: hourText(grid.topSlot.hour),
+        slotCount: grid.topSlot.count,
       }),
       counted,
       partial
     ),
-  };
+  });
 }
 
 export function killsCharts(

@@ -61,6 +61,7 @@ function membersOf(data: CorpMembersFeed, corporationId: number): CorpMembersFee
   );
   return {
     ...narrowed,
+    logins: data.logins?.filter((history) => history.corporationId === corporationId),
     diff: data.diff && {
       joined: data.diff.joined.filter((id) => own(joinedKey(id))),
       left: data.diff.left.filter((id) => own(leftKey(id))),

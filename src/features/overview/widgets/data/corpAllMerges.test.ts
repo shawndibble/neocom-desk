@@ -50,6 +50,7 @@ describe('mergeMembersReads', () => {
     names: new Map(members.map((id) => [id, `P${id}`])),
     darkAfterDays: 30,
     loadedAt: corporationId * 1000,
+    logins: [{ corporationId, since: corporationId, logons: [corporationId + 1] }],
   });
 
   it('files each member and each join or leave under its corporation', () => {
@@ -94,6 +95,8 @@ describe('mergeMembersReads', () => {
     const narrowed = narrowFeedsToCorporation(feeds, B).corpMembersAll!.data!;
     expect(narrowed.members.map((m) => m.characterId)).toEqual([3]);
     expect(narrowed.diff).toEqual({ joined: [], left: [9] });
+    expect(merged.body.logins.map((history) => history.corporationId)).toEqual([A, B]);
+    expect(narrowed.logins?.map((history) => history.corporationId)).toEqual([B]);
   });
 });
 

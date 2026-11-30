@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie';
 import { emitUpgradeBlocked } from './blockedSignal';
 import { esiCacheMetaMiddleware } from './esiCacheMeta';
 import type { MailQueueItem } from '@/engine/corpTaxBook/mailQueue';
+import type { CorpLoginRecord } from '@/engine/corp/loginHistory';
 import type {
   CorpBookObservedMetaRecord,
   CorpBookObservedRecord,
@@ -86,6 +87,7 @@ export const db = new Dexie('neocom') as Dexie & {
   corpBookObservedMeta: Dexie.Table<CorpBookObservedMetaRecord, [number, number]>;
   corpBookParts: Dexie.Table<CorpBookPartRecord, [number, number, string]>;
   routeSnapshots: Dexie.Table<RouteSnapshotRecord, [number, string]>;
+  corpLogins: Dexie.Table<CorpLoginRecord, [number, number, number]>;
 };
 
 db.use(esiCacheMetaMiddleware);
@@ -244,4 +246,8 @@ db.version(34).stores({
 
 db.version(35).stores({
   miningTaxRecordChanges: 'id, characterId, corporationId',
+});
+
+db.version(36).stores({
+  corpLogins: '[corporationId+characterId+logonMs], corporationId, logonMs',
 });

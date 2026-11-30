@@ -38,6 +38,7 @@ import {
 } from '@/features/corp/sovereignty';
 import { loadCorporationStarbases, loadStarbaseDetails } from '@/features/corp/starbases';
 import { readPreviousRoster } from '@/features/corp/rosterState';
+import { recordCorpLogins } from '@/features/corp/corpLoginStore';
 import { loadObserverFeed } from '@/features/corp/taxBook/esiFeed';
 import {
   loadCorporationDivisions,
@@ -243,6 +244,7 @@ export function loadCorpMembers(characterId: number): Promise<CorpMembersFeed> {
       ]);
       if (tracking.cached === null) return unlanded('member tracking', tracking);
       const members = toMemberActivity(tracking.cached.data);
+      const logins = await recordCorpLogins(corporationId, members, loadedAt);
       const memberIds = ids.cached?.data ?? null;
       const diff = memberIds === null ? null : diffRoster(baseline, memberIds);
       const darkAfterDays = useDarkThreshold.getState().value;
@@ -260,6 +262,7 @@ export function loadCorpMembers(characterId: number): Promise<CorpMembersFeed> {
           names: named.size === 0 ? new Map() : await resolveNames([...named]),
           darkAfterDays,
           loadedAt,
+          logins: logins ? [logins] : [],
         },
       };
     },

@@ -175,6 +175,52 @@ describe('corpMembers per-size charts', () => {
     expect(hours.summary).toContain('"count":3');
   });
 
+  describe('with logins recorded in this browser', () => {
+    const recorded = (days: number, logons: number[]) =>
+      corpMembers(
+        membersFeed({
+          members: roster,
+          logins: [{ corporationId: 7, since: NOW - days * DAY_MS, logons }],
+        }),
+        ctx()
+      ).charts!;
+
+    it('draws a weekday by EVE hour punchcard at Large and Full once a week is recorded', () => {
+      const all = recorded(10, [NOW - HOUR, NOW - DAY_MS - HOUR, NOW - 8 * DAY_MS]);
+      const card = all.L;
+      if (card?.kind !== 'punchcard') throw new Error('punchcard');
+      expect(all.F).toBe(card);
+      expect(card.values.flat().reduce((a, b) => a + b, 0)).toBe(3);
+      expect(card.values[0]![11]).toBe(1);
+      expect(card.downtime?.hour).toBe(11);
+      expect(card.note).toMatch(/punchcard\.note\{"date":".+"\}/);
+      expect(card.summary).toContain('"count":3');
+      expect(all.M?.kind).toBe('hbars');
+    });
+
+    it('keeps the hourly bars under a week, saying the punchcard fills in as history builds', () => {
+      const all = recorded(3, [NOW - HOUR]);
+      const hours = all.L;
+      if (hours?.kind !== 'bars') throw new Error('bars');
+      expect(hours.note).toContain('punchcard.filling{"count":3,"needed":7');
+      expect(hours.summary).toContain('punchcard.filling');
+    });
+
+    it('pools corporations from the latest start', () => {
+      const all = corpMembers(
+        membersFeed({
+          members: roster,
+          logins: [
+            { corporationId: 7, since: NOW - 20 * DAY_MS, logons: [NOW - HOUR] },
+            { corporationId: 8, since: NOW - 2 * DAY_MS, logons: [NOW - HOUR] },
+          ],
+        }),
+        ctx()
+      ).charts!;
+      expect(all.L?.kind).toBe('bars');
+    });
+  });
+
   it('places a member by the hour they logged in, not the hour they logged off', () => {
     const hours = charts([member(1, { logonMs: NOW - 5 * HOUR, logoffMs: NOW - HOUR })]).L;
     if (hours?.kind !== 'bars') throw new Error('bars');
