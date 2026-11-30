@@ -288,7 +288,7 @@ export interface WaterfallStep {
 
 export interface WaterfallChartModel extends ChartBase {
   kind: 'waterfall';
-  start: WaterfallTotal;
+  start?: WaterfallTotal;
   steps: WaterfallStep[];
   end: WaterfallTotal;
 }

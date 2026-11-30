@@ -208,7 +208,7 @@ describe('wallet charts per size', () => {
     const view = buildView('wallet', feeds(month), ctx({ range: 30 }));
     const large = view.charts?.L;
     if (large?.kind !== 'waterfall') throw new Error('waterfall');
-    expect(large.start.value).toBe(0);
+    expect(large.start).toBeUndefined();
     expect(large.end.value).toBe(344);
     expect(large.steps.map((s) => [s.key, s.delta])).toEqual([
       ['bounties', 400],

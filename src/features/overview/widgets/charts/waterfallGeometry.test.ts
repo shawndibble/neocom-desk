@@ -55,6 +55,16 @@ describe('waterfallGeometry', () => {
   });
 });
 
+describe('waterfallGeometry without a start', () => {
+  it('floats the first step from zero and draws no start bar', () => {
+    const { start: _start, ...flow } = model(0, [30, -10]);
+    void _start;
+    const { bars } = waterfallGeometry(flow);
+    expect(bars.map((b) => b.kind)).toEqual(['up', 'down', 'total']);
+    expect(bars[0]).toMatchObject({ bottom: 0, below: false });
+  });
+});
+
 describe('foldSteps', () => {
   const format = (n: number) => `=${n}`;
 

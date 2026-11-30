@@ -6012,7 +6012,6 @@
         "title": "Wallet",
         "description": "Your balance, or what came in against what went out",
         "chart": {
-          "start": "Start",
           "net": "Net",
           "group": {
             "bounties": "Bounties",

@@ -52,17 +52,19 @@ interface Span {
 }
 
 function spansOf(model: WaterfallChartModel, steps: readonly WaterfallStep[]) {
-  let running = model.start.value;
-  const spans: Span[] = [
-    {
-      key: 'start',
-      label: model.start.label,
-      text: model.start.text,
-      kind: 'total',
-      from: 0,
-      to: running,
-    },
-  ];
+  let running = model.start?.value ?? 0;
+  const spans: Span[] = model.start
+    ? [
+        {
+          key: 'start',
+          label: model.start.label,
+          text: model.start.text,
+          kind: 'total',
+          from: 0,
+          to: running,
+        },
+      ]
+    : [];
   const levels = [running];
   for (const step of steps) {
     const from = running;

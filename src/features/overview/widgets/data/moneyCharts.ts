@@ -148,7 +148,6 @@ export function walletWaterfall(window: FlowWindow, maxSteps: number): Waterfall
   const net = [...nets.values()].reduce((sum, value) => sum + value, 0);
   return {
     kind: 'waterfall',
-    start: { label: t(`${G}.start`), value: 0, text: '0' },
     steps,
     end: { label: t(`${G}.net`), value: net, text: formatIskCompactSigned(net) },
     note,

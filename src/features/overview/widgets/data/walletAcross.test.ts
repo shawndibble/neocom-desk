@@ -119,7 +119,7 @@ describe('Wallet across every Character', () => {
     expect(view.charts?.M?.kind).toBe('bars');
     const large = view.charts?.L;
     if (large?.kind !== 'waterfall') throw new Error('waterfall');
-    expect([large.start.value, large.end.value]).toEqual([0, 200]);
+    expect([large.start, large.end.value]).toEqual([undefined, 200]);
   });
 
   it('keeps the not-read note when only one Character could be read', () => {
@@ -145,7 +145,7 @@ describe('Wallet across every Character', () => {
     expect(view.chart?.kind).toBe('hbars');
     const large = view.charts?.L;
     if (large?.kind !== 'waterfall') throw new Error('waterfall');
-    expect([large.start.value, large.end.value]).toEqual([0, 100]);
+    expect([large.start, large.end.value]).toEqual([undefined, 100]);
     expect(view.charts?.F?.kind).toBe('waterfall');
   });
 });
