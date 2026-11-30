@@ -1776,7 +1776,7 @@ describe('kills', () => {
     expect(feedsOf('kills')).toEqual(['kills']);
   });
 
-  it('gives Full a top-ships Table over every kill and loss in range, not only the listed 25', () => {
+  it('draws a top-ships Table under the Full chart over every kill and loss in range, not only the listed 25', () => {
     const many = Array.from({ length: 30 }, (_, i) =>
       entry(100 + i, HOUR_MS + i * 60_000, { flownTypeId: 11, value: 1_000_000 })
     );
@@ -1797,7 +1797,8 @@ describe('kills', () => {
       ctx({ range: 7 })
     );
     expect(view.table?.rows).toHaveLength(25);
-    const ships = view.tables?.F;
+    expect(view.tables).toBeUndefined();
+    const ships = view.chartTables?.F;
     expect(ships?.rows.map((row) => row.cells)).toEqual([
       [
         'Rifter',
@@ -1809,11 +1810,31 @@ describe('kills', () => {
       ['Vexor', '0', '1', { text: '0', iskAmount: 0 }, { text: '50M', iskAmount: 50_000_000 }],
     ]);
     expect(ships?.footer).toContain('"count":1');
-    expect(view.tables?.L).toBeUndefined();
+    expect(ships?.footer).not.toContain('unvalued');
+    expect(view.chartTables?.L).toBeUndefined();
     const full = view.charts?.F;
     if (full?.kind !== 'punchcard') throw new Error('punchcard');
     expect(full.note).not.toContain('counted');
     expect(view.charts?.L?.note).toContain('counted');
+  });
+
+  it('counts a kill or loss with no zKillboard value in the top-ships footer', () => {
+    const view = buildView(
+      'kills',
+      {
+        kills: ok(
+          data({
+            entries: [
+              entry(1, HOUR_MS, { value: null }),
+              entry(2, 2 * HOUR_MS, { side: 'loss', value: null }),
+              entry(3, 3 * HOUR_MS),
+            ],
+          })
+        ),
+      },
+      ctx({ range: 7 })
+    );
+    expect(view.chartTables?.F?.footer).toBe('overview.widgets.kills.ships.unvalued{"count":2}');
   });
 
   it('counts the header Character’s kills and losses in the range, with the split beneath', () => {

@@ -637,6 +637,26 @@ describe('Kills and losses widget', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('keeps the killmail list with its EVE time in Table view at Full, not the top ships', () => {
+    renderWidget(
+      model({
+        id: 'ft',
+        kind: 'kills',
+        view: 'table',
+        size: 'F',
+        range: 30,
+        scope: 'all',
+        title: 'Full table',
+      }),
+      (store) => feed(store, [kill(1, 'kill'), kill(2, 'loss')])
+    );
+    const table = within(screen.getByRole('region', { name: 'Full table' })).getByRole('table');
+    expect(within(table).getByRole('columnheader', { name: 'EVE time' })).toBeInTheDocument();
+    expect(
+      within(table).queryByRole('columnheader', { name: 'Ship flown' })
+    ).not.toBeInTheDocument();
+  });
+
   it('draws kills and losses per week with its max and a text equivalent', () => {
     renderWidget(model({ kind: 'kills', view: 'chart', range: 30, scope: 'all' }), (store) =>
       feed(store, [kill(1, 'kill'), kill(2, 'loss')])

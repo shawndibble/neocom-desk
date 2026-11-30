@@ -1,5 +1,6 @@
 import type { WidgetSize } from '../kinds';
-import type { KindView } from '../data/types';
+import type { KindView, TableModel } from '../data/types';
+import { columnSize, tableOf } from '../tableModel';
 import type { ChartModel } from './types';
 
 export const hbarRows = (size: WidgetSize): number => (size === 'S' ? 3 : 6);
@@ -31,3 +32,33 @@ export const chartFor = (
   size: WidgetSize,
   phone: boolean
 ): ChartModel | undefined => view.charts?.[chartSize(size, phone)] ?? view.chart;
+
+export interface ChartLayout {
+  chart: ChartModel;
+  table: TableModel | null;
+  placement: 'beside' | 'below' | null;
+  columnsSize: WidgetSize;
+}
+
+const withRows = (table: TableModel | undefined): TableModel | null =>
+  table && table.rows.length > 0 ? table : null;
+
+export function chartLayout(view: KindView, size: WidgetSize, phone: boolean): ChartLayout | null {
+  const drawn = chartSize(size, phone);
+  const chart = chartFor(view, size, phone);
+  if (!chart) return null;
+  const own = view.chartTables?.[drawn];
+  const none = { chart, table: null, placement: null, columnsSize: columnSize(size, phone) };
+  if (isWide(chart)) {
+    const below = withRows(own);
+    return below ? { ...none, table: below, placement: 'below' } : none;
+  }
+  const beside = drawn === 'L' || drawn === 'F' ? withRows(own ?? tableOf(view, drawn)) : null;
+  if (!beside) return none;
+  return {
+    chart,
+    table: beside,
+    placement: 'beside',
+    columnsSize: drawn === 'F' || beside.fitWidth ? 'M' : 'S',
+  };
+}
