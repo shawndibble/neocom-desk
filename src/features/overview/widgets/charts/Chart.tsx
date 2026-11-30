@@ -19,6 +19,7 @@ import { Ring } from './Ring';
 import { Timeline } from './Timeline';
 import { Punchcard } from './Punchcard';
 import { Treemap } from './Treemap';
+import { CalendarHeatmap } from './CalendarHeatmap';
 import { agendaRows, donutSize, ganttRows, hbarRows, RING_SIZE, sparkRows } from './sizing';
 import type { ChartModel } from './types';
 
@@ -65,6 +66,8 @@ function Drawing({ model, size }: { model: ChartModel; size: WidgetSize }) {
       return <Punchcard model={model} />;
     case 'treemap':
       return <Treemap model={model} tall={size === 'L' || size === 'F'} />;
+    case 'calendar':
+      return <CalendarHeatmap model={model} />;
   }
 }
 

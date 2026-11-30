@@ -244,6 +244,17 @@ export interface TreemapChartModel extends ChartBase {
   more?: string;
 }
 
+export interface CalendarHeatmapChartModel extends ChartBase {
+  kind: 'calendar';
+  days: { key: string; dayMs: number; value: number | null }[];
+  weekStartsOn: number;
+  weekdayLabels: { row: number; label: string }[];
+  monthLabels: { col: number; label: string }[];
+  diverging: boolean;
+  color?: ChartTone;
+  legend: { less: string; more: string };
+}
+
 export type ChartModel =
   | AreaChartModel
   | BarsChartModel
@@ -262,4 +273,5 @@ export type ChartModel =
   | AgendaChartModel
   | TimelineChartModel
   | PunchcardChartModel
-  | TreemapChartModel;
+  | TreemapChartModel
+  | CalendarHeatmapChartModel;
