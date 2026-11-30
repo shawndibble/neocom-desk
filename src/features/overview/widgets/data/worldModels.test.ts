@@ -539,7 +539,35 @@ describe('moonChunks', () => {
       ['7h 0m', 'overview.widgets.moonChunks.event.expires', 'clear'],
       ['2d 2h', 'overview.widgets.moonChunks.event.expires', 'warning'],
     ]);
-    expect(view.number.value).toBe('1');
+    expect(view.number.value).toBe('2');
+  });
+
+  it('reads its headline, tone, Due soon and summary off the same belts as its rows', () => {
+    const fractured = { ...drill(1, NOW - 20 * HOUR_MS), expiryHours: 24 };
+    const view = buildView('moonChunks', feeds([fractured, drill(2, NOW + 3 * DAY_MS)]), ctx());
+    expect(view.rows.map((row) => row.tone)).toEqual(['clear', 'clear']);
+    expect(view.number).toMatchObject({
+      value: '1',
+      unit: 'overview.widgets.moonChunks.minable{"count":1}',
+      tone: 'clear',
+    });
+    expect(view.deadlines).toEqual([
+      expect.objectContaining({
+        at: NOW + 7 * HOUR_MS,
+        note: expect.stringContaining('overview.board.chunkDeadline.expires'),
+        severity: 'clear',
+      }),
+    ]);
+    expect(view.summary).toContain('overview.board.moonBeltsMinable');
+  });
+
+  it('counts down to the next chunk when no belt is minable, warning while one is Ready', () => {
+    const later = buildView('moonChunks', feeds([drill(1, NOW + 3 * DAY_MS)]), ctx());
+    expect(later.number).toMatchObject({ value: '3d 0h', tone: 'clear' });
+    expect(later.summary).toContain('overview.board.moonChunksNext');
+    const ready = buildView('moonChunks', feeds([drill(1, NOW - HOUR_MS)]), ctx());
+    expect(ready.number).toMatchObject({ value: '1', tone: 'warning' });
+    expect(ready.deadlines[0]).toMatchObject({ severity: 'warning' });
   });
 
   it('marks a drill its book shares, or whose moon owner opted out, and leaves the rest bare', () => {

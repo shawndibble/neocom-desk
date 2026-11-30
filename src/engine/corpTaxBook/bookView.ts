@@ -7,7 +7,7 @@ import { disputeHold, isMinersDispute, type OreDispute } from './disputes';
 import {
   chunkRateFor,
   extractionStatus,
-  fractureAndExpiry,
+  plannedBelt,
   learnChunkRates,
   minedDuringExtraction,
   type ChunkRate,
@@ -448,7 +448,7 @@ export function extractionRowBase(
     expiryHours,
     ...(x.fullyMined ? { fullyMinedAt: x.fullyMined.at } : {}),
   });
-  const planned = fractureAndExpiry(ex, expiryHours);
+  const planned = plannedBelt(ex, expiryHours);
   const notified = x.oreLines ?? [];
   const surveyed = notified.length === 0 ? (input.surveyOreLines?.get(ex.id) ?? []) : [];
   let oreSource: ExtractionRow['oreSource'] =
@@ -489,8 +489,8 @@ export function extractionRowBase(
     ...(status.fracturedAt ? { fracturedAt: status.fracturedAt } : {}),
     ...(status.fracturedBy ? { fracturedBy: status.fracturedBy } : {}),
     ...(status.expiresAt ? { expiresAt: status.expiresAt } : {}),
-    plannedFractureAt: new Date(planned.fracturedAt).toISOString(),
-    plannedExpiresAt: new Date(planned.expiresAt).toISOString(),
+    plannedFractureAt: new Date(planned.fracturedMs).toISOString(),
+    plannedExpiresAt: new Date(planned.expiresMs).toISOString(),
     oreSource,
     oreLines,
     ...(corrected ? { oreCorrected: true } : {}),

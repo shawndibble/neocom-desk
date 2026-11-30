@@ -5397,13 +5397,13 @@
         "structureTimer": "{{subject}} timer ends",
         "structureFuel": "{{subject}} runs out of fuel"
       },
-      "moonChunksReady_one": "{{count}} chunk ready",
-      "moonChunksReady_other": "{{count}} chunks ready",
+      "moonBeltsMinable_one": "{{count}} belt minable",
+      "moonBeltsMinable_other": "{{count}} belts minable",
       "moonChunksNext": "Next chunk in {{when}}",
       "moonChunksNone": "No extractions scheduled",
       "chunkDeadline": {
         "arrival": "{{subject}} chunk arrives",
-        "decay": "{{subject}} chunk decays"
+        "expires": "{{subject}} belt expires"
       },
       "comingUp": "Coming up",
       "comingUpNone": "Nothing scheduled",
@@ -6076,9 +6076,10 @@
       },
       "moonChunks": {
         "title": "Moon extractions",
-        "description": "Moon drills and when their chunks arrive or decay",
+        "description": "Moon drills and when their chunks arrive or their belts expire",
         "empty": "No moon drills running.",
-        "ready": "chunks ready",
+        "minable_one": "belt minable",
+        "minable_other": "belts minable",
         "untilNext": "until the next chunk",
         "queued": "{{name}} · {{count}} queued",
         "event": {
@@ -7753,16 +7754,16 @@
       },
       "agenda": {
         "minable": "{{name}} · minable until {{time}}",
-        "summary_one": "{{count}} moon drill, its next chunk or belt expiry listed by day.",
-        "summary_other": "{{count}} moon drills, each one's next chunk or belt expiry listed by day."
+        "summary_one": "{{count}} extraction, its chunk arrival or belt expiry listed by day.",
+        "summary_other": "{{count}} extractions, each one's chunk arrival or belt expiry listed by day."
       },
       "timeline": {
         "extracting": "Extracting",
         "arrives": "Chunk arrives",
         "minable": "Minable",
         "note": "Each lane is one refinery: Extracting runs from its start to the chunk's arrival (a diamond when the start is not known), then Minable from the arrival until the belt expires: the refinery's expiry after the fracture, or when the belt is marked Fully Mined. Auto-fracture and expiry times are in the table below. Through {{date}}.",
-        "moreLanes_one": "+{{count}} more drill",
-        "moreLanes_other": "+{{count}} more drills",
+        "moreLanes_one": "+{{count}} more refinery",
+        "moreLanes_other": "+{{count}} more refineries",
         "summary_one": "{{count}} chunk arrival or belt expiry in the next {{days}} days, on {{refineries}} refineries.",
         "summary_other": "{{count}} chunk arrivals and belt expiries in the next {{days}} days, on {{refineries}} refineries."
       },

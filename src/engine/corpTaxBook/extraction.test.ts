@@ -4,6 +4,7 @@ import {
   DEFAULT_EXPIRY_HOURS,
   MAX_EXPIRY_HOURS,
   MEASURED_RATE_WINDOW,
+  beltSeverity,
   beltWindow,
   chunkRateFor,
   estimateChunk,
@@ -41,6 +42,7 @@ describe('beltWindow', () => {
     expect(at(-1)).toEqual({
       state: 'extracting',
       fracturedMs: arrival + 3 * HOUR,
+      arrivalMs: arrival,
       expiresMs: arrival + (3 + DEFAULT_EXPIRY_HOURS) * HOUR,
       fullyMined: false,
     });
@@ -63,6 +65,7 @@ describe('beltWindow', () => {
     expect(beltWindow(mined, arrival + 5 * HOUR)).toEqual({
       state: 'fractured',
       fracturedMs: arrival + 3 * HOUR,
+      arrivalMs: arrival,
       expiresMs: arrival + 10 * HOUR,
       fullyMined: true,
     });
@@ -70,6 +73,32 @@ describe('beltWindow', () => {
       state: 'expired',
       expiresMs: arrival + 3 * HOUR,
     });
+  });
+});
+
+describe('beltSeverity', () => {
+  const HOUR = 3_600_000;
+  const arrival = Date.parse('2026-07-07T00:00:00Z');
+  const belt = { chunkArrivalMs: arrival, naturalDecayMs: arrival + 3 * HOUR };
+  const at = (h: number) => {
+    const now = arrival + h * HOUR;
+    return beltSeverity(beltWindow(belt, now), now);
+  };
+
+  it('is clear while the chunk is more than a day out, watch within the day', () => {
+    expect(at(-25)).toBe('clear');
+    expect(at(-24)).toBe('watch');
+    expect(at(-1)).toBe('watch');
+  });
+
+  it('warns while the chunk is Ready, before it fractures on its own', () => {
+    expect(at(0)).toBe('warning');
+    expect(at(2)).toBe('warning');
+  });
+
+  it('is clear once the belt is fractured and minable, and once it has expired', () => {
+    expect(at(3)).toBe('clear');
+    expect(at(3 + DEFAULT_EXPIRY_HOURS)).toBe('clear');
   });
 });
 
