@@ -5813,14 +5813,55 @@
         "next": "Next",
         "accelerator": "Accelerator +{{bonus}}",
         "acceleratorEnds": "Runs out",
-        "idle": "Idle",
         "col": {
           "skill": "Skill",
           "endsIn": "Ends in",
           "takes": "Takes",
           "level": "Level",
           "spPerHour": "SP/h"
-        }
+        },
+        "across": {
+          "notTrainingUnit": "not training",
+          "trainingUnit": "training",
+          "shortest": "Shortest queue: {{name}}, {{duration}}",
+          "chartNote": "Time left in each Character’s queue",
+          "summary": "{{count}} of {{total}} Characters training",
+          "col": {
+            "character": "Character",
+            "skill": "Training",
+            "endsIn": "Skill ends",
+            "queueEnds": "Queue ends"
+          },
+          "reauth_one": "{{count}} Character needs a login",
+          "reauth_other": "{{count}} Characters need a login",
+          "skipped_one": "{{count}} Character’s queue could not be read",
+          "skipped_other": "{{count}} Characters’ queues could not be read"
+        },
+        "chart": {
+          "ring": {
+            "done": "Share of this level done",
+            "summary": "Training {{skill}}, {{percent}}% of the level done."
+          },
+          "roster": {
+            "training": "Characters training",
+            "notTraining_one": "{{count}} not training",
+            "notTraining_other": "{{count}} not training",
+            "summary_one": "{{training}} of {{total}} Characters training; {{count}} is not.",
+            "summary_other": "{{training}} of {{total}} Characters training; {{count}} are not."
+          },
+          "lanes": {
+            "queue": "Queue",
+            "ends": "Ends in {{duration}}",
+            "moreCharacters_one": "+{{count}} more Character",
+            "moreCharacters_other": "+{{count}} more Characters",
+            "note": "A bar is a skill level, from its start to when it finishes.",
+            "summary_one": "{{count}} skill level finishes in the next {{days}} days.",
+            "summary_other": "{{count}} skill levels finish in the next {{days}} days.",
+            "characters_one": "{{count}} lane shown; {{idle}} not training.",
+            "characters_other": "{{count}} lanes shown; {{idle}} not training."
+          }
+        },
+        "notTraining": "Not training"
       },
       "sp": {
         "title": "Skill points",

@@ -1,9 +1,15 @@
-import { downtimeWindows, type TimeWindow } from '@/engine/timeline';
+import {
+  downtimeWindows,
+  packLane,
+  type PlacedSpan,
+  type TimelineSpan,
+  type TimeWindow,
+} from '@/engine/timeline';
 import { dayStart, nextDay, type DayZone } from '@/engine/localDay';
 import { DAY_MS } from '@/lib/age';
 import { formatDateOnly, formatWeekday } from '@/lib/timestamp';
 import type { Translate } from '@/lib/translate';
-import type { TimelineChartModel } from '../charts/types';
+import type { ChartTone, TimelineChartModel } from '../charts/types';
 
 const T = 'overview.widgets.chart.timeline';
 
@@ -48,3 +54,53 @@ export const laneMore = (t: Translate, hidden: number): { more?: string } =>
 
 export const windowDays = (window: TimeWindow, now: number) =>
   Math.round((window.toMs - now) / DAY_MS);
+
+export const marksAhead = (marks: readonly PlacedSpan[], now: number, window: TimeWindow) =>
+  marks.filter((mark) => mark.atMs >= now && mark.atMs <= window.toMs).length;
+
+export interface EntityLane {
+  key: string;
+  label: string;
+  spans: readonly TimelineSpan[];
+  detail: string;
+}
+
+export interface EntityLanes {
+  lanes: readonly EntityLane[];
+  maxLanes: number;
+  maxRows: number;
+  color: ChartTone;
+  note: string;
+  moreLanes: (count: number) => string;
+  summary: (counts: { ahead: number; shown: number; days: number }) => string;
+}
+
+export function entityLanes(
+  clock: FrameClock,
+  window: TimeWindow,
+  spec: EntityLanes
+): TimelineChartModel {
+  const { t, now } = clock;
+  const shown = spec.lanes.slice(0, spec.maxLanes).map((lane) => ({
+    lane,
+    packed: packLane(lane.spans, window, spec.maxRows),
+  }));
+  const dropped = spec.lanes.length - shown.length;
+  const ahead = shown.reduce((sum, { packed }) => sum + marksAhead(packed.marks, now, window), 0);
+  return {
+    kind: 'timeline',
+    ...timelineFrame(clock, window),
+    lanes: shown.map(({ lane, packed }) => ({
+      key: lane.key,
+      label: lane.label,
+      color: spec.color,
+      rows: packed.rows,
+      marks: packed.marks,
+      detail: lane.detail,
+      ...laneMore(t, packed.hidden),
+    })),
+    ...(dropped > 0 ? { moreLanes: spec.moreLanes(dropped) } : {}),
+    note: spec.note,
+    summary: spec.summary({ ahead, shown: shown.length, days: windowDays(window, now) }),
+  };
+}

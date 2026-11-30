@@ -1,7 +1,7 @@
 import { HOUR_MS } from '@/lib/age';
 import { describe, expect, it } from 'vitest';
 import { resolveWidget } from '../state';
-import { buildView, feedsFor } from './models';
+import { buildView, feedsFor, feedsOf } from './models';
 import type { BuildContext, FeedState, Feeds } from './types';
 
 const NOW = Date.parse('2026-10-11T12:00:00Z');
@@ -342,6 +342,138 @@ describe('stock', () => {
   });
 });
 
+describe('training on All characters', () => {
+  const entry = (skill: number, position: number, startHours: number, endHours: number) => ({
+    skill_id: skill,
+    queue_position: position,
+    finished_level: 4,
+    start_date: new Date(NOW + startHours * HOUR_MS).toISOString(),
+    finish_date: new Date(NOW + endHours * HOUR_MS).toISOString(),
+  });
+  const feeds = (): Feeds => ({
+    trainingAll: ok({
+      characters: [
+        {
+          characterId: 1,
+          name: 'Kestrel Vane',
+          queue: [entry(3300, 0, -2, 3), entry(3301, 1, 3, 30)],
+          needsReauth: false,
+        },
+        { characterId: 2, name: 'Orsa Tellemar', queue: [], needsReauth: false },
+        {
+          characterId: 3,
+          name: 'Mira Halcyon',
+          queue: [entry(3300, 0, -5, 10)],
+          needsReauth: false,
+        },
+        { characterId: 4, name: 'Ivo Brask', queue: [entry(3300, 0, -50, -1)], needsReauth: false },
+      ],
+      skipped: 0,
+      catalog: {
+        bySkillTypeID: new Map([
+          [3300, { name: 'Gunnery' }],
+          [3301, { name: 'Navigation' }],
+        ]),
+      },
+      fetchedAt: new Date(NOW),
+    }) as never,
+  });
+  const allCtx = () => ctx({ scopeAll: true, notTrainingAlert: true });
+
+  it('reads every Character’s queue only on All characters', () => {
+    expect(feedsOf('training', undefined, true)).toEqual(['trainingAll']);
+    expect(feedsOf('training')).toEqual(['skills', 'accelerator']);
+  });
+
+  it('heads with the Characters not training and lists them first', () => {
+    const view = buildView('training', feeds(), allCtx());
+    expect(view.number.value).toBe('2');
+    expect(view.number.unit).toBe('overview.widgets.training.across.notTrainingUnit');
+    expect(view.number.tone).toBe('warning');
+    expect(view.table!.rows.map((row) => row.cells[0])).toEqual([
+      'Orsa Tellemar',
+      'Ivo Brask',
+      'Mira Halcyon',
+      'Kestrel Vane',
+    ]);
+    expect(view.table!.rows[3]!.cells[3]).toBe('1d 6h');
+  });
+
+  it('keeps a Character needing a login out of the not-training count, without blocking the rest', () => {
+    const base = feeds();
+    const data = base.trainingAll!.data!;
+    const characters = [
+      ...data.characters,
+      { characterId: 5, name: 'Lapsed', queue: null, needsReauth: true },
+    ];
+    const view = buildView(
+      'training',
+      { trainingAll: ok({ ...data, characters }) as never },
+      allCtx()
+    );
+    expect(view.status.needsPermission).toBe(false);
+    expect(view.status.hasStaleData).toBe(true);
+    expect(view.number.value).toBe('2');
+    expect(view.number.notes).toEqual(['overview.widgets.training.across.reauth{"count":1}']);
+    expect(view.table!.rows.at(-1)!.cells.slice(0, 2)).toEqual(['Lapsed', 'overview.board.reauth']);
+    expect(view.charts?.S).toMatchObject({ centre: '2/4' });
+  });
+
+  it('counts a paused queue, with no finish dates, as not training', () => {
+    const base = feeds();
+    const data = base.trainingAll!.data!;
+    const paused = { skill_id: 3300, queue_position: 0, finished_level: 4 };
+    const view = buildView(
+      'training',
+      {
+        trainingAll: ok({
+          ...data,
+          characters: [{ characterId: 9, name: 'Paused', queue: [paused], needsReauth: false }],
+        }) as never,
+      },
+      allCtx()
+    );
+    expect(view.number.unit).toBe('overview.widgets.training.across.notTrainingUnit');
+    expect(view.table!.rows[0]!.cells[1]).toBe('overview.widgets.training.notTraining');
+  });
+
+  it('offers the soonest skill finish as the header deadline', () => {
+    const view = buildView('training', feeds(), allCtx());
+    expect(view.deadlines.map((d) => d.at)).toEqual([NOW + 3 * HOUR_MS]);
+  });
+
+  it('counts every Character training when none is idle', () => {
+    const base = feeds();
+    const data = base.trainingAll!.data!;
+    const view = buildView(
+      'training',
+      { trainingAll: ok({ ...data, characters: data.characters.slice(2, 3) }) as never },
+      allCtx()
+    );
+    expect(view.number.value).toBe('1');
+    expect(view.number.unit).toBe('overview.widgets.training.across.trainingUnit');
+    expect(view.number.tone).toBe('clear');
+  });
+
+  it('rings the share training at Small and gives each Character a lane at Large', () => {
+    const view = buildView('training', feeds(), allCtx());
+    expect(view.charts?.S).toMatchObject({ kind: 'ring', fraction: 0.5, centre: '2/4' });
+    const lanes = view.charts?.L;
+    if (lanes?.kind !== 'timeline') throw new Error('expected a timeline');
+    expect(lanes.lanes.map((lane) => [lane.label, lane.marks.length])).toEqual([
+      ['Orsa Tellemar', 0],
+      ['Ivo Brask', 1],
+      ['Mira Halcyon', 1],
+      ['Kestrel Vane', 2],
+    ]);
+    expect(lanes.lanes[0]!.detail).toBe('overview.widgets.training.notTraining');
+    expect(lanes.lanes[3]!.detail).toBe(
+      'overview.widgets.training.chart.lanes.ends{"duration":"1d 6h"}'
+    );
+    expect(view.chart?.kind).toBe('hbars');
+  });
+});
+
 describe('training', () => {
   const skills = (queue: unknown[]) =>
     ok({
@@ -365,6 +497,8 @@ describe('training', () => {
       },
     ];
     const view = buildView('training', { skills: skills(queue) as never }, ctx());
+    expect(view.charts?.S).toMatchObject({ kind: 'ring', fraction: 0.2, centre: '4h' });
+    expect(view.charts?.L?.kind).toBe('timeline');
     expect(view.number.value).toBe('4h 0m');
     expect(view.number.secondary?.text).toContain('Gunnery');
     expect(view.deadlines).toEqual([

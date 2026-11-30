@@ -12,7 +12,14 @@ import type {
   TimelineChartModel,
 } from '../charts/types';
 import type { WidgetSize } from '../kinds';
-import { dayLabel, laneMore, timelineFrame, windowDays, type FrameClock } from './timelineFrame';
+import {
+  dayLabel,
+  laneMore,
+  marksAhead,
+  timelineFrame,
+  windowDays,
+  type FrameClock,
+} from './timelineFrame';
 
 const C = 'overview.widgets.comingUp.chart';
 const MAX_LANE_ROWS = 3;
@@ -80,11 +87,7 @@ function timeline(input: ChartInput, window: TimeWindow, maxLanes: number): Time
   }
   const packed = packLanes(groups, window, MAX_LANE_ROWS);
   const lanes = packed.slice(0, maxLanes);
-  const ahead = lanes.reduce(
-    (sum, lane) =>
-      sum + lane.marks.filter((mark) => mark.atMs >= now && mark.atMs <= window.toMs).length,
-    0
-  );
+  const ahead = lanes.reduce((sum, lane) => sum + marksAhead(lane.marks, now, window), 0);
   const droppedLanes = packed.length - lanes.length;
   return {
     kind: 'timeline',
