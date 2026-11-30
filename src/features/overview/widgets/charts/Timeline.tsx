@@ -1,8 +1,10 @@
 import type { PlacedSpan } from '@/engine/timeline';
 import { clamp } from '@/engine/math';
 import { cx } from '@/lib/cx';
+import { useElementWidth } from '@/lib/useElementWidth';
 import { axisPercent, ganttBar, ganttNowPercent } from './geometry';
 import { toneColor } from './palette';
+import { barNameShows, timelineStacks } from './timelineGeometry';
 import type { ChartTone, TimelineChartModel, TimelineTrackModel } from './types';
 
 const ROW_REM = 1.25;
@@ -27,23 +29,51 @@ const trackNotes = (track: TimelineTrackModel) =>
     return text === undefined ? [] : [{ key, text }];
   });
 
-const rowHeight = ({ track, label }: Row) =>
-  `${Math.max((label === null ? 0 : 1) + trackNotes(track).length, track.rows) * ROW_REM}rem`;
+const headerRows = ({ track, label }: Row, stacked: boolean) =>
+  stacked && (label !== null || trackNotes(track).length > 0) ? 1 : 0;
+
+const rowHeight = (row: Row, stacked: boolean) =>
+  `${
+    (stacked
+      ? headerRows(row, true) + row.track.rows
+      : Math.max((row.label === null ? 0 : 1) + trackNotes(row.track).length, row.track.rows)) *
+    ROW_REM
+  }rem`;
+
+function LaneHeader({ row }: { row: Row }) {
+  return (
+    <span className="absolute inset-x-0 top-0 z-[1] flex h-5 items-center">
+      <span className="truncate bg-panel pr-1.5">
+        {row.label !== null && <span className="text-text">{row.label}</span>}
+        {trackNotes(row.track).map((note, i) => (
+          <span key={note.key} className="text-[0.6875rem] text-text-dim">
+            {i > 0 || row.label !== null ? ` · ${note.text}` : note.text}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
 
 function Mark({
   mark,
   color,
   axis,
   labelled,
+  offset,
+  plotPx,
 }: {
   mark: PlacedSpan;
   color: ChartTone;
   axis: TimelineChartModel['axis'];
   labelled: boolean;
+  offset: number;
+  plotPx: number;
 }) {
-  const top = `${mark.row * ROW_REM}rem`;
+  const top = `${(mark.row + offset) * ROW_REM}rem`;
   if (mark.startMs !== undefined) {
     const bar = ganttBar(mark.startMs, mark.atMs, axis);
+    const named = barNameShows(mark.label, (bar.width / 100) * plotPx);
     return (
       <i
         data-mark="bar"
@@ -59,7 +89,7 @@ function Mark({
           backgroundColor: toneColor(color),
         }}
       >
-        <span className="block truncate">{mark.label}</span>
+        {named && <span className="block truncate">{mark.label}</span>}
       </i>
     );
   }
@@ -101,6 +131,9 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
   const now = ganttNowPercent(model.axis);
   const at = (ms: number) => axisPercent(ms, model.axis);
   const rows = rowsOf(model);
+  const [ref, widthPx] = useElementWidth();
+  const [plotRef, plotPx] = useElementWidth<HTMLSpanElement>();
+  const stacked = timelineStacks(widthPx);
   const grouped = model.lanes.some(
     (lane) =>
       (lane.tracks?.length ?? 0) > 0 ||
@@ -109,13 +142,16 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
   );
   return (
     <div
+      ref={ref}
       aria-hidden="true"
+      data-layout={stacked ? 'stacked' : 'side'}
       className={cx(
-        'grid grid-cols-[minmax(0,5.5rem)_1fr] gap-x-2 text-xs',
-        grouped && 'md:grid-cols-[minmax(0,8.5rem)_1fr]'
+        'grid gap-x-2 text-xs',
+        stacked ? 'grid-cols-1' : 'grid-cols-[minmax(0,5.5rem)_1fr]',
+        grouped && !stacked && 'md:grid-cols-[minmax(0,8.5rem)_1fr]'
       )}
     >
-      <span />
+      {!stacked && <span />}
       <span className="relative block h-4 text-[0.6875rem] text-text-dim">
         {model.ticks
           .filter((tick) => at(tick.atMs) <= TICK_LABEL_MAX_PERCENT)
@@ -129,28 +165,30 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
             </span>
           ))}
       </span>
-      <span className="grid content-start">
-        {rows.map((row) => (
-          <span
-            key={row.track.key}
-            className="grid content-start text-text-dim"
-            style={{ height: rowHeight(row) }}
-          >
-            {row.label !== null && (
-              <span className="flex h-5 items-center truncate">{row.label}</span>
-            )}
-            {trackNotes(row.track).map((note) => (
-              <span key={note.key} className="flex h-5 items-center truncate text-[0.6875rem]">
-                {note.text}
-              </span>
-            ))}
-          </span>
-        ))}
-        {model.moreLanes && (
-          <span className="truncate text-[0.6875rem] text-text-dim">{model.moreLanes}</span>
-        )}
-      </span>
-      <span className="relative grid content-start">
+      {!stacked && (
+        <span className="grid content-start">
+          {rows.map((row) => (
+            <span
+              key={row.track.key}
+              className="grid content-start text-text-dim"
+              style={{ height: rowHeight(row, false) }}
+            >
+              {row.label !== null && (
+                <span className="flex h-5 items-center truncate">{row.label}</span>
+              )}
+              {trackNotes(row.track).map((note) => (
+                <span key={note.key} className="flex h-5 items-center truncate text-[0.6875rem]">
+                  {note.text}
+                </span>
+              ))}
+            </span>
+          ))}
+          {model.moreLanes && (
+            <span className="truncate text-[0.6875rem] text-text-dim">{model.moreLanes}</span>
+          )}
+        </span>
+      )}
+      <span ref={plotRef} className="relative grid content-start">
         {model.bands.map((band) => (
           <i
             key={band.fromMs}
@@ -172,13 +210,15 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
         {rows.map((row) => {
           const { track } = row;
           const labelled = firstMomentPerRow(track.marks);
+          const offset = headerRows(row, stacked);
           return (
             <span
               key={track.key}
               data-lane
               className="relative block overflow-hidden border-b border-line/50"
-              style={{ height: rowHeight(row) }}
+              style={{ height: rowHeight(row, stacked) }}
             >
+              {offset > 0 && <LaneHeader row={row} />}
               {track.marks.map((mark) => (
                 <Mark
                   key={mark.key}
@@ -186,6 +226,8 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
                   color={track.color}
                   axis={model.axis}
                   labelled={labelled.has(mark.key)}
+                  offset={offset}
+                  plotPx={plotPx}
                 />
               ))}
             </span>
@@ -196,7 +238,7 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
           style={{ left: `${now}%` }}
         />
       </span>
-      <span />
+      {!stacked && <span />}
       <span className="relative block h-4 text-[0.6875rem] text-text-dim">
         <span
           className="absolute text-accent"
@@ -211,6 +253,9 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
           </span>
         )}
       </span>
+      {stacked && model.moreLanes && (
+        <span className="truncate pt-1 text-[0.6875rem] text-text-dim">{model.moreLanes}</span>
+      )}
     </div>
   );
 }
