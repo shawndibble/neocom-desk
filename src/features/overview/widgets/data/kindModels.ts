@@ -25,7 +25,7 @@ import {
   UNKNOWN,
   type Builder,
 } from './builderKit';
-import { shareText } from './cellKit';
+import { shareText } from '@/lib/share';
 import { marketTrend } from './marketTrendModel';
 import { omega } from './omegaModel';
 import { profit } from './profitModel';
@@ -47,11 +47,13 @@ import {
 import { journalCoverageDays } from './chartSeries';
 import { besideTable } from '../tableModel';
 import { dayTitle } from './chartTips';
-import type { ListRow, NumberModel } from './types';
+import type { ListRow, NumberModel, TableModel } from './types';
+import { jumpTimerCharts, type JumpClock } from './jumpTimerCharts';
+import { eveCalendarTime } from '@/lib/eveTime';
 import { formatNumber } from '@/lib/numberLocale';
 
 const D = 'overview.widgets.data';
-const C = 'overview.widgets.chart';
+const C = 'widgetCharts.common';
 const W = 'overview.widgets';
 
 const NET_WORTH_BAR: readonly { id: LayerId; color: ChartColor }[] = [
@@ -455,7 +457,7 @@ const belowMarket: Builder = (feeds, { t }) => {
   };
 };
 
-const jumpTimers: Builder = (feeds, { t, now }) => {
+const jumpTimers: Builder = (feeds, { t, now, zone }) => {
   const feed = feeds.jumpTimers;
   const data = feed?.data ?? null;
   const to = '/clones';
@@ -474,6 +476,38 @@ const jumpTimers: Builder = (feeds, { t, now }) => {
     timers.map((x) => (x.read.state === 'read' ? x.read.endsAt : null)),
     now
   );
+  const running: JumpClock[] = timers.flatMap((x) =>
+    x.read.state === 'read' && x.read.endsAt !== null && x.read.endsAt > now
+      ? [
+          {
+            key: x.key,
+            label: t(`${W}.jumpTimers.${x.key}`),
+            endsAt: x.read.endsAt,
+            ...(x.read.startsAt === undefined ? {} : { startsAt: x.read.startsAt }),
+          },
+        ]
+      : []
+  );
+  const eveTime = (ms: number | undefined) => (ms === undefined ? UNKNOWN : eveCalendarTime(ms));
+  const clockOf = (x: (typeof timers)[number]) => running.find((clock) => clock.key === x.key);
+  const table: TableModel = {
+    columns: [
+      { key: 'timer', label: t(`${W}.jumpTimers.col.timer`), priority: 0 },
+      { key: 'left', label: t(`${W}.jumpTimers.col.left`), align: 'end', priority: 1 },
+      { key: 'readyAt', label: t(`${W}.jumpTimers.col.readyAt`), align: 'end', priority: 2 },
+      { key: 'since', label: t(`${W}.jumpTimers.col.since`), align: 'end', priority: 3 },
+    ],
+    rows: timers.map((x) => ({
+      key: x.key,
+      cells: [
+        t(`${W}.jumpTimers.${x.key}`),
+        label(x),
+        eveTime(clockOf(x)?.endsAt),
+        eveTime(clockOf(x)?.startsAt),
+      ],
+    })),
+  };
+  const below = besideTable(table, { omit: ['left'] });
   const firstMissing = missing[0];
   return {
     ...blank(to, statusOf(feed, { needsPermission: missing.length === timers.length })),
@@ -488,16 +522,17 @@ const jumpTimers: Builder = (feeds, { t, now }) => {
       tone: 'clear',
     },
     rows: [],
-    table: {
-      columns: [
-        { key: 'timer', label: t(`${W}.jumpTimers.col.timer`), priority: 0 },
-        { key: 'left', label: t(`${W}.jumpTimers.col.left`), align: 'end', priority: 1 },
-      ],
-      rows: timers.map((x) => ({
-        key: x.key,
-        cells: [t(`${W}.jumpTimers.${x.key}`), label(x)],
-      })),
-    },
+    table,
+    belowTables: { L: below, F: below },
+    charts: jumpTimerCharts({
+      t,
+      now,
+      zone,
+      running,
+      idle: timers
+        .filter((x) => x.read.state === 'read' && !clockOf(x))
+        .map((x) => t(`widgetCharts.jumpTimers.idle.${x.key}`)),
+    }),
     summary: t(`${W}.jumpTimers.summary`, {
       clone: label(timers[0]),
       fatigue: label(timers[1]),

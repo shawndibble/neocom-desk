@@ -6,13 +6,15 @@ import {
   getKind,
   isAddable,
   storedShow,
+  type DayRange,
   type WidgetKindId,
+  type WidgetRange,
   type WidgetShow,
   type WidgetSize,
   type WidgetView,
 } from './kinds';
 
-export type { WidgetKindId, WidgetShow, WidgetSize, WidgetView };
+export type { DayRange, WidgetKindId, WidgetRange, WidgetShow, WidgetSize, WidgetView };
 
 import { LAYER_IDS, type LayerId } from '@/engine/netWorth/series';
 import type { EmpireFaction } from '@/engine/empireFactions';
@@ -62,16 +64,9 @@ export const CAMPAIGN_FACTIONS: readonly CampaignFaction[] = [
 export const isCampaignFaction = (value: unknown): value is CampaignFaction =>
   CAMPAIGN_FACTIONS.includes(value as CampaignFaction);
 
-export type WidgetRange = 7 | 30 | 90 | 365;
-export const WIDGET_RANGES: readonly WidgetRange[] = [7, 30, 90];
-export const LONG_WIDGET_RANGES: readonly WidgetRange[] = [7, 30, 90, 365];
-export const DEFAULT_RANGE: WidgetRange = 30;
+export { DEFAULT_RANGE } from './kinds';
 
-export function rangesOf(kind: WidgetKindId): readonly WidgetRange[] {
-  const def = getKind(kind);
-  if (!def?.hasRange) return [];
-  return def.hasLongRange ? LONG_WIDGET_RANGES : WIDGET_RANGES;
-}
+export const rangesOf = (kind: WidgetKindId): readonly WidgetRange[] => getKind(kind)?.ranges ?? [];
 
 export const MAX_TREND_HUBS = 3;
 
@@ -142,7 +137,7 @@ export function newWidget(kind: WidgetKindId, id: string, show?: WidgetShow): Wi
     scope: OPENS_ON_ALL.has(kind) ? 'all' : 'header',
     showOnPhone: true,
   };
-  if (def.hasRange) widget.range = DEFAULT_RANGE;
+  if (def.hasRange) widget.range = def.defaultRange;
   if (def.hasProfitSource) widget.profitSource = DEFAULT_PROFIT_SOURCE;
   const stored = storedShow(def, show);
   if (stored) widget.show = stored;

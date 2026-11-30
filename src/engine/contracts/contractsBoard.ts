@@ -9,6 +9,7 @@ export interface ContractDeadlineItem {
   contractId: number;
   kind: 'courier' | 'listing';
   atMs: number;
+  startMs?: number;
   overdue: boolean;
   startLocationId?: number;
   endLocationId?: number;
@@ -55,6 +56,10 @@ export function summarizeContractsBoard(
     items.push(item);
     if (soonest === null || item.atMs < soonest.atMs) soonest = item;
   };
+  const issued = (c: Contract) => {
+    const startMs = parseInstant(c.date_issued);
+    return startMs === null ? {} : { startMs };
+  };
   const facts = (c: Contract) => ({
     title: c.title?.trim() || null,
     reward: c.reward ?? null,
@@ -72,6 +77,7 @@ export function summarizeContractsBoard(
           kind: c.type === 'courier' ? 'courier' : 'listing',
           state: 'outstanding',
           atMs: expiresMs,
+          ...issued(c),
           overdue: false,
           startLocationId: c.start_location_id,
           endLocationId: c.end_location_id,
@@ -83,7 +89,9 @@ export function summarizeContractsBoard(
       exchanges += 1;
     }
     if (c.type === 'courier' && c.status === 'in_progress' && owns(c.acceptor_id)) {
-      const atMs = courierDeliveryDeadlineMs(c) ?? parseInstant(c.date_expired);
+      const deliverBy = courierDeliveryDeadlineMs(c);
+      const atMs = deliverBy ?? parseInstant(c.date_expired);
+      const accepted = deliverBy === null ? null : parseInstant(c.date_accepted);
       inProgress += 1;
       if (atMs === null) continue;
       const isOverdue = atMs <= nowMs;
@@ -93,6 +101,7 @@ export function summarizeContractsBoard(
         contractId: c.contract_id,
         kind: 'courier',
         atMs,
+        ...(accepted === null ? issued(c) : { startMs: accepted }),
         overdue: isOverdue,
         startLocationId: c.start_location_id,
         endLocationId: c.end_location_id,
@@ -104,7 +113,14 @@ export function summarizeContractsBoard(
       const atMs = parseInstant(c.date_expired);
       if (atMs === null || atMs < nowMs || atMs > nowMs + LISTING_WINDOW_MS) continue;
       dueSoon += 1;
-      consider({ contractId: c.contract_id, kind: 'listing', atMs, overdue: false, ...facts(c) });
+      consider({
+        contractId: c.contract_id,
+        kind: 'listing',
+        atMs,
+        ...issued(c),
+        overdue: false,
+        ...facts(c),
+      });
     }
   }
   items.sort((a, b) => a.atMs - b.atMs);

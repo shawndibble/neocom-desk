@@ -14,16 +14,11 @@ import type {
 import type { WidgetSize } from '../kinds';
 import { count, joinNotes, sizeLadder } from './builderKit';
 import { dayTitle } from './chartTips';
-import {
-  hourText,
-  weekdayName,
-  weekdayOf,
-  weekHourGrid,
-  weekHourPunchcard,
-} from './punchcardFrame';
+import { weekdayOf } from '../charts/punchcardGeometry';
+import { hourText, weekdayName, weekHourGrid, weekHourPunchcard } from './punchcardFrame';
 import type { KillmailEntry } from './killmailFeed';
 
-const C = 'overview.widgets.chart.kills';
+const C = 'widgetCharts.common.kills';
 const WEEK_DAYS = 7;
 
 export interface KillsChartInput {
@@ -112,8 +107,8 @@ function killsLossesBars(input: KillsChartInput): BarsChartModel {
   const tips = list.map((bucket): ChartTip => ({
     title: bucketTitle(bucket),
     rows: [
-      { label: t(`overview.widgets.chart.tip.kills`), value: count(bucket.kills), tone: 'good' },
-      { label: t(`overview.widgets.chart.tip.losses`), value: count(bucket.losses), tone: 'bad' },
+      { label: t('widgetCharts.common.tip.kills'), value: count(bucket.kills), tone: 'good' },
+      { label: t('widgetCharts.common.tip.losses'), value: count(bucket.losses), tone: 'bad' },
     ],
   }));
   const shortNote = short && t(`${C}.signed.shortFirst`, { count: short.days.size });

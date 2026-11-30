@@ -1,5 +1,6 @@
-import { feederChunksByCorporation } from '@/engine/corpTaxBook/feederChunks';
+import { feederChunksByCorporation, ownBookBelts } from '@/engine/corpTaxBook/feederChunks';
 import { MINUTE_MS } from '@/lib/age';
+import { moonName } from '@/features/corp/boardSources';
 import { toMoonChunkSources } from '@/features/character/calendarBoardSources';
 import type { MoonChunksBoardData } from '@/features/overview/data/boardData';
 import type { AccountCorpAccess } from '../corpReadAccess';
@@ -7,20 +8,22 @@ import { readFeederChunkParts, type FeederChunkParts } from './bookClient';
 
 const REUSE_MS = 5 * MINUTE_MS;
 const NO_BOOK_REUSE_MS = 60 * MINUTE_MS;
+export type BookChunkParts = FeederChunkParts & { corporationId: number };
+
 const bookReads = new Map<
   string,
-  { at: number; ttl: number; read: Promise<FeederChunkParts | null> }
+  { at: number; ttl: number; read: Promise<BookChunkParts | null> }
 >();
 
 function readBook(characterId: number, corporationId: number, now: number) {
   const key = `${characterId}:${corporationId}`;
   const hit = bookReads.get(key);
   if (hit && now - hit.at < hit.ttl) return hit.read;
-  const entry = { at: now, ttl: REUSE_MS, read: Promise.resolve<FeederChunkParts | null>(null) };
+  const entry = { at: now, ttl: REUSE_MS, read: Promise.resolve<BookChunkParts | null>(null) };
   entry.read = readFeederChunkParts(characterId, corporationId).then(
     (parts) => {
       if (parts === null) entry.ttl = NO_BOOK_REUSE_MS;
-      return parts;
+      return parts && { ...parts, corporationId };
     },
     () => null
   );
@@ -43,13 +46,13 @@ export async function readFeederBooks(
   accounts: readonly AccountCorpAccess[],
   preferred?: number,
   now: number = Date.now()
-): Promise<FeederChunkParts[]> {
+): Promise<BookChunkParts[]> {
   const books = await Promise.all(
     [...bookReaders(accounts, preferred)].map(([corporationId, characterId]) =>
       readBook(characterId, corporationId, now)
     )
   );
-  return books.filter((b): b is FeederChunkParts => b !== null);
+  return books.filter((b): b is BookChunkParts => b !== null);
 }
 
 export function feederChunkReads(
@@ -57,7 +60,12 @@ export function feederChunkReads(
   esiCorporations: ReadonlySet<number>,
   now: number = Date.now()
 ): Map<number, MoonChunksBoardData> {
-  const byCorporation = feederChunksByCorporation({ books, skip: esiCorporations, now });
+  const byCorporation = feederChunksByCorporation({
+    books,
+    skip: esiCorporations,
+    moonName,
+    now,
+  });
   const lastRead = new Map(
     books.flatMap((b) => b.feeders).map((f) => [f.corporationId, f.lastReadWellAt])
   );
@@ -74,6 +82,21 @@ export function feederChunkReads(
     });
   }
   return out;
+}
+
+export function withOwnBook(
+  books: readonly BookChunkParts[],
+  corporationId: number,
+  read: MoonChunksBoardData,
+  names: ReadonlyMap<number, string>,
+  now: number = Date.now()
+): MoonChunksBoardData {
+  const book = books.find((b) => b.corporationId === corporationId);
+  if (!book || !read.extractions) return read;
+  return {
+    ...read,
+    extractions: ownBookBelts({ book, esi: read.extractions, names, moonName, now }),
+  };
 }
 
 export function feederShareMarks(

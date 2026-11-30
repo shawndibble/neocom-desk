@@ -248,6 +248,14 @@ describe('moon extractions widget with a Feeder from a Corp Tax Book (#6116)', (
             deadlineMs: NOW + HOUR_MS,
           },
         ],
+        extractions: [
+          {
+            structureId: 7001,
+            subject: 'Efa - Tatara [ABCD]',
+            chunkArrivalMs: NOW + HOUR_MS,
+            naturalDecayMs: NOW + 4 * HOUR_MS,
+          },
+        ],
         needsReauth: false,
         fetchedAt: new Date(NOW - HOUR_MS),
         loadedAt: NOW,
@@ -600,7 +608,7 @@ describe('training on All characters', () => {
     expect(view.charts?.S).toMatchObject({ kind: 'ring', fraction: 0.4 });
     const lane = view.charts?.L;
     if (lane?.kind !== 'timeline') throw new Error('expected a timeline');
-    expect(lane.lanes.map((l) => l.label)).toEqual(['overview.widgets.training.chart.lanes.queue']);
+    expect(lane.lanes.map((l) => l.label)).toEqual(['widgetCharts.training.lanes.queue']);
   });
 
   it('with one Character known and one needing a login draws the known one’s queue, not a 1 of 1 roster', () => {
@@ -659,9 +667,7 @@ describe('training on All characters', () => {
       ['Kestrel Vane', 2],
     ]);
     expect(lanes.lanes[0]!.detail).toBe('overview.widgets.training.notTraining');
-    expect(lanes.lanes[3]!.detail).toBe(
-      'overview.widgets.training.chart.lanes.ends{"duration":"1d 6h"}'
-    );
+    expect(lanes.lanes[3]!.detail).toBe('widgetCharts.training.lanes.ends{"duration":"1d 6h"}');
     expect(view.chart?.kind).toBe('hbars');
   });
 });
@@ -921,7 +927,7 @@ describe('comingUp (the Calendar widget)', () => {
     const dayMs = 24 * HOUR_MS;
     const midnight = Math.ceil(NOW / dayMs) * dayMs;
     expect(large?.ticks.map((tick) => tick.atMs)).toEqual([midnight, midnight + dayMs]);
-    expect(large?.ticks[0]?.label).toBe('overview.widgets.chart.timeline.tomorrow');
+    expect(large?.ticks[0]?.label).toBe('widgetCharts.common.timeline.tomorrow');
     expect(large?.ticks[1]?.label).not.toContain('overview.');
   });
 

@@ -14,6 +14,21 @@ export type WidgetShow =
   | 'withAccelerator'
   | 'skillsOnly';
 
+export type DayRange = 7 | 30 | 90 | 365;
+export type WidgetRange = DayRange | 'all';
+type RangeSet = 'days' | 'year' | 'clocks';
+
+export const DEFAULT_RANGE: DayRange = 30;
+
+const RANGE_SETS: Record<
+  RangeSet,
+  { ranges: readonly WidgetRange[]; fallback: WidgetRange; chartOnly?: true }
+> = {
+  days: { ranges: [7, 30, 90], fallback: 30 },
+  year: { ranges: [7, 30, 90, 365], fallback: 30 },
+  clocks: { ranges: [7, 30, 'all'], fallback: 7, chartOnly: true },
+};
+
 export const KIND_CATEGORIES = [
   'character',
   'money',
@@ -53,7 +68,9 @@ export interface WidgetKindDef {
   defaultSize: WidgetSize;
   defaultView: WidgetView;
   hasRange: boolean;
-  hasLongRange: boolean;
+  ranges: readonly WidgetRange[];
+  defaultRange: WidgetRange;
+  rangeChartOnly: boolean;
   hasTrendSources: boolean;
   hasPlexPlan: boolean;
   hasCalendarEvents: boolean;
@@ -85,8 +102,7 @@ interface Spec {
   views: readonly WidgetView[];
   view: WidgetView;
   size: WidgetSize;
-  range?: true;
-  longRange?: true;
+  range?: RangeSet;
   trendSources?: true;
   plexPlan?: true;
   calendarEvents?: true;
@@ -126,7 +142,7 @@ const SPECS = {
   },
   jumpTimers: {
     category: 'travel',
-    views: NT,
+    views: NCT,
     view: 'number',
     size: 'S',
     endpoints: ['getCharacterClones', 'getCharacterFatigue'],
@@ -149,7 +165,7 @@ const SPECS = {
     views: NCT,
     view: 'chart',
     size: 'S',
-    range: true,
+    range: 'days',
     shows: ['balance', 'flow'],
     namedShows: true,
     endpoints: ['getCharacterWallet', 'getCharacterWalletJournal'],
@@ -181,8 +197,7 @@ const SPECS = {
     views: NCT,
     view: 'chart',
     size: 'M',
-    range: true,
-    longRange: true,
+    range: 'year',
     trendSources: true,
     endpoints: [],
   },
@@ -199,7 +214,7 @@ const SPECS = {
     view: 'chart',
     size: 'M',
     plexPlan: true,
-    range: true,
+    range: 'days',
     endpoints: ['getCharacterWalletJournal', 'getCharacterWalletTransactions'],
   },
   lp: {
@@ -235,7 +250,7 @@ const SPECS = {
     views: NCT,
     view: 'chart',
     size: 'M',
-    range: true,
+    range: 'days',
     profitSource: true,
     endpoints: WALLET_TRADE_ENDPOINTS,
   },
@@ -244,7 +259,7 @@ const SPECS = {
     views: NCT,
     view: 'chart',
     size: 'M',
-    range: true,
+    range: 'days',
     endpoints: ['getCharacterMining'],
   },
   survey: {
@@ -263,7 +278,7 @@ const SPECS = {
   },
   mercenaryDens: {
     category: 'planets',
-    views: NT,
+    views: NCT,
     view: 'table',
     size: 'L',
     endpoints: [
@@ -287,7 +302,7 @@ const SPECS = {
     category: 'planets',
     corp: 'corpClocks',
     capabilities: ['canReadMoonExtractions', 'canViewTaxBook'],
-    views: NT,
+    views: NCT,
     view: 'table',
     size: 'M',
     endpoints: ['getCorporationMiningExtractions'],
@@ -334,7 +349,7 @@ const SPECS = {
     views: NCT,
     view: 'number',
     size: 'M',
-    range: true,
+    range: 'days',
     endpoints: [],
   },
   eveTime: { category: 'travel', views: N, view: 'number', size: 'S', endpoints: [] },
@@ -344,6 +359,7 @@ const SPECS = {
     view: 'table',
     size: 'M',
     calendarEvents: true,
+    range: 'clocks',
     endpoints: [
       'getCharacterCalendar',
       'getCharacterSkillQueue',
@@ -356,7 +372,7 @@ const SPECS = {
   },
   contracts: {
     category: 'messages',
-    views: NT,
+    views: NCT,
     view: 'table',
     size: 'M',
     endpoints: ['getCharacterContracts'],
@@ -425,7 +441,7 @@ const SPECS = {
     views: NCT,
     view: 'table',
     size: 'M',
-    range: true,
+    range: 'days',
     shows: ['divisions', 'flow', 'sources'],
     namedShows: true,
     rangelessShows: ['divisions'],
@@ -477,7 +493,7 @@ const SPECS = {
     views: NCT,
     view: 'table',
     size: 'M',
-    range: true,
+    range: 'days',
     endpoints: ['getCorporationMiningObservers', 'getCorporationMiningObserver'],
   },
   corpKills: { corp: 'corpOps', views: NCT, view: 'number', size: 'S', endpoints: [] },
@@ -509,6 +525,18 @@ const SPECS = {
 
 export type DefinedKindId = keyof typeof SPECS;
 
+function rangeFields(
+  set: RangeSet | undefined
+): Pick<WidgetKindDef, 'hasRange' | 'ranges' | 'defaultRange' | 'rangeChartOnly'> {
+  const ranges = set ? RANGE_SETS[set].ranges : [];
+  return {
+    hasRange: ranges.length > 0,
+    ranges,
+    defaultRange: set ? RANGE_SETS[set].fallback : DEFAULT_RANGE,
+    rangeChartOnly: set ? RANGE_SETS[set].chartOnly === true : false,
+  };
+}
+
 export const WIDGET_KINDS: readonly WidgetKindDef[] = Object.entries(
   SPECS as Record<string, Spec>
 ).map(([id, s]) => ({
@@ -524,8 +552,7 @@ export const WIDGET_KINDS: readonly WidgetKindDef[] = Object.entries(
   views: s.views,
   defaultSize: s.size,
   defaultView: s.view,
-  hasRange: s.range === true,
-  hasLongRange: s.longRange === true,
+  ...rangeFields(s.range),
   hasTrendSources: s.trendSources === true,
   hasPlexPlan: s.plexPlan === true,
   hasCalendarEvents: s.calendarEvents === true,
@@ -558,9 +585,13 @@ export function storedShow(kind: WidgetKindDef, value: unknown): WidgetShow | un
   return isShowOf(kind, value) && value !== kind.shows[0] ? value : undefined;
 }
 
-export function rangeAppliesTo(kind: WidgetKindDef, stored: unknown): boolean {
+export function rangeAppliesTo(kind: WidgetKindDef, stored: unknown, view: WidgetView): boolean {
   const show = showOf(kind, stored);
-  return kind.hasRange && (show === undefined || !kind.rangelessShows.includes(show));
+  return (
+    kind.hasRange &&
+    (show === undefined || !kind.rangelessShows.includes(show)) &&
+    (!kind.rangeChartOnly || view === 'chart')
+  );
 }
 
 export function widgetKeys(

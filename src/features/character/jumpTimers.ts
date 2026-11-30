@@ -1,5 +1,6 @@
 import { cloneJumpCooldown, INFOMORPH_SYNCHRONIZING_SKILL_ID } from '@/engine/clone/cloneJump';
 import { fatigueEndsAt } from '@/engine/clone/jumpTimers';
+import { parseInstant } from '@/engine/esiInstant';
 import { conditionalFetch, loadWithCacheStatus, type StatusResult } from '@/esi/cache';
 import { getCharacterFatigue, type CharacterFatigue } from '@/esi/endpoints';
 import { ESI_REGISTRY } from '@/esi/registry';
@@ -7,7 +8,8 @@ import { loadCharacterClones } from '@/features/character/clones';
 import { loadCorrectedSkills } from '@/features/skills/correctedSkills';
 import { loadGrantedScopes } from '@/app/grantedScopes';
 
-export type JumpTimerRead = { state: 'needsPermission' } | { state: 'read'; endsAt: number | null };
+export type JumpTimerRead =
+  { state: 'needsPermission' } | { state: 'read'; endsAt: number | null; startsAt?: number };
 
 export interface JumpTimersWidgetData {
   clone: JumpTimerRead;
@@ -16,6 +18,14 @@ export interface JumpTimersWidgetData {
 }
 
 const NEEDS_PERMISSION: JumpTimerRead = { state: 'needsPermission' };
+
+function withStart(endsAt: number | null, startDate: string | undefined): JumpTimerRead {
+  if (endsAt === null) return { state: 'read', endsAt };
+  const startsAt = parseInstant(startDate);
+  return startsAt === null || startsAt >= endsAt
+    ? { state: 'read', endsAt }
+    : { state: 'read', endsAt, startsAt };
+}
 
 function loadCharacterFatigue(characterId: number): Promise<StatusResult<CharacterFatigue>> {
   const { fetchLive, conditional } = conditionalFetch((options) =>
@@ -46,10 +56,8 @@ export async function loadJumpTimersWidget(characterId: number): Promise<JumpTim
     if (!cached) throw new Error('Clones could not be read');
     stamps.push(cached.fetchedAt.getTime());
     const cooldown = cloneJumpCooldown(cached.data.last_clone_jump_date, level, new Date(now));
-    return {
-      state: 'read',
-      endsAt: cooldown.onCooldown ? (cooldown.readyAt?.getTime() ?? null) : null,
-    };
+    const endsAt = cooldown.onCooldown ? (cooldown.readyAt?.getTime() ?? null) : null;
+    return withStart(endsAt, cached.data.last_clone_jump_date);
   };
 
   const readFatigue = async (): Promise<JumpTimerRead> => {
@@ -59,7 +67,7 @@ export async function loadJumpTimersWidget(characterId: number): Promise<JumpTim
     if (!cached || fetchFailed) throw new Error('Jump fatigue could not be read');
     stamps.push(cached.fetchedAt.getTime());
     const endsAt = fatigueEndsAt(cached.data.jump_fatigue_expire_date);
-    return { state: 'read', endsAt: endsAt !== null && endsAt > now ? endsAt : null };
+    return withStart(endsAt !== null && endsAt > now ? endsAt : null, cached.data.last_update_date);
   };
 
   const [clone, fatigue] = await Promise.all([readClone(), readFatigue()]);

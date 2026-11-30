@@ -5,7 +5,7 @@ import type { ChartModel, RouteChartModel, RouteLabels, RouteSystem } from '../c
 import type { WidgetSize } from '../kinds';
 import { joinNotes } from './builderKit';
 
-const C = 'overview.widgets.chart.routeSafety';
+const C = 'widgetCharts.common.routeSafety';
 
 export interface RouteChartStop {
   systemId: number;

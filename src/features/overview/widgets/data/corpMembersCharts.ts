@@ -16,7 +16,7 @@ import { count, joinNotes, sizeLadder } from './builderKit';
 import { hbarsFromRows } from './chartBuilders';
 import { hourText, weekdayName, weekHourGrid, weekHourPunchcard } from './punchcardFrame';
 
-const C = 'overview.widgets.corpMembers.chart';
+const C = 'widgetCharts.corpMembers';
 const ACTIVE_DAYS = 7;
 const HOURS_DAYS = 30;
 const HOURS = 24;

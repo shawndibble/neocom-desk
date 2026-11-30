@@ -1,10 +1,10 @@
 import { DEFAULT_PLEX_PER_30_DAYS } from '@/engine/omegaCoverage';
 import { getKind, showOf, type WidgetKindDef, type WidgetShow } from '../kinds';
+import { DEFAULT_RANGE } from '../kinds';
 import {
   cleanHiddenKinds,
   cleanHiddenLayers,
   DEFAULT_RAIDS_RADIUS,
-  DEFAULT_RANGE,
   LEGACY_PROFIT_SOURCE,
 } from '../layout';
 import type { CalendarEventsChoice, CampaignFaction, ProfitSource, WidgetRange } from '../layout';
@@ -36,6 +36,7 @@ export interface ViewRequest extends ViewSettings {
 export type SettingsContext = Pick<
   BuildContext,
   | 'range'
+  | 'rangeDays'
   | 'plexPer30Days'
   | 'calendarEvents'
   | 'hiddenKinds'
@@ -59,7 +60,14 @@ export const VIEW_SETTINGS = {
   range: {
     enabledFor: (k) => k.hasRange,
     fields: ['range'],
-    resolve: (s) => ({ range: s.range ?? DEFAULT_RANGE }),
+    resolve: (s, k) => {
+      if (!k) return { range: DEFAULT_RANGE };
+      const picked = k.ranges.find((range) => range === s.range) ?? k.defaultRange;
+      const days = picked === 'all' ? undefined : picked;
+      return k.ranges.includes('all')
+        ? { range: DEFAULT_RANGE, rangeDays: days }
+        : { range: days ?? DEFAULT_RANGE };
+    },
   },
   plexPlan: {
     enabledFor: (k) => k.hasPlexPlan,

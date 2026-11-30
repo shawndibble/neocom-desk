@@ -1,79 +1,36 @@
 import type { CharacterBoardItem, CharacterBoardItemKind } from '@/engine/character/board';
-import { packLanes, spanProgress, type TimelineSpan, type TimeWindow } from '@/engine/timeline';
-import { dayStart, nextDay } from '@/engine/localDay';
-import { clamp } from '@/engine/math';
-import { DAY_MS, HOUR_MS } from '@/lib/age';
-import { countdownLead } from '@/lib/duration';
+import { spanInWindow, type TimelineSpan, type TimeWindow } from '@/engine/timeline';
+import { dayStart } from '@/engine/localDay';
+import { DAY_MS } from '@/lib/age';
 import { formatMonthDay } from '@/lib/timestamp';
 import { KIND_LABEL } from '@/features/character/calendarKindLabels';
 import { comingUpEventSeverity } from '../../data/boardSeverity';
-import type {
-  AgendaChartModel,
-  ChartModel,
-  RingChartModel,
-  TimelineChartModel,
-} from '../charts/types';
+import type { ChartModel } from '../charts/types';
 import type { WidgetSize } from '../kinds';
-import {
-  dayLabel,
-  laneMore,
-  marksAhead,
-  timelineFrame,
-  windowDays,
-  type FrameClock,
-} from './timelineFrame';
+import { joinNotes } from './builderKit';
+import { clockRing, kindLanes } from './clockCharts';
+import { agendaByDay, F_SPEC, L_SPEC, type FrameClock, type LaneSpec } from './timelineFrame';
 
-const C = 'overview.widgets.comingUp.chart';
-const MAX_LANE_ROWS = 3;
+const C = 'widgetCharts.comingUp';
 
 interface ChartInput extends FrameClock {
   items: readonly CharacterBoardItem[];
   timelineItems?: readonly CharacterBoardItem[];
   next: CharacterBoardItem;
   countdown: (item: CharacterBoardItem) => string;
+  days: number | undefined;
 }
+
+const reachOf = ({ now, days }: ChartInput): TimeWindow => ({
+  fromMs: -Infinity,
+  toMs: days === undefined ? Infinity : now + days * DAY_MS,
+});
+
+const laterNote = (t: ChartInput['t'], later: number) =>
+  later > 0 ? t(`${C}.later`, { count: later }) : undefined;
 
 const labelOf = (item: CharacterBoardItem) =>
   item.characterName ? `${item.subject} · ${item.characterName}` : item.subject;
-
-function ring({ t, now, next }: ChartInput): RingChartModel {
-  const progress = spanProgress({ atMs: next.deadlineMs, startMs: next.startMs }, now);
-  const kind = t(KIND_LABEL[next.kind]);
-  return {
-    kind: 'ring',
-    fraction: progress.fraction,
-    color: next.kind,
-    centre: countdownLead((next.deadlineMs - now) / 1000),
-    lines: [kind, t(`${C}.ring.${progress.basis}`)],
-    summary: t(`${C}.ring.summary.${progress.basis}`, {
-      subject: labelOf(next),
-      kind,
-      percent: Math.floor(progress.fraction * 100),
-    }),
-  };
-}
-
-function agenda(input: ChartInput): AgendaChartModel {
-  const { t, now, zone, items, countdown } = input;
-  const days = new Map<number, AgendaChartModel['days'][number]>();
-  for (const item of items) {
-    const day = dayStart(Math.max(item.deadlineMs, now), zone);
-    const group = days.get(day) ?? { key: String(day), label: dayLabel(day, input), rows: [] };
-    group.rows.push({
-      key: item.id,
-      label: labelOf(item),
-      when: countdown(item),
-      clock: item.kind,
-      tone: comingUpEventSeverity(item.deadlineMs, now),
-    });
-    days.set(day, group);
-  }
-  return {
-    kind: 'agenda',
-    days: [...days.values()],
-    summary: t(`${C}.agenda.summary`, { count: items.length }),
-  };
-}
 
 const spanOf = (item: CharacterBoardItem): TimelineSpan => ({
   key: item.id,
@@ -82,6 +39,43 @@ const spanOf = (item: CharacterBoardItem): TimelineSpan => ({
     ? { atMs: item.range.endMs, startMs: item.range.startMs }
     : { atMs: item.deadlineMs, startMs: item.startMs }),
 });
+
+const inReach = (item: CharacterBoardItem, input: ChartInput) =>
+  spanInWindow(spanOf(item), reachOf(input));
+
+const ring = (input: ChartInput) =>
+  !inReach(input.next, input)
+    ? agenda(input)
+    : clockRing(input, {
+        atMs: input.next.deadlineMs,
+        startMs: input.next.startMs,
+        subject: labelOf(input.next),
+        kind: input.t(KIND_LABEL[input.next.kind]),
+        color: input.next.kind,
+      });
+
+function agenda(input: ChartInput): ChartModel {
+  const shown = input.items.filter((item) => inReach(item, input));
+  const chart = agendaByDay(
+    input,
+    shown.map((item) => ({
+      atMs: item.deadlineMs,
+      row: {
+        key: item.id,
+        label: labelOf(item),
+        when: input.countdown(item),
+        clock: item.kind,
+        tone: comingUpEventSeverity(item.deadlineMs, input.now),
+      },
+    })),
+    input.t(`${C}.agenda.summary`, { count: shown.length })
+  );
+  const note = joinNotes(
+    shown.length === 0 && input.t(`${C}.agenda.none`, { days: input.days }),
+    laterNote(input.t, input.items.length - shown.length)
+  );
+  return note ? { ...chart, note } : chart;
+}
 
 export function timelineSpans(
   items: readonly CharacterBoardItem[],
@@ -105,72 +99,35 @@ export function timelineSpans(
   );
 }
 
-export interface WindowSpec {
-  leadMs: number;
-  minMs: number;
-  maxMs: number;
-}
-
-export function timelineWindow(
-  spans: readonly TimelineSpan[],
-  { now, zone }: FrameClock,
-  { leadMs, minMs, maxMs }: WindowSpec
-): TimeWindow {
-  const latest = Math.max(now, ...spans.map((span) => span.atMs));
-  const toMs = clamp(nextDay(dayStart(latest, zone), zone), now + minMs, now + maxMs);
-  return { fromMs: now - leadMs, toMs };
-}
-
-function timeline(
-  input: ChartInput,
-  spec: WindowSpec,
-  maxLanes: number,
-  maxTicks: number
-): TimelineChartModel {
+function timeline(input: ChartInput, spec: LaneSpec, crowdedMs: number): ChartModel {
   const { t, now, zone } = input;
-  const groups = [...timelineSpans(input.timelineItems ?? input.items, now - spec.leadMs)];
-  const shown = new Map(groups.slice(0, maxLanes));
-  const window = timelineWindow([...shown.values()].flat(), input, spec);
-  const order = [...shown.keys()];
-  const lanes = packLanes(shown, window, MAX_LANE_ROWS).sort(
-    (a, b) => order.indexOf(a.key) - order.indexOf(b.key)
-  );
-  const ahead = lanes.reduce((sum, lane) => sum + marksAhead(lane.marks, now, window), 0);
-  const droppedLanes = groups.length - shown.size;
-  const beyond = [...shown.values()]
-    .flat()
-    .filter((span) => (span.startMs ?? span.atMs) > window.toMs).length;
-  return {
-    kind: 'timeline',
-    ...timelineFrame(input, window, maxTicks),
-    lanes: lanes.map((lane) => ({
-      key: lane.key,
-      label: t(KIND_LABEL[lane.key]),
-      color: lane.key,
-      rows: lane.rows,
-      marks: lane.marks,
-      ...laneMore(t, lane.hidden),
-    })),
-    ...(droppedLanes > 0
-      ? { moreLanes: t(`${C}.timeline.moreLanes`, { count: droppedLanes }) }
-      : {}),
-    note: t(`${C}.timeline.${beyond > 0 ? 'noteBeyond' : 'note'}`, {
-      date: formatMonthDay(new Date(dayStart(window.toMs - 1, zone)), zone),
-      count: beyond,
-    }),
-    summary: t(`${C}.timeline.summary`, {
-      count: ahead,
-      days: windowDays(window, now),
-      lanes: lanes.length,
-    }),
-  };
+  const groups = timelineSpans(input.timelineItems ?? input.items, now - spec.leadMs);
+  const reach = reachOf(input);
+  const spanInReach = (span: TimelineSpan) => spanInWindow(span, reach);
+  const later = [...groups.values()].flat().filter((span) => !spanInReach(span)).length;
+  const window = input.days === undefined ? spec : { ...spec, capMs: input.days * DAY_MS };
+  const chart = kindLanes(input, window, {
+    lanes: [...groups].map(([key, spans]) => ({ key, spans: spans.filter(spanInReach) })),
+    label: (kind) => t(KIND_LABEL[kind]),
+    color: (kind) => kind,
+    moreLanes: (count) => t(`${C}.timeline.moreLanes`, { count }),
+    note: (window) =>
+      joinNotes(
+        t(`${C}.timeline.${window.toMs - now > crowdedMs ? 'noteCrowded' : 'note'}`, {
+          date: formatMonthDay(new Date(dayStart(window.toMs - 1, zone)), zone),
+        }),
+        laterNote(t, later)
+      ),
+    summary: ({ ahead, days, lanes }) => t(`${C}.timeline.summary`, { count: ahead, days, lanes }),
+  });
+  return chart ?? agenda(input);
 }
 
 export function comingUpCharts(input: ChartInput): Partial<Record<WidgetSize, ChartModel>> {
   return {
     S: ring(input),
     M: agenda(input),
-    L: timeline(input, { leadMs: 2 * HOUR_MS, minMs: 2 * DAY_MS, maxMs: 7 * DAY_MS }, 7, 7),
-    F: timeline(input, { leadMs: 6 * HOUR_MS, minMs: 7 * DAY_MS, maxMs: 14 * DAY_MS }, 10, 14),
+    L: timeline(input, L_SPEC, 60 * DAY_MS),
+    F: timeline(input, F_SPEC, 120 * DAY_MS),
   };
 }

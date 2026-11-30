@@ -8,7 +8,7 @@ import { ratioBullets } from './chartBuilders';
 import { marketName } from './moneyModels';
 import type { KindView, TableModel } from './types';
 
-const C = 'overview.widgets.chart.stock';
+const C = 'widgetCharts.common.stock';
 const W = 'overview.widgets.stock';
 
 interface StockItemRow extends StockBoardItem {

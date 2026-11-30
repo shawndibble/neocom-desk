@@ -104,7 +104,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         values: series(30, 3.5, 3.82, 0.012),
         low: '3.5B',
         high: '3.8B',
-        rangeLabel: t('overview.widgets.chart.span', { count: 30 }),
+        rangeLabel: t('widgetCharts.common.span', { count: 30 }),
       },
     },
     walletFlow: {
@@ -123,8 +123,8 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         gains: true,
         barLabels: ['+40M', '-18M', '+62M', '+25M', '-30M', '+88M'],
         max: '88M',
-        xStart: t('overview.widgets.chart.weeksAgo', { count: 6 }),
-        xEnd: t('overview.widgets.chart.thisWeek'),
+        xStart: t('widgetCharts.common.weeksAgo', { count: 6 }),
+        xEnd: t('widgetCharts.common.thisWeek'),
       },
     },
     netWorth: {
@@ -161,7 +161,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         ],
         centre: '41.6B',
         centreNote: 'ISK',
-        note: t('overview.widgets.netWorth.chart.donutNote'),
+        note: t('widgetCharts.netWorth.donutNote'),
       },
     },
     orders: {
@@ -180,7 +180,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
           [
             ['Compressed Veldspar', 0.969, '+3.2%', 'warning'],
             ['Tritanium', 0.989, '+1.1%', 'warning'],
-            ['Nocxium', 1, t('overview.widgets.chart.orders.best'), 'accent'],
+            ['Nocxium', 1, t('widgetCharts.common.orders.best'), 'accent'],
           ] as const
         ).map(([label, value, text, color]) => ({
           key: label,
@@ -191,7 +191,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
           color,
           text,
         })),
-        note: t('overview.widgets.chart.orders.bulletNote'),
+        note: t('widgetCharts.common.orders.bulletNote'),
       },
     },
     priceWatch: {
@@ -208,12 +208,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         summary: '',
         rows: (
           [
-            [
-              'PLEX',
-              0.976,
-              t('overview.widgets.chart.priceWatch.hit', { gap: '−2.4%' }),
-              'warning',
-            ],
+            ['PLEX', 0.976, t('widgetCharts.common.priceWatch.hit', { gap: '−2.4%' }), 'warning'],
             ['Nocxium', 1.04, '+4.0%', 'accent'],
             ['Tritanium', 0.8, '−20.0%', 'neutral'],
           ] as const
@@ -226,7 +221,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
           color,
           text,
         })),
-        note: t('overview.widgets.chart.priceWatch.note'),
+        note: t('widgetCharts.common.priceWatch.note'),
       },
     },
     stock: {
@@ -241,7 +236,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
       chart: hbars([
         ['Jita', 0.35, t('overview.gallery.samples.stock.out2')],
         ['Amarr', 0.6, t('overview.gallery.samples.stock.low3')],
-        ['Dodixie', 1, t('overview.widgets.chart.stock.ok')],
+        ['Dodixie', 1, t('widgetCharts.common.stock.ok')],
       ]),
     },
     lp: {
@@ -298,7 +293,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
           ['Gila', 1, ready],
           ['Hurricane', 0.4, '5h 02m'],
         ]);
-        const note = t('overview.widgets.chart.industry.ganttNote');
+        const note = t('widgetCharts.common.industry.ganttNote');
         return {
           kind: 'gantt',
           rows: [
@@ -315,9 +310,9 @@ function buildSamples(t: TFunction): Record<string, Sample> {
           ],
           axis: { from: 0, to: 14, now: 7 },
           labels: {
-            from: t('overview.widgets.chart.industry.ganttAgo', { duration: '7h' }),
-            now: t('overview.widgets.chart.industry.ganttNow'),
-            to: t('overview.widgets.chart.industry.ganttIn', { duration: '7h' }),
+            from: t('widgetCharts.common.industry.ganttAgo', { duration: '7h' }),
+            now: t('widgetCharts.common.industry.ganttNow'),
+            to: t('widgetCharts.common.industry.ganttIn', { duration: '7h' }),
           },
           note,
           summary: note,
@@ -374,7 +369,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
             key: 'a',
             label: 'Tritanium',
             values: series(30, 3.75, 4.06, 0.02),
-            text: t('overview.widgets.chart.marketTrend.tileText', {
+            text: t('widgetCharts.common.marketTrend.tileText', {
               change: '+8.4%',
               low: '3.71',
               high: '4.06',
@@ -385,7 +380,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
             key: 'b',
             label: 'PLEX',
             values: series(30, 4.9, 4.8, 0.01),
-            text: t('overview.widgets.chart.marketTrend.tileText', {
+            text: t('widgetCharts.common.marketTrend.tileText', {
               change: '−2.1%',
               low: '4.78M',
               high: '4.93M',
@@ -396,7 +391,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
             key: 'c',
             label: 'Large Skill Injector',
             values: series(30, 845, 850, 0.008),
-            text: t('overview.widgets.chart.marketTrend.tileText', {
+            text: t('widgetCharts.common.marketTrend.tileText', {
               change: '+0.6%',
               low: '843M',
               high: '861M',
@@ -404,7 +399,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
             color: 'iskPos',
           },
         ],
-        note: t('overview.widgets.chart.marketTrend.tilesNote', { days: 30 }),
+        note: t('widgetCharts.common.marketTrend.tilesNote', { days: 30 }),
       },
     },
     marketTrendPlex: {
@@ -419,7 +414,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
             key: 'a',
             label: 'PLEX',
             values: series(30, 4.75, 4.83, 0.01),
-            text: t('overview.widgets.chart.marketTrend.tileText', {
+            text: t('widgetCharts.common.marketTrend.tileText', {
               change: '+1.7%',
               low: '4.71M',
               high: '4.86M',
@@ -427,7 +422,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
             color: 'iskPos',
           },
         ],
-        note: t('overview.widgets.chart.marketTrend.tilesNote', { days: 30 }),
+        note: t('widgetCharts.common.marketTrend.tilesNote', { days: 30 }),
       },
     },
     marketTrendInjector: {
@@ -442,7 +437,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
             key: 'a',
             label: 'Large Skill Injector',
             values: series(30, 850, 846, 0.008),
-            text: t('overview.widgets.chart.marketTrend.tileText', {
+            text: t('widgetCharts.common.marketTrend.tileText', {
               change: '−0.5%',
               low: '838M',
               high: '857M',
@@ -450,7 +445,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
             color: 'iskNeg',
           },
         ],
-        note: t('overview.widgets.chart.marketTrend.tilesNote', { days: 30 }),
+        note: t('widgetCharts.common.marketTrend.tilesNote', { days: 30 }),
       },
     },
     miningYield: {
@@ -550,9 +545,9 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         kind: 'bars',
         summary: '',
         values: [0, 2, 1, 0, 3, 1, 4, 0, 1, 2, 0, 0],
-        max: t('overview.widgets.chart.kills.max', { count: 4 }),
-        xStart: t('overview.widgets.chart.kills.xStart', { count: 30 }),
-        xEnd: t('overview.widgets.chart.kills.xEnd'),
+        max: t('widgetCharts.common.kills.max', { count: 4 }),
+        xStart: t('widgetCharts.common.kills.xStart', { count: 30 }),
+        xEnd: t('widgetCharts.common.kills.xEnd'),
       },
     },
     omega: {
@@ -566,9 +561,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         bars: [0.4, 0.9, 1.3, 1.1, 1.6, 2.2].map((net, i) => ({
           key: `p${i}`,
           label: t(
-            i === 0
-              ? 'overview.widgets.chart.omega.tickPartial'
-              : 'overview.widgets.chart.omega.tick',
+            i === 0 ? 'widgetCharts.common.omega.tickPartial' : 'widgetCharts.common.omega.tick',
             {
               date: `${i + 1}`,
             }
@@ -579,7 +572,7 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         })),
         lines: [1, 2, 3].map((count) => ({
           value: count * 1e9,
-          label: t('overview.widgets.chart.omega.line', { count }),
+          label: t('widgetCharts.common.omega.line', { count }),
         })),
       },
     },
@@ -639,15 +632,43 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         ['Efa Athanor', t('corp.board.detail.fuel'), '3d 4h'],
         ['Efa Astrahus', t('corp.board.detail.fuel'), '19d'],
       ],
-      chart: {
-        kind: 'bars',
-        summary: '',
-        values: [1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
-        max: '1',
-        xStart: t('corp.standing.strip.today'),
-        xEnd: 'Nov 2',
-        note: t('overview.widgets.corpDeadlines.chartNote', { days: 14 }),
-      },
+      chart: ((): ChartModel => {
+        const hour = 3_600_000;
+        const lane = (
+          key: 'moonExtraction' | 'structureFuel',
+          color: 'moonChunk' | 'structureFuel',
+          marks: [label: string, hours: number][]
+        ) => ({
+          key,
+          label: t(`widgetCharts.corpDeadlines.lane.${key}`),
+          color,
+          rows: 1,
+          marks: marks.map(([label, hours], i) => ({
+            key: `${key}${i}`,
+            label,
+            atMs: hours * hour,
+            row: 0,
+          })),
+        });
+        return {
+          kind: 'timeline',
+          summary: '',
+          axis: { from: -2 * hour, to: 7 * 24 * hour, now: 0 },
+          nowLabel: t('widgetCharts.common.timeline.now'),
+          ticks: [1, 2, 3, 4, 5, 6].map((day) => ({
+            key: `d${day}`,
+            atMs: day * 24 * hour,
+            label: day === 1 ? t('widgetCharts.common.timeline.tomorrow') : `Nov ${day + 1}`,
+          })),
+          bands: [],
+          bandLabel: t('widgetCharts.common.timeline.downtime'),
+          lanes: [
+            lane('moonExtraction', 'moonChunk', [['Efa VI - Moon 4', 11]]),
+            lane('structureFuel', 'structureFuel', [['Efa Athanor', 76]]),
+          ],
+          note: t('widgetCharts.corpDeadlines.timeline.note', { date: 'Nov 7' }),
+        };
+      })(),
     },
     corpStarbases: {
       value: '4',
@@ -765,9 +786,9 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         values: [210, 340, -80, 190, 280, 150, 310],
         gains: true,
         barLabels: ['+210M', '+340M', '-80M', '+190M', '+280M', '+150M', '+310M'],
-        max: t('overview.widgets.chart.max', { value: '340M' }),
-        xStart: t('overview.widgets.chart.daysAgo', { count: 7 }),
-        xEnd: t('overview.widgets.chart.today'),
+        max: t('widgetCharts.common.max', { value: '340M' }),
+        xStart: t('widgetCharts.common.daysAgo', { count: 7 }),
+        xEnd: t('widgetCharts.common.today'),
         note: t('overview.widgets.corpCashFlow.chartNote'),
       },
     },
@@ -803,10 +824,10 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         kind: 'bars',
         summary: '',
         values: [1, 0, 2, 1, 0, 3, 2, 1, 4, 2, 3, 2],
-        max: t('overview.widgets.corpMembers.chart.max', { value: 4 }),
-        xStart: t('overview.widgets.corpMembers.chart.monthsAgo', { count: 11 }),
-        xEnd: t('overview.widgets.corpMembers.chart.thisMonth'),
-        note: t('overview.widgets.corpMembers.chart.note'),
+        max: t('widgetCharts.corpMembers.max', { value: 4 }),
+        xStart: t('widgetCharts.corpMembers.monthsAgo', { count: 11 }),
+        xEnd: t('widgetCharts.corpMembers.thisMonth'),
+        note: t('widgetCharts.corpMembers.note'),
       },
     },
     corpInactive: {

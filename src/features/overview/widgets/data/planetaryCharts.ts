@@ -3,6 +3,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/lib/age';
 import { countdownLead, formatCountdown } from '@/lib/duration';
 import type { ColonyStorageFill } from '@/engine/pi/colonyPins';
 import type { Translate } from '@/lib/translate';
+import { KIND_LABEL } from '@/features/character/calendarKindLabels';
 import type { ColonyProgramSpan } from '../../data/boardData';
 import type {
   BulletChartModel,
@@ -18,7 +19,7 @@ import type { WidgetSize } from '../kinds';
 import { joinNotes, sizeLadder, UNKNOWN } from './builderKit';
 import { entityLanes, type FrameClock } from './timelineFrame';
 
-const C = 'overview.widgets.chart.planetary';
+const C = 'widgetCharts.common.planetary';
 const SOON_MS = 12 * HOUR_MS;
 const MAX_LANE_ROWS = 2;
 const FULL_PANELS = 12;
@@ -69,6 +70,12 @@ function ring({ t, now, colonies }: PlanetaryChartInput): RingChartModel | undef
     color: leftMs < SOON_MS ? 'warning' : 'planetExtraction',
     centre: countdownLead(leftMs / 1000),
     lines: [next.colony.name, t(`${C}.ring.elapsed`)],
+    time: {
+      subject: next.colony.name,
+      kind: t(KIND_LABEL.planetExtraction),
+      atMs: next.program.endMs,
+      startMs: next.program.startMs,
+    },
     summary: t(`${C}.ring.summary`, {
       name: next.colony.name,
       left,

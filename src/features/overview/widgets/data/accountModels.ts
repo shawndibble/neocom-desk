@@ -41,7 +41,7 @@ import {
   sizeLadder,
   type Builder,
 } from './builderKit';
-import { shareText } from './cellKit';
+import { shareText } from '@/lib/share';
 import { hbarsFromRows, walletArea } from './chartBuilders';
 import { walletFlow } from './kindModels';
 import {
@@ -56,7 +56,14 @@ import {
 import { journalRefTypeBreakdown } from '@/features/character/walletJournalFilter';
 import type { WalletJournalEntry } from '@/esi/endpoints';
 import { dailyBalanceSeries } from './chartSeries';
-import { contractsTable, mailTable } from './characterTables';
+import {
+  contractName,
+  contractStatus,
+  contractTone,
+  contractsTable,
+  mailTable,
+} from './characterTables';
+import { contractsCharts } from './contractsCharts';
 import {
   balanceChange,
   journalTable,
@@ -389,7 +396,7 @@ const orders: Builder = (feeds, { t, now, activeCharacterId, scopeAll }) => {
   };
 };
 
-const contracts: Builder = (feeds, { t, now }) => {
+const contracts: Builder = (feeds, { t, now, zone }) => {
   const feed = feeds.contracts;
   const data = feed?.data ?? null;
   const to = CONTRACTS_HREF;
@@ -460,6 +467,7 @@ const contracts: Builder = (feeds, { t, now }) => {
         secondary: noClockSecondary(),
         tone,
       };
+  const table = contractsTable(t, summary.rows, data.routes, now);
   return {
     ...blank(
       to,
@@ -468,7 +476,22 @@ const contracts: Builder = (feeds, { t, now }) => {
     fetchedAt: data.fetchedAt,
     number,
     rows: list,
-    table: contractsTable(t, summary.rows, data.routes, now),
+    table,
+    belowTables: { F: besideTable(table, { omit: ['expires', 'status'] }) },
+    charts: contractsCharts({
+      t,
+      now,
+      zone,
+      rows: summary.rows.map((row) => ({
+        key: String(row.contractId),
+        name: contractName(t, row, data.routes),
+        status: contractStatus(t, row),
+        atMs: row.atMs,
+        ...(row.startMs === undefined ? {} : { startMs: row.startMs }),
+        overdue: row.overdue,
+        tone: contractTone(row, now),
+      })),
+    }),
     deadlines:
       soonest && note !== null
         ? [

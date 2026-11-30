@@ -56,11 +56,22 @@ describe('loadJumpTimersWidget', () => {
       cached({ jump_clones: [], last_clone_jump_date: new Date(NOW - 2 * HOUR_MS).toISOString() })
     );
     mocks.fatigue.mockResolvedValue(
-      cached({ jump_fatigue_expire_date: new Date(NOW + 5 * HOUR_MS).toISOString() })
+      cached({
+        jump_fatigue_expire_date: new Date(NOW + 5 * HOUR_MS).toISOString(),
+        last_update_date: new Date(NOW - HOUR_MS).toISOString(),
+      })
     );
     const data = await loadJumpTimersWidget(7);
-    expect(data.clone).toEqual({ state: 'read', endsAt: NOW + 18 * HOUR_MS });
-    expect(data.fatigue).toEqual({ state: 'read', endsAt: NOW + 5 * HOUR_MS });
+    expect(data.clone).toEqual({
+      state: 'read',
+      endsAt: NOW + 18 * HOUR_MS,
+      startsAt: NOW - 2 * HOUR_MS,
+    });
+    expect(data.fatigue).toEqual({
+      state: 'read',
+      endsAt: NOW + 5 * HOUR_MS,
+      startsAt: NOW - HOUR_MS,
+    });
   });
 
   it('reads a pilot with no jump history as nothing running', async () => {

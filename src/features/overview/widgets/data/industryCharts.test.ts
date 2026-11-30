@@ -57,7 +57,7 @@ describe('industryJobCharts', () => {
       ['running', 3],
       ['free', 6],
     ]);
-    expect(small.note).toContain('overview.widgets.industry.chart.slots.ready{"count":1}');
+    expect(small.note).toContain('widgetCharts.industry.slots.ready{"count":1}');
   });
 
   it('has no Small slot bar when the slot skills are unknown', () => {
@@ -67,13 +67,13 @@ describe('industryJobCharts', () => {
   it('draws the progress bars at Medium, saying when the Table holds more', () => {
     expect(charts().M).toMatchObject({
       kind: 'hbars',
-      note: 'overview.widgets.industry.chart.bars.note',
+      note: 'widgetCharts.industry.bars.note',
     });
     const cut = charts({ bars: bars(8) }).M;
     if (cut?.kind !== 'hbars') throw new Error('hbars');
     expect(cut.rows).toHaveLength(6);
     expect(cut.note).toBe(
-      'overview.widgets.industry.chart.bars.note overview.widgets.industry.chart.bars.moreInTable{"shown":6,"count":8}'
+      'widgetCharts.industry.bars.note widgetCharts.industry.bars.moreInTable{"shown":6,"count":8}'
     );
   });
 
@@ -85,11 +85,11 @@ describe('industryJobCharts', () => {
       ['science', 's2', 1],
       ['reaction', 's3', 0],
     ]);
-    expect(large.lanes[2]!.detail).toBe('overview.widgets.industry.chart.lanes.free{"count":1}');
+    expect(large.lanes[2]!.detail).toBe('widgetCharts.industry.lanes.free{"count":1}');
     const marks = large.lanes[0]!.marks;
     expect(marks.find((mark) => mark.key === '4')!.startMs).toBeUndefined();
     expect(marks.find((mark) => mark.key === '2')!.startMs).toBe(NOW - 2 * HOUR_MS);
-    expect(large.summary).toContain('overview.widgets.industry.chart.pool.free{"count":6}');
+    expect(large.summary).toContain('widgetCharts.industry.pool.free{"count":6}');
   });
 
   it('splits Full into a lane per activity, coloured by its slot pool', () => {

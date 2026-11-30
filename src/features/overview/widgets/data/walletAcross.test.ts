@@ -181,8 +181,8 @@ describe('Wallet across every Character', () => {
       'share',
     ]);
     expect(large?.rows.map((r) => [r.key, r.cells[0]])).toEqual([
-      ['bounties', 'overview.widgets.wallet.chart.group.bounties'],
-      ['fees', 'overview.widgets.wallet.chart.group.fees'],
+      ['bounties', 'widgetCharts.wallet.group.bounties'],
+      ['fees', 'widgetCharts.wallet.group.fees'],
     ]);
     const waterfall = view.charts?.L;
     if (waterfall?.kind !== 'waterfall') throw new Error('waterfall');

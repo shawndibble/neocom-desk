@@ -11,6 +11,7 @@ import { visibleColumns } from './tableModel';
 import { allKindIds, ensureBuilders } from './data/models';
 import * as bulletStories from './BulletWidgets.stories';
 import * as comingUpStories from './ComingUpWidget.stories';
+import * as corpClocksStories from './CorpClocksWidgets.stories';
 import * as corpMoneyStories from './CorpMoneyWidgets.stories';
 import * as corpOpsStories from './CorpOpsWidgets.stories';
 import * as industryStories from './IndustryWidget.stories';
@@ -20,6 +21,7 @@ import * as moneyStories from './MoneyWidgets.stories';
 import * as planetaryStories from './PlanetaryWidget.stories';
 import * as routeSafetyStories from './RouteSafetyWidget.stories';
 import * as structureStories from './StructuresWidget.stories';
+import * as timerStories from './TimerWidgets.stories';
 import * as trainingStories from './TrainingWidget.stories';
 
 const seen = vi.hoisted(() => [] as { view: KindView; size: WidgetSize; layout: ChartLayout }[]);
@@ -91,6 +93,7 @@ const MODULES: Record<string, Parameters<typeof composeStories>[0]> = {
   Money: moneyStories,
   Market: marketStories,
   CorpMoney: corpMoneyStories,
+  CorpClocks: corpClocksStories,
   Bullets: bulletStories,
   Structures: structureStories,
   CorpOps: corpOpsStories,
@@ -100,6 +103,7 @@ const MODULES: Record<string, Parameters<typeof composeStories>[0]> = {
   ComingUp: comingUpStories,
   Training: trainingStories,
   RouteSafety: routeSafetyStories,
+  Timers: timerStories,
 };
 
 const STORIES: (readonly [string, ComponentType])[] = Object.entries(MODULES).flatMap(

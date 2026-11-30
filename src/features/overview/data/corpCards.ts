@@ -1,8 +1,13 @@
 import { worstSeverity, type DeadlineSeverity } from '@/engine/character/severity';
-import { DAY_MS, HOUR_MS } from '@/lib/age';
-import { buildCorpBoard, type BoardStarbaseSource, type CorpBoardItem } from '@/engine/corp/board';
-import type { BoardClockSource } from '@/engine/character/board';
-import type { MoonChunksBoardData, StructuresBoardData, StructuresView } from './boardData';
+import { HOUR_MS } from '@/lib/age';
+import {
+  buildCorpBoard,
+  type BoardExtractionSource,
+  type BoardStarbaseSource,
+  type CorpBoardItem,
+} from '@/engine/corp/board';
+import { beltMinable, beltWindow } from '@/engine/corpTaxBook/extraction';
+import type { StructuresBoardData, StructuresView } from './boardData';
 
 export const CORP_CACHE_WINDOW_MS = HOUR_MS;
 
@@ -77,28 +82,24 @@ export function structuresDeadline(
   };
 }
 
-export function moonChunkSeverity(chunk: BoardClockSource, nowMs: number): DeadlineSeverity {
-  if (chunk.detail === 'decay') return 'warning';
-  return chunk.deadlineMs - nowMs <= DAY_MS ? 'watch' : 'clear';
+export interface MoonBelts {
+  minable: number;
+  next: BoardExtractionSource | null;
+  extracting: number;
 }
 
-export function moonChunksSeverity(
-  data: MoonChunksBoardData | null,
-  nowMs: number
-): DeadlineSeverity | null {
-  if (data === null || data.chunks === null) return null;
-  return worstSeverity(data.chunks.map((chunk) => moonChunkSeverity(chunk, nowMs)));
-}
-
-export function moonChunksDeadline(
-  chunks: readonly BoardClockSource[],
-  nowMs: number
-): BoardClockSource | null {
-  return chunks
-    .filter((chunk) => chunk.deadlineMs > nowMs)
-    .reduce<BoardClockSource | null>(
-      (soonest, chunk) =>
-        soonest === null || chunk.deadlineMs < soonest.deadlineMs ? chunk : soonest,
-      null
-    );
+export function moonBelts(sources: readonly BoardExtractionSource[], nowMs: number): MoonBelts {
+  let minable = 0;
+  const extracting: BoardExtractionSource[] = [];
+  for (const source of sources) {
+    const belt = beltWindow(source, nowMs);
+    if (beltMinable(belt)) minable += 1;
+    else if (belt.state === 'extracting') extracting.push(source);
+  }
+  const next = extracting.reduce<BoardExtractionSource | null>(
+    (soonest, source) =>
+      soonest === null || source.chunkArrivalMs < soonest.chunkArrivalMs ? source : soonest,
+    null
+  );
+  return { minable, next, extracting: extracting.length };
 }

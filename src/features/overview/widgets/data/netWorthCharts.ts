@@ -7,8 +7,7 @@ import { joinNotes } from './builderKit';
 import { placeTable, placeTreemap, rankPlaces, type PlaceValue } from './placeCharts';
 import type { TableModel } from './types';
 
-const C = 'overview.widgets.chart';
-const N = 'overview.widgets.netWorth';
+const C = 'widgetCharts.common';
 
 function wholePercents(values: readonly number[]): number[] {
   const sum = values.reduce((acc, value) => acc + Math.max(0, value), 0);
@@ -36,15 +35,25 @@ export function layerDonut(
     kind: 'donut',
     parts: parts.flatMap((part, i) =>
       percents[i]! > 0
-        ? [{ key: part.key, label: part.label, value: percents[i]!, color: part.color }]
+        ? [
+            {
+              key: part.key,
+              label: part.label,
+              value: percents[i]!,
+              text: part.text,
+              color: part.color,
+            },
+          ]
         : []
     ),
     centre: formatIskCompact(total),
     centreNote: t('overview.isk'),
     note: joinNotes(
-      t(`${N}.chart.donutNote`),
+      t('widgetCharts.netWorth.donutNote'),
       underOne.length > 0 &&
-        t(`${N}.chart.underOne`, { layers: underOne.map((part) => part.label).join(', ') })
+        t('widgetCharts.netWorth.underOne', {
+          layers: underOne.map((part) => part.label).join(', '),
+        })
     ),
     summary,
   };
@@ -65,7 +74,9 @@ function stationValues(
 function locationsAsOf(t: Translate, characters: readonly NetWorthCharacter[]): string | null {
   const times = characters.flatMap((c) => (c.locationsAt === undefined ? [] : [c.locationsAt]));
   if (times.length === 0) return null;
-  return t(`${N}.chart.locationsAsOf`, { time: formatTimestamp(new Date(Math.min(...times))) });
+  return t('widgetCharts.netWorth.locationsAsOf', {
+    time: formatTimestamp(new Date(Math.min(...times))),
+  });
 }
 
 export interface AssetsByStation {

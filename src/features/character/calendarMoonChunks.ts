@@ -14,6 +14,7 @@ export interface MoonChunkRead {
   result: StatusResult<unknown[]>;
   sources: BoardClockSource[] | undefined;
   extractions?: BoardExtractionSource[];
+  names?: ReadonlyMap<number, string>;
   failed?: boolean;
 }
 
@@ -47,5 +48,6 @@ export async function loadMoonChunks(characterId: number, nowMs: number): Promis
     result: extractions,
     sources: toMoonChunkSources(board, nowMs),
     extractions: board,
+    names,
   };
 }

@@ -69,7 +69,7 @@ describe('stockCharts', () => {
     ]);
     expect(m.rows[0]!.color).toBe('warning');
     expect(m.rows[5]!.color).toBe('neutral');
-    expect(m.note).toContain('overview.widgets.chart.stock.bullet.more{"shown":6,"count":8}');
+    expect(m.note).toContain('widgetCharts.common.stock.bullet.more{"shown":6,"count":8}');
     expect(bulletAt(charts, 'L')).toBe(m);
   });
 

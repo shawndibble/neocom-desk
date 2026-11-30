@@ -4,13 +4,39 @@ import type { DeadlineSeverity } from '@/engine/character/severity';
 import type { PlacedSpan, TimeWindow } from '@/engine/timeline';
 
 export type ChartColor =
-  'accent' | 'neutral' | 'warning' | 'iskPos' | 'iskNeg' | 's1' | 's2' | 's3' | 's4' | 's5';
+  | 'accent'
+  | 'neutral'
+  | 'warning'
+  | 'success'
+  | 'iskPos'
+  | 'iskNeg'
+  | 's1'
+  | 's2'
+  | 's3'
+  | 's4'
+  | 's5';
 
 export type ChartTone = ChartColor | CharacterBoardItemKind;
 
+export interface ChartTipRow {
+  label?: string;
+  value: string;
+  tone?: 'good' | 'bad';
+  sub?: string;
+}
+
+export interface ChartTipWhen {
+  atMs: number;
+  fromMs?: number;
+}
+
 export interface ChartTip {
   title: string;
-  rows: { label: string; value: string; tone?: 'good' | 'bad' }[];
+  caption?: string;
+  swatch?: string;
+  when?: ChartTipWhen;
+  rows: ChartTipRow[];
+  footer?: string;
 }
 
 interface ChartBase {
@@ -91,6 +117,7 @@ export interface DonutPart {
   key: string;
   label: string;
   value: number;
+  text?: string;
   color: ChartTone;
 }
 
@@ -197,12 +224,20 @@ export interface LinesChartModel extends ChartBase {
   tips?: ChartTip[];
 }
 
+export interface RingTime {
+  subject: string;
+  kind: string;
+  atMs: number;
+  startMs?: number;
+}
+
 export interface RingChartModel extends ChartBase {
   kind: 'ring';
   fraction: number;
   color: ChartTone;
   centre: string;
   lines: string[];
+  time?: RingTime;
 }
 
 export interface AgendaRow {
@@ -211,6 +246,8 @@ export interface AgendaRow {
   when: string;
   clock: CharacterBoardItemKind;
   tone: DeadlineSeverity;
+  atMs?: number;
+  startMs?: number;
 }
 
 export interface AgendaChartModel extends ChartBase {
@@ -218,10 +255,14 @@ export interface AgendaChartModel extends ChartBase {
   days: { key: string; label: string; rows: AgendaRow[] }[];
 }
 
+export interface TimelineMark extends PlacedSpan {
+  color?: ChartTone;
+}
+
 export interface TimelineTrackModel {
   key: string;
   color: ChartTone;
-  marks: PlacedSpan[];
+  marks: TimelineMark[];
   rows: number;
   detail?: string;
   more?: string;

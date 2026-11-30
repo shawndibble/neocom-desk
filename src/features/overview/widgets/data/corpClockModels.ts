@@ -1,20 +1,13 @@
 import { worstSeverity, type DeadlineSeverity } from '@/engine/character/severity';
 import { mergeByCorporation } from '@/engine/corp/acrossCorps';
 import { mergeCorpBoards, type CorpBoardItem } from '@/engine/corp/board';
-import {
-  DEADLINE_STRIP_DAYS,
-  DUE_SOON_WINDOW_MS,
-  deadlinesByDay,
-  dueSoon,
-} from '@/engine/corp/deadlines';
-import type { DayZone } from '@/engine/localDay';
+import { DUE_SOON_WINDOW_MS, dueSoon } from '@/engine/corp/deadlines';
 import type { CorporationIndustryJob } from '@/esi/endpoints';
 import { structureStateLabel } from '@/features/corp/boardSources';
 import { activityI18nKey, isCompletingSoon } from '@/features/industry/jobs';
 import { formatCountdown, formatDuration } from '@/lib/duration';
-import { formatDateOnly } from '@/lib/timestamp';
+import { eveCalendarTime } from '@/lib/eveTime';
 import { CORP_CACHE_WINDOW_MS } from '../../data/corpCards';
-import type { BarsChartModel } from '../charts/types';
 import {
   blank,
   corpUnreadable,
@@ -33,6 +26,7 @@ import { corpReads, flagPartlyFailed, oldestRead } from './corpAcrossKit';
 import { elapsedShare, jobBars } from './industryModels';
 import { industryJobCharts, jobStateStack, ownerLanes, type JobOwner } from './industryCharts';
 import { besideTable } from '../tableModel';
+import { corpDeadlineCharts } from './corpDeadlineCharts';
 import { shortStructureName } from '@/features/corp/structures/structureRows';
 import type {
   BuildContext,
@@ -85,45 +79,6 @@ function whenOf(item: CorpBoardItem, t: Translate): string {
   return formatCountdown(remainingMs / 1000);
 }
 
-function dayChart(
-  t: Translate,
-  items: readonly CorpBoardItem[],
-  now: number,
-  zone: DayZone
-): BarsChartModel | undefined {
-  const days = deadlinesByDay(items, now, DEADLINE_STRIP_DAYS, zone);
-  const total = days.reduce((sum, day) => sum + day.count, 0);
-  if (total === 0) return undefined;
-  const labelOf = (startMs: number, index: number) =>
-    index === 0 ? t('corp.standing.strip.today') : formatDateOnly(new Date(startMs), zone);
-  const severityOf = (severity: DeadlineSeverity | null) =>
-    t(`corp.board.severity.${severity ?? 'clear'}`);
-  const detail = days
-    .map((day, index) => ({ day, index }))
-    .filter(({ day }) => day.count > 0)
-    .map(({ day, index }) =>
-      t('corp.standing.strip.describeDay', {
-        day: labelOf(day.startMs, index),
-        count: day.count,
-        severity: severityOf(day.severity),
-      })
-    )
-    .join('; ');
-  return {
-    kind: 'bars',
-    values: days.map((day) => day.count),
-    max: String(Math.max(...days.map((day) => day.count))),
-    xStart: t('corp.standing.strip.today'),
-    xEnd: formatDateOnly(new Date(days[days.length - 1]!.startMs), zone),
-    tips: days.map((day, index) => ({
-      title: labelOf(day.startMs, index),
-      rows: [{ label: severityOf(day.severity), value: String(day.count) }],
-    })),
-    note: t('overview.widgets.corpDeadlines.chartNote', { days: days.length }),
-    summary: t('corp.standing.strip.describe', { days: days.length, detail }),
-  };
-}
-
 interface DeadlinesRead {
   loading: boolean;
   error: boolean;
@@ -161,7 +116,7 @@ function deadlinesView(
       }
     : undefined;
 
-  const table: TableModel = {
+  const below: TableModel = {
     fitWidth: true,
     columns: [
       {
@@ -181,6 +136,12 @@ function deadlinesView(
         grow: true,
       },
       {
+        key: 'eve',
+        label: t('overview.widgets.corpDeadlines.col.eve'),
+        align: 'end',
+        priority: 2,
+      },
+      {
         key: 'when',
         label: t('overview.widgets.corpDeadlines.col.when'),
         align: 'end',
@@ -195,11 +156,18 @@ function deadlinesView(
           subjectOf(item),
           ...(labels ? [corp ? corpCell(corp) : UNKNOWN] : []),
           whatOf(item, t),
+          item.deadlineMs === null ? UNKNOWN : eveCalendarTime(item.deadlineMs),
           whenOf(item, t),
         ],
         tone: item.severity,
       };
     }),
+  };
+  const table = besideTable(below, { omit: ['eve'] });
+
+  const labelOf = (item: CorpBoardItem) => {
+    const corp = corpOf(item);
+    return corp ? `${corp.ticker} · ${subjectOf(item)}` : subjectOf(item);
   };
 
   return {
@@ -241,12 +209,20 @@ function deadlinesView(
       };
     }),
     table,
-    besideTables: { L: table, F: table },
+    belowTables: { L: below, F: below },
     summary: t('overview.widgets.corpDeadlines.summary', {
       count: due.total,
       overdue: due.overdue,
     }),
-    chart: dayChart(t, items, now, zone),
+    charts: corpDeadlineCharts({
+      t,
+      now,
+      zone,
+      items: timed,
+      labelOf,
+      whatOf: (item) => whatOf(item, t),
+      whenOf: (item) => whenOf(item, t),
+    }),
   };
 }
 
@@ -400,7 +376,7 @@ function jobsAcross(feeds: Feeds, ctx: BuildContext): KindView {
 export const corpJobs: Builder = (feeds, ctx) =>
   ctx.scopeAll ? jobsAcross(feeds, ctx) : jobsOne(feeds.corpJobs, ctx);
 
-const J = 'overview.widgets.corpJobs.chart';
+const J = 'widgetCharts.corpJobs';
 
 function installers(facts: readonly JobFacts[], t: Translate): JobOwner[] {
   const byKey = new Map<string, JobFacts[]>();

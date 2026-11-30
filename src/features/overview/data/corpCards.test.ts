@@ -1,11 +1,12 @@
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { describe, expect, it } from 'vitest';
-import { buildCorpBoard, type BoardStructureSource } from '@/engine/corp/board';
-import type { BoardClockSource } from '@/engine/character/board';
 import {
-  moonChunkSeverity,
-  moonChunksDeadline,
-  moonChunksSeverity,
+  buildCorpBoard,
+  type BoardExtractionSource,
+  type BoardStructureSource,
+} from '@/engine/corp/board';
+import {
+  moonBelts,
   structureCounts,
   structuresDeadline,
   structuresSeverity,
@@ -132,43 +133,37 @@ describe('structuresView', () => {
   });
 });
 
-describe('moon chunks', () => {
-  const chunk = (hours: number, detail: 'arrival' | 'decay', id = '1'): BoardClockSource => ({
-    id,
+describe('moon belts', () => {
+  const belt = (arrivalHours: number, structureId = 1): BoardExtractionSource => ({
+    structureId,
     subject: 'Refinery',
-    detail,
-    deadlineMs: NOW + hours * HOUR_MS,
+    chunkArrivalMs: NOW + arrivalHours * HOUR_MS,
+    naturalDecayMs: NOW + (arrivalHours + 3) * HOUR_MS,
   });
-  const moon = (chunks: BoardClockSource[] | null) => ({
-    chunks,
+  const moon = (extractions: BoardExtractionSource[] | undefined, readable = true) => ({
+    chunks: readable ? [] : null,
+    ...(extractions ? { extractions } : {}),
     needsReauth: false,
     fetchedAt: null,
     loadedAt: NOW,
   });
 
-  it('rates a landed chunk warning, one arriving within a day watch, the rest clear', () => {
-    expect(moonChunkSeverity(chunk(2, 'decay'), NOW)).toBe('warning');
-    expect(moonChunkSeverity(chunk(10, 'arrival'), NOW)).toBe('watch');
-    expect(moonChunkSeverity(chunk(60, 'arrival'), NOW)).toBe('clear');
+  it('counts Ready and fractured belts as minable and finds the next chunk still extracting', () => {
+    const belts = moonBelts([belt(-1), belt(-10, 2), belt(40, 3), belt(20, 4), belt(-100, 5)], NOW);
+    expect(belts.minable).toBe(2);
+    expect(belts.extracting).toBe(2);
+    expect(belts.next?.structureId).toBe(4);
   });
 
-  it('summarises ready chunks first, then the next arrival', () => {
-    expect(moonChunksSummary(t, moon([chunk(2, 'decay'), chunk(40, 'arrival', '2')]), NOW)).toBe(
-      'overview.board.moonChunksReady(count=1)'
+  it('summarises minable belts first, then the next arrival', () => {
+    expect(moonChunksSummary(t, moon([belt(-10), belt(40, 2)]), NOW)).toBe(
+      'overview.board.moonBeltsMinable(count=1)'
     );
-    expect(moonChunksSummary(t, moon([chunk(40, 'arrival')]), NOW)).toBe(
+    expect(moonChunksSummary(t, moon([belt(40)]), NOW)).toBe(
       'overview.board.moonChunksNext(when=1d 16h)'
     );
-    expect(moonChunksSummary(t, moon([]), NOW)).toBe('overview.board.moonChunksNone');
-    expect(moonChunksSeverity(moon([chunk(2, 'decay')]), NOW)).toBe('warning');
-    expect(moonChunksSeverity(null, NOW)).toBeNull();
-  });
-
-  it('offers the soonest chunk clock still ahead as a deadline', () => {
-    expect(
-      moonChunksDeadline([chunk(40, 'arrival', '1'), chunk(3, 'decay', '2')], NOW)
-    ).toMatchObject({ id: '2' });
-    expect(moonChunksDeadline([], NOW)).toBeNull();
+    expect(moonChunksSummary(t, moon(undefined), NOW)).toBe('overview.board.moonChunksNone');
+    expect(moonChunksSummary(t, moon(undefined, false), NOW)).toBe('overview.board.corpUnreadable');
   });
 });
 

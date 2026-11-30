@@ -10,7 +10,8 @@ vi.mock('@/features/corp/corpReadAccess', async (importOriginal) => ({
   loadAccountCorpAccess: async () => accounts,
 }));
 vi.mock('@/features/overview/data/corpBoard', () => ({
-  startFeederChunks: async () => feederChunks,
+  startFeederChunks: async () => ({ reads: feederChunks, own: (_: number, read: unknown) => read }),
+  NO_FEEDER_CHUNKS: { reads: () => new Map(), own: (_: number, read: unknown) => read },
   loadMoonChunksBoardData,
   loadStructuresBoardData: vi.fn(),
 }));

@@ -40,6 +40,7 @@ export const LAZY_SECTIONS: readonly string[] = [
   'srp',
   'srpMember',
   'vetting',
+  'widgetCharts',
 ];
 
 export const STARTUP_ROOTS: readonly string[] = [

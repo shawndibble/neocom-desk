@@ -18,7 +18,16 @@ import { formatCountdown } from '@/lib/duration';
 import { formatNumber } from '@/lib/numberLocale';
 import { blank, count, statusOf, UNKNOWN, type Builder } from './builderKit';
 import type { BoardDeadline } from '../nextDeadline';
-import type { DetailTone, NumberModel, RowDetailModel, TableCell, TableColumn } from './types';
+import type {
+  DetailTone,
+  NumberModel,
+  RowDetailModel,
+  TableCell,
+  TableColumn,
+  TableModel,
+} from './types';
+import { besideTable } from '../tableModel';
+import { mercenaryDenCharts, type DenChartRow, type DenClock } from './mercenaryDenCharts';
 import type { Translate } from '@/lib/translate';
 
 const k = (key: string) => `overview.widgets.mercenaryDens.${key}`;
@@ -126,10 +135,7 @@ function detailOf(
 ): RowDetailModel {
   const state = denStateAt(row, now);
   const systemName = row.systemId === null ? undefined : data.systemNames.get(row.systemId);
-  const owner =
-    row.skyhookOwnerId === null
-      ? UNKNOWN
-      : (data.ownerNames.get(row.skyhookOwnerId) ?? `#${row.skyhookOwnerId}`);
+  const owner = ownerOf(data, row);
   const meter = (key: 'development' | 'anarchy', level: number | null, amount: number | null) => ({
     label: t(k(`col.${key}`)),
     badge: level === null ? UNKNOWN : t(k(`level`), { level }),
@@ -207,7 +213,52 @@ function detailOf(
   };
 }
 
-export const mercenaryDens: Builder = (feeds, { t, now, activeCharacterId, scopeAll }) => {
+function ownerOf(data: MercenaryDensWidgetData, row: MercenaryDenRow): string {
+  return row.skyhookOwnerId === null
+    ? UNKNOWN
+    : (data.ownerNames.get(row.skyhookOwnerId) ?? `#${row.skyhookOwnerId}`);
+}
+
+function chartRow(
+  t: Translate,
+  row: MercenaryDenRow,
+  now: number,
+  showCharacter: boolean
+): DenChartRow {
+  const state = denStateAt(row, now);
+  const stateText =
+    state === 'unknown' ? t(k(`detail.stateUnknown`)) : t(k(`detail.state.${state}`));
+  const reinforced: DenClock[] =
+    state === 'reinforced' && row.reinforcedUntilMs !== null
+      ? [
+          {
+            key: `${row.key}:reinforced`,
+            event: t(`widgetCharts.mercenaryDens.event.reinforced`),
+            atMs: row.reinforcedUntilMs,
+            severity: 'critical',
+          },
+        ]
+      : [];
+  const operations: DenClock[] = row.operationsRead
+    ? openOperations(row.operations, now).map((op, i) => ({
+        key: `${row.key}:op${i}`,
+        event: t(
+          `widgetCharts.mercenaryDens.event.${op.state === 'available' ? 'available' : 'started'}`
+        ),
+        atMs: op.expiresMs,
+        severity:
+          op.state === 'available' && op.expiresMs - now < OPERATION_SOON_MS ? 'warning' : 'watch',
+      }))
+    : [];
+  return {
+    key: row.key,
+    planet: planetOf(t, row),
+    detail: showCharacter ? `${stateText} · ${row.characterName}` : stateText,
+    clocks: [...reinforced, ...operations],
+  };
+}
+
+export const mercenaryDens: Builder = (feeds, { t, now, zone, activeCharacterId, scopeAll }) => {
   const feed = feeds.mercenaryDens;
   const data = feed?.data ?? null;
   if (!data) return blank(null, statusOf(feed));
@@ -284,10 +335,14 @@ export const mercenaryDens: Builder = (feeds, { t, now, activeCharacterId, scope
       minWidth: 96,
     },
     { key: 'jumps', label: t(k(`col.jumps`)), align: 'end', priority: 5, minWidth: 64 },
+    { key: 'system', label: t(k(`col.system`)), priority: 6, minWidth: 96 },
+    { key: 'owner', label: t(k(`col.owner`)), priority: 7, minWidth: 116 },
   ];
   if (showCharacter) {
-    columns.push({ key: 'character', label: t(k(`col.character`)), priority: 6, minWidth: 116 });
+    columns.push({ key: 'character', label: t(k(`col.character`)), priority: 8, minWidth: 116 });
   }
+  const systemText = (row: MercenaryDenRow): string =>
+    (row.systemId === null ? undefined : data.systemNames.get(row.systemId)) ?? UNKNOWN;
 
   const jumpsText = (row: MercenaryDenRow): string => {
     const jumps = row.systemId === null ? undefined : data.jumps.get(row.systemId);
@@ -296,6 +351,30 @@ export const mercenaryDens: Builder = (feeds, { t, now, activeCharacterId, scope
 
   const reinforced = rows.filter((row) => denStateAt(row, now) === 'reinforced').length;
   const unread = everyone ? data.failed.length : 0;
+  const table: TableModel = {
+    fitWidth: true,
+    columns,
+    rows: views.map(({ row, severity, state }) => {
+      const cells: TableCell[] = [
+        planetOf(t, row),
+        state,
+        operationsCell(t, row, now),
+        anarchyCell(t, row),
+        row.infomorphs === null ? UNKNOWN : formatNumber(row.infomorphs),
+        jumpsText(row),
+        systemText(row),
+        ownerOf(data, row),
+      ];
+      if (showCharacter) cells.push(row.characterName);
+      return {
+        key: row.key,
+        cells,
+        tone: severity,
+        detail: detailOf(t, data, row, now),
+      };
+    }),
+    footer: unread > 0 ? t(k(`unread`), { count: unread }) : undefined,
+  };
   return {
     ...blank(null, status),
     fetchedAt: data.fetchedAt,
@@ -306,28 +385,14 @@ export const mercenaryDens: Builder = (feeds, { t, now, activeCharacterId, scope
       value: typeof state === 'string' ? state : state.text,
       tone: severity,
     })),
-    table: {
-      fitWidth: true,
-      columns,
-      rows: views.map(({ row, severity, state }) => {
-        const cells: TableCell[] = [
-          planetOf(t, row),
-          state,
-          operationsCell(t, row, now),
-          anarchyCell(t, row),
-          row.infomorphs === null ? UNKNOWN : formatNumber(row.infomorphs),
-          jumpsText(row),
-        ];
-        if (showCharacter) cells.push(row.characterName);
-        return {
-          key: row.key,
-          cells,
-          tone: severity,
-          detail: detailOf(t, data, row, now),
-        };
-      }),
-      footer: unread > 0 ? t(k(`unread`), { count: unread }) : undefined,
-    },
+    table,
+    belowTables: { F: besideTable(table, { omit: ['state', 'operations'] }) },
+    charts: mercenaryDenCharts({
+      t,
+      now,
+      zone,
+      dens: rows.map((row) => chartRow(t, row, now, showCharacter)),
+    }),
     deadlines: views.flatMap(({ row, severity }) => deadlinesOf(t, row, severity, now)),
     summary: t(k(`summary`), { count: rows.length, reinforced }),
   };

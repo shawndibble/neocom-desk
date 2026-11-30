@@ -11,7 +11,7 @@ import type { RowDetailModel, TableCell, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 
 const D = 'overview.widgets.data';
-const C = 'overview.widgets.chart';
+const C = 'widgetCharts.common';
 const W = 'overview.widgets';
 
 const KILLS_PATH = '/travel/pilot';

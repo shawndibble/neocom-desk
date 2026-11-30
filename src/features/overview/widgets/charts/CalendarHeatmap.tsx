@@ -9,7 +9,9 @@ import {
   CALENDAR_ROWS,
   scaleFor,
 } from './calendarGeometry';
+import { useMarkTip } from './useMarkTip';
 import { CHART_COLOR, toneColor } from './palette';
+import { calendarTip } from './tipContent';
 import type { CalendarHeatmapChartModel } from './types';
 
 const STEP_OPACITY = [1, 0.3, 0.5, 0.75, 1];
@@ -46,6 +48,7 @@ export function CalendarHeatmap({ model }: { model: CalendarHeatmapChartModel })
     model.days.map((day) => day.value),
     diverging
   );
+  const { bind, tip } = useMarkTip();
   const tone = model.scale.kind === 'single' ? toneColor(model.scale.color) : CHART_COLOR.neutral;
   const fill = (value: number) => {
     if (!diverging) return tone;
@@ -86,9 +89,11 @@ export function CalendarHeatmap({ model }: { model: CalendarHeatmapChartModel })
           }
           const step = calendarStep(cell.value, scaleFor(cell.value, scale));
           const loss = diverging && cell.value < 0;
+          const value = cell.value;
           return (
             <i
               key={cell.key}
+              {...bind(cell.key, ({ t }) => calendarTip({ ...cell, value }, model.scale, t))}
               data-step={step}
               data-sign={loss ? 'neg' : undefined}
               className={
@@ -126,6 +131,7 @@ export function CalendarHeatmap({ model }: { model: CalendarHeatmapChartModel })
           </>
         )}
       </span>
+      {tip}
     </div>
   );
 }

@@ -135,11 +135,13 @@ describe('kind declarations', () => {
   });
 });
 
+const otherRanges = (k: WidgetKindDef) => k.ranges.filter((range) => range !== k.defaultRange);
+
 type Variant = ViewRequest | ((kind: WidgetKindDef) => ViewRequest);
 const ALT: Record<keyof typeof VIEW_SETTINGS, Variant[]> = {
   range: [
-    { kind: '', scopeAll: false, range: 7 },
-    { kind: '', scopeAll: false, range: 90 },
+    (k) => ({ kind: '', scopeAll: false, range: otherRanges(k).at(0) }),
+    (k) => ({ kind: '', scopeAll: false, range: otherRanges(k).at(-1) }),
   ],
   plexPlan: [{ kind: '', scopeAll: false, plexPer30Days: 1000 }],
   calendarEvents: [{ kind: '', scopeAll: false, calendarEvents: 'all' }],
@@ -209,6 +211,19 @@ describe('view key', () => {
     expect(viewKey({ kind: 'profit', scopeAll: false })).toBe(
       viewKey({ kind: 'profit', scopeAll: false, profitSource: 'builds' })
     );
+  });
+
+  it('hands Coming up its range in days, or All as no end', () => {
+    expect(settingsContext('comingUp', {}).rangeDays).toBe(7);
+    expect(settingsContext('comingUp', { range: 30 }).rangeDays).toBe(30);
+    expect(settingsContext('comingUp', { range: 'all' }).rangeDays).toBeUndefined();
+    expect(settingsContext('comingUp', { range: 90 }).rangeDays).toBe(7);
+    expect(settingsContext('wallet', { range: 90 })).toMatchObject({ range: 90 });
+    expect(settingsContext('wallet', {}).rangeDays).toBeUndefined();
+    const key = (range?: 7 | 30 | 'all') =>
+      viewKey({ kind: 'comingUp', scopeAll: false, ...(range ? { range } : {}) });
+    expect(new Set([key(), key(30), key('all')]).size).toBe(3);
+    expect(key()).toBe(key(7));
   });
 
   it("hands the builder the kind's default Show for a missing or unknown one", () => {

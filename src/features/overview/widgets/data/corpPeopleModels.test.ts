@@ -418,8 +418,8 @@ describe('corpMining per-size charts', () => {
     const small = corpMining(priced(), ctx(7)).charts?.S;
     if (small?.kind !== 'area') throw new Error('area');
     expect(small.values).toEqual([0, 0, 0, 0, 25000, 10000, 0]);
-    expect(small.note).toContain('overview.widgets.corpMining.chart.priced{"hub":"Amarr"}');
-    expect(small.note).toContain('overview.widgets.corpMining.chart.unpriced{"count":1}');
+    expect(small.note).toContain('widgetCharts.corpMining.priced{"hub":"Amarr"}');
+    expect(small.note).toContain('widgetCharts.corpMining.unpriced{"count":1}');
   });
 
   it('draws ore share bars at Medium and a one-tone ISK treemap at Large and Full', () => {
@@ -475,7 +475,7 @@ describe('corpMining per-size charts', () => {
   it('tells a failed price read from no prices', () => {
     const failed = corpMining(priced({}, prices({ unitPrices: null, failed: true })), ctx(7));
     expect(failed.charts).toBeUndefined();
-    expect(failed.chart?.note).toContain('overview.widgets.corpMining.chart.pricesFailed');
+    expect(failed.chart?.note).toContain('widgetCharts.corpMining.pricesFailed');
     const none = corpMining(priced({}, prices({ unitPrices: null })), ctx(7));
     expect(none.chart?.note).not.toContain('pricesFailed');
   });

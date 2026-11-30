@@ -6,7 +6,7 @@ import { byUrgency, NEAR_TARGET, type WatchedPrice } from './moneyModels';
 import type { Translate } from '@/lib/translate';
 import type { KindView } from './types';
 
-const C = 'overview.widgets.chart.priceWatch';
+const C = 'widgetCharts.common.priceWatch';
 const W = 'overview.widgets.priceWatch';
 const MAX_ROWS = 6;
 

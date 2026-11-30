@@ -61,8 +61,8 @@ import {
   activeReader,
   oldest,
   settleCorps,
+  NO_FEEDER_CHUNKS,
   startFeederChunks,
-  type FeederChunks,
   loadMoonChunksBoardData,
   loadStructuresBoardData,
 } from '../../data/corpBoard';
@@ -624,7 +624,7 @@ export async function loadCorpDeadlinesAll(
   const feederChunks =
     only === undefined || only.includes('moonChunks')
       ? startFeederChunks(accounts, preferred)
-      : Promise.resolve<FeederChunks>(() => new Map());
+      : Promise.resolve(NO_FEEDER_CHUNKS);
   let failures = 0;
   await mapWithConcurrencyLimit(tasks, ESI_FANOUT_CONCURRENCY, async (task) => {
     try {
@@ -643,7 +643,7 @@ export async function loadCorpDeadlinesAll(
       .filter((slice) => slice.moonChunks?.chunks != null)
       .map((slice) => slice.corporationId)
   );
-  for (const [corporationId, moonChunks] of feeders(esi)) {
+  for (const [corporationId, moonChunks] of feeders.reads(esi)) {
     const slice = slices.get(corporationId) ?? emptySlice(corporationId);
     slices.set(corporationId, { ...slice, moonChunks });
     fromBooks += 1;

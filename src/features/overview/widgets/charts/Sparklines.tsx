@@ -2,6 +2,7 @@ import { areaPoints } from './geometry';
 import { CHART_COLOR } from './palette';
 import { scalePx } from '@/lib/fontScale';
 import { RichRowFrame } from './RichRowFrame';
+import { richRowTip } from './tipContent';
 import { richColumns, useRichLayout } from './richRows';
 import type { SparkChartModel } from './types';
 
@@ -37,6 +38,7 @@ export function Sparklines({ model, maxRows }: { model: SparkChartModel; maxRows
             </svg>
           }
           text={<b className="text-end font-semibold tabular-nums">{row.text}</b>}
+          tip={richRowTip(row, CHART_COLOR[row.color ?? 'accent'])}
         />
       ))}
     </div>

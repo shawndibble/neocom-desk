@@ -7,12 +7,14 @@ import { formatNumber } from '@/lib/numberLocale';
 import { besideTable } from '../tableModel';
 import { blank, corpUnreadable, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { walletBalancesAcross } from '@/engine/corp/acrossCorps';
-import { corpCell, fractionBar, shareCell, shareText, signedCell } from './cellKit';
+import { shareText } from '@/lib/share';
+import { corpCell, fractionBar, shareCell, signedCell } from './cellKit';
 import { corpReads, flagPartlyFailed, oldestRead } from './corpAcrossKit';
 import { hbarsFromRows } from './chartBuilders';
 import { backwardBucketSums } from './chartSeries';
 import { corpFlowLadder } from './corpWalletCharts';
-import { rollingTitles, signTone } from './chartTips';
+import { signTone } from '@/lib/share';
+import { rollingTips, rollingTitles } from './chartTips';
 import type { CorpJournalLine, CorpWalletFeed } from './corpFeeds';
 import type { BarsChartModel } from '../charts/types';
 import type {
@@ -212,15 +214,16 @@ export const corpWallet: Builder = (feeds, ctx) =>
 
 function cashFlowChart(
   t: Translate,
+  now: number,
   income: number[],
   spending: number[],
   note: string,
   summary: string
 ): BarsChartModel | undefined {
-  const C = `${W}.chart`;
+  const C = 'widgetCharts.common';
   if (Math.max(...income, ...spending) <= 0) return undefined;
   const nets = income.map((v, i) => v - spending[i]!);
-  const titles = rollingTitles(t, 'day', nets.length);
+  const heads = rollingTips(t, 'day', nets.length, now);
   return {
     kind: 'bars',
     values: nets,
@@ -230,7 +233,7 @@ function cashFlowChart(
     xStart: t(`${C}.daysAgo`, { count: nets.length }),
     xEnd: t(`${C}.today`),
     tips: nets.map((net, i) => ({
-      title: titles[i]!,
+      ...heads[i]!,
       rows: [
         { label: t(`${C}.tip.income`), value: formatIskCompact(income[i]!), tone: 'good' },
         { label: t(`${C}.tip.spending`), value: formatIskCompact(spending[i]!), tone: 'bad' },
@@ -314,7 +317,7 @@ export const corpCashFlow: Builder = (feeds, { t, now, range }) => {
     spending: formatIskCompact(totalOut),
   });
 
-  const bars = cashFlowChart(t, income, spending, t(`${K}.chartNote`), summary);
+  const bars = cashFlowChart(t, now, income, spending, t(`${K}.chartNote`), summary);
   return withFeed(
     {
       ...blank(TO, statusOf(feeds.corpWallet, { isEmpty: lines.length === 0 })),

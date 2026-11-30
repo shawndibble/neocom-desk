@@ -9,7 +9,7 @@ import type { MarketTrendFeed, MarketTrendSeries } from './marketTrendLoader';
 import type { BuildContext, FeedState, KindView, TableRowModel } from './types';
 
 const D = 'overview.widgets.data.marketTrend';
-const C = 'overview.widgets.chart.marketTrend';
+const C = 'widgetCharts.common.marketTrend';
 const W = 'overview.widgets.marketTrend';
 const MARKET_PATH = '/market/browser';
 

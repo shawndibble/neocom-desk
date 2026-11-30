@@ -13,8 +13,8 @@ import type { Translate } from '@/lib/translate';
 import { besideTable } from '../tableModel';
 import type { KindView, TableModel } from './types';
 
-const C = 'overview.widgets.chart.orders';
-const S = 'overview.widgets.chart.ordersStates';
+const C = 'widgetCharts.common.orders';
+const S = 'widgetCharts.common.ordersStates';
 const BULLET_ROWS = 6;
 const STATION_ROWS = 6;
 

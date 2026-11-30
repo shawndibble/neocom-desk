@@ -35,6 +35,19 @@ export function formatCalendarTimestamp(date: Date, timeZone?: string): string {
   return date.toLocaleString(undefined, { ...CALENDAR_OPTIONS, ...clockFor(timeZone), timeZone });
 }
 
+const FULL_OPTIONS: Intl.DateTimeFormatOptions = {
+  weekday: 'short',
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+};
+
+export function formatFullTimestamp(date: Date, timeZone?: string): string {
+  return date.toLocaleString(undefined, { ...FULL_OPTIONS, ...clockFor(timeZone), timeZone });
+}
+
 const TIME_OPTIONS: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
 
 export function formatTimeOfDay(date: Date, timeZone?: string): string {

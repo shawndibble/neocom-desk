@@ -3,9 +3,12 @@ import { KIND_TEXT } from '@/components/ui/kindTone';
 import { ICON_SIZE } from '@/components/ui/icons';
 import { KIND_ICON } from '@/features/character/calendarKindIcons';
 import { cx } from '@/lib/cx';
+import { agendaTip } from './tipContent';
+import { useMarkTip } from './useMarkTip';
 import type { AgendaChartModel } from './types';
 
 export function Agenda({ model, maxRows }: { model: AgendaChartModel; maxRows: number }) {
+  const { bind, tip } = useMarkTip();
   const { days } = model.days.reduce<{ days: AgendaChartModel['days']; left: number }>(
     (acc, day) => {
       const rows = day.rows.slice(0, acc.left);
@@ -25,6 +28,7 @@ export function Agenda({ model, maxRows }: { model: AgendaChartModel; maxRows: n
             return (
               <span
                 key={row.key}
+                {...bind(row.key, ({ t, now }) => agendaTip(row, now, t))}
                 className="flex items-center gap-2 border-b border-line py-1 last:border-b-0"
               >
                 <KindIcon size={ICON_SIZE.sm} className={cx('flex-none', KIND_TEXT[row.clock])} />
@@ -37,6 +41,7 @@ export function Agenda({ model, maxRows }: { model: AgendaChartModel; maxRows: n
           })}
         </div>
       ))}
+      {tip}
     </div>
   );
 }

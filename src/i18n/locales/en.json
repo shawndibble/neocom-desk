@@ -5383,6 +5383,7 @@
       "structuresOffline_other": "{{count}} services offline",
       "structuresFine_one": "{{count}} structure, nothing due",
       "structuresFine_other": "{{count}} structures, nothing due",
+      "moonFallback": "Moon {{id}}",
       "corpUnreadable": "Your corp roles don't cover this.",
       "corporation": "Corporation",
       "corporationsMissing": "We couldn't load one of your corporations, so its rows are missing.",
@@ -5396,13 +5397,13 @@
         "structureTimer": "{{subject}} timer ends",
         "structureFuel": "{{subject}} runs out of fuel"
       },
-      "moonChunksReady_one": "{{count}} chunk ready",
-      "moonChunksReady_other": "{{count}} chunks ready",
+      "moonBeltsMinable_one": "{{count}} belt minable",
+      "moonBeltsMinable_other": "{{count}} belts minable",
       "moonChunksNext": "Next chunk in {{when}}",
       "moonChunksNone": "No extractions scheduled",
       "chunkDeadline": {
         "arrival": "{{subject}} chunk arrives",
-        "decay": "{{subject}} chunk decays"
+        "expires": "{{subject}} belt expires"
       },
       "comingUp": "Coming up",
       "comingUpNone": "Nothing scheduled",
@@ -5506,381 +5507,6 @@
       "contractsDueTile": "Due in under 24h"
     },
     "widgets": {
-      "chart": {
-        "now": "now",
-        "today": "today",
-        "thisWeek": "this week",
-        "inHours_one": "+{{count}}h",
-        "inHours_other": "+{{count}}h",
-        "daysAgo_one": "{{count}} day ago",
-        "daysAgo_other": "{{count}} days ago",
-        "weeksAgo_one": "{{count}} week ago",
-        "weeksAgo_other": "{{count}} weeks ago",
-        "span_one": "{{count}} day",
-        "span_other": "{{count}} days",
-        "low": "low {{value}}",
-        "high": "high {{value}}",
-        "max": "max {{value}}",
-        "otherSteps_one": "Other ({{count}})",
-        "otherSteps_other": "Other ({{count}})",
-        "listSummary": "{{note}}: {{items}}. Switch to Table for the figures.",
-        "moreInTable": "Showing {{shown}} of {{count}}; the Table lists every one.",
-        "places": {
-          "note": "Asset value by station.",
-          "elsewhere": "In space / other",
-          "summary": "Asset value by station: {{stations}}.",
-          "topShare": "{{place}} holds {{share}}% of the value.",
-          "onePlace": "All the value sits at {{place}}: {{value}}.",
-          "partial": "Covers only the assets that were read.",
-          "rest_one": "Rest ({{count}})",
-          "rest_other": "Rest ({{count}})",
-          "col": {
-            "station": "Station",
-            "value": "Value",
-            "share": "Share"
-          }
-        },
-        "ordersStates": {
-          "healthy": "Healthy",
-          "notChecked": "Not checked",
-          "undercut": "Undercut",
-          "outbid": "Outbid",
-          "expiring": "Expiring",
-          "belowFloor": "Below floor",
-          "turnIn": "Turn in"
-        },
-        "orders": {
-          "open": "open",
-          "best": "Best",
-          "buyLabel": "{{item}} (buy)",
-          "bulletNote": "Bars show the best price at the station as a share of yours; the line is your price.",
-          "bulletSummary_one": "Your price against the best at the station for {{count}} order: {{rows}}.",
-          "bulletSummary_other": "Your price against the best at the station for {{count}} orders: {{rows}}.",
-          "donutSummary": "{{open}} open orders: {{parts}}.",
-          "stationOrders_one": "{{count}} order",
-          "stationOrders_other": "{{count}} orders",
-          "stationsNote": "Each bar splits one station's orders into shares.",
-          "moreStations_one": "{{count}} more station in the Table.",
-          "moreStations_other": "{{count}} more stations in the Table.",
-          "stationsSummary_one": "Orders at {{count}} station: {{stations}}.",
-          "stationsSummary_other": "Orders at {{count}} stations: {{stations}}."
-        },
-        "priceWatch": {
-          "hit": "{{gap}} · hit",
-          "note": "Bars show each price as a share of its target; the line is the target.",
-          "summary_one": "Price against target for {{count}} item: {{rows}}.",
-          "summary_other": "Price against target for {{count}} items: {{rows}}."
-        },
-        "industry": {
-          "note": "How far along each job is; time left at the end",
-          "ganttNote": "Jobs on a time axis; the dashed line is now",
-          "ganttJob": "{{job}}: {{when}}, {{percent}}% done",
-          "ganttSummary": "{{note}}. {{jobs}}.",
-          "ganttAgo": "{{duration}} ago",
-          "ganttNow": "Now",
-          "ganttIn": "in {{duration}}",
-          "slotsNote": "Free slots per Character, all activities"
-        },
-        "training": {
-          "note": "Queue ends in {{duration}}"
-        },
-        "planetary": {
-          "note": "Time until extractors run out",
-          "ring": {
-            "elapsed": "of its program run",
-            "summary": "Next extractor to end: {{name}}, in {{left}}. {{percent}}% of its program has run."
-          },
-          "bullet": {
-            "note": "Time left against each colony's program length.",
-            "summary_one": "{{count}} colony, {{running}} running: {{list}}.",
-            "summary_other": "{{count}} colonies, {{running}} running: {{list}}.",
-            "moreInTable": "Showing {{shown}} of {{count}} colonies; the Table lists every one."
-          },
-          "lanes": {
-            "extractors_one": "{{count}} extractor",
-            "extractors_other": "{{count}} extractors",
-            "moreColonies_one": "+{{count}} more colony",
-            "moreColonies_other": "+{{count}} more colonies",
-            "note": "A bar runs from a program's install to its end.",
-            "summary_one": "{{count}} of {{colonies}} colonies has an extractor ending in the next {{days}} days.",
-            "summary_other": "{{count}} of {{colonies}} colonies have an extractor ending in the next {{days}} days."
-          },
-          "multiples": {
-            "extractor": "Extractor",
-            "storage": "Storage",
-            "note_one": "Extractor bars share one scale: time left, up to {{count}} day. Storage fills against its capacity; the tick marks {{target}}%.",
-            "note_other": "Extractor bars share one scale: time left, up to {{count}} days. Storage fills against its capacity; the tick marks {{target}}%.",
-            "item": "{{name}}: extractor {{program}}, storage {{storage}}",
-            "summary_one": "{{count}} colony. {{list}}.",
-            "summary_other": "{{count}} colonies. {{list}}."
-          }
-        },
-        "structures": {
-          "note": "Time of fuel left",
-          "bullet": {
-            "note": "Days of fuel against {{max}}; the tick marks {{target}} days.",
-            "lowest": "Lowest fuel: {{name}}, {{when}} left.",
-            "summary_one": "Fuel for {{count}} structure, lowest first: {{name}} has {{when}} left. {{low}} under {{target}} days.",
-            "summary_other": "Fuel for {{count}} structures, lowest first: {{name}} has {{when}} left. {{low}} under {{target}} days.",
-            "moreInTable": "Showing {{shown}} of {{count}} structures; the Table lists every one."
-          },
-          "timeline": {
-            "note": "A diamond is when a timer ends or fuel runs out; neither has a known start.",
-            "moreLanes_one": "+{{count}} more structure",
-            "moreLanes_other": "+{{count}} more structures",
-            "summary_one": "{{count}} timer or fuel run-out in the next {{days}} days, on {{structures}} structures ({{timers}} with a reinforcement timer).",
-            "summary_other": "{{count}} timers and fuel run-outs in the next {{days}} days, on {{structures}} structures ({{timers}} with a reinforcement timer)."
-          }
-        },
-        "starbases": {
-          "bullet": {
-            "note": "Days of fuel against {{max}}; the tick marks {{target}} days.",
-            "lowest": "Lowest fuel: {{name}}, {{when}} left.",
-            "summary_one": "Fuel for {{count}} starbase, lowest first: {{name}} has {{when}} left. {{low}} under {{target}} days.",
-            "summary_other": "Fuel for {{count}} starbases, lowest first: {{name}} has {{when}} left. {{low}} under {{target}} days.",
-            "moreInTable": "Showing {{shown}} of {{count}} starbases; the Table lists every one."
-          },
-          "timeline": {
-            "note": "A diamond is when a reinforcement timer ends or fuel runs out; neither has a known start.",
-            "moreLanes_one": "+{{count}} more starbase",
-            "moreLanes_other": "+{{count}} more starbases",
-            "summary_one": "{{count}} timer or fuel run-out in the next {{days}} days, on {{structures}} starbases ({{timers}} reinforced).",
-            "summary_other": "{{count}} timers and fuel run-outs in the next {{days}} days, on {{structures}} starbases ({{timers}} reinforced)."
-          }
-        },
-        "stock": {
-          "out": "Out",
-          "low": "Low",
-          "ok": "OK",
-          "over": "Over",
-          "note": "Items by state in each market",
-          "summary": "Items by state, per market. {{markets}}.",
-          "row": "{{listed}} of {{target}} · {{status}}",
-          "bullet": {
-            "note": "Units listed as a share of each Stock Target, on one scale; the tick marks the Stock Target.",
-            "more": "Showing {{shown}} of {{count}} items, most short first.",
-            "mostShort": "Most short against its Stock Target: {{item}}.",
-            "summary_one": "{{count}} item against its Stock Target: {{items}}.",
-            "summary_other": "{{count}} items against their Stock Targets, most short first: {{items}}."
-          }
-        },
-        "miningTax": {
-          "row_one": "{{isk}} · {{count}} day",
-          "row_other": "{{isk}} · {{count}} days",
-          "entries_one": "{{count}} entry",
-          "entries_other": "{{count}} entries",
-          "note": "Days since the oldest unpaid day, up to {{max}}; the tick marks {{target}} days. ISK owed beside each.",
-          "moreInTable": "Showing {{shown}} of {{count}} Payees; the Table lists every one.",
-          "largest": "Largest debt: {{payee}}.",
-          "summary_one": "{{count}} Payee owed, largest first; {{late}} unpaid {{target}} days or more: {{payees}}.",
-          "summary_other": "{{count}} Payees owed, largest first; {{late}} unpaid {{target}} days or more: {{payees}}."
-        },
-        "lp": {
-          "note": "Loyalty points by corporation"
-        },
-        "wallet": {
-          "summary": "Balance went from {{from}} to {{to}} over {{days}} days, lowest {{low}}, highest {{high}}."
-        },
-        "walletFlow": {
-          "note_one": "Last {{count}} day",
-          "note_other": "Last {{count}} days",
-          "noteCovered_one": "Last {{count}} day (the journal reaches back {{covered}})",
-          "noteCovered_other": "Last {{count}} days (the journal reaches back {{covered}})",
-          "summary_one": "Income {{income}}, spending {{spending}}, net {{net}} over the last {{count}} day.",
-          "summary_other": "Income {{income}}, spending {{spending}}, net {{net}} over the last {{count}} days."
-        },
-        "netWorth": {
-          "summary": "Net worth {{total}}: {{parts}}.",
-          "note": "As of {{day}}"
-        },
-        "profit": {
-          "summary": "Realized profit {{total}} from {{runs}} logged runs in the last {{range}} days. Per period, oldest first: {{buckets}}.",
-          "noteDaily": "ISK profit per day; a loss hangs below the axis",
-          "noteWeekly": "ISK profit per week; a loss hangs below the axis",
-          "summaryBoth": "Profit {{total}} in the last {{range}} days: builds {{builds}}, trading {{trading}}. Per period, oldest first: {{buckets}}.",
-          "noteBothDaily": "ISK profit per day from builds and from trading. Broker fees aren't taken off.",
-          "noteBothWeekly": "ISK profit per week from builds and from trading. Broker fees aren't taken off.",
-          "tipTotal": "Total"
-        },
-        "tradingProfit": {
-          "summary": "Trading profit {{total}} from {{matched}} of {{count}} sales in the last {{range}} days.",
-          "note": "Margin per day; a loss hangs below the axis. Broker fees aren't taken off.",
-          "truncated": "Older trades weren't loaded, so some sales have no margin.",
-          "skipped_one": "{{count}} Character's journal couldn't be read.",
-          "skipped_other": "{{count}} Characters' journals couldn't be read.",
-          "tip": {
-            "margin": "Margin"
-          }
-        },
-        "miningYield": {
-          "summary": "Averaging {{average}} ISK a day over the last {{range}} days, {{days}} of them with mining, {{total}} in all.",
-          "note": "ISK mined per day",
-          "average": "avg {{value}}/day"
-        },
-        "survey": {
-          "note": "Volume left in the field over time, by ore",
-          "summary": "{{percent}}% of the field is mined and {{left}} m³ is left: {{ores}}."
-        },
-        "routeSafety": {
-          "summary_one": "{{count}} player kill in the last 24 hours across {{systems}} systems on the saved route, {{busy}} of them busy (5 or more kills).",
-          "summary_other": "{{count}} player kills in the last 24 hours across {{systems}} systems on the saved route, {{busy}} of them busy (5 or more kills).",
-          "unread_one": "{{count}} system could not be read and is not counted.",
-          "unread_other": "{{count}} systems could not be read and are not counted.",
-          "bands_one": "{{count}} system: {{low}} lowsec, {{nul}} nullsec.",
-          "bands_other": "{{count}} systems: {{low}} lowsec, {{nul}} nullsec.",
-          "bandsUnknown_one": "{{count}} system's security is unknown.",
-          "bandsUnknown_other": "{{count}} systems' security is unknown.",
-          "none": "none",
-          "route": {
-            "summary_one": "Saved route of {{count}} system, {{from}}. Lowsec: {{low}}. Nullsec: {{nul}}.",
-            "summary_other": "Saved route of {{count}} systems from {{from}} to {{to}}. Lowsec: {{low}}. Nullsec: {{nul}}.",
-            "chokepoints": "Gank Chokepoints: {{names}}.",
-            "kills": "Player kills in the last 24 hours: {{items}}.",
-            "killsLabel": "Player kills, last 24 h",
-            "flagged": "Marked: Gank Chokepoints.",
-            "quiet": "No player kills in the last 24 hours."
-          }
-        },
-        "kills": {
-          "note": "Kills and losses per day, last {{count}} days.",
-          "noteCovered": "Kills and losses per day. zKillboard only returned the last {{covered}} of {{count}} days.",
-          "unread_one": "{{count}} Character could not be read and is not counted.",
-          "unread_other": "{{count}} Characters could not be read and are not counted.",
-          "max": "max {{count}} per day",
-          "xStart": "{{count}} days ago",
-          "xEnd": "today",
-          "summary_one": "{{count}} kill or loss in the last {{range}} days: {{kills}} kills and {{losses}} losses. Busiest day: {{peak}}. Per day, oldest first: {{days}}.",
-          "summary_other": "{{count}} kills and losses in the last {{range}} days: {{kills}} kills and {{losses}} losses. Busiest day: {{peak}}. Per day, oldest first: {{days}}.",
-          "ring": {
-            "efficiency": "ISK efficiency",
-            "lost": "{{lost}} lost",
-            "summary": "ISK efficiency {{percent}}%: {{killed}} killed, {{lost}} lost."
-          },
-          "signed": {
-            "weekOf": "Week of {{date}}",
-            "bucket": "{{kills}} kills, {{losses}} losses",
-            "max": {
-              "week": "max {{count}} per week",
-              "day": "max {{count}} per day"
-            },
-            "xStart": {
-              "week_one": "{{count}} week ago",
-              "week_other": "{{count}} weeks ago",
-              "day_one": "{{count}} day ago",
-              "day_other": "{{count}} days ago"
-            },
-            "xEnd": {
-              "week": "this week",
-              "day": "today"
-            },
-            "note": {
-              "week": "Kills above the line, losses below, per week.",
-              "day": "Kills above the line, losses below, per day."
-            },
-            "summary": {
-              "week_one": "Kills and losses over {{count}} week: {{buckets}}.",
-              "week_other": "Kills and losses per week over {{count}} weeks, oldest first: {{buckets}}.",
-              "day_one": "Kills and losses over {{count}} day: {{buckets}}.",
-              "day_other": "Kills and losses per day over {{count}} days, oldest first: {{buckets}}."
-            },
-            "daysFrom_one": "{{count}} day from {{date}}",
-            "daysFrom_other": "{{count}} days from {{date}}",
-            "shortFirst_one": "The first column holds only {{count}} day.",
-            "shortFirst_other": "The first column holds only {{count}} days."
-          },
-          "punchcard": {
-            "note": "Kills by weekday and EVE hour, last {{count}} days.",
-            "summary_one": "{{count}} kill in the last {{range}} days: {{slotDay}} at {{hour}} EVE.",
-            "summary_other": "{{count}} kills in the last {{range}} days. Busiest day: {{day}} ({{dayCount}}). Busiest hour: {{slotDay}} at {{hour}} EVE ({{slotCount}}).",
-            "counted_one": "Counts {{count}} kill; the Table lists the latest {{rows}} kills and losses.",
-            "counted_other": "Counts all {{count}} kills; the Table lists the latest {{rows}} kills and losses."
-          },
-          "partly": "zKillboard only returned the last {{covered}} of {{count}} days."
-        },
-        "tip": {
-          "day": {
-            "now": "Today",
-            "ago_one": "{{count}} day ago",
-            "ago_other": "{{count}} days ago"
-          },
-          "week": {
-            "now": "This week",
-            "ago_one": "{{count}} week ago",
-            "ago_other": "{{count}} weeks ago"
-          },
-          "hour": {
-            "now": "This hour",
-            "ago_one": "{{count}} hour ago",
-            "ago_other": "{{count}} hours ago"
-          },
-          "balance": "Balance",
-          "income": "Income",
-          "spending": "Spending",
-          "net": "Net",
-          "kills": "Kills",
-          "losses": "Losses",
-          "profit": "Profit",
-          "mined": "Mined",
-          "total": "Total"
-        },
-        "omega": {
-          "note": "Net income per {{days}} days. Each line is what 1, 2, ... Omega accounts cost per {{days}} days.",
-          "partial": "Lighter bars are partial: your journal history starts inside them or has a gap there.",
-          "partialLatest": "Your journal history covers only part of the last {{days}} days, so this undercounts.",
-          "summaryPeriod": "to {{date}} {{net}}",
-          "truncated": "Some journal pages couldn't be loaded.",
-          "skipped_one": "{{count}} Character's journal could not be read.",
-          "skipped_other": "{{count}} Characters' journals could not be read.",
-          "tick": "to {{date}}",
-          "tickPartial": "to {{date}} (partial)",
-          "line_one": "{{count}} account",
-          "line_other": "{{count}} accounts",
-          "summary_one": "Net income {{net}} ISK over the last {{days}} days covers {{count}} account at {{cost}} ISK each per {{days}} days. Per {{days}} days, oldest first: {{periods}}.",
-          "summary_other": "Net income {{net}} ISK over the last {{days}} days covers {{count}} accounts at {{cost}} ISK each per {{days}} days. Per {{days}} days, oldest first: {{periods}}.",
-          "summaryNoPrice": "Net income {{net}} ISK over the last {{days}} days. PLEX has no price, so accounts cannot be counted.",
-          "tip": {
-            "net": "Net income",
-            "covers": "Covers",
-            "accounts_one": "{{count}} account",
-            "accounts_other": "{{count}} accounts",
-            "plex": "Spent on PLEX",
-            "history": "History",
-            "partial": "Partial"
-          }
-        },
-        "marketTrend": {
-          "summary_one": "Price trend of {{count}} item {{where}} over {{days}} days.",
-          "summary_other": "Price trend of {{count}} items {{where}} over {{days}} days.",
-          "whereHub": "at {{hub}}",
-          "whereGlobal": "on the global market ({{items}})",
-          "noteNoHistory_one": "{{lines}} has no price history.",
-          "noteNoHistory_other": "No price history for {{lines}}.",
-          "noteFailed_one": "{{lines}} could not be loaded.",
-          "noteFailed_other": "{{lines}} could not be loaded.",
-          "tip": "{{change}} · {{price}} ISK · {{volume}} sold",
-          "tileSummary": "{{item}} {{change}} over {{days}} days, from {{low}} to {{high}}.",
-          "tileRange": "{{change}} in {{days}} days",
-          "tileText": "{{change}} · {{low}}–{{high}}",
-          "tileLowHigh": "{{low}}–{{high}}",
-          "tilesNote": "Each line is scaled to its own low and high over {{days}} days, printed beside it.",
-          "tilesSummary_one": "{{count}} item, one small chart each, over {{days}} days.",
-          "tilesSummary_other": "{{count}} items, one small chart each, over {{days}} days."
-        },
-        "timeline": {
-          "today": "Today",
-          "tomorrow": "Tomorrow",
-          "now": "Now",
-          "downtime": "Downtime",
-          "downtimeHidden": "Downtime not shaded over long spans",
-          "more": "+{{count}} more"
-        },
-        "calendar": {
-          "less": "Less",
-          "more": "More",
-          "gain": "Gain",
-          "loss": "Loss"
-        }
-      },
       "data": {
         "netWorth": {
           "none": "No net worth has been recorded yet."
@@ -6020,30 +5646,6 @@
           "skipped_one": "{{count}} Character’s queue could not be read",
           "skipped_other": "{{count}} Characters’ queues could not be read"
         },
-        "chart": {
-          "ring": {
-            "done": "Share of this level done",
-            "summary": "Training {{skill}}, {{percent}}% of the level done."
-          },
-          "roster": {
-            "training": "Characters training",
-            "notTraining_one": "{{count}} not training",
-            "notTraining_other": "{{count}} not training",
-            "summary_one": "{{training}} of {{total}} Characters training; {{count}} is not.",
-            "summary_other": "{{training}} of {{total}} Characters training; {{count}} are not."
-          },
-          "lanes": {
-            "queue": "Queue",
-            "ends": "Ends in {{duration}}",
-            "moreCharacters_one": "+{{count}} more Character",
-            "moreCharacters_other": "+{{count}} more Characters",
-            "note": "A bar is a skill level, from its start to when it finishes.",
-            "summary_one": "{{count}} skill level finishes in the next {{days}} days.",
-            "summary_other": "{{count}} skill levels finish in the next {{days}} days.",
-            "characters_one": "{{count}} lane shown; {{idle}} not training.",
-            "characters_other": "{{count}} lanes shown; {{idle}} not training."
-          }
-        },
         "notTraining": "Not training"
       },
       "sp": {
@@ -6080,7 +5682,9 @@
         "summary": "Clone jump: {{clone}}. Jump fatigue: {{fatigue}}.",
         "col": {
           "timer": "Timer",
-          "left": "Time left"
+          "left": "Time left",
+          "readyAt": "Ready at (EVE)",
+          "since": "Started (EVE)"
         }
       },
       "clones": {
@@ -6091,46 +5695,6 @@
       "wallet": {
         "title": "Wallet",
         "description": "Your balance, or what came in against what went out",
-        "chart": {
-          "net": "Net",
-          "start": "Start",
-          "now": "Now",
-          "startRow": "Balance at the start",
-          "nowRow": "Balance now",
-          "unlistedHint": "The change in your balance the journal does not list yet",
-          "col": {
-            "group": "Group",
-            "vsPrevious": "vs previous",
-            "entries": "Entries",
-            "shareMoved": "Share of flow",
-            "perDay": "Net per day"
-          },
-          "group": {
-            "bounties": "Bounties",
-            "missions": "Missions",
-            "market": "Market",
-            "fees": "Fees",
-            "contracts": "Contracts",
-            "industry": "Industry",
-            "planetary": "PI",
-            "skills": "Skills",
-            "transfers": "Transfers",
-            "insurance": "Insurance",
-            "other": "Other",
-            "unlisted": "Unlisted"
-          },
-          "waterfall": {
-            "summary": "Net {{net}} over the range: {{steps}}.",
-            "bridgeSummary": "Balance from {{start}} to {{end}} over the range: {{steps}}.",
-            "from": "from {{isk}}"
-          },
-          "calendar": {
-            "note_one": "Daily net, last {{count}} day",
-            "note_other": "Daily net, last {{count}} days",
-            "summary_one": "Daily net over the last {{count}} day: {{up}} up, {{down}} down. Best {{best}} on {{bestDay}}, worst {{worst}} on {{worstDay}}.",
-            "summary_other": "Daily net over the last {{count}} days: {{up}} up, {{down}} down. Best {{best}} on {{bestDay}}, worst {{worst}} on {{worstDay}}."
-          }
-        },
         "empty": "Your wallet has not loaded yet.",
         "shows": {
           "flow": {
@@ -6179,11 +5743,6 @@
       "netWorth": {
         "title": "Net worth",
         "description": "Everything you own, by layer",
-        "chart": {
-          "donutNote": "Share of the total by layer, in %.",
-          "underOne": "Under 1%: {{layers}}.",
-          "locationsAsOf": "Stations as of {{time}} on this device."
-        },
         "empty": "No net worth has been recorded yet.",
         "change_one": "{{isk}} in {{count}} day",
         "change_other": "{{isk}} in {{count}} days",
@@ -6216,7 +5775,8 @@
           "vsBest": "vs best",
           "expires": "Expires",
           "tiedUp": "ISK tied up",
-          "station": "Station"
+          "station": "Station",
+          "issuedBy": "Issued by"
         }
       },
       "priceWatch": {
@@ -6303,56 +5863,6 @@
           "manufacturing": "Manufacturing",
           "science": "Science",
           "reactions": "Reactions"
-        },
-        "chart": {
-          "ring": {
-            "inUse": "Slots in use",
-            "noJobs_one": "{{count}} with no job running",
-            "noJobs_other": "{{count}} with no job running",
-            "summary_one": "{{busy}} of {{max}} job slots in use; {{count}} Character has no job running.",
-            "summary_other": "{{busy}} of {{max}} job slots in use; {{count}} Characters have no job running."
-          },
-          "lanes": {
-            "free_one": "{{count}} free",
-            "free_other": "{{count}} free",
-            "freeNoJobs_one": "No jobs · {{count}} free",
-            "freeNoJobs_other": "No jobs · {{count}} free",
-            "poolFree_one": "{{pool}} · {{count}} free",
-            "poolFree_other": "{{pool}} · {{count}} free",
-            "moreCharacters_one": "+{{count}} more Character",
-            "moreCharacters_other": "+{{count}} more Characters",
-            "note": "One lane per Character, Characters with nothing running first. A bar runs from job start to delivery.",
-            "notePools": "One lane per Character and slot pool, Characters with nothing running first. A bar runs from job start to delivery.",
-            "summary_one": "{{count}} job delivers in the next {{days}} days.",
-            "summary_other": "{{count}} jobs deliver in the next {{days}} days.",
-            "characters_one": "{{count}} Character shown; {{idle}} with no job running.",
-            "characters_other": "{{count}} Characters shown; {{idle}} with no job running."
-          },
-          "slots": {
-            "running": "Running",
-            "free": "Free",
-            "note": "Of {{max}} job slots.",
-            "ready_one": "{{count}} job is ready to deliver; a finished job no longer holds its slot.",
-            "ready_other": "{{count}} jobs are ready to deliver; finished jobs no longer hold a slot.",
-            "summary": "{{busy}} of {{max}} job slots in use, {{free}} free."
-          },
-          "bars": {
-            "moreInTable": "Showing {{shown}} of {{count}} jobs; the Table lists every one.",
-            "note": "How far along each job is, ready jobs first; time left at the end."
-          },
-          "pool": {
-            "note": "One lane per slot pool, free slots beside it. A bar runs from job start to delivery.",
-            "more_one": "+{{count}} more lane",
-            "more_other": "+{{count}} more lanes",
-            "free_one": "{{count}} slot free.",
-            "free_other": "{{count}} slots free.",
-            "noteNoSlots": "One lane per slot pool. A bar runs from job start to delivery."
-          },
-          "activity": {
-            "note": "One lane per activity, coloured by slot pool. A bar runs from job start to delivery.",
-            "more_one": "+{{count}} more activity",
-            "more_other": "+{{count}} more activities"
-          }
         }
       },
       "profit": {
@@ -6387,12 +5897,6 @@
       "miningYield": {
         "title": "Mining yield",
         "description": "ISK per day from your mining",
-        "chart": {
-          "byOreShare": "Share of ISK by ore",
-          "byOreValue": "ISK value by ore",
-          "treemapSummary": "ISK value by ore: {{ores}}.",
-          "historySince": "(saved history starts {{date}})"
-        },
         "topMiner": "{{name}} {{pct}}%",
         "empty": "No mining recorded in this range.",
         "emptyLink": "Open Mining",
@@ -6510,7 +6014,9 @@
           "infomorphs": "Infomorphs",
           "jumps": "Jumps",
           "character": "Character",
-          "development": "Development"
+          "development": "Development",
+          "system": "System",
+          "owner": "Skyhook owner"
         },
         "deadline": {
           "reinforced": "Den at {{planet}} leaves reinforcement",
@@ -6570,14 +6076,16 @@
       },
       "moonChunks": {
         "title": "Moon extractions",
-        "description": "Moon drills and when their chunks arrive or decay",
+        "description": "Moon drills and when their chunks arrive or their belts expire",
         "empty": "No moon drills running.",
-        "ready": "chunks ready",
+        "minable_one": "belt minable",
+        "minable_other": "belts minable",
         "untilNext": "until the next chunk",
         "queued": "{{name}} · {{count}} queued",
         "event": {
           "arrival": "Chunk arrives",
-          "decay": "Chunk decays"
+          "expires": "Belt expires",
+          "fullyMined": "Fully Mined"
         },
         "col": {
           "drill": "Drill",
@@ -6686,29 +6194,6 @@
           "item": "What",
           "in": "In",
           "kind": "Type"
-        },
-        "chart": {
-          "ring": {
-            "elapsed": "Share of its run done",
-            "day": "Fills over its last 24 hours",
-            "summary": {
-              "elapsed": "Next: {{subject}} ({{kind}}), {{percent}}% of its run done.",
-              "day": "Next: {{subject}} ({{kind}}). The ring fills over its last 24 hours and is {{percent}}% full."
-            }
-          },
-          "agenda": {
-            "summary_one": "{{count}} clock coming up, listed by day.",
-            "summary_other": "{{count}} clocks coming up, listed by day."
-          },
-          "timeline": {
-            "moreLanes_one": "+{{count}} more type",
-            "moreLanes_other": "+{{count}} more types",
-            "note": "A bar runs from start to finish. A diamond is a set time. Through {{date}}.",
-            "noteBeyond_one": "A bar runs from start to finish. A diamond is a set time. Through {{date}}; {{count}} clock starts after that, so the Table view lists it.",
-            "noteBeyond_other": "A bar runs from start to finish. A diamond is a set time. Through {{date}}; {{count}} clocks start after that, so the Table view lists them.",
-            "summary_one": "{{count}} clock in the next {{days}} days, in {{lanes}} types.",
-            "summary_other": "{{count}} clocks in the next {{days}} days, in {{lanes}} types."
-          }
         }
       },
       "contracts": {
@@ -6814,10 +6299,10 @@
           "subject": "Subject",
           "corp": "Corporation",
           "what": "What",
-          "when": "When"
+          "when": "When",
+          "eve": "EVE time"
         },
         "next": "Next: {{name}}, {{when}}",
-        "chartNote": "Deadlines per day, next {{days}} days",
         "summary_one": "{{count}} corp deadline is due in 24 hours, {{overdue}} already overdue.",
         "summary_other": "{{count}} corp deadlines are due in 24 hours, {{overdue}} already overdue."
       },
@@ -7052,47 +6537,7 @@
         "noChange": "No one joined or left since you last looked.",
         "unknownDiff": "Joins and leaves are unknown: the member list could not be read.",
         "summary_one": "{{count}} member.",
-        "summary_other": "{{count}} members.",
-        "chart": {
-          "note": "Members by month joined",
-          "max": "max {{value}}",
-          "monthsAgo_one": "{{count}} month ago",
-          "monthsAgo_other": "{{count}} months ago",
-          "thisMonth": "This month",
-          "joined": "Joined",
-          "summary": "{{count}} current members joined in the last {{months}} months. By month: {{items}}.",
-          "ring": {
-            "active": "Seen within {{days}} days",
-            "of": "{{active}} of {{total}} members",
-            "unknown_one": "{{count}} never seen",
-            "unknown_other": "{{count}} never seen",
-            "summary": "{{active}} of {{total}} members ({{percent}}%) were seen in the last {{days}} days."
-          },
-          "bucket": {
-            "note": "Members by when they were last seen",
-            "day": "Under a day",
-            "week": "1 to 7 days",
-            "month": "7 to 30 days",
-            "older": "30 days or more",
-            "unknown": "Never seen"
-          },
-          "hours": {
-            "note": "Each member's last login by EVE hour, last {{days}} days.",
-            "max_one": "max {{count}} member",
-            "max_other": "max {{count}} members",
-            "tip": "{{hour}} EVE",
-            "members": "Members",
-            "summary_one": "{{count}} member last logged in within the last {{days}} days. Last login by EVE hour, busiest {{hour}} with {{peak}}: {{items}}.",
-            "summary_other": "{{count}} members last logged in within the last {{days}} days. Last login by EVE hour, busiest {{hour}} with {{peak}}: {{items}}."
-          },
-          "punchcard": {
-            "note": "Logins seen since {{date}} (recorded in this browser), by weekday and EVE hour.",
-            "summary_one": "{{count}} login seen since {{date}}, recorded in this browser: {{slotDay}} at {{hour}} EVE.",
-            "summary_other": "{{count}} logins seen since {{date}}, recorded in this browser. Busiest day: {{day}} ({{dayCount}}). Busiest hour: {{slotDay}} at {{hour}} EVE ({{slotCount}}).",
-            "filling_one": "The weekday punchcard fills in as login history builds: {{count}} of {{needed}} days recorded in this browser since {{date}}.",
-            "filling_other": "The weekday punchcard fills in as login history builds: {{count}} of {{needed}} days recorded in this browser since {{date}}."
-          }
-        }
+        "summary_other": "{{count}} members."
       },
       "corpInactive": {
         "title": "Inactive members",
@@ -7148,33 +6593,7 @@
         "ready_other": "{{count}} ready to deliver",
         "next": "Next: {{name}} in {{duration}}",
         "chartNote": "Time left on each corp job",
-        "summary": "{{running}} corp jobs running, {{ready}} ready to deliver.",
-        "chart": {
-          "stack": {
-            "running": "Running",
-            "ready": "Ready to deliver",
-            "note_one": "Of {{count}} corp job.",
-            "note_other": "Of {{count}} corp jobs.",
-            "summary_one": "{{running}} running and {{ready}} ready to deliver, of {{count}} corp job.",
-            "summary_other": "{{running}} running and {{ready}} ready to deliver, of {{count}} corp jobs."
-          },
-          "lanes": {
-            "running_one": "{{count}} running",
-            "running_other": "{{count}} running",
-            "ready_one": "{{count}} ready",
-            "ready_other": "{{count}} ready",
-            "readyOf_one": "{{ready}} of {{count}} ready",
-            "readyOf_other": "{{ready}} of {{count}} ready",
-            "pool_one": "{{pool}} · {{count}} job",
-            "pool_other": "{{pool}} · {{count}} jobs",
-            "note": "One lane per installer, those with jobs ready to deliver first. A bar runs from job start to delivery.",
-            "notePools": "One lane per installer and slot pool, those with jobs ready to deliver first. A bar runs from job start to delivery.",
-            "more_one": "+{{count}} more installer",
-            "more_other": "+{{count}} more installers",
-            "shown_one": "{{count}} installer shown.",
-            "shown_other": "{{count}} installers shown."
-          }
-        }
+        "summary": "{{running}} corp jobs running, {{ready}} ready to deliver."
       },
       "corpMining": {
         "title": "Moon mining ledger",
@@ -7194,15 +6613,6 @@
         "noRefineries": "Your corporation has no refineries with a mining ledger.",
         "truncated": "Some of the ledger could not be read, so figures may be low.",
         "covered": "The ledger only holds about {{covered}} of the last {{count}} days.",
-        "chart": {
-          "note": "Share of units mined, last {{count}} days",
-          "daily": "ISK mined per day at your refineries, last {{count}} days",
-          "priced": "(valued at today’s {{hub}} price)",
-          "pricesFailed": "Prices could not be read, so the ledger is shown in units.",
-          "unpriced_one": "({{count}} ore has no price and is left out)",
-          "unpriced_other": "({{count}} ores have no price and are left out)",
-          "summary": "{{total}} mined at your refineries over the last {{count}} days, {{average}} a day on average."
-        },
         "summary_one": "{{units}} units mined by {{count}} miner in the last {{days}} days.",
         "summary_other": "{{units}} units mined by {{count}} miners in the last {{days}} days."
       },
@@ -7224,12 +6634,7 @@
           "losses": "Losses",
           "efficiency": "ISK efficiency"
         },
-        "summary": "{{kills}} kills, {{losses}} losses, {{efficiency}} ISK efficiency, all time.",
-        "chart": {
-          "unread_one": "{{count}} corporation’s killmails could not be read and are not counted.",
-          "unread_other": "{{count}} corporations’ killmails could not be read and are not counted.",
-          "failed": "zKillboard’s killmail lists could not be read."
-        }
+        "summary": "{{kills}} kills, {{losses}} losses, {{efficiency}} ISK efficiency, all time."
       },
       "corpContracts": {
         "title": "Corp contracts",
@@ -7640,6 +7045,7 @@
       "range": "Range",
       "rangeDays": "{{days}}d",
       "rangeYear": "1y",
+      "rangeAll": "All",
       "trendHubs": "Trade hubs",
       "trendItems": "Items",
       "trendItemsTitle": "{{title}}: items",
@@ -7747,6 +7153,774 @@
       "columnsAlreadyDefault": "These are the default columns",
       "columnsBudget_one": "This size shows the first {{count}} ticked",
       "columnsBudget_other": "This size shows the first {{count}} ticked"
+    }
+  },
+  "widgetCharts": {
+    "common": {
+      "now": "now",
+      "today": "today",
+      "thisWeek": "this week",
+      "inHours_one": "+{{count}}h",
+      "inHours_other": "+{{count}}h",
+      "daysAgo_one": "{{count}} day ago",
+      "daysAgo_other": "{{count}} days ago",
+      "weeksAgo_one": "{{count}} week ago",
+      "weeksAgo_other": "{{count}} weeks ago",
+      "span_one": "{{count}} day",
+      "span_other": "{{count}} days",
+      "low": "low {{value}}",
+      "high": "high {{value}}",
+      "max": "max {{value}}",
+      "otherSteps_one": "Other ({{count}})",
+      "otherSteps_other": "Other ({{count}})",
+      "listSummary": "{{note}}: {{items}}. Switch to Table for the figures.",
+      "moreInTable": "Showing {{shown}} of {{count}}; the Table lists every one.",
+      "places": {
+        "note": "Asset value by station.",
+        "elsewhere": "In space / other",
+        "summary": "Asset value by station: {{stations}}.",
+        "topShare": "{{place}} holds {{share}}% of the value.",
+        "onePlace": "All the value sits at {{place}}: {{value}}.",
+        "partial": "Covers only the assets that were read.",
+        "rest_one": "Rest ({{count}})",
+        "rest_other": "Rest ({{count}})",
+        "col": {
+          "station": "Station",
+          "value": "Value",
+          "share": "Share"
+        }
+      },
+      "ordersStates": {
+        "healthy": "Healthy",
+        "notChecked": "Not checked",
+        "undercut": "Undercut",
+        "outbid": "Outbid",
+        "expiring": "Expiring",
+        "belowFloor": "Below floor",
+        "turnIn": "Turn in"
+      },
+      "orders": {
+        "open": "open",
+        "best": "Best",
+        "buyLabel": "{{item}} (buy)",
+        "bulletNote": "Bars show the best price at the station as a share of yours; the line is your price.",
+        "bulletSummary_one": "Your price against the best at the station for {{count}} order: {{rows}}.",
+        "bulletSummary_other": "Your price against the best at the station for {{count}} orders: {{rows}}.",
+        "donutSummary": "{{open}} open orders: {{parts}}.",
+        "stationOrders_one": "{{count}} order",
+        "stationOrders_other": "{{count}} orders",
+        "stationsNote": "Each bar splits one station's orders into shares.",
+        "moreStations_one": "{{count}} more station in the Table.",
+        "moreStations_other": "{{count}} more stations in the Table.",
+        "stationsSummary_one": "Orders at {{count}} station: {{stations}}.",
+        "stationsSummary_other": "Orders at {{count}} stations: {{stations}}."
+      },
+      "priceWatch": {
+        "hit": "{{gap}} · hit",
+        "note": "Bars show each price as a share of its target; the line is the target.",
+        "summary_one": "Price against target for {{count}} item: {{rows}}.",
+        "summary_other": "Price against target for {{count}} items: {{rows}}."
+      },
+      "industry": {
+        "note": "How far along each job is; time left at the end",
+        "ganttNote": "Jobs on a time axis; the dashed line is now",
+        "ganttJob": "{{job}}: {{when}}, {{percent}}% done",
+        "ganttSummary": "{{note}}. {{jobs}}.",
+        "ganttAgo": "{{duration}} ago",
+        "ganttNow": "Now",
+        "ganttIn": "in {{duration}}",
+        "slotsNote": "Free slots per Character, all activities"
+      },
+      "training": {
+        "note": "Queue ends in {{duration}}"
+      },
+      "planetary": {
+        "note": "Time until extractors run out",
+        "ring": {
+          "elapsed": "of its program run",
+          "summary": "Next extractor to end: {{name}}, in {{left}}. {{percent}}% of its program has run."
+        },
+        "bullet": {
+          "note": "Time left against each colony's program length.",
+          "summary_one": "{{count}} colony, {{running}} running: {{list}}.",
+          "summary_other": "{{count}} colonies, {{running}} running: {{list}}.",
+          "moreInTable": "Showing {{shown}} of {{count}} colonies; the Table lists every one."
+        },
+        "lanes": {
+          "extractors_one": "{{count}} extractor",
+          "extractors_other": "{{count}} extractors",
+          "moreColonies_one": "+{{count}} more colony",
+          "moreColonies_other": "+{{count}} more colonies",
+          "note": "A bar runs from a program's install to its end.",
+          "summary_one": "{{count}} of {{colonies}} colonies has an extractor ending in the next {{days}} days.",
+          "summary_other": "{{count}} of {{colonies}} colonies have an extractor ending in the next {{days}} days."
+        },
+        "multiples": {
+          "extractor": "Extractor",
+          "storage": "Storage",
+          "note_one": "Extractor bars share one scale: time left, up to {{count}} day. Storage fills against its capacity; the tick marks {{target}}%.",
+          "note_other": "Extractor bars share one scale: time left, up to {{count}} days. Storage fills against its capacity; the tick marks {{target}}%.",
+          "item": "{{name}}: extractor {{program}}, storage {{storage}}",
+          "summary_one": "{{count}} colony. {{list}}.",
+          "summary_other": "{{count}} colonies. {{list}}."
+        }
+      },
+      "structures": {
+        "note": "Time of fuel left",
+        "bullet": {
+          "note": "Days of fuel against {{max}}; the tick marks {{target}} days.",
+          "lowest": "Lowest fuel: {{name}}, {{when}} left.",
+          "summary_one": "Fuel for {{count}} structure, lowest first: {{name}} has {{when}} left. {{low}} under {{target}} days.",
+          "summary_other": "Fuel for {{count}} structures, lowest first: {{name}} has {{when}} left. {{low}} under {{target}} days.",
+          "moreInTable": "Showing {{shown}} of {{count}} structures; the Table lists every one."
+        },
+        "timeline": {
+          "note": "A diamond is when a timer ends or fuel runs out; neither has a known start.",
+          "moreLanes_one": "+{{count}} more structure",
+          "moreLanes_other": "+{{count}} more structures",
+          "summary_one": "{{count}} timer or fuel run-out in the next {{days}} days, on {{structures}} structures ({{timers}} with a reinforcement timer).",
+          "summary_other": "{{count}} timers and fuel run-outs in the next {{days}} days, on {{structures}} structures ({{timers}} with a reinforcement timer)."
+        }
+      },
+      "starbases": {
+        "bullet": {
+          "note": "Days of fuel against {{max}}; the tick marks {{target}} days.",
+          "lowest": "Lowest fuel: {{name}}, {{when}} left.",
+          "summary_one": "Fuel for {{count}} starbase, lowest first: {{name}} has {{when}} left. {{low}} under {{target}} days.",
+          "summary_other": "Fuel for {{count}} starbases, lowest first: {{name}} has {{when}} left. {{low}} under {{target}} days.",
+          "moreInTable": "Showing {{shown}} of {{count}} starbases; the Table lists every one."
+        },
+        "timeline": {
+          "note": "A diamond is when a reinforcement timer ends or fuel runs out; neither has a known start.",
+          "moreLanes_one": "+{{count}} more starbase",
+          "moreLanes_other": "+{{count}} more starbases",
+          "summary_one": "{{count}} timer or fuel run-out in the next {{days}} days, on {{structures}} starbases ({{timers}} reinforced).",
+          "summary_other": "{{count}} timers and fuel run-outs in the next {{days}} days, on {{structures}} starbases ({{timers}} reinforced)."
+        }
+      },
+      "stock": {
+        "out": "Out",
+        "low": "Low",
+        "ok": "OK",
+        "over": "Over",
+        "note": "Items by state in each market",
+        "summary": "Items by state, per market. {{markets}}.",
+        "row": "{{listed}} of {{target}} · {{status}}",
+        "bullet": {
+          "note": "Units listed as a share of each Stock Target, on one scale; the tick marks the Stock Target.",
+          "more": "Showing {{shown}} of {{count}} items, most short first.",
+          "mostShort": "Most short against its Stock Target: {{item}}.",
+          "summary_one": "{{count}} item against its Stock Target: {{items}}.",
+          "summary_other": "{{count}} items against their Stock Targets, most short first: {{items}}."
+        }
+      },
+      "miningTax": {
+        "row_one": "{{isk}} · {{count}} day",
+        "row_other": "{{isk}} · {{count}} days",
+        "entries_one": "{{count}} entry",
+        "entries_other": "{{count}} entries",
+        "note": "Days since the oldest unpaid day, up to {{max}}; the tick marks {{target}} days. ISK owed beside each.",
+        "moreInTable": "Showing {{shown}} of {{count}} Payees; the Table lists every one.",
+        "largest": "Largest debt: {{payee}}.",
+        "summary_one": "{{count}} Payee owed, largest first; {{late}} unpaid {{target}} days or more: {{payees}}.",
+        "summary_other": "{{count}} Payees owed, largest first; {{late}} unpaid {{target}} days or more: {{payees}}."
+      },
+      "lp": {
+        "note": "Loyalty points by corporation"
+      },
+      "wallet": {
+        "summary": "Balance went from {{from}} to {{to}} over {{days}} days, lowest {{low}}, highest {{high}}."
+      },
+      "walletFlow": {
+        "note_one": "Last {{count}} day",
+        "note_other": "Last {{count}} days",
+        "noteCovered_one": "Last {{count}} day (the journal reaches back {{covered}})",
+        "noteCovered_other": "Last {{count}} days (the journal reaches back {{covered}})",
+        "summary_one": "Income {{income}}, spending {{spending}}, net {{net}} over the last {{count}} day.",
+        "summary_other": "Income {{income}}, spending {{spending}}, net {{net}} over the last {{count}} days."
+      },
+      "netWorth": {
+        "summary": "Net worth {{total}}: {{parts}}.",
+        "note": "As of {{day}}"
+      },
+      "profit": {
+        "summary": "Realized profit {{total}} from {{runs}} logged runs in the last {{range}} days. Per period, oldest first: {{buckets}}.",
+        "noteDaily": "ISK profit per day; a loss hangs below the axis",
+        "noteWeekly": "ISK profit per week; a loss hangs below the axis",
+        "summaryBoth": "Profit {{total}} in the last {{range}} days: builds {{builds}}, trading {{trading}}. Per period, oldest first: {{buckets}}.",
+        "noteBothDaily": "ISK profit per day from builds and from trading. Broker fees aren't taken off.",
+        "noteBothWeekly": "ISK profit per week from builds and from trading. Broker fees aren't taken off.",
+        "tipTotal": "Total"
+      },
+      "tradingProfit": {
+        "summary": "Trading profit {{total}} from {{matched}} of {{count}} sales in the last {{range}} days.",
+        "note": "Margin per day; a loss hangs below the axis. Broker fees aren't taken off.",
+        "truncated": "Older trades weren't loaded, so some sales have no margin.",
+        "skipped_one": "{{count}} Character's journal couldn't be read.",
+        "skipped_other": "{{count}} Characters' journals couldn't be read.",
+        "tip": {
+          "margin": "Margin"
+        }
+      },
+      "miningYield": {
+        "summary": "Averaging {{average}} ISK a day over the last {{range}} days, {{days}} of them with mining, {{total}} in all.",
+        "note": "ISK mined per day",
+        "average": "avg {{value}}/day"
+      },
+      "survey": {
+        "note": "Volume left in the field over time, by ore",
+        "summary": "{{percent}}% of the field is mined and {{left}} m³ is left: {{ores}}."
+      },
+      "routeSafety": {
+        "summary_one": "{{count}} player kill in the last 24 hours across {{systems}} systems on the saved route, {{busy}} of them busy (5 or more kills).",
+        "summary_other": "{{count}} player kills in the last 24 hours across {{systems}} systems on the saved route, {{busy}} of them busy (5 or more kills).",
+        "unread_one": "{{count}} system could not be read and is not counted.",
+        "unread_other": "{{count}} systems could not be read and are not counted.",
+        "bands_one": "{{count}} system: {{low}} lowsec, {{nul}} nullsec.",
+        "bands_other": "{{count}} systems: {{low}} lowsec, {{nul}} nullsec.",
+        "bandsUnknown_one": "{{count}} system's security is unknown.",
+        "bandsUnknown_other": "{{count}} systems' security is unknown.",
+        "none": "none",
+        "route": {
+          "summary_one": "Saved route of {{count}} system, {{from}}. Lowsec: {{low}}. Nullsec: {{nul}}.",
+          "summary_other": "Saved route of {{count}} systems from {{from}} to {{to}}. Lowsec: {{low}}. Nullsec: {{nul}}.",
+          "chokepoints": "Gank Chokepoints: {{names}}.",
+          "kills": "Player kills in the last 24 hours: {{items}}.",
+          "killsLabel": "Player kills, last 24 h",
+          "flagged": "Marked: Gank Chokepoints.",
+          "quiet": "No player kills in the last 24 hours."
+        }
+      },
+      "kills": {
+        "note": "Kills and losses per day, last {{count}} days.",
+        "noteCovered": "Kills and losses per day. zKillboard only returned the last {{covered}} of {{count}} days.",
+        "unread_one": "{{count}} Character could not be read and is not counted.",
+        "unread_other": "{{count}} Characters could not be read and are not counted.",
+        "max": "max {{count}} per day",
+        "xStart": "{{count}} days ago",
+        "xEnd": "today",
+        "summary_one": "{{count}} kill or loss in the last {{range}} days: {{kills}} kills and {{losses}} losses. Busiest day: {{peak}}. Per day, oldest first: {{days}}.",
+        "summary_other": "{{count}} kills and losses in the last {{range}} days: {{kills}} kills and {{losses}} losses. Busiest day: {{peak}}. Per day, oldest first: {{days}}.",
+        "ring": {
+          "efficiency": "ISK efficiency",
+          "lost": "{{lost}} lost",
+          "summary": "ISK efficiency {{percent}}%: {{killed}} killed, {{lost}} lost."
+        },
+        "signed": {
+          "weekOf": "Week of {{date}}",
+          "bucket": "{{kills}} kills, {{losses}} losses",
+          "max": {
+            "week": "max {{count}} per week",
+            "day": "max {{count}} per day"
+          },
+          "xStart": {
+            "week_one": "{{count}} week ago",
+            "week_other": "{{count}} weeks ago",
+            "day_one": "{{count}} day ago",
+            "day_other": "{{count}} days ago"
+          },
+          "xEnd": {
+            "week": "this week",
+            "day": "today"
+          },
+          "note": {
+            "week": "Kills above the line, losses below, per week.",
+            "day": "Kills above the line, losses below, per day."
+          },
+          "summary": {
+            "week_one": "Kills and losses over {{count}} week: {{buckets}}.",
+            "week_other": "Kills and losses per week over {{count}} weeks, oldest first: {{buckets}}.",
+            "day_one": "Kills and losses over {{count}} day: {{buckets}}.",
+            "day_other": "Kills and losses per day over {{count}} days, oldest first: {{buckets}}."
+          },
+          "daysFrom_one": "{{count}} day from {{date}}",
+          "daysFrom_other": "{{count}} days from {{date}}",
+          "shortFirst_one": "The first column holds only {{count}} day.",
+          "shortFirst_other": "The first column holds only {{count}} days."
+        },
+        "punchcard": {
+          "note": "Kills by weekday and EVE hour, last {{count}} days.",
+          "summary_one": "{{count}} kill in the last {{range}} days: {{slotDay}} at {{hour}} EVE.",
+          "summary_other": "{{count}} kills in the last {{range}} days. Busiest day: {{day}} ({{dayCount}}). Busiest hour: {{slotDay}} at {{hour}} EVE ({{slotCount}}).",
+          "counted_one": "Counts {{count}} kill; the Table lists the latest {{rows}} kills and losses.",
+          "counted_other": "Counts all {{count}} kills; the Table lists the latest {{rows}} kills and losses."
+        },
+        "partly": "zKillboard only returned the last {{covered}} of {{count}} days."
+      },
+      "tip": {
+        "day": {
+          "now": "Today",
+          "ago_one": "{{count}} day ago",
+          "ago_other": "{{count}} days ago"
+        },
+        "week": {
+          "now": "This week",
+          "ago_one": "{{count}} week ago",
+          "ago_other": "{{count}} weeks ago"
+        },
+        "hour": {
+          "now": "This hour",
+          "ago_one": "{{count}} hour ago",
+          "ago_other": "{{count}} hours ago"
+        },
+        "balance": "Balance",
+        "income": "Income",
+        "spending": "Spending",
+        "net": "Net",
+        "kills": "Kills",
+        "losses": "Losses",
+        "profit": "Profit",
+        "mined": "Mined",
+        "total": "Total",
+        "eve": "{{time}} EVE",
+        "local": "{{time}} local",
+        "when": "When",
+        "start": "Start",
+        "end": "End",
+        "duration": "Duration",
+        "done": "Done",
+        "remaining": "Remaining",
+        "startsIn": "Starts in",
+        "ended": "Ended",
+        "in": "In",
+        "passed": "Passed",
+        "ago": "{{time}} ago",
+        "value": "Value",
+        "share": "Share",
+        "change": "Change",
+        "runningTotal": "Running total",
+        "vsStart": "vs start",
+        "count": "Count",
+        "shareOfWeek": "Share of week",
+        "slot": "{{day}} {{from}}–{{to}}",
+        "eveDay": "EVE day, 00:00–24:00 UTC",
+        "security": "Security",
+        "unknown": "Unknown",
+        "origin": "Start of route",
+        "destination": "Destination",
+        "jump_one": "Jump {{n}} of {{count}}",
+        "jump_other": "Jump {{n}} of {{count}}",
+        "progress": "Progress",
+        "vsPrevious": "vs previous day"
+      },
+      "omega": {
+        "note": "Net income per {{days}} days. Each line is what 1, 2, ... Omega accounts cost per {{days}} days.",
+        "partial": "Lighter bars are partial: your journal history starts inside them or has a gap there.",
+        "partialLatest": "Your journal history covers only part of the last {{days}} days, so this undercounts.",
+        "summaryPeriod": "to {{date}} {{net}}",
+        "truncated": "Some journal pages couldn't be loaded.",
+        "skipped_one": "{{count}} Character's journal could not be read.",
+        "skipped_other": "{{count}} Characters' journals could not be read.",
+        "tick": "to {{date}}",
+        "tickPartial": "to {{date}} (partial)",
+        "line_one": "{{count}} account",
+        "line_other": "{{count}} accounts",
+        "summary_one": "Net income {{net}} ISK over the last {{days}} days covers {{count}} account at {{cost}} ISK each per {{days}} days. Per {{days}} days, oldest first: {{periods}}.",
+        "summary_other": "Net income {{net}} ISK over the last {{days}} days covers {{count}} accounts at {{cost}} ISK each per {{days}} days. Per {{days}} days, oldest first: {{periods}}.",
+        "summaryNoPrice": "Net income {{net}} ISK over the last {{days}} days. PLEX has no price, so accounts cannot be counted.",
+        "tip": {
+          "net": "Net income",
+          "covers": "Covers",
+          "accounts_one": "{{count}} account",
+          "accounts_other": "{{count}} accounts",
+          "plex": "Spent on PLEX",
+          "history": "History",
+          "partial": "Partial"
+        }
+      },
+      "marketTrend": {
+        "summary_one": "Price trend of {{count}} item {{where}} over {{days}} days.",
+        "summary_other": "Price trend of {{count}} items {{where}} over {{days}} days.",
+        "whereHub": "at {{hub}}",
+        "whereGlobal": "on the global market ({{items}})",
+        "noteNoHistory_one": "{{lines}} has no price history.",
+        "noteNoHistory_other": "No price history for {{lines}}.",
+        "noteFailed_one": "{{lines}} could not be loaded.",
+        "noteFailed_other": "{{lines}} could not be loaded.",
+        "tip": "{{change}} · {{price}} ISK · {{volume}} sold",
+        "tileSummary": "{{item}} {{change}} over {{days}} days, from {{low}} to {{high}}.",
+        "tileRange": "{{change}} in {{days}} days",
+        "tileText": "{{change}} · {{low}}–{{high}}",
+        "tileLowHigh": "{{low}}–{{high}}",
+        "tilesNote": "Each line is scaled to its own low and high over {{days}} days, printed beside it.",
+        "tilesSummary_one": "{{count}} item, one small chart each, over {{days}} days.",
+        "tilesSummary_other": "{{count}} items, one small chart each, over {{days}} days."
+      },
+      "timeline": {
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "now": "Now",
+        "downtime": "Downtime",
+        "downtimeHidden": "Downtime not shaded over long spans",
+        "more": "+{{count}} more"
+      },
+      "calendar": {
+        "less": "Less",
+        "more": "More",
+        "gain": "Gain",
+        "loss": "Loss"
+      },
+      "clockRing": {
+        "elapsed": "Share of its run done",
+        "day": "Fills over its last 24 hours",
+        "summary": {
+          "elapsed": "Next: {{subject}} ({{kind}}), {{percent}}% of its run done.",
+          "day": "Next: {{subject}} ({{kind}}). The ring fills over its last 24 hours and is {{percent}}% full."
+        }
+      }
+    },
+    "training": {
+      "ring": {
+        "done": "Share of this level done",
+        "summary": "Training {{skill}}, {{percent}}% of the level done."
+      },
+      "roster": {
+        "training": "Characters training",
+        "notTraining_one": "{{count}} not training",
+        "notTraining_other": "{{count}} not training",
+        "summary_one": "{{training}} of {{total}} Characters training; {{count}} is not.",
+        "summary_other": "{{training}} of {{total}} Characters training; {{count}} are not."
+      },
+      "lanes": {
+        "queue": "Queue",
+        "ends": "Ends in {{duration}}",
+        "moreCharacters_one": "+{{count}} more Character",
+        "moreCharacters_other": "+{{count}} more Characters",
+        "note": "A bar is a skill level, from its start to when it finishes.",
+        "summary_one": "{{count}} skill level finishes in the next {{days}} days.",
+        "summary_other": "{{count}} skill levels finish in the next {{days}} days.",
+        "characters_one": "{{count}} lane shown; {{idle}} not training.",
+        "characters_other": "{{count}} lanes shown; {{idle}} not training."
+      }
+    },
+    "jumpTimers": {
+      "idle": {
+        "clone": "Clone jump ready.",
+        "fatigue": "No jump fatigue."
+      },
+      "ring": {
+        "elapsed": "Share of the cooldown passed",
+        "day": "Fills over its last 24 hours",
+        "summary": {
+          "elapsed": "{{timer}} ends in {{left}}, {{percent}}% of the cooldown passed.",
+          "day": "{{timer}} ends in {{left}}. The ring fills over its last 24 hours and is {{percent}}% full."
+        }
+      },
+      "bullet": {
+        "note": "Time left against the whole cooldown.",
+        "summary": "Time left: {{timers}}."
+      },
+      "timeline": {
+        "note": "A bar runs from the jump that started a timer to when it ends.",
+        "summary_one": "{{count}} timer running: {{timers}}.",
+        "summary_other": "{{count}} timers running: {{timers}}."
+      }
+    },
+    "wallet": {
+      "net": "Net",
+      "start": "Start",
+      "now": "Now",
+      "startRow": "Balance at the start",
+      "nowRow": "Balance now",
+      "unlistedHint": "The change in your balance the journal does not list yet",
+      "col": {
+        "group": "Group",
+        "vsPrevious": "vs previous",
+        "entries": "Entries",
+        "shareMoved": "Share of flow",
+        "perDay": "Net per day"
+      },
+      "group": {
+        "bounties": "Bounties",
+        "missions": "Missions",
+        "market": "Market",
+        "fees": "Fees",
+        "contracts": "Contracts",
+        "industry": "Industry",
+        "planetary": "PI",
+        "skills": "Skills",
+        "transfers": "Transfers",
+        "insurance": "Insurance",
+        "other": "Other",
+        "unlisted": "Unlisted"
+      },
+      "waterfall": {
+        "summary": "Net {{net}} over the range: {{steps}}.",
+        "bridgeSummary": "Balance from {{start}} to {{end}} over the range: {{steps}}.",
+        "from": "from {{isk}}"
+      },
+      "calendar": {
+        "note_one": "Daily net, last {{count}} day",
+        "note_other": "Daily net, last {{count}} days",
+        "summary_one": "Daily net over the last {{count}} day: {{up}} up, {{down}} down. Best {{best}} on {{bestDay}}, worst {{worst}} on {{worstDay}}.",
+        "summary_other": "Daily net over the last {{count}} days: {{up}} up, {{down}} down. Best {{best}} on {{bestDay}}, worst {{worst}} on {{worstDay}}."
+      }
+    },
+    "netWorth": {
+      "donutNote": "Share of the total by layer, in %.",
+      "underOne": "Under 1%: {{layers}}.",
+      "locationsAsOf": "Stations as of {{time}} on this device."
+    },
+    "industry": {
+      "ring": {
+        "inUse": "Slots in use",
+        "noJobs_one": "{{count}} with no job running",
+        "noJobs_other": "{{count}} with no job running",
+        "summary_one": "{{busy}} of {{max}} job slots in use; {{count}} Character has no job running.",
+        "summary_other": "{{busy}} of {{max}} job slots in use; {{count}} Characters have no job running."
+      },
+      "lanes": {
+        "free_one": "{{count}} free",
+        "free_other": "{{count}} free",
+        "freeNoJobs_one": "No jobs · {{count}} free",
+        "freeNoJobs_other": "No jobs · {{count}} free",
+        "poolFree_one": "{{pool}} · {{count}} free",
+        "poolFree_other": "{{pool}} · {{count}} free",
+        "moreCharacters_one": "+{{count}} more Character",
+        "moreCharacters_other": "+{{count}} more Characters",
+        "note": "One lane per Character, Characters with nothing running first. A bar runs from job start to delivery.",
+        "notePools": "One lane per Character and slot pool, Characters with nothing running first. A bar runs from job start to delivery.",
+        "summary_one": "{{count}} job delivers in the next {{days}} days.",
+        "summary_other": "{{count}} jobs deliver in the next {{days}} days.",
+        "characters_one": "{{count}} Character shown; {{idle}} with no job running.",
+        "characters_other": "{{count}} Characters shown; {{idle}} with no job running."
+      },
+      "slots": {
+        "running": "Running",
+        "free": "Free",
+        "note": "Of {{max}} job slots.",
+        "ready_one": "{{count}} job is ready to deliver; a finished job no longer holds its slot.",
+        "ready_other": "{{count}} jobs are ready to deliver; finished jobs no longer hold a slot.",
+        "summary": "{{busy}} of {{max}} job slots in use, {{free}} free."
+      },
+      "bars": {
+        "moreInTable": "Showing {{shown}} of {{count}} jobs; the Table lists every one.",
+        "note": "How far along each job is, ready jobs first; time left at the end."
+      },
+      "pool": {
+        "note": "One lane per slot pool, free slots beside it. A bar runs from job start to delivery.",
+        "more_one": "+{{count}} more lane",
+        "more_other": "+{{count}} more lanes",
+        "free_one": "{{count}} slot free.",
+        "free_other": "{{count}} slots free.",
+        "noteNoSlots": "One lane per slot pool. A bar runs from job start to delivery."
+      },
+      "activity": {
+        "note": "One lane per activity, coloured by slot pool. A bar runs from job start to delivery.",
+        "more_one": "+{{count}} more activity",
+        "more_other": "+{{count}} more activities"
+      }
+    },
+    "miningYield": {
+      "byOreShare": "Share of ISK by ore",
+      "byOreValue": "ISK value by ore",
+      "treemapSummary": "ISK value by ore: {{ores}}.",
+      "historySince": "(saved history starts {{date}})"
+    },
+    "mercenaryDens": {
+      "event": {
+        "reinforced": "Reinforcement ends",
+        "available": "Operation expires",
+        "started": "Operation ends"
+      },
+      "ring": {
+        "day": "Fills over its last 24 hours",
+        "summary": "Next: {{event}} at {{planet}} in {{left}}. The ring fills over its last 24 hours and is {{percent}}% full."
+      },
+      "agenda": {
+        "summary_one": "{{count}} den clock coming up, listed by day.",
+        "summary_other": "{{count}} den clocks coming up, listed by day."
+      },
+      "timeline": {
+        "note": "A diamond is when a reinforcement or an operation ends; ESI gives neither a start.",
+        "moreLanes_one": "+{{count}} more den",
+        "moreLanes_other": "+{{count}} more dens",
+        "summary_one": "{{count}} den clock in the next {{days}} days, on {{dens}} dens.",
+        "summary_other": "{{count}} den clocks in the next {{days}} days, on {{dens}} dens."
+      }
+    },
+    "moonChunks": {
+      "ring": {
+        "elapsed": "Share of its extraction done",
+        "day": "Fills over its last 24 hours",
+        "minable": "Share of its mining window gone",
+        "summary": {
+          "elapsed": "Next chunk: {{name}}, in {{when}}. {{percent}}% of its extraction is done.",
+          "day": "Next chunk: {{name}}, in {{when}}. The ring fills over its last 24 hours and is {{percent}}% full.",
+          "minable": "{{name}}'s belt is minable and expires in {{when}}. {{percent}}% of its mining window, from the chunk's arrival to the belt's expiry, has gone."
+        }
+      },
+      "agenda": {
+        "minable": "{{name}} · minable until {{time}}",
+        "summary_one": "{{count}} extraction, its chunk arrival or belt expiry listed by day.",
+        "summary_other": "{{count}} extractions, each one's chunk arrival or belt expiry listed by day."
+      },
+      "timeline": {
+        "extracting": "Extracting",
+        "arrives": "Chunk arrives",
+        "minable": "Minable",
+        "note": "Each lane is one refinery: Extracting runs from its start to the chunk's arrival (a diamond when the start is not known), then Minable from the arrival until the belt expires: the refinery's expiry after the fracture, or when the belt is marked Fully Mined. Auto-fracture and expiry times are in the table below. Through {{date}}.",
+        "moreLanes_one": "+{{count}} more refinery",
+        "moreLanes_other": "+{{count}} more refineries",
+        "summary_one": "{{count}} chunk arrival or belt expiry in the next {{days}} days, on {{refineries}} refineries.",
+        "summary_other": "{{count}} chunk arrivals and belt expiries in the next {{days}} days, on {{refineries}} refineries."
+      },
+      "below": {
+        "arrives": "Ready (EVE)",
+        "fracture": "Auto-fracture (EVE)",
+        "expires": "Belt expires (EVE)",
+        "fullyMined": "{{time}} · Fully Mined",
+        "extraction": "Extraction",
+        "cycle": "{{percent}}% of {{days}}d",
+        "noStart": "Start not known"
+      }
+    },
+    "comingUp": {
+      "agenda": {
+        "none": "Nothing in the next {{days}} days.",
+        "summary_one": "{{count}} clock coming up, listed by day.",
+        "summary_other": "{{count}} clocks coming up, listed by day."
+      },
+      "later_one": "+{{count}} later: the Table view lists it.",
+      "later_other": "+{{count}} later: the Table view lists them.",
+      "timeline": {
+        "moreLanes_one": "+{{count}} more type",
+        "moreLanes_other": "+{{count}} more types",
+        "note": "A bar runs from start to finish. A diamond is a set time. Through {{date}}.",
+        "noteCrowded": "A bar runs from start to finish. A diamond is a set time. Through {{date}}, so this week's clocks crowd the left edge: the Table view lists them in order.",
+        "summary_one": "{{count}} clock in the next {{days}} days, in {{lanes}} types.",
+        "summary_other": "{{count}} clocks in the next {{days}} days, in {{lanes}} types."
+      }
+    },
+    "contracts": {
+      "overdue": "Overdue",
+      "ring": {
+        "elapsed": "Share of its time passed",
+        "day": "Fills over its last 24 hours",
+        "overdue_one": "{{count}} overdue, in the Table",
+        "overdue_other": "{{count}} overdue, in the Table",
+        "summary": {
+          "elapsed": "Next: {{name}} in {{left}}, {{percent}}% of its time passed.",
+          "day": "Next: {{name}} in {{left}}. The ring fills over its last 24 hours and is {{percent}}% full."
+        }
+      },
+      "agenda": {
+        "summary_one": "{{count}} contract on a clock, listed by day.",
+        "summary_other": "{{count}} contracts on a clock, listed by day."
+      },
+      "timeline": {
+        "note": "A bar runs from when a contract was issued, or a haul accepted, to when it is due.",
+        "overdue_one": "{{count}} overdue haul is before the start; the Table lists it.",
+        "overdue_other": "{{count}} overdue hauls are before the start; the Table lists them.",
+        "moreLanes_one": "+{{count}} more contract",
+        "moreLanes_other": "+{{count}} more contracts",
+        "summary_one": "{{count}} contract due in the next {{days}} days, {{contracts}} drawn.",
+        "summary_other": "{{count}} contracts due in the next {{days}} days, {{contracts}} drawn."
+      }
+    },
+    "corpDeadlines": {
+      "lane": {
+        "structureTimer": "Structure timers",
+        "sovRaid": "Sov raids and hubs",
+        "structureFuel": "Fuel",
+        "sovHubFuel": "Hub reagents",
+        "moonExtraction": "Moon chunks",
+        "jobDelivery": "Corp jobs",
+        "serviceOffline": "Services"
+      },
+      "agenda": {
+        "summary_one": "{{count}} corp deadline coming up, listed by day.",
+        "summary_other": "{{count}} corp deadlines coming up, listed by day."
+      },
+      "timeline": {
+        "note": "A diamond is a deadline: no corp clock here has a known start. Through {{date}}.",
+        "later_one": "{{count}} more (run dry, or later) is in the table below.",
+        "later_other": "{{count}} more (run dry, or later) are in the table below.",
+        "moreLanes_one": "+{{count}} more kind",
+        "moreLanes_other": "+{{count}} more kinds",
+        "summary_one": "{{count}} deadline in the next {{days}} days, in {{lanes}} kinds.",
+        "summary_other": "{{count}} deadlines in the next {{days}} days, in {{lanes}} kinds."
+      }
+    },
+    "corpMembers": {
+      "note": "Members by month joined",
+      "max": "max {{value}}",
+      "monthsAgo_one": "{{count}} month ago",
+      "monthsAgo_other": "{{count}} months ago",
+      "thisMonth": "This month",
+      "joined": "Joined",
+      "summary": "{{count}} current members joined in the last {{months}} months. By month: {{items}}.",
+      "ring": {
+        "active": "Seen within {{days}} days",
+        "of": "{{active}} of {{total}} members",
+        "unknown_one": "{{count}} never seen",
+        "unknown_other": "{{count}} never seen",
+        "summary": "{{active}} of {{total}} members ({{percent}}%) were seen in the last {{days}} days."
+      },
+      "bucket": {
+        "note": "Members by when they were last seen",
+        "day": "Under a day",
+        "week": "1 to 7 days",
+        "month": "7 to 30 days",
+        "older": "30 days or more",
+        "unknown": "Never seen"
+      },
+      "hours": {
+        "note": "Each member's last login by EVE hour, last {{days}} days.",
+        "max_one": "max {{count}} member",
+        "max_other": "max {{count}} members",
+        "tip": "{{hour}} EVE",
+        "members": "Members",
+        "summary_one": "{{count}} member last logged in within the last {{days}} days. Last login by EVE hour, busiest {{hour}} with {{peak}}: {{items}}.",
+        "summary_other": "{{count}} members last logged in within the last {{days}} days. Last login by EVE hour, busiest {{hour}} with {{peak}}: {{items}}."
+      },
+      "punchcard": {
+        "note": "Logins seen since {{date}} (recorded in this browser), by weekday and EVE hour.",
+        "summary_one": "{{count}} login seen since {{date}}, recorded in this browser: {{slotDay}} at {{hour}} EVE.",
+        "summary_other": "{{count}} logins seen since {{date}}, recorded in this browser. Busiest day: {{day}} ({{dayCount}}). Busiest hour: {{slotDay}} at {{hour}} EVE ({{slotCount}}).",
+        "filling_one": "The weekday punchcard fills in as login history builds: {{count}} of {{needed}} days recorded in this browser since {{date}}.",
+        "filling_other": "The weekday punchcard fills in as login history builds: {{count}} of {{needed}} days recorded in this browser since {{date}}."
+      }
+    },
+    "corpJobs": {
+      "stack": {
+        "running": "Running",
+        "ready": "Ready to deliver",
+        "note_one": "Of {{count}} corp job.",
+        "note_other": "Of {{count}} corp jobs.",
+        "summary_one": "{{running}} running and {{ready}} ready to deliver, of {{count}} corp job.",
+        "summary_other": "{{running}} running and {{ready}} ready to deliver, of {{count}} corp jobs."
+      },
+      "lanes": {
+        "running_one": "{{count}} running",
+        "running_other": "{{count}} running",
+        "ready_one": "{{count}} ready",
+        "ready_other": "{{count}} ready",
+        "readyOf_one": "{{ready}} of {{count}} ready",
+        "readyOf_other": "{{ready}} of {{count}} ready",
+        "pool_one": "{{pool}} · {{count}} job",
+        "pool_other": "{{pool}} · {{count}} jobs",
+        "note": "One lane per installer, those with jobs ready to deliver first. A bar runs from job start to delivery.",
+        "notePools": "One lane per installer and slot pool, those with jobs ready to deliver first. A bar runs from job start to delivery.",
+        "more_one": "+{{count}} more installer",
+        "more_other": "+{{count}} more installers",
+        "shown_one": "{{count}} installer shown.",
+        "shown_other": "{{count}} installers shown."
+      }
+    },
+    "corpMining": {
+      "note": "Share of units mined, last {{count}} days",
+      "daily": "ISK mined per day at your refineries, last {{count}} days",
+      "priced": "(valued at today’s {{hub}} price)",
+      "pricesFailed": "Prices could not be read, so the ledger is shown in units.",
+      "unpriced_one": "({{count}} ore has no price and is left out)",
+      "unpriced_other": "({{count}} ores have no price and are left out)",
+      "summary": "{{total}} mined at your refineries over the last {{count}} days, {{average}} a day on average."
+    },
+    "corpKills": {
+      "unread_one": "{{count}} corporation’s killmails could not be read and are not counted.",
+      "unread_other": "{{count}} corporations’ killmails could not be read and are not counted.",
+      "failed": "zKillboard’s killmail lists could not be read."
     }
   },
   "alerts": {
@@ -17109,13 +17283,7 @@
       "dueSoon": "Due in 24h",
       "dueSoonOverdue_one": "{{count}} already overdue",
       "dueSoonOverdue_other": "{{count}} already overdue",
-      "dueSoonNoneLate": "Nothing overdue",
-      "strip": {
-        "title": "Deadlines per day — next {{days}} days",
-        "today": "Today",
-        "describe": "Deadlines per day for the next {{days}} days: {{detail}}.",
-        "describeDay": "{{day}}, {{count}} due, worst {{severity}}"
-      }
+      "dueSoonNoneLate": "Nothing overdue"
     },
     "cards": {
       "fuel": "Fuel",
@@ -20655,7 +20823,7 @@
         "measured_other": "Chunk rate: measured {{rate}} m³/h from {{count}} extractions",
         "notMeasured": "Chunk rate: not measured yet, so the {{rate}} m³/h default applies",
         "chunkHint": "Used for a refinery with no measured rate. Each refinery's own rate is worked out from its Extraction notifications.",
-        "expiry": "Field lasts after fracture, {{name}} (hours)",
+        "expiry": "Field lasts after fracture, {{name}} (hours: 48, 72 with a T1 Stability rig, 96 with T2)",
         "approvals": "Approvals",
         "approvalLimit": "A dismissal above this needs a Director (ISK)",
         "approvalHint": "Currently {{limit}}. Leave it empty for no limit.",

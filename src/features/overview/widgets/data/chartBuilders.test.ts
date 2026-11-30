@@ -73,7 +73,11 @@ describe('dailyArea', () => {
       { days: ['2026-10-10', '2026-10-11'], values: [2, 4] },
       { format: String, tipLabel: 'Mined', note: 'note', summary: (low, high) => `${low}-${high}` }
     )!;
-    expect(model.tips?.[1]?.rows).toEqual([{ label: 'Mined', value: '4' }]);
+    expect(model.tips?.[1]?.rows).toEqual([
+      { label: 'Mined', value: '4' },
+      { label: 'widgetCharts.common.tip.vsPrevious', value: '+2', tone: 'good' },
+    ]);
+    expect(model.tips?.[0]?.rows).toHaveLength(1);
     expect([model.note, model.summary]).toEqual(['note', '2-4']);
   });
 });
@@ -108,7 +112,7 @@ describe('ratioBullets', () => {
 
   it('says how many the Table holds when it draws fewer', () => {
     const model = ratioBullets(t, { rows: [row('a', 1)], listed: 3, noteKey: 'note' });
-    expect(model.note).toBe('note overview.widgets.chart.moreInTable{"shown":1,"count":3}');
+    expect(model.note).toBe('note widgetCharts.common.moreInTable{"shown":1,"count":3}');
   });
 });
 

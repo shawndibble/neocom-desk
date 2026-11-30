@@ -1,6 +1,7 @@
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/lib/age';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { BoardStructureSource } from '@/engine/corp/board';
+import type { BoardExtractionSource, BoardStructureSource } from '@/engine/corp/board';
+import { toMoonChunkSources } from '@/features/character/calendarBoardSources';
 import { visibleColumns } from '../tableModel';
 import {
   buildView,
@@ -124,7 +125,7 @@ describe('industry', () => {
       to: NOW + 4 * HOUR_MS,
       now: NOW,
     });
-    expect(view.chart.summary).toContain('overview.widgets.chart.industry.ganttJob');
+    expect(view.chart.summary).toContain('widgetCharts.common.industry.ganttJob');
   });
 
   it('keeps one progress bar per job as the Small fallback', () => {
@@ -476,25 +477,28 @@ describe('structures', () => {
 });
 
 describe('moonChunks', () => {
-  const chunk = (id: string, detail: 'arrival' | 'decay', at: number) => ({
-    id,
+  const drill = (structureId: number, arrivalMs: number): BoardExtractionSource => ({
+    structureId,
     subject: 'Efa Moon Drill',
-    detail,
-    deadlineMs: at,
+    chunkArrivalMs: arrivalMs,
+    naturalDecayMs: arrivalMs + 3 * HOUR_MS,
   });
-  const feeds = (chunks: ReturnType<typeof chunk>[]): Feeds => ({
-    moonChunks: ok({
-      chunks,
-      needsReauth: false,
-      fetchedAt: new Date(NOW),
-      loadedAt: NOW,
-    }) as never,
+  const read = (extractions: BoardExtractionSource[]) => ({
+    chunks: toMoonChunkSources(extractions, NOW),
+    extractions,
+    needsReauth: false,
+    fetchedAt: new Date(NOW),
+    loadedAt: NOW,
   });
+  const feeds = (extractions: BoardExtractionSource[]): Feeds => ({
+    moonChunks: ok(read(extractions)) as never,
+  });
+  const LAPSED = NOW - 4 * DAY_MS;
 
   it('tells two chunks on one refinery apart by event and clock', () => {
     const view = buildView(
       'moonChunks',
-      feeds([chunk('a', 'arrival', NOW + DAY_MS), chunk('b', 'arrival', NOW + 3 * DAY_MS)]),
+      feeds([drill(1, NOW + DAY_MS), drill(1, NOW + 3 * DAY_MS)]),
       ctx()
     );
     const inAt = column(view, 'in');
@@ -505,28 +509,65 @@ describe('moonChunks', () => {
   it('shows the drill and the queue behind it as the fact the countdown lacks', () => {
     const view = buildView(
       'moonChunks',
-      feeds([chunk('a', 'arrival', NOW + DAY_MS), chunk('b', 'arrival', NOW + 3 * DAY_MS)]),
+      feeds([drill(1, NOW + DAY_MS), drill(2, NOW + 3 * DAY_MS)]),
       ctx()
     );
     expect(view.number.secondary?.text).toContain('overview.widgets.moonChunks.queued');
     expect(view.number.secondary?.text).toContain('"count":2');
   });
 
-  it('drops a chunk whose clock has passed so rows and Due soon agree', () => {
-    const view = buildView(
-      'moonChunks',
-      feeds([chunk('gone', 'arrival', NOW - 1000), chunk('a', 'arrival', NOW + DAY_MS)]),
-      ctx()
-    );
+  it('drops a drill whose belt has expired so rows and Due soon agree', () => {
+    const view = buildView('moonChunks', feeds([drill(1, LAPSED), drill(2, NOW + DAY_MS)]), ctx());
     expect(view.table!.rows).toHaveLength(1);
     expect(view.rows).toHaveLength(1);
     expect(view.number.secondary?.text).not.toContain('queued');
   });
 
-  it('keeps no warning tone when every chunk has lapsed and no row is left', () => {
-    const view = buildView('moonChunks', feeds([chunk('gone', 'decay', NOW - 1000)]), ctx());
+  it('keeps no warning tone when every belt has expired and no row is left', () => {
+    const view = buildView('moonChunks', feeds([drill(1, LAPSED)]), ctx());
     expect(view.table!.rows).toHaveLength(0);
     expect(view.number.tone).toBe('clear');
+  });
+
+  it('lists a belt minable past its auto-fracture until it expires, not until the auto-fracture', () => {
+    const fractured = { ...drill(1, NOW - 20 * HOUR_MS), expiryHours: 24 };
+    const mined = { ...drill(2, NOW - 20 * HOUR_MS), fullyMinedMs: NOW - HOUR_MS };
+    const view = buildView('moonChunks', feeds([fractured, mined, drill(3, NOW - HOUR_MS)]), ctx());
+    const inAt = column(view, 'in');
+    const eventAt = column(view, 'event');
+    expect(view.table!.rows.map((r) => [text(r.cells[inAt]), r.cells[eventAt], r.tone])).toEqual([
+      ['7h 0m', 'overview.widgets.moonChunks.event.expires', 'clear'],
+      ['2d 2h', 'overview.widgets.moonChunks.event.expires', 'warning'],
+    ]);
+    expect(view.number.value).toBe('2');
+  });
+
+  it('reads its headline, tone, Due soon and summary off the same belts as its rows', () => {
+    const fractured = { ...drill(1, NOW - 20 * HOUR_MS), expiryHours: 24 };
+    const view = buildView('moonChunks', feeds([fractured, drill(2, NOW + 3 * DAY_MS)]), ctx());
+    expect(view.rows.map((row) => row.tone)).toEqual(['clear', 'clear']);
+    expect(view.number).toMatchObject({
+      value: '1',
+      unit: 'overview.widgets.moonChunks.minable{"count":1}',
+      tone: 'clear',
+    });
+    expect(view.deadlines).toEqual([
+      expect.objectContaining({
+        at: NOW + 7 * HOUR_MS,
+        note: expect.stringContaining('overview.board.chunkDeadline.expires'),
+        severity: 'clear',
+      }),
+    ]);
+    expect(view.summary).toContain('overview.board.moonBeltsMinable');
+  });
+
+  it('counts down to the next chunk when no belt is minable, warning while one is Ready', () => {
+    const later = buildView('moonChunks', feeds([drill(1, NOW + 3 * DAY_MS)]), ctx());
+    expect(later.number).toMatchObject({ value: '3d 0h', tone: 'clear' });
+    expect(later.summary).toContain('overview.board.moonChunksNext');
+    const ready = buildView('moonChunks', feeds([drill(1, NOW - HOUR_MS)]), ctx());
+    expect(ready.number).toMatchObject({ value: '1', tone: 'warning' });
+    expect(ready.deadlines[0]).toMatchObject({ severity: 'warning' });
   });
 
   it('marks a drill its book shares, or whose moon owner opted out, and leaves the rest bare', () => {
@@ -534,14 +575,7 @@ describe('moonChunks', () => {
       'moonChunks',
       {
         moonChunks: ok({
-          chunks: [
-            chunk('1', 'arrival', NOW + DAY_MS),
-            chunk('2', 'arrival', NOW + 2 * DAY_MS),
-            chunk('3', 'arrival', NOW + 3 * DAY_MS),
-          ],
-          needsReauth: false,
-          fetchedAt: new Date(NOW),
-          loadedAt: NOW,
+          ...read([drill(1, NOW + DAY_MS), drill(2, NOW + 2 * DAY_MS), drill(3, NOW + 3 * DAY_MS)]),
           shareMarks: {
             '1': { kind: 'shared', audiences: [{ kind: 'corp' }] },
             '2': { kind: 'opted-out' },
@@ -827,10 +861,7 @@ describe('industry job slots', () => {
       kind: 'ring',
       fraction: 1 / 7,
       centre: '1/7',
-      lines: [
-        'overview.widgets.industry.chart.ring.inUse',
-        'overview.widgets.industry.chart.ring.noJobs{"count":1}',
-      ],
+      lines: ['widgetCharts.industry.ring.inUse', 'widgetCharts.industry.ring.noJobs{"count":1}'],
     });
   });
 
@@ -842,8 +873,8 @@ describe('industry job slots', () => {
     expect(
       chart.lanes.map((lane) => [lane.label, lane.detail, lane.marks.map((m) => m.key)])
     ).toEqual([
-      ['Orsa Tellemar', 'overview.widgets.industry.chart.lanes.freeNoJobs{"count":3}', ['2']],
-      ['Kestrel Vane', 'overview.widgets.industry.chart.lanes.free{"count":3}', ['1']],
+      ['Orsa Tellemar', 'widgetCharts.industry.lanes.freeNoJobs{"count":3}', ['2']],
+      ['Kestrel Vane', 'widgetCharts.industry.lanes.free{"count":3}', ['1']],
     ]);
     expect(chart.lanes[1]!.marks[0]!.startMs).toBe(NOW + HOUR_MS);
     expect(view.charts?.F?.kind).toBe('timeline');
@@ -852,7 +883,7 @@ describe('industry job slots', () => {
   it('on All characters at Full draws a lane per Character and slot pool, coloured by pool', () => {
     const chart = buildView('industry', feeds(), ctx({ scopeAll: true })).charts?.F;
     if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
-    const L = 'overview.widgets.industry.chart.lanes';
+    const L = 'widgetCharts.industry.lanes';
     const pool = (name: string, count: number) =>
       `${L}.poolFree{"pool":"overview.widgets.industry.col.${name}","count":${count}}`;
     expect(
@@ -890,7 +921,7 @@ describe('industry job slots', () => {
     if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
     expect(chart.lanes).toHaveLength(4);
     expect(chart.lanes.flatMap((lane) => [lane, ...(lane.tracks ?? [])])).toHaveLength(12);
-    expect(chart.moreLanes).toBe('overview.widgets.industry.chart.lanes.moreCharacters{"count":1}');
+    expect(chart.moreLanes).toBe('widgetCharts.industry.lanes.moreCharacters{"count":1}');
   });
 
   it('never cuts a Character with nothing running at the lane cap, and counts the rest', () => {
@@ -916,7 +947,7 @@ describe('industry job slots', () => {
     if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
     expect(chart.lanes.slice(0, 2).map((lane) => lane.label)).toEqual(['Idle last', 'Busy 200']);
     expect(chart.lanes).toHaveLength(7);
-    expect(chart.moreLanes).toBe('overview.widgets.industry.chart.lanes.moreCharacters{"count":1}');
+    expect(chart.moreLanes).toBe('widgetCharts.industry.lanes.moreCharacters{"count":1}');
   });
 
   it('keeps a Character with nothing in the window as an empty lane', () => {
@@ -970,9 +1001,9 @@ describe('industry job slots', () => {
     const large = charts?.L;
     if (large?.kind !== 'timeline') throw new Error('timeline');
     expect(large.lanes.map((lane) => [lane.key, lane.marks.length, lane.detail])).toEqual([
-      ['manufacturing', 1, 'overview.widgets.industry.chart.lanes.free{"count":1}'],
-      ['science', 0, 'overview.widgets.industry.chart.lanes.free{"count":1}'],
-      ['reaction', 0, 'overview.widgets.industry.chart.lanes.free{"count":1}'],
+      ['manufacturing', 1, 'widgetCharts.industry.lanes.free{"count":1}'],
+      ['science', 0, 'widgetCharts.industry.lanes.free{"count":1}'],
+      ['reaction', 0, 'widgetCharts.industry.lanes.free{"count":1}'],
     ]);
     const full = charts?.F;
     if (full?.kind !== 'timeline') throw new Error('timeline');

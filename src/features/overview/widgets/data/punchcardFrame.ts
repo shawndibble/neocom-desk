@@ -5,11 +5,8 @@ import { weekdayLabels } from '@/lib/calendarGrid';
 import { HOUR_MS } from '@/lib/age';
 import type { Translate } from '@/lib/translate';
 import type { ChartTone, PunchcardChartModel } from '../charts/types';
-import { PUNCHCARD_HOURS } from '../charts/punchcardGeometry';
+import { PUNCHCARD_HOURS, WEEK_DAYS, weekdayOf } from '../charts/punchcardGeometry';
 
-const WEEK_DAYS = 7;
-
-export const weekdayOf = (ms: number): number => (new Date(ms).getUTCDay() + 6) % WEEK_DAYS;
 export const weekdayName = (index: number): string => weekdayLabels('monday')[index]!;
 export const hourText = (hour: number): string => formatTimeOfDay(new Date(hour * HOUR_MS), 'UTC');
 
@@ -44,7 +41,7 @@ export function weekHourPunchcard(
     values: grid.values,
     color: spec.color,
     hourLabels: [0, 6, 12, 18].map((hour) => ({ hour, label: String(hour).padStart(2, '0') })),
-    downtime: { hour: DOWNTIME_UTC_HOUR, label: t('overview.widgets.chart.timeline.downtime') },
+    downtime: { hour: DOWNTIME_UTC_HOUR, label: t('widgetCharts.common.timeline.downtime') },
     note: spec.note,
     summary: spec.summary,
   };

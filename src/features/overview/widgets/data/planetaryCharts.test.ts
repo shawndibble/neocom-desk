@@ -45,7 +45,7 @@ describe('planetaryCharts', () => {
     if (medium?.kind !== 'bullet') throw new Error('bullet');
     expect(medium.rows).toHaveLength(6);
     expect(medium.note).toContain(
-      'overview.widgets.chart.planetary.bullet.moreInTable{"shown":6,"count":9}'
+      'widgetCharts.common.planetary.bullet.moreInTable{"shown":6,"count":9}'
     );
   });
 
@@ -58,7 +58,7 @@ describe('planetaryCharts', () => {
       ['Colony c', 'planetExtraction', undefined],
     ]);
     expect(large.summary).toBe(
-      'overview.widgets.chart.planetary.lanes.summary{"count":1,"colonies":3,"days":3}'
+      'widgetCharts.common.planetary.lanes.summary{"count":1,"colonies":3,"days":3}'
     );
   });
 
@@ -67,7 +67,7 @@ describe('planetaryCharts', () => {
     const large = charts(many).L;
     if (large?.kind !== 'timeline') throw new Error('timeline');
     expect(large.lanes).toHaveLength(7);
-    expect(large.moreLanes).toBe('overview.widgets.chart.planetary.lanes.moreColonies{"count":2}');
+    expect(large.moreLanes).toBe('widgetCharts.common.planetary.lanes.moreColonies{"count":2}');
   });
 
   it('keeps the Full lanes for a board with no storage read', () => {

@@ -9,8 +9,9 @@ import type { SharedPopView } from '@/sync/sharedPops';
 import { Widget } from './Widget';
 import { comingUp } from './data/characterBuilders';
 import type { BuildContext } from './data/types';
+import { settingsContext } from './data/viewSettings';
 import { GRID_GAP, flexRule } from './gridStyle';
-import type { WidgetSize, WidgetView } from './kinds';
+import type { WidgetRange, WidgetSize, WidgetView } from './kinds';
 
 const meta = {
   title: 'overview/ComingUpWidget',
@@ -120,21 +121,22 @@ function Board({
   sizes,
   view,
   data = BOARD,
+  range = 7,
 }: {
   sizes: WidgetSize[];
   view: WidgetView;
   data?: CalendarBoardData;
+  range?: WidgetRange;
 }): ReactNode {
   const { t } = useTranslation();
   const built = comingUp({ calendar: { data, error: false, loading: false } }, {
     t,
     now: NOW,
     zone: 'UTC',
-    range: 30,
+    ...settingsContext('comingUp', { range, calendarEvents: 'all' }),
     activeCharacterId: 1,
     scopeAll: false,
     notTrainingAlert: false,
-    calendarEvents: 'all',
   } as BuildContext);
   return (
     <div className="mx-auto grid max-w-page gap-3 px-4 pt-3 pb-8">
@@ -148,6 +150,7 @@ function Board({
                 kind: 'comingUp',
                 size,
                 view,
+                range,
                 scope: 'header',
                 showOnPhone: true,
               }}
@@ -173,7 +176,13 @@ export const ChartPhone: Story = {
 };
 export const TableMedium: Story = { render: () => <Board sizes={['M']} view="table" /> };
 export const ChartLongSpan: Story = {
-  render: () => <Board sizes={['L', 'F']} view="chart" data={LONG_BOARD} />,
+  render: () => <Board sizes={['L', 'F']} view="chart" data={LONG_BOARD} range="all" />,
+};
+export const ChartLongSpanOnAWeek: Story = {
+  render: () => <Board sizes={['S', 'M', 'L', 'F']} view="chart" data={LONG_BOARD} />,
+};
+export const ChartLongSpanOn30Days: Story = {
+  render: () => <Board sizes={['L', 'F']} view="chart" data={LONG_BOARD} range={30} />,
 };
 export const ChartVeryLongSpan: Story = {
   render: () => (
@@ -184,10 +193,11 @@ export const ChartVeryLongSpan: Story = {
         ...LONG_BOARD,
         structureFuel: [...(LONG_BOARD.structureFuel ?? []), clock('f3', 'Efa Sotiyo', 300 * 24)],
       }}
+      range="all"
     />
   ),
 };
 export const ChartLongSpanPhone: Story = {
-  render: () => <Board sizes={['L']} view="chart" data={LONG_BOARD} />,
+  render: () => <Board sizes={['L']} view="chart" data={LONG_BOARD} range="all" />,
   globals: { viewport: { value: 'mobile1', isRotated: false } },
 };

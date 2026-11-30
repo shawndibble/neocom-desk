@@ -1,7 +1,9 @@
 import type { CSSProperties } from 'react';
 import { cx } from '@/lib/cx';
+import { useMarkTip } from './useMarkTip';
 import { toneColor } from './palette';
 import { dotFraction, PUNCHCARD_HOURS, punchcardMax } from './punchcardGeometry';
+import { punchcardTip } from './tipContent';
 import type { PunchcardChartModel } from './types';
 
 const LABEL_REM = 2.25;
@@ -16,6 +18,7 @@ const gridStyle = {
 const dotSize = (size: number) => `max(0.1875rem, calc(var(--cell) * ${size * DOT_FILL}))`;
 
 export function Punchcard({ model }: { model: PunchcardChartModel }) {
+  const { bind, tip } = useMarkTip();
   const max = punchcardMax(model.values);
   const color = toneColor(model.color);
   const downtime = (hour: number) => hour === model.downtime?.hour;
@@ -33,6 +36,9 @@ export function Punchcard({ model }: { model: PunchcardChartModel }) {
               return (
                 <span
                   key={hour}
+                  {...bind(`${r}:${hour}`, ({ t, now }) =>
+                    punchcardTip(model.values, r, hour, now, t)
+                  )}
                   data-cell={hour}
                   data-downtime={downtime(hour) || undefined}
                   className={cx(
@@ -75,6 +81,7 @@ export function Punchcard({ model }: { model: PunchcardChartModel }) {
           {model.downtime.label}
         </span>
       )}
+      {tip}
     </div>
   );
 }

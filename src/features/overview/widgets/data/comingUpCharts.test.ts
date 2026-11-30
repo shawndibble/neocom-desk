@@ -13,6 +13,7 @@ import type { TimelineChartModel } from '../charts/types';
 import type { BuildContext } from './types';
 import { comingUp } from './characterBuilders';
 import { comingUpCharts } from './comingUpCharts';
+import { settingsContext } from './viewSettings';
 
 const NOW = Date.parse('2026-11-30T12:00:00Z');
 const t = (key: string) => key;
@@ -29,7 +30,11 @@ const range = (from: number, to: number) => ({
   range: { startMs: NOW + from * HOUR_MS, endMs: NOW + to * HOUR_MS },
 });
 
-function charts(sources: Omit<CharacterBoardSources, 'nowMs'>, translate = t) {
+function charts(
+  sources: Omit<CharacterBoardSources, 'nowMs'>,
+  translate: (key: string, options?: Record<string, unknown>) => string = t,
+  days?: number
+) {
   const items: CharacterBoardItem[] = buildCharacterBoard({ nowMs: NOW, ...sources });
   const next = items.find((item) => item.deadlineMs > NOW) ?? items[0]!;
   const built = comingUpCharts({
@@ -39,6 +44,7 @@ function charts(sources: Omit<CharacterBoardSources, 'nowMs'>, translate = t) {
     items,
     next,
     countdown: () => '',
+    days,
   });
   const timeline = (size: 'L' | 'F') => built[size] as TimelineChartModel;
   return { built, L: timeline('L'), F: timeline('F') };
@@ -109,25 +115,13 @@ describe('the Coming up timeline', () => {
   it('extends to the end of the day of the latest clock, a range counted by its end', () => {
     const { L, F } = charts({
       industryJobs: [clock('j', 5)],
-      sharedMoonPops: [clock('p', 3 * 24, range(3 * 24, 9 * 24 + 6))],
+      structureFuel: [clock('far', 21 * 24)],
+      sharedMoonPops: [clock('p', 3 * 24, range(3 * 24, 22 * 24 + 6))],
     });
-    expect(L.axis.to).toBe(NOW + 7 * DAY_MS);
-    expect(F.axis.to).toBe(Date.parse('2026-12-10T00:00:00Z'));
-    expect(F.lanes.flatMap((l) => l.marks.map((m) => m.key))).toContain('sharedMoonPop:p');
-  });
-
-  it('stops at 7 days at Large and 14 at Full, clipping a bar that runs past and dropping a clock that starts past', () => {
-    const { L, F } = charts({
-      industryJobs: [clock('j', 5)],
-      sharedMoonPops: [clock('long', 24, range(24, 300 * 24))],
-      structureFuel: [clock('far', 300 * 24)],
-    });
-    expect(L.axis.to).toBe(NOW + 7 * DAY_MS);
-    expect(F.axis.to).toBe(NOW + 14 * DAY_MS);
-    const keys = (model: TimelineChartModel) =>
-      model.lanes.flatMap((l) => l.marks.map((m) => m.key));
-    expect(keys(L)).toEqual(expect.arrayContaining(['industryJob:j', 'sharedMoonPop:long']));
-    expect(keys(L)).not.toContain('structureFuel:far');
+    const endOfDay = Date.parse('2026-12-23T00:00:00Z');
+    expect(L.axis.to).toBe(endOfDay);
+    expect(F.axis.to).toBe(endOfDay);
+    expect(F.lanes.flatMap((l) => l.marks.map((m) => m.key))).toContain('structureFuel:far');
   });
 
   it('runs only as far as the lanes it draws: a type past the lane cap does not stretch it', () => {
@@ -143,8 +137,8 @@ describe('the Coming up timeline', () => {
       structureFuel: [clock('far', 21 * 24)],
     });
     expect(L.axis.to).toBe(NOW + 2 * DAY_MS);
-    expect(L.moreLanes).toBe('overview.widgets.comingUp.chart.timeline.moreLanes');
-    expect(F.axis.to).toBe(NOW + 14 * DAY_MS);
+    expect(L.moreLanes).toBe('widgetCharts.comingUp.timeline.moreLanes');
+    expect(F.axis.to).toBe(Date.parse('2026-12-22T00:00:00Z'));
   });
 
   it('leaves out a clock that ended before the lead, and its type with it', () => {
@@ -156,20 +150,19 @@ describe('the Coming up timeline', () => {
     expect(L).not.toHaveProperty('moreLanes');
   });
 
-  it('keeps one tick a day over the capped window and stops shading downtime past two weeks', () => {
+  it('thins the day ticks over a long span and stops shading downtime past two weeks', () => {
     const { L, F } = charts({ structureFuel: [clock('far', 21 * 24)] });
     const gaps = (model: TimelineChartModel) =>
       model.ticks.slice(1).map((tick, i) => (tick.atMs - model.ticks[i]!.atMs) / DAY_MS);
     expect(L.ticks.length).toBeLessThanOrEqual(7);
-    expect(new Set(gaps(L))).toEqual(new Set([1]));
-    expect(L.bands.length).toBeGreaterThan(0);
+    expect(new Set(gaps(L))).toEqual(new Set([7]));
     expect(F.ticks.length).toBeLessThanOrEqual(14);
-    expect(new Set(gaps(F))).toEqual(new Set([1]));
+    expect(new Set(gaps(F))).toEqual(new Set([2]));
     expect(F.ticks.at(-1)?.label).not.toContain('overview.');
     expect(F.bands).toEqual([]);
     expect(F).toMatchObject({
       bandsHidden: true,
-      bandLabel: 'overview.widgets.chart.timeline.downtimeHidden',
+      bandLabel: 'widgetCharts.common.timeline.downtimeHidden',
     });
   });
 
@@ -201,7 +194,7 @@ const pop = (id: string, popHours: number, expiresHours: number): SharedPopEntry
   ore: null,
 });
 
-function builtTimeline(sharedPops: SharedPopEntry[]) {
+function builtTimeline(sharedPops: SharedPopEntry[], range: Partial<BuildContext> = {}) {
   const data = {
     sharedMoonPops: [],
     sharedPops,
@@ -220,6 +213,7 @@ function builtTimeline(sharedPops: SharedPopEntry[]) {
     t,
     now: NOW,
     zone: 'UTC',
+    ...range,
   } as BuildContext);
   return { view, L: view.charts?.L as TimelineChartModel };
 }
@@ -253,23 +247,126 @@ describe('the span the Coming up timeline states', () => {
     const withDate = (key: string, options?: Record<string, unknown>) =>
       `${key} ${String(options?.date)}`;
     const { L, F } = charts({ industryJobs: [clock('j', 5)] }, withDate);
-    expect(L.note).toBe('overview.widgets.comingUp.chart.timeline.note Dec 2');
-    expect(F.note).toBe('overview.widgets.comingUp.chart.timeline.note Dec 7');
+    expect(L.note).toBe('widgetCharts.comingUp.timeline.note Dec 2');
+    expect(F.note).toBe('widgetCharts.comingUp.timeline.note Dec 7');
   });
 
-  it('draws a 300-day fuel clock nowhere but counts it in the note, so the near term keeps the width', () => {
+  it('keeps a 300-day fuel clock in the window but says the near term is crowded at Large', () => {
     const { L, F } = charts({
       industryJobs: [clock('j', 5)],
       structureFuel: [clock('far', 300 * 24)],
     });
-    expect(L.axis.to).toBe(NOW + 7 * DAY_MS);
-    expect(L.note).toBe('overview.widgets.comingUp.chart.timeline.noteBeyond');
-    expect(F.note).toBe('overview.widgets.comingUp.chart.timeline.noteBeyond');
+    expect(L.axis.to).toBe(Date.parse('2027-09-27T00:00:00Z'));
+    expect(L.note).toBe('widgetCharts.comingUp.timeline.noteCrowded');
+    expect(F.note).toBe('widgetCharts.comingUp.timeline.noteCrowded');
     expect(L.lanes.flatMap((l) => l.marks.map((m) => m.key))).toContain('industryJob:j');
   });
 
-  it('says nothing past the window when every clock ends inside it', () => {
-    const { L } = charts({ structureFuel: [clock('far', 4 * 24)] });
-    expect(L.note).toBe('overview.widgets.comingUp.chart.timeline.note');
+  it('says nothing is crowded under 60 days at Large', () => {
+    const { L } = charts({ structureFuel: [clock('far', 50 * 24)] });
+    expect(L.note).toBe('widgetCharts.comingUp.timeline.note');
+  });
+});
+
+describe('the Coming up Range', () => {
+  const counted = (key: string, options?: Record<string, unknown>) =>
+    options?.count === undefined ? key : `${key} ${String(options.count)}`;
+  const sources = {
+    industryJobs: [clock('soon', 5)],
+    structureFuel: [clock('week2', 10 * 24), clock('month2', 45 * 24)],
+  };
+  const keysOf = (chart: TimelineChartModel) =>
+    chart.lanes.flatMap((lane) => lane.marks.map((mark) => mark.key));
+
+  it('caps the timeline at 7 days out on 7d, from the usual lead before now', () => {
+    const { L, F } = charts({ ...sources, structureFuel: [clock('day6', 6 * 24 + 20)] }, t, 7);
+    expect(L.axis.to).toBe(NOW + 7 * DAY_MS);
+    expect(F.axis.to).toBe(NOW + 7 * DAY_MS);
+    expect(L.axis.from).toBe(NOW - 2 * HOUR_MS);
+  });
+
+  it('caps but never pads: a short week ends on its last clock’s day, never under the size minimum', () => {
+    const { L, F } = charts(sources, t, 30);
+    const endOfWeek2 = Date.parse('2026-12-11T00:00:00Z');
+    expect(L.axis.to).toBe(endOfWeek2);
+    expect(F.axis.to).toBe(endOfWeek2);
+    expect(keysOf(F)).toEqual(['industryJob:soon', 'structureFuel:week2']);
+    const short = charts({ industryJobs: [clock('soon', 5)] }, t, 30);
+    expect(short.L.axis.to).toBe(NOW + 2 * DAY_MS);
+    expect(short.F.axis.to).toBe(NOW + 7 * DAY_MS);
+  });
+
+  it('shows a clock already started inside the window at every size, though it ends past it', () => {
+    const running = { sharedMoonPops: [clock('p', 6 * 24, range(6 * 24, 9 * 24))] };
+    const { L, built } = charts(running, counted, 7);
+    expect(keysOf(L)).toEqual(['sharedMoonPop:p']);
+    expect(L.axis.to).toBe(NOW + 7 * DAY_MS);
+    expect(L.note).toBe('widgetCharts.comingUp.timeline.note');
+    expect(built.M?.note).toBeUndefined();
+    expect(built.S?.kind).toBe('ring');
+    const notYet = charts(
+      { sharedMoonPops: [clock('p', 8 * 24, range(8 * 24, 9 * 24))] },
+      counted,
+      7
+    );
+    expect(notYet.built.M?.note).toBe(
+      'widgetCharts.comingUp.agenda.none widgetCharts.comingUp.later 1'
+    );
+  });
+
+  it('counts the clocks past the window in the note', () => {
+    const { L, built } = charts(sources, counted, 7);
+    expect(L.note).toBe('widgetCharts.comingUp.timeline.note widgetCharts.comingUp.later 2');
+    expect(built.M?.note).toBe('widgetCharts.comingUp.later 2');
+    const agenda = built.M?.kind === 'agenda' ? built.M : null;
+    expect(agenda?.days.flatMap((day) => day.rows.map((row) => row.key))).toEqual([
+      'industryJob:soon',
+    ]);
+  });
+
+  it('runs to the last entry on All, with no later note', () => {
+    const { L, built } = charts(sources, counted);
+    expect(L.axis.to).toBe(Date.parse('2027-01-15T00:00:00Z'));
+    expect(L.note).toBe('widgetCharts.comingUp.timeline.note');
+    expect(built.M?.note).toBeUndefined();
+    expect(built.S?.kind).toBe('ring');
+  });
+
+  it('says nothing is in the window when every clock is later, at every size', () => {
+    const { built } = charts({ structureFuel: [clock('month2', 45 * 24)] }, counted, 7);
+    for (const size of ['S', 'M', 'L', 'F'] as const) {
+      expect(built[size]).toMatchObject({
+        kind: 'agenda',
+        days: [],
+        note: 'widgetCharts.comingUp.agenda.none widgetCharts.comingUp.later 1',
+      });
+    }
+  });
+});
+
+describe('the Coming up widget on a Range', () => {
+  const pops = [pop('near', 5, 50), pop('far', 20 * 24, 22 * 24)];
+
+  it('cuts the chart to the range but keeps every clock in the Table view and the Number', () => {
+    const week = builtTimeline(pops, settingsContext('comingUp', { range: 7 }));
+    expect(week.L.axis.to).toBe(Date.parse('2026-12-03T00:00:00Z'));
+    expect(week.L.lanes.flatMap((lane) => lane.marks.map((mark) => mark.key))).toEqual([
+      'sharedMoonPop:near',
+    ]);
+    expect(week.L.note).toContain('widgetCharts.comingUp.later');
+    const all = builtTimeline(pops, settingsContext('comingUp', { range: 'all' }));
+    expect(all.L.axis.to).toBe(Date.parse('2026-12-23T00:00:00Z'));
+    expect(week.view.table).toEqual(all.view.table);
+    expect(week.view.number).toEqual(all.view.number);
+  });
+
+  it('runs a stored All to the last entry with no later note', () => {
+    const { L, view } = builtTimeline(pops, settingsContext('comingUp', { range: 'all' }));
+    expect(L.lanes.flatMap((lane) => lane.marks.map((mark) => mark.key))).toEqual([
+      'sharedMoonPop:near',
+      'sharedMoonPop:far',
+    ]);
+    expect(L.note).not.toContain('widgetCharts.comingUp.later');
+    expect(view.charts?.M?.note).toBeUndefined();
   });
 });

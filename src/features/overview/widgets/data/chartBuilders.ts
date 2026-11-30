@@ -12,9 +12,10 @@ import type {
 import { sharesOfMax } from '../charts/geometry';
 import { joinNotes } from './builderKit';
 import { dayTitle } from './chartTips';
+import { signTone } from '@/lib/share';
 import type { Translate } from '@/lib/translate';
 
-const K = 'overview.widgets.chart';
+const K = 'widgetCharts.common';
 
 export function severityColor(severity: DeadlineSeverity): ChartColor {
   return severity === 'warning' || severity === 'critical' ? 'warning' : 'accent';
@@ -86,6 +87,14 @@ export interface DailySeries {
   values: readonly number[];
 }
 
+function changeRow(t: Translate, delta: number, format: (value: number) => string) {
+  return {
+    label: t(`${K}.tip.vsPrevious`),
+    value: `${delta < 0 ? '−' : '+'}${format(Math.abs(delta))}`,
+    tone: signTone(delta),
+  };
+}
+
 export function dailyArea(
   t: Translate,
   { days, values }: DailySeries,
@@ -108,7 +117,10 @@ export function dailyArea(
     rangeLabel: t(`${K}.span`, { count: values.length }),
     tips: values.map((value, i) => ({
       title: dayTitle(days[i] ?? ''),
-      rows: [{ label: shape.tipLabel, value: format(value) }],
+      rows: [
+        { label: shape.tipLabel, value: format(value) },
+        ...(i > 0 ? [changeRow(t, value - values[i - 1]!, format)] : []),
+      ],
     })),
     ...(shape.note && { note: shape.note }),
     summary: shape.summary(low, high),

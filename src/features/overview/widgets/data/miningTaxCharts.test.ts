@@ -40,7 +40,7 @@ describe('miningTaxCharts', () => {
       target: 30,
       color: 'accent',
     });
-    expect(s.rows[0]!.text).toBe('overview.widgets.chart.miningTax.row{"isk":"90M","count":5}');
+    expect(s.rows[0]!.text).toBe('widgetCharts.common.miningTax.row{"isk":"90M","count":5}');
     expect(s.summary).toContain('miningTax.largest');
   });
 

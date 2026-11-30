@@ -11,7 +11,7 @@ import { compareSeverity } from '@/engine/character/severity';
 import { formatCountdown } from '@/lib/duration';
 import { extractableSp, extractorCount, isSpExtractionReady } from '@/engine/skills/spExtraction';
 import { formatCompactNumber } from '@/lib/compactNumber';
-import { structureCounts } from './corpCards';
+import { moonBelts, structureCounts } from './corpCards';
 import type {
   ContractsBoardData,
   MailBoardData,
@@ -171,13 +171,10 @@ export function moonChunksSummary(
 ): string {
   if (data === null) return t(CHECKING);
   if (data.chunks === null) return t(data.needsReauth ? REAUTH : 'overview.board.corpUnreadable');
-  const ready = data.chunks.filter((chunk) => chunk.detail === 'decay').length;
-  if (ready > 0) return t('overview.board.moonChunksReady', { count: ready });
-  const next = data.chunks
-    .filter((chunk) => chunk.detail === 'arrival' && chunk.deadlineMs > nowMs)
-    .sort((a, b) => a.deadlineMs - b.deadlineMs)[0];
-  if (next === undefined) return t('overview.board.moonChunksNone');
+  const { minable, next } = moonBelts(data.extractions ?? [], nowMs);
+  if (minable > 0) return t('overview.board.moonBeltsMinable', { count: minable });
+  if (next === null) return t('overview.board.moonChunksNone');
   return t('overview.board.moonChunksNext', {
-    when: formatCountdown((next.deadlineMs - nowMs) / 1000),
+    when: formatCountdown((next.chunkArrivalMs - nowMs) / 1000),
   });
 }

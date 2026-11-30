@@ -2,7 +2,9 @@ import { cx } from '@/lib/cx';
 import { scalePx } from '@/lib/fontScale';
 import { useElementWidth } from '@/lib/useElementWidth';
 import { squarify } from '@/engine/treemap';
+import { useMarkTip } from './useMarkTip';
 import { toneColor } from './palette';
+import { partTip } from './tipContent';
 import type { TreemapChartModel, TreemapTile } from './types';
 
 const FALLBACK_WIDTH = 320;
@@ -24,6 +26,8 @@ export function Treemap({ model, tall = false }: { model: TreemapChartModel; tal
   const tiles = model.items.filter((item) => item.value > 0).sort((a, b) => b.value - a.value);
   const byKey = new Map(tiles.map((tile) => [tile.key, tile]));
   const rects = squarify(tiles, { x: 0, y: 0, w: width, h: height });
+  const total = tiles.reduce((sum, tile) => sum + tile.value, 0);
+  const { bind, tip } = useMarkTip();
   const order = rects.filter((rect) => ranked(byKey.get(rect.key)!)).map((rect) => rect.key);
   return (
     <div
@@ -43,6 +47,7 @@ export function Treemap({ model, tall = false }: { model: TreemapChartModel; tal
         return (
           <div
             key={rect.key}
+            {...bind(rect.key, ({ t }) => partTip(tile, total, tone, t))}
             data-tile={rect.key}
             className="absolute"
             style={{
@@ -79,6 +84,7 @@ export function Treemap({ model, tall = false }: { model: TreemapChartModel; tal
           </div>
         );
       })}
+      {tip}
     </div>
   );
 }

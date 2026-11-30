@@ -1,5 +1,8 @@
 export const PUNCHCARD_HOURS = 24;
 export const MIN_DOT = 0.25;
+export const WEEK_DAYS = 7;
+
+export const weekdayOf = (ms: number): number => (new Date(ms).getUTCDay() + 6) % WEEK_DAYS;
 
 export const punchcardMax = (values: readonly (readonly number[])[]): number =>
   Math.max(0, ...values.flat());

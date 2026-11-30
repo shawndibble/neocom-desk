@@ -61,7 +61,7 @@ describe('narrowFeedsToCorporation', () => {
     expect([...(data?.corporationOf?.keys() ?? [])]).toEqual(['11', '12']);
   });
 
-  it('narrows structures and moon drills by their corporation', () => {
+  it('narrows structures and moon drills by their corporation, a fractured belt with no chunk too', () => {
     const feeds = {
       structuresAll: state({
         structures: [{ corporationId: 1 }, { corporationId: 2 }],
@@ -75,13 +75,17 @@ describe('narrowFeedsToCorporation', () => {
           { id: '7', corporation: { id: 1 } },
           { id: '8', corporation: { id: 2 } },
         ],
-        extractions: [{ structureId: 7 }, { structureId: 8 }],
+        extractions: [
+          { structureId: 7, corporation: { id: 1 } },
+          { structureId: 8, corporation: { id: 2 } },
+          { structureId: 9, corporation: { id: 2 } },
+        ],
       }),
     } as unknown as Feeds;
     const out = narrowFeedsToCorporation(feeds, 2);
     expect(out.structuresAll?.data?.structures).toEqual([{ corporationId: 2 }]);
     expect(out.moonChunksAll?.data?.chunks?.map((c) => c.id)).toEqual(['8']);
-    expect(out.moonChunksAll?.data?.extractions?.map((e) => e.structureId)).toEqual([8]);
+    expect(out.moonChunksAll?.data?.extractions?.map((e) => e.structureId)).toEqual([8, 9]);
   });
 
   it('leaves reads that are not across corporations, and unread feeds, alone', () => {
