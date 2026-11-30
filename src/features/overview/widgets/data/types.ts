@@ -26,8 +26,10 @@ import type {
   CorpRoleAuditFeed,
   CorpJobsFeed,
   CorpKillsFeed,
+  CorpKillmailsFeed,
   CorpMembersFeed,
   CorpMiningFeed,
+  CorpMiningPricesFeed,
   CorpSovereigntyFeed,
   CorpDeadlinesAllFeed,
   CorpAllFeed,
@@ -253,6 +255,7 @@ export interface FeedMap {
   corpWalletAll: CorpAllFeed<CorpWalletFeed>;
   corpJobsAll: CorpAllFeed<CorpJobsFeed>;
   corpKillsAll: CorpAllFeed<CorpKillsFeed>;
+  corpKillmailsAll: CorpAllFeed<CorpKillmailsFeed>;
   incursions: IncursionsBoardData;
   sovRaids: SovRaidsWidgetData;
   spExtras: SpExtras;
@@ -286,6 +289,7 @@ export interface FeedMap {
   corpRoleAudit: CorpRoleAuditFeed;
   corpMembers: CorpMembersFeed;
   corpMining: CorpMiningFeed;
+  corpMiningPrices: CorpMiningPricesFeed;
   corpStarbases: CorpStarbasesFeed;
   corpSovereignty: CorpSovereigntyFeed;
   corpContracts: CorpContractsFeed;
@@ -300,6 +304,7 @@ export interface FeedMap {
   corpMembersAll: CorpMembersFeed;
   corpRoleAuditAll: CorpRoleAuditFeed;
   corpKills: CorpKillsFeed;
+  corpKillmails: CorpKillmailsFeed;
   corpSrp: CorpSrpFeed;
 }
 

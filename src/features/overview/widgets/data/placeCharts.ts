@@ -111,7 +111,11 @@ export function placeTable(
   };
 }
 
-export function placeBars(t: Translate, places: readonly PlaceValue[]): HBarsChartModel | null {
+export function placeBars(
+  t: Translate,
+  places: readonly PlaceValue[],
+  extra?: string
+): HBarsChartModel | null {
   const shown = places.slice(0, hbarRows('M'));
   return hbarsFromRows(
     t,
@@ -124,12 +128,17 @@ export function placeBars(t: Translate, places: readonly PlaceValue[]): HBarsCha
     joinNotes(
       t(`${P}.note`),
       places.length > shown.length &&
-        t(`${C}.moreInTable`, { shown: shown.length, count: places.length })
+        t(`${C}.moreInTable`, { shown: shown.length, count: places.length }),
+      extra
     )
   );
 }
 
-export function placeStack(t: Translate, places: readonly PlaceValue[]): StackChartModel | null {
+export function placeStack(
+  t: Translate,
+  places: readonly PlaceValue[],
+  extra?: string
+): StackChartModel | null {
   const total = totalOf(places);
   const [top] = places;
   if (!top || total <= 0) return null;
@@ -153,10 +162,13 @@ export function placeStack(t: Translate, places: readonly PlaceValue[]): StackCh
       color: 'neutral',
     });
   }
-  const note = t(`${P}.topShare`, {
-    place: top.label,
-    share: Math.round((top.value / total) * 100),
-  });
+  const note = joinNotes(
+    t(`${P}.topShare`, {
+      place: top.label,
+      share: Math.round((top.value / total) * 100),
+    }),
+    extra
+  );
   return {
     kind: 'stack',
     parts,

@@ -189,6 +189,25 @@ describe('corpAssets per-size charts', () => {
     expect(corpAssets(feeds(summary()), ctx).charts).toBeUndefined();
   });
 
+  it('names the one place as text instead of a one-part chart at every size', () => {
+    const view = corpAssets(feeds(summary(), {}, { locations: places(1) }), ctx);
+    expect(view.charts).toBeUndefined();
+    expect(view.chart).toBeUndefined();
+    expect(view.number.notes).toEqual([
+      'overview.widgets.chart.places.onePlace{"place":"Station 1","value":"1K"}',
+    ]);
+  });
+
+  it('says the split covers only the assets read when the read was cut short', () => {
+    const view = corpAssets(feeds(summary(), {}, { locations: places(4), truncated: true }), ctx);
+    const partial = 'overview.widgets.chart.places.partial';
+    expect(view.charts?.S?.note).toContain(partial);
+    expect(view.charts?.M?.note).toContain(partial);
+    expect(view.charts?.L?.note).toContain(partial);
+    const whole = corpAssets(feeds(summary(), {}, { locations: places(4) }), ctx);
+    expect(whole.charts?.L?.note).not.toContain(partial);
+  });
+
   it('keeps the Number on the lines to look at', () => {
     const view = corpAssets(
       feeds(summary({ impounded: { stacks: 1, value: 5 } }), {}, { locations: places(2) }),

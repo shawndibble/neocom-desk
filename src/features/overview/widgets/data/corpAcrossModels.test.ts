@@ -8,9 +8,12 @@ import type {
   CorpAllFeed,
   CorpFeedBase,
   CorpJobsFeed,
+  CorpKillmails,
+  CorpKillmailsFeed,
   CorpKillsFeed,
   CorpWalletFeed,
 } from './corpFeeds';
+import type { ZkillFailureReason } from '@/lib/zkillboard';
 import { corpWallet } from './corpMoneyModels';
 import { corpKills } from './corpOpsModels';
 import { moonChunks } from './structureModels';
@@ -272,18 +275,23 @@ describe('corpKills across corporations', () => {
       typeNames: new Map(),
       systemNames: new Map(),
     });
+    const read = (
+      corporationId: number,
+      killmails: CorpKillmails | null,
+      failed: ZkillFailureReason | null = null
+    ): CorpKillmailsFeed => ({ ...BASE, corporationId, killmails, failed });
+    const statsAll = across([
+      [10, kills(10, stats(10, 2, 900, 100))],
+      [20, kills(20, stats(1, 5, 0, 1000))],
+      [30, kills(30, stats(1, 1, 0, 0))],
+    ]);
     const view = corpKills(
       {
-        corpKillsAll: across([
-          [10, { ...kills(10, stats(10, 2, 900, 100)), killmails: mails(mail(1, 'kill')) }],
-          [
-            20,
-            {
-              ...kills(20, stats(1, 5, 0, 1000)),
-              killmails: mails(mail(1, 'loss'), mail(1, 'kill')),
-            },
-          ],
-          [30, { ...kills(30, stats(1, 1, 0, 0)), killmails: null }],
+        corpKillsAll: statsAll,
+        corpKillmailsAll: across([
+          [10, read(10, mails(mail(1, 'kill')))],
+          [20, read(20, mails(mail(1, 'loss'), mail(1, 'kill')))],
+          [30, read(30, null, 'http')],
         ]),
       },
       ctx
@@ -291,8 +299,23 @@ describe('corpKills across corporations', () => {
     const ring = view.charts?.S;
     if (ring?.kind !== 'ring') throw new Error('ring');
     expect(ring.fraction).toBeCloseTo(900 / 2000);
-    expect(view.chartTables?.L?.rows).toHaveLength(2);
+    expect(view.chartTables?.L?.rows.map((row) => row.key)).toEqual(['1:kill', '1:loss']);
     expect(view.charts?.M?.note).toContain('overview.widgets.corpKills.chart.unread{"count":1}');
+  });
+
+  it('draws the headline and ring while the killmail lists are still loading', () => {
+    const view = corpKills(
+      {
+        corpKillsAll: across([
+          [10, kills(10, stats(10, 2, 900, 100))],
+          [20, kills(20, stats(1, 5, 0, 1000))],
+        ]),
+        corpKillmailsAll: { data: null, error: false, loading: true },
+      },
+      ctx
+    );
+    expect(view.number.value).toBe('11');
+    expect(Object.keys(view.charts ?? {})).toEqual(['S']);
   });
 
   it('names no corporation with one, and draws its one-row table', () => {

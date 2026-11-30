@@ -1,5 +1,13 @@
 import { formatIskCompact } from '@/lib/isk';
-import { blank, corpUnreadable, count, sizeLadder, statusOf, type Builder } from './builderKit';
+import {
+  blank,
+  corpUnreadable,
+  count,
+  joinNotes,
+  sizeLadder,
+  statusOf,
+  type Builder,
+} from './builderKit';
 import { placeBars, placeStack, placeTreemap, rankPlaces, type PlaceValue } from './placeCharts';
 import { countShortTypes, type CorpAssetsSummary } from './corpAssetsSummary';
 import { targetsForCorp } from '@/features/corp/stockTargets';
@@ -73,17 +81,30 @@ interface AssetsRead {
   places: readonly PlaceValue[];
 }
 
-function placeCharts(t: Translate, places: readonly PlaceValue[]): Partial<KindView> {
-  if (places.length === 0) return {};
-  const treemap = placeTreemap(t, places, t('overview.widgets.chart.places.note'));
+const PLACES = 'overview.widgets.chart.places';
+
+function placeCharts(
+  t: Translate,
+  places: readonly PlaceValue[],
+  truncated: boolean
+): Partial<KindView> {
+  if (places.length < 2) return {};
+  const partial = truncated ? t(`${PLACES}.partial`) : undefined;
+  const treemap = placeTreemap(t, places, joinNotes(t(`${PLACES}.note`), partial));
   return {
     charts: sizeLadder({
-      S: placeStack(t, places),
-      M: placeBars(t, places),
+      S: placeStack(t, places, partial),
+      M: placeBars(t, places, partial),
       L: treemap,
       F: treemap,
     }),
   };
+}
+
+function onePlaceNote(t: Translate, places: readonly PlaceValue[]): string | undefined {
+  const [only] = places;
+  if (!only || places.length !== 1) return undefined;
+  return t(`${PLACES}.onePlace`, { place: only.label, value: formatIskCompact(only.value) });
 }
 
 function assetsView(
@@ -93,6 +114,7 @@ function assetsView(
   read: AssetsRead
 ): KindView {
   const lines = all.filter((line) => line.count > 0);
+  const onePlace = onePlaceNote(t, read.places);
   const countText = (line: Line) => t(`${K}.${line.key}Count`, { count: line.count });
   const tone: DeadlineSeverity = lines.some((l) => l.tone === 'critical')
     ? 'critical'
@@ -120,6 +142,7 @@ function assetsView(
       value: count(lines.length),
       unit: t(`${K}.unit`, { count: lines.length }),
       secondary: read.truncated ? { text: t(`${K}.truncated`) } : undefined,
+      notes: onePlace ? [onePlace] : undefined,
       tone,
     },
     rows: lines.map((line) => ({
@@ -146,7 +169,7 @@ function assetsView(
               .map((line) => `${t(`${K}.line.${line.key}`)}: ${countText(line)}`)
               .join(', '),
           }),
-    ...placeCharts(t, read.places),
+    ...placeCharts(t, read.places, read.truncated),
   };
 }
 

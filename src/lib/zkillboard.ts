@@ -349,12 +349,23 @@ const pilotListCache = createTtlCache<unknown[]>({
   max: PILOT_LIST_CACHE_MAX,
 });
 
+export const CORP_LIST_CACHE_MS = 30 * MINUTE_MS;
+
+const corpListCache = createTtlCache<unknown[]>({
+  ttlMs: CORP_LIST_CACHE_MS,
+  max: PILOT_LIST_CACHE_MAX,
+});
+
 export function resetPilotKillmailsCache(): void {
   pilotListCache.clear();
+  corpListCache.clear();
   failureReasons.clear();
 }
 
 type ListEntity = 'characterID' | 'corporationID';
+
+const listCacheOf = (entity: ListEntity) =>
+  entity === 'corporationID' ? corpListCache : pilotListCache;
 
 const listKey = (entity: ListEntity, id: number, path: PilotListPath) =>
   entity === 'characterID' ? `${path}/${id}` : `${path}/${entity}/${id}`;
@@ -365,7 +376,7 @@ function fetchEntityList(
   path: PilotListPath
 ): Promise<unknown[] | null> {
   const key = listKey(entity, id, path);
-  return pilotListCache.get(key, () =>
+  return listCacheOf(entity).get(key, () =>
     guarded(key, async () => {
       const result = await zkillJson(`https://zkillboard.com/api/${path}/${entity}/${id}/`);
       if (!result.ok) return settle(key, null, result.reason);
@@ -475,8 +486,8 @@ export async function fetchKillmailHistory(
     ];
     const entries = parsed.filter((entry) => Number.isFinite(timeOf(entry)));
     if (killBody.length + lossBody.length > 0 && entries.length === 0) {
-      pilotListCache.delete(listKey(entity, id, 'kills'));
-      pilotListCache.delete(listKey(entity, id, 'losses'));
+      listCacheOf(entity).delete(listKey(entity, id, 'kills'));
+      listCacheOf(entity).delete(listKey(entity, id, 'losses'));
       return { ok: false, reason: 'parse' };
     }
     let reachesBackTo: number | null = null;

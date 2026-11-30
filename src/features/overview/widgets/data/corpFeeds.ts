@@ -86,8 +86,12 @@ export interface CorpMiningFeed extends CorpFeedBase {
   truncated: boolean;
   typeNames: ReadonlyMap<number, string>;
   minerNames: ReadonlyMap<number, string>;
-  unitPrices?: ReadonlyMap<number, number>;
-  priceHub?: string;
+}
+
+export interface CorpMiningPricesFeed extends CorpFeedBase {
+  unitPrices: ReadonlyMap<number, number> | null;
+  hub: string | null;
+  failed: boolean;
 }
 
 export interface CorpStarbaseRow {
@@ -129,7 +133,12 @@ export interface CorpKillsFeed extends CorpFeedBase {
   corporationId: number | null;
   stats: PilotStats | null;
   failed: ZkillFailureReason | null;
-  killmails?: CorpKillmails | null;
+}
+
+export interface CorpKillmailsFeed extends CorpFeedBase {
+  corporationId: number | null;
+  killmails: CorpKillmails | null;
+  failed: ZkillFailureReason | null;
 }
 
 export interface CorpSrpFeed extends CorpFeedBase {
@@ -200,8 +209,13 @@ export async function loadCorpJobsAllFeed(): Promise<CorpAllFeed<CorpJobsFeed>> 
 }
 
 export async function loadCorpKillsAllFeed(): Promise<CorpAllFeed<CorpKillsFeed>> {
-  const { loadCorpKillsAll } = await import('./corpFeedLoaders');
+  const { loadCorpKillsAll } = await import('./corpKillsLoaders');
   return loadCorpKillsAll();
+}
+
+export async function loadCorpKillmailsAllFeed(): Promise<CorpAllFeed<CorpKillmailsFeed>> {
+  const { loadCorpKillmailsAll } = await import('./corpKillsLoaders');
+  return loadCorpKillmailsAll();
 }
 
 export async function loadCorpAssetsAllFeed(): Promise<CorpAllFeed<CorpAssetsFeed>> {
@@ -249,6 +263,11 @@ export async function loadCorpMiningFeed(characterId: number): Promise<CorpMinin
   return loadCorpMining(characterId);
 }
 
+export async function loadCorpMiningPricesFeed(characterId: number): Promise<CorpMiningPricesFeed> {
+  const { loadCorpMiningPrices } = await import('./corpMiningPrices');
+  return loadCorpMiningPrices(characterId);
+}
+
 export async function loadCorpStarbasesFeed(characterId: number): Promise<CorpStarbasesFeed> {
   const { loadCorpStarbases } = await import('./corpFeedLoaders');
   return loadCorpStarbases(characterId);
@@ -265,8 +284,13 @@ export async function loadCorpOrdersFeed(characterId: number): Promise<CorpOrder
 }
 
 export async function loadCorpKillsFeed(characterId: number): Promise<CorpKillsFeed> {
-  const { loadCorpKills } = await import('./corpFeedLoaders');
+  const { loadCorpKills } = await import('./corpKillsLoaders');
   return loadCorpKills(characterId);
+}
+
+export async function loadCorpKillmailsFeed(characterId: number): Promise<CorpKillmailsFeed> {
+  const { loadCorpKillmails } = await import('./corpKillsLoaders');
+  return loadCorpKillmails(characterId);
 }
 
 export async function loadCorpSrpFeed(characterId: number): Promise<CorpSrpFeed> {

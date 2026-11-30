@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  CORP_LIST_CACHE_MS,
   fetchKillmailHistory,
   fetchPilotKillmailHistory,
   fetchPilotKillmails,
@@ -229,6 +230,30 @@ describe('fetchPilotKillmailHistory', () => {
     await fetchPilotKillmailHistory(42);
     await fetchPilotKillmailHistory(42);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps a corporation’s lists for 30 minutes, a pilot’s for 10', async () => {
+    vi.useFakeTimers();
+    try {
+      respond({
+        [KILLS]: [],
+        [LOSSES]: [],
+        'https://zkillboard.com/api/kills/corporationID/200/': [],
+        'https://zkillboard.com/api/losses/corporationID/200/': [],
+      });
+      await fetchPilotKillmailHistory(42);
+      await fetchKillmailHistory('corporationID', 200);
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+      vi.advanceTimersByTime(CORP_LIST_CACHE_MS - 60_000);
+      await fetchPilotKillmailHistory(42);
+      await fetchKillmailHistory('corporationID', 200);
+      expect(fetchMock).toHaveBeenCalledTimes(6);
+      vi.advanceTimersByTime(2 * 60_000);
+      await fetchKillmailHistory('corporationID', 200);
+      expect(fetchMock).toHaveBeenCalledTimes(8);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('fails when a list fails, and when entries carry no time to count by', async () => {

@@ -303,6 +303,8 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
   };
 
   const beside = besideTable(table, { omit: ['share'], fitWidth: true });
+  const pricing = feeds.corpMiningPrices?.data ?? null;
+  const priced = pricing?.readable ? pricing : null;
   const top = miners[0];
   const topShare = top && total > 0 ? top.units / total : 0;
   return {
@@ -335,14 +337,17 @@ export const corpMining: Builder = (feeds, { t, now, range }) => {
           text: percentText(t, total > 0 ? miner.units / total : 0),
           share: total > 0 ? miner.units / total : 0,
         })),
-        t(`${G}.chart.note`, { count: range })
+        joinNotes(
+          t(`${G}.chart.note`, { count: range }),
+          priced?.failed && t(`${G}.chart.pricesFailed`)
+        )
       ) ?? undefined,
     ...corpMiningCharts({
       t,
       rows: inRange,
       dates: Array.from({ length: range }, (_, i) => shiftUtcDate(start, i)),
-      prices: data.unitPrices,
-      hub: data.priceHub,
+      prices: priced?.unitPrices ?? undefined,
+      hub: priced?.hub ?? undefined,
       oreName,
       minerName,
       coverage,

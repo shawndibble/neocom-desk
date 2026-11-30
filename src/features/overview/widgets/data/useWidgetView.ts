@@ -11,7 +11,7 @@ import { useSharedPopTime } from '@/features/character/calendarSharedPopTime';
 import type { FeedStore } from './feedStore';
 import { useFeedStore } from './feedStoreContext';
 import { narrowFeedsToCorporation } from './corpNarrow';
-import { buildView, builderEpoch, feedsOf, subscribeBuilders } from './models';
+import { buildView, builderEpoch, subscribeBuilders, viewFeedsOf } from './models';
 import { OVERVIEW_TICK_MS } from './tick';
 import type { BuildContext, FeedId, KindView } from './types';
 import {
@@ -103,7 +103,8 @@ export function useKindViews(requests: readonly ViewRequest[]): ReadonlyMap<stri
   const feedIds = useMemo(() => {
     const ids = new Set<FeedId>();
     for (const request of stable)
-      for (const id of feedsOf(request.kind, request, request.scopeAll) ?? NO_FEEDS) ids.add(id);
+      for (const id of viewFeedsOf(request.kind, request, request.scopeAll) ?? NO_FEEDS)
+        ids.add(id);
     return [...ids];
   }, [stable]);
   const last = useRef<readonly unknown[]>([]);
@@ -122,7 +123,7 @@ export function useKindViews(requests: readonly ViewRequest[]): ReadonlyMap<stri
         cachedView(
           store,
           request,
-          feedsOf(request.kind, request, request.scopeAll) ?? NO_FEEDS,
+          viewFeedsOf(request.kind, request, request.scopeAll) ?? NO_FEEDS,
           {
             t,
             now,

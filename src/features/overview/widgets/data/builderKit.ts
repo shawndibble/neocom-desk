@@ -97,10 +97,17 @@ export interface SettingsReads {
   endpoints: readonly EsiEndpointId[];
 }
 
+export interface ChartFeeds {
+  feeds: readonly FeedId[];
+  allFeeds?: readonly FeedId[];
+  sizes: readonly WidgetSize[];
+}
+
 export interface KindDef {
   feeds: readonly FeedId[];
   scope: KindScope;
   allFeeds?: readonly FeedId[];
+  chartFeeds?: ChartFeeds;
   build: Builder;
   loadBuild?: () => Promise<Builder>;
   bySettings?: (settings: SettingsContext) => SettingsReads;

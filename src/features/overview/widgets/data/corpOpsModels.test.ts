@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DAY_MS } from '@/lib/age';
 import type { PilotStats } from '@/lib/zkillboard';
 import type { KillmailEntry } from './killmailFeed';
-import type { CorpKillsFeed } from './corpFeeds';
+import type { CorpKillmailsFeed, CorpKillsFeed } from './corpFeeds';
 import { corpKills } from './corpOpsModels';
 import type { BuildContext, Feeds } from './types';
 
@@ -114,8 +114,26 @@ describe('corpKills per-size charts', () => {
     typeNames: new Map([[587, 'Rifter']]),
     systemNames: new Map([[30000142, 'Jita']]),
   });
-  const withMails = (entries: KillmailEntry[], reachesBackTo: number | null = null) =>
-    feeds({ killmails: killmails(entries, reachesBackTo) });
+  const mailsFeed = (
+    mails: ReturnType<typeof killmails> | null,
+    failed: CorpKillmailsFeed['failed'] = null
+  ): Feeds['corpKillmails'] => ({
+    loading: false,
+    error: false,
+    data: {
+      readable: true,
+      needsReauth: false,
+      fetchedAt: new Date(0),
+      fromCache: false,
+      corporationId: 98000001,
+      killmails: mails,
+      failed,
+    },
+  });
+  const withMails = (entries: KillmailEntry[], reachesBackTo: number | null = null) => ({
+    ...feeds(),
+    corpKillmails: mailsFeed(killmails(entries, reachesBackTo)),
+  });
 
   it('draws the all-time ISK efficiency ring at Small, from the totals the Table holds', () => {
     const small = corpKills(withMails([]), at).charts?.S;
@@ -157,11 +175,28 @@ describe('corpKills per-size charts', () => {
     );
   });
 
-  it('keeps only the ring when the killmails could not be read or none fall in 30 days', () => {
-    expect(Object.keys(corpKills(feeds({ killmails: null }), at).charts ?? {})).toEqual(['S']);
+  it('keeps only the ring while the killmails load or when none fall in 30 days', () => {
+    expect(Object.keys(corpKills(feeds(), at).charts ?? {})).toEqual(['S']);
+    const loading = { ...feeds(), corpKillmails: { loading: true, error: false, data: null } };
+    const view = corpKills(loading, at);
+    expect(view.number.value).toBe('1,284');
+    expect(Object.keys(view.charts ?? {})).toEqual(['S']);
     expect(Object.keys(corpKills(withMails([mail(1, 45, 'kill')]), at).charts ?? {})).toEqual([
       'S',
     ]);
+  });
+
+  it('says the killmail lists failed rather than drawing nothing', () => {
+    const view = corpKills({ ...feeds(), corpKillmails: mailsFeed(null, 'rate-limited') }, at);
+    expect(view.charts?.S?.note).toBe('overview.widgets.corpKills.allTime');
+    expect(view.charts?.M?.note).toBe(
+      'overview.widgets.corpKills.allTime overview.widgets.corpKills.chart.failed'
+    );
+  });
+
+  it('lists a killmail once per side, keyed by side', () => {
+    const view = corpKills(withMails([mail(7, 1, 'kill'), mail(7, 1, 'loss')]), at);
+    expect(view.chartTables?.L?.rows.map((row) => row.key)).toEqual(['7:kill', '7:loss']);
   });
 
   it('draws no charts for a corporation with no killboard history', () => {

@@ -141,6 +141,11 @@ const assets: Feeds = {
   corpStockTargets: ok({}),
 };
 
+const assetsWith = (over: Partial<CorpAssetsFeed>): Feeds => ({
+  ...assets,
+  corpAssets: ok<CorpAssetsFeed>({ ...assets.corpAssets!.data!, ...over }),
+});
+
 const JITA = 60003760;
 const AMARR = 60008494;
 const DODIXIE = 60011866;
@@ -294,6 +299,16 @@ export const CorpWalletFlowShortJournal: Story = {
 };
 export const CorpAssetsEverySize: Story = {
   render: () => <Board kind="corpAssets" build={corpAssets} feeds={assets} />,
+};
+export const CorpAssetsOnePlace: Story = {
+  render: () => (
+    <Board kind="corpAssets" build={corpAssets} feeds={assetsWith({ locations: [PLACES[0]!] })} />
+  ),
+};
+export const CorpAssetsTruncated: Story = {
+  render: () => (
+    <Board kind="corpAssets" build={corpAssets} feeds={assetsWith({ truncated: true })} />
+  ),
 };
 export const CorpOrdersEverySize: Story = {
   render: () => <Board kind="corpOrders" build={corpOrders} feeds={orders} />,
