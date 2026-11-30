@@ -20,7 +20,11 @@ vi.mock('@/features/corp/starbases', () => ({
   loadStarbaseDetails: (...a: unknown[]) => loadStarbaseDetails(...a),
 }));
 vi.mock('@/features/overview/data/corpBoard', () => ({
-  startFeederChunks: async () => () => new Map(),
+  startFeederChunks: async () => ({
+    reads: () => new Map(),
+    own: (_: number, read: unknown) => read,
+  }),
+  NO_FEEDER_CHUNKS: { reads: () => new Map(), own: (_: number, read: unknown) => read },
   loadMoonChunksBoardData: vi.fn(),
   loadStructuresBoardData: vi.fn(),
 }));

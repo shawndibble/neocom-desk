@@ -119,10 +119,13 @@ function Mark({
   );
 }
 
+const opensBar = (mark: PlacedSpan, marks: readonly PlacedSpan[]) =>
+  marks.some((bar) => bar.row === mark.row && bar.startMs === mark.atMs);
+
 const firstMomentPerRow = (marks: readonly PlacedSpan[]) =>
   new Set(
     marks
-      .filter((mark) => mark.startMs === undefined)
+      .filter((mark) => mark.startMs === undefined && !opensBar(mark, marks))
       .filter((mark, i, moments) => moments.findIndex((m) => m.row === mark.row) === i)
       .map((mark) => mark.key)
   );

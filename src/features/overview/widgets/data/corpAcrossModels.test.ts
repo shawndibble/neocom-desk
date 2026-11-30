@@ -2,6 +2,8 @@ import { HOUR_MS } from '@/lib/age';
 import { describe, expect, it } from 'vitest';
 import type { CorporationIndustryJob } from '@/esi/endpoints';
 import type { PilotStats } from '@/lib/zkillboard';
+import type { BoardExtractionSource } from '@/engine/corp/board';
+import { toMoonChunkSources } from '@/features/character/calendarBoardSources';
 import type { MoonChunksBoardData } from '../../data/boardData';
 import { corpJobs } from './corpClockModels';
 import type {
@@ -326,61 +328,75 @@ describe('corpKills across corporations', () => {
   });
 });
 
-const chunk = (id: string, inHours: number, corp: number) => ({
-  id,
-  subject: `Refinery ${id}`,
-  detail: 'arrival',
-  deadlineMs: NOW + inHours * HOUR_MS,
-  corporation: { id: corp, ...LABELS.get(corp)! },
+const drill = (
+  structureId: number,
+  inHours: number,
+  corp?: number,
+  over: Partial<BoardExtractionSource> = {}
+): BoardExtractionSource => ({
+  structureId,
+  subject: `Refinery ${structureId}`,
+  chunkArrivalMs: NOW + inHours * HOUR_MS,
+  naturalDecayMs: NOW + (inHours + 3) * HOUR_MS,
+  ...(corp === undefined ? {} : { corporation: { id: corp, ...LABELS.get(corp)! } }),
+  ...over,
 });
 
-const moons = (data: Partial<MoonChunksBoardData>): FeedState<MoonChunksBoardData> =>
-  ok({ chunks: [], needsReauth: false, fetchedAt: READ_AT, loadedAt: NOW, ...data });
+const moons = (
+  extractions: BoardExtractionSource[],
+  data: Partial<MoonChunksBoardData> = {}
+): FeedState<MoonChunksBoardData> =>
+  ok({
+    chunks: extractions.flatMap((x) =>
+      toMoonChunkSources([x], NOW).map((c) => ({ ...c, corporation: x.corporation }))
+    ),
+    extractions,
+    needsReauth: false,
+    fetchedAt: READ_AT,
+    loadedAt: NOW,
+    ...data,
+  });
 
 describe('moonChunks across corporations', () => {
   it('lists every corporation’s drills soonest first, each naming its corporation', () => {
-    const view = moonChunks(
-      { moonChunksAll: moons({ chunks: [chunk('a', 30, 10), chunk('b', 5, 20)] }) },
-      ctx
-    );
+    const view = moonChunks({ moonChunksAll: moons([drill(1, 30, 10), drill(2, 5, 20)]) }, ctx);
     expect(view.table?.columns.map((c) => c.key)).toEqual(['drill', 'corp', 'in', 'event']);
     expect(view.table?.rows.map((row) => textOf(row.cells[1]))).toEqual(['MOON', 'HOLD']);
   });
 
   it('names no corporation when every drill is one corporation’s', () => {
-    const view = moonChunks({ moonChunksAll: moons({ chunks: [chunk('a', 30, 10)] }) }, ctx);
+    const view = moonChunks({ moonChunksAll: moons([drill(1, 30, 10)]) }, ctx);
     expect(view.table?.columns.map((c) => c.key)).toEqual(['drill', 'in', 'event']);
   });
 
   it('names the ticker beside each refinery lane only when the drills span several corporations', () => {
-    const lanes = (chunks: ReturnType<typeof chunk>[]) => {
-      const chart = moonChunks({ moonChunksAll: moons({ chunks }) }, ctx).charts?.L;
+    const lanes = (extractions: BoardExtractionSource[]) => {
+      const chart = moonChunks({ moonChunksAll: moons(extractions) }, ctx).charts?.L;
       if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
       return chart.lanes.map((lane) => [lane.label, lane.detail]);
     };
-    expect(lanes([chunk('a', 30, 10), chunk('b', 5, 20)])).toEqual([
-      ['Refinery b', 'MOON'],
-      ['Refinery a', 'HOLD'],
+    expect(lanes([drill(1, 30, 10), drill(2, 5, 20)])).toEqual([
+      ['Refinery 2', 'MOON'],
+      ['Refinery 1', 'HOLD'],
     ]);
-    expect(lanes([chunk('a', 30, 10)])).toEqual([['Refinery a', undefined]]);
+    expect(lanes([drill(1, 30, 10)])).toEqual([['Refinery 1', undefined]]);
+  });
+
+  it('names the ticker of a belt the Corp Tax Book keeps past its auto-fracture', () => {
+    const belt = drill(3, -20, 20, { expiryHours: 24 });
+    const view = moonChunks({ moonChunksAll: moons([drill(1, 30, 10), belt]) }, ctx);
+    expect(view.table?.rows.map((row) => [textOf(row.cells[0]), textOf(row.cells[1])])).toEqual([
+      ['Refinery 3', 'MOON'],
+      ['Refinery 1', 'HOLD'],
+    ]);
+    const chart = view.charts?.L;
+    if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
+    expect(chart.lanes.map((lane) => lane.detail)).toEqual(['MOON', 'HOLD']);
   });
 
   it('draws the drill from its extraction start when the read knows it', () => {
     const view = moonChunks(
-      {
-        moonChunksAll: moons({
-          chunks: [chunk('7', 30, 10)],
-          extractions: [
-            {
-              structureId: 7,
-              subject: 'Refinery 7',
-              extractionStartMs: NOW - 48 * HOUR_MS,
-              chunkArrivalMs: NOW + 10 * HOUR_MS,
-              naturalDecayMs: NOW + 13 * HOUR_MS,
-            },
-          ],
-        }),
-      },
+      { moonChunksAll: moons([drill(7, 10, 10, { extractionStartMs: NOW - 48 * HOUR_MS })]) },
       ctx
     );
     const ring = view.charts?.S;
@@ -390,17 +406,9 @@ describe('moonChunks across corporations', () => {
   });
 
   it('keeps a belt still minable after its auto-fracture on its lane, and drops an expired one', () => {
-    const belt = (structureId: number, arrivedHoursAgo: number) => ({
-      structureId,
-      subject: `Refinery ${structureId}`,
-      chunkArrivalMs: NOW - arrivedHoursAgo * HOUR_MS,
-      naturalDecayMs: NOW - (arrivedHoursAgo - 3) * HOUR_MS,
-      expiryHours: 24,
-    });
-    const view = moonChunks(
-      { moonChunksAll: moons({ chunks: [], extractions: [belt(7, 20), belt(8, 30)] }) },
-      ctx
-    );
+    const belt = (structureId: number, arrivedHoursAgo: number) =>
+      drill(structureId, -arrivedHoursAgo, undefined, { expiryHours: 24 });
+    const view = moonChunks({ moonChunksAll: moons([belt(7, 20), belt(8, 30)]) }, ctx);
     const chart = view.charts?.L;
     if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
     expect(chart.lanes.map((lane) => [lane.label, lane.marks.at(-1)?.atMs])).toEqual([
@@ -411,12 +419,7 @@ describe('moonChunks across corporations', () => {
 
   it("keeps the other corporation's drills when one corporation's read failed, flagged", () => {
     const view = moonChunks(
-      {
-        moonChunksAll: moons({
-          chunks: [chunk('a', 30, 10), chunk('b', 5, 20)],
-          partlyFailed: true,
-        }),
-      },
+      { moonChunksAll: moons([drill(1, 30, 10), drill(2, 5, 20)], { partlyFailed: true }) },
       ctx
     );
     expect(view.status.error).toBe(true);

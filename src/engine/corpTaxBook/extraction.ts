@@ -30,12 +30,49 @@ function iso(ms: number): string {
   return new Date(ms).toISOString();
 }
 
+const expiryAfter = (fracturedMs: number, expiryHours: number | undefined) =>
+  fracturedMs + Math.min(expiryHours ?? DEFAULT_EXPIRY_HOURS, MAX_EXPIRY_HOURS) * HOUR_MS;
+
 export function fractureAndExpiry(ex: Extraction, expiryHours: number | undefined) {
   const fracturedBy: 'laser' | 'auto' = ex.laserFiredAt ? 'laser' : 'auto';
   const fracturedAt = Date.parse(ex.laserFiredAt ?? ex.naturalDecayAt);
-  const hours = Math.min(expiryHours ?? DEFAULT_EXPIRY_HOURS, MAX_EXPIRY_HOURS);
-  return { fracturedAt, fracturedBy, expiresAt: fracturedAt + hours * HOUR_MS };
+  return { fracturedAt, fracturedBy, expiresAt: expiryAfter(fracturedAt, expiryHours) };
 }
+
+export interface BeltTimes {
+  chunkArrivalMs: number;
+  naturalDecayMs: number;
+  laserFiredMs?: number;
+  expiryHours?: number;
+  fullyMinedMs?: number;
+}
+
+export interface BeltWindow {
+  state: Exclude<ExtractionState, 'cancelled'>;
+  fracturedMs: number;
+  expiresMs: number;
+  fullyMined: boolean;
+}
+
+export function beltWindow(belt: BeltTimes, nowMs: number): BeltWindow {
+  const fracturedMs = belt.laserFiredMs ?? belt.naturalDecayMs;
+  const plannedMs = expiryAfter(fracturedMs, belt.expiryHours);
+  const expiresMs =
+    belt.fullyMinedMs === undefined
+      ? plannedMs
+      : Math.min(plannedMs, Math.max(fracturedMs, belt.fullyMinedMs));
+  const state =
+    nowMs < belt.chunkArrivalMs
+      ? 'extracting'
+      : nowMs < fracturedMs
+        ? 'ready'
+        : nowMs < expiresMs
+          ? 'fractured'
+          : 'expired';
+  return { state, fracturedMs, expiresMs, fullyMined: expiresMs < plannedMs };
+}
+
+const finite = (ms: number) => (Number.isFinite(ms) ? ms : undefined);
 
 export function extractionStatus(
   ex: Extraction,
@@ -43,20 +80,24 @@ export function extractionStatus(
   opts: { expiryHours?: number; fullyMinedAt?: string } = {}
 ): ExtractionStatus {
   if (ex.cancelledAt) return { state: 'cancelled' };
-  const t = Date.parse(now);
-  if (t < Date.parse(ex.chunkArrivalAt)) return { state: 'extracting' };
-  const planned = fractureAndExpiry(ex, opts.expiryHours);
-  const { fracturedAt, fracturedBy } = planned;
-  if (t < fracturedAt) return { state: 'ready' };
-  const flaggedAt = opts.fullyMinedAt ? Date.parse(opts.fullyMinedAt) : NaN;
-  const expiresAt = Number.isNaN(flaggedAt)
-    ? planned.expiresAt
-    : Math.min(planned.expiresAt, Math.max(fracturedAt, flaggedAt));
+  const laserFiredMs = ex.laserFiredAt === undefined ? undefined : Date.parse(ex.laserFiredAt);
+  const fullyMinedMs = finite(opts.fullyMinedAt ? Date.parse(opts.fullyMinedAt) : NaN);
+  const window = beltWindow(
+    {
+      chunkArrivalMs: Date.parse(ex.chunkArrivalAt),
+      naturalDecayMs: Date.parse(ex.naturalDecayAt),
+      ...(laserFiredMs === undefined ? {} : { laserFiredMs }),
+      ...(opts.expiryHours === undefined ? {} : { expiryHours: opts.expiryHours }),
+      ...(fullyMinedMs === undefined ? {} : { fullyMinedMs }),
+    },
+    Date.parse(now)
+  );
+  if (window.state === 'extracting' || window.state === 'ready') return { state: window.state };
   return {
-    state: t < expiresAt ? 'fractured' : 'expired',
-    fracturedAt: iso(fracturedAt),
-    fracturedBy,
-    expiresAt: iso(expiresAt),
+    state: window.state,
+    fracturedAt: iso(window.fracturedMs),
+    fracturedBy: ex.laserFiredAt ? 'laser' : 'auto',
+    expiresAt: iso(window.expiresMs),
   };
 }
 

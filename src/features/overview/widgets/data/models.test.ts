@@ -248,6 +248,14 @@ describe('moon extractions widget with a Feeder from a Corp Tax Book (#6116)', (
             deadlineMs: NOW + HOUR_MS,
           },
         ],
+        extractions: [
+          {
+            structureId: 7001,
+            subject: 'Efa - Tatara [ABCD]',
+            chunkArrivalMs: NOW + HOUR_MS,
+            naturalDecayMs: NOW + 4 * HOUR_MS,
+          },
+        ],
         needsReauth: false,
         fetchedAt: new Date(NOW - HOUR_MS),
         loadedAt: NOW,

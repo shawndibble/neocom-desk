@@ -123,19 +123,15 @@ const NARROW: { readonly [K in FeedId]?: Narrow } = {
   })) as Narrow,
   moonChunksAll: ((
     data: {
-      chunks: { id: string; corporation?: { id: number } }[] | null;
-      extractions?: { structureId: number }[];
+      chunks: { corporation?: { id: number } }[] | null;
+      extractions?: { corporation?: { id: number } }[];
     },
     corporationId: number
-  ) => {
-    const chunks = data.chunks?.filter((c) => c.corporation?.id === corporationId) ?? null;
-    const kept = new Set(chunks?.map((c) => c.id));
-    return {
-      ...data,
-      chunks,
-      extractions: data.extractions?.filter((e) => kept.has(String(e.structureId))),
-    };
-  }) as Narrow,
+  ) => ({
+    ...data,
+    chunks: data.chunks?.filter((c) => c.corporation?.id === corporationId) ?? null,
+    extractions: data.extractions?.filter((e) => e.corporation?.id === corporationId),
+  })) as Narrow,
 };
 
 export function narrowFeedsToCorporation(feeds: Feeds, corporationId: number): Feeds {

@@ -6,8 +6,9 @@ import {
   type StoredRefineryLabel,
   type StoredRefineryStructure,
 } from './refinery';
-import { extractionStatus } from './extraction';
-import { extractionId, toEngineExtraction, type SyncExtraction } from './sync';
+import { beltWindow } from './extraction';
+import { extractionId, type SyncExtraction } from './sync';
+import { parseInstant } from '../esiInstant';
 
 export interface FeederChunkBook {
   extractions: readonly SyncExtraction[];
@@ -18,33 +19,49 @@ export interface FeederChunkBook {
   }[];
 }
 
+export type MoonName = (moonId: number) => string;
+
 export interface FeederChunksInput {
   books: readonly FeederChunkBook[];
   skip: ReadonlySet<number>;
+  moonName: MoonName;
   now: number;
 }
 
-function bookLabeler(book: FeederChunkBook): (structureId: number) => string {
+function bookLabeler(book: FeederChunkBook, moonName: MoonName): (structureId: number) => string {
   const labels = officerLabelsOf(book.feeders);
   const names = structureNamesOf(book.feeders);
   const moons = new Map(book.extractions.map((x) => [x.structureId, x.moonId]));
   return refineryLabeler({
     officerLabels: (id) => labels.get(id),
     structureName: (id) => names.get(id),
-    fallback: (id) => `Moon ${moons.get(id) ?? id}`,
+    fallback: (id) => moonName(moons.get(id) ?? id),
   });
 }
 
 type ExpiryHours = FeederChunkBook['structureExpiryHours'];
 
-function beltFacts(x: SyncExtraction, expiryHours: ExpiryHours) {
+function bookSource(
+  x: SyncExtraction,
+  expiryHours: ExpiryHours,
+  subject: string
+): BoardExtractionSource | null {
+  const chunkArrivalMs = parseInstant(x.chunkArrivalTime);
+  const naturalDecayMs = parseInstant(x.naturalDecayTime);
+  if (chunkArrivalMs === null || naturalDecayMs === null) return null;
+  const extractionStartMs = parseInstant(x.extractionStartTime);
+  const laserFiredMs = parseInstant(x.laserFiredAt);
+  const fullyMinedMs = parseInstant(x.fullyMined?.at);
   const hours = expiryHours?.[String(x.structureId)];
-  const laserMs = x.laserFiredAt ? Date.parse(x.laserFiredAt) : NaN;
-  const minedMs = x.fullyMined ? Date.parse(x.fullyMined.at) : NaN;
   return {
-    ...(Number.isFinite(laserMs) ? { laserFiredMs: laserMs } : {}),
+    structureId: x.structureId,
+    subject,
+    chunkArrivalMs,
+    naturalDecayMs,
+    ...(extractionStartMs === null ? {} : { extractionStartMs }),
+    ...(laserFiredMs === null ? {} : { laserFiredMs }),
     ...(hours === undefined ? {} : { expiryHours: hours }),
-    ...(Number.isFinite(minedMs) ? { fullyMinedMs: minedMs } : {}),
+    ...(fullyMinedMs === null ? {} : { fullyMinedMs }),
   };
 }
 
@@ -54,24 +71,8 @@ function bookBelt(
   subject: string,
   now: number
 ): BoardExtractionSource | null {
-  const chunkArrivalMs = Date.parse(x.chunkArrivalTime);
-  const naturalDecayMs = Date.parse(x.naturalDecayTime);
-  if (!Number.isFinite(chunkArrivalMs) || !Number.isFinite(naturalDecayMs)) return null;
-  const facts = beltFacts(x, expiryHours);
-  const status = extractionStatus(toEngineExtraction(x), new Date(now).toISOString(), {
-    ...(facts.expiryHours === undefined ? {} : { expiryHours: facts.expiryHours }),
-    ...(x.fullyMined ? { fullyMinedAt: x.fullyMined.at } : {}),
-  });
-  if (status.state === 'expired') return null;
-  const startMs = Date.parse(x.extractionStartTime);
-  return {
-    structureId: x.structureId,
-    subject,
-    chunkArrivalMs,
-    naturalDecayMs,
-    ...(Number.isFinite(startMs) ? { extractionStartMs: startMs } : {}),
-    ...facts,
-  };
+  const source = bookSource(x, expiryHours, subject);
+  return source && beltWindow(source, now).state !== 'expired' ? source : null;
 }
 
 export function feederChunksByCorporation(
@@ -80,7 +81,7 @@ export function feederChunksByCorporation(
   const out = new Map<number, BoardExtractionSource[]>();
   const seen = new Set<string>();
   for (const book of input.books) {
-    const label = bookLabeler(book);
+    const label = bookLabeler(book, input.moonName);
     for (const x of book.extractions) {
       const owner = x.sourceCorporationId;
       if (owner === undefined || x.cancelledAt || input.skip.has(owner)) continue;
@@ -99,30 +100,33 @@ export interface OwnBookBeltsInput {
   book: Pick<FeederChunkBook, 'extractions' | 'structureExpiryHours'>;
   esi: readonly BoardExtractionSource[];
   names: ReadonlyMap<number, string>;
+  moonName: MoonName;
   now: number;
 }
 
+const beltKey = (structureId: number, chunkArrivalMs: number | null) =>
+  `${structureId}:${chunkArrivalMs}`;
+
 export function ownBookBelts(input: OwnBookBeltsInput): BoardExtractionSource[] {
-  const { book, esi, names, now } = input;
-  const own = book.extractions.filter((x) => x.sourceCorporationId === undefined && !x.cancelledAt);
-  const matched = new Set<SyncExtraction>();
+  const { book, esi, names, moonName, now } = input;
+  const own = new Map(
+    book.extractions
+      .filter((x) => x.sourceCorporationId === undefined && !x.cancelledAt)
+      .map((x) => [beltKey(x.structureId, parseInstant(x.chunkArrivalTime)), x])
+  );
+  const esiNames = new Map(esi.map((source) => [source.structureId, source.subject]));
   const listed = esi.map((source) => {
-    const x = own.find(
-      (o) =>
-        o.structureId === source.structureId &&
-        Date.parse(o.chunkArrivalTime) === source.chunkArrivalMs
-    );
-    if (!x) return source;
-    matched.add(x);
-    return { ...source, ...beltFacts(x, book.structureExpiryHours) };
+    const key = beltKey(source.structureId, source.chunkArrivalMs);
+    const x = own.get(key);
+    own.delete(key);
+    const fromBook = x && bookSource(x, book.structureExpiryHours, source.subject);
+    return fromBook ? { ...fromBook, ...source } : source;
   });
-  const nameOf = (x: SyncExtraction) =>
-    names.get(x.structureId) ??
-    esi.find((source) => source.structureId === x.structureId)?.subject ??
-    `Moon ${x.moonId}`;
-  const fractured = own.flatMap((x) => {
-    if (matched.has(x) || !(Date.parse(x.naturalDecayTime) <= now)) return [];
-    const belt = bookBelt(x, book.structureExpiryHours, nameOf(x), now);
+  const fractured = [...own.values()].flatMap((x) => {
+    const decayMs = parseInstant(x.naturalDecayTime);
+    if (decayMs === null || decayMs > now) return [];
+    const name = names.get(x.structureId) ?? esiNames.get(x.structureId) ?? moonName(x.moonId);
+    const belt = bookBelt(x, book.structureExpiryHours, name, now);
     return belt ? [belt] : [];
   });
   return [...listed, ...fractured];

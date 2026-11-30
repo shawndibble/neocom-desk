@@ -5383,6 +5383,7 @@
       "structuresOffline_other": "{{count}} services offline",
       "structuresFine_one": "{{count}} structure, nothing due",
       "structuresFine_other": "{{count}} structures, nothing due",
+      "moonFallback": "Moon {{id}}",
       "corpUnreadable": "Your corp roles don't cover this.",
       "corporation": "Corporation",
       "corporationsMissing": "We couldn't load one of your corporations, so its rows are missing.",
@@ -6080,7 +6081,8 @@
         "queued": "{{name}} · {{count}} queued",
         "event": {
           "arrival": "Chunk arrives",
-          "decay": "Chunk decays"
+          "expires": "Belt expires",
+          "fullyMined": "Fully Mined"
         },
         "col": {
           "drill": "Drill",
@@ -7716,7 +7718,7 @@
         "extracting": "Extracting",
         "arrives": "Chunk arrives",
         "minable": "Minable",
-        "note": "Each lane is one drill: Extracting runs from its start to the chunk's arrival (a diamond when the start is not known), then Minable from the arrival until the belt expires: the refinery's expiry after the fracture, or when the belt is marked Fully Mined. Auto-fracture and expiry times are in the table below. Through {{date}}.",
+        "note": "Each lane is one refinery: Extracting runs from its start to the chunk's arrival (a diamond when the start is not known), then Minable from the arrival until the belt expires: the refinery's expiry after the fracture, or when the belt is marked Fully Mined. Auto-fracture and expiry times are in the table below. Through {{date}}.",
         "moreLanes_one": "+{{count}} more drill",
         "moreLanes_other": "+{{count}} more drills",
         "summary_one": "{{count}} chunk arrival or belt expiry in the next {{days}} days, on {{refineries}} refineries.",
