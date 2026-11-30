@@ -321,7 +321,7 @@ export interface BuildContext {
   scopeAll: boolean;
   notTrainingAlert: boolean;
   range: DayRange;
-  rangeAll?: true;
+  rangeDays?: number;
   plexPer30Days?: number;
   calendarEvents?: CalendarEventsChoice;
   hiddenKinds?: CharacterBoardItemKind[];

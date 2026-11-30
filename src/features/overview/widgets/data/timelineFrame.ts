@@ -92,8 +92,8 @@ export function timelineWindow(
   { leadMs, minMs, capMs = Infinity }: WindowSpec
 ): TimeWindow {
   const latest = Math.max(now, ...spans.map((span) => span.atMs));
-  const toMs = Math.max(now + minMs, nextDay(dayStart(latest, zone), zone));
-  return { fromMs: now - leadMs, toMs: Math.min(toMs, now + capMs) };
+  const lastDayEnd = Math.min(nextDay(dayStart(latest, zone), zone), now + capMs);
+  return { fromMs: now - leadMs, toMs: Math.max(now + minMs, lastDayEnd) };
 }
 
 function tickLabel(dayMs: number, clock: FrameClock): string {

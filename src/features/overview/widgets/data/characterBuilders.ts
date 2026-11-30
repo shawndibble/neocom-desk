@@ -251,8 +251,7 @@ export const comingUp: Builder = (
     t,
     now,
     zone,
-    range,
-    rangeAll,
+    rangeDays,
     calendarEvents,
     hiddenKinds = [],
     sharedPopTime = DEFAULT_SHARED_POP_TIME,
@@ -340,7 +339,7 @@ export const comingUp: Builder = (
           timelineItems,
           next,
           countdown,
-          ...(rangeAll ? {} : { days: range }),
+          days: rangeDays,
         })
       : undefined,
     table: calendarTable(

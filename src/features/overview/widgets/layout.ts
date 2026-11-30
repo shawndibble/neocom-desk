@@ -64,7 +64,7 @@ export const CAMPAIGN_FACTIONS: readonly CampaignFaction[] = [
 export const isCampaignFaction = (value: unknown): value is CampaignFaction =>
   CAMPAIGN_FACTIONS.includes(value as CampaignFaction);
 
-export const DEFAULT_RANGE: DayRange = 30;
+export { DEFAULT_RANGE } from './kinds';
 
 export const rangesOf = (kind: WidgetKindId): readonly WidgetRange[] => getKind(kind)?.ranges ?? [];
 
@@ -137,7 +137,7 @@ export function newWidget(kind: WidgetKindId, id: string, show?: WidgetShow): Wi
     scope: OPENS_ON_ALL.has(kind) ? 'all' : 'header',
     showOnPhone: true,
   };
-  if (def.defaultRange !== undefined) widget.range = def.defaultRange;
+  if (def.hasRange) widget.range = def.defaultRange;
   if (def.hasProfitSource) widget.profitSource = DEFAULT_PROFIT_SOURCE;
   const stored = storedShow(def, show);
   if (stored) widget.show = stored;
