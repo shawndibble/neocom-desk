@@ -3,24 +3,24 @@ import {
   calendarLayout,
   calendarScale,
   calendarStep,
+  CALENDAR_CELL_MAX_REM,
+  CALENDAR_GAP_REM,
+  CALENDAR_LABEL_REM,
   CALENDAR_ROWS,
   scaleFor,
 } from './calendarGeometry';
 import { CHART_COLOR, toneColor } from './palette';
 import type { CalendarHeatmapChartModel } from './types';
 
-const LABEL_REM = 1.75;
-const GAP_REM = 0.1875;
-const MAX_CELL_REM = 1.125;
 const STEP_OPACITY = [1, 0.3, 0.5, 0.75, 1];
 const LEGEND_STEPS = [1, 2, 3, 4];
 
 const gridStyle = (weeks: number) =>
   ({
-    gap: `${GAP_REM}rem`,
-    gridTemplateColumns: `${LABEL_REM}rem repeat(${weeks}, var(--cell))`,
+    gap: `${CALENDAR_GAP_REM}rem`,
+    gridTemplateColumns: `${CALENDAR_LABEL_REM}rem repeat(${weeks}, var(--cell))`,
     gridTemplateRows: `auto repeat(${CALENDAR_ROWS}, var(--cell))`,
-    '--cell': `min(${MAX_CELL_REM}rem, calc((100cqw - ${LABEL_REM}rem - ${weeks * GAP_REM}rem) / ${weeks}))`,
+    '--cell': `min(${CALENDAR_CELL_MAX_REM}rem, calc((100cqw - ${CALENDAR_LABEL_REM}rem - ${weeks * CALENDAR_GAP_REM}rem) / ${weeks}))`,
   }) as CSSProperties;
 
 const LOSS_MARK =

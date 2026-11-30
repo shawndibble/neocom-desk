@@ -22,7 +22,7 @@ type Story = StoryObj<typeof meta>;
 
 const NOW = Date.UTC(2026, 10, 29, 18, 0);
 const TODAY = utcDay(NOW);
-const DAYS = 30;
+const DAYS = 30 as const;
 const ok = <T,>(data: T) => ({ data, error: false, loading: false });
 const wobble = (i: number, seed: number) => ((i * seed) % 17) / 17;
 
@@ -40,10 +40,10 @@ const JOURNAL_DAY: readonly { ref: string; amount: (i: number) => number }[] = [
 
 const BALANCE = 2_840_000_000;
 
-function journal(): WalletJournalEntry[] {
+function journal(days: number = DAYS): WalletJournalEntry[] {
   const out: WalletJournalEntry[] = [];
-  for (let age = DAYS - 1; age >= 0; age--) {
-    const i = DAYS - 1 - age;
+  for (let age = days - 1; age >= 0; age--) {
+    const i = days - 1 - age;
     JOURNAL_DAY.forEach(({ ref, amount }, k) => {
       const value = Math.round(amount(i));
       if (value === 0) return;
@@ -74,6 +74,20 @@ const walletFeeds: Feeds = {
   }),
   journal: ok({
     result: { data: JOURNAL, fetchedAt: new Date(NOW), fromCache: false, truncated: false },
+    needsReauth: false,
+  }),
+};
+
+const QUARTER = 90 as const;
+
+const quarterFlowFeeds: Feeds = {
+  journalAll: ok({
+    result: {
+      data: journal(QUARTER),
+      fetchedAt: new Date(NOW),
+      fromCache: false,
+      truncated: false,
+    },
     needsReauth: false,
   }),
 };
@@ -235,18 +249,23 @@ function Board({
   feeds,
   scopeAll = false,
   sizes = ['S', 'M', 'L', 'F'],
+  range = DAYS,
+  show,
 }: {
   kind: string;
   feeds: Feeds;
   scopeAll?: boolean;
   sizes?: WidgetSize[];
+  range?: BuildContext['range'];
+  show?: BuildContext['show'];
 }): ReactNode {
   const { t } = useTranslation();
   const ctx: BuildContext = {
     t,
     now: NOW,
     zone: 'UTC',
-    range: 30,
+    range,
+    show,
     activeCharacterId: 91,
     scopeAll,
     notTrainingAlert: false,
@@ -278,6 +297,18 @@ function Board({
 
 export const WalletEverySize: Story = {
   render: () => <Board kind="wallet" feeds={walletFeeds} />,
+};
+export const WalletFlowNinetyDays: Story = {
+  render: () => (
+    <Board
+      kind="wallet"
+      feeds={quarterFlowFeeds}
+      scopeAll
+      range={QUARTER}
+      show="flow"
+      sizes={['F']}
+    />
+  ),
 };
 export const WalletShortJournal: Story = {
   render: () => <Board kind="wallet" feeds={shortWalletFeeds} sizes={['L', 'F']} />,

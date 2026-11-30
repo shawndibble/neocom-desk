@@ -6172,8 +6172,7 @@
         "chart": {
           "donutNote": "Share of the total by layer, in %.",
           "underOne": "Under 1%: {{layers}}.",
-          "locationsAsOf": "Stations as of {{time}} on this device.",
-          "historyAtLarge": "History by layer is at the Large size."
+          "locationsAsOf": "Stations as of {{time}} on this device."
         },
         "empty": "No net worth has been recorded yet.",
         "change_one": "{{isk}} in {{count}} day",
