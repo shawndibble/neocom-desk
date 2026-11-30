@@ -201,9 +201,9 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
         >
           {model.nowLabel}
         </span>
-        {model.bands.length > 0 && (
+        {(model.bands.length > 0 || model.bandsHidden) && (
           <span className="absolute right-0 flex items-center gap-1">
-            <i className="block h-2 w-3 bg-line-bright/20" />
+            {model.bands.length > 0 && <i className="block h-2 w-3 bg-line-bright/20" />}
             {model.bandLabel}
           </span>
         )}

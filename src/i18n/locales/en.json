@@ -5866,6 +5866,7 @@
           "tomorrow": "Tomorrow",
           "now": "Now",
           "downtime": "Downtime",
+          "downtimeHidden": "Downtime not shaded over long spans",
           "more": "+{{count}} more"
         },
         "calendar": {

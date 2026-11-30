@@ -25,12 +25,18 @@ export interface BoardCorporation {
   ticker: string;
 }
 
+export interface BoardClockRange {
+  startMs: number;
+  endMs: number;
+}
+
 export interface BoardClockSource {
   id: string;
   subject: string;
   detail: string;
   deadlineMs: number;
   startMs?: number;
+  range?: BoardClockRange;
   corporation?: BoardCorporation;
   characterName?: string;
   sharedBy?: BoardCorporation;
@@ -118,6 +124,7 @@ function toItem(
     detail: source.detail,
     deadlineMs: source.deadlineMs,
     ...(source.startMs !== undefined ? { startMs: source.startMs } : {}),
+    ...(source.range ? { range: source.range } : {}),
     remainingMs,
     response: isCalendarEvent(source) ? source.response : null,
     important: isCalendarEvent(source) ? source.important : false,

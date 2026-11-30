@@ -231,6 +231,7 @@ export interface TimelineChartModel extends ChartBase {
   ticks: { key: string; atMs: number; label: string }[];
   bands: TimeWindow[];
   bandLabel: string;
+  bandsHidden?: boolean;
   lanes: TimelineLaneModel[];
   moreLanes?: string;
 }

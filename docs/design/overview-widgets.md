@@ -378,7 +378,7 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | corpMembers | Number | S | Number, Chart (share seen within 7 days ring S, last-seen buckets M, last login by EVE hour L/Full; no login data: joins by month), Table |
 | corpStarbases | Table | M | Number, Chart (lowest-fuel tower bullet S, fuel bullets M/L, 7-day reinforcement and fuel-out timeline Full), Table |
 | incursions | Table | S | Number, Table |
-| comingUp | Table | M | Number, Chart (ring S, agenda M, timeline L/Full), Table |
+| comingUp | Table | M | Number, Chart (ring S, agenda M, timeline L/Full running to the day of the last clock shown, at least 48 hours L / 7 days Full; Shared Pops a bar from the first Pop Time to the belt expiry, own moon chunks arrival to natural decay), Table |
 | contracts | Table | M | Number, Table |
 | mail | Table | M | Number, Table |
 
