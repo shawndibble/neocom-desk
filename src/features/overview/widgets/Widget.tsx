@@ -25,7 +25,7 @@ import { formatAge } from '@/lib/age';
 import { useTicker } from '@/lib/ticker';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOverviewRefresh } from './data/refreshContext';
-import type { KindView, NumberModel, NumberSecondary } from './data/types';
+import type { KindView, NumberModel, NumberSecondary, TableColumn } from './data/types';
 import { chartFor, isWide } from './charts/sizing';
 import { useWidgetView } from './data/useWidgetView';
 import { getKind, widgetKeys } from './kinds';
@@ -54,7 +54,7 @@ import {
 interface WidgetProps {
   widget: WidgetModel;
   editing?: boolean;
-  menu?: (card: ReactElement, to: string | null) => ReactElement;
+  menu?: (card: ReactElement, to: string | null, columns: readonly TableColumn[]) => ReactElement;
   headerStart?: ReactNode;
   editControls?: ReactNode;
   previewView?: KindView;
@@ -180,12 +180,14 @@ function NumberBody({ model, dimmed = false }: { model: NumberModel; dimmed?: bo
 function TableViewBody({
   view,
   size,
+  picked,
   title,
   paging,
   inert,
 }: {
   view: KindView;
   size: WidgetModel['size'];
+  picked: WidgetModel['columns'];
   title: string;
   paging: TableBodyProps['paging'];
   inert: boolean;
@@ -201,6 +203,7 @@ function TableViewBody({
           inert ? { ...table, rows: table.rows.map((row) => ({ ...row, to: undefined })) } : table
         }
         columnsFor={size}
+        pickedColumns={picked}
         rowLimit={TABLE_ROWS[size]}
         paging={paging}
         ariaLabel={title}
@@ -213,11 +216,13 @@ function TableViewBody({
 function ChartBody({
   view,
   size,
+  picked,
   title,
   phone,
 }: {
   view: KindView;
   size: WidgetModel['size'];
+  picked: WidgetModel['columns'];
   title: string;
   phone: boolean;
 }) {
@@ -238,6 +243,7 @@ function ChartBody({
           <TableBody
             table={table}
             columnsFor={size === 'F' || table.fitWidth ? 'M' : 'S'}
+            pickedColumns={picked}
             rowLimit={size === 'F' ? 8 : 5}
             ariaLabel={title}
             className="border-t border-line md:min-w-0 md:flex-1 md:border-t-0 md:border-l"
@@ -495,6 +501,7 @@ function WidgetFrame({
         <TableViewBody
           view={view}
           size={widget.size}
+          picked={widget.columns}
           title={title}
           inert={inertTitle}
           paging={{
@@ -503,7 +510,13 @@ function WidgetFrame({
           }}
         />
       ) : widget.view === 'chart' ? (
-        <ChartBody view={view} size={widget.size} title={title} phone={isPhone} />
+        <ChartBody
+          view={view}
+          size={widget.size}
+          picked={widget.columns}
+          title={title}
+          phone={isPhone}
+        />
       ) : (
         <NumberBody model={view.number} />
       );
@@ -624,5 +637,5 @@ function WidgetFrame({
       )}
     </section>
   );
-  return menu ? menu(card, view.to) : card;
+  return menu ? menu(card, view.to, view.table?.columns ?? []) : card;
 }

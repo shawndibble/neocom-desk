@@ -101,6 +101,7 @@ export interface Widget {
   trendItems?: number[];
   trendHubs?: string[];
   show?: WidgetShow;
+  columns?: string[];
   showOnPhone: boolean;
 }
 
@@ -546,6 +547,28 @@ export function cleanTrendHubs(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const ids = raw.filter((v): v is string => typeof v === 'string' && getTradeHub(v) !== undefined);
   return [...new Set(ids)].slice(0, MAX_TREND_HUBS);
+}
+
+const MAX_COLUMN_KEYS = 24;
+const COLUMN_KEY = /^[A-Za-z0-9_-]{1,40}$/;
+
+export function cleanColumns(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const keys = raw.filter((v): v is string => typeof v === 'string' && COLUMN_KEY.test(v));
+  return [...new Set(keys)].slice(0, MAX_COLUMN_KEYS);
+}
+
+export function setColumns(layout: OverviewLayout, id: string, keys: unknown): OverviewLayout {
+  const next = cleanColumns(keys);
+  return update(layout, id, (w) => {
+    if (sameList(w.columns, next)) return null;
+    if (next.length === 0) {
+      const { columns: _dropped, ...rest } = w;
+      void _dropped;
+      return rest;
+    }
+    return { ...w, columns: next };
+  });
 }
 
 export function cleanHiddenLayers(raw: unknown): LayerId[] {

@@ -25,9 +25,20 @@ describe('visibleColumns', () => {
     expect(visibleColumns(cols, 'M').map((c) => c.key)).toEqual(['a', 'c', 'd', 'e']);
   });
 
-  it('keeps everything at Large and Full', () => {
-    expect(visibleColumns(FIVE, 'L')).toHaveLength(5);
-    expect(visibleColumns(FIVE, 'F')).toHaveLength(5);
+  it('keeps six at Large and everything at Full', () => {
+    const eight = [...FIVE, col('f'), col('g'), col('h')];
+    expect(visibleColumns(eight, 'L').map((c) => c.key)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+    expect(visibleColumns(eight, 'F')).toHaveLength(8);
+  });
+
+  it('shows the picked columns after the first, the first picked leading at a small size', () => {
+    expect(visibleColumns(FIVE, 'L', ['e', 'c']).map((c) => c.key)).toEqual(['a', 'c', 'e']);
+    expect(visibleColumns(FIVE, 'S', ['e', 'c']).map((c) => c.key)).toEqual(['a', 'e']);
+  });
+
+  it('ignores picks the table no longer has, falling back to the default when none is left', () => {
+    expect(visibleColumns(FIVE, 'M', ['gone', 'd']).map((c) => c.key)).toEqual(['a', 'd']);
+    expect(visibleColumns(FIVE, 'M', ['gone', 'a'])).toHaveLength(4);
   });
 
   it('never drops below what it has', () => {

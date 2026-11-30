@@ -55,6 +55,8 @@ import {
   type WidgetScope,
 } from './layout';
 import type { WidgetShow, WidgetView } from './kinds';
+import type { TableColumn } from './data/types';
+import { COLUMN_BUDGET, visibleColumns } from './tableModel';
 import { DialogFooter } from '@/components/ui/DialogFooter';
 
 function RenameDialog({
@@ -190,6 +192,64 @@ function PlexPlanDialog({
   );
 }
 
+function ColumnsSub({ widget, columns }: { widget: Widget; columns: readonly TableColumn[] }) {
+  const { t } = useTranslation();
+  const edit = useOverviewEdit();
+  const picked = widget.columns ?? [];
+  const current =
+    picked.length > 0
+      ? picked
+      : visibleColumns(columns, widget.size)
+          .slice(1)
+          .map((column) => column.key);
+  const choosable = columns.slice(1);
+  const budget = COLUMN_BUDGET[widget.size];
+  const toggle = (key: string) =>
+    edit.setColumns(
+      widget.id,
+      current.includes(key) ? current.filter((k) => k !== key) : [...current, key]
+    );
+  return (
+    <MenuSub>
+      <MenuSubTrigger>{t('overview.menu.columns')}</MenuSubTrigger>
+      <MenuSubContent className="min-w-56">
+        <MenuLabel>{columns[0]?.label || t('overview.menu.columnsFirst')}</MenuLabel>
+        {choosable.map((column) => (
+          <MenuCheckboxItem
+            key={column.key}
+            checked={current.includes(column.key)}
+            disabled={current.length === 1 && current[0] === column.key}
+            onSelect={(event) => event.preventDefault()}
+            onCheckedChange={() => toggle(column.key)}
+          >
+            {column.label}
+          </MenuCheckboxItem>
+        ))}
+        {Number.isFinite(budget) && (
+          <p className="px-2 pb-1 text-xs text-text-dim">
+            {t('overview.menu.columnsBudget', { count: budget - 1 })}
+          </p>
+        )}
+        <MenuSeparator />
+        {picked.length === 0 ? (
+          <DisabledMenuItem reason={t('overview.menu.columnsAlreadyDefault')}>
+            {t('overview.menu.columnsDefault')}
+          </DisabledMenuItem>
+        ) : (
+          <MenuItem
+            onSelect={(event) => {
+              event.preventDefault();
+              edit.setColumns(widget.id, []);
+            }}
+          >
+            {t('overview.menu.columnsDefault')}
+          </MenuItem>
+        )}
+      </MenuSubContent>
+    </MenuSub>
+  );
+}
+
 function CalendarTypesSub({ widget }: { widget: Widget }) {
   const { t } = useTranslation();
   const edit = useOverviewEdit();
@@ -243,11 +303,13 @@ function CalendarTypesSub({ widget }: { widget: Widget }) {
 export function WidgetMenu({
   widget,
   to = null,
+  columns = [],
   inert = false,
   children,
 }: {
   widget: Widget;
   to?: string | null;
+  columns?: readonly TableColumn[];
   inert?: boolean;
   children: ReactElement;
 }) {
@@ -320,6 +382,12 @@ export function WidgetMenu({
               </MenuRadioItem>
             ))}
           </MenuRadioGroup>
+          <MenuSeparator />
+        </>
+      )}
+      {widget.view !== 'number' && columns.length > 2 && (
+        <>
+          <ColumnsSub widget={widget} columns={columns} />
           <MenuSeparator />
         </>
       )}

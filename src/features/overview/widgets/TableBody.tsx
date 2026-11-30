@@ -44,6 +44,7 @@ const TurnInRowTrigger = lazy(() => import('./TurnInRowTrigger'));
 export interface TableBodyProps {
   table: TableModel;
   columnsFor: WidgetSize;
+  pickedColumns?: readonly string[];
   rowLimit: number;
   paging?: { rowsPerPage: RowsPerPage; onRowsPerPage: (rows: RowsPerPage) => void };
   ariaLabel?: string;
@@ -345,6 +346,7 @@ function Pager({
 export function TableBody({
   table,
   columnsFor,
+  pickedColumns,
   rowLimit,
   paging,
   ariaLabel,
@@ -363,10 +365,12 @@ export function TableBody({
     observer.observe(box);
     return () => observer.disconnect();
   }, [fit, box]);
-  const budgeted = visibleColumns(table.columns, columnsFor);
+  const budgeted = visibleColumns(table.columns, columnsFor, pickedColumns);
+  const indexOfColumn = (column: TableColumn) =>
+    table.columns.findIndex((c) => c.key === column.key);
   const caretWidth = table.rows.some((row) => row.to !== undefined) ? CARET_WIDTH : 0;
   const columns = fit && boxWidth !== null ? fitColumns(budgeted, boxWidth - caretWidth) : budgeted;
-  const indexes = columns.map((column) => table.columns.indexOf(column));
+  const indexes = columns.map(indexOfColumn);
   const [sort, setSort] = useState<{ columnId: string; direction: 'asc' | 'desc' } | null>(null);
   const [opened, setOpened] = useState<TableRowModel | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -461,7 +465,7 @@ export function TableBody({
                               sort,
                               column.key,
                               firstSortDirection(
-                                { sortValue: (row) => row.sort?.[table.columns.indexOf(column)] },
+                                { sortValue: (row) => row.sort?.[indexOfColumn(column)] },
                                 table.rows
                               )
                             )

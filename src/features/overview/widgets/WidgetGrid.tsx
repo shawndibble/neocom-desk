@@ -186,8 +186,8 @@ function Cell({ widget, title, editing, first, last, isPhone, sortable = false }
       <Widget
         widget={widget}
         editing={editing}
-        menu={(card, to) => (
-          <WidgetMenu widget={widget} to={to}>
+        menu={(card, to, columns) => (
+          <WidgetMenu widget={widget} to={to} columns={columns}>
             {card}
           </WidgetMenu>
         )}

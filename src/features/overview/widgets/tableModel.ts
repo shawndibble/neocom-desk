@@ -3,9 +3,27 @@ import type { KindView, ListRow, TableCell, TableColumn, TableModel } from './da
 
 export const TABLE_ROWS: Record<WidgetSize, number> = { S: 4, M: 5, L: 8, F: 12 };
 
-const COLUMN_BUDGET: Record<WidgetSize, number> = { S: 2, M: 4, L: Infinity, F: Infinity };
+export const COLUMN_BUDGET: Record<WidgetSize, number> = { S: 2, M: 4, L: 6, F: Infinity };
 
-export function visibleColumns(columns: readonly TableColumn[], size: WidgetSize): TableColumn[] {
+export function pickedColumns(
+  columns: readonly TableColumn[],
+  picked: readonly string[] = []
+): TableColumn[] {
+  const known = picked.filter((key) => columns.some((column, i) => i > 0 && column.key === key));
+  if (known.length === 0) return [...columns];
+  return columns.flatMap((column, index) => {
+    if (index === 0) return [column];
+    const rank = known.indexOf(column.key);
+    return rank === -1 ? [] : [{ ...column, priority: rank }];
+  });
+}
+
+export function visibleColumns(
+  columns: readonly TableColumn[],
+  size: WidgetSize,
+  picked?: readonly string[]
+): TableColumn[] {
+  if (picked && picked.length > 0) return visibleColumns(pickedColumns(columns, picked), size);
   const budget = COLUMN_BUDGET[size];
   if (columns.length <= budget) return [...columns];
   const keep = columns

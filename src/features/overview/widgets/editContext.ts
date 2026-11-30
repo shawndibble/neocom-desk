@@ -34,6 +34,7 @@ export interface OverviewEditActions {
   setPlexPer30Days: (id: string, plex: number) => void;
   setCalendarEvents: (id: string, choice: CalendarEventsChoice) => void;
   setHiddenKinds: (id: string, kinds: CharacterBoardItemKind[]) => void;
+  setColumns: (id: string, keys: string[]) => void;
   setRaidsWhere: (id: string, where: RaidsWhere) => void;
   setRaidsRadius: (id: string, radius: number) => void;
   setProfitSource: (id: string, source: ProfitSource) => void;
@@ -81,6 +82,7 @@ export const OverviewEditContext = createContext<OverviewEdit>({
   setPlexPer30Days: none,
   setCalendarEvents: none,
   setHiddenKinds: none,
+  setColumns: none,
   setRaidsWhere: none,
   setProfitSource: none,
   setCampaignFaction: none,

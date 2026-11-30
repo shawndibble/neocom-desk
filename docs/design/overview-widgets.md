@@ -188,6 +188,11 @@ chart. A timeline (`isWide`) drops the table beside it at Large and Full.
 Industry on All characters draws a lane per Character, those with nothing
 running first, each with its free slots (decision `20261129-194441`).
 
+Columns: a widget table with more than two columns offers Columns in the ⋯ menu,
+a checkbox per column after the first plus Default columns. The pick is ordered;
+Small shows 2 columns, Medium 4, Large 6 and Full all, the first picked leading
+(decision `20261129-204941`).
+
 ### Alerts (global)
 - **Bell** in every page header (replaces the Alerts link): badge = unread
   count; badge is **red only when an unacknowledged danger Alert exists**, else
