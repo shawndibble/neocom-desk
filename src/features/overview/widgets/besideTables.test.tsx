@@ -20,6 +20,7 @@ import * as moneyStories from './MoneyWidgets.stories';
 import * as planetaryStories from './PlanetaryWidget.stories';
 import * as routeSafetyStories from './RouteSafetyWidget.stories';
 import * as structureStories from './StructuresWidget.stories';
+import * as timerStories from './TimerWidgets.stories';
 import * as trainingStories from './TrainingWidget.stories';
 
 const seen = vi.hoisted(() => [] as { view: KindView; size: WidgetSize; layout: ChartLayout }[]);
@@ -100,6 +101,7 @@ const MODULES: Record<string, Parameters<typeof composeStories>[0]> = {
   ComingUp: comingUpStories,
   Training: trainingStories,
   RouteSafety: routeSafetyStories,
+  Timers: timerStories,
 };
 
 const STORIES: (readonly [string, ComponentType])[] = Object.entries(MODULES).flatMap(
