@@ -595,7 +595,7 @@ describe('comingUp (the Calendar widget)', () => {
     const dayMs = 24 * HOUR_MS;
     const midnight = Math.ceil(NOW / dayMs) * dayMs;
     expect(large?.ticks.map((tick) => tick.atMs)).toEqual([midnight, midnight + dayMs]);
-    expect(large?.ticks[0]?.label).toBe('overview.widgets.comingUp.chart.tomorrow');
+    expect(large?.ticks[0]?.label).toBe('overview.widgets.chart.timeline.tomorrow');
     expect(large?.ticks[1]?.label).not.toContain('overview.');
   });
 

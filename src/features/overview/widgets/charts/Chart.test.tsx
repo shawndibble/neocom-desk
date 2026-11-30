@@ -230,14 +230,33 @@ describe('clock charts', () => {
   });
 
   it('says how many clocks a full lane and a capped chart leave out', () => {
+    const base = timeline as Extract<ChartModel, { kind: 'timeline' }>;
     const capped: ChartModel = {
-      ...(timeline as Extract<ChartModel, { kind: 'timeline' }>),
+      ...base,
+      lanes: [{ ...base.lanes[0]!, more: '+1 more' }, ...base.lanes.slice(1)],
       moreLanes: '+2 more types',
     };
-    if (capped.kind === 'timeline') capped.lanes[0] = { ...capped.lanes[0]!, more: '+1 more' };
     const { getByText } = render(<Chart model={capped} size="F" />);
     expect(getByText('+1 more')).toBeTruthy();
     expect(getByText('+2 more types')).toBeTruthy();
+  });
+
+  it('gives a lane note its own line and keeps an empty lane open', () => {
+    const base = timeline as Extract<ChartModel, { kind: 'timeline' }>;
+    const withIdle: ChartModel = {
+      ...base,
+      lanes: [
+        { ...base.lanes[0]!, detail: '2 free' },
+        { key: 'idle', label: 'Orsa', color: 'industryJob', rows: 0, marks: [] },
+      ],
+    };
+    const { container, getByText } = render(<Chart model={withIdle} size="L" />);
+    expect(getByText('2 free')).toBeTruthy();
+    expect(getByText('Orsa')).toBeTruthy();
+    const heights = [...container.querySelectorAll<HTMLElement>('[data-lane]')].map(
+      (lane) => lane.style.height
+    );
+    expect(heights).toEqual(['2.5rem', '1.25rem']);
   });
 
   it('labels a lone deadline even when a bar comes first in its row', () => {

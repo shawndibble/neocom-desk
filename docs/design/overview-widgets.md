@@ -185,6 +185,8 @@ Per-size charts: a kind may give `KindView.charts` a chart per size, so a bigger
 widget shows a wider slice of the same question instead of the small chart
 stretched (decision `20261129-173218`). A Full widget on a phone draws its Large
 chart. A timeline (`isWide`) drops the table beside it at Large and Full.
+Industry on All characters draws a lane per Character, those with nothing
+running first, each with its free slots (decision `20261129-194441`).
 
 ### Alerts (global)
 - **Bell** in every page header (replaces the Alerts link): badge = unread
@@ -351,7 +353,7 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | lp | Chart | M | Number, Chart, Table |
 | belowMarket | Number | S | Number, Table |
 | miningTax | Number | S | Number, Table |
-| industry | Table | M | Number, Chart, Table |
+| industry | Table | M | Number, Chart (All characters: ring S, slot bars M, lane per Character L/Full), Table |
 | profit | Chart | M | Number, Chart, Table |
 | miningYield | Chart | M | Number, Chart, Table |
 | planetary | Table | M | Number, Chart, Table |
