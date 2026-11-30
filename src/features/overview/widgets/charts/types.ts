@@ -204,6 +204,20 @@ export interface TimelineChartModel extends ChartBase {
   moreLanes?: string;
 }
 
+export interface TreemapTile {
+  key: string;
+  label: string;
+  value: number;
+  text: string;
+  color: ChartTone;
+}
+
+export interface TreemapChartModel extends ChartBase {
+  kind: 'treemap';
+  items: TreemapTile[];
+  more?: string;
+}
+
 export type ChartModel =
   | AreaChartModel
   | BarsChartModel
@@ -219,4 +233,5 @@ export type ChartModel =
   | LinesChartModel
   | RingChartModel
   | AgendaChartModel
-  | TimelineChartModel;
+  | TimelineChartModel
+  | TreemapChartModel;
