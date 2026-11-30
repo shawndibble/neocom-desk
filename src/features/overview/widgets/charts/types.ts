@@ -204,6 +204,17 @@ export interface TimelineChartModel extends ChartBase {
   moreLanes?: string;
 }
 
+export interface PunchcardChartModel extends ChartBase {
+  kind: 'punchcard';
+  rows: { key: string; label: string }[];
+  values: number[][];
+  color: ChartTone;
+  hourLabels: { hour: number; label: string }[];
+  downtimeHour?: number;
+  downtimeLabel?: string;
+  max?: number;
+}
+
 export type ChartModel =
   | AreaChartModel
   | BarsChartModel
@@ -219,4 +230,5 @@ export type ChartModel =
   | LinesChartModel
   | RingChartModel
   | AgendaChartModel
-  | TimelineChartModel;
+  | TimelineChartModel
+  | PunchcardChartModel;
