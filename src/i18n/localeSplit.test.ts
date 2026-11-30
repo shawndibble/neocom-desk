@@ -278,7 +278,7 @@ describe('the real en.json against the real sources', () => {
 
   it('moves most of the locale out of the shell', () => {
     const shellBytes = JSON.stringify(plan.shell).length;
-    expect(shellBytes / JSON.stringify(en).length).toBeLessThan(0.329);
+    expect(shellBytes / JSON.stringify(en).length).toBeLessThan(0.234);
   });
 
   it('keeps the Corp Board widget builders, and so their copy, out of the startup graph', () => {
@@ -286,5 +286,12 @@ describe('the real en.json against the real sources', () => {
       /\/widgets\/data\/corp[A-Z]\w*Models\.ts$/.test(file)
     );
     expect(corpBuilders).toEqual([]);
+  });
+
+  it('keeps the Overview widget builders, and so their chart copy, out of the startup graph', () => {
+    const builders = [...startup].filter((file) =>
+      /\/widgets\/data\/(overviewBuilders|\w+Models|\w+Charts|chartBuilders)\.ts$/.test(file)
+    );
+    expect(builders).toEqual([]);
   });
 });

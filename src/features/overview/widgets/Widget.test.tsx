@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -15,6 +15,9 @@ import { Widget } from './Widget';
 import type { Widget as WidgetModel } from './layout';
 import type { KillsEntry } from './data/kindLoaders';
 import { heightKey, rememberedBodyHeight, resetRememberedHeights } from './skeletonHeight';
+import { allKindIds, ensureBuilders } from './data/models';
+
+beforeAll(() => ensureBuilders(allKindIds()));
 
 const grant = vi.hoisted(() => ({ begin: vi.fn(async () => undefined) }));
 vi.mock('@/app/grantAction', () => ({ beginGrant: grant.begin }));

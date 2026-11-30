@@ -6,6 +6,7 @@ import { OPENS_ON_ALL, seedKind } from '../layout';
 import { BASE_KINDS, ROLES } from '../roles';
 import { CORP_DEFS } from './corpModels';
 import { FEED_SOURCES } from './feedSources';
+import { KIND_SHAPES } from './kindShapes';
 import {
   allKindIds,
   ensureBuilders,
@@ -122,6 +123,15 @@ describe('kind declarations', () => {
     const before = buildView('sovRaids', {}, ctx);
     await ensureBuilders(['sovRaids', 'wallet']);
     expect(buildView('sovRaids', {}, ctx)).not.toBe(before);
+  });
+
+  it('gives every Overview kind with no builder of its own a lazy one, and no builder without a kind', async () => {
+    const { OVERVIEW_BUILDERS } = await import('./overviewBuilders');
+    const lazy = Object.entries(KIND_SHAPES)
+      .filter(([, shape]) => !('build' in shape))
+      .map(([kind]) => kind);
+    expect(Object.keys(OVERVIEW_BUILDERS).sort()).toEqual(lazy.sort());
+    for (const kind of lazy) expect(kindDef(kind)!.loadBuild, kind).toBeTypeOf('function');
   });
 });
 

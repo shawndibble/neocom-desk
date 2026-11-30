@@ -6,7 +6,7 @@ import { shiftUtcDate, utcDay } from '@/engine/localDay';
 import type { WalletJournalEntry } from '@/esi/endpoints';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { Widget } from './Widget';
-import { buildView } from './data/models';
+import { buildView, allKindIds, ensureBuilders } from './data/models';
 import type { MiningYieldDay, NetWorthCharacter } from './data/kindLoaders';
 import type { BuildContext, Feeds } from './data/types';
 import { GRID_GAP, flexRule } from './gridStyle';
@@ -15,6 +15,7 @@ import type { WidgetSize } from './kinds';
 const meta = {
   title: 'overview/MoneyWidgets',
   parameters: { layout: 'fullscreen' },
+  loaders: [() => ensureBuilders(allKindIds())],
 } satisfies Meta;
 
 export default meta;

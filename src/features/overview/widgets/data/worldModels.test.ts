@@ -1,12 +1,21 @@
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/lib/age';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { BoardStructureSource } from '@/engine/corp/board';
 import { visibleColumns } from '../tableModel';
-import { buildView, feedsFor, feedsOf, kindHasAllFeeds } from './models';
+import {
+  buildView,
+  feedsFor,
+  feedsOf,
+  kindHasAllFeeds,
+  allKindIds,
+  ensureBuilders,
+} from './models';
 import { elapsedShare } from './industryModels';
 import { FUEL_BAR_HORIZON_MS } from './structureModels';
 import { shortStructureName } from '@/features/corp/structures/structureRows';
 import type { BuildContext, FeedState, Feeds, KindView, TableCell } from './types';
+
+beforeAll(() => ensureBuilders(allKindIds()));
 
 const NOW = Date.parse('2026-10-11T12:00:00Z');
 const iso = (ms: number) => new Date(ms).toISOString();

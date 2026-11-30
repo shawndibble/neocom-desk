@@ -1,9 +1,17 @@
 import { DAY_MS, HOUR_MS } from '@/lib/age';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { summarizeSurvey } from '@/engine/survey/series';
 import { formatDuration } from '@/lib/duration';
 import { resolveWidget } from '../state';
-import { buildView, endpointsOf, feedsFor, feedsOf, kindSumsAcrossCharacters } from './models';
+import {
+  buildView,
+  endpointsOf,
+  feedsFor,
+  feedsOf,
+  kindSumsAcrossCharacters,
+  allKindIds,
+  ensureBuilders,
+} from './models';
 import { scopePresentation } from '../scope';
 import { humanizeRefType } from './kindModels';
 import { killWhen } from './killsCharts';
@@ -21,6 +29,8 @@ import type {
   TradingProfitWidgetData,
 } from './kindLoaders';
 import type { BuildContext, FeedState, Feeds } from './types';
+
+beforeAll(() => ensureBuilders(allKindIds()));
 
 const NOW = Date.parse('2026-10-11T12:00:00Z');
 
