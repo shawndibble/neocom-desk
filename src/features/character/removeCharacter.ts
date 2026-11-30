@@ -93,6 +93,7 @@ export async function removeCharacter(characterId: number, syncPush = true): Pro
       db.corpBookObservedMeta,
       db.corpBookParts,
       db.routeSnapshots,
+      db.netWorthAssetLocations,
       db.notificationFeed,
       db.settings,
     ],
@@ -117,6 +118,7 @@ export async function removeCharacter(characterId: number, syncPush = true): Pro
       await deleteShareSelections(characterId);
       await deleteCommunitySnapshots(characterId);
       await db.routeSnapshots.where('characterId').equals(characterId).delete();
+      await db.netWorthAssetLocations.where('characterId').equals(characterId).delete();
     }
   );
   await dropCharacterHubEntry(characterId).catch(() => {});

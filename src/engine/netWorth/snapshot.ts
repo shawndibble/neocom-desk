@@ -16,7 +16,6 @@ export interface NetWorthSnapshotRow {
   escrow: number;
   sellStock?: number;
   contractStock?: number;
-  assetLocations?: AssetLocationValue[];
   hubId: string;
   updatedAt: number;
 }
@@ -25,11 +24,7 @@ export function lacksLayer(
   row: NetWorthSnapshotRow,
   { contracts = false }: { contracts?: boolean } = {}
 ): boolean {
-  return (
-    row.sellStock === undefined ||
-    row.assetLocations === undefined ||
-    (contracts && row.contractStock === undefined)
-  );
+  return row.sellStock === undefined || (contracts && row.contractStock === undefined);
 }
 
 export { utcDay };
@@ -100,7 +95,6 @@ export function buildSnapshotRow(input: SnapshotInputs): NetWorthSnapshotRow | n
     else if (!order.is_corporation) sellStock += (order.volume_remain ?? 0) * (order.price ?? 0);
   }
   const day = utcDay(input.now);
-  const placed = located(assets);
   return {
     id: snapshotId(input.characterId, day),
     characterId: input.characterId,
@@ -119,17 +113,27 @@ export function buildSnapshotRow(input: SnapshotInputs): NetWorthSnapshotRow | n
           }),
         }
       : {}),
-    ...(placed
-      ? {
-          assetLocations: assetValueByLocation(
-            placed,
-            input.priceByTypeId,
-            input.itemValueByItemId
-          ),
-        }
-      : {}),
     hubId: input.hubId,
     updatedAt: input.now,
+  };
+}
+
+export interface SnapshotAssetLocations {
+  id: string;
+  characterId: number;
+  day: string;
+  locations: AssetLocationValue[];
+}
+
+export function buildAssetLocations(input: SnapshotInputs): SnapshotAssetLocations | null {
+  const placed = input.assets ? located(input.assets) : null;
+  if (!placed) return null;
+  const day = utcDay(input.now);
+  return {
+    id: snapshotId(input.characterId, day),
+    characterId: input.characterId,
+    day,
+    locations: assetValueByLocation(placed, input.priceByTypeId, input.itemValueByItemId),
   };
 }
 

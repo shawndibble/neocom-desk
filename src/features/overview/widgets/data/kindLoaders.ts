@@ -1,4 +1,4 @@
-import { db } from '@/db';
+import { db, type NetWorthAssetLocationsRecord } from '@/db';
 import { characterIdsWithScopes } from '@/app/characterIdsWithScopes';
 import { ESI_REGISTRY, requiredScopesForEndpoints } from '@/esi/registry';
 import { layerValues, type LayerValues } from '@/engine/netWorth/series';
@@ -125,13 +125,15 @@ const NET_WORTH_ENDPOINTS = [
   'getCharacterOrders',
 ] as const;
 
-async function locationNames(latest: readonly NetWorthSnapshotRow[]): Promise<Map<string, string>> {
+async function locationNames(
+  located: readonly NetWorthAssetLocationsRecord[]
+): Promise<Map<string, string>> {
   const wanted = new Map<string, { characterId: number; place: AssetLocationValue }>();
-  for (const row of latest) {
-    for (const place of row.assetLocations ?? []) {
+  for (const record of located) {
+    for (const place of record.locations) {
       const key = `${place.kind}:${place.id}`;
       if ((place.kind === 'station' || place.kind === 'structure') && !wanted.has(key)) {
-        wanted.set(key, { characterId: row.characterId, place });
+        wanted.set(key, { characterId: record.characterId, place });
       }
     }
   }
@@ -163,10 +165,17 @@ export async function loadNetWorthWidget(): Promise<NetWorthWidgetData> {
     ([characterId, list]) =>
       [characterId, list.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))] as const
   );
-  const names = await locationNames(sortedByCharacter.map(([, list]) => list[list.length - 1]!));
+  const newest = await db.netWorthAssetLocations.bulkGet(
+    sortedByCharacter.map(([, list]) => list[list.length - 1]!.id)
+  );
+  const locatedById = new Map(
+    newest.flatMap((record) => (record ? [[record.id, record] as const] : []))
+  );
+  const names = await locationNames([...locatedById.values()]);
   return {
     characters: sortedByCharacter.map(([characterId, sorted]) => {
       const latest = sorted[sorted.length - 1]!;
+      const located = locatedById.get(latest.id);
       const since = new Date(Date.parse(latest.day) - (NET_WORTH_HISTORY_DAYS - 1) * DAY_MS)
         .toISOString()
         .slice(0, 10);
@@ -178,8 +187,8 @@ export async function loadNetWorthWidget(): Promise<NetWorthWidgetData> {
         history: sorted
           .filter((row) => row.day >= since)
           .map((row) => ({ day: row.day, layers: layerValues(row) })),
-        ...(latest.assetLocations && {
-          locations: latest.assetLocations.map((place) => ({
+        ...(located && {
+          locations: located.locations.map((place) => ({
             ...place,
             name: names.get(`${place.kind}:${place.id}`) ?? null,
           })),

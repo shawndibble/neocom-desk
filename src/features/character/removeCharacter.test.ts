@@ -138,6 +138,12 @@ async function seedCharacter(characterId: number): Promise<void> {
     hubId: 'jita',
     updatedAt: 1,
   });
+  await db.netWorthAssetLocations.put({
+    id: `${characterId}:2026-10-07`,
+    characterId,
+    day: '2026-10-07',
+    locations: [{ id: 60003760, kind: 'station', value: 2 }],
+  });
   await db.industryJobHistory.put({
     characterId,
     jobs: [
@@ -177,6 +183,7 @@ beforeEach(async () => {
     db.miningLedgerHistory.clear(),
     db.industryJobHistory.clear(),
     db.netWorthSnapshots.clear(),
+    db.netWorthAssetLocations.clear(),
   ]);
   useActiveCharacter.setState({ activeCharacterId: null, hydrated: true });
 });
@@ -280,6 +287,7 @@ describe('removeCharacter', () => {
     expect(await db.walletTransactionArchive.where('characterId').equals(1).count()).toBe(0);
     expect(await db.walletArchiveCoverage.where('characterId').equals(1).count()).toBe(0);
     expect(await db.netWorthSnapshots.where('characterId').equals(1).count()).toBe(0);
+    expect(await db.netWorthAssetLocations.where('characterId').equals(1).count()).toBe(0);
   });
 
   it('deletes every synced collection’s local rows, Production Log included', async () => {
@@ -311,6 +319,7 @@ describe('removeCharacter', () => {
     expect(await db.miningLedgerHistory.get(2)).toBeDefined();
     expect(await db.industryJobHistory.get(2)).toBeDefined();
     expect(await db.netWorthSnapshots.where('characterId').equals(2).count()).toBe(1);
+    expect(await db.netWorthAssetLocations.where('characterId').equals(2).count()).toBe(1);
   });
 
   it("deletes the removed Character's saved Community snapshots and no one else's", async () => {

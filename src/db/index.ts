@@ -7,6 +7,7 @@ import type {
   CorpBookObservedRecord,
   CorpBookPartRecord,
   RouteSnapshotRecord,
+  NetWorthAssetLocationsRecord,
   AnsiblexGateRecord,
   ArchiveKind,
   BuildPlanRecord,
@@ -86,6 +87,7 @@ export const db = new Dexie('neocom') as Dexie & {
   corpBookObservedMeta: Dexie.Table<CorpBookObservedMetaRecord, [number, number]>;
   corpBookParts: Dexie.Table<CorpBookPartRecord, [number, number, string]>;
   routeSnapshots: Dexie.Table<RouteSnapshotRecord, [number, string]>;
+  netWorthAssetLocations: EntityTable<NetWorthAssetLocationsRecord, 'id'>;
 };
 
 db.use(esiCacheMetaMiddleware);
@@ -244,4 +246,8 @@ db.version(34).stores({
 
 db.version(35).stores({
   miningTaxRecordChanges: 'id, characterId, corporationId',
+});
+
+db.version(36).stores({
+  netWorthAssetLocations: 'id, characterId',
 });

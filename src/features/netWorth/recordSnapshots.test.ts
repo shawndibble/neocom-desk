@@ -55,7 +55,11 @@ function sourcesWith(wallet: number | null = 100) {
 }
 
 beforeEach(async () => {
-  await Promise.all([db.netWorthSnapshots.clear(), db.characters.clear()]);
+  await Promise.all([
+    db.netWorthSnapshots.clear(),
+    db.netWorthAssetLocations.clear(),
+    db.characters.clear(),
+  ]);
 });
 
 describe('recordNetWorthSnapshot', () => {
@@ -73,11 +77,28 @@ describe('recordNetWorthSnapshot', () => {
         assetValue: 10,
         escrow: 7,
         sellStock: 0,
-        assetLocations: JITA_10,
         hubId: 'jita',
         updatedAt: DAY1,
       },
     ]);
+    expect(await db.netWorthAssetLocations.toArray()).toEqual([
+      { id: '1:2026-10-07', characterId: 1, day: '2026-10-07', locations: JITA_10 },
+    ]);
+  });
+
+  it('adds a missing location split to this device only, never touching the synced row', async () => {
+    const { sources, fetch } = sourcesWith();
+    expect(await recordNetWorthSnapshot(1, sources, DAY1)).toBe('written');
+    const synced = await db.netWorthSnapshots.toArray();
+    await db.netWorthAssetLocations.clear();
+    const { scheduleSync } = await import('@/sync');
+    vi.mocked(scheduleSync).mockClear();
+    expect(await recordNetWorthSnapshot(1, sources, DAY1_LATER)).toBe('located');
+    expect(await db.netWorthSnapshots.toArray()).toEqual(synced);
+    expect(scheduleSync).not.toHaveBeenCalled();
+    expect((await db.netWorthAssetLocations.get('1:2026-10-07'))?.locations).toEqual(JITA_10);
+    expect(await recordNetWorthSnapshot(1, sources, DAY1_LATER)).toBe('already-recorded');
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it('rewrites a same-day row that predates the Sell orders layer, once', async () => {
@@ -106,7 +127,7 @@ describe('recordNetWorthSnapshot', () => {
     const sources = { fetch } satisfies SnapshotSources;
     expect(await recordNetWorthSnapshot(1, sources, DAY1_LATER)).toBe('upgraded');
     expect(await db.netWorthSnapshots.toArray()).toEqual([
-      { ...stale, wallet: 100, sellStock: 30, assetLocations: JITA_10, updatedAt: DAY1_LATER },
+      { ...stale, wallet: 100, sellStock: 30, updatedAt: DAY1_LATER },
     ]);
     expect(await recordNetWorthSnapshot(1, sources, DAY1_LATER)).toBe('already-recorded');
     expect(fetch).toHaveBeenCalledTimes(1);

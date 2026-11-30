@@ -305,7 +305,6 @@ export interface NetWorthSnapshotRecord {
   escrow: number;
   sellStock?: number;
   contractStock?: number;
-  assetLocations?: AssetLocationValue[];
   hubId: string;
   updatedAt: number;
 }
@@ -456,6 +455,13 @@ export interface CorpBookObservedMetaRecord {
   fullAt: number;
   watermark: number | null;
   bookCreatedAt?: number;
+}
+
+export interface NetWorthAssetLocationsRecord {
+  id: string;
+  characterId: number;
+  day: string;
+  locations: AssetLocationValue[];
 }
 
 export interface RouteSnapshotRecord {

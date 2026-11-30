@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildAssetLocations,
   buildSnapshotRow,
   findMissingDays,
   lacksLayer,
@@ -56,19 +57,14 @@ describe('buildSnapshotRow', () => {
       assetValue: 60,
       escrow: 300,
       sellStock: 30,
-      assetLocations: [{ id: JITA, kind: 'station', value: 60 }],
       hubId: 'jita',
       updatedAt: NOW,
     });
   });
 
-  it('leaves the asset locations off when an asset has no location', () => {
-    const row = buildSnapshotRow({
-      ...base,
-      assets: [...base.assets, { type_id: 34, quantity: 1, item_id: 9 }],
-    });
-    expect(row?.assetValue).toBe(66);
-    expect(row).not.toHaveProperty('assetLocations');
+  it('keeps the asset value by location off the synced row', () => {
+    expect(buildSnapshotRow(base)).not.toHaveProperty('assetLocations');
+    expect(buildSnapshotRow(base)).not.toHaveProperty('locations');
   });
 
   it("adds an item's own value (an abyssal module's last known estimate) instead of a type price", () => {
@@ -114,6 +110,27 @@ describe('buildSnapshotRow', () => {
   });
 });
 
+describe('buildAssetLocations', () => {
+  it("splits the day's asset value by station under the snapshot's id, PLEX left out", () => {
+    expect(buildAssetLocations(base)).toEqual({
+      id: '1:2026-10-07',
+      characterId: 1,
+      day: '2026-10-07',
+      locations: [{ id: JITA, kind: 'station', value: 60 }],
+    });
+  });
+
+  it('records nothing when an asset has no location or the assets were not read', () => {
+    expect(
+      buildAssetLocations({
+        ...base,
+        assets: [...base.assets, { type_id: 34, quantity: 1, item_id: 9 }],
+      })
+    ).toBeNull();
+    expect(buildAssetLocations({ ...base, assets: null })).toBeNull();
+  });
+});
+
 describe('findMissingDays', () => {
   it('lists days with no row between the first and last, never interpolating', () => {
     expect(findMissingDays(['2026-10-01', '2026-10-04', '2026-10-02'])).toEqual(['2026-10-03']);
@@ -133,13 +150,6 @@ describe('lacksLayer', () => {
     const old = { ...row };
     delete old.sellStock;
     expect(lacksLayer(old)).toBe(true);
-  });
-
-  it('is true for a row written before asset value by location was recorded', () => {
-    const old = { ...row };
-    delete old.assetLocations;
-    expect(lacksLayer(old)).toBe(true);
-    expect(lacksLayer({ ...row, assetLocations: [] })).toBe(false);
   });
 
   it('is true for a row without the contracts layer only when the Character holds the permission', () => {

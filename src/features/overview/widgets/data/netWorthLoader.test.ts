@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db';
 import type { NetWorthSnapshotRow } from '@/engine/netWorth/snapshot';
+import type { AssetLocationValue } from '@/engine/netWorth/assetLocations';
 import { loadNetWorthWidget } from './kindLoaders';
 
 const mocks = vi.hoisted(() => ({
@@ -16,6 +17,10 @@ vi.mock('@/features/character/structures', () => ({ loadStructureName: mocks.str
 
 const JITA = 60003760;
 const KEEPSTAR = 1_035_466_617_946;
+
+function located(characterId: number, day: string, locations: AssetLocationValue[]) {
+  return { id: `${characterId}:${day}`, characterId, day, locations };
+}
 
 function row(characterId: number, day: string, extra: Partial<NetWorthSnapshotRow> = {}) {
   return {
@@ -33,22 +38,21 @@ function row(characterId: number, day: string, extra: Partial<NetWorthSnapshotRo
 }
 
 beforeEach(async () => {
-  await db.netWorthSnapshots.clear();
+  await Promise.all([db.netWorthSnapshots.clear(), db.netWorthAssetLocations.clear()]);
   mocks.station.mockReset().mockResolvedValue('Jita IV - Moon 4 - Caldari Navy Assembly Plant');
   mocks.structure.mockReset().mockRejectedValue(new Error('403'));
 });
 
 describe('loadNetWorthWidget asset locations', () => {
   it("carries the newest row's asset value by location, with names where they resolve", async () => {
-    await db.netWorthSnapshots.bulkPut([
-      row(1, '2026-11-27', { assetLocations: [{ id: KEEPSTAR, kind: 'structure', value: 9 }] }),
-      row(1, '2026-11-28', {
-        assetLocations: [
-          { id: JITA, kind: 'station', value: 40 },
-          { id: KEEPSTAR, kind: 'structure', value: 7 },
-          { id: 30000142, kind: 'space', value: 3 },
-        ],
-      }),
+    await db.netWorthSnapshots.bulkPut([row(1, '2026-11-27'), row(1, '2026-11-28')]);
+    await db.netWorthAssetLocations.bulkPut([
+      located(1, '2026-11-27', [{ id: KEEPSTAR, kind: 'structure', value: 9 }]),
+      located(1, '2026-11-28', [
+        { id: JITA, kind: 'station', value: 40 },
+        { id: KEEPSTAR, kind: 'structure', value: 7 },
+        { id: 30000142, kind: 'space', value: 3 },
+      ]),
     ]);
     const { characters } = await loadNetWorthWidget();
     expect(characters[0]!.locations).toEqual([
@@ -65,11 +69,11 @@ describe('loadNetWorthWidget asset locations', () => {
     expect(mocks.station).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves locations off a Character whose newest row predates them, and reads no names', async () => {
-    await db.netWorthSnapshots.bulkPut([
-      row(2, '2026-11-27', { assetLocations: [{ id: JITA, kind: 'station', value: 50 }] }),
-      row(2, '2026-11-28'),
-    ]);
+  it('leaves locations off a Character whose newest row has none on this device, and reads no names', async () => {
+    await db.netWorthSnapshots.bulkPut([row(2, '2026-11-27'), row(2, '2026-11-28')]);
+    await db.netWorthAssetLocations.put(
+      located(2, '2026-11-27', [{ id: JITA, kind: 'station', value: 50 }])
+    );
     const { characters } = await loadNetWorthWidget();
     expect(characters[0]).not.toHaveProperty('locations');
     expect(mocks.station).not.toHaveBeenCalled();
