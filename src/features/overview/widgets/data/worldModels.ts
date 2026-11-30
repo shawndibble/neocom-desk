@@ -423,7 +423,7 @@ export const miningYield: Builder = (feeds, { t, now, range, scopeAll, activeCha
   };
 };
 
-export const WORLD_BUILDERS: Readonly<Record<string, Builder>> = {
+export const WORLD_BUILDERS = {
   industry,
   planetary: (feeds, ctx) =>
     planetary(ctx.scopeAll ? { ...feeds, planetary: feeds.planetaryAll } : feeds, ctx),
@@ -432,4 +432,4 @@ export const WORLD_BUILDERS: Readonly<Record<string, Builder>> = {
   moonChunks,
   incursions,
   miningYield,
-};
+} satisfies Readonly<Record<string, Builder>>;

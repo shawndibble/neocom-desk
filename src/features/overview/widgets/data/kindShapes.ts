@@ -26,7 +26,7 @@ const sovRaidsPending: Builder = (feeds) =>
     statusOf(feeds.sovRaids, { loading: !feeds.sovRaids?.error, hasData: false })
   );
 
-export const KIND_SHAPES: Readonly<Record<string, KindShape | KindDef>> = {
+export const KIND_SHAPES = {
   wallet: {
     feeds: ['wallet', 'journal'],
     allFeeds: ['walletAll', 'journalAll'],
@@ -109,4 +109,10 @@ export const KIND_SHAPES: Readonly<Record<string, KindShape | KindDef>> = {
               endpoints: [],
             },
   },
-};
+} as const satisfies Readonly<Record<string, KindShape | KindDef>>;
+
+type Shapes = typeof KIND_SHAPES;
+
+export type LazyKind = {
+  [K in keyof Shapes]: Shapes[K] extends { build: Builder } ? never : K;
+}[keyof Shapes];

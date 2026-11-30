@@ -66,7 +66,7 @@ const DATA: KillsWidgetData = {
 
 function Board({ sizes, view }: { sizes: WidgetSize[]; view: WidgetView }): ReactNode {
   const { t } = useTranslation();
-  const built = KIND_BUILDERS.kills!({ kills: { data: DATA, error: false, loading: false } }, {
+  const built = KIND_BUILDERS.kills({ kills: { data: DATA, error: false, loading: false } }, {
     t,
     now: NOW,
     zone: 'UTC',

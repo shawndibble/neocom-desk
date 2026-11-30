@@ -762,7 +762,7 @@ const routeSafety: Builder = (feeds, { t, now }) => {
   };
 };
 
-export const KIND_BUILDERS: Readonly<Record<string, Builder>> = {
+export const KIND_BUILDERS = {
   netWorth,
   lp,
   clones,
@@ -776,4 +776,4 @@ export const KIND_BUILDERS: Readonly<Record<string, Builder>> = {
   marketTrend,
   omega,
   profit,
-};
+} satisfies Readonly<Record<string, Builder>>;

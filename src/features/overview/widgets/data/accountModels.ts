@@ -604,7 +604,7 @@ const priceWatch: Builder = (feeds, { t }) => {
   };
 };
 
-export const ACCOUNT_BUILDERS: Readonly<Record<string, Builder>> = {
+export const ACCOUNT_BUILDERS = {
   wallet: (feeds, ctx) =>
     byShow(
       ctx.scopeAll
@@ -619,4 +619,4 @@ export const ACCOUNT_BUILDERS: Readonly<Record<string, Builder>> = {
   miningTax,
   stock,
   priceWatch,
-};
+} satisfies Readonly<Record<string, Builder>>;

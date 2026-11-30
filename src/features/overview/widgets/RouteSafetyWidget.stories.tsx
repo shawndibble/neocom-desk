@@ -65,7 +65,7 @@ const DATA: RouteSafetyWidgetData = {
 
 function Board({ sizes, view }: { sizes: WidgetSize[]; view: WidgetView }): ReactNode {
   const { t } = useTranslation();
-  const built = KIND_BUILDERS.routeSafety!(
+  const built = KIND_BUILDERS.routeSafety(
     { routeSafety: { data: DATA, error: false, loading: false } },
     {
       t,
