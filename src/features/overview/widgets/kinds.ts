@@ -14,6 +14,16 @@ export type WidgetShow =
   | 'withAccelerator'
   | 'skillsOnly';
 
+export type DayRange = 7 | 30 | 90 | 365;
+export type WidgetRange = DayRange | 'all';
+type RangeSet = 'days' | 'year' | 'clocks';
+
+const RANGE_SETS: Record<RangeSet, { ranges: readonly WidgetRange[]; fallback: WidgetRange }> = {
+  days: { ranges: [7, 30, 90], fallback: 30 },
+  year: { ranges: [7, 30, 90, 365], fallback: 30 },
+  clocks: { ranges: [7, 30, 'all'], fallback: 7 },
+};
+
 export const KIND_CATEGORIES = [
   'character',
   'money',
@@ -53,7 +63,8 @@ export interface WidgetKindDef {
   defaultSize: WidgetSize;
   defaultView: WidgetView;
   hasRange: boolean;
-  hasLongRange: boolean;
+  ranges: readonly WidgetRange[];
+  defaultRange: WidgetRange | undefined;
   hasTrendSources: boolean;
   hasPlexPlan: boolean;
   hasCalendarEvents: boolean;
@@ -85,8 +96,7 @@ interface Spec {
   views: readonly WidgetView[];
   view: WidgetView;
   size: WidgetSize;
-  range?: true;
-  longRange?: true;
+  range?: RangeSet;
   trendSources?: true;
   plexPlan?: true;
   calendarEvents?: true;
@@ -149,7 +159,7 @@ const SPECS = {
     views: NCT,
     view: 'chart',
     size: 'S',
-    range: true,
+    range: 'days',
     shows: ['balance', 'flow'],
     namedShows: true,
     endpoints: ['getCharacterWallet', 'getCharacterWalletJournal'],
@@ -181,8 +191,7 @@ const SPECS = {
     views: NCT,
     view: 'chart',
     size: 'M',
-    range: true,
-    longRange: true,
+    range: 'year',
     trendSources: true,
     endpoints: [],
   },
@@ -199,7 +208,7 @@ const SPECS = {
     view: 'chart',
     size: 'M',
     plexPlan: true,
-    range: true,
+    range: 'days',
     endpoints: ['getCharacterWalletJournal', 'getCharacterWalletTransactions'],
   },
   lp: {
@@ -235,7 +244,7 @@ const SPECS = {
     views: NCT,
     view: 'chart',
     size: 'M',
-    range: true,
+    range: 'days',
     profitSource: true,
     endpoints: WALLET_TRADE_ENDPOINTS,
   },
@@ -244,7 +253,7 @@ const SPECS = {
     views: NCT,
     view: 'chart',
     size: 'M',
-    range: true,
+    range: 'days',
     endpoints: ['getCharacterMining'],
   },
   survey: {
@@ -334,7 +343,7 @@ const SPECS = {
     views: NCT,
     view: 'number',
     size: 'M',
-    range: true,
+    range: 'days',
     endpoints: [],
   },
   eveTime: { category: 'travel', views: N, view: 'number', size: 'S', endpoints: [] },
@@ -344,6 +353,7 @@ const SPECS = {
     view: 'table',
     size: 'M',
     calendarEvents: true,
+    range: 'clocks',
     endpoints: [
       'getCharacterCalendar',
       'getCharacterSkillQueue',
@@ -425,7 +435,7 @@ const SPECS = {
     views: NCT,
     view: 'table',
     size: 'M',
-    range: true,
+    range: 'days',
     shows: ['divisions', 'flow', 'sources'],
     namedShows: true,
     rangelessShows: ['divisions'],
@@ -477,7 +487,7 @@ const SPECS = {
     views: NCT,
     view: 'table',
     size: 'M',
-    range: true,
+    range: 'days',
     endpoints: ['getCorporationMiningObservers', 'getCorporationMiningObserver'],
   },
   corpKills: { corp: 'corpOps', views: NCT, view: 'number', size: 'S', endpoints: [] },
@@ -524,8 +534,9 @@ export const WIDGET_KINDS: readonly WidgetKindDef[] = Object.entries(
   views: s.views,
   defaultSize: s.size,
   defaultView: s.view,
-  hasRange: s.range === true,
-  hasLongRange: s.longRange === true,
+  hasRange: s.range !== undefined,
+  ranges: s.range ? RANGE_SETS[s.range].ranges : [],
+  defaultRange: s.range && RANGE_SETS[s.range].fallback,
   hasTrendSources: s.trendSources === true,
   hasPlexPlan: s.plexPlan === true,
   hasCalendarEvents: s.calendarEvents === true,

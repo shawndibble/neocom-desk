@@ -36,6 +36,7 @@ export interface ViewRequest extends ViewSettings {
 export type SettingsContext = Pick<
   BuildContext,
   | 'range'
+  | 'rangeAll'
   | 'plexPer30Days'
   | 'calendarEvents'
   | 'hiddenKinds'
@@ -59,7 +60,10 @@ export const VIEW_SETTINGS = {
   range: {
     enabledFor: (k) => k.hasRange,
     fields: ['range'],
-    resolve: (s) => ({ range: s.range ?? DEFAULT_RANGE }),
+    resolve: (s, k) => {
+      const range = s.range ?? k?.defaultRange ?? DEFAULT_RANGE;
+      return range === 'all' ? { range: DEFAULT_RANGE, rangeAll: true } : { range };
+    },
   },
   plexPlan: {
     enabledFor: (k) => k.hasPlexPlan,

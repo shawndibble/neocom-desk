@@ -1,5 +1,5 @@
 import type { CharacterBoardItem, CharacterBoardItemKind } from '@/engine/character/board';
-import type { TimelineSpan } from '@/engine/timeline';
+import { spanInWindow, type TimelineSpan, type TimeWindow } from '@/engine/timeline';
 import { dayStart } from '@/engine/localDay';
 import { DAY_MS } from '@/lib/age';
 import { formatMonthDay } from '@/lib/timestamp';
@@ -7,10 +7,9 @@ import { KIND_LABEL } from '@/features/character/calendarKindLabels';
 import { comingUpEventSeverity } from '../../data/boardSeverity';
 import type { ChartModel } from '../charts/types';
 import type { WidgetSize } from '../kinds';
+import { joinNotes } from './builderKit';
 import { clockRing, kindLanes } from './clockCharts';
 import { agendaByDay, F_SPEC, L_SPEC, type FrameClock, type LaneSpec } from './timelineFrame';
-
-export { timelineWindow, type WindowSpec } from './timelineFrame';
 
 const C = 'widgetCharts.comingUp';
 
@@ -19,24 +18,35 @@ interface ChartInput extends FrameClock {
   timelineItems?: readonly CharacterBoardItem[];
   next: CharacterBoardItem;
   countdown: (item: CharacterBoardItem) => string;
+  days?: number;
 }
+
+const windowEnd = ({ now, days }: ChartInput) =>
+  days === undefined ? Infinity : now + days * DAY_MS;
+
+const laterNote = (t: ChartInput['t'], later: number) =>
+  later > 0 ? t(`${C}.later`, { count: later }) : undefined;
 
 const labelOf = (item: CharacterBoardItem) =>
   item.characterName ? `${item.subject} · ${item.characterName}` : item.subject;
 
 const ring = (input: ChartInput) =>
-  clockRing(input, {
-    atMs: input.next.deadlineMs,
-    startMs: input.next.startMs,
-    subject: labelOf(input.next),
-    kind: input.t(KIND_LABEL[input.next.kind]),
-    color: input.next.kind,
-  });
+  input.next.deadlineMs > windowEnd(input)
+    ? agenda(input)
+    : clockRing(input, {
+        atMs: input.next.deadlineMs,
+        startMs: input.next.startMs,
+        subject: labelOf(input.next),
+        kind: input.t(KIND_LABEL[input.next.kind]),
+        color: input.next.kind,
+      });
 
-const agenda = (input: ChartInput) =>
-  agendaByDay(
+function agenda(input: ChartInput): ChartModel {
+  const end = windowEnd(input);
+  const shown = input.items.filter((item) => item.deadlineMs <= end);
+  const chart = agendaByDay(
     input,
-    input.items.map((item) => ({
+    shown.map((item) => ({
       atMs: item.deadlineMs,
       row: {
         key: item.id,
@@ -46,8 +56,14 @@ const agenda = (input: ChartInput) =>
         tone: comingUpEventSeverity(item.deadlineMs, input.now),
       },
     })),
-    input.t(`${C}.agenda.summary`, { count: input.items.length })
+    input.t(`${C}.agenda.summary`, { count: shown.length })
   );
+  const note = joinNotes(
+    shown.length === 0 && input.t(`${C}.agenda.none`, { days: input.days }),
+    laterNote(input.t, input.items.length - shown.length)
+  );
+  return note ? { ...chart, note } : chart;
+}
 
 const spanOf = (item: CharacterBoardItem): TimelineSpan => ({
   key: item.id,
@@ -82,15 +98,24 @@ export function timelineSpans(
 function timeline(input: ChartInput, spec: LaneSpec, crowdedMs: number): ChartModel {
   const { t, now, zone } = input;
   const groups = timelineSpans(input.timelineItems ?? input.items, now - spec.leadMs);
-  const chart = kindLanes(input, spec, {
-    lanes: [...groups].map(([key, spans]) => ({ key, spans })),
+  const reach: TimeWindow = { fromMs: -Infinity, toMs: windowEnd(input) };
+  const inReach = (span: TimelineSpan) => spanInWindow(span, reach);
+  const later = [...groups.values()].flat().filter((span) => !inReach(span)).length;
+  const capMs = input.days === undefined ? undefined : input.days * DAY_MS;
+  const window =
+    capMs === undefined ? spec : { ...spec, minMs: Math.max(spec.minMs, capMs), capMs };
+  const chart = kindLanes(input, window, {
+    lanes: [...groups].map(([key, spans]) => ({ key, spans: spans.filter(inReach) })),
     label: (kind) => t(KIND_LABEL[kind]),
     color: (kind) => kind,
     moreLanes: (count) => t(`${C}.timeline.moreLanes`, { count }),
     note: (window) =>
-      t(`${C}.timeline.${window.toMs - now > crowdedMs ? 'noteCrowded' : 'note'}`, {
-        date: formatMonthDay(new Date(dayStart(window.toMs - 1, zone)), zone),
-      }),
+      joinNotes(
+        t(`${C}.timeline.${window.toMs - now > crowdedMs ? 'noteCrowded' : 'note'}`, {
+          date: formatMonthDay(new Date(dayStart(window.toMs - 1, zone)), zone),
+        }),
+        laterNote(t, later)
+      ),
     summary: ({ ahead, days, lanes }) => t(`${C}.timeline.summary`, { count: ahead, days, lanes }),
   });
   return chart ?? agenda(input);

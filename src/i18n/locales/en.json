@@ -7044,6 +7044,7 @@
       "range": "Range",
       "rangeDays": "{{days}}d",
       "rangeYear": "1y",
+      "rangeAll": "All",
       "trendHubs": "Trade hubs",
       "trendItems": "Items",
       "trendItemsTitle": "{{title}}: items",
@@ -7745,9 +7746,12 @@
     },
     "comingUp": {
       "agenda": {
+        "none": "Nothing in the next {{days}} days.",
         "summary_one": "{{count}} clock coming up, listed by day.",
         "summary_other": "{{count}} clocks coming up, listed by day."
       },
+      "later_one": "+{{count}} later: the Table view lists it.",
+      "later_other": "+{{count}} later: the Table view lists them.",
       "timeline": {
         "moreLanes_one": "+{{count}} more type",
         "moreLanes_other": "+{{count}} more types",

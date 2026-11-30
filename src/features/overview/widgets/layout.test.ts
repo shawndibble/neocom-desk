@@ -15,6 +15,7 @@ import {
   resizeWidget,
   resizeWidgetUndoable,
   restoreLayout,
+  rangesOf,
   setRange,
   setCalendarEvents,
   setRaidsRadius,
@@ -70,9 +71,10 @@ describe('addWidget', () => {
     });
   });
 
-  it('starts a ranged kind on 30 days', () => {
+  it('starts a ranged kind on 30 days, and Coming up on 7', () => {
     const next = addWidget(layoutOf(), 'wallet', counter());
     expect(next.widgets[0].range).toBe(30);
+    expect(addWidget(layoutOf(), 'comingUp', counter()).widgets[0].range).toBe(7);
   });
 
   it('allows the same kind twice', () => {
@@ -206,6 +208,19 @@ describe('a year of range', () => {
     const l = layoutOf(w('a', 'marketTrend', { range: 30 }), w('b', 'wallet', { range: 30 }));
     expect(setRange(l, 'a', 365).widgets[0].range).toBe(365);
     expect(setRange(l, 'b', 365)).toBe(l);
+  });
+});
+
+describe('the Coming up range', () => {
+  it('offers 7d, 30d and All, and All to no other kind', () => {
+    expect(rangesOf('comingUp')).toEqual([7, 30, 'all']);
+    expect(rangesOf('wallet')).toEqual([7, 30, 90]);
+    expect(rangesOf('marketTrend')).toEqual([7, 30, 90, 365]);
+    expect(rangesOf('orders')).toEqual([]);
+    const l = layoutOf(w('a', 'comingUp', { range: 7 }), w('b', 'wallet', { range: 30 }));
+    expect(setRange(l, 'a', 'all').widgets[0].range).toBe('all');
+    expect(setRange(l, 'a', 90)).toBe(l);
+    expect(setRange(l, 'b', 'all')).toBe(l);
   });
 });
 
