@@ -5696,6 +5696,10 @@
           "now": "Now",
           "downtime": "Downtime",
           "more": "+{{count}} more"
+        },
+        "calendar": {
+          "less": "Less",
+          "more": "More"
         }
       },
       "data": {
