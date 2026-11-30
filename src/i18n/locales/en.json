@@ -20788,7 +20788,7 @@
         "measured_other": "Chunk rate: measured {{rate}} m³/h from {{count}} extractions",
         "notMeasured": "Chunk rate: not measured yet, so the {{rate}} m³/h default applies",
         "chunkHint": "Used for a refinery with no measured rate. Each refinery's own rate is worked out from its Extraction notifications.",
-        "expiry": "Field lasts after fracture, {{name}} (hours)",
+        "expiry": "Field lasts after fracture, {{name}} (hours: 48, or 72 with rigs)",
         "approvals": "Approvals",
         "approvalLimit": "A dismissal above this needs a Director (ISK)",
         "approvalHint": "Currently {{limit}}. Leave it empty for no limit.",
