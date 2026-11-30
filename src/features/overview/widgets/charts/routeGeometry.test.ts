@@ -4,7 +4,7 @@ import {
   pipCenterPx,
   pipLayout,
   routeLabels,
-  UPRIGHT_FOOTPRINT_PX,
+  ANGLED_FOOTPRINT_PX,
 } from './routeGeometry';
 import type { RouteSystem } from './types';
 
@@ -133,19 +133,19 @@ describe('routeLabels', () => {
     expect(labels).toHaveLength(4);
   });
 
-  it('stands names upright in all mode when they would collide across', () => {
+  it('angles names in all mode when they would collide across', () => {
     const { orientation, labels } = routeLabels(jitaAmarr, 'all', 300);
-    expect(orientation).toBe('upright');
+    expect(orientation).toBe('angled');
     expect(labels).toHaveLength(10);
   });
 
-  it('thins upright names on a route too dense to name every system', () => {
+  it('thins angled names on a route too dense to name every system', () => {
     const route = highsec(60);
     const width = 400;
     const { orientation, labels } = routeLabels(route, 'all', width);
-    expect(orientation).toBe('upright');
+    expect(orientation).toBe('angled');
     expect(labels.length).toBeLessThan(60);
-    expect(labels.length).toBeLessThanOrEqual(Math.floor(width / UPRIGHT_FOOTPRINT_PX) + 1);
+    expect(labels.length).toBeLessThanOrEqual(Math.floor(width / ANGLED_FOOTPRINT_PX) + 1);
     expect(labels.map((l) => l.index)).toEqual(expect.arrayContaining([0, 59]));
   });
 

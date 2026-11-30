@@ -4,11 +4,18 @@ import { chartLabelWidthPx } from '@/lib/chartLabelFit';
 import { cx } from '@/lib/cx';
 import { scalePx } from '@/lib/fontScale';
 import { useElementWidth } from '@/lib/useElementWidth';
-import { killFractions, pipLayout, routeLabels, type PipLayout } from './routeGeometry';
+import {
+  ANGLE_DEG,
+  killFractions,
+  pipLayout,
+  routeLabels,
+  type PipLayout,
+  type RouteLabelLayout,
+} from './routeGeometry';
 import type { RouteChartModel, RouteSystem } from './types';
 
 const FALLBACK_WIDTH_PX = 300;
-const UPRIGHT_MAX_PX = 112;
+const ANGLED_MAX_PX = 120;
 const KILL_BAR_MAX_REM = 0.375;
 const MIN_KILL_PERCENT = 8;
 
@@ -20,20 +27,37 @@ const slot = (index: number, count: number, layout: PipLayout): CSSProperties =>
 const pipColor = (system: RouteSystem) =>
   system.security === null ? undefined : securityStatusColor(system.security);
 
-function Labels({ model, widthPx }: { model: RouteChartModel; widthPx: number }) {
-  const { orientation, labels } = routeLabels(model.systems, model.labels, widthPx);
+const ANGLE_RAD = (ANGLE_DEG * Math.PI) / 180;
+const ANGLED_GAP_REM = 0.375;
+const XS_OVER_LABEL = 12 / 11;
+
+const angledReach = (names: readonly string[]) =>
+  Math.min(
+    scalePx(ANGLED_MAX_PX),
+    Math.max(0, ...names.map((name) => chartLabelWidthPx(name) * XS_OVER_LABEL))
+  );
+
+function Labels({
+  model,
+  widthPx,
+  layout,
+}: {
+  model: RouteChartModel;
+  widthPx: number;
+  layout: RouteLabelLayout;
+}) {
+  const { orientation, labels } = layout;
   const last = model.systems.length - 1;
   const percent = (px: number) => `${(px / widthPx) * 100}%`;
-  if (orientation === 'upright') {
-    const tallest = Math.max(
-      0,
-      ...labels.map((label) => chartLabelWidthPx(model.systems[label.index]?.name ?? ''))
-    );
+  if (orientation === 'angled') {
+    const reach = angledReach(labels.map((label) => model.systems[label.index]?.name ?? ''));
     return (
       <div
-        data-orientation="upright"
+        data-orientation="angled"
         className="relative"
-        style={{ height: Math.min(scalePx(UPRIGHT_MAX_PX), tallest) }}
+        style={{
+          height: `calc(${reach * Math.sin(ANGLE_RAD)}px + ${ANGLED_GAP_REM + 0.75}rem)`,
+        }}
       >
         {labels.map((label) => {
           const system = model.systems[label.index];
@@ -42,10 +66,16 @@ function Labels({ model, widthPx }: { model: RouteChartModel; widthPx: number })
               key={label.index}
               data-label={label.index}
               className={cx(
-                'absolute top-0 max-h-full truncate text-center leading-[0.875rem] [writing-mode:vertical-rl] rotate-180',
+                'absolute truncate text-xs leading-4 whitespace-nowrap',
                 system?.flag ? 'text-warning' : 'text-text-dim'
               )}
-              style={{ left: percent(label.leftPx), width: percent(label.widthPx) }}
+              style={{
+                left: percent(label.leftPx + label.widthPx / 2),
+                top: `${ANGLED_GAP_REM}rem`,
+                maxWidth: scalePx(ANGLED_MAX_PX),
+                transformOrigin: 'left top',
+                transform: `rotate(${ANGLE_DEG}deg)`,
+              }}
             >
               {system?.name}
             </span>
@@ -79,79 +109,89 @@ function Labels({ model, widthPx }: { model: RouteChartModel; widthPx: number })
 
 export function RouteChart({ model }: { model: RouteChartModel }) {
   const [ref, measured] = useElementWidth();
-  const widthPx = measured > 0 ? measured : FALLBACK_WIDTH_PX;
+  const outerPx = measured > 0 ? measured : FALLBACK_WIDTH_PX;
+  const first = routeLabels(model.systems, model.labels, outerPx);
+  const reserve =
+    first.orientation === 'angled'
+      ? angledReach(first.labels.map((label) => model.systems[label.index]?.name ?? '')) *
+        Math.cos(ANGLE_RAD)
+      : 0;
+  const widthPx = Math.max(1, outerPx - reserve);
+  const labelLayout = reserve > 0 ? routeLabels(model.systems, model.labels, widthPx) : first;
   const count = model.systems.length;
   const layout = pipLayout(count, widthPx);
   const kills = killFractions(model.systems);
   const flagged = model.systems.some((system) => system.flag !== undefined);
   return (
     <div ref={ref} aria-hidden="true" className="min-w-0 text-[0.6875rem]">
-      {model.showKills && (
-        <>
-          {model.killsLabel && (
-            <span className="block truncate leading-none text-text-dim">{model.killsLabel}</span>
-          )}
-          <div className="relative mt-0.5 h-5">
+      <div style={{ marginRight: reserve }}>
+        {model.showKills && (
+          <>
+            {model.killsLabel && (
+              <span className="block truncate leading-none text-text-dim">{model.killsLabel}</span>
+            )}
+            <div className="relative mt-0.5 h-5">
+              {model.systems.map((system, index) =>
+                kills[index] > 0 ? (
+                  <span
+                    key={system.key}
+                    className="absolute bottom-0 flex h-full items-end justify-center"
+                    style={slot(index, count, layout)}
+                  >
+                    <i
+                      data-kill={system.kills}
+                      className="block w-full rounded-t-[1px] bg-danger"
+                      style={{
+                        maxWidth: `${KILL_BAR_MAX_REM}rem`,
+                        height: `${Math.max(MIN_KILL_PERCENT, kills[index] * 100)}%`,
+                      }}
+                    />
+                  </span>
+                ) : null
+              )}
+            </div>
+          </>
+        )}
+        {flagged && (
+          <div className="relative mt-0.5 h-1.5">
             {model.systems.map((system, index) =>
-              kills[index] > 0 ? (
+              system.flag !== undefined ? (
                 <span
                   key={system.key}
-                  className="absolute bottom-0 flex h-full items-end justify-center"
+                  className="absolute inset-y-0 flex justify-center"
                   style={slot(index, count, layout)}
                 >
                   <i
-                    data-kill={system.kills}
-                    className="block w-full rounded-t-[1px] bg-danger"
-                    style={{
-                      maxWidth: `${KILL_BAR_MAX_REM}rem`,
-                      height: `${Math.max(MIN_KILL_PERCENT, kills[index] * 100)}%`,
-                    }}
+                    data-flag={system.flag}
+                    className="block size-0 border-x-[0.25rem] border-t-[0.375rem] border-x-transparent border-t-warning"
                   />
                 </span>
               ) : null
             )}
           </div>
-        </>
-      )}
-      {flagged && (
-        <div className="relative mt-0.5 h-1.5">
-          {model.systems.map((system, index) =>
-            system.flag !== undefined ? (
-              <span
-                key={system.key}
-                className="absolute inset-y-0 flex justify-center"
-                style={slot(index, count, layout)}
-              >
-                <i
-                  data-flag={system.flag}
-                  className="block size-0 border-x-[0.25rem] border-t-[0.375rem] border-x-transparent border-t-warning"
-                />
-              </span>
-            ) : null
-          )}
-        </div>
-      )}
-      <div
-        data-continuous={layout.continuous || undefined}
-        className={cx(
-          'relative mt-0.5 h-2.5',
-          layout.continuous && 'overflow-hidden rounded-[2px]'
         )}
-      >
-        {model.systems.map((system, index) => (
-          <i
-            key={system.key}
-            data-pip={index}
-            className={cx(
-              'absolute inset-y-0 block',
-              system.security === null && 'bg-line',
-              !layout.continuous && (layout.pitchPx >= 6 ? 'rounded-[2px]' : 'rounded-[1px]')
-            )}
-            style={{ ...slot(index, count, layout), backgroundColor: pipColor(system) }}
-          />
-        ))}
+        <div
+          data-continuous={layout.continuous || undefined}
+          className={cx(
+            'relative mt-0.5 h-2.5',
+            layout.continuous && 'overflow-hidden rounded-[2px]'
+          )}
+        >
+          {model.systems.map((system, index) => (
+            <i
+              key={system.key}
+              data-pip={index}
+              className={cx(
+                'absolute inset-y-0 block',
+                system.security === null && 'bg-line',
+                !layout.continuous && (layout.pitchPx >= 6 ? 'rounded-[2px]' : 'rounded-[1px]')
+              )}
+              style={{ ...slot(index, count, layout), backgroundColor: pipColor(system) }}
+            />
+          ))}
+        </div>
+        <Labels model={model} widthPx={widthPx} layout={labelLayout} />
       </div>
-      <Labels model={model} widthPx={widthPx} />
     </div>
   );
 }

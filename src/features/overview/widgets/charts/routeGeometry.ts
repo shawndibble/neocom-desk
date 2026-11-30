@@ -6,8 +6,9 @@ import type { RouteLabels, RouteSystem } from './types';
 const LABEL_GAP_PX = 6;
 const WIDE_PITCH_PX = 8;
 const MIN_PIP_PX = 2;
-export const UPRIGHT_FOOTPRINT_PX = 14;
-const UPRIGHT_GAP_PX = 2;
+export const ANGLE_DEG = 50;
+export const ANGLED_FOOTPRINT_PX = 20;
+const ANGLED_GAP_PX = 2;
 
 export interface PipLayout {
   pitchPx: number;
@@ -22,7 +23,7 @@ export interface PlacedLabel {
 }
 
 export interface RouteLabelLayout {
-  orientation: 'across' | 'upright';
+  orientation: 'across' | 'angled';
   labels: PlacedLabel[];
 }
 
@@ -105,8 +106,8 @@ function acrossBox(systems: readonly RouteSystem[], widthPx: number, layout: Pip
   };
 }
 
-function uprightBox(widthPx: number, layout: PipLayout) {
-  const footprint = scalePx(UPRIGHT_FOOTPRINT_PX);
+function angledBox(widthPx: number, layout: PipLayout) {
+  const footprint = scalePx(ANGLED_FOOTPRINT_PX);
   return (index: number): PlacedLabel => ({
     index,
     leftPx: clampLeft(pipCenterPx(index, layout) - footprint / 2, footprint, widthPx),
@@ -127,7 +128,7 @@ export function routeLabels(
     return { orientation: 'across', labels: across };
   }
   return {
-    orientation: 'upright',
-    labels: placeGreedy(order, uprightBox(widthPx, layout), scalePx(UPRIGHT_GAP_PX)),
+    orientation: 'angled',
+    labels: placeGreedy(order, angledBox(widthPx, layout), scalePx(ANGLED_GAP_PX)),
   };
 }

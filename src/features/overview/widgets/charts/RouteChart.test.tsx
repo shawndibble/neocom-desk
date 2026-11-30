@@ -75,10 +75,10 @@ describe('RouteChart', () => {
     expect(container.textContent).toContain('Kills, last hour');
   });
 
-  it('stands names upright in all mode on a long route', () => {
+  it('angles names in all mode on a long route, below the pips', () => {
     const long = Array.from({ length: 30 }, (_, i) => sys(`System ${i}`, 0.5));
     const { container } = render(<RouteChart model={model({ systems: long, labels: 'all' })} />);
-    expect(container.querySelector('[data-orientation="upright"]')).not.toBeNull();
+    expect(container.querySelector('[data-orientation="angled"]')).not.toBeNull();
   });
 
   it('switches to a continuous bar on a route too long for separate pips', () => {
