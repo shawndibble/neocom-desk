@@ -185,8 +185,8 @@ Per-size charts: a kind may give `KindView.charts` a chart per size, so a bigger
 widget shows a wider slice of the same question instead of the small chart
 stretched (decision `20261129-173218`). A Full widget on a phone draws its Large
 chart. A timeline (`isWide`) drops the table beside it at Large and Full.
-Industry on All characters draws a lane per Character, idle ones first, each
-with its free slots (decision `20261129-194441`).
+Industry on All characters draws a lane per Character, those with nothing
+running first, each with its free slots (decision `20261129-194441`).
 
 ### Alerts (global)
 - **Bell** in every page header (replaces the Alerts link): badge = unread

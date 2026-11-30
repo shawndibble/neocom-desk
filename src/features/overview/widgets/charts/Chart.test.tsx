@@ -253,7 +253,7 @@ describe('clock charts', () => {
     const { container, getByText } = render(<Chart model={withIdle} size="L" />);
     expect(getByText('2 free')).toBeTruthy();
     expect(getByText('Orsa')).toBeTruthy();
-    const heights = [...container.querySelectorAll<HTMLElement>('.border-b')].map(
+    const heights = [...container.querySelectorAll<HTMLElement>('[data-lane]')].map(
       (lane) => lane.style.height
     );
     expect(heights).toEqual(['2.5rem', '1.25rem']);

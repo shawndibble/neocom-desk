@@ -17,11 +17,14 @@ export interface PlacedSpan extends TimelineSpan {
   row: number;
 }
 
-export interface PackedLane<K> {
-  key: K;
+export interface PackedRows {
   marks: PlacedSpan[];
   rows: number;
   hidden: number;
+}
+
+export interface PackedLane<K> extends PackedRows {
+  key: K;
 }
 
 const MOMENT_SHARE = 0.02;
@@ -35,8 +38,6 @@ const startOf = (span: Timing) =>
 
 const inWindow = (span: Timing, window: TimeWindow) =>
   span.atMs >= window.fromMs && (startOf(span) ?? span.atMs) <= window.toMs;
-
-export type PackedRows = Omit<PackedLane<never>, 'key'>;
 
 export function packLane(
   spans: readonly TimelineSpan[],

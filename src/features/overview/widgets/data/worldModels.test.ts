@@ -778,7 +778,7 @@ describe('industry job slots', () => {
           characterId: 92,
           characterName: 'Orsa Tellemar',
           skills: skills(0),
-          jobs: [],
+          jobs: [{ activityId: 1, endMs: NOW - 10 * MINUTE_MS }],
           jobIds: [2],
         },
       ],
@@ -787,7 +787,7 @@ describe('industry job slots', () => {
     }) as never,
   });
 
-  it('on All characters rings the share of job slots in use and counts the idle', () => {
+  it('on All characters rings the share of job slots in use and counts Characters with no job running', () => {
     const ring = buildView('industry', feeds(), ctx({ scopeAll: true })).charts?.S;
     expect(ring).toMatchObject({
       kind: 'ring',
@@ -795,7 +795,7 @@ describe('industry job slots', () => {
       centre: '1/7',
       lines: [
         'overview.widgets.industry.chart.ring.inUse',
-        'overview.widgets.industry.chart.ring.idle{"count":1}',
+        'overview.widgets.industry.chart.ring.noJobs{"count":1}',
       ],
     });
   });
@@ -808,11 +808,37 @@ describe('industry job slots', () => {
     expect(
       chart.lanes.map((lane) => [lane.label, lane.detail, lane.marks.map((m) => m.key)])
     ).toEqual([
-      ['Orsa Tellemar', 'overview.widgets.industry.chart.lanes.free{"count":3}', ['2']],
+      ['Orsa Tellemar', 'overview.widgets.industry.chart.lanes.freeNoJobs{"count":3}', ['2']],
       ['Kestrel Vane', 'overview.widgets.industry.chart.lanes.free{"count":3}', ['1']],
     ]);
     expect(chart.lanes[1]!.marks[0]!.startMs).toBe(NOW + HOUR_MS);
     expect(view.charts?.F?.kind).toBe('timeline');
+  });
+
+  it('never cuts a Character with nothing running at the lane cap, and counts the rest', () => {
+    const base = feeds();
+    const data = base.industry!.data!;
+    const busy = (id: number, mfg: number) => ({
+      characterId: id,
+      characterName: `Busy ${id}`,
+      skills: skills(mfg),
+      jobs: [{ activityId: 1, endMs: NOW + 2 * HOUR_MS }],
+      jobIds: [1],
+    });
+    const slots = [
+      ...[1, 2, 3, 4, 5, 6].map((n) => busy(100 + n, 1)),
+      busy(200, 4),
+      { ...data.slots![1]!, characterName: 'Idle last' },
+    ];
+    const chart = buildView(
+      'industry',
+      { industry: ok({ ...data, slots }) },
+      ctx({ scopeAll: true })
+    ).charts?.L;
+    if (chart?.kind !== 'timeline') throw new Error('expected a timeline');
+    expect(chart.lanes.slice(0, 2).map((lane) => lane.label)).toEqual(['Idle last', 'Busy 200']);
+    expect(chart.lanes).toHaveLength(7);
+    expect(chart.moreLanes).toBe('overview.widgets.industry.chart.lanes.moreCharacters{"count":1}');
   });
 
   it('keeps a Character with nothing in the window as an empty lane', () => {

@@ -22,8 +22,7 @@ import { blank, count, statusOf, UNKNOWN, type Builder } from './builderKit';
 import { hbarsFromRows } from './chartBuilders';
 import type { NumberSecondary, TableCell, TableColumn, TableModel, TableRowModel } from './types';
 import type { Translate } from '@/lib/translate';
-import type { DayZone } from '@/engine/localDay';
-import { industryLaneCharts } from './industryCharts';
+import { industryLaneCharts, type SlotRow } from './industryCharts';
 
 const C = 'overview.widgets.chart';
 
@@ -104,14 +103,11 @@ function slotPools(row: IndustryCharacterSlots, now: number): SlotPools {
   return pools;
 }
 
-interface SlotRow {
-  row: IndustryCharacterSlots;
+interface PooledSlotRow extends SlotRow {
   pools: SlotPools;
-  free: number;
-  max: number;
 }
 
-function slotsTable(t: Translate, rows: readonly SlotRow[]): TableModel {
+function slotsTable(t: Translate, rows: readonly PooledSlotRow[]): TableModel {
   const W = 'overview.widgets.industry';
   return {
     columns: [
@@ -131,7 +127,7 @@ function slotsTable(t: Translate, rows: readonly SlotRow[]): TableModel {
   };
 }
 
-function slotsChart(t: Translate, rows: readonly SlotRow[]): ChartModel | undefined {
+function slotsChart(t: Translate, rows: readonly PooledSlotRow[]): ChartModel | undefined {
   return (
     hbarsFromRows(
       t,
@@ -153,7 +149,7 @@ export const industry: Builder = (feeds, { t, now, zone, activeCharacterId, scop
   if (!data) return blank(to, statusOf(feed));
   const everyone = scopeAll || activeCharacterId === null;
   const jobs = everyone ? (data.allJobs ?? data.jobs) : data.jobs;
-  const slotRows: SlotRow[] = (data.slots ?? [])
+  const slotRows: PooledSlotRow[] = (data.slots ?? [])
     .filter((row) => everyone || row.characterId === activeCharacterId)
     .map((row) => {
       const pools = slotPools(row, now);
@@ -247,41 +243,11 @@ export const industry: Builder = (feeds, { t, now, zone, activeCharacterId, scop
       : [{ at: nextJobMs, note: t('overview.board.nextJob'), severity: 'watch', to }],
     summary: industrySummary(t, { ...data, jobs }, now),
     chart: slotView ? slotsChart(t, slotRows) : industryChart(t, facts, now),
-    charts: slotView ? laneCharts(t, now, zone, data, jobs, slotRows) : undefined,
+    charts: slotView
+      ? industryLaneCharts({ t, now, zone, rows: slotRows, jobs, jobLabel: jobSubject(data, t) })
+      : undefined,
   };
 };
-
-function laneCharts(
-  t: Translate,
-  now: number,
-  zone: DayZone,
-  data: IndustryBoardData,
-  jobs: IndustryBoardData['jobs'],
-  rows: readonly SlotRow[]
-) {
-  const characters = rows.flatMap(({ row, free, max }) =>
-    row.jobIds
-      ? [
-          {
-            characterId: row.characterId,
-            characterName: row.characterName,
-            free,
-            max,
-            jobIds: row.jobIds,
-          },
-        ]
-      : []
-  );
-  if (characters.length < rows.length) return undefined;
-  return industryLaneCharts({
-    t,
-    now,
-    zone,
-    characters,
-    jobs: new Map(jobs.map((job) => [job.job_id, job])),
-    jobLabel: jobSubject(data, t),
-  });
-}
 
 function industryChart(
   t: Translate,

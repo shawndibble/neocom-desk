@@ -6032,19 +6032,23 @@
         "chart": {
           "ring": {
             "inUse": "Slots in use",
-            "idle_one": "{{count}} Character idle",
-            "idle_other": "{{count}} Characters idle",
-            "summary_one": "{{busy}} of {{max}} job slots in use; {{count}} Character has nothing running.",
-            "summary_other": "{{busy}} of {{max}} job slots in use; {{count}} Characters have nothing running."
+            "noJobs_one": "{{count}} with no job running",
+            "noJobs_other": "{{count}} with no job running",
+            "summary_one": "{{busy}} of {{max}} job slots in use; {{count}} Character has no job running.",
+            "summary_other": "{{busy}} of {{max}} job slots in use; {{count}} Characters have no job running."
           },
           "lanes": {
             "free_one": "{{count}} free",
             "free_other": "{{count}} free",
+            "freeNoJobs_one": "No jobs · {{count}} free",
+            "freeNoJobs_other": "No jobs · {{count}} free",
             "moreCharacters_one": "+{{count}} more Character",
             "moreCharacters_other": "+{{count}} more Characters",
-            "note": "One lane per Character. A bar runs from job start to delivery; an empty lane has nothing running.",
-            "summary_one": "{{count}} job in the next {{days}} days across {{lanes}} Characters; {{idle}} with nothing running.",
-            "summary_other": "{{count}} jobs in the next {{days}} days across {{lanes}} Characters; {{idle}} with nothing running."
+            "note": "One lane per Character, Characters with nothing running first. A bar runs from job start to delivery.",
+            "summary_one": "{{count}} job delivers in the next {{days}} days.",
+            "summary_other": "{{count}} jobs deliver in the next {{days}} days.",
+            "characters_one": "{{count}} Character shown; {{idle}} with no job running.",
+            "characters_other": "{{count}} Characters shown; {{idle}} with no job running."
           }
         }
       },

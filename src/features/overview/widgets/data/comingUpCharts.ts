@@ -81,7 +81,8 @@ function timeline(input: ChartInput, window: TimeWindow, maxLanes: number): Time
   const packed = packLanes(groups, window, MAX_LANE_ROWS);
   const lanes = packed.slice(0, maxLanes);
   const ahead = lanes.reduce(
-    (sum, lane) => sum + lane.marks.filter((mark) => mark.atMs >= now).length,
+    (sum, lane) =>
+      sum + lane.marks.filter((mark) => mark.atMs >= now && mark.atMs <= window.toMs).length,
     0
   );
   const droppedLanes = packed.length - lanes.length;

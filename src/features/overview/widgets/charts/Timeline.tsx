@@ -10,7 +10,10 @@ const LABEL_FLIP_PERCENT = 70;
 const TICK_LABEL_MAX_PERCENT = 90;
 
 const laneNotes = (lane: TimelineLaneModel) =>
-  [lane.detail, lane.more].filter((note): note is string => note !== undefined);
+  (['detail', 'more'] as const).flatMap((key) => {
+    const text = lane[key];
+    return text === undefined ? [] : [{ key, text }];
+  });
 
 const laneHeight = (lane: TimelineLaneModel) =>
   `${Math.max(1 + laneNotes(lane).length, lane.rows) * ROW_REM}rem`;
@@ -110,8 +113,8 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
           >
             <span className="flex h-5 items-center truncate">{lane.label}</span>
             {laneNotes(lane).map((note) => (
-              <span key={note} className="flex h-5 items-center truncate text-[0.6875rem]">
-                {note}
+              <span key={note.key} className="flex h-5 items-center truncate text-[0.6875rem]">
+                {note.text}
               </span>
             ))}
           </span>
@@ -144,6 +147,7 @@ export function Timeline({ model }: { model: TimelineChartModel }) {
           return (
             <span
               key={lane.key}
+              data-lane
               className="relative block overflow-hidden border-b border-line/50"
               style={{ height: laneHeight(lane) }}
             >
