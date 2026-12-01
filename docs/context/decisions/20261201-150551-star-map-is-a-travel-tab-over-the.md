@@ -46,8 +46,43 @@ _Recorded 2026-12-01._
   Placing a kill at a gate needs one ESI killmail call per kill; checking every
   visible system would make hundreds of calls on each pan.
 - **Security keeps EVE's own colours, with the figure shown when zoomed in.**
-  The figure is what makes it readable without colour. The busy layers (kills,
-  jumps) use one hue from light to dark.
+  The figure is what makes it readable without colour. The legend shows one
+  swatch per band (1.0 to 0.1, then 0.0 and below).
 - **The map refreshes itself when a layer's data goes stale, and shows each
   layer's age.** It opens fitted to the trip, or centred on the active Character
   when there is none. The link carries Color by and the selected system.
+- **The system panel is a `SlideOver` from `lg` up and a fixed half-height
+  bottom drawer below `lg`.** At tablet width a side panel covers most of the
+  map; the drawer keeps the top half live. The drawer does not resize by drag.
+- **The panel leads with four action tiles in one row at every width:** Add
+  stop (the one primary; Remove stop on a stop), Set start, Waypoint (set
+  destination in game) and Avoid (pressed and red-tinted as Avoided). Each tile
+  has an icon above a visible label. A fact strip follows (Jumps from you, the
+  active Color by figure, then ship kills, jumps or sov), then Gate kills and
+  what is in the system, then link rows: Jump Drive Range from here (a
+  checkbox), Show info (trailing caret) and zKillboard and DOTLAN (trailing
+  external mark). No ⋮.
+- **A selected system's gate links draw bold, every neighbour is named with its
+  Color by figure, and the rest of the map steps back.** Clicking empty space
+  clears the selection.
+- **The count layers share one stepped scale, not a fade.** Jumps, NPC kills and
+  ship and pod kills run gray (0), blue, yellow, orange, red (the extreme), using
+  `text-faint`, `accent`, `warning`, Kill heat's orange and `danger`, with
+  OKLCH blends between neighbours for in-between steps. The blue-to-yellow
+  middle is lifted and desaturated toward a warm white so it never reads as a
+  muddy green. Edges follow the data's real spread: Jumps 0, 1–9, 10–49,
+  50–99, 100–149, 150–299, 300–499, 500–999, 1000+ (Jita runs about 3,000 an
+  hour, most systems under 100); NPC kills 0, 1–9, 10–49, 50–99, 100–199,
+  200–299, 300–499, 500–799, 800+; ship and pod kills 0, 1–2, 3–5, 6–9, 10+,
+  with a red ring for any pod kill. A continuous ramp against a fixed maximum
+  put every system but the hubs in its faint first third. The legend title
+  names the layer and shows one swatch per step with its range; the figure
+  beside each name carries the order for colour-blind readers. Route Safety's
+  Kill heat tint is unchanged; on the map 1–2 kills is the scale's blue, not
+  Kill heat's pale yellow.
+- **The other layers keep their own colours.** Sov holder: the ten largest
+  holders each get a hue, every other alliance one grey "Other alliance" (the
+  panel names it), and no sov an empty ring. Faction warfare: one hue per
+  faction, contested as a ring filled in quarters, never a fade. Incursions: one
+  colour per system role (staging, vanguard, assault, headquarters), the rest
+  faint grey.

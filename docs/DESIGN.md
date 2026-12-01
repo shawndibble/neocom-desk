@@ -172,6 +172,47 @@ Safety's last-hour ship-kill count: default text at none, blending to
 Computed like `securityStatusColor`; the count is always printed beside the
 color (§7).
 
+### Star Map count scale
+
+`COUNT_STEPS` (Star Map; mockup `src/mockups/starMapColors.ts`) colours the
+map's count layers, Jumps, NPC kills and ship and pod kills, in buckets, never
+a fade. Five anchors, lowest to highest: `text-faint` gray (0), `accent` blue,
+`warning` yellow, Kill heat's orange (halfway along `warning`→`danger`) and
+`danger` red, the extreme. In-between steps are OKLCH blends of neighbouring
+anchors; the blue→yellow middle is lifted and desaturated toward a warm white
+so it never turns a muddy green. Bucket edges follow each layer's real spread:
+
+| Layer              | Buckets                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| Jumps              | 0, 1–9, 10–49, 50–99, 100–149, 150–299, 300–499, 500–999, 1000+                           |
+| NPC kills          | 0, 1–9, 10–49, 50–99, 100–199, 200–299, 300–499, 500–799, 800+                            |
+| Ship and pod kills | 0, 1–2, 3–5, 6–9, 10+ (gray, blue, yellow, orange, red); a `danger` ring for any pod kill |
+
+The dot also grows a step per bucket. The legend names the layer in its title
+and shows one swatch per bucket with its range; the figure is always printed
+beside a system's name (§7), which is what orders the steps for a colour-blind
+reader. Route Safety keeps Kill heat; the map's 1–2 kills is blue, not Kill
+heat's pale yellow.
+
+### Star Map categorical layers
+
+- **Sov holder:** the ten largest holders each get one hue
+  (`#4e9cf5`, `#f5b94a`, `#5fd584`, `#b48cff`, `#f28fb0`, `#3fd5e0`, `#c49a6c`,
+  `#c3e86b`, `#e6e9ef`, `#e05fd0`; no red, so sov never reads as `danger`;
+  closest pair ΔE 31), every other alliance one gray "Other alliance"
+  (`#8a96a6`), and no sov an empty `line-bright` ring. The panel always names
+  the alliance.
+- **Faction warfare:** Caldari `#4e9cf5`, Gallente `#5fd584`, Amarr `#f5b94a`,
+  Minmatar `#e57ab8`; contested shows as a ring filled in quarters (25 / 50 /
+  75 / 100%) and as the printed percentage.
+- **Incursions:** one colour per system role, Staging `#e6e9ef`, Vanguard
+  `#3fd5e0`, Assault `#f5b94a`, Headquarters `#e05fd0`; everything else faint
+  gray.
+- **Security** keeps `securityStatusColor`, its legend one swatch per band.
+
+Every one of these names its category in the legend and the system panel;
+colour is never the only signal (§7).
+
 ### Kind of space
 
 | Token            | Value     | Use       |

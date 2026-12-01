@@ -8,6 +8,7 @@ export interface MapSystem {
   security: number;
   regionId: number;
   constellationId: number;
+  ly: [number, number, number];
 }
 
 export type ColorBy = 'security' | 'sov' | 'kills' | 'npc' | 'jumps' | 'incursions' | 'fw';
@@ -33,6 +34,7 @@ export const SYSTEMS: MapSystem[] = fixture.systems.map((row) => ({
   security: row[4] as number,
   regionId: row[5] as number,
   constellationId: row[6] as number,
+  ly: [row[7] as number, row[8] as number, row[9] as number],
 }));
 
 export const SYSTEM_BY_ID = new Map(SYSTEMS.map((s) => [s.id, s]));
@@ -73,11 +75,16 @@ function jumpsFrom(
 const PREV = new Map<number, Map<number, number>>();
 
 function path(from: number, to: number, avoid: ReadonlySet<number>): number[] {
-  jumpsFrom(from, avoid, true);
-  const prev = PREV.get(from)!;
-  const out = [to];
-  while (out[0] !== from) out.unshift(prev.get(out[0])!);
-  return out;
+  for (const highsecOnly of [true, false]) {
+    const without = new Set([...avoid].filter((id) => id !== to));
+    jumpsFrom(from, without, highsecOnly && SYSTEM_BY_ID.get(to)!.security >= 0.45);
+    const prev = PREV.get(from)!;
+    if (from !== to && !prev.has(to)) continue;
+    const out = [to];
+    while (out[0] !== from) out.unshift(prev.get(out[0])!);
+    return out;
+  }
+  return [from, to];
 }
 
 function hash(n: number): number {
@@ -87,14 +94,61 @@ function hash(n: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-export const AVOIDED = new Set(['Rancer', 'Amamake', 'Tama'].map((n) => systemNamed(n).id));
+export const INITIAL_AVOIDED: ReadonlySet<number> = new Set(
+  ['Rancer', 'Amamake', 'Tama'].map((n) => systemNamed(n).id)
+);
+export const INITIAL_STOPS = ['Jita', 'Dodixie', 'Amarr'].map((n) => systemNamed(n).id);
 
-export const TRIP_NAMES = ['Jita', 'Dodixie', 'Amarr'];
-export const TRIP: number[] = TRIP_NAMES.slice(1).flatMap((name, i) => {
-  const leg = path(systemNamed(TRIP_NAMES[i]).id, systemNamed(name).id, AVOIDED);
-  return i === 0 ? leg : leg.slice(1);
-});
-export const STOPS = TRIP_NAMES.map((n) => systemNamed(n).id);
+export function routeFor(stops: readonly number[], avoided: ReadonlySet<number>): number[] {
+  return stops
+    .slice(1)
+    .flatMap((to, i) =>
+      i === 0 ? path(stops[i], to, avoided) : path(stops[i], to, avoided).slice(1)
+    );
+}
+
+export interface Trip {
+  stops: number[];
+  route: number[];
+  avoided: ReadonlySet<number>;
+}
+
+export function makeTrip(stops: number[], avoided: ReadonlySet<number>): Trip {
+  return { stops, avoided, route: stops.length > 1 ? routeFor(stops, avoided) : stops };
+}
+
+export const INITIAL_TRIP = makeTrip(INITIAL_STOPS, INITIAL_AVOIDED);
+export const NO_TRIP: Trip = { stops: [], route: [], avoided: INITIAL_AVOIDED };
+
+export const SHIP_CLASSES = {
+  'Jump freighter': 10,
+  'Carrier, dread, FAX': 7,
+  'Black ops': 8,
+  'Supercarrier, titan': 6,
+} as const;
+export type ShipClass = keyof typeof SHIP_CLASSES;
+
+export interface JumpDrive {
+  originId: number;
+  shipClass: ShipClass;
+  ly: number;
+  reach: ReadonlySet<number>;
+}
+
+export function jumpDriveFrom(originId: number, shipClass: ShipClass): JumpDrive {
+  const ly = SHIP_CLASSES[shipClass];
+  const o = SYSTEM_BY_ID.get(originId)!.ly;
+  const reach = new Set(
+    SYSTEMS.filter(
+      (s) =>
+        s.id !== originId &&
+        s.security < 0.45 &&
+        s.regionId !== 10000070 &&
+        Math.hypot(s.ly[0] - o[0], s.ly[1] - o[1], s.ly[2] - o[2]) <= ly
+    ).map((s) => s.id)
+  );
+  return { originId, shipClass, ly, reach };
+}
 
 export const GATE_KILLS = {
   systemId: systemNamed('Uedama').id,
@@ -139,14 +193,33 @@ export interface SystemActivity {
   jumps: number;
 }
 
+const logUniform = (low: number, high: number, u: number) => Math.round(low * (high / low) ** u);
+
 export function activityOf(s: MapSystem): SystemActivity {
   const r = hash(s.id);
+  const u = hash(s.id + 3);
   const hot = HOT.get(s.id);
   const shipKills = hot ?? (r > 0.93 ? Math.floor(hash(s.id + 1) * 5) + 1 : 0);
   const podKills = hot ? Math.ceil(hot / 4) : shipKills > 2 ? 1 : 0;
-  const npcKills = s.security < 0.05 && r > 0.35 ? Math.floor(hash(s.id + 2) * 420) : 0;
-  const base = s.security >= 0.45 ? 120 : s.security > 0 ? 40 : 12;
-  const jumps = HUB_JUMPS.get(s.id) ?? Math.floor(hash(s.id + 3) * base);
+  const v = hash(s.id + 2);
+  const npcKills =
+    s.security < 0.05
+      ? v < 0.2
+        ? 0
+        : logUniform(1, 1200, hash(s.id + 4))
+      : v < (s.security >= 0.45 ? 0.75 : 0.5)
+        ? 0
+        : logUniform(1, s.security >= 0.45 ? 20 : 60, hash(s.id + 4));
+  const fromHub = HUB_DIST.get(s.id) ?? 99;
+  const jumps =
+    HUB_JUMPS.get(s.id) ??
+    (s.security >= 0.45
+      ? logUniform(8, Math.max(40, 900 / (1 + fromHub / 3)), u)
+      : s.security >= 0.05
+        ? logUniform(1, 200, u)
+        : u < 0.25
+          ? 0
+          : logUniform(1, 60, u));
   return { shipKills, podKills, npcKills, jumps };
 }
 
@@ -201,8 +274,17 @@ export function fwOf(s: MapSystem): { faction: number; contested: number } | nul
 const INCURSION_CONSTELLATIONS = new Set(
   ['Tannolen', 'Mara', 'Hek'].map((n) => systemNamed(n).constellationId)
 );
-export const incursionOf = (s: MapSystem): boolean =>
-  INCURSION_CONSTELLATIONS.has(s.constellationId);
+export type IncursionRoleName = 'Staging' | 'Vanguard' | 'Assault' | 'Headquarters';
+
+export function incursionRoleOf(s: MapSystem): IncursionRoleName | null {
+  if (!INCURSION_CONSTELLATIONS.has(s.constellationId)) return null;
+  const members = SYSTEMS.filter((m) => m.constellationId === s.constellationId).map((m) => m.id);
+  const index = members.indexOf(s.id);
+  if (index === 0) return 'Headquarters';
+  if (index === members.length - 1) return 'Staging';
+  return index <= 2 ? 'Assault' : 'Vanguard';
+}
+export const incursionOf = (s: MapSystem): boolean => incursionRoleOf(s) !== null;
 
 export const HOLES = [
   { systemId: systemNamed('Oursulaert').id, hub: 'Thera', jumpsSaved: 9 },
@@ -214,16 +296,32 @@ export const BRIDGES: [number, number][] = [
   [systemNamed('M-OEE8').id, systemNamed('EC-P8R').id],
 ];
 
-export const JUMP_DRIVE = {
-  originId: fixture.jumpDrive.origin,
-  ly: fixture.jumpDrive.ly,
-  reach: new Set<number>(fixture.jumpDrive.reach),
-  shipClass: 'Dreadnought',
-};
-
 export const TRADE_HUBS = new Set(
   ['Jita', 'Amarr', 'Dodixie', 'Rens', 'Hek'].map((n) => systemNamed(n).id)
 );
+
+const HUB_DIST = (() => {
+  const dist = new Map([...TRADE_HUBS].map((id) => [id, 0]));
+  const queue = [...TRADE_HUBS];
+  for (let i = 0; i < queue.length; i++) {
+    for (const next of NEIGHBOURS.get(queue[i]) ?? []) {
+      if (dist.has(next)) continue;
+      dist.set(next, dist.get(queue[i])! + 1);
+      queue.push(next);
+    }
+  }
+  return dist;
+})();
+
+export const neighboursOf = (id: number): number[] => NEIGHBOURS.get(id) ?? [];
+
+export function jumpsFromYou(id: number, avoided: ReadonlySet<number>): number | null {
+  return jumpsFrom(ACTIVE_SYSTEM, new Set([...avoided].filter((a) => a !== id))).get(id) ?? null;
+}
+
+export const CONSTELLATION_NAMES: Record<string, string> = fixture.constellations;
+export const constellationNameOf = (s: MapSystem): string =>
+  CONSTELLATION_NAMES[String(s.constellationId)];
 
 export const SERVICES = ['Clone bay', 'Repair', 'Fitting', 'Reprocessing', 'Insurance'] as const;
 export type StationService = (typeof SERVICES)[number];
@@ -262,9 +360,10 @@ export const NEAREST_LABEL: Record<NearestKind, string> = {
 export function findNearest(
   from: number,
   kind: NearestKind,
-  service: StationService = 'Clone bay'
+  service: StationService,
+  avoided: ReadonlySet<number>
 ): { system: MapSystem; jumps: number }[] {
-  const dist = jumpsFrom(from, AVOIDED);
+  const dist = jumpsFrom(from, avoided);
   const holeIds = new Set(HOLES.map((h) => h.systemId));
   const match = (s: MapSystem) =>
     kind === 'hub'

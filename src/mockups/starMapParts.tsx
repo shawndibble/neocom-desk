@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import {
   Button,
+  Checkbox,
   DataAgeBadge,
   Eyebrow,
   IconButton,
@@ -17,44 +17,61 @@ import {
   SelectValue,
   Spinner,
   Tabs,
-  ValueList,
-  ValueRow,
   useTabsId,
 } from '@/components/ui';
-import { ExternalLink } from '@/components/ui/ExternalLink';
+import { ExternalLink, ExternalMark } from '@/components/ui/ExternalLink';
 import { Pill } from '@/components/ui/Pill';
+import { RowCaret } from '@/components/ui/RowCaret';
 import { Well } from '@/components/ui/Well';
+import { focusRingClassName, interactiveClassName } from '@/components/ui/controlStyles';
 import * as Icon from '@/components/ui/icons';
 import { securityStatusColor, shownSecurity } from '@/engine/securityStatus';
-import { ACCENT_RGB, WARNING_RGB, allianceColor, fwColor, rampColor } from './starMapColors';
+import { routeStopsHref } from '@/features/route/routeSafetyLink';
+import { cx } from '@/lib/cx';
+import { NewComponent } from './NewComponent';
+import {
+  FAINT_DOT,
+  INCURSION_COLORS,
+  INCURSION_ROLES,
+  JUMP_SCALE,
+  KILL_SCALE,
+  NO_SOV_RING,
+  NPC_SCALE,
+  OTHER_ALLIANCE_COLOR,
+  TOP_HOLDERS,
+  allianceColor,
+  fwColor,
+  type Bucket,
+} from './starMapColors';
 import {
   ACTIVE_SYSTEM,
-  ALLIANCES,
-  AVOIDED,
   COLOR_BY_LABEL,
   FW_FACTIONS,
   GATE_KILLS,
   HOLES,
-  JUMP_DRIVE,
   NEAREST_LABEL,
   REGION_NAMES,
   SERVICES,
-  STOPS,
+  SHIP_CLASSES,
   SYSTEMS,
   SYSTEM_BY_ID,
   TRADE_HUBS,
-  TRIP,
   activityOf,
+  constellationNameOf,
   findNearest,
   fwOf,
-  incursionOf,
+  incursionRoleOf,
+  jumpsFromYou,
   regionNameOf,
   sovOf,
   stationsOf,
   type ColorBy,
+  type JumpDrive,
   type MapSystem,
   type NearestKind,
+  type ShipClass,
   type StationService,
+  type Trip,
 } from './starMapFixtures';
 
 export type LayerAge = 'fresh' | 'stale' | 'loading';
@@ -171,23 +188,27 @@ export function SecurityFigure({ security }: { security: number }) {
 
 export function FindNearest({
   defaultOpen = false,
-  initialKind = 'service',
   compact = false,
+  avoided,
   onPick,
 }: {
   defaultOpen?: boolean;
   compact?: boolean;
-  initialKind?: NearestKind;
+  avoided: ReadonlySet<number>;
   onPick: (id: number) => void;
 }) {
-  const [kind, setKind] = useState<NearestKind>(initialKind);
+  const [open, setOpen] = useState(defaultOpen);
+  const [kind, setKind] = useState<NearestKind>('service');
   const [service, setService] = useState<StationService>('Clone bay');
-  const results = useMemo(() => findNearest(ACTIVE_SYSTEM, kind, service), [kind, service]);
+  const results = useMemo(
+    () => findNearest(ACTIVE_SYSTEM, kind, service, avoided),
+    [kind, service, avoided]
+  );
   return (
-    <Popover defaultOpen={defaultOpen}>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         {compact ? (
-          <IconButton size="md" icon={<Icon.Location />} label="Find nearest" />
+          <IconButton size="md" icon={<Icon.RetargetGroup />} label="Find nearest" />
         ) : (
           <Button>
             Find nearest
@@ -237,7 +258,10 @@ export function FindNearest({
             <li key={r.system.id}>
               <button
                 type="button"
-                onClick={() => onPick(r.system.id)}
+                onClick={() => {
+                  onPick(r.system.id);
+                  setOpen(false);
+                }}
                 className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-panel-2"
               >
                 <span className="text-accent">{r.system.name}</span>
@@ -255,72 +279,121 @@ export function FindNearest({
   );
 }
 
-export function TripChip() {
-  const names = STOPS.map((id) => SYSTEM_BY_ID.get(id)!.name);
+const CHIP_CLASS =
+  'absolute top-2 left-2 flex max-w-[calc(100%-7rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm md:max-w-[calc(100%-1rem)]';
+
+export function TripChip({ trip, onEdit }: { trip: Trip; onEdit: () => void }) {
+  const names = trip.stops.map((id) => SYSTEM_BY_ID.get(id)!.name);
   return (
-    <div className="absolute top-2 left-2 flex max-w-[calc(100%-7rem)] flex-wrap items-center gap-x-2 gap-y-0.5 md:max-w-[calc(100%-1rem)] rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm">
+    <div className={CHIP_CLASS}>
       <span className="font-semibold">{names.join(' → ')}</span>
-      <span className="text-text-dim tabular-nums">{TRIP.length - 1} jumps</span>
-      <Link to="/travel/route" className="text-accent hover:underline">
+      <span className="text-text-dim tabular-nums">{trip.route.length - 1} jumps</span>
+      <a
+        href={routeStopsHref(trip.stops[0], trip.stops.slice(1))}
+        onClick={(e) => {
+          e.preventDefault();
+          onEdit();
+        }}
+        className="text-accent hover:underline"
+      >
         Edit on Route
-      </Link>
+      </a>
     </div>
   );
 }
 
-function Swatch({ color, ring = false, label }: { color: string; ring?: boolean; label: string }) {
+export function JumpDriveChip({
+  jumpDrive,
+  onShipClass,
+  onClear,
+}: {
+  jumpDrive: JumpDrive;
+  onShipClass: (c: ShipClass) => void;
+  onClear: () => void;
+}) {
+  const origin = SYSTEM_BY_ID.get(jumpDrive.originId)!;
+  return (
+    <div className={CHIP_CLASS}>
+      <span className="font-semibold">Jump Drive Range from {origin.name}</span>
+      <Select value={jumpDrive.shipClass} onValueChange={(v) => onShipClass(v as ShipClass)}>
+        <SelectTrigger aria-label="Ship class" size="sm" className="w-48">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {(Object.keys(SHIP_CLASSES) as ShipClass[]).map((c) => (
+            <SelectItem key={c} value={c}>
+              {c}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <span className="text-text-dim">
+        JDC V · {jumpDrive.ly.toFixed(1)} LY · {jumpDrive.reach.size} systems
+      </span>
+      <Button size="sm" onClick={onClear}>
+        Clear range
+      </Button>
+    </div>
+  );
+}
+
+function Swatch({
+  color,
+  ring = false,
+  label,
+}: {
+  color: string | null;
+  ring?: boolean;
+  label: string;
+}) {
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <span
         aria-hidden
         className="inline-block size-2.5 rounded-full"
-        style={ring ? { border: `2px solid ${color}` } : { background: color }}
+        style={
+          ring || color === null
+            ? { border: `2px solid ${color ?? NO_SOV_RING}` }
+            : { background: color }
+        }
       />
       {label}
     </span>
   );
 }
 
-function scaleFor(colorBy: ColorBy): { color: string; label: string; ring?: boolean }[] {
-  const faint = '#3a4656';
+const SECURITY_BANDS = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0];
+
+const fromBuckets = (scale: Bucket[]) => scale.map((b) => ({ color: b.color, label: b.label }));
+
+function scaleFor(colorBy: ColorBy): { color: string | null; label: string; ring?: boolean }[] {
   switch (colorBy) {
     case 'security':
-      return [1, 0.7, 0.5, 0.4, 0.1, -0.5].map((v) => ({
+      return SECURITY_BANDS.map((v) => ({
         color: securityStatusColor(v),
-        label: v.toFixed(1),
+        label: v === 0 ? '0.0 and below' : v.toFixed(1),
       }));
     case 'sov':
       return [
-        ...ALLIANCES.slice(0, 10).map((a) => ({ color: allianceColor(a), label: a })),
-        { color: faint, label: 'Empire or none' },
+        ...TOP_HOLDERS.map((a) => ({ color: allianceColor(a), label: a })),
+        { color: OTHER_ALLIANCE_COLOR, label: 'Other alliance' },
+        { color: null, label: 'No sov' },
       ];
     case 'kills':
-      return [
-        { color: faint, label: '0' },
-        { color: '#e9d39d', label: '1–2' },
-        { color: '#f5b94a', label: '3–5' },
-        { color: '#fa965a', label: '6–9' },
-        { color: '#ff7369', label: '10+ or any pod' },
-      ];
+      return [...fromBuckets(KILL_SCALE), { color: '#ff7369', ring: true, label: 'Any pod kill' }];
     case 'npc':
-      return [0, 40, 150, 420].map((v) => ({
-        color: rampColor(v, 420, WARNING_RGB),
-        label: v === 420 ? '420+' : String(v),
-      }));
+      return fromBuckets(NPC_SCALE);
     case 'jumps':
-      return [0, 50, 250, 900].map((v) => ({
-        color: rampColor(v, 900, ACCENT_RGB),
-        label: v === 900 ? '900+' : String(v),
-      }));
+      return fromBuckets(JUMP_SCALE);
     case 'incursions':
       return [
-        { color: '#ff7369', label: 'Incursion' },
-        { color: faint, label: 'None' },
+        ...INCURSION_ROLES.map((r) => ({ color: INCURSION_COLORS[r], label: r })),
+        { color: FAINT_DOT, label: 'No incursion' },
       ];
     case 'fw':
       return [
         ...FW_FACTIONS.map((f, i) => ({ color: fwColor(i), label: f })),
-        { color: faint, label: 'Not in the war' },
+        { color: FAINT_DOT, label: 'Not in the war' },
       ];
   }
 }
@@ -332,7 +405,7 @@ const AGE_NOTE: Record<ColorBy, string> = {
   npc: 'Last hour · updated 12m ago',
   jumps: 'Last hour · updated 12m ago',
   incursions: 'Updated 5m ago',
-  fw: 'Updated 20m ago',
+  fw: 'Updated 20m ago · ring shows contested, in quarters',
 };
 
 export function MapLegend({
@@ -366,7 +439,7 @@ export function MapLegend({
       {age !== 'loading' && (
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-text-dim">
           {scaleFor(colorBy).map((s) => (
-            <Swatch key={s.label} color={s.color} label={s.label} />
+            <Swatch key={s.label} color={s.color} ring={s.ring} label={s.label} />
           ))}
         </div>
       )}
@@ -389,54 +462,223 @@ export function MapLegend({
   );
 }
 
-export function JumpDriveBanner() {
-  const origin = SYSTEM_BY_ID.get(JUMP_DRIVE.originId)!;
+export interface SystemActions {
+  onAddStop: () => void;
+  onRemoveStop: () => void;
+  onSetStart: () => void;
+  onWaypoint: () => void;
+  onToggleAvoid: () => void;
+  onToggleRange: () => void;
+}
+
+const TILE_CLASS = cx(
+  'flex min-h-14 flex-col items-center justify-center gap-1 rounded-xs px-1 py-2 text-center text-[0.6875rem] leading-tight font-semibold tracking-widest uppercase',
+  interactiveClassName,
+  focusRingClassName
+);
+
+const TILE_TONE = {
+  primary: 'bg-accent text-accent-contrast hover:bg-accent/85',
+  neutral: 'bg-panel-2 text-text hover:bg-line',
+  danger: 'bg-danger/15 text-danger hover:bg-danger/25',
+} as const;
+
+function ActionTile({
+  icon,
+  label,
+  name,
+  tone = 'neutral',
+  pressed,
+  disabled = false,
+  onClick,
+}: {
+  icon: ReactNode;
+  label: string;
+  name: string;
+  tone?: keyof typeof TILE_TONE;
+  pressed?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
   return (
-    <div className="absolute top-2 left-2 flex max-w-[calc(100%-7rem)] flex-wrap items-center gap-x-2 gap-y-1 md:max-w-[calc(100%-1rem)] rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm">
-      <span className="font-semibold">Jump Drive Range from {origin.name}</span>
-      <span className="text-text-dim">
-        {JUMP_DRIVE.shipClass} · Jump Drive Calibration V · {JUMP_DRIVE.ly.toFixed(1)} LY ·{' '}
-        {JUMP_DRIVE.reach.size} systems
+    <button
+      type="button"
+      aria-label={name}
+      aria-pressed={pressed}
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? undefined : onClick}
+      className={cx(TILE_CLASS, TILE_TONE[tone], disabled && 'opacity-50')}
+    >
+      <span aria-hidden className="text-base">
+        {icon}
       </span>
-      <Button size="sm">Hide range</Button>
+      {label}
+    </button>
+  );
+}
+
+function Fact({ caption, children }: { caption: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 px-2 sm:first:pl-0">
+      <div className="truncate text-[0.6875rem] text-text-dim">{caption}</div>
+      <div className="truncate text-sm font-semibold tabular-nums">{children}</div>
     </div>
   );
 }
 
-function facts(s: MapSystem) {
+function colorByFact(s: MapSystem, colorBy: ColorBy): { caption: string; value: ReactNode } {
   const a = activityOf(s);
-  const sov = sovOf(s);
-  const fw = fwOf(s);
-  return { a, sov, fw };
+  switch (colorBy) {
+    case 'security':
+      return { caption: 'Security', value: <SecurityFigure security={s.security} /> };
+    case 'sov':
+      return { caption: 'Sov holder', value: sovOf(s) ?? 'No sov' };
+    case 'kills':
+      return {
+        caption: 'Ship + pod kills 1h',
+        value: `${a.shipKills} + ${a.podKills}`,
+      };
+    case 'npc':
+      return { caption: 'NPC kills 1h', value: a.npcKills };
+    case 'jumps':
+      return { caption: 'Jumps 1h', value: a.jumps };
+    case 'incursions':
+      return { caption: 'Incursion', value: incursionRoleOf(s) ?? 'None' };
+    case 'fw': {
+      const fw = fwOf(s);
+      return {
+        caption: 'Faction warfare',
+        value: fw ? `${fw.contested}% contested` : 'Not in the war',
+      };
+    }
+  }
 }
 
-export function SystemPanelBody({ system }: { system: MapSystem }) {
-  const { a, sov, fw } = facts(system);
-  const avoided = AVOIDED.has(system.id);
-  const onTrip = TRIP.includes(system.id);
-  const isStop = STOPS.includes(system.id);
-  const gate = onTrip && system.id === GATE_KILLS.systemId;
+function FactStrip({
+  system,
+  colorBy,
+  avoided,
+}: {
+  system: MapSystem;
+  colorBy: ColorBy;
+  avoided: ReadonlySet<number>;
+}) {
+  const a = activityOf(system);
+  const away = jumpsFromYou(system.id, avoided);
+  const layer = colorByFact(system, colorBy);
+  const defaults = [
+    { caption: 'Ship kills 1h', value: a.shipKills as ReactNode },
+    { caption: 'Jumps 1h', value: a.jumps as ReactNode },
+    { caption: 'Sov holder', value: (sovOf(system) ?? 'No sov') as ReactNode },
+  ].filter((f) => !layer.caption.startsWith(f.caption.split(' ')[0]));
+  const cells = [
+    { caption: 'Jumps from you', value: away === null ? 'No route' : away === 0 ? 'Here' : away },
+    layer,
+    ...defaults,
+  ].slice(0, 4);
+  return (
+    <div className="grid grid-cols-2 gap-y-2 border-y border-line py-2 sm:grid-cols-4 sm:divide-x sm:divide-line">
+      {cells.map((c) => (
+        <Fact key={c.caption} caption={c.caption}>
+          {c.value}
+        </Fact>
+      ))}
+    </div>
+  );
+}
+
+const LINK_ROW_CLASS = cx(
+  'flex min-h-11 w-full items-center gap-3 px-1 text-sm text-text hover:bg-panel-2',
+  interactiveClassName,
+  focusRingClassName
+);
+
+export function SystemSubtitle({ system }: { system: MapSystem }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-1.5">
+      <SecurityFigure security={system.security} />
+      <span>
+        {regionNameOf(system)} · {constellationNameOf(system)}
+      </span>
+    </span>
+  );
+}
+
+export function SystemPanelBody({
+  system,
+  trip,
+  colorBy,
+  rangeOn,
+  actions,
+}: {
+  system: MapSystem;
+  trip: Trip;
+  colorBy: ColorBy;
+  rangeOn: boolean;
+  actions: SystemActions;
+}) {
+  const avoided = trip.avoided.has(system.id);
+  const isStop = trip.stops.includes(system.id);
+  const isStart = trip.stops[0] === system.id;
+  const onRoute = trip.route.includes(system.id);
+  const gate = onRoute && system.id === GATE_KILLS.systemId;
   const stations = stationsOf(system);
   const hole = HOLES.find((h) => h.systemId === system.id);
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <SecurityFigure security={system.security} />
-        <span className="text-text-dim">
-          {regionNameOf(system)}
-          {onTrip && ' · on your trip'}
-        </span>
-        {avoided && <Pill tone="danger">Avoided</Pill>}
-        {TRADE_HUBS.has(system.id) && <Pill tone="accent">Trade hub</Pill>}
-      </div>
+      {(avoided || TRADE_HUBS.has(system.id) || onRoute) && (
+        <div className="flex flex-wrap gap-1.5">
+          {onRoute && <Pill tone="accent">{isStop ? 'Stop on your trip' : 'On your trip'}</Pill>}
+          {TRADE_HUBS.has(system.id) && <Pill>Trade hub</Pill>}
+          {avoided && <Pill tone="danger">Avoided</Pill>}
+        </div>
+      )}
 
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary">{isStop ? 'Remove stop' : 'Add as stop'}</Button>
-        <Button>Set as start</Button>
-        <Button>Set waypoint in game</Button>
-        <Button>{avoided ? 'Stop avoiding' : 'Avoid'}</Button>
-        <Button>Jump Drive Range from here</Button>
-      </div>
+      <NewComponent name="ActionTile">
+        <div className="grid grid-cols-4 gap-2">
+          {isStop && !isStart ? (
+            <ActionTile
+              tone="primary"
+              icon={<Icon.Decrease />}
+              label="Remove stop"
+              name={`Remove ${system.name} from your stops`}
+              onClick={actions.onRemoveStop}
+            />
+          ) : (
+            <ActionTile
+              tone="primary"
+              icon={<Icon.AddToPlan />}
+              label="Add stop"
+              name={`Add ${system.name} as a stop`}
+              disabled={isStart}
+              onClick={actions.onAddStop}
+            />
+          )}
+          <ActionTile
+            icon={<Icon.Milestone />}
+            label="Set start"
+            name={`Start your trip in ${system.name}`}
+            disabled={isStart}
+            onClick={actions.onSetStart}
+          />
+          <ActionTile
+            icon={<Icon.Location />}
+            label="Waypoint"
+            name={`Set waypoint in game: ${system.name}`}
+            onClick={actions.onWaypoint}
+          />
+          <ActionTile
+            tone={avoided ? 'danger' : 'neutral'}
+            icon={<Icon.Blocked />}
+            label={avoided ? 'Avoided' : 'Avoid'}
+            name={`Avoid ${system.name}`}
+            pressed={avoided}
+            onClick={actions.onToggleAvoid}
+          />
+        </div>
+      </NewComponent>
+
+      <FactStrip system={system} colorBy={colorBy} avoided={trip.avoided} />
 
       {gate && (
         <Well tone="warning" className="space-y-1 text-sm">
@@ -453,42 +695,21 @@ export function SystemPanelBody({ system }: { system: MapSystem }) {
         </Well>
       )}
 
-      <section className="space-y-1">
-        <Eyebrow>Last hour</Eyebrow>
-        <ValueList>
-          <ValueRow label="Jumps" value={a.jumps} />
-          <ValueRow
-            label="Ship kills"
-            value={a.shipKills}
-            tone={a.shipKills ? 'warning' : 'default'}
-          />
-          <ValueRow label="Pod kills" value={a.podKills} tone={a.podKills ? 'danger' : 'default'} />
-          <ValueRow label="NPC kills" value={a.npcKills} />
-        </ValueList>
-      </section>
-
-      <section className="space-y-1">
-        <Eyebrow>Who holds it</Eyebrow>
-        <ValueList>
-          <ValueRow label="Sov" value={sov ?? 'Empire space'} />
-          {fw && (
-            <ValueRow
-              label="Faction warfare"
-              value={`${FW_FACTIONS[fw.faction]}, ${fw.contested}% contested`}
-            />
-          )}
-          {incursionOf(system) && (
-            <ValueRow label="Incursion" value="Staging nearby" tone="danger" />
-          )}
-        </ValueList>
-      </section>
-
-      <section className="space-y-1">
+      <section className="space-y-1.5">
         <Eyebrow>In this system</Eyebrow>
         {hole && (
           <p className="text-sm">
             Open {hole.hub} hole · saves {hole.jumpsSaved} jumps to your next stop
           </p>
+        )}
+        {fwOf(system) && (
+          <p className="text-sm">
+            Faction warfare: {FW_FACTIONS[fwOf(system)!.faction]}, {fwOf(system)!.contested}%
+            contested
+          </p>
+        )}
+        {incursionRoleOf(system) && (
+          <p className="text-sm">Incursion: {incursionRoleOf(system)} system</p>
         )}
         {stations.length === 0 ? (
           <p className="text-sm text-text-dim">No NPC stations.</p>
@@ -508,25 +729,66 @@ export function SystemPanelBody({ system }: { system: MapSystem }) {
         )}
       </section>
 
-      <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-3 text-sm">
-        <a href={`?info=place-${system.id}`} className="text-accent hover:underline">
-          Show info
-        </a>
-        <ExternalLink href={`https://zkillboard.com/system/${system.id}/`}>zKillboard</ExternalLink>
-        <ExternalLink href={`https://evemaps.dotlan.net/system/${system.name}`}>
-          DOTLAN
-        </ExternalLink>
-      </div>
+      <NewComponent name="SystemLinkRows">
+        <div className="divide-y divide-line border-y border-line">
+          <label className={cx(LINK_ROW_CLASS, 'cursor-pointer')}>
+            <Icon.PiLaunchpad aria-hidden className="text-text-dim" />
+            <span className="flex-1">Jump Drive Range from here</span>
+            <Checkbox checked={rangeOn} onChange={actions.onToggleRange} />
+          </label>
+          <a href={`?info=place-${system.id}`} className={cx(LINK_ROW_CLASS, 'group')}>
+            <Icon.Info aria-hidden className="text-text-dim" />
+            <span className="flex-1">Show info</span>
+            <RowCaret />
+          </a>
+          <ExternalLink
+            variant="bare"
+            mark="none"
+            href={`https://zkillboard.com/system/${system.id}/`}
+            className={LINK_ROW_CLASS}
+          >
+            <Icon.ChargeLoaded aria-hidden className="text-text-dim" />
+            <span className="flex-1">zKillboard</span>
+            <ExternalMark className="text-text-dim" />
+          </ExternalLink>
+          <ExternalLink
+            variant="bare"
+            mark="none"
+            href={`https://evemaps.dotlan.net/system/${system.name}`}
+            className={LINK_ROW_CLASS}
+          >
+            <Icon.Location aria-hidden className="text-text-dim" />
+            <span className="flex-1">DOTLAN</span>
+            <ExternalMark className="text-text-dim" />
+          </ExternalLink>
+        </div>
+      </NewComponent>
     </div>
   );
 }
 
-export function PhoneSystemDrawer({ system }: { system: MapSystem }) {
+export function SystemDrawer({
+  system,
+  onClose,
+  children,
+}: {
+  system: MapSystem;
+  onClose: () => void;
+  children: ReactNode;
+}) {
   return (
-    <div className="absolute inset-x-0 bottom-0 z-10 max-h-[55%] overflow-y-auto rounded-t-md border-t border-line bg-panel px-4 pt-2 pb-4 shadow-2xl">
+    <div className="absolute inset-x-0 bottom-0 z-10 h-1/2 overflow-y-auto rounded-t-md border-t border-line bg-panel px-4 pt-2 pb-4 shadow-2xl">
       <div aria-hidden className="mx-auto mb-2 h-1 w-10 rounded-full bg-line-bright" />
-      <h2 className="mb-2 text-base font-semibold">{system.name}</h2>
-      <SystemPanelBody system={system} />
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <div>
+          <h2 className="text-base font-semibold">{system.name}</h2>
+          <p className="text-xs text-text-dim">
+            <SystemSubtitle system={system} />
+          </p>
+        </div>
+        <IconButton size="md" icon={<Icon.Close />} label="Close" onClick={onClose} />
+      </div>
+      {children}
     </div>
   );
 }

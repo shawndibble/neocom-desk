@@ -1,10 +1,10 @@
 # Travel › Map (Star Map)
 
-Not chosen yet. Grilling session, no issue (scope: `docs/context/decisions/20261201-150551-star-map-is-a-travel-tab-over-the.md`; terms: **Star Map**, **Color by**, **Gate kills**, **Find nearest**, **Jump Drive Range** in `GLOSSARY.md`).
+Open choices settled by Shawn (tablet drawer, sov top ten, fixed phone drawer); the rest awaits review. Grilling session, no issue (scope: `docs/context/decisions/20261201-150551-star-map-is-a-travel-tab-over-the.md`; terms: **Star Map**, **Color by**, **Gate kills**, **Find nearest**, **Jump Drive Range** in `GLOSSARY.md`).
 
 Stories: `src/mockups/StarMap.stories.tsx` (title `mockups/StarMap`). Ids are `mockups-starmap--<story>`: `trip`, `no-trip`, `universe`, `system-panel`, `avoided-system`, `thera-hole`, `ansiblex-lines`, `color-by-sov`, `color-by-kills`, `color-by-npc-kills`, `color-by-jumps`, `color-by-incursions`, `color-by-faction-warfare`, `stale-layer`, `loading-layer`, `jump-drive-range` and `find-nearest-open`. Phone twins: `trip-phone`, `system-panel-phone`, `find-nearest-phone` and `jump-drive-range-phone`.
 
-**The map uses real data. The layers use sample data.** All 5,485 systems with a `position2D` and all 6,991 stargate links come from SDE build 3698585 (`src/mockups/starMapFixture.json`, baked from the CCP JSONL zip plus `public/data/market/jumps.json`). The 75 systems in Jump Drive Range are also real: within 7.0 LY of Tama, high-sec left out. Kills, jumps, sov holders, faction warfare, incursions, stations, holes and Ansiblex are invented, seeded from each system's id. The route is a high-sec shortest path on the real graph that skips the avoided systems. The stories pan, zoom and select for real, so they can be opened in Storybook to judge how dense the map gets.
+**The map uses real data. The layers use sample data.** All 5,485 systems with a `position2D` and all 6,991 stargate links come from SDE build 3698585 (`src/mockups/starMapFixture.json`, baked from the CCP JSONL zip plus `public/data/market/jumps.json`). The 75 systems in Jump Drive Range are also real: within 7.0 LY of Tama, high-sec left out. Kills, jumps, sov holders, faction warfare, incursions, stations, holes and Ansiblex are invented, seeded from each system's id. Jump Drive Range is worked out live from the baked light-year positions for the chosen ship class. The route is a high-sec shortest path on the real graph that skips the avoided systems. The stories pan, zoom and select for real, and every control works on story state: Add stop, Remove stop, Set start and Avoid replan the trip on the real graph, Jump Drive Range from here toggles the range (ship class in its chip, Clear range), and Waypoint and Edit on Route show a toast instead of leaving the story. No ESI calls.
 
 ## Today vs proposed
 
@@ -21,7 +21,7 @@ Stories: `src/mockups/StarMap.stories.tsx` (title `mockups/StarMap`). Ids are `m
 | Trip at 1280 / 768 | ![](trip-1280.png) ![](trip-768.png) |
 | No trip: centred on the active Character | ![](no-trip-1440.png) |
 | All of New Eden: region names only | ![](universe-1440.png) |
-| System panel with Gate kills (1440 / 1280 / 768) | ![](system-panel-1440.png) ![](system-panel-1280.png) ![](system-panel-768.png) |
+| System panel with Gate kills, bold gate links (1440 / 1280 / 768 drawer) | ![](system-panel-1440.png) ![](system-panel-1280.png) ![](system-panel-768.png) |
 | Avoided system, Color by Ship and pod kills | ![](avoided-system-1440.png) |
 | Thera hole exit | ![](thera-hole-1440.png) |
 | Ansiblex lines over Sov holder | ![](ansiblex-lines-1440.png) |
@@ -33,7 +33,7 @@ Stories: `src/mockups/StarMap.stories.tsx` (title `mockups/StarMap`). Ids are `m
 | Faction warfare | ![](color-by-faction-warfare-1440.png) |
 | A layer two hours stale, refreshing | ![](stale-layer-1440.png) |
 | A layer still loading | ![](loading-layer-1440.png) |
-| Jump Drive Range from Tama | ![](jump-drive-range-1440.png) |
+| Jump Drive Range from Tama, ship class in the chip | ![](jump-drive-range-1440.png) |
 | Find nearest: a station with a Clone bay | ![](find-nearest-open-1440.png) |
 | Phone: trip, system panel, Find nearest, Jump Drive Range | ![](trip-phone-390.png) ![](system-panel-phone-390.png) ![](find-nearest-phone-390.png) ![](jump-drive-range-phone-390.png) |
 
@@ -44,9 +44,10 @@ Stories: `src/mockups/StarMap.stories.tsx` (title `mockups/StarMap`). Ids are `m
 - **The Color by select.**
 - **FindNearest:** a popover.
 - **MapLegend.**
-- **SystemPanel:** the body of a `SlideOver`.
-- **PhoneSystemDrawer.**
-- **JumpDriveBanner.**
+- **SystemPanel:** a `SlideOver` body from `lg` up, `SystemDrawer` below.
+- **ActionTile.**
+- **SystemLinkRows.**
+- **JumpDriveChip:** with a ship-class select and Clear range.
 
 ## Design choices made
 
@@ -68,12 +69,10 @@ Stories: `src/mockups/StarMap.stories.tsx` (title `mockups/StarMap`). Ids are `m
   - Some systems are always named: trip stops, Characters, the selected and hovered system, hole exits, the Jump Drive Range origin and the Gate kills system. Where two of these clash, the second name moves down a line.
 - **Each name carries the current Color by figure:** the security figure, the kill count, NPC kills, jumps or the contested %. Up close, colour is never the only signal (§7). The legend gives the scale at every zoom.
 
-### Colours and marks
+### Marks
 
-- **Security** uses `securityStatusColor`.
-- **Ship and pod kills** uses `shipKillHeatColor`, and a dot grows with its count. Any pod kill is red.
-- **NPC kills** and **Jumps** each use one hue, from faint to `warning` and from faint to `accent`, and the dot grows with the count.
-- **Sov holder** gives each alliance a colour; the legend names ten. **Faction warfare** uses four faction colours. **Incursions** are `danger`.
+Layer colours are under "Colours by layer" below.
+
 - **Overlays:**
   - The trip is a 3.5 px `accent` line. Its stops are numbered discs, S, 1, 2.
   - An avoided system has a `danger` ring with a slash. The slash is the signal that does not rely on colour.
@@ -91,39 +90,50 @@ Stories: `src/mockups/StarMap.stories.tsx` (title `mockups/StarMap`). Ids are `m
   - The arrow keys pan and the + and − keys zoom.
   - The map is `role="application"`, and its name says how to move it.
   - Search and Find nearest are the keyboard way to pick a system.
-- **Trip chip:** at the map's top left. It shows the stops and the jump count, with an "Edit on Route" link. While Jump Drive Range is on, a banner takes its place, with Hide range.
+- **Trip chip:** at the map's top left. It shows the stops and the jump count, with an "Edit on Route" link. While Jump Drive Range is on, a chip takes its place, with a ship-class select (Jump freighter; Carrier, dread, FAX; Black ops; Supercarrier, titan) and Clear range. In the story, Edit on Route shows a toast; built, it is a link to `/travel/route` with the trip.
 - **Legend:** inline under the map from `md` up. The §6c cue table says "the map, with room beside its canvas, keeps its legend inline". On a phone it is a Legend button at the map's top right.
 
 ### System panel
 
-- **Where it opens:** in a non-modal `SlideOver` from `md` up, so the map stays live behind it. On a phone it is a half-height drawer inside the map.
-- **Actions are buttons in view, and there is no ⋮** (§6c restraint):
-  - Add as stop, or Remove stop for a stop. This is the one primary.
-  - Set as start.
-  - Set waypoint in game, the existing label.
-  - Avoid or Stop avoiding.
-  - Jump Drive Range from here.
-- **Links at the foot:** Show info, zKillboard ↗ and DOTLAN ↗.
-- **Gate kills** is a `warning` `Well`. It reads "3 kills within 300 km of the Sivala gate, last 30 min. Your trip leaves by that gate", then "A gate with no kills can still have someone waiting on it".
-- **A layer that is stale or loading:**
-  - Loading: the dots are grey, and the legend says so. A missing figure is never shown as zero.
-  - Stale: an amber "as of 2h ago · refreshing" line.
-- **Find nearest** counts jumps from the Current System under the Travel Settings. It finds NPC stations only and lists the five closest. The Current System itself reads "Here".
+- **Where it opens:** a non-modal `SlideOver` from `lg` up, so the map stays live beside it. Below `lg` (tablet and phone) it is a fixed half-height drawer inside the map, and a system picked by search or Find nearest centres in the half above it.
+- **Header:** the system name, then its security figure and "region · constellation", and a close button.
+- **Action tiles** (new `ActionTile`, after the Apple Maps place sheet): four equal tiles in one row at every width, an icon above a visible label, at least 56 px tall.
+  - Add stop is the one primary (filled `accent`); on a stop it reads Remove stop.
+  - Set start, Waypoint (set destination in game; its accessible name says so in full) and Avoid are tinted `panel-2` with no outline.
+  - Avoid is a toggle (`aria-pressed`): pressed, it reads Avoided and turns `danger`-tinted. The word, not the colour, says the state.
+- **Fact strip:** caption over figure, four across (two by two on a phone): Jumps from you, the active Color by figure, then ship kills, jumps or sov holder.
+- **Then** Gate kills (a `warning` `Well`) and what is in the system.
+- **Link rows** (new `SystemLinkRows`), a leading icon on each:
+  - Jump Drive Range from here, a row with a trailing `Checkbox`.
+  - Show info, a trailing `CaretRight`: it opens a view.
+  - zKillboard and DOTLAN, a trailing `Icon.External` with the hidden "(opens in a new tab)".
+- **No ⋮.**
 
-## Open UI choices
+### Selection on the map
 
-1. **System panel on a tablet.** At 768 px the `SlideOver` covers most of the map.
-   - **A:** the bottom drawer below `lg`, and the `SlideOver` from `lg` up.
-   - **B:** the `SlideOver` at every width from `md` up, as mocked.
-   - **Recommended: A.**
-2. **Sov colours with 50 or more real alliances.**
-   - **A:** the ten largest holders get a hue, every other alliance is one grey "Other alliance", and the panel names it.
-   - **B:** each alliance is hashed into 12 hues, so neighbours can share a colour.
-   - **Recommended: A.**
-3. **The phone drawer.**
-   - **A:** a fixed half-height drawer that scrolls inside, as mocked.
-   - **B:** a drawer you drag to any height, like the Compare drawer.
-   - **Recommended: A** now. B can come later.
+- The selected system's gate links draw bold and bright. Every neighbour is named with its Color by figure, even where the label pass would skip it, and the selected name is placed first.
+- The rest of the map steps back: other dots to 45%, other lines dimmer.
+- Clicking empty space clears the selection.
+
+### Colours by layer (DESIGN.md §1, "Star Map count scale" and "Star Map categorical layers")
+
+- **Count layers** (Jumps, NPC kills, ship and pod kills) share one stepped scale: gray 0, blue, yellow, orange, red the extreme, with OKLCH blends in between. The blue→yellow middle is lifted toward a warm white so it is never a muddy green.
+  - Jumps: 0, 1–9, 10–49, 50–99, 100–149, 150–299, 300–499, 500–999, 1000+.
+  - NPC kills: 0, 1–9, 10–49, 50–99, 100–199, 200–299, 300–499, 500–799, 800+.
+  - Ship and pod kills: 0, 1–2, 3–5, 6–9, 10+, plus a red ring for any pod kill.
+  - The dot grows a step per bucket.
+- **Security:** the game's scale, one legend swatch per band.
+- **Sov holder:** the ten largest holders each in its own hue (no red; closest pair ΔE 31), every other alliance one gray "Other alliance", and no sov an empty ring.
+- **Faction warfare:** one hue per faction; contested is a ring filled in quarters plus the printed %.
+- **Incursions:** one colour per role (Staging, Vanguard, Assault, Headquarters); the rest faint gray.
+- **Legend:** the title names the layer, with one swatch per step or category and its range or name.
+- **Differs from Route Safety:** on the map, 1–2 kills is the scale's blue. Route Safety keeps Kill heat's pale yellow.
+
+## Settled choices
+
+1. **Tablet panel:** the bottom drawer below `lg`, and the `SlideOver` from `lg` up.
+2. **Sov colours:** the top ten holders get a hue, every other alliance is gray "Other alliance", and the panel names it.
+3. **Phone drawer:** a fixed half height that scrolls inside.
 
 ## Build slices, in order
 

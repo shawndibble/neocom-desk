@@ -9,31 +9,39 @@ import {
 } from 'react';
 import { Button, IconButton, Tooltip } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
-import { shipKillHeatColor } from '@/engine/route/killHeat';
 import { securityStatusColor, shownSecurity } from '@/engine/securityStatus';
-import { ACCENT_RGB, WARNING_RGB, allianceColor, fwColor, rampColor } from './starMapColors';
+import {
+  FAINT_DOT,
+  INCURSION_COLORS,
+  JUMP_SCALE,
+  KILL_SCALE,
+  NO_SOV_RING,
+  NPC_SCALE,
+  allianceColor,
+  bucketOf,
+  fwColor,
+} from './starMapColors';
 import { wheelZoomFactor } from '@/features/fittings/shipTree/mapCamera';
 import { samplePortraitDataUri } from '@/storybook/sampleData';
 import {
   ACTIVE_SYSTEM,
-  AVOIDED,
   BRIDGES,
   CHARACTERS,
   EDGES,
   GATE_KILLS,
   HOLES,
-  JUMP_DRIVE,
   REGION_CENTRES,
-  STOPS,
   SYSTEMS,
   SYSTEM_BY_ID,
-  TRIP,
   activityOf,
   fwOf,
-  incursionOf,
+  incursionRoleOf,
+  neighboursOf,
   sovOf,
   type ColorBy,
+  type JumpDrive,
   type MapSystem,
+  type Trip,
 } from './starMapFixtures';
 
 export type MapFocus = 'trip' | 'active' | 'all' | number;
@@ -44,33 +52,51 @@ interface Camera {
   z: number;
 }
 
-function dotStyle(s: MapSystem, colorBy: ColorBy | null): { fill: string; r: number } {
-  const faint = '#3a4656';
-  if (colorBy === null) return { fill: faint, r: 2 };
+interface DotStyle {
+  fill: string | null;
+  r: number;
+  ring?: string;
+  arc?: number;
+}
+
+const stepRadius = (step: number) => 2 + step * 0.55;
+
+function dotStyle(s: MapSystem, colorBy: ColorBy | null): DotStyle {
+  if (colorBy === null) return { fill: FAINT_DOT, r: 2 };
   if (colorBy === 'security') return { fill: securityStatusColor(s.security), r: 2.5 };
   if (colorBy === 'sov') {
     const sov = sovOf(s);
-    return { fill: sov ? allianceColor(sov) : faint, r: 2.5 };
+    return sov ? { fill: allianceColor(sov), r: 2.5 } : { fill: null, r: 2.2, ring: NO_SOV_RING };
   }
   if (colorBy === 'fw') {
     const fw = fwOf(s);
-    return { fill: fw ? fwColor(fw.faction) : faint, r: fw ? 3 : 2 };
+    return fw
+      ? {
+          fill: fwColor(fw.faction),
+          r: 3,
+          ring: fwColor(fw.faction),
+          arc: Math.ceil(fw.contested / 25) / 4,
+        }
+      : { fill: FAINT_DOT, r: 2 };
   }
-  if (colorBy === 'incursions')
-    return incursionOf(s) ? { fill: '#ff7369', r: 4 } : { fill: faint, r: 2 };
+  if (colorBy === 'incursions') {
+    const role = incursionRoleOf(s);
+    return role ? { fill: INCURSION_COLORS[role], r: 4 } : { fill: FAINT_DOT, r: 2 };
+  }
   const a = activityOf(s);
   if (colorBy === 'kills') {
-    const n = a.shipKills + a.podKills;
-    const tint = a.podKills > 0 ? '#ff7369' : shipKillHeatColor(a.shipKills);
-    return { fill: tint ?? faint, r: n ? 2.5 + Math.min(6, Math.sqrt(n) * 1.4) : 2 };
+    const { bucket, step } = bucketOf(a.shipKills + a.podKills, KILL_SCALE);
+    return {
+      fill: bucket.color,
+      r: stepRadius(step * 2),
+      ring: a.podKills > 0 ? '#ff7369' : undefined,
+    };
   }
-  if (colorBy === 'npc')
-    return a.npcKills
-      ? { fill: rampColor(a.npcKills, 420, WARNING_RGB), r: 2.5 + Math.min(5, a.npcKills / 90) }
-      : { fill: faint, r: 2 };
-  return a.jumps
-    ? { fill: rampColor(a.jumps, 900, ACCENT_RGB), r: 2 + Math.min(6, Math.sqrt(a.jumps) / 6) }
-    : { fill: faint, r: 2 };
+  const { bucket, step } = bucketOf(
+    colorBy === 'npc' ? a.npcKills : a.jumps,
+    colorBy === 'npc' ? NPC_SCALE : JUMP_SCALE
+  );
+  return { fill: bucket.color, r: stepRadius(step) };
 }
 
 function figureOf(s: MapSystem, colorBy: ColorBy | null): string | null {
@@ -97,11 +123,18 @@ function boundsCamera(ids: number[], width: number, height: number, pad: number)
   return { z, x: width / 2 - ((minX + maxX) / 2) * z, y: height / 2 - ((minY + maxY) / 2) * z };
 }
 
-function cameraFor(focus: MapFocus, width: number, height: number): Camera {
-  if (focus === 'trip') return boundsCamera(TRIP, width, height, 120);
+function cameraFor(
+  focus: MapFocus,
+  route: number[],
+  width: number,
+  height: number,
+  drawerOpen = false
+): Camera {
+  if (focus === 'trip' && route.length > 1) return boundsCamera(route, width, height, 120);
   if (focus === 'all') return boundsCamera([...SYSTEM_BY_ID.keys()], width, height, 80);
-  const id = focus === 'active' ? ACTIVE_SYSTEM : focus;
-  return boundsCamera([id], width, height, 260);
+  const id = typeof focus === 'number' ? focus : ACTIVE_SYSTEM;
+  const cam = boundsCamera([id], width, height, 260);
+  return drawerOpen ? { ...cam, y: cam.y - height / 4 } : cam;
 }
 
 const LABEL_AREA_PX = 7000;
@@ -111,8 +144,9 @@ export interface StarMapCanvasProps {
   focus: MapFocus;
   selectedId: number | null;
   onSelect: (id: number | null) => void;
-  jumpDrive?: boolean;
-  showTrip?: boolean;
+  trip: Trip;
+  jumpDrive: JumpDrive | null;
+  drawerOpen?: boolean;
   overlay?: ReactNode;
   className?: string;
 }
@@ -122,8 +156,9 @@ export function StarMapCanvas({
   focus,
   selectedId,
   onSelect,
-  jumpDrive = false,
-  showTrip = true,
+  trip,
+  jumpDrive,
+  drawerOpen = false,
   overlay,
   className,
 }: StarMapCanvasProps) {
@@ -142,9 +177,14 @@ export function StarMapCanvas({
     return () => ro.disconnect();
   }, []);
 
-  const key = `${focus}|${size.width}|${size.height}`;
+  const showTrip = trip.stops.length > 1;
+  const key = `${focus}|${size.width}|${size.height}|${typeof focus === 'number' && drawerOpen}`;
   const cam: Camera | null =
-    moved?.key === key ? moved.cam : size.width ? cameraFor(focus, size.width, size.height) : null;
+    moved?.key === key
+      ? moved.cam
+      : size.width
+        ? cameraFor(focus, trip.route, size.width, size.height, drawerOpen)
+        : null;
   const setCam = (next: (c: Camera) => Camera) => {
     if (cam) setMoved({ key, cam: next(cam) });
   };
@@ -219,10 +259,10 @@ export function StarMapCanvas({
     const canvas = canvasRef.current;
     if (!canvas || !cam || !size.width) return;
     const frame = requestAnimationFrame(() =>
-      draw(canvas, size, cam, { colorBy, selectedId, hoverId, jumpDrive, showTrip })
+      draw(canvas, size, cam, { colorBy, selectedId, hoverId, jumpDrive, trip })
     );
     return () => cancelAnimationFrame(frame);
-  }, [cam, size, colorBy, selectedId, hoverId, jumpDrive, showTrip]);
+  }, [cam, size, colorBy, selectedId, hoverId, jumpDrive, trip]);
 
   function onKeyDown(e: KeyboardEvent) {
     const step = 80;
@@ -288,7 +328,9 @@ export function StarMapCanvas({
           <Button
             size="sm"
             onClick={() =>
-              setCam(() => cameraFor(showTrip ? 'trip' : 'active', size.width, size.height))
+              setCam(() =>
+                cameraFor(showTrip ? 'trip' : 'active', trip.route, size.width, size.height)
+              )
             }
           >
             Fit
@@ -305,8 +347,8 @@ interface DrawState {
   colorBy: ColorBy | null;
   selectedId: number | null;
   hoverId: number | null;
-  jumpDrive: boolean;
-  showTrip: boolean;
+  jumpDrive: JumpDrive | null;
+  trip: Trip;
 }
 
 function draw(
@@ -316,6 +358,8 @@ function draw(
   st: DrawState
 ) {
   const ctx = canvas.getContext('2d')!;
+  const showTrip = st.trip.stops.length > 1;
+  const jd = st.jumpDrive;
   const ratio = dpr();
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.fillStyle = '#0a0e14';
@@ -325,11 +369,10 @@ function draw(
   const onScreen = (s: MapSystem) =>
     sx(s) > -40 && sx(s) < size.width + 40 && sy(s) > -40 && sy(s) < size.height + 40;
   const visible = SYSTEMS.filter(onScreen);
-  const dim = (id: number) =>
-    st.jumpDrive && id !== JUMP_DRIVE.originId && !JUMP_DRIVE.reach.has(id);
+  const dim = (id: number) => jd !== null && id !== jd.originId && !jd.reach.has(id);
 
   ctx.lineWidth = 1;
-  ctx.strokeStyle = st.jumpDrive ? 'rgba(42,52,66,0.5)' : '#2a3442';
+  ctx.strokeStyle = jd !== null || st.selectedId !== null ? 'rgba(42,52,66,0.55)' : '#2a3442';
   ctx.beginPath();
   for (let i = 0; i < EDGES.length; i += 2) {
     const a = SYSTEM_BY_ID.get(EDGES[i])!;
@@ -353,12 +396,12 @@ function draw(
   }
   ctx.setLineDash([]);
 
-  if (st.showTrip) {
+  if (showTrip) {
     ctx.strokeStyle = 'rgba(87,199,244,0.85)';
     ctx.lineWidth = 3.5;
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    TRIP.forEach((id, i) => {
+    st.trip.route.forEach((id, i) => {
       const s = SYSTEM_BY_ID.get(id)!;
       if (i === 0) ctx.moveTo(sx(s), sy(s));
       else ctx.lineTo(sx(s), sy(s));
@@ -366,27 +409,41 @@ function draw(
     ctx.stroke();
   }
 
+  const near = new Set(
+    st.selectedId === null ? [] : [st.selectedId, ...neighboursOf(st.selectedId)]
+  );
+  const zoomScale = Math.min(1.6, Math.max(0.7, cam.z * 2));
   for (const s of visible) {
-    const { fill, r } = dotStyle(s, st.colorBy);
-    ctx.globalAlpha = dim(s.id) ? 0.18 : 1;
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.arc(
-      sx(s),
-      sy(s),
-      Math.max(1.5, r * Math.min(1.6, Math.max(0.7, cam.z * 2))),
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
+    const style = dotStyle(s, st.colorBy);
+    const r = Math.max(1.5, style.r * zoomScale);
+    ctx.globalAlpha = dim(s.id) ? 0.18 : near.size && !near.has(s.id) ? 0.45 : 1;
+    if (style.fill) {
+      ctx.fillStyle = style.fill;
+      ctx.beginPath();
+      ctx.arc(sx(s), sy(s), r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (style.ring) {
+      ctx.strokeStyle = style.ring;
+      ctx.lineWidth = style.fill ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.arc(
+        sx(s),
+        sy(s),
+        style.fill ? r + 2.5 : r,
+        -Math.PI / 2,
+        -Math.PI / 2 + Math.PI * 2 * (style.arc ?? 1)
+      );
+      ctx.stroke();
+    }
   }
   ctx.globalAlpha = 1;
 
-  if (st.jumpDrive) {
-    const o = SYSTEM_BY_ID.get(JUMP_DRIVE.originId)!;
+  if (jd) {
+    const o = SYSTEM_BY_ID.get(jd.originId)!;
     ctx.strokeStyle = '#57c7f4';
     ctx.lineWidth = 1.5;
-    for (const id of JUMP_DRIVE.reach) {
+    for (const id of jd.reach) {
       const s = SYSTEM_BY_ID.get(id)!;
       ctx.beginPath();
       ctx.arc(sx(s), sy(s), 6, 0, Math.PI * 2);
@@ -400,7 +457,7 @@ function draw(
 
   ctx.strokeStyle = '#ff7369';
   ctx.lineWidth = 2;
-  for (const id of AVOIDED) {
+  for (const id of st.trip.avoided) {
     const s = SYSTEM_BY_ID.get(id)!;
     const x = sx(s);
     const y = sy(s);
@@ -422,7 +479,7 @@ function draw(
   }
   ctx.setLineDash([]);
 
-  if (st.showTrip) {
+  if (showTrip && st.trip.route.includes(GATE_KILLS.systemId)) {
     const g = SYSTEM_BY_ID.get(GATE_KILLS.systemId)!;
     const gx = sx(g) + 9;
     const gy = sy(g) - 9;
@@ -437,8 +494,10 @@ function draw(
     ctx.font = 'bold 9px Inter, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('!', gx, gy + 4);
-
-    STOPS.forEach((id, i) => {
+  }
+  if (showTrip) {
+    ctx.textAlign = 'center';
+    st.trip.stops.forEach((id, i) => {
       const s = SYSTEM_BY_ID.get(id)!;
       ctx.fillStyle = '#57c7f4';
       ctx.beginPath();
@@ -452,6 +511,15 @@ function draw(
 
   if (st.selectedId !== null) {
     const s = SYSTEM_BY_ID.get(st.selectedId)!;
+    ctx.strokeStyle = 'rgba(222,231,238,0.9)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (const id of neighboursOf(st.selectedId)) {
+      const n = SYSTEM_BY_ID.get(id)!;
+      ctx.moveTo(sx(s), sy(s));
+      ctx.lineTo(sx(n), sy(n));
+    }
+    ctx.stroke();
     ctx.strokeStyle = '#dee7ee';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -461,12 +529,12 @@ function draw(
 
   const roomForNames = visible.length <= (3 * size.width * size.height) / LABEL_AREA_PX;
   const always = new Set<number>([
-    ...(st.showTrip ? STOPS : []),
-    ...(st.showTrip ? [GATE_KILLS.systemId] : []),
+    ...(showTrip ? st.trip.stops : []),
+    ...(showTrip && st.trip.route.includes(GATE_KILLS.systemId) ? [GATE_KILLS.systemId] : []),
     ...CHARACTERS.map((c) => c.systemId),
-    ...(st.selectedId !== null ? [st.selectedId] : []),
+    ...(st.selectedId !== null ? [st.selectedId, ...neighboursOf(st.selectedId)] : []),
     ...(st.hoverId !== null ? [st.hoverId] : []),
-    ...(st.jumpDrive ? [JUMP_DRIVE.originId] : []),
+    ...(jd ? [jd.originId] : []),
     ...HOLES.map((h) => h.systemId),
   ]);
   const taken: [number, number, number, number][] = [];
@@ -478,7 +546,8 @@ function draw(
   };
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  const important = visible.filter((s) => always.has(s.id));
+  const rank = (id: number) => (id === st.selectedId ? 0 : st.trip.stops.includes(id) ? 1 : 2);
+  const important = visible.filter((s) => always.has(s.id)).sort((a, b) => rank(a.id) - rank(b.id));
   const rest = roomForNames ? visible.filter((s) => !always.has(s.id)) : [];
   for (const s of [...important, ...rest]) {
     const strong = always.has(s.id);
@@ -489,7 +558,7 @@ function draw(
     const w = ctx.measureText(name).width;
     const full = w + (figure ? ctx.measureText(figure).width + 4 : 0);
     const x = sx(s) + 7;
-    const base = sy(s) + (STOPS.includes(s.id) && st.showTrip ? 12 : 0);
+    const base = sy(s) + (showTrip && st.trip.stops.includes(s.id) ? 12 : 0);
     const y = (strong ? [0, 13, -13, 26] : [0])
       .map((dy) => base + dy)
       .find((cy) => fits(x - 2, cy - 7, full + 4, 14));

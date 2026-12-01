@@ -1,61 +1,112 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { Button, Popover, PopoverContent, PopoverTrigger, SlideOver } from '@/components/ui';
+import { Toast } from '@/components/ui/Toast';
 import * as Icon from '@/components/ui/icons';
+import { useIsDesktop } from '@/lib/useIsDesktop';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { NewComponent } from './NewComponent';
 import { StarMapCanvas, type MapFocus } from './StarMapCanvas';
 import {
   ColorBySelect,
   FindNearest,
-  JumpDriveBanner,
+  JumpDriveChip,
   MapLegend,
   MapSearch,
-  PhoneSystemDrawer,
+  SystemDrawer,
   SystemPanelBody,
+  SystemSubtitle,
   TravelChrome,
   TripChip,
   type LayerAge,
+  type SystemActions,
 } from './starMapParts';
-import { JUMP_DRIVE, SYSTEM_BY_ID, systemNamed, type ColorBy } from './starMapFixtures';
+import {
+  ACTIVE_SYSTEM,
+  INITIAL_TRIP,
+  NO_TRIP,
+  SYSTEM_BY_ID,
+  jumpDriveFrom,
+  makeTrip,
+  systemNamed,
+  type ColorBy,
+  type JumpDrive,
+  type ShipClass,
+  type Trip as TripState,
+} from './starMapFixtures';
 
 interface MockupProps {
   colorBy?: ColorBy;
   age?: LayerAge;
   focus?: MapFocus;
   selected?: string;
-  jumpDrive?: boolean;
+  rangeFrom?: string;
   showTrip?: boolean;
   findOpen?: boolean;
 }
+
+const DEFAULT_CLASS: ShipClass = 'Carrier, dread, FAX';
 
 function StarMapMockup({
   colorBy: initialColorBy = 'security',
   age = 'fresh',
   focus: initialFocus = 'trip',
   selected: initialSelected,
-  jumpDrive = false,
+  rangeFrom,
   showTrip = true,
   findOpen = false,
 }: MockupProps) {
   const isPhone = useIsPhone();
+  const isDesktop = useIsDesktop();
   const [colorBy, setColorBy] = useState<ColorBy>(initialColorBy);
   const [focus, setFocus] = useState<MapFocus>(initialFocus);
-  const [selectedId, setSelectedId] = useState<number | null>(
-    initialSelected ? systemNamed(initialSelected).id : jumpDrive ? JUMP_DRIVE.originId : null
+  const [trip, setTrip] = useState<TripState>(showTrip ? INITIAL_TRIP : NO_TRIP);
+  const [jumpDrive, setJumpDrive] = useState<JumpDrive | null>(
+    rangeFrom ? jumpDriveFrom(systemNamed(rangeFrom).id, DEFAULT_CLASS) : null
   );
+  const [selectedId, setSelectedId] = useState<number | null>(
+    initialSelected ? systemNamed(initialSelected).id : null
+  );
+  const [toast, setToast] = useState<{ message: string; n: number } | null>(null);
+  const say = (message: string) => setToast((t) => ({ message, n: (t?.n ?? 0) + 1 }));
+
   const pick = (id: number) => {
     setSelectedId(id);
     setFocus(id);
   };
   const selected = selectedId === null ? null : SYSTEM_BY_ID.get(selectedId)!;
-  const legend = (
-    <MapLegend
+  const replan = (stops: number[], avoided = trip.avoided) => setTrip(makeTrip(stops, avoided));
+  const withStart = trip.stops.length > 0 ? trip.stops : [ACTIVE_SYSTEM];
+
+  const actions = (id: number): SystemActions => ({
+    onAddStop: () => replan([...withStart.filter((s) => s !== id), id]),
+    onRemoveStop: () => replan(trip.stops.filter((s) => s !== id)),
+    onSetStart: () => replan([id, ...trip.stops.slice(1).filter((s) => s !== id)]),
+    onWaypoint: () => say('Destination set in game (mock)'),
+    onToggleAvoid: () => {
+      const next = new Set(trip.avoided);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      replan(trip.stops, next);
+    },
+    onToggleRange: () =>
+      setJumpDrive((jd) =>
+        jd?.originId === id ? null : jumpDriveFrom(id, jd?.shipClass ?? DEFAULT_CLASS)
+      ),
+  });
+
+  const panel = selected && (
+    <SystemPanelBody
+      system={selected}
+      trip={trip}
       colorBy={colorBy}
-      age={age}
-      jumpDrive={jumpDrive}
-      showTrip={showTrip && !jumpDrive}
+      rangeOn={jumpDrive?.originId === selected.id}
+      actions={actions(selected.id)}
     />
+  );
+  const tripShown = trip.stops.length > 1;
+  const legend = (
+    <MapLegend colorBy={colorBy} age={age} jumpDrive={jumpDrive !== null} showTrip={tripShown} />
   );
 
   return (
@@ -65,7 +116,12 @@ function StarMapMockup({
           <div className="flex flex-wrap items-center gap-2">
             <MapSearch onPick={pick} />
             <ColorBySelect value={colorBy} onChange={setColorBy} />
-            <FindNearest defaultOpen={findOpen} compact={isPhone} onPick={pick} />
+            <FindNearest
+              defaultOpen={findOpen}
+              compact={isPhone}
+              avoided={trip.avoided}
+              onPick={pick}
+            />
           </div>
           <StarMapCanvas
             className="h-[calc(100dvh-16rem)] min-h-[24rem] md:h-[calc(100dvh-19rem)] md:min-h-[28rem]"
@@ -73,11 +129,25 @@ function StarMapMockup({
             focus={focus}
             selectedId={selectedId}
             onSelect={setSelectedId}
+            trip={trip}
             jumpDrive={jumpDrive}
-            showTrip={showTrip && !jumpDrive}
+            drawerOpen={!isDesktop && selected !== null}
             overlay={
               <>
-                {jumpDrive ? <JumpDriveBanner /> : showTrip && <TripChip />}
+                {jumpDrive ? (
+                  <JumpDriveChip
+                    jumpDrive={jumpDrive}
+                    onShipClass={(c) => setJumpDrive(jumpDriveFrom(jumpDrive.originId, c))}
+                    onClear={() => setJumpDrive(null)}
+                  />
+                ) : (
+                  tripShown && (
+                    <TripChip
+                      trip={trip}
+                      onEdit={() => say('Opens the Route tab with this trip')}
+                    />
+                  )
+                )}
                 {isPhone && (
                   <div className="absolute top-2 right-2">
                     <Popover>
@@ -97,29 +167,35 @@ function StarMapMockup({
                     </Popover>
                   </div>
                 )}
-                {isPhone && selected && <PhoneSystemDrawer system={selected} />}
+                {!isDesktop && selected && (
+                  <SystemDrawer system={selected} onClose={() => setSelectedId(null)}>
+                    {panel}
+                  </SystemDrawer>
+                )}
               </>
             }
           />
           {!isPhone && legend}
         </div>
       </NewComponent>
-      {!isPhone && (
+      {isDesktop && (
         <SlideOver
           open={selected !== null}
           onClose={() => setSelectedId(null)}
           title={selected?.name ?? ''}
+          subtitle={selected && <SystemSubtitle system={selected} />}
           closeOnBack={false}
         >
-          {selected && <SystemPanelBody system={selected} />}
+          {panel}
         </SlideOver>
       )}
+      {toast && <Toast message={toast.message} instance={toast.n} onClose={() => setToast(null)} />}
     </TravelChrome>
   );
 }
 
 const NEW_COMPONENTS =
-  'New components in this mockup: StarMap (canvas map, camera, zoom buttons, trip chip), MapSearch, Color by select, FindNearest popover, MapLegend, SystemPanel (a SlideOver body), PhoneSystemDrawer, JumpDriveBanner.';
+  'New components in this mockup: StarMap (canvas map, camera, zoom buttons, trip chip), MapSearch, Color by select, FindNearest popover, MapLegend, SystemPanel (SlideOver body from lg up, SystemDrawer below lg), ActionTile, SystemLinkRows, JumpDriveChip.';
 
 const meta = {
   title: 'mockups/StarMap',
@@ -137,7 +213,7 @@ const meta = {
     },
     docs: {
       description: {
-        component: `Travel › Map, a second view of the Route Safety trip. ${NEW_COMPONENTS}`,
+        component: `Travel › Map, a second view of the Route Safety trip. Every control works on story state. ${NEW_COMPONENTS}`,
       },
     },
   },
@@ -165,15 +241,15 @@ export const Universe: Story = {
 };
 
 export const SystemPanel: Story = {
-  args: { selected: 'Uedama' },
-  parameters: about('A route system with Gate kills selected: the panel opens as a SlideOver.'),
+  args: { selected: 'Uedama', focus: systemNamed('Uedama').id },
+  parameters: about(
+    'A route system with Gate kills selected: its gate links drawn bold, every neighbour named.'
+  ),
 };
 
 export const AvoidedSystem: Story = {
   args: { selected: 'Rancer', focus: systemNamed('Rancer').id, colorBy: 'kills' },
-  parameters: about(
-    'An avoided system: ringed and slashed on the map, Stop avoiding in the panel.'
-  ),
+  parameters: about('An avoided system: ringed and slashed on the map, the Avoided tile pressed.'),
 };
 
 export const TheraHole: Story = {
@@ -188,32 +264,36 @@ export const AnsiblexLines: Story = {
 
 export const ColorBySov: Story = {
   args: { colorBy: 'sov', focus: 'all' },
-  parameters: about('Sov holder by alliance, with a ten-largest legend.'),
+  parameters: about(
+    'Sov holder: the ten largest holders in their own hue, the rest grey, no sov an empty ring.'
+  ),
 };
 
 export const ColorByKills: Story = {
   args: { colorBy: 'kills' },
-  parameters: about('Last-hour ship and pod kills: Kill heat tint, size grows with the count.'),
+  parameters: about(
+    'Last-hour ship and pod kills on the shared count scale; any pod kill adds a red ring.'
+  ),
 };
 
 export const ColorByNpcKills: Story = {
   args: { colorBy: 'npc', focus: 'all' },
-  parameters: about('Last-hour NPC kills: one hue, dark to light.'),
+  parameters: about('Last-hour NPC kills on the shared count scale.'),
 };
 
 export const ColorByJumps: Story = {
   args: { colorBy: 'jumps' },
-  parameters: about('Last-hour jumps (traffic): one hue, dark to light.'),
+  parameters: about('Last-hour jumps on the shared count scale.'),
 };
 
 export const ColorByIncursions: Story = {
-  args: { colorBy: 'incursions', focus: 'all' },
-  parameters: about('Incursions.'),
+  args: { colorBy: 'incursions', focus: systemNamed('Tannolen').id, showTrip: false },
+  parameters: about('Incursions: one colour per system role.'),
 };
 
 export const ColorByFactionWarfare: Story = {
   args: { colorBy: 'fw', focus: systemNamed('Tama').id, showTrip: false },
-  parameters: about('Faction warfare: occupier colour, contested % beside the name.'),
+  parameters: about('Faction warfare: occupier hue, contested shown as a ring in quarters.'),
 };
 
 export const StaleLayer: Story = {
@@ -227,8 +307,8 @@ export const LoadingLayer: Story = {
 };
 
 export const JumpDriveRange: Story = {
-  args: { jumpDrive: true, focus: systemNamed('Tama').id },
-  parameters: about('Jump Drive Range from Tama for a Dreadnought at JDC V.'),
+  args: { rangeFrom: 'Tama', selected: 'Tama', focus: systemNamed('Tama').id, showTrip: false },
+  parameters: about('Jump Drive Range from Tama: ship class picked in the chip, Clear range.'),
 };
 
 export const FindNearestOpen: Story = {
