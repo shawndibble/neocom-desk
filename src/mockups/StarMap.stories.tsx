@@ -296,6 +296,16 @@ export const ColorByFactionWarfare: Story = {
   parameters: about('Faction warfare: occupier hue, contested shown as a ring in quarters.'),
 };
 
+export const CloudJumps: Story = {
+  args: { colorBy: 'jumps', focus: 'all' },
+  parameters: about('Universe zoom, Color by Jumps: heat clouds instead of thousands of dots.'),
+};
+
+export const CloudKills: Story = {
+  args: { colorBy: 'kills', focus: 'all' },
+  parameters: about('Universe zoom, Color by Ship and pod kills: heat clouds.'),
+};
+
 export const StaleLayer: Story = {
   args: { colorBy: 'kills', age: 'stale' },
   parameters: about('A layer whose last fetch is two hours old, refreshing.'),

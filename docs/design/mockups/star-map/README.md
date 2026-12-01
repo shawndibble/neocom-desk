@@ -2,9 +2,9 @@
 
 Open choices settled by Shawn (tablet drawer, sov top ten, fixed phone drawer); the rest awaits review. Grilling session, no issue (scope: `docs/context/decisions/20261201-150551-star-map-is-a-travel-tab-over-the.md`; terms: **Star Map**, **Color by**, **Gate kills**, **Find nearest**, **Jump Drive Range** in `GLOSSARY.md`).
 
-Stories: `src/mockups/StarMap.stories.tsx` (title `mockups/StarMap`). Ids are `mockups-starmap--<story>`: `trip`, `no-trip`, `universe`, `system-panel`, `avoided-system`, `thera-hole`, `ansiblex-lines`, `color-by-sov`, `color-by-kills`, `color-by-npc-kills`, `color-by-jumps`, `color-by-incursions`, `color-by-faction-warfare`, `stale-layer`, `loading-layer`, `jump-drive-range` and `find-nearest-open`. Phone twins: `trip-phone`, `system-panel-phone`, `find-nearest-phone` and `jump-drive-range-phone`.
+Stories: `src/mockups/StarMap.stories.tsx` (title `mockups/StarMap`). Ids are `mockups-starmap--<story>`: `trip`, `no-trip`, `universe`, `system-panel`, `avoided-system`, `thera-hole`, `ansiblex-lines`, `color-by-sov`, `color-by-kills`, `color-by-npc-kills`, `color-by-jumps`, `color-by-incursions`, `color-by-faction-warfare`, `cloud-jumps`, `cloud-kills`, `stale-layer`, `loading-layer`, `jump-drive-range` and `find-nearest-open`. Phone twins: `trip-phone`, `system-panel-phone`, `find-nearest-phone` and `jump-drive-range-phone`.
 
-**The map uses real data. The layers use sample data.** All 5,485 systems with a `position2D` and all 6,991 stargate links come from SDE build 3698585 (`src/mockups/starMapFixture.json`, baked from the CCP JSONL zip plus `public/data/market/jumps.json`). The 75 systems in Jump Drive Range are also real: within 7.0 LY of Tama, high-sec left out. Kills, jumps, sov holders, faction warfare, incursions, stations, holes and Ansiblex are invented, seeded from each system's id. Jump Drive Range is worked out live from the baked light-year positions for the chosen ship class. The route is a high-sec shortest path on the real graph that skips the avoided systems. The stories pan, zoom and select for real, and every control works on story state: Add stop, Remove stop, Set start and Avoid replan the trip on the real graph, Jump Drive Range from here toggles the range (ship class in its chip, Clear range), and Waypoint and Edit on Route show a toast instead of leaving the story. No ESI calls.
+**The map uses real data. The layers use sample data.** All 5,485 systems with a `position2D` and all 6,991 stargate links come from SDE build 3698585 (`src/mockups/starMapFixture.json`, baked from the CCP JSONL zip plus `public/data/market/jumps.json`). The 75 systems in Jump Drive Range are also real: within 7.0 LY of Tama, high-sec left out. Kills, jumps, sov holders (one per constellation, usually the region's main holder, in blocks by map sector; NPC nullsec and a few constellations hold none), faction warfare, incursions, stations, holes and Ansiblex are invented, seeded from each system's id. Jump Drive Range is worked out live from the baked light-year positions for the chosen ship class. The route is a high-sec shortest path on the real graph that skips the avoided systems. The stories pan, zoom and select for real, and every control works on story state: Add stop, Remove stop, Set start and Avoid replan the trip on the real graph, Jump Drive Range from here toggles the range (ship class in its chip, Clear range), and Waypoint and Edit on Route show a toast instead of leaving the story. No ESI calls.
 
 ## Today vs proposed
 
@@ -31,6 +31,8 @@ Stories: `src/mockups/StarMap.stories.tsx` (title `mockups/StarMap`). Ids are `m
 | Jumps | ![](color-by-jumps-1440.png) |
 | Incursions | ![](color-by-incursions-1440.png) |
 | Faction warfare | ![](color-by-faction-warfare-1440.png) |
+| Heat cloud at universe zoom, Jumps | ![](cloud-jumps-1440.png) |
+| Heat cloud at universe zoom, Ship and pod kills | ![](cloud-kills-1440.png) |
 | A layer two hours stale, refreshing | ![](stale-layer-1440.png) |
 | A layer still loading | ![](loading-layer-1440.png) |
 | Jump Drive Range from Tama, ship class in the chip | ![](jump-drive-range-1440.png) |

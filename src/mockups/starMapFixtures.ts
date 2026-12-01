@@ -238,10 +238,30 @@ export const ALLIANCES = [
   'Silt Orchard',
 ];
 
+const NPC_NULL = new Set(
+  ['Syndicate', 'Curse', 'Great Wildlands', 'Venal', 'Stain', 'Outer Ring'].map((n) =>
+    Number(Object.keys(REGION_NAMES).find((id) => REGION_NAMES[id] === n))
+  )
+);
+
+function regionHolder(regionId: number): number {
+  const members = SYSTEMS.filter((m) => m.regionId === regionId);
+  const cx = members.reduce((sum, m) => sum + m.x, 0) / members.length - WORLD_SIZE / 2;
+  const cy = members.reduce((sum, m) => sum + m.y, 0) / members.length - WORLD_SIZE / 2;
+  const sector = (Math.atan2(cy, cx) + Math.PI) / (2 * Math.PI);
+  return Math.floor(sector * 10) % 10;
+}
+const REGION_HOLDER = new Map<number, number>();
+
 export function sovOf(s: MapSystem): string | null {
-  if (s.security >= 0.05 || s.regionId >= 10000070) return null;
-  const pick = hash(s.regionId * 7 + (hash(s.constellationId) > 0.7 ? 1 : 0));
-  return ALLIANCES[Math.floor(pick * ALLIANCES.length)];
+  if (s.security >= 0.05 || s.regionId >= 10000070 || NPC_NULL.has(s.regionId)) return null;
+  const roll = hash(s.constellationId * 31);
+  if (roll < 0.08) return null;
+  if (!REGION_HOLDER.has(s.regionId)) REGION_HOLDER.set(s.regionId, regionHolder(s.regionId));
+  const main = REGION_HOLDER.get(s.regionId)!;
+  if (roll > 0.85)
+    return ALLIANCES[(main + 1 + Math.floor(hash(s.regionId) * 2)) % ALLIANCES.length];
+  return ALLIANCES[main];
 }
 
 export const FW_FACTIONS = [
