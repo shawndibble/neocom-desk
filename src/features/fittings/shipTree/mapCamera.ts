@@ -17,8 +17,15 @@ export const FIT_FLOOR = 0.25;
 const FOCUS_ZOOM = 0.8;
 const FIT_PADDING = 40;
 
-const clampZoom = (z: number, scale: number) =>
-  Math.min(MAX_ZOOM * scale, Math.max(MIN_ZOOM * scale, z));
+export interface ZoomBounds {
+  min: number;
+  max: number;
+}
+
+const SHIP_TREE_BOUNDS: ZoomBounds = { min: MIN_ZOOM, max: MAX_ZOOM };
+
+const clampZoom = (z: number, scale: number, bounds: ZoomBounds) =>
+  Math.min(bounds.max * scale, Math.max(bounds.min * scale, z));
 
 function centreAt(world: Size, viewport: Size, z: number, leftInset: number): Camera {
   const width = viewport.width - leftInset;
@@ -61,8 +68,15 @@ export function focusCamera(
   };
 }
 
-export function zoomAround(cam: Camera, factor: number, px: number, py: number, scale = 1): Camera {
-  const z = clampZoom(cam.z * factor, scale);
+export function zoomAround(
+  cam: Camera,
+  factor: number,
+  px: number,
+  py: number,
+  scale = 1,
+  bounds = SHIP_TREE_BOUNDS
+): Camera {
+  const z = clampZoom(cam.z * factor, scale, bounds);
   return { z, x: px - ((px - cam.x) * z) / cam.z, y: py - ((py - cam.y) * z) / cam.z };
 }
 

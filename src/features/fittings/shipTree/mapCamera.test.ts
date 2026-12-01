@@ -88,6 +88,13 @@ describe('zoomAround', () => {
     expect(cam).toEqual({ z: 2, x: -100, y: -50 });
     expect(zoomAround({ x: 0, y: 0, z: 2 }, 10, 0, 0).z).toBe(MAX_ZOOM);
   });
+
+  it('clamps to the bounds it is given instead of the Ship Tree range', () => {
+    const bounds = { min: 0.01, max: 8 };
+    expect(zoomAround({ x: 0, y: 0, z: 0.05 }, 0.1, 0, 0, 1, bounds).z).toBe(0.01);
+    expect(zoomAround({ x: 0, y: 0, z: 4 }, 10, 0, 0, 1, bounds).z).toBe(8);
+    expect(zoomAround({ x: 0, y: 0, z: 0.05 }, 2, 0, 0, 1, bounds).z).toBe(0.1);
+  });
 });
 
 describe('wheelZoomFactor', () => {

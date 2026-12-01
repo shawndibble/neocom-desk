@@ -1,0 +1,65 @@
+import type { Size } from './camera';
+
+export interface LabelCandidate {
+  id: number;
+  x: number;
+  y: number;
+  width: number;
+  strong: boolean;
+}
+
+export interface PlacedLabel {
+  id: number;
+  x: number;
+  y: number;
+}
+
+export const LABEL_HEIGHT = 14;
+const STRONG_OFFSETS = [0, LABEL_HEIGHT - 1, 1 - LABEL_HEIGHT, 2 * (LABEL_HEIGHT - 1)];
+const CELL = 64;
+const PAD = 2;
+const AREA_PER_NAME_PX = 7000 / 3;
+
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export function placeLabels(candidates: readonly LabelCandidate[]): PlacedLabel[] {
+  const grid = new Map<string, Box[]>();
+  const cells = (b: Box) => {
+    const out: string[] = [];
+    for (let cx = Math.floor(b.x / CELL); cx <= Math.floor((b.x + b.w) / CELL); cx++)
+      for (let cy = Math.floor(b.y / CELL); cy <= Math.floor((b.y + b.h) / CELL); cy++)
+        out.push(`${cx},${cy}`);
+    return out;
+  };
+  const clashes = (b: Box) =>
+    cells(b).some((key) =>
+      (grid.get(key) ?? []).some(
+        (o) => b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h
+      )
+    );
+  const placed: PlacedLabel[] = [];
+  for (const c of candidates) {
+    for (const dy of c.strong ? STRONG_OFFSETS : [0]) {
+      const box = {
+        x: c.x - PAD,
+        y: c.y + dy - LABEL_HEIGHT / 2,
+        w: c.width + 2 * PAD,
+        h: LABEL_HEIGHT,
+      };
+      if (clashes(box)) continue;
+      for (const key of cells(box)) grid.set(key, [...(grid.get(key) ?? []), box]);
+      placed.push({ id: c.id, x: c.x, y: c.y + dy });
+      break;
+    }
+  }
+  return placed;
+}
+
+export function roomForNames(visibleSystems: number, view: Size): boolean {
+  return visibleSystems <= (view.width * view.height) / AREA_PER_NAME_PX;
+}
