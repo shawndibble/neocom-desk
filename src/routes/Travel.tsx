@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Spinner, Tabs, useTabsId } from '@/components/ui';
@@ -7,6 +8,13 @@ import { TRAVEL_TABS } from '@/app/pageTabs';
 import { isTabRouteDefaulted, tabPath } from '@/lib/pageTabs';
 import { PilotLookupPanel } from '@/features/travel/PilotLookupPanel';
 import { RouteSafetyTab } from '@/features/travel/RouteSafetyTab';
+import { guarded } from '@/app/routeChunks';
+
+const StarMapTab = lazy(() =>
+  guarded(() => import('@/features/travel/starMap/StarMapTab')).then((m) => ({
+    default: m.StarMapTab,
+  }))
+);
 
 export function Travel() {
   const { t } = useTranslation();
@@ -41,7 +49,15 @@ export function Travel() {
 
   return (
     <div className="mx-auto max-w-page space-y-4">
-      {tab === 'pilot' ? <PilotLookupPanel {...tabProps} /> : <RouteSafetyTab {...tabProps} />}
+      {tab === 'pilot' ? (
+        <PilotLookupPanel {...tabProps} />
+      ) : tab === 'map' ? (
+        <Suspense fallback={<Spinner block="page" label={t('common.loading')} />}>
+          <StarMapTab {...tabProps} />
+        </Suspense>
+      ) : (
+        <RouteSafetyTab {...tabProps} />
+      )}
     </div>
   );
 }

@@ -102,3 +102,17 @@ _Recorded 2026-12-01._
   and the label halo. It covers that one canvas (DESIGN.md §1 "Star Map
   canvas"); the panel, legend and toolbar stay flat. A map of 5,000 systems
   reads as noise without density shading at universe zoom.
+- **The layout is its own lazy file; regions.json stays as it is.** `market/starMap.json`
+  holds only `position2D` (scaled into a 10,000-unit square, y down), each system's
+  constellation, constellation names and every region name. Names, security, regions
+  and gates still come from `systems.json` and `jumps.json`. `regions.json` lists only
+  market regions and market code reads it, so it is not widened.
+- **Station services are a separate file, one bit mask per NPC station.**
+  `market/stationServices.json` lists station, system and a mask whose bit order the
+  file names (clone bay is the SDE's Cloning, not Jump Clone Facility). Find nearest
+  needs the system, not the 836 KB `stations.json`.
+- **Glow is a pre-rendered sprite, not `shadowBlur`.** Same look, and it keeps a frame
+  inside the budget at full density. Glow is skipped while heat clouds show.
+- **Phase 2 adds layers, overlays and panel sections as files** (`layers/*Layer.ts`,
+  `overlays/*Overlay.tsx`, `panel/*Section.tsx`), found by glob; no list to edit. See
+  `src/features/travel/starMap/README.md`.

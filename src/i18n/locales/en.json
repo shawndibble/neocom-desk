@@ -18022,6 +18022,26 @@
     },
     "title": "Travel",
     "routeTab": "Route Safety",
+    "mapTab": "Map",
+    "starMap": {
+      "applicationLabel": "Star Map. Arrow keys move, plus and minus zoom.",
+      "colorBy": "Color by",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fit": "Fit",
+      "fitHint": "Fit the trip, or centre on your Current System",
+      "loading": "Loading the Star Map",
+      "loadFailed": "The Star Map could not load.",
+      "layerLoading": "Loading. Systems show grey until it arrives.",
+      "layerFailed": "This layer could not load.",
+      "fromGameData": "From the game data",
+      "securityZeroAndBelow": "0.0 and below",
+      "legend": "Legend",
+      "layer": {
+        "plain": "No colour",
+        "security": "Security"
+      }
+    },
     "pilot": {
       "pickTitle": "Look up a pilot by name",
       "pickHint": "See a pilot's corporation, alliance, age, kills and losses from zKillboard. Paste a Local list or D-Scan to check a whole system.",

@@ -24,6 +24,7 @@ export const CONTACTS_TABS = definePageTabs('/contacts', [
 
 export const TRAVEL_TABS = definePageTabs('/travel', [
   { id: 'route', labelKey: 'travel.routeTab' },
+  { id: 'map', labelKey: 'travel.mapTab' },
   { id: 'pilot', labelKey: 'nav.pilotLookup' },
 ]);
 
