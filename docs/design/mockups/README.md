@@ -42,5 +42,6 @@ PNG exports of the chosen mockups for ready tickets. Delete a folder (and its ro
 | [vetting-zkill](vetting-zkill/README.md) | Request (no issue yet) | Not chosen yet: Kill history as a seventh Data we read source; three flags (Killed our members, Lost a ship to our members, Flew with the watchlist); empty and could-not-run states; consent row |
 | [phone-status-strip](phone-status-strip/README.md) | Issue #6560 | Chosen by the agent: re-login, role notice and sync error as rows of one shell strip; actions wrap under the words on a phone |
 | [plan-editor-phone](plan-editor-phone/README.md) | Issue #6562 | Chosen by Shawn's review: levels of one skill grouped under its name on a phone (grip, time and ⋮ per level, drag-only reorder); Import/Export in the header ⋮ below 40rem |
+| [star-map](star-map/README.md) | Grilling session (no issue yet) | Not chosen yet: Travel › Map, a canvas Star Map of the real SDE 2D layout over the Route Safety trip; Color by layers, system panel (SlideOver, phone drawer), Gate kills, Find nearest, Jump Drive Range; build slices listed |
 
 First draft mockup; sample data. The ticket's Agent Brief text wins over the picture where they differ.
