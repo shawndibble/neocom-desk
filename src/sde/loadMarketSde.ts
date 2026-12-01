@@ -10,6 +10,8 @@ import type {
   AttributeDictionary,
   VariationData,
   LpCorporationEntry,
+  StarMapData,
+  StationServicesData,
 } from './marketTypes';
 import { sdeDataUrl } from './sdeDataUrl';
 import { fetchJsonWithIdleTimeout } from '@/lib/idleTimeout';
@@ -44,3 +46,5 @@ export const loadGlobalMarkets = cached<GlobalMarketEntry[]>('globalMarkets.json
 export const loadAttributeDictionary = cached<AttributeDictionary>('attributes.json');
 export const loadVariations = cached<VariationData>('variations.json');
 export const loadLpCorporations = cached<LpCorporationEntry[]>('lpCorporations.json');
+export const loadStarMap = cached<StarMapData>('starMap.json');
+export const loadStationServices = cached<StationServicesData>('stationServices.json');

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  STAR_MAP_SIZE,
   bakeGatePositions,
+  bakeStarMap,
+  bakeStationServices,
   gatePositionProblems,
   mapJumpPairs,
   mapRegions,
@@ -23,6 +26,20 @@ describe('CCP map tables', () => {
     expect(out.map((s) => s.id)).toEqual([1, 2]);
     expect(out[0]).toMatchObject({ name: 'A', security: 0, x: 0 });
     expect(out[1]).toMatchObject({ security: 0.5, regionId: 9, z: 3 });
+  });
+
+  it("keeps each system's constellation and its 2D map position", () => {
+    const [sys] = mapSystems([
+      {
+        _key: 1,
+        name: { en: 'A' },
+        regionID: 9,
+        constellationID: 7,
+        position2D: { x: 4, y: 5 },
+      },
+    ]);
+    expect(sys).toMatchObject({ constellationId: 7, position2D: { x: 4, y: 5 } });
+    expect(mapSystems([{ _key: 2, name: { en: 'B' }, regionID: 9 }])[0].position2D).toBeNull();
   });
 
   it('reads regions ordered by id', () => {
@@ -73,6 +90,71 @@ describe('CCP map tables', () => {
       const problems = gatePositionProblems({ 1: [2, 0, 0, 0] }, jumps, 9);
       expect(problems).toContain('Jita has no gate positions');
       expect(problems).toContain('1 jump graph edges have no gate position');
+    });
+  });
+
+  describe('bakeStarMap', () => {
+    const sys = (id, x, y, constellationId, regionId = 10) => ({
+      id,
+      constellationId,
+      regionId,
+      position2D: x === null ? null : { x, y },
+    });
+    const out = bakeStarMap(
+      [sys(3, 0, 0, 21), sys(1, 2e16, -1e16, 20), sys(2, null, null, 99, 11000001)],
+      [
+        { _key: 20, name: { en: 'Kimotoro' } },
+        { _key: 21, name: { en: 'Okomon' } },
+        { _key: 99, name: { en: 'A-C00001' } },
+      ],
+      [
+        { id: 10, name: 'The Forge' },
+        { id: 11000001, name: 'A-R00001' },
+      ]
+    );
+
+    it('normalises position2D into one square world, y pointing down, ordered by id', () => {
+      expect(out.size).toBe(STAR_MAP_SIZE);
+      expect(out.systems).toEqual([1, STAR_MAP_SIZE, STAR_MAP_SIZE / 2, 20, 3, 0, 0, 21]);
+    });
+
+    it('names only the constellations it draws, and every region', () => {
+      expect(out.constellations).toEqual({ 20: 'Kimotoro', 21: 'Okomon' });
+      expect(out.regions).toEqual({ 10: 'The Forge', 11000001: 'A-R00001' });
+    });
+  });
+
+  describe('bakeStationServices', () => {
+    const services = [
+      [5, 'Reprocessing Plant'],
+      [10, 'Cloning'],
+      [13, 'Repair Facilities'],
+      [17, 'Fitting'],
+      [21, 'Insurance'],
+      [24, 'Jump Clone Facility'],
+    ].map(([key, en]) => ({ _key: key, serviceName: { en } }));
+    const operations = [
+      { _key: 1, services: [10, 17, 24] },
+      { _key: 2, services: [5, 13, 21] },
+      { _key: 3, services: [24] },
+    ];
+    const stations = [
+      { _key: 60000007, solarSystemID: 30000142, operationID: 2 },
+      { _key: 60000004, solarSystemID: 30000001, operationID: 1 },
+      { _key: 60000010, solarSystemID: 30000002, operationID: 3 },
+    ];
+
+    it('flattens station, system and a service bit mask, naming the bit order', () => {
+      expect(bakeStationServices(stations, operations, services)).toEqual({
+        services: ['clone', 'repair', 'fitting', 'reprocessing', 'insurance'],
+        stations: [60000004, 30000001, 0b00101, 60000007, 30000142, 0b11010],
+      });
+    });
+
+    it('throws when the SDE renames a service it needs', () => {
+      expect(() => bakeStationServices(stations, operations, services.slice(1))).toThrow(
+        /Reprocessing Plant/
+      );
     });
   });
 });

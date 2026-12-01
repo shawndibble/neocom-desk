@@ -6,6 +6,8 @@ import { download, parseCsv } from './lib/bakeCsv.mjs';
 import {
   MAP_FILES,
   bakeGatePositions,
+  bakeStarMap,
+  bakeStationServices,
   mapJumpPairs,
   mapRegions,
   mapSystems,
@@ -73,6 +75,29 @@ async function main() {
     regions: mapRegions(parseJsonl(ccpStaticData['mapRegions.jsonl'])),
   };
   const gatePositions = bakeGatePositions(stargates);
+  const starMap = bakeStarMap(
+    map.systems,
+    parseJsonl(ccpStaticData['mapConstellations.jsonl']),
+    map.regions
+  );
+  const stationServices = bakeStationServices(
+    parseJsonl(ccpStaticData['npcStations.jsonl']),
+    parseJsonl(ccpStaticData['stationOperations.jsonl']),
+    parseJsonl(ccpStaticData['stationServices.jsonl'])
+  );
+  {
+    const JITA = 30000142;
+    const JITA_4_4 = 60003760;
+    const drawn = starMap.systems.length / 4;
+    const jitaDrawn = starMap.systems.some((v, i) => i % 4 === 0 && v === JITA);
+    const at = stationServices.stations.indexOf(JITA_4_4);
+    const jitaClone = at % 3 === 0 && (stationServices.stations[at + 2] & 1) === 1;
+    if (drawn < 5_000 || !jitaDrawn || !jitaClone) {
+      throw new Error(
+        `starMap.json / stationServices.json look wrong: ${drawn} systems drawn, Jita drawn ${jitaDrawn}, Jita 4-4 clone bay ${jitaClone}`
+      );
+    }
+  }
   const planets = parseJsonl(ccpStaticData['mapPlanets.jsonl']);
   const {
     groups,
@@ -270,6 +295,8 @@ async function main() {
     shipMass,
     shipFlight,
     gatePositions,
+    starMap,
+    stationServices,
     characterTitles,
     agents,
     npcCorporationData,
