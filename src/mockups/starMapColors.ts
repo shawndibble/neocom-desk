@@ -1,4 +1,4 @@
-import { ALLIANCES, SYSTEMS, sovOf } from './starMapFixtures';
+import { ALLIANCES, REGION_NAMES, SYSTEMS, sovOf } from './starMapFixtures';
 
 const SOV_COLORS = [
   '#4e9cf5',
@@ -125,3 +125,20 @@ export function bucketOf(value: number, buckets: Bucket[]): { bucket: Bucket; st
   const step = buckets.findLastIndex((b) => value >= b.from);
   return { bucket: buckets[step], step };
 }
+
+const REGION_TONES = ['#8ea0b8', '#a3b3c7', '#7d8ea6'];
+
+export const REGION_SOV_TINT = new Map(
+  Object.keys(REGION_NAMES).map((id, i) => {
+    const counts = new Map<string, number>();
+    for (const s of SYSTEMS) {
+      const sov = String(s.regionId) === id ? sovOf(s) : null;
+      if (sov) counts.set(sov, (counts.get(sov) ?? 0) + 1);
+    }
+    const main = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+    return [
+      Number(id),
+      { neutral: REGION_TONES[i % REGION_TONES.length], sov: main ? allianceColor(main) : null },
+    ];
+  })
+);

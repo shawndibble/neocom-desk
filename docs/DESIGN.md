@@ -213,6 +213,30 @@ heat's pale yellow.
 Every one of these names its category in the legend and the system panel;
 colour is never the only signal (§7).
 
+### Star Map canvas
+
+Travel › Map draws New Eden on one `<canvas>` (Star Map; mockup
+`src/mockups/StarMapCanvas.tsx`). It is a documented exception to "No
+gradients, anywhere" and to "depth via layering, not shadows" (§6), for the
+same reason as the Ship Tree: a map of 5,000 systems has to show density, and
+flat dots at universe zoom read as noise. The exception covers that canvas and
+nothing else. There it allows:
+
+- **Heat clouds.** At far zoom the count layers (Jumps, NPC kills, ship and pod
+  kills) draw as soft splats in the count scale's colours, a radial-gradient
+  sprite per system baked once per layer to an offscreen canvas, cross-fading to
+  dots as you zoom in.
+- **Glow.** A `shadowBlur` halo in the dot's own colour, on the top two buckets
+  of a count layer only.
+- **Label halo.** A dark `strokeText` in the map background behind every label,
+  so names read over lines and dots.
+- **Region shapes.** A flat padded union of each region's systems at low alpha,
+  neutral grey, or tinted by the region's main sov holder under Sov holder.
+
+Everything around the canvas (toolbar, legend, panel, chips) is the app's own:
+flat fills, tokens, no gradients. Scope decision:
+`docs/context/decisions/20261201-150551-star-map-is-a-travel-tab-over-the.md`.
+
 ### Kind of space
 
 | Token            | Value     | Use       |
@@ -957,6 +981,8 @@ one badges each high-slot tile whose module takes that hardpoint. Scope decision
     in the bridge row's dashed `border-line-bright`.
   - The Ship Tree's corner brackets, grid and render mask (`shipTree.css`)
     are hard-stop drawings under its own exception — §1 "Ship Tree (ISIS)".
+  - The Star Map's canvas has its own exception — §1 "Star Map canvas". It
+    covers soft glows and heat clouds drawn on that one canvas, nothing else.
 - Layering: `bg` → `panel` → `panel-2`. Depth via background steps + hairlines,
   not shadows. Shadows only for popovers/menus (`shadow-lg shadow-black/50`), and
   the `Toast`, which floats over panels rather than beside its trigger and takes

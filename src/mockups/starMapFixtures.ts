@@ -387,6 +387,7 @@ export const regionNameOf = (s: MapSystem): string => REGION_NAMES[String(s.regi
 export const REGION_CENTRES = Object.keys(REGION_NAMES).map((id) => {
   const members = SYSTEMS.filter((s) => String(s.regionId) === id);
   return {
+    id: Number(id),
     name: REGION_NAMES[id],
     x: members.reduce((sum, s) => sum + s.x, 0) / members.length,
     y: members.reduce((sum, s) => sum + s.y, 0) / members.length,

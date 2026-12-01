@@ -81,6 +81,18 @@ Layer colours are under "Colours by layer" below.
   - Gate kills is a `warning` triangle.
   - There is no game-art exception, unlike the Ship Tree.
 
+### Map polish (DESIGN.md §1 "Star Map canvas")
+
+- **Gate links in three strengths:** inside a constellation faintest, between constellations stronger, between regions a muted blue. Long cross-region links draw at the back at low alpha, so the old spider web is gone.
+- **Region shapes:** a soft padded union of each region's systems. Zoomed out, the region name shows as a faint watermark. Under Sov holder each shape takes its main holder's hue (top ten, else gray), which turns the map into an influence map.
+- **Label halo:** every label has a dark stroke in the map background colour.
+- **Road-style route:** a dark casing under the accent line, direction chevrons every 70 px, and numbered stop discs with a dark edge. The casing keeps the route apart from the blue count step.
+- **Rings:** trade hubs always get a thin ring. Zoomed in (z ≥ 0.5), systems with NPC stations get one too. Plain systems stay small dots.
+- **Fly-to:** search, Find nearest, a map click and Fit fly the camera over 350 ms, eased in and out. The zoom never drops below the current one. Under `prefers-reduced-motion` it snaps.
+- **Glow:** only the top two buckets of a count layer glow (`shadowBlur` in the dot's colour).
+- **Heat cloud:** at far zoom (z ≤ 0.1) the count layers are soft clouds in the count scale's colours. They cross-fade to dots by z = 0.22. Each cloud is baked once per layer to a 1024 px offscreen canvas, so a frame only scales one image.
+- **Speed after the polish:** desktop Chromium, full density, 60 wheel steps per view. Each step waits two frames (2 rAF). Before the polish: median 16.7 ms, worst 23–31 ms. After: median 16.7 ms on every view. Worst: trip 25.8 ms, universe 29.0 ms and NPC-kills cloud 32.7 ms. The first story in a fresh browser had one cold step of 122–136 ms (JIT and fonts warming up); the same view run again had none. Not measured on a phone.
+
 ### Toolbar and map controls
 
 - **Toolbar:** the search, the labelled Color by select (a tier-1 scope control) and Find nearest.

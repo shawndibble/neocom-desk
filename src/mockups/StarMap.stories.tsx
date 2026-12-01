@@ -128,7 +128,7 @@ function StarMapMockup({
             colorBy={age === 'loading' ? null : colorBy}
             focus={focus}
             selectedId={selectedId}
-            onSelect={setSelectedId}
+            onSelect={(id) => (id === null ? setSelectedId(null) : pick(id))}
             trip={trip}
             jumpDrive={jumpDrive}
             drawerOpen={!isDesktop && selected !== null}

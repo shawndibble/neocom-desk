@@ -86,3 +86,19 @@ _Recorded 2026-12-01._
   faction, contested as a ring filled in quarters, never a fade. Incursions: one
   colour per system role (staging, vanguard, assault, headquarters), the rest
   faint grey.
+- **The map canvas is drawn like a map, not a chart.** Gate links in three
+  strengths: inside a constellation faintest, between constellations stronger,
+  between regions their own muted blue, with long cross-region links drawn at
+  the back at low alpha. Each region gets a soft flat shape (a padded union of
+  its systems) and, zoomed out, its name as a faint watermark; under Sov holder
+  the shape takes the region's main holder's hue, making an influence map.
+  Labels carry a dark halo. The route draws road-style (a dark casing under the
+  accent line, direction chevrons, numbered stop discs), which also keeps it
+  apart from the blue count step. Trade hubs, and close in systems with NPC
+  stations, get a thin ring. The camera flies to a searched, found or clicked
+  system over 350 ms (eased), and snaps under reduced motion.
+- **The Star Map canvas has a design exception to "No gradients, anywhere".**
+  Heat clouds at far zoom for the count layers, a glow on their top two buckets,
+  and the label halo. It covers that one canvas (DESIGN.md §1 "Star Map
+  canvas"); the panel, legend and toolbar stay flat. A map of 5,000 systems
+  reads as noise without density shading at universe zoom.
