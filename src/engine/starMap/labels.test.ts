@@ -28,6 +28,11 @@ describe('placeLabels', () => {
     expect(placed.map((p) => p.id)).toEqual([1]);
   });
 
+  it('skips a label that would sit under a blocked box', () => {
+    const blocked = [{ x: 100, y: -20, w: 50, h: 40 }];
+    expect(placeLabels([label(1, 80, 0), label(2, 0, 0)], blocked).map((p) => p.id)).toEqual([2]);
+  });
+
   it('collides a tall label by its own height', () => {
     const tall = { ...label(1, 0, 0, false, 80), height: 26 };
     expect(placeLabels([tall, label(2, 10, 18)]).map((p) => p.id)).toEqual([1]);

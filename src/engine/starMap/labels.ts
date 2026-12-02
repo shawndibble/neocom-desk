@@ -28,7 +28,10 @@ interface Box {
   h: number;
 }
 
-export function placeLabels(candidates: readonly LabelCandidate[]): PlacedLabel[] {
+export function placeLabels(
+  candidates: readonly LabelCandidate[],
+  blocked: readonly Box[] = []
+): PlacedLabel[] {
   const grid = new Map<string, Box[]>();
   const cells = (b: Box) => {
     const out: string[] = [];
@@ -43,13 +46,17 @@ export function placeLabels(candidates: readonly LabelCandidate[]): PlacedLabel[
         (o) => b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h
       )
     );
+  const add = (b: Box) => {
+    for (const key of cells(b)) grid.set(key, [...(grid.get(key) ?? []), b]);
+  };
+  blocked.forEach(add);
   const placed: PlacedLabel[] = [];
   for (const c of candidates) {
     for (const dy of c.strong ? STRONG_OFFSETS : [0]) {
       const h = c.height ?? LABEL_HEIGHT;
       const box = { x: c.x - PAD, y: c.y + dy - h / 2, w: c.width + 2 * PAD, h };
       if (clashes(box)) continue;
-      for (const key of cells(box)) grid.set(key, [...(grid.get(key) ?? []), box]);
+      add(box);
       placed.push({ id: c.id, x: c.x, y: c.y + dy });
       break;
     }

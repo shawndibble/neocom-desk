@@ -174,7 +174,7 @@ function textWidth(ctx: CanvasRenderingContext2D, font: string, text: string): n
   if (w === undefined) {
     ctx.font = font;
     w = ctx.measureText(text).width;
-    if (document.fonts?.status !== 'loading') widths.set(key, w);
+    widths.set(key, w);
   }
   return w;
 }
@@ -490,6 +490,7 @@ function drawDynamic(ctx: CanvasRenderingContext2D, st: FrameState, proj: Projec
 }
 
 const REGION_EDGE_PX = 4;
+const ZOOM_STACK = { w: 66, h: 136 };
 
 function regionCandidates(
   ctx: CanvasRenderingContext2D,
@@ -588,11 +589,16 @@ function drawLabels(
   };
   const regions = room ? [] : regionCandidates(ctx, st, regionFont, regionPx);
   const regionText = new Map(regions.map((r) => [r.id, r.text]));
-  const placed = placeLabels([
-    ...important.map(systemCandidate),
-    ...regions,
-    ...rest.map(systemCandidate),
-  ]);
+  const zoomStack = {
+    x: st.size.width - ZOOM_STACK.w,
+    y: st.size.height - ZOOM_STACK.h,
+    w: ZOOM_STACK.w,
+    h: ZOOM_STACK.h,
+  };
+  const placed = placeLabels(
+    [...important.map(systemCandidate), ...regions, ...rest.map(systemCandidate)],
+    [zoomStack]
+  );
   for (const p of placed) {
     const region = regionText.get(p.id);
     if (region !== undefined) {
