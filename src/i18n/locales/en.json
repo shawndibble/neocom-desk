@@ -15150,6 +15150,7 @@
       "versus": "vs {{name}}",
       "versusPct": "{{name}} (%)",
       "pricedAtColumn": "Priced at",
+      "soldPerDay": "Sold/day ({{region}})",
       "versusHint": "Best sell price of each variation minus {{name}}'s, at the same place.",
       "pricedAt": "Priced at {{scope}}",
       "thisItem": "This item",

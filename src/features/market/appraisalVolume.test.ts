@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next';
 import type { DemandAggregate } from '@/engine/market/haulingMarket';
 import type { AppraisalRow } from '@/engine/market/appraisal';
 import { soldPerDay, type HaulingDemand } from './haulingDemand';
-import { appraisalSoldPerDayColumn } from './appraisalVolume';
+import { soldPerDayColumn } from './appraisalVolume';
 
 const t = ((key: string, opts?: { region?: string }) =>
   opts?.region ? `${key}:${opts.region}` : key) as unknown as TFunction;
@@ -38,21 +38,23 @@ describe('soldPerDay', () => {
   });
 });
 
-describe('appraisalSoldPerDayColumn', () => {
-  const column = appraisalSoldPerDayColumn(t, demand, 'The Forge');
+describe('soldPerDayColumn', () => {
+  const column = soldPerDayColumn<AppraisalRow>(t, demand, 'The Forge');
 
   it('reads 1,240 / 0.3 / <0.1 / 0, and the unknown mark without the data', () => {
     expect(column.render(row(34))).toBe('1,240');
     expect(column.render(row(35))).toBe('0.3');
     expect(column.render(row(36))).toBe('<0.1');
     expect(column.render(row(99))).toBe('0');
-    expect(appraisalSoldPerDayColumn(t, null, 'The Forge').render(row(34))).toBe('—');
+    expect(soldPerDayColumn<AppraisalRow>(t, null, 'The Forge').render(row(34))).toBe('—');
   });
 
   it('names the hub region in the header tip and sorts by the rate', () => {
     expect(column.headerTooltip).toBe('market.appraisal.columnSoldPerDayHelp:The Forge');
     expect(column.sortValue?.(row(34))).toBe(1240);
     expect(column.sortValue?.(row(99))).toBe(0);
-    expect(appraisalSoldPerDayColumn(t, null, 'The Forge').sortValue?.(row(34))).toBeUndefined();
+    expect(
+      soldPerDayColumn<AppraisalRow>(t, null, 'The Forge').sortValue?.(row(34))
+    ).toBeUndefined();
   });
 });

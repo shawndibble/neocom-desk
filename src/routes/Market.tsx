@@ -432,6 +432,7 @@ export function Market() {
     anyRangeLabel,
     bookScope,
     priceScopeName,
+    soldPerDayHub,
     scopeNote,
   } = useMarketOrderBookView({
     t,
@@ -865,6 +866,7 @@ export function Market() {
                             selfName={selectedItem?.name ?? ''}
                             selfSummary={headerScopeSummary}
                             scopeName={priceScopeName}
+                            soldPerDayHub={soldPerDayHub}
                           />
                         ) : (
                           <EmptyState title={t('market.variations.none')} className="py-8" />
