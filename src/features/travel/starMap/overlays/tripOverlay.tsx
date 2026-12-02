@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { TRAVEL_TABS } from '@/app/pageTabs';
 import type { StarMapModel } from '@/engine/starMap/model';
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
+import { cx } from '@/lib/cx';
 import { formatNumber } from '@/lib/numberLocale';
 import { tabPath } from '@/lib/pageTabs';
 import type { RouteSafetyLeg } from '../../useRouteSafety';
@@ -109,21 +110,33 @@ export default function TripOverlay() {
 
   if (rangeOn || !plan || plan.discs.length < 2) return null;
   const names = plan.discs.map((d) => model.byId.get(d.systemId)!.name);
+  const full = names.join(' → ');
+  const short = names.length > 2 ? `${names[0]} → … → ${names.at(-1)}` : full;
   return (
-    <div className="absolute top-2 left-2 flex max-w-[calc(100%-7rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm md:max-w-[calc(100%-1rem)]">
-      <span className="font-semibold">{names.join(' → ')}</span>
+    <div className="absolute top-2 left-2 flex max-w-[calc(100%-7.5rem)] items-center gap-x-1.5 rounded-xs border border-line bg-panel/90 px-2 py-1.5 text-xs whitespace-nowrap sm:gap-x-2 sm:px-2.5 sm:text-sm md:max-w-[calc(100%-1rem)]">
+      <span className="min-w-0 truncate font-semibold">
+        <span className="sr-only">{full}</span>
+        <span aria-hidden className="sm:hidden">
+          {short}
+        </span>
+        <span aria-hidden className="hidden sm:inline">
+          {full}
+        </span>
+      </span>
       {jumps !== null && (
-        <span className="text-text-dim tabular-nums">
-          <span aria-hidden>· </span>
+        <span className="shrink-0 text-text-dim tabular-nums">
+          <span aria-hidden className="hidden sm:inline">
+            ·{' '}
+          </span>
           {t('travel.starMap.trip.jumps', { count: jumps, jumps: formatNumber(jumps) })}
         </span>
       )}
-      <span aria-hidden className="text-text-dim">
+      <span aria-hidden className="hidden text-text-dim sm:inline">
         ·
       </span>
       <Link
         to={`${tabPath(TRAVEL_TABS, 'route')}${location.search}`}
-        className={inlineLinkClassName}
+        className={cx('shrink-0', inlineLinkClassName)}
       >
         {t('travel.starMap.trip.editOnRoute')}
       </Link>
