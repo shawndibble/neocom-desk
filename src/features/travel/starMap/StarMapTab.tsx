@@ -28,6 +28,7 @@ import { PLAIN_LAYER } from './layers/plain';
 import { DEFAULT_LAYER_ID, LAYER_IDS, MAP_LAYERS, layerById } from './layers/registry';
 import type { LayerData } from './layers/types';
 import { MapLegend } from './MapLegend';
+import { FindNearest } from './nearest/FindNearest';
 import { SystemDrawer, SystemSlideOver } from './panel/SystemPanel';
 import { StarMap } from './StarMap';
 import { useStarMapModel } from './useStarMapModel';
@@ -64,21 +65,31 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
       {tabBar}
       <TabPanel tabsId={tabsId} tabId="map" className="space-y-2">
         <LayerFeed key={layer.id} layer={layer} onData={setFed} />
-        <label className="flex min-w-0 items-center gap-2 text-sm text-text-dim">
-          <span className="shrink-0">{t('travel.starMap.colorBy')}</span>
-          <Select value={layer.id} onValueChange={(id) => setParams({ colorBy: id })}>
-            <SelectTrigger aria-label={t('travel.starMap.colorBy')} className="w-36 sm:w-48">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {MAP_LAYERS.map((l) => (
-                <SelectItem key={l.id} value={l.id}>
-                  {t(l.labelKey)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex min-w-0 items-center gap-2 text-sm text-text-dim">
+            <span className="shrink-0">{t('travel.starMap.colorBy')}</span>
+            <Select value={layer.id} onValueChange={(id) => setParams({ colorBy: id })}>
+              <SelectTrigger aria-label={t('travel.starMap.colorBy')} className="w-36 sm:w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {MAP_LAYERS.map((l) => (
+                  <SelectItem key={l.id} value={l.id}>
+                    {t(l.labelKey)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+          {map && (
+            <FindNearest
+              model={map}
+              selectedId={selected?.id ?? null}
+              currentId={current.systemId}
+              onPick={select}
+            />
+          )}
+        </div>
         {model.status === 'failed' ? (
           <LoadFailedState title={t('travel.starMap.loadFailed')} onRetry={model.retry} />
         ) : !map ? (
