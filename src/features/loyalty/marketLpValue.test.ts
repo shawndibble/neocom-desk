@@ -6,7 +6,10 @@ import { loadHaulingDemand } from '@/features/market/haulingDemand';
 
 vi.mock('./store', () => ({ loadLoyaltyStoreOffers: vi.fn() }));
 vi.mock('@/features/industry/marketData', () => ({ loadMarketSnapshots: vi.fn() }));
-vi.mock('@/features/market/haulingDemand', () => ({ loadHaulingDemand: vi.fn(async () => null) }));
+vi.mock('@/features/market/haulingDemand', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  loadHaulingDemand: vi.fn(async () => null),
+}));
 vi.mock('@/features/industry/blueprintCatalog', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   loadBlueprintCatalog: async () => ({

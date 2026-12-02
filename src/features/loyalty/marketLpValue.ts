@@ -1,10 +1,9 @@
 import { marketLpValue } from '@/engine/loyalty/marketLpValue';
 import type { LoyaltyStoreOffer } from '@/esi/endpoints';
-import { HAULING_THRESHOLDS } from '@/engine/market/haulingMarket';
 import { loadBlueprintCatalog, type BlueprintCatalog } from '@/features/industry/blueprintCatalog';
 import { loadMarketSnapshots, type MarketSnapshot } from '@/features/industry/marketData';
 import type { TradeHub } from '@/market/hubs';
-import { loadHaulingDemand, type HaulingDemand } from '@/features/market/haulingDemand';
+import { loadHaulingDemand, soldPerDay, type HaulingDemand } from '@/features/market/haulingDemand';
 import { computeLoyaltyOfferRows, offerPriceTypeIds } from './offerRows';
 import { revenuePricing, type PriceBasis } from './priceBasis';
 import { loadLoyaltyStoreOffers } from './store';
@@ -41,9 +40,7 @@ function valueOf(
         iskPerLp: row.profit.iskPerLp,
         sellVolume: snapshot.hubSellVolumes[sold] ?? 0,
         quantity: product ? product.quantity : row.offer.quantity,
-        soldPerDay: demand
-          ? (demand.types.get(sold)?.volume ?? 0) / HAULING_THRESHOLDS.historyDays
-          : null,
+        soldPerDay: soldPerDay(demand, sold),
       };
     })
   );
