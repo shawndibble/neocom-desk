@@ -45,11 +45,9 @@ export function isColumnWithheld(
   );
 }
 
-export const NARROW_DROPPED_COLUMN: MarketOrderColumnId = 'repriced';
-
 export const DEFAULT_VISIBLE_MARKET_ORDER_COLUMNS: readonly MarketOrderColumnId[] =
   MARKET_ORDER_COLUMN_IDS.filter(
-    (id) => id !== 'minVolume' && id !== NARROW_DROPPED_COLUMN && !FEE_COLUMN_IDS.includes(id)
+    (id) => id !== 'minVolume' && id !== 'repriced' && !FEE_COLUMN_IDS.includes(id)
   );
 
 export const VISIBLE_MARKET_ORDER_COLUMNS_KEY = 'marketOrderVisibleColumns';

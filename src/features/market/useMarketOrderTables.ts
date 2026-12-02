@@ -21,7 +21,6 @@ import {
   orderBookFigureChars,
   orderBookWidthsRem,
   isColumnWithheld,
-  NARROW_DROPPED_COLUMN,
   useVisibleMarketOrderColumns,
   type MarketOrderColumnId,
 } from '@/features/market/marketOrderColumns';
@@ -129,17 +128,17 @@ export function useMarketOrderTables({
   );
   const figureChars = orderBookFigureChars([...shownSell, ...sortedBuy], bookBestSell, myOrderIds);
   const orderBookWidths = orderBookWidthsRem(
-    unwithheldPicked.filter((id) => id !== NARROW_DROPPED_COLUMN),
+    unwithheldPicked.filter((id) => id !== 'repriced'),
     figureChars
   );
-  const withDroppedRem = orderBookWidthsRem(unwithheldPicked, figureChars).roomy;
+  const roomyWithRepricedRem = orderBookWidthsRem(unwithheldPicked, figureChars).roomy;
   const [
     orderBookRef,
-    [orderLocationSqueezed = false, orderBookNarrow = false, droppedNarrow = false],
+    [orderLocationSqueezed = false, orderBookNarrow = false, tooNarrowForRepriced = false],
   ] = useElementNarrowerThan<HTMLDivElement>([
     orderBookWidths.roomy,
     orderBookWidths.cards,
-    withDroppedRem,
+    roomyWithRepricedRem,
   ]);
   const orderCards = isPhone || orderBookNarrow;
 
@@ -154,14 +153,19 @@ export function useMarketOrderTables({
     locationSqueezed: orderLocationSqueezed,
     hideLocation: singleStationBook,
     feeContext,
-    dropRepriced: orderCards || droppedNarrow,
+    dropRepriced: orderCards || tooNarrowForRepriced,
   });
+  const pickableColumns = useCallback(
+    (ids: readonly MarketOrderColumnId[]) =>
+      notWithheld(ids).filter((id) => !(orderCards && id === 'repriced')),
+    [notWithheld, orderCards]
+  );
 
   return {
     ...columns,
     sellExport,
     buyExport,
-    pickableColumns: notWithheld,
+    pickableColumns,
     orderBookRef,
     orderCards,
   };

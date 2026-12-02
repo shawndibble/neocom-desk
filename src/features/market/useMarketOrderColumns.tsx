@@ -8,7 +8,6 @@ import {
   useVisibleMarketOrderColumns,
   ORDER_BOOK_LOCATION_CLASS,
   isColumnWithheld,
-  NARROW_DROPPED_COLUMN,
   type MarketOrderColumnId,
 } from '@/features/market/marketOrderColumns';
 import { formatVolume } from '@/features/market/format';
@@ -90,6 +89,8 @@ export function useMarketOrderColumns({
     () => pickedOrderColumns.filter((id) => !isColumnWithheld(id, { hideLocation, feeContext })),
     [hideLocation, feeContext, pickedOrderColumns]
   );
+  const repricedShown = visibleOrderColumns.includes('repriced') && !dropRepriced;
+  const clock = repricedShown ? now : 0;
   const setVisibleOrderColumns = useVisibleMarketOrderColumns((state) => state.setValue);
   useHydratedStore(useVisibleMarketOrderColumns);
   function toggleOrderColumn(id: MarketOrderColumnId) {
@@ -226,8 +227,8 @@ export function useMarketOrderColumns({
         align: 'right',
         className: 'tabular-nums whitespace-nowrap text-text-dim',
         sortFirst: 'asc',
-        render: (o) => formatAge(Math.max(0, now - Date.parse(o.issued)), t),
-        sortValue: (o) => now - Date.parse(o.issued),
+        render: (o) => formatAge(Math.max(0, clock - Date.parse(o.issued)), t),
+        sortValue: (o) => clock - Date.parse(o.issued),
       },
       range: {
         id: 'range',
@@ -261,17 +262,14 @@ export function useMarketOrderColumns({
       visibleOrderColumns,
       feeContext,
       timeZone,
-      now,
+      clock,
     ]
   );
 
   const withFeeTooltips = useCallback(
     (ids: readonly MarketOrderColumnId[], side: 'sell' | 'buy') =>
       ids
-        .filter(
-          (id) =>
-            visibleOrderColumns.includes(id) && !(dropRepriced && id === NARROW_DROPPED_COLUMN)
-        )
+        .filter((id) => visibleOrderColumns.includes(id) && (id !== 'repriced' || repricedShown))
         .map((id) =>
           id === 'fees' || id === 'finalPrice'
             ? {
@@ -280,7 +278,7 @@ export function useMarketOrderColumns({
               }
             : orderColumnsById[id]
         ),
-    [visibleOrderColumns, orderColumnsById, t, dropRepriced]
+    [visibleOrderColumns, orderColumnsById, t, repricedShown]
   );
   const baseColumns = useMemo<DataTableColumn<RegionOrder>[]>(
     () => withFeeTooltips(SELL_ORDER_COLUMN_IDS, 'sell'),
@@ -294,7 +292,7 @@ export function useMarketOrderColumns({
     () =>
       SELL_ORDER_COLUMN_IDS.filter(
         (id) =>
-          id !== NARROW_DROPPED_COLUMN &&
+          id !== 'repriced' &&
           !visibleOrderColumns.includes(id) &&
           !isColumnWithheld(id, { hideLocation, feeContext })
       ),
@@ -304,7 +302,7 @@ export function useMarketOrderColumns({
     () =>
       BUY_ORDER_COLUMN_IDS.filter(
         (id) =>
-          id !== NARROW_DROPPED_COLUMN &&
+          id !== 'repriced' &&
           !visibleOrderColumns.includes(id) &&
           !isColumnWithheld(id, { hideLocation, feeContext })
       ),
