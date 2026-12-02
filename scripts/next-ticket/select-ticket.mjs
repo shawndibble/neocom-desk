@@ -79,13 +79,15 @@ function selectUnderLock() {
   const issues = ghJson([
     'issue',
     'list',
-    '--label',
-    'ready-for-agent',
     '--state',
     'open',
+    '--limit',
+    '1000',
     '--json',
     'number,title,body,assignees,labels,author',
-  ]).sort((a, b) => a.number - b.number);
+  ])
+    .filter((issue) => issue.labels.some((l) => l.name === 'ready-for-agent'))
+    .sort((a, b) => a.number - b.number);
 
   const isOwnTicket = (issue) => issue.author?.login === currentUser;
 
