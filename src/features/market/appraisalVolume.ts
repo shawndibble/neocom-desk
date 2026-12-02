@@ -8,7 +8,7 @@ import { soldPerDay, type HaulingDemand } from './haulingDemand';
 
 const LEAST_SHOWN_RATE = 0.05;
 
-function soldPerDayText(rate: number | null): string {
+export function soldPerDayText(rate: number | null): string {
   if (rate === null) return '—';
   if (rate === 0) return '0';
   return rate < LEAST_SHOWN_RATE ? '<0.1' : formatSellsPerDay(rate);
