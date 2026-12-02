@@ -242,30 +242,28 @@ export function StarMap({
     [reduceMotion, schedule, size]
   );
 
-  const flyToSystem = useCallback(
-    (id: number) => {
-      const target = aim({ kind: 'system', id, minZ: cam.current?.z ?? 0 });
+  const fly = useCallback(
+    (intent: CameraIntent, covered = true): boolean => {
+      const target = aim(intent, covered);
       if (target) flyTo(target);
+      return target !== null;
     },
     [aim, flyTo]
   );
-
-  const onFocus = useEffectEvent((id: number) => flyToSystem(id));
+  const onFocus = useEffectEvent((id: number) =>
+    fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 })
+  );
   useEffect(() => {
     if (selectedId !== null) onFocus(selectedId);
   }, [selectedId, cover]);
 
   const onHome = useEffectEvent(() => {
-    const target = !userMoved.current && selectedId === null ? aim(homeIntent) : null;
-    if (target) flyTo(target);
+    if (!userMoved.current && selectedId === null) fly(homeIntent);
   });
   useEffect(() => onHome(), [fitIds, homeId]);
 
   const onFitRequest = useEffectEvent((ids: readonly number[]) => {
-    const target = aim({ kind: 'fit', ids }, false);
-    if (!target) return;
-    userMoved.current = true;
-    flyTo(target);
+    if (fly({ kind: 'fit', ids }, false)) userMoved.current = true;
   });
   useEffect(() => {
     if (fitRequest) onFitRequest(fitRequest.ids);
@@ -289,8 +287,16 @@ export function StarMap({
   }, []);
 
   const api = useMemo<StarMapApi>(
-    () => ({ model, selectedId, trip, overlays, select: onSelect, flyTo: flyToSystem, register }),
-    [model, selectedId, trip, overlays, onSelect, flyToSystem, register]
+    () => ({
+      model,
+      selectedId,
+      trip,
+      overlays,
+      select: onSelect,
+      flyTo: (id) => fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 }),
+      register,
+    }),
+    [model, selectedId, trip, overlays, onSelect, fly, register]
   );
 
   const pointAt = (clientX: number, clientY: number) => {
@@ -406,13 +412,7 @@ export function StarMap({
             onClick={() => zoomAt(1 / BUTTON_ZOOM, size.width / 2, size.height / 2)}
           />
           <Tooltip content={t('travel.starMap.fitHint')}>
-            <Button
-              size="sm"
-              onClick={() => {
-                const target = aim(homeIntent);
-                if (target) flyTo(target);
-              }}
-            >
+            <Button size="sm" onClick={() => fly(homeIntent)}>
               {t('travel.starMap.fit')}
             </Button>
           </Tooltip>
