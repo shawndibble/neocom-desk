@@ -6,7 +6,7 @@ Issues and specs for this repo live as GitHub issues in `shawndibble/neocom-desk
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
 - **Read an issue**: `gh issue view <number> --comments`, plus labels.
-- **List issues**: `gh issue list --state open --json number,title,body,labels,assignees,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], assignees: [.assignees[].login], comments: [.comments[].body]}]'` with `--label` / `--state` filters.
+- **List issues**: `gh issue list --state open --json number,title,body,labels,assignees,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], assignees: [.assignees[].login], comments: [.comments[].body]}]'` with `--label` / `--state` filters. `--label` runs a GitHub search, whose index can lag a label change by an hour; to see labels as they are now, drop `--label` and filter `labels` in the `--jq`.
 - **Comment**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Claim / release**: `gh issue edit <number> --add-assignee @me` / `--remove-assignee @me`
