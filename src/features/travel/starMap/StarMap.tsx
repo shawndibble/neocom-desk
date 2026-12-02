@@ -148,14 +148,16 @@ export function StarMap({
   );
 
   const fitCamera = useCallback(
-    (ids: readonly number[]): Camera | null => {
+    (ids: readonly number[], covers = true): Camera | null => {
       const pts = ids.flatMap((id) => model.byId.get(id) ?? []);
       if (pts.length < 2) return null;
-      const inset = {
-        ...FIT_INSET,
-        bottom: FIT_INSET.bottom + covered,
-        right: FIT_INSET.right + coverRight(),
-      };
+      const inset = covers
+        ? {
+            ...FIT_INSET,
+            bottom: FIT_INSET.bottom + covered,
+            right: FIT_INSET.right + coverRight(),
+          }
+        : FIT_INSET;
       return boundsCamera(pts, size, inset, bounds.max);
     },
     [model, size, covered, coverRight, bounds.max]
@@ -286,7 +288,7 @@ export function StarMap({
   useEffect(() => onFit(fitIds), [fitIds, homeId]);
 
   const onFitRequest = useEffectEvent((ids: readonly number[]) => {
-    const target = size.width ? fitCamera(ids) : null;
+    const target = size.width ? fitCamera(ids, false) : null;
     if (!target) return;
     userMoved.current = true;
     flyTo(target);
