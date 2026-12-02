@@ -5,6 +5,8 @@ import { useMapOverlay } from '../starMapContext';
 import { circlesPath, DANGER_COLOR } from '../canvasKit';
 import type { OverlayFrame } from './types';
 
+export const order = 60;
+
 const RING = 7;
 const SLASH = 5;
 
@@ -16,7 +18,7 @@ export default function AvoidedOverlay() {
       enabled && avoided.length > 0
         ? {
             id: 'avoided',
-            order: 60,
+            order,
             draw: ({ ctx, toScreen }) => {
               ctx.strokeStyle = DANGER_COLOR;
               ctx.lineWidth = 2;

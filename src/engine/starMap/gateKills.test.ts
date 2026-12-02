@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE_MS } from '@/lib/age';
-import { gateExits, gateKills, type Stargate } from './gateKills';
+import { gateExits, gateKillInputs, gateKills, type Stargate } from './gateKills';
 
 const NOW = Date.parse('2026-12-01T12:00:00Z');
 const ARNSTUR: Stargate = {
@@ -81,5 +81,52 @@ describe('gateExits', () => {
         [6, new Set([1])],
       ])
     );
+  });
+});
+
+describe('gateKillInputs', () => {
+  const gate = (systemId: number, to: number) => ({
+    system_id: systemId,
+    name: `Stargate (${to})`,
+    destination: { system_id: to },
+    position: ARNSTUR.position,
+  });
+  const kill = (locationId: number | null) => ({ locationId });
+  const names = new Map([[30002064, 'Arnstur']]);
+
+  it("pairs each system's kills with the gates they sat at, named by the map or the gate", () => {
+    const out = gateKillInputs(
+      new Map([[1, [kill(50), kill(50), kill(51), kill(null), kill(60)]]]),
+      new Map([
+        [50, gate(1, 30002064)],
+        [51, gate(1, 30002999)],
+        [52, gate(2, 30002064)],
+      ]),
+      (id) => names.get(id)
+    );
+    expect(out.get(1)?.kills).toHaveLength(5);
+    expect(out.get(1)?.gates.map((g) => g.destinationName)).toEqual([
+      'Arnstur',
+      'Stargate (30002999)',
+    ]);
+  });
+
+  it("skips a gate in another system and is unknown when kills or a needed gate didn't load", () => {
+    const gates = new Map([
+      [50, gate(2, 30002064)],
+      [51, null],
+    ]);
+    const out = gateKillInputs(
+      new Map([
+        [1, [kill(50)]],
+        [2, null],
+        [3, [kill(51)]],
+      ]),
+      gates,
+      () => undefined
+    );
+    expect(out.get(1)?.gates).toEqual([]);
+    expect(out.get(2)).toBeNull();
+    expect(out.get(3)).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StationServicesData } from '@/sde/marketTypes';
-import { NEAREST_LIMIT, rankNearest, stationsWithService } from './nearest';
+import { decodeStations, NEAREST_LIMIT, rankNearest, stationsWithService } from './nearest';
 
 const jumps = new Map([
   [1, 0],
@@ -92,5 +92,14 @@ describe('stationsWithService', () => {
     expect(stationsWithService({ services: ['clone'], stations: [1, 2, 1] }, 'insurance')).toEqual(
       []
     );
+  });
+});
+
+describe('decodeStations', () => {
+  it('reads the packed station, system, service-mask triples', () => {
+    expect(decodeStations({ services: ['clone'], stations: [1, 2, 1, 3, 4, 0] })).toEqual([
+      { stationId: 1, systemId: 2, mask: 1 },
+      { stationId: 3, systemId: 4, mask: 0 },
+    ]);
   });
 });

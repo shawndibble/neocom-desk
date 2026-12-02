@@ -47,7 +47,7 @@ and the sample count layer in `StarMap.stories.tsx`.
 
 ### Overlays: `overlays/*Overlay.tsx`
 
-Default-export a component (rendered inside the map, no props). It reads
+Default-export a component (rendered inside the map, no props) and export `const order = <n>` (render order, and the frame's draw order). It reads
 `useStarMap()` (`starMapContext.ts`: `model`, `selectedId`, `trip`, `overlays`, `select`, `flyTo`)
 and any app hook, then registers a memoised frame with `useMapOverlay(frame)`.
 `OverlayFrame` (`overlays/types.ts`):
@@ -69,7 +69,6 @@ and any app hook, then registers a memoised frame with `useMapOverlay(frame)`.
   names (`labelOrder` in `src/engine/starMap/labels.ts`); never bold, never forced when
   zoomed out. Jump Drive Range puts its lit systems here.
 - `fitIds?`: the map opens fitted to these, and Fit returns to them (the trip).
-- `hitTargets?(view)`: `{ x, y, radius, onHit }`, checked before systems on a tap.
 - `legend?`: entries for the legend's lower row.
 
 Route primitives (`overlays/routeDrawing.ts`): `drawRoute(ctx, pts)` (casing, line,

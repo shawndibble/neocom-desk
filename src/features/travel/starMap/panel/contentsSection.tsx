@@ -5,6 +5,7 @@ import { stationsWithService } from '@/engine/starMap/nearest';
 import { STALE_AFTER } from '@/esi/cache';
 import { EVE_SCOUT_CACHE_MS, loadTheraConnections } from '@/lib/eveScout';
 import { MINUTE_MS } from '@/lib/age';
+import { memoizeAsync } from '@/lib/memoizeAsync';
 import { useTicker } from '@/lib/ticker';
 import { useAsyncLoad, useWindowedLoad } from '@/lib/useAsyncLoad';
 import { TRADE_HUBS } from '@/market/hubs';
@@ -22,11 +23,9 @@ interface Station {
   services: StationServiceKey[];
 }
 
-let stationsPromise: Promise<ReadonlyMap<number, Station[]>> | null = null;
-
-function loadSystemStations(): Promise<ReadonlyMap<number, Station[]>> {
-  stationsPromise ??= Promise.all([loadStationServices(), loadNpcStations()])
-    .then(([data, npc]) => {
+const loadSystemStations = memoizeAsync(() =>
+  Promise.all([loadStationServices(), loadNpcStations()]).then(
+    ([data, npc]): ReadonlyMap<number, Station[]> => {
       const services = new Map<number, StationServiceKey[]>();
       for (const service of STATION_SERVICES)
         for (const { stationId } of stationsWithService(data, service))
@@ -38,13 +37,9 @@ function loadSystemStations(): Promise<ReadonlyMap<number, Station[]>> {
           { id: s.id, name: s.name, services: services.get(s.id) ?? [] },
         ]);
       return bySystem;
-    })
-    .catch((err: unknown) => {
-      stationsPromise = null;
-      throw err;
-    });
-  return stationsPromise;
-}
+    }
+  )
+);
 
 export default function ContentsSection({ system }: PanelSectionProps) {
   const { t } = useTranslation();

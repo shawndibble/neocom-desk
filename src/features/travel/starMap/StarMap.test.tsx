@@ -11,10 +11,7 @@ import { renderFrame, type FrameState } from './starMapRender';
 const overlays = vi.hoisted(() => ({ list: [] as (() => null)[] }));
 
 vi.mock('./mapBake', () => ({ prepareLayer: () => ({}) }));
-vi.mock('./starMapRender', () => ({
-  mapView: () => ({}),
-  renderFrame: vi.fn(() => 'pan'),
-}));
+vi.mock('./starMapRender', () => ({ renderFrame: vi.fn(() => 'pan') }));
 vi.mock('@/lib/useMediaQuery', async (original) => ({
   ...(await original<typeof import('@/lib/useMediaQuery')>()),
   usePrefersReducedMotion: () => true,

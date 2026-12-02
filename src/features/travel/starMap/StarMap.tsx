@@ -33,10 +33,11 @@ import { useObservedMeasure } from '@/lib/useObservedMeasure';
 import { TRADE_HUBS } from '@/market/hubs';
 import type { LayerData, MapLayer } from './layers/types';
 import { MAP_OVERLAYS } from './overlays/registry';
+import { SIDE_PANEL_REM } from './panel/sidePanelWidth';
 import type { OverlayFrame } from './overlays/types';
 import { StarMapContext, type MapTrip, type StarMapApi } from './starMapContext';
 import { prepareLayer } from './mapBake';
-import { mapView, renderFrame, type FrameState, type StaticCache } from './starMapRender';
+import { renderFrame, type FrameState, type StaticCache } from './starMapRender';
 
 const FLY_MS = 350;
 const SETTLE_MS = 150;
@@ -65,8 +66,6 @@ export interface StarMapProps {
 }
 
 const LIMIT_EPSILON = 1.001;
-
-const SIDE_PANEL_REM = 25;
 
 function sidePanelCover(root: HTMLElement | null): number {
   if (!root) return 0;
@@ -299,19 +298,6 @@ export function StarMap({
     return [clientX - rect.left, clientY - rect.top] as const;
   };
 
-  const hitAt = (px: number, py: number): (() => void) | null => {
-    const c = cam.current;
-    const st = latest.current;
-    if (!c || !st) return null;
-    const view = mapView(canvasRef.current!.getContext('2d')!, { ...st, camera: c, hoverId: null });
-    for (const o of [...overlays].reverse()) {
-      const target = o.hitTargets?.(view).find((h) => Math.hypot(h.x - px, h.y - py) <= h.radius);
-      if (target) return target.onHit;
-    }
-    const id = nearestSystem(model.systems, c, px, py);
-    return () => onSelect(id);
-  };
-
   useGesture(
     {
       onDrag: ({ tap, pinching, cancel, delta: [dx, dy], event }) => {
@@ -320,7 +306,7 @@ export function StarMap({
         if (!c) return;
         if (tap) {
           const e = event as PointerEvent;
-          hitAt(...pointAt(e.clientX, e.clientY))?.();
+          onSelect(nearestSystem(model.systems, c, ...pointAt(e.clientX, e.clientY)));
           return;
         }
         move({ ...c, x: c.x + dx, y: c.y + dy });

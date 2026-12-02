@@ -12,6 +12,8 @@ import { useMapOverlay, useStarMap } from '../starMapContext';
 import type { MapView, OverlayFrame } from './types';
 import { ROUTE_COLOR } from './routeDrawing';
 
+export const order = 30;
+
 const LIT_RADIUS = 6;
 const ORIGIN_RADIUS = 9;
 const CULL_PX = 20;
@@ -56,7 +58,7 @@ export default function JumpDriveRangeOverlay() {
     if (!origin || !reach) return null;
     return {
       id: 'jumpDriveRange',
-      order: 30,
+      order,
       labelIds: [origin.id],
       focusIds: new Set([origin.id, ...reach]),
       zoomLabelIds: reach,

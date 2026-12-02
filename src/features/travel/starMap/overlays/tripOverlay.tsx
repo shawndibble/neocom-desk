@@ -28,6 +28,8 @@ import {
 } from './tripSegments';
 import type { OverlayFrame } from './types';
 
+export const order = 50;
+
 const DASH: Record<SegmentKind, readonly number[]> = {
   gate: [],
   hole: [6, 5],
@@ -76,16 +78,15 @@ export default function TripOverlay() {
   );
 
   const frame = useMemo<OverlayFrame | null>(() => {
-    const shown = plan;
-    if (!shown) return null;
+    if (!plan) return null;
     return {
       id: 'trip',
-      order: 50,
-      labelIds: shown.discs.map((d) => d.systemId),
+      order,
+      labelIds: plan.discs.map((d) => d.systemId),
       labelGap: STOP_LABEL_GAP,
-      fitIds: shown.fitIds,
+      fitIds: plan.fitIds,
       drawUnder: ({ ctx, toScreen }) => {
-        const lines = shown.segments.map((s) => ({
+        const lines = plan.segments.map((s) => ({
           kind: s.kind,
           pts: s.ids.flatMap((id) => {
             const p = toScreen(id);
@@ -98,7 +99,7 @@ export default function TripOverlay() {
         for (const { pts } of lines) drawChevrons(ctx, pts);
       },
       draw: ({ ctx, toScreen }) => {
-        for (const d of shown.discs) {
+        for (const d of plan.discs) {
           const p = toScreen(d.systemId);
           if (p) drawStopDisc(ctx, p.x, p.y, d.label);
         }

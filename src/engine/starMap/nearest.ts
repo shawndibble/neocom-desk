@@ -37,16 +37,30 @@ export function rankNearest(
   return [...best.values()].sort(byRank).slice(0, limit);
 }
 
+export interface StationRow {
+  stationId: number;
+  systemId: number;
+  mask: number;
+}
+
+export function decodeStations(data: StationServicesData): StationRow[] {
+  const rows: StationRow[] = [];
+  for (let i = 0; i < data.stations.length; i += 3)
+    rows.push({
+      stationId: data.stations[i],
+      systemId: data.stations[i + 1],
+      mask: data.stations[i + 2],
+    });
+  return rows;
+}
+
 export function stationsWithService(
   data: StationServicesData,
   service: StationServiceKey
 ): { stationId: number; systemId: number }[] {
   const bit = data.services.indexOf(service);
   if (bit < 0) return [];
-  const found = [];
-  for (let i = 0; i < data.stations.length; i += 3) {
-    if (data.stations[i + 2] & (1 << bit))
-      found.push({ stationId: data.stations[i], systemId: data.stations[i + 1] });
-  }
-  return found;
+  return decodeStations(data).flatMap(({ stationId, systemId, mask }) =>
+    mask & (1 << bit) ? [{ stationId, systemId }] : []
+  );
 }

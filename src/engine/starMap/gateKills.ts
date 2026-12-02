@@ -23,6 +23,39 @@ export interface GateKills {
   newestAgeMs: number;
 }
 
+export interface GateRecord {
+  system_id: number;
+  name: string;
+  destination: { system_id: number };
+  position: Vec3;
+}
+
+export function gateKillInputs<K extends { locationId: number | null }>(
+  recent: ReadonlyMap<number, readonly K[] | null>,
+  gates: ReadonlyMap<number, GateRecord | null>,
+  nameOf: (systemId: number) => string | undefined
+): Map<number, { kills: readonly K[]; gates: Stargate[] } | null> {
+  const out = new Map<number, { kills: readonly K[]; gates: Stargate[] } | null>();
+  for (const [systemId, kills] of recent) {
+    const needed = [...new Set((kills ?? []).map((k) => k.locationId))].filter(
+      (id): id is number => id !== null && gates.has(id)
+    );
+    if (kills === null || needed.some((id) => gates.get(id) === null)) {
+      out.set(systemId, null);
+      continue;
+    }
+    const systemGates = needed.flatMap((id) => {
+      const gate = gates.get(id);
+      if (!gate || gate.system_id !== systemId) return [];
+      const destinationId = gate.destination.system_id;
+      const destinationName = nameOf(destinationId) ?? gate.name;
+      return [{ destinationId, destinationName, position: gate.position }];
+    });
+    out.set(systemId, { kills, gates: systemGates });
+  }
+  return out;
+}
+
 const distance = (a: Vec3, b: Vec3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
 export function gateKills(

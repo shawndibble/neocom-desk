@@ -11,6 +11,8 @@ import { useMapOverlay } from '../starMapContext';
 import { ROUTE_COLOR } from './routeDrawing';
 import type { OverlayFrame } from './types';
 
+export const order = 80;
+
 const SIZE = 20;
 const LIFT = 16;
 const STEP = 22;
@@ -54,7 +56,7 @@ export default function CharactersOverlay() {
     if (!pilots || pilots.length === 0) return null;
     return {
       id: 'characters',
-      order: 80,
+      order,
       labelIds: [...new Set(pilots.map((p) => p.systemId))],
       draw: ({ ctx, toScreen }) => {
         const seen = new Map<number, number>();

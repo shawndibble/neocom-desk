@@ -1,4 +1,6 @@
 import { buildStarMapModel, type StarMapModel } from '@/engine/starMap/model';
+import { decodeStations } from '@/engine/starMap/nearest';
+import { memoizeAsync } from '@/lib/memoizeAsync';
 import { useAsyncLoad, type AsyncLoad } from '@/lib/useAsyncLoad';
 import {
   loadSolarSystemJumps,
@@ -7,27 +9,21 @@ import {
   loadStationServices,
 } from '@/sde/loadMarketSde';
 
-let modelPromise: Promise<StarMapModel> | null = null;
-
-export function loadStarMapModel(): Promise<StarMapModel> {
-  modelPromise ??= Promise.all([
+export const loadStarMapModel = memoizeAsync(() =>
+  Promise.all([
     loadStarMap(),
     loadSolarSystems(),
     loadSolarSystemJumps(),
     loadStationServices(),
-  ])
-    .then(([starMap, systems, jumps, services]) => {
-      const stationSystemIds = new Set<number>();
-      for (let i = 0; i < services.stations.length; i += 3)
-        stationSystemIds.add(services.stations[i + 1]);
-      return buildStarMapModel(starMap, systems, jumps, stationSystemIds);
-    })
-    .catch((err: unknown) => {
-      modelPromise = null;
-      throw err;
-    });
-  return modelPromise;
-}
+  ]).then(([starMap, systems, jumps, services]) =>
+    buildStarMapModel(
+      starMap,
+      systems,
+      jumps,
+      new Set(decodeStations(services).map((s) => s.systemId))
+    )
+  )
+);
 
 export function useStarMapModel(): AsyncLoad<StarMapModel> {
   return useAsyncLoad(loadStarMapModel);

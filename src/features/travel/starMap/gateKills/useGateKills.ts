@@ -4,6 +4,7 @@ import { isStargateId } from '@/esi/locationIds';
 import type { RecentKill } from '@/engine/route/recentKills';
 import {
   GATE_KILL_WINDOW_MS,
+  gateKillInputs,
   gateKills,
   type GateKills,
   type Stargate,
@@ -33,7 +34,10 @@ export async function loadGateKillInputs(
   const byRegion = new Map<number, number[]>();
   for (const id of systemIds) {
     const regionId = model.byId.get(id)?.regionId;
-    if (regionId !== undefined) byRegion.set(regionId, [...(byRegion.get(regionId) ?? []), id]);
+    if (regionId === undefined) continue;
+    const ids = byRegion.get(regionId);
+    if (ids) ids.push(id);
+    else byRegion.set(regionId, [id]);
   }
   const recent = new Map<number, RecentKill[] | null>();
   await mapWithConcurrencyLimit([...byRegion], CONCURRENCY, async ([regionId, ids]) => {
@@ -52,25 +56,7 @@ export async function loadGateKillInputs(
   await mapWithConcurrencyLimit([...new Set(gateIds)], CONCURRENCY, async (id) => {
     gates.set(id, await loadStargate(id));
   });
-  const out = new Map<number, GateKillInputs | null>();
-  for (const [systemId, kills] of recent) {
-    const needed = [...new Set((kills ?? []).map((k) => k.locationId))].filter(
-      (id): id is number => id !== null && gates.has(id)
-    );
-    if (kills === null || needed.some((id) => gates.get(id) === null)) {
-      out.set(systemId, null);
-      continue;
-    }
-    const systemGates = needed.flatMap((id) => {
-      const gate = gates.get(id);
-      if (!gate || gate.system_id !== systemId) return [];
-      const destinationId = gate.destination.system_id;
-      const destinationName = model.byId.get(destinationId)?.name ?? gate.name;
-      return [{ destinationId, destinationName, position: gate.position }];
-    });
-    out.set(systemId, { kills, gates: systemGates });
-  }
-  return out;
+  return gateKillInputs(recent, gates, (id) => model.byId.get(id)?.name);
 }
 
 export function gateKillsAt(inputs: GateKillInputsBySystem, now: number): GateKillsBySystem {

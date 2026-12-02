@@ -4,6 +4,7 @@ import { IconButton, SlideOver } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import type { MapSystem, StarMapModel } from '@/engine/starMap/model';
 import { PANEL_SECTIONS } from './registry';
+import { SIDE_PANEL_WIDTH } from './sidePanelWidth';
 import type { PanelSectionProps } from './types';
 
 interface PanelProps extends Omit<PanelSectionProps, 'system'> {
@@ -40,6 +41,7 @@ export function SystemSlideOver({ system, onClose, ...rest }: PanelProps) {
       subtitle={system && <SystemSubtitle system={system} model={model} />}
       closeOnBack={false}
       contentKey={system?.id}
+      maxWidthClassName={SIDE_PANEL_WIDTH}
     >
       {system && <SystemPanelBody system={system} {...rest} />}
     </SlideOver>

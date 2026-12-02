@@ -6,6 +6,8 @@ import { useMapOverlay, useStarMap } from '../starMapContext';
 import { MAP_BG, mapFont } from '../canvasKit';
 import type { OverlayFrame } from './types';
 
+export const order = 60;
+
 const MARK_OFFSET = 9;
 const MARK_SIZE = 7;
 
@@ -46,7 +48,7 @@ export default function GateKillsOverlay() {
     if (marked.length === 0) return null;
     return {
       id: 'gateKills',
-      order: 60,
+      order,
       labelIds: marked,
       legend: [{ color: COUNT_ANCHORS.yellow, label: legendLabel, warn: true }],
       draw: ({ ctx, toScreen }) => {

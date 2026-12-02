@@ -11,13 +11,6 @@ export interface MapView {
   toScreen: (systemId: number) => { x: number; y: number } | null;
 }
 
-export interface HitTarget {
-  x: number;
-  y: number;
-  radius: number;
-  onHit: () => void;
-}
-
 export interface OverlayFrame {
   id: string;
   order: number;
@@ -30,5 +23,4 @@ export interface OverlayFrame {
   zoomLabelIds?: ReadonlySet<number>;
   fitIds?: readonly number[];
   legend?: readonly LegendEntry[];
-  hitTargets?: (view: MapView) => readonly HitTarget[];
 }

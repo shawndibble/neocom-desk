@@ -4,6 +4,8 @@ import { useMapOverlay } from '../starMapContext';
 import { ROUTE_COLOR } from './routeDrawing';
 import type { OverlayFrame } from './types';
 
+export const order = 20;
+
 export default function AnsiblexOverlay() {
   const gates = useAnsiblexGates();
   const frame = useMemo<OverlayFrame | null>(
@@ -11,7 +13,7 @@ export default function AnsiblexOverlay() {
       gates && gates.length > 0
         ? {
             id: 'ansiblex',
-            order: 20,
+            order,
             drawUnder: ({ ctx, toScreen }) => {
               ctx.strokeStyle = ROUTE_COLOR;
               ctx.lineWidth = 1.5;

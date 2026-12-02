@@ -9,6 +9,8 @@ import { useMapOverlay, useStarMap } from '../starMapContext';
 import { HOLE_COLOR } from './routeDrawing';
 import type { OverlayFrame } from './types';
 
+export const order = 65;
+
 const RING = 8;
 
 export default function HoleExitsOverlay() {
@@ -26,7 +28,7 @@ export default function HoleExitsOverlay() {
     const ids = [...notes.keys()];
     return {
       id: 'hole-exits',
-      order: 65,
+      order,
       labelIds: ids,
       labelGap: RING - 4,
       labelNotes: notes,
