@@ -41,29 +41,16 @@ describe('contestedQuarters', () => {
 });
 
 describe('incursionRoles', () => {
-  const links = new Map<number, number[]>([
-    [1, [2]],
-    [2, [1, 3]],
-    [3, [2, 4]],
-    [4, [3, 5]],
-    [5, [4]],
-    [99, []],
-  ]);
-  it('stages at the staging system, headquarters farthest, near ones vanguard, rest assault', () => {
-    const roles = incursionRoles(
-      { staging: 1, infested: [1, 2, 3, 4, 5] },
-      (id) => links.get(id) ?? []
-    );
-    expect(roles.get(1)).toBe('staging');
-    expect(roles.get(5)).toBe('headquarters');
-    expect(roles.get(2)).toBe('vanguard');
-    expect(roles.get(3)).toBe('vanguard');
-    expect(roles.get(4)).toBe('assault');
+  it('staging is staging, every other infested system is infested', () => {
+    const roles = incursionRoles({ staging: 2, infested: [1, 2, 3] });
+    expect(roles.get(2)).toBe('staging');
+    expect(roles.get(1)).toBe('infested');
+    expect(roles.get(3)).toBe('infested');
+    expect(roles.has(99)).toBe(false);
   });
-  it('a lone staging system is only staging; unreachable is assault', () => {
-    expect(incursionRoles({ staging: 1, infested: [1] }, () => []).get(1)).toBe('staging');
-    const r = incursionRoles({ staging: 1, infested: [1, 2, 99] }, (id) => links.get(id) ?? []);
-    expect(r.get(99)).toBe('assault');
-    expect(r.get(2)).toBe('headquarters');
+  it('staging outside the infested list is still staging', () => {
+    const roles = incursionRoles({ staging: 5, infested: [1] });
+    expect(roles.get(5)).toBe('staging');
+    expect(roles.get(1)).toBe('infested');
   });
 });

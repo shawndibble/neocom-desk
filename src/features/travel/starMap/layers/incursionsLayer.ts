@@ -6,21 +6,20 @@ import {
   type IncursionRole,
 } from '@/engine/starMap/layerScales';
 import { loadIncursions } from '@/features/travel/incursionsData';
-import { loadStarMapModel } from '../useStarMapModel';
 import { ageNote } from './layerParts';
 import { FAINT_DOT } from './plain';
 import { defineLayer } from './types';
 import { useLayerFeed } from './useLayerFeed';
 
 async function load() {
-  const [feed, model] = await Promise.all([loadIncursions(), loadStarMapModel()]);
+  const feed = await loadIncursions();
   if (feed === null) throw new Error('incursions unavailable');
   const values = new Map<number, IncursionRole>();
   for (const entry of feed.entries) {
-    const roles = incursionRoles(
-      { staging: entry.staging_solar_system_id, infested: entry.infested_solar_systems },
-      (id) => model.neighbours.get(id) ?? []
-    );
+    const roles = incursionRoles({
+      staging: entry.staging_solar_system_id,
+      infested: entry.infested_solar_systems,
+    });
     for (const [id, role] of roles) values.set(id, role);
   }
   return { values, fetchedAt: feed.fetchedAt ?? null };
