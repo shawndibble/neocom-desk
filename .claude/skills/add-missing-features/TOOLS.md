@@ -58,6 +58,8 @@ EveTerminal.io, Mining Timer Tool, EVE Hauling Advisor, EVE Market Pro (HTTP
 camp-aware routing, capital planner, blue landings), EVE Courier, EVE-NAV,
 HookWatch (skyhook multi-stop), MISMAPS, Eve-Scout API, Wayfinder (Pathfinder
 successor), PushX quote; Red Frog calculator 404. None shows a trip time.
+Cat's Eye (CatsEye-EVE/CatsEye, web + Windows map, no login, v1.6.x Dec 2026;
+README and forum thread 523083 read; #6878–#6880).
 References for route work: CCP's Route Calculation guide (costs =
 `jumpRoute.ts`), Map Data guide (1 LY = 9.46e15 m; jump drives low/null only),
 ESI `POST /route` (`avoid_systems` and one-way `connections` each ≤1000,
@@ -235,6 +237,9 @@ Numbering is stable; later runs cite these by number. Append, never renumber.
 
 ## Filed candidates
 
+- #6878 NARROW Star Map Jump Drive Range uses the Route Safety ship's own jump drive (Cat's Eye Lancer/Rorqual ranges; no new classes).
+- #6879 NARROW Star Map Find nearest › Agent by division and level, access shown not filtered; needs a decision superseding the agents hold in `20261201-150551`.
+- #6880 NARROW Star Map FW layer marks ESI `vulnerable` systems (frontline class cut: not in ESI, inference like `20261201-180908`).
 - #6429 NARROW Stock counts units in running manufacturing and reaction jobs (output location must resolve to the market; status pill and alert stay Listed-based; EVE Console Inventory Levels "In Build").
 - #6431 NARROW Assets estimate for types with no ESI average price, from the public-contract ask median (N>=5 single-item, shown apart from totals, out of Net worth history; EveSynapse true values).
 - #6432 SHIP Open Orders and the undercut notification ignore rivals that are the account's own other Characters' orders (EveSynapse beaten-order).
@@ -321,6 +326,7 @@ Other open: #642, #718, #819, #821, #824, #880, #926, #1015, #1017, #1018,
 
 ## Killed / dropped candidates (never filed)
 
+- **Cat's Eye leftovers:** dockable-landing preference in the jump way (KILL: JF/capital few %, citadel cynos not in NPC data, panel lists stations, a station can be a stop `20261024-105612`, jump way is a fact not ranked `20261009-032719`); planet types in the map panel (PI Map finder #2631); busiest-systems legend list (the colour layer is the answer); route copy as text (EVE chat doesn't link names; page link carries stops). Covered: safer/shortest side by side, avoid list, Thera/Turnur routing and signatures, saved routes, system notes, LY per jump, hub prices/order book/hub-to-hub/thin-market guards. Off-remit or kill-tests: gate-camp red/amber verdicts (Gate kills are conditions), kill-time heatmap (`routeKillTrend`), coalitions (per-alliance sov decision), 7d/90d pilots on kills (1), Pochven exit odds, sov ADM/vulnerability windows, shared drawing rooms, Lancer-stop avoid.
 - Route planning: avoid a region/constellation (KILL: Prefer safer covers the highsec case; rest is low/null minority; `sync.avoidedSystems` is system ids only, `20260930-153212`; ESI 1000 cap); FW-warzone/sov-holder avoid (Prefer safer; null niche); wormhole-effect warnings (niche); fleetmates on a shared route (server, non-ISK); friendly-citadel/cyno-beacon capital landing (niche); camp-aware routing (pod-kill avoid + gate kill tags); "when is it quiet" heat map (`routeKillTrend`, intel).
 - jEveAssets 8.2.x: stockpile blueprint materials (Build Plans + Group shopping list), remembered sort (declined, 20260907-092320), table padding (DESIGN density-first), filtered-to-zero cue (EmptyState Reset filters rule), Academy/Aberrant meta (in `variations.json`), PLEX vault (no ESI), asset treemap (kill-test 3), reaction recursion (kill-test 6).
 - eve-gatecheck gatecamp finder (map-wide zKill, combat intel off remit; camp radar PARTIAL); war-target intel (no ESI corp war list, decision 20261021-140400; Pilot Lookup covers per-pilot); waypoints (shipped, 20261003-175151).
