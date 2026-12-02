@@ -6,7 +6,8 @@ export type ActionTileTone = 'primary' | 'neutral' | 'danger';
 
 const TONE_CLASS: Record<ActionTileTone, string> = {
   primary: 'bg-accent text-accent-contrast not-aria-disabled:hover:bg-accent/85',
-  neutral: 'bg-panel-2 text-text not-aria-disabled:hover:bg-line',
+  neutral:
+    'bg-panel-2 text-text not-aria-disabled:hover:bg-line-bright/40 not-aria-disabled:active:bg-panel-2',
   danger: 'bg-danger/15 text-danger not-aria-disabled:hover:bg-danger/25',
 };
 

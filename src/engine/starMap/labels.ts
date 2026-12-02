@@ -63,3 +63,20 @@ export function placeLabels(candidates: readonly LabelCandidate[]): PlacedLabel[
 export function roomForNames(visibleSystems: number, view: Size): boolean {
   return visibleSystems <= (view.width * view.height) / AREA_PER_NAME_PX;
 }
+
+export function labelOrder(
+  visible: readonly number[],
+  rank: ReadonlyMap<number, number>,
+  zoomIds: ReadonlySet<number>,
+  room: boolean
+): { important: number[]; rest: number[] } {
+  const important = visible
+    .filter((id) => rank.has(id))
+    .sort((a, b) => rank.get(a)! - rank.get(b)!);
+  if (!room) return { important, rest: [] };
+  const rest = visible.filter((id) => !rank.has(id));
+  return {
+    important,
+    rest: [...rest.filter((id) => zoomIds.has(id)), ...rest.filter((id) => !zoomIds.has(id))],
+  };
+}

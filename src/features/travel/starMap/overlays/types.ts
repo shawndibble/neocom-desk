@@ -27,6 +27,7 @@ export interface OverlayFrame {
   labelGap?: number;
   labelNotes?: ReadonlyMap<number, string>;
   focusIds?: ReadonlySet<number>;
+  zoomLabelIds?: ReadonlySet<number>;
   fitIds?: readonly number[];
   legend?: readonly LegendEntry[];
   hitTargets?: (view: MapView) => readonly HitTarget[];

@@ -25,6 +25,7 @@ export interface LegendEntry {
   color: string | null;
   label: string;
   ring?: boolean;
+  warn?: boolean;
 }
 
 export interface MapLayer<V = unknown> {

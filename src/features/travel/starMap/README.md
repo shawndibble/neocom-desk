@@ -32,7 +32,8 @@ Default-export `defineLayer<V>({...})` (`layers/types.ts`, type `MapLayer<V>`):
 - `heat?(system, value): { color, step } | null`: count layers only; the map bakes the
   heat cloud from it.
 - `regionTint?(data, systems): Map<regionId, colour>`: Sov holder's influence map.
-- `legend(data, t): LegendEntry[]` and `ageNote?(data, t)`.
+- `legend(data, t): LegendEntry[]` and `ageNote?(data, t)`. A `LegendEntry` is a dot,
+  a ring (`ring`) or the warning triangle (`warn`, Gate kills).
 
 While `status` is not `ready` the map draws grey dots and the legend says so.
 Count layers use `src/engine/starMap/countScale.ts`: `JUMP_BUCKETS`, `NPC_KILL_BUCKETS`,
@@ -54,7 +55,14 @@ and any app hook, then registers a memoised frame with `useMapOverlay(frame)`.
 - `labelIds?`: systems always named (stops, Characters, hole exits, the JDR origin).
   `labelGap?` pushes those labels right, clear of a disc or ring; `labelNotes?` adds
   " · note" after a name (a hole exit's hub).
-- `focusIds?`: keep these bright and step the rest back (Jump Drive Range).
+- `focusIds?`: keep these bright and step the rest back. One owner: Jump Drive Range
+  while a range is on. The renderer takes the first frame in `order` that sets it, so a
+  second overlay setting it would silently lose to JDR (30) or win over a later one. The
+  trip never sets it: it sets `fitIds` and `labelIds`, and focus would turn off the
+  selection's own step-back whenever a trip exists.
+- `zoomLabelIds?`: systems named ahead of the other plain names when there is room for
+  names (`labelOrder` in `src/engine/starMap/labels.ts`); never bold, never forced when
+  zoomed out. Jump Drive Range puts its lit systems here.
 - `fitIds?`: the map opens fitted to these, and Fit returns to them (the trip).
 - `hitTargets?(view)`: `{ x, y, radius, onHit }`, checked before systems on a tap.
 - `legend?`: entries for the legend's lower row.
@@ -71,6 +79,8 @@ either tab shows in the other) and hands it down as `MapTrip` (`starMapContext.t
 `params`, `setParams`, `fromId`, `stopRefs`, `stops`, `state`). Overlays read
 `useStarMap().trip` (null in the stories); panel sections get `trip` in
 `PanelSectionProps`. Never call `useTripRoute` again under the map: it replans the trip.
+While a Jump Drive Range is on, its banner (`jumpDrive/JumpDriveChip.tsx`) takes the trip
+chip's place.
 `overlays/tripSegments.ts` turns the legs into gate, hole, bridge and jump lines (a Thera
 jump bridges exit to exit; Thera has no map position).
 
@@ -79,7 +89,9 @@ jump bridges exit to exit; Thera has no map position).
 Default-export a component taking `PanelSectionProps` (`{ system, model, layer, data, trip }`;
 `layer` is the chosen Color by) and export `const order = <n>`. The `SlideOver` sits
 outside `StarMap`, so a section never calls `useStarMap()`. Orders: action tiles 10,
-fact strip 20, Gate kills 30, In this system 40, Jump Drive Range row 45, link rows 50. Sections stack in order inside both shells in `panel/SystemPanel.tsx`:
+fact strip 20, Gate kills 30, In this system 40, link rows 50. The link rows are one
+bordered list: Jump Drive Range from here (`jumpDrive/JumpDriveRow.tsx`), zKillboard,
+DOTLAN, sharing `panel/linkRow.ts`. No Show info: the panel is the system's info. Sections stack in order inside both shells in `panel/SystemPanel.tsx`:
 `SystemSlideOver` (non-modal `SlideOver`, `lg` up) and `SystemDrawer` (fixed half-height,
 in the map, below `lg`; the camera centres the selected system in the half above it).
 The shell header holds the name and "security · region · constellation". Tiles, facts,
@@ -100,3 +112,17 @@ re-renders for size, selection, layer and overlay changes.
   Label widths are cached and labels place on a grid.
 - Measure with `Emulation.setCPUThrottlingRate` 6× in headless Chromium against the
   `travel/StarMap` stories, timing draw-to-draw intervals during continuous input.
+
+## Jump Drive Range
+
+`jumpDrive/useJumpDriveSetup.ts` loads only while a range is on: `shipMass.json` (its own
+`useKeyedLoad`, so a failure shows Retry) and the active Character's trained Jump Drive
+Calibration (`loadCorrectedSkills`). Unknown skills (no Character, no skills data, a
+failed read) assume V and the banner says "JDC V assumed". The ship class defaults to
+Route Safety's ship's class until the pilot picks one. The trip planner's `useRouteJump`
+still reads `shipMass.json` on every Map open; that is Route Safety's, left as it is.
+
+Classes leave out hulls whose range differs from the class: Lancer dreads (group 4594,
+4 LY base, 8 LY at V against the class's 7), the Rorqual (883) and group 5120 (3.75 LY).
+`jumpDriveClassRangeLy` takes the class's longest range, so adding them would overstate
+every carrier, dread and FAX.

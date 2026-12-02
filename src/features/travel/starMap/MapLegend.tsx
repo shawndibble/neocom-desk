@@ -1,10 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import { Button, Eyebrow, Spinner } from '@/components/ui';
+import * as Icon from '@/components/ui/icons';
 import type { LayerData, LegendEntry, MapLayer } from './layers/types';
 import { FAINT_DOT } from './layers/plain';
 import { useStarMap } from './starMapContext';
 
-function Swatch({ color, ring = false, label }: LegendEntry) {
+function Swatch({ color, ring = false, warn = false, label }: LegendEntry) {
+  if (warn)
+    return (
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+        <Icon.Warn aria-hidden className="text-warning" />
+        {label}
+      </span>
+    );
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <span

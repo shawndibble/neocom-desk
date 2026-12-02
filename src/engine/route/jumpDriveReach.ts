@@ -1,6 +1,8 @@
 import { isUntargetable, lightYearDistance, type JumpSystem } from './jumpDrive';
 import { hullJumpDrive, type HullJumpDrive } from './jumpLegs';
 
+export const JUMP_DRIVE_CALIBRATION_SKILL_ID = 21611;
+
 export interface JumpDriveClass {
   id: string;
   groupIds: readonly number[];
@@ -17,12 +19,13 @@ export type JumpDriveClassId = (typeof JUMP_DRIVE_CLASSES)[number]['id'];
 
 export function jumpDriveClassRangeLy(
   shipClass: JumpDriveClass,
-  hulls: readonly { groupId: number; drive: HullJumpDrive | null }[]
+  hulls: readonly { groupId: number; drive: HullJumpDrive | null }[],
+  calibrationLevel = 5
 ): number | null {
   let best: number | null = null;
   for (const hull of hulls) {
     if (!hull.drive || !shipClass.groupIds.includes(hull.groupId)) continue;
-    best = Math.max(best ?? 0, hullJumpDrive(hull.groupId, hull.drive).rangeLy);
+    best = Math.max(best ?? 0, hullJumpDrive(hull.groupId, hull.drive, calibrationLevel).rangeLy);
   }
   return best;
 }

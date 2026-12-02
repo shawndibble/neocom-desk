@@ -39,12 +39,14 @@ _Recorded 2026-12-01._
   need standings and faction rules. Station services are a new SDE bake.
 - **A clicked system opens a panel.** It lists what is in the system, and acts
   on it: set as start, add as stop, avoid or stop avoiding, set destination in
-  game, show Jump Drive Range from here, Show info, and outside links to
-  zKillboard and DOTLAN. Where each action sits is the UI pass's call (DESIGN.md
+  game, show Jump Drive Range from here, and outside links to zKillboard and
+  DOTLAN. Where each action sits is the UI pass's call (DESIGN.md
   §6c).
-- **Gate kills are looked up only for route systems and the selected system.**
-  Placing a kill at a gate needs one ESI killmail call per kill; checking every
-  visible system would make hundreds of calls on each pan.
+- **Gate kills are looked up only for trip systems and the selected system.**
+  zKillboard returns full killmails with positions, but reads go one region per
+  request, and placing a kill at a gate needs one ESI stargate call per gate
+  (cached). Checking every visible system would fan out across regions and gates
+  on each pan.
 - **Security keeps EVE's own colours, with the figure shown when zoomed in.**
   The figure is what makes it readable without colour. The legend shows one
   swatch per band (1.0 to 0.1, then 0.0 and below).
@@ -60,8 +62,9 @@ _Recorded 2026-12-01._
   has an icon above a visible label. A fact strip follows (Jumps from you, the
   active Color by figure, then ship kills, jumps or sov), then Gate kills and
   what is in the system, then link rows: Jump Drive Range from here (a
-  checkbox), Show info (trailing caret) and zKillboard and DOTLAN (trailing
-  external mark). No ⋮.
+  checkbox) and zKillboard and DOTLAN (trailing external mark). No ⋮.
+- **Panel actions follow §6c restraint: no Show info.** The panel is the
+  system's info, so a Show info row would open what is already open.
 - **A selected system's gate links draw bold, every neighbour is named with its
   Color by figure, and the rest of the map steps back.** Clicking empty space
   clears the selection.

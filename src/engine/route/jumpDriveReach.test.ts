@@ -41,16 +41,22 @@ describe('jumpDriveClassRangeLy', () => {
     { groupId: 30, drive: [3, 16274, 9000] as const },
     { groupId: 26, drive: null },
   ];
-  const range = (id: string) =>
+  const range = (id: string, jdcLevel?: number) =>
     jumpDriveClassRangeLy(
       JUMP_DRIVE_CLASSES.find((c) => c.id === id)!,
-      hulls
+      hulls,
+      jdcLevel
     );
 
   it('reads the class range from the hull data at Jump Drive Calibration V', () => {
     expect(range('jumpFreighter')).toBe(10);
     expect(range('capital')).toBe(7);
     expect(range('superCapital')).toBe(6);
+  });
+
+  it("scales the range by the pilot's Jump Drive Calibration level", () => {
+    expect(range('jumpFreighter', 0)).toBe(5);
+    expect(range('capital', 3)).toBeCloseTo(5.6);
   });
 
   it('is null when no hull of the class is loaded', () => {

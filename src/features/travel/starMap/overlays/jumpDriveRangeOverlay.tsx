@@ -1,16 +1,12 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { indexSystemPositions, type JumpSystem } from '@/engine/route/jumpDrive';
-import {
-  JUMP_DRIVE_CLASSES,
-  jumpDriveClassRangeLy,
-  jumpDriveReach,
-} from '@/engine/route/jumpDriveReach';
-import { useRouteShipMass } from '@/features/route/routeShip';
+import { jumpDriveReach } from '@/engine/route/jumpDriveReach';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { loadSystemPositions } from '@/sde/loadMarketSde';
 import { JumpDriveChip } from '../jumpDrive/JumpDriveChip';
 import { useJumpDriveRange } from '../jumpDrive/jumpDriveStore';
+import { useJumpDriveSetup } from '../jumpDrive/useJumpDriveSetup';
 import { useMapOverlay, useStarMap } from '../starMapContext';
 import type { MapView, OverlayFrame } from './types';
 import { ROUTE_COLOR } from './routeDrawing';
@@ -35,8 +31,8 @@ function rings(view: MapView, ids: Iterable<number>, radius: number) {
 export default function JumpDriveRangeOverlay() {
   const { t } = useTranslation();
   const { model } = useStarMap();
-  const { originId, shipClass, setShipClass, clear } = useJumpDriveRange();
-  const { hulls } = useRouteShipMass();
+  const { originId, setShipClass, clear } = useJumpDriveRange();
+  const { shipClass, calibration, rangeLy, failed, retry } = useJumpDriveSetup();
   const positions = useKeyedLoad(originId === null ? null : 'positions', loadSystemPositions);
   const origin = originId === null ? null : (model.byId.get(originId) ?? null);
 
@@ -48,15 +44,6 @@ export default function JumpDriveRangeOverlay() {
       return p ? [{ id: s.id, ...p, security: s.security, regionId: s.regionId }] : [];
     });
   }, [positions.status, positions.data, model]);
-
-  const rangeLy = useMemo(
-    () =>
-      jumpDriveClassRangeLy(
-        JUMP_DRIVE_CLASSES.find((c) => c.id === shipClass)!,
-        hulls
-      ),
-    [shipClass, hulls]
-  );
 
   const reach = useMemo(
     () =>
@@ -72,6 +59,7 @@ export default function JumpDriveRangeOverlay() {
       order: 30,
       labelIds: [origin.id],
       focusIds: new Set([origin.id, ...reach]),
+      zoomLabelIds: reach,
       legend: [{ color: ROUTE_COLOR, label: legendLabel, ring: true }],
       draw: (view) => {
         view.ctx.strokeStyle = ROUTE_COLOR;
@@ -90,10 +78,14 @@ export default function JumpDriveRangeOverlay() {
       originName={origin.name}
       shipClass={shipClass}
       onShipClass={setShipClass}
+      calibration={calibration}
       rangeLy={rangeLy}
       count={reach?.size ?? null}
-      failed={positions.status === 'failed'}
-      onRetry={positions.retry}
+      failed={positions.status === 'failed' || failed}
+      onRetry={() => {
+        if (positions.status === 'failed') positions.retry();
+        if (failed) retry();
+      }}
       onClear={clear}
     />
   );

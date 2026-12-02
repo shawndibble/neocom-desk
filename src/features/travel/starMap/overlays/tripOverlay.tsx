@@ -7,6 +7,7 @@ import { inlineLinkClassName } from '@/components/ui/controlStyles';
 import { formatNumber } from '@/lib/numberLocale';
 import { tabPath } from '@/lib/pageTabs';
 import type { RouteSafetyLeg } from '../../useRouteSafety';
+import { useJumpDriveRange } from '../jumpDrive/jumpDriveStore';
 import { useMapOverlay, useStarMap } from '../starMapContext';
 import {
   drawChevrons,
@@ -61,6 +62,7 @@ export default function TripOverlay() {
   const { t } = useTranslation();
   const location = useLocation();
   const { model, trip } = useStarMap();
+  const rangeOn = useJumpDriveRange((s) => s.originId !== null);
   const state = trip?.state;
   const legs = state?.kind === 'route' ? state.legs : null;
   const jumps = state?.kind === 'route' ? (state.trip?.summary.jumps ?? null) : null;
@@ -105,7 +107,7 @@ export default function TripOverlay() {
   }, [plan]);
   useMapOverlay(frame);
 
-  if (!plan || plan.discs.length < 2) return null;
+  if (rangeOn || !plan || plan.discs.length < 2) return null;
   const names = plan.discs.map((d) => model.byId.get(d.systemId)!.name);
   return (
     <div className="absolute top-2 left-2 flex max-w-[calc(100%-7rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm md:max-w-[calc(100%-1rem)]">

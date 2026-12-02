@@ -3,7 +3,7 @@ import type { JumpDriveClassId } from '@/engine/route/jumpDriveReach';
 
 interface JumpDriveRangeState {
   originId: number | null;
-  shipClass: JumpDriveClassId;
+  shipClass: JumpDriveClassId | null;
   toggle: (systemId: number) => void;
   setShipClass: (shipClass: JumpDriveClassId) => void;
   clear: () => void;
@@ -11,7 +11,7 @@ interface JumpDriveRangeState {
 
 export const useJumpDriveRange = create<JumpDriveRangeState>((set) => ({
   originId: null,
-  shipClass: 'jumpFreighter',
+  shipClass: null,
   toggle: (systemId) => set((s) => ({ originId: s.originId === systemId ? null : systemId })),
   setShipClass: (shipClass) => set({ shipClass }),
   clear: () => set({ originId: null }),

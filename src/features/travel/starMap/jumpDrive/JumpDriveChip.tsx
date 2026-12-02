@@ -7,12 +7,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui';
+import { romanLevel } from '@/engine/projection';
 import { JUMP_DRIVE_CLASSES, type JumpDriveClassId } from '@/engine/route/jumpDriveReach';
+import type { Calibration } from './useJumpDriveSetup';
 
 interface JumpDriveChipProps {
   originName: string;
   shipClass: JumpDriveClassId;
   onShipClass: (shipClass: JumpDriveClassId) => void;
+  calibration: Calibration | null;
   rangeLy: number | null;
   count: number | null;
   failed: boolean;
@@ -24,6 +27,7 @@ export function JumpDriveChip({
   originName,
   shipClass,
   onShipClass,
+  calibration,
   rangeLy,
   count,
   failed,
@@ -61,9 +65,16 @@ export function JumpDriveChip({
         </>
       ) : (
         <span className="text-text-dim tabular-nums">
-          {rangeLy === null || count === null
+          {rangeLy === null || count === null || calibration === null
             ? t('travel.starMap.jumpDrive.loading')
-            : `${t('travel.starMap.jumpDrive.range', { ly: rangeLy.toFixed(1) })} · ${t('travel.starMap.jumpDrive.systems', { count })}`}
+            : `${
+                calibration.assumed
+                  ? t('travel.starMap.jumpDrive.rangeAssumed', { ly: rangeLy.toFixed(1) })
+                  : t('travel.starMap.jumpDrive.range', {
+                      level: romanLevel(calibration.level),
+                      ly: rangeLy.toFixed(1),
+                    })
+              } · ${t('travel.starMap.jumpDrive.systems', { count })}`}
         </span>
       )}
       <Button size="sm" onClick={onClear}>

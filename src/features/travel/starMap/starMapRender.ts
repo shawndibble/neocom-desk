@@ -1,5 +1,10 @@
 import type { Camera, Size } from '@/engine/starMap/camera';
-import { placeLabels, roomForNames, type LabelCandidate } from '@/engine/starMap/labels';
+import {
+  labelOrder,
+  placeLabels,
+  roomForNames,
+  type LabelCandidate,
+} from '@/engine/starMap/labels';
 import type { EdgeKind, MapSystem, StarMapModel } from '@/engine/starMap/model';
 import type { DotStyle, LayerData, MapLayer } from './layers/types';
 import type { MapView, OverlayFrame } from './overlays/types';
@@ -534,12 +539,16 @@ function drawLabels(
   const strongFont = `600 11px ${FONT}`;
   const plainFont = `11px ${FONT}`;
   const regionFont = `700 ${Math.round(Math.min(22, Math.max(13, st.camera.z * 200)))}px ${FONT}`;
+  const zoomIds = new Set(st.overlays.flatMap((o) => [...(o.zoomLabelIds ?? [])]));
   const room = roomForNames(frame.visible.length, st.size);
-  const important = frame.visible
-    .filter((i) => rank.has(systems[i].id))
-    .sort((a, b) => rank.get(systems[a].id)! - rank.get(systems[b].id)!);
-  const rest = room ? frame.visible.filter((i) => !rank.has(systems[i].id)) : [];
-  const systemCandidate = (i: number): LabelCandidate => {
+  const { important, rest } = labelOrder(
+    frame.visible.map((i) => systems[i].id),
+    rank,
+    zoomIds,
+    room
+  );
+  const systemCandidate = (id: number): LabelCandidate => {
+    const i = model.indexOf.get(id)!;
     const s = systems[i];
     const strong = rank.has(s.id);
     const font = strong ? strongFont : plainFont;

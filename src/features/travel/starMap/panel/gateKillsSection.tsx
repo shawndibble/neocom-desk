@@ -4,15 +4,14 @@ import { Well } from '@/components/ui/Well';
 import * as Icon from '@/components/ui/icons';
 import { GATE_KILL_RANGE_KM, GATE_KILL_WINDOW_MS, gateExits } from '@/engine/starMap/gateKills';
 import { MINUTE_MS } from '@/lib/age';
-import { useTripParams, useTripRoute } from '../../useTripRoute';
 import { useGateKills } from '../gateKills/useGateKills';
 import type { PanelSectionProps } from './types';
 
 export const order = 30;
 
-export default function GateKillsSection({ system, model }: PanelSectionProps) {
+export default function GateKillsSection({ system, model, trip }: PanelSectionProps) {
   const { t } = useTranslation();
-  const { state } = useTripRoute(useTripParams());
+  const { state } = trip;
   const rows = state.kind === 'route' ? (state.trip?.rows ?? null) : null;
   const exits = useMemo(() => gateExits(rows ?? []).get(system.id), [rows, system.id]);
   const systemIds = useMemo(() => [system.id], [system.id]);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LABEL_HEIGHT, placeLabels, roomForNames } from './labels';
+import { LABEL_HEIGHT, labelOrder, placeLabels, roomForNames } from './labels';
 
 const label = (id: number, x: number, y: number, strong = false, width = 40) => ({
   id,
@@ -33,5 +33,22 @@ describe('roomForNames', () => {
   it('allows names while the systems on screen leave enough area each', () => {
     expect(roomForNames(400, { width: 1440, height: 800 })).toBe(true);
     expect(roomForNames(2000, { width: 1440, height: 800 })).toBe(false);
+  });
+});
+
+describe('labelOrder', () => {
+  const rank = new Map([
+    [5, 1],
+    [2, 0],
+  ]);
+  const zoom = new Set([4, 5]);
+  const visible = [1, 2, 3, 4, 5];
+
+  it('names ranked systems first, then zoom systems, then the rest when there is room', () => {
+    expect(labelOrder(visible, rank, zoom, true)).toEqual({ important: [2, 5], rest: [4, 1, 3] });
+  });
+
+  it('drops the rest, zoom systems included, when there is no room for names', () => {
+    expect(labelOrder(visible, rank, zoom, false)).toEqual({ important: [2, 5], rest: [] });
   });
 });

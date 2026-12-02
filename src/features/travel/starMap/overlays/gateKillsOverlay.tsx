@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { COUNT_ANCHORS } from '@/engine/starMap/countScale';
-import { useTripParams, useTripRoute } from '../../useTripRoute';
 import { useGateKills } from '../gateKills/useGateKills';
 import { useMapOverlay, useStarMap } from '../starMapContext';
 import { MAP_BG } from '../starMapRender';
@@ -30,15 +30,17 @@ function drawGateKillsMark(ctx: CanvasRenderingContext2D, x: number, y: number) 
 }
 
 export default function GateKillsOverlay() {
-  const { model, selectedId } = useStarMap();
-  const { state } = useTripRoute(useTripParams());
-  const rows = state.kind === 'route' ? (state.trip?.rows ?? null) : null;
+  const { t } = useTranslation();
+  const { model, selectedId, trip } = useStarMap();
+  const state = trip?.state;
+  const rows = state?.kind === 'route' ? (state.trip?.rows ?? null) : null;
   const systemIds = useMemo(
     () => [...(rows ?? []).map((r) => r.systemId), ...(selectedId === null ? [] : [selectedId])],
     [rows, selectedId]
   );
   const bySystem = useGateKills(systemIds, model);
 
+  const legendLabel = t('travel.starMap.gateKills.title');
   const frame = useMemo<OverlayFrame | null>(() => {
     const marked = [...(bySystem ?? [])].flatMap(([id, gates]) =>
       gates && gates.length > 0 && model.byId.has(id) ? [id] : []
@@ -48,6 +50,7 @@ export default function GateKillsOverlay() {
       id: 'gateKills',
       order: 60,
       labelIds: marked,
+      legend: [{ color: COUNT_ANCHORS.yellow, label: legendLabel, warn: true }],
       draw: ({ ctx, toScreen }) => {
         for (const id of marked) {
           const p = toScreen(id);
@@ -55,7 +58,7 @@ export default function GateKillsOverlay() {
         }
       },
     };
-  }, [bySystem, model]);
+  }, [bySystem, model, legendLabel]);
 
   useMapOverlay(frame);
   return null;
