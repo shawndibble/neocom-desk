@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StarMapModel } from '@/engine/starMap/model';
+import { MINUTE_MS } from '@/lib/age';
 
 const loadRegionRecentKills = vi.fn();
 const loadStargate = vi.fn();
@@ -32,7 +33,7 @@ const model = {
 } as unknown as StarMapModel;
 const kill = (minutesAgo: number, locationId: number | null) => ({
   killmailId: minutesAgo,
-  time: NOW - minutesAgo * 60_000,
+  time: NOW - minutesAgo * MINUTE_MS,
   locationId,
   attackers: [],
   position: { ...AT, x: AT.x + 5_000 },

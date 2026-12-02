@@ -1,4 +1,4 @@
-import { MAP_BG } from '../starMapRender';
+import { MAP_BG, mapFont } from '../starMapRender';
 
 export const ROUTE_COLOR = '#57c7f4';
 export const HOLE_COLOR = '#d8beff';
@@ -104,7 +104,7 @@ export function drawStopDisc(
   ctx.stroke();
   ctx.fill();
   ctx.fillStyle = MAP_BG;
-  ctx.font = '700 10px Inter, system-ui, sans-serif';
+  ctx.font = mapFont('700 10px');
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, x, y + 0.5);

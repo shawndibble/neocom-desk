@@ -10,12 +10,20 @@ import type { DotStyle, LayerData, MapLayer } from './layers/types';
 import type { MapView, OverlayFrame } from './overlays/types';
 
 export const MAP_BG = '#0a0e14';
+const FALLBACK_FONT = 'system-ui, sans-serif';
+let fontFamily: string | null = null;
+
+export function mapFont(spec: string): string {
+  fontFamily ??=
+    getComputedStyle(document.documentElement).getPropertyValue('--font-sans').trim() ||
+    FALLBACK_FONT;
+  return `${spec} ${fontFamily}`;
+}
 const NAME_STRONG = '#dee7ee';
 const NAME_DIM = '#95a3b4';
 const RING_HUB = '#dee7ee';
 const RING_STATION = '#586c86';
 const SELECTED = '#dee7ee';
-const FONT = 'Inter, system-ui, sans-serif';
 const CLOUD_FULL_Z = 0.1;
 const CLOUD_GONE_Z = 0.22;
 const DETAIL_Z = 0.5;
@@ -554,10 +562,10 @@ function drawLabels(
   if (st.selectedId !== null)
     for (const id of model.neighbours.get(st.selectedId) ?? []) mark(id, 2);
   mark(st.hoverId, 2);
-  const strongFont = `600 11px ${FONT}`;
-  const plainFont = `11px ${FONT}`;
+  const strongFont = mapFont('600 11px');
+  const plainFont = mapFont('11px');
   const regionPx = Math.round(Math.min(22, st.size.width / 28, Math.max(11, st.camera.z * 200)));
-  const regionFont = `500 ${regionPx}px ${FONT}`;
+  const regionFont = mapFont(`500 ${regionPx}px`);
   const zoomIds = new Set(st.overlays.flatMap((o) => [...(o.zoomLabelIds ?? [])]));
   const onScreen = frame.visible.filter(
     (i) =>

@@ -18160,7 +18160,7 @@
         "kills_one": "{{count}} kill within {{km}} km of the {{gate}} gate, last {{minutes}} min.",
         "kills_other": "{{count}} kills within {{km}} km of the {{gate}} gate, last {{minutes}} min.",
         "tripLeaves": "Your trip leaves by that gate.",
-        "unknown": "Gate kills are unknown: zKillboard did not answer.",
+        "unknown": "Gate kills are unknown: a lookup failed.",
         "source": "From zKillboard. A gate with no kills can still have someone waiting on it."
       }
     },

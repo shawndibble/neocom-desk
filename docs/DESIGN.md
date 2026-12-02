@@ -225,8 +225,8 @@ nothing else. There it allows:
   kills) draw as soft splats in the count scale's colours, a radial-gradient
   sprite per system baked once per layer to an offscreen canvas, cross-fading to
   dots as you zoom in.
-- **Glow.** A `shadowBlur` halo in the dot's own colour, on the top two buckets
-  of a count layer only.
+- **Glow.** A soft radial sprite in the dot's own colour, pre-rendered once per
+  colour and drawn under the dot, on the top two buckets of a count layer only.
 - **Label halo.** A dark `strokeText` in the map background behind every label,
   so names read over lines and dots.
 - **Region shapes.** A flat padded union of each region's systems at low alpha,

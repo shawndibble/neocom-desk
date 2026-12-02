@@ -87,7 +87,7 @@ _Recorded 2026-12-01._
   holders each get a hue, every other alliance one grey "Other alliance" (the
   panel names it), and no sov an empty ring. Faction warfare: one hue per
   faction, contested as a ring filled in quarters, never a fade. Incursions: one
-  colour per system role (staging, vanguard, assault, headquarters), the rest
+  colour per state, Staging and Infested (decision 20261201-180908), the rest
   faint grey.
 - **The map canvas is drawn like a map, not a chart.** Gate links in three
   strengths: inside a constellation faintest, between constellations stronger,

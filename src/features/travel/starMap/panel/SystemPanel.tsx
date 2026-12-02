@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { SecurityStatus } from '@/components/SecurityStatus';
 import { IconButton, SlideOver } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
-import { securityStatusColor, shownSecurity } from '@/engine/securityStatus';
 import type { MapSystem, StarMapModel } from '@/engine/starMap/model';
 import { PANEL_SECTIONS } from './registry';
 import type { PanelSectionProps } from './types';
@@ -14,13 +14,8 @@ interface PanelProps extends Omit<PanelSectionProps, 'system'> {
 function SystemSubtitle({ system, model }: { system: MapSystem; model: StarMapModel }) {
   return (
     <>
-      <span
-        className="font-semibold tabular-nums"
-        style={{ color: securityStatusColor(system.security) }}
-      >
-        {shownSecurity(system.security).toFixed(1)}
-      </span>{' '}
-      {model.regionName(system.regionId)} · {model.constellationName(system.constellationId)}
+      <SecurityStatus security={system.security} /> {model.regionName(system.regionId)} ·{' '}
+      {model.constellationName(system.constellationId)}
     </>
   );
 }

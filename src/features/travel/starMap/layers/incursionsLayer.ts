@@ -30,8 +30,7 @@ export default defineLayer<IncursionRole>({
   order: 60,
   labelKey: 'travel.starMap.layer.incursions',
   useData: () => useLayerFeed(load),
-  dot: (_s, v) =>
-    v ? { fill: INCURSION_COLORS[v], r: 3.5, glow: true } : { fill: FAINT_DOT, r: 2 },
+  dot: (_s, v) => (v ? { fill: INCURSION_COLORS[v], r: 3.5 } : { fill: FAINT_DOT, r: 2 }),
   figure: (_s, v) =>
     v ? { text: i18n.t(`travel.starMap.incursionRole.${v}`), color: INCURSION_COLORS[v] } : null,
   legend: (_data, t) => [

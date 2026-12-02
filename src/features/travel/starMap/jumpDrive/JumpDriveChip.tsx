@@ -11,6 +11,7 @@ import {
 import * as Icon from '@/components/ui/icons';
 import { romanLevel } from '@/engine/projection';
 import { JUMP_DRIVE_CLASSES, type JumpDriveClassId } from '@/engine/route/jumpDriveReach';
+import { fixed1 } from '@/lib/fixedFormat';
 import { useIsPhone } from '@/lib/useIsPhone';
 import type { Calibration } from './useJumpDriveSetup';
 
@@ -44,7 +45,7 @@ export function JumpDriveChip({
   const shortStatus = failed
     ? t('travel.starMap.jumpDrive.failed')
     : ready
-      ? `${t('travel.starMap.jumpDrive.rangeShort', { ly: rangeLy.toFixed(1) })} · ${systems}`
+      ? `${t('travel.starMap.jumpDrive.rangeShort', { ly: fixed1(rangeLy) })} · ${systems}`
       : t('travel.starMap.jumpDrive.loading');
   return (
     <div className="absolute top-2 left-2 flex max-w-[calc(100%-7.5rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm md:max-w-[calc(100%-1rem)]">
@@ -87,10 +88,10 @@ export function JumpDriveChip({
           {ready
             ? `${
                 calibration.assumed
-                  ? t('travel.starMap.jumpDrive.rangeAssumed', { ly: rangeLy.toFixed(1) })
+                  ? t('travel.starMap.jumpDrive.rangeAssumed', { ly: fixed1(rangeLy) })
                   : t('travel.starMap.jumpDrive.range', {
                       level: romanLevel(calibration.level),
-                      ly: rangeLy.toFixed(1),
+                      ly: fixed1(rangeLy),
                     })
               } · ${systems}`
             : t('travel.starMap.jumpDrive.loading')}
