@@ -13,7 +13,7 @@ const NO_DATA = '—';
 function Fact({ caption, children }: { caption: string; children: ReactNode }) {
   return (
     <div className="min-w-0 px-2 sm:first:pl-0">
-      <dt className="truncate text-[0.6875rem] text-text-dim">{caption}</dt>
+      <dt className="text-[0.6875rem] text-text-dim">{caption}</dt>
       <dd className="truncate text-sm font-semibold tabular-nums">{children}</dd>
     </div>
   );
