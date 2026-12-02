@@ -1,8 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useCallback } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { useAsyncLoad, useKeptLoad, useKeyedLoad } from './useAsyncLoad';
+import { useAsyncLoad, useKeptLoad, useKeyedLoad, useWindowedLoad } from './useAsyncLoad';
 import { deferred } from '@/test/deferred';
+
+const clock = vi.hoisted(() => ({ now: 0 }));
+vi.mock('./useNow', () => ({ useNow: () => clock.now }));
 
 describe('useAsyncLoad', () => {
   it('goes loading to ready with the data', async () => {
@@ -118,5 +121,34 @@ describe('useKeptLoad', () => {
     rerender({ key: 'c', scope: 'two' });
     expect(result.current.status).toBe('loading');
     expect(result.current.data).toBeUndefined();
+  });
+});
+
+describe('useWindowedLoad', () => {
+  it('reloads at the window boundary, not before, keeping the last value while it does', async () => {
+    const WINDOW = 1000;
+    clock.now = 3 * WINDOW;
+    const next = deferred<number>();
+    const loader = vi.fn().mockResolvedValueOnce(1).mockReturnValueOnce(next.promise);
+    const { result, rerender } = renderHook(() => useWindowedLoad('k', loader, WINDOW));
+    await waitFor(() => expect(result.current.data).toBe(1));
+
+    clock.now = 4 * WINDOW - 1;
+    rerender();
+    expect(loader).toHaveBeenCalledTimes(1);
+
+    clock.now = 4 * WINDOW;
+    rerender();
+    await waitFor(() => expect(loader).toHaveBeenCalledTimes(2));
+    expect(result.current).toMatchObject({ status: 'ready', data: 1 });
+    await act(async () => next.resolve(2));
+    expect(result.current.data).toBe(2);
+  });
+
+  it('stays idle for a null key', () => {
+    const loader = vi.fn(() => Promise.resolve(1));
+    const { result } = renderHook(() => useWindowedLoad(null, loader, 1000));
+    expect(result.current.status).toBe('idle');
+    expect(loader).not.toHaveBeenCalled();
   });
 });

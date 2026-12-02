@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { STALE_AFTER } from '@/esi/cache';
-import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
-import { useNow } from '@/lib/useNow';
+import { useWindowedLoad } from '@/lib/useAsyncLoad';
 import type { LayerData } from './types';
 
 export interface Feed<V> {
@@ -12,8 +11,7 @@ export interface Feed<V> {
 const NONE = new Map<number, never>();
 
 export function useLayerFeed<V>(load: () => Promise<Feed<V>>): LayerData<V> {
-  const window = String(Math.floor(useNow() / STALE_AFTER.default));
-  const { status, data, retry } = useKeptLoad(useKeyedLoad(window, load));
+  const { status, data, retry } = useWindowedLoad('feed', load, STALE_AFTER.default);
   return useMemo<LayerData<V>>(
     () =>
       data !== undefined

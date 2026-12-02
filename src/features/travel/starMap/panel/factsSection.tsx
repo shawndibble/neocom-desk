@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useCurrentSystem, useJumpRangeFilter } from '@/features/route/currentSystem';
 import { loadSystemActivity } from '@/features/route/routeSafetyData';
 import { formatNumber } from '@/lib/numberLocale';
-import { useAsyncLoad } from '@/lib/useAsyncLoad';
+import { STALE_AFTER } from '@/esi/cache';
+import { useWindowedLoad } from '@/lib/useAsyncLoad';
 import type { PanelSectionProps } from './types';
 
 export const order = 20;
@@ -23,7 +24,7 @@ export default function FactsSection({ system, layer, data }: PanelSectionProps)
   const { t } = useTranslation();
   const current = useCurrentSystem();
   const { jumps, jumpsStatus } = useJumpRangeFilter(current, 'any');
-  const activity = useAsyncLoad(loadSystemActivity).data;
+  const activity = useWindowedLoad('activity', loadSystemActivity, STALE_AFTER.default).data;
   const away = jumpsStatus === 'ready' ? jumps?.get(system.id) : null;
   const figure =
     data.status === 'ready'

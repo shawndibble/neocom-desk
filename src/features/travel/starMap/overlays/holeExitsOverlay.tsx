@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { loadTheraConnections } from '@/lib/eveScout';
+import { EVE_SCOUT_CACHE_MS, loadTheraConnections } from '@/lib/eveScout';
 import { MINUTE_MS } from '@/lib/age';
 import { useTicker } from '@/lib/ticker';
-import { useAsyncLoad } from '@/lib/useAsyncLoad';
+import { useWindowedLoad } from '@/lib/useAsyncLoad';
 import { useMapOverlay, useStarMap } from '../starMapContext';
 import { HOLE_COLOR } from './routeDrawing';
 import type { OverlayFrame } from './types';
@@ -13,8 +13,7 @@ const RING = 8;
 export default function HoleExitsOverlay() {
   const { t } = useTranslation();
   const { model } = useStarMap();
-  const load = useAsyncLoad(loadTheraConnections);
-  const result = load.data;
+  const result = useWindowedLoad('thera', loadTheraConnections, EVE_SCOUT_CACHE_MS).data;
   const now = useTicker(MINUTE_MS);
   const frame = useMemo<OverlayFrame | null>(() => {
     if (result?.kind !== 'ok') return null;

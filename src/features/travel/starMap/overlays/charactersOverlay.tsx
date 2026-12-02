@@ -4,8 +4,7 @@ import { useCharacters } from '@/features/character/useCharacters';
 import { characterPortraitUrl } from '@/lib/eveImages';
 import { MINUTE_MS } from '@/lib/age';
 import { mapWithConcurrencyLimit } from '@/lib/concurrency';
-import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
-import { useNow } from '@/lib/useNow';
+import { useWindowedLoad } from '@/lib/useAsyncLoad';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { MAP_BG } from '../starMapRender';
 import { useMapOverlay } from '../starMapContext';
@@ -38,7 +37,6 @@ export default function CharactersOverlay() {
   const characters = useCharacters();
   const activeId = useActiveCharacter((s) => s.activeCharacterId);
   const key = characters.map((c) => c.characterId).join(',');
-  const refresh = Math.floor(useNow() / REFRESH_MS);
   const loader = useCallback(async (): Promise<Pilot[]> => {
     const ids = key.split(',').map(Number);
     const found: (Pilot | null)[] = ids.map(() => null);
@@ -51,10 +49,7 @@ export default function CharactersOverlay() {
     });
     return found.filter((p) => p !== null);
   }, [key]);
-  const pilots = useKeptLoad(
-    useKeyedLoad(key === '' ? null : `${key}@${refresh}`, loader),
-    key
-  ).data;
+  const pilots = useWindowedLoad(key === '' ? null : key, loader, REFRESH_MS).data;
 
   const frame = useMemo<OverlayFrame | null>(() => {
     if (!pilots || pilots.length === 0) return null;

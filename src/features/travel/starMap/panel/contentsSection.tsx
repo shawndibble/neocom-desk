@@ -2,10 +2,11 @@ import { useTranslation } from 'react-i18next';
 import { Eyebrow } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
 import { stationsWithService } from '@/engine/starMap/nearest';
-import { loadTheraConnections } from '@/lib/eveScout';
+import { STALE_AFTER } from '@/esi/cache';
+import { EVE_SCOUT_CACHE_MS, loadTheraConnections } from '@/lib/eveScout';
 import { MINUTE_MS } from '@/lib/age';
 import { useTicker } from '@/lib/ticker';
-import { useAsyncLoad } from '@/lib/useAsyncLoad';
+import { useAsyncLoad, useWindowedLoad } from '@/lib/useAsyncLoad';
 import { TRADE_HUBS } from '@/market/hubs';
 import { loadNpcStations, loadStationServices } from '@/sde/loadMarketSde';
 import type { StationServiceKey } from '@/sde/marketTypes';
@@ -48,8 +49,8 @@ function loadSystemStations(): Promise<ReadonlyMap<number, Station[]>> {
 export default function ContentsSection({ system }: PanelSectionProps) {
   const { t } = useTranslation();
   const stations = useAsyncLoad(loadSystemStations);
-  const incursions = useAsyncLoad(loadIncursions).data;
-  const holes = useAsyncLoad(loadTheraConnections).data;
+  const incursions = useWindowedLoad('incursions', loadIncursions, STALE_AFTER.default).data;
+  const holes = useWindowedLoad('thera', loadTheraConnections, EVE_SCOUT_CACHE_MS).data;
   const now = useTicker(MINUTE_MS);
   const id = system.id;
   const hub = TRADE_HUBS.some((h) => h.systemId === id);

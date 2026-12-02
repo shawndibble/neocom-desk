@@ -10,7 +10,7 @@ import {
 } from '@/engine/starMap/gateKills';
 import type { StarMapModel } from '@/engine/starMap/model';
 import { mapWithConcurrencyLimit } from '@/lib/concurrency';
-import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
+import { useWindowedLoad } from '@/lib/useAsyncLoad';
 import { useNow } from '@/lib/useNow';
 import { RECENT_KILLS_TTL_MS, loadRegionRecentKills, loadStargate } from '../../routeKillsData';
 
@@ -85,12 +85,11 @@ export function useGateKills(
 ): GateKillsBySystem | null | undefined {
   const ids = [...new Set(systemIds)].sort((a, b) => a - b).join(',');
   const now = useNow();
-  const refresh = Math.floor(now / RECENT_KILLS_TTL_MS);
   const loader = useCallback(
     () => loadGateKillInputs(ids === '' ? [] : ids.split(',').map(Number), model),
     [ids, model]
   );
-  const loaded = useKeptLoad(useKeyedLoad(ids === '' ? null : `${ids}@${refresh}`, loader), ids);
+  const loaded = useWindowedLoad(ids === '' ? null : ids, loader, RECENT_KILLS_TTL_MS);
   const inputs = loaded.data;
   const counted = useMemo(() => inputs && gateKillsAt(inputs, now), [inputs, now]);
   return loaded.status === 'failed' ? null : counted;

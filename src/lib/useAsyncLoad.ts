@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNow } from './useNow';
 import { useRetryableLoad } from './useRetryableLoad';
 
 export type AsyncLoad<T> =
@@ -59,4 +60,13 @@ export function useKeptLoad<T>(load: AsyncLoad<T>, scope = ''): AsyncLoad<T> {
     setLast({ scope, data: load.data });
   if (load.status !== 'loading' || last?.scope !== scope) return load;
   return { status: 'ready', data: last.data, retry: load.retry };
+}
+
+export function useWindowedLoad<T>(
+  key: string | null,
+  loader: () => Promise<T>,
+  ms: number
+): AsyncLoad<T> {
+  const window = Math.floor(useNow() / ms);
+  return useKeptLoad(useKeyedLoad(key === null ? null : `${key}@${window}`, loader), key ?? '');
 }
