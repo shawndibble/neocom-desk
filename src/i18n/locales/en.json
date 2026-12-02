@@ -18116,6 +18116,8 @@
       "noIncursion": "No Incursion",
       "notInWarzone": "Not in a warzone",
       "fwFigure": "{{faction}} · {{contested}}% contested",
+      "fwFigureVulnerable": "{{faction}} · {{contested}}% contested · Vulnerable",
+      "vulnerable": "Vulnerable",
       "incursionRole": {
         "staging": "Staging",
         "infested": "Infested"
