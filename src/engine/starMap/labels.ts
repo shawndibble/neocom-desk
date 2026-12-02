@@ -6,6 +6,7 @@ export interface LabelCandidate {
   y: number;
   width: number;
   strong: boolean;
+  height?: number;
 }
 
 export interface PlacedLabel {
@@ -45,12 +46,8 @@ export function placeLabels(candidates: readonly LabelCandidate[]): PlacedLabel[
   const placed: PlacedLabel[] = [];
   for (const c of candidates) {
     for (const dy of c.strong ? STRONG_OFFSETS : [0]) {
-      const box = {
-        x: c.x - PAD,
-        y: c.y + dy - LABEL_HEIGHT / 2,
-        w: c.width + 2 * PAD,
-        h: LABEL_HEIGHT,
-      };
+      const h = c.height ?? LABEL_HEIGHT;
+      const box = { x: c.x - PAD, y: c.y + dy - h / 2, w: c.width + 2 * PAD, h };
       if (clashes(box)) continue;
       for (const key of cells(box)) grid.set(key, [...(grid.get(key) ?? []), box]);
       placed.push({ id: c.id, x: c.x, y: c.y + dy });

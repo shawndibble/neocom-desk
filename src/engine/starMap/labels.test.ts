@@ -27,6 +27,14 @@ describe('placeLabels', () => {
     const placed = placeLabels([label(1, 60, 0, false, 10), label(2, 65, 0, false, 10)]);
     expect(placed.map((p) => p.id)).toEqual([1]);
   });
+
+  it('collides a tall label by its own height', () => {
+    const tall = { ...label(1, 0, 0, false, 80), height: 26 };
+    expect(placeLabels([tall, label(2, 10, 18)]).map((p) => p.id)).toEqual([1]);
+    expect(placeLabels([label(1, 0, 0, false, 80), label(2, 10, 18)]).map((p) => p.id)).toEqual([
+      1, 2,
+    ]);
+  });
 });
 
 describe('roomForNames', () => {

@@ -174,7 +174,7 @@ function textWidth(ctx: CanvasRenderingContext2D, font: string, text: string): n
   if (w === undefined) {
     ctx.font = font;
     w = ctx.measureText(text).width;
-    widths.set(key, w);
+    if (document.fonts?.status !== 'loading') widths.set(key, w);
   }
   return w;
 }
@@ -489,16 +489,33 @@ function drawDynamic(ctx: CanvasRenderingContext2D, st: FrameState, proj: Projec
   ctx.globalAlpha = 1;
 }
 
-function regionCandidates(ctx: CanvasRenderingContext2D, st: FrameState, font: string) {
+const REGION_EDGE_PX = 4;
+
+function regionCandidates(
+  ctx: CanvasRenderingContext2D,
+  st: FrameState,
+  font: string,
+  fontPx: number
+) {
   const { camera: cam, size } = st;
   const out: (LabelCandidate & { text: string })[] = [];
+  const height = fontPx + 4;
   for (const r of st.model.regions) {
     const x = r.x * cam.z + cam.x;
     const y = r.y * cam.z + cam.y;
     if (x < 0 || x > size.width || y < 0 || y > size.height) continue;
     const text = r.name.toUpperCase();
     const w = textWidth(ctx, font, text);
-    out.push({ id: r.id, x: x - w / 2, y, width: w, strong: false, text });
+    if (w + 2 * REGION_EDGE_PX > size.width) continue;
+    out.push({
+      id: r.id,
+      x: Math.min(Math.max(x - w / 2, REGION_EDGE_PX), size.width - w - REGION_EDGE_PX),
+      y: Math.min(Math.max(y, height / 2), size.height - height / 2),
+      width: w,
+      strong: false,
+      height,
+      text,
+    });
   }
   return out;
 }
@@ -538,9 +555,17 @@ function drawLabels(
   mark(st.hoverId, 2);
   const strongFont = `600 11px ${FONT}`;
   const plainFont = `11px ${FONT}`;
-  const regionFont = `700 ${Math.round(Math.min(22, Math.max(13, st.camera.z * 200)))}px ${FONT}`;
+  const regionPx = Math.round(Math.min(22, Math.max(13, st.camera.z * 200)));
+  const regionFont = `700 ${regionPx}px ${FONT}`;
   const zoomIds = new Set(st.overlays.flatMap((o) => [...(o.zoomLabelIds ?? [])]));
-  const room = roomForNames(frame.visible.length, st.size);
+  const onScreen = frame.visible.filter(
+    (i) =>
+      frame.sx[i] >= 0 &&
+      frame.sx[i] <= st.size.width &&
+      frame.sy[i] >= 0 &&
+      frame.sy[i] <= st.size.height
+  ).length;
+  const room = roomForNames(onScreen, st.size);
   const { important, rest } = labelOrder(
     frame.visible.map((i) => systems[i].id),
     rank,
@@ -561,7 +586,7 @@ function drawLabels(
       strong,
     };
   };
-  const regions = room ? [] : regionCandidates(ctx, st, regionFont);
+  const regions = room ? [] : regionCandidates(ctx, st, regionFont, regionPx);
   const regionText = new Map(regions.map((r) => [r.id, r.text]));
   const placed = placeLabels([
     ...important.map(systemCandidate),
