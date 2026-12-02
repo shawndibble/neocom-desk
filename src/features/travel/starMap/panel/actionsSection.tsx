@@ -17,7 +17,7 @@ export const order = 10;
 
 function Actions({ system, trip }: PanelSectionProps) {
   const { t } = useTranslation();
-  const { setParams, fromId, stopRefs, stops } = trip;
+  const { setStops, setStart, fromId, stopRefs, stops } = trip;
   const avoided = useAvoidedSystems((s) => s.value);
   const setAvoided = useAvoidedSystems((s) => s.setValue);
   const avoidOn = useAvoidedSystemsEnabled((s) => s.value);
@@ -30,8 +30,6 @@ function Actions({ system, trip }: PanelSectionProps) {
   const isStop = stops.includes(id);
   const isAvoided = avoidOn && avoided.includes(id);
   const withoutThis = stopRefs.filter((stop) => stop.systemId !== id);
-  const setStops = (next: typeof stopRefs) =>
-    setParams({ stops: next, to: null, ...(stops.length > 0 ? { pin: [] } : {}) }, { push: true });
 
   const toggleAvoid = () => {
     if (isAvoided) {
@@ -68,12 +66,7 @@ function Actions({ system, trip }: PanelSectionProps) {
           label={t('travel.starMap.panel.setStart')}
           name={t('travel.starMap.panel.setStartName', { system: name })}
           disabled={isStart}
-          onClick={() =>
-            setParams(
-              { from: id, pin: [], ...(isStop ? { stops: withoutThis, to: null } : {}) },
-              { push: true }
-            )
-          }
+          onClick={() => setStart(id)}
         />
         <ActionTile
           icon={<Icon.Location />}

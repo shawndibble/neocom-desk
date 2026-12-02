@@ -1,19 +1,15 @@
 import { securityStatusColor, shownSecurity } from '@/engine/securityStatus';
 import { fixed1 } from '@/lib/fixedFormat';
-import { defineLayer, type LayerData } from './types';
+import { NO_FEED } from './plain';
+import { defineLayer } from './types';
 
 const SECURITY_BANDS = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0];
-const GAME_DATA: LayerData<never> = {
-  values: new Map<number, never>(),
-  fetchedAt: null,
-  status: 'ready',
-};
 
 export default defineLayer<never>({
   id: 'security',
   order: 0,
   labelKey: 'travel.starMap.layer.security',
-  useData: () => GAME_DATA,
+  load: NO_FEED,
   dot: (s) => ({ fill: securityStatusColor(s.security), r: 2.5 }),
   figure: (s) => ({
     text: fixed1(shownSecurity(s.security)),

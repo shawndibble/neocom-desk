@@ -26,9 +26,11 @@ Each folder is discovered with `import.meta.glob`. Add a file; do not edit a lis
 Default-export `defineLayer<V>({...})` (`layers/types.ts`, type `MapLayer<V>`):
 
 - `id` (the `colorBy` link value), `order` (Select order), `labelKey` (i18n).
-- `useData(): LayerData<V>`: a hook, `{ values: ReadonlyMap<systemId, V>, fetchedAt, status, retry? }`.
-  Return a **stable object** (memoise it), or the map re-prepares every render.
-  It runs in `LayerFeed`, keyed by layer id, so it may call any hook.
+- `load(): Promise<Feed<V>>`: `{ values: ReadonlyMap<systemId, V>, fetchedAt }`. `StarMapTab` loads it
+  with `useLayerFeed(layer)` (keyed by layer id), which hands the map a stable
+  `LayerData<V>` (`status`, `retry?`). Game data needs no fetch: `load: NO_FEED` (`layers/plain.ts`).
+  The count layers (Ship + pod kills, NPC kills, Jumps) are `countLayer({ id, order, labelKey, buckets, pick, count, pods? })`
+  in `layers/layerParts.ts`; a global ESI read is `loadGlobalCached(cacheKey, endpoint)`.
 - `dot(system, value): DotStyle`: `{ fill, r, ring?, arc?, glow? }`. `glow` is for the
   top two buckets only (sprite, not `shadowBlur`).
 - `figure?(system, value)`: the text printed after the name (§7), with an optional colour.
@@ -38,7 +40,7 @@ Default-export `defineLayer<V>({...})` (`layers/types.ts`, type `MapLayer<V>`):
 - `legend(data, t): LegendEntry[]` and `ageNote?(data, t, now)`. A `LegendEntry` is a dot,
   a ring (`ring`) or the warning triangle (`warn`, Gate kills).
 
-While `status` is not `ready` the map draws grey dots. The legend says it is loading; a failed layer says so in the toolbar, with its Retry. `useLayerFeed` reloads each `STALE_AFTER.default` window and keeps the last values on screen while it does.
+While `status` is not `ready` the map draws grey dots. The legend says it is loading; a failed layer says so in the toolbar, with its Retry. `useLayerFeed` reloads each `STALE_AFTER.default` window (`useWindowedLoad`) and keeps the last values on screen while it does; a failed refresh still shows the cached values, because `loadWithCache` falls back to its stored row.
 Count layers use `src/engine/starMap/countScale.ts`: `JUMP_BUCKETS`, `NPC_KILL_BUCKETS`,
 `SHIP_KILL_BUCKETS`, `bucketOf(value, buckets)`, `COUNT_STEPS`. See `securityLayer.ts`
 and the sample count layer in `StarMap.stories.tsx`.
@@ -78,8 +80,8 @@ An overlay may also render HTML inside the map root (the trip chip, top left).
 
 The trip is Route Safety's, planned once. `StarMapTab` calls `useTripParams` /
 `useTripRoute` (`../useTripRoute.ts`: the same link, the same route state, so an edit in
-either tab shows in the other) and hands it down as `MapTrip` (`starMapContext.ts`:
-`params`, `setParams`, `fromId`, `stopRefs`, `stops`, `state`). Overlays read
+either tab shows in the other) and hands it down as `MapTrip`, built once by `mapTrip` (`starMapContext.ts`:
+`fromId`, `stops`, `stopRefs`, `legs`, `rows`, `jumps`, `setStops`, `setStart`). Overlays read
 `useStarMap().trip` (null in the stories); panel sections get `trip` in
 `PanelSectionProps`. Never call `useTripRoute` again under the map: it replans the trip.
 While a Jump Drive Range is on, its banner (`jumpDrive/JumpDriveChip.tsx`) takes the trip

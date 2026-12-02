@@ -24,9 +24,7 @@ const model = {
     [PICKED, { id: PICKED }],
   ]),
 } as unknown as StarMapModel;
-const trip = {
-  state: { kind: 'route', trip: { rows: [{ systemId: TRIP_SYSTEM }] } },
-} as unknown as MapTrip;
+const trip = { rows: [{ systemId: TRIP_SYSTEM }] } as unknown as MapTrip;
 
 function api(selectedId: number | null, frames: (OverlayFrame | null)[]): StarMapApi {
   return {

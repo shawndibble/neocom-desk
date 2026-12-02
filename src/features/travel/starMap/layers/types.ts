@@ -28,19 +28,24 @@ export interface LegendEntry {
   warn?: boolean;
 }
 
+export interface Feed<V> {
+  values: ReadonlyMap<number, V>;
+  fetchedAt: Date | null;
+}
+
 export interface MapLayer<V = unknown> {
   id: string;
   order: number;
   labelKey: string;
-  useData: () => LayerData<V>;
-  dot: (system: MapSystem, value: V | undefined) => DotStyle;
-  figure?: (system: MapSystem, value: V | undefined) => { text: string; color?: string } | null;
-  heat?: (system: MapSystem, value: V | undefined) => HeatSpot | null;
-  regionTint?: (data: LayerData<V>, systems: readonly MapSystem[]) => ReadonlyMap<number, string>;
-  legend: (data: LayerData<V>, t: TFunction) => LegendEntry[];
-  ageNote?: (data: LayerData<V>, t: TFunction, now: number) => string;
+  load(): Promise<Feed<V>>;
+  dot(system: MapSystem, value: V | undefined): DotStyle;
+  figure?(system: MapSystem, value: V | undefined): { text: string; color?: string } | null;
+  heat?(system: MapSystem, value: V | undefined): HeatSpot | null;
+  regionTint?(data: LayerData<V>, systems: readonly MapSystem[]): ReadonlyMap<number, string>;
+  legend(data: LayerData<V>, t: TFunction): LegendEntry[];
+  ageNote?(data: LayerData<V>, t: TFunction, now: number): string;
 }
 
 export function defineLayer<V>(layer: MapLayer<V>): MapLayer {
-  return layer as unknown as MapLayer;
+  return layer;
 }

@@ -7,6 +7,7 @@ import type { MapSystem, StarMapModel } from '@/engine/starMap/model';
 import { useAvoidedSystems } from '@/features/route/avoidedSystems';
 import { useAvoidedSystemsEnabled } from '@/features/route/routeRules';
 import securityLayer from '../layers/securityLayer';
+import { mapTrip } from '../starMapContext';
 import { useTripParams } from '../../useTripRoute';
 import ActionsSection from './actionsSection';
 
@@ -36,7 +37,7 @@ function Panel({ target }: { target: MapSystem }) {
       model={{} as StarMapModel}
       layer={securityLayer}
       data={{ values: new Map(), fetchedAt: null, status: 'ready' }}
-      trip={{ ...trip, state: { kind: 'incomplete' } }}
+      trip={mapTrip(trip, { kind: 'incomplete' })}
     />
   );
 }

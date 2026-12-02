@@ -11,8 +11,7 @@ export const order = 30;
 
 export default function GateKillsSection({ system, model, trip }: PanelSectionProps) {
   const { t } = useTranslation();
-  const { state } = trip;
-  const rows = state.kind === 'route' ? (state.trip?.rows ?? null) : null;
+  const { rows } = trip;
   const exits = useMemo(() => gateExits(rows ?? []).get(system.id), [rows, system.id]);
   const systemIds = useMemo(() => [system.id], [system.id]);
   const bySystem = useGateKills(systemIds, model);

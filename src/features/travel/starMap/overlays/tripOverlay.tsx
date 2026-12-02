@@ -64,9 +64,8 @@ export default function TripOverlay() {
   const location = useLocation();
   const { model, trip } = useStarMap();
   const rangeOn = useJumpDriveRange((s) => s.originId !== null);
-  const state = trip?.state;
-  const legs = state?.kind === 'route' ? state.legs : null;
-  const jumps = state?.kind === 'route' ? (state.trip?.summary.jumps ?? null) : null;
+  const legs = trip?.legs ?? null;
+  const jumps = trip?.jumps ?? null;
   const start = t('travel.starMap.trip.start');
 
   const fromId = trip?.fromId ?? null;

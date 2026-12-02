@@ -35,7 +35,7 @@ function sampleJumps(model: StarMapModel) {
     id: 'sample-jumps',
     order: 99,
     labelKey: 'travel.starMap.layer.security',
-    useData: () => data,
+    load: () => Promise.resolve(data),
     dot: (_s, v = 0) => {
       const step = bucketOf(v, JUMP_BUCKETS);
       return {

@@ -44,19 +44,23 @@ export default function FactsSection({ system, layer, data }: PanelSectionProps)
               : formatNumber(away),
     },
     ...(layer.figure ? [{ key: layer.id, caption: t(layer.labelKey), value: figure }] : []),
-    {
-      key: 'shipKills',
-      caption: t('travel.starMap.panel.shipKills'),
-      value: activity?.kills
-        ? formatNumber(activity.kills.get(system.id)?.shipKills ?? 0)
-        : NO_DATA,
-    },
-    {
-      key: 'jumps',
-      caption: t('travel.starMap.panel.jumps'),
-      value: activity?.jumps ? formatNumber(activity.jumps.get(system.id) ?? 0) : NO_DATA,
-    },
-  ].filter((cell, i, all) => all.findIndex((c) => c.key === cell.key) === i);
+    ...[
+      {
+        key: 'shipKills',
+        shownByLayer: 'shipKills',
+        caption: t('travel.starMap.panel.shipKills'),
+        value: activity?.kills
+          ? formatNumber(activity.kills.get(system.id)?.shipKills ?? 0)
+          : NO_DATA,
+      },
+      {
+        key: 'jumps',
+        shownByLayer: 'jumps',
+        caption: t('travel.starMap.panel.jumps'),
+        value: activity?.jumps ? formatNumber(activity.jumps.get(system.id) ?? 0) : NO_DATA,
+      },
+    ].filter((cell) => !(layer.figure && cell.shownByLayer === layer.id)),
+  ];
   return (
     <dl className="grid grid-cols-2 gap-y-2 border-y border-line py-2 sm:grid-cols-4 sm:divide-x sm:divide-line">
       {cells.map((c) => (

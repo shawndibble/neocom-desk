@@ -1,18 +1,13 @@
 import { useMemo } from 'react';
 import { STALE_AFTER } from '@/esi/cache';
 import { useWindowedLoad } from '@/lib/useAsyncLoad';
-import type { LayerData } from './types';
-
-export interface Feed<V> {
-  values: ReadonlyMap<number, V>;
-  fetchedAt: Date | null;
-}
+import type { LayerData, MapLayer } from './types';
 
 const NONE = new Map<number, never>();
 
-export function useLayerFeed<V>(load: () => Promise<Feed<V>>): LayerData<V> {
-  const { status, data, retry } = useWindowedLoad('feed', load, STALE_AFTER.default);
-  return useMemo<LayerData<V>>(
+export function useLayerFeed(layer: MapLayer): LayerData<unknown> {
+  const { status, data, retry } = useWindowedLoad(layer.id, layer.load, STALE_AFTER.default);
+  return useMemo<LayerData<unknown>>(
     () =>
       data !== undefined
         ? { values: data.values, fetchedAt: data.fetchedAt, status: 'ready' }

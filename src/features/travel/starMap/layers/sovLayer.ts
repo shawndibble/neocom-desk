@@ -1,5 +1,4 @@
 import i18n from 'i18next';
-import { conditionalFetch, GLOBAL_CACHE_CHARACTER_ID, loadWithCache } from '@/esi/cache';
 import { getSovereigntySystems } from '@/esi/endpoints';
 import {
   OTHER_ALLIANCE_COLOR,
@@ -9,9 +8,8 @@ import {
 } from '@/engine/starMap/layerScales';
 import { resolveNames } from '@/features/character/names';
 import { SLATE } from '../canvasKit';
-import { ageNote } from './layerParts';
+import { ageNote, loadGlobalCached } from './layerParts';
 import { defineLayer, type LegendEntry } from './types';
-import { useLayerFeed } from './useLayerFeed';
 
 interface SovValue {
   allianceId: number;
@@ -23,11 +21,7 @@ interface SovValue {
 const colorOf = (v: SovValue) => (v.rank === null ? OTHER_ALLIANCE_COLOR : SOV_HUES[v.rank]);
 
 export async function loadSov() {
-  const { fetchLive, conditional } = conditionalFetch(getSovereigntySystems);
-  const result = await loadWithCache(GLOBAL_CACHE_CHARACTER_ID, 'sovereignty-systems', fetchLive, {
-    conditional,
-  });
-  if (result === null) throw new Error('unavailable');
+  const result = await loadGlobalCached('sovereignty-systems', getSovereigntySystems);
   const claims = result.data.solar_systems.flatMap((s) => {
     const allianceId = s.claim?.alliance?.alliance_id;
     return allianceId === undefined ? [] : [{ systemId: s.solar_system_id, allianceId }];
@@ -55,7 +49,7 @@ export default defineLayer<SovValue>({
   id: 'sov',
   order: 40,
   labelKey: 'travel.starMap.layer.sov',
-  useData: () => useLayerFeed(loadSov),
+  load: loadSov,
   dot: (_s, v) => (v ? { fill: colorOf(v), r: 3 } : { fill: null, r: 2.5, ring: SLATE }),
   figure: (_s, v) =>
     v

@@ -9,7 +9,6 @@ import { loadIncursions } from '@/features/travel/incursionsData';
 import { ageNote } from './layerParts';
 import { FAINT_DOT } from './plain';
 import { defineLayer } from './types';
-import { useLayerFeed } from './useLayerFeed';
 
 async function load() {
   const feed = await loadIncursions();
@@ -29,7 +28,7 @@ export default defineLayer<IncursionRole>({
   id: 'incursions',
   order: 60,
   labelKey: 'travel.starMap.layer.incursions',
-  useData: () => useLayerFeed(load),
+  load,
   dot: (_s, v) => (v ? { fill: INCURSION_COLORS[v], r: 3.5 } : { fill: FAINT_DOT, r: 2 }),
   figure: (_s, v) =>
     v ? { text: i18n.t(`travel.starMap.incursionRole.${v}`), color: INCURSION_COLORS[v] } : null,

@@ -32,8 +32,7 @@ function drawGateKillsMark(ctx: CanvasRenderingContext2D, x: number, y: number) 
 export default function GateKillsOverlay() {
   const { t } = useTranslation();
   const { model, selectedId, trip } = useStarMap();
-  const state = trip?.state;
-  const rows = state?.kind === 'route' ? (state.trip?.rows ?? null) : null;
+  const rows = trip?.rows ?? null;
   const tripIds = useMemo(() => (rows ?? []).map((r) => r.systemId), [rows]);
   const selectedIds = useMemo(() => (selectedId === null ? [] : [selectedId]), [selectedId]);
   const onTrip = useGateKills(tripIds, model);

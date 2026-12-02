@@ -1,11 +1,55 @@
 import { createContext, useContext, useEffect } from 'react';
+import type { StopRef } from '@/engine/route/stopRef';
 import type { StarMapModel } from '@/engine/starMap/model';
-import type { RouteSafetyState } from '../useRouteSafety';
+import type { RouteSafetyLeg, RouteSafetyState, RouteSafetyTripRow } from '../useRouteSafety';
 import type { TripParams } from '../useTripRoute';
 import type { OverlayFrame } from './overlays/types';
 
-export interface MapTrip extends Omit<TripParams, 'current'> {
-  state: RouteSafetyState;
+export interface MapTrip {
+  fromId: number | null;
+  stops: readonly number[];
+  stopRefs: readonly StopRef[];
+  legs: readonly RouteSafetyLeg[] | null;
+  rows: readonly RouteSafetyTripRow[] | null;
+  jumps: number | null;
+  setStops: (next: StopRef[]) => void;
+  setStart: (systemId: number) => void;
+}
+
+export function mapTrip(
+  {
+    setParams,
+    fromId,
+    stops,
+    stopRefs,
+  }: Pick<TripParams, 'setParams' | 'fromId' | 'stops' | 'stopRefs'>,
+  state: RouteSafetyState
+): MapTrip {
+  const route = state.kind === 'route' ? state : null;
+  return {
+    fromId,
+    stops,
+    stopRefs,
+    legs: route?.legs ?? null,
+    rows: route?.trip?.rows ?? null,
+    jumps: route?.trip?.summary.jumps ?? null,
+    setStops: (next) =>
+      setParams(
+        { stops: next, to: null, ...(stops.length > 0 ? { pin: [] } : {}) },
+        { push: true }
+      ),
+    setStart: (systemId) =>
+      setParams(
+        {
+          from: systemId,
+          pin: [],
+          ...(stops.includes(systemId)
+            ? { stops: stopRefs.filter((s) => s.systemId !== systemId), to: null }
+            : {}),
+        },
+        { push: true }
+      ),
+  };
 }
 
 export interface StarMapApi {

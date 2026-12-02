@@ -23,24 +23,21 @@ import { enumParam, optionalIdParam } from '@/lib/urlState';
 import { useUrlParams } from '@/lib/useUrlState';
 import type { TravelTabProps } from '../travelTab';
 import { useTripParams, useTripRoute } from '../useTripRoute';
-import { LayerFeed, type FedLayer } from './layers/LayerFeed';
 import { PLAIN_LAYER } from './layers/plain';
 import { DEFAULT_LAYER_ID, LAYER_IDS, MAP_LAYERS, layerById } from './layers/registry';
-import type { LayerData } from './layers/types';
+import { useLayerFeed } from './layers/useLayerFeed';
 import { MapLegend } from './MapLegend';
 import { MapSearch } from './MapSearch';
 import { FindNearest } from './nearest/FindNearest';
 import { SystemDrawer, SystemSlideOver } from './panel/SystemPanel';
 import { StarMap } from './StarMap';
-import type { MapTrip } from './starMapContext';
+import { mapTrip } from './starMapContext';
 import { useStarMapModel } from './useStarMapModel';
 
 const MAP_PARAMS = {
   colorBy: enumParam(LAYER_IDS, DEFAULT_LAYER_ID),
   system: optionalIdParam(),
 };
-
-const LOADING: LayerData<unknown> = { values: new Map(), fetchedAt: null, status: 'loading' };
 
 export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
   const { t } = useTranslation();
@@ -50,22 +47,13 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
   const isPhone = useIsPhone();
   const { current, ...tripParams } = useTripParams();
   const { state: tripState } = useTripRoute(tripParams);
-  const { params: tripLink, setParams: setTrip, fromId, stopRefs, stopsKey, stops } = tripParams;
-  const trip = useMemo<MapTrip>(
-    () => ({
-      params: tripLink,
-      setParams: setTrip,
-      fromId,
-      stopRefs,
-      stopsKey,
-      stops,
-      state: tripState,
-    }),
-    [tripLink, setTrip, fromId, stopRefs, stopsKey, stops, tripState]
+  const { setParams: setTrip, fromId, stopRefs, stops } = tripParams;
+  const trip = useMemo(
+    () => mapTrip({ setParams: setTrip, fromId, stopRefs, stops }, tripState),
+    [setTrip, fromId, stopRefs, stops, tripState]
   );
   const layer = layerById(params.colorBy);
-  const [fed, setFed] = useState<FedLayer | null>(null);
-  const data = fed?.id === layer.id ? fed.data : LOADING;
+  const data = useLayerFeed(layer);
   const shownLayer = data.status === 'ready' ? layer : PLAIN_LAYER;
   const map = model.status === 'ready' ? model.data : null;
   const selected = map && params.system !== null ? (map.byId.get(params.system) ?? null) : null;
@@ -87,7 +75,6 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
       />
       {tabBar}
       <TabPanel tabsId={tabsId} tabId="map" className="space-y-2">
-        <LayerFeed key={layer.id} layer={layer} onData={setFed} />
         <div className="flex flex-wrap items-center gap-2">
           {map && (
             <MapSearch
