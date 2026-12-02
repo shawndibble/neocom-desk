@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useCallback } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { useAsyncLoad, useKeyedLoad } from './useAsyncLoad';
+import { useAsyncLoad, useKeptLoad, useKeyedLoad } from './useAsyncLoad';
 import { deferred } from '@/test/deferred';
 
 describe('useAsyncLoad', () => {
@@ -90,5 +90,33 @@ describe('useKeyedLoad', () => {
     await waitFor(() => expect(result.current.data).toBe(2));
     rerender({ key: 'b', value: 2 });
     expect(result.current).toMatchObject({ status: 'loading', data: undefined });
+  });
+});
+
+describe('useKeptLoad', () => {
+  const loads = { a: deferred<string>(), b: deferred<string>(), c: deferred<string>() };
+  const loaders = {
+    a: () => loads.a.promise,
+    b: () => loads.b.promise,
+    c: () => loads.c.promise,
+  };
+
+  it('keeps the last value while the same scope reloads, drops it when the scope changes', async () => {
+    const { result, rerender } = renderHook(
+      ({ key, scope }: { key: keyof typeof loads; scope: string }) =>
+        useKeptLoad(useKeyedLoad(key, loaders[key]), scope),
+      { initialProps: { key: 'a', scope: 'one' } }
+    );
+    await act(async () => loads.a.resolve('first'));
+    expect(result.current).toMatchObject({ status: 'ready', data: 'first' });
+
+    rerender({ key: 'b', scope: 'one' });
+    expect(result.current).toMatchObject({ status: 'ready', data: 'first' });
+    await act(async () => loads.b.resolve('second'));
+    expect(result.current).toMatchObject({ status: 'ready', data: 'second' });
+
+    rerender({ key: 'c', scope: 'two' });
+    expect(result.current.status).toBe('loading');
+    expect(result.current.data).toBeUndefined();
   });
 });

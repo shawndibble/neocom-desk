@@ -36,7 +36,7 @@ Default-export `defineLayer<V>({...})` (`layers/types.ts`, type `MapLayer<V>`):
 - `legend(data, t): LegendEntry[]` and `ageNote?(data, t, now)`. A `LegendEntry` is a dot,
   a ring (`ring`) or the warning triangle (`warn`, Gate kills).
 
-While `status` is not `ready` the map draws grey dots and the legend says so.
+While `status` is not `ready` the map draws grey dots. The legend says it is loading; a failed layer says so in the toolbar, with its Retry. `useLayerFeed` reloads each `STALE_AFTER.default` window and keeps the last values on screen while it does.
 Count layers use `src/engine/starMap/countScale.ts`: `JUMP_BUCKETS`, `NPC_KILL_BUCKETS`,
 `SHIP_KILL_BUCKETS`, `bucketOf(value, buckets)`, `COUNT_STEPS`. See `securityLayer.ts`
 and the sample count layer in `StarMap.stories.tsx`.

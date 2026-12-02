@@ -2,11 +2,11 @@ import { useCallback, useMemo } from 'react';
 import { loadCharacterSolarSystemId } from '@/features/character/location';
 import { useCharacters } from '@/features/character/useCharacters';
 import { characterPortraitUrl } from '@/lib/eveImages';
+import { MINUTE_MS } from '@/lib/age';
 import { mapWithConcurrencyLimit } from '@/lib/concurrency';
 import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useNow } from '@/lib/useNow';
 import { useActiveCharacter } from '@/stores/activeCharacter';
-import { RECENT_KILLS_TTL_MS } from '../../routeKillsData';
 import { MAP_BG } from '../starMapRender';
 import { useMapOverlay } from '../starMapContext';
 import { ROUTE_COLOR } from './routeDrawing';
@@ -17,6 +17,7 @@ const LIFT = 16;
 const STEP = 22;
 const RING_OTHER = '#586c86';
 const CONCURRENCY = 4;
+const REFRESH_MS = 5 * MINUTE_MS;
 
 interface Pilot {
   characterId: number;
@@ -37,7 +38,7 @@ export default function CharactersOverlay() {
   const characters = useCharacters();
   const activeId = useActiveCharacter((s) => s.activeCharacterId);
   const key = characters.map((c) => c.characterId).join(',');
-  const refresh = Math.floor(useNow() / RECENT_KILLS_TTL_MS);
+  const refresh = Math.floor(useNow() / REFRESH_MS);
   const loader = useCallback(async (): Promise<Pilot[]> => {
     const ids = key.split(',').map(Number);
     const found: (Pilot | null)[] = ids.map(() => null);
