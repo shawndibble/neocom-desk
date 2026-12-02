@@ -18056,6 +18056,24 @@
         "jumps_one": "{{count}} jump",
         "jumps_other": "{{count}} jumps"
       },
+      "jumpDrive": {
+        "fromHere": "Jump Drive Range from here",
+        "from": "Jump Drive Range from {{system}}",
+        "shipClass": "Ship class",
+        "class": {
+          "jumpFreighter": "Jump freighter",
+          "capital": "Carrier, dread, FAX",
+          "blackOps": "Black ops",
+          "superCapital": "Supercarrier, titan"
+        },
+        "range": "JDC V · {{ly}} LY",
+        "systems_one": "{{count}} system",
+        "systems_other": "{{count}} systems",
+        "loading": "Working out the range",
+        "failed": "The range could not load.",
+        "clear": "Clear range",
+        "inRange": "In Jump Drive Range"
+      },
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "fit": "Fit",
