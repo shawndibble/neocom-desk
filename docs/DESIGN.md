@@ -204,7 +204,9 @@ heat's pale yellow.
   the alliance.
 - **Faction warfare:** Caldari `#4e9cf5`, Gallente `#5fd584`, Amarr `#f5b94a`,
   Minmatar `#e57ab8`; contested shows as a ring filled in quarters (25 / 50 /
-  75 / 100%) and as the printed percentage.
+  75 / 100%) and as the printed percentage. A system ESI reports as vulnerable
+  gets a full `text` ring instead, drawn like the pod-kill ring, a "Vulnerable"
+  legend entry, and "Vulnerable" in its figure.
 - **Incursions:** two states, Staging `#e6e9ef` and Infested `#f5b94a` (every
   other system in an incursion's infested list); everything else faint gray.
 - **Security** keeps `securityStatusColor`, its legend one swatch per band.
