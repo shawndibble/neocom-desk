@@ -237,7 +237,7 @@ export interface StaticCache {
 }
 
 export const CACHE_MARGIN_PX = 200;
-const MAX_SCALED_BLIT = 2;
+const MAX_SCALED_BLIT = 3;
 
 function brightSet(st: FrameState) {
   const focus = st.overlays.find((o) => o.focusIds)?.focusIds ?? null;
@@ -292,6 +292,7 @@ export function renderFrame(
   ctx.globalAlpha = 1;
   ctx.fillStyle = MAP_BG;
   ctx.fillRect(0, 0, size.width, size.height);
+  ctx.imageSmoothingEnabled = k === 1;
   ctx.drawImage(
     cache!.canvas,
     (-c0.x - m) * k + cam.x,
@@ -299,6 +300,7 @@ export function renderFrame(
     (size.width + 2 * m) * k,
     (size.height + 2 * m) * k
   );
+  ctx.imageSmoothingEnabled = true;
   drawDynamic(ctx, st, project(st));
   return mode;
 }

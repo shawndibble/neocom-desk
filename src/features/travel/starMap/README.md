@@ -80,7 +80,7 @@ re-renders for size, selection, layer and overlay changes.
 - Regions, gate links, clouds, `drawUnder` overlays, glows, dots and rings render into an
   offscreen static bitmap with a 200 px margin (`renderFrame` in `starMapRender.ts`). A
   pan inside the margin, a hover or a label change only blits it. While a wheel, pinch
-  or fly-to is under way the bitmap is scaled (up to 2×) and a full redraw follows 150 ms
+  or fly-to is under way the bitmap is scaled (up to 3×, nearest-neighbour) and a full redraw follows 150 ms
   after the camera stops. Selection, `draw` overlays and labels draw fresh every frame.
 - Dots batch into one path per colour. Region shapes are a baked bitmap far out and
   pre-mixed opaque circles close in. Heat clouds and glows are pre-rendered sprites.
