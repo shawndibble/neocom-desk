@@ -1,6 +1,7 @@
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import type { HaulingBookFold } from './haulingBooks.js';
+import { HubOrderFold } from './hubOrderActivity.js';
 import { SNAPSHOT_HUBS } from './marketOpenPrices.js';
 import {
   HAULING_BOOKS_STATE_R2_KEY,
@@ -8,6 +9,7 @@ import {
   MIN_TYPES_PER_HUB,
   publishHaulingBooks,
 } from './publicDataHaulingBooks.js';
+import { hubActivityStateKey } from './publicDataHubActivity.js';
 
 const NOW = Date.parse('2026-10-28T03:00:00Z');
 const PUBLISHED = Date.parse('2026-10-28T02:27:32Z');
@@ -60,7 +62,45 @@ describe('publishHaulingBooks', () => {
     expect(object).toMatchObject({ stationId: jita, asOf: PUBLISHED, lastSyncedAt: NOW });
     expect(object.types[1]).toEqual([[[10, 5, 1]], [[9, 5, 1]]]);
     expect(JSON.parse(r2.objects.get(HAULING_BOOKS_STATE_R2_KEY) as string).asOf).toBe(PUBLISHED);
-    expect(r2.objects.size).toBe(SNAPSHOT_HUBS.length + 1);
+    expect(r2.objects.size).toBe(SNAPSHOT_HUBS.length * 2 + 1);
+    expect(JSON.parse(r2.objects.get(hubActivityStateKey(jita)) as string).asOf).toBe(PUBLISHED);
+  });
+
+  it('records hub activity from the same snapshot, after the books are written', async () => {
+    const r2 = fakeR2();
+    const seen: { asOf: number; booksWritten: boolean; orders: boolean }[] = [];
+    await publishHaulingBooks({
+      get: r2.get,
+      put: r2.put,
+      now: () => NOW,
+      publishedAtImpl: async () => null,
+      foldUrlImpl: fold(MIN_TYPES_PER_HUB),
+      activityImpl: async (_deps, orders, asOf) => {
+        seen.push({
+          asOf,
+          booksWritten: r2.objects.has(HAULING_BOOKS_STATE_R2_KEY),
+          orders: orders instanceof HubOrderFold,
+        });
+      },
+    });
+    expect(seen).toEqual([{ asOf: PUBLISHED, booksWritten: true, orders: true }]);
+  });
+
+  it('keeps the books published when hub activity fails, and still fails the run', async () => {
+    const r2 = fakeR2();
+    await expect(
+      publishHaulingBooks({
+        get: r2.get,
+        put: r2.put,
+        now: () => NOW,
+        publishedAtImpl: async () => null,
+        foldUrlImpl: fold(MIN_TYPES_PER_HUB),
+        activityImpl: async () => {
+          throw new Error('Hub activity: 1 hubs failed');
+        },
+      })
+    ).rejects.toThrow(/Hub activity/);
+    expect(JSON.parse(r2.objects.get(HAULING_BOOKS_STATE_R2_KEY) as string).asOf).toBe(PUBLISHED);
   });
 
   it('skips a snapshot it already published', async () => {
@@ -118,8 +158,9 @@ describe('publishHaulingBooks', () => {
     expect(r2.objects.has(HAULING_BOOKS_STATE_R2_KEY)).toBe(false);
   });
 
-  it('still publishes when the last-run read fails or the snapshot has no date', async () => {
+  it('still publishes when the last-run read fails or the snapshot has no date, without diffing an undated snapshot', async () => {
     const r2 = fakeR2();
+    let activityRuns = 0;
     const ran = await publishHaulingBooks({
       get: async () => {
         throw new Error('R2 GET failed: 500');
@@ -128,8 +169,12 @@ describe('publishHaulingBooks', () => {
       now: () => NOW,
       publishedAtImpl: async () => null,
       foldUrlImpl: fold(MIN_TYPES_PER_HUB, null),
+      activityImpl: async () => {
+        activityRuns += 1;
+      },
     });
     expect(ran).toBe(true);
+    expect(activityRuns).toBe(0);
     expect(JSON.parse(r2.objects.get(HAULING_BOOKS_STATE_R2_KEY) as string).asOf).toBe(NOW);
   });
 });

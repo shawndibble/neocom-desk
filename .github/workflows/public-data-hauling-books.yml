@@ -3,6 +3,7 @@ name: Public data - hauling books
 # Publishes each Trade Hub station's best buy and sell price levels per item to R2
 # (hauling-books/<stationId>.json) every 30 min, from EVE Ref's latest market-order snapshot.
 # The hauling scan builds its order-book pass from them, with no ESI request per item.
+# The same run diffs each hub's orders against the last snapshot into hub-activity/<stationId>/<day>.json.
 # GitHub starts scheduled runs hours late, so a Cloudflare Worker also fires
 # workflow_dispatch on time (workers/public-data-dispatch); this `schedule:` is the
 # fallback. A run on a snapshot already published exits after one small R2 read.
