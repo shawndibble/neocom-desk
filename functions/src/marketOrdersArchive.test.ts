@@ -163,4 +163,43 @@ describe('foldOrderBooksCsv', () => {
       foldOrderBooksCsv(Readable.from(['price,type_id\n1,2\n']), new HaulingBookFold([1]))
     ).rejects.toThrow(/missing a column/);
   });
+
+  it('also folds each hub order with its id, totals, issued time and duration', async () => {
+    const { HaulingBookFold } = await import('./haulingBooks.js');
+    const { HubOrderFold } = await import('./hubOrderActivity.js');
+    const { foldOrderBooksCsv } = await import('./marketOrdersArchive.js');
+    const csv = [
+      HEADER,
+      '90,false,2026-09-18T15:01:18Z,60003760,1,7478456673,128.1,region,30000142,18,58,60,2026-10-17T23:44:45Z,60003760,10000002,20000020',
+      '30,true,2026-09-19T00:00:00Z,60008494,1,7478456674,11.49,station,30002187,19,4,5,2026-10-17T23:44:45Z,60008494,10000043,20000322',
+      '',
+    ].join('\n');
+    const orders = new HubOrderFold([60003760]);
+    await foldOrderBooksCsv(Readable.from([csv]), new HaulingBookFold([60003760]), orders);
+    expect([...orders.orders(60003760).values()]).toEqual([
+      {
+        orderId: 7478456673,
+        typeId: 18,
+        isBuy: false,
+        price: 128.1,
+        remain: 58,
+        total: 60,
+        issuedMs: Date.parse('2026-09-18T15:01:18Z'),
+        durationDays: 90,
+      },
+    ]);
+  });
+
+  it('still folds the books when the order columns are missing, and marks the orders unreadable', async () => {
+    const { HaulingBookFold } = await import('./haulingBooks.js');
+    const { HubOrderFold } = await import('./hubOrderActivity.js');
+    const { foldOrderBooksCsv } = await import('./marketOrdersArchive.js');
+    const csv = 'is_buy_order,price,type_id,location_id,volume_remain\nfalse,1,2,3,4\n';
+    const books = new HaulingBookFold([3]);
+    const orders = new HubOrderFold([3]);
+    await foldOrderBooksCsv(Readable.from([csv]), books, orders);
+    expect(books.typeCount(3)).toBe(1);
+    expect(orders.unreadableColumns).toEqual(['order_id', 'volume_total', 'issued', 'duration']);
+    expect(orders.orders(3).size).toBe(0);
+  });
 });
