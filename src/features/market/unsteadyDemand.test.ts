@@ -14,7 +14,7 @@ function aggregate(daysWithTrades: number, orderSum: number): DemandAggregate {
 }
 
 function demand(entries: [number, DemandAggregate][]): HaulingDemand {
-  return { asOf: '2026-12-01', lastSyncedAt: 1, types: new Map(entries) };
+  return { asOf: '2026-12-01', lastSyncedAt: 1, days: 30, types: new Map(entries) };
 }
 
 describe('unsteadyDemand', () => {
