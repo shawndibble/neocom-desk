@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import '@/i18n';
+import i18n from '@/i18n';
 import { SHIP_KILL_BUCKETS } from '@/engine/starMap/countScale';
 import type { MapSystem } from '@/engine/starMap/model';
+import { TEXT } from '../canvasKit';
 
 const resolveNames = vi.fn();
 vi.mock('@/features/character/names', () => ({
@@ -35,9 +36,23 @@ describe('Ship + pod kills', () => {
 
 describe('Faction warfare', () => {
   it('names the occupier beside the contested share', () => {
-    expect(factionWarfare.figure?.(system, { faction: 'caldari', contested: 34 })?.text).toBe(
-      'Caldari · 34% contested'
+    expect(
+      factionWarfare.figure?.(system, { faction: 'caldari', contested: 34, vulnerable: false })
+        ?.text
+    ).toBe('Caldari · 34% contested');
+  });
+
+  it('rings a vulnerable system in white, says so in its figure, and names the ring in the legend', () => {
+    const value = { faction: 'caldari', contested: 100, vulnerable: true };
+    expect(factionWarfare.dot(system, value).ring).toBe(TEXT);
+    expect(factionWarfare.figure?.(system, value)?.text).toBe(
+      'Caldari · 100% contested · Vulnerable'
     );
+    const legend = factionWarfare.legend(
+      { values: new Map(), fetchedAt: null, status: 'ready' },
+      i18n.t
+    );
+    expect(legend).toContainEqual({ color: TEXT, ring: true, label: 'Vulnerable' });
   });
 });
 
