@@ -1,0 +1,46 @@
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { loadTheraConnections } from '@/lib/eveScout';
+import { useAsyncLoad } from '@/lib/useAsyncLoad';
+import { useMapOverlay, useStarMap } from '../starMapContext';
+import { HOLE_COLOR } from './routeDrawing';
+import type { OverlayFrame } from './types';
+
+const RING = 8;
+
+export default function HoleExitsOverlay() {
+  const { t } = useTranslation();
+  const { model } = useStarMap();
+  const load = useAsyncLoad(loadTheraConnections);
+  const result = load.data;
+  const frame = useMemo<OverlayFrame | null>(() => {
+    if (result?.kind !== 'ok') return null;
+    const notes = new Map<number, string>();
+    for (const c of result.connections)
+      if (model.byId.has(c.exitSystemId)) notes.set(c.exitSystemId, t(`travel.thera.hub.${c.hub}`));
+    if (notes.size === 0) return null;
+    const ids = [...notes.keys()];
+    return {
+      id: 'hole-exits',
+      order: 65,
+      labelIds: ids,
+      labelGap: RING - 4,
+      labelNotes: notes,
+      draw: ({ ctx, toScreen }) => {
+        ctx.strokeStyle = HOLE_COLOR;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        for (const id of ids) {
+          const p = toScreen(id);
+          if (!p) continue;
+          ctx.moveTo(p.x + RING, p.y);
+          ctx.arc(p.x, p.y, RING, 0, Math.PI * 2);
+        }
+        ctx.stroke();
+      },
+    };
+  }, [result, model, t]);
+  useMapOverlay(frame);
+  return null;
+}

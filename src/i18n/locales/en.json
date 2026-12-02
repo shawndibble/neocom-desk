@@ -18040,6 +18040,11 @@
       "layer": {
         "plain": "No colour",
         "security": "Security"
+      },
+      "trip": {
+        "jumps_one": "{{jumps}} jump",
+        "jumps_other": "{{jumps}} jumps",
+        "editOnRoute": "Edit on Route"
       }
     },
     "pilot": {

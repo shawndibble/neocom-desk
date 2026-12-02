@@ -1,0 +1,106 @@
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useLocation } from 'react-router-dom';
+import { TRAVEL_TABS } from '@/app/pageTabs';
+import { inlineLinkClassName } from '@/components/ui/controlStyles';
+import { formatNumber } from '@/lib/numberLocale';
+import { tabPath } from '@/lib/pageTabs';
+import { useTripParams, useTripRoute } from '../../useTripRoute';
+import { useMapOverlay, useStarMap } from '../starMapContext';
+import {
+  drawChevrons,
+  drawRoadCasing,
+  drawRoadLine,
+  drawStopDisc,
+  HOLE_COLOR,
+  ROUTE_COLOR,
+  STOP_LABEL_GAP,
+} from './routeDrawing';
+import { stopDiscs, tripSegments, type SegmentKind } from './tripSegments';
+import type { OverlayFrame } from './types';
+
+const DASH: Record<SegmentKind, readonly number[]> = {
+  gate: [],
+  hole: [6, 5],
+  bridge: [8, 6],
+  jump: [2, 7],
+};
+
+export default function TripOverlay() {
+  const { t } = useTranslation();
+  const location = useLocation();
+  const { model } = useStarMap();
+  const trip = useTripParams();
+  const { state } = useTripRoute(trip);
+  const { fromId, stops, stopsKey } = trip;
+  const legs = state.kind === 'route' ? state.legs : null;
+  const jumps = state.kind === 'route' ? (state.trip?.summary.jumps ?? null) : null;
+
+  const plan = useMemo(() => {
+    if (stopsKey === '') return null;
+    const onMap = (id: number) => model.byId.has(id);
+    const discs = stopDiscs(fromId, stops, legs).filter((d) => onMap(d.systemId));
+    const segments = tripSegments(legs?.map((leg) => leg.rows ?? []) ?? [], onMap);
+    const routeIds = [...new Set(segments.flatMap((s) => s.ids))];
+    return {
+      discs,
+      segments,
+      fitIds: routeIds.length > 1 ? routeIds : discs.map((d) => d.systemId),
+    };
+  }, [model, fromId, stops, stopsKey, legs]);
+
+  const frame = useMemo<OverlayFrame | null>(
+    () =>
+      plan && {
+        id: 'trip',
+        order: 50,
+        labelIds: plan.discs.map((d) => d.systemId),
+        labelGap: STOP_LABEL_GAP,
+        fitIds: plan.fitIds,
+        drawUnder: ({ ctx, toScreen }) => {
+          const lines = plan.segments.map((s) => ({
+            kind: s.kind,
+            pts: s.ids.flatMap((id) => {
+              const p = toScreen(id);
+              return p ? [[p.x, p.y] as const] : [];
+            }),
+          }));
+          for (const { pts } of lines) drawRoadCasing(ctx, pts);
+          for (const { kind, pts } of lines)
+            drawRoadLine(ctx, pts, kind === 'hole' ? HOLE_COLOR : ROUTE_COLOR, DASH[kind]);
+          for (const { pts } of lines) drawChevrons(ctx, pts);
+        },
+        draw: ({ ctx, toScreen }) => {
+          for (const d of plan.discs) {
+            const p = toScreen(d.systemId);
+            if (p) drawStopDisc(ctx, p.x, p.y, d.label);
+          }
+        },
+      },
+    [plan]
+  );
+  useMapOverlay(frame);
+
+  if (!plan || plan.discs.length < 2) return null;
+  const names = plan.discs.map((d) => model.byId.get(d.systemId)!.name);
+  return (
+    <div className="absolute top-2 left-2 flex max-w-[calc(100%-7rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm md:max-w-[calc(100%-1rem)]">
+      <span className="font-semibold">{names.join(' → ')}</span>
+      {jumps !== null && (
+        <span className="text-text-dim tabular-nums">
+          <span aria-hidden>· </span>
+          {t('travel.starMap.trip.jumps', { count: jumps, jumps: formatNumber(jumps) })}
+        </span>
+      )}
+      <span aria-hidden className="text-text-dim">
+        ·
+      </span>
+      <Link
+        to={`${tabPath(TRAVEL_TABS, 'route')}${location.search}`}
+        className={inlineLinkClassName}
+      >
+        {t('travel.starMap.trip.editOnRoute')}
+      </Link>
+    </div>
+  );
+}
