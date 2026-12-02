@@ -20,6 +20,7 @@ import {
 import { DataGate } from '@/components/DataGate';
 import { useOnline } from '@/stores/network';
 import { ItemContextMenu } from '@/features/market/ItemContextMenu';
+import { useHaulingDemand } from '@/features/market/haulingDemand';
 import { PriceHistoryPanel } from '@/features/market/PriceHistoryPanel';
 import { useColumnVisibility } from '@/lib/columnVisibility';
 import { AssumesBaseStandingsNote } from '@/features/character/AssumesBaseStandingsNote';
@@ -188,11 +189,13 @@ export function MarketWideOpportunitiesPanel({
     MARKET_WIDE_DEFAULT_COLUMNS
   );
 
+  const { demand } = useHaulingDemand(hasRun ? hub.regionId : null);
   const columns = useMarketWideColumns({
     catalog,
     characterNames,
     salesShare: filter.salesShare,
     dailySales,
+    demand,
     skillGateByProductTypeID,
     commonGate,
     isVisible,
