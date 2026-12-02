@@ -62,7 +62,6 @@ const mapOf = (selectedId: number | null, homeId: number | null = null) => (
       layer={securityLayer}
       data={{ values: new Map(), fetchedAt: null, status: 'ready' }}
       selectedId={selectedId}
-      focusId={selectedId}
       homeId={homeId}
       onSelect={() => {}}
     />
@@ -96,6 +95,17 @@ describe('StarMap', () => {
     const cam = lastCamera();
     expect(50 * cam.z + cam.x).toBeCloseTo(200);
     expect(50 * cam.z + cam.y).toBeCloseTo(150);
+  });
+
+  it('stays put when the selection closes or the Current System changes while one is selected', async () => {
+    const { rerender } = render(mapOf(1));
+    await waitFor(() => expect(renderFrame).toHaveBeenCalled());
+    const before = lastCamera();
+    vi.mocked(renderFrame).mockClear();
+    rerender(mapOf(1, 2));
+    rerender(mapOf(null, 2));
+    await waitFor(() => expect(renderFrame).toHaveBeenCalled());
+    expect(lastCamera()).toEqual(before);
   });
 
   it('centres on the Current System when it loads after the first draw', async () => {

@@ -1,10 +1,12 @@
+import { clamp } from '../math';
+
 type Lch = [number, number, number];
 
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
 function fromLinear(c: number): number {
   const v = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
-  return Math.round(Math.min(1, Math.max(0, v)) * 255);
+  return Math.round(clamp(v, 0, 1) * 255);
 }
 
 function hexToOklch(hex: string): Lch {

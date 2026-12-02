@@ -91,7 +91,6 @@ function MapHarness({
         data={data}
         selectedId={selectedId}
         onSelect={setSelectedId}
-        focusId={selectedId}
         homeId={30000142}
         footer={<MapLegend layer={layer} data={data} />}
       />

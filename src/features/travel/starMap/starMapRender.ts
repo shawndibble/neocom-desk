@@ -1,4 +1,5 @@
-import type { Camera, Size } from '@/engine/starMap/camera';
+import { clamp } from '@/engine/math';
+import { toScreen, type Camera, type Size } from '@/engine/starMap/camera';
 import {
   labelOrder,
   placeLabels,
@@ -215,7 +216,7 @@ export function mapView(ctx: CanvasRenderingContext2D, st: FrameState): MapView 
     selectedId: st.selectedId,
     toScreen: (id) => {
       const s = model.byId.get(id);
-      return s ? { x: s.x * cam.z + cam.x, y: s.y * cam.z + cam.y } : null;
+      return s ? toScreen(cam, s) : null;
     },
   };
 }
@@ -233,8 +234,7 @@ function project(st: FrameState): Projection {
   const sy = new Float32Array(n);
   const visible: number[] = [];
   for (let i = 0; i < n; i++) {
-    const x = model.systems[i].x * cam.z + cam.x;
-    const y = model.systems[i].y * cam.z + cam.y;
+    const { x, y } = toScreen(cam, model.systems[i]);
     sx[i] = x;
     sy[i] = y;
     if (x > -CULL_PX && x < size.width + CULL_PX && y > -CULL_PX && y < size.height + CULL_PX)
@@ -361,10 +361,8 @@ function drawStatic(ctx: CanvasRenderingContext2D, st: FrameState, proj: Project
     ctx.beginPath();
     for (const e of model.edges) {
       if (e.kind !== kind) continue;
-      const ax = e.a.x * cam.z + cam.x;
-      const ay = e.a.y * cam.z + cam.y;
-      const bx = e.b.x * cam.z + cam.x;
-      const by = e.b.y * cam.z + cam.y;
+      const { x: ax, y: ay } = toScreen(cam, e.a);
+      const { x: bx, y: by } = toScreen(cam, e.b);
       if (
         (ax < 0 && bx < 0) ||
         (ax > width && bx > width) ||
@@ -379,7 +377,7 @@ function drawStatic(ctx: CanvasRenderingContext2D, st: FrameState, proj: Project
   }
 
   const cloud = layer.cloud
-    ? Math.min(1, Math.max(0, (CLOUD_GONE_Z - cam.z) / (CLOUD_GONE_Z - CLOUD_FULL_Z)))
+    ? clamp((CLOUD_GONE_Z - cam.z) / (CLOUD_GONE_Z - CLOUD_FULL_Z), 0, 1)
     : 0;
   if (cloud > 0 && layer.cloud) {
     ctx.globalAlpha = cloud;
@@ -394,7 +392,7 @@ function drawStatic(ctx: CanvasRenderingContext2D, st: FrameState, proj: Project
     ctx.restore();
   }
 
-  const zoomScale = Math.min(1.6, Math.max(0.7, cam.z * 2));
+  const zoomScale = clamp(cam.z * 2, 0.7, 1.6);
   const radius = (r: number) => Math.max(1.5, r * zoomScale);
   const dotAlpha = 1 - 0.85 * cloud;
   const inView = new Uint8Array(n);
@@ -510,16 +508,15 @@ function regionCandidates(
   const out: (LabelCandidate & { text: string })[] = [];
   const height = fontPx + 4;
   for (const r of st.model.regions) {
-    const x = r.x * cam.z + cam.x;
-    const y = r.y * cam.z + cam.y;
+    const { x, y } = toScreen(cam, r);
     if (x < 0 || x > size.width || y < 0 || y > size.height) continue;
     const text = r.name.toUpperCase();
     const w = textWidth(ctx, font, text);
     if (w + 2 * REGION_EDGE_PX > size.width) continue;
     out.push({
       id: r.id,
-      x: Math.min(Math.max(x - w / 2, REGION_EDGE_PX), size.width - w - REGION_EDGE_PX),
-      y: Math.min(Math.max(y, height / 2), size.height - height / 2),
+      x: clamp(x - w / 2, REGION_EDGE_PX, size.width - w - REGION_EDGE_PX),
+      y: clamp(y, height / 2, size.height - height / 2),
       width: w,
       strong: false,
       height,
@@ -564,7 +561,7 @@ function drawLabels(
   mark(st.hoverId, 2);
   const strongFont = mapFont('600 11px');
   const plainFont = mapFont('11px');
-  const regionPx = Math.round(Math.min(22, st.size.width / 28, Math.max(11, st.camera.z * 200)));
+  const regionPx = Math.round(clamp(st.camera.z * 200, 11, Math.min(22, st.size.width / 28)));
   const regionFont = mapFont(`500 ${regionPx}px`);
   const zoomIds = new Set(st.overlays.flatMap((o) => [...(o.zoomLabelIds ?? [])]));
   const onScreen = frame.visible.filter(

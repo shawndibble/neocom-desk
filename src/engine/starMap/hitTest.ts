@@ -1,4 +1,4 @@
-import type { Camera } from './camera';
+import { toScreen, type Camera } from './camera';
 
 export const HIT_RADIUS_PX = 14;
 
@@ -12,9 +12,8 @@ export function nearestSystem(
   let best: number | null = null;
   let bestD = radiusPx * radiusPx;
   for (const s of systems) {
-    const dx = s.x * cam.z + cam.x - px;
-    const dy = s.y * cam.z + cam.y - py;
-    const d = dx * dx + dy * dy;
+    const p = toScreen(cam, s);
+    const d = (p.x - px) ** 2 + (p.y - py) ** 2;
     if (d < bestD) {
       bestD = d;
       best = s.id;

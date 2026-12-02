@@ -1,3 +1,5 @@
+import { clamp } from '../math';
+
 export const SOV_HUES = [
   '#4e9cf5',
   '#f5b94a',
@@ -54,7 +56,7 @@ export function regionMainHolders(
 }
 
 export function contestedQuarters(fraction: number): 0 | 1 | 2 | 3 | 4 {
-  return Math.min(4, Math.max(0, Math.ceil(fraction * 4 - 1e-9))) as 0 | 1 | 2 | 3 | 4;
+  return clamp(Math.ceil(fraction * 4 - 1e-9), 0, 4) as 0 | 1 | 2 | 3 | 4;
 }
 
 export function incursionRoles(incursion: {

@@ -143,10 +143,8 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
             data={data}
             selectedId={selected?.id ?? null}
             onSelect={select}
-            focusId={selected?.id ?? null}
             homeId={current.systemId}
-            drawerOpen={!isDesktop && selected !== null}
-            sidePanelOpen={isDesktop && selected !== null}
+            cover={selected === null ? null : isDesktop ? 'right' : 'bottom'}
             trip={trip}
             fitRequest={fitRequest}
             footer={!isPhone && <MapLegend layer={layer} data={data} />}

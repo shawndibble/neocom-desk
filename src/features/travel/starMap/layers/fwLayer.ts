@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import { contestedQuarters, FW_COLORS } from '@/engine/starMap/layerScales';
+import { clamp } from '@/engine/math';
 import { EMPIRE_FACTION_IDS, empireFactionOf, type EmpireFaction } from '@/engine/empireFactions';
 import { conditionalFetch, GLOBAL_CACHE_CHARACTER_ID, loadWithCache } from '@/esi/cache';
 import { getFactionWarfareSystems, type FactionWarfareSystem } from '@/esi/endpoints';
@@ -29,7 +30,7 @@ async function load() {
       s.victory_points_threshold > 0 ? s.victory_points / s.victory_points_threshold : 0;
     values.set(s.solar_system_id, {
       faction,
-      contested: Math.min(100, Math.max(0, Math.round(fraction * 100))),
+      contested: clamp(Math.round(fraction * 100), 0, 100),
     });
   }
   return { values, fetchedAt: result.fetchedAt };

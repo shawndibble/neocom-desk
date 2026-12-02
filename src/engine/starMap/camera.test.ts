@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { boundsCamera, centreOn, easeInOut, flyFrame, starMapZoomBounds } from './camera';
+import {
+  boundsCamera,
+  centreOn,
+  easeInOut,
+  FIT_INSET,
+  flyFrame,
+  focusZoom,
+  starMapZoomBounds,
+  targetCamera,
+  toScreen,
+  WORLD_INSET,
+} from './camera';
 
 const view = { width: 1000, height: 500 };
 
@@ -88,5 +99,61 @@ describe('easeInOut', () => {
     expect(easeInOut(1)).toBe(1);
     expect(easeInOut(0.5)).toBe(0.5);
     expect(easeInOut(0.25) + easeInOut(0.75)).toBeCloseTo(1);
+  });
+});
+
+describe('toScreen', () => {
+  it('maps a world point through the camera', () => {
+    expect(toScreen({ x: 10, y: -5, z: 2 }, { x: 3, y: 4 })).toEqual({ x: 16, y: 3 });
+  });
+});
+
+describe('targetCamera', () => {
+  const pts = [
+    { id: 1, x: 100, y: 100 },
+    { id: 2, x: 600, y: 300 },
+    { id: 3, x: 900, y: 900 },
+  ];
+  const model = { byId: new Map(pts.map((p) => [p.id, p])), systems: pts };
+  const none = { top: 0, right: 0, bottom: 0, left: 0 };
+  const cover = { top: 0, right: 300, bottom: 100, left: 0 };
+  const bounds = { min: 0.1, max: 2 };
+  const scene = { model, size: view, cover, bounds };
+
+  it('centres a system in the uncovered part, never zooming out past the floor it is given', () => {
+    const z = Math.max(1.5, focusZoom(view));
+    expect(targetCamera({ kind: 'system', id: 1, minZ: 1.5 }, scene)).toEqual(
+      centreOn(pts[0], view, z, 100, 300)
+    );
+    expect(targetCamera({ kind: 'system', id: 1, minZ: 0 }, scene)?.z).toBe(focusZoom(view));
+    expect(targetCamera({ kind: 'system', id: 99, minZ: 0 }, scene)).toBeNull();
+  });
+
+  it('fits ids inside the chrome inset plus the cover, capped at the zoom bounds', () => {
+    const inset = {
+      top: FIT_INSET.top,
+      right: FIT_INSET.right + 300,
+      bottom: FIT_INSET.bottom + 100,
+      left: FIT_INSET.left,
+    };
+    expect(targetCamera({ kind: 'fit', ids: [1, 2] }, scene)).toEqual(
+      boundsCamera([pts[0], pts[1]], view, inset, bounds.max)
+    );
+    expect(targetCamera({ kind: 'fit', ids: [1, 2] }, { ...scene, cover: none })).toEqual(
+      boundsCamera([pts[0], pts[1]], view, FIT_INSET, bounds.max)
+    );
+    expect(targetCamera({ kind: 'fit', ids: [1, 99] }, scene)).toBeNull();
+  });
+
+  it('goes home to the fit, else the home system clear of the bottom cover only, else the world', () => {
+    expect(targetCamera({ kind: 'home', fitIds: [1, 2], homeId: 3 }, scene)).toEqual(
+      targetCamera({ kind: 'fit', ids: [1, 2] }, scene)
+    );
+    expect(targetCamera({ kind: 'home', fitIds: [1], homeId: 3 }, scene)).toEqual(
+      centreOn(pts[2], view, focusZoom(view), 100)
+    );
+    expect(targetCamera({ kind: 'home', fitIds: null, homeId: null }, scene)).toEqual(
+      boundsCamera(pts, view, WORLD_INSET)
+    );
   });
 });
