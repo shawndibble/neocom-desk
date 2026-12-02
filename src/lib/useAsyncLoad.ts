@@ -52,3 +52,11 @@ export function useKeyedLoad<T>(
 ): AsyncLoad<T> {
   return useLoad(key, loader, key !== null && !idle);
 }
+
+export function useKeptLoad<T>(load: AsyncLoad<T>, scope = ''): AsyncLoad<T> {
+  const [last, setLast] = useState<{ scope: string; data: T } | null>(null);
+  if (load.status === 'ready' && (last?.data !== load.data || last.scope !== scope))
+    setLast({ scope, data: load.data });
+  if (load.status !== 'loading' || last?.scope !== scope) return load;
+  return { status: 'ready', data: last.data, retry: load.retry };
+}

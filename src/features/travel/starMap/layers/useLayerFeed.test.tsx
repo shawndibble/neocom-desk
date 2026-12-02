@@ -1,6 +1,10 @@
 import { renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { STALE_AFTER } from '@/esi/cache';
 import { useLayerFeed } from './useLayerFeed';
+
+const clock = vi.hoisted(() => ({ now: Date.parse('2026-12-01T12:00:00Z') }));
+vi.mock('@/lib/useNow', () => ({ useNow: () => clock.now }));
 
 const load = () => Promise.resolve({ values: new Map([[1, 5]]), fetchedAt: null });
 
@@ -14,5 +18,24 @@ describe('useLayerFeed', () => {
     const ready = result.current;
     rerender();
     expect(result.current).toBe(ready);
+  });
+
+  it('reloads once the cache window has passed, keeping the last values while it does', async () => {
+    let finish: (v: { values: Map<number, number>; fetchedAt: null }) => void = () => {};
+    const counts = vi
+      .fn()
+      .mockResolvedValueOnce({ values: new Map([[1, 5]]), fetchedAt: null })
+      .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    const { result, rerender } = renderHook(() => useLayerFeed(counts));
+    await waitFor(() => expect(result.current.values.get(1)).toBe(5));
+
+    clock.now += STALE_AFTER.default;
+    rerender();
+    await waitFor(() => expect(counts).toHaveBeenCalledTimes(2));
+    expect(result.current.status).toBe('ready');
+    expect(result.current.values.get(1)).toBe(5);
+
+    finish({ values: new Map([[1, 9]]), fetchedAt: null });
+    await waitFor(() => expect(result.current.values.get(1)).toBe(9));
   });
 });

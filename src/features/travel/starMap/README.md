@@ -33,7 +33,7 @@ Default-export `defineLayer<V>({...})` (`layers/types.ts`, type `MapLayer<V>`):
 - `heat?(system, value): { color, step } | null`: count layers only; the map bakes the
   heat cloud from it.
 - `regionTint?(data, systems): Map<regionId, colour>`: Sov holder's influence map.
-- `legend(data, t): LegendEntry[]` and `ageNote?(data, t)`. A `LegendEntry` is a dot,
+- `legend(data, t): LegendEntry[]` and `ageNote?(data, t, now)`. A `LegendEntry` is a dot,
   a ring (`ring`) or the warning triangle (`warn`, Gate kills).
 
 While `status` is not `ready` the map draws grey dots and the legend says so.

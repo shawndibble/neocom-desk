@@ -38,7 +38,7 @@ export interface MapLayer<V = unknown> {
   heat?: (system: MapSystem, value: V | undefined) => HeatSpot | null;
   regionTint?: (data: LayerData<V>, systems: readonly MapSystem[]) => ReadonlyMap<number, string>;
   legend: (data: LayerData<V>, t: TFunction) => LegendEntry[];
-  ageNote?: (data: LayerData<V>, t: TFunction) => string;
+  ageNote?: (data: LayerData<V>, t: TFunction, now: number) => string;
 }
 
 export function defineLayer<V>(layer: MapLayer<V>): MapLayer {

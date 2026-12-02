@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Button, Eyebrow, Spinner } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
+import { useNow } from '@/lib/useNow';
 import type { LayerData, LegendEntry, MapLayer } from './layers/types';
 import { FAINT_DOT } from './layers/plain';
 import { useStarMap } from './starMapContext';
@@ -32,13 +33,14 @@ function Swatch({ color, ring = false, warn = false, label }: LegendEntry) {
 export function MapLegend({ layer, data }: { layer: MapLayer; data: LayerData<unknown> }) {
   const { t } = useTranslation();
   const { overlays } = useStarMap();
+  const now = useNow();
   const extras = overlays.flatMap((o) => o.legend ?? []);
   return (
     <div className="space-y-2 text-xs">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Eyebrow>{t(layer.labelKey)}</Eyebrow>
         {data.status === 'ready' && layer.ageNote && (
-          <span className="text-text-dim">{layer.ageNote(data, t)}</span>
+          <span className="text-text-dim">{layer.ageNote(data, t, now)}</span>
         )}
         {data.status === 'loading' && (
           <span className="inline-flex items-center gap-1 text-text-dim">

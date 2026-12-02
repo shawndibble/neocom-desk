@@ -26,9 +26,9 @@ export function bucketLegend(buckets: readonly CountBucket[]): LegendEntry[] {
 }
 
 export function ageNote(window: string) {
-  return (data: LayerData<unknown>, t: Translate): string =>
+  return (data: LayerData<unknown>, t: Translate, now: number): string =>
     t('travel.starMap.ageNote', {
       window: t(window),
-      age: data.fetchedAt ? formatAge(Date.now() - data.fetchedAt.getTime(), t) : '',
+      age: data.fetchedAt ? formatAge(now - data.fetchedAt.getTime(), t) : '',
     });
 }
