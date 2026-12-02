@@ -1,14 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import {
   Button,
+  IconButton,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui';
+import * as Icon from '@/components/ui/icons';
 import { romanLevel } from '@/engine/projection';
 import { JUMP_DRIVE_CLASSES, type JumpDriveClassId } from '@/engine/route/jumpDriveReach';
+import { useIsPhone } from '@/lib/useIsPhone';
 import type { Calibration } from './useJumpDriveSetup';
 
 interface JumpDriveChipProps {
@@ -35,16 +38,30 @@ export function JumpDriveChip({
   onClear,
 }: JumpDriveChipProps) {
   const { t } = useTranslation();
+  const isPhone = useIsPhone();
+  const ready = !failed && rangeLy !== null && count !== null && calibration !== null;
+  const systems = ready ? t('travel.starMap.jumpDrive.systems', { count }) : '';
+  const shortStatus = failed
+    ? t('travel.starMap.jumpDrive.failed')
+    : ready
+      ? `${t('travel.starMap.jumpDrive.rangeShort', { ly: rangeLy.toFixed(1) })} · ${systems}`
+      : t('travel.starMap.jumpDrive.loading');
   return (
-    <div className="absolute top-2 left-2 flex max-w-[calc(100%-7rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm md:max-w-[calc(100%-1rem)]">
-      <span className="font-semibold">
-        {t('travel.starMap.jumpDrive.from', { system: originName })}
+    <div className="absolute top-2 left-2 flex max-w-[calc(100%-7.5rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm md:max-w-[calc(100%-1rem)]">
+      <span className="min-w-0 basis-full truncate font-semibold sm:basis-auto">
+        <span className="sm:hidden">
+          {t('travel.starMap.jumpDrive.fromShort', { system: originName })}
+          <span className="font-normal text-text-dim tabular-nums"> · {shortStatus}</span>
+        </span>
+        <span className="hidden sm:inline">
+          {t('travel.starMap.jumpDrive.from', { system: originName })}
+        </span>
       </span>
       <Select value={shipClass} onValueChange={(v) => onShipClass(v as JumpDriveClassId)}>
         <SelectTrigger
           aria-label={t('travel.starMap.jumpDrive.shipClass')}
           size="sm"
-          className="w-48"
+          className="w-40 sm:w-48"
         >
           <SelectValue />
         </SelectTrigger>
@@ -58,28 +75,39 @@ export function JumpDriveChip({
       </Select>
       {failed ? (
         <>
-          <span className="text-text-dim">{t('travel.starMap.jumpDrive.failed')}</span>
+          <span className="hidden text-text-dim sm:inline">
+            {t('travel.starMap.jumpDrive.failed')}
+          </span>
           <Button size="sm" onClick={onRetry}>
             {t('common.retry')}
           </Button>
         </>
       ) : (
-        <span className="text-text-dim tabular-nums">
-          {rangeLy === null || count === null || calibration === null
-            ? t('travel.starMap.jumpDrive.loading')
-            : `${
+        <span className="hidden text-text-dim tabular-nums sm:inline">
+          {ready
+            ? `${
                 calibration.assumed
                   ? t('travel.starMap.jumpDrive.rangeAssumed', { ly: rangeLy.toFixed(1) })
                   : t('travel.starMap.jumpDrive.range', {
                       level: romanLevel(calibration.level),
                       ly: rangeLy.toFixed(1),
                     })
-              } · ${t('travel.starMap.jumpDrive.systems', { count })}`}
+              } · ${systems}`
+            : t('travel.starMap.jumpDrive.loading')}
         </span>
       )}
-      <Button size="sm" onClick={onClear}>
-        {t('travel.starMap.jumpDrive.clear')}
-      </Button>
+      {isPhone ? (
+        <IconButton
+          size="sm"
+          icon={<Icon.Close />}
+          label={t('travel.starMap.jumpDrive.clear')}
+          onClick={onClear}
+        />
+      ) : (
+        <Button size="sm" onClick={onClear}>
+          {t('travel.starMap.jumpDrive.clear')}
+        </Button>
+      )}
     </div>
   );
 }
