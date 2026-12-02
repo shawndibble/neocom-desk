@@ -18040,8 +18040,18 @@
           "highsec": "High-sec system",
           "station": "NPC station with a service",
           "incursion": "Incursion",
-          "hole": "Thera / Turnur hole"
+          "hole": "Thera / Turnur hole",
+          "agent": "Mission agent"
         },
+        "divisionLabel": "Division",
+        "division": {
+          "security": "Security",
+          "distribution": "Distribution",
+          "mining": "Mining"
+        },
+        "levelLabel": "Level",
+        "level": "Level {{level}}",
+        "agentDetail": "{{agent}} · {{corporation}} — {{station}}",
         "service": {
           "clone": "Clone bay",
           "repair": "Repair",

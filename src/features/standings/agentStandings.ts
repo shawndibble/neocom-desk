@@ -1,8 +1,16 @@
 import type { CharacterStandingEntry } from '@/engine/market/standings';
-import type { SocialSkillLevels, StandingChain } from '@/engine/standings';
+import {
+  agentAccess,
+  asAgentLevel,
+  type AgentAccess,
+  type SocialSkillLevels,
+  type StandingChain,
+} from '@/engine/standings';
+import { loadCharacterStandingsResult } from '@/features/character/standings';
 import { loadAgents, type NpcAgent } from '@/sde/agents';
 import { buildChain } from './buildChain';
 import { loadCorporationFactions } from './corporationFactions';
+import { loadStandingSkills } from './standingSkills';
 
 export interface AgentChain {
   agent: NpcAgent;
@@ -56,4 +64,26 @@ export async function agentsOfCorporation(
     };
   });
   return known.sort((a, b) => b.effective - a.effective || a.agent.id - b.agent.id);
+}
+
+export type AgentAccessMark = Pick<AgentAccess, 'open' | 'needs'>;
+
+export async function loadAgentAccessMarks(
+  characterId: number,
+  agentIds: readonly number[]
+): Promise<Map<number, AgentAccessMark>> {
+  const marks = new Map<number, AgentAccessMark>();
+  const [result, skills] = await Promise.all([
+    loadCharacterStandingsResult(characterId).catch(() => null),
+    loadStandingSkills(characterId).catch(() => null),
+  ]);
+  if (!result?.available || !skills) return marks;
+  for (const agentId of agentIds) {
+    const found = await chainForAgent(result.entries, agentId, skills.social);
+    const level = found && asAgentLevel(found.agent.level);
+    if (!level) continue;
+    const { open, needs } = agentAccess(found.chain, level);
+    marks.set(agentId, { open, needs });
+  }
+  return marks;
 }

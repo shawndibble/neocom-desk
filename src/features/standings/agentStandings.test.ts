@@ -2,9 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CharacterStandingEntry } from '@/engine/market/standings';
 import { NO_SOCIAL_SKILLS } from '@/engine/standings';
 import { buildAgentIndex } from '@/sde/agents';
-import { agentsOfCorporation, chainForAgent } from './agentStandings';
+import { agentsOfCorporation, chainForAgent, loadAgentAccessMarks } from './agentStandings';
 
-const mocks = vi.hoisted(() => ({ agents: vi.fn(), factions: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  agents: vi.fn(),
+  factions: vi.fn(),
+  standings: vi.fn(),
+  skills: vi.fn(),
+}));
+vi.mock('@/features/character/standings', () => ({
+  loadCharacterStandingsResult: mocks.standings,
+}));
+vi.mock('./standingSkills', () => ({ loadStandingSkills: mocks.skills }));
 vi.mock('@/sde/agents', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/sde/agents')>()),
   loadAgents: mocks.agents,
@@ -109,5 +118,34 @@ describe('agentsOfCorporation', () => {
 
   it('is empty for a corporation with no agents', async () => {
     expect(await agentsOfCorporation(1000130, STANDINGS, SKILLS)).toEqual([]);
+  });
+});
+
+describe('loadAgentAccessMarks', () => {
+  const PILOT = 90000001;
+  beforeEach(() => {
+    mocks.standings.mockReset().mockResolvedValue({ entries: STANDINGS, available: true });
+    mocks.skills.mockReset().mockResolvedValue({ social: SKILLS, brokerRelationsLevel: 0 });
+  });
+
+  it('marks each agent open or needing the standing its level takes, as the corporation modal does', async () => {
+    const marks = await loadAgentAccessMarks(PILOT, [3009001, 3009003, 3009004, 3999999]);
+    expect([...marks]).toEqual([
+      [3009001, { open: true, needs: 3 }],
+      [3009003, { open: false, needs: 5 }],
+      [3009004, { open: true, needs: null }],
+    ]);
+  });
+
+  it('marks nothing while skills are unknown', async () => {
+    mocks.skills.mockResolvedValue(null);
+    expect((await loadAgentAccessMarks(PILOT, [3009001])).size).toBe(0);
+  });
+
+  it('marks nothing when standings are unavailable or fail to load', async () => {
+    mocks.standings.mockResolvedValue({ entries: [], available: false });
+    expect((await loadAgentAccessMarks(PILOT, [3009001])).size).toBe(0);
+    mocks.standings.mockRejectedValue(new Error('offline'));
+    expect((await loadAgentAccessMarks(PILOT, [3009001])).size).toBe(0);
   });
 });

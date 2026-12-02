@@ -19,12 +19,27 @@ import { SelectChevron } from '@/components/ui/SelectChevron';
 import { DividedList } from '@/components/ui/DividedList';
 import * as Icon from '@/components/ui/icons';
 import type { StarMapModel } from '@/engine/starMap/model';
+import { AGENT_LEVELS, type AgentLevel } from '@/engine/standings';
 import { useJumpBasis } from '@/features/route/jumpBasis';
+import { AgentAccessLabel } from '@/features/standings/AgentAccessLabel';
 import { cx } from '@/lib/cx';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import type { StationServiceKey } from '@/sde/marketTypes';
-import { NEAREST_KINDS, STATION_SERVICES, loadNearest, type NearestKind } from './loadNearest';
+import { useActiveCharacter } from '@/stores/activeCharacter';
+import {
+  AGENT_DIVISIONS,
+  NEAREST_KINDS,
+  STATION_SERVICES,
+  loadNearest,
+  type AgentDivision,
+  type NearestKind,
+  type NearestQuery,
+} from './loadNearest';
+
+const DIVISIONS = Object.keys(AGENT_DIVISIONS) as AgentDivision[];
+const levelsOf = (division: AgentDivision) =>
+  division === 'security' ? AGENT_LEVELS : AGENT_LEVELS.filter((level) => level < 5);
 
 export interface FindNearestProps {
   model: StarMapModel;
@@ -39,6 +54,9 @@ export function FindNearest({ model, selectedId, currentId, onPick }: FindNeares
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<NearestKind>('hub');
   const [service, setService] = useState<StationServiceKey>('clone');
+  const [division, setDivision] = useState<AgentDivision>('security');
+  const [level, setLevel] = useState<AgentLevel>(4);
+  const characterId = useActiveCharacter((state) => state.activeCharacterId);
   const label = t('travel.starMap.nearest.button');
 
   return (
@@ -88,11 +106,51 @@ export function FindNearest({ model, selectedId, currentId, onPick }: FindNeares
               </SelectContent>
             </Select>
           )}
+          {kind === 'agent' && (
+            <div className="flex gap-2">
+              <Select
+                value={division}
+                onValueChange={(v) => {
+                  const next = v as AgentDivision;
+                  setDivision(next);
+                  if (!levelsOf(next).includes(level)) setLevel(4);
+                }}
+              >
+                <SelectTrigger
+                  aria-label={t('travel.starMap.nearest.divisionLabel')}
+                  className="w-36"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {DIVISIONS.map((d) => (
+                    <SelectItem key={d} value={d}>
+                      {t(`travel.starMap.nearest.division.${d}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select
+                value={String(level)}
+                onValueChange={(v) => setLevel(Number(v) as AgentLevel)}
+              >
+                <SelectTrigger aria-label={t('travel.starMap.nearest.levelLabel')} className="w-28">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {levelsOf(division).map((l) => (
+                    <SelectItem key={l} value={String(l)}>
+                      {t('travel.starMap.nearest.level', { level: l })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </div>
         <NearestResults
           model={model}
-          kind={kind}
-          service={service}
+          query={{ kind, service, division, level, characterId }}
           originId={selectedId ?? currentId}
           fromSelected={selectedId !== null}
           onPick={(id) => {
@@ -107,29 +165,30 @@ export function FindNearest({ model, selectedId, currentId, onPick }: FindNeares
 
 interface NearestResultsProps {
   model: StarMapModel;
-  kind: NearestKind;
-  service: StationServiceKey;
+  query: NearestQuery;
   originId: number | null;
   fromSelected: boolean;
   onPick: (systemId: number) => void;
 }
 
-function NearestResults({
-  model,
-  kind,
-  service,
-  originId,
-  fromSelected,
-  onPick,
-}: NearestResultsProps) {
+function NearestResults({ model, query, originId, fromSelected, onPick }: NearestResultsProps) {
   const { t } = useTranslation();
   const basis = useJumpBasis();
   const { rules, network } = basis;
+  const { kind, service, division, level, characterId } = query;
   const key =
-    originId !== null && basis.hydrated ? `${kind}|${service}|${originId}|${basis.key}` : null;
+    originId !== null && basis.hydrated
+      ? `${kind}|${service}|${division}|${level}|${characterId}|${originId}|${basis.key}`
+      : null;
   const loader = useCallback(
-    () => loadNearest(kind, service, originId ?? 0, { rules, network }, model),
-    [kind, service, originId, rules, network, model]
+    () =>
+      loadNearest(
+        { kind, service, division, level, characterId },
+        originId ?? 0,
+        { rules, network },
+        model
+      ),
+    [kind, service, division, level, characterId, originId, rules, network, model]
   );
   const results = useKeyedLoad(key, loader);
   const origin = originId === null ? undefined : model.byId.get(originId);
@@ -159,7 +218,7 @@ function NearestResults({
       ) : (
         <DividedList as="ul" surface="none" aria-label={t('travel.starMap.nearest.resultsLabel')}>
           {results.data.map((place) => (
-            <li key={place.systemId}>
+            <li key={place.ref ?? place.systemId}>
               <button
                 type="button"
                 onClick={() => onPick(place.systemId)}
@@ -175,10 +234,13 @@ function NearestResults({
                     <span className="block truncate text-xs text-text-dim">{place.detail}</span>
                   )}
                 </span>
-                <span className="ml-auto shrink-0 tabular-nums">
-                  {place.jumps === 0
-                    ? t('travel.starMap.nearest.here')
-                    : t('travel.starMap.nearest.jumps', { count: place.jumps })}
+                <span className="ml-auto flex shrink-0 flex-col items-end">
+                  <span className="tabular-nums">
+                    {place.jumps === 0
+                      ? t('travel.starMap.nearest.here')
+                      : t('travel.starMap.nearest.jumps', { count: place.jumps })}
+                  </span>
+                  {place.access && <AgentAccessLabel access={place.access} />}
                 </span>
               </button>
             </li>

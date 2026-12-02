@@ -7,12 +7,14 @@ export interface NearestCandidate {
   name: string;
   detail?: string;
   group?: number;
+  ref?: number;
 }
 
 export interface NearestPlace {
   systemId: number;
   name: string;
   detail?: string;
+  ref?: number;
   jumps: number;
 }
 
@@ -27,10 +29,16 @@ export function rankNearest(
   limit = NEAREST_LIMIT
 ): NearestPlace[] {
   const best = new Map<number, NearestPlace>();
-  for (const { systemId, name, detail, group = systemId } of candidates) {
+  for (const { systemId, name, detail, group = systemId, ref } of candidates) {
     const count = jumps.get(systemId);
     if (count === undefined) continue;
-    const place: NearestPlace = { systemId, name, jumps: count, ...(detail && { detail }) };
+    const place: NearestPlace = {
+      systemId,
+      name,
+      jumps: count,
+      ...(detail && { detail }),
+      ...(ref !== undefined && { ref }),
+    };
     const kept = best.get(group);
     if (!kept || byRank(place, kept) < 0) best.set(group, place);
   }
