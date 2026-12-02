@@ -18099,10 +18099,12 @@
       "fwWindow": "Current standings",
       "podKill": "Any pod kill",
       "otherAlliance": "Other alliance",
+      "unknownAlliance": "Unknown alliance",
       "noSov": "No sov",
       "unnamedAlliance": "Alliance",
       "noIncursion": "No Incursion",
       "notInWarzone": "Not in a warzone",
+      "fwFigure": "{{faction}} · {{contested}}% contested",
       "incursionRole": {
         "staging": "Staging",
         "infested": "Infested"

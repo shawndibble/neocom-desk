@@ -7,6 +7,8 @@ import { useLayerFeed } from './useLayerFeed';
 
 const DANGER = '#ff7369';
 
+const total = (v: SystemKills | undefined) => (v ? v.shipKills + v.podKills : 0);
+
 async function load() {
   const { kills, fetchedAt } = await loadSystemActivity();
   if (kills === null) throw new Error('system kills unavailable');
@@ -18,13 +20,12 @@ export default defineLayer<SystemKills>({
   order: 10,
   labelKey: 'travel.starMap.layer.shipKills',
   useData: () => useLayerFeed(load),
-  dot: (_s, v) =>
-    bucketDot(SHIP_KILL_BUCKETS, v?.shipKills, v && v.podKills > 0 ? DANGER : undefined),
+  dot: (_s, v) => bucketDot(SHIP_KILL_BUCKETS, total(v), v && v.podKills > 0 ? DANGER : undefined),
   figure: (_s, v) =>
-    v && v.shipKills + v.podKills > 0
+    v && total(v) > 0
       ? { text: v.podKills > 0 ? `${v.shipKills}+${v.podKills}` : String(v.shipKills) }
       : null,
-  heat: (_s, v) => bucketHeat(SHIP_KILL_BUCKETS, v?.shipKills),
+  heat: (_s, v) => bucketHeat(SHIP_KILL_BUCKETS, total(v)),
   legend: (_data, t) => [
     ...bucketLegend(SHIP_KILL_BUCKETS),
     { color: DANGER, ring: true, label: t('travel.starMap.podKill') },

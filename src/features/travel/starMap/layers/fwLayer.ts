@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { contestedQuarters, FW_COLORS } from '@/engine/starMap/layerScales';
 import { EMPIRE_FACTION_IDS, empireFactionOf, type EmpireFaction } from '@/engine/empireFactions';
 import { conditionalFetch, GLOBAL_CACHE_CHARACTER_ID, loadWithCache } from '@/esi/cache';
@@ -49,7 +50,16 @@ export default defineLayer<FwValue>({
       ? { fill: color, r: 3 }
       : { fill: color, r: 3, ring: color, arc: quarters / 4 };
   },
-  figure: (_s, v) => (v ? { text: `${v.contested}%`, color: FW_COLORS[v.faction] } : null),
+  figure: (_s, v) =>
+    v
+      ? {
+          text: i18n.t('travel.starMap.fwFigure', {
+            faction: i18n.t(`travel.starMap.faction.${v.faction}`),
+            contested: v.contested,
+          }),
+          color: FW_COLORS[v.faction],
+        }
+      : null,
   legend: (_data, t) => [
     ...FACTIONS.map((f) => ({ color: FW_COLORS[f], label: t(`travel.starMap.faction.${f}`) })),
     { color: FAINT_DOT, label: t('travel.starMap.notInWarzone') },
