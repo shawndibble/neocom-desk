@@ -44,7 +44,11 @@ describe('Faction warfare', () => {
 
   it('rings a vulnerable system in white, says so in its figure, and names the ring in the legend', () => {
     const value = { faction: 'caldari', contested: 100, vulnerable: true };
-    expect(factionWarfare.dot(system, value).ring).toBe(TEXT);
+    const dot = factionWarfare.dot(system, value);
+    expect(dot.ring).toBe(TEXT);
+    expect(dot.r).toBeGreaterThan(
+      factionWarfare.dot(system, { ...value, contested: 90, vulnerable: false }).r
+    );
     expect(factionWarfare.figure?.(system, value)?.text).toBe(
       'Caldari · 100% contested · Vulnerable'
     );

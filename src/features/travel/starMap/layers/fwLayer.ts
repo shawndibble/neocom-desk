@@ -43,7 +43,7 @@ export default defineLayer<FwValue>({
   dot: (_s, v) => {
     if (!v) return { fill: FAINT_DOT, r: 2 };
     const color = FW_COLORS[v.faction];
-    if (v.vulnerable) return { fill: color, r: 3, ring: TEXT };
+    if (v.vulnerable) return { fill: color, r: 4.5, ring: TEXT };
     const quarters = contestedQuarters(v.contested / 100);
     return quarters === 0
       ? { fill: color, r: 3 }
