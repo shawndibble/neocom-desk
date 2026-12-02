@@ -64,12 +64,21 @@ export interface StarMapProps {
   focusId?: number | null;
   homeId?: number | null;
   drawerOpen?: boolean;
+  sidePanelOpen?: boolean;
   footer?: ReactNode;
   children?: ReactNode;
   className?: string;
 }
 
 const focusZoom = (size: Size) => Math.min(size.width, size.height) / FOCUS_SPAN;
+const LIMIT_EPSILON = 1.001;
+
+function sidePanelCover(root: HTMLElement | null): number {
+  const panel = document.querySelector<HTMLElement>('[data-slide-over="right"]');
+  if (!root || !panel) return 0;
+  const panelLeft = document.documentElement.clientWidth - panel.offsetWidth;
+  return Math.max(0, root.getBoundingClientRect().right - panelLeft);
+}
 
 export function StarMap({
   model,
@@ -80,6 +89,7 @@ export function StarMap({
   focusId = null,
   homeId = null,
   drawerOpen = false,
+  sidePanelOpen = false,
   footer,
   children,
   className,
@@ -90,6 +100,7 @@ export function StarMap({
   const reduceMotion = usePrefersReducedMotion();
   const [size, setSize] = useState<Viewport>({ width: 0, height: 0, dpr: 1 });
   const [overlayMap, setOverlayMap] = useState<ReadonlyMap<string, OverlayFrame>>(new Map());
+  const [limits, setLimits] = useState({ min: false, max: false });
   const cam = useRef<Camera | null>(null);
   const hover = useRef<number | null>(null);
   const userMoved = useRef(false);
@@ -110,6 +121,10 @@ export function StarMap({
   const fitIds = overlays.find((o) => o.fitIds && o.fitIds.length > 1)?.fitIds ?? null;
   const bounds = useMemo(() => starMapZoomBounds(model.size, size), [model.size, size]);
   const covered = drawerOpen ? size.height / 2 : 0;
+  const coverRight = useCallback(
+    () => (sidePanelOpen ? sidePanelCover(rootRef.current) : 0),
+    [sidePanelOpen]
+  );
 
   useObservedMeasure(
     () => (rootRef.current ? [rootRef.current] : null),
@@ -147,9 +162,13 @@ export function StarMap({
       camSize.current = st.size;
       const focus = focusId === null ? undefined : model.byId.get(focusId);
       cam.current = focus
-        ? centreOn(focus, st.size, focusZoom(st.size), covered)
+        ? centreOn(focus, st.size, focusZoom(st.size), covered, coverRight())
         : homeCamera(fitIds);
     }
+    const z = cam.current.z;
+    const min = z <= bounds.min * LIMIT_EPSILON;
+    const max = z >= bounds.max / LIMIT_EPSILON;
+    setLimits((l) => (l.min === min && l.max === max ? l : { min, max }));
     const mode = renderFrame(
       canvas.getContext('2d')!,
       { ...st, camera: cam.current, hoverId: hover.current },
@@ -163,7 +182,7 @@ export function StarMap({
         if (!frame.current) frame.current = requestAnimationFrame(redraw.current);
       }, SETTLE_MS);
     if (rootRef.current) rootRef.current.dataset.zoom = cam.current.z.toFixed(3);
-  }, [focusId, model, covered, homeCamera, fitIds]);
+  }, [focusId, model, covered, coverRight, homeCamera, fitIds, bounds]);
 
   const schedule = useCallback(() => {
     if (!frame.current) frame.current = requestAnimationFrame(draw);
@@ -229,15 +248,17 @@ export function StarMap({
     (id: number) => {
       const s = model.byId.get(id);
       if (!s || !size.width) return;
-      flyTo(centreOn(s, size, Math.max(cam.current?.z ?? 0, focusZoom(size)), covered));
+      flyTo(
+        centreOn(s, size, Math.max(cam.current?.z ?? 0, focusZoom(size)), covered, coverRight())
+      );
     },
-    [model, size, covered, flyTo]
+    [model, size, covered, coverRight, flyTo]
   );
 
   const onFocus = useEffectEvent((id: number) => flyToSystem(id));
   useEffect(() => {
     if (focusId !== null) onFocus(focusId);
-  }, [focusId, drawerOpen]);
+  }, [focusId, drawerOpen, sidePanelOpen]);
 
   const onFit = useEffectEvent((ids: readonly number[]) => {
     if (!userMoved.current && size.width) flyTo(homeCamera(ids));
@@ -383,12 +404,14 @@ export function StarMap({
             size="md"
             icon={<Icon.ZoomIn />}
             label={t('travel.starMap.zoomIn')}
+            aria-disabled={limits.max}
             onClick={() => zoomAt(BUTTON_ZOOM, size.width / 2, size.height / 2)}
           />
           <IconButton
             size="md"
             icon={<Icon.ZoomOut />}
             label={t('travel.starMap.zoomOut')}
+            aria-disabled={limits.min}
             onClick={() => zoomAt(1 / BUTTON_ZOOM, size.width / 2, size.height / 2)}
           />
           <Tooltip content={t('travel.starMap.fitHint')}>

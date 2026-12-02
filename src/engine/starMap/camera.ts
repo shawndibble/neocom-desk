@@ -40,10 +40,16 @@ export function boundsCamera(points: readonly Point[], view: Size, pad: number):
   };
 }
 
-export function centreOn(point: Point, view: Size, z: number, coveredBottom = 0): Camera {
+export function centreOn(
+  point: Point,
+  view: Size,
+  z: number,
+  coveredBottom = 0,
+  coveredRight = 0
+): Camera {
   return {
     z,
-    x: view.width / 2 - point.x * z,
+    x: (view.width - coveredRight) / 2 - point.x * z,
     y: (view.height - coveredBottom) / 2 - point.y * z,
   };
 }
