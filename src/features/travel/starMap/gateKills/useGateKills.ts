@@ -1,11 +1,16 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { UniverseStargate } from '@/esi/endpoints';
 import { isStargateId } from '@/esi/locationIds';
 import type { RecentKill } from '@/engine/route/recentKills';
-import { GATE_KILL_WINDOW_MS, gateKills, type GateKills } from '@/engine/starMap/gateKills';
+import {
+  GATE_KILL_WINDOW_MS,
+  gateKills,
+  type GateKills,
+  type Stargate,
+} from '@/engine/starMap/gateKills';
 import type { StarMapModel } from '@/engine/starMap/model';
 import { mapWithConcurrencyLimit } from '@/lib/concurrency';
-import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useNow } from '@/lib/useNow';
 import { RECENT_KILLS_TTL_MS, loadRegionRecentKills, loadStargate } from '../../routeKillsData';
 
@@ -13,11 +18,18 @@ export type GateKillsBySystem = ReadonlyMap<number, readonly GateKills[] | null>
 
 const CONCURRENCY = 3;
 
-export async function loadGateKills(
+export interface GateKillInputs {
+  kills: readonly RecentKill[];
+  gates: readonly Stargate[];
+}
+
+export type GateKillInputsBySystem = ReadonlyMap<number, GateKillInputs | null>;
+
+export async function loadGateKillInputs(
   systemIds: readonly number[],
   model: StarMapModel,
   now: number = Date.now()
-): Promise<GateKillsBySystem> {
+): Promise<GateKillInputsBySystem> {
   const byRegion = new Map<number, number[]>();
   for (const id of systemIds) {
     const regionId = model.byId.get(id)?.regionId;
@@ -40,7 +52,7 @@ export async function loadGateKills(
   await mapWithConcurrencyLimit([...new Set(gateIds)], CONCURRENCY, async (id) => {
     gates.set(id, await loadStargate(id));
   });
-  const out = new Map<number, readonly GateKills[] | null>();
+  const out = new Map<number, GateKillInputs | null>();
   for (const [systemId, kills] of recent) {
     const needed = [...new Set((kills ?? []).map((k) => k.locationId))].filter(
       (id): id is number => id !== null && gates.has(id)
@@ -56,9 +68,15 @@ export async function loadGateKills(
       const destinationName = model.byId.get(destinationId)?.name ?? gate.name;
       return [{ destinationId, destinationName, position: gate.position }];
     });
-    out.set(systemId, gateKills(kills, systemGates, now));
+    out.set(systemId, { kills, gates: systemGates });
   }
   return out;
+}
+
+export function gateKillsAt(inputs: GateKillInputsBySystem, now: number): GateKillsBySystem {
+  return new Map(
+    [...inputs].map(([id, input]) => [id, input && gateKills(input.kills, input.gates, now)])
+  );
 }
 
 export function useGateKills(
@@ -66,15 +84,14 @@ export function useGateKills(
   model: StarMapModel
 ): GateKillsBySystem | null | undefined {
   const ids = [...new Set(systemIds)].sort((a, b) => a - b).join(',');
-  const refresh = Math.floor(useNow() / RECENT_KILLS_TTL_MS);
+  const now = useNow();
+  const refresh = Math.floor(now / RECENT_KILLS_TTL_MS);
   const loader = useCallback(
-    () => loadGateKills(ids === '' ? [] : ids.split(',').map(Number), model),
+    () => loadGateKillInputs(ids === '' ? [] : ids.split(',').map(Number), model),
     [ids, model]
   );
-  const loaded = useKeyedLoad(ids === '' ? null : `${ids}@${refresh}`, loader);
-  const [last, setLast] = useState<{ ids: string; data: GateKillsBySystem } | null>(null);
-  if (loaded.status === 'ready' && last?.data !== loaded.data) setLast({ ids, data: loaded.data });
-  if (loaded.status === 'failed') return null;
-  if (loaded.status === 'ready') return loaded.data;
-  return last?.ids === ids ? last.data : undefined;
+  const loaded = useKeptLoad(useKeyedLoad(ids === '' ? null : `${ids}@${refresh}`, loader), ids);
+  const inputs = loaded.data;
+  const counted = useMemo(() => inputs && gateKillsAt(inputs, now), [inputs, now]);
+  return loaded.status === 'failed' ? null : counted;
 }

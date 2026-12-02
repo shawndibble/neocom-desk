@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+// @vitest-environment jsdom
+import { renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StarMapModel } from '@/engine/starMap/model';
 import { MINUTE_MS } from '@/lib/age';
 
@@ -10,7 +12,12 @@ vi.mock('../../routeKillsData', () => ({
   loadStargate: (id: number) => loadStargate(id),
 }));
 
-const { loadGateKills } = await import('./useGateKills');
+const clock = vi.hoisted(() => ({ now: 0 }));
+vi.mock('@/lib/useNow', () => ({ useNow: () => clock.now }));
+
+const { gateKillsAt, loadGateKillInputs, useGateKills } = await import('./useGateKills');
+const loadGateKills = async (ids: number[], m: StarMapModel, now: number) =>
+  gateKillsAt(await loadGateKillInputs(ids, m, now), now);
 
 const NOW = Date.parse('2026-12-01T12:00:00Z');
 const GATE_ID = 50007793;
@@ -39,9 +46,20 @@ const kill = (minutesAgo: number, locationId: number | null) => ({
   position: { ...AT, x: AT.x + 5_000 },
 });
 
+const ARNSTUR_GATE = {
+  name: 'Stargate (Arnstur)',
+  system_id: 30002062,
+  destination: { system_id: 30002064, stargate_id: 1 },
+  position: AT,
+};
+
 beforeEach(() => {
   loadRegionRecentKills.mockReset();
   loadStargate.mockReset();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('loadGateKills', () => {
@@ -50,12 +68,7 @@ describe('loadGateKills', () => {
       ok: true,
       bySystem: new Map([[30002062, [kill(2, GATE_ID), kill(45, 50000001)]]]),
     });
-    loadStargate.mockResolvedValue({
-      name: 'Stargate (Arnstur)',
-      system_id: 30002062,
-      destination: { system_id: 30002064, stargate_id: 1 },
-      position: AT,
-    });
+    loadStargate.mockResolvedValue(ARNSTUR_GATE);
     const out = await loadGateKills([30002062], model, NOW);
     expect(out.get(30002062)).toEqual([
       { destinationId: 30002064, destinationName: 'Arnstur', kills: 1, newestAgeMs: 120_000 },
@@ -74,5 +87,24 @@ describe('loadGateKills', () => {
     expect(out.get(30002062)).toBeNull();
     expect(out.get(30000142)).toBeNull();
     expect(out.get(30002064)).toEqual([]);
+  });
+
+  it('drops a kill from the 30-minute window as the clock moves, without a reload', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    clock.now = NOW;
+    loadRegionRecentKills.mockResolvedValue({
+      ok: true,
+      bySystem: new Map([[30002062, [kill(28, GATE_ID)]]]),
+    });
+    loadStargate.mockResolvedValue(ARNSTUR_GATE);
+    const ids = [30002062];
+    const { result, rerender } = renderHook(() => useGateKills(ids, model));
+    await waitFor(() => expect(result.current?.get(30002062)).toHaveLength(1));
+
+    clock.now = NOW + 3 * MINUTE_MS;
+    rerender();
+    expect(result.current?.get(30002062)).toEqual([]);
+    expect(loadRegionRecentKills).toHaveBeenCalledTimes(1);
   });
 });

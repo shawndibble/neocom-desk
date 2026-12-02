@@ -34,15 +34,14 @@ export default function GateKillsOverlay() {
   const { model, selectedId, trip } = useStarMap();
   const state = trip?.state;
   const rows = state?.kind === 'route' ? (state.trip?.rows ?? null) : null;
-  const systemIds = useMemo(
-    () => [...(rows ?? []).map((r) => r.systemId), ...(selectedId === null ? [] : [selectedId])],
-    [rows, selectedId]
-  );
-  const bySystem = useGateKills(systemIds, model);
+  const tripIds = useMemo(() => (rows ?? []).map((r) => r.systemId), [rows]);
+  const selectedIds = useMemo(() => (selectedId === null ? [] : [selectedId]), [selectedId]);
+  const onTrip = useGateKills(tripIds, model);
+  const selected = useGateKills(selectedIds, model);
 
   const legendLabel = t('travel.starMap.gateKills.title');
   const frame = useMemo<OverlayFrame | null>(() => {
-    const marked = [...(bySystem ?? [])].flatMap(([id, gates]) =>
+    const marked = [...new Map([...(selected ?? []), ...(onTrip ?? [])])].flatMap(([id, gates]) =>
       gates && gates.length > 0 && model.byId.has(id) ? [id] : []
     );
     if (marked.length === 0) return null;
@@ -58,7 +57,7 @@ export default function GateKillsOverlay() {
         }
       },
     };
-  }, [bySystem, model, legendLabel]);
+  }, [onTrip, selected, model, legendLabel]);
 
   useMapOverlay(frame);
   return null;
