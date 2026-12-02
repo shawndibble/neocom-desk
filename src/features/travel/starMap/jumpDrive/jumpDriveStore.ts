@@ -5,7 +5,7 @@ interface JumpDriveRangeState {
   originId: number | null;
   shipClass: JumpDriveClassId | null;
   toggle: (systemId: number) => void;
-  setShipClass: (shipClass: JumpDriveClassId) => void;
+  setShipClass: (shipClass: JumpDriveClassId | null) => void;
   clear: () => void;
 }
 

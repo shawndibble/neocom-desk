@@ -34,7 +34,7 @@ export default function JumpDriveRangeOverlay() {
   const { t } = useTranslation();
   const { model } = useStarMap();
   const { originId, setShipClass, clear } = useJumpDriveRange();
-  const { shipClass, calibration, rangeLy, failed, retry } = useJumpDriveSetup();
+  const { shipClass, hullName, calibration, rangeLy, failed, retry } = useJumpDriveSetup();
   const positions = useKeyedLoad(originId === null ? null : 'positions', loadSystemPositions);
   const origin = originId === null ? null : (model.byId.get(originId) ?? null);
 
@@ -79,6 +79,7 @@ export default function JumpDriveRangeOverlay() {
     <JumpDriveChip
       originName={origin.name}
       shipClass={shipClass}
+      hullName={hullName}
       onShipClass={setShipClass}
       calibration={calibration}
       rangeLy={rangeLy}

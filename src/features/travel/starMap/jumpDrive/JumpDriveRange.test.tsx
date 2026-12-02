@@ -25,6 +25,9 @@ vi.mock('@/features/skills/correctedSkills', () => ({ loadCorrectedSkills: vi.fn
 const SHIPS = {
   '1': ['Rhea', 902, 1, [5, 16274, 8000]],
   '2': ['Thanatos', 547, 1, [3.5, 16274, 3000]],
+  '3': ['Bane', 4594, 1, [4, 16274, 3000]],
+  '4': ['Gaia', 5120, 1, [3.75, 16274, 3000]],
+  '5': ['Rifter', 25, 1],
 } as Awaited<ReturnType<typeof loadShipMass>>;
 
 const systems: MapSystem[] = [
@@ -124,13 +127,36 @@ describe('Jump Drive Range', () => {
     expect(await screen.findByText('JDC V assumed · 10.0 LY · 2 systems')).toBeInTheDocument();
   });
 
-  it("defaults the ship class to Route Safety's ship", async () => {
-    useRouteShipTypeId.setState({ value: 2, hydrated: true });
+  it.each([
+    [2, 'Thanatos', '7.0 LY · 1 system'],
+    [3, 'Bane', '8.0 LY · 1 system'],
+    [4, 'Gaia', '7.5 LY · 1 system'],
+  ])("uses Route Safety's ship's own jump drive (%i, %s)", async (typeId, name, range) => {
+    useRouteShipTypeId.setState({ value: typeId, hydrated: true });
+    const user = userEvent.setup();
+    await user.click(renderMap());
+    expect(await screen.findByText(`JDC V assumed · ${range}`)).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Ship class' })).toHaveTextContent(`Your ${name}`);
+  });
+
+  it("a picked class overrides Route Safety's ship", async () => {
+    useRouteShipTypeId.setState({ value: 3, hydrated: true });
+    useJumpDriveRange.setState({ shipClass: 'capital' });
     const user = userEvent.setup();
     await user.click(renderMap());
     expect(await screen.findByText('JDC V assumed · 7.0 LY · 1 system')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Ship class' })).toHaveTextContent(
       'Carrier, dread, FAX'
+    );
+  });
+
+  it('falls back to the class default when the ship has no jump drive', async () => {
+    useRouteShipTypeId.setState({ value: 5, hydrated: true });
+    const user = userEvent.setup();
+    await user.click(renderMap());
+    expect(await screen.findByText('JDC V assumed · 10.0 LY · 2 systems')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Ship class' })).toHaveTextContent(
+      'Jump freighter'
     );
   });
 

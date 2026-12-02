@@ -18072,6 +18072,7 @@
           "blackOps": "Black ops",
           "superCapital": "Supercarrier, titan"
         },
+        "yourShip": "Your {{ship}}",
         "range": "JDC {{level}} · {{ly}} LY",
         "rangeAssumed": "JDC V assumed · {{ly}} LY",
         "rangeShort": "{{ly}} LY",
