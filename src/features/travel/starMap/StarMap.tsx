@@ -34,9 +34,16 @@ import type { LayerData, MapLayer } from './layers/types';
 import { MAP_OVERLAYS } from './overlays/registry';
 import type { OverlayFrame } from './overlays/types';
 import { StarMapContext, type StarMapApi } from './starMapContext';
-import { mapView, prepareLayer, renderFrame, type FrameState } from './starMapRender';
+import {
+  mapView,
+  prepareLayer,
+  renderFrame,
+  type FrameState,
+  type StaticCache,
+} from './starMapRender';
 
 const FLY_MS = 350;
+const SETTLE_MS = 150;
 const BUTTON_ZOOM = 1.4;
 const KEY_PAN_PX = 80;
 const FOCUS_SPAN = 520;
@@ -89,6 +96,10 @@ export function StarMap({
   const camSize = useRef<Size | null>(null);
   const flight = useRef(0);
   const frame = useRef(0);
+  const staticCache = useRef<StaticCache | null>(null);
+  const lastMoveAt = useRef(0);
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const redraw = useRef<() => void>(() => {});
   const latest = useRef<Omit<FrameState, 'camera' | 'hoverId'> | null>(null);
 
   const prepared = useMemo(() => prepareLayer(model, layer, data), [model, layer, data]);
@@ -139,7 +150,18 @@ export function StarMap({
         ? centreOn(focus, st.size, focusZoom(st.size), covered)
         : homeCamera(fitIds);
     }
-    renderFrame(canvas.getContext('2d')!, { ...st, camera: cam.current, hoverId: hover.current });
+    const mode = renderFrame(
+      canvas.getContext('2d')!,
+      { ...st, camera: cam.current, hoverId: hover.current },
+      staticCache,
+      performance.now() - lastMoveAt.current < SETTLE_MS
+    );
+    clearTimeout(settle.current);
+    if (mode === 'scaled')
+      settle.current = setTimeout(() => {
+        lastMoveAt.current = 0;
+        if (!frame.current) frame.current = requestAnimationFrame(redraw.current);
+      }, SETTLE_MS);
     if (rootRef.current) rootRef.current.dataset.zoom = cam.current.z.toFixed(3);
   }, [focusId, model, covered, homeCamera, fitIds]);
 
@@ -148,6 +170,7 @@ export function StarMap({
   }, [draw]);
 
   useLayoutEffect(() => {
+    redraw.current = draw;
     latest.current = {
       model,
       layer: prepared,
@@ -164,6 +187,7 @@ export function StarMap({
     () => () => {
       cancelAnimationFrame(frame.current);
       cancelAnimationFrame(flight.current);
+      clearTimeout(settle.current);
     },
     []
   );
@@ -172,6 +196,7 @@ export function StarMap({
     (next: Camera) => {
       cancelAnimationFrame(flight.current);
       userMoved.current = true;
+      lastMoveAt.current = performance.now();
       cam.current = next;
       schedule();
     },
@@ -191,6 +216,7 @@ export function StarMap({
       const step = (now: number) => {
         const p = Math.min(1, (now - start) / FLY_MS);
         cam.current = flyFrame(from, target, size, easeInOut(p));
+        lastMoveAt.current = p < 1 ? now : 0;
         schedule();
         if (p < 1) flight.current = requestAnimationFrame(step);
       };

@@ -75,8 +75,15 @@ Gate kills and link rows are sections.
 ## Speed
 
 Drawing reads the camera from a ref and redraws on `requestAnimationFrame`; React only
-re-renders for size, selection, layer and overlay changes. Dots batch into one path per
-colour, region shapes are a baked bitmap far out and pre-mixed opaque circles close in,
-heat clouds and glows are pre-rendered sprites, label widths are cached and labels place
-on a grid. Measured with `Emulation.setCPUThrottlingRate` 6× in headless Chromium,
-1440×900, 5,485 systems: see the Phase 1 report in the PR.
+re-renders for size, selection, layer and overlay changes.
+
+- Regions, gate links, clouds, `drawUnder` overlays, glows, dots and rings render into an
+  offscreen static bitmap with a 200 px margin (`renderFrame` in `starMapRender.ts`). A
+  pan inside the margin, a hover or a label change only blits it. While a wheel, pinch
+  or fly-to is under way the bitmap is scaled (up to 2×) and a full redraw follows 150 ms
+  after the camera stops. Selection, `draw` overlays and labels draw fresh every frame.
+- Dots batch into one path per colour. Region shapes are a baked bitmap far out and
+  pre-mixed opaque circles close in. Heat clouds and glows are pre-rendered sprites.
+  Label widths are cached and labels place on a grid.
+- Measure with `Emulation.setCPUThrottlingRate` 6× in headless Chromium against the
+  `travel/StarMap` stories, timing draw-to-draw intervals during continuous input.

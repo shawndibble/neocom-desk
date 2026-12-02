@@ -207,27 +207,112 @@ export function mapView(ctx: CanvasRenderingContext2D, st: FrameState): MapView 
   };
 }
 
-export function renderFrame(ctx: CanvasRenderingContext2D, st: FrameState): void {
-  const { model, layer, size, camera: cam } = st;
-  const { width, height } = size;
-  const systems = model.systems;
-  ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = MAP_BG;
-  ctx.fillRect(0, 0, width, height);
+interface Projection {
+  sx: Float32Array;
+  sy: Float32Array;
+  visible: number[];
+}
 
-  const n = systems.length;
+function project(st: FrameState): Projection {
+  const { model, size, camera: cam } = st;
+  const n = model.systems.length;
   const sx = new Float32Array(n);
   const sy = new Float32Array(n);
   const visible: number[] = [];
   for (let i = 0; i < n; i++) {
-    const x = systems[i].x * cam.z + cam.x;
-    const y = systems[i].y * cam.z + cam.y;
+    const x = model.systems[i].x * cam.z + cam.x;
+    const y = model.systems[i].y * cam.z + cam.y;
     sx[i] = x;
     sy[i] = y;
-    if (x > -CULL_PX && x < width + CULL_PX && y > -CULL_PX && y < height + CULL_PX)
+    if (x > -CULL_PX && x < size.width + CULL_PX && y > -CULL_PX && y < size.height + CULL_PX)
       visible.push(i);
   }
+  return { sx, sy, visible };
+}
+
+export interface StaticCache {
+  canvas: HTMLCanvasElement;
+  camera: Camera;
+  key: readonly unknown[];
+}
+
+export const CACHE_MARGIN_PX = 200;
+const MAX_SCALED_BLIT = 2;
+
+function brightSet(st: FrameState) {
+  const focus = st.overlays.find((o) => o.focusIds)?.focusIds ?? null;
+  const near =
+    st.selectedId === null
+      ? null
+      : new Set([st.selectedId, ...(st.model.neighbours.get(st.selectedId) ?? [])]);
+  return { focus, bright: focus ?? near, dimAlpha: focus ? FOCUS_DIM : SELECTION_DIM };
+}
+
+export function renderFrame(
+  ctx: CanvasRenderingContext2D,
+  st: FrameState,
+  slot: { current: StaticCache | null },
+  interacting: boolean
+): 'exact' | 'scaled' {
+  const { size, camera: cam, dpr } = st;
+  const m = CACHE_MARGIN_PX;
+  const key = [st.model, st.layer, size.width, size.height, dpr, st.selectedId, st.overlays];
+  const cached = slot.current;
+  const keyOk = cached !== null && key.every((k, i) => k === cached.key[i]);
+  const ratio = cached ? cam.z / cached.camera.z : 0;
+  let mode: 'exact' | 'scaled' = 'exact';
+  let cache = cached;
+  const panOnly =
+    keyOk &&
+    ratio === 1 &&
+    Math.abs(cam.x - cached.camera.x) <= m &&
+    Math.abs(cam.y - cached.camera.y) <= m;
+  if (!panOnly) {
+    if (keyOk && interacting && ratio <= MAX_SCALED_BLIT && ratio >= 1 / MAX_SCALED_BLIT) {
+      mode = 'scaled';
+    } else {
+      const canvas = cached?.canvas ?? document.createElement('canvas');
+      const width = size.width + 2 * m;
+      const height = size.height + 2 * m;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      const inner: FrameState = {
+        ...st,
+        size: { width, height },
+        camera: { x: cam.x + m, y: cam.y + m, z: cam.z },
+      };
+      drawStatic(canvas.getContext('2d')!, inner, project(inner));
+      cache = { canvas, camera: cam, key };
+      slot.current = cache;
+    }
+  }
+  const c0 = cache!.camera;
+  const k = cam.z / c0.z;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = MAP_BG;
+  ctx.fillRect(0, 0, size.width, size.height);
+  ctx.drawImage(
+    cache!.canvas,
+    (-c0.x - m) * k + cam.x,
+    (-c0.y - m) * k + cam.y,
+    (size.width + 2 * m) * k,
+    (size.height + 2 * m) * k
+  );
+  drawDynamic(ctx, st, project(st));
+  return mode;
+}
+
+function drawStatic(ctx: CanvasRenderingContext2D, st: FrameState, proj: Projection): void {
+  const { model, layer, size, camera: cam } = st;
+  const { width, height } = size;
+  const systems = model.systems;
+  const { sx, sy, visible } = proj;
+  const n = systems.length;
+  ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = MAP_BG;
+  ctx.fillRect(0, 0, width, height);
   const worldPx = model.size * cam.z;
 
   if (cam.z < REGION_BITMAP_MAX_Z) {
@@ -252,13 +337,7 @@ export function renderFrame(ctx: CanvasRenderingContext2D, st: FrameState): void
     }
   }
 
-  const focus = st.overlays.find((o) => o.focusIds)?.focusIds ?? null;
-  const near =
-    st.selectedId === null
-      ? null
-      : new Set([st.selectedId, ...(model.neighbours.get(st.selectedId) ?? [])]);
-  const bright = focus ?? near;
-  const dimAlpha = focus ? FOCUS_DIM : SELECTION_DIM;
+  const { bright, dimAlpha } = brightSet(st);
 
   ctx.globalAlpha = bright ? 0.55 : 1;
   for (const kind of EDGE_ORDER) {
@@ -362,7 +441,12 @@ export function renderFrame(ctx: CanvasRenderingContext2D, st: FrameState): void
     ctx.arc(sx[i], sy[i], radius(layer.styles[i].r) + 2.5, 0, Math.PI * 2);
     ctx.stroke();
   }
+}
 
+function drawDynamic(ctx: CanvasRenderingContext2D, st: FrameState, proj: Projection): void {
+  const { model } = st;
+  const { sx, sy, visible } = proj;
+  const { focus } = brightSet(st);
   ctx.globalAlpha = 1;
   if (st.selectedId !== null && model.indexOf.has(st.selectedId)) {
     const i = model.indexOf.get(st.selectedId)!;
@@ -382,6 +466,7 @@ export function renderFrame(ctx: CanvasRenderingContext2D, st: FrameState): void
     ctx.stroke();
   }
 
+  const view = mapView(ctx, st);
   for (const overlay of st.overlays) {
     if (!overlay.draw) continue;
     ctx.save();
