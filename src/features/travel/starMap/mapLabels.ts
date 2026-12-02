@@ -15,6 +15,14 @@ const REGION_EDGE_PX = 4;
 const ZOOM_STACK = { w: 66, h: 136 };
 const DOT_CLEARANCE = 2.5;
 
+export interface RegionLabelBox {
+  id: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 type MapLabel = LabelCandidate & ({ kind: 'system' } | { kind: 'region'; text: string });
 
 const widths = new Map<string, number>();
@@ -64,7 +72,7 @@ export function drawLabels(
   st: FrameState,
   frame: Projection,
   focus: ReadonlySet<number> | null
-): void {
+): RegionLabelBox[] {
   const { model, layer } = st;
   const systems = model.systems;
   const { rank, gap, notes } = labelMarks({
@@ -119,24 +127,28 @@ export function drawLabels(
     h: ZOOM_STACK.h,
   };
   const clearance = DOT_CLEARANCE * dotScale(st);
-  const dots = room
-    ? frame.visible.map((i) => ({
-        x: frame.sx[i] - clearance,
-        y: frame.sy[i] - clearance,
-        w: 2 * clearance,
-        h: 2 * clearance,
-      }))
-    : [];
+  const dots =
+    room || model.regionView
+      ? frame.visible.map((i) => ({
+          x: frame.sx[i] - clearance,
+          y: frame.sy[i] - clearance,
+          w: 2 * clearance,
+          h: 2 * clearance,
+        }))
+      : [];
   const placed = placeLabels(
     [...important.map(systemCandidate), ...regions, ...rest.map(systemCandidate)],
     [zoomStack, ...dots]
   );
+  const regionBoxes: RegionLabelBox[] = [];
   for (const p of placed) {
     ctx.textAlign = 'left';
     if (p.kind === 'region') {
       ctx.font = regionFont;
       ctx.globalAlpha = 0.16;
       halo(ctx, p.text, p.x, p.y, TEXT_DIM);
+      const h = p.height ?? regionPx;
+      regionBoxes.push({ id: p.id, x: p.x, y: p.y - h / 2, w: p.width, h });
       continue;
     }
     const i = model.indexOf.get(p.id)!;
@@ -149,4 +161,5 @@ export function drawLabels(
     const fig = layer.figures[i];
     if (fig) halo(ctx, fig.text, p.x + textWidth(ctx, font, name) + 4, p.y, fig.color ?? TEXT);
   }
+  return regionBoxes;
 }

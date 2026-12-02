@@ -1,5 +1,7 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
+import { OriginCrumb } from '@/components/OriginCrumb';
 import {
   Button,
   DataAgeBadge,
@@ -17,6 +19,7 @@ import {
   TabPanel,
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
+import { regionModel } from '@/engine/starMap/regionLayout';
 import { useIsDesktop } from '@/lib/useIsDesktop';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { enumParam, optionalIdParam } from '@/lib/urlState';
@@ -37,7 +40,15 @@ import { useStarMapModel } from './useStarMapModel';
 const MAP_PARAMS = {
   colorBy: enumParam(LAYER_IDS, DEFAULT_LAYER_ID),
   system: optionalIdParam(),
+  region: optionalIdParam(),
 };
+
+function withoutRegion(search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete('region');
+  const rest = params.toString();
+  return rest ? `?${rest}` : '';
+}
 
 export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
   const { t } = useTranslation();
@@ -55,17 +66,33 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
   const layer = layerById(params.colorBy);
   const data = useLayerFeed(layer);
   const shownLayer = data.status === 'ready' ? layer : PLAIN_LAYER;
+  const location = useLocation();
   const map = model.status === 'ready' ? model.data : null;
+  const regionId =
+    map && params.region !== null && map.regions.some((r) => r.id === params.region)
+      ? params.region
+      : null;
+  const shownMap = useMemo(
+    () => (map && regionId !== null ? regionModel(map, regionId) : map),
+    [map, regionId]
+  );
   const selected = map && params.system !== null ? (map.byId.get(params.system) ?? null) : null;
-  const select = useCallback((id: number | null) => setParams({ system: id }), [setParams]);
+  const select = useCallback(
+    (id: number | null) => {
+      const system = id === null ? undefined : map?.byId.get(id);
+      setParams(
+        regionId !== null && system && system.regionId !== regionId
+          ? { system: id, region: system.regionId }
+          : { system: id }
+      );
+    },
+    [setParams, map, regionId]
+  );
   const close = () => select(null);
-  const [fitRequest, setFitRequest] = useState<{ ids: readonly number[] } | null>(null);
-  const pickRegion = (regionId: number) => {
-    select(null);
-    setFitRequest({
-      ids: map?.systems.filter((s) => s.regionId === regionId).map((s) => s.id) ?? [],
-    });
-  };
+  const openRegion = useCallback(
+    (id: number) => setParams({ region: id, system: null }, { push: true }),
+    [setParams]
+  );
 
   return (
     <div className="space-y-4">
@@ -76,11 +103,19 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
       {tabBar}
       <TabPanel tabsId={tabsId} tabId="map" className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
+          {map && regionId !== null && (
+            <span className="flex items-center gap-1 text-sm">
+              <OriginCrumb to={`${location.pathname}${withoutRegion(location.search)}`}>
+                {t('travel.starMap.newEden')}
+              </OriginCrumb>
+              <span className="font-medium text-text">{map.regionName(regionId)}</span>
+            </span>
+          )}
           {map && (
             <MapSearch
               model={map}
               onPickSystem={select}
-              onPickRegion={pickRegion}
+              onPickRegion={openRegion}
               className="w-full sm:w-64"
             />
           )}
@@ -120,20 +155,21 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
         </div>
         {model.status === 'failed' ? (
           <LoadFailedState title={t('travel.starMap.loadFailed')} onRetry={model.retry} />
-        ) : !map ? (
+        ) : !map || !shownMap ? (
           <Spinner block="panel" label={t('travel.starMap.loading')} />
         ) : (
           <StarMap
+            key={regionId ?? 'all'}
             className="h-[calc(100dvh-16rem)] min-h-[24rem] md:h-[calc(100dvh-19rem)] md:min-h-[28rem]"
-            model={map}
+            model={shownMap}
             layer={shownLayer}
             data={data}
             selectedId={selected?.id ?? null}
             onSelect={select}
-            homeId={current.systemId}
+            homeId={regionId === null ? current.systemId : null}
             cover={selected === null ? null : isDesktop ? 'right' : 'bottom'}
             trip={trip}
-            fitRequest={fitRequest}
+            onOpenRegion={regionId === null ? openRegion : undefined}
             footer={!isPhone && <MapLegend layer={layer} data={data} />}
           >
             {isPhone && (

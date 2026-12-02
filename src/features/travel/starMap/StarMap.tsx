@@ -36,6 +36,7 @@ import { SIDE_PANEL_REM } from './panel/sidePanelWidth';
 import type { OverlayFrame } from './overlays/types';
 import { StarMapContext, type MapTrip, type StarMapApi } from './starMapContext';
 import { prepareLayer } from './mapBake';
+import type { RegionLabelBox } from './mapLabels';
 import { renderFrame, type FrameState, type StaticCache } from './starMapRender';
 
 const FLY_MS = 350;
@@ -57,7 +58,7 @@ export interface StarMapProps {
   homeId?: number | null;
   cover?: 'bottom' | 'right' | null;
   trip?: MapTrip | null;
-  fitRequest?: { ids: readonly number[] } | null;
+  onOpenRegion?: (regionId: number) => void;
   footer?: ReactNode;
   children?: ReactNode;
   className?: string;
@@ -82,7 +83,7 @@ export function StarMap({
   homeId = null,
   cover = null,
   trip = null,
-  fitRequest = null,
+  onOpenRegion,
   footer,
   children,
   className,
@@ -104,6 +105,7 @@ export function StarMap({
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
   const redraw = useRef<() => void>(() => {});
   const latest = useRef<Omit<FrameState, 'camera' | 'hoverId'> | null>(null);
+  const regionLabels = useRef<RegionLabelBox[]>([]);
 
   const prepared = useMemo(() => prepareLayer(model, layer, data), [model, layer, data]);
   const overlays = useMemo(
@@ -157,12 +159,13 @@ export function StarMap({
     const min = z <= bounds.min * LIMIT_EPSILON;
     const max = z >= bounds.max / LIMIT_EPSILON;
     setLimits((l) => (l.min === min && l.max === max ? l : { min, max }));
-    const mode = renderFrame(
+    const { plan: mode, regionLabels: labels } = renderFrame(
       canvas.getContext('2d')!,
       { ...st, camera: cam.current, hoverId: hover.current },
       staticCache,
       performance.now() - lastMoveAt.current < SETTLE_MS
     );
+    regionLabels.current = labels;
     clearTimeout(settle.current);
     if (mode === 'scaled')
       settle.current = setTimeout(() => {
@@ -259,13 +262,6 @@ export function StarMap({
   });
   useEffect(() => onHome(), [fitIds, homeId]);
 
-  const onFitRequest = useEffectEvent((ids: readonly number[]) => {
-    if (fly({ kind: 'fit', ids }, false)) userMoved.current = true;
-  });
-  useEffect(() => {
-    if (fitRequest) onFitRequest(fitRequest.ids);
-  }, [fitRequest]);
-
   const zoomAt = useCallback(
     (factor: number, px: number, py: number) => {
       if (cam.current) move(zoomAround(cam.current, factor, px, py, bounds));
@@ -300,6 +296,11 @@ export function StarMap({
     const rect = canvasRef.current!.getBoundingClientRect();
     return [clientX - rect.left, clientY - rect.top] as const;
   };
+  const regionAt = (px: number, py: number): number | null =>
+    (onOpenRegion &&
+      regionLabels.current.find((b) => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h)
+        ?.id) ??
+    null;
 
   useGesture(
     {
@@ -309,7 +310,10 @@ export function StarMap({
         if (!c) return;
         if (tap) {
           const e = event as PointerEvent;
-          onSelect(nearestSystem(model.systems, c, ...pointAt(e.clientX, e.clientY)));
+          const [px, py] = pointAt(e.clientX, e.clientY);
+          const region = regionAt(px, py);
+          if (region !== null) onOpenRegion?.(region);
+          else onSelect(nearestSystem(model.systems, c, px, py));
           return;
         }
         move({ ...c, x: c.x + dx, y: c.y + dy });
@@ -319,10 +323,11 @@ export function StarMap({
         if (!c || dragging) return;
         const e = event as PointerEvent;
         const [px, py] = pointAt(e.clientX, e.clientY);
-        const id = nearestSystem(model.systems, c, px, py);
+        const onRegion = regionAt(px, py) !== null;
+        const id = onRegion ? null : nearestSystem(model.systems, c, px, py);
+        canvasRef.current!.style.cursor = onRegion || id !== null ? 'pointer' : '';
         if (id === hover.current) return;
         hover.current = id;
-        canvasRef.current!.style.cursor = id === null ? '' : 'pointer';
         schedule();
       },
       onWheel: ({ delta: [, dy], event }) => {

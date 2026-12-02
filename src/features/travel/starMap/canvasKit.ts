@@ -1,5 +1,7 @@
 import { clamp } from '@/engine/math';
 import type { Camera } from '@/engine/starMap/camera';
+import type { StarMapModel } from '@/engine/starMap/model';
+import { REGION_GAP } from '@/engine/starMap/regionLayout';
 
 export const MAP_BG = '#0a0e14';
 export const TEXT = '#dee7ee';
@@ -9,11 +11,16 @@ export const DANGER_COLOR = '#ff7369';
 
 const MARK_BASE_SCALE = 1.6;
 
-export function dotScale(view: { camera: Camera }): number {
-  return clamp(view.camera.z * 4, 0.7, 3.2);
+interface Scene {
+  camera: Camera;
+  model: StarMapModel;
 }
 
-export function markScale(view: { camera: Camera }): number {
+export function dotScale({ camera, model }: Scene): number {
+  return clamp(model.regionView ? (REGION_GAP * camera.z) / 20 : camera.z * 4, 0.7, 3.2);
+}
+
+export function markScale(view: Scene): number {
   return Math.max(1, dotScale(view) / MARK_BASE_SCALE);
 }
 

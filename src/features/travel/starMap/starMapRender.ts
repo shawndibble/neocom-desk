@@ -3,7 +3,7 @@ import { toScreen, type Camera, type Size } from '@/engine/starMap/camera';
 import type { StarMapModel } from '@/engine/starMap/model';
 import { MAP_BG, markScale, TEXT } from './canvasKit';
 import type { PreparedLayer } from './mapBake';
-import { drawLabels } from './mapLabels';
+import { drawLabels, type RegionLabelBox } from './mapLabels';
 import { drawStatic } from './mapStatic';
 import type { MapView, OverlayFrame } from './overlays/types';
 
@@ -85,7 +85,7 @@ export function renderFrame(
   st: FrameState,
   slot: { current: StaticCache | null },
   interacting: boolean
-): BlitPlan {
+): { plan: BlitPlan; regionLabels: RegionLabelBox[] } {
   const { size, camera: cam, dpr } = st;
   const m = CACHE_MARGIN_PX;
   const key = [st.model, st.layer, size.width, size.height, dpr, st.selectedId, st.overlays];
@@ -122,8 +122,7 @@ export function renderFrame(
     (size.height + 2 * m) * k
   );
   ctx.imageSmoothingEnabled = true;
-  drawDynamic(ctx, st, project(st), bright.focus);
-  return plan;
+  return { plan, regionLabels: drawDynamic(ctx, st, project(st), bright.focus) };
 }
 
 function drawDynamic(
@@ -131,7 +130,7 @@ function drawDynamic(
   st: FrameState,
   proj: Projection,
   focus: ReadonlySet<number> | null
-): void {
+): RegionLabelBox[] {
   const { model } = st;
   const { sx, sy } = proj;
   ctx.globalAlpha = 1;
@@ -165,6 +164,7 @@ function drawDynamic(
   ctx.lineWidth = 3.5;
   ctx.strokeStyle = MAP_BG;
   ctx.textBaseline = 'middle';
-  drawLabels(ctx, st, proj, focus);
+  const regionLabels = drawLabels(ctx, st, proj, focus);
   ctx.globalAlpha = 1;
+  return regionLabels;
 }

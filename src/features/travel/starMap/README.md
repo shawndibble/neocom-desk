@@ -6,8 +6,8 @@ Scope: `docs/context/decisions/20261201-150551-star-map-is-a-travel-tab-over-the
 
 | Part                                                           | File                                                                                                |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Tab, link state (`?colorBy=&system=`)                          | `StarMapTab.tsx`                                                                                    |
-| Search: a system selects it, a region fits it (`fitRequest`)   | `MapSearch.tsx`                                                                                     |
+| Tab, link state (`?colorBy=&system=&region=`)                  | `StarMapTab.tsx`                                                                                    |
+| Search: a system selects it, a region opens its region view    | `MapSearch.tsx`                                                                                     |
 | Canvas, camera, gestures, keys, zoom stack                     | `StarMap.tsx`                                                                                       |
 | Drawing (one canvas, per frame): blit cache, selection, labels | `starMapRender.ts` (`blitPlan` in `src/engine/starMap/blitPlan.ts`), `mapStatic.ts`, `mapLabels.ts` |
 | Baked bitmaps (layer dots, clouds, regions)                    | `mapBake.ts`                                                                                        |
@@ -16,6 +16,16 @@ Scope: `docs/context/decisions/20261201-150551-star-map-is-a-travel-tab-over-the
 | Camera maths, labels, hit test, count scale (pure, tested)     | `src/engine/starMap/`                                                                               |
 | Baked data                                                     | `public/data/market/starMap.json`, `stationServices.json` (`loadStarMap`, `loadStationServices`)    |
 | Story and perf harness                                         | `StarMap.stories.tsx` (`travel/StarMap`)                                                            |
+
+## Region view
+
+`?region=<id>` draws one region alone (`regionModel` in `src/engine/starMap/regionLayout.ts`):
+its systems start from their `position2D` places, fitted to a 1000-unit frame, then pushed
+apart until no two sit closer than `REGION_GAP`. Pure and memoised per model and region;
+`StarMap` remounts (`key`) so the camera fits the new frame. Gates leaving the region are not
+drawn. A search pick of a region, or a click on a region name on the map, opens it; "‹ New
+Eden" leaves it. Picking a system in another region switches to that region. Search, Find
+nearest and the panel keep the full model.
 
 ## Seams for Phase 2
 

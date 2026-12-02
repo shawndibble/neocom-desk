@@ -35,6 +35,7 @@ export interface StarMapModel {
   regions: readonly MapRegion[];
   regionName: (id: number) => string;
   constellationName: (id: number) => string;
+  regionView?: boolean;
 }
 
 export const LONG_EDGE = 500;

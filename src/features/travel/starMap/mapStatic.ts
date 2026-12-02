@@ -37,10 +37,11 @@ export function drawStatic(
   ctx.fillRect(0, 0, width, height);
   const worldPx = model.size * cam.z;
 
-  if (cam.z < REGION_BITMAP_MAX_Z) {
+  const shapes = !model.regionView;
+  if (shapes && cam.z < REGION_BITMAP_MAX_Z) {
     ctx.globalAlpha = layer.regionAlpha;
     ctx.drawImage(layer.regions, cam.x, cam.y, worldPx, worldPx);
-  } else {
+  } else if (shapes) {
     const r = Math.min(REGION_MAX_PX, REGION_RADIUS * cam.z);
     const byTint = new Map<string, number[]>();
     for (let i = 0; i < n; i++) {
@@ -81,9 +82,10 @@ export function drawStatic(
     ctx.stroke();
   }
 
-  const cloud = layer.cloud
-    ? clamp((CLOUD_GONE_Z - cam.z) / (CLOUD_GONE_Z - CLOUD_FULL_Z), 0, 1)
-    : 0;
+  const cloud =
+    layer.cloud && !model.regionView
+      ? clamp((CLOUD_GONE_Z - cam.z) / (CLOUD_GONE_Z - CLOUD_FULL_Z), 0, 1)
+      : 0;
   if (cloud > 0 && layer.cloud) {
     ctx.globalAlpha = cloud;
     ctx.drawImage(layer.cloud, cam.x, cam.y, worldPx, worldPx);
