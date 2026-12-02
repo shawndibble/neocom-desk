@@ -8,6 +8,7 @@ import { cx } from '@/lib/cx';
 import { formatNumber } from '@/lib/numberLocale';
 import { tabPath } from '@/lib/pageTabs';
 import type { RouteSafetyLeg } from '../../useRouteSafety';
+import { markScale } from '../canvasKit';
 import { useJumpDriveRange } from '../jumpDrive/jumpDriveStore';
 import { useMapOverlay, useStarMap } from '../starMapContext';
 import {
@@ -98,10 +99,11 @@ export default function TripOverlay() {
           drawRoadLine(ctx, pts, kind === 'hole' ? HOLE_COLOR : ROUTE_COLOR, DASH[kind]);
         for (const { pts } of lines) drawChevrons(ctx, pts);
       },
-      draw: ({ ctx, toScreen }) => {
+      draw: (view) => {
+        const k = markScale(view);
         for (const d of plan.discs) {
-          const p = toScreen(d.systemId);
-          if (p) drawStopDisc(ctx, p.x, p.y, d.label);
+          const p = view.toScreen(d.systemId);
+          if (p) drawStopDisc(view.ctx, p.x, p.y, d.label, k);
         }
       },
     };

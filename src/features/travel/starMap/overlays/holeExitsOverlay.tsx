@@ -4,7 +4,7 @@ import { EVE_SCOUT_CACHE_MS, loadTheraConnections } from '@/lib/eveScout';
 import { MINUTE_MS } from '@/lib/age';
 import { useTicker } from '@/lib/ticker';
 import { useWindowedLoad } from '@/lib/useAsyncLoad';
-import { circlesPath } from '../canvasKit';
+import { circlesPath, markScale } from '../canvasKit';
 import { useMapOverlay, useStarMap } from '../starMapContext';
 import { HOLE_COLOR } from './routeDrawing';
 import type { OverlayFrame } from './types';
@@ -32,7 +32,8 @@ export default function HoleExitsOverlay() {
       labelIds: ids,
       labelGap: RING - 4,
       labelNotes: notes,
-      draw: ({ ctx, toScreen }) => {
+      draw: (view) => {
+        const { ctx, toScreen } = view;
         ctx.strokeStyle = HOLE_COLOR;
         ctx.lineWidth = 2;
         ctx.setLineDash([3, 3]);
@@ -40,7 +41,7 @@ export default function HoleExitsOverlay() {
         circlesPath(
           ctx,
           ids.flatMap((id) => toScreen(id) ?? []),
-          RING
+          RING * markScale(view)
         );
         ctx.stroke();
       },

@@ -8,11 +8,12 @@ import {
   type LabelCandidate,
 } from '@/engine/starMap/labels';
 import type { MapSystem } from '@/engine/starMap/model';
-import { halo, mapFont, TEXT, TEXT_DIM } from './canvasKit';
+import { dotScale, halo, mapFont, markScale, TEXT, TEXT_DIM } from './canvasKit';
 import type { FrameState, Projection } from './starMapRender';
 
 const REGION_EDGE_PX = 4;
 const ZOOM_STACK = { w: 66, h: 136 };
+const DOT_CLEARANCE = 2.5;
 
 type MapLabel = LabelCandidate & ({ kind: 'system' } | { kind: 'region'; text: string });
 
@@ -104,7 +105,7 @@ export function drawLabels(
     return {
       kind: 'system',
       id: s.id,
-      x: frame.sx[i] + 8 + (gap.get(s.id) ?? 0),
+      x: frame.sx[i] + (8 + (gap.get(s.id) ?? 0)) * markScale(st),
       y: frame.sy[i],
       width: textWidth(ctx, font, nameOf(s)) + (fig ? textWidth(ctx, font, fig.text) + 4 : 0),
       strong,
@@ -117,9 +118,18 @@ export function drawLabels(
     w: ZOOM_STACK.w,
     h: ZOOM_STACK.h,
   };
+  const clearance = DOT_CLEARANCE * dotScale(st);
+  const dots = room
+    ? frame.visible.map((i) => ({
+        x: frame.sx[i] - clearance,
+        y: frame.sy[i] - clearance,
+        w: 2 * clearance,
+        h: 2 * clearance,
+      }))
+    : [];
   const placed = placeLabels(
     [...important.map(systemCandidate), ...regions, ...rest.map(systemCandidate)],
-    [zoomStack]
+    [zoomStack, ...dots]
   );
   for (const p of placed) {
     ctx.textAlign = 'left';

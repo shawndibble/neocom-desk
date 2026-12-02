@@ -93,13 +93,14 @@ export function drawStopDisc(
   x: number,
   y: number,
   label: string,
+  scale = 1,
   color = ROUTE_COLOR
 ): void {
   ctx.fillStyle = color;
   ctx.strokeStyle = MAP_BG;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(x, y, STOP_RADIUS, 0, Math.PI * 2);
+  ctx.arc(x, y, STOP_RADIUS * scale, 0, Math.PI * 2);
   ctx.stroke();
   ctx.fill();
   ctx.fillStyle = MAP_BG;

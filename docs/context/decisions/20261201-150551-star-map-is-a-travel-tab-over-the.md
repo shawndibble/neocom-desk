@@ -97,8 +97,8 @@ _Recorded 2026-12-01._
   the shape takes the region's main holder's hue, making an influence map.
   Labels carry a dark halo. The route draws road-style (a dark casing under the
   accent line, direction chevrons, numbered stop discs), which also keeps it
-  apart from the blue count step. Trade hubs, and close in systems with NPC
-  stations, get a thin ring. The camera flies to a searched, found or clicked
+  apart from the blue count step. No ring marks trade hubs or station systems
+  (dropped 2026-12-02 at the player's request, with the dots doubled close in). The camera flies to a searched, found or clicked
   system over 350 ms (eased), and snaps under reduced motion.
 - **The Star Map canvas has a design exception to "No gradients, anywhere".**
   Heat clouds at far zoom for the count layers, a glow on their top two buckets,
