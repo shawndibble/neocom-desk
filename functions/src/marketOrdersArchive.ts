@@ -2,6 +2,7 @@ import { Readable, pipeline } from 'node:stream';
 import { parse } from 'csv-parse';
 import unbzip2Stream from 'unbzip2-stream';
 import type { HaulingBookFold } from './haulingBooks.js';
+import type { HubOrderFold } from './hubOrderActivity.js';
 import type { OpenPriceFold, StationPriceFold } from './marketOpenPrices.js';
 
 const REQUIRED_COLUMNS = ['is_buy_order', 'price', 'type_id', 'region_id'] as const;
@@ -105,37 +106,53 @@ export async function foldSnapshotUrl(
 }
 
 const BOOK_COLUMNS = ['is_buy_order', 'price', 'type_id', 'location_id', 'volume_remain'] as const;
+const ORDER_COLUMNS = ['order_id', 'volume_total', 'issued', 'duration'] as const;
 
-export async function foldOrderBooksCsv(csv: Readable, books: HaulingBookFold): Promise<number> {
+export async function foldOrderBooksCsv(
+  csv: Readable,
+  books: HaulingBookFold,
+  orders?: HubOrderFold
+): Promise<number> {
   const rows = snapshotCsvParser();
   pipeline(csv, rows, () => {});
-  return foldBookRows(rows, books);
+  return foldBookRows(rows, books, orders);
 }
 
 async function foldBookRows(
   rows: ReturnType<typeof snapshotCsvParser>,
-  books: HaulingBookFold
+  books: HaulingBookFold,
+  orders?: HubOrderFold
 ): Promise<number> {
+  const wanted: readonly string[] = orders ? [...BOOK_COLUMNS, ...ORDER_COLUMNS] : BOOK_COLUMNS;
   let at: number[] | null = null;
   let count = 0;
   for await (const row of rows as AsyncIterable<string[]>) {
     if (!at) {
-      const found = BOOK_COLUMNS.map((name) => row.indexOf(name));
+      const found = wanted.map((name) => row.indexOf(name));
       if (found.some((i) => i < 0)) {
         rows.destroy();
-        throw new Error(`market-order snapshot is missing a column of ${BOOK_COLUMNS.join(', ')}`);
+        throw new Error(`market-order snapshot is missing a column of ${wanted.join(', ')}`);
       }
       at = found;
       continue;
     }
     count++;
-    books.add(
-      Number(row[at[3]]),
-      Number(row[at[2]]),
-      parseIsBuy(row[at[0]]),
-      Number(row[at[1]]),
-      Number(row[at[4]])
-    );
+    const stationId = Number(row[at[3]]);
+    const typeId = Number(row[at[2]]);
+    const isBuy = parseIsBuy(row[at[0]]);
+    const price = Number(row[at[1]]);
+    const remain = Number(row[at[4]]);
+    books.add(stationId, typeId, isBuy, price, remain);
+    orders?.add(stationId, {
+      orderId: Number(row[at[5]]),
+      typeId,
+      isBuy,
+      price,
+      remain,
+      total: Number(row[at[6]]),
+      issuedMs: Date.parse(row[at[7]]),
+      durationDays: Number(row[at[8]]),
+    });
   }
   return count;
 }
@@ -143,7 +160,8 @@ async function foldBookRows(
 export async function foldOrderBooksUrl(
   url: string,
   books: HaulingBookFold,
-  userAgent: string
+  userAgent: string,
+  orders?: HubOrderFold
 ): Promise<{ rows: number; publishedAt: number | null }> {
   const response = await fetch(url, { headers: { 'User-Agent': userAgent } });
   if (!response.ok || !response.body) {
@@ -160,7 +178,7 @@ export async function foldOrderBooksUrl(
   });
   const rows = snapshotCsvParser();
   pipeline(compressed, unbzip2Stream(), rows, () => {});
-  const count = await foldBookRows(rows, books);
+  const count = await foldBookRows(rows, books, orders);
   if (expectedBytes > 0 && receivedBytes !== expectedBytes) {
     throw new Error(
       `EVE Ref market-orders download was cut short (${receivedBytes} of ${expectedBytes} bytes)`

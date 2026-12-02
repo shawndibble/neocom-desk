@@ -1,8 +1,10 @@
 import { gzipSync } from 'node:zlib';
 import { ESI_USER_AGENT } from './esiClient.js';
 import { HaulingBookFold } from './haulingBooks.js';
+import { HubOrderFold } from './hubOrderActivity.js';
 import { SNAPSHOT_HUBS } from './marketOpenPrices.js';
 import { foldOrderBooksUrl } from './marketOrdersArchive.js';
+import { publishHubActivity } from './publicDataHubActivity.js';
 import { createR2Get, createR2Put, r2ConfigFromEnv, type R2Get, type R2Put } from './r2Client.js';
 
 export const HAULING_BOOKS_R2_PREFIX = 'hauling-books/';
@@ -28,6 +30,7 @@ export interface PublicHaulingBooksDeps {
   now?: () => number;
   publishedAtImpl?: (url: string) => Promise<number | null>;
   foldUrlImpl?: typeof foldOrderBooksUrl;
+  activityImpl?: typeof publishHubActivity;
 }
 
 async function fetchPublishedAt(url: string): Promise<number | null> {
@@ -62,11 +65,14 @@ export async function publishHaulingBooks(deps: PublicHaulingBooksDeps): Promise
     console.info('Hauling books skipped: snapshot unchanged', { asOf: headPublishedAt });
     return false;
   }
-  const books = new HaulingBookFold(SNAPSHOT_HUBS.map((hub) => hub.stationId));
+  const stationIds = SNAPSHOT_HUBS.map((hub) => hub.stationId);
+  const books = new HaulingBookFold(stationIds);
+  const orders = new HubOrderFold(stationIds);
   const { rows, publishedAt } = await (deps.foldUrlImpl ?? foldOrderBooksUrl)(
     MARKET_ORDERS_LATEST_URL,
     books,
-    ESI_USER_AGENT
+    ESI_USER_AGENT,
+    orders
   );
   const asOf = publishedAt ?? now();
   if (publishedAt !== null && typeof state?.asOf === 'number' && state.asOf >= publishedAt) {
@@ -100,6 +106,7 @@ export async function publishHaulingBooks(deps: PublicHaulingBooksDeps): Promise
   }
   await deps.put(HAULING_BOOKS_STATE_R2_KEY, JSON.stringify({ asOf, lastSyncedAt }), STATE_HEADERS);
   console.info('Hauling books published', { asOf });
+  await (deps.activityImpl ?? publishHubActivity)({ get: deps.get, put: deps.put }, orders, asOf);
   return true;
 }
 
