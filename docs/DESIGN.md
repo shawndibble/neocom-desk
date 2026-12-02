@@ -205,9 +205,8 @@ heat's pale yellow.
 - **Faction warfare:** Caldari `#4e9cf5`, Gallente `#5fd584`, Amarr `#f5b94a`,
   Minmatar `#e57ab8`; contested shows as a ring filled in quarters (25 / 50 /
   75 / 100%) and as the printed percentage.
-- **Incursions:** one colour per system role, Staging `#e6e9ef`, Vanguard
-  `#3fd5e0`, Assault `#f5b94a`, Headquarters `#e05fd0`; everything else faint
-  gray.
+- **Incursions:** two states, Staging `#e6e9ef` and Infested `#f5b94a` (every
+  other system in an incursion's infested list); everything else faint gray.
 - **Security** keeps `securityStatusColor`, its legend one swatch per band.
 
 Every one of these names its category in the legend and the system panel;
