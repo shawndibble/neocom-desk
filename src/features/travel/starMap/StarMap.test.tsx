@@ -1,27 +1,78 @@
 import { render, waitFor } from '@testing-library/react';
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import type { StarMapModel } from '@/engine/starMap/model';
 import securityLayer from './layers/securityLayer';
 import { StarMap } from './StarMap';
-import { renderFrame } from './starMapRender';
+import { useMapOverlay } from './starMapContext';
+import { renderFrame, type FrameState } from './starMapRender';
+
+const overlays = vi.hoisted(() => ({ list: [] as (() => null)[] }));
 
 vi.mock('./starMapRender', () => ({
   prepareLayer: () => ({}),
   mapView: () => ({}),
   renderFrame: vi.fn(() => 'exact'),
 }));
-vi.mock('./overlays/registry', () => ({ MAP_OVERLAYS: [] }));
+vi.mock('@/lib/useMediaQuery', async (original) => ({
+  ...(await original<typeof import('@/lib/useMediaQuery')>()),
+  usePrefersReducedMotion: () => true,
+}));
+vi.mock('./overlays/registry', () => ({
+  get MAP_OVERLAYS() {
+    return overlays.list;
+  },
+}));
 
+const sys = (id: number, x: number, y: number) => ({
+  id,
+  name: `S${id}`,
+  x,
+  y,
+  security: 0.5,
+  regionId: 1,
+  constellationId: 1,
+});
+const systems = [sys(1, 50, 50), sys(2, 900, 900), sys(3, 1000, 100)];
 const model = {
-  size: 100,
-  systems: [{ id: 1, name: 'Tama', x: 50, y: 50, security: 0.3, regionId: 1, constellationId: 1 }],
-  byId: new Map([[1, { id: 1, name: 'Tama', x: 50, y: 50 }]]),
+  size: 1000,
+  systems,
+  byId: new Map(systems.map((s) => [s.id, s])),
 } as unknown as StarMapModel;
+
+const TRIP_FRAME = { id: 'trip', order: 0, fitIds: [2, 3] };
+
+function TripFit() {
+  const [planned, setPlanned] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setPlanned(true), 50);
+    return () => clearTimeout(id);
+  }, []);
+  useMapOverlay(planned ? TRIP_FRAME : null);
+  return null;
+}
+
+const lastCamera = () => (vi.mocked(renderFrame).mock.lastCall![1] as FrameState).camera;
+
+const renderMap = (selectedId: number | null) =>
+  render(
+    <StrictMode>
+      <StarMap
+        model={model}
+        layer={securityLayer}
+        data={{ values: new Map(), fetchedAt: null, status: 'ready' }}
+        selectedId={selectedId}
+        focusId={selectedId}
+        onSelect={() => {}}
+      />
+    </StrictMode>
+  );
 
 describe('StarMap', () => {
   beforeEach(() => {
+    overlays.list = [];
+    vi.mocked(renderFrame).mockClear();
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
@@ -29,18 +80,19 @@ describe('StarMap', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('draws under StrictMode, whose effect replay cancels the first frame', async () => {
-    const { container } = render(
-      <StrictMode>
-        <StarMap
-          model={model}
-          layer={securityLayer}
-          data={{ values: new Map(), fetchedAt: null, status: 'ready' }}
-          selectedId={null}
-          onSelect={() => {}}
-        />
-      </StrictMode>
-    );
+    const { container } = renderMap(null);
     await waitFor(() => expect(renderFrame).toHaveBeenCalled());
     expect(container.querySelector('[role="application"]')).toHaveAttribute('data-zoom');
+  });
+
+  it('keeps the selected system centred when the trip fit arrives after it', async () => {
+    overlays.list = [TripFit];
+    renderMap(1);
+    await waitFor(() =>
+      expect((vi.mocked(renderFrame).mock.lastCall![1] as FrameState).overlays).toHaveLength(1)
+    );
+    const cam = lastCamera();
+    expect(50 * cam.z + cam.x).toBeCloseTo(200);
+    expect(50 * cam.z + cam.y).toBeCloseTo(150);
   });
 });

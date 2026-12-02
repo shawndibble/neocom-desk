@@ -57,6 +57,7 @@ export function SystemDrawer({ system, onClose, ...rest }: PanelProps) {
   if (!system) return null;
   return (
     <section
+      key={system.id}
       aria-label={system.name}
       className="absolute inset-x-0 bottom-0 z-10 h-1/2 overflow-y-auto overscroll-contain rounded-t-md border-t border-line bg-panel px-4 pt-3 pb-4 shadow-2xl"
     >
