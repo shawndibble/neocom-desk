@@ -2,7 +2,6 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SecurityStatus } from '@/components/SecurityStatus';
 import {
-  Button,
   IconButton,
   LoadFailedState,
   Popover,
@@ -15,7 +14,8 @@ import {
   SelectValue,
   Spinner,
 } from '@/components/ui';
-import { focusRingClassName } from '@/components/ui/controlStyles';
+import { focusRingClassName, selectTriggerClassName } from '@/components/ui/controlStyles';
+import { SelectChevron } from '@/components/ui/SelectChevron';
 import { DividedList } from '@/components/ui/DividedList';
 import * as Icon from '@/components/ui/icons';
 import type { StarMapModel } from '@/engine/starMap/model';
@@ -47,10 +47,10 @@ export function FindNearest({ model, selectedId, currentId, onPick }: FindNeares
         {isPhone ? (
           <IconButton size="md" icon={<Icon.RetargetGroup />} label={label} />
         ) : (
-          <Button>
-            {label}
-            <Icon.Expanded />
-          </Button>
+          <button type="button" className={selectTriggerClassName('md')}>
+            <span>{label}</span>
+            <SelectChevron size="md" />
+          </button>
         )}
       </PopoverTrigger>
       <PopoverContent

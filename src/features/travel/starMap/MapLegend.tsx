@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Button, Eyebrow, Spinner } from '@/components/ui';
+import { Eyebrow, Spinner } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { useNow } from '@/lib/useNow';
 import type { LayerData, LegendEntry, MapLayer } from './layers/types';
@@ -45,16 +45,6 @@ export function MapLegend({ layer, data }: { layer: MapLayer; data: LayerData<un
         {data.status === 'loading' && (
           <span className="inline-flex items-center gap-1 text-text-dim">
             <Spinner size="sm" /> {t('travel.starMap.layerLoading')}
-          </span>
-        )}
-        {data.status === 'failed' && (
-          <span className="inline-flex items-center gap-2 text-warning">
-            {t('travel.starMap.layerFailed')}
-            {data.retry && (
-              <Button size="sm" onClick={data.retry}>
-                {t('common.retry')}
-              </Button>
-            )}
           </span>
         )}
       </div>

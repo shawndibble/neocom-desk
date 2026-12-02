@@ -120,6 +120,16 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
               onPick={select}
             />
           )}
+          {data.status === 'failed' && (
+            <span className="flex items-center gap-2 text-sm text-warning">
+              {t('travel.starMap.layerFailed')}
+              {data.retry && (
+                <Button size="sm" onClick={data.retry}>
+                  {t('common.retry')}
+                </Button>
+              )}
+            </span>
+          )}
         </div>
         {model.status === 'failed' ? (
           <LoadFailedState title={t('travel.starMap.loadFailed')} onRetry={model.retry} />
