@@ -14799,6 +14799,8 @@
       "columnLpTotal": "LP store",
       "columnVolume": "Volume (m³)",
       "columnIskPerM3": "ISK/m³",
+      "columnSoldPerDay": "Sold/day",
+      "columnSoldPerDayHelp": "{{region}}, 30-day average. Region-wide, not this station alone.",
       "columnSalesTax": "Sales tax",
       "columnBrokerFee": "Broker fee",
       "columnSellAfterFees": "Sell after fees",

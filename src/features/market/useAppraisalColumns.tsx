@@ -27,7 +27,13 @@ import { approxIsk } from '@/features/campaigns/turnInContent';
 import { formatIskCompact } from '@/lib/isk';
 import type { AppraisalTurnIns, RowTurnIn } from './useAppraisalTurnIns';
 import { appraisalCsvColumns } from './appraisalCsv';
-import { appraisalIskPerM3Column, appraisalVolumeColumn } from './appraisalVolume';
+import {
+  appraisalIskPerM3Column,
+  appraisalSoldPerDayColumn,
+  appraisalVolumeColumn,
+} from './appraisalVolume';
+import { useHaulingDemand } from './haulingDemand';
+import type { TradeHub } from '@/market/hubs';
 import { formatVolume } from './format';
 import { ItemContextMenu } from './ItemContextMenu';
 import { PriceMark } from './LivePriceStatus';
@@ -48,6 +54,7 @@ const PHONE_ON_BY_DEFAULT: readonly AppraisalColumnId[] = ['buyTotal', 'sellTota
 
 export function useAppraisalColumns({
   controller,
+  hub,
   owned,
   standing,
   onOpenRefine,
@@ -56,6 +63,7 @@ export function useAppraisalColumns({
   turnIns,
 }: {
   controller: AppraisalController;
+  hub: TradeHub;
   owned: ReadonlyMap<number, number> | null;
   standing: ResolvedStandings;
   onOpenRefine?: (typeId: number) => void;
@@ -91,6 +99,7 @@ export function useAppraisalColumns({
   }
 
   const rows = useMemo(() => result?.appraisal.rows ?? [], [result]);
+  const { demand, settled: demandSettled } = useHaulingDemand(result ? hub.regionId : null);
   const tableRows: OwnedRow[] = useMemo(() => {
     if (!owned) return rows;
     const withOwned: OwnedRow[] = subtractOwned(rows, owned);
@@ -164,13 +173,14 @@ export function useAppraisalColumns({
     [accountingLevel, brokerRelationsLevel, standing]
   );
   const csvColumns = useMemo(
-    () => appraisalCsvColumns(t, { fees: feeInputs, live: { refineBasis } }),
-    [t, feeInputs, refineBasis]
+    () => appraisalCsvColumns(t, { fees: feeInputs, live: { refineBasis, demand } }),
+    [t, feeInputs, refineBasis, demand]
   );
   const tableExport = useTableExport({
     surface: 'market-appraisal',
     rows: tableRows,
     columns: csvColumns,
+    truncated: result !== null && !demandSettled,
   });
   const figures = (row: OwnedRow) => rowFigures(row, refineBasis, feeInputs);
   const asIsWins = (row: OwnedRow, side: RefineBasis) =>
@@ -380,6 +390,7 @@ export function useAppraisalColumns({
     },
     volume: appraisalVolumeColumn(t),
     iskPerM3: appraisalIskPerM3Column(t),
+    soldPerDay: appraisalSoldPerDayColumn(t, demand, hub.regionName),
     salesTax: {
       id: 'salesTax',
       header: t('market.appraisal.columnSalesTax'),

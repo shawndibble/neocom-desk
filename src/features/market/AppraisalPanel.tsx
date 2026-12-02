@@ -178,6 +178,7 @@ export function AppraisalPanel({
     hasLpOption,
   } = useAppraisalColumns({
     controller,
+    hub,
     owned,
     standing,
     onOpenRefine: (typeId) => setRefineModal({ typeId }),
