@@ -282,6 +282,7 @@ function StarMapCues({ k }: { k: (key: string) => string }) {
           <MapDot x={150} y={12} dim />
           <MapDot x={160} y={52} dim />
           <g className="text-text">
+            <circle cx={40} cy={32} r={11} stroke="currentColor" strokeWidth={2} fill="none" />
             <MapDot x={40} y={32} />
             <MapDot x={100} y={14} name={k('samples.starMapNeighbour')} />
             <MapDot x={100} y={50} name={k('samples.starMapSystem')} />
@@ -290,8 +291,10 @@ function StarMapCues({ k }: { k: (key: string) => string }) {
       </Cue>
       <Cue rule={k('rules.starMapClick')}>
         <MapSample label={k('rules.starMapClick')}>
-          <circle cx={40} cy={32} r={7} stroke={ROUTE_COLOR} strokeWidth={2} fill="none" />
-          <MapDot x={40} y={32} name={k('samples.starMapSystem')} />
+          <g className="text-text">
+            <circle cx={40} cy={32} r={11} stroke="currentColor" strokeWidth={2} fill="none" />
+            <MapDot x={40} y={32} name={k('samples.starMapSystem')} />
+          </g>
         </MapSample>
       </Cue>
     </Group>

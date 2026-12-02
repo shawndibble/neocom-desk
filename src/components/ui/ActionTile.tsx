@@ -5,10 +5,12 @@ import { focusRingClassName, interactiveClassName } from './controlStyles';
 export type ActionTileTone = 'primary' | 'neutral' | 'danger';
 
 const TONE_CLASS: Record<ActionTileTone, string> = {
-  primary: 'bg-accent text-accent-contrast not-aria-disabled:hover:bg-accent/85',
+  primary:
+    'bg-accent text-accent-contrast not-aria-disabled:hover:bg-accent/85 not-aria-disabled:active:bg-accent/70',
   neutral:
     'bg-panel-2 text-text not-aria-disabled:hover:bg-line-bright/40 not-aria-disabled:active:bg-panel-2',
-  danger: 'bg-danger/15 text-danger not-aria-disabled:hover:bg-danger/25',
+  danger:
+    'bg-danger/15 text-danger not-aria-disabled:hover:bg-danger/25 not-aria-disabled:active:bg-danger/20',
 };
 
 interface ActionTileProps {
