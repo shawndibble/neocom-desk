@@ -18026,6 +18026,36 @@
     "starMap": {
       "applicationLabel": "Star Map. Arrow keys move, plus and minus zoom.",
       "colorBy": "Color by",
+      "nearest": {
+        "button": "Find nearest",
+        "kindLabel": "What to find",
+        "serviceLabel": "Service",
+        "kind": {
+          "hub": "Trade Hub",
+          "highsec": "High-sec system",
+          "station": "NPC station with a service",
+          "incursion": "Incursion",
+          "hole": "Thera / Turnur hole"
+        },
+        "service": {
+          "clone": "Clone bay",
+          "repair": "Repair",
+          "fitting": "Fitting",
+          "reprocessing": "Reprocessing",
+          "insurance": "Insurance"
+        },
+        "fromCurrent": "From {{system}}, your Current System, counted with your Travel Settings.",
+        "fromSelected": "From {{system}}, the selected system, counted with your Travel Settings.",
+        "npcOnly": "NPC stations only.",
+        "noOrigin": "No Current System yet. Select a system on the map to search from it.",
+        "loading": "Finding the nearest",
+        "failed": "This search could not load.",
+        "none": "None reachable under your Travel Settings.",
+        "resultsLabel": "Nearest",
+        "here": "Here",
+        "jumps_one": "{{count}} jump",
+        "jumps_other": "{{count}} jumps"
+      },
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "fit": "Fit",
