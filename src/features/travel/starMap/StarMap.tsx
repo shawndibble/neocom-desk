@@ -266,12 +266,10 @@ export function StarMap({
     if (focusId !== null) onFocus(focusId);
   }, [focusId, drawerOpen, sidePanelOpen]);
 
-  const onFit = useEffectEvent((ids: readonly number[]) => {
+  const onFit = useEffectEvent((ids: readonly number[] | null) => {
     if (!userMoved.current && focusId === null && size.width) flyTo(homeCamera(ids));
   });
-  useEffect(() => {
-    if (fitIds) onFit(fitIds);
-  }, [fitIds]);
+  useEffect(() => onFit(fitIds), [fitIds, homeId]);
 
   const zoomAt = useCallback(
     (factor: number, px: number, py: number) => {

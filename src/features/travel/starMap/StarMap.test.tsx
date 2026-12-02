@@ -55,19 +55,21 @@ function TripFit() {
 
 const lastCamera = () => (vi.mocked(renderFrame).mock.lastCall![1] as FrameState).camera;
 
-const renderMap = (selectedId: number | null) =>
-  render(
-    <StrictMode>
-      <StarMap
-        model={model}
-        layer={securityLayer}
-        data={{ values: new Map(), fetchedAt: null, status: 'ready' }}
-        selectedId={selectedId}
-        focusId={selectedId}
-        onSelect={() => {}}
-      />
-    </StrictMode>
-  );
+const mapOf = (selectedId: number | null, homeId: number | null = null) => (
+  <StrictMode>
+    <StarMap
+      model={model}
+      layer={securityLayer}
+      data={{ values: new Map(), fetchedAt: null, status: 'ready' }}
+      selectedId={selectedId}
+      focusId={selectedId}
+      homeId={homeId}
+      onSelect={() => {}}
+    />
+  </StrictMode>
+);
+
+const renderMap = (selectedId: number | null) => render(mapOf(selectedId));
 
 describe('StarMap', () => {
   beforeEach(() => {
@@ -94,5 +96,16 @@ describe('StarMap', () => {
     const cam = lastCamera();
     expect(50 * cam.z + cam.x).toBeCloseTo(200);
     expect(50 * cam.z + cam.y).toBeCloseTo(150);
+  });
+
+  it('centres on the Current System when it loads after the first draw', async () => {
+    const { rerender } = render(mapOf(null));
+    await waitFor(() => expect(renderFrame).toHaveBeenCalled());
+    rerender(mapOf(null, 2));
+    await waitFor(() => {
+      const cam = lastCamera();
+      expect(900 * cam.z + cam.x).toBeCloseTo(200);
+      expect(900 * cam.z + cam.y).toBeCloseTo(150);
+    });
   });
 });
