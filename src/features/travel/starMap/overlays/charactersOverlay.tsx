@@ -2,8 +2,11 @@ import { useCallback, useMemo } from 'react';
 import { loadCharacterSolarSystemId } from '@/features/character/location';
 import { useCharacters } from '@/features/character/useCharacters';
 import { characterPortraitUrl } from '@/lib/eveImages';
-import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { mapWithConcurrencyLimit } from '@/lib/concurrency';
+import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
+import { useNow } from '@/lib/useNow';
 import { useActiveCharacter } from '@/stores/activeCharacter';
+import { RECENT_KILLS_TTL_MS } from '../../routeKillsData';
 import { MAP_BG } from '../starMapRender';
 import { useMapOverlay } from '../starMapContext';
 import { ROUTE_COLOR } from './routeDrawing';
@@ -13,6 +16,7 @@ const SIZE = 20;
 const LIFT = 16;
 const STEP = 22;
 const RING_OTHER = '#586c86';
+const CONCURRENCY = 4;
 
 interface Pilot {
   characterId: number;
@@ -33,20 +37,23 @@ export default function CharactersOverlay() {
   const characters = useCharacters();
   const activeId = useActiveCharacter((s) => s.activeCharacterId);
   const key = characters.map((c) => c.characterId).join(',');
+  const refresh = Math.floor(useNow() / RECENT_KILLS_TTL_MS);
   const loader = useCallback(async (): Promise<Pilot[]> => {
     const ids = key.split(',').map(Number);
-    const found = await Promise.all(
-      ids.map(async (characterId) => {
-        const [systemId, portrait] = await Promise.all([
-          loadCharacterSolarSystemId(characterId).catch(() => null),
-          loadPortrait(characterId),
-        ]);
-        return systemId === null ? [] : [{ characterId, systemId, portrait }];
-      })
-    );
-    return found.flat();
+    const found: (Pilot | null)[] = ids.map(() => null);
+    await mapWithConcurrencyLimit([...ids.entries()], CONCURRENCY, async ([i, characterId]) => {
+      const [systemId, portrait] = await Promise.all([
+        loadCharacterSolarSystemId(characterId).catch(() => null),
+        loadPortrait(characterId),
+      ]);
+      if (systemId !== null) found[i] = { characterId, systemId, portrait };
+    });
+    return found.filter((p) => p !== null);
   }, [key]);
-  const pilots = useKeyedLoad(key === '' ? null : key, loader).data;
+  const pilots = useKeptLoad(
+    useKeyedLoad(key === '' ? null : `${key}@${refresh}`, loader),
+    key
+  ).data;
 
   const frame = useMemo<OverlayFrame | null>(() => {
     if (!pilots || pilots.length === 0) return null;
