@@ -18037,9 +18037,37 @@
       "fromGameData": "From the game data",
       "securityZeroAndBelow": "0.0 and below",
       "legend": "Legend",
+      "ageNote": "{{window}} · updated {{age}}",
+      "lastHour": "Last hour",
+      "currentWindow": "Current",
+      "fwWindow": "Current standings",
+      "podKill": "Any pod kill",
+      "otherAlliance": "Other alliance",
+      "noSov": "No sov",
+      "unnamedAlliance": "Alliance",
+      "noIncursion": "No Incursion",
+      "notInWarzone": "Not in a warzone",
+      "incursionRole": {
+        "staging": "Staging",
+        "vanguard": "Vanguard",
+        "assault": "Assault",
+        "headquarters": "Headquarters"
+      },
+      "faction": {
+        "caldari": "Caldari",
+        "gallente": "Gallente",
+        "amarr": "Amarr",
+        "minmatar": "Minmatar"
+      },
       "layer": {
         "plain": "No colour",
-        "security": "Security"
+        "security": "Security",
+        "shipKills": "Ship and pod kills",
+        "npcKills": "NPC kills",
+        "jumps": "Jumps",
+        "sov": "Sov holder",
+        "factionWarfare": "Faction warfare",
+        "incursions": "Incursions"
       }
     },
     "pilot": {
