@@ -29,7 +29,7 @@ import type { AppraisalTurnIns, RowTurnIn } from './useAppraisalTurnIns';
 import { appraisalCsvColumns } from './appraisalCsv';
 import {
   appraisalIskPerM3Column,
-  appraisalSoldPerDayColumn,
+  soldPerDayColumn,
   appraisalVolumeColumn,
 } from './appraisalVolume';
 import { useHaulingDemand } from './haulingDemand';
@@ -390,7 +390,7 @@ export function useAppraisalColumns({
     },
     volume: appraisalVolumeColumn(t),
     iskPerM3: appraisalIskPerM3Column(t),
-    soldPerDay: appraisalSoldPerDayColumn(t, demand, hub.regionName),
+    soldPerDay: soldPerDayColumn(t, demand, hub.regionName),
     salesTax: {
       id: 'salesTax',
       header: t('market.appraisal.columnSalesTax'),

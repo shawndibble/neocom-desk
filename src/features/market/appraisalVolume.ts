@@ -14,14 +14,15 @@ function soldPerDayText(rate: number | null): string {
   return rate < LEAST_SHOWN_RATE ? '<0.1' : formatSellsPerDay(rate);
 }
 
-export function appraisalSoldPerDayColumn(
+export function soldPerDayColumn<R extends { typeId: number }>(
   t: TFunction,
   demand: HaulingDemand | null,
-  regionName: string
-): DataTableColumn<AppraisalRow> {
+  regionName: string,
+  header: string = t('market.appraisal.columnSoldPerDay')
+): DataTableColumn<R> {
   return {
     id: 'soldPerDay',
-    header: t('market.appraisal.columnSoldPerDay'),
+    header,
     headerTooltip: t('market.appraisal.columnSoldPerDayHelp', { region: regionName }),
     align: 'right',
     className: 'whitespace-nowrap tabular-nums text-text-dim',

@@ -11,6 +11,9 @@ import { ItemContextMenu } from './ItemContextMenu';
 import { MarketItemLink } from './MarketItemLink';
 import { versusSelf, type VariationRow } from './variations';
 import { variationsCsvColumns } from './variationsCsv';
+import { useHaulingDemand } from './haulingDemand';
+import { soldPerDayColumn } from './appraisalVolume';
+import type { TradeHub } from '@/market/hubs';
 import type { Translate } from '@/lib/translate';
 import { TableScroll } from '@/components/ui/TableScroll';
 
@@ -30,6 +33,7 @@ export interface VariationsTableProps {
   selfName: string;
   selfSummary: OrderBookSummary | undefined;
   scopeName: string;
+  soldPerDayHub: Pick<TradeHub, 'regionId' | 'regionName'> | null;
 }
 
 function signedCompactIsk(value: number): string {
@@ -58,13 +62,27 @@ export function VariationsTable({
   selfName,
   selfSummary,
   scopeName,
+  soldPerDayHub,
 }: VariationsTableProps) {
   const { t } = useTranslation();
+  const { demand, settled: demandSettled } = useHaulingDemand(soldPerDayHub?.regionId ?? null);
+  const soldRegionName = soldPerDayHub?.regionName ?? null;
   const csvColumns = useMemo(
-    () => variationsCsvColumns(t, prices, { selfName, selfSummary, scopeName }),
-    [t, prices, selfName, selfSummary, scopeName]
+    () =>
+      variationsCsvColumns(t, prices, {
+        selfName,
+        selfSummary,
+        scopeName,
+        soldPerDay: soldRegionName === null ? undefined : { demand, regionName: soldRegionName },
+      }),
+    [t, prices, selfName, selfSummary, scopeName, soldRegionName, demand]
   );
-  const tableExport = useTableExport({ surface: 'market-variations', rows, columns: csvColumns });
+  const tableExport = useTableExport({
+    surface: 'market-variations',
+    rows,
+    columns: csvColumns,
+    truncated: soldRegionName !== null && !demandSettled,
+  });
 
   if (rows.length === 0) return null;
 
@@ -146,6 +164,16 @@ export function VariationsTable({
         );
       },
     },
+    ...(soldRegionName === null
+      ? []
+      : [
+          soldPerDayColumn<VariationRow>(
+            t,
+            demand,
+            soldRegionName,
+            t('market.variations.soldPerDay', { region: soldRegionName })
+          ),
+        ]),
   ];
 
   const hasSellOrders = (group: readonly VariationRow[]) =>
