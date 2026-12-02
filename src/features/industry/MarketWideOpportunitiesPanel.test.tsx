@@ -17,6 +17,7 @@ import {
 } from './marketWideColumns';
 import { useSalesShare } from './salesSharePref';
 import { fakeItemActions, withItemActions } from '@/features/market/__fixtures__/itemActions';
+import type { HaulingDemand } from '@/features/market/haulingDemand';
 
 const row = (
   productTypeID: number,
@@ -49,7 +50,7 @@ const hookState = vi.hoisted(() => ({
   error: false,
   fetchedAt: null as Date | null,
   skills: new Map() as ReadonlyMap<number, Record<number, number>>,
-  demand: null as unknown,
+  demand: null as HaulingDemand | null,
 }));
 vi.mock('@/features/market/haulingDemand', () => ({
   useHaulingDemand: () => ({ demand: hookState.demand, settled: true }),
@@ -523,6 +524,7 @@ describe('MarketWideOpportunitiesPanel ISK/day', () => {
 
   afterEach(() => {
     hookState.rows = null;
+    hookState.demand = null;
   });
 
   const threeRows = () => [
@@ -571,7 +573,6 @@ describe('MarketWideOpportunitiesPanel ISK/day', () => {
     ).toBeInTheDocument();
     expect(rowOf('Widget Gamma').queryByText(bursts)).toBeNull();
     expect(rowOf('Widget Gamma').queryByText(i18n.t('market.hauling.demand.rarely'))).toBeNull();
-    hookState.demand = null;
   });
 
   it('shows no demand mark when demand data is missing', () => {

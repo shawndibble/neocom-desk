@@ -1,16 +1,19 @@
-import { demandFromAggregate, type DemandKind } from '@/engine/market/haulingMarket';
+import {
+  demandFromAggregate,
+  type DemandKind,
+  type DemandSummary,
+} from '@/engine/market/haulingMarket';
 import type { HaulingDemand } from './haulingDemand';
 
-export interface UnsteadyDemand {
+export type UnsteadyDemand = Pick<DemandSummary, 'daysWithTrades'> & {
   demand: Exclude<DemandKind, 'most-days'>;
-  daysWithTrades: number;
-}
+};
 
 export function unsteadyDemand(
-  demand: HaulingDemand | null,
+  regionDemand: HaulingDemand | null,
   typeId: number
 ): UnsteadyDemand | null {
-  const aggregate = demand?.types.get(typeId);
+  const aggregate = regionDemand?.types.get(typeId);
   if (!aggregate) return null;
   const summary = demandFromAggregate(aggregate);
   if (summary.demand === 'most-days') return null;
