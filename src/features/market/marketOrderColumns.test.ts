@@ -63,10 +63,13 @@ describe('orderBookWidthsRem', () => {
     );
   });
 
-  it('budgets Re-priced once a pilot ticks it', () => {
-    expect(orderBookWidthsRem(['price', 'repriced'], SHORT).roomy).toBeCloseTo(
-      orderBookWidthsRem(['price'], SHORT).roomy + 6
-    );
+  it('keeps Re-priced out of the card breakpoints and drops it first', () => {
+    const plain = orderBookWidthsRem(['price', 'location'], SHORT);
+    const ticked = orderBookWidthsRem(['price', 'location', 'repriced'], SHORT);
+    expect(ticked.roomy).toBe(plain.roomy);
+    expect(ticked.cards).toBe(plain.cards);
+    expect(ticked.roomyWithRepriced).toBeCloseTo(plain.roomy + 6);
+    expect(plain.roomyWithRepriced).toBe(plain.roomy);
   });
 
   it('leaves Re-priced off by default, after Expiry on both tables', () => {

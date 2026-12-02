@@ -22,6 +22,7 @@ import {
   BaitFlag,
   LocationCell,
   MyOrderMark,
+  RepricedAge,
   SecurityCell,
 } from '@/features/market/marketOrderCells';
 import { renderJumpsCell } from '@/features/route/jumpsCell';
@@ -34,8 +35,6 @@ import { sellOutlierMultiple } from '@/engine/market/orderBookDepth';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { useTimeZone } from '@/lib/timeFormat';
 import { formatDateOnly } from '@/lib/timestamp';
-import { formatAge } from '@/lib/age';
-import { useNow } from '@/lib/useNow';
 
 function rangeRank(range: string): number | undefined {
   if (range === 'station') return 0;
@@ -83,14 +82,12 @@ export function useMarketOrderColumns({
   dropRepriced,
 }: UseMarketOrderColumnsArgs): MarketOrderColumns {
   const timeZone = useTimeZone();
-  const now = useNow();
   const pickedOrderColumns = useVisibleMarketOrderColumns((state) => state.value);
   const visibleOrderColumns = useMemo(
     () => pickedOrderColumns.filter((id) => !isColumnWithheld(id, { hideLocation, feeContext })),
     [hideLocation, feeContext, pickedOrderColumns]
   );
   const repricedShown = visibleOrderColumns.includes('repriced') && !dropRepriced;
-  const clock = repricedShown ? now : 0;
   const setVisibleOrderColumns = useVisibleMarketOrderColumns((state) => state.setValue);
   useHydratedStore(useVisibleMarketOrderColumns);
   function toggleOrderColumn(id: MarketOrderColumnId) {
@@ -227,8 +224,8 @@ export function useMarketOrderColumns({
         align: 'right',
         className: 'tabular-nums whitespace-nowrap text-text-dim',
         sortFirst: 'asc',
-        render: (o) => formatAge(Math.max(0, clock - Date.parse(o.issued)), t),
-        sortValue: (o) => clock - Date.parse(o.issued),
+        render: (o) => <RepricedAge issued={o.issued} t={t} />,
+        sortValue: (o) => -Date.parse(o.issued),
       },
       range: {
         id: 'range',
@@ -262,7 +259,6 @@ export function useMarketOrderColumns({
       visibleOrderColumns,
       feeContext,
       timeZone,
-      clock,
     ]
   );
 

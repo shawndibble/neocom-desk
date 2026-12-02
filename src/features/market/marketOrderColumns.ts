@@ -117,10 +117,10 @@ function figureRem(headerRem: number, chars: number, extraRem = 0): number {
 export function orderBookWidthsRem(
   visible: readonly MarketOrderColumnId[],
   { priceChars, quantityChars, baitFlag, myOrder }: OrderBookFigureChars
-): { roomy: number; cards: number } {
+): { roomy: number; cards: number; roomyWithRepriced: number } {
   let rest = ORDER_BOOK_FIXED_REM;
   for (const id of visible) {
-    if (id === 'location') continue;
+    if (id === 'location' || id === 'repriced') continue;
     rest +=
       id === 'price'
         ? figureRem(
@@ -132,10 +132,11 @@ export function orderBookWidthsRem(
           ? figureRem(ORDER_BOOK_COLUMN_REM.quantity, quantityChars)
           : ORDER_BOOK_COLUMN_REM[id];
   }
-  if (!visible.includes('location')) return { roomy: rest, cards: rest };
+  const roomy = rest + (visible.includes('location') ? ORDER_BOOK_LOCATION_REM.roomy : 0);
   return {
-    roomy: rest + ORDER_BOOK_LOCATION_REM.roomy,
-    cards: rest + ORDER_BOOK_LOCATION_REM.squeezed,
+    roomy,
+    cards: rest + (visible.includes('location') ? ORDER_BOOK_LOCATION_REM.squeezed : 0),
+    roomyWithRepriced: roomy + (visible.includes('repriced') ? ORDER_BOOK_COLUMN_REM.repriced : 0),
   };
 }
 

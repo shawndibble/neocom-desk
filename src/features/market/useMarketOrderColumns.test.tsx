@@ -182,8 +182,7 @@ describe('useMarketOrderColumns Re-priced column', () => {
     expect(columns.sellHiddenColumns).not.toContain('repriced');
   });
 
-  it('reads the time since the price was set and sorts newest first', async () => {
-    await useVisibleMarketOrderColumns.getState().setValue(['price', 'repriced']);
+  it('reads the time since the price was set and sorts newest first', () => {
     const { orderColumnsById } = columnsFor(false);
     const ago = (ms: number) =>
       ({ order_id: 1, issued: new Date(Date.now() - ms).toISOString() }) as RegionOrder;

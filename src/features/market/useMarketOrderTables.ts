@@ -126,19 +126,17 @@ export function useMarketOrderTables({
     () => notWithheld(pickedOrderColumns),
     [notWithheld, pickedOrderColumns]
   );
-  const figureChars = orderBookFigureChars([...shownSell, ...sortedBuy], bookBestSell, myOrderIds);
   const orderBookWidths = orderBookWidthsRem(
-    unwithheldPicked.filter((id) => id !== 'repriced'),
-    figureChars
+    unwithheldPicked,
+    orderBookFigureChars([...shownSell, ...sortedBuy], bookBestSell, myOrderIds)
   );
-  const roomyWithRepricedRem = orderBookWidthsRem(unwithheldPicked, figureChars).roomy;
   const [
     orderBookRef,
     [orderLocationSqueezed = false, orderBookNarrow = false, tooNarrowForRepriced = false],
   ] = useElementNarrowerThan<HTMLDivElement>([
     orderBookWidths.roomy,
     orderBookWidths.cards,
-    roomyWithRepricedRem,
+    orderBookWidths.roomyWithRepriced,
   ]);
   const orderCards = isPhone || orderBookNarrow;
 
