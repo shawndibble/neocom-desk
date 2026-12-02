@@ -654,6 +654,7 @@ function parseRecentKill(entry: unknown): RecentKill | null {
   if (zkb.npc === true) return null;
   const victim = parseKillVictim(entry.victim);
   const value = finiteOrNull(zkb.totalValue);
+  const position = parsePosition(isRecord(entry.victim) ? entry.victim.position : undefined);
   return {
     killmailId: entry.killmail_id,
     time,
@@ -663,7 +664,14 @@ function parseRecentKill(entry: unknown): RecentKill | null {
       : [],
     ...(victim ? { victim } : {}),
     ...(value !== null ? { value } : {}),
+    ...(position ? { position } : {}),
   };
+}
+
+function parsePosition(value: unknown): RecentKill['position'] {
+  if (!isRecord(value)) return undefined;
+  const [x, y, z] = [finiteOrNull(value.x), finiteOrNull(value.y), finiteOrNull(value.z)];
+  return x === null || y === null || z === null ? undefined : { x, y, z };
 }
 
 export function parseSystemKills(body: unknown): RecentKill[] {

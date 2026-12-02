@@ -33,6 +33,7 @@ export interface RecentKill {
   attackers: readonly RecentKillAttacker[];
   victim?: RecentKillVictim;
   value?: number | null;
+  position?: { x: number; y: number; z: number };
 }
 
 export type ResolvedLocation =
