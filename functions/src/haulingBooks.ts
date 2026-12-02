@@ -1,4 +1,5 @@
 export const BOOK_LEVELS = 30;
+export const BOOK_PRICE_BAND = 1.5;
 
 export type StoredLevel = [number, number, number];
 export type StoredBook = [StoredLevel[], StoredLevel[]];
@@ -13,9 +14,14 @@ export interface HaulingBooksObject {
 type Side = Map<number, { units: number; orders: number }>;
 
 function levels(side: Side, ascending: boolean): StoredLevel[] {
-  return [...side.entries()]
-    .sort((a, b) => (ascending ? a[0] - b[0] : b[0] - a[0]))
+  const sorted = [...side.entries()].sort((a, b) => (ascending ? a[0] - b[0] : b[0] - a[0]));
+  const best = sorted[0]?.[0] ?? 0;
+  const inBand = ascending
+    ? (price: number) => price <= best * BOOK_PRICE_BAND
+    : (price: number) => price * BOOK_PRICE_BAND >= best;
+  return sorted
     .slice(0, BOOK_LEVELS)
+    .filter(([price]) => inBand(price))
     .map(([price, { units, orders }]) => [price, units, orders]);
 }
 

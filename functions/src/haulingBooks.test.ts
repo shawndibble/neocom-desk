@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOK_LEVELS, HaulingBookFold } from './haulingBooks.js';
+import { BOOK_LEVELS, BOOK_PRICE_BAND, HaulingBookFold } from './haulingBooks.js';
 
 const JITA = 60003760;
 const AMARR = 60008494;
@@ -37,14 +37,27 @@ describe('HaulingBookFold', () => {
   it('keeps only the best levels of each side', () => {
     const fold = new HaulingBookFold([JITA]);
     for (let i = 1; i <= BOOK_LEVELS + 5; i += 1) {
-      fold.add(JITA, 34, false, i, 1);
+      fold.add(JITA, 34, false, 100 + i, 1);
       fold.add(JITA, 34, true, 1000 - i, 1);
     }
     const [sell, buy] = fold.toObject(JITA, { lastSyncedAt: 1, asOf: 2 }).types[34];
     expect(sell).toHaveLength(BOOK_LEVELS);
-    expect(sell[0][0]).toBe(1);
+    expect(sell[0][0]).toBe(101);
     expect(buy).toHaveLength(BOOK_LEVELS);
     expect(buy[0][0]).toBe(999);
+  });
+
+  it('drops levels priced past the band from the best price on each side', () => {
+    const fold = new HaulingBookFold([JITA]);
+    fold.add(JITA, 34, false, 10, 1);
+    fold.add(JITA, 34, false, 10 * BOOK_PRICE_BAND, 1);
+    fold.add(JITA, 34, false, 10 * BOOK_PRICE_BAND + 0.01, 1);
+    fold.add(JITA, 34, true, 9, 1);
+    fold.add(JITA, 34, true, 9 / BOOK_PRICE_BAND, 1);
+    fold.add(JITA, 34, true, 9 / BOOK_PRICE_BAND - 0.01, 1);
+    const [sell, buy] = fold.toObject(JITA, { lastSyncedAt: 1, asOf: 2 }).types[34];
+    expect(sell.map(([price]) => price)).toEqual([10, 10 * BOOK_PRICE_BAND]);
+    expect(buy.map(([price]) => price)).toEqual([9, 9 / BOOK_PRICE_BAND]);
   });
 
   it('leaves out a type with orders on neither side', () => {

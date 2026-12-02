@@ -1,4 +1,4 @@
-import { gzipSync } from 'node:zlib';
+import { brotliCompressSync } from 'node:zlib';
 import { ESI_USER_AGENT } from './esiClient.js';
 import { HaulingBookFold } from './haulingBooks.js';
 import { SNAPSHOT_HUBS } from './marketOpenPrices.js';
@@ -13,8 +13,8 @@ export const MIN_TYPES_PER_HUB = 1000;
 
 const BOOK_HEADERS = {
   'Content-Type': 'application/json',
-  'Content-Encoding': 'gzip',
-  'Cache-Control': 'public, max-age=300',
+  'Content-Encoding': 'br',
+  'Cache-Control': 'public, max-age=900',
 };
 const STATE_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 
@@ -87,7 +87,9 @@ export async function publishHaulingBooks(deps: PublicHaulingBooksDeps): Promise
   const failures: string[] = [];
   for (const hub of SNAPSHOT_HUBS) {
     try {
-      const body = gzipSync(JSON.stringify(books.toObject(hub.stationId, { lastSyncedAt, asOf })));
+      const body = brotliCompressSync(
+        JSON.stringify(books.toObject(hub.stationId, { lastSyncedAt, asOf }))
+      );
       await deps.put(haulingBooksR2Key(hub.stationId), body, BOOK_HEADERS);
     } catch (error) {
       failures.push(`${hub.id}: ${error instanceof Error ? error.message : String(error)}`);
