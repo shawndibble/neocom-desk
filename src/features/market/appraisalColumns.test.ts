@@ -9,6 +9,12 @@ describe('appraisal columns', () => {
     expect(DEFAULT_VISIBLE_APPRAISAL_COLUMNS).toContain('volume');
   });
 
+  it('offers Sold/day after ISK/m³, off until ticked, without voiding stored lists', () => {
+    const ids = [...APPRAISAL_COLUMN_IDS];
+    expect(ids[ids.indexOf('iskPerM3') + 1]).toBe('soldPerDay');
+    expect(DEFAULT_VISIBLE_APPRAISAL_COLUMNS).not.toContain('soldPerDay');
+  });
+
   it('offers split each straight after sell each, off until ticked', () => {
     const ids = [...APPRAISAL_COLUMN_IDS];
     expect(ids[ids.indexOf('sellEach') + 1]).toBe('splitEach');

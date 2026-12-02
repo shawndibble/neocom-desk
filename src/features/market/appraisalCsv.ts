@@ -8,10 +8,12 @@ import {
 import { basisFreeFigures, rowFigures } from '@/engine/market/appraisalRowFigures';
 import type { OwnedRow } from '@/engine/market/appraisalOwned';
 import { priceMarkKey } from './priceStateLabel';
+import { soldPerDay } from './appraisalVolume';
+import type { HaulingDemand } from './haulingDemand';
 
 interface AppraisalCsvOptions {
   fees?: AppraisalNetFees | null;
-  live?: { refineBasis: RefineBasis };
+  live?: { refineBasis: RefineBasis; demand?: HaulingDemand | null };
 }
 
 export function appraisalCsvColumns(
@@ -42,6 +44,10 @@ export function appraisalCsvColumns(
       {
         header: t('market.appraisal.columnRefineWithLeftover'),
         value: (row) => refineOf(row).withLeftover,
+      },
+      {
+        header: t('market.appraisal.columnSoldPerDay'),
+        value: (row) => soldPerDay(live.demand ?? null, row.typeId),
       },
       { header: t('market.appraisal.columnLpTotal'), value: (row) => row.lpIskCost },
       { header: t('market.appraisal.columnLpCost'), value: (row) => row.lpCost },
