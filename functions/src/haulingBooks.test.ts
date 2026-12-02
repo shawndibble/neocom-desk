@@ -60,6 +60,19 @@ describe('HaulingBookFold', () => {
     expect(buy.map(([price]) => price)).toEqual([9, 9 / BOOK_PRICE_BAND]);
   });
 
+  it('measures the band from the price holding real volume, so a 1-unit outlier at the top keeps the book', () => {
+    const fold = new HaulingBookFold([JITA]);
+    fold.add(JITA, 34, true, 1000, 1);
+    fold.add(JITA, 34, true, 100, 500);
+    fold.add(JITA, 34, true, 90, 500);
+    fold.add(JITA, 34, false, 1, 1);
+    fold.add(JITA, 34, false, 110, 500);
+    fold.add(JITA, 34, false, 120, 500);
+    const [sell, buy] = fold.toObject(JITA, { lastSyncedAt: 1, asOf: 2 }).types[34];
+    expect(buy.map(([price]) => price)).toEqual([1000, 100, 90]);
+    expect(sell.map(([price]) => price)).toEqual([1, 110, 120]);
+  });
+
   it('leaves out a type with orders on neither side', () => {
     const fold = new HaulingBookFold([JITA]);
     fold.add(JITA, 34, true, 5, 0);

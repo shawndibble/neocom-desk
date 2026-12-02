@@ -14,7 +14,7 @@ export const MIN_TYPES_PER_HUB = 1000;
 const BOOK_HEADERS = {
   'Content-Type': 'application/json',
   'Content-Encoding': 'br',
-  'Cache-Control': 'public, max-age=900',
+  'Cache-Control': 'public, max-age=600',
 };
 const STATE_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 

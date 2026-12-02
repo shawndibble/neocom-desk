@@ -1,5 +1,6 @@
 export const BOOK_LEVELS = 30;
 export const BOOK_PRICE_BAND = 1.5;
+export const BAND_ANCHOR_SHARE = 0.05;
 
 export type StoredLevel = [number, number, number];
 export type StoredBook = [StoredLevel[], StoredLevel[]];
@@ -13,15 +14,24 @@ export interface HaulingBooksObject {
 
 type Side = Map<number, { units: number; orders: number }>;
 
+function bandAnchor(sorted: readonly [number, { units: number }][]): number {
+  const total = sorted.reduce((sum, [, { units }]) => sum + units, 0);
+  let seen = 0;
+  for (const [price, { units }] of sorted) {
+    seen += units;
+    if (seen >= total * BAND_ANCHOR_SHARE) return price;
+  }
+  return sorted[sorted.length - 1]![0];
+}
+
 function levels(side: Side, ascending: boolean): StoredLevel[] {
   const sorted = [...side.entries()].sort((a, b) => (ascending ? a[0] - b[0] : b[0] - a[0]));
-  const best = sorted[0]?.[0] ?? 0;
-  const inBand = ascending
-    ? (price: number) => price <= best * BOOK_PRICE_BAND
-    : (price: number) => price * BOOK_PRICE_BAND >= best;
+  if (sorted.length === 0) return [];
+  const anchor = bandAnchor(sorted);
+  const limit = ascending ? anchor * BOOK_PRICE_BAND : anchor / BOOK_PRICE_BAND;
   return sorted
+    .filter(([price]) => (ascending ? price <= limit : price >= limit))
     .slice(0, BOOK_LEVELS)
-    .filter(([price]) => inBand(price))
     .map(([price, { units, orders }]) => [price, units, orders]);
 }
 
