@@ -28,6 +28,7 @@ import { PLAIN_LAYER } from './layers/plain';
 import { DEFAULT_LAYER_ID, LAYER_IDS, MAP_LAYERS, layerById } from './layers/registry';
 import type { LayerData } from './layers/types';
 import { MapLegend } from './MapLegend';
+import { MapSearch } from './MapSearch';
 import { FindNearest } from './nearest/FindNearest';
 import { SystemDrawer, SystemSlideOver } from './panel/SystemPanel';
 import { StarMap } from './StarMap';
@@ -70,6 +71,13 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
   const selected = map && params.system !== null ? (map.byId.get(params.system) ?? null) : null;
   const select = useCallback((id: number | null) => setParams({ system: id }), [setParams]);
   const close = () => select(null);
+  const [fitRequest, setFitRequest] = useState<{ ids: readonly number[] } | null>(null);
+  const pickRegion = (regionId: number) => {
+    select(null);
+    setFitRequest({
+      ids: map?.systems.filter((s) => s.regionId === regionId).map((s) => s.id) ?? [],
+    });
+  };
 
   return (
     <div className="space-y-4">
@@ -81,6 +89,14 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
       <TabPanel tabsId={tabsId} tabId="map" className="space-y-2">
         <LayerFeed key={layer.id} layer={layer} onData={setFed} />
         <div className="flex flex-wrap items-center gap-2">
+          {map && (
+            <MapSearch
+              model={map}
+              onPickSystem={select}
+              onPickRegion={pickRegion}
+              className="w-full sm:w-64"
+            />
+          )}
           <label className="flex min-w-0 items-center gap-2 text-sm text-text-dim">
             <span className="shrink-0">{t('travel.starMap.colorBy')}</span>
             <Select value={layer.id} onValueChange={(id) => setParams({ colorBy: id })}>
@@ -122,6 +138,7 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
             drawerOpen={!isDesktop && selected !== null}
             sidePanelOpen={isDesktop && selected !== null}
             trip={trip}
+            fitRequest={fitRequest}
             footer={!isPhone && <MapLegend layer={layer} data={data} />}
           >
             {isPhone && (

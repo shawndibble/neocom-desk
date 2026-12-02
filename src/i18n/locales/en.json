@@ -18026,6 +18026,11 @@
     "starMap": {
       "applicationLabel": "Star Map. Arrow keys move, plus and minus zoom.",
       "colorBy": "Color by",
+      "search": {
+        "label": "Find a system or region",
+        "region": "Region",
+        "noMatch": "No system or region matches."
+      },
       "nearest": {
         "button": "Find nearest",
         "kindLabel": "What to find",
@@ -18059,6 +18064,7 @@
       "jumpDrive": {
         "fromHere": "Jump Drive Range from here",
         "from": "Jump Drive Range from {{system}}",
+        "fromShort": "From {{system}}",
         "shipClass": "Ship class",
         "class": {
           "jumpFreighter": "Jump freighter",
@@ -18068,6 +18074,7 @@
         },
         "range": "JDC {{level}} · {{ly}} LY",
         "rangeAssumed": "JDC V assumed · {{ly}} LY",
+        "rangeShort": "{{ly}} LY",
         "systems_one": "{{count}} system",
         "systems_other": "{{count}} systems",
         "loading": "Working out the range",

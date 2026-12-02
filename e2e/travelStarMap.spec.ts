@@ -61,6 +61,17 @@ test.describe('Travel Star Map', () => {
     await expect(page.getByRole('combobox', { name: 'What to find' })).toBeVisible();
   });
 
+  test('search picks a system, then a region', async ({ page }) => {
+    await signInAndGoto(page, './travel/map');
+    const search = page.getByRole('combobox', { name: 'Find a system or region' });
+    await search.fill('Jita', COLD_LOAD);
+    await page.getByRole('option', { name: /^Jita/ }).click();
+    await expect(page).toHaveURL(/system=30000142/);
+    await search.fill('The Forge');
+    await page.getByRole('option', { name: /^The Forge/ }).click();
+    await expect(page).not.toHaveURL(/system=/);
+  });
+
   for (const [name, size] of [
     ['390', PHONE],
     ['1280', { width: 1280, height: 800 }],
