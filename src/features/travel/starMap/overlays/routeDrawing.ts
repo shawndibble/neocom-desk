@@ -3,6 +3,7 @@ import { MAP_BG } from '../starMapRender';
 export const ROUTE_COLOR = '#57c7f4';
 export const HOLE_COLOR = '#d8beff';
 export const DANGER_COLOR = '#ff7369';
+export const CHEVRON_COLOR = 'rgba(255, 255, 255, 0.92)';
 const CASING_WIDTH = 10;
 const LINE_WIDTH = 5;
 const CHEVRON_SPACING = 64;
@@ -66,8 +67,8 @@ export function drawRoadLine(
 }
 
 export function drawChevrons(ctx: CanvasRenderingContext2D, pts: readonly Point[]): void {
-  ctx.strokeStyle = MAP_BG;
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = CHEVRON_COLOR;
+  ctx.lineWidth = 1.75;
   ctx.lineJoin = 'miter';
   ctx.lineCap = 'butt';
   for (const { x, y, angle } of chevronMarks(pts)) {

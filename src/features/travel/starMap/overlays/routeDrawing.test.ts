@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { chevronMarks } from './routeDrawing';
+import { MAP_BG } from '../starMapRender';
+import { CHEVRON_COLOR, chevronMarks, drawChevrons } from './routeDrawing';
 
 describe('chevronMarks', () => {
   it('spaces chevrons evenly along the whole line, carrying the gap over corners', () => {
@@ -30,5 +31,26 @@ describe('chevronMarks', () => {
         60
       )
     ).toEqual([]);
+  });
+});
+
+describe('drawChevrons', () => {
+  it('strokes light marks over the line, never the casing colour', () => {
+    const styles: unknown[] = [];
+    const ctx = {
+      set strokeStyle(v: unknown) {
+        styles.push(v);
+      },
+      beginPath() {},
+      moveTo() {},
+      lineTo() {},
+      stroke() {},
+    } as unknown as CanvasRenderingContext2D;
+    drawChevrons(ctx, [
+      [0, 0],
+      [200, 0],
+    ]);
+    expect(styles).toEqual([CHEVRON_COLOR]);
+    expect(CHEVRON_COLOR).not.toBe(MAP_BG);
   });
 });

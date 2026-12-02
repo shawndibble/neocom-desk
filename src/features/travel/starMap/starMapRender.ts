@@ -556,8 +556,8 @@ function drawLabels(
   mark(st.hoverId, 2);
   const strongFont = `600 11px ${FONT}`;
   const plainFont = `11px ${FONT}`;
-  const regionPx = Math.round(Math.min(22, Math.max(13, st.camera.z * 200)));
-  const regionFont = `700 ${regionPx}px ${FONT}`;
+  const regionPx = Math.round(Math.min(22, st.size.width / 28, Math.max(11, st.camera.z * 200)));
+  const regionFont = `500 ${regionPx}px ${FONT}`;
   const zoomIds = new Set(st.overlays.flatMap((o) => [...(o.zoomLabelIds ?? [])]));
   const onScreen = frame.visible.filter(
     (i) =>
@@ -604,7 +604,7 @@ function drawLabels(
     if (region !== undefined) {
       ctx.font = regionFont;
       ctx.textAlign = 'left';
-      ctx.globalAlpha = 0.75;
+      ctx.globalAlpha = 0.16;
       halo(ctx, region, p.x, p.y, NAME_DIM);
       continue;
     }
