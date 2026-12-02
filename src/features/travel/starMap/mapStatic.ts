@@ -96,8 +96,8 @@ export function drawStatic(
     ctx.restore();
   }
 
-  const zoomScale = clamp(cam.z * 2, 0.7, 1.6);
-  const radius = (r: number) => Math.max(3, 2 * r * zoomScale);
+  const zoomScale = clamp(cam.z * 4, 0.7, 3.2);
+  const radius = (r: number) => Math.max(1.5, r * zoomScale);
   const dotAlpha = 1 - 0.85 * cloud;
   const inView = new Uint8Array(n);
   for (const i of visible) inView[i] = 1;
