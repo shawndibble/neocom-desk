@@ -23,7 +23,7 @@ export function endpointRisks(
   end: 'origin' | 'destination'
 ): CourierRiskKind[] {
   const risks: CourierRiskKind[] = [];
-  if (end === 'destination' && endpoint.resolution === 'structure') {
+  if (end === 'origin' && endpoint.resolution === 'structure') {
     risks.push('player-structure');
   }
   if (unreachableByGates(endpoint)) {
