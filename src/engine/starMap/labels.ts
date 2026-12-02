@@ -9,12 +9,6 @@ export interface LabelCandidate {
   height?: number;
 }
 
-export interface PlacedLabel {
-  id: number;
-  x: number;
-  y: number;
-}
-
 export const LABEL_HEIGHT = 14;
 const STRONG_OFFSETS = [0, LABEL_HEIGHT - 1, 1 - LABEL_HEIGHT, 2 * (LABEL_HEIGHT - 1)];
 const CELL = 64;
@@ -28,10 +22,10 @@ interface Box {
   h: number;
 }
 
-export function placeLabels(
-  candidates: readonly LabelCandidate[],
+export function placeLabels<C extends LabelCandidate>(
+  candidates: readonly C[],
   blocked: readonly Box[] = []
-): PlacedLabel[] {
+): C[] {
   const grid = new Map<string, Box[]>();
   const cells = (b: Box) => {
     const out: string[] = [];
@@ -47,17 +41,21 @@ export function placeLabels(
       )
     );
   const add = (b: Box) => {
-    for (const key of cells(b)) grid.set(key, [...(grid.get(key) ?? []), b]);
+    for (const key of cells(b)) {
+      const cell = grid.get(key);
+      if (cell) cell.push(b);
+      else grid.set(key, [b]);
+    }
   };
   blocked.forEach(add);
-  const placed: PlacedLabel[] = [];
+  const placed: C[] = [];
   for (const c of candidates) {
     for (const dy of c.strong ? STRONG_OFFSETS : [0]) {
       const h = c.height ?? LABEL_HEIGHT;
       const box = { x: c.x - PAD, y: c.y + dy - h / 2, w: c.width + 2 * PAD, h };
       if (clashes(box)) continue;
       add(box);
-      placed.push({ id: c.id, x: c.x, y: c.y + dy });
+      placed.push({ ...c, y: c.y + dy });
       break;
     }
   }
@@ -83,4 +81,39 @@ export function labelOrder(
     important,
     rest: [...rest.filter((id) => zoomIds.has(id)), ...rest.filter((id) => !zoomIds.has(id))],
   };
+}
+
+export interface LabelSource {
+  labelIds?: readonly number[];
+  labelGap?: number;
+  labelNotes?: ReadonlyMap<number, string>;
+}
+
+export function labelMarks(input: {
+  selectedId: number | null;
+  neighbourIds: readonly number[];
+  hoverId: number | null;
+  sources: readonly LabelSource[];
+}): {
+  rank: ReadonlyMap<number, number>;
+  gap: ReadonlyMap<number, number>;
+  notes: ReadonlyMap<number, string>;
+} {
+  const rank = new Map<number, number>();
+  const gap = new Map<number, number>();
+  const notes = new Map<number, string>();
+  const mark = (id: number | null, r: number) => {
+    if (id !== null && !rank.has(id)) rank.set(id, r);
+  };
+  mark(input.selectedId, 0);
+  for (const o of input.sources) {
+    for (const id of o.labelIds ?? []) {
+      mark(id, 1);
+      if (o.labelGap) gap.set(id, Math.max(gap.get(id) ?? 0, o.labelGap));
+    }
+    for (const [id, note] of o.labelNotes ?? []) notes.set(id, note);
+  }
+  for (const id of input.neighbourIds) mark(id, 2);
+  mark(input.hoverId, 2);
+  return { rank, gap, notes };
 }

@@ -4,16 +4,18 @@ Scope: `docs/context/decisions/20261201-150551-star-map-is-a-travel-tab-over-the
 
 ## What is where
 
-| Part                                                         | File                                                                                             |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| Tab, link state (`?colorBy=&system=`)                        | `StarMapTab.tsx`                                                                                 |
-| Search: a system selects it, a region fits it (`fitRequest`) | `MapSearch.tsx`                                                                                  |
-| Canvas, camera, gestures, keys, zoom stack                   | `StarMap.tsx`                                                                                    |
-| Drawing (one canvas, per frame)                              | `starMapRender.ts`                                                                               |
-| Layout + gate graph (pure)                                   | `src/engine/starMap/model.ts`, loaded by `useStarMapModel.ts`                                    |
-| Camera maths, labels, hit test, count scale (pure, tested)   | `src/engine/starMap/`                                                                            |
-| Baked data                                                   | `public/data/market/starMap.json`, `stationServices.json` (`loadStarMap`, `loadStationServices`) |
-| Story and perf harness                                       | `StarMap.stories.tsx` (`travel/StarMap`)                                                         |
+| Part                                                           | File                                                                                                |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Tab, link state (`?colorBy=&system=`)                          | `StarMapTab.tsx`                                                                                    |
+| Search: a system selects it, a region fits it (`fitRequest`)   | `MapSearch.tsx`                                                                                     |
+| Canvas, camera, gestures, keys, zoom stack                     | `StarMap.tsx`                                                                                       |
+| Drawing (one canvas, per frame): blit cache, selection, labels | `starMapRender.ts` (`blitPlan` in `src/engine/starMap/blitPlan.ts`), `mapStatic.ts`, `mapLabels.ts` |
+| Baked bitmaps (layer dots, clouds, regions)                    | `mapBake.ts`                                                                                        |
+| Canvas colours, font, `halo`, `circlesPath`                    | `canvasKit.ts`                                                                                      |
+| Layout + gate graph (pure)                                     | `src/engine/starMap/model.ts`, loaded by `useStarMapModel.ts`                                       |
+| Camera maths, labels, hit test, count scale (pure, tested)     | `src/engine/starMap/`                                                                               |
+| Baked data                                                     | `public/data/market/starMap.json`, `stationServices.json` (`loadStarMap`, `loadStationServices`)    |
+| Story and perf harness                                         | `StarMap.stories.tsx` (`travel/StarMap`)                                                            |
 
 ## Seams for Phase 2
 
@@ -104,7 +106,7 @@ Drawing reads the camera from a ref and redraws on `requestAnimationFrame`; Reac
 re-renders for size, selection, layer and overlay changes.
 
 - Regions, gate links, clouds, `drawUnder` overlays, glows, dots and rings render into an
-  offscreen static bitmap with a 200 px margin (`renderFrame` in `starMapRender.ts`). A
+  offscreen static bitmap with a 200 px margin (`renderFrame` in `starMapRender.ts`, which bitmap to reuse decided by `blitPlan`). A
   pan inside the margin, a hover or a label change only blits it. While a wheel, pinch
   or fly-to is under way the bitmap is scaled (up to 3×, nearest-neighbour) and a full redraw follows 150 ms
   after the camera stops. Selection, `draw` overlays and labels draw fresh every frame.

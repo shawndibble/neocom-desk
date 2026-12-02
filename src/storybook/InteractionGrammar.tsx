@@ -71,12 +71,8 @@ import { MissingGrantBadge } from '@/features/notifications/ScheduledPushBadge';
 import { LockDividerLine } from '@/features/miningTax/ledger/LockDividerLine';
 import { ChannelOffTip } from '@/features/notifications/ChannelOffTip';
 import { COUNT_ANCHORS } from '@/engine/starMap/countScale';
-import {
-  DANGER_COLOR,
-  HOLE_COLOR,
-  ROUTE_COLOR,
-} from '@/features/travel/starMap/overlays/routeDrawing';
-import { MAP_BG } from '@/features/travel/starMap/starMapRender';
+import { DANGER_COLOR, MAP_BG } from '@/features/travel/starMap/canvasKit';
+import { HOLE_COLOR, ROUTE_COLOR } from '@/features/travel/starMap/overlays/routeDrawing';
 
 const SAMPLE_ROWS = [
   { id: 1, name: 'Rifter' },

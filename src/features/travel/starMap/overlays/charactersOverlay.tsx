@@ -6,7 +6,7 @@ import { MINUTE_MS } from '@/lib/age';
 import { mapWithConcurrencyLimit } from '@/lib/concurrency';
 import { useWindowedLoad } from '@/lib/useAsyncLoad';
 import { useActiveCharacter } from '@/stores/activeCharacter';
-import { MAP_BG } from '../starMapRender';
+import { MAP_BG, SLATE } from '../canvasKit';
 import { useMapOverlay } from '../starMapContext';
 import { ROUTE_COLOR } from './routeDrawing';
 import type { OverlayFrame } from './types';
@@ -14,7 +14,6 @@ import type { OverlayFrame } from './types';
 const SIZE = 20;
 const LIFT = 16;
 const STEP = 22;
-const RING_OTHER = '#586c86';
 const CONCURRENCY = 4;
 const REFRESH_MS = 5 * MINUTE_MS;
 
@@ -74,7 +73,7 @@ export default function CharactersOverlay() {
           ctx.clip();
           if (pilot.portrait) ctx.drawImage(pilot.portrait, x - SIZE / 2, y - SIZE / 2, SIZE, SIZE);
           ctx.restore();
-          ctx.strokeStyle = pilot.characterId === activeId ? ROUTE_COLOR : RING_OTHER;
+          ctx.strokeStyle = pilot.characterId === activeId ? ROUTE_COLOR : SLATE;
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.arc(x, y, SIZE / 2, 0, Math.PI * 2);

@@ -8,6 +8,7 @@ import {
   topHolders,
 } from '@/engine/starMap/layerScales';
 import { resolveNames } from '@/features/character/names';
+import { SLATE } from '../canvasKit';
 import { ageNote } from './layerParts';
 import { defineLayer, type LegendEntry } from './types';
 import { useLayerFeed } from './useLayerFeed';
@@ -18,8 +19,6 @@ interface SovValue {
   name: string | null;
   namesFailed: boolean;
 }
-
-const NO_SOV_RING = '#586c86';
 
 const colorOf = (v: SovValue) => (v.rank === null ? OTHER_ALLIANCE_COLOR : SOV_HUES[v.rank]);
 
@@ -57,7 +56,7 @@ export default defineLayer<SovValue>({
   order: 40,
   labelKey: 'travel.starMap.layer.sov',
   useData: () => useLayerFeed(loadSov),
-  dot: (_s, v) => (v ? { fill: colorOf(v), r: 3 } : { fill: null, r: 2.5, ring: NO_SOV_RING }),
+  dot: (_s, v) => (v ? { fill: colorOf(v), r: 3 } : { fill: null, r: 2.5, ring: SLATE }),
   figure: (_s, v) =>
     v
       ? {
@@ -94,7 +93,7 @@ export default defineLayer<SovValue>({
     return [
       ...named,
       { color: OTHER_ALLIANCE_COLOR, label: t('travel.starMap.otherAlliance') },
-      { color: NO_SOV_RING, ring: true, label: t('travel.starMap.noSov') },
+      { color: SLATE, ring: true, label: t('travel.starMap.noSov') },
     ];
   },
   ageNote: ageNote('travel.starMap.currentWindow'),

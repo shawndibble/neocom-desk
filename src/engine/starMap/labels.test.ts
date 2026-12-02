@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LABEL_HEIGHT, labelOrder, placeLabels, roomForNames } from './labels';
+import { LABEL_HEIGHT, labelMarks, labelOrder, placeLabels, roomForNames } from './labels';
 
 const label = (id: number, x: number, y: number, strong = false, width = 40) => ({
   id,
@@ -17,7 +17,7 @@ describe('placeLabels', () => {
 
   it('moves a clashing strong label down a line instead of dropping it', () => {
     const placed = placeLabels([label(1, 0, 0, true), label(2, 10, 2, true)]);
-    expect(placed).toEqual([
+    expect(placed).toMatchObject([
       { id: 1, x: 0, y: 0 },
       { id: 2, x: 10, y: 2 + LABEL_HEIGHT - 1 },
     ]);
@@ -63,5 +63,46 @@ describe('labelOrder', () => {
 
   it('drops the rest, zoom systems included, when there is no room for names', () => {
     expect(labelOrder(visible, rank, zoom, false)).toEqual({ important: [2, 5], rest: [] });
+  });
+});
+
+describe('labelMarks', () => {
+  it('ranks the selection, then overlay names, then neighbours and hover, first rank wins', () => {
+    const { rank } = labelMarks({
+      selectedId: 1,
+      neighbourIds: [2, 3],
+      hoverId: 4,
+      sources: [{ labelIds: [3, 1] }],
+    });
+    expect([...rank]).toEqual([
+      [1, 0],
+      [3, 1],
+      [2, 2],
+      [4, 2],
+    ]);
+  });
+
+  it('keeps the widest gap per name and every note', () => {
+    const { gap, notes } = labelMarks({
+      selectedId: null,
+      neighbourIds: [],
+      hoverId: null,
+      sources: [
+        { labelIds: [7], labelGap: 4 },
+        { labelIds: [7, 8], labelGap: 6, labelNotes: new Map([[8, 'Thera']]) },
+      ],
+    });
+    expect([...gap]).toEqual([
+      [7, 6],
+      [8, 6],
+    ]);
+    expect(notes.get(8)).toBe('Thera');
+  });
+});
+
+describe('placeLabels kinds', () => {
+  it('hands back each placed candidate with its own fields', () => {
+    const region = { ...label(10000002, 0, 0), kind: 'region' as const, text: 'THE FORGE' };
+    expect(placeLabels([region])[0]).toMatchObject({ kind: 'region', text: 'THE FORGE' });
   });
 });

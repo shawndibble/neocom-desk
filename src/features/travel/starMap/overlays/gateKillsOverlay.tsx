@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { COUNT_ANCHORS } from '@/engine/starMap/countScale';
 import { useGateKills } from '../gateKills/useGateKills';
 import { useMapOverlay, useStarMap } from '../starMapContext';
-import { MAP_BG, mapFont } from '../starMapRender';
+import { MAP_BG, mapFont } from '../canvasKit';
 import type { OverlayFrame } from './types';
 
 const MARK_OFFSET = 9;

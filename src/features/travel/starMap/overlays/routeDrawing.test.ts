@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAP_BG } from '../starMapRender';
+import { MAP_BG } from '../canvasKit';
 import { CHEVRON_COLOR, chevronMarks, drawChevrons } from './routeDrawing';
 
 describe('chevronMarks', () => {

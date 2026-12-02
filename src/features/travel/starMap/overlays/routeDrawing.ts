@@ -1,8 +1,7 @@
-import { MAP_BG, mapFont } from '../starMapRender';
+import { MAP_BG, mapFont } from '../canvasKit';
 
 export const ROUTE_COLOR = '#57c7f4';
 export const HOLE_COLOR = '#d8beff';
-export const DANGER_COLOR = '#ff7369';
 export const CHEVRON_COLOR = 'rgba(255, 255, 255, 0.92)';
 const CASING_WIDTH = 10;
 const LINE_WIDTH = 5;

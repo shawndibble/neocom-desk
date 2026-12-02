@@ -4,6 +4,7 @@ import { indexSystemPositions, type JumpSystem } from '@/engine/route/jumpDrive'
 import { jumpDriveReach } from '@/engine/route/jumpDriveReach';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { loadSystemPositions } from '@/sde/loadMarketSde';
+import { circlesPath } from '../canvasKit';
 import { JumpDriveChip } from '../jumpDrive/JumpDriveChip';
 import { useJumpDriveRange } from '../jumpDrive/jumpDriveStore';
 import { useJumpDriveSetup } from '../jumpDrive/useJumpDriveSetup';
@@ -17,14 +18,13 @@ const CULL_PX = 20;
 
 function rings(view: MapView, ids: Iterable<number>, radius: number) {
   const { ctx, size } = view;
-  ctx.beginPath();
-  for (const id of ids) {
+  const inView = [...ids].flatMap((id) => {
     const p = view.toScreen(id);
-    if (!p || p.x < -CULL_PX || p.y < -CULL_PX) continue;
-    if (p.x > size.width + CULL_PX || p.y > size.height + CULL_PX) continue;
-    ctx.moveTo(p.x + radius, p.y);
-    ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
-  }
+    if (!p || p.x < -CULL_PX || p.y < -CULL_PX) return [];
+    return p.x > size.width + CULL_PX || p.y > size.height + CULL_PX ? [] : [p];
+  });
+  ctx.beginPath();
+  circlesPath(ctx, inView, radius);
   ctx.stroke();
 }
 

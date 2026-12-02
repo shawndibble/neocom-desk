@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useAvoidedSystems } from '@/features/route/avoidedSystems';
 import { useAvoidedSystemsEnabled } from '@/features/route/routeRules';
 import { useMapOverlay } from '../starMapContext';
-import { DANGER_COLOR } from './routeDrawing';
+import { circlesPath, DANGER_COLOR } from '../canvasKit';
 import type { OverlayFrame } from './types';
 
 const RING = 7;
@@ -20,12 +20,10 @@ export default function AvoidedOverlay() {
             draw: ({ ctx, toScreen }) => {
               ctx.strokeStyle = DANGER_COLOR;
               ctx.lineWidth = 2;
+              const pts = avoided.flatMap((id) => toScreen(id) ?? []);
               ctx.beginPath();
-              for (const id of avoided) {
-                const p = toScreen(id);
-                if (!p) continue;
-                ctx.moveTo(p.x + RING, p.y);
-                ctx.arc(p.x, p.y, RING, 0, Math.PI * 2);
+              circlesPath(ctx, pts, RING);
+              for (const p of pts) {
                 ctx.moveTo(p.x - SLASH, p.y + SLASH);
                 ctx.lineTo(p.x + SLASH, p.y - SLASH);
               }

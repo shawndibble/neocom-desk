@@ -35,13 +35,8 @@ import type { LayerData, MapLayer } from './layers/types';
 import { MAP_OVERLAYS } from './overlays/registry';
 import type { OverlayFrame } from './overlays/types';
 import { StarMapContext, type MapTrip, type StarMapApi } from './starMapContext';
-import {
-  mapView,
-  prepareLayer,
-  renderFrame,
-  type FrameState,
-  type StaticCache,
-} from './starMapRender';
+import { prepareLayer } from './mapBake';
+import { mapView, renderFrame, type FrameState, type StaticCache } from './starMapRender';
 
 const FLY_MS = 350;
 const SETTLE_MS = 150;
