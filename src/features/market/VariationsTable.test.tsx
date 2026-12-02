@@ -53,6 +53,7 @@ function defaultProps(overrides: Partial<VariationsTableProps> = {}): Variations
     selfName: 'Slasher',
     selfSummary: summary(10_000, 8_000),
     scopeName: 'Jita',
+    soldPerDayHub: null,
     ...overrides,
   };
 }

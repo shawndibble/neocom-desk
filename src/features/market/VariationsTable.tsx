@@ -11,8 +11,8 @@ import { ItemContextMenu } from './ItemContextMenu';
 import { MarketItemLink } from './MarketItemLink';
 import { versusSelf, type VariationRow } from './variations';
 import { variationsCsvColumns } from './variationsCsv';
-import { soldPerDay, useHaulingDemand } from './haulingDemand';
-import { soldPerDayText } from './appraisalVolume';
+import { useHaulingDemand } from './haulingDemand';
+import { soldPerDayColumn } from './appraisalVolume';
 import type { TradeHub } from '@/market/hubs';
 import type { Translate } from '@/lib/translate';
 import { TableScroll } from '@/components/ui/TableScroll';
@@ -33,7 +33,7 @@ export interface VariationsTableProps {
   selfName: string;
   selfSummary: OrderBookSummary | undefined;
   scopeName: string;
-  soldPerDayHub?: Pick<TradeHub, 'regionId' | 'regionName'> | null;
+  soldPerDayHub: Pick<TradeHub, 'regionId' | 'regionName'> | null;
 }
 
 function signedCompactIsk(value: number): string {
@@ -62,7 +62,7 @@ export function VariationsTable({
   selfName,
   selfSummary,
   scopeName,
-  soldPerDayHub = null,
+  soldPerDayHub,
 }: VariationsTableProps) {
   const { t } = useTranslation();
   const { demand, settled: demandSettled } = useHaulingDemand(soldPerDayHub?.regionId ?? null);
@@ -167,15 +167,12 @@ export function VariationsTable({
     ...(soldRegionName === null
       ? []
       : [
-          {
-            id: 'soldPerDay',
-            header: t('market.variations.soldPerDay', { region: soldRegionName }),
-            headerTooltip: t('market.appraisal.columnSoldPerDayHelp', { region: soldRegionName }),
-            align: 'right' as const,
-            className: 'tabular-nums text-text-dim',
-            sortValue: (row: VariationRow) => soldPerDay(demand, row.typeId) ?? undefined,
-            render: (row: VariationRow) => soldPerDayText(soldPerDay(demand, row.typeId)),
-          },
+          soldPerDayColumn<VariationRow>(
+            t,
+            demand,
+            soldRegionName,
+            t('market.variations.soldPerDay', { region: soldRegionName })
+          ),
         ]),
   ];
 

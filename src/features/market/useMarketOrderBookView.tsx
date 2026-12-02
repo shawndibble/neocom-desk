@@ -4,7 +4,8 @@ import type { RegionOrder } from '@/esi/endpoints';
 import type { NpcStationLookup, SolarSystemLookup } from '@/engine/market/orderBook';
 import type { MarketLocationParam } from '@/engine/market/urlState';
 import type { MarketRegionEntry } from '@/sde/marketTypes';
-import { TRADE_HUBS, type TradeHub } from '@/market/hubs';
+import type { TradeHub } from '@/market/hubs';
+import { soldPerDayHubFor } from '@/features/market/variations';
 import { OrderRowContextMenu } from '@/features/market/OrderRowContextMenu';
 import type { OrderBookScope } from '@/features/market/OrderBookScopeBar';
 import type { BrowserFilterValue } from '@/features/market/useBrowserFilters';
@@ -134,12 +135,12 @@ export function useMarketOrderBookView({
           }
         : { kind: 'region', regionName: scopeLabel, stationCount: bookStationCount };
   const priceScopeName = allRegions ? hubRegionName : scopeLabel;
-  const soldPerDayHub =
-    bookScope.kind === 'range' || allRegions
-      ? null
-      : effectiveLocation.mode === 'hub'
-        ? effectiveHub
-        : (TRADE_HUBS.find((hub) => hub.regionId === chosenRegionId) ?? null);
+  const soldPerDayHub = soldPerDayHubFor({
+    range: bookScope.kind === 'range',
+    allRegions,
+    hub: effectiveLocation.mode === 'hub' ? effectiveHub : null,
+    regionId: chosenRegionId,
+  });
   const scopeNote = allRegions
     ? t('market.allRegionsSecondaryNote', { regionName: hubRegionName })
     : rangeAcross
