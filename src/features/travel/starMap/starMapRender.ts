@@ -1,9 +1,10 @@
 import { blitPlan, CACHE_MARGIN_PX, type BlitPlan } from '@/engine/starMap/blitPlan';
 import { toScreen, type Camera, type Size } from '@/engine/starMap/camera';
+import type { LabelBox } from '@/engine/starMap/hitTest';
 import type { StarMapModel } from '@/engine/starMap/model';
 import { MAP_BG, markScale, TEXT } from './canvasKit';
 import type { PreparedLayer } from './mapBake';
-import { drawLabels, type RegionLabelBox } from './mapLabels';
+import { drawLabels } from './mapLabels';
 import { drawStatic } from './mapStatic';
 import type { MapView, OverlayFrame } from './overlays/types';
 
@@ -85,7 +86,7 @@ export function renderFrame(
   st: FrameState,
   slot: { current: StaticCache | null },
   interacting: boolean
-): { plan: BlitPlan; regionLabels: RegionLabelBox[] } {
+): { plan: BlitPlan; regionLabels: LabelBox[] } {
   const { size, camera: cam, dpr } = st;
   const m = CACHE_MARGIN_PX;
   const key = [st.model, st.layer, size.width, size.height, dpr, st.selectedId, st.overlays];
@@ -130,7 +131,7 @@ function drawDynamic(
   st: FrameState,
   proj: Projection,
   focus: ReadonlySet<number> | null
-): RegionLabelBox[] {
+): LabelBox[] {
   const { model } = st;
   const { sx, sy } = proj;
   ctx.globalAlpha = 1;

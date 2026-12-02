@@ -1,7 +1,7 @@
 import { clamp } from '@/engine/math';
 import { toScreen } from '@/engine/starMap/camera';
 import type { EdgeKind } from '@/engine/starMap/model';
-import { circlesPath, dotScale, MAP_BG } from './canvasKit';
+import { circlesPath, dotRadius, dotScale, MAP_BG } from './canvasKit';
 import { GLOW_CORE, overBackground, REGION_RADIUS, softSprite } from './mapBake';
 import type { MapView } from './overlays/types';
 import type { Bright, FrameState, Projection } from './starMapRender';
@@ -99,7 +99,7 @@ export function drawStatic(
   }
 
   const zoomScale = dotScale(st);
-  const radius = (r: number) => Math.max(1.5, r * zoomScale);
+  const radius = (r: number) => dotRadius(r, zoomScale);
   const dotAlpha = 1 - 0.85 * cloud;
   const inView = new Uint8Array(n);
   for (const i of visible) inView[i] = 1;

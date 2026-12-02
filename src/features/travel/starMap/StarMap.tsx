@@ -25,7 +25,7 @@ import {
   type Insets,
   type Size,
 } from '@/engine/starMap/camera';
-import { nearestSystem } from '@/engine/starMap/hitTest';
+import { labelAt, nearestSystem, type LabelBox } from '@/engine/starMap/hitTest';
 import type { StarMapModel } from '@/engine/starMap/model';
 import { cx } from '@/lib/cx';
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery';
@@ -36,7 +36,6 @@ import { SIDE_PANEL_REM } from './panel/sidePanelWidth';
 import type { OverlayFrame } from './overlays/types';
 import { StarMapContext, type MapTrip, type StarMapApi } from './starMapContext';
 import { prepareLayer } from './mapBake';
-import type { RegionLabelBox } from './mapLabels';
 import { renderFrame, type FrameState, type StaticCache } from './starMapRender';
 
 const FLY_MS = 350;
@@ -105,7 +104,7 @@ export function StarMap({
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
   const redraw = useRef<() => void>(() => {});
   const latest = useRef<Omit<FrameState, 'camera' | 'hoverId'> | null>(null);
-  const regionLabels = useRef<RegionLabelBox[]>([]);
+  const regionLabels = useRef<LabelBox[]>([]);
 
   const prepared = useMemo(() => prepareLayer(model, layer, data), [model, layer, data]);
   const overlays = useMemo(
@@ -299,10 +298,7 @@ export function StarMap({
     return [clientX - rect.left, clientY - rect.top] as const;
   };
   const regionAt = (px: number, py: number): number | null =>
-    (onOpenRegion &&
-      regionLabels.current.find((b) => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h)
-        ?.id) ??
-    null;
+    onOpenRegion ? labelAt(regionLabels.current, px, py) : null;
 
   useGesture(
     {

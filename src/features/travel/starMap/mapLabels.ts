@@ -7,21 +7,13 @@ import {
   roomForNames,
   type LabelCandidate,
 } from '@/engine/starMap/labels';
+import type { LabelBox } from '@/engine/starMap/hitTest';
 import type { MapSystem } from '@/engine/starMap/model';
-import { dotScale, halo, mapFont, markScale, TEXT, TEXT_DIM } from './canvasKit';
+import { dotRadius, dotScale, halo, mapFont, markScale, TEXT, TEXT_DIM } from './canvasKit';
 import type { FrameState, Projection } from './starMapRender';
 
 const REGION_EDGE_PX = 4;
 const ZOOM_STACK = { w: 66, h: 136 };
-const DOT_CLEARANCE = 2.5;
-
-export interface RegionLabelBox {
-  id: number;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
 
 type MapLabel = LabelCandidate & ({ kind: 'system' } | { kind: 'region'; text: string });
 
@@ -72,7 +64,7 @@ export function drawLabels(
   st: FrameState,
   frame: Projection,
   focus: ReadonlySet<number> | null
-): RegionLabelBox[] {
+): LabelBox[] {
   const { model, layer } = st;
   const systems = model.systems;
   const { rank, gap, notes } = labelMarks({
@@ -126,20 +118,18 @@ export function drawLabels(
     w: ZOOM_STACK.w,
     h: ZOOM_STACK.h,
   };
-  const clearance = DOT_CLEARANCE * dotScale(st);
+  const scale = dotScale(st);
   const dots = room
-    ? frame.visible.map((i) => ({
-        x: frame.sx[i] - clearance,
-        y: frame.sy[i] - clearance,
-        w: 2 * clearance,
-        h: 2 * clearance,
-      }))
+    ? frame.visible.map((i) => {
+        const r = dotRadius(layer.styles[i].r, scale);
+        return { x: frame.sx[i] - r, y: frame.sy[i] - r, w: 2 * r, h: 2 * r };
+      })
     : [];
   const placed = placeLabels(
     [...important.map(systemCandidate), ...regions, ...rest.map(systemCandidate)],
     [zoomStack, ...dots]
   );
-  const regionBoxes: RegionLabelBox[] = [];
+  const regionBoxes: LabelBox[] = [];
   for (const p of placed) {
     ctx.textAlign = 'left';
     if (p.kind === 'region') {

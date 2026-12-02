@@ -20,6 +20,8 @@ export function dotScale({ camera, model }: Scene): number {
   return clamp(model.regionView ? (REGION_GAP * camera.z) / 20 : camera.z * 4, 0.7, 3.2);
 }
 
+export const dotRadius = (r: number, scale: number): number => Math.max(1.5, r * scale);
+
 export function markScale(view: Scene): number {
   return Math.max(1, dotScale(view) / MARK_BASE_SCALE);
 }
