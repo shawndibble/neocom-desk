@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Well } from '@/components/ui/Well';
 import * as Icon from '@/components/ui/icons';
 import { GATE_KILL_RANGE_KM, GATE_KILL_WINDOW_MS, gateExits } from '@/engine/starMap/gateKills';
-import { MINUTE_MS, formatAge } from '@/lib/age';
+import { MINUTE_MS } from '@/lib/age';
 import { useTripParams, useTripRoute } from '../../useTripRoute';
 import { useGateKills } from '../gateKills/useGateKills';
 import type { PanelSectionProps } from './types';
@@ -41,8 +41,7 @@ export default function GateKillsSection({ system, model }: PanelSectionProps) {
             km: GATE_KILL_RANGE_KM,
             gate: gate.destinationName,
             minutes: GATE_KILL_WINDOW_MS / MINUTE_MS,
-          })}{' '}
-          {t('travel.starMap.gateKills.newest', { age: formatAge(gate.newestAgeMs, t) })}
+          })}
           {exits?.has(gate.destinationId) && ` ${t('travel.starMap.gateKills.tripLeaves')}`}
         </p>
       ))}
