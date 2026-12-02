@@ -6,9 +6,14 @@ import type { MapSystem, StarMapModel } from '@/engine/starMap/model';
 import { FindNearest } from './FindNearest';
 
 const localJumpDistances = vi.fn();
+const BASIS = { rules: {}, network: {}, key: 'b1', hydrated: true };
+const loadIncursions = vi.fn();
 
 vi.mock('@/features/route/jumpBasis', () => ({
-  useJumpBasis: () => ({ rules: {}, network: {}, key: 'b1', hydrated: true }),
+  useJumpBasis: () => BASIS,
+}));
+vi.mock('@/features/travel/incursionsData', () => ({
+  loadIncursions: () => loadIncursions(),
 }));
 vi.mock('@/features/route/localRoute', () => ({
   localJumpDistances: (...args: unknown[]) => localJumpDistances(...args),
@@ -66,11 +71,26 @@ describe('FindNearest', () => {
         .getAllByRole('button')
         .map((b) => b.textContent)
     ).toEqual(['Niyabainen 1.01 jump', 'Perimeter 1.01 jump', 'Jita 0.92 jumps']);
-    expect(localJumpDistances).toHaveBeenCalledWith(AHBAZON, {}, {});
+    expect(localJumpDistances).toHaveBeenLastCalledWith(AHBAZON, {}, {});
+    expect(localJumpDistances).toHaveBeenCalledTimes(2);
 
     await userEvent.click(within(list).getByRole('button', { name: /Perimeter/ }));
     expect(onPick).toHaveBeenCalledWith(PERIMETER);
     expect(screen.queryByRole('dialog', { name: 'Find nearest' })).not.toBeInTheDocument();
+  });
+
+  it('says the search failed, not that none were found, when Incursions cannot load', async () => {
+    localJumpDistances.mockResolvedValue({ kind: 'known', jumps: new Map([[JITA, 0]]) });
+    loadIncursions.mockResolvedValue(null);
+    render(<FindNearest model={model} selectedId={null} currentId={JITA} onPick={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Find nearest' }));
+    expect(screen.getByText(/From Jita, your Current System/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('combobox', { name: 'What to find' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Incursion' }));
+
+    expect(await screen.findByText('This search could not load.')).toBeInTheDocument();
+    expect(screen.queryByText(/None reachable/)).not.toBeInTheDocument();
   });
 
   it('asks for a system when there is no Current System and nothing is selected', async () => {
