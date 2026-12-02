@@ -123,17 +123,20 @@ async function foldBookRows(
   books: HaulingBookFold,
   orders?: HubOrderFold
 ): Promise<number> {
-  const wanted: readonly string[] = orders ? [...BOOK_COLUMNS, ...ORDER_COLUMNS] : BOOK_COLUMNS;
   let at: number[] | null = null;
+  let orderAt: number[] | null = null;
   let count = 0;
   for await (const row of rows as AsyncIterable<string[]>) {
     if (!at) {
-      const found = wanted.map((name) => row.indexOf(name));
+      const found = BOOK_COLUMNS.map((name) => row.indexOf(name));
       if (found.some((i) => i < 0)) {
         rows.destroy();
-        throw new Error(`market-order snapshot is missing a column of ${wanted.join(', ')}`);
+        throw new Error(`market-order snapshot is missing a column of ${BOOK_COLUMNS.join(', ')}`);
       }
       at = found;
+      const orderFound = ORDER_COLUMNS.map((name) => row.indexOf(name));
+      if (orderFound.every((i) => i >= 0)) orderAt = orderFound;
+      else orders?.markUnreadable(ORDER_COLUMNS.filter((_, i) => orderFound[i] < 0));
       continue;
     }
     count++;
@@ -143,15 +146,17 @@ async function foldBookRows(
     const price = Number(row[at[1]]);
     const remain = Number(row[at[4]]);
     books.add(stationId, typeId, isBuy, price, remain);
-    orders?.add(stationId, {
-      orderId: Number(row[at[5]]),
+    if (!orders || !orderAt) continue;
+    const [orderId, total, issued, duration] = orderAt;
+    orders.add(stationId, {
+      orderId: Number(row[orderId]),
       typeId,
       isBuy,
       price,
       remain,
-      total: Number(row[at[6]]),
-      issuedMs: Date.parse(row[at[7]]),
-      durationDays: Number(row[at[8]]),
+      total: Number(row[total]),
+      issuedMs: Date.parse(row[issued]),
+      durationDays: Number(row[duration]),
     });
   }
   return count;

@@ -84,6 +84,14 @@ describe('publishHubActivity', () => {
     expect(read(r2, hubActivityStateKey(JITA))).toMatchObject({ asOf: T1, remains: [100] });
   });
 
+  it('fails without touching any state when the snapshot lacked the order columns', async () => {
+    const r2 = fakeR2();
+    const fold = snapshot(100);
+    fold.markUnreadable(['issued']);
+    await expect(publishHubActivity(r2, fold, T0)).rejects.toThrow(/issued/);
+    expect(r2.objects.size).toBe(0);
+  });
+
   it('saves the state before the day, so a failed day write undercounts rather than doubles', async () => {
     const r2 = fakeR2();
     await publishHubActivity(r2, snapshot(100), T0);

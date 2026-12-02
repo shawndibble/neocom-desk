@@ -190,13 +190,16 @@ describe('foldOrderBooksCsv', () => {
     ]);
   });
 
-  it('throws when an order column is missing and hub orders are wanted', async () => {
+  it('still folds the books when the order columns are missing, and marks the orders unreadable', async () => {
     const { HaulingBookFold } = await import('./haulingBooks.js');
     const { HubOrderFold } = await import('./hubOrderActivity.js');
     const { foldOrderBooksCsv } = await import('./marketOrdersArchive.js');
     const csv = 'is_buy_order,price,type_id,location_id,volume_remain\nfalse,1,2,3,4\n';
-    await expect(
-      foldOrderBooksCsv(Readable.from([csv]), new HaulingBookFold([3]), new HubOrderFold([3]))
-    ).rejects.toThrow(/missing a column/);
+    const books = new HaulingBookFold([3]);
+    const orders = new HubOrderFold([3]);
+    await foldOrderBooksCsv(Readable.from([csv]), books, orders);
+    expect(books.typeCount(3)).toBe(1);
+    expect(orders.unreadableColumns).toEqual(['order_id', 'volume_total', 'issued', 'duration']);
+    expect(orders.orders(3).size).toBe(0);
   });
 });

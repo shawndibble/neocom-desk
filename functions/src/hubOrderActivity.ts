@@ -74,9 +74,12 @@ function addFill(side: SideActivity, units: number, price: number): void {
   side.fills += 1;
 }
 
+export const SNAPSHOT_CRAWL_MS = 30 * MINUTE_MS;
+
 export function diffHubOrders(
   prev: ReadonlyMap<number, HubOrder>,
   next: ReadonlyMap<number, HubOrder>,
+  prevAsOf: number,
   nextAsOf: number
 ): Map<number, TypeActivity> {
   const activity = new Map<number, TypeActivity>();
@@ -85,7 +88,9 @@ export function diffHubOrders(
     if (!before) {
       const side = sideOf(activity, now.typeId, now.isBuy);
       side.opened += 1;
-      addFill(side, now.total - now.remain, now.price);
+      if (now.issuedMs > prevAsOf - SNAPSHOT_CRAWL_MS) {
+        addFill(side, now.total - now.remain, now.price);
+      }
       continue;
     }
     const repriced = before.price !== now.price || before.issuedMs !== now.issuedMs;
@@ -154,6 +159,14 @@ export function addPairToDay(
   };
 }
 
+function isStoredSide(value: unknown): value is StoredSide {
+  return Array.isArray(value) && value.length === 8 && value.every(isFiniteNumber);
+}
+
+function isStoredType(value: unknown): value is [StoredSide, StoredSide] {
+  return Array.isArray(value) && value.length === 2 && value.every(isStoredSide);
+}
+
 export function parseHubActivityDay(raw: unknown): HubActivityDay | null {
   if (!isPlainRecord(raw)) return null;
   const { stationId, day, lastAsOf, pairs, spanMinutes, types } = raw;
@@ -161,17 +174,36 @@ export function parseHubActivityDay(raw: unknown): HubActivityDay | null {
   if (!isFiniteNumber(lastAsOf) || !isFiniteNumber(pairs) || !isFiniteNumber(spanMinutes)) {
     return null;
   }
+  if (!Object.values(types).every(isStoredType)) return null;
   return raw as unknown as HubActivityDay;
+}
+
+function isReadable(order: HubOrder): boolean {
+  return (
+    isId(order.orderId) &&
+    isId(order.typeId) &&
+    isFiniteNumber(order.price) &&
+    isFiniteNumber(order.remain) &&
+    isFiniteNumber(order.total) &&
+    isFiniteNumber(order.issuedMs) &&
+    isFiniteNumber(order.durationDays)
+  );
 }
 
 export class HubOrderFold {
   private readonly stations = new Map<number, Map<number, HubOrder>>();
+  unreadableColumns: readonly string[] | null = null;
 
   constructor(stationIds: readonly number[]) {
     for (const id of stationIds) this.stations.set(id, new Map());
   }
 
+  markUnreadable(columns: readonly string[]): void {
+    this.unreadableColumns = columns;
+  }
+
   add(stationId: number, order: HubOrder): void {
+    if (!isReadable(order)) return;
     this.stations.get(stationId)?.set(order.orderId, order);
   }
 
@@ -239,7 +271,9 @@ export function decodeHubOrders(
 ): { stationId: number; asOf: number; orders: Map<number, HubOrder> } | null {
   if (!isPlainRecord(raw) || !isId(raw.stationId) || !isFiniteNumber(raw.asOf)) return null;
   const columns = STATE_COLUMNS.map((name) => raw[name]);
-  if (!columns.every((c): c is number[] => Array.isArray(c))) return null;
+  if (!columns.every((c): c is number[] => Array.isArray(c) && c.every(isFiniteNumber))) {
+    return null;
+  }
   const [ids, types, buy, prices, remains, totals, issued, durations] = columns;
   if (columns.some((c) => c.length !== ids.length)) return null;
   const orders = new Map<number, HubOrder>();

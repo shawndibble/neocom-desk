@@ -4,6 +4,7 @@ import { HaulingBookFold } from './haulingBooks.js';
 import { HubOrderFold } from './hubOrderActivity.js';
 import { SNAPSHOT_HUBS } from './marketOpenPrices.js';
 import { foldOrderBooksUrl } from './marketOrdersArchive.js';
+import { forEachSnapshotHub } from './forEachSnapshotHub.js';
 import { publishHubActivity } from './publicDataHubActivity.js';
 import { createR2Get, createR2Put, r2ConfigFromEnv, type R2Get, type R2Put } from './r2Client.js';
 
@@ -90,23 +91,17 @@ export async function publishHaulingBooks(deps: PublicHaulingBooksDeps): Promise
     );
   }
   const lastSyncedAt = now();
-  const failures: string[] = [];
-  for (const hub of SNAPSHOT_HUBS) {
-    try {
-      const body = gzipSync(JSON.stringify(books.toObject(hub.stationId, { lastSyncedAt, asOf })));
-      await deps.put(haulingBooksR2Key(hub.stationId), body, BOOK_HEADERS);
-    } catch (error) {
-      failures.push(`${hub.id}: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  }
-  if (failures.length > 0) {
-    throw new Error(
-      `Hauling books: ${failures.length} hubs failed to write: ${failures.join('; ')}`
-    );
-  }
+  await forEachSnapshotHub('Hauling books', async (hub) => {
+    const body = gzipSync(JSON.stringify(books.toObject(hub.stationId, { lastSyncedAt, asOf })));
+    await deps.put(haulingBooksR2Key(hub.stationId), body, BOOK_HEADERS);
+  });
   await deps.put(HAULING_BOOKS_STATE_R2_KEY, JSON.stringify({ asOf, lastSyncedAt }), STATE_HEADERS);
   console.info('Hauling books published', { asOf });
-  await (deps.activityImpl ?? publishHubActivity)({ get: deps.get, put: deps.put }, orders, asOf);
+  if (publishedAt === null) {
+    console.warn('Hub activity skipped: snapshot has no publish time', { asOf });
+    return true;
+  }
+  await (deps.activityImpl ?? publishHubActivity)(deps, orders, asOf);
   return true;
 }
 

@@ -154,8 +154,9 @@ describe('publishHaulingBooks', () => {
     expect(r2.objects.has(HAULING_BOOKS_STATE_R2_KEY)).toBe(false);
   });
 
-  it('still publishes when the last-run read fails or the snapshot has no date', async () => {
+  it('still publishes when the last-run read fails or the snapshot has no date, without diffing an undated snapshot', async () => {
     const r2 = fakeR2();
+    let activityRuns = 0;
     const ran = await publishHaulingBooks({
       get: async () => {
         throw new Error('R2 GET failed: 500');
@@ -164,9 +165,12 @@ describe('publishHaulingBooks', () => {
       now: () => NOW,
       publishedAtImpl: async () => null,
       foldUrlImpl: fold(MIN_TYPES_PER_HUB, null),
-      activityImpl: async () => {},
+      activityImpl: async () => {
+        activityRuns += 1;
+      },
     });
     expect(ran).toBe(true);
+    expect(activityRuns).toBe(0);
     expect(JSON.parse(r2.objects.get(HAULING_BOOKS_STATE_R2_KEY) as string).asOf).toBe(NOW);
   });
 });

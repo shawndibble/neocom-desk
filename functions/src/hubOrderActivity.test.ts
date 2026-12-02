@@ -3,6 +3,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS } from './timeConstants.js';
 import {
   addPairToDay,
   decodeHubOrders,
+  parseHubActivityDay,
   diffHubOrders,
   encodeHubOrders,
   HubOrderFold,
@@ -36,7 +37,7 @@ const BUY = 1;
 
 describe('diffHubOrders', () => {
   it('counts a partial fill on a resting order at its price, on its side', () => {
-    const diff = diffHubOrders(book(order()), book(order({ remain: 60 })), T1);
+    const diff = diffHubOrders(book(order()), book(order({ remain: 60 })), T0, T1);
     expect(diff.get(34)?.[SELL]).toEqual({
       fillUnits: 40,
       fillIsk: 400,
@@ -54,6 +55,7 @@ describe('diffHubOrders', () => {
     const diff = diffHubOrders(
       book(order({ orderId: 2, isBuy: true, price: 9, remain: 50, total: 50 })),
       book(order({ orderId: 2, isBuy: true, price: 9, remain: 20, total: 50 })),
+      T0,
       T1
     );
     expect(diff.get(34)?.[BUY]).toMatchObject({ fillUnits: 30, fillIsk: 270, fills: 1 });
@@ -64,6 +66,7 @@ describe('diffHubOrders', () => {
     const diff = diffHubOrders(
       book(order()),
       book(order({ price: 9.5, remain: 90, issuedMs: T0 + 10 * MINUTE_MS })),
+      T0,
       T1
     );
     expect(diff.get(34)?.[SELL]).toMatchObject({
@@ -75,7 +78,12 @@ describe('diffHubOrders', () => {
   });
 
   it('counts a moved issued time alone as a re-price', () => {
-    const diff = diffHubOrders(book(order()), book(order({ issuedMs: T0 + 5 * MINUTE_MS })), T1);
+    const diff = diffHubOrders(
+      book(order()),
+      book(order({ issuedMs: T0 + 5 * MINUTE_MS })),
+      T0,
+      T1
+    );
     expect(diff.get(34)?.[SELL]).toMatchObject({ reprices: 1, fills: 0 });
   });
 
@@ -83,6 +91,7 @@ describe('diffHubOrders', () => {
     const diff = diffHubOrders(
       book(),
       book(order({ orderId: 3, remain: 70, total: 100, issuedMs: T0 + MINUTE_MS })),
+      T0,
       T1
     );
     expect(diff.get(34)?.[SELL]).toMatchObject({
@@ -93,9 +102,14 @@ describe('diffHubOrders', () => {
     });
   });
 
+  it('counts an old order that reappears as opened, without its lifetime of fills', () => {
+    const diff = diffHubOrders(book(), book(order({ remain: 10, total: 1000 })), T0, T1);
+    expect(diff.get(34)?.[SELL]).toMatchObject({ opened: 1, fillUnits: 0, fills: 0 });
+  });
+
   it('counts an order gone at or after its expiry as expired, never as a fill', () => {
     const expiring = order({ issuedMs: T1 - 90 * DAY_MS });
-    const diff = diffHubOrders(book(expiring), book(), T1);
+    const diff = diffHubOrders(book(expiring), book(), T0, T1);
     expect(diff.get(34)?.[SELL]).toMatchObject({
       expired: 1,
       vanished: 0,
@@ -104,7 +118,7 @@ describe('diffHubOrders', () => {
   });
 
   it('counts an order gone before its expiry as vanished, with its units, never as a fill', () => {
-    const diff = diffHubOrders(book(order({ remain: 25 })), book(), T1);
+    const diff = diffHubOrders(book(order({ remain: 25 })), book(), T0, T1);
     expect(diff.get(34)?.[SELL]).toMatchObject({
       vanished: 1,
       vanishedUnits: 25,
@@ -115,12 +129,12 @@ describe('diffHubOrders', () => {
   });
 
   it('reports nothing for a type whose orders did not change', () => {
-    expect(diffHubOrders(book(order()), book(order()), T1).size).toBe(0);
+    expect(diffHubOrders(book(order()), book(order()), T0, T1).size).toBe(0);
   });
 });
 
 describe('addPairToDay', () => {
-  const diff = diffHubOrders(book(order()), book(order({ remain: 60 })), T1);
+  const diff = diffHubOrders(book(order()), book(order({ remain: 60 })), T0, T1);
 
   it('starts a day from the pair, keyed on the later snapshot', () => {
     const day = addPairToDay(null, 60003760, diff, T0, T1);
@@ -162,6 +176,25 @@ describe('HubOrderFold', () => {
     expect([...fold.orders(60003760).keys()]).toEqual([1]);
     expect(fold.orders(60008494).size).toBe(0);
   });
+
+  it('drops an order with a field that did not parse', () => {
+    const fold = new HubOrderFold([60003760]);
+    fold.add(60003760, order({ issuedMs: Number.NaN }));
+    fold.add(60003760, order({ orderId: 2, price: Number.NaN }));
+    fold.add(60003760, order({ orderId: Number.NaN }));
+    expect(fold.orders(60003760).size).toBe(0);
+  });
+});
+
+describe('parseHubActivityDay', () => {
+  it('rejects a day whose type entries are not two eight-number sides', () => {
+    const day = addPairToDay(null, 60003760, new Map(), T0, T1);
+    expect(parseHubActivityDay(JSON.parse(JSON.stringify(day)))).toEqual(day);
+    expect(parseHubActivityDay({ ...day, types: { 34: [[1, 2], []] } })).toBeNull();
+    expect(
+      parseHubActivityDay({ ...day, types: { 34: [Array(8).fill(0), Array(8).fill(null)] } })
+    ).toBeNull();
+  });
 });
 
 describe('encodeHubOrders / decodeHubOrders', () => {
@@ -181,6 +214,12 @@ describe('encodeHubOrders / decodeHubOrders', () => {
       decodeHubOrders({
         ...encodeHubOrders(60003760, T1, book(order())),
         prices: [],
+      })
+    ).toBeNull();
+    expect(
+      decodeHubOrders({
+        ...encodeHubOrders(60003760, T1, book(order())),
+        issued: [null],
       })
     ).toBeNull();
   });

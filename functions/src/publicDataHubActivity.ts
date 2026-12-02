@@ -6,11 +6,16 @@ import {
   parseHubActivityDay,
   type HubOrderFold,
 } from './hubOrderActivity.js';
-import { SNAPSHOT_HUBS } from './marketOpenPrices.js';
+import { forEachSnapshotHub } from './forEachSnapshotHub.js';
 import type { R2Get, R2Put } from './r2Client.js';
 import { HOUR_MS, utcDay } from './timeConstants.js';
 
 export const MAX_PAIR_SPAN_MS = 2 * HOUR_MS;
+
+export interface R2Deps {
+  get: R2Get;
+  put: R2Put;
+}
 
 const STATE_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const DAY_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' };
@@ -24,7 +29,7 @@ export function hubActivityDayKey(stationId: number, day: string): string {
 }
 
 async function publishStation(
-  deps: { get: R2Get; put: R2Put },
+  deps: R2Deps,
   stationId: number,
   orders: HubOrderFold,
   asOf: number
@@ -42,7 +47,7 @@ async function publishStation(
   const day = addPairToDay(
     stored,
     stationId,
-    diffHubOrders(prev.orders, next, asOf),
+    diffHubOrders(prev.orders, next, prev.asOf, asOf),
     prev.asOf,
     asOf
   );
@@ -52,20 +57,17 @@ async function publishStation(
 }
 
 export async function publishHubActivity(
-  deps: { get: R2Get; put: R2Put },
+  deps: R2Deps,
   orders: HubOrderFold,
   asOf: number
 ): Promise<void> {
-  const failures: string[] = [];
-  for (const hub of SNAPSHOT_HUBS) {
-    try {
-      const sizes = await publishStation(deps, hub.stationId, orders, asOf);
-      console.info('Hub activity', { hub: hub.id, asOf, ...sizes });
-    } catch (error) {
-      failures.push(`${hub.id}: ${error instanceof Error ? error.message : String(error)}`);
-    }
+  if (orders.unreadableColumns) {
+    throw new Error(
+      `Hub activity: snapshot is missing ${orders.unreadableColumns.join(', ')}; nothing diffed`
+    );
   }
-  if (failures.length > 0) {
-    throw new Error(`Hub activity: ${failures.length} hubs failed: ${failures.join('; ')}`);
-  }
+  await forEachSnapshotHub('Hub activity', async (hub) => {
+    const sizes = await publishStation(deps, hub.stationId, orders, asOf);
+    console.info('Hub activity', { hub: hub.id, asOf, ...sizes });
+  });
 }
