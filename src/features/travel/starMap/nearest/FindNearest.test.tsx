@@ -1,13 +1,15 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import type { MapSystem, StarMapModel } from '@/engine/starMap/model';
+import { useActiveCharacter } from '@/stores/activeCharacter';
 import { FindNearest } from './FindNearest';
 
 const localJumpDistances = vi.fn();
 const BASIS = { rules: {}, network: {}, key: 'b1', hydrated: true };
 const loadIncursions = vi.fn();
+const loadAgentAccessMarks = vi.fn();
 
 vi.mock('@/features/route/jumpBasis', () => ({
   useJumpBasis: () => BASIS,
@@ -18,6 +20,33 @@ vi.mock('@/features/travel/incursionsData', () => ({
 vi.mock('@/features/route/localRoute', () => ({
   localJumpDistances: (...args: unknown[]) => localJumpDistances(...args),
 }));
+vi.mock('@/features/standings/agentStandings', () => ({
+  loadAgentAccessMarks: (...args: unknown[]) => loadAgentAccessMarks(...args),
+}));
+vi.mock('@/sde/agents', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/sde/agents')>();
+  const index = actual.buildAgentIndex({
+    divisions: { 22: 'Distribution', 23: 'Mining', 24: 'Security' },
+    agents: [
+      [3001, 'Ishi Taka', 4, 24, 1000035, 60000002, 0],
+      [3002, 'Kaito Ota', 4, 24, 1000035, 60000001, 0],
+      [3003, 'Miner Moe', 4, 23, 1000035, 60000001, 0],
+      [3004, 'Low Lu', 3, 24, 1000035, 60000001, 0],
+    ],
+  } as never);
+  return { ...actual, loadAgents: async () => index };
+});
+vi.mock('@/sde/loadMarketSde', () => ({
+  loadNpcStations: async () => [
+    { id: 60000001, name: 'Jita IV - Moon 4', systemId: 30000142 },
+    { id: 60000002, name: 'Perimeter II', systemId: 30000144 },
+  ],
+}));
+vi.mock('@/sde/npcCorporations', () => ({
+  loadNpcCorporations: async () => ({ corporationById: () => ({ name: 'Caldari Navy' }) }),
+}));
+
+afterEach(() => useActiveCharacter.setState({ activeCharacterId: null }));
 
 const JITA = 30000142;
 const PERIMETER = 30000144;
@@ -91,6 +120,62 @@ describe('FindNearest', () => {
 
     expect(await screen.findByText('This search could not load.')).toBeInTheDocument();
     expect(screen.queryByText(/None reachable/)).not.toBeInTheDocument();
+  });
+
+  it('lists the nearest agents of the picked division and level, one row each, with access marks', async () => {
+    useActiveCharacter.setState({ activeCharacterId: 7 });
+    localJumpDistances.mockResolvedValue({
+      kind: 'known',
+      jumps: new Map([
+        [JITA, 0],
+        [PERIMETER, 1],
+      ]),
+    });
+    loadAgentAccessMarks.mockResolvedValue(
+      new Map([
+        [3002, { open: true, needs: 5 }],
+        [3001, { open: false, needs: 5 }],
+      ])
+    );
+    render(<FindNearest model={model} selectedId={null} currentId={JITA} onPick={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Find nearest' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'What to find' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Mission agent' }));
+    expect(screen.getByRole('combobox', { name: 'Division' })).toHaveTextContent('Security');
+    expect(screen.getByRole('combobox', { name: 'Level' })).toHaveTextContent('Level 4');
+
+    const list = await screen.findByRole('list', { name: 'Nearest' });
+    expect(
+      within(list)
+        .getAllByRole('button')
+        .map((b) => b.textContent)
+    ).toEqual([
+      'Jita 0.9Kaito Ota · Caldari Navy — Jita IV - Moon 4HereOpen',
+      'Perimeter 1.0Ishi Taka · Caldari Navy — Perimeter II1 jumpNeeds 5.0',
+    ]);
+    expect(loadAgentAccessMarks).toHaveBeenCalledWith(7, [3002, 3001]);
+  });
+
+  it('offers level 5 only for Security, and marks nothing with no active Character', async () => {
+    loadAgentAccessMarks.mockClear();
+    localJumpDistances.mockResolvedValue({ kind: 'known', jumps: new Map([[JITA, 0]]) });
+    render(<FindNearest model={model} selectedId={null} currentId={JITA} onPick={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Find nearest' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'What to find' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Mission agent' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Level' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Level 5' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Division' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Mining' }));
+    expect(screen.getByRole('combobox', { name: 'Level' })).toHaveTextContent('Level 4');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Level' }));
+    expect(screen.queryByRole('option', { name: 'Level 5' })).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    const list = await screen.findByRole('list', { name: 'Nearest' });
+    expect(within(list).getByRole('button')).toHaveTextContent('Miner Moe');
+    expect(within(list).queryByText(/Open|Needs/)).not.toBeInTheDocument();
+    expect(loadAgentAccessMarks).not.toHaveBeenCalled();
   });
 
   it('asks for a system when there is no Current System and nothing is selected', async () => {

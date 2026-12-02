@@ -11,6 +11,7 @@ import { JumpsLink } from '@/features/route/JumpsLink';
 import { cx } from '@/lib/cx';
 import { fixed1, fixed2 } from '@/lib/fixedFormat';
 import { formatCount } from '@/lib/formatCount';
+import { AgentAccessLabel } from '../AgentAccessLabel';
 import type { KnownRows } from './npcInfoLoaders';
 import { groupAgentRows, type AgentLevelGroup, type KnownAgentRow } from './npcInfoModel';
 import type {
@@ -352,18 +353,7 @@ function AgentRow({ row }: { row: KnownAgentRow }) {
               </>
             )}
           </span>
-          {row.access && (
-            <span
-              className={cx(
-                'ml-auto shrink-0 text-xs whitespace-nowrap',
-                row.access.open ? 'text-text-dim' : 'text-warning'
-              )}
-            >
-              {row.access.open
-                ? t('publicInfo.npc.known.accessOpen')
-                : t('publicInfo.npc.known.accessNeeds', { needs: fixed1(row.access.needs ?? 0) })}
-            </span>
-          )}
+          {row.access && <AgentAccessLabel access={row.access} className="ml-auto" />}
         </div>
         {row.place && (
           <span className="flex flex-wrap items-center gap-x-2 text-xs text-text-dim">

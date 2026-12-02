@@ -13,6 +13,7 @@ export interface NpcAgent {
 }
 
 export interface AgentIndex {
+  agents: readonly NpcAgent[];
   agentById(agentId: number): NpcAgent | undefined;
   agentsByCorporation(corporationId: number): readonly NpcAgent[];
   divisionName(divisionId: number): string | undefined;
@@ -39,6 +40,7 @@ export function buildAgentIndex(file: AgentsFile): AgentIndex {
     else byCorporation.set(corporationId, [agent]);
   }
   return {
+    agents: [...byId.values()],
     agentById: (agentId) => byId.get(agentId),
     agentsByCorporation: (corporationId) => byCorporation.get(corporationId) ?? NO_AGENTS,
     divisionName: (divisionId) => file.divisions[divisionId],

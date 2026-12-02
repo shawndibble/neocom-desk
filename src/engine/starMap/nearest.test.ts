@@ -48,6 +48,14 @@ describe('rankNearest', () => {
     expect(ranked).toEqual([{ systemId: 2, name: 'Bravo', detail: 'Moon 1', jumps: 3 }]);
   });
 
+  it('carries a candidate ref through to its place', () => {
+    const ranked = rankNearest(jumps, [
+      { systemId: 2, name: 'Bravo', detail: 'Agent A', group: 11, ref: 11 },
+      { systemId: 2, name: 'Bravo', detail: 'Agent B', group: 12, ref: 12 },
+    ]);
+    expect(ranked.map((p) => p.ref)).toEqual([11, 12]);
+  });
+
   it('keeps the nearest place of each group', () => {
     const ranked = rankNearest(jumps, [
       { systemId: 5, name: 'Echo', group: 100 },
