@@ -3,14 +3,14 @@ import {
   JUMP_DRIVE_CALIBRATION_SKILL_ID,
   JUMP_DRIVE_CLASSES,
   jumpDriveClassRangeLy,
-  type JumpDriveClassId,
 } from '@/engine/route/jumpDriveReach';
+import { hullJumpDrive } from '@/engine/route/jumpLegs';
 import { useRouteShipTypeId } from '@/features/route/routeShip';
 import { loadCorrectedSkills } from '@/features/skills/correctedSkills';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { loadShipMass } from '@/sde/loadSde';
 import { useActiveCharacter } from '@/stores/activeCharacter';
-import { useJumpDriveRange } from './jumpDriveStore';
+import { useJumpDriveRange, type JumpDriveChoice } from './jumpDriveStore';
 
 export interface Calibration {
   level: number;
@@ -18,7 +18,8 @@ export interface Calibration {
 }
 
 export interface JumpDriveSetup {
-  shipClass: JumpDriveClassId;
+  shipClass: JumpDriveChoice;
+  hullName: string | null;
   calibration: Calibration | null;
   rangeLy: number | null;
   failed: boolean;
@@ -64,25 +65,27 @@ export function useJumpDriveSetup(): JumpDriveSetup {
       Object.values(ships.data).map(([, groupId, , drive]) => ({ groupId, drive: drive ?? null })),
     [ships.data]
   );
-  const routeGroupId = routeShipId === null ? undefined : ships.data?.[routeShipId]?.[1];
+  const routeShip = routeShipId === null ? undefined : ships.data?.[routeShipId];
+  const [hullName, routeGroupId, , routeDrive] = routeShip ?? [];
   const routeClass = JUMP_DRIVE_CLASSES.find((c) =>
     (c.groupIds as readonly number[]).includes(routeGroupId ?? -1)
   );
-  const shipClass = chosen ?? routeClass?.id ?? 'jumpFreighter';
+  const fallback = routeDrive ? 'hull' : (routeClass?.id ?? 'jumpFreighter');
+  const shipClass = chosen === 'hull' ? fallback : (chosen ?? fallback);
   const level = calibration?.level ?? null;
-  const rangeLy = useMemo(
-    () =>
-      hulls && level !== null
-        ? jumpDriveClassRangeLy(
-            JUMP_DRIVE_CLASSES.find((c) => c.id === shipClass)!,
-            hulls,
-            level
-          )
-        : null,
-    [hulls, level, shipClass]
-  );
+  const rangeLy = useMemo(() => {
+    if (!hulls || level === null) return null;
+    if (shipClass === 'hull')
+      return routeDrive ? hullJumpDrive(routeGroupId!, routeDrive, level).rangeLy : null;
+    return jumpDriveClassRangeLy(
+      JUMP_DRIVE_CLASSES.find((c) => c.id === shipClass)!,
+      hulls,
+      level
+    );
+  }, [hulls, level, shipClass, routeGroupId, routeDrive]);
   return {
     shipClass,
+    hullName: routeDrive ? hullName! : null,
     calibration,
     rangeLy,
     failed: ships.status === 'failed',

@@ -1,11 +1,13 @@
 import { create } from 'zustand';
 import type { JumpDriveClassId } from '@/engine/route/jumpDriveReach';
 
+export type JumpDriveChoice = JumpDriveClassId | 'hull';
+
 interface JumpDriveRangeState {
   originId: number | null;
-  shipClass: JumpDriveClassId | null;
+  shipClass: JumpDriveChoice | null;
   toggle: (systemId: number) => void;
-  setShipClass: (shipClass: JumpDriveClassId) => void;
+  setShipClass: (shipClass: JumpDriveChoice) => void;
   clear: () => void;
 }
 

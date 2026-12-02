@@ -122,11 +122,12 @@ re-renders for size, selection, layer and overlay changes.
 `jumpDrive/useJumpDriveSetup.ts` loads only while a range is on: `shipMass.json` (its own
 `useKeyedLoad`, so a failure shows Retry) and the active Character's trained Jump Drive
 Calibration (`loadCorrectedSkills`). Unknown skills (no Character, no skills data, a
-failed read) assume V and the banner says "JDC V assumed". The ship class defaults to
-Route Safety's ship's class until the pilot picks one. The trip planner's `useRouteJump`
+failed read) assume V and the banner says "JDC V assumed". When Route Safety's ship has a
+jump drive, the picker's first item is that hull ("Your Bane") and the range is the hull's
+own; otherwise the class defaults to the ship's class. A class the pilot picks wins. The trip planner's `useRouteJump`
 still reads `shipMass.json` on every Map open; that is Route Safety's, left as it is.
 
 Classes leave out hulls whose range differs from the class: Lancer dreads (group 4594,
 4 LY base, 8 LY at V against the class's 7), the Rorqual (883) and group 5120 (3.75 LY).
 `jumpDriveClassRangeLy` takes the class's longest range, so adding them would overstate
-every carrier, dread and FAX.
+every carrier, dread and FAX. Those pilots get their true range from the hull item.
