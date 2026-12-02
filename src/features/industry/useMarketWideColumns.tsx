@@ -11,6 +11,9 @@ import { BLUEPRINT_SOURCE_RANK } from '@/engine/industry/blueprintObtainability'
 import type { OrderDepthLevel } from '@/engine/industry/opportunities';
 import type { SkillGateVerdict } from '@/engine/industry/skillGate';
 import { iskToneClass } from '@/features/character/format';
+import type { HaulingDemand } from '@/features/market/haulingDemand';
+import { unsteadyDemand } from '@/features/market/unsteadyDemand';
+import { IskPerDayCell } from './IskPerDayCell';
 import { formatDuration } from '@/lib/duration';
 import { nameForType, type BlueprintCatalog } from './blueprintCatalog';
 import { formatPercent, numericCell } from './format';
@@ -48,6 +51,7 @@ export function useMarketWideColumns({
   characterNames,
   salesShare,
   dailySales,
+  demand,
   skillGateByProductTypeID,
   commonGate,
   isVisible,
@@ -57,6 +61,7 @@ export function useMarketWideColumns({
   characterNames: Map<number, string>;
   salesShare: string;
   dailySales: ReturnType<typeof useDailySales>;
+  demand: HaulingDemand | null;
   skillGateByProductTypeID: Map<number, SkillGateVerdict>;
   commonGate: string | null;
   isVisible: (id: MarketWideColumnId) => boolean;
@@ -173,7 +178,10 @@ export function useMarketWideColumns({
             t('common.unknown')
           )
         ) : (
-          <IskAmount value={row.iskPerDay} decimals={0} />
+          <IskPerDayCell
+            value={row.iskPerDay}
+            unsteady={unsteadyDemand(demand, row.productTypeID)}
+          />
         ),
     },
     {
