@@ -1,4 +1,4 @@
-import { getUniverseStargate } from '@/esi/endpoints';
+import { getUniverseStargate, type UniverseStargate } from '@/esi/endpoints';
 import { isNpcStationId, isStargateId } from '@/esi/locationIds';
 import type { ResolvedLocation } from '@/engine/route/recentKills';
 import {
@@ -15,7 +15,7 @@ export const RECENT_KILLS_TTL_MS = 5 * MINUTE_MS;
 
 const killsCache = new Map<number, { at: number; result: Promise<SystemRecentKillsResult> }>();
 const regionCache = new Map<number, { at: number; result: Promise<RegionRecentKillsResult> }>();
-const stargateCache = new Map<number, Promise<ResolvedLocation | null>>();
+const stargateCache = new Map<number, Promise<UniverseStargate | null>>();
 
 export async function loadSystemRecentKills(
   systemId: number,
@@ -43,26 +43,26 @@ export async function loadRegionRecentKills(
   return result;
 }
 
-function resolveStargate(stargateId: number): Promise<ResolvedLocation | null> {
+export function loadStargate(stargateId: number): Promise<UniverseStargate | null> {
   let pending = stargateCache.get(stargateId);
   if (!pending) {
     pending = getUniverseStargate(stargateId).then(
-      ({ data }): ResolvedLocation | null =>
-        data
-          ? {
-              kind: 'stargate',
-              name: data.name,
-              destinationSystemId: data.destination.system_id,
-            }
-          : null,
+      ({ data }) => data ?? null,
       () => null
     );
-    void pending.then((location) => {
-      if (location === null) stargateCache.delete(stargateId);
+    void pending.then((gate) => {
+      if (gate === null) stargateCache.delete(stargateId);
     });
     stargateCache.set(stargateId, pending);
   }
   return pending;
+}
+
+async function resolveStargate(stargateId: number): Promise<ResolvedLocation | null> {
+  const gate = await loadStargate(stargateId);
+  return gate
+    ? { kind: 'stargate', name: gate.name, destinationSystemId: gate.destination.system_id }
+    : null;
 }
 
 async function resolveStation(stationId: number): Promise<ResolvedLocation | null> {

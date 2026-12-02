@@ -1,0 +1,62 @@
+import { useMemo } from 'react';
+import { COUNT_ANCHORS } from '@/engine/starMap/countScale';
+import { useTripParams, useTripRoute } from '../../useTripRoute';
+import { useGateKills } from '../gateKills/useGateKills';
+import { useMapOverlay, useStarMap } from '../starMapContext';
+import { MAP_BG } from '../starMapRender';
+import type { OverlayFrame } from './types';
+
+const MARK_OFFSET = 9;
+const MARK_SIZE = 7;
+
+function drawGateKillsMark(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  const gx = x + MARK_OFFSET;
+  const gy = y - MARK_OFFSET;
+  ctx.fillStyle = COUNT_ANCHORS.yellow;
+  ctx.strokeStyle = MAP_BG;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(gx, gy - MARK_SIZE);
+  ctx.lineTo(gx + MARK_SIZE, gy + 5);
+  ctx.lineTo(gx - MARK_SIZE, gy + 5);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fill();
+  ctx.fillStyle = MAP_BG;
+  ctx.font = 'bold 9px Inter, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('!', gx, gy + 4);
+}
+
+export default function GateKillsOverlay() {
+  const { model, selectedId } = useStarMap();
+  const { state } = useTripRoute(useTripParams());
+  const rows = state.kind === 'route' ? (state.trip?.rows ?? null) : null;
+  const systemIds = useMemo(
+    () => [...(rows ?? []).map((r) => r.systemId), ...(selectedId === null ? [] : [selectedId])],
+    [rows, selectedId]
+  );
+  const bySystem = useGateKills(systemIds, model);
+
+  const frame = useMemo<OverlayFrame | null>(() => {
+    const marked = [...(bySystem ?? [])].flatMap(([id, gates]) =>
+      gates && gates.length > 0 && model.byId.has(id) ? [id] : []
+    );
+    if (marked.length === 0) return null;
+    return {
+      id: 'gateKills',
+      order: 60,
+      labelIds: marked,
+      draw: ({ ctx, toScreen }) => {
+        for (const id of marked) {
+          const p = toScreen(id);
+          if (p) drawGateKillsMark(ctx, p.x, p.y);
+        }
+      },
+    };
+  }, [bySystem, model]);
+
+  useMapOverlay(frame);
+  return null;
+}

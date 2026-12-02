@@ -189,6 +189,16 @@ describe('parseSystemKills', () => {
     ).toEqual([]);
   });
 
+  it("reads the victim's in-system position when every axis is a number", () => {
+    const at = { x: -1.1e12, y: 1.7e11, z: -6.5e11 };
+    const placed = { ...SYSTEM_KILL, victim: { ...SYSTEM_KILL.victim, position: at } };
+    const partial = { ...placed, victim: { ...placed.victim, position: { x: 1, y: 2 } } };
+    expect(parseSystemKills([placed, partial]).map((kill) => kill.position)).toEqual([
+      at,
+      undefined,
+    ]);
+  });
+
   it('reads anything but an array as no kills', () => {
     expect(parseSystemKills({ error: 'nope' })).toEqual([]);
   });
