@@ -111,9 +111,7 @@ export function StarMap({
     () => [...overlayMap.values()].sort((a, b) => a.order - b.order),
     [overlayMap]
   );
-  const fitIds = model.regionView
-    ? null
-    : (overlays.find((o) => o.fitIds && o.fitIds.length > 1)?.fitIds ?? null);
+  const fitIds = overlays.find((o) => o.fitIds && o.fitIds.length > 1)?.fitIds ?? null;
   const bounds = useMemo(() => starMapZoomBounds(model.size, size), [model.size, size]);
   const coverInsets = useCallback(
     (): Insets => ({
@@ -135,7 +133,9 @@ export function StarMap({
         : null,
     [model, size, coverInsets, bounds]
   );
-  const homeIntent: CameraIntent = { kind: 'home', fitIds, homeId };
+  const homeIntent: CameraIntent = model.regionView
+    ? { kind: 'home', fitIds: null, homeId: null }
+    : { kind: 'home', fitIds, homeId };
 
   useObservedMeasure(
     () => (rootRef.current ? [rootRef.current] : null),

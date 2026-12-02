@@ -1,7 +1,5 @@
 import { clamp } from '@/engine/math';
 import type { Camera } from '@/engine/starMap/camera';
-import type { StarMapModel } from '@/engine/starMap/model';
-import { REGION_GAP } from '@/engine/starMap/regionLayout';
 
 export const MAP_BG = '#0a0e14';
 export const TEXT = '#dee7ee';
@@ -13,11 +11,10 @@ const MARK_BASE_SCALE = 1.6;
 
 interface Scene {
   camera: Camera;
-  model: StarMapModel;
 }
 
-export function dotScale({ camera, model }: Scene): number {
-  return clamp(model.regionView ? (REGION_GAP * camera.z) / 20 : camera.z * 4, 0.7, 3.2);
+export function dotScale({ camera }: Scene): number {
+  return clamp(camera.z * 4, 0.7, 3.2);
 }
 
 export const dotRadius = (r: number, scale: number): number => Math.max(1.5, r * scale);

@@ -164,10 +164,10 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
             data={data}
             selectedId={selected?.id ?? null}
             onSelect={select}
-            homeId={regionId === null ? current.systemId : null}
+            homeId={current.systemId}
             cover={selected === null ? null : isDesktop ? 'right' : 'bottom'}
             trip={trip}
-            onOpenRegion={regionId === null ? openRegion : undefined}
+            onOpenRegion={openRegion}
             footer={!isPhone && <MapLegend layer={layer} data={data} />}
           >
             {isPhone && (
