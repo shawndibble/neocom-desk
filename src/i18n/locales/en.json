@@ -18049,9 +18049,7 @@
       "notInWarzone": "Not in a warzone",
       "incursionRole": {
         "staging": "Staging",
-        "vanguard": "Vanguard",
-        "assault": "Assault",
-        "headquarters": "Headquarters"
+        "infested": "Infested"
       },
       "faction": {
         "caldari": "Caldari",
