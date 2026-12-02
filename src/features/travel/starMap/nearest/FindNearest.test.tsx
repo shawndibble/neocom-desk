@@ -157,7 +157,8 @@ describe('FindNearest', () => {
     expect(loadAgentAccessMarks).toHaveBeenCalledWith(7, [3002, 3001]);
   });
 
-  it('offers level 5 only for Security', async () => {
+  it('offers level 5 only for Security, and marks nothing with no active Character', async () => {
+    loadAgentAccessMarks.mockClear();
     localJumpDistances.mockResolvedValue({ kind: 'known', jumps: new Map([[JITA, 0]]) });
     render(<FindNearest model={model} selectedId={null} currentId={JITA} onPick={vi.fn()} />);
     await userEvent.click(screen.getByRole('button', { name: 'Find nearest' }));
@@ -170,6 +171,11 @@ describe('FindNearest', () => {
     expect(screen.getByRole('combobox', { name: 'Level' })).toHaveTextContent('Level 4');
     await userEvent.click(screen.getByRole('combobox', { name: 'Level' }));
     expect(screen.queryByRole('option', { name: 'Level 5' })).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    const list = await screen.findByRole('list', { name: 'Nearest' });
+    expect(within(list).getByRole('button')).toHaveTextContent('Miner Moe');
+    expect(within(list).queryByText(/Open|Needs/)).not.toBeInTheDocument();
+    expect(loadAgentAccessMarks).not.toHaveBeenCalled();
   });
 
   it('asks for a system when there is no Current System and nothing is selected', async () => {

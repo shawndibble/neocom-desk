@@ -78,11 +78,17 @@ export async function loadAgentAccessMarks(
     loadStandingSkills(characterId).catch(() => null),
   ]);
   if (!result?.available || !skills) return marks;
+  const [agents, corporationFactions] = await Promise.all([
+    loadAgents(),
+    loadCorporationFactions(),
+  ]);
   for (const agentId of agentIds) {
-    const found = await chainForAgent(result.entries, agentId, skills.social);
-    const level = found && asAgentLevel(found.agent.level);
+    const agent = agents.agentById(agentId);
+    const level = agent && asAgentLevel(agent.level);
     if (!level) continue;
-    const { open, needs } = agentAccess(found.chain, level);
+    const target = { kind: 'agent', id: agent.id, corporationId: agent.corporationId } as const;
+    const chain = buildChain(target, result.entries, corporationFactions, skills.social);
+    const { open, needs } = agentAccess(chain, level);
     marks.set(agentId, { open, needs });
   }
   return marks;

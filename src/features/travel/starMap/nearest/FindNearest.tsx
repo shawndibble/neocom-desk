@@ -175,11 +175,12 @@ function NearestResults({ model, query, originId, fromSelected, onPick }: Neares
   const { t } = useTranslation();
   const basis = useJumpBasis();
   const { rules, network } = basis;
-  const { kind, service, division, level, characterId } = query;
-  const pick =
-    kind === 'station' ? service : kind === 'agent' ? `${division}|${level}|${characterId}` : '';
+  const { kind, service, division, level } = query;
+  const characterId = kind === 'agent' ? query.characterId : null;
   const key =
-    originId !== null && basis.hydrated ? `${kind}|${pick}|${originId}|${basis.key}` : null;
+    originId !== null && basis.hydrated
+      ? `${kind}|${service}|${division}|${level}|${characterId}|${originId}|${basis.key}`
+      : null;
   const loader = useCallback(
     () =>
       loadNearest(
