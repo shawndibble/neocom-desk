@@ -17760,7 +17760,7 @@
     "courierEmptyHint": "The public contract list updates by itself. Check back soon.",
     "destinationSpaceLabel": "Destination space",
     "hideUncompletableLabel": "Hide risky routes",
-    "hideUncompletableTooltip": "Hides hauls that could leave your cargo stuck after you've paid the collateral: a delivery to a player-owned structure (you may not be allowed to dock), or a pickup or drop-off that no stargate route reaches.\nNullsec hauls stay listed: that is ordinary paid work, not a dead end.",
+    "hideUncompletableTooltip": "Hides hauls that could leave your cargo stuck after you've paid the collateral: a pickup from a player-owned structure (you may not be allowed to dock), or a pickup or drop-off that no stargate route reaches.\nNullsec hauls stay listed: that is ordinary paid work, not a dead end.",
     "riskHeading": "Before you accept",
     "riskNoteHeading": "Worth knowing",
     "goingRateMultiple": "{{multiple}}x going rate",
@@ -17798,7 +17798,7 @@
     "freighterVolumeNote": "Over {{volume}} m³, which only a freighter carries — slow, uncloakable, and the easiest ship in the game to gank.",
     "risk": {
       "structureShort": "Structure",
-      "structureDetail": "The owner controls who can dock, and we can't check. If you can't dock, you can't deliver, and the issuer keeps your collateral.",
+      "structureDetail": "The owner controls who can dock, and we can't check. If you can't dock, you can't collect the cargo, and the issuer keeps your collateral.",
       "noGateRouteShort": "No gate route",
       "noGateRouteDetail": "No stargate reaches this end, so it cannot be flown gate to gate. Wormhole space never has gates.",
       "overRateShort": "Over rate",

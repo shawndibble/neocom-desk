@@ -39,7 +39,9 @@ _Recorded 2026-09-12 · issue #944._
   region from anywhere, so a J-space delivery is named as a structure but not as
   gateless. Both are true; the second is simply not always knowable, and
   guessing it is not on offer. It is still hidden by the completion control,
-  which acts on the structure flag.
+  which acts on the structure flag. _(Superseded by 20261202-152133: the
+  structure flag moved to the pickup end, so such a delivery is no longer
+  hidden.)_
 
 - **A missing graph and a gateless system must not read alike.**
   `hasStargates` is `false` for "no stargate touches this system" and `null` for
@@ -62,7 +64,7 @@ _Recorded 2026-09-12 · issue #944._
   there is room to say why it is only a note.
 
 - **The hide control does not hide nullsec.** It removes player-structure
-  deliveries and endpoints no gate route reaches. Plenty of nullsec hauling is
+  deliveries _(pickups since 20261202-152133)_ and endpoints no gate route reaches. Plenty of nullsec hauling is
   ordinary, well-paid work, and putting it behind a safety control would quietly
   remove a real market rather than protect anyone.
 
@@ -84,7 +86,8 @@ _Recorded 2026-09-12 · issue #944._
   `EndpointRiskMarkers` reading the same border, tone and copy table — one risk
   treatment on the row, not a second badge vocabulary.
 
-- **Only the delivery end carries the structure flag,** which is what the ticket
+- _(Superseded by 20261202-152133: the pickup end carries it now.)_
+  **Only the delivery end carries the structure flag,** which is what the ticket
   asks for. An inaccessible _pickup_ is arguably the same trap — a public
   courier contract is accepted remotely and the collateral taken then, so a
   hauler who cannot dock to collect the cargo loses it just the same. Left out

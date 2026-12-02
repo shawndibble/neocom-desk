@@ -108,7 +108,7 @@ describe('courierContractsCsvColumns', () => {
     expect(over.value(haul({ contractId: 2 }))).toBeNull();
   });
 
-  it('names the warnings each end wears, a structure only at the drop off', () => {
+  it('names the warnings each end wears, a structure only at the pickup', () => {
     const columns = courierContractsCsvColumns(t, lookups);
     const origin = columns.find((c) => c.header === 'contractSearch.originRiskColumn')!;
     const destination = columns.find((c) => c.header === 'contractSearch.destinationRiskColumn')!;
@@ -116,7 +116,7 @@ describe('courierContractsCsvColumns', () => {
       origin: endpoint({ resolution: 'structure' }),
       destination: endpoint({ resolution: 'structure' }),
     });
-    expect(origin.value(row)).toBeNull();
-    expect(destination.value(row)).toBe('contractSearch.risk.structureShort');
+    expect(origin.value(row)).toBe('contractSearch.risk.structureShort');
+    expect(destination.value(row)).toBeNull();
   });
 });

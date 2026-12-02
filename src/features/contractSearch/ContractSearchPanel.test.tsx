@@ -1431,15 +1431,15 @@ describe('ContractSearchPanel — Courier completion risk', () => {
     return within(rest[0]).getAllByRole('row');
   }
 
-  it('flags a delivery to a player structure, beside the delivery end', async () => {
-    await showCourierWith([TO_STRUCTURE]);
+  it('flags a pickup from a player structure, beside the pickup end', async () => {
+    await showCourierWith([FROM_STRUCTURE]);
 
     const route = within((await courierRows())[0]).getAllByRole('cell')[0];
     expect(within(route).getByText('Structure')).toBeInTheDocument();
   });
 
-  it('does not flag a pickup from a player structure', async () => {
-    await showCourierWith([FROM_STRUCTURE]);
+  it('does not flag a delivery to a player structure', async () => {
+    await showCourierWith([TO_STRUCTURE]);
 
     const route = within((await courierRows())[0]).getAllByRole('cell')[0];
     expect(within(route).queryByText('Structure')).not.toBeInTheDocument();
@@ -1449,7 +1449,7 @@ describe('ContractSearchPanel — Courier completion risk', () => {
     const { loadNpcStations } = await import('@/sde/loadMarketSde');
     vi.mocked(loadNpcStations).mockRejectedValue(new Error('offline'));
     clearNpcStationIndex();
-    await showCourierWith([JITA_TO_AMARR, TO_STRUCTURE]);
+    await showCourierWith([JITA_TO_AMARR, FROM_STRUCTURE]);
 
     expect(screen.queryByText('Structure')).not.toBeInTheDocument();
     vi.mocked(loadNpcStations).mockImplementation(async () => STATIONS);
@@ -1471,8 +1471,13 @@ describe('ContractSearchPanel — Courier completion risk', () => {
     expect(within(route).queryByText('Structure')).not.toBeInTheDocument();
   });
 
-  it('hides what cannot be delivered on request, and keeps nullsec work', async () => {
-    const user = await showCourierWith([JITA_TO_AMARR, TO_STRUCTURE, OUT_OF_WORMHOLE, TO_NULLSEC]);
+  it('hides what cannot be picked up or delivered on request, and keeps nullsec work', async () => {
+    const user = await showCourierWith([
+      JITA_TO_AMARR,
+      FROM_STRUCTURE,
+      OUT_OF_WORMHOLE,
+      TO_NULLSEC,
+    ]);
     expect(await courierRows()).toHaveLength(4);
 
     await user.click(screen.getByRole('button', { name: 'Filters' }));
@@ -1487,7 +1492,7 @@ describe('ContractSearchPanel — Courier completion risk', () => {
   });
 
   it('spells each flag out in the detail, where the decision is made', async () => {
-    const user = await showCourierWith([TO_STRUCTURE]);
+    const user = await showCourierWith([FROM_STRUCTURE]);
     await user.click((await courierRows())[0]);
 
     const dialog = await screen.findByRole('dialog');
