@@ -1,7 +1,6 @@
 # Star Map (Travel › Map)
 
 Scope: `docs/context/decisions/20261201-150551-star-map-is-a-travel-tab-over-the.md`.
-Mockup: `src/mockups/StarMap*` (deleted by the final PR; never import from it).
 
 ## What is where
 
