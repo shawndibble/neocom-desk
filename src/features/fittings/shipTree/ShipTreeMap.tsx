@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, IconButton, Tooltip } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { useFontScale } from '@/lib/fontScale';
+import { wheelZoomFactor, zoomAround, type Camera, type Size } from '@/engine/mapCamera';
 import type { ShipTreeEdge, ShipTreeHullStatus, ShipTreeLayout } from '@/engine/shipTree/types';
 import type { ShipTreeFaction, ShipTreeShip } from '@/sde/types';
 import { ClassNode } from './ClassNode';
@@ -20,10 +21,7 @@ import {
   fitCamera,
   focusCamera,
   initialCamera,
-  wheelZoomFactor,
-  zoomAround,
-  type Camera,
-  type Size,
+  shipTreeZoomBounds,
 } from './mapCamera';
 import { factionEmblemUrl } from './shipTreeAssets';
 import { factionNameOf, flyableCount } from './shipTreeModel';
@@ -109,7 +107,9 @@ export function ShipTreeMap({
 
   const moveTo = (next: Camera) => setMoved({ factionID, scale, cam: next });
   const zoomBy = (factor: number) =>
-    moveTo(zoomAround(cam, factor, viewport.width / 2, viewport.height / 2, scale));
+    moveTo(
+      zoomAround(cam, factor, viewport.width / 2, viewport.height / 2, shipTreeZoomBounds(scale))
+    );
 
   useGesture(
     {
@@ -133,7 +133,7 @@ export function ShipTreeMap({
             wheelZoomFactor(dy),
             wheelEvent.clientX - rect.left,
             wheelEvent.clientY - rect.top,
-            scale
+            shipTreeZoomBounds(scale)
           )
         );
       },
@@ -142,14 +142,15 @@ export function ShipTreeMap({
         event.preventDefault();
         const rect = viewportRef.current!.getBoundingClientRect();
         const factor = z / cam.z;
-        if (factor !== 1) moveTo(zoomAround(cam, factor, ox - rect.left, oy - rect.top, scale));
+        if (factor !== 1)
+          moveTo(zoomAround(cam, factor, ox - rect.left, oy - rect.top, shipTreeZoomBounds(scale)));
       },
     },
     {
       target: viewportRef,
       eventOptions: { passive: false },
       pinch: {
-        scaleBounds: { min: MIN_ZOOM * scale, max: MAX_ZOOM * scale },
+        scaleBounds: shipTreeZoomBounds(scale),
         from: () => [cam.z, 0],
       },
     }

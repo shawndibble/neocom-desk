@@ -770,6 +770,10 @@ export const ESI_REGISTRY = {
     scope: 'esi-corporations.read_projects.v1',
     group: 'corpProjects',
   },
+  getFactionWarfareSystems: {
+    route: '/fw/systems',
+    scope: PUBLIC,
+  },
   getSovereigntySystems: {
     route: '/sovereignty/systems',
     scope: PUBLIC,

@@ -88,8 +88,9 @@ function recipesMatching(pattern: RegExp, seed: string[]): Recipes {
 const focusRecipes = recipesMatching(/focus-visible|focus:outline|focusRing/, [
   'focusRingClassName',
   'focusRingInsetClassName',
+  'selectTriggerClassName',
 ]);
-const touchRecipes = recipesMatching(/\b(min-h|size|h)-9\b/, [
+const touchRecipes = recipesMatching(/\b(min-h|size|h)-(9|1[0-2])\b/, [
   'touchCheckboxLabelClassName',
   'tappableRowClassName',
 ]);

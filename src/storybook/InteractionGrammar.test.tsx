@@ -18,6 +18,7 @@ describe('InteractionGrammar', () => {
       'Carets and openers',
       'Menus and rows',
       'States',
+      'Star Map',
     ]) {
       expect(screen.getByRole('heading', { name: group })).toBeInTheDocument();
     }
