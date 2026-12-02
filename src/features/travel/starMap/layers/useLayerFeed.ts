@@ -10,17 +10,17 @@ export interface Feed<V> {
 const NONE = new Map<number, never>();
 
 export function useLayerFeed<V>(load: () => Promise<Feed<V>>): LayerData<V> {
-  const loaded = useAsyncLoad(load);
+  const { status, data, retry } = useAsyncLoad(load);
   return useMemo<LayerData<V>>(
     () =>
-      loaded.status === 'ready'
-        ? { values: loaded.data.values, fetchedAt: loaded.data.fetchedAt, status: 'ready' }
+      data !== undefined
+        ? { values: data.values, fetchedAt: data.fetchedAt, status: 'ready' }
         : {
             values: NONE,
             fetchedAt: null,
-            status: loaded.status === 'failed' ? 'failed' : 'loading',
-            retry: loaded.retry,
+            status: status === 'failed' ? 'failed' : 'loading',
+            retry,
           },
-    [loaded]
+    [status, data, retry]
   );
 }

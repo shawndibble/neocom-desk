@@ -210,6 +210,7 @@ export function StarMap({
   useEffect(
     () => () => {
       cancelAnimationFrame(frame.current);
+      frame.current = 0;
       cancelAnimationFrame(flight.current);
       clearTimeout(settle.current);
     },
