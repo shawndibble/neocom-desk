@@ -1,15 +1,17 @@
 import type { TFunction } from 'i18next';
 import type { DataTableColumn } from '@/components/ui';
 import { iskPerM3, type AppraisalRow } from '@/engine/market/appraisal';
-import { HAULING_THRESHOLDS } from '@/engine/market/haulingMarket';
 import { formatSellsPerDay } from '@/features/loyalty/offerRowDisplay';
 import { formatIskAuto } from '@/lib/isk';
 import { formatCubicMetres } from '@/lib/volume';
-import type { HaulingDemand } from './haulingDemand';
+import { soldPerDay, type HaulingDemand } from './haulingDemand';
 
-export function soldPerDay(demand: HaulingDemand | null, typeId: number): number | null {
-  if (demand === null) return null;
-  return (demand.types.get(typeId)?.volume ?? 0) / HAULING_THRESHOLDS.historyDays;
+const LEAST_SHOWN_RATE = 0.05;
+
+function soldPerDayText(rate: number | null): string {
+  if (rate === null) return '—';
+  if (rate === 0) return '0';
+  return rate < LEAST_SHOWN_RATE ? '<0.1' : formatSellsPerDay(rate);
 }
 
 export function appraisalSoldPerDayColumn(
@@ -23,11 +25,7 @@ export function appraisalSoldPerDayColumn(
     headerTooltip: t('market.appraisal.columnSoldPerDayHelp', { region: regionName }),
     align: 'right',
     className: 'whitespace-nowrap tabular-nums text-text-dim',
-    render: (row) => {
-      const rate = soldPerDay(demand, row.typeId);
-      if (rate === null) return '—';
-      return rate === 0 ? '0' : formatSellsPerDay(rate);
-    },
+    render: (row) => soldPerDayText(soldPerDay(demand, row.typeId)),
     sortValue: (row) => soldPerDay(demand, row.typeId) ?? undefined,
   };
 }

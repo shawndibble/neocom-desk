@@ -129,6 +129,7 @@ describe('appraisalCsvColumns', () => {
     const demand = {
       asOf: '2026-12-01',
       lastSyncedAt: 1,
+      days: 30,
       types: new Map([
         [34, { volume: 60, daysWithTrades: 2, orderSum: 2, recentSalePrice: 5, latestDay: null }],
       ]),

@@ -310,18 +310,18 @@ Entry points into Appraisal besides typing: Fitting Export menu and page-level p
 Result panel
 
 - Header meta chip: hub name + "at N%".
-- Actions: ColumnPickerMenu (optional columns, ISK/m³ off by default, device-local `appraisalVisibleColumns`), Share, Copy sell list, TableActionsMenu (CSV).
+- Actions: ColumnPickerMenu (optional columns, ISK/m³ and Sold/day off by default, device-local `appraisalVisibleColumns`), Share, Copy sell list, TableActionsMenu (CSV).
 - Summary: three cells, Buy (`totals.buy`), Split (midpoint, accent) and Sell (`totals.sell`), via `FullIskTotal`. Each carries the figure it nets to under a rule: Buy → "Sell now, after tax" (`net.instantNet`), Split → Spread, Sell → "List it, after fees" (`net.listNet`; both tooltips give the tax and broker rates). The net figures are priced at the appraisal's Price %, like the totals. Under the cells, one chip line: Total volume (`AppraisalVolumeChip`), Items, Refine total (only if any row has refine), Cheapest buy (only if any row has an LP option).
 - Notes above table (conditional): assumes-base-standings note; refine assumes no implants (ore/ice only); unpriced rows count (warning); refine-unpriced count; "cheapest buy via LP" count.
 - Table (`DataTable`, rowKey typeId, `responsive="table"`, `rowMoreActions`, `rowContextMenu` = `ItemContextMenu`):
   - Always: Quantity, Item (MarketItemLink -> Browser).
-  - Optional (picker): Buy each, Sell each, Buy total, Sell total, Refine total, LP total, Volume (m3, packaged). All sortable (`sortValue`); null sorts last.
+  - Optional (picker): Buy each, Sell each, Buy total, Sell total, Refine total, LP total, Volume (m3, packaged), ISK/m³, Sold/day (hub region's `hauling-demand` R2 object: window volume / folded days, `0` for no trades, dash when the object is unavailable; one fetch per region, loaded with any result so the CSV carries it). All sortable (`sortValue`); null sorts last.
   - Highlighting: Buy total bold green when refine does NOT beat sell-as-is; Refine total bold green when the row's refine verdict is `'refine'`; `*` hint if refine partly unpriced; `!` hint when refine only wins because leftover units sell on top; LP total bold when `lpBeatsMarket`, `*` hint when LP unaffordable; LP cell carries `LpStoreLink` icon to `/market/lp-store/:corp`.
   - Each-price via `formatIskAuto`; totals via `IskAmount`; missing price is a dash, never 0.
 - States: loading spinner (first result only), `failed` (catalogue load) EmptyState, empty (no result), no-matches EmptyState; a re-price shows an inline small spinner in the chip row.
 - Mobile: paste panel folds above the result (its bar says hub and percent, so the Panel header omits them); the table stays a table with Item (count under the name), Buy total and Sell total, each header sorting; the Columns menu swaps others in. Compare Hubs is an icon toggle (pressed while open) and its cards go two across.
 
-CSV (`appraisalCsv.ts`, surface `market-appraisal`): Quantity, Item, Buy each, Sell each, Buy total, Sell total, Volume, ISK/m³ (CSV always includes it). Raw numbers at chosen percent; null exports empty. Refine and LP columns are not exported.
+CSV (`appraisalCsv.ts`, surface `market-appraisal`): Quantity, Item, Buy each, Sell each, Buy total, Sell total, Volume, ISK/m³ (CSV always includes it), then on the live page Refine, Sold/day, LP, Need/Owned, price state and fees. Raw numbers at chosen percent; null exports empty; a CSV saved before the demand object loads is marked `-partial`.
 
 Copy sell list (`appraisalSellListText.ts`): one line per item `name<TAB>price`, price = one tick under hub's cheapest sell (`appraisalUndercut`, `priceClipboardText`); no quantity (Import Prices matches by name); items nobody sells or already at 0.01 are skipped; button disabled if none.
 

@@ -8,8 +8,7 @@ import {
 import { basisFreeFigures, rowFigures } from '@/engine/market/appraisalRowFigures';
 import type { OwnedRow } from '@/engine/market/appraisalOwned';
 import { priceMarkKey } from './priceStateLabel';
-import { soldPerDay } from './appraisalVolume';
-import type { HaulingDemand } from './haulingDemand';
+import { soldPerDay, type HaulingDemand } from './haulingDemand';
 
 interface AppraisalCsvOptions {
   fees?: AppraisalNetFees | null;

@@ -99,7 +99,7 @@ export function useAppraisalColumns({
   }
 
   const rows = useMemo(() => result?.appraisal.rows ?? [], [result]);
-  const { demand } = useHaulingDemand(result ? hub.regionId : null);
+  const { demand, settled: demandSettled } = useHaulingDemand(result ? hub.regionId : null);
   const tableRows: OwnedRow[] = useMemo(() => {
     if (!owned) return rows;
     const withOwned: OwnedRow[] = subtractOwned(rows, owned);
@@ -180,6 +180,7 @@ export function useAppraisalColumns({
     surface: 'market-appraisal',
     rows: tableRows,
     columns: csvColumns,
+    truncated: result !== null && !demandSettled,
   });
   const figures = (row: OwnedRow) => rowFigures(row, refineBasis, feeInputs);
   const asIsWins = (row: OwnedRow, side: RefineBasis) =>

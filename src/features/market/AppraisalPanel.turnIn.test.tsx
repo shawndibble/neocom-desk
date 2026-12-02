@@ -32,6 +32,10 @@ vi.mock('@/features/campaigns/useTurnIns', async (importOriginal) => ({
   useParticipation: () => ({ status: 'idle', data: undefined, retry: () => {} }),
 }));
 vi.mock('@/app/loginFlow', () => ({ beginEveLogin: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('./haulingDemand', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./haulingDemand')>()),
+  useHaulingDemand: () => ({ demand: null, settled: true }),
+}));
 
 const ITEMS: AppraisalItem[] = [
   {
