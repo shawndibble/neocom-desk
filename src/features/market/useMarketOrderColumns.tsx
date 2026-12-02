@@ -8,6 +8,7 @@ import {
   useVisibleMarketOrderColumns,
   ORDER_BOOK_LOCATION_CLASS,
   isColumnWithheld,
+  NARROW_DROPPED_COLUMN,
   type MarketOrderColumnId,
 } from '@/features/market/marketOrderColumns';
 import { formatVolume } from '@/features/market/format';
@@ -34,6 +35,8 @@ import { sellOutlierMultiple } from '@/engine/market/orderBookDepth';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { useTimeZone } from '@/lib/timeFormat';
 import { formatDateOnly } from '@/lib/timestamp';
+import { formatAge } from '@/lib/age';
+import { useNow } from '@/lib/useNow';
 
 function rangeRank(range: string): number | undefined {
   if (range === 'station') return 0;
@@ -54,6 +57,7 @@ export interface UseMarketOrderColumnsArgs {
   locationSqueezed: boolean;
   hideLocation: boolean;
   feeContext: OrderFeeContext | null;
+  dropRepriced: boolean;
 }
 
 export interface MarketOrderColumns {
@@ -77,8 +81,10 @@ export function useMarketOrderColumns({
   locationSqueezed,
   hideLocation,
   feeContext,
+  dropRepriced,
 }: UseMarketOrderColumnsArgs): MarketOrderColumns {
   const timeZone = useTimeZone();
+  const now = useNow();
   const pickedOrderColumns = useVisibleMarketOrderColumns((state) => state.value);
   const visibleOrderColumns = useMemo(
     () => pickedOrderColumns.filter((id) => !isColumnWithheld(id, { hideLocation, feeContext })),
@@ -212,6 +218,17 @@ export function useMarketOrderColumns({
         render: (o) => formatDateOnly(orderExpiry(o), timeZone),
         sortValue: (o) => orderExpiry(o).getTime(),
       },
+      repriced: {
+        id: 'repriced',
+        header: t('market.repricedColumn'),
+        headerTooltip: t('market.repricedTooltip'),
+        width: '10ch',
+        align: 'right',
+        className: 'tabular-nums whitespace-nowrap text-text-dim',
+        sortFirst: 'asc',
+        render: (o) => formatAge(Math.max(0, now - Date.parse(o.issued)), t),
+        sortValue: (o) => now - Date.parse(o.issued),
+      },
       range: {
         id: 'range',
         header: t('market.range'),
@@ -244,13 +261,17 @@ export function useMarketOrderColumns({
       visibleOrderColumns,
       feeContext,
       timeZone,
+      now,
     ]
   );
 
   const withFeeTooltips = useCallback(
     (ids: readonly MarketOrderColumnId[], side: 'sell' | 'buy') =>
       ids
-        .filter((id) => visibleOrderColumns.includes(id))
+        .filter(
+          (id) =>
+            visibleOrderColumns.includes(id) && !(dropRepriced && id === NARROW_DROPPED_COLUMN)
+        )
         .map((id) =>
           id === 'fees' || id === 'finalPrice'
             ? {
@@ -259,7 +280,7 @@ export function useMarketOrderColumns({
               }
             : orderColumnsById[id]
         ),
-    [visibleOrderColumns, orderColumnsById, t]
+    [visibleOrderColumns, orderColumnsById, t, dropRepriced]
   );
   const baseColumns = useMemo<DataTableColumn<RegionOrder>[]>(
     () => withFeeTooltips(SELL_ORDER_COLUMN_IDS, 'sell'),
@@ -273,7 +294,9 @@ export function useMarketOrderColumns({
     () =>
       SELL_ORDER_COLUMN_IDS.filter(
         (id) =>
-          !visibleOrderColumns.includes(id) && !isColumnWithheld(id, { hideLocation, feeContext })
+          id !== NARROW_DROPPED_COLUMN &&
+          !visibleOrderColumns.includes(id) &&
+          !isColumnWithheld(id, { hideLocation, feeContext })
       ),
     [visibleOrderColumns, hideLocation, feeContext]
   );
@@ -281,7 +304,9 @@ export function useMarketOrderColumns({
     () =>
       BUY_ORDER_COLUMN_IDS.filter(
         (id) =>
-          !visibleOrderColumns.includes(id) && !isColumnWithheld(id, { hideLocation, feeContext })
+          id !== NARROW_DROPPED_COLUMN &&
+          !visibleOrderColumns.includes(id) &&
+          !isColumnWithheld(id, { hideLocation, feeContext })
       ),
     [visibleOrderColumns, hideLocation, feeContext]
   );

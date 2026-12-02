@@ -14300,6 +14300,8 @@
     "jumpsColumn": "Jumps",
     "jumpsUnavailableHint": "No stargate route connects this system to your current one.",
     "expiry": "Expires",
+    "repricedColumn": "Re-priced",
+    "repricedTooltip": "Time since this order's price was last set. EVE resets it every time the owner changes the price, so a recent time means someone is actively re-pricing.",
     "range": "Range",
     "minVolume": "Min. Volume",
     "feesColumn": "Tax & fees",

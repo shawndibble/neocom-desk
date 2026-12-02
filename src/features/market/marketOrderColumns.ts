@@ -14,6 +14,7 @@ export const MARKET_ORDER_COLUMN_IDS = [
   'location',
   'security',
   'expiry',
+  'repriced',
   'range',
   'minVolume',
 ] as const;
@@ -29,6 +30,7 @@ export const SELL_ORDER_COLUMN_IDS: readonly MarketOrderColumnId[] = [
   'location',
   'security',
   'expiry',
+  'repriced',
 ];
 export const BUY_ORDER_COLUMN_IDS: readonly MarketOrderColumnId[] = MARKET_ORDER_COLUMN_IDS;
 
@@ -43,8 +45,12 @@ export function isColumnWithheld(
   );
 }
 
+export const NARROW_DROPPED_COLUMN: MarketOrderColumnId = 'repriced';
+
 export const DEFAULT_VISIBLE_MARKET_ORDER_COLUMNS: readonly MarketOrderColumnId[] =
-  MARKET_ORDER_COLUMN_IDS.filter((id) => id !== 'minVolume' && !FEE_COLUMN_IDS.includes(id));
+  MARKET_ORDER_COLUMN_IDS.filter(
+    (id) => id !== 'minVolume' && id !== NARROW_DROPPED_COLUMN && !FEE_COLUMN_IDS.includes(id)
+  );
 
 export const VISIBLE_MARKET_ORDER_COLUMNS_KEY = 'marketOrderVisibleColumns';
 
@@ -85,6 +91,7 @@ const ORDER_BOOK_COLUMN_REM: Record<Exclude<MarketOrderColumnId, 'location'>, nu
   jumps: 5.125,
   security: 4,
   expiry: 5.625,
+  repriced: 6,
   range: 5.25,
   minVolume: 6.25,
 };

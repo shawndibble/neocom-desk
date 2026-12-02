@@ -19,7 +19,8 @@ const t = ((key: string) => key) as unknown as TFunction;
 function columnsFor(
   hideLocation: boolean,
   myOrderIds: ReadonlySet<number> = new Set(),
-  feeContext: OrderFeeContext | null = CTX
+  feeContext: OrderFeeContext | null = CTX,
+  dropRepriced = false
 ) {
   return renderHook(() =>
     useMarketOrderColumns({
@@ -38,6 +39,7 @@ function columnsFor(
       locationSqueezed: false,
       hideLocation,
       feeContext,
+      dropRepriced,
     })
   ).result.current;
 }
@@ -148,5 +150,47 @@ describe('useMarketOrderColumns expiry column', () => {
       screen.getByText(formatDateOnly(expires, format === 'eve' ? 'UTC' : undefined))
     ).toBeInTheDocument();
     expect(formatDateOnly(expires, 'UTC')).not.toBe(formatDateOnly(expires));
+  });
+});
+
+describe('useMarketOrderColumns Re-priced column', () => {
+  afterEach(async () => {
+    await useVisibleMarketOrderColumns.getState().setValue([]);
+  });
+
+  it('never repeats the issued time in the row detail while it is off', () => {
+    const columns = columnsFor(false);
+    expect(columns.baseColumns.map((c) => c.id)).not.toContain('repriced');
+    expect(columns.sellHiddenColumns).not.toContain('repriced');
+    expect(columns.buyHiddenColumns).not.toContain('repriced');
+  });
+
+  it('shows on both tables once ticked, with the reset explained on its header', async () => {
+    await useVisibleMarketOrderColumns.getState().setValue(['price', 'repriced']);
+    const columns = columnsFor(false);
+    for (const table of [columns.baseColumns, columns.buyColumns]) {
+      expect(table.find((c) => c.id === 'repriced')?.headerTooltip).toBe('market.repricedTooltip');
+    }
+  });
+
+  it('is dropped from the tables, not the picker, when the book is too narrow', async () => {
+    await useVisibleMarketOrderColumns.getState().setValue(['price', 'repriced']);
+    const columns = columnsFor(false, new Set(), CTX, true);
+    expect(columns.baseColumns.map((c) => c.id)).not.toContain('repriced');
+    expect(columns.buyColumns.map((c) => c.id)).not.toContain('repriced');
+    expect(columns.visibleOrderColumns).toContain('repriced');
+    expect(columns.sellHiddenColumns).not.toContain('repriced');
+  });
+
+  it('reads the time since the price was set and sorts newest first', () => {
+    const { orderColumnsById } = columnsFor(false);
+    const ago = (ms: number) =>
+      ({ order_id: 1, issued: new Date(Date.now() - ms).toISOString() }) as RegionOrder;
+    render(<div>{orderColumnsById.repriced.render(ago(3 * 3_600_000 + 60_000))}</div>);
+    expect(screen.getByText('common.age.hours')).toBeInTheDocument();
+    const fresh = orderColumnsById.repriced.sortValue?.(ago(60_000)) as number;
+    const stale = orderColumnsById.repriced.sortValue?.(ago(86_400_000)) as number;
+    expect(fresh).toBeLessThan(stale);
+    expect(orderColumnsById.repriced.sortFirst).toBe('asc');
   });
 });

@@ -63,6 +63,19 @@ describe('orderBookWidthsRem', () => {
     );
   });
 
+  it('budgets Re-priced once a pilot ticks it', () => {
+    expect(orderBookWidthsRem(['price', 'repriced'], SHORT).roomy).toBeCloseTo(
+      orderBookWidthsRem(['price'], SHORT).roomy + 6
+    );
+  });
+
+  it('leaves Re-priced off by default, after Expiry on both tables', () => {
+    expect(DEFAULT_VISIBLE_MARKET_ORDER_COLUMNS).not.toContain('repriced');
+    for (const ids of [SELL_ORDER_COLUMN_IDS, BUY_ORDER_COLUMN_IDS]) {
+      expect(ids.indexOf('repriced')).toBe(ids.indexOf('expiry') + 1);
+    }
+  });
+
   it('leaves Min. Volume off by default', () => {
     expect(DEFAULT_VISIBLE_MARKET_ORDER_COLUMNS).not.toContain('minVolume');
   });
