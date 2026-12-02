@@ -23,6 +23,10 @@ describe('centreOn', () => {
     expect(centreOn({ x: 10, y: 10 }, view, 2)).toEqual({ z: 2, x: 480, y: 230 });
     expect(centreOn({ x: 10, y: 10 }, view, 2, 250)).toEqual({ z: 2, x: 480, y: 105 });
   });
+
+  it('centres in the part a side panel leaves uncovered', () => {
+    expect(centreOn({ x: 10, y: 10 }, view, 2, 0, 400)).toEqual({ z: 2, x: 280, y: 230 });
+  });
 });
 
 describe('starMapZoomBounds', () => {

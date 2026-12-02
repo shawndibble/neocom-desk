@@ -24,6 +24,8 @@ export interface OverlayFrame {
   drawUnder?: (view: MapView) => void;
   draw?: (view: MapView) => void;
   labelIds?: readonly number[];
+  labelGap?: number;
+  labelNotes?: ReadonlyMap<number, string>;
   focusIds?: ReadonlySet<number>;
   fitIds?: readonly number[];
   legend?: readonly LegendEntry[];

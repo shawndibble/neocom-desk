@@ -1,10 +1,13 @@
 import { MAP_BG } from '../starMapRender';
 
 export const ROUTE_COLOR = '#57c7f4';
+export const HOLE_COLOR = '#d8beff';
+export const DANGER_COLOR = '#ff7369';
 const CASING_WIDTH = 10;
 const LINE_WIDTH = 5;
 const CHEVRON_SPACING = 64;
 const STOP_RADIUS = 9;
+export const STOP_LABEL_GAP = STOP_RADIUS - 3;
 
 type Point = readonly [number, number];
 

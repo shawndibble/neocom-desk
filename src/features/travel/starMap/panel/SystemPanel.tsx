@@ -4,10 +4,10 @@ import * as Icon from '@/components/ui/icons';
 import { securityStatusColor, shownSecurity } from '@/engine/securityStatus';
 import type { MapSystem, StarMapModel } from '@/engine/starMap/model';
 import { PANEL_SECTIONS } from './registry';
+import type { PanelSectionProps } from './types';
 
-interface PanelProps {
+interface PanelProps extends Omit<PanelSectionProps, 'system'> {
   system: MapSystem | null;
-  model: StarMapModel;
   onClose: () => void;
 }
 
@@ -25,17 +25,18 @@ function SystemSubtitle({ system, model }: { system: MapSystem; model: StarMapMo
   );
 }
 
-function SystemPanelBody({ system, model }: { system: MapSystem; model: StarMapModel }) {
+function SystemPanelBody(props: PanelSectionProps) {
   return (
     <div className="space-y-4">
       {PANEL_SECTIONS.map((Section, i) => (
-        <Section key={i} system={system} model={model} />
+        <Section key={i} {...props} />
       ))}
     </div>
   );
 }
 
-export function SystemSlideOver({ system, model, onClose }: PanelProps) {
+export function SystemSlideOver({ system, onClose, ...rest }: PanelProps) {
+  const { model } = rest;
   return (
     <SlideOver
       open={system !== null}
@@ -45,13 +46,14 @@ export function SystemSlideOver({ system, model, onClose }: PanelProps) {
       closeOnBack={false}
       contentKey={system?.id}
     >
-      {system && <SystemPanelBody system={system} model={model} />}
+      {system && <SystemPanelBody system={system} {...rest} />}
     </SlideOver>
   );
 }
 
-export function SystemDrawer({ system, model, onClose }: PanelProps) {
+export function SystemDrawer({ system, onClose, ...rest }: PanelProps) {
   const { t } = useTranslation();
+  const { model } = rest;
   if (!system) return null;
   return (
     <section
@@ -67,7 +69,7 @@ export function SystemDrawer({ system, model, onClose }: PanelProps) {
         </div>
         <IconButton size="md" icon={<Icon.Close />} label={t('common.close')} onClick={onClose} />
       </div>
-      <SystemPanelBody system={system} model={model} />
+      <SystemPanelBody system={system} {...rest} />
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -17,12 +17,12 @@ import {
   TabPanel,
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
-import { useCurrentSystem } from '@/features/route/currentSystem';
 import { useIsDesktop } from '@/lib/useIsDesktop';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { enumParam, optionalIdParam } from '@/lib/urlState';
 import { useUrlParams } from '@/lib/useUrlState';
 import type { TravelTabProps } from '../travelTab';
+import { useTripParams, useTripRoute } from '../useTripRoute';
 import { LayerFeed, type FedLayer } from './layers/LayerFeed';
 import { PLAIN_LAYER } from './layers/plain';
 import { DEFAULT_LAYER_ID, LAYER_IDS, MAP_LAYERS, layerById } from './layers/registry';
@@ -31,6 +31,7 @@ import { MapLegend } from './MapLegend';
 import { FindNearest } from './nearest/FindNearest';
 import { SystemDrawer, SystemSlideOver } from './panel/SystemPanel';
 import { StarMap } from './StarMap';
+import type { MapTrip } from './starMapContext';
 import { useStarMapModel } from './useStarMapModel';
 
 const MAP_PARAMS = {
@@ -46,7 +47,21 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
   const model = useStarMapModel();
   const isDesktop = useIsDesktop();
   const isPhone = useIsPhone();
-  const current = useCurrentSystem();
+  const { current, ...tripParams } = useTripParams();
+  const { state: tripState } = useTripRoute(tripParams);
+  const { params: tripLink, setParams: setTrip, fromId, stopRefs, stopsKey, stops } = tripParams;
+  const trip = useMemo<MapTrip>(
+    () => ({
+      params: tripLink,
+      setParams: setTrip,
+      fromId,
+      stopRefs,
+      stopsKey,
+      stops,
+      state: tripState,
+    }),
+    [tripLink, setTrip, fromId, stopRefs, stopsKey, stops, tripState]
+  );
   const layer = layerById(params.colorBy);
   const [fed, setFed] = useState<FedLayer | null>(null);
   const data = fed?.id === layer.id ? fed.data : LOADING;
@@ -105,6 +120,8 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
             focusId={selected?.id ?? null}
             homeId={current.systemId}
             drawerOpen={!isDesktop && selected !== null}
+            sidePanelOpen={isDesktop && selected !== null}
+            trip={trip}
             footer={!isPhone && <MapLegend layer={layer} data={data} />}
           >
             {isPhone && (
@@ -126,11 +143,29 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
                 </Popover>
               </div>
             )}
-            {!isDesktop && <SystemDrawer system={selected} model={map} onClose={close} />}
+            {!isDesktop && (
+              <SystemDrawer
+                system={selected}
+                model={map}
+                layer={layer}
+                data={data}
+                trip={trip}
+                onClose={close}
+              />
+            )}
           </StarMap>
         )}
       </TabPanel>
-      {isDesktop && map && <SystemSlideOver system={selected} model={map} onClose={close} />}
+      {isDesktop && map && (
+        <SystemSlideOver
+          system={selected}
+          model={map}
+          layer={layer}
+          data={data}
+          trip={trip}
+          onClose={close}
+        />
+      )}
     </div>
   );
 }

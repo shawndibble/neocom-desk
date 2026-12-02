@@ -13,32 +13,19 @@ import {
   TabPanel,
 } from '@/components/ui';
 import type { RouteSafetyRow, RouteSafetySummary } from '@/engine/route/routeSafety';
-import type { TheraConnection } from '@/engine/route/theraConnections';
-import { parseStopRefs, serializeStopRefs, type StopRef } from '@/engine/route/stopRef';
 import { MAX_STOPS } from '@/engine/route/tripPlan';
 import { useAvoidedSystems } from '@/features/route/avoidedSystems';
-import { useCurrentSystem } from '@/features/route/currentSystem';
-import { saveRouteHoleDefault, useRouteHoleQuery } from '@/features/route/routeHoleSettings';
-import {
-  useAvoidedSystemsEnabled,
-  useDefaultRoutePreference,
-  useRouteQuery,
-} from '@/features/route/routeRules';
-import { useRouteBridgeQuery, useRouteBridgesEnabled } from '@/features/route/routeBridgeSettings';
-import {
-  useRouteJump,
-  useRouteJumpRange,
-  useRouteJumpsEnabled,
-} from '@/features/route/routeJumpSettings';
+import { saveRouteHoleDefault } from '@/features/route/routeHoleSettings';
+import { useAvoidedSystemsEnabled, useDefaultRoutePreference } from '@/features/route/routeRules';
+import { useRouteBridgesEnabled } from '@/features/route/routeBridgeSettings';
+import { useRouteJumpRange, useRouteJumpsEnabled } from '@/features/route/routeJumpSettings';
 import type { JumpWayFacts } from '@/engine/route/jumpLegs';
 import { formatDuration } from '@/lib/duration';
 import { routeMassCheck } from '@/engine/route/jumpMass';
 import { useRouteShipMass } from '@/features/route/routeShip';
 import { useSolarSystemIndex, useSystemName } from '@/features/route/useSolarSystems';
 import { useFocusAfterCommit } from '@/lib/useFocusAfterCommit';
-import { useUrlParams } from '@/lib/useUrlState';
 import { AnsiblexGatesDialog, type AnsiblexDialogMode } from './AnsiblexGatesDialog';
-import { useAnsiblexGates } from '@/features/route/ansiblexGates';
 import { AvoidSystemDialog, type AvoidTarget } from './AvoidSystemDialog';
 import { LegBody, type LegWaysProps } from './LegWays';
 import { IncursionsPanel, type RouteAction } from './IncursionsPanel';
@@ -50,17 +37,18 @@ import { TheraModal } from './TheraModal';
 import { RouteStrip } from './RouteStrip';
 import { TripTimeLine } from './TripTimeLine';
 import { RouteSystemsTable, type HoleRowProps } from './RouteSystemsTable';
-import { pinFirstLeg, ROUTE_PARAMS } from '@/features/route/routeSafetyLink';
+import { pinFirstLeg } from '@/features/route/routeSafetyLink';
 import { routeSystemName } from './routeSystemName';
 import { SetWaypoints } from './SetWaypoints';
-import { StopsPanel, type StopOrderSettings } from './StopsPanel';
+import { StopsPanel } from './StopsPanel';
 import { useStationLabels } from './useStationLabels';
 import { TripLegs } from './TripLegs';
-import { useRouteHoles, type RouteHolesState } from '@/features/route/useRouteHoles';
+import type { RouteHolesState } from '@/features/route/useRouteHoles';
 import { sameSavedRoute, useSavedRoute } from './savedRoute';
 import { useRouteKills, type RouteKillsCell } from './useRouteKills';
 import { usePreferenceRoutes } from './usePreferenceRoutes';
-import { useRouteSafety, type RouteSafetyLeg } from './useRouteSafety';
+import type { RouteSafetyLeg, RouteSafetyState } from './useRouteSafety';
+import { useTripParams, useTripRoute } from './useTripRoute';
 import type { TravelTabProps } from './travelTab';
 import { formatNumber } from '@/lib/numberLocale';
 
@@ -70,20 +58,6 @@ const HOLE_PARAM = {
   minLifeHours: 'whlife',
   hubs: 'whhub',
 } as const;
-
-const NO_HOLES: readonly TheraConnection[] = [];
-
-function stopsFromLink(stops: readonly StopRef[], to: number | null): StopRef[] {
-  const named = stops.length > 0 ? stops : to === null ? [] : [{ systemId: to, stationId: null }];
-  const seen = new Set<number>();
-  const unique: StopRef[] = [];
-  for (const stop of named) {
-    if (seen.has(stop.systemId)) continue;
-    seen.add(stop.systemId);
-    unique.push(stop);
-  }
-  return unique.slice(0, MAX_STOPS);
-}
 
 function RouteFacts({
   summary,
@@ -180,66 +154,32 @@ function RouteFacts({
 
 export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
   const { t } = useTranslation();
-  const [params, setParams] = useUrlParams(ROUTE_PARAMS);
-  const current = useCurrentSystem();
-  const fromId = params.from ?? current.systemId;
+  const tripParams = useTripParams();
+  const { params, setParams, current, fromId, stopRefs, stopsKey, stops } = tripParams;
   const fromIsGame = params.from === null && current.source === 'game';
   const fromIsPicked = params.from === null && current.source === 'picked';
   const fromName = useSystemName(fromId);
   const systems = useSolarSystemIndex();
-  const refsKey = serializeStopRefs(stopsFromLink(params.stops, params.to)) ?? '';
-  const stopRefs = useMemo(() => parseStopRefs(refsKey), [refsKey]);
-  const stopsKey = stopRefs.map((stop) => stop.systemId).join(',');
-  const stops = useMemo(() => (stopsKey === '' ? [] : stopsKey.split(',').map(Number)), [stopsKey]);
   const stationIds = useMemo(
     () => stopRefs.flatMap((stop) => (stop.stationId === null ? [] : [stop.stationId])),
     [stopRefs]
   );
   const { labels: stationLabels, remember: rememberStation } = useStationLabels(stationIds);
-  const settings: StopOrderSettings = {
-    optimize: params.opt,
-    returnToStart: params.ret,
-    keepLastStopLast: params.keep,
-  };
-  const optimizing = settings.optimize && stops.length > 1;
-  const routeQuery = useRouteQuery(params.pref);
-  const holeQuery = useRouteHoleQuery({
-    enabled: params.wh,
-    shipSize: params.whsize,
-    minLifeHours: params.whlife,
-    hubs: params.whhub,
-  });
-  const holesState = useRouteHoles(holeQuery);
-  const holes = holesState.kind === 'ready' ? holesState.holes : NO_HOLES;
-  const listed = holesState.kind === 'ready' ? holesState.listed : null;
-  const bridgeQuery = useRouteBridgeQuery(params.jb);
-  const gateRecords = useAnsiblexGates();
-  const bridges =
-    bridgeQuery.enabled && bridgeQuery.hydrated && gateRecords !== undefined ? gateRecords : null;
+  const {
+    settings,
+    routeQuery,
+    holeQuery,
+    holesState,
+    bridgeQuery,
+    gateRecords,
+    bridges,
+    jumpDrive,
+    state,
+  } = useTripRoute(tripParams);
   const [bridgeDialog, setBridgeDialog] = useState<AnsiblexDialogMode | null>(null);
   const [theraOpen, setTheraOpen] = useState(false);
-  const jumpDrive = useRouteJump();
   const jumpEnabled = useRouteJumpsEnabled((s) => s.value);
   const jumpRange = useRouteJumpRange((s) => s.value);
-  const state = useRouteSafety({
-    fromId,
-    stops,
-    tripOptions: {
-      optimize: optimizing,
-      returnToStart: optimizing && settings.returnToStart,
-      keepLastStopLast: optimizing && settings.keepLastStopLast,
-    },
-    route: {
-      ...routeQuery,
-      hydrated:
-        routeQuery.hydrated && bridgeQuery.hydrated && gateRecords !== undefined && jumpDrive.ready,
-    },
-    holes,
-    pins: params.pin,
-    listed,
-    bridges,
-    jump: jumpDrive.setup,
-  });
   const preferenceCardList = usePreferenceRoutes(state, routeQuery.rules.preference);
   const takenSystems = useMemo(
     () => new Set(fromId === null ? stops : [fromId, ...stops]),
@@ -492,7 +432,7 @@ function RouteBody({
   onSetUpBridges,
   jumpUnavailable,
 }: {
-  state: ReturnType<typeof useRouteSafety>;
+  state: RouteSafetyState;
   jumpUnavailable: boolean;
   multiStop: boolean;
   nameOf: (systemId: number) => string;

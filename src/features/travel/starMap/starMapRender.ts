@@ -514,8 +514,20 @@ function drawLabels(
   const mark = (id: number | null, r: number) => {
     if (id !== null && !rank.has(id)) rank.set(id, r);
   };
+  const gap = new Map<number, number>();
+  const notes = new Map<number, string>();
   mark(st.selectedId, 0);
-  for (const o of st.overlays) for (const id of o.labelIds ?? []) mark(id, 1);
+  for (const o of st.overlays) {
+    for (const id of o.labelIds ?? []) {
+      mark(id, 1);
+      if (o.labelGap) gap.set(id, Math.max(gap.get(id) ?? 0, o.labelGap));
+    }
+    for (const [id, note] of o.labelNotes ?? []) notes.set(id, note);
+  }
+  const nameOf = (s: MapSystem) => {
+    const note = notes.get(s.id);
+    return note ? `${s.name} · ${note}` : s.name;
+  };
   if (st.selectedId !== null)
     for (const id of model.neighbours.get(st.selectedId) ?? []) mark(id, 2);
   mark(st.hoverId, 2);
@@ -534,9 +546,9 @@ function drawLabels(
     const fig = layer.figures[i];
     return {
       id: s.id,
-      x: frame.sx[i] + 8,
+      x: frame.sx[i] + 8 + (gap.get(s.id) ?? 0),
       y: frame.sy[i],
-      width: textWidth(ctx, font, s.name) + (fig ? textWidth(ctx, font, fig.text) + 4 : 0),
+      width: textWidth(ctx, font, nameOf(s)) + (fig ? textWidth(ctx, font, fig.text) + 4 : 0),
       strong,
     };
   };
@@ -563,9 +575,10 @@ function drawLabels(
     ctx.font = font;
     ctx.textAlign = 'left';
     ctx.globalAlpha = frame.focus && !frame.focus.has(s.id) ? 0.3 : 1;
-    halo(ctx, s.name, p.x, p.y, strong ? NAME_STRONG : NAME_DIM);
+    const name = nameOf(s);
+    halo(ctx, name, p.x, p.y, strong ? NAME_STRONG : NAME_DIM);
     const fig = layer.figures[i];
     if (fig)
-      halo(ctx, fig.text, p.x + textWidth(ctx, font, s.name) + 4, p.y, fig.color ?? NAME_STRONG);
+      halo(ctx, fig.text, p.x + textWidth(ctx, font, name) + 4, p.y, fig.color ?? NAME_STRONG);
   }
 }
