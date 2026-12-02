@@ -127,11 +127,21 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
                 </Popover>
               </div>
             )}
-            {!isDesktop && <SystemDrawer system={selected} model={map} onClose={close} />}
+            {!isDesktop && (
+              <SystemDrawer
+                system={selected}
+                model={map}
+                layer={layer}
+                data={data}
+                onClose={close}
+              />
+            )}
           </StarMap>
         )}
       </TabPanel>
-      {isDesktop && map && <SystemSlideOver system={selected} model={map} onClose={close} />}
+      {isDesktop && map && (
+        <SystemSlideOver system={selected} model={map} layer={layer} data={data} onClose={close} />
+      )}
     </div>
   );
 }

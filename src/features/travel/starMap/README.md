@@ -53,6 +53,8 @@ and any app hook, then registers a memoised frame with `useMapOverlay(frame)`.
   Both get `view: MapView`: `view.ctx`, `size`, `camera`, `model`, `selectedId`,
   `toScreen(systemId)`. The context is saved and restored around each call.
 - `labelIds?`: systems always named (stops, Characters, hole exits, the JDR origin).
+  `labelGap?` pushes those labels right, clear of a disc or ring; `labelNotes?` adds
+  " · note" after a name (a hole exit's hub).
 - `focusIds?`: keep these bright and step the rest back (Jump Drive Range).
 - `fitIds?`: the map opens fitted to these, and Fit returns to them (the trip).
 - `hitTargets?(view)`: `{ x, y, radius, onHit }`, checked before systems on a tap.
@@ -62,11 +64,19 @@ Route primitives (`overlays/routeDrawing.ts`): `drawRoute(ctx, pts)` (casing, li
 chevrons), `drawRoadCasing`, `drawRoadLine(ctx, pts, color?, dash?)` (Ansiblex is dashed),
 `drawChevrons`, `drawStopDisc(ctx, x, y, label)`, pure `chevronMarks`.
 Character portraits: draw them on the canvas (`drawImage`); there is no HTML layer.
+An overlay may also render HTML inside the map root (the trip chip, top left).
+
+The trip (`tripOverlay.tsx`) is Route Safety's: `useTripParams` / `useTripRoute`
+(`../useTripRoute.ts`) read the same link and plan the same route, so an edit in either
+tab shows in the other. `tripSegments.ts` turns the legs into gate, hole, bridge and
+jump lines (a Thera jump bridges exit to exit; Thera has no map position).
 
 ### System panel: `panel/*Section.tsx`
 
-Default-export a component taking `PanelSectionProps` (`{ system, model }`) and export
-`const order = <n>`. Sections stack in order inside both shells in `panel/SystemPanel.tsx`:
+Default-export a component taking `PanelSectionProps` (`{ system, model, layer, data }`;
+`layer` is the chosen Color by) and export `const order = <n>`. The `SlideOver` sits
+outside `StarMap`, so a section never calls `useStarMap()`. Orders: action tiles 10,
+fact strip 20, Gate kills 30, In this system 40, Jump Drive Range row 45, link rows 50. Sections stack in order inside both shells in `panel/SystemPanel.tsx`:
 `SystemSlideOver` (non-modal `SlideOver`, `lg` up) and `SystemDrawer` (fixed half-height,
 in the map, below `lg`; the camera centres the selected system in the half above it).
 The shell header holds the name and "security · region · constellation". Tiles, facts,

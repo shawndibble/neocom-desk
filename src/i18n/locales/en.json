@@ -18101,6 +18101,32 @@
         "jumps_one": "{{jumps}} jump",
         "jumps_other": "{{jumps}} jumps",
         "editOnRoute": "Edit on Route"
+      },
+      "panel": {
+        "addStop": "Add stop",
+        "addStopName": "Add {{system}} as a stop",
+        "removeStop": "Remove stop",
+        "removeStopName": "Remove {{system}} from your stops",
+        "setStart": "Set start",
+        "setStartName": "Start your trip in {{system}}",
+        "waypoint": "Waypoint",
+        "waypointName": "Set destination in game: {{system}}",
+        "avoid": "Avoid",
+        "avoided": "Avoided",
+        "avoidName": "Avoid {{system}}",
+        "jumpsFromYou": "Jumps from you",
+        "here": "Here",
+        "noRoute": "No route",
+        "none": "None",
+        "shipKills": "Ship kills 1h",
+        "jumps": "Jumps 1h",
+        "inThisSystem": "In this system",
+        "tradeHub": "Trade Hub",
+        "incursion": "Incursion",
+        "hole": "{{hub}} hole",
+        "noStations": "No NPC stations.",
+        "zkillboard": "zKillboard",
+        "dotlan": "DOTLAN"
       }
     },
     "pilot": {
