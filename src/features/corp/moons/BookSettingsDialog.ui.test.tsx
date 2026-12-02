@@ -244,7 +244,9 @@ describe('BookSettingsDialog tabs', () => {
   it('moves the start date through Save, and names wallet divisions or falls back to numbers', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-10-01T12:00:00Z'));
-    onTestFinished(() => vi.useRealTimers());
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const user = userEvent.setup();
     render(
       <MemoryRouter>
