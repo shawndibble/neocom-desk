@@ -1,4 +1,4 @@
-import { gzipSync } from 'node:zlib';
+import { brotliCompressSync } from 'node:zlib';
 import { ESI_USER_AGENT } from './esiClient.js';
 import { HaulingBookFold } from './haulingBooks.js';
 import { HubOrderFold } from './hubOrderActivity.js';
@@ -16,8 +16,8 @@ export const MIN_TYPES_PER_HUB = 1000;
 
 const BOOK_HEADERS = {
   'Content-Type': 'application/json',
-  'Content-Encoding': 'gzip',
-  'Cache-Control': 'public, max-age=300',
+  'Content-Encoding': 'br',
+  'Cache-Control': 'public, max-age=600',
 };
 const STATE_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 
@@ -92,7 +92,9 @@ export async function publishHaulingBooks(deps: PublicHaulingBooksDeps): Promise
   }
   const lastSyncedAt = now();
   await forEachSnapshotHub('Hauling books', async (hub) => {
-    const body = gzipSync(JSON.stringify(books.toObject(hub.stationId, { lastSyncedAt, asOf })));
+    const body = brotliCompressSync(
+      JSON.stringify(books.toObject(hub.stationId, { lastSyncedAt, asOf }))
+    );
     await deps.put(haulingBooksR2Key(hub.stationId), body, BOOK_HEADERS);
   });
   await deps.put(HAULING_BOOKS_STATE_R2_KEY, JSON.stringify({ asOf, lastSyncedAt }), STATE_HEADERS);
