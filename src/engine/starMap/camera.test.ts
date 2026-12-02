@@ -4,7 +4,8 @@ import { boundsCamera, centreOn, easeInOut, flyFrame, starMapZoomBounds } from '
 const view = { width: 1000, height: 500 };
 
 describe('boundsCamera', () => {
-  it('fits the points plus padding and centres them', () => {
+  const none = { top: 0, right: 0, bottom: 0, left: 0 };
+  it('fits the points and centres them', () => {
     expect(
       boundsCamera(
         [
@@ -12,9 +13,37 @@ describe('boundsCamera', () => {
           { x: 100, y: 50 },
         ],
         view,
-        0
+        none
       )
     ).toEqual({ z: 10, x: 0, y: 0 });
+  });
+
+  it('keeps the points inside screen-pixel insets at any zoom', () => {
+    const inset = { top: 60, right: 80, bottom: 40, left: 20 };
+    const pts = [
+      { x: 0, y: 0 },
+      { x: 100, y: 50 },
+    ];
+    const cam = boundsCamera(pts, view, inset);
+    expect(cam.z).toBe(8);
+    expect(0 * cam.z + cam.x).toBeGreaterThanOrEqual(inset.left);
+    expect(100 * cam.z + cam.x).toBeLessThanOrEqual(view.width - inset.right);
+    expect(0 * cam.z + cam.y).toBe(inset.top);
+    expect(50 * cam.z + cam.y).toBe(view.height - inset.bottom);
+  });
+
+  it('caps the zoom when the points sit on one line', () => {
+    const cam = boundsCamera(
+      [
+        { x: 0, y: 10 },
+        { x: 100, y: 10 },
+      ],
+      view,
+      none,
+      3
+    );
+    expect(cam.z).toBe(3);
+    expect(10 * cam.z + cam.y).toBe(view.height / 2);
   });
 });
 

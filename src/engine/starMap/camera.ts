@@ -17,7 +17,19 @@ interface Point {
 const WORLD_PADDING = 400;
 const MAX_ZOOM_SPAN_PX = 120;
 
-export function boundsCamera(points: readonly Point[], view: Size, pad: number): Camera {
+export interface Insets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+export function boundsCamera(
+  points: readonly Point[],
+  view: Size,
+  inset: Insets,
+  maxZ = Infinity
+): Camera {
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
@@ -28,15 +40,13 @@ export function boundsCamera(points: readonly Point[], view: Size, pad: number):
     minY = Math.min(minY, p.y);
     maxY = Math.max(maxY, p.y);
   }
-  minX -= pad;
-  maxX += pad;
-  minY -= pad;
-  maxY += pad;
-  const z = Math.min(view.width / (maxX - minX), view.height / (maxY - minY));
+  const w = Math.max(1, view.width - inset.left - inset.right);
+  const h = Math.max(1, view.height - inset.top - inset.bottom);
+  const z = Math.min(maxZ, w / (maxX - minX), h / (maxY - minY));
   return {
     z,
-    x: view.width / 2 - ((minX + maxX) / 2) * z,
-    y: view.height / 2 - ((minY + maxY) / 2) * z,
+    x: inset.left + w / 2 - ((minX + maxX) / 2) * z,
+    y: inset.top + h / 2 - ((minY + maxY) / 2) * z,
   };
 }
 

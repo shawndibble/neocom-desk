@@ -47,8 +47,8 @@ const SETTLE_MS = 150;
 const BUTTON_ZOOM = 1.4;
 const KEY_PAN_PX = 80;
 const FOCUS_SPAN = 520;
-const FIT_PAD = 120;
-const WORLD_PAD = 80;
+const FIT_INSET = { top: 56, right: 96, bottom: 24, left: 28 };
+const WORLD_INSET = { top: 16, right: 16, bottom: 16, left: 16 };
 const HUB_IDS: ReadonlySet<number> = new Set(TRADE_HUBS.map((h) => h.systemId));
 
 interface Viewport extends Size {
@@ -66,6 +66,7 @@ export interface StarMapProps {
   drawerOpen?: boolean;
   sidePanelOpen?: boolean;
   trip?: MapTrip | null;
+  fitRequest?: { ids: readonly number[] } | null;
   footer?: ReactNode;
   children?: ReactNode;
   className?: string;
@@ -95,6 +96,7 @@ export function StarMap({
   drawerOpen = false,
   sidePanelOpen = false,
   trip = null,
+  fitRequest = null,
   footer,
   children,
   className,
@@ -145,17 +147,29 @@ export function StarMap({
     []
   );
 
+  const fitCamera = useCallback(
+    (ids: readonly number[]): Camera | null => {
+      const pts = ids.flatMap((id) => model.byId.get(id) ?? []);
+      if (pts.length < 2) return null;
+      const inset = {
+        ...FIT_INSET,
+        bottom: FIT_INSET.bottom + covered,
+        right: FIT_INSET.right + coverRight(),
+      };
+      return boundsCamera(pts, size, inset, bounds.max);
+    },
+    [model, size, covered, coverRight, bounds.max]
+  );
+
   const homeCamera = useCallback(
     (fit: readonly number[] | null): Camera => {
-      if (fit) {
-        const pts = fit.flatMap((id) => model.byId.get(id) ?? []);
-        if (pts.length > 1) return boundsCamera(pts, size, FIT_PAD);
-      }
+      const fitted = fit && fitCamera(fit);
+      if (fitted) return fitted;
       const home = homeId === null ? undefined : model.byId.get(homeId);
       if (home) return centreOn(home, size, focusZoom(size), covered);
-      return boundsCamera(model.systems, size, WORLD_PAD);
+      return boundsCamera(model.systems, size, WORLD_INSET);
     },
-    [model, size, homeId, covered]
+    [model, size, homeId, covered, fitCamera]
   );
 
   const draw = useCallback(() => {
@@ -270,6 +284,16 @@ export function StarMap({
     if (!userMoved.current && focusId === null && size.width) flyTo(homeCamera(ids));
   });
   useEffect(() => onFit(fitIds), [fitIds, homeId]);
+
+  const onFitRequest = useEffectEvent((ids: readonly number[]) => {
+    const target = size.width ? fitCamera(ids) : null;
+    if (!target) return;
+    userMoved.current = true;
+    flyTo(target);
+  });
+  useEffect(() => {
+    if (fitRequest) onFitRequest(fitRequest.ids);
+  }, [fitRequest]);
 
   const zoomAt = useCallback(
     (factor: number, px: number, py: number) => {
