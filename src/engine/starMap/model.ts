@@ -30,7 +30,6 @@ export interface StarMapModel {
   systems: readonly MapSystem[];
   byId: ReadonlyMap<number, MapSystem>;
   indexOf: ReadonlyMap<number, number>;
-  stationSystemIds: ReadonlySet<number>;
   edges: readonly MapEdge[];
   neighbours: ReadonlyMap<number, readonly number[]>;
   regions: readonly MapRegion[];
@@ -49,8 +48,7 @@ function edgeKind(a: MapSystem, b: MapSystem): EdgeKind {
 export function buildStarMapModel(
   starMap: StarMapData,
   solarSystems: readonly SolarSystemEntry[],
-  jumps: JumpGraphData,
-  stationSystemIds: ReadonlySet<number> = new Set()
+  jumps: JumpGraphData
 ): StarMapModel {
   const info = new Map(solarSystems.map((s) => [s.id, s]));
   const systems: MapSystem[] = [];
@@ -89,7 +87,6 @@ export function buildStarMapModel(
     systems,
     byId,
     indexOf: new Map(systems.map((s, i) => [s.id, i])),
-    stationSystemIds,
     edges,
     neighbours,
     regions: [...sums]

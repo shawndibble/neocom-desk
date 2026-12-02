@@ -30,7 +30,6 @@ import type { StarMapModel } from '@/engine/starMap/model';
 import { cx } from '@/lib/cx';
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery';
 import { useObservedMeasure } from '@/lib/useObservedMeasure';
-import { TRADE_HUBS } from '@/market/hubs';
 import type { LayerData, MapLayer } from './layers/types';
 import { MAP_OVERLAYS } from './overlays/registry';
 import { SIDE_PANEL_REM } from './panel/sidePanelWidth';
@@ -44,7 +43,6 @@ const SETTLE_MS = 150;
 const BUTTON_ZOOM = 1.4;
 const KEY_PAN_PX = 80;
 const NO_COVER: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
-const HUB_IDS: ReadonlySet<number> = new Set(TRADE_HUBS.map((h) => h.systemId));
 
 interface Viewport extends Size {
   dpr: number;
@@ -194,7 +192,6 @@ export function StarMap({
       dpr: size.dpr,
       selectedId,
       overlays,
-      hubIds: HUB_IDS,
     };
     schedule();
   });

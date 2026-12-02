@@ -20,7 +20,6 @@ export interface FrameState {
   selectedId: number | null;
   hoverId: number | null;
   overlays: readonly OverlayFrame[];
-  hubIds: ReadonlySet<number>;
 }
 
 export interface Projection {

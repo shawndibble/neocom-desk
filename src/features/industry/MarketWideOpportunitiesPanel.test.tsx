@@ -556,6 +556,7 @@ describe('MarketWideOpportunitiesPanel ISK/day', () => {
     hookState.demand = {
       asOf: '2026-12-01',
       lastSyncedAt: 1,
+      days: 30,
       types: new Map([
         [200, aggregate(10, 40)],
         [300, aggregate(28, 200)],
