@@ -10,17 +10,16 @@ import {
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { romanLevel } from '@/engine/projection';
-import { JUMP_DRIVE_CLASSES } from '@/engine/route/jumpDriveReach';
+import { JUMP_DRIVE_CLASSES, type JumpDriveClassId } from '@/engine/route/jumpDriveReach';
 import { fixed1 } from '@/lib/fixedFormat';
 import { useIsPhone } from '@/lib/useIsPhone';
-import type { JumpDriveChoice } from './jumpDriveStore';
-import type { Calibration } from './useJumpDriveSetup';
+import type { Calibration, JumpDriveChoice } from './useJumpDriveSetup';
 
 interface JumpDriveChipProps {
   originName: string;
   shipClass: JumpDriveChoice;
   hullName: string | null;
-  onShipClass: (shipClass: JumpDriveChoice) => void;
+  onShipClass: (shipClass: JumpDriveClassId | null) => void;
   calibration: Calibration | null;
   rangeLy: number | null;
   count: number | null;
@@ -61,7 +60,10 @@ export function JumpDriveChip({
           {t('travel.starMap.jumpDrive.from', { system: originName })}
         </span>
       </span>
-      <Select value={shipClass} onValueChange={(v) => onShipClass(v as JumpDriveChoice)}>
+      <Select
+        value={shipClass}
+        onValueChange={(v) => onShipClass(v === 'hull' ? null : (v as JumpDriveClassId))}
+      >
         <SelectTrigger
           aria-label={t('travel.starMap.jumpDrive.shipClass')}
           size="sm"

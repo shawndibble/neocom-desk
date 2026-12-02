@@ -152,7 +152,6 @@ describe('Jump Drive Range', () => {
 
   it('falls back to the class default when the ship has no jump drive', async () => {
     useRouteShipTypeId.setState({ value: 5, hydrated: true });
-    useJumpDriveRange.setState({ shipClass: 'hull' });
     const user = userEvent.setup();
     await user.click(renderMap());
     expect(await screen.findByText('JDC V assumed · 10.0 LY · 2 systems')).toBeInTheDocument();
