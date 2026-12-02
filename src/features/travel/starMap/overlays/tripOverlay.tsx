@@ -110,7 +110,7 @@ export default function TripOverlay() {
   }, [plan]);
   useMapOverlay(frame);
 
-  if (rangeOn || !plan || plan.discs.length < 2) return null;
+  if (rangeOn || model.regionView || !plan || plan.discs.length < 2) return null;
   const names = plan.discs.map((d) => model.byId.get(d.systemId)!.name);
   const full = names.join(' → ');
   const short = names.length > 2 ? `${names[0]} → … → ${names.at(-1)}` : full;

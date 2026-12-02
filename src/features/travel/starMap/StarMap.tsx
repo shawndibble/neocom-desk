@@ -413,7 +413,11 @@ export function StarMap({
             aria-disabled={limits.min}
             onClick={() => zoomAt(1 / BUTTON_ZOOM, size.width / 2, size.height / 2)}
           />
-          <Tooltip content={t('travel.starMap.fitHint')}>
+          <Tooltip
+            content={t(
+              model.regionView ? 'travel.starMap.fitRegionHint' : 'travel.starMap.fitHint'
+            )}
+          >
             <Button size="sm" onClick={() => fly(homeIntent)}>
               {t('travel.starMap.fit')}
             </Button>
