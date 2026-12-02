@@ -19,16 +19,20 @@ export interface StopDisc {
 
 export function tripSegments(
   legs: readonly (readonly TripRow[])[],
-  onMap: (systemId: number) => boolean
+  onMap: (systemId: number) => boolean,
+  offMap: 'hole' | 'gap' = 'hole'
 ): TripSegment[] {
   const out: TripSegment[] = [];
   for (const rows of legs) {
     let prev: number | null = null;
     let viaHole = false;
-    const legStart = out.length;
+    let legStart = out.length;
     for (const { systemId, entry } of rows) {
       if (!onMap(systemId)) {
-        viaHole = prev !== null;
+        if (offMap === 'gap') {
+          prev = null;
+          legStart = out.length;
+        } else viaHole = prev !== null;
         continue;
       }
       if (prev !== null && prev !== systemId) {

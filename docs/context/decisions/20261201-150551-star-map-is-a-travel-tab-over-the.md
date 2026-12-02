@@ -14,7 +14,8 @@ _Recorded 2026-12-01._
   real light-years from `position`.
 - **One zoomable map, like the Ship Tree.** Far out shows region names and
   colours; close in shows system names and figures. No region-by-region pages;
-  a search jumps to a region or system.
+  a search jumps to a region or system. (Replaced by `20261202-172541`: a Region
+  view in the same tab.)
 - **No J-space.** Wormhole systems have no gates and no 2D layout, and a chain map
   needs shared live data. Thera and Turnur appear only as Hole jump lines.
 - **Traffic and kills are last-hour only.** ESI's free last-hour reports; no

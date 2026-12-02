@@ -112,7 +112,9 @@ export function StarMap({
     () => [...overlayMap.values()].sort((a, b) => a.order - b.order),
     [overlayMap]
   );
-  const fitIds = overlays.find((o) => o.fitIds && o.fitIds.length > 1)?.fitIds ?? null;
+  const fitIds = model.regionView
+    ? null
+    : (overlays.find((o) => o.fitIds && o.fitIds.length > 1)?.fitIds ?? null);
   const bounds = useMemo(() => starMapZoomBounds(model.size, size), [model.size, size]);
   const coverInsets = useCallback(
     (): Insets => ({
@@ -159,7 +161,7 @@ export function StarMap({
     const min = z <= bounds.min * LIMIT_EPSILON;
     const max = z >= bounds.max / LIMIT_EPSILON;
     setLimits((l) => (l.min === min && l.max === max ? l : { min, max }));
-    const { plan: mode, regionLabels: labels } = renderFrame(
+    const { plan, regionLabels: labels } = renderFrame(
       canvas.getContext('2d')!,
       { ...st, camera: cam.current, hoverId: hover.current },
       staticCache,
@@ -167,7 +169,7 @@ export function StarMap({
     );
     regionLabels.current = labels;
     clearTimeout(settle.current);
-    if (mode === 'scaled')
+    if (plan === 'scaled')
       settle.current = setTimeout(() => {
         lastMoveAt.current = 0;
         if (!frame.current) frame.current = requestAnimationFrame(redraw.current);

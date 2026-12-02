@@ -97,7 +97,7 @@ export function drawLabels(
       frame.sy[i] >= 0 &&
       frame.sy[i] <= st.size.height
   ).length;
-  const room = roomForNames(onScreen, st.size);
+  const room = model.regionView || roomForNames(onScreen, st.size);
   const { important, rest } = labelOrder(
     frame.visible.map((i) => systems[i].id),
     rank,
@@ -127,15 +127,14 @@ export function drawLabels(
     h: ZOOM_STACK.h,
   };
   const clearance = DOT_CLEARANCE * dotScale(st);
-  const dots =
-    room || model.regionView
-      ? frame.visible.map((i) => ({
-          x: frame.sx[i] - clearance,
-          y: frame.sy[i] - clearance,
-          w: 2 * clearance,
-          h: 2 * clearance,
-        }))
-      : [];
+  const dots = room
+    ? frame.visible.map((i) => ({
+        x: frame.sx[i] - clearance,
+        y: frame.sy[i] - clearance,
+        w: 2 * clearance,
+        h: 2 * clearance,
+      }))
+    : [];
   const placed = placeLabels(
     [...important.map(systemCandidate), ...regions, ...rest.map(systemCandidate)],
     [zoomStack, ...dots]

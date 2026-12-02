@@ -18102,7 +18102,7 @@
       "fit": "Fit",
       "newEden": "New Eden",
       "fitHint": "Fit the trip, or centre on your Current System",
-      "fitRegionHint": "Fit the trip, or the whole region",
+      "fitRegionHint": "Fit the whole region",
       "loading": "Loading the Star Map",
       "loadFailed": "The Star Map could not load.",
       "layerLoading": "Loading. Systems show grey until it arrives.",

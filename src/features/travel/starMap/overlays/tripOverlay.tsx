@@ -53,7 +53,11 @@ function planTrip(
 ): Plan {
   const onMap = (id: number) => model.byId.has(id);
   const discs = stopDiscs(fromId, stops, legs, start).filter((d) => onMap(d.systemId));
-  const segments = tripSegments(legs?.map((leg) => leg.rows ?? []) ?? [], onMap);
+  const segments = tripSegments(
+    legs?.map((leg) => leg.rows ?? []) ?? [],
+    onMap,
+    model.regionView ? 'gap' : 'hole'
+  );
   const routeIds = [...new Set(segments.flatMap((s) => s.ids))];
   return {
     discs,

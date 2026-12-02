@@ -153,7 +153,17 @@ describe('targetCamera', () => {
       centreOn(pts[2], view, focusZoom(view), 100)
     );
     expect(targetCamera({ kind: 'home', fitIds: null, homeId: null }, scene)).toEqual(
-      boundsCamera(pts, view, WORLD_INSET)
+      boundsCamera(pts, view, WORLD_INSET, bounds.max)
     );
+  });
+
+  it('goes home to a world of one system at the zoom cap, not an infinite zoom', () => {
+    const one = { byId: new Map([[1, pts[0]]]), systems: [pts[0]] };
+    const cam = targetCamera(
+      { kind: 'home', fitIds: null, homeId: null },
+      { ...scene, model: one }
+    );
+    expect(cam?.z).toBe(bounds.max);
+    expect(Number.isFinite(cam!.x) && Number.isFinite(cam!.y)).toBe(true);
   });
 });

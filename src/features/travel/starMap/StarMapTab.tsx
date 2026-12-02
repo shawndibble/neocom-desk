@@ -68,15 +68,13 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
   const shownLayer = data.status === 'ready' ? layer : PLAIN_LAYER;
   const location = useLocation();
   const map = model.status === 'ready' ? model.data : null;
-  const regionId =
+  const selected = map && params.system !== null ? (map.byId.get(params.system) ?? null) : null;
+  const linkedRegion =
     map && params.region !== null && map.regions.some((r) => r.id === params.region)
       ? params.region
       : null;
-  const shownMap = useMemo(
-    () => (map && regionId !== null ? regionModel(map, regionId) : map),
-    [map, regionId]
-  );
-  const selected = map && params.system !== null ? (map.byId.get(params.system) ?? null) : null;
+  const regionId = linkedRegion !== null && selected ? selected.regionId : linkedRegion;
+  const shownMap = map && regionId !== null ? regionModel(map, regionId) : map;
   const select = useCallback(
     (id: number | null) => {
       const system = id === null ? undefined : map?.byId.get(id);
