@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { loadTheraConnections } from '@/lib/eveScout';
+import { MINUTE_MS } from '@/lib/age';
+import { useTicker } from '@/lib/ticker';
 import { useAsyncLoad } from '@/lib/useAsyncLoad';
 import { useMapOverlay, useStarMap } from '../starMapContext';
 import { HOLE_COLOR } from './routeDrawing';
@@ -13,11 +15,13 @@ export default function HoleExitsOverlay() {
   const { model } = useStarMap();
   const load = useAsyncLoad(loadTheraConnections);
   const result = load.data;
+  const now = useTicker(MINUTE_MS);
   const frame = useMemo<OverlayFrame | null>(() => {
     if (result?.kind !== 'ok') return null;
     const notes = new Map<number, string>();
     for (const c of result.connections)
-      if (model.byId.has(c.exitSystemId)) notes.set(c.exitSystemId, t(`travel.thera.hub.${c.hub}`));
+      if (c.expiresAt > now && model.byId.has(c.exitSystemId))
+        notes.set(c.exitSystemId, t(`travel.thera.hub.${c.hub}`));
     if (notes.size === 0) return null;
     const ids = [...notes.keys()];
     return {
@@ -40,7 +44,7 @@ export default function HoleExitsOverlay() {
         ctx.stroke();
       },
     };
-  }, [result, model, t]);
+  }, [result, model, t, now]);
   useMapOverlay(frame);
   return null;
 }

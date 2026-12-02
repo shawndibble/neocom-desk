@@ -1,10 +1,17 @@
 import { createContext, useContext, useEffect } from 'react';
 import type { StarMapModel } from '@/engine/starMap/model';
+import type { RouteSafetyState } from '../useRouteSafety';
+import type { TripParams } from '../useTripRoute';
 import type { OverlayFrame } from './overlays/types';
+
+export interface MapTrip extends Omit<TripParams, 'current'> {
+  state: RouteSafetyState;
+}
 
 export interface StarMapApi {
   model: StarMapModel;
   selectedId: number | null;
+  trip: MapTrip | null;
   overlays: readonly OverlayFrame[];
   select: (systemId: number | null) => void;
   flyTo: (systemId: number) => void;

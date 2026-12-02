@@ -47,10 +47,11 @@ export function tripSegments(
 export function stopDiscs(
   fromId: number | null,
   stops: readonly number[],
-  legs: readonly { from: number; to: number }[] | null
+  legs: readonly { from: number; to: number }[] | null,
+  startLabel: string
 ): StopDisc[] {
   const order = legs ? legs.map((leg) => leg.to) : stops;
-  const discs: StopDisc[] = fromId === null ? [] : [{ systemId: fromId, label: 'S' }];
+  const discs: StopDisc[] = fromId === null ? [] : [{ systemId: fromId, label: startLabel }];
   for (const systemId of order) {
     if (discs.some((d) => d.systemId === systemId)) continue;
     discs.push({ systemId, label: String(discs.length + (fromId === null ? 1 : 0)) });

@@ -41,7 +41,11 @@ export function useTripParams() {
 
 export type TripParams = ReturnType<typeof useTripParams>;
 
-export function useTripRoute({ params, fromId, stops }: TripParams) {
+export function useTripRoute({
+  params,
+  fromId,
+  stops,
+}: Pick<TripParams, 'params' | 'fromId' | 'stops'>) {
   const settings: StopOrderSettings = {
     optimize: params.opt,
     returnToStart: params.ret,

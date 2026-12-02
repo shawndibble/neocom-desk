@@ -18100,7 +18100,8 @@
       "trip": {
         "jumps_one": "{{jumps}} jump",
         "jumps_other": "{{jumps}} jumps",
-        "editOnRoute": "Edit on Route"
+        "editOnRoute": "Edit on Route",
+        "start": "S"
       },
       "panel": {
         "addStop": "Add stop",

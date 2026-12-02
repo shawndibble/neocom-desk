@@ -3,6 +3,8 @@ import { Eyebrow } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
 import { stationsWithService } from '@/engine/starMap/nearest';
 import { loadTheraConnections } from '@/lib/eveScout';
+import { MINUTE_MS } from '@/lib/age';
+import { useTicker } from '@/lib/ticker';
 import { useAsyncLoad } from '@/lib/useAsyncLoad';
 import { TRADE_HUBS } from '@/market/hubs';
 import { loadNpcStations, loadStationServices } from '@/sde/loadMarketSde';
@@ -48,12 +50,19 @@ export default function ContentsSection({ system }: PanelSectionProps) {
   const stations = useAsyncLoad(loadSystemStations);
   const incursions = useAsyncLoad(loadIncursions).data;
   const holes = useAsyncLoad(loadTheraConnections).data;
+  const now = useTicker(MINUTE_MS);
   const id = system.id;
   const hub = TRADE_HUBS.some((h) => h.systemId === id);
   const incursion = incursions?.entries.some((e) => e.infested_solar_systems.includes(id));
   const holeHubs =
     holes?.kind === 'ok'
-      ? [...new Set(holes.connections.filter((c) => c.exitSystemId === id).map((c) => c.hub))]
+      ? [
+          ...new Set(
+            holes.connections
+              .filter((c) => c.exitSystemId === id && c.expiresAt > now)
+              .map((c) => c.hub)
+          ),
+        ]
       : [];
   const here = stations.data?.get(id) ?? [];
   return (

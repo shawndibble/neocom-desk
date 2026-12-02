@@ -59,7 +59,8 @@ describe('stopDiscs', () => {
         [
           { from: 1, to: 2 },
           { from: 2, to: 3 },
-        ]
+        ],
+        'S'
       )
     ).toEqual([
       { systemId: 1, label: 'S' },
@@ -76,7 +77,8 @@ describe('stopDiscs', () => {
         [
           { from: 1, to: 2 },
           { from: 2, to: 1 },
-        ]
+        ],
+        'S'
       )
     ).toEqual([
       { systemId: 1, label: 'S' },
@@ -85,7 +87,7 @@ describe('stopDiscs', () => {
   });
 
   it('uses the typed order while the route is not planned', () => {
-    expect(stopDiscs(1, [3, 2], null)).toEqual([
+    expect(stopDiscs(1, [3, 2], null, 'S')).toEqual([
       { systemId: 1, label: 'S' },
       { systemId: 3, label: '1' },
       { systemId: 2, label: '2' },
@@ -93,6 +95,6 @@ describe('stopDiscs', () => {
   });
 
   it('has no start disc without a start', () => {
-    expect(stopDiscs(null, [3], null)).toEqual([{ systemId: 3, label: '1' }]);
+    expect(stopDiscs(null, [3], null, 'S')).toEqual([{ systemId: 3, label: '1' }]);
   });
 });

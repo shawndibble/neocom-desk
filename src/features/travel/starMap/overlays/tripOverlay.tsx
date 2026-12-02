@@ -2,10 +2,11 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { TRAVEL_TABS } from '@/app/pageTabs';
+import type { StarMapModel } from '@/engine/starMap/model';
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
 import { formatNumber } from '@/lib/numberLocale';
 import { tabPath } from '@/lib/pageTabs';
-import { useTripParams, useTripRoute } from '../../useTripRoute';
+import type { RouteSafetyLeg } from '../../useRouteSafety';
 import { useMapOverlay, useStarMap } from '../starMapContext';
 import {
   drawChevrons,
@@ -16,7 +17,13 @@ import {
   ROUTE_COLOR,
   STOP_LABEL_GAP,
 } from './routeDrawing';
-import { stopDiscs, tripSegments, type SegmentKind } from './tripSegments';
+import {
+  stopDiscs,
+  tripSegments,
+  type SegmentKind,
+  type TripSegment,
+  type StopDisc,
+} from './tripSegments';
 import type { OverlayFrame } from './types';
 
 const DASH: Record<SegmentKind, readonly number[]> = {
@@ -26,59 +33,76 @@ const DASH: Record<SegmentKind, readonly number[]> = {
   jump: [2, 7],
 };
 
+interface Plan {
+  discs: StopDisc[];
+  segments: TripSegment[];
+  fitIds: number[];
+}
+
+function planTrip(
+  model: StarMapModel,
+  fromId: number | null,
+  stops: readonly number[],
+  legs: readonly RouteSafetyLeg[] | null,
+  start: string
+): Plan {
+  const onMap = (id: number) => model.byId.has(id);
+  const discs = stopDiscs(fromId, stops, legs, start).filter((d) => onMap(d.systemId));
+  const segments = tripSegments(legs?.map((leg) => leg.rows ?? []) ?? [], onMap);
+  const routeIds = [...new Set(segments.flatMap((s) => s.ids))];
+  return {
+    discs,
+    segments,
+    fitIds: routeIds.length > 1 ? routeIds : discs.map((d) => d.systemId),
+  };
+}
+
 export default function TripOverlay() {
   const { t } = useTranslation();
   const location = useLocation();
-  const { model } = useStarMap();
-  const trip = useTripParams();
-  const { state } = useTripRoute(trip);
-  const { fromId, stops, stopsKey } = trip;
-  const legs = state.kind === 'route' ? state.legs : null;
-  const jumps = state.kind === 'route' ? (state.trip?.summary.jumps ?? null) : null;
+  const { model, trip } = useStarMap();
+  const state = trip?.state;
+  const legs = state?.kind === 'route' ? state.legs : null;
+  const jumps = state?.kind === 'route' ? (state.trip?.summary.jumps ?? null) : null;
+  const start = t('travel.starMap.trip.start');
 
-  const plan = useMemo(() => {
-    if (stopsKey === '') return null;
-    const onMap = (id: number) => model.byId.has(id);
-    const discs = stopDiscs(fromId, stops, legs).filter((d) => onMap(d.systemId));
-    const segments = tripSegments(legs?.map((leg) => leg.rows ?? []) ?? [], onMap);
-    const routeIds = [...new Set(segments.flatMap((s) => s.ids))];
-    return {
-      discs,
-      segments,
-      fitIds: routeIds.length > 1 ? routeIds : discs.map((d) => d.systemId),
-    };
-  }, [model, fromId, stops, stopsKey, legs]);
-
-  const frame = useMemo<OverlayFrame | null>(
-    () =>
-      plan && {
-        id: 'trip',
-        order: 50,
-        labelIds: plan.discs.map((d) => d.systemId),
-        labelGap: STOP_LABEL_GAP,
-        fitIds: plan.fitIds,
-        drawUnder: ({ ctx, toScreen }) => {
-          const lines = plan.segments.map((s) => ({
-            kind: s.kind,
-            pts: s.ids.flatMap((id) => {
-              const p = toScreen(id);
-              return p ? [[p.x, p.y] as const] : [];
-            }),
-          }));
-          for (const { pts } of lines) drawRoadCasing(ctx, pts);
-          for (const { kind, pts } of lines)
-            drawRoadLine(ctx, pts, kind === 'hole' ? HOLE_COLOR : ROUTE_COLOR, DASH[kind]);
-          for (const { pts } of lines) drawChevrons(ctx, pts);
-        },
-        draw: ({ ctx, toScreen }) => {
-          for (const d of plan.discs) {
-            const p = toScreen(d.systemId);
-            if (p) drawStopDisc(ctx, p.x, p.y, d.label);
-          }
-        },
-      },
-    [plan]
+  const fromId = trip?.fromId ?? null;
+  const stops = trip?.stops;
+  const plan = useMemo(
+    () => (stops && stops.length > 0 ? planTrip(model, fromId, stops, legs, start) : null),
+    [model, fromId, stops, legs, start]
   );
+
+  const frame = useMemo<OverlayFrame | null>(() => {
+    const shown = plan;
+    if (!shown) return null;
+    return {
+      id: 'trip',
+      order: 50,
+      labelIds: shown.discs.map((d) => d.systemId),
+      labelGap: STOP_LABEL_GAP,
+      fitIds: shown.fitIds,
+      drawUnder: ({ ctx, toScreen }) => {
+        const lines = shown.segments.map((s) => ({
+          kind: s.kind,
+          pts: s.ids.flatMap((id) => {
+            const p = toScreen(id);
+            return p ? [[p.x, p.y] as const] : [];
+          }),
+        }));
+        for (const { pts } of lines) drawRoadCasing(ctx, pts);
+        for (const { kind, pts } of lines)
+          drawRoadLine(ctx, pts, kind === 'hole' ? HOLE_COLOR : ROUTE_COLOR, DASH[kind]);
+        for (const { pts } of lines) drawChevrons(ctx, pts);
+      },
+      draw: ({ ctx, toScreen }) => {
+        for (const d of shown.discs) {
+          const p = toScreen(d.systemId);
+          if (p) drawStopDisc(ctx, p.x, p.y, d.label);
+        }
+      },
+    };
+  }, [plan]);
   useMapOverlay(frame);
 
   if (!plan || plan.discs.length < 2) return null;

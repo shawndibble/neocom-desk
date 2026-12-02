@@ -11,14 +11,13 @@ import {
 } from '@/features/route/avoidedSystems';
 import { useAvoidedSystemsEnabled } from '@/features/route/routeRules';
 import { useSetDestination } from '../../useSetDestination';
-import { useTripParams } from '../../useTripRoute';
 import type { PanelSectionProps } from './types';
 
 export const order = 10;
 
-function Actions({ system }: PanelSectionProps) {
+function Actions({ system, trip }: PanelSectionProps) {
   const { t } = useTranslation();
-  const { setParams, fromId, stopRefs, stops } = useTripParams();
+  const { setParams, fromId, stopRefs, stops } = trip;
   const avoided = useAvoidedSystems((s) => s.value);
   const setAvoided = useAvoidedSystems((s) => s.setValue);
   const avoidOn = useAvoidedSystemsEnabled((s) => s.value);

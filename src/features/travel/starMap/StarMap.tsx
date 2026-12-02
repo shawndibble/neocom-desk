@@ -33,7 +33,7 @@ import { TRADE_HUBS } from '@/market/hubs';
 import type { LayerData, MapLayer } from './layers/types';
 import { MAP_OVERLAYS } from './overlays/registry';
 import type { OverlayFrame } from './overlays/types';
-import { StarMapContext, type StarMapApi } from './starMapContext';
+import { StarMapContext, type MapTrip, type StarMapApi } from './starMapContext';
 import {
   mapView,
   prepareLayer,
@@ -65,6 +65,7 @@ export interface StarMapProps {
   homeId?: number | null;
   drawerOpen?: boolean;
   sidePanelOpen?: boolean;
+  trip?: MapTrip | null;
   footer?: ReactNode;
   children?: ReactNode;
   className?: string;
@@ -73,10 +74,13 @@ export interface StarMapProps {
 const focusZoom = (size: Size) => Math.min(size.width, size.height) / FOCUS_SPAN;
 const LIMIT_EPSILON = 1.001;
 
+const SIDE_PANEL_REM = 25;
+
 function sidePanelCover(root: HTMLElement | null): number {
-  const panel = document.querySelector<HTMLElement>('[data-slide-over="right"]');
-  if (!root || !panel) return 0;
-  const panelLeft = document.documentElement.clientWidth - panel.offsetWidth;
+  if (!root) return 0;
+  const doc = document.documentElement;
+  const rem = parseFloat(getComputedStyle(doc).fontSize) || 16;
+  const panelLeft = doc.clientWidth - Math.min(doc.clientWidth, SIDE_PANEL_REM * rem);
   return Math.max(0, root.getBoundingClientRect().right - panelLeft);
 }
 
@@ -90,6 +94,7 @@ export function StarMap({
   homeId = null,
   drawerOpen = false,
   sidePanelOpen = false,
+  trip = null,
   footer,
   children,
   className,
@@ -285,8 +290,8 @@ export function StarMap({
   }, []);
 
   const api = useMemo<StarMapApi>(
-    () => ({ model, selectedId, overlays, select: onSelect, flyTo: flyToSystem, register }),
-    [model, selectedId, overlays, onSelect, flyToSystem, register]
+    () => ({ model, selectedId, trip, overlays, select: onSelect, flyTo: flyToSystem, register }),
+    [model, selectedId, trip, overlays, onSelect, flyToSystem, register]
   );
 
   const pointAt = (clientX: number, clientY: number) => {

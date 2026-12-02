@@ -43,7 +43,7 @@ and the sample count layer in `StarMap.stories.tsx`.
 ### Overlays: `overlays/*Overlay.tsx`
 
 Default-export a component (rendered inside the map, no props). It reads
-`useStarMap()` (`starMapContext.ts`: `model`, `selectedId`, `overlays`, `select`, `flyTo`)
+`useStarMap()` (`starMapContext.ts`: `model`, `selectedId`, `trip`, `overlays`, `select`, `flyTo`)
 and any app hook, then registers a memoised frame with `useMapOverlay(frame)`.
 `OverlayFrame` (`overlays/types.ts`):
 
@@ -66,14 +66,18 @@ chevrons), `drawRoadCasing`, `drawRoadLine(ctx, pts, color?, dash?)` (Ansiblex i
 Character portraits: draw them on the canvas (`drawImage`); there is no HTML layer.
 An overlay may also render HTML inside the map root (the trip chip, top left).
 
-The trip (`tripOverlay.tsx`) is Route Safety's: `useTripParams` / `useTripRoute`
-(`../useTripRoute.ts`) read the same link and plan the same route, so an edit in either
-tab shows in the other. `tripSegments.ts` turns the legs into gate, hole, bridge and
-jump lines (a Thera jump bridges exit to exit; Thera has no map position).
+The trip is Route Safety's, planned once. `StarMapTab` calls `useTripParams` /
+`useTripRoute` (`../useTripRoute.ts`: the same link, the same route state, so an edit in
+either tab shows in the other) and hands it down as `MapTrip` (`starMapContext.ts`:
+`params`, `setParams`, `fromId`, `stopRefs`, `stops`, `state`). Overlays read
+`useStarMap().trip` (null in the stories); panel sections get `trip` in
+`PanelSectionProps`. Never call `useTripRoute` again under the map: it replans the trip.
+`overlays/tripSegments.ts` turns the legs into gate, hole, bridge and jump lines (a Thera
+jump bridges exit to exit; Thera has no map position).
 
 ### System panel: `panel/*Section.tsx`
 
-Default-export a component taking `PanelSectionProps` (`{ system, model, layer, data }`;
+Default-export a component taking `PanelSectionProps` (`{ system, model, layer, data, trip }`;
 `layer` is the chosen Color by) and export `const order = <n>`. The `SlideOver` sits
 outside `StarMap`, so a section never calls `useStarMap()`. Orders: action tiles 10,
 fact strip 20, Gate kills 30, In this system 40, Jump Drive Range row 45, link rows 50. Sections stack in order inside both shells in `panel/SystemPanel.tsx`:
