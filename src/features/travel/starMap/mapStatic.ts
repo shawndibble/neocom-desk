@@ -1,14 +1,13 @@
 import { clamp } from '@/engine/math';
 import { toScreen } from '@/engine/starMap/camera';
 import type { EdgeKind } from '@/engine/starMap/model';
-import { circlesPath, MAP_BG, SLATE, TEXT } from './canvasKit';
+import { circlesPath, dotRadius, dotScale, MAP_BG } from './canvasKit';
 import { GLOW_CORE, overBackground, REGION_RADIUS, softSprite } from './mapBake';
 import type { MapView } from './overlays/types';
 import type { Bright, FrameState, Projection } from './starMapRender';
 
 const CLOUD_FULL_Z = 0.1;
 const CLOUD_GONE_Z = 0.22;
-const DETAIL_Z = 0.5;
 const REGION_BITMAP_MAX_Z = 0.3;
 const REGION_MAX_PX = 40;
 const EDGE_STYLE: Record<EdgeKind, { color: string; width: number }> = {
@@ -38,7 +37,7 @@ export function drawStatic(
   ctx.fillRect(0, 0, width, height);
   const worldPx = model.size * cam.z;
 
-  if (cam.z < REGION_BITMAP_MAX_Z) {
+  if (layer.regions && cam.z < REGION_BITMAP_MAX_Z) {
     ctx.globalAlpha = layer.regionAlpha;
     ctx.drawImage(layer.regions, cam.x, cam.y, worldPx, worldPx);
   } else {
@@ -97,8 +96,8 @@ export function drawStatic(
     ctx.restore();
   }
 
-  const zoomScale = clamp(cam.z * 2, 0.7, 1.6);
-  const radius = (r: number) => Math.max(1.5, r * zoomScale);
+  const zoomScale = dotScale(st);
+  const radius = (r: number) => dotRadius(r, zoomScale);
   const dotAlpha = 1 - 0.85 * cloud;
   const inView = new Uint8Array(n);
   for (const i of visible) inView[i] = 1;
@@ -141,18 +140,4 @@ export function drawStatic(
     drawDots(null, dimAlpha);
     drawDots((i) => bright.has(systems[i].id), 1);
   } else drawDots(null, 1);
-
-  ctx.globalAlpha = 1;
-  const detail = cam.z >= DETAIL_Z;
-  ctx.lineWidth = 1;
-  for (const i of visible) {
-    const id = systems[i].id;
-    const hub = st.hubIds.has(id);
-    if (layer.styles[i].ring || !(hub || (detail && model.stationSystemIds.has(id)))) continue;
-    ctx.globalAlpha = bright && !bright.has(id) ? dimAlpha : 1;
-    ctx.strokeStyle = hub ? TEXT : SLATE;
-    ctx.beginPath();
-    ctx.arc(sx[i], sy[i], radius(layer.styles[i].r) + 2.5, 0, Math.PI * 2);
-    ctx.stroke();
-  }
 }

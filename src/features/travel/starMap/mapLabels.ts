@@ -7,8 +7,9 @@ import {
   roomForNames,
   type LabelCandidate,
 } from '@/engine/starMap/labels';
+import type { LabelBox } from '@/engine/starMap/hitTest';
 import type { MapSystem } from '@/engine/starMap/model';
-import { halo, mapFont, TEXT, TEXT_DIM } from './canvasKit';
+import { dotRadius, dotScale, halo, mapFont, markScale, TEXT, TEXT_DIM } from './canvasKit';
 import type { FrameState, Projection } from './starMapRender';
 
 const REGION_EDGE_PX = 4;
@@ -63,7 +64,7 @@ export function drawLabels(
   st: FrameState,
   frame: Projection,
   focus: ReadonlySet<number> | null
-): void {
+): LabelBox[] {
   const { model, layer } = st;
   const systems = model.systems;
   const { rank, gap, notes } = labelMarks({
@@ -88,7 +89,7 @@ export function drawLabels(
       frame.sy[i] >= 0 &&
       frame.sy[i] <= st.size.height
   ).length;
-  const room = roomForNames(onScreen, st.size);
+  const room = model.regionView || roomForNames(onScreen, st.size);
   const { important, rest } = labelOrder(
     frame.visible.map((i) => systems[i].id),
     rank,
@@ -104,7 +105,7 @@ export function drawLabels(
     return {
       kind: 'system',
       id: s.id,
-      x: frame.sx[i] + 8 + (gap.get(s.id) ?? 0),
+      x: frame.sx[i] + (8 + (gap.get(s.id) ?? 0)) * markScale(st),
       y: frame.sy[i],
       width: textWidth(ctx, font, nameOf(s)) + (fig ? textWidth(ctx, font, fig.text) + 4 : 0),
       strong,
@@ -117,16 +118,26 @@ export function drawLabels(
     w: ZOOM_STACK.w,
     h: ZOOM_STACK.h,
   };
+  const scale = dotScale(st);
+  const dots = room
+    ? frame.visible.map((i) => {
+        const r = dotRadius(layer.styles[i].r, scale);
+        return { x: frame.sx[i] - r, y: frame.sy[i] - r, w: 2 * r, h: 2 * r };
+      })
+    : [];
   const placed = placeLabels(
     [...important.map(systemCandidate), ...regions, ...rest.map(systemCandidate)],
-    [zoomStack]
+    [zoomStack, ...dots]
   );
+  const regionBoxes: LabelBox[] = [];
   for (const p of placed) {
     ctx.textAlign = 'left';
     if (p.kind === 'region') {
       ctx.font = regionFont;
       ctx.globalAlpha = 0.16;
       halo(ctx, p.text, p.x, p.y, TEXT_DIM);
+      const h = p.height ?? regionPx;
+      regionBoxes.push({ id: p.id, x: p.x, y: p.y - h / 2, w: p.width, h });
       continue;
     }
     const i = model.indexOf.get(p.id)!;
@@ -139,4 +150,5 @@ export function drawLabels(
     const fig = layer.figures[i];
     if (fig) halo(ctx, fig.text, p.x + textWidth(ctx, font, name) + 4, p.y, fig.color ?? TEXT);
   }
+  return regionBoxes;
 }

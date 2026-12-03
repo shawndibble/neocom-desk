@@ -14,7 +14,8 @@ _Recorded 2026-12-01._
   real light-years from `position`.
 - **One zoomable map, like the Ship Tree.** Far out shows region names and
   colours; close in shows system names and figures. No region-by-region pages;
-  a search jumps to a region or system.
+  a search jumps to a region or system. (Replaced by `20261202-172541`: a Region
+  view in the same tab.)
 - **No J-space.** Wormhole systems have no gates and no 2D layout, and a chain map
   needs shared live data. Thera and Turnur appear only as Hole jump lines.
 - **Traffic and kills are last-hour only.** ESI's free last-hour reports; no
@@ -97,8 +98,8 @@ _Recorded 2026-12-01._
   the shape takes the region's main holder's hue, making an influence map.
   Labels carry a dark halo. The route draws road-style (a dark casing under the
   accent line, direction chevrons, numbered stop discs), which also keeps it
-  apart from the blue count step. Trade hubs, and close in systems with NPC
-  stations, get a thin ring. The camera flies to a searched, found or clicked
+  apart from the blue count step. No ring marks trade hubs or station systems
+  (dropped 2026-12-02 at the player's request, with the dots doubled close in). The camera flies to a searched, found or clicked
   system over 350 ms (eased), and snaps under reduced motion.
 - **The Star Map canvas has a design exception to "No gradients, anywhere".**
   Heat clouds at far zoom for the count layers, a glow on their top two buckets,

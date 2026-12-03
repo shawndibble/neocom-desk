@@ -1,7 +1,8 @@
 import { blitPlan, CACHE_MARGIN_PX, type BlitPlan } from '@/engine/starMap/blitPlan';
 import { toScreen, type Camera, type Size } from '@/engine/starMap/camera';
+import type { LabelBox } from '@/engine/starMap/hitTest';
 import type { StarMapModel } from '@/engine/starMap/model';
-import { MAP_BG, TEXT } from './canvasKit';
+import { MAP_BG, markScale, TEXT } from './canvasKit';
 import type { PreparedLayer } from './mapBake';
 import { drawLabels } from './mapLabels';
 import { drawStatic } from './mapStatic';
@@ -20,7 +21,6 @@ export interface FrameState {
   selectedId: number | null;
   hoverId: number | null;
   overlays: readonly OverlayFrame[];
-  hubIds: ReadonlySet<number>;
 }
 
 export interface Projection {
@@ -86,7 +86,7 @@ export function renderFrame(
   st: FrameState,
   slot: { current: StaticCache | null },
   interacting: boolean
-): BlitPlan {
+): { plan: BlitPlan; regionLabels: LabelBox[] } {
   const { size, camera: cam, dpr } = st;
   const m = CACHE_MARGIN_PX;
   const key = [st.model, st.layer, size.width, size.height, dpr, st.selectedId, st.overlays];
@@ -123,8 +123,7 @@ export function renderFrame(
     (size.height + 2 * m) * k
   );
   ctx.imageSmoothingEnabled = true;
-  drawDynamic(ctx, st, project(st), bright.focus);
-  return plan;
+  return { plan, regionLabels: drawDynamic(ctx, st, project(st), bright.focus) };
 }
 
 function drawDynamic(
@@ -132,7 +131,7 @@ function drawDynamic(
   st: FrameState,
   proj: Projection,
   focus: ReadonlySet<number> | null
-): void {
+): LabelBox[] {
   const { model } = st;
   const { sx, sy } = proj;
   ctx.globalAlpha = 1;
@@ -150,7 +149,7 @@ function drawDynamic(
     ctx.strokeStyle = TEXT;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(sx[i], sy[i], 11, 0, Math.PI * 2);
+    ctx.arc(sx[i], sy[i], 11 * markScale(st), 0, Math.PI * 2);
     ctx.stroke();
   }
 
@@ -166,6 +165,7 @@ function drawDynamic(
   ctx.lineWidth = 3.5;
   ctx.strokeStyle = MAP_BG;
   ctx.textBaseline = 'middle';
-  drawLabels(ctx, st, proj, focus);
+  const regionLabels = drawLabels(ctx, st, proj, focus);
   ctx.globalAlpha = 1;
+  return regionLabels;
 }

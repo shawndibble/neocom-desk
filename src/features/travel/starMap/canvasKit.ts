@@ -1,8 +1,27 @@
+import { clamp } from '@/engine/math';
+import type { Camera } from '@/engine/starMap/camera';
+
 export const MAP_BG = '#0a0e14';
 export const TEXT = '#dee7ee';
 export const TEXT_DIM = '#95a3b4';
 export const SLATE = '#586c86';
 export const DANGER_COLOR = '#ff7369';
+
+const MARK_BASE_SCALE = 1.6;
+
+interface Scene {
+  camera: Camera;
+}
+
+export function dotScale({ camera }: Scene): number {
+  return clamp(camera.z * 4, 0.7, 3.2);
+}
+
+export const dotRadius = (r: number, scale: number): number => Math.max(1.5, r * scale);
+
+export function markScale(view: Scene): number {
+  return Math.max(1, dotScale(view) / MARK_BASE_SCALE);
+}
 
 const FALLBACK_FONT = 'system-ui, sans-serif';
 let fontFamily: string | null = null;

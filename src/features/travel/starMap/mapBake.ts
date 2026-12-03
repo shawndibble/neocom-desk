@@ -19,7 +19,7 @@ export interface PreparedLayer {
   glowing: readonly number[];
   figures: readonly ({ text: string; color?: string } | null)[];
   cloud: HTMLCanvasElement | null;
-  regions: HTMLCanvasElement;
+  regions: HTMLCanvasElement | null;
   regionTints: ReadonlyMap<number, string>;
   regionAlpha: number;
 }
@@ -129,15 +129,16 @@ export function prepareLayer(
     groups.set(key, group);
   });
   const tinted = layer.regionTint?.(data, model.systems);
+  const tints = model.regionView ? new Map<number, string>() : (tinted ?? neutralTint(model));
   return {
     styles,
     groups: [...groups.values()],
     ringed: styles.flatMap((st, i) => (st.ring ? [i] : [])),
     glowing: styles.flatMap((st, i) => (st.glow && st.fill ? [i] : [])),
     figures: model.systems.map((s) => layer.figure?.(s, data.values.get(s.id)) ?? null),
-    cloud: bakeCloud(model, layer, data),
-    regions: bakeRegions(model, tinted ?? neutralTint(model)),
-    regionTints: tinted ?? neutralTint(model),
+    cloud: model.regionView ? null : bakeCloud(model, layer, data),
+    regions: model.regionView ? null : bakeRegions(model, tints),
+    regionTints: tints,
     regionAlpha: tinted ? TINTED_REGION_ALPHA : NEUTRAL_REGION_ALPHA,
   };
 }

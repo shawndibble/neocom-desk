@@ -21,3 +21,17 @@ export function nearestSystem(
   }
   return best;
 }
+
+export interface LabelBox {
+  id: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export function labelAt(boxes: readonly LabelBox[], px: number, py: number): number | null {
+  return (
+    boxes.find((b) => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h)?.id ?? null
+  );
+}

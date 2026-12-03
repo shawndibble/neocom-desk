@@ -127,5 +127,5 @@ export function targetCamera(intent: CameraIntent, scene: CameraScene): Camera |
   if (fitted) return fitted;
   const home = intent.homeId === null ? undefined : model.byId.get(intent.homeId);
   if (home) return centreOn(home, size, focusZoom(size), cover.bottom);
-  return boundsCamera(model.systems, size, WORLD_INSET);
+  return boundsCamera(model.systems, size, WORLD_INSET, bounds.max);
 }

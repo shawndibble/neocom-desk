@@ -24,21 +24,25 @@ export function tripSegments(
   const out: TripSegment[] = [];
   for (const rows of legs) {
     let prev: number | null = null;
-    let viaHole = false;
-    const legStart = out.length;
+    let skipped = false;
+    let legStart = out.length;
     for (const { systemId, entry } of rows) {
       if (!onMap(systemId)) {
-        viaHole = prev !== null;
+        skipped = prev !== null;
         continue;
       }
+      if (skipped && entry?.kind !== 'hole') {
+        prev = null;
+        legStart = out.length;
+      }
       if (prev !== null && prev !== systemId) {
-        const kind: SegmentKind = viaHole ? 'hole' : (entry?.kind ?? 'gate');
+        const kind: SegmentKind = entry?.kind ?? 'gate';
         const last = out.length > legStart ? out[out.length - 1] : null;
         if (last?.kind === kind) last.ids.push(systemId);
         else out.push({ kind, ids: [prev, systemId] });
       }
       prev = systemId;
-      viaHole = false;
+      skipped = false;
     }
   }
   return out;

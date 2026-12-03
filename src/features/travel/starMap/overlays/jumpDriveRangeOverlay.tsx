@@ -4,7 +4,7 @@ import { indexSystemPositions, type JumpSystem } from '@/engine/route/jumpDrive'
 import { jumpDriveReach } from '@/engine/route/jumpDriveReach';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { loadSystemPositions } from '@/sde/loadMarketSde';
-import { circlesPath } from '../canvasKit';
+import { circlesPath, markScale } from '../canvasKit';
 import { JumpDriveChip } from '../jumpDrive/JumpDriveChip';
 import { useJumpDriveRange } from '../jumpDrive/jumpDriveStore';
 import { useJumpDriveSetup } from '../jumpDrive/useJumpDriveSetup';
@@ -26,7 +26,7 @@ function rings(view: MapView, ids: Iterable<number>, radius: number) {
     return p.x > size.width + CULL_PX || p.y > size.height + CULL_PX ? [] : [p];
   });
   ctx.beginPath();
-  circlesPath(ctx, inView, radius);
+  circlesPath(ctx, inView, radius * markScale(view));
   ctx.stroke();
 }
 

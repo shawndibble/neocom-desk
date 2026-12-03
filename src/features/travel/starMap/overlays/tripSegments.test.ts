@@ -40,6 +40,15 @@ describe('tripSegments', () => {
     ]);
   });
 
+  it('breaks a gate line at a system off the map instead of bridging it', () => {
+    const rows: TripRow[] = [{ systemId: 1, entry: null }, gate(2), gate(3), gate(4), gate(5)];
+    const inRegion = (id: number) => id !== 3;
+    expect(tripSegments([rows], inRegion)).toEqual([
+      { kind: 'gate', ids: [1, 2] },
+      { kind: 'gate', ids: [4, 5] },
+    ]);
+  });
+
   it('keeps legs apart and skips a repeated system', () => {
     const a: TripRow[] = [{ systemId: 1, entry: null }, gate(2)];
     const b: TripRow[] = [{ systemId: 2, entry: null }, gate(2), gate(3)];
