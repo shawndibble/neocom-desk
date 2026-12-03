@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
+import { sdeRecordJson, sdeTypeHandlers } from '@/test/sdeType';
+import { sdeStationHandlers } from '@/test/sdeStation';
+import { mswServer, sdeRecords } from '@/test/msw';
 import '@/i18n';
 import { db } from '@/db';
 import { ACTIVE_CHARACTER_KEY, useActiveCharacter } from '@/stores/activeCharacter';
@@ -20,6 +22,8 @@ vi.mock('virtual:pwa-register/react', () => ({
 }));
 
 vi.mock('@/sde/loadSde', () => ({
+  loadPlanetSystems: vi.fn(async () => ({})),
+  loadStargateSystems: vi.fn(async () => ({})),
   loadSkills: vi.fn(async () => [
     {
       typeID: 3300,
@@ -112,9 +116,7 @@ const server = mswServer(
     })
   ),
   http.get(`${ESI}/characters/${CHAR_ID}/skillqueue`, () => HttpResponse.json(scenario.queue())),
-  http.get(`${ESI}/universe/systems/30000142`, () =>
-    HttpResponse.json({ system_id: 30000142, name: 'Jita', security_status: 0.9459 })
-  ),
+  sdeRecordJson('mapSolarSystems', 30000142, { name: { en: 'Jita' }, securityStatus: 0.9459 }),
   http.get('https://market.fuzzwork.co.uk/aggregates/', ({ request }) => {
     const types = new URL(request.url).searchParams.get('types')?.split(',') ?? [];
     const body: Record<string, unknown> = {};
@@ -132,14 +134,7 @@ const server = mswServer(
     }
     return HttpResponse.json(body);
   }),
-  http.get(`${ESI}/universe/stations/${STATION}`, () =>
-    HttpResponse.json({
-      station_id: STATION,
-      name: 'Jita IV - Moon 4',
-      type_id: 1531,
-      system_id: 30000142,
-    })
-  ),
+  ...sdeStationHandlers(STATION, 'Jita IV - Moon 4', 30000142, 1531),
   http.get(`${ESI}/universe/structures/${STRUCTURE}`, () =>
     HttpResponse.json({ error: 'Forbidden' }, { status: 403 })
   ),
@@ -164,32 +159,29 @@ const server = mswServer(
       tax_rate: 0.1,
     })
   ),
-  http.get(`${ESI}/universe/types/${IMPLANT_INT5}`, () =>
-    HttpResponse.json({
-      type_id: IMPLANT_INT5,
-      name: 'Intelligence Plus Five',
-      description: '',
-      group_id: 300,
-      published: true,
-      dogma_attributes: [{ attribute_id: 176, value: 5 }],
-    })
-  ),
-  http.get(`${ESI}/universe/types/${IMPLANT_PLAIN}`, () =>
-    HttpResponse.json({
-      type_id: IMPLANT_PLAIN,
-      name: 'Plain Implant',
-      description: '',
-      group_id: 300,
-      published: true,
-      dogma_attributes: [],
-    })
-  ),
+  ...sdeTypeHandlers(IMPLANT_INT5, {
+    type_id: IMPLANT_INT5,
+    name: 'Intelligence Plus Five',
+    description: '',
+    group_id: 300,
+    published: true,
+    dogma_attributes: [{ attribute_id: 176, value: 5 }],
+  }),
+  ...sdeTypeHandlers(IMPLANT_PLAIN, {
+    type_id: IMPLANT_PLAIN,
+    name: 'Plain Implant',
+    description: '',
+    group_id: 300,
+    published: true,
+    dogma_attributes: [],
+  }),
   http.post(`${ESI}/universe/names`, () =>
     HttpResponse.json([
       { id: IMPLANT_INT5, name: 'Intelligence Plus Five', category: 'inventory_type' },
       { id: IMPLANT_PLAIN, name: 'Plain Implant', category: 'inventory_type' },
     ])
-  )
+  ),
+  ...sdeRecords({})
 );
 
 beforeEach(async () => {

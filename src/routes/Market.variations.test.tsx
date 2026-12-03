@@ -3,6 +3,7 @@ import type { MarketTypeEntry } from '@/sde/marketTypes';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
+import { sdeTypeHandlers } from '@/test/sdeType';
 import { db } from '@/db';
 import { ACTIVE_CHARACTER_KEY } from '@/stores/activeCharacter';
 import { ORDER_BOOK_FANOUT_CONCURRENCY } from '@/features/market/orderBook';
@@ -93,22 +94,20 @@ describe('Variations table (issue #145, formerly the Related Items strip of issu
 
   it('opens the Compare drawer on Attributes from the Variations header button, with the selected item plus a column per row shown in the table (issue #146, folded into the drawer by #1425)', async () => {
     const dogma = (typeId: number, hp: number) =>
-      http.get(`${ESI_BASE_URL}/universe/types/${typeId}`, () =>
-        HttpResponse.json({
-          type_id: typeId,
-          name: `Type ${typeId}`,
-          description: 'A ship.',
-          group_id: 25,
-          published: true,
-          dogma_attributes: [{ attribute_id: STRUCTURE_HITPOINTS_ATTR_ID, value: hp }],
-        })
-      );
+      sdeTypeHandlers(typeId, {
+        type_id: typeId,
+        name: `Type ${typeId}`,
+        description: 'A ship.',
+        group_id: 25,
+        published: true,
+        dogma_attributes: [{ attribute_id: STRUCTURE_HITPOINTS_ATTR_ID, value: hp }],
+      });
     server.use(
       destroyerOrdersHandler(new Map()),
-      dogma(MERLIN_TYPE_ID, 1100),
-      dogma(KESTREL_TYPE_ID, 1200),
-      dogma(CORAX_TYPE_ID, 1400),
-      dogma(CORMORANT_TYPE_ID, 1600)
+      ...dogma(MERLIN_TYPE_ID, 1100),
+      ...dogma(KESTREL_TYPE_ID, 1200),
+      ...dogma(CORAX_TYPE_ID, 1400),
+      ...dogma(CORMORANT_TYPE_ID, 1600)
     );
 
     const user = userEvent.setup({ delay: null });
@@ -176,22 +175,20 @@ describe('Variations table (issue #145, formerly the Related Items strip of issu
 
   it("opens the Compare drawer on Attributes from a row's Compare Variations action, same as the header button (issue #147, folded into the drawer by #1425)", async () => {
     const dogma = (typeId: number, hp: number) =>
-      http.get(`${ESI_BASE_URL}/universe/types/${typeId}`, () =>
-        HttpResponse.json({
-          type_id: typeId,
-          name: `Type ${typeId}`,
-          description: 'A ship.',
-          group_id: 25,
-          published: true,
-          dogma_attributes: [{ attribute_id: STRUCTURE_HITPOINTS_ATTR_ID, value: hp }],
-        })
-      );
+      sdeTypeHandlers(typeId, {
+        type_id: typeId,
+        name: `Type ${typeId}`,
+        description: 'A ship.',
+        group_id: 25,
+        published: true,
+        dogma_attributes: [{ attribute_id: STRUCTURE_HITPOINTS_ATTR_ID, value: hp }],
+      });
     server.use(
       destroyerOrdersHandler(new Map()),
-      dogma(MERLIN_TYPE_ID, 1100),
-      dogma(KESTREL_TYPE_ID, 1200),
-      dogma(CORAX_TYPE_ID, 1400),
-      dogma(CORMORANT_TYPE_ID, 1600)
+      ...dogma(MERLIN_TYPE_ID, 1100),
+      ...dogma(KESTREL_TYPE_ID, 1200),
+      ...dogma(CORAX_TYPE_ID, 1400),
+      ...dogma(CORMORANT_TYPE_ID, 1600)
     );
     const user = userEvent.setup({ delay: null });
     renderMarketRoute();
@@ -444,17 +441,15 @@ describe('Market Browser tree leaf (issue #6)', () => {
 
   it('opens the Item Detail modal from the item header Info button (issue #9), reading live ESI attributes', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/587`, () =>
-        HttpResponse.json({
-          type_id: 587,
-          name: 'Rifter',
-          description: 'A rugged little frigate.',
-          group_id: 25,
-          published: true,
-          volume: 27289,
-          dogma_attributes: [{ attribute_id: STRUCTURE_HITPOINTS_ATTR_ID, value: 1200 }],
-        })
-      )
+      ...sdeTypeHandlers(587, {
+        type_id: 587,
+        name: 'Rifter',
+        description: 'A rugged little frigate.',
+        group_id: 25,
+        published: true,
+        volume: 27289,
+        dogma_attributes: [{ attribute_id: STRUCTURE_HITPOINTS_ATTR_ID, value: 1200 }],
+      })
     );
 
     const user = userEvent.setup({ delay: null });

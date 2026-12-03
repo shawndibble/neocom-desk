@@ -339,7 +339,10 @@ describe('BlueprintAcquisitionModal — one list of every source', () => {
     const row = await rowWith('Bundle: the price covers the whole contract');
     await user.click(row);
     expect(props.onSourcingChange).not.toHaveBeenCalled();
-    await user.click(screen.getByLabelText('Hide bundles, barter and unpriced offers'));
+    await user.click(screen.getByRole('button', { name: /Filters/ }));
+    await user.click(
+      screen.getByRole('button', { name: 'Hide bundles, barter and unpriced offers' })
+    );
     expect(await screen.findByText('Nothing matches these filters.')).toBeInTheDocument();
   });
 
@@ -486,6 +489,7 @@ describe('BlueprintAcquisitionModal — filters', () => {
     );
     renderModal({ ownedCopies: [{ me: 2, te: 4, runs: 5 }] });
     await rowWith('BPO');
+    await user.click(screen.getByRole('button', { name: /Filters/ }));
     await user.click(screen.getByRole('button', { name: 'Originals' }));
     expect(within(await table()).queryByText('BPC')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Copies' }));
@@ -500,8 +504,14 @@ describe('BlueprintAcquisitionModal — filters', () => {
 
 describe('BlueprintAcquisitionModal — what the plan uses', () => {
   it('names the automatic pick and prices every option for the runs the plan needs', async () => {
+    const user = userEvent.setup();
     mockedLoadContracts.mockResolvedValue(snapshot([contract({ runs: 1, price: 300_000 })]));
     renderModal({ currentTier: { me: 10, te: 20, pool: { neededRuns: 2 } } });
+    expect(await rowWith('300,000')).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: /For 2 runs/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Columns' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: /For 2 runs/ }));
+    await user.keyboard('{Escape}');
     expect(await screen.findByRole('columnheader', { name: /For 2 runs/ })).toBeInTheDocument();
     expect(await rowWith('600,000')).toBeTruthy();
     expect(screen.getByRole('status')).toHaveTextContent(
@@ -533,6 +543,19 @@ describe('BlueprintAcquisitionModal — what the plan uses', () => {
     expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
       acquisitionTierOverride: { me: 10, te: 20, original: false },
       overridePrice: 42_000_000,
+    });
+  });
+
+  it('picks a row from its Use button', async () => {
+    const user = userEvent.setup();
+    mockedLoadContracts.mockResolvedValue(
+      snapshot([contract({ price: 42_000_000 }), contract({ contractId: 2, price: 50_000_000 })])
+    );
+    const props = renderModal();
+    await user.click(await screen.findByRole('button', { name: /^Use Contract.*50,000,000/ }));
+    expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
+      acquisitionTierOverride: { me: 10, te: 20 },
+      overridePrice: 50_000_000,
     });
   });
 

@@ -2,7 +2,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
+import { mswServer, sdeRecords, SDE_TEST_RELEASE } from '@/test/msw';
+import { sdeStationHandlers } from '@/test/sdeStation';
+import { SDE_API_BASE } from '@/sde/sdeApi';
 import '@/i18n';
 import { configureEsi, ESI_BASE_URL } from '@/esi/client';
 import { db } from '@/db';
@@ -71,8 +73,6 @@ function openPricesOn(
 
 const CHAR_ID = 91;
 
-const NO_STATION = () => new HttpResponse(null, { status: 404 });
-
 const ITEM_EXCHANGE: Contract = {
   contract_id: 12345,
   issuer_id: 500001,
@@ -132,15 +132,12 @@ function renderModal(props: ContractDetailModalProps) {
   );
 }
 
-const SYSTEM_NAMES: Record<string, string> = { '30000142': 'Jita', '30002187': 'Amarr' };
-
 const server = mswServer(
-  http.get(`${ESI_BASE_URL}/universe/systems/:id`, ({ params }) => {
-    const name = SYSTEM_NAMES[String(params.id)];
-    return name
-      ? HttpResponse.json({ system_id: Number(params.id), name, security_status: 0.9 })
-      : new HttpResponse(null, { status: 404 });
-  })
+  ...sdeRecords({
+    'mapSolarSystems/30000142': { name: { en: 'Jita' }, securityStatus: 0.9 },
+    'mapSolarSystems/30002187': { name: { en: 'Amarr' }, securityStatus: 0.9 },
+  }),
+  http.post(`${ESI_BASE_URL}/universe/names`, () => HttpResponse.json([]))
 );
 beforeEach(async () => {
   configureEsi({ getToken: vi.fn(async () => 'tok') });
@@ -161,15 +158,11 @@ describe('ContractDetailModal System rows', () => {
   const JITA_STATION = 60003760;
   const AMARR_STATION = 60008494;
 
-  function stationHandler(stationId: number, name: string, systemId: number) {
-    return http.get(`${ESI_BASE_URL}/universe/stations/${stationId}`, () =>
-      HttpResponse.json({ station_id: stationId, name, type_id: 1, system_id: systemId })
-    );
-  }
+  const stationHandler = sdeStationHandlers;
 
   it('links the start location system to Route Safety for an NPC-station contract', async () => {
     server.use(
-      stationHandler(JITA_STATION, 'Jita IV - Moon 4', 30000142),
+      ...stationHandler(JITA_STATION, 'Jita IV - Moon 4', 30000142),
       http.get(`${ESI_BASE_URL}/characters/${CHAR_ID}/contracts/12345/items`, () =>
         HttpResponse.json([])
       )
@@ -191,8 +184,8 @@ describe('ContractDetailModal System rows', () => {
 
   it('links both endpoint systems on a courier contract', async () => {
     server.use(
-      stationHandler(JITA_STATION, 'Jita IV - Moon 4', 30000142),
-      stationHandler(AMARR_STATION, 'Amarr VIII (Oris) - Emperor Family Academy', 30002187)
+      ...stationHandler(JITA_STATION, 'Jita IV - Moon 4', 30000142),
+      ...stationHandler(AMARR_STATION, 'Amarr VIII (Oris) - Emperor Family Academy', 30002187)
     );
     renderModal({
       characterId: CHAR_ID,
@@ -221,7 +214,7 @@ describe('ContractDetailModal System rows', () => {
 
   it('shows one Location, no Destination, when both ends are the same place', async () => {
     server.use(
-      stationHandler(JITA_STATION, 'Jita IV - Moon 4', 30000142),
+      ...stationHandler(JITA_STATION, 'Jita IV - Moon 4', 30000142),
       http.get(`${ESI_BASE_URL}/characters/${CHAR_ID}/contracts/12345/items`, () =>
         HttpResponse.json([])
       )
@@ -245,8 +238,8 @@ describe('ContractDetailModal System rows', () => {
 
   it('shows one Location with an arrow when a courier ends elsewhere', async () => {
     server.use(
-      stationHandler(JITA_STATION, 'Jita IV - Moon 4', 30000142),
-      stationHandler(AMARR_STATION, 'Amarr VIII (Oris) - Emperor Family Academy', 30002187)
+      ...stationHandler(JITA_STATION, 'Jita IV - Moon 4', 30000142),
+      ...stationHandler(AMARR_STATION, 'Amarr VIII (Oris) - Emperor Family Academy', 30002187)
     );
     renderModal({
       characterId: CHAR_ID,
@@ -263,8 +256,8 @@ describe('ContractDetailModal System rows', () => {
   it('hides the System row when the system cannot be resolved', async () => {
     let systemAsked = false;
     server.use(
-      stationHandler(JITA_STATION, 'Somewhere Station', 30009999),
-      http.get(`${ESI_BASE_URL}/universe/systems/30009999`, () => {
+      ...stationHandler(JITA_STATION, 'Somewhere Station', 30009999),
+      http.get(`${SDE_API_BASE}/${SDE_TEST_RELEASE}/mapSolarSystems/30009999.json`, () => {
         systemAsked = true;
         return new HttpResponse(null, { status: 404 });
       }),
@@ -293,7 +286,6 @@ describe('ContractDetailModal System rows', () => {
 describe('ContractDetailModal', () => {
   it('renders the summary fields immediately from the contract prop, no fetch needed', () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/60003760`, NO_STATION),
       http.get(`${ESI_BASE_URL}/characters/${CHAR_ID}/contracts/12345/items`, () =>
         HttpResponse.json([])
       )
@@ -312,7 +304,6 @@ describe('ContractDetailModal', () => {
 
   it('opens a link from the description in a new tab, from a button', () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/60003760`, NO_STATION),
       http.get(`${ESI_BASE_URL}/characters/${CHAR_ID}/contracts/12345/items`, () =>
         HttpResponse.json([])
       )
@@ -333,14 +324,7 @@ describe('ContractDetailModal', () => {
 
   it('resolves the location name once the station lookup returns', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/60003760`, () =>
-        HttpResponse.json({
-          station_id: 60003760,
-          name: 'Tycho Brahe 18 HQ',
-          type_id: 1,
-          system_id: 2,
-        })
-      ),
+      ...sdeStationHandlers(60003760, 'Tycho Brahe 18 HQ', 2),
       http.get(`${ESI_BASE_URL}/characters/${CHAR_ID}/contracts/12345/items`, () =>
         HttpResponse.json([])
       )
@@ -356,9 +340,7 @@ describe('ContractDetailModal', () => {
 
   it('splits item lines into Included and Requested tables', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/60003760`, () =>
-        HttpResponse.json({ station_id: 60003760, name: 'Jita', type_id: 1, system_id: 2 })
-      ),
+      ...sdeStationHandlers(60003760, 'Jita', 2),
       http.get(`${ESI_BASE_URL}/characters/${CHAR_ID}/contracts/12345/items`, () =>
         HttpResponse.json([
           { record_id: 1, type_id: 34, quantity: 744, is_included: true, is_singleton: false },
@@ -381,9 +363,7 @@ describe('ContractDetailModal', () => {
   it('says it could not load the items, not "no item data", when the read failed, and retries', async () => {
     let fail = true;
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/60003760`, () =>
-        HttpResponse.json({ station_id: 60003760, name: 'Jita', type_id: 1, system_id: 2 })
-      ),
+      ...sdeStationHandlers(60003760, 'Jita', 2),
       http.get(`${ESI_BASE_URL}/characters/${CHAR_ID}/contracts/12345/items`, () =>
         fail
           ? HttpResponse.error()
@@ -409,9 +389,7 @@ describe('ContractDetailModal', () => {
 
   function itemsGone() {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/60003760`, () =>
-        HttpResponse.json({ station_id: 60003760, name: 'Jita', type_id: 1, system_id: 2 })
-      ),
+      ...sdeStationHandlers(60003760, 'Jita', 2),
       http.get(
         `${ESI_BASE_URL}/characters/${CHAR_ID}/contracts/12345/items`,
         () => new HttpResponse(null, { status: 404 })
@@ -465,9 +443,7 @@ describe('ContractDetailModal', () => {
 
   it('keeps the item tables as real tables on mobile', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/60003760`, () =>
-        HttpResponse.json({ station_id: 60003760, name: 'Jita', type_id: 1, system_id: 2 })
-      ),
+      ...sdeStationHandlers(60003760, 'Jita', 2),
       http.get(`${ESI_BASE_URL}/characters/${CHAR_ID}/contracts/12345/items`, () =>
         HttpResponse.json([
           { record_id: 1, type_id: 34, quantity: 744, is_included: true, is_singleton: false },
@@ -500,7 +476,6 @@ describe('ContractDetailModal', () => {
 
   it('links an item-exchange line item through to Market (issue #417)', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/60003760`, NO_STATION),
       http.get(`${ESI_BASE_URL}/characters/${CHAR_ID}/contracts/12345/items`, () =>
         HttpResponse.json([
           { record_id: 1, type_id: 34, quantity: 744, is_included: true, is_singleton: false },
@@ -519,7 +494,6 @@ describe('ContractDetailModal', () => {
 
   it('right-clicking a blueprint line item starts a Build Plan for what it builds', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/60003760`, NO_STATION),
       http.get(`${ESI_BASE_URL}/characters/${CHAR_ID}/contracts/12345/items`, () =>
         HttpResponse.json([
           { record_id: 1, type_id: 638, quantity: 1, is_included: true, is_singleton: true },
@@ -615,7 +589,6 @@ describe('ContractDetailModal', () => {
 
     function serve(items: unknown[]) {
       server.use(
-        http.get(`${ESI_BASE_URL}/universe/stations/60003760`, NO_STATION),
         http.get(`${ESI_BASE_URL}/characters/${CHAR_ID}/contracts/12345/items`, () =>
           HttpResponse.json(items)
         )
@@ -897,7 +870,6 @@ describe('ContractDetailModal', () => {
 
     it('folds the volume into the Items figure instead of a chip of its own', async () => {
       server.use(
-        http.get(`${ESI_BASE_URL}/universe/stations/60003760`, NO_STATION),
         http.get(`${ESI_BASE_URL}/characters/${CHAR_ID}/contracts/12345/items`, () =>
           HttpResponse.json([
             { record_id: 1, type_id: 34, quantity: 744, is_included: true, is_singleton: false },
@@ -1007,14 +979,7 @@ describe('ContractDetailModal buyback line', () => {
   };
   const handlers = () =>
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/60003760`, () =>
-        HttpResponse.json({
-          station_id: 60003760,
-          name: 'Jita IV',
-          type_id: 1,
-          system_id: 30000142,
-        })
-      ),
+      ...sdeStationHandlers(60003760, 'Jita IV', 30000142),
       http.get(`${ESI_BASE_URL}/characters/${CHAR_ID}/contracts/12345/items`, () =>
         HttpResponse.json([])
       )

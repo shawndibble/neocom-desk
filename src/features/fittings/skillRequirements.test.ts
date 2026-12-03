@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { UniverseType } from '@/esi/endpoints';
+import type { UniverseType } from '@/sde/universeRecords';
 import { loadUniverseType } from '@/features/skills/data';
 import { loadTypeInfo } from '@/sde/loadTypeInfo';
 import { loadRequirementsForTypes } from './skillRequirements';

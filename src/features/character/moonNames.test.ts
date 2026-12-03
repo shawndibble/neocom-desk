@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
-import { ESI_BASE_URL } from '@/esi/client';
+import { http } from 'msw';
+import { mswServer, sdeRecords } from '@/test/msw';
+import { SDE_API_BASE } from '@/sde/sdeApi';
 import { db } from '@/db';
 import { loadMoonNames } from './moonNames';
 
@@ -12,21 +12,21 @@ beforeEach(async () => {
   await db.esiCache.clear();
   requests = [];
   server.use(
-    http.get(`${ESI_BASE_URL}/universe/moons/:id`, ({ params }) => {
-      requests.push(String(params.id));
-      if (params.id === '404') return new HttpResponse(null, { status: 404 });
-      return HttpResponse.json({
-        moon_id: Number(params.id),
-        name: `Efa V - Moon ${params.id}`,
-        system_id: 30001000,
-        position: { x: 0, y: 0, z: 0 },
-      });
+    http.get(`${SDE_API_BASE}/:release/mapMoons/:file`, ({ params }) => {
+      requests.push(String(params.file).replace(/\.json$/, ''));
+      return undefined;
+    }),
+    ...sdeRecords({
+      'mapSolarSystems/30001000': { name: { en: 'Efa' }, securityStatus: 0.5 },
+      'mapMoons/1': { solarSystemID: 30001000, celestialIndex: 5, orbitIndex: 1 },
+      'mapMoons/2': { solarSystemID: 30001000, celestialIndex: 5, orbitIndex: 2 },
+      'mapMoons/3': { solarSystemID: 30001000, celestialIndex: 5, orbitIndex: 3 },
     })
   );
 });
 
 describe('loadMoonNames', () => {
-  it('names each moon from the public endpoint', async () => {
+  it('names each moon from the SDE', async () => {
     const names = await loadMoonNames([1, 2]);
     expect(names.get(1)).toBe('Efa V - Moon 1');
     expect(names.get(2)).toBe('Efa V - Moon 2');
@@ -38,7 +38,7 @@ describe('loadMoonNames', () => {
     expect(requests.sort()).toEqual(['1', '2']);
   });
 
-  it('leaves out a moon ESI cannot name instead of failing the rest', async () => {
+  it('leaves out a moon the SDE cannot name instead of failing the rest', async () => {
     const names = await loadMoonNames([3, 404]);
     expect([...names.keys()]).toEqual([3]);
   });

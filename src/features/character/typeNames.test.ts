@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
+import { mswServer, sdeRecords } from '@/test/msw';
+import { SDE_API_BASE } from '@/sde/sdeApi';
 import type { TypeMap } from '@/sde/types';
 import { ESI_BASE_URL } from '@/esi/client';
 import { db } from '@/db';
@@ -17,6 +18,25 @@ const { loadTypeName, loadTypeNames } = await import('./typeNames');
 
 const server = mswServer();
 
+function widget(id: number) {
+  return {
+    [`types/${id}`]: {
+      typeID: id,
+      name: { en: `Widget ${id}` },
+      description: { en: '' },
+      groupID: 1,
+      published: true,
+    },
+  };
+}
+
+function countTypeRequests(counter: { n: number }) {
+  return http.get(`${SDE_API_BASE}/:release/types/:file`, () => {
+    counter.n += 1;
+    return undefined;
+  });
+}
+
 beforeEach(async () => {
   await db.esiCache.clear();
 });
@@ -30,12 +50,7 @@ describe('loadTypeName', () => {
     server.use(
       http.post(`${ESI_BASE_URL}/universe/names`, () => new HttpResponse(null, { status: 404 }))
     );
-    server.use(
-      http.get(
-        `${ESI_BASE_URL}/universe/types/99999`,
-        () => new HttpResponse(null, { status: 404 })
-      )
-    );
+    server.use(...sdeRecords({}));
 
     expect(await loadTypeName(99999)).toBe('Type #99999');
   });
@@ -115,22 +130,10 @@ describe('loadTypeNames', () => {
     expect(names.get(2499)).toBe('Widget 2499');
   });
 
-  it('falls back to per-id GET /universe/types/{id} when the batch 404s', async () => {
+  it('falls back to a per-id SDE type read when the batch 404s', async () => {
     server.use(
       http.post(`${ESI_BASE_URL}/universe/names`, () => new HttpResponse(null, { status: 404 })),
-      http.get(`${ESI_BASE_URL}/universe/types/100`, () =>
-        HttpResponse.json({
-          type_id: 100,
-          name: 'Widget 100',
-          description: '',
-          group_id: 1,
-          published: true,
-        })
-      ),
-      http.get(
-        `${ESI_BASE_URL}/universe/types/999999`,
-        () => new HttpResponse(null, { status: 404 })
-      )
+      ...sdeRecords(widget(100))
     );
 
     const names = await loadTypeNames([100, 999999]);
@@ -141,80 +144,54 @@ describe('loadTypeNames', () => {
 
   it('does not fan out per-id when the batch is rate-limited (429)', async () => {
     await db.esiCache.put({ characterId: 0, key: 'type:100', value: 'Widget 100', fetchedAt: 1 });
-    let typeRequests = 0;
+    const requests = { n: 0 };
     server.use(
       http.post(
         `${ESI_BASE_URL}/universe/names`,
         () => new HttpResponse(null, { status: 429, headers: { 'retry-after': '0' } })
       ),
-      http.get(`${ESI_BASE_URL}/universe/types/:id`, ({ params }) => {
-        typeRequests += 1;
-        const id = Number(params.id);
-        return HttpResponse.json({
-          type_id: id,
-          name: `Widget ${id}`,
-          description: '',
-          group_id: 1,
-          published: true,
-        });
-      })
+      countTypeRequests(requests),
+      ...sdeRecords({ ...widget(100), ...widget(200), ...widget(21039) })
     );
 
     const names = await loadTypeNames([100, 200]);
 
-    expect(typeRequests).toBe(0);
+    expect(requests.n).toBe(0);
     expect(names.get(100)).toBe('Widget 100');
     expect(names.get(200)).toBe('Type #200');
   });
 
   it('does not fan out per-id when the batch trips the error limit (420) — issue #655', async () => {
-    let typeRequests = 0;
+    const requests = { n: 0 };
     server.use(
       http.post(
         `${ESI_BASE_URL}/universe/names`,
         () => new HttpResponse(null, { status: 420, headers: { 'x-esi-error-limit-reset': '0' } })
       ),
-      http.get(`${ESI_BASE_URL}/universe/types/:id`, ({ params }) => {
-        typeRequests += 1;
-        const id = Number(params.id);
-        return HttpResponse.json({
-          type_id: id,
-          name: `Widget ${id}`,
-          description: '',
-          group_id: 1,
-          published: true,
-        });
-      })
+      countTypeRequests(requests),
+      ...sdeRecords({ ...widget(100), ...widget(200), ...widget(21039) })
     );
 
     const names = await loadTypeNames([21039, 100]);
 
-    expect(typeRequests).toBe(0);
+    expect(requests.n).toBe(0);
     expect(names.get(21039)).toBe('Type #21039');
     expect(names.get(100)).toBe('Type #100');
   });
 
   it('still falls straight to cache on a genuine network failure, not the per-id fallback', async () => {
     await db.esiCache.put({ characterId: 0, key: 'type:100', value: 'Widget 100', fetchedAt: 1 });
-    let typeRequests = 0;
+    const requests = { n: 0 };
     server.use(
       http.post(`${ESI_BASE_URL}/universe/names`, () => HttpResponse.error()),
-      http.get(`${ESI_BASE_URL}/universe/types/100`, () => {
-        typeRequests += 1;
-        return HttpResponse.json({
-          type_id: 100,
-          name: 'Widget 100',
-          description: '',
-          group_id: 1,
-          published: true,
-        });
-      })
+      countTypeRequests(requests),
+      ...sdeRecords(widget(100))
     );
 
     const names = await loadTypeNames([100]);
 
     expect(names.get(100)).toBe('Widget 100');
-    expect(typeRequests).toBe(0);
+    expect(requests.n).toBe(0);
   });
 
   it('bounds concurrent per-id fallback lookups instead of firing them all at once (BUG #6)', async () => {
@@ -225,20 +202,15 @@ describe('loadTypeNames', () => {
 
     server.use(
       http.post(`${ESI_BASE_URL}/universe/names`, () => new HttpResponse(null, { status: 404 })),
-      http.get(`${ESI_BASE_URL}/universe/types/:id`, async ({ params }) => {
+      http.get(`${SDE_API_BASE}/:release/types/:file`, async ({ params }) => {
         inFlight += 1;
         maxInFlight = Math.max(maxInFlight, inFlight);
         await new Promise<void>((resolve) => pending.push(resolve));
         inFlight -= 1;
-        const id = Number(params.id);
-        return HttpResponse.json({
-          type_id: id,
-          name: `Widget ${id}`,
-          description: '',
-          group_id: 1,
-          published: true,
-        });
-      })
+        const id = Number(String(params.file).replace(/\.json$/, ''));
+        return HttpResponse.json(widget(id)[`types/${id}`]);
+      }),
+      ...sdeRecords({})
     );
 
     const namesPromise = loadTypeNames(ids);
@@ -366,20 +338,9 @@ describe('loadTypeNames — cache I/O', () => {
   });
 
   it('stores the per-id 404 fallback in one bulk write too', async () => {
-    const typeHandler = (id: number) =>
-      http.get(`${ESI_BASE_URL}/universe/types/${id}`, () =>
-        HttpResponse.json({
-          type_id: id,
-          name: `Widget ${id}`,
-          description: '',
-          group_id: 1,
-          published: true,
-        })
-      );
     server.use(
       http.post(`${ESI_BASE_URL}/universe/names`, () => new HttpResponse(null, { status: 404 })),
-      typeHandler(100),
-      typeHandler(200)
+      ...sdeRecords({ ...widget(100), ...widget(200) })
     );
     const put = vi.spyOn(db.esiCache, 'put');
     const bulkPut = vi.spyOn(db.esiCache, 'bulkPut');
@@ -418,15 +379,7 @@ describe('loadTypeNames — an unwritable cache', () => {
   it('keeps names the per-id 404 fallback resolved when the bulk write fails', async () => {
     server.use(
       http.post(`${ESI_BASE_URL}/universe/names`, () => new HttpResponse(null, { status: 404 })),
-      http.get(`${ESI_BASE_URL}/universe/types/100`, () =>
-        HttpResponse.json({
-          type_id: 100,
-          name: 'Widget 100',
-          description: '',
-          group_id: 1,
-          published: true,
-        })
-      )
+      ...sdeRecords(widget(100))
     );
     const bulkPut = vi.spyOn(db.esiCache, 'bulkPut').mockRejectedValue(new Error('QuotaExceeded'));
 

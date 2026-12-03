@@ -3,6 +3,8 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import { sdeRecords } from '@/test/msw';
+import { sdeAnySystemHandler } from '@/test/sdeType';
 import '@/i18n';
 import { db, type BuildPlanRecord } from '@/db';
 import { ACTIVE_CHARACTER_KEY, useActiveCharacter } from '@/stores/activeCharacter';
@@ -54,6 +56,8 @@ vi.mock('@/sde/loadSde', () => ({
   loadPi: vi.fn(async () => ({ schematics: {}, raw: [] })),
   loadMarketWideTrees: vi.fn(async () => ({})),
   loadCompressedGasTypeIds: vi.fn(async () => ({})),
+  loadPlanetSystems: vi.fn(async () => ({})),
+  loadStargateSystems: vi.fn(async () => ({})),
 }));
 
 const CHAR_ID = 91;
@@ -101,9 +105,8 @@ const server = setupServer(
       },
     ])
   ),
-  http.get('https://esi.evetech.net/universe/systems/:id', ({ params }) =>
-    HttpResponse.json({ system_id: Number(params.id), name: 'Badivefi', security_status: 0.6587 })
-  ),
+  sdeAnySystemHandler(() => ({ name: 'Badivefi', security: 0.6587 })),
+  ...sdeRecords({}),
   fuzzworkHandler()
 );
 

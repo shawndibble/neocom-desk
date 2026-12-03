@@ -5,8 +5,24 @@ import type { NpcCorporationsFile } from './types';
 
 const FILE: NpcCorporationsFile = {
   factions: [
-    { id: 500001, name: 'Caldari State' },
-    { id: 500002, name: 'Minmatar Republic' },
+    {
+      id: 500001,
+      name: 'Caldari State',
+      description: '',
+      sizeFactor: 0,
+      isUnique: false,
+      stationCount: 0,
+      stationSystemCount: 0,
+    },
+    {
+      id: 500002,
+      name: 'Minmatar Republic',
+      description: '',
+      sizeFactor: 0,
+      isUnique: false,
+      stationCount: 0,
+      stationSystemCount: 0,
+    },
   ],
   corporations: [
     { id: 1000035, name: 'Caldari Navy', ticker: 'CN', factionId: 500001, hqStationId: 60003760 },

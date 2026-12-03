@@ -8,10 +8,10 @@ const HOUR = 3_600_000;
 const iso = (offsetMs: number) => new Date(Date.now() + offsetMs).toISOString();
 
 const DENS = [
-  { id: 1, planet: 40009077, name: 'Jita IV', system: 30000142, state: 'Paused', rf: 14 * HOUR },
-  { id: 2, planet: 40009087, name: 'Perimeter VII', system: 30000144, state: 'Running' },
-  { id: 3, planet: 40009081, name: 'Jita VIII', system: 30000142, state: 'Running', anarchy: 2 },
-  { id: 4, planet: 40009085, name: 'Perimeter II', system: 30000144, state: 'Disabled' },
+  { id: 1, planet: 40009082, name: 'Jita IV', system: 30000142, state: 'Paused', rf: 14 * HOUR },
+  { id: 2, planet: 40009241, name: 'Perimeter VII', system: 30000144, state: 'Running' },
+  { id: 3, planet: 40009123, name: 'Jita VIII', system: 30000142, state: 'Running', anarchy: 2 },
+  { id: 4, planet: 40009231, name: 'Perimeter II', system: 30000144, state: 'Disabled' },
 ];
 
 async function mockDens(page: Page): Promise<void> {
@@ -54,16 +54,6 @@ async function mockDens(page: Page): Promise<void> {
         state: 'Available',
         dungeon_type_id: 1,
         expires: iso(op === 'op-1' ? 9 * HOUR : 30 * HOUR),
-      });
-    }
-    const planet = DENS.find((d) => path === `/universe/planets/${d.planet}`);
-    if (planet) {
-      return json({
-        planet_id: planet.planet,
-        name: planet.name,
-        system_id: planet.system,
-        type_id: 11,
-        position: { x: 0, y: 0, z: 0 },
       });
     }
     return route.fallback();

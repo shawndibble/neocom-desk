@@ -20,16 +20,10 @@ import {
   getCorporationOrders,
   getCorporationMiningObserver,
   getAlliancePublicInfo,
-  getUniverseType,
   getDogmaDynamicItem,
   getCharacterWalletJournal,
   getCharacterWalletTransactions,
   getCharacterAssets,
-  getUniverseRegion,
-  getUniverseStargate,
-  getUniverseStation,
-  getUniverseSystem,
-  getUniverseFactions,
   getCharacterMailHeaders,
   getCharacterMail,
   putCharacterMail,
@@ -298,30 +292,6 @@ describe('public info endpoints', () => {
     expect(result.data?.executor_corporation_id).toBe(98356193);
   });
 
-  it('getUniverseType is unauthenticated and returns name + description', async () => {
-    let auth: string | null = 'unset';
-    server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/9899`, ({ request }) => {
-        const bad = rejectBadEsiHeaders(request);
-        if (bad) return bad;
-        auth = request.headers.get('authorization');
-        return HttpResponse.json({
-          type_id: 9899,
-          name: 'Ocular Filter - Basic',
-          description: 'A basic <b>ocular filter</b> implant.',
-          group_id: 300,
-          published: true,
-        });
-      })
-    );
-
-    const result = await getUniverseType(9899);
-
-    expect(auth).toBeNull();
-    expect(result.data?.name).toBe('Ocular Filter - Basic');
-    expect(result.data?.description).toContain('ocular filter');
-  });
-
   it('getDogmaDynamicItem is unauthenticated and reads the abyssal type and item id', async () => {
     let auth: string | null = 'unset';
     server.use(
@@ -344,136 +314,6 @@ describe('public info endpoints', () => {
     expect(auth).toBeNull();
     expect(result.data?.source_type_id).toBe(16475);
     expect(result.data?.dogma_attributes).toEqual([{ attribute_id: 6, value: 419.25 }]);
-  });
-
-  it('getUniverseType passes through dogma_attributes when present', async () => {
-    server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/10209`, ({ request }) => {
-        const bad = rejectBadEsiHeaders(request);
-        if (bad) return bad;
-        return HttpResponse.json({
-          type_id: 10209,
-          name: 'Memory Augmentation - Improved',
-          description: 'Grants a bonus to memory.',
-          group_id: 745,
-          published: true,
-          dogma_attributes: [
-            { attribute_id: 177, value: 5.0 },
-            { attribute_id: 176, value: 0.0 },
-          ],
-        });
-      })
-    );
-
-    const result = await getUniverseType(10209);
-
-    expect(result.data?.dogma_attributes).toEqual([
-      { attribute_id: 177, value: 5.0 },
-      { attribute_id: 176, value: 0.0 },
-    ]);
-  });
-
-  it('getUniverseRegion is unauthenticated and returns the region name', async () => {
-    server.use(
-      http.get(`${ESI_BASE_URL}/universe/regions/10000002`, ({ request }) => {
-        const bad = rejectBadEsiHeaders(request);
-        if (bad) return bad;
-        return HttpResponse.json({ region_id: 10000002, name: 'The Forge' });
-      })
-    );
-
-    const result = await getUniverseRegion(10000002);
-
-    expect(result.data?.name).toBe('The Forge');
-  });
-
-  it('getUniverseStation is unauthenticated and returns the station name', async () => {
-    server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/60003760`, ({ request }) => {
-        const bad = rejectBadEsiHeaders(request);
-        if (bad) return bad;
-        return HttpResponse.json({
-          station_id: 60003760,
-          name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant',
-          type_id: 1531,
-          system_id: 30000142,
-        });
-      })
-    );
-
-    const result = await getUniverseStation(60003760);
-
-    expect(result.data?.name).toBe('Jita IV - Moon 4 - Caldari Navy Assembly Plant');
-  });
-
-  it('getUniverseStargate is unauthenticated and returns where the gate leads', async () => {
-    server.use(
-      http.get(`${ESI_BASE_URL}/universe/stargates/50014002`, ({ request }) => {
-        const bad = rejectBadEsiHeaders(request);
-        if (bad) return bad;
-        return HttpResponse.json({
-          stargate_id: 50014002,
-          name: 'Stargate (Nourvukaiken)',
-          system_id: 30002813,
-          destination: { stargate_id: 50014001, system_id: 30001376 },
-        });
-      })
-    );
-
-    const result = await getUniverseStargate(50014002);
-
-    expect(result.data?.name).toBe('Stargate (Nourvukaiken)');
-    expect(result.data?.destination.system_id).toBe(30001376);
-  });
-
-  it('getUniverseSystem is unauthenticated and returns the security status', async () => {
-    server.use(
-      http.get(`${ESI_BASE_URL}/universe/systems/30000142`, ({ request }) => {
-        const bad = rejectBadEsiHeaders(request);
-        if (bad) return bad;
-        return HttpResponse.json({
-          system_id: 30000142,
-          name: 'Jita',
-          security_status: 0.9459,
-        });
-      })
-    );
-
-    const result = await getUniverseSystem(30000142);
-
-    expect(result.data?.security_status).toBeCloseTo(0.9459);
-  });
-
-  it('getUniverseFactions is unauthenticated and lists every faction', async () => {
-    server.use(
-      http.get(`${ESI_BASE_URL}/universe/factions`, ({ request }) => {
-        const bad = rejectBadEsiHeaders(request);
-        if (bad) return bad;
-        return HttpResponse.json([
-          {
-            faction_id: 500001,
-            name: 'Caldari State',
-            description: 'The Caldari State is ruled by corporations.',
-            corporation_id: 1000035,
-            militia_corporation_id: 1000180,
-            size_factor: 5,
-            solar_system_id: 30000145,
-            station_count: 1535,
-            station_system_count: 534,
-            is_unique: true,
-          },
-        ]);
-      })
-    );
-
-    const result = await getUniverseFactions();
-
-    expect(result.data?.[0]).toMatchObject({
-      faction_id: 500001,
-      corporation_id: 1000035,
-      militia_corporation_id: 1000180,
-      station_count: 1535,
-    });
   });
 
   it('postRoute sends the preference, penalty and avoid list as JSON and unwraps the route', async () => {

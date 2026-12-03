@@ -17,7 +17,7 @@ import {
   type SocialSkillLevels,
   type StandingChain,
 } from '@/engine/standings';
-import type { UniverseFaction } from '@/esi/endpoints';
+import type { UniverseFaction } from '../factions';
 import type { NearestNpcStation } from '@/features/loyalty/nearestNpcStation';
 import { stationReprocessingTake } from '@/sde/npcStations';
 import type { LpCorporationEntry, NpcStationEntry } from '@/sde/marketTypes';

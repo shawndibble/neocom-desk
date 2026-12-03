@@ -3,6 +3,8 @@ import { cleanup, screen, within, waitFor, fireEvent } from '@testing-library/re
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import { sdeRecords } from '@/test/msw';
+import { sdeAnySystemHandler } from '@/test/sdeType';
 import '@/i18n';
 import { db, type BuildPlanRecord } from '@/db';
 import { ACTIVE_CHARACTER_KEY, useActiveCharacter } from '@/stores/activeCharacter';
@@ -64,6 +66,8 @@ vi.mock('@/sde/loadSde', () => ({
   loadMarketWideTrees: vi.fn(async () => ({})),
   loadSkillAttributeModifiers: vi.fn(async () => ({})),
   loadCompressedGasTypeIds: vi.fn(async () => ({})),
+  loadPlanetSystems: vi.fn(async () => ({})),
+  loadStargateSystems: vi.fn(async () => ({})),
 }));
 vi.mock('@/sde/loadTypeInfo', () => ({ loadTypeInfo: vi.fn(async () => null) }));
 
@@ -121,14 +125,10 @@ const server = setupServer(
       },
     ])
   ),
-  http.get('https://esi.evetech.net/universe/systems/:id', ({ params }) => {
-    const id = Number(params.id);
-    return HttpResponse.json(
-      id === 30002813
-        ? { system_id: id, name: 'Tama', security_status: 0.2825 }
-        : { system_id: id, name: 'Badivefi', security_status: 0.6587 }
-    );
-  }),
+  sdeAnySystemHandler((id) =>
+    id === 30002813 ? { name: 'Tama', security: 0.2825 } : { name: 'Badivefi', security: 0.6587 }
+  ),
+  ...sdeRecords({}),
   fuzzworkHandler()
 );
 

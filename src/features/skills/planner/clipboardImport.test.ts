@@ -6,7 +6,7 @@ import {
   type ClipboardImportDeps,
   type ClipboardImportPreview,
 } from './clipboardImport';
-import type { UniverseType } from '@/esi/endpoints';
+import type { UniverseType } from '@/sde/universeRecords';
 
 describe('detectMode', () => {
   it('detects an EFT fit by its "[Ship, Fit Name]" header', () => {

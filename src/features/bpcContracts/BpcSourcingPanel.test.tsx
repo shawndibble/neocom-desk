@@ -52,6 +52,8 @@ vi.mock('@/sde/loadSde', () => ({
   loadBlueprints: vi.fn(async (): Promise<BlueprintMap> => BLUEPRINTS),
   loadPi: vi.fn(async () => ({ schematics: {}, raw: [] })),
   loadMarketWideTrees: vi.fn(async () => ({})),
+  loadPlanetSystems: vi.fn(async () => ({})),
+  loadStargateSystems: vi.fn(async () => ({})),
 }));
 
 vi.mock('@/sync', async (importOriginal) => ({
