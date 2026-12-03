@@ -8,6 +8,7 @@ import {
   bestLink,
   blockingLink,
   brokerFeeComparison,
+  corporationReprocessingTaxPct,
   nextLevel,
   reprocessingTaxPct,
   standingsFromEsi,
@@ -160,11 +161,10 @@ function usualTake(stations: readonly NpcStationEntry[]): number {
 
 function reprocessingRow(
   takeFraction: number,
-  effectiveStanding: number,
+  atYoursPct: number,
   place: string | null
 ): StationFeeRow {
   const atZeroPct = takeFraction * 100;
-  const atYoursPct = reprocessingTaxPct(atZeroPct, effectiveStanding);
   return { kind: 'reprocessing', place, atZeroPct, atYoursPct, savingPct: atZeroPct - atYoursPct };
 }
 
@@ -192,10 +192,11 @@ export function stationsModel(input: StationsInput): StationsModel {
       const factionBase = chain.links.find((link) => link.kind === 'faction')?.base ?? 0;
       broker(hub.stationLabel, factionBase, corporation.base);
     }
-    if (facts.stations.length > 0 && corporation) {
+    if (facts.stations.length > 0) {
       const hubStation = hub && facts.stations.find((station) => station.id === hub.stationId);
       const take = hubStation ? stationReprocessingTake(hubStation) : usualTake(facts.stations);
-      rows.push(reprocessingRow(take, corporation.effective, null));
+      const atYoursPct = corporationReprocessingTaxPct(take, chain);
+      if (atYoursPct !== null) rows.push(reprocessingRow(take, atYoursPct, null));
     }
   } else {
     const facts = factionStationFacts(input.id, input.stations);
@@ -204,8 +205,9 @@ export function stationsModel(input: StationsInput): StationsModel {
       broker(hub.stationLabel, standingOf(input.id).base, owner.base);
       const hubStation = facts.stations.find((station) => station.id === hub.stationId);
       if (!hubStation) continue;
+      const take = stationReprocessingTake(hubStation);
       rows.push(
-        reprocessingRow(stationReprocessingTake(hubStation), owner.effective, hub.stationLabel)
+        reprocessingRow(take, reprocessingTaxPct(take * 100, owner.effective), hub.stationLabel)
       );
     }
   }
