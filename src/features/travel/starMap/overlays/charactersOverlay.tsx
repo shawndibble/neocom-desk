@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { loadCharacterSolarSystemRead } from '@/features/character/location';
 import { useCharacters } from '@/features/character/useCharacters';
 import { characterPortraitUrl } from '@/lib/eveImages';
 import { MINUTE_MS } from '@/lib/age';
@@ -7,6 +6,7 @@ import { mapWithConcurrencyLimit } from '@/lib/concurrency';
 import { useWindowedLoad } from '@/lib/useAsyncLoad';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { MAP_BG, SLATE } from '../canvasKit';
+import { liveSystemId, type LocationHolds } from '../liveLocation';
 import { useMapOverlay } from '../starMapContext';
 import { ROUTE_COLOR } from './routeDrawing';
 import type { OverlayFrame } from './types';
@@ -18,21 +18,6 @@ const LIFT = 16;
 const STEP = 22;
 const CONCURRENCY = 4;
 const REFRESH_MS = MINUTE_MS / 2;
-const BACKOFF_MS = 5 * MINUTE_MS;
-
-interface Hold {
-  until: number;
-  systemId: number | null;
-}
-
-async function liveSystemId(characterId: number, holds: Map<number, Hold>): Promise<number | null> {
-  const location = await loadCharacterSolarSystemRead(characterId).catch(() => null);
-  const systemId = location?.systemId ?? null;
-  if (location?.fromCache !== false || systemId === null) {
-    holds.set(characterId, { until: Date.now() + BACKOFF_MS, systemId });
-  }
-  return systemId;
-}
 
 interface Pilot {
   characterId: number;
@@ -63,14 +48,13 @@ export default function CharactersOverlay() {
   const characters = useCharacters();
   const activeId = useActiveCharacter((s) => s.activeCharacterId);
   const key = characters.map((c) => c.characterId).join(',');
-  const holds = useRef(new Map<number, Hold>());
+  const holds = useRef<LocationHolds>(new Map());
   const loader = useCallback(async (): Promise<Pilot[]> => {
     const ids = key.split(',').map(Number);
     const found: (Pilot | null)[] = ids.map(() => null);
     await mapWithConcurrencyLimit([...ids.entries()], CONCURRENCY, async ([i, characterId]) => {
-      const hold = holds.current.get(characterId);
       const [systemId, portrait] = await Promise.all([
-        hold && Date.now() < hold.until ? hold.systemId : liveSystemId(characterId, holds.current),
+        liveSystemId(characterId, holds.current),
         loadPortrait(characterId),
       ]);
       if (systemId !== null) found[i] = { characterId, systemId, portrait };
