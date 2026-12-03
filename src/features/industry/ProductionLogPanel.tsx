@@ -63,6 +63,7 @@ import {
   totalCostColumn,
 } from './productionRunColumns';
 import { SaleLinkingModals } from './SaleLinkingControls';
+import { ProductionRunEditModal } from './ProductionRunEditModal';
 import { RunLossModals } from './RunLossModals';
 import { useRunLoss } from './useRunLoss';
 import { useSaleLinking } from './useSaleLinking';
@@ -305,6 +306,7 @@ export function ProductionLogPanel({
   const [itemSort, setItemSort] = useUrlParam('records.itemSort', TABLE_SORT);
   const [runSort, setRunSort] = useUrlParam('records.runSort', TABLE_SORT);
   const [runsExpanded, setRunsExpanded] = useState(false);
+  const [editingRunId, setEditingRunId] = useState<string | null>(null);
   const itemColumnsShown = useColumnVisibility(
     useVisibleProductionLogItemColumns,
     PRODUCTION_LOG_ITEM_COLUMN_IDS
@@ -502,7 +504,12 @@ export function ProductionLogPanel({
     avgMarginPct,
   } = rollup;
 
-  const runColumns = [...baseRunColumns, soldActionsColumn(sale, runLoss)];
+  const editingRow = editingRunId ? runRows.find((r) => r.run.id === editingRunId) : undefined;
+
+  const runColumns = [
+    ...baseRunColumns,
+    soldActionsColumn(sale, runLoss, (row) => setEditingRunId(row.run.id)),
+  ];
   const shownItemColumns = shownProductionColumns(
     columns,
     PRODUCTION_LOG_ITEM_COLUMN_IDS,
@@ -664,6 +671,15 @@ export function ProductionLogPanel({
         </>
       )}
 
+      <ProductionRunEditModal
+        characterId={characterId}
+        row={editingRow}
+        onClose={() => setEditingRunId(null)}
+        onDelete={(runId) => {
+          setEditingRunId(null);
+          sale.confirmDeleteRun(runId);
+        }}
+      />
       <SaleLinkingModals sale={sale} />
       <RunLossModals loss={runLoss} />
     </Panel>

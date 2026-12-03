@@ -437,6 +437,30 @@ describe('ProductionLogPanel', () => {
     });
   });
 
+  it("edits a run's quantity from the runs table's Sold menu", async () => {
+    await addRun({ id: 'run-1', quantity: 15000, buildPlanId: 'plan-deleted' });
+
+    const user = userEvent.setup();
+    render(
+      <ProductionLogPanel characterId={CHARACTER_ID} catalog={CATALOG} skills={{}} plans={PLANS} />,
+      { wrapper: Wrapper }
+    );
+    await runsTable();
+
+    await user.click(await screen.findByRole('button', { name: 'More sale options' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit production run' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit production run' });
+    const quantity = within(dialog).getByLabelText('Qty');
+    await user.clear(quantity);
+    await user.type(quantity, '5000');
+    await user.tab();
+    await user.click(within(dialog).getByRole('button', { name: 'Save run' }));
+
+    await waitFor(async () => {
+      expect((await db.productionRuns.get('run-1'))?.quantity).toBe(5000);
+    });
+  });
+
   it("links a past sale directly from the runs table's Sold button", async () => {
     await addRun({ id: 'run-1' });
     loadWalletTransactions.mockResolvedValue({

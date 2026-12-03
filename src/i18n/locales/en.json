@@ -3944,6 +3944,7 @@
     "productionRunStatusOpen": "Open",
     "productionRunStatusClosed": "Closed",
     "deleteProductionRun": "Delete production run",
+    "editProductionRunMenu": "Edit production run",
     "deleteProductionRunMenu": "Delete production run",
     "deleteProductionRunConfirm": "Delete this production run? Its logged cost, linked sales and watched orders are deleted from every device you sync with. This can't be undone.",
     "cancel": "Cancel",
