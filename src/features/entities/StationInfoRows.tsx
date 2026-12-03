@@ -1,18 +1,17 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pill } from '@/components/ui/Pill';
-import { loadSystemStations } from '@/features/places';
+import { loadStationById } from '@/features/places';
 import { useAsyncLoad } from '@/lib/useAsyncLoad';
 import { loadAgents } from '@/sde/agents';
 import { loadNpcCorporations } from '@/sde/npcCorporations';
 import { CorporationLink } from './EntityLink';
 
-export function StationInfoRows({ stationId, systemId }: { stationId: number; systemId: number }) {
+export function StationInfoRows({ stationId }: { stationId: number }) {
   const { t } = useTranslation();
-  const stations = useAsyncLoad(loadSystemStations).data;
+  const station = useAsyncLoad(loadStationById).data?.get(stationId);
   const corporations = useAsyncLoad(loadNpcCorporations).data;
   const agents = useAsyncLoad(loadAgents).data;
-  const station = stations?.get(systemId)?.find((s) => s.id === stationId);
   const ownerId = station?.ownerCorporationId;
   const owner = ownerId === undefined ? undefined : corporations?.corporationById(ownerId);
   const agentsHere = useMemo(

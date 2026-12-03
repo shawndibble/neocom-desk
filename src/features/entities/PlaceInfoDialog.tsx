@@ -108,9 +108,7 @@ export function PlaceInfoDialog({ id, onClose }: { id: number; onClose: () => vo
               </dd>
             </>
           )}
-          {kind === 'station' && systemId != null && (
-            <StationInfoRows stationId={id} systemId={systemId} />
-          )}
+          {kind === 'station' && <StationInfoRows stationId={id} />}
           {isSystem && <SystemInfoRows systemId={id} />}
         </dl>
         {ownedHere && (

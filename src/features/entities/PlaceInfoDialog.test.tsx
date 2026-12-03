@@ -25,23 +25,15 @@ vi.mock('@/features/character/systemSecurity', () => ({
   ),
   loadSystemSecurity: vi.fn(async () => 0.9),
 }));
+const CNAP = {
+  id: 60003760,
+  name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant',
+  services: ['clone', 'repair'],
+  ownerCorporationId: 1000035,
+};
 vi.mock('@/features/places/systemStations', () => ({
-  loadSystemStations: vi.fn(
-    async () =>
-      new Map([
-        [
-          30000142,
-          [
-            {
-              id: 60003760,
-              name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant',
-              services: ['clone', 'repair'],
-              ownerCorporationId: 1000035,
-            },
-          ],
-        ],
-      ])
-  ),
+  loadSystemStations: vi.fn(async () => new Map([[30000142, [CNAP]]])),
+  loadStationById: vi.fn(async () => new Map([[CNAP.id, CNAP]])),
 }));
 vi.mock('@/sde/npcCorporations', () => ({
   loadNpcCorporations: vi.fn(async () => ({
