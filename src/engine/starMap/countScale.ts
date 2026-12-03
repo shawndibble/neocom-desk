@@ -82,6 +82,23 @@ export function countBuckets(edges: readonly number[], colors: readonly string[]
   }));
 }
 
+export function percentBuckets(
+  edges: readonly number[],
+  colors: readonly string[],
+  format: (value: number) => string
+): CountBucket[] {
+  return edges.map((from, i) => ({
+    from,
+    label:
+      i === 0
+        ? `<${format(edges[1])}`
+        : i === edges.length - 1
+          ? `≥${format(from)}`
+          : `${format(from)}–${format(edges[i + 1])}`,
+    color: colors[i],
+  }));
+}
+
 export const JUMP_BUCKETS = countBuckets([0, 1, 10, 50, 100, 150, 300, 500, 1000], COUNT_STEPS);
 export const NPC_KILL_BUCKETS = countBuckets([0, 1, 10, 50, 100, 200, 300, 500, 800], COUNT_STEPS);
 export const SHIP_KILL_BUCKETS = countBuckets([0, 1, 3, 6, 10], Object.values(COUNT_ANCHORS));

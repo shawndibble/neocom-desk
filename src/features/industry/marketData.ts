@@ -35,9 +35,14 @@ export interface MarketSnapshot {
 
 const COST_INDEX_TTL_MS = HUB_PRICE_TTL_MS;
 
-let rawCostIndexCache: { value: SystemCostIndices[]; expiresAt: number } | null = null;
+interface RawCostIndices {
+  value: SystemCostIndices[];
+  fetchedAt: number;
+}
 
-let rawCostIndexInFlight: Promise<SystemCostIndices[] | null> | null = null;
+let rawCostIndexCache: RawCostIndices | null = null;
+
+let rawCostIndexInFlight: Promise<RawCostIndices | null> | null = null;
 
 let persistedGeneration = 0;
 
@@ -53,28 +58,39 @@ export function clearCostIndexCache(): void {
   persistedGeneration += 1;
 }
 
+async function loadCachedCostIndices(nowMs: number): Promise<RawCostIndices | null> {
+  if (rawCostIndexCache && rawCostIndexCache.fetchedAt + COST_INDEX_TTL_MS > nowMs) {
+    return rawCostIndexCache;
+  }
+  if (!rawCostIndexInFlight) {
+    const load = loadRawCostIndices(nowMs);
+    rawCostIndexInFlight = load;
+    void load.finally(() => {
+      if (rawCostIndexInFlight === load) rawCostIndexInFlight = null;
+    });
+  }
+  return rawCostIndexInFlight;
+}
+
 export async function loadSystemCostIndices(
   activity: CostIndexActivity,
   now: () => number = Date.now
 ): Promise<Map<number, number> | null> {
-  const nowMs = now();
-  let raw: SystemCostIndices[] | null;
-  if (rawCostIndexCache && rawCostIndexCache.expiresAt > nowMs) {
-    raw = rawCostIndexCache.value;
-  } else {
-    if (!rawCostIndexInFlight) {
-      const load = loadRawCostIndices(nowMs);
-      rawCostIndexInFlight = load;
-      void load.finally(() => {
-        if (rawCostIndexInFlight === load) rawCostIndexInFlight = null;
-      });
-    }
-    raw = await rawCostIndexInFlight;
-  }
-  return raw ? systemCostIndexByActivity(raw, activity) : null;
+  const raw = await loadCachedCostIndices(now());
+  return raw ? systemCostIndexByActivity(raw.value, activity) : null;
 }
 
-async function loadRawCostIndices(nowMs: number): Promise<SystemCostIndices[] | null> {
+export async function loadSystemCostIndexFeed(
+  activity: CostIndexActivity,
+  now: () => number = Date.now
+): Promise<{ values: Map<number, number>; fetchedAt: Date } | null> {
+  const raw = await loadCachedCostIndices(now());
+  return raw
+    ? { values: systemCostIndexByActivity(raw.value, activity), fetchedAt: new Date(raw.fetchedAt) }
+    : null;
+}
+
+async function loadRawCostIndices(nowMs: number): Promise<RawCostIndices | null> {
   const generation = persistedGeneration;
   const key = persistedKey();
   let row: { value: SystemCostIndices[]; fetchedAt: number } | undefined;
@@ -82,8 +98,8 @@ async function loadRawCostIndices(nowMs: number): Promise<SystemCostIndices[] | 
     row = (await readCachedEntries<SystemCostIndices[]>(GLOBAL_CACHE_CHARACTER_ID, [key])).get(key);
   } catch {}
   if (generation === persistedGeneration && row && row.fetchedAt + COST_INDEX_TTL_MS > nowMs) {
-    rawCostIndexCache = { value: row.value, expiresAt: row.fetchedAt + COST_INDEX_TTL_MS };
-    return row.value;
+    rawCostIndexCache = { value: row.value, fetchedAt: row.fetchedAt };
+    return rawCostIndexCache;
   }
   let value: SystemCostIndices[];
   try {
@@ -91,10 +107,11 @@ async function loadRawCostIndices(nowMs: number): Promise<SystemCostIndices[] | 
   } catch {
     return null;
   }
-  if (generation !== persistedGeneration) return value;
-  rawCostIndexCache = { value, expiresAt: nowMs + COST_INDEX_TTL_MS };
+  const fresh = { value, fetchedAt: nowMs };
+  if (generation !== persistedGeneration) return fresh;
+  rawCostIndexCache = fresh;
   void writeCachedMany(GLOBAL_CACHE_CHARACTER_ID, [[key, value]], nowMs).catch(() => {});
-  return value;
+  return fresh;
 }
 
 export interface MarketSnapshotRequest {
