@@ -492,6 +492,7 @@ export default defineConfig({
           include: [
             'src/**/*.{test,spec}.ts',
             'scripts/lib/**/*.test.mjs',
+            'scripts/dev/video/**/*.test.ts',
             'workers/**/*.test.mjs',
           ],
           exclude: [...configDefaults.exclude, DOM_TS_TESTS],

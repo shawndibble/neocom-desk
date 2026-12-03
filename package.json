@@ -16,6 +16,7 @@
     "check:case": "node scripts/check-case-collisions.mjs",
     "test": "vitest",
     "test:run": "vitest run",
+    "video:smoke": "playwright test -c scripts/dev/video/video.config.ts",
     "emulators": "node scripts/dev/emulators.mjs",
     "emulators:seed": "node scripts/dev/seed-corp-tax-book.mjs",
     "test:rules": "npx --yes firebase-tools@14.27.0 emulators:exec --only firestore --project demo-neocom-rules \"vitest run --config vitest.rules.config.ts && npm run test:emulator --prefix functions\"",

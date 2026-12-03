@@ -19,6 +19,8 @@
     "src/**/*.stories.tsx",
     ".storybook",
     "e2e",
+    "scripts/dev/video",
+    "scripts/dev/sandbox",
     "vite.config.ts",
     "vitest.setup.ts",
     // Carries the `@testing-library/jest-dom/vitest` import, and with it the
