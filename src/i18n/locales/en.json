@@ -3832,6 +3832,7 @@
     "bpAcqMinMe": "Minimum ME",
     "bpAcqMinTe": "Minimum TE",
     "bpAcqAny": "Any",
+    "bpAcqAtLeast": "≥ {{value}}",
     "bpAcqHideBlocked": "Hide bundles, barter and unpriced offers",
     "bpAcqTableLabel": "Ways to get this blueprint",
     "bpAcqNoMatches": "Nothing matches these filters.",
@@ -3859,6 +3860,7 @@
       "unpriced": "Not priced"
     },
     "bpAcqStale": "Stale",
+    "bpAcqCovers": "Covers {{owned}} of {{needed}} runs",
     "bpAcqEstimate": "Estimate",
     "bpAcqPurchases_one": "{{count}} purchase",
     "bpAcqPurchases_other": "{{count}} purchases",

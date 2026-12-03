@@ -1,13 +1,11 @@
-import { useCallback, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { InfoTooltip } from '@/components/ui';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { HintText } from '@/components/ui/HintText';
 import { romanLevel } from '@/engine/projection';
-import { loadTypeName } from '@/features/character/typeNames';
-import { idSetKey } from '@/lib/idSetKey';
+import { useTypeNames } from '@/features/character/useTypeNames';
 import { formatIsk } from '@/lib/isk';
-import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { formatPercent } from './format';
 import type { InventionQuoteResult } from './inventionSources';
 
@@ -16,26 +14,14 @@ interface AcquisitionInventionFactsProps {
   t1BlueprintName: string;
 }
 
-function useTypeNames(ids: readonly number[]): ReadonlyMap<number, string | null> {
-  const key = idSetKey(ids);
-  const loader = useCallback(async () => {
-    const entries = await Promise.all(
-      (key === '' ? [] : key.split(',').map(Number)).map(
-        async (id) => [id, await loadTypeName(id).catch(() => null)] as const
-      )
-    );
-    return new Map(entries);
-  }, [key]);
-  return useKeyedLoad(key, loader).data ?? new Map();
-}
-
 export function AcquisitionInventionFacts({
   result,
   t1BlueprintName,
 }: AcquisitionInventionFactsProps) {
   const { t } = useTranslation();
   const { quote, recipe } = result;
-  const datacoreNames = useTypeNames(recipe.datacores.map((d) => d.typeID));
+  const datacoreIds = useMemo(() => recipe.datacores.map((d) => d.typeID), [recipe.datacores]);
+  const datacoreNames = useTypeNames(datacoreIds);
   const skills = [
     ...recipe.scienceSkills.map((skill, i) => ({ ...skill, level: result.skills.science[i] })),
     ...(recipe.encryptionSkill

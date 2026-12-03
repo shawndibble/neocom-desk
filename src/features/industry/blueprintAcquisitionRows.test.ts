@@ -127,7 +127,7 @@ function input(overrides: Partial<AcquisitionRowsInput> = {}): AcquisitionRowsIn
   };
 }
 
-const twoRuns = { neededRuns: 2, ownedRuns: 0 };
+const twoRuns = { neededRuns: 2 };
 
 describe('communityTierRows', () => {
   it('keeps only Shared Blueprints of this type, a BPO as unlimited runs', () => {
@@ -176,12 +176,45 @@ describe('acquisitionRows', () => {
     });
   });
 
-  it('subtracts owned runs before buying copies', () => {
-    const [row] = acquisitionRows(
-      input({ contracts: [{ row: contract({ runs: 1, price: 298_000 }), count: 1 }] }),
-      { neededRuns: 3, ownedRuns: 1 }
+  it('subtracts owned runs at the same tier before buying copies', () => {
+    const rows = acquisitionRows(
+      input({
+        owned: [{ kind: 'owned', me: 10, te: 20, runs: 1 }],
+        contracts: [{ row: contract({ runs: 1, price: 298_000 }), count: 1 }],
+      }),
+      { neededRuns: 3 }
     );
-    expect(row!.planCost).toBe(596_000);
+    expect(rows.find((r) => r.source === 'contract')!.planCost).toBe(596_000);
+  });
+
+  it('never subtracts owned runs held at another tier', () => {
+    const rows = acquisitionRows(
+      input({
+        owned: [{ kind: 'owned', me: 8, te: 16, runs: 1 }],
+        contracts: [{ row: contract({ runs: 1, price: 298_000 }), count: 1 }],
+      }),
+      { neededRuns: 3 }
+    );
+    expect(rows.find((r) => r.source === 'contract')!.planCost).toBe(894_000);
+  });
+
+  it('prices an owned copy that falls short at the cheapest top-up at its tier', () => {
+    const [owned] = acquisitionRows(
+      input({
+        owned: [{ kind: 'owned', me: 10, te: 20, runs: 1 }],
+        contracts: [{ row: contract({ runs: 1, price: 298_000 }), count: 1 }],
+      }),
+      { neededRuns: 3 }
+    );
+    expect(owned).toMatchObject({ source: 'owned', coveredRuns: 1, planCost: 596_000 });
+  });
+
+  it('prices an owned copy that covers the plan at nothing', () => {
+    const [owned] = acquisitionRows(
+      input({ owned: [{ kind: 'owned', me: 10, te: 20, runs: 5 }] }),
+      { neededRuns: 3 }
+    );
+    expect(owned).toMatchObject({ coveredRuns: null, planCost: 0 });
   });
 
   it('counts one purchase for an original, and for any row when the plan runs are unknown', () => {
@@ -239,10 +272,10 @@ describe('acquisitionRows', () => {
     expect(row).toMatchObject({ pickable: true, blocked: null, startingBid: true });
   });
 
-  it('prices LP per redemption and invention per run', () => {
+  it('prices LP per redemption and invention per whole copy', () => {
     const rows = acquisitionRows(input({ lp: [lp({ quantity: 1 })], invent: [invent()] }), twoRuns);
     expect(rows[0]).toMatchObject({ source: 'lp', planCost: 2_550_000, perRun: 1_275_000 });
-    expect(rows[1]).toMatchObject({ source: 'invent', planCost: 1_000_000, perRun: 500_000 });
+    expect(rows[1]).toMatchObject({ source: 'invent', planCost: 5_000_000, perRun: 500_000 });
   });
 
   it('marks an LP offer with no LP rate as unpriced', () => {
@@ -321,11 +354,11 @@ describe('filterAcquisitionRows', () => {
     );
   });
 
-  it('drops rows outside an allowed set of systems, keeping owned copies', () => {
+  it('drops rows outside an allowed set of systems, keeping rows with no place', () => {
     const rows = rowsFixture();
     const systemOf = (row: AcquisitionRow) => (row.locationId === 1 ? 300 : row.systemId);
     const kept = filterAcquisitionRows(rows, all, { allowed: new Set([300]), systemOf });
-    expect(kept.map((r) => r.source)).toEqual(['owned', 'contract']);
+    expect(kept.map((r) => r.source)).toEqual(['owned', 'contract', 'lp']);
   });
 });
 
@@ -336,7 +369,7 @@ describe('quickPicks', () => {
       row.locationId === 1 ? 8 : row.locationId === 2 ? 4 : null;
     const picks = quickPicks(rows, jumps);
     expect(picks.yours?.source).toBe('owned');
-    expect(picks.cheapest).toMatchObject({ source: 'contract', planCost: 596_000 });
+    expect(picks.cheapest).toMatchObject({ source: 'contract', planCost: 298_000 });
     expect(picks.closest).toMatchObject({ locationId: 2, planCost: 1_390_000 });
     expect(picks.original).toMatchObject({ original: true, me: 10, planCost: 2_110_000_000 });
   });
@@ -344,6 +377,21 @@ describe('quickPicks', () => {
   it('prefers a fresh Shared Blueprint over a stale one', () => {
     const rows = rowsFixture().filter((r) => r.source !== 'owned');
     expect(quickPicks(rows, () => null).yours).toMatchObject({ source: 'community', stale: false });
+  });
+
+  it('never headlines a starting bid as the cheapest or closest buy', () => {
+    const rows = acquisitionRows(
+      input({
+        contracts: [
+          { row: contract({ price: 1, isStartingBid: true, locationId: 1 }), count: 1 },
+          { row: contract({ price: 5_000_000, locationId: 2 }), count: 1 },
+        ],
+      }),
+      null
+    );
+    const picks = quickPicks(rows, () => 1);
+    expect(picks.cheapest).toMatchObject({ planCost: 5_000_000, startingBid: false });
+    expect(picks.closest?.startingBid).toBe(false);
   });
 
   it('has no closest pick while jumps are unknown', () => {
@@ -367,7 +415,7 @@ describe('autoPickRow', () => {
         { me: 10, te: 20 }
       )
     ).toMatchObject({
-      planCost: 596_000,
+      planCost: 298_000,
     });
     expect(autoPickRow(rows, { me: 3, te: 3 })).toBeNull();
   });
@@ -395,5 +443,24 @@ describe('currentPickRow', () => {
       currentPickRow(rows, { acquisitionTierOverride: { me: 1, te: 2 }, overridePrice: 5 })
     ).toBeNull();
     expect(currentPickRow(rows, undefined)).toBeNull();
+  });
+
+  it('marks the Shared Blueprint, not an owned copy at the same tier, when the tier came from it', () => {
+    const rows = acquisitionRows(
+      input({
+        owned: [{ kind: 'owned', me: 10, te: 18, runs: 3 }],
+        community: communityTierRows([community()] as BpcSearchRow[], BP),
+      }),
+      null
+    );
+    const sourcing = { acquisitionTierOverride: { me: 10, te: 18 } };
+    expect(currentPickRow(rows, sourcing)?.source).toBe('owned');
+    expect(
+      currentPickRow(rows, sourcing, {
+        me: 10,
+        te: 18,
+        community: { memberName: 'Ana', stale: true },
+      })?.source
+    ).toBe('community');
   });
 });

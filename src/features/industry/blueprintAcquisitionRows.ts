@@ -43,6 +43,7 @@ export interface AcquisitionRow {
   systemId: number | null;
   memberName: string | null;
   stale: boolean;
+  coveredRuns: number | null;
 }
 
 export interface AcquisitionRowsInput {
@@ -56,7 +57,17 @@ export interface AcquisitionRowsInput {
 
 export interface PlanRuns {
   neededRuns: number;
-  ownedRuns: number;
+}
+
+const tierKey = (me: number, te: number) => `${me}:${te}`;
+
+function ownedRunsByTier(owned: readonly OwnedTierRow[]): ReadonlyMap<string, number> {
+  const byTier = new Map<string, number>();
+  for (const row of owned) {
+    const key = tierKey(row.me, row.te);
+    byTier.set(key, (byTier.get(key) ?? 0) + (row.runs === null ? Infinity : row.runs));
+  }
+  return byTier;
 }
 
 export function communityTierRows(
@@ -82,7 +93,12 @@ export function communityTierRows(
   );
 }
 
-function purchasesFor(capacityRuns: number, runs: PlanRuns | null): number {
+interface TierRuns {
+  neededRuns: number;
+  ownedRuns: number;
+}
+
+function purchasesFor(capacityRuns: number, runs: TierRuns | null): number {
   if (runs === null || !Number.isFinite(capacityRuns)) return 1;
   const shortfall = Math.max(1, runs.neededRuns - runs.ownedRuns);
   return Math.ceil(shortfall / capacityRuns);
@@ -102,6 +118,7 @@ const BASE = {
   systemId: null,
   memberName: null,
   stale: false,
+  coveredRuns: null,
 } satisfies Omit<AcquisitionRow, 'key' | 'source' | 'row' | 'me' | 'te'>;
 
 function ownedRow(row: OwnedTierRow, index: number): AcquisitionRow {
@@ -139,7 +156,7 @@ function communityRow(row: CommunityTierRow, index: number): AcquisitionRow {
 function contractRow(
   { row, count }: OfferGroup<ContractOfferRow>,
   index: number,
-  runs: PlanRuns | null
+  runs: TierRuns | null
 ): AcquisitionRow {
   const blocked = row.isMultiType ? 'bundle' : row.price <= 0 ? 'barter' : null;
   const capacity = row.runs === null ? Infinity : row.runs * row.quantity;
@@ -179,7 +196,7 @@ function marketRow({ row, count }: OfferGroup<MarketSellRow>, index: number): Ac
   };
 }
 
-function lpRow(row: LpOfferRow, index: number, runs: PlanRuns | null): AcquisitionRow {
+function lpRow(row: LpOfferRow, index: number, runs: TierRuns | null): AcquisitionRow {
   return {
     ...BASE,
     key: `lp:${row.corporationId}:${row.offerId}:${index}`,
@@ -196,14 +213,12 @@ function lpRow(row: LpOfferRow, index: number, runs: PlanRuns | null): Acquisiti
   };
 }
 
-function inventRow(row: InventTierRow, index: number, runs: PlanRuns | null): AcquisitionRow {
+function inventRow(row: InventTierRow, index: number, runs: TierRuns | null): AcquisitionRow {
   const perRun = row.expectedCostPerRun;
   const planCost =
-    perRun === null
+    row.expectedCostPerCopy === null
       ? null
-      : runs === null
-        ? row.expectedCostPerCopy
-        : perRun * Math.max(1, runs.neededRuns - runs.ownedRuns);
+      : row.expectedCostPerCopy * purchasesFor(row.runs, runs);
   return {
     ...BASE,
     key: `invent:${row.decryptor?.typeID ?? 'none'}:${index}`,
@@ -222,16 +237,35 @@ function inventRow(row: InventTierRow, index: number, runs: PlanRuns | null): Ac
 
 export function acquisitionRows(
   input: AcquisitionRowsInput,
-  runs: PlanRuns | null
+  plan: PlanRuns | null
 ): AcquisitionRow[] {
-  return [
-    ...input.owned.map(ownedRow),
-    ...input.community.map(communityRow),
-    ...input.contracts.map((group, i) => contractRow(group, i, runs)),
+  const owned = ownedRunsByTier(input.owned);
+  const ownedAt = (me: number, te: number) => owned.get(tierKey(me, te)) ?? 0;
+  const at = (me: number, te: number): TierRuns | null =>
+    plan === null ? null : { neededRuns: plan.neededRuns, ownedRuns: ownedAt(me, te) };
+  const bought = [
+    ...input.contracts.map((group, i) => contractRow(group, i, at(group.row.me, group.row.te))),
     ...input.market.map(marketRow),
-    ...input.lp.map((row, i) => lpRow(row, i, runs)),
-    ...input.invent.map((row, i) => inventRow(row, i, runs)),
+    ...input.lp.map((row, i) => lpRow(row, i, at(row.me, row.te))),
+    ...input.invent.map((row, i) => inventRow(row, i, at(row.me, row.te))),
   ];
+  const ownedRows = input.owned.map((row, i) => {
+    const base = ownedRow(row, i);
+    const tierRuns = ownedAt(row.me, row.te);
+    if (plan === null || tierRuns >= plan.neededRuns) return base;
+    const topUp = best(
+      bought.filter((b) => b.pickable && b.planCost !== null && b.me === row.me && b.te === row.te),
+      byCost
+    );
+    return { ...base, coveredRuns: tierRuns, planCost: topUp?.planCost ?? null };
+  });
+  return [...ownedRows, ...input.community.map(communityRow), ...bought];
+}
+
+const PLACELESS: ReadonlySet<AcquisitionSource> = new Set(['owned', 'lp', 'invent']);
+
+export function hasPlace(row: AcquisitionRow): boolean {
+  return !PLACELESS.has(row.source);
 }
 
 export function sourceGroupOf(source: AcquisitionSource): AcquisitionSourceGroup {
@@ -262,7 +296,7 @@ export function filterAcquisitionRows(
     if (filters.type === 'original' && !row.original) return false;
     if (row.me < filters.minMe || row.te < filters.minTe) return false;
     if (filters.hideBlocked && row.blocked !== null) return false;
-    if (systems && row.source !== 'owned') {
+    if (systems && hasPlace(row)) {
       const systemId = systems.systemOf(row);
       if (systemId === null || !systems.allowed.has(systemId)) return false;
     }
@@ -270,7 +304,7 @@ export function filterAcquisitionRows(
   });
 }
 
-const isYours = (row: AcquisitionRow) => row.source === 'owned' || row.source === 'community';
+const isYours = (row: AcquisitionRow) => sourceGroupOf(row.source) === 'yours';
 
 function best(
   rows: readonly AcquisitionRow[],
@@ -296,7 +330,7 @@ export function quickPicks(
   jumpsOf: (row: AcquisitionRow) => number | null
 ): QuickPicks {
   const usable = rows.filter((row) => row.pickable && row.planCost !== null);
-  const buys = usable.filter((row) => !isYours(row));
+  const buys = usable.filter((row) => !isYours(row) && !row.startingBid);
   const yoursRank = (row: AcquisitionRow) => (row.source === 'owned' ? 0 : row.stale ? 2 : 1);
   const placed = buys.flatMap((row) => {
     const jumps = jumpsOf(row);
@@ -349,7 +383,14 @@ export function autoPickRow(
 
 export function currentPickRow(
   rows: readonly AcquisitionRow[],
-  sourcing: MaterialSourcing | undefined
+  sourcing: MaterialSourcing | undefined,
+  tier: ResolvedTier | null = null
 ): AcquisitionRow | null {
-  return rows.find((row) => row.pickable && isCurrentPick(row.row, sourcing)) ?? null;
+  const matches = rows.filter((row) => row.pickable && isCurrentPick(row.row, sourcing));
+  const community = tier?.community;
+  return (
+    (community && matches.find((row) => row.memberName === community.memberName)) ??
+    matches[0] ??
+    null
+  );
 }

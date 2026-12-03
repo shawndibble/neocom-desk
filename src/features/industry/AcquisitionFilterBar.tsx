@@ -47,7 +47,8 @@ export function AcquisitionFilterBar({
     else sources.add(group);
     onChange({ ...filters, sources });
   };
-  const level = (value: string) => (value === '0' ? t('industry.bpAcqAny') : `≥ ${value}`);
+  const level = (value: string) =>
+    value === '0' ? t('industry.bpAcqAny') : t('industry.bpAcqAtLeast', { value });
   return (
     <div className="flex flex-col gap-2 rounded-xs border border-line bg-bg/40 p-2">
       <div className="flex flex-wrap items-center gap-1.5">

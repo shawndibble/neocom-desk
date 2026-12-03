@@ -50,29 +50,32 @@ export function useAcquisitionColumns({
       if (row.source === 'owned')
         return {
           text:
-            row.runs === null
-              ? t('industry.blueprintAcquisitionUnlimitedRuns')
-              : t('industry.blueprintAcquisitionRunsOwned', { count: row.runs }),
-          tone: 'dim',
+            row.coveredRuns !== null && planRuns !== null
+              ? t('industry.bpAcqCovers', { owned: row.coveredRuns, needed: planRuns.neededRuns })
+              : row.runs === null
+                ? t('industry.blueprintAcquisitionUnlimitedRuns')
+                : t('industry.blueprintAcquisitionRunsOwned', { count: row.runs }),
+          tone: row.coveredRuns === null ? 'dim' : 'warning',
         };
       if (row.source === 'community' && row.stale)
         return { text: t('industry.bpAcqStale'), tone: 'warning' };
       if (row.source === 'invent') return { text: t('industry.bpAcqEstimate'), tone: 'dim' };
-      if (row.row.kind === 'lp' && row.row.quantity > 1)
-        return {
-          text: t('industry.blueprintAcquisitionLpQuantity', { count: row.row.quantity }),
-          tone: 'dim',
-        };
-      if (row.row.kind === 'lp' && row.row.requiredItemCount > 0)
-        return {
-          text:
-            row.row.turnInCost === null
+      if (row.row.kind === 'lp') {
+        const lpRow = row.row;
+        const parts = [
+          lpRow.quantity > 1
+            ? t('industry.blueprintAcquisitionLpQuantity', { count: lpRow.quantity })
+            : null,
+          lpRow.requiredItemCount === 0
+            ? null
+            : lpRow.turnInCost === null
               ? t('industry.blueprintAcquisitionLpTurnInsUnpriced')
               : t('industry.blueprintAcquisitionLpRequiredItems', {
-                  count: row.row.requiredItemCount,
+                  count: lpRow.requiredItemCount,
                 }),
-          tone: 'dim',
-        };
+        ].filter((part): part is string => part !== null);
+        if (parts.length > 0) return { text: parts.join(' · '), tone: 'dim' };
+      }
       if (planRuns !== null && row.price && row.planCost && row.planCost > row.price)
         return {
           text: t('industry.bpAcqPurchases', { count: Math.round(row.planCost / row.price) }),

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, FieldError, TextInput } from '@/components/ui';
+import { Button, FieldError, IskInput, TextInput } from '@/components/ui';
 import { Field, Fields } from '@/components/ui/Fields';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { clampMe } from '@/engine/industry/efficiency';
@@ -87,14 +87,7 @@ export function AcquisitionManualForm({
         </Fields>
         <Fields variant="stacked">
           <Field label={t('industry.blueprintAcquisitionManualPrice')} htmlFor={priceId}>
-            <TextInput
-              id={priceId}
-              size="sm"
-              className="w-28"
-              inputMode="decimal"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-            />
+            <IskInput id={priceId} size="sm" className="w-32" value={price} onChange={setPrice} />
           </Field>
         </Fields>
         <Button size="sm" onClick={apply}>

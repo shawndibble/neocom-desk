@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Button,
   DataTable,
+  Eyebrow,
   Modal,
   Select,
   SelectContent,
@@ -11,6 +12,7 @@ import {
   SelectValue,
   Spinner,
 } from '@/components/ui';
+import { Well } from '@/components/ui/Well';
 import type { MaterialSourcing } from '@/engine/industry/types';
 import { blueprintLpRate } from '@/engine/loyalty/marketLpValue';
 import { DEFAULT_JUMP_RANGE, type JumpRange } from '@/engine/route/jumpRange';
@@ -34,7 +36,7 @@ import {
 import { LpValueField } from '@/features/settings/LpValueSettingsForm';
 import { idSetKey } from '@/lib/idSetKey';
 import { formatIsk } from '@/lib/isk';
-import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { DEFAULT_TRADE_HUB, getTradeHub, TRADE_HUBS, type TradeHub } from '@/market/hubs';
 import { AcquisitionFilterBar } from './AcquisitionFilterBar';
@@ -90,7 +92,7 @@ interface BlueprintAcquisitionModalProps {
   blueprintName: string;
   ownedCopies: readonly AcquisitionOwnedCopy[];
   communityCopies?: readonly CommunityTierRow[];
-  currentTier?: (ResolvedTier & { pool?: { neededRuns: number; ownedRuns: number } }) | null;
+  currentTier?: (ResolvedTier & { pool?: PlanRuns }) | null;
   sourcing: MaterialSourcing | undefined;
   onSourcingChange: (typeID: number, patch: MaterialSourcing) => void;
   onPickRuns?: (runs: number) => void;
@@ -135,7 +137,7 @@ function useIdLookup<T>(
       entries.flatMap(([id, value]) => (value === null ? [] : [[id, value] as const]))
     );
   }, [key, load]);
-  return useKeyedLoad(key, loader).data ?? null;
+  return useKeptLoad(useKeyedLoad(key, loader)).data ?? null;
 }
 
 const loadPlace = async (id: number): Promise<Place> => {
@@ -209,13 +211,7 @@ export function BlueprintAcquisitionModal({
     `${hub.id}:${lpOffers.map((o) => o.offer_id).join(',')}`
   );
 
-  const planRuns = useMemo<PlanRuns | null>(
-    () =>
-      currentTier?.pool
-        ? { neededRuns: currentTier.pool.neededRuns, ownedRuns: currentTier.pool.ownedRuns }
-        : null,
-    [currentTier]
-  );
+  const planRuns = currentTier?.pool ?? null;
 
   const rows = useMemo(
     () =>
@@ -328,7 +324,7 @@ export function BlueprintAcquisitionModal({
   }, [rows]);
   const picks = useMemo(() => quickPicks(visible, jumpsOf), [visible, jumpsOf]);
 
-  const current = override ? currentPickRow(rows, sourcing) : null;
+  const current = override ? currentPickRow(rows, sourcing, currentTier) : null;
   const auto = !override && currentTier ? autoPickRow(rows, currentTier) : null;
   const usingRow = current ?? auto;
 
@@ -426,20 +422,15 @@ export function BlueprintAcquisitionModal({
             ? t('industry.bpAcqHubHint')
             : `${t('industry.bpAcqPlanRuns', { count: planRuns.neededRuns })} · ${t('industry.bpAcqHubHint')}`}
         </p>
-        <div
-          role="status"
-          className="flex flex-wrap items-center gap-2 rounded-xs border border-accent-dim bg-panel-2 px-3 py-2"
-        >
-          <span className="text-[0.6875rem] font-semibold tracking-widest text-accent uppercase">
-            {t('industry.bpAcqUsing')}
-          </span>
+        <Well tone="accent" role="status" className="flex flex-wrap items-center gap-2">
+          <Eyebrow as="span">{t('industry.bpAcqUsing')}</Eyebrow>
           <span className="min-w-0 flex-1">{usingText}</span>
           {override && (
             <Button size="sm" variant="ghost" onClick={useAutomatic}>
               {t('industry.bpAcqResetAutomatic')}
             </Button>
           )}
-        </div>
+        </Well>
 
         <AcquisitionQuickPicks
           picks={picks}
@@ -470,6 +461,7 @@ export function BlueprintAcquisitionModal({
               size="sm"
               aria-label={t('industry.bpAcqContractRegion')}
               className="w-48"
+              active={contractScope === ALL_REGIONS}
             >
               <SelectValue />
             </SelectTrigger>

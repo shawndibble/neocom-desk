@@ -321,7 +321,6 @@ export function runsForPickedRow(row: AcquisitionSourceRow): number | null {
     case 'owned':
       return row.runs ?? 1;
     case 'community':
-      return row.runs === null ? 1 : row.runs * row.quantity;
     case 'contract':
       return row.runs === null ? 1 : row.runs * row.quantity;
     case 'market':

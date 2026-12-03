@@ -26,8 +26,11 @@ vi.mock('@/features/loyalty/marketLpValue', () => ({
 }));
 vi.mock('@/features/market/orderBook', () => ({ getOrderBook: vi.fn() }));
 vi.mock('@/features/character/typeNames', () => ({
-  loadTypeName: vi.fn(async (id: number) =>
-    id === 20418 ? 'Datacore - Mechanical Engineering' : `Type #${id}`
+  loadTypeNames: vi.fn(
+    async (ids: readonly number[]) =>
+      new Map(
+        ids.map((id) => [id, id === 20418 ? 'Datacore - Mechanical Engineering' : `Type #${id}`])
+      )
   ),
 }));
 vi.mock('@/sde/loadMarketSde', () => ({ loadGlobalMarkets: vi.fn() }));
@@ -343,7 +346,7 @@ describe('BlueprintAcquisitionModal — filters', () => {
 describe('BlueprintAcquisitionModal — what the plan uses', () => {
   it('names the automatic pick and prices every option for the runs the plan needs', async () => {
     mockedLoadContracts.mockResolvedValue(snapshot([contract({ runs: 1, price: 300_000 })]));
-    renderModal({ currentTier: { me: 10, te: 20, pool: { neededRuns: 2, ownedRuns: 0 } } });
+    renderModal({ currentTier: { me: 10, te: 20, pool: { neededRuns: 2 } } });
     expect(await screen.findByRole('columnheader', { name: /For 2 runs/ })).toBeInTheDocument();
     expect(await rowWith('600,000')).toBeTruthy();
     expect(screen.getByRole('status')).toHaveTextContent(
