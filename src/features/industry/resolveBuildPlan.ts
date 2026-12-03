@@ -24,7 +24,6 @@ import type { MarketSnapshot } from './marketData';
 import { facilityContextFor, reactionPlanFacilityContextFor } from './planFacilityContext';
 import { buyOrderFeePct } from '@/engine/industry/buyOrderPrices';
 import { planMaterialPrices } from './priceBasis';
-import { originalSpreadJobsOf } from '@/engine/industry/blueprintAcquisition';
 import {
   inventionOffersLookup,
   type InventionMarket,
@@ -199,7 +198,6 @@ function prepareResolution(
       communityOffersFor: sources.communityOffersFor,
       hubPrices: snapshot?.hubPrices ?? {},
       sourcing: plan.materialSourcing,
-      originalSpreadJobs: originalSpreadJobsOf(plan.originalSpreadJobs),
     },
   };
   const recipeFor = recipeForLookup(recipeSources);

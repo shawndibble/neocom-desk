@@ -9,7 +9,6 @@ import {
 import type { BuildPlanRecord } from '@/db';
 import type { TradeHub } from '@/market/hubs';
 import { cx } from '@/lib/cx';
-import { originalSpreadJobsOf } from '@/engine/industry/blueprintAcquisition';
 import { DEFAULT_PRICE_PERCENT } from '@/features/market/pricePercent';
 import { materialPriceBasisOf, materialPricePctOf } from './priceBasis';
 import { rigFitSummaryLabel } from './rigFitLabels';
@@ -55,7 +54,6 @@ export function PlanSetupFacts({
     pct === DEFAULT_PRICE_PERCENT
       ? basisLabel
       : t('industry.materialPricePctFact', { basis: basisLabel, pct });
-  const spreadJobs = originalSpreadJobsOf(plan.originalSpreadJobs);
   const fact = (label: string, value: string, warn = false) => (
     <div key={label} className="flex min-w-0 items-baseline gap-1.5">
       <dt className="text-text-dim">{label}</dt>
@@ -96,11 +94,6 @@ export function PlanSetupFacts({
         )}
       {fact(t('industry.tradeHub'), hub.systemName)}
       {fact(t('industry.materialPriceBasis'), materialPriceFact)}
-      {spreadJobs !== undefined &&
-        fact(
-          t('industry.originalSpreadJobsFact'),
-          t('industry.originalSpreadJobsValue', { count: spreadJobs })
-        )}
     </dl>
   );
 }

@@ -15,6 +15,7 @@ import { sizeRuns } from '@/engine/industry/runSizing';
 import type { SubBuildContext } from '@/engine/industry/subBuild';
 import {
   claimBlueprintTier,
+  originalSpreadJobsOf,
   pooledOwnedCopies,
   resolveTierOption,
   selectBlueprintTier,
@@ -46,7 +47,6 @@ export interface BlueprintAcquisitionSources {
   communityOffersFor?: (blueprintTypeID: number) => readonly BpcOffer[];
   hubPrices: HubPrices;
   sourcing?: MaterialSourcingMap;
-  originalSpreadJobs?: number;
 }
 
 function recipeInputs(typeID: number, sources: RecipeCatalog): readonly QuantityEntry[] | null {
@@ -183,7 +183,6 @@ export function acquisitionForLookup(
       bpoSellPrice: acquisitionSources.hubPrices[blueprintTypeID] ?? null,
       copyOnly: isCopyOnlyBlueprint(blueprintTypeID),
       assumedMeForUnowned: sources.assumedMeForUnowned ?? 0,
-      originalSpreadJobs: acquisitionSources.originalSpreadJobs,
     };
 
     const override = acquisitionSources.sourcing?.[blueprintTypeID]?.acquisitionTierOverride;
@@ -242,6 +241,7 @@ function inputsForOverride(
       extraOffers: inputs.extraOffers?.filter(picked),
       lastResortOffers: inputs.lastResortOffers?.filter(picked),
       communityOffers: inputs.communityOffers?.filter(picked),
+      originalSpreadJobs: override.original ? originalSpreadJobsOf(override.spreadJobs) : undefined,
     };
   }
   return {

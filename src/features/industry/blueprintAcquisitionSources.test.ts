@@ -14,6 +14,7 @@ import {
   lpOfferRows,
   lpPickPrice,
   marketSellRows,
+  keepSpread,
   overridePatchFor,
   ownedTierRows,
   runsForPickedRow,
@@ -621,5 +622,22 @@ describe('inventTierRows', () => {
     const inventPick = overridePatchFor(rows[0]!);
     expect(isCurrentPick(owned!, inventPick)).toBe(false);
     expect(isCurrentPick(rows[0]!, overridePatchFor(owned!))).toBe(false);
+  });
+});
+
+describe('keepSpread', () => {
+  const original = { acquisitionTierOverride: { me: 0, te: 0, original: true }, overridePrice: 9 };
+  const copy = { acquisitionTierOverride: { me: 0, te: 0, original: false }, overridePrice: 1 };
+
+  it('keeps the jobs typed when another original of the blueprint is picked', () => {
+    expect(keepSpread(original, 5)).toEqual({
+      acquisitionTierOverride: { me: 0, te: 0, original: true, spreadJobs: 5 },
+      overridePrice: 9,
+    });
+  });
+
+  it('drops the jobs when a copy is picked or none was typed', () => {
+    expect(keepSpread(copy, 5)).toBe(copy);
+    expect(keepSpread(original, undefined)).toBe(original);
   });
 });

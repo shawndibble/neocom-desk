@@ -54,7 +54,6 @@ export const FULL_BUILD_PLAN: Required<Omit<BuildPlanRecord, 'rigLevel'>> = {
   costIndexOverridePct: 3.2,
   materialPriceBasis: 'buy',
   materialPricePct: 90,
-  originalSpreadJobs: 4,
   productSalePrice: 1250.5,
   materialSourcing: { 34: { ownedQuantity: 500, overridePrice: 6.5 } },
   ownedStockScope: {

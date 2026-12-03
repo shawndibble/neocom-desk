@@ -19,7 +19,6 @@ export type PlanPatch = Partial<
     | 'costIndexOverridePct'
     | 'materialPriceBasis'
     | 'materialPricePct'
-    | 'originalSpreadJobs'
     | 'productSalePrice'
     | 'ownedStockScope'
     | 'includeCorpAssets'

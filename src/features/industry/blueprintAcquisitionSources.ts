@@ -322,6 +322,15 @@ export function overridePatchFor(row: AcquisitionSourceRow): MaterialSourcing {
   };
 }
 
+export function keepSpread(
+  patch: MaterialSourcing,
+  spreadJobs: number | undefined
+): MaterialSourcing {
+  const override = patch.acquisitionTierOverride;
+  if (!override?.original || spreadJobs === undefined) return patch;
+  return { ...patch, acquisitionTierOverride: { ...override, spreadJobs } };
+}
+
 export function runsForPickedRow(row: AcquisitionSourceRow): number | null {
   switch (row.kind) {
     case 'owned':

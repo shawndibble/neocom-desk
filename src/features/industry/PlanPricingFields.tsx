@@ -14,7 +14,7 @@ import type { BuildPlanRecord } from '@/db';
 import type { MaterialPriceBasis } from '@/engine/industry/types';
 import { maskNumber } from '@/lib/numberMask';
 import { materialPriceBasisOf } from './priceBasis';
-import { parseMaterialPricePct, parsePositivePrice, parseSpreadJobs } from './planInputParsers';
+import { parseMaterialPricePct, parsePositivePrice } from './planInputParsers';
 import { SourcingInput } from './SourcingInput';
 import type { PlanPatch } from './planPatch';
 
@@ -125,26 +125,6 @@ export function PlanPricingFields({ plan, update }: PlanPricingFieldsProps) {
             />
           )}
         </span>
-      </PricingField>
-
-      <PricingField
-        id="build-plan-original-spread"
-        label={t('industry.originalSpreadJobs')}
-        tooltipLabel={t('industry.originalSpreadJobsTooltipLabel')}
-        tooltip={t('industry.originalSpreadJobsTooltip')}
-      >
-        <SourcingInput
-          id="build-plan-original-spread"
-          value={plan.originalSpreadJobs}
-          label={t('industry.originalSpreadJobs')}
-          inputMode="numeric"
-          widthClassName="w-full"
-          size="md"
-          placeholder={t('industry.originalSpreadJobsPlaceholder')}
-          mine={plan.originalSpreadJobs !== undefined}
-          parse={(raw) => parseSpreadJobs(plan.originalSpreadJobs, raw)}
-          onCommit={(originalSpreadJobs) => update({ originalSpreadJobs })}
-        />
       </PricingField>
     </div>
   );
