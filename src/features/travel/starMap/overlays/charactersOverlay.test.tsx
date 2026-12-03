@@ -9,13 +9,16 @@ const JITA = 30000142;
 const AMARR = 30002187;
 
 const clock = vi.hoisted(() => ({ now: 0 }));
-const read = vi.hoisted(() => vi.fn());
+const readLocation = vi.hoisted(() => vi.fn());
+const pilots = vi.hoisted(() => ({ ids: [1] }));
 
 vi.mock('@/lib/ticker', () => ({ useTicker: () => clock.now }));
 vi.mock('@/features/character/useCharacters', () => ({
-  useCharacters: () => [{ characterId: 1 }],
+  useCharacters: () => pilots.ids.map((characterId) => ({ characterId })),
 }));
-vi.mock('@/features/character/location', () => ({ loadCharacterSolarSystemRead: read }));
+vi.mock('@/features/character/location', () => ({
+  loadCharacterSolarSystemRead: readLocation,
+}));
 
 const { default: CharactersOverlay } = await import('./charactersOverlay');
 
@@ -51,7 +54,8 @@ beforeEach(() => {
   vi.stubGlobal('Image', StubImage);
   clock.now = 10 * MINUTE_MS;
   vi.setSystemTime(clock.now);
-  read.mockReset();
+  readLocation.mockReset();
+  pilots.ids = [1];
 });
 
 afterEach(() => {
@@ -59,47 +63,75 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function advance(ms: number, rerender: () => void) {
-  clock.now += ms;
-  vi.setSystemTime(clock.now);
-  act(rerender);
+function mount() {
+  const frames: (OverlayFrame | null)[] = [];
+  const ui = () => (
+    <StarMapContext.Provider value={api(frames)}>
+      <CharactersOverlay />
+    </StarMapContext.Provider>
+  );
+  const { rerender } = render(ui());
+  return {
+    labels: () => frames.at(-1)?.labelIds,
+    advance: (ms: number) => {
+      clock.now += ms;
+      vi.setSystemTime(clock.now);
+      rerender(ui());
+    },
+  };
+}
+
+async function settle() {
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 }
 
 describe('CharactersOverlay', () => {
   it('rereads the location every 30 s and moves the pilot', async () => {
-    read.mockResolvedValueOnce(at(JITA)).mockResolvedValueOnce(at(AMARR));
-    const frames: (OverlayFrame | null)[] = [];
-    const ui = () => (
-      <StarMapContext.Provider value={api(frames)}>
-        <CharactersOverlay />
-      </StarMapContext.Provider>
-    );
-    const { rerender } = render(ui());
-    await waitFor(() => expect(frames.at(-1)?.labelIds).toEqual([JITA]));
-    expect(read).toHaveBeenLastCalledWith(1, undefined);
+    readLocation.mockResolvedValueOnce(at(JITA)).mockResolvedValueOnce(at(AMARR));
+    const map = mount();
+    await waitFor(() => expect(map.labels()).toEqual([JITA]));
 
-    advance(MINUTE_MS / 2, () => rerender(ui()));
-    await waitFor(() => expect(frames.at(-1)?.labelIds).toEqual([AMARR]));
+    map.advance(MINUTE_MS / 2);
+    await waitFor(() => expect(map.labels()).toEqual([AMARR]));
+    expect(readLocation).toHaveBeenCalledTimes(2);
   });
 
-  it('backs off to the five-minute window after a read falls back to the cache', async () => {
-    read.mockResolvedValueOnce(at(JITA, true)).mockResolvedValue(at(JITA));
-    const frames: (OverlayFrame | null)[] = [];
-    const ui = () => (
-      <StarMapContext.Provider value={api(frames)}>
-        <CharactersOverlay />
-      </StarMapContext.Provider>
+  it('holds the last position for five minutes after a read falls back to the cache', async () => {
+    readLocation.mockResolvedValueOnce(at(JITA, true)).mockResolvedValue(at(AMARR));
+    const map = mount();
+    await waitFor(() => expect(map.labels()).toEqual([JITA]));
+
+    for (let step = 0; step < 9; step++) map.advance(MINUTE_MS / 2);
+    await settle();
+    expect(readLocation).toHaveBeenCalledTimes(1);
+    expect(map.labels()).toEqual([JITA]);
+
+    map.advance(MINUTE_MS / 2);
+    await waitFor(() => expect(map.labels()).toEqual([AMARR]));
+    expect(readLocation).toHaveBeenCalledTimes(2);
+  });
+
+  it('backs off when a read finds no location at all', async () => {
+    readLocation.mockResolvedValue({ systemId: null, fetchedAt: null, fromCache: false });
+    const map = mount();
+    await settle();
+    map.advance(MINUTE_MS / 2);
+    await settle();
+    expect(readLocation).toHaveBeenCalledTimes(1);
+  });
+
+  it('backs off only the Character whose read fell back', async () => {
+    pilots.ids = [1, 2];
+    readLocation.mockImplementation(async (characterId: number) =>
+      characterId === 1 ? at(JITA, true) : at(AMARR)
     );
-    const { rerender } = render(ui());
-    await waitFor(() => expect(frames.at(-1)?.labelIds).toEqual([JITA]));
+    const map = mount();
+    await waitFor(() => expect(map.labels()).toEqual([JITA, AMARR]));
 
-    advance(MINUTE_MS / 2, () => rerender(ui()));
-    await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
-    expect(read).toHaveBeenLastCalledWith(1, 5 * MINUTE_MS);
-    expect(frames.at(-1)?.labelIds).toEqual([JITA]);
-
-    advance(5 * MINUTE_MS, () => rerender(ui()));
-    await waitFor(() => expect(read).toHaveBeenCalledTimes(3));
-    expect(read).toHaveBeenLastCalledWith(1, undefined);
+    readLocation.mockClear();
+    map.advance(MINUTE_MS / 2);
+    await waitFor(() => expect(readLocation).toHaveBeenCalledTimes(1));
+    expect(readLocation).toHaveBeenCalledWith(2);
+    expect(map.labels()).toEqual([JITA, AMARR]);
   });
 });

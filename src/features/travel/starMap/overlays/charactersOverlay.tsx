@@ -20,6 +20,20 @@ const CONCURRENCY = 4;
 const REFRESH_MS = MINUTE_MS / 2;
 const BACKOFF_MS = 5 * MINUTE_MS;
 
+interface Hold {
+  until: number;
+  systemId: number | null;
+}
+
+async function liveSystemId(characterId: number, holds: Map<number, Hold>): Promise<number | null> {
+  const location = await loadCharacterSolarSystemRead(characterId).catch(() => null);
+  const systemId = location?.systemId ?? null;
+  if (location?.fromCache !== false || systemId === null) {
+    holds.set(characterId, { until: Date.now() + BACKOFF_MS, systemId });
+  }
+  return systemId;
+}
+
 interface Pilot {
   characterId: number;
   systemId: number;
@@ -34,7 +48,10 @@ function loadPortrait(characterId: number): Promise<HTMLImageElement | null> {
     portrait = new Promise((resolve) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
+      img.onerror = () => {
+        portraits.delete(characterId);
+        resolve(null);
+      };
       img.src = characterPortraitUrl(characterId, 64);
     });
     portraits.set(characterId, portrait);
@@ -46,21 +63,18 @@ export default function CharactersOverlay() {
   const characters = useCharacters();
   const activeId = useActiveCharacter((s) => s.activeCharacterId);
   const key = characters.map((c) => c.characterId).join(',');
-  const backoffUntil = useRef(0);
+  const holds = useRef(new Map<number, Hold>());
   const loader = useCallback(async (): Promise<Pilot[]> => {
     const ids = key.split(',').map(Number);
     const found: (Pilot | null)[] = ids.map(() => null);
-    const staleAfterMs = Date.now() < backoffUntil.current ? BACKOFF_MS : undefined;
-    let strained = false;
     await mapWithConcurrencyLimit([...ids.entries()], CONCURRENCY, async ([i, characterId]) => {
-      const [read, portrait] = await Promise.all([
-        loadCharacterSolarSystemRead(characterId, staleAfterMs).catch(() => null),
+      const hold = holds.current.get(characterId);
+      const [systemId, portrait] = await Promise.all([
+        hold && Date.now() < hold.until ? hold.systemId : liveSystemId(characterId, holds.current),
         loadPortrait(characterId),
       ]);
-      if (!read || read.fromCache) strained = true;
-      if (read?.systemId != null) found[i] = { characterId, systemId: read.systemId, portrait };
+      if (systemId !== null) found[i] = { characterId, systemId, portrait };
     });
-    if (strained) backoffUntil.current = Date.now() + BACKOFF_MS;
     return found.filter((p) => p !== null);
   }, [key]);
   const pilots = useWindowedLoad(key === '' ? null : key, loader, REFRESH_MS).data;
