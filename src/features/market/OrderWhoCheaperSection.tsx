@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PlaceLink } from '@/features/entities';
 import { Button, Disclosure, IncompleteNotice, LiveStatus } from '@/components/ui';
 import { TableActionsMenu } from '@/components/ui/TableExport';
 import { useTableExport } from '@/components/ui/useTableExport';
@@ -153,7 +154,11 @@ export function OrderWhoCheaperSection({
               {t('market.orders.scopeMyOrder')}
             </span>
             <span role="cell" className={cx(CELL, 'bg-panel')}>
-              {row.stationName ?? t('market.unknownStructure')}
+              {row.stationName ? (
+                <PlaceLink id={row.locationId}>{row.stationName}</PlaceLink>
+              ) : (
+                t('market.unknownStructure')
+              )}
             </span>
             <span role="cell" className={cx(CELL, 'bg-panel pr-3 text-right tabular-nums')}>
               {formatMarketIsk(row.price)}

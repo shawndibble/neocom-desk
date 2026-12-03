@@ -28,6 +28,10 @@ describe('NearestStationLine', () => {
     expect(screen.getByTestId('nearest-station')).toHaveTextContent(
       'Nearest station: Jita IV - Moon 4 · 3 jumps'
     );
+    expect(screen.getByRole('link', { name: 'Jita IV - Moon 4' })).toHaveAttribute(
+      'href',
+      expect.stringContaining(`info=place-${STATION.stationId}`)
+    );
     expect(useNearestStation).toHaveBeenCalledWith(7);
   });
 

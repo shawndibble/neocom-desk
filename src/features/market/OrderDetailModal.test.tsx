@@ -144,7 +144,9 @@ describe('OrderDetailModal', () => {
     renderModal({ row });
 
     expect(screen.getByRole('dialog', { name: 'Tritanium' })).toBeInTheDocument();
-    expect(screen.getByText(/^Alpha · Jita IV - Moon 4/)).toHaveTextContent(
+    const station = screen.getByRole('link', { name: 'Jita IV - Moon 4' });
+    expect(station).toHaveAttribute('href', expect.stringContaining('info=place-'));
+    expect(station.parentElement).toHaveTextContent(
       'Alpha · Jita IV - Moon 4 · Sell · 10 of 10 left'
     );
     expect(screen.getByText('Put the price up')).toBeInTheDocument();

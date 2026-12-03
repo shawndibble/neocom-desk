@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { PlaceLink } from '@/features/entities';
 import { InfoTooltip } from '@/components/ui';
 import { buttonClassName } from '@/components/ui/buttonClassName';
 import { formatMarketIsk } from '@/lib/isk';
@@ -40,7 +41,12 @@ export function OrderDetailHeader({
   return (
     <>
       <p className="text-sm text-text-dim">
-        {row.characterName} · {row.stationName ?? t('market.unknownStructure')}
+        {row.characterName} ·{' '}
+        {row.stationName ? (
+          <PlaceLink id={row.locationId}>{row.stationName}</PlaceLink>
+        ) : (
+          t('market.unknownStructure')
+        )}
         {offHub && (
           <>
             {' · '}

@@ -4,7 +4,7 @@ import * as Icon from '@/components/ui/icons';
 import { Pill } from '@/components/ui/Pill';
 import { Tooltip } from '@/components/ui/Tooltip';
 import type { DataTableColumn } from '@/components/ui';
-import { CharacterLink, ItemInfoLink, SystemLink } from '@/features/entities';
+import { CharacterLink, ItemInfoLink, PlaceLink, SystemLink } from '@/features/entities';
 import { formatAge } from '@/lib/age';
 import { useTimeZone } from '@/lib/timeFormat';
 import { formatDateOnly } from '@/lib/timestamp';
@@ -99,6 +99,8 @@ export function useRosterColumns(): DataTableColumn<RosterRow>[] {
           row.locationName !== null &&
           isSolarSystemId(row.locationId) ? (
             <SystemLink systemId={row.locationId}>{row.locationName}</SystemLink>
+          ) : row.locationId !== null && row.locationName !== null ? (
+            <PlaceLink id={row.locationId}>{row.locationName}</PlaceLink>
           ) : (
             label(row.locationName, row.locationId)
           ),
