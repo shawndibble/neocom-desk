@@ -14,6 +14,7 @@ export interface StoredCourierFilter {
   maxCollateral: string;
   maxVolume: string;
   minDays: string;
+  maxPickupJumps: string;
 }
 
 export const DEFAULT_COURIER_FILTER: StoredCourierFilter = {
@@ -26,6 +27,7 @@ export const DEFAULT_COURIER_FILTER: StoredCourierFilter = {
   maxCollateral: '',
   maxVolume: '',
   minDays: '',
+  maxPickupJumps: '',
 };
 
 function isOverRateFilter(raw: unknown): raw is OverRateFilter {
@@ -44,6 +46,7 @@ export function parseStoredCourierFilter(raw: unknown): StoredCourierFilter | nu
   if (typeof r.maxCollateral !== 'string') return null;
   if (typeof r.maxVolume !== 'string') return null;
   if (typeof r.minDays !== 'string') return null;
+  if (r.maxPickupJumps !== undefined && typeof r.maxPickupJumps !== 'string') return null;
   return {
     originRegionId: r.originRegionId as number | null,
     destinationRegionId: r.destinationRegionId as number | null,
@@ -54,6 +57,7 @@ export function parseStoredCourierFilter(raw: unknown): StoredCourierFilter | nu
     maxCollateral: r.maxCollateral,
     maxVolume: r.maxVolume,
     minDays: r.minDays,
+    maxPickupJumps: typeof r.maxPickupJumps === 'string' ? r.maxPickupJumps : '',
   };
 }
 

@@ -103,7 +103,8 @@ and any app hook, then registers a memoised frame with `useMapOverlay(frame)`.
   `toScreen(systemId)`. The context is saved and restored around each call.
 - `labelIds?`: systems always named (stops, Characters, hole exits, the JDR origin).
   `labelGap?` pushes those labels right, clear of a disc or ring; `labelNotes?` adds
-  " · note" after a name (a hole exit's hub).
+  " · note" after a name (a hole exit's hub). `focusNotes?` adds it only while that system
+  is hovered or selected; if that longer label fits nowhere, the bare name is drawn instead (the first line of the pilot's own system note).
 - `focusIds?`: keep these bright and step the rest back. One owner: Jump Drive Range
   while a range is on. The renderer takes the first frame in `order` that sets it, so a
   second overlay setting it would silently lose to JDR (30) or win over a later one. The
@@ -137,7 +138,7 @@ jump bridges exit to exit; Thera has no map position).
 Default-export a component taking `PanelSectionProps` (`{ system, model, layer, data, trip }`;
 `layer` is the chosen Color by) and export `const order = <n>`. The `SlideOver` sits
 outside `StarMap`, so a section never calls `useStarMap()`. Orders: action tiles 10,
-fact strip 20, Cheaper nearby (cost index layers) 25, Gate kills 30, In this system 40, link rows 50. The link rows are one
+fact strip 20, the pilot's system note (`systemNoteSection.tsx`) 21, Cheaper nearby (cost index layers) 25, Gate kills 30, In this system 40, link rows 50. The link rows are one
 bordered list: Jump Drive Range from here (`jumpDrive/JumpDriveRow.tsx`), zKillboard,
 DOTLAN, sharing `panel/linkRow.ts`. The header's system name and each station name are
 `PlaceLink`s to Place Info (the system's or station's contents). Sections stack in order inside both shells in `panel/SystemPanel.tsx`:

@@ -3,6 +3,7 @@ import { boundText, summarizeFilterValues, type ActiveFilter } from '@/component
 import type { CourierRouteRow } from '@/engine/contracts/courierSearch';
 import { SPACE_KINDS, type SpaceKind } from '@/engine/space';
 import type { OverRateFilter } from '@/features/contractSearch/overRateFilter';
+import type { JumpDistances } from '@/features/route/currentSystem';
 import { formatCount } from '@/lib/formatCount';
 import { formatIskCompact, parseIskAmount } from '@/lib/isk';
 
@@ -17,6 +18,20 @@ export interface CourierUiFilter {
   maxCollateral: string;
   maxVolume: string;
   minDays: string;
+  maxPickupJumps: string;
+}
+
+export function withinPickupJumps(
+  rows: readonly CourierRouteRow[],
+  distances: JumpDistances,
+  maxJumps: number | null
+): CourierRouteRow[] {
+  if (maxJumps === null || distances.jumpsStatus === 'loading') return [...rows];
+  return rows.filter((row) => {
+    const count =
+      row.origin.systemId === null ? undefined : distances.jumps?.get(row.origin.systemId);
+    return count !== undefined && count <= maxJumps;
+  });
 }
 
 export function offeredSpaceKinds(rows: readonly CourierRouteRow[]): SpaceKind[] {
@@ -124,6 +139,12 @@ export function activeCourierFilters(
       label: t('contractSearch.minDaysLabel'),
       value: boundText(filter.minDays, formatCount),
       clear: (value) => ({ ...value, minDays: '' }),
+    });
+  if (filter.maxPickupJumps.trim() !== '')
+    active.push({
+      label: t('contractSearch.maxPickupJumpsLabel'),
+      value: boundText(filter.maxPickupJumps, formatCount),
+      clear: (value) => ({ ...value, maxPickupJumps: '' }),
     });
   if (filter.overRate !== 'all')
     active.push({

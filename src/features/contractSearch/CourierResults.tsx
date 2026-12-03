@@ -11,9 +11,16 @@ import {
   regionOptionsFor,
   type CourierUiFilter,
   type MyRegion,
+  withinPickupJumps,
 } from '@/features/contractSearch/courierFilterHelpers';
 import { JumpsLink } from '@/features/route/JumpsLink';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  jumpsCellAt,
+  useJumpDistances,
+  type CurrentSystemState,
+} from '@/features/route/currentSystem';
+import { jumpsCellSortValue, renderJumpsCell } from '@/features/route/jumpsCell';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -88,6 +95,7 @@ import {
   type StoredCourierFilter,
 } from '@/features/contractSearch/courierFilterPref';
 import { useHydratedStore } from '@/lib/useHydratedStore';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 
 function EndpointSecurity({ security }: { security: number | null }) {
   if (security === null) return null;
@@ -121,6 +129,7 @@ const COURIER_FILTER_PARAMS = {
   'courier.maxCollateral': textParam(),
   'courier.maxVolume': textParam(),
   'courier.minDays': textParam(),
+  'courier.maxPickup': textParam(),
   'courier.pref': optionalEnumParam(ROUTE_PREFERENCES),
 };
 const COURIER_SORT = { columnId: 'iskPerJump', direction: 'desc' } as const;
@@ -138,6 +147,7 @@ function rememberedParams(stored: StoredCourierFilter): Partial<CourierFilterPar
     'courier.maxCollateral': stored.maxCollateral,
     'courier.maxVolume': stored.maxVolume,
     'courier.minDays': stored.minDays,
+    'courier.maxPickup': stored.maxPickupJumps,
   };
 }
 
@@ -154,6 +164,7 @@ function storedPatch(patch: Partial<CourierFilterParams>): Partial<StoredCourier
     result.maxCollateral = patch['courier.maxCollateral'];
   if (patch['courier.maxVolume'] !== undefined) result.maxVolume = patch['courier.maxVolume'];
   if (patch['courier.minDays'] !== undefined) result.minDays = patch['courier.minDays'];
+  if (patch['courier.maxPickup'] !== undefined) result.maxPickupJumps = patch['courier.maxPickup'];
   return result;
 }
 
@@ -162,35 +173,29 @@ type JumpsState =
 
 const PENDING: JumpsState = { kind: 'pending' };
 
+const UNKNOWN: JumpsState = { kind: 'unknown' };
+
 const PENDING_JUMPS: CourierJumps = { kind: 'pending' };
 
 function useJumpCounts(rows: readonly CourierRouteRow[], route: JumpBasis): JumpsState {
-  const [answer, setAnswer] = useState<{
-    rows: readonly CourierRouteRow[];
-    routeKey: string;
-    state: JumpsState;
-  } | null>(null);
   const { rules, network, key: routeKey, hydrated } = route;
-
-  useEffect(() => {
-    if (!hydrated) return;
-    let cancelled = false;
-    void localJumpCountsForRoutes(
-      rows.map((row) => ({
-        originSystemId: row.origin.systemId,
-        destinationSystemId: row.destination.systemId,
-      })),
-      rules,
-      network
-    ).then((state) => {
-      if (!cancelled) setAnswer({ rows, routeKey, state });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [rows, rules, network, routeKey, hydrated]);
-
-  return answer && answer.rows === rows && answer.routeKey === routeKey ? answer.state : PENDING;
+  const loader = useCallback(
+    async () => ({
+      rows,
+      state: await localJumpCountsForRoutes(
+        rows.map((row) => ({
+          originSystemId: row.origin.systemId,
+          destinationSystemId: row.destination.systemId,
+        })),
+        rules,
+        network
+      ),
+    }),
+    [rows, rules, network]
+  );
+  const load = useKeyedLoad(hydrated ? routeKey : null, loader);
+  if (load.status === 'failed') return UNKNOWN;
+  return load.status === 'ready' && load.data.rows === rows ? load.data.state : PENDING;
 }
 
 function EndpointSystem({ endpoint }: { endpoint: CourierRouteRow['origin'] }) {
@@ -286,6 +291,7 @@ interface CourierResultsProps {
   rows: readonly CourierRouteRow[];
   regionNames: ReadonlyMap<number, string>;
   characterId: number;
+  currentSystem: Pick<CurrentSystemState, 'systemId' | 'source' | 'loaded'>;
   onStructurePlaced?: (endpoint: CourierEndpoint) => void;
 }
 
@@ -293,6 +299,7 @@ export function CourierResults({
   rows,
   regionNames,
   characterId,
+  currentSystem,
   onStructurePlaced,
 }: CourierResultsProps) {
   const { t } = useTranslation();
@@ -323,12 +330,18 @@ export function CourierResults({
       maxCollateral: params['courier.maxCollateral'],
       maxVolume: params['courier.maxVolume'],
       minDays: params['courier.minDays'],
+      maxPickupJumps: params['courier.maxPickup'],
     }),
     [params]
   );
   const preferenceOverride = params['courier.pref'];
   const routeQuery = useJumpBasis(preferenceOverride);
   const preference = routeQuery.rules.preference;
+  const pickup = useJumpDistances(currentSystem, routeQuery);
+  const pickupJumps = useCallback(
+    (row: CourierRouteRow) => jumpsCellAt(pickup, row.origin.systemId),
+    [pickup]
+  );
   const [clickedRow, setClickedRow] = useState<CourierRouteRow | null>(null);
   const selectedRow = useMemo(
     () =>
@@ -387,6 +400,7 @@ export function CourierResults({
     [uiFilter, spaceKinds]
   );
 
+  const maxPickupJumps = parseNumeric(uiFilter.maxPickupJumps);
   const narrowToCompletable = useCallback(
     (candidates: readonly CourierRouteRow[]) =>
       uiFilter.hideUncompletable ? completableCourierRoutes(candidates) : [...candidates],
@@ -394,8 +408,13 @@ export function CourierResults({
   );
 
   const matchingRows = useMemo(
-    () => narrowToCompletable(filterCourierContracts(rows, filter)),
-    [rows, filter, narrowToCompletable]
+    () =>
+      withinPickupJumps(
+        narrowToCompletable(filterCourierContracts(rows, filter)),
+        pickup,
+        maxPickupJumps
+      ),
+    [rows, filter, narrowToCompletable, pickup, maxPickupJumps]
   );
   const jumps = useJumpCounts(rows, routeQuery);
   const visibleColumns = useVisibleCourierColumns((state) => state.value);
@@ -482,6 +501,7 @@ export function CourierResults({
       'courier.maxCollateral': next.maxCollateral,
       'courier.maxVolume': next.maxVolume,
       'courier.minDays': next.minDays,
+      'courier.maxPickup': next.maxPickupJumps,
     });
   }
 
@@ -560,6 +580,33 @@ export function CourierResults({
             </JumpsLink>
           );
         },
+      },
+      pickupJumps: {
+        id: 'pickupJumps',
+        header: t('contractSearch.pickupJumpsColumn'),
+        headerTooltip: t(
+          pickup.jumpsStatus === 'no-origin'
+            ? 'contractSearch.pickupJumpsNoOriginTooltip'
+            : currentSystem.source === 'picked'
+              ? 'contractSearch.pickupJumpsPickedTooltip'
+              : 'contractSearch.pickupJumpsTooltip'
+        ),
+        width: '11ch',
+        align: 'right',
+        className: 'tabular-nums',
+        sortFirst: 'asc',
+        sortValue: (row) => jumpsCellSortValue(pickupJumps(row)),
+        stackAffix: { after: t('contractSearch.courierMobile.pickupJumpsAffix') },
+        render: (row) =>
+          renderJumpsCell(
+            pickupJumps(row),
+            t,
+            row.origin.systemId === null
+              ? 'contractSearch.pickupJumpsUnplacedHint'
+              : 'contractSearch.pickupJumpsUnavailableHint',
+            row.origin.systemId,
+            preferenceOverride
+          ),
       },
       iskPerJump: {
         id: 'iskPerJump',
@@ -643,7 +690,17 @@ export function CourierResults({
         },
       },
     }),
-    [t, timeZone, jumps.kind, jumpsByContract, multipleFor, preferenceOverride]
+    [
+      t,
+      timeZone,
+      jumps.kind,
+      jumpsByContract,
+      multipleFor,
+      preferenceOverride,
+      pickup.jumpsStatus,
+      pickupJumps,
+      currentSystem.source,
+    ]
   );
 
   const columns = useMemo<DataTableColumn<CourierRouteRow>[]>(() => {
