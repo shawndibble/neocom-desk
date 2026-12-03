@@ -6,7 +6,7 @@ Scope: `docs/context/decisions/20261201-150551-star-map-is-a-travel-tab-over-the
 
 | Part                                                           | File                                                                                                |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Tab, link state (`?colorBy=&system=&region=`)                  | `StarMapTab.tsx`                                                                                    |
+| Tab, link state (`?colorBy=&system=&region=&view=`)            | `StarMapTab.tsx`                                                                                    |
 | Search: a system selects it, a region opens its region view    | `MapSearch.tsx`                                                                                     |
 | Canvas, camera, gestures, keys, zoom stack                     | `StarMap.tsx`                                                                                       |
 | Drawing (one canvas, per frame): blit cache, selection, labels | `starMapRender.ts` (`blitPlan` in `src/engine/starMap/blitPlan.ts`), `mapStatic.ts`, `mapLabels.ts` |
@@ -26,6 +26,21 @@ apart until no two sit closer than `REGION_GAP`. Pure and memoised per model and
 drawn. A search pick of a region, or a click on a region name on the map, opens it; "‹ New
 Eden" leaves it. Picking a system in another region switches to that region. Search, Find
 nearest and the panel keep the full model.
+
+## 3D view
+
+`?view=3d` (New Eden only; a region view is always flat). `StarMap` loads
+`systemPositions.json` (light years, the Jump Drive Range's file) the first time 3D is asked
+for and builds an `Orbit` (`src/engine/starMap/orbit.ts`): a copy of the model whose system and
+region x/y `placeOrbit` rewrites for a `Pose` (`slide` flat→true, `tilt`, `yaw`), orthographic,
+fitted to the same `size` frame. The pose lives in a ref, like the camera; each placement keeps
+the selected system (or the one nearest the centre) still on screen and hands the renderer a
+new `DepthFrame` (depth band per system, alpha and size per band), which is also in the blit
+cache key. Everything else (overlays, labels, hit test, Fit) reads the placed x/y unchanged.
+The switch is `switchPose`: open = slide then tilt, close = untilt then slide, 900 ms.
+
+3D drops what is baked from flat positions: heat clouds, region shading and the Sov
+influence tint. Glows, dots, layers, the selection, overlays and the panel all work.
 
 ## Seams for Phase 2
 
@@ -116,13 +131,14 @@ Gate kills and link rows are sections.
 Drawing reads the camera from a ref and redraws on `requestAnimationFrame`; React only
 re-renders for size, selection, layer and overlay changes.
 
+- In 3D every turn frame is a full rebuild (the pose is in the cache key).
 - Regions, gate links, clouds, `drawUnder` overlays, glows, dots and rings render into an
   offscreen static bitmap with a 200 px margin (`renderFrame` in `starMapRender.ts`, which bitmap to reuse decided by `blitPlan`). A
   pan inside the margin, a hover or a label change only blits it. While a wheel, pinch
   or fly-to is under way the bitmap is scaled (up to 3×, nearest-neighbour) and a full redraw follows 150 ms
   after the camera stops. Selection, `draw` overlays and labels draw fresh every frame.
-- Dots batch into one path per colour. Region shapes are a baked bitmap far out and
-  pre-mixed opaque circles close in. Heat clouds and glows are pre-rendered sprites.
+- Dots batch into one path per colour. Region shapes are a baked bitmap that fades out
+  as you zoom in (no disc round each dot close in). Heat clouds and glows are pre-rendered sprites.
   Label widths are cached and labels place on a grid.
 - Measure with `Emulation.setCPUThrottlingRate` 6× in headless Chromium against the
   `travel/StarMap` stories, timing draw-to-draw intervals during continuous input.

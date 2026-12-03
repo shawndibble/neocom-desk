@@ -34,13 +34,14 @@ import { MapSearch } from './MapSearch';
 import { FindNearest } from './nearest/FindNearest';
 import { SystemDrawer, SystemSlideOver } from './panel/SystemPanel';
 import { StarMap } from './StarMap';
-import { mapTrip } from './starMapContext';
+import { MAP_VIEWS, mapTrip } from './starMapContext';
 import { useStarMapModel } from './useStarMapModel';
 
 const MAP_PARAMS = {
   colorBy: enumParam(LAYER_IDS, DEFAULT_LAYER_ID),
   system: optionalIdParam(),
   region: optionalIdParam(),
+  view: enumParam(MAP_VIEWS, '2d'),
 };
 
 function withoutRegion(search: string): string {
@@ -160,6 +161,9 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
             key={regionId ?? 'all'}
             className="h-[calc(100dvh-16rem)] min-h-[24rem] md:h-[calc(100dvh-19rem)] md:min-h-[28rem]"
             model={shownMap}
+            view={regionId === null ? params.view : '2d'}
+            onViewChange={(view) => setParams({ view })}
+            viewLockedReason={regionId === null ? undefined : t('travel.starMap.view.regionFlat')}
             layer={shownLayer}
             data={data}
             selectedId={selected?.id ?? null}

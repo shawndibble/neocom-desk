@@ -21,6 +21,15 @@ export interface FrameState {
   selectedId: number | null;
   hoverId: number | null;
   overlays: readonly OverlayFrame[];
+  depth: DepthFrame | null;
+  controls: { x: number; y: number; w: number; h: number } | null;
+}
+
+export interface DepthFrame {
+  band: Uint8Array;
+  alpha: readonly number[];
+  size: readonly number[];
+  sideOn: boolean;
 }
 
 export interface Projection {
@@ -89,7 +98,16 @@ export function renderFrame(
 ): { plan: BlitPlan; regionLabels: LabelBox[] } {
   const { size, camera: cam, dpr } = st;
   const m = CACHE_MARGIN_PX;
-  const key = [st.model, st.layer, size.width, size.height, dpr, st.selectedId, st.overlays];
+  const key = [
+    st.model,
+    st.layer,
+    size.width,
+    size.height,
+    dpr,
+    st.selectedId,
+    st.overlays,
+    st.depth,
+  ];
   const plan = blitPlan(slot.current, cam, key, interacting);
   const bright = brightSet(st);
   if (plan === 'rebuild') {

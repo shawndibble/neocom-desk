@@ -13,7 +13,6 @@ import { dotRadius, dotScale, halo, mapFont, markScale, TEXT, TEXT_DIM } from '.
 import type { FrameState, Projection } from './starMapRender';
 
 const REGION_EDGE_PX = 4;
-const ZOOM_STACK = { w: 66, h: 136 };
 
 type MapLabel = LabelCandidate & ({ kind: 'system' } | { kind: 'region'; text: string });
 
@@ -79,8 +78,8 @@ export function drawLabels(
   };
   const strongFont = mapFont('600 11px');
   const plainFont = mapFont('11px');
-  const regionPx = Math.round(clamp(st.camera.z * 200, 11, Math.min(22, st.size.width / 28)));
-  const regionFont = mapFont(`500 ${regionPx}px`);
+  const regionPx = Math.round(clamp(st.camera.z * 160, 11, Math.min(16, st.size.width / 28)));
+  const regionFont = mapFont(`600 ${regionPx}px`);
   const zoomIds = new Set(st.overlays.flatMap((o) => [...(o.zoomLabelIds ?? [])]));
   const onScreen = frame.visible.filter(
     (i) =>
@@ -111,13 +110,7 @@ export function drawLabels(
       strong,
     };
   };
-  const regions = room ? [] : regionCandidates(ctx, st, regionFont, regionPx);
-  const zoomStack = {
-    x: st.size.width - ZOOM_STACK.w,
-    y: st.size.height - ZOOM_STACK.h,
-    w: ZOOM_STACK.w,
-    h: ZOOM_STACK.h,
-  };
+  const regions = room || st.depth?.sideOn ? [] : regionCandidates(ctx, st, regionFont, regionPx);
   const scale = dotScale(st);
   const dots = room
     ? frame.visible.map((i) => {
@@ -127,14 +120,14 @@ export function drawLabels(
     : [];
   const placed = placeLabels(
     [...important.map(systemCandidate), ...regions, ...rest.map(systemCandidate)],
-    [zoomStack, ...dots]
+    st.controls ? [st.controls, ...dots] : dots
   );
   const regionBoxes: LabelBox[] = [];
   for (const p of placed) {
     ctx.textAlign = 'left';
     if (p.kind === 'region') {
       ctx.font = regionFont;
-      ctx.globalAlpha = 0.16;
+      ctx.globalAlpha = 0.6;
       halo(ctx, p.text, p.x, p.y, TEXT_DIM);
       const h = p.height ?? regionPx;
       regionBoxes.push({ id: p.id, x: p.x, y: p.y - h / 2, w: p.width, h });
