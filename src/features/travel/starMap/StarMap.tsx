@@ -154,7 +154,7 @@ export function StarMap({
   const model = orbitOn && orbit ? orbit.model : flatModel;
   const turning = view === '3d' && orbitOn;
 
-  const prepared = useMemo(() => prepareLayer(model, layer, data), [model, layer, data]);
+  const prepared = useMemo(() => prepareLayer(flatModel, layer, data), [flatModel, layer, data]);
   const overlays = useMemo(
     () => [...overlayMap.values()].sort((a, b) => a.order - b.order),
     [overlayMap]
@@ -226,7 +226,7 @@ export function StarMap({
     );
     regionLabels.current = labels;
     clearTimeout(settle.current);
-    if (plan === 'scaled')
+    if (plan === 'scaled' || plan === 'moving')
       settle.current = setTimeout(() => {
         lastMoveAt.current = 0;
         if (!frame.current) frame.current = requestAnimationFrame(redraw.current);
@@ -341,8 +341,7 @@ export function StarMap({
       if (!orbit) return;
       const c = cam.current;
       const systems = orbit.model.systems;
-      const selected = selectedId === null ? undefined : orbit.model.indexOf.get(selectedId);
-      let pivot = selected ?? -1;
+      let pivot = orbit.model.indexOf.get(latest.current?.selectedId ?? NaN) ?? -1;
       if (c && pivot < 0) {
         let best = Infinity;
         systems.forEach((s, i) => {
@@ -353,7 +352,12 @@ export function StarMap({
       const before = pivot >= 0 ? { x: systems[pivot].x, y: systems[pivot].y } : null;
       placeOrbit(orbit, next);
       pose.current = next;
-      depth.current = { band: orbit.band, ...depthCue(next), sideOn: next.tilt > SIDE_ON_TILT };
+      depth.current = {
+        band: orbit.band,
+        ...depthCue(next),
+        sideOn: next.tilt > SIDE_ON_TILT,
+        slide: next.slide,
+      };
       if (c && before) {
         const after = systems[pivot];
         cam.current = {
@@ -364,7 +368,7 @@ export function StarMap({
       }
       schedule();
     },
-    [orbit, selectedId, size, schedule]
+    [orbit, size, schedule]
   );
 
   const animatePose = useCallback(

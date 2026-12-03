@@ -30,6 +30,7 @@ export interface DepthFrame {
   alpha: readonly number[];
   size: readonly number[];
   sideOn: boolean;
+  slide: number;
 }
 
 export interface Projection {
@@ -48,6 +49,7 @@ export interface StaticCache {
   canvas: HTMLCanvasElement;
   camera: Camera;
   key: readonly unknown[];
+  lastDepth: DepthFrame | null;
 }
 
 export function mapView(ctx: CanvasRenderingContext2D, st: FrameState): MapView {
@@ -95,7 +97,7 @@ export function renderFrame(
   st: FrameState,
   slot: { current: StaticCache | null },
   interacting: boolean
-): { plan: BlitPlan; regionLabels: LabelBox[] } {
+): { plan: BlitPlan | 'moving'; regionLabels: LabelBox[] } {
   const { size, camera: cam, dpr } = st;
   const m = CACHE_MARGIN_PX;
   const key = [
@@ -108,8 +110,14 @@ export function renderFrame(
     st.overlays,
     st.depth,
   ];
-  const plan = blitPlan(slot.current, cam, key, interacting);
   const bright = brightSet(st);
+  if (slot.current && st.depth && slot.current.lastDepth !== st.depth) {
+    slot.current.lastDepth = st.depth;
+    const proj = project(st);
+    drawStatic(ctx, st, proj, mapView(ctx, st), bright, true);
+    return { plan: 'moving', regionLabels: drawDynamic(ctx, st, proj, bright.focus) };
+  }
+  const plan = blitPlan(slot.current, cam, key, interacting);
   if (plan === 'rebuild') {
     const canvas = slot.current?.canvas ?? document.createElement('canvas');
     const width = size.width + 2 * m;
@@ -123,7 +131,7 @@ export function renderFrame(
     };
     const g = canvas.getContext('2d')!;
     drawStatic(g, inner, project(inner), mapView(g, inner), bright);
-    slot.current = { canvas, camera: cam, key };
+    slot.current = { canvas, camera: cam, key, lastDepth: st.depth };
   }
   const cache = slot.current!;
   const c0 = cache.camera;

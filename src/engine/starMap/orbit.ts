@@ -58,7 +58,7 @@ export function orbitModel(flat: StarMapModel, positions: readonly number[]): Or
     systems.flatMap((s, i) => (s.regionId === r.id ? [i] : []))
   );
   return {
-    model: { ...flat, systems, byId, edges, regions, projected: true },
+    model: { ...flat, systems, byId, edges, regions },
     flat,
     points,
     band: new Uint8Array(n).fill(DEPTH_BANDS - 1),
