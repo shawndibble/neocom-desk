@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { clearShipGroupCache, parseEsiKillmail, srpKillmailSource } from './srpKillmailEsi.js';
-import { SDE_API_BASE } from './sdeApi.js';
+import { clearSdeRelease, SDE_API_BASE } from './sdeApi.js';
 
 const json = (body: unknown, status = 200) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -38,7 +38,10 @@ describe('parseEsiKillmail', () => {
 });
 
 describe('srpKillmailSource', () => {
-  beforeEach(clearShipGroupCache);
+  beforeEach(() => {
+    clearShipGroupCache();
+    clearSdeRelease();
+  });
 
   it('zkill returns hash and value, and never throws', async () => {
     const hash = 'c'.repeat(40);

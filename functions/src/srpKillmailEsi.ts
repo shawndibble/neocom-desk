@@ -4,7 +4,7 @@ import { throwForEsi } from './esiThrow.js';
 import { isFiniteNumber } from './guards.js';
 import type { EsiKillmail, KillmailItem, SrpKillmailSource, ZkillRecord } from './srpKillmail.js';
 import { chunk } from './chunk.js';
-import { clearSdeRelease, sdeRecord } from './sdeApi.js';
+import { sdeRecord } from './sdeApi.js';
 
 const ZKILL_API = 'https://zkillboard.com/api/killID';
 const FUZZWORK_AGGREGATES = 'https://market.fuzzwork.co.uk/aggregates/';
@@ -70,7 +70,6 @@ const shipGroupByTypeId = new Map<number, number>();
 
 export function clearShipGroupCache(): void {
   shipGroupByTypeId.clear();
-  clearSdeRelease();
 }
 
 export function srpKillmailSource(fetchImpl: typeof fetch = fetch): SrpKillmailSource {
