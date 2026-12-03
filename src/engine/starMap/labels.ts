@@ -117,7 +117,6 @@ export function labelMarks(input: {
   const focused = new Set([input.selectedId, input.hoverId]);
   const focusNotes = new Map<number, string>();
   mark(input.selectedId, 0);
-  mark(input.hoverId, 1);
   for (const o of input.sources) {
     for (const id of o.labelIds ?? []) {
       mark(id, 1);
@@ -127,6 +126,7 @@ export function labelMarks(input: {
     for (const [id, note] of o.focusNotes ?? []) if (focused.has(id)) focusNotes.set(id, note);
   }
   for (const id of input.neighbourIds) mark(id, 2);
+  mark(input.hoverId, 2);
   for (const [id, note] of focusNotes) {
     const before = notes.get(id);
     notes.set(id, before ? `${before} · ${note}` : note);

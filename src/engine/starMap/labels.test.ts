@@ -82,7 +82,7 @@ describe('labelOrder', () => {
 });
 
 describe('labelMarks', () => {
-  it('ranks the selection, then hover and overlay names, then neighbours, first rank wins', () => {
+  it('ranks the selection, then overlay names, then neighbours and hover, first rank wins', () => {
     const { rank } = labelMarks({
       selectedId: 1,
       neighbourIds: [2, 3],
@@ -91,9 +91,9 @@ describe('labelMarks', () => {
     });
     expect([...rank]).toEqual([
       [1, 0],
-      [4, 1],
       [3, 1],
       [2, 2],
+      [4, 2],
     ]);
   });
 

@@ -89,7 +89,7 @@ and any app hook, then registers a memoised frame with `useMapOverlay(frame)`.
 - `labelIds?`: systems always named (stops, Characters, hole exits, the JDR origin).
   `labelGap?` pushes those labels right, clear of a disc or ring; `labelNotes?` adds
   " · note" after a name (a hole exit's hub). `focusNotes?` adds it only while that system
-  is hovered or selected; the hovered name outranks overlay names so a long note still places (the first line of the pilot's own system note).
+  is hovered or selected; if that longer label fits nowhere, the bare name is drawn instead (the first line of the pilot's own system note).
 - `focusIds?`: keep these bright and step the rest back. One owner: Jump Drive Range
   while a range is on. The renderer takes the first frame in `order` that sets it, so a
   second overlay setting it would silently lose to JDR (30) or win over a later one. The

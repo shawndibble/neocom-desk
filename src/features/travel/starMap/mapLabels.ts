@@ -108,7 +108,10 @@ export function drawLabels(
       x: frame.sx[i] + (8 + (gap.get(s.id) ?? 0)) * markScale(st),
       y: frame.sy[i],
       width: textWidth(ctx, font, nameOf(s)) + figWidth,
-      shortWidth: notes.has(s.id) ? textWidth(ctx, font, s.name) + figWidth : undefined,
+      shortWidth:
+        notes.has(s.id) && (s.id === st.hoverId || s.id === st.selectedId)
+          ? textWidth(ctx, font, s.name) + figWidth
+          : undefined,
       strong,
     };
   };
