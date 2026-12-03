@@ -1,6 +1,6 @@
 export const ESI_ROOT = 'https://esi.evetech.net';
 export const ESI_BASE = `${ESI_ROOT}/latest`;
-export const ESI_COMPATIBILITY_DATE = '2026-08-04';
+export const ESI_COMPATIBILITY_DATE = '2026-11-19';
 export const ESI_USER_AGENT = 'Neocom Desk (github.com/shawndibble/neocom-desk)';
 
 export function esiHeaders(accessToken?: string | null): Record<string, string> {
