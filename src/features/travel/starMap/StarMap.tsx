@@ -79,6 +79,7 @@ export interface StarMapProps {
   cover?: 'bottom' | 'right' | null;
   trip?: MapTrip | null;
   onOpenRegion?: (regionId: number) => void;
+  onUserMove?: () => void;
   footer?: ReactNode;
   children?: ReactNode;
   className?: string;
@@ -114,6 +115,7 @@ export function StarMap({
   cover = null,
   trip = null,
   onOpenRegion,
+  onUserMove,
   footer,
   children,
   className,
@@ -128,6 +130,7 @@ export function StarMap({
   const cam = useRef<Camera | null>(null);
   const hover = useRef<number | null>(null);
   const userMoved = useRef(false);
+  const userMove = useRef(onUserMove);
   const flight = useRef(0);
   const frame = useRef(0);
   const staticCache = useRef<StaticCache | null>(null);
@@ -250,6 +253,7 @@ export function StarMap({
   useLayoutEffect(() => {
     redraw.current = draw;
     flyNow.current = fly;
+    userMove.current = onUserMove;
     latest.current = {
       model,
       layer: prepared,
@@ -276,6 +280,7 @@ export function StarMap({
     (next: Camera) => {
       cancelAnimationFrame(flight.current);
       userMoved.current = true;
+      userMove.current?.();
       setHint(false);
       lastMoveAt.current = performance.now();
       cam.current = next;
@@ -426,6 +431,7 @@ export function StarMap({
     (dx: number, dy: number) => {
       cancelAnimationFrame(switching.current);
       userMoved.current = true;
+      userMove.current?.();
       setHint(false);
       cancelAnimationFrame(flight.current);
       switching.current = 0;
@@ -453,7 +459,9 @@ export function StarMap({
       trip,
       overlays,
       select: onSelect,
-      flyTo: (id) => fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 }),
+      flyTo: (id) => {
+        if (fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 })) userMoved.current = true;
+      },
       register,
     }),
     [model, selectedId, trip, overlays, onSelect, fly, register]
@@ -640,9 +648,11 @@ export function StarMap({
             >
               <Button
                 size="sm"
-                onClick={() =>
-                  turning ? animatePose(OPEN_POSE, () => fly(homeIntent)) : fly(homeIntent)
-                }
+                onClick={() => {
+                  userMove.current?.();
+                  if (turning) animatePose(OPEN_POSE, () => fly(homeIntent));
+                  else fly(homeIntent);
+                }}
               >
                 {t('travel.starMap.fit')}
               </Button>

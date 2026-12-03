@@ -293,6 +293,22 @@ function StarMapCues({ k }: { k: (key: string) => string }) {
           </g>
         </MapSample>
       </Cue>
+      <Cue rule={k('rules.starMapFollow')}>
+        <div className="space-y-1">
+          <p className="rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm font-medium text-text">
+            {t('travel.starMap.follow.progress', {
+              name: k('samples.character'),
+              stop: 1,
+              stops: 2,
+              count: 7,
+            })}
+          </p>
+          <MapSample label={k('rules.starMapFollow')}>
+            <circle cx={40} cy={32} r={14} stroke={ROUTE_COLOR} strokeWidth={2} fill="none" />
+            <MapDot x={40} y={32} name={k('samples.starMapSystem')} />
+          </MapSample>
+        </div>
+      </Cue>
     </Group>
   );
 }

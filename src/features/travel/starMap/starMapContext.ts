@@ -11,6 +11,7 @@ export interface MapTrip {
   stopRefs: readonly StopRef[];
   legs: readonly RouteSafetyLeg[] | null;
   rows: readonly RouteSafetyTripRow[] | null;
+  stopIndexes: readonly number[] | null;
   jumps: number | null;
   setStops: (next: StopRef[]) => void;
   setStart: (systemId: number) => void;
@@ -32,6 +33,7 @@ export function mapTrip(
     stopRefs,
     legs: route?.legs ?? null,
     rows: route?.trip?.rows ?? null,
+    stopIndexes: route?.trip?.stopIndexes ?? null,
     jumps: route?.trip?.summary.jumps ?? null,
     setStops: (next) =>
       setParams(

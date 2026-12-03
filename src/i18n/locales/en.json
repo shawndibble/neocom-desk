@@ -18217,6 +18217,25 @@
         "tripLeaves": "Your trip leaves by that gate.",
         "unknown": "Gate kills are unknown: a lookup failed.",
         "source": "From zKillboard. A gate with no kills can still have someone waiting on it."
+      },
+      "follow": {
+        "label": "Follow",
+        "off": "Off",
+        "signedOut": "Sign in a Character to follow them on the map.",
+        "noScope": "No signed-in Character allows location reads. Sign them in again to allow it.",
+        "following": "Following {{name}}",
+        "atSystem": "Following {{name}} · {{system}}",
+        "progress_one": "Following {{name}} · stop {{stop}} of {{stops}} · {{count}} jump left",
+        "progress_other": "Following {{name}} · stop {{stop}} of {{stops}} · {{count}} jumps left",
+        "offRoute": "Following {{name}} · not on your route",
+        "resume": "Resume following",
+        "next": "Next systems on the trip",
+        "kills_one": "{{system}}: {{count}} kill within {{km}} km of the {{gate}} gate, {{age}}",
+        "kills_other": "{{system}}: {{count}} kills within {{km}} km of the {{gate}} gate, {{age}}",
+        "moreGates_one": ", and {{count}} more gate",
+        "moreGates_other": ", and {{count}} more gates",
+        "noKills": "{{system}}: no gate kills, last {{minutes}} min",
+        "killsUnknown": "{{system}}: gate kills unknown"
       }
     },
     "pilot": {
@@ -22069,7 +22088,8 @@
       "starMapGateKills": "Warning triangle beside a Star Map system",
       "starMapZoomStack": "Stacked + / − / Fit buttons, bottom right of the Star Map",
       "starMapSelection": "Bold links, named neighbours, everything else dimmed (Star Map selection)",
-      "starMapClick": "Click on the Star Map canvas"
+      "starMapClick": "Click on the Star Map canvas",
+      "starMapFollow": "Strip at the Star Map's top left, accent ring on a system: following a Character"
     },
     "notes": {
       "textAction": "Actions only. Navigation is a link or a row.",

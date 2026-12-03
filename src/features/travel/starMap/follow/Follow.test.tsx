@@ -1,0 +1,164 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@/i18n';
+import type { StarMapModel } from '@/engine/starMap/model';
+import { MINUTE_MS } from '@/lib/age';
+import { StarMapContext, type MapTrip, type StarMapApi } from '../starMapContext';
+
+const JITA = 30000142;
+const PERIMETER = 30000144;
+const NIYABAINEN = 30000145;
+const UEDAMA = 30002768;
+const SIVALA = 30002769;
+const OTHER = 30009999;
+
+const clock = vi.hoisted(() => ({ now: 0 }));
+const readLocation = vi.hoisted(() => vi.fn());
+
+vi.mock('@/lib/ticker', () => ({ useTicker: () => clock.now }));
+vi.mock('@/features/character/location', () => ({
+  loadCharacterSolarSystemRead: readLocation,
+}));
+vi.mock('../gateKills/useGateKills', () => ({
+  useGateKills: () =>
+    new Map([
+      [NIYABAINEN, []],
+      [
+        UEDAMA,
+        [
+          {
+            destinationId: SIVALA,
+            destinationName: 'Sivala',
+            kills: 3,
+            newestAgeMs: 12 * MINUTE_MS,
+          },
+        ],
+      ],
+      [SIVALA, null],
+    ]),
+}));
+
+const { FollowStrip, FollowSelect, FOLLOW_POLL_MS } = await import('./Follow');
+
+const names: Record<number, string> = {
+  [JITA]: 'Jita',
+  [PERIMETER]: 'Perimeter',
+  [NIYABAINEN]: 'Niyabainen',
+  [UEDAMA]: 'Uedama',
+  [SIVALA]: 'Sivala',
+  [OTHER]: 'Elsewhere',
+};
+const model = {
+  byId: new Map(Object.entries(names).map(([id, name]) => [Number(id), { id: Number(id), name }])),
+} as unknown as StarMapModel;
+const trip = {
+  rows: [JITA, PERIMETER, NIYABAINEN, UEDAMA, SIVALA].map((systemId) => ({ systemId })),
+  stopIndexes: [2, 4],
+} as unknown as MapTrip;
+
+const at = (systemId: number) => ({ systemId, fetchedAt: new Date(clock.now), fromCache: false });
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  clock.now = 10 * MINUTE_MS;
+  vi.setSystemTime(clock.now);
+  readLocation.mockReset();
+});
+
+afterEach(() => vi.useRealTimers());
+
+function mount(mapTrip: MapTrip | null, paused = false) {
+  const flyTo = vi.fn();
+  const onResume = vi.fn();
+  const api = {
+    model,
+    selectedId: null,
+    trip: mapTrip,
+    overlays: [],
+    select: () => {},
+    flyTo,
+    register: () => () => {},
+  } satisfies StarMapApi;
+  const ui = (isPaused: boolean) => (
+    <StarMapContext.Provider value={api}>
+      <FollowStrip characterId={1} name="Pilot A" paused={isPaused} onResume={onResume} />
+    </StarMapContext.Provider>
+  );
+  const { rerender } = render(ui(paused));
+  return {
+    flyTo,
+    onResume,
+    setPaused: (next: boolean) => rerender(ui(next)),
+    advance: (ms: number) => {
+      clock.now += ms;
+      vi.setSystemTime(clock.now);
+      rerender(ui(paused));
+    },
+  };
+}
+
+describe('FollowStrip', () => {
+  it('rereads the location every 5 s and flies to each new system', async () => {
+    readLocation.mockResolvedValueOnce(at(JITA)).mockResolvedValueOnce(at(PERIMETER));
+    const map = mount(trip);
+    await waitFor(() => expect(map.flyTo).toHaveBeenLastCalledWith(JITA));
+
+    map.advance(FOLLOW_POLL_MS);
+    await waitFor(() => expect(map.flyTo).toHaveBeenLastCalledWith(PERIMETER));
+    expect(readLocation).toHaveBeenCalledTimes(2);
+    expect(map.flyTo).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops flying while paused and flies again on Resume', async () => {
+    readLocation.mockResolvedValue(at(JITA));
+    const map = mount(trip, true);
+    await screen.findByText(/stop 1 of 2/);
+    expect(map.flyTo).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Resume following' }));
+    expect(map.onResume).toHaveBeenCalled();
+    map.setPaused(false);
+    expect(map.flyTo).toHaveBeenCalledWith(JITA);
+    expect(screen.queryByRole('button', { name: 'Resume following' })).toBeNull();
+  });
+
+  it('shows the stop, the jumps left and the next three systems with their gate kills', async () => {
+    readLocation.mockResolvedValue(at(PERIMETER));
+    mount(trip);
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Following Pilot A · stop 1 of 2 · 3 jumps left'
+      )
+    );
+    const next = screen.getAllByRole('listitem').map((li) => li.textContent);
+    expect(next).toEqual([
+      'Niyabainen: no gate kills, last 30 min',
+      'Uedama: 3 kills within 300 km of the Sivala gate, 12m ago',
+      'Sivala: gate kills unknown',
+    ]);
+  });
+
+  it('says so off the route', async () => {
+    readLocation.mockResolvedValue(at(OTHER));
+    mount(trip);
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Following Pilot A · not on your route')
+    );
+    expect(screen.queryByRole('listitem')).toBeNull();
+  });
+
+  it('names the current system when there is no trip', async () => {
+    readLocation.mockResolvedValue(at(OTHER));
+    mount(null);
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Following Pilot A · Elsewhere')
+    );
+  });
+});
+
+describe('FollowSelect', () => {
+  it('is disabled when no Character allows location reads', () => {
+    render(<FollowSelect characters={[]} signedIn value={null} onChange={() => {}} />);
+    expect(screen.getByRole('combobox', { name: 'Follow' })).toBeDisabled();
+  });
+});
