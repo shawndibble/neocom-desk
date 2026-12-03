@@ -10,7 +10,7 @@ import {
   type NearestPlanetTypesResult,
 } from '@/engine/pi/nearestPlanetTypes';
 import { securityBand, securityStatusColor, shownSecurity } from '@/engine/securityStatus';
-import { SystemLink } from '@/features/entities';
+import { PlaceLink } from '@/features/entities';
 import { loadPiSystemPlanets } from '@/sde/loadSde';
 import { loadJumpGraph } from '@/sde/jumpGraph';
 import { loadSolarSystemsById } from '@/sde/solarSystems';
@@ -128,9 +128,9 @@ export function PlanetFinder({
                 key={r.systemId}
                 className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 py-1.5 text-xs"
               >
-                <SystemLink systemId={r.systemId} className="font-semibold">
+                <PlaceLink id={r.systemId} className="font-semibold">
                   {current.names.get(r.systemId) || t('piMap.finder.system', { id: r.systemId })}
-                </SystemLink>
+                </PlaceLink>
                 {r.security !== undefined && (
                   <span className="tabular-nums" style={{ color: securityStatusColor(r.security) }}>
                     <span className="sr-only">
