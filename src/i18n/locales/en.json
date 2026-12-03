@@ -17916,8 +17916,18 @@
     "type": "Type",
     "system": "System",
     "region": "Region",
+    "security": "Security",
+    "owner": "Owner",
+    "services": "Services",
+    "agents": "Agents",
+    "agent": "{{name}} · Level {{level}} {{division}}",
+    "planets": "Planets",
+    "planetCount": "{{type}} {{count}}",
+    "stations": "Stations",
+    "contentsFailed": "Couldn't load the planets and stations",
     "kind": {
       "region": "Region",
+      "solar_system": "Solar system",
       "station": "Station",
       "structure": "Structure"
     },

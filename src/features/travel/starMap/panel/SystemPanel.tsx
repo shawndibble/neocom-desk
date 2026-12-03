@@ -3,6 +3,7 @@ import { SecurityStatus } from '@/components/SecurityStatus';
 import { IconButton, SlideOver } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import type { MapSystem, StarMapModel } from '@/engine/starMap/model';
+import { PlaceLink } from '@/features/entities/EntityLink';
 import { PANEL_SECTIONS } from './registry';
 import { SIDE_PANEL_WIDTH } from './sidePanelWidth';
 import type { PanelSectionProps } from './types';
@@ -37,7 +38,7 @@ export function SystemSlideOver({ system, onClose, ...rest }: PanelProps) {
     <SlideOver
       open={system !== null}
       onClose={onClose}
-      title={system?.name ?? ''}
+      title={system && <PlaceLink id={system.id}>{system.name}</PlaceLink>}
       subtitle={system && <SystemSubtitle system={system} model={model} />}
       closeOnBack={false}
       contentKey={system?.id}
@@ -60,7 +61,9 @@ export function SystemDrawer({ system, onClose, ...rest }: PanelProps) {
     >
       <div className="mb-3 flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold">{system.name}</h2>
+          <h2 className="text-base font-semibold">
+            <PlaceLink id={system.id}>{system.name}</PlaceLink>
+          </h2>
           <p className="text-xs text-text-dim">
             <SystemSubtitle system={system} model={model} />
           </p>

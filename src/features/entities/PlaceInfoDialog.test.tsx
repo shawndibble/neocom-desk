@@ -25,6 +25,43 @@ vi.mock('@/features/character/systemSecurity', () => ({
   ),
   loadSystemSecurity: vi.fn(async () => 0.9),
 }));
+const CNAP = {
+  id: 60003760,
+  name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant',
+  services: ['clone', 'repair'],
+  ownerCorporationId: 1000035,
+};
+vi.mock('@/features/places/systemStations', () => ({
+  loadSystemStations: vi.fn(async () => new Map([[30000142, [CNAP]]])),
+  loadStationById: vi.fn(async () => new Map([[CNAP.id, CNAP]])),
+}));
+vi.mock('@/sde/npcCorporations', () => ({
+  loadNpcCorporations: vi.fn(async () => ({
+    corporationById: (id: number) =>
+      id === 1000035 ? { id, name: 'Caldari Navy', ticker: 'CN' } : undefined,
+    factionName: () => undefined,
+  })),
+}));
+vi.mock('@/sde/agents', () => ({
+  loadAgents: vi.fn(async () => ({
+    agents: [
+      {
+        id: 3001,
+        name: 'Aariro Iskami',
+        level: 4,
+        divisionId: 24,
+        corporationId: 1000035,
+        stationId: 60003760,
+        isLocator: false,
+      },
+    ],
+    divisionName: (id: number) => (id === 24 ? 'Security' : undefined),
+  })),
+}));
+vi.mock('@/sde/loadSde', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sde/loadSde')>()),
+  loadPiSystemPlanets: vi.fn(async () => ({ 30000142: { barren: 2, gas: 1 } })),
+}));
 vi.mock('@/features/places/regions', () => ({
   loadRegionName: vi.fn(async (id: number) => (id === 10000002 ? 'The Forge' : null)),
   loadSystemRegionId: vi.fn(async () => 10000002),
@@ -123,9 +160,33 @@ describe('PlaceInfoDialog', () => {
     expect(await screen.findByText("Can't find this place")).toBeInTheDocument();
   });
 
-  it('is not a view of a solar system: those open Route Safety', async () => {
+  it('shows a solar system: security, region, planets, stations, and where to go', async () => {
     renderPlace(30000142);
-    expect(await screen.findByText("Can't find this place")).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Jita' })).toBeInTheDocument();
+    expect(screen.getByText('Solar system')).toBeInTheDocument();
+    expect(screen.getByText('Security')).toBeInTheDocument();
+    expect(screen.queryByText('System')).toBeNull();
+    expect(await screen.findByRole('link', { name: 'The Forge' })).toBeInTheDocument();
+    expect(await screen.findByText('Barren 2 · Gas 1')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('link', { name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant' })
+    ).toHaveAttribute('href', '/?info=place-60003760');
+    expect(screen.getByRole('button', { name: /Set destination/ })).toBeInTheDocument();
+  });
+
+  it("says when a system's planets and stations fail to load, with a retry", async () => {
+    const { loadSystemStations } = await import('@/features/places/systemStations');
+    vi.mocked(loadSystemStations).mockRejectedValueOnce(new Error('network'));
+    renderPlace(30000142);
+    expect(await screen.findByText("Couldn't load the planets and stations")).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it("shows a station's owner, services and agents", async () => {
+    renderPlace(60003760);
+    expect(await screen.findByRole('link', { name: 'Caldari Navy' })).toBeInTheDocument();
+    expect(screen.getByText('Clone bay')).toBeInTheDocument();
+    expect(await screen.findByText('Aariro Iskami · Level 4 Security')).toBeInTheDocument();
   });
 
   it('says a structure read failed, not that the Character has no access', async () => {

@@ -12,6 +12,9 @@ import {
   resolvePlace,
 } from '@/features/places';
 import { useActiveCharacter } from '@/stores/activeCharacter';
+import { OpenInEveButton } from '@/features/openInEve/OpenInEveButton';
+import { StationInfoRows } from './StationInfoRows';
+import { SystemInfoRows } from './SystemInfoRows';
 import { PlaceLink, SystemLink } from './EntityLink';
 import { Link } from 'react-router-dom';
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
@@ -30,8 +33,8 @@ function useLookup<T>(
 
 export function PlaceInfoDialog({ id, onClose }: { id: number; onClose: () => void }) {
   const { t } = useTranslation();
-  const classified = classifyPlaceInfoId(id);
-  const kind = classified === 'solar_system' ? null : classified;
+  const kind = classifyPlaceInfoId(id);
+  const isSystem = kind === 'solar_system';
   const hydrated = useActiveCharacter((s) => s.hydrated);
   const scopeId = useActiveCharacter((s) => (s.hydrated ? s.activeCharacterId : null));
   const isLocation = kind === 'station' || kind === 'structure';
@@ -42,16 +45,21 @@ export function PlaceInfoDialog({ id, onClose }: { id: number; onClose: () => vo
   const place = useKeyedLoad(hydrated && isLocation ? `${id}:${scopeId}` : null, readPlace);
   const detail = place.status === 'ready' ? place.data : undefined;
 
-  const systemId = isLocation ? detail?.systemId : null;
-  const systemName = useLookup(systemId, loadSystemName).value;
+  const systemId = isSystem ? id : isLocation ? detail?.systemId : null;
+  const systemLookup = useLookup(systemId, loadSystemName);
+  const systemName = systemLookup.value;
   const security = useLookup(systemId, loadSystemSecurity).value;
   const regionOfSystem = useLookup(systemId, loadSystemRegionId).value;
   const regionId = kind === 'region' ? id : regionOfSystem;
   const regionLookup = useLookup(regionId, loadRegionName);
   const regionName = regionLookup.value;
-  const name = kind === 'region' ? regionName : detail?.name;
-  const readFailed = isLocation ? place.status === 'failed' : regionLookup.failed;
-  const retry = isLocation ? place.retry : regionLookup.retry;
+  const name = kind === 'region' ? regionName : isSystem ? systemName : detail?.name;
+  const readFailed = isLocation
+    ? place.status === 'failed'
+    : isSystem
+      ? systemLookup.failed
+      : regionLookup.failed;
+  const retry = isLocation ? place.retry : isSystem ? systemLookup.retry : regionLookup.retry;
   const ownedHere = useOwnedAssetIndex(isLocation && scopeId !== null)?.placeIds.has(id) === true;
 
   let body;
@@ -75,7 +83,15 @@ export function PlaceInfoDialog({ id, onClose }: { id: number; onClose: () => vo
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
           <dt className="text-text-dim">{t('placeInfo.type')}</dt>
           <dd>{t(`placeInfo.kind.${kind}`)}</dd>
-          {systemId != null && systemName && (
+          {isSystem && security != null && (
+            <>
+              <dt className="text-text-dim">{t('placeInfo.security')}</dt>
+              <dd>
+                <SecurityStatus security={security} />
+              </dd>
+            </>
+          )}
+          {!isSystem && systemId != null && systemName && (
             <>
               <dt className="text-text-dim">{t('placeInfo.system')}</dt>
               <dd className="flex items-baseline gap-2">
@@ -92,6 +108,8 @@ export function PlaceInfoDialog({ id, onClose }: { id: number; onClose: () => vo
               </dd>
             </>
           )}
+          {kind === 'station' && <StationInfoRows stationId={id} />}
+          {isSystem && <SystemInfoRows systemId={id} />}
         </dl>
         {ownedHere && (
           <p className="text-sm">
@@ -100,13 +118,23 @@ export function PlaceInfoDialog({ id, onClose }: { id: number; onClose: () => vo
             </Link>
           </p>
         )}
-        {isLocation && <SetDestinationButton locationId={id} placeName={name} />}
+        {(isLocation || isSystem) && <SetDestinationButton locationId={id} placeName={name} />}
       </div>
     );
   }
 
   return (
-    <Modal open onClose={onClose} title={name ?? t('placeInfo.title')} closeOnBack={false}>
+    <Modal
+      open
+      onClose={onClose}
+      title={name ?? t('placeInfo.title')}
+      closeOnBack={false}
+      titleActions={
+        name && (isLocation || isSystem) ? (
+          <OpenInEveButton kind="information" id={id} name={name} />
+        ) : undefined
+      }
+    >
       {body}
     </Modal>
   );
