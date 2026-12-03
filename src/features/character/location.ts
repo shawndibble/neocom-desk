@@ -4,9 +4,7 @@ import { loadWithCache } from '@/esi/cache';
 
 const LOCATION_FRESH_MS = 5_000;
 
-function cacheKey(): string {
-  return 'characterLocation';
-}
+export const LOCATION_KEY = 'characterLocation';
 
 export interface SolarSystemRead {
   systemId: number | null;
@@ -20,7 +18,7 @@ export async function loadCharacterSolarSystemRead(
 ): Promise<SolarSystemRead> {
   const result = await loadWithCache(
     characterId,
-    cacheKey(),
+    LOCATION_KEY,
     async () => (await getCharacterLocation(characterId)).data?.solar_system_id ?? null,
     {
       detectAuthFailure: isCredentialFailure,
