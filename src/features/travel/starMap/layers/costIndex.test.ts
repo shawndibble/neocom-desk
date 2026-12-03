@@ -34,7 +34,7 @@ beforeEach(() => {
   mocks.npcSystems.mockReset().mockResolvedValue(new Set([1, 3]));
 });
 
-describe('Manufacturing cost', () => {
+describe('Manufacturing cost index', () => {
   it('buckets systems with an NPC industry station and marks the rest as unable, never cheap', async () => {
     const feed = await manufacturing.load();
     expect(feed.fetchedAt).toBe(FETCHED);
@@ -67,7 +67,7 @@ describe('Manufacturing cost', () => {
   });
 });
 
-describe('Reaction cost', () => {
+describe('Reaction cost index', () => {
   it('marks highsec as unable to react, without reading the station list', async () => {
     const feed = await reaction.load();
     expect([...feed.values]).toEqual([

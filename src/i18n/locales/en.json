@@ -18239,8 +18239,8 @@
         "sov": "Sov holder",
         "factionWarfare": "Faction warfare",
         "incursions": "Incursions",
-        "manufacturingCost": "Manufacturing cost",
-        "reactionCost": "Reaction cost"
+        "manufacturingCost": "Manufacturing cost index",
+        "reactionCost": "Reaction cost index"
       },
       "trip": {
         "jumps_one": "{{jumps}} jump",
