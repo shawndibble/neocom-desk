@@ -18208,7 +18208,32 @@
         "hole": "{{hub}} hole",
         "noStations": "No NPC stations.",
         "zkillboard": "zKillboard",
-        "dotlan": "DOTLAN"
+        "dotlan": "DOTLAN",
+        "yoursHere": {
+          "title": "Yours here",
+          "assets": "Assets",
+          "clones": "Clones",
+          "jobs": "Jobs",
+          "orders": "Orders",
+          "colonies": "Colonies",
+          "openToLoad": "Open {{page}} to load",
+          "perCharacter": "{{group}} by Character",
+          "places_one": "{{count}} place",
+          "places_other": "{{count}} places",
+          "cloneCount_one": "{{count}} jump clone",
+          "cloneCount_other": "{{count}} jump clones",
+          "colonyCount_one": "{{count}} colony",
+          "colonyCount_other": "{{count}} colonies",
+          "running_one": "{{count}} running",
+          "running_other": "{{count}} running",
+          "nextDone": "next done in {{time}}",
+          "ready_one": "{{count}} ready",
+          "ready_other": "{{count}} ready",
+          "sell_one": "{{count}} sell",
+          "sell_other": "{{count}} sell",
+          "buy_one": "{{count}} buy",
+          "buy_other": "{{count}} buy"
+        }
       },
       "gateKills": {
         "title": "Gate kills",
