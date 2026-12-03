@@ -134,6 +134,7 @@ export function StarMap({
   const lastMoveAt = useRef(0);
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
   const focusAfterSwitch = useRef<number | null>(null);
+  const flyNow = useRef<(intent: CameraIntent) => void>(() => {});
   const redraw = useRef<() => void>(() => {});
   const latest = useRef<Omit<FrameState, 'camera' | 'hoverId' | 'depth' | 'controls'> | null>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -248,6 +249,7 @@ export function StarMap({
 
   useLayoutEffect(() => {
     redraw.current = draw;
+    flyNow.current = fly;
     latest.current = {
       model,
       layer: prepared,
@@ -393,13 +395,13 @@ export function StarMap({
           const id = focusAfterSwitch.current;
           focusAfterSwitch.current = null;
           if (id !== null && id === latest.current?.selectedId)
-            fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 });
+            flyNow.current({ kind: 'system', id, minZ: cam.current?.z ?? 0 });
           done?.();
         }
       };
       switching.current = requestAnimationFrame(step);
     },
-    [place, reduceMotion, fly]
+    [place, reduceMotion]
   );
 
   const onView = useEffectEvent(() => {
@@ -427,6 +429,7 @@ export function StarMap({
       setHint(false);
       cancelAnimationFrame(flight.current);
       switching.current = 0;
+      focusAfterSwitch.current = null;
       lastMoveAt.current = performance.now();
       place({ ...turnPose(pose.current, dx, dy), slide: 1 });
     },
