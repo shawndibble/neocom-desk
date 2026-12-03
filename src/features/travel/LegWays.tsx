@@ -42,6 +42,7 @@ function WayBox({
   to,
   nameOf,
   now,
+  startNote,
   onUse,
 }: {
   way: RouteSafetyWay;
@@ -49,6 +50,7 @@ function WayBox({
   to: string;
   nameOf: (systemId: number) => string;
   now: number;
+  startNote: string;
   onUse: (pin: string | null) => void;
 }) {
   const { t } = useTranslation();
@@ -118,6 +120,7 @@ function WayBox({
           </p>
         )}
         {jump && <p className="text-sm text-text-dim">{t('travel.jumpDrive.caveat', { to })}</p>}
+        {jump && <p className="text-sm text-text-dim">{startNote}</p>}
         {way.bridges.map(({ from, to: bridgeTo, gate }) => (
           <p
             key={`bridge-${from}-${bridgeTo}`}
@@ -170,6 +173,7 @@ export interface LegWaysProps {
   holes: RouteHolesState['kind'];
   bridges: 'off' | 'none' | 'known';
   onSetUpBridges: (mode: 'search' | 'paste') => void;
+  jumpStartNote: string;
   onUse: (pin: string | null) => void;
 }
 
@@ -211,10 +215,12 @@ function LegWaysPanel({
   holes,
   bridges,
   onSetUpBridges,
+  jumpStartNote,
   onUse,
 }: LegWaysProps) {
   const { t } = useTranslation();
   const ends = { number, from: nameOf(leg.from), to: nameOf(leg.to) };
+  const startNote = number === 1 ? jumpStartNote : t('travel.jumpDrive.startNone');
   return (
     <section aria-label={t('travel.ways.label', { number })} className="space-y-1.5">
       <h3 className={eyebrowClassName}>
@@ -229,6 +235,7 @@ function LegWaysPanel({
             to={ends.to}
             nameOf={nameOf}
             now={now}
+            startNote={startNote}
             onUse={onUse}
           />
         ))}

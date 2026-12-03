@@ -174,6 +174,7 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
     gateRecords,
     bridges,
     jumpDrive,
+    jumpStart,
     state,
   } = useTripRoute(tripParams);
   const [bridgeDialog, setBridgeDialog] = useState<AnsiblexDialogMode | null>(null);
@@ -352,6 +353,7 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
               bridges={bridges === null ? 'off' : bridges.length === 0 ? 'none' : 'known'}
               onSetUpBridges={setBridgeDialog}
               jumpUnavailable={jumpDrive.unavailable}
+              jumpStartNote={jumpStart.note}
             />
           </div>
           <div className="min-w-0 space-y-4">
@@ -431,6 +433,7 @@ function RouteBody({
   bridges,
   onSetUpBridges,
   jumpUnavailable,
+  jumpStartNote,
 }: {
   state: RouteSafetyState;
   jumpUnavailable: boolean;
@@ -441,7 +444,7 @@ function RouteBody({
   holesState: RouteHolesState;
   pinned: boolean;
   onUse: (index: number, pin: string | null) => void;
-} & Pick<LegWaysProps, 'bridges' | 'onSetUpBridges'>) {
+} & Pick<LegWaysProps, 'bridges' | 'onSetUpBridges' | 'jumpStartNote'>) {
   const { t } = useTranslation();
   const mass = useRouteShipMass();
   switch (state.kind) {
@@ -477,6 +480,7 @@ function RouteBody({
         holes: holesState.kind,
         bridges,
         onSetUpBridges,
+        jumpStartNote,
       };
       return (
         <Panel>
@@ -497,6 +501,7 @@ function RouteBody({
                 />
               </SetWaypoints>
             )}
+            {trip?.jump && <p className="text-xs text-text-dim">{jumpStartNote}</p>}
             {trip && <TripTimeLine trip={trip} />}
             {trip && (
               <RouteStrip

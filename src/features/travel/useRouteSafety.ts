@@ -14,6 +14,7 @@ import {
 import type { HoleEnds, HoleNetwork } from '@/engine/route/routeHoles';
 import type { TheraConnection } from '@/engine/route/theraConnections';
 import type { AnsiblexGate } from '@/engine/route/ansiblex';
+import type { JumpStart } from '@/engine/route/jumpLegs';
 import type { TripOptions } from '@/engine/route/tripPlan';
 import { planLocalTrip, type LocalTripResult } from '@/features/route/localRoute';
 import type { RouteQuery, RouteRules } from '@/features/route/routeRules';
@@ -66,6 +67,7 @@ export interface RouteSafetyRequest {
   listed?: readonly TheraConnection[] | null;
   bridges?: readonly AnsiblexGate[] | null;
   jump?: RouteJumpSetup | null;
+  jumpStart?: JumpStart | null;
 }
 
 interface ResolvedTrip {
@@ -129,6 +131,7 @@ export function useRouteSafety({
   listed = null,
   bridges = null,
   jump = null,
+  jumpStart = null,
 }: RouteSafetyRequest): RouteSafetyState {
   const [activity, setActivity] = useState<SystemActivity | null>(null);
   const lawless = useLawlessSystems();
@@ -326,6 +329,7 @@ export function useRouteSafety({
       activity,
       lawless,
       jump,
+      jumpStart,
     });
     return assembled.kind === 'route'
       ? { ...assembled, requestKey, planWithAvoid, planWithPreference }
@@ -344,5 +348,6 @@ export function useRouteSafety({
     pins,
     listed,
     jump,
+    jumpStart,
   ]);
 }

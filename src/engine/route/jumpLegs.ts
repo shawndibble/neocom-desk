@@ -1,4 +1,8 @@
+import type { CharacterFatigue } from '@/esi/endpoints';
+import { parseInstant } from '@/engine/esiInstant';
+import { MINUTE_MS } from '@/lib/age';
 import {
+  COOLDOWN_CAP_MINUTES,
   decayFatigue,
   isUntargetable,
   jumpFatigue,
@@ -142,15 +146,43 @@ export interface JumpWayFacts {
   arriveMinutes: number;
 }
 
+export interface JumpStart {
+  fatigueMinutes: number;
+  cooldownMinutes: number;
+}
+
+const SAME_UPDATE_MS = MINUTE_MS;
+
+export function jumpStartFromFatigue(fatigue: CharacterFatigue, now: number): JumpStart {
+  const expire = parseInstant(fatigue.jump_fatigue_expire_date);
+  if (expire === null || expire <= now) return { fatigueMinutes: 0, cooldownMinutes: 0 };
+  const fatigueMinutes = (expire - now) / MINUTE_MS;
+  const lastJump = parseInstant(fatigue.last_jump_date);
+  const lastUpdate = parseInstant(fatigue.last_update_date);
+  if (
+    lastJump === null ||
+    lastUpdate === null ||
+    Math.abs(lastUpdate - lastJump) > SAME_UPDATE_MS
+  ) {
+    return { fatigueMinutes, cooldownMinutes: 0 };
+  }
+  const timerMinutes = Math.min(COOLDOWN_CAP_MINUTES, (expire - lastJump) / MINUTE_MS / 10);
+  return {
+    fatigueMinutes,
+    cooldownMinutes: Math.max(0, (lastJump - now) / MINUTE_MS + timerMinutes),
+  };
+}
+
 export function jumpWayFacts(
   hops: readonly JumpHop[],
-  drive: Pick<JumpDriveOptions, 'fuelPerLy' | 'distanceFactor'>
+  drive: Pick<JumpDriveOptions, 'fuelPerLy' | 'distanceFactor'>,
+  start: JumpStart = { fatigueMinutes: 0, cooldownMinutes: 0 }
 ): JumpWayFacts {
   let jumps = 0;
   let totalLy = 0;
   let fuel = 0;
-  let fatigue = 0;
-  let wait = 0;
+  let fatigue = start.fatigueMinutes;
+  let wait = start.cooldownMinutes;
   let minutes = 0;
   let gateMinutes = 0;
   for (const hop of hops) {

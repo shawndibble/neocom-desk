@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { JumpGraph } from './jumpRoute';
 import type { JumpSystem } from './jumpDrive';
-import { hullJumpDrive, jumpWayFacts, routeWithJumps } from './jumpLegs';
+import { MINUTE_MS } from '@/lib/age';
+import { hullJumpDrive, jumpStartFromFatigue, jumpWayFacts, routeWithJumps } from './jumpLegs';
 
 function chain(count: number, highsec: number[] = []) {
   const graph = new Map<number, number[]>();
@@ -122,5 +123,93 @@ describe('jumpWayFacts', () => {
     expect(
       jumpWayFacts([{ kind: 'gate', from: 1, to: 2 }], { fuelPerLy: 1, distanceFactor: 1 })
     ).toMatchObject({ jumps: 0, totalLy: 0, fuel: 0, fatigueMinutes: 0 });
+  });
+});
+
+describe('jumpWayFacts with a start state', () => {
+  const hops = [
+    { kind: 'gate' as const, from: 1, to: 2 },
+    { kind: 'jump' as const, from: 2, to: 3, distanceLy: 4 },
+    { kind: 'jump' as const, from: 3, to: 4, distanceLy: 3 },
+  ];
+  const jd = { fuelPerLy: 100, distanceFactor: 1 };
+
+  it('gives the same facts as today with a zero start', () => {
+    expect(jumpWayFacts(hops, jd, { fatigueMinutes: 0, cooldownMinutes: 0 })).toEqual(
+      jumpWayFacts(hops, jd)
+    );
+  });
+
+  it('builds the first jump from the seeded fatigue', () => {
+    const facts = jumpWayFacts([hops[1]], jd, { fatigueMinutes: 50, cooldownMinutes: 0 });
+    expect(facts.fatigueMinutes).toBe(250);
+    expect(facts.arriveMinutes).toBe(0);
+  });
+
+  it('delays the first jump by exactly the seeded jump timer', () => {
+    const unseeded = jumpWayFacts([hops[1]], jd);
+    const seeded = jumpWayFacts([hops[1]], jd, { fatigueMinutes: 0, cooldownMinutes: 12 });
+    expect(seeded.arriveMinutes - unseeded.arriveMinutes).toBe(12);
+  });
+});
+
+describe('jumpStartFromFatigue', () => {
+  const NOW = Date.UTC(2026, 11, 3, 12);
+  const at = (minutes: number) => new Date(NOW + minutes * MINUTE_MS).toISOString();
+
+  it('starts from zero with no fatigue on record', () => {
+    expect(jumpStartFromFatigue({}, NOW)).toEqual({ fatigueMinutes: 0, cooldownMinutes: 0 });
+  });
+
+  it('starts from zero when the fatigue expired already', () => {
+    expect(
+      jumpStartFromFatigue(
+        { jump_fatigue_expire_date: at(-5), last_jump_date: at(-60), last_update_date: at(-60) },
+        NOW
+      )
+    ).toEqual({ fatigueMinutes: 0, cooldownMinutes: 0 });
+  });
+
+  it('bounds the jump timer from above inside 30 minutes of the last jump', () => {
+    const start = jumpStartFromFatigue(
+      { jump_fatigue_expire_date: at(45), last_jump_date: at(-5), last_update_date: at(-5) },
+      NOW
+    );
+    expect(start.fatigueMinutes).toBe(45);
+    expect(start.cooldownMinutes).toBe(0);
+    const fresh = jumpStartFromFatigue(
+      { jump_fatigue_expire_date: at(198), last_jump_date: at(-2), last_update_date: at(-2) },
+      NOW
+    );
+    expect(fresh.fatigueMinutes).toBe(198);
+    expect(fresh.cooldownMinutes).toBe(18);
+  });
+
+  it('has no jump timer 30 minutes after the last jump', () => {
+    expect(
+      jumpStartFromFatigue(
+        { jump_fatigue_expire_date: at(240), last_jump_date: at(-31), last_update_date: at(-31) },
+        NOW
+      ).cooldownMinutes
+    ).toBe(0);
+  });
+
+  it('has no jump timer when fatigue was updated well after the last jump', () => {
+    expect(
+      jumpStartFromFatigue(
+        {
+          jump_fatigue_expire_date: at(198),
+          last_jump_date: at(-2),
+          last_update_date: at(-2 + 1 / 60),
+        },
+        NOW
+      ).cooldownMinutes
+    ).toBeGreaterThan(0);
+    expect(
+      jumpStartFromFatigue(
+        { jump_fatigue_expire_date: at(198), last_jump_date: at(-20), last_update_date: at(-2) },
+        NOW
+      ).cooldownMinutes
+    ).toBe(0);
   });
 });
