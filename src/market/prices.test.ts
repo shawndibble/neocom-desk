@@ -505,6 +505,27 @@ describe('persistence across a reload', () => {
     );
   });
 
+  it('readCachedAveragePriceByType reads lapsed stored averages and never fetches', async () => {
+    await db.esiCache.clear();
+    let hits = 0;
+    server.use(
+      http.get(`${ESI_BASE_URL}/markets/prices`, () => {
+        hits += 1;
+        return HttpResponse.json([
+          { type_id: 34, adjusted_price: 5.5, average_price: 5.2 },
+          { type_id: 35, adjusted_price: 7 },
+        ]);
+      })
+    );
+    expect(await (await freshPricesModule()).readCachedAveragePriceByType()).toEqual(new Map());
+    expect(hits).toBe(0);
+
+    await (await freshPricesModule()).getAdjustedPrices(() => 1_000_000);
+    const reloaded = await reloadPricesModule();
+    expect(await reloaded.readCachedAveragePriceByType()).toEqual(new Map([[34, 5.2]]));
+    expect(hits).toBe(1);
+  });
+
   it('allowStale with nothing stored waits for the live prices', async () => {
     await db.esiCache.clear();
     server.use(

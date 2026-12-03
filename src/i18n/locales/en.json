@@ -18248,7 +18248,33 @@
         "cloneReady": "clone jump ready",
         "cloneReadyIn": "clone jump ready in {{time}}",
         "zkillboard": "zKillboard",
-        "dotlan": "DOTLAN"
+        "dotlan": "DOTLAN",
+        "yoursHere": {
+          "title": "Yours here",
+          "assets": "Assets",
+          "clones": "Clones",
+          "jobs": "Jobs",
+          "orders": "Orders",
+          "colonies": "Colonies",
+          "openToLoad": "Open {{page}} to load",
+          "notLoadedFor": "Not loaded yet for {{names}}: open {{page}} with them active.",
+          "perCharacter": "{{group}} by Character",
+          "places_one": "{{count}} place",
+          "places_other": "{{count}} places",
+          "cloneCount_one": "{{count}} jump clone",
+          "cloneCount_other": "{{count}} jump clones",
+          "colonyCount_one": "{{count}} colony",
+          "colonyCount_other": "{{count}} colonies",
+          "running_one": "{{count}} running",
+          "running_other": "{{count}} running",
+          "nextDone": "next done in {{time}}",
+          "ready_one": "{{count}} ready",
+          "ready_other": "{{count}} ready",
+          "sell_one": "{{count}} sell",
+          "sell_other": "{{count}} sell",
+          "buy_one": "{{count}} buy",
+          "buy_other": "{{count}} buy"
+        }
       },
       "gateKills": {
         "title": "Gate kills",
@@ -18257,6 +18283,24 @@
         "tripLeaves": "Your trip leaves by that gate.",
         "unknown": "Gate kills are unknown: a lookup failed.",
         "source": "From zKillboard. A gate with no kills can still have someone waiting on it."
+      },
+      "follow": {
+        "label": "Follow",
+        "off": "Off",
+        "signedOut": "Log in a Character to follow them on the map.",
+        "noScope": "No logged-in Character allows location reads. Log them in again to allow it.",
+        "following": "Following {{name}}",
+        "progress_one": "Stop {{stop}} of {{stops}} · {{count}} jump left",
+        "progress_other": "Stop {{stop}} of {{stops}} · {{count}} jumps left",
+        "offRoute": "Not on your route",
+        "resume": "Resume following",
+        "next": "Next systems on the trip",
+        "kills_one": "{{system}}: {{count}} kill within {{km}} km of the {{gate}} gate, {{age}}",
+        "kills_other": "{{system}}: {{count}} kills within {{km}} km of the {{gate}} gate, {{age}}",
+        "moreGates_one": ", and {{count}} more gate",
+        "moreGates_other": ", and {{count}} more gates",
+        "noKills": "{{system}}: no gate kills, last {{minutes}} min",
+        "killsUnknown": "{{system}}: gate kills unknown"
       }
     },
     "pilot": {
@@ -22113,7 +22157,8 @@
       "starMapGateKills": "Warning triangle beside a Star Map system",
       "starMapZoomStack": "Stacked + / − / Fit buttons, bottom right of the Star Map",
       "starMapSelection": "Bold links, named neighbours, everything else dimmed (Star Map selection)",
-      "starMapClick": "Click on the Star Map canvas"
+      "starMapClick": "Click on the Star Map canvas",
+      "starMapFollow": "Strip at the Star Map's top left, accent ring on a system: following a Character"
     },
     "notes": {
       "textAction": "Actions only. Navigation is a link or a row.",

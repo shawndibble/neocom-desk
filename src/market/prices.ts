@@ -356,15 +356,26 @@ async function loadAdjustedPrices(
   return fetchLive();
 }
 
-export async function getAveragePriceByType(): Promise<Map<number, number>> {
+function averageByType(prices: ReadonlyMap<number, AdjustedPrice>): Map<number, number> {
   const byType = new Map<number, number>();
-  try {
-    const prices = await getAdjustedPrices(Date.now, { allowStale: true });
-    for (const [typeId, price] of prices) {
-      if (price.average !== null) byType.set(typeId, price.average);
-    }
-  } catch {
-    byType.clear();
+  for (const [typeId, price] of prices) {
+    if (price.average !== null) byType.set(typeId, price.average);
   }
   return byType;
+}
+
+export async function getAveragePriceByType(): Promise<Map<number, number>> {
+  try {
+    return averageByType(await getAdjustedPrices(Date.now, { allowStale: true }));
+  } catch {
+    return new Map();
+  }
+}
+
+export async function readCachedAveragePriceByType(): Promise<Map<number, number>> {
+  if (adjustedPriceCache) return averageByType(adjustedPriceCache.value);
+  const row = (await readPersisted<AdjustedPriceRow>([ADJUSTED_KEY])).get(
+    persistedKey(ADJUSTED_KEY)
+  );
+  return row ? averageByType(rowsToMap(row.value)) : new Map();
 }
