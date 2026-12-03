@@ -101,7 +101,8 @@ export function statusColumn<Row extends ProductionRunSummary>(t: T): DataTableC
 
 export function soldActionsColumn<Row extends ProductionRunSummary>(
   sale: SaleLinking,
-  runLoss: RunLoss
+  runLoss: RunLoss,
+  onEdit?: (row: Row) => void
 ): DataTableColumn<Row> {
   return {
     id: 'actions',
@@ -116,6 +117,7 @@ export function soldActionsColumn<Row extends ProductionRunSummary>(
         losses={r.losses}
         onEditLoss={(loss) => runLoss.openLoss(r, loss)}
         onRemoveLoss={(loss) => runLoss.confirmRemoveLoss(loss.id)}
+        onEdit={onEdit && (() => onEdit(r))}
         onDelete={() => sale.confirmDeleteRun(r.run.id)}
         onRefresh={
           r.orderWatches.some((w) => !w.closed)

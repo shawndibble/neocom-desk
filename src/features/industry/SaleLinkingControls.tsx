@@ -32,6 +32,7 @@ export function SoldSplitButton({
   losses = [],
   onEditLoss,
   onRemoveLoss,
+  onEdit,
   onDelete,
   onRefresh,
   refreshing = false,
@@ -43,6 +44,7 @@ export function SoldSplitButton({
   losses?: readonly ProductionLossRecord[];
   onEditLoss?: (loss: ProductionLossRecord) => void;
   onRemoveLoss?: (loss: ProductionLossRecord) => void;
+  onEdit?: () => void;
   onDelete: () => void;
   onRefresh?: () => void;
   refreshing?: boolean;
@@ -84,6 +86,11 @@ export function SoldSplitButton({
               ];
             })}
             <DropdownMenuSeparator />
+            {onEdit && (
+              <DropdownMenuItem onSelect={onEdit}>
+                {t('industry.editProductionRunMenu')}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem
               onSelect={onDelete}
               className="text-danger data-[highlighted]:text-danger"
