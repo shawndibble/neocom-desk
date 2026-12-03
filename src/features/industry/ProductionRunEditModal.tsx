@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { db, type ProductionRunRecord } from '@/db';
 import { removeProductionOrderWatch, removeProductionSaleLink, scheduleSync } from '@/sync';
 import { Button, FieldError, IconButton, Modal } from '@/components/ui';
+import { Field, Fields } from '@/components/ui/Fields';
 import * as Icon from '@/components/ui/icons';
 import { SourcingInput } from './SourcingInput';
 import type { ProductionRunSummary } from './productionRunSummary';
@@ -166,54 +167,59 @@ export function ProductionRunForm({
     <div className="space-y-4">
       {hint && <p className="text-[0.6875rem] text-text-dim">{hint}</p>}
       <div className="grid grid-cols-3 gap-3">
-        <label className="flex flex-col gap-1 text-xs">
-          {t('industry.quantity')}
-          <SourcingInput
-            value={unmaskNumber(form.quantity)}
-            label={t('industry.quantity')}
-            inputMode="numeric"
-            widthClassName="w-full"
-            invalid={errors.quantity}
-            describedBy={errors.quantity ? quantityErrorId : undefined}
-            parse={(raw) => unmaskNumber(raw)}
-            onCommit={(value) =>
-              onChange({ ...form, quantity: value === undefined ? '' : String(value) })
-            }
-          />
-          {errors.quantity && (
-            <FieldError id={quantityErrorId}>{t('industry.productionRunQuantityError')}</FieldError>
-          )}
-        </label>
-        <label className="flex flex-col gap-1 text-xs">
-          {t('industry.materialCost')}
-          <SourcingInput
-            value={unmaskNumber(form.materialCost)}
-            label={t('industry.materialCost')}
-            inputMode="numeric"
-            widthClassName="w-full"
-            invalid={errors.cost}
-            describedBy={errors.cost ? costErrorId : undefined}
-            parse={(raw) => unmaskNumber(raw)}
-            onCommit={(value) =>
-              onChange({ ...form, materialCost: value === undefined ? '' : String(value) })
-            }
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs">
-          {t('industry.jobFee')}
-          <SourcingInput
-            value={unmaskNumber(form.jobFee)}
-            label={t('industry.jobFee')}
-            inputMode="numeric"
-            widthClassName="w-full"
-            invalid={errors.cost}
-            describedBy={errors.cost ? costErrorId : undefined}
-            parse={(raw) => unmaskNumber(raw)}
-            onCommit={(value) =>
-              onChange({ ...form, jobFee: value === undefined ? '' : String(value) })
-            }
-          />
-        </label>
+        <Fields variant="stacked">
+          <Field label={t('industry.quantity')}>
+            <SourcingInput
+              value={unmaskNumber(form.quantity)}
+              label={t('industry.quantity')}
+              inputMode="numeric"
+              widthClassName="w-full"
+              invalid={errors.quantity}
+              describedBy={errors.quantity ? quantityErrorId : undefined}
+              parse={(raw) => unmaskNumber(raw)}
+              onCommit={(value) =>
+                onChange({ ...form, quantity: value === undefined ? '' : String(value) })
+              }
+            />
+            {errors.quantity && (
+              <FieldError id={quantityErrorId}>
+                {t('industry.productionRunQuantityError')}
+              </FieldError>
+            )}
+          </Field>
+        </Fields>
+        <Fields variant="stacked">
+          <Field label={t('industry.materialCost')}>
+            <SourcingInput
+              value={unmaskNumber(form.materialCost)}
+              label={t('industry.materialCost')}
+              inputMode="numeric"
+              widthClassName="w-full"
+              invalid={errors.cost}
+              describedBy={errors.cost ? costErrorId : undefined}
+              parse={(raw) => unmaskNumber(raw)}
+              onCommit={(value) =>
+                onChange({ ...form, materialCost: value === undefined ? '' : String(value) })
+              }
+            />
+          </Field>
+        </Fields>
+        <Fields variant="stacked">
+          <Field label={t('industry.jobFee')}>
+            <SourcingInput
+              value={unmaskNumber(form.jobFee)}
+              label={t('industry.jobFee')}
+              inputMode="numeric"
+              widthClassName="w-full"
+              invalid={errors.cost}
+              describedBy={errors.cost ? costErrorId : undefined}
+              parse={(raw) => unmaskNumber(raw)}
+              onCommit={(value) =>
+                onChange({ ...form, jobFee: value === undefined ? '' : String(value) })
+              }
+            />
+          </Field>
+        </Fields>
       </div>
       {errors.cost && (
         <FieldError id={costErrorId}>{t('industry.productionRunCostError')}</FieldError>
