@@ -133,6 +133,8 @@ export function StarMap({
   const staticCache = useRef<StaticCache | null>(null);
   const lastMoveAt = useRef(0);
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const focusAfterSwitch = useRef<number | null>(null);
+  const flyNow = useRef<(intent: CameraIntent) => void>(() => {});
   const redraw = useRef<() => void>(() => {});
   const latest = useRef<Omit<FrameState, 'camera' | 'hoverId' | 'depth' | 'controls'> | null>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -247,6 +249,7 @@ export function StarMap({
 
   useLayoutEffect(() => {
     redraw.current = draw;
+    flyNow.current = fly;
     latest.current = {
       model,
       layer: prepared,
@@ -313,7 +316,8 @@ export function StarMap({
   );
   const onFocus = useEffectEvent((id: number) => {
     setHint(false);
-    fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 });
+    if (switching.current) focusAfterSwitch.current = id;
+    else fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 });
   });
   useEffect(() => {
     if (!hint) return;
@@ -383,10 +387,15 @@ export function StarMap({
       const start = performance.now();
       const step = (now: number) => {
         const p = Math.min(1, (now - start) / SWITCH_MS);
+        lastMoveAt.current = now;
         place(switchPose(from, to, p));
         if (p < 1) switching.current = requestAnimationFrame(step);
         else {
           switching.current = 0;
+          const id = focusAfterSwitch.current;
+          focusAfterSwitch.current = null;
+          if (id !== null && id === latest.current?.selectedId)
+            flyNow.current({ kind: 'system', id, minZ: cam.current?.z ?? 0 });
           done?.();
         }
       };
@@ -420,6 +429,8 @@ export function StarMap({
       setHint(false);
       cancelAnimationFrame(flight.current);
       switching.current = 0;
+      focusAfterSwitch.current = null;
+      lastMoveAt.current = performance.now();
       place({ ...turnPose(pose.current, dx, dy), slide: 1 });
     },
     [place]

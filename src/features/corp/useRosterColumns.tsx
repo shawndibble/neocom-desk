@@ -13,6 +13,7 @@ import type { RosterRow } from './CorpRoster';
 import { rolesText } from './roles';
 
 const isSolarSystemId = (id: number) => id >= 30_000_000 && id < 32_000_000;
+const isAbyssalSystemId = (id: number) => id >= 32_000_000 && id < 33_000_000;
 
 export function useRosterColumns(): DataTableColumn<RosterRow>[] {
   const { t } = useTranslation();
@@ -95,7 +96,11 @@ export function useRosterColumns(): DataTableColumn<RosterRow>[] {
         header: t('corp.members.columnLocation'),
         className: 'truncate',
         render: (row) => {
-          if (row.locationId === null || row.locationName === null)
+          if (
+            row.locationId === null ||
+            row.locationName === null ||
+            isAbyssalSystemId(row.locationId)
+          )
             return label(row.locationName, row.locationId);
           return isSolarSystemId(row.locationId) ? (
             <SystemLink systemId={row.locationId}>{row.locationName}</SystemLink>

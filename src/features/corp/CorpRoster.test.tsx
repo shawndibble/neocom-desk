@@ -40,13 +40,14 @@ describe('CorpRosterTable', () => {
     expect(cells[0]).not.toHaveTextContent(/dark/i);
   });
 
-  it('links a station location to Place Info and a system location to Route Safety', () => {
+  it('links a station location to Place Info, a system to Route Safety, and leaves Abyssal plain', () => {
     render(
       <MemoryRouter>
         <CorpRosterTable
           rows={[
             { ...row(1, false), locationId: 60003760, locationName: 'Jita IV - Moon 4' },
             { ...row(2, false), locationId: 30000142, locationName: 'Jita' },
+            { ...row(3, false), locationId: 32000123, locationName: 'AD123' },
           ]}
         />
       </MemoryRouter>
@@ -59,6 +60,8 @@ describe('CorpRosterTable', () => {
       'href',
       expect.stringContaining('info=place-')
     );
+    expect(screen.getByText('AD123')).not.toHaveAttribute('href');
+    expect(screen.queryByRole('link', { name: 'AD123' })).toBeNull();
   });
 
   it('opens the ⋮ with the member actions', async () => {
