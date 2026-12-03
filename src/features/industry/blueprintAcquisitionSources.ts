@@ -305,7 +305,7 @@ export function cheapestInventRow(rows: readonly InventTierRow[]): InventTierRow
 export type AcquisitionSourceRow =
   OwnedTierRow | CommunityTierRow | ContractOfferRow | MarketSellRow | LpOfferRow | InventTierRow;
 
-export function overridePatchFor(row: AcquisitionSourceRow): MaterialSourcing {
+export function overridePatchFor(row: AcquisitionSourceRow, spreadJobs?: number): MaterialSourcing {
   if (row.kind === 'invent') {
     return {
       acquisitionTierOverride: { me: row.me, te: row.te, invented: { runs: row.runs } },
@@ -317,18 +317,14 @@ export function overridePatchFor(row: AcquisitionSourceRow): MaterialSourcing {
   }
   const original = row.kind === 'market' || (row.kind === 'contract' && row.runs === null);
   return {
-    acquisitionTierOverride: { me: row.me, te: row.te, original },
+    acquisitionTierOverride: {
+      me: row.me,
+      te: row.te,
+      original,
+      ...(original && spreadJobs !== undefined ? { spreadJobs } : {}),
+    },
     overridePrice: row.price,
   };
-}
-
-export function keepSpread(
-  patch: MaterialSourcing,
-  spreadJobs: number | undefined
-): MaterialSourcing {
-  const override = patch.acquisitionTierOverride;
-  if (!override?.original || spreadJobs === undefined) return patch;
-  return { ...patch, acquisitionTierOverride: { ...override, spreadJobs } };
 }
 
 export function runsForPickedRow(row: AcquisitionSourceRow): number | null {
@@ -345,6 +341,15 @@ export function runsForPickedRow(row: AcquisitionSourceRow): number | null {
     case 'invent':
       return row.runs;
   }
+}
+
+export function withSpreadJobs(
+  override: NonNullable<MaterialSourcing['acquisitionTierOverride']>,
+  spreadJobs: number | undefined
+): MaterialSourcing {
+  const next = { ...override, spreadJobs };
+  if (spreadJobs === undefined) delete next.spreadJobs;
+  return { acquisitionTierOverride: next };
 }
 
 export function isCurrentPick(

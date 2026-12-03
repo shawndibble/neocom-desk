@@ -3646,6 +3646,7 @@
     "originalSpreadJobsTooltipLabel": "About spreading a blueprint original",
     "originalSpreadJobsTooltip": "For an original you will reuse, such as a reaction formula: this plan pays its price divided by this many jobs. Blank pays the full price.",
     "originalSpreadJobsPlaceholder": "Full price",
+    "originalSpreadJobsUnit": "jobs",
     "originalSpreadJobsShare": "This plan pays {{share}} ISK of the {{price}} ISK original.",
     "salePrice": "Sale price",
     "salePriceTooltipLabel": "About the sale price",

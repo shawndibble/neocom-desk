@@ -717,6 +717,26 @@ describe('a bought blueprint original spread over N jobs', () => {
     expect(acquisitionRows(resolved.result, 200)[0]).toMatchObject({ unitPrice: 200 });
   });
 
+  it('still spreads a picked original once its listing is gone', () => {
+    const resolved = resolveBuildPlan(
+      plan({
+        ...built,
+        materialSourcing: {
+          200: {
+            overridePrice: 1000,
+            acquisitionTierOverride: { me: 10, te: 20, original: true, spreadJobs: 4 },
+          },
+        },
+      }),
+      sources(catalog),
+      market
+    );
+    expect(acquisitionRows(resolved.result, 200)[0]).toMatchObject({
+      unitPrice: 250,
+      acquisitionTier: { spreadJobs: 4 },
+    });
+  });
+
   it('charges the full price with no spread set, and never spreads a picked copy', () => {
     const src = sources(catalog, {
       bpcOffersFor: () => [{ me: 0, te: 0, runs: 10, quantity: 1, price: 150 }],

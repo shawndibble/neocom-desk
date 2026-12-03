@@ -69,8 +69,8 @@ import {
   inventTierRows,
   lpOfferRows,
   marketSellRows,
-  keepSpread,
   overridePatchFor,
+  withSpreadJobs,
   ownedTierRows,
   runsForPickedRow,
   type AcquisitionOwnedCopy,
@@ -388,10 +388,15 @@ export function BlueprintAcquisitionModal({
       if (row.row.kind === 'contract') setOpenContractId(row.row.contractId);
       return;
     }
-    onSourcingChange(blueprintTypeID, keepSpread(overridePatchFor(row.row), override?.spreadJobs));
+    const patch = overridePatchFor(row.row, override?.spreadJobs);
+    onSourcingChange(blueprintTypeID, patch);
     const runs = runsForPickedRow(row.row);
     if (runs !== null) onPickRuns?.(runs);
-    onClose();
+    if (!patch.acquisitionTierOverride?.original) onClose();
+  }
+
+  function setSpreadJobs(spreadJobs: number | undefined) {
+    if (override) onSourcingChange(blueprintTypeID, withSpreadJobs(override, spreadJobs));
   }
 
   function useAutomatic() {
@@ -462,11 +467,7 @@ export function BlueprintAcquisitionModal({
           <OriginalSpreadField
             spreadJobs={override.spreadJobs}
             price={sourcing?.overridePrice}
-            onChange={(spreadJobs) =>
-              onSourcingChange(blueprintTypeID, {
-                acquisitionTierOverride: { ...override, spreadJobs },
-              })
-            }
+            onChange={setSpreadJobs}
           />
         )}
 

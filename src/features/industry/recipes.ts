@@ -194,7 +194,7 @@ export function acquisitionForLookup(
       );
       resolved = matched
         ? resolveTierOption(matched, neededRuns)
-        : { me: override.me, te: override.te, line: { unitPrice: null, owned: false } };
+        : { me: override.me, te: override.te, line: unmatchedOverrideLine(override) };
     } else {
       resolved = selectBlueprintTier(tierInputs);
     }
@@ -225,9 +225,20 @@ export function acquisitionForLookup(
   };
 }
 
+type TierOverride = NonNullable<MaterialSourcing['acquisitionTierOverride']>;
+
+function pickedSpreadJobs(override: TierOverride): number | undefined {
+  return override.original ? originalSpreadJobsOf(override.spreadJobs) : undefined;
+}
+
+function unmatchedOverrideLine(override: TierOverride) {
+  const spreadJobs = pickedSpreadJobs(override);
+  return { unitPrice: null, owned: false, ...(spreadJobs ? { spreadJobs } : {}) };
+}
+
 function inputsForOverride(
   inputs: SelectBlueprintTierInputs,
-  override: NonNullable<MaterialSourcing['acquisitionTierOverride']>
+  override: TierOverride
 ): SelectBlueprintTierInputs {
   const invented = override.invented;
   if (!invented) {
@@ -241,7 +252,7 @@ function inputsForOverride(
       extraOffers: inputs.extraOffers?.filter(picked),
       lastResortOffers: inputs.lastResortOffers?.filter(picked),
       communityOffers: inputs.communityOffers?.filter(picked),
-      originalSpreadJobs: override.original ? originalSpreadJobsOf(override.spreadJobs) : undefined,
+      originalSpreadJobs: pickedSpreadJobs(override),
     };
   }
   return {

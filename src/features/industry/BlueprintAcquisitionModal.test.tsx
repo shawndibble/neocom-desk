@@ -309,6 +309,7 @@ describe('BlueprintAcquisitionModal — one list of every source', () => {
     expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
       acquisitionTierOverride: { ...override, spreadJobs: 4 },
     });
+    expect(screen.getByText('jobs')).toBeInTheDocument();
   });
 
   it('says what share of the original this plan pays', async () => {
@@ -428,6 +429,29 @@ describe('BlueprintAcquisitionModal — one list of every source', () => {
     expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
       acquisitionTierOverride: { me: 0, te: 0, original: true },
       overridePrice: 7_000_000,
+    });
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
+  it('keeps the jobs typed when another original is picked, and drops them for a copy', async () => {
+    const user = userEvent.setup();
+    mockedGetOrderBook.mockResolvedValue(orderBook([sellOrder({ price: 7_000_000 })]));
+    mockedLoadContracts.mockResolvedValue(snapshot([contract({ price: 42_000_000 })]));
+    const props = renderModal({
+      sourcing: {
+        acquisitionTierOverride: { me: 0, te: 0, original: true, spreadJobs: 4 },
+        overridePrice: 9_000_000,
+      },
+    });
+    await user.click(await rowWith('Market'));
+    expect(props.onSourcingChange).toHaveBeenLastCalledWith(ASTERO_BP, {
+      acquisitionTierOverride: { me: 0, te: 0, original: true, spreadJobs: 4 },
+      overridePrice: 7_000_000,
+    });
+    await user.click(await rowWith('Contract'));
+    expect(props.onSourcingChange).toHaveBeenLastCalledWith(ASTERO_BP, {
+      acquisitionTierOverride: { me: 10, te: 20, original: false },
+      overridePrice: 42_000_000,
     });
   });
 

@@ -1,6 +1,7 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { InfoTooltip } from '@/components/ui';
-import { originalSpreadJobsOf } from '@/engine/industry/blueprintAcquisition';
+import { Field, Fields, InfoTooltip } from '@/components/ui';
+import { spreadOriginalPrice } from '@/engine/industry/blueprintAcquisition';
 import { formatIsk } from '@/lib/isk';
 import { parseSpreadJobs } from './planInputParsers';
 import { SourcingInput } from './SourcingInput';
@@ -13,36 +14,45 @@ interface OriginalSpreadFieldProps {
 
 export function OriginalSpreadField({ spreadJobs, price, onChange }: OriginalSpreadFieldProps) {
   const { t } = useTranslation();
-  const jobs = originalSpreadJobsOf(spreadJobs);
+  const id = useId();
+  const share =
+    spreadJobs !== undefined && price !== undefined
+      ? t('industry.originalSpreadJobsShare', {
+          share: formatIsk(spreadOriginalPrice(price, spreadJobs)),
+          price: formatIsk(price),
+        })
+      : null;
   return (
-    <div className="flex flex-col gap-1">
-      <span className="flex items-center gap-1">
-        <label htmlFor="blueprint-original-spread">{t('industry.originalSpreadJobs')}</label>
-        <InfoTooltip
-          label={t('industry.originalSpreadJobsTooltipLabel')}
-          content={t('industry.originalSpreadJobsTooltip')}
-        />
-      </span>
-      <SourcingInput
-        id="blueprint-original-spread"
-        value={jobs}
-        label={t('industry.originalSpreadJobs')}
-        inputMode="numeric"
-        widthClassName="w-32"
-        size="md"
-        placeholder={t('industry.originalSpreadJobsPlaceholder')}
-        mine={jobs !== undefined}
-        parse={(raw) => parseSpreadJobs(jobs, raw)}
-        onCommit={onChange}
-      />
-      {jobs !== undefined && price !== undefined && (
-        <p className="text-text-dim">
-          {t('industry.originalSpreadJobsShare', {
-            share: formatIsk(price / jobs),
-            price: formatIsk(price),
-          })}
-        </p>
-      )}
-    </div>
+    <Fields variant="stacked">
+      <Field
+        htmlFor={id}
+        label={
+          <span className="flex items-center gap-1">
+            {t('industry.originalSpreadJobs')}
+            <InfoTooltip
+              label={t('industry.originalSpreadJobsTooltipLabel')}
+              content={t('industry.originalSpreadJobsTooltip')}
+            />
+          </span>
+        }
+        note={share}
+      >
+        <span className="flex items-center gap-2">
+          <SourcingInput
+            id={id}
+            value={spreadJobs}
+            label={t('industry.originalSpreadJobs')}
+            inputMode="numeric"
+            widthClassName="w-32"
+            size="md"
+            placeholder={t('industry.originalSpreadJobsPlaceholder')}
+            mine={spreadJobs !== undefined}
+            parse={(raw) => parseSpreadJobs(spreadJobs, raw)}
+            onCommit={onChange}
+          />
+          <span className="text-text-dim">{t('industry.originalSpreadJobsUnit')}</span>
+        </span>
+      </Field>
+    </Fields>
   );
 }

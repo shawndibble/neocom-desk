@@ -14,8 +14,8 @@ import {
   lpOfferRows,
   lpPickPrice,
   marketSellRows,
-  keepSpread,
   overridePatchFor,
+  withSpreadJobs,
   ownedTierRows,
   runsForPickedRow,
   SECTION_ROW_LIMIT,
@@ -625,19 +625,15 @@ describe('inventTierRows', () => {
   });
 });
 
-describe('keepSpread', () => {
-  const original = { acquisitionTierOverride: { me: 0, te: 0, original: true }, overridePrice: 9 };
-  const copy = { acquisitionTierOverride: { me: 0, te: 0, original: false }, overridePrice: 1 };
+describe('the spread of a picked original', () => {
+  const override = { me: 0, te: 0, original: true };
 
-  it('keeps the jobs typed when another original of the blueprint is picked', () => {
-    expect(keepSpread(original, 5)).toEqual({
-      acquisitionTierOverride: { me: 0, te: 0, original: true, spreadJobs: 5 },
-      overridePrice: 9,
+  it('sets and clears the jobs on the picked override, leaving no empty key', () => {
+    expect(withSpreadJobs(override, 5)).toEqual({
+      acquisitionTierOverride: { ...override, spreadJobs: 5 },
     });
-  });
-
-  it('drops the jobs when a copy is picked or none was typed', () => {
-    expect(keepSpread(copy, 5)).toBe(copy);
-    expect(keepSpread(original, undefined)).toBe(original);
+    const cleared = withSpreadJobs({ ...override, spreadJobs: 5 }, undefined);
+    expect(cleared).toEqual({ acquisitionTierOverride: override });
+    expect('spreadJobs' in cleared.acquisitionTierOverride!).toBe(false);
   });
 });
