@@ -1,15 +1,5 @@
+import type { Camera, Size, ZoomBounds } from '@/engine/mapCamera';
 import type { ShipTreeNode } from '@/engine/shipTree/types';
-
-export interface Camera {
-  x: number;
-  y: number;
-  z: number;
-}
-
-export interface Size {
-  width: number;
-  height: number;
-}
 
 export const MIN_ZOOM = 0.2;
 export const MAX_ZOOM = 2.5;
@@ -17,8 +7,9 @@ export const FIT_FLOOR = 0.25;
 const FOCUS_ZOOM = 0.8;
 const FIT_PADDING = 40;
 
-const clampZoom = (z: number, scale: number) =>
-  Math.min(MAX_ZOOM * scale, Math.max(MIN_ZOOM * scale, z));
+export function shipTreeZoomBounds(scale = 1): ZoomBounds {
+  return { min: MIN_ZOOM * scale, max: MAX_ZOOM * scale };
+}
 
 function centreAt(world: Size, viewport: Size, z: number, leftInset: number): Camera {
   const width = viewport.width - leftInset;
@@ -59,15 +50,4 @@ export function focusCamera(
     x: (viewport.width - rightInset) / 2 - (node.x + node.w / 2) * z,
     y: viewport.height / 2 - (node.y + node.h / 2) * z,
   };
-}
-
-export function zoomAround(cam: Camera, factor: number, px: number, py: number, scale = 1): Camera {
-  const z = clampZoom(cam.z * factor, scale);
-  return { z, x: px - ((px - cam.x) * z) / cam.z, y: py - ((py - cam.y) * z) / cam.z };
-}
-
-const WHEEL_SENSITIVITY = 0.002;
-
-export function wheelZoomFactor(deltaY: number): number {
-  return Math.exp(-deltaY * WHEEL_SENSITIVITY);
 }

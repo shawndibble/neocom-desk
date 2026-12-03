@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildVariationIndex, type VariationTypeMap } from '@/engine/market/variations';
-import { getVariationRows, tierLabel } from './variations';
+import { getVariationRows, soldPerDayHubFor, tierLabel } from './variations';
+import { getTradeHub } from '@/market/hubs';
 import type { MarketTypeEntry } from '@/sde/marketTypes';
 
 const META_GROUP_NAMES = { 1: 'Tech I', 2: 'Tech II', 4: 'Faction' };
@@ -109,5 +110,25 @@ describe('getVariationRows', () => {
     ]);
     const result = getVariationRows(index, typesByGroup, new Map(), type(1, 'Selected', 5));
     expect(result.rows).toHaveLength(100);
+  });
+});
+
+describe('soldPerDayHubFor', () => {
+  const jita = getTradeHub('jita')!;
+  const base = { range: false, allRegions: false, hub: null, regionId: 10000002 };
+
+  it('uses the hub in Trade Hub station scope', () => {
+    expect(soldPerDayHubFor({ ...base, hub: jita, regionId: 10000043 })).toBe(jita);
+  });
+
+  it('finds the hub whose region the header is scoped to', () => {
+    expect(soldPerDayHubFor(base)?.id).toBe('jita');
+    expect(soldPerDayHubFor({ ...base, regionId: 10000043 })?.id).toBe('amarr');
+  });
+
+  it('is null for a non-hub region, All regions or a set jump range', () => {
+    expect(soldPerDayHubFor({ ...base, regionId: 10000001 })).toBeNull();
+    expect(soldPerDayHubFor({ ...base, allRegions: true })).toBeNull();
+    expect(soldPerDayHubFor({ ...base, hub: jita, range: true })).toBeNull();
   });
 });

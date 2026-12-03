@@ -27,6 +27,20 @@ export function knownPackagedVolumeOf(
 
 export type SystemPositionData = number[];
 
+export interface StarMapData {
+  size: number;
+  systems: number[];
+  constellations: Record<string, string>;
+  regions: Record<string, string>;
+}
+
+export type StationServiceKey = 'clone' | 'repair' | 'fitting' | 'reprocessing' | 'insurance';
+
+export interface StationServicesData {
+  services: StationServiceKey[];
+  stations: number[];
+}
+
 export interface SolarSystemEntry {
   id: number;
   name: string;

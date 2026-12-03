@@ -17,6 +17,7 @@ import {
 } from './marketWideColumns';
 import { useSalesShare } from './salesSharePref';
 import { fakeItemActions, withItemActions } from '@/features/market/__fixtures__/itemActions';
+import type { HaulingDemand } from '@/features/market/haulingDemand';
 
 const row = (
   productTypeID: number,
@@ -49,6 +50,10 @@ const hookState = vi.hoisted(() => ({
   error: false,
   fetchedAt: null as Date | null,
   skills: new Map() as ReadonlyMap<number, Record<number, number>>,
+  demand: null as HaulingDemand | null,
+}));
+vi.mock('@/features/market/haulingDemand', () => ({
+  useHaulingDemand: () => ({ demand: hookState.demand, settled: true }),
 }));
 vi.mock('@/lib/useIsPhone', () => ({ useIsPhone: () => hookState.isPhone }));
 vi.mock('@/lib/useIsNarrow', () => ({ useIsNarrow: () => hookState.isPhone }));
@@ -519,6 +524,7 @@ describe('MarketWideOpportunitiesPanel ISK/day', () => {
 
   afterEach(() => {
     hookState.rows = null;
+    hookState.demand = null;
   });
 
   const threeRows = () => [
@@ -537,6 +543,44 @@ describe('MarketWideOpportunitiesPanel ISK/day', () => {
       within(screen.getByText('Widget Delta').closest('tr')!).getAllByText(i18n.t('common.unknown'))
         .length
     ).toBeGreaterThan(0);
+  });
+
+  it('marks a bursty product in its ISK/day cell, and leaves a steady one bare', () => {
+    const aggregate = (daysWithTrades: number, orderSum: number) => ({
+      volume: 3000,
+      daysWithTrades,
+      orderSum,
+      recentSalePrice: 100,
+      latestDay: { date: '2026-12-01', highest: 100, lowest: 90 },
+    });
+    hookState.demand = {
+      asOf: '2026-12-01',
+      lastSyncedAt: 1,
+      days: 30,
+      types: new Map([
+        [200, aggregate(10, 40)],
+        [300, aggregate(28, 200)],
+      ]),
+    };
+    hookState.rows = threeRows();
+    renderPanel();
+    const rowOf = (name: string) => within(screen.getByText(name).closest('tr')!);
+    const bursts = i18n.t('market.hauling.demand.bursts');
+    expect(rowOf('Widget Beta').getByText(bursts)).toBeInTheDocument();
+    expect(
+      rowOf('Widget Beta').getByRole('img', {
+        name: i18n.t('market.hauling.demandDays', { count: 10 }),
+      })
+    ).toBeInTheDocument();
+    expect(rowOf('Widget Gamma').queryByText(bursts)).toBeNull();
+    expect(rowOf('Widget Gamma').queryByText(i18n.t('market.hauling.demand.rarely'))).toBeNull();
+  });
+
+  it('shows no demand mark when demand data is missing', () => {
+    hookState.rows = threeRows();
+    renderPanel();
+    expect(screen.queryByText(i18n.t('market.hauling.demand.bursts'))).toBeNull();
+    expect(screen.queryByText(i18n.t('market.hauling.demand.rarely'))).toBeNull();
   });
 
   it('sorts by ISK/day descending with unknown last, volume-capped below the better seller', () => {

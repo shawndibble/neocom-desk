@@ -2,16 +2,23 @@ import { useCallback } from 'react';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { loadWithCache, GLOBAL_CACHE_CHARACTER_ID } from '@/esi/cache';
 import { R2_SNAPSHOT_ORIGIN, fetchJson } from '@/features/contractSearch/r2OfferSnapshot';
-import type { DemandAggregate } from '@/engine/market/haulingMarket';
+import { HAULING_THRESHOLDS, type DemandAggregate } from '@/engine/market/haulingMarket';
 import { HOUR_MS, DAY_MS } from '@/lib/age';
 
 const STALE_AFTER_MS = 12 * HOUR_MS;
+const HISTORY_DAYS = HAULING_THRESHOLDS.historyDays;
 export const MAX_DEMAND_AGE_MS = 4 * DAY_MS;
 
 export interface HaulingDemand {
   asOf: string;
   lastSyncedAt: number;
+  days: number;
   types: ReadonlyMap<number, DemandAggregate>;
+}
+
+export function soldPerDay(demand: HaulingDemand | null, typeId: number): number | null {
+  if (demand === null) return null;
+  return (demand.types.get(typeId)?.volume ?? 0) / demand.days;
 }
 
 function parseDemand(tuple: unknown): DemandAggregate | null {
@@ -39,7 +46,7 @@ function parseDemand(tuple: unknown): DemandAggregate | null {
 
 export function parseHaulingDemand(raw: unknown): HaulingDemand | null {
   if (typeof raw !== 'object' || raw === null) return null;
-  const { lastSyncedAt, asOf, types } = raw as Record<string, unknown>;
+  const { lastSyncedAt, asOf, days, types } = raw as Record<string, unknown>;
   if (typeof lastSyncedAt !== 'number' || !(lastSyncedAt > 0)) return null;
   if (typeof asOf !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(asOf)) return null;
   if (typeof types !== 'object' || types === null || Array.isArray(types)) return null;
@@ -49,7 +56,11 @@ export function parseHaulingDemand(raw: unknown): HaulingDemand | null {
     const aggregate = parseDemand(tuple);
     if (Number.isInteger(id) && aggregate) byType.set(id, aggregate);
   }
-  return { asOf, lastSyncedAt, types: byType };
+  const foldedDays =
+    typeof days === 'number' && Number.isInteger(days) && days > 0 && days <= HISTORY_DAYS
+      ? days
+      : HISTORY_DAYS;
+  return { asOf, lastSyncedAt, days: foldedDays, types: byType };
 }
 
 async function fetchDemand(regionId: number): Promise<HaulingDemand | null> {

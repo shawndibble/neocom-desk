@@ -2,6 +2,7 @@ import { getVariations, type VariationIndex } from '@/engine/market/variations';
 import type { OrderBookSummary } from '@/engine/market/orderBook';
 import { priceComparison, type PriceComparison } from '@/engine/market/orderBookDepth';
 import type { MarketTypeEntry } from '@/sde/marketTypes';
+import { TRADE_HUBS, type TradeHub } from '@/market/hubs';
 
 export interface VariationRow {
   typeId: number;
@@ -60,4 +61,14 @@ export function versusSelf(
   typeId: number
 ): PriceComparison | null {
   return priceComparison(selfSummary?.bestSell ?? null, prices.get(typeId)?.bestSell ?? null);
+}
+
+export function soldPerDayHubFor(scope: {
+  range: boolean;
+  allRegions: boolean;
+  hub: TradeHub | null;
+  regionId: number;
+}): TradeHub | null {
+  if (scope.range || scope.allRegions) return null;
+  return scope.hub ?? TRADE_HUBS.find((hub) => hub.regionId === scope.regionId) ?? null;
 }

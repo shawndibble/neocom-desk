@@ -6,9 +6,15 @@ import {
   fitCamera,
   focusCamera,
   initialCamera,
-  wheelZoomFactor,
-  zoomAround,
+  shipTreeZoomBounds,
 } from './mapCamera';
+import { zoomAround } from '@/engine/mapCamera';
+
+describe('shipTreeZoomBounds', () => {
+  it('clamps a zoom to the Ship Tree range', () => {
+    expect(zoomAround({ x: 0, y: 0, z: 2 }, 10, 0, 0, shipTreeZoomBounds()).z).toBe(MAX_ZOOM);
+  });
+});
 
 describe('fitCamera', () => {
   it('centres the tree at 100% when it fits', () => {
@@ -82,27 +88,6 @@ describe('focusCamera with a covered right edge', () => {
   });
 });
 
-describe('zoomAround', () => {
-  it('keeps the point under the pointer still', () => {
-    const cam = zoomAround({ x: 0, y: 0, z: 1 }, 2, 100, 50);
-    expect(cam).toEqual({ z: 2, x: -100, y: -50 });
-    expect(zoomAround({ x: 0, y: 0, z: 2 }, 10, 0, 0).z).toBe(MAX_ZOOM);
-  });
-});
-
-describe('wheelZoomFactor', () => {
-  it('zooms in on a negative delta (scroll up) and out on a positive one', () => {
-    expect(wheelZoomFactor(-100)).toBeGreaterThan(1);
-    expect(wheelZoomFactor(100)).toBeLessThan(1);
-  });
-  it('is a no-op with no vertical delta', () => {
-    expect(wheelZoomFactor(0)).toBe(1);
-  });
-  it('zooming in then out by the same delta round-trips to 1', () => {
-    expect(wheelZoomFactor(-50) * wheelZoomFactor(50)).toBeCloseTo(1, 10);
-  });
-});
-
 describe('fitCamera with a left inset', () => {
   it('fits the tree into the area right of an overlay panel', () => {
     const plain = fitCamera({ width: 1000, height: 500 }, { width: 1000, height: 800 });
@@ -147,7 +132,8 @@ describe.each([0.875, 1, 1.125, 1.25])('camera at text scale %s', (scale) => {
   });
 
   it('zoom clamps to the scaled bounds', () => {
-    expect(zoomAround({ x: 0, y: 0, z: scale }, 100, 0, 0, scale).z).toBe(MAX_ZOOM * scale);
-    expect(zoomAround({ x: 0, y: 0, z: scale }, 0.001, 0, 0, scale).z).toBe(MIN_ZOOM * scale);
+    const bounds = shipTreeZoomBounds(scale);
+    expect(zoomAround({ x: 0, y: 0, z: scale }, 100, 0, 0, bounds).z).toBe(MAX_ZOOM * scale);
+    expect(zoomAround({ x: 0, y: 0, z: scale }, 0.001, 0, 0, bounds).z).toBe(MIN_ZOOM * scale);
   });
 });

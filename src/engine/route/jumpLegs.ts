@@ -18,15 +18,16 @@ export type HullJumpDrive = readonly [number, number, number];
 
 const BLACK_OPS_GROUP_ID = 898;
 const JUMP_FREIGHTER_GROUP_ID = 902;
-const RANGE_GAIN_AT_V = 1 + 0.2 * 5;
+const RANGE_GAIN_PER_LEVEL = 0.2;
 const FUEL_FACTOR_AT_V = 1 - 0.1 * 5;
 
 export function hullJumpDrive(
   groupId: number,
-  [rangeLy, fuelTypeId, fuelPerLy]: HullJumpDrive
+  [rangeLy, fuelTypeId, fuelPerLy]: HullJumpDrive,
+  calibrationLevel = 5
 ): JumpDriveOptions & { fuelTypeId: number } {
   return {
-    rangeLy: rangeLy * RANGE_GAIN_AT_V,
+    rangeLy: rangeLy * (1 + RANGE_GAIN_PER_LEVEL * calibrationLevel),
     fuelTypeId,
     fuelPerLy: fuelPerLy * FUEL_FACTOR_AT_V,
     distanceFactor:

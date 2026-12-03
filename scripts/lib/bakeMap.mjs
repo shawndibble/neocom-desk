@@ -3,6 +3,10 @@ export const MAP_FILES = [
   'mapStargates.jsonl',
   'mapRegions.jsonl',
   'mapPlanets.jsonl',
+  'mapConstellations.jsonl',
+  'npcStations.jsonl',
+  'stationOperations.jsonl',
+  'stationServices.jsonl',
 ];
 
 export function mapSystems(records) {
@@ -12,6 +16,8 @@ export function mapSystems(records) {
       name: r.name.en,
       security: r.securityStatus ?? 0,
       regionId: r.regionID,
+      constellationId: r.constellationID,
+      position2D: r.position2D ?? null,
       x: r.position?.x ?? 0,
       y: r.position?.y ?? 0,
       z: r.position?.z ?? 0,
@@ -21,6 +27,64 @@ export function mapSystems(records) {
 
 export function mapRegions(records) {
   return records.map((r) => ({ id: r._key, name: r.name.en })).sort((a, b) => a.id - b.id);
+}
+
+export const STAR_MAP_SIZE = 10_000;
+
+export function bakeStarMap(systems, constellationRecords, regions) {
+  const drawn = systems.filter((s) => s.position2D).sort((a, b) => a.id - b.id);
+  const xs = drawn.map((s) => s.position2D.x);
+  const ys = drawn.map((s) => -s.position2D.y);
+  const x0 = Math.min(...xs);
+  const y0 = Math.min(...ys);
+  const span = Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0);
+  const flat = drawn.flatMap((s, i) => [
+    s.id,
+    Math.round(((xs[i] - x0) / span) * STAR_MAP_SIZE),
+    Math.round(((ys[i] - y0) / span) * STAR_MAP_SIZE),
+    s.constellationId,
+  ]);
+  const used = new Set(drawn.map((s) => s.constellationId));
+  const constellations = {};
+  for (const c of [...constellationRecords].sort((a, b) => a._key - b._key)) {
+    if (used.has(c._key)) constellations[c._key] = c.name.en;
+  }
+  return {
+    size: STAR_MAP_SIZE,
+    systems: flat,
+    constellations,
+    regions: Object.fromEntries(regions.map((r) => [r.id, r.name])),
+  };
+}
+
+const STATION_SERVICES = [
+  ['clone', 'Cloning'],
+  ['repair', 'Repair Facilities'],
+  ['fitting', 'Fitting'],
+  ['reprocessing', 'Reprocessing Plant'],
+  ['insurance', 'Insurance'],
+];
+
+export function bakeStationServices(stations, operations, serviceRecords) {
+  const idByName = new Map(serviceRecords.map((r) => [r.serviceName?.en, r._key]));
+  const bitById = new Map(
+    STATION_SERVICES.map(([, en], bit) => {
+      if (!idByName.has(en)) throw new Error(`stationServices.jsonl has no "${en}" service`);
+      return [idByName.get(en), 1 << bit];
+    })
+  );
+  const maskByOperation = new Map(
+    operations.map((o) => [
+      o._key,
+      (o.services ?? []).reduce((mask, id) => mask | (bitById.get(id) ?? 0), 0),
+    ])
+  );
+  const flat = [];
+  for (const s of [...stations].sort((a, b) => a._key - b._key)) {
+    const mask = maskByOperation.get(s.operationID) ?? 0;
+    if (mask) flat.push(s._key, s.solarSystemID, mask);
+  }
+  return { services: STATION_SERVICES.map(([key]) => key), stations: flat };
 }
 
 export function mapJumpPairs(stargates) {

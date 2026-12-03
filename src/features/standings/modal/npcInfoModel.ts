@@ -21,7 +21,7 @@ import type { NearestNpcStation } from '@/features/loyalty/nearestNpcStation';
 import { stationReprocessingTake } from '@/sde/npcStations';
 import type { LpCorporationEntry, NpcStationEntry } from '@/sde/marketTypes';
 import type { NpcCorporationEntry } from '@/sde/types';
-import type { KnownAgent } from '../agentStandings';
+import type { AgentAccessMark, KnownAgent } from '../agentStandings';
 import { corporationsOfFaction } from '../corporationFactions';
 import type { StandingSkills } from '../standingSkills';
 import { corporationStationFacts, factionStationFacts } from '../stationFacts';
@@ -326,7 +326,7 @@ export interface KnownAgentRow {
   effective: number;
   hasStanding: boolean;
   isLocator: boolean;
-  access: { open: boolean; needs: number | null } | null;
+  access: AgentAccessMark | null;
   place: {
     systemId: number;
     systemName: string | null;

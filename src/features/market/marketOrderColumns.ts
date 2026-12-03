@@ -14,6 +14,7 @@ export const MARKET_ORDER_COLUMN_IDS = [
   'location',
   'security',
   'expiry',
+  'repriced',
   'range',
   'minVolume',
 ] as const;
@@ -29,6 +30,7 @@ export const SELL_ORDER_COLUMN_IDS: readonly MarketOrderColumnId[] = [
   'location',
   'security',
   'expiry',
+  'repriced',
 ];
 export const BUY_ORDER_COLUMN_IDS: readonly MarketOrderColumnId[] = MARKET_ORDER_COLUMN_IDS;
 
@@ -44,7 +46,9 @@ export function isColumnWithheld(
 }
 
 export const DEFAULT_VISIBLE_MARKET_ORDER_COLUMNS: readonly MarketOrderColumnId[] =
-  MARKET_ORDER_COLUMN_IDS.filter((id) => id !== 'minVolume' && !FEE_COLUMN_IDS.includes(id));
+  MARKET_ORDER_COLUMN_IDS.filter(
+    (id) => id !== 'minVolume' && id !== 'repriced' && !FEE_COLUMN_IDS.includes(id)
+  );
 
 export const VISIBLE_MARKET_ORDER_COLUMNS_KEY = 'marketOrderVisibleColumns';
 
@@ -85,6 +89,7 @@ const ORDER_BOOK_COLUMN_REM: Record<Exclude<MarketOrderColumnId, 'location'>, nu
   jumps: 5.125,
   security: 4,
   expiry: 5.625,
+  repriced: 6,
   range: 5.25,
   minVolume: 6.25,
 };
@@ -112,10 +117,10 @@ function figureRem(headerRem: number, chars: number, extraRem = 0): number {
 export function orderBookWidthsRem(
   visible: readonly MarketOrderColumnId[],
   { priceChars, quantityChars, baitFlag, myOrder }: OrderBookFigureChars
-): { roomy: number; cards: number } {
+): { roomy: number; cards: number; roomyWithRepriced: number } {
   let rest = ORDER_BOOK_FIXED_REM;
   for (const id of visible) {
-    if (id === 'location') continue;
+    if (id === 'location' || id === 'repriced') continue;
     rest +=
       id === 'price'
         ? figureRem(
@@ -127,10 +132,11 @@ export function orderBookWidthsRem(
           ? figureRem(ORDER_BOOK_COLUMN_REM.quantity, quantityChars)
           : ORDER_BOOK_COLUMN_REM[id];
   }
-  if (!visible.includes('location')) return { roomy: rest, cards: rest };
+  const roomy = rest + (visible.includes('location') ? ORDER_BOOK_LOCATION_REM.roomy : 0);
   return {
-    roomy: rest + ORDER_BOOK_LOCATION_REM.roomy,
-    cards: rest + ORDER_BOOK_LOCATION_REM.squeezed,
+    roomy,
+    cards: rest + (visible.includes('location') ? ORDER_BOOK_LOCATION_REM.squeezed : 0),
+    roomyWithRepriced: roomy + (visible.includes('repriced') ? ORDER_BOOK_COLUMN_REM.repriced : 0),
   };
 }
 

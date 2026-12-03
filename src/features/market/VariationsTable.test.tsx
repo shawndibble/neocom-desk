@@ -7,6 +7,32 @@ import { VariationsTable, type VariationsTableProps } from './VariationsTable';
 import { fakeItemActions, FakeItemActions } from './__fixtures__/itemActions';
 import type { VariationRow } from './variations';
 import type { OrderBookSummary } from '@/engine/market/orderBook';
+import type { HaulingDemand } from './haulingDemand';
+import type { DemandAggregate } from '@/engine/market/haulingMarket';
+
+const demandState = vi.hoisted(() => ({
+  demand: null as HaulingDemand | null,
+  regionIds: [] as (number | null)[],
+}));
+vi.mock('./haulingDemand', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./haulingDemand')>()),
+  useHaulingDemand: (regionId: number | null) => {
+    demandState.regionIds.push(regionId);
+    return { demand: regionId === null ? null : demandState.demand, settled: true };
+  },
+}));
+
+function aggregate(volume: number): DemandAggregate {
+  return {
+    volume,
+    daysWithTrades: 30,
+    orderSum: 0,
+    recentSalePrice: null,
+    latestDay: { date: '2026-12-01', highest: 0, lowest: 0 },
+  };
+}
+
+const FORGE = { regionId: 10000002, regionName: 'The Forge' };
 
 const ROWS: VariationRow[] = [
   { typeId: 588, name: 'Republic Fleet Rifter', tier: 'T2' },
@@ -27,6 +53,7 @@ function defaultProps(overrides: Partial<VariationsTableProps> = {}): Variations
     selfName: 'Slasher',
     selfSummary: summary(10_000, 8_000),
     scopeName: 'Jita',
+    soldPerDayHub: null,
     ...overrides,
   };
 }
@@ -161,6 +188,52 @@ describe('VariationsTable', () => {
     await user.click(screen.getByRole('button', { name: /Buy/ }));
     const rowEls = screen.getAllByRole('row').slice(1);
     expect(within(rowEls[0]).getByText("Vherokior's Slasher")).toBeInTheDocument();
+  });
+
+  describe('Sold/day in Trade Hub scope', () => {
+    function withDemand() {
+      demandState.demand = {
+        asOf: '2026-12-01',
+        lastSyncedAt: 1,
+        days: 30,
+        types: new Map([
+          [588, aggregate(300)],
+          [589, aggregate(60)],
+        ]),
+      };
+    }
+
+    it("shows each variant's hub-region sold/day, naming the region, 0 when nothing traded", () => {
+      withDemand();
+      renderTable({ soldPerDayHub: FORGE });
+      expect(screen.getByRole('button', { name: /^Sold\/day \(The Forge\)/ })).toBeInTheDocument();
+      expect(demandState.regionIds.at(-1)).toBe(10000002);
+      const rifter = screen.getByText('Rifter').closest('tr');
+      const fleet = screen.getByText('Republic Fleet Rifter').closest('tr');
+      if (!rifter || !fleet) throw new Error('expected rows');
+      expect(within(rifter).getByText('0')).toBeInTheDocument();
+      expect(within(fleet).getByText('10')).toBeInTheDocument();
+    });
+
+    it('leaves the column out outside hub scope, and fetches nothing', () => {
+      withDemand();
+      demandState.regionIds = [];
+      renderTable({ soldPerDayHub: null });
+      expect(screen.queryByRole('button', { name: /Sold\/day/ })).not.toBeInTheDocument();
+      expect(demandState.regionIds.every((id) => id === null)).toBe(true);
+    });
+
+    it('sorts by Sold/day, busiest first', async () => {
+      withDemand();
+      const user = userEvent.setup();
+      renderTable({ soldPerDayHub: FORGE });
+      await user.click(screen.getByRole('button', { name: /^Sold\/day/ }));
+      const names = screen
+        .getAllByRole('link')
+        .map((link) => link.textContent)
+        .filter((name) => ROWS.some((row) => row.name === name));
+      expect(names[0]).toBe('Republic Fleet Rifter');
+    });
   });
 
   describe('row context menu (issue #147)', () => {

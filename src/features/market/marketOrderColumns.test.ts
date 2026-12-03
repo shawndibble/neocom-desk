@@ -63,6 +63,22 @@ describe('orderBookWidthsRem', () => {
     );
   });
 
+  it('keeps Re-priced out of the card breakpoints and drops it first', () => {
+    const plain = orderBookWidthsRem(['price', 'location'], SHORT);
+    const ticked = orderBookWidthsRem(['price', 'location', 'repriced'], SHORT);
+    expect(ticked.roomy).toBe(plain.roomy);
+    expect(ticked.cards).toBe(plain.cards);
+    expect(ticked.roomyWithRepriced).toBeCloseTo(plain.roomy + 6);
+    expect(plain.roomyWithRepriced).toBe(plain.roomy);
+  });
+
+  it('leaves Re-priced off by default, after Expiry on both tables', () => {
+    expect(DEFAULT_VISIBLE_MARKET_ORDER_COLUMNS).not.toContain('repriced');
+    for (const ids of [SELL_ORDER_COLUMN_IDS, BUY_ORDER_COLUMN_IDS]) {
+      expect(ids.indexOf('repriced')).toBe(ids.indexOf('expiry') + 1);
+    }
+  });
+
   it('leaves Min. Volume off by default', () => {
     expect(DEFAULT_VISIBLE_MARKET_ORDER_COLUMNS).not.toContain('minVolume');
   });

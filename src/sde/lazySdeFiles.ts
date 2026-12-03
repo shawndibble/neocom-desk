@@ -7,6 +7,8 @@ export const LAZY_SDE_FILES: readonly string[] = [
   'pi-planet-radius.json',
   'pi-system-planets.json',
   'market/gates.json',
+  'market/starMap.json',
+  'market/stationServices.json',
   'reprocessing.json',
   'marketWideTrees.json',
   'invention.json',

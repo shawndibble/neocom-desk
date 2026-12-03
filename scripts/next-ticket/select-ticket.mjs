@@ -76,16 +76,20 @@ if (!acquireLock()) {
 
 function selectUnderLock() {
   const currentUser = ghJson(['api', 'user']).login;
-  const issues = ghJson([
+  const openIssues = ghJson([
     'issue',
     'list',
-    '--label',
-    'ready-for-agent',
     '--state',
     'open',
+    '--limit',
+    '1000',
     '--json',
     'number,title,body,assignees,labels,author',
-  ]).sort((a, b) => a.number - b.number);
+  ]);
+  if (openIssues.length >= 1000) log('1000 open issues listed; older tickets may be missed');
+  const issues = openIssues
+    .filter((issue) => issue.labels.some((l) => l.name === 'ready-for-agent'))
+    .sort((a, b) => a.number - b.number);
 
   const isOwnTicket = (issue) => issue.author?.login === currentUser;
 

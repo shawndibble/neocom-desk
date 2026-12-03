@@ -34,6 +34,13 @@ describe('parseHaulingDemand', () => {
     });
   });
 
+  it('keeps how many days the window folded, assuming the full window when unstated', () => {
+    expect(parseHaulingDemand({ ...OBJECT, days: 24 })?.days).toBe(24);
+    expect(parseHaulingDemand({ ...OBJECT, days: undefined })?.days).toBe(30);
+    expect(parseHaulingDemand({ ...OBJECT, days: 0 })?.days).toBe(30);
+    expect(parseHaulingDemand({ ...OBJECT, days: 45 })?.days).toBe(30);
+  });
+
   it('is null for anything that is not that shape', () => {
     expect(parseHaulingDemand(null)).toBeNull();
     expect(parseHaulingDemand({ ...OBJECT, asOf: 'yesterday' })).toBeNull();

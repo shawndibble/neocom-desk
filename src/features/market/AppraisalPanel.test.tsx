@@ -40,6 +40,10 @@ vi.mock('@/sync/firebaseApp', () => ({ getSyncFirestore: () => ({}) }));
 const loadAllCharactersAssets = vi.hoisted(() => vi.fn());
 vi.mock('@/features/assets/assets', () => ({ loadAllCharactersAssets }));
 vi.mock('@/sync/syncAuth', () => ({ ensureAnySession: vi.fn(async () => 'char:7') }));
+vi.mock('./haulingDemand', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./haulingDemand')>()),
+  useHaulingDemand: () => ({ demand: null, settled: true }),
+}));
 
 function controller(overrides: Partial<AppraisalController> = {}): AppraisalController {
   return {

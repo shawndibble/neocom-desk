@@ -11,6 +11,8 @@ import {
 import { securityStatusColor, shownSecurity } from '@/engine/securityStatus';
 import type { RegionOrder } from '@/esi/endpoints';
 import { formatCount } from '@/lib/formatCount';
+import { formatAge } from '@/lib/age';
+import { useNow } from '@/lib/useNow';
 
 export interface LocationCellProps {
   order: RegionOrder;
@@ -79,4 +81,9 @@ export function MyOrderMark({ t }: { t: TFunction }) {
       <Icon.MyOrder aria-hidden size={Icon.ICON_SIZE.sm} />
     </span>
   );
+}
+
+export function RepricedAge({ issued, t }: { issued: string; t: TFunction }) {
+  const now = useNow();
+  return <>{formatAge(Math.max(0, now - Date.parse(issued)), t)}</>;
 }

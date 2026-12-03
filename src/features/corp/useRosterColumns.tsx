@@ -4,7 +4,7 @@ import * as Icon from '@/components/ui/icons';
 import { Pill } from '@/components/ui/Pill';
 import { Tooltip } from '@/components/ui/Tooltip';
 import type { DataTableColumn } from '@/components/ui';
-import { CharacterLink, ItemInfoLink, SystemLink } from '@/features/entities';
+import { CharacterLink, ItemInfoLink, PlaceLink, SystemLink } from '@/features/entities';
 import { formatAge } from '@/lib/age';
 import { useTimeZone } from '@/lib/timeFormat';
 import { formatDateOnly } from '@/lib/timestamp';
@@ -94,14 +94,15 @@ export function useRosterColumns(): DataTableColumn<RosterRow>[] {
         id: 'location',
         header: t('corp.members.columnLocation'),
         className: 'truncate',
-        render: (row) =>
-          row.locationId !== null &&
-          row.locationName !== null &&
-          isSolarSystemId(row.locationId) ? (
+        render: (row) => {
+          if (row.locationId === null || row.locationName === null)
+            return label(row.locationName, row.locationId);
+          return isSolarSystemId(row.locationId) ? (
             <SystemLink systemId={row.locationId}>{row.locationName}</SystemLink>
           ) : (
-            label(row.locationName, row.locationId)
-          ),
+            <PlaceLink id={row.locationId}>{row.locationName}</PlaceLink>
+          );
+        },
         sortValue: (row) => row.locationName ?? undefined,
       },
       {

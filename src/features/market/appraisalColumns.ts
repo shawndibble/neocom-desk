@@ -12,6 +12,7 @@ export const APPRAISAL_COLUMN_IDS = [
   'lpTotal',
   'volume',
   'iskPerM3',
+  'soldPerDay',
   'salesTax',
   'brokerFee',
   'sellAfterFees',
@@ -22,6 +23,7 @@ export type AppraisalColumnId = (typeof APPRAISAL_COLUMN_IDS)[number];
 const OFF_BY_DEFAULT: readonly AppraisalColumnId[] = [
   'splitEach',
   'iskPerM3',
+  'soldPerDay',
   'salesTax',
   'brokerFee',
   'sellAfterFees',

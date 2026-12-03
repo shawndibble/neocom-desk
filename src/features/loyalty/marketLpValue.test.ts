@@ -6,7 +6,10 @@ import { loadHaulingDemand } from '@/features/market/haulingDemand';
 
 vi.mock('./store', () => ({ loadLoyaltyStoreOffers: vi.fn() }));
 vi.mock('@/features/industry/marketData', () => ({ loadMarketSnapshots: vi.fn() }));
-vi.mock('@/features/market/haulingDemand', () => ({ loadHaulingDemand: vi.fn(async () => null) }));
+vi.mock('@/features/market/haulingDemand', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  loadHaulingDemand: vi.fn(async () => null),
+}));
 vi.mock('@/features/industry/blueprintCatalog', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   loadBlueprintCatalog: async () => ({
@@ -101,6 +104,7 @@ describe('loadMarketLpValues', () => {
     vi.mocked(loadHaulingDemand).mockResolvedValueOnce({
       asOf: '2026-10-29',
       lastSyncedAt: 1,
+      days: 30,
       types: new Map(
         [61, 62, 63].map((id) => [
           id,
@@ -141,6 +145,7 @@ describe('loadMarketLpValues against recent trades', () => {
     vi.mocked(loadHaulingDemand).mockResolvedValue({
       asOf: '2026-10-29',
       lastSyncedAt: 1,
+      days: 30,
       types: new Map([
         [71, traded(200_000)],
         [72, traded(150_000)],
@@ -169,6 +174,7 @@ describe('loadMarketLpValues against thin markets', () => {
   const demandOf = (perMonth: Record<number, number>) => ({
     asOf: '2026-10-29',
     lastSyncedAt: 1,
+    days: 30,
     types: new Map(
       Object.entries(perMonth).map(([id, volume]) => {
         const price = prices[Number(id) as keyof typeof prices];

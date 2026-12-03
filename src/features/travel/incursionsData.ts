@@ -13,6 +13,7 @@ export const useIncursionsPanelOpen = createLocalSetting<boolean>({
 
 export interface IncursionsFeed {
   entries: IncursionEntry[];
+  fetchedAt?: Date;
 }
 
 export async function loadIncursions(): Promise<IncursionsFeed | null> {
@@ -22,7 +23,7 @@ export async function loadIncursions(): Promise<IncursionsFeed | null> {
   const result = await loadWithCache(GLOBAL_CACHE_CHARACTER_ID, CACHE_KEY, fetchLive, {
     conditional,
   }).catch(() => null);
-  return result ? { entries: result.data } : null;
+  return result ? { entries: result.data, fetchedAt: result.fetchedAt } : null;
 }
 
 const constellationNames = new Map<number, string>();

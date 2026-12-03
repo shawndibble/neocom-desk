@@ -73,16 +73,16 @@ describe('courierRisks', () => {
     expect(kinds(station(), station({ locationId: 60008494 }))).toEqual([]);
   });
 
-  it('flags a delivery to a player structure', () => {
-    expect(kinds(station(), STRUCTURE)).toContain('player-structure');
+  it('flags a pickup from a player structure', () => {
+    expect(kinds(STRUCTURE, station())).toContain('player-structure');
   });
 
-  it('does not flag a player structure the haul is picked up from', () => {
-    expect(kinds(STRUCTURE, station())).not.toContain('player-structure');
+  it('does not flag a delivery to a player structure, which Cargo Deposit allows', () => {
+    expect(kinds(station(), STRUCTURE)).not.toContain('player-structure');
   });
 
   it('never calls an unreadable snapshot a player structure', () => {
-    expect(kinds(station(), UNREADABLE)).toEqual([]);
+    expect(kinds(UNREADABLE, station())).toEqual([]);
   });
 
   it('flags an endpoint no stargate reaches, at either end', () => {
@@ -120,7 +120,7 @@ describe('courierRisks', () => {
 
   it('reports every condition that applies, in a fixed order', () => {
     const nullStructure: CourierEndpoint = { ...STRUCTURE, regionId: 11000031 };
-    expect(kinds(station({ security: -0.5, space: 'nullsec' }), nullStructure)).toEqual([
+    expect(kinds(nullStructure, station({ security: -0.5, space: 'nullsec' }))).toEqual([
       'player-structure',
       'no-gate-route',
       'nullsec',
@@ -143,19 +143,20 @@ describe('blocksCompletion', () => {
 describe('completableCourierRoutes', () => {
   const AMARR = station({ locationId: 60008494 });
   const DELIVERABLE = haul(station(), AMARR);
-  const TO_STRUCTURE = { ...haul(station(), STRUCTURE), contractId: 2 };
-  const OUT_OF_WORMHOLE = {
-    ...haul({ ...STRUCTURE, regionId: 11000031 }, AMARR),
+  const FROM_STRUCTURE = { ...haul(STRUCTURE, AMARR), contractId: 2 };
+  const INTO_WORMHOLE = {
+    ...haul(station(), { ...STRUCTURE, regionId: 11000031 }),
     contractId: 3,
   };
   const TO_NULLSEC = {
     ...haul(station(), station({ locationId: 60014437, security: -0.5, space: 'nullsec' })),
     contractId: 4,
   };
-  const ALL = [DELIVERABLE, TO_STRUCTURE, OUT_OF_WORMHOLE, TO_NULLSEC];
+  const TO_STRUCTURE = { ...haul(station(), STRUCTURE), contractId: 6 };
+  const ALL = [DELIVERABLE, FROM_STRUCTURE, INTO_WORMHOLE, TO_NULLSEC, TO_STRUCTURE];
 
-  it('drops what cannot be delivered and keeps everything else', () => {
-    expect(completableCourierRoutes(ALL).map((r) => r.contractId)).toEqual([1, 4]);
+  it('drops what cannot be picked up or delivered and keeps everything else', () => {
+    expect(completableCourierRoutes(ALL).map((r) => r.contractId)).toEqual([1, 4, 6]);
   });
 
   it('keeps a haul whose snapshot simply could not be read', () => {

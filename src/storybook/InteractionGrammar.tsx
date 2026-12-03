@@ -70,6 +70,9 @@ import { OfflineStrip } from '@/app/OfflineBanner';
 import { MissingGrantBadge } from '@/features/notifications/ScheduledPushBadge';
 import { LockDividerLine } from '@/features/miningTax/ledger/LockDividerLine';
 import { ChannelOffTip } from '@/features/notifications/ChannelOffTip';
+import { COUNT_ANCHORS } from '@/engine/starMap/countScale';
+import { DANGER_COLOR, MAP_BG } from '@/features/travel/starMap/canvasKit';
+import { HOLE_COLOR, ROUTE_COLOR } from '@/features/travel/starMap/overlays/routeDrawing';
 
 const SAMPLE_ROWS = [
   { id: 1, name: 'Rifter' },
@@ -148,6 +151,149 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
       <h3 className="text-xs font-semibold text-text">{title}</h3>
       <div className="grid gap-2 md:grid-cols-2">{children}</div>
     </div>
+  );
+}
+
+function MapSample({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <svg
+      role="img"
+      aria-label={label}
+      width={176}
+      height={64}
+      viewBox="0 0 176 64"
+      className="rounded-xs text-text-dim"
+      fontFamily="Inter, system-ui, sans-serif"
+      fontSize={11}
+    >
+      <rect width={176} height={64} fill={MAP_BG} />
+      {children}
+    </svg>
+  );
+}
+
+function MapDot({
+  x,
+  y,
+  name,
+  dim = false,
+}: {
+  x: number;
+  y: number;
+  name?: string;
+  dim?: boolean;
+}) {
+  return (
+    <g opacity={dim ? 0.45 : 1}>
+      <circle cx={x} cy={y} r={3} fill="currentColor" />
+      {name && (
+        <text x={x + 8} y={y + 4} fill="currentColor">
+          {name}
+        </text>
+      )}
+    </g>
+  );
+}
+
+function StarMapCues({ k }: { k: (key: string) => string }) {
+  const { t } = useTranslation();
+  return (
+    <Group title={k('groups.starMap')}>
+      <Cue rule={k('rules.starMapAvoided')}>
+        <MapSample label={k('rules.starMapAvoided')}>
+          <MapDot x={40} y={32} name={k('samples.starMapSystem')} />
+          <g stroke={DANGER_COLOR} strokeWidth={2} fill="none">
+            <circle cx={40} cy={32} r={7} />
+            <line x1={35} y1={37} x2={45} y2={27} />
+          </g>
+        </MapSample>
+      </Cue>
+      <Cue rule={k('rules.starMapHoleExit')}>
+        <MapSample label={k('rules.starMapHoleExit')}>
+          <circle
+            cx={30}
+            cy={32}
+            r={8}
+            stroke={HOLE_COLOR}
+            strokeWidth={2}
+            strokeDasharray="3 3"
+            fill="none"
+          />
+          <MapDot x={30} y={32} />
+          <text x={42} y={36} fill="currentColor">
+            {k('samples.starMapHoleExit')}
+          </text>
+        </MapSample>
+      </Cue>
+      <Cue rule={k('rules.starMapAnsiblex')}>
+        <MapSample label={k('rules.starMapAnsiblex')}>
+          <line x1={24} y1={20} x2={88} y2={20} stroke="currentColor" opacity={0.6} />
+          <line
+            x1={24}
+            y1={44}
+            x2={152}
+            y2={44}
+            stroke={ROUTE_COLOR}
+            strokeWidth={1.5}
+            strokeDasharray="5 4"
+          />
+          <MapDot x={24} y={20} />
+          <MapDot x={88} y={20} />
+          <MapDot x={24} y={44} />
+          <MapDot x={152} y={44} />
+        </MapSample>
+      </Cue>
+      <Cue rule={k('rules.starMapGateKills')}>
+        <MapSample label={k('rules.starMapGateKills')}>
+          <MapDot x={40} y={36} name={k('samples.starMapSystem')} />
+          <path
+            d="M49 20 L56 32 L42 32 Z"
+            fill={COUNT_ANCHORS.yellow}
+            stroke={MAP_BG}
+            strokeWidth={2}
+          />
+          <text x={49} y={31} textAnchor="middle" fontSize={9} fontWeight="bold" fill={MAP_BG}>
+            !
+          </text>
+        </MapSample>
+      </Cue>
+      <Cue rule={k('rules.starMapZoomStack')}>
+        <div className="flex flex-col gap-1 rounded-xs border border-line bg-panel/90 p-1">
+          <IconButton size="md" icon={<Icon.ZoomIn />} label={t('travel.starMap.zoomIn')} />
+          <IconButton size="md" icon={<Icon.ZoomOut />} label={t('travel.starMap.zoomOut')} />
+          <Tooltip content={t('travel.starMap.fitHint')}>
+            <Button size="sm">{t('travel.starMap.fit')}</Button>
+          </Tooltip>
+        </div>
+      </Cue>
+      <Cue rule={k('rules.starMapSelection')}>
+        <MapSample label={k('rules.starMapSelection')}>
+          <g stroke="currentColor">
+            <line x1={150} y1={12} x2={160} y2={52} opacity={0.25} />
+            <g strokeWidth={2.5} className="text-text">
+              <line x1={40} y1={32} x2={100} y2={14} />
+              <line x1={40} y1={32} x2={100} y2={50} />
+            </g>
+          </g>
+          <MapDot x={150} y={12} dim />
+          <MapDot x={160} y={52} dim />
+          <g className="text-text">
+            <circle cx={40} cy={32} r={11} stroke="currentColor" strokeWidth={2} fill="none" />
+            <MapDot x={40} y={32} />
+            <MapDot x={100} y={14} name={k('samples.starMapNeighbour')} />
+            <MapDot x={100} y={50} name={k('samples.starMapSystem')} />
+          </g>
+        </MapSample>
+      </Cue>
+      <Cue rule={k('rules.starMapClick')}>
+        <MapSample label={k('rules.starMapClick')}>
+          <g className="text-text">
+            <circle cx={40} cy={32} r={11} stroke="currentColor" strokeWidth={2} fill="none" />
+            <MapDot x={40} y={32} name={k('samples.starMapSystem')} />
+          </g>
+        </MapSample>
+      </Cue>
+    </Group>
   );
 }
 
@@ -585,6 +731,8 @@ export function InteractionGrammar() {
           </div>
         </Cue>
       </Group>
+
+      <StarMapCues k={k} />
 
       <Panel>
         <div className="space-y-3">

@@ -4,17 +4,17 @@ import {
   Checkbox,
   DataTableDenseCell,
   IskAmount,
-  Tooltip,
   TypeIcon,
   type DataTableColumn,
 } from '@/components/ui';
-import { focusRingClassName, touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
+import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
 import { isOnTrip, type TripLine, type TripOverride } from '@/engine/market/haulingPlan';
-import { HAULING_THRESHOLDS, type DemandKind } from '@/engine/market/haulingMarket';
+import { HAULING_THRESHOLDS } from '@/engine/market/haulingMarket';
 import { formatIsk, formatMarketIsk, marketIskDecimals } from '@/lib/isk';
 import { createColumnVisibilitySetting, useColumnVisibility } from '@/lib/columnVisibility';
 import { BringInput } from './HaulingFilterFields';
+import { DemandMark } from './DemandMark';
 import { HaulingFlagWord } from './HaulingFlagWord';
 import { formatSignedPct, formatTripM3, formatVolume } from './format';
 import { formatDaysToSell, type HaulingViewRow } from './haulingView';
@@ -51,12 +51,6 @@ const useHaulingColumns = createColumnVisibilitySetting<HaulingColumnId>({
   ids: HAULING_COLUMN_IDS,
   defaultVisible: DEFAULT_VISIBLE_COLUMN_IDS,
 });
-
-const DEMAND_MARK: Record<DemandKind, string> = {
-  'most-days': 'rounded-full bg-success',
-  bursts: 'rounded-full border-2 border-warning',
-  rarely: 'rounded-[1px] bg-danger',
-};
 
 interface HaulingTableInput {
   instant: boolean;
@@ -317,14 +311,7 @@ export function useHaulingTable({
       render: (row) =>
         row.mode === 'list' && (
           <DataTableDenseCell>
-            <Tooltip content={t('market.hauling.demandDays', { count: row.demand.daysWithTrades })}>
-              <span
-                tabIndex={0}
-                role="img"
-                aria-label={t('market.hauling.demandDays', { count: row.demand.daysWithTrades })}
-                className={`size-2 shrink-0 ${DEMAND_MARK[row.demand.demand]} ${focusRingClassName}`}
-              />
-            </Tooltip>
+            <DemandMark demand={row.demand.demand} daysWithTrades={row.demand.daysWithTrades} />
             {formatDaysToSell(row.sale.daysToSell)}
             <span className={demandLabel ? 'text-xs text-text-dim' : 'sr-only'}>
               · {t(`market.hauling.demand.${row.demand.demand}`)}

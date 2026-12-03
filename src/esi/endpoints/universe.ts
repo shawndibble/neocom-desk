@@ -125,6 +125,7 @@ export interface UniverseStargate {
   name: string;
   system_id: number;
   destination: { stargate_id: number; system_id: number };
+  position: { x: number; y: number; z: number };
 }
 
 export function getUniverseStargate(

@@ -125,6 +125,24 @@ describe('appraisalCsvColumns', () => {
     expect(on('sell', 'market.appraisal.columnRefineWithLeftover')).toBe(1106);
   });
 
+  it('exports Sold/day from the hub demand, blank when it is not loaded', () => {
+    const demand = {
+      asOf: '2026-12-01',
+      lastSyncedAt: 1,
+      days: 30,
+      types: new Map([
+        [34, { volume: 60, daysWithTrades: 2, orderSum: 2, recentSalePrice: 5, latestDay: null }],
+      ]),
+    };
+    const soldAt = (live: Parameters<typeof appraisalCsvColumns>[1]) =>
+      appraisalCsvColumns(t, live)
+        .find((c) => c.header === 'market.appraisal.columnSoldPerDay')
+        ?.value(row());
+    expect(soldAt({ live: { refineBasis: 'buy', demand } })).toBe(2);
+    expect(soldAt({ live: { refineBasis: 'buy', demand: null } })).toBeNull();
+    expect(soldAt({ live: { refineBasis: 'buy' } })).toBeNull();
+  });
+
   it('names a cached or failed price, and leaves a live one blank', () => {
     expect(at('market.appraisal.columnPriceState', row({ priceState: 'cached' }))).toBe(
       'market.appraisal.live.markCached'

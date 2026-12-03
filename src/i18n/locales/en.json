@@ -13750,7 +13750,7 @@
       "resultsStatusOffers_other": "{{count}} offers"
     },
     "nearestStation": {
-      "found": "Nearest station: {{station}} · ",
+      "found": "Nearest station: <station>{{station}}</station> · ",
       "jumps_one": "{{count}} jump",
       "jumps_other": "{{count}} jumps",
       "loading": "Nearest station: …",
@@ -14300,6 +14300,8 @@
     "jumpsColumn": "Jumps",
     "jumpsUnavailableHint": "No stargate route connects this system to your current one.",
     "expiry": "Expires",
+    "repricedColumn": "Re-priced",
+    "repricedTooltip": "Time since this order's price was last set. EVE resets it every time the owner changes the price, so a recent time means someone is actively re-pricing.",
     "range": "Range",
     "minVolume": "Min. Volume",
     "feesColumn": "Tax & fees",
@@ -14799,6 +14801,8 @@
       "columnLpTotal": "LP store",
       "columnVolume": "Volume (m³)",
       "columnIskPerM3": "ISK/m³",
+      "columnSoldPerDay": "Sold/day",
+      "columnSoldPerDayHelp": "{{region}}, 30-day average. Region-wide, not this station alone.",
       "columnSalesTax": "Sales tax",
       "columnBrokerFee": "Broker fee",
       "columnSellAfterFees": "Sell after fees",
@@ -15146,6 +15150,7 @@
       "versus": "vs {{name}}",
       "versusPct": "{{name}} (%)",
       "pricedAtColumn": "Priced at",
+      "soldPerDay": "Sold/day ({{region}})",
       "versusHint": "Best sell price of each variation minus {{name}}'s, at the same place.",
       "pricedAt": "Priced at {{scope}}",
       "thisItem": "This item",
@@ -17760,7 +17765,7 @@
     "courierEmptyHint": "The public contract list updates by itself. Check back soon.",
     "destinationSpaceLabel": "Destination space",
     "hideUncompletableLabel": "Hide risky routes",
-    "hideUncompletableTooltip": "Hides hauls that could leave your cargo stuck after you've paid the collateral: a delivery to a player-owned structure (you may not be allowed to dock), or a pickup or drop-off that no stargate route reaches.\nNullsec hauls stay listed: that is ordinary paid work, not a dead end.",
+    "hideUncompletableTooltip": "Hides hauls that could leave your cargo stuck after you've paid the collateral: a pickup from a player-owned structure (you may not be allowed to dock), or a pickup or drop-off that no stargate route reaches.\nNullsec hauls stay listed: that is ordinary paid work, not a dead end.",
     "riskHeading": "Before you accept",
     "riskNoteHeading": "Worth knowing",
     "goingRateMultiple": "{{multiple}}x going rate",
@@ -17798,7 +17803,7 @@
     "freighterVolumeNote": "Over {{volume}} m³, which only a freighter carries — slow, uncloakable, and the easiest ship in the game to gank.",
     "risk": {
       "structureShort": "Structure",
-      "structureDetail": "The owner controls who can dock, and we can't check. If you can't dock, you can't deliver, and the issuer keeps your collateral.",
+      "structureDetail": "The owner controls who can dock, and we can't check. If you can't dock, you can't collect the cargo, and the issuer keeps your collateral.",
       "noGateRouteShort": "No gate route",
       "noGateRouteDetail": "No stargate reaches this end, so it cannot be flown gate to gate. Wormhole space never has gates.",
       "overRateShort": "Over rate",
@@ -17911,8 +17916,18 @@
     "type": "Type",
     "system": "System",
     "region": "Region",
+    "security": "Security",
+    "owner": "Owner",
+    "services": "Services",
+    "agents": "Agents",
+    "agent": "{{name}} · Level {{level}} {{division}}",
+    "planets": "Planets",
+    "planetCount": "{{type}} {{count}}",
+    "stations": "Stations",
+    "contentsFailed": "Couldn't load the planets and stations",
     "kind": {
       "region": "Region",
+      "solar_system": "Solar system",
       "station": "Station",
       "structure": "Structure"
     },
@@ -18022,6 +18037,176 @@
     },
     "title": "Travel",
     "routeTab": "Route Safety",
+    "mapTab": "Map",
+    "starMap": {
+      "applicationLabel": "Star Map. Arrow keys move, plus and minus zoom.",
+      "applicationLabel3d": "Star Map, 3D. Arrow keys turn, Shift+arrow keys move, plus and minus zoom.",
+      "colorBy": "Color by",
+      "search": {
+        "label": "Find a system or region",
+        "region": "Region",
+        "noMatch": "No system or region matches."
+      },
+      "nearest": {
+        "button": "Find nearest",
+        "kindLabel": "What to find",
+        "serviceLabel": "Service",
+        "kind": {
+          "hub": "Trade Hub",
+          "highsec": "High-sec system",
+          "station": "NPC station with a service",
+          "incursion": "Incursion",
+          "hole": "Thera / Turnur hole",
+          "agent": "Mission agent"
+        },
+        "divisionLabel": "Division",
+        "division": {
+          "security": "Security",
+          "distribution": "Distribution",
+          "mining": "Mining"
+        },
+        "levelLabel": "Level",
+        "level": "Level {{level}}",
+        "agentDetail": "{{agent}} · {{corporation}} — {{station}}",
+        "service": {
+          "clone": "Clone bay",
+          "repair": "Repair",
+          "fitting": "Fitting",
+          "reprocessing": "Reprocessing",
+          "insurance": "Insurance"
+        },
+        "fromCurrent": "From {{system}}, your Current System, counted with your Travel Settings.",
+        "fromSelected": "From {{system}}, the selected system, counted with your Travel Settings.",
+        "npcOnly": "NPC stations only.",
+        "noOrigin": "No Current System yet. Select a system on the map to search from it.",
+        "loading": "Finding the nearest",
+        "failed": "This search could not load.",
+        "none": "None reachable under your Travel Settings.",
+        "resultsLabel": "Nearest",
+        "here": "Here",
+        "jumps_one": "{{count}} jump",
+        "jumps_other": "{{count}} jumps"
+      },
+      "jumpDrive": {
+        "fromHere": "Jump Drive Range from here",
+        "from": "Jump Drive Range from {{system}}",
+        "fromShort": "From {{system}}",
+        "shipClass": "Ship class",
+        "class": {
+          "jumpFreighter": "Jump freighter",
+          "capital": "Carrier, dread, FAX",
+          "blackOps": "Black ops",
+          "superCapital": "Supercarrier, titan"
+        },
+        "yourShip": "Your {{ship}}",
+        "range": "JDC {{level}} · {{ly}} LY",
+        "rangeAssumed": "JDC V assumed · {{ly}} LY",
+        "rangeShort": "{{ly}} LY",
+        "systems_one": "{{count}} system",
+        "systems_other": "{{count}} systems",
+        "loading": "Working out the range",
+        "failed": "The range could not load.",
+        "clear": "Clear range",
+        "inRange": "In Jump Drive Range"
+      },
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fit": "Fit",
+      "newEden": "New Eden",
+      "fitHint": "Fit the trip, or centre on your Current System",
+      "view": {
+        "label": "Map view",
+        "twoD": "2D",
+        "threeD": "3D",
+        "hintMouse": "Drag to turn · Shift+drag to move · Wheel to zoom",
+        "hintTouch": "Drag to turn · Two fingers to move · Pinch to zoom",
+        "loading": "Loading 3D positions…",
+        "failed": "Couldn't load 3D positions.",
+        "regionFlat": "A region view is always flat"
+      },
+      "fitRegionHint": "Fit the whole region",
+      "loading": "Loading the Star Map",
+      "loadFailed": "The Star Map could not load.",
+      "layerLoading": "Loading. Systems show grey until it arrives.",
+      "layerFailed": "This layer could not load.",
+      "fromGameData": "From the game data",
+      "securityZeroAndBelow": "0.0 and below",
+      "legend": "Legend",
+      "ageNote": "{{window}} · updated {{age}}",
+      "lastHour": "Last hour",
+      "currentWindow": "Current",
+      "fwWindow": "Current standings",
+      "podKill": "Any pod kill",
+      "otherAlliance": "Other alliance",
+      "unknownAlliance": "Unknown alliance",
+      "noSov": "No sov",
+      "unnamedAlliance": "Alliance",
+      "noIncursion": "No Incursion",
+      "notInWarzone": "Not in a warzone",
+      "fwFigure": "{{faction}} · {{contested}}% contested",
+      "fwFigureVulnerable": "{{faction}} · {{contested}}% contested · Vulnerable",
+      "vulnerable": "Vulnerable",
+      "incursionRole": {
+        "staging": "Staging",
+        "infested": "Infested"
+      },
+      "faction": {
+        "caldari": "Caldari",
+        "gallente": "Gallente",
+        "amarr": "Amarr",
+        "minmatar": "Minmatar"
+      },
+      "layer": {
+        "plain": "No colour",
+        "security": "Security",
+        "shipKills": "Ship and pod kills",
+        "npcKills": "NPC kills",
+        "jumps": "Jumps",
+        "sov": "Sov holder",
+        "factionWarfare": "Faction warfare",
+        "incursions": "Incursions"
+      },
+      "trip": {
+        "jumps_one": "{{jumps}} jump",
+        "jumps_other": "{{jumps}} jumps",
+        "editOnRoute": "Edit on Route",
+        "start": "S"
+      },
+      "panel": {
+        "addStop": "Add stop",
+        "addStopName": "Add {{system}} as a stop",
+        "removeStop": "Remove stop",
+        "removeStopName": "Remove {{system}} from your stops",
+        "setStart": "Set start",
+        "setStartName": "Start your trip in {{system}}",
+        "waypoint": "Waypoint",
+        "waypointName": "Set destination in game: {{system}}",
+        "avoid": "Avoid",
+        "avoided": "Avoided",
+        "avoidName": "Avoid {{system}}",
+        "jumpsFromYou": "Jumps from you",
+        "here": "Here",
+        "noRoute": "No route",
+        "none": "None",
+        "shipKills": "Ship kills 1h",
+        "jumps": "Jumps 1h",
+        "inThisSystem": "In this system",
+        "tradeHub": "Trade Hub",
+        "incursion": "Incursion",
+        "hole": "{{hub}} hole",
+        "noStations": "No NPC stations.",
+        "zkillboard": "zKillboard",
+        "dotlan": "DOTLAN"
+      },
+      "gateKills": {
+        "title": "Gate kills",
+        "kills_one": "{{count}} kill within {{km}} km of the {{gate}} gate, last {{minutes}} min.",
+        "kills_other": "{{count}} kills within {{km}} km of the {{gate}} gate, last {{minutes}} min.",
+        "tripLeaves": "Your trip leaves by that gate.",
+        "unknown": "Gate kills are unknown: a lookup failed.",
+        "source": "From zKillboard. A gate with no kills can still have someone waiting on it."
+      }
+    },
     "pilot": {
       "pickTitle": "Look up a pilot by name",
       "pickHint": "See a pilot's corporation, alliance, age, kills and losses from zKillboard. Paste a Local list or D-Scan to check a whole system.",
@@ -21809,7 +21994,8 @@
       "explain": "Explain and edit",
       "carets": "Carets and openers",
       "menusRows": "Menus and rows",
-      "states": "States"
+      "states": "States",
+      "starMap": "Star Map"
     },
     "rules": {
       "accentText": "Accent text: clickable (entity links)",
@@ -21864,7 +22050,14 @@
       "fieldCaret": "CaretDown in field chrome (a box sized like a field): opens a list to pick from",
       "pending": "Hourglass: pending, awaiting an answer",
       "videoList": "A video row (name, length, one-line summary; the playing one has an accent bar) plays that video beside the list, or in a dialog on Help.",
-      "pageVideo": "A dim play icon after a page title opens that page's walkthrough at its chapter."
+      "pageVideo": "A dim play icon after a page title opens that page's walkthrough at its chapter.",
+      "starMapAvoided": "Red ring with a slash on a Star Map system",
+      "starMapHoleExit": "Dashed ring on a Star Map system, the hub named in its label",
+      "starMapAnsiblex": "Dashed line between two Star Map systems",
+      "starMapGateKills": "Warning triangle beside a Star Map system",
+      "starMapZoomStack": "Stacked + / − / Fit buttons, bottom right of the Star Map",
+      "starMapSelection": "Bold links, named neighbours, everything else dimmed (Star Map selection)",
+      "starMapClick": "Click on the Star Map canvas"
     },
     "notes": {
       "textAction": "Actions only. Navigation is a link or a row.",
@@ -21968,7 +22161,10 @@
       "toggleOff": "Toggle off",
       "region": "Region",
       "pending": "RSVP pending",
-      "payeeName": "Rook Belter"
+      "payeeName": "Rook Belter",
+      "starMapSystem": "Tama",
+      "starMapNeighbour": "Nourvukaiken",
+      "starMapHoleExit": "Jita · Thera"
     }
   },
   "srp": {

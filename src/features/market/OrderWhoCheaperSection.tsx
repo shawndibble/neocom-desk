@@ -17,6 +17,7 @@ import {
   COLUMN_HEADER,
   type ScopeState,
 } from './orderScopeState';
+import { StationNameLink } from './StationNameLink';
 import { ScopeRow } from './OrderScopeRow';
 
 export function OrderWhoCheaperSection({
@@ -153,7 +154,7 @@ export function OrderWhoCheaperSection({
               {t('market.orders.scopeMyOrder')}
             </span>
             <span role="cell" className={cx(CELL, 'bg-panel')}>
-              {row.stationName ?? t('market.unknownStructure')}
+              <StationNameLink locationId={row.locationId} name={row.stationName} />
             </span>
             <span role="cell" className={cx(CELL, 'bg-panel pr-3 text-right tabular-nums')}>
               {formatMarketIsk(row.price)}
