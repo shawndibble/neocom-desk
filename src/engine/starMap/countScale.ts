@@ -82,7 +82,7 @@ export function countBuckets(edges: readonly number[], colors: readonly string[]
   }));
 }
 
-export function percentBuckets(
+export function rangeBuckets(
   edges: readonly number[],
   colors: readonly string[],
   format: (value: number) => string

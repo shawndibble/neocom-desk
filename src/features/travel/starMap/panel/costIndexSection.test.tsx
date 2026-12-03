@@ -43,13 +43,12 @@ describe('Cost index panel section', () => {
     );
     expect(container).toBeEmptyDOMElement();
 
+    nearby.mockClear();
     rerender(
       <CostIndexSection {...props('manufacturingCost', ready(new Map([[system.id, null]])))} />
     );
-    expect(nearby).toHaveBeenLastCalledWith(undefined, 'manufacturing', null);
-
-    rerender(<CostIndexSection {...props('security', ready(new Map()))} />);
-    expect(nearby).toHaveBeenLastCalledWith(undefined, 'manufacturing', null);
+    rerender(<CostIndexSection {...props('security', ready(new Map([[system.id, 0.05]])))} />);
+    expect(nearby).not.toHaveBeenCalled();
     expect(container).toBeEmptyDOMElement();
   });
 });

@@ -1,4 +1,4 @@
-import { COUNT_STEPS, percentBuckets } from '@/engine/starMap/countScale';
+import { COUNT_STEPS, rangeBuckets } from '@/engine/starMap/countScale';
 import { costIndexEligibility } from '@/engine/industry/costIndexEligibility';
 import type { IndustryActivity } from '@/engine/industry/types';
 import { formatCostIndex } from '@/features/industry/format';
@@ -8,7 +8,7 @@ import { loadSolarSystemsById } from '@/sde/solarSystems';
 import { ageNote, bucketDot, bucketLegend, NO_VALUE } from './layerParts';
 import { defineLayer, type Feed, type MapLayer } from './types';
 
-export const COST_INDEX_BUCKETS = percentBuckets(
+export const COST_INDEX_BUCKETS = rangeBuckets(
   [0, 0.02, 0.04, 0.07, 0.1],
   [2, 4, 6, 7, 8].map((step) => COUNT_STEPS[step]),
   formatCostIndex

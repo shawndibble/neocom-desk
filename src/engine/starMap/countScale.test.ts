@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  percentBuckets,
+  rangeBuckets,
   COUNT_ANCHORS,
   COUNT_STEPS,
   JUMP_BUCKETS,
@@ -74,8 +74,8 @@ describe('bucketOf', () => {
   });
 });
 
-describe('percentBuckets', () => {
-  const buckets = percentBuckets([0, 0.02, 0.04, 0.07, 0.1], ['a', 'b', 'c', 'd', 'e'], (v) =>
+describe('rangeBuckets', () => {
+  const buckets = rangeBuckets([0, 0.02, 0.04, 0.07, 0.1], ['a', 'b', 'c', 'd', 'e'], (v) =>
     String(Math.round(v * 100))
   );
 
