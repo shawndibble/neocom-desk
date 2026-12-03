@@ -172,6 +172,22 @@ describe('fitColumns', () => {
     expect(keys(fitColumns(cols, 128))).toEqual(['a', 'b']);
   });
 
+  it('counts a header that is wider than its minWidth, so a long header never spills out', () => {
+    const cols: TableColumn[] = [
+      { key: 'a', label: 'a', minWidth: 100 },
+      { key: 'b', label: 'A column header far wider than its minWidth', minWidth: 10 },
+    ];
+    expect(keys(fitColumns(cols, 200))).toEqual(['a']);
+    expect(keys(fitColumns([cols[0]!, { ...cols[1]!, label: 'b' }], 200))).toEqual(['a', 'b']);
+  });
+
+  it('counts the sort glyph of a sortable header', () => {
+    const name: TableColumn = { key: 'a', label: 'a', minWidth: 100 };
+    const share: TableColumn = { key: 'b', label: 'Share of flow', minWidth: 10 };
+    expect(keys(fitColumns([name, share], 230))).toEqual(['a', 'b']);
+    expect(keys(fitColumns([name, { ...share, sortable: true }], 230))).toEqual(['a']);
+  });
+
   it('stops at the first column that does not fit, never skipping to a smaller one', () => {
     const cols = [wide('a', 100), wide('b', 300, 1), wide('c', 50, 2)];
     expect(keys(fitColumns(cols, 200))).toEqual(['a']);

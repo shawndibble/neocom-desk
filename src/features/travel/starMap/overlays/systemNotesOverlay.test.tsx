@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StarMapModel } from '@/engine/starMap/model';
 import { useSystemNotes } from '@/features/travel/systemNotes';
 import { StarMapContext, type MapTrip, type StarMapApi } from '../starMapContext';
@@ -38,13 +38,23 @@ function mount() {
 describe('SystemNotesOverlay', () => {
   beforeEach(() => {
     useSystemNotes.setState({ value: {}, hydrated: true });
+    vi.stubGlobal(
+      'Path2D',
+      class {
+        addPath() {}
+      }
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('draws nothing for a pilot with no notes', () => {
     expect(mount().filter(Boolean)).toEqual([]);
   });
 
-  it('marks only noted systems with an outline and adds the clipped first line on focus, nothing else', () => {
+  it('marks only noted systems with the note glyph and adds the clipped first line on focus, nothing else', () => {
     useSystemNotes.setState({
       value: { [TAMA]: { text: `\n gate camp at the ${'😀'.repeat(60)}\nsecond`, updatedAt: 1 } },
       hydrated: true,
@@ -57,11 +67,14 @@ describe('SystemNotesOverlay', () => {
     expect(Array.from(line)).toHaveLength(40);
     expect(line.endsWith('…')).toBe(true);
 
-    const rects: number[][] = [];
+    const fills: string[] = [];
     const ctx = {
-      strokeStyle: '',
-      lineWidth: 0,
-      strokeRect: (...args: number[]) => rects.push(args),
+      fillStyle: '',
+      save: () => {},
+      restore: () => {},
+      translate: () => {},
+      scale: () => {},
+      fill: () => fills.push(ctx.fillStyle as string),
     } as unknown as CanvasRenderingContext2D;
     frame.draw!({
       ctx,
@@ -72,7 +85,6 @@ describe('SystemNotesOverlay', () => {
       toScreen: (id) => (id === TAMA || id === JITA ? { x: 50, y: 50 } : null),
     } as MapView);
 
-    expect(rects).toHaveLength(1);
-    expect(ctx.strokeStyle).toBe(TEXT_DIM);
+    expect(fills).toEqual([TEXT_DIM]);
   });
 });

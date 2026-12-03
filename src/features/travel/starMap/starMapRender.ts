@@ -2,11 +2,13 @@ import { blitPlan, CACHE_MARGIN_PX, type BlitPlan } from '@/engine/starMap/blitP
 import { toScreen, type Camera, type Size } from '@/engine/starMap/camera';
 import type { LabelBox } from '@/engine/starMap/hitTest';
 import type { StarMapModel } from '@/engine/starMap/model';
-import { MAP_BG, markScale, TEXT } from './canvasKit';
+import { MAP_BG, markScale, TEXT, TEXT_DIM } from './canvasKit';
 import type { PreparedLayer } from './mapBake';
 import { drawLabels } from './mapLabels';
 import { drawStatic } from './mapStatic';
 import type { MapView, OverlayFrame } from './overlays/types';
+
+const RING_RADIUS = 11;
 
 const CULL_PX = 40;
 const SELECTION_DIM = 0.45;
@@ -160,6 +162,13 @@ function drawDynamic(
 ): LabelBox[] {
   const { model } = st;
   const { sx, sy } = proj;
+  const ring = (i: number, color: string, width: number) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.arc(sx[i], sy[i], RING_RADIUS * markScale(st), 0, Math.PI * 2);
+    ctx.stroke();
+  };
   ctx.globalAlpha = 1;
   if (st.selectedId !== null && model.indexOf.has(st.selectedId)) {
     const i = model.indexOf.get(st.selectedId)!;
@@ -172,11 +181,10 @@ function drawDynamic(
       ctx.lineTo(sx[j], sy[j]);
     }
     ctx.stroke();
-    ctx.strokeStyle = TEXT;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(sx[i], sy[i], 11 * markScale(st), 0, Math.PI * 2);
-    ctx.stroke();
+    ring(i, TEXT, 2);
+  }
+  if (st.hoverId !== null && st.hoverId !== st.selectedId && model.indexOf.has(st.hoverId)) {
+    ring(model.indexOf.get(st.hoverId)!, TEXT_DIM, 1.5);
   }
 
   const view = mapView(ctx, st);
