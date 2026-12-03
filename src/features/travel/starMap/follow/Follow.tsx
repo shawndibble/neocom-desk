@@ -16,13 +16,17 @@ import {
   GATE_KILL_WINDOW_MS,
   type GateKills,
 } from '@/engine/starMap/gateKills';
+import type { StarMapModel } from '@/engine/starMap/model';
 import type { CharacterRecord } from '@/db';
+import { disabledClassName } from '@/components/ui/controlStyles';
 import { formatAge, MINUTE_MS } from '@/lib/age';
 import type { Translate } from '@/lib/translate';
+import { cx } from '@/lib/cx';
 import { useWindowedLoad } from '@/lib/useAsyncLoad';
 import { ROUTE_COLOR } from '../overlays/routeDrawing';
 import type { OverlayFrame } from '../overlays/types';
 import { useGateKills } from '../gateKills/useGateKills';
+import { useJumpDriveRange } from '../jumpDrive/jumpDriveStore';
 import { liveSystemId, type LocationHolds } from '../liveLocation';
 import { useMapOverlay, useStarMap } from '../starMapContext';
 
@@ -41,17 +45,35 @@ export function FollowSelect({ characters, signedIn, value, onChange }: FollowSe
   const { t } = useTranslation();
   const label = t('travel.starMap.follow.label');
   const none = characters.length === 0;
-  const field = (
+  const trigger = (
+    <SelectTrigger
+      aria-label={label}
+      aria-disabled={none || undefined}
+      className={cx('w-36 sm:w-44', disabledClassName)}
+    >
+      <SelectValue />
+    </SelectTrigger>
+  );
+  return (
     <label className="flex min-w-0 items-center gap-2 text-sm text-text-dim">
       <span className="shrink-0">{label}</span>
       <Select
         value={value === null ? OFF : String(value)}
         onValueChange={(v) => onChange(v === OFF ? null : Number(v))}
-        disabled={none}
+        {...(none ? { open: false } : {})}
       >
-        <SelectTrigger aria-label={label} className="w-36 sm:w-44">
-          <SelectValue />
-        </SelectTrigger>
+        {none ? (
+          <Tooltip
+            openOnTap
+            content={t(
+              signedIn ? 'travel.starMap.follow.noScope' : 'travel.starMap.follow.signedOut'
+            )}
+          >
+            {trigger}
+          </Tooltip>
+        ) : (
+          trigger
+        )}
         <SelectContent>
           <SelectItem value={OFF}>{t('travel.starMap.follow.off')}</SelectItem>
           {characters.map((c) => (
@@ -62,17 +84,6 @@ export function FollowSelect({ characters, signedIn, value, onChange }: FollowSe
         </SelectContent>
       </Select>
     </label>
-  );
-  if (!none) return field;
-  return (
-    <Tooltip
-      openOnTap
-      content={t(signedIn ? 'travel.starMap.follow.noScope' : 'travel.starMap.follow.signedOut')}
-    >
-      <span tabIndex={0} className="rounded-xs">
-        {field}
-      </span>
-    </Tooltip>
   );
 }
 
@@ -103,32 +114,38 @@ function killLine(
 }
 
 export interface FollowStripProps {
-  characterId: number;
-  name: string;
+  character: CharacterRecord;
+  model: StarMapModel;
   paused: boolean;
   onResume: () => void;
 }
 
-export function FollowStrip({ characterId, name, paused, onResume }: FollowStripProps) {
+export function FollowStrip({ character, model, paused, onResume }: FollowStripProps) {
   const { t } = useTranslation();
-  const { model, trip, flyTo } = useStarMap();
+  const { characterId, name } = character;
+  const { trip, selectedId, flyTo } = useStarMap();
+  const rangeOn = useJumpDriveRange((s) => s.originId !== null);
   const holds = useRef<LocationHolds>(new Map());
   const loader = useCallback(() => liveSystemId(characterId, holds.current), [characterId]);
   const systemId = useWindowedLoad(`follow:${characterId}`, loader, FOLLOW_POLL_MS).data ?? null;
 
+  const inspecting = selectedId !== null;
   const follow = useEffectEvent((id: number) => flyTo(id));
   useEffect(() => {
-    if (!paused && systemId !== null) follow(systemId);
-  }, [systemId, paused]);
+    if (!paused && !inspecting && systemId !== null) follow(systemId);
+  }, [systemId, paused, inspecting]);
 
   const rows = trip?.rows ?? null;
   const stopIndexes = trip?.stopIndexes ?? null;
-  const [after, setAfter] = useState(0);
+  const [last, setLast] = useState({ rows, index: 0 });
+  const after = last.rows === rows ? last.index : 0;
   const progress =
     rows && stopIndexes && systemId !== null
       ? followProgress(rows, stopIndexes, systemId, after)
       : null;
-  if (progress && progress.index !== after) setAfter(progress.index);
+  if (progress && (last.rows !== rows || progress.index !== last.index)) {
+    setLast({ rows, index: progress.index });
+  }
   const nextIds = progress?.next ?? [];
   const bySystem = useGateKills(nextIds, model);
 
@@ -154,6 +171,7 @@ export function FollowStrip({ characterId, name, paused, onResume }: FollowStrip
   );
   useMapOverlay(frame);
 
+  if (rangeOn) return null;
   const systemName = (id: number) => model.byId.get(id)?.name ?? String(id);
   const headline =
     systemId === null

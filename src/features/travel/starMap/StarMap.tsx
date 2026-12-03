@@ -460,6 +460,7 @@ export function StarMap({
       overlays,
       select: onSelect,
       flyTo: (id) => {
+        if (switching.current) return;
         if (fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 })) userMoved.current = true;
       },
       register,

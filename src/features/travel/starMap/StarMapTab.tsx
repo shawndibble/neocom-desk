@@ -203,8 +203,8 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
             {followed && (
               <FollowStrip
                 key={followed.characterId}
-                characterId={followed.characterId}
-                name={followed.name}
+                character={followed}
+                model={map}
                 paused={followPaused}
                 onResume={() => setFollowPaused(false)}
               />

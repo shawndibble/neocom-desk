@@ -53,7 +53,9 @@ Character with `useWindowedLoad` every 5 s (the shared ticker stops while the pa
 `liveSystemId` (`liveLocation.ts`, shared with the Characters overlay) holds a position for
 5 min when the read fell back to the cache. Each new system calls `flyTo`, which marks the
 camera as aimed so a trip Fit or resize doesn't pull it back. `StarMap`'s `onUserMove` fires on
-a pan, zoom, turn or Fit and pauses following until Resume. Progress is `followProgress(rows,
+a pan, zoom, turn or Fit and pauses following until Resume; a selected system also holds the
+camera. The strip hides the trip chip (`tripOverlay` checks for the `follow` frame) and hides
+itself under a Jump Drive Range. Progress is `followProgress(rows,
 stopIndexes, systemId, after)`; the next three systems' gate kills reuse `useGateKills`, whose
 loaders are already cached for the trip.
 

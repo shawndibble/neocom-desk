@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import type { StarMapModel } from '@/engine/starMap/model';
+import type { CharacterRecord } from '@/db';
 import { MINUTE_MS } from '@/lib/age';
 import { StarMapContext, type MapTrip, type StarMapApi } from '../starMapContext';
 
@@ -67,12 +68,12 @@ beforeEach(() => {
 
 afterEach(() => vi.useRealTimers());
 
-function mount(mapTrip: MapTrip | null, paused = false) {
+function mount(mapTrip: MapTrip | null, paused = false, selectedId: number | null = null) {
   const flyTo = vi.fn();
   const onResume = vi.fn();
   const api = {
     model,
-    selectedId: null,
+    selectedId,
     trip: mapTrip,
     overlays: [],
     select: () => {},
@@ -81,7 +82,12 @@ function mount(mapTrip: MapTrip | null, paused = false) {
   } satisfies StarMapApi;
   const ui = (isPaused: boolean) => (
     <StarMapContext.Provider value={api}>
-      <FollowStrip characterId={1} name="Pilot A" paused={isPaused} onResume={onResume} />
+      <FollowStrip
+        character={{ characterId: 1, name: 'Pilot A' } as CharacterRecord}
+        model={model}
+        paused={isPaused}
+        onResume={onResume}
+      />
     </StarMapContext.Provider>
   );
   const { rerender } = render(ui(paused));
@@ -122,6 +128,13 @@ describe('FollowStrip', () => {
     expect(screen.queryByRole('button', { name: 'Resume following' })).toBeNull();
   });
 
+  it('leaves the camera on a selected system', async () => {
+    readLocation.mockResolvedValue(at(JITA));
+    const map = mount(trip, false, PERIMETER);
+    await screen.findByText(/stop 1 of 2/);
+    expect(map.flyTo).not.toHaveBeenCalled();
+  });
+
   it('shows the stop, the jumps left and the next three systems with their gate kills', async () => {
     readLocation.mockResolvedValue(at(PERIMETER));
     mount(trip);
@@ -159,6 +172,9 @@ describe('FollowStrip', () => {
 describe('FollowSelect', () => {
   it('is disabled when no Character allows location reads', () => {
     render(<FollowSelect characters={[]} signedIn value={null} onChange={() => {}} />);
-    expect(screen.getByRole('combobox', { name: 'Follow' })).toBeDisabled();
+    const trigger = screen.getByRole('combobox', { name: 'Follow' });
+    expect(trigger).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(trigger);
+    expect(screen.queryByRole('listbox')).toBeNull();
   });
 });

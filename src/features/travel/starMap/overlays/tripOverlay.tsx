@@ -65,7 +65,7 @@ function planTrip(
 export default function TripOverlay() {
   const { t } = useTranslation();
   const location = useLocation();
-  const { model, trip } = useStarMap();
+  const { model, trip, overlays } = useStarMap();
   const rangeOn = useJumpDriveRange((s) => s.originId !== null);
   const legs = trip?.legs ?? null;
   const jumps = trip?.jumps ?? null;
@@ -110,7 +110,8 @@ export default function TripOverlay() {
   }, [plan]);
   useMapOverlay(frame);
 
-  if (rangeOn || model.regionView || !plan || plan.discs.length < 2) return null;
+  const following = overlays.some((o) => o.id === 'follow');
+  if (rangeOn || following || model.regionView || !plan || plan.discs.length < 2) return null;
   const names = plan.discs.map((d) => model.byId.get(d.systemId)!.name);
   const full = names.join(' → ');
   const short = names.length > 2 ? `${names[0]} → … → ${names.at(-1)}` : full;
