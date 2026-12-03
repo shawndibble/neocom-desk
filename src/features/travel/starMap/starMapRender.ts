@@ -111,7 +111,7 @@ export function renderFrame(
     st.depth,
   ];
   const bright = brightSet(st);
-  if (slot.current && st.depth && slot.current.lastDepth !== st.depth) {
+  if (interacting && slot.current && st.depth && slot.current.lastDepth !== st.depth) {
     slot.current.lastDepth = st.depth;
     const proj = project(st);
     drawStatic(ctx, st, proj, mapView(ctx, st), bright, true);

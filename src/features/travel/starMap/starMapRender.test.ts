@@ -64,4 +64,15 @@ describe('renderFrame', () => {
     expect(lastDraw()[0]).toBe(cacheCtx);
     expect(lastDraw()[5]).toBeUndefined();
   });
+
+  it('rebuilds the cache when the 3D pose jumps with nothing moving', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+      () => cacheCtx as unknown as RenderingContext
+    );
+    const slot: { current: StaticCache | null } = { current: null };
+    renderFrame(screen, frame(depth()), slot, false);
+    expect(renderFrame(screen, frame(depth()), slot, false).plan).toBe('rebuild');
+    expect(lastDraw()[0]).toBe(cacheCtx);
+    expect(lastDraw()[5]).toBeUndefined();
+  });
 });
