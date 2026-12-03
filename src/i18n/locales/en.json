@@ -12149,6 +12149,8 @@
       "storage": "Launchpad full in {{in}}, before your haul",
       "idle_one": "{{count}} idle factory",
       "idle_other": "{{count}} idle factories",
+      "idleExpected_one": "Idle factory expected ({{count}})",
+      "idleExpected_other": "Idle factories expected ({{count}})",
       "roomExtractors_one": "Room for {{count}} more extractor",
       "roomExtractors_other": "Room for {{count}} more extractors",
       "roomExtractorsGain_one": "Room for {{count}} more extractor · +<isk/>{{perDay}}",
@@ -12164,6 +12166,7 @@
       "asOfOpened": "The game only updates a colony's stored amounts when you open that colony in the game client.",
       "storageTag": "Storage fills before your next haul, so extraction stalls for the rest of the window.",
       "idleTag": "Factories with nothing to build from still use power and CPU, and make nothing.",
+      "idleExpectedTag": "You marked these idle factories as expected, so this colony reads Healthy. A change in the idle count clears the mark.",
       "staleTag": "These colonies were last loaded a day or more ago. Switch to this character and refresh to update."
     },
     "menu": {
@@ -12209,6 +12212,8 @@
       "broughtInCaption_other": "to keep all {{count}} factories running",
       "idle_one": "{{count}} idle factory: no input.",
       "idle_other": "{{count}} idle factories: no input.",
+      "markExpected": "Mark as expected",
+      "unmarkExpected": "Unmark",
       "commandCenter": "Command Center",
       "free": "Free: {{cpu}} tf CPU, {{power}} MW power. Links between buildings use a little more.",
       "loadUnknown": "Load can't be read for this colony yet.",

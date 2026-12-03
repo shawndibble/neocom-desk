@@ -69,6 +69,29 @@ export function faultTagKey(tag: FaultTag): string {
   return tag.kind === 'room-factories' ? `${tag.kind}:${tag.productTypeId}` : tag.kind;
 }
 
+export type IdleMark = 'markable' | 'expected' | 'stale' | null;
+
+export interface IdleMarkFacts {
+  status: CheckStatus;
+  decayed: boolean;
+  tags: readonly FaultTag[];
+  idleFactories: number;
+  idleKnown: boolean;
+  expectedIdle: number | null;
+}
+
+export function idleMark(facts: IdleMarkFacts): IdleMark {
+  const { expectedIdle, idleFactories } = facts;
+  if (expectedIdle !== null && facts.idleKnown && expectedIdle !== idleFactories) return 'stale';
+  const idleOnly =
+    facts.status === 'needs-look' &&
+    !facts.decayed &&
+    idleFactories > 0 &&
+    facts.tags.every((tag) => tag.kind === 'idle-factories');
+  if (!idleOnly) return null;
+  return expectedIdle === idleFactories ? 'expected' : 'markable';
+}
+
 export type PrimaryAction =
   | { kind: 'restart'; stopped: boolean; gainPerDay: number | null; minutes: number | null }
   | { kind: 'restart-by'; byMs: number; keepsPerDay: number | null }
@@ -191,6 +214,7 @@ export interface ColonyCheckRow {
   storage: StorageFacts;
   load: LoadFacts;
   idleFactories: number;
+  idleMark: IdleMark;
   tags: FaultTag[];
   action: PrimaryAction;
   quickWins: readonly QuickWin[];
@@ -214,6 +238,7 @@ export interface RowInput {
   haulHours: number;
   advice: RowAdvice | null;
   dataAgeHours?: number | null;
+  expectedIdle?: number | null;
 }
 
 function extractorFacts(
@@ -280,7 +305,7 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
       )
     : null;
 
-  const rowStatus = checkStatus({
+  const rawStatus = checkStatus({
     verified,
     status,
     nowMs,
@@ -293,7 +318,7 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
   const todayPerDay = input.advice?.todayPerDay ?? null;
 
   const tags: FaultTag[] = [];
-  if (slowed !== null && Number.isFinite(slowed) && rowStatus !== 'stopped') {
+  if (slowed !== null && Number.isFinite(slowed) && rawStatus !== 'stopped') {
     tags.push({ kind: 'slowed', fraction: slowed });
   }
   if (hoursToFull !== null && fillsBeforeHaul(hoursToFull, haulHours)) {
@@ -317,6 +342,15 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
   if (dataAgeHours !== null && dataAgeHours >= STALE_AFTER_HOURS) {
     tags.push({ kind: 'stale', hours: dataAgeHours });
   }
+  const mark = idleMark({
+    status: rawStatus,
+    decayed: status.decayed === true,
+    tags,
+    idleFactories,
+    idleKnown: idle !== null,
+    expectedIdle: input.expectedIdle ?? null,
+  });
+  const rowStatus = mark === 'expected' ? 'healthy' : rawStatus;
 
   return {
     key: `${input.characterId}:${planet.planet_id}`,
@@ -350,10 +384,14 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
         built !== null && built.pinLoad.linkCount > 0 && built.pinLoad.linkLoad === null,
     },
     idleFactories,
+    idleMark: mark,
     tags,
     action: primaryAction({
       status: rowStatus,
-      quickWins,
+      quickWins:
+        mark === 'expected'
+          ? quickWins.filter((win) => win.detail.kind !== 'idle-factories')
+          : quickWins,
       soonestExpiryMs: extractor.expiryMs,
       todayPerDay,
     }),

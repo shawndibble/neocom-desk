@@ -182,6 +182,7 @@ function actionText(
 function tagText(
   tag: FaultTag,
   planetName: string,
+  idleExpected: boolean,
   t: TFunction
 ): { text: ReactNode; tone: string; hint?: string } {
   switch (tag.kind) {
@@ -201,6 +202,13 @@ function tagText(
         hint: t('piColonies.help.storageTag'),
       };
     case 'idle-factories':
+      if (idleExpected) {
+        return {
+          text: t('piColonies.tag.idleExpected', { count: tag.count }),
+          tone: 'border-line text-text-dim',
+          hint: t('piColonies.help.idleExpectedTag'),
+        };
+      }
       return {
         text: t('piColonies.tag.idle', { count: tag.count }),
         tone: 'border-danger/60 text-danger',
@@ -233,13 +241,21 @@ function tagText(
   }
 }
 
-function FaultTags({ tags, planetName }: { tags: readonly FaultTag[]; planetName: string }) {
+function FaultTags({
+  tags,
+  planetName,
+  idleExpected,
+}: {
+  tags: readonly FaultTag[];
+  planetName: string;
+  idleExpected: boolean;
+}) {
   const { t } = useTranslation();
   if (tags.length === 0) return null;
   return (
     <ul className="flex flex-wrap gap-1.5">
       {tags.map((tag) => {
-        const { text, tone, hint } = tagText(tag, planetName, t);
+        const { text, tone, hint } = tagText(tag, planetName, idleExpected, t);
         return (
           <li
             key={faultTagKey(tag)}
@@ -574,7 +590,11 @@ export const ColonyRowView = memo(function ColonyRowView(props: ColonyRowViewPro
 
             {row.tags.length > 0 && (
               <div className="lg:pl-24">
-                <FaultTags tags={row.tags} planetName={planetName} />
+                <FaultTags
+                  tags={row.tags}
+                  planetName={planetName}
+                  idleExpected={row.idleMark === 'expected'}
+                />
               </div>
             )}
           </RowTappableContext.Provider>
