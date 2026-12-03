@@ -9,6 +9,7 @@ import { useRouteHoleQuery } from '@/features/route/routeHoleSettings';
 import { useRouteJump } from '@/features/route/routeJumpSettings';
 import { useRouteQuery } from '@/features/route/routeRules';
 import { ROUTE_PARAMS } from '@/features/route/routeSafetyLink';
+import { useJumpStart } from '@/features/route/useJumpStart';
 import { useRouteHoles } from '@/features/route/useRouteHoles';
 import { useUrlParams } from '@/lib/useUrlState';
 import type { StopOrderSettings } from './StopsPanel';
@@ -67,6 +68,7 @@ export function useTripRoute({
   const bridges =
     bridgeQuery.enabled && bridgeQuery.hydrated && gateRecords !== undefined ? gateRecords : null;
   const jumpDrive = useRouteJump();
+  const jumpStart = useJumpStart(jumpDrive.setup !== null);
   const state = useRouteSafety({
     fromId,
     stops,
@@ -85,6 +87,7 @@ export function useTripRoute({
     listed,
     bridges,
     jump: jumpDrive.setup,
+    jumpStart: jumpStart.start,
   });
   return {
     settings,
@@ -95,6 +98,7 @@ export function useTripRoute({
     gateRecords,
     bridges,
     jumpDrive,
+    jumpStart,
     state,
   };
 }

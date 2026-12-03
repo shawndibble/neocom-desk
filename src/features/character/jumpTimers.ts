@@ -27,7 +27,7 @@ function withStart(endsAt: number | null, startDate: string | undefined): JumpTi
     : { state: 'read', endsAt, startsAt };
 }
 
-function loadCharacterFatigue(characterId: number): Promise<StatusResult<CharacterFatigue>> {
+export function loadCharacterFatigue(characterId: number): Promise<StatusResult<CharacterFatigue>> {
   const { fetchLive, conditional } = conditionalFetch((options) =>
     getCharacterFatigue(characterId, options)
   );
