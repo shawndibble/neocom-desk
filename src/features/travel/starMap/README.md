@@ -11,7 +11,7 @@ Scope: `docs/context/decisions/20261201-150551-star-map-is-a-travel-tab-over-the
 | Canvas, camera, gestures, keys, zoom stack                     | `StarMap.tsx`                                                                                       |
 | Drawing (one canvas, per frame): blit cache, selection, labels | `starMapRender.ts` (`blitPlan` in `src/engine/starMap/blitPlan.ts`), `mapStatic.ts`, `mapLabels.ts` |
 | Baked bitmaps (layer dots, clouds, regions)                    | `mapBake.ts`                                                                                        |
-| Canvas colours, font, `halo`, `circlesPath`                    | `canvasKit.ts`                                                                                      |
+| Canvas colours, font, `halo`, `circlesPath`, `fillSquares`     | `canvasKit.ts`                                                                                      |
 | Layout + gate graph (pure)                                     | `src/engine/starMap/model.ts`, loaded by `useStarMapModel.ts`                                       |
 | Camera maths, labels, hit test, count scale (pure, tested)     | `src/engine/starMap/`                                                                               |
 | Baked data                                                     | `public/data/market/starMap.json`, `stationServices.json` (`loadStarMap`, `loadStationServices`)    |
@@ -40,7 +40,9 @@ cache key. Everything else (overlays, labels, hit test, Fit) reads the placed x/
 The switch is `switchPose`: open = slide then tilt, close = untilt then slide, 900 ms.
 
 3D drops what is baked from flat positions: heat clouds, region shading and the Sov
-influence tint. Glows, dots, layers, the selection, overlays and the panel all work.
+influence tint. They fade out as the systems slide (`DepthFrame.slide`), and the layer is
+prepared once from the flat model for both views. Glows, dots, layers, the selection,
+overlays and the panel all work.
 
 ## Seams for Phase 2
 
@@ -132,7 +134,9 @@ Gate kills and link rows are sections.
 Drawing reads the camera from a ref and redraws on `requestAnimationFrame`; React only
 re-renders for size, selection, layer and overlay changes.
 
-- In 3D every turn frame is a full rebuild (the pose is in the cache key).
+- In 3D a frame whose pose moved (turn or switch) draws straight to the screen, skipping the
+  cached bitmap, and draws dots of radius 2.5 px or less as squares (`fillSquares`). The first
+  still frame rebuilds the cache with round dots.
 - Regions, gate links, clouds, `drawUnder` overlays, glows, dots and rings render into an
   offscreen static bitmap with a 200 px margin (`renderFrame` in `starMapRender.ts`, which bitmap to reuse decided by `blitPlan`). A
   pan inside the margin, a hover or a label change only blits it. While a wheel, pinch
