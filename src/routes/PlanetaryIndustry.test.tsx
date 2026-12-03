@@ -306,7 +306,7 @@ async function colonyPanelFor(name: RegExp): Promise<HTMLElement> {
 
 function coloniesPanel(): HTMLElement {
   const heading = screen.getByRole('heading', { name: /^\d+ colon(y|ies)$/i });
-  const panel = heading.closest('section');
+  const panel = heading.closest('section') as HTMLElement;
   if (!(panel instanceof HTMLElement)) throw new Error('no colonies panel found');
   return panel;
 }
@@ -346,7 +346,7 @@ describe('PlanetaryIndustry', () => {
     await renderIndustryRoutes();
     await colonyPanelFor(/Jita IV/);
     const heading = screen.getByRole('heading', { name: "Today's check" });
-    const today = heading.closest('section');
+    const today = heading.closest('section') as HTMLElement;
     if (!(today instanceof HTMLElement)) throw new Error('no Today panel');
     expect(within(today).getByText(/^Restart Jita IV/)).toBeInTheDocument();
     expect(within(today).getByText('Log in next')).toBeInTheDocument();
@@ -512,7 +512,10 @@ describe('PlanetaryIndustry', () => {
     await renderIndustryRoutes();
     const panel = await colonyPanelFor(/Jita IV/);
     const region = within(panel).getByRole('region');
-    expect(within(region).getByRole('link', { name: 'Felsic Magma' })).toHaveAttribute(
+    const extractors = within(region)
+      .getByRole('heading', { name: /Extractors/ })
+      .closest('section') as HTMLElement;
+    expect(within(extractors).getByRole('link', { name: 'Felsic Magma' })).toHaveAttribute(
       'href',
       `/planetary-industry/map?product=${PRODUCT_ID}`
     );
