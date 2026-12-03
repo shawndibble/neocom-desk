@@ -236,7 +236,10 @@ describe('FindBestPlan', () => {
     const panel = document.getElementById(button.getAttribute('aria-controls')!)!;
     expect(panel).toHaveFocus();
     expect(panel.closest('li')).toBe(button.closest('li'));
-    expect(within(panel).getByRole('link', { name: 'Perimeter' })).toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: 'Perimeter' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('info=place-30000144')
+    );
     expect(panel).toHaveTextContent('Command Center');
     expect(panel).toHaveTextContent('Needs a Command Center at upgrade level 2 or higher');
     expect(panel).toHaveTextContent('Extractor with 6 heads:');
