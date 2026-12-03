@@ -1,23 +1,12 @@
-import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
-import { useId, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { db, type ProductionRunRecord } from '@/db';
-import { removeProductionOrderWatch, removeProductionSaleLink, scheduleSync } from '@/sync';
-import {
-  Button,
-  CollapsiblePanel,
-  DataTable,
-  EmptyState,
-  FieldError,
-  IconButton,
-  Modal,
-  Tooltip,
-} from '@/components/ui';
+import { scheduleSync } from '@/sync';
+import { Button, CollapsiblePanel, DataTable, EmptyState, Modal, Tooltip } from '@/components/ui';
 import type { DataTableColumn } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import type { SkillLevels } from '@/engine/industry/types';
 import type { ResolvedStandings } from '@/engine/market/standings';
-import { SourcingInput } from './SourcingInput';
 import {
   rollupProductionRuns,
   summarizeProductionRun,
@@ -32,14 +21,13 @@ import {
   statusColumn,
   totalCostColumn,
 } from './productionRunColumns';
-import { validateProductionRunInput, type ProductionRunInput } from './productionRunInput';
+import type { ProductionRunInput } from './productionRunInput';
 import { SaleLinkingModals } from './SaleLinkingControls';
 import { RunLossModals } from './RunLossModals';
 import { useRunLoss } from './useRunLoss';
 import { useSaleLinking } from './useSaleLinking';
 import { useProductionLedger } from './useProductionLedger';
 import { formatIsk } from '@/lib/isk';
-import { unmaskNumber } from '@/lib/numberMask';
 import { useTimeZone } from '@/lib/timeFormat';
 import { TableActionsMenu } from '@/components/ui/TableExport';
 import { useTableExport } from '@/components/ui/useTableExport';
@@ -52,6 +40,7 @@ import {
 } from './productionColumnVisibility';
 import { productionRunsCsvColumns } from './productionRunsCsv';
 import { UnloggedDeliveriesBadge } from './UnloggedDeliveriesBadge';
+import { ProductionRunEditModal, ProductionRunForm } from './ProductionRunEditModal';
 
 interface ProductionRunsPanelProps {
   characterId: number;
@@ -68,22 +57,6 @@ interface ProductionRunsPanelProps {
   skills: SkillLevels;
   standing?: ResolvedStandings;
   logRequest?: number;
-}
-
-interface RunForm {
-  quantity: string;
-  materialCost: string;
-  jobFee: string;
-}
-
-const EMPTY_FORM: RunForm = { quantity: '', materialCost: '', jobFee: '' };
-
-function runForm(run: Pick<ProductionRunRecord, 'quantity' | 'materialCost' | 'jobFee'>): RunForm {
-  return {
-    quantity: String(run.quantity),
-    materialCost: String(Math.round(run.materialCost)),
-    jobFee: String(Math.round(run.jobFee)),
-  };
 }
 
 export function ProductionRunsPanel({
@@ -165,31 +138,9 @@ export function ProductionRunsPanel({
     setEditingRunId(run.id);
   }
 
-  async function saveEdit({ quantity, materialCost, jobFee }: ProductionRunInput) {
-    if (!editingRow) return;
-    await db.productionRuns.put({
-      ...editingRow.run,
-      quantity,
-      materialCost,
-      jobFee,
-      totalCost: materialCost + jobFee,
-      updatedAt: Date.now(),
-    });
-    scheduleSync(characterId, { collections: ['productionRuns'] });
-    setEditingRunId(null);
-  }
-
   function requestDeleteRun(runId: string) {
     setEditingRunId(null);
     sale.confirmDeleteRun(runId);
-  }
-
-  async function unlinkSale(linkId: string) {
-    await removeProductionSaleLink(characterId, linkId);
-  }
-
-  async function unwatchOrder(watchId: string) {
-    await removeProductionOrderWatch(characterId, watchId);
   }
 
   const runsExport = useTableExport({
@@ -306,183 +257,15 @@ export function ProductionRunsPanel({
         )}
       </Modal>
 
-      <Modal
-        open={editingRow !== undefined}
+      <ProductionRunEditModal
+        characterId={characterId}
+        row={editingRow}
         onClose={() => setEditingRunId(null)}
-        title={t('industry.editProductionRun')}
-      >
-        {editingRow && (
-          <div className="space-y-4">
-            <ProductionRunForm
-              key={editingRow.run.id}
-              initial={editingRow.run}
-              onSubmit={(input) => void saveEdit(input)}
-              submitLabel={t('industry.saveProductionRun')}
-            />
-            {(editingRow.saleLinks.length > 0 || editingRow.orderWatches.length > 0) && (
-              <div className="space-y-1 border-t border-line pt-3">
-                <p className={eyebrowClassName}>{t('industry.linkedSales')}</p>
-                <ul className="space-y-1">
-                  {editingRow.saleLinks.map((link) => (
-                    <li
-                      key={link.id}
-                      className="flex items-center justify-between gap-2 text-[0.6875rem]"
-                    >
-                      <span>
-                        {t('industry.linkedSaleRow', {
-                          quantity: link.quantity,
-                          price: formatIsk(link.unitPrice),
-                        })}
-                        {link.transactionId === undefined && ` (${t('industry.manualSale')})`}
-                      </span>
-                      <IconButton
-                        size="sm"
-                        variant="plain"
-                        icon={<Icon.Close />}
-                        label={t('industry.unlinkSale')}
-                        onClick={() => void unlinkSale(link.id)}
-                      />
-                    </li>
-                  ))}
-                  {editingRow.orderWatches.map((watch) => (
-                    <li
-                      key={watch.id}
-                      className="flex items-center justify-between gap-2 text-[0.6875rem]"
-                    >
-                      <span>
-                        {t('industry.watchedOrderRow', {
-                          filled: watch.filled,
-                          total: watch.initialVolumeRemain,
-                          price: formatIsk(watch.unitPrice),
-                          status: watch.closed
-                            ? t('industry.watchedOrderClosed')
-                            : t('industry.watchedOrderOpen'),
-                        })}
-                      </span>
-                      <IconButton
-                        size="sm"
-                        variant="plain"
-                        icon={<Icon.Close />}
-                        label={t('industry.unwatchOrder')}
-                        onClick={() => void unwatchOrder(watch.id)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <Button
-              variant="danger"
-              onClick={() => requestDeleteRun(editingRow.run.id)}
-              className="w-full justify-center"
-            >
-              <Icon.Close /> {t('industry.deleteProductionRun')}
-            </Button>
-          </div>
-        )}
-      </Modal>
+        onDelete={requestDeleteRun}
+      />
 
       <SaleLinkingModals sale={sale} />
       <RunLossModals loss={runLoss} />
     </>
-  );
-}
-
-interface ProductionRunFormProps {
-  hint?: string;
-  initial: Pick<ProductionRunRecord, 'quantity' | 'materialCost' | 'jobFee'> | null;
-  onSubmit: (input: ProductionRunInput) => void;
-  submitLabel: string;
-}
-
-function ProductionRunForm({ hint, initial, onSubmit, submitLabel }: ProductionRunFormProps) {
-  const [form, onChange] = useState<RunForm>(() => (initial ? runForm(initial) : EMPTY_FORM));
-  const { t } = useTranslation();
-  const [attempted, setAttempted] = useState(false);
-  const quantityErrorId = useId();
-  const costErrorId = useId();
-  const input: ProductionRunInput = {
-    quantity: unmaskNumber(form.quantity) ?? 0,
-    materialCost: unmaskNumber(form.materialCost) ?? 0,
-    jobFee: unmaskNumber(form.jobFee) ?? 0,
-  };
-  const { materialCost, jobFee } = input;
-  const errors = attempted ? validateProductionRunInput(input) : {};
-
-  function submit() {
-    setAttempted(true);
-    const found = validateProductionRunInput(input);
-    if (found.quantity || found.cost) return;
-    onSubmit(input);
-  }
-
-  return (
-    <div className="space-y-4">
-      {hint && <p className="text-[0.6875rem] text-text-dim">{hint}</p>}
-      <div className="grid grid-cols-3 gap-3">
-        <label className="flex flex-col gap-1 text-xs">
-          {t('industry.quantity')}
-          <SourcingInput
-            value={unmaskNumber(form.quantity)}
-            label={t('industry.quantity')}
-            inputMode="numeric"
-            widthClassName="w-full"
-            invalid={errors.quantity}
-            describedBy={errors.quantity ? quantityErrorId : undefined}
-            parse={(raw) => unmaskNumber(raw)}
-            onCommit={(value) =>
-              onChange({ ...form, quantity: value === undefined ? '' : String(value) })
-            }
-          />
-          {errors.quantity && (
-            <FieldError id={quantityErrorId}>{t('industry.productionRunQuantityError')}</FieldError>
-          )}
-        </label>
-        <label className="flex flex-col gap-1 text-xs">
-          {t('industry.materialCost')}
-          <SourcingInput
-            value={unmaskNumber(form.materialCost)}
-            label={t('industry.materialCost')}
-            inputMode="numeric"
-            widthClassName="w-full"
-            invalid={errors.cost}
-            describedBy={errors.cost ? costErrorId : undefined}
-            parse={(raw) => unmaskNumber(raw)}
-            onCommit={(value) =>
-              onChange({ ...form, materialCost: value === undefined ? '' : String(value) })
-            }
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs">
-          {t('industry.jobFee')}
-          <SourcingInput
-            value={unmaskNumber(form.jobFee)}
-            label={t('industry.jobFee')}
-            inputMode="numeric"
-            widthClassName="w-full"
-            invalid={errors.cost}
-            describedBy={errors.cost ? costErrorId : undefined}
-            parse={(raw) => unmaskNumber(raw)}
-            onCommit={(value) =>
-              onChange({ ...form, jobFee: value === undefined ? '' : String(value) })
-            }
-          />
-        </label>
-      </div>
-      {errors.cost && (
-        <FieldError id={costErrorId}>{t('industry.productionRunCostError')}</FieldError>
-      )}
-      <div className="flex items-center justify-between gap-2 rounded-xs border border-line px-2.5 py-1.5 text-[0.6875rem]">
-        <span className="font-semibold tracking-widest text-text-dim uppercase">
-          {t('industry.totalCost')}
-        </span>
-        <span className="font-medium tabular-nums text-text">
-          {formatIsk(materialCost + jobFee)}
-        </span>
-      </div>
-      <Button variant="primary" onClick={submit} className="w-full justify-center">
-        {submitLabel}
-      </Button>
-    </div>
   );
 }
