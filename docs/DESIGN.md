@@ -1595,6 +1595,7 @@ Overrides:
 | Wallet (Balance, Goals)                  | Fitting      | The Fittings editor with that Fitting, by its Share Code (`fittingEditLocation`): the goal's priced ship              | Edit goal (the row's Edit button)      | `docs/context/decisions/20261031-091703-wallet-goal-name-opens-its-fitting.md`                                              |
 | Moons (Extractions tab)                  | Refinery     | The refinery page (`/corp/moons/refineries/:structureId`), a real link beside the row click that opens the Extraction | The Extraction (the row click)         | `docs/context/decisions/20261117-111023-one-page-per-refinery-refinery-name-first-refineries.md`                            |
 | Star Map (system panel)                  | Solar system | Place Info for the system (`PlaceLink`): what the system holds                                                        | Route Safety (the dialog's View route) | `docs/context/decisions/20261202-193936-place-info-shows-solar-systems-the-star-map.md`                                     |
+| Planetary Industry (Plan, Map)           | Solar system | Place Info for a system the planet search found (`PlaceLink`): its planets by type                                    | Route Safety (the dialog's View route) | `docs/context/decisions/20261203-120737-pi-planet-search-opens-a-found-system-in.md`                                        |
 
 Rows:
 

@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import '@/i18n';
 import { PlanetFinder } from './PlanetFinder';
 
-const nearest = vi.fn<(args: { highsecOnly: boolean }) => never[]>(() => []);
+const nearest = vi.fn<(args: { highsecOnly: boolean }) => unknown[]>(() => []);
 vi.mock('@/engine/pi/nearestPlanetTypes', () => ({
   nearestSystemsWithPlanetTypes: (args: { highsecOnly: boolean }) => nearest(args),
 }));
@@ -44,5 +44,18 @@ describe('PlanetFinder "Highsec only" default', () => {
   it('is off when the home security is unknown', () => {
     renderFinder(null);
     expect(screen.getByRole('checkbox', { name: 'Highsec only' })).not.toBeChecked();
+  });
+});
+
+describe('PlanetFinder results', () => {
+  it('opens a found system in Place Info, where its planets are listed', async () => {
+    nearest.mockReturnValueOnce([
+      { systemId: 30000142, jumps: 2, security: 0.9, planetCounts: { lava: 1 } },
+    ]);
+    renderFinder(0.9);
+    expect(await screen.findByRole('link', { name: 'System 30000142' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('info=place-30000142')
+    );
   });
 });
