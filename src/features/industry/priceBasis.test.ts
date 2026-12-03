@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { materialPriceBasisOf, materialPricesFor } from '@/features/industry/priceBasis';
+import {
+  materialPriceBasisOf,
+  materialPricePctOf,
+  materialPricesFor,
+  originalSpreadJobsOf,
+  scaledMaterialPrices,
+} from '@/features/industry/priceBasis';
 
 const snapshot = {
   hubPrices: { 34: 5 },
@@ -44,5 +50,38 @@ describe('materialPricesFor', () => {
 
   it('yields an empty map before prices land', () => {
     expect(materialPricesFor(null, 'buy')).toEqual({});
+  });
+});
+
+describe('materialPricePctOf', () => {
+  it('is 100 when unset or unusable', () => {
+    expect(materialPricePctOf(undefined)).toBe(100);
+    expect(materialPricePctOf(0)).toBe(100);
+    expect(materialPricePctOf(-5)).toBe(100);
+    expect(materialPricePctOf(Number.NaN)).toBe(100);
+  });
+
+  it('reads a stored percent', () => {
+    expect(materialPricePctOf(90)).toBe(90);
+  });
+});
+
+describe('scaledMaterialPrices', () => {
+  it('returns the same map at 100%', () => {
+    const prices = { 34: 5 };
+    expect(scaledMaterialPrices(prices, undefined)).toBe(prices);
+  });
+
+  it('scales every price by the percent', () => {
+    expect(scaledMaterialPrices({ 34: 5, 35: 10 }, 90)).toEqual({ 34: 4.5, 35: 9 });
+  });
+});
+
+describe('originalSpreadJobsOf', () => {
+  it('is off unless a whole number of at least two jobs', () => {
+    expect(originalSpreadJobsOf(undefined)).toBeUndefined();
+    expect(originalSpreadJobsOf(1)).toBeUndefined();
+    expect(originalSpreadJobsOf(2.5)).toBeUndefined();
+    expect(originalSpreadJobsOf(5)).toBe(5);
   });
 });

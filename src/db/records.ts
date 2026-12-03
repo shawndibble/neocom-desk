@@ -123,6 +123,8 @@ export interface BuildPlanRecord {
   facilityTaxPct?: number;
   costIndexOverridePct?: number;
   materialPriceBasis?: MaterialPriceBasis;
+  materialPricePct?: number;
+  originalSpreadJobs?: number;
   productSalePrice?: number;
   materialSourcing?: Record<number, MaterialSourcing>;
   ownedStockScope?: OwnedStockScope;

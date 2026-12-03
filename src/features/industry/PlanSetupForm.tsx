@@ -13,6 +13,7 @@ import { GroupTargetLink } from './GroupTargetLink';
 import { retargetPatch } from './retargetPatch';
 import { BpcCoverageWarning } from './PlanVerdictHero';
 import { PlanBuildLocationFields } from './PlanBuildLocationFields';
+import { PlanPricingFields } from './PlanPricingFields';
 import { PlanReactionFields } from './PlanReactionFields';
 import type { PlanPatch } from './planPatch';
 
@@ -121,6 +122,15 @@ export function PlanSetupForm({
                 toggleIncludeReactions={toggleIncludeReactions}
               />
             )}
+          </div>
+        </div>
+
+        <div>
+          <h3 className={cx(eyebrowClassName, 'border-b border-line pb-1')}>
+            {t('industry.groupPricing')}
+          </h3>
+          <div className="mt-2">
+            <PlanPricingFields plan={plan} update={update} />
           </div>
         </div>
       </div>

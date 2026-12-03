@@ -39,6 +39,7 @@ import { buildMaterialsColumns } from './MaterialsColumns';
 import { NotApplicable } from './NotApplicable';
 import { whenFocusLeaves } from './focusLeaves';
 import {
+  acquisitionTierLabel,
   buildSavings,
   isBuilt,
   materialPriceTag,
@@ -576,24 +577,7 @@ export function MaterialsTable({
         {depth && <DepthPriceLine depth={depth} />}
         {!inline && material.acquisitionTier && (
           <span className="text-[0.6875rem] text-text-dim">
-            {material.acquisitionTier.community
-              ? t(
-                  material.acquisitionTier.community.stale
-                    ? 'industry.blueprintAcquisitionTierStale'
-                    : 'industry.blueprintAcquisitionTierCommunity',
-                  {
-                    ...material.acquisitionTier,
-                    name: material.acquisitionTier.community.memberName,
-                  }
-                )
-              : t(
-                  material.acquisitionTier.copyOnly
-                    ? 'industry.blueprintAcquisitionTierCopyOnly'
-                    : material.acquisitionTier.invented
-                      ? 'industry.blueprintAcquisitionTierInvented'
-                      : 'industry.blueprintAcquisitionTier',
-                  material.acquisitionTier
-                )}
+            {acquisitionTierLabel(t, material.acquisitionTier)}
           </span>
         )}
       </span>

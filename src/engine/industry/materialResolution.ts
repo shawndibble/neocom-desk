@@ -9,6 +9,7 @@ import type {
 } from '@/engine/industry/types';
 import type { MaterialRecipe } from '@/engine/industry/makeOrBuy';
 import { planSubBuild, type SubBuild, type SubBuildContext } from './subBuild';
+import { spreadOriginalPrice } from './blueprintAcquisition';
 
 export const MAX_SUB_BUILD_DEPTH = 10;
 
@@ -147,7 +148,11 @@ export function acquisitionMaterialFor(
   overridePrice: number | undefined
 ): ResolvedMaterial | null {
   if (!acquisition.line) return null;
-  const resolvedOverride = usable(overridePrice);
+  const fullOverride = usable(overridePrice);
+  const resolvedOverride =
+    fullOverride === undefined
+      ? undefined
+      : spreadOriginalPrice(fullOverride, acquisition.line.spreadJobs);
   const quantity = acquisition.line.owned ? 1 : (acquisition.line.quantity ?? 1);
   const remainingQuantity = acquisition.line.owned ? 0 : quantity;
   const unitPrice = resolvedOverride ?? acquisition.line.unitPrice;
@@ -166,6 +171,7 @@ export function acquisitionMaterialFor(
       ...(acquisition.line.community ? { community: acquisition.line.community } : {}),
       ...(acquisition.line.invented ? { invented: true as const } : {}),
       ...(acquisition.copyOnly ? { copyOnly: true as const } : {}),
+      ...(acquisition.line.spreadJobs ? { spreadJobs: acquisition.line.spreadJobs } : {}),
       ...(acquisition.line.pool
         ? {
             pool: {

@@ -390,6 +390,7 @@ export type AcquisitionTier = {
   invented?: true;
   pool?: BlueprintRunPool;
   copyOnly?: true;
+  spreadJobs?: number;
 };
 
 export interface AcquisitionLine {
@@ -399,6 +400,7 @@ export interface AcquisitionLine {
   pool?: BlueprintRunPool;
   community?: AcquisitionCommunitySource;
   invented?: true;
+  spreadJobs?: number;
 }
 
 export interface AcquisitionResolution {

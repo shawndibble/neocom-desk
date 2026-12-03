@@ -91,6 +91,34 @@ describe('BuildPlanDetail material price basis', () => {
     expect(onUpdate).toHaveBeenCalledWith({ materialPriceBasis: 'buy' });
   });
 
+  it('stores the material price percent and the original spread on the plan', async () => {
+    const user = userEvent.setup();
+    const onUpdate = vi.fn();
+    pricedSnapshot();
+    render(<Harness onUpdate={onUpdate} />);
+    await openSetup(user);
+
+    expect(await screen.findByText('Tritanium')).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Material price %' }), '90{Enter}');
+    expect(onUpdate).toHaveBeenCalledWith({ materialPricePct: 90 });
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Spread a bought original over' }),
+      '4{Enter}'
+    );
+    expect(onUpdate).toHaveBeenCalledWith({ originalSpreadJobs: 4 });
+  });
+
+  it('prices the materials at the stored percent', async () => {
+    const user = userEvent.setup();
+    pricedSnapshot();
+    render(<Harness plan={{ materialPricePct: 90 }} />);
+    await openSetup(user);
+
+    expect(await screen.findByText('Tritanium')).toBeInTheDocument();
+    await waitFor(() => expect(tritaniumPrice().value).toBe('4.5'));
+  });
+
   it('re-prices the materials off the buy side once picked', async () => {
     const user = userEvent.setup();
     pricedSnapshot();

@@ -15,6 +15,7 @@ export interface BpcOffer {
   isMultiType?: boolean;
   community?: AcquisitionCommunitySource;
   invented?: true;
+  spreadJobs?: number;
 }
 
 export type BlueprintTierResult = Omit<AcquisitionResolution, 'blueprintTypeID'> & {
@@ -33,6 +34,7 @@ export interface SelectBlueprintTierInputs {
   communityOffers?: readonly BpcOffer[];
   copyOnly?: boolean;
   assumedMeForUnowned: number;
+  originalSpreadJobs?: number;
 }
 
 interface Candidate {
@@ -47,6 +49,7 @@ interface Extend {
   price: number;
   community?: AcquisitionCommunitySource;
   invented?: true;
+  spreadJobs?: number;
 }
 
 export interface TierOption {
@@ -87,7 +90,21 @@ function offerToExtend(offer: BpcOffer): Extend {
     price: offer.price,
     ...(offer.community ? { community: offer.community } : {}),
     ...(offer.invented ? { invented: true as const } : {}),
+    ...(offer.spreadJobs ? { spreadJobs: offer.spreadJobs } : {}),
   };
+}
+
+export function spreadOriginalPrice(price: number, spreadJobs: number | undefined): number {
+  return spreadJobs !== undefined && spreadJobs > 1 ? price / spreadJobs : price;
+}
+
+function spreadOriginals(offers: readonly BpcOffer[], spreadJobs: number | undefined): BpcOffer[] {
+  if (spreadJobs === undefined || spreadJobs <= 1) return [...offers];
+  return offers.map((offer) =>
+    offer.runs === -1 && offer.price > 0
+      ? { ...offer, price: spreadOriginalPrice(offer.price, spreadJobs), spreadJobs }
+      : offer
+  );
 }
 
 function shortfallCost(shortfall: number, extend: Extend): number {
@@ -204,9 +221,12 @@ function priced(
 }
 
 export function tierOptions(inputs: SelectBlueprintTierInputs): readonly TierOption[] {
-  const primary = primaryOffers(inputs);
+  const primary = spreadOriginals(primaryOffers(inputs), inputs.originalSpreadJobs);
   const options = priced(inputs, primary);
-  const lastResort = usableOffers(inputs.lastResortOffers ?? [], false, inputs.copyOnly);
+  const lastResort = spreadOriginals(
+    usableOffers(inputs.lastResortOffers ?? [], false, inputs.copyOnly),
+    inputs.originalSpreadJobs
+  );
   if (lastResort.length === 0 || options.some((o) => o.cost !== null)) return options;
   return priced(inputs, [...primary, ...lastResort]);
 }
@@ -236,6 +256,7 @@ export function resolveTierOption(option: TierOption, neededRuns: number): Bluep
       ...(copies !== null && copies > 1 ? { quantity: copies } : {}),
       ...(option.extend?.community ? { community: option.extend.community } : {}),
       ...(option.extend?.invented ? { invented: true as const } : {}),
+      ...(option.extend?.spreadJobs ? { spreadJobs: option.extend.spreadJobs } : {}),
     },
     coverage,
     ...(purchasedRuns !== undefined ? { purchasedRuns } : {}),

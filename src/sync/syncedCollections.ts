@@ -191,6 +191,8 @@ export const BUILD_PLANS = defineEditableCollection<BuildPlanRecord, RemoteBuild
         ? { costIndexOverridePct: p.costIndexOverridePct }
         : {}),
       ...(p.materialPriceBasis !== undefined ? { materialPriceBasis: p.materialPriceBasis } : {}),
+      ...(p.materialPricePct !== undefined ? { materialPricePct: p.materialPricePct } : {}),
+      ...(p.originalSpreadJobs !== undefined ? { originalSpreadJobs: p.originalSpreadJobs } : {}),
       ...(p.productSalePrice !== undefined ? { productSalePrice: p.productSalePrice } : {}),
       ...(materialSourcing !== undefined ? { materialSourcing } : {}),
       ...(p.ownedStockScope !== undefined ? { ownedStockScope: p.ownedStockScope } : {}),
@@ -243,6 +245,8 @@ export const BUILD_PLANS = defineEditableCollection<BuildPlanRecord, RemoteBuild
       ? { costIndexOverridePct: r.costIndexOverridePct }
       : {}),
     ...(r.materialPriceBasis !== undefined ? { materialPriceBasis: r.materialPriceBasis } : {}),
+    ...(r.materialPricePct !== undefined ? { materialPricePct: r.materialPricePct } : {}),
+    ...(r.originalSpreadJobs !== undefined ? { originalSpreadJobs: r.originalSpreadJobs } : {}),
     ...(r.productSalePrice !== undefined ? { productSalePrice: r.productSalePrice } : {}),
     ...(r.materialSourcing !== undefined ? { materialSourcing: r.materialSourcing } : {}),
     ...(r.ownedStockScope !== undefined ? { ownedStockScope: r.ownedStockScope } : {}),

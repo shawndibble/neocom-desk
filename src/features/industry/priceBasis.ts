@@ -32,3 +32,20 @@ export function materialPricesFor(
     ? cachedBuyOrderPrices(snapshot.hubBuyPrices, feePct)
     : snapshot.hubPrices;
 }
+
+export function materialPricePctOf(stored: number | undefined): number {
+  return stored !== undefined && Number.isFinite(stored) && stored > 0 ? stored : 100;
+}
+
+export function scaledMaterialPrices(prices: HubPrices, storedPct: number | undefined): HubPrices {
+  const pct = materialPricePctOf(storedPct);
+  if (pct === 100) return prices;
+  const factor = pct / 100;
+  const scaled: HubPrices = {};
+  for (const [typeID, price] of Object.entries(prices)) scaled[Number(typeID)] = price * factor;
+  return scaled;
+}
+
+export function originalSpreadJobsOf(stored: number | undefined): number | undefined {
+  return stored !== undefined && Number.isInteger(stored) && stored >= 2 ? stored : undefined;
+}

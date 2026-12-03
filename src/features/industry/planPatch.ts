@@ -18,6 +18,8 @@ export type PlanPatch = Partial<
     | 'facilityTaxPct'
     | 'costIndexOverridePct'
     | 'materialPriceBasis'
+    | 'materialPricePct'
+    | 'originalSpreadJobs'
     | 'productSalePrice'
     | 'ownedStockScope'
     | 'includeCorpAssets'
