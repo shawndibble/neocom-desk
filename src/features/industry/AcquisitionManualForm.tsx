@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, FieldError, IskInput, TextInput } from '@/components/ui';
+import { Button, FieldError, InfoTooltip, IskInput, TextInput } from '@/components/ui';
 import { Field, Fields } from '@/components/ui/Fields';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { clampMe } from '@/engine/industry/efficiency';
@@ -47,16 +47,23 @@ export function AcquisitionManualForm({
   }
 
   return (
-    <section className="flex flex-col gap-2 border-t border-line pt-3">
-      <h3 className={eyebrowClassName}>{t('industry.bpAcqManualHeading')}</h3>
-      <p className="text-text-dim">{t('industry.blueprintAcquisitionManualHint')}</p>
+    <section className="flex flex-col gap-1">
       <div className="flex flex-wrap items-end gap-2" onInput={onTouched}>
+        <h3
+          className={`${eyebrowClassName} flex basis-full items-center gap-1 md:basis-auto md:self-center`}
+        >
+          {t('industry.bpAcqManualHeading')}
+          <InfoTooltip
+            label={t('industry.bpAcqManualHeading')}
+            content={t('industry.blueprintAcquisitionManualHint')}
+          />
+        </h3>
         <Fields variant="stacked">
           <Field label={t('industry.blueprintAcquisitionManualMe')} htmlFor={meId}>
             <TextInput
               id={meId}
               size="sm"
-              className="w-16"
+              className="w-14"
               inputMode="numeric"
               value={me}
               aria-invalid={meError}
@@ -73,7 +80,7 @@ export function AcquisitionManualForm({
             <TextInput
               id={teId}
               size="sm"
-              className="w-16"
+              className="w-14"
               inputMode="numeric"
               value={te}
               aria-invalid={teError}
@@ -87,7 +94,7 @@ export function AcquisitionManualForm({
         </Fields>
         <Fields variant="stacked">
           <Field label={t('industry.blueprintAcquisitionManualPrice')} htmlFor={priceId}>
-            <IskInput id={priceId} size="sm" className="w-32" value={price} onChange={setPrice} />
+            <IskInput id={priceId} size="sm" className="w-28" value={price} onChange={setPrice} />
           </Field>
         </Fields>
         <Button size="sm" onClick={apply}>
