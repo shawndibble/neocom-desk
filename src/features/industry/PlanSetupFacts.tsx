@@ -9,7 +9,8 @@ import {
 import type { BuildPlanRecord } from '@/db';
 import type { TradeHub } from '@/market/hubs';
 import { cx } from '@/lib/cx';
-import { materialPriceBasisOf } from './priceBasis';
+import { DEFAULT_PRICE_PERCENT } from '@/features/market/pricePercent';
+import { materialPriceBasisOf, materialPricePctOf } from './priceBasis';
 import { rigFitSummaryLabel } from './rigFitLabels';
 
 interface PlanSetupFactsProps {
@@ -44,6 +45,15 @@ export function PlanSetupFacts({
   lacksBlueprintRow,
 }: PlanSetupFactsProps) {
   const { t } = useTranslation();
+  const basisLabel =
+    materialPriceBasisOf(plan.materialPriceBasis) === 'buy'
+      ? t('industry.materialPriceBasisBuy')
+      : t('industry.materialPriceBasisSell');
+  const pct = materialPricePctOf(plan.materialPricePct);
+  const materialPriceFact =
+    pct === DEFAULT_PRICE_PERCENT
+      ? basisLabel
+      : t('industry.materialPricePctFact', { basis: basisLabel, pct });
   const fact = (label: string, value: string, warn = false) => (
     <div key={label} className="flex min-w-0 items-baseline gap-1.5">
       <dt className="text-text-dim">{label}</dt>
@@ -83,12 +93,7 @@ export function PlanSetupFacts({
           reactionsInHighsec
         )}
       {fact(t('industry.tradeHub'), hub.systemName)}
-      {fact(
-        t('industry.materialPriceBasis'),
-        materialPriceBasisOf(plan.materialPriceBasis) === 'buy'
-          ? t('industry.materialPriceBasisBuy')
-          : t('industry.materialPriceBasisSell')
-      )}
+      {fact(t('industry.materialPriceBasis'), materialPriceFact)}
     </dl>
   );
 }

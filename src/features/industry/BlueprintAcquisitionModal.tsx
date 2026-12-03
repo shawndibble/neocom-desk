@@ -42,6 +42,7 @@ import { AcquisitionInventionFacts } from './AcquisitionInventionFacts';
 import { AcquisitionManualForm } from './AcquisitionManualForm';
 import { AcquisitionQuickPicks } from './AcquisitionQuickPicks';
 import { AcquisitionRowMenu } from './AcquisitionRowMenu';
+import { OriginalSpreadField } from './OriginalSpreadField';
 import { BpcContractModal } from '@/features/bpcContracts/BpcContractModal';
 import { AskToCopyDialog } from '@/features/communities/AskToCopyDialog';
 import {
@@ -65,6 +66,7 @@ import {
   lpOfferRows,
   marketSellRows,
   overridePatchFor,
+  withSpreadJobs,
   ownedTierRows,
   runsForPickedRow,
   type AcquisitionOwnedCopy,
@@ -384,10 +386,15 @@ export function BlueprintAcquisitionModal({
       if (row.row.kind === 'contract') setOpenContractId(row.row.contractId);
       return;
     }
-    onSourcingChange(blueprintTypeID, overridePatchFor(row.row));
+    const patch = overridePatchFor(row.row, override?.spreadJobs);
+    onSourcingChange(blueprintTypeID, patch);
     const runs = runsForPickedRow(row.row);
     if (runs !== null) onPickRuns?.(runs);
-    onClose();
+    if (!patch.acquisitionTierOverride?.original) onClose();
+  }
+
+  function setSpreadJobs(spreadJobs: number | undefined) {
+    if (override) onSourcingChange(blueprintTypeID, withSpreadJobs(override, spreadJobs));
   }
 
   function useAutomatic() {
@@ -469,6 +476,14 @@ export function BlueprintAcquisitionModal({
             </Button>
           )}
         </Well>
+
+        {override?.original && (
+          <OriginalSpreadField
+            spreadJobs={override.spreadJobs}
+            price={sourcing?.overridePrice}
+            onChange={setSpreadJobs}
+          />
+        )}
 
         <AcquisitionQuickPicks
           picks={picks}

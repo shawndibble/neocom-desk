@@ -1,4 +1,5 @@
 import type {
+  AcquisitionLine,
   AcquisitionResolution,
   AcquisitionTier,
   EffectiveMaterial,
@@ -9,6 +10,7 @@ import type {
 } from '@/engine/industry/types';
 import type { MaterialRecipe } from '@/engine/industry/makeOrBuy';
 import { planSubBuild, type SubBuild, type SubBuildContext } from './subBuild';
+import { spreadOriginalPrice } from './blueprintAcquisition';
 
 export const MAX_SUB_BUILD_DEPTH = 10;
 
@@ -142,15 +144,23 @@ export function resolveMaterial(
   };
 }
 
+export function acquisitionUnitPrice(
+  line: AcquisitionLine,
+  overridePrice: number | undefined
+): number | null {
+  const override = usable(overridePrice);
+  return override === undefined ? line.unitPrice : spreadOriginalPrice(override, line.spreadJobs);
+}
+
 export function acquisitionMaterialFor(
   acquisition: AcquisitionResolution,
   overridePrice: number | undefined
 ): ResolvedMaterial | null {
   if (!acquisition.line) return null;
-  const resolvedOverride = usable(overridePrice);
+  const overridden = usable(overridePrice) !== undefined;
   const quantity = acquisition.line.owned ? 1 : (acquisition.line.quantity ?? 1);
   const remainingQuantity = acquisition.line.owned ? 0 : quantity;
-  const unitPrice = resolvedOverride ?? acquisition.line.unitPrice;
+  const unitPrice = acquisitionUnitPrice(acquisition.line, overridePrice);
   return {
     typeID: acquisition.blueprintTypeID,
     baseQuantity: quantity,
@@ -166,11 +176,12 @@ export function acquisitionMaterialFor(
       ...(acquisition.line.community ? { community: acquisition.line.community } : {}),
       ...(acquisition.line.invented ? { invented: true as const } : {}),
       ...(acquisition.copyOnly ? { copyOnly: true as const } : {}),
+      ...(acquisition.line.spreadJobs ? { spreadJobs: acquisition.line.spreadJobs } : {}),
       ...(acquisition.line.pool
         ? {
             pool: {
               ...acquisition.line.pool,
-              copyPrice: resolvedOverride ?? acquisition.line.pool.copyPrice,
+              copyPrice: overridden ? unitPrice : acquisition.line.pool.copyPrice,
             },
           }
         : {}),

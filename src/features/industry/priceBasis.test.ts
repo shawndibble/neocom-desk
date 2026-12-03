@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { materialPriceBasisOf, materialPricesFor } from '@/features/industry/priceBasis';
+import {
+  materialPriceBasisOf,
+  materialPricePctOf,
+  materialPricesFor,
+  planMaterialPrices,
+} from '@/features/industry/priceBasis';
 
 const snapshot = {
   hubPrices: { 34: 5 },
@@ -44,5 +49,39 @@ describe('materialPricesFor', () => {
 
   it('yields an empty map before prices land', () => {
     expect(materialPricesFor(null, 'buy')).toEqual({});
+  });
+});
+
+describe('materialPricePctOf', () => {
+  it('is 100 when unset or unusable', () => {
+    expect(materialPricePctOf(undefined)).toBe(100);
+    expect(materialPricePctOf(0)).toBe(100);
+    expect(materialPricePctOf(-5)).toBe(100);
+    expect(materialPricePctOf(Number.NaN)).toBe(100);
+    expect(materialPricePctOf(5000)).toBe(100);
+  });
+
+  it('reads a stored percent', () => {
+    expect(materialPricePctOf(90)).toBe(90);
+  });
+});
+
+describe('planMaterialPrices', () => {
+  it('returns the basis map untouched at 100%', () => {
+    expect(planMaterialPrices({}, snapshot, 0)).toBe(snapshot.hubPrices);
+  });
+
+  it('scales the basis map, depth prices included, by the percent', () => {
+    expect(planMaterialPrices({ materialPricePct: 90 }, snapshot, 0, { 34: 10 })).toEqual({
+      34: 9,
+    });
+  });
+
+  it('ignores depth prices on the buy basis', () => {
+    expect(
+      planMaterialPrices({ materialPriceBasis: 'buy', materialPricePct: 50 }, snapshot, 0, {
+        34: 10,
+      })
+    ).toEqual({ 34: 2 });
   });
 });

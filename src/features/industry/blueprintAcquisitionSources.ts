@@ -305,16 +305,25 @@ export function cheapestInventRow(rows: readonly InventTierRow[]): InventTierRow
 export type AcquisitionSourceRow =
   OwnedTierRow | CommunityTierRow | ContractOfferRow | MarketSellRow | LpOfferRow | InventTierRow;
 
-export function overridePatchFor(row: AcquisitionSourceRow): MaterialSourcing {
+export function overridePatchFor(row: AcquisitionSourceRow, spreadJobs?: number): MaterialSourcing {
   if (row.kind === 'invent') {
     return {
       acquisitionTierOverride: { me: row.me, te: row.te, invented: { runs: row.runs } },
       overridePrice: undefined,
     };
   }
+  if (row.kind === 'owned' || row.kind === 'community') {
+    return { acquisitionTierOverride: { me: row.me, te: row.te }, overridePrice: undefined };
+  }
+  const original = row.kind === 'market' || (row.kind === 'contract' && row.runs === null);
   return {
-    acquisitionTierOverride: { me: row.me, te: row.te },
-    overridePrice: row.kind === 'owned' || row.kind === 'community' ? undefined : row.price,
+    acquisitionTierOverride: {
+      me: row.me,
+      te: row.te,
+      original,
+      ...(original && spreadJobs !== undefined ? { spreadJobs } : {}),
+    },
+    overridePrice: row.price,
   };
 }
 
@@ -332,6 +341,15 @@ export function runsForPickedRow(row: AcquisitionSourceRow): number | null {
     case 'invent':
       return row.runs;
   }
+}
+
+export function withSpreadJobs(
+  override: NonNullable<MaterialSourcing['acquisitionTierOverride']>,
+  spreadJobs: number | undefined
+): MaterialSourcing {
+  const next = { ...override, spreadJobs };
+  if (spreadJobs === undefined) delete next.spreadJobs;
+  return { acquisitionTierOverride: next };
 }
 
 export function isCurrentPick(

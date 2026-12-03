@@ -665,4 +665,23 @@ describe('acquisitionMaterialFor', () => {
     );
     expect(row).toMatchObject({ quantity: 3, unitPrice: 40, lineCost: 120 });
   });
+
+  it('spreads an override over the jobs a spread original is shared by, and says so', () => {
+    const row = acquisitionMaterialFor(
+      {
+        me: 0,
+        te: 0,
+        blueprintTypeID: 7,
+        line: {
+          unitPrice: 100,
+          owned: false,
+          spreadJobs: 4,
+          pool: { neededRuns: 5, ownedRuns: 0, copyRuns: Infinity, copyPrice: 100 },
+        },
+      },
+      800
+    );
+    expect(row).toMatchObject({ unitPrice: 200, lineCost: 200 });
+    expect(row?.acquisitionTier).toMatchObject({ spreadJobs: 4, pool: { copyPrice: 200 } });
+  });
 });

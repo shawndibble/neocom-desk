@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { materialCostLines } from '@/engine/industry/sourcing';
 import type { HubPrices, MaterialCostLine, MaterialSourcingMap } from '@/engine/industry/types';
-import { buyPricedLine, materialRowState } from './materialRow';
+import i18n from '@/i18n';
+import {
+  acquisitionTierLabel,
+  buyPricedLine,
+  editablePrice,
+  materialRowState,
+} from './materialRow';
 
 function line(quantity: number, hubPrices: HubPrices, sourcing?: MaterialSourcingMap) {
   const material: MaterialCostLine = materialCostLines(
@@ -115,5 +121,39 @@ describe('buyPricedLine', () => {
 
     expect(buyPricedLine(built, undefined, { 34: Number.NaN }).unitPrice).toBeNull();
     expect(buyPricedLine(built, undefined, { 34: -1 }).unitPrice).toBeNull();
+  });
+});
+
+describe('acquisitionTierLabel', () => {
+  it('says a spread original is charged a share of its price', () => {
+    expect(acquisitionTierLabel(i18n.t, { me: 0, te: 0, spreadJobs: 4 })).toBe(
+      'ME 0% / TE 0% · original, 1/4 of its price'
+    );
+  });
+
+  it('reads the plain tier otherwise', () => {
+    expect(acquisitionTierLabel(i18n.t, { me: 10, te: 20 })).toBe('ME 10% / TE 20%');
+  });
+});
+
+describe('editablePrice', () => {
+  const blueprint = (spreadJobs?: number): MaterialCostLine => ({
+    typeID: 7,
+    baseQuantity: 1,
+    quantity: 1,
+    ownedQuantity: 0,
+    remainingQuantity: 1,
+    unitPrice: 100,
+    lineCost: 100,
+    unpriced: false,
+    acquisitionTier: { me: 0, te: 0, ...(spreadJobs ? { spreadJobs } : {}) },
+  });
+
+  it('edits a spread original at its full price, which the plan then spreads', () => {
+    expect(editablePrice(blueprint(4), 100)).toBe(400);
+  });
+
+  it('edits anything else at the price shown', () => {
+    expect(editablePrice(blueprint(), 100)).toBe(100);
   });
 });

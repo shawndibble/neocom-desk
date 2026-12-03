@@ -110,6 +110,9 @@ export function newBuildPlan(
     ...(defaultsFrom?.materialPriceBasis !== undefined
       ? { materialPriceBasis: defaultsFrom.materialPriceBasis }
       : {}),
+    ...(defaultsFrom?.materialPricePct !== undefined
+      ? { materialPricePct: defaultsFrom.materialPricePct }
+      : {}),
     ...(location.buildLocationId !== undefined
       ? { buildLocationId: location.buildLocationId }
       : {}),

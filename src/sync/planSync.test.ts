@@ -811,7 +811,14 @@ describe('every stored field of a plan reaches the remote doc and comes back', (
     costIndexOverridePct: 3.2,
     productSalePrice: 1250.5,
     materialPriceBasis: 'buy',
-    materialSourcing: { 34: { ownedQuantity: 500, overridePrice: 6.5 } },
+    materialPricePct: 90,
+    materialSourcing: {
+      34: { ownedQuantity: 500, overridePrice: 6.5 },
+      46166: {
+        acquisitionTierOverride: { me: 0, te: 0, original: true, spreadJobs: 4 },
+        overridePrice: 41_000_000,
+      },
+    },
     ownedStockScope: {
       mode: 'selected',
       locations: [{ characterId: 1, locationId: 60003760, locationType: 'station' }],
@@ -866,6 +873,7 @@ describe('every stored field of a plan reaches the remote doc and comes back', (
       'includeCorpAssets',
       'includeReactions',
       'materialPriceBasis',
+      'materialPricePct',
       'materialSourcing',
       'me',
       'name',

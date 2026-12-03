@@ -39,7 +39,9 @@ import { buildMaterialsColumns } from './MaterialsColumns';
 import { NotApplicable } from './NotApplicable';
 import { whenFocusLeaves } from './focusLeaves';
 import {
+  acquisitionTierLabel,
   buildSavings,
+  editablePrice,
   isBuilt,
   materialPriceTag,
   materialRowState,
@@ -506,6 +508,7 @@ export function MaterialsTable({
       unpriced && pricesReady && material.acquisitionTier && onOpenAcquisitionPicker
         ? () => onOpenAcquisitionPicker(material.typeID)
         : undefined;
+    const editValue = editablePrice(material, state.unitPrice);
     return (
       <span
         className={
@@ -534,7 +537,7 @@ export function MaterialsTable({
         ) : (
           <span onBlur={inline ? undefined : whenFocusLeaves(() => editPrice(null))}>
             <SourcingInput
-              value={state.unitPrice === null ? undefined : roundIsk(state.unitPrice)}
+              value={editValue === null ? undefined : roundIsk(editValue)}
               label={t('industry.priceFor', { material: name })}
               inputMode="decimal"
               widthClassName="w-24"
@@ -576,24 +579,7 @@ export function MaterialsTable({
         {depth && <DepthPriceLine depth={depth} />}
         {!inline && material.acquisitionTier && (
           <span className="text-[0.6875rem] text-text-dim">
-            {material.acquisitionTier.community
-              ? t(
-                  material.acquisitionTier.community.stale
-                    ? 'industry.blueprintAcquisitionTierStale'
-                    : 'industry.blueprintAcquisitionTierCommunity',
-                  {
-                    ...material.acquisitionTier,
-                    name: material.acquisitionTier.community.memberName,
-                  }
-                )
-              : t(
-                  material.acquisitionTier.copyOnly
-                    ? 'industry.blueprintAcquisitionTierCopyOnly'
-                    : material.acquisitionTier.invented
-                      ? 'industry.blueprintAcquisitionTierInvented'
-                      : 'industry.blueprintAcquisitionTier',
-                  material.acquisitionTier
-                )}
+            {acquisitionTierLabel(t, material.acquisitionTier)}
           </span>
         )}
       </span>

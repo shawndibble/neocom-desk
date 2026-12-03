@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { BuildPlanRecord } from '@/db';
 import { NO_CHARACTER_MODIFIERS } from '@/engine/industry/characterModifiers';
 import { ZERO_STANDINGS, type ResolvedStandings } from '@/engine/market/standings';
 import type { CharacterBlueprint } from '@/esi/endpoints';
@@ -564,7 +565,7 @@ describe('rows price with the plan page’s settings', () => {
     materialPriceBasis: 'buy' as const,
     facility: 'raitaru' as const,
   };
-  const rowWith = (defaultsFrom: typeof latest | null) =>
+  const rowWith = (defaultsFrom: BuildPlanRecord | null) =>
     computeOpportunityRow(
       candidate,
       snapshot,
@@ -582,6 +583,12 @@ describe('rows price with the plan page’s settings', () => {
     const sell = rowWith(null);
     const buy = rowWith(latest);
     expect(sell.result.materialCost - buy.result.materialCost).toBeCloseTo(90 * (500 - 300 * 1.03));
+  });
+
+  it('prices materials at the latest plan’s material price percent', () => {
+    const full = rowWith(null);
+    const cheap = rowWith({ ...latest, materialPriceBasis: undefined, materialPricePct: 90 });
+    expect(cheap.result.materialCost).toBeCloseTo(full.result.materialCost * 0.9);
   });
 
   it('opens a plan at the same basis, and the plan page prices it as the row did', () => {

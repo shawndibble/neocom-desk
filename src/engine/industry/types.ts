@@ -345,6 +345,8 @@ export interface MaterialSourcing {
     me: number;
     te: number;
     invented?: { runs: number };
+    original?: boolean;
+    spreadJobs?: number;
   };
 }
 
@@ -390,6 +392,7 @@ export type AcquisitionTier = {
   invented?: true;
   pool?: BlueprintRunPool;
   copyOnly?: true;
+  spreadJobs?: number;
 };
 
 export interface AcquisitionLine {
@@ -399,6 +402,7 @@ export interface AcquisitionLine {
   pool?: BlueprintRunPool;
   community?: AcquisitionCommunitySource;
   invented?: true;
+  spreadJobs?: number;
 }
 
 export interface AcquisitionResolution {
