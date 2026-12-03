@@ -101,12 +101,14 @@ export function drawLabels(
     const strong = rank.has(s.id);
     const font = strong ? strongFont : plainFont;
     const fig = layer.figures[i];
+    const figWidth = fig ? textWidth(ctx, font, fig.text) + 4 : 0;
     return {
       kind: 'system',
       id: s.id,
       x: frame.sx[i] + (8 + (gap.get(s.id) ?? 0)) * markScale(st),
       y: frame.sy[i],
-      width: textWidth(ctx, font, nameOf(s)) + (fig ? textWidth(ctx, font, fig.text) + 4 : 0),
+      width: textWidth(ctx, font, nameOf(s)) + figWidth,
+      shortWidth: notes.has(s.id) ? textWidth(ctx, font, s.name) + figWidth : undefined,
       strong,
     };
   };
@@ -138,7 +140,7 @@ export function drawLabels(
     const font = p.strong ? strongFont : plainFont;
     ctx.font = font;
     ctx.globalAlpha = focus && !focus.has(s.id) ? 0.3 : 1;
-    const name = nameOf(s);
+    const name = p.short ? s.name : nameOf(s);
     halo(ctx, name, p.x, p.y, p.strong ? TEXT : TEXT_DIM);
     const fig = layer.figures[i];
     if (fig) halo(ctx, fig.text, p.x + textWidth(ctx, font, name) + 4, p.y, fig.color ?? TEXT);

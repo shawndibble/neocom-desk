@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { LABEL_HEIGHT, labelMarks, labelOrder, placeLabels, roomForNames } from './labels';
+import {
+  LABEL_HEIGHT,
+  labelMarks,
+  labelOrder,
+  placeLabels,
+  roomForNames,
+  type LabelCandidate,
+} from './labels';
 
 const label = (id: number, x: number, y: number, strong = false, width = 40) => ({
   id,
@@ -31,6 +38,14 @@ describe('placeLabels', () => {
   it('skips a label that would sit under a blocked box', () => {
     const blocked = [{ x: 100, y: -20, w: 50, h: 40 }];
     expect(placeLabels([label(1, 80, 0), label(2, 0, 0)], blocked).map((p) => p.id)).toEqual([2]);
+  });
+
+  it('falls back to the short width, marked short, when the full label fits nowhere', () => {
+    const blocked = [{ x: 60, y: -20, w: 50, h: 40 }];
+    const noted: LabelCandidate = { ...label(1, 0, 0, true, 100), shortWidth: 40 };
+    expect(placeLabels([noted], blocked)).toMatchObject([{ id: 1, width: 40, short: true }]);
+    expect(placeLabels([noted])).toMatchObject([{ id: 1, width: 100 }]);
+    expect(placeLabels([noted])[0].short).toBeUndefined();
   });
 
   it('collides a tall label by its own height', () => {

@@ -7,6 +7,8 @@ export interface LabelCandidate {
   width: number;
   strong: boolean;
   height?: number;
+  shortWidth?: number;
+  short?: boolean;
 }
 
 export const LABEL_HEIGHT = 14;
@@ -48,16 +50,22 @@ export function placeLabels<C extends LabelCandidate>(
     }
   };
   blocked.forEach(add);
-  const placed: C[] = [];
-  for (const c of candidates) {
+  const fit = (c: C): C | null => {
     for (const dy of c.strong ? STRONG_OFFSETS : [0]) {
       const h = c.height ?? LABEL_HEIGHT;
       const box = { x: c.x - PAD, y: c.y + dy - h / 2, w: c.width + 2 * PAD, h };
       if (clashes(box)) continue;
       add(box);
-      placed.push({ ...c, y: c.y + dy });
-      break;
+      return { ...c, y: c.y + dy };
     }
+    return null;
+  };
+  const placed: C[] = [];
+  for (const c of candidates) {
+    const p =
+      fit(c) ??
+      (c.shortWidth === undefined ? null : fit({ ...c, width: c.shortWidth, short: true }));
+    if (p) placed.push(p);
   }
   return placed;
 }
