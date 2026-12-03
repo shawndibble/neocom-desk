@@ -4,11 +4,11 @@ import { readCachedRows } from '@/esi/cache';
 import type { CharacterClones, CharacterSkills } from '@/esi/endpoints';
 import { KEY as CLONES_KEY } from '@/features/character/clones';
 import { LOCATION_KEY } from '@/features/character/location';
-import { loadStationSystemId } from '@/features/character/stations';
 import { readCachedStructures } from '@/features/character/structures';
-import { loadSystemName } from '@/features/character/systemSecurity';
 import { KEYS as SKILL_KEYS } from '@/features/skills/data';
 import { jumpsBetween, type JumpBasis } from '@/features/route/jumpBasis';
+import { lookupNpcStation } from '@/sde/npcStations';
+import { lookupSolarSystem } from '@/sde/solarSystems';
 
 export type NearestPilotLine = NearestPilot & { systemName: string | null };
 
@@ -19,13 +19,13 @@ async function cloneSystems(clones: readonly CharacterClones[]): Promise<Map<num
   ];
   const structureIds = all.filter((c) => c.location_type === 'structure').map((c) => c.location_id);
   const [stations, structures] = await Promise.all([
-    Promise.all(stationIds.map((id) => loadStationSystemId(id).catch(() => null))),
+    Promise.all(stationIds.map((id) => lookupNpcStation(id))),
     readCachedStructures(structureIds),
   ]);
   const systems = new Map<number, number>();
   stationIds.forEach((id, i) => {
-    const systemId = stations[i];
-    if (systemId !== null) systems.set(id, systemId);
+    const station = stations[i];
+    if (station) systems.set(id, station.systemId);
   });
   for (const [id, { systemId }] of structures) if (systemId !== null) systems.set(id, systemId);
   return systems;
@@ -67,6 +67,6 @@ export async function loadNearestPilot(
   const best = nearestPilot(origins, new Map(jumps));
   if (!best) return null;
   const systemName =
-    best.kind === 'clone' ? await loadSystemName(best.systemId).catch(() => null) : null;
+    best.kind === 'clone' ? ((await lookupSolarSystem(best.systemId))?.name ?? null) : null;
   return { ...best, systemName };
 }

@@ -1,52 +1,51 @@
 import { cloneJumpCooldown } from '@/engine/clone/cloneJump';
+import type { CharacterClones } from '@/esi/endpoints';
 
-export interface PilotClones {
-  jump_clones: readonly { location_id: number }[];
-  last_clone_jump_date?: string;
-}
-
-export interface PilotReads {
+export interface CharacterReads {
   characterId: number;
   systemId: number | null;
-  clones: PilotClones | null;
+  clones: Pick<CharacterClones, 'jump_clones' | 'last_clone_jump_date'> | null;
   synchronizingLevel: number;
 }
 
 export type PilotOrigin =
-  | { kind: 'pilot'; characterId: number; systemId: number }
+  | { kind: 'character'; characterId: number; systemId: number }
   | { kind: 'clone'; characterId: number; systemId: number; readyAt: number | null };
 
 export type NearestPilot = PilotOrigin & { jumps: number };
 
 export function pilotOrigins(
-  pilots: readonly PilotReads[],
+  characters: readonly CharacterReads[],
   cloneSystems: ReadonlyMap<number, number>,
   now: number
 ): PilotOrigin[] {
-  return pilots.flatMap((p): PilotOrigin[] => {
+  return characters.flatMap((c): PilotOrigin[] => {
     const own: PilotOrigin[] =
-      p.systemId === null
+      c.systemId === null
         ? []
-        : [{ kind: 'pilot', characterId: p.characterId, systemId: p.systemId }];
-    if (!p.clones) return own;
+        : [{ kind: 'character', characterId: c.characterId, systemId: c.systemId }];
+    if (!c.clones) return own;
     const cooldown = cloneJumpCooldown(
-      p.clones.last_clone_jump_date,
-      p.synchronizingLevel,
+      c.clones.last_clone_jump_date,
+      c.synchronizingLevel,
       new Date(now)
     );
     const readyAt = cooldown.onCooldown ? (cooldown.readyAt?.getTime() ?? null) : null;
-    const clones = p.clones.jump_clones.flatMap((c): PilotOrigin[] => {
-      const systemId = cloneSystems.get(c.location_id);
+    const clones = c.clones.jump_clones.flatMap((clone): PilotOrigin[] => {
+      const systemId = cloneSystems.get(clone.location_id);
       return systemId === undefined
         ? []
-        : [{ kind: 'clone', characterId: p.characterId, systemId, readyAt }];
+        : [{ kind: 'clone', characterId: c.characterId, systemId, readyAt }];
     });
     return [...own, ...clones];
   });
 }
 
-function waitOf(origin: PilotOrigin): number {
-  return origin.kind === 'pilot' ? -1 : (origin.readyAt ?? 0);
+function closer(a: NearestPilot, b: NearestPilot): boolean {
+  if (a.jumps !== b.jumps) return a.jumps < b.jumps;
+  if (a.kind !== b.kind) return a.kind === 'character';
+  if (a.kind === 'clone' && b.kind === 'clone') return (a.readyAt ?? 0) < (b.readyAt ?? 0);
+  return false;
 }
 
 export function nearestPilot(
@@ -57,13 +56,8 @@ export function nearestPilot(
   for (const origin of origins) {
     const jumps = jumpsFrom.get(origin.systemId);
     if (jumps === undefined || jumps === null) continue;
-    if (
-      best === null ||
-      jumps < best.jumps ||
-      (jumps === best.jumps && waitOf(origin) < waitOf(best))
-    ) {
-      best = { ...origin, jumps };
-    }
+    const candidate = { ...origin, jumps };
+    if (best === null || closer(candidate, best)) best = candidate;
   }
   return best;
 }

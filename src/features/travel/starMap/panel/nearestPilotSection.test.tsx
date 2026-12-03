@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
+import { HOUR_MS } from '@/lib/age';
 import type { MapSystem, StarMapModel } from '@/engine/starMap/model';
 import { layerById } from '../layers/registry';
 import type { LayerData } from '../layers/types';
@@ -10,7 +11,6 @@ import type { NearestPilotLine } from './nearestPilotData';
 import NearestPilotSection from './nearestPilotSection';
 
 const NOW = Date.parse('2026-12-03T12:00:00Z');
-const HOUR = 3_600_000;
 const load = vi.hoisted(() => vi.fn());
 const basis = vi.hoisted(() => ({ rules: {}, network: {}, key: 'shortest', hydrated: true }));
 vi.mock('./nearestPilotData', () => ({ loadNearestPilot: load }));
@@ -41,8 +41,15 @@ function show(line: NearestPilotLine | null) {
 afterEach(() => load.mockReset());
 
 describe('Nearest pilot panel section', () => {
+  it('says Here when a Character is already in the system', async () => {
+    show({ kind: 'character', characterId: 1, systemId: system.id, jumps: 0, systemName: null });
+    expect((await screen.findByText('Pilot A')).closest('p')).toHaveTextContent(
+      'Nearest pilot Pilot A · Here'
+    );
+  });
+
   it('names the closest Character and their jumps, linking the Character', async () => {
-    show({ kind: 'pilot', characterId: 2, systemId: 30002510, jumps: 4, systemName: null });
+    show({ kind: 'character', characterId: 2, systemId: 30002510, jumps: 4, systemName: null });
     const name = await screen.findByText('Pilot B');
     expect(name.closest('a')).not.toBeNull();
     expect(name.closest('p')).toHaveTextContent('Nearest pilot Pilot B · 4 jumps');
@@ -54,7 +61,7 @@ describe('Nearest pilot panel section', () => {
       kind: 'clone',
       characterId: 1,
       systemId: 30002659,
-      readyAt: NOW + 6 * HOUR,
+      readyAt: NOW + 6 * HOUR_MS,
       jumps: 2,
       systemName: 'Dodixie',
     });

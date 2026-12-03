@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { HOUR_MS } from '@/lib/age';
 import { nearestPilot, pilotOrigins, type PilotOrigin } from './nearestPilot';
 
 const NOW = Date.parse('2026-12-03T12:00:00Z');
-const HOUR = 3_600_000;
 
 describe('pilotOrigins', () => {
   it('lists each Character where they are and at every jump clone whose system is known', () => {
@@ -12,8 +12,16 @@ describe('pilotOrigins', () => {
           characterId: 1,
           systemId: 30000142,
           clones: {
-            jump_clones: [{ location_id: 60011866 }, { location_id: 1_000_000_000_001 }],
-            last_clone_jump_date: new Date(NOW - 18 * HOUR).toISOString(),
+            jump_clones: [
+              { jump_clone_id: 1, location_id: 60011866, location_type: 'station', implants: [] },
+              {
+                jump_clone_id: 1,
+                location_id: 1_000_000_000_001,
+                location_type: 'station',
+                implants: [],
+              },
+            ],
+            last_clone_jump_date: new Date(NOW - 18 * HOUR_MS).toISOString(),
           },
           synchronizingLevel: 0,
         },
@@ -23,8 +31,8 @@ describe('pilotOrigins', () => {
       NOW
     );
     expect(origins).toEqual([
-      { kind: 'pilot', characterId: 1, systemId: 30000142 },
-      { kind: 'clone', characterId: 1, systemId: 30002659, readyAt: NOW + 6 * HOUR },
+      { kind: 'character', characterId: 1, systemId: 30000142 },
+      { kind: 'clone', characterId: 1, systemId: 30002659, readyAt: NOW + 6 * HOUR_MS },
     ]);
   });
 
@@ -35,8 +43,10 @@ describe('pilotOrigins', () => {
           characterId: 1,
           systemId: null,
           clones: {
-            jump_clones: [{ location_id: 60011866 }],
-            last_clone_jump_date: new Date(NOW - 20 * HOUR).toISOString(),
+            jump_clones: [
+              { jump_clone_id: 1, location_id: 60011866, location_type: 'station', implants: [] },
+            ],
+            last_clone_jump_date: new Date(NOW - 20 * HOUR_MS).toISOString(),
           },
           synchronizingLevel: 5,
         },
@@ -50,7 +60,7 @@ describe('pilotOrigins', () => {
 
 describe('nearestPilot', () => {
   const pilot = (characterId: number, systemId: number): PilotOrigin => ({
-    kind: 'pilot',
+    kind: 'character',
     characterId,
     systemId,
   });
@@ -84,7 +94,7 @@ describe('nearestPilot', () => {
       [3, 3],
     ]);
     expect(nearestPilot([clone(1, 1), pilot(2, 2)], jumps)).toEqual({ ...pilot(2, 2), jumps: 3 });
-    expect(nearestPilot([clone(1, 1, NOW + HOUR), clone(2, 3)], jumps)).toEqual({
+    expect(nearestPilot([clone(1, 1, NOW + HOUR_MS), clone(2, 3)], jumps)).toEqual({
       ...clone(2, 3),
       jumps: 3,
     });

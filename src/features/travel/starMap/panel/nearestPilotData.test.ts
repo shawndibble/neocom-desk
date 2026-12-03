@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db';
+import { INFOMORPH_SYNCHRONIZING_SKILL_ID } from '@/engine/clone/cloneJump';
+import { KEY as CLONES_KEY } from '@/features/character/clones';
+import { LOCATION_KEY } from '@/features/character/location';
+import { KEYS as SKILL_KEYS } from '@/features/skills/data';
+import { HOUR_MS } from '@/lib/age';
 import { GLOBAL_CACHE_CHARACTER_ID, STRUCTURE_CACHE_KEY_PREFIX, writeCached } from '@/esi/cache';
 import type { CharacterClones, CharacterSkills } from '@/esi/endpoints';
 import type { JumpBasis } from '@/features/route/jumpBasis';
@@ -13,11 +18,11 @@ vi.mock('@/features/route/jumpBasis', () => ({
     return n === undefined ? { kind: 'unknown', reason: 'noRoute' } : { kind: 'known', jumps: n };
   },
 }));
-vi.mock('@/features/character/stations', () => ({
-  loadStationSystemId: async (id: number) => (id === 60011866 ? 30002659 : null),
+vi.mock('@/sde/npcStations', () => ({
+  lookupNpcStation: async (id: number) => (id === 60011866 ? { systemId: 30002659 } : null),
 }));
-vi.mock('@/features/character/systemSecurity', () => ({
-  loadSystemName: async (id: number) => (id === 30002659 ? 'Dodixie' : 'Amarr'),
+vi.mock('@/sde/solarSystems', () => ({
+  lookupSolarSystem: async (id: number) => (id === 30002659 ? { name: 'Dodixie' } : null),
 }));
 vi.mock('@/esi/client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -25,21 +30,20 @@ vi.mock('@/esi/client', async (importOriginal) => ({
 }));
 
 const NOW = Date.parse('2026-12-03T12:00:00Z');
-const HOUR = 3_600_000;
 const TARGET = 30000142;
 const BASIS = { rules: {}, network: {} } as unknown as Pick<JumpBasis, 'rules' | 'network'>;
 const STRUCTURE = 1_035_000_000_001;
 
 async function seed(characterId: number, systemId: number | null, clones?: CharacterClones) {
-  await writeCached(characterId, 'characterLocation', systemId, NOW);
-  if (clones) await writeCached(characterId, 'clones', clones, NOW);
+  await writeCached(characterId, LOCATION_KEY, systemId, NOW);
+  if (clones) await writeCached(characterId, CLONES_KEY, clones, NOW);
   await writeCached<CharacterSkills>(
     characterId,
-    'skills',
+    SKILL_KEYS.skills,
     {
       skills: [
         {
-          skill_id: 33399,
+          skill_id: INFOMORPH_SYNCHRONIZING_SKILL_ID,
           active_skill_level: 4,
           trained_skill_level: 4,
           skillpoints_in_skill: 0,
@@ -63,7 +67,7 @@ describe('loadNearestPilot', () => {
     await seed(2, 30002510);
     jumps.set(30002187, 9).set(30002510, 4);
     expect(await loadNearestPilot(TARGET, [1, 2], BASIS, NOW)).toEqual({
-      kind: 'pilot',
+      kind: 'character',
       characterId: 2,
       systemId: 30002510,
       jumps: 4,
@@ -76,14 +80,14 @@ describe('loadNearestPilot', () => {
       jump_clones: [
         { jump_clone_id: 1, location_id: 60011866, location_type: 'station', implants: [] },
       ],
-      last_clone_jump_date: new Date(NOW - 14 * HOUR).toISOString(),
+      last_clone_jump_date: new Date(NOW - 14 * HOUR_MS).toISOString(),
     });
     jumps.set(30002187, 9).set(30002659, 2);
     expect(await loadNearestPilot(TARGET, [1], BASIS, NOW)).toEqual({
       kind: 'clone',
       characterId: 1,
       systemId: 30002659,
-      readyAt: NOW + 6 * HOUR,
+      readyAt: NOW + 6 * HOUR_MS,
       jumps: 2,
       systemName: 'Dodixie',
     });
