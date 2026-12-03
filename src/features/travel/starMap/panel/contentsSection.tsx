@@ -10,6 +10,7 @@ import { PlaceLink } from '@/features/entities/EntityLink';
 import { loadSystemStations } from '@/features/places';
 import { TRADE_HUBS } from '@/market/hubs';
 import { loadIncursions } from '../../incursionsData';
+import { panelListClassName } from './linkRow';
 import type { PanelSectionProps } from './types';
 
 export const order = 40;
@@ -52,7 +53,7 @@ export default function ContentsSection({ system }: PanelSectionProps) {
         (here.length === 0 ? (
           <p className="text-sm text-text-dim">{t('travel.starMap.panel.noStations')}</p>
         ) : (
-          <ul className="divide-y divide-line border-y border-line">
+          <ul className={panelListClassName}>
             {here.map((st) => (
               <li key={st.id} className="py-2 text-sm">
                 <PlaceLink id={st.id}>{st.name}</PlaceLink>

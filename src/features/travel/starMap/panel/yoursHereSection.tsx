@@ -23,6 +23,7 @@ import { useTicker } from '@/lib/ticker';
 import type { Translate } from '@/lib/translate';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useIsBelowDesktop } from '@/lib/useIsBelowDesktop';
+import { panelListClassName } from './linkRow';
 import type { PanelSectionProps } from './types';
 import { readYoursHere } from './yoursHereData';
 
@@ -241,7 +242,7 @@ export default function YoursHereSection({ system }: PanelSectionProps) {
   return (
     <section className="space-y-1.5">
       <Eyebrow>{t(`${KEY_PREFIX}.title`)}</Eyebrow>
-      <ul className="divide-y divide-line border-y border-line">
+      <ul className={panelListClassName}>
         {groups.map((group) => (
           <Group key={group.key} group={group} collapsible={collapsible} />
         ))}

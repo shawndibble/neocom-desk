@@ -1908,8 +1908,10 @@ Every interactive element takes its states from one shared recipe in
     `panel-2` is only 6–14 levels from that surface, so it reads as no
     change. `bg` is 5–7 levels away, just as faint. The cost index trigger
     in `CostIndexTrend` is the example. `ActionTile`'s neutral tone rests on
-    `panel-2`, so it takes the same hover and pressed fills. Full-width rows
-    and `bg-bg` areas keep `panel-2`.
+    `panel-2`, so it takes the same hover and pressed fills, as do full-width
+    rows on a `bg-panel` surface (the Star Map system panel's rows:
+    `panelRowInteractiveClassName`). Other full-width rows and `bg-bg` areas
+    keep `panel-2`.
 - **Pressed:** a colour step darker than hover (`active:`). On touch, this is
   the tap feedback.
 - **Focus:** a 2px accent outline on every interactive element, navigation

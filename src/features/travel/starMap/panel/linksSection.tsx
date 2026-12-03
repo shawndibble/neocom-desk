@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, ExternalMark } from '@/components/ui/ExternalLink';
-import { focusRingClassName } from '@/components/ui/controlStyles';
+import { focusRingInsetClassName } from '@/components/ui/controlStyles';
 import * as Icon from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
 import { systemDotlanUrl } from '@/lib/dotlan';
 import { systemZkillUrl } from '@/lib/zkillboard';
 import { JumpDriveRow } from '../jumpDrive/JumpDriveRow';
-import { linkRowClassName } from './linkRow';
+import { linkRowClassName, panelListClassName } from './linkRow';
 import type { PanelSectionProps } from './types';
 
 export const order = 50;
@@ -28,7 +28,7 @@ export default function LinksSection({ system }: PanelSectionProps) {
     },
   ];
   return (
-    <div className="divide-y divide-line border-y border-line">
+    <div className={panelListClassName}>
       <JumpDriveRow systemId={system.id} />
       {links.map((l) => (
         <ExternalLink
@@ -36,7 +36,7 @@ export default function LinksSection({ system }: PanelSectionProps) {
           variant="bare"
           mark="none"
           href={l.href}
-          className={cx(linkRowClassName, focusRingClassName)}
+          className={cx(linkRowClassName, focusRingInsetClassName)}
         >
           <span aria-hidden="true" className="text-text-dim">
             {l.icon}

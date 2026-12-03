@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { focusRingClassName } from '@/components/ui/controlStyles';
+import { focusRingInsetClassName } from '@/components/ui/controlStyles';
 import * as Icon from '@/components/ui/icons';
 import { NoteUpdated, SystemNoteAnchor } from '@/features/travel/SystemNote';
 import { useSystemNotes } from '@/features/travel/systemNotes';
 import { cx } from '@/lib/cx';
 import { useHydratedStore } from '@/lib/useHydratedStore';
-import { linkRowClassName } from './linkRow';
+import { linkRowClassName, panelListClassName } from './linkRow';
 import type { PanelSectionProps } from './types';
 
 export const order = 21;
@@ -25,11 +25,17 @@ function Note({ systemId, name }: { systemId: number; name: string }) {
           </p>
         </div>
       )}
-      <div className="border-y border-line">
-        <SystemNoteAnchor systemId={systemId} name={name} open={open} onOpenChange={setOpen} block>
+      <div className={panelListClassName}>
+        <SystemNoteAnchor
+          systemId={systemId}
+          name={name}
+          open={open}
+          onOpenChange={setOpen}
+          className="flex"
+        >
           <button
             type="button"
-            className={cx(linkRowClassName, focusRingClassName)}
+            className={cx(linkRowClassName, focusRingInsetClassName)}
             onClick={() => setOpen(true)}
           >
             <Icon.SystemNote aria-hidden className="text-text-dim" />

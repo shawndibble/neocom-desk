@@ -91,14 +91,14 @@ export function SystemNoteAnchor({
   name,
   open,
   onOpenChange,
-  block = false,
+  className,
   children,
 }: {
   systemId: number;
   name: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  block?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -111,7 +111,7 @@ export function SystemNoteAnchor({
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverAnchor asChild>
-        <span ref={anchorRef} className={block ? 'flex' : 'inline-flex'}>
+        <span ref={anchorRef} className={className ?? 'inline-flex'}>
           {children}
         </span>
       </PopoverAnchor>
