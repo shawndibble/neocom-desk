@@ -60,13 +60,36 @@ export function checkStatus(facts: StatusFacts): CheckStatus {
 export type FaultTag =
   | { kind: 'slowed'; fraction: number }
   | { kind: 'storage'; hoursToFull: number; urgent: boolean }
-  | { kind: 'idle-factories'; count: number }
+  | { kind: 'idle-factories'; count: number; expected: boolean }
   | { kind: 'room-extractors'; count: number; gainPerDay: number | null }
   | { kind: 'room-factories'; productTypeId: number; count: number; gainPerDay: number | null }
   | { kind: 'stale'; hours: number };
 
 export function faultTagKey(tag: FaultTag): string {
   return tag.kind === 'room-factories' ? `${tag.kind}:${tag.productTypeId}` : tag.kind;
+}
+
+export type IdleMark = 'markable' | 'expected' | 'stale' | null;
+
+export interface IdleMarkFacts {
+  status: CheckStatus;
+  decayed: boolean;
+  tags: readonly FaultTag[];
+  idleFactories: number;
+  idleKnown: boolean;
+  expectedIdle: number | null;
+}
+
+export function idleMark(facts: IdleMarkFacts): IdleMark {
+  const { expectedIdle, idleFactories } = facts;
+  if (expectedIdle !== null && facts.idleKnown && expectedIdle !== idleFactories) return 'stale';
+  const idleOnly =
+    facts.status === 'needs-look' &&
+    !facts.decayed &&
+    idleFactories > 0 &&
+    facts.tags.every((tag) => tag.kind === 'idle-factories');
+  if (!idleOnly) return null;
+  return expectedIdle === idleFactories ? 'expected' : 'markable';
 }
 
 export type PrimaryAction =
@@ -191,6 +214,7 @@ export interface ColonyCheckRow {
   storage: StorageFacts;
   load: LoadFacts;
   idleFactories: number;
+  idleMark: IdleMark;
   tags: FaultTag[];
   action: PrimaryAction;
   quickWins: readonly QuickWin[];
@@ -214,6 +238,7 @@ export interface RowInput {
   haulHours: number;
   advice: RowAdvice | null;
   dataAgeHours?: number | null;
+  expectedIdle?: number | null;
 }
 
 function extractorFacts(
@@ -280,7 +305,7 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
       )
     : null;
 
-  const rowStatus = checkStatus({
+  const rawStatus = checkStatus({
     verified,
     status,
     nowMs,
@@ -293,13 +318,15 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
   const todayPerDay = input.advice?.todayPerDay ?? null;
 
   const tags: FaultTag[] = [];
-  if (slowed !== null && Number.isFinite(slowed) && rowStatus !== 'stopped') {
+  if (slowed !== null && Number.isFinite(slowed) && rawStatus !== 'stopped') {
     tags.push({ kind: 'slowed', fraction: slowed });
   }
   if (hoursToFull !== null && fillsBeforeHaul(hoursToFull, haulHours)) {
     tags.push({ kind: 'storage', hoursToFull, urgent: hoursToFull < DAY_HOURS });
   }
-  if (idleFactories > 0) tags.push({ kind: 'idle-factories', count: idleFactories });
+  if (idleFactories > 0) {
+    tags.push({ kind: 'idle-factories', count: idleFactories, expected: false });
+  }
   for (const win of quickWins) {
     if (win.detail.kind !== 'spare-room') continue;
     tags.push(
@@ -317,6 +344,22 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
   if (dataAgeHours !== null && dataAgeHours >= STALE_AFTER_HOURS) {
     tags.push({ kind: 'stale', hours: dataAgeHours });
   }
+  const mark = idleMark({
+    status: rawStatus,
+    decayed: status.decayed === true,
+    tags,
+    idleFactories,
+    idleKnown: built !== null && pi !== null,
+    expectedIdle: input.expectedIdle ?? null,
+  });
+  const expected = mark === 'expected';
+  const rowStatus = expected ? 'healthy' : rawStatus;
+  const rowTags = expected
+    ? tags.map((tag) => (tag.kind === 'idle-factories' ? { ...tag, expected } : tag))
+    : tags;
+  const rowWins = expected
+    ? quickWins.filter((win) => win.detail.kind !== 'idle-factories')
+    : quickWins;
 
   return {
     key: `${input.characterId}:${planet.planet_id}`,
@@ -350,14 +393,15 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
         built !== null && built.pinLoad.linkCount > 0 && built.pinLoad.linkLoad === null,
     },
     idleFactories,
-    tags,
+    idleMark: mark,
+    tags: rowTags,
     action: primaryAction({
       status: rowStatus,
-      quickWins,
+      quickWins: rowWins,
       soonestExpiryMs: extractor.expiryMs,
       todayPerDay,
     }),
-    quickWins,
+    quickWins: rowWins,
     todayPerDay,
     dataAgeHours,
   };

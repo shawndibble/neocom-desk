@@ -113,6 +113,33 @@ test.describe('PI Colonies, the daily check', () => {
     await shot(page, 'colonies-expanded-phone');
   });
 
+  test('marks deliberately idle factories as expected until the pilot unmarks them', async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await openColonies(page, { [JITA_V]: { idleBasics: 2 } });
+
+    const row = page.locator('[data-colony-status="needs-look"]');
+    await expect(row).toHaveCount(1);
+    await row.getByRole('button', { name: /^Show details for / }).click();
+    await row.getByRole('button', { name: 'Mark as expected' }).click();
+
+    const marked = page.locator('[data-colony-status]', { hasText: /Idle factories expected/ });
+    await expect(marked).toHaveAttribute('data-colony-status', 'healthy');
+    await expect(marked.getByText(/idle factories: no input/)).toBeVisible();
+    await expectNoPageOverflow(page);
+    await shot(page, 'colonies-idle-expected-phone');
+
+    await page.reload();
+    await expect(page.locator('[data-colony-status="needs-look"]')).toHaveCount(0, {
+      timeout: 20_000,
+    });
+    const reloaded = page.locator('[data-colony-status]', { hasText: /Idle factories expected/ });
+    await reloaded.getByRole('button', { name: /^Show details for / }).click();
+    await reloaded.getByRole('button', { name: 'Unmark' }).click();
+    await expect(page.locator('[data-colony-status="needs-look"]')).toHaveCount(1);
+  });
+
   test('groups the other characters colonies with their data age and a Switch to action', async ({
     page,
   }) => {

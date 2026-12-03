@@ -3,7 +3,7 @@ import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
-import { InfoTooltip, IskAmount, StatChip, TypeIcon } from '@/components/ui';
+import { InfoTooltip, IskAmount, StatChip, TypeIcon, textActionClassName } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import type { CharacterPlanet, CharacterPlanetDetail, PlanetPin } from '@/esi/endpoints';
 import type { PiData } from '@/sde/types';
@@ -31,6 +31,7 @@ import {
 import type { ColonyCheckRow } from './coloniesModel';
 import { eveClock, hoursLabel, schematicOutputTypeId } from './coloniesFormat';
 import { quickWinLine } from './coloniesText';
+import { setIdleExpected } from './idleExpectedPref';
 import { Sentence } from '../sentence';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { formatCount } from '@/lib/formatCount';
@@ -258,8 +259,23 @@ export function ColonyExpanded({
             );
           })}
           {row.idleFactories > 0 && (
-            <p className="text-xs text-danger">
-              {t('piColonies.expanded.idle', { count: row.idleFactories })}
+            <p className="flex flex-wrap items-baseline gap-x-3 text-xs">
+              <span className={row.idleMark === 'expected' ? 'text-text-dim' : 'text-danger'}>
+                {t('piColonies.expanded.idle', { count: row.idleFactories })}
+              </span>
+              {(row.idleMark === 'markable' || row.idleMark === 'expected') && (
+                <button
+                  type="button"
+                  className={textActionClassName()}
+                  onClick={() =>
+                    setIdleExpected(row.key, row.idleMark === 'markable' ? row.idleFactories : null)
+                  }
+                >
+                  {row.idleMark === 'markable'
+                    ? t('piColonies.expanded.markExpected')
+                    : t('piColonies.expanded.unmarkExpected')}
+                </button>
+              )}
             </p>
           )}
           {imported.length > 0 && (

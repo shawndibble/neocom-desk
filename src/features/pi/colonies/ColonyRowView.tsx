@@ -201,6 +201,13 @@ function tagText(
         hint: t('piColonies.help.storageTag'),
       };
     case 'idle-factories':
+      if (tag.expected) {
+        return {
+          text: t('piColonies.tag.idleExpected', { count: tag.count }),
+          tone: 'border-line text-text-dim',
+          hint: t('piColonies.help.idleExpectedTag'),
+        };
+      }
       return {
         text: t('piColonies.tag.idle', { count: tag.count }),
         tone: 'border-danger/60 text-danger',

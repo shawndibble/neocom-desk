@@ -13,6 +13,8 @@ import {
   colonyCheckRow,
   faultTagKey,
   compareRows,
+  idleMark,
+  type IdleMarkFacts,
   primaryAction,
   sortRows,
   statusFilterView,
@@ -223,6 +225,7 @@ function row(overrides: Partial<ColonyCheckRow> = {}): ColonyCheckRow {
       linkLoadUnknown: false,
     },
     idleFactories: 0,
+    idleMark: null,
     tags: [],
     action: { kind: 'details', perDay: null },
     quickWins: [],
@@ -552,6 +555,17 @@ describe('colonyCheckRow against the shared advice model', () => {
     advice: planAdvice?.colonies[0] ?? null,
   });
 
+  it('drops a mark once the colony has no idle factories left', () => {
+    const d = detail(48);
+    const result = colonyCheckRow({ ...input(d, null), expectedIdle: 3 });
+    expect(result.idleFactories).toBe(0);
+    expect(result.idleMark).toBe('stale');
+  });
+
+  it('keeps a mark while the colony layout has not loaded', () => {
+    expect(colonyCheckRow({ ...input(null, null), expectedIdle: 3 }).idleMark).toBeNull();
+  });
+
   it("carries the advice's own quick wins and today figure, untouched", () => {
     const d = detail(-5);
     const planAdvice = advice(d);
@@ -656,9 +670,76 @@ describe('faultTagKey', () => {
     const tags = [
       { kind: 'room-factories', productTypeId: 1, count: 1, gainPerDay: 5 },
       { kind: 'room-factories', productTypeId: 2, count: 1, gainPerDay: 4 },
-      { kind: 'idle-factories', count: 2 },
+      { kind: 'idle-factories', count: 2, expected: false },
     ] as const;
     const keys = tags.map(faultTagKey);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+});
+
+describe('idleMark', () => {
+  const idleTag = { kind: 'idle-factories' as const, count: 3, expected: false };
+  function markFacts(overrides: Partial<IdleMarkFacts> = {}): IdleMarkFacts {
+    return {
+      status: 'needs-look',
+      decayed: false,
+      tags: [idleTag],
+      idleFactories: 3,
+      idleKnown: true,
+      expectedIdle: null,
+      ...overrides,
+    };
+  }
+
+  it('offers the mark when idle factories are the only Needs-a-look reason', () => {
+    expect(idleMark(markFacts())).toBe('markable');
+  });
+
+  it('reads expected while the marked count matches', () => {
+    expect(idleMark(markFacts({ expectedIdle: 3 }))).toBe('expected');
+  });
+
+  it('goes stale when the idle count moves either way', () => {
+    expect(idleMark(markFacts({ expectedIdle: 2 }))).toBe('stale');
+    expect(idleMark(markFacts({ expectedIdle: 4 }))).toBe('stale');
+    expect(
+      idleMark(markFacts({ expectedIdle: 3, idleFactories: 0, tags: [], status: 'healthy' }))
+    ).toBe('stale');
+  });
+
+  it('keeps a mark while the idle count is not yet known', () => {
+    expect(
+      idleMark(
+        markFacts({
+          expectedIdle: 3,
+          idleFactories: 0,
+          idleKnown: false,
+          status: 'unknown',
+          tags: [],
+        })
+      )
+    ).toBeNull();
+  });
+
+  it.each<[string, Partial<IdleMarkFacts>]>([
+    ['slowed', { decayed: true, tags: [{ kind: 'slowed', fraction: 0.5 }, idleTag] }],
+    ['decayed with no baseline', { decayed: true }],
+    ['storage', { tags: [{ kind: 'storage', hoursToFull: 10, urgent: true }, idleTag] }],
+    ['stale data', { tags: [idleTag, { kind: 'stale', hours: 30 }] }],
+    [
+      'room for extractors',
+      { tags: [idleTag, { kind: 'room-extractors', count: 1, gainPerDay: null }] },
+    ],
+    [
+      'room for factories',
+      {
+        tags: [idleTag, { kind: 'room-factories', productTypeId: 1, count: 1, gainPerDay: null }],
+      },
+    ],
+    ['expiring', { status: 'expiring' }],
+    ['stopped', { status: 'stopped' }],
+  ])('is neither offered nor applied alongside %s', (_label, overrides) => {
+    expect(idleMark(markFacts(overrides))).toBeNull();
+    expect(idleMark(markFacts({ ...overrides, expectedIdle: 3 }))).toBeNull();
   });
 });
