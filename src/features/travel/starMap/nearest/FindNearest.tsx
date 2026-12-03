@@ -30,12 +30,12 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 import {
   AGENT_DIVISIONS,
   NEAREST_KINDS,
-  STATION_SERVICES,
   loadNearest,
   type AgentDivision,
   type NearestKind,
   type NearestQuery,
 } from './loadNearest';
+import { STATION_SERVICES } from '@/features/places/systemStations';
 
 const DIVISIONS = Object.keys(AGENT_DIVISIONS) as AgentDivision[];
 const levelsOf = (division: AgentDivision) =>

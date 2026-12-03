@@ -22,14 +22,6 @@ import { loadNpcCorporations } from '@/sde/npcCorporations';
 export const NEAREST_KINDS = ['hub', 'highsec', 'station', 'incursion', 'hole', 'agent'] as const;
 export type NearestKind = (typeof NEAREST_KINDS)[number];
 
-export const STATION_SERVICES: readonly StationServiceKey[] = [
-  'clone',
-  'repair',
-  'fitting',
-  'reprocessing',
-  'insurance',
-];
-
 export const AGENT_DIVISIONS = { security: 24, distribution: 22, mining: 23 } as const;
 export type AgentDivision = keyof typeof AGENT_DIVISIONS;
 

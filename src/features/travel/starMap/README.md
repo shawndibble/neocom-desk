@@ -120,7 +120,8 @@ Default-export a component taking `PanelSectionProps` (`{ system, model, layer, 
 outside `StarMap`, so a section never calls `useStarMap()`. Orders: action tiles 10,
 fact strip 20, Gate kills 30, In this system 40, link rows 50. The link rows are one
 bordered list: Jump Drive Range from here (`jumpDrive/JumpDriveRow.tsx`), zKillboard,
-DOTLAN, sharing `panel/linkRow.ts`. No Show info: the panel is the system's info. Sections stack in order inside both shells in `panel/SystemPanel.tsx`:
+DOTLAN, sharing `panel/linkRow.ts`. The header's system name and each station name are
+`PlaceLink`s to Place Info (the system's or station's contents). Sections stack in order inside both shells in `panel/SystemPanel.tsx`:
 `SystemSlideOver` (non-modal `SlideOver`, `lg` up) and `SystemDrawer` (fixed half-height,
 in the map, below `lg`; the camera centres the selected system in the half above it).
 The shell header holds the name and "security · region · constellation". Tiles, facts,

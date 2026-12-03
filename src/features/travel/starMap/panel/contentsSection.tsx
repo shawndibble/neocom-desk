@@ -1,45 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import { Eyebrow } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
-import { stationsWithService } from '@/engine/starMap/nearest';
 import { STALE_AFTER } from '@/esi/cache';
 import { EVE_SCOUT_CACHE_MS, loadTheraConnections } from '@/lib/eveScout';
 import { MINUTE_MS } from '@/lib/age';
-import { memoizeAsync } from '@/lib/memoizeAsync';
 import { useTicker } from '@/lib/ticker';
 import { useAsyncLoad, useWindowedLoad } from '@/lib/useAsyncLoad';
+import { PlaceLink } from '@/features/entities/EntityLink';
+import { loadSystemStations } from '@/features/places/systemStations';
 import { TRADE_HUBS } from '@/market/hubs';
-import { loadNpcStations, loadStationServices } from '@/sde/loadMarketSde';
-import type { StationServiceKey } from '@/sde/marketTypes';
 import { loadIncursions } from '../../incursionsData';
-import { STATION_SERVICES } from '../nearest/loadNearest';
 import type { PanelSectionProps } from './types';
 
 export const order = 40;
-
-interface Station {
-  id: number;
-  name: string;
-  services: StationServiceKey[];
-}
-
-const loadSystemStations = memoizeAsync(() =>
-  Promise.all([loadStationServices(), loadNpcStations()]).then(
-    ([data, npc]): ReadonlyMap<number, Station[]> => {
-      const services = new Map<number, StationServiceKey[]>();
-      for (const service of STATION_SERVICES)
-        for (const { stationId } of stationsWithService(data, service))
-          services.set(stationId, [...(services.get(stationId) ?? []), service]);
-      const bySystem = new Map<number, Station[]>();
-      for (const s of npc)
-        bySystem.set(s.systemId, [
-          ...(bySystem.get(s.systemId) ?? []),
-          { id: s.id, name: s.name, services: services.get(s.id) ?? [] },
-        ]);
-      return bySystem;
-    }
-  )
-);
 
 export default function ContentsSection({ system }: PanelSectionProps) {
   const { t } = useTranslation();
@@ -82,7 +55,7 @@ export default function ContentsSection({ system }: PanelSectionProps) {
           <ul className="space-y-2">
             {here.map((st) => (
               <li key={st.id} className="text-sm">
-                {st.name}
+                <PlaceLink id={st.id}>{st.name}</PlaceLink>
                 {st.services.length > 0 && (
                   <span className="mt-1 flex flex-wrap gap-1">
                     {st.services.map((sv) => (
