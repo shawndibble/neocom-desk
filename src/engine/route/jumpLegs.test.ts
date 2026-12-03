@@ -146,6 +146,19 @@ describe('jumpWayFacts with a start state', () => {
     expect(facts.arriveMinutes).toBe(0);
   });
 
+  it('lets fatigue wear off while flying gates before the first jump', () => {
+    const facts = jumpWayFacts(
+      [
+        ...Array.from({ length: 10 }, (_, at) => ({ kind: 'gate' as const, from: at, to: at + 1 })),
+        hops[1],
+      ],
+      jd,
+      { fatigueMinutes: 60, cooldownMinutes: 0 }
+    );
+    expect(facts.fatigueMinutes).toBe(250);
+    expect(facts.arriveMinutes).toBe(10);
+  });
+
   it('delays the first jump by exactly the seeded jump timer', () => {
     const unseeded = jumpWayFacts([hops[1]], jd);
     const seeded = jumpWayFacts([hops[1]], jd, { fatigueMinutes: 0, cooldownMinutes: 12 });
@@ -194,7 +207,7 @@ describe('jumpStartFromFatigue', () => {
     ).toBe(0);
   });
 
-  it('has no jump timer when fatigue was updated well after the last jump', () => {
+  it('keeps the jump timer when fatigue was updated with the last jump', () => {
     expect(
       jumpStartFromFatigue(
         {
@@ -204,7 +217,10 @@ describe('jumpStartFromFatigue', () => {
         },
         NOW
       ).cooldownMinutes
-    ).toBeGreaterThan(0);
+    ).toBe(18);
+  });
+
+  it('has no jump timer when fatigue was updated well after the last jump', () => {
     expect(
       jumpStartFromFatigue(
         { jump_fatigue_expire_date: at(198), last_jump_date: at(-20), last_update_date: at(-2) },

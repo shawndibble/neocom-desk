@@ -7,11 +7,12 @@ import { ESI_REGISTRY } from '@/esi/registry';
 import { loadCharacterFatigue } from '@/features/character/jumpTimers';
 import { formatAge, MINUTE_MS } from '@/lib/age';
 import { formatDuration } from '@/lib/duration';
-import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { useWindowedLoad } from '@/lib/useAsyncLoad';
 import { useNow } from '@/lib/useNow';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 
 const STALE_MS = 30 * MINUTE_MS;
+const REREAD_MS = 5 * MINUTE_MS;
 
 interface FatigueRead {
   fatigue: CharacterFatigue;
@@ -43,7 +44,11 @@ export function useJumpStart(wanted: boolean): RouteJumpStart {
     () => (characterId === null ? Promise.resolve(null) : readFatigue(characterId)),
     [characterId]
   );
-  const load = useKeyedLoad(wanted && characterId !== null ? String(characterId) : null, loader);
+  const load = useWindowedLoad(
+    wanted && characterId !== null ? String(characterId) : null,
+    loader,
+    REREAD_MS
+  );
   const read = load.status === 'ready' ? load.data : null;
   const now = useNow();
   const start = useMemo(() => read && jumpStartFromFatigue(read.fatigue, now), [read, now]);

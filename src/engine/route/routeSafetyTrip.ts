@@ -303,14 +303,14 @@ export function assembleRouteSafety(input: RouteSafetyTripInput): RouteSafetyAss
   };
   const jumpOn = (
     rows: readonly Pick<RouteSafetyTripRow, 'entry' | 'systemId'>[],
-    start: JumpStart | null
+    start: JumpStart | undefined
   ) => {
     const hops = hopsOf(rows);
     return input.jump && hops.some((hop) => hop.kind === 'jump')
-      ? jumpWayFacts(hops, input.jump.drive, start ?? undefined)
+      ? jumpWayFacts(hops, input.jump.drive, start)
       : null;
   };
-  const jumpStart = input.jumpStart ?? null;
+  const jumpStart = input.jumpStart ?? undefined;
 
   const legs = plan.legs.map((leg, index): RouteSafetyLeg => {
     const { ways, pinned } = alternatives[index] ?? { ways: [], pinned: null };
@@ -365,7 +365,7 @@ export function assembleRouteSafety(input: RouteSafetyTripInput): RouteSafetyAss
         summary: candidate.systems ? summaryOf(candidate.systems) : null,
         ...(candidate.systems ? jumpsOn(candidate.systems) : { holes: [], bridges: [] }),
         jump: candidate.systems
-          ? jumpOn(tagRows(candidate.systems), index === 0 ? jumpStart : null)
+          ? jumpOn(tagRows(candidate.systems), index === 0 ? jumpStart : undefined)
           : null,
         inUse,
       };

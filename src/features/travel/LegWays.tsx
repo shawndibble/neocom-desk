@@ -50,7 +50,7 @@ function WayBox({
   to: string;
   nameOf: (systemId: number) => string;
   now: number;
-  startNote: string;
+  startNote: string | null;
   onUse: (pin: string | null) => void;
 }) {
   const { t } = useTranslation();
@@ -120,7 +120,7 @@ function WayBox({
           </p>
         )}
         {jump && <p className="text-sm text-text-dim">{t('travel.jumpDrive.caveat', { to })}</p>}
-        {jump && <p className="text-sm text-text-dim">{startNote}</p>}
+        {jump && startNote && <p className="text-sm text-text-dim">{startNote}</p>}
         {way.bridges.map(({ from, to: bridgeTo, gate }) => (
           <p
             key={`bridge-${from}-${bridgeTo}`}
@@ -220,7 +220,7 @@ function LegWaysPanel({
 }: LegWaysProps) {
   const { t } = useTranslation();
   const ends = { number, from: nameOf(leg.from), to: nameOf(leg.to) };
-  const startNote = number === 1 ? jumpStartNote : t('travel.jumpDrive.startNone');
+  const startNote = number === 1 ? jumpStartNote : null;
   return (
     <section aria-label={t('travel.ways.label', { number })} className="space-y-1.5">
       <h3 className={eyebrowClassName}>

@@ -193,9 +193,10 @@ export function jumpWayFacts(
     jumps += 1;
     totalLy += hop.distanceLy;
     fuel += jumpFuel(hop.distanceLy, drive.fuelPerLy);
-    minutes += Math.max(wait, gateMinutes);
+    const elapsed = Math.max(wait, gateMinutes);
+    minutes += elapsed;
     gateMinutes = 0;
-    fatigue = decayFatigue(fatigue, wait);
+    fatigue = decayFatigue(fatigue, elapsed);
     const result = jumpFatigue({
       fatigueMinutes: fatigue,
       distanceLy: hop.distanceLy,
