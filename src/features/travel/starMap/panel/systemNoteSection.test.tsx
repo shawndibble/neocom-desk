@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import '@/i18n';
@@ -53,5 +53,16 @@ describe('System note panel section', () => {
 
     await waitFor(() => expect(useSystemNotes.getState().value).toEqual({}));
     expect(screen.getByRole('button', { name: 'Add note' })).toBeInTheDocument();
+  });
+
+  it('shows a note written elsewhere, such as on Route Safety, while open', async () => {
+    render(<SystemNoteSection {...props} />);
+    await act(() =>
+      useSystemNotes
+        .getState()
+        .setValue({ [TAMA]: { text: 'camp on the Kedama gate', updatedAt: 1 } })
+    );
+    expect(screen.getByText('camp on the Kedama gate')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit note' })).toBeInTheDocument();
   });
 });

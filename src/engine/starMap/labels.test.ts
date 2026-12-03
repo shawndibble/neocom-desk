@@ -67,7 +67,7 @@ describe('labelOrder', () => {
 });
 
 describe('labelMarks', () => {
-  it('ranks the selection, then overlay names, then neighbours and hover, first rank wins', () => {
+  it('ranks the selection, then hover and overlay names, then neighbours, first rank wins', () => {
     const { rank } = labelMarks({
       selectedId: 1,
       neighbourIds: [2, 3],
@@ -76,9 +76,9 @@ describe('labelMarks', () => {
     });
     expect([...rank]).toEqual([
       [1, 0],
+      [4, 1],
       [3, 1],
       [2, 2],
-      [4, 2],
     ]);
   });
 
@@ -99,7 +99,7 @@ describe('labelMarks', () => {
     expect(notes.get(8)).toBe('Thera');
   });
 
-  it('adds a hover note only to the hovered and selected systems, after any label note', () => {
+  it('adds a focus note only to the hovered and selected systems, after any label note', () => {
     const { notes } = labelMarks({
       selectedId: 2,
       neighbourIds: [],
@@ -107,7 +107,7 @@ describe('labelMarks', () => {
       sources: [
         { labelIds: [8], labelNotes: new Map([[8, 'Thera']]) },
         {
-          hoverNotes: new Map([
+          focusNotes: new Map([
             [2, 'safe spot'],
             [8, 'gate camp'],
             [9, 'unseen'],
@@ -121,14 +121,38 @@ describe('labelMarks', () => {
     ]);
   });
 
-  it('adds a hover note once when the hovered system is also selected', () => {
+  it('adds a focus note once when the hovered system is also selected', () => {
     const { notes } = labelMarks({
       selectedId: 2,
       neighbourIds: [],
       hoverId: 2,
-      sources: [{ hoverNotes: new Map([[2, 'safe spot']]) }],
+      sources: [{ focusNotes: new Map([[2, 'safe spot']]) }],
     });
     expect(notes.get(2)).toBe('safe spot');
+  });
+
+  it('leaves ranks and gaps unchanged by focus notes', () => {
+    const input = {
+      selectedId: 1,
+      neighbourIds: [2, 3],
+      hoverId: 4,
+      sources: [{ labelIds: [3], labelGap: 4 }],
+    };
+    const without = labelMarks(input);
+    const withNotes = labelMarks({
+      ...input,
+      sources: [
+        ...input.sources,
+        {
+          focusNotes: new Map([
+            [4, 'camp'],
+            [5, 'x'],
+          ]),
+        },
+      ],
+    });
+    expect(withNotes.rank).toEqual(without.rank);
+    expect(withNotes.gap).toEqual(without.gap);
   });
 });
 

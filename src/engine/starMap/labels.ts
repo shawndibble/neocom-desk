@@ -87,7 +87,7 @@ export interface LabelSource {
   labelIds?: readonly number[];
   labelGap?: number;
   labelNotes?: ReadonlyMap<number, string>;
-  hoverNotes?: ReadonlyMap<number, string>;
+  focusNotes?: ReadonlyMap<number, string>;
 }
 
 export function labelMarks(input: {
@@ -106,24 +106,22 @@ export function labelMarks(input: {
   const mark = (id: number | null, r: number) => {
     if (id !== null && !rank.has(id)) rank.set(id, r);
   };
+  const focused = new Set([input.selectedId, input.hoverId]);
+  const focusNotes = new Map<number, string>();
   mark(input.selectedId, 0);
+  mark(input.hoverId, 1);
   for (const o of input.sources) {
     for (const id of o.labelIds ?? []) {
       mark(id, 1);
       if (o.labelGap) gap.set(id, Math.max(gap.get(id) ?? 0, o.labelGap));
     }
     for (const [id, note] of o.labelNotes ?? []) notes.set(id, note);
+    for (const [id, note] of o.focusNotes ?? []) if (focused.has(id)) focusNotes.set(id, note);
   }
   for (const id of input.neighbourIds) mark(id, 2);
-  mark(input.hoverId, 2);
-  for (const id of new Set([input.selectedId, input.hoverId])) {
-    if (id === null) continue;
-    for (const o of input.sources) {
-      const note = o.hoverNotes?.get(id);
-      if (!note) continue;
-      const before = notes.get(id);
-      notes.set(id, before ? `${before} · ${note}` : note);
-    }
+  for (const [id, note] of focusNotes) {
+    const before = notes.get(id);
+    notes.set(id, before ? `${before} · ${note}` : note);
   }
   return { rank, gap, notes };
 }

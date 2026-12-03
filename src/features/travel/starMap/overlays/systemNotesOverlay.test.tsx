@@ -44,23 +44,24 @@ describe('SystemNotesOverlay', () => {
     expect(mount().filter(Boolean)).toEqual([]);
   });
 
-  it('marks only noted systems and adds the clipped first line on hover, nothing else', () => {
+  it('marks only noted systems with an outline and adds the clipped first line on focus, nothing else', () => {
     useSystemNotes.setState({
-      value: { [TAMA]: { text: `\n gate camp at the ${'x'.repeat(60)}\nsecond`, updatedAt: 1 } },
+      value: { [TAMA]: { text: `\n gate camp at the ${'😀'.repeat(60)}\nsecond`, updatedAt: 1 } },
       hydrated: true,
     });
     const frame = mount().at(-1)!;
 
-    expect(Object.keys(frame).sort()).toEqual(['draw', 'hoverNotes', 'id', 'order']);
-    const line = frame.hoverNotes!.get(TAMA)!;
-    expect(line.startsWith('gate camp at the x')).toBe(true);
-    expect(line).toHaveLength(40);
+    expect(Object.keys(frame).sort()).toEqual(['draw', 'focusNotes', 'id', 'order']);
+    const line = frame.focusNotes!.get(TAMA)!;
+    expect(line.startsWith('gate camp at the 😀')).toBe(true);
+    expect(Array.from(line)).toHaveLength(40);
     expect(line.endsWith('…')).toBe(true);
 
     const rects: number[][] = [];
     const ctx = {
-      fillStyle: '',
-      fillRect: (...args: number[]) => rects.push(args),
+      strokeStyle: '',
+      lineWidth: 0,
+      strokeRect: (...args: number[]) => rects.push(args),
     } as unknown as CanvasRenderingContext2D;
     frame.draw!({
       ctx,
@@ -72,6 +73,6 @@ describe('SystemNotesOverlay', () => {
     } as MapView);
 
     expect(rects).toHaveLength(1);
-    expect(ctx.fillStyle).toBe(TEXT_DIM);
+    expect(ctx.strokeStyle).toBe(TEXT_DIM);
   });
 });
