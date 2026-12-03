@@ -76,8 +76,8 @@ export function drawLabels(
     const note = notes.get(s.id);
     return note ? `${s.name} · ${note}` : s.name;
   };
-  const strongFont = mapFont('600 11px');
-  const plainFont = mapFont('11px');
+  const strongFont = mapFont('600 12px');
+  const plainFont = mapFont('12px');
   const regionPx = Math.round(clamp(st.camera.z * 160, 11, Math.min(16, st.size.width / 28)));
   const regionFont = mapFont(`600 ${regionPx}px`);
   const zoomIds = new Set(st.overlays.flatMap((o) => [...(o.zoomLabelIds ?? [])]));

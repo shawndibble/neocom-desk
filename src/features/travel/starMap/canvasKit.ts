@@ -40,9 +40,12 @@ export function halo(
   y: number,
   fill: string
 ): void {
-  ctx.strokeText(text, x, y);
+  const k = ctx.getTransform().a || 1;
+  const px = Math.round(x * k) / k;
+  const py = Math.round(y * k) / k;
+  ctx.strokeText(text, px, py);
   ctx.fillStyle = fill;
-  ctx.fillText(text, x, y);
+  ctx.fillText(text, px, py);
 }
 
 const EQUAL_AREA_SIDE = Math.sqrt(Math.PI);

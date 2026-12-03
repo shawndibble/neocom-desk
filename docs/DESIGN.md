@@ -1922,13 +1922,16 @@ Every interactive element takes its states from one shared recipe in
     every bar's term.
 - **Highlighted option:** the option a keyboard is on in a menu, Select,
   search picker or the command palette (the one Enter picks) takes the inset
-  2px accent outline plus the `panel-2` fill, but the outline only while the
+  2px accent outline plus the `panel-2` fill (`line` in a menu, whose surface
+  is already `panel`), but the outline only while the
   last input was the keyboard (`data-input="keyboard"` on `<html>`, set and
   cleared in `app/inputModality.ts` alone). Hover and touch keep the fill and
   nothing else, so a ring never follows the pointer. Pickers whose focus stays
   in the search box compose `activeOptionClassName` on the `aria-activedescendant`
   option; Radix menu items compose `highlightedOptionClassName` (via
-  `menuItemClassName` / `SelectItem`). Neither may set `outline-none`.
+  `menuItemClassName` / `SelectItem`). Neither may set `outline-none`. A
+  menu holding checkbox or radio items indents its plain items past the ✓
+  column (`menuSurfaceClassName`), so every label starts on one line.
 - **Search picker (typeahead):** a text input with `role="combobox"` and a
   listbox under it; focus stays in the input and ArrowDown/ArrowUp (wrapping),
   Home and End move the highlight through `aria-activedescendant`. Compose it
