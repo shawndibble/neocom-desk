@@ -43,7 +43,9 @@ export default function FactsSection({ system, layer, data }: PanelSectionProps)
               ? t('travel.starMap.panel.here')
               : formatNumber(away),
     },
-    ...(layer.figure ? [{ key: layer.id, caption: t(layer.labelKey), value: figure }] : []),
+    ...(layer.figure && layer.id !== 'security'
+      ? [{ key: layer.id, caption: t(layer.labelKey), value: figure }]
+      : []),
     ...[
       {
         key: 'shipKills',
