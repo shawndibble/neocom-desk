@@ -2,7 +2,7 @@ import { blitPlan, CACHE_MARGIN_PX, type BlitPlan } from '@/engine/starMap/blitP
 import { toScreen, type Camera, type Size } from '@/engine/starMap/camera';
 import type { LabelBox } from '@/engine/starMap/hitTest';
 import type { StarMapModel } from '@/engine/starMap/model';
-import { MAP_BG, markScale, TEXT } from './canvasKit';
+import { MAP_BG, markScale, TEXT, TEXT_DIM } from './canvasKit';
 import type { PreparedLayer } from './mapBake';
 import { drawLabels } from './mapLabels';
 import { drawStatic } from './mapStatic';
@@ -174,6 +174,14 @@ function drawDynamic(
     ctx.stroke();
     ctx.strokeStyle = TEXT;
     ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(sx[i], sy[i], 11 * markScale(st), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  if (st.hoverId !== null && st.hoverId !== st.selectedId && model.indexOf.has(st.hoverId)) {
+    const i = model.indexOf.get(st.hoverId)!;
+    ctx.strokeStyle = TEXT_DIM;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(sx[i], sy[i], 11 * markScale(st), 0, Math.PI * 2);
     ctx.stroke();
