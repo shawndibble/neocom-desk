@@ -1,3 +1,4 @@
+import { canAskToCopy } from '@/engine/communities/askToCopy';
 import type { BpcSearchRow } from '@/engine/contracts/bpcSearch';
 import type { AcquisitionCommunitySource, MaterialSourcing } from '@/engine/industry/types';
 import {
@@ -72,8 +73,10 @@ function ownedRunsByTier(owned: readonly OwnedTierRow[]): ReadonlyMap<string, nu
 
 export function communityTierRows(
   rows: readonly BpcSearchRow[],
-  blueprintTypeID: number
+  blueprintTypeID: number,
+  reactionFormulaTypeIds: ReadonlySet<number>
 ): CommunityTierRow[] {
+  if (reactionFormulaTypeIds.has(blueprintTypeID)) return [];
   return rows.flatMap((row): CommunityTierRow[] =>
     row.source === 'community' && row.typeId === blueprintTypeID
       ? [
@@ -87,6 +90,7 @@ export function communityTierRows(
             stale: row.stale,
             placeName: row.locationName,
             systemId: row.systemId,
+            askable: canAskToCopy(row, reactionFormulaTypeIds) ? row : null,
           },
         ]
       : []

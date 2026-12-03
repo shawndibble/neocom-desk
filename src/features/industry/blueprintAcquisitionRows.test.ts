@@ -128,6 +128,7 @@ function input(overrides: Partial<AcquisitionRowsInput> = {}): AcquisitionRowsIn
 }
 
 const twoRuns = { neededRuns: 2 };
+const NO_REACTIONS: ReadonlySet<number> = new Set();
 
 describe('communityTierRows', () => {
   it('keeps only Shared Blueprints of this type, a BPO as unlimited runs', () => {
@@ -137,7 +138,8 @@ describe('communityTierRows', () => {
         community({ typeId: 1, memberName: 'Other' }),
         community({ runs: 5, quantity: 2, stale: true, memberName: 'Bo' }),
       ] as BpcSearchRow[],
-      BP
+      BP,
+      NO_REACTIONS
     );
     expect(rows).toEqual([
       expect.objectContaining({ kind: 'community', memberName: 'Ana', runs: null, me: 10, te: 18 }),
@@ -145,9 +147,27 @@ describe('communityTierRows', () => {
     ]);
   });
 
+  it('offers Ask to copy only on an original shared into a community', () => {
+    const [copy, original] = communityTierRows(
+      [
+        community({ runs: 5, communities: [{ id: 'c1', name: 'Haulers' }] }),
+        community({ communities: [{ id: 'c1', name: 'Haulers' }] }),
+      ] as BpcSearchRow[],
+      BP,
+      NO_REACTIONS
+    );
+    expect(copy!.askable).toBeNull();
+    expect(original!.askable).toMatchObject({ memberUid: 'u1', runs: -1 });
+  });
+
+  it('lists no Shared Blueprints for a reaction formula, which cannot be copied', () => {
+    const shared = [community({ communities: [{ id: 'c1', name: 'Haulers' }] })] as BpcSearchRow[];
+    expect(communityTierRows(shared, BP, new Set([BP]))).toEqual([]);
+  });
+
   it('ignores rows from other sources', () => {
     const notCommunity = { ...community(), source: 'contract' } as unknown as BpcSearchRow;
-    expect(communityTierRows([notCommunity], BP)).toEqual([]);
+    expect(communityTierRows([notCommunity], BP, NO_REACTIONS)).toEqual([]);
   });
 });
 
@@ -237,7 +257,7 @@ describe('acquisitionRows', () => {
     const rows = acquisitionRows(
       input({
         owned: [{ kind: 'owned', me: 10, te: 20, runs: 3 }],
-        community: communityTierRows([community()] as BpcSearchRow[], BP),
+        community: communityTierRows([community()] as BpcSearchRow[], BP, NO_REACTIONS),
       }),
       twoRuns
     );
@@ -306,7 +326,8 @@ function rowsFixture(): AcquisitionRow[] {
           community({ stale: true }),
           community({ me: 8, te: 16, memberName: 'Cy' }),
         ] as BpcSearchRow[],
-        BP
+        BP,
+        NO_REACTIONS
       ),
       contracts: [
         { row: contract({ runs: 1, price: 298_000, locationId: 1 }), count: 15 },
@@ -449,7 +470,7 @@ describe('currentPickRow', () => {
     const rows = acquisitionRows(
       input({
         owned: [{ kind: 'owned', me: 10, te: 18, runs: 3 }],
-        community: communityTierRows([community()] as BpcSearchRow[], BP),
+        community: communityTierRows([community()] as BpcSearchRow[], BP, NO_REACTIONS),
       }),
       null
     );
