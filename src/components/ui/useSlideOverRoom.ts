@@ -1,9 +1,23 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
+import { rootFontScale } from '@/lib/fontScale';
 import { useObservedMeasure } from '@/lib/useObservedMeasure';
 import { slideOverOverlapPx } from './slideOverRoom';
 
-export function useSlideOverRoom<T extends HTMLElement = HTMLDivElement>(open: boolean) {
+const RIGHT_PANEL = '[data-slide-over=right]';
+
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.body, { childList: true });
+  return () => observer.disconnect();
+}
+
+function rightPanelOpen() {
+  return document.querySelector(RIGHT_PANEL) !== null;
+}
+
+export function useSlideOverRoom<T extends HTMLElement = HTMLDivElement>() {
   const ref = useRef<T>(null);
+  const open = useSyncExternalStore(subscribe, rightPanelOpen, () => false);
   const [room, setRoom] = useState(0);
   useObservedMeasure(
     () => {
@@ -15,8 +29,13 @@ export function useSlideOverRoom<T extends HTMLElement = HTMLDivElement>(open: b
     () => {
       const element = ref.current;
       if (!element) return;
-      const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
-      setRoom(slideOverOverlapPx(element.getBoundingClientRect().right, window.innerWidth, remPx));
+      setRoom(
+        slideOverOverlapPx(
+          element.getBoundingClientRect().right,
+          document.documentElement.clientWidth,
+          16 * rootFontScale()
+        )
+      );
     },
     [open],
     { layout: true }

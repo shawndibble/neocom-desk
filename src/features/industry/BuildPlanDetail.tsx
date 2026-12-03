@@ -101,7 +101,7 @@ export function BuildPlanDetail({
 
   const [refreshTick, setRefreshTick] = useState(0);
   const [setupSection, setSetupSection] = useState<PlanSetupSectionId | null>(null);
-  const [roomRef, roomStyle] = useSlideOverRoom(setupSection !== null);
+  const [roomRef, roomStyle] = useSlideOverRoom();
   const profitBasis = useProfitBasis((state) => state.value);
   const setProfitBasis = useProfitBasis((state) => state.setValue);
   const [saleBasis, setSaleBasis] = useState<LiquidationBasis>('instant');
