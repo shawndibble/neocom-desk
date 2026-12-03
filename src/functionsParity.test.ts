@@ -77,7 +77,10 @@ import {
 
 describe('ESI identification', () => {
   it('the backend sends the User-Agent the client does, on a compatibility date never ahead of it', () => {
-    expect(ESI_COMPATIBILITY_DATE <= COMPATIBILITY_DATE).toBe(true);
+    expect(
+      ESI_COMPATIBILITY_DATE <= COMPATIBILITY_DATE,
+      `${ESI_COMPATIBILITY_DATE} > ${COMPATIBILITY_DATE}`
+    ).toBe(true);
     expect(ESI_USER_AGENT).toBe(USER_AGENT);
   });
 
