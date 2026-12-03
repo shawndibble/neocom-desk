@@ -30,6 +30,7 @@ import type { StarMapModel } from '@/engine/starMap/model';
 import {
   depthCue,
   FLAT_POSE,
+  SIDE_ON_TILT,
   OPEN_POSE,
   orbitModel,
   placeOrbit,
@@ -52,6 +53,8 @@ import { renderFrame, type DepthFrame, type FrameState, type StaticCache } from 
 
 const FLY_MS = 350;
 const SWITCH_MS = 900;
+const HINT_MS = 8000;
+const EDGE_PX = 8;
 const SETTLE_MS = 150;
 const BUTTON_ZOOM = 1.4;
 const KEY_PAN_PX = 80;
@@ -67,6 +70,7 @@ export interface StarMapProps {
   model: StarMapModel;
   view?: MapViewMode;
   onViewChange?: (view: MapViewMode) => void;
+  viewLockedReason?: string;
   layer: MapLayer;
   data: LayerData<unknown>;
   selectedId: number | null;
@@ -94,6 +98,7 @@ export function StarMap({
   model: flatModel,
   view = '2d',
   onViewChange,
+  viewLockedReason,
   layer,
   data,
   selectedId,
@@ -148,6 +153,10 @@ export function StarMap({
   );
   const fitIds = overlays.find((o) => o.fitIds && o.fitIds.length > 1)?.fitIds ?? null;
   const bounds = useMemo(() => starMapZoomBounds(model.size, size), [model.size, size]);
+  const [controlsRight, setControlsRight] = useState(0);
+  useLayoutEffect(() => {
+    setControlsRight(cover === 'right' ? sidePanelCover(rootRef.current) : 0);
+  }, [cover, size]);
   const coverInsets = useCallback(
     (): Insets => ({
       ...NO_COVER,
@@ -288,9 +297,15 @@ export function StarMap({
     },
     [aim, flyTo]
   );
-  const onFocus = useEffectEvent((id: number) =>
-    fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 })
-  );
+  const onFocus = useEffectEvent((id: number) => {
+    setHint(false);
+    fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 });
+  });
+  useEffect(() => {
+    if (!hint) return;
+    const id = setTimeout(() => setHint(false), HINT_MS);
+    return () => clearTimeout(id);
+  }, [hint]);
   useEffect(() => {
     if (selectedId !== null) onFocus(selectedId);
   }, [selectedId, cover]);
@@ -324,7 +339,7 @@ export function StarMap({
       const before = pivot >= 0 ? { x: systems[pivot].x, y: systems[pivot].y } : null;
       placeOrbit(orbit, next);
       pose.current = next;
-      depth.current = { band: orbit.band, ...depthCue(next) };
+      depth.current = { band: orbit.band, ...depthCue(next), sideOn: next.tilt > SIDE_ON_TILT };
       if (c && before) {
         const after = systems[pivot];
         cam.current = {
@@ -365,7 +380,7 @@ export function StarMap({
       if (!orbitOn) {
         place(FLAT_POSE);
         setOrbitOn(true);
-        setHint(true);
+        setHint(selectedId === null);
       }
       if (pose.current.slide < 1) animatePose(OPEN_POSE);
     } else if (orbitOn)
@@ -467,7 +482,7 @@ export function StarMap({
     {
       target: canvasRef,
       eventOptions: { passive: false },
-      drag: { filterTaps: true },
+      drag: { filterTaps: true, tapsThreshold: coarsePointer ? 8 : 3 },
       pinch: { scaleBounds: bounds, from: () => [cam.current?.z ?? 1, 0] },
     }
   );
@@ -501,7 +516,9 @@ export function StarMap({
       <div
         ref={rootRef}
         role="application"
-        aria-label={t('travel.starMap.applicationLabel')}
+        aria-label={t(
+          turning ? 'travel.starMap.applicationLabel3d' : 'travel.starMap.applicationLabel'
+        )}
         tabIndex={0}
         onKeyDown={onKeyDown}
         className={cx(
@@ -521,12 +538,32 @@ export function StarMap({
           <Overlay key={i} />
         ))}
         {children}
+        {view === '3d' && !orbitOn && positions.status !== 'ready' && (
+          <p className="absolute bottom-2 left-2 flex max-w-[calc(100%-11rem)] items-center gap-2 rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm text-text-dim">
+            {positions.status === 'failed' ? (
+              <>
+                <span className="text-warning">{t('travel.starMap.view.failed')}</span>
+                <Button size="sm" onClick={positions.retry}>
+                  {t('common.retry')}
+                </Button>
+              </>
+            ) : (
+              t('travel.starMap.view.loading')
+            )}
+          </p>
+        )}
         {hint && (
           <p className="absolute bottom-2 left-2 max-w-[calc(100%-11rem)] rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm text-text-dim">
             {t(coarsePointer ? 'travel.starMap.view.hintTouch' : 'travel.starMap.view.hintMouse')}
           </p>
         )}
-        <div className="absolute right-2 bottom-2 flex items-end gap-1">
+        <div
+          className="absolute flex items-end gap-1"
+          style={{
+            right: EDGE_PX + controlsRight,
+            bottom: cover === 'bottom' ? `calc(50% + ${EDGE_PX}px)` : EDGE_PX,
+          }}
+        >
           {onViewChange && (
             <div className="rounded-xs bg-panel/90">
               <SegmentedControl
@@ -534,7 +571,12 @@ export function StarMap({
                 label={t('travel.starMap.view.label')}
                 options={[
                   { value: '2d', label: t('travel.starMap.view.flat') },
-                  { value: '3d', label: t('travel.starMap.view.true') },
+                  {
+                    value: '3d',
+                    label: t('travel.starMap.view.true'),
+                    disabled: viewLockedReason !== undefined,
+                    disabledReason: viewLockedReason,
+                  },
                 ]}
                 value={view}
                 onChange={onViewChange}
@@ -561,7 +603,12 @@ export function StarMap({
                 model.regionView ? 'travel.starMap.fitRegionHint' : 'travel.starMap.fitHint'
               )}
             >
-              <Button size="sm" onClick={() => fly(homeIntent)}>
+              <Button
+                size="sm"
+                onClick={() =>
+                  turning ? animatePose(OPEN_POSE, () => fly(homeIntent)) : fly(homeIntent)
+                }
+              >
                 {t('travel.starMap.fit')}
               </Button>
             </Tooltip>

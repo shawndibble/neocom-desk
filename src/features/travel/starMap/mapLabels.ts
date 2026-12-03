@@ -111,7 +111,7 @@ export function drawLabels(
       strong,
     };
   };
-  const regions = room ? [] : regionCandidates(ctx, st, regionFont, regionPx);
+  const regions = room || st.depth?.sideOn ? [] : regionCandidates(ctx, st, regionFont, regionPx);
   const zoomStack = {
     x: st.size.width - ZOOM_STACK.w,
     y: st.size.height - ZOOM_STACK.h,

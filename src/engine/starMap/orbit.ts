@@ -11,9 +11,10 @@ export const FLAT_POSE: Pose = { slide: 0, tilt: 0, yaw: 0 };
 export const OPEN_POSE: Pose = { slide: 1, tilt: Math.PI / 4, yaw: 0 };
 export const MAX_TILT = Math.PI / 2;
 export const DEPTH_BANDS = 4;
+export const SIDE_ON_TILT = (70 * Math.PI) / 180;
 const TURN_PER_PX = Math.PI / 600;
 const FAR_SIZE = [0.55, 0.7, 0.85, 1];
-const FAR_ALPHA = [0.35, 0.55, 0.8, 1];
+const FAR_ALPHA = [0.55, 0.7, 0.85, 1];
 
 export interface Orbit {
   model: StarMapModel;

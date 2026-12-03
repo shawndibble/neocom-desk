@@ -28,6 +28,7 @@ export interface DepthFrame {
   band: Uint8Array;
   alpha: readonly number[];
   size: readonly number[];
+  sideOn: boolean;
 }
 
 export interface Projection {

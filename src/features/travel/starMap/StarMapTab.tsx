@@ -162,7 +162,8 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
             className="h-[calc(100dvh-16rem)] min-h-[24rem] md:h-[calc(100dvh-19rem)] md:min-h-[28rem]"
             model={shownMap}
             view={regionId === null ? params.view : '2d'}
-            onViewChange={regionId === null ? (view) => setParams({ view }) : undefined}
+            onViewChange={(view) => setParams({ view })}
+            viewLockedReason={regionId === null ? undefined : t('travel.starMap.view.regionFlat')}
             layer={shownLayer}
             data={data}
             selectedId={selected?.id ?? null}
