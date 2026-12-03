@@ -91,8 +91,9 @@ export function drawStatic(
 
   const drawDots = (only: ((i: number) => boolean) | null, alpha: number) => {
     const shown = (i: number) => inView[i] === 1 && (!only || only(i));
-    ctx.globalAlpha = alpha * dotAlpha;
-    if (cloud === 0) {
+    const glow = st.depth ? 1 - cloud : cloud === 0 ? 1 : 0;
+    ctx.globalAlpha = alpha * dotAlpha * glow;
+    if (glow > 0) {
       for (const i of layer.glowing) {
         if (!shown(i)) continue;
         const st2 = layer.styles[i];

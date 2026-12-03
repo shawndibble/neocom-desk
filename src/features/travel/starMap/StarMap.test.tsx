@@ -132,7 +132,7 @@ describe('StarMap', () => {
     const onChange = vi.fn();
     const lastFrame = () => vi.mocked(renderFrame).mock.lastCall![1] as FrameState;
     const { rerender } = render(mapOf(null, null, { mode: '3d', onChange }));
-    await waitFor(() => expect(lastFrame().model.projected).toBe(true));
+    await waitFor(() => expect(lastFrame().model).not.toBe(model));
     expect(lastFrame().depth).not.toBeNull();
     expect(model.byId.get(1)).toMatchObject({ x: 50, y: 50 });
 

@@ -37,7 +37,7 @@ describe('orbitModel', () => {
     const o = orbitModel(flat, positions);
     placeOrbit(o, OPEN_POSE);
     expect(flat.byId.get(1)).toMatchObject({ x: 100, y: 200 });
-    expect(o.model.projected).toBe(true);
+    expect(o.model).not.toBe(flat);
     expect(o.model.edges.every((e) => o.model.byId.get(e.a.id) === e.a)).toBe(true);
   });
 

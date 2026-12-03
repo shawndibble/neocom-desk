@@ -11,7 +11,7 @@ Scope: `docs/context/decisions/20261201-150551-star-map-is-a-travel-tab-over-the
 | Canvas, camera, gestures, keys, zoom stack                     | `StarMap.tsx`                                                                                       |
 | Drawing (one canvas, per frame): blit cache, selection, labels | `starMapRender.ts` (`blitPlan` in `src/engine/starMap/blitPlan.ts`), `mapStatic.ts`, `mapLabels.ts` |
 | Baked bitmaps (layer dots, clouds, regions)                    | `mapBake.ts`                                                                                        |
-| Canvas colours, font, `halo`, `circlesPath`                    | `canvasKit.ts`                                                                                      |
+| Canvas colours, font, `halo`, `circlesPath`, `fillSquares`     | `canvasKit.ts`                                                                                      |
 | Layout + gate graph (pure)                                     | `src/engine/starMap/model.ts`, loaded by `useStarMapModel.ts`                                       |
 | Camera maths, labels, hit test, count scale (pure, tested)     | `src/engine/starMap/`                                                                               |
 | Baked data                                                     | `public/data/market/starMap.json`, `stationServices.json` (`loadStarMap`, `loadStationServices`)    |
