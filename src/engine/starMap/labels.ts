@@ -11,7 +11,7 @@ export interface LabelCandidate {
   short?: boolean;
 }
 
-export const LABEL_HEIGHT = 14;
+export const LABEL_HEIGHT = 15;
 const STRONG_OFFSETS = [0, LABEL_HEIGHT - 1, 1 - LABEL_HEIGHT, 2 * (LABEL_HEIGHT - 1)];
 const CELL = 64;
 const PAD = 2;

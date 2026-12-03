@@ -84,7 +84,7 @@ export function SelectItem({
         'relative flex cursor-pointer items-center rounded-xs py-1.5 pr-2 pl-7 text-sm touch:min-h-9',
         interactiveClassName,
         highlightedOptionClassName,
-        'data-[disabled]:cursor-not-allowed data-[disabled]:text-text-dim data-[disabled]:opacity-40 data-[highlighted]:bg-panel-2 data-[highlighted]:text-text active:bg-panel',
+        'data-[disabled]:cursor-not-allowed data-[disabled]:text-text-dim data-[disabled]:opacity-40 data-[highlighted]:bg-line data-[highlighted]:text-text active:bg-panel-2',
         className
       )}
       {...props}
