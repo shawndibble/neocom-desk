@@ -46,7 +46,7 @@ export function PlanReactionFields({
 }: PlanReactionFieldsProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-3 border-t border-line pt-3">
+    <div className="flex flex-col gap-3">
       <span className="flex items-center gap-2 text-xs">
         <label className={touchCheckboxLabelClassName}>
           <Checkbox
