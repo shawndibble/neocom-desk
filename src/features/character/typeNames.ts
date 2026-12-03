@@ -1,5 +1,6 @@
 import { EsiError } from '@/esi/client';
-import { getUniverseType, postUniverseNames } from '@/esi/endpoints';
+import { postUniverseNames } from '@/esi/endpoints';
+import { getUniverseType } from '@/sde/universeRecords';
 import { loadTypes } from '@/sde/loadSde';
 import { knownPackagedVolumeOf } from '@/sde/marketTypes';
 import { loadMarketTypesById } from '@/sde/marketTypesById';

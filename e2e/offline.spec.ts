@@ -68,7 +68,8 @@ test('opens Item Detail with baked description and attributes for a never-seen i
   const RIFTER = 587;
   const typeRequests: string[] = [];
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname === `/universe/types/${RIFTER}`) {
+    const { host, pathname } = new URL(request.url());
+    if (host === 'sde.evetech.net' && pathname.endsWith(`/types/${RIFTER}.json`)) {
       typeRequests.push(request.url());
     }
   });

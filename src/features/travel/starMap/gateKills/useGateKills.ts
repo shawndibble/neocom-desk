@@ -1,5 +1,4 @@
 import { useCallback, useMemo } from 'react';
-import type { UniverseStargate } from '@/esi/endpoints';
 import { isStargateId } from '@/esi/locationIds';
 import type { RecentKill } from '@/engine/route/recentKills';
 import {
@@ -7,6 +6,7 @@ import {
   gateKillInputs,
   gateKills,
   type GateKills,
+  type GateRecord,
   type Stargate,
 } from '@/engine/starMap/gateKills';
 import type { StarMapModel } from '@/engine/starMap/model';
@@ -52,7 +52,7 @@ export async function loadGateKillInputs(
       k.locationId !== null && isStargateId(k.locationId) ? [k.locationId] : []
     )
   );
-  const gates = new Map<number, UniverseStargate | null>();
+  const gates = new Map<number, GateRecord | null>();
   await mapWithConcurrencyLimit([...new Set(gateIds)], CONCURRENCY, async (id) => {
     gates.set(id, await loadStargate(id));
   });

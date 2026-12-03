@@ -1,4 +1,4 @@
-import { getUniverseSystem, type UniverseSystem } from '@/esi/endpoints';
+import { getUniverseSystem, type UniverseSystem } from '@/sde/universeRecords';
 import { lookupSolarSystem } from '@/sde/solarSystems';
 import { loadStaticEntity } from '@/esi/cache';
 

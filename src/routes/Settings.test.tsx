@@ -122,7 +122,7 @@ describe('Settings', () => {
 
     act(() => {
       useActivityLog.getState().record({
-        endpointId: 'getUniverseType',
+        endpointId: 'postUniverseNames',
         timestamp: Date.now(),
         outcome: 'authFailure',
       });

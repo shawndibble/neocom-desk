@@ -6,6 +6,8 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import '@/i18n';
 import { ESI_BASE_URL } from '@/esi/client';
+import { sdeRecords } from '@/test/msw';
+import { sdeAnyTypeHandlers } from '@/test/sdeType';
 import type { BlueprintCatalog, BlueprintCatalogEntry } from '@/features/industry/blueprintCatalog';
 
 vi.mock('@/sde/loadMarketSde', () => ({
@@ -15,6 +17,7 @@ vi.mock('@/sde/loadMarketSde', () => ({
 vi.mock('@/sde/loadSde', () => ({
   loadSkills: vi.fn(async () => []),
   loadTypes: vi.fn(async () => ({})),
+  loadGroupNamesFile: vi.fn(async () => ({})),
   loadPi: vi.fn(async () => ({ schematics: {}, raw: [] })),
   loadSkillAttributeModifiers: vi.fn(async () => ({})),
 }));
@@ -54,17 +57,12 @@ import { ItemInfoLink } from './EntityLink';
 import { ItemInfoModal } from './ItemInfoModal';
 
 const server = setupServer(
-  http.get(`${ESI_BASE_URL}/universe/types/:id`, ({ params }) =>
-    HttpResponse.json({
-      type_id: Number(params.id),
-      name: params.id === '34' ? 'Tritanium' : 'Rifter',
-      description: '',
-      group_id: 18,
-      published: true,
-      volume: 0.01,
-      dogma_attributes: [],
-    })
-  ),
+  ...sdeAnyTypeHandlers((typeId) => ({
+    name: typeId === 34 ? 'Tritanium' : 'Rifter',
+    group_id: 18,
+    volume: 0.01,
+  })),
+  ...sdeRecords({}),
   http.get(`${ESI_BASE_URL}/markets/:regionId/orders`, () => HttpResponse.json([]))
 );
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));

@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { loadUniverseType } from '@/features/skills/data';
-import { loadSkills } from '@/sde/loadSde';
+import { loadSkills, loadTypes } from '@/sde/loadSde';
 import { skillQueueDomain } from './skillQueue';
 
 vi.mock('@/features/skills/data', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/features/skills/data')>();
   return { ...actual, loadUniverseType: vi.fn() };
 });
-vi.mock('@/sde/loadSde', () => ({ loadSkills: vi.fn() }));
+vi.mock('@/sde/loadSde', () => ({ loadSkills: vi.fn(), loadTypes: vi.fn() }));
 
 const fire = {
   eventId: 'skillLevelComplete',
@@ -20,6 +20,8 @@ describe('skillQueueDomain.render skill name', () => {
   beforeEach(() => {
     vi.mocked(loadUniverseType).mockReset();
     vi.mocked(loadSkills).mockReset();
+    vi.mocked(loadTypes).mockReset();
+    vi.mocked(loadTypes).mockResolvedValue({});
   });
 
   it('names the skill from the SDE without touching ESI', async () => {
@@ -30,11 +32,19 @@ describe('skillQueueDomain.render skill name', () => {
     expect(loadUniverseType).not.toHaveBeenCalled();
   });
 
-  it('falls back to ESI for a skill the SDE lacks, or when the SDE will not load', async () => {
+  it('names the skill from the baked types when the skill table lacks it', async () => {
+    vi.mocked(loadSkills).mockResolvedValue([]);
+    vi.mocked(loadTypes).mockResolvedValue({ '3405': { name: 'Drones' } } as never);
+    expect((await skillQueueDomain.render(fire, 'Kestrel')).body).toContain('Drones IV');
+    expect(loadUniverseType).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the SDE API for a skill the bake lacks, or when the bake will not load', async () => {
     vi.mocked(loadUniverseType).mockResolvedValue({ data: { name: 'New Skill' } } as never);
     vi.mocked(loadSkills).mockResolvedValue([]);
     expect((await skillQueueDomain.render(fire, 'Kestrel')).body).toContain('New Skill');
     vi.mocked(loadSkills).mockRejectedValue(new Error('offline'));
+    vi.mocked(loadTypes).mockRejectedValue(new Error('offline'));
     expect((await skillQueueDomain.render(fire, 'Kestrel')).body).toContain('New Skill');
   });
 });

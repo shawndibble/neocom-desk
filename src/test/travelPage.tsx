@@ -11,7 +11,7 @@ import { clearRouteKillCaches } from '@/features/travel/routeKillsData';
 import { Travel } from '@/routes/Travel';
 import * as routeChunks from '@/app/routeChunks';
 import { clearEveScoutCache, EVE_SCOUT_SIGNATURES_URL } from '@/lib/eveScout';
-import { mswServer } from '@/test/msw';
+import { mswServer, sdeRecords } from '@/test/msw';
 import { renderPageRoute } from '@/test/renderPage';
 import {
   JITA,
@@ -83,6 +83,13 @@ export const UEDAMA_GATE_TO_PERIMETER = 50001001;
 export const KILL_TIME = new Date(Date.now() - 12 * 60_000).toISOString();
 
 export const server = mswServer(
+  ...sdeRecords({
+    [`mapStargates/${UEDAMA_GATE_TO_PERIMETER}`]: {
+      solarSystemID: UEDAMA,
+      destination: { solarSystemID: PERIMETER },
+      position: { x: 0, y: 0, z: 0 },
+    },
+  }),
   http.get(EVE_SCOUT_SIGNATURES_URL, () => HttpResponse.json(SIGNATURES)),
   http.get('https://zkillboard.com/api/kills/regionID/:id/pastSeconds/3600/', ({ params }) => {
     if (Number(params.id) === PERIMETER_REGION) return new HttpResponse(null, { status: 429 });
@@ -97,14 +104,6 @@ export const server = mswServer(
     });
     return HttpResponse.json([kill(1, false), kill(2, false), kill(3, true)]);
   }),
-  http.get(`${ESI}/universe/stargates/${UEDAMA_GATE_TO_PERIMETER}`, () =>
-    HttpResponse.json({
-      stargate_id: UEDAMA_GATE_TO_PERIMETER,
-      name: 'Stargate (Perimeter)',
-      system_id: UEDAMA,
-      destination: { stargate_id: 50001000, system_id: PERIMETER },
-    })
-  ),
   http.get(`${ESI}/incursions`, () =>
     travelState.incursions === null
       ? new HttpResponse(null, { status: 503 })

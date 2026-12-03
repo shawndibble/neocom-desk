@@ -6,6 +6,9 @@ import { ROOT } from './paths.mjs';
 import { bakeSystemPositions } from './systemPositions.mjs';
 
 export async function writeOutputs({
+  groupNames,
+  stargateSystems,
+  planetSystems,
   lpCorporations,
   npcStations,
   skills,
@@ -86,6 +89,9 @@ export async function writeOutputs({
     ['reprocessing.json', reprocessing],
     ['types.json', typeMap],
     ['groupCategories.json', groupCategories],
+    ['groupNames.json', groupNames],
+    ['stargates.json', stargateSystems],
+    ['planets.json', planetSystems],
     ['pi.json', pi],
     ['pi-planet-radius.json', piPlanetRadiusKm],
     ['pi-system-planets.json', piSystemPlanets],

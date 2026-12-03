@@ -2,7 +2,8 @@ import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
+import { mswServer, sdeRecords } from '@/test/msw';
+import { sdeRecordJson } from '@/test/sdeType';
 import '@/i18n';
 import { db } from '@/db';
 import { ACTIVE_CHARACTER_KEY, useActiveCharacter } from '@/stores/activeCharacter';
@@ -65,6 +66,8 @@ vi.mock('@/sde/loadSde', () => ({
   loadTypes: vi.fn(async () => ({})),
   loadBlueprints: vi.fn(async () => ({})),
   loadMarketWideTrees: vi.fn(async () => ({})),
+  loadPlanetSystems: vi.fn(async () => ({})),
+  loadStargateSystems: vi.fn(async () => ({})),
 }));
 
 const CHAR_ID = 91;
@@ -313,9 +316,13 @@ function sharePop() {
     },
   ];
   server.use(
-    http.get('https://esi.evetech.net/universe/moons/40000001', () =>
-      HttpResponse.json({ moon_id: 40000001, name: 'Efa I - Moon 1', system_id: 30000142 })
-    ),
+    sdeRecordJson('mapMoons', 40000001, {
+      solarSystemID: 30000142,
+      celestialIndex: 1,
+      orbitIndex: 1,
+    }),
+    sdeRecordJson('mapSolarSystems', 30000142, { name: { en: 'Efa' }, securityStatus: 0.9 }),
+    ...sdeRecords({}),
     http.get(`https://esi.evetech.net/corporations/${SHARING_CORP_ID}`, () =>
       HttpResponse.json({ name: 'Sharing Corp', ticker: 'SHARE' })
     )

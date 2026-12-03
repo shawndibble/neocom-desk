@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
+import { mswServer, sdeRecords } from '@/test/msw';
+import { SDE_API_BASE } from '@/sde/sdeApi';
 import { configureEsi, ESI_BASE_URL } from '@/esi/client';
 import { resetRevalidationState } from '@/esi/cache';
 import { db } from '@/db';
@@ -26,15 +27,45 @@ const esiRifter = {
   dogma_attributes: [{ attribute_id: 9, value: 350 }],
 };
 
-function esiImplant(typeId: number, attributeId: number, value: number) {
-  return {
-    type_id: typeId,
-    name: `Implant ${typeId}`,
-    description: '',
-    group_id: 300,
+const sdeRifter = {
+  'types/587': {
+    typeID: RIFTER,
+    name: { en: 'Rifter' },
+    description: { en: 'From the SDE.' },
+    groupID: 25,
     published: true,
-    dogma_attributes: [{ attribute_id: attributeId, value }],
+    volume: 27289,
+  },
+  'typeDogma/587': { dogmaAttributes: [{ attributeID: 9, value: 350 }] },
+};
+
+const fromSdeRifter = {
+  type_id: RIFTER,
+  name: 'Rifter',
+  description: 'From the SDE.',
+  group_id: 25,
+  published: true,
+  volume: 27289,
+  packaged_volume: 27289,
+  dogma_attributes: [{ attribute_id: 9, value: 350 }],
+  dogma_effects: [],
+};
+
+function sdeImplant(typeId: number, attributeId: number, value: number) {
+  return {
+    [`types/${typeId}`]: {
+      typeID: typeId,
+      name: { en: `Implant ${typeId}` },
+      description: { en: '' },
+      groupID: 300,
+      published: true,
+    },
+    [`typeDogma/${typeId}`]: { dogmaAttributes: [{ attributeID: attributeId, value }] },
   };
+}
+
+function typeRequest(typeId: number, respond: () => Response | undefined) {
+  return http.get(`${SDE_API_BASE}/:release/types/${typeId}.json`, respond);
 }
 
 const server = mswServer();
@@ -100,15 +131,13 @@ describe('loadTypeDetail', () => {
     });
   });
 
-  it('falls back to cached ESI for a type the shard does not carry', async () => {
-    server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${RIFTER}`, () => HttpResponse.json(esiRifter))
-    );
+  it('falls back to the cached SDE API for a type the shard does not carry', async () => {
+    server.use(...sdeRecords(sdeRifter));
 
-    expect(await loadTypeDetail(RIFTER)).toEqual(esiRifter);
+    expect(await loadTypeDetail(RIFTER)).toEqual(fromSdeRifter);
   });
 
-  it('falls back to cached ESI when the shard cannot be fetched', async () => {
+  it('falls back to the cached type when the shard cannot be fetched', async () => {
     mockedLoadTypeInfo.mockRejectedValue(new TypeError('Failed to fetch'));
     await db.esiCache.put({
       characterId: 0,
@@ -122,31 +151,35 @@ describe('loadTypeDetail', () => {
 
   it('resolves null, never rejects, when neither source has the type', async () => {
     mockedLoadTypeInfo.mockRejectedValue(new TypeError('Failed to fetch'));
-    server.use(http.get(`${ESI_BASE_URL}/universe/types/${RIFTER}`, () => HttpResponse.error()));
+    server.use(
+      typeRequest(RIFTER, () => HttpResponse.error()),
+      ...sdeRecords({})
+    );
 
     expect(await loadTypeDetail(RIFTER)).toBeNull();
   });
 
-  it('asks ESI once by default, and twice with retry on a transient failure', async () => {
+  it('asks the SDE API once by default, and twice with retry on a transient failure', async () => {
     let requests = 0;
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${RIFTER}`, () => {
+      typeRequest(RIFTER, () => {
         requests += 1;
-        return requests % 2 === 1 ? HttpResponse.error() : HttpResponse.json(esiRifter);
-      })
+        return requests % 2 === 1 ? HttpResponse.error() : undefined;
+      }),
+      ...sdeRecords(sdeRifter)
     );
 
     expect(await loadTypeDetail(RIFTER)).toBeNull();
     expect(requests).toBe(1);
 
     requests = 0;
-    expect(await loadTypeDetail(RIFTER, { retry: true })).toEqual(esiRifter);
+    expect(await loadTypeDetail(RIFTER, { retry: true })).toEqual(fromSdeRifter);
     expect(requests).toBe(2);
   });
 });
 
 describe('loadImplantTypeBonuses', () => {
-  it('sums baked bonuses, falling back to ESI for a type the shard lacks', async () => {
+  it('sums baked bonuses, falling back to the SDE API for a type the shard lacks', async () => {
     mockedLoadTypeInfo.mockImplementation(async (typeId) =>
       typeId === MEMORY_IMPLANT
         ? {
@@ -159,11 +192,7 @@ describe('loadImplantTypeBonuses', () => {
           }
         : null
     );
-    server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${OCULAR_FILTER}`, () =>
-        HttpResponse.json(esiImplant(OCULAR_FILTER, 178, 1))
-      )
-    );
+    server.use(...sdeRecords(sdeImplant(OCULAR_FILTER, 178, 1)));
 
     expect(await loadImplantTypeBonuses([MEMORY_IMPLANT, OCULAR_FILTER])).toEqual({
       memory: 5,
@@ -209,14 +238,14 @@ describe('loadImplantBonuses', () => {
       http.get(`${ESI_BASE_URL}/characters/${CHAR_ID}/implants`, () =>
         HttpResponse.json([MEMORY_IMPLANT, OCULAR_FILTER])
       ),
-      http.get(`${ESI_BASE_URL}/universe/types/${MEMORY_IMPLANT}`, () => {
+      typeRequest(MEMORY_IMPLANT, () => {
         memoryTypeRequests += 1;
-        if (memoryTypeRequests === 1) return HttpResponse.error();
-        return HttpResponse.json(esiImplant(MEMORY_IMPLANT, 177, 5));
+        return memoryTypeRequests === 1 ? HttpResponse.error() : undefined;
       }),
-      http.get(`${ESI_BASE_URL}/universe/types/${OCULAR_FILTER}`, () =>
-        HttpResponse.json(esiImplant(OCULAR_FILTER, 178, 1))
-      )
+      ...sdeRecords({
+        ...sdeImplant(MEMORY_IMPLANT, 177, 5),
+        ...sdeImplant(OCULAR_FILTER, 178, 1),
+      })
     );
 
     expect(await loadImplantBonuses(CHAR_ID)).toEqual({ memory: 5, perception: 1 });

@@ -11,6 +11,7 @@ import { ItemDetailModal } from './ItemDetailModal';
 import { loadAttributeDictionary, loadGlobalMarkets, loadMarketRegions } from '@/sde/loadMarketSde';
 import {
   loadGroupCategories,
+  loadGroupNamesFile,
   loadMutaplasmids,
   loadPi,
   loadShipTree,
@@ -26,7 +27,8 @@ import { piFixture } from '@/sde/__fixtures__/pi';
 import { db } from '@/db';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { seedGrant } from '@/test/seed';
-import { mswServer } from '@/test/msw';
+import { mswServer, sdeRecords } from '@/test/msw';
+import { sdeRecordHandler, sdeTypeHandlers } from '@/test/sdeType';
 import { stubViewport } from '@/test/viewport';
 import { clearOrderBookCache } from './orderBook';
 import type { RegionOrder } from '@/esi/endpoints';
@@ -44,6 +46,7 @@ vi.mock('@/sde/loadSde', () => ({
   loadSkills: vi.fn(async () => []),
   loadTypes: vi.fn(async () => ({})),
   loadGroupCategories: vi.fn(async () => ({})),
+  loadGroupNamesFile: vi.fn(async () => ({})),
   loadFittingSlots: vi.fn(async () => ({})),
   loadShipTree: vi.fn(async () => ({ factions: [], groups: {}, ships: [] })),
   loadPi: vi.fn(async () => ({ schematics: {}, raw: [] })),
@@ -78,6 +81,7 @@ afterEach(async () => {
 });
 
 const server = mswServer(
+  ...sdeRecords({}),
   http.get(`${ESI_BASE_URL}/markets/:regionId/orders`, () => HttpResponse.json([]))
 );
 
@@ -86,17 +90,15 @@ describe('ItemDetailModal', () => {
     await seedGrant(OPEN_WINDOW_CHARACTER, ['esi-ui.open_window.v1']);
     useActiveCharacter.setState({ activeCharacterId: OPEN_WINDOW_CHARACTER, hydrated: true });
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () =>
-        HttpResponse.json({
-          type_id: TYPE_ID,
-          name: 'Rifter',
-          description: '',
-          group_id: 25,
-          published: true,
-          volume: 27289,
-          dogma_attributes: [],
-        })
-      ),
+      ...sdeTypeHandlers(TYPE_ID, {
+        type_id: TYPE_ID,
+        name: 'Rifter',
+        description: '',
+        group_id: 25,
+        published: true,
+        volume: 27289,
+        dogma_attributes: [],
+      }),
       http.get(`${ESI_BASE_URL}/markets/:regionId/history`, () => HttpResponse.json([]))
     );
     mockedLoadDictionary.mockResolvedValue({});
@@ -141,17 +143,15 @@ describe('ItemDetailModal', () => {
     });
     useActiveCharacter.setState({ activeCharacterId: 7, hydrated: true });
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () =>
-        HttpResponse.json({
-          type_id: TYPE_ID,
-          name: 'Rifter',
-          description: '',
-          group_id: 25,
-          published: true,
-          volume: 27289,
-          dogma_attributes: [],
-        })
-      )
+      ...sdeTypeHandlers(TYPE_ID, {
+        type_id: TYPE_ID,
+        name: 'Rifter',
+        description: '',
+        group_id: 25,
+        published: true,
+        volume: 27289,
+        dogma_attributes: [],
+      })
     );
     mockedLoadDictionary.mockResolvedValue({});
     const onClose = vi.fn();
@@ -170,25 +170,17 @@ describe('ItemDetailModal', () => {
 
   it("subtitles the title with the item's Group and a ship's faction", async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () =>
-        HttpResponse.json({
-          type_id: TYPE_ID,
-          name: 'Rifter',
-          description: '',
-          group_id: 25,
-          published: true,
-          volume: 27289,
-          dogma_attributes: [],
-        })
-      ),
-      http.get(`${ESI_BASE_URL}/universe/groups/25`, () =>
-        HttpResponse.json({
-          group_id: 25,
-          name: 'Frigate',
-          category_id: 6,
-          published: true,
-          types: [],
-        })
+      ...sdeTypeHandlers(TYPE_ID, {
+        type_id: TYPE_ID,
+        name: 'Rifter',
+        description: '',
+        group_id: 25,
+        published: true,
+        volume: 27289,
+        dogma_attributes: [],
+      }),
+      sdeRecordHandler('groups', 25, () =>
+        HttpResponse.json({ name: { en: 'Frigate' }, categoryID: 6, published: true })
       )
     );
     mockedLoadDictionary.mockResolvedValue({});
@@ -225,14 +217,14 @@ describe('ItemDetailModal', () => {
   });
 
   it('shows a loading state while ESI and the attribute dictionary are in flight', async () => {
-    server.use(http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () => new Promise(() => {})));
+    server.use(sdeRecordHandler('types', TYPE_ID, () => new Promise(() => {})));
     mockedLoadDictionary.mockReturnValue(new Promise(() => {}));
     render(<ItemDetailModal typeId={TYPE_ID} itemName="Rifter" onClose={() => {}} />);
     expect(await screen.findByRole('status', { name: 'Loading' })).toBeInTheDocument();
   });
 
   it('shows an error state inside the modal, not an empty shell, when ESI fails', async () => {
-    server.use(http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () => HttpResponse.error()));
+    server.use(sdeRecordHandler('types', TYPE_ID, () => HttpResponse.error()));
     mockedLoadDictionary.mockResolvedValue({});
     render(<ItemDetailModal typeId={TYPE_ID} itemName="Rifter" onClose={() => {}} />);
     expect(await screen.findByText("Couldn't load item info")).toBeInTheDocument();
@@ -240,21 +232,19 @@ describe('ItemDetailModal', () => {
 
   it('shows the item name, volume, description and grouped attributes on success', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () =>
-        HttpResponse.json({
-          type_id: TYPE_ID,
-          name: 'Rifter',
-          description: 'A rugged little frigate.',
-          group_id: 25,
-          published: true,
-          volume: 27289,
-          dogma_attributes: [
-            { attribute_id: 9, value: 1200 },
-            { attribute_id: 37, value: 250 },
-            { attribute_id: 99999, value: 42 },
-          ],
-        })
-      )
+      ...sdeTypeHandlers(TYPE_ID, {
+        type_id: TYPE_ID,
+        name: 'Rifter',
+        description: 'A rugged little frigate.',
+        group_id: 25,
+        published: true,
+        volume: 27289,
+        dogma_attributes: [
+          { attribute_id: 9, value: 1200 },
+          { attribute_id: 37, value: 250 },
+          { attribute_id: 99999, value: 42 },
+        ],
+      })
     );
     mockedLoadDictionary.mockResolvedValue({
       9: { name: 'Structure Hitpoints', unit: 'HP', category: 'Structure' },
@@ -276,25 +266,23 @@ describe('ItemDetailModal', () => {
 
   it('leads a hull with fitting and one resist grid, values as the game shows them', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () =>
-        HttpResponse.json({
-          type_id: TYPE_ID,
-          name: 'Zealot',
-          description: '',
-          group_id: 358,
-          published: true,
-          dogma_attributes: [
-            { attribute_id: 55, value: 285000 },
-            { attribute_id: 14, value: 5 },
-            { attribute_id: 265, value: 2250 },
-            { attribute_id: 267, value: 0.5 },
-            { attribute_id: 268, value: 0.2 },
-            { attribute_id: 269, value: 0.375 },
-            { attribute_id: 270, value: 0.65 },
-            { attribute_id: 633, value: 5 },
-          ],
-        })
-      )
+      ...sdeTypeHandlers(TYPE_ID, {
+        type_id: TYPE_ID,
+        name: 'Zealot',
+        description: '',
+        group_id: 358,
+        published: true,
+        dogma_attributes: [
+          { attribute_id: 55, value: 285000 },
+          { attribute_id: 14, value: 5 },
+          { attribute_id: 265, value: 2250 },
+          { attribute_id: 267, value: 0.5 },
+          { attribute_id: 268, value: 0.2 },
+          { attribute_id: 269, value: 0.375 },
+          { attribute_id: 270, value: 0.65 },
+          { attribute_id: 633, value: 5 },
+        ],
+      })
     );
     const resist = (name: string) => ({ name, unit: '%', category: 'Armor', unitId: 108 });
     mockedLoadDictionary.mockResolvedValue({
@@ -331,17 +319,15 @@ describe('ItemDetailModal', () => {
   it('opens a Market tab with the Price History for the item and a region picker', async () => {
     let historyRegion: string | null = null;
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () =>
-        HttpResponse.json({
-          type_id: TYPE_ID,
-          name: 'Rifter',
-          description: 'A rugged little frigate.',
-          group_id: 25,
-          published: true,
-          volume: 27289,
-          dogma_attributes: [],
-        })
-      ),
+      ...sdeTypeHandlers(TYPE_ID, {
+        type_id: TYPE_ID,
+        name: 'Rifter',
+        description: 'A rugged little frigate.',
+        group_id: 25,
+        published: true,
+        volume: 27289,
+        dogma_attributes: [],
+      }),
       http.get(`${ESI_BASE_URL}/markets/:regionId/history`, ({ params }) => {
         historyRegion = String(params.regionId);
         const day = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
@@ -364,25 +350,17 @@ describe('ItemDetailModal', () => {
 
   it('shows a groupID attribute as the Group name, not "483 groupID"', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () =>
-        HttpResponse.json({
-          type_id: TYPE_ID,
-          name: 'Modulated Deep Core Miner II',
-          description: '',
-          group_id: 54,
-          published: true,
-          volume: 5,
-          dogma_attributes: [{ attribute_id: 137, value: 483 }],
-        })
-      ),
-      http.get(`${ESI_BASE_URL}/universe/groups/483`, () =>
-        HttpResponse.json({
-          group_id: 483,
-          name: 'Mining Laser',
-          category_id: 7,
-          published: true,
-          types: [],
-        })
+      ...sdeTypeHandlers(TYPE_ID, {
+        type_id: TYPE_ID,
+        name: 'Modulated Deep Core Miner II',
+        description: '',
+        group_id: 54,
+        published: true,
+        volume: 5,
+        dogma_attributes: [{ attribute_id: 137, value: 483 }],
+      }),
+      sdeRecordHandler('groups', 483, () =>
+        HttpResponse.json({ name: { en: 'Mining Laser' }, categoryID: 7, published: true })
       )
     );
     mockedLoadDictionary.mockResolvedValue({
@@ -396,23 +374,44 @@ describe('ItemDetailModal', () => {
     expect(screen.queryByText(/groupID/)).not.toBeInTheDocument();
   });
 
+  it('names a groupID attribute from the baked group names without asking the SDE', async () => {
+    const asked = { count: 0 };
+    server.use(
+      ...sdeTypeHandlers(TYPE_ID, {
+        name: 'Modulated Deep Core Miner II',
+        group_id: 54,
+        dogma_attributes: [{ attribute_id: 137, value: 483 }],
+      }),
+      sdeRecordHandler('groups', 483, () => {
+        asked.count += 1;
+        return HttpResponse.json({ name: { en: 'Live Name' }, categoryID: 7, published: true });
+      })
+    );
+    vi.mocked(loadGroupNamesFile).mockResolvedValue({ '483': 'Baked Mining Laser' });
+    mockedLoadDictionary.mockResolvedValue({
+      137: { name: 'Used with (Launcher Group)', unit: 'groupID', category: 'Miscellaneous' },
+    });
+    mockedLoadSkills.mockResolvedValue([]);
+
+    render(<ItemDetailModal typeId={TYPE_ID} itemName="Miner" onClose={() => {}} />);
+
+    expect(await screen.findByText('Baked Mining Laser')).toBeInTheDocument();
+    expect(asked.count).toBe(0);
+    vi.mocked(loadGroupNamesFile).mockResolvedValue({});
+  });
+
   it('leaves a group it cannot name as the raw value it shows today', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () =>
-        HttpResponse.json({
-          type_id: TYPE_ID,
-          name: 'Modulated Deep Core Miner II',
-          description: '',
-          group_id: 54,
-          published: true,
-          volume: 5,
-          dogma_attributes: [{ attribute_id: 137, value: 99999 }],
-        })
-      ),
-      http.get(
-        `${ESI_BASE_URL}/universe/groups/99999`,
-        () => new HttpResponse(null, { status: 404 })
-      )
+      ...sdeTypeHandlers(TYPE_ID, {
+        type_id: TYPE_ID,
+        name: 'Modulated Deep Core Miner II',
+        description: '',
+        group_id: 54,
+        published: true,
+        volume: 5,
+        dogma_attributes: [{ attribute_id: 137, value: 99999 }],
+      }),
+      sdeRecordHandler('groups', 99999, () => new HttpResponse(null, { status: 404 }))
     );
     mockedLoadDictionary.mockResolvedValue({
       137: { name: 'Used with (Launcher Group)', unit: 'groupID', category: 'Miscellaneous' },
@@ -426,17 +425,15 @@ describe('ItemDetailModal', () => {
 
   it('shows an attributeID attribute as the attribute it names, using the dictionary alone', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () =>
-        HttpResponse.json({
-          type_id: TYPE_ID,
-          name: 'Cybernetic Subprocessor',
-          description: '',
-          group_id: 300,
-          published: true,
-          volume: 1,
-          dogma_attributes: [{ attribute_id: 180, value: 165 }],
-        })
-      )
+      ...sdeTypeHandlers(TYPE_ID, {
+        type_id: TYPE_ID,
+        name: 'Cybernetic Subprocessor',
+        description: '',
+        group_id: 300,
+        published: true,
+        volume: 1,
+        dogma_attributes: [{ attribute_id: 180, value: 165 }],
+      })
     );
     mockedLoadDictionary.mockResolvedValue({
       180: { name: 'Primary attribute', unit: 'attributeID', category: 'Miscellaneous' },
@@ -452,20 +449,18 @@ describe('ItemDetailModal', () => {
 
   it('shows an enum-legend attribute as the member it names, not "1 1=True 0=False"', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () =>
-        HttpResponse.json({
-          type_id: TYPE_ID,
-          name: 'Ubiquitous Moon Mining Crystal Type A I',
-          description: '',
-          group_id: 25,
-          published: true,
-          volume: 1,
-          dogma_attributes: [
-            { attribute_id: 786, value: 1 },
-            { attribute_id: 128, value: 3 },
-          ],
-        })
-      )
+      ...sdeTypeHandlers(TYPE_ID, {
+        type_id: TYPE_ID,
+        name: 'Ubiquitous Moon Mining Crystal Type A I',
+        description: '',
+        group_id: 25,
+        published: true,
+        volume: 1,
+        dogma_attributes: [
+          { attribute_id: 786, value: 1 },
+          { attribute_id: 128, value: 3 },
+        ],
+      })
     );
     mockedLoadDictionary.mockResolvedValue({
       786: { name: 'Crystals Take Damage', unit: '1=True 0=False', category: 'Miscellaneous' },
@@ -492,21 +487,18 @@ describe('ItemDetailModal', () => {
 
   it('renders description markup as formatting instead of literal tags, and resolves required skills to names', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () =>
-        HttpResponse.json({
-          type_id: TYPE_ID,
-          name: 'Brand Manager Expert System',
-          description:
-            '<font size="14"><b>Brand Manager Expert System</b></font>\n\nGrants access.',
-          group_id: 25,
-          published: true,
-          volume: 0.1,
-          dogma_attributes: [
-            { attribute_id: 182, value: 24241 },
-            { attribute_id: 277, value: 3 },
-          ],
-        })
-      )
+      ...sdeTypeHandlers(TYPE_ID, {
+        type_id: TYPE_ID,
+        name: 'Brand Manager Expert System',
+        description: '<font size="14"><b>Brand Manager Expert System</b></font>\n\nGrants access.',
+        group_id: 25,
+        published: true,
+        volume: 0.1,
+        dogma_attributes: [
+          { attribute_id: 182, value: 24241 },
+          { attribute_id: 277, value: 3 },
+        ],
+      })
     );
     mockedLoadDictionary.mockResolvedValue({
       182: { name: 'Primary Skill required', unit: 'typeID', category: 'Required Skills' },
@@ -550,20 +542,18 @@ describe('ItemDetailModal', () => {
     const CHARACTER_ID = 555;
     useActiveCharacter.setState({ activeCharacterId: CHARACTER_ID, hydrated: true });
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () =>
-        HttpResponse.json({
-          type_id: TYPE_ID,
-          name: 'Brand Manager Expert System',
-          description: 'Grants access.',
-          group_id: 25,
-          published: true,
-          volume: 0.1,
-          dogma_attributes: [
-            { attribute_id: 182, value: 24241 },
-            { attribute_id: 277, value: 3 },
-          ],
-        })
-      ),
+      ...sdeTypeHandlers(TYPE_ID, {
+        type_id: TYPE_ID,
+        name: 'Brand Manager Expert System',
+        description: 'Grants access.',
+        group_id: 25,
+        published: true,
+        volume: 0.1,
+        dogma_attributes: [
+          { attribute_id: 182, value: 24241 },
+          { attribute_id: 277, value: 3 },
+        ],
+      }),
       http.get(`${ESI_BASE_URL}/characters/${CHARACTER_ID}/skills`, () =>
         HttpResponse.json({ skills: [], total_sp: 0, unallocated_sp: 0 })
       )
@@ -619,20 +609,18 @@ describe('ItemDetailModal', () => {
       updatedAt: 1,
     });
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () =>
-        HttpResponse.json({
-          type_id: TYPE_ID,
-          name: 'Brand Manager Expert System',
-          description: 'Grants access.',
-          group_id: 25,
-          published: true,
-          volume: 0.1,
-          dogma_attributes: [
-            { attribute_id: 182, value: 24241 },
-            { attribute_id: 277, value: 3 },
-          ],
-        })
-      ),
+      ...sdeTypeHandlers(TYPE_ID, {
+        type_id: TYPE_ID,
+        name: 'Brand Manager Expert System',
+        description: 'Grants access.',
+        group_id: 25,
+        published: true,
+        volume: 0.1,
+        dogma_attributes: [
+          { attribute_id: 182, value: 24241 },
+          { attribute_id: 277, value: 3 },
+        ],
+      }),
       http.get(`${ESI_BASE_URL}/characters/${CHARACTER_ID}/skills`, () =>
         HttpResponse.json({ skills: [], total_sp: 0, unallocated_sp: 0 })
       )
@@ -676,21 +664,19 @@ describe('ItemDetailModal', () => {
     const OPTIMAL_RANGE_ATTR = 54;
     useActiveCharacter.setState({ activeCharacterId: CHARACTER_ID, hydrated: true });
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () =>
-        HttpResponse.json({
-          type_id: TYPE_ID,
-          name: '1400mm Autocannon II',
-          description: '',
-          group_id: 55,
-          published: true,
-          volume: 5,
-          dogma_attributes: [
-            { attribute_id: 182, value: GUNNERY_TYPE_ID },
-            { attribute_id: 277, value: 1 },
-            { attribute_id: OPTIMAL_RANGE_ATTR, value: 12000 },
-          ],
-        })
-      ),
+      ...sdeTypeHandlers(TYPE_ID, {
+        type_id: TYPE_ID,
+        name: '1400mm Autocannon II',
+        description: '',
+        group_id: 55,
+        published: true,
+        volume: 5,
+        dogma_attributes: [
+          { attribute_id: 182, value: GUNNERY_TYPE_ID },
+          { attribute_id: 277, value: 1 },
+          { attribute_id: OPTIMAL_RANGE_ATTR, value: 12000 },
+        ],
+      }),
       http.get(`${ESI_BASE_URL}/characters/${CHARACTER_ID}/skills`, () =>
         HttpResponse.json({ skills: [], total_sp: 0, unallocated_sp: 0 })
       )
@@ -763,15 +749,13 @@ describe('ItemDetailModal', () => {
 
   it('closes on Escape and returns focus to the trigger', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () =>
-        HttpResponse.json({
-          type_id: TYPE_ID,
-          name: 'Rifter',
-          description: '',
-          group_id: 25,
-          published: true,
-        })
-      )
+      ...sdeTypeHandlers(TYPE_ID, {
+        type_id: TYPE_ID,
+        name: 'Rifter',
+        description: '',
+        group_id: 25,
+        published: true,
+      })
     );
     mockedLoadDictionary.mockResolvedValue({});
     mockedLoadSkills.mockResolvedValue([]);
@@ -830,17 +814,15 @@ describe('ItemDetailModal planetary production', () => {
 
   function serveType(typeId: number, name: string) {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${typeId}`, () =>
-        HttpResponse.json({
-          type_id: typeId,
-          name,
-          description: `${name} description.`,
-          group_id: 429,
-          published: true,
-          volume: 0.38,
-          dogma_attributes: [],
-        })
-      )
+      ...sdeTypeHandlers(typeId, {
+        type_id: typeId,
+        name,
+        description: `${name} description.`,
+        group_id: 429,
+        published: true,
+        volume: 0.38,
+        dogma_attributes: [],
+      })
     );
     mockedLoadDictionary.mockResolvedValue({});
     mockedLoadSkills.mockResolvedValue([]);
@@ -914,17 +896,15 @@ describe('ItemDetailModal best sell/buy price', () => {
 
   function serveRifter() {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () =>
-        HttpResponse.json({
-          type_id: TYPE_ID,
-          name: 'Rifter',
-          description: '',
-          group_id: 25,
-          published: true,
-          volume: 27289,
-          dogma_attributes: [],
-        })
-      )
+      ...sdeTypeHandlers(TYPE_ID, {
+        type_id: TYPE_ID,
+        name: 'Rifter',
+        description: '',
+        group_id: 25,
+        published: true,
+        volume: 27289,
+        dogma_attributes: [],
+      })
     );
     mockedLoadDictionary.mockResolvedValue({});
     mockedLoadSkills.mockResolvedValue([]);
@@ -1133,7 +1113,7 @@ describe('ItemDetailModal best sell/buy price', () => {
       },
       fetchedAt: 1,
     });
-    server.use(http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () => HttpResponse.error()));
+    server.use(sdeRecordHandler('types', TYPE_ID, () => HttpResponse.error()));
     mockedLoadDictionary.mockResolvedValue({});
 
     render(<ItemDetailModal typeId={TYPE_ID} itemName="Rifter" onClose={() => {}} />);
@@ -1149,7 +1129,7 @@ describe('ItemDetailModal type info source (issue #3882)', () => {
   function countEsiTypeCalls(typeId: number, respond: () => Response) {
     const calls = { count: 0 };
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/${typeId}`, () => {
+      sdeRecordHandler('types', typeId, () => {
         calls.count += 1;
         return respond();
       })
@@ -1182,13 +1162,11 @@ describe('ItemDetailModal type info source (issue #3882)', () => {
     mockedLoadTypeInfo.mockRejectedValue(new TypeError('Failed to fetch'));
     countEsiTypeCalls(TYPE_ID, () =>
       HttpResponse.json({
-        type_id: TYPE_ID,
-        name: 'Rifter',
-        description: 'Live frigate.',
-        group_id: 25,
+        name: { en: 'Rifter' },
+        description: { en: 'Live frigate.' },
+        groupID: 25,
         published: true,
         volume: 27289,
-        dogma_attributes: [],
       })
     );
     mockedLoadDictionary.mockResolvedValue({});
@@ -1308,7 +1286,7 @@ describe('ItemDetailModal header actions on a phone', () => {
     await seedGrant(OPEN_WINDOW_CHARACTER, ['esi-ui.open_window.v1']);
     useActiveCharacter.setState({ activeCharacterId: OPEN_WINDOW_CHARACTER, hydrated: true });
     goNarrow();
-    server.use(http.get(`${ESI_BASE_URL}/universe/types/${TYPE_ID}`, () => HttpResponse.error()));
+    server.use(sdeRecordHandler('types', TYPE_ID, () => HttpResponse.error()));
     mockedLoadDictionary.mockReturnValue(new Promise(() => {}));
     render(
       <MemoryRouter initialEntries={['/overview']}>

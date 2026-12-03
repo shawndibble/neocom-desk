@@ -4,6 +4,7 @@ import { throwForEsi } from './esiThrow.js';
 import { isFiniteNumber } from './guards.js';
 import type { EsiKillmail, KillmailItem, SrpKillmailSource, ZkillRecord } from './srpKillmail.js';
 import { chunk } from './chunk.js';
+import { sdeRecord } from './sdeApi.js';
 
 const ZKILL_API = 'https://zkillboard.com/api/killID';
 const FUZZWORK_AGGREGATES = 'https://market.fuzzwork.co.uk/aggregates/';
@@ -104,10 +105,12 @@ export function srpKillmailSource(fetchImpl: typeof fetch = fetch): SrpKillmailS
     async shipGroupId(typeId) {
       const known = shipGroupByTypeId.get(typeId);
       if (known !== undefined) return known;
-      const body = await esiKillmailGet(`${ESI_BASE}/universe/types/${typeId}/`, fetchImpl);
-      const groupId = asNumber((body as { group_id?: unknown } | null)?.group_id);
+      const type = await sdeRecord<{ groupID?: unknown }>('types', typeId, fetchImpl).catch(() => {
+        throw new HttpsError('unavailable', 'The SDE did not answer', { reason: 'esi-error' });
+      });
+      const groupId = asNumber(type?.groupID);
       if (groupId === null) {
-        throw new HttpsError('unavailable', 'ESI sent no group for that hull', {
+        throw new HttpsError('unavailable', 'The SDE has no group for that hull', {
           reason: 'esi-error',
         });
       }

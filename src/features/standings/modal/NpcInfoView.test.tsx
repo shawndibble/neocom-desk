@@ -119,7 +119,17 @@ beforeEach(() => {
   );
   mocks.npcCorporations.mockReset().mockResolvedValue(
     buildNpcCorporationIndex({
-      factions: [{ id: CALDARI, name: 'Caldari State' }],
+      factions: [
+        {
+          id: CALDARI,
+          name: 'Caldari State',
+          description: '',
+          sizeFactor: 0,
+          isUnique: false,
+          stationCount: 0,
+          stationSystemCount: 0,
+        },
+      ],
       corporations: [
         {
           id: CALDARI_NAVY,
