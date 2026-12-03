@@ -48,7 +48,7 @@ describe('PlanetFinder "Highsec only" default', () => {
 });
 
 describe('PlanetFinder results', () => {
-  it('opens a found system in Place Info, where its planets are listed', async () => {
+  it('links a found system to Place Info', async () => {
     nearest.mockReturnValueOnce([
       { systemId: 30000142, jumps: 2, security: 0.9, planetCounts: { lava: 1 } },
     ]);
