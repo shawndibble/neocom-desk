@@ -18207,6 +18207,10 @@
         "incursion": "Incursion",
         "hole": "{{hub}} hole",
         "noStations": "No NPC stations.",
+        "nearestPilot": "Nearest pilot",
+        "viaClone": "via clone in {{system}} · {{jumps}} · {{ready}}",
+        "cloneReady": "clone jump ready",
+        "cloneReadyIn": "clone jump ready in {{time}}",
         "zkillboard": "zKillboard",
         "dotlan": "DOTLAN"
       },
@@ -19025,7 +19029,11 @@
       "wayJumps_other": "{{count}} jumps",
       "wayLy": "{{ly}} ly",
       "wayFatigue": "fatigue ends in {{time}}",
-      "caveat": "We can't tell if a cyno or beacon is lit at {{to}}, or if you may use it."
+      "caveat": "We can't tell if a cyno or beacon is lit at {{to}}, or if you may use it.",
+      "startRead": "Starts from your current jump fatigue, read {{age}}.",
+      "startReadTimer": "Starts from your current jump fatigue and a jump timer of at most {{timer}}, read {{age}}.",
+      "startStale": "May be out of date.",
+      "startNone": "Assumes no current jump fatigue."
     },
     "bridges": {
       "enabled": "Use jump bridges",

@@ -1,6 +1,12 @@
 import { bridgeBetween, bridgeConnections, type AnsiblexGate } from './ansiblex';
 import { lightYearDistance, type SystemPosition } from './jumpDrive';
-import { jumpWayFacts, type JumpDriveOptions, type JumpHop, type JumpWayFacts } from './jumpLegs';
+import {
+  jumpWayFacts,
+  type JumpDriveOptions,
+  type JumpHop,
+  type JumpStart,
+  type JumpWayFacts,
+} from './jumpLegs';
 import { findJumpRoute, type FindJumpRouteOptions, type JumpGraph } from './jumpRoute';
 import { crossesHole, gatesOnlyOptions, longerThanGates, noHoleOptions } from './holeDetour';
 import {
@@ -176,6 +182,7 @@ export interface RouteSafetyTripInput {
     positions: ReadonlyMap<number, SystemPosition>;
     drive: Pick<JumpDriveOptions, 'fuelPerLy' | 'distanceFactor'>;
   } | null;
+  jumpStart?: JumpStart | null;
 }
 
 export type RouteSafetyAssembly =
@@ -294,12 +301,16 @@ export function assembleRouteSafety(input: RouteSafetyTripInput): RouteSafetyAss
     });
     return { holes: holeJumps, bridges: bridgeJumps };
   };
-  const jumpOn = (rows: readonly Pick<RouteSafetyTripRow, 'entry' | 'systemId'>[]) => {
+  const jumpOn = (
+    rows: readonly Pick<RouteSafetyTripRow, 'entry' | 'systemId'>[],
+    start: JumpStart | undefined
+  ) => {
     const hops = hopsOf(rows);
     return input.jump && hops.some((hop) => hop.kind === 'jump')
-      ? jumpWayFacts(hops, input.jump.drive)
+      ? jumpWayFacts(hops, input.jump.drive, start)
       : null;
   };
+  const jumpStart = input.jumpStart ?? undefined;
 
   const legs = plan.legs.map((leg, index): RouteSafetyLeg => {
     const { ways, pinned } = alternatives[index] ?? { ways: [], pinned: null };
@@ -353,7 +364,9 @@ export function assembleRouteSafety(input: RouteSafetyTripInput): RouteSafetyAss
         pin: candidate.pin,
         summary: candidate.systems ? summaryOf(candidate.systems) : null,
         ...(candidate.systems ? jumpsOn(candidate.systems) : { holes: [], bridges: [] }),
-        jump: candidate.systems ? jumpOn(tagRows(candidate.systems)) : null,
+        jump: candidate.systems
+          ? jumpOn(tagRows(candidate.systems), index === 0 ? jumpStart : undefined)
+          : null,
         inUse,
       };
     });
@@ -383,7 +396,7 @@ export function assembleRouteSafety(input: RouteSafetyTripInput): RouteSafetyAss
       stopIndexes: joined.stopIndexes,
       summary: summarizeTrip(legRows),
       ...stepJumps(joined.rows),
-      jump: jumpOn(joined.rows),
+      jump: jumpOn(joined.rows, jumpStart),
     };
   }
   return {
