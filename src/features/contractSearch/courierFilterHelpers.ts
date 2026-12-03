@@ -17,6 +17,7 @@ export interface CourierUiFilter {
   maxCollateral: string;
   maxVolume: string;
   minDays: string;
+  maxPickupJumps: string;
 }
 
 export function offeredSpaceKinds(rows: readonly CourierRouteRow[]): SpaceKind[] {
@@ -124,6 +125,12 @@ export function activeCourierFilters(
       label: t('contractSearch.minDaysLabel'),
       value: boundText(filter.minDays, formatCount),
       clear: (value) => ({ ...value, minDays: '' }),
+    });
+  if (filter.maxPickupJumps.trim() !== '')
+    active.push({
+      label: t('contractSearch.maxPickupJumpsLabel'),
+      value: boundText(filter.maxPickupJumps, formatCount),
+      clear: (value) => ({ ...value, maxPickupJumps: '' }),
     });
   if (filter.overRate !== 'all')
     active.push({

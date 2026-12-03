@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import {
   adoptGameBaseline,
@@ -9,8 +10,8 @@ import {
   type PickedSystem,
 } from '@/engine/route/jumpRange';
 import { loadCharacterSolarSystemId } from '@/features/character/location';
-import { localJumpDistances } from '@/features/route/localRoute';
-import { useJumpBasis } from '@/features/route/jumpBasis';
+import { localJumpDistances, type LocalJumpDistances } from '@/features/route/localRoute';
+import { useJumpBasis, type JumpBasis } from '@/features/route/jumpBasis';
 import { createLocalSetting } from '@/lib/useLocalSetting';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 
@@ -45,22 +46,16 @@ export function useCurrentSystem(): CurrentSystemState {
   const picks = usePickedSystems((state) => state.value);
   const picksHydrated = useHydratedStore(usePickedSystems);
   const setPicks = usePickedSystems((state) => state.setValue);
-  const [game, setGame] = useState<{ characterId: number; systemId: number | null } | null>(null);
+  const loadGameSystem = useCallback(
+    () =>
+      characterId === null
+        ? Promise.resolve(null)
+        : loadCharacterSolarSystemId(characterId).catch(() => null),
+    [characterId]
+  );
+  const game = useKeyedLoad(characterId === null ? null : String(characterId), loadGameSystem);
 
-  useEffect(() => {
-    if (characterId === null) return;
-    let cancelled = false;
-    void loadCharacterSolarSystemId(characterId)
-      .catch(() => null)
-      .then((systemId) => {
-        if (!cancelled) setGame({ characterId, systemId });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [characterId]);
-
-  const gameSystemId = game?.characterId === characterId ? game.systemId : null;
+  const gameSystemId = game.status === 'ready' ? game.data : null;
   const picked = characterId === null ? null : (picks[String(characterId)] ?? null);
   const current = effectiveCurrentSystem(gameSystemId, picked);
 
@@ -72,7 +67,7 @@ export function useCurrentSystem(): CurrentSystemState {
 
   return {
     ...current,
-    loaded: picksHydrated && (characterId === null || game?.characterId === characterId),
+    loaded: picksHydrated && (characterId === null || game.status === 'ready'),
     pick: (systemId) => {
       if (characterId === null) return;
       void setPicks({ ...picks, [String(characterId)]: { systemId, gameSystemId } });
@@ -115,44 +110,48 @@ export interface JumpRangeFilter {
   jumpsStatus: JumpDistanceStatus;
 }
 
+const NO_DISTANCES: LocalJumpDistances = { kind: 'unknown' };
+
+export interface JumpDistances {
+  jumps: ReadonlyMap<number, number> | null;
+  jumpsStatus: JumpDistanceStatus;
+}
+
+export function useJumpDistances(
+  current: Pick<CurrentSystemState, 'systemId' | 'loaded'>,
+  basis: JumpBasis
+): JumpDistances {
+  const originSystemId = current.systemId;
+  const { rules, network, key: routeKey, hydrated } = basis;
+  const loader = useCallback(
+    () =>
+      originSystemId === null
+        ? Promise.resolve(NO_DISTANCES)
+        : localJumpDistances(originSystemId, rules, network),
+    [originSystemId, rules, network]
+  );
+  const load = useKeyedLoad(
+    originSystemId !== null && hydrated ? `${originSystemId}|${routeKey}` : null,
+    loader
+  );
+  const jumps = load.status === 'ready' && load.data.kind === 'known' ? load.data.jumps : null;
+
+  const jumpsStatus = ((): JumpDistanceStatus => {
+    if (!current.loaded) return 'loading';
+    if (originSystemId === null) return 'no-origin';
+    if (load.status === 'ready') return jumps === null ? 'unknown' : 'ready';
+    if (load.status === 'failed') return 'unknown';
+    return 'loading';
+  })();
+
+  return useMemo(() => ({ jumps, jumpsStatus }), [jumps, jumpsStatus]);
+}
+
 export function useJumpRangeFilter(
   current: Pick<CurrentSystemState, 'systemId' | 'loaded'>,
   range: JumpRange
 ): JumpRangeFilter {
-  const originSystemId = current.systemId;
-  const { rules, network, key: routeKey, hydrated } = useJumpBasis();
-  const [distances, setDistances] = useState<{
-    origin: number;
-    routeKey: string;
-    jumps: ReadonlyMap<number, number> | null;
-  } | null>(null);
-
-  useEffect(() => {
-    if (originSystemId === null || !hydrated) return;
-    let cancelled = false;
-    void localJumpDistances(originSystemId, rules, network).then((result) => {
-      if (cancelled) return;
-      setDistances({
-        origin: originSystemId,
-        routeKey,
-        jumps: result.kind === 'known' ? result.jumps : null,
-      });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [originSystemId, rules, network, routeKey, hydrated]);
-
-  const settled = distances?.origin === originSystemId && distances.routeKey === routeKey;
-  const jumps = settled ? distances.jumps : null;
-
-  const jumpsStatus = useMemo((): JumpDistanceStatus => {
-    if (!current.loaded) return 'loading';
-    if (originSystemId === null) return 'no-origin';
-    if (!settled) return 'loading';
-    if (distances.jumps === null) return 'unknown';
-    return 'ready';
-  }, [current.loaded, originSystemId, settled, distances]);
+  const { jumps, jumpsStatus } = useJumpDistances(current, useJumpBasis());
 
   return useMemo((): JumpRangeFilter => {
     if (range === 'any') return { status: 'off', allowed: null, jumps, jumpsStatus };
@@ -161,9 +160,9 @@ export function useJumpRangeFilter(
     }
     return {
       status: 'ready',
-      allowed: jumpRangeSystems(distances?.jumps ?? new Map(), range),
+      allowed: jumpRangeSystems(jumps ?? new Map(), range),
       jumps,
       jumpsStatus,
     };
-  }, [range, jumps, jumpsStatus, distances]);
+  }, [range, jumps, jumpsStatus]);
 }

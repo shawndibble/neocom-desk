@@ -8,7 +8,11 @@ import type { CourierEndpoint, CourierRouteRow } from '@/engine/contracts/courie
 import { NARROW_QUERY } from '@/lib/useIsNarrow';
 import { stubViewport } from '@/test/viewport';
 import { PHONE_QUERY } from '@/lib/useIsPhone';
-import { localJumpCountsForRoutes } from '@/features/route/localRoute';
+import { localJumpCountsForRoutes, localJumpDistances } from '@/features/route/localRoute';
+import {
+  DEFAULT_VISIBLE_COURIER_COLUMNS,
+  useVisibleCourierColumns,
+} from '@/features/contractSearch/courierColumns';
 import {
   useCourierFilterPref,
   DEFAULT_COURIER_FILTER,
@@ -21,7 +25,10 @@ vi.mock('@/features/contractSearch/characterRegion', () => ({
 
 vi.mock('@/features/route/localRoute', () => ({
   localJumpCountsForRoutes: vi.fn(async () => ({ kind: 'unknown' })),
+  localJumpDistances: vi.fn(async () => ({ kind: 'unknown' })),
 }));
+
+const NO_LOCATION = { systemId: null, loaded: true };
 
 const CHARACTER_ID = 42;
 const THE_FORGE = 10000002;
@@ -67,7 +74,12 @@ async function openFilters(user: ReturnType<typeof userEvent.setup>) {
 function renderBoard(characterId = CHARACTER_ID, initialEntries: string[] = ['/']) {
   return render(
     <MemoryRouter initialEntries={initialEntries}>
-      <CourierResults rows={ROWS} regionNames={REGION_NAMES} characterId={characterId} />
+      <CourierResults
+        rows={ROWS}
+        regionNames={REGION_NAMES}
+        characterId={characterId}
+        currentSystem={NO_LOCATION}
+      />
     </MemoryRouter>
   );
 }
@@ -84,11 +96,14 @@ async function pressMyRegion(user: ReturnType<typeof userEvent.setup>) {
 beforeEach(() => {
   loadCharacterRegionId.mockReset();
   vi.mocked(localJumpCountsForRoutes).mockResolvedValue({ kind: 'unknown' });
+  vi.mocked(localJumpDistances).mockReset();
+  vi.mocked(localJumpDistances).mockResolvedValue({ kind: 'unknown' });
+  useVisibleCourierColumns.setState({ value: DEFAULT_VISIBLE_COURIER_COLUMNS, hydrated: true });
   useCourierFilterPref.setState({ value: DEFAULT_COURIER_FILTER, hydrated: true });
 });
 
 describe('CourierResults column picker', () => {
-  it('shows every column by default, so shipping the picker changes nothing on its own', async () => {
+  it('shows every column but To pickup by default, so shipping the picker changes nothing on its own', async () => {
     renderBoard();
     const table = await screen.findByRole('table', { name: 'Courier Contract Search' });
     for (const name of [
@@ -102,6 +117,7 @@ describe('CourierResults column picker', () => {
     ]) {
       expect(within(table).getByRole('columnheader', { name })).toBeInTheDocument();
     }
+    expect(within(table).queryByRole('columnheader', { name: /To pickup/ })).toBeNull();
   });
 
   it('can hide and re-show a column via the column picker, leaving Route (the identity column) untouched', async () => {
@@ -258,7 +274,12 @@ describe('CourierResults "From my region" shortcut', () => {
     loadCharacterRegionId.mockResolvedValue(THE_FORGE);
     rerender(
       <MemoryRouter>
-        <CourierResults rows={ROWS} regionNames={REGION_NAMES} characterId={CHARACTER_ID + 1} />
+        <CourierResults
+          rows={ROWS}
+          regionNames={REGION_NAMES}
+          characterId={CHARACTER_ID + 1}
+          currentSystem={NO_LOCATION}
+        />
       </MemoryRouter>
     );
 
@@ -337,7 +358,12 @@ function knownJumps() {
 function renderLanes() {
   return render(
     <MemoryRouter>
-      <CourierResults rows={LANE_ROWS} regionNames={REGION_NAMES} characterId={CHARACTER_ID} />
+      <CourierResults
+        rows={LANE_ROWS}
+        regionNames={REGION_NAMES}
+        characterId={CHARACTER_ID}
+        currentSystem={NO_LOCATION}
+      />
     </MemoryRouter>
   );
 }
@@ -350,6 +376,7 @@ describe('CourierResults route cell', () => {
           rows={[laneRow(1, 5_000_000, 1_000)]}
           regionNames={REGION_NAMES}
           characterId={CHARACTER_ID}
+          currentSystem={NO_LOCATION}
         />
       </MemoryRouter>
     );
@@ -375,7 +402,12 @@ describe('CourierResults route cell', () => {
     };
     render(
       <MemoryRouter>
-        <CourierResults rows={[unplaced]} regionNames={REGION_NAMES} characterId={CHARACTER_ID} />
+        <CourierResults
+          rows={[unplaced]}
+          regionNames={REGION_NAMES}
+          characterId={CHARACTER_ID}
+          currentSystem={NO_LOCATION}
+        />
       </MemoryRouter>
     );
     const route = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[0];
@@ -405,7 +437,12 @@ describe('CourierResults open detail', () => {
     };
     const board = (rows: readonly CourierRouteRow[]) => (
       <MemoryRouter>
-        <CourierResults rows={rows} regionNames={REGION_NAMES} characterId={CHARACTER_ID} />
+        <CourierResults
+          rows={rows}
+          regionNames={REGION_NAMES}
+          characterId={CHARACTER_ID}
+          currentSystem={NO_LOCATION}
+        />
       </MemoryRouter>
     );
     const { rerender } = render(board([unplaced]));
@@ -515,6 +552,7 @@ describe('CourierResults on a phone', () => {
           rows={[...many, ...RETURN_LANE]}
           regionNames={REGION_NAMES}
           characterId={CHARACTER_ID}
+          currentSystem={NO_LOCATION}
         />
       </MemoryRouter>
     );
@@ -532,6 +570,7 @@ describe('CourierResults on a phone', () => {
           rows={[...many, ...RETURN_LANE]}
           regionNames={REGION_NAMES}
           characterId={CHARACTER_ID}
+          currentSystem={NO_LOCATION}
         />
       </MemoryRouter>
     );
@@ -621,5 +660,105 @@ describe('CourierResults ISK filters', () => {
     await openFilters(user);
     await user.type(screen.getByRole('textbox', { name: 'Max collateral' }), '1x');
     expect(screen.queryByText(/^= .* ISK$/)).not.toBeInTheDocument();
+  });
+});
+
+describe('CourierResults To pickup column', () => {
+  const HERE = 30000001;
+
+  function renderPickup(currentSystem: { systemId: number | null; loaded: boolean }, url = '/') {
+    useVisibleCourierColumns.setState({
+      value: [...DEFAULT_VISIBLE_COURIER_COLUMNS, 'pickupJumps'],
+      hydrated: true,
+    });
+    return render(
+      <MemoryRouter initialEntries={[url]}>
+        <CourierResults
+          rows={LANE_ROWS}
+          regionNames={REGION_NAMES}
+          characterId={CHARACTER_ID}
+          currentSystem={currentSystem}
+        />
+      </MemoryRouter>
+    );
+  }
+
+  function pickupCell(contractId: number) {
+    const row = document.querySelector(`tr[data-row-key="${contractId}"]`);
+    if (!row) throw new Error(`expected row ${contractId}`);
+    const headers = screen.getAllByRole('columnheader');
+    const index = headers.findIndex((header) => /To pickup/.test(header.textContent ?? ''));
+    return within(row as HTMLElement).getAllByRole('cell')[index];
+  }
+
+  it('can be turned on from the column picker', async () => {
+    const user = userEvent.setup();
+    renderBoard();
+    await screen.findByRole('table', { name: 'Courier Contract Search' });
+    await user.click(screen.getByRole('button', { name: 'Columns' }));
+    await user.click(await screen.findByRole('menuitemcheckbox', { name: 'To pickup' }));
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('columnheader', { name: /To pickup/ })).toBeInTheDocument();
+  });
+
+  it('counts jumps from the current system to each pickup from one local distance map', async () => {
+    vi.mocked(localJumpDistances).mockResolvedValue({
+      kind: 'known',
+      jumps: new Map([
+        [30000142, 4],
+        [AMARR_SYSTEM, 11],
+      ]),
+    });
+    renderPickup({ systemId: HERE, loaded: true });
+
+    await waitFor(() => expect(pickupCell(100)).toHaveTextContent('4'));
+    expect(pickupCell(200)).toHaveTextContent('11');
+    expect(within(pickupCell(100)).getByRole('link')).toHaveAccessibleName(
+      '4 jumps — open route safety'
+    );
+    const calls = vi.mocked(localJumpDistances).mock.calls;
+    expect(calls.length).toBeLessThan(LANE_ROWS.length);
+    expect(calls.every(([origin]) => origin === HERE)).toBe(true);
+  });
+
+  it("counts under the board's route preference", async () => {
+    renderPickup({ systemId: HERE, loaded: true }, '/?courier.pref=shortest');
+    await waitFor(() => expect(localJumpDistances).toHaveBeenCalled());
+    const calls = vi.mocked(localJumpDistances).mock.calls;
+    expect(calls[calls.length - 1][1]?.preference).toBe('shortest');
+  });
+
+  it('shows a dash and says why in the header when the location is unknown', async () => {
+    const user = userEvent.setup();
+    renderPickup(NO_LOCATION);
+    await screen.findByRole('table', { name: 'Courier Contract Search' });
+
+    expect(pickupCell(100)).toHaveTextContent('—');
+    expect(localJumpDistances).not.toHaveBeenCalled();
+    await user.hover(screen.getByRole('button', { name: 'About To pickup' }));
+    expect((await screen.findAllByText(/We don't know where you are/)).length).toBeGreaterThan(0);
+  });
+
+  it('shows a dash for a pickup no stargate reaches', async () => {
+    vi.mocked(localJumpDistances).mockResolvedValue({
+      kind: 'known',
+      jumps: new Map([[30000142, 4]]),
+    });
+    renderPickup({ systemId: HERE, loaded: true });
+    await waitFor(() => expect(pickupCell(100)).toHaveTextContent('4'));
+    expect(pickupCell(200)).toHaveTextContent('—');
+  });
+
+  it('keeps only hauls within the max jumps to pickup', async () => {
+    vi.mocked(localJumpDistances).mockResolvedValue({
+      kind: 'known',
+      jumps: new Map([
+        [30000142, 2],
+        [AMARR_SYSTEM, 9],
+      ]),
+    });
+    renderPickup({ systemId: HERE, loaded: true }, '/?courier.maxPickup=3');
+    await waitFor(() => expect(document.querySelector('tr[data-row-key="200"]')).toBeNull());
+    expect(document.querySelector('tr[data-row-key="100"]')).not.toBeNull();
   });
 });
