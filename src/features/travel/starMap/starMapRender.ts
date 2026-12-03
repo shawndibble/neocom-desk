@@ -23,7 +23,6 @@ export interface FrameState {
   overlays: readonly OverlayFrame[];
   depth: DepthFrame | null;
   controls: { x: number; y: number; w: number; h: number } | null;
-  moving?: boolean;
 }
 
 export interface DepthFrame {
@@ -115,7 +114,7 @@ export function renderFrame(
   if (slot.current && st.depth && slot.current.lastDepth !== st.depth) {
     slot.current.lastDepth = st.depth;
     const proj = project(st);
-    drawStatic(ctx, { ...st, moving: true }, proj, mapView(ctx, st), bright);
+    drawStatic(ctx, st, proj, mapView(ctx, st), bright, true);
     return { plan: 'moving', regionLabels: drawDynamic(ctx, st, proj, bright.focus) };
   }
   const plan = blitPlan(slot.current, cam, key, interacting);

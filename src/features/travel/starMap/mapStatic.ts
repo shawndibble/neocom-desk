@@ -18,13 +18,16 @@ const EDGE_STYLE: Record<EdgeKind, { color: string; width: number }> = {
   inner: { color: 'rgba(58,70,86,0.55)', width: 0.8 },
 };
 const EDGE_ORDER: EdgeKind[] = ['long', 'region', 'cross', 'inner'];
+const zoomFade = (z: number, full: number, gone: number): number =>
+  clamp((gone - z) / (gone - full), 0, 1);
 
 export function drawStatic(
   ctx: CanvasRenderingContext2D,
   st: FrameState,
   proj: Projection,
   view: MapView,
-  { bright, dimAlpha }: Bright
+  { bright, dimAlpha }: Bright,
+  moving = false
 ): void {
   const { model, layer, size, camera: cam } = st;
   const { width, height } = size;
@@ -39,8 +42,7 @@ export function drawStatic(
   const worldPx = model.size * cam.z;
   const flatFade = 1 - (st.depth?.slide ?? 0);
 
-  const regionFade =
-    flatFade * clamp((REGION_GONE_Z - cam.z) / (REGION_GONE_Z - REGION_FULL_Z), 0, 1);
+  const regionFade = flatFade * zoomFade(cam.z, REGION_FULL_Z, REGION_GONE_Z);
   if (layer.regions && regionFade > 0) {
     ctx.globalAlpha = layer.regionAlpha * regionFade;
     ctx.drawImage(layer.regions, cam.x, cam.y, worldPx, worldPx);
@@ -68,9 +70,8 @@ export function drawStatic(
     ctx.stroke();
   }
 
-  const cloud = layer.cloud
-    ? flatFade * clamp((CLOUD_GONE_Z - cam.z) / (CLOUD_GONE_Z - CLOUD_FULL_Z), 0, 1)
-    : 0;
+  const cloud = layer.cloud ? flatFade * zoomFade(cam.z, CLOUD_FULL_Z, CLOUD_GONE_Z) : 0;
+  const glow = st.depth ? 1 - cloud : cloud === 0 ? 1 : 0;
   if (cloud > 0 && layer.cloud) {
     ctx.globalAlpha = cloud;
     ctx.drawImage(layer.cloud, cam.x, cam.y, worldPx, worldPx);
@@ -91,7 +92,6 @@ export function drawStatic(
 
   const drawDots = (only: ((i: number) => boolean) | null, alpha: number) => {
     const shown = (i: number) => inView[i] === 1 && (!only || only(i));
-    const glow = st.depth ? 1 - cloud : cloud === 0 ? 1 : 0;
     ctx.globalAlpha = alpha * dotAlpha * glow;
     if (glow > 0) {
       for (const i of layer.glowing) {
@@ -111,7 +111,7 @@ export function drawStatic(
         ctx.globalAlpha = alpha * dotAlpha * a;
         const r = radius(group.r) * bandSize[b];
         const pts = members.filter((i) => (band?.[i] ?? 0) === b).map(at);
-        if (st.moving && r <= SQUARE_MAX_R) {
+        if (moving && r <= SQUARE_MAX_R) {
           fillSquares(ctx, pts, r);
           return;
         }

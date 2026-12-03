@@ -341,9 +341,7 @@ export function StarMap({
       if (!orbit) return;
       const c = cam.current;
       const systems = orbit.model.systems;
-      const pick = latest.current?.selectedId ?? null;
-      const selected = pick === null ? undefined : orbit.model.indexOf.get(pick);
-      let pivot = selected ?? -1;
+      let pivot = orbit.model.indexOf.get(latest.current?.selectedId ?? NaN) ?? -1;
       if (c && pivot < 0) {
         let best = Infinity;
         systems.forEach((s, i) => {

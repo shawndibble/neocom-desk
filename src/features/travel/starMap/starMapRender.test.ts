@@ -57,11 +57,11 @@ describe('renderFrame', () => {
     const moved = depth();
     expect(renderFrame(screen, frame(moved), slot, true).plan).toBe('moving');
     expect(lastDraw()[0]).toBe(screen);
-    expect(lastDraw()[1].moving).toBe(true);
+    expect(lastDraw()[5]).toBe(true);
     expect(slot.current!.canvas).toBe(cached);
 
     renderFrame(screen, frame(moved), slot, false);
     expect(lastDraw()[0]).toBe(cacheCtx);
-    expect(lastDraw()[1].moving).toBeUndefined();
+    expect(lastDraw()[5]).toBeUndefined();
   });
 });
