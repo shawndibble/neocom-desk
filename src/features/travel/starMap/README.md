@@ -122,7 +122,7 @@ jump bridges exit to exit; Thera has no map position).
 Default-export a component taking `PanelSectionProps` (`{ system, model, layer, data, trip }`;
 `layer` is the chosen Color by) and export `const order = <n>`. The `SlideOver` sits
 outside `StarMap`, so a section never calls `useStarMap()`. Orders: action tiles 10,
-fact strip 20, Gate kills 30, In this system 40, link rows 50. The link rows are one
+fact strip 20, Cheaper nearby (cost index layers) 25, Gate kills 30, In this system 40, link rows 50. The link rows are one
 bordered list: Jump Drive Range from here (`jumpDrive/JumpDriveRow.tsx`), zKillboard,
 DOTLAN, sharing `panel/linkRow.ts`. The header's system name and each station name are
 `PlaceLink`s to Place Info (the system's or station's contents). Sections stack in order inside both shells in `panel/SystemPanel.tsx`:

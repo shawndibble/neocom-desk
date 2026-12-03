@@ -72,14 +72,6 @@ async function loadCachedCostIndices(nowMs: number): Promise<RawCostIndices | nu
   return rawCostIndexInFlight;
 }
 
-export async function loadSystemCostIndices(
-  activity: CostIndexActivity,
-  now: () => number = Date.now
-): Promise<Map<number, number> | null> {
-  const raw = await loadCachedCostIndices(now());
-  return raw ? systemCostIndexByActivity(raw.value, activity) : null;
-}
-
 export async function loadSystemCostIndexFeed(
   activity: CostIndexActivity,
   now: () => number = Date.now
@@ -88,6 +80,13 @@ export async function loadSystemCostIndexFeed(
   return raw
     ? { values: systemCostIndexByActivity(raw.value, activity), fetchedAt: new Date(raw.fetchedAt) }
     : null;
+}
+
+export async function loadSystemCostIndices(
+  activity: CostIndexActivity,
+  now: () => number = Date.now
+): Promise<Map<number, number> | null> {
+  return (await loadSystemCostIndexFeed(activity, now))?.values ?? null;
 }
 
 async function loadRawCostIndices(nowMs: number): Promise<RawCostIndices | null> {

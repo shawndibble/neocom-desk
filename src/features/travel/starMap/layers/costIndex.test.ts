@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 import type { MapSystem } from '@/engine/starMap/model';
 import { COST_INDEX_BUCKETS } from './costIndex';
-import { FAINT_DOT } from './plain';
+import { NO_VALUE } from './layerParts';
 
 const mocks = vi.hoisted(() => ({ feed: vi.fn(), npcSystems: vi.fn() }));
 vi.mock('@/features/industry/marketData', () => ({ loadSystemCostIndexFeed: mocks.feed }));
@@ -44,7 +44,7 @@ describe('Manufacturing cost', () => {
       [3, 0.12],
     ]);
     expect(manufacturing.dot(system, 0.05).fill).toBe(COST_INDEX_BUCKETS[2].color);
-    expect(manufacturing.dot(system, null)).toEqual({ fill: FAINT_DOT, r: 2 });
+    expect(manufacturing.dot(system, null)).toEqual({ fill: NO_VALUE, r: 2 });
     expect(manufacturing.figure?.(system, 0.05)?.text).toBe('5.00%');
     expect(manufacturing.figure?.(system, null)).toBeNull();
     const legend = manufacturing.legend(
