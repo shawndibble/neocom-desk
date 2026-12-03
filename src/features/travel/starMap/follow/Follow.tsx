@@ -46,6 +46,7 @@ export function FollowSelect({ characters, signedIn, value, onChange }: FollowSe
   const { t } = useTranslation();
   const label = t('travel.starMap.follow.label');
   const none = characters.length === 0;
+  const [open, setOpen] = useState(false);
   const trigger = (
     <SelectTrigger
       aria-label={label}
@@ -61,7 +62,8 @@ export function FollowSelect({ characters, signedIn, value, onChange }: FollowSe
       <Select
         value={value === null ? OFF : String(value)}
         onValueChange={(v) => onChange(v === OFF ? null : Number(v))}
-        {...(none ? { open: false } : {})}
+        open={open && !none}
+        onOpenChange={setOpen}
       >
         {none ? (
           <Tooltip
