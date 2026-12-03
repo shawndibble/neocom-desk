@@ -171,19 +171,20 @@ export function FollowStrip({ character, model, paused, onResume }: FollowStripP
 
   if (rangeOn) return null;
   const systemName = (id: number) => model.byId.get(id)?.name ?? String(id);
-  const headline = () => {
-    if (systemId === null) return t('travel.starMap.follow.following', { name });
-    if (!rows) return t('travel.starMap.follow.atSystem', { name, system: systemName(systemId) });
-    if (!progress) return t('travel.starMap.follow.offRoute', { name });
+  const where = () => {
+    if (systemId === null) return null;
+    if (!rows) return systemName(systemId);
+    if (!progress) return t('travel.starMap.follow.offRoute');
     const { stop, stops, jumpsLeft } = progress;
-    return t('travel.starMap.follow.progress', { name, stop, stops, count: jumpsLeft });
+    return t('travel.starMap.follow.progress', { stop, stops, count: jumpsLeft });
   };
+  const status = where();
 
   return (
     <div className="absolute top-2 left-2 max-w-[calc(100%-7.5rem)] space-y-0.5 rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm sm:max-w-md">
       <div className="flex items-center gap-2">
-        <p role="status" className="min-w-0 truncate font-medium text-text">
-          {headline()}
+        <p className="min-w-0 truncate font-medium text-text">
+          {t('travel.starMap.follow.following', { name })}
         </p>
         {paused && (
           <Button size="sm" className="shrink-0" onClick={onResume}>
@@ -191,6 +192,9 @@ export function FollowStrip({ character, model, paused, onResume }: FollowStripP
           </Button>
         )}
       </div>
+      <p role="status" className="truncate text-text">
+        {status}
+      </p>
       {nextIds.length > 0 && (
         <ul aria-label={t('travel.starMap.follow.next')} className="text-text-dim">
           {nextIds.map((id) => {

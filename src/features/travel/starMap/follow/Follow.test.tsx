@@ -118,7 +118,7 @@ describe('FollowStrip', () => {
   it('stops flying while paused and flies again on Resume', async () => {
     readLocation.mockResolvedValue(at(JITA));
     const map = mount(trip, true);
-    await screen.findByText(/stop 1 of 2/);
+    await screen.findByText(/Stop 1 of 2/);
     expect(map.flyTo).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Resume following' }));
@@ -131,7 +131,7 @@ describe('FollowStrip', () => {
   it('leaves the camera on a selected system', async () => {
     readLocation.mockResolvedValue(at(JITA));
     const map = mount(trip, false, PERIMETER);
-    await screen.findByText(/stop 1 of 2/);
+    await screen.findByText(/Stop 1 of 2/);
     expect(map.flyTo).not.toHaveBeenCalled();
   });
 
@@ -139,9 +139,7 @@ describe('FollowStrip', () => {
     readLocation.mockResolvedValue(at(PERIMETER));
     mount(trip);
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(
-        'Following Pilot A · stop 1 of 2 · 3 jumps left'
-      )
+      expect(screen.getByRole('status')).toHaveTextContent('Stop 1 of 2 · 3 jumps left')
     );
     const next = screen.getAllByRole('listitem').map((li) => li.textContent);
     expect(next).toEqual([
@@ -154,18 +152,14 @@ describe('FollowStrip', () => {
   it('says so off the route', async () => {
     readLocation.mockResolvedValue(at(OTHER));
     mount(trip);
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent('Following Pilot A · not on your route')
-    );
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Not on your route'));
     expect(screen.queryByRole('listitem')).toBeNull();
   });
 
   it('names the current system when there is no trip', async () => {
     readLocation.mockResolvedValue(at(OTHER));
     mount(null);
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent('Following Pilot A · Elsewhere')
-    );
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Elsewhere'));
   });
 });
 
