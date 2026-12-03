@@ -2,13 +2,15 @@ import type { TFunction } from 'i18next';
 import type { ReactNode } from 'react';
 import { HintText } from '@/components/ui/HintText';
 import { JumpsLink } from '@/features/route/JumpsLink';
+import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
 import type { JumpsCellValue } from './currentSystem';
 
 export function renderJumpsCell(
   cell: JumpsCellValue,
   t: TFunction,
   unavailableHintKey: string,
-  systemId?: number | null
+  systemId?: number | null,
+  preference?: RoutePreferenceKind | null
 ): ReactNode {
   if (cell.kind === 'loading') return <span className="text-text-dim">…</span>;
   if (cell.kind === 'no-origin') {
@@ -37,6 +39,7 @@ export function renderJumpsCell(
   ) : (
     <JumpsLink
       systemId={systemId}
+      preference={preference}
       label={t('contractSearch.jumpsLinkLabel', { count: cell.count })}
     >
       {cell.count}

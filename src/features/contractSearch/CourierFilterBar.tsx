@@ -299,6 +299,12 @@ export function CourierFilterBar({
             width="w-24"
             onChange={(minDays) => setDraft({ ...draft, minDays })}
           />
+          <NumericFilterField
+            label={t('contractSearch.maxPickupJumpsLabel')}
+            value={draft.maxPickupJumps}
+            width="w-24"
+            onChange={(maxPickupJumps) => setDraft({ ...draft, maxPickupJumps })}
+          />
           <RoutePreferenceField value={preference} onChange={onPreferenceChange} />
           <FilterField captionInline label={t('contractSearch.overRateLabel')}>
             <Select
