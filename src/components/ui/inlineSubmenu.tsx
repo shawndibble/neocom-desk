@@ -52,6 +52,7 @@ export function InlineSubContent({
         ref={groupRef}
         id={inline.id}
         role="group"
+        data-inline-sub
         className={cx('ml-2 border-l border-line pl-1', className)}
         onKeyDown={(event) => {
           if (event.key !== 'ArrowLeft') return;

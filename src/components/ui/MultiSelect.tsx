@@ -184,7 +184,7 @@ export function MultiSelect<Id>({
                         className={cx(
                           menuItemClassName,
                           eyebrowClassName,
-                          index === highlight && `bg-panel-2 ${activeOptionClassName}`
+                          index === highlight && `bg-line ${activeOptionClassName}`
                         )}
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => onToggleGroup?.(fullGroup(group))}
@@ -211,7 +211,7 @@ export function MultiSelect<Id>({
                     className={cx(
                       menuItemClassName,
                       tickableHeadings && group.label && 'pl-5',
-                      index === highlight && `bg-panel-2 ${activeOptionClassName}`
+                      index === highlight && `bg-line ${activeOptionClassName}`
                     )}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => onToggle(option.id)}

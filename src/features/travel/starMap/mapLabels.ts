@@ -133,7 +133,7 @@ export function drawLabels(
     if (p.kind === 'region') {
       ctx.font = regionFont;
       ctx.globalAlpha = 0.6;
-      halo(ctx, p.text, p.x, p.y, TEXT_DIM);
+      halo(ctx, p.text, p.x, p.y, TEXT_DIM, st.dpr);
       const h = p.height ?? regionPx;
       regionBoxes.push({ id: p.id, x: p.x, y: p.y - h / 2, w: p.width, h });
       continue;
@@ -144,9 +144,10 @@ export function drawLabels(
     ctx.font = font;
     ctx.globalAlpha = focus && !focus.has(s.id) ? 0.3 : 1;
     const name = p.short ? s.name : nameOf(s);
-    halo(ctx, name, p.x, p.y, p.strong ? TEXT : TEXT_DIM);
+    halo(ctx, name, p.x, p.y, p.strong ? TEXT : TEXT_DIM, st.dpr);
     const fig = layer.figures[i];
-    if (fig) halo(ctx, fig.text, p.x + textWidth(ctx, font, name) + 4, p.y, fig.color ?? TEXT);
+    if (fig)
+      halo(ctx, fig.text, p.x + textWidth(ctx, font, name) + 4, p.y, fig.color ?? TEXT, st.dpr);
   }
   return regionBoxes;
 }

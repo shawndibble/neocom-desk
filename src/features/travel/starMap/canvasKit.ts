@@ -38,14 +38,14 @@ export function halo(
   text: string,
   x: number,
   y: number,
-  fill: string
+  fill: string,
+  dpr: number
 ): void {
-  const k = ctx.getTransform().a || 1;
-  const px = Math.round(x * k) / k;
-  const py = Math.round(y * k) / k;
-  ctx.strokeText(text, px, py);
+  const snappedX = Math.round(x * dpr) / dpr;
+  const snappedY = Math.round(y * dpr) / dpr;
+  ctx.strokeText(text, snappedX, snappedY);
   ctx.fillStyle = fill;
-  ctx.fillText(text, px, py);
+  ctx.fillText(text, snappedX, snappedY);
 }
 
 const EQUAL_AREA_SIDE = Math.sqrt(Math.PI);

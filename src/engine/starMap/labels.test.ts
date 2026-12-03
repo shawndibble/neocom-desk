@@ -41,7 +41,7 @@ describe('placeLabels', () => {
   });
 
   it('falls back to the short width, marked short, when the full label fits nowhere', () => {
-    const blocked = [{ x: 60, y: -20, w: 50, h: 40 }];
+    const blocked = [{ x: 60, y: -30, w: 50, h: 60 }];
     const noted: LabelCandidate = { ...label(1, 0, 0, true, 100), shortWidth: 40 };
     expect(placeLabels([noted], blocked)).toMatchObject([{ id: 1, width: 40, short: true }]);
     expect(placeLabels([noted])).toMatchObject([{ id: 1, width: 100 }]);

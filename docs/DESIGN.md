@@ -40,7 +40,7 @@ worth more than a better picker on one control.
 
 | Token         | Value     | Use                                                                                                                                                                                      |
 | ------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `line`        | `#2a3442` | Default hairline. Always 1px. Panel borders, table row separators, dividers.                                                                                                             |
+| `line`        | `#2a3442` | Default hairline. Always 1px. Panel borders, table row separators, dividers. Also the highlight fill on a `panel` surface (menu, Select, picker items), where `panel-2` would not show.  |
 | `line-bright` | `#586c86` | Hover/focus-adjacent borders, emphasized separators, and every field's resting border (3.15:1 against `panel-2` — `line` itself is only 1.35:1, below the 3:1 floor for a visible edge). |
 
 ### Text hierarchy
@@ -1922,8 +1922,9 @@ Every interactive element takes its states from one shared recipe in
     every bar's term.
 - **Highlighted option:** the option a keyboard is on in a menu, Select,
   search picker or the command palette (the one Enter picks) takes the inset
-  2px accent outline plus the `panel-2` fill (`line` in a menu, whose surface
-  is already `panel`), but the outline only while the
+  2px accent outline plus a fill one step above its surface (`panel-2` on the
+  page, `line` on a `panel` surface: menus, Select, MultiSelect, an open
+  submenu's trigger), but the outline only while the
   last input was the keyboard (`data-input="keyboard"` on `<html>`, set and
   cleared in `app/inputModality.ts` alone). Hover and touch keep the fill and
   nothing else, so a ring never follows the pointer. Pickers whose focus stays
@@ -1931,7 +1932,9 @@ Every interactive element takes its states from one shared recipe in
   option; Radix menu items compose `highlightedOptionClassName` (via
   `menuItemClassName` / `SelectItem`). Neither may set `outline-none`. A
   menu holding checkbox or radio items indents its plain items past the ✓
-  column (`menuSurfaceClassName`), so every label starts on one line.
+  column (`menuCheckGutterClassName`), so every item label starts on one line;
+  centred button rows (All / None) and check items inside an inline submenu
+  are left out.
 - **Search picker (typeahead):** a text input with `role="combobox"` and a
   listbox under it; focus stays in the input and ArrowDown/ArrowUp (wrapping),
   Home and End move the highlight through `aria-activedescendant`. Compose it
