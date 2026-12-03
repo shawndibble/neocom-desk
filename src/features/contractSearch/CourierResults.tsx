@@ -11,12 +11,13 @@ import {
   regionOptionsFor,
   type CourierUiFilter,
   type MyRegion,
+  withinPickupJumps,
 } from '@/features/contractSearch/courierFilterHelpers';
 import { JumpsLink } from '@/features/route/JumpsLink';
 import {
+  jumpsCellAt,
   useJumpDistances,
   type CurrentSystemState,
-  type JumpsCellValue,
 } from '@/features/route/currentSystem';
 import { jumpsCellSortValue, renderJumpsCell } from '@/features/route/jumpsCell';
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -290,7 +291,7 @@ interface CourierResultsProps {
   rows: readonly CourierRouteRow[];
   regionNames: ReadonlyMap<number, string>;
   characterId: number;
-  currentSystem: Pick<CurrentSystemState, 'systemId' | 'loaded'>;
+  currentSystem: Pick<CurrentSystemState, 'systemId' | 'source' | 'loaded'>;
   onStructurePlaced?: (endpoint: CourierEndpoint) => void;
 }
 
@@ -338,11 +339,7 @@ export function CourierResults({
   const preference = routeQuery.rules.preference;
   const pickup = useJumpDistances(currentSystem, routeQuery);
   const pickupJumps = useCallback(
-    (row: CourierRouteRow): JumpsCellValue => {
-      if (row.origin.systemId === null) return { kind: 'value', count: null };
-      if (pickup.jumpsStatus !== 'ready') return { kind: pickup.jumpsStatus };
-      return { kind: 'value', count: pickup.jumps?.get(row.origin.systemId) ?? null };
-    },
+    (row: CourierRouteRow) => jumpsCellAt(pickup, row.origin.systemId),
     [pickup]
   );
   const [clickedRow, setClickedRow] = useState<CourierRouteRow | null>(null);
@@ -404,23 +401,20 @@ export function CourierResults({
   );
 
   const maxPickupJumps = parseNumeric(uiFilter.maxPickupJumps);
-  const narrowRows = useCallback(
-    (candidates: readonly CourierRouteRow[]) => {
-      const completable = uiFilter.hideUncompletable
-        ? completableCourierRoutes(candidates)
-        : [...candidates];
-      if (maxPickupJumps === null || pickup.jumpsStatus !== 'ready') return completable;
-      return completable.filter((row) => {
-        const cell = pickupJumps(row);
-        return cell.kind === 'value' && cell.count !== null && cell.count <= maxPickupJumps;
-      });
-    },
-    [uiFilter.hideUncompletable, maxPickupJumps, pickup.jumpsStatus, pickupJumps]
+  const narrowToCompletable = useCallback(
+    (candidates: readonly CourierRouteRow[]) =>
+      uiFilter.hideUncompletable ? completableCourierRoutes(candidates) : [...candidates],
+    [uiFilter.hideUncompletable]
   );
 
   const matchingRows = useMemo(
-    () => narrowRows(filterCourierContracts(rows, filter)),
-    [rows, filter, narrowRows]
+    () =>
+      withinPickupJumps(
+        narrowToCompletable(filterCourierContracts(rows, filter)),
+        pickup,
+        maxPickupJumps
+      ),
+    [rows, filter, narrowToCompletable, pickup, maxPickupJumps]
   );
   const jumps = useJumpCounts(rows, routeQuery);
   const visibleColumns = useVisibleCourierColumns((state) => state.value);
@@ -490,10 +484,10 @@ export function CourierResults({
     if (lane === null) return { kind: 'unresolved' };
     return {
       kind: 'counted',
-      count: narrowToOverRate(narrowRows(lane.matches)).length,
-      unplaceable: narrowRows(lane.unplaceable).length,
+      count: narrowToOverRate(narrowToCompletable(lane.matches)).length,
+      unplaceable: narrowToCompletable(lane.unplaceable).length,
     };
-  }, [selectedRow, rows, filter, narrowRows, narrowToOverRate]);
+  }, [selectedRow, rows, filter, narrowToCompletable, narrowToOverRate]);
 
   function changeFilter(next: CourierUiFilter) {
     setParams({
@@ -593,7 +587,9 @@ export function CourierResults({
         headerTooltip: t(
           pickup.jumpsStatus === 'no-origin'
             ? 'contractSearch.pickupJumpsNoOriginTooltip'
-            : 'contractSearch.pickupJumpsTooltip'
+            : currentSystem.source === 'picked'
+              ? 'contractSearch.pickupJumpsPickedTooltip'
+              : 'contractSearch.pickupJumpsTooltip'
         ),
         width: '11ch',
         align: 'right',
@@ -605,7 +601,9 @@ export function CourierResults({
           renderJumpsCell(
             pickupJumps(row),
             t,
-            'contractSearch.pickupJumpsUnavailableHint',
+            row.origin.systemId === null
+              ? 'contractSearch.pickupJumpsUnplacedHint'
+              : 'contractSearch.pickupJumpsUnavailableHint',
             row.origin.systemId,
             preferenceOverride
           ),
@@ -701,6 +699,7 @@ export function CourierResults({
       preferenceOverride,
       pickup.jumpsStatus,
       pickupJumps,
+      currentSystem.source,
     ]
   );
 

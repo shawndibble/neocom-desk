@@ -3,6 +3,7 @@ import { boundText, summarizeFilterValues, type ActiveFilter } from '@/component
 import type { CourierRouteRow } from '@/engine/contracts/courierSearch';
 import { SPACE_KINDS, type SpaceKind } from '@/engine/space';
 import type { OverRateFilter } from '@/features/contractSearch/overRateFilter';
+import type { JumpDistances } from '@/features/route/currentSystem';
 import { formatCount } from '@/lib/formatCount';
 import { formatIskCompact, parseIskAmount } from '@/lib/isk';
 
@@ -18,6 +19,19 @@ export interface CourierUiFilter {
   maxVolume: string;
   minDays: string;
   maxPickupJumps: string;
+}
+
+export function withinPickupJumps(
+  rows: readonly CourierRouteRow[],
+  distances: JumpDistances,
+  maxJumps: number | null
+): CourierRouteRow[] {
+  if (maxJumps === null || distances.jumpsStatus === 'loading') return [...rows];
+  return rows.filter((row) => {
+    const count =
+      row.origin.systemId === null ? undefined : distances.jumps?.get(row.origin.systemId);
+    return count !== undefined && count <= maxJumps;
+  });
 }
 
 export function offeredSpaceKinds(rows: readonly CourierRouteRow[]): SpaceKind[] {

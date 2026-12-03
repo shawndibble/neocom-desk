@@ -28,7 +28,7 @@ vi.mock('@/features/route/localRoute', () => ({
   localJumpDistances: vi.fn(async () => ({ kind: 'unknown' })),
 }));
 
-const NO_LOCATION = { systemId: null, loaded: true };
+const NO_LOCATION = { systemId: null, source: null, loaded: true };
 
 const CHARACTER_ID = 42;
 const THE_FORGE = 10000002;
@@ -666,7 +666,12 @@ describe('CourierResults ISK filters', () => {
 describe('CourierResults To pickup column', () => {
   const HERE = 30000001;
 
-  function renderPickup(currentSystem: { systemId: number | null; loaded: boolean }, url = '/') {
+  const IN_GAME = { systemId: HERE, source: 'game' as const, loaded: true };
+
+  function renderPickup(
+    currentSystem: { systemId: number | null; source: 'game' | 'picked' | null; loaded: boolean },
+    url = '/'
+  ) {
     useVisibleCourierColumns.setState({
       value: [...DEFAULT_VISIBLE_COURIER_COLUMNS, 'pickupJumps'],
       hydrated: true,
@@ -709,7 +714,7 @@ describe('CourierResults To pickup column', () => {
         [AMARR_SYSTEM, 11],
       ]),
     });
-    renderPickup({ systemId: HERE, loaded: true });
+    renderPickup(IN_GAME);
 
     await waitFor(() => expect(pickupCell(100)).toHaveTextContent('4'));
     expect(pickupCell(200)).toHaveTextContent('11');
@@ -722,7 +727,7 @@ describe('CourierResults To pickup column', () => {
   });
 
   it("counts under the board's route preference", async () => {
-    renderPickup({ systemId: HERE, loaded: true }, '/?courier.pref=shortest');
+    renderPickup(IN_GAME, '/?courier.pref=shortest');
     await waitFor(() => expect(localJumpDistances).toHaveBeenCalled());
     const calls = vi.mocked(localJumpDistances).mock.calls;
     expect(calls[calls.length - 1][1]?.preference).toBe('shortest');
@@ -744,7 +749,7 @@ describe('CourierResults To pickup column', () => {
       kind: 'known',
       jumps: new Map([[30000142, 4]]),
     });
-    renderPickup({ systemId: HERE, loaded: true });
+    renderPickup(IN_GAME);
     await waitFor(() => expect(pickupCell(100)).toHaveTextContent('4'));
     expect(pickupCell(200)).toHaveTextContent('—');
   });
@@ -757,8 +762,37 @@ describe('CourierResults To pickup column', () => {
         [AMARR_SYSTEM, 9],
       ]),
     });
-    renderPickup({ systemId: HERE, loaded: true }, '/?courier.maxPickup=3');
+    renderPickup(IN_GAME, '/?courier.maxPickup=3');
     await waitFor(() => expect(document.querySelector('tr[data-row-key="200"]')).toBeNull());
     expect(document.querySelector('tr[data-row-key="100"]')).not.toBeNull();
+  });
+
+  it('says in the header when the count starts from a system the pilot picked', async () => {
+    const user = userEvent.setup();
+    renderPickup({ ...IN_GAME, source: 'picked' });
+    await user.hover(await screen.findByRole('button', { name: 'About To pickup' }));
+    expect((await screen.findAllByText(/the Current System you picked/)).length).toBeGreaterThan(0);
+  });
+
+  it('hides every haul under a max jumps to pickup when the location is unknown', async () => {
+    renderPickup(NO_LOCATION, '/?courier.maxPickup=3');
+    expect(await screen.findByText('No courier contracts match your filters.')).toBeInTheDocument();
+  });
+
+  it('leaves the reverse-lane count out of the max jumps to pickup', async () => {
+    const user = userEvent.setup();
+    vi.mocked(localJumpDistances).mockResolvedValue({
+      kind: 'known',
+      jumps: new Map([
+        [30000142, 2],
+        [AMARR_SYSTEM, 9],
+      ]),
+    });
+    renderPickup(IN_GAME, '/?courier.maxPickup=3');
+    await waitFor(() => expect(document.querySelector('tr[data-row-key="200"]')).toBeNull());
+    const row = document.querySelector('tr[data-row-key="100"]') as HTMLElement;
+    await user.click(within(row).getAllByRole('cell')[0]);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/2 hauls run the reverse lane/)).toBeInTheDocument();
   });
 });

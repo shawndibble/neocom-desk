@@ -147,6 +147,12 @@ export function useJumpDistances(
   return useMemo(() => ({ jumps, jumpsStatus }), [jumps, jumpsStatus]);
 }
 
+export function jumpsCellAt(distances: JumpDistances, systemId: number | null): JumpsCellValue {
+  if (systemId === null) return { kind: 'value', count: null };
+  if (distances.jumpsStatus !== 'ready') return { kind: distances.jumpsStatus };
+  return { kind: 'value', count: distances.jumps?.get(systemId) ?? null };
+}
+
 export function useJumpRangeFilter(
   current: Pick<CurrentSystemState, 'systemId' | 'loaded'>,
   range: JumpRange
