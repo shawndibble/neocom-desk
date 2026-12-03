@@ -43,6 +43,10 @@ import { AcquisitionFilterBar } from './AcquisitionFilterBar';
 import { AcquisitionInventionFacts } from './AcquisitionInventionFacts';
 import { AcquisitionManualForm } from './AcquisitionManualForm';
 import { AcquisitionQuickPicks } from './AcquisitionQuickPicks';
+import { AcquisitionRowMenu } from './AcquisitionRowMenu';
+import { BpcContractModal } from '@/features/bpcContracts/BpcContractModal';
+import { AskToCopyDialog } from '@/features/communities/AskToCopyDialog';
+import type { AskToCopyOffer } from '@/engine/communities/askToCopy';
 import {
   ACQUISITION_SOURCE_GROUPS,
   acquisitionRows,
@@ -181,6 +185,8 @@ export function BlueprintAcquisitionModal({
   );
   const hub = getTradeHub(hubId) ?? DEFAULT_TRADE_HUB;
   const [contractScope, setContractScope] = useState<ContractScope>(HUB_REGION);
+  const [openContractId, setOpenContractId] = useState<number | null>(null);
+  const [askOffer, setAskOffer] = useState<{ offer: AskToCopyOffer; holder: string } | null>(null);
 
   const lpValue = useLpValue((state) => state.value);
   useHydratedStore(useLpValue);
@@ -266,7 +272,20 @@ export function BlueprintAcquisitionModal({
     rows.flatMap((row) => (row.locationId === null ? [] : [row.locationId])),
     loadPlace
   );
-  const regionNames = useIdLookup([hub.regionId], loadRegionName);
+  const contractListings = contracts.status === 'ready' ? contracts.data : null;
+  const openListing = useMemo(
+    () =>
+      openContractId === null || contractListings === null
+        ? null
+        : ([...contractListings.copies, ...contractListings.originals].find(
+            (row) => row.contractId === openContractId
+          ) ?? null),
+    [openContractId, contractListings]
+  );
+  const regionNames = useIdLookup(
+    openListing ? [hub.regionId, openListing.regionId] : [hub.regionId],
+    loadRegionName
+  );
   const hubRegionName =
     regionNames?.get(hub.regionId) ?? t('industry.bpAcqHubRegion', { hub: hub.systemName });
 
@@ -362,7 +381,10 @@ export function BlueprintAcquisitionModal({
   else usingText = t('industry.bpAcqUsingNothing');
 
   function pick(row: AcquisitionRow) {
-    if (!row.pickable) return;
+    if (!row.pickable) {
+      if (row.row.kind === 'contract') setOpenContractId(row.row.contractId);
+      return;
+    }
     onSourcingChange(blueprintTypeID, overridePatchFor(row.row));
     const runs = runsForPickedRow(row.row);
     if (runs !== null) onPickRuns?.(runs);
@@ -517,7 +539,24 @@ export function BlueprintAcquisitionModal({
             mobileSort
             selectedRowKey={usingRow?.key ?? null}
             onRowClick={pick}
-            rowClickable={(row) => row.pickable && row.key !== current?.key}
+            rowClickable={(row) =>
+              row.pickable ? row.key !== current?.key : row.row.kind === 'contract'
+            }
+            rowMoreActions
+            rowContextMenu={(row, tr) => (
+              <AcquisitionRowMenu
+                row={row}
+                placeName={placeOf(row)}
+                systemId={systemOf(row)}
+                onViewContract={setOpenContractId}
+                onAskToCopy={(target) => {
+                  if (target.row.kind === 'community' && target.row.askable)
+                    setAskOffer({ offer: target.row.askable, holder: target.row.memberName });
+                }}
+              >
+                {tr}
+              </AcquisitionRowMenu>
+            )}
             rowClassName={(row) => (row.pickable ? undefined : 'opacity-75')}
             stickyHeader={false}
           />
@@ -535,6 +574,25 @@ export function BlueprintAcquisitionModal({
           }}
         />
       </div>
+      {openListing && (
+        <BpcContractModal
+          row={openListing}
+          comparables={contractListings?.copies ?? []}
+          characterId={characterId}
+          blueprintName={blueprintName}
+          regionName={regionNames?.get(openListing.regionId) ?? `#${openListing.regionId}`}
+          onClose={() => setOpenContractId(null)}
+        />
+      )}
+      {askOffer && (
+        <AskToCopyDialog
+          characterId={characterId}
+          offer={askOffer.offer}
+          blueprintName={blueprintName}
+          holderName={askOffer.holder}
+          onClose={() => setAskOffer(null)}
+        />
+      )}
     </Modal>
   );
 }

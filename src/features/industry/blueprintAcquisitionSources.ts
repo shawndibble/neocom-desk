@@ -1,3 +1,4 @@
+import type { AskToCopyOffer } from '@/engine/communities/askToCopy';
 import type { LpRate } from '@/engine/loyalty/marketLpValue';
 import {
   effectivePrice,
@@ -274,6 +275,7 @@ export interface CommunityTierRow {
   stale: boolean;
   placeName: string;
   systemId: number | null;
+  askable: AskToCopyOffer | null;
 }
 
 export type InventTierRow = InventionTier & { kind: 'invent'; price: number; pickable: boolean };

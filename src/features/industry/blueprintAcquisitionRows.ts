@@ -1,3 +1,4 @@
+import { canAskToCopy } from '@/engine/communities/askToCopy';
 import type { BpcSearchRow } from '@/engine/contracts/bpcSearch';
 import type { AcquisitionCommunitySource, MaterialSourcing } from '@/engine/industry/types';
 import {
@@ -70,6 +71,8 @@ function ownedRunsByTier(owned: readonly OwnedTierRow[]): ReadonlyMap<string, nu
   return byTier;
 }
 
+const NOT_A_REACTION: ReadonlySet<number> = new Set();
+
 export function communityTierRows(
   rows: readonly BpcSearchRow[],
   blueprintTypeID: number
@@ -87,6 +90,7 @@ export function communityTierRows(
             stale: row.stale,
             placeName: row.locationName,
             systemId: row.systemId,
+            askable: canAskToCopy(row, NOT_A_REACTION) ? row : null,
           },
         ]
       : []
