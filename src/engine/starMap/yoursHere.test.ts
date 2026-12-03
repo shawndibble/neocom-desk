@@ -64,9 +64,22 @@ describe('yoursHere', () => {
       status: 'ready',
       fetchedAt: OLD,
       rows: [
-        { characterId: 1, characterName: 'Pilot A', locationId: JITA_44, value: 1500 },
-        { characterId: 2, characterName: 'Pilot B', locationId: FORTIZAR, value: 20 },
+        {
+          characterId: 1,
+          characterName: 'Pilot A',
+          locationId: JITA_44,
+          value: 1500,
+          fetchedAt: OLD,
+        },
+        {
+          characterId: 2,
+          characterName: 'Pilot B',
+          locationId: FORTIZAR,
+          value: 20,
+          fetchedAt: NEW,
+        },
       ],
+      notLoaded: [],
     });
     expect(jita?.estimatedValue).toBe(1500);
   });
@@ -100,10 +113,11 @@ describe('yoursHere', () => {
       status: 'ready',
       fetchedAt: NEW,
       rows: [{ characterId: 1, characterName: 'Pilot A', clones: 2 }],
+      notLoaded: [],
     });
   });
 
-  it('keeps only active jobs at a facility in the system', () => {
+  it('keeps only open, unpaused jobs at a facility in the system', () => {
     const job = (facility_id: number, status: string, end_date = '2026-12-03T01:00:00Z') => ({
       facility_id,
       status,
@@ -117,8 +131,9 @@ describe('yoursHere', () => {
             read([
               job(FORTIZAR, 'active'),
               job(FORTIZAR, 'delivered'),
+              job(FORTIZAR, 'paused'),
               job(ELSEWHERE, 'active'),
-              job(JITA_44, 'active', '2026-12-03T02:00:00Z'),
+              job(JITA_44, 'ready', '2026-12-03T02:00:00Z'),
             ]),
           ],
         ]),
@@ -131,9 +146,10 @@ describe('yoursHere', () => {
         {
           characterId: 2,
           characterName: 'Pilot B',
-          jobs: [job(FORTIZAR, 'active'), job(JITA_44, 'active', '2026-12-03T02:00:00Z')],
+          jobs: [job(FORTIZAR, 'active'), job(JITA_44, 'ready', '2026-12-03T02:00:00Z')],
         },
       ],
+      notLoaded: ['Pilot A'],
     });
   });
 
@@ -156,6 +172,7 @@ describe('yoursHere', () => {
       status: 'ready',
       fetchedAt: NEW,
       rows: [{ characterId: 1, characterName: 'Pilot A', sell: 1, buy: 1, isk: 150 }],
+      notLoaded: ['Pilot B'],
     });
   });
 
@@ -181,13 +198,30 @@ describe('yoursHere', () => {
         { characterId: 1, characterName: 'Pilot A', planetTypes: ['lava'] },
         { characterId: 2, characterName: 'Pilot B', planetTypes: ['barren'] },
       ],
+      notLoaded: [],
     });
   });
 
-  it('is empty only when every group was read and none has anything here', () => {
+  it('names the Characters a group was never read for, and is not empty while any is missing', () => {
+    const none = new Map([[1, read([])]]);
+    const partly = yoursHere(
+      input({
+        assets: none,
+        clones: new Map([[1, read({ jump_clones: [] })]]),
+        jobs: none,
+        orders: none,
+        planets: none,
+      })
+    );
+    expect(partly.assets).toMatchObject({ status: 'ready', rows: [], notLoaded: ['Pilot B'] });
+    expect(yoursHereIsEmpty(partly)).toBe(false);
+  });
+
+  it('is empty only when every group was read for every Character and none has anything here', () => {
     const none = new Map([[1, read([])]]);
     const result = yoursHere(
       input({
+        characters: [A],
         assets: none,
         clones: new Map([[1, read({ jump_clones: [] })]]),
         jobs: none,

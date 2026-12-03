@@ -18217,6 +18217,7 @@
           "orders": "Orders",
           "colonies": "Colonies",
           "openToLoad": "Open {{page}} to load",
+          "notLoadedFor": "Not loaded yet for {{names}}: open {{page}} with them active.",
           "perCharacter": "{{group}} by Character",
           "places_one": "{{count}} place",
           "places_other": "{{count}} places",

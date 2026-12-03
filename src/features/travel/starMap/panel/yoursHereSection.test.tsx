@@ -138,6 +138,9 @@ describe('Yours here panel section', () => {
 
     const clones = screen.getByRole('link', { name: 'Clones' }).closest('li')!;
     expect(within(clones).getByText('1 jump clone')).toBeInTheDocument();
+    expect(
+      within(clones).getByText('Not loaded yet for Pilot B: open Clones with them active.')
+    ).toBeInTheDocument();
     const jobs = screen.getByRole('link', { name: 'Jobs' }).closest('li')!;
     expect(within(jobs).getAllByText(/^1 running · next done in/)).toHaveLength(2);
     const colonies = screen.getByRole('link', { name: 'Colonies' }).closest('li')!;

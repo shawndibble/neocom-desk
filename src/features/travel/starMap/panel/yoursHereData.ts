@@ -7,6 +7,7 @@ import type {
   IndustryJob,
   MarketOrder,
 } from '@/esi/endpoints';
+import { buildAssetTree } from '@/engine/assetTree';
 import { yoursHere, type YoursHere } from '@/engine/starMap/yoursHere';
 import { KEY as ASSETS_KEY } from '@/features/assets/assets';
 import { KEY as CLONES_KEY } from '@/features/character/clones';
@@ -42,13 +43,9 @@ export async function readYoursHere(systemId: number): Promise<YoursHereData | n
   );
   const placeIds = new Set<number>();
   for (const { data } of assets.values()) {
-    const itemIds = new Set(data.map((a) => a.item_id));
-    for (const a of data) {
-      if (
-        a.location_type === 'other' ||
-        (a.location_type === 'item' && !itemIds.has(a.location_id))
-      )
-        placeIds.add(a.location_id);
+    for (const root of buildAssetTree(data)) {
+      if (root.locationType !== 'station' && root.locationType !== 'solar_system')
+        placeIds.add(root.locationId);
     }
   }
   for (const { data } of clones.values())

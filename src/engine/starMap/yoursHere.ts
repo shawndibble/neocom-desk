@@ -50,6 +50,7 @@ interface Owned {
 export interface AssetPlaceRow extends Owned {
   locationId: number;
   value: number;
+  fetchedAt: Date;
 }
 
 export interface ClonesRow extends Owned {
@@ -71,7 +72,7 @@ export interface ColoniesRow extends Owned {
 }
 
 export type YoursHereGroup<Row> =
-  { status: 'notLoaded' } | { status: 'ready'; fetchedAt: Date; rows: Row[] };
+  { status: 'notLoaded' } | { status: 'ready'; fetchedAt: Date; rows: Row[]; notLoaded: string[] };
 
 export interface YoursHere {
   assets: YoursHereGroup<AssetPlaceRow>;
@@ -81,36 +82,51 @@ export interface YoursHere {
   colonies: YoursHereGroup<ColoniesRow>;
 }
 
+const OPEN_JOB_STATUSES: ReadonlySet<string> = new Set(['active', 'ready']);
+
 function group<T, Row>(
   characters: readonly YoursHereCharacter[],
   reads: CachedReads<T>,
-  rowsFor: (data: T, owner: Owned) => Row[]
+  rowsFor: (data: T, owner: Owned, fetchedAt: Date) => Row[]
 ): YoursHereGroup<Row> {
   let fetchedAt: Date | null = null;
   const rows: Row[] = [];
+  const notLoaded: string[] = [];
   for (const { characterId, name } of characters) {
     const read = reads.get(characterId);
-    if (!read) continue;
+    if (!read) {
+      notLoaded.push(name);
+      continue;
+    }
     if (fetchedAt === null || read.fetchedAt < fetchedAt) fetchedAt = read.fetchedAt;
-    rows.push(...rowsFor(read.data, { characterId, characterName: name }));
+    rows.push(...rowsFor(read.data, { characterId, characterName: name }, read.fetchedAt));
   }
-  return fetchedAt === null ? { status: 'notLoaded' } : { status: 'ready', fetchedAt, rows };
+  return fetchedAt === null
+    ? { status: 'notLoaded' }
+    : { status: 'ready', fetchedAt, rows, notLoaded };
 }
 
 export function yoursHere(input: YoursHereInput): YoursHere {
   const { characters, isHere, systemId } = input;
   return {
-    assets: group(characters, input.assets, (assets, owner) =>
+    assets: group(characters, input.assets, (assets, owner, fetchedAt) =>
       buildAssetTree(assets, input.priceByTypeId)
         .filter((place) => place.locationType !== 'solar_system' && isHere(place.locationId))
-        .map((place) => ({ ...owner, locationId: place.locationId, value: place.estimatedValue }))
+        .map((place) => ({
+          ...owner,
+          locationId: place.locationId,
+          value: place.estimatedValue,
+          fetchedAt,
+        }))
     ),
     clones: group(characters, input.clones, ({ jump_clones }, owner) => {
       const clones = jump_clones.filter((clone) => isHere(clone.location_id)).length;
       return clones > 0 ? [{ ...owner, clones }] : [];
     }),
     jobs: group(characters, input.jobs, (all, owner) => {
-      const jobs = all.filter((job) => job.status === 'active' && isHere(job.facility_id));
+      const jobs = all.filter(
+        (job) => OPEN_JOB_STATUSES.has(job.status) && isHere(job.facility_id)
+      );
       return jobs.length > 0 ? [{ ...owner, jobs }] : [];
     }),
     orders: group(characters, input.orders, (all, owner) => {
@@ -131,6 +147,7 @@ export function yoursHere(input: YoursHereInput): YoursHere {
 
 export function yoursHereIsEmpty(result: YoursHere): boolean {
   return Object.values(result).every(
-    (g: YoursHereGroup<unknown>) => g.status === 'ready' && g.rows.length === 0
+    (g: YoursHereGroup<unknown>) =>
+      g.status === 'ready' && g.rows.length === 0 && g.notLoaded.length === 0
   );
 }
