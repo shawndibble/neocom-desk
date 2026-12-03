@@ -58,6 +58,8 @@ Default-export `defineLayer<V>({...})` (`layers/types.ts`, type `MapLayer<V>`):
   `LayerData<V>` (`status`, `retry?`). Game data needs no fetch: `load: NO_FEED` (`layers/plain.ts`).
   The count layers (Ship + pod kills, NPC kills, Jumps) are `countLayer({ id, order, labelKey, buckets, pick, count, pods? })`
   in `layers/layerParts.ts`; a global ESI read is `loadGlobalCached(cacheKey, endpoint)`.
+  The cost index layers (Manufacturing cost, Reaction cost) are `costIndexLayer(id, order)` in
+  `layers/costIndex.ts`; their panel line is `panel/costIndexSection.tsx`.
 - `dot(system, value): DotStyle`: `{ fill, r, ring?, arc?, glow? }`. `glow` is for the
   top two buckets only (sprite, not `shadowBlur`).
 - `figure?(system, value)`: the text printed after the name (§7), with an optional colour.
@@ -120,7 +122,7 @@ jump bridges exit to exit; Thera has no map position).
 Default-export a component taking `PanelSectionProps` (`{ system, model, layer, data, trip }`;
 `layer` is the chosen Color by) and export `const order = <n>`. The `SlideOver` sits
 outside `StarMap`, so a section never calls `useStarMap()`. Orders: action tiles 10,
-fact strip 20, Gate kills 30, In this system 40, link rows 50. The link rows are one
+fact strip 20, Cheaper nearby (cost index layers) 25, Gate kills 30, In this system 40, link rows 50. The link rows are one
 bordered list: Jump Drive Range from here (`jumpDrive/JumpDriveRow.tsx`), zKillboard,
 DOTLAN, sharing `panel/linkRow.ts`. The header's system name and each station name are
 `PlaceLink`s to Place Info (the system's or station's contents). Sections stack in order inside both shells in `panel/SystemPanel.tsx`:

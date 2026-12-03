@@ -6,7 +6,13 @@ import { fallbackSourcesDown } from '@/test/fallbackSourcesDown';
 import { ESI_BASE_URL } from '@/esi/client';
 import { FUZZWORK_AGGREGATES_URL } from '@/market/fuzzwork';
 import { DEFAULT_TRADE_HUB, getTradeHub } from '@/market/hubs';
-import { loadMarketSnapshot, loadMarketSnapshots, clearCostIndexCache } from './marketData';
+import {
+  loadMarketSnapshot,
+  loadMarketSnapshots,
+  clearCostIndexCache,
+  loadSystemCostIndexFeed,
+  loadSystemCostIndices,
+} from './marketData';
 
 const { systemRegions } = vi.hoisted(() => ({ systemRegions: new Map<number, number>() }));
 vi.mock('@/sde/solarSystems', () => ({
@@ -67,6 +73,19 @@ function costIndexHandler() {
       },
     ])
   );
+}
+
+function countingCostIndexHandler(hits: { count: number }) {
+  return http.get(`${ESI_BASE_URL}/industry/systems`, async () => {
+    hits.count += 1;
+    await delay(20);
+    return HttpResponse.json([
+      {
+        solar_system_id: DEFAULT_TRADE_HUB.systemId,
+        cost_indices: [{ activity: 'manufacturing', cost_index: 0.0464 }],
+      },
+    ]);
+  });
 }
 
 describe('loadMarketSnapshot', () => {
@@ -369,19 +388,6 @@ describe('loadMarketSnapshots', () => {
 });
 
 describe('system cost indices: sharing and persistence', () => {
-  function countingCostIndexHandler(hits: { count: number }) {
-    return http.get(`${ESI_BASE_URL}/industry/systems`, async () => {
-      hits.count += 1;
-      await delay(20);
-      return HttpResponse.json([
-        {
-          solar_system_id: DEFAULT_TRADE_HUB.systemId,
-          cost_indices: [{ activity: 'manufacturing', cost_index: 0.0464 }],
-        },
-      ]);
-    });
-  }
-
   it('concurrent snapshot loads share one cost-index request', async () => {
     const hits = { count: 0 };
     server.use(fuzzworkHandler(), adjustedPricesHandler(), countingCostIndexHandler(hits));
@@ -432,5 +438,46 @@ describe('system cost indices: an unreadable persisted tier', () => {
     expect(snapshot.systemCostIndex).toBe(0.0464);
     expect(snapshot.adjustedPrices).toEqual({ 34: 4.2 });
     bulkGet.mockRestore();
+  });
+});
+
+describe('loadSystemCostIndexFeed', () => {
+  it('carries the real fetch time and shares the one fetch Build Plan already made', async () => {
+    const hits = { count: 0 };
+    server.use(countingCostIndexHandler(hits));
+    const fetchedAt = Date.UTC(2026, 11, 3, 10);
+
+    await loadSystemCostIndices('manufacturing', () => fetchedAt);
+    const feed = await loadSystemCostIndexFeed('manufacturing', () => fetchedAt + 60_000);
+
+    expect(hits.count).toBe(1);
+    expect(feed?.fetchedAt).toEqual(new Date(fetchedAt));
+    expect(feed?.values.get(DEFAULT_TRADE_HUB.systemId)).toBe(0.0464);
+  });
+
+  it('dates a reload inside the TTL from the persisted row, not from now', async () => {
+    await db.esiCache.clear();
+    const hits = { count: 0 };
+    server.use(countingCostIndexHandler(hits));
+    const fetchedAt = Date.now();
+
+    vi.resetModules();
+    await (await import('./marketData')).loadSystemCostIndices('manufacturing', () => fetchedAt);
+    await vi.waitFor(async () => {
+      const keys = (await db.esiCache.toArray()).map((row) => row.key);
+      expect(keys.some((key) => key.startsWith('industryCostIndices'))).toBe(true);
+    });
+    vi.resetModules();
+    const feed = await (
+      await import('./marketData')
+    ).loadSystemCostIndexFeed('manufacturing', () => fetchedAt + 60_000);
+
+    expect(hits.count).toBe(1);
+    expect(feed?.fetchedAt).toEqual(new Date(fetchedAt));
+  });
+
+  it('is null when ESI cannot be read', async () => {
+    server.use(http.get(`${ESI_BASE_URL}/industry/systems`, () => HttpResponse.error()));
+    expect(await loadSystemCostIndexFeed('reaction')).toBeNull();
   });
 });

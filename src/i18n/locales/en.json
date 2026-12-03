@@ -18144,6 +18144,8 @@
       "currentWindow": "Current",
       "fwWindow": "Current standings",
       "podKill": "Any pod kill",
+      "noNpcIndustry": "No NPC industry station",
+      "highsecNoReactions": "Highsec: no reactions",
       "otherAlliance": "Other alliance",
       "unknownAlliance": "Unknown alliance",
       "noSov": "No sov",
@@ -18171,7 +18173,9 @@
         "jumps": "Jumps",
         "sov": "Sov holder",
         "factionWarfare": "Faction warfare",
-        "incursions": "Incursions"
+        "incursions": "Incursions",
+        "manufacturingCost": "Manufacturing cost",
+        "reactionCost": "Reaction cost"
       },
       "trip": {
         "jumps_one": "{{jumps}} jump",
@@ -18192,6 +18196,7 @@
         "avoided": "Avoided",
         "avoidName": "Avoid {{system}}",
         "jumpsFromYou": "Jumps from you",
+        "cheaperNearby": "Cheaper nearby: {{system}} · {{jumps}} · {{index}}",
         "here": "Here",
         "noRoute": "No route",
         "none": "None",
