@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EmptyState, Panel, SLIDE_OVER_ROOM, Toast } from '@/components/ui';
+import { EmptyState, Panel, Toast, useSlideOverRoom } from '@/components/ui';
 import { FACILITY_PRESETS, industryActivityOf } from '@/engine/industry/types';
 import type { GroupClaimMember } from '@/engine/industry/groupStockClaims';
 import type { LiquidationBasis } from '@/engine/industry/ownedStockSale';
@@ -101,6 +101,7 @@ export function BuildPlanDetail({
 
   const [refreshTick, setRefreshTick] = useState(0);
   const [setupSection, setSetupSection] = useState<PlanSetupSectionId | null>(null);
+  const [roomRef, roomStyle] = useSlideOverRoom(setupSection !== null);
   const profitBasis = useProfitBasis((state) => state.value);
   const setProfitBasis = useProfitBasis((state) => state.setValue);
   const [saleBasis, setSaleBasis] = useState<LiquidationBasis>('instant');
@@ -384,7 +385,7 @@ export function BuildPlanDetail({
   );
 
   return (
-    <div className={`space-y-4 ${SLIDE_OVER_ROOM.from80rem}`}>
+    <div ref={roomRef} style={roomStyle} className="space-y-4">
       {setupPanel}
       {result && !error && heroFigures ? (
         <PlanVerdictHero
