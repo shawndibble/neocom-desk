@@ -18103,6 +18103,13 @@
       "fit": "Fit",
       "newEden": "New Eden",
       "fitHint": "Fit the trip, or centre on your Current System",
+      "view": {
+        "label": "Map view",
+        "flat": "2D",
+        "true": "3D",
+        "hintMouse": "Drag to turn · Shift+drag to move · Wheel to zoom",
+        "hintTouch": "Drag to turn · Two fingers to move · Pinch to zoom"
+      },
       "fitRegionHint": "Fit the whole region",
       "loading": "Loading the Star Map",
       "loadFailed": "The Star Map could not load.",

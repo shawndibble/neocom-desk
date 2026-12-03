@@ -41,6 +41,7 @@ const MAP_PARAMS = {
   colorBy: enumParam(LAYER_IDS, DEFAULT_LAYER_ID),
   system: optionalIdParam(),
   region: optionalIdParam(),
+  view: enumParam(['2d', '3d'], '2d'),
 };
 
 function withoutRegion(search: string): string {
@@ -160,6 +161,8 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
             key={regionId ?? 'all'}
             className="h-[calc(100dvh-16rem)] min-h-[24rem] md:h-[calc(100dvh-19rem)] md:min-h-[28rem]"
             model={shownMap}
+            view={regionId === null ? params.view : '2d'}
+            onViewChange={regionId === null ? (view) => setParams({ view }) : undefined}
             layer={shownLayer}
             data={data}
             selectedId={selected?.id ?? null}

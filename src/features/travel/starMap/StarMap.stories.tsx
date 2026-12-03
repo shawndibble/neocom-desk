@@ -5,7 +5,7 @@ import type { StarMapModel } from '@/engine/starMap/model';
 import securityLayer from './layers/securityLayer';
 import { defineLayer, type LayerData, type MapLayer } from './layers/types';
 import { MapLegend } from './MapLegend';
-import { StarMap } from './StarMap';
+import { StarMap, type MapViewMode } from './StarMap';
 import { useStarMapModel } from './useStarMapModel';
 
 function seeded(n: number): number {
@@ -62,10 +62,18 @@ const SECURITY_DATA: LayerData<unknown> = {
   status: 'ready',
 };
 
-function Harness({ count, selected = null }: { count: boolean; selected?: number | null }) {
+function Harness({
+  count,
+  selected = null,
+  view = '2d',
+}: {
+  count: boolean;
+  selected?: number | null;
+  view?: MapViewMode;
+}) {
   const load = useStarMapModel();
   return load.status === 'ready' ? (
-    <MapHarness model={load.data} count={count} selected={selected} />
+    <MapHarness model={load.data} count={count} selected={selected} view={view} />
   ) : null;
 }
 
@@ -73,12 +81,15 @@ function MapHarness({
   model,
   count,
   selected,
+  view,
 }: {
   model: StarMapModel;
   count: boolean;
   selected: number | null;
+  view: MapViewMode;
 }) {
   const [selectedId, setSelectedId] = useState<number | null>(selected);
+  const [mode, setMode] = useState(view);
   const { layer, data } = count
     ? sampleJumps(model)
     : { layer: securityLayer, data: SECURITY_DATA };
@@ -87,6 +98,8 @@ function MapHarness({
       <StarMap
         className="h-[calc(100dvh-8rem)] min-h-[24rem]"
         model={model}
+        view={mode}
+        onViewChange={setMode}
         layer={layer}
         data={data}
         selectedId={selectedId}
@@ -112,3 +125,5 @@ export const Security: Story = { args: { count: false } };
 export const CountLayerWithClouds: Story = { args: { count: true } };
 
 export const SelectedSystem: Story = { args: { count: false, selected: 30000142 } };
+
+export const ThreeD: Story = { args: { count: true, view: '3d' } };

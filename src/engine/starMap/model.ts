@@ -36,6 +36,7 @@ export interface StarMapModel {
   regionName: (id: number) => string;
   constellationName: (id: number) => string;
   regionView?: boolean;
+  projected?: boolean;
 }
 
 export const LONG_EDGE = 500;

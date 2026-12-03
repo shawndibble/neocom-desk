@@ -2,14 +2,14 @@ import { clamp } from '@/engine/math';
 import { toScreen } from '@/engine/starMap/camera';
 import type { EdgeKind } from '@/engine/starMap/model';
 import { circlesPath, dotRadius, dotScale, MAP_BG } from './canvasKit';
-import { GLOW_CORE, overBackground, REGION_RADIUS, softSprite } from './mapBake';
+import { GLOW_CORE, softSprite } from './mapBake';
 import type { MapView } from './overlays/types';
 import type { Bright, FrameState, Projection } from './starMapRender';
 
 const CLOUD_FULL_Z = 0.1;
 const CLOUD_GONE_Z = 0.22;
-const REGION_BITMAP_MAX_Z = 0.3;
-const REGION_MAX_PX = 40;
+const REGION_FULL_Z = 0.15;
+const REGION_GONE_Z = 0.3;
 const EDGE_STYLE: Record<EdgeKind, { color: string; width: number }> = {
   long: { color: 'rgba(126,156,253,0.10)', width: 1 },
   region: { color: 'rgba(126,156,253,0.30)', width: 1 },
@@ -37,26 +37,10 @@ export function drawStatic(
   ctx.fillRect(0, 0, width, height);
   const worldPx = model.size * cam.z;
 
-  if (layer.regions && cam.z < REGION_BITMAP_MAX_Z) {
-    ctx.globalAlpha = layer.regionAlpha;
+  const regionFade = clamp((REGION_GONE_Z - cam.z) / (REGION_GONE_Z - REGION_FULL_Z), 0, 1);
+  if (layer.regions && regionFade > 0) {
+    ctx.globalAlpha = layer.regionAlpha * regionFade;
     ctx.drawImage(layer.regions, cam.x, cam.y, worldPx, worldPx);
-  } else {
-    const r = Math.min(REGION_MAX_PX, REGION_RADIUS * cam.z);
-    const byTint = new Map<string, number[]>();
-    for (let i = 0; i < n; i++) {
-      if (sx[i] < -r || sx[i] > width + r || sy[i] < -r || sy[i] > height + r) continue;
-      const tint = layer.regionTints.get(systems[i].regionId);
-      if (!tint) continue;
-      const members = byTint.get(tint);
-      if (members) members.push(i);
-      else byTint.set(tint, [i]);
-    }
-    for (const [tint, members] of byTint) {
-      ctx.fillStyle = overBackground(tint, layer.regionAlpha);
-      ctx.beginPath();
-      circlesPath(ctx, members.map(at), r);
-      ctx.fill();
-    }
   }
 
   ctx.globalAlpha = bright ? 0.55 : 1;
@@ -113,11 +97,27 @@ export function drawStatic(
         ctx.drawImage(softSprite(st2.fill!, GLOW_CORE), sx[i] - g, sy[i] - g, g * 2, g * 2);
       }
     }
+    const depth = st.depth;
     for (const group of layer.groups) {
       ctx.fillStyle = group.fill;
-      ctx.beginPath();
-      circlesPath(ctx, group.members.filter(shown).map(at), radius(group.r));
-      ctx.fill();
+      const members = group.members.filter(shown);
+      if (!depth) {
+        ctx.beginPath();
+        circlesPath(ctx, members.map(at), radius(group.r));
+        ctx.fill();
+        continue;
+      }
+      for (let b = 0; b < depth.alpha.length; b++) {
+        ctx.globalAlpha = alpha * dotAlpha * depth.alpha[b];
+        ctx.beginPath();
+        circlesPath(
+          ctx,
+          members.filter((i) => depth.band[i] === b).map(at),
+          radius(group.r) * depth.size[b]
+        );
+        ctx.fill();
+      }
+      ctx.globalAlpha = alpha * dotAlpha;
     }
     for (const i of layer.ringed) {
       if (!shown(i)) continue;

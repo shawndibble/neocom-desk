@@ -1,11 +1,10 @@
-import { hexRgb } from '@/engine/starMap/countScale';
 import type { MapSystem, StarMapModel } from '@/engine/starMap/model';
-import { circlesPath, MAP_BG } from './canvasKit';
+import { circlesPath } from './canvasKit';
 import type { DotStyle, LayerData, MapLayer } from './layers/types';
 
 const CLOUD_PX = 1024;
 const REGION_PX = 2048;
-export const REGION_RADIUS = 60;
+const REGION_RADIUS = 60;
 const REGION_TONES = ['#8ea0b8', '#a3b3c7', '#7d8ea6'];
 const NEUTRAL_REGION_ALPHA = 0.06;
 const TINTED_REGION_ALPHA = 0.22;
@@ -20,7 +19,6 @@ export interface PreparedLayer {
   figures: readonly ({ text: string; color?: string } | null)[];
   cloud: HTMLCanvasElement | null;
   regions: HTMLCanvasElement | null;
-  regionTints: ReadonlyMap<number, string>;
   regionAlpha: number;
 }
 
@@ -71,20 +69,6 @@ function neutralTint(model: StarMapModel): ReadonlyMap<number, string> {
   return tints;
 }
 
-const premixed = new Map<string, string>();
-
-export function overBackground(color: string, alpha: number): string {
-  const key = `${color}|${alpha}`;
-  let out = premixed.get(key);
-  if (!out) {
-    const bg = hexRgb(MAP_BG);
-    const fg = hexRgb(color);
-    out = `rgb(${bg.map((c, i) => Math.round(c + (fg[i] - c) * alpha)).join(',')})`;
-    premixed.set(key, out);
-  }
-  return out;
-}
-
 const regionBitmaps = new WeakMap<ReadonlyMap<number, string>, HTMLCanvasElement>();
 
 function bakeRegions(model: StarMapModel, tints: ReadonlyMap<number, string>) {
@@ -129,16 +113,15 @@ export function prepareLayer(
     groups.set(key, group);
   });
   const tinted = layer.regionTint?.(data, model.systems);
-  const tints = model.regionView ? new Map<number, string>() : (tinted ?? neutralTint(model));
+  const bare = model.regionView || model.projected;
   return {
     styles,
     groups: [...groups.values()],
     ringed: styles.flatMap((st, i) => (st.ring ? [i] : [])),
     glowing: styles.flatMap((st, i) => (st.glow && st.fill ? [i] : [])),
     figures: model.systems.map((s) => layer.figure?.(s, data.values.get(s.id)) ?? null),
-    cloud: model.regionView ? null : bakeCloud(model, layer, data),
-    regions: model.regionView ? null : bakeRegions(model, tints),
-    regionTints: tints,
+    cloud: bare ? null : bakeCloud(model, layer, data),
+    regions: bare ? null : bakeRegions(model, tinted ?? neutralTint(model)),
     regionAlpha: tinted ? TINTED_REGION_ALPHA : NEUTRAL_REGION_ALPHA,
   };
 }

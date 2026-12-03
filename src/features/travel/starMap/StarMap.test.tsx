@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { StrictMode, useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
@@ -15,6 +15,9 @@ vi.mock('./starMapRender', () => ({ renderFrame: vi.fn(() => 'pan') }));
 vi.mock('@/lib/useMediaQuery', async (original) => ({
   ...(await original<typeof import('@/lib/useMediaQuery')>()),
   usePrefersReducedMotion: () => true,
+}));
+vi.mock('@/sde/loadMarketSde', () => ({
+  loadSystemPositions: () => Promise.resolve([1, -10, 0, 0, 2, 10, 0, 10, 3, 10, 5, -10]),
 }));
 vi.mock('./overlays/registry', () => ({
   get MAP_OVERLAYS() {
@@ -36,6 +39,9 @@ const model = {
   size: 1000,
   systems,
   byId: new Map(systems.map((s) => [s.id, s])),
+  indexOf: new Map(systems.map((s, i) => [s.id, i])),
+  edges: [],
+  regions: [],
 } as unknown as StarMapModel;
 
 const TRIP_FRAME = { id: 'trip', order: 0, fitIds: [2, 3] };
@@ -52,10 +58,16 @@ function TripFit() {
 
 const lastCamera = () => (vi.mocked(renderFrame).mock.lastCall![1] as FrameState).camera;
 
-const mapOf = (selectedId: number | null, homeId: number | null = null) => (
+const mapOf = (
+  selectedId: number | null,
+  homeId: number | null = null,
+  view?: { mode: '2d' | '3d'; onChange: (mode: '2d' | '3d') => void }
+) => (
   <StrictMode>
     <StarMap
       model={model}
+      view={view?.mode}
+      onViewChange={view?.onChange}
       layer={securityLayer}
       data={{ values: new Map(), fetchedAt: null, status: 'ready' }}
       selectedId={selectedId}
@@ -114,5 +126,27 @@ describe('StarMap', () => {
       expect(900 * cam.z + cam.x).toBeCloseTo(200);
       expect(900 * cam.z + cam.y).toBeCloseTo(150);
     });
+  });
+
+  it('draws the true positions with a depth cue in 3D, and the flat model again in 2D', async () => {
+    const onChange = vi.fn();
+    const lastFrame = () => vi.mocked(renderFrame).mock.lastCall![1] as FrameState;
+    const { rerender } = render(mapOf(null, null, { mode: '3d', onChange }));
+    await waitFor(() => expect(lastFrame().model.projected).toBe(true));
+    expect(lastFrame().depth).not.toBeNull();
+    expect(model.byId.get(1)).toMatchObject({ x: 50, y: 50 });
+
+    fireEvent.click(screen.getByRole('button', { name: '2D' }));
+    expect(onChange).toHaveBeenCalledWith('2d');
+
+    rerender(mapOf(null, null, { mode: '2d', onChange }));
+    await waitFor(() => expect(lastFrame().model).toBe(model));
+    expect(lastFrame().depth).toBeNull();
+  });
+
+  it('offers no 2D / 3D toggle without a handler', async () => {
+    renderMap(null);
+    await waitFor(() => expect(renderFrame).toHaveBeenCalled());
+    expect(screen.queryByRole('group', { name: 'Map view' })).toBeNull();
   });
 });
