@@ -10,6 +10,7 @@ import { PlaceLink } from '@/features/entities/EntityLink';
 import { loadSystemStations } from '@/features/places';
 import { TRADE_HUBS } from '@/market/hubs';
 import { loadIncursions } from '../../incursionsData';
+import { panelListClassName } from './linkRow';
 import type { PanelSectionProps } from './types';
 
 export const order = 40;
@@ -52,16 +53,14 @@ export default function ContentsSection({ system }: PanelSectionProps) {
         (here.length === 0 ? (
           <p className="text-sm text-text-dim">{t('travel.starMap.panel.noStations')}</p>
         ) : (
-          <ul className="space-y-2">
+          <ul className={panelListClassName}>
             {here.map((st) => (
-              <li key={st.id} className="text-sm">
+              <li key={st.id} className="py-2 text-sm">
                 <PlaceLink id={st.id}>{st.name}</PlaceLink>
                 {st.services.length > 0 && (
-                  <span className="mt-1 flex flex-wrap gap-1">
-                    {st.services.map((sv) => (
-                      <Pill key={sv}>{t(`travel.starMap.nearest.service.${sv}`)}</Pill>
-                    ))}
-                  </span>
+                  <p className="mt-0.5 text-xs text-text-dim">
+                    {st.services.map((sv) => t(`travel.starMap.nearest.service.${sv}`)).join(' · ')}
+                  </p>
                 )}
               </li>
             ))}

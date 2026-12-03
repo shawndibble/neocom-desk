@@ -15,6 +15,7 @@ export default defineLayer<never>({
     text: fixed1(shownSecurity(s.security)),
     color: securityStatusColor(s.security),
   }),
+  figureInPanelHeader: true,
   legend: (_data, t) =>
     SECURITY_BANDS.map((v) => ({
       color: securityStatusColor(v),
