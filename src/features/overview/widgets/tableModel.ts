@@ -1,3 +1,5 @@
+import { chartLabelWidthPx } from '@/lib/chartLabelFit';
+import { scalePx } from '@/lib/fontScale';
 import type { WidgetSize } from './kinds';
 import type { KindView, ListRow, TableCell, TableColumn, TableModel } from './data/types';
 
@@ -58,6 +60,15 @@ export function visibleColumns(
 }
 
 const DEFAULT_MIN_WIDTH = 64;
+const HEADER_TRACKING_PX = 1.1;
+const HEADER_CELL_PAD_PX = 12;
+const HEADER_SORT_GLYPH_PX = 20;
+
+const headerWidthPx = ({ label, sortable }: TableColumn) =>
+  chartLabelWidthPx(label.toUpperCase()) +
+  scalePx(
+    label.length * HEADER_TRACKING_PX + HEADER_CELL_PAD_PX + (sortable ? HEADER_SORT_GLYPH_PX : 0)
+  );
 
 export function fitColumns(
   columns: readonly TableColumn[],
@@ -65,7 +76,8 @@ export function fitColumns(
   picked?: readonly string[]
 ): TableColumn[] {
   if (columns.length === 0) return [];
-  const need = (column: TableColumn) => column.minWidth ?? DEFAULT_MIN_WIDTH;
+  const need = (column: TableColumn) =>
+    Math.max(column.minWidth ?? DEFAULT_MIN_WIDTH, headerWidthPx(column));
   let used = need(columns[0]);
   const kept = new Set([0]);
   for (const index of rankedIndexes(columns, picked)) {
