@@ -48,17 +48,15 @@ export function AcquisitionManualForm({
 
   return (
     <section className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-end gap-2" onInput={onTouched}>
-        <h3
-          className={`${eyebrowClassName} flex basis-full items-center gap-1 md:basis-auto md:self-center`}
-        >
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2" onInput={onTouched}>
+        <h3 className={`${eyebrowClassName} flex basis-full items-center gap-1 md:basis-auto`}>
           {t('industry.bpAcqManualHeading')}
           <InfoTooltip
             label={t('industry.bpAcqManualHeading')}
             content={t('industry.blueprintAcquisitionManualHint')}
           />
         </h3>
-        <Fields variant="stacked">
+        <Fields>
           <Field label={t('industry.blueprintAcquisitionManualMe')} htmlFor={meId}>
             <TextInput
               id={meId}
@@ -75,7 +73,7 @@ export function AcquisitionManualForm({
             />
           </Field>
         </Fields>
-        <Fields variant="stacked">
+        <Fields>
           <Field label={t('industry.blueprintAcquisitionManualTe')} htmlFor={teId}>
             <TextInput
               id={teId}
@@ -92,7 +90,7 @@ export function AcquisitionManualForm({
             />
           </Field>
         </Fields>
-        <Fields variant="stacked">
+        <Fields>
           <Field label={t('industry.blueprintAcquisitionManualPrice')} htmlFor={priceId}>
             <IskInput id={priceId} size="sm" className="w-28" value={price} onChange={setPrice} />
           </Field>
