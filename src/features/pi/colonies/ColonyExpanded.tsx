@@ -263,22 +263,17 @@ export function ColonyExpanded({
               <span className={row.idleMark === 'expected' ? 'text-text-dim' : 'text-danger'}>
                 {t('piColonies.expanded.idle', { count: row.idleFactories })}
               </span>
-              {row.idleMark === 'markable' && (
+              {(row.idleMark === 'markable' || row.idleMark === 'expected') && (
                 <button
                   type="button"
                   className={textActionClassName()}
-                  onClick={() => setIdleExpected(row.planetId, row.idleFactories)}
+                  onClick={() =>
+                    setIdleExpected(row.key, row.idleMark === 'markable' ? row.idleFactories : null)
+                  }
                 >
-                  {t('piColonies.expanded.markExpected')}
-                </button>
-              )}
-              {row.idleMark === 'expected' && (
-                <button
-                  type="button"
-                  className={textActionClassName()}
-                  onClick={() => setIdleExpected(row.planetId, null)}
-                >
-                  {t('piColonies.expanded.unmarkExpected')}
+                  {row.idleMark === 'markable'
+                    ? t('piColonies.expanded.markExpected')
+                    : t('piColonies.expanded.unmarkExpected')}
                 </button>
               )}
             </p>

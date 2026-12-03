@@ -555,6 +555,17 @@ describe('colonyCheckRow against the shared advice model', () => {
     advice: planAdvice?.colonies[0] ?? null,
   });
 
+  it('drops a mark once the colony has no idle factories left', () => {
+    const d = detail(48);
+    const result = colonyCheckRow({ ...input(d, null), expectedIdle: 3 });
+    expect(result.idleFactories).toBe(0);
+    expect(result.idleMark).toBe('stale');
+  });
+
+  it('keeps a mark while the colony layout has not loaded', () => {
+    expect(colonyCheckRow({ ...input(null, null), expectedIdle: 3 }).idleMark).toBeNull();
+  });
+
   it("carries the advice's own quick wins and today figure, untouched", () => {
     const d = detail(-5);
     const planAdvice = advice(d);
@@ -659,7 +670,7 @@ describe('faultTagKey', () => {
     const tags = [
       { kind: 'room-factories', productTypeId: 1, count: 1, gainPerDay: 5 },
       { kind: 'room-factories', productTypeId: 2, count: 1, gainPerDay: 4 },
-      { kind: 'idle-factories', count: 2 },
+      { kind: 'idle-factories', count: 2, expected: false },
     ] as const;
     const keys = tags.map(faultTagKey);
     expect(new Set(keys).size).toBe(keys.length);
@@ -667,7 +678,7 @@ describe('faultTagKey', () => {
 });
 
 describe('idleMark', () => {
-  const idleTag = { kind: 'idle-factories' as const, count: 3 };
+  const idleTag = { kind: 'idle-factories' as const, count: 3, expected: false };
   function markFacts(overrides: Partial<IdleMarkFacts> = {}): IdleMarkFacts {
     return {
       status: 'needs-look',

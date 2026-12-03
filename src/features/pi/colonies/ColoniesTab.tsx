@@ -356,7 +356,7 @@ export function ColoniesTab({
             windowMs: expiringWindowMs,
             haulHours,
             advice: advice?.colonies.find((c) => c.planetId === planet.planet_id) ?? null,
-            expectedIdle: idleExpected[planet.planet_id] ?? null,
+            expectedIdle: idleExpected[`${characterId}:${planet.planet_id}`] ?? null,
           })
         )
       ),
@@ -449,7 +449,7 @@ export function ColoniesTab({
         haulHours,
         advice: altAdvice?.get(colony.characterId)?.byPlanetId.get(colony.planet.planet_id) ?? null,
         dataAgeHours: Math.max(0, (nowMs - colony.oldestFetchedAt.getTime()) / HOUR_MS),
-        expectedIdle: idleExpected[colony.planet.planet_id] ?? null,
+        expectedIdle: idleExpected[`${colony.characterId}:${colony.planet.planet_id}`] ?? null,
       });
       const group = byCharacter.get(colony.characterId);
       const entry = { row, planet: colony.planet, detail: colony.detail };
@@ -485,7 +485,7 @@ export function ColoniesTab({
 
   useEffect(() => {
     const rows = [...ownRows, ...altGroups.flatMap((group) => group.colonies.map((c) => c.row))];
-    for (const row of rows) if (row.idleMark === 'stale') setIdleExpected(row.planetId, null);
+    for (const row of rows) if (row.idleMark === 'stale') setIdleExpected(row.key, null);
   }, [ownRows, altGroups]);
 
   const switchTargets = useMemo(

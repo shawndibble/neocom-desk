@@ -60,7 +60,7 @@ export function checkStatus(facts: StatusFacts): CheckStatus {
 export type FaultTag =
   | { kind: 'slowed'; fraction: number }
   | { kind: 'storage'; hoursToFull: number; urgent: boolean }
-  | { kind: 'idle-factories'; count: number }
+  | { kind: 'idle-factories'; count: number; expected: boolean }
   | { kind: 'room-extractors'; count: number; gainPerDay: number | null }
   | { kind: 'room-factories'; productTypeId: number; count: number; gainPerDay: number | null }
   | { kind: 'stale'; hours: number };
@@ -324,7 +324,9 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
   if (hoursToFull !== null && fillsBeforeHaul(hoursToFull, haulHours)) {
     tags.push({ kind: 'storage', hoursToFull, urgent: hoursToFull < DAY_HOURS });
   }
-  if (idleFactories > 0) tags.push({ kind: 'idle-factories', count: idleFactories });
+  if (idleFactories > 0) {
+    tags.push({ kind: 'idle-factories', count: idleFactories, expected: false });
+  }
   for (const win of quickWins) {
     if (win.detail.kind !== 'spare-room') continue;
     tags.push(
@@ -347,10 +349,17 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
     decayed: status.decayed === true,
     tags,
     idleFactories,
-    idleKnown: idle !== null,
+    idleKnown: built !== null && pi !== null,
     expectedIdle: input.expectedIdle ?? null,
   });
-  const rowStatus = mark === 'expected' ? 'healthy' : rawStatus;
+  const expected = mark === 'expected';
+  const rowStatus = expected ? 'healthy' : rawStatus;
+  const rowTags = expected
+    ? tags.map((tag) => (tag.kind === 'idle-factories' ? { ...tag, expected } : tag))
+    : tags;
+  const rowWins = expected
+    ? quickWins.filter((win) => win.detail.kind !== 'idle-factories')
+    : quickWins;
 
   return {
     key: `${input.characterId}:${planet.planet_id}`,
@@ -385,17 +394,14 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
     },
     idleFactories,
     idleMark: mark,
-    tags,
+    tags: rowTags,
     action: primaryAction({
       status: rowStatus,
-      quickWins:
-        mark === 'expected'
-          ? quickWins.filter((win) => win.detail.kind !== 'idle-factories')
-          : quickWins,
+      quickWins: rowWins,
       soonestExpiryMs: extractor.expiryMs,
       todayPerDay,
     }),
-    quickWins,
+    quickWins: rowWins,
     todayPerDay,
     dataAgeHours,
   };
