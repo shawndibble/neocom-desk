@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   IconButton,
@@ -11,9 +12,9 @@ import {
 import * as Icon from '@/components/ui/icons';
 import type { BuildPlanRecord } from '@/db';
 import type { MaterialPriceBasis } from '@/engine/industry/types';
-import { maskNumber, unmaskNumber } from '@/lib/numberMask';
+import { maskNumber } from '@/lib/numberMask';
 import { materialPriceBasisOf } from './priceBasis';
-import { parseMaterialPricePct, parseSpreadJobs } from './planInputParsers';
+import { parseMaterialPricePct, parsePositivePrice, parseSpreadJobs } from './planInputParsers';
 import { SourcingInput } from './SourcingInput';
 import type { PlanPatch } from './planPatch';
 
@@ -22,20 +23,40 @@ interface PlanPricingFieldsProps {
   update: (patch: PlanPatch) => void;
 }
 
+function PricingField({
+  id,
+  label,
+  tooltipLabel,
+  tooltip,
+  children,
+}: {
+  id: string;
+  label: string;
+  tooltipLabel: string;
+  tooltip: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-w-28 flex-1 flex-col gap-1 text-xs">
+      <span className="flex items-center gap-1">
+        <label htmlFor={id}>{label}</label>
+        <InfoTooltip label={tooltipLabel} content={tooltip} />
+      </span>
+      {children}
+    </div>
+  );
+}
+
 export function PlanPricingFields({ plan, update }: PlanPricingFieldsProps) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-start gap-3">
-      <div className="flex min-w-28 flex-1 flex-col gap-1 text-xs">
-        <span className="flex items-center gap-1">
-          <label htmlFor="build-plan-material-price-basis">
-            {t('industry.materialPriceBasis')}
-          </label>
-          <InfoTooltip
-            label={t('industry.materialPriceBasisTooltipLabel')}
-            content={t('industry.materialPriceBasisTooltip')}
-          />
-        </span>
+      <PricingField
+        id="build-plan-material-price-basis"
+        label={t('industry.materialPriceBasis')}
+        tooltipLabel={t('industry.materialPriceBasisTooltipLabel')}
+        tooltip={t('industry.materialPriceBasisTooltip')}
+      >
         <Select
           value={materialPriceBasisOf(plan.materialPriceBasis)}
           onValueChange={(value) => update({ materialPriceBasis: value as MaterialPriceBasis })}
@@ -51,15 +72,14 @@ export function PlanPricingFields({ plan, update }: PlanPricingFieldsProps) {
             <SelectItem value="buy">{t('industry.materialPriceBasisBuy')}</SelectItem>
           </SelectContent>
         </Select>
-      </div>
-      <div className="flex min-w-28 flex-1 flex-col gap-1 text-xs">
-        <span className="flex items-center gap-1">
-          <label htmlFor="build-plan-material-price-pct">{t('industry.materialPricePct')}</label>
-          <InfoTooltip
-            label={t('industry.materialPricePctTooltipLabel')}
-            content={t('industry.materialPricePctTooltip')}
-          />
-        </span>
+      </PricingField>
+
+      <PricingField
+        id="build-plan-material-price-pct"
+        label={t('industry.materialPricePct')}
+        tooltipLabel={t('industry.materialPricePctTooltipLabel')}
+        tooltip={t('industry.materialPricePctTooltip')}
+      >
         <SourcingInput
           id="build-plan-material-price-pct"
           value={plan.materialPricePct}
@@ -67,20 +87,19 @@ export function PlanPricingFields({ plan, update }: PlanPricingFieldsProps) {
           inputMode="decimal"
           widthClassName="w-full"
           size="md"
-          placeholder="100"
+          placeholder={t('industry.materialPricePctPlaceholder')}
           mine={plan.materialPricePct !== undefined}
           parse={(raw) => parseMaterialPricePct(plan.materialPricePct, raw)}
           onCommit={(materialPricePct) => update({ materialPricePct })}
         />
-      </div>
-      <div className="flex min-w-28 flex-1 flex-col gap-1 text-xs">
-        <span className="flex items-center gap-1">
-          <label htmlFor="build-plan-sale-price">{t('industry.salePrice')}</label>
-          <InfoTooltip
-            label={t('industry.salePriceTooltipLabel')}
-            content={t('industry.salePriceTooltip')}
-          />
-        </span>
+      </PricingField>
+
+      <PricingField
+        id="build-plan-sale-price"
+        label={t('industry.salePrice')}
+        tooltipLabel={t('industry.salePriceTooltipLabel')}
+        tooltip={t('industry.salePriceTooltip')}
+      >
         <span className="flex items-center gap-1">
           <SourcingInput
             id="build-plan-sale-price"
@@ -91,11 +110,7 @@ export function PlanPricingFields({ plan, update }: PlanPricingFieldsProps) {
             size="md"
             placeholder={t('industry.salePricePlaceholder')}
             mine={plan.productSalePrice !== undefined}
-            parse={(raw) => {
-              if (raw.trim() === '') return undefined;
-              const value = unmaskNumber(raw);
-              return value !== undefined && value > 0 ? value : plan.productSalePrice;
-            }}
+            parse={(raw) => parsePositivePrice(plan.productSalePrice, raw)}
             onCommit={(productSalePrice) => update({ productSalePrice })}
           />
           {plan.productSalePrice !== undefined && (
@@ -110,15 +125,14 @@ export function PlanPricingFields({ plan, update }: PlanPricingFieldsProps) {
             />
           )}
         </span>
-      </div>
-      <div className="flex min-w-28 flex-1 flex-col gap-1 text-xs">
-        <span className="flex items-center gap-1">
-          <label htmlFor="build-plan-original-spread">{t('industry.originalSpreadJobs')}</label>
-          <InfoTooltip
-            label={t('industry.originalSpreadJobsTooltipLabel')}
-            content={t('industry.originalSpreadJobsTooltip')}
-          />
-        </span>
+      </PricingField>
+
+      <PricingField
+        id="build-plan-original-spread"
+        label={t('industry.originalSpreadJobs')}
+        tooltipLabel={t('industry.originalSpreadJobsTooltipLabel')}
+        tooltip={t('industry.originalSpreadJobsTooltip')}
+      >
         <SourcingInput
           id="build-plan-original-spread"
           value={plan.originalSpreadJobs}
@@ -131,7 +145,7 @@ export function PlanPricingFields({ plan, update }: PlanPricingFieldsProps) {
           parse={(raw) => parseSpreadJobs(plan.originalSpreadJobs, raw)}
           onCommit={(originalSpreadJobs) => update({ originalSpreadJobs })}
         />
-      </div>
+      </PricingField>
     </div>
   );
 }

@@ -133,7 +133,7 @@ describe('groupContractOffers', () => {
     expect(groups[0].count).toBe(3);
     expect(groups[0].row.contractId).toBe(1);
     expect(overridePatchFor(groups[0].row)).toEqual({
-      acquisitionTierOverride: { me: 10, te: 20 },
+      acquisitionTierOverride: { me: 10, te: 20, original: false },
       overridePrice: 2_000_000,
     });
   });
@@ -312,7 +312,7 @@ describe('groupMarketSells', () => {
       [1, 2, 5],
     ]);
     expect(overridePatchFor(groups[2].row)).toEqual({
-      acquisitionTierOverride: { me: 0, te: 0 },
+      acquisitionTierOverride: { me: 0, te: 0, original: true },
       overridePrice: 5_000_000,
     });
   });
@@ -454,7 +454,7 @@ describe('overridePatchFor', () => {
       regionId: null,
     });
     expect(overridePatchFor(row)).toEqual({
-      acquisitionTierOverride: { me: 9, te: 18 },
+      acquisitionTierOverride: { me: 9, te: 18, original: false },
       overridePrice: 30_000_000,
     });
   });
@@ -462,7 +462,7 @@ describe('overridePatchFor', () => {
   it('forces a market BPO at ME0/TE0 and its order price', () => {
     const [row] = marketSellRows([order({ price: 7_500_000 })], JITA_44);
     expect(overridePatchFor(row)).toEqual({
-      acquisitionTierOverride: { me: 0, te: 0 },
+      acquisitionTierOverride: { me: 0, te: 0, original: true },
       overridePrice: 7_500_000,
     });
   });
@@ -470,7 +470,7 @@ describe('overridePatchFor', () => {
   it('forces an LP copy at ME0/TE0 and its ISK + LP-at-rate price', () => {
     const [row] = lpOfferRows([lpMatch()], yours(10));
     expect(overridePatchFor(row)).toEqual({
-      acquisitionTierOverride: { me: 0, te: 0 },
+      acquisitionTierOverride: { me: 0, te: 0, original: false },
       overridePrice: 21_500_000,
     });
   });

@@ -1,5 +1,8 @@
 import { buyOrderMaterialPrices } from '@/engine/industry/buyOrderPrices';
 import type { HubPrices, MaterialPriceBasis } from '@/engine/industry/types';
+import type { BuildPlanRecord } from '@/db';
+import { hubPricesAtPercent } from '@/features/market/hubPricesAtPercent';
+import { DEFAULT_PRICE_PERCENT, isValidPricePercent } from '@/features/market/pricePercent';
 import type { MarketSnapshot } from './marketData';
 
 export function materialPriceBasisOf(stored: string | undefined): MaterialPriceBasis {
@@ -34,18 +37,21 @@ export function materialPricesFor(
 }
 
 export function materialPricePctOf(stored: number | undefined): number {
-  return stored !== undefined && Number.isFinite(stored) && stored > 0 ? stored : 100;
+  return stored !== undefined && stored > 0 && isValidPricePercent(stored)
+    ? stored
+    : DEFAULT_PRICE_PERCENT;
 }
 
-export function scaledMaterialPrices(prices: HubPrices, storedPct: number | undefined): HubPrices {
-  const pct = materialPricePctOf(storedPct);
-  if (pct === 100) return prices;
-  const factor = pct / 100;
-  const scaled: HubPrices = {};
-  for (const [typeID, price] of Object.entries(prices)) scaled[Number(typeID)] = price * factor;
-  return scaled;
-}
-
-export function originalSpreadJobsOf(stored: number | undefined): number | undefined {
-  return stored !== undefined && Number.isInteger(stored) && stored >= 2 ? stored : undefined;
+export function planMaterialPrices(
+  plan: Pick<BuildPlanRecord, 'materialPriceBasis' | 'materialPricePct'>,
+  snapshot: Pick<MarketSnapshot, 'hubPrices' | 'hubBuyPrices'> | null,
+  feePct: number,
+  depthPrices?: HubPrices
+): HubPrices {
+  const base = materialPricesFor(snapshot, plan.materialPriceBasis, feePct);
+  const priced =
+    depthPrices && materialPriceBasisOf(plan.materialPriceBasis) === 'sell'
+      ? { ...base, ...depthPrices }
+      : base;
+  return hubPricesAtPercent(priced, materialPricePctOf(plan.materialPricePct));
 }

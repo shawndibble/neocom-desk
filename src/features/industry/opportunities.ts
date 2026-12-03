@@ -18,7 +18,7 @@ import { buildPlanTypeIds } from './recipes';
 import { capProductPrice } from './productPriceCap';
 import type { MarketSnapshot, MarketSnapshotRequest } from './marketData';
 import { buyOrderFeePct } from '@/engine/industry/buyOrderPrices';
-import { materialPricesFor, scaledMaterialPrices } from './priceBasis';
+import { planMaterialPrices } from './priceBasis';
 import { planVerdictOf } from './planPricing';
 import type { ProfitBasis } from '@/engine/industry/profitBasis';
 import { planReactionLocation } from './planReactionLocation';
@@ -239,13 +239,10 @@ export function computeOpportunityRow(
     hub,
     defaultsFrom
   );
-  const materialPrices = scaledMaterialPrices(
-    materialPricesFor(
-      snapshot,
-      basePlan.materialPriceBasis,
-      buyOrderFeePct(modifiers.skills, standing)
-    ),
-    basePlan.materialPricePct
+  const materialPrices = planMaterialPrices(
+    basePlan,
+    snapshot,
+    buyOrderFeePct(modifiers.skills, standing)
   );
 
   const systemCostIndex = snapshot.systemCostIndex ?? 0;

@@ -9,7 +9,9 @@ import {
 import type { BuildPlanRecord } from '@/db';
 import type { TradeHub } from '@/market/hubs';
 import { cx } from '@/lib/cx';
-import { materialPriceBasisOf, materialPricePctOf, originalSpreadJobsOf } from './priceBasis';
+import { originalSpreadJobsOf } from '@/engine/industry/blueprintAcquisition';
+import { DEFAULT_PRICE_PERCENT } from '@/features/market/pricePercent';
+import { materialPriceBasisOf, materialPricePctOf } from './priceBasis';
 import { rigFitSummaryLabel } from './rigFitLabels';
 
 interface PlanSetupFactsProps {
@@ -50,7 +52,9 @@ export function PlanSetupFacts({
       : t('industry.materialPriceBasisSell');
   const pct = materialPricePctOf(plan.materialPricePct);
   const materialPriceFact =
-    pct === 100 ? basisLabel : t('industry.materialPricePctFact', { basis: basisLabel, pct });
+    pct === DEFAULT_PRICE_PERCENT
+      ? basisLabel
+      : t('industry.materialPricePctFact', { basis: basisLabel, pct });
   const spreadJobs = originalSpreadJobsOf(plan.originalSpreadJobs);
   const fact = (label: string, value: string, warn = false) => (
     <div key={label} className="flex min-w-0 items-baseline gap-1.5">

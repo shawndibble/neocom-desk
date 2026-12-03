@@ -1,6 +1,6 @@
 import type { DepthPrice } from '@/engine/industry/depthPrice';
 import type { MakeOrBuy } from '@/engine/industry/makeOrBuy';
-import type { TFunction } from 'i18next';
+import type { Translate } from '@/lib/translate';
 import type {
   AcquisitionTier,
   HubPrices,
@@ -87,7 +87,7 @@ export function shownDepth(
   return depthFor?.(material.typeID);
 }
 
-export function acquisitionTierLabel(t: TFunction, tier: AcquisitionTier): string {
+export function acquisitionTierLabel(t: Translate, tier: AcquisitionTier): string {
   if (tier.community) {
     return t(
       tier.community.stale
@@ -100,4 +100,12 @@ export function acquisitionTierLabel(t: TFunction, tier: AcquisitionTier): strin
   if (tier.invented) return t('industry.blueprintAcquisitionTierInvented', tier);
   if (tier.spreadJobs) return t('industry.blueprintAcquisitionTierSpread', tier);
   return t('industry.blueprintAcquisitionTier', tier);
+}
+
+export function editablePrice(
+  material: MaterialCostLine,
+  shownPrice: number | null
+): number | null {
+  const spreadJobs = material.acquisitionTier?.spreadJobs;
+  return shownPrice !== null && spreadJobs !== undefined ? shownPrice * spreadJobs : shownPrice;
 }

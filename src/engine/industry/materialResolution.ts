@@ -1,4 +1,5 @@
 import type {
+  AcquisitionLine,
   AcquisitionResolution,
   AcquisitionTier,
   EffectiveMaterial,
@@ -143,19 +144,23 @@ export function resolveMaterial(
   };
 }
 
+export function acquisitionUnitPrice(
+  line: AcquisitionLine,
+  overridePrice: number | undefined
+): number | null {
+  const override = usable(overridePrice);
+  return override === undefined ? line.unitPrice : spreadOriginalPrice(override, line.spreadJobs);
+}
+
 export function acquisitionMaterialFor(
   acquisition: AcquisitionResolution,
   overridePrice: number | undefined
 ): ResolvedMaterial | null {
   if (!acquisition.line) return null;
-  const fullOverride = usable(overridePrice);
-  const resolvedOverride =
-    fullOverride === undefined
-      ? undefined
-      : spreadOriginalPrice(fullOverride, acquisition.line.spreadJobs);
+  const overridden = usable(overridePrice) !== undefined;
   const quantity = acquisition.line.owned ? 1 : (acquisition.line.quantity ?? 1);
   const remainingQuantity = acquisition.line.owned ? 0 : quantity;
-  const unitPrice = resolvedOverride ?? acquisition.line.unitPrice;
+  const unitPrice = acquisitionUnitPrice(acquisition.line, overridePrice);
   return {
     typeID: acquisition.blueprintTypeID,
     baseQuantity: quantity,
@@ -176,7 +181,7 @@ export function acquisitionMaterialFor(
         ? {
             pool: {
               ...acquisition.line.pool,
-              copyPrice: resolvedOverride ?? acquisition.line.pool.copyPrice,
+              copyPrice: overridden ? unitPrice : acquisition.line.pool.copyPrice,
             },
           }
         : {}),

@@ -711,4 +711,26 @@ describe('a bought blueprint original spread over N jobs', () => {
     );
     expect(verdict?.blueprintCost).toBe(200);
   });
+
+  it('never spreads a copy picked at the same ME/TE as an original, and spreads a picked original', () => {
+    const src = sources(catalog, {
+      bpcOffersFor: () => [{ me: 0, te: 0, runs: 10, quantity: 1, price: 150 }],
+    });
+    const pick = (original: boolean, price: number) => ({
+      200: { overridePrice: price, acquisitionTierOverride: { me: 0, te: 0, original } },
+    });
+    const copy = resolveBuildPlan(
+      plan({ ...built, originalSpreadJobs: 4, materialSourcing: pick(false, 150) }),
+      src,
+      market
+    );
+    expect(acquisitionRows(copy.result, 200)[0]).toMatchObject({ unitPrice: 150 });
+    expect(acquisitionRows(copy.result, 200)[0].acquisitionTier?.spreadJobs).toBeUndefined();
+    const bpo = resolveBuildPlan(
+      plan({ ...built, originalSpreadJobs: 2, materialSourcing: pick(true, 1000) }),
+      src,
+      market
+    );
+    expect(acquisitionRows(bpo.result, 200)[0]).toMatchObject({ unitPrice: 500 });
+  });
 });

@@ -345,6 +345,7 @@ export interface MaterialSourcing {
     me: number;
     te: number;
     invented?: { runs: number };
+    original?: boolean;
   };
 }
 

@@ -41,6 +41,7 @@ import { whenFocusLeaves } from './focusLeaves';
 import {
   acquisitionTierLabel,
   buildSavings,
+  editablePrice,
   isBuilt,
   materialPriceTag,
   materialRowState,
@@ -507,6 +508,7 @@ export function MaterialsTable({
       unpriced && pricesReady && material.acquisitionTier && onOpenAcquisitionPicker
         ? () => onOpenAcquisitionPicker(material.typeID)
         : undefined;
+    const editValue = editablePrice(material, state.unitPrice);
     return (
       <span
         className={
@@ -535,7 +537,7 @@ export function MaterialsTable({
         ) : (
           <span onBlur={inline ? undefined : whenFocusLeaves(() => editPrice(null))}>
             <SourcingInput
-              value={state.unitPrice === null ? undefined : roundIsk(state.unitPrice)}
+              value={editValue === null ? undefined : roundIsk(editValue)}
               label={t('industry.priceFor', { material: name })}
               inputMode="decimal"
               widthClassName="w-24"

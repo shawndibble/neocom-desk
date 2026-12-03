@@ -312,9 +312,13 @@ export function overridePatchFor(row: AcquisitionSourceRow): MaterialSourcing {
       overridePrice: undefined,
     };
   }
+  if (row.kind === 'owned' || row.kind === 'community') {
+    return { acquisitionTierOverride: { me: row.me, te: row.te }, overridePrice: undefined };
+  }
+  const original = row.kind === 'market' || (row.kind === 'contract' && row.runs === null);
   return {
-    acquisitionTierOverride: { me: row.me, te: row.te },
-    overridePrice: row.kind === 'owned' || row.kind === 'community' ? undefined : row.price,
+    acquisitionTierOverride: { me: row.me, te: row.te, original },
+    overridePrice: row.price,
   };
 }
 

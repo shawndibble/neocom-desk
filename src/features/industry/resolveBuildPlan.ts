@@ -23,12 +23,8 @@ import { applyProductSalePrice, capProductPrice } from './productPriceCap';
 import type { MarketSnapshot } from './marketData';
 import { facilityContextFor, reactionPlanFacilityContextFor } from './planFacilityContext';
 import { buyOrderFeePct } from '@/engine/industry/buyOrderPrices';
-import {
-  materialPriceBasisOf,
-  materialPricesFor,
-  originalSpreadJobsOf,
-  scaledMaterialPrices,
-} from './priceBasis';
+import { planMaterialPrices } from './priceBasis';
+import { originalSpreadJobsOf } from '@/engine/industry/blueprintAcquisition';
 import {
   inventionOffersLookup,
   type InventionMarket,
@@ -207,16 +203,11 @@ function prepareResolution(
     },
   };
   const recipeFor = recipeForLookup(recipeSources);
-  const basePrices = materialPricesFor(
+  const materialPrices = planMaterialPrices(
+    plan,
     snapshot,
-    plan.materialPriceBasis,
-    buyOrderFeePct(sources.modifiers.skills, sources.standing)
-  );
-  const materialPrices = scaledMaterialPrices(
-    prices.depthPrices && materialPriceBasisOf(plan.materialPriceBasis) === 'sell'
-      ? { ...basePrices, ...prices.depthPrices }
-      : basePrices,
-    plan.materialPricePct
+    buyOrderFeePct(sources.modifiers.skills, sources.standing),
+    prices.depthPrices
   );
   const reactionFacility = reactionFacilityFor(plan, prices.reactionSystemCostIndex);
   const makeOrBuyContext: MakeOrBuyContext | null =

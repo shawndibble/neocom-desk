@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   claimBlueprintTier,
+  originalSpreadJobsOf,
   pooledOwnedCopies,
   resolveTierOption,
   selectBlueprintTier,
@@ -886,5 +887,14 @@ describe('selectBlueprintTier — a bought original spread over N jobs', () => {
       unitPrice: 400_000,
       owned: false,
     });
+  });
+});
+
+describe('originalSpreadJobsOf', () => {
+  it('is off unless a whole number of at least two jobs', () => {
+    expect(originalSpreadJobsOf(undefined)).toBeUndefined();
+    expect(originalSpreadJobsOf(1)).toBeUndefined();
+    expect(originalSpreadJobsOf(2.5)).toBeUndefined();
+    expect(originalSpreadJobsOf(5)).toBe(5);
   });
 });

@@ -7,7 +7,7 @@ import type {
   QuantityEntry,
 } from '@/engine/industry/types';
 import type { MaterialRecipe } from '@/engine/industry/makeOrBuy';
-import { MAX_SUB_BUILD_DEPTH, usable } from '@/engine/industry/materialResolution';
+import { MAX_SUB_BUILD_DEPTH, acquisitionUnitPrice } from '@/engine/industry/materialResolution';
 import { effectiveMaterials } from '@/engine/industry/materials';
 import { clampMe } from '@/engine/industry/efficiency';
 import { isCopyOnlyBlueprint } from '@/engine/industry/copyOnlyBlueprints';
@@ -18,7 +18,6 @@ import {
   pooledOwnedCopies,
   resolveTierOption,
   selectBlueprintTier,
-  spreadOriginalPrice,
   tierOptions,
   type BpcOffer,
   type SelectBlueprintTierInputs,
@@ -233,7 +232,17 @@ function inputsForOverride(
 ): SelectBlueprintTierInputs {
   const invented = override.invented;
   if (!invented) {
-    return { ...inputs, extraOffers: inputs.extraOffers?.filter((offer) => !offer.invented) };
+    const picked = (offer: BpcOffer) =>
+      !offer.invented &&
+      (override.original === undefined || (offer.runs === -1) === override.original);
+    return {
+      ...inputs,
+      bpcOffers: inputs.bpcOffers.filter(picked),
+      bpoSellPrice: override.original === false ? null : inputs.bpoSellPrice,
+      extraOffers: inputs.extraOffers?.filter(picked),
+      lastResortOffers: inputs.lastResortOffers?.filter(picked),
+      communityOffers: inputs.communityOffers?.filter(picked),
+    };
   }
   return {
     ...inputs,
@@ -253,17 +262,13 @@ export function verdictAcquisitionFor(
   return (...args) => {
     const resolved = acquisitionForLookup(sources)(...args);
     if (!resolved?.line || resolved.line.owned) return resolved;
-    const override = usable(
-      sources.blueprintAcquisition?.sourcing?.[resolved.blueprintTypeID]?.overridePrice
-    );
+    const override =
+      sources.blueprintAcquisition?.sourcing?.[resolved.blueprintTypeID]?.overridePrice;
     return override === undefined
       ? resolved
       : {
           ...resolved,
-          line: {
-            ...resolved.line,
-            unitPrice: spreadOriginalPrice(override, resolved.line.spreadJobs),
-          },
+          line: { ...resolved.line, unitPrice: acquisitionUnitPrice(resolved.line, override) },
         };
   };
 }

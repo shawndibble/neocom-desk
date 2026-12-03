@@ -3,8 +3,7 @@ import {
   materialPriceBasisOf,
   materialPricePctOf,
   materialPricesFor,
-  originalSpreadJobsOf,
-  scaledMaterialPrices,
+  planMaterialPrices,
 } from '@/features/industry/priceBasis';
 
 const snapshot = {
@@ -59,6 +58,7 @@ describe('materialPricePctOf', () => {
     expect(materialPricePctOf(0)).toBe(100);
     expect(materialPricePctOf(-5)).toBe(100);
     expect(materialPricePctOf(Number.NaN)).toBe(100);
+    expect(materialPricePctOf(5000)).toBe(100);
   });
 
   it('reads a stored percent', () => {
@@ -66,22 +66,22 @@ describe('materialPricePctOf', () => {
   });
 });
 
-describe('scaledMaterialPrices', () => {
-  it('returns the same map at 100%', () => {
-    const prices = { 34: 5 };
-    expect(scaledMaterialPrices(prices, undefined)).toBe(prices);
+describe('planMaterialPrices', () => {
+  it('returns the basis map untouched at 100%', () => {
+    expect(planMaterialPrices({}, snapshot, 0)).toBe(snapshot.hubPrices);
   });
 
-  it('scales every price by the percent', () => {
-    expect(scaledMaterialPrices({ 34: 5, 35: 10 }, 90)).toEqual({ 34: 4.5, 35: 9 });
+  it('scales the basis map, depth prices included, by the percent', () => {
+    expect(planMaterialPrices({ materialPricePct: 90 }, snapshot, 0, { 34: 10 })).toEqual({
+      34: 9,
+    });
   });
-});
 
-describe('originalSpreadJobsOf', () => {
-  it('is off unless a whole number of at least two jobs', () => {
-    expect(originalSpreadJobsOf(undefined)).toBeUndefined();
-    expect(originalSpreadJobsOf(1)).toBeUndefined();
-    expect(originalSpreadJobsOf(2.5)).toBeUndefined();
-    expect(originalSpreadJobsOf(5)).toBe(5);
+  it('ignores depth prices on the buy basis', () => {
+    expect(
+      planMaterialPrices({ materialPriceBasis: 'buy', materialPricePct: 50 }, snapshot, 0, {
+        34: 10,
+      })
+    ).toEqual({ 34: 2 });
   });
 });
