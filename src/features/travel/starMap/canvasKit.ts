@@ -69,28 +69,3 @@ export function circlesPath(
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
   }
 }
-
-const GLYPH_BOX = 256;
-
-export function glyphPath(host: Element): Path2D {
-  const path = new Path2D();
-  for (const part of host.querySelectorAll('path'))
-    path.addPath(new Path2D(part.getAttribute('d')!));
-  return path;
-}
-
-export function drawGlyph(
-  ctx: CanvasRenderingContext2D,
-  path: Path2D,
-  x: number,
-  y: number,
-  size: number,
-  fill: string
-): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(size / GLYPH_BOX, size / GLYPH_BOX);
-  ctx.fillStyle = fill;
-  ctx.fill(path);
-  ctx.restore();
-}

@@ -3,16 +3,16 @@ import * as Icon from '@/components/ui/icons';
 import { noteHeadline, useSystemNotes } from '@/features/travel/systemNotes';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { useMapOverlay } from '../starMapContext';
-import { drawGlyph, glyphPath, markScale, TEXT_DIM } from '../canvasKit';
+import { markScale, TEXT_DIM } from '../canvasKit';
+import { drawGlyph } from '../canvasGlyph';
+import { GlyphSource } from '../GlyphSource';
 import type { OverlayFrame } from './types';
 
 export const order = 70;
 
 const SIZE = 12;
-const OFFSET = 16;
+const OFFSET = 21;
 const LINE_MAX = 40;
-
-let notePath: Path2D | null = null;
 
 export default function SystemNotesOverlay() {
   useHydratedStore(useSystemNotes);
@@ -30,23 +30,14 @@ export default function SystemNotesOverlay() {
       draw: (view) => {
         const { ctx, toScreen } = view;
         const k = markScale(view);
-        if (!notePath) return;
         for (const id of ids) {
           const p = toScreen(id);
-          if (p) drawGlyph(ctx, notePath, p.x - OFFSET * k, p.y - OFFSET * k, SIZE * k, TEXT_DIM);
+          if (p)
+            drawGlyph(ctx, Icon.SystemNote, p.x - OFFSET * k, p.y - OFFSET * k, SIZE * k, TEXT_DIM);
         }
       },
     };
   }, [notes]);
   useMapOverlay(frame);
-  return (
-    <span
-      hidden
-      ref={(host) => {
-        if (host) notePath ??= glyphPath(host);
-      }}
-    >
-      <Icon.SystemNote />
-    </span>
-  );
+  return <GlyphSource icon={Icon.SystemNote} />;
 }

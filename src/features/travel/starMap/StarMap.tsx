@@ -642,6 +642,11 @@ export function StarMap({
               height={Math.round(size.height * size.dpr)}
               style={{ width: size.width, height: size.height }}
               className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
+              onPointerLeave={() => {
+                if (hover.current === null) return;
+                hover.current = null;
+                schedule();
+              }}
             />
           </ContextMenuTrigger>
           {menuTarget && systemMenu?.(menuTarget)}

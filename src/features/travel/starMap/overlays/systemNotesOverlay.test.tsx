@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StarMapModel } from '@/engine/starMap/model';
 import { useSystemNotes } from '@/features/travel/systemNotes';
 import { StarMapContext, type MapTrip, type StarMapApi } from '../starMapContext';
@@ -44,6 +44,10 @@ describe('SystemNotesOverlay', () => {
         addPath() {}
       }
     );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('draws nothing for a pilot with no notes', () => {

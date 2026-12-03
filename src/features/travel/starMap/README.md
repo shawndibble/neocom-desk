@@ -73,7 +73,7 @@ Default-export `defineLayer<V>({...})` (`layers/types.ts`, type `MapLayer<V>`):
   `LayerData<V>` (`status`, `retry?`). Game data needs no fetch: `load: NO_FEED` (`layers/plain.ts`).
   The count layers (Ship + pod kills, NPC kills, Jumps) are `countLayer({ id, order, labelKey, buckets, pick, count, pods? })`
   in `layers/layerParts.ts`; a global ESI read is `loadGlobalCached(cacheKey, endpoint)`.
-  The cost index layers (Manufacturing cost, Reaction cost) are `costIndexLayer(id, order)` in
+  The cost index layers (Manufacturing cost index, Reaction cost index) are `costIndexLayer(id, order)` in
   `layers/costIndex.ts`; their panel line is `panel/costIndexSection.tsx`.
 - `dot(system, value): DotStyle`: `{ fill, r, ring?, arc?, glow? }`. `glow` is for the
   top two buckets only (sprite, not `shadowBlur`).
