@@ -14,6 +14,7 @@ import { SystemNoteAnchor, SystemNoteMenuItem } from '../SystemNote';
 import { useSystemNotes } from '../systemNotes';
 import { useJumpDriveRange } from './jumpDrive/jumpDriveStore';
 import { useSystemActions, type SystemAction } from './systemActions';
+import { SYSTEM_MENU_PX } from './systemMenuWidth';
 import type { SystemMenuTarget } from './StarMap';
 import type { MapTrip } from './starMapContext';
 
@@ -43,6 +44,7 @@ export function SystemMenu({
       <ContextMenuContent
         aria-label={t('travel.starMap.menu.label', { system: system.name })}
         onCloseAutoFocus={afterMenu.onCloseAutoFocus}
+        style={{ width: SYSTEM_MENU_PX }}
       >
         <ArrangedMenuItems
           items={

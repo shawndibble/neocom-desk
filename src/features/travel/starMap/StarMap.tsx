@@ -16,6 +16,7 @@ import { Button, IconButton, SegmentedControl, Tooltip } from '@/components/ui';
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/ContextMenu';
 import { focusRingClassName } from '@/components/ui/controlStyles';
 import { isContextMenuKey } from '@/components/ui/liftAfterHold';
+import { MENU_COLLISION_PADDING } from '@/components/ui/menuStyles';
 import * as Icon from '@/components/ui/icons';
 import { wheelZoomFactor, zoomAround } from '@/engine/mapCamera';
 import {
@@ -54,6 +55,7 @@ import type { OverlayFrame } from './overlays/types';
 import { StarMapContext, type MapTrip, type MapViewMode, type StarMapApi } from './starMapContext';
 import { prepareLayer } from './mapBake';
 import { renderFrame, type DepthFrame, type FrameState, type StaticCache } from './starMapRender';
+import { menuAnchorX } from './systemMenuWidth';
 import { useTouchHold } from './useTouchHold';
 
 const FLY_MS = 350;
@@ -161,7 +163,7 @@ export function StarMap({
   const coarsePointer = useMediaQuery(COARSE_POINTER_QUERY);
   const tapSlop = coarsePointer ? 8 : 3;
   const [menuTarget, setMenuTarget] = useState<SystemMenuTarget | null>(null);
-  const keyMenuSystem = useRef<MapSystem | null>(null);
+  const pendingMenuSystem = useRef<MapSystem | null>(null);
   const [hint, setHint] = useState(false);
   const [orbitOn, setOrbitOn] = useState(false);
   const [wantOrbit, setWantOrbit] = useState(view === '3d');
@@ -492,23 +494,35 @@ export function StarMap({
   };
   const regionAt = (px: number, py: number): number | null =>
     onOpenRegion ? labelAt(regionLabels.current, px, py) : null;
-  const openMenuAt = (clientX: number, clientY: number) =>
-    canvasRef.current?.dispatchEvent(
-      new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY })
-    ) === false;
-  const hold = useTouchHold(tapSlop, openMenuAt);
-
   const systemAt = (px: number, py: number) => {
     const c = cam.current;
     const id = c && regionAt(px, py) === null ? nearestSystem(model.systems, c, px, py) : null;
     return id === null ? undefined : model.byId.get(id);
   };
+  const openMenuFor = (system: MapSystem | undefined, clientX: number, clientY: number) => {
+    if (!system || !systemMenu) return false;
+    pendingMenuSystem.current = system;
+    const viewport = document.documentElement.clientWidth;
+    return (
+      canvasRef.current?.dispatchEvent(
+        new window.MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          clientX: menuAnchorX(clientX, viewport, MENU_COLLISION_PADDING),
+          clientY,
+        })
+      ) === false
+    );
+  };
+  const hold = useTouchHold(tapSlop, (clientX, clientY) =>
+    openMenuFor(systemAt(...pointAt(clientX, clientY)), clientX, clientY)
+  );
 
   function onCanvasMenu(event: MouseEvent) {
     const [px, py] = pointAt(event.clientX, event.clientY);
-    const fromKey = keyMenuSystem.current;
-    keyMenuSystem.current = null;
-    const system = systemMenu ? (fromKey ?? systemAt(px, py)) : undefined;
+    const pending = pendingMenuSystem.current;
+    pendingMenuSystem.current = null;
+    const system = systemMenu ? (pending ?? systemAt(px, py)) : undefined;
     if (!system) {
       (event as { defaultPrevented: boolean }).defaultPrevented = true;
       return;
@@ -589,8 +603,7 @@ export function StarMap({
       if (!s || !rect) return;
       e.preventDefault();
       const at = toScreen(c, s);
-      keyMenuSystem.current = s;
-      openMenuAt(rect.left + at.x, rect.top + at.y);
+      openMenuFor(s, rect.left + at.x, rect.top + at.y);
     } else if (pans[e.key]) {
       e.preventDefault();
       const [dx, dy] = pans[e.key];
