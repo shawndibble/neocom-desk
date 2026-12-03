@@ -215,10 +215,7 @@ describe('FindNearest', () => {
       within(list)
         .getAllByRole('button')
         .map((b) => b.textContent)
-    ).toEqual([
-      'Jita 0.9Jita IV - Moon 4Here~2.1% tax',
-      'Perimeter 1.0Perimeter II1 jump~0.0% tax',
-    ]);
+    ).toEqual(['Jita 0.9Jita IV - Moon 4Here~2.1% tax', 'Perimeter 1.0Perimeter II1 jump~0% tax']);
     expect(loadReprocessingTaxMarks).toHaveBeenCalledWith(7, [60000001, 60000002]);
 
     loadReprocessingTaxMarks.mockClear();
@@ -226,6 +223,31 @@ describe('FindNearest', () => {
     await userEvent.click(screen.getByRole('option', { name: 'Clone bay' }));
     await within(await screen.findByRole('list', { name: 'Nearest' })).findByText('Here');
     expect(screen.queryByText(/% tax/)).not.toBeInTheDocument();
+    expect(loadReprocessingTaxMarks).not.toHaveBeenCalled();
+  });
+
+  it('lists Reprocessing stations in the same order with no tax and no read when no Character is active', async () => {
+    loadReprocessingTaxMarks.mockClear();
+    localJumpDistances.mockResolvedValue({
+      kind: 'known',
+      jumps: new Map([
+        [JITA, 0],
+        [PERIMETER, 1],
+      ]),
+    });
+    render(<FindNearest model={model} selectedId={null} currentId={JITA} onPick={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Find nearest' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'What to find' }));
+    await userEvent.click(screen.getByRole('option', { name: 'NPC station with a service' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Service' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Reprocessing' }));
+
+    const list = await screen.findByRole('list', { name: 'Nearest' });
+    expect(
+      within(list)
+        .getAllByRole('button')
+        .map((b) => b.textContent)
+    ).toEqual(['Jita 0.9Jita IV - Moon 4Here', 'Perimeter 1.0Perimeter II1 jump']);
     expect(loadReprocessingTaxMarks).not.toHaveBeenCalled();
   });
 

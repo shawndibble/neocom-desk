@@ -23,7 +23,7 @@ import { AGENT_LEVELS, type AgentLevel } from '@/engine/standings';
 import { useJumpBasis } from '@/features/route/jumpBasis';
 import { AgentAccessLabel } from '@/features/standings/AgentAccessLabel';
 import { cx } from '@/lib/cx';
-import { fixed1 } from '@/lib/fixedFormat';
+import { fixed0, fixed1 } from '@/lib/fixedFormat';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import type { StationServiceKey } from '@/sde/marketTypes';
@@ -246,7 +246,9 @@ function NearestResults({ model, query, originId, fromSelected, onPick }: Neares
                   {place.access && <AgentAccessLabel access={place.access} />}
                   {place.taxPct !== undefined && (
                     <span className="text-xs whitespace-nowrap text-text-dim tabular-nums">
-                      {t('travel.starMap.nearest.reprocessingTax', { pct: fixed1(place.taxPct) })}
+                      {t('travel.starMap.nearest.reprocessingTax', {
+                        pct: Math.round(place.taxPct * 10) === 0 ? fixed0(0) : fixed1(place.taxPct),
+                      })}
                     </span>
                   )}
                 </span>

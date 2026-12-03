@@ -136,7 +136,9 @@ export async function loadNearest(
       return access ? { ...place, access } : place;
     });
   }
-  const taxes = await loadReprocessingTaxMarks(query.characterId, refs);
+  const taxes = await loadReprocessingTaxMarks(query.characterId, refs).catch(
+    () => new Map<number, number>()
+  );
   return ranked.map((place) => {
     const taxPct = place.ref === undefined ? undefined : taxes.get(place.ref);
     return taxPct === undefined ? place : { ...place, taxPct };
