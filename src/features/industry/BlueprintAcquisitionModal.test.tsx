@@ -41,6 +41,35 @@ vi.mock('@/features/bpcContracts/blueprintLocation', () => ({
     space: null,
   })),
 }));
+vi.mock('@/features/bpcContracts/BpcContractModal', () => ({
+  BpcContractModal: ({ row, regionName }: { row: BpcContractRow; regionName: string }) => (
+    <div
+      role="dialog"
+      aria-label="Contract detail"
+    >{`contract ${row.contractId} in ${regionName}`}</div>
+  ),
+}));
+vi.mock('@/features/communities/AskToCopyDialog', () => ({
+  AskToCopyDialog: ({ holderName }: { holderName: string }) => (
+    <div role="dialog" aria-label="Ask to copy">{`ask ${holderName}`}</div>
+  ),
+}));
+vi.mock('@/features/travel/SetWaypointMenuItem', async () => {
+  const { MenuItem } = await import('@/components/ui');
+  return {
+    SetWaypointMenuItem: ({ locationId, mode = 'set' }: { locationId: number; mode?: string }) => (
+      <MenuItem onSelect={() => undefined}>{`${mode} waypoint ${locationId}`}</MenuItem>
+    ),
+  };
+});
+vi.mock('@/features/openInEve/OpenInEveMenuItem', async () => {
+  const { MenuItem } = await import('@/components/ui');
+  return {
+    OpenInEveMenuItem: ({ id }: { id: number }) => (
+      <MenuItem onSelect={() => undefined}>{`open in EVE ${id}`}</MenuItem>
+    ),
+  };
+});
 vi.mock('@/features/bpcContracts/regionNames', () => ({
   loadRegionName: vi.fn(async (id: number) => REGION_NAMES[id] ?? null),
 }));
@@ -214,6 +243,7 @@ const COMMUNITY_COPY = {
   stale: true,
   placeName: 'K2-18 - Home',
   systemId: null,
+  askable: null,
 };
 
 describe('BlueprintAcquisitionModal — one list of every source', () => {
@@ -275,6 +305,72 @@ describe('BlueprintAcquisitionModal — one list of every source', () => {
     expect(props.onSourcingChange).not.toHaveBeenCalled();
     await user.click(screen.getByLabelText('Hide bundles, barter and unpriced offers'));
     expect(await screen.findByText('Nothing matches these filters.')).toBeInTheDocument();
+  });
+
+  it('opens a bundle it cannot pick as the contract itself', async () => {
+    const user = userEvent.setup();
+    mockedLoadContracts.mockResolvedValue(
+      snapshot([contract({ contractId: 77, isMultiType: true })])
+    );
+    renderModal();
+    await user.click(await rowWith('Bundle: the price covers the whole contract'));
+    expect(screen.getByRole('dialog', { name: 'Contract detail' })).toHaveTextContent(
+      'contract 77 in The Forge'
+    );
+  });
+
+  it('offers View contract, Open in EVE and a waypoint on a contract row', async () => {
+    const user = userEvent.setup();
+    mockedLoadContracts.mockResolvedValue(snapshot([contract({ contractId: 42 })]));
+    const props = renderModal();
+    fireEvent.contextMenu(await rowWith('Contract'));
+    expect(screen.getByRole('menuitem', { name: `set waypoint ${JITA_44}` })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'open in EVE 42' })).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'View contract' }));
+    expect(screen.getByRole('dialog', { name: 'Contract detail' })).toHaveTextContent(
+      'contract 42'
+    );
+    expect(props.onSourcingChange).not.toHaveBeenCalled();
+  });
+
+  it('offers set and add waypoint on a market row', async () => {
+    mockedGetOrderBook.mockResolvedValue(orderBook([sellOrder()]));
+    renderModal();
+    fireEvent.contextMenu(await rowWith('Market'));
+    expect(screen.getByRole('menuitem', { name: `set waypoint ${JITA_44}` })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: `add waypoint ${JITA_44}` })).toBeInTheDocument();
+  });
+
+  it('asks a Community Member to copy their original from the row, and travels to their system', async () => {
+    const user = userEvent.setup();
+    const original = {
+      ...COMMUNITY_COPY,
+      systemId: 30000142,
+      askable: {
+        source: 'community',
+        typeId: ASTERO_BP,
+        runs: -1,
+        memberUid: 'u1',
+        communities: [{ id: 'c1', name: 'Haulers' }],
+      },
+    };
+    const props = renderModal({ communityCopies: [original] });
+    fireEvent.contextMenu(await rowWith('Shared by Ana Vex'));
+    expect(screen.getByRole('menuitem', { name: 'add waypoint 30000142' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'ask Ana Vex to copy' }));
+    expect(screen.getByRole('dialog', { name: 'Ask to copy' })).toHaveTextContent('ask Ana Vex');
+    expect(props.onSourcingChange).not.toHaveBeenCalled();
+  });
+
+  it('gives a bundle no View contract item, since its row click already opens it', async () => {
+    mockedLoadContracts.mockResolvedValue(
+      snapshot([contract({ contractId: 9, isMultiType: true })])
+    );
+    renderModal();
+    fireEvent.contextMenu(await rowWith('Bundle: the price covers the whole contract'));
+    expect(screen.queryByRole('menuitem', { name: 'View contract' })).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'open in EVE 9' })).toBeInTheDocument();
   });
 
   it("reads the plan's own hub region for contracts", async () => {
