@@ -33,7 +33,7 @@ here — they go one per file in `docs/context/decisions/`.
   sales tax or broker fee applies, because nothing is being sold. Stated in
   Costs & revenue as "Buying <product> instead", not in the **Verdict Hero**.
 - **Sale price**: A Build Plan's own per-unit ISK price for its product, set in
-  Setup > Location & market. It replaces the trade hub's lowest sell in revenue,
+  Plan setup > Prices. It replaces the trade hub's lowest sell in revenue,
   margin, break-even and the **Acquisition Verdict**; blank means the hub price.
   Distinct from a material's price override.
 - **Active Fit**: The ship a Character is flying, read as a **Fitting** off their assets: the hull from ESI's current-ship call, the modules, charges, drones and cargo from the assets inside that ship. ESI refreshes assets about hourly, so after a refit or a ship swap its modules can be up to an hour behind the game. Never stored. Distinct from an **In-game Fitting**, which is a fit the pilot saved in EVE.
@@ -165,8 +165,8 @@ here — they go one per file in `docs/context/decisions/`.
   added up and costed (see **Group Rollup**). Membership is exclusive and
   groups do not nest. Written in full ("Build Group") where a bare "group"
   would collide with **Market Group** or an item's **Group**.
-- **Build Location**: The search at the head of a Build Plan's Location &
-  market group, over the stations and structures the Character can dock at.
+- **Build Location**: The search at the head of the Build at section of a
+  Build Plan's setup panel, over the stations and structures the Character can dock at.
   Picking one fills facility, **Build System** and security band in a single
   edit. The name is a label only — every number reads the plan's own values.
   A manufacturing-activity plan can additionally carry a **Reaction
@@ -701,7 +701,7 @@ here — they go one per file in `docs/context/decisions/`.
 - **Priority (Skill Plan)**: High/Normal/Low urgency a user assigns to a Skill Plan entry. A prerequisite's _effective_ priority is never less urgent than the most urgent entry that depends on it.
 - **Permission**: The user-facing name for a **Scope Group**: one checkbox under "Customize permissions", labelled with the pages it unlocks. A declined Permission empties only the pages that need it. Never used for the **Core Grant**, which is not a choice.
 - **Plan Milestone**: A named goal ("Fly Loki") pinned to a Skill Plan entry's skill level, not its position, so it survives any reorder. Reorder treats it as a hard deadline: its skills finish first. Projected, _reached_ (level already trained) or _orphaned_ (step gone, level never trained). Can also come from a saved Fitting (a _fit goal_), anchored to the latest step that Fitting needs.
-- **Plan Setup**: The folded block of a Build Plan's inputs (runs, ME/TE, build location, facility, rig, tax, trade hub, material price basis and **Material Price Percent**), read as a row of chips until "Edit setup" opens the controls.
+- **Plan Setup**: A Build Plan's inputs (build location, facility, rig, tax, trade hub, reactions, material price basis, **Material Price Percent** and sale price), read as a row of facts under the verdict hero; "Edit setup" opens the controls in a side panel, in three sections: Build at, Reactions at and Prices.
 - **Material Price Percent**: A Build Plan's own percent of the hub price its materials are costed at ("Material price %"), on top of the Industry page's **Price Percent**. Materials only, never the product or a blueprint; a price typed on a row wins. Carried to new plans. In code, `materialPricePct`.
 - **Original Spread**: The number of jobs a blueprint original a Build Plan buys is shared across ("Spread this original over"), set per blueprint in the Blueprint Acquisition modal once an original is picked: the plan charges the original's price divided by it. Never a copy. In code, `acquisitionTierOverride.spreadJobs`.
 - **Dismissed delivery**: A delivered manufacturing or reaction job in the Jobs panel's History segment that the pilot marked "won't be logged". It stops counting as "not logged" everywhere (panel, Build Plan badge) and loses its Log production prompt, but stays listed, marked Dismissed, and can be restored.

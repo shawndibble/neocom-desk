@@ -1,16 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import * as Icon from '@/components/ui/icons';
-import {
-  FACILITY_PRESETS,
-  resolveRigFit,
-  type FacilityPreset,
-  type IndustryActivity,
-} from '@/engine/industry/types';
+import { resolveRigFit, type FacilityPreset, type IndustryActivity } from '@/engine/industry/types';
 import type { BuildPlanRecord } from '@/db';
 import type { TradeHub } from '@/market/hubs';
 import { cx } from '@/lib/cx';
-import { DEFAULT_PRICE_PERCENT } from '@/features/market/pricePercent';
-import { materialPriceBasisOf, materialPricePctOf } from './priceBasis';
+import { buildLocationText, materialPriceText, reactionLocationText } from './planSetupSummary';
 import { rigFitSummaryLabel } from './rigFitLabels';
 
 interface PlanSetupFactsProps {
@@ -45,15 +39,6 @@ export function PlanSetupFacts({
   lacksBlueprintRow,
 }: PlanSetupFactsProps) {
   const { t } = useTranslation();
-  const basisLabel =
-    materialPriceBasisOf(plan.materialPriceBasis) === 'buy'
-      ? t('industry.materialPriceBasisBuy')
-      : t('industry.materialPriceBasisSell');
-  const pct = materialPricePctOf(plan.materialPricePct);
-  const materialPriceFact =
-    pct === DEFAULT_PRICE_PERCENT
-      ? basisLabel
-      : t('industry.materialPricePctFact', { basis: basisLabel, pct });
   const fact = (label: string, value: string, warn = false) => (
     <div key={label} className="flex min-w-0 items-baseline gap-1.5">
       <dt className="text-text-dim">{label}</dt>
@@ -73,8 +58,7 @@ export function PlanSetupFacts({
       )}
       {fact(
         t('industry.buildLocation'),
-        buildLocationName ??
-          `${facilityPreset.name} · ${buildSystemName ?? hub.systemName} · ${t(`industry.${plan.security}`)}`
+        buildLocationText({ plan, facilityPreset, buildSystemName, buildLocationName, hub }, t)
       )}
       {facilityPreset.structure && (
         <>
@@ -86,14 +70,11 @@ export function PlanSetupFacts({
         activity !== 'reaction' &&
         fact(
           t('industry.reactionLocation'),
-          reactionBuildSystemName === null
-            ? t('industry.reactionLocationEntryNotSet')
-            : (reactionBuildLocationName ??
-                `${FACILITY_PRESETS[plan.reactionFacility ?? 'athanor'].name} · ${reactionBuildSystemName} · ${t(`industry.${plan.reactionSecurity ?? 'highsec'}`)}`),
+          reactionLocationText(plan, reactionBuildSystemName, reactionBuildLocationName, t),
           reactionsInHighsec
         )}
       {fact(t('industry.tradeHub'), hub.systemName)}
-      {fact(t('industry.materialPriceBasis'), materialPriceFact)}
+      {fact(t('industry.materialPriceBasis'), materialPriceText(plan, t))}
     </dl>
   );
 }

@@ -123,7 +123,9 @@ describe('BuildPlanDetail build system', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Edit setup' }));
 
-    expect(await screen.findByText(/Azbel · Badivefi · Lowsec/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: /Override.*Azbel · Badivefi/ })
+    ).toBeInTheDocument();
   });
 
   it("names the plan's own picked location in the search box", async () => {

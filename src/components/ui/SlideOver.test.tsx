@@ -72,6 +72,22 @@ describe('SlideOver', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it('leaves an Escape to an open combobox inside it, to close its list', async () => {
+    const onClose = vi.fn();
+    const panel = (expanded: boolean) => (
+      <SlideOver open onClose={onClose} title="Plan setup">
+        <input role="combobox" aria-label="Build location" aria-expanded={expanded} />
+      </SlideOver>
+    );
+    const { rerender } = render(panel(true));
+    const input = await screen.findByRole('combobox', { name: 'Build location' });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    rerender(panel(false));
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('leaves an Escape to a Modal opened from inside it', async () => {
     const onClose = vi.fn();
     const panel = (modalOpen: boolean) => (

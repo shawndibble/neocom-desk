@@ -7,9 +7,8 @@ import type { TradeHub } from '@/market/hubs';
 import { PlanSetupFacts } from './PlanSetupFacts';
 
 interface PlanSetupStripProps {
-  open: boolean;
-  formId: string;
-  onToggle: () => void;
+  panelOpen: boolean;
+  onEdit: () => void;
   plan: BuildPlanRecord;
   activity: IndustryActivity;
   hub: TradeHub;
@@ -26,9 +25,8 @@ interface PlanSetupStripProps {
 }
 
 export function PlanSetupStrip({
-  open,
-  formId,
-  onToggle,
+  panelOpen,
+  onEdit,
   plan,
   activity,
   hub,
@@ -46,31 +44,29 @@ export function PlanSetupStrip({
   const { t } = useTranslation();
   return (
     <>
-      {!open && (
-        <PlanSetupFacts
-          plan={plan}
-          activity={activity}
-          hub={hub}
-          facilityPreset={facilityPreset}
-          buildSystemName={buildSystemName}
-          buildLocationName={buildLocationName}
-          includeReactions={includeReactions}
-          reactionBuildSystemName={reactionBuildSystemName}
-          reactionBuildLocationName={reactionBuildLocationName}
-          reactionsInHighsec={reactionsInHighsec}
-          resolvedMe={resolvedMe}
-          resolvedTe={resolvedTe}
-          lacksBlueprintRow={lacksBlueprintRow}
-        />
-      )}
+      <PlanSetupFacts
+        plan={plan}
+        activity={activity}
+        hub={hub}
+        facilityPreset={facilityPreset}
+        buildSystemName={buildSystemName}
+        buildLocationName={buildLocationName}
+        includeReactions={includeReactions}
+        reactionBuildSystemName={reactionBuildSystemName}
+        reactionBuildLocationName={reactionBuildLocationName}
+        reactionsInHighsec={reactionsInHighsec}
+        resolvedMe={resolvedMe}
+        resolvedTe={resolvedTe}
+        lacksBlueprintRow={lacksBlueprintRow}
+      />
       <button
         type="button"
         className={textActionClassName('ml-auto shrink-0')}
-        aria-expanded={open}
-        aria-controls={formId}
-        onClick={onToggle}
+        aria-haspopup="dialog"
+        aria-expanded={panelOpen}
+        onClick={onEdit}
       >
-        {open ? t('industry.setupDone') : t('industry.setupEdit')}
+        {t('industry.setupEdit')}
       </button>
     </>
   );

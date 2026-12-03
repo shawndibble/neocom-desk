@@ -117,7 +117,6 @@ interface PlanVerdictHeroProps {
   slotLine?: ReactNode;
   locationBlock?: ReactionLocationBlock;
   footer?: ReactNode;
-  expansion?: ReactNode;
 }
 
 export interface ReactionLocationBlock {
@@ -156,7 +155,6 @@ export function PlanVerdictHero({
   vs90dPct = null,
   costMoveNote,
   footer,
-  expansion,
 }: PlanVerdictHeroProps) {
   const { t } = useTranslation();
   const pricesUnavailableLabel = usePricesUnavailableLabel();
@@ -384,11 +382,10 @@ export function PlanVerdictHero({
       </div>
 
       {footer && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-b-xs border-t [&:has(+[data-state=open])]:rounded-b-none border-line bg-bg/40 px-4 py-2 text-xs text-text-dim">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-b-xs border-t border-line bg-bg/40 px-4 py-2 text-xs text-text-dim">
           {footer}
         </div>
       )}
-      {expansion}
 
       <CalculationBreakdown
         open={breakdownOpen}
