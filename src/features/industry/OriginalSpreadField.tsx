@@ -23,30 +23,30 @@ export function OriginalSpreadField({ spreadJobs, price, onChange }: OriginalSpr
         })
       : null;
   return (
-    <section className="ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
-      <label htmlFor={id} className="text-xs text-text-dim">
-        {t('industry.originalSpreadJobs')}
-      </label>
-      <SourcingInput
-        id={id}
-        value={spreadJobs}
-        label={t('industry.originalSpreadJobs')}
-        inputMode="numeric"
-        widthClassName="w-20"
-        size="sm"
-        placeholder={t('industry.originalSpreadJobsPlaceholder')}
-        mine={spreadJobs !== undefined}
-        parse={(raw) => parseSpreadJobs(spreadJobs, raw)}
-        onCommit={onChange}
-      />
-      <span className="text-xs text-text-dim">{t('industry.originalSpreadJobsUnit')}</span>
-      <InfoTooltip
-        label={t('industry.originalSpreadJobsTooltipLabel')}
-        content={t('industry.originalSpreadJobsTooltip')}
-      />
-      {share && (
-        <span className="basis-full text-right text-[0.6875rem] text-text-dim">{share}</span>
-      )}
+    <section className="ml-auto flex flex-col items-end gap-1">
+      <div className="flex items-center gap-2">
+        <label htmlFor={id} className="text-xs text-text-dim">
+          {t('industry.originalSpreadJobs')}
+        </label>
+        <SourcingInput
+          id={id}
+          value={spreadJobs}
+          label={t('industry.originalSpreadJobs')}
+          inputMode="numeric"
+          widthClassName="w-20"
+          size="sm"
+          placeholder={t('industry.originalSpreadJobsPlaceholder')}
+          mine={spreadJobs !== undefined}
+          parse={(raw) => parseSpreadJobs(spreadJobs, raw)}
+          onCommit={onChange}
+        />
+        <span className="text-xs text-text-dim">{t('industry.originalSpreadJobsUnit')}</span>
+        <InfoTooltip
+          label={t('industry.originalSpreadJobsTooltipLabel')}
+          content={t('industry.originalSpreadJobsTooltip')}
+        />
+      </div>
+      {share && <span className="text-[0.6875rem] text-text-dim">{share}</span>}
     </section>
   );
 }
