@@ -1,3 +1,5 @@
+import { uidForCharacter } from '../../../../src/sync/uid';
+
 export interface EmulatorPorts {
   firestore: string;
   auth: string;
@@ -20,7 +22,7 @@ export const characterIdFromAccessToken = (accessToken: string, fallback: number
 };
 
 export const mintFirebaseToken = (characterId: number, ownerHash: string, nowSeconds: number) => {
-  const uid = `char:${characterId}`;
+  const uid = uidForCharacter(characterId);
   const token = `${b64({ alg: 'none', typ: 'JWT' })}.${b64({
     iss: 'firebase-auth-emulator@example.com',
     sub: 'firebase-auth-emulator@example.com',

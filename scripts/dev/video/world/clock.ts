@@ -1,6 +1,5 @@
-import { DAY_MS, HOUR_MS } from '../../../../src/lib/age';
-
-const MINUTE_MS = 60_000;
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '../../../../src/lib/age';
+import { utcDay } from '../../../../src/engine/localDay';
 
 export interface Span {
   days?: number;
@@ -18,6 +17,6 @@ export const sceneClock = (startMs: number, wallNow: () => number = Date.now) =>
       startMs - (days * DAY_MS + hours * HOUR_MS + minutes * MINUTE_MS),
     at: (hour: number, minute = 0, dayOffset = 0): number =>
       dayStart + dayOffset * DAY_MS + hour * HOUR_MS + minute * MINUTE_MS,
-    day: (): string => new Date(startMs).toISOString().slice(0, 10),
+    day: (): string => utcDay(startMs),
   };
 };

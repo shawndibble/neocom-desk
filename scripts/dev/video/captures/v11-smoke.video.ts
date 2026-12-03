@@ -20,7 +20,7 @@ import {
 
 test.use({ baseURL: 'http://localhost:5191/' });
 test.setTimeout(900_000);
-const OUT = process.env.VIDEO_OUT ?? '/mnt/project-files/deep-dive-video/captures/V11-smoke';
+const OUT = process.env.VIDEO_OUT ?? 'test-results/v11-smoke';
 mkdirSync(OUT, { recursive: true });
 const shot = async (page: Page, name: string, ms = 3000) => {
   await page.waitForTimeout(ms);

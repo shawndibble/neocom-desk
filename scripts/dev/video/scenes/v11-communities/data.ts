@@ -1,5 +1,21 @@
 import { readFileSync } from 'node:fs';
-import { createRoster, makePilot, P_ARDEN, HFIND, uidOf, type Pilot } from '../../world/pilots';
+import {
+  P_ARDEN,
+  P_BRANN,
+  P_JUNO,
+  P_RHEA,
+  P_SELA,
+  P_VEX,
+  EMBC,
+  SWYD,
+  ROSTER,
+  CAST_MEMBERS,
+  CAST_PILOTS,
+  uidOf,
+  type Pilot,
+} from '../../world/pilots';
+export { P_ARDEN, P_BRANN, P_JUNO, P_RHEA, P_SELA, P_VEX, EMBC, SWYD, uidOf };
+export type { Pilot };
 import {
   encodeFittingShare,
   type FittingShareInput,
@@ -28,20 +44,8 @@ export const COMMUNITY_ID = 'coldharbor-circle';
 export const COMMUNITY_NAME = 'Cold Harbor Circle';
 export const INVITE_CODE = 'COLDHARBOR7';
 
-export { P_ARDEN, uidOf };
-export type { Pilot };
-
-export const EMBC = { id: 98_000_031, name: 'Ember Covenant', ticker: 'EMBC' };
-export const SWYD = { id: 98_000_041, name: 'Saltwind Yards', ticker: 'SWYD' };
-export const P_RHEA = makePilot(90_000_021, 'Rhea Callisto', 'WORLD-RHEA', HFIND);
-export const P_SELA = makePilot(90_000_031, 'Sela Marrow', 'WORLD-SELA', EMBC);
-export const P_BRANN = makePilot(90_000_041, 'Brann Oakes', 'WORLD-BRANN', SWYD);
-export const P_JUNO = makePilot(90_000_042, 'Juno Kade', 'WORLD-JUNO', SWYD);
-export const P_VEX = makePilot(90_000_051, 'Vex Halloran', 'WORLD-VEX', EMBC);
-
-export const MEMBERS: readonly Pilot[] = [P_ARDEN, P_RHEA, P_SELA, P_BRANN, P_JUNO];
-export const ALL_PILOTS: readonly Pilot[] = [...MEMBERS, P_VEX];
-export const ROSTER = createRoster(ALL_PILOTS);
+export const ALL_PILOTS = CAST_PILOTS;
+export const MEMBERS = CAST_MEMBERS;
 export const { corps: CORPS, pilotById, ownerHashById: OWNER_HASH_BY_ID } = ROSTER;
 
 export const MTU_BPO = typeId('Mobile Tractor Unit Blueprint');

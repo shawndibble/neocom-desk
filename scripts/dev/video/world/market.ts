@@ -1,4 +1,5 @@
 import { DAY_MS, HOUR_MS } from '../../../../src/lib/age';
+import { utcDay } from '../../../../src/engine/localDay';
 import { mix } from '../../sandbox/gen';
 import { ARDEN, MIRA, STATION_PLACE, STATIONS, TOBIN, REGIONS } from './cast';
 import { basePrice, T } from './catalog';
@@ -490,7 +491,7 @@ export function history(regionId: number, typeId: number) {
     const wobble = 1 + (mix(typeId + index * 11) - 500) / 9000 + Math.sin(index / 9) * 0.012;
     const average = tick4(anchor * wobble);
     return {
-      date: new Date(Date.now() - (back + 1) * DAY_MS).toISOString().slice(0, 10),
+      date: utcDay(Date.now() - (back + 1) * DAY_MS),
       average,
       highest: tick4(average * 1.018),
       lowest: tick4(average * 0.984),

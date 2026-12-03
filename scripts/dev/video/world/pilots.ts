@@ -1,3 +1,4 @@
+import { uidForCharacter } from '../../../../src/sync/uid';
 import { ARDEN, CAST, CORPORATION } from './cast';
 
 export interface Corp {
@@ -24,7 +25,7 @@ export const makePilot = (id: number, name: string, ownerHash: string, corp: Cor
   corpTicker: corp.ticker,
 });
 
-export const uidOf = (pilot: Pilot): string => `char:${pilot.id}`;
+export const uidOf = (pilot: Pilot): string => uidForCharacter(pilot.id);
 
 export const HFIND: Corp = {
   id: CORPORATION.id,
@@ -33,6 +34,15 @@ export const HFIND: Corp = {
 };
 
 export const P_ARDEN = makePilot(ARDEN.id, ARDEN.name, ARDEN.ownerHash, HFIND);
+
+export const EMBC: Corp = { id: 98_000_031, name: 'Ember Covenant', ticker: 'EMBC' };
+export const SWYD: Corp = { id: 98_000_041, name: 'Saltwind Yards', ticker: 'SWYD' };
+
+export const P_RHEA = makePilot(90_000_021, 'Rhea Callisto', 'WORLD-RHEA', HFIND);
+export const P_SELA = makePilot(90_000_031, 'Sela Marrow', 'WORLD-SELA', EMBC);
+export const P_BRANN = makePilot(90_000_041, 'Brann Oakes', 'WORLD-BRANN', SWYD);
+export const P_JUNO = makePilot(90_000_042, 'Juno Kade', 'WORLD-JUNO', SWYD);
+export const P_VEX = makePilot(90_000_051, 'Vex Halloran', 'WORLD-VEX', EMBC);
 
 export const createRoster = (pilots: readonly Pilot[]) => {
   const all = [P_ARDEN, ...pilots.filter((p) => p.id !== P_ARDEN.id)];
@@ -51,3 +61,7 @@ export const createRoster = (pilots: readonly Pilot[]) => {
     >,
   };
 };
+
+export const CAST_MEMBERS: readonly Pilot[] = [P_ARDEN, P_RHEA, P_SELA, P_BRANN, P_JUNO];
+export const CAST_PILOTS: readonly Pilot[] = [...CAST_MEMBERS, P_VEX];
+export const ROSTER = createRoster(CAST_PILOTS);

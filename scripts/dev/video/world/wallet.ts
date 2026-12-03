@@ -1,4 +1,3 @@
-import { formatNumber } from '../../../../src/lib/numberLocale';
 import { HOUR_MS } from '../../../../src/lib/age';
 import { mix } from '../../sandbox/gen';
 import { ARDEN, MIRA, NPC, STATIONS, TOBIN } from './cast';
@@ -172,7 +171,7 @@ function rawEntries(characterId: number): Raw[] {
         amount: total,
         first: client,
         second: characterId,
-        description: `Market: ${formatNumber(qty)} x ${typeName(pick.typeId)} sold`,
+        description: `Market: ${groupQty(qty)} x ${typeName(pick.typeId)} sold`,
         tx: {
           location_id: pick.station,
           type_id: pick.typeId,
@@ -215,7 +214,7 @@ function rawEntries(characterId: number): Raw[] {
         amount: -roundIsk(price * qty),
         first: characterId,
         second: client,
-        description: `Market: ${formatNumber(qty)} x ${typeName(pick.typeId)} bought`,
+        description: `Market: ${groupQty(qty)} x ${typeName(pick.typeId)} bought`,
         tx: {
           location_id: pick.station,
           type_id: pick.typeId,
@@ -360,3 +359,5 @@ export function walletBooks(characterId: number): {
   cache.set(characterId, result);
   return result;
 }
+
+const groupQty = (qty: number): string => String(qty).replace(/\B(?=(\d{3})+(?!\d))/g, ',');

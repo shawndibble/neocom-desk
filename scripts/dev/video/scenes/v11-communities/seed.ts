@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { chunk } from '../../../../../src/lib/chunk';
 import { DAY_MS, HOUR_MS } from '../../../../../src/lib/age';
 import { emulatorPorts } from '../../world/firebase';
 import { fileURLToPath } from 'node:url';
@@ -183,9 +184,9 @@ export async function seedCircle(options: SeedOptions = {}): Promise<void> {
   });
   put(community.collection('boardVersion').doc('current'), { stamp: ts(now - HOUR_MS) });
 
-  for (let i = 0; i < writes.length; i += 400) {
+  for (const part of chunk(writes, 400)) {
     const batch = db.batch();
-    for (const [r, data] of writes.slice(i, i + 400)) batch.set(r, data);
+    for (const [r, data] of part) batch.set(r, data);
     await batch.commit();
   }
 }

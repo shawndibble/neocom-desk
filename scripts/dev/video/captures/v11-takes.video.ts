@@ -25,7 +25,7 @@ import {
 
 test.use({ baseURL: 'http://localhost:5191/' });
 test.setTimeout(3_000_000);
-const ROOT = process.env.VIDEO_OUT ?? '/mnt/project-files/deep-dive-video/captures/V11';
+const ROOT = process.env.VIDEO_OUT ?? 'test-results/v11';
 const COMMUNITY = `./communities?community=${COMMUNITY_ID}`;
 
 const take = async (page: Page, id: string, body: (t: Take) => Promise<void>) => {

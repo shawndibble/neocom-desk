@@ -20,10 +20,10 @@ Shared mock account for the Neocom Desk product videos. Everything is invented a
 5. Run it:
 
 ```
-VIDEO_CHROMIUM=/opt/pw-browsers/chromium VITE_EVE_CLIENT_ID=sandbox VIDEO_OUT=<dir> npm run video:smoke -- <spec>
+VIDEO_CHROMIUM=/opt/pw-browsers/chromium VITE_EVE_CLIENT_ID=sandbox VIDEO_OUT=<dir> npm run video:smoke -- <spec file name, e.g. world-smoke or v11-smoke>
 ```
 
-Emulator ports default to Firestore 8191 and Auth 9191; set `VIDEO_FIRESTORE_PORT` and `VIDEO_AUTH_PORT` so two captures can run side by side. Scenes that use Firestore need the emulators running.
+Emulator ports default to Firestore 8191 and Auth 9191; set `VIDEO_FIRESTORE_PORT`, `VIDEO_AUTH_PORT` and `VIDEO_VITE_PORT` so two captures can run side by side. Scenes that use Firestore need the emulators running.
 
 ## API: `openWorld(page, path, options)`
 

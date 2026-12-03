@@ -28,7 +28,7 @@ export interface TakeContext {
 }
 
 const now = () => Date.now() / 1000;
-const QUICK = process.env.D4_QUICK === '1';
+const QUICK = process.env.VIDEO_QUICK === '1';
 
 export async function pasteText(page: Page, text: string) {
   await page.evaluate((t) => {
