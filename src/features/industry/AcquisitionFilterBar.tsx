@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Checkbox, FilterChip, SegmentedControl } from '@/components/ui';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
@@ -40,7 +39,6 @@ export function AcquisitionFilterBar({
   currentSystem,
 }: AcquisitionFilterBarProps) {
   const { t } = useTranslation();
-  const hideId = useId();
   const toggle = (group: AcquisitionSourceGroup) => {
     const sources = new Set(filters.sources);
     if (sources.has(group)) sources.delete(group);
@@ -100,16 +98,13 @@ export function AcquisitionFilterBar({
         <CurrentSystemPicker current={currentSystem} />
       </div>
       <JumpRangeNote status={rangeStatus} />
-      <div className="flex items-center gap-2">
+      <label className="flex min-h-9 items-center gap-2 text-xs">
         <Checkbox
-          id={hideId}
           checked={filters.hideBlocked}
           onChange={(e) => onChange({ ...filters, hideBlocked: e.target.checked })}
         />
-        <label htmlFor={hideId} className="text-xs">
-          {t('industry.bpAcqHideBlocked')}
-        </label>
-      </div>
+        {t('industry.bpAcqHideBlocked')}
+      </label>
     </div>
   );
 }

@@ -59,6 +59,9 @@ export async function installSdeMock(page: Page): Promise<void> {
       ? sdeType(id, IMPLANT_NAMES[id], 300, { description: { en: IMPLANT_DESCRIPTIONS[id] } })
       : null
   );
+  await answerSde(page, 'typeDogma', (id) =>
+    IMPLANT_IDS.includes(id) ? { typeID: id, dogmaAttributes: [], dogmaEffects: [] } : null
+  );
   await answerSde(page, 'groups', (id) => ({
     groupID: id,
     name: { en: `Group ${id}` },

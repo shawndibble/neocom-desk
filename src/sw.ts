@@ -64,7 +64,7 @@ registerRoute(
       cacheOnly200,
       notHtml,
       new ExpirationPlugin({
-        maxEntries: 150,
+        maxEntries: 200,
         maxAgeSeconds: 90 * DAY_SECONDS,
         purgeOnQuotaError: true,
       }),
