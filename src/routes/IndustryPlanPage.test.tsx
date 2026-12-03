@@ -237,14 +237,16 @@ describe('IndustryPlanPage: jargon tooltips (UX-REVIEW #8)', () => {
 });
 
 describe('IndustryPlanPage: build plan settings grouping (#120)', () => {
-  it('keeps Runs in the hero and the rest under Location & market', async () => {
+  it('keeps Runs in the hero and the rest in the Plan setup panel', async () => {
     const user = userEvent.setup({ delay: null });
     await db.buildPlans.add(seedPlan());
     await renderIndustryRoutes();
 
     await screen.findByRole('heading', { name: 'Rifter' });
     await openSetup(user);
-    expect(screen.getByText('Location & market')).toBeInTheDocument();
+    const panel = await screen.findByRole('dialog', { name: 'Plan setup' });
+    expect(within(panel).getByRole('heading', { name: 'Build at' })).toBeInTheDocument();
+    expect(within(panel).queryByLabelText('Runs')).toBeNull();
 
     expect(screen.getByLabelText('Runs')).toBeInTheDocument();
     expect(screen.getByLabelText('Trade hub')).toBeInTheDocument();

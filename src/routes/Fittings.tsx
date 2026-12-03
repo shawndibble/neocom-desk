@@ -9,7 +9,7 @@ import { useCharacters } from '@/features/character/useCharacters';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation } from 'react-router-dom';
-import { Button, LiveStatus } from '@/components/ui';
+import { Button, LiveStatus, SLIDE_OVER_ROOM } from '@/components/ui';
 import { tappableRowClassName } from '@/components/ui/controlStyles';
 import { AddRow } from '@/components/ui/icons';
 import { useIsDesktop } from '@/lib/useIsDesktop';
@@ -79,8 +79,6 @@ export function Fittings() {
   const redirectTo = fittingsRedirect(pathname, search);
   return redirectTo === null ? <FittingsPage /> : <Navigate to={redirectTo} replace />;
 }
-
-const RIGHT_PANEL_ROOM = 'min-[115rem]:[body:has([data-slide-over=right])_&]:pr-[26rem]';
 
 function FittingsPage() {
   const { t } = useTranslation();
@@ -488,7 +486,7 @@ function FittingsPage() {
       <FittingItemActionsProvider value={itemActions}>
         <RuleBreakFlags.Provider value={ruleBreaks.flagged}>
           <div
-            className={`max-w-[120rem] space-y-3 ${pushed ? 'pl-[26rem]' : 'mx-auto'} ${RIGHT_PANEL_ROOM}`}
+            className={`max-w-[120rem] space-y-3 ${pushed ? 'pl-[26rem]' : 'mx-auto'} ${SLIDE_OVER_ROOM.from115rem}`}
           >
             <FittingEditorHeader
               workspace={workspace}

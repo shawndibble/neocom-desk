@@ -31,6 +31,12 @@ const SIDE_CLASS = {
   right: 'right-0 border-l motion-slide-right',
 } as const;
 
+function escapeBelongsToField(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element && target.closest('[role=combobox][aria-expanded=true]') !== null
+  );
+}
+
 export function SlideOver({
   open,
   onClose,
@@ -68,7 +74,9 @@ export function SlideOver({
         <DialogPrimitive.Content
           onInteractOutside={(event) => event.preventDefault()}
           onEscapeKeyDown={(event) => {
-            if (document.querySelector('dialog[open]')) event.preventDefault();
+            if (document.querySelector('dialog[open]') || escapeBelongsToField(event.target)) {
+              event.preventDefault();
+            }
           }}
           aria-describedby={undefined}
           data-slide-over={side}

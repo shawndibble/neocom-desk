@@ -22,13 +22,13 @@ Prior docs this expands: ADR 0006 (`docs/adr/0006-build-plan-dual-verdict-and-pr
 | Blueprint paste                                      | paste anywhere, `blueprintPaste.ts`                                       | Pasted blueprint list -> Build Group, one plan per buildable blueprint; repeat paste reuses the group |
 | Compare mode                                         | toolbar icon, `BuildPlanCompare.tsx`                                      | Check 2+ plans (or whole groups); table, CSV                                                          |
 | Plan page: verdict hero                              | `PlanVerdictHero.tsx`                                                     | Net profit big number, qualifiers, Acquisition Verdict pill, Log Production                           |
-| Setup panel (fold)                                   | `BuildPlanDetail.tsx:1243`                                                | Read-only fact summary; "Edit" unfolds inputs                                                         |
-| Runs input + Break-even runs                         | Setup > Blueprint                                                         | Break-even only when profit < 0                                                                       |
+| Setup strip + panel                                  | `PlanSetupStrip.tsx`, `PlanSetupPanel.tsx`                                | Read-only fact summary; "Edit setup" opens the side panel                                             |
+| Runs input + Break-even runs                         | Verdict hero (`PlanRunsControl`)                                          | Break-even only when profit < 0                                                                       |
 | Build Location picker + Override                     | `BuildLocationPicker.tsx`                                                 | ESI structure/station search; fills facility, system, band                                            |
-| Facility / Build system / Rigs / Facility tax        | Setup > Location & market                                                 | Rig match helper modal; tax structures only                                                           |
-| Trade hub + Material price basis                     | Setup > Location & market                                                 | Sell vs buy side for materials only                                                                   |
-| Include Reactions + Reaction Location                | Setup (manufacturing plans)                                               | Second location + rigs + tax                                                                          |
-| Use group target                                     | Setup heading (`GroupTargetLink.tsx`)                                     | Per-plan quick-fill from group's last Retarget                                                        |
+| Facility / Build system / Rigs / Facility tax        | Plan setup > Build at                                                     | Rig match helper modal; tax structures only                                                           |
+| Trade hub; Material price basis, %, sale price       | Plan setup > Build at; Plan setup > Prices                                | Sell vs buy side for materials only                                                                   |
+| Include Reactions + Reaction Location                | Plan setup > Reactions at (manufacturing plans)                           | Second location + rigs + tax                                                                          |
+| Use group target                                     | Plan setup > Build at (`GroupTargetLink.tsx`)                             | Per-plan quick-fill from group's last Retarget                                                        |
 | Materials panel (errand sections)                    | `MaterialsTable.tsx`                                                      | To buy / Building / Blueprint / Already have; desktop tables, phone ledger                            |
 | Have / Price inline edit                             | materials rows                                                            | Commit on blur/Enter; revert-price icon; Undo toast                                                   |
 | Build instead / Buy instead / Recipe                 | materials rows                                                            | Per-material `buildHere`; make-or-buy advice glyph + tooltip                                          |
@@ -215,18 +215,20 @@ Modal "Import a fit" (`industry.fitImportTitle`) opened from toolbar icon or rou
 - No Breakdown button here; it lives on the Costs panel header.
 - `AssumesBaseStandingsNote` beneath when revenue known.
 
-### 6.2 Setup panel (`BuildPlanDetail.tsx:1243`)
+### 6.2 Setup strip and panel (`PlanSetupStrip.tsx`, `PlanSetupPanel.tsx`)
 
-Folded by default into a read-only fact list (Runs, ME/TE only when no blueprint row exists and manufacturing, Build location or facility - system - band, Rig + Tax for structures, Trade hub, Material price basis). "Edit" / "Done" toggles (`setupOpen`).
-Unfolded:
+A read-only fact list under the verdict hero (ME/TE only when no blueprint row exists and manufacturing, Build location or facility - system - band, Rig + Tax for structures, Reaction location, Trade hub, Material price basis and %). "Edit setup" opens a right `SlideOver` ("Plan setup", `setupSection` state), scrolled to the section asked for (the reaction location line opens it at Reactions at). Each section repeats its current value at the right of its heading. The page makes room for it from 80rem; on a phone it is a full-height sheet.
+In the panel:
 
-- Blueprint group: `BpcCoverageWarning`; Runs (`SourcingInput`, commits blur/Enter, blank keeps value, min 1, integer); "Break-even runs" button when `pricesReady` and profit < 0 (`breakEvenRuns.ts`: double then bisect up to `MAX_JOB_RUNS`; may miss a profitable pocket); if none found shows "No break even found up to {{max}} runs." (role=status). ME/TE are not inputs (see 6.5 Blueprint row; #838).
-- Location & market group, with `GroupTargetLink` ("Use group target", only when plan is in a group with a snapshot it does not match; tooltip names target) :
+- At the top, when owned copies don't cover the runs: `BpcCoverageWarning`. Runs and "Break-even runs" live in the verdict hero (`PlanRunsControl`), not the panel: Break-even shows when `pricesReady` and profit < 0 (`breakEvenRuns.ts`: double then bisect up to `MAX_JOB_RUNS`; may miss a profitable pocket); if none found shows "No break even found up to {{max}} runs." (role=status). ME/TE are not inputs (see 6.5 Blueprint row; #838).
+- Build at, with `GroupTargetLink` ("Use group target", only when plan is in a group with a snapshot it does not match; tooltip names target) :
   - `BuildLocationPicker` (6.3) with Override fold: Facility select (only presets for the plan's activity: NPC station/Raitaru/Azbel/Sotiyo for manufacturing; Athanor/Tatara for reactions; changing it clears picked place and, for NPC, rigs + tax) and `BuildSystemInput`.
   - Rigs (structures only): 3 slot selects (None, ME T1, ME T2, TE T1, TE T2) + `RigMatchHelper` modal. Facility tax % (structures only, 0-100, decimal comma tolerated, InfoTooltip).
-  - Trade hub select (`TRADE_HUBS`); Material price basis select (Sell orders / Buy orders; materials only; product always lowest sell; tooltip).
+  - Trade hub select (`TRADE_HUBS`).
+- Reactions at (manufacturing plans only):
   - Include Reactions checkbox (manufacturing plans only; tooltip). On first enable pre-fills the Reaction Location from the remembered reaction default; off keeps the configuration.
   - Reaction Location (when on): second `BuildLocationPicker` (activity reaction, search restricted to Athanor/Tatara), facility select (`REACTION_FACILITY_PRESETS`), build system, 3 rig slots + rig match, tax.
+- Prices: Material price basis select (Buy now / Buy order; materials only; product always lowest sell; tooltip), Material price % and Sale price (`PlanPricingFields`).
 - Every location edit passes `update()` which also writes Remembered Location (`rememberLocationFromEdit.ts`); `editPlan()` does not (used by the include-reactions pre-fill and derived fixes).
 - `useDerivedSecurityBand`: security band follows the build system (or hub); reconciled on mount, written as `derived` change (not user edit). Same for Reaction Location (default highsec).
 
