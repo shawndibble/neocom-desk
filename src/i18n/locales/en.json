@@ -18225,8 +18225,8 @@
       "follow": {
         "label": "Follow",
         "off": "Off",
-        "signedOut": "Sign in a Character to follow them on the map.",
-        "noScope": "No signed-in Character allows location reads. Sign them in again to allow it.",
+        "signedOut": "Log in a Character to follow them on the map.",
+        "noScope": "No logged-in Character allows location reads. Log them in again to allow it.",
         "following": "Following {{name}}",
         "progress_one": "Stop {{stop}} of {{stops}} · {{count}} jump left",
         "progress_other": "Stop {{stop}} of {{stops}} · {{count}} jumps left",
