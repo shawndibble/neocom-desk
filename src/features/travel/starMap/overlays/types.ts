@@ -19,6 +19,7 @@ export interface OverlayFrame {
   labelIds?: readonly number[];
   labelGap?: number;
   labelNotes?: ReadonlyMap<number, string>;
+  focusNotes?: ReadonlyMap<number, string>;
   focusIds?: ReadonlySet<number>;
   zoomLabelIds?: ReadonlySet<number>;
   fitIds?: readonly number[];
