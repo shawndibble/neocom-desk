@@ -80,12 +80,27 @@ describe('bakeNpcCorporations', () => {
     { _key: 1000174, name: { en: 'Polaris Bug Hunters' }, tickerName: 'PBH', deleted: true },
   ];
   const factions = [
-    { _key: 500002, name: { en: 'Minmatar Republic' } },
-    { _key: 500001, name: { en: 'Caldari State' } },
+    { _key: 500002, name: { en: 'Minmatar Republic' }, sizeFactor: 5 },
+    {
+      _key: 500001,
+      name: { en: 'Caldari State' },
+      description: { en: 'The Caldari State is ruled by several mega-corporations.' },
+      corporationID: 1000035,
+      militiaCorporationID: 1000180,
+      solarSystemID: 30000145,
+      sizeFactor: 5,
+      uniqueName: true,
+    },
+  ];
+  const stations = [
+    { _key: 60003760, ownerID: 1000035, solarSystemID: 30000142 },
+    { _key: 60003761, ownerID: 1000002, solarSystemID: 30000142 },
+    { _key: 60003762, ownerID: 1000002, solarSystemID: 30000145 },
+    { _key: 60003763, ownerID: 1000130, solarSystemID: 30000145 },
   ];
 
   it('bakes each corporation with the optional fields only where it has them, by id', () => {
-    expect(bakeNpcCorporations(corporations, factions).corporations).toEqual([
+    expect(bakeNpcCorporations(corporations, factions, stations).corporations).toEqual([
       { id: 1000002, name: 'CBD Corporation', ticker: 'CBDC', factionId: 500001 },
       {
         id: 1000035,
@@ -99,10 +114,29 @@ describe('bakeNpcCorporations', () => {
     ]);
   });
 
-  it('bakes the faction names by id', () => {
-    expect(bakeNpcCorporations(corporations, factions).factions).toEqual([
-      { id: 500001, name: 'Caldari State' },
-      { id: 500002, name: 'Minmatar Republic' },
+  it('bakes each faction by id with its station counts from the corporations it owns', () => {
+    expect(bakeNpcCorporations(corporations, factions, stations).factions).toEqual([
+      {
+        id: 500001,
+        name: 'Caldari State',
+        description: 'The Caldari State is ruled by several mega-corporations.',
+        corporationId: 1000035,
+        militiaCorporationId: 1000180,
+        solarSystemId: 30000145,
+        sizeFactor: 5,
+        isUnique: true,
+        stationCount: 3,
+        stationSystemCount: 2,
+      },
+      {
+        id: 500002,
+        name: 'Minmatar Republic',
+        description: '',
+        sizeFactor: 5,
+        isUnique: false,
+        stationCount: 0,
+        stationSystemCount: 0,
+      },
     ]);
   });
 });

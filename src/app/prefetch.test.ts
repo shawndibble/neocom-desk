@@ -61,7 +61,7 @@ describe('prefetchTasksFor', () => {
   it('keeps a public-only task regardless of grant', () => {
     const publicTask: PrefetchTask = {
       id: 'public',
-      endpoints: ['getUniverseType'],
+      endpoints: ['postUniverseNames'],
       run: async () => {},
     };
 

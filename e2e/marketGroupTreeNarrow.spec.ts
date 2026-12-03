@@ -74,9 +74,6 @@ for (const size of [{ width: 1024, height: 768 }, DESKTOP, { width: 1440, height
         route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
       );
     }
-    await page.route('https://esi.evetech.net/universe/types/*', (route) =>
-      route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"nf"}' })
-    );
     await searchTritanium(page);
     await page.getByRole('button', { name: 'Tritanium', exact: true }).click();
     await page.getByRole('button', { name: 'Add to Quickbar' }).click();

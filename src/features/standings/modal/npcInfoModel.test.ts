@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterStandingEntry } from '@/engine/market/standings';
 import { NO_SOCIAL_SKILLS, standingChain, type ChainEntity } from '@/engine/standings';
-import type { UniverseFaction } from '@/esi/endpoints';
+import type { UniverseFaction } from '@/features/standings/factions';
 import type { LpCorporationEntry, NpcStationEntry } from '@/sde/marketTypes';
 import type { NpcCorporationEntry } from '@/sde/types';
 import type { KnownAgent } from '../agentStandings';

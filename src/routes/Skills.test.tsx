@@ -3,7 +3,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
+import { sdeTypeHandlers, sdeRecordHandler, sdeRecordJson } from '@/test/sdeType';
+import { mswServer, sdeRecords } from '@/test/msw';
 import '@/i18n';
 import { db } from '@/db';
 import { STALE_FETCHED_AT } from '@/esi/cacheFixtures';
@@ -64,6 +65,8 @@ vi.mock('@/sde/loadSde', () => ({
   loadTypes: vi.fn(async () => ({})),
   loadBlueprints: vi.fn(async () => ({})),
   loadMarketWideTrees: vi.fn(async () => ({})),
+  loadPlanetSystems: vi.fn(async () => ({})),
+  loadStargateSystems: vi.fn(async () => ({})),
 }));
 
 vi.mock('@/sde/loadTypeInfo', () => ({ loadTypeInfo: vi.fn(async () => null) }));
@@ -98,16 +101,15 @@ const server = mswServer(
     HttpResponse.json([9899])
   ),
   http.get(`https://esi.evetech.net/characters/${CHAR_ID}/skillqueue`, () => HttpResponse.json([])),
-  http.get('https://esi.evetech.net/universe/types/9899', () =>
-    HttpResponse.json({
-      type_id: 9899,
-      name: 'Ocular Filter - Basic',
-      description: 'A basic <b>ocular filter</b> implant.',
-      group_id: 300,
-      published: true,
-      dogma_attributes: [{ attribute_id: 178, value: 3.0 }],
-    })
-  )
+  ...sdeTypeHandlers(9899, {
+    type_id: 9899,
+    name: 'Ocular Filter - Basic',
+    description: 'A basic <b>ocular filter</b> implant.',
+    group_id: 300,
+    published: true,
+    dogma_attributes: [{ attribute_id: 178, value: 3.0 }],
+  }),
+  ...sdeRecords({})
 );
 
 beforeEach(async () => {
@@ -201,18 +203,17 @@ describe('Skills', () => {
   it('recovers an implant attribute bonus from a transient type lookup failure', async () => {
     let typeRequests = 0;
     server.use(
-      http.get('https://esi.evetech.net/universe/types/9899', () => {
+      sdeRecordHandler('types', 9899, () => {
         typeRequests += 1;
         if (typeRequests === 1) return HttpResponse.error();
         return HttpResponse.json({
-          type_id: 9899,
-          name: 'Ocular Filter - Basic',
-          description: 'A basic <b>ocular filter</b> implant.',
-          group_id: 300,
+          name: { en: 'Ocular Filter - Basic' },
+          description: { en: 'A basic <b>ocular filter</b> implant.' },
+          groupID: 300,
           published: true,
-          dogma_attributes: [{ attribute_id: 178, value: 3.0 }],
         });
-      })
+      }),
+      sdeRecordJson('typeDogma', 9899, { dogmaAttributes: [{ attributeID: 178, value: 3.0 }] })
     );
 
     renderSkillsRoutes();

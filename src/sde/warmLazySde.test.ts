@@ -52,7 +52,7 @@ describe('warmLazySde', () => {
     expect(fetchMock).toHaveBeenCalledTimes(LAZY_SDE_FILES.length);
     const fetched = fetchMock.mock.calls.map(([url]) => String(url));
     LAZY_SDE_FILES.forEach((file, i) => expect(fetched[i]).toContain(`data/${file}`));
-    expect(LAZY_SDE_FILES.length * 2).toBeLessThanOrEqual(150);
+    expect(LAZY_SDE_FILES.length * 2).toBeLessThanOrEqual(200);
     expect(warmDogma).toHaveBeenCalledOnce();
   });
 

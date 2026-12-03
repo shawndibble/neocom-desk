@@ -44,7 +44,7 @@ export function bakeAgents(npcCharacters, divisionRecords) {
   return { divisions, agents };
 }
 
-export function bakeNpcCorporations(corporationRecords, factionRecords) {
+export function bakeNpcCorporations(corporationRecords, factionRecords, stationRecords) {
   const corporations = [];
   for (const record of corporationRecords) {
     const name = record.name?.en;
@@ -66,8 +66,33 @@ export function bakeNpcCorporations(corporationRecords, factionRecords) {
     corporations.push(corporation);
   }
   corporations.sort((a, b) => a.id - b.id);
+  const factionByCorporation = new Map(corporations.map((c) => [c.id, c.factionId]));
+  const stationsByFaction = new Map();
+  for (const station of stationRecords) {
+    const factionId = factionByCorporation.get(station.ownerID);
+    if (factionId === undefined) continue;
+    const systems = stationsByFaction.get(factionId) ?? { stations: 0, systems: new Set() };
+    systems.stations++;
+    systems.systems.add(station.solarSystemID);
+    stationsByFaction.set(factionId, systems);
+  }
+  const recordById = new Map(factionRecords.map((r) => [r._key, r]));
   const factions = [...factionNames(factionRecords)]
-    .map(([id, name]) => ({ id, name }))
+    .map(([id, name]) => {
+      const r = recordById.get(id);
+      const owned = stationsByFaction.get(id);
+      const faction = { id, name, description: r.description?.en ?? '' };
+      if (isId(r.corporationID)) faction.corporationId = r.corporationID;
+      if (isId(r.militiaCorporationID)) faction.militiaCorporationId = r.militiaCorporationID;
+      if (isId(r.solarSystemID)) faction.solarSystemId = r.solarSystemID;
+      return {
+        ...faction,
+        sizeFactor: r.sizeFactor ?? 0,
+        isUnique: r.uniqueName === true,
+        stationCount: owned?.stations ?? 0,
+        stationSystemCount: owned?.systems.size ?? 0,
+      };
+    })
     .sort((a, b) => a.id - b.id);
   return { factions, corporations };
 }

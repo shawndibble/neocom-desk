@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { sdeTypeHandlers } from '@/test/sdeType';
 import { db } from '@/db';
 import { renderSkillsRoutes } from '@/test/skillsRoutes';
 import { stubViewport } from '@/test/viewport';
@@ -376,16 +377,14 @@ describe('SkillPlans: current attributes beside the plan list', () => {
       http.get(`https://esi.evetech.net/characters/${CHAR_ID}/implants`, () =>
         HttpResponse.json([9899])
       ),
-      http.get('https://esi.evetech.net/universe/types/9899', () =>
-        HttpResponse.json({
-          type_id: 9899,
-          name: 'Ocular Filter - Basic',
-          description: '',
-          group_id: 300,
-          published: true,
-          dogma_attributes: [{ attribute_id: 178, value: 3 }],
-        })
-      ),
+      ...sdeTypeHandlers(9899, {
+        type_id: 9899,
+        name: 'Ocular Filter - Basic',
+        description: '',
+        group_id: 300,
+        published: true,
+        dogma_attributes: [{ attribute_id: 178, value: 3 }],
+      }),
       http.get(`https://esi.evetech.net/characters/${CHAR_ID}/attributes`, () =>
         HttpResponse.json({ ...attributesPayload, perception: 23 })
       )

@@ -12,13 +12,13 @@ const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1440, height: 900 };
 
 const JITA_I = 40009077;
-const JITA_IV = 40009080;
-const JITA_V = 40009082;
+const JITA_III = 40009080;
+const JITA_IV = 40009082;
 
 const DAILY: ColonyVariants = {
   [JITA_I]: { expiresInHours: 6, installedHoursAgo: 66 },
-  [JITA_IV]: { expiresInHours: -3, installedHoursAgo: 75 },
-  [JITA_V]: { idleBasics: 2 },
+  [JITA_III]: { expiresInHours: -3, installedHoursAgo: 75 },
+  [JITA_IV]: { idleBasics: 2 },
 };
 
 async function openColonies(page: Page, variants: ColonyVariants = DAILY): Promise<void> {
@@ -42,7 +42,7 @@ test.describe('PI Colonies, the daily check', () => {
     await page.setViewportSize(DESKTOP);
     await openColonies(page);
 
-    await expect(page.getByText(/^Restart Jita IV/)).toBeVisible();
+    await expect(page.getByText(/^Restart Jita III/)).toBeVisible();
     await expect(page.getByText('Log in next')).toBeVisible();
 
     const statuses = await page
@@ -117,7 +117,7 @@ test.describe('PI Colonies, the daily check', () => {
     page,
   }) => {
     await page.setViewportSize(PHONE);
-    await openColonies(page, { [JITA_V]: { idleBasics: 2 } });
+    await openColonies(page, { [JITA_IV]: { idleBasics: 2 } });
 
     const row = page.locator('[data-colony-status="needs-look"]');
     await expect(row).toHaveCount(1);

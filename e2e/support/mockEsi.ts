@@ -8,9 +8,7 @@ import {
   CHARACTER_SKILLS,
   CORPORATION_ID,
   CORPORATION_NAME,
-  IMPLANT_DESCRIPTIONS,
   IMPLANT_IDS,
-  IMPLANT_NAMES,
   WALLET_BALANCE,
 } from './fixtureData';
 
@@ -44,19 +42,6 @@ const ALLIANCE_INFO = {
 };
 
 const SKILL_QUEUE: unknown[] = [];
-
-const UNIVERSE_TYPES: Record<number, unknown> = Object.fromEntries(
-  IMPLANT_IDS.map((typeId) => [
-    typeId,
-    {
-      type_id: typeId,
-      name: IMPLANT_NAMES[typeId],
-      description: IMPLANT_DESCRIPTIONS[typeId],
-      group_id: 300,
-      published: true,
-    },
-  ])
-);
 
 const MARKET_PRICES = [{ type_id: 34, average_price: 5.5, adjusted_price: 5.2 }];
 const INDUSTRY_SYSTEMS = [
@@ -119,15 +104,6 @@ export async function installEsiMock(page: Page): Promise<void> {
     if (path === `/characters/${CHARACTER_ID}/ship`) {
       return json({ ship_item_id: 1_000_000_000_001, ship_name: 'E2E ship', ship_type_id: 24702 });
     }
-    if (path === '/universe/systems/30000142') {
-      return json({
-        system_id: 30000142,
-        name: 'Jita',
-        security_status: 0.9459,
-        constellation_id: 20000020,
-        star_id: 40009076,
-      });
-    }
     if (path === `/corporations/${CORPORATION_ID}`) return json(CORPORATION_INFO);
     if (path === `/alliances/${ALLIANCE_ID}`) return json(ALLIANCE_INFO);
     if (path === `/corporations/${CORPORATION_ID}/contacts`) return json([]);
@@ -183,49 +159,8 @@ export async function installEsiMock(page: Page): Promise<void> {
 
     if (path === `/characters/${CHARACTER_ID}/loyalty/points`) return json([]);
     if (/^\/loyalty\/stores\/\d+\/offers\/$/.test(path)) return json([]);
-    if (path === '/universe/factions') return json([]);
-
-    const stationMatch = /^\/universe\/stations\/(\d+)$/.exec(path);
-    if (stationMatch) {
-      return json({
-        station_id: Number(stationMatch[1]),
-        name: `Station ${stationMatch[1]}`,
-        type_id: 52678,
-        system_id: 30000142,
-        owner: CORPORATION_ID,
-      });
-    }
-
-    const typeMatch = /^\/universe\/types\/(\d+)$/.exec(path);
-    if (typeMatch) {
-      const info = UNIVERSE_TYPES[Number(typeMatch[1])];
-      if (info) return json(info);
-    }
-
-    const groupMatch = /^\/universe\/groups\/(\d+)$/.exec(path);
-    if (groupMatch) {
-      const groupId = Number(groupMatch[1]);
-      return json({
-        group_id: groupId,
-        name: `Group ${groupId}`,
-        category_id: 7,
-        published: true,
-        types: [],
-      });
-    }
 
     if (/^\/markets\/\d+\/orders\/?$/.test(path)) return json([]);
-
-    const regionMatch = /^\/universe\/regions\/(\d+)$/.exec(path);
-    if (regionMatch) {
-      const regionId = Number(regionMatch[1]);
-      return json({
-        region_id: regionId,
-        name: `Region ${regionId}`,
-        description: '',
-        constellations: [],
-      });
-    }
 
     const calendarEventMatch = /^\/characters\/\d+\/calendar\/(\d+)$/.exec(path);
     if (calendarEventMatch) {

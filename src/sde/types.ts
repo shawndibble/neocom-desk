@@ -309,8 +309,21 @@ export interface NpcCorporationEntry {
   taxRate?: number;
 }
 
+export interface NpcFactionEntry {
+  id: number;
+  name: string;
+  description: string;
+  corporationId?: number;
+  militiaCorporationId?: number;
+  solarSystemId?: number;
+  sizeFactor: number;
+  isUnique: boolean;
+  stationCount: number;
+  stationSystemCount: number;
+}
+
 export interface NpcCorporationsFile {
-  factions: { id: number; name: string }[];
+  factions: NpcFactionEntry[];
   corporations: NpcCorporationEntry[];
 }
 

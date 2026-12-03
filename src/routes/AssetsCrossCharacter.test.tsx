@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { sdeRecordJson } from '@/test/sdeType';
+import { sdeStationHandlers } from '@/test/sdeStation';
 import { db } from '@/db';
 import { PHONE_QUERY } from '@/lib/useIsPhone';
 import { stubViewport } from '@/test/viewport';
@@ -70,14 +72,7 @@ describe('cross-character search (issue #85)', () => {
           { headers: { 'X-Pages': '1' } }
         )
       ),
-      http.get('https://esi.evetech.net/universe/stations/60003762', () =>
-        HttpResponse.json({
-          station_id: 60003762,
-          name: 'Amarr VIII - Emperor Family Academy',
-          type_id: 1926,
-          system_id: 30002187,
-        })
-      )
+      ...sdeStationHandlers(60003762, 'Amarr VIII - Emperor Family Academy', 30002187, 1926)
     );
 
     await db.characters.put({
@@ -211,9 +206,7 @@ describe('cross-character search (issue #85)', () => {
         http.get(`https://esi.evetech.net/characters/${CHAR_ID_2}/assets`, () =>
           HttpResponse.json([ship(301, 60003762)], { headers: { 'X-Pages': '1' } })
         ),
-        http.get('https://esi.evetech.net/universe/systems/30002187', () =>
-          HttpResponse.json({ system_id: 30002187, name: 'Amamake', security_status: 0.9 })
-        )
+        sdeRecordJson('mapSolarSystems', 30002187, { name: { en: 'Amamake' }, securityStatus: 0.9 })
       );
     });
 
@@ -300,9 +293,7 @@ describe('cross-character search (issue #85)', () => {
 
     it('shows the ship class under the name, with sortable columns and a search', async () => {
       server.use(
-        http.get('https://esi.evetech.net/universe/groups/25', () =>
-          HttpResponse.json({ group_id: 25, name: 'Frigate' })
-        )
+        sdeRecordJson('groups', 25, { name: { en: 'Frigate' }, categoryID: 6, published: true })
       );
       const user = userEvent.setup({ delay: null });
       renderAssetsRoute();
@@ -522,9 +513,7 @@ describe('jumps-away distance (issue #87)', () => {
           { headers: { 'X-Pages': '1' } }
         )
       ),
-      http.get('https://esi.evetech.net/universe/systems/30002187', () =>
-        HttpResponse.json({ system_id: 30002187, name: 'Amamake', security_status: 0.3 })
-      )
+      sdeRecordJson('mapSolarSystems', 30002187, { name: { en: 'Amamake' }, securityStatus: 0.3 })
     );
     await db.stationPins.put({
       id: `${CHAR_ID}:30002187`,

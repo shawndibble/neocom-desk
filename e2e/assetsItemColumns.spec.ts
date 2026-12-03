@@ -18,18 +18,6 @@ function asset(item_id: number, type_id: number, quantity: number) {
 }
 
 async function seedAssets(page: Page): Promise<void> {
-  await page.route('**/universe/systems/30000142', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        system_id: 30000142,
-        name: 'Jita',
-        security_status: 0.9,
-        planets: [],
-      }),
-    })
-  );
   await page.route(`**/characters/${CHARACTER_ID}/assets*`, (route) =>
     route.fulfill({
       status: 200,

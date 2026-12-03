@@ -23,7 +23,7 @@ const systemSecurityMock = vi.hoisted(() => ({ loadSystemNameAndSecurity: vi.fn(
 vi.mock('@/features/character/systemSecurity', () => systemSecurityMock);
 
 const endpointsMock = vi.hoisted(() => ({ getUniverseType: vi.fn() }));
-vi.mock('@/esi/endpoints', () => endpointsMock);
+vi.mock('@/sde/universeRecords', () => endpointsMock);
 
 const cacheMock = vi.hoisted(() => ({
   readCached: vi.fn(),

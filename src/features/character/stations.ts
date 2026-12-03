@@ -1,4 +1,4 @@
-import { getUniverseStation, type UniverseStation } from '@/esi/endpoints';
+import { getUniverseStation, type UniverseStation } from '@/sde/universeRecords';
 import { loadStaticEntity } from '@/esi/cache';
 import { lookupNpcStation } from '@/sde/npcStations';
 

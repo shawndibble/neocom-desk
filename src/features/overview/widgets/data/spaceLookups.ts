@@ -1,5 +1,4 @@
-import { getUniversePlanet } from '@/esi/endpoints';
-import { loadStaticEntity } from '@/esi/cache';
+import { loadPlanetInfoRow } from '@/features/pi/names';
 import { ESI_FANOUT_CONCURRENCY, mapWithConcurrencyLimit } from '@/lib/concurrency';
 
 export async function planetInfo(
@@ -8,8 +7,8 @@ export async function planetInfo(
   const planets = new Map<number, { systemId: number; name: string | null }>();
   await mapWithConcurrencyLimit(planetIds, ESI_FANOUT_CONCURRENCY, async (planetId) => {
     try {
-      const planet = (await loadStaticEntity('planet-info', planetId, getUniversePlanet))?.data;
-      if (planet !== undefined) {
+      const planet = await loadPlanetInfoRow(planetId);
+      if (planet) {
         planets.set(planetId, { systemId: planet.system_id, name: planet.name });
       }
     } catch {}

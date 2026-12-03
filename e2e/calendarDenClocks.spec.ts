@@ -13,7 +13,7 @@ async function mockDens(page: Page): Promise<void> {
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     const me = `/characters/${CHARACTER_ID}`;
     if (path === `${me}/structures/mercenary-dens`) {
-      return json({ mercenary_dens: [{ id: 1, planet_id: 40009077 }] });
+      return json({ mercenary_dens: [{ id: 1, planet_id: 40009082 }] });
     }
     if (path === `${me}/structures/mercenary-dens/1`) {
       return json({
@@ -26,7 +26,7 @@ async function mockDens(page: Page): Promise<void> {
           anarchy: { amount: 62, level: 'Level1' },
         },
         reinforcement_timer: { end: iso(14 * HOUR) },
-        skyhook: { id: 901, planet_id: 40009077, corporation_id: 98000001 },
+        skyhook: { id: 901, planet_id: 40009082, corporation_id: 98000001 },
       });
     }
     if (path === `${me}/mercenary-tactical-operations`) {
@@ -39,15 +39,6 @@ async function mockDens(page: Page): Promise<void> {
         state: 'Available',
         dungeon_type_id: 1,
         expires: iso(30 * HOUR),
-      });
-    }
-    if (path === '/universe/planets/40009077') {
-      return json({
-        planet_id: 40009077,
-        name: 'Jita IV',
-        system_id: 30000142,
-        type_id: 11,
-        position: { x: 0, y: 0, z: 0 },
       });
     }
     return route.fallback();

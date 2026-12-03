@@ -47,19 +47,6 @@ async function seedOrderBook(page: Page): Promise<void> {
       ),
     })
   );
-  await page.route('https://esi.evetech.net/universe/types/34', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        type_id: TRITANIUM,
-        name: 'Tritanium',
-        description: '',
-        group_id: 18,
-        published: true,
-      }),
-    })
-  );
 }
 
 async function openTritanium(page: Page, { singleStation = false } = {}): Promise<void> {
@@ -338,20 +325,6 @@ for (const width of [390, 360]) {
         contentType: 'application/json',
         headers: { 'X-Pages': '1' },
         body: '[]',
-      })
-    );
-    await page.route(/\/universe\/types\/\d+$/, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          type_id: TRITANIUM,
-          name: 'Tritanium',
-          description: '',
-          group_id: 18,
-          published: true,
-          dogma_attributes: [],
-        }),
       })
     );
     await signInAndGoto(page, './market');

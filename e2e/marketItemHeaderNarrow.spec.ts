@@ -10,9 +10,6 @@ async function openLongItem(page: Page) {
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
     );
   }
-  await page.route('https://esi.evetech.net/universe/types/*', (route) =>
-    route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"nf"}' })
-  );
   await signInAndGoto(page, './market?section=browser');
   await page.addStyleTag({ content: 'html{scrollbar-width:none}' });
   await page.getByRole('searchbox', { name: 'Search items' }).fill(LONG_NAME);

@@ -8,8 +8,17 @@ vi.mock('@/lib/zkillboard', () => ({
 }));
 
 const getUniverseStargate = vi.fn();
-vi.mock('@/esi/endpoints', () => ({
+const lookupSolarSystem = vi.fn();
+vi.mock('@/sde/universeRecords', () => ({
   getUniverseStargate: (id: number) => getUniverseStargate(id),
+}));
+vi.mock('@/sde/solarSystems', () => ({
+  lookupSolarSystem: (id: number) => lookupSolarSystem(id),
+}));
+
+const lookupStargate = vi.fn();
+vi.mock('@/sde/celestials', () => ({
+  lookupStargate: (id: number) => lookupStargate(id),
 }));
 
 const lookupNpcStation = vi.fn();
@@ -35,6 +44,9 @@ beforeEach(() => {
   fetchSystemRecentKills.mockReset();
   fetchRegionRecentKills.mockReset();
   getUniverseStargate.mockReset();
+  lookupSolarSystem.mockReset();
+  lookupStargate.mockReset();
+  lookupStargate.mockResolvedValue(null);
   lookupNpcStation.mockReset();
 });
 
@@ -63,13 +75,13 @@ describe('loadSystemRecentKills', () => {
 });
 
 describe('resolveKillLocations', () => {
-  it('names stargates from ESI once per session and stations from the snapshot', async () => {
+  it('names stargates from the SDE API once per session and stations from the snapshot', async () => {
     getUniverseStargate.mockResolvedValue({
       data: {
         stargate_id: 50014002,
         name: 'Stargate (Nourvukaiken)',
         system_id: 30002813,
-        destination: { stargate_id: 50014001, system_id: 30001376 },
+        destination: { system_id: 30001376 },
       },
     });
     lookupNpcStation.mockResolvedValue({ id: 60012157, name: 'Tama VII', systemId: 30002813 });
@@ -88,6 +100,26 @@ describe('resolveKillLocations', () => {
     expect(getUniverseStargate).toHaveBeenCalledTimes(1);
   });
 
+  it('names a baked stargate from the bake and the baked system name, without the SDE API', async () => {
+    lookupStargate.mockResolvedValue({
+      systemId: 30002813,
+      destinationSystemId: 30001376,
+      position: { x: 0, y: 0, z: 0 },
+    });
+    lookupSolarSystem.mockResolvedValue({ name: 'Nourvukaiken' });
+
+    expect(await resolveKillLocations([50014002])).toEqual(
+      new Map([
+        [
+          50014002,
+          { kind: 'stargate', name: 'Stargate (Nourvukaiken)', destinationSystemId: 30001376 },
+        ],
+      ])
+    );
+    expect(lookupSolarSystem).toHaveBeenCalledWith(30001376);
+    expect(getUniverseStargate).not.toHaveBeenCalled();
+  });
+
   it('leaves a location out when it cannot be read, and retries it next time', async () => {
     getUniverseStargate.mockRejectedValueOnce(new Error('offline'));
     lookupNpcStation.mockResolvedValue(null);
@@ -98,7 +130,7 @@ describe('resolveKillLocations', () => {
         stargate_id: 50014002,
         name: 'Stargate (Nourvukaiken)',
         system_id: 30002813,
-        destination: { stargate_id: 50014001, system_id: 30001376 },
+        destination: { system_id: 30001376 },
       },
     });
     expect((await resolveKillLocations([50014002])).size).toBe(1);

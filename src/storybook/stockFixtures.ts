@@ -174,15 +174,19 @@ export function stockFixtureRoutes(): FixtureRoute[] {
       path: at('/orders'),
       respond: ({ url }) => ({ body: isSeller(url.pathname) ? sellOrders() : [] }),
     },
+    { path: '/tranquility/latest/', respond: () => ({ body: { release: 'fixture' } }) },
     {
-      path: /^\/universe\/stations\/(\d+)$/,
-      respond: ({ url }) => ({ body: STATIONS[Number(url.pathname.split('/').at(-1))] }),
+      path: /^\/tranquility\/fixture\/npcStations\/(\d+)\.json$/,
+      respond: ({ url }) => {
+        const station = STATIONS[Number(/(\d+)\.json$/.exec(url.pathname)?.[1])];
+        return { body: { solarSystemID: station?.system_id, typeID: station?.type_id } };
+      },
     },
     {
-      path: /^\/universe\/systems\/(\d+)$/,
+      path: /^\/tranquility\/fixture\/mapSolarSystems\/(\d+)\.json$/,
       respond: ({ url }) => {
-        const id = Number(url.pathname.split('/').at(-1));
-        return { body: { system_id: id, ...SYSTEMS[id] } };
+        const system = SYSTEMS[Number(/(\d+)\.json$/.exec(url.pathname)?.[1])];
+        return { body: { name: { en: system?.name }, securityStatus: system?.security_status } };
       },
     },
     {

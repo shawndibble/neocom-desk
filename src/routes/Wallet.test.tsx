@@ -38,6 +38,7 @@ vi.mock('@/sde/loadSde', () => ({
   loadBlueprints: vi.fn(async () => ({})),
   loadPi: vi.fn(async () => ({ schematics: {}, raw: [] })),
   loadMarketWideTrees: vi.fn(async () => ({})),
+  loadNpcCorporationsFile: vi.fn(async () => ({ factions: [], corporations: [] })),
 }));
 
 installWalletHarness({ warmApp: true });

@@ -5,6 +5,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import { sdeRecords } from '@/test/msw';
+import { sdeAnyRecordHandler, sdeRecordJson } from '@/test/sdeType';
 import '@/i18n';
 import { db } from '@/db';
 import { ACTIVE_CHARACTER_KEY, useActiveCharacter } from '@/stores/activeCharacter';
@@ -49,6 +51,8 @@ vi.mock('@/sde/loadSde', () => ({
   loadPiPlanetRadius: vi.fn(async () => ({ [String(40000001)]: 5_000 })),
   loadPiSystemPlanets: vi.fn(async () => ({})),
   loadMarketWideTrees: vi.fn(async () => ({})),
+  loadPlanetSystems: vi.fn(async () => ({})),
+  loadStargateSystems: vi.fn(async () => ({})),
 }));
 
 vi.mock('@/features/pi/planPrices', () => ({
@@ -81,6 +85,7 @@ const CHAR_ID = 91;
 const ESI = 'https://esi.evetech.net';
 const PLANET_ID = 40000001;
 const SYSTEM_ID = 30000142;
+const AMARR_SYSTEM_ID = 30002187;
 
 const planetsPayload = [
   {
@@ -173,15 +178,11 @@ const server = setupServer(
   http.get(`${ESI}/characters/${CHAR_ID}/planets/${PLANET_ID}`, () =>
     HttpResponse.json(detailPayload)
   ),
-  http.get(`${ESI}/universe/planets/${PLANET_ID}`, () =>
-    HttpResponse.json({
-      planet_id: PLANET_ID,
-      name: 'Jita IV',
-      system_id: SYSTEM_ID,
-      type_id: 11,
-      position: { x: 0, y: 0, z: 0 },
-    })
-  ),
+  sdeRecordJson('mapPlanets', PLANET_ID, {
+    solarSystemID: SYSTEM_ID,
+    typeID: 11,
+    celestialIndex: 4,
+  }),
   http.get(`${ESI}/characters/${CHAR_ID}/skills`, () =>
     HttpResponse.json({
       skills: [
@@ -200,15 +201,8 @@ const server = setupServer(
     return HttpResponse.json(ids.filter((id) => NAMES[id]).map((id) => ({ id, ...NAMES[id] })));
   }),
   http.get(`${ESI}/characters/${CHAR_ID}/corporationhistory`, () => HttpResponse.json([])),
-  http.get(`${ESI}/universe/systems/${SYSTEM_ID}`, () =>
-    HttpResponse.json({
-      system_id: SYSTEM_ID,
-      name: 'Jita',
-      security_status: 0.95,
-      constellation_id: 20000020,
-      star_id: 40009076,
-    })
-  )
+  sdeRecordJson('mapSolarSystems', SYSTEM_ID, { name: { en: 'Jita' }, securityStatus: 0.95 }),
+  ...sdeRecords({})
 );
 
 const plannableDetailPayload = {
@@ -660,15 +654,11 @@ describe('PlanetaryIndustry', () => {
     ]);
     server.use(
       http.get(`${ESI}/characters/${ALT_ID}/planets`, () => HttpResponse.json([])),
-      http.get(`${ESI}/universe/planets/:id`, ({ params }) =>
-        HttpResponse.json({
-          planet_id: Number(params.id),
-          name: Number(params.id) === PLANET_ID ? 'Jita IV' : `Alt ${String(params.id)}`,
-          system_id: SYSTEM_ID,
-          type_id: 11,
-          position: { x: 0, y: 0, z: 0 },
-        })
-      )
+      sdeAnyRecordHandler('mapPlanets', (id) => ({
+        solarSystemID: SYSTEM_ID,
+        typeID: 11,
+        celestialIndex: id === PLANET_ID ? 4 : 5,
+      }))
     );
 
     await renderIndustryRoutes();
@@ -1366,15 +1356,15 @@ describe('PlanetaryIndustry', () => {
     const ALT_PRODUCT_ID = 77_777;
     await addAlt(ALT_ID, 'Alt Two', [PLANETS_SCOPE]);
     server.use(
-      http.get(`${ESI}/universe/planets/${ALT_PLANET_ID}`, () =>
-        HttpResponse.json({
-          planet_id: ALT_PLANET_ID,
-          name: 'Amarr III',
-          system_id: SYSTEM_ID,
-          type_id: 11,
-          position: { x: 0, y: 0, z: 0 },
-        })
-      ),
+      sdeRecordJson('mapPlanets', ALT_PLANET_ID, {
+        solarSystemID: AMARR_SYSTEM_ID,
+        typeID: 11,
+        celestialIndex: 3,
+      }),
+      sdeRecordJson('mapSolarSystems', AMARR_SYSTEM_ID, {
+        name: { en: 'Amarr' },
+        securityStatus: 1,
+      }),
       http.post(`${ESI}/universe/names`, async ({ request }) => {
         const ids = (await request.json()) as number[];
         const withAltProduct: typeof NAMES = {

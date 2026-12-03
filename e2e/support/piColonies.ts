@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
 import { CHARACTER_ID } from './fixtureData';
+import { answerSde } from './mockSde';
 import { piTier } from '../../src/engine/pi/chain';
 import type { PiData } from '../../src/sde/types';
 
@@ -11,7 +12,6 @@ const NULLSEC_SYSTEM = 30000001;
 export interface Colony {
   planetId: number;
   systemId: number;
-  name: string;
   type: string;
   level: number;
   extracts: number[];
@@ -27,7 +27,6 @@ const COLONIES: Colony[] = [
   {
     planetId: 40009077,
     systemId: HIGHSEC_SYSTEM,
-    name: 'Jita I',
     type: 'barren',
     level: 4,
     extracts: [2267, 2267],
@@ -36,7 +35,6 @@ const COLONIES: Colony[] = [
   {
     planetId: 40009080,
     systemId: HIGHSEC_SYSTEM,
-    name: 'Jita IV',
     type: 'temperate',
     level: 4,
     extracts: [2268],
@@ -45,7 +43,6 @@ const COLONIES: Colony[] = [
   {
     planetId: 40009082,
     systemId: HIGHSEC_SYSTEM,
-    name: 'Jita V',
     type: 'gas',
     level: 5,
     extracts: [2309, 2310],
@@ -54,7 +51,6 @@ const COLONIES: Colony[] = [
   {
     planetId: 40000005,
     systemId: NULLSEC_SYSTEM,
-    name: 'X-7OMU III',
     type: 'oceanic',
     level: 3,
     extracts: [],
@@ -63,6 +59,13 @@ const COLONIES: Colony[] = [
 ];
 
 const HOUR = 3_600_000;
+
+const SCHEMATIC_NAMES: Record<number, string> = {
+  126: 'Reactive Metals',
+  121: 'Water',
+  123: 'Electrolytes',
+  124: 'Oxygen',
+};
 
 const BASIC_SCHEMATIC: Record<number, number> = { 2267: 126, 2268: 121, 2309: 123, 2310: 124 };
 
@@ -125,7 +128,6 @@ export const PLAN_WINS_COLONIES: Colony[] = [
   {
     planetId: 40009077,
     systemId: HIGHSEC_SYSTEM,
-    name: 'Hek VI',
     type: 'barren',
     level: 4,
     extracts: [2267, 2267],
@@ -135,7 +137,6 @@ export const PLAN_WINS_COLONIES: Colony[] = [
   {
     planetId: 40009080,
     systemId: HIGHSEC_SYSTEM,
-    name: 'Hek VIII',
     type: 'temperate',
     level: 4,
     extracts: [2268],
@@ -145,7 +146,6 @@ export const PLAN_WINS_COLONIES: Colony[] = [
   {
     planetId: 40009082,
     systemId: HIGHSEC_SYSTEM,
-    name: 'Uttindar V',
     type: 'gas',
     level: 5,
     extracts: [2309],
@@ -185,45 +185,10 @@ export async function mockPlannerColonies(
       )
     );
   });
-  await page.route('https://esi.evetech.net/universe/schematics/**', (route) => {
-    const id = Number(new URL(route.request().url()).pathname.match(/schematics\/(\d+)/)?.[1]);
-    const names: Record<number, string> = {
-      126: 'Reactive Metals',
-      121: 'Water',
-      123: 'Electrolytes',
-      124: 'Oxygen',
-    };
-    return route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ cycle_time: 1800, schematic_name: names[id] ?? `Schematic ${id}` }),
-    });
-  });
-  await page.route('https://esi.evetech.net/universe/planets/**', (route) => {
-    const id = Number(new URL(route.request().url()).pathname.match(/planets\/(\d+)/)?.[1]);
-    const colony = colonies.find((c) => c.planetId === id);
-    return route.fulfill(
-      json({
-        planet_id: id,
-        name: colony?.name ?? `Planet ${id}`,
-        system_id: colony?.systemId ?? HIGHSEC_SYSTEM,
-        type_id: 11,
-        position: { x: 0, y: 0, z: 0 },
-      })
-    );
-  });
-  await page.route('https://esi.evetech.net/universe/systems/**', (route) => {
-    const id = Number(new URL(route.request().url()).pathname.match(/systems\/(\d+)/)?.[1]);
-    return route.fulfill(
-      json({
-        system_id: id,
-        name: id === NULLSEC_SYSTEM ? 'X-7OMU' : 'Jita',
-        security_status: id === NULLSEC_SYSTEM ? -0.35 : 0.95,
-        constellation_id: 20000020,
-        star_id: 40009076,
-      })
-    );
-  });
+  await answerSde(page, 'planetSchematics', (id) => ({
+    name: { en: SCHEMATIC_NAMES[id] ?? `Schematic ${id}` },
+    cycleTime: 1800,
+  }));
 }
 
 const UNIT_PRICE = [5, 1_500, 36_000, 140_000, 1_000_000];

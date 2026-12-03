@@ -1,4 +1,4 @@
-import type { UniverseType } from '@/esi/endpoints';
+import type { UniverseType } from '@/sde/universeRecords';
 import type { Implants } from '@/engine/types';
 import { loadTypeInfo } from '@/sde/loadTypeInfo';
 import type { TypeInfoRecord } from '@/sde/typeInfoShard';

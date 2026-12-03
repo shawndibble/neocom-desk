@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
+import { mswServer, sdeRecords, SDE_TEST_RELEASE } from '@/test/msw';
+import { SDE_API_BASE } from '@/sde/sdeApi';
 import '@/i18n';
 import { configureEsi, ESI_BASE_URL } from '@/esi/client';
 import { db } from '@/db';
@@ -37,10 +38,18 @@ function contractAt(locationId: number): Contract {
 
 const calls = { station: 0, structure: 0, items: 0 };
 
+const stationUrl = (id: number) => `${SDE_API_BASE}/${SDE_TEST_RELEASE}/npcStations/${id}.json`;
+
 const server = mswServer(
-  http.get(`${ESI_BASE_URL}/universe/systems/30000142`, () =>
-    HttpResponse.json({ system_id: 30000142, name: 'Jita', security_status: 0.9 })
-  )
+  ...sdeRecords({ 'mapSolarSystems/30000142': { name: { en: 'Jita' }, securityStatus: 0.9 } }),
+  http.post(`${ESI_BASE_URL}/universe/names`, async ({ request }) => {
+    const ids = (await request.clone().json()) as number[];
+    return HttpResponse.json(
+      ids.includes(STATION_ID)
+        ? [{ id: STATION_ID, name: 'Jita IV - Moon 4', category: 'station' }]
+        : []
+    );
+  })
 );
 beforeEach(async () => {
   configureEsi({ getToken: vi.fn(async () => 'tok') });
@@ -49,14 +58,9 @@ beforeEach(async () => {
   calls.structure = 0;
   calls.items = 0;
   server.use(
-    http.get(`${ESI_BASE_URL}/universe/stations/${STATION_ID}`, () => {
+    http.get(stationUrl(STATION_ID), () => {
       calls.station += 1;
-      return HttpResponse.json({
-        station_id: STATION_ID,
-        name: 'Jita IV - Moon 4',
-        system_id: 30000142,
-        type_id: 52678,
-      });
+      return HttpResponse.json({ solarSystemID: 30000142, typeID: 52678 });
     }),
     http.get(`${ESI_BASE_URL}/universe/structures/${STRUCTURE_ID}`, () => {
       calls.structure += 1;
@@ -102,7 +106,7 @@ describe('reopening a contract', () => {
 
   it('does not refetch a player-structure location', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/${STRUCTURE_ID}`, () => {
+      http.get(stationUrl(STRUCTURE_ID), () => {
         calls.station += 1;
         return new HttpResponse(null, { status: 404 });
       })
@@ -117,7 +121,7 @@ describe('reopening a contract', () => {
 
   it('retries a location that failed for a reason other than the ACL', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/${STRUCTURE_ID}`, () => {
+      http.get(stationUrl(STRUCTURE_ID), () => {
         calls.station += 1;
         return new HttpResponse(null, { status: 404 });
       }),
@@ -137,7 +141,7 @@ describe('reopening a contract', () => {
 
   it('does NOT retry a location this character is off the ACL of', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/${STRUCTURE_ID}`, () => {
+      http.get(stationUrl(STRUCTURE_ID), () => {
         calls.station += 1;
         return new HttpResponse(null, { status: 404 });
       }),

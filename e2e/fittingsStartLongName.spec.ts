@@ -25,21 +25,6 @@ for (const size of [
         ),
       })
     );
-    await page.route(/\/universe\/types\/\d+$/, (route) => {
-      const typeId = Number(/\/universe\/types\/(\d+)$/.exec(route.request().url())![1]);
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          type_id: typeId,
-          name: `Type ${typeId}`,
-          description: '',
-          group_id: 46,
-          published: true,
-          dogma_attributes: [],
-        }),
-      });
-    });
     await page.setViewportSize(size);
     await signInAndGoto(page, './ships/fittings');
 
