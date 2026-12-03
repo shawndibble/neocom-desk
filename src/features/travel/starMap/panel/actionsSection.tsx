@@ -3,88 +3,46 @@ import { useTranslation } from 'react-i18next';
 import { OutcomeNote } from '@/components/OutcomeNote';
 import { ActionTile } from '@/components/ui/ActionTile';
 import * as Icon from '@/components/ui/icons';
-import { MAX_STOPS } from '@/engine/route/tripPlan';
-import {
-  addAvoidedSystem,
-  removeAvoidedSystem,
-  useAvoidedSystems,
-} from '@/features/route/avoidedSystems';
-import { useAvoidedSystemsEnabled } from '@/features/route/routeRules';
 import { useSetDestination } from '../../useSetDestination';
+import { useSystemActions, type SystemAction } from './systemActions';
 import type { PanelSectionProps } from './types';
 
 export const order = 10;
 
+function Tile({ action }: { action: SystemAction }) {
+  return (
+    <ActionTile
+      tone={action.tone}
+      icon={action.icon}
+      label={action.label}
+      name={action.name}
+      pressed={action.pressed}
+      disabled={action.disabled}
+      onClick={action.run}
+    />
+  );
+}
+
 function Actions({ system, trip }: PanelSectionProps) {
   const { t } = useTranslation();
-  const { setStops, setStart, fromId, stopRefs, stops } = trip;
-  const avoided = useAvoidedSystems((s) => s.value);
-  const setAvoided = useAvoidedSystems((s) => s.setValue);
-  const avoidOn = useAvoidedSystemsEnabled((s) => s.value);
-  const setAvoidOn = useAvoidedSystemsEnabled((s) => s.setValue);
+  const { stop, start, avoid } = useSystemActions(system, trip);
   const waypoint = useSetDestination(system.id, system.name);
   const reasonId = useId();
-  const id = system.id;
-  const name = system.name;
-  const isStart = fromId === id;
-  const isStop = stops.includes(id);
-  const isAvoided = avoidOn && avoided.includes(id);
-  const withoutThis = stopRefs.filter((stop) => stop.systemId !== id);
-
-  const toggleAvoid = () => {
-    if (isAvoided) {
-      void setAvoided(removeAvoidedSystem(avoided, id));
-      return;
-    }
-    void setAvoided(addAvoidedSystem(avoided, id));
-    if (!avoidOn) void setAvoidOn(true);
-  };
 
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-4 gap-2">
-        {isStop ? (
-          <ActionTile
-            tone="primary"
-            icon={<Icon.Decrease />}
-            label={t('travel.starMap.panel.removeStop')}
-            name={t('travel.starMap.panel.removeStopName', { system: name })}
-            onClick={() => setStops(withoutThis)}
-          />
-        ) : (
-          <ActionTile
-            tone="primary"
-            icon={<Icon.AddToPlan />}
-            label={t('travel.starMap.panel.addStop')}
-            name={t('travel.starMap.panel.addStopName', { system: name })}
-            disabled={isStart || stops.length >= MAX_STOPS}
-            onClick={() => setStops([...stopRefs, { systemId: id, stationId: null }])}
-          />
-        )}
-        <ActionTile
-          icon={<Icon.Milestone />}
-          label={t('travel.starMap.panel.setStart')}
-          name={t('travel.starMap.panel.setStartName', { system: name })}
-          disabled={isStart}
-          onClick={() => setStart(id)}
-        />
+        <Tile action={stop} />
+        <Tile action={start} />
         <ActionTile
           icon={<Icon.Location />}
           label={t('travel.starMap.panel.waypoint')}
-          name={t('travel.starMap.panel.waypointName', { system: name })}
+          name={t('travel.starMap.panel.waypointName', { system: system.name })}
           disabled={waypoint.blockedReason !== null || waypoint.sending}
           describedBy={waypoint.blockedReason !== null ? reasonId : undefined}
           onClick={waypoint.send}
         />
-        <ActionTile
-          tone={isAvoided ? 'danger' : 'neutral'}
-          icon={<Icon.Blocked />}
-          label={t(isAvoided ? 'travel.starMap.panel.avoided' : 'travel.starMap.panel.avoid')}
-          name={t('travel.starMap.panel.avoidName', { system: name })}
-          pressed={isAvoided}
-          disabled={!isAvoided && (isStart || isStop)}
-          onClick={toggleAvoid}
-        />
+        <Tile action={avoid} />
       </div>
       {waypoint.blockedReason !== null && (
         <p id={reasonId} className="text-xs text-text-dim">

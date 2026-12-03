@@ -2,6 +2,10 @@ import { useRef, type MouseEvent, type PointerEvent } from 'react';
 
 export const CONTEXT_MENU_HOLD_MS = 700;
 
+export function isContextMenuKey(event: { key: string; shiftKey: boolean }): boolean {
+  return event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey);
+}
+
 export interface PressRecord {
   start: number;
   touch: boolean;

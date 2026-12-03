@@ -1,0 +1,104 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { MenuCheckboxItem, MenuItem } from '@/components/ui';
+import { ArrangedMenuItems, MenuGroup } from '@/components/ui/RowActions';
+import { ContextMenuContent } from '@/components/ui/ContextMenu';
+import { ExternalLink } from '@/components/ui/ExternalLink';
+import { useOpenAfterMenu } from '@/components/ui/useOpenAfterMenu';
+import { EntityShowInfoMenuItem } from '@/features/corp/corpRowMenus';
+import { systemDotlanUrl } from '@/lib/dotlan';
+import { useHydratedStore } from '@/lib/useHydratedStore';
+import { systemZkillUrl } from '@/lib/zkillboard';
+import { SetWaypointMenuItem } from '../SetWaypointMenuItem';
+import { SystemNoteAnchor, SystemNoteMenuItem } from '../SystemNote';
+import { useSystemNotes } from '../systemNotes';
+import { useJumpDriveRange } from './jumpDrive/jumpDriveStore';
+import { useSystemActions, type SystemAction } from './panel/systemActions';
+import type { SystemMenuTarget } from './StarMap';
+import type { MapTrip } from './starMapContext';
+
+function ActionItem({ action }: { action: SystemAction }) {
+  return (
+    <MenuItem disabled={action.disabled} onSelect={action.run}>
+      {action.menuLabel}
+    </MenuItem>
+  );
+}
+
+export function SystemMenu({ system, x, y, trip }: SystemMenuTarget & { trip: MapTrip }) {
+  const { t } = useTranslation();
+  useHydratedStore(useSystemNotes);
+  const { stop, start, avoid } = useSystemActions(system, trip);
+  const jumpFromHere = useJumpDriveRange((s) => s.originId === system.id);
+  const toggleJump = useJumpDriveRange((s) => s.toggle);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const afterMenu = useOpenAfterMenu();
+  return (
+    <>
+      <ContextMenuContent
+        aria-label={t('travel.starMap.menu.label', { system: system.name })}
+        onCloseAutoFocus={afterMenu.onCloseAutoFocus}
+      >
+        <ArrangedMenuItems
+          items={
+            <>
+              <MenuGroup id="primary">
+                <ActionItem action={stop} />
+                <ActionItem action={start} />
+                <SetWaypointMenuItem
+                  locationId={system.id}
+                  placeName={system.name}
+                  withViewRoute={false}
+                />
+                <ActionItem action={avoid} />
+                <SystemNoteMenuItem
+                  systemId={system.id}
+                  onSelect={() => afterMenu.run(() => setNoteOpen(true), { keepFocus: true })}
+                />
+                <MenuCheckboxItem
+                  checked={jumpFromHere}
+                  onCheckedChange={() => toggleJump(system.id)}
+                >
+                  {t('travel.starMap.jumpDrive.fromHere')}
+                </MenuCheckboxItem>
+              </MenuGroup>
+              <MenuGroup id="other">
+                <EntityShowInfoMenuItem entity={{ kind: 'place', id: system.id }}>
+                  {t('placeInfo.title')}
+                </EntityShowInfoMenuItem>
+                <MenuItem asChild>
+                  <ExternalLink
+                    variant="bare"
+                    href={systemZkillUrl(system.id)}
+                    aria-label={t('travel.zkillboardLabel', { system: system.name })}
+                  >
+                    {t('travel.starMap.panel.zkillboard')}
+                  </ExternalLink>
+                </MenuItem>
+                <MenuItem asChild>
+                  <ExternalLink
+                    variant="bare"
+                    href={systemDotlanUrl(system.name)}
+                    aria-label={t('travel.starMap.panel.dotlanLabel', { system: system.name })}
+                  >
+                    {t('travel.starMap.panel.dotlan')}
+                  </ExternalLink>
+                </MenuItem>
+              </MenuGroup>
+            </>
+          }
+        />
+      </ContextMenuContent>
+      <div className="pointer-events-none absolute" style={{ left: x, top: y }}>
+        <SystemNoteAnchor
+          systemId={system.id}
+          name={system.name}
+          open={noteOpen}
+          onOpenChange={setNoteOpen}
+        >
+          <span className="size-0" />
+        </SystemNoteAnchor>
+      </div>
+    </>
+  );
+}
