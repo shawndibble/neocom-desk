@@ -461,6 +461,28 @@ describe('ProductionLogPanel', () => {
     });
   });
 
+  it('deletes a run from inside its edit dialog', async () => {
+    await addRun({ id: 'run-1' });
+
+    const user = userEvent.setup();
+    render(
+      <ProductionLogPanel characterId={CHARACTER_ID} catalog={CATALOG} skills={{}} plans={PLANS} />,
+      { wrapper: Wrapper }
+    );
+    await runsTable();
+
+    await user.click(await screen.findByRole('button', { name: 'More sale options' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit production run' }));
+    const edit = await screen.findByRole('dialog', { name: 'Edit production run' });
+    await user.click(within(edit).getByRole('button', { name: 'Delete production run' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Delete production run' });
+    await user.click(within(confirm).getByRole('button', { name: 'Delete production run' }));
+
+    await waitFor(async () => {
+      expect(await db.productionRuns.count()).toBe(0);
+    });
+  });
+
   it("links a past sale directly from the runs table's Sold button", async () => {
     await addRun({ id: 'run-1' });
     loadWalletTransactions.mockResolvedValue({
