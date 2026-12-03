@@ -87,6 +87,7 @@ export interface LabelSource {
   labelIds?: readonly number[];
   labelGap?: number;
   labelNotes?: ReadonlyMap<number, string>;
+  hoverNotes?: ReadonlyMap<number, string>;
 }
 
 export function labelMarks(input: {
@@ -115,5 +116,14 @@ export function labelMarks(input: {
   }
   for (const id of input.neighbourIds) mark(id, 2);
   mark(input.hoverId, 2);
+  for (const id of new Set([input.selectedId, input.hoverId])) {
+    if (id === null) continue;
+    for (const o of input.sources) {
+      const note = o.hoverNotes?.get(id);
+      if (!note) continue;
+      const before = notes.get(id);
+      notes.set(id, before ? `${before} · ${note}` : note);
+    }
+  }
   return { rank, gap, notes };
 }

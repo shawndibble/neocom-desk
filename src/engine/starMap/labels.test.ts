@@ -98,6 +98,38 @@ describe('labelMarks', () => {
     ]);
     expect(notes.get(8)).toBe('Thera');
   });
+
+  it('adds a hover note only to the hovered and selected systems, after any label note', () => {
+    const { notes } = labelMarks({
+      selectedId: 2,
+      neighbourIds: [],
+      hoverId: 8,
+      sources: [
+        { labelIds: [8], labelNotes: new Map([[8, 'Thera']]) },
+        {
+          hoverNotes: new Map([
+            [2, 'safe spot'],
+            [8, 'gate camp'],
+            [9, 'unseen'],
+          ]),
+        },
+      ],
+    });
+    expect([...notes]).toEqual([
+      [8, 'Thera · gate camp'],
+      [2, 'safe spot'],
+    ]);
+  });
+
+  it('adds a hover note once when the hovered system is also selected', () => {
+    const { notes } = labelMarks({
+      selectedId: 2,
+      neighbourIds: [],
+      hoverId: 2,
+      sources: [{ hoverNotes: new Map([[2, 'safe spot']]) }],
+    });
+    expect(notes.get(2)).toBe('safe spot');
+  });
 });
 
 describe('placeLabels kinds', () => {
