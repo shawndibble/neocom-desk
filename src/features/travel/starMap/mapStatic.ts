@@ -1,7 +1,7 @@
 import { clamp } from '@/engine/math';
 import { toScreen } from '@/engine/starMap/camera';
 import type { EdgeKind } from '@/engine/starMap/model';
-import { circlesPath, dotRadius, dotScale, MAP_BG } from './canvasKit';
+import { circlesPath, dotRadius, dotScale, fillSquares, MAP_BG } from './canvasKit';
 import { GLOW_CORE, softSprite } from './mapBake';
 import type { MapView } from './overlays/types';
 import type { Bright, FrameState, Projection } from './starMapRender';
@@ -10,6 +10,7 @@ const CLOUD_FULL_Z = 0.1;
 const CLOUD_GONE_Z = 0.22;
 const REGION_FULL_Z = 0.15;
 const REGION_GONE_Z = 0.3;
+const SQUARE_MAX_R = 2.5;
 const EDGE_STYLE: Record<EdgeKind, { color: string; width: number }> = {
   long: { color: 'rgba(126,156,253,0.10)', width: 1 },
   region: { color: 'rgba(126,156,253,0.30)', width: 1 },
@@ -36,8 +37,10 @@ export function drawStatic(
   ctx.fillStyle = MAP_BG;
   ctx.fillRect(0, 0, width, height);
   const worldPx = model.size * cam.z;
+  const flatFade = 1 - (st.depth?.slide ?? 0);
 
-  const regionFade = clamp((REGION_GONE_Z - cam.z) / (REGION_GONE_Z - REGION_FULL_Z), 0, 1);
+  const regionFade =
+    flatFade * clamp((REGION_GONE_Z - cam.z) / (REGION_GONE_Z - REGION_FULL_Z), 0, 1);
   if (layer.regions && regionFade > 0) {
     ctx.globalAlpha = layer.regionAlpha * regionFade;
     ctx.drawImage(layer.regions, cam.x, cam.y, worldPx, worldPx);
@@ -66,7 +69,7 @@ export function drawStatic(
   }
 
   const cloud = layer.cloud
-    ? clamp((CLOUD_GONE_Z - cam.z) / (CLOUD_GONE_Z - CLOUD_FULL_Z), 0, 1)
+    ? flatFade * clamp((CLOUD_GONE_Z - cam.z) / (CLOUD_GONE_Z - CLOUD_FULL_Z), 0, 1)
     : 0;
   if (cloud > 0 && layer.cloud) {
     ctx.globalAlpha = cloud;
@@ -105,12 +108,14 @@ export function drawStatic(
       const members = group.members.filter(shown);
       bandAlpha.forEach((a, b) => {
         ctx.globalAlpha = alpha * dotAlpha * a;
+        const r = radius(group.r) * bandSize[b];
+        const pts = members.filter((i) => (band?.[i] ?? 0) === b).map(at);
+        if (st.moving && r <= SQUARE_MAX_R) {
+          fillSquares(ctx, pts, r);
+          return;
+        }
         ctx.beginPath();
-        circlesPath(
-          ctx,
-          members.filter((i) => (band?.[i] ?? 0) === b).map(at),
-          radius(group.r) * bandSize[b]
-        );
+        circlesPath(ctx, pts, r);
         ctx.fill();
       });
     }

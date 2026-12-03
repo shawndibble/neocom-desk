@@ -113,7 +113,7 @@ export function prepareLayer(
     groups.set(key, group);
   });
   const tinted = layer.regionTint?.(data, model.systems);
-  const bare = model.regionView || model.projected;
+  const bare = model.regionView;
   return {
     styles,
     groups: [...groups.values()],

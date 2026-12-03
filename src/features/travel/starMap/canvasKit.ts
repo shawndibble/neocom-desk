@@ -45,6 +45,17 @@ export function halo(
   ctx.fillText(text, x, y);
 }
 
+const SQUARE_SIDE = Math.sqrt(Math.PI);
+
+export function fillSquares(
+  ctx: CanvasRenderingContext2D,
+  pts: Iterable<{ x: number; y: number }>,
+  r: number
+): void {
+  const side = r * SQUARE_SIDE;
+  for (const p of pts) ctx.fillRect(p.x - side / 2, p.y - side / 2, side, side);
+}
+
 export function circlesPath(
   ctx: CanvasRenderingContext2D,
   pts: Iterable<{ x: number; y: number }>,
