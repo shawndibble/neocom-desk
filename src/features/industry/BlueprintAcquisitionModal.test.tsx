@@ -554,7 +554,7 @@ describe('BlueprintAcquisitionModal — what the plan uses', () => {
     const props = renderModal();
     await user.click(await screen.findByRole('button', { name: /^Use Contract.*50,000,000/ }));
     expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
-      acquisitionTierOverride: { me: 10, te: 20 },
+      acquisitionTierOverride: { me: 10, te: 20, original: false },
       overridePrice: 50_000_000,
     });
   });
