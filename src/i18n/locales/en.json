@@ -3866,6 +3866,7 @@
     "bpAcqPurchases_other": "{{count}} purchases",
     "bpAcqOwnedPlace": "In your assets",
     "bpAcqSharedBy": "Shared by {{name}}",
+    "bpAcqViewContract": "View contract",
     "bpAcqManualHeading": "Got one elsewhere?",
     "bpAcqManualUse": "Add & use",
     "buildHereFor": "Build instead: {{material}}",

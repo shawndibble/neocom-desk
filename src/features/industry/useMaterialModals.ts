@@ -59,8 +59,15 @@ export function useMaterialModals({
     () =>
       acquisitionPickerTypeId === null
         ? []
-        : communityTierRows(communityRows, acquisitionPickerTypeId),
-    [acquisitionPickerTypeId, communityRows]
+        : communityTierRows(
+            communityRows,
+            acquisitionPickerTypeId,
+            catalog.byBlueprintTypeID.get(acquisitionPickerTypeId)?.blueprint.activity ===
+              'reaction'
+              ? new Set([acquisitionPickerTypeId])
+              : new Set()
+          ),
+    [acquisitionPickerTypeId, communityRows, catalog]
   );
   const acquisitionPickerTier = useMemo(
     () =>
