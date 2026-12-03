@@ -34,14 +34,14 @@ import { MapSearch } from './MapSearch';
 import { FindNearest } from './nearest/FindNearest';
 import { SystemDrawer, SystemSlideOver } from './panel/SystemPanel';
 import { StarMap } from './StarMap';
-import { mapTrip } from './starMapContext';
+import { MAP_VIEWS, mapTrip } from './starMapContext';
 import { useStarMapModel } from './useStarMapModel';
 
 const MAP_PARAMS = {
   colorBy: enumParam(LAYER_IDS, DEFAULT_LAYER_ID),
   system: optionalIdParam(),
   region: optionalIdParam(),
-  view: enumParam(['2d', '3d'], '2d'),
+  view: enumParam(MAP_VIEWS, '2d'),
 };
 
 function withoutRegion(search: string): string {

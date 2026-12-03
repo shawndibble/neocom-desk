@@ -5,7 +5,8 @@ import type { StarMapModel } from '@/engine/starMap/model';
 import securityLayer from './layers/securityLayer';
 import { defineLayer, type LayerData, type MapLayer } from './layers/types';
 import { MapLegend } from './MapLegend';
-import { StarMap, type MapViewMode } from './StarMap';
+import { StarMap } from './StarMap';
+import type { MapViewMode } from './starMapContext';
 import { useStarMapModel } from './useStarMapModel';
 
 function seeded(n: number): number {

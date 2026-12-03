@@ -18106,8 +18106,8 @@
       "fitHint": "Fit the trip, or centre on your Current System",
       "view": {
         "label": "Map view",
-        "flat": "2D",
-        "true": "3D",
+        "twoD": "2D",
+        "threeD": "3D",
         "hintMouse": "Drag to turn · Shift+drag to move · Wheel to zoom",
         "hintTouch": "Drag to turn · Two fingers to move · Pinch to zoom",
         "loading": "Loading 3D positions…",

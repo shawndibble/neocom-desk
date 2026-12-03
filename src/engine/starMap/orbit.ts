@@ -1,4 +1,5 @@
 import { clamp } from '../math';
+import { easeInOut } from './camera';
 import type { MapEdge, MapRegion, MapSystem, StarMapModel } from './model';
 
 export interface Pose {
@@ -88,14 +89,14 @@ export function placeOrbit(orbit: Orbit, pose: Pose): void {
   model.regions.forEach((r, k) => {
     const members = orbit.regionMembers[k];
     if (!members.length) return;
-    let sx = 0;
-    let sy2 = 0;
+    let sumX = 0;
+    let sumY = 0;
     for (const i of members) {
-      sx += model.systems[i].x;
-      sy2 += model.systems[i].y;
+      sumX += model.systems[i].x;
+      sumY += model.systems[i].y;
     }
-    r.x = sx / members.length;
-    r.y = sy2 / members.length;
+    r.x = sumX / members.length;
+    r.y = sumY / members.length;
   });
 }
 
@@ -117,12 +118,11 @@ export function turnPose(pose: Pose, dx: number, dy: number): Pose {
   };
 }
 
-const ease = (p: number): number => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 export function switchPose(from: Pose, to: Pose, t: number): Pose {
-  const first = ease(clamp(t * 2, 0, 1));
-  const second = ease(clamp(t * 2 - 1, 0, 1));
+  const first = easeInOut(clamp(t * 2, 0, 1));
+  const second = easeInOut(clamp(t * 2 - 1, 0, 1));
   const opening = to.slide > from.slide;
   const slideT = opening ? first : second;
   const turnT = opening ? second : first;

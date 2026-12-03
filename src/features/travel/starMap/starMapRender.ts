@@ -22,6 +22,7 @@ export interface FrameState {
   hoverId: number | null;
   overlays: readonly OverlayFrame[];
   depth: DepthFrame | null;
+  controls: { right: number; bottom: number };
 }
 
 export interface DepthFrame {

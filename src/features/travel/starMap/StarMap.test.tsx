@@ -5,7 +5,7 @@ import '@/i18n';
 import type { StarMapModel } from '@/engine/starMap/model';
 import securityLayer from './layers/securityLayer';
 import { StarMap } from './StarMap';
-import { useMapOverlay } from './starMapContext';
+import { useMapOverlay, type MapViewMode } from './starMapContext';
 import { renderFrame, type FrameState } from './starMapRender';
 
 const overlays = vi.hoisted(() => ({ list: [] as (() => null)[] }));
@@ -61,7 +61,7 @@ const lastCamera = () => (vi.mocked(renderFrame).mock.lastCall![1] as FrameState
 const mapOf = (
   selectedId: number | null,
   homeId: number | null = null,
-  view?: { mode: '2d' | '3d'; onChange: (mode: '2d' | '3d') => void }
+  view?: { mode: MapViewMode; onChange: (mode: MapViewMode) => void }
 ) => (
   <StrictMode>
     <StarMap

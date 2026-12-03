@@ -74,3 +74,6 @@ export function useMapOverlay(frame: OverlayFrame | null): void {
   const { register } = useStarMap();
   useEffect(() => (frame ? register(frame) : undefined), [frame, register]);
 }
+
+export const MAP_VIEWS = ['2d', '3d'] as const;
+export type MapViewMode = (typeof MAP_VIEWS)[number];

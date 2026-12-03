@@ -47,7 +47,7 @@ import type { LayerData, MapLayer } from './layers/types';
 import { MAP_OVERLAYS } from './overlays/registry';
 import { SIDE_PANEL_REM } from './panel/sidePanelWidth';
 import type { OverlayFrame } from './overlays/types';
-import { StarMapContext, type MapTrip, type StarMapApi } from './starMapContext';
+import { StarMapContext, type MapTrip, type MapViewMode, type StarMapApi } from './starMapContext';
 import { prepareLayer } from './mapBake';
 import { renderFrame, type DepthFrame, type FrameState, type StaticCache } from './starMapRender';
 
@@ -63,8 +63,6 @@ const NO_COVER: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 interface Viewport extends Size {
   dpr: number;
 }
-
-export type MapViewMode = '2d' | '3d';
 
 export interface StarMapProps {
   model: StarMapModel;
@@ -240,6 +238,7 @@ export function StarMap({
       dpr: size.dpr,
       selectedId,
       overlays,
+      controls: { right: controlsRight, bottom: cover === 'bottom' ? size.height / 2 : 0 },
     };
     schedule();
   });
@@ -311,7 +310,7 @@ export function StarMap({
   }, [selectedId, cover]);
 
   const onHome = useEffectEvent(() => {
-    if (!userMoved.current && selectedId === null) fly(homeIntent);
+    if (!userMoved.current && selectedId === null && !switching.current) fly(homeIntent);
   });
   useEffect(() => onHome(), [fitIds, homeId]);
 
@@ -367,7 +366,10 @@ export function StarMap({
         const p = Math.min(1, (now - start) / SWITCH_MS);
         place(switchPose(from, to, p));
         if (p < 1) switching.current = requestAnimationFrame(step);
-        else done?.();
+        else {
+          switching.current = 0;
+          done?.();
+        }
       };
       switching.current = requestAnimationFrame(step);
     },
@@ -397,7 +399,9 @@ export function StarMap({
       cancelAnimationFrame(switching.current);
       userMoved.current = true;
       setHint(false);
-      place(turnPose(pose.current, dx, dy));
+      cancelAnimationFrame(flight.current);
+      switching.current = 0;
+      place({ ...turnPose(pose.current, dx, dy), slide: 1 });
     },
     [place]
   );
@@ -570,10 +574,10 @@ export function StarMap({
                 size="sm"
                 label={t('travel.starMap.view.label')}
                 options={[
-                  { value: '2d', label: t('travel.starMap.view.flat') },
+                  { value: '2d', label: t('travel.starMap.view.twoD') },
                   {
                     value: '3d',
-                    label: t('travel.starMap.view.true'),
+                    label: t('travel.starMap.view.threeD'),
                     disabled: viewLockedReason !== undefined,
                     disabledReason: viewLockedReason,
                   },
