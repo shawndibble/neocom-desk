@@ -13,6 +13,10 @@ vi.mock('@/sde/loadSde', () => ({
   loadStargateSystems: vi.fn(),
 }));
 
+vi.mock('@/sde/solarSystems', () => ({
+  lookupSolarSystem: vi.fn(async (id: number) => (id === 30000142 ? { name: 'Jita' } : undefined)),
+}));
+
 const server = mswServer();
 
 beforeEach(async () => {
@@ -36,15 +40,14 @@ describe('loadPlanetName', () => {
     expect(await loadPlanetName(40000001)).toBe('Jita IV');
   });
 
-  it('resolves a baked planet from the bake and the system name, without the SDE API', async () => {
+  it('resolves a baked planet from the bake and the baked system name, without the SDE API', async () => {
     vi.mocked(loadPlanetSystems).mockResolvedValue({ '30000142': [40000001, 11, 4] });
     const calls = { n: 0 };
     server.use(
-      http.get(`${SDE_API_BASE}/${SDE_TEST_RELEASE}/mapPlanets/:file`, () => {
+      http.get(`${SDE_API_BASE}/*`, () => {
         calls.n += 1;
-        return undefined;
-      }),
-      ...sdeRecords({ 'mapSolarSystems/30000142': { name: { en: 'Jita' }, securityStatus: 0.9 } })
+        return HttpResponse.json({ error: 'Not found' }, { status: 404 });
+      })
     );
     expect(await loadPlanetName(40000001)).toBe('Jita IV');
     expect(calls.n).toBe(0);

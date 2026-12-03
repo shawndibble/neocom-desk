@@ -8,10 +8,12 @@ vi.mock('@/lib/zkillboard', () => ({
 }));
 
 const getUniverseStargate = vi.fn();
-const systemName = vi.fn();
+const lookupSolarSystem = vi.fn();
 vi.mock('@/sde/universeRecords', () => ({
   getUniverseStargate: (id: number) => getUniverseStargate(id),
-  systemName: (id: number) => systemName(id),
+}));
+vi.mock('@/sde/solarSystems', () => ({
+  lookupSolarSystem: (id: number) => lookupSolarSystem(id),
 }));
 
 const lookupStargate = vi.fn();
@@ -42,7 +44,7 @@ beforeEach(() => {
   fetchSystemRecentKills.mockReset();
   fetchRegionRecentKills.mockReset();
   getUniverseStargate.mockReset();
-  systemName.mockReset();
+  lookupSolarSystem.mockReset();
   lookupStargate.mockReset();
   lookupStargate.mockResolvedValue(null);
   lookupNpcStation.mockReset();
@@ -98,13 +100,13 @@ describe('resolveKillLocations', () => {
     expect(getUniverseStargate).toHaveBeenCalledTimes(1);
   });
 
-  it('names a baked stargate from the bake and the system name, without the SDE API', async () => {
+  it('names a baked stargate from the bake and the baked system name, without the SDE API', async () => {
     lookupStargate.mockResolvedValue({
       systemId: 30002813,
       destinationSystemId: 30001376,
       position: { x: 0, y: 0, z: 0 },
     });
-    systemName.mockResolvedValue('Nourvukaiken');
+    lookupSolarSystem.mockResolvedValue({ name: 'Nourvukaiken' });
 
     expect(await resolveKillLocations([50014002])).toEqual(
       new Map([
@@ -114,7 +116,7 @@ describe('resolveKillLocations', () => {
         ],
       ])
     );
-    expect(systemName).toHaveBeenCalledWith(30001376);
+    expect(lookupSolarSystem).toHaveBeenCalledWith(30001376);
     expect(getUniverseStargate).not.toHaveBeenCalled();
   });
 

@@ -106,9 +106,9 @@ export function srpKillmailSource(fetchImpl: typeof fetch = fetch): SrpKillmailS
     async shipGroupId(typeId) {
       const known = shipGroupByTypeId.get(typeId);
       if (known !== undefined) return known;
-      const type = await sdeRecord<{ groupID?: unknown }>('types', typeId, fetchImpl).catch(
-        () => null
-      );
+      const type = await sdeRecord<{ groupID?: unknown }>('types', typeId, fetchImpl).catch(() => {
+        throw new HttpsError('unavailable', 'The SDE did not answer', { reason: 'esi-error' });
+      });
       const groupId = asNumber(type?.groupID);
       if (groupId === null) {
         throw new HttpsError('unavailable', 'The SDE has no group for that hull', {

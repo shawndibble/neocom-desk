@@ -136,8 +136,7 @@ const NOT_FOUND = result<never>(null);
 export async function systemName(systemId: number): Promise<string | null> {
   const baked = await lookupSolarSystem(systemId);
   if (baked) return baked.name;
-  const record = await sdeRecord<SdeSystem>('mapSolarSystems', systemId);
-  return record ? english(record.name) || null : null;
+  return english((await sdeRecord<SdeSystem>('mapSolarSystems', systemId))?.name) || null;
 }
 
 export async function getUniverseType(typeId: number): Promise<EsiResult<UniverseType>> {
@@ -145,10 +144,11 @@ export async function getUniverseType(typeId: number): Promise<EsiResult<Univers
     sdeRecord<SdeType>('types', typeId),
     sdeRecord<SdeTypeDogma>('typeDogma', typeId),
   ]);
-  if (!type) return NOT_FOUND;
+  const name = english(type?.name);
+  if (!type || !name) return NOT_FOUND;
   return result({
     type_id: typeId,
-    name: english(type.name),
+    name,
     description: english(type.description),
     group_id: type.groupID,
     published: type.published ?? false,
@@ -167,28 +167,27 @@ export async function getUniverseType(typeId: number): Promise<EsiResult<Univers
 
 export async function getUniverseGroup(groupId: number): Promise<EsiResult<UniverseGroup>> {
   const group = await sdeRecord<SdeGroup>('groups', groupId);
-  return result(
-    group && {
-      group_id: groupId,
-      name: english(group.name),
-      category_id: group.categoryID,
-      published: group.published ?? false,
-    }
-  );
+  const name = english(group?.name);
+  if (!group || !name) return NOT_FOUND;
+  return result({
+    group_id: groupId,
+    name,
+    category_id: group.categoryID,
+    published: group.published ?? false,
+  });
 }
 
 export async function getUniverseRegion(regionId: number): Promise<EsiResult<UniverseRegion>> {
-  const region = await sdeRecord<SdeNamed>('mapRegions', regionId);
-  return result(region && { region_id: regionId, name: english(region.name) });
+  const name = english((await sdeRecord<SdeNamed>('mapRegions', regionId))?.name);
+  return name ? result({ region_id: regionId, name }) : NOT_FOUND;
 }
 
 export async function getUniverseStation(stationId: number): Promise<EsiResult<UniverseStation>> {
-  const [station, names] = await Promise.all([
-    sdeRecord<SdeStation>('npcStations', stationId),
-    postUniverseNames([stationId]),
-  ]);
+  const station = await sdeRecord<SdeStation>('npcStations', stationId);
+  if (!station) return NOT_FOUND;
+  const names = await postUniverseNames([stationId]);
   const name = names.find((entry) => entry.id === stationId)?.name;
-  if (!station || !name) return NOT_FOUND;
+  if (!name) return NOT_FOUND;
   return result({
     station_id: stationId,
     name,
@@ -226,13 +225,9 @@ export async function getUniverseStargate(
 
 export async function getUniverseSystem(systemId: number): Promise<EsiResult<UniverseSystem>> {
   const system = await sdeRecord<SdeSystem>('mapSolarSystems', systemId);
-  return result(
-    system && {
-      system_id: systemId,
-      name: english(system.name),
-      security_status: system.securityStatus ?? 0,
-    }
-  );
+  const name = english(system?.name);
+  if (!system || !name) return NOT_FOUND;
+  return result({ system_id: systemId, name, security_status: system.securityStatus ?? 0 });
 }
 
 export async function getUniversePlanet(planetId: number): Promise<EsiResult<UniversePlanet>> {
@@ -251,7 +246,7 @@ export async function getUniverseSchematic(
   schematicId: number
 ): Promise<EsiResult<UniverseSchematic>> {
   const schematic = await sdeRecord<SdeSchematic>('planetSchematics', schematicId);
-  return result(
-    schematic && { schematic_name: english(schematic.name), cycle_time: schematic.cycleTime }
-  );
+  const name = english(schematic?.name);
+  if (!schematic || !name) return NOT_FOUND;
+  return result({ schematic_name: name, cycle_time: schematic.cycleTime });
 }

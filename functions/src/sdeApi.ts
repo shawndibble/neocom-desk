@@ -1,8 +1,8 @@
 import { ESI_USER_AGENT } from './esiClient.js';
+import { HOUR_MS } from './timeConstants.js';
 
 export const SDE_API_BASE = 'https://sde.evetech.net/tranquility';
 
-const RELEASE_TTL_MS = 60 * 60 * 1000;
 const SDE_TIMEOUT_MS = 10_000;
 
 let release: { id: Promise<string>; at: number } | null = null;
@@ -23,7 +23,7 @@ async function fetchRelease(fetchImpl: typeof fetch): Promise<string> {
 }
 
 function currentRelease(fetchImpl: typeof fetch): Promise<string> {
-  if (!release || Date.now() - release.at > RELEASE_TTL_MS) {
+  if (!release || Date.now() - release.at > HOUR_MS) {
     const pending = { id: fetchRelease(fetchImpl), at: Date.now() };
     pending.id.catch(() => {
       if (release === pending) release = null;

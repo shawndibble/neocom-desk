@@ -86,6 +86,15 @@ describe('srpKillmailSource', () => {
     ]);
   });
 
+  it('an SDE outage is unavailable, not a missing hull', async () => {
+    const down = srpKillmailSource(((url: string) =>
+      url === `${SDE_API_BASE}/latest/` ? json({}, 503) : json({})) as unknown as typeof fetch);
+    await expect(down.shipGroupId(587)).rejects.toMatchObject({
+      code: 'unavailable',
+      message: 'The SDE did not answer',
+    });
+  });
+
   it('a hull the SDE does not know is unavailable', async () => {
     await expect(srpKillmailSource(sde(null)).shipGroupId(1)).rejects.toMatchObject({
       code: 'unavailable',

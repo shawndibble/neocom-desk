@@ -1,11 +1,11 @@
 import { loadStaticEntity, readCached, GLOBAL_CACHE_CHARACTER_ID } from '@/esi/cache';
 import { lookupPlanet } from '@/sde/celestials';
+import { lookupSolarSystem } from '@/sde/solarSystems';
 import { planetName } from '@/sde/celestialNames';
 import { loadPi } from '@/sde/loadSde';
 import {
   getUniversePlanet,
   getUniverseSchematic,
-  systemName,
   type UniversePlanet,
 } from '@/sde/universeRecords';
 
@@ -18,11 +18,11 @@ function planetInfoKey(planetId: number): string {
 
 async function bakedPlanet(planetId: number): Promise<UniversePlanet | null> {
   const planet = await lookupPlanet(planetId);
-  const system = planet && (await systemName(planet.systemId));
+  const system = planet && (await lookupSolarSystem(planet.systemId));
   if (!planet || !system) return null;
   return {
     planet_id: planetId,
-    name: planetName(system, planet.celestialIndex),
+    name: planetName(system.name, planet.celestialIndex),
     system_id: planet.systemId,
     type_id: planet.typeId,
   };

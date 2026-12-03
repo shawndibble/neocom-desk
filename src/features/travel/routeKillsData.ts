@@ -11,7 +11,8 @@ import { loadTypes } from '@/sde/loadSde';
 import { lookupNpcStation } from '@/sde/npcStations';
 import { lookupStargate } from '@/sde/celestials';
 import { stargateName } from '@/sde/celestialNames';
-import { getUniverseStargate, systemName } from '@/sde/universeRecords';
+import { getUniverseStargate } from '@/sde/universeRecords';
+import { lookupSolarSystem } from '@/sde/solarSystems';
 import { MINUTE_MS } from '@/lib/age';
 
 export const RECENT_KILLS_TTL_MS = 5 * MINUTE_MS;
@@ -48,11 +49,11 @@ export async function loadRegionRecentKills(
 
 async function bakedStargate(stargateId: number): Promise<GateRecord | null> {
   const gate = await lookupStargate(stargateId);
-  const destination = gate && (await systemName(gate.destinationSystemId));
+  const destination = gate && (await lookupSolarSystem(gate.destinationSystemId));
   if (!gate || !destination) return null;
   return {
     system_id: gate.systemId,
-    name: stargateName(destination),
+    name: stargateName(destination.name),
     destination: { system_id: gate.destinationSystemId },
     position: gate.position,
   };
