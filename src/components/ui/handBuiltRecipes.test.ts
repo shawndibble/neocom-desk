@@ -73,7 +73,6 @@ ratchet(
     ].every((pattern) => token(str, pattern))
   ),
   [
-    'src/features/industry/BlueprintAcquisitionModal.tsx',
     'src/features/market/CompareAttributesMatrix.tsx',
     'src/features/notifications/ChannelColumns.tsx',
     'src/features/pi/DirectiveRow.tsx',
@@ -110,11 +109,9 @@ ratchet(
     'src/features/fittings/DamageProfilePicker.tsx',
     'src/features/fittings/ImproveSettingsPanel.tsx',
     'src/features/fittings/TargetProfilePicker.tsx',
-    'src/features/industry/BlueprintAcquisitionModal.tsx',
     'src/features/industry/PlanBuildLocationFields.tsx',
     'src/features/industry/PlanReactionFields.tsx',
     'src/features/industry/PlanRigFitField.tsx',
-    'src/features/industry/ProductionRunsPanel.tsx',
     'src/features/industry/RetargetGroupDialog.tsx',
     'src/features/industry/RigMatchHelper.tsx',
     'src/features/industry/RunLossModals.tsx',

@@ -1,6 +1,7 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
+import { useCharacterIdsWithScopes } from '@/app/characterIdsWithScopes';
 import { OriginCrumb } from '@/components/OriginCrumb';
 import {
   Button,
@@ -20,6 +21,8 @@ import {
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { regionModel } from '@/engine/starMap/regionLayout';
+import { LOCATION_SCOPE } from '@/features/character/characterWhereabouts';
+import { useCharacters } from '@/features/character/useCharacters';
 import { useIsDesktop } from '@/lib/useIsDesktop';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { enumParam, optionalIdParam } from '@/lib/urlState';
@@ -31,6 +34,7 @@ import { DEFAULT_LAYER_ID, LAYER_IDS, MAP_LAYERS, layerById } from './layers/reg
 import { useLayerFeed } from './layers/useLayerFeed';
 import { MapLegend } from './MapLegend';
 import { MapSearch } from './MapSearch';
+import { FollowSelect, FollowStrip } from './follow/Follow';
 import { FindNearest } from './nearest/FindNearest';
 import { SystemDrawer, SystemSlideOver } from './panel/SystemPanel';
 import { StarMap } from './StarMap';
@@ -42,7 +46,10 @@ const MAP_PARAMS = {
   system: optionalIdParam(),
   region: optionalIdParam(),
   view: enumParam(MAP_VIEWS, '2d'),
+  follow: optionalIdParam(),
 };
+
+const FOLLOW_SCOPES = [LOCATION_SCOPE];
 
 function withoutRegion(search: string): string {
   const params = new URLSearchParams(search);
@@ -88,6 +95,18 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
     [setParams, map, regionId]
   );
   const close = () => select(null);
+  const characters = useCharacters();
+  const located = useCharacterIdsWithScopes(FOLLOW_SCOPES);
+  const followable = useMemo(
+    () => characters.filter((c) => located?.has(c.characterId)),
+    [characters, located]
+  );
+  const followed = followable.find((c) => c.characterId === params.follow) ?? null;
+  const [followPaused, setFollowPaused] = useState(false);
+  const follow = (id: number | null) => {
+    setFollowPaused(false);
+    setParams({ follow: id });
+  };
   const openRegion = useCallback(
     (id: number) => setParams({ region: id, system: null }, { push: true }),
     [setParams]
@@ -141,6 +160,12 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
               onPick={select}
             />
           )}
+          <FollowSelect
+            characters={followable}
+            signedIn={characters.length > 0}
+            value={followed?.characterId ?? null}
+            onChange={follow}
+          />
           {data.status === 'failed' && (
             <span className="flex items-center gap-2 text-sm text-warning">
               {t('travel.starMap.layerFailed')}
@@ -172,8 +197,18 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
             cover={selected === null ? null : isDesktop ? 'right' : 'bottom'}
             trip={trip}
             onOpenRegion={openRegion}
+            onUserMove={followed ? () => setFollowPaused(true) : undefined}
             footer={!isPhone && <MapLegend layer={layer} data={data} />}
           >
+            {followed && (
+              <FollowStrip
+                key={followed.characterId}
+                character={followed}
+                model={map}
+                paused={followPaused}
+                onResume={() => setFollowPaused(false)}
+              />
+            )}
             {isPhone && (
               <div className="absolute top-2 right-2">
                 <Popover>

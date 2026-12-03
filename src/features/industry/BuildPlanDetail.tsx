@@ -216,6 +216,7 @@ export function BuildPlanDetail({
     inventionMarket: pricing.inventionMarket,
     modifiers,
     snapshot,
+    communityRows: pricingInputs.communityRows,
   });
 
   const { planSchedule, planSeconds } = usePlanJobSchedule(

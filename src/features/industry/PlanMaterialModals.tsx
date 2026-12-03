@@ -78,6 +78,8 @@ export function PlanMaterialModals({
           itemMenuFor={itemMenuFor}
           itemActionsFor={itemActionsFor}
           ownedCopies={modals.acquisitionPickerOwnedCopies}
+          communityCopies={modals.acquisitionPickerCommunity}
+          currentTier={modals.acquisitionPickerTier}
           sourcing={plan.materialSourcing?.[acquisitionPickerTypeId]}
           onSourcingChange={changeOneSourcing}
           onPickRuns={

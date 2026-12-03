@@ -6,7 +6,8 @@ Scope: `docs/context/decisions/20261201-150551-star-map-is-a-travel-tab-over-the
 
 | Part                                                           | File                                                                                                |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Tab, link state (`?colorBy=&system=&region=&view=`)            | `StarMapTab.tsx`                                                                                    |
+| Tab, link state (`?colorBy=&system=&region=&view=&follow=`)    | `StarMapTab.tsx`                                                                                    |
+| Follow: toolbar `Select`, progress strip, 5 s location poll    | `follow/Follow.tsx` (`followProgress` in `src/engine/starMap/follow.ts`, `liveLocation.ts`)         |
 | Search: a system selects it, a region opens its region view    | `MapSearch.tsx`                                                                                     |
 | Canvas, camera, gestures, keys, zoom stack                     | `StarMap.tsx`                                                                                       |
 | Drawing (one canvas, per frame): blit cache, selection, labels | `starMapRender.ts` (`blitPlan` in `src/engine/starMap/blitPlan.ts`), `mapStatic.ts`, `mapLabels.ts` |
@@ -43,6 +44,20 @@ The switch is `switchPose`: open = slide then tilt, close = untilt then slide, 9
 influence tint. They fade out as the systems slide (`DepthFrame.slide`), and the layer is
 prepared once from the flat model for both views. Glows, dots, layers, the selection,
 overlays and the panel all work.
+
+## Follow
+
+`?follow=<characterId>` (only a Character whose token has the location scope; anything else
+reads as off). `FollowStrip` renders over the map while it is set and polls that one
+Character with `useWindowedLoad` every 5 s (the shared ticker stops while the page is hidden);
+`liveSystemId` (`liveLocation.ts`, shared with the Characters overlay) holds a position for
+5 min when the read fell back to the cache. Each new system calls `flyTo`, which marks the
+camera as aimed so a trip Fit or resize doesn't pull it back. `StarMap`'s `onUserMove` fires on
+a pan, zoom, turn or Fit and pauses following until Resume; a selected system also holds the
+camera. The strip hides the trip chip (`tripOverlay` checks for the `follow` frame) and hides
+itself under a Jump Drive Range. Progress is `followProgress(rows,
+stopIndexes, systemId, after)`; the next three systems' gate kills reuse `useGateKills`, whose
+loaders are already cached for the trip.
 
 ## Seams for Phase 2
 
@@ -88,7 +103,8 @@ and any app hook, then registers a memoised frame with `useMapOverlay(frame)`.
   `toScreen(systemId)`. The context is saved and restored around each call.
 - `labelIds?`: systems always named (stops, Characters, hole exits, the JDR origin).
   `labelGap?` pushes those labels right, clear of a disc or ring; `labelNotes?` adds
-  " · note" after a name (a hole exit's hub).
+  " · note" after a name (a hole exit's hub). `focusNotes?` adds it only while that system
+  is hovered or selected; if that longer label fits nowhere, the bare name is drawn instead (the first line of the pilot's own system note).
 - `focusIds?`: keep these bright and step the rest back. One owner: Jump Drive Range
   while a range is on. The renderer takes the first frame in `order` that sets it, so a
   second overlay setting it would silently lose to JDR (30) or win over a later one. The
@@ -109,7 +125,7 @@ An overlay may also render HTML inside the map root (the trip chip, top left).
 The trip is Route Safety's, planned once. `StarMapTab` calls `useTripParams` /
 `useTripRoute` (`../useTripRoute.ts`: the same link, the same route state, so an edit in
 either tab shows in the other) and hands it down as `MapTrip`, built once by `mapTrip` (`starMapContext.ts`:
-`fromId`, `stops`, `stopRefs`, `legs`, `rows`, `jumps`, `setStops`, `setStart`). Overlays read
+`fromId`, `stops`, `stopRefs`, `legs`, `rows`, `stopIndexes`, `jumps`, `setStops`, `setStart`). Overlays read
 `useStarMap().trip` (null in the stories); panel sections get `trip` in
 `PanelSectionProps`. Never call `useTripRoute` again under the map: it replans the trip.
 While a Jump Drive Range is on, its banner (`jumpDrive/JumpDriveChip.tsx`) takes the trip
@@ -122,7 +138,7 @@ jump bridges exit to exit; Thera has no map position).
 Default-export a component taking `PanelSectionProps` (`{ system, model, layer, data, trip }`;
 `layer` is the chosen Color by) and export `const order = <n>`. The `SlideOver` sits
 outside `StarMap`, so a section never calls `useStarMap()`. Orders: action tiles 10,
-fact strip 20, Cheaper nearby (cost index layers) 25, Gate kills 30, In this system 40, link rows 50. The link rows are one
+fact strip 20, the pilot's system note (`systemNoteSection.tsx`) 21, Cheaper nearby (cost index layers) 25, Gate kills 30, In this system 40, link rows 50. The link rows are one
 bordered list: Jump Drive Range from here (`jumpDrive/JumpDriveRow.tsx`), zKillboard,
 DOTLAN, sharing `panel/linkRow.ts`. The header's system name and each station name are
 `PlaceLink`s to Place Info (the system's or station's contents). Sections stack in order inside both shells in `panel/SystemPanel.tsx`:

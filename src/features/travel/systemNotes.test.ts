@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   SYSTEM_NOTE_MAX_LENGTH,
   noteFirstLine,
+  noteHeadline,
   parseSystemNotes,
   withSystemNote,
 } from './systemNotes';
@@ -68,5 +69,13 @@ describe('withSystemNote', () => {
 describe('noteFirstLine', () => {
   it('returns the first non-empty line', () => {
     expect(noteFirstLine('\nfirst\nsecond')).toBe('first');
+  });
+});
+
+describe('noteHeadline', () => {
+  it('keeps a short first line whole and clips a long one by character, never mid-emoji', () => {
+    expect(noteHeadline('\ncamp\nmore', 10)).toBe('camp');
+    expect(noteHeadline('abcdefghijkl', 5)).toBe('abcd…');
+    expect(noteHeadline('😀😀😀😀😀😀', 4)).toBe('😀😀😀…');
   });
 });

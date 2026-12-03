@@ -823,6 +823,7 @@ export function ContractSearchPanel({ mode, onStatusChange }: ContractSearchPane
               rows={courierRoutes}
               regionNames={regionNames}
               characterId={activeCharacterId}
+              currentSystem={currentSystem}
               onStructurePlaced={placeStructure}
             />
           ) : (

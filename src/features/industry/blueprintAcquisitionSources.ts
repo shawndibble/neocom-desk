@@ -264,6 +264,18 @@ export function ownedTierRows(copies: readonly AcquisitionOwnedCopy[]): OwnedTie
   return [...byTier.values()].sort((a, b) => b.me - a.me || b.te - a.te);
 }
 
+export interface CommunityTierRow {
+  kind: 'community';
+  me: number;
+  te: number;
+  runs: number | null;
+  quantity: number;
+  memberName: string;
+  stale: boolean;
+  placeName: string;
+  systemId: number | null;
+}
+
 export type InventTierRow = InventionTier & { kind: 'invent'; price: number; pickable: boolean };
 
 export function inventTierRows(quote: InventionQuote): InventTierRow[] {
@@ -289,7 +301,7 @@ export function cheapestInventRow(rows: readonly InventTierRow[]): InventTierRow
 }
 
 export type AcquisitionSourceRow =
-  OwnedTierRow | ContractOfferRow | MarketSellRow | LpOfferRow | InventTierRow;
+  OwnedTierRow | CommunityTierRow | ContractOfferRow | MarketSellRow | LpOfferRow | InventTierRow;
 
 export function overridePatchFor(row: AcquisitionSourceRow): MaterialSourcing {
   if (row.kind === 'invent') {
@@ -300,7 +312,7 @@ export function overridePatchFor(row: AcquisitionSourceRow): MaterialSourcing {
   }
   return {
     acquisitionTierOverride: { me: row.me, te: row.te },
-    overridePrice: row.kind === 'owned' ? undefined : row.price,
+    overridePrice: row.kind === 'owned' || row.kind === 'community' ? undefined : row.price,
   };
 }
 
@@ -308,6 +320,7 @@ export function runsForPickedRow(row: AcquisitionSourceRow): number | null {
   switch (row.kind) {
     case 'owned':
       return row.runs ?? 1;
+    case 'community':
     case 'contract':
       return row.runs === null ? 1 : row.runs * row.quantity;
     case 'market':
