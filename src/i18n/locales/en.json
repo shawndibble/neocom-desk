@@ -18086,7 +18086,8 @@
         "resultsLabel": "Nearest",
         "here": "Here",
         "jumps_one": "{{count}} jump",
-        "jumps_other": "{{count}} jumps"
+        "jumps_other": "{{count}} jumps",
+        "reprocessingTax": "~{{pct}}% tax"
       },
       "jumpDrive": {
         "fromHere": "Jump Drive Range from here",

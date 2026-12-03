@@ -10,6 +10,7 @@ const localJumpDistances = vi.fn();
 const BASIS = { rules: {}, network: {}, key: 'b1', hydrated: true };
 const loadIncursions = vi.fn();
 const loadAgentAccessMarks = vi.fn();
+const loadReprocessingTaxMarks = vi.fn();
 
 vi.mock('@/features/route/jumpBasis', () => ({
   useJumpBasis: () => BASIS,
@@ -22,6 +23,9 @@ vi.mock('@/features/route/localRoute', () => ({
 }));
 vi.mock('@/features/standings/agentStandings', () => ({
   loadAgentAccessMarks: (...args: unknown[]) => loadAgentAccessMarks(...args),
+}));
+vi.mock('@/features/standings/reprocessingTaxMarks', () => ({
+  loadReprocessingTaxMarks: (...args: unknown[]) => loadReprocessingTaxMarks(...args),
 }));
 vi.mock('@/sde/agents', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/sde/agents')>();
@@ -41,6 +45,10 @@ vi.mock('@/sde/loadMarketSde', () => ({
     { id: 60000001, name: 'Jita IV - Moon 4', systemId: 30000142 },
     { id: 60000002, name: 'Perimeter II', systemId: 30000144 },
   ],
+  loadStationServices: async () => ({
+    services: ['clone', 'reprocessing'],
+    stations: [60000001, 30000142, 3, 60000002, 30000144, 2],
+  }),
 }));
 vi.mock('@/sde/npcCorporations', () => ({
   loadNpcCorporations: async () => ({ corporationById: () => ({ name: 'Caldari Navy' }) }),
@@ -176,6 +184,49 @@ describe('FindNearest', () => {
     expect(within(list).getByRole('button')).toHaveTextContent('Miner Moe');
     expect(within(list).queryByText(/Open|Needs/)).not.toBeInTheDocument();
     expect(loadAgentAccessMarks).not.toHaveBeenCalled();
+  });
+
+  it('shows each Reprocessing station the tax at your standing, keeping jump order', async () => {
+    useActiveCharacter.setState({ activeCharacterId: 7 });
+    localJumpDistances.mockResolvedValue({
+      kind: 'known',
+      jumps: new Map([
+        [JITA, 0],
+        [PERIMETER, 1],
+      ]),
+    });
+    loadReprocessingTaxMarks.mockResolvedValue(
+      new Map([
+        [60000001, 2.125],
+        [60000002, 0],
+      ])
+    );
+    render(<FindNearest model={model} selectedId={null} currentId={JITA} onPick={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Find nearest' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'What to find' }));
+    await userEvent.click(screen.getByRole('option', { name: 'NPC station with a service' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Service' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Reprocessing' }));
+
+    const list = await screen.findByRole('list', { name: 'Nearest' });
+    await within(list).findByText('~2.1% tax');
+    expect(
+      within(list)
+        .getAllByRole('button')
+        .map((b) => b.textContent)
+    ).toEqual([
+      'Jita 0.9Jita IV - Moon 4Here~2.1% tax',
+      'Perimeter 1.0Perimeter II1 jump~0.0% tax',
+    ]);
+    expect(loadReprocessingTaxMarks).toHaveBeenCalledWith(7, [60000001, 60000002]);
+
+    loadReprocessingTaxMarks.mockClear();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Service' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Clone bay' }));
+    await within(await screen.findByRole('list', { name: 'Nearest' })).findByText('Here');
+    expect(screen.queryByText(/% tax/)).not.toBeInTheDocument();
+    expect(loadReprocessingTaxMarks).not.toHaveBeenCalled();
   });
 
   it('asks for a system when there is no Current System and nothing is selected', async () => {
