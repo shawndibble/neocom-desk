@@ -2,21 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } 
 import { useTranslation } from 'react-i18next';
 import {
   Button,
+  ColumnPickerMenu,
   DataTable,
   Eyebrow,
   Modal,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Spinner,
   useOpenAfterMenu,
 } from '@/components/ui';
 import { Well } from '@/components/ui/Well';
 import type { MaterialSourcing } from '@/engine/industry/types';
 import { blueprintLpRate } from '@/engine/loyalty/marketLpValue';
-import { DEFAULT_JUMP_RANGE, type JumpRange } from '@/engine/route/jumpRange';
+import { DEFAULT_JUMP_RANGE } from '@/engine/route/jumpRange';
 import { loadContractLocationInfo } from '@/features/bpcContracts/blueprintLocation';
 import { loadRegionName } from '@/features/bpcContracts/regionNames';
 import { loadPublicBpcContracts } from '@/features/bpcContracts/syncedContracts';
@@ -35,12 +31,13 @@ import {
   type JumpsCellValue,
 } from '@/features/route/currentSystem';
 import { LpValueField } from '@/features/settings/LpValueSettingsForm';
+import { useColumnVisibility } from '@/lib/columnVisibility';
 import { idSetKey } from '@/lib/idSetKey';
 import { formatIsk } from '@/lib/isk';
 import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useHydratedStore } from '@/lib/useHydratedStore';
-import { DEFAULT_TRADE_HUB, getTradeHub, TRADE_HUBS, type TradeHub } from '@/market/hubs';
-import { AcquisitionFilterBar } from './AcquisitionFilterBar';
+import { DEFAULT_TRADE_HUB, getTradeHub, type TradeHub } from '@/market/hubs';
+import { AcquisitionFilterBar, type AcquisitionPickerFilters } from './AcquisitionFilterBar';
 import { AcquisitionInventionFacts } from './AcquisitionInventionFacts';
 import { AcquisitionManualForm } from './AcquisitionManualForm';
 import { AcquisitionQuickPicks } from './AcquisitionQuickPicks';
@@ -55,7 +52,6 @@ import {
   filterAcquisitionRows,
   quickPicks,
   sourceGroupOf,
-  type AcquisitionFilters,
   type AcquisitionRow,
   type AcquisitionSourceGroup,
   type PlanRuns,
@@ -76,16 +72,17 @@ import {
 } from './blueprintAcquisitionSources';
 import { loadLpTurnInPricer } from './blueprintPurchaseOffers';
 import type { InventionQuoteResult } from './inventionSources';
-import { useAcquisitionColumns } from './useAcquisitionColumns';
+import {
+  ACQUISITION_DEFAULT_COLUMNS,
+  ACQUISITION_OPTIONAL_COLUMNS,
+  useAcquisitionColumns,
+  useAcquisitionColumnSetting,
+} from './useAcquisitionColumns';
 
 export type { AcquisitionOwnedCopy } from './blueprintAcquisitionSources';
 
 type Load<T> = { status: 'loading' } | { status: 'unavailable' } | { status: 'ready'; data: T };
 const LOADING_SPINNER_DELAY_MS = 200;
-
-const ALL_REGIONS = 'all';
-const HUB_REGION = 'hub';
-type ContractScope = typeof HUB_REGION | typeof ALL_REGIONS;
 
 const NO_COMMUNITY: readonly CommunityTierRow[] = [];
 
@@ -149,13 +146,18 @@ const loadPlace = async (id: number): Promise<Place> => {
   return { name: info.name, systemId: info.systemId ?? null };
 };
 
-const ALL_FILTERS: AcquisitionFilters = {
-  sources: new Set(ACQUISITION_SOURCE_GROUPS),
-  type: 'all',
-  minMe: 0,
-  minTe: 0,
-  hideBlocked: false,
-};
+function defaultFilters(hubId: TradeHub['id']): AcquisitionPickerFilters {
+  return {
+    sources: new Set(ACQUISITION_SOURCE_GROUPS),
+    type: 'all',
+    minMe: 0,
+    minTe: 0,
+    hideBlocked: false,
+    range: DEFAULT_JUMP_RANGE,
+    hubId,
+    contractScope: 'hub',
+  };
+}
 
 export function BlueprintAcquisitionModal({
   onClose,
@@ -177,14 +179,10 @@ export function BlueprintAcquisitionModal({
   const { t } = useTranslation();
   const override = sourcing?.acquisitionTierOverride;
   const [manualTouched, setManualTouched] = useState(false);
-  const [filters, setFilters] = useState<AcquisitionFilters>(ALL_FILTERS);
-  const [range, setRange] = useState<JumpRange>(DEFAULT_JUMP_RANGE);
-
-  const [hubId, setHubId] = useState<TradeHub['id']>(
-    getTradeHub(planHubId)?.id ?? DEFAULT_TRADE_HUB.id
-  );
+  const planHub = getTradeHub(planHubId)?.id ?? DEFAULT_TRADE_HUB.id;
+  const [filters, setFilters] = useState<AcquisitionPickerFilters>(() => defaultFilters(planHub));
+  const { range, hubId, contractScope } = filters;
   const hub = getTradeHub(hubId) ?? DEFAULT_TRADE_HUB;
-  const [contractScope, setContractScope] = useState<ContractScope>(HUB_REGION);
   const [openContractId, setOpenContractId] = useState<number | null>(null);
   const [askRow, setAskRow] = useState<CommunityTierRow | null>(null);
   const afterMenu = useOpenAfterMenu();
@@ -232,7 +230,7 @@ export function BlueprintAcquisitionModal({
                   contractOfferRows({
                     ...contracts.data,
                     blueprintTypeID,
-                    regionId: contractScope === ALL_REGIONS ? null : hub.regionId,
+                    regionId: contractScope === 'all' ? null : hub.regionId,
                   })
                 )
               : [],
@@ -400,7 +398,12 @@ export function BlueprintAcquisitionModal({
     onClose();
   }
 
-  const columns = useAcquisitionColumns({
+  const columnVisibility = useColumnVisibility(
+    useAcquisitionColumnSetting,
+    ACQUISITION_DEFAULT_COLUMNS
+  );
+  const { columns, columnsById } = useAcquisitionColumns({
+    isVisible: columnVisibility.isVisible,
     planRuns,
     placeOf,
     jumpsOf: jumpsCell,
@@ -409,6 +412,7 @@ export function BlueprintAcquisitionModal({
     autoKey: auto?.key ?? null,
     inventFrom: invention?.t1BlueprintName ?? null,
     onAskToCopy: setAskRow,
+    onPick: pick,
   });
 
   const loading = [
@@ -439,6 +443,16 @@ export function BlueprintAcquisitionModal({
       }
       titleActions={itemActionsFor?.(blueprintTypeID)}
       dirty={manualTouched}
+      footer={
+        <AcquisitionManualForm
+          sourcing={sourcing}
+          onTouched={() => setManualTouched(true)}
+          onApply={(patch) => {
+            onSourcingChange(blueprintTypeID, patch);
+            onClose();
+          }}
+        />
+      }
     >
       <div className="flex flex-col gap-3 text-xs">
         <p className="text-text-dim">
@@ -464,50 +478,30 @@ export function BlueprintAcquisitionModal({
           onPick={pick}
         />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={hubId} onValueChange={(value) => setHubId(value as TradeHub['id'])}>
-            <SelectTrigger size="sm" aria-label={t('industry.bpAcqHubLabel')} className="w-64">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {TRADE_HUBS.map((h) => (
-                <SelectItem key={h.id} value={h.id}>
-                  {h.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={contractScope}
-            onValueChange={(value) => setContractScope(value as ContractScope)}
-          >
-            <SelectTrigger
-              size="sm"
-              aria-label={t('industry.bpAcqContractRegion')}
-              className="w-48"
-              active={contractScope === ALL_REGIONS}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={HUB_REGION}>{hubRegionName}</SelectItem>
-              <SelectItem value={ALL_REGIONS}>{t('industry.bpAcqAllRegions')}</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button size="sm" variant="ghost" onClick={() => onSearchBpcSourcing(blueprintTypeID)}>
-            {t('industry.bpAcqSeeAll')}
-          </Button>
-        </div>
-
         <AcquisitionFilterBar
-          filters={filters}
+          value={filters}
           onChange={setFilters}
+          planHubId={planHub}
+          hubRegionName={hubRegionName}
           counts={counts}
           canInvent={invention != null}
-          range={range}
-          onRangeChange={setRange}
           rangeStatus={jumpFilter.status}
           currentSystem={currentSystem}
+          resultCount={visible.length}
+          onSeeAll={() => onSearchBpcSourcing(blueprintTypeID)}
+          columnPicker={
+            <ColumnPickerMenu
+              available={ACQUISITION_OPTIONAL_COLUMNS}
+              visible={columnVisibility.visible}
+              columnsById={columnsById}
+              onToggle={columnVisibility.toggle}
+              onReset={columnVisibility.reset}
+              buttonLabel={t('common.columnsButton')}
+              menuTitle={t('common.columnsMenuTitle')}
+              resetLabel={t('common.resetColumns')}
+              size="sm"
+            />
+          }
         />
 
         {loading.length > 0 && (
@@ -530,48 +524,41 @@ export function BlueprintAcquisitionModal({
         {visible.length === 0 ? (
           loading.length === 0 && <p className="text-text-dim">{t('industry.bpAcqNoMatches')}</p>
         ) : (
-          <DataTable
-            label={t('industry.bpAcqTableLabel')}
-            columns={columns}
-            rows={visible}
-            rowKey={(row) => row.key}
-            defaultSort={{ columnId: 'planCost', direction: 'asc' }}
-            density="compact"
-            stackLayout="dense"
-            mobileSort
-            selectedRowKey={usingRow?.key ?? null}
-            onRowClick={pick}
-            rowClickable={(row) =>
-              row.pickable ? row.key !== current?.key : row.row.kind === 'contract'
-            }
-            rowMoreActions
-            rowContextMenu={(row, tr) => (
-              <AcquisitionRowMenu
-                row={row}
-                placeName={placeOf(row)}
-                systemId={systemOf(row)}
-                onViewContract={(id) => afterMenu.run(() => setOpenContractId(id))}
-                onCloseAutoFocus={afterMenu.onCloseAutoFocus}
-              >
-                {tr}
-              </AcquisitionRowMenu>
-            )}
-            rowClassName={(row) => (row.pickable ? undefined : 'opacity-75')}
-            stickyHeader={false}
-          />
+          <div className="min-w-0 overflow-x-auto">
+            <DataTable
+              label={t('industry.bpAcqTableLabel')}
+              columns={columns}
+              rows={visible}
+              rowKey={(row) => row.key}
+              defaultSort={{ columnId: 'price', direction: 'asc' }}
+              density="compact"
+              stackLayout="dense"
+              mobileSort
+              selectedRowKey={usingRow?.key ?? null}
+              onRowClick={pick}
+              rowClickable={(row) =>
+                row.pickable ? row.key !== current?.key : row.row.kind === 'contract'
+              }
+              rowMoreActions
+              rowContextMenu={(row, tr) => (
+                <AcquisitionRowMenu
+                  row={row}
+                  placeName={placeOf(row)}
+                  systemId={systemOf(row)}
+                  onViewContract={(id) => afterMenu.run(() => setOpenContractId(id))}
+                  onCloseAutoFocus={afterMenu.onCloseAutoFocus}
+                >
+                  {tr}
+                </AcquisitionRowMenu>
+              )}
+              rowClassName={(row) => (row.pickable ? undefined : 'opacity-75')}
+              stickyHeader={false}
+            />
+          </div>
         )}
 
         {hasLp && <LpValueField id="bp-acq-lp-value" note={t('industry.bpAcqLpValueHint')} />}
         {invention && filters.sources.has('invent') && <AcquisitionInventionFacts {...invention} />}
-
-        <AcquisitionManualForm
-          sourcing={sourcing}
-          onTouched={() => setManualTouched(true)}
-          onApply={(patch) => {
-            onSourcingChange(blueprintTypeID, patch);
-            onClose();
-          }}
-        />
       </div>
       {openListing && (
         <BpcContractModal

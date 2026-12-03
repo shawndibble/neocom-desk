@@ -34,7 +34,7 @@ export function AcquisitionQuickPicks({
       className="flex snap-x gap-2 overflow-x-auto max-sm:-mx-1 max-sm:px-1"
     >
       {shown.map(({ slot, row }) => (
-        <li key={slot} className="min-w-36 flex-1 snap-start">
+        <li key={slot} className="max-sm:min-w-[75%] min-w-36 flex-1 snap-start">
           <button
             type="button"
             aria-pressed={row.key === selectedKey}
