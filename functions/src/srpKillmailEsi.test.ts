@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { clearShipGroupCache, parseEsiKillmail, srpKillmailSource } from './srpKillmailEsi.js';
+import { SDE_API_BASE } from './sdeApi.js';
 
 const json = (body: unknown, status = 200) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -65,26 +66,30 @@ describe('srpKillmailSource', () => {
     });
   });
 
-  it('asks ESI for each hull group once', async () => {
-    let calls = 0;
-    const source = srpKillmailSource((() => {
-      calls += 1;
-      return json({ group_id: 25 });
-    }) as unknown as typeof fetch);
+  const sde = (record: unknown, seen: string[] = []) =>
+    ((url: string, init: RequestInit) => {
+      seen.push(url);
+      expect((init.headers as Record<string, string>)['User-Agent']).toContain('Neocom Desk');
+      return url === `${SDE_API_BASE}/latest/`
+        ? json({ release: '20261202T110648Z' })
+        : json(record ?? { error: 'Not found' }, record ? 200 : 404);
+    }) as unknown as typeof fetch;
+
+  it('asks the SDE API for each hull group once, from the dated release, with the User-Agent', async () => {
+    const seen: string[] = [];
+    const source = srpKillmailSource(sde({ typeID: 587, groupID: 25 }, seen));
     expect(await source.shipGroupId(587)).toBe(25);
     expect(await source.shipGroupId(587)).toBe(25);
-    expect(calls).toBe(1);
+    expect(seen).toEqual([
+      `${SDE_API_BASE}/latest/`,
+      `${SDE_API_BASE}/20261202T110648Z/types/587.json`,
+    ]);
   });
 
-  it('sends the identifying headers to ESI', async () => {
-    let seen: Record<string, string> = {};
-    const source = srpKillmailSource(((_url: string, init: RequestInit) => {
-      seen = init.headers as Record<string, string>;
-      return json({ group_id: 25 });
-    }) as unknown as typeof fetch);
-    expect(await source.shipGroupId(587)).toBe(25);
-    expect(seen['X-Compatibility-Date']).toBeTruthy();
-    expect(seen['X-User-Agent']).toContain('Neocom Desk');
+  it('a hull the SDE does not know is unavailable', async () => {
+    await expect(srpKillmailSource(sde(null)).shipGroupId(1)).rejects.toMatchObject({
+      code: 'unavailable',
+    });
   });
 
   it('maps ESI 404 to killmail-not-found', async () => {

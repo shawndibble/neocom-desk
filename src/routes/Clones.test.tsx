@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
+import { sdeRecordJson, sdeTypeHandlers, sdeRecordHandler } from '@/test/sdeType';
+import { sdeStationHandlers } from '@/test/sdeStation';
+import { mswServer, sdeRecords } from '@/test/msw';
 import '@/i18n';
 import { db } from '@/db';
 import { ACTIVE_CHARACTER_KEY, useActiveCharacter } from '@/stores/activeCharacter';
@@ -26,6 +28,8 @@ vi.mock('@/sde/loadSde', () => ({
   loadTypes: vi.fn(async () => ({})),
   loadBlueprints: vi.fn(async () => ({})),
   loadMarketWideTrees: vi.fn(async () => ({})),
+  loadPlanetSystems: vi.fn(async () => ({})),
+  loadStargateSystems: vi.fn(async () => ({})),
 }));
 
 const CHAR_ID = 91;
@@ -71,9 +75,7 @@ const server = mswServer(
     HttpResponse.json({ solar_system_id: 30000142 })
   ),
   http.get(`${ESI}/characters/${CHAR_ID}/implants`, () => HttpResponse.json([19541])),
-  http.get(`${ESI}/universe/systems/30000142`, () =>
-    HttpResponse.json({ system_id: 30000142, name: 'Jita', security_status: 0.9459 })
-  ),
+  sdeRecordJson('mapSolarSystems', 30000142, { name: { en: 'Jita' }, securityStatus: 0.9459 }),
   http.get('https://market.fuzzwork.co.uk/aggregates/', ({ request }) => {
     const types = new URL(request.url).searchParams.get('types')?.split(',') ?? [];
     const body: Record<string, unknown> = {};
@@ -86,14 +88,7 @@ const server = mswServer(
     return HttpResponse.json(body);
   }),
   http.get(`${ESI}/characters/${CHAR_ID}/skillqueue`, () => HttpResponse.json([])),
-  http.get(`${ESI}/universe/stations/60003760`, () =>
-    HttpResponse.json({
-      station_id: 60003760,
-      name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant',
-      type_id: 1531,
-      system_id: 30000142,
-    })
-  ),
+  ...sdeStationHandlers(60003760, 'Jita IV - Moon 4 - Caldari Navy Assembly Plant', 30000142, 1531),
   http.get(`${ESI}/universe/structures/1000000000002`, () =>
     HttpResponse.json({ error: 'Forbidden' }, { status: 403 })
   ),
@@ -127,34 +122,31 @@ const server = mswServer(
       date_founded: '2016-01-01T00:00:00Z',
     })
   ),
-  http.get(`${ESI}/universe/types/19540`, () =>
-    HttpResponse.json({
-      type_id: 19540,
-      name: 'High-grade Ascendancy Alpha',
-      description: '+4 <b>Willpower</b> bonus',
-      group_id: 300,
-      published: true,
-      dogma_attributes: [
-        { attribute_id: 331, value: 4 },
-        { attribute_id: 179, value: 4 },
-      ],
-    })
-  ),
-  http.get(`${ESI}/universe/types/19541`, () =>
-    HttpResponse.json({
-      type_id: 19541,
-      name: 'Worn Implant',
-      description: '',
-      group_id: 300,
-      published: true,
-    })
-  ),
+  ...sdeTypeHandlers(19540, {
+    type_id: 19540,
+    name: 'High-grade Ascendancy Alpha',
+    description: '+4 <b>Willpower</b> bonus',
+    group_id: 300,
+    published: true,
+    dogma_attributes: [
+      { attribute_id: 331, value: 4 },
+      { attribute_id: 179, value: 4 },
+    ],
+  }),
+  ...sdeTypeHandlers(19541, {
+    type_id: 19541,
+    name: 'Worn Implant',
+    description: '',
+    group_id: 300,
+    published: true,
+  }),
   http.post(`${ESI}/universe/names`, () =>
     HttpResponse.json([
       { id: 19540, name: 'High-grade Ascendancy Alpha', category: 'inventory_type' },
       { id: 19541, name: 'Worn Implant', category: 'inventory_type' },
     ])
-  )
+  ),
+  ...sdeRecords({})
 );
 
 beforeEach(async () => {
@@ -234,13 +226,12 @@ describe('Clones', () => {
         `${ESI}/universe/names`,
         () => new HttpResponse(null, { status: 429, headers: { 'retry-after': '0' } })
       ),
-      http.get(`${ESI}/universe/types/19540`, () => {
+      sdeRecordHandler('types', 19540, () => {
         typeRequests += 1;
         return HttpResponse.json({
-          type_id: 19540,
-          name: 'High-grade Ascendancy Alpha',
-          description: '',
-          group_id: 300,
+          name: { en: 'High-grade Ascendancy Alpha' },
+          description: { en: '' },
+          groupID: 300,
           published: true,
         });
       })

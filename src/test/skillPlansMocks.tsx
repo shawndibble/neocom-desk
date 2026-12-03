@@ -87,4 +87,6 @@ export const loadSdeMock = () => ({
   loadTypes: vi.fn(async () => FIXTURE_TYPES),
   loadBlueprints: vi.fn(async () => ({})),
   loadMarketWideTrees: vi.fn(async () => ({})),
+  loadPlanetSystems: vi.fn(async () => ({})),
+  loadStargateSystems: vi.fn(async () => ({})),
 });

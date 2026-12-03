@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
+import { mswServer, sdeRecords, SDE_TEST_RELEASE } from '@/test/msw';
+import { SDE_API_BASE } from '@/sde/sdeApi';
 import { configureEsi, ESI_BASE_URL } from '@/esi/client';
 import { db } from '@/db';
 import { loadTypeInfo } from '@/sde/loadTypeInfo';
@@ -74,23 +75,22 @@ describe('loadImplantDetails', () => {
   const type = (
     id: number,
     description: string,
-    dogma_attributes?: { attribute_id: number; value: number }[]
+    dogmaAttributes?: { attributeID: number; value: number }[]
   ) => ({
-    type_id: id,
-    name: `Implant ${id}`,
-    description,
-    group_id: 300,
-    published: true,
-    dogma_attributes,
+    [`types/${id}`]: {
+      typeID: id,
+      name: { en: `Implant ${id}` },
+      description: { en: description },
+      groupID: 300,
+      published: true,
+    },
+    [`typeDogma/${id}`]: { dogmaAttributes },
   });
 
   it('strips markup, and omits failed lookups and empty descriptions', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/1`, () =>
-        HttpResponse.json(type(1, '+3 <b>Charisma</b><br>bonus'))
-      ),
-      http.get(`${ESI_BASE_URL}/universe/types/2`, () => HttpResponse.json(type(2, ''))),
-      http.get(`${ESI_BASE_URL}/universe/types/3`, () => HttpResponse.error())
+      http.get(`${SDE_API_BASE}/${SDE_TEST_RELEASE}/types/3.json`, () => HttpResponse.error()),
+      ...sdeRecords({ ...type(1, '+3 <b>Charisma</b><br>bonus'), ...type(2, '') })
     );
     const result = await loadImplantDetails([1, 2, 3, 1]);
     expect(result.get(1)?.description).toBe('+3 Charisma\nbonus');
@@ -100,14 +100,12 @@ describe('loadImplantDetails', () => {
 
   it('reads the slot and the attribute bonus', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/10209`, () =>
-        HttpResponse.json(
-          type(10209, '+5 Memory', [
-            { attribute_id: 331, value: 2 },
-            { attribute_id: 177, value: 5 },
-            { attribute_id: 175, value: 0 },
-          ])
-        )
+      ...sdeRecords(
+        type(10209, '+5 Memory', [
+          { attributeID: 331, value: 2 },
+          { attributeID: 177, value: 5 },
+          { attributeID: 175, value: 0 },
+        ])
       )
     );
     const result = await loadImplantDetails([10209]);

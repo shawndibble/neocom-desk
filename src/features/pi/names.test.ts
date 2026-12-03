@@ -1,17 +1,23 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
-import { configureEsi, ESI_BASE_URL } from '@/esi/client';
+import { mswServer, sdeRecords, SDE_TEST_RELEASE } from '@/test/msw';
+import { SDE_API_BASE } from '@/sde/sdeApi';
+import { configureEsi } from '@/esi/client';
 import { db } from '@/db';
-import { loadPi } from '@/sde/loadSde';
+import { loadPi, loadPlanetSystems } from '@/sde/loadSde';
 import { loadPlanetName, loadSchematicName, readCachedSchematicNames } from './names';
 
-vi.mock('@/sde/loadSde', () => ({ loadPi: vi.fn() }));
+vi.mock('@/sde/loadSde', () => ({
+  loadPi: vi.fn(),
+  loadPlanetSystems: vi.fn(),
+  loadStargateSystems: vi.fn(),
+}));
 
 const server = mswServer();
 
 beforeEach(async () => {
   vi.mocked(loadPi).mockRejectedValue(new Error('no local data'));
+  vi.mocked(loadPlanetSystems).mockRejectedValue(new Error('no local data'));
   configureEsi({ getToken: vi.fn(async () => 'tok') });
   await db.esiCache.clear();
 });
@@ -20,40 +26,52 @@ afterEach(() => {
 });
 
 describe('loadPlanetName', () => {
-  it('resolves a planet name from the public endpoint', async () => {
+  it('resolves a planet name from the SDE API', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/planets/40000001`, () =>
-        HttpResponse.json({
-          planet_id: 40000001,
-          name: 'Jita IV',
-          system_id: 30000142,
-          type_id: 11,
-          position: { x: 0, y: 0, z: 0 },
-        })
-      )
+      ...sdeRecords({
+        'mapPlanets/40000001': { solarSystemID: 30000142, typeID: 11, celestialIndex: 4 },
+        'mapSolarSystems/30000142': { name: { en: 'Jita' }, securityStatus: 0.9 },
+      })
     );
     expect(await loadPlanetName(40000001)).toBe('Jita IV');
   });
 
+  it('resolves a baked planet from the bake and the system name, without the SDE API', async () => {
+    vi.mocked(loadPlanetSystems).mockResolvedValue({ '30000142': [40000001, 11, 4] });
+    const calls = { n: 0 };
+    server.use(
+      http.get(`${SDE_API_BASE}/${SDE_TEST_RELEASE}/mapPlanets/:file`, () => {
+        calls.n += 1;
+        return undefined;
+      }),
+      ...sdeRecords({ 'mapSolarSystems/30000142': { name: { en: 'Jita' }, securityStatus: 0.9 } })
+    );
+    expect(await loadPlanetName(40000001)).toBe('Jita IV');
+    expect(calls.n).toBe(0);
+  });
+
   it('returns null when unresolvable and uncached', async () => {
-    server.use(http.get(`${ESI_BASE_URL}/universe/planets/40000002`, () => HttpResponse.error()));
+    server.use(
+      http.get(`${SDE_API_BASE}/${SDE_TEST_RELEASE}/mapPlanets/40000002.json`, () =>
+        HttpResponse.error()
+      ),
+      ...sdeRecords({})
+    );
     expect(await loadPlanetName(40000002)).toBeNull();
   });
 });
 
 describe('loadSchematicName', () => {
-  it('resolves a schematic name from the public endpoint', async () => {
+  it('resolves a schematic name from the SDE API', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/schematics/65`, () =>
-        HttpResponse.json({ schematic_name: 'Water', cycle_time: 1800 })
-      )
+      ...sdeRecords({ 'planetSchematics/65': { name: { en: 'Water' }, cycleTime: 1800 } })
     );
     expect(await loadSchematicName(65)).toBe('Water');
   });
 });
 
 describe('loadSchematicName with bundled pi.json', () => {
-  it('resolves from local data without any ESI call', async () => {
+  it('resolves from local data without any network call', async () => {
     vi.mocked(loadPi).mockResolvedValue({
       schematics: { '3645': { schematicId: 65, name: 'Water' } },
     } as unknown as Awaited<ReturnType<typeof loadPi>>);
@@ -65,9 +83,7 @@ describe('loadSchematicName with bundled pi.json', () => {
 describe('readCachedSchematicNames', () => {
   it('reads a name a prior loadSchematicName call already cached, with no live call', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/schematics/65`, () =>
-        HttpResponse.json({ schematic_name: 'Water', cycle_time: 1800 })
-      )
+      ...sdeRecords({ 'planetSchematics/65': { name: { en: 'Water' }, cycleTime: 1800 } })
     );
     await loadSchematicName(65);
 

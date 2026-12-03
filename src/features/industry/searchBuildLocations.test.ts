@@ -2,6 +2,8 @@ import { describe, it, expect, beforeAll, afterAll, afterEach, beforeEach, vi } 
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { ESI_BASE_URL, configureEsi } from '@/esi/client';
+import { SDE_TEST_RELEASE, sdeRecords } from '@/test/msw';
+import { SDE_API_BASE } from '@/sde/sdeApi';
 import { db } from '@/db';
 import { searchBuildLocations } from './searchBuildLocations';
 
@@ -50,27 +52,31 @@ const structureHandler = http.get(`${ESI_BASE_URL}/universe/structures/:id`, ({ 
   });
 });
 
-const stationHandler = http.get(`${ESI_BASE_URL}/universe/stations/:id`, ({ params }) =>
-  HttpResponse.json({
-    station_id: Number(params.id),
-    name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant',
-    type_id: 1529,
-    system_id: 30000142,
-  })
-);
+const JITA_44_NAME = 'Jita IV - Moon 4 - Caldari Navy Assembly Plant';
 
-const systemHandler = http.get(`${ESI_BASE_URL}/universe/systems/:id`, ({ params }) => {
-  const id = Number(params.id);
+const namesHandler = http.post(`${ESI_BASE_URL}/universe/names`, async ({ request }) => {
+  const ids = (await request.json()) as number[];
   return HttpResponse.json(
-    id === 30003888
-      ? { system_id: id, name: 'Badivefi', security_status: 0.6587 }
-      : { system_id: id, name: 'Jita', security_status: 0.9459 }
+    ids.map((id) => ({
+      id,
+      name: id === JITA_44 ? JITA_44_NAME : `Station ${id}`,
+      category: 'station',
+    }))
   );
 });
 
+const sdeHandlers = [
+  namesHandler,
+  ...sdeRecords({
+    [`npcStations/${JITA_44}`]: { solarSystemID: 30000142, typeID: 1529 },
+    'mapSolarSystems/30003888': { name: { en: 'Badivefi' }, securityStatus: 0.6587 },
+    'mapSolarSystems/30000142': { name: { en: 'Jita' }, securityStatus: 0.9459 },
+  }),
+];
+
 describe('searchBuildLocations', () => {
   it('turns a structure hit into every field picking it would set', async () => {
-    server.use(searchHandler({ structure: [AZBEL_ID] }), structureHandler, systemHandler);
+    server.use(searchHandler({ structure: [AZBEL_ID] }), structureHandler, ...sdeHandlers);
 
     expect(await searchBuildLocations(CHAR_ID, 'K2-18', 'manufacturing')).toEqual([
       {
@@ -85,7 +91,7 @@ describe('searchBuildLocations', () => {
   });
 
   it('finds NPC stations too, as the npcStation facility', async () => {
-    server.use(searchHandler({ station: [JITA_44] }), stationHandler, systemHandler);
+    server.use(searchHandler({ station: [JITA_44] }), ...sdeHandlers);
 
     const [found] = await searchBuildLocations(CHAR_ID, 'Jita IV', 'manufacturing');
 
@@ -100,7 +106,7 @@ describe('searchBuildLocations', () => {
     server.use(
       searchHandler({ structure: [AZBEL_ID, FORTIZAR_ID] }),
       structureHandler,
-      systemHandler
+      ...sdeHandlers
     );
 
     const found = await searchBuildLocations(CHAR_ID, 'K2-18', 'manufacturing');
@@ -121,7 +127,7 @@ describe('searchBuildLocations', () => {
             })
           : HttpResponse.json({ error: 'Forbidden' }, { status: 403 })
       ),
-      systemHandler
+      ...sdeHandlers
     );
 
     expect(
@@ -134,14 +140,9 @@ describe('searchBuildLocations', () => {
     let lookups = 0;
     server.use(
       searchHandler({ station: many(60000000), structure: many(1035000000000) }),
-      http.get(`${ESI_BASE_URL}/universe/stations/:id`, ({ params }) => {
+      http.get(`${SDE_API_BASE}/${SDE_TEST_RELEASE}/npcStations/:file`, () => {
         lookups += 1;
-        return HttpResponse.json({
-          station_id: Number(params.id),
-          name: `Station ${params.id}`,
-          type_id: 1529,
-          system_id: 30000142,
-        });
+        return HttpResponse.json({ solarSystemID: 30000142, typeID: 1529 });
       }),
       http.get(`${ESI_BASE_URL}/universe/structures/:id`, ({ params }) => {
         lookups += 1;
@@ -152,7 +153,7 @@ describe('searchBuildLocations', () => {
           type_id: 35826,
         });
       }),
-      systemHandler
+      ...sdeHandlers
     );
 
     const found = await searchBuildLocations(CHAR_ID, 'Common', 'manufacturing');
@@ -171,7 +172,7 @@ describe('searchBuildLocations', () => {
         return HttpResponse.json({ structure: [AZBEL_ID] });
       }),
       structureHandler,
-      systemHandler
+      ...sdeHandlers
     );
 
     await expect(
@@ -188,7 +189,6 @@ describe('searchBuildLocations', () => {
     const TATARA_ID = 1035466617948;
     server.use(
       searchHandler({ station: [JITA_44], structure: [AZBEL_ID, TATARA_ID] }),
-      stationHandler,
       http.get(`${ESI_BASE_URL}/universe/structures/:id`, ({ params }) =>
         Number(params.id) === TATARA_ID
           ? HttpResponse.json({
@@ -204,7 +204,7 @@ describe('searchBuildLocations', () => {
               type_id: 35826,
             })
       ),
-      systemHandler
+      ...sdeHandlers
     );
 
     const found = await searchBuildLocations(CHAR_ID, 'K2-18', 'reaction');
@@ -214,7 +214,7 @@ describe('searchBuildLocations', () => {
 
   it('asks only for the two categories a job can run in', async () => {
     const seen = vi.fn<(url: URL) => void>();
-    server.use(searchHandler({}, seen), systemHandler);
+    server.use(searchHandler({}, seen), ...sdeHandlers);
 
     await searchBuildLocations(CHAR_ID, 'K2-18', 'manufacturing');
 

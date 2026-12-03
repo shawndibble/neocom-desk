@@ -1,6 +1,6 @@
-import { getUniverseStargate, type UniverseStargate } from '@/esi/endpoints';
 import { isNpcStationId, isStargateId } from '@/esi/locationIds';
 import type { ResolvedLocation } from '@/engine/route/recentKills';
+import type { GateRecord } from '@/engine/starMap/gateKills';
 import {
   fetchRegionRecentKills,
   fetchSystemRecentKills,
@@ -9,13 +9,16 @@ import {
 } from '@/lib/zkillboard';
 import { loadTypes } from '@/sde/loadSde';
 import { lookupNpcStation } from '@/sde/npcStations';
+import { lookupStargate } from '@/sde/celestials';
+import { stargateName } from '@/sde/celestialNames';
+import { getUniverseStargate, systemName } from '@/sde/universeRecords';
 import { MINUTE_MS } from '@/lib/age';
 
 export const RECENT_KILLS_TTL_MS = 5 * MINUTE_MS;
 
 const killsCache = new Map<number, { at: number; result: Promise<SystemRecentKillsResult> }>();
 const regionCache = new Map<number, { at: number; result: Promise<RegionRecentKillsResult> }>();
-const stargateCache = new Map<number, Promise<UniverseStargate | null>>();
+const stargateCache = new Map<number, Promise<GateRecord | null>>();
 
 export async function loadSystemRecentKills(
   systemId: number,
@@ -43,13 +46,27 @@ export async function loadRegionRecentKills(
   return result;
 }
 
-export function loadStargate(stargateId: number): Promise<UniverseStargate | null> {
+async function bakedStargate(stargateId: number): Promise<GateRecord | null> {
+  const gate = await lookupStargate(stargateId);
+  const destination = gate && (await systemName(gate.destinationSystemId));
+  if (!gate || !destination) return null;
+  return {
+    system_id: gate.systemId,
+    name: stargateName(destination),
+    destination: { system_id: gate.destinationSystemId },
+    position: gate.position,
+  };
+}
+
+async function fetchStargate(stargateId: number): Promise<GateRecord | null> {
+  const baked = await bakedStargate(stargateId).catch(() => null);
+  return baked ?? (await getUniverseStargate(stargateId)).data;
+}
+
+export function loadStargate(stargateId: number): Promise<GateRecord | null> {
   let pending = stargateCache.get(stargateId);
   if (!pending) {
-    pending = getUniverseStargate(stargateId).then(
-      ({ data }) => data ?? null,
-      () => null
-    );
+    pending = fetchStargate(stargateId).catch(() => null);
     void pending.then((gate) => {
       if (gate === null) stargateCache.delete(stargateId);
     });

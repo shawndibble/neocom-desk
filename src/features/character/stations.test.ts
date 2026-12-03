@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
+import { mswServer, sdeRecords } from '@/test/msw';
 import { ESI_BASE_URL } from '@/esi/client';
 import { db } from '@/db';
 import { clearNpcStationIndex } from '@/sde/npcStations';
@@ -24,6 +24,15 @@ vi.mock('@/sde/loadMarketSde', () => ({
 
 const server = mswServer();
 
+function station(id: number, name: string, typeId: number, systemId: number) {
+  return [
+    ...sdeRecords({ [`npcStations/${id}`]: { solarSystemID: systemId, typeID: typeId } }),
+    http.post(`${ESI_BASE_URL}/universe/names`, () =>
+      HttpResponse.json([{ id, name, category: 'station' }])
+    ),
+  ];
+}
+
 beforeEach(async () => {
   await db.esiCache.clear();
   clearNpcStationIndex();
@@ -45,33 +54,15 @@ describe('loadStationName', () => {
     expect(loadNpcStations).toHaveBeenCalledTimes(1);
   });
 
-  it('falls back to ESI for a station the snapshot predates', async () => {
-    server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/60099999`, () =>
-        HttpResponse.json({
-          station_id: 60099999,
-          name: 'Somewhere New',
-          type_id: 1531,
-          system_id: 30000001,
-        })
-      )
-    );
+  it('falls back to the SDE API and ESI names for a station the snapshot predates', async () => {
+    server.use(...station(60099999, 'Somewhere New', 1531, 30000001));
 
     expect(await loadStationName(60099999)).toBe('Somewhere New');
   });
 
   it('falls back to ESI, and caches under the global sentinel, when the snapshot cannot be read', async () => {
     loadNpcStations.mockRejectedValue(new Error('offline'));
-    server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/${JITA_ID}`, () =>
-        HttpResponse.json({
-          station_id: JITA_ID,
-          name: JITA_NAME,
-          type_id: 52678,
-          system_id: 30000142,
-        })
-      )
-    );
+    server.use(...station(JITA_ID, JITA_NAME, 52678, 30000142));
 
     const name = await loadStationName(JITA_ID);
 
@@ -83,7 +74,8 @@ describe('loadStationName', () => {
 
   it('returns null when unresolvable (structure, or offline + uncached)', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/1000000000001`, () => HttpResponse.error())
+      ...sdeRecords({}),
+      http.post(`${ESI_BASE_URL}/universe/names`, () => HttpResponse.error())
     );
 
     const name = await loadStationName(1000000000001);
@@ -108,16 +100,7 @@ describe('loadStationSummary', () => {
   });
 
   it('falls back to ESI when the snapshot predates the typeId field', async () => {
-    server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/${AMARR_ID}`, () =>
-        HttpResponse.json({
-          station_id: AMARR_ID,
-          name: AMARR_NAME,
-          type_id: 1932,
-          system_id: 30002187,
-        })
-      )
-    );
+    server.use(...station(AMARR_ID, AMARR_NAME, 1932, 30002187));
 
     expect(await loadStationSummary(AMARR_ID)).toEqual({
       name: AMARR_NAME,

@@ -3,6 +3,7 @@ import { screen } from '@testing-library/react';
 import type userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import { sdeRecords } from '@/test/msw';
 import '@/i18n';
 import { db } from '@/db';
 import { useActiveCharacter } from '@/stores/activeCharacter';
@@ -207,7 +208,7 @@ export function historyHandler(
 }
 
 export const server = setupServer(
-  http.get(`${ESI_BASE_URL}/universe/types/:typeId`, () => HttpResponse.error()),
+  ...sdeRecords({}),
   marketTypesHandler(TYPES.map((type) => type.typeId))
 );
 

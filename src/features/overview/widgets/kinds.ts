@@ -424,7 +424,6 @@ const SPECS = {
       'getCorporationSkyhook',
       'getCorporationSovereigntyHubs',
       'getCorporationSovereigntyHub',
-      'getUniversePlanet',
     ],
   },
   corpCustomsOffices: {

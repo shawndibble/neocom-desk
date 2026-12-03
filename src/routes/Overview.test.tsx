@@ -3,6 +3,8 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import { sdeRecords } from '@/test/msw';
+import { sdeAnyTypeHandlers } from '@/test/sdeType';
 import '@/i18n';
 import { db } from '@/db';
 import { ACTIVE_CHARACTER_KEY, useActiveCharacter } from '@/stores/activeCharacter';
@@ -66,6 +68,8 @@ vi.mock('@/sde/loadSde', () => ({
   loadTypes: vi.fn(async () => ({})),
   loadBlueprints: vi.fn(async () => ({})),
   loadMarketWideTrees: vi.fn(async () => ({})),
+  loadPlanetSystems: vi.fn(async () => ({})),
+  loadStargateSystems: vi.fn(async () => ({})),
 }));
 
 const CHAR_ID = 91;
@@ -145,9 +149,8 @@ const server = setupServer(
   http.get(`https://esi.evetech.net/characters/${CHAR_ID}/mining/`, () => HttpResponse.json([])),
   http.get(`https://esi.evetech.net/characters/${CHAR_ID}/calendar`, () => HttpResponse.json([])),
   http.get('https://market.fuzzwork.co.uk/aggregates/', () => HttpResponse.json({})),
-  http.get('https://esi.evetech.net/universe/types/:typeId', () =>
-    HttpResponse.json({ type_id: 3300, name: 'Gunnery', group_id: 10, published: true })
-  ),
+  ...sdeAnyTypeHandlers(() => ({ name: 'Gunnery', group_id: 10 })),
+  ...sdeRecords({}),
   http.post('https://esi.evetech.net/universe/names', () => HttpResponse.json([])),
   http.get(`https://esi.evetech.net/characters/${CHAR_ID}/mail`, () =>
     HttpResponse.json([

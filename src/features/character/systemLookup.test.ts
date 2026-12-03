@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
+import { mswServer, sdeRecords } from '@/test/msw';
+import { SDE_API_BASE } from '@/sde/sdeApi';
 import { ESI_BASE_URL } from '@/esi/client';
 import { rejectBadEsiHeaders } from '@/esi/test-helpers';
 import { db } from '@/db';
@@ -27,14 +28,14 @@ beforeEach(async () => {
   await db.esiCache.clear();
 });
 
-function systemHandler(security: number) {
-  return http.get(`${ESI_BASE_URL}/universe/systems/:id`, ({ params }) =>
-    HttpResponse.json({
-      system_id: Number(params.id),
-      name: 'Badivefi',
-      security_status: security,
-    })
-  );
+function systemHandler(security: number, id = 30003888, name = 'Badivefi') {
+  return sdeRecords({
+    [`mapSolarSystems/${id}`]: { name: { en: name }, securityStatus: security },
+  });
+}
+
+function systemRecordHandler(respond: () => Response | undefined) {
+  return http.get(`${SDE_API_BASE}/:release/mapSolarSystems/:file`, respond);
 }
 
 function idsHandler(body: Record<string, unknown>, onCall?: () => void) {
@@ -50,7 +51,7 @@ describe('resolveSolarSystem', () => {
   it('resolves a system name to its id, in ESI casing', async () => {
     server.use(
       idsHandler({ systems: [{ id: 30003888, name: 'Badivefi' }] }),
-      systemHandler(0.6587)
+      ...systemHandler(0.6587)
     );
 
     expect(await resolveSolarSystem('badivefi')).toEqual(
@@ -65,7 +66,7 @@ describe('resolveSolarSystem', () => {
   it("bands the security the way the game does, not on ESI's raw float", () => {
     server.use(
       idsHandler({ systems: [{ id: 30003888, name: 'Badivefi' }] }),
-      systemHandler(0.4609)
+      ...systemHandler(0.4609)
     );
 
     return expect(resolveSolarSystem('Badivefi')).resolves.toMatchObject({
@@ -77,16 +78,11 @@ describe('resolveSolarSystem', () => {
     let securityCalls = 0;
     server.use(
       idsHandler({ systems: [{ id: 30003888, name: 'Badivefi' }] }),
-      http.get(`${ESI_BASE_URL}/universe/systems/:id`, ({ params }) => {
+      systemRecordHandler(() => {
         securityCalls += 1;
-        return securityCalls === 1
-          ? HttpResponse.error()
-          : HttpResponse.json({
-              system_id: Number(params.id),
-              name: 'Badivefi',
-              security_status: 0.6587,
-            });
-      })
+        return securityCalls === 1 ? HttpResponse.error() : undefined;
+      }),
+      ...systemHandler(0.6587)
     );
 
     expect(await resolveSolarSystem('Badivefi')).toMatchObject({ system: { security: null } });
@@ -97,7 +93,8 @@ describe('resolveSolarSystem', () => {
   it('resolves the system with a null band when the security lookup fails', async () => {
     server.use(
       idsHandler({ systems: [{ id: 30003888, name: 'Badivefi' }] }),
-      http.get(`${ESI_BASE_URL}/universe/systems/:id`, () => HttpResponse.error())
+      systemRecordHandler(() => HttpResponse.error()),
+      ...sdeRecords({})
     );
 
     expect(await resolveSolarSystem('Badivefi')).toEqual(
@@ -115,9 +112,7 @@ describe('resolveSolarSystem', () => {
         corporations: [{ id: 148134386, name: 'Amarr Trading and Manufactoring' }],
         systems: [{ id: 30002187, name: 'Amarr' }],
       }),
-      http.get(`${ESI_BASE_URL}/universe/systems/:id`, ({ params }) =>
-        HttpResponse.json({ system_id: Number(params.id), name: 'Amarr', security_status: 0.949 })
-      )
+      ...systemHandler(0.949, 30002187, 'Amarr')
     );
 
     expect(await resolveSolarSystem('Amarr')).toEqual(
@@ -143,7 +138,7 @@ describe('resolveSolarSystem', () => {
     let calls = 0;
     server.use(
       idsHandler({ systems: [{ id: 30003888, name: 'Badivefi' }] }, () => (calls += 1)),
-      systemHandler(0.6587)
+      ...systemHandler(0.6587)
     );
 
     await resolveSolarSystem('Badivefi');
@@ -161,7 +156,7 @@ describe('resolveSolarSystem', () => {
           ? HttpResponse.json({ error: 'boom' }, { status: 500 })
           : HttpResponse.json({ systems: [{ id: 30003888, name: 'Badivefi' }] });
       }),
-      systemHandler(0.6587)
+      ...systemHandler(0.6587)
     );
 
     expect(await resolveSolarSystem('Badivefi')).toEqual({ status: 'unavailable' });
@@ -193,9 +188,7 @@ describe('resolveSolarSystem from the local solar-system table', () => {
   it('asks ESI for a name the table lacks (the snapshot can lag the game)', async () => {
     server.use(
       idsHandler({ systems: [{ id: 30009999, name: 'Newsystem' }] }),
-      http.get(`${ESI_BASE_URL}/universe/systems/:id`, () =>
-        HttpResponse.json({ system_id: 30009999, name: 'Newsystem', security_status: -0.3 })
-      )
+      ...systemHandler(-0.3, 30009999, 'Newsystem')
     );
 
     expect(await resolveSolarSystem('Newsystem')).toEqual(

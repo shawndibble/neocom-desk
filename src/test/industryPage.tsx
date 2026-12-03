@@ -2,6 +2,8 @@ import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import { screen, type RenderResult } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import { sdeRecords } from '@/test/msw';
+import { sdeAnySystemHandler } from '@/test/sdeType';
 import '@/i18n';
 import { db, type BuildPlanRecord } from '@/db';
 import { ACTIVE_CHARACTER_KEY, useActiveCharacter } from '@/stores/activeCharacter';
@@ -65,14 +67,10 @@ export const server = setupServer(
       },
     ])
   ),
-  http.get('https://esi.evetech.net/universe/systems/:id', ({ params }) => {
-    const id = Number(params.id);
-    return HttpResponse.json(
-      id === 30002813
-        ? { system_id: id, name: 'Tama', security_status: 0.2825 }
-        : { system_id: id, name: 'Badivefi', security_status: 0.6587 }
-    );
-  }),
+  sdeAnySystemHandler((id) =>
+    id === 30002813 ? { name: 'Tama', security: 0.2825 } : { name: 'Badivefi', security: 0.6587 }
+  ),
+  ...sdeRecords({}),
   fuzzworkHandler(),
   http.get('https://esi.evetech.net/characters/:id', () => HttpResponse.error()),
   http.get('https://esi.evetech.net/characters/:id/implants', () => HttpResponse.error()),

@@ -5,29 +5,9 @@ import { expectNoPageOverflow } from './support/overflow';
 
 const ITEM = '1MN Afterburner I';
 
-async function stubEveryType(page: Page) {
+async function stubOrderBook(page: Page) {
   await page.route(/\/markets\/\d+\/orders/, async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
-  });
-
-  await page.route(/\/universe\/types\/\d+$/, async (route) => {
-    const typeId = Number(/\/universe\/types\/(\d+)$/.exec(route.request().url())![1]);
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        type_id: typeId,
-        name: `Type ${typeId}`,
-        description: '',
-        group_id: 46,
-        published: true,
-        dogma_attributes: [
-          { attribute_id: 30, value: typeId % 100 },
-          { attribute_id: 50, value: 20 },
-          { attribute_id: 6, value: 5 },
-        ],
-      }),
-    });
   });
 }
 
@@ -47,7 +27,7 @@ async function scrollerCount(drawer: Locator) {
 
 async function openCompareDrawer(page: Page) {
   await signInAndGoto(page);
-  await stubEveryType(page);
+  await stubOrderBook(page);
   await page.goto('./market');
 
   await page.getByRole('searchbox', { name: 'Search items' }).fill(ITEM);

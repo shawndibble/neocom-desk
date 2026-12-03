@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
-import { ESI_BASE_URL } from '@/esi/client';
+import { mswServer, sdeRecords, SDE_TEST_RELEASE } from '@/test/msw';
+import { SDE_API_BASE } from '@/sde/sdeApi';
 import { db } from '@/db';
 import { loadSystemName, loadSystemNameAndSecurity, loadSystemSecurity } from './systemSecurity';
 
@@ -19,13 +19,9 @@ beforeEach(async () => {
 describe('loadSystemSecurity', () => {
   it('fetches and caches the security status under the global sentinel', async () => {
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/systems/30000142`, () =>
-        HttpResponse.json({
-          system_id: 30000142,
-          name: 'Jita',
-          security_status: 0.9459,
-        })
-      )
+      ...sdeRecords({
+        'mapSolarSystems/30000142': { name: { en: 'Jita' }, securityStatus: 0.9459 },
+      })
     );
 
     const security = await loadSystemSecurity(30000142);
@@ -37,7 +33,12 @@ describe('loadSystemSecurity', () => {
   });
 
   it('returns null when unresolvable (offline + uncached)', async () => {
-    server.use(http.get(`${ESI_BASE_URL}/universe/systems/30000001`, () => HttpResponse.error()));
+    server.use(
+      http.get(`${SDE_API_BASE}/${SDE_TEST_RELEASE}/mapSolarSystems/30000001.json`, () =>
+        HttpResponse.error()
+      ),
+      ...sdeRecords({})
+    );
 
     const security = await loadSystemSecurity(30000001);
 
@@ -48,7 +49,7 @@ describe('loadSystemSecurity', () => {
 describe('the bundled solar-system table', () => {
   const JITA = { id: 30000142, name: 'Jita', security: 0.9459, regionId: 10000002 };
 
-  it('answers name and security with no ESI request (the shared server errors on any)', async () => {
+  it('answers name and security with no network request (the shared server errors on any)', async () => {
     lookupSolarSystem.mockResolvedValue(JITA);
 
     expect(await loadSystemSecurity(30000142)).toBeCloseTo(0.9459);
@@ -56,12 +57,12 @@ describe('the bundled solar-system table', () => {
     expect(await loadSystemNameAndSecurity(30000142)).toEqual({ name: 'Jita', security: 0.9459 });
   });
 
-  it('falls back to ESI for an id the table does not hold', async () => {
+  it('falls back to the SDE API for an id the table does not hold', async () => {
     lookupSolarSystem.mockResolvedValue(null);
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/systems/31000007`, () =>
-        HttpResponse.json({ system_id: 31000007, name: 'J105443', security_status: -0.99 })
-      )
+      ...sdeRecords({
+        'mapSolarSystems/31000007': { name: { en: 'J105443' }, securityStatus: -0.99 },
+      })
     );
 
     expect(await loadSystemNameAndSecurity(31000007)).toEqual({

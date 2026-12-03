@@ -1,5 +1,6 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import { installEsiMock } from './mockEsi';
+import { installSdeMock } from './mockSde';
 import { installSsoMock } from './mockSso';
 
 export async function installMockedNetwork(page: Page, baseURL: string): Promise<string[]> {
@@ -18,6 +19,7 @@ export async function installMockedNetwork(page: Page, baseURL: string): Promise
 
   await installSsoMock(page);
   await installEsiMock(page);
+  await installSdeMock(page);
   return escaped;
 }
 

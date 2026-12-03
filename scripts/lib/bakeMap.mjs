@@ -126,7 +126,13 @@ function flattenBySystem(records, row) {
 }
 
 export function bakeStargates(stargates) {
-  return flattenBySystem(stargates, (g) => [g._key, g.destination.solarSystemID]);
+  return flattenBySystem(stargates, (g) => [
+    g._key,
+    g.destination.solarSystemID,
+    Math.round(g.position.x / 1000),
+    Math.round(g.position.y / 1000),
+    Math.round(g.position.z / 1000),
+  ]);
 }
 
 export function bakePlanets(planets) {

@@ -61,11 +61,11 @@ describe('installFixtureFetch', () => {
 
   it("answers an unmounted story's late request instead of blaming the next story (#6113)", async () => {
     const first = installFixtureFetch([
-      { path: '/universe/stations/1', respond: () => ({ body: 'a' }) },
+      { path: '/markets/prices', respond: () => ({ body: 'a' }) },
     ]);
     first();
     uninstall = installFixtureFetch([{ path: '/b', respond: () => ({ body: 'b' }) }]);
-    const late = await fetch('https://esi.evetech.net/universe/stations/1');
+    const late = await fetch('https://esi.evetech.net/markets/prices');
     expect(await late.json()).toBe('a');
     expect(unexpectedRequests()).toEqual([]);
   });

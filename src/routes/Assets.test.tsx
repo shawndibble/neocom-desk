@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { sdeRecordJson } from '@/test/sdeType';
 import { db } from '@/db';
 import { STALE_FETCHED_AT } from '@/esi/cacheFixtures';
 import { NARROW_QUERY } from '@/lib/useIsNarrow';
@@ -248,9 +249,7 @@ describe('Assets', () => {
           { headers: { 'X-Pages': '2' } }
         );
       }),
-      http.get('https://esi.evetech.net/universe/systems/30003889', () =>
-        HttpResponse.json({ system_id: 30003889, name: 'Amamake', security_status: 0.3 })
-      )
+      sdeRecordJson('mapSolarSystems', 30003889, { name: { en: 'Amamake' }, securityStatus: 0.3 })
     );
 
     renderAssetsRoute();

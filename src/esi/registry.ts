@@ -414,14 +414,6 @@ export const ESI_REGISTRY = {
     scope: 'esi-planets.manage_planets.v1',
     group: 'planets',
   },
-  getUniversePlanet: {
-    route: '/universe/planets/{planet_id}',
-    scope: PUBLIC,
-  },
-  getUniverseSchematic: {
-    route: '/universe/schematics/{schematic_id}',
-    scope: PUBLIC,
-  },
   getCharacterContacts: {
     route: '/characters/{character_id}/contacts',
     scope: 'esi-characters.read_contacts.v1',
@@ -520,36 +512,8 @@ export const ESI_REGISTRY = {
     scope: 'esi-killmails.read_killmails.v1',
     group: 'killmails',
   },
-  getUniverseType: {
-    route: '/universe/types/{type_id}',
-    scope: PUBLIC,
-  },
   getDogmaDynamicItem: {
     route: '/dogma/dynamic/items/{type_id}/{item_id}',
-    scope: PUBLIC,
-  },
-  getUniverseGroup: {
-    route: '/universe/groups/{group_id}',
-    scope: PUBLIC,
-  },
-  getUniverseRegion: {
-    route: '/universe/regions/{region_id}',
-    scope: PUBLIC,
-  },
-  getUniverseMoon: {
-    route: '/universe/moons/{moon_id}',
-    scope: PUBLIC,
-  },
-  getUniverseStation: {
-    route: '/universe/stations/{station_id}',
-    scope: PUBLIC,
-  },
-  getUniverseSystem: {
-    route: '/universe/systems/{system_id}',
-    scope: PUBLIC,
-  },
-  getUniverseFactions: {
-    route: '/universe/factions',
     scope: PUBLIC,
   },
   postUniverseNames: {
@@ -608,10 +572,6 @@ export const ESI_REGISTRY = {
   },
   getUniverseSystemJumps: {
     route: '/universe/system_jumps',
-    scope: PUBLIC,
-  },
-  getUniverseStargate: {
-    route: '/universe/stargates/{stargate_id}',
     scope: PUBLIC,
   },
 

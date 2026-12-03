@@ -162,15 +162,32 @@ describe('CCP map tables', () => {
 });
 
 describe('bakeStargates', () => {
-  it('flattens each gate id and destination system under its own system, by id', () => {
+  it('flattens each gate id, destination system and km position under its system, by id', () => {
+    const at = { x: -4067658424320, y: -710585180160, z: 1499 };
+    const origin = { x: 0, y: 0, z: 0 };
     const gates = [
-      { _key: 50001249, solarSystemID: 30000142, destination: { solarSystemID: 30000144 } },
-      { _key: 50001248, solarSystemID: 30000142, destination: { solarSystemID: 30000140 } },
-      { _key: 50000802, solarSystemID: 30000140, destination: { solarSystemID: 30000142 } },
+      {
+        _key: 50001249,
+        solarSystemID: 30000142,
+        destination: { solarSystemID: 30000144 },
+        position: origin,
+      },
+      {
+        _key: 50001248,
+        solarSystemID: 30000142,
+        destination: { solarSystemID: 30000140 },
+        position: at,
+      },
+      {
+        _key: 50000802,
+        solarSystemID: 30000140,
+        destination: { solarSystemID: 30000142 },
+        position: origin,
+      },
     ];
     expect(bakeStargates(gates)).toEqual({
-      30000140: [50000802, 30000142],
-      30000142: [50001248, 30000140, 50001249, 30000144],
+      30000140: [50000802, 30000142, 0, 0, 0],
+      30000142: [50001248, 30000140, -4067658424, -710585180, 1, 50001249, 30000144, 0, 0, 0],
     });
   });
 });

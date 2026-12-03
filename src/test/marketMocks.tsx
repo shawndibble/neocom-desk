@@ -34,6 +34,9 @@ export const loadSdeMock = () => ({
   loadPi: vi.fn(async () => ({ schematics: {}, raw: [] })),
   loadMarketWideTrees: vi.fn(async () => ({})),
   loadSkillAttributeModifiers: vi.fn(async () => ({})),
+  loadGroupNamesFile: vi.fn(async () => ({})),
+  loadPlanetSystems: vi.fn(async () => ({})),
+  loadStargateSystems: vi.fn(async () => ({})),
 });
 
 export const loadTypeInfoMock = () => ({ loadTypeInfo: vi.fn(async () => null) });

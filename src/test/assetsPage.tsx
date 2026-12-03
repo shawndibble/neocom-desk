@@ -12,7 +12,7 @@ import { useDefaultCharacterFilter } from '@/features/character/defaultCharacter
 import { useCharacterFilterPicks } from '@/features/character/characterFilterPicks';
 import * as routeChunks from '@/app/routeChunks';
 import { Assets } from '@/routes/Assets';
-import { mswServer } from '@/test/msw';
+import { mswServer, sdeRecords } from '@/test/msw';
 import { renderPageRoute } from '@/test/renderPage';
 
 export const CHAR_ID = 91;
@@ -49,16 +49,12 @@ export const server = mswServer(
       headers: { 'X-Pages': '2' },
     });
   }),
-  http.get('https://esi.evetech.net/universe/stations/60003760', () =>
-    HttpResponse.json({
-      station_id: 60003760,
-      name: JITA,
-      type_id: 1531,
-      system_id: 30000142,
-    })
-  ),
-  http.get('https://esi.evetech.net/universe/systems/30000142', () =>
-    HttpResponse.json({ system_id: 30000142, name: 'Jita', security_status: 0.9459 })
+  ...sdeRecords({
+    'npcStations/60003760': { solarSystemID: 30000142, typeID: 1531 },
+    'mapSolarSystems/30000142': { name: { en: 'Jita' }, securityStatus: 0.9459 },
+  }),
+  http.post('https://esi.evetech.net/universe/names', () =>
+    HttpResponse.json([{ id: 60003760, name: JITA, category: 'station' }])
   ),
   http.get('https://esi.evetech.net/universe/structures/1000000000001', () =>
     HttpResponse.json({ error: 'Forbidden' }, { status: 403 })
