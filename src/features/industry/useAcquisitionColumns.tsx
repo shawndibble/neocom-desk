@@ -38,6 +38,8 @@ export const useAcquisitionColumnSetting = createColumnVisibilitySetting({
 const isOptional = (id: string): id is AcquisitionOptionalColumn =>
   (ACQUISITION_OPTIONAL_COLUMNS as readonly string[]).includes(id);
 
+const PICK_TAG_CLASS = 'min-h-9 justify-center md:min-h-7 touch:min-h-9';
+
 type PillTone = 'neutral' | 'accent' | 'success' | 'warning';
 
 const SOURCE_TONE: Record<AcquisitionSource, PillTone> = {
@@ -309,11 +311,13 @@ export function useAcquisitionColumns({
         align: 'right',
         render: (row) =>
           row.key === usingKey ? (
-            <Pill tone="accent">{t('industry.bpAcqUsingTag')}</Pill>
+            <Pill tone="accent" className={PICK_TAG_CLASS}>
+              {t('industry.bpAcqUsingTag')}
+            </Pill>
           ) : (
             <span className="inline-flex items-center justify-end gap-1.5">
               {row.key === autoKey && (
-                <Pill tone="accent" outlined>
+                <Pill tone="accent" outlined className={PICK_TAG_CLASS}>
                   {t('industry.bpAcqAutoTag')}
                 </Pill>
               )}
