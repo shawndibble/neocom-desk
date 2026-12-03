@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
   Spinner,
+  useOpenAfterMenu,
 } from '@/components/ui';
 import { Well } from '@/components/ui/Well';
 import type { MaterialSourcing } from '@/engine/industry/types';
@@ -46,7 +47,6 @@ import { AcquisitionQuickPicks } from './AcquisitionQuickPicks';
 import { AcquisitionRowMenu } from './AcquisitionRowMenu';
 import { BpcContractModal } from '@/features/bpcContracts/BpcContractModal';
 import { AskToCopyDialog } from '@/features/communities/AskToCopyDialog';
-import type { AskToCopyOffer } from '@/engine/communities/askToCopy';
 import {
   ACQUISITION_SOURCE_GROUPS,
   acquisitionRows,
@@ -186,7 +186,8 @@ export function BlueprintAcquisitionModal({
   const hub = getTradeHub(hubId) ?? DEFAULT_TRADE_HUB;
   const [contractScope, setContractScope] = useState<ContractScope>(HUB_REGION);
   const [openContractId, setOpenContractId] = useState<number | null>(null);
-  const [askOffer, setAskOffer] = useState<{ offer: AskToCopyOffer; holder: string } | null>(null);
+  const [askRow, setAskRow] = useState<CommunityTierRow | null>(null);
+  const afterMenu = useOpenAfterMenu();
 
   const lpValue = useLpValue((state) => state.value);
   useHydratedStore(useLpValue);
@@ -407,6 +408,7 @@ export function BlueprintAcquisitionModal({
     usingKey: current?.key ?? null,
     autoKey: auto?.key ?? null,
     inventFrom: invention?.t1BlueprintName ?? null,
+    onAskToCopy: setAskRow,
   });
 
   const loading = [
@@ -548,11 +550,8 @@ export function BlueprintAcquisitionModal({
                 row={row}
                 placeName={placeOf(row)}
                 systemId={systemOf(row)}
-                onViewContract={setOpenContractId}
-                onAskToCopy={(target) => {
-                  if (target.row.kind === 'community' && target.row.askable)
-                    setAskOffer({ offer: target.row.askable, holder: target.row.memberName });
-                }}
+                onViewContract={(id) => afterMenu.run(() => setOpenContractId(id))}
+                onCloseAutoFocus={afterMenu.onCloseAutoFocus}
               >
                 {tr}
               </AcquisitionRowMenu>
@@ -584,13 +583,13 @@ export function BlueprintAcquisitionModal({
           onClose={() => setOpenContractId(null)}
         />
       )}
-      {askOffer && (
+      {askRow?.askable && (
         <AskToCopyDialog
           characterId={characterId}
-          offer={askOffer.offer}
+          offer={askRow.askable}
           blueprintName={blueprintName}
-          holderName={askOffer.holder}
-          onClose={() => setAskOffer(null)}
+          holderName={askRow.memberName}
+          onClose={() => setAskRow(null)}
         />
       )}
     </Modal>

@@ -1,8 +1,9 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MenuItem, RowActionsMenu } from '@/components/ui';
+import { MenuGroup, MenuItem, RowActionsMenu } from '@/components/ui';
+import { PlaceRowMenuItems } from '@/features/assets/PlaceRowMenuItems';
 import { OpenInEveMenuItem } from '@/features/openInEve/OpenInEveMenuItem';
-import { SetWaypointMenuItem } from '@/features/travel/SetWaypointMenuItem';
+import type { Translate } from '@/lib/translate';
 import type { AcquisitionRow } from './blueprintAcquisitionRows';
 
 interface AcquisitionRowMenuProps {
@@ -10,17 +11,52 @@ interface AcquisitionRowMenuProps {
   placeName: string | null;
   systemId: number | null;
   onViewContract: (contractId: number) => void;
-  onAskToCopy: (row: AcquisitionRow) => void;
+  onCloseAutoFocus: (event: Event) => void;
   children: ReactElement;
 }
 
-function waypointItems(locationId: number, placeName: string) {
+const PLACE_ACTIONS = ['setWaypoint', 'addWaypoint', 'openInEve'] as const;
+
+function placeItems(placeId: number, placeName: string, t: Translate) {
   return (
-    <>
-      <SetWaypointMenuItem locationId={locationId} placeName={placeName} />
-      <SetWaypointMenuItem locationId={locationId} placeName={placeName} mode="add" />
-    </>
+    <PlaceRowMenuItems actions={PLACE_ACTIONS} placeId={placeId} placeName={placeName} t={t} />
   );
+}
+
+function menuItems(
+  row: AcquisitionRow,
+  placeName: string,
+  systemId: number | null,
+  onViewContract: (contractId: number) => void,
+  t: Translate
+): ReactElement | null {
+  const source = row.row;
+  switch (source.kind) {
+    case 'contract':
+      return (
+        <>
+          {row.pickable && (
+            <MenuGroup id="primary">
+              <MenuItem aria-haspopup="dialog" onSelect={() => onViewContract(source.contractId)}>
+                {t('industry.bpAcqViewContract')}
+              </MenuItem>
+            </MenuGroup>
+          )}
+          <MenuGroup id="game">
+            {placeItems(source.locationId, placeName, t)}
+            <OpenInEveMenuItem kind="contract" id={source.contractId} specific />
+          </MenuGroup>
+        </>
+      );
+    case 'market':
+      return <MenuGroup id="game">{placeItems(source.locationId, placeName, t)}</MenuGroup>;
+    case 'community':
+      return systemId === null ? null : (
+        <MenuGroup id="game">{placeItems(systemId, placeName, t)}</MenuGroup>
+      );
+    default:
+      return null;
+  }
 }
 
 export function AcquisitionRowMenu({
@@ -28,43 +64,20 @@ export function AcquisitionRowMenu({
   placeName,
   systemId,
   onViewContract,
-  onAskToCopy,
+  onCloseAutoFocus,
   children,
 }: AcquisitionRowMenuProps) {
   const { t } = useTranslation();
-  const name = placeName ?? t('market.unknownStructure');
-  const source = row.row;
-  let items: ReactElement | null = null;
-  if (source.kind === 'contract') {
-    items = (
-      <>
-        <MenuItem onSelect={() => onViewContract(source.contractId)}>
-          {t('industry.bpAcqViewContract')}
-        </MenuItem>
-        <OpenInEveMenuItem kind="contract" id={source.contractId} />
-        <SetWaypointMenuItem locationId={source.locationId} placeName={name} />
-      </>
-    );
-  } else if (source.kind === 'market') {
-    items = waypointItems(source.locationId, name);
-  } else if (source.kind === 'community') {
-    const ask = source.askable ? (
-      <MenuItem onSelect={() => onAskToCopy(row)}>
-        {t('industry.bpAcqAskToCopy', { name: source.memberName })}
-      </MenuItem>
-    ) : null;
-    const travel = systemId === null ? null : waypointItems(systemId, name);
-    if (ask || travel)
-      items = (
-        <>
-          {ask}
-          {travel}
-        </>
-      );
-  }
+  const name = placeName ?? t(`industry.bpAcqSource.${row.source}`);
+  const items = menuItems(row, name, systemId, onViewContract, t);
   if (items === null) return children;
   return (
-    <RowActionsMenu name={name} items={items} linksKeepBrowserMenu>
+    <RowActionsMenu
+      name={name}
+      items={items}
+      onCloseAutoFocus={onCloseAutoFocus}
+      linksKeepBrowserMenu
+    >
       {children}
     </RowActionsMenu>
   );

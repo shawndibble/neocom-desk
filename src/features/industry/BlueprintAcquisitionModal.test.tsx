@@ -341,7 +341,7 @@ describe('BlueprintAcquisitionModal — one list of every source', () => {
     expect(screen.getByRole('menuitem', { name: `add waypoint ${JITA_44}` })).toBeInTheDocument();
   });
 
-  it('asks a Community Member to copy their original', async () => {
+  it('asks a Community Member to copy their original from the row, and travels to their system', async () => {
     const user = userEvent.setup();
     const original = {
       ...COMMUNITY_COPY,
@@ -354,11 +354,23 @@ describe('BlueprintAcquisitionModal — one list of every source', () => {
         communities: [{ id: 'c1', name: 'Haulers' }],
       },
     };
-    renderModal({ communityCopies: [original] });
+    const props = renderModal({ communityCopies: [original] });
     fireEvent.contextMenu(await rowWith('Shared by Ana Vex'));
     expect(screen.getByRole('menuitem', { name: 'add waypoint 30000142' })).toBeInTheDocument();
-    await user.click(screen.getByRole('menuitem', { name: 'Ask Ana Vex to copy' }));
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'ask Ana Vex to copy' }));
     expect(screen.getByRole('dialog', { name: 'Ask to copy' })).toHaveTextContent('ask Ana Vex');
+    expect(props.onSourcingChange).not.toHaveBeenCalled();
+  });
+
+  it('gives a bundle no View contract item, since its row click already opens it', async () => {
+    mockedLoadContracts.mockResolvedValue(
+      snapshot([contract({ contractId: 9, isMultiType: true })])
+    );
+    renderModal();
+    fireEvent.contextMenu(await rowWith('Bundle: the price covers the whole contract'));
+    expect(screen.queryByRole('menuitem', { name: 'View contract' })).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'open in EVE 9' })).toBeInTheDocument();
   });
 
   it("reads the plan's own hub region for contracts", async () => {

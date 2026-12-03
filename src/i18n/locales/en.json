@@ -3867,7 +3867,6 @@
     "bpAcqOwnedPlace": "In your assets",
     "bpAcqSharedBy": "Shared by {{name}}",
     "bpAcqViewContract": "View contract",
-    "bpAcqAskToCopy": "Ask {{name}} to copy",
     "bpAcqManualHeading": "Got one elsewhere?",
     "bpAcqManualUse": "Add & use",
     "buildHereFor": "Build instead: {{material}}",

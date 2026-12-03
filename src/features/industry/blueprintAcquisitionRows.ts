@@ -71,12 +71,12 @@ function ownedRunsByTier(owned: readonly OwnedTierRow[]): ReadonlyMap<string, nu
   return byTier;
 }
 
-const NOT_A_REACTION: ReadonlySet<number> = new Set();
-
 export function communityTierRows(
   rows: readonly BpcSearchRow[],
-  blueprintTypeID: number
+  blueprintTypeID: number,
+  reactionFormulaTypeIds: ReadonlySet<number>
 ): CommunityTierRow[] {
+  if (reactionFormulaTypeIds.has(blueprintTypeID)) return [];
   return rows.flatMap((row): CommunityTierRow[] =>
     row.source === 'community' && row.typeId === blueprintTypeID
       ? [
@@ -90,7 +90,7 @@ export function communityTierRows(
             stale: row.stale,
             placeName: row.locationName,
             systemId: row.systemId,
-            askable: canAskToCopy(row, NOT_A_REACTION) ? row : null,
+            askable: canAskToCopy(row, reactionFormulaTypeIds) ? row : null,
           },
         ]
       : []

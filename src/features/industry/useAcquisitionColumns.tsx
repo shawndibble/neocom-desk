@@ -7,7 +7,10 @@ import { LpStoreLink } from '@/features/loyalty/LpStoreLink';
 import type { JumpsCellValue } from '@/features/route/currentSystem';
 import { jumpsCellSortValue, renderJumpsCell } from '@/features/route/jumpsCell';
 import { formatIsk } from '@/lib/isk';
+import { useOnline } from '@/stores/network';
 import type { AcquisitionRow, AcquisitionSource, PlanRuns } from './blueprintAcquisitionRows';
+import type { CommunityTierRow } from './blueprintAcquisitionSources';
+import { AskToCopyLink } from './AskToCopyLink';
 
 type PillTone = 'neutral' | 'accent' | 'success' | 'warning';
 
@@ -28,6 +31,7 @@ export interface AcquisitionColumnsInput {
   usingKey: string | null;
   autoKey: string | null;
   inventFrom: string | null;
+  onAskToCopy: (row: CommunityTierRow) => void;
 }
 
 export function useAcquisitionColumns({
@@ -38,8 +42,10 @@ export function useAcquisitionColumns({
   usingKey,
   autoKey,
   inventFrom,
+  onAskToCopy,
 }: AcquisitionColumnsInput): DataTableColumn<AcquisitionRow>[] {
   const { t } = useTranslation();
+  const online = useOnline();
   return useMemo(() => {
     const isk = (value: number | null) => (value === null ? '—' : formatIsk(value));
 
@@ -123,6 +129,9 @@ export function useAcquisitionColumns({
             <span className="truncate text-text-dim">
               {t('industry.bpAcqSharedBy', { name: row.memberName })}
             </span>
+          )}
+          {row.row.kind === 'community' && row.row.askable && (
+            <AskToCopyLink row={row.row} online={online} onAsk={onAskToCopy} />
           )}
         </span>
       );
@@ -252,5 +261,5 @@ export function useAcquisitionColumns({
       },
     ];
     return columns;
-  }, [t, planRuns, placeOf, jumpsOf, systemOf, usingKey, autoKey, inventFrom]);
+  }, [t, planRuns, placeOf, jumpsOf, systemOf, usingKey, autoKey, inventFrom, online, onAskToCopy]);
 }
