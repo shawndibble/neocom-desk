@@ -97,28 +97,24 @@ export function drawStatic(
         ctx.drawImage(softSprite(st2.fill!, GLOW_CORE), sx[i] - g, sy[i] - g, g * 2, g * 2);
       }
     }
-    const depth = st.depth;
+    const band = st.depth?.band;
+    const bandAlpha = st.depth?.alpha ?? [1];
+    const bandSize = st.depth?.size ?? [1];
     for (const group of layer.groups) {
       ctx.fillStyle = group.fill;
       const members = group.members.filter(shown);
-      if (!depth) {
-        ctx.beginPath();
-        circlesPath(ctx, members.map(at), radius(group.r));
-        ctx.fill();
-        continue;
-      }
-      for (let b = 0; b < depth.alpha.length; b++) {
-        ctx.globalAlpha = alpha * dotAlpha * depth.alpha[b];
+      bandAlpha.forEach((a, b) => {
+        ctx.globalAlpha = alpha * dotAlpha * a;
         ctx.beginPath();
         circlesPath(
           ctx,
-          members.filter((i) => depth.band[i] === b).map(at),
-          radius(group.r) * depth.size[b]
+          members.filter((i) => (band?.[i] ?? 0) === b).map(at),
+          radius(group.r) * bandSize[b]
         );
         ctx.fill();
-      }
-      ctx.globalAlpha = alpha * dotAlpha;
+      });
     }
+    ctx.globalAlpha = alpha * dotAlpha;
     for (const i of layer.ringed) {
       if (!shown(i)) continue;
       const style = layer.styles[i];

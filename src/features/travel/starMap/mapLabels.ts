@@ -13,7 +13,6 @@ import { dotRadius, dotScale, halo, mapFont, markScale, TEXT, TEXT_DIM } from '.
 import type { FrameState, Projection } from './starMapRender';
 
 const REGION_EDGE_PX = 4;
-const ZOOM_STACK = { w: 150, h: 136 };
 
 type MapLabel = LabelCandidate & ({ kind: 'system' } | { kind: 'region'; text: string });
 
@@ -112,12 +111,6 @@ export function drawLabels(
     };
   };
   const regions = room || st.depth?.sideOn ? [] : regionCandidates(ctx, st, regionFont, regionPx);
-  const zoomStack = {
-    x: st.size.width - st.controls.right - ZOOM_STACK.w,
-    y: st.size.height - st.controls.bottom - ZOOM_STACK.h,
-    w: ZOOM_STACK.w,
-    h: ZOOM_STACK.h,
-  };
   const scale = dotScale(st);
   const dots = room
     ? frame.visible.map((i) => {
@@ -127,7 +120,7 @@ export function drawLabels(
     : [];
   const placed = placeLabels(
     [...important.map(systemCandidate), ...regions, ...rest.map(systemCandidate)],
-    [zoomStack, ...dots]
+    st.controls ? [st.controls, ...dots] : dots
   );
   const regionBoxes: LabelBox[] = [];
   for (const p of placed) {

@@ -55,6 +55,8 @@ const FLY_MS = 350;
 const SWITCH_MS = 900;
 const HINT_MS = 8000;
 const EDGE_PX = 8;
+const NOTICE =
+  'absolute bottom-2 left-2 max-w-[calc(100%-11rem)] rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm text-text-dim';
 const SETTLE_MS = 150;
 const BUTTON_ZOOM = 1.4;
 const KEY_PAN_PX = 80;
@@ -92,6 +94,13 @@ function sidePanelCover(root: HTMLElement | null): number {
   return Math.max(0, root.getBoundingClientRect().right - panelLeft);
 }
 
+function controlsBox(root: HTMLElement | null, controls: HTMLElement | null) {
+  if (!root || !controls) return null;
+  const r = root.getBoundingClientRect();
+  const c = controls.getBoundingClientRect();
+  return { x: c.left - r.left, y: c.top - r.top, w: c.width, h: c.height };
+}
+
 export function StarMap({
   model: flatModel,
   view = '2d',
@@ -125,7 +134,8 @@ export function StarMap({
   const lastMoveAt = useRef(0);
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
   const redraw = useRef<() => void>(() => {});
-  const latest = useRef<Omit<FrameState, 'camera' | 'hoverId' | 'depth'> | null>(null);
+  const latest = useRef<Omit<FrameState, 'camera' | 'hoverId' | 'depth' | 'controls'> | null>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
   const regionLabels = useRef<LabelBox[]>([]);
   const pose = useRef<Pose>(FLAT_POSE);
   const depth = useRef<DepthFrame | null>(null);
@@ -204,7 +214,13 @@ export function StarMap({
     setLimits((l) => (l.min === min && l.max === max ? l : { min, max }));
     const { plan, regionLabels: labels } = renderFrame(
       canvas.getContext('2d')!,
-      { ...st, camera: cam.current, hoverId: hover.current, depth: depth.current },
+      {
+        ...st,
+        camera: cam.current,
+        hoverId: hover.current,
+        depth: depth.current,
+        controls: controlsBox(rootRef.current, controlsRef.current),
+      },
       staticCache,
       performance.now() - lastMoveAt.current < SETTLE_MS
     );
@@ -238,7 +254,6 @@ export function StarMap({
       dpr: size.dpr,
       selectedId,
       overlays,
-      controls: { right: controlsRight, bottom: cover === 'bottom' ? size.height / 2 : 0 },
     };
     schedule();
   });
@@ -543,7 +558,7 @@ export function StarMap({
         ))}
         {children}
         {view === '3d' && !orbitOn && positions.status !== 'ready' && (
-          <p className="absolute bottom-2 left-2 flex max-w-[calc(100%-11rem)] items-center gap-2 rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm text-text-dim">
+          <p className={cx(NOTICE, 'flex items-center gap-2')}>
             {positions.status === 'failed' ? (
               <>
                 <span className="text-warning">{t('travel.starMap.view.failed')}</span>
@@ -557,11 +572,12 @@ export function StarMap({
           </p>
         )}
         {hint && (
-          <p className="absolute bottom-2 left-2 max-w-[calc(100%-11rem)] rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm text-text-dim">
+          <p className={NOTICE}>
             {t(coarsePointer ? 'travel.starMap.view.hintTouch' : 'travel.starMap.view.hintMouse')}
           </p>
         )}
         <div
+          ref={controlsRef}
           className="absolute flex items-end gap-1"
           style={{
             right: EDGE_PX + controlsRight,
