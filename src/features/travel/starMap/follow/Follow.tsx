@@ -31,6 +31,7 @@ import { liveSystemId, type LocationHolds } from '../liveLocation';
 import { useMapOverlay, useStarMap } from '../starMapContext';
 
 export const FOLLOW_POLL_MS = 5_000;
+export const FOLLOW_FRAME_ID = 'follow';
 const OFF = 'off';
 const RING = 14;
 
@@ -149,49 +150,40 @@ export function FollowStrip({ character, model, paused, onResume }: FollowStripP
   const nextIds = progress?.next ?? [];
   const bySystem = useGateKills(nextIds, model);
 
-  const frame = useMemo<OverlayFrame | null>(
-    () =>
-      systemId === null
-        ? null
-        : {
-            id: 'follow',
-            order: 85,
-            labelIds: [systemId],
-            draw: ({ ctx, toScreen }) => {
-              const at = toScreen(systemId);
-              if (!at) return;
-              ctx.strokeStyle = ROUTE_COLOR;
-              ctx.lineWidth = 2;
-              ctx.beginPath();
-              ctx.arc(at.x, at.y, RING, 0, Math.PI * 2);
-              ctx.stroke();
-            },
-          },
+  const frame = useMemo<OverlayFrame>(
+    () => ({
+      id: FOLLOW_FRAME_ID,
+      order: 85,
+      labelIds: systemId === null ? [] : [systemId],
+      draw: ({ ctx, toScreen }) => {
+        const at = systemId === null ? null : toScreen(systemId);
+        if (!at) return;
+        ctx.strokeStyle = ROUTE_COLOR;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(at.x, at.y, RING, 0, Math.PI * 2);
+        ctx.stroke();
+      },
+    }),
     [systemId]
   );
   useMapOverlay(frame);
 
   if (rangeOn) return null;
   const systemName = (id: number) => model.byId.get(id)?.name ?? String(id);
-  const headline =
-    systemId === null
-      ? t('travel.starMap.follow.following', { name })
-      : !rows
-        ? t('travel.starMap.follow.atSystem', { name, system: systemName(systemId) })
-        : progress
-          ? t('travel.starMap.follow.progress', {
-              name,
-              stop: progress.stop,
-              stops: progress.stops,
-              count: progress.jumpsLeft,
-            })
-          : t('travel.starMap.follow.offRoute', { name });
+  const headline = () => {
+    if (systemId === null) return t('travel.starMap.follow.following', { name });
+    if (!rows) return t('travel.starMap.follow.atSystem', { name, system: systemName(systemId) });
+    if (!progress) return t('travel.starMap.follow.offRoute', { name });
+    const { stop, stops, jumpsLeft } = progress;
+    return t('travel.starMap.follow.progress', { name, stop, stops, count: jumpsLeft });
+  };
 
   return (
-    <div className="absolute top-2 left-2 max-w-[calc(100%-7rem)] space-y-0.5 rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm sm:max-w-md">
+    <div className="absolute top-2 left-2 max-w-[calc(100%-7.5rem)] space-y-0.5 rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm sm:max-w-md">
       <div className="flex items-center gap-2">
         <p role="status" className="min-w-0 truncate font-medium text-text">
-          {headline}
+          {headline()}
         </p>
         {paused && (
           <Button size="sm" className="shrink-0" onClick={onResume}>

@@ -276,17 +276,21 @@ export function StarMap({
     []
   );
 
+  const markUserMoved = useCallback(() => {
+    userMoved.current = true;
+    userMove.current?.();
+    setHint(false);
+  }, []);
+
   const move = useCallback(
     (next: Camera) => {
       cancelAnimationFrame(flight.current);
-      userMoved.current = true;
-      userMove.current?.();
-      setHint(false);
+      markUserMoved();
       lastMoveAt.current = performance.now();
       cam.current = next;
       schedule();
     },
-    [schedule]
+    [schedule, markUserMoved]
   );
 
   const flyTo = useCallback(
@@ -399,7 +403,7 @@ export function StarMap({
           switching.current = 0;
           const id = focusAfterSwitch.current;
           focusAfterSwitch.current = null;
-          if (id !== null && id === latest.current?.selectedId)
+          if (id !== null && (latest.current?.selectedId ?? id) === id)
             flyNow.current({ kind: 'system', id, minZ: cam.current?.z ?? 0 });
           done?.();
         }
@@ -430,16 +434,14 @@ export function StarMap({
   const turn = useCallback(
     (dx: number, dy: number) => {
       cancelAnimationFrame(switching.current);
-      userMoved.current = true;
-      userMove.current?.();
-      setHint(false);
+      markUserMoved();
       cancelAnimationFrame(flight.current);
       switching.current = 0;
       focusAfterSwitch.current = null;
       lastMoveAt.current = performance.now();
       place({ ...turnPose(pose.current, dx, dy), slide: 1 });
     },
-    [place]
+    [place, markUserMoved]
   );
 
   const register = useCallback((f: OverlayFrame) => {
@@ -460,8 +462,8 @@ export function StarMap({
       overlays,
       select: onSelect,
       flyTo: (id) => {
-        if (switching.current) return;
-        if (fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 })) userMoved.current = true;
+        if (switching.current) focusAfterSwitch.current = id;
+        else if (fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 })) userMoved.current = true;
       },
       register,
     }),

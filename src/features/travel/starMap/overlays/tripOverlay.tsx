@@ -9,6 +9,7 @@ import { formatNumber } from '@/lib/numberLocale';
 import { tabPath } from '@/lib/pageTabs';
 import type { RouteSafetyLeg } from '../../useRouteSafety';
 import { markScale } from '../canvasKit';
+import { FOLLOW_FRAME_ID } from '../follow/Follow';
 import { useJumpDriveRange } from '../jumpDrive/jumpDriveStore';
 import { useMapOverlay, useStarMap } from '../starMapContext';
 import {
@@ -110,7 +111,7 @@ export default function TripOverlay() {
   }, [plan]);
   useMapOverlay(frame);
 
-  const following = overlays.some((o) => o.id === 'follow');
+  const following = overlays.some((o) => o.id === FOLLOW_FRAME_ID);
   if (rangeOn || following || model.regionView || !plan || plan.discs.length < 2) return null;
   const names = plan.discs.map((d) => model.byId.get(d.systemId)!.name);
   const full = names.join(' → ');

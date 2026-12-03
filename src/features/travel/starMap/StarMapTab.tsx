@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
-import { useGrantedScopesByCharacter } from '@/app/grantedScopes';
+import { useCharacterIdsWithScopes } from '@/app/characterIdsWithScopes';
 import { OriginCrumb } from '@/components/OriginCrumb';
 import {
   Button,
@@ -21,7 +21,7 @@ import {
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { regionModel } from '@/engine/starMap/regionLayout';
-import { ESI_REGISTRY } from '@/esi/registry';
+import { LOCATION_SCOPE } from '@/features/character/characterWhereabouts';
 import { useCharacters } from '@/features/character/useCharacters';
 import { useIsDesktop } from '@/lib/useIsDesktop';
 import { useIsPhone } from '@/lib/useIsPhone';
@@ -49,7 +49,7 @@ const MAP_PARAMS = {
   follow: optionalIdParam(),
 };
 
-const LOCATION_SCOPE = ESI_REGISTRY.getCharacterLocation.scope;
+const FOLLOW_SCOPES = [LOCATION_SCOPE];
 
 function withoutRegion(search: string): string {
   const params = new URLSearchParams(search);
@@ -96,10 +96,10 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
   );
   const close = () => select(null);
   const characters = useCharacters();
-  const scopes = useGrantedScopesByCharacter();
+  const located = useCharacterIdsWithScopes(FOLLOW_SCOPES);
   const followable = useMemo(
-    () => characters.filter((c) => scopes?.get(c.characterId)?.has(LOCATION_SCOPE)),
-    [characters, scopes]
+    () => characters.filter((c) => located?.has(c.characterId)),
+    [characters, located]
   );
   const followed = followable.find((c) => c.characterId === params.follow) ?? null;
   const [followPaused, setFollowPaused] = useState(false);
