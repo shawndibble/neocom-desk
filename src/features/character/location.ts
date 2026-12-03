@@ -11,6 +11,7 @@ function cacheKey(): string {
 export interface SolarSystemRead {
   systemId: number | null;
   fetchedAt: Date | null;
+  fromCache: boolean;
 }
 
 export async function loadCharacterSolarSystemRead(
@@ -26,7 +27,11 @@ export async function loadCharacterSolarSystemRead(
       staleAfterMs,
     }
   );
-  return { systemId: result?.data ?? null, fetchedAt: result?.fetchedAt ?? null };
+  return {
+    systemId: result?.data ?? null,
+    fetchedAt: result?.fetchedAt ?? null,
+    fromCache: result?.fromCache ?? false,
+  };
 }
 
 export async function loadCharacterSolarSystemId(

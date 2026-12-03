@@ -1,5 +1,5 @@
-import { useCallback, useMemo } from 'react';
-import { loadCharacterSolarSystemId } from '@/features/character/location';
+import { useCallback, useMemo, useRef } from 'react';
+import { loadCharacterSolarSystemRead } from '@/features/character/location';
 import { useCharacters } from '@/features/character/useCharacters';
 import { characterPortraitUrl } from '@/lib/eveImages';
 import { MINUTE_MS } from '@/lib/age';
@@ -17,7 +17,8 @@ const SIZE = 20;
 const LIFT = 16;
 const STEP = 22;
 const CONCURRENCY = 4;
-const REFRESH_MS = 5 * MINUTE_MS;
+const REFRESH_MS = MINUTE_MS / 2;
+const BACKOFF_MS = 5 * MINUTE_MS;
 
 interface Pilot {
   characterId: number;
@@ -25,29 +26,41 @@ interface Pilot {
   portrait: HTMLImageElement | null;
 }
 
+const portraits = new Map<number, Promise<HTMLImageElement | null>>();
+
 function loadPortrait(characterId: number): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = characterPortraitUrl(characterId, 64);
-  });
+  let portrait = portraits.get(characterId);
+  if (!portrait) {
+    portrait = new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = characterPortraitUrl(characterId, 64);
+    });
+    portraits.set(characterId, portrait);
+  }
+  return portrait;
 }
 
 export default function CharactersOverlay() {
   const characters = useCharacters();
   const activeId = useActiveCharacter((s) => s.activeCharacterId);
   const key = characters.map((c) => c.characterId).join(',');
+  const backoffUntil = useRef(0);
   const loader = useCallback(async (): Promise<Pilot[]> => {
     const ids = key.split(',').map(Number);
     const found: (Pilot | null)[] = ids.map(() => null);
+    const staleAfterMs = Date.now() < backoffUntil.current ? BACKOFF_MS : undefined;
+    let strained = false;
     await mapWithConcurrencyLimit([...ids.entries()], CONCURRENCY, async ([i, characterId]) => {
-      const [systemId, portrait] = await Promise.all([
-        loadCharacterSolarSystemId(characterId).catch(() => null),
+      const [read, portrait] = await Promise.all([
+        loadCharacterSolarSystemRead(characterId, staleAfterMs).catch(() => null),
         loadPortrait(characterId),
       ]);
-      if (systemId !== null) found[i] = { characterId, systemId, portrait };
+      if (!read || read.fromCache) strained = true;
+      if (read?.systemId != null) found[i] = { characterId, systemId: read.systemId, portrait };
     });
+    if (strained) backoffUntil.current = Date.now() + BACKOFF_MS;
     return found.filter((p) => p !== null);
   }, [key]);
   const pilots = useWindowedLoad(key === '' ? null : key, loader, REFRESH_MS).data;
