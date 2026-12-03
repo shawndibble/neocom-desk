@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   STAR_MAP_SIZE,
   bakeGatePositions,
+  bakePlanets,
   bakeStarMap,
+  bakeStargates,
   bakeStationServices,
   gatePositionProblems,
   mapJumpPairs,
@@ -155,6 +157,34 @@ describe('CCP map tables', () => {
       expect(() => bakeStationServices(stations, operations, services.slice(1))).toThrow(
         /Reprocessing Plant/
       );
+    });
+  });
+});
+
+describe('bakeStargates', () => {
+  it('flattens each gate id and destination system under its own system, by id', () => {
+    const gates = [
+      { _key: 50001249, solarSystemID: 30000142, destination: { solarSystemID: 30000144 } },
+      { _key: 50001248, solarSystemID: 30000142, destination: { solarSystemID: 30000140 } },
+      { _key: 50000802, solarSystemID: 30000140, destination: { solarSystemID: 30000142 } },
+    ];
+    expect(bakeStargates(gates)).toEqual({
+      30000140: [50000802, 30000142],
+      30000142: [50001248, 30000140, 50001249, 30000144],
+    });
+  });
+});
+
+describe('bakePlanets', () => {
+  it('flattens each planet id, type and celestial index under its system, by id', () => {
+    const planets = [
+      { _key: 40009078, solarSystemID: 30000142, typeID: 11, celestialIndex: 2 },
+      { _key: 40009077, solarSystemID: 30000142, typeID: 2016, celestialIndex: 1 },
+      { _key: 40000002, solarSystemID: 30000001, typeID: 11, celestialIndex: 1 },
+    ];
+    expect(bakePlanets(planets)).toEqual({
+      30000001: [40000002, 11, 1],
+      30000142: [40009077, 2016, 1, 40009078, 11, 2],
     });
   });
 });

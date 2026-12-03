@@ -6,7 +6,9 @@ import { download, parseCsv } from './lib/bakeCsv.mjs';
 import {
   MAP_FILES,
   bakeGatePositions,
+  bakePlanets,
   bakeStarMap,
+  bakeStargates,
   bakeStationServices,
   mapJumpPairs,
   mapRegions,
@@ -22,6 +24,7 @@ import { bakeCertificates } from './lib/certificates.mjs';
 import { bakeCertifiedPlans, factionNames, parseJsonl } from './lib/certifiedPlans.mjs';
 import { USER_AGENT as ESI_USER_AGENT } from './lib/constants.mjs';
 import { bakeCharacterTitles } from './lib/characterTitles.mjs';
+import { bakeGroupNames } from './lib/groupNames.mjs';
 import { bakeShipFlight, bakeShipMass, bakeWormholeMass } from './lib/jumpMass.mjs';
 import { bakeMilitaryCampaigns } from './lib/militaryCampaigns.mjs';
 import { bakeMutaplasmids, dogmaAttributeInfo } from './lib/mutaplasmids.mjs';
@@ -99,6 +102,15 @@ async function main() {
     }
   }
   const planets = parseJsonl(ccpStaticData['mapPlanets.jsonl']);
+  const stargateSystems = bakeStargates(stargates);
+  const planetSystems = bakePlanets(planets);
+  {
+    const jitaGates = stargateSystems[30000142] ?? [];
+    const jitaPlanets = planetSystems[30000142] ?? [];
+    if (jitaGates[jitaGates.indexOf(50001248) + 1] !== 30000140 || jitaPlanets[0] !== 40009077) {
+      throw new Error('stargates.json / planets.json look wrong: Jita gates or planets missing');
+    }
+  }
   const {
     groups,
     types,
@@ -244,8 +256,12 @@ async function main() {
   );
   const npcCorporationData = bakeNpcCorporations(
     parseJsonl(ccpStaticData['npcCorporations.jsonl']),
-    parseJsonl(ccpStaticData['factions.jsonl'])
+    parseJsonl(ccpStaticData['factions.jsonl']),
+    parseJsonl(ccpStaticData['npcStations.jsonl'])
   );
+  const groupNames = bakeGroupNames(parseJsonl(ccpStaticData['groups.jsonl']));
+  if (groupNames[25] !== 'Frigate')
+    throw new Error('groupNames.json looks wrong: 25 is not Frigate');
   const militaryCampaigns = bakeMilitaryCampaigns(
     parseJsonl(ccpStaticData['militaryCampaignObjectives.jsonl']),
     parseJsonl(ccpStaticData['militaryCampaigns.jsonl']),
@@ -265,6 +281,9 @@ async function main() {
     }
   }
   await writeOutputs({
+    groupNames,
+    stargateSystems,
+    planetSystems,
     lpCorporations,
     npcStations,
     skills,

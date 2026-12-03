@@ -115,6 +115,24 @@ export function bakeGatePositions(stargates) {
   return out;
 }
 
+function flattenBySystem(records, row) {
+  const bySystem = new Map();
+  for (const r of [...records].sort((a, b) => a._key - b._key)) {
+    const flat = bySystem.get(r.solarSystemID) ?? [];
+    flat.push(...row(r));
+    bySystem.set(r.solarSystemID, flat);
+  }
+  return Object.fromEntries([...bySystem].sort(([a], [b]) => a - b));
+}
+
+export function bakeStargates(stargates) {
+  return flattenBySystem(stargates, (g) => [g._key, g.destination.solarSystemID]);
+}
+
+export function bakePlanets(planets) {
+  return flattenBySystem(planets, (p) => [p._key, p.typeID, p.celestialIndex]);
+}
+
 export function planetRadiiKm(planets) {
   const out = {};
   for (const p of planets) {
