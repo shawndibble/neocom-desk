@@ -38,6 +38,7 @@ import { FollowSelect, FollowStrip } from './follow/Follow';
 import { FindNearest } from './nearest/FindNearest';
 import { SystemDrawer, SystemSlideOver } from './panel/SystemPanel';
 import { StarMap } from './StarMap';
+import { SystemMenu } from './SystemMenu';
 import { MAP_VIEWS, mapTrip } from './starMapContext';
 import { useStarMapModel } from './useStarMapModel';
 
@@ -197,6 +198,7 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
             cover={selected === null ? null : isDesktop ? 'right' : 'bottom'}
             trip={trip}
             onOpenRegion={openRegion}
+            systemMenu={(target) => <SystemMenu key={target.system.id} {...target} trip={trip} />}
             onUserMove={followed ? () => setFollowPaused(true) : undefined}
             footer={!isPhone && <MapLegend layer={layer} data={data} />}
           >

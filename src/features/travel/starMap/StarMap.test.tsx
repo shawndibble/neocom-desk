@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { StrictMode, useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
+import { ContextMenuContent, ContextMenuItem } from '@/components/ui/ContextMenu';
 import type { StarMapModel } from '@/engine/starMap/model';
 import securityLayer from './layers/securityLayer';
 import { StarMap } from './StarMap';
@@ -168,5 +169,112 @@ describe('StarMap', () => {
     renderMap(null);
     await waitFor(() => expect(renderFrame).toHaveBeenCalled());
     expect(screen.queryByRole('group', { name: 'Map view' })).toBeNull();
+  });
+});
+
+describe('StarMap system menu', () => {
+  const onSelect = vi.fn();
+  const lastFrame = () => vi.mocked(renderFrame).mock.lastCall![1] as FrameState;
+  const menuMap = (selectedId: number | null, mode?: MapViewMode) => (
+    <StarMap
+      model={model}
+      view={mode}
+      onViewChange={mode ? () => {} : undefined}
+      layer={securityLayer}
+      data={{ values: new Map(), fetchedAt: null, status: 'ready' }}
+      selectedId={selectedId}
+      onSelect={onSelect}
+      systemMenu={({ system }) => (
+        <ContextMenuContent>
+          <ContextMenuItem>{`Menu ${system.name}`}</ContextMenuItem>
+        </ContextMenuContent>
+      )}
+    />
+  );
+  const canvasOf = (container: HTMLElement) => container.querySelector('canvas')!;
+  const screenPoint = (id: number) => {
+    const s = lastFrame().model.byId.get(id)!;
+    const c = lastCamera();
+    return { clientX: s.x * c.z + c.x, clientY: s.y * c.z + c.y };
+  };
+
+  beforeEach(() => {
+    onSelect.mockClear();
+    vi.mocked(renderFrame).mockClear();
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('opens on a right-click for the system a tap there picks, without selecting it', async () => {
+    const { container } = render(menuMap(null));
+    await waitFor(() => expect(renderFrame).toHaveBeenCalled());
+    const { clientX, clientY } = screenPoint(2);
+    fireEvent.contextMenu(canvasOf(container), { clientX: clientX + 4, clientY });
+    expect(await screen.findByRole('menuitem', { name: 'Menu S2' })).toBeInTheDocument();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('opens no menu over empty space', async () => {
+    const { container } = render(menuMap(1));
+    await waitFor(() => expect(renderFrame).toHaveBeenCalled());
+    const { clientX, clientY } = screenPoint(1);
+    fireEvent.contextMenu(canvasOf(container), { clientX: clientX + 40, clientY: clientY + 40 });
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('picks the system where 3D places it', async () => {
+    const { container } = render(menuMap(null, '3d'));
+    await waitFor(() => expect(lastFrame().model).not.toBe(model));
+    fireEvent.contextMenu(canvasOf(container), screenPoint(3));
+    expect(await screen.findByRole('menuitem', { name: 'Menu S3' })).toBeInTheDocument();
+  });
+
+  it('opens for the selected system on Shift+F10', async () => {
+    render(menuMap(1));
+    await waitFor(() => expect(renderFrame).toHaveBeenCalled());
+    fireEvent.keyDown(screen.getByRole('application'), { key: 'F10', shiftKey: true });
+    expect(await screen.findByRole('menuitem', { name: 'Menu S1' })).toBeInTheDocument();
+  });
+
+  it('opens on a touch hold, and a hold that moves opens nothing', async () => {
+    const { container } = render(menuMap(null));
+    await waitFor(() => expect(renderFrame).toHaveBeenCalled());
+    const canvas = canvasOf(container);
+    const at = screenPoint(2);
+    const touch = { pointerType: 'touch', isPrimary: true, pointerId: 1 };
+    vi.useFakeTimers();
+    fireEvent.pointerDown(canvas, { ...touch, ...at });
+    fireEvent.pointerMove(canvas, { ...touch, clientX: at.clientX + 30, clientY: at.clientY });
+    fireEvent.pointerUp(canvas, touch);
+    act(() => vi.advanceTimersByTime(800));
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    fireEvent.pointerDown(canvas, { ...touch, ...at });
+    act(() => vi.advanceTimersByTime(700));
+    vi.useRealTimers();
+    expect(await screen.findByRole('menuitem', { name: 'Menu S2' })).toBeInTheDocument();
+    fireEvent.pointerUp(canvas, { ...touch, ...at });
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('a hold on empty space opens nothing and still lets the finger pan', async () => {
+    const { container } = render(menuMap(null));
+    await waitFor(() => expect(renderFrame).toHaveBeenCalled());
+    const canvas = canvasOf(container);
+    const at = screenPoint(2);
+    const empty = { clientX: at.clientX + 60, clientY: at.clientY + 60 };
+    const moved = { clientX: empty.clientX + 40, clientY: empty.clientY };
+    const touch = { pointerType: 'touch', isPrimary: true, pointerId: 1, buttons: 1 };
+    const before = lastCamera();
+    vi.useFakeTimers();
+    fireEvent.pointerDown(canvas, { ...touch, ...empty });
+    act(() => vi.advanceTimersByTime(800));
+    fireEvent.pointerMove(canvas, { ...touch, ...moved });
+    fireEvent.pointerUp(canvas, { ...touch, ...moved });
+    vi.useRealTimers();
+    expect(screen.queryByRole('menu')).toBeNull();
+    await waitFor(() => expect(lastCamera().x).not.toBe(before.x));
   });
 });

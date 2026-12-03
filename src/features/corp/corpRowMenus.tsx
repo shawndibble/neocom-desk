@@ -8,7 +8,13 @@ import { writeToClipboard } from '@/lib/clipboard';
 import { entityInfoHref, parseEntityInfo, type EntityInfoTarget } from '@/lib/entityInfo';
 import { characterZkillUrl } from '@/lib/zkillboard';
 
-export function EntityShowInfoMenuItem({ entity }: { entity: EntityInfoTarget }) {
+export function EntityShowInfoMenuItem({
+  entity,
+  children,
+}: {
+  entity: EntityInfoTarget;
+  children?: ReactNode;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -22,7 +28,7 @@ export function EntityShowInfoMenuItem({ entity }: { entity: EntityInfoTarget })
         });
       }}
     >
-      {t('market.contextMenu.showInfo')}
+      {children ?? t('market.contextMenu.showInfo')}
     </MenuItem>
   );
 }

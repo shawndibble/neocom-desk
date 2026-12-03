@@ -8,15 +8,20 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, IconButton, SegmentedControl, Tooltip } from '@/components/ui';
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/ContextMenu';
 import { focusRingClassName } from '@/components/ui/controlStyles';
+import { isContextMenuKey } from '@/components/ui/liftAfterHold';
+import { MENU_COLLISION_PADDING } from '@/components/ui/menuStyles';
 import * as Icon from '@/components/ui/icons';
 import { wheelZoomFactor, zoomAround } from '@/engine/mapCamera';
 import {
   easeInOut,
+  toScreen,
   flyFrame,
   starMapZoomBounds,
   targetCamera,
@@ -26,7 +31,7 @@ import {
   type Size,
 } from '@/engine/starMap/camera';
 import { labelAt, nearestSystem, type LabelBox } from '@/engine/starMap/hitTest';
-import type { StarMapModel } from '@/engine/starMap/model';
+import type { MapSystem, StarMapModel } from '@/engine/starMap/model';
 import {
   depthCue,
   FLAT_POSE,
@@ -50,6 +55,8 @@ import type { OverlayFrame } from './overlays/types';
 import { StarMapContext, type MapTrip, type MapViewMode, type StarMapApi } from './starMapContext';
 import { prepareLayer } from './mapBake';
 import { renderFrame, type DepthFrame, type FrameState, type StaticCache } from './starMapRender';
+import { menuAnchorX } from './systemMenuWidth';
+import { useTouchHold } from './useTouchHold';
 
 const FLY_MS = 350;
 const SWITCH_MS = 900;
@@ -61,6 +68,12 @@ const SETTLE_MS = 150;
 const BUTTON_ZOOM = 1.4;
 const KEY_PAN_PX = 80;
 const NO_COVER: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+export interface SystemMenuTarget {
+  system: MapSystem;
+  anchorX: number;
+  anchorY: number;
+}
 
 interface Viewport extends Size {
   dpr: number;
@@ -80,6 +93,7 @@ export interface StarMapProps {
   trip?: MapTrip | null;
   onOpenRegion?: (regionId: number) => void;
   onUserMove?: () => void;
+  systemMenu?: (target: SystemMenuTarget) => ReactNode;
   footer?: ReactNode;
   children?: ReactNode;
   className?: string;
@@ -116,6 +130,7 @@ export function StarMap({
   trip = null,
   onOpenRegion,
   onUserMove,
+  systemMenu,
   footer,
   children,
   className,
@@ -146,6 +161,9 @@ export function StarMap({
   const depth = useRef<DepthFrame | null>(null);
   const switching = useRef(0);
   const coarsePointer = useMediaQuery(COARSE_POINTER_QUERY);
+  const tapSlop = coarsePointer ? 8 : 3;
+  const [menuTarget, setMenuTarget] = useState<SystemMenuTarget | null>(null);
+  const pendingMenuSystem = useRef<MapSystem | null>(null);
   const [hint, setHint] = useState(false);
   const [orbitOn, setOrbitOn] = useState(false);
   const [wantOrbit, setWantOrbit] = useState(view === '3d');
@@ -476,11 +494,47 @@ export function StarMap({
   };
   const regionAt = (px: number, py: number): number | null =>
     onOpenRegion ? labelAt(regionLabels.current, px, py) : null;
+  const systemAt = (px: number, py: number) => {
+    const c = cam.current;
+    const id = c && regionAt(px, py) === null ? nearestSystem(model.systems, c, px, py) : null;
+    return id === null ? undefined : model.byId.get(id);
+  };
+  const openMenuFor = (system: MapSystem | undefined, clientX: number, clientY: number) => {
+    if (!system || !systemMenu) return false;
+    pendingMenuSystem.current = system;
+    const viewport = document.documentElement.clientWidth;
+    return (
+      canvasRef.current?.dispatchEvent(
+        new window.MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          clientX: menuAnchorX(clientX, viewport, MENU_COLLISION_PADDING),
+          clientY,
+        })
+      ) === false
+    );
+  };
+  const hold = useTouchHold(tapSlop, (clientX, clientY) =>
+    openMenuFor(systemAt(...pointAt(clientX, clientY)), clientX, clientY)
+  );
+
+  function onCanvasMenu(event: MouseEvent) {
+    const [px, py] = pointAt(event.clientX, event.clientY);
+    const pending = pendingMenuSystem.current;
+    pendingMenuSystem.current = null;
+    const system = systemMenu ? (pending ?? systemAt(px, py)) : undefined;
+    if (!system) {
+      (event as { defaultPrevented: boolean }).defaultPrevented = true;
+      return;
+    }
+    hold.menuOpened();
+    setMenuTarget({ system, anchorX: px, anchorY: py });
+  }
 
   useGesture(
     {
       onDrag: ({ tap, pinching, cancel, delta: [dx, dy], event }) => {
-        if (pinching) return cancel();
+        if (pinching || hold.isHeld()) return cancel();
         const c = cam.current;
         if (!c) return;
         if (tap) {
@@ -514,6 +568,7 @@ export function StarMap({
       },
       onPinch: ({ origin: [ox, oy], offset: [z], memo, event }) => {
         event.preventDefault();
+        if (hold.isHeld()) return memo;
         const from = cam.current;
         if (from && turning && memo) {
           const [mx, my] = memo as [number, number];
@@ -527,7 +582,7 @@ export function StarMap({
     {
       target: canvasRef,
       eventOptions: { passive: false },
-      drag: { filterTaps: true, tapsThreshold: coarsePointer ? 8 : 3 },
+      drag: { filterTaps: true, tapsThreshold: tapSlop },
       pinch: { scaleBounds: bounds, from: () => [cam.current?.z ?? 1, 0] },
     }
   );
@@ -542,7 +597,14 @@ export function StarMap({
     };
     const c = cam.current;
     if (!c) return;
-    if (pans[e.key]) {
+    if (isContextMenuKey(e)) {
+      const s = selectedId === null ? undefined : model.byId.get(selectedId);
+      const rect = canvasRef.current?.getBoundingClientRect();
+      if (!s || !rect) return;
+      e.preventDefault();
+      const at = toScreen(c, s);
+      openMenuFor(s, rect.left + at.x, rect.top + at.y);
+    } else if (pans[e.key]) {
       e.preventDefault();
       const [dx, dy] = pans[e.key];
       if (turning && !e.shiftKey) turn(-dx, -dy);
@@ -572,13 +634,18 @@ export function StarMap({
           className
         )}
       >
-        <canvas
-          ref={canvasRef}
-          width={Math.round(size.width * size.dpr)}
-          height={Math.round(size.height * size.dpr)}
-          style={{ width: size.width, height: size.height }}
-          className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
-        />
+        <ContextMenu>
+          <ContextMenuTrigger asChild onContextMenu={onCanvasMenu} {...hold.handlers}>
+            <canvas
+              ref={canvasRef}
+              width={Math.round(size.width * size.dpr)}
+              height={Math.round(size.height * size.dpr)}
+              style={{ width: size.width, height: size.height }}
+              className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
+            />
+          </ContextMenuTrigger>
+          {menuTarget && systemMenu?.(menuTarget)}
+        </ContextMenu>
         {MAP_OVERLAYS.map((Overlay, i) => (
           <Overlay key={i} />
         ))}

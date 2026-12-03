@@ -3,6 +3,7 @@ import { ExternalLink, ExternalMark } from '@/components/ui/ExternalLink';
 import { focusRingClassName } from '@/components/ui/controlStyles';
 import * as Icon from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
+import { systemDotlanUrl } from '@/lib/dotlan';
 import { systemZkillUrl } from '@/lib/zkillboard';
 import { JumpDriveRow } from '../jumpDrive/JumpDriveRow';
 import { linkRowClassName } from './linkRow';
@@ -21,7 +22,7 @@ export default function LinksSection({ system }: PanelSectionProps) {
     },
     {
       key: 'dotlan',
-      href: `https://evemaps.dotlan.net/system/${encodeURIComponent(system.name.replace(/ /g, '_'))}`,
+      href: systemDotlanUrl(system.name),
       icon: <Icon.Location />,
       label: t('travel.starMap.panel.dotlan'),
     },

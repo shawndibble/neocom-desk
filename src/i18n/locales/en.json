@@ -18228,6 +18228,9 @@
         "editOnRoute": "Edit on Route",
         "start": "S"
       },
+      "menu": {
+        "label": "{{system}} actions"
+      },
       "panel": {
         "addStop": "Add stop",
         "addStopName": "Add {{system}} as a stop",
@@ -18240,6 +18243,7 @@
         "avoid": "Avoid",
         "avoided": "Avoided",
         "avoidName": "Avoid {{system}}",
+        "dotlanLabel": "{{system}} on DOTLAN (opens in a new tab)",
         "jumpsFromYou": "Jumps from you",
         "cheaperNearby": "Cheaper nearby: {{system}} · {{jumps}} · {{index}}",
         "here": "Here",
