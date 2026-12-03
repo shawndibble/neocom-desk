@@ -14,6 +14,7 @@ import { bidTurnInPays } from './orderTurnIn';
 import { isOffHubStation } from './hubStation';
 import { CopyPriceButton } from './CopyablePrice';
 import { MarketItemLink } from './MarketItemLink';
+import { StationNameLink } from './StationNameLink';
 import { formatCount } from '@/lib/formatCount';
 
 export function OrderDetailHeader({
@@ -40,7 +41,7 @@ export function OrderDetailHeader({
   return (
     <>
       <p className="text-sm text-text-dim">
-        {row.characterName} · {row.stationName ?? t('market.unknownStructure')}
+        {row.characterName} · <StationNameLink locationId={row.locationId} name={row.stationName} />
         {offHub && (
           <>
             {' · '}

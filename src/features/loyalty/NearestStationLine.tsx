@@ -1,13 +1,24 @@
-import { useTranslation } from 'react-i18next';
+import type { ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import { PlaceLink } from '@/features/entities';
 import { JumpsLink } from '@/features/route/JumpsLink';
 import { useNearestStation } from './useNearestStation';
 
 export function NearestStationLine({ corporationId }: { corporationId: number }) {
   const { t } = useTranslation();
   const { loading, station, jumpsStatus } = useNearestStation(corporationId);
-  let text: string;
+  let text: ReactNode;
   if (jumpsStatus === 'no-origin') text = t('loyaltyStore.nearestStation.noOrigin');
-  else if (station) text = t('loyaltyStore.nearestStation.found', { station: station.stationName });
+  else if (station)
+    text = (
+      <Trans
+        i18nKey="loyaltyStore.nearestStation.found"
+        values={{ station: station.stationName }}
+        components={{
+          station: <PlaceLink id={station.stationId}>{station.stationName}</PlaceLink>,
+        }}
+      />
+    );
   else if (loading || jumpsStatus === 'loading') text = t('loyaltyStore.nearestStation.loading');
   else text = t('loyaltyStore.nearestStation.noStation');
   return (

@@ -5,6 +5,7 @@ import { formatMarketIsk } from '@/lib/isk';
 import type { JumpsAwayResult } from '@/engine/clone/jumpsAway';
 import type { UndercutScope } from '@/engine/market/undercut';
 import { JumpsAwayText } from '@/features/assets/assetBrowserRows';
+import { StationNameLink } from './StationNameLink';
 import { CELL, scopeLabelText, type ScopeState } from './orderScopeState';
 
 const SCOPE_PILL: Record<UndercutScope, string> = {
@@ -78,7 +79,9 @@ export function ScopeRow({
     <div role="row" className="contents">
       {scopeLabel}
       <span role="cell" className={cx(CELL, 'flex flex-col gap-0.5')}>
-        <span>{stationName ?? t('market.unknownStructure')}</span>
+        <span>
+          <StationNameLink locationId={rival.locationId} name={stationName} />
+        </span>
         <span className="text-[0.6875rem] text-text-dim">{whoText}</span>
         <span className="text-[0.6875rem] text-text-dim">
           {t('market.orders.scopeOverBy')}:{' '}

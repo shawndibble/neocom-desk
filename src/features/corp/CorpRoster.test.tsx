@@ -40,6 +40,27 @@ describe('CorpRosterTable', () => {
     expect(cells[0]).not.toHaveTextContent(/dark/i);
   });
 
+  it('links a station location to Place Info and a system location to Route Safety', () => {
+    render(
+      <MemoryRouter>
+        <CorpRosterTable
+          rows={[
+            { ...row(1, false), locationId: 60003760, locationName: 'Jita IV - Moon 4' },
+            { ...row(2, false), locationId: 30000142, locationName: 'Jita' },
+          ]}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('link', { name: 'Jita IV - Moon 4' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('info=place-60003760')
+    );
+    expect(screen.getByRole('link', { name: 'Jita' })).not.toHaveAttribute(
+      'href',
+      expect.stringContaining('info=place-')
+    );
+  });
+
   it('opens the ⋮ with the member actions', async () => {
     render(
       <MemoryRouter>

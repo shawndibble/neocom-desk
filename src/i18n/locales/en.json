@@ -13750,7 +13750,7 @@
       "resultsStatusOffers_other": "{{count}} offers"
     },
     "nearestStation": {
-      "found": "Nearest station: {{station}} · ",
+      "found": "Nearest station: <station>{{station}}</station> · ",
       "jumps_one": "{{count}} jump",
       "jumps_other": "{{count}} jumps",
       "loading": "Nearest station: …",
