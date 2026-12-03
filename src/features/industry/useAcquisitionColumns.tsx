@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, type DataTableColumn } from '@/components/ui';
 import { HintText } from '@/components/ui/HintText';
+import { tappableRowClassName } from '@/components/ui/controlStyles';
 import { Pill } from '@/components/ui/Pill';
 import { LpStoreLink } from '@/features/loyalty/LpStoreLink';
 import type { JumpsCellValue } from '@/features/route/currentSystem';
@@ -38,7 +39,7 @@ export const useAcquisitionColumnSetting = createColumnVisibilitySetting({
 const isOptional = (id: string): id is AcquisitionOptionalColumn =>
   (ACQUISITION_OPTIONAL_COLUMNS as readonly string[]).includes(id);
 
-const PICK_TAG_CLASS = 'min-h-9 justify-center md:min-h-7 touch:min-h-9';
+const PICK_TAG_CLASS = `justify-center ${tappableRowClassName}`;
 
 type PillTone = 'neutral' | 'accent' | 'success' | 'warning';
 
@@ -182,8 +183,14 @@ export function useAcquisitionColumns({
       const name = placeOf(row);
       return (
         <span className="flex max-w-[28ch] min-w-0 flex-col">
-          <span className="truncate" title={name ?? undefined}>
-            {name ?? t('market.unknownStructure')}
+          <span className="truncate">
+            {name ? (
+              <HintText content={name} onlyWhenTruncated>
+                {name}
+              </HintText>
+            ) : (
+              t('market.unknownStructure')
+            )}
           </span>
           {row.memberName !== null && (
             <span className="truncate text-text-dim">
@@ -219,12 +226,12 @@ export function useAcquisitionColumns({
               {row.original ? t('industry.bpAcqBpo') : t('industry.bpAcqBpc')}
             </Pill>
             {row.offers > 1 && (
-              <span
+              <HintText
                 className="text-text-dim"
-                title={t('industry.bpAcqOfferCountLabel', { count: row.offers })}
+                content={t('industry.bpAcqOfferCountLabel', { count: row.offers })}
               >
                 {t('industry.bpAcqOfferCount', { count: row.offers })}
-              </span>
+              </HintText>
             )}
             {isPhone && (row.key === usingKey || row.key === autoKey) && (
               <Pill tone="accent" outlined={row.key !== usingKey}>
