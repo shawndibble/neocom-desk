@@ -451,14 +451,23 @@ export function BlueprintAcquisitionModal({
       titleActions={itemActionsFor?.(blueprintTypeID)}
       dirty={manualTouched}
       footer={
-        <AcquisitionManualForm
-          sourcing={sourcing}
-          onTouched={() => setManualTouched(true)}
-          onApply={(patch) => {
-            onSourcingChange(blueprintTypeID, patch);
-            onClose();
-          }}
-        />
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <AcquisitionManualForm
+            sourcing={sourcing}
+            onTouched={() => setManualTouched(true)}
+            onApply={(patch) => {
+              onSourcingChange(blueprintTypeID, patch);
+              onClose();
+            }}
+          />
+          {override?.original && (
+            <OriginalSpreadField
+              spreadJobs={override.spreadJobs}
+              price={sourcing?.overridePrice}
+              onChange={setSpreadJobs}
+            />
+          )}
+        </div>
       }
     >
       <div className="flex flex-col gap-3 text-xs">
@@ -476,14 +485,6 @@ export function BlueprintAcquisitionModal({
             </Button>
           )}
         </Well>
-
-        {override?.original && (
-          <OriginalSpreadField
-            spreadJobs={override.spreadJobs}
-            price={sourcing?.overridePrice}
-            onChange={setSpreadJobs}
-          />
-        )}
 
         <AcquisitionQuickPicks
           picks={picks}

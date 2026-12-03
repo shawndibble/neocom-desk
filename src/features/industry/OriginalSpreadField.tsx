@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Field, Fields, InfoTooltip } from '@/components/ui';
+import { InfoTooltip } from '@/components/ui';
 import { spreadOriginalPrice } from '@/engine/industry/blueprintAcquisition';
 import { formatIsk } from '@/lib/isk';
 import { parseSpreadJobs } from './planInputParsers';
@@ -23,36 +23,30 @@ export function OriginalSpreadField({ spreadJobs, price, onChange }: OriginalSpr
         })
       : null;
   return (
-    <Fields variant="stacked">
-      <Field
-        htmlFor={id}
-        label={
-          <span className="flex items-center gap-1">
-            {t('industry.originalSpreadJobs')}
-            <InfoTooltip
-              label={t('industry.originalSpreadJobsTooltipLabel')}
-              content={t('industry.originalSpreadJobsTooltip')}
-            />
-          </span>
-        }
-        note={share}
-      >
-        <span className="flex items-center gap-2">
-          <SourcingInput
-            id={id}
-            value={spreadJobs}
-            label={t('industry.originalSpreadJobs')}
-            inputMode="numeric"
-            widthClassName="w-32"
-            size="md"
-            placeholder={t('industry.originalSpreadJobsPlaceholder')}
-            mine={spreadJobs !== undefined}
-            parse={(raw) => parseSpreadJobs(spreadJobs, raw)}
-            onCommit={onChange}
-          />
-          <span className="text-text-dim">{t('industry.originalSpreadJobsUnit')}</span>
-        </span>
-      </Field>
-    </Fields>
+    <section className="ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+      <label htmlFor={id} className="text-xs text-text-dim">
+        {t('industry.originalSpreadJobs')}
+      </label>
+      <SourcingInput
+        id={id}
+        value={spreadJobs}
+        label={t('industry.originalSpreadJobs')}
+        inputMode="numeric"
+        widthClassName="w-20"
+        size="sm"
+        placeholder={t('industry.originalSpreadJobsPlaceholder')}
+        mine={spreadJobs !== undefined}
+        parse={(raw) => parseSpreadJobs(spreadJobs, raw)}
+        onCommit={onChange}
+      />
+      <span className="text-xs text-text-dim">{t('industry.originalSpreadJobsUnit')}</span>
+      <InfoTooltip
+        label={t('industry.originalSpreadJobsTooltipLabel')}
+        content={t('industry.originalSpreadJobsTooltip')}
+      />
+      {share && (
+        <span className="basis-full text-right text-[0.6875rem] text-text-dim">{share}</span>
+      )}
+    </section>
   );
 }

@@ -303,7 +303,7 @@ describe('BlueprintAcquisitionModal — one list of every source', () => {
       sourcing: { acquisitionTierOverride: override, overridePrice: 40_000_000 },
     });
     await user.type(
-      await screen.findByRole('textbox', { name: 'Spread this original over' }),
+      await screen.findByRole('textbox', { name: 'Reusing it? Split its cost over' }),
       '4{Enter}'
     );
     expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
@@ -320,7 +320,7 @@ describe('BlueprintAcquisitionModal — one list of every source', () => {
       },
     });
     expect(
-      await screen.findByText('This plan pays 10,000,000 ISK of the 40,000,000 ISK original.')
+      await screen.findByText('This plan pays 10,000,000 of 40,000,000 ISK.')
     ).toBeInTheDocument();
   });
 
@@ -329,7 +329,7 @@ describe('BlueprintAcquisitionModal — one list of every source', () => {
       sourcing: { acquisitionTierOverride: { me: 10, te: 20, original: false }, overridePrice: 1 },
     });
     await screen.findByText('Using');
-    expect(screen.queryByRole('textbox', { name: 'Spread this original over' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Reusing it? Split its cost over' })).toBeNull();
   });
 
   it('shows a bundle but never lets it be picked, and hides it on request', async () => {
