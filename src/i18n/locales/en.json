@@ -18207,6 +18207,10 @@
         "incursion": "Incursion",
         "hole": "{{hub}} hole",
         "noStations": "No NPC stations.",
+        "nearestPilot": "Nearest pilot",
+        "viaClone": "via clone in {{system}} · {{jumps}} · {{ready}}",
+        "cloneReady": "clone jump ready",
+        "cloneReadyIn": "clone jump ready in {{time}}",
         "zkillboard": "zKillboard",
         "dotlan": "DOTLAN"
       },
