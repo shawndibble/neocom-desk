@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pill } from '@/components/ui/Pill';
-import { loadSystemStations } from '@/features/places/systemStations';
+import { loadSystemStations } from '@/features/places';
 import { useAsyncLoad } from '@/lib/useAsyncLoad';
 import { loadAgents } from '@/sde/agents';
 import { loadNpcCorporations } from '@/sde/npcCorporations';
@@ -15,7 +15,7 @@ export function StationInfoRows({ stationId, systemId }: { stationId: number; sy
   const station = stations?.get(systemId)?.find((s) => s.id === stationId);
   const ownerId = station?.ownerCorporationId;
   const owner = ownerId === undefined ? undefined : corporations?.corporationById(ownerId);
-  const here = useMemo(
+  const agentsHere = useMemo(
     () => agents?.agents.filter((a) => a.stationId === stationId) ?? [],
     [agents, stationId]
   );
@@ -33,18 +33,18 @@ export function StationInfoRows({ stationId, systemId }: { stationId: number; sy
         <>
           <dt className="text-text-dim">{t('placeInfo.services')}</dt>
           <dd className="flex flex-wrap gap-1">
-            {station.services.map((sv) => (
-              <Pill key={sv}>{t(`travel.starMap.nearest.service.${sv}`)}</Pill>
+            {station.services.map((service) => (
+              <Pill key={service}>{t(`travel.starMap.nearest.service.${service}`)}</Pill>
             ))}
           </dd>
         </>
       )}
-      {agents && here.length > 0 && (
+      {agents && agentsHere.length > 0 && (
         <>
           <dt className="text-text-dim">{t('placeInfo.agents')}</dt>
           <dd>
             <ul className="space-y-0.5">
-              {here.map((a) => (
+              {agentsHere.map((a) => (
                 <li key={a.id}>
                   {t('placeInfo.agent', {
                     name: a.name,

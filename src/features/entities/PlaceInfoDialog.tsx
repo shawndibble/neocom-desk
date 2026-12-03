@@ -13,7 +13,6 @@ import {
 } from '@/features/places';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { OpenInEveButton } from '@/features/openInEve/OpenInEveButton';
-import { useIsPhone } from '@/lib/useIsPhone';
 import { StationInfoRows } from './StationInfoRows';
 import { SystemInfoRows } from './SystemInfoRows';
 import { PlaceLink, SystemLink } from './EntityLink';
@@ -36,7 +35,6 @@ export function PlaceInfoDialog({ id, onClose }: { id: number; onClose: () => vo
   const { t } = useTranslation();
   const kind = classifyPlaceInfoId(id);
   const isSystem = kind === 'solar_system';
-  const isPhone = useIsPhone();
   const hydrated = useActiveCharacter((s) => s.hydrated);
   const scopeId = useActiveCharacter((s) => (s.hydrated ? s.activeCharacterId : null));
   const isLocation = kind === 'station' || kind === 'structure';
@@ -132,7 +130,6 @@ export function PlaceInfoDialog({ id, onClose }: { id: number; onClose: () => vo
       open
       onClose={onClose}
       title={name ?? t('placeInfo.title')}
-      placement={isPhone ? 'sheet-full' : undefined}
       closeOnBack={false}
       titleActions={
         name && (isLocation || isSystem) ? (

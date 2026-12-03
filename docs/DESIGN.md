@@ -1529,14 +1529,14 @@ Browser Back is unchanged; the crumb is a labelled way up, not a second Back.
   it opens a modal. Middle-click and Ctrl+click open a new tab, and Back
   closes the modal.
 
-| Entity                      | Default destination                                                                               |
-| --------------------------- | ------------------------------------------------------------------------------------------------- |
-| Item type                   | Show info (`?info=type-<id>`, Item Detail), unless the page is market context (Market browser)    |
-| Character, corp or alliance | Show Info (`PublicInfoModal`)                                                                     |
-| Skill                       | Skill modal                                                                                       |
-| Contract                    | Contract side panel (the accent type cell)                                                        |
-| Solar system                | Route Safety, with that system as the destination                                                 |
-| Station, structure, region  | Place Info (`PlaceLink`, `?info=place-<id>`; a system's Place Info opens from the Star Map panel) |
+| Entity                      | Default destination                                                                            |
+| --------------------------- | ---------------------------------------------------------------------------------------------- |
+| Item type                   | Show info (`?info=type-<id>`, Item Detail), unless the page is market context (Market browser) |
+| Character, corp or alliance | Show Info (`PublicInfoModal`)                                                                  |
+| Skill                       | Skill modal                                                                                    |
+| Contract                    | Contract side panel (the accent type cell)                                                     |
+| Solar system                | Route Safety, with that system as the destination (the Star Map panel opens its Place Info)    |
+| Station, structure, region  | Place Info (`PlaceLink`, `?info=place-<id>`)                                                   |
 
 An NPC faction (`FactionLink`, `?info=faction-<id>`) opens Show Info too, as its
 own view without tabs.

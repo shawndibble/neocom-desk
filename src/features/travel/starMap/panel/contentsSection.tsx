@@ -7,7 +7,7 @@ import { MINUTE_MS } from '@/lib/age';
 import { useTicker } from '@/lib/ticker';
 import { useAsyncLoad, useWindowedLoad } from '@/lib/useAsyncLoad';
 import { PlaceLink } from '@/features/entities/EntityLink';
-import { loadSystemStations } from '@/features/places/systemStations';
+import { loadSystemStations } from '@/features/places';
 import { TRADE_HUBS } from '@/market/hubs';
 import { loadIncursions } from '../../incursionsData';
 import type { PanelSectionProps } from './types';

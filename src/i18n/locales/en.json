@@ -17924,6 +17924,7 @@
     "planets": "Planets",
     "planetCount": "{{type}} {{count}}",
     "stations": "Stations",
+    "contentsFailed": "Couldn't load the planets and stations",
     "kind": {
       "region": "Region",
       "solar_system": "Solar system",

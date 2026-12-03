@@ -35,7 +35,7 @@ import {
   type NearestKind,
   type NearestQuery,
 } from './loadNearest';
-import { STATION_SERVICES } from '@/features/places/systemStations';
+import { STATION_SERVICES } from '@/features/places';
 
 const DIVISIONS = Object.keys(AGENT_DIVISIONS) as AgentDivision[];
 const levelsOf = (division: AgentDivision) =>

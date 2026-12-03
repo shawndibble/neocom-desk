@@ -10,7 +10,7 @@ _Recorded 2026-12-02 · follows issue #6899 (owner request in session)._
   station services, NPC corporations, agents). Office rent, docking size and reprocessing
   figures (ESI only) are left out.
 - **Place Info has Open in EVE** for a station, structure or system (title bar, as in Show
-  Info), and opens as a full sheet on a phone.
+  Info). On a phone it keeps the fitted sheet every Place Info uses.
 - **The Star Map panel's system name and station names open Place Info.** This supersedes
   "Panel actions follow §6c restraint: no Show info" in
   `20261201-150551-star-map-is-a-travel-tab-over-the.md`: the panel shows travel facts, the

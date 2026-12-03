@@ -182,6 +182,14 @@ describe('PlaceInfoDialog', () => {
     expect(screen.getByRole('button', { name: /Set destination/ })).toBeInTheDocument();
   });
 
+  it("says when a system's planets and stations fail to load, with a retry", async () => {
+    const { loadSystemStations } = await import('@/features/places/systemStations');
+    vi.mocked(loadSystemStations).mockRejectedValueOnce(new Error('network'));
+    renderPlace(30000142);
+    expect(await screen.findByText("Couldn't load the planets and stations")).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
   it("shows a station's owner, services and agents", async () => {
     renderPlace(60003760);
     expect(await screen.findByRole('link', { name: 'Caldari Navy' })).toBeInTheDocument();
