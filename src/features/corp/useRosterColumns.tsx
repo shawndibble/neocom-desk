@@ -94,16 +94,15 @@ export function useRosterColumns(): DataTableColumn<RosterRow>[] {
         id: 'location',
         header: t('corp.members.columnLocation'),
         className: 'truncate',
-        render: (row) =>
-          row.locationId !== null &&
-          row.locationName !== null &&
-          isSolarSystemId(row.locationId) ? (
+        render: (row) => {
+          if (row.locationId === null || row.locationName === null)
+            return label(row.locationName, row.locationId);
+          return isSolarSystemId(row.locationId) ? (
             <SystemLink systemId={row.locationId}>{row.locationName}</SystemLink>
-          ) : row.locationId !== null && row.locationName !== null ? (
-            <PlaceLink id={row.locationId}>{row.locationName}</PlaceLink>
           ) : (
-            label(row.locationName, row.locationId)
-          ),
+            <PlaceLink id={row.locationId}>{row.locationName}</PlaceLink>
+          );
+        },
         sortValue: (row) => row.locationName ?? undefined,
       },
       {

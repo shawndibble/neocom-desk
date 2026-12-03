@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { PlaceLink } from '@/features/entities';
 import { InfoTooltip } from '@/components/ui';
 import { buttonClassName } from '@/components/ui/buttonClassName';
 import { formatMarketIsk } from '@/lib/isk';
@@ -15,6 +14,7 @@ import { bidTurnInPays } from './orderTurnIn';
 import { isOffHubStation } from './hubStation';
 import { CopyPriceButton } from './CopyablePrice';
 import { MarketItemLink } from './MarketItemLink';
+import { StationNameLink } from './StationNameLink';
 import { formatCount } from '@/lib/formatCount';
 
 export function OrderDetailHeader({
@@ -41,12 +41,7 @@ export function OrderDetailHeader({
   return (
     <>
       <p className="text-sm text-text-dim">
-        {row.characterName} ·{' '}
-        {row.stationName ? (
-          <PlaceLink id={row.locationId}>{row.stationName}</PlaceLink>
-        ) : (
-          t('market.unknownStructure')
-        )}
+        {row.characterName} · <StationNameLink locationId={row.locationId} name={row.stationName} />
         {offHub && (
           <>
             {' · '}
