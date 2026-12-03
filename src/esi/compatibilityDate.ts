@@ -1,1 +1,1 @@
-export const COMPATIBILITY_DATE = '2026-08-04';
+export const COMPATIBILITY_DATE = '2026-11-19';
