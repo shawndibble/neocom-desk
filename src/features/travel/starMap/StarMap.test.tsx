@@ -144,6 +144,26 @@ describe('StarMap', () => {
     expect(lastFrame().depth).toBeNull();
   });
 
+  it('reports a pan, zoom or Fit by the reader, not its own flights', async () => {
+    const onUserMove = vi.fn();
+    render(
+      <StarMap
+        model={model}
+        layer={securityLayer}
+        data={{ values: new Map(), fetchedAt: null, status: 'ready' }}
+        selectedId={1}
+        onSelect={() => {}}
+        onUserMove={onUserMove}
+      />
+    );
+    await waitFor(() => expect(renderFrame).toHaveBeenCalled());
+    expect(onUserMove).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole('application'), { key: 'ArrowLeft' });
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fit' }));
+    expect(onUserMove).toHaveBeenCalledTimes(3);
+  });
+
   it('offers no 2D / 3D toggle without a handler', async () => {
     renderMap(null);
     await waitFor(() => expect(renderFrame).toHaveBeenCalled());

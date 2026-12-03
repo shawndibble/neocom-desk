@@ -79,6 +79,7 @@ export interface StarMapProps {
   cover?: 'bottom' | 'right' | null;
   trip?: MapTrip | null;
   onOpenRegion?: (regionId: number) => void;
+  onUserMove?: () => void;
   footer?: ReactNode;
   children?: ReactNode;
   className?: string;
@@ -114,6 +115,7 @@ export function StarMap({
   cover = null,
   trip = null,
   onOpenRegion,
+  onUserMove,
   footer,
   children,
   className,
@@ -128,6 +130,7 @@ export function StarMap({
   const cam = useRef<Camera | null>(null);
   const hover = useRef<number | null>(null);
   const userMoved = useRef(false);
+  const userMove = useRef(onUserMove);
   const flight = useRef(0);
   const frame = useRef(0);
   const staticCache = useRef<StaticCache | null>(null);
@@ -250,6 +253,7 @@ export function StarMap({
   useLayoutEffect(() => {
     redraw.current = draw;
     flyNow.current = fly;
+    userMove.current = onUserMove;
     latest.current = {
       model,
       layer: prepared,
@@ -272,16 +276,21 @@ export function StarMap({
     []
   );
 
+  const markUserMoved = useCallback(() => {
+    userMoved.current = true;
+    userMove.current?.();
+    setHint(false);
+  }, []);
+
   const move = useCallback(
     (next: Camera) => {
       cancelAnimationFrame(flight.current);
-      userMoved.current = true;
-      setHint(false);
+      markUserMoved();
       lastMoveAt.current = performance.now();
       cam.current = next;
       schedule();
     },
-    [schedule]
+    [schedule, markUserMoved]
   );
 
   const flyTo = useCallback(
@@ -394,7 +403,7 @@ export function StarMap({
           switching.current = 0;
           const id = focusAfterSwitch.current;
           focusAfterSwitch.current = null;
-          if (id !== null && id === latest.current?.selectedId)
+          if (id !== null && (latest.current?.selectedId ?? id) === id)
             flyNow.current({ kind: 'system', id, minZ: cam.current?.z ?? 0 });
           done?.();
         }
@@ -425,15 +434,14 @@ export function StarMap({
   const turn = useCallback(
     (dx: number, dy: number) => {
       cancelAnimationFrame(switching.current);
-      userMoved.current = true;
-      setHint(false);
+      markUserMoved();
       cancelAnimationFrame(flight.current);
       switching.current = 0;
       focusAfterSwitch.current = null;
       lastMoveAt.current = performance.now();
       place({ ...turnPose(pose.current, dx, dy), slide: 1 });
     },
-    [place]
+    [place, markUserMoved]
   );
 
   const register = useCallback((f: OverlayFrame) => {
@@ -453,7 +461,10 @@ export function StarMap({
       trip,
       overlays,
       select: onSelect,
-      flyTo: (id) => fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 }),
+      flyTo: (id) => {
+        if (switching.current) focusAfterSwitch.current = id;
+        else if (fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 })) userMoved.current = true;
+      },
       register,
     }),
     [model, selectedId, trip, overlays, onSelect, fly, register]
@@ -640,9 +651,11 @@ export function StarMap({
             >
               <Button
                 size="sm"
-                onClick={() =>
-                  turning ? animatePose(OPEN_POSE, () => fly(homeIntent)) : fly(homeIntent)
-                }
+                onClick={() => {
+                  userMove.current?.();
+                  if (turning) animatePose(OPEN_POSE, () => fly(homeIntent));
+                  else fly(homeIntent);
+                }}
               >
                 {t('travel.starMap.fit')}
               </Button>
