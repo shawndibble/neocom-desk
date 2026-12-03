@@ -1,0 +1,109 @@
+import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button, FieldError, TextInput } from '@/components/ui';
+import { Field, Fields } from '@/components/ui/Fields';
+import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
+import { clampMe } from '@/engine/industry/efficiency';
+import type { MaterialSourcing } from '@/engine/industry/types';
+import { unmaskNumber } from '@/lib/numberMask';
+
+interface AcquisitionManualFormProps {
+  sourcing: MaterialSourcing | undefined;
+  onTouched: () => void;
+  onApply: (patch: MaterialSourcing) => void;
+}
+
+export function AcquisitionManualForm({
+  sourcing,
+  onTouched,
+  onApply,
+}: AcquisitionManualFormProps) {
+  const { t } = useTranslation();
+  const override = sourcing?.acquisitionTierOverride;
+  const [me, setMe] = useState(String(override?.me ?? 0));
+  const [te, setTe] = useState(String(override?.te ?? 0));
+  const [price, setPrice] = useState(
+    sourcing?.overridePrice === undefined ? '' : String(sourcing.overridePrice)
+  );
+  const [meError, setMeError] = useState(false);
+  const [teError, setTeError] = useState(false);
+  const errorId = useId();
+  const meId = useId();
+  const teId = useId();
+  const priceId = useId();
+
+  function apply() {
+    const meValue = unmaskNumber(me);
+    const teValue = unmaskNumber(te);
+    if (meValue === undefined || teValue === undefined) {
+      setMeError(meValue === undefined);
+      setTeError(teValue === undefined);
+      return;
+    }
+    onApply({
+      acquisitionTierOverride: { me: clampMe(meValue), te: Math.max(0, Math.round(teValue)) },
+      overridePrice: unmaskNumber(price),
+    });
+  }
+
+  return (
+    <section className="flex flex-col gap-2 border-t border-line pt-3">
+      <h3 className={eyebrowClassName}>{t('industry.bpAcqManualHeading')}</h3>
+      <p className="text-text-dim">{t('industry.blueprintAcquisitionManualHint')}</p>
+      <div className="flex flex-wrap items-end gap-2" onInput={onTouched}>
+        <Fields variant="stacked">
+          <Field label={t('industry.blueprintAcquisitionManualMe')} htmlFor={meId}>
+            <TextInput
+              id={meId}
+              size="sm"
+              className="w-16"
+              inputMode="numeric"
+              value={me}
+              aria-invalid={meError}
+              aria-describedby={meError ? errorId : undefined}
+              onChange={(e) => {
+                setMe(e.target.value);
+                setMeError(false);
+              }}
+            />
+          </Field>
+        </Fields>
+        <Fields variant="stacked">
+          <Field label={t('industry.blueprintAcquisitionManualTe')} htmlFor={teId}>
+            <TextInput
+              id={teId}
+              size="sm"
+              className="w-16"
+              inputMode="numeric"
+              value={te}
+              aria-invalid={teError}
+              aria-describedby={teError ? errorId : undefined}
+              onChange={(e) => {
+                setTe(e.target.value);
+                setTeError(false);
+              }}
+            />
+          </Field>
+        </Fields>
+        <Fields variant="stacked">
+          <Field label={t('industry.blueprintAcquisitionManualPrice')} htmlFor={priceId}>
+            <TextInput
+              id={priceId}
+              size="sm"
+              className="w-28"
+              inputMode="decimal"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+            />
+          </Field>
+        </Fields>
+        <Button size="sm" onClick={apply}>
+          {t('industry.bpAcqManualUse')}
+        </Button>
+      </div>
+      {(meError || teError) && (
+        <FieldError id={errorId}>{t('industry.blueprintAcquisitionManualError')}</FieldError>
+      )}
+    </section>
+  );
+}

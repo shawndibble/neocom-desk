@@ -1,23 +1,8 @@
-import { idSetKey } from '@/lib/idSetKey';
-import { useKeyedLoad } from '@/lib/useAsyncLoad';
-import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
-import { blueprintLpRate } from '@/engine/loyalty/marketLpValue';
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
-  FieldError,
-  IconButton,
-  InfoTooltip,
+  DataTable,
   Modal,
   Select,
   SelectContent,
@@ -25,20 +10,14 @@ import {
   SelectTrigger,
   SelectValue,
   Spinner,
-  TextInput,
 } from '@/components/ui';
-import { HintText } from '@/components/ui/HintText';
-import * as Icon from '@/components/ui/icons';
-import { clampMe } from '@/engine/industry/efficiency';
 import type { MaterialSourcing } from '@/engine/industry/types';
-import { romanLevel } from '@/engine/projection';
-import { loadTypeName } from '@/features/character/typeNames';
-import { loadPublicBpcContracts } from '@/features/bpcContracts/syncedContracts';
+import { blueprintLpRate } from '@/engine/loyalty/marketLpValue';
+import { DEFAULT_JUMP_RANGE, type JumpRange } from '@/engine/route/jumpRange';
 import { loadContractLocationInfo } from '@/features/bpcContracts/blueprintLocation';
 import { loadRegionName } from '@/features/bpcContracts/regionNames';
+import { loadPublicBpcContracts } from '@/features/bpcContracts/syncedContracts';
 import { useLpValue } from '@/features/loyalty/lpValue';
-import { LpValueField } from '@/features/settings/LpValueSettingsForm';
-import { LpStoreLink } from '@/features/loyalty/LpStoreLink';
 import type { ItemMenuFor } from '@/features/market/ItemContextMenu';
 import { findLpOfferMatches, type LpOfferMatch } from '@/features/market/appraisalLpAcquisition';
 import {
@@ -47,35 +26,51 @@ import {
   orderBookLocationFor,
   type OrderBookView,
 } from '@/features/market/orderBookView';
-import { DEFAULT_TRADE_HUB, getTradeHub, TRADE_HUBS, type TradeHub } from '@/market/hubs';
-import { unmaskNumber } from '@/lib/numberMask';
-import { formatIsk } from '@/lib/isk';
 import {
-  cheapestInventRow,
-  cheapestRow,
+  useCurrentSystem,
+  useJumpRangeFilter,
+  type JumpsCellValue,
+} from '@/features/route/currentSystem';
+import { LpValueField } from '@/features/settings/LpValueSettingsForm';
+import { idSetKey } from '@/lib/idSetKey';
+import { formatIsk } from '@/lib/isk';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { useHydratedStore } from '@/lib/useHydratedStore';
+import { DEFAULT_TRADE_HUB, getTradeHub, TRADE_HUBS, type TradeHub } from '@/market/hubs';
+import { AcquisitionFilterBar } from './AcquisitionFilterBar';
+import { AcquisitionInventionFacts } from './AcquisitionInventionFacts';
+import { AcquisitionManualForm } from './AcquisitionManualForm';
+import { AcquisitionQuickPicks } from './AcquisitionQuickPicks';
+import {
+  ACQUISITION_SOURCE_GROUPS,
+  acquisitionRows,
+  autoPickRow,
+  currentPickRow,
+  filterAcquisitionRows,
+  quickPicks,
+  sourceGroupOf,
+  type AcquisitionFilters,
+  type AcquisitionRow,
+  type AcquisitionSourceGroup,
+  type PlanRuns,
+  type ResolvedTier,
+} from './blueprintAcquisitionRows';
+import {
   contractOfferRows,
   groupContractOffers,
   groupMarketSells,
   inventTierRows,
-  isCurrentPick,
   lpOfferRows,
   marketSellRows,
   overridePatchFor,
   ownedTierRows,
   runsForPickedRow,
-  sectionRows,
   type AcquisitionOwnedCopy,
-  type AcquisitionSourceRow,
-  type ContractOfferRow,
-  type InventTierRow,
-  type LpOfferRow,
-  type MarketSellRow,
-  type OfferGroup,
+  type CommunityTierRow,
 } from './blueprintAcquisitionSources';
 import { loadLpTurnInPricer } from './blueprintPurchaseOffers';
-import { formatPercent } from './format';
 import type { InventionQuoteResult } from './inventionSources';
-import { useHydratedStore } from '@/lib/useHydratedStore';
+import { useAcquisitionColumns } from './useAcquisitionColumns';
 
 export type { AcquisitionOwnedCopy } from './blueprintAcquisitionSources';
 
@@ -86,8 +81,7 @@ const ALL_REGIONS = 'all';
 const HUB_REGION = 'hub';
 type ContractScope = typeof HUB_REGION | typeof ALL_REGIONS;
 
-const HEADING_CLASS = eyebrowClassName;
-const SECTION_CLASS = 'flex flex-col gap-2 border-t border-line pt-3';
+const NO_COMMUNITY: readonly CommunityTierRow[] = [];
 
 interface BlueprintAcquisitionModalProps {
   onClose: () => void;
@@ -95,6 +89,8 @@ interface BlueprintAcquisitionModalProps {
   blueprintTypeID: number;
   blueprintName: string;
   ownedCopies: readonly AcquisitionOwnedCopy[];
+  communityCopies?: readonly CommunityTierRow[];
+  currentTier?: (ResolvedTier & { pool?: { neededRuns: number; ownedRuns: number } }) | null;
   sourcing: MaterialSourcing | undefined;
   onSourcingChange: (typeID: number, patch: MaterialSourcing) => void;
   onPickRuns?: (runs: number) => void;
@@ -104,36 +100,6 @@ interface BlueprintAcquisitionModalProps {
   itemMenuFor?: ItemMenuFor;
   itemActionsFor?: (typeId: number) => ReactElement;
 }
-
-function useNames(
-  ids: readonly number[],
-  load: (id: number) => Promise<string | null>
-): ReadonlyMap<number, string | null> {
-  const [names, setNames] = useState<ReadonlyMap<number, string | null>>(new Map());
-  const requested = useRef(new Set<number>());
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-  const key = idSetKey(ids);
-  useEffect(() => {
-    for (const id of key === '' ? [] : key.split(',').map(Number)) {
-      if (requested.current.has(id)) continue;
-      requested.current.add(id);
-      void load(id)
-        .catch(() => null)
-        .then((name) => {
-          if (mounted.current) setNames((prev) => new Map(prev).set(id, name));
-        });
-    }
-  }, [key, load]);
-  return names;
-}
-
-const loadStationName = async (id: number) => (await loadContractLocationInfo(id)).name;
 
 function useLoad<T>(load: () => Promise<T | null>, key: string): Load<T> {
   const latest = useRef(load);
@@ -150,12 +116,49 @@ function useLoad<T>(load: () => Promise<T | null>, key: string): Load<T> {
   return { status: result.status === 'failed' ? 'unavailable' : 'loading' };
 }
 
+interface Place {
+  name: string | null;
+  systemId: number | null;
+}
+
+function useIdLookup<T>(
+  ids: readonly number[],
+  load: (id: number) => Promise<T>
+): ReadonlyMap<number, T> | null {
+  const key = idSetKey(ids);
+  const loader = useCallback(async () => {
+    const list = key === '' ? [] : key.split(',').map(Number);
+    const entries = await Promise.all(
+      list.map(async (id) => [id, await load(id).catch(() => null)] as const)
+    );
+    return new Map(
+      entries.flatMap(([id, value]) => (value === null ? [] : [[id, value] as const]))
+    );
+  }, [key, load]);
+  return useKeyedLoad(key, loader).data ?? null;
+}
+
+const loadPlace = async (id: number): Promise<Place> => {
+  const info = await loadContractLocationInfo(id);
+  return { name: info.name, systemId: info.systemId ?? null };
+};
+
+const ALL_FILTERS: AcquisitionFilters = {
+  sources: new Set(ACQUISITION_SOURCE_GROUPS),
+  type: 'all',
+  minMe: 0,
+  minTe: 0,
+  hideBlocked: false,
+};
+
 export function BlueprintAcquisitionModal({
   onClose,
   characterId,
   blueprintTypeID,
   blueprintName,
   ownedCopies,
+  communityCopies = NO_COMMUNITY,
+  currentTier = null,
   sourcing,
   onSourcingChange,
   onPickRuns,
@@ -167,15 +170,9 @@ export function BlueprintAcquisitionModal({
 }: BlueprintAcquisitionModalProps) {
   const { t } = useTranslation();
   const override = sourcing?.acquisitionTierOverride;
-  const [manualMe, setManualMe] = useState(String(override?.me ?? 0));
-  const [manualTe, setManualTe] = useState(String(override?.te ?? 0));
-  const [manualPrice, setManualPrice] = useState(
-    sourcing?.overridePrice === undefined ? '' : String(sourcing.overridePrice)
-  );
-  const [meError, setMeError] = useState(false);
-  const [teError, setTeError] = useState(false);
   const [manualTouched, setManualTouched] = useState(false);
-  const manualErrorId = useId();
+  const [filters, setFilters] = useState<AcquisitionFilters>(ALL_FILTERS);
+  const [range, setRange] = useState<JumpRange>(DEFAULT_JUMP_RANGE);
 
   const [hubId, setHubId] = useState<TradeHub['id']>(
     getTradeHub(planHubId)?.id ?? DEFAULT_TRADE_HUB.id
@@ -206,73 +203,172 @@ export function BlueprintAcquisitionModal({
       ) ?? [],
     `${characterId}:${blueprintTypeID}`
   );
-
-  const owned = sectionRows(ownedTierRows(ownedCopies), () => true);
-  const contractGroups = useMemo(
-    () =>
-      contracts.status === 'ready'
-        ? groupContractOffers(
-            contractOfferRows({
-              ...contracts.data,
-              blueprintTypeID,
-              regionId: contractScope === ALL_REGIONS ? null : hub.regionId,
-            })
-          )
-        : [],
-    [contracts, blueprintTypeID, contractScope, hub.regionId]
-  );
-  const contractSection = sectionRows(contractGroups, (g) => g.row.pickable);
-  const marketGroups = useMemo(
-    () =>
-      marketView && marketView.status !== 'failed'
-        ? groupMarketSells(marketSellRows(marketView.sell, hub.stationId))
-        : [],
-    [marketView, hub.stationId]
-  );
-  const marketSection = sectionRows(marketGroups, (g) => g.row.pickable);
   const lpOffers = lp.status === 'ready' ? lp.data.map((m) => m.offer) : [];
   const turnIns = useLoad(
     () => loadLpTurnInPricer(hub, lpOffers),
     `${hub.id}:${lpOffers.map((o) => o.offer_id).join(',')}`
   );
-  const lpRows = useMemo(
+
+  const planRuns = useMemo<PlanRuns | null>(
     () =>
-      lp.status === 'ready'
-        ? lpOfferRows(
-            lp.data,
-            blueprintLpRate(lpValue),
-            turnIns.status === 'ready' ? turnIns.data : () => null
-          )
-        : [],
-    [lp, lpValue, turnIns]
+      currentTier?.pool
+        ? { neededRuns: currentTier.pool.neededRuns, ownedRuns: currentTier.pool.ownedRuns }
+        : null,
+    [currentTier]
   );
-  const lpSection = sectionRows(lpRows, (r) => r.pickable);
-  const inventRows = useMemo(
-    () => (invention ? inventTierRows(invention.result.quote) : []),
-    [invention]
-  );
-  const datacoreNames = useNames(
-    invention?.result.recipe.datacores.map((d) => d.typeID) ?? [],
-    loadTypeName
-  );
-  const contractRows = contractSection.shown.map((g) => g.row);
-  const marketRows = marketSection.shown.map((g) => g.row);
 
-  const stationNames = useNames(
-    [...contractRows.map((r) => r.locationId), ...marketRows.map((r) => r.locationId)],
-    loadStationName
+  const rows = useMemo(
+    () =>
+      acquisitionRows(
+        {
+          owned: ownedTierRows(ownedCopies),
+          community: communityCopies,
+          contracts:
+            contracts.status === 'ready'
+              ? groupContractOffers(
+                  contractOfferRows({
+                    ...contracts.data,
+                    blueprintTypeID,
+                    regionId: contractScope === ALL_REGIONS ? null : hub.regionId,
+                  })
+                )
+              : [],
+          market:
+            marketView && marketView.status !== 'failed'
+              ? groupMarketSells(marketSellRows(marketView.sell, hub.stationId))
+              : [],
+          lp:
+            lp.status === 'ready'
+              ? lpOfferRows(
+                  lp.data,
+                  blueprintLpRate(lpValue),
+                  turnIns.status === 'ready' ? turnIns.data : () => null
+                )
+              : [],
+          invent: invention ? inventTierRows(invention.result.quote) : [],
+        },
+        planRuns
+      ),
+    [
+      ownedCopies,
+      communityCopies,
+      contracts,
+      blueprintTypeID,
+      contractScope,
+      hub.regionId,
+      hub.stationId,
+      marketView,
+      lp,
+      lpValue,
+      turnIns,
+      invention,
+      planRuns,
+    ]
   );
-  const regionNames = useNames(
-    [hub.regionId, ...contractRows.map((r) => r.regionId)],
-    loadRegionName
+
+  const places = useIdLookup(
+    rows.flatMap((row) => (row.locationId === null ? [] : [row.locationId])),
+    loadPlace
   );
+  const regionNames = useIdLookup([hub.regionId], loadRegionName);
   const hubRegionName =
-    regionNames.get(hub.regionId) ?? t('industry.bpAcqHubRegion', { hub: hub.systemName });
-  const stationName = (id: number) => stationNames.get(id) ?? t('market.unknownStructure');
+    regionNames?.get(hub.regionId) ?? t('industry.bpAcqHubRegion', { hub: hub.systemName });
 
-  function pick(row: AcquisitionSourceRow) {
-    onSourcingChange(blueprintTypeID, overridePatchFor(row));
-    const runs = runsForPickedRow(row);
+  const currentSystem = useCurrentSystem();
+  const jumpFilter = useJumpRangeFilter(currentSystem, range);
+  const systemOf = useCallback(
+    (row: AcquisitionRow) =>
+      row.systemId ??
+      (row.locationId === null ? null : (places?.get(row.locationId)?.systemId ?? null)),
+    [places]
+  );
+  const jumpsCell = useCallback(
+    (row: AcquisitionRow): JumpsCellValue => {
+      if (row.locationId !== null && places === null) return { kind: 'loading' };
+      const systemId = systemOf(row);
+      if (systemId === null) return { kind: 'value', count: null };
+      if (jumpFilter.jumpsStatus !== 'ready') return { kind: jumpFilter.jumpsStatus };
+      return { kind: 'value', count: jumpFilter.jumps?.get(systemId) ?? null };
+    },
+    [places, systemOf, jumpFilter]
+  );
+  const jumpsOf = useCallback(
+    (row: AcquisitionRow) => {
+      const cell = jumpsCell(row);
+      return cell.kind === 'value' ? cell.count : null;
+    },
+    [jumpsCell]
+  );
+  const placeOf = useCallback(
+    (row: AcquisitionRow) =>
+      row.row.kind === 'community'
+        ? row.row.placeName
+        : row.locationId === null
+          ? null
+          : (places?.get(row.locationId)?.name ?? null),
+    [places]
+  );
+
+  const visible = useMemo(
+    () =>
+      filterAcquisitionRows(
+        rows,
+        filters,
+        jumpFilter.allowed ? { allowed: jumpFilter.allowed, systemOf } : null
+      ),
+    [rows, filters, jumpFilter.allowed, systemOf]
+  );
+  const counts = useMemo(() => {
+    const byGroup = new Map<AcquisitionSourceGroup, number>();
+    for (const row of rows) {
+      const group = sourceGroupOf(row.source);
+      byGroup.set(group, (byGroup.get(group) ?? 0) + 1);
+    }
+    return byGroup;
+  }, [rows]);
+  const picks = useMemo(() => quickPicks(visible, jumpsOf), [visible, jumpsOf]);
+
+  const current = override ? currentPickRow(rows, sourcing) : null;
+  const auto = !override && currentTier ? autoPickRow(rows, currentTier) : null;
+  const usingRow = current ?? auto;
+
+  const tierText = (row: { me: number; te: number }) =>
+    t('industry.blueprintAcquisitionTier', { me: row.me, te: row.te });
+  const describe = (row: AcquisitionRow) =>
+    [
+      t(`industry.bpAcqSource.${row.source}`),
+      row.original ? t('industry.bpAcqBpo') : t('industry.bpAcqBpc'),
+      tierText(row),
+    ].join(' · ');
+  const placeLine = (row: AcquisitionRow) => {
+    const jumps = jumpsOf(row);
+    const name = placeOf(row) ?? (row.row.kind === 'lp' ? row.row.corpName : null);
+    return [jumps === null ? null : t('industry.bpAcqJumps', { count: jumps }), name]
+      .filter(Boolean)
+      .join(' · ');
+  };
+  const costText = (row: AcquisitionRow) =>
+    row.planCost === null ? '' : ` · ${t('industry.bpAcqIsk', { isk: formatIsk(row.planCost) })}`;
+
+  let usingText: string;
+  if (current) usingText = describe(current) + costText(current);
+  else if (override)
+    usingText = t('industry.bpAcqUsingManual', {
+      tier: tierText(override),
+      price:
+        sourcing?.overridePrice === undefined
+          ? ''
+          : ` · ${t('industry.bpAcqIsk', { isk: formatIsk(sourcing.overridePrice) })}`,
+    });
+  else if (auto)
+    usingText = t('industry.bpAcqUsingAuto', { pick: describe(auto) + costText(auto) });
+  else if (currentTier) usingText = t('industry.bpAcqUsingAuto', { pick: tierText(currentTier) });
+  else usingText = t('industry.bpAcqUsingNothing');
+
+  function pick(row: AcquisitionRow) {
+    if (!row.pickable) return;
+    onSourcingChange(blueprintTypeID, overridePatchFor(row.row));
+    const runs = runsForPickedRow(row.row);
     if (runs !== null) onPickRuns?.(runs);
     onClose();
   }
@@ -285,262 +381,33 @@ export function BlueprintAcquisitionModal({
     onClose();
   }
 
-  function applyManual() {
-    const me = unmaskNumber(manualMe);
-    const te = unmaskNumber(manualTe);
-    if (me === undefined || te === undefined) {
-      setMeError(me === undefined);
-      setTeError(te === undefined);
-      return;
-    }
-    const price = unmaskNumber(manualPrice);
-    onSourcingChange(blueprintTypeID, {
-      acquisitionTierOverride: {
-        me: clampMe(me),
-        te: Math.max(0, Math.round(te)),
-      },
-      overridePrice: price,
-    });
-    onClose();
-  }
+  const columns = useAcquisitionColumns({
+    planRuns,
+    placeOf,
+    jumpsOf: jumpsCell,
+    systemOf,
+    usingKey: current?.key ?? null,
+    autoKey: auto?.key ?? null,
+    inventFrom: invention?.t1BlueprintName ?? null,
+  });
 
-  const tier = (row: { me: number; te: number }) =>
-    t('industry.blueprintAcquisitionTier', { me: row.me, te: row.te });
-  const isk = (value: number) => t('industry.bpAcqIsk', { isk: formatIsk(value) });
-
-  function contractSummary(row: ContractOfferRow): string {
-    const parts = [
-      row.runs === null
-        ? t('industry.bpAcqOriginal')
-        : t('industry.bpAcqCopyRuns', { count: row.runs }),
-      tier(row),
-    ];
-    if (row.quantity > 1) parts.push(t('industry.bpAcqQuantity', { count: row.quantity }));
-    parts.push(row.price > 0 ? isk(row.price) : t('industry.bpAcqNoPrice'));
-    if (row.iskPerRun !== null)
-      parts.push(t('industry.bpAcqIskPerRun', { isk: formatIsk(row.iskPerRun) }));
-    parts.push(stationName(row.locationId));
-    if (contractScope === ALL_REGIONS)
-      parts.push(regionNames.get(row.regionId) ?? `#${row.regionId}`);
-    return parts.join(' · ');
-  }
-
-  function marketSummary(row: MarketSellRow): string {
-    return [
-      tier(row),
-      isk(row.price),
-      t('industry.bpAcqOnSale', { count: row.volumeRemain }),
-      stationName(row.locationId),
-    ].join(' · ');
-  }
-
-  function lpSummary(row: LpOfferRow): string {
-    const parts = [
-      t('industry.blueprintAcquisitionLpOffer', {
-        corp: row.corpName,
-        isk: formatIsk(row.iskCost),
-        lp: formatIsk(row.lpCost),
-      }),
-      tier(row),
-      row.lpRateSource === 'yours' && row.lpRate !== null
-        ? t('industry.bpAcqLpPriced', { isk: formatIsk(row.price), rate: formatIsk(row.lpRate) })
-        : t('industry.bpAcqLpFree', { isk: formatIsk(row.price) }),
-    ];
-    if (row.quantity > 1)
-      parts.push(t('industry.blueprintAcquisitionLpQuantity', { count: row.quantity }));
-    if (row.requiredItemCount > 0)
-      parts.push(
-        t('industry.blueprintAcquisitionLpRequiredItems', { count: row.requiredItemCount }),
-        row.turnInCost === null
-          ? t('industry.blueprintAcquisitionLpTurnInsUnpriced')
-          : t('industry.blueprintAcquisitionLpTurnInsToBuy', { isk: formatIsk(row.turnInCost) })
-      );
-    return parts.join(' · ');
-  }
-
-  function inventSummary(row: InventTierRow): string {
-    const decryptor = row.decryptor;
-    return [
-      decryptor === null
-        ? t('industry.bpAcqInventNoDecryptor')
-        : decryptor.unitPrice === null
-          ? t('industry.bpAcqInventDecryptorUnpriced', { name: decryptor.name })
-          : t('industry.bpAcqInventDecryptor', {
-              name: decryptor.name,
-              isk: formatIsk(decryptor.unitPrice),
-            }),
-      formatPercent(row.chance * 100),
-      tier(row),
-      t('industry.bpAcqInventRuns', { count: row.runs }),
-      row.expectedCostPerRun === null
-        ? t('industry.bpAcqInventUnpriced')
-        : t('industry.bpAcqInventExpectedPerRun', { isk: formatIsk(row.expectedCostPerRun) }),
-    ].join(' · ');
-  }
-
-  const selectedTag = t('industry.blueprintAcquisitionSelected');
-
-  function renderRow(
-    key: string | number,
-    row: AcquisitionSourceRow,
-    summary: string,
-    options: { cheapest?: boolean; tags?: readonly string[]; extra?: ReactNode } = {}
-  ) {
-    const { cheapest = false, tags = [], extra } = options;
-    const current = isCurrentPick(row, sourcing);
-    const pickable = row.kind === 'owned' || row.pickable;
-    const allTags = [
-      ...(cheapest ? [t('industry.bpAcqCheapest')] : []),
-      ...(current ? [selectedTag] : []),
-      ...tags,
-    ];
-    return (
-      <li
-        key={key}
-        className={`flex items-start justify-between gap-2 rounded-xs px-1 py-0.5 ${cheapest ? 'bg-panel-2' : ''}`}
-      >
-        <span className="min-w-0 flex-1 break-words">
-          {summary}
-          {allTags.map((tag) => (
-            <span
-              key={tag}
-              className={`ml-1.5 inline-block text-[0.6875rem] font-semibold tracking-widest uppercase ${tag === selectedTag ? 'text-accent' : 'text-text-dim'}`}
-            >
-              {tag}
-            </span>
-          ))}
-        </span>
-        <span className="flex shrink-0 items-center gap-1">
-          {extra}
-          <IconButton
-            size="sm"
-            icon={<Icon.Select />}
-            label={t('industry.bpAcqUseRow', { row: summary })}
-            tooltip={t('industry.bpAcqUse')}
-            disabled={current || !pickable}
-            onClick={() => pick(row)}
-          />
-        </span>
-      </li>
-    );
-  }
-
-  const cheapestContract = cheapestRow(contractRows);
-  const cheapestMarket = cheapestRow(marketRows);
-  const cheapestLp = cheapestRow(lpSection.shown);
-  const cheapestInvent = cheapestInventRow(inventRows);
-
-  const groupCount = (group: OfferGroup<unknown>, key: string) =>
-    group.count > 1 ? [t(key, { count: group.count })] : [];
-
-  function capNote(section: { shown: readonly unknown[]; total: number }) {
-    if (section.total <= section.shown.length) return null;
-    return (
-      <p className="text-text-dim">
-        {t('industry.bpAcqShowingOf', { shown: section.shown.length, count: section.total })}
-      </p>
-    );
-  }
-
-  function renderInventSection({
-    result,
-    t1BlueprintName,
-  }: {
-    result: InventionQuoteResult;
-    t1BlueprintName: string;
-  }) {
-    const { quote, recipe } = result;
-    const skills = [
-      ...recipe.scienceSkills.map((skill, i) => ({ ...skill, level: result.skills.science[i] })),
-      ...(recipe.encryptionSkill
-        ? [{ ...recipe.encryptionSkill, level: result.skills.encryption }]
-        : []),
-    ]
-      .map((skill) =>
-        t('industry.bpAcqInventSkillLevel', {
-          name: skill.name,
-          level: romanLevel(skill.level ?? 0),
-        })
-      )
-      .join(', ');
-    const fact = (label: string, value: ReactNode) => (
-      <>
-        <dt className="text-text-dim">{label}</dt>
-        <dd className="min-w-0 break-words tabular-nums">{value}</dd>
-      </>
-    );
-    return (
-      <section className={SECTION_CLASS}>
-        <h3 className={HEADING_CLASS}>{t('industry.bpAcqInventHeading')}</h3>
-        <p className="text-text-dim">
-          {t('industry.bpAcqInventHint', { blueprint: t1BlueprintName })}
-        </p>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          {fact(
-            t('industry.bpAcqInventDatacores'),
-            <ul className="flex flex-col">
-              {quote.datacores.map((d) => {
-                const name = datacoreNames.get(d.typeID) ?? `#${d.typeID}`;
-                return (
-                  <li key={d.typeID}>
-                    {d.unitPrice === null || d.lineCost === null
-                      ? t('industry.bpAcqInventDatacoreUnpriced', { name, quantity: d.quantity })
-                      : t('industry.bpAcqInventDatacoreLine', {
-                          name,
-                          quantity: d.quantity,
-                          price: formatIsk(d.unitPrice),
-                          total: formatIsk(d.lineCost),
-                        })}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {fact(
-            t('industry.bpAcqInventCopyJob'),
-            quote.copyJobFee === null
-              ? t('industry.bpAcqInventNoOriginal', { blueprint: t1BlueprintName })
-              : t('industry.bpAcqInventCopyJobValue', {
-                  isk: formatIsk(quote.copyJobFee),
-                  blueprint: t1BlueprintName,
-                })
-          )}
-          {fact(t('industry.bpAcqInventFee'), isk(quote.inventionJobFee))}
-          {fact(
-            t('industry.bpAcqInventChance'),
-            <>
-              {formatPercent(quote.chance * 100)}{' '}
-              <HintText content={skills}>{t('industry.bpAcqInventFromSkills')}</HintText>
-            </>
-          )}
-          {fact(
-            t('industry.bpAcqInventAttempt'),
-            <span className="inline-flex items-center gap-1.5">
-              {quote.attemptCost === null
-                ? t('industry.bpAcqInventUnpriced')
-                : t('industry.bpAcqInventAttemptValue', { isk: formatIsk(quote.attemptCost) })}
-              <InfoTooltip
-                label={t('industry.bpAcqInventCostLabel')}
-                content={t('industry.bpAcqInventCostTip')}
-              />
-            </span>
-          )}
-        </dl>
-        <ul className="flex flex-col gap-1">
-          {inventRows.map((row) =>
-            renderRow(row.decryptor?.typeID ?? 'none', row, inventSummary(row), {
-              cheapest: row === cheapestInvent,
-            })
-          )}
-        </ul>
-        <p className="text-text-dim">{t('industry.bpAcqInventFeesNote')}</p>
-      </section>
-    );
-  }
+  const loading = [
+    contracts.status === 'loading' && t('industry.bpAcqContractsLoading'),
+    market.status === 'loading' && t('industry.bpAcqMarketLoading'),
+    lp.status === 'loading' && t('industry.bpAcqLpLoading'),
+  ].filter((line): line is string => Boolean(line));
+  const unavailable = [
+    contracts.status === 'unavailable' && t('industry.bpAcqContractsUnavailable'),
+    (market.status === 'unavailable' || marketView?.status === 'failed') &&
+      t('industry.bpAcqMarketUnavailable'),
+    lp.status === 'unavailable' && t('industry.bpAcqLpUnavailable'),
+  ].filter((line): line is string => Boolean(line));
+  const hasLp = rows.some((row) => row.source === 'lp');
 
   return (
     <Modal
       open
+      placement="wide"
       onClose={onClose}
       title={
         itemMenuFor
@@ -553,11 +420,38 @@ export function BlueprintAcquisitionModal({
       titleActions={itemActionsFor?.(blueprintTypeID)}
       dirty={manualTouched}
     >
-      <div className="flex flex-col gap-4 text-xs">
-        <div className="flex flex-col gap-1">
-          <span>{t('industry.bpAcqHubLabel')}</span>
+      <div className="flex flex-col gap-3 text-xs">
+        <p className="text-text-dim">
+          {planRuns === null
+            ? t('industry.bpAcqHubHint')
+            : `${t('industry.bpAcqPlanRuns', { count: planRuns.neededRuns })} · ${t('industry.bpAcqHubHint')}`}
+        </p>
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2 rounded-xs border border-accent-dim bg-panel-2 px-3 py-2"
+        >
+          <span className="text-[0.6875rem] font-semibold tracking-widest text-accent uppercase">
+            {t('industry.bpAcqUsing')}
+          </span>
+          <span className="min-w-0 flex-1">{usingText}</span>
+          {override && (
+            <Button size="sm" variant="ghost" onClick={useAutomatic}>
+              {t('industry.bpAcqResetAutomatic')}
+            </Button>
+          )}
+        </div>
+
+        <AcquisitionQuickPicks
+          picks={picks}
+          selectedKey={usingRow?.key ?? null}
+          describe={describe}
+          placeLine={placeLine}
+          onPick={pick}
+        />
+
+        <div className="flex flex-wrap items-center gap-2">
           <Select value={hubId} onValueChange={(value) => setHubId(value as TradeHub['id'])}>
-            <SelectTrigger size="sm" aria-label={t('industry.bpAcqHubLabel')}>
+            <SelectTrigger size="sm" aria-label={t('industry.bpAcqHubLabel')} className="w-64">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -568,240 +462,86 @@ export function BlueprintAcquisitionModal({
               ))}
             </SelectContent>
           </Select>
-          <span className="text-text-dim">{t('industry.bpAcqHubHint')}</span>
+          <Select
+            value={contractScope}
+            onValueChange={(value) => setContractScope(value as ContractScope)}
+          >
+            <SelectTrigger
+              size="sm"
+              aria-label={t('industry.bpAcqContractRegion')}
+              className="w-48"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={HUB_REGION}>{hubRegionName}</SelectItem>
+              <SelectItem value={ALL_REGIONS}>{t('industry.bpAcqAllRegions')}</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button size="sm" variant="ghost" onClick={() => onSearchBpcSourcing(blueprintTypeID)}>
+            {t('industry.bpAcqSeeAll')}
+          </Button>
         </div>
 
-        <section className="flex flex-col gap-2">
-          <h3 className={HEADING_CLASS}>{t('industry.blueprintAcquisitionOwnedTiers')}</h3>
-          {owned.total === 0 ? (
-            <p className="text-text-dim">{t('industry.blueprintAcquisitionNoOwnedTiers')}</p>
-          ) : (
-            <ul className="flex flex-col gap-1">
-              {owned.shown.map((row) =>
-                renderRow(
-                  `${row.me}:${row.te}`,
-                  row,
-                  `${tier(row)} · ${
-                    row.runs === null
-                      ? t('industry.blueprintAcquisitionUnlimitedRuns')
-                      : t('industry.blueprintAcquisitionRunsOwned', { count: row.runs })
-                  }`
-                )
-              )}
-            </ul>
-          )}
-          {capNote(owned)}
-          {override && (
-            <Button size="sm" variant="ghost" onClick={useAutomatic}>
-              {t('industry.blueprintAcquisitionUseAutomatic')}
-            </Button>
-          )}
-        </section>
+        <AcquisitionFilterBar
+          filters={filters}
+          onChange={setFilters}
+          counts={counts}
+          canInvent={invention != null}
+          range={range}
+          onRangeChange={setRange}
+          rangeStatus={jumpFilter.status}
+          currentSystem={currentSystem}
+        />
 
-        <section className={SECTION_CLASS}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className={HEADING_CLASS}>{t('industry.bpAcqContractsHeading')}</h3>
-            <Select
-              value={contractScope}
-              onValueChange={(value) => setContractScope(value as ContractScope)}
-            >
-              <SelectTrigger size="sm" aria-label={t('industry.bpAcqContractRegion')}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={HUB_REGION}>{hubRegionName}</SelectItem>
-                <SelectItem value={ALL_REGIONS}>{t('industry.bpAcqAllRegions')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          {contracts.status === 'loading' ? (
-            <p className="flex items-center gap-2 text-text-dim">
-              <Spinner
-                size="sm"
-                delayMs={LOADING_SPINNER_DELAY_MS}
-                label={t('industry.bpAcqContractsLoading')}
-              />
-              {t('industry.bpAcqContractsLoading')}
-            </p>
-          ) : contracts.status === 'unavailable' ? (
-            <p className="text-text-dim">{t('industry.bpAcqContractsUnavailable')}</p>
-          ) : contractSection.total === 0 ? (
-            <p className="text-text-dim">
-              {contractScope === ALL_REGIONS
-                ? t('industry.bpAcqNoContractsAnywhere')
-                : t('industry.bpAcqNoContracts', { region: hubRegionName })}
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-1">
-              {contractSection.shown.map((group, index) => {
-                const { row } = group;
-                return renderRow(
-                  `${row.contractId}:${row.runs ?? 'bpo'}:${row.me}:${row.te}:${index}`,
-                  row,
-                  contractSummary(row),
-                  {
-                    cheapest: row === cheapestContract,
-                    tags: [
-                      ...groupCount(group, 'industry.bpAcqOfferCount'),
-                      ...(row.isStartingBid ? [t('industry.bpAcqStartingBid')] : []),
-                      ...(row.isMultiType ? [t('industry.bpAcqBundle')] : []),
-                      ...(!row.isMultiType && row.price <= 0 ? [t('industry.bpAcqBarter')] : []),
-                    ],
-                  }
-                );
-              })}
-            </ul>
-          )}
-          {capNote(contractSection)}
-          <Button size="sm" variant="ghost" onClick={() => onSearchBpcSourcing(blueprintTypeID)}>
-            <Icon.Search /> {t('industry.bpAcqSeeAll')}
-          </Button>
-        </section>
+        {loading.length > 0 && (
+          <p className="flex items-center gap-2 text-text-dim">
+            <Spinner size="sm" delayMs={LOADING_SPINNER_DELAY_MS} label={loading.join(' ')} />
+            {loading.join(' ')}
+          </p>
+        )}
+        {unavailable.map((line) => (
+          <p key={line} className="text-text-dim">
+            {line}
+          </p>
+        ))}
+        {marketView?.region.override && (
+          <p className="text-text-dim">
+            {t('market.globalMarketNote', { regionName: marketView.region.override.regionName })}
+          </p>
+        )}
 
-        <section className={SECTION_CLASS}>
-          <h3 className={HEADING_CLASS}>{t('industry.bpAcqMarketHeading')}</h3>
-          <p className="text-text-dim">{t('industry.bpAcqMarketHint')}</p>
-          {marketView?.region.override && (
-            <p className="text-text-dim">
-              {t('market.globalMarketNote', { regionName: marketView.region.override.regionName })}
-            </p>
-          )}
-          {market.status === 'loading' ? (
-            <p className="flex items-center gap-2 text-text-dim">
-              <Spinner
-                size="sm"
-                delayMs={LOADING_SPINNER_DELAY_MS}
-                label={t('industry.bpAcqMarketLoading')}
-              />
-              {t('industry.bpAcqMarketLoading')}
-            </p>
-          ) : market.status === 'unavailable' || marketView?.status === 'failed' ? (
-            <p className="text-text-dim">{t('industry.bpAcqMarketUnavailable')}</p>
-          ) : marketSection.total === 0 ? (
-            <p className="text-text-dim">
-              {t('industry.bpAcqNoSellOrders', {
-                region: marketView?.region.override?.regionName ?? hubRegionName,
-              })}
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-1">
-              {marketSection.shown.map((group) => {
-                const { row } = group;
-                return renderRow(row.orderId, row, marketSummary(row), {
-                  cheapest: row === cheapestMarket,
-                  tags: [
-                    ...groupCount(group, 'industry.bpAcqOrderCount'),
-                    ...(row.atHub ? [t('industry.bpAcqAtHub', { hub: hub.systemName })] : []),
-                  ],
-                });
-              })}
-            </ul>
-          )}
-          {capNote(marketSection)}
-        </section>
+        {visible.length === 0 ? (
+          loading.length === 0 && <p className="text-text-dim">{t('industry.bpAcqNoMatches')}</p>
+        ) : (
+          <DataTable
+            label={t('industry.bpAcqTableLabel')}
+            columns={columns}
+            rows={visible}
+            rowKey={(row) => row.key}
+            defaultSort={{ columnId: 'planCost', direction: 'asc' }}
+            density="compact"
+            stackLayout="dense"
+            mobileSort
+            selectedRowKey={usingRow?.key ?? null}
+            onRowClick={pick}
+            rowClickable={(row) => row.pickable && row.key !== current?.key}
+            rowClassName={(row) => (row.pickable ? undefined : 'opacity-75')}
+            stickyHeader={false}
+          />
+        )}
 
-        <section className={SECTION_CLASS}>
-          <h3 className={HEADING_CLASS}>{t('industry.blueprintAcquisitionLpHeading')}</h3>
-          {lp.status !== 'loading' &&
-          lp.status !== 'unavailable' &&
-          lpSection.total === 0 ? null : (
-            <>
-              <LpValueField id="bp-acq-lp-value" note={t('industry.bpAcqLpValueHint')} />
-            </>
-          )}
-          {lp.status === 'loading' ? (
-            <p className="flex items-center gap-2 text-text-dim">
-              <Spinner
-                size="sm"
-                delayMs={LOADING_SPINNER_DELAY_MS}
-                label={t('industry.bpAcqLpLoading')}
-              />
-              {t('industry.bpAcqLpLoading')}
-            </p>
-          ) : lp.status === 'unavailable' ? (
-            <p className="text-text-dim">{t('industry.bpAcqLpUnavailable')}</p>
-          ) : lpSection.total === 0 ? (
-            <p className="text-text-dim">{t('industry.bpAcqNoLpOffers')}</p>
-          ) : (
-            <ul className="flex flex-col gap-1">
-              {lpSection.shown.map((row) =>
-                renderRow(`${row.corporationId}:${row.offerId}`, row, lpSummary(row), {
-                  cheapest: row === cheapestLp,
-                  extra: (
-                    <LpStoreLink
-                      corporationId={row.corporationId}
-                      offerId={row.offerId}
-                      label={row.corpName}
-                    />
-                  ),
-                })
-              )}
-            </ul>
-          )}
-          {capNote(lpSection)}
-        </section>
+        {hasLp && <LpValueField id="bp-acq-lp-value" note={t('industry.bpAcqLpValueHint')} />}
+        {invention && filters.sources.has('invent') && <AcquisitionInventionFacts {...invention} />}
 
-        {invention && renderInventSection(invention)}
-
-        <section className={SECTION_CLASS}>
-          <h3 className={HEADING_CLASS}>{t('industry.blueprintAcquisitionManualHeading')}</h3>
-          <p className="text-text-dim">{t('industry.blueprintAcquisitionManualHint')}</p>
-          <div className="flex flex-wrap items-end gap-2" onInput={() => setManualTouched(true)}>
-            <label className="flex flex-col gap-1">
-              {t('industry.blueprintAcquisitionManualMe')}
-              <TextInput
-                size="sm"
-                className="w-16"
-                inputMode="numeric"
-                value={manualMe}
-                aria-invalid={meError}
-                aria-describedby={meError ? manualErrorId : undefined}
-                onChange={(e) => {
-                  setManualMe(e.target.value);
-                  setMeError(false);
-                }}
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              {t('industry.blueprintAcquisitionManualTe')}
-              <TextInput
-                size="sm"
-                className="w-16"
-                inputMode="numeric"
-                value={manualTe}
-                aria-invalid={teError}
-                aria-describedby={teError ? manualErrorId : undefined}
-                onChange={(e) => {
-                  setManualTe(e.target.value);
-                  setTeError(false);
-                }}
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              {t('industry.blueprintAcquisitionManualPrice')}
-              <TextInput
-                size="sm"
-                className="w-28"
-                inputMode="decimal"
-                value={manualPrice}
-                onChange={(e) => setManualPrice(e.target.value)}
-              />
-            </label>
-            <IconButton
-              icon={<Icon.Select />}
-              label={t('industry.bpAcqUseRow', {
-                row: t('industry.blueprintAcquisitionManualHeading'),
-              })}
-              tooltip={t('industry.bpAcqUse')}
-              onClick={applyManual}
-            />
-          </div>
-          {(meError || teError) && (
-            <FieldError id={manualErrorId}>
-              {t('industry.blueprintAcquisitionManualError')}
-            </FieldError>
-          )}
-        </section>
+        <AcquisitionManualForm
+          sourcing={sourcing}
+          onTouched={() => setManualTouched(true)}
+          onApply={(patch) => {
+            onSourcingChange(blueprintTypeID, patch);
+            onClose();
+          }}
+        />
       </div>
     </Modal>
   );
