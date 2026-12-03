@@ -18242,7 +18242,6 @@
         "avoid": "Avoid",
         "avoided": "Avoided",
         "avoidName": "Avoid {{system}}",
-        "stopAvoidingName": "Stop avoiding {{system}}",
         "dotlanLabel": "{{system}} on DOTLAN (opens in a new tab)",
         "jumpsFromYou": "Jumps from you",
         "cheaperNearby": "Cheaper nearby: {{system}} · {{jumps}} · {{index}}",

@@ -7,7 +7,10 @@ interface Pending {
   y: number;
 }
 
-export function useTouchHold(slopPx: number, onHold: (clientX: number, clientY: number) => void) {
+export function useTouchHold(
+  slopPx: number,
+  onHold: (clientX: number, clientY: number) => boolean
+) {
   const pending = useRef<Pending | null>(null);
   const held = useRef(false);
   const onHoldRef = useRef(onHold);
@@ -21,7 +24,7 @@ export function useTouchHold(slopPx: number, onHold: (clientX: number, clientY: 
   useEffect(() => clear, []);
 
   return {
-    held,
+    isHeld: () => held.current,
     handlers: {
       onPointerDownCapture(event: PointerEvent) {
         clear();
@@ -33,8 +36,7 @@ export function useTouchHold(slopPx: number, onHold: (clientX: number, clientY: 
           y: clientY,
           timer: setTimeout(() => {
             pending.current = null;
-            held.current = true;
-            onHoldRef.current(clientX, clientY);
+            held.current = onHoldRef.current(clientX, clientY);
           }, CONTEXT_MENU_HOLD_MS),
         };
       },

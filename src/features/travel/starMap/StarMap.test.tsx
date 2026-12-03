@@ -254,9 +254,27 @@ describe('StarMap system menu', () => {
     fireEvent.pointerDown(canvas, { ...touch, ...at });
     act(() => vi.advanceTimersByTime(700));
     vi.useRealTimers();
-    expect(
-      await screen.findByRole('menuitem', { name: 'Menu S2' }, { timeout: 2000 })
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('menuitem', { name: 'Menu S2' })).toBeInTheDocument();
+    fireEvent.pointerUp(canvas, { ...touch, ...at });
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('a hold on empty space opens nothing and still lets the finger pan', async () => {
+    const { container } = render(menuMap(null));
+    await waitFor(() => expect(renderFrame).toHaveBeenCalled());
+    const canvas = canvasOf(container);
+    const at = screenPoint(2);
+    const empty = { clientX: at.clientX + 60, clientY: at.clientY + 60 };
+    const moved = { clientX: empty.clientX + 40, clientY: empty.clientY };
+    const touch = { pointerType: 'touch', isPrimary: true, pointerId: 1, buttons: 1 };
+    const before = lastCamera();
+    vi.useFakeTimers();
+    fireEvent.pointerDown(canvas, { ...touch, ...empty });
+    act(() => vi.advanceTimersByTime(800));
+    fireEvent.pointerMove(canvas, { ...touch, ...moved });
+    fireEvent.pointerUp(canvas, { ...touch, ...moved });
+    vi.useRealTimers();
+    expect(screen.queryByRole('menu')).toBeNull();
+    await waitFor(() => expect(lastCamera().x).not.toBe(before.x));
   });
 });

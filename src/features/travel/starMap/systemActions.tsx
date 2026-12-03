@@ -10,17 +10,16 @@ import {
   useAvoidedSystems,
 } from '@/features/route/avoidedSystems';
 import { useAvoidedSystemsEnabled } from '@/features/route/routeRules';
-import type { MapTrip } from '../starMapContext';
+import type { MapTrip } from './starMapContext';
 
 export interface SystemAction {
   label: string;
   name: string;
-  menuLabel: string;
   icon: ReactNode;
   tone: ActionTileTone;
-  pressed?: boolean;
+  pressed: boolean;
   disabled: boolean;
-  run: () => void;
+  onClick: () => void;
 }
 
 export function useSystemActions(
@@ -42,42 +41,38 @@ export function useSystemActions(
     ? {
         label: t('travel.starMap.panel.removeStop'),
         name: t('travel.starMap.panel.removeStopName', { system: name }),
-        menuLabel: t('travel.starMap.panel.removeStopName', { system: name }),
         icon: <Icon.Decrease />,
         tone: 'primary',
+        pressed: false,
         disabled: false,
-        run: () => setStops(stopRefs.filter((s) => s.systemId !== id)),
+        onClick: () => setStops(stopRefs.filter((s) => s.systemId !== id)),
       }
     : {
         label: t('travel.starMap.panel.addStop'),
         name: t('travel.starMap.panel.addStopName', { system: name }),
-        menuLabel: t('travel.starMap.panel.addStopName', { system: name }),
         icon: <Icon.AddToPlan />,
         tone: 'primary',
+        pressed: false,
         disabled: isStart || stops.length >= MAX_STOPS,
-        run: () => setStops([...stopRefs, { systemId: id, stationId: null }]),
+        onClick: () => setStops([...stopRefs, { systemId: id, stationId: null }]),
       };
   const start: SystemAction = {
     label: t('travel.starMap.panel.setStart'),
     name: t('travel.starMap.panel.setStartName', { system: name }),
-    menuLabel: t('travel.starMap.panel.setStartName', { system: name }),
     icon: <Icon.Milestone />,
     tone: 'neutral',
+    pressed: false,
     disabled: isStart,
-    run: () => setStart(id),
+    onClick: () => setStart(id),
   };
   const avoid: SystemAction = {
     label: t(isAvoided ? 'travel.starMap.panel.avoided' : 'travel.starMap.panel.avoid'),
     name: t('travel.starMap.panel.avoidName', { system: name }),
-    menuLabel: t(
-      isAvoided ? 'travel.starMap.panel.stopAvoidingName' : 'travel.starMap.panel.avoidName',
-      { system: name }
-    ),
     icon: <Icon.Blocked />,
     tone: isAvoided ? 'danger' : 'neutral',
     pressed: isAvoided,
     disabled: !isAvoided && (isStart || isStop),
-    run: () => {
+    onClick: () => {
       if (isAvoided) {
         void setAvoided(removeAvoidedSystem(avoided, id));
         return;

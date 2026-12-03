@@ -13,19 +13,24 @@ import { SetWaypointMenuItem } from '../SetWaypointMenuItem';
 import { SystemNoteAnchor, SystemNoteMenuItem } from '../SystemNote';
 import { useSystemNotes } from '../systemNotes';
 import { useJumpDriveRange } from './jumpDrive/jumpDriveStore';
-import { useSystemActions, type SystemAction } from './panel/systemActions';
+import { useSystemActions, type SystemAction } from './systemActions';
 import type { SystemMenuTarget } from './StarMap';
 import type { MapTrip } from './starMapContext';
 
 function ActionItem({ action }: { action: SystemAction }) {
   return (
-    <MenuItem disabled={action.disabled} onSelect={action.run}>
-      {action.menuLabel}
+    <MenuItem disabled={action.disabled} onSelect={action.onClick}>
+      {action.name}
     </MenuItem>
   );
 }
 
-export function SystemMenu({ system, x, y, trip }: SystemMenuTarget & { trip: MapTrip }) {
+export function SystemMenu({
+  system,
+  anchorX,
+  anchorY,
+  trip,
+}: SystemMenuTarget & { trip: MapTrip }) {
   const { t } = useTranslation();
   useHydratedStore(useSystemNotes);
   const { stop, start, avoid } = useSystemActions(system, trip);
@@ -45,12 +50,14 @@ export function SystemMenu({ system, x, y, trip }: SystemMenuTarget & { trip: Ma
               <MenuGroup id="primary">
                 <ActionItem action={stop} />
                 <ActionItem action={start} />
-                <SetWaypointMenuItem
-                  locationId={system.id}
-                  placeName={system.name}
-                  withViewRoute={false}
-                />
-                <ActionItem action={avoid} />
+
+                <MenuCheckboxItem
+                  checked={avoid.pressed}
+                  disabled={avoid.disabled}
+                  onCheckedChange={avoid.onClick}
+                >
+                  {avoid.name}
+                </MenuCheckboxItem>
                 <SystemNoteMenuItem
                   systemId={system.id}
                   onSelect={() => afterMenu.run(() => setNoteOpen(true), { keepFocus: true })}
@@ -61,6 +68,13 @@ export function SystemMenu({ system, x, y, trip }: SystemMenuTarget & { trip: Ma
                 >
                   {t('travel.starMap.jumpDrive.fromHere')}
                 </MenuCheckboxItem>
+              </MenuGroup>
+              <MenuGroup id="game">
+                <SetWaypointMenuItem
+                  locationId={system.id}
+                  placeName={system.name}
+                  withViewRoute={false}
+                />
               </MenuGroup>
               <MenuGroup id="other">
                 <EntityShowInfoMenuItem entity={{ kind: 'place', id: system.id }}>
@@ -89,7 +103,7 @@ export function SystemMenu({ system, x, y, trip }: SystemMenuTarget & { trip: Ma
           }
         />
       </ContextMenuContent>
-      <div className="pointer-events-none absolute" style={{ left: x, top: y }}>
+      <div className="pointer-events-none absolute" style={{ left: anchorX, top: anchorY }}>
         <SystemNoteAnchor
           systemId={system.id}
           name={system.name}

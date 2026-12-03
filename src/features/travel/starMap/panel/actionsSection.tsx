@@ -4,24 +4,10 @@ import { OutcomeNote } from '@/components/OutcomeNote';
 import { ActionTile } from '@/components/ui/ActionTile';
 import * as Icon from '@/components/ui/icons';
 import { useSetDestination } from '../../useSetDestination';
-import { useSystemActions, type SystemAction } from './systemActions';
+import { useSystemActions } from '../systemActions';
 import type { PanelSectionProps } from './types';
 
 export const order = 10;
-
-function Tile({ action }: { action: SystemAction }) {
-  return (
-    <ActionTile
-      tone={action.tone}
-      icon={action.icon}
-      label={action.label}
-      name={action.name}
-      pressed={action.pressed}
-      disabled={action.disabled}
-      onClick={action.run}
-    />
-  );
-}
 
 function Actions({ system, trip }: PanelSectionProps) {
   const { t } = useTranslation();
@@ -32,8 +18,8 @@ function Actions({ system, trip }: PanelSectionProps) {
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-4 gap-2">
-        <Tile action={stop} />
-        <Tile action={start} />
+        <ActionTile {...stop} />
+        <ActionTile {...start} />
         <ActionTile
           icon={<Icon.Location />}
           label={t('travel.starMap.panel.waypoint')}
@@ -42,7 +28,7 @@ function Actions({ system, trip }: PanelSectionProps) {
           describedBy={waypoint.blockedReason !== null ? reasonId : undefined}
           onClick={waypoint.send}
         />
-        <Tile action={avoid} />
+        <ActionTile {...avoid} />
       </div>
       {waypoint.blockedReason !== null && (
         <p id={reasonId} className="text-xs text-text-dim">

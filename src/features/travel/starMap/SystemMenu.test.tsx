@@ -37,7 +37,12 @@ function Map() {
       <ContextMenuTrigger asChild>
         <div data-testid="map" />
       </ContextMenuTrigger>
-      <SystemMenu system={rens} x={10} y={10} trip={mapTrip(trip, { kind: 'incomplete' })} />
+      <SystemMenu
+        system={rens}
+        anchorX={10}
+        anchorY={10}
+        trip={mapTrip(trip, { kind: 'incomplete' })}
+      />
     </ContextMenu>
   );
 }
@@ -72,10 +77,10 @@ describe('Star Map system menu', () => {
     expect(names).toEqual([
       'Add Rens as a stop',
       'Start your trip in Rens',
-      'Set waypoint in game',
       'Avoid Rens',
       'Add note',
       'Jump Drive Range from here',
+      'Set waypoint in game',
       'Place info',
       'Rens on zKillboard (opens in a new tab)',
       'Rens on DOTLAN (opens in a new tab)',
@@ -95,11 +100,15 @@ describe('Star Map system menu', () => {
   it('avoids the system, then stops avoiding it', async () => {
     renderAt(`?from=${JITA}`);
     openMenu();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Avoid Rens' }));
+    const avoid = screen.getByRole('menuitemcheckbox', { name: 'Avoid Rens' });
+    expect(avoid).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(avoid);
     await waitFor(() => expect(useAvoidedSystems.getState().value).toEqual([RENS]));
     expect(useAvoidedSystemsEnabled.getState().value).toBe(true);
     openMenu();
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Stop avoiding Rens' }));
+    const avoided = await screen.findByRole('menuitemcheckbox', { name: 'Avoid Rens' });
+    expect(avoided).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(avoided);
     await waitFor(() => expect(useAvoidedSystems.getState().value).toEqual([]));
   });
 

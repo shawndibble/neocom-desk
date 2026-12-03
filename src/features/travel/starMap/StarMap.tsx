@@ -20,6 +20,7 @@ import * as Icon from '@/components/ui/icons';
 import { wheelZoomFactor, zoomAround } from '@/engine/mapCamera';
 import {
   easeInOut,
+  toScreen,
   flyFrame,
   starMapZoomBounds,
   targetCamera,
@@ -68,8 +69,8 @@ const NO_COVER: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 export interface SystemMenuTarget {
   system: MapSystem;
-  x: number;
-  y: number;
+  anchorX: number;
+  anchorY: number;
 }
 
 interface Viewport extends Size {
@@ -160,6 +161,7 @@ export function StarMap({
   const coarsePointer = useMediaQuery(COARSE_POINTER_QUERY);
   const tapSlop = coarsePointer ? 8 : 3;
   const [menuTarget, setMenuTarget] = useState<SystemMenuTarget | null>(null);
+  const keyMenuSystem = useRef<MapSystem | null>(null);
   const [hint, setHint] = useState(false);
   const [orbitOn, setOrbitOn] = useState(false);
   const [wantOrbit, setWantOrbit] = useState(view === '3d');
@@ -496,24 +498,29 @@ export function StarMap({
     ) === false;
   const hold = useTouchHold(tapSlop, openMenuAt);
 
-  function onCanvasMenu(event: MouseEvent) {
-    hold.menuOpened();
+  const systemAt = (px: number, py: number) => {
     const c = cam.current;
+    const id = c && regionAt(px, py) === null ? nearestSystem(model.systems, c, px, py) : null;
+    return id === null ? undefined : model.byId.get(id);
+  };
+
+  function onCanvasMenu(event: MouseEvent) {
     const [px, py] = pointAt(event.clientX, event.clientY);
-    const id =
-      c && systemMenu && regionAt(px, py) === null ? nearestSystem(model.systems, c, px, py) : null;
-    const system = id === null ? undefined : model.byId.get(id);
+    const fromKey = keyMenuSystem.current;
+    keyMenuSystem.current = null;
+    const system = systemMenu ? (fromKey ?? systemAt(px, py)) : undefined;
     if (!system) {
       (event as { defaultPrevented: boolean }).defaultPrevented = true;
       return;
     }
-    setMenuTarget({ system, x: px, y: py });
+    hold.menuOpened();
+    setMenuTarget({ system, anchorX: px, anchorY: py });
   }
 
   useGesture(
     {
       onDrag: ({ tap, pinching, cancel, delta: [dx, dy], event }) => {
-        if (pinching || hold.held.current) return cancel();
+        if (pinching || hold.isHeld()) return cancel();
         const c = cam.current;
         if (!c) return;
         if (tap) {
@@ -547,6 +554,7 @@ export function StarMap({
       },
       onPinch: ({ origin: [ox, oy], offset: [z], memo, event }) => {
         event.preventDefault();
+        if (hold.isHeld()) return memo;
         const from = cam.current;
         if (from && turning && memo) {
           const [mx, my] = memo as [number, number];
@@ -580,7 +588,9 @@ export function StarMap({
       const rect = canvasRef.current?.getBoundingClientRect();
       if (!s || !rect) return;
       e.preventDefault();
-      openMenuAt(rect.left + s.x * c.z + c.x, rect.top + s.y * c.z + c.y);
+      const at = toScreen(c, s);
+      keyMenuSystem.current = s;
+      openMenuAt(rect.left + at.x, rect.top + at.y);
     } else if (pans[e.key]) {
       e.preventDefault();
       const [dx, dy] = pans[e.key];
