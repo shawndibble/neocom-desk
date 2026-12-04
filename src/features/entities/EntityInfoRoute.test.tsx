@@ -20,6 +20,7 @@ import { useSkillDetailModalStore, openSkillDetailModal } from '@/stores/skillDe
 import { openItemInfo, useItemInfoModalStore } from '@/stores/itemInfoModal';
 import { usePlaceInfoModalStore } from '@/stores/placeInfoModal';
 import { EntityInfoRoute } from './EntityInfoRoute';
+import { useEntityInfoBack } from './useEntityInfoBack';
 import { CharacterLink, FactionLink, PlaceLink, SkillLink, SystemLink } from './EntityLink';
 
 const server = mswServer();
@@ -34,15 +35,23 @@ beforeEach(async () => {
   );
 });
 
-const probe: { navigate: ReturnType<typeof useNavigate>; search: string; pathname: string } = {
+const probe: {
+  navigate: ReturnType<typeof useNavigate>;
+  search: string;
+  pathname: string;
+  back: (() => void) | undefined;
+} = {
   navigate: () => Promise.resolve(),
+  back: undefined,
   search: '',
   pathname: '',
 };
 function Probe() {
   const navigate = useNavigate();
   const location = useLocation();
+  const back = useEntityInfoBack();
   useEffect(() => {
+    probe.back = back;
     probe.navigate = navigate;
     probe.search = location.search;
     probe.pathname = location.pathname;
@@ -300,6 +309,119 @@ describe('EntityInfoRoute', () => {
     expect(probe.search).toBe('?info=character-1');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(usePublicInfoModalStore.getState().request).toEqual({ kind: 'character', id: 1 });
+  });
+
+  it('opening info from open info adds a step: Back returns to the first info', async () => {
+    renderAt('/contacts?tab=a');
+    fireEvent.click(screen.getByRole('link', { name: 'Pilot One' }));
+    await screen.findByRole('dialog');
+    expect(probe.back).toBeUndefined();
+    fireEvent.click(screen.getByRole('link', { name: 'Jita IV - Moon 4' }));
+    await waitFor(() => expect(probe.search).toBe('?tab=a&info=place-60003760'));
+    expect(probe.back).toBeDefined();
+
+    act(() => probe.back?.());
+    await waitFor(() => expect(probe.search).toBe('?tab=a&info=character-1'));
+    expect(usePlaceInfoModalStore.getState().request).toBeNull();
+    expect(usePublicInfoModalStore.getState().request).toEqual({ kind: 'character', id: 1 });
+    expect(probe.back).toBeUndefined();
+  });
+
+  it('a programmatic open from open info adds a step, and the dialog shows Back', async () => {
+    renderAt('/contacts');
+    act(() => openPublicInfoModal('corporation', 7));
+    await screen.findByRole('dialog');
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+    act(() => openPublicInfoModal('alliance', 9));
+    await waitFor(() => expect(probe.search).toBe('?info=alliance-9'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(probe.search).toBe('?info=corporation-7'));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
+    );
+  });
+
+  it('one Close after several steps returns to the page, and Back then reopens nothing', async () => {
+    renderAt('/contacts?tab=a');
+    fireEvent.click(screen.getByRole('link', { name: 'Pilot One' }));
+    await screen.findByRole('dialog');
+    fireEvent.click(screen.getByRole('link', { name: 'Jita IV - Moon 4' }));
+    await waitFor(() => expect(probe.search).toBe('?tab=a&info=place-60003760'));
+    fireEvent.click(screen.getByRole('link', { name: 'Pilot One' }));
+    await waitFor(() => expect(probe.search).toBe('?tab=a&info=character-1'));
+
+    act(() => usePublicInfoModalStore.getState().close());
+    await waitFor(() => expect(probe.search).toBe('?tab=a'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(probe.back).toBeUndefined();
+
+    act(() => void probe.navigate(-1));
+    await waitFor(() => expect(probe.search).toBe('?tab=a'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('Close after a step never shows the first info again on its way out', async () => {
+    renderAt('/contacts');
+    fireEvent.click(screen.getByRole('link', { name: 'Pilot One' }));
+    await screen.findByRole('dialog');
+    fireEvent.click(screen.getByRole('link', { name: 'Jita IV - Moon 4' }));
+    await waitFor(() => expect(probe.search).toBe('?info=place-60003760'));
+    const shown: unknown[] = [];
+    const stop = usePublicInfoModalStore.subscribe((state) => shown.push(state.request));
+
+    act(() => usePlaceInfoModalStore.getState().close());
+    await waitFor(() => expect(probe.search).toBe(''));
+    stop();
+    expect(shown.filter((request) => request !== null)).toEqual([]);
+  });
+
+  it('a second Close or Back while one is under way does not go back further', async () => {
+    render(
+      <MemoryRouter initialEntries={['/mail', '/contacts']} initialIndex={1}>
+        <EntityInfoRoute />
+        <Probe />
+        <CharacterLink id={1}>Pilot One</CharacterLink>
+        <PlaceLink id={60003760}>Jita IV - Moon 4</PlaceLink>
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Pilot One' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Jita IV - Moon 4' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Pilot One' }));
+    await waitFor(() => expect(probe.search).toBe('?info=character-1'));
+
+    act(() => {
+      probe.back?.();
+      probe.back?.();
+    });
+    await waitFor(() => expect(probe.search).toBe('?info=place-60003760'));
+
+    act(() => {
+      usePlaceInfoModalStore.getState().close();
+      usePlaceInfoModalStore.getState().close();
+    });
+    await waitFor(() => expect(probe.search).toBe(''));
+    expect(probe.pathname).toBe('/contacts');
+  });
+
+  it('clicking the info already open adds no step', async () => {
+    renderAt('/contacts');
+    fireEvent.click(screen.getByRole('link', { name: 'Pilot One' }));
+    await screen.findByRole('dialog');
+    fireEvent.click(screen.getByRole('link', { name: 'Pilot One' }));
+    expect(probe.back).toBeUndefined();
+    act(() => void probe.navigate(-1));
+    await waitFor(() => expect(probe.search).toBe(''));
+  });
+
+  it('a step opened on a cold URL goes back to the cold info, and Close leaves the page', async () => {
+    renderAt('/contacts?tab=a&info=character-1');
+    await screen.findByRole('dialog');
+    fireEvent.click(screen.getByRole('link', { name: 'Jita IV - Moon 4' }));
+    await waitFor(() => expect(probe.search).toBe('?tab=a&info=place-60003760'));
+
+    act(() => usePlaceInfoModalStore.getState().close());
+    await waitFor(() => expect(probe.search).toBe('?tab=a'));
+    expect(probe.pathname).toBe('/contacts');
   });
 
   it('returns focus to the link that opened the modal', async () => {

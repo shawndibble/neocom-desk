@@ -90,6 +90,7 @@ export interface ItemDetailModalProps {
   location?: OrderBookLocation;
   showOpenInMarket?: boolean;
   onLeave?: () => void;
+  onBack?: () => void;
 }
 
 interface DetailData {
@@ -114,6 +115,7 @@ export function ItemDetailModal({
   location,
   showOpenInMarket = false,
   onLeave,
+  onBack,
 }: ItemDetailModalProps) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
@@ -283,6 +285,7 @@ export function ItemDetailModal({
       open
       onClose={onClose}
       closeOnBack={onLeave === undefined}
+      onBack={onBack}
       placement={isPhone ? 'sheet-full' : 'detail'}
       title={
         <span className="text-sm font-semibold tracking-normal text-text normal-case">

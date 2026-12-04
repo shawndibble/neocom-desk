@@ -31,7 +31,15 @@ function useLookup<T>(
   return { value: status === 'ready' ? data : undefined, failed: status === 'failed', retry };
 }
 
-export function PlaceInfoDialog({ id, onClose }: { id: number; onClose: () => void }) {
+export function PlaceInfoDialog({
+  id,
+  onClose,
+  onBack,
+}: {
+  id: number;
+  onClose: () => void;
+  onBack?: () => void;
+}) {
   const { t } = useTranslation();
   const kind = classifyPlaceInfoId(id);
   const isSystem = kind === 'solar_system';
@@ -129,6 +137,7 @@ export function PlaceInfoDialog({ id, onClose }: { id: number; onClose: () => vo
       onClose={onClose}
       title={name ?? t('placeInfo.title')}
       closeOnBack={false}
+      onBack={onBack}
       titleActions={
         name && (isLocation || isSystem) ? (
           <OpenInEveButton kind="information" id={id} name={name} />

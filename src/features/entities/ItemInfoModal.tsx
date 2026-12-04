@@ -8,6 +8,7 @@ import { ItemActionsContext } from '@/features/market/itemActions';
 import { usePageItemActions } from '@/features/market/usePageItemActions';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useItemInfoModalStore } from '@/stores/itemInfoModal';
+import { useEntityInfoBack } from '@/features/entities/useEntityInfoBack';
 
 const ItemDetailModal = lazyNamed(
   () => import('@/features/market/ItemDetailModal'),
@@ -21,6 +22,7 @@ export function ItemInfoModal() {
 
 function ItemInfoHost() {
   const { t } = useTranslation();
+  const back = useEntityInfoBack();
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
   const { actions } = usePageItemActions({ activeCharacterId, lazyBlueprints: true });
   const request = useItemInfoModalStore((state) => state.request);
@@ -54,6 +56,7 @@ function ItemInfoHost() {
           showOpenInMarket
           onClose={close}
           onLeave={clear}
+          onBack={back}
         />
       </Suspense>
     </ItemActionsContext.Provider>
