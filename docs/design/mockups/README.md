@@ -45,3 +45,4 @@ PNG exports of the chosen mockups for ready tickets. Delete a folder (and its ro
 | [plan-setup-sidebar](plan-setup-sidebar/README.md) | Owner request (no issue) | Chosen by Shawn (2026-12-03): Edit setup opens the Build Plan setup in a right SlideOver (Build at, Reactions at, Prices) instead of folding open in the hero; closed strip unchanged. Built without the "New plans start with these." line (decision `20261203-154025`) |
 
 First draft mockup; sample data. The ticket's Agent Brief text wins over the picture where they differ.
+| [fit-appraisal-owned](fit-appraisal-owned/README.md) | Issue #7034 | Implemented: Owned and Need columns (Owned folds under Need on a phone), To buy total, scope line; dialog widened to detail |
