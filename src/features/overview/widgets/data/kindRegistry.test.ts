@@ -64,7 +64,7 @@ describe('kind declarations', () => {
 
   it('has a declaration for every built kind and a catalogue entry for every declaration', () => {
     for (const k of WIDGET_KINDS) {
-      if (k.availability === 'available') expect(kindDef(k.id), k.id).toBeDefined();
+      expect(kindDef(k.id), k.id).toBeDefined();
     }
     for (const kind of allKindIds()) expect(getKind(kind), kind).toBeDefined();
   });
@@ -88,7 +88,7 @@ describe('kind declarations', () => {
       expect(kindDef(kind), kind).toBeDefined();
     }
     for (const k of WIDGET_KINDS) {
-      if (k.availability === 'available' && k.boards.overview) {
+      if (k.boards.overview) {
         expect(sampleView(k.id, t), `${k.id} has no Gallery preview`).toBeDefined();
       }
     }

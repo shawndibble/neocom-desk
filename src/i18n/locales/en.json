@@ -6875,7 +6875,6 @@
       "addLabel": "Add {{title}}",
       "addAnotherLabel": "Add another {{title}}",
       "limit": "Limit reached",
-      "comingSoon": "Coming soon",
       "chipCount_one": "{{count}} widget",
       "chipCount_other": "{{count}} widgets",
       "facts": "Views and default size",

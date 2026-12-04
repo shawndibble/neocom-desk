@@ -159,7 +159,11 @@ export default function PublicInfoCorporationTab({
           <dl className="grid grid-cols-[6.5rem_1fr] items-center gap-x-3 gap-y-2">
             <dt className={termClassName}>{t('publicInfo.ceo')}</dt>
             <dd>
-              <PersonLink id={data.ceo_id} name={data.ceoName} />
+              {data.ceo_id === undefined ? (
+                '—'
+              ) : (
+                <PersonLink id={data.ceo_id} name={data.ceoName} />
+              )}
             </dd>
             <dt className={termClassName}>{t('publicInfo.founder')}</dt>
             <dd>
