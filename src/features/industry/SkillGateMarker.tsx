@@ -140,7 +140,7 @@ function SkillGatePopoverBody({
   const planName = newPlanName ?? t('industry.skillGatePlanName');
 
   async function add() {
-    const result = await target.addEntries(unplanned, planName);
+    const result = await target.addEntries(unplanned, planName, { name: planName });
     if (result.added.length === 0) return;
     setAdded({ planId: result.planId, planName: result.planName, entries: result.added });
   }

@@ -54,7 +54,7 @@ function Training({
   if (failed || (fixes !== null && fixes.length === 0)) return null;
 
   async function add(entries: readonly PlanEntry[]) {
-    const result = await target.addEntries(entries, fittingName);
+    const result = await target.addEntries(entries, fittingName, { name: fittingName });
     if (result.added.length === 0) return;
     setAdded({ planId: result.planId, planName: result.planName, entries: result.added });
   }

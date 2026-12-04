@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import '@/i18n';
 import { db } from '@/db';
@@ -47,13 +48,15 @@ const ENGINE_SKILLS: ReadonlyMap<number, EngineSkill> = new Map([
 function renderAdd(currentLevel = 2) {
   const trainedSkills = new Map<number, TrainedSkill>([[3300, { level: currentLevel, sp: 0 }]]);
   return render(
-    <SkillPlanAdd
-      characterId={CHAR_ID}
-      skillTypeID={3300}
-      skillName="Gunnery"
-      engineSkills={ENGINE_SKILLS}
-      trainedSkills={trainedSkills}
-    />
+    <MemoryRouter>
+      <SkillPlanAdd
+        characterId={CHAR_ID}
+        skillTypeID={3300}
+        skillName="Gunnery"
+        engineSkills={ENGINE_SKILLS}
+        trainedSkills={trainedSkills}
+      />
+    </MemoryRouter>
   );
 }
 

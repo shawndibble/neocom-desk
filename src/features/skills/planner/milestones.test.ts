@@ -7,6 +7,7 @@ import {
   removeMilestone,
   renameMilestone,
   upsertFitGoal,
+  withGoalMilestone,
 } from './milestones';
 import type { PlanMilestone } from '@/engine/types';
 
@@ -157,5 +158,24 @@ describe('fit goals', () => {
     );
     expect(renamed?.[0].name).toBe('Loki Solo');
     expect(reanchorFitGoals(goals, new Map(), new Map(), [])).toBe(goals);
+  });
+});
+
+describe('withGoalMilestone', () => {
+  it('writes a plain milestone, or the fit goal when a fit id is given', () => {
+    const anchor = { skillTypeID: 5, level: 2 };
+    expect(withGoalMilestone(undefined, { name: 'Loki' }, anchor)).toEqual([
+      expect.objectContaining({ name: 'Loki', skillTypeID: 5, level: 2 }),
+    ]);
+    expect(withGoalMilestone(undefined, { name: 'Loki', fittingId: 'f' }, anchor)).toEqual([
+      expect.objectContaining({ fittingId: 'f' }),
+    ]);
+  });
+
+  it('keeps a milestone the pilot already put on that anchor', () => {
+    const mine: PlanMilestone = { id: 'm', name: 'Mine', skillTypeID: 5, level: 2 };
+    expect(withGoalMilestone([mine], { name: 'Loki' }, { skillTypeID: 5, level: 2 })).toEqual([
+      mine,
+    ]);
   });
 });

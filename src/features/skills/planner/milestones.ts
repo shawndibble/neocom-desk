@@ -116,3 +116,16 @@ export function reanchorFitGoals(
   });
   return changed ? next : milestones;
 }
+
+export function withGoalMilestone(
+  milestones: readonly PlanMilestone[] | undefined,
+  goal: { name: string; fittingId?: string },
+  anchor: PlanStep
+): PlanMilestone[] {
+  if (goal.fittingId !== undefined) {
+    return upsertFitGoal(milestones, { id: goal.fittingId, name: goal.name }, anchor);
+  }
+  const normalized = normalizeMilestones(milestones);
+  if (normalized.some((m) => anchorKey(m) === anchorKey(anchor))) return normalized;
+  return addMilestone(normalized, anchor, goal.name);
+}
