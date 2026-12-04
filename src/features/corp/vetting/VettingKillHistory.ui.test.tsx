@@ -5,15 +5,15 @@ import '@/i18n';
 import type { VettingKillSummary } from '@/engine/vetting';
 import { VettingKillHistory } from './VettingKillHistory';
 
-vi.mock('./useKillNames', () => ({
-  useKillNames: () => ({
-    typeNames: new Map([
-      [17738, 'Loki'],
-      [587, 'Rifter'],
-    ]),
-    systemNames: new Map([[30000142, 'Jita']]),
-  }),
+const names = vi.hoisted(() => ({
+  typeNames: new Map([
+    [17738, 'Loki'],
+    [587, 'Rifter'],
+  ]),
+  systemNames: new Map([[30000142, 'Jita']]),
 }));
+
+vi.mock('./useKillNames', () => ({ useKillNames: () => names }));
 
 const summary = (over: Partial<VettingKillSummary> = {}): VettingKillSummary => ({
   kills: 142,
@@ -51,6 +51,19 @@ describe('VettingKillHistory', () => {
       screen.getByRole('link', { name: 'Open all kills and losses in Kill history' })
     ).toHaveAttribute('href', '/corp/vetting/open/v-1/data/kills');
     expect(screen.queryByText(/newest 200/)).not.toBeInTheDocument();
+  });
+
+  it('leaves out ships and systems whose names have not loaded, never showing ids', () => {
+    names.typeNames = new Map([[587, 'Rifter']]);
+    names.systemNames = new Map();
+    show(summary());
+    names.typeNames = new Map([
+      [17738, 'Loki'],
+      [587, 'Rifter'],
+    ]);
+    names.systemNames = new Map([[30000142, 'Jita']]);
+    expect(screen.getByText('Rifter 12')).toBeInTheDocument();
+    expect(screen.queryByText(/17738|30000142/)).not.toBeInTheDocument();
   });
 
   it('says when zKillboard returned more than it was asked to keep', () => {
