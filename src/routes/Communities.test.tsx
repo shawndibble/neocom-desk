@@ -400,6 +400,27 @@ describe('Communities page', () => {
     });
   });
 
+  describe('URL state', () => {
+    it('writes the tab to the URL and reads it back', async () => {
+      store.loadMyCommunities.mockResolvedValue([community()]);
+      const user = userEvent.setup();
+      renderPage('/communities?community=c1');
+      await user.click(await screen.findByRole('tab', { name: c.tabs.fittings }));
+      expect(screen.getByTestId('search')).toHaveTextContent('community=c1&tab=fittings');
+      expect(await screen.findByText('everyone-fittings')).toBeInTheDocument();
+    });
+
+    it('opens the only Community with no param, and keeps the list one click away', async () => {
+      store.loadMyCommunities.mockResolvedValue([community()]);
+      const user = userEvent.setup();
+      renderPage('/communities');
+      expect(await screen.findByRole('heading', { name: 'Pals' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: c.allCommunities }));
+      expect(await screen.findByText(c.yourCommunities)).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Pals' })).not.toBeInTheDocument();
+    });
+  });
+
   describe('switcher', () => {
     it('folds the list into a switcher once a Community is open', async () => {
       store.loadMyCommunities.mockResolvedValue([

@@ -152,7 +152,8 @@ export function isOpenRequest(request: CommunityRequest, now: number): boolean {
   return !request.closed && (request.standing !== undefined || request.expiresAt > now);
 }
 
-export type RequestFilter = 'open' | 'mine' | 'canFill';
+export const REQUEST_FILTERS = ['open', 'mine', 'canFill'] as const;
+export type RequestFilter = (typeof REQUEST_FILTERS)[number];
 
 export interface SharedItem {
   typeId: number;

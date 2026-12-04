@@ -53,6 +53,7 @@ import { DialogFooter } from '@/components/ui/DialogFooter';
 
 export interface ComposePrefill {
   lines?: readonly RequestLine[];
+  location?: string;
 }
 
 export interface ComposeEditing {
@@ -127,7 +128,7 @@ export function ComposeRequestDialog({
 }) {
   const { t } = useTranslation();
   const id = useId();
-  const [location, setLocation] = useState(editing?.request.location ?? '');
+  const [location, setLocation] = useState(editing?.request.location ?? prefill?.location ?? '');
   const [terms, setTerms] = useState(editing?.request.terms ?? '');
   const [text, setText] = useState('');
   const [pasteOpen, setPasteOpen] = useState(false);
