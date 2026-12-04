@@ -27,6 +27,19 @@ export function VettingKillHistory({
     summary.systems.length > 0
   );
   const isk = (value: number) => t('vetting.report.isk', { amount: formatCompactNumber(value) });
+  const top = (title: string, entries: (readonly [string | undefined, number])[]) => {
+    const lines = entries.flatMap(([name, count]) =>
+      name ? [t('vetting.kills.topEntry', { name, count })] : []
+    );
+    return (
+      lines.length > 0 && (
+        <div className="space-y-1">
+          <Eyebrow>{title}</Eyebrow>
+          <p>{formatList(lines)}</p>
+        </div>
+      )
+    );
+  };
   const empty = summary.kills + summary.losses === 0;
   const solo = summary.kills === 0 ? 0 : Math.round((summary.soloKills / summary.kills) * 100);
   return (
@@ -67,28 +80,14 @@ export function VettingKillHistory({
             )}
           </ValueList>
           <div className="space-y-3 text-sm">
-            <div className="space-y-1">
-              <Eyebrow>{t('vetting.kills.mostFlown')}</Eyebrow>
-              <p>
-                {formatList(
-                  summary.ships.flatMap((ship) => {
-                    const name = typeNames.get(ship.shipTypeId);
-                    return name ? [t('vetting.kills.topEntry', { name, count: ship.count })] : [];
-                  })
-                )}
-              </p>
-            </div>
-            <div className="space-y-1">
-              <Eyebrow>{t('vetting.kills.mostActive')}</Eyebrow>
-              <p>
-                {formatList(
-                  summary.systems.flatMap((system) => {
-                    const name = systemNames.get(system.systemId);
-                    return name ? [t('vetting.kills.topEntry', { name, count: system.count })] : [];
-                  })
-                )}
-              </p>
-            </div>
+            {top(
+              t('vetting.kills.mostFlown'),
+              summary.ships.map((ship) => [typeNames.get(ship.shipTypeId), ship.count])
+            )}
+            {top(
+              t('vetting.kills.mostActive'),
+              summary.systems.map((system) => [systemNames.get(system.systemId), system.count])
+            )}
           </div>
         </div>
       )}
