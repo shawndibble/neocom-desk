@@ -13178,7 +13178,8 @@
       "decline": "Decline",
       "full": "This Community is full, so nobody more can be let in.",
       "tooMany": "That Character is already in 10 Communities.",
-      "failed": "Couldn't update that request. Try again."
+      "failed": "Couldn't update that request. Try again.",
+      "loadFailed": "Couldn't load who is waiting to join."
     },
     "blueprints": {
       "shareAll": "Share all my blueprints",

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -104,7 +105,6 @@ export function CommunityDetail({
   const [copied, setCopied] = useState<string | null>(null);
   const tabsId = useTabsId();
   const [{ tab }, setUrl] = useUrlParams(COMMUNITY_URL);
-  const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [requestsOpened, setRequestsOpened] = useState(tab === 'requests');
   if (tab === 'requests' && !requestsOpened) setRequestsOpened(true);
   const board = useCommunityRequests(characterId, community.id, requestsOpened);
@@ -169,21 +169,15 @@ export function CommunityDetail({
   }, [characterId, community.id, community.memberCount, reload, reconnects]);
 
   const [requestsReload, setRequestsReload] = useState(0);
-  useEffect(() => {
-    if (!admin) return;
-    let cancelled = false;
-    loadJoinRequests(characterId, community.id).then(
-      (loaded) => {
-        if (!cancelled) setRequests(loaded);
-      },
-      () => {
-        if (!cancelled) setRequests([]);
-      }
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [admin, characterId, community.id, requestsReload]);
+  const loadRequests = useCallback(
+    () => loadJoinRequests(characterId, community.id),
+    [characterId, community.id]
+  );
+  const requestsLoad = useKeptLoad(
+    useKeyedLoad(`${characterId}:${community.id}:${requestsReload}`, loadRequests, !admin),
+    `${characterId}:${community.id}`
+  );
+  const requests: readonly JoinRequest[] | undefined = requestsLoad.data;
 
   const close = () => setDialog(null);
   const changed = () => {
@@ -196,7 +190,7 @@ export function CommunityDetail({
   const inviteFocus = () =>
     invitesBody.current?.querySelector<HTMLElement>('[data-invite-focus]') ?? null;
   const shownPanel = admin ? panel : null;
-  const waiting = admin ? requests.length : 0;
+  const waiting = admin ? (requests?.length ?? 0) : 0;
 
   const ids = { characterId, communityId: community.id };
   const tabLabels: Record<ContentTab, string> = {
@@ -388,7 +382,9 @@ export function CommunityDetail({
         placement={isPhone ? 'sheet-full' : 'center'}
       >
         <JoinRequestsList
-          requests={requests}
+          requests={requests ?? []}
+          failed={requestsLoad.status === 'failed'}
+          onRetry={requestsLoad.retry}
           characterId={characterId}
           communityId={community.id}
           onDecided={() => {

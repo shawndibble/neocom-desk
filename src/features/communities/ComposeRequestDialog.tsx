@@ -315,23 +315,26 @@ export function ComposeRequestDialog({
       placement="wide"
       dirty={touched && !busy}
       footer={
-        <DialogFooter>
-          <Button size="sm" variant="ghost" aria-disabled={busy || undefined} onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Tooltip content={!canSubmit ? t('common.needsInput') : null}>
-            <Button
-              size="sm"
-              variant="primary"
-              type="submit"
-              form={formId}
-              loading={busy}
-              aria-disabled={!canSubmit || undefined}
-            >
-              {submitLabel}
+        <>
+          {error && <InlineError className="mb-2 text-right">{error}</InlineError>}
+          <DialogFooter>
+            <Button size="sm" variant="ghost" aria-disabled={busy || undefined} onClick={onClose}>
+              {t('common.cancel')}
             </Button>
-          </Tooltip>
-        </DialogFooter>
+            <Tooltip content={!canSubmit ? t('common.needsInput') : null}>
+              <Button
+                size="sm"
+                variant="primary"
+                type="submit"
+                form={formId}
+                loading={busy}
+                aria-disabled={!canSubmit || undefined}
+              >
+                {submitLabel}
+              </Button>
+            </Tooltip>
+          </DialogFooter>
+        </>
       }
     >
       <form
@@ -553,7 +556,6 @@ export function ComposeRequestDialog({
               )}
             </>
           )}
-          {error && <InlineError>{error}</InlineError>}
           <LiveStatus announceKey={announce.key}>{announce.text}</LiveStatus>
         </div>
         <aside className="min-w-0">
