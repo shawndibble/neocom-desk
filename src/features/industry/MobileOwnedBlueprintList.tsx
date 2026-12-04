@@ -17,6 +17,7 @@ import {
   type OwnedBlueprintRow,
 } from './ownedBlueprints';
 import { MobileSortToolbar } from './MobileSortToolbar';
+import { BusyUntil } from './BusyUntil';
 import { StartPlanButton } from './StartPlanButton';
 import { isCardOwnClick, useRowStartPlan } from './rowStartPlan';
 
@@ -24,6 +25,7 @@ interface MobileOwnedBlueprintListProps {
   rows: readonly OwnedBlueprintRow[];
   locationLabel: (row: OwnedBlueprintRow) => string | null;
   showOwner: boolean;
+  busyEnds: ReadonlyMap<number, number>;
   onStartPlan: (row: OwnedBlueprintRow, entry: BlueprintCatalogEntry) => Promise<boolean>;
 }
 
@@ -34,6 +36,14 @@ const METER_SEGMENTS = 10;
 
 const identicalRowKey = (row: OwnedBlueprintRow) =>
   identicalBlueprintKey(ownedBlueprintOwnerKey(row), row.blueprint);
+
+function soonestBusyEnd(
+  members: readonly OwnedBlueprintRow[],
+  busyEnds: ReadonlyMap<number, number>
+): number | undefined {
+  const ends = members.flatMap((member) => busyEnds.get(member.blueprint.item_id) ?? []);
+  return ends.length > 0 ? Math.min(...ends) : undefined;
+}
 
 function shortName(name: string): string {
   return name.replace(/ Blueprint$/, '');
@@ -65,6 +75,7 @@ export function MobileOwnedBlueprintList({
   rows,
   locationLabel,
   showOwner,
+  busyEnds,
   onStartPlan,
 }: MobileOwnedBlueprintListProps) {
   const { t } = useTranslation();
@@ -123,6 +134,7 @@ export function MobileOwnedBlueprintList({
               ? row.owner.name
               : t('industry.ownedBlueprintsCorporation');
           const entry = row.catalogEntry;
+          const busyEnd = soonestBusyEnd(members, busyEnds);
           return (
             <li
               key={row.id}
@@ -184,6 +196,7 @@ export function MobileOwnedBlueprintList({
                   </span>
                   {showOwner && <span>{owner}</span>}
                 </div>
+                {busyEnd !== undefined && <BusyUntil endMs={busyEnd} />}
                 <div className="flex min-w-0 items-center gap-1 text-[0.6875rem] text-text-dim">
                   <Icon.Location aria-hidden="true" size={Icon.ICON_SIZE.sm} className="shrink-0" />
                   <span className="truncate">{location}</span>
