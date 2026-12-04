@@ -15,7 +15,7 @@ function pickIndexes(columns: readonly TableColumn[], picked: readonly string[] 
     const index = columns.findIndex((column, i) => i > 0 && column.key === key);
     return index === -1 ? [] : [index];
   });
-  return [...new Set(indexes)];
+  return [...new Set(indexes)].sort((a, b) => a - b);
 }
 
 function rankedIndexes(columns: readonly TableColumn[], picked?: readonly string[]): number[] {
@@ -34,8 +34,10 @@ export function shownPick(
   picked?: readonly string[]
 ): string[] {
   const byPick = pickIndexes(columns, picked);
-  const kept =
-    byPick.length > 0 ? byPick : rankedIndexes(columns).slice(0, COLUMN_BUDGET[size] - 1);
+  const kept = (byPick.length > 0 ? byPick : rankedIndexes(columns)).slice(
+    0,
+    COLUMN_BUDGET[size] - 1
+  );
   return kept.map((index) => columns[index]!.key);
 }
 
@@ -46,7 +48,8 @@ export function togglePick(
   key: string
 ): string[] {
   const current = shownPick(columns, size, picked);
-  return current.includes(key) ? current.filter((k) => k !== key) : [...current, key];
+  const next = current.includes(key) ? current.filter((k) => k !== key) : [...current, key];
+  return columns.map((column) => column.key).filter((k, i) => i > 0 && next.includes(k));
 }
 
 export function visibleColumns(

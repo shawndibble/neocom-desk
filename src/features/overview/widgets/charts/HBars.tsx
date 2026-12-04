@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { hbarPercent } from './geometry';
 import { CHART_COLOR } from './palette';
 import { scalePx } from '@/lib/fontScale';
@@ -9,7 +10,9 @@ import type { HBarsChartModel } from './types';
 const LABEL_REM = 6;
 
 export function HBars({ model, maxRows }: { model: HBarsChartModel; maxRows: number }) {
+  const { t } = useTranslation();
   const rows = model.rows.slice(0, maxRows);
+  const more = model.rows.length - rows.length;
   const [ref, layout] = useRichLayout(rows, scalePx(LABEL_REM * 16));
   const style = richColumns(`${LABEL_REM}rem`, layout);
   return (
@@ -35,6 +38,11 @@ export function HBars({ model, maxRows }: { model: HBarsChartModel; maxRows: num
           tip={richRowTip(row, CHART_COLOR[row.color ?? 'accent'])}
         />
       ))}
+      {more > 0 && (
+        <span aria-hidden="true" className="truncate text-[0.6875rem] text-text-dim">
+          {t('overview.widgets.moreRows', { count: more })}
+        </span>
+      )}
     </div>
   );
 }
