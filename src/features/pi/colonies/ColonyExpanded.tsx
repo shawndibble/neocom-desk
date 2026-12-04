@@ -27,6 +27,7 @@ import {
   extractorProgramsFromPins,
   groupFactoryPins,
   pinRole,
+  colonyStorageContents,
 } from '@/engine/pi/colonyPins';
 import type { ColonyCheckRow } from './coloniesModel';
 import { eveClock, hoursLabel, schematicOutputTypeId } from './coloniesFormat';
@@ -36,6 +37,7 @@ import { Sentence } from '../sentence';
 import { DAY_MS, HOUR_MS } from '@/lib/age';
 import { formatCount } from '@/lib/formatCount';
 import { formatNumber } from '@/lib/numberLocale';
+import { typeNameOr } from '@/lib/typeNameOr';
 
 const MICRO = eyebrowClassName;
 
@@ -102,6 +104,7 @@ interface ColonyExpandedProps {
   schematicNames: ReadonlyMap<number, string>;
   planHref: string | null;
   haulLabel: string;
+  prices: Readonly<Record<number, number>> | null;
 }
 
 export function ColonyExpanded({
@@ -115,6 +118,7 @@ export function ColonyExpanded({
   schematicNames,
   planHref,
   haulLabel,
+  prices,
 }: ColonyExpandedProps) {
   const { t } = useTranslation();
   const timeZone = useTimeZone();
@@ -126,6 +130,10 @@ export function ColonyExpanded({
   }
   const extractors = pins.filter((pin) => pinRole(pin) === 'extractor');
   const factories = groupFactoryPins(pins);
+  const contents = pi ? colonyStorageContents(pins, pi, prices) : [];
+  const contentsTotal = prices
+    ? contents.reduce((sum, line) => sum + (line.iskValue ?? 0), 0)
+    : null;
   const imported = pi ? importedInputs(pins, pi) : [];
   const { storage, load } = row;
   const fullIn =
@@ -387,6 +395,37 @@ export function ColonyExpanded({
                   ? t('piColonies.expanded.fullUnknown')
                   : t('piColonies.expanded.fullIn', { in: fullIn, haul: haulLabel })}
               </p>
+              {contents.length > 0 && (
+                <div className="flex flex-col gap-1 pt-1">
+                  <h4 className={MICRO}>{t('piColonies.expanded.stored')}</h4>
+                  {contents.map((line) => (
+                    <div key={line.typeId} className="flex flex-wrap items-center gap-x-2 text-xs">
+                      <TypeIcon typeId={line.typeId} size={32} width={20} height={20} />
+                      <span className="min-w-0 flex-1 truncate">
+                        <PiProductLink typeId={line.typeId}>
+                          {typeNameOr(t, typeNames.get(line.typeId), line.typeId)}
+                        </PiProductLink>
+                      </span>
+                      <span className="tabular-nums">
+                        {t('piColonies.expanded.storedUnits', { count: line.units })}
+                      </span>
+                      {line.iskValue !== null && (
+                        <span className="text-text-dim tabular-nums">
+                          <IskAmount value={line.iskValue} />
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                  {contentsTotal !== null && (
+                    <p className="flex items-center justify-between gap-2 border-t border-line pt-1 text-xs">
+                      <span className={MICRO}>{t('piColonies.expanded.storedTotal')}</span>
+                      <span className="tabular-nums">
+                        <IskAmount value={contentsTotal} />
+                      </span>
+                    </p>
+                  )}
+                </div>
+              )}
             </>
           ) : (
             <p className="text-xs text-text-dim">{t('piColonies.expanded.storageUnknown')}</p>
