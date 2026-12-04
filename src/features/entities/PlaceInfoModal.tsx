@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { lazyNamed } from '@/app/lazyNamed';
-import { useEntityInfoBack } from '@/stores/entityInfoNavigator';
+import { useEntityInfoBack } from '@/features/entities/useEntityInfoBack';
 import { usePlaceInfoModalStore } from '@/stores/placeInfoModal';
 
 const PlaceInfoDialog = lazyNamed(() => import('./PlaceInfoDialog'), 'PlaceInfoDialog');
@@ -8,7 +8,7 @@ const PlaceInfoDialog = lazyNamed(() => import('./PlaceInfoDialog'), 'PlaceInfoD
 export function PlaceInfoModal() {
   const request = usePlaceInfoModalStore((state) => state.request);
   const close = usePlaceInfoModalStore((state) => state.close);
-  const back = useEntityInfoBack((state) => state.back);
+  const back = useEntityInfoBack();
   if (!request) return null;
   return (
     <Suspense fallback={null}>

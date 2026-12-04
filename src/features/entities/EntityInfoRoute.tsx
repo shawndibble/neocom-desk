@@ -9,7 +9,7 @@ import {
   withoutEntityInfo,
 } from '@/lib/entityInfo';
 import { usePageLeave } from '@/lib/usePageLeave';
-import { registerEntityInfoNavigator, useEntityInfoBack } from '@/stores/entityInfoNavigator';
+import { registerEntityInfoNavigator } from '@/stores/entityInfoNavigator';
 import { useItemInfoModalStore } from '@/stores/itemInfoModal';
 import { usePlaceInfoModalStore } from '@/stores/placeInfoModal';
 import { usePublicInfoModalStore } from '@/stores/publicInfoModal';
@@ -36,6 +36,11 @@ export function EntityInfoRoute() {
           const here = locationRef.current;
           if (parseEntityInfo(here.search) === null) return;
           navigate(infoTabHref(here, tab), { replace: true, state: here.state });
+        },
+        back: () => {
+          if (stepping.current) return;
+          stepping.current = true;
+          navigate(-1);
         },
         close: () => {
           if (stepping.current) return;
@@ -79,16 +84,6 @@ export function EntityInfoRoute() {
   const id = info?.id ?? null;
   const itemId = info?.itemId;
   const infoTab = parseInfoTab(location.search);
-  const depth = kind === null ? 1 : infoDepth(location.state);
-  useEffect(() => {
-    const back = () => {
-      if (stepping.current) return;
-      stepping.current = true;
-      navigate(-1);
-    };
-    useEntityInfoBack.setState({ back: depth > 1 ? back : undefined });
-    return () => useEntityInfoBack.setState({ back: undefined });
-  }, [depth, navigate]);
   useEffect(() => {
     if (closingTo.current !== null) return;
     usePublicInfoModalStore.getState().showTab(kind === null ? null : infoTab);

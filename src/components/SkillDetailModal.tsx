@@ -17,7 +17,7 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useSkillDetailModalStore } from '@/stores/skillDetailModal';
 import { romanLevel } from '@/engine/projection';
 import type { EngineSkill, TrainedSkill } from '@/engine/types';
-import { useEntityInfoBack } from '@/stores/entityInfoNavigator';
+import { useEntityInfoBack } from '@/features/entities/useEntityInfoBack';
 
 type ModalState =
   | { status: 'idle' }
@@ -35,7 +35,7 @@ const IDLE: ModalState = { status: 'idle' };
 
 export function SkillDetailModal() {
   const { t } = useTranslation();
-  const back = useEntityInfoBack((state) => state.back);
+  const back = useEntityInfoBack();
   const request = useSkillDetailModalStore((state) => state.request);
   const close = useSkillDetailModalStore((state) => state.close);
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);

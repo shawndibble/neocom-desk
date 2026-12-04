@@ -31,7 +31,7 @@ import {
 } from '@/features/character/publicInfoData';
 import { loadPilotProfile, type PilotProfile } from '@/features/travel/pilotLookup';
 import { usePublicInfoModalStore, type PublicInfoKind } from '@/stores/publicInfoModal';
-import { useEntityInfoBack } from '@/stores/entityInfoNavigator';
+import { useEntityInfoBack } from '@/features/entities/useEntityInfoBack';
 
 const LazyEmploymentTab = lazy(() =>
   guarded(() => import('@/features/character/PublicInfoEmploymentTab'))
@@ -65,7 +65,7 @@ const IDLE: TabState<never> = { status: 'idle' };
 
 export function PublicInfoModal() {
   const { t } = useTranslation();
-  const back = useEntityInfoBack((state) => state.back);
+  const back = useEntityInfoBack();
   const tabsId = useTabsId();
   const isPhone = useIsPhone();
   const request = usePublicInfoModalStore((state) => state.request);
