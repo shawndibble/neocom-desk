@@ -179,38 +179,19 @@ function actionText(
   }
 }
 
-function tagText(
-  tag: FaultTag,
-  planetName: string,
-  t: TFunction
-): { text: ReactNode; tone: string; hint?: string } {
+function tagText(tag: FaultTag, t: TFunction): { text: ReactNode; tone: string; hint?: string } {
   switch (tag.kind) {
-    case 'slowed':
-      return {
-        text: t('piColonies.tag.slowed', {
-          name: planetName,
-          percent: Math.round(tag.fraction * 100),
-        }),
-        tone: 'border-warning/60 text-warning',
-        hint: t('pi.yield.decayedTooltip'),
-      };
-    case 'storage':
-      return {
-        text: t('piColonies.tag.storage', { in: hoursLabel(tag.hoursToFull) }),
-        tone: tag.urgent ? 'border-danger/60 text-danger' : 'border-warning/60 text-warning',
-        hint: t('piColonies.help.storageTag'),
-      };
     case 'idle-factories':
       if (tag.expected) {
         return {
           text: t('piColonies.tag.idleExpected', { count: tag.count }),
-          tone: 'border-line text-text-dim',
+          tone: 'text-text-dim',
           hint: t('piColonies.help.idleExpectedTag'),
         };
       }
       return {
         text: t('piColonies.tag.idle', { count: tag.count }),
-        tone: 'border-danger/60 text-danger',
+        tone: 'text-danger',
         hint: t('piColonies.help.idleTag'),
       };
     case 'room-extractors':
@@ -224,34 +205,31 @@ function tagText(
                 { count: tag.count, perDay: t('piColonies.perDay') },
                 tag.gainPerDay
               ),
-        tone: 'border-accent/60 text-accent',
+        tone: 'text-accent',
       };
     case 'room-factories':
       return {
         text: t('piColonies.tag.roomFactories', { count: tag.count }),
-        tone: 'border-accent/60 text-accent',
+        tone: 'text-accent',
       };
     case 'stale':
       return {
         text: t('piColonies.tag.stale', { age: formatAge(tag.hours * HOUR_MS, t) }),
-        tone: 'border-warning/60 text-warning',
+        tone: 'text-warning',
         hint: t('piColonies.help.staleTag'),
       };
   }
 }
 
-function FaultTags({ tags, planetName }: { tags: readonly FaultTag[]; planetName: string }) {
+function FaultTags({ tags }: { tags: readonly FaultTag[] }) {
   const { t } = useTranslation();
   if (tags.length === 0) return null;
   return (
-    <ul className="flex flex-wrap gap-1.5">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1">
       {tags.map((tag) => {
-        const { text, tone, hint } = tagText(tag, planetName, t);
+        const { text, tone, hint } = tagText(tag, t);
         return (
-          <li
-            key={faultTagKey(tag)}
-            className={`inline-flex min-h-[1.125rem] items-center gap-1 rounded-xs border px-1.5 text-[0.6875rem] ${tone}`}
-          >
+          <li key={faultTagKey(tag)} className={`text-[0.6875rem] ${tone}`}>
             {hint ? <HintText content={hint}>{text}</HintText> : text}
           </li>
         );
@@ -370,9 +348,12 @@ export const ColonyRowView = memo(function ColonyRowView(props: ColonyRowViewPro
     if (extractor.expiryMs === null) return null;
     if (stopped) return null;
     if (row.slowedToFraction !== null) {
-      return t('piColonies.slowedTo', { percent: Math.round(row.slowedToFraction * 100) });
+      return {
+        text: t('piColonies.slowedTo', { percent: Math.round(row.slowedToFraction * 100) }),
+        hint: t('piColonies.help.slowed'),
+      };
     }
-    return t('piColonies.stopsAt', { clock: eveClock(extractor.expiryMs) });
+    return { text: t('piColonies.stopsAt', { clock: eveClock(extractor.expiryMs) }), hint: null };
   })();
   const extractorTone = stopped ? 'danger' : row.status === 'expiring' ? 'warning' : 'success';
 
@@ -533,9 +514,13 @@ export const ColonyRowView = memo(function ColonyRowView(props: ColonyRowViewPro
               )}
               {extractorNote && (
                 <p
-                  className={`text-[0.6875rem] text-text-dim ${row.slowedToFraction === null ? 'max-lg:sr-only' : ''}`}
+                  className={`text-[0.6875rem] ${extractorNote.hint ? 'text-warning' : 'text-text-dim max-lg:sr-only'}`}
                 >
-                  {extractorNote}
+                  {extractorNote.hint ? (
+                    <HintText content={extractorNote.hint}>{extractorNote.text}</HintText>
+                  ) : (
+                    extractorNote.text
+                  )}
                 </p>
               )}
             </div>
@@ -581,8 +566,8 @@ export const ColonyRowView = memo(function ColonyRowView(props: ColonyRowViewPro
             </div>
 
             {row.tags.length > 0 && (
-              <div className="lg:pl-24">
-                <FaultTags tags={row.tags} planetName={planetName} />
+              <div className="lg:col-span-full lg:pl-24">
+                <FaultTags tags={row.tags} />
               </div>
             )}
           </RowTappableContext.Provider>
