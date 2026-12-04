@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import type { RegionOrder } from '@/esi/endpoints';
 import { isOfflineFailure } from '@/esi/client';
 import { passesOrderFilters } from '@/engine/market/orderBookFilters';
-import { mapWithConcurrencyLimit } from '@/lib/concurrency';
+import { ESI_FANOUT_CONCURRENCY, mapWithConcurrencyLimit } from '@/lib/concurrency';
 import { loadGlobalMarkets } from '@/sde/loadMarketSde';
 import { DEFAULT_TRADE_HUB, getTradeHub } from '@/market/hubs';
 import {
@@ -20,12 +20,7 @@ import {
 } from '@/engine/market/orderBook';
 import { useHubFor } from './hub';
 import { useLocationMode, type LocationMode } from './locationMode';
-import {
-  clearOrderBookCache,
-  getOrderBook,
-  ORDER_BOOK_FANOUT_CONCURRENCY,
-  type OrderBookResult,
-} from './orderBook';
+import { clearOrderBookCache, getOrderBook, type OrderBookResult } from './orderBook';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 
 export interface OrderBookLocation {
@@ -99,7 +94,7 @@ export async function fetchOrderBookAcross(
   const results: OrderBookResult[] = [];
   const failedRegionIds: number[] = [];
   let firstError: unknown = null;
-  await mapWithConcurrencyLimit(regionIds, ORDER_BOOK_FANOUT_CONCURRENCY, async (regionId) => {
+  await mapWithConcurrencyLimit(regionIds, ESI_FANOUT_CONCURRENCY, async (regionId) => {
     if (cancelled()) return;
     try {
       results.push(await getOrderBook(regionId, typeId));
