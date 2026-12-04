@@ -1,7 +1,11 @@
 import { firstResourceOverage } from '@/engine/fittings/skillGaps';
 import type { FittingStats } from '@/engine/fittings/types';
+import type { PlanEntry } from '@/engine/types';
+import { formatCountdown } from '@/lib/duration';
 import { fixed0 } from '@/lib/fixedFormat';
 import type { Translate } from '@/lib/translate';
+import type { ScheduleEntriesContext } from '@/features/skills/ships/scheduleEntries';
+import { missingSkillRows } from './useMissingSkillRows';
 
 export function fitVerdict(
   t: Translate,
@@ -31,4 +35,19 @@ export function canFlyVerdict(
       : { text: t('fittings.compare.canFlyNo'), tone: 'bad' };
   }
   return failed ? { text: t('fittings.compare.canFlyUnknown'), tone: 'unknown' } : null;
+}
+
+export function flyVerdictFromGap(missing: readonly PlanEntry[] | null | undefined) {
+  return missing ? missing.length === 0 : null;
+}
+
+export function timeToFlyText(
+  t: Translate,
+  missing: readonly PlanEntry[] | null | undefined,
+  ctx: ScheduleEntriesContext | null
+): string | null {
+  if (!missing || !ctx) return null;
+  return missing.length === 0
+    ? t('fittings.compare.timeToFlyNow')
+    : formatCountdown(missingSkillRows(missing, ctx).totalSeconds);
 }
