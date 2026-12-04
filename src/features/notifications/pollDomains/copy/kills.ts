@@ -7,4 +7,5 @@ export type { ShipLostNames };
 
 export const shipLostCopy: DomainCopy<ShipLostFire, ShipLostNames> = {
   poll: (fire, _character, names) => shipLostText((key, vars) => i18n.t(key, vars), fire, names),
+  subjectOf: (fire) => fire.killmailId,
 };

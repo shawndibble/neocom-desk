@@ -49,3 +49,17 @@ describe('notificationUrlForSubject character', () => {
     expect(notificationUrlForSubject('newMail', undefined, 42)).toEqual('/mail?character=42');
   });
 });
+
+describe('shipLost subject route', () => {
+  it('opens the alerted Pilot with the loss highlighted', () => {
+    expect(notificationUrlForSubject('shipLost', 77, 42)).toEqual(
+      '/travel/pilot?pilot=42&highlight=77&character=42'
+    );
+  });
+
+  it('falls back to Pilot Lookup without a subject', () => {
+    expect(notificationUrlForSubject('shipLost', undefined, 42)).toEqual(
+      '/travel/pilot?character=42'
+    );
+  });
+});
