@@ -17,6 +17,7 @@ import {
   type OwnedBlueprintRow,
 } from './ownedBlueprints';
 import { MobileSortToolbar } from './MobileSortToolbar';
+import { BusyUntil } from './BusyUntil';
 import { StartPlanButton } from './StartPlanButton';
 import { isCardOwnClick, useRowStartPlan } from './rowStartPlan';
 
@@ -24,6 +25,7 @@ interface MobileOwnedBlueprintListProps {
   rows: readonly OwnedBlueprintRow[];
   locationLabel: (row: OwnedBlueprintRow) => string | null;
   showOwner: boolean;
+  busyEnds: ReadonlyMap<number, number>;
   onStartPlan: (row: OwnedBlueprintRow, entry: BlueprintCatalogEntry) => Promise<boolean>;
 }
 
@@ -65,6 +67,7 @@ export function MobileOwnedBlueprintList({
   rows,
   locationLabel,
   showOwner,
+  busyEnds,
   onStartPlan,
 }: MobileOwnedBlueprintListProps) {
   const { t } = useTranslation();
@@ -184,6 +187,9 @@ export function MobileOwnedBlueprintList({
                   </span>
                   {showOwner && <span>{owner}</span>}
                 </div>
+                {busyEnds.has(row.blueprint.item_id) && (
+                  <BusyUntil endMs={busyEnds.get(row.blueprint.item_id)!} />
+                )}
                 <div className="flex min-w-0 items-center gap-1 text-[0.6875rem] text-text-dim">
                   <Icon.Location aria-hidden="true" size={Icon.ICON_SIZE.sm} className="shrink-0" />
                   <span className="truncate">{location}</span>

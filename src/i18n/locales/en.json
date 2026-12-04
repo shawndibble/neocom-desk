@@ -4525,6 +4525,7 @@
     "ownedBlueprintsInContainer": "In container",
     "ownedBlueprintsUnknownLocation": "Unknown location",
     "ownedBlueprintsResolvingLocation": "Resolving…",
+    "ownedBlueprintsInJobUntil": "In job until {{time}} ({{remaining}})",
     "ownedBlueprintsSearch": "Search blueprints",
     "ownedBlueprintsIncludeCorp": "Corp blueprints",
     "ownedBlueprintsEmptyTitle": "No blueprints owned",
