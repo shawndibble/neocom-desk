@@ -20,3 +20,15 @@ export const sceneClock = (startMs: number, wallNow: () => number = Date.now) =>
     day: (): string => utcDay(startMs),
   };
 };
+
+let worldClock: ReturnType<typeof sceneClock> | null = null;
+
+export const setWorldNow = (startMs: number, wallNow: () => number = Date.now): void => {
+  worldClock = sceneClock(startMs, wallNow);
+};
+
+export const resetWorldNow = (): void => {
+  worldClock = null;
+};
+
+export const worldNow = (): number => (worldClock ? worldClock.now() : Date.now());

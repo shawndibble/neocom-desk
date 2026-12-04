@@ -1,12 +1,12 @@
 import { defineConfig } from '@playwright/test';
-const PORT = process.env.VIDEO_VITE_PORT ?? '5173';
+import { APP_URL, VITE_PORT } from './kit/appUrl';
 export default defineConfig({
   testDir: '.',
   testMatch: /\.video\.ts$/,
   timeout: 0,
   reporter: 'line',
   use: {
-    baseURL: `http://localhost:${PORT}/`,
+    baseURL: APP_URL,
     headless: true,
     viewport: { width: 1440, height: 960 },
     deviceScaleFactor: 1.5,
@@ -17,8 +17,8 @@ export default defineConfig({
       : undefined,
   },
   webServer: {
-    command: `npx vite --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}/`,
+    command: `npx vite --port ${VITE_PORT} --strictPort`,
+    url: APP_URL,
     cwd: '../../..',
     reuseExistingServer: true,
     timeout: 180_000,

@@ -1,5 +1,9 @@
+import { worldNow } from './clock';
 import type { Page } from '@playwright/test';
 import { EXP_SECONDS } from '../../../../e2e/support/mockSso';
+import { SCOPES } from '../../../../e2e/support/fixtureData';
+import { SCOPE_GROUPS } from '../../../../src/esi/registry';
+import { scopesForGroup } from '../../../../src/esi/scopes';
 import { CAST, type CastMember } from './cast';
 
 const BLANK_PATH = '__world-seed-blank';
@@ -32,7 +36,7 @@ export function accessTokenFor(member: CastMember, scopes: readonly string[]): s
   return `${header}.${payload}.fakesig`;
 }
 
-interface SeedPayload {
+export interface SeedPayload {
   stores: Record<string, string>;
   idbVersion: number;
   characters: { characterId: number; name: string; ownerHash: string; addedAt: number }[];
@@ -46,30 +50,29 @@ interface SeedPayload {
   settings: readonly { key: string; value: unknown }[];
 }
 
-export async function seedWorldAndGoto(
-  page: Page,
-  path: string,
-  options: {
-    activeId: number;
-    scopes: readonly string[];
-    settings: readonly { key: string; value: unknown }[];
-  }
-): Promise<void> {
-  await page.route(`**/${BLANK_PATH}`, (route) =>
-    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>seed</title>' })
-  );
-  await page.goto(`./${BLANK_PATH}`);
-  const now = Date.now();
-  const payload: SeedPayload = {
+export const ALL_SCOPES: readonly string[] = [
+  ...new Set([...SCOPES, ...SCOPE_GROUPS.flatMap((group) => scopesForGroup(group))]),
+];
+
+export interface SeedOptions {
+  activeId: number;
+  scopes: readonly string[];
+  settings: readonly { key: string; value: unknown }[];
+  pilots?: readonly CastMember[];
+}
+
+export function buildSeedPayload(options: SeedOptions, now: number): SeedPayload {
+  const pilots = options.pilots ?? CAST;
+  return {
     stores: SEEDED_STORES,
     idbVersion: SEEDED_IDB_VERSION,
-    characters: CAST.map((member, index) => ({
+    characters: pilots.map((member, index) => ({
       characterId: member.id,
       name: member.name,
       ownerHash: member.ownerHash,
       addedAt: now - (400 - index * 60) * 86_400_000,
     })),
-    tokens: CAST.map((member) => ({
+    tokens: pilots.map((member) => ({
       characterId: member.id,
       accessToken: accessTokenFor(member, options.scopes),
       refreshToken: `fake-refresh-${member.id}`,
@@ -83,6 +86,18 @@ export async function seedWorldAndGoto(
       ...options.settings,
     ],
   };
+}
+
+export async function seedWorldAndGoto(
+  page: Page,
+  path: string,
+  options: SeedOptions
+): Promise<void> {
+  await page.route(`**/${BLANK_PATH}`, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>seed</title>' })
+  );
+  await page.goto(`./${BLANK_PATH}`);
+  const payload = buildSeedPayload(options, worldNow());
   await page.evaluate(async (seed: SeedPayload) => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('neocom', seed.idbVersion);
@@ -106,3 +121,32 @@ export async function seedWorldAndGoto(
   }, payload);
   await page.goto(path);
 }
+
+export async function putRows(
+  page: Page,
+  store: string,
+  rows: readonly object[],
+  options: { clear?: boolean } = {}
+): Promise<void> {
+  await page.evaluate(
+    async ({ storeName, items, clear }) => {
+      const database = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('neocom');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      await new Promise<void>((resolve, reject) => {
+        const tx = database.transaction(storeName, 'readwrite');
+        if (clear) tx.objectStore(storeName).clear();
+        for (const item of items) tx.objectStore(storeName).put(item);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      database.close();
+    },
+    { storeName: store, items: [...rows], clear: options.clear === true }
+  );
+}
+
+export const setSetting = (page: Page, key: string, value: unknown): Promise<void> =>
+  putRows(page, 'settings', [{ key, value }]);

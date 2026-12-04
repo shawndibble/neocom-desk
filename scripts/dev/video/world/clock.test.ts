@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { sceneClock } from './clock';
+import { afterEach, describe, expect, it } from 'vitest';
+import { resetWorldNow, sceneClock, setWorldNow, worldNow } from './clock';
 
 const START = Date.UTC(2026, 10, 28, 12, 0, 0);
 
@@ -27,5 +27,30 @@ describe('sceneClock', () => {
 
   it('day is the UTC calendar day of the scene', () => {
     expect(sceneClock(START, () => 0).day()).toBe('2026-11-28');
+  });
+});
+
+describe('worldNow', () => {
+  afterEach(() => resetWorldNow());
+
+  it('follows the real clock until a scene sets one', () => {
+    const before = Date.now();
+    const value = worldNow();
+    expect(value).toBeGreaterThanOrEqual(before);
+    expect(value).toBeLessThan(before + 1_000);
+  });
+
+  it('starts at the scene time and advances with real time once set', () => {
+    let real = 10_000;
+    setWorldNow(START, () => real);
+    expect(worldNow()).toBe(START);
+    real += 2_500;
+    expect(worldNow()).toBe(START + 2_500);
+  });
+
+  it('resetWorldNow goes back to the real clock', () => {
+    setWorldNow(START, () => 0);
+    resetWorldNow();
+    expect(worldNow()).toBeGreaterThan(START);
   });
 });

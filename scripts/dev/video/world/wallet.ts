@@ -1,3 +1,4 @@
+import { worldNow } from './clock';
 import { HOUR_MS } from '../../../../src/lib/age';
 import { mix } from '../../sandbox/gen';
 import { ARDEN, MIRA, NPC, STATIONS, TOBIN } from './cast';
@@ -148,7 +149,7 @@ const roundIsk = (n: number) => Math.round(n * 100) / 100;
 function rawEntries(characterId: number): Raw[] {
   const plan = PLANS[characterId];
   const out: Raw[] = [];
-  const now = Date.now();
+  const now = worldNow();
   const at = (day: number, slot: number) => {
     const back = day * 24 + 1.2 + ((slot * 7.3 + day * 3.1) % 22);
     return now - back * HOUR_MS;
@@ -360,4 +361,4 @@ export function walletBooks(characterId: number): {
   return result;
 }
 
-const groupQty = (qty: number): string => String(qty).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+export const groupQty = (qty: number): string => String(qty).replace(/\B(?=(\d{3})+(?!\d))/g, ',');

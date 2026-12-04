@@ -1,15 +1,13 @@
 import type { Page, Route } from '@playwright/test';
-import { b64, emulatorPorts } from '../../world/firebase';
+import { ALL_SCOPES, seedWorldAndGoto } from '../../world/seed';
+import { emulatorPorts } from '../../world/firebase';
 import { CORS, installEmulatorPorts, installMint } from '../../world/firebaseRoutes';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { installEsiMock } from '../../../../../e2e/support/mockEsi';
-import { installSsoMock, EXP_SECONDS } from '../../../../../e2e/support/mockSso';
+import { installSsoMock } from '../../../../../e2e/support/mockSso';
 import { overviewLayoutSetting } from '../../../../../e2e/support/authSeed';
-import { SCOPES } from '../../../../../e2e/support/fixtureData';
-import { SCOPE_GROUPS } from '../../../../../src/esi/registry';
-import { scopesForGroup } from '../../../../../src/esi/scopes';
 import { installPersonalEsi } from '../../../sandbox/personalEsi';
 import { openWorld } from '../../world/world';
 import { BASE_PRICE } from '../../world/catalog';
@@ -333,13 +331,6 @@ export async function installV11Esi(page: Page): Promise<void> {
     return route.fallback();
   });
 }
-
-const scopes = [...new Set([...SCOPES, ...SCOPE_GROUPS.flatMap((group) => scopesForGroup(group))])];
-
-function accessTokenFor(p: Pilot): string {
-  return `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({ sub: `CHARACTER:EVE:${p.id}`, name: p.name, owner: p.ownerHash, exp: EXP_SECONDS, scp: scopes, iss: 'login.eveonline.com' })}.fakesig`;
-}
-
 const SP_AT = [0, 250, 1415, 8000, 45255, 256000];
 function juno() {
   const low: Record<string, number> = {
@@ -423,71 +414,6 @@ async function installLean(page: Page, p: Pilot): Promise<void> {
     }
   });
 }
-
-async function seedLean(
-  page: Page,
-  p: Pilot,
-  path: string,
-  settings: readonly { key: string; value: unknown }[]
-) {
-  await page.route('**/__v11-seed-blank', (route) =>
-    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>seed</title>' })
-  );
-  await page.goto('./__v11-seed-blank');
-  await page.evaluate(
-    async (seed) => {
-      const database = await new Promise<IDBDatabase>((resolve, reject) => {
-        const request = indexedDB.open('neocom', 10);
-        request.onupgradeneeded = () => {
-          for (const [name, keyPath] of Object.entries({
-            characters: 'characterId',
-            tokens: 'characterId',
-            settings: 'key',
-          }))
-            request.result.createObjectStore(name, { keyPath });
-        };
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      await new Promise<void>((resolve, reject) => {
-        const tx = database.transaction(['characters', 'tokens', 'settings'], 'readwrite');
-        tx.objectStore('characters').put({
-          characterId: seed.id,
-          name: seed.name,
-          ownerHash: seed.hash,
-          addedAt: Date.now() - 30 * 86_400_000,
-        });
-        tx.objectStore('tokens').put({
-          characterId: seed.id,
-          accessToken: seed.token,
-          refreshToken: `fake-refresh-${seed.id}`,
-          expiresAt: seed.exp * 1000,
-          scopes: seed.scopes,
-        });
-        for (const s of seed.settings) tx.objectStore('settings').put(s);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-      database.close();
-    },
-    {
-      id: p.id,
-      name: p.name,
-      hash: p.ownerHash,
-      token: accessTokenFor(p),
-      exp: EXP_SECONDS,
-      scopes,
-      settings: [
-        { key: 'activeCharacterId', value: p.id },
-        { key: 'sync.navHidden', value: [] },
-        { key: 'hintCounts', value: { rowHint: 1, goTo: 1, columnPickerHint: 1 } },
-        ...settings,
-      ],
-    }
-  );
-  await page.goto(path);
-}
-
 export interface OpenOptions {
   settings?: readonly { key: string; value: unknown }[];
   before?: (page: Page) => Promise<void>;
@@ -520,17 +446,19 @@ export async function openV11(
     await openWorld(page, path, { warm: false, settings, before: common });
     return;
   }
-  await installSsoMock(page, scopes);
+  await installSsoMock(page, ALL_SCOPES);
   await installEsiMock(page);
   await installPersonalEsi(page);
   await common(page);
   await installLean(page, pilot);
   void overviewLayoutSetting;
   void readFileSync;
-  await seedLean(page, pilot, path, [
-    overviewLayoutSetting([{ kind: 'training', size: 'M' }]),
-    ...settings,
-  ]);
+  await seedWorldAndGoto(page, path, {
+    activeId: pilot.id,
+    scopes: ALL_SCOPES,
+    pilots: [pilot],
+    settings: [overviewLayoutSetting([{ kind: 'training', size: 'M' }]), ...settings],
+  });
 }
 
 export async function seedArdenPlan(page: Page, path: string): Promise<void> {
