@@ -4482,6 +4482,10 @@
       "unitsLeft": "{{left}} of {{cap}} units left for you",
       "poolLeft": "Pool left",
       "poolOf": "{{left}} of {{total}} ISK",
+      "failedTitle": "Couldn't load corporation projects",
+      "failedHint": "ESI did not answer, so this is not an empty list. Try again.",
+      "cachedEmptyTitle": "No open manufacture projects when last read",
+      "cachedEmptyHint": "This is a saved read and may be out of date. Reconnect to check again.",
       "emptyTitle": "No open manufacture projects",
       "emptyHint": "Nothing your corporation is asking for can be built from a blueprint here right now."
     },

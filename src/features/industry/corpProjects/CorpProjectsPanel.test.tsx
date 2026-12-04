@@ -107,6 +107,9 @@ function renderPanel(
         },
       ]}
       loading={false}
+      failed={false}
+      age={{ fetchedAt: new Date(), fromCache: false }}
+      onRetry={vi.fn()}
       catalog={CATALOG}
       pi={null}
       pricingInputs={PRICING_INPUTS_FIXTURE}
@@ -188,5 +191,27 @@ describe('CorpProjectsPanel', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(2);
     await userEvent.click(within(list).getByRole('button', { name: /Drake/ }));
     expect(screen.getByText('Your share of the cap')).toBeInTheDocument();
+  });
+
+  it('shows a load-failed state with Retry, never "no projects"', async () => {
+    desktop.value = true;
+    const onRetry = vi.fn();
+    renderPanel({ failed: true, entries: [], onRetry });
+    expect(screen.queryByText('No open manufacture projects')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /try again|connect once/i }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+
+  it('words a cached empty answer as cached, a fetched one as none', () => {
+    desktop.value = true;
+    const fetchedAt = new Date();
+    renderPanel({ entries: [], age: { fetchedAt, fromCache: true } });
+    expect(screen.getByText('No open manufacture projects when last read')).toBeInTheDocument();
+  });
+
+  it('words a freshly fetched empty answer as none', () => {
+    desktop.value = true;
+    renderPanel({ entries: [], age: { fetchedAt: new Date(), fromCache: false } });
+    expect(screen.getByText('No open manufacture projects')).toBeInTheDocument();
   });
 });

@@ -188,8 +188,11 @@ export function OpportunitiesPanel({
     [corpProjects.entries, catalog]
   );
   const showCorpProjects = corpEntries.length > 0;
+  const corpNeedsLook = corpProjects.failed || corpProjects.age?.fromCache === true;
   const view =
-    urlView === 'corp' && !showCorpProjects && !corpProjects.loading ? 'ranked' : urlView;
+    urlView === 'corp' && !showCorpProjects && !corpNeedsLook && !corpProjects.loading
+      ? 'ranked'
+      : urlView;
   const corpOptionShown = showCorpProjects || view === 'corp';
 
   const plansQuery = useLiveQuery(
@@ -640,6 +643,9 @@ export function OpportunitiesPanel({
         meta={meta}
         entries={corpEntries}
         loading={corpProjects.loading}
+        failed={corpProjects.failed}
+        age={corpProjects.age}
+        onRetry={corpProjects.retry}
         catalog={catalog}
         pi={pi}
         pricingInputs={pricingInputs}
