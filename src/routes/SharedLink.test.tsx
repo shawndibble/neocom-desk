@@ -75,7 +75,7 @@ describe('SharedLink', () => {
 
     expect(await screen.findByText('Tritanium')).toBeInTheDocument();
     expect(loadShare).toHaveBeenCalledWith('k7m2xq');
-    expect(screen.getByText('Amarr')).toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toHaveValue('amarr');
     expect(screen.getByText('5,400,000,000 ISK (5.4B)')).toBeInTheDocument();
     expect(screen.getByText('4,500,000,000 ISK (4.5B)')).toBeInTheDocument();
     expect(screen.queryByText(/Unverified/)).not.toBeInTheDocument();

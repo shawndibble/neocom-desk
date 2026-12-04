@@ -15830,6 +15830,28 @@
     "home": "Go to Neocom Desk",
     "discordHint": "Keeps happening? Ask on Discord"
   },
+  "publicPaste": {
+    "needsLogin": "This kind of paste needs a login. Log in to use it.",
+    "unreadable": "Could not read this paste. Try an EFT fit or a list of items with amounts."
+  },
+  "publicScan": {
+    "dscanTitle": "D-Scan",
+    "localTitle": "Local",
+    "notSaved": "This scan is not saved. Log in to keep it and get a share link."
+  },
+  "publicAppraisal": {
+    "title": "Appraisal",
+    "hubLabel": "Trade hub",
+    "percentLabel": "Percent of price",
+    "keepHint": "Log in to keep this.",
+    "livePrices": "Live prices as of",
+    "failedTitle": "Could not load prices",
+    "failedHint": "Market prices did not load. Try again.",
+    "pricesStale": "These prices are from the cache and may be out of date.",
+    "pricesUnreachable": "Some prices could not be loaded. Items without a price show a dash and are not counted.",
+    "unmatched_one": "{{count}} line was not recognised and is not priced.",
+    "unmatched_other": "{{count}} lines were not recognised and are not priced."
+  },
   "appraisalShare": {
     "title": "Shared appraisal",
     "generatedLabel": "Generated",

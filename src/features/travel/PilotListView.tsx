@@ -76,9 +76,15 @@ import { formatNumber } from '@/lib/numberLocale';
 type LocalPaste = Extract<PilotPaste, { kind: 'local' }>;
 type DscanPaste = Extract<PilotPaste, { kind: 'dscan' }>;
 
-export function PilotListView({ paste }: { paste: PilotPaste }) {
+export function PilotListView({
+  paste,
+  signedOut = false,
+}: {
+  paste: PilotPaste;
+  signedOut?: boolean;
+}) {
   return paste.kind === 'local' ? (
-    <LocalList key={paste.names.join('|')} paste={paste} />
+    <LocalList key={paste.names.join('|')} paste={paste} signedOut={signedOut} />
   ) : (
     <LiveFleetBoard rows={paste.rows} />
   );
@@ -114,7 +120,7 @@ function byRecentActivity(a: PilotListRow, b: PilotListRow): number {
   );
 }
 
-function LocalList({ paste }: { paste: LocalPaste }) {
+function LocalList({ paste, signedOut }: { paste: LocalPaste; signedOut: boolean }) {
   const { t } = useTranslation();
   const characterId = useActiveCharacter((state) => state.activeCharacterId);
   const here = useHereSpace();
@@ -270,14 +276,18 @@ function LocalList({ paste }: { paste: LocalPaste }) {
         );
       },
     },
-    {
-      id: 'standing',
-      header: t('travel.pilot.list.standing'),
-      headerCellClassName: STANDING_COLUMN_WIDTH,
-      sortValue: (row) => row.standing?.standing,
-      sortFirst: 'asc',
-      render: (row) => <StandingCell row={row} />,
-    },
+    ...(signedOut
+      ? []
+      : [
+          {
+            id: 'standing',
+            header: t('travel.pilot.list.standing'),
+            headerCellClassName: STANDING_COLUMN_WIDTH,
+            sortValue: (row: PilotListRow) => row.standing?.standing,
+            sortFirst: 'asc' as const,
+            render: (row: PilotListRow) => <StandingCell row={row} />,
+          },
+        ]),
     ...spaces.map((space): DataTableColumn<PilotListRow> => ({
       id: space,
       header: t(`common.spaceOption.${space}`),
@@ -396,7 +406,7 @@ function LocalList({ paste }: { paste: LocalPaste }) {
     <Panel>
       <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <HereControl here={here} />
+          {!signedOut && <HereControl here={here} />}
           <GroupModeControl value={groupMode} />
         </div>
         {arrivals !== null && arrivals.size > 0 && (

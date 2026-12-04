@@ -124,6 +124,12 @@ export const loadSharedStarMap = named(
 export const loadFittingShared = named(() => import('@/routes/FittingShared'), 'FittingShared');
 export const loadCommunityJoin = named(() => import('@/routes/CommunityJoin'), 'CommunityJoin');
 export const loadSurveyStart = named(() => import('@/routes/SurveyStart'), 'SurveyStart');
+export const loadPublicAppraisal = named(
+  () => import('@/routes/PublicAppraisal'),
+  'PublicAppraisal'
+);
+export const loadPublicDscan = named(() => import('@/routes/PublicScan'), 'PublicDscan');
+export const loadPublicLocal = named(() => import('@/routes/PublicScan'), 'PublicLocal');
 export const loadSharedLink = named(() => import('@/routes/SharedLink'), 'SharedLink');
 export const loadCorpTaxBookVerify = named(
   () => import('@/routes/CorpTaxBookVerify'),

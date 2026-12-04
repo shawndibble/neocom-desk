@@ -56,7 +56,7 @@ interface Classified {
   degraded: boolean;
 }
 
-async function classifyPaste(text: string): Promise<Classified> {
+export async function classifyPaste(text: string): Promise<Classified> {
   const [
     { pasteDestination },
     { loadAppraisalCatalogue },
