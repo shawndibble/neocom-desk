@@ -17034,6 +17034,7 @@
       "loadFailedHint": "EVE did not send the structure list. Try again in a moment.",
       "partlyFailed": "One or more corporations could not be read; their structures are missing.",
       "towersNeedGrant": "Control towers are not listed until this Character grants the starbases permission.",
+      "csvOffline": "Services offline",
       "col": {
         "corp": "Corporation",
         "structure": "Structure",

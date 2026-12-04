@@ -7,6 +7,7 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 import {
   Button,
   CachedNotice,
+  ColumnPickerMenu,
   DataAgeBadge,
   DataTable,
   EmptyState,
@@ -88,6 +89,15 @@ import { useRouteSnapshot } from '@/lib/useRouteSnapshot';
 import { useUrlParam, useUrlParams } from '@/lib/useUrlState';
 import { boolParam, optionalIdParam, optionalSortParam, textParam } from '@/lib/urlState';
 import { TableScroll } from '@/components/ui/TableScroll';
+import { TableActionsMenu } from '@/components/ui/TableExport';
+import { useTableExport } from '@/components/ui/useTableExport';
+import { useColumnVisibility } from '@/lib/columnVisibility';
+import {
+  STRUCTURE_COLUMN_IDS,
+  useVisibleStructureColumns,
+  type StructureColumnId,
+} from '@/features/corp/structures/structureColumns';
+import type { CsvColumn } from '@/lib/csv';
 
 const FILTER_PARAMS = {
   q: textParam(),
@@ -136,6 +146,10 @@ async function loadStructuresSnapshot(): Promise<StructuresSnapshot> {
     fuelBays,
     towers: towerFeed?.readable ? towerFeed : null,
   };
+}
+
+function isoOrNull(ms: number | null | undefined): string | null {
+  return ms == null ? null : new Date(ms).toISOString();
 }
 
 function namePrefix(name: string): string {
@@ -496,6 +510,82 @@ export function CorpStructures() {
     ];
   }, [t, multiCorp, corpOf, systemOf, systemName, snapshot.data, fuelOf]);
 
+  const {
+    visible: visibleColumnIds,
+    isVisible,
+    toggle,
+    reset,
+  } = useColumnVisibility(useVisibleStructureColumns, STRUCTURE_COLUMN_IDS);
+  const shownColumns = useMemo(
+    () =>
+      columns.filter(
+        (column) => column.id === 'structure' || isVisible(column.id as StructureColumnId)
+      ),
+    [columns, isVisible]
+  );
+  const pickerIds = useMemo(
+    () => STRUCTURE_COLUMN_IDS.filter((id) => multiCorp || id !== 'corp'),
+    [multiCorp]
+  );
+  const columnsById = useMemo(
+    () =>
+      Object.fromEntries(columns.map((column) => [column.id, column])) as Record<
+        StructureColumnId,
+        DataTableColumn<StructureRow>
+      >,
+    [columns]
+  );
+  const csvColumns = useMemo<CsvColumn<StructureRow>[]>(() => {
+    const C = 'corp.structures.col';
+    return [
+      { header: t(`${C}.corp`), value: (row) => corpOf(row)?.name ?? null },
+      { header: t(`${C}.structure`), value: (row) => shortStructureName(row.source.name) },
+      {
+        header: t(`${C}.type`),
+        value: (row) =>
+          row.source.typeId === undefined
+            ? null
+            : (snapshot.data?.typeNames.get(row.source.typeId) ?? null),
+      },
+      { header: t(`${C}.system`), value: (row) => systemOf(row)?.name ?? null },
+      { header: t(`${C}.fuel`), value: (row) => isoOrNull(row.source.fuelExpiresMs) },
+      { header: t(`${C}.blocks`), value: (row) => fuelOf(row)?.blocks ?? null },
+      { header: t(`${C}.needed`), value: (row) => fuelOf(row)?.plan.needed ?? null },
+      {
+        header: t(`${C}.state`),
+        value: (row) => (row.source.state ? structureStateLabel(row.source.state) : null),
+      },
+      { header: t(`${C}.timer`), value: (row) => isoOrNull(row.timer?.deadlineMs) },
+      {
+        header: t(`${C}.services`),
+        value: (row) =>
+          row.source.services.length === 0
+            ? null
+            : row.source.services
+                .filter((service) => service.state === 'online')
+                .map((service) => service.name)
+                .join(', '),
+      },
+      {
+        header: t('corp.structures.csvOffline'),
+        value: (row) =>
+          row.source.services.length === 0
+            ? null
+            : row.source.services
+                .filter((service) => service.state !== 'online')
+                .map((service) => service.name)
+                .join(', '),
+      },
+      { header: t(`${C}.unanchoring`), value: (row) => isoOrNull(row.unanchor?.deadlineMs) },
+    ];
+  }, [t, corpOf, systemOf, fuelOf, snapshot.data]);
+  const structuresExport = useTableExport({
+    surface: 'corp-structures',
+    rows,
+    columns: csvColumns,
+    source: 'rows',
+  });
+
   const shoppingList = useMemo(
     () =>
       visible.flatMap((row) => {
@@ -569,12 +659,19 @@ export function CorpStructures() {
           ) : undefined
         }
         actions={
-          <IconButton
-            icon={<Icon.Refresh />}
-            label={t('corp.structures.refresh')}
-            onClick={snapshot.refresh}
-            busy={snapshot.loading}
-          />
+          <>
+            <TableActionsMenu
+              name={t('corp.structures.title')}
+              tableExport={structuresExport}
+              size="md"
+            />
+            <IconButton
+              icon={<Icon.Refresh />}
+              label={t('corp.structures.refresh')}
+              onClick={snapshot.refresh}
+              busy={snapshot.loading}
+            />
+          </>
         }
       />
       {towersNeedGrant && activeCharacterId !== null && (
@@ -619,6 +716,18 @@ export function CorpStructures() {
                   onChange={(e) => setParams({ q: e.target.value })}
                   placeholder={t('corp.structures.searchPlaceholder')}
                   className="min-w-48 flex-1"
+                />
+              }
+              actions={
+                <ColumnPickerMenu
+                  available={pickerIds}
+                  visible={visibleColumnIds}
+                  columnsById={columnsById}
+                  onToggle={toggle}
+                  onReset={reset}
+                  buttonLabel={t('common.columnsButton')}
+                  menuTitle={t('common.columnsMenuTitle')}
+                  resetLabel={t('common.resetColumns')}
                 />
               }
             >
@@ -692,7 +801,7 @@ export function CorpStructures() {
                 <TableScroll>
                   <DataTable
                     label={t('corp.structures.title')}
-                    columns={columns}
+                    columns={shownColumns}
                     rows={visible}
                     rowKey={(row) => row.source.structureId}
                     sort={sort}
