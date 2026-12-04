@@ -6,6 +6,7 @@ import { OriginCrumb } from '@/components/OriginCrumb';
 import {
   Button,
   DataAgeBadge,
+  IconButton,
   LoadFailedState,
   PageHeader,
   Popover,
@@ -156,9 +157,11 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
             value={followed?.characterId ?? null}
             onChange={follow}
           />
-          <Button size="sm" onClick={copyPublicLink}>
-            {copied ? t('travel.starMap.linkCopied') : t('travel.starMap.copyLink')}
-          </Button>
+          <IconButton
+            icon={copied ? <Icon.Done /> : <Icon.Share />}
+            label={copied ? t('travel.starMap.linkCopied') : t('travel.starMap.copyLink')}
+            onClick={copyPublicLink}
+          />
           {data.status === 'loading' && (
             <span className="flex items-center gap-1 text-sm text-text-dim md:hidden">
               <Spinner size="sm" /> {t('travel.starMap.layerLoading')}
