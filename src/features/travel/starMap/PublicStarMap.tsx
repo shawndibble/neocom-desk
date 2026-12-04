@@ -14,7 +14,6 @@ import { TRAVEL_TABS } from '@/app/pageTabs';
 import { useCharacterCountOrLoading } from '@/features/character/useCharacters';
 import { ShareShell } from '@/features/share/ShareShell';
 import { tabPath } from '@/lib/pageTabs';
-import { useIsDesktop } from '@/lib/useIsDesktop';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useUrlParams } from '@/lib/useUrlState';
 import { PLAIN_LAYER } from './layers/plain';
@@ -23,7 +22,7 @@ import { useLayerFeed } from './layers/useLayerFeed';
 import { MAP_PARAMS } from './mapParams';
 import { MapLegend } from './MapLegend';
 import { MapSearch } from './MapSearch';
-import { SystemDrawer, SystemSlideOver } from './panel/SystemPanel';
+import { SystemDrawer } from './panel/SystemPanel';
 import { PUBLIC_PANEL_SECTIONS } from './panel/publicRegistry';
 import { StarMap } from './StarMap';
 import { NO_TRIP } from './starMapContext';
@@ -50,7 +49,6 @@ export function PublicStarMap() {
   const characterCount = useCharacterCountOrLoading();
   const [params, setParams] = useUrlParams(MAP_PARAMS);
   const model = useStarMapModel();
-  const isDesktop = useIsDesktop();
   const isPhone = useIsPhone();
   const layer = layerById(params.colorBy);
   const data = useLayerFeed(layer);
@@ -136,33 +134,21 @@ export function PublicStarMap() {
           selectedId={selected?.id ?? null}
           onSelect={select}
           hideMyLocation
-          cover={selected === null ? null : isDesktop ? 'right' : 'bottom'}
+          cover={selected === null ? null : 'bottom'}
           onOpenRegion={openRegion}
           footer={!isPhone && <MapLegend layer={layer} data={data} />}
         >
-          {!isDesktop && (
-            <SystemDrawer
-              system={selected}
-              model={map}
-              layer={layer}
-              data={data}
-              trip={NO_TRIP}
-              sections={PUBLIC_PANEL_SECTIONS}
-              onClose={close}
-            />
-          )}
+          <SystemDrawer
+            system={selected}
+            model={map}
+            layer={layer}
+            data={data}
+            trip={NO_TRIP}
+            publicView
+            sections={PUBLIC_PANEL_SECTIONS}
+            onClose={close}
+          />
         </StarMap>
-      )}
-      {isDesktop && map && (
-        <SystemSlideOver
-          system={selected}
-          model={map}
-          layer={layer}
-          data={data}
-          trip={NO_TRIP}
-          sections={PUBLIC_PANEL_SECTIONS}
-          onClose={close}
-        />
       )}
     </ShareShell>
   );

@@ -19,11 +19,10 @@ vi.mock('@/features/share/ShareShell', () => ({
     </div>
   ),
 }));
-vi.mock('@/lib/useIsDesktop', () => ({ useIsDesktop: () => true }));
 vi.mock('@/lib/useIsPhone', () => ({ useIsPhone: () => false }));
 vi.mock('./MapSearch', () => ({ MapSearch: () => null }));
 vi.mock('./MapLegend', () => ({ MapLegend: () => null }));
-vi.mock('./panel/SystemPanel', () => ({ SystemSlideOver: () => null, SystemDrawer: () => null }));
+vi.mock('./panel/SystemPanel', () => ({ SystemDrawer: () => null }));
 vi.mock('./layers/useLayerFeed', () => ({
   useLayerFeed: () => ({ values: new Map(), fetchedAt: null, status: 'ready' }),
 }));
