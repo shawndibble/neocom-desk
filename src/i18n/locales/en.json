@@ -10318,6 +10318,10 @@
       "unpriced_other": "{{count, number}} unpriced",
       "deselectAllEmpty": "Nothing is selected"
     },
+    "match": {
+      "units_one": "{{count, number}} unit",
+      "units_other": "{{count, number}} units"
+    },
     "itemCount_one": "{{count, number}} item",
     "itemCount_other": "{{count, number}} items",
     "levelHeading": {
@@ -10419,7 +10423,8 @@
       "label": "Sort",
       "name": "Name",
       "value": "Value",
-      "quantity": "Quantity"
+      "quantity": "Quantity",
+      "volume": "Volume"
     },
     "columns": {
       "quantity": "Qty",

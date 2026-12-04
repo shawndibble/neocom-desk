@@ -13,6 +13,7 @@ import {
 import { useIsNarrow } from '@/lib/useIsNarrow';
 import { AssetCategoryPicker, BlueprintKindSelect } from './AssetCategoryPicker';
 import { pickIsAll } from './assetCategoryFilter';
+import type { LevelSortColumn } from './assetLevelSort';
 import type { AssetSortField } from './assetSortPreference';
 import type { AssetsData } from './useAssetsData';
 import type { AssetsRows } from './useAssetsRows';
@@ -40,7 +41,8 @@ export function AssetsFilterRow({
     filterValue,
     activeFilters,
   } = assetsData;
-  const { searchRef, sortField, setSortField, rows } = assetsRows;
+  const { searchRef, sortField, setSortField, rows, pathStationId, levelSort, toggleLevelSort } =
+    assetsRows;
 
   const category = categoryIndex && pickerIndex && (
     <FilterField label={t('assets.category.label')}>
@@ -94,6 +96,27 @@ export function AssetsFilterRow({
     </FilterField>
   );
 
+  const levelSortPicker = pathStationId !== null && !flatModeActive && (
+    <FilterField label={t('assets.sort.label')}>
+      <Select
+        value={levelSort?.columnId ?? ''}
+        onValueChange={(value) => {
+          if (value !== levelSort?.columnId) toggleLevelSort(value as LevelSortColumn);
+        }}
+      >
+        <SelectTrigger aria-label={t('assets.sort.label')} className="w-full md:w-32">
+          <SelectValue placeholder={t('assets.sort.label')} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="name">{t('assets.sort.name')}</SelectItem>
+          <SelectItem value="value">{t('assets.sort.value')}</SelectItem>
+          <SelectItem value="quantity">{t('assets.sort.quantity')}</SelectItem>
+          <SelectItem value="volume">{t('assets.sort.volume')}</SelectItem>
+        </SelectContent>
+      </Select>
+    </FilterField>
+  );
+
   const searchBox = (
     <SearchInput
       ref={searchRef}
@@ -126,6 +149,7 @@ export function AssetsFilterRow({
           {surface === 'sheet' && blueprints}
           {minValue}
           {isNarrow && sort}
+          {isNarrow && levelSortPicker}
         </div>
       )}
     </FilterBar>

@@ -7,6 +7,7 @@ import {
   namesForSelection,
   quantityLinesForSelection,
   selectionTotals,
+  matchTotals,
 } from './assetSelection';
 
 describe('selectionStateForIds', () => {
@@ -184,5 +185,35 @@ describe('selectionTotals (#6165)', () => {
       volume: 5,
       unpriced: 0,
     });
+  });
+});
+
+describe('matchTotals', () => {
+  const a = (item_id: number, type_id: number, quantity: number) => ({
+    item_id,
+    type_id,
+    quantity,
+    is_blueprint_copy: false,
+  });
+  const prices = new Map([[34, 5]]);
+  const volumes = new Map([[34, 0.01]]);
+
+  it('adds isk, volume and units when every match is one type', () => {
+    expect(matchTotals([a(1, 34, 100), a(2, 34, 50)], prices, new Map(), volumes)).toEqual({
+      isk: 750,
+      volume: 1.5,
+      unpriced: 0,
+      units: 150,
+    });
+  });
+
+  it('leaves units out for mixed types and flags the unpriced one', () => {
+    const totals = matchTotals([a(1, 34, 100), a(2, 35, 1)], prices, new Map(), volumes);
+    expect(totals.units).toBeNull();
+    expect(totals.unpriced).toBe(1);
+  });
+
+  it('has no units for no matches', () => {
+    expect(matchTotals([], prices, new Map(), volumes).units).toBeNull();
   });
 });

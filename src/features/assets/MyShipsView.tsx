@@ -15,6 +15,7 @@ import {
   Spinner,
   TypeIcon,
   CachedNotice,
+  DataTableSortPicker,
 } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
 import { useLiftAfterHoldGuard } from '@/components/ui/liftAfterHold';
@@ -541,6 +542,22 @@ export function MyShipsView({
             className="min-w-0 flex-1"
             pageSearch
           />
+          {state.status === 'ready' && sorted.length > 0 && (
+            <DataTableSortPicker
+              className="sm:hidden"
+              iconOnly
+              size="md"
+              rows={sorted}
+              columns={columns.map((column) => ({
+                id: column,
+                header: t(`assets.myShips.columns.${column}`),
+                render: () => null,
+                sortValue: () => 0,
+              }))}
+              sort={{ columnId: sort.column, direction: sort.direction }}
+              onSortChange={onSortChange}
+            />
+          )}
           {state.status === 'ready' && sorted.length > 0 && (
             <TableActionsMenu
               name={t('assets.myShips.title')}
