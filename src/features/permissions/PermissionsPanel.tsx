@@ -25,6 +25,7 @@ const UNLOCKS_TOOLTIP: Partial<Record<ScopeGroup, string>> = {
   killmails: 'settings.permissions.unlocks.killmails',
   mercenaryDens: 'settings.permissions.unlocks.mercenaryDens',
   militaryCampaigns: 'settings.permissions.unlocks.militaryCampaigns',
+  factionWarfare: 'settings.permissions.unlocks.factionWarfare',
 };
 
 function useFlaggedGroups(): ReadonlySet<ScopeGroup> {

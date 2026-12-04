@@ -1,3 +1,4 @@
+import { worldNow } from './clock';
 import { readFileSync } from 'node:fs';
 import { HOUR_MS, MINUTE_MS } from '../../../../src/lib/age';
 import { ARDEN, MIRA, TOBIN } from './cast';
@@ -169,7 +170,7 @@ export function characterAttributes(characterId: number) {
     ...profile.attributes,
     bonus_remaps: characterId === ARDEN.id ? 1 : 2,
     accrued_remap_cooldown_date: undefined,
-    last_remap_date: new Date(Date.now() - 212 * 24 * HOUR_MS).toISOString(),
+    last_remap_date: new Date(worldNow() - 212 * 24 * HOUR_MS).toISOString(),
   };
 }
 
@@ -202,7 +203,7 @@ export function characterSkillQueue(characterId: number) {
   const firstDuration =
     ((SP_AT[entries[0].to] - SP_AT[entries[0].to - 1]) * first.rank) / rate(first);
   let cursor =
-    Date.now() + (entries[0].finishInMinutes ?? 60) * MINUTE_MS - firstDuration * MINUTE_MS;
+    worldNow() + (entries[0].finishInMinutes ?? 60) * MINUTE_MS - firstDuration * MINUTE_MS;
   return entries.map((entry, index) => {
     const skill = BY_NAME.get(entry.name);
     if (!skill) throw new Error(`skill not found: ${entry.name}`);

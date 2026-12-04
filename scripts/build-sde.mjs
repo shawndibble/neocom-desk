@@ -29,7 +29,7 @@ import { bakeShipFlight, bakeShipMass, bakeWormholeMass } from './lib/jumpMass.m
 import { bakeMilitaryCampaigns } from './lib/militaryCampaigns.mjs';
 import { bakeMutaplasmids, dogmaAttributeInfo } from './lib/mutaplasmids.mjs';
 import { bakeAgents, bakeNpcCorporations } from './lib/npcAgents.mjs';
-import { ccpBuildFromSdeJsonl, fetchFuzzworkDump } from './lib/sdeBuild.mjs';
+import { ccpSdeFromJsonl, fetchFuzzworkDump } from './lib/sdeBuild.mjs';
 import { buildShipTree } from './lib/shipTree.mjs';
 import { bakeSkillItemUnlocks } from './lib/skillItemUnlocks.mjs';
 import { bakeTypeEffects } from './lib/typeEffects.mjs';
@@ -64,7 +64,8 @@ async function main() {
     ],
     ESI_USER_AGENT
   );
-  const ccpBuild = ccpBuildFromSdeJsonl(ccpStaticData['_sde.jsonl']);
+  const ccpSde = ccpSdeFromJsonl(ccpStaticData['_sde.jsonl']);
+  const ccpBuild = ccpSde.build;
   if (ccpBuild !== fuzzwork.build) {
     const message = `Fuzzwork dump ${fuzzwork.dir} and CCP export ${ccpBuild} are different game builds`;
     if (process.env.SDE_ALLOW_BUILD_MISMATCH !== '1') throw new Error(message);
@@ -331,6 +332,7 @@ async function main() {
     variations,
     typeInfoShards,
     ccpBuild,
+    ccpRelease: ccpSde.release,
     fuzzwork,
   });
   runSanityChecks({

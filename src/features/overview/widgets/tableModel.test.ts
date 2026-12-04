@@ -40,9 +40,14 @@ describe('visibleColumns', () => {
     expect(visibleColumns(eight, 'F')).toHaveLength(8);
   });
 
-  it('shows the picked columns after the first, the first picked leading at a small size', () => {
+  it('shows the picked columns after the first, in list order, so a small size keeps the earliest', () => {
     expect(visibleColumns(FIVE, 'L', ['e', 'c']).map((c) => c.key)).toEqual(['a', 'c', 'e']);
-    expect(visibleColumns(FIVE, 'S', ['e', 'c']).map((c) => c.key)).toEqual(['a', 'e']);
+    expect(visibleColumns(FIVE, 'S', ['e', 'c']).map((c) => c.key)).toEqual(['a', 'c']);
+  });
+
+  it('ticks only the columns a size draws, and an earlier tick changes the table', () => {
+    expect(shownPick(FIVE, 'S', ['e', 'c'])).toEqual(['c']);
+    expect(shownPick(FIVE, 'S', togglePick(FIVE, 'S', ['e'], 'c'))).toEqual(['c']);
   });
 
   it('ignores picks the table no longer has, falling back to the default when none is left', () => {
@@ -74,13 +79,13 @@ describe('shownPick and togglePick', () => {
   });
 
   it('starts a pick from that priority order, so the first tick keeps what led', () => {
-    expect(togglePick(ranked, 'M', undefined, 'e')).toEqual(['c', 'd', 'b', 'e']);
-    expect(togglePick(ranked, 'M', undefined, 'd')).toEqual(['c', 'b']);
+    expect(togglePick(ranked, 'M', undefined, 'e')).toEqual(['b', 'c', 'd', 'e']);
+    expect(togglePick(ranked, 'M', undefined, 'd')).toEqual(['b', 'c']);
   });
 
   it('drops keys the table no longer has, and falls back when none is left', () => {
     expect(shownPick(ranked, 'M', ['gone', 'e'])).toEqual(['e']);
-    expect(togglePick(ranked, 'M', ['gone', 'e'], 'b')).toEqual(['e', 'b']);
+    expect(togglePick(ranked, 'M', ['gone', 'e'], 'b')).toEqual(['b', 'e']);
     expect(shownPick(ranked, 'S', ['gone'])).toEqual(['c']);
   });
 });

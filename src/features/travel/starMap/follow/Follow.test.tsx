@@ -156,6 +156,22 @@ describe('FollowStrip', () => {
     expect(screen.queryByRole('listitem')).toBeNull();
   });
 
+  it('says the location is unknown when the read fails', async () => {
+    readLocation.mockRejectedValue(new Error('down'));
+    mount(null);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Location unknown'));
+  });
+
+  it('adds the age when the position came from cache', async () => {
+    readLocation.mockResolvedValue({
+      systemId: OTHER,
+      fetchedAt: new Date(clock.now - 7 * MINUTE_MS),
+      fromCache: true,
+    });
+    mount(null);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Elsewhere · 7m ago'));
+  });
+
   it('names the current system when there is no trip', async () => {
     readLocation.mockResolvedValue(at(OTHER));
     mount(null);

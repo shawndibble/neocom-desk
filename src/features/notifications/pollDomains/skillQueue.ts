@@ -1,6 +1,7 @@
-import { loadCharacterSkillQueueWithStatus } from '@/features/skills/data';
+import { loadCharacterSkillQueueWithStatus, loadCharacterSkills } from '@/features/skills/data';
 import { projectSkillQueue } from '@/engine/projection';
-import { loadSkills } from '@/sde/loadSde';
+import { loadSkills, loadShipTree } from '@/sde/loadSde';
+import { hullsUnlockedBy } from '@/engine/skills/hullsUnlocked';
 import type { SkillQueueEntry } from '@/esi/endpoints';
 import type {
   NotificationFire,
@@ -40,6 +41,21 @@ async function skillName(skillId: number): Promise<string | null> {
   return skills.find((skill) => skill.typeID === skillId)?.name ?? universeTypeName(skillId);
 }
 
+async function unlockedHulls(fire: NotificationFire): Promise<string[]> {
+  if (fire.eventId !== 'skillLevelComplete' || fire.skillId === null || fire.level === null) {
+    return [];
+  }
+  const [tree, skills] = await Promise.all([
+    loadShipTree().catch(() => null),
+    loadCharacterSkills(fire.characterId).catch(() => null),
+  ]);
+  if (!tree || !skills) return [];
+  const trained = new Map(
+    skills.data.skills.map((skill) => [skill.skill_id, skill.trained_skill_level])
+  );
+  return hullsUnlockedBy(tree.ships, fire.skillId, fire.level, trained);
+}
+
 export const skillQueueDomain = defineDomain<
   SkillQueueEntrySnapshot,
   SkillQueueSnapshot,
@@ -75,5 +91,6 @@ export const skillQueueDomain = defineDomain<
   },
   names: async (fire) => ({
     skill: fire.skillId === null ? undefined : ((await skillName(fire.skillId)) ?? undefined),
+    unlockedHulls: await unlockedHulls(fire),
   }),
 });

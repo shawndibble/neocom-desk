@@ -675,10 +675,7 @@ export function ProductionLogPanel({
         characterId={characterId}
         row={editingRow}
         onClose={() => setEditingRunId(null)}
-        onDelete={(runId) => {
-          setEditingRunId(null);
-          sale.confirmDeleteRun(runId);
-        }}
+        onDelete={sale.confirmDeleteRun}
       />
       <SaleLinkingModals sale={sale} />
       <RunLossModals loss={runLoss} />

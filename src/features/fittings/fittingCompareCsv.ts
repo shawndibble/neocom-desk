@@ -8,11 +8,12 @@ export interface FittingCompareCsvFitting {
   name: string;
   fits?: string | null;
   canFly?: string | null;
+  timeToFly?: string | null;
   statsIndex: number | null;
 }
 
 export interface FittingFactRow {
-  fact: 'fits' | 'canFly';
+  fact: 'fits' | 'canFly' | 'timeToFly';
 }
 
 export type FittingCompareCsvRow = CompareRow | FittingFactRow;
@@ -20,6 +21,12 @@ export type FittingCompareCsvRow = CompareRow | FittingFactRow;
 function isFactRow(row: FittingCompareCsvRow): row is FittingFactRow {
   return 'fact' in row;
 }
+
+const FACT_LABEL_KEY = {
+  fits: 'fittings.compare.csvFitsRow',
+  canFly: 'fittings.compare.csvCanFlyRow',
+  timeToFly: 'fittings.compare.timeToFly',
+} as const;
 
 export function fittingCompareCsvColumns(
   t: Translate,
@@ -29,23 +36,23 @@ export function fittingCompareCsvColumns(
     {
       header: t('fittings.compare.statColumn'),
       value: (row) =>
-        isFactRow(row)
-          ? t(row.fact === 'fits' ? 'fittings.compare.csvFitsRow' : 'fittings.compare.csvCanFlyRow')
-          : t(`fittings.compare.stat.${row.key}`),
+        isFactRow(row) ? t(FACT_LABEL_KEY[row.fact]) : t(`fittings.compare.stat.${row.key}`),
     },
-    ...fittings.map(({ name, statsIndex, fits, canFly }): CsvColumn<FittingCompareCsvRow> => ({
-      header: name,
-      value: (row) => {
-        if (isFactRow(row)) return (row.fact === 'fits' ? fits : canFly) ?? null;
-        if (statsIndex === null) return null;
-        const value = row.values[statsIndex];
-        if (value === undefined) return null;
-        if (row.key !== 'capacitor') return value;
-        return value >= 0
-          ? t('fittings.compare.stat.capacitorStable', { pct: value.toFixed(0) })
-          : t('fittings.compare.stat.capacitorUnstable', { time: formatSeconds(-value) });
-      },
-    })),
+    ...fittings.map(
+      ({ name, statsIndex, fits, canFly, timeToFly }): CsvColumn<FittingCompareCsvRow> => ({
+        header: name,
+        value: (row) => {
+          if (isFactRow(row)) return { fits, canFly, timeToFly }[row.fact] ?? null;
+          if (statsIndex === null) return null;
+          const value = row.values[statsIndex];
+          if (value === undefined) return null;
+          if (row.key !== 'capacitor') return value;
+          return value >= 0
+            ? t('fittings.compare.stat.capacitorStable', { pct: value.toFixed(0) })
+            : t('fittings.compare.stat.capacitorUnstable', { time: formatSeconds(-value) });
+        },
+      })
+    ),
     {
       header: t('fittings.compare.csvBestColumn'),
       value: (row) => {

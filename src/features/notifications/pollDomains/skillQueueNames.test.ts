@@ -1,13 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { loadUniverseType } from '@/features/skills/data';
-import { loadSkills, loadTypes } from '@/sde/loadSde';
+import { loadCharacterSkills, loadUniverseType } from '@/features/skills/data';
+import { loadShipTree, loadSkills, loadTypes } from '@/sde/loadSde';
 import { skillQueueDomain } from './skillQueue';
 
 vi.mock('@/features/skills/data', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/features/skills/data')>();
-  return { ...actual, loadUniverseType: vi.fn() };
+  return { ...actual, loadUniverseType: vi.fn(), loadCharacterSkills: vi.fn() };
 });
-vi.mock('@/sde/loadSde', () => ({ loadSkills: vi.fn(), loadTypes: vi.fn() }));
+vi.mock('@/sde/loadSde', () => ({
+  loadSkills: vi.fn(),
+  loadTypes: vi.fn(),
+  loadShipTree: vi.fn(),
+}));
 
 const fire = {
   eventId: 'skillLevelComplete',
@@ -22,6 +26,8 @@ describe('skillQueueDomain.render skill name', () => {
     vi.mocked(loadSkills).mockReset();
     vi.mocked(loadTypes).mockReset();
     vi.mocked(loadTypes).mockResolvedValue({});
+    vi.mocked(loadShipTree).mockResolvedValue({ ships: [] } as never);
+    vi.mocked(loadCharacterSkills).mockResolvedValue({ data: { skills: [] } } as never);
   });
 
   it('names the skill from the SDE without touching ESI', async () => {
@@ -46,5 +52,15 @@ describe('skillQueueDomain.render skill name', () => {
     vi.mocked(loadSkills).mockRejectedValue(new Error('offline'));
     vi.mocked(loadTypes).mockRejectedValue(new Error('offline'));
     expect((await skillQueueDomain.render(fire, 'Kestrel')).body).toContain('New Skill');
+  });
+
+  it('appends the hulls the finished level unlocks', async () => {
+    vi.mocked(loadSkills).mockResolvedValue([{ typeID: 3405, name: 'Drones' }] as never);
+    vi.mocked(loadShipTree).mockResolvedValue({
+      ships: [{ name: 'Ibis', required: [{ skillTypeID: 3405, level: 4 }] }],
+    } as never);
+    expect((await skillQueueDomain.render(fire, 'Kestrel')).body).toBe(
+      'Kestrel finished training Drones IV. Now flyable: Ibis.'
+    );
   });
 });

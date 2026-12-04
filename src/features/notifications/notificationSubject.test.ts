@@ -34,7 +34,32 @@ describe('notificationUrlForSubject', () => {
   });
 
   it('ignores a subject on an event that has no use for one', () => {
-    expect(notificationUrlForSubject('newMail', 42)).toEqual('/mail');
+    expect(notificationUrlForSubject('skillQueueEnding', 42)).toEqual('/skills');
+  });
+});
+
+describe('colony, mail and calendar subject routes', () => {
+  it('opens the colony on the Colonies tab for both PI alerts', () => {
+    expect(notificationUrlForSubject('planetaryExtractorExpiring', 5)).toEqual(
+      '/planetary-industry/colonies?colony=5'
+    );
+    expect(notificationUrlForSubject('planetaryExtractionDone', 5, 42)).toEqual(
+      '/planetary-industry/colonies?colony=5&character=42'
+    );
+  });
+
+  it('opens the mail under the alerted Character', () => {
+    expect(notificationUrlForSubject('newMail', 42, 7)).toEqual(
+      '/mail?open=42&owner=7&character=7'
+    );
+    expect(notificationUrlForSubject('newMail', 42)).toEqual('/mail?open=42');
+  });
+
+  it('opens the event for both calendar alerts', () => {
+    expect(notificationUrlForSubject('newCalendarEvent', 9)).toEqual('/calendar?open=9');
+    expect(notificationUrlForSubject('calendarEventStarting', 9, 7)).toEqual(
+      '/calendar?open=9&character=7'
+    );
   });
 });
 
@@ -47,5 +72,19 @@ describe('notificationUrlForSubject character', () => {
 
   it('appends it to a subject-less route too', () => {
     expect(notificationUrlForSubject('newMail', undefined, 42)).toEqual('/mail?character=42');
+  });
+});
+
+describe('shipLost subject route', () => {
+  it('opens the alerted Pilot with the loss highlighted', () => {
+    expect(notificationUrlForSubject('shipLost', 77, 42)).toEqual(
+      '/travel/pilot?pilot=42&highlight=77&character=42'
+    );
+  });
+
+  it('falls back to Pilot Lookup without a subject', () => {
+    expect(notificationUrlForSubject('shipLost', undefined, 42)).toEqual(
+      '/travel/pilot?character=42'
+    );
   });
 });

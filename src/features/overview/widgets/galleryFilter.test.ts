@@ -69,7 +69,6 @@ describe('featuredKinds', () => {
     const featured = featuredKinds(OVERVIEW_BOARD, OVERVIEW_BOARD.kinds);
     expect(featured.length).toBeGreaterThan(0);
     expect(new Set(featured.map((k) => k.id)).size).toBe(featured.length);
-    expect(featured.every((k) => k.availability !== 'comingSoon')).toBe(true);
   });
   it('only offers kinds in the given list', () => {
     const only = [kinds[0]];

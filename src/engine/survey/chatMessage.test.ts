@@ -267,7 +267,9 @@ describe('chat message options', () => {
   });
 
   it('with no border drops the rails, the taper and the brackets', () => {
-    const { box } = withOptions({ border: 'none' });
+    const { heading, box: rest } = withOptions({ border: 'none' });
+    const box = [heading, ...rest];
+    expect(box.join('')).not.toContain('Neocom Desk Report');
     expect(box[0]).toMatch(/^ETA: .*\(~\d+m\)$/);
     expect(box[1]).toMatch(/^█+░+$/);
     expect(box[2]).toMatch(/^Left: /);
@@ -347,7 +349,8 @@ describe('chat message options', () => {
   });
 
   it('keeps the place as the top line with no border or no ETA', () => {
-    const bare = withOptions({ location: true, border: 'none' }, 'Efa IV').box;
+    const { heading, box } = withOptions({ location: true, border: 'none' }, 'Efa IV');
+    const bare = [heading, ...box];
     expect(bare[0]).toBe('Efa IV');
     expect(bare.join('\n')).toContain('ETA: ');
     const noEta = withOptions({ location: true, eta: false }, 'Efa IV').box.join('\n');

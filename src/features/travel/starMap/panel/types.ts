@@ -8,4 +8,5 @@ export interface PanelSectionProps {
   layer: MapLayer;
   data: LayerData<unknown>;
   trip: MapTrip;
+  publicView?: boolean;
 }

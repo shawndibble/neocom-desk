@@ -10,8 +10,7 @@ export const emulatorPorts = (env: Record<string, string | undefined>): Emulator
   auth: env.VIDEO_AUTH_PORT ?? '9191',
 });
 
-export const b64 = (value: unknown): string =>
-  Buffer.from(JSON.stringify(value)).toString('base64url');
+const b64 = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString('base64url');
 
 export const characterIdFromAccessToken = (accessToken: string, fallback: number): number => {
   const payload = JSON.parse(

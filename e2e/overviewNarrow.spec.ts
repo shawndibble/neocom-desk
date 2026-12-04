@@ -413,7 +413,6 @@ for (const size of ['S', 'M'] as const) {
     expect(await hasHorizontalOverflow(page)).toBe(false);
 
     await trigger.click();
-    await expect(page.getByRole('menuitemcheckbox', { name: 'Show on phone' })).toBeVisible();
     const menu = page.getByRole('menu');
     await expect(menu.getByText('View', { exact: true })).toBeVisible();
     await expect(menu.getByText('Characters', { exact: true })).toBeVisible();

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { enumParam, nullableTextParam, optionalEnumParam } from '@/lib/urlState';
+import { useUrlParams } from '@/lib/useUrlState';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { SecurityStatus } from '@/components/SecurityStatus';
@@ -67,6 +69,14 @@ type Filter = StockStatus | 'ready' | null;
 
 const ALL_GROUPS = '__all__';
 
+const VIEWS = ['manager', 'builder'] as const;
+const FILTERS = [...STOCK_STATUSES, 'ready'] as const;
+const STOCK_VIEW_PARAMS = {
+  'stock.view': enumParam<View>(VIEWS, 'manager'),
+  'stock.status': optionalEnumParam<NonNullable<Filter>>(FILTERS),
+  'stock.group': nullableTextParam(),
+};
+
 export const STOCK_PATH = '/market/stock';
 export const SHARE_PARAM = 'list';
 
@@ -90,9 +100,13 @@ export function StockMarketPage({
   onNew: () => void;
 }) {
   const { t } = useTranslation();
-  const [view, setView] = useState<View>('manager');
-  const [filter, setFilter] = useState<Filter>(null);
-  const [groupFilter, setGroupFilter] = useState<string | null>(null);
+  const [urlState, setUrlState] = useUrlParams(STOCK_VIEW_PARAMS);
+  const view = urlState['stock.view'];
+  const filter: Filter = urlState['stock.status'];
+  const groupFilter = urlState['stock.group'];
+  const setView = (next: View) => setUrlState({ 'stock.view': next }, { push: true });
+  const setFilter = (next: Filter) => setUrlState({ 'stock.status': next });
+  const setGroupFilter = (next: string | null) => setUrlState({ 'stock.group': next });
   const [dialog, setDialog] = useState<Dialog>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState<string | null>(null);

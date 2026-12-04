@@ -12,6 +12,7 @@ type CalendarFire = NewCalendarEventFire | CalendarEventStartingFire;
 export const calendarCopy: DomainCopy<CalendarFire, CalendarNames> & {
   readonly push: PushCopy<CalendarEventStartingFire, NoNames>;
 } = {
+  subjectOf: (fire) => fire.calendarEventId,
   poll: (fire, character, names) => {
     if (fire.eventId === 'newCalendarEvent') {
       return {

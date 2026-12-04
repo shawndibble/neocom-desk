@@ -51,6 +51,7 @@ export const KIND_SHAPES = {
   industry: { feeds: ['industry'], scope: 'account' },
   planetary: { feeds: ['planetary'], allFeeds: ['planetaryAll'], scope: 'account' },
   mercenaryDens: { feeds: ['mercenaryDens'], scope: 'account' },
+  factionWarfare: { feeds: ['factionWarfare'], scope: 'account' },
   militaryCampaigns: {
     feeds: ['militaryCampaigns'],
     scope: 'account',

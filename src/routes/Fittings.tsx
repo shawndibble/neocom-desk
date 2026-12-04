@@ -543,6 +543,8 @@ function FittingsPage() {
               onImplantSetChange={workspace.setImplantSet}
               fitting={fitting}
               profile={workspace.profile}
+              characterId={activeCharacterId}
+              characterName={characterName}
             />
             <FittingLibraryDialogs
               library={library}

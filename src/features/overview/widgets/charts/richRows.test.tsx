@@ -22,6 +22,21 @@ const hbars: HBarsChartModel = {
 };
 
 describe('rich chart rows', () => {
+  it('says how many HBars rows the cap hides, and nothing when none are hidden', () => {
+    const { rerender } = render(
+      <MemoryRouter>
+        <HBars model={hbars} maxRows={1} />
+      </MemoryRouter>
+    );
+    expect(screen.getByText('overview.widgets.moreRows')).toBeTruthy();
+    rerender(
+      <MemoryRouter>
+        <HBars model={hbars} maxRows={2} />
+      </MemoryRouter>
+    );
+    expect(screen.queryByText('overview.widgets.moreRows')).toBeNull();
+  });
+
   it('prints each row’s cells after its figure, right-aligned like a table column', () => {
     const { container } = render(
       <MemoryRouter>
@@ -41,6 +56,17 @@ describe('rich chart rows', () => {
     );
     expect(screen.getByRole('link', { name: 'Sisters of EVE' })).toHaveAttribute('href', '/lp/1');
     expect(container.firstElementChild).not.toHaveAttribute('aria-hidden');
+  });
+
+  it('confines a linked row’s click overlay to the row itself', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <HBars model={hbars} maxRows={6} />
+      </MemoryRouter>
+    );
+    const link = screen.getByRole('link', { name: 'Sisters of EVE' });
+    expect(link.closest('[data-row]')).toHaveClass('relative');
+    expect(container.firstElementChild).not.toHaveClass('relative');
   });
 
   it('leaves a plain row list hidden from assistive tech, as every chart drawing is', () => {

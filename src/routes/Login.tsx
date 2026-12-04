@@ -22,6 +22,7 @@ import { useBelowFold } from '@/features/landing/useBelowFold';
 import { LandingHeader } from '@/features/landing/LandingHeader';
 import { HeroReticle } from '@/features/landing/HeroReticle';
 import { hudLabelClassName } from '@/features/landing/hudLabel';
+import { PublicPasteListener } from '@/features/publicPaste/PublicPasteListener';
 import { ProofStrip } from '@/features/landing/ProofStrip';
 import { Reveal } from '@/features/landing/Reveal';
 import { PromoVideo } from '@/features/landing/PromoVideo';
@@ -152,6 +153,8 @@ export function Login() {
             </div>
           </div>
         </section>
+
+        <PublicPasteListener />
 
         <ProofStrip />
 

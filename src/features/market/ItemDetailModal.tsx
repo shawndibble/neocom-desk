@@ -91,6 +91,8 @@ export interface ItemDetailModalProps {
   showOpenInMarket?: boolean;
   onLeave?: () => void;
   onBack?: () => void;
+  tab?: 'info' | 'market';
+  onTabChange?: (tab: 'info' | 'market') => void;
 }
 
 interface DetailData {
@@ -116,6 +118,8 @@ export function ItemDetailModal({
   showOpenInMarket = false,
   onLeave,
   onBack,
+  tab: tabProp,
+  onTabChange,
 }: ItemDetailModalProps) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
@@ -124,7 +128,12 @@ export function ItemDetailModal({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [pi, setPi] = useState<PiData | null>(null);
-  const [tab, setTab] = useState<'info' | 'market'>('info');
+  const [localTab, setLocalTab] = useState<'info' | 'market'>('info');
+  const tab = tabProp ?? localTab;
+  const setTab = (next: 'info' | 'market') => {
+    setLocalTab(next);
+    onTabChange?.(next);
+  };
   const tabsId = useTabsId();
 
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);

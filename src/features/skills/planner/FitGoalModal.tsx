@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Button, Modal } from '@/components/ui';
-import { focusRingClassName } from '@/components/ui/controlStyles';
+import { Link } from 'react-router-dom';
+import { Button, EmptyState, Modal } from '@/components/ui';
+import { focusRingClassName, inlineLinkClassName } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
 import { formatLocalDate } from '@/lib/localDate';
 import { useTimeZone } from '@/lib/timeFormat';
+import { FITTINGS_PATH } from '@/features/fittings/fittingRoutes';
 import { isFitGoalPickable, type FitGoalOption } from './fitGoalOptions';
 
 interface FitGoalModalProps {
@@ -54,7 +56,15 @@ export function FitGoalModal({ open, options, onClose, onPick }: FitGoalModalPro
     <Modal open={open} onClose={onClose} title={t('plans.fitGoal.title')}>
       <div className="space-y-3 text-xs">
         {options.length === 0 ? (
-          <p className="text-text-dim">{t('plans.fitGoal.empty')}</p>
+          <EmptyState
+            title={t('plans.fitGoal.empty')}
+            className="py-4"
+            hint={
+              <Link to={FITTINGS_PATH} className={inlineLinkClassName} onClick={onClose}>
+                {t('plans.fitGoal.openFittings')}
+              </Link>
+            }
+          />
         ) : (
           <ul className="space-y-1">
             {options.map((option) => (

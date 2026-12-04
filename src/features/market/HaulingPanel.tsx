@@ -141,6 +141,7 @@ function pickHaulingFilter(source: StoredHaulingFilter): StoredHaulingFilter {
     margin: source.margin,
     demand: source.demand,
     maxprice: source.maxprice,
+    cat: source.cat,
   };
 }
 
@@ -150,14 +151,21 @@ function pickRememberedParams(source: RememberedHaulingParams): RememberedHaulin
   return { ...pickHaulingFilter(source), spend: source.spend };
 }
 
-type HaulingFilterValue = RememberedHaulingParams & { cat: number; mode: HaulMode };
+type HaulingFilterValue = RememberedHaulingParams & { mode: HaulMode };
 
 function activeHaulingFilters(
   value: HaulingFilterValue,
-  t: TFunction
+  t: TFunction,
+  categoryName: (id: number) => string
 ): ActiveFilter<HaulingFilterValue>[] {
   const listing = value.mode !== 'instant';
   const active: ActiveFilter<HaulingFilterValue>[] = [];
+  if (value.cat !== DEFAULT_HAULING_FILTER.cat)
+    active.push({
+      label: t('market.hauling.category'),
+      value: categoryName(value.cat),
+      clear: (v) => ({ ...v, cat: DEFAULT_HAULING_FILTER.cat }),
+    });
   if (value.margin !== DEFAULT_HAULING_FILTER.margin)
     active.push({
       label: t('market.hauling.filters.marginOver'),
@@ -502,8 +510,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   const hiddenCount = dear + (instant ? 0 : hidden.thin + hidden.slow) + hidden.lowMargin;
   const hiddenKeySuffix = dear > 0 ? 'MaxPrice' : '';
   const filterValue: HaulingFilterValue = {
-    ...pickRememberedParams(params),
-    cat: categoryId,
+    ...pickRememberedParams({ ...params, cat: categoryId }),
     mode,
   };
 
@@ -873,7 +880,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         <FilterBar
           value={filterValue}
           onChange={(next) => setParams(next)}
-          active={activeHaulingFilters(filterValue, t)}
+          active={activeHaulingFilters(filterValue, t, categoryName)}
           resultCount={state.status === 'ready' ? tableRows.length : undefined}
           title={t('market.hauling.filters.title')}
           className="px-3 py-2.5"

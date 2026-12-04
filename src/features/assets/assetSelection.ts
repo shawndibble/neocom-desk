@@ -85,3 +85,29 @@ export function selectionTotals(
   }
   return totals;
 }
+
+type TotalsAsset = Pick<EngineAsset, 'item_id' | 'type_id' | 'quantity' | 'is_blueprint_copy'>;
+
+export interface MatchTotals extends SelectionTotals {
+  units: number | null;
+}
+
+export function matchTotals(
+  assets: readonly TotalsAsset[],
+  priceByTypeId: ReadonlyMap<number, number>,
+  itemValueByItemId: ReadonlyMap<number, number>,
+  volumeByTypeId: ReadonlyMap<number, number>
+): MatchTotals {
+  const totals = selectionTotals(
+    assets.map((asset) => asset.item_id),
+    new Map(assets.map((asset) => [asset.item_id, asset])),
+    priceByTypeId,
+    itemValueByItemId,
+    volumeByTypeId
+  );
+  const oneType = assets.length > 0 && assets.every((a) => a.type_id === assets[0].type_id);
+  return {
+    ...totals,
+    units: oneType ? assets.reduce((sum, asset) => sum + asset.quantity, 0) : null,
+  };
+}

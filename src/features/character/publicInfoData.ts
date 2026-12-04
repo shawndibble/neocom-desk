@@ -80,10 +80,12 @@ export async function loadPublicCorporationInfo(
 ): Promise<PublicCorporationInfo | null> {
   const record = await loadPublicCorporationRecord(corporationId);
   if (!record) return null;
-  const names = await resolveNames([...new Set([record.ceo_id, record.creator_id])]);
+  const names = await resolveNames([
+    ...new Set([record.ceo_id, record.creator_id].filter((id): id is number => id !== undefined)),
+  ]);
   return {
     ...record,
-    ceoName: names.get(record.ceo_id) ?? null,
+    ceoName: (record.ceo_id === undefined ? null : names.get(record.ceo_id)) ?? null,
     creatorName: names.get(record.creator_id) ?? null,
   };
 }

@@ -21,7 +21,6 @@ const kills: WidgetModel = {
   view: 'chart',
   range: 30,
   scope: 'all',
-  showOnPhone: true,
 };
 
 const RAW_KEY = /\b(overview|widgetCharts|travel|market)\.[\w.]+/;

@@ -6,6 +6,7 @@ import { scheduleSync } from '@/sync';
 import type { PlanEntry } from '@/engine/types';
 import { newPlan } from './planner/newPlan';
 import { addEntry, removeEntry, type SkillPlanEditable } from './planner/skillPlanEdit';
+import { withGoalMilestone } from './planner/milestones';
 import {
   selectTargetPlanId,
   targetPlanIdFor,
@@ -13,6 +14,11 @@ import {
   useTargetSkillPlans,
 } from './targetPlan';
 import { useHydratedStore } from '@/lib/useHydratedStore';
+
+export interface PlanGoal {
+  name: string;
+  fittingId?: string;
+}
 
 export interface AddEntriesResult {
   planId: string;
@@ -24,7 +30,11 @@ export interface TargetPlan {
   plans: readonly SkillPlanRecord[] | undefined;
   targetPlanId: string | null;
   setTargetPlanId: (planId: string) => void;
-  addEntries: (entries: readonly PlanEntry[], newPlanName: string) => Promise<AddEntriesResult>;
+  addEntries: (
+    entries: readonly PlanEntry[],
+    newPlanName: string,
+    goal?: PlanGoal
+  ) => Promise<AddEntriesResult>;
   removeEntries: (planId: string, entries: readonly PlanEntry[]) => Promise<void>;
 }
 
@@ -58,7 +68,11 @@ export function useTargetPlan(characterId: number | null): TargetPlan {
   );
 
   const addEntries = useCallback(
-    async (entries: readonly PlanEntry[], newPlanName: string): Promise<AddEntriesResult> => {
+    async (
+      entries: readonly PlanEntry[],
+      newPlanName: string,
+      goal?: PlanGoal
+    ): Promise<AddEntriesResult> => {
       if (characterId === null || entries.length === 0) {
         return { planId: '', planName: '', added: [] };
       }
@@ -74,7 +88,20 @@ export function useTargetPlan(characterId: number | null): TargetPlan {
           if (next.entries.length > acc.entries.length) added.push(entry);
           return next;
         }, current);
-        const updated = { ...current, ...merged, updatedAt: Date.now() };
+        const last = entries[entries.length - 1];
+        const milestones =
+          goal && added.length > 0 && entries.length > 1 && last
+            ? withGoalMilestone(current.milestones, goal, {
+                skillTypeID: last.skillTypeID,
+                level: last.targetLevel,
+              })
+            : current.milestones;
+        const updated = {
+          ...current,
+          ...merged,
+          ...(milestones === undefined ? {} : { milestones }),
+          updatedAt: Date.now(),
+        };
         await db.skillPlans.put(updated);
         return { planId: updated.id, planName: updated.name, added };
       });
@@ -96,7 +123,15 @@ export function useTargetPlan(characterId: number | null): TargetPlan {
           (acc, e) => ({ ...acc, ...removeEntry(acc, e.skillTypeID, e.targetLevel) }),
           plan
         );
-        const updated = { ...plan, ...edited, updatedAt: Date.now() };
+        const milestones = plan.milestones?.filter(
+          (m) => !entries.some((e) => e.skillTypeID === m.skillTypeID && e.targetLevel === m.level)
+        );
+        const updated = {
+          ...plan,
+          ...edited,
+          ...(milestones === undefined ? {} : { milestones }),
+          updatedAt: Date.now(),
+        };
         await db.skillPlans.put(updated);
       });
       if (characterId !== null && isSyncConfigured())

@@ -117,16 +117,24 @@ export interface OwedNow {
   unassignedCount: number;
 }
 
-export async function loadOwedBalances(
-  snapshot: Pick<
-    MoonMiningTaxSnapshot,
-    'rows' | 'characters' | 'payeesByCharacter' | 'paymentLinks' | 'billedElsewhere'
-  >,
-  now: number = Date.now()
-): Promise<OwedNow> {
+type OwedSnapshot = Pick<
+  MoonMiningTaxSnapshot,
+  'rows' | 'characters' | 'payeesByCharacter' | 'paymentLinks' | 'billedElsewhere'
+>;
+
+function snapshotPayees(snapshot: Pick<MoonMiningTaxSnapshot, 'payeesByCharacter'>): PayeeRecord[] {
   const seen = new Map<string, PayeeRecord>();
   for (const list of snapshot.payeesByCharacter.values()) for (const p of list) seen.set(p.id, p);
-  const payees = [...seen.values()];
+  return [...seen.values()];
+}
+
+export async function loadSnapshotCorpBookView(
+  snapshot: Omit<OwedSnapshot, 'billedElsewhere'>,
+  books: readonly LoadedCorpBook[],
+  now: number = Date.now()
+): Promise<{ corpView: CorpBookView | null; corpNames: ReadonlyMap<number, string> }> {
+  if (books.length === 0) return { corpView: null, corpNames: new Map() };
+  const payees = snapshotPayees(snapshot);
   const bookEntries = withPaidStatus(
     snapshot.rows,
     PayeeRunningAccounts.build({
@@ -136,36 +144,39 @@ export async function loadOwedBalances(
     })
   );
   const characterNames = new Map(snapshot.characters.map((c) => [c.characterId, c.characterName]));
+  const [corpNames, pricesByCorp, made] = await Promise.all([
+    loadCorpNames(books),
+    loadBookPrices(books),
+    loadMadePaymentsWithStatus(snapshot.characters.map((c) => c.characterId)).then(
+      (r) => r.payments,
+      () => []
+    ),
+  ]);
+  const corpView = buildCorpBookView(
+    {
+      rows: bookEntries,
+      loaded: books,
+      pricesByCorp,
+      corpNames,
+      payees,
+      made,
+      linked: heldPaymentKeys(snapshot.paymentLinks),
+      characterNames,
+      now: new Date(now).toISOString(),
+    },
+    (corp) => i18n.t('miningTax.corpBook.payeeName', { corp })
+  );
+  return { corpView, corpNames };
+}
 
+export async function loadOwedBalances(
+  snapshot: OwedSnapshot,
+  now: number = Date.now()
+): Promise<OwedNow> {
+  const payees = snapshotPayees(snapshot);
+  const characterNames = new Map(snapshot.characters.map((c) => [c.characterId, c.characterName]));
   const books = await loadTrackedCorpBooks();
-  let corpNames: ReadonlyMap<number, string> = new Map();
-  const corpView =
-    books.length === 0
-      ? null
-      : await Promise.all([
-          loadCorpNames(books),
-          loadBookPrices(books),
-          loadMadePaymentsWithStatus(snapshot.characters.map((c) => c.characterId)).then(
-            (r) => r.payments,
-            () => []
-          ),
-        ]).then(([names, pricesByCorp, made]) => {
-          corpNames = names;
-          return buildCorpBookView(
-            {
-              rows: bookEntries,
-              loaded: books,
-              pricesByCorp,
-              corpNames: names,
-              payees,
-              made,
-              linked: heldPaymentKeys(snapshot.paymentLinks),
-              characterNames,
-              now: new Date(now).toISOString(),
-            },
-            (corp) => i18n.t('miningTax.corpBook.payeeName', { corp })
-          );
-        });
+  const { corpView, corpNames } = await loadSnapshotCorpBookView(snapshot, books, now);
 
   const accounts = PayeeRunningAccounts.build({
     assignments: snapshot.rows.flatMap((row) => row.assignments),

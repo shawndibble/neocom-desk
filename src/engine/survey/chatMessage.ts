@@ -214,8 +214,8 @@ export function surveyChatMessage(
   options: SurveyChatOptions = DEFAULT_SURVEY_CHAT_OPTIONS,
   location: string | null = null
 ): string {
-  const lead = `${labels.heading}\n`;
   const frame = FRAMES[options.border];
+  const lead = frame.rails ? `${labels.heading}\n` : '';
   const place =
     options.location && location !== null && location !== ''
       ? fill(labels.location, { place: location })

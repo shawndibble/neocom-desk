@@ -25,6 +25,7 @@ export type StructureSource = BoardStructureSource & { tower?: TowerFacts };
 export interface StructureRow {
   source: StructureSource;
   fuel: CorpBoardItem | undefined;
+  gas: CorpBoardItem | undefined;
   timer: CorpBoardItem | undefined;
   offline: CorpBoardItem[];
   unanchor: CorpBoardItem | undefined;
@@ -42,17 +43,20 @@ export function structureRows(
   return structures.map((source) => {
     const id = source.tower ? `sb${source.structureId}` : source.structureId;
     const fuel = items.find((item) => item.id === `fuel:${id}`);
+    const gas = items.find((item) => item.id === `gas:${id}`);
     const timer = items.find((item) => item.id === `state:${id}`);
     const offline = items.filter((item) => item.id.startsWith(`service:${id}:`));
     const unanchor = items.find((item) => item.id === `unanchor:${id}`);
-    const own = [fuel, timer, ...offline].filter(
+    const own = [fuel, gas, timer, ...offline].filter(
       (item): item is CorpBoardItem => item !== undefined
     );
-    const lowFuel =
-      fuel !== undefined && (fuel.severity === 'warning' || fuel.severity === 'critical');
+    const lowFuel = [fuel, gas].some(
+      (item) => item !== undefined && (item.severity === 'warning' || item.severity === 'critical')
+    );
     return {
       source,
       fuel,
+      gas,
       timer,
       offline,
       unanchor,
@@ -60,7 +64,10 @@ export function structureRows(
       tone: worstSeverity(own.map((item) => item.severity)),
       lowFuel,
       problem: timer !== undefined || offline.length > 0 || lowFuel,
-      remaining: fuel?.timing === 'timed' ? (fuel.remainingMs ?? 0) : Number.NEGATIVE_INFINITY,
+      remaining: Math.min(
+        fuel?.timing === 'timed' ? (fuel.remainingMs ?? 0) : Number.NEGATIVE_INFINITY,
+        gas?.timing === 'timed' ? (gas.remainingMs ?? 0) : Number.POSITIVE_INFINITY
+      ),
     };
   });
 }

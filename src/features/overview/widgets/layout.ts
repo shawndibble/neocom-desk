@@ -97,7 +97,6 @@ export interface Widget {
   trendHubs?: string[];
   show?: WidgetShow;
   columns?: string[];
-  showOnPhone: boolean;
 }
 
 export interface OverviewLayout {
@@ -135,7 +134,6 @@ export function newWidget(kind: WidgetKindId, id: string, show?: WidgetShow): Wi
     size: def.defaultSize,
     view: def.defaultView,
     scope: OPENS_ON_ALL.has(kind) ? 'all' : 'header',
-    showOnPhone: true,
   };
   if (def.hasRange) widget.range = def.defaultRange;
   if (def.hasProfitSource) widget.profitSource = DEFAULT_PROFIT_SOURCE;
@@ -412,10 +410,6 @@ export function renameWidget(layout: OverviewLayout, id: string, title: string):
     void _dropped;
     return rest;
   });
-}
-
-export function setShowOnPhone(layout: OverviewLayout, id: string, show: boolean): OverviewLayout {
-  return update(layout, id, (w) => (w.showOnPhone === show ? null : { ...w, showOnPhone: show }));
 }
 
 export function duplicateWidget(

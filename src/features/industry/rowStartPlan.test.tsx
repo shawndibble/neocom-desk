@@ -204,6 +204,7 @@ describe('phone cards: tap runs Start plan, controls are exempt', () => {
           rows={[owned(entry, '1'), owned(null, '2')]}
           locationLabel={() => 'Jita'}
           showOwner={false}
+          busyEnds={new Map()}
           onStartPlan={onStartPlan}
         />
       )

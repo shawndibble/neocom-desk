@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -19,6 +19,8 @@ import {
   type ContractsFilter,
 } from '@/features/character/contractsFilter';
 import { ContractDayHeader } from './ContractCells';
+import { ContractsSummaryRow } from './ContractsSummaryRow';
+import { summarizeContracts } from './contractsSummary';
 import { ContractsFilterBar } from './ContractsFilterBar';
 import { CONTRACTS_HISTORY_COLUMN_IDS, type ContractsHistoryColumnId } from './contractsColumns';
 import { TableScroll } from '@/components/ui/TableScroll';
@@ -38,6 +40,7 @@ interface Props {
   sortProps: ReturnType<typeof useUrlSort>;
   highlightedContractId: number | null;
   notices: ReactNode;
+  ownerOf: (contract: Contract) => number | null;
 }
 
 export function ContractsHistoryTable({
@@ -53,9 +56,11 @@ export function ContractsHistoryTable({
   sortProps,
   highlightedContractId,
   notices,
+  ownerOf,
 }: Props) {
   const { t } = useTranslation();
   const timeZone = useTimeZone();
+  const summary = useMemo(() => summarizeContracts(rows, ownerOf), [rows, ownerOf]);
   return (
     <>
       {notices}
@@ -78,6 +83,7 @@ export function ContractsHistoryTable({
           />
         }
       />
+      {rows.length > 0 && <ContractsSummaryRow summary={summary} />}
       {rows.length === 0 ? (
         isContractsFilterActive(filter) ? (
           <EmptyState

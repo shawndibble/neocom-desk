@@ -327,7 +327,7 @@ export function haulingFixtureRoutes(): FixtureRoute[] {
       path: at('/location'),
       respond: () => ({ body: { solar_system_id: 30002187, station_id: 60008494 } }),
     },
-    { path: at('/standings/'), respond: () => ({ body: STANDINGS }) },
+    { path: at('/standings/?'), respond: () => ({ body: STANDINGS }) },
     {
       path: at('/skills'),
       respond: () => ({

@@ -19,7 +19,9 @@ export async function resolveLatestUrl(userAgent) {
   if (res.status >= 300 && res.status < 400 && location) {
     const url = new URL(location, LATEST_URL).href;
     if (ZIP_NAME.test(basename(new URL(url).pathname))) return url;
-    throw new Error(`${LATEST_URL} redirected to an unrecognised file: ${url}`);
+    throw new Error(
+      `${LATEST_URL} redirected to an unrecognised file: ${url}. CCP renamed the zip: update ZIP_NAME in scripts/lib/ccpStaticData.mjs`
+    );
   }
   throw new Error(`HTTP ${res.status} resolving ${LATEST_URL}; expected a redirect`);
 }

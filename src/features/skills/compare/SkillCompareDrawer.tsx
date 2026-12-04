@@ -131,7 +131,7 @@ export function SkillCompareDrawer({ open, onClose, activeCharacterId }: SkillCo
   );
   const compareExport = useTableExport({
     surface: 'skill-compare',
-    rows: split.differing,
+    rows: allRows,
     columns: csvColumns,
   });
 

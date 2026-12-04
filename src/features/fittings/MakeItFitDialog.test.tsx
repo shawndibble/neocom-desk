@@ -153,7 +153,8 @@ describe('MakeItFitDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add to plan: Drones Rigging IV' }));
     expect(mocks.addEntries).toHaveBeenCalledWith(
       [{ skillTypeID: DRONES_RIGGING, targetLevel: 4 }],
-      'Orca'
+      'Orca',
+      { name: 'Orca' }
     );
     mocks.skillFixes = { fixes: null, failed: false };
   });

@@ -129,7 +129,6 @@ function Board({
                 size,
                 view,
                 scope: scopeAll ? 'all' : 'header',
-                showOnPhone: true,
               }}
               previewView={built}
             />

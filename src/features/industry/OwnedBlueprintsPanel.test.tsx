@@ -19,6 +19,9 @@ const corp = vi.hoisted(() => ({
 }));
 vi.mock('./corpOwnedBlueprints', () => ({ useCorpOwnedBlueprints: () => corp.state }));
 
+const busy = vi.hoisted(() => ({ ends: new Map<number, number>() }));
+vi.mock('./busyBlueprints', () => ({ loadBusyBlueprintEnds: () => Promise.resolve(busy.ends) }));
+
 const CHARACTER_ID = 91;
 
 function bp(overrides: Partial<CharacterBlueprint>): CharacterBlueprint {
@@ -117,6 +120,7 @@ function renderPanel(onStartPlan = vi.fn(() => Promise.resolve(false))) {
 
 beforeEach(() => {
   corp.state = { blueprints: [], available: false, incomplete: false };
+  busy.ends = new Map();
   localStorage.clear();
   loadBlueprintLocation.mockReset();
   loadBlueprintLocation.mockImplementation((_c: number, locationId: number) =>
@@ -143,6 +147,15 @@ describe('OwnedBlueprintsPanel', () => {
     expect(await screen.findByText('Jita IV - Moon 4')).toBeInTheDocument();
     expect(await screen.findByText('Amarr VIII')).toBeInTheDocument();
     expect(screen.getByText('In container')).toBeInTheDocument();
+  });
+
+  it('marks only blueprints in a job with the job end', async () => {
+    busy.ends = new Map([[11, Date.now() + 3 * 3_600_000 + 60_000]]);
+    renderPanel();
+    const marker = await screen.findByText(/^In job until /);
+    expect(marker).toHaveTextContent('(3h');
+    expect(screen.getAllByText(/^In job until /)).toHaveLength(1);
+    expect(screen.getByText('Rifter Blueprint').closest('tr')).toContainElement(marker);
   });
 
   it('shows the blueprint name as plain text and starts the plan on a row click', async () => {

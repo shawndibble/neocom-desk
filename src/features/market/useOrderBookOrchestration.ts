@@ -15,6 +15,7 @@ import {
   orderBookLocationFor,
   useGlobalMarketOverrides,
   type OrderBookFetch,
+  type OrderBookProgress,
   type OrderBookLocation,
   type OrderBookView,
   type LoadedOrderBookView,
@@ -75,6 +76,7 @@ export interface UseOrderBookOrchestrationArgs {
 
 export interface OrderBookOrchestration {
   orderBookLoading: boolean;
+  orderBookProgress: OrderBookProgress | null;
   refreshTick: number;
   myOrderIds: ReadonlySet<number>;
   orderBookLocation: OrderBookLocation;
@@ -215,7 +217,7 @@ export function useOrderBookOrchestration({
   const hubRegionName =
     marketRegions?.find((r) => r.id === effectiveHub.regionId)?.name ?? effectiveHub.systemName;
 
-  const { orderBookFetch, orderBookLoading } = useOrderBookFetch({
+  const { orderBookFetch, orderBookLoading, orderBookProgress } = useOrderBookFetch({
     selectedTypeId,
     bookLocation,
     resetKey,
@@ -352,6 +354,7 @@ export function useOrderBookOrchestration({
   return useMemo(
     () => ({
       orderBookLoading,
+      orderBookProgress,
       refreshTick,
       myOrderIds,
       orderBookLocation,
@@ -393,6 +396,7 @@ export function useOrderBookOrchestration({
     }),
     [
       orderBookLoading,
+      orderBookProgress,
       refreshTick,
       myOrderIds,
       orderBookLocation,

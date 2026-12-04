@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -33,6 +34,8 @@ import { CommunitySharedFittings } from './CommunitySharedFittings';
 import { CommunitySharedPlans } from './CommunitySharedPlans';
 import { isOpenRequest } from '@/engine/communities/requests';
 import { isContentTab, type CommunityTab, type ContentTab } from './communityTabs';
+import { COMMUNITY_URL } from './communityUrl';
+import { useUrlParams } from '@/lib/useUrlState';
 import { RequestsTab } from './RequestsTab';
 import { FleetPayoutsTab } from './FleetPayoutsTab';
 import { useFleetPayouts } from './useFleetPayouts';
@@ -76,20 +79,16 @@ export function CommunityDetail({
   onChanged,
   onPatch,
   onGone,
-  initialTab = 'blueprints',
   initialSharing = false,
   initialPanel,
-  initialRequestId,
 }: {
   community: CommunitySummary;
   characterId: number;
   onChanged: () => void;
   onPatch: (patch: Partial<CommunitySummary>) => void;
   onGone: () => void;
-  initialTab?: CommunityTab;
   initialSharing?: boolean;
   initialPanel?: ManagePanel;
-  initialRequestId?: string;
 }) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
@@ -105,11 +104,12 @@ export function CommunityDetail({
   const [panel, setPanel] = useState<ManagePanel | null>(initialPanel ?? null);
   const [copied, setCopied] = useState<string | null>(null);
   const tabsId = useTabsId();
-  const [tab, setTab] = useState<CommunityTab>(initialTab);
-  const [requests, setRequests] = useState<JoinRequest[]>([]);
-  const [requestsOpened, setRequestsOpened] = useState(initialTab === 'requests');
+  const [{ tab }, setUrl] = useUrlParams(COMMUNITY_URL);
+  const [requestsOpened, setRequestsOpened] = useState(tab === 'requests');
+  if (tab === 'requests' && !requestsOpened) setRequestsOpened(true);
   const board = useCommunityRequests(characterId, community.id, requestsOpened);
-  const [payoutsOpened, setPayoutsOpened] = useState(initialTab === 'payouts');
+  const [payoutsOpened, setPayoutsOpened] = useState(tab === 'payouts');
+  if (tab === 'payouts' && !payoutsOpened) setPayoutsOpened(true);
   const fleet = useFleetPayouts(characterId, community.id, payoutsOpened);
   const myOpenPayouts = fleet.payouts?.filter(
     (p) => p.ownerUid === myUid && !fleetPayoutProgress(p).done && !isExpired(p, now)
@@ -130,7 +130,7 @@ export function CommunityDetail({
   }, [shownRequests, characterId, community.id]);
   const manageMenu = useOpenAfterMenu();
 
-  const [sharingOpen, setSharingOpen] = useState(initialSharing && isContentTab(initialTab));
+  const [sharingOpen, setSharingOpen] = useState(initialSharing && isContentTab(tab));
   const [contentKey, setContentKey] = useState(0);
   const { sharing, onFittingsMine, onPlansMine } = useTabSharing(
     characterId,
@@ -141,6 +141,8 @@ export function CommunityDetail({
     setSharingOpen(false);
     setContentKey((n) => n + 1);
   };
+
+  if (sharingOpen && !isContentTab(tab)) closeSharing();
 
   const [reload, setReload] = useState(0);
   useEffect(() => {
@@ -167,21 +169,15 @@ export function CommunityDetail({
   }, [characterId, community.id, community.memberCount, reload, reconnects]);
 
   const [requestsReload, setRequestsReload] = useState(0);
-  useEffect(() => {
-    if (!admin) return;
-    let cancelled = false;
-    loadJoinRequests(characterId, community.id).then(
-      (loaded) => {
-        if (!cancelled) setRequests(loaded);
-      },
-      () => {
-        if (!cancelled) setRequests([]);
-      }
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [admin, characterId, community.id, requestsReload]);
+  const loadRequests = useCallback(
+    () => loadJoinRequests(characterId, community.id),
+    [characterId, community.id]
+  );
+  const requestsLoad = useKeptLoad(
+    useKeyedLoad(`${characterId}:${community.id}:${requestsReload}`, loadRequests, !admin),
+    `${characterId}:${community.id}`
+  );
+  const requests: readonly JoinRequest[] | undefined = requestsLoad.data;
 
   const close = () => setDialog(null);
   const changed = () => {
@@ -194,7 +190,7 @@ export function CommunityDetail({
   const inviteFocus = () =>
     invitesBody.current?.querySelector<HTMLElement>('[data-invite-focus]') ?? null;
   const shownPanel = admin ? panel : null;
-  const waiting = admin ? requests.length : 0;
+  const waiting = admin ? (requests?.length ?? 0) : 0;
 
   const ids = { characterId, communityId: community.id };
   const tabLabels: Record<ContentTab, string> = {
@@ -293,7 +289,7 @@ export function CommunityDetail({
             if (!isContentTab(next) && sharingOpen) closeSharing();
             if (next === 'requests') setRequestsOpened(true);
             if (next === 'payouts') setPayoutsOpened(true);
-            setTab(next);
+            setUrl({ tab: next, request: null }, { push: true });
           }}
           label={t('communities.tabs.label')}
           className="mb-3"
@@ -310,7 +306,6 @@ export function CommunityDetail({
             </div>
           ) : tab === 'requests' ? (
             <RequestsTab
-              initialRequestId={initialRequestId}
               characterId={characterId}
               communityId={community.id}
               communityName={community.name}
@@ -387,7 +382,9 @@ export function CommunityDetail({
         placement={isPhone ? 'sheet-full' : 'center'}
       >
         <JoinRequestsList
-          requests={requests}
+          requests={requests ?? []}
+          failed={requestsLoad.status === 'failed'}
+          onRetry={requestsLoad.retry}
           characterId={characterId}
           communityId={community.id}
           onDecided={() => {

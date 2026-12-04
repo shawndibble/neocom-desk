@@ -4,6 +4,7 @@ import {
   fetchOrderBook,
   fetchOrderBookAcross,
   type OrderBookFetch,
+  type OrderBookProgress,
   type OrderBookLocation,
 } from '@/features/market/orderBookView';
 import type { JumpRangeFilter } from '@/features/route/currentSystem';
@@ -38,12 +39,14 @@ export function useOrderBookFetch({
 }: UseOrderBookFetchArgs) {
   const [orderBookFetch, setOrderBookFetch] = useState<OrderBookFetch | null>(null);
   const [orderBookLoading, setOrderBookLoading] = useState(false);
+  const [orderBookProgress, setOrderBookProgress] = useState<OrderBookProgress | null>(null);
 
   const [resetForKey, setResetForKey] = useState<string | null>(null);
   if (resetKey !== resetForKey) {
     setResetForKey(resetKey);
     onReset();
     setOrderBookFetch(null);
+    setOrderBookProgress(null);
     if (selectedTypeId !== null) setOrderBookLoading(true);
   }
 
@@ -78,17 +81,20 @@ export function useOrderBookFetch({
               selectedTypeId,
               allRegionsFetchIds,
               bookLocation,
-              () => cancelled
+              () => cancelled,
+              setOrderBookProgress
             )
           : await fetchOrderBook(selectedTypeId, bookLocation);
       if (cancelled) return;
       setOrderBookFetch(fetched);
+      setOrderBookProgress(null);
       setOrderBookLoading(false);
     })();
     return () => {
       cancelled = true;
+      setOrderBookProgress(null);
     };
   }, [selectedTypeId, bookLocation, fetchesAcross, allRegionsFetchIds, ready, refreshTick]);
 
-  return { orderBookFetch, orderBookLoading };
+  return { orderBookFetch, orderBookLoading, orderBookProgress };
 }

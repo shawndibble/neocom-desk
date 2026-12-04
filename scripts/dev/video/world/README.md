@@ -4,26 +4,29 @@ Shared mock account for the Neocom Desk product videos. Everything is invented a
 
 ## Layout
 
-| folder            | holds                                                                                                                                                                                                            |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `world/`          | the shared world: `openWorld`, cast, market, wallet, assets, skills, industry, `pilots.ts` (extra pilots and corps), `clock.ts` (scene time), `firebase.ts` and `firebaseRoutes.ts` (emulator ports, token mint) |
-| `kit/`            | recording helpers: `recorder.ts`, `take.ts`, `paste.ts`                                                                                                                                                          |
-| `scenes/<video>/` | one folder per video: `data.ts` (its story), `seed.ts` (Firestore), `world.ts` (its extra routes and `open...`)                                                                                                  |
-| `captures/`       | thin `*.video.ts` specs: a smoke spec and the takes                                                                                                                                                              |
+| folder            | holds                                                                                                                                                                                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `world/`          | the shared world: `openWorld`, cast, market, wallet, assets, skills, industry, `pilots.ts` (extra pilots and corps), `clock.ts` (scene time), `scene.ts` (`openScene`), `seed.ts` (sign-in seeding, `putRows`, `setSetting`), `firebase.ts` and `firebaseRoutes.ts` (emulator ports, token mint) |
+| `kit/`            | recording helpers: `recorder.ts`, `take.ts`, `paste.ts`                                                                                                                                                                                                                                          |
+| `scenes/<video>/` | one folder per video: `data.ts` (its story), `world.ts` (its extra routes and `open...`), optionally `seed.ts` (Firestore)                                                                                                                                                                       |
+| `captures/`       | thin `*.video.ts` specs: a smoke spec and the takes                                                                                                                                                                                                                                              |
+
+Scenes so far: `v11-communities` (Firestore emulators), `v12-trader-run`, `v13-payday`, `v14-second-agent`.
 
 ## Make a new video's world
 
-1. Copy `scenes/v11-communities/` to `scenes/<video>/`. Keep `data.ts` for the story, drop `seed.ts` if the video needs no Firestore.
-2. Define extra pilots with `makePilot` and `createRoster` from `world/pilots.ts`; take times from `sceneClock` in `world/clock.ts` and `DAY_MS`/`HOUR_MS` from `src/lib/age`.
-3. Call `openWorld` with `before` installers for the extra routes. For a pilot who is not Arden, sign in through the scene's `open...` helper, which uses `installMint(page, roster.ownerHashById)`.
-4. Add `captures/<video>-smoke.video.ts` that screenshots each page the story needs, and look at every PNG before recording takes.
-5. Run it:
+1. Create `scenes/<video>/data.ts` with the story: the scene time, the pilots (`makePilot`, `createRoster` in `world/pilots.ts`), and the orders, wallet rows and prices that differ from the shared world.
+2. In `scenes/<video>/world.ts` declare a `Scene` and export a one-line `open<Video>(page, path, options)` that calls `openScene(page, path, scene, options)`. A scene is data plus small overrides: `at` (the scene time), `location`, `overview`, `settings`, `install` (its extra routes) and `afterOpen`. `openScene` sets the scene time for both the browser and the node-side world (`worldNow`), so every generated date is relative to it.
+3. For a signed-in pilot who is not Arden, seed a lean world with `seedWorldAndGoto(page, path, { pilots: [pilot], ... })`; for mid-run changes use `putRows` and `setSetting`. Sign in to Firebase through `installMint(page, roster.ownerHashById)`.
+4. Use `DAY_MS`/`HOUR_MS` from `src/lib/age` and `worldNow()` or `sceneClock` for times; never `Date.now()` in the world.
+5. Add `captures/<video>-smoke.video.ts` that screenshots each page the story needs, and look at every PNG before recording takes.
+6. Run it:
 
 ```
-VIDEO_CHROMIUM=/opt/pw-browsers/chromium VITE_EVE_CLIENT_ID=sandbox VIDEO_OUT=<dir> npm run video:smoke -- <spec file name, e.g. world-smoke or v11-smoke>
+VIDEO_CHROMIUM=/opt/pw-browsers/chromium VITE_EVE_CLIENT_ID=sandbox VIDEO_OUT=<dir> npm run video:smoke -- <spec file name, e.g. world-smoke or v13-smoke>
 ```
 
-Emulator ports default to Firestore 8191 and Auth 9191; set `VIDEO_FIRESTORE_PORT`, `VIDEO_AUTH_PORT` and `VIDEO_VITE_PORT` so two captures can run side by side. Scenes that use Firestore need the emulators running.
+Emulator ports default to Firestore 8191 and Auth 9191; set `VIDEO_FIRESTORE_PORT`, `VIDEO_AUTH_PORT` and `VIDEO_VITE_PORT` so two captures can run side by side. Only scenes that use Firestore need the emulators running. The Vite port defaults to 5173 for every spec (V11 used 5191 and V12 5192 before); with `reuseExistingServer` a spec attaches to whatever already serves that port, so set `VIDEO_VITE_PORT` when a dev server is running in the main checkout.
 
 ## API: `openWorld(page, path, options)`
 

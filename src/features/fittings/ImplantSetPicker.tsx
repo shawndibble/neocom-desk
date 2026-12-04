@@ -41,6 +41,7 @@ import { loadItemNameMap } from '@/features/skills/typeCatalog';
 import { loadTypeNames } from '@/features/character/typeNames';
 import { ItemDetailModal } from '@/features/market/ItemDetailModal';
 import { useAsyncLoad } from '@/lib/useAsyncLoad';
+import type { JumpCloneChoice } from './jumpCloneImplantChoices';
 import { loadImplantMarketEntries } from './implantSlotLookup';
 import { loadImplantCatalog } from './useImplantFinder';
 import { guarded } from '@/app/routeChunks';
@@ -65,7 +66,11 @@ interface ImplantSetPickerProps {
     basis: ImplantBasis;
   };
   onUseClone?: () => void;
+  cloneChoices?: readonly JumpCloneChoice[];
+  cloneOwner?: string;
 }
+
+const NO_CHOICES: readonly JumpCloneChoice[] = [];
 
 const EMPTY_SET: FittingImplantSet = { implants: [], boosters: [] };
 
@@ -263,6 +268,8 @@ export function ImplantSetPicker({
   onChange,
   finder,
   onUseClone,
+  cloneChoices = NO_CHOICES,
+  cloneOwner,
 }: ImplantSetPickerProps) {
   const { t } = useTranslation();
   const tabsId = useTabsId();
@@ -390,6 +397,31 @@ export function ImplantSetPicker({
     </div>
   );
 
+  const jumpClones = cloneChoices.length > 0 && (
+    <div className="space-y-1">
+      <p className={eyebrowClassName}>
+        {cloneOwner
+          ? t('fittings.implants.otherClonesOf', { name: cloneOwner })
+          : t('fittings.implants.otherClones')}
+      </p>
+      <ul className="flex flex-wrap gap-2">
+        {cloneChoices.map((clone) => (
+          <li key={clone.id}>
+            <Button
+              size="sm"
+              onClick={() => onChange({ implants: [...clone.implants], boosters: [] })}
+            >
+              {t('fittings.implants.useJumpClone', {
+                label: clone.label,
+                count: clone.implants.length,
+              })}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
   if (!finder || !plannedFitting) {
     return (
       <Modal
@@ -400,6 +432,7 @@ export function ImplantSetPicker({
       >
         <div className="space-y-3 p-3">
           {inUse}
+          {jumpClones}
           {setEditor}
         </div>
       </Modal>
@@ -419,6 +452,7 @@ export function ImplantSetPicker({
     >
       <div className="space-y-3 p-3">
         {inUse}
+        {jumpClones}
         <Tabs
           tabsId={tabsId}
           tabs={tabs}

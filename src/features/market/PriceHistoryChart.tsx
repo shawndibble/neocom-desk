@@ -15,7 +15,7 @@ import {
 import { Fragment, useMemo, type ReactNode } from 'react';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { useTranslation } from 'react-i18next';
-import { DataTable, InfoTooltip, type DataTableColumn } from '@/components/ui';
+import { DataAgeBadge, DataTable, InfoTooltip, type DataTableColumn } from '@/components/ui';
 import { TableActionsMenu } from '@/components/ui/TableExport';
 import { useTableExport } from '@/components/ui/useTableExport';
 import { ColumnPickerMenu } from '@/components/ui/ColumnPickerMenu';
@@ -54,6 +54,7 @@ import {
   type RegionOpenSeries,
 } from '@/engine/market/priceHistoryOpen';
 import { TableScroll } from '@/components/ui/TableScroll';
+import { destroyedAsOfDate, type DestroyedSeries } from './destroyedPerDay';
 
 export interface ComparedRegionSeries {
   regionId: number;
@@ -72,6 +73,7 @@ interface PriceHistoryChartProps {
   openPrices?: readonly RegionOpenSeries[];
   series?: PriceSeriesChoice;
   openMissing?: ReadonlySet<number>;
+  destroyed?: DestroyedSeries | null;
 }
 
 const NO_COMPARISONS: readonly ComparedRegionSeries[] = [];
@@ -112,6 +114,7 @@ interface ChartRow extends Partial<Omit<MarketHistoryPoint, 'date'>> {
   comparison: Readonly<Record<number, number>>;
   buy: Readonly<Record<number, number>>;
   sell: Readonly<Record<number, number>>;
+  destroyed: number | undefined;
 }
 
 function averageLabel(
@@ -177,6 +180,11 @@ export function HistoryTooltip({
             {t('market.priceHistory.orderCount')}: {formatVolume(point.orderCount ?? 0)}
           </p>
         </>
+      )}
+      {point.destroyed !== undefined && (
+        <p>
+          {t('market.priceHistory.destroyed')}: {formatVolume(point.destroyed)}
+        </p>
       )}
       {drawn.map((c) => {
         const open = openLines.find((l) => l.regionId === c.regionId);
@@ -264,6 +272,7 @@ export default function PriceHistoryChart({
   openPrices = NO_OPEN,
   series = 'both',
   openMissing = NO_MISSING,
+  destroyed = null,
 }: PriceHistoryChartProps) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
@@ -344,8 +353,13 @@ export default function PriceHistoryChart({
       comparison: averages,
       buy,
       sell,
+      destroyed:
+        destroyed && date >= destroyed.from && date <= destroyed.asOf
+          ? (destroyed.counts.get(date) ?? 0)
+          : undefined,
     }));
-  }, [joined, movingAverage]);
+  }, [joined, movingAverage, destroyed]);
+  const drawsDestroyed = chartData.some((row) => row.destroyed !== undefined);
 
   const tableRows = useMemo<PriceHistoryTableRow[]>(
     () =>
@@ -680,6 +694,7 @@ export default function PriceHistoryChart({
                 width={ordersAxisWidth}
                 tickFormatter={(value: number) => formatCompactNumber(value)}
               />
+              <YAxis yAxisId="destroyed" hide />
               <Bar
                 isAnimationActive={false}
                 yAxisId="volume"
@@ -698,6 +713,20 @@ export default function PriceHistoryChart({
                 connectNulls
                 name={t('market.priceHistory.orderCount')}
               />
+              {drawsDestroyed && (
+                <Line
+                  isAnimationActive={false}
+                  yAxisId="destroyed"
+                  type={CURVE_TYPE}
+                  dataKey="destroyed"
+                  stroke="var(--color-text)"
+                  strokeWidth={1.5}
+                  strokeDasharray="1 3"
+                  dot={false}
+                  connectNulls
+                  name={t('market.priceHistory.destroyed')}
+                />
+              )}
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -758,6 +787,25 @@ export default function PriceHistoryChart({
               color="var(--color-series-order-count)"
             />
           </li>
+          {drawsDestroyed && destroyed && (
+            <li>
+              <LegendItem
+                label={t('market.priceHistory.destroyed')}
+                shape="dashed"
+                dash="1 3"
+                color="var(--color-text)"
+                note={
+                  <>
+                    <InfoTooltip
+                      label={t('common.aboutLabel', { label: t('market.priceHistory.destroyed') })}
+                      content={t('market.priceHistory.destroyedTip')}
+                    />
+                    <DataAgeBadge date={destroyedAsOfDate(destroyed)} />
+                  </>
+                }
+              />
+            </li>
+          )}
           {comparisons.map((c, slot) => {
             const stroke = compareRegionStroke(slot);
             const open = drawnOpenLines.find((l) => l.regionId === c.regionId);

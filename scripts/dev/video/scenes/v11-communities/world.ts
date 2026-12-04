@@ -1,15 +1,14 @@
 import type { Page, Route } from '@playwright/test';
-import { b64, emulatorPorts } from '../../world/firebase';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '../../../../../src/lib/age';
+import { worldNow } from '../../world/clock';
+import { ALL_SCOPES, seedWorldAndGoto } from '../../world/seed';
+import { emulatorPorts } from '../../world/firebase';
 import { CORS, installEmulatorPorts, installMint } from '../../world/firebaseRoutes';
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { installEsiMock } from '../../../../../e2e/support/mockEsi';
-import { installSsoMock, EXP_SECONDS } from '../../../../../e2e/support/mockSso';
+import { installSsoMock } from '../../../../../e2e/support/mockSso';
 import { overviewLayoutSetting } from '../../../../../e2e/support/authSeed';
-import { SCOPES } from '../../../../../e2e/support/fixtureData';
-import { SCOPE_GROUPS } from '../../../../../src/esi/registry';
-import { scopesForGroup } from '../../../../../src/esi/scopes';
 import { installPersonalEsi } from '../../../sandbox/personalEsi';
 import { openWorld } from '../../world/world';
 import { BASE_PRICE } from '../../world/catalog';
@@ -168,7 +167,7 @@ export async function installBuybackContract(page: Page): Promise<void> {
     }
     if (!/\/contracts\/?$/.test(path)) return route.fallback();
     const finished = buybackContract.mode === 'finished';
-    const issued = buybackContract.issuedAt || Date.now() - 1_800_000;
+    const issued = buybackContract.issuedAt || worldNow() - 30 * MINUTE_MS;
     return json(route, [
       {
         contract_id: BUYBACK_CONTRACT_ID,
@@ -185,11 +184,11 @@ export async function installBuybackContract(page: Page): Promise<void> {
         reward: 0,
         volume: 1240.5,
         date_issued: new Date(issued).toISOString(),
-        date_expired: new Date(issued + 14 * 86_400_000).toISOString(),
+        date_expired: new Date(issued + 14 * DAY_MS).toISOString(),
         ...(finished
           ? {
-              date_accepted: new Date(issued + 3_600_000).toISOString(),
-              date_completed: new Date(issued + 3_600_000).toISOString(),
+              date_accepted: new Date(issued + HOUR_MS).toISOString(),
+              date_completed: new Date(issued + HOUR_MS).toISOString(),
             }
           : {}),
         start_location_id: 60_003_109,
@@ -226,7 +225,7 @@ export async function installR2(page: Page): Promise<void> {
       contentType: 'application/json',
       headers: { 'access-control-allow-origin': '*' },
       body: JSON.stringify({
-        lastSyncedAt: Date.now() - 600_000,
+        lastSyncedAt: worldNow() - 10 * MINUTE_MS,
         types: {},
         regionIds: [10000002],
       }),
@@ -333,13 +332,6 @@ export async function installV11Esi(page: Page): Promise<void> {
     return route.fallback();
   });
 }
-
-const scopes = [...new Set([...SCOPES, ...SCOPE_GROUPS.flatMap((group) => scopesForGroup(group))])];
-
-function accessTokenFor(p: Pilot): string {
-  return `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({ sub: `CHARACTER:EVE:${p.id}`, name: p.name, owner: p.ownerHash, exp: EXP_SECONDS, scp: scopes, iss: 'login.eveonline.com' })}.fakesig`;
-}
-
 const SP_AT = [0, 250, 1415, 8000, 45255, 256000];
 function juno() {
   const low: Record<string, number> = {
@@ -408,8 +400,8 @@ async function installLean(page: Page, p: Pilot): Promise<void> {
       case 'online':
         return json(route, {
           online: true,
-          last_login: new Date().toISOString(),
-          last_logout: new Date(Date.now() - 36e5).toISOString(),
+          last_login: new Date(worldNow()).toISOString(),
+          last_logout: new Date(worldNow() - HOUR_MS).toISOString(),
           logins: 40,
         });
       case 'ship':
@@ -423,71 +415,6 @@ async function installLean(page: Page, p: Pilot): Promise<void> {
     }
   });
 }
-
-async function seedLean(
-  page: Page,
-  p: Pilot,
-  path: string,
-  settings: readonly { key: string; value: unknown }[]
-) {
-  await page.route('**/__v11-seed-blank', (route) =>
-    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>seed</title>' })
-  );
-  await page.goto('./__v11-seed-blank');
-  await page.evaluate(
-    async (seed) => {
-      const database = await new Promise<IDBDatabase>((resolve, reject) => {
-        const request = indexedDB.open('neocom', 10);
-        request.onupgradeneeded = () => {
-          for (const [name, keyPath] of Object.entries({
-            characters: 'characterId',
-            tokens: 'characterId',
-            settings: 'key',
-          }))
-            request.result.createObjectStore(name, { keyPath });
-        };
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      await new Promise<void>((resolve, reject) => {
-        const tx = database.transaction(['characters', 'tokens', 'settings'], 'readwrite');
-        tx.objectStore('characters').put({
-          characterId: seed.id,
-          name: seed.name,
-          ownerHash: seed.hash,
-          addedAt: Date.now() - 30 * 86_400_000,
-        });
-        tx.objectStore('tokens').put({
-          characterId: seed.id,
-          accessToken: seed.token,
-          refreshToken: `fake-refresh-${seed.id}`,
-          expiresAt: seed.exp * 1000,
-          scopes: seed.scopes,
-        });
-        for (const s of seed.settings) tx.objectStore('settings').put(s);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-      database.close();
-    },
-    {
-      id: p.id,
-      name: p.name,
-      hash: p.ownerHash,
-      token: accessTokenFor(p),
-      exp: EXP_SECONDS,
-      scopes,
-      settings: [
-        { key: 'activeCharacterId', value: p.id },
-        { key: 'sync.navHidden', value: [] },
-        { key: 'hintCounts', value: { rowHint: 1, goTo: 1, columnPickerHint: 1 } },
-        ...settings,
-      ],
-    }
-  );
-  await page.goto(path);
-}
-
 export interface OpenOptions {
   settings?: readonly { key: string; value: unknown }[];
   before?: (page: Page) => Promise<void>;
@@ -520,17 +447,17 @@ export async function openV11(
     await openWorld(page, path, { warm: false, settings, before: common });
     return;
   }
-  await installSsoMock(page, scopes);
+  await installSsoMock(page, ALL_SCOPES);
   await installEsiMock(page);
   await installPersonalEsi(page);
   await common(page);
   await installLean(page, pilot);
-  void overviewLayoutSetting;
-  void readFileSync;
-  await seedLean(page, pilot, path, [
-    overviewLayoutSetting([{ kind: 'training', size: 'M' }]),
-    ...settings,
-  ]);
+  await seedWorldAndGoto(page, path, {
+    activeId: pilot.id,
+    scopes: ALL_SCOPES,
+    pilots: [pilot],
+    settings: [overviewLayoutSetting([{ kind: 'training', size: 'M' }]), ...settings],
+  });
 }
 
 export async function seedArdenPlan(page: Page, path: string): Promise<void> {
@@ -540,7 +467,7 @@ export async function seedArdenPlan(page: Page, path: string): Promise<void> {
     characterId: P_ARDEN.id,
     name: PLAN_NAME,
     remapCount: 0,
-    updatedAt: Date.now() - 2 * 86_400_000,
+    updatedAt: worldNow() - 2 * DAY_MS,
     entries: PLAN_ENTRIES.map(([name, targetLevel]) => ({
       skillTypeID: skillId(name),
       targetLevel,

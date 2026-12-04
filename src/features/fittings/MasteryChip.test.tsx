@@ -103,7 +103,8 @@ describe('MasteryChip', () => {
     await waitFor(() =>
       expect(target.addEntries).toHaveBeenCalledWith(
         [{ skillTypeID: 3436, targetLevel: 4 }],
-        'Vexor'
+        'Vexor',
+        { name: 'Vexor' }
       )
     );
   });

@@ -56,6 +56,49 @@ describe('useTargetPlan', () => {
     });
   });
 
+  describe('goal milestone', () => {
+    const two = [
+      { skillTypeID: 100, targetLevel: 3 },
+      { skillTypeID: 200, targetLevel: 2 },
+    ];
+
+    it('a bulk add with a goal writes a milestone on the last added step; undo removes it', async () => {
+      const { result } = renderHook(() => useTargetPlan(CHARACTER_ID));
+      const added = await result.current.addEntries(two, 'Vexor', { name: 'Vexor' });
+
+      let plan = (await db.skillPlans.get(added.planId))!;
+      expect(plan.milestones).toEqual([
+        expect.objectContaining({ name: 'Vexor', skillTypeID: 200, level: 2 }),
+      ]);
+      expect(plan.milestones?.[0].fittingId).toBeUndefined();
+
+      await result.current.removeEntries(added.planId, added.added);
+      plan = (await db.skillPlans.get(added.planId))!;
+      expect(plan.milestones ?? []).toEqual([]);
+    });
+
+    it('a saved fit writes the fit-goal milestone', async () => {
+      const { result } = renderHook(() => useTargetPlan(CHARACTER_ID));
+      const added = await result.current.addEntries(two, 'Vexor', {
+        name: 'Vexor',
+        fittingId: 'f1',
+      });
+      const plan = (await db.skillPlans.get(added.planId))!;
+      expect(plan.milestones?.[0]).toEqual(expect.objectContaining({ fittingId: 'f1' }));
+    });
+
+    it('a single-skill add or no goal writes none', async () => {
+      const { result } = renderHook(() => useTargetPlan(CHARACTER_ID));
+      const single = await result.current.addEntries([two[0]], 'Vexor', { name: 'Vexor' });
+      expect((await db.skillPlans.get(single.planId))!.milestones ?? []).toEqual([]);
+      const noGoal = await result.current.addEntries(
+        [two[1], { skillTypeID: 300, targetLevel: 1 }],
+        'Vexor'
+      );
+      expect((await db.skillPlans.get(noGoal.planId))!.milestones ?? []).toEqual([]);
+    });
+  });
+
   describe('removeEntries keeps Remap Markers anchored (#2051)', () => {
     const OVERRIDE = { intelligence: 27, memory: 21, perception: 17, willpower: 17, charisma: 17 };
 

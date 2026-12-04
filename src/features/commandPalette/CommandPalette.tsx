@@ -28,6 +28,7 @@ import { moveHighlight, type ComboboxNavKey } from '@/lib/comboboxNav';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { beginAddCharacterLogin } from '@/app/loginFlow';
 import { routePaste } from '@/app/pasteRouting';
+import { SETTINGS_SEARCH_KEYS } from '@/app/settingsSearchKeys';
 import { listNavDestinations, NAV_LOCK_PATHS, type NavDestination } from '@/app/navDestinations';
 import { recentNavFor, viewPathFor } from '@/app/navRail';
 import { useRecentNav } from '@/app/navPreferences';
@@ -115,6 +116,7 @@ function useShippedProviders(): {
         srpVisible,
         t,
         hiddenTabPaths,
+        settingsSearchKeys: SETTINGS_SEARCH_KEYS,
       }),
     [locked, corpVisible, capabilities, srpVisible, t, hiddenTabPaths]
   );

@@ -297,6 +297,7 @@ export function Market() {
 
   const {
     orderBookLoading,
+    orderBookProgress,
     refreshTick,
     myOrderIds,
     orderBookLocation,
@@ -874,7 +875,15 @@ export function Market() {
                       ) : orderBookLoading &&
                         !regionsUnavailable &&
                         (!orderBookView || orderBookFailed) ? (
-                        <Spinner block="panel" label={t('common.loading')} />
+                        <Spinner
+                          block="panel"
+                          showLabel={orderBookProgress !== null}
+                          label={
+                            orderBookProgress
+                              ? t('market.loadingRegions', orderBookProgress)
+                              : t('common.loading')
+                          }
+                        />
                       ) : orderBookFailed ? (
                         <EmptyState
                           title={t('market.orderBookFailedTitle')}

@@ -1,4 +1,5 @@
 import { createLocalSetting } from '@/lib/useLocalSetting';
+import { DEFAULT_HAULING_CATEGORY_ID, isHaulingCategoryId } from './haulingCategories';
 
 export const HAULING_FILTER_SETTING_KEY = 'haulingFilter';
 
@@ -9,6 +10,7 @@ export interface StoredHaulingFilter {
   margin: number;
   demand: HaulingDemandFilter;
   maxprice: number | null;
+  cat: number;
 }
 
 export const DEFAULT_HAULING_FILTER: StoredHaulingFilter = {
@@ -16,6 +18,7 @@ export const DEFAULT_HAULING_FILTER: StoredHaulingFilter = {
   margin: 3,
   demand: 'steady',
   maxprice: null,
+  cat: DEFAULT_HAULING_CATEGORY_ID,
 };
 
 export function parseStoredHaulingFilter(raw: unknown): StoredHaulingFilter | null {
@@ -30,7 +33,11 @@ export function parseStoredHaulingFilter(raw: unknown): StoredHaulingFilter | nu
     Number.isSafeInteger(record.maxprice) && (record.maxprice as number) > 0
       ? (record.maxprice as number)
       : null;
-  return { days, margin, demand, maxprice };
+  const cat =
+    typeof record.cat === 'number' && isHaulingCategoryId(record.cat)
+      ? record.cat
+      : DEFAULT_HAULING_CATEGORY_ID;
+  return { days, margin, demand, maxprice, cat };
 }
 
 export const useHaulingFilterPref = createLocalSetting<StoredHaulingFilter>({

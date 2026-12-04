@@ -111,7 +111,11 @@ describe('every route must declare its scope requirement', () => {
       '/login',
       '/s/:shareId',
       '/share/:shareId',
+      '/share/appraisal',
+      '/share/dscan',
       '/share/fitting',
+      '/share/local',
+      '/share/map',
       '/survey',
     ]);
   });

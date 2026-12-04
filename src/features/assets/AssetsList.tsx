@@ -1,6 +1,6 @@
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { cx } from '@/lib/cx';
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -34,6 +34,8 @@ import {
 import { summarizeAskEstimates } from '@/engine/contracts/askEstimate';
 import { AbyssalValueNote } from '@/features/abyssal/AbyssalValueNote';
 import { formatIsk, formatIskCompact } from '@/lib/isk';
+import { formatCubicMetres } from '@/lib/volume';
+import { matchTotals } from './assetSelection';
 import { collectItemIds, collectStationItemIds, type StationSortField } from '@/engine/assetTree';
 import { assetNodeSegment } from '@/engine/assetPath';
 import { ItemColumnLabels, JumpsAwayText, SecurityValue } from '@/features/assets/assetBrowserRows';
@@ -77,6 +79,9 @@ export function AssetsList({
     abyssal,
     askEstimateByTypeId,
     itemValueByItemId,
+    priceByTypeId,
+    pricesReady,
+    volumeByTypeId,
     mergedTypeNames,
     mergedLocationNames,
     characterBadges,
@@ -124,6 +129,21 @@ export function AssetsList({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const openInFittings = useOpenInFittings();
+  const deepest = resolved.trail[resolved.trail.length - 1] ?? resolved.station;
+  const scope: readonly CharacterAsset[] = useMemo(() => {
+    if (flatModeActive) return flatMatches.map((match) => match.asset);
+    if (pathStationId === null) return mergedAssets;
+    if (!deepest) return [];
+    const ids = 'kind' in deepest ? collectItemIds(deepest) : collectStationItemIds(deepest);
+    return ids.flatMap((id) => assetsByItemId.get(id) ?? []);
+  }, [flatModeActive, flatMatches, pathStationId, mergedAssets, deepest, assetsByItemId]);
+  const scopeTotals = useMemo(
+    () =>
+      flatModeActive || pathStationId !== null
+        ? matchTotals(scope, priceByTypeId, itemValueByItemId, volumeByTypeId)
+        : null,
+    [flatModeActive, pathStationId, scope, priceByTypeId, itemValueByItemId, volumeByTypeId]
+  );
   if (activeCharacterId === null) return null;
   const crumbs =
     resolved.station === null
@@ -167,7 +187,6 @@ export function AssetsList({
     'min-w-0 truncate text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
   const parentHref =
     crumbs.length > 1 ? crumbs[crumbs.length - 2].href : assetHref(null, [], query);
-  const deepest = resolved.trail[resolved.trail.length - 1] ?? resolved.station;
   const currentTotals =
     deepest && (!('kind' in deepest) || deepest.kind !== 'item') ? deepest : null;
   const itemsSuffix = currentTotals && (
@@ -178,13 +197,6 @@ export function AssetsList({
     </span>
   );
 
-  const scope: readonly CharacterAsset[] = (() => {
-    if (flatModeActive) return flatMatches.map((match) => match.asset);
-    if (pathStationId === null) return mergedAssets;
-    if (!deepest) return [];
-    const ids = 'kind' in deepest ? collectItemIds(deepest) : collectStationItemIds(deepest);
-    return ids.flatMap((id) => assetsByItemId.get(id) ?? []);
-  })();
   const abyssalSummary: AbyssalSummary | null = abyssal.isAbyssalType
     ? summarizeAbyssal(
         abyssalItemRefs(scope, abyssal.isAbyssalType).map((item) => item.itemId),
@@ -211,6 +223,12 @@ export function AssetsList({
             <IskAmount value={currentTotals.estimatedValue} decimals={0} />
           </span>
         ),
+      });
+    }
+    if (scopeTotals) {
+      facts.push({
+        key: 'volume',
+        node: t('assets.select.totalVolume', { volume: formatCubicMetres(scopeTotals.volume) }),
       });
     }
     const jumps = resolvedStation ? jumpsAwayOf(station.locationId) : undefined;
@@ -263,6 +281,29 @@ export function AssetsList({
               <span className={eyebrowClassName}>
                 {t('assets.search.resultCount', { count: flatMatches.length })}
               </span>
+              {scopeTotals && flatMatches.length > 0 && (
+                <span
+                  data-testid="assets-match-totals"
+                  className="text-[0.6875rem] text-text-dim tabular-nums"
+                >
+                  {pricesReady && (
+                    <>
+                      <span className="text-sm font-semibold text-isk-pos">
+                        {formatIsk(scopeTotals.isk)}
+                      </span>
+                      {' · '}
+                    </>
+                  )}
+                  {t('assets.select.totalVolume', {
+                    volume: formatCubicMetres(scopeTotals.volume),
+                  })}
+                  {scopeTotals.units !== null &&
+                    ` · ${t('assets.match.units', { count: scopeTotals.units })}`}
+                  {pricesReady &&
+                    scopeTotals.unpriced > 0 &&
+                    ` · ${t('assets.select.unpriced', { count: scopeTotals.unpriced })}`}
+                </span>
+              )}
               <div className="ml-auto flex items-center gap-2">
                 {searchActive && (
                   <IconButton
@@ -353,6 +394,14 @@ export function AssetsList({
                   <span className="text-sm font-semibold text-isk-pos">
                     <IskAmount value={currentTotals.estimatedValue} decimals={0} />
                   </span>
+                  {scopeTotals && (
+                    <span className="hidden sm:inline">
+                      {' · '}
+                      {t('assets.select.totalVolume', {
+                        volume: formatCubicMetres(scopeTotals.volume),
+                      })}
+                    </span>
+                  )}
                 </span>
               )}
               {deepest && 'kind' in deepest && deepest.kind === 'ship' && (

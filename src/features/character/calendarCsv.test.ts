@@ -30,11 +30,19 @@ describe('calendarCsvColumns', () => {
       'calendar.csvDate',
       'calendar.csvTitle',
       'calendar.csvDetail',
+      'calendar.csvCharacter',
       'calendar.csvCorporation',
       'calendar.csvResponse',
       'calendar.csvImportant',
       'calendar.csvId',
     ]);
+  });
+
+  it('names the owning Character on a row, blank when the view is one Character', () => {
+    expect(valuesOf(item({ characterName: 'Second Pilot' }))['calendar.csvCharacter']).toBe(
+      'Second Pilot'
+    );
+    expect(valuesOf(item())['calendar.csvCharacter']).toBeUndefined();
   });
 
   it('exports a calendar event with its response, importance and event id', () => {

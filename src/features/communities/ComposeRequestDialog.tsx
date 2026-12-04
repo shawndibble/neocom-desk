@@ -53,6 +53,7 @@ import { DialogFooter } from '@/components/ui/DialogFooter';
 
 export interface ComposePrefill {
   lines?: readonly RequestLine[];
+  location?: string;
 }
 
 export interface ComposeEditing {
@@ -127,7 +128,7 @@ export function ComposeRequestDialog({
 }) {
   const { t } = useTranslation();
   const id = useId();
-  const [location, setLocation] = useState(editing?.request.location ?? '');
+  const [location, setLocation] = useState(editing?.request.location ?? prefill?.location ?? '');
   const [terms, setTerms] = useState(editing?.request.terms ?? '');
   const [text, setText] = useState('');
   const [pasteOpen, setPasteOpen] = useState(false);
@@ -314,23 +315,26 @@ export function ComposeRequestDialog({
       placement="wide"
       dirty={touched && !busy}
       footer={
-        <DialogFooter>
-          <Button size="sm" variant="ghost" aria-disabled={busy || undefined} onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          <Tooltip content={!canSubmit ? t('common.needsInput') : null}>
-            <Button
-              size="sm"
-              variant="primary"
-              type="submit"
-              form={formId}
-              loading={busy}
-              aria-disabled={!canSubmit || undefined}
-            >
-              {submitLabel}
+        <>
+          {error && <InlineError className="mb-2 text-right">{error}</InlineError>}
+          <DialogFooter>
+            <Button size="sm" variant="ghost" aria-disabled={busy || undefined} onClick={onClose}>
+              {t('common.cancel')}
             </Button>
-          </Tooltip>
-        </DialogFooter>
+            <Tooltip content={!canSubmit ? t('common.needsInput') : null}>
+              <Button
+                size="sm"
+                variant="primary"
+                type="submit"
+                form={formId}
+                loading={busy}
+                aria-disabled={!canSubmit || undefined}
+              >
+                {submitLabel}
+              </Button>
+            </Tooltip>
+          </DialogFooter>
+        </>
       }
     >
       <form
@@ -552,7 +556,6 @@ export function ComposeRequestDialog({
               )}
             </>
           )}
-          {error && <InlineError>{error}</InlineError>}
           <LiveStatus announceKey={announce.key}>{announce.text}</LiveStatus>
         </div>
         <aside className="min-w-0">

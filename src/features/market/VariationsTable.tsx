@@ -12,6 +12,7 @@ import { MarketItemLink } from './MarketItemLink';
 import { versusSelf, type VariationRow } from './variations';
 import { variationsCsvColumns } from './variationsCsv';
 import { useHaulingDemand } from './haulingDemand';
+import { SoldPerDayFailedNote } from './SoldPerDayFailedNote';
 import { soldPerDayColumn } from './appraisalVolume';
 import type { TradeHub } from '@/market/hubs';
 import type { Translate } from '@/lib/translate';
@@ -65,7 +66,12 @@ export function VariationsTable({
   soldPerDayHub,
 }: VariationsTableProps) {
   const { t } = useTranslation();
-  const { demand, settled: demandSettled } = useHaulingDemand(soldPerDayHub?.regionId ?? null);
+  const {
+    demand,
+    settled: demandSettled,
+    failed: demandFailed,
+    retry: retryDemand,
+  } = useHaulingDemand(soldPerDayHub?.regionId ?? null);
   const soldRegionName = soldPerDayHub?.regionName ?? null;
   const csvColumns = useMemo(
     () =>
@@ -212,6 +218,7 @@ export function VariationsTable({
           {t('market.variations.buy')} {priceCell(selfSummary, 'buy', t)}
         </span>
       </p>
+      {demandFailed && soldRegionName !== null && <SoldPerDayFailedNote onRetry={retryDemand} />}
       <TableScroll>
         <DataTable
           {...tableExport.tableProps}

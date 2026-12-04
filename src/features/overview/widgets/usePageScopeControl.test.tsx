@@ -35,7 +35,6 @@ const widget = (id: string, kind: string, scope: Widget['scope']): Widget => ({
   size: 'M',
   view: 'number',
   scope,
-  showOnPhone: true,
 });
 
 function Picker() {

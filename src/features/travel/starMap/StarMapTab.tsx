@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { useCharacterIdsWithScopes } from '@/app/characterIdsWithScopes';
@@ -6,6 +6,7 @@ import { OriginCrumb } from '@/components/OriginCrumb';
 import {
   Button,
   DataAgeBadge,
+  IconButton,
   LoadFailedState,
   PageHeader,
   Popover,
@@ -21,17 +22,19 @@ import {
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { onMapSystemId } from '@/engine/starMap/model';
-import { regionModel } from '@/engine/starMap/regionLayout';
 import { LOCATION_SCOPE } from '@/features/character/characterWhereabouts';
 import { useCharacters } from '@/features/character/useCharacters';
+import { ROUTER_BASENAME } from '@/app/routerPath';
+import { writeToClipboard } from '@/lib/clipboard';
+import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { useIsDesktop } from '@/lib/useIsDesktop';
 import { useIsPhone } from '@/lib/useIsPhone';
-import { enumParam, optionalIdParam } from '@/lib/urlState';
 import { useUrlParams } from '@/lib/useUrlState';
 import type { TravelTabProps } from '../travelTab';
 import { useTripParams, useTripRoute } from '../useTripRoute';
+import { MAP_PARAMS } from './mapParams';
 import { PLAIN_LAYER } from './layers/plain';
-import { DEFAULT_LAYER_ID, LAYER_IDS, MAP_LAYERS, layerById } from './layers/registry';
+import { MAP_LAYERS, layerById } from './layers/registry';
 import { useLayerFeed } from './layers/useLayerFeed';
 import { MapLegend } from './MapLegend';
 import { MapSearch } from './MapSearch';
@@ -40,16 +43,12 @@ import { FindNearest } from './nearest/FindNearest';
 import { SystemDrawer, SystemSlideOver } from './panel/SystemPanel';
 import { StarMap } from './StarMap';
 import { SystemMenu } from './SystemMenu';
-import { MAP_VIEWS, mapTrip } from './starMapContext';
+import { publicMapLink } from './mapLink';
+import { mapTrip } from './starMapContext';
+import { useMapSelection } from './useMapSelection';
 import { useStarMapModel } from './useStarMapModel';
 
-const MAP_PARAMS = {
-  colorBy: enumParam(LAYER_IDS, DEFAULT_LAYER_ID),
-  system: optionalIdParam(),
-  region: optionalIdParam(),
-  view: enumParam(MAP_VIEWS, '2d'),
-  follow: optionalIdParam(),
-};
+const COPIED_MS = 2000;
 
 const FOLLOW_SCOPES = [LOCATION_SCOPE];
 
@@ -78,25 +77,11 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
   const shownLayer = data.status === 'ready' ? layer : PLAIN_LAYER;
   const location = useLocation();
   const map = model.status === 'ready' ? model.data : null;
-  const selected = map && params.system !== null ? (map.byId.get(params.system) ?? null) : null;
-  const linkedRegion =
-    map && params.region !== null && map.regions.some((r) => r.id === params.region)
-      ? params.region
-      : null;
-  const regionId = linkedRegion !== null && selected ? selected.regionId : linkedRegion;
-  const shownMap = map && regionId !== null ? regionModel(map, regionId) : map;
-  const select = useCallback(
-    (id: number | null) => {
-      const system = id === null ? undefined : map?.byId.get(id);
-      setParams(
-        regionId !== null && system && system.regionId !== regionId
-          ? { system: id, region: system.regionId }
-          : { system: id }
-      );
-    },
-    [setParams, map, regionId]
+  const { selected, regionId, shownMap, select, openRegion, close } = useMapSelection(
+    map,
+    params,
+    setParams
   );
-  const close = () => select(null);
   const characters = useCharacters();
   const located = useCharacterIdsWithScopes(FOLLOW_SCOPES);
   const followable = useMemo(
@@ -109,10 +94,14 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
     setFollowPaused(false);
     setParams({ follow: id });
   };
-  const openRegion = useCallback(
-    (id: number) => setParams({ region: id, system: null }, { push: true }),
-    [setParams]
-  );
+  const { copied, flash } = useCopyFeedback(COPIED_MS);
+  const copyPublicLink = () =>
+    void writeToClipboard(
+      publicMapLink(window.location.origin + ROUTER_BASENAME, {
+        ...params,
+        colorBy: layer.id,
+      })
+    ).then(() => flash());
 
   return (
     <div className="space-y-4">
@@ -168,6 +157,16 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
             value={followed?.characterId ?? null}
             onChange={follow}
           />
+          <IconButton
+            icon={copied ? <Icon.Done /> : <Icon.Share />}
+            label={copied ? t('travel.starMap.linkCopied') : t('travel.starMap.copyLink')}
+            onClick={copyPublicLink}
+          />
+          {data.status === 'loading' && (
+            <span className="flex items-center gap-1 text-sm text-text-dim md:hidden">
+              <Spinner size="sm" /> {t('travel.starMap.layerLoading')}
+            </span>
+          )}
           {data.status === 'failed' && (
             <span className="flex items-center gap-2 text-sm text-warning">
               {t('travel.starMap.layerFailed')}

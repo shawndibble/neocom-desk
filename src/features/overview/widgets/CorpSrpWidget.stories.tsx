@@ -69,7 +69,7 @@ function feed(over: Partial<CorpSrpFeed>): CorpSrpFeed {
 }
 
 function tile(view: WidgetModel['view']): WidgetModel {
-  return { id: 'srp', kind: 'corpSrp', size: 'M', view, scope: 'header', showOnPhone: true };
+  return { id: 'srp', kind: 'corpSrp', size: 'M', view, scope: 'header' };
 }
 
 function Srp({ data, view }: { data: CorpSrpFeed; view: WidgetModel['view'] }): ReactNode {

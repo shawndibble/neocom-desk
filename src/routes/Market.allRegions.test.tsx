@@ -204,6 +204,27 @@ describe('Market Browser: All regions', () => {
     expect(hits.get(HEIMATAR)).toBe(1);
   });
 
+  it('counts the regions loaded so far, in text, while the rest are pending', async () => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get(`${ESI_BASE_URL}/markets/:regionId/orders`, async ({ params }) => {
+        const regionId = Number(params.regionId);
+        if (regionId === HEIMATAR) await held;
+        return HttpResponse.json(ORDERS_BY_REGION[regionId] ?? [], {
+          headers: { 'X-Pages': '1' },
+        });
+      })
+    );
+    window.history.pushState({}, '', `/market/browser?type=${RIFTER}&region=all`);
+    renderMarketRoute();
+
+    expect(await screen.findByText('Loading regions… 2 of 3')).toBeVisible();
+    release();
+    await screen.findByRole('table', { name: 'Sell Orders' });
+    expect(screen.queryByText(/Loading regions/)).not.toBeInTheDocument();
+  });
+
   it('shows the regions that loaded, with a note for the one that failed', async () => {
     const hits = new Map<number, number>();
     server.use(regionOrdersHandler(hits, [DOMAIN]));

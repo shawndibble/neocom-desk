@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { worldNow } from '../../world/clock';
 import { chunk } from '../../../../../src/lib/chunk';
 import { DAY_MS, HOUR_MS } from '../../../../../src/lib/age';
 import { emulatorPorts } from '../../world/firebase';
@@ -71,7 +72,7 @@ export interface SeedOptions {
 
 export async function seedCircle(options: SeedOptions = {}): Promise<void> {
   const db = adminDb();
-  const now = Date.now();
+  const now = worldNow();
   await fetch(`http://${EMULATOR}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, {
     method: 'DELETE',
   });
@@ -212,7 +213,7 @@ async function writePlanShare(
 export async function sharePlanAsArden(): Promise<void> {
   const db = adminDb();
   const writes: [unknown, Record<string, unknown>][] = [];
-  await writePlanShare((r, d) => writes.push([r, d]), communityDoc(), Date.now());
+  await writePlanShare((r, d) => writes.push([r, d]), communityDoc(), worldNow());
   for (const [r, d] of writes) await (r as { set: (d: unknown) => Promise<unknown> }).set(d);
   void db;
 }
@@ -236,12 +237,12 @@ export async function seedBrannPledge(delivered = false): Promise<void> {
           quantity: 1,
           delivered: delivered ? 1 : 0,
           contractIds: delivered ? [162_004_417] : [],
-          ...(delivered ? { auto: 1, through: Date.now() } : {}),
+          ...(delivered ? { auto: 1, through: worldNow() } : {}),
         },
       },
       updatedAt: Timestamp.now(),
     });
-  await mtu.ref.update({ lastActivityAt: Date.now() });
+  await mtu.ref.update({ lastActivityAt: worldNow() });
   await communityDoc()
     .collection('boardVersion')
     .doc('current')
@@ -250,7 +251,7 @@ export async function seedBrannPledge(delivered = false): Promise<void> {
 }
 
 export async function seedArdenMtuRequest(): Promise<void> {
-  const now = Date.now();
+  const now = worldNow();
   await communityDoc()
     .collection('itemRequests')
     .doc('req-arden-mtu')

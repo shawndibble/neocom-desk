@@ -49,7 +49,6 @@ const widget = (extra: Partial<Widget> = {}): Widget => ({
   size: 'M',
   view: 'chart',
   scope: 'header',
-  showOnPhone: true,
   ...extra,
 });
 

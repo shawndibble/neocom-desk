@@ -1,9 +1,10 @@
 import { ALERT_CHARACTER_PARAM } from '@/lib/alertCharacterParam';
-import { HIGHLIGHT_PARAM } from '@/lib/highlightParam';
+import { HIGHLIGHT_PARAM, OPEN_PARAM, mailOpenHref } from '@/lib/highlightParam';
 import {
   sharedMoonPopPath,
   sharedPopIdOfOccurrenceKey,
 } from '@/engine/notificationDiffs/sharedMoonPop';
+import { piColonyHref } from '@/features/pi/piPlanLink';
 import type { NotificationEventId } from './events';
 
 const ICON_URL = '/icons/icon-192.png';
@@ -47,7 +48,7 @@ export const NOTIFICATION_ROUTES: Record<NotificationEventId, string> = {
   stockBelowTarget: '/market/stock',
   incursionNearby: '/travel/route',
   skyhookRaidableNearby: '/overview',
-  shipLost: '/overview',
+  shipLost: '/travel/pilot',
   characterNeedsLogin: '/characters',
   communityJoinRequest: '/communities',
   communityMemberJoined: '/communities',
@@ -86,10 +87,12 @@ function withParam(url: string, key: string, value: string): string {
   return `${path}?${params}`;
 }
 
-type SubjectUrl = (base: string, subjectId: number) => string;
+type SubjectUrl = (base: string, subjectId: number, characterId?: number) => string;
 
 const highlightRow: SubjectUrl = (base, subjectId) =>
   withParam(base, HIGHLIGHT_PARAM, String(subjectId));
+
+const openItem: SubjectUrl = (base, subjectId) => withParam(base, OPEN_PARAM, String(subjectId));
 
 const SUBJECT_URLS: Partial<Record<NotificationEventId, SubjectUrl>> = {
   marketOrderFilled: highlightRow,
@@ -103,9 +106,18 @@ const SUBJECT_URLS: Partial<Record<NotificationEventId, SubjectUrl>> = {
   industryJobComplete: highlightRow,
   corpIndustryJobReady: highlightRow,
   corpMemberJoined: highlightRow,
+  planetaryExtractionDone: (_base, subjectId) => piColonyHref(subjectId),
+  planetaryExtractorExpiring: (_base, subjectId) => piColonyHref(subjectId),
+  newMail: (_base, subjectId, characterId) => mailOpenHref(subjectId, characterId ?? null),
+  newCalendarEvent: openItem,
+  calendarEventStarting: openItem,
   priceAlertTriggered: (base, subjectId) => withParam(base, 'type', String(subjectId)),
   stockBelowTarget: (base, subjectId) => withParam(base, 'market', String(subjectId)),
   incursionNearby: (base, subjectId) => withParam(base, 'stops', String(subjectId)),
+  shipLost: (base, subjectId, characterId) =>
+    characterId === undefined
+      ? base
+      : highlightRow(withParam(base, 'pilot', String(characterId)), subjectId),
   corpWalletThreshold: (base, subjectId) => withParam(base, 'division', String(subjectId)),
 };
 
@@ -121,7 +133,8 @@ export function notificationUrlForSubject(
   const url = SUBJECT_URLS[eventId as NotificationEventId];
   const own = occurrenceKey === undefined ? undefined : occurrencePath(eventId, occurrenceKey);
   const routed =
-    own ?? (url === undefined || subjectId === undefined ? base : url(base, subjectId));
+    own ??
+    (url === undefined || subjectId === undefined ? base : url(base, subjectId, characterId));
   return characterId === undefined
     ? routed
     : withParam(routed, ALERT_CHARACTER_PARAM, String(characterId));

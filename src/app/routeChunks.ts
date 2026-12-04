@@ -117,9 +117,19 @@ export const loadEmploymentHistory = named(
 );
 export const loadSettings = named(() => import('@/routes/Settings'), 'Settings');
 export const loadHelp = named(() => import('@/routes/Help'), 'Help');
+export const loadSharedStarMap = named(
+  () => import('@/features/travel/starMap/PublicStarMap'),
+  'PublicStarMap'
+);
 export const loadFittingShared = named(() => import('@/routes/FittingShared'), 'FittingShared');
 export const loadCommunityJoin = named(() => import('@/routes/CommunityJoin'), 'CommunityJoin');
 export const loadSurveyStart = named(() => import('@/routes/SurveyStart'), 'SurveyStart');
+export const loadPublicAppraisal = named(
+  () => import('@/routes/PublicAppraisal'),
+  'PublicAppraisal'
+);
+export const loadPublicDscan = named(() => import('@/routes/PublicScan'), 'PublicDscan');
+export const loadPublicLocal = named(() => import('@/routes/PublicScan'), 'PublicLocal');
 export const loadSharedLink = named(() => import('@/routes/SharedLink'), 'SharedLink');
 export const loadCorpTaxBookVerify = named(
   () => import('@/routes/CorpTaxBookVerify'),

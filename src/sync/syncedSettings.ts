@@ -44,7 +44,6 @@ export const SYNCED_SETTING_KEYS: readonly string[] = [
   'sync.oreRefiningStructureRate',
   'sync.overviewCardOrder',
   'sync.overviewHiddenCards',
-  'sync.overviewLayout',
   'sync.corpOverviewLayout',
   'sync.corpStockTargets',
   'sync.piCustomsRates',

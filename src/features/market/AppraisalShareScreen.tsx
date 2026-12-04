@@ -56,11 +56,19 @@ export type AppraisalShareState =
 
 interface AppraisalShareScreenProps {
   state: AppraisalShareState;
-  expiresAt: number;
+  expiresAt?: number;
   openInApp?: OpenInApp;
+  controls?: ReactNode;
+  generatedLabel?: string;
 }
 
-export function AppraisalShareScreen({ state, expiresAt, openInApp }: AppraisalShareScreenProps) {
+export function AppraisalShareScreen({
+  state,
+  expiresAt,
+  openInApp,
+  controls,
+  generatedLabel,
+}: AppraisalShareScreenProps) {
   const { t } = useTranslation();
   const timeZone = useTimeZone();
   const isPhone = useIsPhone();
@@ -215,6 +223,8 @@ export function AppraisalShareScreen({ state, expiresAt, openInApp }: AppraisalS
         />
       )}
 
+      {controls}
+
       {state.status === 'ready' && (
         <>
           <div className="flex items-start justify-between gap-3 border-b border-line px-1 py-2">
@@ -272,13 +282,15 @@ export function AppraisalShareScreen({ state, expiresAt, openInApp }: AppraisalS
 
           <StatChips className="border-t border-line px-1 py-2">
             <StatChip
-              label={t('appraisalShare.generatedLabel')}
+              label={generatedLabel ?? t('appraisalShare.generatedLabel')}
               value={formatTimestamp(new Date(state.view.generatedAt * 1000), timeZone)}
             />
-            <StatChip
-              label={t('appraisalShare.expiresLabel')}
-              value={formatTimestamp(new Date(expiresAt), timeZone)}
-            />
+            {expiresAt !== undefined && (
+              <StatChip
+                label={t('appraisalShare.expiresLabel')}
+                value={formatTimestamp(new Date(expiresAt), timeZone)}
+              />
+            )}
           </StatChips>
           {refineModal !== null && view !== null && appraisal !== null && setup !== null && (
             <RefineBreakdownModal

@@ -16,7 +16,6 @@ const widget: WidgetModel = {
   size: 'M',
   view: 'number',
   scope: 'all',
-  showOnPhone: true,
 };
 
 const donut = (completed: number, summary: string): DonutChartModel => ({

@@ -1,11 +1,9 @@
+import { resetWorldNow, setWorldNow, worldNow } from './clock';
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { installEsiMock } from '../../../../e2e/support/mockEsi';
 import { installSsoMock } from '../../../../e2e/support/mockSso';
 import { overviewLayoutSetting, type SeededWidget } from '../../../../e2e/support/authSeed';
-import { SCOPES } from '../../../../e2e/support/fixtureData';
-import { SCOPE_GROUPS } from '../../../../src/esi/registry';
-import { scopesForGroup } from '../../../../src/esi/scopes';
 import { TRADE_HUBS } from '../../../../src/market/hubs';
 import { DAY_MS, HOUR_MS } from '../../../../src/lib/age';
 import { utcDay } from '../../../../src/engine/localDay';
@@ -30,9 +28,9 @@ import { characterAssets, assetNames } from './assets';
 import { basePrice, BASE_PRICE, typeGroup, typeName } from './catalog';
 import { blueprints, industryJobs, mining } from './industry';
 import { OWN_ORDERS, aggregate, bookAt, history, ownPrice, regionBook } from './market';
-import { seedWorldAndGoto } from './seed';
+import { ALL_SCOPES, seedWorldAndGoto } from './seed';
 import { characterAttributes, characterSkillQueue, characterSkills } from './skills';
-import { BALANCES, walletBooks } from './wallet';
+import { BALANCES, walletBooks, resetWalletBooks } from './wallet';
 import { portraitSvg } from './portraits';
 
 const data = <T>(file: string): T =>
@@ -58,6 +56,7 @@ export interface WorldOptions {
   stationId?: number | null;
   overview?: readonly SeededWidget[] | false;
   settings?: readonly { key: string; value: unknown }[];
+  at?: number;
   before?: (page: Page) => Promise<void>;
   warm?: boolean;
   scopes?: readonly string[];
@@ -189,7 +188,7 @@ function characterAnswer(
     volume_total: spec.total,
     volume_remain: spec.remain,
     min_volume: 1,
-    issued: new Date(Date.now() - spec.ageHours * HOUR_MS).toISOString(),
+    issued: new Date(worldNow() - spec.ageHours * HOUR_MS).toISOString(),
     duration: spec.duration ?? 90,
     range: spec.buy ? 'station' : 'region',
     ...(spec.buy ? { escrow: roundIsk(ownPrice(spec) * spec.remain) } : {}),
@@ -235,8 +234,8 @@ function characterAnswer(
     case 'online':
       return {
         online: options.active,
-        last_login: new Date(Date.now() - 3 * HOUR_MS).toISOString(),
-        last_logout: new Date(Date.now() - 9 * HOUR_MS).toISOString(),
+        last_login: new Date(worldNow() - 3 * HOUR_MS).toISOString(),
+        last_logout: new Date(worldNow() - 9 * HOUR_MS).toISOString(),
         logins: 1402 + (member.id % 50),
       };
     case 'clones':
@@ -248,8 +247,8 @@ function characterAnswer(
           location_type: 'station',
           implants: clone.implants,
         })),
-        last_clone_jump_date: new Date(Date.now() - 19 * DAY_MS).toISOString(),
-        last_station_change_date: new Date(Date.now() - 140 * DAY_MS).toISOString(),
+        last_clone_jump_date: new Date(worldNow() - 19 * DAY_MS).toISOString(),
+        last_station_change_date: new Date(worldNow() - 140 * DAY_MS).toISOString(),
       };
     case 'industry/jobs':
       return industryJobs(member.id);
@@ -263,12 +262,12 @@ function characterAnswer(
         {
           corporation_id: CORPORATION.id,
           record_id: 3,
-          start_date: new Date(Date.now() - 380 * DAY_MS).toISOString(),
+          start_date: new Date(worldNow() - 380 * DAY_MS).toISOString(),
         },
         {
           corporation_id: 1_000_009,
           record_id: 2,
-          start_date: new Date(Date.now() - 900 * DAY_MS).toISOString(),
+          start_date: new Date(worldNow() - 900 * DAY_MS).toISOString(),
         },
       ];
     default:
@@ -300,7 +299,7 @@ function orderHistory(characterId: number) {
       volume_total: spec.total,
       volume_remain: 0,
       min_volume: 1,
-      issued: new Date(Date.now() - (40 + index * 6) * DAY_MS).toISOString(),
+      issued: new Date(worldNow() - (40 + index * 6) * DAY_MS).toISOString(),
       duration: 90,
       range: 'region',
       state: index % 2 === 0 ? 'expired' : 'cancelled',
@@ -518,7 +517,7 @@ async function installWorldPrices(page: Page) {
     }
     const typeId = Number(/\/open-prices\/(\d+)\.json$/.exec(path)?.[1]);
     if (!Number.isInteger(typeId)) return route.fallback();
-    const dates = Array.from({ length: 30 }, (_, d) => utcDay(Date.now() - (30 - d) * DAY_MS));
+    const dates = Array.from({ length: 30 }, (_, d) => utcDay(worldNow() - (30 - d) * DAY_MS));
     const stations = Object.fromEntries(
       hubStations.map((stationId) => {
         const sell = dates.map(
@@ -570,6 +569,9 @@ export async function openWorld(
   path: string,
   options: WorldOptions = {}
 ): Promise<void> {
+  if (options.at === undefined) resetWorldNow();
+  else setWorldNow(options.at);
+  resetWalletBooks();
   const active = resolveActive(options.active);
   const home = HOME[active.id];
   const systemId = options.systemId ?? home.systemId;
@@ -579,9 +581,7 @@ export async function openWorld(
       : options.systemId === undefined || options.systemId === home.systemId
         ? home.stationId
         : null;
-  const scopes = options.scopes ?? [
-    ...new Set([...SCOPES, ...SCOPE_GROUPS.flatMap((group) => scopesForGroup(group))]),
-  ];
+  const scopes = options.scopes ?? ALL_SCOPES;
 
   await installSsoMock(page, scopes);
   await installEsiMock(page);

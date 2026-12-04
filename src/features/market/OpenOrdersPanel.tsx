@@ -17,7 +17,6 @@ import {
   SearchInput,
   SegmentedControl,
   Spinner,
-  type DataTableSort,
   sortRows,
 } from '@/components/ui';
 import { useColumnVisibility } from '@/lib/columnVisibility';
@@ -41,7 +40,8 @@ import { useRouteSnapshot } from '@/lib/useRouteSnapshot';
 import { useHighlightParam } from '@/lib/useHighlightParam';
 import { useOpenParam } from '@/lib/useOpenParam';
 import { useIsPhone } from '@/lib/useIsPhone';
-import {} from '@/lib/useUrlState';
+import { useUrlParam } from '@/lib/useUrlState';
+import { optionalSortParam } from '@/lib/urlState';
 import { TableActionsMenu } from '@/components/ui/TableExport';
 import { PageHeaderPortals } from './PageHeaderPortals';
 import type { PageHeaderSlots } from './pageHeaderSlots';
@@ -107,6 +107,8 @@ interface OpenOrdersPanelProps {
   onLeaveCorporation?: () => void;
 }
 
+const TABLE_SORT_PARAM = optionalSortParam();
+
 export function OpenOrdersPanel({
   headerSlots,
   corporation = false,
@@ -153,7 +155,7 @@ export function OpenOrdersPanel({
   const [viewPicked, setViewPicked] = useState(false);
   const isPhone = useIsPhone();
   const [detailOrderId, setDetailOrderId] = useState<number | null>(openParamId);
-  const [tableSort, setTableSort] = useState<DataTableSort | null>(null);
+  const [tableSort, setTableSort] = useUrlParam('orders.tsort', TABLE_SORT_PARAM);
   const [legendOpen, setLegendOpen] = useState(false);
   const orderDetail = useOrderDetail();
   const structureFees = useStructureFees((state) => state.value);

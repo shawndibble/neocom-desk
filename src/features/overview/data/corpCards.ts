@@ -41,15 +41,16 @@ export interface StructureCounts {
 
 export function structureCounts(items: readonly CorpBoardItem[]): StructureCounts {
   let timers = 0;
-  let lowFuel = 0;
+  const lowFuel = new Set<string>();
   let offline = 0;
   for (const item of items) {
     if (item.kind === 'structureTimer') timers += 1;
     else if (item.kind === 'structureFuel') {
-      if (item.severity === 'critical' || item.severity === 'warning') lowFuel += 1;
+      if (item.severity === 'critical' || item.severity === 'warning')
+        lowFuel.add(item.id.replace(/^(fuel|gas):/, ''));
     } else if (item.kind === 'serviceOffline') offline += 1;
   }
-  return { timers, lowFuel, offline };
+  return { timers, lowFuel: lowFuel.size, offline };
 }
 
 export function structuresSeverity(data: StructuresView | null): DeadlineSeverity | null {

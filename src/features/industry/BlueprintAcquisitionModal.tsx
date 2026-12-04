@@ -4,11 +4,14 @@ import {
   Button,
   ColumnPickerMenu,
   DataTable,
+  EmptyState,
   Eyebrow,
   Modal,
   Spinner,
   useOpenAfterMenu,
 } from '@/components/ui';
+import { InlineError } from '@/components/ui/InlineError';
+import { TableScroll } from '@/components/ui/TableScroll';
 import { Well } from '@/components/ui/Well';
 import type { MaterialSourcing } from '@/engine/industry/types';
 import { blueprintLpRate } from '@/engine/loyalty/marketLpValue';
@@ -83,7 +86,10 @@ import {
 
 export type { AcquisitionOwnedCopy } from './blueprintAcquisitionSources';
 
-type Load<T> = { status: 'loading' } | { status: 'unavailable' } | { status: 'ready'; data: T };
+type Load<T> =
+  | { status: 'loading'; retry: () => void }
+  | { status: 'unavailable'; retry: () => void }
+  | { status: 'ready'; data: T; retry: () => void };
 const LOADING_SPINNER_DELAY_MS = 200;
 
 const NO_COMMUNITY: readonly CommunityTierRow[] = [];
@@ -115,10 +121,12 @@ function useLoad<T>(load: () => Promise<T | null>, key: string): Load<T> {
   const result = useKeyedLoad(key, loader);
   if (result.status === 'ready') {
     return result.data === null
-      ? { status: 'unavailable' }
-      : { status: 'ready', data: result.data };
+      ? { status: 'unavailable', retry: result.retry }
+      : { status: 'ready', data: result.data, retry: result.retry };
   }
-  return { status: result.status === 'failed' ? 'unavailable' : 'loading' };
+  return result.status === 'failed'
+    ? { status: 'unavailable', retry: result.retry }
+    : { status: 'loading', retry: result.retry };
 }
 
 interface Place {
@@ -214,7 +222,7 @@ export function BlueprintAcquisitionModal({
   );
   const lpOffers = lp.status === 'ready' ? lp.data.map((m) => m.offer) : [];
   const turnIns = useLoad(
-    () => loadLpTurnInPricer(hub, lpOffers),
+    () => loadLpTurnInPricer(hub, lpOffers, true),
     `${hub.id}:${lpOffers.map((o) => o.offer_id).join(',')}`
   );
 
@@ -428,11 +436,22 @@ export function BlueprintAcquisitionModal({
     lp.status === 'loading' && t('industry.bpAcqLpLoading'),
   ].filter((line): line is string => Boolean(line));
   const unavailable = [
-    contracts.status === 'unavailable' && t('industry.bpAcqContractsUnavailable'),
-    (market.status === 'unavailable' || marketView?.status === 'failed') &&
-      t('industry.bpAcqMarketUnavailable'),
-    lp.status === 'unavailable' && t('industry.bpAcqLpUnavailable'),
-  ].filter((line): line is string => Boolean(line));
+    contracts.status === 'unavailable' && {
+      text: t('industry.bpAcqContractsUnavailable'),
+      retry: contracts.retry,
+    },
+    (market.status === 'unavailable' || marketView?.status === 'failed') && {
+      text: t('industry.bpAcqMarketUnavailable'),
+      retry: market.retry,
+    },
+    lp.status === 'unavailable' && { text: t('industry.bpAcqLpUnavailable'), retry: lp.retry },
+    lp.status === 'ready' &&
+      lpOffers.length > 0 &&
+      turnIns.status === 'unavailable' && {
+        text: t('industry.bpAcqLpTurnInsUnavailable'),
+        retry: turnIns.retry,
+      },
+  ].filter((line): line is { text: string; retry: () => void } => Boolean(line));
   const hasLp = rows.some((row) => row.source === 'lp');
 
   return (
@@ -527,9 +546,12 @@ export function BlueprintAcquisitionModal({
           </p>
         )}
         {unavailable.map((line) => (
-          <p key={line} className="text-text-dim">
-            {line}
-          </p>
+          <div key={line.text} className="flex flex-wrap items-center gap-2">
+            <InlineError>{line.text}</InlineError>
+            <Button size="sm" variant="ghost" onClick={line.retry}>
+              {t('common.retry')}
+            </Button>
+          </div>
         ))}
         {marketView?.region.override && (
           <p className="text-text-dim">
@@ -538,9 +560,23 @@ export function BlueprintAcquisitionModal({
         )}
 
         {visible.length === 0 ? (
-          loading.length === 0 && <p className="text-text-dim">{t('industry.bpAcqNoMatches')}</p>
+          loading.length === 0 &&
+          (rows.length === 0 ? (
+            unavailable.length === 0 && (
+              <EmptyState variant="inline" title={t('industry.bpAcqNoSources')} />
+            )
+          ) : (
+            <EmptyState
+              title={t('industry.bpAcqNoMatches')}
+              action={
+                <Button size="sm" onClick={() => setFilters(defaultFilters(planHub))}>
+                  {t('common.resetFilters')}
+                </Button>
+              }
+            />
+          ))
         ) : (
-          <div className="min-w-0 overflow-x-auto">
+          <TableScroll className="min-w-0">
             <DataTable
               label={t('industry.bpAcqTableLabel')}
               columns={columns}
@@ -570,7 +606,7 @@ export function BlueprintAcquisitionModal({
               rowClassName={(row) => (row.pickable ? undefined : 'opacity-75')}
               stickyHeader={false}
             />
-          </div>
+          </TableScroll>
         )}
 
         {hasLp && <LpValueField id="bp-acq-lp-value" note={t('industry.bpAcqLpValueHint')} />}

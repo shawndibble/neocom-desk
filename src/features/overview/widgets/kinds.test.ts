@@ -41,6 +41,7 @@ const ALL_IDS = [
   'incursions',
   'sovRaids',
   'militaryCampaigns',
+  'factionWarfare',
   'routeSafety',
   'hauling',
   'kills',
@@ -70,8 +71,6 @@ const CORP_IDS = [
   'corpAssets',
   'corpSrp',
 ];
-
-const CORP_SOON: string[] = [];
 
 const overviewKinds = () => boardKinds('overview');
 
@@ -104,7 +103,7 @@ describe('widget kind catalogue', () => {
   it('gates every available corp kind on a capability, and only corp kinds', () => {
     const UNGATED = new Set(['corpKills']);
     for (const k of boardKinds('corp')) {
-      if (k.availability === 'available' && !UNGATED.has(k.id)) {
+      if (!UNGATED.has(k.id)) {
         expect(k.capabilities.length, k.id).toBeGreaterThan(0);
       }
     }
@@ -123,17 +122,9 @@ describe('widget kind catalogue', () => {
 
   it('gates the SRP widget on the SRP officer capability alone', () => {
     const srp = getKind('corpSrp')!;
-    expect(srp.availability).toBe('available');
     expect(kindOpenTo(srp, NO_CORP_CAPABILITIES)).toBe(false);
     expect(kindOpenTo(srp, { ...NO_CORP_CAPABILITIES, canManageSrp: true })).toBe(true);
     expect(kindOpenTo(srp, { ...NO_CORP_CAPABILITIES, canReadContracts: true })).toBe(false);
-  });
-
-  it('marks the corp kinds with no data source yet as coming soon', () => {
-    const soon = boardKinds('corp')
-      .filter((k) => k.availability === 'comingSoon')
-      .map((k) => k.id);
-    expect(soon).toEqual(CORP_SOON);
   });
 
   it('has unique ids', () => {
@@ -234,11 +225,7 @@ describe('widget kind catalogue', () => {
     }
   });
 
-  it('marks no Overview kind as coming soon: every one is available', () => {
-    const soon = overviewKinds()
-      .filter((k) => k.availability === 'comingSoon')
-      .map((k) => k.id);
-    expect(soon).toEqual([]);
+  it('treats every Overview kind as addable', () => {
     expect(isAddable('wallet')).toBe(true);
     expect(isAddable('routeSafety')).toBe(true);
     expect(isAddable('kills')).toBe(true);

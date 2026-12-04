@@ -1,11 +1,10 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { CharacterBoardItem } from '@/engine/character/board';
 import { pastDeadlineLabelKey } from '@/engine/character/board';
 import { formatDuration } from '@/lib/duration';
 import { formatTimeOfDay } from '@/lib/timestamp';
 import { useTimeZone } from '@/lib/timeFormat';
-import { highlightHref } from '@/lib/highlightParam';
 import * as Icon from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
 import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
@@ -13,6 +12,8 @@ import { RESPONSE_KEY, RESPONSE_TEXT_TONE } from './calendarResponseTone';
 import { KIND_LABEL } from './calendarKindLabels';
 import { KIND_ICON } from './calendarKindIcons';
 import { KIND_TEXT } from '@/components/ui/kindTone';
+import { boardItemHref } from './boardItemHref';
+import { useActiveCharacter } from '@/stores/activeCharacter';
 
 export interface CharacterBoardRowProps {
   item: CharacterBoardItem;
@@ -40,8 +41,10 @@ export function CharacterBoardRow({
     : t('calendar.due', { duration: formatDuration(item.remainingMs / 1000) });
 
   const openable = item.kind === 'calendarEvent' && onSelectEvent !== undefined;
-  const contractHref =
-    item.kind === 'contractExpiry' ? highlightHref('/contracts/history', item.sourceId) : null;
+  const linkHref = boardItemHref(item);
+  const setActiveCharacter = useActiveCharacter((state) => state.setActiveCharacter);
+  const ownerId = item.characterId;
+  const navigate = useNavigate();
 
   const body = (
     <>
@@ -70,15 +73,31 @@ export function CharacterBoardRow({
             ` · ${t(`calendar.detail.${item.kind}.${item.extra.detail}`, item.extra.detail)}${item.extra.atMs === undefined ? '' : ` ${formatTimeOfDay(new Date(item.extra.atMs), zone)}`}`}
           {item.corporation && ` · ${item.corporation.name}`}
           {item.sharedBy && !hideSharedBy && ` · ${item.sharedBy.name}`}
+          {item.characterName && ` · ${item.characterName}`}
         </span>
       </span>
     </>
   );
 
-  if (contractHref) {
+  if (linkHref) {
     return (
       <Link
-        to={contractHref}
+        to={linkHref}
+        onClick={
+          ownerId === undefined
+            ? undefined
+            : (event) => {
+                const plain =
+                  event.button === 0 &&
+                  !event.metaKey &&
+                  !event.ctrlKey &&
+                  !event.shiftKey &&
+                  !event.altKey;
+                if (!plain) return;
+                event.preventDefault();
+                void setActiveCharacter(ownerId).then(() => navigate(linkHref));
+              }
+        }
         className={cx(
           'group flex min-h-9 w-full items-start gap-2.5 px-3 py-2 text-left',
           rowInteractiveClassName,

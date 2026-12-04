@@ -100,7 +100,7 @@ export function compareHubFixtureRoutes(): FixtureRoute[] {
   const at = (tail: string) => new RegExp(String.raw`^/characters/\d+${tail}$`);
   return [
     ...walletFixtureRoutes(),
-    { path: at('/standings/'), respond: () => ({ body: [] }) },
+    { path: at('/standings/?'), respond: () => ({ body: [] }) },
     { path: at('/skills'), respond: () => ({ body: { skills: [], total_sp: 0 } }) },
     { path: at('/skillqueue'), respond: () => ({ body: [] }) },
     { path: at('/implants'), respond: () => ({ body: [] }) },

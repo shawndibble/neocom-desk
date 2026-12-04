@@ -69,7 +69,7 @@ describe('buildLayoutFromRoles', () => {
     const l = buildLayoutFromRoles(['trader'], null, ids());
     expect(new Set(l.widgets.map((w) => w.id)).size).toBe(l.widgets.length);
     const orders = l.widgets.find((w) => w.kind === 'orders')!;
-    expect(orders).toMatchObject({ size: 'L', view: 'table', scope: 'header', showOnPhone: true });
+    expect(orders).toMatchObject({ size: 'L', view: 'table', scope: 'header' });
   });
 
   it('leaves out corp kinds the character cannot open', () => {

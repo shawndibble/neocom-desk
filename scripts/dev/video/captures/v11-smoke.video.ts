@@ -1,4 +1,5 @@
 import { test, type Page } from '@playwright/test';
+import { APP_URL } from '../kit/appUrl';
 import { mkdirSync } from 'node:fs';
 import { hideSandboxNoise } from '../kit/recorder';
 import {
@@ -18,7 +19,6 @@ import {
   seedArdenPlan,
 } from '../scenes/v11-communities/world';
 
-test.use({ baseURL: 'http://localhost:5191/' });
 test.setTimeout(900_000);
 const OUT = process.env.VIDEO_OUT ?? 'test-results/v11-smoke';
 mkdirSync(OUT, { recursive: true });
@@ -279,7 +279,7 @@ test('V11 smoke ch08', async ({ page, browser }) => {
   await page.waitForTimeout(3000);
 
   const context = await browser.newContext({
-    baseURL: 'http://localhost:5191/',
+    baseURL: APP_URL,
     viewport: { width: 1440, height: 960 },
     deviceScaleFactor: 1.5,
   });

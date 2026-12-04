@@ -299,3 +299,35 @@ describe('ImplantSetPicker — one add box', () => {
     );
   });
 });
+
+describe('ImplantSetPicker — other jump clones', () => {
+  it('offers each implanted jump clone, and choosing one seeds the set', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderInRouter(
+      <ImplantSetPicker
+        open
+        onClose={vi.fn()}
+        implantSet={undefined}
+        onChange={onChange}
+        cloneOwner="Mina"
+        cloneChoices={[
+          { id: 7, label: 'Jita', implants: [13283, 13284] },
+          { id: 8, label: 'Mining', implants: [13283] },
+        ]}
+      />
+    );
+    expect(screen.getByText('Other jump clones of Mina')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Jita · 2 implants' }));
+    expect(onChange).toHaveBeenLastCalledWith({ implants: [13283, 13284], boosters: [] });
+    await user.click(screen.getByRole('button', { name: 'Mining · 1 implant' }));
+    expect(onChange).toHaveBeenLastCalledWith({ implants: [13283], boosters: [] });
+  });
+
+  it('shows nothing without implanted jump clones', () => {
+    renderInRouter(
+      <ImplantSetPicker open onClose={vi.fn()} implantSet={undefined} onChange={vi.fn()} />
+    );
+    expect(screen.queryByText(/Other jump clones/)).not.toBeInTheDocument();
+  });
+});

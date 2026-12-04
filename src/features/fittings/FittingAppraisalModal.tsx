@@ -1,5 +1,5 @@
 import { formatCount } from '@/lib/formatCount';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -8,14 +8,24 @@ import {
   Modal,
   type DataTableColumn,
 } from '@/components/ui';
-import type { Appraisal, AppraisalRow } from '@/engine/market/appraisal';
+import { useCharacterLacksEndpoints } from '@/app/useGrantedScopes';
+import type { Appraisal } from '@/engine/market/appraisal';
+import { subtractOwnedNeedFirst, type OwnedRow } from '@/engine/market/appraisalOwned';
 import { multibuyText } from '@/engine/market/haulingPlan';
 import { unpricedSellRows } from '@/features/fittings/fittingPrice';
+import {
+  ASSETS_ENDPOINTS,
+  OWNED_EVERYWHERE,
+  useAppraisalOwnedPref,
+} from '@/features/market/appraisalOwnedPref';
 import { useHubFor } from '@/features/market/hub';
 import { MarketItemLink } from '@/features/market/MarketItemLink';
 import { writeToClipboard } from '@/lib/clipboard';
 import { formatIsk } from '@/lib/isk';
-import { TRADE_HUBS } from '@/market/hubs';
+import { TRADE_HUBS, getTradeHub } from '@/market/hubs';
+import { useOwnedAtStation } from '@/features/market/useOwnedAtStation';
+import { useHydratedStore } from '@/lib/useHydratedStore';
+import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useTimedToast, NOTICE_MS } from '@/components/ui/useTimedToast';
 
 interface Props {
@@ -28,14 +38,38 @@ export function FittingAppraisalModal({ open, onClose, price }: Props) {
   const { t } = useTranslation();
   const { hubId } = useHubFor('fittings');
   const hub = TRADE_HUBS.find((tradeHub) => tradeHub.id === hubId);
+  const { hubId: appraisalHubId } = useHubFor('appraisal');
   const [notice, setNotice] = useState<string | null>(null);
+  const characterId = useActiveCharacter((state) => state.activeCharacterId);
+  const ownedPref = useAppraisalOwnedPref((state) => state.value);
+  useHydratedStore(useAppraisalOwnedPref);
+  const lacksAssets = useCharacterLacksEndpoints(characterId, ASSETS_ENDPOINTS);
+  const canShowOwned = characterId !== null && !lacksAssets;
+  const ownedStationId = ownedPref.stationId ?? getTradeHub(appraisalHubId)?.stationId ?? 0;
+  const { owned, placeNames } = useOwnedAtStation(
+    open && canShowOwned,
+    ownedPref.everywhere ? OWNED_EVERYWHERE : ownedStationId
+  );
+  const scopeName = ownedPref.everywhere
+    ? t('market.appraisal.minusOwnedEverywhere')
+    : (TRADE_HUBS.find((tradeHub) => tradeHub.stationId === ownedStationId)?.systemName ??
+      placeNames.get(ownedStationId) ??
+      t('market.appraisal.minusOwnedUnknownStructure', { id: ownedStationId }));
+
+  const rows: OwnedRow[] = useMemo(() => {
+    if (!owned) return price.rows;
+    return subtractOwnedNeedFirst(price.rows, owned);
+  }, [price.rows, owned]);
+  const toBuy = owned
+    ? rows.reduce((sum, row) => sum + (row.sellEach ?? 0) * (row.need ?? 0), 0)
+    : null;
 
   useTimedToast(notice, () => setNotice(null), NOTICE_MS);
 
   const isk = (value: number | null) =>
     value === null ? '—' : t('fittings.stats.unit.isk', { value: formatIsk(value) });
 
-  const columns: DataTableColumn<AppraisalRow>[] = [
+  const columns: DataTableColumn<OwnedRow>[] = [
     {
       id: 'name',
       header: t('fittings.appraisal.item'),
@@ -56,6 +90,18 @@ export function FittingAppraisalModal({ open, onClose, price }: Props) {
       sortValue: (row) => row.quantity,
       render: (row) => formatCount(row.quantity),
     },
+    ...(owned
+      ? [
+          {
+            id: 'owned',
+            header: t('fittings.appraisal.owned'),
+            align: 'right' as const,
+            className: 'tabular-nums',
+            sortValue: (row: OwnedRow) => row.owned ?? 0,
+            render: (row: OwnedRow) => formatCount(row.owned ?? 0),
+          },
+        ]
+      : []),
     {
       id: 'unit',
       header: t('fittings.appraisal.unitPrice'),
@@ -87,7 +133,7 @@ export function FittingAppraisalModal({ open, onClose, price }: Props) {
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={t('fittings.appraisal.title')}>
+    <Modal open={open} onClose={onClose} title={t('fittings.appraisal.title')} placement="detail">
       <div className="space-y-3">
         {hub && (
           <p className="text-xs text-text-dim">
@@ -96,7 +142,7 @@ export function FittingAppraisalModal({ open, onClose, price }: Props) {
         )}
         <DataTable
           columns={columns}
-          rows={price.rows}
+          rows={rows}
           rowKey={(row) => row.typeId}
           label={t('fittings.appraisal.tableLabel')}
           density="compact"
@@ -106,6 +152,27 @@ export function FittingAppraisalModal({ open, onClose, price }: Props) {
           <span>{t('fittings.appraisal.total')}</span>
           <span className="tabular-nums">{isk(price.totals.sell)}</span>
         </div>
+        {toBuy !== null && (
+          <div className="flex justify-between gap-2 text-sm font-semibold">
+            <span>
+              {t(
+                rows.some((row) => row.sellEach === null && (row.need ?? 0) > 0)
+                  ? 'fittings.appraisal.toBuyPartial'
+                  : 'fittings.appraisal.toBuy'
+              )}
+            </span>
+            <span className="tabular-nums">{isk(toBuy)}</span>
+          </div>
+        )}
+        <p className="text-xs text-text-dim">
+          {owned
+            ? t('fittings.appraisal.ownedScope', { scope: scopeName })
+            : t(
+                canShowOwned
+                  ? 'fittings.appraisal.ownedLoading'
+                  : 'fittings.appraisal.ownedUnavailable'
+              )}
+        </p>
         {unpriced > 0 && (
           <p className="text-xs text-warning">
             {t('fittings.stats.priceUnpriced', { count: unpriced })}

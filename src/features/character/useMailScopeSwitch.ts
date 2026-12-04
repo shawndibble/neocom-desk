@@ -6,13 +6,19 @@ import { useUrlParams } from '@/lib/useUrlState';
 import { readMailLabelsForCharacters } from './mail';
 import { characterFilterParam } from './characterFilterUrlParam';
 import type { CharacterFilterValue } from './characterFilterValue';
+import { useCharacterFilterPick, useCharacterFilterPicks } from './characterFilterPicks';
+import { useDefaultCharacterFilter } from './defaultCharacterFilter';
 import { useMailScope } from './mailScopePref';
 import { useCharacters } from './useCharacters';
 
 export function useMailScopeSwitch() {
-  const storedScope = useMailScope((state) => state.value);
-  const setStoredScope = useMailScope((state) => state.setValue);
-  const scopeHydrated = useHydratedStore(useMailScope);
+  const legacyScope = useMailScope((state) => state.value);
+  const scopeHydrated = useHydratedStore(
+    useMailScope,
+    useCharacterFilterPicks,
+    useDefaultCharacterFilter
+  );
+  const { pick: storedScope, remember } = useCharacterFilterPick('mail', legacyScope ?? undefined);
   const scopeParams = useMemo(() => ({ scope: characterFilterParam(storedScope) }), [storedScope]);
   const [scopeView, setScopeView] = useUrlParams(scopeParams);
 
@@ -34,7 +40,7 @@ export function useMailScopeSwitch() {
   const offered = characters.length > 1;
   const scope: CharacterFilterValue = offered ? scopeView.scope : 'current';
   function changeScope(next: CharacterFilterValue) {
-    void setStoredScope(next);
+    void remember(next);
     setScopeView({ scope: next });
   }
 

@@ -1,3 +1,4 @@
+import { worldNow } from './clock';
 import { DAY_MS, HOUR_MS } from '../../../../src/lib/age';
 import { utcDay } from '../../../../src/engine/localDay';
 import { mix } from '../../sandbox/gen';
@@ -355,7 +356,7 @@ function ownAsBook(spec: OwnSpec): BookOrder {
     min_volume: 1,
     duration: spec.duration ?? 90,
     range: spec.buy ? 'station' : 'region',
-    issued: new Date(Date.now() - spec.ageHours * HOUR_MS).toISOString(),
+    issued: new Date(worldNow() - spec.ageHours * HOUR_MS).toISOString(),
   };
 }
 
@@ -367,7 +368,7 @@ function competitorFor(spec: OwnSpec): BookOrder {
     price: tick4(mine.price * (1 - (spec.undercutBy ?? 0))),
     volume_total: Math.max(5, Math.round(spec.total * 1.6)),
     volume_remain: Math.max(3, Math.round(spec.remain * 1.3)),
-    issued: new Date(Date.now() - (spec.ageHours / 3 + 5) * HOUR_MS).toISOString(),
+    issued: new Date(worldNow() - (spec.ageHours / 3 + 5) * HOUR_MS).toISOString(),
   };
 }
 
@@ -407,7 +408,7 @@ export function bookAt(stationId: number, typeId: number): BookOrder[] {
       min_volume: 1,
       duration: 90,
       range: buy ? 'region' : 'region',
-      issued: new Date(Date.now() - ((seed + index * 13) % 400) * HOUR_MS).toISOString(),
+      issued: new Date(worldNow() - ((seed + index * 13) % 400) * HOUR_MS).toISOString(),
     };
   };
   for (let i = 0; i < 3; i += 1) orders.push(filler(i, false));
@@ -491,7 +492,7 @@ export function history(regionId: number, typeId: number) {
     const wobble = 1 + (mix(typeId + index * 11) - 500) / 9000 + Math.sin(index / 9) * 0.012;
     const average = tick4(anchor * wobble);
     return {
-      date: utcDay(Date.now() - (back + 1) * DAY_MS),
+      date: utcDay(worldNow() - (back + 1) * DAY_MS),
       average,
       highest: tick4(average * 1.018),
       lowest: tick4(average * 0.984),

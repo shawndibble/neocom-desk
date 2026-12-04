@@ -1,5 +1,6 @@
 import { romanLevel } from '@/engine/projection';
 import { memo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   DisabledMenuItem,
@@ -22,6 +23,7 @@ import type { MergedRow, PinnedInProgressEntry } from '../queueRows';
 import { formatLevelLabel } from '../rowAnnouncer';
 import { AttributePairBadge, MetaValue, PriorityPill, TimeCell } from './cells';
 import { AlphaCapMark, BoosterMark, MilestoneMark } from './marks';
+import { useFitGoalLocation } from './useFitGoalLocation';
 import { GRIP_BUTTON, NAME_CELL, useRowSortable } from './rowChrome';
 
 interface EntryRowProps {
@@ -71,6 +73,8 @@ export const EntryRow = memo(function EntryRow({
   const timeZone = useTimeZone();
   const { setNodeRef, style, handleProps, isDragging } = useRowSortable(row.id, reducedMotion);
   const menu = useOpenAfterMenu();
+  const navigate = useNavigate();
+  const fitLocation = useFitGoalLocation(milestoneStatus?.milestone.fittingId);
   const { entry, stepIndices } = row;
   const takesSeconds = pinnedInProgress?.id === row.id ? pinnedInProgress.seconds : row.seconds;
   const boosted = stepIndices.some((i) => boostedSteps?.has(i) ?? false);
@@ -141,6 +145,11 @@ export const EntryRow = memo(function EntryRow({
               onSelect={() => menu.run(() => onRenameMilestone(milestoneStatus.milestone.id))}
             >
               {t('plans.milestone.rename')}
+            </MenuItem>
+          )}
+          {fitLocation && (
+            <MenuItem onSelect={() => void navigate(fitLocation)}>
+              {t('plans.milestone.openFitting')}
             </MenuItem>
           )}
           <MenuItem onSelect={() => onRemoveMilestone(milestoneStatus.milestone.id)}>

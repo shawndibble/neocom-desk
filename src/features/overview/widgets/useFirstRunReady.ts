@@ -5,7 +5,8 @@ import { subscribeSyncStatus, type SyncStatus } from '@/sync/status';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOnline } from '@/stores/network';
 import { FIRST_PULL_WAIT_MS, syncSettled } from './firstRun';
-import { OVERVIEW_LAYOUT_KEY, parseLayout } from './layoutStore';
+import { LEGACY_SYNCED_OVERVIEW_LAYOUT_KEY, OVERVIEW_LAYOUT_KEY } from './layoutKeys';
+import { parseLayout } from './layoutStore';
 
 const INITIAL: SyncStatus = { state: 'idle', lastSyncedAt: null, error: null };
 
@@ -43,11 +44,16 @@ export function useFirstRunReady(hydrated: boolean, layoutKey = OVERVIEW_LAYOUT_
   useEffect(() => {
     if (!hydrated || !settled) return;
     let cancelled = false;
+    const keys =
+      layoutKey === OVERVIEW_LAYOUT_KEY
+        ? [OVERVIEW_LAYOUT_KEY, LEGACY_SYNCED_OVERVIEW_LAYOUT_KEY]
+        : [layoutKey];
     void db.settings
-      .get(layoutKey)
-      .then((row) => {
+      .bulkGet(keys)
+      .then((rows) => {
         if (cancelled) return;
-        setRowChecked(row !== undefined && parseLayout(row.value) !== null ? 'present' : 'absent');
+        const present = rows.some((row) => row !== undefined && parseLayout(row.value) !== null);
+        setRowChecked(present ? 'present' : 'absent');
       })
       .catch(() => {
         if (!cancelled) setRowChecked('absent');

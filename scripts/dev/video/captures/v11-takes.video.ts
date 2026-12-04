@@ -1,4 +1,5 @@
 import { test, type Browser, type Page } from '@playwright/test';
+import { APP_URL } from '../kit/appUrl';
 import { hideSandboxNoise, placePointer } from '../kit/recorder';
 import { Take } from '../kit/take';
 import {
@@ -23,7 +24,6 @@ import {
   seedArdenPlan,
 } from '../scenes/v11-communities/world';
 
-test.use({ baseURL: 'http://localhost:5191/' });
 test.setTimeout(3_000_000);
 const ROOT = process.env.VIDEO_OUT ?? 'test-results/v11';
 const COMMUNITY = `./communities?community=${COMMUNITY_ID}`;
@@ -55,7 +55,7 @@ async function selectAllAndType(page: Page, t: Take, text: string, name: string)
 
 async function seatedPage(browser: Browser, pilot: typeof P_SELA | typeof P_JUNO, path: string) {
   const context = await browser.newContext({
-    baseURL: 'http://localhost:5191/',
+    baseURL: APP_URL,
     viewport: { width: 1440, height: 960 },
     deviceScaleFactor: 1.5,
     colorScheme: 'dark',

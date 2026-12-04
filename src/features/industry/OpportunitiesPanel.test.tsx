@@ -29,7 +29,13 @@ const stub = vi.hoisted(() => ({
 
 vi.mock('@/lib/useIsDesktop', () => ({ useIsDesktop: () => true }));
 
-const corp = vi.hoisted(() => ({ entries: [] as unknown[], loading: false }));
+const corp = vi.hoisted(() => ({
+  entries: [] as unknown[],
+  loading: false,
+  failed: false,
+  age: null,
+  retry: () => {},
+}));
 vi.mock('./corpProjects/useCorpProjects', () => ({ useCorpProjects: () => corp }));
 
 const vs90d = vi.hoisted(() => ({ values: new Map<string, number | null>() }));
