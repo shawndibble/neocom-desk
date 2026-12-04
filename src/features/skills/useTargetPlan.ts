@@ -88,9 +88,9 @@ export function useTargetPlan(characterId: number | null): TargetPlan {
           if (next.entries.length > acc.entries.length) added.push(entry);
           return next;
         }, current);
-        const last = added[added.length - 1];
+        const last = entries[entries.length - 1];
         const milestones =
-          goal && added.length > 1 && last
+          goal && added.length > 0 && entries.length > 1 && last
             ? withGoalMilestone(current.milestones, goal, {
                 skillTypeID: last.skillTypeID,
                 level: last.targetLevel,
