@@ -237,7 +237,7 @@ async function grantScopes(scopes: readonly string[]): Promise<void> {
 }
 
 function widget(id: string, kind: string, patch: Partial<Widget> = {}): Widget {
-  return { id, kind, size: 'M', view: 'number', scope: 'header', showOnPhone: true, ...patch };
+  return { id, kind, size: 'M', view: 'number', scope: 'header', ...patch };
 }
 
 async function seedLayout(...widgets: Widget[]): Promise<void> {
@@ -508,16 +508,5 @@ describe('Overview widget grid on a phone', () => {
     expect(next).toHaveAttribute('href', '/skills/plans');
     expect(next).toHaveClass('border-t');
     expect(next.closest('header')).toContainElement(next);
-  });
-
-  it('leaves out a widget set to Hide on phone, and keeps the rest', async () => {
-    await seedLayout(
-      widget('w', 'wallet', { size: 'S' }),
-      widget('t', 'training', { size: 'S', showOnPhone: false })
-    );
-    renderOverviewRoute();
-
-    expect(await widgetCard('Wallet')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Training' })).not.toBeInTheDocument();
   });
 });

@@ -167,10 +167,7 @@ function Tile({ kind, view }: { kind: Kind; view: WidgetModel['view'] }): ReactN
     <div className="mx-auto grid max-w-page gap-3 px-4 pt-3 pb-8">
       <PageHeader title="Corp Board" meta="Ashen Vanguard" />
       <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Widget
-          widget={{ id: kind, kind, size: 'M', view, scope: 'all', showOnPhone: true }}
-          previewView={built}
-        />
+        <Widget widget={{ id: kind, kind, size: 'M', view, scope: 'all' }} previewView={built} />
       </div>
     </div>
   );

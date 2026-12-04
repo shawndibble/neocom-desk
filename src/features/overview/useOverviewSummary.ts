@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useTicker } from '@/lib/ticker';
-import { useIsPhone } from '@/lib/useIsPhone';
 import { kindHasAllFeeds, kindSumsAcrossCharacters } from './widgets/data/models';
 import { OVERVIEW_TICK_MS } from './widgets/data/tick';
 import { useKindViews, viewKey } from './widgets/data/useWidgetView';
@@ -36,14 +35,10 @@ const requestOf = (board: WidgetBoard, widget: Widget) => ({
 export type OverviewSummary = ReturnType<typeof useOverviewSummary>;
 
 export function useOverviewSummary(widgets: readonly Widget[]) {
-  const isPhone = useIsPhone();
   const board = useWidgetBoard();
   const { canDraw } = board;
   const now = useTicker(OVERVIEW_TICK_MS);
-  const shown = useMemo(
-    () => visibleWidgets(widgets, isPhone, canDraw),
-    [widgets, isPhone, canDraw]
-  );
+  const shown = useMemo(() => visibleWidgets(widgets, canDraw), [widgets, canDraw]);
   const requests = useMemo(() => {
     const byKey = new Map(
       shown.map((widget) => [viewKey(requestOf(board, widget)), requestOf(board, widget)])

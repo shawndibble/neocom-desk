@@ -65,7 +65,6 @@ function setup(widget: Partial<OverviewLayout['widgets'][number]> = {}) {
           size: 'M',
           view: 'table',
           scope: 'header',
-          showOnPhone: true,
           ...widget,
         },
       ],

@@ -179,27 +179,28 @@ test('a danger alert draws the banner and a red bell; Acknowledge clears both', 
   await expect(page.locator('main').getByRole('button', { name: /one is danger/ })).toHaveCount(0);
 });
 
-test('phone Customize is a reorder and remove list with 36px targets', async ({ page }) => {
+test('phone Customize draws the real widgets with a size picker and a grip', async ({ page }) => {
   await page.setViewportSize(PHONE);
   await signInAndGoto(page, './overview', SCOPES, THREE);
   await expect(card(page, 'Training')).toBeVisible(FIRST_LOAD);
 
   await page.locator('main').getByRole('button', { name: 'More actions' }).click();
   await page.getByRole('menuitem', { name: 'Customize' }).click();
-  await expect(page.getByText(/set on a larger screen/i)).toBeVisible();
-  const remove = page.getByRole('button', { name: 'Remove Training' });
-  await expect(remove).toBeVisible();
-  await expect
-    .poll(async () => (await remove.boundingBox())?.height ?? 0)
-    .toBeGreaterThanOrEqual(36);
-  await expect
-    .poll(
-      async () =>
-        (await page.getByRole('button', { name: 'Move Wallet up' }).boundingBox())?.height ?? 0
-    )
-    .toBeGreaterThanOrEqual(36);
+  await expect(card(page, 'Training')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Move Wallet', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Move Wallet earlier' })).toHaveCount(0);
 
-  await remove.click();
+  const sizes = page.getByRole('group', { name: 'Size of Training' });
+  await sizes.getByRole('button', { name: 'L', exact: true }).click();
+  await expect(sizes.getByRole('button', { name: 'L', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true
+  );
+
+  await page.getByRole('button', { name: 'Remove Training' }).click();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(card(page, 'Training')).toHaveCount(0);
   await expect(card(page, 'Wallet')).toBeVisible();

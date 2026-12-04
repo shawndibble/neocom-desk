@@ -12,6 +12,7 @@ import {
 } from './payload';
 import { utcDay } from '@/engine/localDay';
 import { OVERVIEW_GROUPS_SETTING_KEY } from '@/features/character/overviewGroups';
+import { OVERVIEW_LAYOUT_KEY } from '@/features/overview/widgets/layoutKeys';
 
 const EDITABLE_TABLES: readonly string[] = EDITABLE_COLLECTIONS.map((c) => c.table);
 
@@ -38,7 +39,11 @@ async function writeEditableTables(editableTables: Record<string, EditableRow[]>
 }
 
 function isBackedUpSetting(s: { key: string }): boolean {
-  return isAllowedSyncedSettingKey(s.key) || s.key === OVERVIEW_GROUPS_SETTING_KEY;
+  return (
+    isAllowedSyncedSettingKey(s.key) ||
+    s.key === OVERVIEW_GROUPS_SETTING_KEY ||
+    s.key === OVERVIEW_LAYOUT_KEY
+  );
 }
 
 export async function exportBackup(

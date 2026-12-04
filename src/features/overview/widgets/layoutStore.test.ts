@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { OVERVIEW_LAYOUT_KEY, parseLayout } from './layoutStore';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { db } from '@/db';
+import { LEGACY_SYNCED_OVERVIEW_LAYOUT_KEY } from './layoutKeys';
+import { OVERVIEW_LAYOUT_KEY, parseLayout, seedLayout, useOverviewLayout } from './layoutStore';
 import { MAX_WIDGETS } from './layout';
 
 const good = (over: Record<string, unknown> = {}) => ({
@@ -8,14 +10,13 @@ const good = (over: Record<string, unknown> = {}) => ({
   size: 'M',
   view: 'chart',
   scope: 'header',
-  showOnPhone: true,
   ...over,
 });
 const wrap = (...widgets: unknown[]) => ({ version: 1, widgets });
 
 describe('parseLayout', () => {
-  it('uses the synced key', () => {
-    expect(OVERVIEW_LAYOUT_KEY).toBe('sync.overviewLayout');
+  it('uses a device-local key', () => {
+    expect(OVERVIEW_LAYOUT_KEY).toBe('overviewLayout');
   });
 
   it('round-trips a valid layout unchanged', () => {
@@ -120,15 +121,17 @@ describe('parseLayout', () => {
     }
   });
 
-  it('repairs scope, showOnPhone, range and title', () => {
-    const out = parseLayout(
-      wrap(good({ kind: 'wallet', scope: 'everyone', showOnPhone: 'yes', range: 12, title: 4 }))
-    );
+  it('repairs scope, range and title', () => {
+    const out = parseLayout(wrap(good({ kind: 'wallet', scope: 'everyone', range: 12, title: 4 })));
     const w = out!.widgets[0];
     expect(w.scope).toBe('header');
-    expect(w.showOnPhone).toBe(true);
     expect(w.range).toBe(30);
     expect('title' in w).toBe(false);
+  });
+
+  it('drops a stored showOnPhone flag', () => {
+    const w = parseLayout(wrap(good({ showOnPhone: false })))!.widgets[0];
+    expect('showOnPhone' in w).toBe(false);
   });
 
   it('reads a stored Coming up widget with no range as 7 days, and keeps All', () => {
@@ -294,5 +297,76 @@ describe('parseLayout', () => {
   it('keeps a synced layout longer than the soft limit; only adding is capped', () => {
     const many = Array.from({ length: MAX_WIDGETS + 8 }, (_, i) => good({ id: `i${i}` }));
     expect(parseLayout(wrap(...many))!.widgets).toHaveLength(MAX_WIDGETS + 8);
+  });
+});
+
+describe('seedLayout', () => {
+  const old = {
+    version: 1,
+    widgets: [good({ id: 'a' }), good({ id: 'b', showOnPhone: false }), good({ id: 'c' })],
+  };
+
+  it('keeps every widget on a desktop, dropping the retired flag', () => {
+    const seeded = seedLayout(old, false)!;
+    expect(seeded.widgets.map((w) => w.id)).toEqual(['a', 'b', 'c']);
+    expect(seeded.widgets.some((w) => 'showOnPhone' in w)).toBe(false);
+  });
+
+  it('leaves out the widgets a phone had hidden', () => {
+    expect(seedLayout(old, true)!.widgets.map((w) => w.id)).toEqual(['a', 'c']);
+  });
+
+  it('seeds nothing from something that is not a layout', () => {
+    expect(seedLayout('x', true)).toBeNull();
+    expect(seedLayout({ widgets: 3 }, false)).toBeNull();
+  });
+});
+
+describe('useOverviewLayout', () => {
+  beforeEach(async () => {
+    await db.settings.clear();
+    useOverviewLayout.setState({ value: null, hydrated: false });
+  });
+
+  it('seeds the device layout once from the old synced one and leaves that one alone', async () => {
+    const legacy = {
+      version: 1,
+      widgets: [good({ id: 'a' }), good({ id: 'b', showOnPhone: false })],
+    };
+    await db.settings.put({ key: LEGACY_SYNCED_OVERVIEW_LAYOUT_KEY, value: legacy });
+
+    await useOverviewLayout.getState().hydrate();
+
+    expect(useOverviewLayout.getState().value?.widgets.map((w) => w.id)).toEqual(['a', 'b']);
+    expect((await db.settings.get(OVERVIEW_LAYOUT_KEY))?.value).toMatchObject({ version: 1 });
+    expect((await db.settings.get(LEGACY_SYNCED_OVERVIEW_LAYOUT_KEY))?.value).toEqual(legacy);
+  });
+
+  it('starts empty on a device with no earlier layout', async () => {
+    await useOverviewLayout.getState().hydrate();
+    expect(useOverviewLayout.getState().value).toBeNull();
+  });
+
+  it('writes a change to the device only, with no synced write', async () => {
+    const sync = await import('@/sync');
+    const spy = vi.spyOn(sync, 'setSyncedSetting');
+    await useOverviewLayout
+      .getState()
+      .setValue({ version: 1, widgets: [good({ id: 'z' })] } as never);
+    expect((await db.settings.get(OVERVIEW_LAYOUT_KEY))?.value).toMatchObject({ version: 1 });
+    expect(await db.settings.get(LEGACY_SYNCED_OVERVIEW_LAYOUT_KEY)).toBeUndefined();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('prefers its own layout over the old synced one', async () => {
+    await db.settings.bulkPut([
+      { key: OVERVIEW_LAYOUT_KEY, value: { version: 1, widgets: [good({ id: 'own' })] } },
+      {
+        key: LEGACY_SYNCED_OVERVIEW_LAYOUT_KEY,
+        value: { version: 1, widgets: [good({ id: 'old' })] },
+      },
+    ]);
+    await useOverviewLayout.getState().hydrate();
+    expect(useOverviewLayout.getState().value?.widgets.map((w) => w.id)).toEqual(['own']);
   });
 });

@@ -251,7 +251,6 @@ function Board({
                 size,
                 view: 'chart',
                 scope: 'header',
-                showOnPhone: true,
                 ...(show && { show }),
               }}
               previewView={built}

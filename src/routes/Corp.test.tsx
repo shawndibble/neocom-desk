@@ -273,7 +273,6 @@ describe('per-widget capability gating (AC3)', () => {
             size: 'M',
             view: 'table',
             scope: 'header',
-            showOnPhone: true,
           },
           {
             id: 'b',
@@ -281,7 +280,6 @@ describe('per-widget capability gating (AC3)', () => {
             size: 'S',
             view: 'number',
             scope: 'header',
-            showOnPhone: true,
           },
         ],
       },

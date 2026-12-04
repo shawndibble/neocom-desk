@@ -155,7 +155,7 @@ const OFF = srpView({
 });
 
 function tile(view: WidgetModel['view'], size: WidgetModel['size'] = 'M'): WidgetModel {
-  return { id: 'srp', kind: 'corpSrp', size, view, scope: 'header', showOnPhone: true };
+  return { id: 'srp', kind: 'corpSrp', size, view, scope: 'header' };
 }
 
 function Neighbour({ kind }: { kind: 'corpKills' | 'corpContracts' }) {
@@ -170,7 +170,6 @@ function Neighbour({ kind }: { kind: 'corpKills' | 'corpContracts' }) {
         size: 'S',
         view: 'number',
         scope: 'header',
-        showOnPhone: true,
       }}
       previewView={view}
     />

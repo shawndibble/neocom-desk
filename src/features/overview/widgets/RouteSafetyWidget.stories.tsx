@@ -90,7 +90,6 @@ function Board({ sizes, view }: { sizes: WidgetSize[]; view: WidgetView }): Reac
                 size,
                 view,
                 scope: 'header',
-                showOnPhone: true,
               }}
               previewView={built}
             />
