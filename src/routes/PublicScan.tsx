@@ -17,9 +17,7 @@ export function PublicScan({ kind }: { kind: 'dscan' | 'local' }) {
   const [text] = useState(given);
   const paste = useMemo(() => (text ? classifyPilotPaste(text) : null), [text]);
   if (text === undefined || paste === null) return <Navigate to="/" replace />;
-  if (paste.kind === 'local' ? kind !== 'local' : kind !== 'dscan') {
-    return <Navigate to="/" replace />;
-  }
+  if (paste.kind !== kind) return <Navigate to="/" replace />;
   return (
     <ShareShell
       title={t(`publicScan.${kind}Title`)}

@@ -64,6 +64,11 @@ describe('routePublicPaste', () => {
     expect(loadFittingFromText).not.toHaveBeenCalled();
   });
 
+  it('will not guess a Local list when the catalogues failed to load', async () => {
+    classifyPaste.mockResolvedValue({ destination: 'pilotList', degraded: true });
+    expect(await routePublicPaste('Aria Voss\nBrann Kestrel')).toEqual({ kind: 'unreadable' });
+  });
+
   it('calls an unrecognised paste unreadable', async () => {
     classified(null);
     expect(await routePublicPaste('hello')).toEqual({ kind: 'unreadable' });

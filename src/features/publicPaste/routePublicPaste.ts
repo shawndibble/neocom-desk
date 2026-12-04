@@ -25,8 +25,8 @@ async function fittingCode(text: string): Promise<PublicPaste> {
 
 export async function routePublicPaste(text: string): Promise<PublicPaste> {
   try {
-    const { destination } = await classifyPaste(text);
-    if (destination === null) return UNREADABLE;
+    const { destination, degraded } = await classifyPaste(text);
+    if (destination === null || (degraded && destination === 'pilotList')) return UNREADABLE;
     if (destination === 'appraisal' || destination === 'survey' || destination === 'dscan')
       return { kind: destination, text };
     if (destination === 'pilotList') return { kind: 'local', text };
