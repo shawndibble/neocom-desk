@@ -1550,6 +1550,12 @@ Browser Back is unchanged; the crumb is a labelled way up, not a second Back.
 An NPC faction (`FactionLink`, `?info=faction-<id>`) opens Show Info too, as its
 own view without tabs.
 
+**Show Info from Show Info is a step back to.** A name clicked inside Show
+Info replaces the dialog and adds a history entry, so browser Back, the phone
+back button and a "‹" Back arrow before the dialog title (`Modal`'s `onBack`,
+shown only from the second step on) each return to the previous Show Info.
+Close leaves every step at once and returns to the page.
+
 The table is the destination for a name that stands alone. **Unless the row
 has its own primary action** (Restraint, below): then the name is not a link,
 and the entity link lives in the opened modal or detail, or the page the row

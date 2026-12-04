@@ -17,6 +17,7 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useSkillDetailModalStore } from '@/stores/skillDetailModal';
 import { romanLevel } from '@/engine/projection';
 import type { EngineSkill, TrainedSkill } from '@/engine/types';
+import { useEntityInfoBack } from '@/stores/entityInfoNavigator';
 
 type ModalState =
   | { status: 'idle' }
@@ -34,6 +35,7 @@ const IDLE: ModalState = { status: 'idle' };
 
 export function SkillDetailModal() {
   const { t } = useTranslation();
+  const back = useEntityInfoBack((state) => state.back);
   const request = useSkillDetailModalStore((state) => state.request);
   const close = useSkillDetailModalStore((state) => state.close);
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
@@ -107,6 +109,7 @@ export function SkillDetailModal() {
       onClose={close}
       title={title}
       closeOnBack={false}
+      onBack={back ?? undefined}
       titleActions={
         <OpenInEveButton
           kind="marketDetails"

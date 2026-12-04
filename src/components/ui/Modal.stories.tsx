@@ -106,6 +106,11 @@ export const WithTitleActions: Story = {
   args: { titleActions: <Button size="sm">More</Button> },
 };
 
+/** @summary `onBack`: a Back arrow before the title, when this dialog replaced an earlier one (Show Info opened from Show Info). */
+export const WithBack: Story = {
+  args: { title: 'Caldari State', onBack: () => {} },
+};
+
 /** @summary `footer`: an action bar pinned to the dialog's foot, outside the scrolling body, which scrolls above it. */
 export const WithFooter: Story = {
   args: {

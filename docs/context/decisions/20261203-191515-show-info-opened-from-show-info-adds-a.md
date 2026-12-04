@@ -1,0 +1,6 @@
+# Scope decisions — Show Info opened from Show Info adds a history step
+
+_Recorded 2026-12-03._
+
+- **Opening Show Info from an open Show Info pushes a history entry that counts its depth (`infoDepth` in the entry's state), not a replace.** Shawn had no way back to the first dialog after following a name inside it. Browser Back, the phone back button and a Back arrow before the dialog title (shown from depth 2) now each step back one dialog. This overrides PR #2660's "drill-down replaces, so one Close or Back returns to the page" for Back only.
+- **Close still leaves every step at once.** It goes back to the first Show Info entry and replaces it with the page URL without `info`, built from the URL at close time so a param the page changed meanwhile is kept. Back after Close never reopens a dialog. Rules out Close stepping back one dialog at a time.

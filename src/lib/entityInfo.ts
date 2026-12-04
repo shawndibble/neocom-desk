@@ -1,3 +1,5 @@
+import { isId, isPlainRecord } from '@/engine/guards';
+
 export type EntityInfoKind =
   'character' | 'corporation' | 'alliance' | 'faction' | 'skill' | 'type' | 'place';
 
@@ -42,6 +44,26 @@ export function entityInfoHref(
   params.set(ENTITY_INFO_PARAM, formatEntityInfo(target));
   params.delete(INFO_TAB_PARAM);
   return `${location.pathname}?${params.toString()}`;
+}
+
+export function infoDepth(state: unknown): number {
+  return isPlainRecord(state) && isId(state.infoDepth) ? state.infoDepth : 1;
+}
+
+export function entityInfoNavigation(
+  location: { pathname: string; search: string; state: unknown },
+  target: EntityInfoTarget
+): { to: string; state: Record<string, unknown> | undefined } {
+  const drillDown = parseEntityInfo(location.search) !== null;
+  return {
+    to: entityInfoHref(location, target),
+    state: drillDown
+      ? {
+          ...(isPlainRecord(location.state) ? location.state : {}),
+          infoDepth: infoDepth(location.state) + 1,
+        }
+      : undefined,
+  };
 }
 
 export function withoutEntityInfo(search: string): string {

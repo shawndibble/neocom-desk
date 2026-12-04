@@ -5,7 +5,7 @@ import { MenuItem, RowActionsMenu } from '@/components/ui';
 import { ExternalMark } from '@/components/ui/ExternalLink';
 import { OpenInEveMenuItem } from '@/features/openInEve/OpenInEveMenuItem';
 import { writeToClipboard } from '@/lib/clipboard';
-import { entityInfoHref, parseEntityInfo, type EntityInfoTarget } from '@/lib/entityInfo';
+import { entityInfoNavigation, type EntityInfoTarget } from '@/lib/entityInfo';
 import { characterZkillUrl } from '@/lib/zkillboard';
 
 export function EntityShowInfoMenuItem({
@@ -21,11 +21,8 @@ export function EntityShowInfoMenuItem({
   return (
     <MenuItem
       onSelect={() => {
-        const drillDown = parseEntityInfo(location.search) !== null;
-        navigate(entityInfoHref(location, entity), {
-          replace: drillDown,
-          state: drillDown ? location.state : undefined,
-        });
+        const { to, state } = entityInfoNavigation(location, entity);
+        navigate(to, { state });
       }}
     >
       {children ?? t('market.contextMenu.showInfo')}

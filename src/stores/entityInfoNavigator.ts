@@ -1,3 +1,4 @@
+import { create } from 'zustand';
 import type { EntityInfoTarget } from '@/lib/entityInfo';
 
 export interface EntityInfoNavigator {
@@ -18,3 +19,5 @@ export function registerEntityInfoNavigator(navigator: EntityInfoNavigator): () 
 export function getEntityInfoNavigator(): EntityInfoNavigator | null {
   return current;
 }
+
+export const useEntityInfoBack = create<{ back: (() => void) | null }>(() => ({ back: null }));

@@ -2,7 +2,7 @@ import { forwardRef, type AnchorHTMLAttributes, type MouseEvent, type ReactNode 
 import { Link, useLocation } from 'react-router-dom';
 import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import type { PlanEntry } from '@/engine/types';
-import { entityInfoHref, parseEntityInfo, type EntityInfoTarget } from '@/lib/entityInfo';
+import { entityInfoNavigation, type EntityInfoTarget } from '@/lib/entityInfo';
 import { useItemInfoModalStore } from '@/stores/itemInfoModal';
 import { useSkillDetailModalStore } from '@/stores/skillDetailModal';
 import { routeToHref } from '@/features/route/routeSafetyLink';
@@ -27,16 +27,9 @@ function isPlainPrimaryClick(event: MouseEvent<HTMLAnchorElement>): boolean {
 const InfoLink = forwardRef<HTMLAnchorElement, EntityLinkProps & { entity: EntityInfoTarget }>(
   function InfoLink({ entity, className, children, ...rest }, ref) {
     const location = useLocation();
-    const drillDown = parseEntityInfo(location.search) !== null;
+    const { to, state } = entityInfoNavigation(location, entity);
     return (
-      <Link
-        {...rest}
-        ref={ref}
-        to={entityInfoHref(location, entity)}
-        replace={drillDown}
-        state={drillDown ? location.state : undefined}
-        className={entityLinkClassName(className)}
-      >
+      <Link {...rest} ref={ref} to={to} state={state} className={entityLinkClassName(className)}>
         {children}
       </Link>
     );

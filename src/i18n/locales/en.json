@@ -8093,6 +8093,7 @@
     "resetColumns": "Reset to default",
     "resetFilters": "Reset filters",
     "close": "Close",
+    "back": "Back",
     "undo": "Undo",
     "toastTone": {
       "success": "Success",

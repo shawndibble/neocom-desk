@@ -20,6 +20,7 @@ import { Link } from 'react-router-dom';
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
 import { assetHref } from '@/features/assets/assetBrowseModel';
 import { useOwnedAssetIndex } from '@/features/assets/useOwnedAssetIndex';
+import { useEntityInfoBack } from '@/stores/entityInfoNavigator';
 
 function useLookup<T>(
   id: number | null | undefined,
@@ -33,6 +34,7 @@ function useLookup<T>(
 
 export function PlaceInfoDialog({ id, onClose }: { id: number; onClose: () => void }) {
   const { t } = useTranslation();
+  const back = useEntityInfoBack((state) => state.back);
   const kind = classifyPlaceInfoId(id);
   const isSystem = kind === 'solar_system';
   const hydrated = useActiveCharacter((s) => s.hydrated);
@@ -129,6 +131,7 @@ export function PlaceInfoDialog({ id, onClose }: { id: number; onClose: () => vo
       onClose={onClose}
       title={name ?? t('placeInfo.title')}
       closeOnBack={false}
+      onBack={back ?? undefined}
       titleActions={
         name && (isLocation || isSystem) ? (
           <OpenInEveButton kind="information" id={id} name={name} />
