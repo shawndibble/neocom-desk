@@ -189,4 +189,27 @@ describe('Modal', () => {
     expect(screen.queryByRole('button', { name: 'Inside' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Fallback' })).toHaveFocus();
   });
+
+  it('moves focus into the dialog when the focused control is removed', async () => {
+    function Swap() {
+      const [first, setFirst] = useState(true);
+      return (
+        <Modal open onClose={() => {}} title="Swap">
+          {first ? (
+            <button type="button" onClick={() => setFirst(false)}>
+              Drill
+            </button>
+          ) : (
+            <p>Next</p>
+          )}
+        </Modal>
+      );
+    }
+    const user = userEvent.setup();
+    render(<Swap />);
+    await user.click(screen.getByRole('button', { name: 'Drill' }));
+    const dialog = screen.getByRole('dialog', { name: 'Swap' });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+  });
 });
