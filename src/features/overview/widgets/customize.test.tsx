@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -11,9 +11,15 @@ import { useOverviewEdit } from './editContext';
 import { Gallery } from './Gallery';
 import { MAX_WIDGETS, type OverviewLayout, type Widget } from './layout';
 import { OverviewEditProvider } from './OverviewEditProvider';
-import { PhoneCustomizeList } from './PhoneCustomizeList';
 import { RoleChooser } from './RoleChooser';
 import { WidgetGrid } from './WidgetGrid';
+
+const phone = vi.hoisted(() => ({ value: false }));
+
+vi.mock('@/lib/useIsPhone', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/useIsPhone')>()),
+  useIsPhone: () => phone.value,
+}));
 
 const w = (id: string, kind: string, extra: Partial<Widget> = {}): Widget => ({
   id,
@@ -21,7 +27,6 @@ const w = (id: string, kind: string, extra: Partial<Widget> = {}): Widget => ({
   size: 'S',
   view: 'number',
   scope: 'header',
-  showOnPhone: true,
   ...extra,
 });
 
@@ -32,7 +37,7 @@ const START: OverviewLayout = {
 
 const ids = (layout: OverviewLayout) => layout.widgets.map((x) => x.id);
 
-function Shell({ phone = false }: { phone?: boolean }) {
+function Shell() {
   const edit = useOverviewEdit();
   const [gallery, setGallery] = useState(false);
   return (
@@ -41,15 +46,11 @@ function Shell({ phone = false }: { phone?: boolean }) {
         Start customizing
       </button>
       {edit.editing && <CustomizeBar onAdd={() => setGallery(true)} onRoles={() => undefined} />}
-      {phone ? (
-        <PhoneCustomizeList />
-      ) : (
-        <WidgetGrid
-          widgets={edit.layout.widgets}
-          editing={edit.editing}
-          onAdd={() => setGallery(true)}
-        />
-      )}
+      <WidgetGrid
+        widgets={edit.layout.widgets}
+        editing={edit.editing}
+        onAdd={() => setGallery(true)}
+      />
       <Gallery open={gallery} onClose={() => setGallery(false)} />
     </>
   );
@@ -57,11 +58,9 @@ function Shell({ phone = false }: { phone?: boolean }) {
 
 function Host({
   initial = START,
-  phone = false,
   onSeen,
 }: {
   initial?: OverviewLayout;
-  phone?: boolean;
   onSeen?: (layout: OverviewLayout) => void;
 }) {
   const [layout, setLayout] = useState(initial);
@@ -76,7 +75,7 @@ function Host({
             onSeen?.(next);
           }}
         >
-          <Shell phone={phone} />
+          <Shell />
         </OverviewEditProvider>
       </FeedStoreContext.Provider>
     </MemoryRouter>
@@ -212,14 +211,18 @@ describe('Customize', () => {
     expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
   });
 
-  it('reorders and removes on a phone with its own list', async () => {
-    const { user, seen } = setup({ phone: true });
+  it('draws the real widgets on a phone with a size picker, no move buttons, and a grip', async () => {
+    phone.value = true;
+    const { user, seen } = setup();
     await user.click(screen.getByRole('button', { name: 'Start customizing' }));
-    expect(screen.getByText(/set on a larger screen/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Move Wallet down' }));
-    expect(ids(seen.current)).toEqual(['b', 'a', 'c']);
+    expect(screen.queryByRole('button', { name: /Move Wallet (earlier|later)/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Move Wallet' })).toBeInTheDocument();
+    const sizes = screen.getByRole('group', { name: 'Size of Wallet' });
+    await user.click(within(sizes).getByRole('button', { name: 'L' }));
+    expect(seen.current.widgets[0].size).toBe('L');
     await user.click(screen.getByRole('button', { name: 'Remove Mail' }));
-    expect(ids(seen.current)).toEqual(['b', 'a']);
+    expect(ids(seen.current)).toEqual(['a', 'b']);
+    phone.value = false;
   });
 });
 
@@ -362,7 +365,7 @@ describe('Widget menu', () => {
     expect(screen.getByText('This widget shows the header Character only.')).toBeInTheDocument();
   });
 
-  it('duplicates, moves to the bottom and toggles Show on phone', async () => {
+  it('duplicates and moves to the bottom', async () => {
     const { user, seen } = setup();
     await user.click(screen.getByRole('button', { name: 'Settings for Wallet' }));
     await user.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
@@ -373,10 +376,6 @@ describe('Widget menu', () => {
     await user.click(screen.getByRole('button', { name: 'Settings for Training' }));
     await user.click(screen.getByRole('menuitem', { name: 'Move to bottom' }));
     expect(seen.current.widgets.at(-1)?.id).toBe('b');
-
-    await user.click(screen.getByRole('button', { name: 'Settings for Mail' }));
-    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Show on phone' }));
-    expect(seen.current.widgets.find((x) => x.id === 'c')?.showOnPhone).toBe(false);
   });
 
   it('disables Duplicate at the 30 widget limit', async () => {

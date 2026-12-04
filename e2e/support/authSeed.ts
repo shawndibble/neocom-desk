@@ -99,7 +99,7 @@ export function overviewLayoutSetting(widgets: readonly SeededWidget[]): {
   value: unknown;
 } {
   return {
-    key: 'sync.overviewLayout',
+    key: 'overviewLayout',
     value: {
       version: 1,
       widgets: widgets.map((widget, index) => ({
@@ -108,7 +108,6 @@ export function overviewLayoutSetting(widgets: readonly SeededWidget[]): {
         size: widget.size ?? 'M',
         view: widget.view ?? 'number',
         scope: 'header',
-        showOnPhone: true,
       })),
     },
   };

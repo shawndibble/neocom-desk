@@ -35,7 +35,7 @@ export const CardMenu: Story = {
           <MenuRadioItem value="30">30 days</MenuRadioItem>
         </MenuRadioGroup>
         <MenuSeparator />
-        <MenuCheckboxItem checked>Show on phone</MenuCheckboxItem>
+        <MenuCheckboxItem checked>Show title</MenuCheckboxItem>
       </>
     ),
     children: (

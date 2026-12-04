@@ -55,7 +55,7 @@ export const Open: Story = {
   },
 };
 
-/** @summary A captioned group and a toggle: the Overview widget card's menu (Show on phone is the toggle). */
+/** @summary A captioned group and a toggle: the Overview widget card's menu (Show title is the toggle). */
 export const LabelAndCheckbox: Story = {
   args: {
     children: (
@@ -65,7 +65,7 @@ export const LabelAndCheckbox: Story = {
           <ContextMenuLabel>Range</ContextMenuLabel>
           <ContextMenuItem>30 days</ContextMenuItem>
           <ContextMenuSeparator />
-          <ContextMenuCheckboxItem checked>Show on phone</ContextMenuCheckboxItem>
+          <ContextMenuCheckboxItem checked>Show title</ContextMenuCheckboxItem>
         </ContextMenuContent>
       </>
     ),

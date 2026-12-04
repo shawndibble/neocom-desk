@@ -140,7 +140,6 @@ function Campaigns({
             size: 'M',
             view,
             scope,
-            showOnPhone: true,
           }}
           previewView={built}
         />

@@ -271,7 +271,7 @@ function Board({ kind, sizes }: { kind: Kind; sizes: WidgetSize[] }): ReactNode 
         {sizes.map((size) => (
           <div key={size} style={flexRule(size, false)}>
             <Widget
-              widget={{ id: size, kind, size, view: 'chart', scope: 'header', showOnPhone: true }}
+              widget={{ id: size, kind, size, view: 'chart', scope: 'header' }}
               previewView={built}
             />
           </div>

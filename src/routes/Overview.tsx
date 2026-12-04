@@ -20,7 +20,6 @@ import { DangerBanner } from '@/features/notifications/DangerBanner';
 import { WarBanner } from '@/features/wars/WarBanner';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useIsNarrow } from '@/lib/useIsNarrow';
-import { useIsPhone } from '@/lib/useIsPhone';
 import {
   OverviewCachedNotice,
   OverviewCustomize,
@@ -58,11 +57,6 @@ const Gallery = lazy(() =>
     default: m.Gallery,
   }))
 );
-const PhoneCustomizeList = lazy(() =>
-  guarded(() => import('@/features/overview/widgets/PhoneCustomizeList')).then((m) => ({
-    default: m.PhoneCustomizeList,
-  }))
-);
 const RoleChooser = lazy(() =>
   guarded(() => import('@/features/overview/widgets/RoleChooser')).then((m) => ({
     default: m.RoleChooser,
@@ -86,7 +80,6 @@ interface BoardProps {
 function Board({ characterId, layout }: BoardProps) {
   const edit = useOverviewEdit();
   const { editing } = edit;
-  const isPhone = useIsPhone();
   const narrow = useIsNarrow();
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [rolesOpen, setRolesOpen] = useState(false);
@@ -125,18 +118,12 @@ function Board({ characterId, layout }: BoardProps) {
         </Suspense>
       )}
       {narrow && scopeControl}
-      {editing && isPhone && layout.widgets.length > 0 ? (
-        <Suspense fallback={<Spinner block="panel" />}>
-          <PhoneCustomizeList />
-        </Suspense>
-      ) : (
-        <WidgetGrid
-          widgets={layout.widgets}
-          editing={editing}
-          onAdd={() => setGalleryOpen(true)}
-          onRoles={() => setRolesOpen(true)}
-        />
-      )}
+      <WidgetGrid
+        widgets={layout.widgets}
+        editing={editing}
+        onAdd={() => setGalleryOpen(true)}
+        onRoles={() => setRolesOpen(true)}
+      />
       <Suspense fallback={null}>
         {galleryOpen && <Gallery open onClose={() => setGalleryOpen(false)} />}
         {rolesOpen && (
@@ -156,7 +143,6 @@ function Board({ characterId, layout }: BoardProps) {
 
 export function Overview() {
   const { t } = useTranslation();
-  const isPhone = useIsPhone();
   const activeHydrated = useActiveCharacter((state) => state.hydrated);
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
   const stored = useOverviewLayout((state) => state.value);
@@ -191,10 +177,7 @@ export function Overview() {
   const onLayoutChange = useCallback((next: OverviewLayout) => void setLayout(next), [setLayout]);
 
   const widgets = layout?.widgets;
-  const shown = useMemo(
-    () => (widgets ? visibleWidgets(widgets, isPhone) : []),
-    [widgets, isPhone]
-  );
+  const shown = useMemo(() => (widgets ? visibleWidgets(widgets) : []), [widgets]);
   const kinds = useMemo(() => distinctKinds(shown), [shown]);
 
   if (!hydrated) {

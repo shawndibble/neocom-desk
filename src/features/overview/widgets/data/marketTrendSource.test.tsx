@@ -35,7 +35,6 @@ const widget = (id: string, extra: Record<string, unknown> = {}) => ({
   size: 'M' as const,
   view: 'chart' as const,
   scope: 'header' as const,
-  showOnPhone: true,
   ...extra,
 });
 

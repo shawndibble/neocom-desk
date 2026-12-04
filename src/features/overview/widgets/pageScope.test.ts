@@ -14,7 +14,6 @@ const widget = (id: string, kind: string, scope: WidgetScope): Widget => ({
   size: 'M',
   view: 'number',
   scope,
-  showOnPhone: true,
 });
 
 const SUMS = new Set(['a', 'b']);

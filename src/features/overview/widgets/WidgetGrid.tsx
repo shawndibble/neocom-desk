@@ -65,11 +65,13 @@ function EditControls({
   title,
   first,
   last,
+  isPhone,
 }: {
   widget: WidgetModel;
   title: string;
   first: boolean;
   last: boolean;
+  isPhone: boolean;
 }) {
   const { t } = useTranslation();
   const edit = useOverviewEdit();
@@ -86,20 +88,24 @@ function EditControls({
         onChange={(size) => edit.resize(widget.id, size)}
       />
       <span className="flex-1" />
-      <IconButton
-        size="sm"
-        icon={<Icon.Ascending />}
-        label={t('overview.customize.moveEarlier', { title })}
-        disabled={first}
-        onClick={() => edit.step(widget.id, 'earlier')}
-      />
-      <IconButton
-        size="sm"
-        icon={<Icon.Descending />}
-        label={t('overview.customize.moveLater', { title })}
-        disabled={last}
-        onClick={() => edit.step(widget.id, 'later')}
-      />
+      {!isPhone && (
+        <>
+          <IconButton
+            size="sm"
+            icon={<Icon.Ascending />}
+            label={t('overview.customize.moveEarlier', { title })}
+            disabled={first}
+            onClick={() => edit.step(widget.id, 'earlier')}
+          />
+          <IconButton
+            size="sm"
+            icon={<Icon.Descending />}
+            label={t('overview.customize.moveLater', { title })}
+            disabled={last}
+            onClick={() => edit.step(widget.id, 'later')}
+          />
+        </>
+      )}
       <IconButton
         size="sm"
         icon={<Icon.RemoveWidget />}
@@ -193,7 +199,15 @@ function Cell({ widget, title, editing, first, last, isPhone, sortable = false }
         )}
         headerStart={handle}
         editControls={
-          editing ? <EditControls widget={widget} title={title} first={first} last={last} /> : null
+          editing ? (
+            <EditControls
+              widget={widget}
+              title={title}
+              first={first}
+              last={last}
+              isPhone={isPhone}
+            />
+          ) : null
         }
       />
     </div>
@@ -226,7 +240,7 @@ export function WidgetGrid({ widgets, editing = false, onAdd, onRoles }: WidgetG
   const titleOf = useWidgetTitle();
   const isPhone = useIsPhone();
   const board = useWidgetBoard();
-  const shown = visibleWidgets(widgets, isPhone, board.canDraw);
+  const shown = visibleWidgets(widgets, board.canDraw);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
@@ -246,7 +260,7 @@ export function WidgetGrid({ widgets, editing = false, onAdd, onRoles }: WidgetG
     );
   }
 
-  const sortable = editing && !isPhone;
+  const sortable = editing;
   const nameOf = (id: string | number) => {
     const found = shown.find((w) => w.id === id);
     return found ? titleOf(found) : String(id);

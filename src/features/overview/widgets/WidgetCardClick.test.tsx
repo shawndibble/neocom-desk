@@ -15,7 +15,6 @@ const widget: WidgetModel = {
   size: 'M',
   view: 'number',
   scope: 'header',
-  showOnPhone: true,
 };
 
 function Where() {

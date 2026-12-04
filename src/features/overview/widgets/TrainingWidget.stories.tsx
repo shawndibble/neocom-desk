@@ -84,7 +84,7 @@ function Board({ sizes, view }: { sizes: WidgetSize[]; view: WidgetView }): Reac
         {sizes.map((size) => (
           <div key={size} style={flexRule(size, false)}>
             <Widget
-              widget={{ id: size, kind: 'training', size, view, scope: 'all', showOnPhone: true }}
+              widget={{ id: size, kind: 'training', size, view, scope: 'all' }}
               previewView={built}
             />
           </div>

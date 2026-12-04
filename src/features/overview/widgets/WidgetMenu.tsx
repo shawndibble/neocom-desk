@@ -612,12 +612,6 @@ export function WidgetMenu({
           {t('overview.menu.bottom')}
         </MenuItem>
       )}
-      <MenuCheckboxItem
-        checked={widget.showOnPhone}
-        onCheckedChange={(next) => edit.setShowOnPhone(widget.id, next === true)}
-      >
-        {t('overview.menu.phone')}
-      </MenuCheckboxItem>
       <MenuSeparator />
       <MenuItem className="text-danger" onSelect={() => edit.remove(widget.id)}>
         {t(boardKey(board, 'menu.remove'))}

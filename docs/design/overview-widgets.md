@@ -104,8 +104,7 @@ column and the "Everything else" phone fold are gone.
   crushed.
 - **Every Widget always shows its headline number** — a Small Chart still shows
   the value above the chart.
-- Phone: same list and order; S two across, M/L/Full full width. A Widget can be
-  set **Hide on phone**.
+- Phone: S two across, M/L/Full full width. Each device keeps its own layout.
 - Each Widget header: title (micro), optional **New** tag, optional character
   scope chip ("All characters"; an icon with a tooltip at S), **⋯ menu**. The
   **title is the link** to the kind's page (entity link, trailing chevron, tooltip
@@ -118,7 +117,7 @@ column and the "Everything else" phone fold are gone.
 
 View (Number/Chart/Table, only the ones the kind has) · Character (Header / All)
 · Range (7d/30d/90d, only for kinds with a range) · Name (rename) · Duplicate ·
-Move to top · Move to bottom · Show on phone (On/Off) · Remove from Overview.
+Move to top · Move to bottom · Remove from Overview.
 Esc / outside click closes.
 
 ## 5. Customize
@@ -239,7 +238,7 @@ Grid & widgets
 - [ ] E5 ⋯ menu: view, character, range, rename, duplicate, top, bottom, phone, remove; Esc/outside closes.
 - [ ] E6 Same kind addable twice.
 - [ ] E7 Widget states: loading, needs permission (Grant access), failed (Retry + last good), empty (Remove).
-- [ ] E8 Phone: two-across S, full-width others, Hide on phone honoured.
+- [ ] E8 Phone: two-across S, full-width others.
 
 Customize
 - [ ] E9 Customize snapshot; Done keeps, Cancel restores.
@@ -282,7 +281,7 @@ across Characters fall back to the header Character and say so.
 ## 11. Open questions (recorded, not blocking)
 
 Layout sync per account vs device (decided: per pilot, synced) · single list vs
-separate phone layout (decided: single list + Hide on phone) · which Widgets sum
+separate phone layout (decided: one layout per device, #7035) · which Widgets sum
 across Characters · whether other alert types than danger raise the banner.
 
 ## 12. Implementation decisions (settled after reading the code)
@@ -313,17 +312,19 @@ across Characters · whether other alert types than danger raise the banner.
 - **Data architecture:** per-kind data hooks mounted once above the grid, keyed by
   Character (or all), with a refresh epoch from context; widgets of one kind
   share a provider and range is applied at render time.
-- **Layout store:** `createSyncedSetting` key `sync.overviewLayout`, default
-  `null`; `parse` keeps unknown kinds and fields (forward compatible); first run =
-  `null` after hydration. Returning pilots with old hidden/order keys are
-  migrated.
+- **Layout store:** per device (`createSettingStore`, Dexie key `overviewLayout`, never
+  synced; decision `docs/context/decisions/20261204-004055-overview-layout-is-per-device.md`),
+  default `null`; `parse` keeps unknown kinds and fields (forward compatible); first run =
+  `null` after hydration. A device with no layout seeds it once from the old synced
+  `sync.overviewLayout` row (a phone drops the widgets that row hid on a phone) and never writes
+  that row. Returning pilots with old hidden/order keys are migrated. Backup carries it.
 
 ## 13. Corp Board board
 
 `/corp` is the same engine on a second board (decision
 `docs/context/decisions/20261020-201817-corp-overview-is-a-widget-grid-the-pilot.md`).
 A `WidgetBoard` context (`widgets/board.ts`) carries what differs; the grid,
-Customize, Gallery, menu and phone list are shared.
+Customize, Gallery and menu are shared.
 
 - **One catalogue.** One global kind table; corp-only ids start with `corp`.
   Each kind lists the boards it is on; Structures and Moon extractions are on

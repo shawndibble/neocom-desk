@@ -44,7 +44,6 @@ export interface OverviewEditActions {
   setHiddenLayers: (id: string, layers: LayerId[]) => void;
   setShow: (id: string, show: WidgetShow) => void;
   rename: (id: string, title: string) => void;
-  setShowOnPhone: (id: string, show: boolean) => void;
 }
 
 export interface OverviewEdit extends OverviewEditActions {
@@ -92,7 +91,6 @@ export const OverviewEditContext = createContext<OverviewEdit>({
   setHiddenLayers: none,
   setShow: none,
   rename: none,
-  setShowOnPhone: none,
 });
 
 export function useOverviewEdit(): OverviewEdit {

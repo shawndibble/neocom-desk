@@ -244,7 +244,7 @@ All pure, `nowMs` is a parameter (never `Date.now()` inside `src/engine`).
 ## Mobile vs desktop
 
 - Nav: `/corp` is not eligible for the phone tab bar; reachable from the More sheet only while `useCorpNavVisible`.
-- Overview: the shared widget grid (rows packed in order; Size is width); on a phone Customize is the `PhoneCustomizeList`; a widget can be set to Hide on phone.
+- Overview: the shared widget grid (rows packed in order; Size is width); on a phone Customize is the same grid with grip, size picker and widget menu.
 - Members: `DataTable` `responsive="table"` with horizontal scroll and sticky Member column; filter bar collapses behind a funnel (draft + apply) as on other pages (decision `20260905-144941`).
 - Wallet: divisions panel folds on phone to selected division + balance (`useIsPhone`); selecting a division auto-folds.
 - Assets: virtualized rows (estimated 64 px group/search rows, 48 px node rows, `CorpAssets.tsx` `estimateRowHeight`); select mode via header toggle; "More actions" visible button because long-press/right-click is not discoverable.

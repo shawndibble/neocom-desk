@@ -33,7 +33,6 @@ import { WidgetGrid } from '@/features/overview/widgets/WidgetGrid';
 import type { CorpCapabilities } from '@/engine/corpRoles';
 import { WarBanner } from '@/features/wars/WarBanner';
 import { useHydratedStore } from '@/lib/useHydratedStore';
-import { useIsPhone } from '@/lib/useIsPhone';
 import { useAsyncLoad } from '@/lib/useAsyncLoad';
 import { corporationsReading, loadAccountCorpAccess } from '@/features/corp/corpReadAccess';
 import { useActiveCharacter } from '@/stores/activeCharacter';
@@ -50,16 +49,10 @@ const Gallery = lazy(() =>
     default: m.Gallery,
   }))
 );
-const PhoneCustomizeList = lazy(() =>
-  guarded(() => import('@/features/overview/widgets/PhoneCustomizeList')).then((m) => ({
-    default: m.PhoneCustomizeList,
-  }))
-);
 
 function CorpGrid({ layout }: { layout: OverviewLayout }) {
   const { t } = useTranslation();
   const { editing } = useOverviewEdit();
-  const isPhone = useIsPhone();
   const [galleryOpen, setGalleryOpen] = useState(false);
   const summary = useOverviewSummary(layout.widgets);
   const pageScope = usePageScopeControl();
@@ -80,13 +73,7 @@ function CorpGrid({ layout }: { layout: OverviewLayout }) {
           <CustomizeBar onAdd={() => setGalleryOpen(true)} />
         </Suspense>
       )}
-      {editing && isPhone && layout.widgets.length > 0 ? (
-        <Suspense fallback={<Spinner block="panel" label={t('common.loading')} />}>
-          <PhoneCustomizeList />
-        </Suspense>
-      ) : (
-        <WidgetGrid widgets={layout.widgets} editing={editing} onAdd={() => setGalleryOpen(true)} />
-      )}
+      <WidgetGrid widgets={layout.widgets} editing={editing} onAdd={() => setGalleryOpen(true)} />
       <Suspense fallback={null}>
         {galleryOpen && <Gallery open onClose={() => setGalleryOpen(false)} />}
       </Suspense>
@@ -96,7 +83,6 @@ function CorpGrid({ layout }: { layout: OverviewLayout }) {
 
 function CorpGridView({ capabilities }: { capabilities: CorpCapabilities }) {
   const { t } = useTranslation();
-  const isPhone = useIsPhone();
   const stored = useCorpOverviewLayout((state) => state.value);
   const setLayout = useCorpOverviewLayout((state) => state.setValue);
   const hydrated = useHydratedStore(useCorpOverviewLayout);
@@ -128,11 +114,11 @@ function CorpGridView({ capabilities }: { capabilities: CorpCapabilities }) {
   const layout = stored ?? pending ?? fallback;
   const shown = useMemo(
     () =>
-      visibleWidgets(layout.widgets, isPhone, board.canDraw).map((widget) => ({
+      visibleWidgets(layout.widgets, board.canDraw).map((widget) => ({
         ...widget,
         scope: readScope(board, widget),
       })),
-    [layout.widgets, isPhone, board]
+    [layout.widgets, board]
   );
   const kinds = useMemo(() => distinctKinds(shown), [shown]);
 

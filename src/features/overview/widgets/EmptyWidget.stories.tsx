@@ -28,7 +28,7 @@ function emptyView(to: string, emptyLinkLabel?: string): KindView {
 }
 
 function tile(id: string, kind: WidgetModel['kind']): WidgetModel {
-  return { id, kind, size: 'M', view: 'number', scope: 'header', showOnPhone: true };
+  return { id, kind, size: 'M', view: 'number', scope: 'header' };
 }
 
 function Board(): ReactNode {

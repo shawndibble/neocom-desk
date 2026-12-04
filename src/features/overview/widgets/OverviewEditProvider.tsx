@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Toast } from '@/components/ui';
-import { useIsPhone } from '@/lib/useIsPhone';
 import { OverviewEditContext, type OverviewEdit } from './editContext';
 import { makeWidgetId } from './ids';
 import {
@@ -31,7 +30,6 @@ import {
   setScope,
   setAllScopesUndoable,
   setShow,
-  setShowOnPhone,
   setView,
   snapshotLayout,
   stepWidget,
@@ -69,7 +67,6 @@ export function OverviewEditProvider({
   children,
 }: OverviewEditProviderProps) {
   const { t } = useTranslation();
-  const isPhone = useIsPhone();
   const board = useWidgetBoard();
   const [editing, setEditing] = useState(false);
   const [toast, setToast] = useState<UndoToast | null>(null);
@@ -81,10 +78,6 @@ export function OverviewEditProvider({
   useEffect(() => {
     layoutRef.current = layout;
   }, [layout]);
-  const isPhoneRef = useRef(isPhone);
-  useEffect(() => {
-    isPhoneRef.current = isPhone;
-  }, [isPhone]);
   const boardRef = useRef(board);
   useEffect(() => {
     boardRef.current = board;
@@ -130,8 +123,7 @@ export function OverviewEditProvider({
 
   const value = useMemo<OverviewEdit>(() => {
     const widgetIndex = (id: string) => layoutRef.current.widgets.findIndex((w) => w.id === id);
-    const drawn = () =>
-      visibleWidgets(layoutRef.current.widgets, isPhoneRef.current, boardRef.current.canDraw);
+    const drawn = () => visibleWidgets(layoutRef.current.widgets, boardRef.current.canDraw);
 
     const planFocusAfterRemoval = (id: string) => {
       const list = drawn();
@@ -238,7 +230,6 @@ export function OverviewEditProvider({
       setHiddenLayers: (id, layers) => commit(setHiddenLayers(layoutRef.current, id, layers)),
       setShow: (id, show) => commit(setShow(layoutRef.current, id, show)),
       rename: (id, title) => commit(renameWidget(layoutRef.current, id, title)),
-      setShowOnPhone: (id, show) => commit(setShowOnPhone(layoutRef.current, id, show)),
     };
   }, [editing, layout, flashId, commit, commitUndoable, flash, t]);
 

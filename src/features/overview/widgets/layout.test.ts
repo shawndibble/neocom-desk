@@ -31,7 +31,6 @@ import {
   newWidget,
   setScope,
   setShow,
-  setShowOnPhone,
   setView,
   snapshotLayout,
   stepWidget,
@@ -48,7 +47,7 @@ function counter(prefix = 'w') {
 }
 
 function w(id: string, kind: string, extra: Partial<Widget> = {}): Widget {
-  return { id, kind, size: 'S', view: 'number', scope: 'header', showOnPhone: true, ...extra };
+  return { id, kind, size: 'S', view: 'number', scope: 'header', ...extra };
 }
 
 function layoutOf(...ws: Widget[]): OverviewLayout {
@@ -67,7 +66,6 @@ describe('addWidget', () => {
       size: 'L',
       view: 'table',
       scope: 'header',
-      showOnPhone: true,
     });
   });
 
@@ -478,14 +476,6 @@ describe('renameWidget', () => {
   });
 });
 
-describe('setShowOnPhone', () => {
-  it('toggles the flag', () => {
-    const l = layoutOf(w('a', 'wallet'));
-    expect(setShowOnPhone(l, 'a', false).widgets[0].showOnPhone).toBe(false);
-    expect(setShowOnPhone(l, 'a', true)).toBe(l);
-  });
-});
-
 describe('duplicateWidget', () => {
   it('inserts right after the source with a new id and no title', () => {
     const l = layoutOf(
@@ -604,9 +594,7 @@ describe('moveToIndexOfWidget', () => {
 describe('setColumns', () => {
   const base = (): OverviewLayout => ({
     version: 1,
-    widgets: [
-      { id: 'a', kind: 'orders', size: 'M', view: 'table', scope: 'header', showOnPhone: true },
-    ],
+    widgets: [{ id: 'a', kind: 'orders', size: 'M', view: 'table', scope: 'header' }],
   });
 
   it('stores the picked keys in order and clears them back to the default', () => {

@@ -4,7 +4,6 @@ import type {
 } from '@/features/character/CharacterFilterControl';
 import { useCharacters } from '@/features/character/useCharacters';
 import { useAccountCorporations } from '@/features/corp/accountCorporationsContext';
-import { useIsPhone } from '@/lib/useIsPhone';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { readScope, useWidgetBoard } from './board';
 import { kindSumsAcrossCharacters } from './data/models';
@@ -25,7 +24,6 @@ const toScope = (choice: PickerChoice): WidgetScope =>
 export function usePageScopeControl(): PageScopeProps | null {
   const board = useWidgetBoard();
   const edit = useOverviewEdit();
-  const isPhone = useIsPhone();
   const characters = useCharacters();
   const corporations = useAccountCorporations();
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
@@ -33,7 +31,7 @@ export function usePageScopeControl(): PageScopeProps | null {
   const onCorpBoard = board.id === 'corp';
   if (onCorpBoard ? corporations.length < 2 : characters.length < 2) return null;
 
-  const shown = visibleWidgets(edit.layout.widgets, isPhone, board.canDraw);
+  const shown = visibleWidgets(edit.layout.widgets, board.canDraw);
   const value = pageScope(
     shown,
     (widget) => readScope(board, widget),
