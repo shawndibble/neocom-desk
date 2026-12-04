@@ -31,6 +31,8 @@ import {
   filterContracts,
   type ContractsFilter,
 } from '@/features/character/contractsFilter';
+import { PageSettingsButton } from '@/features/settings/PageSettingsModal';
+import { ContractFlagSettingsForm } from '@/features/settings/ContractFlagSettingsForm';
 import {
   ContractSearchPanel,
   type ContractMode,
@@ -357,12 +359,17 @@ export function Contracts() {
               />
             </>
           ) : (
-            <IconButton
-              icon={<Icon.Refresh />}
-              label={t('contractSearch.refresh')}
-              onClick={() => searchStatus?.refresh()}
-              busy={searchStatus === null || searchStatus.loading}
-            />
+            <>
+              <IconButton
+                icon={<Icon.Refresh />}
+                label={t('contractSearch.refresh')}
+                onClick={() => searchStatus?.refresh()}
+                busy={searchStatus === null || searchStatus.loading}
+              />
+              <PageSettingsButton pageName={t('contracts.title')} section="market">
+                <ContractFlagSettingsForm />
+              </PageSettingsButton>
+            </>
           )
         }
       />
