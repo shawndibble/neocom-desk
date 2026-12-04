@@ -1,7 +1,8 @@
-import type { Page, Route } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { MINUTE_MS } from '../../../../../src/lib/age';
 import { ARDEN } from '../../world/cast';
 import { GATES, STARGATES, SYSTEM_ROWS, SYS, phaseStart, sysId } from '../v14-second-agent/data';
-import { mimimeKill as v14Kill, openV14, type V14Options } from '../v14-second-agent/world';
+import { json, mimimeKill as v14Kill, openV14, type V14Options } from '../v14-second-agent/world';
 
 const AMARR_GATE = STARGATES[String(SYS.amarr)]!.slice(0, 5);
 
@@ -10,7 +11,7 @@ function amarrKill() {
   const [x, y, z] = xyz.map((km) => km! * 1000);
   return {
     killmail_id: 128_990_207,
-    killmail_time: new Date(phaseStart('evening') - 12 * 60_000)
+    killmail_time: new Date(phaseStart('evening') - 12 * MINUTE_MS)
       .toISOString()
       .replace('.000Z', 'Z'),
     solar_system_id: SYS.amarr,
@@ -42,12 +43,13 @@ function mimimeKill() {
   const kill = v14Kill('later')!;
   return {
     ...kill,
-    killmail_time: new Date(phaseStart('evening') - 9 * 60_000).toISOString().replace('.000Z', 'Z'),
+    killmail_time: new Date(phaseStart('evening') - 9 * MINUTE_MS)
+      .toISOString()
+      .replace('.000Z', 'Z'),
   };
 }
 
 const REGION = new Map(SYSTEM_ROWS.map((row) => [row.id, row.regionId]));
-const regionOf = (systemId: number): number | undefined => REGION.get(systemId);
 
 function incursion(staging: string, constellationId: number, state: string) {
   const id = sysId(staging);
@@ -71,18 +73,6 @@ const INCURSIONS = [
 
 export const ardenAt = { systemId: SYS.khanidPrime as number, stationId: null as number | null };
 
-const json = (route: Route, body: unknown) =>
-  route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    headers: {
-      'access-control-allow-origin': '*',
-      'access-control-expose-headers': 'x-pages',
-      'x-pages': '1',
-    },
-    body: JSON.stringify(body),
-  });
-
 async function installB13(page: Page): Promise<void> {
   await page.route('https://zkillboard.com/**', async (route) => {
     const { pathname } = new URL(route.request().url());
@@ -91,7 +81,7 @@ async function installB13(page: Page): Promise<void> {
     if (region)
       return json(
         route,
-        kills.filter((k) => regionOf(k.solar_system_id) === Number(region[1]))
+        kills.filter((k) => REGION.get(k.solar_system_id) === Number(region[1]))
       );
     const system = /^\/api\/kills\/systemID\/(\d+)\//.exec(pathname);
     if (system)
@@ -103,10 +93,10 @@ async function installB13(page: Page): Promise<void> {
   });
   await page.route('https://esi.evetech.net/**', async (route) => {
     const url = new URL(route.request().url());
-    const path = url.pathname.replace(/^\/(latest|dev|v\d+)\//, '/');
+    const path = url.pathname.replace(/^\/(latest|dev|v\d+)\//, '/').replace(/\/$/, '');
     if (route.request().method() !== 'GET') return route.fallback();
-    if (path === '/incursions' || path === '/incursions/') return json(route, INCURSIONS);
-    if (path === `/characters/${ARDEN.id}/location` || path === `/characters/${ARDEN.id}/location/`)
+    if (path === '/incursions') return json(route, INCURSIONS);
+    if (path === `/characters/${ARDEN.id}/location`)
       return json(route, {
         solar_system_id: ardenAt.systemId,
         ...(ardenAt.stationId ? { station_id: ardenAt.stationId } : {}),

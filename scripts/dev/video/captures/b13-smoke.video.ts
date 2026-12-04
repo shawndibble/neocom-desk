@@ -60,12 +60,8 @@ test('B13 smoke', async ({ page }) => {
     .first()
     .click();
   await shot(page, '10-amarr-panel', 4000);
-  await page
-    .getByRole('button', { name: /^stations/i })
-    .click()
-    .catch(() => console.log('no stations btn'));
+  await page.getByRole('button', { name: /^stations/i }).click();
   await shot(page, '11-amarr-stations', 2000);
-  await page.mouse.wheel(0, 0);
   await page.getByPlaceholder(/find a system/i).click();
   await page.keyboard.type('Hostni', { delay: 80 });
   await page
@@ -76,8 +72,7 @@ test('B13 smoke', async ({ page }) => {
   await page
     .getByRole('button', { name: /^close/i })
     .first()
-    .click()
-    .catch(() => console.log('no close'));
+    .click();
   await shot(page, '13-hostni-closed', 2500);
   await page.mouse.click(720, 480, { button: 'right' });
   await shot(page, '14-rightclick-center', 1200);
