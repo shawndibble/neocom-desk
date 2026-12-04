@@ -119,7 +119,7 @@ export function MasteryChip({
   );
 
   async function add(entries: readonly PlanEntry[]) {
-    const result = await target.addEntries(entries, hullName);
+    const result = await target.addEntries(entries, hullName, { name: hullName });
     if (result.added.length === 0) return;
     setAdded({ planId: result.planId, planName: result.planName, entries: result.added });
   }

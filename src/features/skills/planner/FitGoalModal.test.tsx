@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import '@/i18n';
 import { FitGoalModal } from './FitGoalModal';
@@ -47,6 +48,20 @@ describe('FitGoalModal', () => {
     expect(screen.getByRole('button', { name: /Now fit/ })).toHaveAttribute(
       'aria-disabled',
       'true'
+    );
+  });
+});
+
+describe('FitGoalModal empty', () => {
+  it('links to Fittings when nothing is saved', () => {
+    render(
+      <MemoryRouter>
+        <FitGoalModal open options={[]} onClose={vi.fn()} onPick={vi.fn()} />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('link', { name: 'Open Fittings' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('fittings')
     );
   });
 });

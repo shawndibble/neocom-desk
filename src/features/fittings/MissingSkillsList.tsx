@@ -14,6 +14,7 @@ interface MissingSkillsListProps {
   entries: readonly PlanEntry[];
   characterId: number;
   fittingName: string;
+  fittingId?: string;
   missing: MissingSkillRows;
 }
 
@@ -21,6 +22,7 @@ export function MissingSkillsList({
   entries,
   characterId,
   fittingName,
+  fittingId,
   missing,
 }: MissingSkillsListProps) {
   const { t } = useTranslation();
@@ -34,7 +36,10 @@ export function MissingSkillsList({
   const plannedCount = entries.length - unplanned.length;
 
   async function add() {
-    const result = await target.addEntries(unplanned, fittingName);
+    const result = await target.addEntries(unplanned, fittingName, {
+      name: fittingName,
+      fittingId,
+    });
     if (result.added.length === 0) return;
     setAdded({ planId: result.planId, planName: result.planName, entries: result.added });
   }

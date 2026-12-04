@@ -129,7 +129,7 @@ export function SkillsMasteryTab({
   }, [scheduleCtx, toAdd]);
 
   async function addTier() {
-    const result = await target.addEntries(unplanned, ship.name);
+    const result = await target.addEntries(unplanned, ship.name, { name: ship.name });
     if (result.added.length === 0) return;
     onAdded({ planId: result.planId, planName: result.planName, entries: result.added });
   }

@@ -84,7 +84,10 @@ describe('MissingSkillsChip', () => {
     addEntries.mockClear();
     await user.click(screen.getByRole('button', { name: 'Add all to Skill Plan' }));
     await waitFor(() =>
-      expect(addEntries).toHaveBeenCalledWith([{ skillTypeID: 23594, targetLevel: 1 }], 'Ishtar')
+      expect(addEntries).toHaveBeenCalledWith([{ skillTypeID: 23594, targetLevel: 1 }], 'Ishtar', {
+        name: 'Ishtar',
+        fittingId: undefined,
+      })
     );
   });
 
@@ -107,7 +110,10 @@ describe('MissingSkillsChip', () => {
     expect(screen.getByText('1 skill is already in the Skill Plan')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add all to Skill Plan' }));
     await waitFor(() =>
-      expect(addEntries).toHaveBeenCalledWith([{ skillTypeID: 3436, targetLevel: 4 }], 'Vexor')
+      expect(addEntries).toHaveBeenCalledWith([{ skillTypeID: 3436, targetLevel: 4 }], 'Vexor', {
+        name: 'Vexor',
+        fittingId: undefined,
+      })
     );
   });
 

@@ -275,7 +275,8 @@ describe('Ship Info window', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Add tier II to plan' }));
     expect(target.addEntries).toHaveBeenCalledWith(
       [{ skillTypeID: INTERCEPTORS, targetLevel: 3 }],
-      'Crow'
+      'Crow',
+      { name: 'Crow' }
     );
     expect((await screen.findAllByText(/Added 1 skill to Crow/))[0]).toBeVisible();
   });
