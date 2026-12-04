@@ -13,12 +13,19 @@ import type { DemandAggregate } from '@/engine/market/haulingMarket';
 const demandState = vi.hoisted(() => ({
   demand: null as HaulingDemand | null,
   regionIds: [] as (number | null)[],
+  failed: false,
+  retry: vi.fn(),
 }));
 vi.mock('./haulingDemand', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./haulingDemand')>()),
   useHaulingDemand: (regionId: number | null) => {
     demandState.regionIds.push(regionId);
-    return { demand: regionId === null ? null : demandState.demand, settled: true };
+    return {
+      demand: regionId === null ? null : demandState.demand,
+      settled: true,
+      failed: demandState.failed,
+      retry: demandState.retry,
+    };
   },
 }));
 
@@ -359,5 +366,17 @@ describe('VariationsTable', () => {
 
     await user.click(faction);
     expect(within(table).getByText("Vherokior's Slasher")).toBeInTheDocument();
+  });
+
+  it('notes a failed Sold/day load with a Retry', async () => {
+    demandState.failed = true;
+    try {
+      renderTable({ soldPerDayHub: FORGE });
+      expect(screen.getByRole('alert')).toHaveTextContent("Sold/day didn't load");
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(demandState.retry).toHaveBeenCalled();
+    } finally {
+      demandState.failed = false;
+    }
   });
 });

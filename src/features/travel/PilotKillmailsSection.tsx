@@ -5,7 +5,9 @@ import { Button, Caret, LiveNote, TypeIcon, Spinner } from '@/components/ui';
 import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
 import { resolveNames } from '@/features/character/names';
 import { cx } from '@/lib/cx';
+import { useHighlightParam } from '@/lib/useHighlightParam';
 import { useRetryFocus } from '@/lib/useRetryFocus';
+import { useScrollToRowKey } from '@/lib/useScrollToRowKey';
 import { formatIskCompact } from '@/lib/isk';
 import { useTimeZone } from '@/lib/timeFormat';
 import { formatTimestamp } from '@/lib/timestamp';
@@ -50,6 +52,8 @@ export function PilotKillmailsSection({
   const typeLabel = useTypeLabel();
   const reading = useRef(new Set<number>());
   const headingId = useId();
+  const highlightId = useHighlightParam();
+  const listRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,6 +72,7 @@ export function PilotKillmailsSection({
       entry.detail ?? (read !== undefined && read !== 'loading' && read.ok ? read.detail : null)
     );
   };
+  useScrollToRowKey(listRef, highlightId, entries);
   const idKey = [...new Set(entries.flatMap((entry) => nameIds(detailOf(entry))))].join(',');
 
   useEffect(() => {
@@ -147,7 +152,11 @@ export function PilotKillmailsSection({
       ) : entries.length === 0 ? (
         <p className="text-xs text-text-dim">{t('travel.pilot.recent.empty')}</p>
       ) : (
-        <ul aria-labelledby={headingId} className="divide-y divide-line border border-line">
+        <ul
+          ref={listRef}
+          aria-labelledby={headingId}
+          className="divide-y divide-line border border-line"
+        >
           {entries.map((entry) => (
             <KillmailRow
               key={entry.killmailId}
@@ -155,6 +164,7 @@ export function PilotKillmailsSection({
               detail={detailOf(entry)}
               names={names}
               typeLabel={typeLabel}
+              highlighted={entry.killmailId === highlightId}
               isOpen={open.has(entry.killmailId)}
               read={expanded.get(entry.killmailId)}
               onToggle={() => toggle(entry)}
@@ -176,6 +186,7 @@ interface KillmailRowProps {
   detail: KillmailDetail | null;
   names: ReadonlyMap<number, string>;
   typeLabel: TypeLabel | null;
+  highlighted: boolean;
   isOpen: boolean;
   read: Expanded | undefined;
   onToggle: () => void;
@@ -186,6 +197,7 @@ function KillmailRow({
   detail,
   names,
   typeLabel,
+  highlighted,
   isOpen,
   read,
   onToggle,
@@ -211,7 +223,7 @@ function KillmailRow({
   const time = detail?.time ? new Date(detail.time) : null;
 
   return (
-    <li>
+    <li data-row-key={entry.killmailId} className={highlighted ? 'row-pulse' : undefined}>
       <button
         type="button"
         aria-expanded={isOpen}
