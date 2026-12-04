@@ -74,7 +74,7 @@ Default-export `defineLayer<V>({...})` (`layers/types.ts`, type `MapLayer<V>`):
   The count layers (Ship + pod kills, NPC kills, Jumps) are `countLayer({ id, order, labelKey, buckets, pick, count, pods? })`
   in `layers/layerParts.ts`; a global ESI read is `loadGlobalCached(cacheKey, endpoint)`.
   The cost index layers (Manufacturing cost index, Reaction cost index) are `costIndexLayer(id, order)` in
-  `layers/costIndex.ts`; their panel line is `panel/costIndexSection.tsx`. The NPC station job fee layer
+  `layers/costIndex.ts`; their panel line is `panel/costIndexSection.tsx`. The NPC station manufacturing fee layer
   (`npcJobFeeLayer(order)`, same file) colours systems with an NPC industry station by the whole job fee
   as a share of EIV, and has no panel line.
 - `dot(system, value): DotStyle`: `{ fill, r, ring?, arc?, glow? }`. `glow` is for the

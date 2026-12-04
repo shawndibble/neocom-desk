@@ -66,7 +66,7 @@ describe('Manufacturing cost index', () => {
   });
 });
 
-describe('NPC station job fee', () => {
+describe('NPC station manufacturing fee', () => {
   it('is the whole job fee at an NPC station: index, SCC surcharge, NPC tax and regional tax', async () => {
     const feed = await npcJobFee.load();
     expect(feed.fetchedAt).toBe(FETCHED);

@@ -24,10 +24,42 @@ export const NPC_JOB_FEE_BUCKETS = rangeBuckets(
   formatCostIndex
 );
 
+async function loadManufacturingIndices(): Promise<Feed<number | null>> {
+  const feed = await loadSystemCostIndexFeed('manufacturing');
+  if (!feed) throw new Error('manufacturing cost index unavailable');
+  return feed;
+}
+
+async function loadReactionIndices(): Promise<Feed<number | null>> {
+  const [feed, systems] = await Promise.all([
+    loadSystemCostIndexFeed('reaction'),
+    loadSolarSystemsById(),
+  ]);
+  if (!feed) throw new Error('reaction cost index unavailable');
+  if (!systems) throw new Error('solar systems unavailable');
+  const eligible = costIndexEligibility('reaction', null);
+  const values = new Map<number, number | null>();
+  for (const [id, index] of feed.values) {
+    values.set(id, eligible(id, systems.get(id)?.security) ? index : null);
+  }
+  return { values, fetchedAt: feed.fetchedAt };
+}
+
 const COST_INDEX_LAYERS = {
-  manufacturingCost: { activity: 'manufacturing', missingKey: 'travel.starMap.noCostIndex' },
-  reactionCost: { activity: 'reaction', missingKey: 'travel.starMap.highsecNoReactions' },
-} as const satisfies Record<string, { activity: IndustryActivity; missingKey: string }>;
+  manufacturingCost: {
+    activity: 'manufacturing',
+    missingKey: 'travel.starMap.noCostIndex',
+    load: loadManufacturingIndices,
+  },
+  reactionCost: {
+    activity: 'reaction',
+    missingKey: 'travel.starMap.highsecNoReactions',
+    load: loadReactionIndices,
+  },
+} as const satisfies Record<
+  string,
+  { activity: IndustryActivity; missingKey: string; load: () => Promise<Feed<number | null>> }
+>;
 
 type CostIndexLayerId = keyof typeof COST_INDEX_LAYERS;
 
@@ -37,20 +69,16 @@ export function costIndexActivity(layerId: string): IndustryActivity | null {
     : null;
 }
 
-async function loadCostIndexValues(activity: IndustryActivity): Promise<Feed<number | null>> {
-  const [feed, systems] = await Promise.all([
-    loadSystemCostIndexFeed(activity),
-    activity === 'reaction' ? loadSolarSystemsById() : Promise.resolve(null),
-  ]);
-  if (!feed) throw new Error(`${activity} cost index unavailable`);
-  if (activity !== 'reaction') return feed;
-  if (!systems) throw new Error('solar systems unavailable');
-  const eligible = costIndexEligibility(activity, null);
-  const values = new Map<number, number | null>();
-  for (const [id, index] of feed.values) {
-    values.set(id, eligible(id, systems.get(id)?.security) ? index : null);
-  }
-  return { values, fetchedAt: feed.fetchedAt };
+const FEE_PER_UNIT_EIV = 1;
+
+function npcFeeShare(index: number, regionId: number | undefined): number {
+  return jobFee(
+    FEE_PER_UNIT_EIV,
+    index,
+    FACILITY_PRESETS.npcStation,
+    undefined,
+    regionalJobTaxPct(regionId)
+  ).total;
 }
 
 async function loadNpcJobFees(): Promise<Feed<number | null>> {
@@ -60,19 +88,13 @@ async function loadNpcJobFees(): Promise<Feed<number | null>> {
     loadSolarSystemsById(),
   ]);
   if (!feed || !npcSystems || !systems) throw new Error('NPC station job fee unavailable');
+  const hasNpcStation = costIndexEligibility('manufacturing', npcSystems);
   const values = new Map<number, number | null>();
   for (const [id, index] of feed.values) {
+    const system = systems.get(id);
     values.set(
       id,
-      npcSystems.has(id)
-        ? jobFee(
-            1,
-            index,
-            FACILITY_PRESETS.npcStation,
-            undefined,
-            regionalJobTaxPct(systems.get(id)?.regionId)
-          ).total
-        : null
+      hasNpcStation(id, system?.security) ? npcFeeShare(index, system?.regionId) : null
     );
   }
   return { values, fetchedAt: feed.fetchedAt };
@@ -98,10 +120,8 @@ function percentLayer(
 }
 
 export function costIndexLayer(id: CostIndexLayerId, order: number): MapLayer {
-  const { activity, missingKey } = COST_INDEX_LAYERS[id];
-  return percentLayer(id, order, COST_INDEX_BUCKETS, missingKey, () =>
-    loadCostIndexValues(activity)
-  );
+  const { missingKey, load } = COST_INDEX_LAYERS[id];
+  return percentLayer(id, order, COST_INDEX_BUCKETS, missingKey, load);
 }
 
 export function npcJobFeeLayer(order: number): MapLayer {

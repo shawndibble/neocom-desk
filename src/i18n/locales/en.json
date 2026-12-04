@@ -18241,7 +18241,7 @@
         "factionWarfare": "Faction warfare",
         "incursions": "Incursions",
         "manufacturingCost": "Manufacturing cost index",
-        "npcJobFee": "NPC station job fee",
+        "npcJobFee": "NPC station manufacturing fee",
         "reactionCost": "Reaction cost index"
       },
       "trip": {

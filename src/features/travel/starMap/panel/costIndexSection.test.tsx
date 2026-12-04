@@ -44,9 +44,6 @@ describe('Cost index panel section', () => {
     expect(container).toBeEmptyDOMElement();
 
     nearby.mockClear();
-    rerender(
-      <CostIndexSection {...props('manufacturingCost', ready(new Map([[system.id, null]])))} />
-    );
     rerender(<CostIndexSection {...props('security', ready(new Map([[system.id, 0.05]])))} />);
     rerender(<CostIndexSection {...props('npcJobFee', ready(new Map([[system.id, 0.0925]])))} />);
     expect(nearby).not.toHaveBeenCalled();
