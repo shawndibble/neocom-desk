@@ -1,4 +1,5 @@
 import { tabBarTabs, tabPath } from '@/lib/pageTabs';
+import { SETTINGS_SEARCH_KEYS } from '@/app/settingsSearchKeys';
 import { PAGE_TABS } from './pageTabs';
 import type { CorpCapabilities } from '@/engine/corpRoles';
 import { TAB_ENDPOINTS, type AppRoutePath } from './routeScopes';
@@ -394,7 +395,14 @@ export function listNavDestinations({
     for (const tab of narrowed && shownTabs.length < 2 ? [] : shownTabs) {
       if (page.corpTabs?.includes(tab.id) && !corpVisible) continue;
       if (hiddenTabPaths?.has(tab.path)) continue;
-      out.push(tabEntry(tab.path, tab.labelKey, pageLocked || locked.has(tab.path)));
+      out.push(
+        tabEntry(
+          tab.path,
+          tab.labelKey,
+          pageLocked || locked.has(tab.path),
+          page.path === '/settings' ? SETTINGS_SEARCH_KEYS[tab.id] : undefined
+        )
+      );
     }
     for (const view of page.subViews ?? []) {
       if (!isSubViewVisible(view, srpVisible === true)) continue;
