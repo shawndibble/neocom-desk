@@ -56,7 +56,7 @@ function ItemInfoHost() {
           showOpenInMarket
           onClose={close}
           onLeave={clear}
-          onBack={back ?? undefined}
+          onBack={back}
         />
       </Suspense>
     </ItemActionsContext.Provider>

@@ -4,11 +4,17 @@ import { Pill } from '@/components/ui/Pill';
 import { useIsPhone } from '@/lib/useIsPhone';
 import NpcInfoView from './NpcInfoView';
 import { useFactionFacts } from './useNpcInfo';
-import { useEntityInfoBack } from '@/stores/entityInfoNavigator';
 
-export default function FactionModal({ id, onClose }: { id: number; onClose: () => void }) {
+export default function FactionModal({
+  id,
+  onClose,
+  onBack,
+}: {
+  id: number;
+  onClose: () => void;
+  onBack?: () => void;
+}) {
   const { t } = useTranslation();
-  const back = useEntityInfoBack((state) => state.back);
   const isPhone = useIsPhone();
   const facts = useFactionFacts(id).data;
   return (
@@ -23,7 +29,7 @@ export default function FactionModal({ id, onClose }: { id: number; onClose: () 
       }
       placement={isPhone ? 'sheet-full' : 'medium'}
       closeOnBack={false}
-      onBack={back ?? undefined}
+      onBack={onBack}
     >
       <div className="flex flex-col gap-3">
         {facts?.description && (

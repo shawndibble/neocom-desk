@@ -27,9 +27,9 @@ function isPlainPrimaryClick(event: MouseEvent<HTMLAnchorElement>): boolean {
 const InfoLink = forwardRef<HTMLAnchorElement, EntityLinkProps & { entity: EntityInfoTarget }>(
   function InfoLink({ entity, className, children, ...rest }, ref) {
     const location = useLocation();
-    const { to, state } = entityInfoNavigation(location, entity);
+    const navigation = entityInfoNavigation(location, entity);
     return (
-      <Link {...rest} ref={ref} to={to} state={state} className={entityLinkClassName(className)}>
+      <Link {...rest} {...navigation} ref={ref} className={entityLinkClassName(className)}>
         {children}
       </Link>
     );

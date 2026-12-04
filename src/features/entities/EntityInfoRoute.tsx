@@ -20,6 +20,7 @@ export function EntityInfoRoute() {
   const location = useLocation();
   const locationRef = useRef(location);
   const closingTo = useRef<string | null>(null);
+  const stepping = useRef(false);
   useEffect(() => {
     locationRef.current = location;
   });
@@ -28,8 +29,8 @@ export function EntityInfoRoute() {
     () =>
       registerEntityInfoNavigator({
         open: (target) => {
-          const { to, state } = entityInfoNavigation(locationRef.current, target);
-          navigate(to, { state });
+          const { to, ...options } = entityInfoNavigation(locationRef.current, target);
+          navigate(to, options);
         },
         setTab: (tab) => {
           const here = locationRef.current;
@@ -37,6 +38,7 @@ export function EntityInfoRoute() {
           navigate(infoTabHref(here, tab), { replace: true, state: here.state });
         },
         close: () => {
+          if (stepping.current) return;
           const here = locationRef.current;
           if (parseEntityInfo(here.search) === null) {
             usePublicInfoModalStore.getState().clear();
@@ -51,19 +53,13 @@ export function EntityInfoRoute() {
             navigate(page, { replace: true });
             return;
           }
+          stepping.current = true;
           closingTo.current = page;
           navigate(-steps);
         },
       }),
     [navigate]
   );
-
-  useEffect(() => {
-    const page = closingTo.current;
-    if (page === null) return;
-    if (parseEntityInfo(location.search) === null) closingTo.current = null;
-    else if (infoDepth(location.state) === 1) navigate(page, { replace: true });
-  }, [location, navigate]);
 
   const navigationType = useNavigationType();
   usePageLeave(
@@ -85,10 +81,16 @@ export function EntityInfoRoute() {
   const infoTab = parseInfoTab(location.search);
   const depth = kind === null ? 1 : infoDepth(location.state);
   useEffect(() => {
-    useEntityInfoBack.setState({ back: depth > 1 ? () => navigate(-1) : null });
-    return () => useEntityInfoBack.setState({ back: null });
+    const back = () => {
+      if (stepping.current) return;
+      stepping.current = true;
+      navigate(-1);
+    };
+    useEntityInfoBack.setState({ back: depth > 1 ? back : undefined });
+    return () => useEntityInfoBack.setState({ back: undefined });
   }, [depth, navigate]);
   useEffect(() => {
+    if (closingTo.current !== null) return;
     usePublicInfoModalStore.getState().showTab(kind === null ? null : infoTab);
   }, [kind, id, infoTab]);
   useEffect(() => {
@@ -127,5 +129,12 @@ export function EntityInfoRoute() {
     }
   }, [kind, id, itemId]);
 
+  useEffect(() => {
+    stepping.current = false;
+    const page = closingTo.current;
+    if (page === null) return;
+    closingTo.current = null;
+    if (parseEntityInfo(location.search) !== null) navigate(page, { replace: true });
+  }, [location, navigate]);
   return null;
 }

@@ -613,7 +613,7 @@ export function InteractionGrammar() {
           <IconButton icon={<Icon.Descend />} label={k('samples.next')} />
         </Cue>
         <Cue rule={k('rules.dialogBack')}>
-          <span className="inline-flex items-center gap-1 text-xs tracking-wide text-text-dim uppercase">
+          <span className={cx(eyebrowClassName, 'inline-flex items-center gap-1')}>
             <IconButton variant="plain" icon={<Icon.Back />} label={k('samples.back')} />
             {k('samples.dialogTitle')}
           </span>

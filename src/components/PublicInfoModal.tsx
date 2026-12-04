@@ -180,7 +180,7 @@ export function PublicInfoModal() {
   if (request.kind === 'faction') {
     return (
       <Suspense fallback={null}>
-        <LazyFactionModal id={request.id} onClose={close} />
+        <LazyFactionModal id={request.id} onClose={close} onBack={back} />
       </Suspense>
     );
   }
@@ -226,7 +226,7 @@ export function PublicInfoModal() {
       title={title}
       placement={isPhone ? 'sheet-full' : npcView ? 'medium' : 'wide'}
       closeOnBack={false}
-      onBack={back ?? undefined}
+      onBack={back}
       titleActions={
         activeEntityId === undefined || activeEntityId === null ? undefined : (
           <OpenInEveButton kind="information" id={activeEntityId} name={title} />

@@ -20,4 +20,6 @@ export function getEntityInfoNavigator(): EntityInfoNavigator | null {
   return current;
 }
 
-export const useEntityInfoBack = create<{ back: (() => void) | null }>(() => ({ back: null }));
+export const useEntityInfoBack = create<{ back: (() => void) | undefined }>(() => ({
+  back: undefined,
+}));

@@ -46,23 +46,32 @@ export function entityInfoHref(
   return `${location.pathname}?${params.toString()}`;
 }
 
+const PAGE_LOAD = crypto.randomUUID();
+
 export function infoDepth(state: unknown): number {
-  return isPlainRecord(state) && isId(state.infoDepth) ? state.infoDepth : 1;
+  return isPlainRecord(state) && state.infoPageLoad === PAGE_LOAD && isId(state.infoDepth)
+    ? state.infoDepth
+    : 1;
 }
 
 export function entityInfoNavigation(
   location: { pathname: string; search: string; state: unknown },
   target: EntityInfoTarget
-): { to: string; state: Record<string, unknown> | undefined } {
-  const drillDown = parseEntityInfo(location.search) !== null;
+): { to: string; state: unknown; replace: boolean } {
+  const to = entityInfoHref(location, target);
+  const open = parseEntityInfo(location.search);
+  if (open === null) return { to, state: undefined, replace: false };
+  if (formatEntityInfo(open) === formatEntityInfo(target)) {
+    return { to, state: location.state, replace: true };
+  }
   return {
-    to: entityInfoHref(location, target),
-    state: drillDown
-      ? {
-          ...(isPlainRecord(location.state) ? location.state : {}),
-          infoDepth: infoDepth(location.state) + 1,
-        }
-      : undefined,
+    to,
+    replace: false,
+    state: {
+      ...(isPlainRecord(location.state) ? location.state : {}),
+      infoPageLoad: PAGE_LOAD,
+      infoDepth: infoDepth(location.state) + 1,
+    },
   };
 }
 

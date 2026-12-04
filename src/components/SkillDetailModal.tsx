@@ -109,7 +109,7 @@ export function SkillDetailModal() {
       onClose={close}
       title={title}
       closeOnBack={false}
-      onBack={back ?? undefined}
+      onBack={back}
       titleActions={
         <OpenInEveButton
           kind="marketDetails"

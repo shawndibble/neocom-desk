@@ -307,16 +307,16 @@ describe('EntityInfoRoute', () => {
     renderAt('/contacts?tab=a');
     fireEvent.click(screen.getByRole('link', { name: 'Pilot One' }));
     await screen.findByRole('dialog');
-    expect(useEntityInfoBack.getState().back).toBeNull();
+    expect(useEntityInfoBack.getState().back).toBeUndefined();
     fireEvent.click(screen.getByRole('link', { name: 'Jita IV - Moon 4' }));
     await waitFor(() => expect(probe.search).toBe('?tab=a&info=place-60003760'));
-    expect(useEntityInfoBack.getState().back).not.toBeNull();
+    expect(useEntityInfoBack.getState().back).toBeDefined();
 
     act(() => useEntityInfoBack.getState().back?.());
     await waitFor(() => expect(probe.search).toBe('?tab=a&info=character-1'));
     expect(usePlaceInfoModalStore.getState().request).toBeNull();
     expect(usePublicInfoModalStore.getState().request).toEqual({ kind: 'character', id: 1 });
-    expect(useEntityInfoBack.getState().back).toBeNull();
+    expect(useEntityInfoBack.getState().back).toBeUndefined();
   });
 
   it('a programmatic open from open info adds a step, and the dialog shows Back', async () => {
@@ -345,7 +345,7 @@ describe('EntityInfoRoute', () => {
     act(() => usePublicInfoModalStore.getState().close());
     await waitFor(() => expect(probe.search).toBe('?tab=a'));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(useEntityInfoBack.getState().back).toBeNull();
+    expect(useEntityInfoBack.getState().back).toBeUndefined();
 
     act(() => void probe.navigate(-1));
     await waitFor(() => expect(probe.search).toBe('?tab=a'));
@@ -365,6 +365,44 @@ describe('EntityInfoRoute', () => {
     await waitFor(() => expect(probe.search).toBe(''));
     stop();
     expect(shown.filter((request) => request !== null)).toEqual([]);
+  });
+
+  it('a second Close or Back while one is under way does not go back further', async () => {
+    render(
+      <MemoryRouter initialEntries={['/mail', '/contacts']} initialIndex={1}>
+        <EntityInfoRoute />
+        <Probe />
+        <CharacterLink id={1}>Pilot One</CharacterLink>
+        <PlaceLink id={60003760}>Jita IV - Moon 4</PlaceLink>
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Pilot One' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Jita IV - Moon 4' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Pilot One' }));
+    await waitFor(() => expect(probe.search).toBe('?info=character-1'));
+
+    act(() => {
+      useEntityInfoBack.getState().back?.();
+      useEntityInfoBack.getState().back?.();
+    });
+    await waitFor(() => expect(probe.search).toBe('?info=place-60003760'));
+
+    act(() => {
+      usePlaceInfoModalStore.getState().close();
+      usePlaceInfoModalStore.getState().close();
+    });
+    await waitFor(() => expect(probe.search).toBe(''));
+    expect(probe.pathname).toBe('/contacts');
+  });
+
+  it('clicking the info already open adds no step', async () => {
+    renderAt('/contacts');
+    fireEvent.click(screen.getByRole('link', { name: 'Pilot One' }));
+    await screen.findByRole('dialog');
+    fireEvent.click(screen.getByRole('link', { name: 'Pilot One' }));
+    expect(useEntityInfoBack.getState().back).toBeUndefined();
+    act(() => void probe.navigate(-1));
+    await waitFor(() => expect(probe.search).toBe(''));
   });
 
   it('a step opened on a cold URL goes back to the cold info, and Close leaves the page', async () => {

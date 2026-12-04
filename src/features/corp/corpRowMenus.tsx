@@ -21,8 +21,8 @@ export function EntityShowInfoMenuItem({
   return (
     <MenuItem
       onSelect={() => {
-        const { to, state } = entityInfoNavigation(location, entity);
-        navigate(to, { state });
+        const { to, ...options } = entityInfoNavigation(location, entity);
+        navigate(to, options);
       }}
     >
       {children ?? t('market.contextMenu.showInfo')}
