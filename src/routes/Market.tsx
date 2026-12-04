@@ -877,6 +877,7 @@ export function Market() {
                         (!orderBookView || orderBookFailed) ? (
                         <Spinner
                           block="panel"
+                          showLabel={orderBookProgress !== null}
                           label={
                             orderBookProgress
                               ? t('market.loadingRegions', orderBookProgress)
