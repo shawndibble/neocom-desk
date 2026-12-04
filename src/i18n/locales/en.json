@@ -13109,7 +13109,6 @@
         "basisSell": "Sell orders",
         "pricing": "Pricing…",
         "priceFailed": "Couldn't price the loot. Try again.",
-        "pricesStale": "These prices are from the cache and may be out of date.",
         "pricesUnreachable": "Prices are unavailable right now.",
         "pileValue": "Loot value: {{isk}} ISK",
         "unreadable_one": "{{count}} line wasn't read and is left out.",
@@ -15780,6 +15779,7 @@
     "livePrices": "Live prices as of",
     "failedTitle": "Could not load prices",
     "failedHint": "Market prices did not load. Try again.",
+    "pricesStale": "These prices are from the cache and may be out of date.",
     "pricesUnreachable": "Some prices could not be loaded. Items without a price show a dash and are not counted.",
     "unmatched_one": "{{count}} line was not recognised and is not priced.",
     "unmatched_other": "{{count}} lines were not recognised and are not priced."

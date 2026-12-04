@@ -149,10 +149,13 @@ export function Login() {
                 {loginFailed && <InlineError>{t('login.failed')}</InlineError>}
                 <TrustLine className="lg:justify-start" />
                 <CustomizeLink onClick={() => setCustomizing(true)} />
-                <PublicPasteBox />
               </div>
             </div>
           </div>
+        </section>
+
+        <section className="mx-auto flex max-w-page justify-center px-4 py-8 sm:px-6">
+          <PublicPasteBox />
         </section>
 
         <ProofStrip />
