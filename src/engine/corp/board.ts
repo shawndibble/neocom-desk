@@ -37,6 +37,7 @@ export interface BoardStructureSource {
   structureId: number;
   name: string;
   fuelExpiresMs: number | null;
+  gasExpiresMs?: number | null;
   state: string | null;
   stateTimerEndMs: number | null;
   unanchorsAtMs: number | null;
@@ -156,6 +157,22 @@ function structureItems(
       ? clocklessItem(fuel, 'passed')
       : timedItem(fuel, structure.fuelExpiresMs, clock)
   );
+
+  if (structure.gasExpiresMs != null) {
+    items.push(
+      timedItem(
+        {
+          id: `gas:${structureId}`,
+          kind: 'structureFuel',
+          subject: name,
+          detail: 'gas',
+          typeId: null,
+        },
+        structure.gasExpiresMs,
+        clock
+      )
+    );
+  }
 
   if (structure.stateTimerEndMs !== null) {
     items.push(
