@@ -1,9 +1,7 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Eyebrow } from '@/components/ui';
-import { DataAgeBadge } from '@/components/ui/DataAgeBadge';
-import { CaretToggle } from '@/components/ui/Disclosure';
+import { CaretToggle, Disclosure } from '@/components/ui/Disclosure';
 import { IskAmount } from '@/components/ui/IskAmount';
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
 import { assetPathHref } from '@/engine/assetPath';
@@ -23,7 +21,10 @@ import { useTicker } from '@/lib/ticker';
 import type { Translate } from '@/lib/translate';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useIsBelowDesktop } from '@/lib/useIsBelowDesktop';
-import { panelListClassName } from './linkRow';
+import { NearestPilotRow } from './nearestPilot';
+import { useNearestPilot } from './useNearestPilot';
+import type { NearestPilotLine } from './nearestPilotData';
+import { foldListClassName } from './panelStyles';
 import type { PanelSectionProps } from './types';
 import { readYoursHere } from './yoursHereData';
 
@@ -39,7 +40,7 @@ interface ShownGroup {
   key: string;
   label: string;
   href: string;
-  ready: { fetchedAt: Date; summary: ReactNode; notLoaded: string[] } | null;
+  ready: { summary: ReactNode; headline: ReactNode; notLoaded: string[] } | null;
   rows: ShownRow[];
 }
 
@@ -84,18 +85,16 @@ function shownGroups(
     key: keyof YoursHere,
     href: string,
     group: YoursHereGroup<Row>,
-    summary: (rows: Row[]) => ReactNode,
+    summarize: (rows: Row[]) => { summary: ReactNode; headline: ReactNode },
     row: (row: Row) => ShownRow
   ) => {
     const label = t(`${KEY_PREFIX}.${key}`);
     if (group.status === 'notLoaded') {
       shown.push({ key, label, href, ready: null, rows: [] });
     } else if (group.rows.length > 0 || group.notLoaded.length > 0) {
-      const { fetchedAt, notLoaded } = group;
       const ready = {
-        fetchedAt,
-        notLoaded,
-        summary: group.rows.length > 0 ? summary(group.rows) : null,
+        notLoaded: group.notLoaded,
+        ...(group.rows.length > 0 ? summarize(group.rows) : { summary: null, headline: null }),
       };
       shown.push({ key, label, href, ready, rows: group.rows.map(row) });
     }
@@ -109,12 +108,22 @@ function shownGroups(
     'assets',
     assetPathHref(null, []),
     groups.assets,
-    (rows) => (
-      <>
-        <IskAmount value={sum(rows.map((r) => r.value))} /> ·{' '}
-        {t(`${KEY_PREFIX}.places`, { count: new Set(rows.map((r) => r.locationId)).size })}
-      </>
-    ),
+    (rows) => {
+      const isk = <IskAmount value={sum(rows.map((r) => r.value))} />;
+      return {
+        summary: (
+          <>
+            {isk} ·{' '}
+            {t(`${KEY_PREFIX}.places`, { count: new Set(rows.map((r) => r.locationId)).size })}
+          </>
+        ),
+        headline: (
+          <>
+            {isk} {t(`${KEY_PREFIX}.summary.assets`)}
+          </>
+        ),
+      };
+    },
     (r) => ({
       key: `${r.characterId}:${r.locationId}`,
       characterName: r.characterName,
@@ -123,7 +132,7 @@ function shownGroups(
           <Link to={assetPathHref(r.locationId, [])} className={inlineLinkClassName}>
             {placeNames.get(r.locationId)}
           </Link>{' '}
-          <IskAmount value={r.value} /> <DataAgeBadge date={r.fetchedAt} dotOnly alwaysVisible />
+          <IskAmount value={r.value} />
         </>
       ),
     })
@@ -132,41 +141,49 @@ function shownGroups(
     'clones',
     '/clones',
     groups.clones,
-    (rows) => t(`${KEY_PREFIX}.cloneCount`, { count: sum(rows.map((r) => r.clones)) }),
+    (rows) => {
+      const text = t(`${KEY_PREFIX}.cloneCount`, { count: sum(rows.map((r) => r.clones)) });
+      return { summary: text, headline: text };
+    },
     (r) => ({ ...owner(r), detail: formatNumber(r.clones) })
   );
   add(
     'jobs',
     '/industry',
     groups.jobs,
-    (rows) =>
-      jobsText(
-        rows.flatMap((r) => r.jobs),
-        now,
-        t
-      ),
+    (rows) => {
+      const jobs = rows.flatMap((r) => r.jobs);
+      return {
+        summary: jobsText(jobs, now, t),
+        headline: t(`${KEY_PREFIX}.summary.jobs`, { count: jobs.length }),
+      };
+    },
     (r) => ({ ...owner(r), detail: jobsText(r.jobs, now, t) })
   );
   add(
     'orders',
     '/market/orders',
     groups.orders,
-    (rows) =>
-      ordersText(
-        {
-          sell: sum(rows.map((r) => r.sell)),
-          buy: sum(rows.map((r) => r.buy)),
-          isk: sum(rows.map((r) => r.isk)),
-        },
-        t
-      ),
+    (rows) => {
+      const sell = sum(rows.map((r) => r.sell));
+      const buy = sum(rows.map((r) => r.buy));
+      return {
+        summary: ordersText({ sell, buy, isk: sum(rows.map((r) => r.isk)) }, t),
+        headline: t(`${KEY_PREFIX}.summary.orders`, { count: sell + buy }),
+      };
+    },
     (r) => ({ ...owner(r), detail: ordersText(r, t) })
   );
   add(
     'colonies',
     '/planetary-industry',
     groups.colonies,
-    (rows) => t(`${KEY_PREFIX}.colonyCount`, { count: sum(rows.map((r) => r.planetTypes.length)) }),
+    (rows) => {
+      const text = t(`${KEY_PREFIX}.colonyCount`, {
+        count: sum(rows.map((r) => r.planetTypes.length)),
+      });
+      return { summary: text, headline: text };
+    },
     (r) => ({
       ...owner(r),
       detail: r.planetTypes.map((type) => t(`pi.planetType.${type}`)).join(', '),
@@ -200,7 +217,6 @@ function Group({ group, collapsible }: { group: ShownGroup; collapsible: boolean
             </Link>
           )}
         </span>
-        {ready && <DataAgeBadge date={ready.fetchedAt} alwaysVisible />}
         {collapsible && group.rows.length > 0 && (
           <CaretToggle
             expanded={expanded}
@@ -231,22 +247,53 @@ function Group({ group, collapsible }: { group: ShownGroup; collapsible: boolean
   );
 }
 
-export default function YoursHereSection({ system }: PanelSectionProps) {
+function headline(groups: ShownGroup[], pilot: NearestPilotLine | null, t: Translate): ReactNode {
+  const parts = [
+    ...groups.flatMap((g) => (g.ready?.headline ? [g.ready.headline] : [])),
+    ...(pilot?.kind === 'character' && pilot.jumps === 0
+      ? [t(`${KEY_PREFIX}.summary.pilotHere`)]
+      : []),
+  ];
+  return parts.map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && ' · '}
+      {part}
+    </Fragment>
+  ));
+}
+
+function YoursHereFold({ systemId }: { systemId: number }) {
   const { t } = useTranslation();
   const collapsible = useIsBelowDesktop();
   const now = useTicker(MINUTE_MS);
-  const load = useCallback(() => readYoursHere(system.id), [system.id]);
-  const { data } = useKeyedLoad(String(system.id), load);
-  if (!data || yoursHereIsEmpty(data.groups)) return null;
-  const groups = shownGroups(data.groups, data.placeNames, now, t);
+  const [open, setOpen] = useState(true);
+  const load = useCallback(() => readYoursHere(systemId), [systemId]);
+  const { data } = useKeyedLoad(String(systemId), load);
+  const pilot = useNearestPilot(systemId);
+  const held = data && !yoursHereIsEmpty(data.groups) ? data : null;
+  if (!held && !pilot) return null;
+  const groups = held ? shownGroups(held.groups, held.placeNames, now, t) : [];
   return (
-    <section className="space-y-1.5">
-      <Eyebrow>{t(`${KEY_PREFIX}.title`)}</Eyebrow>
-      <ul className={panelListClassName}>
+    <Disclosure
+      label={t(`${KEY_PREFIX}.title`)}
+      trailing={headline(groups, pilot, t)}
+      expanded={open}
+      onToggle={() => setOpen((o) => !o)}
+    >
+      <ul className={foldListClassName}>
         {groups.map((group) => (
           <Group key={group.key} group={group} collapsible={collapsible} />
         ))}
+        {pilot && (
+          <li className="py-2">
+            <NearestPilotRow best={pilot} />
+          </li>
+        )}
       </ul>
-    </section>
+    </Disclosure>
   );
+}
+
+export default function YoursHereSection({ system }: PanelSectionProps) {
+  return <YoursHereFold key={system.id} systemId={system.id} />;
 }

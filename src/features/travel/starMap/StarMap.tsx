@@ -360,6 +360,13 @@ export function StarMap({
   });
   useEffect(() => onHome(), [fitIds, homeId]);
 
+  const goToMyLocation = () => {
+    if (homeId === null) return;
+    userMove.current?.();
+    if (homeId === selectedId) fly({ kind: 'system', id: homeId, minZ: cam.current?.z ?? 0 });
+    else onSelect(homeId);
+  };
+
   const zoomAt = useCallback(
     (factor: number, px: number, py: number) => {
       if (cam.current) move(zoomAround(cam.current, factor, px, py, bounds));
@@ -702,6 +709,17 @@ export function StarMap({
             </div>
           )}
           <div className="flex flex-col gap-1 rounded-xs border border-line bg-panel/90 p-1">
+            <IconButton
+              size="md"
+              icon={<Icon.MyLocation />}
+              label={t('travel.starMap.myLocation')}
+              tooltip={t(
+                homeId === null ? 'travel.starMap.myLocationNone' : 'travel.starMap.myLocationHint'
+              )}
+              openOnTap={homeId === null}
+              aria-disabled={homeId === null}
+              onClick={goToMyLocation}
+            />
             <IconButton
               size="md"
               icon={<Icon.ZoomIn />}

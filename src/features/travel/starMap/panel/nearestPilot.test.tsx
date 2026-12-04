@@ -3,12 +3,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import { HOUR_MS } from '@/lib/age';
-import type { MapSystem, StarMapModel } from '@/engine/starMap/model';
-import { layerById } from '../layers/registry';
-import type { LayerData } from '../layers/types';
-import type { MapTrip } from '../starMapContext';
+import type { MapSystem } from '@/engine/starMap/model';
 import type { NearestPilotLine } from './nearestPilotData';
-import NearestPilotSection from './nearestPilotSection';
+import { NearestPilotRow } from './nearestPilot';
+import { useNearestPilot } from './useNearestPilot';
 
 const NOW = Date.parse('2026-12-03T12:00:00Z');
 const load = vi.hoisted(() => vi.fn());
@@ -25,22 +23,19 @@ vi.mock('@/features/character/useCharacters', () => ({
 vi.mock('@/lib/ticker', () => ({ useTicker: () => NOW }));
 
 const system = { id: 30000142, name: 'Jita', security: 0.9 } as MapSystem;
-const props = {
-  system,
-  model: {} as StarMapModel,
-  layer: layerById('security'),
-  data: { values: new Map(), fetchedAt: null, status: 'ready' } as LayerData<unknown>,
-  trip: {} as MapTrip,
-};
+function NearestPilot() {
+  const best = useNearestPilot(system.id);
+  return best && <NearestPilotRow best={best} />;
+}
 
 function show(line: NearestPilotLine | null) {
   load.mockResolvedValue(line);
-  return render(<NearestPilotSection {...props} />, { wrapper: MemoryRouter });
+  return render(<NearestPilot />, { wrapper: MemoryRouter });
 }
 
 afterEach(() => load.mockReset());
 
-describe('Nearest pilot panel section', () => {
+describe('Nearest pilot line', () => {
   it('says Here when a Character is already in the system', async () => {
     show({ kind: 'character', characterId: 1, systemId: system.id, jumps: 0, systemName: null });
     expect((await screen.findByText('Pilot A')).closest('p')).toHaveTextContent(

@@ -55,6 +55,12 @@ vi.mock('@/features/places', async (actual) => ({
     new Map([[30000142, [{ id: JITA_44, name: 'Jita IV - Moon 4', services: [] }]]]),
 }));
 
+const nearest = vi.hoisted(() => vi.fn());
+vi.mock('./nearestPilotData', () => ({ loadNearestPilot: nearest }));
+vi.mock('@/features/route/jumpBasis', () => ({
+  useSharedJumpBasis: () => ({ rules: {}, network: {}, key: 'shortest', hydrated: true }),
+}));
+
 const JITA_44 = 60003760;
 const FORTIZAR = 1035466617946;
 const AT = Date.parse('2026-12-03T10:00:00Z');
@@ -116,6 +122,7 @@ let restoreViewport: () => void = () => {};
 beforeEach(async () => {
   await Promise.all([db.characters.clear(), db.esiCache.clear(), db.esiCacheMeta.clear()]);
   Object.values(loaders).forEach((fn) => fn.mockReset());
+  nearest.mockReset().mockResolvedValue(null);
 });
 afterEach(() => restoreViewport());
 
@@ -173,5 +180,63 @@ describe('Yours here panel section', () => {
     expect(within(colonies).queryByText('Lava')).not.toBeInTheDocument();
     await userEvent.click(within(colonies).getByRole('button', { name: 'Colonies by Character' }));
     expect(within(colonies).getByText('Lava')).toBeInTheDocument();
+  });
+
+  it('opens at first, its header summing up what is here, and folds on a press', async () => {
+    await seedAll();
+    renderSection();
+    await screen.findByRole('link', { name: 'Assets' });
+    const header = screen.getByRole('button', { name: /^Yours here/ });
+    expect(header).toHaveAttribute('aria-expanded', 'true');
+    expect(header).toHaveTextContent(/^Yours here2M.* assets · 1 jump clone · 1 job · 2 colonies$/);
+
+    await userEvent.click(header);
+    expect(header).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('link', { name: 'Assets' })).toBeNull();
+  });
+
+  it('shows the nearest pilot under it, even with nothing held here', async () => {
+    await seedCharacter(1, 'Pilot A');
+    for (const key of ['assets', 'industryJobs', 'orders', 'planets'])
+      await writeCached(1, key, [], AT);
+    await writeCached(1, 'clones', { jump_clones: [] }, AT);
+    nearest.mockResolvedValue({
+      kind: 'character',
+      characterId: 1,
+      systemId: system.id,
+      jumps: 0,
+      systemName: null,
+    });
+    renderSection();
+
+    expect(await screen.findByText('Nearest pilot')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Yours here/ })).toHaveTextContent('pilot here');
+    expect(screen.queryByRole('link', { name: 'Assets' })).toBeNull();
+  });
+
+  it('says pilot here only for a Character in the system, not a jump clone here', async () => {
+    await seedCharacter(1, 'Pilot A');
+    for (const key of ['assets', 'industryJobs', 'orders', 'planets'])
+      await writeCached(1, key, [], AT);
+    await writeCached(1, 'clones', { jump_clones: [] }, AT);
+    nearest.mockResolvedValue({
+      kind: 'clone',
+      characterId: 1,
+      systemId: system.id,
+      readyAt: null,
+      jumps: 0,
+      systemName: 'Jita',
+    });
+    renderSection();
+
+    expect(await screen.findByText('Nearest pilot')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Yours here/ })).not.toHaveTextContent('pilot here');
+  });
+
+  it('shows no age stamps on its groups or rows', async () => {
+    await seedAll();
+    const { container } = renderSection();
+    await screen.findByRole('link', { name: 'Assets' });
+    expect(container.querySelector('time')).toBeNull();
   });
 });

@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { focusRingInsetClassName } from '@/components/ui/controlStyles';
+import { textActionClassName } from '@/components/ui';
+import { Well } from '@/components/ui/Well';
 import * as Icon from '@/components/ui/icons';
 import { NoteUpdated, SystemNoteAnchor } from '@/features/travel/SystemNote';
 import { useSystemNotes } from '@/features/travel/systemNotes';
-import { cx } from '@/lib/cx';
 import { useHydratedStore } from '@/lib/useHydratedStore';
-import { linkRowClassName, panelListClassName } from './linkRow';
 import type { PanelSectionProps } from './types';
 
 export const order = 21;
@@ -15,37 +14,27 @@ function Note({ systemId, name }: { systemId: number; name: string }) {
   const { t } = useTranslation();
   const note = useSystemNotes((s) => s.value[systemId]);
   const [open, setOpen] = useState(false);
+  if (!note) return null;
   return (
-    <div className="space-y-1.5">
-      {note && (
-        <div className="space-y-0.5">
-          <p className="line-clamp-3 text-sm break-words whitespace-pre-line">{note.text}</p>
-          <p className="text-xs text-text-dim">
-            <NoteUpdated updatedAt={note.updatedAt} />
-          </p>
+    <Well className="flex gap-2 text-sm">
+      <Icon.SystemNote aria-hidden className="mt-0.5 shrink-0 text-text-dim" />
+      <div className="min-w-0 flex-1">
+        <p className="line-clamp-3 break-words whitespace-pre-line">{note.text}</p>
+        <div className="flex items-center gap-2 text-xs text-text-dim">
+          <NoteUpdated updatedAt={note.updatedAt} />
+          <SystemNoteAnchor systemId={systemId} name={name} open={open} onOpenChange={setOpen}>
+            <button
+              type="button"
+              aria-label={t('travel.note.edit')}
+              className={textActionClassName()}
+              onClick={() => setOpen(true)}
+            >
+              {t('travel.note.editShort')}
+            </button>
+          </SystemNoteAnchor>
         </div>
-      )}
-      <div className={panelListClassName}>
-        <SystemNoteAnchor
-          systemId={systemId}
-          name={name}
-          open={open}
-          onOpenChange={setOpen}
-          className="flex"
-        >
-          <button
-            type="button"
-            className={cx(linkRowClassName, focusRingInsetClassName)}
-            onClick={() => setOpen(true)}
-          >
-            <Icon.SystemNote aria-hidden className="text-text-dim" />
-            <span className="flex-1 text-left">
-              {t(note ? 'travel.note.edit' : 'travel.note.add')}
-            </span>
-          </button>
-        </SystemNoteAnchor>
       </div>
-    </div>
+    </Well>
   );
 }
 

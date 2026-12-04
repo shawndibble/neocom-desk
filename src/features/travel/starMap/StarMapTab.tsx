@@ -20,6 +20,7 @@ import {
   TabPanel,
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
+import { onMapSystemId } from '@/engine/starMap/model';
 import { regionModel } from '@/engine/starMap/regionLayout';
 import { LOCATION_SCOPE } from '@/features/character/characterWhereabouts';
 import { useCharacters } from '@/features/character/useCharacters';
@@ -194,7 +195,7 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
             data={data}
             selectedId={selected?.id ?? null}
             onSelect={select}
-            homeId={current.systemId}
+            homeId={onMapSystemId(map, current.systemId)}
             cover={selected === null ? null : isDesktop ? 'right' : 'bottom'}
             trip={trip}
             onOpenRegion={openRegion}

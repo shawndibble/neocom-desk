@@ -165,6 +165,59 @@ describe('StarMap', () => {
     expect(onUserMove).toHaveBeenCalledTimes(3);
   });
 
+  it("My location selects the active Character's Current System", async () => {
+    const onSelect = vi.fn();
+    const onUserMove = vi.fn();
+    const props = {
+      model,
+      layer: securityLayer,
+      data: { values: new Map(), fetchedAt: null, status: 'ready' as const },
+      onSelect,
+      onUserMove,
+      homeId: 2,
+    };
+    const { rerender } = render(<StarMap {...props} selectedId={null} />);
+    await waitFor(() => expect(renderFrame).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: 'Go to my location' }));
+    expect(onSelect).toHaveBeenCalledWith(2);
+    expect(onUserMove).toHaveBeenCalledTimes(1);
+
+    rerender(<StarMap {...props} selectedId={2} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    fireEvent.keyDown(screen.getByRole('application'), { key: 'ArrowLeft' });
+    const centreX = () => systems[1].x * lastCamera().z + lastCamera().x;
+    await waitFor(() => expect(Math.abs(centreX() - 200)).toBeGreaterThan(1));
+    onSelect.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Go to my location' }));
+    expect(onSelect).not.toHaveBeenCalled();
+    await waitFor(() => expect(centreX()).toBeCloseTo(200, 0));
+  });
+
+  it('My location is disabled with a reason while no Current System is known', async () => {
+    const onSelect = vi.fn();
+    render(
+      <StarMap
+        model={model}
+        layer={securityLayer}
+        data={{ values: new Map(), fetchedAt: null, status: 'ready' }}
+        selectedId={null}
+        onSelect={onSelect}
+      />
+    );
+    await waitFor(() => expect(renderFrame).toHaveBeenCalled());
+    const button = screen.getByRole('button', { name: 'Go to my location' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(button);
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.focus(button);
+    expect(
+      await screen.findAllByText(
+        "The active Character's Current System is unknown or not on the map"
+      )
+    ).not.toHaveLength(0);
+  });
+
   it('offers no 2D / 3D toggle without a handler', async () => {
     renderMap(null);
     await waitFor(() => expect(renderFrame).toHaveBeenCalled());

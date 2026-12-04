@@ -18181,6 +18181,9 @@
         "clear": "Clear range",
         "inRange": "In Jump Drive Range"
       },
+      "myLocation": "Go to my location",
+      "myLocationHint": "Select the active Character's Current System",
+      "myLocationNone": "The active Character's Current System is unknown or not on the map",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "fit": "Fit",
@@ -18273,7 +18276,6 @@
         "none": "None",
         "shipKills": "Ship kills 1h",
         "jumps": "Jumps 1h",
-        "inThisSystem": "In this system",
         "tradeHub": "Trade Hub",
         "incursion": "Incursion",
         "hole": "{{hub}} hole",
@@ -18308,7 +18310,23 @@
           "sell_one": "{{count}} sell",
           "sell_other": "{{count}} sell",
           "buy_one": "{{count}} buy",
-          "buy_other": "{{count}} buy"
+          "buy_other": "{{count}} buy",
+          "summary": {
+            "assets": "assets",
+            "jobs_one": "{{count}} job",
+            "jobs_other": "{{count}} jobs",
+            "orders_one": "{{count}} order",
+            "orders_other": "{{count}} orders",
+            "pilotHere": "pilot here"
+          }
+        },
+        "stations": {
+          "title": "Stations",
+          "filter": "Filter stations by service",
+          "withCloneBay_one": "{{count}} with a clone bay",
+          "withCloneBay_other": "{{count}} with a clone bay",
+          "withRepair_one": "{{count}} with repair",
+          "withRepair_other": "{{count}} with repair"
         }
       },
       "gateKills": {
@@ -19018,7 +19036,8 @@
       "label": "Your note on {{name}}",
       "placeholder": "What you know about this system",
       "updated": "Updated {{date}}",
-      "count": "{{length}}/{{max}}"
+      "count": "{{length}}/{{max}}",
+      "editShort": "Edit"
     },
     "avoid": {
       "action": "Avoid",

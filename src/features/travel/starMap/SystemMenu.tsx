@@ -3,16 +3,17 @@ import { useTranslation } from 'react-i18next';
 import { MenuCheckboxItem, MenuItem } from '@/components/ui';
 import { ArrangedMenuItems, MenuGroup } from '@/components/ui/RowActions';
 import { ContextMenuContent } from '@/components/ui/ContextMenu';
-import { ExternalLink } from '@/components/ui/ExternalLink';
 import { useOpenAfterMenu } from '@/components/ui/useOpenAfterMenu';
-import { EntityShowInfoMenuItem } from '@/features/corp/corpRowMenus';
-import { systemDotlanUrl } from '@/lib/dotlan';
 import { useHydratedStore } from '@/lib/useHydratedStore';
-import { systemZkillUrl } from '@/lib/zkillboard';
 import { SetWaypointMenuItem } from '../SetWaypointMenuItem';
 import { SystemNoteAnchor, SystemNoteMenuItem } from '../SystemNote';
 import { useSystemNotes } from '../systemNotes';
-import { useJumpDriveRange } from './jumpDrive/jumpDriveStore';
+import {
+  DotlanMenuItem,
+  JumpRangeMenuItem,
+  SystemShowInfoMenuItem,
+  ZkillMenuItem,
+} from './systemMenuItems';
 import { useSystemActions, type SystemAction } from './systemActions';
 import { SYSTEM_MENU_PX } from './systemMenuWidth';
 import type { SystemMenuTarget } from './StarMap';
@@ -35,8 +36,6 @@ export function SystemMenu({
   const { t } = useTranslation();
   useHydratedStore(useSystemNotes);
   const { stop, start, avoid } = useSystemActions(system, trip);
-  const jumpFromHere = useJumpDriveRange((s) => s.originId === system.id);
-  const toggleJump = useJumpDriveRange((s) => s.toggle);
   const [noteOpen, setNoteOpen] = useState(false);
   const afterMenu = useOpenAfterMenu();
   return (
@@ -64,12 +63,7 @@ export function SystemMenu({
                   systemId={system.id}
                   onSelect={() => afterMenu.run(() => setNoteOpen(true), { keepFocus: true })}
                 />
-                <MenuCheckboxItem
-                  checked={jumpFromHere}
-                  onCheckedChange={() => toggleJump(system.id)}
-                >
-                  {t('travel.starMap.jumpDrive.fromHere')}
-                </MenuCheckboxItem>
+                <JumpRangeMenuItem systemId={system.id} />
               </MenuGroup>
               <MenuGroup id="game">
                 <SetWaypointMenuItem
@@ -79,27 +73,9 @@ export function SystemMenu({
                 />
               </MenuGroup>
               <MenuGroup id="other">
-                <EntityShowInfoMenuItem entity={{ kind: 'place', id: system.id }}>
-                  {t('placeInfo.title')}
-                </EntityShowInfoMenuItem>
-                <MenuItem asChild>
-                  <ExternalLink
-                    variant="bare"
-                    href={systemZkillUrl(system.id)}
-                    aria-label={t('travel.zkillboardLabel', { system: system.name })}
-                  >
-                    {t('travel.starMap.panel.zkillboard')}
-                  </ExternalLink>
-                </MenuItem>
-                <MenuItem asChild>
-                  <ExternalLink
-                    variant="bare"
-                    href={systemDotlanUrl(system.name)}
-                    aria-label={t('travel.starMap.panel.dotlanLabel', { system: system.name })}
-                  >
-                    {t('travel.starMap.panel.dotlan')}
-                  </ExternalLink>
-                </MenuItem>
+                <SystemShowInfoMenuItem systemId={system.id} />
+                <ZkillMenuItem system={system} />
+                <DotlanMenuItem system={system} />
               </MenuGroup>
             </>
           }

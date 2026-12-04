@@ -25,34 +25,31 @@ describe('System note panel section', () => {
     await useSystemNotes.getState().setValue({});
   });
 
-  it('shows only Add note without a note, and saves one to the shared store', async () => {
-    const user = userEvent.setup();
-    render(<SystemNoteSection {...props} />);
-    expect(screen.queryByText(/^Updated /)).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: 'Add note' }));
-    await user.type(screen.getByRole('textbox'), 'gate camp seen');
-    await user.click(document.body);
-
-    await waitFor(() => expect(useSystemNotes.getState().value[TAMA]?.text).toBe('gate camp seen'));
-    expect(screen.getByText('gate camp seen')).toBeInTheDocument();
-    expect(screen.getByText(/^Updated /)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit note' })).toBeInTheDocument();
+  it('shows nothing without a note', () => {
+    const { container } = render(<SystemNoteSection {...props} />);
+    expect(container).toBeEmptyDOMElement();
   });
 
-  it('edits an existing note, and clearing it deletes the note', async () => {
+  it('shows the note with its date, and Edit changes it; clearing it removes the note', async () => {
     const user = userEvent.setup();
     await useSystemNotes.getState().setValue({ [TAMA]: { text: 'old', updatedAt: 1 } });
-    render(<SystemNoteSection {...props} />);
+    const { container } = render(<SystemNoteSection {...props} />);
     expect(screen.getByText('old')).toBeInTheDocument();
+    expect(screen.getByText(/^Updated /)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Edit note' }));
     expect(screen.getByRole('textbox')).toHaveValue('old');
     await user.clear(screen.getByRole('textbox'));
+    await user.type(screen.getByRole('textbox'), 'gate camp seen');
     await user.click(document.body);
+    await waitFor(() => expect(useSystemNotes.getState().value[TAMA]?.text).toBe('gate camp seen'));
+    expect(screen.getByText('gate camp seen')).toBeInTheDocument();
 
+    await user.click(screen.getByRole('button', { name: 'Edit note' }));
+    await user.clear(screen.getByRole('textbox'));
+    await user.click(document.body);
     await waitFor(() => expect(useSystemNotes.getState().value).toEqual({}));
-    expect(screen.getByRole('button', { name: 'Add note' })).toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('shows a note written elsewhere, such as on Route Safety, while open', async () => {

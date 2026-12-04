@@ -97,3 +97,7 @@ export function buildStarMapModel(
     constellationName: (id) => starMap.constellations[id] ?? '',
   };
 }
+
+export function onMapSystemId(model: StarMapModel, systemId: number | null): number | null {
+  return systemId !== null && model.byId.has(systemId) ? systemId : null;
+}
