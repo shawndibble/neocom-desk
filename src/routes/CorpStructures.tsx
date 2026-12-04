@@ -44,6 +44,7 @@ import {
   starbaseFuelPlan,
   type FuelPlan,
 } from '@/engine/corp/fuelPlan';
+import { gasPlan, MAGMATIC_GAS_VOLUME_M3, METENOX_TYPE_ID } from '@/engine/corp/metenox';
 import { shiftUtcDate, utcDay } from '@/engine/localDay';
 import { structureStateLabel } from '@/features/corp/boardSources';
 import { corpLabelText, type CorpLabel } from '@/features/corp/corpTicker';
@@ -113,9 +114,15 @@ const NO_CORPORATIONS: ReadonlyMap<number, CorpLabel> = new Map();
 const formatTenths = createNumberFormat({ maximumFractionDigits: 1 });
 const DEFAULT_FUEL_DAYS = 30;
 
+interface GasFacts {
+  onHand: number | null;
+  needed: number | null;
+}
+
 interface FuelRow {
   blocks: number | null;
   plan: FuelPlan;
+  gas: GasFacts | null;
 }
 
 interface StructuresSnapshot {
@@ -222,6 +229,7 @@ export function CorpStructures() {
             fuelExpiresMs: source.fuelExpiresMs,
             untilMs,
           }),
+          gas: null,
         });
         continue;
       }
@@ -230,7 +238,17 @@ export function CorpStructures() {
           ? undefined
           : snapshot.data?.fuelBays.get(source.corporationId);
       const blocks = corp ? (corp.bays.get(source.structureId) ?? 0) : null;
+      const gasOnHand =
+        source.typeId === METENOX_TYPE_ID && corp ? (corp.gas.get(source.structureId) ?? 0) : null;
       byId.set(source.structureId, {
+        gas:
+          source.typeId === METENOX_TYPE_ID
+            ? {
+                onHand: gasOnHand,
+                needed: gasPlan({ gas: gasOnHand, readAtMs: corp?.readAtMs ?? null, untilMs })
+                  .needed,
+              }
+            : null,
         blocks,
         plan: fuelPlan({
           blocks,
@@ -400,6 +418,11 @@ export function CorpStructures() {
           return (
             <span className="sm:flex sm:flex-col sm:items-end">
               <span className="tabular-nums">{formatCount(fuel.blocks)}</span>
+              {fuel.gas?.onHand != null && (
+                <span className="tabular-nums text-text-dim">
+                  {t('corp.structures.fuelPlan.gasOnHand', { gas: formatCount(fuel.gas.onHand) })}
+                </span>
+              )}
               {fuel.plan.ratePending && (
                 <span className="text-xs text-text-dim max-sm:hidden">
                   {t('corp.structures.fuelPlan.ratePending')}
@@ -432,11 +455,19 @@ export function CorpStructures() {
         stackAffix: { after: t('corp.structures.stackAffix.needed') },
         headerTooltip: t('corp.structures.fuelPlan.neededHint'),
         render: (row) => {
-          const needed = fuelOf(row)?.plan.needed ?? null;
-          return needed === null ? (
-            <span data-dense-omit>{DASH}</span>
-          ) : (
-            <span className="tabular-nums">{formatCount(needed)}</span>
+          const fuel = fuelOf(row);
+          const needed = fuel?.plan.needed ?? null;
+          const gasNeeded = fuel?.gas?.needed ?? null;
+          if (needed === null && gasNeeded === null) return <span data-dense-omit>{DASH}</span>;
+          return (
+            <span className="sm:flex sm:flex-col sm:items-end">
+              <span className="tabular-nums">{needed === null ? DASH : formatCount(needed)}</span>
+              {gasNeeded !== null && (
+                <span className="tabular-nums text-text-dim">
+                  {t('corp.structures.fuelPlan.gasNeeded', { gas: formatCount(gasNeeded) })}
+                </span>
+              )}
+            </span>
           );
         },
         sortValue: (row) => fuelOf(row)?.plan.needed ?? undefined,
@@ -594,6 +625,11 @@ export function CorpStructures() {
       }),
     [visible, fuelOf]
   );
+  const gasList = visible.flatMap((row) => {
+    const needed = fuelOf(row)?.gas?.needed ?? null;
+    return needed !== null && needed > 0 ? [{ row, needed }] : [];
+  });
+  const totalGas = gasList.reduce((sum, item) => sum + item.needed, 0);
   const totalNeeded = shoppingList.reduce((sum, item) => sum + item.needed, 0);
   const unknownNeeded = visible.filter((row) => (fuelOf(row)?.plan.needed ?? null) === null).length;
   const noBayAccess = visible.some(
@@ -617,6 +653,22 @@ export function CorpStructures() {
         volume: formatCount(totalNeeded * FUEL_BLOCK_VOLUME_M3),
       })
     );
+    if (gasList.length > 0) {
+      lines.push(
+        ...gasList.map(({ row, needed }) =>
+          t('corp.structures.fuelPlan.copyGasLine', {
+            structure: shortStructureName(row.source.name),
+            system: systemName(row),
+            gas: formatCount(needed),
+          })
+        ),
+        t('corp.structures.fuelPlan.copyGasTotal', {
+          date: fuelUntil,
+          gas: formatCount(totalGas),
+          volume: formatCount(totalGas * MAGMATIC_GAS_VOLUME_M3),
+        })
+      );
+    }
     if (unknownNeeded > 0)
       lines.push(t('corp.structures.fuelPlan.unknown', { count: unknownNeeded }));
     try {
@@ -846,7 +898,15 @@ export function CorpStructures() {
                       {copied === 'copied' && t('corp.structures.fuelPlan.copied')}
                       {copied === 'failed' && t('corp.structures.fuelPlan.copyFailed')}
                     </LiveStatus>
-                    {shoppingList.length > 0 && (
+                    {totalGas > 0 && (
+                      <span data-testid="gas-total" className="tabular-nums">
+                        {t('corp.structures.fuelPlan.gasTotal', {
+                          gas: formatCount(totalGas),
+                          volume: formatCount(totalGas * MAGMATIC_GAS_VOLUME_M3),
+                        })}
+                      </span>
+                    )}
+                    {(shoppingList.length > 0 || gasList.length > 0) && (
                       <button
                         type="button"
                         className={textActionClassName('ml-auto')}

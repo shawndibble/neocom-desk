@@ -31,6 +31,20 @@ function rowsOf(structures: BoardStructureSource[]): StructureRow[] {
 }
 
 describe('structureRows', () => {
+  it('a Metenox with healthy fuel but low gas is a problem and sorts by the gas clock', () => {
+    const rows = rowsOf([
+      source({ structureId: 1, gasExpiresMs: NOW + 2 * DAY_MS }),
+      source({ structureId: 2, gasExpiresMs: NOW + 25 * DAY_MS }),
+      source({ structureId: 3 }),
+    ]);
+    const byId = new Map(rows.map((row) => [row.source.structureId, row]));
+    expect(byId.get(1)?.gas?.id).toBe('gas:1');
+    expect(byId.get(1)?.problem).toBe(true);
+    expect(byId.get(1)?.remaining).toBe(2 * DAY_MS);
+    expect(byId.get(2)?.problem).toBe(false);
+    expect(byId.get(3)?.gas).toBeUndefined();
+  });
+
   it('names each structure’s own fuel, timer, offline services and unanchor', () => {
     const [row] = rowsOf([
       source({

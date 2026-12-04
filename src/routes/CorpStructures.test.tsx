@@ -276,7 +276,9 @@ describe('CorpStructures', () => {
           [20, 'GAM', 'Gamma Corp'],
         ]
       );
-      mockedBays.mockResolvedValue(new Map([[10, { bays: new Map([[1, 400]]), readAtMs: now }]]));
+      mockedBays.mockResolvedValue(
+        new Map([[10, { bays: new Map([[1, 400]]), gas: new Map(), readAtMs: now }]])
+      );
       renderPage();
       const tableEl = await table();
       await waitFor(() => expect(column(tableEl, 'Fuel blocks')).toContain('Not readable'));
@@ -332,10 +334,11 @@ describe('CorpStructures', () => {
                 [1, 400],
                 [4, 900],
               ]),
+              gas: new Map(),
               readAtMs: now,
             },
           ],
-          [20, { bays: new Map([[3, 100]]), readAtMs: now }],
+          [20, { bays: new Map([[3, 100]]), gas: new Map(), readAtMs: now }],
         ])
       );
       renderPage();
@@ -362,7 +365,9 @@ describe('CorpStructures', () => {
       function refuelled() {
         feed([ALPHA], [[10, 'ALP', 'Alpha Corp']]);
         mockedBays.mockResolvedValue(
-          new Map([[10, { bays: new Map([[1, 400]]), readAtMs: now - 20 * MINUTE_MS }]])
+          new Map([
+            [10, { bays: new Map([[1, 400]]), gas: new Map(), readAtMs: now - 20 * MINUTE_MS }],
+          ])
         );
       }
 
@@ -384,9 +389,37 @@ describe('CorpStructures', () => {
       });
     });
 
+    it('lists a Metenox’s magmatic gas on hand and needed, and copies it', async () => {
+      const writes: string[] = [];
+      configureClipboard(async (text) => {
+        writes.push(text);
+      });
+      const metenox = structure({
+        structureId: 7,
+        name: 'Efa - Drill',
+        corporationId: 10,
+        typeId: 81826,
+        fuelExpiresMs: now + 90 * DAY_MS,
+      });
+      feed([metenox], [[10, 'ALP', 'Alpha Corp']]);
+      mockedBays.mockResolvedValue(
+        new Map([[10, { bays: new Map([[7, 9000]]), gas: new Map([[7, 1000]]), readAtMs: now }]])
+      );
+      renderPage();
+      const tableEl = await table();
+      await waitFor(() => expect(column(tableEl, 'Fuel blocks')[0]).toContain('1,000 gas'));
+      expect(count(column(tableEl, 'Needed')[0]!.split('gas')[0]!)).toBeGreaterThan(0);
+      expect(screen.getByTestId('gas-total').textContent).toMatch(/magmatic gas · .* m³/);
+      await userEvent.click(screen.getByRole('button', { name: 'Copy list' }));
+      await waitFor(() => expect(writes).toHaveLength(1));
+      expect(writes[0]).toMatch(/Drill \(Efa\): .* magmatic gas/);
+    });
+
     it('remembers a rate measured from a same-time pair', async () => {
       feed([ALPHA], [[10, 'ALP', 'Alpha Corp']]);
-      mockedBays.mockResolvedValue(new Map([[10, { bays: new Map([[1, 400]]), readAtMs: now }]]));
+      mockedBays.mockResolvedValue(
+        new Map([[10, { bays: new Map([[1, 400]]), gas: new Map(), readAtMs: now }]])
+      );
       renderPage();
       await table();
       await waitFor(() => expect(useFuelRates.getState().value[1]).toBe(20));

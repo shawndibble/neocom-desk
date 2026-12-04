@@ -1,4 +1,7 @@
 import { loadCorporationStructures } from '@/features/corp/boardData';
+import { gasExpiresMs, METENOX_TYPE_ID } from '@/engine/corp/metenox';
+import type { BoardStructureSource } from '@/engine/corp/board';
+import { loadStructureFuelBays, type CorpFuelBays } from '@/features/corp/structures/fuelBays';
 import { toBoardStructures } from '@/features/corp/boardSources';
 import { CorpReadFailed } from '@/features/corp/corpRead';
 import {
@@ -96,6 +99,24 @@ export async function settleCorps<T>(
 
 export const activeReader = () => useActiveCharacter.getState().activeCharacterId ?? undefined;
 
+async function withMetenoxGas(
+  structures: readonly BoardStructureSource[]
+): Promise<BoardStructureSource[]> {
+  if (!structures.some((structure) => structure.typeId === METENOX_TYPE_ID)) return [...structures];
+  const bays = await loadStructureFuelBays().catch(() => new Map<number, CorpFuelBays>());
+  return structures.map((structure) => {
+    if (structure.typeId !== METENOX_TYPE_ID || structure.corporationId === undefined)
+      return structure;
+    const corp = bays.get(structure.corporationId);
+    return corp
+      ? {
+          ...structure,
+          gasExpiresMs: gasExpiresMs(corp.gas.get(structure.structureId) ?? 0, corp.readAtMs),
+        }
+      : structure;
+  });
+}
+
 export async function loadAllStructuresBoardData(): Promise<StructuresBoardData> {
   const { reads, partlyFailed } = await settleCorps(
     await accountCorpReaders('canReadStructures', activeReader()),
@@ -106,10 +127,11 @@ export async function loadAllStructuresBoardData(): Promise<StructuresBoardData>
   if (readable.length === 0) {
     return { ...UNREADABLE_STRUCTURES, needsReauth: reads.some((read) => read.needsReauth) };
   }
+  const structures = readable.flatMap(({ structures, corporationId }) =>
+    (structures ?? []).map((structure) => ({ ...structure, corporationId }))
+  );
   return {
-    structures: readable.flatMap(({ structures, corporationId }) =>
-      (structures ?? []).map((structure) => ({ ...structure, corporationId }))
-    ),
+    structures: await withMetenoxGas(structures),
     structureCount: readable.reduce((sum, read) => sum + read.structureCount, 0),
     needsReauth: readable.some((read) => read.needsReauth),
     fetchedAt: oldest(readable.map((read) => read.fetchedAt)),
