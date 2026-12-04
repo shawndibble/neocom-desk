@@ -89,6 +89,7 @@ export interface StarMapProps {
   selectedId: number | null;
   onSelect: (systemId: number | null) => void;
   homeId?: number | null;
+  hideMyLocation?: boolean;
   cover?: 'bottom' | 'right' | null;
   trip?: MapTrip | null;
   onOpenRegion?: (regionId: number) => void;
@@ -126,6 +127,7 @@ export function StarMap({
   selectedId,
   onSelect,
   homeId = null,
+  hideMyLocation = false,
   cover = null,
   trip = null,
   onOpenRegion,
@@ -710,17 +712,21 @@ export function StarMap({
             </div>
           )}
           <div className="flex flex-col gap-1 rounded-xs border border-line bg-panel/90 p-1">
-            <IconButton
-              size="md"
-              icon={<Icon.MyLocation />}
-              label={t('travel.starMap.myLocation')}
-              tooltip={t(
-                homeId === null ? 'travel.starMap.myLocationNone' : 'travel.starMap.myLocationHint'
-              )}
-              openOnTap={homeId === null}
-              aria-disabled={homeId === null}
-              onClick={goToMyLocation}
-            />
+            {!hideMyLocation && (
+              <IconButton
+                size="md"
+                icon={<Icon.MyLocation />}
+                label={t('travel.starMap.myLocation')}
+                tooltip={t(
+                  homeId === null
+                    ? 'travel.starMap.myLocationNone'
+                    : 'travel.starMap.myLocationHint'
+                )}
+                openOnTap={homeId === null}
+                aria-disabled={homeId === null}
+                onClick={goToMyLocation}
+              />
+            )}
             <IconButton
               size="md"
               icon={<Icon.ZoomIn />}

@@ -18166,6 +18166,12 @@
       "applicationLabel": "Star Map. Arrow keys move, plus and minus zoom.",
       "applicationLabel3d": "Star Map, 3D. Arrow keys turn, Shift+arrow keys move, plus and minus zoom.",
       "colorBy": "Color by",
+      "copyLink": "Copy public link",
+      "linkCopied": "Link copied",
+      "public": {
+        "title": "Star Map",
+        "logIn": "Log in for your own location, assets and trips."
+      },
       "search": {
         "label": "Find a system or region",
         "region": "Region",
