@@ -22,12 +22,13 @@ import { disabledClassName } from '@/components/ui/controlStyles';
 import { formatAge, MINUTE_MS } from '@/lib/age';
 import type { Translate } from '@/lib/translate';
 import { cx } from '@/lib/cx';
+import { useTicker } from '@/lib/ticker';
 import { useWindowedLoad } from '@/lib/useAsyncLoad';
 import { ROUTE_COLOR } from '../overlays/routeDrawing';
 import type { OverlayFrame } from '../overlays/types';
 import { useGateKills } from '../gateKills/useGateKills';
 import { useJumpDriveRange } from '../jumpDrive/jumpDriveStore';
-import { liveSystemId, type LocationHolds } from '../liveLocation';
+import { liveLocation, type LocationHolds } from '../liveLocation';
 import { useMapOverlay, useStarMap } from '../starMapContext';
 
 export const FOLLOW_POLL_MS = 5_000;
@@ -129,8 +130,11 @@ export function FollowStrip({ character, model, paused, onResume }: FollowStripP
   const { trip, selectedId, flyTo } = useStarMap();
   const rangeOn = useJumpDriveRange((s) => s.originId !== null);
   const holds = useRef<LocationHolds>(new Map());
-  const loader = useCallback(() => liveSystemId(characterId, holds.current), [characterId]);
-  const systemId = useWindowedLoad(`follow:${characterId}`, loader, FOLLOW_POLL_MS).data ?? null;
+  const loader = useCallback(() => liveLocation(characterId, holds.current), [characterId]);
+  const load = useWindowedLoad(`follow:${characterId}`, loader, FOLLOW_POLL_MS);
+  const systemId = load.data?.systemId ?? null;
+  const cachedAt = load.data?.cachedAt ?? null;
+  const now = useTicker(MINUTE_MS);
 
   const inspecting = selectedId !== null;
   const follow = useEffectEvent((id: number) => flyTo(id));
@@ -174,11 +178,21 @@ export function FollowStrip({ character, model, paused, onResume }: FollowStripP
   if (rangeOn) return null;
   const systemName = (id: number) => model.byId.get(id)?.name ?? String(id);
   const where = () => {
-    if (systemId === null) return null;
-    if (!rows) return systemName(systemId);
-    if (!progress) return t('travel.starMap.follow.offRoute');
-    const { stop, stops, jumpsLeft } = progress;
-    return t('travel.starMap.follow.progress', { stop, stops, count: jumpsLeft });
+    if (systemId === null) {
+      return load.status === 'loading' ? null : t('travel.starMap.follow.locationUnknown');
+    }
+    const text = (() => {
+      if (!rows) return systemName(systemId);
+      if (!progress) return t('travel.starMap.follow.offRoute');
+      const { stop, stops, jumpsLeft } = progress;
+      return t('travel.starMap.follow.progress', { stop, stops, count: jumpsLeft });
+    })();
+    return cachedAt === null
+      ? text
+      : t('travel.starMap.follow.asOf', {
+          status: text,
+          age: formatAge(now - cachedAt, t),
+        });
   };
   const status = where();
 

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui';
+import { InlineError } from '@/components/ui/InlineError';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { FilterChip } from '@/components/ui/FilterChip';
 import { Pill } from '@/components/ui/Pill';
@@ -103,6 +105,14 @@ export default function ContentsSection({ system }: PanelSectionProps) {
               {t('travel.starMap.panel.hole', { hub: t(`travel.thera.hub.${h}`) })}
             </Pill>
           ))}
+        </div>
+      )}
+      {stations.status === 'failed' && (
+        <div className="flex items-center gap-2 text-sm">
+          <InlineError>{t('travel.starMap.panel.stationsFailed')}</InlineError>
+          <Button size="sm" onClick={stations.retry}>
+            {t('common.retry')}
+          </Button>
         </div>
       )}
       {stations.status === 'ready' &&

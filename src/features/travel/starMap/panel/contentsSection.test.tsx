@@ -35,9 +35,14 @@ const STATIONS = new Map<number, SystemStation[]>([
   ],
 ]);
 
+const load = vi.hoisted(() => ({ fail: false }));
+
 vi.mock('@/features/places', async (actual) => ({
   ...(await actual<object>()),
-  loadSystemStations: async () => STATIONS,
+  loadSystemStations: async () => {
+    if (load.fail) throw new Error('down');
+    return STATIONS;
+  },
 }));
 vi.mock('../../incursionsData', () => ({ loadIncursions: async () => ({ entries: [] }) }));
 vi.mock('@/lib/eveScout', async (actual) => ({
@@ -64,6 +69,15 @@ const stationNames = () =>
     .sort();
 
 describe('Stations panel section', () => {
+  it('shows an error with Retry when stations fail to load', async () => {
+    load.fail = true;
+    renderFor(SHORT);
+    expect(await screen.findByText('Stations could not load.')).toBeInTheDocument();
+    load.fail = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await header()).toBeInTheDocument();
+  });
+
   it('opens a short list, summing up clone bays and repair in its header', async () => {
     renderFor(SHORT);
     const head = await header();
