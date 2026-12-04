@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Modal } from '@/components/ui';
+import { EmptyState, LoadFailedState, Modal, Spinner } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
 import { useIsPhone } from '@/lib/useIsPhone';
 import NpcInfoView from './NpcInfoView';
@@ -16,7 +16,8 @@ export default function FactionModal({
 }) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
-  const facts = useFactionFacts(id).data;
+  const load = useFactionFacts(id);
+  const facts = load.data;
   return (
     <Modal
       open
@@ -31,12 +32,23 @@ export default function FactionModal({
       closeOnBack={false}
       onBack={onBack}
     >
-      <div className="flex flex-col gap-3">
-        {facts?.description && (
-          <p className="text-sm whitespace-pre-line text-text-dim">{facts.description}</p>
-        )}
-        <NpcInfoView kind="faction" id={id} />
-      </div>
+      {load.status === 'failed' ? (
+        <LoadFailedState title={t('publicInfo.factionState.loadFailed')} onRetry={load.retry} />
+      ) : load.status !== 'ready' ? (
+        <Spinner label={t('publicInfo.factionState.loading')} />
+      ) : !facts ? (
+        <EmptyState
+          title={t('publicInfo.factionState.unknown')}
+          hint={t('publicInfo.factionState.unknownHint')}
+        />
+      ) : (
+        <div className="flex flex-col gap-3">
+          {facts.description && (
+            <p className="text-sm whitespace-pre-line text-text-dim">{facts.description}</p>
+          )}
+          <NpcInfoView kind="faction" id={id} />
+        </div>
+      )}
     </Modal>
   );
 }

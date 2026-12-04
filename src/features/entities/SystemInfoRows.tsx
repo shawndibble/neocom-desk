@@ -18,7 +18,7 @@ export function SystemInfoRows({ systemId }: { systemId: number }) {
     <>
       {failed.length > 0 && (
         <>
-          <dt className="text-text-dim">{t('placeInfo.stations')}</dt>
+          <dt className="text-text-dim">{t('placeInfo.notLoaded')}</dt>
           <dd role="alert" className="flex flex-wrap items-center gap-2">
             {t('placeInfo.contentsFailed')}
             <Button size="sm" onClick={() => failed.forEach((load) => load.retry())}>

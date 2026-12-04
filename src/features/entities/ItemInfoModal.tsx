@@ -8,6 +8,7 @@ import { ItemActionsContext } from '@/features/market/itemActions';
 import { usePageItemActions } from '@/features/market/usePageItemActions';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useItemInfoModalStore } from '@/stores/itemInfoModal';
+import { usePublicInfoModalStore } from '@/stores/publicInfoModal';
 import { useEntityInfoBack } from '@/features/entities/useEntityInfoBack';
 
 const ItemDetailModal = lazyNamed(
@@ -28,6 +29,8 @@ function ItemInfoHost() {
   const request = useItemInfoModalStore((state) => state.request);
   const close = useItemInfoModalStore((state) => state.close);
   const clear = useItemInfoModalStore((state) => state.clear);
+  const urlTab = usePublicInfoModalStore((state) => state.tab);
+  const setUrlTab = usePublicInfoModalStore((state) => state.setTab);
   const typeId = request?.typeId ?? null;
   const needsLookup =
     request !== null && (!request.itemName || request.itemName === unnamedTypeName(request.typeId));
@@ -57,6 +60,8 @@ function ItemInfoHost() {
           onClose={close}
           onLeave={clear}
           onBack={back}
+          tab={urlTab === 'market' ? 'market' : urlTab === 'info' ? 'info' : undefined}
+          onTabChange={setUrlTab}
         />
       </Suspense>
     </ItemActionsContext.Provider>
