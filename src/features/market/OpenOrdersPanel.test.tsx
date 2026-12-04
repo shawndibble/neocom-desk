@@ -387,6 +387,27 @@ describe('OpenOrdersPanel', () => {
     expect(within(all).getAllByRole('row')).toHaveLength(3);
   });
 
+  it('restores the header sort from the URL and ignores an unknown column', async () => {
+    mockedLoadAll.mockResolvedValue(snapshot([entry([BELOW_FLOOR_ORDER])]));
+    mockedCostBases.mockResolvedValue(new Map([[101, costBasis(600)]]));
+
+    const { unmount } = renderPanel('/market/orders?orders.tsort=item:desc');
+    const table = await screen.findByRole('table', NEEDS_YOU_TABLE);
+    expect(within(table).getByRole('columnheader', { name: /Item/ })).toHaveAttribute(
+      'aria-sort',
+      'descending'
+    );
+    unmount();
+
+    renderPanel('/market/orders?orders.tsort=nope:asc');
+    const other = await screen.findByRole('table', NEEDS_YOU_TABLE);
+    expect(
+      within(other)
+        .getAllByRole('columnheader')
+        .every((th) => !th.getAttribute('aria-sort') || th.getAttribute('aria-sort') === 'none')
+    ).toBe(true);
+  });
+
   it('has no character control and no per-row character marker with one character', async () => {
     mockedLoadAll.mockResolvedValue(snapshot([entry([BELOW_FLOOR_ORDER])]));
     mockedCostBases.mockResolvedValue(new Map([[101, costBasis(600)]]));
