@@ -3,17 +3,22 @@ import { useTranslation } from 'react-i18next';
 import { callableErrorReason } from './callableError';
 import { decideJoinRequest, type JoinRequest } from './communityStore';
 import { NeedsConnection, Button } from '@/components/ui';
+import { InlineError } from '@/components/ui/InlineError';
 
 export function JoinRequestsList({
   requests,
   characterId,
   communityId,
   onDecided,
+  failed = false,
+  onRetry,
 }: {
   requests: readonly JoinRequest[];
   characterId: number;
   communityId: string;
   onDecided: () => void;
+  failed?: boolean;
+  onRetry: () => void;
 }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState<string | null>(null);
@@ -41,6 +46,15 @@ export function JoinRequestsList({
     }
   }
 
+  if (failed)
+    return (
+      <div className="mb-3 flex items-center gap-2">
+        <InlineError className="min-w-0 flex-1">{t('communities.requests.loadFailed')}</InlineError>
+        <Button size="sm" onClick={onRetry}>
+          {t('common.retry')}
+        </Button>
+      </div>
+    );
   if (requests.length === 0) return null;
   return (
     <section className="mb-3 space-y-1" aria-label={t('communities.requests.title')}>
