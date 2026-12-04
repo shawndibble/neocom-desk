@@ -131,9 +131,10 @@ export function ColonyExpanded({
   const extractors = pins.filter((pin) => pinRole(pin) === 'extractor');
   const factories = groupFactoryPins(pins);
   const contents = pi ? colonyStorageContents(pins, pi, prices) : [];
-  const contentsTotal = prices
-    ? contents.reduce((sum, line) => sum + (line.iskValue ?? 0), 0)
-    : null;
+  const contentsTotal =
+    prices && !contents.some((line) => line.iskValue === null)
+      ? contents.reduce((sum, line) => sum + (line.iskValue ?? 0), 0)
+      : null;
   const imported = pi ? importedInputs(pins, pi) : [];
   const { storage, load } = row;
   const fullIn =
