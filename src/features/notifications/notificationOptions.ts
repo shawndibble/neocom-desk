@@ -1,9 +1,10 @@
 import { ALERT_CHARACTER_PARAM } from '@/lib/alertCharacterParam';
-import { HIGHLIGHT_PARAM } from '@/lib/highlightParam';
+import { HIGHLIGHT_PARAM, OPEN_PARAM, mailOpenHref } from '@/lib/highlightParam';
 import {
   sharedMoonPopPath,
   sharedPopIdOfOccurrenceKey,
 } from '@/engine/notificationDiffs/sharedMoonPop';
+import { piColonyHref } from '@/features/pi/piPlanLink';
 import type { NotificationEventId } from './events';
 
 const ICON_URL = '/icons/icon-192.png';
@@ -91,6 +92,8 @@ type SubjectUrl = (base: string, subjectId: number, characterId?: number) => str
 const highlightRow: SubjectUrl = (base, subjectId) =>
   withParam(base, HIGHLIGHT_PARAM, String(subjectId));
 
+const openItem: SubjectUrl = (base, subjectId) => withParam(base, OPEN_PARAM, String(subjectId));
+
 const SUBJECT_URLS: Partial<Record<NotificationEventId, SubjectUrl>> = {
   marketOrderFilled: highlightRow,
   marketOrderUndercut: highlightRow,
@@ -103,6 +106,11 @@ const SUBJECT_URLS: Partial<Record<NotificationEventId, SubjectUrl>> = {
   industryJobComplete: highlightRow,
   corpIndustryJobReady: highlightRow,
   corpMemberJoined: highlightRow,
+  planetaryExtractionDone: (_base, subjectId) => piColonyHref(subjectId),
+  planetaryExtractorExpiring: (_base, subjectId) => piColonyHref(subjectId),
+  newMail: (_base, subjectId, characterId) => mailOpenHref(subjectId, characterId ?? null),
+  newCalendarEvent: openItem,
+  calendarEventStarting: openItem,
   priceAlertTriggered: (base, subjectId) => withParam(base, 'type', String(subjectId)),
   stockBelowTarget: (base, subjectId) => withParam(base, 'market', String(subjectId)),
   incursionNearby: (base, subjectId) => withParam(base, 'stops', String(subjectId)),

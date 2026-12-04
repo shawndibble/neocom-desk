@@ -11,6 +11,7 @@ type ColonyFire = PlanetaryNotificationFire | ExtractorExpiringFire;
 export const colonyCopy: DomainCopy<ColonyFire, PlanetNames> & {
   readonly push: PushCopy<ColonyFire, PlanetNames>;
 } = {
+  subjectOf: (fire) => fire.planetId,
   poll: (fire, character, names) => {
     const planet = names.planet ?? `#${fire.planetId}`;
     if (fire.eventId === 'planetaryExtractionDone') {

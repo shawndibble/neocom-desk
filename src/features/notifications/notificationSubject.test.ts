@@ -34,7 +34,32 @@ describe('notificationUrlForSubject', () => {
   });
 
   it('ignores a subject on an event that has no use for one', () => {
-    expect(notificationUrlForSubject('newMail', 42)).toEqual('/mail');
+    expect(notificationUrlForSubject('skillQueueEnding', 42)).toEqual('/skills');
+  });
+});
+
+describe('colony, mail and calendar subject routes', () => {
+  it('opens the colony on the Colonies tab for both PI alerts', () => {
+    expect(notificationUrlForSubject('planetaryExtractorExpiring', 5)).toEqual(
+      '/planetary-industry/colonies?colony=5'
+    );
+    expect(notificationUrlForSubject('planetaryExtractionDone', 5, 42)).toEqual(
+      '/planetary-industry/colonies?colony=5&character=42'
+    );
+  });
+
+  it('opens the mail under the alerted Character', () => {
+    expect(notificationUrlForSubject('newMail', 42, 7)).toEqual(
+      '/mail?open=42&owner=7&character=7'
+    );
+    expect(notificationUrlForSubject('newMail', 42)).toEqual('/mail?open=42');
+  });
+
+  it('opens the event for both calendar alerts', () => {
+    expect(notificationUrlForSubject('newCalendarEvent', 9)).toEqual('/calendar?open=9');
+    expect(notificationUrlForSubject('calendarEventStarting', 9, 7)).toEqual(
+      '/calendar?open=9&character=7'
+    );
   });
 });
 
