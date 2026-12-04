@@ -45,6 +45,7 @@ export function RefileDialog({
     <Modal
       open
       onClose={onClose}
+      dirty={(note.trim() !== '' || fleet.trim() !== '') && !busy}
       title={t('srpMember.refile.title', { hull: hullName })}
       footer={
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

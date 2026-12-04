@@ -90,3 +90,17 @@ describe('FitImportDialog — live status', () => {
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/1 plan/));
   });
 });
+
+describe('FitImportDialog — discard', () => {
+  it('asks before Escape drops a pasted fit, and closes silently when empty', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<FitImportDialog catalog={CATALOG} onApply={vi.fn()} onClose={onClose} />);
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.change(screen.getByLabelText(/paste/i), { target: { value: FIT_TEXT } });
+    await user.keyboard('{Escape}');
+    expect(screen.getByText('Discard what you typed?')).toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
