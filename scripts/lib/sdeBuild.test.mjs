@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  ccpBuildFromSdeJsonl,
-  ccpBuildFromZipUrl,
-  fuzzworkDumpFromListing,
-  sdeUpdateDecision,
-} from './sdeBuild.mjs';
+import { ccpSdeFromJsonl, fuzzworkDumpFromListing, sdeUpdateDecision } from './sdeBuild.mjs';
 
 describe('fuzzworkDumpFromListing', () => {
   it("reads the dump's build-numbered name from the /dump/latest/ index", () => {
@@ -25,83 +20,68 @@ describe('fuzzworkDumpFromListing', () => {
   });
 });
 
-describe('ccpBuildFromZipUrl', () => {
-  it('reads the build number from the file "latest" redirects to', () => {
-    expect(
-      ccpBuildFromZipUrl(
-        'https://developers.eveonline.com/static-data/tranquility/eve-online-static-data-3607705-jsonl.zip'
-      )
-    ).toBe(3607705);
+const SDE_LINE = '{"_key": "sde", "buildNumber": 3607705, "releaseDate": "2026-10-12T11:08:38Z"}\n';
+const ccp = { build: 3607705, release: '20261012T110838Z' };
+
+describe('ccpSdeFromJsonl', () => {
+  it("reads build and release id from the export's _sde.jsonl", () => {
+    expect(ccpSdeFromJsonl(SDE_LINE)).toEqual(ccp);
   });
 
-  it('throws on any other file name', () => {
-    expect(() => ccpBuildFromZipUrl('https://example.com/latest.zip')).toThrow(/unrecognised/);
-  });
-});
-
-describe('ccpBuildFromSdeJsonl', () => {
-  it("reads buildNumber from the export's _sde.jsonl", () => {
-    expect(
-      ccpBuildFromSdeJsonl(
-        '{"_key": "sde", "buildNumber": 3607705, "releaseDate": "2026-10-12T11:08:38Z"}\n'
-      )
-    ).toBe(3607705);
-  });
-
-  it('throws when it has none', () => {
-    expect(() => ccpBuildFromSdeJsonl('{"_key": "sde"}')).toThrow(/buildNumber/);
+  it('throws when it has no build or no release date', () => {
+    expect(() => ccpSdeFromJsonl('{"_key": "sde"}')).toThrow(/buildNumber/);
+    expect(() => ccpSdeFromJsonl('{"_key": "sde", "buildNumber": 1}')).toThrow(/releaseDate/);
   });
 });
 
 describe('sdeUpdateDecision', () => {
-  it('rebuilds when CCP and Fuzzwork agree on a build newer than the baked one', () => {
-    expect(sdeUpdateDecision({ ccp: 3607705, fuzzwork: 3607705, baked: 3586130 })).toEqual({
+  const baked = { build: 3586130, release: '20261011T100000Z' };
+
+  it('updates when CCP and Fuzzwork agree on a build newer than the baked one', () => {
+    expect(sdeUpdateDecision({ ccp, fuzzwork: 3607705, baked })).toEqual({
       update: true,
-      stale: false,
-      reason: 'build 3607705 replaces 3586130',
+      allowMismatch: false,
+      reason: 'build 3607705 release 20261012T110838Z replaces build 3586130',
     });
   });
 
-  it('rebuilds when nothing has been stamped yet', () => {
-    expect(sdeUpdateDecision({ ccp: 3607705, fuzzwork: 3607705, baked: null }).update).toBe(true);
+  it('updates when nothing has been stamped yet', () => {
+    expect(sdeUpdateDecision({ ccp, fuzzwork: 3607705, baked: null }).update).toBe(true);
+  });
+
+  it('updates on a new release of the baked build, and not on the same release', () => {
+    const same = { build: 3607705, release: '20261012T090000Z' };
+    expect(sdeUpdateDecision({ ccp, fuzzwork: 3607705, baked: same }).update).toBe(true);
+    expect(
+      sdeUpdateDecision({ ccp, fuzzwork: 3607705, baked: { ...same, release: ccp.release } })
+    ).toMatchObject({ update: false, reason: expect.stringMatching(/already baked/) });
+  });
+
+  it('reads a stamp with no release as current for its build', () => {
+    expect(
+      sdeUpdateDecision({ ccp, fuzzwork: 3607705, baked: { build: 3607705, release: null } }).update
+    ).toBe(false);
   });
 
   it('waits while Fuzzwork lags CCP', () => {
-    expect(
-      sdeUpdateDecision({
-        ccp: 3607705,
-        fuzzwork: 3586130,
-        baked: 3586130,
-        ccpAgeDays: 1,
-      })
-    ).toEqual({
+    expect(sdeUpdateDecision({ ccp, fuzzwork: 3586130, baked, ccpAgeDays: 1 })).toEqual({
       update: false,
-      stale: false,
+      allowMismatch: false,
       reason: 'Fuzzwork is on 3586130, CCP on 3607705: waiting for them to agree',
     });
   });
 
-  it('calls it stale once Fuzzwork has lagged a newer CCP build for over 3 days', () => {
-    expect(
-      sdeUpdateDecision({ ccp: 3607705, fuzzwork: 3586130, baked: 3586130, ccpAgeDays: 4 })
-    ).toEqual({
-      update: false,
-      stale: true,
-      reason: 'Fuzzwork is still on 3586130, 4 days after CCP shipped 3607705',
+  it('bakes from CCP, allowing the mismatch, once Fuzzwork has lagged over 3 days', () => {
+    expect(sdeUpdateDecision({ ccp, fuzzwork: 3586130, baked, ccpAgeDays: 4 })).toMatchObject({
+      update: true,
+      allowMismatch: true,
     });
   });
 
-  it('never calls a lag stale when the baked build is already current', () => {
+  it('never acts on a lag when the baked release is current', () => {
+    const current = { build: ccp.build, release: ccp.release };
     expect(
-      sdeUpdateDecision({ ccp: 3607705, fuzzwork: 3586130, baked: 3607705, ccpAgeDays: 9 }).stale
+      sdeUpdateDecision({ ccp, fuzzwork: 3586130, baked: current, ccpAgeDays: 9 }).update
     ).toBe(false);
-  });
-
-  it('does nothing when the baked build is current', () => {
-    expect(sdeUpdateDecision({ ccp: 3607705, fuzzwork: 3607705, baked: 3607705 })).toEqual({
-      update: false,
-      stale: false,
-      reason: 'build 3607705 is already baked',
-    });
   });
 });

@@ -64,8 +64,9 @@ jobs:
         if: steps.check.outputs.update == 'true'
         env:
           BUILD: ${{ steps.check.outputs.build }}
+          RELEASE: ${{ steps.check.outputs.release }}
         run: |
-          name="sde/build-$BUILD"
+          name="sde/build-$BUILD-$RELEASE"
           echo "name=$name" >> "$GITHUB_OUTPUT"
           # Open, merged or closed: a closed one was turned down on purpose.
           if [ -n "$(gh pr list --head "$name" --state all --limit 1 --json number --jq '.[0].number // empty')" ]; then
@@ -78,9 +79,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .cache/sde
-          key: sde-${{ steps.check.outputs.build }}
+          key: sde-${{ steps.check.outputs.build }}-${{ steps.check.outputs.release }}
       - name: Rebake
         if: steps.check.outputs.update == 'true' && steps.branch.outputs.exists != 'true'
+        env:
+          SDE_ALLOW_BUILD_MISMATCH: ${{ steps.check.outputs.allow_mismatch == 'true' && '1' || '0' }}
         run: |
           node scripts/build-sde.mjs
           node scripts/build-srp-doctrine-data.mjs

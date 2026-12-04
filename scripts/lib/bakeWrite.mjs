@@ -56,6 +56,7 @@ export async function writeOutputs({
   variations,
   typeInfoShards,
   ccpBuild,
+  ccpRelease,
   fuzzwork,
 }) {
   await mkdir(OUT_DIR, { recursive: true });
@@ -156,6 +157,6 @@ export async function writeOutputs({
   }
   await writeFile(
     BUILD_STAMP_FILE,
-    `${JSON.stringify({ ccpBuild, fuzzworkDump: fuzzwork.dir }, null, 2)}\n`
+    `${JSON.stringify({ ccpBuild, ccpRelease, fuzzworkDump: fuzzwork.dir }, null, 2)}\n`
   );
 }
