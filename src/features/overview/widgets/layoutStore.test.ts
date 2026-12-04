@@ -358,6 +358,29 @@ describe('useOverviewLayout', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  it('never overwrites a layout chosen while the seed was being read', async () => {
+    await db.settings.put({
+      key: LEGACY_SYNCED_OVERVIEW_LAYOUT_KEY,
+      value: { version: 1, widgets: [good({ id: 'old' })] },
+    });
+    const chosen = { version: 1, widgets: [good({ id: 'picked' })] };
+    const get = db.settings.get.bind(db.settings);
+    let calls = 0;
+    vi.spyOn(db.settings, 'get').mockImplementation(((key: string) => {
+      calls += 1;
+      const result = get(key);
+      if (calls === 2)
+        return result.then(async (row) => {
+          await db.settings.put({ key: OVERVIEW_LAYOUT_KEY, value: chosen });
+          return row;
+        });
+      return result;
+    }) as never);
+    await useOverviewLayout.getState().hydrate();
+    vi.restoreAllMocks();
+    expect((await db.settings.get(OVERVIEW_LAYOUT_KEY))?.value).toEqual(chosen);
+  });
+
   it('prefers its own layout over the old synced one', async () => {
     await db.settings.bulkPut([
       { key: OVERVIEW_LAYOUT_KEY, value: { version: 1, widgets: [good({ id: 'own' })] } },

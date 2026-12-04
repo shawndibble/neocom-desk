@@ -126,7 +126,12 @@ export const useOverviewLayout = createSettingStore<OverviewLayout | null>({
     const legacy = await db.settings.get(LEGACY_SYNCED_OVERVIEW_LAYOUT_KEY);
     const seeded = legacy === undefined ? null : seedLayout(legacy.value, onPhoneNow());
     if (seeded === null) return undefined;
-    await db.settings.put({ key: OVERVIEW_LAYOUT_KEY, value: seeded });
+    try {
+      await db.settings.add({ key: OVERVIEW_LAYOUT_KEY, value: seeded });
+    } catch {
+      const raced = await db.settings.get(OVERVIEW_LAYOUT_KEY);
+      if (raced !== undefined) return raced;
+    }
     return { value: seeded };
   },
   write: async (value) => {
