@@ -1,6 +1,7 @@
 {
   "app": {
     "name": "Neocom Desk",
+    "searchTitle": "EVE Online companion app & tools",
     "tagline": "Skill plans, build margins, market orders, colonies and mining tax — every character you fly, all in one place.",
     "shortcuts": {
       "alerts": "Alerts",

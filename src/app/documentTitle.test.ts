@@ -11,6 +11,10 @@ describe('documentTitleFor', () => {
     expect(documentTitleFor('/mail', t)).toBe('Mail — Neocom Desk');
   });
 
+  it('gives the landing page the words people search for', () => {
+    expect(documentTitleFor('/', t)).toBe('EVE Online companion app & tools — Neocom Desk');
+  });
+
   it('leads with the open plan or fit name, so tabs tell apart', () => {
     expect(documentTitleFor('/skills/plans/p1', t, undefined, 'Carrier V')).toBe(
       'Carrier V — Plans — Skills — Neocom Desk'

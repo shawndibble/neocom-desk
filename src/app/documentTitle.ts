@@ -61,8 +61,8 @@ const ROUTE_TITLE_KEYS = {
 } satisfies Record<AppRoutePath, readonly string[]>;
 
 const OTHER_ROUTE_TITLE_KEYS: Record<string, readonly string[]> = {
-  '/': [],
-  '/login': [],
+  '/': ['app.searchTitle'],
+  '/login': ['app.searchTitle'],
   '/callback': [],
   '/error': ['error.title'],
   '/s/:shareId': ['share.title'],
