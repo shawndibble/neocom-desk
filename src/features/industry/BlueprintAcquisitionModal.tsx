@@ -11,6 +11,7 @@ import {
   useOpenAfterMenu,
 } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
+import { TableScroll } from '@/components/ui/TableScroll';
 import { Well } from '@/components/ui/Well';
 import type { MaterialSourcing } from '@/engine/industry/types';
 import { blueprintLpRate } from '@/engine/loyalty/marketLpValue';
@@ -575,7 +576,7 @@ export function BlueprintAcquisitionModal({
             />
           ))
         ) : (
-          <div className="min-w-0 overflow-x-auto">
+          <TableScroll className="min-w-0">
             <DataTable
               label={t('industry.bpAcqTableLabel')}
               columns={columns}
@@ -605,7 +606,7 @@ export function BlueprintAcquisitionModal({
               rowClassName={(row) => (row.pickable ? undefined : 'opacity-75')}
               stickyHeader={false}
             />
-          </div>
+          </TableScroll>
         )}
 
         {hasLp && <LpValueField id="bp-acq-lp-value" note={t('industry.bpAcqLpValueHint')} />}
