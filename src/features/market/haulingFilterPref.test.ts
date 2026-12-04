@@ -3,7 +3,7 @@ import { DEFAULT_HAULING_FILTER, parseStoredHaulingFilter } from './haulingFilte
 
 describe('parseStoredHaulingFilter', () => {
   it('accepts a well-formed stored filter', () => {
-    const stored = { days: 7, margin: 10, demand: 'any' as const, maxprice: 5_000_000 };
+    const stored = { days: 7, margin: 10, demand: 'any' as const, maxprice: 5_000_000, cat: 0 };
     expect(parseStoredHaulingFilter(stored)).toEqual(stored);
   });
 
@@ -13,7 +13,13 @@ describe('parseStoredHaulingFilter', () => {
       margin: 10,
       demand: 'any',
       maxprice: null,
+      cat: 11,
     });
+  });
+
+  it('reads a filter stored before the category as the default category', () => {
+    expect(parseStoredHaulingFilter({ days: 7, margin: 3, demand: 'any', cat: 4 })?.cat).toBe(11);
+    expect(parseStoredHaulingFilter({ days: 7, margin: 3, demand: 'any', cat: '0' })?.cat).toBe(11);
   });
 
   it('reads an unusable max price as no limit, keeping the rest', () => {
@@ -23,6 +29,7 @@ describe('parseStoredHaulingFilter', () => {
         margin: 3,
         demand: 'steady',
         maxprice: null,
+        cat: 11,
       });
     }
   });

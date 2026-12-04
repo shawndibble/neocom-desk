@@ -966,6 +966,14 @@ describe('HaulingPanel filters: Max price per item and Max spend', () => {
     expect(row(/Expensive Widget/)).toBeInTheDocument();
   });
 
+  it('a remembered category shows as an active filter; the link’s own wins', () => {
+    useHaulingFilterPref.setState({ value: { ...DEFAULT_HAULING_FILTER, cat: 0 } });
+    renderPanel('from=jita&to=amarr');
+    expect(screen.getAllByText('Everything').length).toBeGreaterThan(0);
+    cleanupAndRender('from=jita&to=amarr&cat=11');
+    expect(screen.queryByText('Everything')).toBeNull();
+  });
+
   it('Reset filters brings back rows Max price hid, and leaves Max spend alone', async () => {
     mainState = {
       status: 'ready',
