@@ -60,9 +60,9 @@ export function EntityInfoRoute() {
 
   useEffect(() => {
     const page = closingTo.current;
-    if (page === null || infoDepth(location.state) > 1) return;
-    closingTo.current = null;
-    navigate(page, { replace: true });
+    if (page === null) return;
+    if (parseEntityInfo(location.search) === null) closingTo.current = null;
+    else if (infoDepth(location.state) === 1) navigate(page, { replace: true });
   }, [location, navigate]);
 
   const navigationType = useNavigationType();
@@ -107,7 +107,7 @@ export function EntityInfoRoute() {
     if (kind !== 'skill') skill.clear();
     if (kind !== 'type') item.clear();
     if (kind !== 'place') place.clear();
-    if (kind === null || id === null) return;
+    if (kind === null || id === null || closingTo.current !== null) return;
     if (kind === 'type') {
       const staged = item.staged;
       item.show({

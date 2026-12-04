@@ -352,6 +352,21 @@ describe('EntityInfoRoute', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('Close after a step never shows the first info again on its way out', async () => {
+    renderAt('/contacts');
+    fireEvent.click(screen.getByRole('link', { name: 'Pilot One' }));
+    await screen.findByRole('dialog');
+    fireEvent.click(screen.getByRole('link', { name: 'Jita IV - Moon 4' }));
+    await waitFor(() => expect(probe.search).toBe('?info=place-60003760'));
+    const shown: unknown[] = [];
+    const stop = usePublicInfoModalStore.subscribe((state) => shown.push(state.request));
+
+    act(() => usePlaceInfoModalStore.getState().close());
+    await waitFor(() => expect(probe.search).toBe(''));
+    stop();
+    expect(shown.filter((request) => request !== null)).toEqual([]);
+  });
+
   it('a step opened on a cold URL goes back to the cold info, and Close leaves the page', async () => {
     renderAt('/contacts?tab=a&info=character-1');
     await screen.findByRole('dialog');
