@@ -481,6 +481,23 @@ export interface TodayCheck {
   trip: DueItem[];
   tripMinutes: number;
   tripCharacterIds: number[];
+  warnColonies: number;
+}
+
+function expiresToday(row: ColonyCheckRow, nowMs: number): boolean {
+  return (
+    row.status !== 'stopped' &&
+    row.extractor.expiryMs !== null &&
+    row.extractor.expiryMs - nowMs <= DAY_HOURS * HOUR_MS
+  );
+}
+
+export function coloniesTabCount(
+  check: TodayCheck
+): { count: number; tone: 'danger' | 'warning' } | null {
+  if (check.counts.stopped > 0) return { count: check.counts.stopped, tone: 'danger' };
+  if (check.warnColonies > 0) return { count: check.warnColonies, tone: 'warning' };
+  return null;
 }
 
 export function todayCheck(rows: readonly ColonyCheckRow[], nowMs: number): TodayCheck {
@@ -493,19 +510,17 @@ export function todayCheck(rows: readonly ColonyCheckRow[], nowMs: number): Toda
     unknown: 0,
   };
   const due: DueItem[] = [];
+  let warnColonies = 0;
   for (const row of rows) {
     if (row.status === 'stopped') counts.stopped += 1;
     else if (row.status === 'needs-look') counts.needsLook += 1;
     else if (row.status === 'healthy') counts.healthy += 1;
     else if (row.status === 'unknown') counts.unknown += 1;
-    if (
-      row.status !== 'stopped' &&
-      row.extractor.expiryMs !== null &&
-      row.extractor.expiryMs - nowMs <= DAY_HOURS * HOUR_MS
-    ) {
-      counts.expiringToday += 1;
-    }
+    if (expiresToday(row, nowMs)) counts.expiringToday += 1;
     if (row.storage.fillsBeforeHaul) counts.fullBeforeHaul += 1;
+    if (row.status !== 'stopped' && (expiresToday(row, nowMs) || row.storage.fillsBeforeHaul)) {
+      warnColonies += 1;
+    }
     if (row.status === 'unknown') continue;
 
     const { expiryMs } = row.extractor;
@@ -560,6 +575,7 @@ export function todayCheck(rows: readonly ColonyCheckRow[], nowMs: number): Toda
     trip,
     tripMinutes: trip.reduce((sum, item) => sum + item.minutes, 0),
     tripCharacterIds,
+    warnColonies,
   };
 }
 

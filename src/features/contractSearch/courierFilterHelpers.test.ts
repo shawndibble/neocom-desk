@@ -3,7 +3,12 @@ import i18n from '@/i18n';
 import type { SpaceKind } from '@/engine/space';
 import { formatCount } from '@/lib/formatCount';
 import { formatIskCompact } from '@/lib/isk';
-import { activeCourierFilters, type CourierUiFilter } from './courierFilterHelpers';
+import {
+  activeCourierFilters,
+  withinPickupJumps,
+  type CourierUiFilter,
+} from './courierFilterHelpers';
+import type { CourierRouteRow } from '@/engine/contracts/courierSearch';
 import { DEFAULT_COURIER_FILTER } from './courierFilterPref';
 
 const DEFAULT: CourierUiFilter = { routeQuery: '', ...DEFAULT_COURIER_FILTER };
@@ -103,4 +108,26 @@ describe('activeCourierFilters', () => {
       routeQuery: 'jita',
     });
   });
+});
+
+describe('withinPickupJumps', () => {
+  const rows = [
+    { origin: { systemId: 1 } },
+    { origin: { systemId: 2 } },
+  ] as unknown as CourierRouteRow[];
+  const jumps = new Map([
+    [1, 2],
+    [2, 9],
+  ]);
+
+  it('filters by the limit once jumps are ready', () => {
+    expect(withinPickupJumps(rows, { jumps, jumpsStatus: 'ready' }, 5)).toEqual([rows[0]]);
+  });
+
+  it.each(['no-origin', 'unknown', 'loading'] as const)(
+    'keeps every row while jumps are %s',
+    (jumpsStatus) => {
+      expect(withinPickupJumps(rows, { jumps: null, jumpsStatus }, 5)).toEqual(rows);
+    }
+  );
 });
