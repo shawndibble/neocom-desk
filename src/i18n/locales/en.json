@@ -17063,6 +17063,7 @@
         "copyTotal_one": "Total to {{date}}: {{blocks}} fuel block, {{volume}} m³",
         "copyTotal_other": "Total to {{date}}: {{blocks}} fuel blocks, {{volume}} m³",
         "gasOnHand": "{{gas}} gas",
+        "gasNeeded": "{{gas}} gas",
         "gasTotal": "Total {{gas}} magmatic gas · {{volume}} m³",
         "copyGasLine": "{{structure}} ({{system}}): {{gas}} magmatic gas",
         "copyGasTotal": "Total to {{date}}: {{gas}} magmatic gas, {{volume}} m³"

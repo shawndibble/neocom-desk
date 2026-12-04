@@ -42,5 +42,5 @@ export function gasPlan({ gas, readAtMs, untilMs }: GasPlanInput): { needed: num
   const expiresMs = gasExpiresMs(gas, readAtMs);
   if (expiresMs === null) return { needed: null };
   const hours = (untilMs - expiresMs) / HOUR_MS;
-  return { needed: Math.max(0, Math.ceil(hours * METENOX_GAS_PER_HOUR - 1e-9)) + 0 };
+  return { needed: Math.max(0, Math.ceil(hours * METENOX_GAS_PER_HOUR - 1e-9)) };
 }

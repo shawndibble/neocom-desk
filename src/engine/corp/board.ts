@@ -165,7 +165,7 @@ function structureItems(
           id: `gas:${structureId}`,
           kind: 'structureFuel',
           subject: name,
-          detail: 'gas',
+          detail: '',
           typeId: null,
         },
         structure.gasExpiresMs,

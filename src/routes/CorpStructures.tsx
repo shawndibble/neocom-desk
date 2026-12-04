@@ -464,7 +464,7 @@ export function CorpStructures() {
               <span className="tabular-nums">{needed === null ? DASH : formatCount(needed)}</span>
               {gasNeeded !== null && (
                 <span className="tabular-nums text-text-dim">
-                  {t('corp.structures.fuelPlan.gasOnHand', { gas: formatCount(gasNeeded) })}
+                  {t('corp.structures.fuelPlan.gasNeeded', { gas: formatCount(gasNeeded) })}
                 </span>
               )}
             </span>
