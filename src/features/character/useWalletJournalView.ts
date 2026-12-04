@@ -9,6 +9,8 @@ import { useTableExport } from '@/components/ui/useTableExport';
 import { useCorpSnapshot } from '@/features/corp/useCorpSnapshot';
 import { miningTaxEntryHref } from '@/features/miningTax/paymentDeepLink';
 import { loadLinkedDays } from '@/features/miningTax/paymentLinkStore';
+import { loadJournalBookLinks } from '@/features/miningTax/corpBook/journalBookLinks';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { walletJournalCsvColumns } from '@/features/character/walletJournalCsv';
 import { classifyJournal, journalCoverage, type JournalLine } from '@/engine/journalNetting';
 import {
@@ -124,9 +126,57 @@ export function useWalletJournalView({
     const names = new Map(allCharacters.map((c) => [c.characterId, c.name]));
     return (id: number) => names.get(id) ?? `#${id}`;
   }, [allCharacters]);
+  const journal = journalResult?.data ?? EMPTY_JOURNAL;
+
+  const [urlFilter, setJournalFilter, urlRowsFilter] = useUrlFilter<WalletJournalFilter>(
+    'personal',
+    JOURNAL_FILTER_PARAMS,
+    JOURNAL_FIELD_TO_PARAM,
+    EMPTY_JOURNAL_FILTER_PARAMS
+  );
+  const journalFilter = useMemo(() => ({ ...urlFilter, player: null }), [urlFilter]);
+  const journalRowsFilter = useMemo(() => ({ ...urlRowsFilter, player: null }), [urlRowsFilter]);
+  const journalRows = useMemo<readonly JournalLine[]>(
+    () =>
+      allJournalsData
+        ? allJournalsData.loaded.flatMap((c) =>
+            c.journal.map((entry) => ({ ...entry, characterId: c.characterId }))
+          )
+        : showingBeyondActive || activeCharacterId === null
+          ? []
+          : journal,
+    [allJournalsData, showingBeyondActive, journal, activeCharacterId]
+  );
   const taxLinks = useLiveQuery(() => loadLinkedDays(), [], undefined);
+  const donations = useMemo(
+    () =>
+      journalRows.flatMap((entry) => {
+        const characterId = entry.characterId ?? activeCharacterId;
+        return entry.ref_type === 'player_donation' &&
+          (entry.amount ?? 0) < 0 &&
+          characterId !== null
+          ? [
+              {
+                id: entry.id,
+                characterId,
+                refType: entry.ref_type,
+                amount: entry.amount,
+                date: entry.date,
+                secondPartyId: entry.second_party_id,
+              },
+            ]
+          : [];
+      }),
+    [journalRows, activeCharacterId]
+  );
+  const bookLinks = useKeyedLoad(
+    donations.length > 0 ? donations.map((d) => `${d.characterId}:${d.id}`).join(',') : null,
+    useCallback(() => loadJournalBookLinks(donations), [donations])
+  ).data;
   const miningTaxEntriesFor = useCallback(
     (entry: WalletJournalEntry): MiningTaxEntryLink[] | undefined => {
+      const fromBook = bookLinks?.get(entry.id);
+      if (fromBook) return fromBook;
       if (!taxLinks) return undefined;
       const paid =
         taxLinks.get(`journal:${entry.id}`) ??
@@ -139,7 +189,7 @@ export function useWalletJournalView({
         taxOwed: d.taxOwed,
       }));
     },
-    [taxLinks]
+    [taxLinks, bookLinks]
   );
   const lossCharacterFor = useCallback(
     (entry: JournalRow) => entry.characterId ?? activeCharacterId ?? undefined,
@@ -167,27 +217,6 @@ export function useWalletJournalView({
     ]
   );
 
-  const journal = journalResult?.data ?? EMPTY_JOURNAL;
-
-  const [urlFilter, setJournalFilter, urlRowsFilter] = useUrlFilter<WalletJournalFilter>(
-    'personal',
-    JOURNAL_FILTER_PARAMS,
-    JOURNAL_FIELD_TO_PARAM,
-    EMPTY_JOURNAL_FILTER_PARAMS
-  );
-  const journalFilter = useMemo(() => ({ ...urlFilter, player: null }), [urlFilter]);
-  const journalRowsFilter = useMemo(() => ({ ...urlRowsFilter, player: null }), [urlRowsFilter]);
-  const journalRows = useMemo<readonly JournalLine[]>(
-    () =>
-      allJournalsData
-        ? allJournalsData.loaded.flatMap((c) =>
-            c.journal.map((entry) => ({ ...entry, characterId: c.characterId }))
-          )
-        : showingBeyondActive || activeCharacterId === null
-          ? []
-          : journal,
-    [allJournalsData, showingBeyondActive, journal, activeCharacterId]
-  );
   const trackedIds = useMemo(() => {
     const ids = new Set(scopedCharacterIds ?? []);
     for (const c of allJournalsData?.loaded ?? []) ids.add(c.characterId);

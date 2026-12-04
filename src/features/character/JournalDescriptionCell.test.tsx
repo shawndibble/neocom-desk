@@ -70,6 +70,22 @@ describe('JournalDescriptionCell', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Goal id 999');
   });
 
+  it("drops an achievement reward's reason, which only names the source", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <JournalDescriptionCell
+          entry={entry({
+            description: 'Reward for reaching an achievement milestone',
+            reason: 'eve-achievements',
+          })}
+          transaction={undefined}
+          itemName=""
+        />
+      </MemoryRouter>
+    );
+    expect(container.textContent).toBe('Reward for reaching an achievement milestone');
+  });
+
   it('shows a non-empty reason as a second line', () => {
     render(
       <MemoryRouter>
