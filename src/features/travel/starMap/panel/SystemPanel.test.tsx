@@ -49,12 +49,12 @@ async function openMore() {
 }
 
 describe('System panel ⋮ More actions', () => {
-  it('holds the rare actions on a phone: note, Jump Drive Range, Place info and the outside links', async () => {
+  it('holds the rare actions on a phone: Add note, Jump Drive Range and the outside links', async () => {
     render(<SystemDrawer {...props} />, { wrapper: MemoryRouter });
     const { user, menu } = await openMore();
 
     expect(within(menu).getByRole('menuitem', { name: 'Add note' })).toBeInTheDocument();
-    expect(within(menu).getByRole('menuitem', { name: 'Place info' })).toBeInTheDocument();
+    expect(within(menu).queryByRole('menuitem', { name: 'Place info' })).toBeNull();
     expect(
       within(menu).getByRole('menuitem', { name: 'Rens on zKillboard (opens in a new tab)' })
     ).toHaveAttribute('href', expect.stringContaining(String(RENS)));
@@ -75,5 +75,13 @@ describe('System panel ⋮ More actions', () => {
     await user.type(field, 'bubbled');
     await user.keyboard('{Escape}');
     await waitFor(() => expect(useSystemNotes.getState().value[RENS]?.text).toBe('bubbled'));
+  });
+
+  it('leaves the note out once there is one, since the note itself has Edit', async () => {
+    await useSystemNotes.getState().setValue({ [RENS]: { text: 'camp', updatedAt: 1 } });
+    render(<SystemDrawer {...props} />, { wrapper: MemoryRouter });
+    const { menu } = await openMore();
+    expect(within(menu).queryByRole('menuitem', { name: /note/ })).toBeNull();
+    expect(within(menu).getByRole('menuitemcheckbox', { name: /Jump Drive Range/ })).toBeVisible();
   });
 });

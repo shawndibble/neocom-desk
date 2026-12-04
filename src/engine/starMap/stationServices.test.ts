@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  STATIONS_FOLD_AFTER,
-  serviceCounts,
-  stationsFoldedAtFirst,
-  stationsOffering,
-} from './stationServices';
+import { serviceCounts, stationsOffering } from './stationServices';
 
 const ORDER = ['clone', 'repair', 'fitting', 'reprocessing', 'insurance'] as const;
 
@@ -19,16 +14,16 @@ const stations: { id: number; services: Service[] }[] = [
 
 describe('serviceCounts', () => {
   it('counts each service present, in the given order, leaving out absent ones', () => {
-    expect(serviceCounts(stations, ORDER)).toEqual([
-      { service: 'clone', count: 1 },
-      { service: 'repair', count: 1 },
-      { service: 'fitting', count: 3 },
-      { service: 'insurance', count: 1 },
+    expect([...serviceCounts(stations, ORDER)]).toEqual([
+      ['clone', 1],
+      ['repair', 1],
+      ['fitting', 3],
+      ['insurance', 1],
     ]);
   });
 
   it('is empty for a system without stations', () => {
-    expect(serviceCounts([], ORDER)).toEqual([]);
+    expect(serviceCounts([], ORDER).size).toBe(0);
   });
 });
 
@@ -39,12 +34,5 @@ describe('stationsOffering', () => {
 
   it('keeps every station when no service is picked', () => {
     expect(stationsOffering(stations, null)).toBe(stations);
-  });
-});
-
-describe('stationsFoldedAtFirst', () => {
-  it('opens a short list and folds a long one', () => {
-    expect(stationsFoldedAtFirst(STATIONS_FOLD_AFTER)).toBe(false);
-    expect(stationsFoldedAtFirst(STATIONS_FOLD_AFTER + 1)).toBe(true);
   });
 });

@@ -4,13 +4,10 @@ import { Disclosure } from '@/components/ui/Disclosure';
 import { FilterChip } from '@/components/ui/FilterChip';
 import { Pill } from '@/components/ui/Pill';
 import { STALE_AFTER } from '@/esi/cache';
-import {
-  serviceCounts,
-  stationsFoldedAtFirst,
-  stationsOffering,
-} from '@/engine/starMap/stationServices';
+import { serviceCounts, stationsOffering } from '@/engine/starMap/stationServices';
 import { EVE_SCOUT_CACHE_MS, loadTheraConnections } from '@/lib/eveScout';
 import { MINUTE_MS } from '@/lib/age';
+import { formatNumber } from '@/lib/numberLocale';
 import { useTicker } from '@/lib/ticker';
 import { useAsyncLoad, useWindowedLoad } from '@/lib/useAsyncLoad';
 import { PlaceLink } from '@/features/entities/EntityLink';
@@ -18,41 +15,42 @@ import { STATION_SERVICES, loadSystemStations, type SystemStation } from '@/feat
 import { TRADE_HUBS } from '@/market/hubs';
 import type { StationServiceKey } from '@/sde/marketTypes';
 import { loadIncursions } from '../../incursionsData';
+import { foldListClassName } from './panelStyles';
 import type { PanelSectionProps } from './types';
 
 export const order = 40;
 
-const PANEL = 'travel.starMap.panel';
+const STATIONS_FOLD_AFTER = 5;
 
 function Stations({ stations }: { stations: readonly SystemStation[] }) {
   const { t } = useTranslation();
   const [userOpen, setUserOpen] = useState<boolean | null>(null);
   const [only, setOnly] = useState<StationServiceKey | null>(null);
-  const open = userOpen ?? !stationsFoldedAtFirst(stations.length);
+  const open = userOpen ?? stations.length <= STATIONS_FOLD_AFTER;
   const counts = serviceCounts(stations, STATION_SERVICES);
-  const countOf = (service: StationServiceKey) =>
-    counts.find((c) => c.service === service)?.count ?? 0;
+  const clone = counts.get('clone') ?? 0;
+  const repair = counts.get('repair') ?? 0;
   const summary = [
-    String(stations.length),
-    countOf('clone') > 0 && t(`${PANEL}.stations.withCloneBay`, { count: countOf('clone') }),
-    countOf('repair') > 0 && t(`${PANEL}.stations.withRepair`, { count: countOf('repair') }),
+    formatNumber(stations.length),
+    clone > 0 && t('travel.starMap.panel.stations.withCloneBay', { count: clone }),
+    repair > 0 && t('travel.starMap.panel.stations.withRepair', { count: repair }),
   ]
     .filter(Boolean)
     .join(' · ');
   return (
     <Disclosure
-      label={t(`${PANEL}.stations.title`)}
+      label={t('travel.starMap.panel.stations.title')}
       trailing={summary}
       expanded={open}
       onToggle={() => setUserOpen(!open)}
     >
-      {counts.length > 0 && (
+      {counts.size > 0 && (
         <div
           role="group"
-          aria-label={t(`${PANEL}.stations.filter`)}
+          aria-label={t('travel.starMap.panel.stations.filter')}
           className="flex flex-wrap gap-1.5 px-2.5 py-2"
         >
-          {counts.map(({ service, count }) => (
+          {[...counts].map(([service, count]) => (
             <FilterChip
               key={service}
               label={t(`travel.starMap.nearest.service.${service}`)}
@@ -63,7 +61,7 @@ function Stations({ stations }: { stations: readonly SystemStation[] }) {
           ))}
         </div>
       )}
-      <ul className="divide-y divide-line px-2.5">
+      <ul className={foldListClassName}>
         {stationsOffering(stations, only).map((st) => (
           <li key={st.id} className="py-2 text-sm">
             <PlaceLink id={st.id}>{st.name}</PlaceLink>
@@ -98,16 +96,18 @@ export default function ContentsSection({ system }: PanelSectionProps) {
     <section className="space-y-2">
       {(hub || incursion || holeHubs.length > 0) && (
         <div className="flex flex-wrap gap-1.5">
-          {hub && <Pill>{t(`${PANEL}.tradeHub`)}</Pill>}
-          {incursion && <Pill tone="warning">{t(`${PANEL}.incursion`)}</Pill>}
+          {hub && <Pill>{t('travel.starMap.panel.tradeHub')}</Pill>}
+          {incursion && <Pill tone="warning">{t('travel.starMap.panel.incursion')}</Pill>}
           {holeHubs.map((h) => (
-            <Pill key={h}>{t(`${PANEL}.hole`, { hub: t(`travel.thera.hub.${h}`) })}</Pill>
+            <Pill key={h}>
+              {t('travel.starMap.panel.hole', { hub: t(`travel.thera.hub.${h}`) })}
+            </Pill>
           ))}
         </div>
       )}
       {stations.status === 'ready' &&
         (here.length === 0 ? (
-          <p className="text-sm text-text-dim">{t(`${PANEL}.noStations`)}</p>
+          <p className="text-sm text-text-dim">{t('travel.starMap.panel.noStations')}</p>
         ) : (
           <Stations key={id} stations={here} />
         ))}

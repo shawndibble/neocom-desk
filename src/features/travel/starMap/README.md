@@ -150,8 +150,8 @@ Sections stack in order inside both shells in `panel/SystemPanel.tsx`: `SystemSl
 (non-modal `SlideOver`, `lg` up) and `SystemDrawer` (fixed half-height, in the map, below `lg`;
 the camera centres the selected system in the half above it). The shell header holds the name,
 "security · region · constellation" and the ⋮ More actions (`panel/SystemMoreMenu.tsx`): note,
-Jump Drive Range from here, Place info, zKillboard, DOTLAN. Its items are the right-click
-`SystemMenu`'s own (`systemMenuItems.tsx`), so the two never drift.
+Add note (only without a note), Jump Drive Range from here, zKillboard, DOTLAN. Its items are the
+right-click `SystemMenu`'s own components (`systemMenuItems.tsx`).
 
 ## Speed
 

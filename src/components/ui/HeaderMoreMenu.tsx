@@ -12,8 +12,8 @@ interface HeaderMoreMenuProps {
   open?: boolean;
   /** @summary Called when the menu opens or closes; pass with `open`. */
   onOpenChange?: (open: boolean) => void;
-  /** @summary Runs once the menu has handed focus back to ⋮: the moment to open a dialog an item chose. */
-  onCloseAutoFocus?: () => void;
+  /** @summary Runs as the menu closes, the moment to open a dialog an item chose; pass `useOpenAfterMenu`'s handler, whose `keepFocus` keeps focus off ⋮. */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 function hasItems(node: ReactNode): boolean {

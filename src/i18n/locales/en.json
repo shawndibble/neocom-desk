@@ -18183,7 +18183,7 @@
       },
       "myLocation": "Go to my location",
       "myLocationHint": "Select the active Character's Current System",
-      "myLocationNone": "No Current System known for the active Character",
+      "myLocationNone": "The active Character's Current System is unknown or not on the map",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "fit": "Fit",
@@ -18310,7 +18310,7 @@
           "buy_one": "{{count}} buy",
           "buy_other": "{{count}} buy",
           "summary": {
-            "assets": "{{isk}} assets",
+            "assets": "assets",
             "jobs_one": "{{count}} job",
             "jobs_other": "{{count}} jobs",
             "orders_one": "{{count}} order",
@@ -18323,8 +18323,8 @@
           "filter": "Filter stations by service",
           "withCloneBay_one": "{{count}} with a clone bay",
           "withCloneBay_other": "{{count}} with a clone bay",
-          "withRepair_one": "{{count}} repair",
-          "withRepair_other": "{{count}} repair"
+          "withRepair_one": "{{count}} with repair",
+          "withRepair_other": "{{count}} with repair"
         }
       },
       "gateKills": {

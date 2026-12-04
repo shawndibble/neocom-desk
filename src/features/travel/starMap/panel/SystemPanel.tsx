@@ -71,7 +71,7 @@ export function SystemDrawer({ system, onClose, ...rest }: PanelProps) {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <SystemMoreMenu system={system} />
+          <SystemMoreMenu key={system.id} system={system} />
           <IconButton size="md" icon={<Icon.Close />} label={t('common.close')} onClick={onClose} />
         </div>
       </div>

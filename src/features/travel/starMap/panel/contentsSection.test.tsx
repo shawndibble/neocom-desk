@@ -68,7 +68,7 @@ describe('Stations panel section', () => {
     renderFor(SHORT);
     const head = await header();
     expect(head).toHaveAttribute('aria-expanded', 'true');
-    expect(head).toHaveTextContent('2 · 1 with a clone bay · 2 repair');
+    expect(head).toHaveTextContent('2 · 1 with a clone bay · 2 with repair');
     expect(stationNames()).toEqual(['Station 1', 'Station 2']);
   });
 

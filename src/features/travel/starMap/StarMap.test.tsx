@@ -212,7 +212,9 @@ describe('StarMap', () => {
     expect(onSelect).not.toHaveBeenCalled();
     fireEvent.focus(button);
     expect(
-      await screen.findAllByText('No Current System known for the active Character')
+      await screen.findAllByText(
+        "The active Character's Current System is unknown or not on the map"
+      )
     ).not.toHaveLength(0);
   });
 
