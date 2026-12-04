@@ -550,7 +550,11 @@ describe('PriceHistoryChart', () => {
   });
 
   it('lists Destroyed per day only when the range has losses', () => {
-    const destroyed = { asOf: '2026-08-02', counts: new Map([['2026-08-01', 4]]) };
+    const destroyed = {
+      asOf: '2026-08-02',
+      from: '2026-08-01',
+      counts: new Map([['2026-08-01', 4]]),
+    };
     const { rerender } = render(
       <PriceHistoryChart points={POINTS} itemName="Tritanium" destroyed={destroyed} />
     );
@@ -559,7 +563,7 @@ describe('PriceHistoryChart', () => {
       <PriceHistoryChart
         points={POINTS}
         itemName="Tritanium"
-        destroyed={{ asOf: '2026-08-02', counts: new Map([['2025-01-01', 4]]) }}
+        destroyed={{ asOf: '2025-01-02', from: '2025-01-01', counts: new Map([['2025-01-01', 4]]) }}
       />
     );
     expect(screen.queryByText('Destroyed per day')).not.toBeInTheDocument();

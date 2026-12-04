@@ -353,7 +353,10 @@ export default function PriceHistoryChart({
       comparison: averages,
       buy,
       sell,
-      destroyed: destroyed?.counts.get(date),
+      destroyed:
+        destroyed && date >= destroyed.from && date <= destroyed.asOf
+          ? (destroyed.counts.get(date) ?? 0)
+          : undefined,
     }));
   }, [joined, movingAverage, destroyed]);
   const drawsDestroyed = chartData.some((row) => row.destroyed !== undefined);

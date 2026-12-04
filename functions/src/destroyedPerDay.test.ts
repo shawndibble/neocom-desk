@@ -55,6 +55,13 @@ describe('foldKillmailTar', () => {
     expect(killmails).toBe(2);
     expect(tally.get(200)).toBe(10);
   });
+
+  it('skips an unreadable entry and keeps the rest', async () => {
+    const { killmails } = await foldKillmailTar(
+      await tarOf({ 'killmails/1.json': '{nope', 'killmails/2.json': JSON.stringify(KILLMAIL) })
+    );
+    expect(killmails).toBe(1);
+  });
 });
 
 describe('mergeDestroyedDay', () => {

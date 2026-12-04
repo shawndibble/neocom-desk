@@ -10,6 +10,7 @@ describe('parseDestroyed', () => {
     };
     const series = parseDestroyed(shard, STATE, 34);
     expect(series?.asOf).toBe('2026-12-02');
+    expect(series?.from).toBe('2026-12-01');
     expect([...series!.counts]).toEqual([['2026-12-01', 3]]);
   });
 

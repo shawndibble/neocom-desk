@@ -1,4 +1,4 @@
-import { Readable } from 'node:stream';
+import { Readable, pipeline } from 'node:stream';
 import { extract as tarExtract } from 'tar-stream';
 import { isPlainRecord } from './guards.js';
 import { addDays } from './marketOpenPrices.js';
@@ -6,7 +6,7 @@ import { addDays } from './marketOpenPrices.js';
 export const DESTROYED_R2_PREFIX = 'destroyed-per-day/';
 export const DESTROYED_SHARD_COUNT = 1024;
 export const DESTROYED_WINDOW_DAYS = 400;
-export const MIN_PLAUSIBLE_KILLMAILS = 500;
+export const MIN_PLAUSIBLE_KILLMAILS = 3000;
 
 export type DestroyedTally = Map<number, number>;
 export type DestroyedShardTypes = Record<string, Record<string, number>>;
@@ -45,8 +45,9 @@ export async function foldKillmailTar(
 ): Promise<{ tally: DestroyedTally; killmails: number }> {
   const tally: DestroyedTally = new Map();
   let killmails = 0;
+  let skipped = 0;
   const extract = tarExtract();
-  tar.pipe(extract as unknown as NodeJS.WritableStream);
+  pipeline(tar, extract as unknown as NodeJS.WritableStream, () => {});
   try {
     for await (const entry of extract) {
       if (!entry.header.name.endsWith('.json')) {
@@ -55,11 +56,18 @@ export async function foldKillmailTar(
       }
       const chunks: Buffer[] = [];
       for await (const chunk of entry) chunks.push(chunk as Buffer);
-      if (countKillmail(JSON.parse(Buffer.concat(chunks).toString('utf8')), tally)) killmails += 1;
+      try {
+        if (countKillmail(JSON.parse(Buffer.concat(chunks).toString('utf8')), tally)) {
+          killmails += 1;
+        }
+      } catch {
+        skipped += 1;
+      }
     }
   } finally {
     tar.destroy();
   }
+  if (skipped > 0) console.warn('Destroyed per day skipped unreadable entries', { skipped });
   return { tally, killmails };
 }
 

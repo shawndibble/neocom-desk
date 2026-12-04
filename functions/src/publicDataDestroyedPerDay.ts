@@ -1,4 +1,4 @@
-import { Readable } from 'node:stream';
+import { Readable, pipeline } from 'node:stream';
 import { gzipSync } from 'node:zlib';
 import unbzip2Stream from 'unbzip2-stream';
 import { runPool } from './asyncPool.js';
@@ -39,11 +39,12 @@ async function foldUrl(url: string): Promise<{ tally: DestroyedTally; killmails:
   if (!response.ok || !response.body) {
     throw new Error(`EVE Ref killmail archive fetch failed: HTTP ${response.status}`);
   }
-  return foldKillmailTar(
-    Readable.fromWeb(response.body as import('node:stream/web').ReadableStream<Uint8Array>).pipe(
-      unbzip2Stream()
-    )
+  const tar = pipeline(
+    Readable.fromWeb(response.body as import('node:stream/web').ReadableStream<Uint8Array>),
+    unbzip2Stream(),
+    () => {}
   );
+  return foldKillmailTar(tar);
 }
 
 export async function publishDestroyedPerDay(deps: PublicDestroyedPerDayDeps): Promise<boolean> {

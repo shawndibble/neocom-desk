@@ -13,6 +13,7 @@ export const DESTROYED_STATE_URL = `${R2_SNAPSHOT_ORIGIN}/destroyed-per-day/last
 
 export interface DestroyedSeries {
   asOf: string;
+  from: string;
   counts: ReadonlyMap<string, number>;
 }
 
@@ -35,7 +36,8 @@ export function parseDestroyed(
   for (const [date, count] of Object.entries(days)) {
     if (typeof count === 'number' && count > 0) counts.set(date, count);
   }
-  return counts.size > 0 ? { asOf: state.date, counts } : null;
+  if (counts.size === 0) return null;
+  return { asOf: state.date, from: [...counts.keys()].sort()[0]!, counts };
 }
 
 export async function loadDestroyedPerDay(typeId: number): Promise<DestroyedSeries | null> {
