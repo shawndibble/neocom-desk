@@ -1,6 +1,7 @@
 import { DAY_MS } from '@/lib/age';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import '@/i18n';
 import { DEFAULT_TIME_FORMAT, useTimeFormat } from '@/lib/timeFormat';
@@ -73,7 +74,11 @@ describe('ComingUpRail overdue-before-today items', () => {
 
   it('folds items overdue from before today into one summary row that expands', async () => {
     useTimeFormat.setState({ value: 'eve', hydrated: true });
-    render(<ComingUpRail {...base} selectedDayMs={null} items={items} />);
+    render(
+      <MemoryRouter>
+        <ComingUpRail {...base} selectedDayMs={null} items={items} />
+      </MemoryRouter>
+    );
     const summary = await screen.findByRole('button', { name: /oldest 31 days/i });
     expect(summary).toHaveAttribute('aria-expanded', 'false');
     expect(summary).toHaveTextContent('2');
@@ -85,7 +90,11 @@ describe('ComingUpRail overdue-before-today items', () => {
   });
 
   it('folds nothing on a picked day', async () => {
-    render(<ComingUpRail {...base} selectedDayMs={base.nowMs - 31 * DAY_MS} items={items} />);
+    render(
+      <MemoryRouter>
+        <ComingUpRail {...base} selectedDayMs={base.nowMs - 31 * DAY_MS} items={items} />
+      </MemoryRouter>
+    );
     expect(await screen.findByText('Old A')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /oldest/i })).toBeNull();
   });
