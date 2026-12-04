@@ -12,7 +12,6 @@
       name="description"
       content="Free EVE Online companion app for every character you fly: skill plans, fittings, industry, PI, market, wallet, corp tools and alerts when the game is closed."
     />
-    <link rel="canonical" href="https://neocomdesk.com/" />
     <meta property="og:site_name" content="Neocom Desk" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Neocom Desk — EVE Online companion app &amp; tools" />
@@ -86,6 +85,12 @@
     <script id="landing-shell-gate">
       try {
         var p = location.pathname;
+        if (p === '/') {
+          var c = document.createElement('link');
+          c.rel = 'canonical';
+          c.href = 'https://neocomdesk.com/';
+          document.head.appendChild(c);
+        }
         if (
           (p === '/' || p === '/login') &&
           localStorage.getItem('neocom:has-character') !== '1' &&
