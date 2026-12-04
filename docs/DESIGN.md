@@ -182,12 +182,13 @@ a fade. Five anchors, lowest to highest: `text-faint` gray (0), `accent` blue,
 anchors; the blue→yellow middle is lifted and desaturated toward a warm white
 so it never turns a muddy green. Bucket edges follow each layer's real spread:
 
-| Layer                             | Buckets                                                                                                                                             |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Jumps                             | 0, 1–9, 10–49, 50–99, 100–149, 150–299, 300–499, 500–999, 1000+                                                                                     |
-| NPC kills                         | 0, 1–9, 10–49, 50–99, 100–199, 200–299, 300–499, 500–799, 800+                                                                                      |
-| Ship and pod kills                | 0, 1–2, 3–5, 6–9, 10+ (gray, blue, yellow, orange, red); a `danger` ring for any pod kill                                                           |
-| Manufacturing cost, Reaction cost | <2%, 2–4%, 4–7%, 7–10%, ≥10% (steps 2, 4, 6, 7, 8: blue to red, never gray); a system that cannot run the job is the faint dot, named in the legend |
+| Layer                             | Buckets                                                                                                                                                                                      |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jumps                             | 0, 1–9, 10–49, 50–99, 100–149, 150–299, 300–499, 500–999, 1000+                                                                                                                              |
+| NPC kills                         | 0, 1–9, 10–49, 50–99, 100–199, 200–299, 300–499, 500–799, 800+                                                                                                                               |
+| Ship and pod kills                | 0, 1–2, 3–5, 6–9, 10+ (gray, blue, yellow, orange, red); a `danger` ring for any pod kill                                                                                                    |
+| Manufacturing cost, Reaction cost | <2%, 2–4%, 4–7%, 7–10%, ≥10% (steps 2, 4, 6, 7, 8: blue to red, never gray); the faint dot is a system with no index (manufacturing) or one that cannot react (highsec), named in the legend |
+| NPC station manufacturing fee     | <5%, 5–7%, 7–10%, 10–14%, ≥14% (same steps); a system with no NPC industry station is the faint dot, named in the legend                                                                     |
 
 The dot also grows a step per bucket. The legend names the layer in its title
 and shows one swatch per bucket with its range; the figure is always printed
