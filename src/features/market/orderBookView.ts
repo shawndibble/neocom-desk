@@ -84,12 +84,14 @@ export async function fetchOrderBook(
   }
 }
 
+export type OrderBookProgress = { done: number; total: number };
+
 export async function fetchOrderBookAcross(
   typeId: number,
   regionIds: readonly number[],
   location: OrderBookLocation,
   cancelled: () => boolean = () => false,
-  onProgress: (done: number, total: number) => void = () => {}
+  onProgress: (progress: OrderBookProgress) => void = () => {}
 ): Promise<OrderBookFetch> {
   if (location.globalMarkets.has(typeId)) return fetchOrderBook(typeId, location);
   let done = 0;
@@ -104,8 +106,9 @@ export async function fetchOrderBookAcross(
       firstError ??= error;
       failedRegionIds.push(regionId);
     }
+    if (cancelled()) return;
     done += 1;
-    onProgress(done, regionIds.length);
+    onProgress({ done, total: regionIds.length });
   });
   if (regionIds.length > 0 && results.length === 0 && failedRegionIds.length > 0) {
     return { status: 'failed', error: firstError };

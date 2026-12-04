@@ -15,6 +15,7 @@ import {
   orderBookLocationFor,
   useGlobalMarketOverrides,
   type OrderBookFetch,
+  type OrderBookProgress,
   type OrderBookLocation,
   type OrderBookView,
   type LoadedOrderBookView,
@@ -75,7 +76,7 @@ export interface UseOrderBookOrchestrationArgs {
 
 export interface OrderBookOrchestration {
   orderBookLoading: boolean;
-  orderBookProgress: { done: number; total: number } | null;
+  orderBookProgress: OrderBookProgress | null;
   refreshTick: number;
   myOrderIds: ReadonlySet<number>;
   orderBookLocation: OrderBookLocation;

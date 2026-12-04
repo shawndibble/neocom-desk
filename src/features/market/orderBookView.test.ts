@@ -315,9 +315,9 @@ describe('fetchOrderBookAcross (All regions)', () => {
     );
 
     expect(onProgress.mock.calls).toEqual([
-      [1, 3],
-      [2, 3],
-      [3, 3],
+      [{ done: 1, total: 3 }],
+      [{ done: 2, total: 3 }],
+      [{ done: 3, total: 3 }],
     ]);
   });
 
