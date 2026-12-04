@@ -263,13 +263,13 @@ export const ESI_REGISTRY = {
     group: 'mail',
   },
   putCharacterMail: {
-    route: '/characters/{character_id}/mail/{mail_id}',
+    route: '/characters/{character_id}/mail/{mail_id}/',
     scope: 'esi-mail.organize_mail.v1',
     group: 'mailOrganize',
   },
 
   postCharacterMail: {
-    route: '/characters/{character_id}/mail',
+    route: '/characters/{character_id}/mail/',
     scope: 'esi-mail.send_mail.v1',
     group: 'mailSend',
   },
@@ -289,7 +289,7 @@ export const ESI_REGISTRY = {
     group: 'calendar',
   },
   putCharacterCalendarResponse: {
-    route: '/characters/{character_id}/calendar/{event_id}',
+    route: '/characters/{character_id}/calendar/{event_id}/',
     scope: 'esi-calendar.respond_calendar_events.v1',
     group: 'calendarRespond',
   },
@@ -328,7 +328,7 @@ export const ESI_REGISTRY = {
     group: 'industry',
   },
   getCharacterMining: {
-    route: '/characters/{character_id}/mining',
+    route: '/characters/{character_id}/mining/',
     scope: 'esi-industry.read_character_mining.v1',
     group: 'mining',
   },
@@ -339,12 +339,12 @@ export const ESI_REGISTRY = {
     group: 'fittings',
   },
   postCharacterFitting: {
-    route: '/characters/{character_id}/fittings',
+    route: '/characters/{character_id}/fittings/',
     scope: 'esi-fittings.write_fittings.v1',
     group: 'fittingsWrite',
   },
   deleteCharacterFitting: {
-    route: '/characters/{character_id}/fittings/{fitting_id}',
+    route: '/characters/{character_id}/fittings/{fitting_id}/',
     scope: 'esi-fittings.write_fittings.v1',
     group: 'fittingsWrite',
   },
@@ -440,12 +440,12 @@ export const ESI_REGISTRY = {
     group: 'characterDetails',
   },
   getCharacterStandings: {
-    route: '/characters/{character_id}/standings',
+    route: '/characters/{character_id}/standings/',
     scope: 'esi-characters.read_standings.v1',
     group: 'characterDetails',
   },
   getLoyaltyStoreOffers: {
-    route: '/loyalty/stores/{corporation_id}/offers',
+    route: '/loyalty/stores/{corporation_id}/offers/',
     scope: PUBLIC,
   },
   getCharacterLocation: {
