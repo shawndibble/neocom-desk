@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
+import { mswServer, sdeRecords } from '@/test/msw';
 import { configureEsi, ESI_BASE_URL } from '@/esi/client';
 import { db } from '@/db';
 import { clearNpcStationIndex } from '@/sde/npcStations';
@@ -48,9 +48,8 @@ describe('loadContractLocationName', () => {
   it('falls back to the old station-then-structure probe when the snapshot is unreadable', async () => {
     loadNpcStations.mockRejectedValue(new Error('offline'));
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/1000000000001`, () =>
-        HttpResponse.json({ error: 'Station not found' }, { status: 404 })
-      ),
+      ...sdeRecords({}),
+      http.post(`${ESI_BASE_URL}/universe/names`, () => HttpResponse.json([])),
       http.get(`${ESI_BASE_URL}/universe/structures/1000000000001`, () =>
         HttpResponse.json({ name: 'Tycho Brahe 18 HQ', owner_id: 1, solar_system_id: 30045349 })
       )
@@ -72,13 +71,9 @@ describe('loadContractLocationName', () => {
   it('still resolves a station the snapshot predates when the snapshot is unreadable', async () => {
     loadNpcStations.mockRejectedValue(new Error('offline'));
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/stations/60099999`, () =>
-        HttpResponse.json({
-          station_id: 60099999,
-          name: 'Somewhere New',
-          type_id: 1531,
-          system_id: 30000001,
-        })
+      ...sdeRecords({ 'npcStations/60099999': { solarSystemID: 30000001, typeID: 1531 } }),
+      http.post(`${ESI_BASE_URL}/universe/names`, () =>
+        HttpResponse.json([{ id: 60099999, name: 'Somewhere New', category: 'station' }])
       )
     );
 

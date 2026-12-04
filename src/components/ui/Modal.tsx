@@ -29,6 +29,8 @@ interface ModalProps {
   onClose: () => void;
   title: ReactNode;
   titleActions?: ReactNode;
+  /** @summary Shows a Back arrow before the title: the dialog replaced an earlier one, and this returns to it. */
+  onBack?: () => void;
   children: ReactNode;
   /** @summary Action bar at the dialog's foot (Apply / Cancel, Copy), pinned below the scrolling body. */
   footer?: ReactNode;
@@ -90,6 +92,7 @@ export function Modal({
   onClose,
   title,
   titleActions,
+  onBack,
   children,
   footer,
   placement: requestedPlacement = 'center',
@@ -185,6 +188,14 @@ export function Modal({
                   </div>
                 )}
                 <header className="flex min-h-9 items-center justify-between gap-2 border-b border-line bg-panel-2 px-3 py-1">
+                  {onBack && (
+                    <IconButton
+                      variant="plain"
+                      icon={<Icon.Back />}
+                      label={t('common.back')}
+                      onClick={onBack}
+                    />
+                  )}
                   <h2 id={titleId} className={cx(eyebrowClassName, 'min-w-0 flex-1 truncate')}>
                     {title}
                   </h2>

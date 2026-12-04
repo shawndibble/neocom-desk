@@ -1,6 +1,7 @@
 import { test as base, expect, type Page, type Route } from '@playwright/test';
 import { signInAndGoto } from '../authSeed';
 import { installEsiMock } from '../mockEsi';
+import { installSdeMock } from '../mockSde';
 import { installSsoMock } from '../mockSso';
 import { CORE_GRANT, scopesForGroup } from '../../../src/esi/scopes';
 import { wipeFirestore, writeDocs, type SeedDoc } from './emulator';
@@ -58,17 +59,6 @@ function defaultCorpEsi(path: string, route: Route): unknown {
       };
     }
   }
-  const system = /^\/universe\/systems\/(\d+)$/.exec(path);
-  const named = system && Object.values(REFINERY).find((r) => r.systemId === Number(system[1]));
-  if (named) {
-    return {
-      system_id: named.systemId,
-      name: named.systemName,
-      security_status: -0.2,
-      constellation_id: 20000001,
-      star_id: 40000001,
-    };
-  }
   const corp = new RegExp(`^/corporations?/${CORP}/`);
   if (corp.test(path)) {
     if (path.endsWith('/divisions')) return { wallet: [{ division: 1, name: 'Master Wallet' }] };
@@ -89,6 +79,7 @@ export async function installBookNetwork(page: Page, baseURL: string): Promise<s
   });
   await installSsoMock(page, OFFICER_SCOPES);
   await installEsiMock(page);
+  await installSdeMock(page);
   await installFlatPrices(page);
   await page.route(/127\.0\.0\.1:8080\/.*\/documents\/characters\/[^/]+:runQuery/, (route) =>
     route.fulfill({

@@ -2,7 +2,8 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
+import { mswServer, sdeRecords } from '@/test/msw';
+import { sdeAnyTypeHandlers } from '@/test/sdeType';
 import { MemoryRouter } from 'react-router-dom';
 import '@/i18n';
 import { ESI_BASE_URL } from '@/esi/client';
@@ -93,16 +94,12 @@ mswServer(
         : [];
     return HttpResponse.json(orders, { headers: { 'X-Pages': '1' } });
   }),
-  http.get(`${ESI_BASE_URL}/universe/types/:typeId`, ({ params }) =>
-    HttpResponse.json({
-      type_id: Number(params.typeId),
-      name: params.typeId === String(ITEM_A.typeId) ? ITEM_A.itemName : ITEM_B.itemName,
-      description: '',
-      group_id: 25,
-      published: true,
-      dogma_attributes: [{ attribute_id: 9, value: 1200 }],
-    })
-  )
+  ...sdeAnyTypeHandlers((typeId) => ({
+    name: typeId === ITEM_A.typeId ? ITEM_A.itemName : ITEM_B.itemName,
+    group_id: 25,
+    dogma_attributes: [{ attribute_id: 9, value: 1200 }],
+  })),
+  ...sdeRecords({})
 );
 
 afterEach(async () => {

@@ -7,21 +7,6 @@ async function fillCompareSet(page: Page) {
   await page.route(/\/markets\/\d+\/orders/, (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
   );
-  await page.route(/\/universe\/types\/\d+$/, async (route) => {
-    const typeId = Number(/\/universe\/types\/(\d+)$/.exec(route.request().url())![1]);
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        type_id: typeId,
-        name: `Type ${typeId}`,
-        description: '',
-        group_id: 46,
-        published: true,
-        dogma_attributes: [],
-      }),
-    });
-  });
   await page.goto('./market');
 
   await page.getByRole('searchbox', { name: 'Search items' }).fill('1MN Afterburner I');

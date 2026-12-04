@@ -6,6 +6,7 @@ import type { MapSystem, StarMapModel } from '@/engine/starMap/model';
 import { PlaceLink } from '@/features/entities/EntityLink';
 import { PANEL_SECTIONS } from './registry';
 import { SIDE_PANEL_WIDTH } from './sidePanelWidth';
+import { SystemMoreMenu } from './SystemMoreMenu';
 import type { PanelSectionProps } from './types';
 
 interface PanelProps extends Omit<PanelSectionProps, 'system'> {
@@ -40,6 +41,7 @@ export function SystemSlideOver({ system, onClose, ...rest }: PanelProps) {
       onClose={onClose}
       title={system && <PlaceLink id={system.id}>{system.name}</PlaceLink>}
       subtitle={system && <SystemSubtitle system={system} model={model} />}
+      actions={system && <SystemMoreMenu key={system.id} system={system} />}
       closeOnBack={false}
       contentKey={system?.id}
       maxWidthClassName={SIDE_PANEL_WIDTH}
@@ -68,7 +70,10 @@ export function SystemDrawer({ system, onClose, ...rest }: PanelProps) {
             <SystemSubtitle system={system} model={model} />
           </p>
         </div>
-        <IconButton size="md" icon={<Icon.Close />} label={t('common.close')} onClick={onClose} />
+        <div className="flex shrink-0 items-center gap-1">
+          <SystemMoreMenu key={system.id} system={system} />
+          <IconButton size="md" icon={<Icon.Close />} label={t('common.close')} onClick={onClose} />
+        </div>
       </div>
       <SystemPanelBody system={system} {...rest} />
     </section>

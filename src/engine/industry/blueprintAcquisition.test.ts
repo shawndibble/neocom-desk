@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   claimBlueprintTier,
+  originalSpreadJobsOf,
   pooledOwnedCopies,
   resolveTierOption,
   selectBlueprintTier,
@@ -833,5 +834,67 @@ describe('Community Offers (issue #3603)', () => {
     });
     expect(result.line).toMatchObject({ community: shared });
     expect(result.purchasedRuns).toBe(Infinity);
+  });
+});
+
+describe('selectBlueprintTier — a bought original spread over N jobs', () => {
+  const base = {
+    ownedCopies: [],
+    neededRuns: 10,
+    materialCostAtMe: () => 1_000,
+    bpcOffers: [],
+    bpoSellPrice: 400_000,
+    assumedMeForUnowned: 0,
+  } as const;
+
+  it('charges the original at its full price without a spread', () => {
+    expect(selectBlueprintTier(base).line).toMatchObject({ unitPrice: 400_000, owned: false });
+  });
+
+  it('charges one Nth of the original and records the spread', () => {
+    const line = selectBlueprintTier({ ...base, originalSpreadJobs: 4 }).line;
+    expect(line).toMatchObject({ unitPrice: 100_000, owned: false, spreadJobs: 4 });
+  });
+
+  it('spreads an original offered on contract too', () => {
+    const line = selectBlueprintTier({
+      ...base,
+      bpoSellPrice: null,
+      bpcOffers: [{ me: 10, te: 20, runs: -1, quantity: 1, price: 800_000 }],
+      originalSpreadJobs: 4,
+    }).line;
+    expect(line).toMatchObject({ unitPrice: 200_000, spreadJobs: 4 });
+  });
+
+  it('never spreads a copy, and the cheaper spread original can win over it', () => {
+    const copy = { me: 0, te: 0, runs: 10, quantity: 1, price: 150_000 };
+    expect(selectBlueprintTier({ ...base, bpcOffers: [copy] }).line).toMatchObject({
+      unitPrice: 150_000,
+    });
+    const spread = selectBlueprintTier({ ...base, bpcOffers: [copy], originalSpreadJobs: 4 });
+    expect(spread.line).toMatchObject({ unitPrice: 100_000, spreadJobs: 4 });
+    const copyOnly = selectBlueprintTier({
+      ...base,
+      bpoSellPrice: null,
+      bpcOffers: [copy],
+      originalSpreadJobs: 4,
+    }).line;
+    expect(copyOnly).toEqual({ unitPrice: 150_000, owned: false });
+  });
+
+  it('ignores a spread below two jobs', () => {
+    expect(selectBlueprintTier({ ...base, originalSpreadJobs: 1 }).line).toEqual({
+      unitPrice: 400_000,
+      owned: false,
+    });
+  });
+});
+
+describe('originalSpreadJobsOf', () => {
+  it('is off unless a whole number of at least two jobs', () => {
+    expect(originalSpreadJobsOf(undefined)).toBeUndefined();
+    expect(originalSpreadJobsOf(1)).toBeUndefined();
+    expect(originalSpreadJobsOf(2.5)).toBeUndefined();
+    expect(originalSpreadJobsOf(5)).toBe(5);
   });
 });

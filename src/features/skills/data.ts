@@ -3,12 +3,11 @@ import {
   getCharacterImplants,
   getCharacterSkillQueue,
   getCharacterSkills,
-  getUniverseType,
   type CharacterAttributes,
   type CharacterSkills,
   type SkillQueueEntry,
-  type UniverseType,
 } from '@/esi/endpoints';
+import { getUniverseType, type UniverseType } from '@/sde/universeRecords';
 import {
   conditionalFetch,
   loadWithCache,

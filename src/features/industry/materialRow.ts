@@ -1,6 +1,12 @@
 import type { DepthPrice } from '@/engine/industry/depthPrice';
 import type { MakeOrBuy } from '@/engine/industry/makeOrBuy';
-import type { HubPrices, MaterialCostLine, MaterialSourcingMap } from '@/engine/industry/types';
+import type { Translate } from '@/lib/translate';
+import type {
+  AcquisitionTier,
+  HubPrices,
+  MaterialCostLine,
+  MaterialSourcingMap,
+} from '@/engine/industry/types';
 import type { MaterialTableRow } from './subBuildPlan';
 
 export type PriceSource = 'hub' | 'override' | 'none';
@@ -79,4 +85,27 @@ export function shownDepth(
     return undefined;
   }
   return depthFor?.(material.typeID);
+}
+
+export function acquisitionTierLabel(t: Translate, tier: AcquisitionTier): string {
+  if (tier.community) {
+    return t(
+      tier.community.stale
+        ? 'industry.blueprintAcquisitionTierStale'
+        : 'industry.blueprintAcquisitionTierCommunity',
+      { ...tier, name: tier.community.memberName }
+    );
+  }
+  if (tier.copyOnly) return t('industry.blueprintAcquisitionTierCopyOnly', tier);
+  if (tier.invented) return t('industry.blueprintAcquisitionTierInvented', tier);
+  if (tier.spreadJobs) return t('industry.blueprintAcquisitionTierSpread', tier);
+  return t('industry.blueprintAcquisitionTier', tier);
+}
+
+export function editablePrice(
+  material: MaterialCostLine,
+  shownPrice: number | null
+): number | null {
+  const spreadJobs = material.acquisitionTier?.spreadJobs;
+  return shownPrice !== null && spreadJobs !== undefined ? shownPrice * spreadJobs : shownPrice;
 }

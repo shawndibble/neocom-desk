@@ -1,15 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import * as Icon from '@/components/ui/icons';
-import {
-  FACILITY_PRESETS,
-  resolveRigFit,
-  type FacilityPreset,
-  type IndustryActivity,
-} from '@/engine/industry/types';
+import { resolveRigFit, type FacilityPreset, type IndustryActivity } from '@/engine/industry/types';
 import type { BuildPlanRecord } from '@/db';
 import type { TradeHub } from '@/market/hubs';
 import { cx } from '@/lib/cx';
-import { materialPriceBasisOf } from './priceBasis';
+import { buildLocationText, materialPriceText, reactionLocationText } from './planSetupSummary';
 import { rigFitSummaryLabel } from './rigFitLabels';
 
 interface PlanSetupFactsProps {
@@ -63,8 +58,7 @@ export function PlanSetupFacts({
       )}
       {fact(
         t('industry.buildLocation'),
-        buildLocationName ??
-          `${facilityPreset.name} · ${buildSystemName ?? hub.systemName} · ${t(`industry.${plan.security}`)}`
+        buildLocationText({ plan, facilityPreset, buildSystemName, buildLocationName, hub }, t)
       )}
       {facilityPreset.structure && (
         <>
@@ -76,19 +70,11 @@ export function PlanSetupFacts({
         activity !== 'reaction' &&
         fact(
           t('industry.reactionLocation'),
-          reactionBuildSystemName === null
-            ? t('industry.reactionLocationEntryNotSet')
-            : (reactionBuildLocationName ??
-                `${FACILITY_PRESETS[plan.reactionFacility ?? 'athanor'].name} · ${reactionBuildSystemName} · ${t(`industry.${plan.reactionSecurity ?? 'highsec'}`)}`),
+          reactionLocationText(plan, reactionBuildSystemName, reactionBuildLocationName, t),
           reactionsInHighsec
         )}
       {fact(t('industry.tradeHub'), hub.systemName)}
-      {fact(
-        t('industry.materialPriceBasis'),
-        materialPriceBasisOf(plan.materialPriceBasis) === 'buy'
-          ? t('industry.materialPriceBasisBuy')
-          : t('industry.materialPriceBasisSell')
-      )}
+      {fact(t('industry.materialPriceBasis'), materialPriceText(plan, t))}
     </dl>
   );
 }

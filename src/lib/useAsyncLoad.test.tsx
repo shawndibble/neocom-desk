@@ -4,8 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { useAsyncLoad, useKeptLoad, useKeyedLoad, useWindowedLoad } from './useAsyncLoad';
 import { deferred } from '@/test/deferred';
 
-const clock = vi.hoisted(() => ({ now: 0 }));
-vi.mock('./useNow', () => ({ useNow: () => clock.now }));
+const clock = vi.hoisted(() => ({ now: 0, intervals: [] as number[] }));
+vi.mock('./ticker', () => ({
+  useTicker: (intervalMs: number) => {
+    clock.intervals.push(intervalMs);
+    return clock.now;
+  },
+}));
 
 describe('useAsyncLoad', () => {
   it('goes loading to ready with the data', async () => {
@@ -143,6 +148,13 @@ describe('useWindowedLoad', () => {
     expect(result.current).toMatchObject({ status: 'ready', data: 1 });
     await act(async () => next.resolve(2));
     expect(result.current.data).toBe(2);
+  });
+
+  it('ticks at its window when the window is shorter than a minute', () => {
+    clock.intervals.length = 0;
+    renderHook(() => useWindowedLoad('k', () => Promise.resolve(1), 30_000));
+    renderHook(() => useWindowedLoad('k', () => Promise.resolve(1), 300_000));
+    expect(clock.intervals).toEqual([30_000, 60_000]);
   });
 
   it('stays idle for a null key', () => {

@@ -15,6 +15,7 @@ interface SlideOverProps {
   title: ReactNode;
   children: ReactNode;
   subtitle?: ReactNode;
+  actions?: ReactNode;
   initialFocusRef?: RefObject<HTMLElement | null>;
   flush?: boolean;
   side?: 'left' | 'right';
@@ -31,12 +32,19 @@ const SIDE_CLASS = {
   right: 'right-0 border-l motion-slide-right',
 } as const;
 
+function escapeBelongsToField(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element && target.closest('[role=combobox][aria-expanded=true]') !== null
+  );
+}
+
 export function SlideOver({
   open,
   onClose,
   title,
   children,
   subtitle,
+  actions,
   initialFocusRef,
   flush = false,
   side = 'right',
@@ -68,7 +76,9 @@ export function SlideOver({
         <DialogPrimitive.Content
           onInteractOutside={(event) => event.preventDefault()}
           onEscapeKeyDown={(event) => {
-            if (document.querySelector('dialog[open]')) event.preventDefault();
+            if (document.querySelector('dialog[open]') || escapeBelongsToField(event.target)) {
+              event.preventDefault();
+            }
           }}
           aria-describedby={undefined}
           data-slide-over={side}
@@ -100,7 +110,10 @@ export function SlideOver({
               </DialogPrimitive.Title>
               {subtitle && <p className="text-xs text-text-dim">{subtitle}</p>}
             </div>
-            <IconButton icon={<Close />} label={t('common.close')} onClick={onClose} />
+            <div className="flex shrink-0 items-center gap-1">
+              {actions}
+              <IconButton icon={<Close />} label={t('common.close')} onClick={onClose} />
+            </div>
           </div>
           <SlideOverBody flush={flush} contentKey={contentKey}>
             {children}

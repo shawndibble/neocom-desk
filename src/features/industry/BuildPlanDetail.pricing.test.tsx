@@ -91,6 +91,74 @@ describe('BuildPlanDetail material price basis', () => {
     expect(onUpdate).toHaveBeenCalledWith({ materialPriceBasis: 'buy' });
   });
 
+  it('opens setup in a side panel, its sections naming their current values, and closes it', async () => {
+    const user = userEvent.setup();
+    pricedSnapshot();
+    render(
+      <Harness
+        plan={{
+          materialPriceBasis: 'buy',
+          materialPricePct: 90,
+          buildLocationId: 1035,
+          buildLocationName: 'K2-18 R&D',
+        }}
+      />
+    );
+    await openSetup(user);
+
+    const panel = await screen.findByRole('dialog', { name: 'Plan setup' });
+    const build = within(panel).getByRole('region', { name: 'Build at' });
+    expect(within(build).getByText('K2-18 R&D')).toBeInTheDocument();
+    const prices = within(panel).getByRole('region', { name: 'Prices' });
+    expect(within(prices).getByText('Buy order at 90%')).toBeInTheDocument();
+    expect(within(prices).getByRole('textbox', { name: 'Material price %' })).toBeInTheDocument();
+
+    await user.click(within(panel).getByRole('button', { name: /close/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Plan setup' })).toBeNull());
+  });
+
+  it('opens the panel at Reactions at, in its location search, to move highsec reactions', async () => {
+    const user = userEvent.setup();
+    pricedSnapshot();
+    render(
+      <Harness
+        plan={{
+          includeReactions: true,
+          reactionFacility: 'athanor',
+          reactionBuildSystemId: 30000142,
+          reactionBuildSystemName: 'Jita',
+          reactionSecurity: 'highsec',
+        }}
+      />
+    );
+    await user.click(await screen.findByRole('button', { name: 'Choose location' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Plan setup' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText('Reaction location')).toHaveFocus());
+  });
+
+  it('stores the material price percent on the plan', async () => {
+    const user = userEvent.setup();
+    const onUpdate = vi.fn();
+    pricedSnapshot();
+    render(<Harness onUpdate={onUpdate} />);
+    await openSetup(user);
+
+    expect(await screen.findByText('Tritanium')).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Material price %' }), '90{Enter}');
+    expect(onUpdate).toHaveBeenCalledWith({ materialPricePct: 90 });
+  });
+
+  it('prices the materials at the stored percent', async () => {
+    const user = userEvent.setup();
+    pricedSnapshot();
+    render(<Harness plan={{ materialPricePct: 90 }} />);
+    await openSetup(user);
+
+    expect(await screen.findByText('Tritanium')).toBeInTheDocument();
+    await waitFor(() => expect(tritaniumPrice().value).toBe('4.5'));
+  });
+
   it('re-prices the materials off the buy side once picked', async () => {
     const user = userEvent.setup();
     pricedSnapshot();

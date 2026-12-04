@@ -9,6 +9,7 @@ import type { StarMapModel } from '@/engine/starMap/model';
 import { securityBand } from '@/engine/securityStatus';
 import type { AgentLevel } from '@/engine/standings';
 import { loadAgentAccessMarks, type AgentAccessMark } from '@/features/standings/agentStandings';
+import { loadReprocessingTaxMarks } from '@/features/standings/reprocessingTaxMarks';
 import type { JumpBasis } from '@/features/route/jumpBasis';
 import { localJumpDistances } from '@/features/route/localRoute';
 import { loadIncursions } from '@/features/travel/incursionsData';
@@ -35,7 +36,11 @@ export interface NearestQuery {
 
 export interface NearestResult extends NearestPlace {
   access?: AgentAccessMark;
+  taxPct?: number;
 }
+
+export const nearestUsesCharacter = ({ kind, service }: Pick<NearestQuery, 'kind' | 'service'>) =>
+  kind === 'agent' || (kind === 'station' && service === 'reprocessing');
 
 async function agentCandidates(
   { division, level }: NearestQuery,
@@ -89,7 +94,7 @@ async function candidatesFor(
       const [data, stations] = await Promise.all([loadStationServices(), loadNpcStations()]);
       const names = new Map(stations.map((s) => [s.id, s.name]));
       return stationsWithService(data, service).flatMap((s) =>
-        at(s.systemId, { detail: names.get(s.stationId) })
+        at(s.systemId, { detail: names.get(s.stationId), ref: s.stationId })
       );
     }
     case 'incursion': {
@@ -122,13 +127,20 @@ export async function loadNearest(
   ]);
   if (distances.kind !== 'known') throw new Error('The jump graph could not load');
   const ranked = rankNearest(distances.jumps, candidates);
-  if (query.kind !== 'agent' || query.characterId === null) return ranked;
-  const marks = await loadAgentAccessMarks(
-    query.characterId,
-    ranked.flatMap((place) => place.ref ?? [])
+  if (!nearestUsesCharacter(query) || query.characterId === null) return ranked;
+  const refs = ranked.flatMap((place) => place.ref ?? []);
+  if (query.kind === 'agent') {
+    const marks = await loadAgentAccessMarks(query.characterId, refs);
+    return ranked.map((place) => {
+      const access = place.ref === undefined ? undefined : marks.get(place.ref);
+      return access ? { ...place, access } : place;
+    });
+  }
+  const taxes = await loadReprocessingTaxMarks(query.characterId, refs).catch(
+    () => new Map<number, number>()
   );
   return ranked.map((place) => {
-    const access = place.ref === undefined ? undefined : marks.get(place.ref);
-    return access ? { ...place, access } : place;
+    const taxPct = place.ref === undefined ? undefined : taxes.get(place.ref);
+    return taxPct === undefined ? place : { ...place, taxPct };
   });
 }

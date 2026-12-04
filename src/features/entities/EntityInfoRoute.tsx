@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useNavigationType, type Location } from 'react-router-dom';
 import {
-  entityInfoHref,
+  entityInfoNavigation,
+  infoDepth,
   infoTabHref,
   parseEntityInfo,
   parseInfoTab,
@@ -18,6 +19,8 @@ export function EntityInfoRoute() {
   const navigate = useNavigate();
   const location = useLocation();
   const locationRef = useRef(location);
+  const closingTo = useRef<string | null>(null);
+  const stepping = useRef(false);
   useEffect(() => {
     locationRef.current = location;
   });
@@ -26,32 +29,38 @@ export function EntityInfoRoute() {
     () =>
       registerEntityInfoNavigator({
         open: (target) => {
-          const here = locationRef.current;
-          const alreadyOpen = parseEntityInfo(here.search) !== null;
-          const href = entityInfoHref(here, target);
-          if (alreadyOpen) {
-            navigate(href, { replace: true, state: here.state });
-          } else {
-            navigate(href);
-          }
+          const { to, ...options } = entityInfoNavigation(locationRef.current, target);
+          navigate(to, options);
         },
         setTab: (tab) => {
           const here = locationRef.current;
           if (parseEntityInfo(here.search) === null) return;
           navigate(infoTabHref(here, tab), { replace: true, state: here.state });
         },
+        back: () => {
+          if (stepping.current) return;
+          stepping.current = true;
+          navigate(-1);
+        },
         close: () => {
+          if (stepping.current) return;
           const here = locationRef.current;
           if (parseEntityInfo(here.search) === null) {
             usePublicInfoModalStore.getState().clear();
             useSkillDetailModalStore.getState().clear();
             useItemInfoModalStore.getState().clear();
             usePlaceInfoModalStore.getState().clear();
-          } else {
-            navigate(`${here.pathname}${withoutEntityInfo(here.search)}${here.hash}`, {
-              replace: true,
-            });
+            return;
           }
+          const page = `${here.pathname}${withoutEntityInfo(here.search)}${here.hash}`;
+          const steps = infoDepth(here.state) - 1;
+          if (steps === 0) {
+            navigate(page, { replace: true });
+            return;
+          }
+          stepping.current = true;
+          closingTo.current = page;
+          navigate(-steps);
         },
       }),
     [navigate]
@@ -76,6 +85,7 @@ export function EntityInfoRoute() {
   const itemId = info?.itemId;
   const infoTab = parseInfoTab(location.search);
   useEffect(() => {
+    if (closingTo.current !== null) return;
     usePublicInfoModalStore.getState().showTab(kind === null ? null : infoTab);
   }, [kind, id, infoTab]);
   useEffect(() => {
@@ -94,7 +104,7 @@ export function EntityInfoRoute() {
     if (kind !== 'skill') skill.clear();
     if (kind !== 'type') item.clear();
     if (kind !== 'place') place.clear();
-    if (kind === null || id === null) return;
+    if (kind === null || id === null || closingTo.current !== null) return;
     if (kind === 'type') {
       const staged = item.staged;
       item.show({
@@ -114,5 +124,12 @@ export function EntityInfoRoute() {
     }
   }, [kind, id, itemId]);
 
+  useEffect(() => {
+    stepping.current = false;
+    const page = closingTo.current;
+    if (page === null) return;
+    closingTo.current = null;
+    if (parseEntityInfo(location.search) !== null) navigate(page, { replace: true });
+  }, [location, navigate]);
   return null;
 }

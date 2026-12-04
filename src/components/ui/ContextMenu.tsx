@@ -7,6 +7,7 @@ import { inlineTriggerProps, useInlineSub, useInlineSubmenus } from './inlineSub
 import { usePortalContainer } from './portalContainer';
 import {
   MENU_COLLISION_PADDING,
+  menuCheckGutterClassName,
   menuContentClassName,
   menuItemClassName,
   menuScrollClassName,
@@ -35,7 +36,12 @@ export function ContextMenuContent({
     <ContextMenuPrimitive.Portal container={container}>
       <ContextMenuPrimitive.Content
         collisionPadding={collisionPadding}
-        className={cx(menuContentClassName, menuScrollClassName, className)}
+        className={cx(
+          menuContentClassName,
+          menuCheckGutterClassName,
+          menuScrollClassName,
+          className
+        )}
         {...props}
       />
     </ContextMenuPrimitive.Portal>
@@ -119,7 +125,7 @@ export function ContextMenuSubTrigger({
   }
   return (
     <ContextMenuPrimitive.SubTrigger
-      className={cx(menuItemClassName, 'justify-between data-[state=open]:bg-panel-2', className)}
+      className={cx(menuItemClassName, 'justify-between data-[state=open]:bg-line', className)}
       {...props}
     >
       {children}

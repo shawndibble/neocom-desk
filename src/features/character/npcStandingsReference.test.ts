@@ -2,7 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NpcCorporationsFile } from '@/sde/types';
 
 const FILE: NpcCorporationsFile = {
-  factions: [{ id: 500001, name: 'Caldari State' }],
+  factions: [
+    {
+      id: 500001,
+      name: 'Caldari State',
+      description: '',
+      sizeFactor: 0,
+      isUnique: false,
+      stationCount: 0,
+      stationSystemCount: 0,
+    },
+  ],
   corporations: [
     { id: 1000035, name: 'Caldari Navy', ticker: 'CN', factionId: 500001 },
     { id: 1000130, name: 'Sisters of EVE', ticker: 'SOE' },

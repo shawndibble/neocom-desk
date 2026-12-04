@@ -1,6 +1,6 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EmptyState, Panel, Toast } from '@/components/ui';
+import { EmptyState, Panel, Toast, useSlideOverRoom } from '@/components/ui';
 import { FACILITY_PRESETS, industryActivityOf } from '@/engine/industry/types';
 import type { GroupClaimMember } from '@/engine/industry/groupStockClaims';
 import type { LiquidationBasis } from '@/engine/industry/ownedStockSale';
@@ -16,7 +16,7 @@ import { PlanCostsPanel } from './PlanCostsPanel';
 import { PlanMaterialsPanel } from './PlanMaterialsPanel';
 import { PlanScheduleLine } from './PlanScheduleLine';
 import { PlanSetupStrip } from './PlanSetupStrip';
-import { PlanSetupForm } from './PlanSetupForm';
+import { PlanSetupPanel, type PlanSetupSectionId } from './PlanSetupPanel';
 import { PlanRunsControl } from './PlanRunsControl';
 import { planStockRuns } from './planStockRuns';
 import { offerableStock } from '@/engine/industry/ownedStockOffer';
@@ -100,8 +100,8 @@ export function BuildPlanDetail({
   );
 
   const [refreshTick, setRefreshTick] = useState(0);
-  const [setupOpen, setSetupOpen] = useState(false);
-  const setupFormId = useId();
+  const [setupSection, setSetupSection] = useState<PlanSetupSectionId | null>(null);
+  const [roomRef, roomStyle] = useSlideOverRoom();
   const profitBasis = useProfitBasis((state) => state.value);
   const setProfitBasis = useProfitBasis((state) => state.setValue);
   const [saleBasis, setSaleBasis] = useState<LiquidationBasis>('instant');
@@ -131,7 +131,7 @@ export function BuildPlanDetail({
     plan,
     activity,
     update,
-    () => setSetupOpen(true)
+    () => setSetupSection(activity === 'reaction' ? 'build' : 'reactions')
   );
 
   const {
@@ -216,6 +216,7 @@ export function BuildPlanDetail({
     inventionMarket: pricing.inventionMarket,
     modifiers,
     snapshot,
+    communityRows: pricingInputs.communityRows,
   });
 
   const { planSchedule, planSeconds } = usePlanJobSchedule(
@@ -317,9 +318,8 @@ export function BuildPlanDetail({
 
   const setupStrip = (
     <PlanSetupStrip
-      open={setupOpen}
-      formId={setupFormId}
-      onToggle={() => setSetupOpen((open) => !open)}
+      panelOpen={setupSection !== null}
+      onEdit={() => setSetupSection('build')}
       plan={plan}
       activity={activity}
       hub={hub}
@@ -359,11 +359,10 @@ export function BuildPlanDetail({
     />
   );
 
-  const renderSetupForm = (className: string) => (
-    <PlanSetupForm
-      open={setupOpen}
-      id={setupFormId}
-      className={className}
+  const setupPanel = (
+    <PlanSetupPanel
+      section={setupSection}
+      onClose={() => setSetupSection(null)}
       plan={plan}
       catalog={catalog}
       activity={activity}
@@ -386,7 +385,8 @@ export function BuildPlanDetail({
   );
 
   return (
-    <div className="space-y-4">
+    <div ref={roomRef} style={roomStyle} className="space-y-4">
+      {setupPanel}
       {result && !error && heroFigures ? (
         <PlanVerdictHero
           result={result}
@@ -395,7 +395,6 @@ export function BuildPlanDetail({
           onBasisChange={setProfitBasis}
           runsControl={runsControl}
           footer={setupStrip}
-          expansion={renderSetupForm('border-t border-line p-4')}
           pricesReady={pricesReady}
           pricesUnreachable={pricesUnreachable}
           pricesLoading={pricesLoading}
@@ -441,7 +440,6 @@ export function BuildPlanDetail({
             {runsControl}
             {setupStrip}
           </div>
-          {renderSetupForm('mt-3 border-t border-line pt-3')}
         </Panel>
       )}
       {result && !error && result.revenue !== null && (

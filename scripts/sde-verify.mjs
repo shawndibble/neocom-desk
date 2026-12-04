@@ -7,6 +7,7 @@ import { ROOT } from './lib/paths.mjs';
 import { compareType, driftIssueAction, renderDiff } from './lib/sdeVerify.mjs';
 
 const ESI = 'https://esi.evetech.net';
+const SDE = 'https://sde.evetech.net/tranquility';
 const SKILL_SAMPLE = 12;
 const ORE_SAMPLE_IDS = [18, 19, 20, 21, 22];
 
@@ -31,6 +32,33 @@ async function esiGet(path) {
     if (Number.isFinite(remaining) && remaining < 20) await new Promise((r) => setTimeout(r, 1000));
     return res.json();
   }
+}
+
+async function sdeGet(path) {
+  const res = await fetch(SDE + path, {
+    headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${SDE}${path}`);
+  return res.json();
+}
+
+const { release } = await sdeGet('/latest/');
+
+async function sdeType(typeID) {
+  const [type, dogma] = await Promise.all([
+    sdeGet(`/${release}/types/${typeID}.json`),
+    sdeGet(`/${release}/typeDogma/${typeID}.json`),
+  ]);
+  return {
+    name: type?.name?.en,
+    group_id: type?.groupID,
+    volume: type?.volume,
+    dogma_attributes: (dogma?.dogmaAttributes ?? []).map((a) => ({
+      attribute_id: a.attributeID,
+      value: a.value,
+    })),
+  };
 }
 
 const args = process.argv.slice(2);
@@ -59,7 +87,7 @@ const samples = [
 const attributeNames = {};
 const mismatches = [];
 for (const sample of samples) {
-  const esiType = await esiGet(`/universe/types/${sample.typeID}`);
+  const esiType = await sdeType(sample.typeID);
   for (const attr of sample.attributes ?? []) {
     if (attr.name && !(attr.id in attributeNames)) {
       attributeNames[attr.id] = (await esiGet(`/dogma/attributes/${attr.id}`)).name;

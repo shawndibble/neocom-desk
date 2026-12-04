@@ -74,12 +74,12 @@ test('colonies: a warm cache keeps its rows when a refresh gets a 503', async ({
   test.setTimeout(60_000);
   await page.setViewportSize(VIEWPORTS[1][1]);
   const state = await openWithPlanetsDown(page, 'colonies', false);
-  await expect(page.getByRole('heading', { name: /Hek VI/ }).first()).toBeVisible({
+  await expect(page.getByRole('heading', { name: /Jita I\b/ }).first()).toBeVisible({
     timeout: 30_000,
   });
   state.down = true;
   await page.getByRole('button', { name: 'Refresh' }).click();
   await expect(page.getByRole('button', { name: 'Refresh' })).toBeEnabled({ timeout: 30_000 });
-  await expect(page.getByRole('heading', { name: /Hek VI/ }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Jita I\b/ }).first()).toBeVisible();
   await expect(page.getByText(NOTICE)).toHaveCount(0);
 });

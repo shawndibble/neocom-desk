@@ -33,6 +33,7 @@ export interface SelectBlueprintTierInputs {
   communityOffers?: readonly BpcOffer[];
   copyOnly?: boolean;
   assumedMeForUnowned: number;
+  originalSpreadJobs?: number;
 }
 
 interface Candidate {
@@ -47,6 +48,7 @@ interface Extend {
   price: number;
   community?: AcquisitionCommunitySource;
   invented?: true;
+  spreadJobs?: number;
 }
 
 export interface TierOption {
@@ -81,12 +83,23 @@ function ownedTierCandidates(copies: readonly OwnedBlueprintCopy[]): Candidate[]
   return [...byTier.values()];
 }
 
-function offerToExtend(offer: BpcOffer): Extend {
+export function originalSpreadJobsOf(stored: number | undefined): number | undefined {
+  return stored !== undefined && Number.isInteger(stored) && stored >= 2 ? stored : undefined;
+}
+
+export function spreadOriginalPrice(price: number, spreadJobs: number | undefined): number {
+  const jobs = originalSpreadJobsOf(spreadJobs);
+  return jobs === undefined ? price : price / jobs;
+}
+
+function offerToExtend(offer: BpcOffer, originalSpreadJobs?: number): Extend {
+  const spreadJobs = offer.runs === -1 ? originalSpreadJobsOf(originalSpreadJobs) : undefined;
   return {
     capacityRuns: offer.runs === -1 ? INFINITE_RUNS : offer.runs * offer.quantity,
-    price: offer.price,
+    price: spreadOriginalPrice(offer.price, spreadJobs),
     ...(offer.community ? { community: offer.community } : {}),
     ...(offer.invented ? { invented: true as const } : {}),
+    ...(spreadJobs !== undefined && offer.price > 0 ? { spreadJobs } : {}),
   };
 }
 
@@ -128,12 +141,16 @@ function usableOffers(
   );
 }
 
-function cheapestToCover(offers: readonly BpcOffer[], shortfall: number): BpcOffer | null {
+function cheapestToCover(
+  offers: readonly BpcOffer[],
+  shortfall: number,
+  originalSpreadJobs: number | undefined
+): BpcOffer | null {
   let best: BpcOffer | null = null;
   let bestCost = Infinity;
   let bestCapacity = 0;
   for (const offer of offers) {
-    const extend = offerToExtend(offer);
+    const extend = offerToExtend(offer, originalSpreadJobs);
     const cost = shortfallCost(Math.max(1, shortfall), extend);
     if (cost < bestCost || (cost === bestCost && extend.capacityRuns > bestCapacity)) {
       bestCapacity = extend.capacityRuns;
@@ -154,8 +171,12 @@ function buildCandidates(
     const matching = offers.filter(
       (offer) => offer.me === candidate.me && offer.te === candidate.te
     );
-    const best = cheapestToCover(matching, inputs.neededRuns - candidate.ownedRuns);
-    if (best) candidate.extend = offerToExtend(best);
+    const best = cheapestToCover(
+      matching,
+      inputs.neededRuns - candidate.ownedRuns,
+      inputs.originalSpreadJobs
+    );
+    if (best) candidate.extend = offerToExtend(best, inputs.originalSpreadJobs);
   }
 
   const ownedTiers = new Set(candidates.map((c) => tierKey(c.me, c.te)));
@@ -168,8 +189,13 @@ function buildCandidates(
     byTier.set(key, list);
   }
   for (const tierOffers of byTier.values()) {
-    const best = cheapestToCover(tierOffers, inputs.neededRuns)!;
-    candidates.push({ me: best.me, te: best.te, ownedRuns: 0, extend: offerToExtend(best) });
+    const best = cheapestToCover(tierOffers, inputs.neededRuns, inputs.originalSpreadJobs)!;
+    candidates.push({
+      me: best.me,
+      te: best.te,
+      ownedRuns: 0,
+      extend: offerToExtend(best, inputs.originalSpreadJobs),
+    });
   }
 
   return candidates;
@@ -236,6 +262,7 @@ export function resolveTierOption(option: TierOption, neededRuns: number): Bluep
       ...(copies !== null && copies > 1 ? { quantity: copies } : {}),
       ...(option.extend?.community ? { community: option.extend.community } : {}),
       ...(option.extend?.invented ? { invented: true as const } : {}),
+      ...(option.extend?.spreadJobs ? { spreadJobs: option.extend.spreadJobs } : {}),
     },
     coverage,
     ...(purchasedRuns !== undefined ? { purchasedRuns } : {}),

@@ -23,6 +23,7 @@ import { AGENT_LEVELS, type AgentLevel } from '@/engine/standings';
 import { useJumpBasis } from '@/features/route/jumpBasis';
 import { AgentAccessLabel } from '@/features/standings/AgentAccessLabel';
 import { cx } from '@/lib/cx';
+import { fixed0, fixed1 } from '@/lib/fixedFormat';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import type { StationServiceKey } from '@/sde/marketTypes';
@@ -31,6 +32,7 @@ import {
   AGENT_DIVISIONS,
   NEAREST_KINDS,
   loadNearest,
+  nearestUsesCharacter,
   type AgentDivision,
   type NearestKind,
   type NearestQuery,
@@ -176,7 +178,7 @@ function NearestResults({ model, query, originId, fromSelected, onPick }: Neares
   const basis = useJumpBasis();
   const { rules, network } = basis;
   const { kind, service, division, level } = query;
-  const characterId = kind === 'agent' ? query.characterId : null;
+  const characterId = nearestUsesCharacter(query) ? query.characterId : null;
   const key =
     originId !== null && basis.hydrated
       ? `${kind}|${service}|${division}|${level}|${characterId}|${originId}|${basis.key}`
@@ -242,6 +244,13 @@ function NearestResults({ model, query, originId, fromSelected, onPick }: Neares
                       : t('travel.starMap.nearest.jumps', { count: place.jumps })}
                   </span>
                   {place.access && <AgentAccessLabel access={place.access} />}
+                  {place.taxPct !== undefined && (
+                    <span className="text-xs whitespace-nowrap text-text-dim tabular-nums">
+                      {t('travel.starMap.nearest.reprocessingTax', {
+                        pct: Math.round(place.taxPct * 10) === 0 ? fixed0(0) : fixed1(place.taxPct),
+                      })}
+                    </span>
+                  )}
                 </span>
               </button>
             </li>

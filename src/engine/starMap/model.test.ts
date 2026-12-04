@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LONG_EDGE, buildStarMapModel } from './model';
+import { LONG_EDGE, buildStarMapModel, onMapSystemId } from './model';
 
 const starMap = {
   size: 10_000,
@@ -50,5 +50,17 @@ describe('buildStarMapModel', () => {
     ]);
     expect(model.regionName(12)).toBe('Unused');
     expect(model.constellationName(21)).toBe('Okomon');
+  });
+});
+
+describe('onMapSystemId', () => {
+  it('keeps a system the map draws', () => {
+    expect(onMapSystemId(model, 1)).toBe(1);
+  });
+
+  it('drops a system off the map, such as J-space or Thera, and an unknown one', () => {
+    expect(onMapSystemId(model, 6)).toBeNull();
+    expect(onMapSystemId(model, 31000005)).toBeNull();
+    expect(onMapSystemId(model, null)).toBeNull();
   });
 });

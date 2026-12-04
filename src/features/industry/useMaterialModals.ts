@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import type { BuildPlanRecord } from '@/db';
 import type { CharacterModifiers } from '@/engine/industry/characterModifiers';
 import { mineralShortfall } from '@/engine/industry/oreBuyPlan';
+import type { BpcSearchRow } from '@/engine/contracts/bpcSearch';
 import type { CharacterBlueprint } from '@/esi/endpoints';
+import { communityTierRows } from './blueprintAcquisitionRows';
 import { nameForType, type BlueprintCatalog } from './blueprintCatalog';
 import { inventionQuoteFor } from './inventionSources';
 import type { MarketSnapshot } from './marketData';
@@ -20,6 +22,7 @@ interface MaterialModalsInput {
   inventionMarket: ReturnType<typeof usePlanPricing>['inventionMarket'];
   modifiers: CharacterModifiers;
   snapshot: MarketSnapshot | null;
+  communityRows: readonly BpcSearchRow[];
 }
 
 export function useMaterialModals({
@@ -32,6 +35,7 @@ export function useMaterialModals({
   inventionMarket,
   modifiers,
   snapshot,
+  communityRows,
 }: MaterialModalsInput) {
   const [recipeTypeId, setRecipeTypeId] = useState<number | null>(null);
 
@@ -50,6 +54,26 @@ export function useMaterialModals({
             .filter((b) => b.type_id === acquisitionPickerTypeId)
             .map((b) => ({ me: b.material_efficiency, te: b.time_efficiency, runs: b.runs })),
     [acquisitionPickerTypeId, effectiveOwnedBlueprints]
+  );
+  const acquisitionPickerCommunity = useMemo(
+    () =>
+      acquisitionPickerTypeId === null
+        ? []
+        : communityTierRows(
+            communityRows,
+            acquisitionPickerTypeId,
+            catalog.byBlueprintTypeID.get(acquisitionPickerTypeId)?.blueprint.activity ===
+              'reaction'
+              ? new Set([acquisitionPickerTypeId])
+              : new Set()
+          ),
+    [acquisitionPickerTypeId, communityRows, catalog]
+  );
+  const acquisitionPickerTier = useMemo(
+    () =>
+      visibleMaterials.find((material) => material.typeID === acquisitionPickerTypeId)
+        ?.acquisitionTier ?? null,
+    [visibleMaterials, acquisitionPickerTypeId]
   );
   const acquisitionPickerInvention = useMemo(() => {
     if (acquisitionPickerTypeId === null) return null;
@@ -96,6 +120,8 @@ export function useMaterialModals({
     acquisitionPickerTypeId,
     setAcquisitionPickerTypeId,
     acquisitionPickerOwnedCopies,
+    acquisitionPickerCommunity,
+    acquisitionPickerTier,
     acquisitionPickerInvention,
   };
 }

@@ -1,4 +1,5 @@
-import { getUniverseGroup } from '@/esi/endpoints';
+import { getUniverseGroup } from '@/sde/universeRecords';
+import { loadGroupNamesFile } from '@/sde/loadSde';
 import { GLOBAL_CACHE_CHARACTER_ID, readCachedEntries, writeCachedMany } from '@/esi/cache';
 import { ESI_FANOUT_CONCURRENCY, mapWithConcurrencyLimit } from '@/lib/concurrency';
 
@@ -11,9 +12,17 @@ export async function loadGroupNames(groupIds: readonly number[]): Promise<Map<n
   const unique = [...new Set(groupIds)];
   if (unique.length === 0) return names;
 
-  const cached = await readCachedEntries<string>(GLOBAL_CACHE_CHARACTER_ID, unique.map(cacheKey));
+  const baked = await loadGroupNamesFile().catch(() => null);
+  const unbaked = unique.filter((id) => {
+    const name = baked?.[String(id)];
+    if (name !== undefined) names.set(id, name);
+    return name === undefined;
+  });
+  if (unbaked.length === 0) return names;
+
+  const cached = await readCachedEntries<string>(GLOBAL_CACHE_CHARACTER_ID, unbaked.map(cacheKey));
   const missing: number[] = [];
-  for (const id of unique) {
+  for (const id of unbaked) {
     const row = cached.get(cacheKey(id));
     if (row === undefined) missing.push(id);
     else names.set(id, row.value);

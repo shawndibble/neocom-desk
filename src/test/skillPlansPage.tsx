@@ -7,7 +7,7 @@ import { db, type SkillPlanRecord } from '@/db';
 import { configureClipboard, type ClipboardWriter } from '@/lib/clipboard';
 import { ACTIVE_CHARACTER_KEY, useActiveCharacter } from '@/stores/activeCharacter';
 import { usePublicInfo } from '@/stores/publicInfo';
-import { mswServer } from '@/test/msw';
+import { mswServer, sdeRecords } from '@/test/msw';
 import { renderSkillsRoutes } from '@/test/skillsRoutes';
 import {
   RIFTER_TYPE_ID,
@@ -42,19 +42,20 @@ export const server = mswServer(
     ])
   ),
   http.get(`https://esi.evetech.net/characters/${CHAR_ID}/implants`, () => HttpResponse.json([])),
-  http.get(`https://esi.evetech.net/universe/types/${RIFTER_TYPE_ID}`, () =>
-    HttpResponse.json({
-      type_id: RIFTER_TYPE_ID,
-      name: 'Rifter',
-      description: '',
-      group_id: 25,
+  ...sdeRecords({
+    [`types/${RIFTER_TYPE_ID}`]: {
+      name: { en: 'Rifter' },
+      description: { en: '' },
+      groupID: 25,
       published: true,
-      dogma_attributes: [
-        { attribute_id: 182, value: 1.0 },
-        { attribute_id: 277, value: 3.0 },
+    },
+    [`typeDogma/${RIFTER_TYPE_ID}`]: {
+      dogmaAttributes: [
+        { attributeID: 182, value: 1.0 },
+        { attributeID: 277, value: 3.0 },
       ],
-    })
-  )
+    },
+  })
 );
 
 export function seedPlan(overrides: Partial<SkillPlanRecord> = {}): SkillPlanRecord {

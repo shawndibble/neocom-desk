@@ -60,14 +60,7 @@ export const ROUTE_REQUIREMENTS = {
   '/corp/assets/*': UNGATED,
 
   '/assets': {
-    endpoints: [
-      'getCharacterAssets',
-      'getUniverseStation',
-      'getUniverseSystem',
-      'postUniverseNames',
-      'getUniverseType',
-      'getUniverseGroup',
-    ],
+    endpoints: ['getCharacterAssets', 'postUniverseNames'],
   },
   '/mail': {
     endpoints: ['getCharacterMailHeaders', 'getCharacterMail', 'postUniverseNames'],
@@ -91,7 +84,7 @@ export const ROUTE_REQUIREMENTS = {
     endpoints: ['getCharacterContacts', 'getCharacterContactLabels', 'postUniverseNames'],
   },
   '/mining': {
-    endpoints: ['getCharacterMining', 'getUniverseSystem', 'postUniverseNames'],
+    endpoints: ['getCharacterMining', 'postUniverseNames'],
   },
 } as const satisfies Record<string, RouteRequirement>;
 

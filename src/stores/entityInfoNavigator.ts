@@ -3,6 +3,7 @@ import type { EntityInfoTarget } from '@/lib/entityInfo';
 export interface EntityInfoNavigator {
   open: (target: EntityInfoTarget) => void;
   close: () => void;
+  back: () => void;
   setTab: (tab: string | null) => void;
 }
 

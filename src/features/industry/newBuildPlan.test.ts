@@ -208,6 +208,7 @@ describe('newBuildPlan — carried defaults', () => {
       rigLevel: 't1',
       hubId: 'amarr',
       materialPriceBasis: 'buy',
+      materialPricePct: 90,
       buildSystemId: 30000142,
       buildSystemName: 'Jita',
       buildLocationId: 60003760,
@@ -218,6 +219,7 @@ describe('newBuildPlan — carried defaults', () => {
     });
     expect(created.hubId).toBe('amarr');
     expect(created.materialPriceBasis).toBe('buy');
+    expect(created.materialPricePct).toBe(90);
     expect(created.facility).toBe('npcStation');
     expect(created.rigFit).toEqual(EMPTY_RIG_FIT);
     expect(created.security).toBe('highsec');

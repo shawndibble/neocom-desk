@@ -532,6 +532,47 @@ describe('assembleRouteSafety', () => {
     ]);
   });
 
+  it('starts the first leg and the whole trip from the current fatigue, later legs from none', () => {
+    const tripPlan: TripPlan = {
+      legs: [
+        { from: START, to: ISLAND, route: { kind: 'route', systems: [START, ISLAND] } },
+        { from: ISLAND, to: FAR, route: { kind: 'route', systems: [ISLAND, FAR] } },
+      ],
+      reordered: null,
+      unreachable: false,
+    };
+    const base = input({
+      planned: { plan: tripPlan, graph: GRAPH },
+      alternatives: [
+        { ways: [], pinned: null },
+        { ways: [], pinned: null },
+      ],
+      singleStop: false,
+      jump: {
+        positions: new Map([
+          [START, { x: 0, y: 0, z: 0 }],
+          [ISLAND, { x: 4, y: 0, z: 0 }],
+          [FAR, { x: 8, y: 0, z: 0 }],
+        ]),
+        drive: { fuelPerLy: 100, distanceFactor: 1 },
+      },
+    });
+    const fresh = route(assembleRouteSafety(base));
+    const seeded = route(
+      assembleRouteSafety({ ...base, jumpStart: { fatigueMinutes: 50, cooldownMinutes: 12 } })
+    );
+    expect(seeded.legs[0].ways[0].jump).toMatchObject({
+      fatigueMinutes: (50 - 12) * 5,
+      arriveMinutes: 12,
+    });
+    expect(fresh.legs[0].ways[0].jump).toMatchObject({ fatigueMinutes: 50, arriveMinutes: 0 });
+    expect(seeded.legs[1].ways[0].jump).toEqual(fresh.legs[1].ways[0].jump);
+    expect(seeded.trip?.jump?.arriveMinutes).toBe((fresh.trip?.jump?.arriveMinutes ?? 0) + 12);
+    expect(seeded.trip?.jump?.fatigueMinutes).toBeGreaterThan(
+      fresh.trip?.jump?.fatigueMinutes ?? 0
+    );
+  });
+
   it('joins the hour of activity to each system', () => {
     const state = route(plan().state);
     expect(state.legs[0].rows?.[1]).toMatchObject({ systemId: W1, shipKills: 2, jumps: 30 });

@@ -35,9 +35,6 @@ test.describe('Quickbar actions with no active character', () => {
         route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
       );
     }
-    await page.route('https://esi.evetech.net/universe/types/*', (route) =>
-      route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"nf"}' })
-    );
     await page.getByRole('searchbox', { name: 'Search items' }).fill('Tritanium');
     await page.getByRole('button', { name: 'Tritanium', exact: true }).click();
 

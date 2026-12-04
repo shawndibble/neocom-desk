@@ -1,3 +1,4 @@
+import type { AskToCopyOffer } from '@/engine/communities/askToCopy';
 import type { LpRate } from '@/engine/loyalty/marketLpValue';
 import {
   effectivePrice,
@@ -264,6 +265,19 @@ export function ownedTierRows(copies: readonly AcquisitionOwnedCopy[]): OwnedTie
   return [...byTier.values()].sort((a, b) => b.me - a.me || b.te - a.te);
 }
 
+export interface CommunityTierRow {
+  kind: 'community';
+  me: number;
+  te: number;
+  runs: number | null;
+  quantity: number;
+  memberName: string;
+  stale: boolean;
+  placeName: string;
+  systemId: number | null;
+  askable: AskToCopyOffer | null;
+}
+
 export type InventTierRow = InventionTier & { kind: 'invent'; price: number; pickable: boolean };
 
 export function inventTierRows(quote: InventionQuote): InventTierRow[] {
@@ -289,18 +303,27 @@ export function cheapestInventRow(rows: readonly InventTierRow[]): InventTierRow
 }
 
 export type AcquisitionSourceRow =
-  OwnedTierRow | ContractOfferRow | MarketSellRow | LpOfferRow | InventTierRow;
+  OwnedTierRow | CommunityTierRow | ContractOfferRow | MarketSellRow | LpOfferRow | InventTierRow;
 
-export function overridePatchFor(row: AcquisitionSourceRow): MaterialSourcing {
+export function overridePatchFor(row: AcquisitionSourceRow, spreadJobs?: number): MaterialSourcing {
   if (row.kind === 'invent') {
     return {
       acquisitionTierOverride: { me: row.me, te: row.te, invented: { runs: row.runs } },
       overridePrice: undefined,
     };
   }
+  if (row.kind === 'owned' || row.kind === 'community') {
+    return { acquisitionTierOverride: { me: row.me, te: row.te }, overridePrice: undefined };
+  }
+  const original = row.kind === 'market' || (row.kind === 'contract' && row.runs === null);
   return {
-    acquisitionTierOverride: { me: row.me, te: row.te },
-    overridePrice: row.kind === 'owned' ? undefined : row.price,
+    acquisitionTierOverride: {
+      me: row.me,
+      te: row.te,
+      original,
+      ...(original && spreadJobs !== undefined ? { spreadJobs } : {}),
+    },
+    overridePrice: row.price,
   };
 }
 
@@ -308,6 +331,7 @@ export function runsForPickedRow(row: AcquisitionSourceRow): number | null {
   switch (row.kind) {
     case 'owned':
       return row.runs ?? 1;
+    case 'community':
     case 'contract':
       return row.runs === null ? 1 : row.runs * row.quantity;
     case 'market':
@@ -317,6 +341,15 @@ export function runsForPickedRow(row: AcquisitionSourceRow): number | null {
     case 'invent':
       return row.runs;
   }
+}
+
+export function withSpreadJobs(
+  override: NonNullable<MaterialSourcing['acquisitionTierOverride']>,
+  spreadJobs: number | undefined
+): MaterialSourcing {
+  const next = { ...override, spreadJobs };
+  if (spreadJobs === undefined) delete next.spreadJobs;
+  return { acquisitionTierOverride: next };
 }
 
 export function isCurrentPick(

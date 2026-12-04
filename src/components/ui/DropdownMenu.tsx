@@ -7,6 +7,7 @@ import { inlineTriggerProps, useInlineSub, useInlineSubmenus } from './inlineSub
 import { usePortalContainer } from './portalContainer';
 import {
   MENU_COLLISION_PADDING,
+  menuCheckGutterClassName,
   menuContentClassName,
   menuItemClassName,
   menuScrollClassName,
@@ -37,7 +38,12 @@ export function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
-        className={cx(menuContentClassName, menuScrollClassName, className)}
+        className={cx(
+          menuContentClassName,
+          menuCheckGutterClassName,
+          menuScrollClassName,
+          className
+        )}
         {...props}
         onKeyDown={(event) => {
           props.onKeyDown?.(event);
@@ -128,7 +134,7 @@ export function DropdownMenuSubTrigger({
   }
   return (
     <DropdownMenuPrimitive.SubTrigger
-      className={cx(menuItemClassName, 'justify-between data-[state=open]:bg-panel-2', className)}
+      className={cx(menuItemClassName, 'justify-between data-[state=open]:bg-line', className)}
       {...props}
     >
       {children}

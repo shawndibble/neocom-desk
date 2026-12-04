@@ -1,8 +1,13 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
-import { ESI_BASE_URL } from '@/esi/client';
+import { HttpResponse } from 'msw';
+import { mswServer, sdeRecords } from '@/test/msw';
+import {
+  sdeAnyTypeFails,
+  sdeAnyTypeHandlers,
+  sdeRecordHandler,
+  sdeTypeHandlers,
+} from '@/test/sdeType';
 import { useCompareAttributes } from './useCompareAttributes';
 import { loadAttributeDictionary } from '@/sde/loadMarketSde';
 import { loadSkills } from '@/sde/loadSde';
@@ -33,7 +38,7 @@ const ITEMS = [
   { typeId: 588, itemName: 'Republic Fleet Rifter' },
 ];
 
-const server = mswServer();
+const server = mswServer(...sdeRecords({}));
 afterEach(async () => {
   vi.clearAllMocks();
   vi.mocked(loadTypeInfo).mockResolvedValue(null);
@@ -41,21 +46,19 @@ afterEach(async () => {
 });
 
 function rifterType(typeId: number, name: string, hp: number) {
-  return http.get(`${ESI_BASE_URL}/universe/types/${typeId}`, () =>
-    HttpResponse.json({
-      type_id: typeId,
-      name,
-      description: '',
-      group_id: 25,
-      published: true,
-      dogma_attributes: [{ attribute_id: 9, value: hp }],
-    })
-  );
+  return sdeTypeHandlers(typeId, {
+    name,
+    group_id: 25,
+    dogma_attributes: [{ attribute_id: 9, value: hp }],
+  });
 }
 
 describe('useCompareAttributes', () => {
   it('does not fetch while disabled', () => {
-    server.use(rifterType(587, 'Rifter', 1200), rifterType(588, 'Republic Fleet Rifter', 1300));
+    server.use(
+      ...rifterType(587, 'Rifter', 1200),
+      ...rifterType(588, 'Republic Fleet Rifter', 1300)
+    );
     mockedLoadDictionary.mockResolvedValue({});
     mockedLoadSkills.mockResolvedValue([]);
     const { result } = renderHook(() => useCompareAttributes(ITEMS, false));
@@ -63,7 +66,10 @@ describe('useCompareAttributes', () => {
   });
 
   it('fetches dogma attributes and the dictionary once enabled', async () => {
-    server.use(rifterType(587, 'Rifter', 1200), rifterType(588, 'Republic Fleet Rifter', 1300));
+    server.use(
+      ...rifterType(587, 'Rifter', 1200),
+      ...rifterType(588, 'Republic Fleet Rifter', 1300)
+    );
     mockedLoadDictionary.mockResolvedValue({
       9: { name: 'Structure Hitpoints', unit: 'HP', category: 'Structure' },
     });
@@ -98,8 +104,8 @@ describe('useCompareAttributes', () => {
 
   it('sets an error when a fetch fails, without throwing', async () => {
     server.use(
-      rifterType(587, 'Rifter', 1200),
-      http.get(`${ESI_BASE_URL}/universe/types/588`, () => HttpResponse.error())
+      ...rifterType(587, 'Rifter', 1200),
+      sdeRecordHandler('types', 588, () => HttpResponse.error())
     );
     mockedLoadDictionary.mockResolvedValue({});
     mockedLoadSkills.mockResolvedValue([]);
@@ -127,7 +133,7 @@ describe('useCompareAttributes', () => {
         fetchedAt: 1,
       });
     }
-    server.use(http.get(`${ESI_BASE_URL}/universe/types/:typeId`, () => HttpResponse.error()));
+    server.use(sdeAnyTypeFails());
     mockedLoadDictionary.mockResolvedValue({});
     mockedLoadSkills.mockResolvedValue([]);
 
@@ -141,17 +147,16 @@ describe('useCompareAttributes', () => {
   it('refetches only when the id set actually changes, not on an unrelated re-render', async () => {
     let calls = 0;
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/:typeId`, () => {
-        calls += 1;
-        return HttpResponse.json({
-          type_id: 587,
+      ...sdeAnyTypeHandlers(
+        () => ({
           name: 'Rifter',
-          description: '',
           group_id: 25,
-          published: true,
           dogma_attributes: [{ attribute_id: 9, value: 1200 }],
-        });
-      })
+        }),
+        () => {
+          calls += 1;
+        }
+      )
     );
     mockedLoadDictionary.mockResolvedValue({});
     mockedLoadSkills.mockResolvedValue([]);
@@ -183,18 +188,13 @@ describe('useCompareAttributes', () => {
       release = resolve;
     });
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/:typeId`, async ({ params }) => {
-        calls += 1;
-        await gate;
-        return HttpResponse.json({
-          type_id: Number(params.typeId),
-          name: 'Item',
-          description: '',
-          group_id: 25,
-          published: true,
-          dogma_attributes: [],
-        });
-      })
+      ...sdeAnyTypeHandlers(
+        () => ({ name: 'Item', group_id: 25 }),
+        async () => {
+          calls += 1;
+          await gate;
+        }
+      )
     );
     mockedLoadDictionary.mockResolvedValue({});
     mockedLoadSkills.mockResolvedValue([]);

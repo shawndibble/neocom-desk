@@ -8,7 +8,7 @@ import { formatCount } from '@/lib/formatCount';
 import { DepthPriceLine } from './DepthPriceLine';
 import { EditableValue } from '@/components/ui';
 import { whenFocusLeaves } from './focusLeaves';
-import { materialRowState } from './materialRow';
+import { acquisitionTierLabel, materialRowState } from './materialRow';
 import type { MaterialTableRow } from './subBuildPlan';
 
 interface PhonePriceProps {
@@ -176,14 +176,7 @@ export function MaterialsPhoneRow({
         </div>
       ) : tier ? (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-          <span className="text-[0.6875rem] text-text-dim">
-            {t(
-              tier.copyOnly
-                ? 'industry.blueprintAcquisitionTierCopyOnly'
-                : 'industry.blueprintAcquisitionTier',
-              tier
-            )}
-          </span>
+          <span className="text-[0.6875rem] text-text-dim">{acquisitionTierLabel(t, tier)}</span>
           {!ownedBlueprint && price}
         </div>
       ) : (

@@ -39,6 +39,7 @@ describe('activeCourierFilters', () => {
         maxCollateral: '1000000000',
         maxVolume: '12500',
         minDays: '3',
+        maxPickupJumps: '6',
         overRate: 'hide',
         hideUncompletable: true,
       })
@@ -50,6 +51,7 @@ describe('activeCourierFilters', () => {
       ['Max collateral', formatIskCompact(1_000_000_000)],
       ['Max volume (m³)', formatCount(12_500)],
       ['Min days', formatCount(3)],
+      ['Max jumps to pickup', formatCount(6)],
       ['Pay vs going rate', 'Hide far above'],
       ['Hide risky routes', undefined],
     ]);
@@ -85,9 +87,10 @@ describe('activeCourierFilters', () => {
       maxCollateral: '1',
       maxVolume: '2',
       minDays: '3',
+      maxPickupJumps: '4',
     };
     const active = activeCourierFilters(filter, i18n.t, names);
-    expect(active).toHaveLength(9);
+    expect(active).toHaveLength(10);
     for (const pill of active) {
       const cleared = pill.clear(filter);
       expect(cleared.routeQuery).toBe('jita');

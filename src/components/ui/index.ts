@@ -49,6 +49,8 @@ export { StandingIcon } from './StandingIcon';
 export { standingTier, type StandingTier } from './standingTier';
 export { Modal } from './Modal';
 export { SlideOver } from './SlideOver';
+export { SLIDE_OVER_ROOM } from './slideOverRoom';
+export { useSlideOverRoom } from './useSlideOverRoom';
 export type { ModalPlacement } from './Modal';
 export { DataTable, DataTableDenseCell, DataTableSortPicker } from './DataTable';
 export { isRowOwnEvent } from './rowEvents';

@@ -627,3 +627,136 @@ describe('resolveMakeOrBuy', () => {
     ).toBeNull();
   });
 });
+
+describe('material price percent', () => {
+  const src = sources(catalogOf([entry(100, 1, [{ typeID: 34, quantity: 10 }])]), {
+    ownedBlueprints: [owned(100, 1)],
+  });
+  const prices = snapshot({ 1: 1000, 34: 5 });
+
+  it('prices materials at the percent and leaves the product at the hub price', () => {
+    const full = resolveBuildPlan(plan(), src, { snapshot: prices }).result;
+    const cheap = resolveBuildPlan(plan({ materialPricePct: 90 }), src, {
+      snapshot: prices,
+    }).result;
+    expect(cheap?.materials.find((m) => m.typeID === 34)?.unitPrice).toBe(4.5);
+    expect(cheap?.revenue).toBe(full?.revenue);
+  });
+
+  it('scales a depth price too, so the basket is one basis', () => {
+    const resolved = resolveBuildPlan(plan({ materialPricePct: 90 }), src, {
+      snapshot: prices,
+      depthPrices: { 34: 7 },
+    });
+    expect(resolved.result?.materials.find((m) => m.typeID === 34)?.unitPrice).toBeCloseTo(6.3);
+  });
+
+  it('never scales a price typed on the row', () => {
+    const resolved = resolveBuildPlan(
+      plan({ materialPricePct: 90, materialSourcing: { 34: { overridePrice: 6 } } }),
+      src,
+      { snapshot: prices }
+    );
+    expect(resolved.result?.materials.find((m) => m.typeID === 34)?.unitPrice).toBe(6);
+  });
+});
+
+describe('a bought blueprint original spread over N jobs', () => {
+  const catalog = catalogOf([
+    entry(100, 1, [
+      { typeID: 300, quantity: 1 },
+      { typeID: 301, quantity: 1 },
+    ]),
+    entry(200, 300, [{ typeID: 34, quantity: 1 }], { activity: 'reaction' }),
+    entry(201, 301, [{ typeID: 34, quantity: 1 }], { activity: 'reaction' }),
+  ]);
+  const market = {
+    snapshot: snapshot({ 1: 1000, 300: 100, 301: 100, 34: 5, 200: 1000, 201: 600 }),
+  };
+  const built = { buildHere: [300, 301] };
+  const original = (price: number, spreadJobs?: number) => ({
+    overridePrice: price,
+    acquisitionTierOverride: { me: 0, te: 0, original: true, spreadJobs },
+  });
+
+  it('charges a picked original at its price over its jobs, in the plan and in its verdict', () => {
+    const src = sources(catalog);
+    const sourcing = { 200: original(1000, 4) };
+    const spread = resolveBuildPlan(plan({ ...built, materialSourcing: sourcing }), src, market);
+    expect(acquisitionRows(spread.result, 200)[0]).toMatchObject({
+      unitPrice: 250,
+      lineCost: 250,
+      acquisitionTier: { spreadJobs: 4 },
+    });
+    const bought = resolveBuildPlan(plan({ materialSourcing: sourcing }), src, market);
+    const row = bought.result!.materials.find((m) => m.typeID === 300)!;
+    const verdict = makeOrBuy(
+      row,
+      materialRecipe(300, { catalog, pi: null, ownedBlueprints: [], assumedMeForUnowned: 0 }),
+      bought.makeOrBuyContext!
+    );
+    expect(verdict?.blueprintCost).toBe(250);
+  });
+
+  it('spreads each blueprint over its own jobs', () => {
+    const resolved = resolveBuildPlan(
+      plan({ ...built, materialSourcing: { 200: original(1000, 4), 201: original(600, 2) } }),
+      sources(catalog),
+      market
+    );
+    expect(acquisitionRows(resolved.result, 200)[0]).toMatchObject({ unitPrice: 250 });
+    expect(acquisitionRows(resolved.result, 201)[0]).toMatchObject({ unitPrice: 300 });
+  });
+
+  it('spreads a price typed for the picked original', () => {
+    const resolved = resolveBuildPlan(
+      plan({ ...built, materialSourcing: { 200: original(800, 4) } }),
+      sources(catalog),
+      market
+    );
+    expect(acquisitionRows(resolved.result, 200)[0]).toMatchObject({ unitPrice: 200 });
+  });
+
+  it('still spreads a picked original once its listing is gone', () => {
+    const resolved = resolveBuildPlan(
+      plan({
+        ...built,
+        materialSourcing: {
+          200: {
+            overridePrice: 1000,
+            acquisitionTierOverride: { me: 10, te: 20, original: true, spreadJobs: 4 },
+          },
+        },
+      }),
+      sources(catalog),
+      market
+    );
+    expect(acquisitionRows(resolved.result, 200)[0]).toMatchObject({
+      unitPrice: 250,
+      acquisitionTier: { spreadJobs: 4 },
+    });
+  });
+
+  it('charges the full price with no spread set, and never spreads a picked copy', () => {
+    const src = sources(catalog, {
+      bpcOffersFor: () => [{ me: 0, te: 0, runs: 10, quantity: 1, price: 150 }],
+    });
+    const resolved = resolveBuildPlan(
+      plan({
+        ...built,
+        materialSourcing: {
+          200: original(1000),
+          201: {
+            overridePrice: 150,
+            acquisitionTierOverride: { me: 0, te: 0, original: false, spreadJobs: 4 },
+          },
+        },
+      }),
+      src,
+      market
+    );
+    expect(acquisitionRows(resolved.result, 200)[0]).toMatchObject({ unitPrice: 1000 });
+    expect(acquisitionRows(resolved.result, 201)[0]).toMatchObject({ unitPrice: 150 });
+    expect(acquisitionRows(resolved.result, 201)[0].acquisitionTier?.spreadJobs).toBeUndefined();
+  });
+});

@@ -1,4 +1,7 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
+import { appSourceFiles } from '@/test/sourceRatchet';
 import * as endpointsModule from './endpoints';
 import {
   ESI_REGISTRY,
@@ -68,7 +71,7 @@ describe('permissionsForEndpoints', () => {
   });
 
   it('returns nothing for a PUBLIC-only endpoint', () => {
-    expect(permissionsForEndpoints(['getUniverseStation'])).toEqual([]);
+    expect(permissionsForEndpoints(['postUniverseNames'])).toEqual([]);
   });
 
   it('names every distinct Permission across a mixed endpoint list', () => {
@@ -92,6 +95,43 @@ describe('requiredScopesForEndpoints', () => {
   });
 
   it('drops PUBLIC-only endpoints', () => {
-    expect(requiredScopesForEndpoints(['getUniverseStation'])).toEqual([]);
+    expect(requiredScopesForEndpoints(['postUniverseNames'])).toEqual([]);
+  });
+});
+
+const KEPT_UNIVERSE_ROUTES = [
+  '/universe/ids',
+  '/universe/names',
+  '/universe/structures/{structure_id}',
+  '/universe/system_jumps',
+  '/universe/system_kills',
+];
+
+const RETIRED_UNIVERSE_CALL =
+  /\/universe\/(?!(ids|names|structures|system_jumps|system_kills)\b)[a-z_]+/;
+
+function functionsSourceFiles(): { path: string; source: string }[] {
+  const dir = join(__dirname, '..', '..', 'functions', 'src');
+  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .filter((file) => /\.ts$/.test(file) && !/\.test\.ts$/.test(file))
+    .map((file) => ({
+      path: `functions/src/${file}`,
+      source: readFileSync(join(dir, file), 'utf8'),
+    }));
+}
+
+describe('static /universe routes ESI retires from compatibility date 2026-11-19', () => {
+  it('registers only the /universe routes ESI keeps', () => {
+    const universe = entries
+      .map(([, spec]) => spec.route)
+      .filter((r) => r.startsWith('/universe/'));
+    expect(universe.sort()).toEqual(KEPT_UNIVERSE_ROUTES);
+  });
+
+  it('calls none of the retired routes from the app or the functions', () => {
+    const callers = [...appSourceFiles(), ...functionsSourceFiles()]
+      .filter((file) => RETIRED_UNIVERSE_CALL.test(file.source))
+      .map((file) => file.path);
+    expect(callers).toEqual([]);
   });
 });

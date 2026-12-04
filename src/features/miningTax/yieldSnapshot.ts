@@ -14,7 +14,7 @@ import { oreFormTypeId } from '@/engine/miningTax/oreForm';
 import { loadOreFormNames } from './oreForm';
 import { loadSystemNameAndSecurity } from '@/features/character/systemSecurity';
 import { DEFAULT_TRADE_HUB } from '@/market/hubs';
-import { getUniverseType } from '@/esi/endpoints';
+import { getUniverseType } from '@/sde/universeRecords';
 import {
   GLOBAL_CACHE_CHARACTER_ID,
   STALE_AFTER,

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { sdeTypeHandlers } from '@/test/sdeType';
 import { db } from '@/db';
 import { ACTIVE_CHARACTER_KEY } from '@/stores/activeCharacter';
 import { loadMarketTypes } from '@/sde/loadMarketSde';
@@ -257,16 +258,14 @@ describe('Market Browser order row context menu (issue #6)', () => {
   it('opens the Item Detail modal from an order row (issue #9)', async () => {
     server.use(
       ordersHandler({ count: 0 }),
-      http.get(`${ESI_BASE_URL}/universe/types/587`, () =>
-        HttpResponse.json({
-          type_id: 587,
-          name: 'Rifter',
-          description: 'A rugged little frigate.',
-          group_id: 25,
-          published: true,
-          dogma_attributes: [{ attribute_id: STRUCTURE_HITPOINTS_ATTR_ID, value: 1200 }],
-        })
-      )
+      ...sdeTypeHandlers(587, {
+        type_id: 587,
+        name: 'Rifter',
+        description: 'A rugged little frigate.',
+        group_id: 25,
+        published: true,
+        dogma_attributes: [{ attribute_id: STRUCTURE_HITPOINTS_ATTR_ID, value: 1200 }],
+      })
     );
     const user = userEvent.setup({ delay: null });
     renderMarketRoute();
@@ -288,19 +287,17 @@ describe('Market Browser order row context menu (issue #6)', () => {
     await db.settings.put({ key: ACTIVE_CHARACTER_KEY, value: 1 });
     server.use(
       ordersHandler({ count: 0 }),
-      http.get(`${ESI_BASE_URL}/universe/types/587`, () =>
-        HttpResponse.json({
-          type_id: 587,
-          name: 'Rifter',
-          description: 'A rugged little frigate.',
-          group_id: 25,
-          published: true,
-          dogma_attributes: [
-            { attribute_id: 182, value: 3327 },
-            { attribute_id: 277, value: 1 },
-          ],
-        })
-      ),
+      ...sdeTypeHandlers(587, {
+        type_id: 587,
+        name: 'Rifter',
+        description: 'A rugged little frigate.',
+        group_id: 25,
+        published: true,
+        dogma_attributes: [
+          { attribute_id: 182, value: 3327 },
+          { attribute_id: 277, value: 1 },
+        ],
+      }),
       http.get(`${ESI_BASE_URL}/characters/1/skills`, () =>
         HttpResponse.json({ skills: [], total_sp: 0, unallocated_sp: 0 })
       )

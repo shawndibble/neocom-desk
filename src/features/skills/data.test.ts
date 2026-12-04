@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { mswServer } from '@/test/msw';
+import { mswServer, sdeRecords } from '@/test/msw';
+import { SDE_API_BASE } from '@/sde/sdeApi';
 import { configureEsi, ESI_BASE_URL } from '@/esi/client';
 import { invalidateFreshness, resetRevalidationState } from '@/esi/cache';
 import { db } from '@/db';
@@ -289,6 +290,31 @@ describe('loadCharacterSkillQueue — freshness window (issue #41)', () => {
 });
 
 describe('loadUniverseType', () => {
+  const sdeType = (
+    id: number,
+    name: string,
+    groupID: number,
+    description = '',
+    dogmaAttributes?: { attributeID: number; value: number }[]
+  ) => ({
+    [`types/${id}`]: {
+      typeID: id,
+      name: { en: name },
+      description: { en: description },
+      groupID,
+      published: true,
+    },
+    [`typeDogma/${id}`]: { dogmaAttributes },
+  });
+
+  const typesHandler = (onCall: () => Response | undefined | Promise<undefined>) =>
+    http.get(`${SDE_API_BASE}/:release/types/10209.json`, onCall);
+
+  const memoryRecords = () =>
+    sdeRecords(
+      sdeType(10209, 'Memory Augmentation - Improved', 745, '', [{ attributeID: 177, value: 5.0 }])
+    );
+
   it('fetches type info and caches it under a shared (non-character) row', async () => {
     const type = {
       type_id: 9899,
@@ -296,8 +322,10 @@ describe('loadUniverseType', () => {
       description: 'desc',
       group_id: 300,
       published: true,
+      dogma_attributes: [],
+      dogma_effects: [],
     };
-    server.use(http.get(`${ESI_BASE_URL}/universe/types/9899`, () => HttpResponse.json(type)));
+    server.use(...sdeRecords(sdeType(9899, 'Ocular Filter - Basic', 300, 'desc')));
 
     const result = await loadUniverseType(9899);
 
@@ -315,7 +343,10 @@ describe('loadUniverseType', () => {
       published: true,
     };
     await db.esiCache.put({ characterId: 0, key: 'universeType:9899', value: type, fetchedAt: 42 });
-    server.use(http.get(`${ESI_BASE_URL}/universe/types/9899`, () => HttpResponse.error()));
+    server.use(
+      http.get(`${SDE_API_BASE}/:release/types/9899.json`, () => HttpResponse.error()),
+      ...sdeRecords({})
+    );
 
     expect((await loadUniverseType(9899))?.data).toEqual(type);
 
@@ -332,18 +363,11 @@ describe('loadUniverseType', () => {
   it('retries once on a transient failure with nothing cached, rather than silently returning null', async () => {
     let requests = 0;
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/10209`, () => {
+      typesHandler(() => {
         requests += 1;
-        if (requests === 1) return HttpResponse.error();
-        return HttpResponse.json({
-          type_id: 10209,
-          name: 'Memory Augmentation - Improved',
-          description: '',
-          group_id: 745,
-          published: true,
-          dogma_attributes: [{ attribute_id: 177, value: 5.0 }],
-        });
-      })
+        return requests === 1 ? HttpResponse.error() : undefined;
+      }),
+      ...memoryRecords()
     );
 
     const result = await loadUniverseType(10209);
@@ -355,10 +379,11 @@ describe('loadUniverseType', () => {
   it('gives up after the retry also fails, rather than retrying forever', async () => {
     let requests = 0;
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/10209`, () => {
+      typesHandler(() => {
         requests += 1;
         return HttpResponse.error();
-      })
+      }),
+      ...sdeRecords({})
     );
 
     expect(await loadUniverseType(10209)).toBeNull();
@@ -372,18 +397,7 @@ describe('loadUniverseType', () => {
       value: 'Memory Augmentation - Improved',
       fetchedAt: Date.now(),
     });
-    server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/10209`, () =>
-        HttpResponse.json({
-          type_id: 10209,
-          name: 'Memory Augmentation - Improved',
-          description: '',
-          group_id: 745,
-          published: true,
-          dogma_attributes: [{ attribute_id: 177, value: 5.0 }],
-        })
-      )
-    );
+    server.use(...memoryRecords());
 
     const result = await loadUniverseType(10209);
 
@@ -391,20 +405,15 @@ describe('loadUniverseType', () => {
     expect(result?.data.dogma_attributes).toEqual([{ attribute_id: 177, value: 5.0 }]);
   });
 
-  it('collapses concurrent lookups of the same typeId onto one live ESI call (issue #405 batching)', async () => {
+  it('collapses concurrent lookups of the same typeId onto one live SDE call (issue #405 batching)', async () => {
     let requests = 0;
     server.use(
-      http.get(`${ESI_BASE_URL}/universe/types/10209`, async () => {
+      typesHandler(async () => {
         requests += 1;
         await new Promise((resolve) => setTimeout(resolve, 10));
-        return HttpResponse.json({
-          type_id: 10209,
-          name: 'Memory Augmentation - Improved',
-          description: '',
-          group_id: 745,
-          published: true,
-        });
-      })
+        return undefined;
+      }),
+      ...memoryRecords()
     );
 
     const [a, b] = await Promise.all([loadUniverseType(10209), loadUniverseType(10209)]);

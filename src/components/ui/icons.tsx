@@ -41,6 +41,7 @@ import { Backpack } from '@phosphor-icons/react/dist/csr/Backpack';
 import { Bridge } from '@phosphor-icons/react/dist/csr/Bridge';
 import { CaretUp } from '@phosphor-icons/react/dist/csr/CaretUp';
 import { Crosshair } from '@phosphor-icons/react/dist/csr/Crosshair';
+import { GpsFix } from '@phosphor-icons/react/dist/csr/GpsFix';
 import { SketchLogo } from '@phosphor-icons/react/dist/csr/SketchLogo';
 import { DotsSixVertical } from '@phosphor-icons/react/dist/csr/DotsSixVertical';
 import { DotsThree } from '@phosphor-icons/react/dist/csr/DotsThree';
@@ -223,6 +224,7 @@ export const Decrease = withWeight(Minus);
 export const Increase = withWeight(Plus);
 export const ZoomOut = withWeight(Minus);
 export const ZoomIn = withWeight(Plus);
+export const MyLocation = withWeight(GpsFix);
 export const ShowLabels = withWeight(TextAa);
 
 export const ScheduledPush = withWeight(Broadcast);

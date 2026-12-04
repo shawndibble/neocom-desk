@@ -31,6 +31,7 @@ import {
 } from '@/features/character/publicInfoData';
 import { loadPilotProfile, type PilotProfile } from '@/features/travel/pilotLookup';
 import { usePublicInfoModalStore, type PublicInfoKind } from '@/stores/publicInfoModal';
+import { useEntityInfoBack } from '@/features/entities/useEntityInfoBack';
 
 const LazyEmploymentTab = lazy(() =>
   guarded(() => import('@/features/character/PublicInfoEmploymentTab'))
@@ -64,6 +65,7 @@ const IDLE: TabState<never> = { status: 'idle' };
 
 export function PublicInfoModal() {
   const { t } = useTranslation();
+  const back = useEntityInfoBack();
   const tabsId = useTabsId();
   const isPhone = useIsPhone();
   const request = usePublicInfoModalStore((state) => state.request);
@@ -178,7 +180,7 @@ export function PublicInfoModal() {
   if (request.kind === 'faction') {
     return (
       <Suspense fallback={null}>
-        <LazyFactionModal id={request.id} onClose={close} />
+        <LazyFactionModal id={request.id} onClose={close} onBack={back} />
       </Suspense>
     );
   }
@@ -224,6 +226,7 @@ export function PublicInfoModal() {
       title={title}
       placement={isPhone ? 'sheet-full' : npcView ? 'medium' : 'wide'}
       closeOnBack={false}
+      onBack={back}
       titleActions={
         activeEntityId === undefined || activeEntityId === null ? undefined : (
           <OpenInEveButton kind="information" id={activeEntityId} name={title} />

@@ -7,7 +7,7 @@ import type {
   QuantityEntry,
 } from '@/engine/industry/types';
 import type { MaterialRecipe } from '@/engine/industry/makeOrBuy';
-import { MAX_SUB_BUILD_DEPTH, usable } from '@/engine/industry/materialResolution';
+import { MAX_SUB_BUILD_DEPTH, acquisitionUnitPrice } from '@/engine/industry/materialResolution';
 import { effectiveMaterials } from '@/engine/industry/materials';
 import { clampMe } from '@/engine/industry/efficiency';
 import { isCopyOnlyBlueprint } from '@/engine/industry/copyOnlyBlueprints';
@@ -15,6 +15,7 @@ import { sizeRuns } from '@/engine/industry/runSizing';
 import type { SubBuildContext } from '@/engine/industry/subBuild';
 import {
   claimBlueprintTier,
+  originalSpreadJobsOf,
   pooledOwnedCopies,
   resolveTierOption,
   selectBlueprintTier,
@@ -193,7 +194,7 @@ export function acquisitionForLookup(
       );
       resolved = matched
         ? resolveTierOption(matched, neededRuns)
-        : { me: override.me, te: override.te, line: { unitPrice: null, owned: false } };
+        : { me: override.me, te: override.te, line: unmatchedOverrideLine(override) };
     } else {
       resolved = selectBlueprintTier(tierInputs);
     }
@@ -224,13 +225,35 @@ export function acquisitionForLookup(
   };
 }
 
+type TierOverride = NonNullable<MaterialSourcing['acquisitionTierOverride']>;
+
+function pickedSpreadJobs(override: TierOverride): number | undefined {
+  return override.original ? originalSpreadJobsOf(override.spreadJobs) : undefined;
+}
+
+function unmatchedOverrideLine(override: TierOverride) {
+  const spreadJobs = pickedSpreadJobs(override);
+  return { unitPrice: null, owned: false, ...(spreadJobs ? { spreadJobs } : {}) };
+}
+
 function inputsForOverride(
   inputs: SelectBlueprintTierInputs,
-  override: NonNullable<MaterialSourcing['acquisitionTierOverride']>
+  override: TierOverride
 ): SelectBlueprintTierInputs {
   const invented = override.invented;
   if (!invented) {
-    return { ...inputs, extraOffers: inputs.extraOffers?.filter((offer) => !offer.invented) };
+    const picked = (offer: BpcOffer) =>
+      !offer.invented &&
+      (override.original === undefined || (offer.runs === -1) === override.original);
+    return {
+      ...inputs,
+      bpcOffers: inputs.bpcOffers.filter(picked),
+      bpoSellPrice: override.original === false ? null : inputs.bpoSellPrice,
+      extraOffers: inputs.extraOffers?.filter(picked),
+      lastResortOffers: inputs.lastResortOffers?.filter(picked),
+      communityOffers: inputs.communityOffers?.filter(picked),
+      originalSpreadJobs: pickedSpreadJobs(override),
+    };
   }
   return {
     ...inputs,
@@ -250,12 +273,14 @@ export function verdictAcquisitionFor(
   return (...args) => {
     const resolved = acquisitionForLookup(sources)(...args);
     if (!resolved?.line || resolved.line.owned) return resolved;
-    const override = usable(
-      sources.blueprintAcquisition?.sourcing?.[resolved.blueprintTypeID]?.overridePrice
-    );
+    const override =
+      sources.blueprintAcquisition?.sourcing?.[resolved.blueprintTypeID]?.overridePrice;
     return override === undefined
       ? resolved
-      : { ...resolved, line: { ...resolved.line, unitPrice: override } };
+      : {
+          ...resolved,
+          line: { ...resolved.line, unitPrice: acquisitionUnitPrice(resolved.line, override) },
+        };
   };
 }
 

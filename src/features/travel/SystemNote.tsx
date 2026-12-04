@@ -14,9 +14,14 @@ import {
   withSystemNote,
 } from './systemNotes';
 
-function NoteEditor({ systemId, name }: { systemId: number; name: string }) {
+export function NoteUpdated({ updatedAt }: { updatedAt: number }) {
   const { t } = useTranslation();
   const timeZone = useTimeZone();
+  return <>{t('travel.note.updated', { date: formatDateOnly(new Date(updatedAt), timeZone) })}</>;
+}
+
+function NoteEditor({ systemId, name }: { systemId: number; name: string }) {
+  const { t } = useTranslation();
   const fieldId = useId();
   const note = useSystemNotes((s) => s.value[systemId]);
   const [draft, setDraft] = useState(note?.text ?? '');
@@ -49,11 +54,7 @@ function NoteEditor({ systemId, name }: { systemId: number; name: string }) {
         className="text-sm"
       />
       <p className="flex justify-between gap-2 text-xs text-text-dim tabular-nums">
-        <span>
-          {note
-            ? t('travel.note.updated', { date: formatDateOnly(new Date(note.updatedAt), timeZone) })
-            : ''}
-        </span>
+        <span>{note && <NoteUpdated updatedAt={note.updatedAt} />}</span>
         <span>{t('travel.note.count', { length: draft.length, max: SYSTEM_NOTE_MAX_LENGTH })}</span>
       </p>
     </div>
@@ -90,12 +91,14 @@ export function SystemNoteAnchor({
   name,
   open,
   onOpenChange,
+  className,
   children,
 }: {
   systemId: number;
   name: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  className?: string;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -108,7 +111,7 @@ export function SystemNoteAnchor({
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverAnchor asChild>
-        <span ref={anchorRef} className="inline-flex">
+        <span ref={anchorRef} className={className ?? 'inline-flex'}>
           {children}
         </span>
       </PopoverAnchor>

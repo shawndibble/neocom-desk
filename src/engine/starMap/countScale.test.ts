@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  rangeBuckets,
   COUNT_ANCHORS,
   COUNT_STEPS,
   JUMP_BUCKETS,
@@ -70,5 +71,29 @@ describe('bucketOf', () => {
   it('puts a negative or missing count in the zero bucket', () => {
     expect(bucketOf(-3, NPC_KILL_BUCKETS)).toBe(0);
     expect(bucketOf(Number.NaN, NPC_KILL_BUCKETS)).toBe(0);
+  });
+});
+
+describe('rangeBuckets', () => {
+  const buckets = rangeBuckets([0, 0.02, 0.04, 0.07, 0.1], ['a', 'b', 'c', 'd', 'e'], (v) =>
+    String(Math.round(v * 100))
+  );
+
+  it('labels the first bucket as below, the last as at or above, and the rest as ranges', () => {
+    expect(buckets.map((b) => b.label)).toEqual(['<2', '2–4', '4–7', '7–10', '≥10']);
+  });
+
+  it.each([
+    [0, 0],
+    [0.0199, 0],
+    [0.02, 1],
+    [0.0399, 1],
+    [0.04, 2],
+    [0.07, 3],
+    [0.0999, 3],
+    [0.1, 4],
+    [0.3, 4],
+  ])('puts %s in bucket %s', (value, step) => {
+    expect(bucketOf(value, buckets)).toBe(step);
   });
 });

@@ -3,6 +3,8 @@ import { cleanup, screen, within, waitFor, fireEvent } from '@testing-library/re
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import { sdeRecords } from '@/test/msw';
+import { sdeAnySystemHandler } from '@/test/sdeType';
 import '@/i18n';
 import { db, type BuildPlanRecord } from '@/db';
 import { ACTIVE_CHARACTER_KEY, useActiveCharacter } from '@/stores/activeCharacter';
@@ -64,6 +66,8 @@ vi.mock('@/sde/loadSde', () => ({
   loadMarketWideTrees: vi.fn(async () => ({})),
   loadSkillAttributeModifiers: vi.fn(async () => ({})),
   loadCompressedGasTypeIds: vi.fn(async () => ({})),
+  loadPlanetSystems: vi.fn(async () => ({})),
+  loadStargateSystems: vi.fn(async () => ({})),
 }));
 vi.mock('@/sde/loadTypeInfo', () => ({ loadTypeInfo: vi.fn(async () => null) }));
 
@@ -121,14 +125,10 @@ const server = setupServer(
       },
     ])
   ),
-  http.get('https://esi.evetech.net/universe/systems/:id', ({ params }) => {
-    const id = Number(params.id);
-    return HttpResponse.json(
-      id === 30002813
-        ? { system_id: id, name: 'Tama', security_status: 0.2825 }
-        : { system_id: id, name: 'Badivefi', security_status: 0.6587 }
-    );
-  }),
+  sdeAnySystemHandler((id) =>
+    id === 30002813 ? { name: 'Tama', security: 0.2825 } : { name: 'Badivefi', security: 0.6587 }
+  ),
+  ...sdeRecords({}),
   fuzzworkHandler()
 );
 
@@ -237,14 +237,16 @@ describe('IndustryPlanPage: jargon tooltips (UX-REVIEW #8)', () => {
 });
 
 describe('IndustryPlanPage: build plan settings grouping (#120)', () => {
-  it('keeps Runs in the hero and the rest under Location & market', async () => {
+  it('keeps Runs in the hero and the rest in the Plan setup panel', async () => {
     const user = userEvent.setup({ delay: null });
     await db.buildPlans.add(seedPlan());
     await renderIndustryRoutes();
 
     await screen.findByRole('heading', { name: 'Rifter' });
     await openSetup(user);
-    expect(screen.getByText('Location & market')).toBeInTheDocument();
+    const panel = await screen.findByRole('dialog', { name: 'Plan setup' });
+    expect(within(panel).getByRole('heading', { name: 'Build at' })).toBeInTheDocument();
+    expect(within(panel).queryByLabelText('Runs')).toBeNull();
 
     expect(screen.getByLabelText('Runs')).toBeInTheDocument();
     expect(screen.getByLabelText('Trade hub')).toBeInTheDocument();

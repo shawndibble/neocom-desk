@@ -1,5 +1,5 @@
 import { loadStaticEntity } from '@/esi/cache';
-import { getUniverseMoon } from '@/esi/endpoints';
+import { getUniverseMoon } from '@/sde/universeRecords';
 
 export async function loadMoonNames(moonIds: readonly number[]): Promise<Map<number, string>> {
   const names = new Map<number, string>();

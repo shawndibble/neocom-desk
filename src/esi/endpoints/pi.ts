@@ -81,36 +81,3 @@ export function getCharacterPlanet(
     endpointId: 'getCharacterPlanet',
   });
 }
-
-export interface UniversePlanet {
-  planet_id: number;
-  name: string;
-  system_id: number;
-  type_id: number;
-  position: { x: number; y: number; z: number };
-}
-
-export function getUniversePlanet(
-  planetId: number,
-  options: EndpointOptions = {}
-): Promise<EsiResult<UniversePlanet>> {
-  return esiFetch<UniversePlanet>(`/universe/planets/${planetId}`, {
-    ...options,
-    endpointId: 'getUniversePlanet',
-  });
-}
-
-export interface UniverseSchematic {
-  schematic_name: string;
-  cycle_time: number;
-}
-
-export function getUniverseSchematic(
-  schematicId: number,
-  options: EndpointOptions = {}
-): Promise<EsiResult<UniverseSchematic>> {
-  return esiFetch<UniverseSchematic>(`/universe/schematics/${schematicId}`, {
-    ...options,
-    endpointId: 'getUniverseSchematic',
-  });
-}

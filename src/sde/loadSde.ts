@@ -45,6 +45,9 @@ export async function typeName(typeId: number): Promise<string> {
   return types[String(typeId)]?.name ?? `Type ${typeId}`;
 }
 export const loadGroupCategories = cached<Record<string, number>>('groupCategories.json');
+export const loadGroupNamesFile = cached<Record<string, string>>('groupNames.json');
+export const loadStargateSystems = cached<Record<string, number[]>>('stargates.json');
+export const loadPlanetSystems = cached<Record<string, number[]>>('planets.json');
 export const loadPi = cached<PiData>('pi.json');
 export const loadReprocessing = cached<ReprocessingMap>('reprocessing.json');
 export const loadPiPlanetRadius = cached<Record<string, number>>('pi-planet-radius.json');

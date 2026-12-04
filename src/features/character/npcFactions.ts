@@ -1,4 +1,5 @@
-import { getUniverseType } from '@/esi/endpoints';
+import { getUniverseType } from '@/sde/universeRecords';
+import { loadTypes } from '@/sde/loadSde';
 import { GLOBAL_CACHE_CHARACTER_ID, readCachedEntries, writeCachedMany } from '@/esi/cache';
 import { ESI_FANOUT_CONCURRENCY, mapWithConcurrencyLimit } from '@/lib/concurrency';
 import { loadGroupNames } from '@/features/market/groupNames';
@@ -31,9 +32,15 @@ async function fetchGroupIds(typeIds: number[]): Promise<Map<number, number | nu
 
 async function resolveFactions(typeIds: number[]): Promise<Map<number, string | null>> {
   const groupIds = new Map<number, number | null>();
-  const cached = await readCachedEntries<number>(GLOBAL_CACHE_CHARACTER_ID, typeIds.map(cacheKey));
+  const types = await loadTypes().catch(() => null);
+  const unbaked = typeIds.filter((id) => {
+    const groupId = types?.[String(id)]?.groupID;
+    if (groupId !== undefined) groupIds.set(id, groupId);
+    return groupId === undefined;
+  });
+  const cached = await readCachedEntries<number>(GLOBAL_CACHE_CHARACTER_ID, unbaked.map(cacheKey));
   const uncached: number[] = [];
-  for (const id of typeIds) {
+  for (const id of unbaked) {
     const row = cached.get(cacheKey(id));
     if (row === undefined) uncached.push(id);
     else groupIds.set(id, row.value);

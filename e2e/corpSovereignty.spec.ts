@@ -10,9 +10,9 @@ const corp = `/corporations/${CORPORATION_ID}/structures`;
 
 const SKYHOOKS: Record<number, { planet: number; name: string; system: number; opensIn: number }> =
   {
-    1: { planet: 40100001, name: 'X-7OMU IV', system: 30001978, opensIn: 2 * HOUR },
-    2: { planet: 40100002, name: 'Efa II', system: 30003892, opensIn: 5 * HOUR },
-    3: { planet: 40100003, name: '4-HWWF VII', system: 30000240, opensIn: 27 * HOUR },
+    1: { planet: 40126339, name: 'X-7OMU IV', system: 30001978, opensIn: 2 * HOUR },
+    2: { planet: 40246311, name: 'Efa II', system: 30003892, opensIn: 5 * HOUR },
+    3: { planet: 40015426, name: '4-HWWF VII', system: 30000240, opensIn: 27 * HOUR },
   };
 
 function sovereignty(path: string): unknown {
@@ -64,19 +64,6 @@ function sovereignty(path: string): unknown {
       upgrades: [],
       vulnerability_window: { start: iso(30 * HOUR), end: iso(34 * HOUR) },
     };
-  }
-  const planet = /^\/universe\/planets\/(\d+)$/.exec(path);
-  if (planet) {
-    const skyhook = Object.values(SKYHOOKS).find((s) => s.planet === Number(planet[1]));
-    if (skyhook) {
-      return {
-        planet_id: skyhook.planet,
-        name: skyhook.name,
-        system_id: skyhook.system,
-        type_id: 11,
-        position: { x: 0, y: 0, z: 0 },
-      };
-    }
   }
   if (path === '/markets/prices') {
     return [

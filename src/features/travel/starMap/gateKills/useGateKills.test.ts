@@ -13,7 +13,7 @@ vi.mock('../../routeKillsData', () => ({
 }));
 
 const clock = vi.hoisted(() => ({ now: 0 }));
-vi.mock('@/lib/useNow', () => ({ useNow: () => clock.now }));
+vi.mock('@/lib/ticker', () => ({ useTicker: () => clock.now }));
 
 const { gateKillsAt, loadGateKillInputs, useGateKills } = await import('./useGateKills');
 const loadGateKills = async (ids: number[], m: StarMapModel, now: number) =>

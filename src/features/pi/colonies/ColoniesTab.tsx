@@ -25,6 +25,7 @@ import { useExpiringWindowMs } from '../expiringWindow';
 import { cadenceHours, useCadence, type PiCadenceDays } from '../cadencePref';
 import { loadPlanetName } from '../names';
 import { useShowAltColonies } from '../showAltColoniesPref';
+import { setIdleExpected, useIdleExpected } from './idleExpectedPref';
 import type { RosterCharacter } from '../roster';
 import { PricesUnavailable } from '../PricesUnavailable';
 import { EsiDidntAnswer } from '../EsiDidntAnswer';
@@ -210,6 +211,8 @@ export function ColoniesTab({
   const showAltColonies = useShowAltColonies((state) => state.value);
   const setShowAltColonies = useShowAltColonies((state) => state.setValue);
   useHydratedStore(useShowAltColonies);
+  const idleExpected = useIdleExpected((state) => state.value);
+  useHydratedStore(useIdleExpected);
 
   const [expandedKeys, setExpandedKeys] = useState<ReadonlySet<string>>(() => new Set());
   const linkedKey = linkedColonyId !== null ? `${characterId}:${linkedColonyId}` : null;
@@ -353,6 +356,7 @@ export function ColoniesTab({
             windowMs: expiringWindowMs,
             haulHours,
             advice: advice?.colonies.find((c) => c.planetId === planet.planet_id) ?? null,
+            expectedIdle: idleExpected[`${characterId}:${planet.planet_id}`] ?? null,
           })
         )
       ),
@@ -366,6 +370,7 @@ export function ColoniesTab({
       haulHours,
       advice,
       characterId,
+      idleExpected,
     ]
   );
 
@@ -444,6 +449,7 @@ export function ColoniesTab({
         haulHours,
         advice: altAdvice?.get(colony.characterId)?.byPlanetId.get(colony.planet.planet_id) ?? null,
         dataAgeHours: Math.max(0, (nowMs - colony.oldestFetchedAt.getTime()) / HOUR_MS),
+        expectedIdle: idleExpected[`${colony.characterId}:${colony.planet.planet_id}`] ?? null,
       });
       const group = byCharacter.get(colony.characterId);
       const entry = { row, planet: colony.planet, detail: colony.detail };
@@ -466,7 +472,21 @@ export function ColoniesTab({
         colonies: sorted.map((row) => ({ ...byKey.get(row.key)!, row })),
       };
     });
-  }, [roster, pi, planAdvice.snapshot, altAdvice, nowMs, expiringWindowMs, haulHours]);
+  }, [
+    roster,
+    pi,
+    planAdvice.snapshot,
+    altAdvice,
+    nowMs,
+    expiringWindowMs,
+    haulHours,
+    idleExpected,
+  ]);
+
+  useEffect(() => {
+    const rows = [...ownRows, ...altGroups.flatMap((group) => group.colonies.map((c) => c.row))];
+    for (const row of rows) if (row.idleMark === 'stale') setIdleExpected(row.key, null);
+  }, [ownRows, altGroups]);
 
   const switchTargets = useMemo(
     () =>

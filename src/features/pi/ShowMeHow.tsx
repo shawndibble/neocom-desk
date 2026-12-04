@@ -9,7 +9,7 @@ import * as Icon from '@/components/ui/icons';
 import type { PlanetType } from '@/engine/pi/goalTypes';
 import type { RecipeRank } from '@/engine/pi/planRecipes';
 import { securityBand, securityStatusColor, shownSecurity } from '@/engine/securityStatus';
-import { SystemLink } from '@/features/entities';
+import { PlaceLink } from '@/features/entities';
 import { PiProductLink } from './PiProductLink';
 import { Sentence } from './sentence';
 import type { PiData } from '@/sde/types';
@@ -75,9 +75,9 @@ function SystemRow({
   const { t } = useTranslation();
   return (
     <li className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 py-2 text-xs">
-      <SystemLink systemId={system.systemId} className="font-semibold">
+      <PlaceLink id={system.systemId} className="font-semibold">
         {system.name ?? t('piPlan.find.system', { id: system.systemId })}
-      </SystemLink>
+      </PlaceLink>
       <span className="text-text-dim">
         {system.jumps === 0
           ? t('piPlan.find.here')

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { LABEL_HEIGHT, labelMarks, labelOrder, placeLabels, roomForNames } from './labels';
+import {
+  LABEL_HEIGHT,
+  labelMarks,
+  labelOrder,
+  placeLabels,
+  roomForNames,
+  type LabelCandidate,
+} from './labels';
 
 const label = (id: number, x: number, y: number, strong = false, width = 40) => ({
   id,
@@ -31,6 +38,14 @@ describe('placeLabels', () => {
   it('skips a label that would sit under a blocked box', () => {
     const blocked = [{ x: 100, y: -20, w: 50, h: 40 }];
     expect(placeLabels([label(1, 80, 0), label(2, 0, 0)], blocked).map((p) => p.id)).toEqual([2]);
+  });
+
+  it('falls back to the short width, marked short, when the full label fits nowhere', () => {
+    const blocked = [{ x: 60, y: -30, w: 50, h: 60 }];
+    const noted: LabelCandidate = { ...label(1, 0, 0, true, 100), shortWidth: 40 };
+    expect(placeLabels([noted], blocked)).toMatchObject([{ id: 1, width: 40, short: true }]);
+    expect(placeLabels([noted])).toMatchObject([{ id: 1, width: 100 }]);
+    expect(placeLabels([noted])[0].short).toBeUndefined();
   });
 
   it('collides a tall label by its own height', () => {
@@ -97,6 +112,62 @@ describe('labelMarks', () => {
       [8, 6],
     ]);
     expect(notes.get(8)).toBe('Thera');
+  });
+
+  it('adds a focus note only to the hovered and selected systems, after any label note', () => {
+    const { notes } = labelMarks({
+      selectedId: 2,
+      neighbourIds: [],
+      hoverId: 8,
+      sources: [
+        { labelIds: [8], labelNotes: new Map([[8, 'Thera']]) },
+        {
+          focusNotes: new Map([
+            [2, 'safe spot'],
+            [8, 'gate camp'],
+            [9, 'unseen'],
+          ]),
+        },
+      ],
+    });
+    expect([...notes]).toEqual([
+      [8, 'Thera · gate camp'],
+      [2, 'safe spot'],
+    ]);
+  });
+
+  it('adds a focus note once when the hovered system is also selected', () => {
+    const { notes } = labelMarks({
+      selectedId: 2,
+      neighbourIds: [],
+      hoverId: 2,
+      sources: [{ focusNotes: new Map([[2, 'safe spot']]) }],
+    });
+    expect(notes.get(2)).toBe('safe spot');
+  });
+
+  it('leaves ranks and gaps unchanged by focus notes', () => {
+    const input = {
+      selectedId: 1,
+      neighbourIds: [2, 3],
+      hoverId: 4,
+      sources: [{ labelIds: [3], labelGap: 4 }],
+    };
+    const without = labelMarks(input);
+    const withNotes = labelMarks({
+      ...input,
+      sources: [
+        ...input.sources,
+        {
+          focusNotes: new Map([
+            [4, 'camp'],
+            [5, 'x'],
+          ]),
+        },
+      ],
+    });
+    expect(withNotes.rank).toEqual(without.rank);
+    expect(withNotes.gap).toEqual(without.gap);
   });
 });
 

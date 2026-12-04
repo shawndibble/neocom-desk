@@ -293,6 +293,20 @@ function StarMapCues({ k }: { k: (key: string) => string }) {
           </g>
         </MapSample>
       </Cue>
+      <Cue rule={k('rules.starMapFollow')}>
+        <div className="space-y-1">
+          <div className="rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm text-text">
+            <p className="font-medium">
+              {t('travel.starMap.follow.following', { name: k('samples.character') })}
+            </p>
+            <p>{t('travel.starMap.follow.progress', { stop: 1, stops: 2, count: 7 })}</p>
+          </div>
+          <MapSample label={k('rules.starMapFollow')}>
+            <circle cx={40} cy={32} r={14} stroke={ROUTE_COLOR} strokeWidth={2} fill="none" />
+            <MapDot x={40} y={32} name={k('samples.starMapSystem')} />
+          </MapSample>
+        </div>
+      </Cue>
     </Group>
   );
 }
@@ -597,6 +611,12 @@ export function InteractionGrammar() {
         <Cue rule={k('rules.pagerCarets')}>
           <IconButton icon={<Icon.Back />} label={k('samples.previous')} />
           <IconButton icon={<Icon.Descend />} label={k('samples.next')} />
+        </Cue>
+        <Cue rule={k('rules.dialogBack')}>
+          <span className={cx(eyebrowClassName, 'inline-flex items-center gap-1')}>
+            <IconButton variant="plain" icon={<Icon.Back />} label={k('samples.back')} />
+            {k('samples.dialogTitle')}
+          </span>
         </Cue>
         <Cue rule={k('rules.legendPopover')}>
           <Popover>

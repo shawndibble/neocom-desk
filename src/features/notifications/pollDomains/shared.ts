@@ -1,4 +1,5 @@
 import { loadUniverseType } from '@/features/skills/data';
+import { loadTypes } from '@/sde/loadSde';
 import { mapWithConcurrencyLimit, ESI_FANOUT_CONCURRENCY } from '@/lib/concurrency';
 import {
   useNotificationPreferences,
@@ -31,6 +32,8 @@ export async function resolveProjectionNames(
 }
 
 export async function universeTypeName(typeId: number): Promise<string | null> {
+  const baked = (await loadTypes().catch(() => null))?.[String(typeId)]?.name;
+  if (baked) return baked;
   const result = await loadUniverseType(typeId);
   return result?.data.name ?? null;
 }

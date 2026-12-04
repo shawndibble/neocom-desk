@@ -56,6 +56,11 @@ export function noteFirstLine(text: string): string {
   );
 }
 
+export function noteHeadline(text: string, max: number): string {
+  const points = Array.from(noteFirstLine(text));
+  return points.length <= max ? points.join('') : `${points.slice(0, max - 1).join('')}…`;
+}
+
 export const useSystemNotes = createSyncedSetting<SystemNotes>({
   key: SYSTEM_NOTES_KEY,
   defaultValue: {},

@@ -5,7 +5,7 @@ import type { Feed, MapLayer } from './types';
 import { useLayerFeed } from './useLayerFeed';
 
 const clock = vi.hoisted(() => ({ now: Date.parse('2026-12-01T12:00:00Z') }));
-vi.mock('@/lib/useNow', () => ({ useNow: () => clock.now }));
+vi.mock('@/lib/ticker', () => ({ useTicker: () => clock.now }));
 
 const layerOf = (load: () => Promise<Feed<number>>) => ({ id: 'counts', load }) as MapLayer;
 const steady = layerOf(() => Promise.resolve({ values: new Map([[1, 5]]), fetchedAt: null }));

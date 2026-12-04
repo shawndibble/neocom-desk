@@ -11,7 +11,7 @@ const OTHER_ALLIANCE = 12345;
 
 const SKYHOOKS = [
   {
-    planet: 40100001,
+    planet: 40126339,
     name: 'X-7OMU IV',
     system: 30001978,
     alliance: ALLIANCE_ID,
@@ -19,7 +19,7 @@ const SKYHOOKS = [
     end: HOUR + 20 * MINUTE,
   },
   {
-    planet: 40100002,
+    planet: 40246311,
     name: 'Efa II',
     system: 30003892,
     alliance: ALLIANCE_ID,
@@ -27,7 +27,7 @@ const SKYHOOKS = [
     end: 5 * HOUR + 40 * MINUTE,
   },
   {
-    planet: 40100003,
+    planet: 40015426,
     name: '4-HWWF VII',
     system: 30000240,
     alliance: OTHER_ALLIANCE,
@@ -63,16 +63,6 @@ async function mockSovRaids(page: Page): Promise<void> {
           planet_id: s.planet,
           theft_vulnerability: { start: iso(s.start), end: iso(s.end) },
         })),
-      });
-    }
-    const planet = SKYHOOKS.find((s) => path === `/universe/planets/${s.planet}`);
-    if (planet) {
-      return json({
-        planet_id: planet.planet,
-        name: planet.name,
-        system_id: planet.system,
-        type_id: 11,
-        position: { x: 0, y: 0, z: 0 },
       });
     }
     return route.fallback();

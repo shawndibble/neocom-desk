@@ -26,8 +26,11 @@ vi.mock('@/features/loyalty/marketLpValue', () => ({
 }));
 vi.mock('@/features/market/orderBook', () => ({ getOrderBook: vi.fn() }));
 vi.mock('@/features/character/typeNames', () => ({
-  loadTypeName: vi.fn(async (id: number) =>
-    id === 20418 ? 'Datacore - Mechanical Engineering' : `Type #${id}`
+  loadTypeNames: vi.fn(
+    async (ids: readonly number[]) =>
+      new Map(
+        ids.map((id) => [id, id === 20418 ? 'Datacore - Mechanical Engineering' : `Type #${id}`])
+      )
   ),
 }));
 vi.mock('@/sde/loadMarketSde', () => ({ loadGlobalMarkets: vi.fn() }));
@@ -38,6 +41,35 @@ vi.mock('@/features/bpcContracts/blueprintLocation', () => ({
     space: null,
   })),
 }));
+vi.mock('@/features/bpcContracts/BpcContractModal', () => ({
+  BpcContractModal: ({ row, regionName }: { row: BpcContractRow; regionName: string }) => (
+    <div
+      role="dialog"
+      aria-label="Contract detail"
+    >{`contract ${row.contractId} in ${regionName}`}</div>
+  ),
+}));
+vi.mock('@/features/communities/AskToCopyDialog', () => ({
+  AskToCopyDialog: ({ holderName }: { holderName: string }) => (
+    <div role="dialog" aria-label="Ask to copy">{`ask ${holderName}`}</div>
+  ),
+}));
+vi.mock('@/features/travel/SetWaypointMenuItem', async () => {
+  const { MenuItem } = await import('@/components/ui');
+  return {
+    SetWaypointMenuItem: ({ locationId, mode = 'set' }: { locationId: number; mode?: string }) => (
+      <MenuItem onSelect={() => undefined}>{`${mode} waypoint ${locationId}`}</MenuItem>
+    ),
+  };
+});
+vi.mock('@/features/openInEve/OpenInEveMenuItem', async () => {
+  const { MenuItem } = await import('@/components/ui');
+  return {
+    OpenInEveMenuItem: ({ id }: { id: number }) => (
+      <MenuItem onSelect={() => undefined}>{`open in EVE ${id}`}</MenuItem>
+    ),
+  };
+});
 vi.mock('@/features/bpcContracts/regionNames', () => ({
   loadRegionName: vi.fn(async (id: number) => REGION_NAMES[id] ?? null),
 }));
@@ -191,368 +223,367 @@ function itemActionsFor(typeId: number) {
   );
 }
 
-describe('BlueprintAcquisitionModal — Owned', () => {
-  it('forces an owned tier with no price, then closes', async () => {
+function table() {
+  return screen.findByRole('table', { name: 'Ways to get this blueprint' });
+}
+
+async function rowWith(text: string | RegExp): Promise<HTMLElement> {
+  const tbl = await table();
+  const cell = await within(tbl).findByText(text);
+  return cell.closest('[role="row"]') as HTMLElement;
+}
+
+const COMMUNITY_COPY = {
+  kind: 'community' as const,
+  me: 10,
+  te: 18,
+  runs: null,
+  quantity: 1,
+  memberName: 'Ana Vex',
+  stale: true,
+  placeName: 'K2-18 - Home',
+  systemId: null,
+  askable: null,
+};
+
+describe('BlueprintAcquisitionModal — one list of every source', () => {
+  it('lists owned, community, contract, market and LP options in one table', async () => {
+    mockedLoadContracts.mockResolvedValue(snapshot([contract()]));
+    mockedGetOrderBook.mockResolvedValue(orderBook([sellOrder()]));
+    mockedFindLpOfferMatches.mockResolvedValue(lpResult([lpMatch()]));
+    renderModal({ ownedCopies: [{ me: 8, te: 16, runs: 5 }], communityCopies: [COMMUNITY_COPY] });
+    const tbl = await table();
+    await waitFor(() => expect(within(tbl).getAllByText('Contract').length).toBe(1));
+    for (const source of ['Owned', 'Community', 'Market', 'LP']) {
+      expect(within(tbl).getByText(source)).toBeInTheDocument();
+    }
+    expect(within(tbl).getByText('Shared by Ana Vex')).toBeInTheDocument();
+    expect(within(tbl).getByText('Stale')).toBeInTheDocument();
+    expect(within(tbl).getByRole('link', { name: /Sisters of EVE/ })).toBeInTheDocument();
+  });
+
+  it('writes an owned tier with no price, sets its runs, then closes', async () => {
     const user = userEvent.setup();
-    const props = renderModal({ ownedCopies: [{ me: 8, te: 16, runs: 5 }] });
-    await user.click(screen.getByRole('button', { name: /Use this blueprint: ME 8% \/ TE 16%/ }));
+    const onPickRuns = vi.fn();
+    const props = renderModal({ ownedCopies: [{ me: 8, te: 16, runs: 5 }], onPickRuns });
+    await user.click(await rowWith('Owned'));
     expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
       acquisitionTierOverride: { me: 8, te: 16 },
       overridePrice: undefined,
     });
+    expect(onPickRuns).toHaveBeenCalledWith(5);
     expect(props.onClose).toHaveBeenCalled();
   });
 
-  it("sets the job runs to the picked copy's remaining runs, as the game does", async () => {
+  it('writes a Shared Blueprint as its tier with no price', async () => {
     const user = userEvent.setup();
-    const onPickRuns = vi.fn();
-    renderModal({ ownedCopies: [{ me: 8, te: 16, runs: 5 }], onPickRuns });
-    await user.click(screen.getByRole('button', { name: /Use this blueprint: ME 8% \/ TE 16%/ }));
-    expect(onPickRuns).toHaveBeenCalledWith(5);
-  });
-});
-
-describe('BlueprintAcquisitionModal — Manual', () => {
-  it('leaves the job runs alone — a typed tier says nothing about runs', async () => {
-    const user = userEvent.setup();
-    const onPickRuns = vi.fn();
-    renderModal({ onPickRuns });
-    const manual = section('Manual tier');
-    const [me, te] = within(manual).getAllByRole('textbox');
-    await user.clear(me);
-    await user.type(me, '7');
-    await user.clear(te);
-    await user.type(te, '14');
-    await user.click(within(manual).getByRole('button', { name: /Use this blueprint/ }));
-    expect(onPickRuns).not.toHaveBeenCalled();
-  });
-
-  it('forces the typed tier and price', async () => {
-    const user = userEvent.setup();
-    const props = renderModal();
-    const manual = section('Manual tier');
-    const [me, te, price] = within(manual).getAllByRole('textbox');
-    await user.clear(me);
-    await user.type(me, '7');
-    await user.clear(te);
-    await user.type(te, '14');
-    await user.type(price, '25000000');
-    await user.click(within(manual).getByRole('button', { name: /Use this blueprint/ }));
+    const props = renderModal({ communityCopies: [COMMUNITY_COPY] });
+    await user.click(await rowWith('Shared by Ana Vex'));
     expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
-      acquisitionTierOverride: { me: 7, te: 14 },
-      overridePrice: 25_000_000,
+      acquisitionTierOverride: { me: 10, te: 18 },
+      overridePrice: undefined,
     });
-  });
-});
-
-describe('BlueprintAcquisitionModal — Contracts', () => {
-  it("lists copies and originals at the plan's hub region, cheapest first and marked", async () => {
-    mockedLoadContracts.mockResolvedValue(
-      snapshot(
-        [
-          contract({ contractId: 1, price: 30_000_000 }),
-          contract({ contractId: 2, price: 50_000_000, regionId: DOMAIN }),
-        ],
-        [contract({ contractId: 3, runs: -1, me: 0, te: 0, price: 20_000_000 })]
-      )
-    );
-    renderModal();
-
-    const contracts = section('Contracts');
-    const items = await within(contracts).findAllByRole('listitem');
-    expect(items).toHaveLength(2);
-    expect(items[0]).toHaveTextContent(/Original \(BPO\).*20,000,000 ISK.*Cheapest/);
-    expect(items[1]).toHaveTextContent(/Copy, 10 runs.*30,000,000 ISK.*3,000,000 ISK\/run/);
-    await waitFor(() =>
-      expect(within(contracts).getAllByRole('listitem')[1]).toHaveTextContent('Jita IV - Moon 4')
-    );
-  });
-
-  it('widens to every region on request', async () => {
-    const user = userEvent.setup();
-    mockedLoadContracts.mockResolvedValue(
-      snapshot([contract({ contractId: 1 }), contract({ contractId: 2, regionId: DOMAIN })])
-    );
-    renderModal();
-    await within(section('Contracts')).findAllByRole('listitem');
-
-    await user.click(screen.getByRole('combobox', { name: 'Contract region' }));
-    await user.click(screen.getByRole('option', { name: 'All regions' }));
-
-    expect(within(section('Contracts')).getAllByRole('listitem')).toHaveLength(2);
-    expect(await within(section('Contracts')).findByText(/Domain/)).toBeInTheDocument();
   });
 
   it("writes a picked listing's tier and whole asking price", async () => {
     const user = userEvent.setup();
-    mockedLoadContracts.mockResolvedValue(snapshot([contract({ me: 9, te: 18 })]));
+    mockedLoadContracts.mockResolvedValue(snapshot([contract({ price: 42_000_000 })]));
     const props = renderModal();
-    const [row] = await within(section('Contracts')).findAllByRole('listitem');
-
-    await user.click(within(row).getByRole('button', { name: /Use this blueprint/ }));
-
+    await user.click(await rowWith('Contract'));
     expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
-      acquisitionTierOverride: { me: 9, te: 18 },
-      overridePrice: 30_000_000,
+      acquisitionTierOverride: { me: 10, te: 20, original: false },
+      overridePrice: 42_000_000,
     });
   });
 
-  it('shows a multi-type bundle but never lets it be picked', async () => {
-    mockedLoadContracts.mockResolvedValue(snapshot([contract({ isMultiType: true })]));
-    renderModal();
-    const [row] = await within(section('Contracts')).findAllByRole('listitem');
-    expect(row).toHaveTextContent(/Bundle/);
-    expect(within(row).getByRole('button', { name: /Use this blueprint/ })).toBeDisabled();
+  it('spreads a picked original over the jobs typed, keeping its price', async () => {
+    const user = userEvent.setup();
+    const override = { me: 0, te: 0, original: true };
+    const props = renderModal({
+      sourcing: { acquisitionTierOverride: override, overridePrice: 40_000_000 },
+    });
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Reusing it? Split its cost over' }),
+      '4{Enter}'
+    );
+    expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
+      acquisitionTierOverride: { ...override, spreadJobs: 4 },
+    });
+    expect(screen.getByText('jobs')).toBeInTheDocument();
   });
 
-  it('folds identical listings into one row with a count, selected once', async () => {
-    const same = { runs: 50, price: 2_000_000 };
+  it('says what share of the original this plan pays', async () => {
+    renderModal({
+      sourcing: {
+        acquisitionTierOverride: { me: 0, te: 0, original: true, spreadJobs: 4 },
+        overridePrice: 40_000_000,
+      },
+    });
+    expect(
+      await screen.findByText('This plan pays 10,000,000 of 40,000,000 ISK.')
+    ).toBeInTheDocument();
+  });
+
+  it('offers no spread for a picked copy', async () => {
+    renderModal({
+      sourcing: { acquisitionTierOverride: { me: 10, te: 20, original: false }, overridePrice: 1 },
+    });
+    await screen.findByText('Using');
+    expect(screen.queryByRole('textbox', { name: 'Reusing it? Split its cost over' })).toBeNull();
+  });
+
+  it('shows a bundle but never lets it be picked, and hides it on request', async () => {
+    const user = userEvent.setup();
+    mockedLoadContracts.mockResolvedValue(snapshot([contract({ isMultiType: true })]));
+    const props = renderModal();
+    const row = await rowWith('Bundle: the price covers the whole contract');
+    await user.click(row);
+    expect(props.onSourcingChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: /Filters/ }));
+    await user.click(
+      screen.getByRole('button', { name: 'Hide bundles, barter and unpriced offers' })
+    );
+    expect(await screen.findByText('Nothing matches these filters.')).toBeInTheDocument();
+  });
+
+  it('opens a bundle it cannot pick as the contract itself', async () => {
+    const user = userEvent.setup();
+    mockedLoadContracts.mockResolvedValue(
+      snapshot([contract({ contractId: 77, isMultiType: true })])
+    );
+    renderModal();
+    await user.click(await rowWith('Bundle: the price covers the whole contract'));
+    expect(screen.getByRole('dialog', { name: 'Contract detail' })).toHaveTextContent(
+      'contract 77 in The Forge'
+    );
+  });
+
+  it('offers View contract, Open in EVE and a waypoint on a contract row', async () => {
+    const user = userEvent.setup();
+    mockedLoadContracts.mockResolvedValue(snapshot([contract({ contractId: 42 })]));
+    const props = renderModal();
+    fireEvent.contextMenu(await rowWith('Contract'));
+    expect(screen.getByRole('menuitem', { name: `set waypoint ${JITA_44}` })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'open in EVE 42' })).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'View contract' }));
+    expect(screen.getByRole('dialog', { name: 'Contract detail' })).toHaveTextContent(
+      'contract 42'
+    );
+    expect(props.onSourcingChange).not.toHaveBeenCalled();
+  });
+
+  it('offers set and add waypoint on a market row', async () => {
+    mockedGetOrderBook.mockResolvedValue(orderBook([sellOrder()]));
+    renderModal();
+    fireEvent.contextMenu(await rowWith('Market'));
+    expect(screen.getByRole('menuitem', { name: `set waypoint ${JITA_44}` })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: `add waypoint ${JITA_44}` })).toBeInTheDocument();
+  });
+
+  it('asks a Community Member to copy their original from the row, and travels to their system', async () => {
+    const user = userEvent.setup();
+    const original = {
+      ...COMMUNITY_COPY,
+      systemId: 30000142,
+      askable: {
+        source: 'community',
+        typeId: ASTERO_BP,
+        runs: -1,
+        memberUid: 'u1',
+        communities: [{ id: 'c1', name: 'Haulers' }],
+      },
+    };
+    const props = renderModal({ communityCopies: [original] });
+    fireEvent.contextMenu(await rowWith('Shared by Ana Vex'));
+    expect(screen.getByRole('menuitem', { name: 'add waypoint 30000142' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'ask Ana Vex to copy' }));
+    expect(screen.getByRole('dialog', { name: 'Ask to copy' })).toHaveTextContent('ask Ana Vex');
+    expect(props.onSourcingChange).not.toHaveBeenCalled();
+  });
+
+  it('gives a bundle no View contract item, since its row click already opens it', async () => {
+    mockedLoadContracts.mockResolvedValue(
+      snapshot([contract({ contractId: 9, isMultiType: true })])
+    );
+    renderModal();
+    fireEvent.contextMenu(await rowWith('Bundle: the price covers the whole contract'));
+    expect(screen.queryByRole('menuitem', { name: 'View contract' })).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'open in EVE 9' })).toBeInTheDocument();
+  });
+
+  it("reads the plan's own hub region for contracts", async () => {
     mockedLoadContracts.mockResolvedValue(
       snapshot([
-        contract({ contractId: 1, ...same }),
-        contract({ contractId: 2, ...same }),
-        contract({ contractId: 3, ...same }),
+        contract(),
+        contract({ contractId: 2, regionId: DOMAIN, locationId: AMARR_STATION }),
       ])
     );
-    renderModal({
-      sourcing: { acquisitionTierOverride: { me: 10, te: 20 }, overridePrice: 2_000_000 },
+    renderModal();
+    expect(await rowWith('Jita IV - Moon 4')).toBeTruthy();
+    expect(screen.queryByText('Amarr VIII')).toBeNull();
+  });
+
+  it('writes a picked market order as ME0/TE0 at its price', async () => {
+    const user = userEvent.setup();
+    mockedGetOrderBook.mockResolvedValue(orderBook([sellOrder({ price: 7_000_000 })]));
+    const props = renderModal();
+    await user.click(await rowWith('Market'));
+    expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
+      acquisitionTierOverride: { me: 0, te: 0, original: true },
+      overridePrice: 7_000_000,
     });
-    const items = await within(section('Contracts')).findAllByRole('listitem');
-    expect(items).toHaveLength(1);
-    expect(items[0]).toHaveTextContent(/Copy, 50 runs.*2,000,000 ISK.*×3 offers/);
-    expect(within(section('Contracts')).getAllByText('Selected')).toHaveLength(1);
+    expect(props.onClose).not.toHaveBeenCalled();
   });
 
-  it('hides a bundle when a pickable listing exists', async () => {
+  it('keeps the jobs typed when another original is picked, and drops them for a copy', async () => {
+    const user = userEvent.setup();
+    mockedGetOrderBook.mockResolvedValue(orderBook([sellOrder({ price: 7_000_000 })]));
+    mockedLoadContracts.mockResolvedValue(snapshot([contract({ price: 42_000_000 })]));
+    const props = renderModal({
+      sourcing: {
+        acquisitionTierOverride: { me: 0, te: 0, original: true, spreadJobs: 4 },
+        overridePrice: 9_000_000,
+      },
+    });
+    await user.click(await rowWith('Market'));
+    expect(props.onSourcingChange).toHaveBeenLastCalledWith(ASTERO_BP, {
+      acquisitionTierOverride: { me: 0, te: 0, original: true, spreadJobs: 4 },
+      overridePrice: 7_000_000,
+    });
+    await user.click(await rowWith('Contract'));
+    expect(props.onSourcingChange).toHaveBeenLastCalledWith(ASTERO_BP, {
+      acquisitionTierOverride: { me: 10, te: 20, original: false },
+      overridePrice: 42_000_000,
+    });
+  });
+
+  it('counts LP as already earned when the pilot has no LP value', async () => {
+    const user = userEvent.setup();
+    mockedFindLpOfferMatches.mockResolvedValue(lpResult([lpMatch()]));
+    const props = renderModal();
+    await user.click(await rowWith('LP'));
+    expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
+      acquisitionTierOverride: { me: 0, te: 0, original: false },
+      overridePrice: 12_000_000,
+    });
+    expect(mockedFindLpOfferMatches).toHaveBeenCalledWith(1, [ASTERO_BP]);
+  });
+});
+
+describe('BlueprintAcquisitionModal — filters', () => {
+  it('drops a source when its chip is turned off', async () => {
+    const user = userEvent.setup();
+    mockedLoadContracts.mockResolvedValue(snapshot([contract()]));
+    renderModal({ ownedCopies: [{ me: 8, te: 16, runs: 5 }] });
+    await rowWith('Contract');
+    await user.click(screen.getByRole('button', { name: /^Contracts/ }));
+    expect(within(await table()).queryByText('Contract')).toBeNull();
+    expect(within(await table()).getByText('Owned')).toBeInTheDocument();
+  });
+
+  it('shows only originals, and only a minimum ME, on request', async () => {
+    const user = userEvent.setup();
     mockedLoadContracts.mockResolvedValue(
-      snapshot([contract({ contractId: 1 }), contract({ contractId: 2, isMultiType: true })])
+      snapshot([contract()], [contract({ contractId: 2, runs: -1, price: 900_000_000 })])
     );
-    renderModal();
-    const items = await within(section('Contracts')).findAllByRole('listitem');
-    expect(items).toHaveLength(1);
-    expect(within(section('Contracts')).queryByText(/Bundle/)).not.toBeInTheDocument();
+    renderModal({ ownedCopies: [{ me: 2, te: 4, runs: 5 }] });
+    await rowWith('BPO');
+    await user.click(screen.getByRole('button', { name: /Filters/ }));
+    await user.click(screen.getByRole('button', { name: 'Originals' }));
+    expect(within(await table()).queryByText('BPC')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Copies' }));
+    await user.click(
+      within(screen.getByRole('group', { name: 'Minimum ME' })).getByRole('button', {
+        name: '≥ 10',
+      })
+    );
+    expect(within(await table()).queryByText('Owned')).toBeNull();
+  });
+});
+
+describe('BlueprintAcquisitionModal — what the plan uses', () => {
+  it('names the automatic pick and prices every option for the runs the plan needs', async () => {
+    const user = userEvent.setup();
+    mockedLoadContracts.mockResolvedValue(snapshot([contract({ runs: 1, price: 300_000 })]));
+    renderModal({ currentTier: { me: 10, te: 20, pool: { neededRuns: 2 } } });
+    expect(await rowWith('300,000')).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: /For 2 runs/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Columns' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: /For 2 runs/ }));
+    await user.keyboard('{Escape}');
+    expect(await screen.findByRole('columnheader', { name: /For 2 runs/ })).toBeInTheDocument();
+    expect(await rowWith('600,000')).toBeTruthy();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /Automatic: Contract · BPC · ME 10% \/ TE 20%/
+    );
+    expect(within(await table()).getByText('Auto')).toBeInTheDocument();
   });
 
-  it('says so when nothing is listed in the region', async () => {
-    renderModal();
-    expect(
-      await within(section('Contracts')).findByText('No public contract offers in The Forge.')
-    ).toBeInTheDocument();
+  it('shows an override and resets it to automatic', async () => {
+    const user = userEvent.setup();
+    const props = renderModal({
+      sourcing: { acquisitionTierOverride: { me: 7, te: 14 }, overridePrice: 25_000_000 },
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /Manual: ME 7% \/ TE 14% · 25,000,000 ISK/
+    );
+    await user.click(screen.getByRole('button', { name: 'Reset to automatic' }));
+    expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
+      acquisitionTierOverride: undefined,
+      overridePrice: undefined,
+    });
+  });
+
+  it('picks from a quick-pick card', async () => {
+    const user = userEvent.setup();
+    mockedLoadContracts.mockResolvedValue(snapshot([contract({ price: 42_000_000 })]));
+    const props = renderModal();
+    await user.click(await screen.findByRole('button', { name: /Cheapest to buy/ }));
+    expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
+      acquisitionTierOverride: { me: 10, te: 20, original: false },
+      overridePrice: 42_000_000,
+    });
+  });
+
+  it('picks a row from its Use button', async () => {
+    const user = userEvent.setup();
+    mockedLoadContracts.mockResolvedValue(
+      snapshot([contract({ price: 42_000_000 }), contract({ contractId: 2, price: 50_000_000 })])
+    );
+    const props = renderModal();
+    await user.click(await screen.findByRole('button', { name: /^Use Contract.*50,000,000/ }));
+    expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
+      acquisitionTierOverride: { me: 10, te: 20, original: false },
+      overridePrice: 50_000_000,
+    });
   });
 
   it('keeps a link to the full BPC Sourcing search', async () => {
     const user = userEvent.setup();
     const props = renderModal();
-    await user.click(screen.getByRole('button', { name: /See all in BPC Sourcing/ }));
+    await user.click(screen.getByRole('button', { name: 'See all in BPC Sourcing' }));
     expect(props.onSearchBpcSourcing).toHaveBeenCalledWith(ASTERO_BP);
   });
 });
 
-describe('BlueprintAcquisitionModal — Market', () => {
-  it("reads the plan's own hub region, cheapest first, marking orders at the hub station", async () => {
-    mockedGetOrderBook.mockResolvedValue(
-      orderBook([
-        sellOrder({ order_id: 1, price: 9_000_000 }),
-        sellOrder({ order_id: 2, price: 4_000_000, location_id: PERIMETER }),
-      ])
-    );
-    renderModal();
-
-    const items = await within(section('Market (incl. NPC-seeded)')).findAllByRole('listitem');
-    expect(mockedGetOrderBook).toHaveBeenCalledWith(THE_FORGE, ASTERO_BP);
-    expect(items[0]).toHaveTextContent(/4,000,000 ISK.*Perimeter II.*Cheapest/);
-    expect(items[1]).toHaveTextContent(/At Jita/);
-  });
-
-  it('writes a picked order as ME0/TE0 at its price', async () => {
+describe('BlueprintAcquisitionModal — Manual', () => {
+  it('forces the typed tier and price, leaving the job runs alone', async () => {
     const user = userEvent.setup();
-    mockedGetOrderBook.mockResolvedValue(orderBook([sellOrder({ price: 7_500_000 })]));
-    const props = renderModal();
-    const [row] = await within(section('Market (incl. NPC-seeded)')).findAllByRole('listitem');
-
-    await user.click(within(row).getByRole('button', { name: /Use this blueprint/ }));
-
+    const onPickRuns = vi.fn();
+    const props = renderModal({ onPickRuns });
+    const manual = section('Got one elsewhere?');
+    await user.clear(within(manual).getByLabelText('ME'));
+    await user.type(within(manual).getByLabelText('ME'), '7');
+    await user.clear(within(manual).getByLabelText('TE'));
+    await user.type(within(manual).getByLabelText('TE'), '14');
+    await user.type(within(manual).getByLabelText('Price'), '25000000');
+    await user.click(within(manual).getByRole('button', { name: 'Add & use' }));
     expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
-      acquisitionTierOverride: { me: 0, te: 0 },
-      overridePrice: 7_500_000,
+      acquisitionTierOverride: { me: 7, te: 14 },
+      overridePrice: 25_000_000,
     });
-  });
-
-  it('folds orders at one price and station into one row, volume summed', async () => {
-    mockedGetOrderBook.mockResolvedValue(
-      orderBook([
-        sellOrder({ order_id: 1, volume_remain: 3 }),
-        sellOrder({ order_id: 2, volume_remain: 2 }),
-      ])
-    );
-    renderModal();
-    const items = await within(section('Market (incl. NPC-seeded)')).findAllByRole('listitem');
-    expect(items).toHaveLength(1);
-    expect(items[0]).toHaveTextContent(/5 on sale.*×2 orders/);
-  });
-
-  it('lists the cheapest ten, saying how many there are', async () => {
-    mockedGetOrderBook.mockResolvedValue(
-      orderBook(
-        Array.from({ length: 12 }, (_, i) =>
-          sellOrder({ order_id: i + 1, price: 5_000_000 + i * 1_000 })
-        )
-      )
-    );
-    renderModal();
-    const market = section('Market (incl. NPC-seeded)');
-    expect(await within(market).findAllByRole('listitem')).toHaveLength(10);
-    expect(within(market).getByText('Showing 10 of 12')).toBeInTheDocument();
-  });
-
-  it('says so when the region has no sell orders', async () => {
-    renderModal();
-    expect(
-      await within(section('Market (incl. NPC-seeded)')).findByText('No sell orders in The Forge.')
-    ).toBeInTheDocument();
-  });
-
-  it("says it couldn't load, not that nobody sells, when the fetch fails", async () => {
-    mockedGetOrderBook.mockRejectedValue(new Error('420'));
-    renderModal();
-    const market = section('Market (incl. NPC-seeded)');
-    expect(await within(market).findByText("Couldn't load sell orders.")).toBeInTheDocument();
-    expect(within(market).queryByText(/No sell orders/)).not.toBeInTheDocument();
-  });
-
-  it('reads a Global Market Region item from its own region, saying why', async () => {
-    const GPMR = 19000001;
-    mockedLoadGlobalMarkets.mockResolvedValue([
-      { typeId: ASTERO_BP, regionId: GPMR, regionName: 'GPMR-01' },
-    ]);
-    renderModal();
-    await waitFor(() => expect(mockedGetOrderBook).toHaveBeenCalledWith(GPMR, ASTERO_BP));
-    expect(mockedGetOrderBook).not.toHaveBeenCalledWith(THE_FORGE, ASTERO_BP);
-    expect(
-      await within(section('Market (incl. NPC-seeded)')).findByText(/Showing GPMR-01/)
-    ).toBeInTheDocument();
-  });
-
-  it("switching hub re-reads that hub's region without touching the plan", async () => {
-    const user = userEvent.setup();
-    const props = renderModal();
-    await waitFor(() => expect(mockedGetOrderBook).toHaveBeenCalledWith(THE_FORGE, ASTERO_BP));
-
-    await user.click(screen.getByRole('combobox', { name: 'Compare at trade hub' }));
-    await user.click(screen.getByRole('option', { name: /Amarr VIII/ }));
-
-    await waitFor(() => expect(mockedGetOrderBook).toHaveBeenCalledWith(DOMAIN, ASTERO_BP));
-    expect(
-      await within(section('Market (incl. NPC-seeded)')).findByText('No sell orders in Domain.')
-    ).toBeInTheDocument();
-    expect(props.onSourcingChange).not.toHaveBeenCalled();
-  });
-
-  it('opens at the Build Plan hub, not Jita', async () => {
-    renderModal({ planHubId: 'amarr' });
-    await waitFor(() => expect(mockedGetOrderBook).toHaveBeenCalledWith(DOMAIN, ASTERO_BP));
-  });
-});
-
-describe('BlueprintAcquisitionModal — LP Store', () => {
-  it('says so when no LP corp sells this blueprint', async () => {
-    renderModal();
-    const lp = section('LP Store');
-    expect(
-      await within(lp).findByText(/No LP Store you have LP with offers this blueprint/)
-    ).toBeInTheDocument();
-    expect(within(lp).queryByRole('textbox', { name: /Your LP value/ })).not.toBeInTheDocument();
-    expect(within(lp).queryByText(/Prices an LP Store pick/)).not.toBeInTheDocument();
-  });
-
-  it('names the corp and price when an LP store sells this blueprint', async () => {
-    mockedFindLpOfferMatches.mockResolvedValue(lpResult([lpMatch()]));
-    renderModal();
-    const lp = section('LP Store');
-    expect(await within(lp).findByText(/Sisters of EVE/)).toBeInTheDocument();
-    expect(within(lp).getByText(/12,000,000 ISK \+ 950,000 LP/)).toBeInTheDocument();
-    expect(
-      await within(lp).findByText(/12,000,000 ISK, LP counted as already earned/)
-    ).toBeInTheDocument();
-  });
-
-  it("charges the LP at the pilot's own LP Value when they set one", async () => {
-    useLpValue.setState({ value: 1_000, hydrated: true });
-    mockedFindLpOfferMatches.mockResolvedValue(lpResult([lpMatch()]));
-    renderModal();
-    const lp = section('LP Store');
-    expect(
-      await within(lp).findByText(/962,000,000 ISK with LP at your 1,000 ISK.LP/)
-    ).toBeInTheDocument();
-  });
-
-  it("links to the offering corp's LP Store page", async () => {
-    mockedFindLpOfferMatches.mockResolvedValue(lpResult([lpMatch()]));
-    renderModal();
-    const link = await screen.findByRole('link', { name: /Sisters of EVE/ });
-    expect(link).toHaveAttribute('href', '/wallet/lp-store/1000125?offer=1');
-  });
-
-  it('lists every corp that sells it, when more than one does', async () => {
-    mockedFindLpOfferMatches.mockResolvedValue(
-      lpResult([
-        lpMatch(),
-        lpMatch({
-          corporationId: 1000126,
-          corpName: 'Other Corp',
-          offer: { ...ASTERO_BPC_OFFER, isk_cost: 10_000_000 },
-        }),
-      ])
-    );
-    renderModal();
-    const lp = section('LP Store');
-    expect(await within(lp).findByText(/Sisters of EVE/)).toBeInTheDocument();
-    expect(within(lp).getByText(/Other Corp/)).toBeInTheDocument();
-  });
-
-  it('notes a redemption that hands over more than one copy', async () => {
-    mockedFindLpOfferMatches.mockResolvedValue(
-      lpResult([lpMatch({ offer: { ...ASTERO_BPC_OFFER, quantity: 3 } })])
-    );
-    renderModal();
-    expect(await screen.findByText(/3 copies per redemption/)).toBeInTheDocument();
-  });
-
-  it('notes when the offer also demands a required item', async () => {
-    mockedFindLpOfferMatches.mockResolvedValue(
-      lpResult([
-        lpMatch({
-          offer: { ...ASTERO_BPC_OFFER, required_items: [{ type_id: 44992, quantity: 5 }] },
-        }),
-      ])
-    );
-    renderModal();
-    expect(await screen.findByText(/plus 1 required item/)).toBeInTheDocument();
-  });
-
-  it("looks up matches by the blueprint's own typeID, for the given character", async () => {
-    renderModal({ characterId: 42, blueprintTypeID: 999 });
-    await waitFor(() => expect(mockedFindLpOfferMatches).toHaveBeenCalledWith(42, [999]));
-  });
-
-  it('prices a pick at ISK + LP x the rate the pilot enters, and keeps the rate', async () => {
-    const user = userEvent.setup();
-    mockedFindLpOfferMatches.mockResolvedValue(lpResult([lpMatch()]));
-    const props = renderModal();
-    const input = screen.getByRole('textbox', { name: /Your LP value/ });
-    await waitFor(() => expect(input).toBeEnabled());
-
-    await user.clear(input);
-    await user.type(input, '1000{Enter}');
-    const lp = section('LP Store');
-    expect(await within(lp).findByText(/962,000,000 ISK with LP/)).toBeInTheDocument();
-    await user.click(within(lp).getByRole('button', { name: /Use this blueprint/ }));
-
-    expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
-      acquisitionTierOverride: { me: 0, te: 0 },
-      overridePrice: 962_000_000,
-    });
-    expect(useLpValue.getState().value).toBe(1000);
+    expect(onPickRuns).not.toHaveBeenCalled();
   });
 });
 
@@ -629,57 +660,46 @@ describe('BlueprintAcquisitionModal — Invent (issue #3990)', () => {
     };
   }
 
-  it('has no Invent section for a blueprint nothing invents', () => {
+  it('has no Invent details or chip for a blueprint nothing invents', () => {
     renderModal();
     expect(screen.queryByRole('heading', { name: 'Invent' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Invent/ })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
   });
 
-  it('lists every input line and an expected cost per run for each decryptor choice', async () => {
+  it('lists the inputs, and a row per decryptor choice', async () => {
     renderModal({ invention: invention(20_000) });
     const invent = section('Invent');
     expect(
       await within(invent).findByText(/Datacore - Mechanical Engineering × 8 × 500,000/)
     ).toBeTruthy();
     expect(within(invent).getByText(/20,000 ISK · Gyrostabilizer I Blueprint, 1 run/)).toBeTruthy();
-    expect(within(invent).getByText('520,000 ISK')).toBeTruthy();
     expect(within(invent).getByText('45.6%')).toBeTruthy();
-    expect(within(invent).getByText(/4,540,000 ISK, before a decryptor/)).toBeTruthy();
-    const rows = within(invent)
-      .getAllByRole('listitem')
-      .map((li) => li.textContent);
-    expect(rows.some((r) => r?.startsWith('No decryptor · 45.6% · ME 2% / TE 4% · 10 runs'))).toBe(
-      true
-    );
-    expect(
-      rows.some((r) =>
-        /Optimized Attainment Decryptor \(2,400,000 ISK\) · 86\.7% · ME 3% \/ TE 2% · 12 runs · Expected cost per run/.test(
-          r ?? ''
-        )
-      )
-    ).toBe(true);
+    expect(await rowWith('No decryptor')).toBeTruthy();
+    expect(await rowWith('Optimized Attainment Decryptor (2,400,000 ISK)')).toBeTruthy();
   });
 
-  it('writes a picked tier marked invented, priced live, and sets the copy’s runs', async () => {
+  it('writes a picked tier marked invented, and sets the copy’s runs', async () => {
     const user = userEvent.setup();
     const onPickRuns = vi.fn();
     const props = renderModal({ invention: invention(20_000), onPickRuns });
-    await user.click(
-      within(section('Invent')).getByRole('button', { name: /Use this blueprint: No decryptor/ })
-    );
-    const [[, patch]] = vi.mocked(props.onSourcingChange).mock.calls;
-    expect(patch).toEqual({
+    await user.click(await rowWith('No decryptor'));
+    expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
       acquisitionTierOverride: { me: 2, te: 4, invented: { runs: 10 } },
       overridePrice: undefined,
     });
     expect(onPickRuns).toHaveBeenCalledWith(10);
   });
 
-  it('says the copy job is unavailable without a T1 original, and offers no pick', () => {
-    renderModal({ invention: invention(null) });
-    const invent = section('Invent');
-    expect(within(invent).getByText(/no character owns Gyrostabilizer I Blueprint/)).toBeTruthy();
-    for (const button of within(invent).getAllByRole('button', { name: /Use this blueprint/ })) {
-      expect((button as HTMLButtonElement).disabled).toBe(true);
-    }
+  it('says the copy job is unavailable without a T1 original, and offers no pick', async () => {
+    const user = userEvent.setup();
+    const props = renderModal({ invention: invention(null) });
+    expect(
+      within(section('Invent')).getByText(/no character owns Gyrostabilizer I Blueprint/)
+    ).toBeTruthy();
+    await user.click(await rowWith('No decryptor'));
+    expect(props.onSourcingChange).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNow } from './useNow';
+import { MINUTE_MS } from './age';
+import { useTicker } from './ticker';
 import { useRetryableLoad } from './useRetryableLoad';
 
 export type AsyncLoad<T> =
@@ -67,6 +68,6 @@ export function useWindowedLoad<T>(
   loader: () => Promise<T>,
   ms: number
 ): AsyncLoad<T> {
-  const window = Math.floor(useNow() / ms);
+  const window = Math.floor(useTicker(Math.min(ms, MINUTE_MS)) / ms);
   return useKeptLoad(useKeyedLoad(key === null ? null : `${key}@${window}`, loader), key ?? '');
 }

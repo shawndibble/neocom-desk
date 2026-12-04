@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   entityInfoHref,
+  entityInfoNavigation,
+  infoDepth,
   formatEntityInfo,
   infoTabHref,
   parseEntityInfo,
@@ -131,5 +133,45 @@ describe('the infoTab param', () => {
       )
     ).toBe('/x?info=corporation-2');
     expect(withoutEntityInfo('?info=character-1&infoTab=interactions&a=b')).toBe('?a=b');
+  });
+});
+
+describe('entityInfoNavigation', () => {
+  it('a first open carries no state', () => {
+    expect(
+      entityInfoNavigation(
+        { pathname: '/a', search: '?x=1', state: null },
+        { kind: 'skill', id: 3 }
+      )
+    ).toEqual({ to: '/a?x=1&info=skill-3', state: undefined, replace: false });
+  });
+
+  it('an open from open info counts one step deeper and keeps the rest of the state', () => {
+    const here = { pathname: '/a', search: '?info=character-1', state: { keep: true } };
+    const first = entityInfoNavigation(here, { kind: 'skill', id: 3 });
+    expect(first.replace).toBe(false);
+    expect(first.state).toMatchObject({ keep: true });
+    expect(infoDepth(first.state)).toBe(2);
+    const second = entityInfoNavigation(
+      { ...here, search: '?info=skill-3', state: first.state },
+      { kind: 'place', id: 4 }
+    );
+    expect(infoDepth(second.state)).toBe(3);
+  });
+
+  it('opening the info already open replaces it and keeps its state', () => {
+    const here = { pathname: '/a', search: '?info=skill-3&infoTab=x', state: { infoDepth: 2 } };
+    expect(entityInfoNavigation(here, { kind: 'skill', id: 3 })).toEqual({
+      to: '/a?info=skill-3',
+      state: here.state,
+      replace: true,
+    });
+  });
+});
+
+describe('infoDepth', () => {
+  it('is 1 for a cold state, or a depth written before this page load', () => {
+    expect(infoDepth(undefined)).toBe(1);
+    expect(infoDepth({ infoDepth: 3 })).toBe(1);
   });
 });

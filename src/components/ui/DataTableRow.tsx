@@ -9,7 +9,7 @@ import {
 import { cx } from '@/lib/cx';
 import { useChangedSinceMount } from '@/lib/useChangedSinceMount';
 import { interactiveClassName, selectedRowClassName } from './controlStyles';
-import { useLiftAfterHoldGuard } from './liftAfterHold';
+import { isContextMenuKey, useLiftAfterHoldGuard } from './liftAfterHold';
 import { isRowOwnEvent } from './rowEvents';
 import * as Icon from './icons';
 import { Caret } from './Disclosure';
@@ -57,10 +57,6 @@ export interface DataTableRowProps<T> {
   trailingColumns: number;
   measureRef: ((node: HTMLTableRowElement | null) => void) | undefined;
   remeasure: ((node: HTMLTableRowElement) => void) | undefined;
-}
-
-function isContextMenuKey(event: { key: string; shiftKey: boolean }): boolean {
-  return event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey);
 }
 
 function DataTableRowImpl<T>({

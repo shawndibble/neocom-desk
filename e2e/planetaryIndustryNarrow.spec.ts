@@ -149,7 +149,7 @@ test.describe('PI Colonies — Switch to an alt (issue #1770)', () => {
 
 test.describe('PI Colonies — alt group data age (issue #2291)', () => {
   const ALT_ID = 90000003;
-  const ALT_PLANET_ID = 40009999;
+  const ALT_PLANET_ID = 40009082;
   const LONG_NAME = 'Abcdefghij Klmnopqrstuvwxy Zabcdefghi';
   const LAPTOP = { width: 1024, height: 768 };
 
@@ -217,32 +217,6 @@ test.describe('PI Colonies — alt group data age (issue #2291)', () => {
     const listFetchedAt = await seedCachedAlt(page);
     await page.route(`https://esi.evetech.net/characters/${ALT_ID}/**`, (route) =>
       route.fulfill({ status: 404, contentType: 'application/json', body: '{}' })
-    );
-    await page.route('https://esi.evetech.net/universe/systems/**', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          system_id: 30000142,
-          name: 'Jita',
-          security_status: 0.95,
-          constellation_id: 20000020,
-          star_id: 40009076,
-        }),
-      })
-    );
-    await page.route(`https://esi.evetech.net/universe/planets/${ALT_PLANET_ID}**`, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          planet_id: ALT_PLANET_ID,
-          name: 'Jita IV',
-          system_id: 30000142,
-          type_id: 11,
-          position: { x: 0, y: 0, z: 0 },
-        }),
-      })
     );
     await page.reload();
 

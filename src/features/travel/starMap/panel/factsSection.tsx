@@ -43,7 +43,9 @@ export default function FactsSection({ system, layer, data }: PanelSectionProps)
               ? t('travel.starMap.panel.here')
               : formatNumber(away),
     },
-    ...(layer.figure ? [{ key: layer.id, caption: t(layer.labelKey), value: figure }] : []),
+    ...(layer.figure && !layer.figureInPanelHeader
+      ? [{ key: layer.id, caption: t(layer.labelKey), value: figure }]
+      : []),
     ...[
       {
         key: 'shipKills',
@@ -62,7 +64,7 @@ export default function FactsSection({ system, layer, data }: PanelSectionProps)
     ].filter((cell) => !(layer.figure && cell.shownByLayer === layer.id)),
   ];
   return (
-    <dl className="grid grid-cols-2 gap-y-2 border-y border-line py-2 sm:grid-cols-4 sm:divide-x sm:divide-line">
+    <dl className="grid grid-cols-2 gap-y-2 border-y border-line py-2 sm:auto-cols-fr sm:grid-flow-col sm:divide-x sm:divide-line">
       {cells.map((c) => (
         <Fact key={c.key} caption={c.caption}>
           {c.value}

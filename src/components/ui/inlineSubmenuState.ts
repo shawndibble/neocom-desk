@@ -49,7 +49,7 @@ export function inlineTriggerProps(inline: InlineSub, className?: string) {
     'aria-haspopup': 'menu' as const,
     'aria-expanded': inline.open,
     'aria-controls': inline.open ? inline.id : undefined,
-    className: cx('justify-between', inline.open && 'bg-panel-2', className),
+    className: cx('justify-between', inline.open && 'bg-line', className),
     onSelect: (event: Event) => {
       event.preventDefault();
       inline.setOpen(!inline.open);

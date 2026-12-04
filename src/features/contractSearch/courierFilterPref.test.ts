@@ -18,6 +18,7 @@ const NARROWED: StoredCourierFilter = {
   maxCollateral: '50000000',
   maxVolume: '5000',
   minDays: '2',
+  maxPickupJumps: '5',
 };
 
 beforeEach(async () => {
@@ -28,6 +29,12 @@ beforeEach(async () => {
 describe('parseStoredCourierFilter', () => {
   it('accepts a complete, valid record', () => {
     expect(parseStoredCourierFilter({ ...NARROWED })).toEqual(NARROWED);
+  });
+
+  it('keeps a record saved before the max jumps to pickup existed, with no limit', () => {
+    const older: Record<string, unknown> = { ...NARROWED };
+    delete older.maxPickupJumps;
+    expect(parseStoredCourierFilter(older)).toEqual({ ...NARROWED, maxPickupJumps: '' });
   });
 
   it('rejects an unknown space kind', () => {
