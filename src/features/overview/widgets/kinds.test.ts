@@ -41,6 +41,7 @@ const ALL_IDS = [
   'incursions',
   'sovRaids',
   'militaryCampaigns',
+  'factionWarfare',
   'routeSafety',
   'hauling',
   'kills',

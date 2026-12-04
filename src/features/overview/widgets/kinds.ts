@@ -326,6 +326,13 @@ const SPECS = {
     campaignFaction: true,
     endpoints: ['getCharacterMilitaryCampaignObjectives'],
   },
+  factionWarfare: {
+    category: 'conflict',
+    views: NCT,
+    view: 'number',
+    size: 'M',
+    endpoints: ['getCharacterFwStats'],
+  },
   routeSafety: {
     category: 'travel',
     views: NCT,

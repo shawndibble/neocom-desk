@@ -104,6 +104,7 @@ describe('SCOPES (Base Grant)', () => {
         'esi-activities.read_character.v1',
         'esi-structures.read_character.v1',
         'esi.activity.char:read',
+        'esi-characters.read_fw_stats.v1',
       ].sort()
     );
   });
@@ -172,6 +173,11 @@ describe('scopesForGroup', () => {
   it("lists exactly the militaryCampaigns group's scopes (issue #6703)", () => {
     expect([...scopesForGroup('militaryCampaigns')]).toEqual(['esi.activity.char:read']);
     expect(SCOPES).toContain('esi.activity.char:read');
+  });
+
+  it("lists exactly the factionWarfare group's scopes (issue #7028)", () => {
+    expect([...scopesForGroup('factionWarfare')]).toEqual(['esi-characters.read_fw_stats.v1']);
+    expect(SCOPES).toContain('esi-characters.read_fw_stats.v1');
   });
 
   it("lists exactly the corpProjects group's scopes (issue #4786)", () => {

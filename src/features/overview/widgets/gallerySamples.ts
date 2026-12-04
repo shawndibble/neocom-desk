@@ -1000,6 +1000,23 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         ],
       ],
     },
+    factionWarfare: {
+      value: '1,240',
+      unit: t('overview.widgets.factionWarfare.unit', { count: 1240 }),
+      note: t('overview.widgets.factionWarfare.killsWeek', { count: 14, kills: '14' }),
+      rows: [
+        [
+          'Kestrel Vane',
+          t('overview.widgets.factionWarfare.rankBest', { rank: 4, best: 5 }),
+          '860',
+        ],
+        [
+          'Orsa Tellemar',
+          t('overview.widgets.factionWarfare.rankBest', { rank: 2, best: 2 }),
+          '380',
+        ],
+      ],
+    },
     sovRaids: {
       value: '2',
       unit: t('travel.sovRaids.unit', { count: 2 }),
