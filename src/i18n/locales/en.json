@@ -17586,6 +17586,12 @@
   "publicInfo": {
     "loadFailedHint": "Couldn't look this up. Check your connection, then try again.",
     "title": "Public info",
+    "factionState": {
+      "loading": "Loading faction",
+      "loadFailed": "Couldn't load this faction",
+      "unknown": "Can't find this faction",
+      "unknownHint": "Neocom Desk has no record of this faction."
+    },
     "tabsLabel": "Character, corporation, alliance, and employment",
     "characterTab": "Character",
     "corporationTab": "Corporation",
@@ -18029,6 +18035,8 @@
     "planetCount": "{{type}} {{count}}",
     "stations": "Stations",
     "contentsFailed": "Couldn't load the planets and stations",
+    "notLoaded": "Not loaded",
+    "stationFailed": "Couldn't load the station details",
     "kind": {
       "region": "Region",
       "solar_system": "Solar system",

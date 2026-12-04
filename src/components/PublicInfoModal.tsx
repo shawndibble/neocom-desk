@@ -80,7 +80,7 @@ export function PublicInfoModal() {
   const focusAfterCommit = useFocusAfterCommit();
   const openTab = (id: PublicInfoKind) => {
     setActiveTab(id);
-    if (urlTab !== null) setUrlTab(null);
+    setUrlTab(id);
     focusAfterCommit(() => document.getElementById(tabDomId(tabsId, id)));
   };
   const [character, setCharacter] = useState<CharacterState>(IDLE);
@@ -93,7 +93,21 @@ export function PublicInfoModal() {
     character.status === 'ready' &&
     characters.length > 0 &&
     !characters.some((c) => c.characterId === request.id);
-  const activeTab = urlTab === 'interactions' && interactionsOffered ? 'interactions' : chosenTab;
+  const urlTabValid =
+    urlTab === 'interactions'
+      ? interactionsOffered
+      : urlTab === 'character'
+        ? character.status !== 'idle'
+        : urlTab === 'corporation'
+          ? corporation.status !== 'idle'
+          : urlTab === 'alliance'
+            ? alliance.status !== 'idle'
+            : urlTab === 'employment' &&
+              request?.kind === 'character' &&
+              !isNpcCharacterId(request.id) &&
+              character.status !== 'idle' &&
+              character.status !== 'unknown';
+  const activeTab = urlTabValid ? (urlTab as typeof chosenTab) : chosenTab;
   const activeState =
     activeTab === 'character' ? character : activeTab === 'corporation' ? corporation : alliance;
   const [resultRef, , holdFocus] = useRetryFocus<HTMLDivElement>(
@@ -241,8 +255,7 @@ export function PublicInfoModal() {
             value={activeTab}
             onChange={(id) => {
               setActiveTab(id as PublicInfoKind | 'employment' | 'interactions');
-              if (id === 'interactions' || urlTab !== null)
-                setUrlTab(id === 'interactions' ? id : null);
+              setUrlTab(id);
             }}
             label={t('publicInfo.tabsLabel')}
           />

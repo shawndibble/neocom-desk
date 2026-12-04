@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui';
 import { Pill } from '@/components/ui/Pill';
 import { loadStationById } from '@/features/places';
 import { useAsyncLoad } from '@/lib/useAsyncLoad';
@@ -9,9 +10,15 @@ import { CorporationLink } from './EntityLink';
 
 export function StationInfoRows({ stationId }: { stationId: number }) {
   const { t } = useTranslation();
-  const station = useAsyncLoad(loadStationById).data?.get(stationId);
-  const corporations = useAsyncLoad(loadNpcCorporations).data;
-  const agents = useAsyncLoad(loadAgents).data;
+  const stationLoad = useAsyncLoad(loadStationById);
+  const corporationsLoad = useAsyncLoad(loadNpcCorporations);
+  const agentsLoad = useAsyncLoad(loadAgents);
+  const station = stationLoad.data?.get(stationId);
+  const corporations = corporationsLoad.data;
+  const agents = agentsLoad.data;
+  const failed = [stationLoad, corporationsLoad, agentsLoad].filter(
+    (load) => load.status === 'failed'
+  );
   const ownerId = station?.ownerCorporationId;
   const owner = ownerId === undefined ? undefined : corporations?.corporationById(ownerId);
   const agentsHere = useMemo(
@@ -20,6 +27,17 @@ export function StationInfoRows({ stationId }: { stationId: number }) {
   );
   return (
     <>
+      {failed.length > 0 && (
+        <>
+          <dt className="text-text-dim">{t('placeInfo.notLoaded')}</dt>
+          <dd role="alert" className="flex flex-wrap items-center gap-2">
+            {t('placeInfo.stationFailed')}
+            <Button size="sm" onClick={() => failed.forEach((load) => load.retry())}>
+              {t('common.retry')}
+            </Button>
+          </dd>
+        </>
+      )}
       {owner && (
         <>
           <dt className="text-text-dim">{t('placeInfo.owner')}</dt>

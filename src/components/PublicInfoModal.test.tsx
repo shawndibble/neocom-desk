@@ -649,7 +649,7 @@ describe('PublicInfoModal', () => {
       expect(await dialog.findByText('Interactions with Mira Vell (91)')).toBeInTheDocument();
       await waitFor(() => expect(locationProbe.search).toContain('infoTab=interactions'));
       dialog.getByRole('tab', { name: 'Employment' }).click();
-      await waitFor(() => expect(locationProbe.search).not.toContain('infoTab'));
+      await waitFor(() => expect(locationProbe.search).toContain('infoTab=employment'));
     });
 
     it('opens on the tab a URL names, so Back from a row lands here', async () => {
