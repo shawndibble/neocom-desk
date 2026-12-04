@@ -24060,6 +24060,10 @@
         "name": "Check a route before you undock",
         "summary": "Compare routes with last hour's kills, avoid a system, and use Thera, Turnur and jump bridges."
       },
+      "starMap": {
+        "name": "Use the Star Map",
+        "summary": "Color systems by kills, sov or Incursions, find the nearest service or agent, add stops and follow a pilot."
+      },
       "miningSurvey": {
         "name": "Track a field, pay your moon tax",
         "summary": "Paste Survey Scanner copies to see when the field runs dry, then assign and settle moon tax."
@@ -24113,6 +24117,7 @@
         "contractSearch": "Bargain contracts and good hauls",
         "moveAssets": "Bring scattered stuff to one place",
         "routeSafety": "Check a route before you undock",
+        "starMap": "Use the Star Map",
         "miningSurvey": "Track a field, pay your moon tax",
         "srpClaim": "File a ship replacement claim",
         "corpTaxBook": "Bill your corp's moon miners",
