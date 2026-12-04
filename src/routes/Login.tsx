@@ -22,7 +22,7 @@ import { useBelowFold } from '@/features/landing/useBelowFold';
 import { LandingHeader } from '@/features/landing/LandingHeader';
 import { HeroReticle } from '@/features/landing/HeroReticle';
 import { hudLabelClassName } from '@/features/landing/hudLabel';
-import { PublicPasteBox } from '@/features/publicPaste/PublicPasteBox';
+import { PublicPasteListener } from '@/features/publicPaste/PublicPasteListener';
 import { ProofStrip } from '@/features/landing/ProofStrip';
 import { Reveal } from '@/features/landing/Reveal';
 import { PromoVideo } from '@/features/landing/PromoVideo';
@@ -154,9 +154,7 @@ export function Login() {
           </div>
         </section>
 
-        <section className="mx-auto flex max-w-page justify-center px-4 py-8 sm:px-6">
-          <PublicPasteBox />
-        </section>
+        <PublicPasteListener />
 
         <ProofStrip />
 

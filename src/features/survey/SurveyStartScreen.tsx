@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -20,7 +20,7 @@ import { loadPayees } from '@/features/miningTax/payees';
 import { appUrl } from '@/features/share/shareStore';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { writeToClipboard } from '@/lib/clipboard';
-import { isTypingTarget } from '@/lib/shortcuts';
+import { isTypingTarget, type SurveyScanState } from '@/lib/shortcuts';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { linkSharedPopSurvey } from '@/sync/sharedPops';
 import { ScanFeedback } from './ScanFeedback';
@@ -162,6 +162,15 @@ export function SurveyStartScreen() {
     document.addEventListener('paste', listener);
     return () => document.removeEventListener('paste', listener);
   }, []);
+
+  const pastedScan = (useLocation().state as Partial<SurveyScanState> | null)?.surveyScanText;
+  const addPasted = useEffectEvent((text: string) => void trackedAdd(text));
+  const pastedDone = useRef(false);
+  useEffect(() => {
+    if (typeof pastedScan !== 'string' || pastedDone.current) return;
+    pastedDone.current = true;
+    addPasted(pastedScan);
+  }, [pastedScan]);
 
   const verifiedPayeeId =
     names.payeeByName && names.payee !== 'idle' && names.payee !== 'loading' && names.payee.ok

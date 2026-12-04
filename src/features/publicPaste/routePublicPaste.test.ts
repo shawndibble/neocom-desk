@@ -26,6 +26,11 @@ describe('routePublicPaste', () => {
     });
   });
 
+  it('sends a survey scan to the survey start', async () => {
+    classified('survey');
+    expect(await routePublicPaste('scan')).toEqual({ kind: 'survey', text: 'scan' });
+  });
+
   it('turns a fit into a share code', async () => {
     classified('fitting');
     loadFittingFromText.mockResolvedValue({ kind: 'fitting', fitting: { name: 'x' } });
@@ -45,7 +50,7 @@ describe('routePublicPaste', () => {
     expect(await routePublicPaste('x')).toEqual({ kind: 'unreadable' });
   });
 
-  it.each(['pilotList', 'dscan', 'skillPlan', 'blueprintList', 'survey'])(
+  it.each(['pilotList', 'dscan', 'skillPlan', 'blueprintList'])(
     'asks for a login on %s',
     async (destination) => {
       classified(destination);
