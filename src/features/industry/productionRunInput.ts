@@ -15,7 +15,7 @@ export function validateProductionRunInput({
   jobFee,
 }: ProductionRunInput): ProductionRunInputErrors {
   const errors: ProductionRunInputErrors = {};
-  if (quantity <= 0) errors.quantity = true;
+  if (!Number.isInteger(quantity) || quantity <= 0) errors.quantity = true;
   if (materialCost <= 0 && jobFee <= 0) errors.cost = true;
   return errors;
 }

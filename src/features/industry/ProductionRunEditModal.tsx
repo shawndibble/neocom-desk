@@ -1,9 +1,11 @@
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { db, type ProductionRunRecord } from '@/db';
 import { removeProductionOrderWatch, removeProductionSaleLink, scheduleSync } from '@/sync';
 import { Button, FieldError, IconButton, Modal } from '@/components/ui';
+import { DialogFooter } from '@/components/ui/DialogFooter';
+import { InlineError } from '@/components/ui/InlineError';
 import { Field, Fields } from '@/components/ui/Fields';
 import * as Icon from '@/components/ui/icons';
 import { SourcingInput } from './SourcingInput';
@@ -40,31 +42,58 @@ export function ProductionRunEditModal({
   onDelete: (runId: string) => void;
 }) {
   const { t } = useTranslation();
+  const formId = useId();
+  const [dirty, setDirty] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   async function saveEdit({ quantity, materialCost, jobFee }: ProductionRunInput) {
     if (!row) return;
-    await db.productionRuns.put({
-      ...row.run,
-      quantity,
-      materialCost,
-      jobFee,
-      totalCost: materialCost + jobFee,
-      updatedAt: Date.now(),
-    });
+    setSaveFailed(false);
+    try {
+      await db.productionRuns.put({
+        ...row.run,
+        quantity,
+        materialCost,
+        jobFee,
+        totalCost: materialCost + jobFee,
+        updatedAt: Date.now(),
+      });
+    } catch {
+      setSaveFailed(true);
+      return;
+    }
     scheduleSync(characterId, { collections: ['productionRuns'] });
+    setDirty(false);
     onClose();
   }
 
   return (
-    <Modal open={row !== undefined} onClose={onClose} title={t('industry.editProductionRun')}>
+    <Modal
+      open={row !== undefined}
+      onClose={onClose}
+      title={t('industry.editProductionRun')}
+      dirty={dirty}
+      footer={
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button variant="primary" type="submit" form={formId}>
+            {t('industry.saveProductionRun')}
+          </Button>
+        </DialogFooter>
+      }
+    >
       {row && (
         <div className="space-y-4">
           <ProductionRunForm
             key={row.run.id}
+            formId={formId}
             initial={row.run}
             onSubmit={(input) => void saveEdit(input)}
-            submitLabel={t('industry.saveProductionRun')}
+            onDirtyChange={setDirty}
           />
+          {saveFailed && <InlineError>{t('industry.productionRunSaveError')}</InlineError>}
           {(row.saleLinks.length > 0 || row.orderWatches.length > 0) && (
             <div className="space-y-1 border-t border-line pt-3">
               <p className={eyebrowClassName}>{t('industry.linkedSales')}</p>
@@ -117,11 +146,7 @@ export function ProductionRunEditModal({
               </ul>
             </div>
           )}
-          <Button
-            variant="danger"
-            onClick={() => onDelete(row.run.id)}
-            className="w-full justify-center"
-          >
+          <Button variant="danger" onClick={() => onDelete(row.run.id)}>
             <Icon.Close /> {t('industry.deleteProductionRun')}
           </Button>
         </div>
@@ -132,13 +157,17 @@ export function ProductionRunEditModal({
 
 interface ProductionRunFormProps {
   hint?: string;
+  formId?: string;
+  onDirtyChange?: (dirty: boolean) => void;
   initial: Pick<ProductionRunRecord, 'quantity' | 'materialCost' | 'jobFee'> | null;
   onSubmit: (input: ProductionRunInput) => void;
-  submitLabel: string;
+  submitLabel?: string;
 }
 
 export function ProductionRunForm({
   hint,
+  formId,
+  onDirtyChange,
   initial,
   onSubmit,
   submitLabel,
@@ -154,6 +183,10 @@ export function ProductionRunForm({
     jobFee: unmaskNumber(form.jobFee) ?? 0,
   };
   const { materialCost, jobFee } = input;
+  const dirty = initial !== null && JSON.stringify(form) !== JSON.stringify(runForm(initial));
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
   const errors = attempted ? validateProductionRunInput(input) : {};
 
   function submit() {
@@ -164,7 +197,15 @@ export function ProductionRunForm({
   }
 
   return (
-    <div className="space-y-4">
+    <form
+      id={formId}
+      noValidate
+      className="space-y-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
       {hint && <p className="text-[0.6875rem] text-text-dim">{hint}</p>}
       <div className="grid grid-cols-3 gap-3">
         <Fields variant="stacked">
@@ -232,9 +273,11 @@ export function ProductionRunForm({
           {formatIsk(materialCost + jobFee)}
         </span>
       </div>
-      <Button variant="primary" onClick={submit} className="w-full justify-center">
-        {submitLabel}
-      </Button>
-    </div>
+      {submitLabel && (
+        <Button variant="primary" onClick={submit} className="w-full justify-center">
+          {submitLabel}
+        </Button>
+      )}
+    </form>
   );
 }

@@ -8,6 +8,12 @@ describe('validateProductionRunInput', () => {
     });
   });
 
+  it('flags a fractional quantity', () => {
+    expect(validateProductionRunInput({ quantity: 1.5, materialCost: 1000, jobFee: 100 })).toEqual({
+      quantity: true,
+    });
+  });
+
   it('flags both costs 0 with a positive quantity', () => {
     expect(validateProductionRunInput({ quantity: 5, materialCost: 0, jobFee: 0 })).toEqual({
       cost: true,

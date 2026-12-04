@@ -234,7 +234,6 @@ describe('ProductionRunsPanel', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Edit production run' });
     await user.click(within(dialog).getByRole('button', { name: 'Delete production run' }));
     const confirm = await screen.findByRole('dialog', { name: 'Delete production run' });
-    expect(screen.queryByRole('dialog', { name: 'Edit production run' })).not.toBeInTheDocument();
     expect(await db.productionRuns.count()).toBe(1);
     await user.click(within(confirm).getByRole('button', { name: 'Delete production run' }));
 
@@ -261,6 +260,7 @@ describe('ProductionRunsPanel', () => {
         screen.queryByRole('dialog', { name: 'Delete production run' })
       ).not.toBeInTheDocument();
     });
+    expect(screen.getByRole('dialog', { name: 'Edit production run' })).toBeTruthy();
     expect(await db.productionRuns.count()).toBe(1);
   });
 
@@ -732,6 +732,18 @@ describe('ProductionRunsPanel input validation', () => {
     expect(scheduleSync).toHaveBeenCalledTimes(1);
   });
 
+  it('edit: refuses a fractional Quantity', async () => {
+    const user = userEvent.setup();
+    const dialog = await openEditDialog(user);
+    await blank(user, dialog, 'Qty');
+    await user.type(within(dialog).getByLabelText('Qty'), '1.5');
+    await user.tab();
+    await save(user, dialog);
+
+    expect(within(dialog).getByLabelText('Qty').getAttribute('aria-invalid')).toBe('true');
+    expect((await db.productionRuns.get('run-1'))?.quantity).toBe(5);
+  });
+
   it('edit: refuses a blank Quantity instead of keeping the old value', async () => {
     const user = userEvent.setup();
     const dialog = await openEditDialog(user);
@@ -757,6 +769,8 @@ describe('ProductionRunsPanel input validation', () => {
     expect(scheduleSync).not.toHaveBeenCalled();
 
     await user.keyboard('{Escape}');
+    const discard = await screen.findByRole('dialog', { name: 'Discard what you typed?' });
+    await user.click(within(discard).getByRole('button', { name: 'Discard' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'Edit production run' })).toBeNull();
     });
