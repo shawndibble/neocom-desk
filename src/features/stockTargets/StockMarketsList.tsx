@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { SecurityStatus } from '@/components/SecurityStatus';
@@ -16,12 +16,15 @@ import {
   type DataTableColumn,
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
+import { TableActionsMenu } from '@/components/ui/TableExport';
+import { useTableExport } from '@/components/ui/useTableExport';
 import { marketNeed, marketNeedRank } from '@/engine/stockTargets/markets';
 import type { StockList } from '@/engine/stockTargets/stockLists';
 import { useColumnVisibility } from '@/lib/columnVisibility';
 import { useRetryFocus } from '@/lib/useRetryFocus';
 import type { TradeHub } from '@/market/hubs';
 import { StockNeedPill } from './StockStatus';
+import { stockMarketCsvColumns } from './stockMarketCsv';
 import {
   STOCK_MARKET_COLUMN_IDS,
   useVisibleStockMarketColumns,
@@ -220,6 +223,14 @@ export function StockMarketsList({
       column.id === 'market' || column.id === 'go' || isVisible(column.id as StockMarketColumnId)
   );
 
+  const exportColumns = useMemo(() => stockMarketCsvColumns(t), [t]);
+  const marketExport = useTableExport({
+    surface: 'stock-markets',
+    rows: data?.markets ?? [],
+    columns: exportColumns,
+    source: 'rows',
+  });
+
   const needing = data?.markets.filter((m) => marketNeed(m) !== 'stocked').length ?? 0;
 
   return (
@@ -268,17 +279,23 @@ export function StockMarketsList({
           <Panel
             padded={false}
             actions={
-              <ColumnPickerMenu
-                size="sm"
-                available={STOCK_MARKET_COLUMN_IDS}
-                visible={visible}
-                columnsById={columnsById}
-                onToggle={toggle}
-                onReset={reset}
-                buttonLabel={t('common.columnsButton')}
-                menuTitle={t('common.columnsMenuTitle')}
-                resetLabel={t('common.resetColumns')}
-              />
+              <>
+                <ColumnPickerMenu
+                  size="sm"
+                  available={STOCK_MARKET_COLUMN_IDS}
+                  visible={visible}
+                  columnsById={columnsById}
+                  onToggle={toggle}
+                  onReset={reset}
+                  buttonLabel={t('common.columnsButton')}
+                  menuTitle={t('common.columnsMenuTitle')}
+                  resetLabel={t('common.resetColumns')}
+                />
+                <TableActionsMenu
+                  name={t('stockTargets.markets.label')}
+                  tableExport={marketExport}
+                />
+              </>
             }
           >
             <DataTable
