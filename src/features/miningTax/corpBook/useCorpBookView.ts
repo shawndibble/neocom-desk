@@ -58,6 +58,7 @@ export function useCorpBookView({
 }: Args): {
   view: CorpBookView | null;
   booksRead: boolean;
+  rowsSettled: boolean;
   booksKnown: boolean;
   reload: () => void;
   shownBooks: readonly LoadedCorpBook[];
@@ -201,6 +202,9 @@ export function useCorpBookView({
   return {
     view,
     booksRead: freshLoaded !== undefined,
+    rowsSettled:
+      freshLoaded !== undefined &&
+      (fresh?.pricesByCorp !== undefined || freshLoaded.length === 0 || activeCharacterId === null),
     booksKnown,
     reload,
     shownBooks,
