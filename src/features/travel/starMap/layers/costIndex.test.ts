@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 import type { MapSystem } from '@/engine/starMap/model';
-import { COST_INDEX_BUCKETS } from './costIndex';
+import { EXORDIUM_REGION_ID } from '@/engine/industry/regionalTax';
+import { COST_INDEX_BUCKETS, costIndexActivity, NPC_JOB_FEE_BUCKETS } from './costIndex';
 import { NO_VALUE } from './layerParts';
 
 const mocks = vi.hoisted(() => ({ feed: vi.fn(), npcSystems: vi.fn() }));
@@ -10,14 +11,15 @@ vi.mock('@/market/industryFacilities', () => ({ loadNpcIndustrySystems: mocks.np
 vi.mock('@/sde/solarSystems', () => ({
   loadSolarSystemsById: async () =>
     new Map([
-      [1, { security: 0.9 }],
-      [2, { security: 0.9 }],
-      [3, { security: 0.3 }],
+      [1, { security: 0.9, regionId: 10000002 }],
+      [2, { security: 0.9, regionId: 10000002 }],
+      [3, { security: 0.3, regionId: EXORDIUM_REGION_ID }],
     ]),
 }));
 
 const { default: manufacturing } = await import('./manufacturingCostLayer');
 const { default: reaction } = await import('./reactionCostLayer');
+const { default: npcJobFee } = await import('./npcJobFeeLayer');
 
 const FETCHED = new Date(Date.UTC(2026, 11, 3));
 const system = {} as MapSystem;
@@ -35,18 +37,19 @@ beforeEach(() => {
 });
 
 describe('Manufacturing cost index', () => {
-  it('buckets systems with an NPC industry station and marks the rest as unable, never cheap', async () => {
+  it('shows every system ESI indexes, with or without an NPC industry station', async () => {
     const feed = await manufacturing.load();
     expect(feed.fetchedAt).toBe(FETCHED);
     expect([...feed.values]).toEqual([
       [1, 0.05],
-      [2, null],
+      [2, 0.01],
       [3, 0.12],
     ]);
+    expect(mocks.npcSystems).not.toHaveBeenCalled();
     expect(manufacturing.dot(system, 0.05).fill).toBe(COST_INDEX_BUCKETS[2].color);
-    expect(manufacturing.dot(system, null)).toEqual({ fill: NO_VALUE, r: 2 });
+    expect(manufacturing.dot(system, undefined)).toEqual({ fill: NO_VALUE, r: 2 });
     expect(manufacturing.figure?.(system, 0.05)?.text).toBe('5.00%');
-    expect(manufacturing.figure?.(system, null)).toBeNull();
+    expect(manufacturing.figure?.(system, undefined)).toBeNull();
     const legend = manufacturing.legend(
       { values: feed.values, fetchedAt: FETCHED, status: 'ready' },
       i18n.t
@@ -57,13 +60,48 @@ describe('Manufacturing cost index', () => {
       '4.00%–7.00%',
       '7.00%–10.00%',
       '≥10.00%',
+      'No cost index',
+    ]);
+    expect(costIndexActivity('manufacturingCost')).toBe('manufacturing');
+  });
+});
+
+describe('NPC station job fee', () => {
+  it('is the whole job fee at an NPC station: index, SCC surcharge, NPC tax and regional tax', async () => {
+    const feed = await npcJobFee.load();
+    expect(feed.fetchedAt).toBe(FETCHED);
+    expect(feed.values.get(1)).toBeCloseTo(0.05 + 0.04 + 0.0025, 10);
+    expect(feed.values.get(3)).toBeCloseTo(0.12 + 0.04 + 0.0025 + 0.05, 10);
+    expect(npcJobFee.figure?.(system, feed.values.get(1))?.text).toBe('9.25%');
+  });
+
+  it('marks systems without an NPC industry station as unable, never cheap', async () => {
+    const feed = await npcJobFee.load();
+    expect(feed.values.get(2)).toBeNull();
+    expect(npcJobFee.dot(system, null)).toEqual({ fill: NO_VALUE, r: 2 });
+    expect(npcJobFee.figure?.(system, null)).toBeNull();
+    expect(npcJobFee.dot(system, 0.0925).fill).toBe(NPC_JOB_FEE_BUCKETS[2].color);
+    const legend = npcJobFee.legend(
+      { values: feed.values, fetchedAt: FETCHED, status: 'ready' },
+      i18n.t
+    );
+    expect(legend.map((entry) => entry.label)).toEqual([
+      '<5.00%',
+      '5.00%–7.00%',
+      '7.00%–10.00%',
+      '10.00%–14.00%',
+      '≥14.00%',
       'No NPC industry station',
     ]);
   });
 
+  it('has no cheaper-nearby hint, which compares raw indices', () => {
+    expect(costIndexActivity('npcJobFee')).toBeNull();
+  });
+
   it('fails rather than colouring every system when the station list cannot be read', async () => {
     mocks.npcSystems.mockResolvedValue(null);
-    await expect(manufacturing.load()).rejects.toThrow();
+    await expect(npcJobFee.load()).rejects.toThrow();
   });
 });
 

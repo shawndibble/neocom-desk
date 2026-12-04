@@ -48,6 +48,7 @@ describe('Cost index panel section', () => {
       <CostIndexSection {...props('manufacturingCost', ready(new Map([[system.id, null]])))} />
     );
     rerender(<CostIndexSection {...props('security', ready(new Map([[system.id, 0.05]])))} />);
+    rerender(<CostIndexSection {...props('npcJobFee', ready(new Map([[system.id, 0.0925]])))} />);
     expect(nearby).not.toHaveBeenCalled();
     expect(container).toBeEmptyDOMElement();
   });
