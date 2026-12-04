@@ -1488,6 +1488,7 @@ describe('copy wiring', () => {
           orderId: 1,
           division: 1,
           locationId: 1,
+          killmailId: 1,
           stagingSystemId: 1,
         } as never) !== undefined
     );

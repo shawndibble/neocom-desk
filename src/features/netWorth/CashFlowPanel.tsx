@@ -1,16 +1,22 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { guarded } from '@/app/routeChunks';
-import { IskDelta, Panel, Spinner, StatChip, StatChips } from '@/components/ui';
+import {
+  EmptyState,
+  IskDelta,
+  LoadFailedState,
+  Panel,
+  Spinner,
+  StatChip,
+  StatChips,
+} from '@/components/ui';
 import { classifyJournal, type JournalRow } from '@/engine/journalNetting';
 import { utcDay } from '@/engine/localDay';
 import { useNow } from '@/lib/useNow';
 import { cashFlow, type CashFlowDays } from '@/engine/netWorth/cashFlow';
-import {
-  loadAllCharactersJournals,
-  type AllJournalsSnapshot,
-} from '@/features/character/walletJournalAll';
+import { loadAllCharactersJournals } from '@/features/character/walletJournalAll';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import type { FanOutCharacter } from '@/features/character/allCharactersFanOut';
 import { JOURNAL_FIELD_TO_PARAM } from '@/features/character/walletJournalFilter';
 import { IskFlowLegend } from '@/features/character/IskFlowLegend';
@@ -33,23 +39,16 @@ export function CashFlowPanel({ characters }: CashFlowPanelProps) {
   const touch = useMediaQuery(COARSE_POINTER_QUERY);
   const period = useWalletRange((state) => state.value);
   const today = utcDay(useNow());
-  const [snapshot, setSnapshot] = useState<AllJournalsSnapshot | null>(null);
-
   const key = characters.map((c) => c.characterId).join(',');
-  useEffect(() => {
-    let cancelled = false;
-    void loadAllCharactersJournals(characters, { typeNames: false, fills: false })
-      .then((loaded) => {
-        if (!cancelled) setSnapshot(loaded);
-      })
-      .catch(() => {
-        if (!cancelled) setSnapshot({ loaded: [], skipped: [], typeNames: new Map() });
-      });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  const load = useKeyedLoad(
+    key,
+    useCallback(
+      () => loadAllCharactersJournals(characters, { typeNames: false, fills: false }),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [key]
+    )
+  );
+  const snapshot = load.data ?? null;
 
   const rows = useMemo<JournalRow[]>(() => {
     if (!snapshot) return [];
@@ -66,6 +65,13 @@ export function CashFlowPanel({ characters }: CashFlowPanelProps) {
     [rows, period, today]
   );
 
+  if (load.status === 'failed') {
+    return (
+      <Panel title={t('wallet.cashFlow.title')}>
+        <LoadFailedState title={t('wallet.cashFlow.failedTitle')} onRetry={load.retry} />
+      </Panel>
+    );
+  }
   if (snapshot === null) {
     return (
       <Panel title={t('wallet.cashFlow.title')}>
@@ -73,7 +79,19 @@ export function CashFlowPanel({ characters }: CashFlowPanelProps) {
       </Panel>
     );
   }
-  if (snapshot.loaded.length === 0) return null;
+  if (snapshot.loaded.length === 0) {
+    if (snapshot.skipped.length === 0) return null;
+    return (
+      <Panel title={t('wallet.cashFlow.title')}>
+        <EmptyState
+          title={t('wallet.cashFlow.allSkippedTitle')}
+          hint={t('wallet.cashFlow.allSkippedHint', {
+            names: snapshot.skipped.map((c) => c.name).join(', '),
+          })}
+        />
+      </Panel>
+    );
+  }
 
   const delta =
     flow.earnedBefore !== null && flow.earnedBefore > 0
