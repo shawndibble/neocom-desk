@@ -99,6 +99,7 @@ describe('pageVideosFor', () => {
     ['/assets/move', ['moveAssets']],
     ['/travel', ['routeSafety']],
     ['/travel/route', ['routeSafety']],
+    ['/travel/map', ['starMap']],
     ['/mining/survey', ['miningSurvey']],
     ['/srp', ['srpClaim']],
     ['/corp/moons/miners', ['corpTaxBook']],
