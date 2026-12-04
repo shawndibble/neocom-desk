@@ -46,6 +46,7 @@ export const LANDING_SCOPE_GROUPS: readonly { id: string; rows: readonly ScopeRo
       { kind: 'group', group: 'fittings' },
       { kind: 'group', group: 'jumpFatigue' },
       { kind: 'group', group: 'killmails' },
+      { kind: 'group', group: 'factionWarfare' },
     ],
   },
   {

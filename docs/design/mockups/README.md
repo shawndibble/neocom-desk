@@ -43,5 +43,6 @@ PNG exports of the chosen mockups for ready tickets. Delete a folder (and its ro
 | [phone-status-strip](phone-status-strip/README.md) | Issue #6560 | Chosen by the agent: re-login, role notice and sync error as rows of one shell strip; actions wrap under the words on a phone |
 | [plan-editor-phone](plan-editor-phone/README.md) | Issue #6562 | Chosen by Shawn's review: levels of one skill grouped under its name on a phone (grip, time and ⋮ per level, drag-only reorder); Import/Export in the header ⋮ below 40rem |
 | [plan-setup-sidebar](plan-setup-sidebar/README.md) | Owner request (no issue) | Chosen by Shawn (2026-12-03): Edit setup opens the Build Plan setup in a right SlideOver (Build at, Reactions at, Prices) instead of folding open in the hero; closed strip unchanged. Built without the "New plans start with these." line (decision `20261203-154025`) |
+| [mockups-faction-warfare-widget](mockups-faction-warfare-widget/README.md) | Issue #7028 | Chosen by the agent: victory points last week as the key number (A); bars ladder, no stored series (A); ten columns by priority, row opens every figure (A). No screenshots yet |
 
 First draft mockup; sample data. The ticket's Agent Brief text wins over the picture where they differ.

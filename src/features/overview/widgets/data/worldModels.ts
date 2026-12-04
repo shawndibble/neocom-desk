@@ -24,6 +24,7 @@ import { dayTitle, rollingTips } from './chartTips';
 import type { NumberModel, NumberSecondary, TableCell, TableModel } from './types';
 import type { Translate } from '@/lib/translate';
 import { industry } from './industryModels';
+import { factionWarfare } from './factionWarfareModels';
 import { mercenaryDens } from './mercenaryDensModels';
 import { planetary } from './planetaryModels';
 import { moonChunks, structures } from './structureModels';
@@ -429,6 +430,7 @@ export const WORLD_BUILDERS = {
   planetary: (feeds, ctx) =>
     planetary(ctx.scopeAll ? { ...feeds, planetary: feeds.planetaryAll } : feeds, ctx),
   mercenaryDens,
+  factionWarfare,
   structures,
   moonChunks,
   incursions,

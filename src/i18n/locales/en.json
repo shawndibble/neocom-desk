@@ -6054,6 +6054,47 @@
         "unread_one": "{{count}} Character couldn't be loaded.",
         "unread_other": "{{count}} Characters couldn't be loaded."
       },
+      "factionWarfare": {
+        "title": "Faction Warfare",
+        "description": "Each enlisted Character's faction, rank, kills and victory points",
+        "empty": "No Character is enlisted in Faction Warfare.",
+        "emptyMessage_one": "Your Character is not enlisted in Faction Warfare",
+        "emptyMessage_other": "None of your Characters is enlisted in Faction Warfare",
+        "emptyHint": "Enlist in a militia in EVE and its numbers show here.",
+        "unit_one": "victory point last week",
+        "unit_other": "victory points last week",
+        "killsWeek_one": "{{kills}} kill last week",
+        "killsWeek_other": "{{kills}} kills last week",
+        "rank": "Rank {{rank}}",
+        "rankBest": "Rank {{rank}} (best {{best}})",
+        "summary": "Faction Warfare last week: {{vp}} victory points and {{kills}} kills across {{count}} enlisted Characters.",
+        "notEnlisted_one": "{{count}} Character is not enlisted.",
+        "notEnlisted_other": "{{count}} Characters are not enlisted.",
+        "unread_one": "{{count}} Character couldn't be loaded.",
+        "unread_other": "{{count}} Characters couldn't be loaded.",
+        "whyMark": "Lets this widget show their Faction Warfare rank, kills and victory points.",
+        "whyMarkSeveral": "Lets this widget show their Faction Warfare rank, kills and victory points. Grant in EVE signs in {{name}}; Grant missing Permissions grants the rest together.",
+        "col": {
+          "character": "Character",
+          "faction": "Faction",
+          "rank": "Rank",
+          "enlisted": "Enlisted",
+          "vpWeek": "VP last week",
+          "vpYesterday": "VP yesterday",
+          "vpTotal": "VP total",
+          "killsWeek": "Kills last week",
+          "killsYesterday": "Kills yesterday",
+          "killsTotal": "Kills total"
+        },
+        "detail": {
+          "vpYesterday": "Victory points yesterday",
+          "vpWeek": "Victory points last week",
+          "vpTotal": "Victory points in total",
+          "killsYesterday": "Kills yesterday",
+          "killsWeek": "Kills last week",
+          "killsTotal": "Kills in total"
+        }
+      },
       "mercenaryDens": {
         "title": "Mercenary dens",
         "description": "Your dens: reinforcement, operations and Anarchy",
@@ -7784,6 +7825,27 @@
       "byOreValue": "ISK value by ore",
       "treemapSummary": "ISK value by ore: {{ores}}.",
       "historySince": "(saved history starts {{date}})"
+    },
+    "factionWarfare": {
+      "yesterday": "Yesterday",
+      "lastWeek": "Last week",
+      "metric": {
+        "victoryPoints": "Victory points",
+        "kills": "Kills"
+      },
+      "comparison": {
+        "note": "Victory points: yesterday against last week",
+        "summary": "Victory points: {{yesterday}} yesterday, {{lastWeek}} last week."
+      },
+      "perCharacter": {
+        "note": "Victory points last week, per Character",
+        "summary": "Victory points last week: {{list}}."
+      },
+      "grouped": {
+        "note": "Yesterday and last week, as the game reports them",
+        "line": "{{name}}: {{vpWeek}} victory points last week, {{vpDay}} yesterday, {{killsWeek}} kills last week, {{killsDay}} yesterday",
+        "summary": "Faction Warfare. {{list}}."
+      }
     },
     "mercenaryDens": {
       "event": {
@@ -15919,6 +15981,10 @@
       "label": "Military Campaigns",
       "caption": "Which Campaign Objectives you pressed Participate on, and how much you have turned in."
     },
+    "factionWarfare": {
+      "label": "Faction Warfare",
+      "caption": "Your own Faction Warfare rank, kills and victory points, for the Overview widget."
+    },
     "core": {
       "skills": {
         "label": "Skills & skill queue",
@@ -16879,7 +16945,8 @@
         "corpProjects": "Unlocks Corp projects in Build Opportunities",
         "killmails": "Unlocks the SRP lost-ship list",
         "mercenaryDens": "Unlocks the Mercenary dens Overview widget and den alerts",
-        "militaryCampaigns": "Shows whether a turn-in pays you, and the Military Campaigns Overview widget"
+        "militaryCampaigns": "Shows whether a turn-in pays you, and the Military Campaigns Overview widget",
+        "factionWarfare": "Unlocks the Faction Warfare Overview widget"
       }
     }
   },
