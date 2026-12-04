@@ -545,8 +545,9 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // A payment: its sender (`uid`) and the Characters of the Miner it pays (`uids`).
       match /payments/{paymentId} {
-        allow get, list: if isOfficer() || isOwnLine();
+        allow get, list: if isOfficer() || isOwnLine() || isOnOwnLine();
         allow write: if false;
       }
 

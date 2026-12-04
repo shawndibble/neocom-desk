@@ -7,6 +7,8 @@ import {
   SCHEDULED_VIA,
   bookRef,
   editBookAs,
+  readerMinerOf,
+  refreshPaymentReaders,
   syncBookAs,
   writeBilledByPointers,
   type BookDeps,
@@ -406,6 +408,18 @@ export async function runBookSync(
     : { assigned: new Map<string, string>(), error: undefined };
 
   if (!quiet) {
+    try {
+      await refreshPaymentReaders(
+        db,
+        corporationId,
+        (before.payments as { id: string; minerId?: string; uids?: string[] }[]).filter(
+          (p) => !assigned.has(p.id)
+        ),
+        before.miners.map((m) => readerMinerOf(m.id, m))
+      );
+    } catch (e) {
+      console.error('payment readers not refreshed', e instanceof Error ? e.message : e);
+    }
     const extractionsSince = extractionsSinceOf(startedAt);
     const next: QuietMarker | null =
       donationsRead &&

@@ -175,12 +175,16 @@ export async function readCorpBooks(
   for (const [corporationId, { characterIds, members }] of byCorp) {
     try {
       const book = await underFirebaseSession(() =>
-        readOneBook(corporationId, [...characterIds], (characterId) =>
-          billed.has(`${characterId}:${corporationId}`)
-            ? 'billed'
-            : unknown.has(characterId)
-              ? 'unknown'
-              : 'not-billed'
+        readOneBook(
+          corporationId,
+          [...characterIds],
+          (characterId) =>
+            billed.has(`${characterId}:${corporationId}`)
+              ? 'billed'
+              : unknown.has(characterId)
+                ? 'unknown'
+                : 'not-billed',
+          characters.map((c) => c.characterId).filter((id) => !characterIds.has(id))
         )
       );
       if (!book) continue;
@@ -245,10 +249,61 @@ async function rememberCorp(characterIds: readonly number[], corporationId: numb
 type Docs = { id: string; data: Data }[];
 const docsOf = (snap: QuerySnapshot): Docs => snap.docs.map((d) => ({ id: d.id, data: d.data() }));
 
+export function readPayments(
+  docs: Docs,
+  claimantUids: ReadonlySet<string>
+): {
+  held: HeldPayment[];
+  payments: TaxPayment[];
+  claimable: ClaimablePayment[];
+  inReview: InReviewPayment[];
+} {
+  const out = {
+    held: [] as HeldPayment[],
+    payments: [] as TaxPayment[],
+    claimable: [] as ClaimablePayment[],
+    inReview: [] as InReviewPayment[],
+  };
+  for (const [id, data] of new Map(docs.map((d) => [d.id, d.data]))) {
+    const read = readPayment(id, data);
+    if (!read) continue;
+    out.held.push(read.held);
+    if (read.payment) out.payments.push(read.payment);
+    if (typeof data.uid !== 'string' || !claimantUids.has(data.uid)) continue;
+    if (read.claimable) out.claimable.push(read.claimable);
+    if (read.inReview) out.inReview.push(read.inReview);
+  }
+  return out;
+}
+
+async function readAltPayments(
+  characterId: number,
+  corporationId: number,
+  versions: ReturnType<typeof bookVersionsOf>
+): Promise<Docs> {
+  const uid = await ensureSignedIn(characterId);
+  return cachedPart(
+    `member:${characterId}:${corporationId}`,
+    'payments',
+    versions,
+    async () =>
+      docsOf(
+        await getDocs(
+          query(
+            collection(getSyncFirestore(characterId), `corps/${corporationId}`, 'payments'),
+            where('uid', '==', uid)
+          )
+        )
+      ),
+    { store: memberPartStore(characterId, corporationId) }
+  );
+}
+
 async function readOneBook(
   corporationId: number,
   characterIds: readonly number[],
-  billedHere: (characterId: number) => 'billed' | 'not-billed' | 'unknown'
+  billedHere: (characterId: number) => 'billed' | 'not-billed' | 'unknown',
+  altIds: readonly number[] = []
 ): Promise<LoadedCorpBook | null> {
   const fs = getSyncFirestore(characterIds[0]);
   const root = `corps/${corporationId}`;
@@ -268,10 +323,8 @@ async function readOneBook(
   const bookCreatedAt = typeof bookDoc?.createdAt === 'number' ? bookDoc.createdAt : undefined;
 
   const rows: ObservedRow[] = [];
-  const payments: TaxPayment[] = [];
-  const held: HeldPayment[] = [];
-  const claimable: ClaimablePayment[] = [];
-  const inReview: InReviewPayment[] = [];
+  const paymentDocs: Docs = [];
+  const claimantUids = new Set<string>();
   const dismissals: Dismissal[][] = [];
   const noticeDocs: unknown[] = [];
   const checkpoints = new Map<string, RunningAccountCheckpoint>();
@@ -288,7 +341,8 @@ async function readOneBook(
     const memberFs = getSyncFirestore(characterId);
     const key = `member:${characterId}:${corporationId}`;
     const store = memberPartStore(characterId, corporationId);
-    const part = (name: string, field: 'uid' | 'uids'): Promise<Docs> =>
+    claimantUids.add(uid);
+    const part = (name: string, field: 'uid' | 'uids', slot = name): Promise<Docs> =>
       cachedPart(
         key,
         name,
@@ -302,7 +356,7 @@ async function readOneBook(
               )
             )
           ),
-        { store }
+        { store, slot }
       );
     const readCoverage = async () =>
       docsOf(await getDocs(collection(memberFs, root, 'feederCoverage')));
@@ -315,7 +369,8 @@ async function readOneBook(
           : Promise.resolve(null);
     const [
       observedDocs,
-      paymentDocs,
+      sentDocs,
+      paidDocsHere,
       dismissalDocs,
       lateNoticeDocs,
       checkpointDocs,
@@ -338,6 +393,7 @@ async function readOneBook(
         bookCreatedAt,
       }),
       part('payments', 'uid'),
+      orNone(part('payments', 'uids', 'minerPayments')),
       part('dismissals', 'uids'),
       written(LATE_NOTICES) ? orNone(part(LATE_NOTICES, 'uids')) : Promise.resolve(null),
       written(RUNNING_ACCOUNTS) ? orNone(part(RUNNING_ACCOUNTS, 'uids')) : Promise.resolve(null),
@@ -372,14 +428,7 @@ async function readOneBook(
       const row = readObservedRow(d.data);
       if (row) rows.push(row);
     }
-    for (const d of paymentDocs) {
-      const read = readPayment(d.id, d.data);
-      if (!read) continue;
-      held.push(read.held);
-      if (read.payment) payments.push(read.payment);
-      if (read.claimable) claimable.push(read.claimable);
-      if (read.inReview) inReview.push(read.inReview);
-    }
+    paymentDocs.push(...sentDocs, ...(paidDocsHere ?? []));
     dismissals.push(dismissalDocs.flatMap((d) => readDismissal(d.id, d.data) ?? []));
     for (const d of lateNoticeDocs ?? []) noticeDocs.push({ ...d.data, id: d.id });
     for (const d of checkpointDocs ?? []) {
@@ -389,6 +438,9 @@ async function readOneBook(
     }
     miners.push(minerDocs.flatMap((d) => readMiner(d.id, d.data) ?? []));
   }
+  for (const altId of altIds)
+    paymentDocs.push(...((await orNone(readAltPayments(altId, corporationId, versions))) ?? []));
+  const { payments, held, claimable, inReview } = readPayments(paymentDocs, claimantUids);
   const notices = noticesOfDocs(noticeDocs);
   const structureNames = refineryNamesOf(notices);
   return {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readBilledByPointer, refineryNamesOf } from './corpBookStore';
+import { readBilledByPointer, readPayments, refineryNamesOf } from './corpBookStore';
 import {
   readAdjustment,
   readBookSettings,
@@ -166,6 +166,52 @@ describe('readPayment', () => {
 
   it('skips what is not a payment', () => {
     expect(readPayment('x', { amount: 'a' })).toBeNull();
+  });
+});
+
+describe('readPayments: each payment once, whoever’s read found it', () => {
+  const at = '2026-12-03T06:36:00Z';
+  const doc = (id: string, data: Record<string, unknown>) => ({
+    id,
+    data: { amount: 100, at, source: 'donation', ...data },
+  });
+
+  it('counts a payment found by both its sender and its Miner once', () => {
+    const read = readPayments(
+      [
+        doc('j1_1', { characterId: 5, uid: 'char:5', minerId: 'g1' }),
+        doc('j1_1', { characterId: 5, uid: 'char:5', minerId: 'g1' }),
+      ],
+      new Set(['char:5'])
+    );
+    expect(read.held).toHaveLength(1);
+    expect(read.payments.map((p) => p.id)).toEqual(['j1_1']);
+  });
+
+  it('credits a payment an alt or a stranger sent with the Miner’s code', () => {
+    const read = readPayments(
+      [
+        doc('j1_2', { characterId: 7, uid: 'char:7', minerId: 'g1' }),
+        doc('j1_3', { characterId: 99, uid: 'char:99', minerId: 'g1' }),
+      ],
+      new Set(['char:5'])
+    );
+    expect(read.payments.map((p) => p.id)).toEqual(['j1_2', 'j1_3']);
+    expect(read.held.map((h) => h.characterId)).toEqual([7, 99]);
+  });
+
+  it('offers only what a book Character sent to claim or answer, never an alt’s', () => {
+    const read = readPayments(
+      [
+        doc('j1_4', { characterId: 5, uid: 'char:5' }),
+        doc('j1_5', { characterId: 7, uid: 'char:7' }),
+        doc('j1_6', { characterId: 7, uid: 'char:7', reviewReason: 'no-open-balance' }),
+      ],
+      new Set(['char:5'])
+    );
+    expect(read.claimable.map((c) => c.id)).toEqual(['j1_4']);
+    expect(read.inReview).toEqual([]);
+    expect(read.held).toHaveLength(3);
   });
 });
 
