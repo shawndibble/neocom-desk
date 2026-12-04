@@ -46,3 +46,4 @@ PNG exports of the chosen mockups for ready tickets. Delete a folder (and its ro
 | [mockups-faction-warfare-widget](mockups-faction-warfare-widget/README.md) | Issue #7028 | Chosen by the agent: victory points last week as the key number (A); bars ladder, no stored series (A); ten columns by priority, row opens every figure (A). No screenshots yet |
 
 First draft mockup; sample data. The ticket's Agent Brief text wins over the picture where they differ.
+| [fit-appraisal-owned](fit-appraisal-owned/README.md) | Issue #7034 | Implemented: Owned and Need columns (Owned folds under Need on a phone), To buy total, scope line; dialog widened to detail |

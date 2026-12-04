@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ownedAnywhere, ownedAtPlace, ownedPlaces, subtractOwned } from './appraisalOwned';
+import {
+  ownedAnywhere,
+  ownedAtPlace,
+  ownedPlaces,
+  subtractOwned,
+  subtractOwnedNeedFirst,
+} from './appraisalOwned';
 
 let nextItemId = 1000;
 const asset = (
@@ -164,5 +170,19 @@ describe('subtractOwned', () => {
   it('leaves need equal to quantity when nothing is owned', () => {
     const [, , none] = subtractOwned(items, new Map());
     expect(none).toMatchObject({ owned: 0, need: 5 });
+  });
+});
+
+describe('subtractOwnedNeedFirst', () => {
+  it('lists rows still needed before covered rows', () => {
+    const items = [
+      { typeId: 1, quantity: 2 },
+      { typeId: 2, quantity: 3 },
+    ];
+    const rows = subtractOwnedNeedFirst(items, new Map([[1, 5]]));
+    expect(rows.map((r) => [r.typeId, r.need])).toEqual([
+      [2, 3],
+      [1, 0],
+    ]);
   });
 });
