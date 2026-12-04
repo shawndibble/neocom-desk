@@ -101,4 +101,34 @@ describe('useCorpProjects', () => {
     await waitFor(() => expect(result.current.entries).toHaveLength(1));
     expect(result.current.age?.fromCache).toBe(false);
   });
+
+  it('is not failed when a read needs reauth, and is failed when one fails and the rest are empty', async () => {
+    await seed(1, 500, [SCOPE]);
+    await seed(2, 600, [SCOPE]);
+    load.mockImplementation(async (characterId: number) =>
+      characterId === 1
+        ? { cached: null, needsReauth: true }
+        : {
+            cached: { data: [], fetchedAt: new Date(1000), fromCache: true, truncated: false },
+            needsReauth: false,
+          }
+    );
+    const first = renderHook(() => useCorpProjects([1, 2]));
+    await waitFor(() => expect(first.result.current.loading).toBe(false));
+    expect(first.result.current.failed).toBe(false);
+    expect(first.result.current.age).toEqual({ fetchedAt: new Date(1000), fromCache: true });
+    first.unmount();
+
+    load.mockImplementation(async (characterId: number) =>
+      characterId === 1
+        ? { cached: null, needsReauth: false, fetchFailed: true }
+        : {
+            cached: { data: [], fetchedAt: new Date(), fromCache: false, truncated: false },
+            needsReauth: false,
+          }
+    );
+    const second = renderHook(() => useCorpProjects([1, 2]));
+    await waitFor(() => expect(second.result.current.loading).toBe(false));
+    expect(second.result.current.failed).toBe(true);
+  });
 });

@@ -4,6 +4,7 @@ import { useCharacterIdsWithScopes } from '@/app/characterIdsWithScopes';
 import { db } from '@/db';
 import type { CorpManufactureProject } from '@/engine/corpProjects/corpProjects';
 import { scopesForGroup } from '@/esi/scopes';
+import { anyFromCache, oldestFetchedAt } from '@/features/assets/assetReads';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { loadCorpManufactureProjects } from './corpProjectsData';
 
@@ -21,6 +22,7 @@ export interface CorpProjectsAge {
 interface CorpProjectsRead {
   entries: CharacterCorpProjects[];
   age: CorpProjectsAge | null;
+  partlyFailed: boolean;
 }
 
 export interface CorpProjectsState {
@@ -66,28 +68,28 @@ export function useCorpProjects(characterIds: readonly number[]): CorpProjectsSt
     const results = await Promise.all(
       pairs.map(async ([characterId, corporationId]) => {
         try {
-          const { cached } = await loadCorpManufactureProjects(characterId!, corporationId!);
-          return cached
-            ? { characterId: characterId!, corporationId: corporationId!, cached }
-            : null;
+          const read = await loadCorpManufactureProjects(characterId!, corporationId!);
+          return { characterId: characterId!, corporationId: corporationId!, ...read };
         } catch {
-          return null;
+          return {
+            characterId: characterId!,
+            corporationId: corporationId!,
+            cached: null,
+            fetchFailed: true,
+          };
         }
       })
     );
-    const ok = results.flatMap((r) => (r ? [r] : []));
-    if (pairs.length > 0 && ok.length === 0) throw new Error('corp projects read failed');
+    const ok = results.flatMap((r) => (r.cached ? [{ ...r, cached: r.cached }] : []));
+    const failedCount = results.filter((r) => r.fetchFailed).length;
+    if (failedCount > 0 && ok.length === 0) throw new Error('corp projects read failed');
     return {
       entries: ok.flatMap(({ characterId, corporationId, cached }) =>
         cached.data.length > 0 ? [{ characterId, corporationId, projects: cached.data }] : []
       ),
       age:
-        ok.length === 0
-          ? null
-          : {
-              fetchedAt: new Date(Math.min(...ok.map(({ cached }) => cached.fetchedAt.getTime()))),
-              fromCache: ok.some(({ cached }) => cached.fromCache),
-            },
+        ok.length === 0 ? null : { fetchedAt: oldestFetchedAt(ok)!, fromCache: anyFromCache(ok) },
+      partlyFailed: failedCount > 0,
     };
   }, [eligibleKey]);
   const result = useKeyedLoad(eligibleKey ?? null, load);
@@ -95,7 +97,9 @@ export function useCorpProjects(characterIds: readonly number[]): CorpProjectsSt
   return {
     entries: result.status === 'ready' ? result.data.entries : NO_ENTRIES,
     loading: result.status === 'idle' || result.status === 'loading',
-    failed: result.status === 'failed',
+    failed:
+      result.status === 'failed' ||
+      (result.status === 'ready' && result.data.partlyFailed && result.data.entries.length === 0),
     age: result.status === 'ready' ? result.data.age : null,
     retry: result.retry,
   };
