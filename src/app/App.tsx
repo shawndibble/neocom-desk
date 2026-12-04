@@ -92,6 +92,7 @@ const Settings = lazy(routeChunks.loadSettings);
 const Help = lazy(routeChunks.loadHelp);
 const FittingShared = lazy(routeChunks.loadFittingShared);
 const SharedLink = lazy(routeChunks.loadSharedLink);
+const PublicAppraisal = lazy(routeChunks.loadPublicAppraisal);
 const SurveyStart = lazy(routeChunks.loadSurveyStart);
 const CorpTaxBookVerify = lazy(routeChunks.loadCorpTaxBookVerify);
 const CorpTaxBookRemoveNow = lazy(routeChunks.loadCorpTaxBookRemoveNow);
@@ -265,6 +266,7 @@ export function App() {
                 </Route>
               </Route>
               <Route path="/share/fitting" element={<FittingShared />} />
+              <Route path="/share/appraisal" element={<PublicAppraisal />} />
               <Route path="/s/:shareId" element={<SharedLink />} />
               <Route path="/survey" element={<SurveyStart />} />
               <Route path="/apply/:corpId" element={<Apply />} />

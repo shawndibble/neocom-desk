@@ -1,0 +1,63 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { classifyPaste, loadFittingFromText, fittingShareCode } = vi.hoisted(() => ({
+  classifyPaste: vi.fn(),
+  loadFittingFromText: vi.fn(),
+  fittingShareCode: vi.fn(),
+}));
+
+vi.mock('@/app/pasteRouting', () => ({ classifyPaste }));
+vi.mock('@/features/fittings/loadFittingFromText', () => ({ loadFittingFromText }));
+vi.mock('@/features/fittings/fittingExportText', () => ({ fittingShareCode }));
+
+import { routePublicPaste } from './routePublicPaste';
+
+const classified = (destination: string | null) =>
+  classifyPaste.mockResolvedValue({ destination, degraded: false });
+
+describe('routePublicPaste', () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it('sends a cargo list to the public appraisal', async () => {
+    classified('appraisal');
+    expect(await routePublicPaste('Tritanium 5')).toEqual({
+      kind: 'appraisal',
+      text: 'Tritanium 5',
+    });
+  });
+
+  it('turns a fit into a share code', async () => {
+    classified('fitting');
+    loadFittingFromText.mockResolvedValue({ kind: 'fitting', fitting: { name: 'x' } });
+    fittingShareCode.mockResolvedValue('CODE');
+    expect(await routePublicPaste('[Rifter, x]')).toEqual({ kind: 'fitting', code: 'CODE' });
+  });
+
+  it('keeps a share code that is already one', async () => {
+    classified('fitting');
+    loadFittingFromText.mockResolvedValue({ kind: 'share', code: 'ABC' });
+    expect(await routePublicPaste('x')).toEqual({ kind: 'fitting', code: 'ABC' });
+  });
+
+  it('calls a fit that will not load unreadable', async () => {
+    classified('fitting');
+    loadFittingFromText.mockResolvedValue({ kind: 'failed' });
+    expect(await routePublicPaste('x')).toEqual({ kind: 'unreadable' });
+  });
+
+  it.each(['pilotList', 'dscan', 'skillPlan', 'blueprintList', 'survey'])(
+    'asks for a login on %s',
+    async (destination) => {
+      classified(destination);
+      expect(await routePublicPaste('x')).toEqual({ kind: 'login' });
+      expect(loadFittingFromText).not.toHaveBeenCalled();
+    }
+  );
+
+  it('calls an unrecognised paste unreadable', async () => {
+    classified(null);
+    expect(await routePublicPaste('hello')).toEqual({ kind: 'unreadable' });
+    classifyPaste.mockRejectedValue(new Error('x'));
+    expect(await routePublicPaste('hello')).toEqual({ kind: 'unreadable' });
+  });
+});

@@ -66,6 +66,7 @@ const OTHER_ROUTE_TITLE_KEYS: Record<string, readonly string[]> = {
   '/callback': [],
   '/error': ['error.title'],
   '/s/:shareId': ['share.title'],
+  '/share/appraisal': ['publicAppraisal.title'],
   '/share/:shareId': ['share.title'],
   '/survey': ['survey.start.title'],
   '/communities/join/:code': ['communities.join.title'],
