@@ -175,14 +175,19 @@ describe('corpKills per-size charts', () => {
     );
   });
 
-  it('keeps only the ring while the killmails load or when none fall in 30 days', () => {
-    expect(Object.keys(corpKills(feeds(), at).charts ?? {})).toEqual(['S']);
+  it('draws the ring at every size, noting none, while the killmails load or when none fall in 30 days', () => {
+    expect(Object.keys(corpKills(feeds(), at).charts ?? {})).toEqual(['S', 'M', 'L', 'F']);
     const loading = { ...feeds(), corpKillmails: { loading: true, error: false, data: null } };
     const view = corpKills(loading, at);
     expect(view.number.value).toBe('1,284');
-    expect(Object.keys(view.charts ?? {})).toEqual(['S']);
+    expect(view.charts?.L?.note).toBe(
+      'overview.widgets.corpKills.allTime widgetCharts.corpKills.none{"count":30}'
+    );
     expect(Object.keys(corpKills(withMails([mail(1, 45, 'kill')]), at).charts ?? {})).toEqual([
       'S',
+      'M',
+      'L',
+      'F',
     ]);
   });
 

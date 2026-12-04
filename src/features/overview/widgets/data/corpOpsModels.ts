@@ -108,7 +108,15 @@ function corpKillsCharts(
   const since = Date.parse(`${days[0]}T00:00:00Z`);
   const { entries, names } = windowed(loaded, since, now);
   if (entries.length === 0) {
-    if (unread === 0) return { charts: sizeLadder({ S: ring }) };
+    if (unread === 0) {
+      const quietRing = iskEfficiencyRing(
+        t,
+        killed,
+        lost,
+        joinNotes(t(`${K}.allTime`), t('widgetCharts.corpKills.none', { count: CHART_DAYS }))
+      );
+      return { charts: sizeLadder({ S: ring, M: quietRing, L: quietRing, F: quietRing }) };
+    }
     const failedRing = iskEfficiencyRing(
       t,
       killed,
