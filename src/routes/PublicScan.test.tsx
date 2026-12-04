@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import '@/i18n';
-import { PublicScan } from './PublicScan';
+import { PublicDscan, PublicLocal } from './PublicScan';
 
 afterEach(cleanup);
 
@@ -11,7 +11,10 @@ function at(kind: 'dscan' | 'local', state: unknown) {
     <MemoryRouter initialEntries={[{ pathname: `/share/${kind}`, state }]}>
       <Routes>
         <Route path="/" element={<p>home</p>} />
-        <Route path={`/share/${kind}`} element={<PublicScan kind={kind} />} />
+        <Route
+          path={`/share/${kind}`}
+          element={kind === 'dscan' ? <PublicDscan /> : <PublicLocal />}
+        />
       </Routes>
     </MemoryRouter>
   );

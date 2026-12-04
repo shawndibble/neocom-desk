@@ -128,7 +128,8 @@ export const loadPublicAppraisal = named(
   () => import('@/routes/PublicAppraisal'),
   'PublicAppraisal'
 );
-export const loadPublicScan = named(() => import('@/routes/PublicScan'), 'PublicScan');
+export const loadPublicDscan = named(() => import('@/routes/PublicScan'), 'PublicDscan');
+export const loadPublicLocal = named(() => import('@/routes/PublicScan'), 'PublicLocal');
 export const loadSharedLink = named(() => import('@/routes/SharedLink'), 'SharedLink');
 export const loadCorpTaxBookVerify = named(
   () => import('@/routes/CorpTaxBookVerify'),

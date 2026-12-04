@@ -10,7 +10,10 @@ import { PilotListView } from '@/features/travel/PilotListView';
 import { formatNumber } from '@/lib/numberLocale';
 import type { PilotListState } from '@/lib/shortcuts';
 
-export function PublicScan({ kind }: { kind: 'dscan' | 'local' }) {
+export const PublicDscan = () => <PublicScan kind="dscan" />;
+export const PublicLocal = () => <PublicScan kind="local" />;
+
+function PublicScan({ kind }: { kind: 'dscan' | 'local' }) {
   useMarkPublicRouteRendered();
   const { t } = useTranslation();
   const given = (useLocation().state as Partial<PilotListState> | null)?.pilotListText;
