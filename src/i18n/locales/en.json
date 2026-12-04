@@ -3772,7 +3772,8 @@
     "blueprintAcquisitionManualMe": "ME",
     "blueprintAcquisitionManualTe": "TE",
     "blueprintAcquisitionManualPrice": "Price",
-    "blueprintAcquisitionManualError": "Enter a number for ME and TE.",
+    "blueprintAcquisitionManualMeError": "ME must be a whole number from 0 to {{max}}.",
+    "blueprintAcquisitionManualTeError": "TE must be a whole number from 0 to {{max}}.",
     "blueprintAcquisitionFind": "Find blueprint",
     "blueprintAcquisitionFindFor": "Find blueprint: {{material}}",
     "bpAcqHubLabel": "Compare at trade hub",
@@ -3857,6 +3858,8 @@
     "bpAcqHideBlocked": "Hide bundles, barter and unpriced offers",
     "bpAcqTableLabel": "Ways to get this blueprint",
     "bpAcqNoMatches": "Nothing matches these filters.",
+    "bpAcqNoSources": "No sources found",
+    "bpAcqLpTurnInsUnavailable": "Couldn't price the items an LP offer needs, so LP prices may be missing.",
     "bpAcqBpc": "BPC",
     "bpAcqBpo": "BPO",
     "bpAcqColSource": "Source",
@@ -11111,8 +11114,7 @@
       "bankedColumn": "Banked",
       "bankedValue": "{{amount}} ({{percent}}%)",
       "resetGainColumn": "Reset now",
-      "resetGainValue": "+{{amount}} units/day",
-      "decayedTooltip": "Every extractor here is now below 35% of its first-day output. Extractors slow down over time, and a reset brings them back to the starting rate. The Reset now column shows the extra units a day you would get."
+      "resetGainValue": "+{{amount}} units/day"
     },
     "altColonies": {
       "toggleLabel_one": "Show {{count}} alt's colonies",
@@ -12227,8 +12229,6 @@
       "allGood": "All good · ~<isk/>{{perDay}}"
     },
     "tag": {
-      "slowed": "{{name}} · slowed to {{percent}}% of its first day",
-      "storage": "Launchpad full in {{in}}, before your haul",
       "idle_one": "{{count}} idle factory",
       "idle_other": "{{count}} idle factories",
       "idleExpected_one": "Idle factory expected ({{count}})",
@@ -12246,7 +12246,7 @@
       "storage": "Time until the launchpad and storage are full, at the extractors' fastest rate, compared with your {{hours}} h haul. If it fills first, extraction stops until you haul.",
       "launchpad": "Your colony's warehouse and shipping dock. Finished products pile up here until you haul them away.",
       "asOfOpened": "The game only updates a colony's stored amounts when you open that colony in the game client.",
-      "storageTag": "Storage fills before your next haul, so extraction stalls for the rest of the window.",
+      "slowed": "Every extractor here is now below 35% of its first-day output. Extractors slow down over time, and a restart brings them back to the starting rate.",
       "idleTag": "Factories with nothing to build from still use power and CPU, and make nothing.",
       "idleExpectedTag": "You marked these idle factories as expected, so this colony reads Healthy. A change in the idle count clears the mark.",
       "staleTag": "These colonies were last loaded a day or more ago. Switch to this character and refresh to update."

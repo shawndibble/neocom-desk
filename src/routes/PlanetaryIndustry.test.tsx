@@ -479,7 +479,7 @@ describe('PlanetaryIndustry', () => {
     const panel = await colonyPanelFor(/Jita IV/);
     expect(panel).toHaveAttribute('data-colony-status', 'needs-look');
     expect(within(panel).getByText('Needs a look')).toBeInTheDocument();
-    expect(within(panel).getByText(/slowed to \d+% of its first day/)).toBeInTheDocument();
+    expect(within(panel).getByText(/Slowed to \d+% of its first day/)).toBeInTheDocument();
     expect(within(panel).queryByText('Healthy')).not.toBeInTheDocument();
     expect(within(panel).queryByText('Stopped', { selector: 'span' })).not.toBeInTheDocument();
   });
