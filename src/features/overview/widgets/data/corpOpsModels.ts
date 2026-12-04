@@ -115,7 +115,7 @@ function corpKillsCharts(
         lost,
         joinNotes(t(`${K}.allTime`), t('widgetCharts.corpKills.none', { count: CHART_DAYS }))
       );
-      return { charts: sizeLadder({ S: ring, M: quietRing, L: quietRing, F: quietRing }) };
+      return { charts: sizeLadder({ S: quietRing, M: quietRing, L: quietRing, F: quietRing }) };
     }
     const failedRing = iskEfficiencyRing(
       t,

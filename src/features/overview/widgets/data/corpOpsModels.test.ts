@@ -139,7 +139,9 @@ describe('corpKills per-size charts', () => {
     const small = corpKills(withMails([]), at).charts?.S;
     if (small?.kind !== 'ring') throw new Error('ring');
     expect(small.fraction).toBe(0.9);
-    expect(small.note).toBe('overview.widgets.corpKills.allTime');
+    expect(small.note).toBe(
+      'overview.widgets.corpKills.allTime widgetCharts.corpKills.none{"count":30}'
+    );
   });
 
   it('draws weekly kills and losses at Medium for the last 30 days', () => {
