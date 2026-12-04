@@ -77,6 +77,7 @@ describe('settings search keys', () => {
       corpVisible: true,
       corpCapabilities: {} as never,
       t,
+      settingsSearchKeys: SETTINGS_SEARCH_KEYS,
     });
     const answer = createPagesProvider({ destinations, navigate: () => {} }).search(
       query,

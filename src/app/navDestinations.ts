@@ -1,5 +1,4 @@
 import { tabBarTabs, tabPath } from '@/lib/pageTabs';
-import { SETTINGS_SEARCH_KEYS } from '@/app/settingsSearchKeys';
 import { PAGE_TABS } from './pageTabs';
 import type { CorpCapabilities } from '@/engine/corpRoles';
 import { TAB_ENDPOINTS, type AppRoutePath } from './routeScopes';
@@ -335,6 +334,7 @@ export interface ListNavDestinationsOptions {
   readonly srpVisible?: boolean;
   readonly t: (key: string) => string;
   readonly hiddenTabPaths?: ReadonlySet<string>;
+  readonly settingsSearchKeys?: Readonly<Record<string, readonly string[]>>;
 }
 
 export const BREADCRUMB_SEPARATOR = ' › ';
@@ -346,6 +346,7 @@ export function listNavDestinations({
   srpVisible,
   t,
   hiddenTabPaths,
+  settingsSearchKeys,
 }: ListNavDestinationsOptions): NavDestination[] {
   const out: NavDestination[] = [];
   for (const page of NAV_PAGES as readonly NavPage[]) {
@@ -400,7 +401,7 @@ export function listNavDestinations({
           tab.path,
           tab.labelKey,
           pageLocked || locked.has(tab.path),
-          page.path === '/settings' ? SETTINGS_SEARCH_KEYS[tab.id] : undefined
+          page.path === '/settings' ? settingsSearchKeys?.[tab.id] : undefined
         )
       );
     }
