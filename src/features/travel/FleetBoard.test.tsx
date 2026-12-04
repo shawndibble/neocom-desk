@@ -5,17 +5,22 @@ import userEvent from '@testing-library/user-event';
 import '@/i18n';
 import type { DscanRow } from '@/engine/pilotList/parsePilotPaste';
 
+const sde = vi.hoisted(() => ({ fail: false }));
+
 vi.mock('@/sde/loadSde', () => ({
-  loadTypes: async () => ({
-    '22548': { name: 'Mackinaw', groupID: 543 },
-    '28606': { name: 'Orca', groupID: 941 },
-    '2175': { name: 'Infiltrator II', groupID: 100 },
-    '1': { name: 'Cenotaph', groupID: 419 },
-    '2': { name: 'Bustard', groupID: 380 },
-    '3': { name: 'Rapier', groupID: 833 },
-    '4': { name: 'Catalyst', groupID: 420 },
-    '5': { name: 'Iteron V', groupID: 28 },
-  }),
+  loadTypes: async () => {
+    if (sde.fail) throw new Error('offline');
+    return {
+      '22548': { name: 'Mackinaw', groupID: 543 },
+      '28606': { name: 'Orca', groupID: 941 },
+      '2175': { name: 'Infiltrator II', groupID: 100 },
+      '1': { name: 'Cenotaph', groupID: 419 },
+      '2': { name: 'Bustard', groupID: 380 },
+      '3': { name: 'Rapier', groupID: 833 },
+      '4': { name: 'Catalyst', groupID: 420 },
+      '5': { name: 'Iteron V', groupID: 28 },
+    };
+  },
   loadGroupCategories: async () => ({
     '543': 6,
     '941': 6,
@@ -61,7 +66,10 @@ const ROWS = [
 beforeEach(async () => {
   await db.settings.clear();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  sde.fail = false;
+});
 
 const openFullScan = async (user: ReturnType<typeof userEvent.setup>) => {
   const toggle = await screen.findByRole('button', { name: /^Full scan/ });
@@ -69,6 +77,20 @@ const openFullScan = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 describe('FleetBoard', () => {
+  it('shows a failed state with Retry, not a spinner, when the load fails', async () => {
+    sde.fail = true;
+    const user = userEvent.setup();
+    render(<FleetBoard rows={ROWS} />);
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByText("Couldn't load the fleet board")).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+    sde.fail = false;
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await openFullScan(user);
+    expect(await screen.findByRole('region', { name: 'Industrial' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('groups hulls by role with counts, group, name hint and distance range', async () => {
     const user = userEvent.setup();
     render(<FleetBoard rows={ROWS} />);
