@@ -1,6 +1,7 @@
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { cx } from '@/lib/cx';
 import { useMemo, useState } from 'react';
+import { useUrlParams } from '@/lib/useUrlState';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 import {
@@ -27,7 +28,6 @@ import * as Icon from '@/components/ui/icons';
 import type { PlanEntry } from '@/engine/types';
 import { CertificateRow } from '@/features/skills/certificates/CertificateRow';
 import {
-  ALL_GRADES,
   certificateRows,
   certificateTimes,
   filterRows,
@@ -37,6 +37,10 @@ import {
   type CertificateGrade,
   type CertificateSort,
 } from '@/features/skills/certificates/certificatesModel';
+import {
+  CERTIFICATE_PARAMS,
+  CERTIFICATE_SORTS as SORTS,
+} from '@/features/skills/certificates/certificatesUrl';
 import { useCertificatesData } from '@/features/skills/certificates/useCertificatesData';
 import { SkillsPageHeader } from '@/features/skills/SkillsPageHeader';
 import { SkillsSubNav } from '@/features/skills/SkillsSubNav';
@@ -45,7 +49,6 @@ import { targetPlanEntries, useTargetPlan } from '@/features/skills/useTargetPla
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { GrantNote } from '@/app/GrantNote';
 
-const SORTS: readonly CertificateSort[] = ['grade', 'name', 'time'];
 const ALL_GROUPS = '__all__';
 
 interface Added {
@@ -62,9 +65,11 @@ export function SkillCertificates() {
   const target = useTargetPlan(activeCharacterId);
   const planEntries = useMemo(() => targetPlanEntries(target), [target]);
 
-  const [group, setGroup] = useState<string | null>(null);
-  const [grades, setGrades] = useState<ReadonlySet<CertificateGrade>>(ALL_GRADES);
-  const [sort, setSort] = useState<CertificateSort>('grade');
+  const [params, setParams] = useUrlParams(CERTIFICATE_PARAMS);
+  const grades = params['certs.grades'];
+  const sort = params['certs.sort'];
+  const setGroup = (next: string | null) => setParams({ 'certs.group': next });
+  const setSort = (next: CertificateSort) => setParams({ 'certs.sort': next });
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [added, setAdded] = useState<Added | null>(null);
 
@@ -112,6 +117,7 @@ export function SkillCertificates() {
     () => [...new Set((certificates ?? []).map((c) => c.groupName))],
     [certificates]
   );
+  const group = groupNames.includes(params['certs.group'] ?? '') ? params['certs.group'] : null;
   const visible = useMemo(
     () => sortRows(filterRows(rows, { group, grades }), sort, times),
     [rows, group, grades, sort, times]
@@ -119,12 +125,10 @@ export function SkillCertificates() {
   const counts = useMemo(() => gradeCounts(rows), [rows]);
 
   function toggleGrade(grade: CertificateGrade) {
-    setGrades((current) => {
-      const next = new Set(current);
-      if (next.has(grade)) next.delete(grade);
-      else next.add(grade);
-      return next;
-    });
+    const next = new Set(grades);
+    if (next.has(grade)) next.delete(grade);
+    else next.add(grade);
+    setParams({ 'certs.grades': next });
   }
 
   async function add(entries: readonly PlanEntry[], certificateName: string) {
