@@ -23,7 +23,7 @@ export function summarizeContracts(
     const owner = ownerOf(contract);
     if (owner === null) continue;
     const amount = contractAmount(contract) ?? 0;
-    const issuedByOwner = contractIssuer(contract).id === owner;
+    const issuedByOwner = contractIssuer(contract).id === owner || contract.issuer_id === owner;
     const issuerReceives = contract.type !== 'courier';
     if (issuedByOwner === issuerReceives) summary.toReceive += amount;
     else summary.toPay += amount;

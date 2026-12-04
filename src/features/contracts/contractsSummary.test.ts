@@ -60,6 +60,11 @@ describe('summarizeContracts', () => {
     expect(summarizeContracts(rows, () => 10).toPay).toBe(50);
   });
 
+  it('treats a corp-issued contract as issued by the issuing character', () => {
+    const rows = [make({ for_corporation: true, price: 50 })];
+    expect(summarizeContracts(rows, () => 10).toReceive).toBe(50);
+  });
+
   it('counts outstanding but adds no ISK when the owner is unknown', () => {
     const s = summarizeContracts([make({ price: 5 })], () => null);
     expect(s).toMatchObject({ outstanding: 1, toReceive: 0, toPay: 0 });

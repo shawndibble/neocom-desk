@@ -174,7 +174,7 @@ export function useContractsHistoryColumns({
       },
       collateral: {
         id: 'collateral',
-        header: t('contracts.csvCollateral'),
+        header: t('contracts.collateral'),
         align: 'right',
         width: '12ch',
         className: 'tabular-nums whitespace-nowrap',

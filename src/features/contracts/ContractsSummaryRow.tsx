@@ -19,7 +19,7 @@ export function ContractsSummaryRow({ summary }: { summary: ContractsSummary }) 
           <span className="text-isk-neg">{formatIsk(summary.toPay)}</span>
         </span>
         <span>
-          {t('contracts.summaryCollateral')} <span>{formatIsk(summary.collateralLocked)}</span>
+          {t('contracts.summaryCollateral')} {formatIsk(summary.collateralLocked)}
         </span>
       </div>
     </div>

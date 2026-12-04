@@ -12426,6 +12426,7 @@
     "expires": "Expires",
     "csvTitle": "Title",
     "csvCollateral": "Collateral",
+    "collateral": "Collateral",
     "summaryOutstanding_one": "{{count}} outstanding",
     "summaryOutstanding_other": "{{count}} outstanding",
     "summaryToReceive": "To receive",
