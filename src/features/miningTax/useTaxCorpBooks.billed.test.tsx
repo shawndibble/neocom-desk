@@ -39,6 +39,7 @@ vi.mock('@/features/miningTax/corpBook/useCorpBookView', () => ({
   useCorpBookView: () => ({
     view: hoisted.view,
     booksRead: true,
+    rowsSettled: true,
     booksKnown: hoisted.booksKnown,
     reload: vi.fn(),
     shownBooks: hoisted.shownBooks,

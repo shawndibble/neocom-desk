@@ -56,6 +56,7 @@ export function useTaxCorpBooks(
   const {
     view: corpView,
     booksRead,
+    rowsSettled,
     booksKnown,
     reload: reloadCorpBooks,
     shownBooks,
@@ -162,7 +163,7 @@ export function useTaxCorpBooks(
     madePayments,
     paymentSources,
     corpView,
-    booksRead,
+    rowsSettled,
     booksKnown,
     bookOwnerOf,
     reloadCorpBooks,
