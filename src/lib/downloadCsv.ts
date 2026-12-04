@@ -21,6 +21,7 @@ export type CsvSurface =
   | 'contacts'
   | 'npc-standings'
   | 'stock-targets'
+  | 'stock-markets'
   | 'contacts-across'
   | 'orders-open'
   | 'mail'
