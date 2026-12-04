@@ -349,7 +349,8 @@ describe('chat message options', () => {
   });
 
   it('keeps the place as the top line with no border or no ETA', () => {
-    const bare = Object.values(withOptions({ location: true, border: 'none' }, 'Efa IV')).flat();
+    const { heading, box } = withOptions({ location: true, border: 'none' }, 'Efa IV');
+    const bare = [heading, ...box];
     expect(bare[0]).toBe('Efa IV');
     expect(bare.join('\n')).toContain('ETA: ');
     const noEta = withOptions({ location: true, eta: false }, 'Efa IV').box.join('\n');
