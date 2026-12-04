@@ -43,6 +43,7 @@ type RefGroup =
   | 'skills'
   | 'transfers'
   | 'insurance'
+  | 'rewards'
   | 'other';
 
 const BY_REF: Readonly<Record<string, RefGroup>> = {
@@ -79,6 +80,10 @@ const BY_PREFIX: readonly (readonly [string, RefGroup])[] = [
   ['contract_', 'contracts'],
   ['researching_', 'industry'],
   ['planetary_', 'planetary'],
+  ['campaign_objective_', 'rewards'],
+  ['insurgency_', 'rewards'],
+  ['freelance_jobs_reward', 'rewards'],
+  ['daily_goal_payouts', 'rewards'],
 ];
 
 export function refGroup(refKey: string): RefGroup {
