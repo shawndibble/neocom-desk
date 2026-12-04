@@ -58,6 +58,17 @@ describe('rich chart rows', () => {
     expect(container.firstElementChild).not.toHaveAttribute('aria-hidden');
   });
 
+  it('confines a linked row’s click overlay to the row itself', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <HBars model={hbars} maxRows={6} />
+      </MemoryRouter>
+    );
+    const link = screen.getByRole('link', { name: 'Sisters of EVE' });
+    expect(link.closest('[data-row]')).toHaveClass('relative');
+    expect(container.firstElementChild).not.toHaveClass('relative');
+  });
+
   it('leaves a plain row list hidden from assistive tech, as every chart drawing is', () => {
     const plain: HBarsChartModel = {
       ...hbars,

@@ -82,6 +82,7 @@ export function ImportClipboardDialog({
     <Modal
       open
       onClose={onClose}
+      dirty={text.trim() !== '' && text !== (initialText ?? '') && !importing}
       title={t('plans.importDialogTitle')}
       initialFocusRef={textRef}
       footer={

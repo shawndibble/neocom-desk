@@ -46,7 +46,12 @@ export function FitImportDialog({ catalog, onApply, onClose, initialText }: FitI
   const planCount = preview ? preview.items.length + (preview.hull ? 1 : 0) : 0;
 
   return (
-    <Modal open onClose={onClose} title={t('industry.fitImportTitle')}>
+    <Modal
+      open
+      onClose={onClose}
+      dirty={text.trim() !== '' && text !== (initialText ?? '')}
+      title={t('industry.fitImportTitle')}
+    >
       <div className="space-y-3">
         <label className="block text-xs text-text-dim" htmlFor="fit-import-text">
           {t('industry.fitImportPaste')}

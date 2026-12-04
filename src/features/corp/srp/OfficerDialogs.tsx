@@ -23,6 +23,7 @@ function Shell({
   confirmLabel,
   confirmVariant,
   canConfirm,
+  dirty,
   onClose,
   run,
   children,
@@ -31,6 +32,7 @@ function Shell({
   confirmLabel: string;
   confirmVariant: 'danger' | 'primary';
   canConfirm: boolean;
+  dirty: boolean;
   onClose: () => void;
   run: () => Promise<void>;
   children: ReactNode;
@@ -70,6 +72,7 @@ function Shell({
     <Modal
       open
       onClose={onClose}
+      dirty={dirty && !busy}
       title={title}
       dismissOnOutsidePress={false}
       footer={<DialogFooter stacked={phone}>{buttons}</DialogFooter>}
@@ -106,6 +109,7 @@ export function RejectClaimDialog({
       confirmLabel={t('srp.officer.reject.confirm')}
       confirmVariant="danger"
       canConfirm={reason.trim().length > 0}
+      dirty={reason.trim() !== ''}
       onClose={onClose}
       run={() => onReject(reason.trim())}
     >
@@ -149,6 +153,7 @@ export function ChangeAmountDialog({
       confirmLabel={t('srp.officer.change.confirm')}
       confirmVariant="primary"
       canConfirm={differs && reason.trim().length > 0}
+      dirty={text.trim() !== '' || reason.trim() !== ''}
       onClose={onClose}
       run={() => onChange(amount ?? 0, reason.trim())}
     >
