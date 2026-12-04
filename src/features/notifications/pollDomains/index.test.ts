@@ -1490,6 +1490,9 @@ describe('copy wiring', () => {
           locationId: 1,
           killmailId: 1,
           stagingSystemId: 1,
+          planetId: 1,
+          mailId: 1,
+          calendarEventId: 1,
         } as never) !== undefined
     );
     expect([...routed].sort()).toEqual([...SUBJECT_ROUTED_EVENT_IDS].sort());
