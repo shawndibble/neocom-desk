@@ -13109,6 +13109,7 @@
         "basisSell": "Sell orders",
         "pricing": "Pricing…",
         "priceFailed": "Couldn't price the loot. Try again.",
+        "pricesStale": "These prices are from the cache and may be out of date.",
         "pricesUnreachable": "Prices are unavailable right now.",
         "pileValue": "Loot value: {{isk}} ISK",
         "unreadable_one": "{{count}} line wasn't read and is left out.",

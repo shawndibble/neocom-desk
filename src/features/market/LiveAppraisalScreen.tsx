@@ -1,5 +1,6 @@
 import { useCallback, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useCharacterCountOrLoading } from '@/features/character/useCharacters';
 import { Button, EmptyState, NativeSelect, Spinner, TextInput } from '@/components/ui';
 import type { Appraisal } from '@/engine/market/appraisal';
 import { ShareShell, type OpenInApp } from '@/features/share/ShareShell';
@@ -19,6 +20,7 @@ export function RepriceControls({
 }) {
   const { t } = useTranslation();
   const invalid = parsePricePercentParam(choice.percentText) === null;
+  const signedOut = useCharacterCountOrLoading() === 0;
   return (
     <div className="flex flex-wrap items-end gap-3 border-b border-line px-1 py-2">
       <label className="flex flex-col gap-1 text-xs text-text-dim">
@@ -44,13 +46,15 @@ export function RepriceControls({
           onChange={(event) => onChange({ ...choice, percentText: event.target.value })}
         />
       </label>
-      <p className="text-xs text-text-dim">{t('publicAppraisal.keepHint')}</p>
+      {signedOut && <p className="text-xs text-text-dim">{t('publicAppraisal.keepHint')}</p>}
     </div>
   );
 }
 
 interface LiveResult {
   outcome: AppraisalOutcome;
+  hub: TradeHub;
+  percent: number;
   at: number;
 }
 
@@ -71,6 +75,8 @@ export function LiveAppraisalScreen({
   const loader = useCallback(
     async (): Promise<LiveResult> => ({
       outcome: await appraisePaste(text, hub, percent, null),
+      hub,
+      percent,
       at: Math.floor(Date.now() / 1000),
     }),
     [text, hub, percent]
@@ -106,14 +112,14 @@ export function LiveAppraisalScreen({
       </ShareShell>
     );
   }
-  const { outcome, at } = load.data;
+  const { outcome, at, hub: shownHub, percent: shownPercent } = load.data;
   return (
     <AppraisalShareScreen
       state={{
         status: 'ready',
         view: {
-          hub,
-          pricePercent: percent,
+          hub: shownHub,
+          pricePercent: shownPercent,
           generatedAt: at,
           appraisal: outcome.appraisal as Appraisal,
           refining: null,
@@ -137,6 +143,7 @@ function Notices({ outcome }: { outcome: AppraisalOutcome }) {
   const { t } = useTranslation();
   const lines: ReactNode[] = [];
   if (outcome.pricesUnreachable) lines.push(t('publicAppraisal.pricesUnreachable'));
+  if (outcome.pricesStale) lines.push(t('publicAppraisal.pricesStale'));
   if (outcome.unmatched.length > 0) {
     lines.push(t('publicAppraisal.unmatched', { count: outcome.unmatched.length }));
   }
