@@ -1,8 +1,9 @@
 import type { Page, Route } from '@playwright/test';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '../../../../../src/lib/age';
+import { worldNow } from '../../world/clock';
 import { ALL_SCOPES, seedWorldAndGoto } from '../../world/seed';
 import { emulatorPorts } from '../../world/firebase';
 import { CORS, installEmulatorPorts, installMint } from '../../world/firebaseRoutes';
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { installEsiMock } from '../../../../../e2e/support/mockEsi';
@@ -166,7 +167,7 @@ export async function installBuybackContract(page: Page): Promise<void> {
     }
     if (!/\/contracts\/?$/.test(path)) return route.fallback();
     const finished = buybackContract.mode === 'finished';
-    const issued = buybackContract.issuedAt || Date.now() - 1_800_000;
+    const issued = buybackContract.issuedAt || worldNow() - 30 * MINUTE_MS;
     return json(route, [
       {
         contract_id: BUYBACK_CONTRACT_ID,
@@ -183,11 +184,11 @@ export async function installBuybackContract(page: Page): Promise<void> {
         reward: 0,
         volume: 1240.5,
         date_issued: new Date(issued).toISOString(),
-        date_expired: new Date(issued + 14 * 86_400_000).toISOString(),
+        date_expired: new Date(issued + 14 * DAY_MS).toISOString(),
         ...(finished
           ? {
-              date_accepted: new Date(issued + 3_600_000).toISOString(),
-              date_completed: new Date(issued + 3_600_000).toISOString(),
+              date_accepted: new Date(issued + HOUR_MS).toISOString(),
+              date_completed: new Date(issued + HOUR_MS).toISOString(),
             }
           : {}),
         start_location_id: 60_003_109,
@@ -224,7 +225,7 @@ export async function installR2(page: Page): Promise<void> {
       contentType: 'application/json',
       headers: { 'access-control-allow-origin': '*' },
       body: JSON.stringify({
-        lastSyncedAt: Date.now() - 600_000,
+        lastSyncedAt: worldNow() - 10 * MINUTE_MS,
         types: {},
         regionIds: [10000002],
       }),
@@ -399,8 +400,8 @@ async function installLean(page: Page, p: Pilot): Promise<void> {
       case 'online':
         return json(route, {
           online: true,
-          last_login: new Date().toISOString(),
-          last_logout: new Date(Date.now() - 36e5).toISOString(),
+          last_login: new Date(worldNow()).toISOString(),
+          last_logout: new Date(worldNow() - HOUR_MS).toISOString(),
           logins: 40,
         });
       case 'ship':
@@ -451,8 +452,6 @@ export async function openV11(
   await installPersonalEsi(page);
   await common(page);
   await installLean(page, pilot);
-  void overviewLayoutSetting;
-  void readFileSync;
   await seedWorldAndGoto(page, path, {
     activeId: pilot.id,
     scopes: ALL_SCOPES,
@@ -468,7 +467,7 @@ export async function seedArdenPlan(page: Page, path: string): Promise<void> {
     characterId: P_ARDEN.id,
     name: PLAN_NAME,
     remapCount: 0,
-    updatedAt: Date.now() - 2 * 86_400_000,
+    updatedAt: worldNow() - 2 * DAY_MS,
     entries: PLAN_ENTRIES.map(([name, targetLevel]) => ({
       skillTypeID: skillId(name),
       targetLevel,

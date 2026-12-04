@@ -1,4 +1,4 @@
-import { worldNow } from './clock';
+import { resetWorldNow, setWorldNow, worldNow } from './clock';
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { installEsiMock } from '../../../../e2e/support/mockEsi';
@@ -30,7 +30,7 @@ import { blueprints, industryJobs, mining } from './industry';
 import { OWN_ORDERS, aggregate, bookAt, history, ownPrice, regionBook } from './market';
 import { ALL_SCOPES, seedWorldAndGoto } from './seed';
 import { characterAttributes, characterSkillQueue, characterSkills } from './skills';
-import { BALANCES, walletBooks } from './wallet';
+import { BALANCES, walletBooks, resetWalletBooks } from './wallet';
 import { portraitSvg } from './portraits';
 
 const data = <T>(file: string): T =>
@@ -56,6 +56,7 @@ export interface WorldOptions {
   stationId?: number | null;
   overview?: readonly SeededWidget[] | false;
   settings?: readonly { key: string; value: unknown }[];
+  at?: number;
   before?: (page: Page) => Promise<void>;
   warm?: boolean;
   scopes?: readonly string[];
@@ -568,6 +569,9 @@ export async function openWorld(
   path: string,
   options: WorldOptions = {}
 ): Promise<void> {
+  if (options.at === undefined) resetWorldNow();
+  else setWorldNow(options.at);
+  resetWalletBooks();
   const active = resolveActive(options.active);
   const home = HOME[active.id];
   const systemId = options.systemId ?? home.systemId;

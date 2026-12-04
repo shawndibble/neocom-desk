@@ -3,10 +3,8 @@ import { DAY_MS, HOUR_MS, MINUTE_MS } from '../../../../../src/lib/age';
 import { utcDay } from '../../../../../src/engine/localDay';
 import { ARDEN, MIRA, TOBIN, STATIONS, SYSTEMS } from '../../world/cast';
 import { BASE_PRICE, T } from '../../world/catalog';
-import { sceneClock } from '../../world/clock';
 
 export const NOW = Date.UTC(2026, 10, 29, 20, 0, 0);
-export const clock = sceneClock(NOW);
 export const DAY0 = Math.floor(NOW / DAY_MS) * DAY_MS;
 export const dayStartMs = (daysAgo: number): number => DAY0 - daysAgo * DAY_MS;
 export const dayKey = (daysAgo: number): string => utcDay(dayStartMs(daysAgo));

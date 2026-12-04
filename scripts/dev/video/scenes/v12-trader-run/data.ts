@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '../../../../../src/lib/age';
 import { setWorldNow, worldNow } from '../../world/clock';
 import { ALLIANCE, CORPORATION, STATIONS, SYSTEMS } from '../../world/cast';
 import { SKILLS } from '../../world/skills';
@@ -15,10 +16,6 @@ export const typeId = (name: string): number => {
 };
 export const typeName = (id: number): string => TYPES[String(id)]?.name ?? `Type ${id}`;
 
-export const MIN = 60_000;
-export const HOUR = 3_600_000;
-export const DAY = 86_400_000;
-
 export const RHEA = { id: 90_000_021, name: 'Rhea Callisto', ownerHash: 'WORLD-RHEA' } as const;
 export { CORPORATION, ALLIANCE, STATIONS, SYSTEMS };
 
@@ -33,12 +30,12 @@ export type V12State = 'haul' | 'evening' | 'morning';
 
 const todayUtc = Date.UTC(2026, 11, 3);
 const STATE_AT: Record<V12State, number> = {
-  haul: todayUtc + 19 * HOUR + 38 * MIN,
-  evening: todayUtc + 22 * HOUR + 14 * MIN,
-  morning: todayUtc + DAY + 9 * HOUR + 6 * MIN,
+  haul: todayUtc + 19 * HOUR_MS + 38 * MINUTE_MS,
+  evening: todayUtc + 22 * HOUR_MS + 14 * MINUTE_MS,
+  morning: todayUtc + DAY_MS + 9 * HOUR_MS + 6 * MINUTE_MS,
 };
-export const BUY_AT = todayUtc + 20 * HOUR + 4 * MIN;
-export const LIST_AT = todayUtc + 22 * HOUR + 2 * MIN;
+export const BUY_AT = todayUtc + 20 * HOUR_MS + 4 * MINUTE_MS;
+export const LIST_AT = todayUtc + 22 * HOUR_MS + 2 * MINUTE_MS;
 
 export const V12_CLOCK = { state: 'haul' as V12State };
 export function setState(state: V12State): number {

@@ -338,8 +338,7 @@ export interface V14Options extends Omit<SceneOptions, 'active'> {
 
 export async function openV14(page: Page, path: string, options: V14Options = {}): Promise<void> {
   const phase = options.phase ?? 'evening';
-  const { phase: _phase, warmAssets: warm, ...rest } = options;
-  void _phase;
+  const { settings, overview, warm: warmWorld, before, scopes } = options;
   await openScene(
     page,
     path,
@@ -349,8 +348,8 @@ export async function openV14(page: Page, path: string, options: V14Options = {}
       overview: [{ kind: 'training', size: 'M' }],
       settings: SETTINGS_V14,
       install: (target) => installV14(target, phase),
-      afterOpen: warm ? (target, target_path) => warmAssets(target, target_path) : undefined,
+      afterOpen: options.warmAssets ? warmAssets : undefined,
     },
-    rest
+    { settings, overview, warm: warmWorld, before, scopes }
   );
 }

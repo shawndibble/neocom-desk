@@ -1,4 +1,6 @@
 import type { Page, Route } from '@playwright/test';
+import { utcDay } from '../../../../../src/engine/localDay';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '../../../../../src/lib/age';
 import { openWorld } from '../../world/world';
 import { ALL_SCOPES, accessTokenFor, putRows } from '../../world/seed';
 import { aggregate, bookAt } from '../../world/market';
@@ -29,9 +31,6 @@ import {
   type Level,
   type TradeItem,
   type V12State,
-  DAY,
-  HOUR,
-  MIN,
 } from './data';
 import {
   dodixieBuyLevels,
@@ -125,7 +124,7 @@ function installPrices(page: Page) {
 }
 
 function demandTuple(item: TradeItem): unknown[] {
-  const day = new Date(vnow()).toISOString().slice(0, 10);
+  const day = utcDay(vnow());
   return [
     Math.round(item.perDay * 30),
     item.daysWithTrades,
@@ -144,13 +143,13 @@ function installR2(page: Page) {
     const demand = /\/hauling-demand\/(\d+)\.json$/.exec(path);
     if (demand) {
       const types = Object.fromEntries(ITEMS.map((item) => [String(item.id), demandTuple(item)]));
-      const asOf = new Date(vnow() - DAY).toISOString().slice(0, 10);
+      const asOf = utcDay(vnow() - DAY_MS);
       return route.fulfill({
         status: 200,
         headers: ACAO,
         contentType: 'application/json',
         body: JSON.stringify({
-          lastSyncedAt: vnow() - 20 * MIN,
+          lastSyncedAt: vnow() - 20 * MINUTE_MS,
           asOf,
           days: 30,
           types: Number(demand[1]) === FORGE ? types : {},
@@ -173,7 +172,11 @@ function installR2(page: Page) {
         status: 200,
         headers: ACAO,
         contentType: 'application/json',
-        body: JSON.stringify({ lastSyncedAt: vnow() - 9 * MIN, asOf: vnow() - 26 * MIN, types }),
+        body: JSON.stringify({
+          lastSyncedAt: vnow() - 9 * MINUTE_MS,
+          asOf: vnow() - 26 * MINUTE_MS,
+          types,
+        }),
       });
     }
     return route.fallback();
@@ -196,7 +199,7 @@ function historyFor(regionId: number, typeId: number) {
     const base = item?.bait && regionId === FORGE ? item.amarr[0]!.price * 1.18 : level;
     const average = Math.round(base * wobble * spike);
     return {
-      date: new Date(vnow() - (back + 1) * DAY).toISOString().slice(0, 10),
+      date: utcDay(vnow() - (back + 1) * DAY_MS),
       average,
       highest: Math.round(average * 1.02),
       lowest: Math.round(average * 0.98),
@@ -291,8 +294,8 @@ async function installRheaEsi(page: Page) {
             skill_id: 18580,
             finish_level: 1,
             queue_position: 0,
-            start_date: iso(vnow() - 3 * HOUR),
-            finish_date: iso(vnow() + 11 * HOUR),
+            start_date: iso(vnow() - 3 * HOUR_MS),
+            finish_date: iso(vnow() + 11 * HOUR_MS),
             training_start_sp: 0,
             level_start_sp: 0,
             level_end_sp: 50_000,
@@ -301,8 +304,8 @@ async function installRheaEsi(page: Page) {
             skill_id: 16598,
             finish_level: 5,
             queue_position: 1,
-            start_date: iso(vnow() + 11 * HOUR),
-            finish_date: iso(vnow() + 3 * DAY),
+            start_date: iso(vnow() + 11 * HOUR_MS),
+            finish_date: iso(vnow() + 3 * DAY_MS),
             training_start_sp: 181_000,
             level_start_sp: 181_000,
             level_end_sp: 1_024_000,
@@ -316,7 +319,7 @@ async function installRheaEsi(page: Page) {
           willpower: 22,
           charisma: 28,
           bonus_remaps: 1,
-          last_remap_date: iso(vnow() - 250 * DAY),
+          last_remap_date: iso(vnow() - 250 * DAY_MS),
         });
       case 'implants':
         return json(route, [10216, 9899]);
@@ -324,7 +327,7 @@ async function installRheaEsi(page: Page) {
         return json(route, {
           home_location: { location_id: JITA, location_type: 'station' },
           jump_clones: [],
-          last_clone_jump_date: iso(vnow() - 60 * DAY),
+          last_clone_jump_date: iso(vnow() - 60 * DAY_MS),
         });
       case 'wallet':
         return json(route, walletRows(state).balance);
@@ -347,8 +350,8 @@ async function installRheaEsi(page: Page) {
       case 'online':
         return json(route, {
           online: true,
-          last_login: iso(vnow() - 40 * MIN),
-          last_logout: iso(vnow() - 9 * HOUR),
+          last_login: iso(vnow() - 40 * MINUTE_MS),
+          last_logout: iso(vnow() - 9 * HOUR_MS),
           logins: 904,
         });
       case 'assets':
@@ -370,7 +373,7 @@ async function installRheaEsi(page: Page) {
         );
       case 'corporationhistory':
         return json(route, [
-          { corporation_id: CORPORATION.id, record_id: 2, start_date: iso(vnow() - 300 * DAY) },
+          { corporation_id: CORPORATION.id, record_id: 2, start_date: iso(vnow() - 300 * DAY_MS) },
         ]);
       case 'fittings':
       case 'skills/queue':
@@ -453,11 +456,18 @@ export async function openV12(
     await installRheaEsi(p);
     await options.before?.(p);
   };
-  await openWorld(page, `./${BLANK}`, { warm: false, before: common, overview: false });
+  await openWorld(page, `./${BLANK}`, { warm: false, before: common, overview: false, at });
   await putRows(
     page,
     'characters',
-    [{ characterId: RHEA.id, name: RHEA.name, ownerHash: RHEA.ownerHash, addedAt: at - 300 * DAY }],
+    [
+      {
+        characterId: RHEA.id,
+        name: RHEA.name,
+        ownerHash: RHEA.ownerHash,
+        addedAt: at - 300 * DAY_MS,
+      },
+    ],
     { clear: true }
   );
   await putRows(
@@ -491,25 +501,9 @@ export { STATIONS, typeName, DOMAIN };
 export async function seedUndercutSamples(page: Page, orderId: number): Promise<void> {
   const now = vnow();
   const samples = Array.from({ length: 18 }, (_, k) => ({
-    at: now - (18 - k) * 7 * HOUR + 11 * MIN,
+    at: now - (18 - k) * 7 * HOUR_MS + 11 * MINUTE_MS,
     problem: [1, 2, 4, 5, 7, 9, 10, 12, 13, 15, 16].includes(k) ? 'undercutStation' : 'healthy',
   }));
-  await page.evaluate(
-    async ({ id, rows, characterId }) => {
-      const database = await new Promise<IDBDatabase>((resolve, reject) => {
-        const request = indexedDB.open('neocom');
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      await new Promise<void>((resolve, reject) => {
-        const tx = database.transaction('orderProblemSamples', 'readwrite');
-        tx.objectStore('orderProblemSamples').put({ orderId: id, characterId, samples: rows });
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-      database.close();
-    },
-    { id: orderId, rows: samples, characterId: RHEA.id }
-  );
+  await putRows(page, 'orderProblemSamples', [{ orderId, characterId: RHEA.id, samples }]);
 }
 export { orderIdOfName } from './orders';

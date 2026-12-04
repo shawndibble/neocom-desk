@@ -1,4 +1,5 @@
 import { worldNow } from './clock';
+import { DAY_MS } from '../../../../src/lib/age';
 import type { Page } from '@playwright/test';
 import { EXP_SECONDS } from '../../../../e2e/support/mockSso';
 import { SCOPES } from '../../../../e2e/support/fixtureData';
@@ -70,7 +71,7 @@ export function buildSeedPayload(options: SeedOptions, now: number): SeedPayload
       characterId: member.id,
       name: member.name,
       ownerHash: member.ownerHash,
-      addedAt: now - (400 - index * 60) * 86_400_000,
+      addedAt: now - (400 - index * 60) * DAY_MS,
     })),
     tokens: pilots.map((member) => ({
       characterId: member.id,
@@ -141,8 +142,7 @@ export async function putRows(
         for (const item of items) tx.objectStore(storeName).put(item);
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
-      });
-      database.close();
+      }).finally(() => database.close());
     },
     { storeName: store, items: [...rows], clear: options.clear === true }
   );

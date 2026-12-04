@@ -1,4 +1,5 @@
 import { brokerFeePct, salesTaxPct } from '../../../../../src/engine/industry/fees';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '../../../../../src/lib/age';
 import { groupQty } from '../../world/wallet';
 import {
   AMARR,
@@ -10,9 +11,6 @@ import {
   JITA,
   DODIXIE,
   SINQ,
-  DAY,
-  HOUR,
-  MIN,
   LIST_AT,
   iso,
   itemNamed,
@@ -153,8 +151,8 @@ function fills(): Fill[] {
       left -= take;
       const when =
         LIST_AT +
-        50 * MIN +
-        ((c + 1) / chunks) * 10 * HOUR -
+        50 * MINUTE_MS +
+        ((c + 1) / chunks) * 10 * HOUR_MS -
         mixn(index * 5 + c) * 20_000 +
         index * 41_000;
       out.push({
@@ -190,7 +188,7 @@ function raws(state: V12State): Raw[] {
   if (state === 'haul') return [];
   const out: Raw[] = [];
   for (const f of fills()) {
-    if (f.at > vnow() + 60 * MIN && state === 'evening') continue;
+    if (f.at > vnow() + 60 * MINUTE_MS && state === 'evening') continue;
     if (state === 'evening' && !f.buy) continue;
     const client = 91_000_100 + (mixn(f.typeId + f.at) % 40);
     const total = round2(f.price * f.units);
@@ -349,7 +347,7 @@ function levelOrders(
         min_volume: 1,
         duration: 90,
         range: buy ? 'station' : 'region',
-        issued: iso(vnow() - (ageMin + ((seed + li * 7 + k * 13) % 600)) * MIN),
+        issued: iso(vnow() - (ageMin + ((seed + li * 7 + k * 13) % 600)) * MINUTE_MS),
       });
     }
   });
@@ -390,7 +388,7 @@ export function jitaOrders(item: TradeItem): RegionOrder[] {
           price: rival,
           volume_total: 140,
           volume_remain: 66,
-          issued: iso(vnow() - 95 * MIN),
+          issued: iso(vnow() - 95 * MINUTE_MS),
         },
         mine,
         ...base,
@@ -410,7 +408,7 @@ export function jitaOrders(item: TradeItem): RegionOrder[] {
         price: RIVAL_B_PRICE,
         volume_total: 90,
         volume_remain: 41,
-        issued: iso(vnow() - 3 * MIN),
+        issued: iso(vnow() - 3 * MINUTE_MS),
       };
       sells = [rival, ...shifted, mine];
       buyLevels = item.jitaBuy.map((l, i) => ({ ...l, price: tick4(128_000 * (1 - 0.008 * i)) }));
@@ -492,6 +490,6 @@ export function regionOrdersFor(regionId: number, typeId: number): RegionOrder[]
   ];
 }
 
-export { DAY, ITEMS };
+export { DAY_MS, ITEMS };
 
 export const orderIdOfName = (name: string): number => orderIdOf(itemNamed(name).id);

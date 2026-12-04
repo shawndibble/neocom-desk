@@ -16,6 +16,7 @@ describe('composeScene', () => {
   it('carries the scene time and location into the world options', () => {
     const { at, world } = composeScene(scene(), {});
     expect(at).toBe(AT);
+    expect(world.at).toBe(AT);
     expect(world.systemId).toBe(30_001_376);
     expect(world.stationId).toBe(60_003_832);
   });

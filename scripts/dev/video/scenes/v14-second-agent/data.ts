@@ -1,11 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { MINUTE_MS } from '../../../../../src/lib/age';
-import { sceneClock } from '../../world/clock';
 
 export const EVENING = Date.UTC(2026, 11, 3, 20, 0, 0);
 export const LATER = Date.UTC(2026, 11, 3, 21, 20, 0);
-export const evening = sceneClock(EVENING);
-export const later = sceneClock(LATER);
 
 export type Phase = 'evening' | 'later';
 export const phaseStart = (phase: Phase): number => (phase === 'evening' ? EVENING : LATER);

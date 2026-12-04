@@ -321,6 +321,8 @@ function rawEntries(characterId: number): Raw[] {
 
 const cache = new Map<number, { journal: Journal[]; transactions: Transaction[] }>();
 
+export const resetWalletBooks = (): void => cache.clear();
+
 export function walletBooks(characterId: number): {
   journal: Journal[];
   transactions: Transaction[];

@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 import type { SeededWidget } from '../../../../e2e/support/authSeed';
-import { setWorldNow } from './clock';
 import { openWorld, type WorldOptions } from './world';
 
 export interface SceneSetting {
@@ -36,6 +35,7 @@ export function composeScene(
   return {
     at: scene.at,
     world: {
+      at: scene.at,
       active: options.active ?? scene.active,
       systemId: scene.location?.systemId,
       stationId: scene.location?.stationId,
@@ -58,7 +58,6 @@ export async function openScene(
   options: SceneOptions = {}
 ): Promise<void> {
   const { at, world } = composeScene(scene, options);
-  setWorldNow(at);
   await page.clock.install({ time: at });
   await openWorld(page, scene.openAt ?? path, world);
   if (scene.afterOpen) await scene.afterOpen(page, path);
