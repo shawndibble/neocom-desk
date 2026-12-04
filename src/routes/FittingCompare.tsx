@@ -14,7 +14,12 @@ import {
 import { TableActionsMenu } from '@/components/ui/TableExport';
 import { useTableExport } from '@/components/ui/useTableExport';
 import { compareFittingStats, headToHeadWins } from '@/engine/fittings/fittingCompare';
-import { canFlyVerdict, fitVerdict } from '@/features/fittings/compareVerdicts';
+import {
+  canFlyVerdict,
+  fitVerdict,
+  flyVerdictFromGap,
+  timeToFlyText,
+} from '@/features/fittings/compareVerdicts';
 import type { Fitting, FittingStats } from '@/engine/fittings/types';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useFocusAfterCommit } from '@/lib/useFocusAfterCommit';
@@ -24,6 +29,7 @@ import { FITTINGS_PATH, readCompareOrigin } from '@/features/fittings/fittingRou
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
 import { OriginCrumb } from '@/components/OriginCrumb';
 import { cx } from '@/lib/cx';
+import { useScheduleContext } from '@/features/fittings/useMissingSkillRows';
 import { useCompareCanFly } from '@/features/fittings/useCompareCanFly';
 import { useCompareFittings } from '@/features/fittings/useCompareFittings';
 import { useComparePrice } from '@/features/fittings/useComparePrice';
@@ -81,6 +87,7 @@ export function FittingCompare() {
   const target = targetProfiles.selected;
   const stats = useCompareStats(fittings, profile);
   const canFly = useCompareCanFly(fittings, profile);
+  const scheduleContext = useScheduleContext(activeCharacterId);
   const price = useComparePrice(fittings, profile);
   const [differencesOnly, setDifferencesOnly] = useState(true);
   const [picker, setPicker] = useState<PickerMode | null>(null);
@@ -195,10 +202,12 @@ export function FittingCompare() {
           statsIndex: position === -1 ? null : position,
           fits: fitVerdict(t, stats.values[index])?.text ?? null,
           canFly:
-            canFlyVerdict(t, canFly.values[index], Boolean(canFly.failed[index]))?.text ?? null,
+            canFlyVerdict(t, flyVerdictFromGap(canFly.values[index]), Boolean(canFly.failed[index]))
+              ?.text ?? null,
+          timeToFly: timeToFlyText(t, canFly.values[index], scheduleContext),
         };
       }),
-    [slots, okSlots, stats.values, canFly.values, canFly.failed, t]
+    [slots, okSlots, stats.values, canFly.values, canFly.failed, scheduleContext, t]
   );
   const statsCsvColumns = useMemo(() => fittingCompareCsvColumns(t, csvFittings), [t, csvFittings]);
   const statsCsvRows = useMemo<FittingCompareCsvRow[]>(
@@ -207,6 +216,7 @@ export function FittingCompare() {
         ? [
             { fact: 'fits' },
             { fact: 'canFly' },
+            { fact: 'timeToFly' },
             ...(showDifferencesOnly ? table.rows.filter((row) => row.differs) : table.rows),
           ]
         : [],
@@ -251,7 +261,13 @@ export function FittingCompare() {
         hullName={hullNames.get(slot.fitting.shipTypeId)}
         badges={badgesFor(index)}
         fits={fitVerdict(t, stats.values[index])}
-        fly={canFlyVerdict(t, canFly.values[index], Boolean(canFly.failed[index]))}
+        fly={canFlyVerdict(
+          t,
+          flyVerdictFromGap(canFly.values[index]),
+          Boolean(canFly.failed[index])
+        )}
+        missingSkills={canFly.values[index] ?? []}
+        characterId={activeCharacterId}
         characters={characterOptions}
         price={price.values[index]?.sell ?? null}
         wins={position === -1 ? [] : (wins[position] ?? [])}
@@ -371,7 +387,11 @@ export function FittingCompare() {
             </Panel>
           ) : (
             <>
-              <CompareHeadToHead rows={table!.rows} columns={columns} />
+              <CompareHeadToHead
+                rows={table!.rows}
+                columns={columns}
+                timeToFly={okSlots.map((index) => csvFittings[index]!.timeToFly ?? null)}
+              />
               {!pricesReady && (
                 <p className="text-xs text-text-dim">
                   {anyPriceFailed

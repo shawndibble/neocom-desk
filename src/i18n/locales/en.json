@@ -2114,6 +2114,8 @@
       "canFlyAllCharacters": "All Characters",
       "canFlyAllCharactersTitle": "Can {{fitting}} be flown?",
       "canFlyLoading": "Checking skills…",
+      "timeToFly": "Time to fly",
+      "timeToFlyNow": "Now",
       "canFlyCharacterFailed": "Skills unknown",
       "fitsYes": "Fits",
       "overBy": "Over {{resource}} by {{amount}}",

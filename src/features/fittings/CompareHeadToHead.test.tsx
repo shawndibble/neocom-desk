@@ -31,17 +31,18 @@ function cellsOf(name: string) {
 }
 
 describe('CompareHeadToHead', () => {
-  it('shows only the deciding rows, in their fixed order', () => {
-    render(<CompareHeadToHead rows={ROWS} columns={TWO} />);
+  it('shows only the deciding rows, in their fixed order, then Time to fly', () => {
+    render(<CompareHeadToHead rows={ROWS} columns={TWO} timeToFly={['Now', '6d 3h']} />);
     expect(screen.getAllByRole('rowheader').map((h) => h.textContent)).toEqual([
       'Applied DPS',
       'EHP',
       'Capacitor',
+      'Time to fly',
     ]);
   });
 
   it('gives applied DPS its range and each later fit its change against the Baseline', () => {
-    render(<CompareHeadToHead rows={ROWS} columns={TWO} />);
+    render(<CompareHeadToHead rows={ROWS} columns={TWO} timeToFly={['Now', '6d 3h']} />);
     const [a, b] = cellsOf('Applied DPS');
     expect(a).toContain('at 48.0 km');
     expect(a).not.toMatch(/%/);
@@ -50,7 +51,7 @@ describe('CompareHeadToHead', () => {
   });
 
   it('reads capacitor as stable or running dry, with no percent change', () => {
-    render(<CompareHeadToHead rows={ROWS} columns={TWO} />);
+    render(<CompareHeadToHead rows={ROWS} columns={TWO} timeToFly={['Now', '6d 3h']} />);
     const [a, b] = cellsOf('Capacitor');
     expect(a).toContain('42% stable');
     expect(b).not.toMatch(/%/);
@@ -65,11 +66,16 @@ describe('CompareHeadToHead', () => {
           { letter: 'B', position: null },
           { letter: 'C', position: 1 },
         ]}
+        timeToFly={['Now', '1d 2h']}
       />
     );
     const [a, b, c] = cellsOf('EHP');
     expect(a).toContain('20000');
     expect(b).toMatch(/^B—$/);
     expect(c).toContain('15000');
+    const [ta, tb, tc] = cellsOf('Time to fly');
+    expect(ta).toContain('Now');
+    expect(tb).toContain('Skills unknown');
+    expect(tc).toContain('1d 2h');
   });
 });

@@ -16,10 +16,12 @@ import {
 import { Pill } from '@/components/ui/Pill';
 import * as Icon from '@/components/ui/icons';
 import type { Fitting } from '@/engine/fittings/types';
+import type { PlanEntry } from '@/engine/types';
 import { cx } from '@/lib/cx';
 import { CompareLetterTag } from './CompareCell';
 import { CompareCanFlyByCharacter, type CompareCharacter } from './CompareCanFlyByCharacter';
 import { fittingEditLocation } from './fittingRoutes';
+import { MissingSkillsChip } from './MissingSkillsChip';
 
 export type CompareCardBadge = 'baseline' | 'saved' | 'edits';
 
@@ -94,6 +96,8 @@ export interface CompareFitCardProps {
   fits: { text: string; overBudget: boolean } | null;
   fly: { text: string; tone: 'good' | 'bad' | 'unknown' } | null;
   characters: readonly CompareCharacter[];
+  missingSkills: readonly PlanEntry[];
+  characterId: number | null;
   price: number | null;
   wins: readonly string[];
   statsFailed: boolean;
@@ -112,6 +116,8 @@ export function CompareFitCard({
   fits,
   fly,
   characters,
+  missingSkills,
+  characterId,
   price,
   wins,
   statsFailed,
@@ -202,6 +208,13 @@ export function CompareFitCard({
             ) : (
               <span className={VERDICT_TONE_CLASS[fly.tone]}>{fly.text}</span>
             ))}
+          {fly?.tone === 'bad' && missingSkills.length > 0 && characterId !== null && (
+            <MissingSkillsChip
+              entries={missingSkills}
+              characterId={characterId}
+              fittingName={name}
+            />
+          )}
           {price !== null && (
             <span className="ml-auto text-text-dim tabular-nums">
               <IskAmount value={price} decimals={0} />

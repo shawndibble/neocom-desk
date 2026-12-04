@@ -60,8 +60,8 @@ describe('fittingCompareCsvColumns', () => {
 
 describe('fittingCompareCsvColumns header facts and best', () => {
   const withFacts: FittingCompareCsvFitting[] = [
-    { name: 'Fit A', statsIndex: 0, fits: 'Fits', canFly: 'Can fly' },
-    { name: 'Fit B', statsIndex: 1, fits: 'Over by 12 CPU', canFly: null },
+    { name: 'Fit A', statsIndex: 0, fits: 'Fits', canFly: 'Can fly', timeToFly: 'Now' },
+    { name: 'Fit B', statsIndex: 1, fits: 'Over by 12 CPU', canFly: null, timeToFly: '6d 3h' },
     { name: 'Fit C', statsIndex: null },
   ];
 
@@ -78,6 +78,17 @@ describe('fittingCompareCsvColumns header facts and best', () => {
       'fittings.compare.csvCanFlyRow',
       'Can fly',
       null,
+      null,
+      null,
+    ]);
+  });
+
+  it('exports Time to fly as a row', () => {
+    const columns = fittingCompareCsvColumns(t, withFacts);
+    expect(columns.map((c) => c.value({ fact: 'timeToFly' }))).toEqual([
+      'fittings.compare.timeToFly',
+      'Now',
+      '6d 3h',
       null,
       null,
     ]);
