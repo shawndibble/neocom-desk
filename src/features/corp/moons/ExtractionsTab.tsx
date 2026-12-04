@@ -20,14 +20,10 @@ import { caretColumn } from './caretColumn';
 import { ReasonDialog } from './BookDialogs';
 import { LinkSurveyDialog } from './LinkSurveyDialog';
 import { ExtractionStateFilter, ExtractionTimeline } from './ExtractionTimeline';
-import {
-  DEFAULT_STATES,
-  EXPIRED_KEEP_DAYS,
-  expiryOf,
-  FILTER_STATES,
-  isPastExtraction,
-} from './extractionStates';
+import { EXPIRED_KEEP_DAYS, expiryOf, FILTER_STATES, isPastExtraction } from './extractionStates';
 import { useIsPhone } from '@/lib/useIsPhone';
+import { useUrlParam, useUrlSort } from '@/lib/useUrlState';
+import { enumSetParam } from '@/lib/urlState';
 import { atDate, isk, shortDateTime } from './moonsFormat';
 import { extractionPath, refineryPath, sharingMoonPath } from './moonsPaths';
 import { PopShareIcon } from './PopShareIcon';
@@ -36,17 +32,19 @@ import { BookSection, PlaceCell } from './sectionParts';
 import { MinedBar, OreLine, StateWord } from './moonsParts';
 import { TableScroll } from '@/components/ui/TableScroll';
 
+const STATES_PARAM = enumSetParam(FILTER_STATES);
+const DEFAULT_SORT = { columnId: 'state', direction: 'asc' } as const;
+
 export function ExtractionsTab() {
   const zone = useTimeZone();
   const { t } = useTranslation();
   const { view, names, canEdit, edit, corporationId } = useBook();
-  const [states, setStates] = useState<ReadonlySet<ExtractionState>>(DEFAULT_STATES);
-  const toggleState = (state: ExtractionState) =>
-    setStates((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(state)) next.add(state);
-      return next;
-    });
+  const [states, setStates] = useUrlParam('state', STATES_PARAM);
+  const toggleState = (state: ExtractionState) => {
+    const next = new Set(states);
+    if (!next.delete(state)) next.add(state);
+    setStates(next);
+  };
   const [linkingId, setLinkingId] = useState<string | null>(null);
   const [dismissing, setDismissing] = useState<ExtractionRow | null>(null);
   const { run, onCloseAutoFocus } = useOpenAfterMenu();
@@ -163,6 +161,11 @@ export function ExtractionsTab() {
     caretColumn<ExtractionRow>((row) => hasMenu(row)),
   ];
 
+  const { sort, onSortChange } = useUrlSort(
+    'sort',
+    DEFAULT_SORT,
+    columns.map((c) => c.id)
+  );
   return (
     <div className="space-y-4">
       <StatChips>
@@ -201,7 +204,8 @@ export function ExtractionsTab() {
               rowClassName={() => 'group'}
               rowContextMenu={rowContextMenu}
               rowMoreActions={canEdit}
-              defaultSort={{ columnId: 'state', direction: 'asc' }}
+              sort={sort}
+              onSortChange={onSortChange}
               mobileSort
               stackColumns={2}
               stackSummary={t('corpTaxBook.moons.extractionsSummary', { count: listed.length })}
