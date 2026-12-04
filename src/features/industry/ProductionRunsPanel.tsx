@@ -138,11 +138,6 @@ export function ProductionRunsPanel({
     setEditingRunId(run.id);
   }
 
-  function requestDeleteRun(runId: string) {
-    setEditingRunId(null);
-    sale.confirmDeleteRun(runId);
-  }
-
   const runsExport = useTableExport({
     surface: 'build-plan-runs',
     rows,
@@ -261,7 +256,7 @@ export function ProductionRunsPanel({
         characterId={characterId}
         row={editingRow}
         onClose={() => setEditingRunId(null)}
-        onDelete={requestDeleteRun}
+        onDelete={sale.confirmDeleteRun}
       />
 
       <SaleLinkingModals sale={sale} />
