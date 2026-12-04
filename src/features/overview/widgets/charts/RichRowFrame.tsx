@@ -31,7 +31,7 @@ export function RichRowFrame({
       data-row={row.key}
       className={cx(
         'grid items-center gap-2 text-xs',
-        linked && cx('group -mx-1 rounded-xs px-1', rowInteractiveClassName)
+        linked && cx('group relative -mx-1 rounded-xs px-1', rowInteractiveClassName)
       )}
       style={style}
     >
