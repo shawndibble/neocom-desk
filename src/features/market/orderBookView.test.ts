@@ -12,6 +12,7 @@ import {
   orderBookLocationFor,
   type OrderBookLocation,
 } from './orderBookView';
+import { ESI_FANOUT_CONCURRENCY } from '@/lib/concurrency';
 import { loadGlobalMarkets } from '@/sde/loadMarketSde';
 import type { RegionOrder } from '@/esi/endpoints';
 
@@ -279,6 +280,23 @@ describe('fetchOrderBookAcross (All regions)', () => {
     const view = buildOrderBookView(TRITANIUM, regionLocation, fetched);
     if (view.status === 'failed') throw new Error('expected a loaded view');
     expect(view.sell.map((o) => o.order_id)).toEqual([2, 1]);
+  });
+
+  it('fans out across ESI_FANOUT_CONCURRENCY regions at once, no more', async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    mockedGetOrderBook.mockImplementation(async () => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      inFlight -= 1;
+      return book([]);
+    });
+    const regionIds = Array.from({ length: ESI_FANOUT_CONCURRENCY * 2 }, (_, i) => i + 1);
+
+    await fetchOrderBookAcross(TRITANIUM, regionIds, regionLocation);
+
+    expect(maxInFlight).toBe(ESI_FANOUT_CONCURRENCY);
   });
 
   it('names the regions that failed rather than silently dropping them', async () => {
