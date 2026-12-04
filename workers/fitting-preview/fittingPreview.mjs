@@ -1,5 +1,6 @@
 const ESI_TYPES = 'https://esi.evetech.net/latest/universe/types/';
 const IMAGE_SERVER = 'https://images.evetech.net/types/';
+const FIT_PATH = '/ships/fittings/edit';
 const MAX_ENCODED_LENGTH = 20000;
 const MAX_BODY_BYTES = 65536;
 const SHARE_VERSIONS = new Set(['1', '2', '3']);
@@ -51,7 +52,7 @@ async function hullName(id, fetchFn) {
   try {
     const res = await fetchFn(`${ESI_TYPES}${id}/`, {
       headers: {
-        'X-Compatibility-Date': '2025-12-16',
+        'X-Compatibility-Date': '2026-11-19',
         'X-User-Agent': 'neocom-desk-fitting-preview (https://neocomdesk.com)',
       },
       cf: { cacheEverything: true, cacheTtl: 86400 },
@@ -66,14 +67,22 @@ async function hullName(id, fetchFn) {
 
 export async function handleRequest(request, fetchFn = fetch) {
   const origin = await fetchFn(request);
+  const url = new URL(request.url);
   const type = origin.headers.get('content-type') ?? '';
-  if (request.method !== 'GET' || !type.includes('text/html')) return origin;
+  const code = url.searchParams.get('f');
+  const isFitLink =
+    ['GET', 'HEAD'].includes(request.method) &&
+    url.pathname.replace(/\/$/, '') === FIT_PATH &&
+    code !== null &&
+    code !== '';
+  if (!isFitLink || origin.status !== 404 || !type.includes('text/html')) return origin;
 
   const headers = new Headers(origin.headers);
+  ['content-length', 'content-encoding', 'etag'].forEach((h) => headers.delete(h));
   const ok = new Response(origin.body, { status: 200, statusText: 'OK', headers });
+  if (request.method === 'HEAD') return ok;
 
-  const code = new URL(request.url).searchParams.get('f');
-  const id = code === null ? null : await inflateHull(code);
+  const id = await inflateHull(code);
   const name = id === null ? null : await hullName(id, fetchFn);
   if (id === null || name === null) return ok;
 

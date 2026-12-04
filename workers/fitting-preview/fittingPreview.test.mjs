@@ -71,11 +71,27 @@ describe('fitting preview', () => {
     expect(await res.text()).toContain('content="Neocom Desk"');
   });
 
-  it('passes a non-GET through untouched', async () => {
+  it('answers a HEAD probe with 200 too', async () => {
     const res = await handleRequest(
-      new Request('https://neocomdesk.com/ships/fittings/edit', { method: 'HEAD' }),
+      new Request(`https://neocomdesk.com/ships/fittings/edit?f=${code(`${hull}|||||`)}`, {
+        method: 'HEAD',
+      }),
       origin()
     );
+    expect(res.status).toBe(200);
+  });
+
+  it.each([
+    ['no code', req()],
+    ['another path', new Request('https://neocomdesk.com/ships/fittings/editor?f=x')],
+    ['a POST', new Request('https://neocomdesk.com/ships/fittings/edit?f=x', { method: 'POST' })],
+  ])('leaves the origin answer alone for %s', async (_, request) => {
+    const res = await handleRequest(request, origin());
     expect(res.status).toBe(404);
+  });
+
+  it('does not mask an origin error', async () => {
+    const res = await handleRequest(req(code(`${hull}|||||`)), origin(503));
+    expect(res.status).toBe(503);
   });
 });
