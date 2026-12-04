@@ -148,6 +148,13 @@ export function Modal({
     };
   }, [open, initialFocusRef]);
 
+  useEffect(() => {
+    const active = document.activeElement;
+    if (open && dialogRef.current?.open && (!active || active === document.body)) {
+      portalContainer?.focus({ preventScroll: true });
+    }
+  });
+
   const { dialogClass, heightClass } = PLACEMENT_CLASSES[placement];
   const hasFooter = footer != null && typeof footer !== 'boolean' && footer !== '';
   const bodyBottomClass =
