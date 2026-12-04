@@ -168,6 +168,11 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
             value={followed?.characterId ?? null}
             onChange={follow}
           />
+          {data.status === 'loading' && (
+            <span className="flex items-center gap-1 text-sm text-text-dim md:hidden">
+              <Spinner size="sm" /> {t('travel.starMap.layerLoading')}
+            </span>
+          )}
           {data.status === 'failed' && (
             <span className="flex items-center gap-2 text-sm text-warning">
               {t('travel.starMap.layerFailed')}

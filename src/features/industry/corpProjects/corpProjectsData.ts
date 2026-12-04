@@ -78,15 +78,20 @@ export function loadCorpManufactureProjects(
   characterId: number,
   corporationId: number
 ): Promise<StatusResult<CorpManufactureProject[]>> {
-  return loadCorpWithCacheStatus(characterId, corporationId, 'manufactureProjects', () =>
-    fetchManufactureProjects({
-      listPage: async (after) =>
-        (await getCorporationProjects(characterId, corporationId, { after })).data,
-      detail: async (id) =>
-        (await getCorporationProject(characterId, corporationId, id))
-          .data as ProjectDetailInput | null,
-      contribution: async (id) =>
-        (await getCorporationProjectContribution(characterId, corporationId, id)).data,
-    })
+  return loadCorpWithCacheStatus(
+    characterId,
+    corporationId,
+    'manufactureProjects',
+    () =>
+      fetchManufactureProjects({
+        listPage: async (after) =>
+          (await getCorporationProjects(characterId, corporationId, { after })).data,
+        detail: async (id) =>
+          (await getCorporationProject(characterId, corporationId, id))
+            .data as ProjectDetailInput | null,
+        contribution: async (id) =>
+          (await getCorporationProjectContribution(characterId, corporationId, id)).data,
+      }),
+    { reportFetchFailure: true }
   );
 }

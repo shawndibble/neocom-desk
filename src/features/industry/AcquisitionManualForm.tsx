@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, FieldError, InfoTooltip, IskInput, TextInput } from '@/components/ui';
 import { Field, Fields } from '@/components/ui/Fields';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
-import { clampMe } from '@/engine/industry/efficiency';
+import { ME_MAX, TE_MAX } from '@/engine/industry/efficiency';
 import type { MaterialSourcing } from '@/engine/industry/types';
 import { unmaskNumber } from '@/lib/numberMask';
 
@@ -35,13 +35,15 @@ export function AcquisitionManualForm({
   function apply() {
     const meValue = unmaskNumber(me);
     const teValue = unmaskNumber(te);
-    if (meValue === undefined || teValue === undefined) {
-      setMeError(meValue === undefined);
-      setTeError(teValue === undefined);
+    const meOk = meValue !== undefined && Number.isInteger(meValue) && meValue <= ME_MAX;
+    const teOk = teValue !== undefined && Number.isInteger(teValue) && teValue <= TE_MAX;
+    if (!meOk || !teOk) {
+      setMeError(!meOk);
+      setTeError(!teOk);
       return;
     }
     onApply({
-      acquisitionTierOverride: { me: clampMe(meValue), te: Math.max(0, Math.round(teValue)) },
+      acquisitionTierOverride: { me: meValue, te: teValue },
       overridePrice: unmaskNumber(price),
     });
   }
@@ -100,7 +102,14 @@ export function AcquisitionManualForm({
         </Button>
       </div>
       {(meError || teError) && (
-        <FieldError id={errorId}>{t('industry.blueprintAcquisitionManualError')}</FieldError>
+        <FieldError id={errorId}>
+          {[
+            meError && t('industry.blueprintAcquisitionManualMeError', { max: ME_MAX }),
+            teError && t('industry.blueprintAcquisitionManualTeError', { max: TE_MAX }),
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        </FieldError>
       )}
     </section>
   );

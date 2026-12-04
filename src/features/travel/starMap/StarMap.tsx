@@ -625,6 +625,7 @@ export function StarMap({
     }
   }
 
+  const noticeStyle = cover === 'bottom' ? { bottom: `calc(50% + ${EDGE_PX}px)` } : undefined;
   return (
     <StarMapContext.Provider value={api}>
       <div
@@ -663,7 +664,7 @@ export function StarMap({
         ))}
         {children}
         {view === '3d' && !orbitOn && positions.status !== 'ready' && (
-          <p className={cx(NOTICE, 'flex items-center gap-2')}>
+          <p className={cx(NOTICE, 'flex items-center gap-2')} style={noticeStyle}>
             {positions.status === 'failed' ? (
               <>
                 <span className="text-warning">{t('travel.starMap.view.failed')}</span>
@@ -677,7 +678,7 @@ export function StarMap({
           </p>
         )}
         {hint && (
-          <p className={NOTICE}>
+          <p className={NOTICE} style={noticeStyle}>
             {t(coarsePointer ? 'travel.starMap.view.hintTouch' : 'travel.starMap.view.hintMouse')}
           </p>
         )}
