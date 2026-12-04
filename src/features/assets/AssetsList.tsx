@@ -289,9 +289,9 @@ export function AssetsList({
                   {pricesReady && (
                     <>
                       <span className="text-sm font-semibold text-isk-pos">
-                        <IskAmount value={scopeTotals.isk} decimals={0} />
-                      </span>{' '}
-                      ISK ·{' '}
+                        {formatIsk(scopeTotals.isk)}
+                      </span>
+                      {' · '}
                     </>
                   )}
                   {t('assets.select.totalVolume', {
