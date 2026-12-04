@@ -110,6 +110,11 @@ export function donationOwner(
   donation: { characterId: number; reason?: string; at?: string },
   book: MatchBook
 ): DonationOwner {
+  const coded = ownerOfNamed(
+    new Set(codesIn(donation.reason).flatMap((code) => book.codes.get(code) ?? [])),
+    'code'
+  );
+  if (coded?.kind === 'miner') return coded;
   const day = donation.at?.slice(0, 10);
   const grouped = book.miners.some((m) => groupingHolds(m, donation.characterId, day));
   if (grouped || book.minedCharacterIds.has(donation.characterId))
@@ -118,11 +123,10 @@ export function donationOwner(
       minerId: minerIdFor(donation.characterId, book.miners, day),
       by: 'sender',
     };
-  const coded = new Set(codesIn(donation.reason).flatMap((code) => book.codes.get(code) ?? []));
   const payer = new Set(
     (book.paidBefore?.get(donation.characterId) ?? []).map((id) => currentMinerOf(id, book.miners))
   );
-  return ownerOfNamed(coded, 'code') ?? ownerOfNamed(payer, 'payer') ?? { kind: 'unmatched' };
+  return coded ?? ownerOfNamed(payer, 'payer') ?? { kind: 'unmatched' };
 }
 
 export type ResolvedOwner =

@@ -1104,6 +1104,11 @@ emulatorSuite('Corp Tax Book callables (emulator)', () => {
         )
       );
       await edit(ACCOUNTANT, { action: 'assignPayment', paymentId: 'j1_5', minerId: 'solo:50' });
+      const uids = async () => (await book().collection('payments').doc('j1_5').get()).get('uids');
+      expect(await uids()).toEqual(['char:50']);
+      await edit(ACCOUNTANT, { action: 'reassignPayment', paymentId: 'j1_5', minerId: null }, true);
+      expect(await uids()).toEqual([]);
+      await edit(ACCOUNTANT, { action: 'assignPayment', paymentId: 'j1_5', minerId: 'solo:50' });
       expect(
         await reason(
           edit(ACCOUNTANT, { action: 'assignPayment', paymentId: 'j1_5', minerId: 'solo:78' })
@@ -1132,6 +1137,7 @@ emulatorSuite('Corp Tax Book callables (emulator)', () => {
       expect(await claimPayment(deps(), who(77), CORP, 'j1_7')).toEqual({ minerId: 'solo:77' });
       expect((await book().collection('payments').doc('j1_7').get()).data()).toMatchObject({
         minerId: 'solo:77',
+        uids: ['char:77'],
         claimedBy: 77,
       });
       expect(await auditCount()).toBe(before + 1);

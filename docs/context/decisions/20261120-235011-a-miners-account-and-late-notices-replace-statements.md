@@ -169,7 +169,7 @@ Replaces "the checkpoint is a strict cache" and the copied `uids` on rows and pa
   dispute of a locked day, but an officer may dismiss or reject one already open: a snapshot keeps
   a held day aside (`held`, out of `balance`), so the answer settles only that day, after the
   snapshot. Otherwise a dispute crossing the lock date would stay in Needs you for good.
-- **No copied reader lists.** Rows and payments are not given `uids`, and no queue maintains them.
+- **No copied reader lists.** (For payments, superseded by `20261204-165247`.) Rows and payments are not given `uids`, and no queue maintains them.
   A pilot sees an alt's lines through the Mining Tax page's character selector ("All characters"),
   as before.
 - **A warning when the corporation counts a character the pilot has not added.** The Mining Tax

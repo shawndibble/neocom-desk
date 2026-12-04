@@ -7,6 +7,7 @@ import {
   SCHEDULED_VIA,
   bookRef,
   editBookAs,
+  refreshPaymentReaders,
   syncBookAs,
   writeBilledByPointers,
   type BookDeps,
@@ -406,6 +407,9 @@ export async function runBookSync(
     : { assigned: new Map<string, string>(), error: undefined };
 
   if (!quiet) {
+    await refreshPaymentReaders(db, corporationId, deps.now()).catch((e) =>
+      console.error('payment readers not refreshed', e instanceof Error ? e.message : e)
+    );
     const extractionsSince = extractionsSinceOf(startedAt);
     const next: QuietMarker | null =
       donationsRead &&
