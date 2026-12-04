@@ -113,7 +113,8 @@ export function Communities() {
   }, [openId, reduced]);
 
   const legacyInvites = params.get('tab') === INVITES_TAB_PARAM;
-  const openShown = communities?.some((community) => community.id === openId) ?? false;
+  const shownId = openId ?? (communities?.length === 1 ? communities[0].id : null);
+  const openShown = communities?.some((community) => community.id === shownId) ?? false;
   useEffect(() => {
     if (!legacyInvites || !openShown) return;
     setParams(

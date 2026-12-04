@@ -142,6 +142,8 @@ export function CommunityDetail({
     setContentKey((n) => n + 1);
   };
 
+  if (sharingOpen && !isContentTab(tab)) closeSharing();
+
   const [reload, setReload] = useState(0);
   useEffect(() => {
     let cancelled = false;
