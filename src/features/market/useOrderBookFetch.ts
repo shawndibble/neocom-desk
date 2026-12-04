@@ -38,12 +38,17 @@ export function useOrderBookFetch({
 }: UseOrderBookFetchArgs) {
   const [orderBookFetch, setOrderBookFetch] = useState<OrderBookFetch | null>(null);
   const [orderBookLoading, setOrderBookLoading] = useState(false);
+  const [orderBookProgress, setOrderBookProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
 
   const [resetForKey, setResetForKey] = useState<string | null>(null);
   if (resetKey !== resetForKey) {
     setResetForKey(resetKey);
     onReset();
     setOrderBookFetch(null);
+    setOrderBookProgress(null);
     if (selectedTypeId !== null) setOrderBookLoading(true);
   }
 
@@ -78,11 +83,15 @@ export function useOrderBookFetch({
               selectedTypeId,
               allRegionsFetchIds,
               bookLocation,
-              () => cancelled
+              () => cancelled,
+              (done, total) => {
+                if (!cancelled) setOrderBookProgress({ done, total });
+              }
             )
           : await fetchOrderBook(selectedTypeId, bookLocation);
       if (cancelled) return;
       setOrderBookFetch(fetched);
+      setOrderBookProgress(null);
       setOrderBookLoading(false);
     })();
     return () => {
@@ -90,5 +99,5 @@ export function useOrderBookFetch({
     };
   }, [selectedTypeId, bookLocation, fetchesAcross, allRegionsFetchIds, ready, refreshTick]);
 
-  return { orderBookFetch, orderBookLoading };
+  return { orderBookFetch, orderBookLoading, orderBookProgress };
 }

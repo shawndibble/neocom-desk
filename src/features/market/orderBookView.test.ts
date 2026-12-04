@@ -299,6 +299,28 @@ describe('fetchOrderBookAcross (All regions)', () => {
     expect(maxInFlight).toBe(ESI_FANOUT_CONCURRENCY);
   });
 
+  it('reports progress after each region, failures included', async () => {
+    mockedGetOrderBook.mockImplementation(async (regionId) => {
+      if (regionId === DOMAIN) throw new Error('420');
+      return book([]);
+    });
+    const onProgress = vi.fn();
+
+    await fetchOrderBookAcross(
+      TRITANIUM,
+      [THE_FORGE, DOMAIN, HEIMATAR],
+      regionLocation,
+      () => false,
+      onProgress
+    );
+
+    expect(onProgress.mock.calls).toEqual([
+      [1, 3],
+      [2, 3],
+      [3, 3],
+    ]);
+  });
+
   it('names the regions that failed rather than silently dropping them', async () => {
     mockedGetOrderBook.mockImplementation(async (regionId) => {
       if (regionId === DOMAIN) throw new Error('420');
