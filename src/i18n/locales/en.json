@@ -18210,6 +18210,7 @@
       "fwWindow": "Current standings",
       "podKill": "Any pod kill",
       "noNpcIndustry": "No NPC industry station",
+      "noCostIndex": "No cost index",
       "highsecNoReactions": "Highsec: no reactions",
       "otherAlliance": "Other alliance",
       "unknownAlliance": "Unknown alliance",
@@ -18240,6 +18241,7 @@
         "factionWarfare": "Faction warfare",
         "incursions": "Incursions",
         "manufacturingCost": "Manufacturing cost index",
+        "npcJobFee": "NPC station manufacturing fee",
         "reactionCost": "Reaction cost index"
       },
       "trip": {
