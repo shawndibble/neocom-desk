@@ -13,6 +13,7 @@ import { KIND_LABEL } from './calendarKindLabels';
 import { KIND_ICON } from './calendarKindIcons';
 import { KIND_TEXT } from '@/components/ui/kindTone';
 import { boardItemHref } from './boardItemHref';
+import { useActiveCharacter } from '@/stores/activeCharacter';
 
 export interface CharacterBoardRowProps {
   item: CharacterBoardItem;
@@ -41,6 +42,8 @@ export function CharacterBoardRow({
 
   const openable = item.kind === 'calendarEvent' && onSelectEvent !== undefined;
   const linkHref = boardItemHref(item);
+  const setActiveCharacter = useActiveCharacter((state) => state.setActiveCharacter);
+  const ownerId = item.characterId;
 
   const body = (
     <>
@@ -69,6 +72,7 @@ export function CharacterBoardRow({
             ` · ${t(`calendar.detail.${item.kind}.${item.extra.detail}`, item.extra.detail)}${item.extra.atMs === undefined ? '' : ` ${formatTimeOfDay(new Date(item.extra.atMs), zone)}`}`}
           {item.corporation && ` · ${item.corporation.name}`}
           {item.sharedBy && !hideSharedBy && ` · ${item.sharedBy.name}`}
+          {item.characterName && ` · ${item.characterName}`}
         </span>
       </span>
     </>
@@ -78,6 +82,7 @@ export function CharacterBoardRow({
     return (
       <Link
         to={linkHref}
+        onClick={ownerId === undefined ? undefined : () => void setActiveCharacter(ownerId)}
         className={cx(
           'group flex min-h-9 w-full items-start gap-2.5 px-3 py-2 text-left',
           rowInteractiveClassName,

@@ -99,3 +99,51 @@ describe('ComingUpRail overdue-before-today items', () => {
     expect(screen.queryByRole('button', { name: /oldest/i })).toBeNull();
   });
 });
+
+describe('ComingUpRail owner naming', () => {
+  const owned = {
+    id: 'skillTraining:7:0',
+    sourceId: '7:0',
+    kind: 'skillTraining' as const,
+    subject: 'Gunnery V',
+    detail: 'training',
+    deadlineMs: base.nowMs + 2 * 3_600_000,
+    remainingMs: 2 * 3_600_000,
+    response: null,
+    important: false,
+  };
+
+  it('names the owning Character in the dim line, and only when the row has one', () => {
+    const { rerender } = render(
+      <MemoryRouter>
+        <ComingUpRail
+          {...base}
+          selectedDayMs={null}
+          items={[{ ...owned, characterName: 'Second Pilot', characterId: 7 }]}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByText(/· Second Pilot$/)).toBeInTheDocument();
+    rerender(
+      <MemoryRouter>
+        <ComingUpRail {...base} selectedDayMs={null} items={[owned]} />
+      </MemoryRouter>
+    );
+    expect(screen.queryByText(/Second Pilot/)).not.toBeInTheDocument();
+  });
+
+  it('makes the owner the active Character when its row link is followed', async () => {
+    const { useActiveCharacter } = await import('@/stores/activeCharacter');
+    render(
+      <MemoryRouter>
+        <ComingUpRail
+          {...base}
+          selectedDayMs={null}
+          items={[{ ...owned, characterName: 'Second Pilot', characterId: 7 }]}
+        />
+      </MemoryRouter>
+    );
+    await userEvent.setup().click(screen.getByRole('link'));
+    await waitFor(() => expect(useActiveCharacter.getState().activeCharacterId).toBe(7));
+  });
+});

@@ -39,6 +39,7 @@ export interface BoardClockSource {
   range?: BoardClockRange;
   corporation?: BoardCorporation;
   characterName?: string;
+  characterId?: number;
   sharedBy?: BoardCorporation;
   extra?: { detail: string; atMs?: number };
   pastLabelKey?: string;
@@ -131,6 +132,7 @@ function toItem(
     ...(source.corporation ? { corporation: source.corporation } : {}),
     ...(source.sharedBy ? { sharedBy: source.sharedBy } : {}),
     ...(source.characterName ? { characterName: source.characterName } : {}),
+    ...(source.characterId !== undefined ? { characterId: source.characterId } : {}),
     ...(source.extra ? { extra: source.extra } : {}),
     ...(source.pastLabelKey ? { pastLabelKey: source.pastLabelKey } : {}),
     ...(source.muted ? { muted: true } : {}),

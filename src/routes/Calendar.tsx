@@ -15,7 +15,7 @@ import {
   Toast,
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
-import { loadCalendarBoard } from '@/features/character/calendarBoardData';
+import { loadAllCalendarBoard, loadCalendarBoard } from '@/features/character/calendarBoardData';
 import { EventDetailModal } from '@/features/character/EventDetailModal';
 import { skyhookRaidDetail } from '@/features/character/skyhookRaidDetail';
 import { sharedPopDetail } from '@/features/character/sharedPopDetail';
@@ -70,6 +70,16 @@ import { useRouteSnapshot } from '@/lib/useRouteSnapshot';
 import { useOpenParam } from '@/lib/useOpenParam';
 import { useUrlParam } from '@/lib/useUrlState';
 import type { UrlParamCodec } from '@/lib/urlState';
+import { CharacterFilterControl } from '@/features/character/CharacterFilterControl';
+import { characterFilterParam } from '@/features/character/characterFilterUrlParam';
+import type { CharacterFilterValue } from '@/features/character/characterFilterValue';
+import {
+  useCharacterFilterPick,
+  useCharacterFilterPicks,
+} from '@/features/character/characterFilterPicks';
+import { useDefaultCharacterFilter } from '@/features/character/defaultCharacterFilter';
+import { useCharacters } from '@/features/character/useCharacters';
+import { useUrlParams } from '@/lib/useUrlState';
 import { PageSettingsButton } from '@/features/settings/PageSettingsModal';
 import { CalendarSettingsForm } from '@/features/settings/CalendarSettingsForm';
 import { TableActionsMenu } from '@/components/ui/TableExport';
@@ -109,10 +119,39 @@ function applyResponseOverrides<T>(
 
 export function Calendar() {
   const { t } = useTranslation();
+  const scopeHydrated = useHydratedStore(useCharacterFilterPicks, useDefaultCharacterFilter);
+  const { pick, remember } = useCharacterFilterPick('calendar');
+  const scopeParams = useMemo(() => ({ scope: characterFilterParam(pick) }), [pick]);
+  const [scopeView, setScopeView] = useUrlParams(scopeParams);
+  const characters = useCharacters();
+  const scope: CharacterFilterValue = characters.length > 1 ? scopeView.scope : 'current';
+  if (!scopeHydrated) return <Spinner block="page" label={t('common.loading')} />;
+  return (
+    <CalendarView
+      key={scope}
+      scope={scope}
+      characterCount={characters.length}
+      onScope={(next) => {
+        void remember(next);
+        setScopeView({ scope: next });
+      }}
+    />
+  );
+}
+
+interface CalendarViewProps {
+  scope: CharacterFilterValue;
+  characterCount: number;
+  onScope: (next: CharacterFilterValue) => void;
+}
+
+function CalendarView({ scope, characterCount, onScope }: CalendarViewProps) {
+  const { t } = useTranslation();
+  const isAll = scope === 'all';
   const { data, error, loading, hydrated, activeCharacterId, refresh } = useRouteSnapshot(
-    loadCalendarBoard,
+    isAll ? loadAllCalendarBoard : loadCalendarBoard,
     undefined,
-    { cacheKey: 'calendar' }
+    { cacheKey: isAll ? 'calendar-all' : 'calendar' }
   );
   const isNarrow = useIsNarrow();
   const zone = useTimeZone();
@@ -242,6 +281,7 @@ export function Calendar() {
 
   const events = useMemo(() => eventsWithOverrides ?? [], [eventsWithOverrides]);
   const selectedEvent = events.find((event) => event.event_id === selectedEventId) ?? null;
+  const eventOwner = data?.calendarEvents?.find((source) => Number(source.id) === selectedEventId);
   const skyhookDetail = useMemo(() => {
     const raid = data?.skyhookRaidDetails.find((r) => r.id === selectedSkyhookId);
     return raid === undefined ? null : skyhookRaidDetail(raid, nowMs, t, zone);
@@ -345,6 +385,14 @@ export function Calendar() {
         meta={data?.oldestFetchedAt ? <DataAgeBadge date={data.oldestFetchedAt} /> : undefined}
         actions={
           <>
+            <CharacterFilterControl
+              activeCharacterId={activeCharacterId}
+              value={scope}
+              onChange={onScope}
+              characterCount={characterCount}
+              missingNames={data?.missingNames}
+              loading={loading}
+            />
             <CalendarKindFilterMenu
               hidden={hiddenKinds}
               onToggle={(kind: CharacterBoardItemKind) =>
@@ -442,7 +490,8 @@ export function Calendar() {
 
       {selectedEvent && activeCharacterId !== null && (
         <EventDetailModal
-          characterId={activeCharacterId}
+          characterId={eventOwner?.characterId ?? activeCharacterId}
+          ownerName={eventOwner?.characterName}
           event={selectedEvent}
           onClose={() => setSelectedEventId(null)}
           onResponded={(eventId, response) => {
