@@ -17,6 +17,7 @@ export const CHARACTER_FILTER_PAGES = [
   'contracts',
   'transactions',
   'miningTax',
+  'mail',
 ] as const;
 export type CharacterFilterPage = (typeof CHARACTER_FILTER_PAGES)[number];
 
