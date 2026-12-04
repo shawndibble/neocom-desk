@@ -29,7 +29,6 @@ const ALLOWED_LONG = [
   'industry.costIndexOverrideTooltip',
   'wallet.marginTooltip',
   'pi.stalenessTooltip',
-  'pi.yield.decayedTooltip',
   'piPlan.baselineTooltip',
   'piPlan.fitAsBuiltTooltip',
   'loyaltyStore.landing.colLpValueHelp',

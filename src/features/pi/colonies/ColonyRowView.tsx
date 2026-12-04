@@ -348,9 +348,12 @@ export const ColonyRowView = memo(function ColonyRowView(props: ColonyRowViewPro
     if (extractor.expiryMs === null) return null;
     if (stopped) return null;
     if (row.slowedToFraction !== null) {
-      return t('piColonies.slowedTo', { percent: Math.round(row.slowedToFraction * 100) });
+      return {
+        text: t('piColonies.slowedTo', { percent: Math.round(row.slowedToFraction * 100) }),
+        hint: t('piColonies.help.slowed'),
+      };
     }
-    return t('piColonies.stopsAt', { clock: eveClock(extractor.expiryMs) });
+    return { text: t('piColonies.stopsAt', { clock: eveClock(extractor.expiryMs) }), hint: null };
   })();
   const extractorTone = stopped ? 'danger' : row.status === 'expiring' ? 'warning' : 'success';
 
@@ -511,12 +514,12 @@ export const ColonyRowView = memo(function ColonyRowView(props: ColonyRowViewPro
               )}
               {extractorNote && (
                 <p
-                  className={`text-[0.6875rem] text-text-dim ${row.slowedToFraction === null ? 'max-lg:sr-only' : ''}`}
+                  className={`text-[0.6875rem] ${extractorNote.hint ? 'text-warning' : 'text-text-dim max-lg:sr-only'}`}
                 >
-                  {row.slowedToFraction === null ? (
-                    extractorNote
+                  {extractorNote.hint ? (
+                    <HintText content={extractorNote.hint}>{extractorNote.text}</HintText>
                   ) : (
-                    <HintText content={t('pi.yield.decayedTooltip')}>{extractorNote}</HintText>
+                    extractorNote.text
                   )}
                 </p>
               )}

@@ -338,10 +338,11 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
   if (dataAgeHours !== null && dataAgeHours >= STALE_AFTER_HOURS) {
     tags.push({ kind: 'stale', hours: dataAgeHours });
   }
+  const fills = fillsBeforeHaul(hoursToFull, haulHours);
   const mark = idleMark({
     status: rawStatus,
     decayed: status.decayed === true,
-    fillsBeforeHaul: fillsBeforeHaul(hoursToFull, haulHours),
+    fillsBeforeHaul: fills,
     tags,
     idleFactories,
     idleKnown: built !== null && pi !== null,
@@ -368,11 +369,8 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
     storage: {
       hoursToFull,
       haulHours,
-      fillsBeforeHaul: fillsBeforeHaul(hoursToFull, haulHours),
-      stallHours:
-        hoursToFull !== null && fillsBeforeHaul(hoursToFull, haulHours)
-          ? haulHours - Math.max(0, hoursToFull)
-          : 0,
+      fillsBeforeHaul: fills,
+      stallHours: fills && hoursToFull !== null ? haulHours - Math.max(0, hoursToFull) : 0,
       capacityM3: fill?.capacityM3 ?? null,
       usedM3: fill?.usedM3 ?? null,
     },
