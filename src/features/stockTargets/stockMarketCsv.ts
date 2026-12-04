@@ -9,10 +9,18 @@ export function stockMarketCsvColumns(t: CsvTranslate): CsvColumn<StockMarketRow
     { header: t('stockTargets.markets.out'), value: (market) => market.out },
     { header: t('stockTargets.markets.low'), value: (market) => market.low },
     { header: t('stockTargets.markets.ready'), value: (market) => market.readyToList },
-    { header: t('stockTargets.markets.toSource'), value: (market) => market.costToFill },
+    {
+      header: t('stockTargets.markets.toSource'),
+      value: (market) => (market.unpricedShort > 0 ? undefined : market.costToFill),
+    },
     {
       header: t('stockTargets.markets.need'),
-      value: (market) => t(`stockTargets.need.${marketNeed(market)}`, { count: 0 }),
+      value: (market) => {
+        const need = marketNeed(market);
+        return need === 'stocked'
+          ? t('stockTargets.need.stocked')
+          : t(`stockTargets.status.${need}`);
+      },
     },
   ];
 }

@@ -16,6 +16,11 @@ const market = {
 } as StockMarketRow;
 
 describe('stockMarketCsvColumns', () => {
+  it('leaves the cost blank when a price is unknown', () => {
+    const cost = stockMarketCsvColumns(t).find((c) => c.header === 'stockTargets.markets.toSource');
+    expect(cost?.value({ ...market, unpricedShort: 2 })).toBeUndefined();
+  });
+
   it('exports raw numbers and the need as its word', () => {
     const values = Object.fromEntries(
       stockMarketCsvColumns(t).map((c) => [c.header, c.value(market)])
@@ -27,7 +32,7 @@ describe('stockMarketCsvColumns', () => {
       'stockTargets.markets.low': 2,
       'stockTargets.markets.ready': 3,
       'stockTargets.markets.toSource': 900,
-      'stockTargets.markets.need': 'stockTargets.need.out',
+      'stockTargets.markets.need': 'stockTargets.status.out',
     });
   });
 });
