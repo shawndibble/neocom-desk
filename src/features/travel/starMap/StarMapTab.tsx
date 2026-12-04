@@ -158,7 +158,6 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
             onChange={follow}
           />
           <IconButton
-            size="sm"
             icon={copied ? <Icon.Done /> : <Icon.Share />}
             label={t('travel.starMap.copyLink')}
             tooltip={copied ? t('travel.starMap.linkCopied') : undefined}
