@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import '@/i18n';
@@ -99,5 +100,25 @@ describe('CashFlowPanel', () => {
     renderPanel();
     await waitFor(() => expect(loadAllCharactersJournals).toHaveResolved());
     expect(screen.queryByRole('heading', { name: 'ISK flow' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the panel with a Retry when the journals load fails', async () => {
+    vi.mocked(loadAllCharactersJournals).mockRejectedValueOnce(new Error('down'));
+    renderPanel();
+    expect(await screen.findByRole('heading', { name: 'ISK flow' })).toBeInTheDocument();
+    load([line(0, 1000)]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('1,000')).toBeInTheDocument();
+  });
+
+  it('names the Characters when every journal was skipped', async () => {
+    vi.mocked(loadAllCharactersJournals).mockResolvedValue({
+      loaded: [],
+      skipped: [{ characterId: 1, name: 'Ava' }],
+      typeNames: new Map(),
+    });
+    renderPanel();
+    expect(await screen.findByText('No journal could be read')).toBeInTheDocument();
+    expect(screen.getByText(/Left out: Ava/)).toBeInTheDocument();
   });
 });

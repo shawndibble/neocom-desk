@@ -55,6 +55,7 @@ import { DEFAULT_REFINING_SETUP } from '@/engine/industry/refiningSetup';
 import { basisAvailable, refineEfficiencyRange } from '@/engine/market/refineBreakdown';
 import type { AppraisalItem, RefineBasis } from '@/engine/market/appraisal';
 import type { AppraisalController } from './useAppraisal';
+import { SoldPerDayFailedNote } from './SoldPerDayFailedNote';
 import { TableScroll } from '@/components/ui/TableScroll';
 
 interface AppraisalPanelProps {
@@ -170,6 +171,8 @@ export function AppraisalPanel({
     tableRows,
     tableExport,
     visibleColumns,
+    demandFailed,
+    retryDemand,
     availableColumns,
     optionalColumnsById,
     toggleColumn,
@@ -477,6 +480,9 @@ export function AppraisalPanel({
                       {t('market.appraisal.shareCopy')}
                     </Button>
                   </div>
+                )}
+                {demandFailed && visibleColumns.includes('soldPerDay') && (
+                  <SoldPerDayFailedNote onRetry={retryDemand} />
                 )}
                 <TableScroll className="min-w-0">
                   <DataTable

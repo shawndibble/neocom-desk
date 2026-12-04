@@ -99,7 +99,12 @@ export function useAppraisalColumns({
   }
 
   const rows = useMemo(() => result?.appraisal.rows ?? [], [result]);
-  const { demand, settled: demandSettled } = useHaulingDemand(result ? hub.regionId : null);
+  const {
+    demand,
+    settled: demandSettled,
+    failed: demandFailed,
+    retry: retryDemand,
+  } = useHaulingDemand(result ? hub.regionId : null);
   const tableRows: OwnedRow[] = useMemo(() => {
     if (!owned) return rows;
     const withOwned: OwnedRow[] = subtractOwned(rows, owned);
@@ -466,5 +471,7 @@ export function useAppraisalColumns({
     rowContextMenu,
     hasRefine,
     hasLpOption,
+    demandFailed,
+    retryDemand,
   };
 }
