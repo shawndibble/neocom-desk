@@ -21,6 +21,7 @@ import type { NameCategory } from '@/features/character/names';
 import { StandingTag } from '@/features/character/StandingTag';
 import {
   CONTRACTS_HISTORY_COLUMN_IDS,
+  CONTRACTS_HISTORY_DEFAULT_COLUMN_IDS,
   contractsHistoryColumnsStore,
   type ContractsHistoryColumnId,
 } from './contractsColumns';
@@ -62,7 +63,7 @@ export function useContractsHistoryColumns({
   const timeZone = useTimeZone();
   const columnVisibility = useColumnVisibility(
     contractsHistoryColumnsStore,
-    CONTRACTS_HISTORY_COLUMN_IDS
+    CONTRACTS_HISTORY_DEFAULT_COLUMN_IDS
   );
 
   const receiverFor = useCallback(
@@ -170,6 +171,22 @@ export function useContractsHistoryColumns({
           const amount = contractAmount(contract);
           return amount !== undefined ? <IskAmount value={amount} /> : t('common.unknown');
         },
+      },
+      collateral: {
+        id: 'collateral',
+        header: t('contracts.collateral'),
+        align: 'right',
+        width: '12ch',
+        className: 'tabular-nums whitespace-nowrap',
+        sortValue: (contract) => contract.collateral ?? 0,
+        render: (contract) =>
+          contract.collateral ? (
+            <IskAmount value={contract.collateral} />
+          ) : (
+            <span className="text-text-dim" data-dense-omit>
+              —
+            </span>
+          ),
       },
       issued: {
         id: 'issued',

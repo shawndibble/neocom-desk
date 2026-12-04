@@ -411,6 +411,7 @@ export function Contracts() {
               tableExport={historyExport}
               sortProps={historySortProps}
               highlightedContractId={highlightedContractId}
+              ownerOf={view.ownerOf}
               notices={
                 <>
                   {contractsResult.fromCache && (

@@ -8,6 +8,7 @@ import {
   colonyPinLoad,
   colonyStatusFromPins,
   colonyStorageFill,
+  colonyStorageContents,
 } from '@/engine/pi/colonyPins';
 import { colonyStatus } from '@/engine/pi/colonyStatus';
 import type { PlanetPin } from '@/esi/endpoints';
@@ -450,5 +451,69 @@ describe('colonyStorageFill', () => {
 
   it('is unknown when a held item is not a planetary commodity', () => {
     expect(colonyStorageFill([pin(1, 2256, [{ type_id: 34, amount: 1 }])], pi)).toBeNull();
+  });
+});
+
+describe('colonyStorageContents', () => {
+  const pin = (pin_id: number, type_id: number, contents?: PlanetPin['contents']): PlanetPin => ({
+    pin_id,
+    type_id,
+    latitude: 0,
+    longitude: 0,
+    ...(contents ? { contents } : {}),
+  });
+  const pi = piFixture({});
+
+  it('sums units per type across storage pins and prices them', () => {
+    const lines = colonyStorageContents(
+      [
+        pin(1, 2256, [{ type_id: 2268, amount: 500 }]),
+        pin(2, 2562, [
+          { type_id: 2268, amount: 100 },
+          { type_id: 2389, amount: 10 },
+        ]),
+      ],
+      pi,
+      { 2268: 2, 2389: 1000 }
+    );
+    expect(lines).toEqual([
+      { typeId: 2389, units: 10, iskValue: 10_000 },
+      { typeId: 2268, units: 600, iskValue: 1_200 },
+    ]);
+  });
+
+  it('leaves factory, extractor and Command Center contents out', () => {
+    const lines = colonyStorageContents(
+      [
+        pin(1, 2481, [{ type_id: 2268, amount: 3_000 }]),
+        pin(2, 2254, [{ type_id: 2268, amount: 9 }]),
+      ],
+      pi,
+      { 2268: 2 }
+    );
+    expect(lines).toEqual([]);
+  });
+
+  it('keeps unpriced types with no value, after the priced ones, and ignores empty stacks', () => {
+    const lines = colonyStorageContents(
+      [
+        pin(1, 2256, [
+          { type_id: 2268, amount: 5 },
+          { type_id: 2389, amount: 7 },
+          { type_id: 3645, amount: 0 },
+        ]),
+      ],
+      pi,
+      { 2268: 2 }
+    );
+    expect(lines).toEqual([
+      { typeId: 2268, units: 5, iskValue: 10 },
+      { typeId: 2389, units: 7, iskValue: null },
+    ]);
+  });
+
+  it('carries no values at all when there are no prices', () => {
+    const lines = colonyStorageContents([pin(1, 2256, [{ type_id: 2268, amount: 5 }])], pi, null);
+    expect(lines).toEqual([{ typeId: 2268, units: 5, iskValue: null }]);
   });
 });

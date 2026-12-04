@@ -334,6 +334,7 @@ export interface ListNavDestinationsOptions {
   readonly srpVisible?: boolean;
   readonly t: (key: string) => string;
   readonly hiddenTabPaths?: ReadonlySet<string>;
+  readonly settingsSearchKeys?: Readonly<Record<string, readonly string[]>>;
 }
 
 export const BREADCRUMB_SEPARATOR = ' › ';
@@ -345,6 +346,7 @@ export function listNavDestinations({
   srpVisible,
   t,
   hiddenTabPaths,
+  settingsSearchKeys,
 }: ListNavDestinationsOptions): NavDestination[] {
   const out: NavDestination[] = [];
   for (const page of NAV_PAGES as readonly NavPage[]) {
@@ -394,7 +396,14 @@ export function listNavDestinations({
     for (const tab of narrowed && shownTabs.length < 2 ? [] : shownTabs) {
       if (page.corpTabs?.includes(tab.id) && !corpVisible) continue;
       if (hiddenTabPaths?.has(tab.path)) continue;
-      out.push(tabEntry(tab.path, tab.labelKey, pageLocked || locked.has(tab.path)));
+      out.push(
+        tabEntry(
+          tab.path,
+          tab.labelKey,
+          pageLocked || locked.has(tab.path),
+          page.path === '/settings' ? settingsSearchKeys?.[tab.id] : undefined
+        )
+      );
     }
     for (const view of page.subViews ?? []) {
       if (!isSubViewVisible(view, srpVisible === true)) continue;

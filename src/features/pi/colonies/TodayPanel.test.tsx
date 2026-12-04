@@ -55,6 +55,7 @@ describe('TodayPanel login list initials chip', () => {
     loginAtMs: 1000,
     trip,
     tripCharacterIds: [1, 2],
+    warnColonies: 0,
   } as unknown as TodayCheck;
 
   function renderTrip() {
