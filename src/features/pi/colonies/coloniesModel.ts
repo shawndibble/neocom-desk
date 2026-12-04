@@ -58,8 +58,6 @@ export function checkStatus(facts: StatusFacts): CheckStatus {
 }
 
 export type FaultTag =
-  | { kind: 'slowed'; fraction: number }
-  | { kind: 'storage'; hoursToFull: number; urgent: boolean }
   | { kind: 'idle-factories'; count: number; expected: boolean }
   | { kind: 'room-extractors'; count: number; gainPerDay: number | null }
   | { kind: 'room-factories'; productTypeId: number; count: number; gainPerDay: number | null }
@@ -74,6 +72,7 @@ export type IdleMark = 'markable' | 'expected' | 'stale' | null;
 export interface IdleMarkFacts {
   status: CheckStatus;
   decayed: boolean;
+  fillsBeforeHaul: boolean;
   tags: readonly FaultTag[];
   idleFactories: number;
   idleKnown: boolean;
@@ -86,6 +85,7 @@ export function idleMark(facts: IdleMarkFacts): IdleMark {
   const idleOnly =
     facts.status === 'needs-look' &&
     !facts.decayed &&
+    !facts.fillsBeforeHaul &&
     idleFactories > 0 &&
     facts.tags.every((tag) => tag.kind === 'idle-factories');
   if (!idleOnly) return null;
@@ -318,12 +318,6 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
   const todayPerDay = input.advice?.todayPerDay ?? null;
 
   const tags: FaultTag[] = [];
-  if (slowed !== null && Number.isFinite(slowed) && rawStatus !== 'stopped') {
-    tags.push({ kind: 'slowed', fraction: slowed });
-  }
-  if (hoursToFull !== null && fillsBeforeHaul(hoursToFull, haulHours)) {
-    tags.push({ kind: 'storage', hoursToFull, urgent: hoursToFull < DAY_HOURS });
-  }
   if (idleFactories > 0) {
     tags.push({ kind: 'idle-factories', count: idleFactories, expected: false });
   }
@@ -344,9 +338,11 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
   if (dataAgeHours !== null && dataAgeHours >= STALE_AFTER_HOURS) {
     tags.push({ kind: 'stale', hours: dataAgeHours });
   }
+  const fills = fillsBeforeHaul(hoursToFull, haulHours);
   const mark = idleMark({
     status: rawStatus,
     decayed: status.decayed === true,
+    fillsBeforeHaul: fills,
     tags,
     idleFactories,
     idleKnown: built !== null && pi !== null,
@@ -373,11 +369,8 @@ export function colonyCheckRow(input: RowInput): ColonyCheckRow {
     storage: {
       hoursToFull,
       haulHours,
-      fillsBeforeHaul: fillsBeforeHaul(hoursToFull, haulHours),
-      stallHours:
-        hoursToFull !== null && fillsBeforeHaul(hoursToFull, haulHours)
-          ? haulHours - Math.max(0, hoursToFull)
-          : 0,
+      fillsBeforeHaul: fills,
+      stallHours: fills && hoursToFull !== null ? haulHours - Math.max(0, hoursToFull) : 0,
       capacityM3: fill?.capacityM3 ?? null,
       usedM3: fill?.usedM3 ?? null,
     },

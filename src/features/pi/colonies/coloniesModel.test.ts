@@ -684,6 +684,7 @@ describe('idleMark', () => {
     return {
       status: 'needs-look',
       decayed: false,
+      fillsBeforeHaul: false,
       tags: [idleTag],
       idleFactories: 3,
       idleKnown: true,
@@ -723,9 +724,8 @@ describe('idleMark', () => {
   });
 
   it.each<[string, Partial<IdleMarkFacts>]>([
-    ['slowed', { decayed: true, tags: [{ kind: 'slowed', fraction: 0.5 }, idleTag] }],
-    ['decayed with no baseline', { decayed: true }],
-    ['storage', { tags: [{ kind: 'storage', hoursToFull: 10, urgent: true }, idleTag] }],
+    ['slowed', { decayed: true }],
+    ['storage filling before the haul', { fillsBeforeHaul: true }],
     ['stale data', { tags: [idleTag, { kind: 'stale', hours: 30 }] }],
     [
       'room for extractors',
