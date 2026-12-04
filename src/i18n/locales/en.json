@@ -8440,6 +8440,9 @@
       "versusBefore": "Earned: {{change}} vs the {{days}} days before ({{amount}}).",
       "skipped_one": "{{count}} Character left out: no wallet permission or its journal did not load.",
       "skipped_other": "{{count}} Characters left out: no wallet permission or their journal did not load.",
+      "failedTitle": "Couldn't load ISK flow",
+      "allSkippedTitle": "No journal could be read",
+      "allSkippedHint": "Left out: {{names}}. They need the wallet permission, or their journal did not load.",
       "partial": "Journal history starts {{day}}",
       "lagNote": "The journal can lag the live balance by up to an hour, so today can read low."
     },
@@ -14902,6 +14905,7 @@
       "columnVolume": "Volume (m³)",
       "columnIskPerM3": "ISK/m³",
       "columnSoldPerDay": "Sold/day",
+      "soldPerDayFailed": "Sold/day didn't load, so its dashes are not \"no data\".",
       "columnSoldPerDayHelp": "{{region}}, 30-day average. Region-wide, not this station alone.",
       "columnSalesTax": "Sales tax",
       "columnBrokerFee": "Broker fee",

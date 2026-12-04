@@ -93,6 +93,8 @@ export async function loadHaulingDemand(regionId: number): Promise<HaulingDemand
 export function useHaulingDemand(regionId: number | null): {
   demand: HaulingDemand | null;
   settled: boolean;
+  failed: boolean;
+  retry: () => void;
 } {
   const load = useKeyedLoad(
     regionId === null ? null : String(regionId),
@@ -101,5 +103,7 @@ export function useHaulingDemand(regionId: number | null): {
   return {
     demand: load.status === 'ready' ? load.data : null,
     settled: load.status === 'ready' || load.status === 'failed',
+    failed: load.status === 'failed',
+    retry: load.retry,
   };
 }
