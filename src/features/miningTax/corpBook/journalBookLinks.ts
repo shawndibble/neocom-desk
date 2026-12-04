@@ -15,7 +15,7 @@ export async function loadJournalBookLinks(
   const books = await loadTrackedCorpBooks();
   const corps = new Set(books.map((b) => b.corporationId));
   const toBooks = entries.filter(
-    (e) => e.secondPartyId !== undefined && corps.has(e.secondPartyId)
+    (e) => e.second_party_id !== undefined && corps.has(e.second_party_id)
   );
   if (toBooks.length === 0) return new Map();
   const { corpView } = await loadSnapshotCorpBookView(await loadMoonMiningTaxSnapshot(), books);

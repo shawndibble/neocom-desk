@@ -56,10 +56,10 @@ const book = (over: Partial<DonationLinkBook> = {}): DonationLinkBook => ({
 const donation = (over: Partial<PayerJournalEntry> = {}): PayerJournalEntry => ({
   id: 777,
   characterId: ME,
-  refType: 'player_donation',
+  ref_type: 'player_donation',
   amount: -16_000_938,
   date: AT,
-  secondPartyId: CORP,
+  second_party_id: CORP,
   ...over,
 });
 
@@ -75,14 +75,14 @@ describe('bookDonationLinks', () => {
   });
 
   it('skips a donation to another corporation', () => {
-    expect(bookDonationLinks([book()], [donation({ secondPartyId: 1 })], hrefOf).size).toBe(0);
+    expect(bookDonationLinks([book()], [donation({ second_party_id: 1 })], hrefOf).size).toBe(0);
   });
 
   it('skips incoming money and other ref types', () => {
     expect(
       bookDonationLinks(
         [book()],
-        [donation({ amount: 16_000_938 }), donation({ id: 2, refType: 'bounty_prizes' })],
+        [donation({ amount: 16_000_938 }), donation({ id: 2, ref_type: 'bounty_prizes' })],
         hrefOf
       ).size
     ).toBe(0);
@@ -96,5 +96,34 @@ describe('bookDonationLinks', () => {
 
   it('skips a payment sent by another character', () => {
     expect(bookDonationLinks([book()], [donation({ characterId: 5 })], hrefOf).size).toBe(0);
+  });
+
+  it('gives each of two equal donations its own credited payment', () => {
+    const twice = book({
+      accounts: [
+        {
+          minerId: 'm1',
+          payments: [
+            { id: 'j1_555', characterId: ME, amount: 16_000_938, at: '2026-12-04T11:56:00Z' },
+            { id: 'j1_556', characterId: ME, amount: 16_000_938, at: '2026-12-04T11:58:00Z' },
+          ],
+          account: {
+            applications: {
+              payments: [
+                { paymentId: 'j1_555', days: [{ date: '2026-11-29', amount: 1 }] },
+                { paymentId: 'j1_556', days: [{ date: '2026-11-30', amount: 1 }] },
+              ],
+            },
+          },
+        },
+      ],
+    });
+    const links = bookDonationLinks(
+      [twice],
+      [donation({ id: 2, date: '2026-12-04T11:57:00Z' }), donation()],
+      hrefOf
+    );
+    expect(links.get(777)?.map((l) => l.date)).toEqual(['2026-11-29']);
+    expect(links.get(2)?.map((l) => l.date)).toEqual(['2026-11-30']);
   });
 });

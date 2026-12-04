@@ -10,7 +10,8 @@ import { useCorpSnapshot } from '@/features/corp/useCorpSnapshot';
 import { miningTaxEntryHref } from '@/features/miningTax/paymentDeepLink';
 import { loadLinkedDays } from '@/features/miningTax/paymentLinkStore';
 import { loadJournalBookLinks } from '@/features/miningTax/corpBook/journalBookLinks';
-import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
+import { isOutgoingDonation } from '@/features/miningTax/corpBook/bookDonationLinks';
 import { walletJournalCsvColumns } from '@/features/character/walletJournalCsv';
 import { classifyJournal, journalCoverage, type JournalLine } from '@/engine/journalNetting';
 import {
@@ -152,28 +153,17 @@ export function useWalletJournalView({
     () =>
       journalRows.flatMap((entry) => {
         const characterId = entry.characterId ?? activeCharacterId;
-        return entry.ref_type === 'player_donation' &&
-          (entry.amount ?? 0) < 0 &&
-          characterId !== null
-          ? [
-              {
-                id: entry.id,
-                characterId,
-                refType: entry.ref_type,
-                amount: entry.amount,
-                date: entry.date,
-                secondPartyId: entry.second_party_id,
-              },
-            ]
-          : [];
+        return isOutgoingDonation(entry) && characterId !== null ? [{ ...entry, characterId }] : [];
       }),
     [journalRows, activeCharacterId]
   );
-  const bookLinks = useKeyedLoad(
-    journalOpen && donations.length > 0
-      ? donations.map((d) => `${d.characterId}:${d.id}`).join(',')
-      : null,
-    useCallback(() => loadJournalBookLinks(donations), [donations])
+  const bookLinks = useKeptLoad(
+    useKeyedLoad(
+      journalOpen && donations.length > 0
+        ? donations.map((d) => `${d.characterId}:${d.id}`).join(',')
+        : null,
+      useCallback(() => loadJournalBookLinks(donations), [donations])
+    )
   ).data;
   const miningTaxEntriesFor = useCallback(
     (entry: WalletJournalEntry): MiningTaxEntryLink[] | undefined => {

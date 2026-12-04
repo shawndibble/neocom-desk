@@ -311,10 +311,10 @@ describe('buildCorpBookView: what the miner reads beyond their lines (#4622)', (
         {
           id: 777,
           characterId: ME,
-          refType: 'player_donation',
+          ref_type: 'player_donation',
           amount: -22_200,
           date: '2026-10-18T09:58:00Z',
-          secondPartyId: CORP,
+          second_party_id: CORP,
         },
       ],
       (id) => id

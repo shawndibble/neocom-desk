@@ -2,17 +2,17 @@ import { isSameJournalTransfer } from '../../../../functions/src/corpTaxBookTran
 import { minerIdFor, type Miner } from '@/engine/corpTaxBook/charges';
 import type { RunningAccountPayment } from '@/engine/corpTaxBook/minerRunningAccount';
 import type { TaxPayment } from '@/engine/corpTaxBook/payments';
+import type { WalletJournalEntry } from '@/esi/endpoints';
 import type { CorpBookView } from './corpBookView';
 import { bookRowTax } from './corpRows';
 
-export interface PayerJournalEntry {
-  id: number;
-  characterId: number;
-  refType: string;
-  amount: number | undefined;
-  date: string;
-  secondPartyId: number | undefined;
-}
+export type PayerJournalEntry = Pick<
+  WalletJournalEntry,
+  'id' | 'ref_type' | 'amount' | 'date' | 'second_party_id'
+> & { characterId: number };
+
+export const isOutgoingDonation = (entry: Pick<WalletJournalEntry, 'ref_type' | 'amount'>) =>
+  entry.ref_type === 'player_donation' && (entry.amount ?? 0) < 0;
 
 export interface DonationLinkBook {
   corporationId: number;
@@ -58,11 +58,14 @@ export function donationLinkBooks(view: CorpBookView): DonationLinkBook[] {
   }));
 }
 
-function paidDays(book: DonationLinkBook, entry: PayerJournalEntry) {
+function paidDays(book: DonationLinkBook, entry: PayerJournalEntry, claimed: Set<string>) {
   const sent = { characterId: entry.characterId, amount: -(entry.amount ?? 0), at: entry.date };
   for (const miner of book.accounts) {
-    const payment = miner.payments.find((p) => isSameJournalTransfer(p, sent));
+    const payment = miner.payments.find(
+      (p) => !claimed.has(p.id) && isSameJournalTransfer(p, sent)
+    );
     if (!payment) continue;
+    claimed.add(payment.id);
     const applied = miner.account.applications.payments.find((a) => a.paymentId === payment.id);
     return { minerId: miner.minerId, dates: new Set(applied?.days.map((d) => d.date)) };
   }
@@ -75,10 +78,13 @@ export function bookDonationLinks(
   hrefOf: (rowId: string) => string
 ): Map<number, BookDonationLink[]> {
   const out = new Map<number, BookDonationLink[]>();
-  for (const entry of entries) {
-    if (entry.refType !== 'player_donation' || (entry.amount ?? 0) >= 0) continue;
-    const book = books.find((b) => b.corporationId === entry.secondPartyId);
-    const paid = book && paidDays(book, entry);
+  const claimed = new Set<string>();
+  const donations = entries
+    .filter(isOutgoingDonation)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+  for (const entry of donations) {
+    const book = books.find((b) => b.corporationId === entry.second_party_id);
+    const paid = book && paidDays(book, entry, claimed);
     if (!book || !paid) continue;
     const links = book.rows
       .filter(
