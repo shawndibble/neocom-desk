@@ -114,7 +114,7 @@ export async function seed() {
   usePublicInfo.setState({ byCharacterId: {} });
   usePublicInfoModalStore.setState({ request: null });
   useMailFolders.setState({ value: DEFAULT_MAIL_FOLDERS, hydrated: false });
-  useMailScope.setState({ value: 'current', hydrated: false });
+  useMailScope.setState({ value: null, hydrated: false });
   resetMailRefreshThrottle();
 
   await db.characters.put({ characterId: CHAR_ID, name: 'Pilot One', ownerHash: 'oh', addedAt: 1 });
