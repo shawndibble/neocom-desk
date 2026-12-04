@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { CharacterBoardItem } from '@/engine/character/board';
 import { pastDeadlineLabelKey } from '@/engine/character/board';
@@ -44,6 +44,7 @@ export function CharacterBoardRow({
   const linkHref = boardItemHref(item);
   const setActiveCharacter = useActiveCharacter((state) => state.setActiveCharacter);
   const ownerId = item.characterId;
+  const navigate = useNavigate();
 
   const body = (
     <>
@@ -82,7 +83,21 @@ export function CharacterBoardRow({
     return (
       <Link
         to={linkHref}
-        onClick={ownerId === undefined ? undefined : () => void setActiveCharacter(ownerId)}
+        onClick={
+          ownerId === undefined
+            ? undefined
+            : (event) => {
+                const plain =
+                  event.button === 0 &&
+                  !event.metaKey &&
+                  !event.ctrlKey &&
+                  !event.shiftKey &&
+                  !event.altKey;
+                if (!plain) return;
+                event.preventDefault();
+                void setActiveCharacter(ownerId).then(() => navigate(linkHref));
+              }
+        }
         className={cx(
           'group flex min-h-9 w-full items-start gap-2.5 px-3 py-2 text-left',
           rowInteractiveClassName,

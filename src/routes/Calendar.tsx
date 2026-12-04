@@ -68,7 +68,7 @@ import { useTimeZone } from '@/lib/timeFormat';
 import { useIsNarrow } from '@/lib/useIsNarrow';
 import { useRouteSnapshot } from '@/lib/useRouteSnapshot';
 import { useOpenParam } from '@/lib/useOpenParam';
-import { useUrlParam } from '@/lib/useUrlState';
+import { useUrlParam, useUrlParams } from '@/lib/useUrlState';
 import type { UrlParamCodec } from '@/lib/urlState';
 import { CharacterFilterControl } from '@/features/character/CharacterFilterControl';
 import { characterFilterParam } from '@/features/character/characterFilterUrlParam';
@@ -79,7 +79,6 @@ import {
 } from '@/features/character/characterFilterPicks';
 import { useDefaultCharacterFilter } from '@/features/character/defaultCharacterFilter';
 import { useCharacters } from '@/features/character/useCharacters';
-import { useUrlParams } from '@/lib/useUrlState';
 import { PageSettingsButton } from '@/features/settings/PageSettingsModal';
 import { CalendarSettingsForm } from '@/features/settings/CalendarSettingsForm';
 import { TableActionsMenu } from '@/components/ui/TableExport';
@@ -437,7 +436,7 @@ function CalendarView({ scope, characterCount, onScope }: CalendarViewProps) {
               onClose={() => setPopUnavailable(false)}
             />
           )}
-          {(data?.reauthKinds.length ?? 0) > 0 && (
+          {!isAll && (data?.reauthKinds.length ?? 0) > 0 && (
             <CalendarReauthNotice characterId={activeCharacterId} kinds={data?.reauthKinds ?? []} />
           )}
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start">

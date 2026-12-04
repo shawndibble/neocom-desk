@@ -30,24 +30,26 @@ describe('ComingUpRail skyhook raids', () => {
   it('opens a skyhook raid row by its skyhook id, named by kind', async () => {
     const onSelectSkyhook = vi.fn();
     render(
-      <ComingUpRail
-        {...base}
-        selectedDayMs={null}
-        onSelectSkyhook={onSelectSkyhook}
-        items={[
-          {
-            id: 'skyhookRaid:5',
-            sourceId: '5',
-            kind: 'skyhookRaid',
-            subject: 'X-7OMU IV',
-            detail: 'upcoming',
-            deadlineMs: base.nowMs + 2 * 3_600_000,
-            remainingMs: 2 * 3_600_000,
-            response: null,
-            important: false,
-          },
-        ]}
-      />
+      <MemoryRouter>
+        <ComingUpRail
+          {...base}
+          selectedDayMs={null}
+          onSelectSkyhook={onSelectSkyhook}
+          items={[
+            {
+              id: 'skyhookRaid:5',
+              sourceId: '5',
+              kind: 'skyhookRaid',
+              subject: 'X-7OMU IV',
+              detail: 'upcoming',
+              deadlineMs: base.nowMs + 2 * 3_600_000,
+              remainingMs: 2 * 3_600_000,
+              response: null,
+              important: false,
+            },
+          ]}
+        />
+      </MemoryRouter>
     );
     const row = await screen.findByRole('button', { name: /X-7OMU IV/ });
     expect(row).toHaveTextContent('Skyhook raids');
