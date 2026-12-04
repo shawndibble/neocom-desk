@@ -42,7 +42,7 @@ test.describe('Travel Star Map', () => {
 
     const map = page.getByRole('application', { name: /^Star Map/ });
     await expect(map.locator('canvas')).toBeVisible(COLD_LOAD);
-    for (const name of ['Zoom in', 'Zoom out', 'Fit']) {
+    for (const name of ['Go to my location', 'Zoom in', 'Zoom out', 'Fit']) {
       await expect(map.getByRole('button', { name })).toBeVisible();
     }
   });

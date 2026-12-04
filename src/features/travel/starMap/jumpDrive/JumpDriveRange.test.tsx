@@ -7,10 +7,11 @@ import { useRouteShipTypeId } from '@/features/route/routeShip';
 import { loadCorrectedSkills, type CorrectedSkills } from '@/features/skills/correctedSkills';
 import { loadShipMass } from '@/sde/loadSde';
 import { useActiveCharacter } from '@/stores/activeCharacter';
-import securityLayer from '../layers/securityLayer';
+import { DropdownMenu, DropdownMenuContent } from '@/components/ui/DropdownMenu';
+import { MenuKindContext } from '@/components/ui/rowActionsContext';
 import JumpDriveRangeOverlay from '../overlays/jumpDriveRangeOverlay';
-import LinksSection from '../panel/linksSection';
-import { StarMapContext, type MapTrip, type StarMapApi } from '../starMapContext';
+import { StarMapContext, type StarMapApi } from '../starMapContext';
+import { JumpRangeMenuItem } from '../systemMenuItems';
 import { useJumpDriveRange } from './jumpDriveStore';
 
 vi.mock('@/sde/loadMarketSde', () => ({
@@ -73,16 +74,16 @@ function renderMap() {
   render(
     <StarMapContext.Provider value={api as unknown as StarMapApi}>
       <JumpDriveRangeOverlay />
-      <LinksSection
-        system={systems[0]}
-        model={model}
-        layer={securityLayer}
-        data={{ values: new Map(), fetchedAt: null, status: 'ready' }}
-        trip={{} as MapTrip}
-      />
+      <DropdownMenu open modal={false}>
+        <DropdownMenuContent>
+          <MenuKindContext.Provider value="dropdown">
+            <JumpRangeMenuItem systemId={systems[0].id} />
+          </MenuKindContext.Provider>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </StarMapContext.Provider>
   );
-  return screen.getByRole('checkbox', { name: 'Jump Drive Range from here' });
+  return screen.getByRole('menuitemcheckbox', { name: 'Jump Drive Range from here' });
 }
 
 describe('Jump Drive Range', () => {

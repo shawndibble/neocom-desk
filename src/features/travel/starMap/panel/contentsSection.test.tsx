@@ -1,0 +1,120 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it, vi } from 'vitest';
+import '@/i18n';
+import type { MapSystem, StarMapModel } from '@/engine/starMap/model';
+import type { SystemStation } from '@/features/places';
+import { layerById } from '../layers/registry';
+import type { LayerData } from '../layers/types';
+import type { MapTrip } from '../starMapContext';
+import ContentsSection from './contentsSection';
+
+const SHORT = 30000001;
+const LONG = 30000002;
+const EMPTY = 30000003;
+
+const station = (id: number, services: SystemStation['services']): SystemStation => ({
+  id,
+  name: `Station ${id}`,
+  services,
+});
+
+const STATIONS = new Map<number, SystemStation[]>([
+  [SHORT, [station(1, ['clone', 'repair']), station(2, ['repair'])]],
+  [
+    LONG,
+    [
+      station(11, ['clone', 'fitting']),
+      station(12, ['repair', 'fitting']),
+      station(13, ['fitting']),
+      station(14, ['repair']),
+      station(15, ['insurance']),
+      station(16, ['clone']),
+    ],
+  ],
+]);
+
+vi.mock('@/features/places', async (actual) => ({
+  ...(await actual<object>()),
+  loadSystemStations: async () => STATIONS,
+}));
+vi.mock('../../incursionsData', () => ({ loadIncursions: async () => ({ entries: [] }) }));
+vi.mock('@/lib/eveScout', async (actual) => ({
+  ...(await actual<object>()),
+  loadTheraConnections: async () => ({ kind: 'ok', connections: [] }),
+}));
+
+function renderFor(id: number) {
+  const props = {
+    system: { id, name: 'Here', security: 0.9 } as MapSystem,
+    model: {} as StarMapModel,
+    layer: layerById('security'),
+    data: { values: new Map(), fetchedAt: null, status: 'ready' } as LayerData<unknown>,
+    trip: {} as MapTrip,
+  };
+  return render(<ContentsSection {...props} />, { wrapper: MemoryRouter });
+}
+
+const header = () => screen.findByRole('button', { name: /^Stations/ });
+const stationNames = () =>
+  screen
+    .getAllByRole('link', { name: /^Station / })
+    .map((a) => a.textContent)
+    .sort();
+
+describe('Stations panel section', () => {
+  it('opens a short list, summing up clone bays and repair in its header', async () => {
+    renderFor(SHORT);
+    const head = await header();
+    expect(head).toHaveAttribute('aria-expanded', 'true');
+    expect(head).toHaveTextContent('2 · 1 with a clone bay · 2 repair');
+    expect(stationNames()).toEqual(['Station 1', 'Station 2']);
+  });
+
+  it('folds a long list until its header is pressed', async () => {
+    const user = userEvent.setup();
+    renderFor(LONG);
+    const head = await header();
+    expect(head).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('link', { name: /^Station / })).toBeNull();
+
+    await user.click(head);
+    expect(head).toHaveAttribute('aria-expanded', 'true');
+    expect(stationNames()).toHaveLength(6);
+  });
+
+  it('filters by one service at a time, with a count per service present, and clears on a second press', async () => {
+    const user = userEvent.setup();
+    renderFor(SHORT);
+    await header();
+    const filters = screen.getByRole('group', { name: 'Filter stations by service' });
+    expect(
+      within(filters)
+        .getAllByRole('button')
+        .map((b) => b.textContent)
+    ).toEqual(['Clone bay1', 'Repair2']);
+
+    const clone = within(filters).getByRole('button', { name: /Clone bay/ });
+    await user.click(clone);
+    expect(clone).toHaveAttribute('aria-pressed', 'true');
+    expect(stationNames()).toEqual(['Station 1']);
+
+    await user.click(within(filters).getByRole('button', { name: /Repair/ }));
+    expect(clone).toHaveAttribute('aria-pressed', 'false');
+    expect(stationNames()).toEqual(['Station 1', 'Station 2']);
+
+    await user.click(within(filters).getByRole('button', { name: /Repair/ }));
+    expect(stationNames()).toEqual(['Station 1', 'Station 2']);
+    await user.click(clone);
+    await user.click(clone);
+    expect(clone).toHaveAttribute('aria-pressed', 'false');
+    expect(stationNames()).toEqual(['Station 1', 'Station 2']);
+  });
+
+  it('says a system has no NPC stations, with nothing to fold', async () => {
+    renderFor(EMPTY);
+    expect(await screen.findByText('No NPC stations.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Stations/ })).toBeNull();
+  });
+});

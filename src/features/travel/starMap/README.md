@@ -138,14 +138,20 @@ jump bridges exit to exit; Thera has no map position).
 Default-export a component taking `PanelSectionProps` (`{ system, model, layer, data, trip }`;
 `layer` is the chosen Color by) and export `const order = <n>`. The `SlideOver` sits
 outside `StarMap`, so a section never calls `useStarMap()`. Orders: action tiles 10,
-fact strip 20, the pilot's system note (`systemNoteSection.tsx`) 21, Cheaper nearby (cost index layers) 25, Gate kills 30, In this system 40, link rows 50. The link rows are one
-bordered list: Jump Drive Range from here (`jumpDrive/JumpDriveRow.tsx`), zKillboard,
-DOTLAN, sharing `panel/linkRow.ts`. The header's system name and each station name are
-`PlaceLink`s to Place Info (the system's or station's contents). Sections stack in order inside both shells in `panel/SystemPanel.tsx`:
-`SystemSlideOver` (non-modal `SlideOver`, `lg` up) and `SystemDrawer` (fixed half-height,
-in the map, below `lg`; the camera centres the selected system in the half above it).
-The shell header holds the name and "security · region · constellation". Tiles, facts,
-Gate kills and link rows are sections.
+fact strip 20, the pilot's system note (`systemNoteSection.tsx`, a `Well` with Edit, nothing
+without a note) 21, Yours here 22 (a `Disclosure`, open at first; its last row is the nearest
+pilot, `nearestPilot.tsx`, which is not a section), Cheaper nearby (cost index layers) 25,
+Gate kills 30, Stations 40 (`contentsSection.tsx`: the Trade Hub / Incursion / hole pills, then a
+`Disclosure` folded above `STATIONS_FOLD_AFTER` stations, with one `FilterChip` per service
+present; `serviceCounts` and `stationsOffering` in `src/engine/starMap/stationServices.ts`). Only
+files named `*Section.tsx` are sections; name a helper anything else. The header's system name
+and each station name are `PlaceLink`s to Place Info (the system's or station's contents).
+Sections stack in order inside both shells in `panel/SystemPanel.tsx`: `SystemSlideOver`
+(non-modal `SlideOver`, `lg` up) and `SystemDrawer` (fixed half-height, in the map, below `lg`;
+the camera centres the selected system in the half above it). The shell header holds the name,
+"security · region · constellation" and the ⋮ More actions (`panel/SystemMoreMenu.tsx`): note,
+Jump Drive Range from here, Place info, zKillboard, DOTLAN. Its items are the right-click
+`SystemMenu`'s own (`systemMenuItems.tsx`), so the two never drift.
 
 ## Speed
 

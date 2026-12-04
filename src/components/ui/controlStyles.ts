@@ -21,11 +21,6 @@ export const stackedLabelClassName = 'block text-[0.6875rem] text-text-dim';
 
 export const rowInteractiveClassName = cx('hover:bg-panel-2 active:bg-panel', interactiveClassName);
 
-export const panelRowInteractiveClassName = cx(
-  'hover:bg-line-bright/40 active:bg-panel-2',
-  interactiveClassName
-);
-
 export const disabledClassName =
   'disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-40';
 

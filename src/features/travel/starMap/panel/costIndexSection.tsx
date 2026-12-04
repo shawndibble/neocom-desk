@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Well } from '@/components/ui/Well';
 import type { IndustryActivity } from '@/engine/industry/types';
 import { formatCostIndex } from '@/features/industry/format';
 import { useCheaperNearbySystems } from '@/features/industry/useCheaperNearbySystems';
@@ -20,13 +21,13 @@ function CheaperNearby({
   const [best] = useCheaperNearbySystems(systemId, activity, index);
   if (!best) return null;
   return (
-    <p className="text-sm">
+    <Well as="p" className="text-sm">
       {t('travel.starMap.panel.cheaperNearby', {
         system: best.name,
         jumps: t('travel.starMap.nearest.jumps', { count: best.jumps }),
         index: formatCostIndex(best.index),
       })}
-    </p>
+    </Well>
   );
 }
 

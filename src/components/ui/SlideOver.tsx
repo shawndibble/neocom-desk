@@ -15,6 +15,7 @@ interface SlideOverProps {
   title: ReactNode;
   children: ReactNode;
   subtitle?: ReactNode;
+  actions?: ReactNode;
   initialFocusRef?: RefObject<HTMLElement | null>;
   flush?: boolean;
   side?: 'left' | 'right';
@@ -43,6 +44,7 @@ export function SlideOver({
   title,
   children,
   subtitle,
+  actions,
   initialFocusRef,
   flush = false,
   side = 'right',
@@ -108,7 +110,10 @@ export function SlideOver({
               </DialogPrimitive.Title>
               {subtitle && <p className="text-xs text-text-dim">{subtitle}</p>}
             </div>
-            <IconButton icon={<Close />} label={t('common.close')} onClick={onClose} />
+            <div className="flex shrink-0 items-center gap-1">
+              {actions}
+              <IconButton icon={<Close />} label={t('common.close')} onClick={onClose} />
+            </div>
           </div>
           <SlideOverBody flush={flush} contentKey={contentKey}>
             {children}

@@ -1,0 +1,13 @@
+# Scope decisions — Star Map system panel: rare actions in ⋮, folding sections, station service filter
+
+_Recorded 2026-12-03._
+
+- **The owner picked the combined mockup** (folding sections, a station service filter and a ⋮ menu) over tabs and a services grid. The panel had grown to a long scroll of link rows and unstyled lines.
+- **The rare actions move to a ⋮ More actions in the panel header** (DESIGN §6c tier 3), in both the desktop `SlideOver` and the phone drawer: Add or Edit note, Jump Drive Range from here (a checkbox item), then Place info, zKillboard and DOTLAN. Its items are the right-click `SystemMenu`'s own components (`systemMenuItems.tsx`), so the two menus never drift. The four tiles (Add stop, Set start, Waypoint, Avoid) stay as they were.
+- **The Links section is gone**, and with it the note section's Add / Edit note row. A note shows as a `Well` with its date and an Edit action; with no note the body shows nothing, and the note is added from ⋮.
+- **Yours here and Stations fold** (`Disclosure`: the caret leads the title and the whole header toggles, as §6c says for every fold, though the mockup drew the caret trailing). Each header keeps a one-line summary at its right, so a folded section still says what is inside. Yours here opens at first. Stations opens with five stations or fewer and starts folded above that (`STATIONS_FOLD_AFTER`), since a hub's fourteen stations would push everything below off screen. The fold is per panel open and per system; nothing is stored.
+- **The nearest pilot line moves into Yours here**, as its last row, and the section shows with only that line when nothing is held in the system. Its summary says "pilot here" only when a Character is in the system.
+- **The Trade Hub, Incursion and hole pills stay outside the Stations fold**, above it, so folding never hides them. The mockup drew Trade hub in the header subtitle; moving it there would make the subtitle load incursions and Thera, which it does not today.
+- **Stations filter by one service at a time**: a `FilterChip` per service some station in the system offers, with its count; a second press clears it. Station rows are just the station's name; the service list under each name went, as the chips now carry it. Station rows never had age dots; the baked station data has no age to show.
+- **Cheaper nearby (cost index layers) sits in a `Well`**, like Gate kills, so no section is a bare line of text.
+- **The zoom stack gains My location at its top**: it selects the active Character's Current System (the same system Fit falls back to) and centres on it, also when it is already selected, and pauses Follow as any camera move does. With no Current System known it stays in place, disabled, its tooltip saying why.

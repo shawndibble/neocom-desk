@@ -1,9 +1,8 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Eyebrow } from '@/components/ui';
 import { DataAgeBadge } from '@/components/ui/DataAgeBadge';
-import { CaretToggle } from '@/components/ui/Disclosure';
+import { CaretToggle, Disclosure } from '@/components/ui/Disclosure';
 import { IskAmount } from '@/components/ui/IskAmount';
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
 import { assetPathHref } from '@/engine/assetPath';
@@ -18,12 +17,15 @@ import {
 import { summarizeJobs } from '@/features/industry/jobs';
 import { MINUTE_MS } from '@/lib/age';
 import { formatCountdown } from '@/lib/duration';
+import { formatIskCompact } from '@/lib/isk';
 import { formatNumber } from '@/lib/numberLocale';
 import { useTicker } from '@/lib/ticker';
 import type { Translate } from '@/lib/translate';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useIsBelowDesktop } from '@/lib/useIsBelowDesktop';
-import { panelListClassName } from './linkRow';
+import { NearestPilotRow } from './nearestPilot';
+import { useNearestPilot } from './useNearestPilot';
+import type { NearestPilotLine } from './nearestPilotData';
 import type { PanelSectionProps } from './types';
 import { readYoursHere } from './yoursHereData';
 
@@ -231,22 +233,64 @@ function Group({ group, collapsible }: { group: ShownGroup; collapsible: boolean
   );
 }
 
-export default function YoursHereSection({ system }: PanelSectionProps) {
+function headline(groups: YoursHere | null, pilot: NearestPilotLine | null, t: Translate): string {
+  const ready = <Row,>(group: YoursHereGroup<Row> | undefined) =>
+    group?.status === 'ready' && group.rows.length > 0 ? group.rows : null;
+  const assets = ready(groups?.assets);
+  const clones = ready(groups?.clones);
+  const jobs = ready(groups?.jobs);
+  const orders = ready(groups?.orders);
+  const colonies = ready(groups?.colonies);
+  return [
+    assets &&
+      t(`${KEY_PREFIX}.summary.assets`, {
+        isk: formatIskCompact(sum(assets.map((r) => r.value))),
+      }),
+    clones && t(`${KEY_PREFIX}.cloneCount`, { count: sum(clones.map((r) => r.clones)) }),
+    jobs && t(`${KEY_PREFIX}.summary.jobs`, { count: sum(jobs.map((r) => r.jobs.length)) }),
+    orders && t(`${KEY_PREFIX}.summary.orders`, { count: sum(orders.map((r) => r.sell + r.buy)) }),
+    colonies &&
+      t(`${KEY_PREFIX}.colonyCount`, {
+        count: sum(colonies.map((r) => r.planetTypes.length)),
+      }),
+    pilot?.jumps === 0 && t(`${KEY_PREFIX}.summary.pilotHere`),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function YoursHereFold({ systemId }: { systemId: number }) {
   const { t } = useTranslation();
   const collapsible = useIsBelowDesktop();
   const now = useTicker(MINUTE_MS);
-  const load = useCallback(() => readYoursHere(system.id), [system.id]);
-  const { data } = useKeyedLoad(String(system.id), load);
-  if (!data || yoursHereIsEmpty(data.groups)) return null;
-  const groups = shownGroups(data.groups, data.placeNames, now, t);
+  const [open, setOpen] = useState(true);
+  const load = useCallback(() => readYoursHere(systemId), [systemId]);
+  const { data } = useKeyedLoad(String(systemId), load);
+  const pilot = useNearestPilot(systemId);
+  const held = data && !yoursHereIsEmpty(data.groups) ? data : null;
+  if (!held && !pilot) return null;
+  const groups = held ? shownGroups(held.groups, held.placeNames, now, t) : [];
   return (
-    <section className="space-y-1.5">
-      <Eyebrow>{t(`${KEY_PREFIX}.title`)}</Eyebrow>
-      <ul className={panelListClassName}>
+    <Disclosure
+      label={t(`${KEY_PREFIX}.title`)}
+      trailing={headline(held?.groups ?? null, pilot, t)}
+      expanded={open}
+      onToggle={() => setOpen((o) => !o)}
+    >
+      <ul className="divide-y divide-line px-2.5">
         {groups.map((group) => (
           <Group key={group.key} group={group} collapsible={collapsible} />
         ))}
+        {pilot && (
+          <li className="py-2">
+            <NearestPilotRow best={pilot} />
+          </li>
+        )}
       </ul>
-    </section>
+    </Disclosure>
   );
+}
+
+export default function YoursHereSection({ system }: PanelSectionProps) {
+  return <YoursHereFold key={system.id} systemId={system.id} />;
 }
