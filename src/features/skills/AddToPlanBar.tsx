@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { useFocusAfterCommit } from '@/lib/useFocusAfterCommit';
 import { Button } from '@/components/ui';
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
@@ -39,10 +40,14 @@ export function AddToPlanBar({
     <div className="flex flex-wrap items-center justify-end gap-2">
       {added && (
         <span role="status" className="flex items-center gap-2 text-xs text-success">
-          {t('skills.fitCheck.addedToast', {
-            count: added.entries.length,
-            plan: added.planName,
-          })}
+          <Trans
+            i18nKey="skills.fitCheck.addedToastLinked"
+            count={added.entries.length}
+            values={{ plan: added.planName }}
+            components={{
+              plan: <Link to={`/skills/plans/${added.planId}`} className={inlineLinkClassName} />,
+            }}
+          />
           <button
             type="button"
             className={inlineLinkClassName}

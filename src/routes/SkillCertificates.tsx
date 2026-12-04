@@ -128,7 +128,7 @@ export function SkillCertificates() {
   }
 
   async function add(entries: readonly PlanEntry[], certificateName: string) {
-    const result = await target.addEntries(entries, certificateName);
+    const result = await target.addEntries(entries, certificateName, { name: certificateName });
     if (result.added.length > 0) {
       setAdded({ planId: result.planId, planName: result.planName, entries: result.added });
     }

@@ -140,7 +140,8 @@ describe('SkillGateMarker', () => {
     await user.click(await screen.findByRole('button', { name: 'Add all to Skill Plan' }));
     expect(addEntries).toHaveBeenCalledWith(
       [{ skillTypeID: 45746, targetLevel: 3 }],
-      'Industry skills'
+      'Industry skills',
+      { name: 'Industry skills' }
     );
     expect(await screen.findByRole('status')).toHaveTextContent('Added 1 skill to Main plan');
   });

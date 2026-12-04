@@ -124,6 +124,7 @@ export function FittingStatsColumn({
                     entries={gaps.missing}
                     characterId={characterId}
                     fittingName={fitting.name}
+                    fittingId={workspace.savedId ?? undefined}
                   />
                 ) : undefined,
               }

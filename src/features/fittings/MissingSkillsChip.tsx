@@ -10,9 +10,15 @@ interface MissingSkillsChipProps {
   entries: readonly PlanEntry[];
   characterId: number;
   fittingName: string;
+  fittingId?: string;
 }
 
-export function MissingSkillsChip({ entries, characterId, fittingName }: MissingSkillsChipProps) {
+export function MissingSkillsChip({
+  entries,
+  characterId,
+  fittingName,
+  fittingId,
+}: MissingSkillsChipProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const missing = useMissingSkillRows(entries, characterId);
@@ -37,6 +43,7 @@ export function MissingSkillsChip({ entries, characterId, fittingName }: Missing
           entries={entries}
           characterId={characterId}
           fittingName={fittingName}
+          fittingId={fittingId}
           missing={missing}
         />
       </PopoverContent>
