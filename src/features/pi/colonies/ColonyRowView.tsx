@@ -319,6 +319,7 @@ export interface ColonyRowViewProps {
   switchTo?: { name: string; characterId: number };
   onSwitch?: (characterId: number) => void;
   haulLabel: string;
+  prices: Readonly<Record<number, number>> | null;
   highlighted?: boolean;
 }
 
@@ -601,6 +602,7 @@ export const ColonyRowView = memo(function ColonyRowView(props: ColonyRowViewPro
             schematicNames={props.schematicNames}
             planHref={props.own ? planColonyHref(planetName, row.planetId) : null}
             haulLabel={props.haulLabel}
+            prices={props.prices}
           />
         </div>
       )}

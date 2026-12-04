@@ -733,8 +733,15 @@ describe('PlanetaryIndustry', () => {
   it('keeps the colony view on the default tab, with no URL param needed', async () => {
     await renderIndustryRoutes();
     await colonyPanelFor(/Jita IV/);
-    expect(screen.getByRole('tab', { name: 'Colonies' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /^Colonies/ })).toHaveAttribute('aria-selected', 'true');
     expect(window.location.search).toBe('');
+  });
+
+  it('shows a count on the Colonies tab when a colony needs a look', async () => {
+    await renderIndustryRoutes();
+    await colonyPanelFor(/Jita IV/);
+    const tab = screen.getByRole('tab', { name: /^Colonies/ });
+    expect(tab.textContent).toMatch(/^Colonies\s*\d+$/);
   });
 
   it('opens the planner on the Plan tab and records it in the URL', async () => {
@@ -873,7 +880,7 @@ describe('PlanetaryIndustry', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'Plan',
       'Map',
-      'Colonies',
+      expect.stringMatching(/^Colonies/),
     ]);
     expect(window.location.pathname).toBe('/planetary-industry/plan');
   });
@@ -1160,7 +1167,7 @@ describe('PlanetaryIndustry', () => {
       window.history.pushState({}, '', `/planetary-industry/map?product=${BIOFUELS}`);
       await renderIndustryRoutes();
       await drawer();
-      await user.click(screen.getByRole('tab', { name: 'Colonies' }));
+      await user.click(screen.getByRole('tab', { name: /^Colonies/ }));
       await waitFor(() => expect(window.location.pathname).toBe('/planetary-industry/colonies'));
       await waitFor(() => expect(window.location.search).not.toContain('product'));
     });

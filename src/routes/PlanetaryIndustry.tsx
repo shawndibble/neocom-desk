@@ -31,6 +31,9 @@ import { GrantBanner } from '@/app/GrantNote';
 import { colonyCountUnknown } from '@/features/pi/colonyFillModel';
 import { PiHeaderStrip } from '@/features/pi/PiHeaderStrip';
 import { ColoniesTab } from '@/features/pi/colonies/ColoniesTab';
+import { coloniesTabCount } from '@/features/pi/colonies/coloniesModel';
+import { useColoniesModel, type ColoniesModel } from '@/features/pi/colonies/useColoniesModel';
+import type { Snapshot } from '@/features/pi/colonies/coloniesSnapshot';
 import { loadPiSnapshot } from '@/features/pi/colonies/coloniesSnapshot';
 import { PiMapTab } from '@/features/pi/map/PiMapTab';
 import { useAuthFailure } from '@/stores/authFailure';
@@ -59,6 +62,18 @@ const PI_URL_PARAMS = {
   off: idListParam(),
   colony: positiveIntParam(),
 };
+
+function ColoniesModelHost({
+  characterId,
+  data,
+  children,
+}: {
+  characterId: number;
+  data: Snapshot | null;
+  children: (model: ColoniesModel) => React.ReactNode;
+}) {
+  return <>{children(useColoniesModel(characterId, data))}</>;
+}
 
 export function PlanetaryIndustry() {
   const { t } = useTranslation();
@@ -177,60 +192,74 @@ export function PlanetaryIndustry() {
                 />
               )}
 
-              <Tabs
-                tabsId={tabsId}
-                label={t('piPlan.tabsLabel')}
-                value={tab}
-                onChange={(id) => setTab(id as typeof tab)}
-                tabs={[
-                  { id: 'plan', label: t('piPlan.planTab') },
-                  { id: 'map', label: t('piPlan.mapTab') },
-                  { id: 'colonies', label: t('piPlan.coloniesTab') },
-                ]}
-              />
+              <ColoniesModelHost characterId={activeCharacterId} data={data}>
+                {(model) => {
+                  const badge = data ? coloniesTabCount(model.check) : null;
+                  return (
+                    <>
+                      <Tabs
+                        tabsId={tabsId}
+                        label={t('piPlan.tabsLabel')}
+                        value={tab}
+                        onChange={(id) => setTab(id as typeof tab)}
+                        tabs={[
+                          { id: 'plan', label: t('piPlan.planTab') },
+                          { id: 'map', label: t('piPlan.mapTab') },
+                          {
+                            id: 'colonies',
+                            label: t('piPlan.coloniesTab'),
+                            ...(data ? { count: badge?.count, countTone: badge?.tone } : {}),
+                          },
+                        ]}
+                      />
 
-              <PiHeaderStrip
-                colonySystemIds={(planetsResult?.data ?? []).map(
-                  (planet) => planet.solar_system_id
-                )}
-                colonyCountUnknown={countUnknown}
-                locationCharacterId={
-                  planetsResult !== null && !countUnknown && planetsResult.data.length === 0
-                    ? activeCharacterId
-                    : null
-                }
-                estimate={tab === 'plan' || tab === 'map'}
-                eveTime={tab === 'colonies'}
-              />
+                      <PiHeaderStrip
+                        colonySystemIds={(planetsResult?.data ?? []).map(
+                          (planet) => planet.solar_system_id
+                        )}
+                        colonyCountUnknown={countUnknown}
+                        locationCharacterId={
+                          planetsResult !== null && !countUnknown && planetsResult.data.length === 0
+                            ? activeCharacterId
+                            : null
+                        }
+                        estimate={tab === 'plan' || tab === 'map'}
+                        eveTime={tab === 'colonies'}
+                      />
 
-              <TabPanel tabsId={tabsId} tabId={tab} className="space-y-4">
-                {tab === 'map' ? (
-                  <PiMapTab characterId={activeCharacterId} />
-                ) : tab === 'plan' ? (
-                  <PlanPanel
-                    seedingGoal={seedTypeId !== null}
-                    characterId={activeCharacterId}
-                    goals={goals}
-                    onGoalsChange={setGoals}
-                    disabled={disabledColonies}
-                    onDisabledChange={setDisabledColonies}
-                  />
-                ) : loading && !data ? (
-                  <div className="flex justify-center py-16">
-                    <Spinner label={t('common.loading')} />
-                  </div>
-                ) : (
-                  <ColoniesTab
-                    characterId={activeCharacterId}
-                    snapshot={data}
-                    loading={loading}
-                    error={error}
-                    linkedColonyId={linkedColonyId}
-                    onClearLinkedColony={clearLinkedColony}
-                    onRetry={refresh}
-                  />
-                )}
-              </TabPanel>
+                      <TabPanel tabsId={tabsId} tabId={tab} className="space-y-4">
+                        {tab === 'map' ? (
+                          <PiMapTab characterId={activeCharacterId} />
+                        ) : tab === 'plan' ? (
+                          <PlanPanel
+                            seedingGoal={seedTypeId !== null}
+                            characterId={activeCharacterId}
+                            goals={goals}
+                            onGoalsChange={setGoals}
+                            disabled={disabledColonies}
+                            onDisabledChange={setDisabledColonies}
+                          />
+                        ) : loading && !data ? (
+                          <div className="flex justify-center py-16">
+                            <Spinner label={t('common.loading')} />
+                          </div>
+                        ) : (
+                          <ColoniesTab
+                            characterId={activeCharacterId}
+                            snapshot={data}
+                            model={model}
+                            loading={loading}
+                            error={error}
+                            linkedColonyId={linkedColonyId}
+                            onClearLinkedColony={clearLinkedColony}
+                            onRetry={refresh}
+                          />
+                        )}
+                      </TabPanel>
+                    </>
+                  );
+                }}
+              </ColoniesModelHost>
             </div>
           </ItemActionsProvider>
         </PiAdviceInputsProvider>

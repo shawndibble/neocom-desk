@@ -19,6 +19,7 @@ import {
   sortRows,
   statusFilterView,
   todayCheck,
+  coloniesTabCount,
   HOUR_MS,
   type CheckStatus,
   type ColonyCheckRow,
@@ -741,5 +742,60 @@ describe('idleMark', () => {
   ])('is neither offered nor applied alongside %s', (_label, overrides) => {
     expect(idleMark(markFacts(overrides))).toBeNull();
     expect(idleMark(markFacts({ ...overrides, expectedIdle: 3 }))).toBeNull();
+  });
+});
+
+describe('coloniesTabCount', () => {
+  const expiring = (planetId: number, hours: number) =>
+    row({
+      key: `1:${planetId}`,
+      planetId,
+      status: hours <= 0 ? 'stopped' : 'expiring',
+      extractor: { expiryMs: NOW + hours * HOUR_MS, remainingFraction: 0.1, due: 1, total: 1 },
+    });
+  const filling = (planetId: number) =>
+    row({
+      key: `1:${planetId}`,
+      planetId,
+      status: 'needs-look',
+      storage: {
+        hoursToFull: 16,
+        haulHours: 168,
+        fillsBeforeHaul: true,
+        stallHours: 152,
+        capacityM3: 10_000,
+        usedM3: 9_000,
+      },
+    });
+  const tab = (rows: ColonyCheckRow[]) => coloniesTabCount(todayCheck(rows, NOW));
+
+  it('shows nothing when no colony needs attention', () => {
+    expect(tab([row({ planetId: 1, status: 'healthy' })])).toBeNull();
+    expect(tab([])).toBeNull();
+  });
+
+  it('is the stopped count in danger tone, ahead of warnings', () => {
+    expect(tab([expiring(1, -3), expiring(2, -9), expiring(3, 6), filling(4)])).toEqual({
+      count: 2,
+      tone: 'danger',
+    });
+  });
+
+  it('counts expiring and filling colonies in warning tone', () => {
+    expect(tab([expiring(1, 6), filling(2), row({ planetId: 3, status: 'healthy' })])).toEqual({
+      count: 2,
+      tone: 'warning',
+    });
+  });
+
+  it('counts a colony that is both expiring and filling once', () => {
+    const both = { ...filling(1), extractor: expiring(1, 6).extractor };
+    expect(tab([both])).toEqual({ count: 1, tone: 'warning' });
+  });
+
+  it('agrees with the Today chips it is derived from', () => {
+    const check = todayCheck([expiring(1, 6), expiring(2, 7), filling(3)], NOW);
+    expect(check.counts.expiringToday + check.counts.fullBeforeHaul).toBe(3);
+    expect(coloniesTabCount(check)?.count).toBe(3);
   });
 });

@@ -84,6 +84,21 @@ async function choose(user: ReturnType<typeof userEvent.setup>, name: string) {
 }
 
 describe('TableActionsMenu', () => {
+  it('announces a failed copy instead of closing silently', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    configureClipboard(async () => {
+      throw new Error('denied');
+    });
+    const user = userEvent.setup();
+    render(<Harness />);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Export Sell orders' }), {
+      button: 0,
+      pointerType: 'mouse',
+    });
+    await choose(user, 'Copy for Google Sheets / Excel');
+    expect(await screen.findByText('Export failed')).toBeInTheDocument();
+  });
+
   it('is a download button holding just the formats when export is its only job', async () => {
     render(<Harness />);
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Export Sell orders' }), {

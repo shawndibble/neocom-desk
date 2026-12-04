@@ -171,3 +171,32 @@ export function colonyStorageFill(
   }
   return { usedM3, capacityM3 };
 }
+
+export interface StorageContentLine {
+  typeId: number;
+  units: number;
+  iskValue: number | null;
+}
+
+export function colonyStorageContents(
+  pins: readonly PlanetPin[],
+  pi: PiData,
+  prices: Readonly<Record<number, number>> | null
+): StorageContentLine[] {
+  const units = new Map<number, number>();
+  for (const pin of pins) {
+    const kind = pi.infrastructure.pinKindByTypeId[String(pin.type_id)];
+    if (!kind || !STORAGE_KINDS.has(kind)) continue;
+    for (const item of pin.contents ?? []) {
+      if (item.amount > 0) units.set(item.type_id, (units.get(item.type_id) ?? 0) + item.amount);
+    }
+  }
+  return [...units]
+    .map(([typeId, amount]) => {
+      const price = prices?.[typeId];
+      return { typeId, units: amount, iskValue: price === undefined ? null : amount * price };
+    })
+    .sort(
+      (a, b) => (b.iskValue ?? -1) - (a.iskValue ?? -1) || b.units - a.units || a.typeId - b.typeId
+    );
+}

@@ -22,16 +22,20 @@ async function run<T>(tableExport: TableExport<T>, format: ExportFormat): Promis
 interface ExportItemsProps<T> {
   tableExport: TableExport<T>;
   onDone?: (format: ExportFormat, rowCount: number) => void;
+  onFailed?: () => void;
 }
 
-export function ExportTableItems<T>({ tableExport, onDone }: ExportItemsProps<T>) {
+export function ExportTableItems<T>({ tableExport, onDone, onFailed }: ExportItemsProps<T>) {
   const { t } = useTranslation();
   const { onExportIntent } = tableExport;
   useEffect(() => onExportIntent?.(), [onExportIntent]);
   const select = (format: ExportFormat) => {
     run(tableExport, format).then(
       (count) => onDone?.(format, count),
-      (error: unknown) => console.error(t('common.tableExport.failed'), error)
+      (error: unknown) => {
+        console.error(t('common.tableExport.failed'), error);
+        onFailed?.();
+      }
     );
   };
   return (
@@ -78,6 +82,7 @@ export function TableActionsMenu<T>({
   const { t } = useTranslation();
   const [copied, setCopied] = useState<number | null>(null);
   const [copyCount, setCopyCount] = useState(0);
+  const [failed, setFailed] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(copiedTimer.current), []);
   const exportOnly = !children;
@@ -87,8 +92,16 @@ export function TableActionsMenu<T>({
       ? t('common.tableExport.exportButtonLabel', { name })
       : t('common.tableExport.menuLabel', { name }));
   const iconSize = size === 'md' ? Icon.ICON_SIZE.md : Icon.ICON_SIZE.sm;
+  const onFailed = () => {
+    setCopied(null);
+    setFailed(true);
+    setCopyCount((n) => n + 1);
+    clearTimeout(copiedTimer.current);
+    copiedTimer.current = setTimeout(() => setFailed(false), 4000);
+  };
   const onDone = (format: ExportFormat, count: number) => {
     if (format !== 'clipboard') return;
+    setFailed(false);
     setCopied(count);
     setCopyCount((n) => n + 1);
     clearTimeout(copiedTimer.current);
@@ -97,7 +110,9 @@ export function TableActionsMenu<T>({
   return (
     <>
       <LiveStatus announceKey={copyCount}>
-        {copied !== null && t('common.tableExport.copied', { count: copied })}
+        {failed
+          ? t('common.tableExport.failed')
+          : copied !== null && t('common.tableExport.copied', { count: copied })}
       </LiveStatus>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -131,12 +146,12 @@ export function TableActionsMenu<T>({
         <DropdownMenuContent align="end" onCloseAutoFocus={onCloseAutoFocus}>
           <MenuKindContext.Provider value="dropdown">
             {exportOnly ? (
-              <ExportTableItems tableExport={tableExport} onDone={onDone} />
+              <ExportTableItems tableExport={tableExport} onDone={onDone} onFailed={onFailed} />
             ) : (
               <>
                 {children}
                 <MenuSeparator />
-                <ExportTableSub tableExport={tableExport} onDone={onDone} />
+                <ExportTableSub tableExport={tableExport} onDone={onDone} onFailed={onFailed} />
               </>
             )}
           </MenuKindContext.Provider>

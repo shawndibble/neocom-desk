@@ -26,7 +26,7 @@ export function withinPickupJumps(
   distances: JumpDistances,
   maxJumps: number | null
 ): CourierRouteRow[] {
-  if (maxJumps === null || distances.jumpsStatus === 'loading') return [...rows];
+  if (maxJumps === null || distances.jumpsStatus !== 'ready') return [...rows];
   return rows.filter((row) => {
     const count =
       row.origin.systemId === null ? undefined : distances.jumps?.get(row.origin.systemId);
