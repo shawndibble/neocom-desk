@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Toast } from '@/components/ui';
 import { isTypingTarget } from '@/lib/shortcuts';
-import type { MarketAppraiseState, SurveyScanState } from '@/lib/shortcuts';
+import type { MarketAppraiseState, PilotListState, SurveyScanState } from '@/lib/shortcuts';
 
 const MAX_PASTE_CHARS = 20_000;
 
@@ -31,6 +31,10 @@ export function PublicPasteListener() {
       } else if (result.kind === 'survey') {
         void navigate('/survey', {
           state: { surveyScanText: result.text } satisfies SurveyScanState,
+        });
+      } else if (result.kind === 'dscan' || result.kind === 'local') {
+        void navigate(`/share/${result.kind}`, {
+          state: { pilotListText: result.text } satisfies PilotListState,
         });
       } else {
         setNotice(t(result.kind === 'login' ? 'publicPaste.needsLogin' : 'publicPaste.unreadable'));

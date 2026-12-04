@@ -15,7 +15,8 @@ import { DEFAULT_TRADE_HUB, getTradeHub } from '@/market/hubs';
 
 export function PublicAppraisal() {
   useMarkPublicRouteRendered();
-  const text = (useLocation().state as Partial<MarketAppraiseState> | null)?.appraiseText;
+  const given = (useLocation().state as Partial<MarketAppraiseState> | null)?.appraiseText;
+  const [text] = useState(given);
   const [params] = useSearchParams();
   const [choice, setChoice] = useState<RepriceChoice>(() =>
     repriceChoice(

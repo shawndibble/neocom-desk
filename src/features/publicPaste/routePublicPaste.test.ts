@@ -31,6 +31,14 @@ describe('routePublicPaste', () => {
     expect(await routePublicPaste('scan')).toEqual({ kind: 'survey', text: 'scan' });
   });
 
+  it.each([
+    ['dscan', 'dscan'],
+    ['pilotList', 'local'],
+  ])('sends %s to the public %s page', async (destination, kind) => {
+    classified(destination);
+    expect(await routePublicPaste('x')).toEqual({ kind, text: 'x' });
+  });
+
   it('turns a fit into a share code', async () => {
     classified('fitting');
     loadFittingFromText.mockResolvedValue({ kind: 'fitting', fitting: { name: 'x' } });
@@ -50,14 +58,11 @@ describe('routePublicPaste', () => {
     expect(await routePublicPaste('x')).toEqual({ kind: 'unreadable' });
   });
 
-  it.each(['pilotList', 'dscan', 'skillPlan', 'blueprintList'])(
-    'asks for a login on %s',
-    async (destination) => {
-      classified(destination);
-      expect(await routePublicPaste('x')).toEqual({ kind: 'login' });
-      expect(loadFittingFromText).not.toHaveBeenCalled();
-    }
-  );
+  it.each(['skillPlan', 'blueprintList'])('asks for a login on %s', async (destination) => {
+    classified(destination);
+    expect(await routePublicPaste('x')).toEqual({ kind: 'login' });
+    expect(loadFittingFromText).not.toHaveBeenCalled();
+  });
 
   it('calls an unrecognised paste unreadable', async () => {
     classified(null);
