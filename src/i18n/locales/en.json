@@ -8787,7 +8787,7 @@
         "elapsed": "Duration"
       },
       "noLocation": "No location set",
-      "fixed": "The Neocom Desk Report heading and the link are always included.",
+      "fixed": "The link is always included. The Neocom Desk Report heading shows when the border is on.",
       "reset": "Reset to default"
     },
     "moreCopy": "More copy options",
