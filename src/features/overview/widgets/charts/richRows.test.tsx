@@ -22,6 +22,21 @@ const hbars: HBarsChartModel = {
 };
 
 describe('rich chart rows', () => {
+  it('says how many HBars rows the cap hides, and nothing when none are hidden', () => {
+    const { rerender } = render(
+      <MemoryRouter>
+        <HBars model={hbars} maxRows={1} />
+      </MemoryRouter>
+    );
+    expect(screen.getByText('overview.widgets.moreRows')).toBeTruthy();
+    rerender(
+      <MemoryRouter>
+        <HBars model={hbars} maxRows={2} />
+      </MemoryRouter>
+    );
+    expect(screen.queryByText('overview.widgets.moreRows')).toBeNull();
+  });
+
   it('prints each row’s cells after its figure, right-aligned like a table column', () => {
     const { container } = render(
       <MemoryRouter>

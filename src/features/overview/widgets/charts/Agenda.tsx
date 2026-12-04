@@ -2,12 +2,14 @@ import { eyebrowClassName, SEVERITY_TEXT } from '@/components/ui';
 import { KIND_TEXT } from '@/components/ui/kindTone';
 import { ICON_SIZE } from '@/components/ui/icons';
 import { KIND_ICON } from '@/features/character/calendarKindIcons';
+import { useTranslation } from 'react-i18next';
 import { cx } from '@/lib/cx';
 import { agendaTip } from './tipContent';
 import { useMarkTip } from './useMarkTip';
 import type { AgendaChartModel } from './types';
 
 export function Agenda({ model, maxRows }: { model: AgendaChartModel; maxRows: number }) {
+  const { t } = useTranslation();
   const { bind, tip } = useMarkTip();
   const { days } = model.days.reduce<{ days: AgendaChartModel['days']; left: number }>(
     (acc, day) => {
@@ -18,6 +20,8 @@ export function Agenda({ model, maxRows }: { model: AgendaChartModel; maxRows: n
     },
     { days: [], left: maxRows }
   );
+  const total = model.days.reduce((n, day) => n + day.rows.length, 0);
+  const more = total - days.reduce((n, day) => n + day.rows.length, 0);
   return (
     <div aria-hidden="true" className="grid gap-1 text-xs">
       {days.map((day) => (
@@ -41,6 +45,11 @@ export function Agenda({ model, maxRows }: { model: AgendaChartModel; maxRows: n
           })}
         </div>
       ))}
+      {more > 0 && (
+        <span className="truncate text-[0.6875rem] text-text-dim">
+          {t('overview.widgets.moreRows', { count: more })}
+        </span>
+      )}
       {tip}
     </div>
   );

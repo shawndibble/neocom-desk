@@ -318,7 +318,7 @@ describe('corpKills across corporations', () => {
       ctx
     );
     expect(view.number.value).toBe('11');
-    expect(Object.keys(view.charts ?? {})).toEqual(['S']);
+    expect(Object.keys(view.charts ?? {})).toEqual(['S', 'M', 'L', 'F']);
   });
 
   it('names no corporation with one, and draws its one-row table', () => {
