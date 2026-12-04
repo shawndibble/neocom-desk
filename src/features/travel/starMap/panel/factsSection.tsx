@@ -20,7 +20,7 @@ function Fact({ caption, children }: { caption: string; children: ReactNode }) {
   );
 }
 
-export default function FactsSection({ system, layer, data }: PanelSectionProps) {
+export default function FactsSection({ system, layer, data, publicView }: PanelSectionProps) {
   const { t } = useTranslation();
   const current = useCurrentSystem();
   const { jumps, jumpsStatus } = useJumpRangeFilter(current, 'any');
@@ -31,18 +31,22 @@ export default function FactsSection({ system, layer, data }: PanelSectionProps)
       ? (layer.figure?.(system, data.values.get(system.id))?.text ?? t('travel.starMap.panel.none'))
       : NO_DATA;
   const cells = [
-    {
-      key: 'away',
-      caption: t('travel.starMap.panel.jumpsFromYou'),
-      value:
-        away === null
-          ? NO_DATA
-          : away === undefined
-            ? t('travel.starMap.panel.noRoute')
-            : away === 0
-              ? t('travel.starMap.panel.here')
-              : formatNumber(away),
-    },
+    ...(publicView
+      ? []
+      : [
+          {
+            key: 'away',
+            caption: t('travel.starMap.panel.jumpsFromYou'),
+            value:
+              away === null
+                ? NO_DATA
+                : away === undefined
+                  ? t('travel.starMap.panel.noRoute')
+                  : away === 0
+                    ? t('travel.starMap.panel.here')
+                    : formatNumber(away),
+          },
+        ]),
     ...(layer.figure && !layer.figureInPanelHeader
       ? [{ key: layer.id, caption: t(layer.labelKey), value: figure }]
       : []),

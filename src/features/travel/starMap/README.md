@@ -4,19 +4,20 @@ Scope: `docs/context/decisions/20261201-150551-star-map-is-a-travel-tab-over-the
 
 ## What is where
 
-| Part                                                           | File                                                                                                |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Tab, link state (`?colorBy=&system=&region=&view=&follow=`)    | `StarMapTab.tsx`                                                                                    |
-| Follow: toolbar `Select`, progress strip, 5 s location poll    | `follow/Follow.tsx` (`followProgress` in `src/engine/starMap/follow.ts`, `liveLocation.ts`)         |
-| Search: a system selects it, a region opens its region view    | `MapSearch.tsx`                                                                                     |
-| Canvas, camera, gestures, keys, zoom stack                     | `StarMap.tsx`                                                                                       |
-| Drawing (one canvas, per frame): blit cache, selection, labels | `starMapRender.ts` (`blitPlan` in `src/engine/starMap/blitPlan.ts`), `mapStatic.ts`, `mapLabels.ts` |
-| Baked bitmaps (layer dots, clouds, regions)                    | `mapBake.ts`                                                                                        |
-| Canvas colours, font, `halo`, `circlesPath`, `fillSquares`     | `canvasKit.ts`                                                                                      |
-| Layout + gate graph (pure)                                     | `src/engine/starMap/model.ts`, loaded by `useStarMapModel.ts`                                       |
-| Camera maths, labels, hit test, count scale (pure, tested)     | `src/engine/starMap/`                                                                               |
-| Baked data                                                     | `public/data/market/starMap.json`, `stationServices.json` (`loadStarMap`, `loadStationServices`)    |
-| Story and perf harness                                         | `StarMap.stories.tsx` (`travel/StarMap`)                                                            |
+| Part                                                                             | File                                                                                                |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Tab, link state (`?colorBy=&system=&region=&view=&follow=`)                      | `StarMapTab.tsx`                                                                                    |
+| Public link `/share/map` (logged out; signed-in pilots redirect to Travel › Map) | `PublicStarMap.tsx`, `mapLink.ts` (Copy public link), `mapParams.ts`, `panel/publicRegistry.ts`     |
+| Follow: toolbar `Select`, progress strip, 5 s location poll                      | `follow/Follow.tsx` (`followProgress` in `src/engine/starMap/follow.ts`, `liveLocation.ts`)         |
+| Search: a system selects it, a region opens its region view                      | `MapSearch.tsx`                                                                                     |
+| Canvas, camera, gestures, keys, zoom stack                                       | `StarMap.tsx`                                                                                       |
+| Drawing (one canvas, per frame): blit cache, selection, labels                   | `starMapRender.ts` (`blitPlan` in `src/engine/starMap/blitPlan.ts`), `mapStatic.ts`, `mapLabels.ts` |
+| Baked bitmaps (layer dots, clouds, regions)                                      | `mapBake.ts`                                                                                        |
+| Canvas colours, font, `halo`, `circlesPath`, `fillSquares`                       | `canvasKit.ts`                                                                                      |
+| Layout + gate graph (pure)                                                       | `src/engine/starMap/model.ts`, loaded by `useStarMapModel.ts`                                       |
+| Camera maths, labels, hit test, count scale (pure, tested)                       | `src/engine/starMap/`                                                                               |
+| Baked data                                                                       | `public/data/market/starMap.json`, `stationServices.json` (`loadStarMap`, `loadStationServices`)    |
+| Story and perf harness                                                           | `StarMap.stories.tsx` (`travel/StarMap`)                                                            |
 
 ## Region view
 
