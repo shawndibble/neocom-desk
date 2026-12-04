@@ -29,16 +29,9 @@ import { NO_TRIP } from './starMapContext';
 import { useMapSelection } from './useMapSelection';
 import { useStarMapModel } from './useStarMapModel';
 
-function withoutRegion(search: string): string {
+function withoutParam(search: string, key: string): string {
   const params = new URLSearchParams(search);
-  params.delete('region');
-  const rest = params.toString();
-  return rest ? `?${rest}` : '';
-}
-
-function withoutFollow(search: string): string {
-  const params = new URLSearchParams(search);
-  params.delete('follow');
+  params.delete(key);
   const rest = params.toString();
   return rest ? `?${rest}` : '';
 }
@@ -59,7 +52,7 @@ export function PublicStarMap() {
     params,
     setParams
   );
-  const travelPath = `${tabPath(TRAVEL_TABS, 'map')}${withoutFollow(location.search)}`;
+  const travelPath = `${tabPath(TRAVEL_TABS, 'map')}${withoutParam(location.search, 'follow')}`;
 
   if (characterCount === undefined) {
     return (
@@ -82,7 +75,7 @@ export function PublicStarMap() {
       <div className="flex flex-wrap items-center gap-2">
         {map && regionId !== null && (
           <span className="flex items-center gap-1 text-sm">
-            <OriginCrumb to={`${location.pathname}${withoutRegion(location.search)}`}>
+            <OriginCrumb to={`${location.pathname}${withoutParam(location.search, 'region')}`}>
               {t('travel.starMap.newEden')}
             </OriginCrumb>
             <span className="font-medium text-text">{map.regionName(regionId)}</span>
