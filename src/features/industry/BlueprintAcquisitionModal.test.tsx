@@ -703,3 +703,54 @@ describe('BlueprintAcquisitionModal — Invent (issue #3990)', () => {
     expect(props.onSourcingChange).not.toHaveBeenCalled();
   });
 });
+
+describe('BlueprintAcquisitionModal — empty and failed states', () => {
+  it('says no sources were found when nothing is on offer', async () => {
+    renderModal();
+    expect(await screen.findByText('No sources found')).toBeInTheDocument();
+    expect(screen.queryByText(/these filters/)).toBeNull();
+  });
+
+  it('resets the filters from the empty state', async () => {
+    const user = userEvent.setup();
+    mockedLoadContracts.mockResolvedValue(snapshot([contract({ isMultiType: true })]));
+    renderModal();
+    await rowWith('Bundle: the price covers the whole contract');
+    await user.click(screen.getByRole('button', { name: /Filters/ }));
+    await user.click(
+      screen.getByRole('button', { name: 'Hide bundles, barter and unpriced offers' })
+    );
+    await user.click(await screen.findByRole('button', { name: 'Reset filters' }));
+    await rowWith('Bundle: the price covers the whole contract');
+  });
+
+  it('shows a failed source as an alert and retries only that source', async () => {
+    const user = userEvent.setup();
+    mockedLoadContracts.mockRejectedValueOnce(new Error('down'));
+    renderModal();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent("Public contract offers aren't available right now.");
+    expect(screen.queryByText(/these filters/)).toBeNull();
+    expect(screen.queryByText('No sources found')).toBeNull();
+    const calls = mockedGetOrderBook.mock.calls.length;
+    mockedLoadContracts.mockResolvedValue(snapshot([contract()]));
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await rowWith('Contract');
+    expect(mockedGetOrderBook.mock.calls.length).toBe(calls);
+  });
+
+  it.each([
+    ['ME', '50', 'ME must be a whole number from 0 to 10.'],
+    ['TE', '99', 'TE must be a whole number from 0 to 20.'],
+    ['TE', '-1', 'TE must be a whole number from 0 to 20.'],
+  ])('rejects %s %s and saves nothing', async (field, value, message) => {
+    const user = userEvent.setup();
+    const props = renderModal();
+    const input = await screen.findByLabelText(field);
+    await user.clear(input);
+    await user.type(input, value);
+    await user.click(screen.getByRole('button', { name: 'Add & use' }));
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(props.onSourcingChange).not.toHaveBeenCalled();
+  });
+});
