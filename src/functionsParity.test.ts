@@ -17,7 +17,7 @@ import type { ProjectionRowInput } from '../functions/src/projectionRow';
 import { feedPurgeCutoff, isPurgeableFeedRow } from '../functions/src/purgeFeed';
 import { workbenchFitsR2Key } from '../functions/src/workbenchFits';
 import { openPricesR2Key, openPricesShardR2Key } from '../functions/src/openPricesKeys';
-import { destroyedShardKey, DESTROYED_R2_PREFIX } from '../functions/src/destroyedPerDay';
+import { destroyedShardKey, DESTROYED_R2_PREFIX } from '../functions/src/destroyedKeys';
 import { destroyedShardUrl, DESTROYED_STATE_URL } from '@/features/market/destroyedPerDay';
 import { FEED_SYNC_WINDOW_MS, rowsWithinSyncWindow } from '@/features/notifications/feed';
 import { PLEX_TYPE_ID } from '@/engine/contracts/contractOffers';

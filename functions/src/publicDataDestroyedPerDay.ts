@@ -2,8 +2,8 @@ import { Readable, pipeline } from 'node:stream';
 import { gzipSync } from 'node:zlib';
 import unbzip2Stream from 'unbzip2-stream';
 import { runPool } from './asyncPool.js';
+import { DESTROYED_R2_PREFIX } from './destroyedKeys.js';
 import {
-  DESTROYED_R2_PREFIX,
   MIN_PLAUSIBLE_KILLMAILS,
   foldKillmailTar,
   groupByShard,

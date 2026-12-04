@@ -1,10 +1,9 @@
 import { Readable, pipeline } from 'node:stream';
 import { extract as tarExtract } from 'tar-stream';
 import { isPlainRecord } from './guards.js';
+import { destroyedShardKey } from './destroyedKeys.js';
 import { addDays } from './marketOpenPrices.js';
 
-export const DESTROYED_R2_PREFIX = 'destroyed-per-day/';
-export const DESTROYED_SHARD_COUNT = 1024;
 export const DESTROYED_WINDOW_DAYS = 400;
 export const MIN_PLAUSIBLE_KILLMAILS = 3000;
 
@@ -13,10 +12,6 @@ export type DestroyedShardTypes = Record<string, Record<string, number>>;
 
 export function killmailArchiveUrl(date: string): string {
   return `https://data.everef.net/killmails/${date.slice(0, 4)}/killmails-${date}.tar.bz2`;
-}
-
-export function destroyedShardKey(typeId: number): string {
-  return `${DESTROYED_R2_PREFIX}shards/${typeId % DESTROYED_SHARD_COUNT}.json`;
 }
 
 function bump(tally: DestroyedTally, typeId: unknown, quantity: unknown): void {

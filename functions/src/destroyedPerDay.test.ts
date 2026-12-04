@@ -1,10 +1,10 @@
 import { Readable } from 'node:stream';
 import { pack } from 'tar-stream';
 import { describe, expect, it } from 'vitest';
+import { destroyedShardKey } from './destroyedKeys.js';
 import {
   DESTROYED_WINDOW_DAYS,
   countKillmail,
-  destroyedShardKey,
   foldKillmailTar,
   mergeDestroyedDay,
   type DestroyedTally,
