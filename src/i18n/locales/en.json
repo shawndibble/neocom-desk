@@ -10766,6 +10766,8 @@
     "csvImportant": "Important",
     "csvId": "ID",
     "csvCorporation": "Corporation",
+    "csvCharacter": "Character",
+    "answeringAs": "Answering as {{name}}",
     "corpFilter": {
       "title": "Corporation events",
       "all": "All corporations",

@@ -63,7 +63,10 @@ type SharedList =
   | 'sharedMoonPops'
   | 'skyhookRaids';
 
-export function mergeCalendarBoards(boards: readonly CharacterCalendarBoard[]): CalendarBoardData {
+export function mergeCalendarBoards(
+  boards: readonly CharacterCalendarBoard[],
+  missingNames: readonly string[] = []
+): CalendarBoardData {
   const own = <K extends ClockList>(key: K, prefixIds = false) =>
     union(
       boards.map(({ characterId, name, data }) =>
@@ -71,6 +74,7 @@ export function mergeCalendarBoards(boards: readonly CharacterCalendarBoard[]): 
           ...source,
           id: prefixIds ? `${characterId}:${source.id}` : source.id,
           characterName: name,
+          characterId,
         }))
       )
     ) as CalendarBoardData[K];
@@ -130,5 +134,6 @@ export function mergeCalendarBoards(boards: readonly CharacterCalendarBoard[]): 
       (event) => event.event_id
     ),
     loadedAtMs: Math.max(0, ...boards.map(({ data }) => data.loadedAtMs)),
+    ...(missingNames.length > 0 ? { missingNames: [...missingNames] } : {}),
   };
 }

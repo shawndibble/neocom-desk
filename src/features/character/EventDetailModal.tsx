@@ -23,6 +23,7 @@ import { stripEveMarkup } from '@/features/skills/typeDisplay';
 import { buildIcsFile, googleCalendarUrl, type CalendarExportEvent } from '@/lib/calendarExport';
 import { downloadTextFile } from '@/lib/download';
 import { GrantBanner, GrantNote } from '@/app/GrantNote';
+import { useCharacterLacksEndpoints } from '@/app/useGrantedScopes';
 
 import { useAsyncLoad } from '@/lib/useAsyncLoad';
 import { formatCalendarTimestamp } from '@/lib/timestamp';
@@ -74,6 +75,7 @@ type DetailState =
 
 export interface EventDetailModalProps {
   characterId: number;
+  ownerName?: string;
   event: CalendarEventSummary;
   onClose: () => void;
   onResponded?: (eventId: number, response: CalendarRsvpResponse) => void;
@@ -81,12 +83,15 @@ export interface EventDetailModalProps {
 
 export function EventDetailModal({
   characterId,
+  ownerName,
   event,
   onClose,
   onResponded,
 }: EventDetailModalProps) {
   const { t } = useTranslation();
   const zone = useTimeZone();
+  const lacksRsvpGrant = useCharacterLacksEndpoints(characterId, RSVP_ENDPOINTS);
+  const cannotRespond = ownerName !== undefined && lacksRsvpGrant;
   const load = useAsyncLoad(
     useCallback(() => loadCalendarEvent(characterId, event.event_id), [characterId, event.event_id])
   );
@@ -162,7 +167,9 @@ export function EventDetailModal({
           <div className="space-y-2 border-t border-line pt-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p id="rsvp-response-label" className={eyebrowClassName}>
-                {t('calendar.yourResponse')}
+                {ownerName === undefined
+                  ? t('calendar.yourResponse')
+                  : t('calendar.answeringAs', { name: ownerName })}
               </p>
               {state.detail.data.response === 'not_responded' &&
                 (() => {
@@ -191,7 +198,7 @@ export function EventDetailModal({
                       size="md"
                       variant={active ? RSVP_ACTIVE_VARIANT[response] : 'ghost'}
                       aria-pressed={active}
-                      aria-disabled={saving}
+                      aria-disabled={saving || cannotRespond}
                       onClick={() => void respond(response)}
                     >
                       <OptionIcon size={Icon.ICON_SIZE.sm} aria-hidden="true" />
@@ -203,8 +210,9 @@ export function EventDetailModal({
             </div>
             <GrantNote
               characterId={characterId}
+              characterName={ownerName}
               endpoints={RSVP_ENDPOINTS}
-              title={t('calendar.rsvpGrantTitle')}
+              title={ownerName === undefined ? t('calendar.rsvpGrantTitle') : undefined}
             />
             {rsvpFailed !== null && (
               <p role="alert" className="mt-2 text-[0.6875rem] text-danger">
