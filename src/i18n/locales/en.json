@@ -14420,6 +14420,7 @@
     "tradeHub": "Trade Hub",
     "region": "Region",
     "allRegions": "All regions",
+    "loadingRegions": "Loading regions… {{done}} of {{total}}",
     "allRegionsSecondaryNote": "Variations, Compare, item info and price history use {{regionName}}. Only the order book covers every region.",
     "rangeSecondaryNote": "Variations, Compare, item info and price history use {{scope}}. Only the order book reaches every region in range.",
     "regionsFailed_one": "{{count}} region didn't load, so its orders are missing. Refresh to retry.",
