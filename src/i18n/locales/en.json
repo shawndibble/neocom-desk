@@ -994,7 +994,6 @@
       "lineTotal": "Total",
       "total": "Total",
       "owned": "Owned",
-      "need": "Need",
       "toBuy": "To buy",
       "toBuyPartial": "To buy (priced items only)",
       "ownedScope": "Owned counted at: {{scope}}. Change it on the Appraisal page.",

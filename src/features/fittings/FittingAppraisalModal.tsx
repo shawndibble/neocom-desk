@@ -94,27 +94,11 @@ export function FittingAppraisalModal({ open, onClose, price }: Props) {
       ? [
           {
             id: 'owned',
-            phoneHidden: true,
             header: t('fittings.appraisal.owned'),
             align: 'right' as const,
             className: 'tabular-nums',
             sortValue: (row: OwnedRow) => row.owned ?? 0,
             render: (row: OwnedRow) => formatCount(row.owned ?? 0),
-          },
-          {
-            id: 'need',
-            header: t('fittings.appraisal.need'),
-            align: 'right' as const,
-            className: 'tabular-nums',
-            sortValue: (row: OwnedRow) => row.need ?? 0,
-            render: (row: OwnedRow) => (
-              <>
-                {formatCount(row.need ?? 0)}
-                <span className="block text-[0.6875rem] text-text-dim sm:hidden">
-                  {t('market.appraisal.ownedBeneath', { qty: formatCount(row.owned ?? 0) })}
-                </span>
-              </>
-            ),
           },
         ]
       : []),

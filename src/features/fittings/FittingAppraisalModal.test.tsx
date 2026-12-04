@@ -71,7 +71,7 @@ afterEach(async () => {
 });
 
 describe('FittingAppraisalModal owned stock', () => {
-  it('shows Owned, Need and a To buy total, needed rows first', async () => {
+  it('shows Owned and a To buy total, needed rows first', async () => {
     await seedGrant(1, [ESI_REGISTRY.getCharacterAssets.scope]);
     loadAllCharactersAssets.mockResolvedValue({
       entries: [
@@ -99,6 +99,8 @@ describe('FittingAppraisalModal owned stock', () => {
     ).reduce((sum, r) => sum + (r.sellEach ?? 0) * r.need, 0);
     expect(expected).toBe(1000);
     expect(dialog.getByText('To buy').nextSibling).toHaveTextContent('1,000');
+    expect(dialog.getByRole('columnheader', { name: 'Owned' })).toBeInTheDocument();
+    expect(dialog.queryByRole('columnheader', { name: 'Need' })).not.toBeInTheDocument();
     expect(dialog.getByText(/Owned counted at: /)).toBeInTheDocument();
   });
 
