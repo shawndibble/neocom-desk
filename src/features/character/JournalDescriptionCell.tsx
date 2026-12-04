@@ -21,6 +21,8 @@ export interface MiningTaxEntryLink {
   taxOwed: number;
 }
 
+const UNINFORMATIVE_REASONS: ReadonlySet<string> = new Set(['eve-achievements']);
+
 interface JournalDescriptionCellProps {
   entry: WalletJournalEntry;
   transaction: WalletTransactionCommon | undefined;
@@ -60,6 +62,8 @@ export function JournalDescriptionCell({
     lossCharacterId !== undefined && entry.ref_type === 'insurance' && (entry.amount ?? 0) > 0;
   const contractId = entry.context_id_type === 'contract_id' ? entry.context_id : undefined;
   const kills = useMemo(() => bountyKillsOf(entry), [entry]);
+  const reason =
+    entry.reason && !UNINFORMATIVE_REASONS.has(entry.reason) ? entry.reason : undefined;
   const goalId = dailyGoalMessageIdOf(entry);
   if (goalId !== null) {
     const name = dailyGoalName(goalId, t);
@@ -72,7 +76,7 @@ export function JournalDescriptionCell({
   }
   if (
     !transaction &&
-    !entry.reason &&
+    !reason &&
     contractId === undefined &&
     !miningTaxEntries?.length &&
     !canViewLoss
@@ -80,7 +84,7 @@ export function JournalDescriptionCell({
     return <>{describedWithPlayer(entry.description, player)}</>;
   }
   const soleTaxEntry = miningTaxEntries?.length === 1 ? miningTaxEntries[0] : undefined;
-  const reasonIsTaxLink = Boolean(soleTaxEntry && entry.reason && !kills);
+  const reasonIsTaxLink = Boolean(soleTaxEntry && reason && !kills);
   const fill = transaction
     ? t(transaction.is_buy ? 'wallet.journalItemBought' : 'wallet.journalItemSold', {
         quantity: formatCount(transaction.quantity),
@@ -94,17 +98,17 @@ export function JournalDescriptionCell({
       {kills ? (
         <BountyFactionSummary kills={kills} />
       ) : (
-        entry.reason &&
+        reason &&
         (reasonIsTaxLink && soleTaxEntry ? (
           <Link
             to={soleTaxEntry.href}
             className={`${inlineLinkClassName} w-fit`}
-            aria-label={t('wallet.journalMiningTaxReasonLink', { reason: entry.reason })}
+            aria-label={t('wallet.journalMiningTaxReasonLink', { reason })}
           >
-            {entry.reason}
+            {reason}
           </Link>
         ) : (
-          <span className="text-text-dim">{entry.reason}</span>
+          <span className="text-text-dim">{reason}</span>
         ))
       )}
       {contractId !== undefined && (
