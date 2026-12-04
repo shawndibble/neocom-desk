@@ -44,6 +44,7 @@ const KIND_SHAPES = {
   incursions: { linkedRows: true },
   stock: { linkedRows: true },
   mercenaryDens: { linkedRows: true },
+  factionWarfare: { linkedRows: true },
   corpSovereignty: { linkedRows: true },
   corpWallet: { linkedRows: true },
   corpAssets: { linkedRows: true },

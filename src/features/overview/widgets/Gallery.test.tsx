@@ -25,7 +25,6 @@ const w = (id: string, kind: string): Widget => ({
   size: 'S',
   view: 'number',
   scope: 'header',
-  showOnPhone: true,
 });
 
 const START: OverviewLayout = {

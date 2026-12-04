@@ -115,6 +115,7 @@ describe('every route must declare its scope requirement', () => {
       '/share/dscan',
       '/share/fitting',
       '/share/local',
+      '/share/map',
       '/survey',
     ]);
   });

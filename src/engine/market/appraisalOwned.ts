@@ -94,3 +94,11 @@ export function subtractOwned<T extends { typeId: number; quantity: number }>(
     return { ...item, owned: held, need: item.quantity - held };
   });
 }
+
+export function subtractOwnedNeedFirst<T extends { typeId: number; quantity: number }>(
+  items: readonly T[],
+  owned: ReadonlyMap<number, number>
+): WithOwned<T>[] {
+  const withOwned = subtractOwned(items, owned);
+  return [...withOwned.filter((r) => r.need > 0), ...withOwned.filter((r) => r.need === 0)];
+}

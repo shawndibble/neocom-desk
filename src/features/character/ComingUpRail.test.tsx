@@ -30,24 +30,26 @@ describe('ComingUpRail skyhook raids', () => {
   it('opens a skyhook raid row by its skyhook id, named by kind', async () => {
     const onSelectSkyhook = vi.fn();
     render(
-      <ComingUpRail
-        {...base}
-        selectedDayMs={null}
-        onSelectSkyhook={onSelectSkyhook}
-        items={[
-          {
-            id: 'skyhookRaid:5',
-            sourceId: '5',
-            kind: 'skyhookRaid',
-            subject: 'X-7OMU IV',
-            detail: 'upcoming',
-            deadlineMs: base.nowMs + 2 * 3_600_000,
-            remainingMs: 2 * 3_600_000,
-            response: null,
-            important: false,
-          },
-        ]}
-      />
+      <MemoryRouter>
+        <ComingUpRail
+          {...base}
+          selectedDayMs={null}
+          onSelectSkyhook={onSelectSkyhook}
+          items={[
+            {
+              id: 'skyhookRaid:5',
+              sourceId: '5',
+              kind: 'skyhookRaid',
+              subject: 'X-7OMU IV',
+              detail: 'upcoming',
+              deadlineMs: base.nowMs + 2 * 3_600_000,
+              remainingMs: 2 * 3_600_000,
+              response: null,
+              important: false,
+            },
+          ]}
+        />
+      </MemoryRouter>
     );
     const row = await screen.findByRole('button', { name: /X-7OMU IV/ });
     expect(row).toHaveTextContent('Skyhook raids');
@@ -97,5 +99,53 @@ describe('ComingUpRail overdue-before-today items', () => {
     );
     expect(await screen.findByText('Old A')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /oldest/i })).toBeNull();
+  });
+});
+
+describe('ComingUpRail owner naming', () => {
+  const owned = {
+    id: 'skillTraining:7:0',
+    sourceId: '7:0',
+    kind: 'skillTraining' as const,
+    subject: 'Gunnery V',
+    detail: 'training',
+    deadlineMs: base.nowMs + 2 * 3_600_000,
+    remainingMs: 2 * 3_600_000,
+    response: null,
+    important: false,
+  };
+
+  it('names the owning Character in the dim line, and only when the row has one', () => {
+    const { rerender } = render(
+      <MemoryRouter>
+        <ComingUpRail
+          {...base}
+          selectedDayMs={null}
+          items={[{ ...owned, characterName: 'Second Pilot', characterId: 7 }]}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByText(/· Second Pilot$/)).toBeInTheDocument();
+    rerender(
+      <MemoryRouter>
+        <ComingUpRail {...base} selectedDayMs={null} items={[owned]} />
+      </MemoryRouter>
+    );
+    expect(screen.queryByText(/Second Pilot/)).not.toBeInTheDocument();
+  });
+
+  it('makes the owner the active Character when its row link is followed', async () => {
+    const { useActiveCharacter } = await import('@/stores/activeCharacter');
+    render(
+      <MemoryRouter>
+        <ComingUpRail
+          {...base}
+          selectedDayMs={null}
+          items={[{ ...owned, characterName: 'Second Pilot', characterId: 7 }]}
+        />
+      </MemoryRouter>
+    );
+    await userEvent.setup().click(screen.getByRole('link'));
+    await waitFor(() => expect(useActiveCharacter.getState().activeCharacterId).toBe(7));
   });
 });

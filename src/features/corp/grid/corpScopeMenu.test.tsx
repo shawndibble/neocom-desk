@@ -43,7 +43,6 @@ function setup(
     size: 'L',
     view: 'table',
     scope,
-    showOnPhone: true,
   };
   render(
     <MemoryRouter>

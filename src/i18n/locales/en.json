@@ -993,6 +993,12 @@
       "unitPrice": "Unit price",
       "lineTotal": "Total",
       "total": "Total",
+      "owned": "Owned",
+      "toBuy": "To buy",
+      "toBuyPartial": "To buy (priced items only)",
+      "ownedScope": "Owned counted at: {{scope}}. Change it on the Appraisal page.",
+      "ownedLoading": "Loading what you own.",
+      "ownedUnavailable": "Owned stock needs a logged-in character with the Assets permission.",
       "copyMultibuy": "Copy to multibuy"
     },
     "export": {
@@ -4525,6 +4531,7 @@
     "ownedBlueprintsInContainer": "In container",
     "ownedBlueprintsUnknownLocation": "Unknown location",
     "ownedBlueprintsResolvingLocation": "Resolving…",
+    "ownedBlueprintsInJobUntil": "In job until {{time}} ({{remaining}})",
     "ownedBlueprintsSearch": "Search blueprints",
     "ownedBlueprintsIncludeCorp": "Corp blueprints",
     "ownedBlueprintsEmptyTitle": "No blueprints owned",
@@ -6054,6 +6061,47 @@
         "unread_one": "{{count}} Character couldn't be loaded.",
         "unread_other": "{{count}} Characters couldn't be loaded."
       },
+      "factionWarfare": {
+        "title": "Faction Warfare",
+        "description": "Each enlisted Character's faction, rank, kills and victory points",
+        "empty": "No Character is enlisted in Faction Warfare.",
+        "emptyMessage_one": "Your Character is not enlisted in Faction Warfare",
+        "emptyMessage_other": "None of your Characters is enlisted in Faction Warfare",
+        "emptyHint": "Enlist in a militia in EVE and its numbers show here.",
+        "unit_one": "victory point last week",
+        "unit_other": "victory points last week",
+        "killsWeek_one": "{{kills}} kill last week",
+        "killsWeek_other": "{{kills}} kills last week",
+        "rank": "Rank {{rank}}",
+        "rankBest": "Rank {{rank}} (best {{best}})",
+        "summary": "Faction Warfare last week: {{vp}} victory points and {{kills}} kills across {{count}} enlisted Characters.",
+        "notEnlisted_one": "{{count}} Character is not enlisted.",
+        "notEnlisted_other": "{{count}} Characters are not enlisted.",
+        "unread_one": "{{count}} Character couldn't be loaded.",
+        "unread_other": "{{count}} Characters couldn't be loaded.",
+        "whyMark": "Lets this widget show their Faction Warfare rank, kills and victory points.",
+        "whyMarkSeveral": "Lets this widget show their Faction Warfare rank, kills and victory points. Grant in EVE signs in {{name}}; Grant missing Permissions grants the rest together.",
+        "col": {
+          "character": "Character",
+          "faction": "Faction",
+          "rank": "Rank",
+          "enlisted": "Enlisted",
+          "vpWeek": "VP last week",
+          "vpYesterday": "VP yesterday",
+          "vpTotal": "VP total",
+          "killsWeek": "Kills last week",
+          "killsYesterday": "Kills yesterday",
+          "killsTotal": "Kills total"
+        },
+        "detail": {
+          "vpYesterday": "Victory points yesterday",
+          "vpWeek": "Victory points last week",
+          "vpTotal": "Victory points in total",
+          "killsYesterday": "Kills yesterday",
+          "killsWeek": "Kills last week",
+          "killsTotal": "Kills in total"
+        }
+      },
       "mercenaryDens": {
         "title": "Mercenary dens",
         "description": "Your dens: reinforcement, operations and Anarchy",
@@ -6855,13 +6903,6 @@
         "scoped": "Scope set for all widgets",
         "roles": "Layout replaced"
       },
-      "phone": {
-        "note": "Sizes, views and ranges are set on a larger screen.",
-        "hidden": "Hidden on phone",
-        "moveUp": "Move {{title}} up",
-        "moveDown": "Move {{title}} down",
-        "remove": "Remove {{title}}"
-      },
       "barLabel": "Customize the Overview",
       "emptyTitle": "Your Overview is empty",
       "emptyBody": "Add widgets, or start from a role."
@@ -7209,7 +7250,6 @@
       "duplicate": "Duplicate",
       "top": "Move to top",
       "bottom": "Move to bottom",
-      "phone": "Show on phone",
       "remove": "Remove from Overview",
       "plexPlan": "PLEX per 30 days",
       "plexPlanTitle": "{{title}}: your Omega plan",
@@ -7792,6 +7832,27 @@
       "byOreValue": "ISK value by ore",
       "treemapSummary": "ISK value by ore: {{ores}}.",
       "historySince": "(saved history starts {{date}})"
+    },
+    "factionWarfare": {
+      "yesterday": "Yesterday",
+      "lastWeek": "Last week",
+      "metric": {
+        "victoryPoints": "Victory points",
+        "kills": "Kills"
+      },
+      "comparison": {
+        "note": "Victory points: yesterday against last week",
+        "summary": "Victory points: {{yesterday}} yesterday, {{lastWeek}} last week."
+      },
+      "perCharacter": {
+        "note": "Victory points last week, per Character",
+        "summary": "Victory points last week: {{list}}."
+      },
+      "grouped": {
+        "note": "Yesterday and last week, as the game reports them",
+        "line": "{{name}}: {{vpWeek}} victory points last week, {{vpDay}} yesterday, {{killsWeek}} kills last week, {{killsDay}} yesterday",
+        "summary": "Faction Warfare. {{list}}."
+      }
     },
     "mercenaryDens": {
       "event": {
@@ -10766,6 +10827,8 @@
     "csvImportant": "Important",
     "csvId": "ID",
     "csvCorporation": "Corporation",
+    "csvCharacter": "Character",
+    "answeringAs": "Answering as {{name}}",
     "corpFilter": {
       "title": "Corporation events",
       "all": "All corporations",
@@ -15094,6 +15157,8 @@
       "tradedRangeTip": "Traded range is the day's lowest and highest trade.",
       "tradedRangeAtCloseTip": "Traded range is the day's lowest and highest trade. Best buy/sell at close is the best order still listed at 23:45 UTC, so it can sit outside the range.",
       "orderCount": "Orders",
+      "destroyed": "Destroyed per day",
+      "destroyedTip": "Units of this item destroyed in killmails that day, on its own scale. Dropped items are not counted. Ends at the last full UTC day.",
       "volume": "Volume",
       "emptyTitle": "No price history",
       "emptyHint": "No market history for this item in this region yet.",
@@ -15947,6 +16012,10 @@
       "label": "Military Campaigns",
       "caption": "Which Campaign Objectives you pressed Participate on, and how much you have turned in."
     },
+    "factionWarfare": {
+      "label": "Faction Warfare",
+      "caption": "Your own Faction Warfare rank, kills and victory points, for the Overview widget."
+    },
     "core": {
       "skills": {
         "label": "Skills & skill queue",
@@ -16308,7 +16377,7 @@
             "skills": "Skills: Alpha/Omega per character, the target skill plan, SP Extraction monitoring and its threshold, and which characters you marked as SP Farm. Clones: the names you gave your jump clones.",
             "fittings": "Fittings: your damage and target profiles, and which ones are active.",
             "pi": "PI and mining tax: customs rate overrides, ore types you tagged, whether ore is valued as compressed ore, how the Assign form edits ore values, the moon surveys you connected to a payee with Assign Taxes, and the ledger days you unassigned so a payee's default systems leave them alone. Assets: the refining rate you type for your own structure, and its reprocessing tax, and the nicknames you gave your stations and structures (shown on the Assets page only). Market: the markets you stock, with their stock targets. Mining Survey: the survey links you created or opened, the names you gave them, and your survey info templates, and the corporations you hid from Add my other corps.",
-            "layout": "Layout: your Overview layout (the widgets you chose, with their sizes, views, order and Omega plan), your Corp Board layout, the stock targets you set on corporation assets, hidden and reordered Overview cards from before the widget grid, and pages hidden from the navigation. Permissions: the Permissions you said not to ask for again.",
+            "layout": "Layout: your Corp Board layout, an old copy of your Overview layout (kept only so a new device can start from it; each device now keeps its own), the stock targets you set on corporation assets, hidden and reordered Overview cards from before the widget grid, and pages hidden from the navigation. Permissions: the Permissions you said not to ask for again.",
             "travel": "Travel: route preference, security penalty, avoided systems (and whether the list is on), and avoiding EDENCOM, Triglavian and recent pod-kill systems (with your threshold). Route Safety: whether it routes through Thera / Turnur, your ship size, minimum hole life and which hubs. The notes you wrote on solar systems (up to 500 characters each, so don't put anything private in them)."
           }
         },
@@ -16907,7 +16976,8 @@
         "corpProjects": "Unlocks Corp projects in Build Opportunities",
         "killmails": "Unlocks the SRP lost-ship list",
         "mercenaryDens": "Unlocks the Mercenary dens Overview widget and den alerts",
-        "militaryCampaigns": "Shows whether a turn-in pays you, and the Military Campaigns Overview widget"
+        "militaryCampaigns": "Shows whether a turn-in pays you, and the Military Campaigns Overview widget",
+        "factionWarfare": "Unlocks the Faction Warfare Overview widget"
       }
     }
   },
@@ -17056,6 +17126,7 @@
       "loadFailedHint": "EVE did not send the structure list. Try again in a moment.",
       "partlyFailed": "One or more corporations could not be read; their structures are missing.",
       "towersNeedGrant": "Control towers are not listed until this Character grants the starbases permission.",
+      "csvOffline": "Services offline",
       "col": {
         "corp": "Corporation",
         "structure": "Structure",
@@ -17088,7 +17159,12 @@
         "copyLine_one": "{{structure}} ({{system}}): {{blocks}} fuel block",
         "copyLine_other": "{{structure}} ({{system}}): {{blocks}} fuel blocks",
         "copyTotal_one": "Total to {{date}}: {{blocks}} fuel block, {{volume}} m³",
-        "copyTotal_other": "Total to {{date}}: {{blocks}} fuel blocks, {{volume}} m³"
+        "copyTotal_other": "Total to {{date}}: {{blocks}} fuel blocks, {{volume}} m³",
+        "gasOnHand": "{{gas}} gas",
+        "gasNeeded": "{{gas}} gas",
+        "gasTotal": "Total {{gas}} magmatic gas · {{volume}} m³",
+        "copyGasLine": "{{structure}} ({{system}}): {{gas}} magmatic gas",
+        "copyGasTotal": "Total to {{date}}: {{gas}} magmatic gas, {{volume}} m³"
       },
       "servicesOnline_one": "{{count}} online",
       "servicesOnline_other": "{{count}} online",
@@ -18188,6 +18264,12 @@
       "applicationLabel": "Star Map. Arrow keys move, plus and minus zoom.",
       "applicationLabel3d": "Star Map, 3D. Arrow keys turn, Shift+arrow keys move, plus and minus zoom.",
       "colorBy": "Color by",
+      "copyLink": "Copy public link",
+      "linkCopied": "Link copied",
+      "public": {
+        "title": "Star Map",
+        "logIn": "Log in for your own location, assets and trips."
+      },
       "search": {
         "label": "Find a system or region",
         "region": "Region",

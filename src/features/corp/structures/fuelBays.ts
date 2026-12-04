@@ -1,4 +1,5 @@
 import { fuelBays } from '@/engine/corp/fuelPlan';
+import { gasBays } from '@/engine/corp/metenox';
 import { loadCorporationAssets } from '@/features/corp/assets';
 import { accountCorpReaders } from '@/features/corp/corpReadAccess';
 import { eveReadAtMs } from '@/features/corp/corpRead';
@@ -6,6 +7,7 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 
 export interface CorpFuelBays {
   bays: ReadonlyMap<number, number>;
+  gas: ReadonlyMap<number, number>;
   readAtMs: number | null;
 }
 
@@ -20,7 +22,11 @@ export async function loadStructureFuelBays(): Promise<Map<number, CorpFuelBays>
       return cached && !cached.truncated
         ? ([
             corporationId,
-            { bays: fuelBays(cached.data), readAtMs: eveReadAtMs(cached.expiresAt) },
+            {
+              bays: fuelBays(cached.data),
+              gas: gasBays(cached.data),
+              readAtMs: eveReadAtMs(cached.expiresAt),
+            },
           ] as const)
         : null;
     })

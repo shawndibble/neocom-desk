@@ -34,6 +34,7 @@ export type { ClonesWidgetData } from '@/features/character/cloneVerdictLoad';
 export type { JumpTimersWidgetData } from '@/features/character/jumpTimers';
 export type { SovRaidsWidgetData };
 export type { MercenaryDensWidgetData } from '@/features/character/mercenaryDens';
+export type { FactionWarfareWidgetData } from '@/features/character/factionWarfare';
 
 export interface JournalData {
   result: CachedResult<WalletJournalEntry[]> | null;
@@ -324,6 +325,10 @@ export function loadMilitaryCampaignsWidget(characterId: number) {
   return import('@/features/campaigns/militaryCampaignsWidget').then((m) =>
     m.loadMilitaryCampaignsWidget(characterId)
   );
+}
+
+export function loadFactionWarfareWidget() {
+  return import('@/features/character/factionWarfare').then((m) => m.loadFactionWarfareWidget());
 }
 
 export function loadMercenaryDensWidget(characterId: number) {

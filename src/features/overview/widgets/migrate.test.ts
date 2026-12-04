@@ -66,7 +66,7 @@ describe('migrateFromCards', () => {
   it('maps renamed cards and uses kind default sizes and unique ids', () => {
     const l = migrateFromCards({ hidden: [], order: [] });
     const sp = l.widgets.find((w) => w.kind === 'sp')!;
-    expect(sp).toMatchObject({ size: 'S', view: 'number', scope: 'header', showOnPhone: true });
+    expect(sp).toMatchObject({ size: 'S', view: 'number', scope: 'header' });
     expect(new Set(l.widgets.map((w) => w.id)).size).toBe(l.widgets.length);
   });
 
@@ -116,7 +116,6 @@ describe('migrateRetiredKind', () => {
       size: 'M',
       view: 'table',
       scope: 'header',
-      showOnPhone: false,
       rowsPerPage: 25,
     };
     expect(migrateRetiredKind(saved)).toEqual({
@@ -148,7 +147,6 @@ describe('migrateRetiredKind', () => {
     scope: 'all',
     range: 90,
     title: 'Mine',
-    showOnPhone: false,
     ...over,
   });
 
@@ -179,7 +177,6 @@ describe('migrateRetiredKind', () => {
       view: 'table',
       range: 90,
       scope: 'header',
-      showOnPhone: true,
     };
     expect(migrateRetiredKind({ ...base, kind: 'walletFlow' })).toEqual({
       ...base,

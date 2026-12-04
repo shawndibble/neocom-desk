@@ -676,9 +676,9 @@ here — they go one per file in `docs/context/decisions/`.
 - **Order Slots**: How many market orders a character may keep open at once: a base 5, plus 4 per level of Trade, 8 per Retail, 16 per Wholesale and 32 per Tycoon, so 305 with all four at V. Derived from trained skills, since ESI never reports the ceiling.
 - **Overdue**: A **Late notice** whose days are still unpaid a set number of days after it went out (14 by default; settable per book). No interest accrues, and reminders are sent by hand. A Miner's **Declaration** that they paid another way pauses it for at most 14 days; a rejected one resumes the clock with no fresh days.
 - **Overview Layout**: The ordered list of **Widgets** on the Overview, with
-  each one's size, view, rename, character scope and range. One per pilot, not
-  per Character, and synced as a whole. The **Corp Board** has its own, the
-  **Corp Board layout**.
+  each one's size, view, rename, character scope and range. One per device,
+  never synced (seeded once from the pilot's old synced layout). The **Corp Board**
+  has its own, the **Corp Board layout**, which stays synced.
 - **Owned-Stock Offer**: A materials row's "Use assets" offer: the owned quantity it would write (detected stock in the owned-stock scope, less any **Group Stock Claim** ahead of the plan, capped at what the row needs), or none. "Use all" is every row's offer at once; "Use none" clears every row. One rule for a Build Plan and a Build Group alike.
 - **Group Stock Claim**: A Build Group member's set Have, read as a hold on the detected stock its owned-stock scope shares with another member. A member's **Owned-Stock Offer** leaves out the claims of members ahead of it (plan id order, the order the group page lists them); claims together past the stock show an amber warning on each claiming member. Display-only: never written into another plan, and separate from the **Group Owned Overlay**.
 - **Stock Runs**: The most whole runs a Build Plan's owned stock covers: the largest run count, up to the maximum job runs, at which every materials row's need (at the plan's ME, with the activity's own rounding) is within its **Owned-Stock Offer** quantity. The row that caps it is the limiting material. Shown on the runs control with a button that sets the plan's runs to it; never written on its own.

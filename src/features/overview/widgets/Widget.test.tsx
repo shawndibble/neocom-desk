@@ -35,7 +35,6 @@ const model = (patch: Partial<WidgetModel> = {}): WidgetModel => ({
   size: 'M',
   view: 'number',
   scope: 'header',
-  showOnPhone: true,
   ...patch,
 });
 

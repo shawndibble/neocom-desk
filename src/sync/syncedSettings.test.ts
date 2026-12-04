@@ -49,7 +49,6 @@ const PINNED_SYNCED_SETTING_KEYS: string[] = [
   'sync.oreRefiningStructureRate',
   'sync.overviewCardOrder',
   'sync.overviewHiddenCards',
-  'sync.overviewLayout',
   'sync.corpOverviewLayout',
   'sync.corpStockTargets',
   'sync.piCustomsRates',

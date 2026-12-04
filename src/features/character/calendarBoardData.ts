@@ -66,6 +66,7 @@ export interface CalendarBoardData {
   fromCache: boolean;
   events: CalendarEventSummary[];
   loadedAtMs: number;
+  missingNames?: string[];
 }
 
 const NO_CACHE: StatusResult<unknown[]> = { cached: null, needsReauth: false };
@@ -237,7 +238,7 @@ export async function loadCalendarBoard(characterId: number): Promise<CalendarBo
 }
 
 export async function loadAllCalendarBoard(): Promise<CalendarBoardData> {
-  const { entries } = await fanOutAllCharacters<CharacterCalendarBoard>({
+  const { entries, skipped } = await fanOutAllCharacters<CharacterCalendarBoard>({
     load: async ({ characterId, name }) => ({
       characterId,
       name,
@@ -245,5 +246,8 @@ export async function loadAllCalendarBoard(): Promise<CalendarBoardData> {
     }),
   });
   if (entries.length === 0) throw new Error('The calendar could not be read');
-  return mergeCalendarBoards(entries);
+  return mergeCalendarBoards(
+    entries,
+    skipped.map((character) => character.name)
+  );
 }

@@ -17,6 +17,8 @@ import type { ProjectionRowInput } from '../functions/src/projectionRow';
 import { feedPurgeCutoff, isPurgeableFeedRow } from '../functions/src/purgeFeed';
 import { workbenchFitsR2Key } from '../functions/src/workbenchFits';
 import { openPricesR2Key, openPricesShardR2Key } from '../functions/src/openPricesKeys';
+import { destroyedShardKey, DESTROYED_R2_PREFIX } from '../functions/src/destroyedKeys';
+import { destroyedShardUrl, DESTROYED_STATE_URL } from '@/features/market/destroyedPerDay';
 import { FEED_SYNC_WINDOW_MS, rowsWithinSyncWindow } from '@/features/notifications/feed';
 import { PLEX_TYPE_ID } from '@/engine/contracts/contractOffers';
 import type { ProjectionRow } from '@/engine/projection';
@@ -168,6 +170,23 @@ describe('contracts and Workbench fits', () => {
       );
     }
   );
+});
+
+describe('destroyed per day', () => {
+  it.each([34, 4130, 81_143])(
+    'the client reads the shard the writer publishes for type %i',
+    (typeId) => {
+      expect(destroyedShardUrl(typeId)).toMatch(
+        new RegExp(`^https://[^/]+/${destroyedShardKey(typeId)}$`)
+      );
+    }
+  );
+
+  it('the client reads the run record the writer publishes', () => {
+    expect(DESTROYED_STATE_URL).toMatch(
+      new RegExp(`^https://[^/]+/${DESTROYED_R2_PREFIX}last-run.json$`)
+    );
+  });
 });
 
 describe('standing buyback Requests', () => {

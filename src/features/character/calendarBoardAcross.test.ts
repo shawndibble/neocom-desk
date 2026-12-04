@@ -40,6 +40,29 @@ describe('mergeCalendarBoards', () => {
     expect(merged.skillTraining!.map((s) => s.characterName)).toEqual(['Pilot 1', 'Pilot 2']);
   });
 
+  it('stamps each own clock with its owner id, so an RSVP and a link go to that Character', () => {
+    const merged = mergeCalendarBoards([
+      entry(
+        1,
+        board({ calendarEvents: [{ ...clock('9'), response: 'tentative', important: false }] })
+      ),
+      entry(
+        2,
+        board({ calendarEvents: [{ ...clock('9'), response: 'accepted', important: false }] })
+      ),
+    ]);
+    expect(merged.calendarEvents![0]).toMatchObject({ characterId: 2 });
+    const queue = mergeCalendarBoards([entry(7, board({ skillTraining: [clock('0')] }))]);
+    expect(queue.skillTraining![0]!.characterId).toBe(7);
+  });
+
+  it('carries the names of Characters that could not be read', () => {
+    expect(mergeCalendarBoards([entry(1, board({}))], ['Gone Pilot']).missingNames).toEqual([
+      'Gone Pilot',
+    ]);
+    expect(mergeCalendarBoards([entry(1, board({}))]).missingNames).toBeUndefined();
+  });
+
   it('lists an event, a contract or a corporation clock both Characters see once', () => {
     const merged = mergeCalendarBoards([
       entry(

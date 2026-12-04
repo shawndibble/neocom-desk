@@ -235,6 +235,62 @@ describe('EventDetailModal', () => {
       expect(screen.getByRole('button', { name: 'Grant in EVE' })).toBeInTheDocument();
     });
 
+    describe('answering as a named owner', () => {
+      const OWNER_ID = 92;
+      function serveOwnerDetail() {
+        server.use(
+          http.get(`${ESI_BASE_URL}/characters/${OWNER_ID}/calendar/1`, () =>
+            HttpResponse.json({ ...DETAIL, response: 'not_responded' })
+          )
+        );
+      }
+
+      it('says who answers and PUTs with the owner, never the active Character', async () => {
+        serveOwnerDetail();
+        await seedGrantFor(OWNER_ID, requiredScopesForEndpoints(['putCharacterCalendarResponse']), {
+          expiresAt: Date.now() + 3_600_000,
+        });
+        await db.settings.put({ key: ACTIVE_CHARACTER_KEY, value: CHAR_ID });
+        await useActiveCharacter.getState().hydrate();
+        const puts: string[] = [];
+        server.use(
+          http.put(/\/characters\/(\d+)\/calendar\/1\/$/, ({ request }) => {
+            puts.push(new URL(request.url).pathname);
+            return new HttpResponse(null, { status: 204 });
+          })
+        );
+        render(
+          <EventDetailModal
+            characterId={OWNER_ID}
+            ownerName="Second Pilot"
+            event={EVENT}
+            onClose={() => {}}
+          />
+        );
+        expect(await screen.findByText('Answering as Second Pilot')).toBeInTheDocument();
+        await userEvent.setup().click(await screen.findByRole('button', { name: 'Accept' }));
+        await vi.waitFor(() => expect(puts).toEqual([`/characters/${OWNER_ID}/calendar/1/`]));
+      });
+
+      it('disables the buttons when the owner lacks the RSVP Permission', async () => {
+        serveOwnerDetail();
+        await seedGrantFor(OWNER_ID, ['esi-calendar.read_calendar_events.v1'], {
+          expiresAt: Date.now() + 3_600_000,
+        });
+        render(
+          <EventDetailModal
+            characterId={OWNER_ID}
+            ownerName="Second Pilot"
+            event={EVENT}
+            onClose={() => {}}
+          />
+        );
+        const accept = await screen.findByRole('button', { name: 'Accept' });
+        await vi.waitFor(() => expect(accept).toHaveAttribute('aria-disabled', 'true'));
+        expect(await screen.findByText(/^Second Pilot: grant/)).toBeInTheDocument();
+      });
+    });
+
     it('shows no grant note when the RSVP Permission is held', async () => {
       serveDetail('not_responded');
       await db.settings.put({ key: ACTIVE_CHARACTER_KEY, value: CHAR_ID });

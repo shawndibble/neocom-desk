@@ -7,6 +7,7 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 import {
   Button,
   CachedNotice,
+  ColumnPickerMenu,
   DataAgeBadge,
   DataTable,
   EmptyState,
@@ -43,6 +44,7 @@ import {
   starbaseFuelPlan,
   type FuelPlan,
 } from '@/engine/corp/fuelPlan';
+import { gasPlan, MAGMATIC_GAS_VOLUME_M3, METENOX_TYPE_ID } from '@/engine/corp/metenox';
 import { shiftUtcDate, utcDay } from '@/engine/localDay';
 import { structureStateLabel } from '@/features/corp/boardSources';
 import { corpLabelText, type CorpLabel } from '@/features/corp/corpTicker';
@@ -88,6 +90,15 @@ import { useRouteSnapshot } from '@/lib/useRouteSnapshot';
 import { useUrlParam, useUrlParams } from '@/lib/useUrlState';
 import { boolParam, optionalIdParam, optionalSortParam, textParam } from '@/lib/urlState';
 import { TableScroll } from '@/components/ui/TableScroll';
+import { TableActionsMenu } from '@/components/ui/TableExport';
+import { useTableExport } from '@/components/ui/useTableExport';
+import { useColumnVisibility } from '@/lib/columnVisibility';
+import {
+  STRUCTURE_COLUMN_IDS,
+  useVisibleStructureColumns,
+  type StructureColumnId,
+} from '@/features/corp/structures/structureColumns';
+import type { CsvColumn } from '@/lib/csv';
 
 const FILTER_PARAMS = {
   q: textParam(),
@@ -103,9 +114,15 @@ const NO_CORPORATIONS: ReadonlyMap<number, CorpLabel> = new Map();
 const formatTenths = createNumberFormat({ maximumFractionDigits: 1 });
 const DEFAULT_FUEL_DAYS = 30;
 
+interface GasFacts {
+  onHand: number | null;
+  needed: number | null;
+}
+
 interface FuelRow {
   blocks: number | null;
   plan: FuelPlan;
+  gas: GasFacts | null;
 }
 
 interface StructuresSnapshot {
@@ -136,6 +153,10 @@ async function loadStructuresSnapshot(): Promise<StructuresSnapshot> {
     fuelBays,
     towers: towerFeed?.readable ? towerFeed : null,
   };
+}
+
+function isoOrNull(ms: number | null | undefined): string | null {
+  return ms == null ? null : new Date(ms).toISOString();
 }
 
 function namePrefix(name: string): string {
@@ -208,6 +229,7 @@ export function CorpStructures() {
             fuelExpiresMs: source.fuelExpiresMs,
             untilMs,
           }),
+          gas: null,
         });
         continue;
       }
@@ -216,7 +238,17 @@ export function CorpStructures() {
           ? undefined
           : snapshot.data?.fuelBays.get(source.corporationId);
       const blocks = corp ? (corp.bays.get(source.structureId) ?? 0) : null;
+      const gasOnHand =
+        source.typeId === METENOX_TYPE_ID && corp ? (corp.gas.get(source.structureId) ?? 0) : null;
       byId.set(source.structureId, {
+        gas:
+          source.typeId === METENOX_TYPE_ID
+            ? {
+                onHand: gasOnHand,
+                needed: gasPlan({ gas: gasOnHand, readAtMs: corp?.readAtMs ?? null, untilMs })
+                  .needed,
+              }
+            : null,
         blocks,
         plan: fuelPlan({
           blocks,
@@ -386,6 +418,11 @@ export function CorpStructures() {
           return (
             <span className="sm:flex sm:flex-col sm:items-end">
               <span className="tabular-nums">{formatCount(fuel.blocks)}</span>
+              {fuel.gas?.onHand != null && (
+                <span className="tabular-nums text-text-dim">
+                  {t('corp.structures.fuelPlan.gasOnHand', { gas: formatCount(fuel.gas.onHand) })}
+                </span>
+              )}
               {fuel.plan.ratePending && (
                 <span className="text-xs text-text-dim max-sm:hidden">
                   {t('corp.structures.fuelPlan.ratePending')}
@@ -418,11 +455,19 @@ export function CorpStructures() {
         stackAffix: { after: t('corp.structures.stackAffix.needed') },
         headerTooltip: t('corp.structures.fuelPlan.neededHint'),
         render: (row) => {
-          const needed = fuelOf(row)?.plan.needed ?? null;
-          return needed === null ? (
-            <span data-dense-omit>{DASH}</span>
-          ) : (
-            <span className="tabular-nums">{formatCount(needed)}</span>
+          const fuel = fuelOf(row);
+          const needed = fuel?.plan.needed ?? null;
+          const gasNeeded = fuel?.gas?.needed ?? null;
+          if (needed === null && gasNeeded === null) return <span data-dense-omit>{DASH}</span>;
+          return (
+            <span className="sm:flex sm:flex-col sm:items-end">
+              <span className="tabular-nums">{needed === null ? DASH : formatCount(needed)}</span>
+              {gasNeeded !== null && (
+                <span className="tabular-nums text-text-dim">
+                  {t('corp.structures.fuelPlan.gasNeeded', { gas: formatCount(gasNeeded) })}
+                </span>
+              )}
+            </span>
           );
         },
         sortValue: (row) => fuelOf(row)?.plan.needed ?? undefined,
@@ -496,6 +541,82 @@ export function CorpStructures() {
     ];
   }, [t, multiCorp, corpOf, systemOf, systemName, snapshot.data, fuelOf]);
 
+  const {
+    visible: visibleColumnIds,
+    isVisible,
+    toggle,
+    reset,
+  } = useColumnVisibility(useVisibleStructureColumns, STRUCTURE_COLUMN_IDS);
+  const shownColumns = useMemo(
+    () =>
+      columns.filter(
+        (column) => column.id === 'structure' || isVisible(column.id as StructureColumnId)
+      ),
+    [columns, isVisible]
+  );
+  const pickerIds = useMemo(
+    () => STRUCTURE_COLUMN_IDS.filter((id) => multiCorp || id !== 'corp'),
+    [multiCorp]
+  );
+  const columnsById = useMemo(
+    () =>
+      Object.fromEntries(columns.map((column) => [column.id, column])) as Record<
+        StructureColumnId,
+        DataTableColumn<StructureRow>
+      >,
+    [columns]
+  );
+  const csvColumns = useMemo<CsvColumn<StructureRow>[]>(() => {
+    const C = 'corp.structures.col';
+    return [
+      { header: t(`${C}.corp`), value: (row) => corpOf(row)?.name ?? null },
+      { header: t(`${C}.structure`), value: (row) => shortStructureName(row.source.name) },
+      {
+        header: t(`${C}.type`),
+        value: (row) =>
+          row.source.typeId === undefined
+            ? null
+            : (snapshot.data?.typeNames.get(row.source.typeId) ?? null),
+      },
+      { header: t(`${C}.system`), value: (row) => systemOf(row)?.name ?? null },
+      { header: t(`${C}.fuel`), value: (row) => isoOrNull(row.source.fuelExpiresMs) },
+      { header: t(`${C}.blocks`), value: (row) => fuelOf(row)?.blocks ?? null },
+      { header: t(`${C}.needed`), value: (row) => fuelOf(row)?.plan.needed ?? null },
+      {
+        header: t(`${C}.state`),
+        value: (row) => (row.source.state ? structureStateLabel(row.source.state) : null),
+      },
+      { header: t(`${C}.timer`), value: (row) => isoOrNull(row.timer?.deadlineMs) },
+      {
+        header: t(`${C}.services`),
+        value: (row) =>
+          row.source.services.length === 0
+            ? null
+            : row.source.services
+                .filter((service) => service.state === 'online')
+                .map((service) => service.name)
+                .join(', '),
+      },
+      {
+        header: t('corp.structures.csvOffline'),
+        value: (row) =>
+          row.source.services.length === 0
+            ? null
+            : row.source.services
+                .filter((service) => service.state !== 'online')
+                .map((service) => service.name)
+                .join(', '),
+      },
+      { header: t(`${C}.unanchoring`), value: (row) => isoOrNull(row.unanchor?.deadlineMs) },
+    ];
+  }, [t, corpOf, systemOf, fuelOf, snapshot.data]);
+  const structuresExport = useTableExport({
+    surface: 'corp-structures',
+    rows,
+    columns: csvColumns,
+    source: 'rows',
+  });
+
   const shoppingList = useMemo(
     () =>
       visible.flatMap((row) => {
@@ -504,6 +625,11 @@ export function CorpStructures() {
       }),
     [visible, fuelOf]
   );
+  const gasList = visible.flatMap((row) => {
+    const needed = fuelOf(row)?.gas?.needed ?? null;
+    return needed !== null && needed > 0 ? [{ row, needed }] : [];
+  });
+  const totalGas = gasList.reduce((sum, item) => sum + item.needed, 0);
   const totalNeeded = shoppingList.reduce((sum, item) => sum + item.needed, 0);
   const unknownNeeded = visible.filter((row) => (fuelOf(row)?.plan.needed ?? null) === null).length;
   const noBayAccess = visible.some(
@@ -527,6 +653,22 @@ export function CorpStructures() {
         volume: formatCount(totalNeeded * FUEL_BLOCK_VOLUME_M3),
       })
     );
+    if (gasList.length > 0) {
+      lines.push(
+        ...gasList.map(({ row, needed }) =>
+          t('corp.structures.fuelPlan.copyGasLine', {
+            structure: shortStructureName(row.source.name),
+            system: systemName(row),
+            gas: formatCount(needed),
+          })
+        ),
+        t('corp.structures.fuelPlan.copyGasTotal', {
+          date: fuelUntil,
+          gas: formatCount(totalGas),
+          volume: formatCount(totalGas * MAGMATIC_GAS_VOLUME_M3),
+        })
+      );
+    }
     if (unknownNeeded > 0)
       lines.push(t('corp.structures.fuelPlan.unknown', { count: unknownNeeded }));
     try {
@@ -569,12 +711,19 @@ export function CorpStructures() {
           ) : undefined
         }
         actions={
-          <IconButton
-            icon={<Icon.Refresh />}
-            label={t('corp.structures.refresh')}
-            onClick={snapshot.refresh}
-            busy={snapshot.loading}
-          />
+          <>
+            <TableActionsMenu
+              name={t('corp.structures.title')}
+              tableExport={structuresExport}
+              size="md"
+            />
+            <IconButton
+              icon={<Icon.Refresh />}
+              label={t('corp.structures.refresh')}
+              onClick={snapshot.refresh}
+              busy={snapshot.loading}
+            />
+          </>
         }
       />
       {towersNeedGrant && activeCharacterId !== null && (
@@ -619,6 +768,18 @@ export function CorpStructures() {
                   onChange={(e) => setParams({ q: e.target.value })}
                   placeholder={t('corp.structures.searchPlaceholder')}
                   className="min-w-48 flex-1"
+                />
+              }
+              actions={
+                <ColumnPickerMenu
+                  available={pickerIds}
+                  visible={visibleColumnIds}
+                  columnsById={columnsById}
+                  onToggle={toggle}
+                  onReset={reset}
+                  buttonLabel={t('common.columnsButton')}
+                  menuTitle={t('common.columnsMenuTitle')}
+                  resetLabel={t('common.resetColumns')}
                 />
               }
             >
@@ -692,7 +853,7 @@ export function CorpStructures() {
                 <TableScroll>
                   <DataTable
                     label={t('corp.structures.title')}
-                    columns={columns}
+                    columns={shownColumns}
                     rows={visible}
                     rowKey={(row) => row.source.structureId}
                     sort={sort}
@@ -737,7 +898,15 @@ export function CorpStructures() {
                       {copied === 'copied' && t('corp.structures.fuelPlan.copied')}
                       {copied === 'failed' && t('corp.structures.fuelPlan.copyFailed')}
                     </LiveStatus>
-                    {shoppingList.length > 0 && (
+                    {totalGas > 0 && (
+                      <span data-testid="gas-total" className="tabular-nums">
+                        {t('corp.structures.fuelPlan.gasTotal', {
+                          gas: formatCount(totalGas),
+                          volume: formatCount(totalGas * MAGMATIC_GAS_VOLUME_M3),
+                        })}
+                      </span>
+                    )}
+                    {(shoppingList.length > 0 || gasList.length > 0) && (
                       <button
                         type="button"
                         className={textActionClassName('ml-auto')}

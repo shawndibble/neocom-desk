@@ -25,6 +25,7 @@ export const PUBLIC_ROUTE_SUFFIXES = [
   '/src/routes/PublicAppraisal.tsx',
   '/src/routes/PublicScan.tsx',
   '/src/routes/SharedLink.tsx',
+  '/src/features/travel/starMap/PublicStarMap.tsx',
   '/src/routes/SurveyStart.tsx',
   '/src/routes/Apply.tsx',
   '/src/routes/CommunityJoin.tsx',

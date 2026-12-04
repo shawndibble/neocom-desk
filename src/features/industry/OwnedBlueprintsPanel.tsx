@@ -21,6 +21,9 @@ import { TableActionsMenu } from '@/components/ui/TableExport';
 import { useTableExport } from '@/components/ui/useTableExport';
 import type { CharacterAsset, CharacterBlueprint } from '@/esi/endpoints';
 import { useRowStartPlan } from './rowStartPlan';
+import { loadBusyBlueprintEnds } from './busyBlueprints';
+import { BusyUntil } from './BusyUntil';
+import { useAsyncLoad } from '@/lib/useAsyncLoad';
 import { iskToneClass } from '@/features/character/format';
 import { loadBlueprintLocation } from '@/features/bpcContracts/blueprintLocation';
 import { createColumnVisibilitySetting, useColumnVisibility } from '@/lib/columnVisibility';
@@ -78,6 +81,7 @@ const ownedRowKey = (row: OwnedBlueprintRow) => row.id;
 
 const NO_ASSETS: ReadonlyMap<number, CharacterAsset> = new Map();
 const NO_BLUEPRINTS: readonly CharacterBlueprint[] = [];
+const NO_BUSY: ReadonlyMap<number, number> = new Map();
 const NO_ISK: ReadonlyMap<string, number | null> = new Map();
 
 const locationKey = (characterId: number, locationId: number) => `${characterId}:${locationId}`;
@@ -122,6 +126,8 @@ export function OwnedBlueprintsPanel({
   );
   const [search, setSearch] = useUrlParam('opps.q', SEARCH_PARAM);
   const [includeCorp, setIncludeCorp] = useUrlParam('opps.corp', CORP_PARAM);
+  const busyLoad = useAsyncLoad(loadBusyBlueprintEnds);
+  const busyEnds = busyLoad.status === 'ready' ? busyLoad.data : NO_BUSY;
   const corp = useCorpOwnedBlueprints();
   const corpBlueprints = corp.available && includeCorp ? corp.blueprints : NO_BLUEPRINTS;
 
@@ -248,6 +254,9 @@ export function OwnedBlueprintsPanel({
             <span className="text-[0.6875rem] text-text-dim">
               {t('industry.ownedBlueprintsActivity.reaction')}
             </span>
+          )}
+          {busyEnds.has(row.blueprint.item_id) && (
+            <BusyUntil endMs={busyEnds.get(row.blueprint.item_id)!} />
           )}
         </span>
       ),
@@ -514,6 +523,7 @@ export function OwnedBlueprintsPanel({
               rows={filteredRows}
               locationLabel={locationLabel}
               showOwner={showOwner}
+              busyEnds={busyEnds}
               onStartPlan={startRowPlan}
             />
           ) : (

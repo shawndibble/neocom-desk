@@ -63,6 +63,7 @@ import type {
   BelowMarketWidgetData,
   JumpTimersWidgetData,
   MercenaryDensWidgetData,
+  FactionWarfareWidgetData,
   SurveyWidgetData,
   MiningYieldWidgetData,
   NetWorthWidgetData,
@@ -278,6 +279,7 @@ export interface FeedMap {
   jumpTimers: JumpTimersWidgetData;
   mercenaryDens: MercenaryDensWidgetData;
   militaryCampaigns: MilitaryCampaignsWidgetData;
+  factionWarfare: FactionWarfareWidgetData;
   location: LocationWidgetData;
   routeSafety: RouteSafetyWidgetData;
   kills: KillsWidgetData;

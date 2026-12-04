@@ -63,11 +63,14 @@ import { useSrpClaimNames } from './useSrpClaimNames';
 import { useSrpResultMail, type DecidedClaim } from './useSrpResultMail';
 import type { SrpQueueData, SrpQueueState } from './useSrpQueue';
 import { TableScroll } from '@/components/ui/TableScroll';
+import { enumParam, optionalIntParam } from '@/lib/urlState';
+import { useUrlParams } from '@/lib/useUrlState';
 
 type Ready = Extract<SrpQueueState, { status: 'ready' }>;
 
 const COPIED_MS = 2500;
 const QUEUE_TABS: readonly QueueTab[] = ['pending', 'owed', 'history'];
+const QUEUE_PARAMS = { tab: enumParam(QUEUE_TABS, 'pending'), claim: optionalIntParam() };
 
 function claimRowHasMenu(claim: SrpClaim): boolean {
   return (claim.state === 'pending' || claim.state === 'approved') && claim.amount !== null;
@@ -82,14 +85,14 @@ export function OfficerQueue({ data, ready }: { data: SrpQueueData; ready: Ready
   const zone = useTimeZone();
   const names = useSrpClaimNames();
   const { copied, flash } = useCopyFeedback<number>(COPIED_MS);
-  const [tab, setTab] = useState<QueueTab>('pending');
+  const [{ tab, claim: openId }, setView] = useUrlParams(QUEUE_PARAMS);
   const [selection, setSelection] = useState<number[]>([]);
   const [typed, setTyped] = useState<Record<number, string>>({});
   const [rejecting, setRejecting] = useState<SrpClaim | null>(null);
   const [changing, setChanging] = useState<SrpClaim | null>(null);
   const [paying, setPaying] = useState<SrpClaim | null>(null);
   const selfCharacterId = useActiveCharacter((s) => s.activeCharacterId);
-  const [openId, setOpenId] = useState<number | null>(null);
+  const setOpenId = (id: number | null) => setView({ claim: id }, { push: id !== null });
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [mailMissing, setMailMissing] = useState(false);
@@ -129,7 +132,7 @@ export function OfficerQueue({ data, ready }: { data: SrpQueueData; ready: Ready
   );
 
   const changeTab = (next: QueueTab) => {
-    setTab(next);
+    setView({ tab: next, claim: null });
     setSelection([]);
   };
 

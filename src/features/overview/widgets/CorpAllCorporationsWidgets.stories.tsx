@@ -197,7 +197,7 @@ const ORDERS: CorpOrdersFeed = {
 };
 
 function tile(kind: string): WidgetModel {
-  return { id: kind, kind, size: 'L', view: 'table', scope: 'all', showOnPhone: true };
+  return { id: kind, kind, size: 'L', view: 'table', scope: 'all' };
 }
 
 function Board({ kind, build, feeds }: { kind: string; build: Builder; feeds: Feeds }): ReactNode {

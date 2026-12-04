@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { db } from '@/db';
 import type { SyncStatus } from '@/sync/status';
-import { OVERVIEW_LAYOUT_KEY } from './layoutStore';
+import { LEGACY_SYNCED_OVERVIEW_LAYOUT_KEY, OVERVIEW_LAYOUT_KEY } from './layoutKeys';
 import { useFirstRunReady } from './useFirstRunReady';
 
 let listeners: ((status: SyncStatus) => void)[] = [];
@@ -56,6 +56,19 @@ describe('useFirstRunReady', () => {
   it('stays quiet when the pull brought a layout down, so nothing is asked or overwritten', async () => {
     await db.settings.put({
       key: OVERVIEW_LAYOUT_KEY,
+      value: { version: 1, widgets: [] },
+    });
+    const { result } = renderHook(() => useFirstRunReady(true));
+    await announce({ state: 'idle', lastSyncedAt: Date.now() });
+    await act(async () => {
+      await db.settings.get('sync.__probe');
+    });
+    expect(result.current).toBe(false);
+  });
+
+  it('stays quiet when only the old synced layout is held, because the store seeds from it', async () => {
+    await db.settings.put({
+      key: LEGACY_SYNCED_OVERVIEW_LAYOUT_KEY,
       value: { version: 1, widgets: [] },
     });
     const { result } = renderHook(() => useFirstRunReady(true));

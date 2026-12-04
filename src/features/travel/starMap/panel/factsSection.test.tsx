@@ -31,6 +31,11 @@ describe('Facts panel section', () => {
     expect(screen.getByText('Jumps from you')).toBeInTheDocument();
   });
 
+  it('leaves out Jumps from you in the public view', () => {
+    render(<FactsSection {...props('security', new Map())} publicView />);
+    expect(screen.queryByText('Jumps from you')).toBeNull();
+  });
+
   it("shows another layer's figure for the system", () => {
     render(<FactsSection {...props('manufacturingCost', new Map([[system.id, 0.05]]))} />);
     expect(screen.getByText(/^Manufacturing cost/)).toBeInTheDocument();

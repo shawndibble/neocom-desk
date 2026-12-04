@@ -1,4 +1,11 @@
+import { db } from '@/db';
+import { isSyncConfigured } from '@/app/syncStatus';
+import { subscribeSyncStatus } from '@/sync/status';
+import { createSettingStore } from '@/lib/settingStore';
+import { settingCoercer } from '@/lib/useLocalSetting';
+import { PHONE_QUERY } from '@/lib/useIsPhone';
 import { createSyncedSetting } from '@/lib/useSyncedSetting';
+import { LEGACY_SYNCED_OVERVIEW_LAYOUT_KEY, OVERVIEW_LAYOUT_KEY } from './layoutKeys';
 import { getKind, storedShow } from './kinds';
 import {
   cleanTrendHubs,
@@ -21,7 +28,7 @@ import { SIZES } from './sizes';
 import { isRowsPerPage } from './tableSortPage';
 import { isPlainRecord } from '@/engine/guards';
 
-export const OVERVIEW_LAYOUT_KEY = 'sync.overviewLayout';
+export { OVERVIEW_LAYOUT_KEY };
 
 function parseWidget(stored: unknown): Widget | null {
   const raw = isPlainRecord(stored) ? migrateRetiredKind(stored) : stored;
@@ -35,7 +42,7 @@ function parseWidget(stored: unknown): Widget | null {
   if (raw.view === 'list') out.view = 'table';
   if (!def.views.includes(out.view as never)) out.view = def.defaultView;
   if (!isWidgetScope(raw.scope)) out.scope = 'header';
-  if (typeof raw.showOnPhone !== 'boolean') out.showOnPhone = true;
+  delete out.showOnPhone;
   if (typeof raw.title !== 'string') delete out.title;
   if (!rangesOf(def.id).includes(raw.range as WidgetRange)) {
     if (def.hasRange) out.range = def.defaultRange;
@@ -98,10 +105,48 @@ export function parseLayout(raw: unknown): OverviewLayout | null {
   } as OverviewLayout;
 }
 
-export const useOverviewLayout = createSyncedSetting<OverviewLayout | null>({
-  key: OVERVIEW_LAYOUT_KEY,
+export function seedLayout(legacy: unknown, isPhone: boolean): OverviewLayout | null {
+  if (!isPlainRecord(legacy) || !Array.isArray(legacy.widgets)) return null;
+  const kept = isPhone
+    ? legacy.widgets.filter((entry) => !(isPlainRecord(entry) && entry.showOnPhone === false))
+    : legacy.widgets;
+  return parseLayout({ ...legacy, widgets: kept });
+}
+
+function onPhoneNow(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.(PHONE_QUERY).matches;
+}
+
+export const useOverviewLayout = createSettingStore<OverviewLayout | null>({
   defaultValue: null,
-  parse: parseLayout,
+  coerce: settingCoercer<OverviewLayout | null>(null, parseLayout),
+  read: async () => {
+    const own = await db.settings.get(OVERVIEW_LAYOUT_KEY);
+    if (own !== undefined) return own;
+    const legacy = await db.settings.get(LEGACY_SYNCED_OVERVIEW_LAYOUT_KEY);
+    const seeded = legacy === undefined ? null : seedLayout(legacy.value, onPhoneNow());
+    if (seeded === null) return undefined;
+    try {
+      await db.settings.add({ key: OVERVIEW_LAYOUT_KEY, value: seeded });
+    } catch {
+      const raced = await db.settings.get(OVERVIEW_LAYOUT_KEY);
+      if (raced !== undefined) return raced;
+    }
+    return { value: seeded };
+  },
+  write: async (value) => {
+    await db.settings.put({ key: OVERVIEW_LAYOUT_KEY, value });
+  },
+  subscribeExternal: (reread) => {
+    if (!isSyncConfigured()) return;
+    let seenAt: number | null = null;
+    subscribeSyncStatus((status) => {
+      if (status.state !== 'idle' || status.lastSyncedAt === null) return;
+      if (status.lastSyncedAt === seenAt) return;
+      seenAt = status.lastSyncedAt;
+      reread();
+    });
+  },
 });
 
 export const CORP_OVERVIEW_LAYOUT_KEY = 'sync.corpOverviewLayout';

@@ -34,6 +34,7 @@ export const SCOPE_GROUPS = [
   'killmails',
   'mercenaryDens',
   'militaryCampaigns',
+  'factionWarfare',
 ] as const;
 export type ScopeGroup = (typeof SCOPE_GROUPS)[number];
 
@@ -179,6 +180,11 @@ export const PERMISSIONS: Record<ScopeGroup, PermissionMeta> = {
   militaryCampaigns: {
     labelKey: 'permissions.militaryCampaigns.label',
     captionKey: 'permissions.militaryCampaigns.caption',
+    defaultOn: true,
+  },
+  factionWarfare: {
+    labelKey: 'permissions.factionWarfare.label',
+    captionKey: 'permissions.factionWarfare.caption',
     defaultOn: true,
   },
 };
@@ -750,6 +756,11 @@ export const ESI_REGISTRY = {
     route: '/characters/{character_id}/military-campaigns/objectives',
     scope: 'esi.activity.char:read',
     group: 'militaryCampaigns',
+  },
+  getCharacterFwStats: {
+    route: '/characters/{character_id}/fw/stats',
+    scope: 'esi-characters.read_fw_stats.v1',
+    group: 'factionWarfare',
   },
 } as const satisfies Record<EndpointName, EsiEndpointSpec>;
 
