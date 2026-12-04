@@ -11,6 +11,7 @@ export type CsvSurface =
   | 'industry-jobs'
   | 'corp-industry-jobs'
   | 'corp-members'
+  | 'corp-structures'
   | 'wallet-journal'
   | 'corp-wallet-journal'
   | 'wallet-transactions'

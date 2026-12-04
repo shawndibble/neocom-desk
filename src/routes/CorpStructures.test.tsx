@@ -1,6 +1,6 @@
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/lib/age';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import '@/i18n';
@@ -9,6 +9,11 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 import type { BoardStructureSource } from '@/engine/corp/board';
 import * as boardData from '@/features/overview/data/boardData';
 import * as fuelBayData from '@/features/corp/structures/fuelBays';
+import * as download from '@/lib/download';
+import {
+  STRUCTURE_COLUMN_IDS,
+  useVisibleStructureColumns,
+} from '@/features/corp/structures/structureColumns';
 import { configureClipboard } from '@/lib/clipboard';
 import { formatCount } from '@/lib/formatCount';
 import { LocationProbe } from '@/test/LocationProbe';
@@ -118,6 +123,7 @@ beforeEach(async () => {
   vi.clearAllMocks();
   corpAccess.missingScopes = [];
   await useFuelRates.getState().setValue({});
+  useVisibleStructureColumns.setState({ value: STRUCTURE_COLUMN_IDS, hydrated: false });
   useActiveCharacter.setState({ activeCharacterId: 42, hydrated: true });
   mockedBays.mockResolvedValue(new Map());
   configureClipboard(null);
@@ -383,6 +389,55 @@ describe('CorpStructures', () => {
       renderPage();
       await table();
       await waitFor(() => expect(useFuelRates.getState().value[1]).toBe(20));
+    });
+  });
+
+  describe('columns and export', () => {
+    const TWO_CORPS: [number, string, string][] = [
+      [10, 'HOLD1', 'Holding One'],
+      [20, 'MAIN', 'Main Corp'],
+    ];
+
+    it('hides and shows a column from the Columns picker', async () => {
+      feed([ALPHA, BETA, GAMMA], TWO_CORPS);
+      renderPage();
+      const el = await table();
+      expect(columnHeaders(el).some((header) => /^Services/.test(header))).toBe(true);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: 'Columns' }));
+      await user.click(await screen.findByRole('menuitemcheckbox', { name: 'Services' }));
+      await user.keyboard('{Escape}');
+      const after = await table();
+      expect(columnHeaders(after).some((header) => /^Services/.test(header))).toBe(false);
+      expect(columnHeaders(after).some((header) => /^Structure/.test(header))).toBe(true);
+    });
+
+    it('exports every structure and column, ignoring search, filters and hidden columns', async () => {
+      const spy = vi.spyOn(download, 'downloadTextFile').mockImplementation(() => {});
+      feed([ALPHA, BETA, GAMMA], TWO_CORPS);
+      await useVisibleStructureColumns.getState().setValue(['system']);
+      renderPage('/corp/structures?problems=1');
+      const el = await table();
+      expect(within(el).getAllByRole('row')).toHaveLength(2);
+
+      const user = userEvent.setup();
+      fireEvent.pointerDown(screen.getByRole('button', { name: 'Export Structures' }), {
+        button: 0,
+        pointerType: 'mouse',
+      });
+      (await screen.findByRole('menuitem', { name: 'Download CSV' })).focus();
+      await user.keyboard('{Enter}');
+
+      await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+      const [filename, content] = spy.mock.calls[0];
+      expect(filename).toMatch(/^neocom-corp-structures-\d{4}-\d{2}-\d{2}\.csv$/);
+      const lines = content.trim().split(/\r?\n/);
+      expect(lines).toHaveLength(4);
+      expect(lines[0]).toContain('Services offline');
+      expect(content).toContain('Alpha');
+      expect(content).toContain('Beta');
+      expect(content).toContain('Gamma');
+      expect(content).toContain('Astrahus');
     });
   });
 });
