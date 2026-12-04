@@ -2,7 +2,7 @@ import { DAY_MS } from '@/lib/age';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import '@/i18n';
 import { db } from '@/db';
 import { useActiveCharacter } from '@/stores/activeCharacter';
@@ -106,16 +106,22 @@ const request = (over: Partial<CommunityRequest>): CommunityRequest => ({
 
 const refreshPledges = vi.fn();
 
+function SearchProbe() {
+  return <output data-testid="search">{useLocation().search}</output>;
+}
+
 function renderTab(
   requests: CommunityRequest[] | null,
   onReload = vi.fn(),
   pledges: Record<string, RequestPledge[]> = {},
   pledgesFailed = false,
   isAdmin = false,
-  failed = false
+  failed = false,
+  path = '/'
 ) {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
+      <SearchProbe />
       <RequestsTab
         characterId={1}
         communityId="c1"
@@ -218,6 +224,50 @@ describe('RequestsTab board', () => {
     expect(screen.getByText('No Requests match your search')).toBeInTheDocument();
     await chooseFilter(user, /^Mine/);
     expect(screen.getByText('Pyerite')).toBeInTheDocument();
+  });
+});
+
+describe('RequestsTab URL state', () => {
+  it('reads the filter and search from the URL, and writes a search back', async () => {
+    const user = userEvent.setup();
+    renderTab(
+      [request({}), request({ id: 'mine', ownerUid: 'char:1', ownerName: 'Me', closed: true })],
+      vi.fn(),
+      {},
+      false,
+      false,
+      false,
+      '/?show=mine&q=trit'
+    );
+    expect(screen.getByRole('searchbox', { name: 'Search Requests' })).toHaveValue('trit');
+    expect(screen.queryByText('Aria Voss · Khanid')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('row').length).toBeGreaterThan(1);
+    await user.type(screen.getByRole('searchbox', { name: 'Search Requests' }), 'x');
+    await waitFor(() => expect(screen.getByTestId('search')).toHaveTextContent('q=tritx'));
+    expect(screen.getByTestId('search')).toHaveTextContent('show=mine');
+  });
+
+  it('opens the Request named in the URL and keeps it in the URL', async () => {
+    renderTab([request({})], vi.fn(), {}, false, false, false, '/?request=r1');
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('prefills a new Request with the location of my latest Request', async () => {
+    const user = userEvent.setup();
+    renderTab([
+      request({ id: 'old', ownerUid: 'char:1', location: 'Efa', createdAt: NOW - 5 * DAY_MS }),
+      request({ id: 'new', ownerUid: 'char:1', location: 'Badivefi', createdAt: NOW - DAY_MS }),
+      request({ id: 'other', location: 'Khanid', createdAt: NOW }),
+    ]);
+    await user.click(screen.getByRole('button', { name: 'New request' }));
+    expect(await screen.findByLabelText(/^Deliver to/)).toHaveValue('Badivefi');
+  });
+
+  it('leaves the location empty when I have no Request', async () => {
+    const user = userEvent.setup();
+    renderTab([request({})]);
+    await user.click(screen.getByRole('button', { name: 'New request' }));
+    expect(await screen.findByLabelText(/^Deliver to/)).toHaveValue('');
   });
 });
 

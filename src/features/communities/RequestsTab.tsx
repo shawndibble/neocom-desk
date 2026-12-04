@@ -42,6 +42,8 @@ import { jumpRangeLimit, type JumpRange } from '@/engine/route/jumpRange';
 import { useCurrentSystem } from '@/features/route/currentSystem';
 import { CurrentSystemPicker, JumpRangeSelect } from '@/features/route/JumpRangeControls';
 import { ComposeRequestDialog } from './ComposeRequestDialog';
+import { REQUESTS_URL } from './communityUrl';
+import { useUrlParams } from '@/lib/useUrlState';
 import {
   REQUEST_COLUMN_IDS,
   useVisibleRequestColumns,
@@ -111,7 +113,6 @@ function activeRequestFilters(
 }
 
 export function RequestsTab({
-  initialRequestId,
   characterId,
   communityId,
   communityName,
@@ -126,7 +127,6 @@ export function RequestsTab({
   onReload,
   refreshPledges,
 }: {
-  initialRequestId?: string;
   characterId: number;
   communityId: string;
   communityName: string;
@@ -143,9 +143,11 @@ export function RequestsTab({
 }) {
   const { t } = useTranslation();
   const distanceNoteId = useId();
-  const [filter, setFilter] = useState<RequestFilter>('open');
-  const [query, setQuery] = useState('');
-  const [openId, setOpenId] = useState<string | null>(initialRequestId ?? null);
+  const [urlState, setUrlState] = useUrlParams(REQUESTS_URL);
+  const { show: filter, q: query, jumps, request: openId } = urlState;
+  const setQuery = (q: string) => setUrlState({ q });
+  const setOpenId = (request: string | null) =>
+    setUrlState({ request }, { push: request !== null });
   const pendingRemovals = useDeferredCommits();
   const { hiddenIds: hiddenRequestIds } = pendingRemovals;
   const requests = useMemo(
@@ -155,15 +157,16 @@ export function RequestsTab({
         : allRequests.filter((r) => !hiddenRequestIds.has(r.id)),
     [allRequests, hiddenRequestIds]
   );
-  const [seenRequestId, setSeenRequestId] = useState(initialRequestId);
-  if (initialRequestId !== seenRequestId) {
-    setSeenRequestId(initialRequestId);
-    if (initialRequestId) setOpenId(initialRequestId);
-  }
   const [composing, setComposing] = useState(false);
   const [pledgesOpen, setPledgesOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [jumps, setJumps] = useState<JumpRange>('any');
+  const lastLocation = useMemo(
+    () =>
+      (requests ?? [])
+        .filter((r) => r.ownerUid === myUid && r.location.trim() !== '')
+        .sort((a, b) => b.createdAt - a.createdAt)[0]?.location,
+    [requests, myUid]
+  );
   const currentSystem = useCurrentSystem();
   const maxJumps = jumpRangeLimit(jumps);
   const localCharacters = useLiveQuery(() => db.characters.toArray(), []);
@@ -319,10 +322,10 @@ export function RequestsTab({
       characterId={characterId}
       communityId={communityId}
       buyers={buyers}
+      prefill={{ location: lastLocation }}
       onClose={() => setComposing(false)}
       onPosted={() => {
-        setFilter('mine');
-        setQuery('');
+        setUrlState({ show: 'mine', q: '' });
         onReload();
       }}
     />
@@ -419,8 +422,7 @@ export function RequestsTab({
           className="mb-3"
           value={filterValue}
           onChange={(next) => {
-            setFilter(next.filter);
-            setJumps(next.jumps);
+            setUrlState({ show: next.filter, jumps: next.jumps });
           }}
           active={activeRequestFilters(filterValue, t)}
           resultCount={rows.length}
