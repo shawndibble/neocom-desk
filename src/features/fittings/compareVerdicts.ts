@@ -46,8 +46,7 @@ export function timeToFlyText(
   missing: readonly PlanEntry[] | null | undefined,
   ctx: ScheduleEntriesContext | null
 ): string | null {
-  if (!missing || !ctx) return null;
-  return missing.length === 0
-    ? t('fittings.compare.timeToFlyNow')
-    : formatCountdown(missingSkillRows(missing, ctx).totalSeconds);
+  if (!missing) return null;
+  if (missing.length === 0) return t('fittings.compare.timeToFlyNow');
+  return ctx ? formatCountdown(missingSkillRows(missing, ctx).totalSeconds) : null;
 }
