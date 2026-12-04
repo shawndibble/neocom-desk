@@ -95,6 +95,27 @@ describe('poll copy', () => {
       },
     },
     {
+      name: 'skillLevelComplete, unlocks hulls',
+      render: () =>
+        skillQueueCopy.poll(skill(3300, 3), PILOT, { skill: 'Gunnery', unlockedHulls: ['A', 'B'] }),
+      expected: {
+        title: 'Skill training complete',
+        body: 'Kestrel finished training Gunnery III. Now flyable: A, B.',
+      },
+    },
+    {
+      name: 'skillLevelComplete, long unlock list truncates',
+      render: () =>
+        skillQueueCopy.poll(skill(3300, 3), PILOT, {
+          skill: 'Gunnery',
+          unlockedHulls: ['A', 'B', 'C', 'D', 'E', 'F'],
+        }),
+      expected: {
+        title: 'Skill training complete',
+        body: 'Kestrel finished training Gunnery III. Now flyable: A, B, C, D, +2 more.',
+      },
+    },
+    {
       name: 'skillLevelComplete, unresolved name and out-of-range level',
       render: () => skillQueueCopy.poll(skill(1, 0), PILOT, {}),
       expected: { title: 'Skill training complete', body: 'Kestrel finished training #1 .' },

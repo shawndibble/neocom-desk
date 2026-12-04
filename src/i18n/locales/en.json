@@ -14021,6 +14021,11 @@
         "body_one": "{{character}} has {{count}} market order that lapses in under {{hours}} hours.",
         "body_other": "{{character}} has {{count}} market orders that lapse in under {{hours}} hours."
       },
+      "skillUnlocks": {
+        "body": "Now flyable: {{hulls}}.",
+        "more_one": "+{{count}} more",
+        "more_other": "+{{count}} more"
+      },
       "skillQueueEnding": {
         "title": "Skill queue ending soon",
         "body": "{{character}}'s skill queue will run dry in under {{hours}} hours."
