@@ -1,4 +1,13 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { guarded } from '@/app/routeChunks';
 import { useTranslation } from 'react-i18next';
 import {
@@ -36,6 +45,8 @@ import {
   type RegionOpenSeries,
 } from '@/engine/market/priceHistoryOpen';
 import { loadMarketOpenPrices, type HubOpenPrices } from './marketOpenPrices';
+import { loadDestroyedPerDay, type DestroyedSeries } from './destroyedPerDay';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { TRADE_HUBS } from '@/market/hubs';
 import { seriesChoiceLabel } from './priceHistoryLabels';
 import { usePriceHistoryRange } from './priceHistoryRangePref';
@@ -173,6 +184,8 @@ export function PriceHistoryPanel({
   );
   const openRegionIds = useMemo(() => [regionId, ...compareIds], [regionId, compareIds]);
   const { series: openSeries, missing: openMissing } = useOpenSeries(typeId, openRegionIds);
+  const loadDestroyed = useCallback(() => loadDestroyedPerDay(typeId), [typeId]);
+  const destroyed = useKeyedLoad(`destroyed:${typeId}`, loadDestroyed).data ?? null;
   const range = usePriceHistoryRange((state) => state.value);
   const setRange = usePriceHistoryRange((state) => state.setValue);
   useHydratedStore(usePriceHistoryRange);
@@ -249,6 +262,7 @@ export function PriceHistoryPanel({
         comparedHistories={comparedHistories}
         openSeries={openSeries}
         openMissing={openMissing}
+        destroyed={destroyed}
       />
     </>
   );
@@ -283,6 +297,7 @@ interface RangedHistoryProps {
   comparedHistories: readonly RegionHistoryState[];
   openSeries: ReadonlyMap<number, HubOpenPrices>;
   openMissing: ReadonlySet<number>;
+  destroyed: DestroyedSeries | null;
 }
 
 function RangedHistory({
@@ -297,6 +312,7 @@ function RangedHistory({
   comparedHistories,
   openSeries,
   openMissing,
+  destroyed,
 }: RangedHistoryProps) {
   const { t } = useTranslation();
   const series = usePriceHistorySeries((state) => state.value);
@@ -457,6 +473,7 @@ function RangedHistory({
           openPrices={openPrices}
           series={series}
           openMissing={openMissing}
+          destroyed={destroyed}
         />
       </Suspense>
     </div>
