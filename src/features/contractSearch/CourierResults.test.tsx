@@ -774,9 +774,10 @@ describe('CourierResults To pickup column', () => {
     expect((await screen.findAllByText(/the Current System you picked/)).length).toBeGreaterThan(0);
   });
 
-  it('hides every haul under a max jumps to pickup when the location is unknown', async () => {
+  it('keeps the hauls when a max jumps to pickup is saved but the location is unknown', async () => {
     renderPickup(NO_LOCATION, '/?courier.maxPickup=3');
-    expect(await screen.findByText('No courier contracts match your filters.')).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('tr[data-row-key="100"]')).not.toBeNull());
+    expect(screen.queryByText('No courier contracts match your filters.')).toBeNull();
   });
 
   it('leaves the reverse-lane count out of the max jumps to pickup', async () => {
