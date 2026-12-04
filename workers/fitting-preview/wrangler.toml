@@ -1,0 +1,15 @@
+name = "neocom-desk-fitting-preview"
+main = "index.mjs"
+compatibility_date = "2026-10-01"
+
+# Answers only on the shared-fitting path of our own domains, so a pasted fit
+# link carries a card. No workers.dev address and no preview URLs.
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "neocomdesk.com/ships/fittings/edit*", zone_name = "neocomdesk.com" },
+  { pattern = "dev.neocomdesk.com/ships/fittings/edit*", zone_name = "neocomdesk.com" },
+]
+
+[observability]
+enabled = true
