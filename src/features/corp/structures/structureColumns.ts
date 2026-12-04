@@ -18,4 +18,5 @@ export type StructureColumnId = (typeof STRUCTURE_COLUMN_IDS)[number];
 export const useVisibleStructureColumns = createColumnVisibilitySetting({
   key: 'corpStructuresVisibleColumns',
   ids: STRUCTURE_COLUMN_IDS,
+  allowEmpty: true,
 });

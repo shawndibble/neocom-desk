@@ -9,6 +9,7 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 import type { BoardStructureSource } from '@/engine/corp/board';
 import * as boardData from '@/features/overview/data/boardData';
 import * as fuelBayData from '@/features/corp/structures/fuelBays';
+import { formatDateTime } from '@/lib/exportCells';
 import * as download from '@/lib/download';
 import {
   STRUCTURE_COLUMN_IDS,
@@ -438,6 +439,7 @@ describe('CorpStructures', () => {
       expect(content).toContain('Beta');
       expect(content).toContain('Gamma');
       expect(content).toContain('Astrahus');
+      expect(content).toContain(formatDateTime(new Date(ALPHA.fuelExpiresMs ?? 0)));
     });
   });
 });

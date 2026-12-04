@@ -148,6 +148,10 @@ async function loadStructuresSnapshot(): Promise<StructuresSnapshot> {
   };
 }
 
+function isoOrNull(ms: number | null | undefined): string | null {
+  return ms == null ? null : new Date(ms).toISOString();
+}
+
 function namePrefix(name: string): string {
   const cut = name.indexOf(' - ');
   return cut > 0 ? name.slice(0, cut) : DASH;
@@ -544,14 +548,14 @@ export function CorpStructures() {
             : (snapshot.data?.typeNames.get(row.source.typeId) ?? null),
       },
       { header: t(`${C}.system`), value: (row) => systemOf(row)?.name ?? null },
-      { header: t(`${C}.fuel`), value: (row) => row.source.fuelExpiresMs ?? null },
+      { header: t(`${C}.fuel`), value: (row) => isoOrNull(row.source.fuelExpiresMs) },
       { header: t(`${C}.blocks`), value: (row) => fuelOf(row)?.blocks ?? null },
       { header: t(`${C}.needed`), value: (row) => fuelOf(row)?.plan.needed ?? null },
       {
         header: t(`${C}.state`),
         value: (row) => (row.source.state ? structureStateLabel(row.source.state) : null),
       },
-      { header: t(`${C}.timer`), value: (row) => row.timer?.deadlineMs ?? null },
+      { header: t(`${C}.timer`), value: (row) => isoOrNull(row.timer?.deadlineMs) },
       {
         header: t(`${C}.services`),
         value: (row) =>
@@ -572,7 +576,7 @@ export function CorpStructures() {
                 .map((service) => service.name)
                 .join(', '),
       },
-      { header: t(`${C}.unanchoring`), value: (row) => row.unanchor?.deadlineMs ?? null },
+      { header: t(`${C}.unanchoring`), value: (row) => isoOrNull(row.unanchor?.deadlineMs) },
     ];
   }, [t, corpOf, systemOf, fuelOf, snapshot.data]);
   const structuresExport = useTableExport({
