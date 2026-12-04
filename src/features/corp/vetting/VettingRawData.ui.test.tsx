@@ -181,6 +181,15 @@ describe('the data page', () => {
     expect(screen.getByText('Cynosural Field Theory')).toBeInTheDocument();
   });
 
+  it('hides a column the Columns picker turns off', async () => {
+    await setup(dataPage('skills'));
+    await screen.findByText('All 31 rows read. Scroll for the rest.');
+    expect(screen.getByRole('columnheader', { name: /Level/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Columns' }));
+    await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Level' }));
+    expect(screen.queryByRole('columnheader', { name: /Level/ })).toBeNull();
+  });
+
   it('tints a flagged skill row and links it back to its flag', async () => {
     await setup(dataPage('skills'));
     const row = (await screen.findByText('Cynosural Field Theory')).closest('tr')!;

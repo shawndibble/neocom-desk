@@ -71,12 +71,10 @@ export function VettingKillHistory({
               <Eyebrow>{t('vetting.kills.mostFlown')}</Eyebrow>
               <p>
                 {formatList(
-                  summary.ships.map((ship) =>
-                    t('vetting.kills.topEntry', {
-                      name: typeNames.get(ship.shipTypeId) ?? ship.shipTypeId,
-                      count: ship.count,
-                    })
-                  )
+                  summary.ships.flatMap((ship) => {
+                    const name = typeNames.get(ship.shipTypeId);
+                    return name ? [t('vetting.kills.topEntry', { name, count: ship.count })] : [];
+                  })
                 )}
               </p>
             </div>
@@ -84,12 +82,10 @@ export function VettingKillHistory({
               <Eyebrow>{t('vetting.kills.mostActive')}</Eyebrow>
               <p>
                 {formatList(
-                  summary.systems.map((system) =>
-                    t('vetting.kills.topEntry', {
-                      name: systemNames.get(system.systemId) ?? system.systemId,
-                      count: system.count,
-                    })
-                  )
+                  summary.systems.flatMap((system) => {
+                    const name = systemNames.get(system.systemId);
+                    return name ? [t('vetting.kills.topEntry', { name, count: system.count })] : [];
+                  })
                 )}
               </p>
             </div>

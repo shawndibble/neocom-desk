@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Button,
   CharacterAvatar,
+  ColumnPickerMenu,
   DataTable,
   DateRangeFields,
   EmptyState,
@@ -26,6 +27,7 @@ import {
 import type { ActiveFilter } from '@/components/ui/activeFilters';
 import type { VettingFlag, VettingRawSource } from '@/engine/vetting';
 import { cx } from '@/lib/cx';
+import { useColumnVisibility } from '@/lib/columnVisibility';
 import { formatTenure } from '@/lib/duration';
 import { formatCount } from '@/lib/formatCount';
 import { signedIsk } from '@/lib/signedIsk';
@@ -48,6 +50,7 @@ import {
   type RawItem,
 } from './rawRowsView';
 import { evidenceWhatKey } from './vettingView';
+import { RAW_COLUMN_IDS, useRawColumnSettings, type RawColumnId } from './vettingRawColumns';
 import { TableScroll } from '@/components/ui/TableScroll';
 
 const ALL = '__all';
@@ -156,7 +159,7 @@ export function VettingRawTable({
   const dated = RAW_DATED[source];
   const kindHeader = source === 'history' ? '' : t(`vetting.data.kind.${source}`);
 
-  const columns = useMemo<DataTableColumn<RawItem>[]>(() => {
+  const allColumns = useMemo<DataTableColumn<RawItem>[]>(() => {
     const when = (header: string): DataTableColumn<RawItem> => ({
       id: 'at',
       header,
@@ -473,6 +476,14 @@ export function VettingRawTable({
     t,
   ]);
 
+  const shown = useColumnVisibility(useRawColumnSettings[source], RAW_COLUMN_IDS);
+  const isPickable = (
+    column: DataTableColumn<RawItem>
+  ): column is DataTableColumn<RawItem> & { id: RawColumnId } =>
+    !column.primary && (RAW_COLUMN_IDS as readonly string[]).includes(column.id);
+  const pickable = allColumns.filter(isPickable);
+  const columns = allColumns.filter((column) => !isPickable(column) || shown.isVisible(column.id));
+
   const active: ActiveFilter<RawFilters>[] = [];
   if (filters.kind !== '') {
     active.push({
@@ -590,6 +601,23 @@ export function VettingRawTable({
           onChange={setFilters}
           active={active}
           resultCount={rows.length}
+          actions={
+            <ColumnPickerMenu
+              available={pickable.map((column) => column.id)}
+              visible={shown.visible}
+              columnsById={
+                Object.fromEntries(pickable.map((column) => [column.id, column])) as Record<
+                  RawColumnId,
+                  DataTableColumn<RawItem>
+                >
+              }
+              onToggle={shown.toggle}
+              onReset={shown.reset}
+              buttonLabel={t('common.columnsButton')}
+              menuTitle={t('common.columnsMenuTitle')}
+              resetLabel={t('common.resetColumns')}
+            />
+          }
           search={
             <SearchInput
               aria-label={t('vetting.data.search', { source: label })}
