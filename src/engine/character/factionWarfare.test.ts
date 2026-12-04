@@ -47,6 +47,19 @@ describe('parseFwStats', () => {
   });
 });
 
+describe('parseFwStats guards', () => {
+  it('reads a missing bucket as zeros', () => {
+    expect(parseFwStats({ faction_id: 500001 })).toMatchObject({
+      kills: { yesterday: 0, lastWeek: 0, total: 0 },
+      victoryPoints: { yesterday: 0, lastWeek: 0, total: 0 },
+    });
+  });
+
+  it('treats a non-integer faction_id as not enlisted', () => {
+    expect(parseFwStats({ ...RAW, faction_id: 1.5 })).toBeNull();
+  });
+});
+
 describe('sumFwBuckets', () => {
   it('adds each bucket across Characters', () => {
     const a = parseFwStats(RAW) as FwStats;

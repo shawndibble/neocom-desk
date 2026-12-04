@@ -1,3 +1,4 @@
+import { sumFwBuckets } from '@/engine/character/factionWarfare';
 import type { FwWidgetRow } from '@/features/character/factionWarfare';
 import { formatNumber } from '@/lib/numberLocale';
 import type { Translate } from '@/lib/translate';
@@ -27,10 +28,7 @@ const METRICS: readonly Metric[] = [
 const share = (value: number, max: number) => (max > 0 ? value / max : 0);
 
 function comparison(t: Translate, rows: readonly FwWidgetRow[]): HBarsChartModel {
-  const sum = (pick: 'yesterday' | 'lastWeek') =>
-    rows.reduce((total, row) => total + row.victoryPoints[pick], 0);
-  const yesterday = sum('yesterday');
-  const lastWeek = sum('lastWeek');
+  const { yesterday, lastWeek } = sumFwBuckets(rows, 'victoryPoints');
   const max = Math.max(yesterday, lastWeek);
   const line = (key: string, label: string, value: number): HBarRow => ({
     key,
@@ -93,7 +91,7 @@ function panel(
       key: `${row.key}:${pick}`,
       label: showCharacter ? `${row.characterName} · ${when}` : when,
       value: row[metric.key][pick],
-      max,
+      max: max > 0 ? max : 1,
       color: metric.color,
       text: formatNumber(row[metric.key][pick]),
     };
@@ -105,8 +103,12 @@ function panel(
   };
 }
 
-function grouped(t: Translate, rows: readonly FwWidgetRow[], showCharacter: boolean) {
-  const model: MultiplesChartModel = {
+function grouped(
+  t: Translate,
+  rows: readonly FwWidgetRow[],
+  showCharacter: boolean
+): MultiplesChartModel {
+  return {
     kind: 'multiples',
     panels: METRICS.map((metric) => panel(t, rows, metric, showCharacter)),
     note: t(`${C}.grouped.note`),
@@ -124,7 +126,6 @@ function grouped(t: Translate, rows: readonly FwWidgetRow[], showCharacter: bool
         .join('; '),
     }),
   };
-  return model;
 }
 
 export function factionWarfareCharts(

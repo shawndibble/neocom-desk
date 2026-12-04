@@ -105,6 +105,23 @@ describe('factionWarfare builder', () => {
     expect(view.emptyMessage).toContain('emptyMessage');
   });
 
+  it('keeps the unread note on the empty state', () => {
+    const view = factionWarfare(
+      feeds({ characters: [pilot(1, 'notEnlisted'), pilot(2, 'failed')], rows: [] }),
+      ctx({ scopeAll: true })
+    );
+    expect(view.status.isEmpty).toBe(true);
+    expect(view.emptyHint).toContain('unread');
+  });
+
+  it('draws zero-valued bullets with a positive max', () => {
+    const zero = { ...row(1, 0, 0), kills: { yesterday: 0, lastWeek: 0, total: 0 } };
+    zero.victoryPoints = { yesterday: 0, lastWeek: 0, total: 0 };
+    const view = factionWarfare(feeds({ rows: [zero] }), ctx());
+    const wide = view.charts!.L as { panels: { rows: { max: number }[] }[] };
+    for (const p of wide.panels) for (const r of p.rows) expect(r.max).toBeGreaterThan(0);
+  });
+
   it('needs permission when no Character in scope has it, naming the Character to grant', () => {
     const view = factionWarfare(
       feeds({

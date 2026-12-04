@@ -1,3 +1,4 @@
+import type { RawFwStats } from '@/engine/character/factionWarfare';
 import { esiFetch, type EsiResult } from '../client';
 import { characterGet } from './characterRequest';
 import type { EndpointOptions } from './options';
@@ -20,14 +21,7 @@ export function getFactionWarfareSystems(
   });
 }
 
-export interface CharacterFwStats {
-  faction_id?: number;
-  enlisted_on?: string;
-  current_rank?: number;
-  highest_rank?: number;
-  kills: { yesterday: number; last_week: number; total: number };
-  victory_points: { yesterday: number; last_week: number; total: number };
-}
+export type CharacterFwStats = RawFwStats;
 
 export function getCharacterFwStats(
   characterId: number,

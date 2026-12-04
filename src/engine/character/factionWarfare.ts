@@ -15,7 +15,7 @@ export interface FwStats {
   victoryPoints: FwBucket;
 }
 
-interface RawBucket {
+export interface RawFwBucket {
   yesterday: number;
   last_week: number;
   total: number;
@@ -26,23 +26,23 @@ export interface RawFwStats {
   enlisted_on?: string;
   current_rank?: number;
   highest_rank?: number;
-  kills: RawBucket;
-  victory_points: RawBucket;
+  kills?: RawFwBucket;
+  victory_points?: RawFwBucket;
 }
 
 const count = (n: number): number => (Number.isFinite(n) && n > 0 ? n : 0);
 
-const bucketOf = (raw: RawBucket): FwBucket => ({
-  yesterday: count(raw.yesterday),
-  lastWeek: count(raw.last_week),
-  total: count(raw.total),
+const bucketOf = (raw: RawFwBucket | undefined): FwBucket => ({
+  yesterday: count(raw?.yesterday ?? 0),
+  lastWeek: count(raw?.last_week ?? 0),
+  total: count(raw?.total ?? 0),
 });
 
 const rankOf = (rank: number | undefined): number | null =>
   rank !== undefined && Number.isInteger(rank) && rank >= 0 ? rank : null;
 
 export function parseFwStats(raw: RawFwStats): FwStats | null {
-  if (raw.faction_id === undefined) return null;
+  if (raw.faction_id === undefined || !Number.isInteger(raw.faction_id)) return null;
   return {
     factionId: raw.faction_id,
     enlistedOnMs: parseInstant(raw.enlisted_on),

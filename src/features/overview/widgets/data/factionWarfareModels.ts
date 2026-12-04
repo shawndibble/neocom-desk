@@ -36,8 +36,6 @@ const COLUMN_WIDTH: Record<FactColumn, number> = {
   enlisted: 96,
 };
 
-const num = (n: number) => formatNumber(n);
-
 function rankText(t: Translate, row: FwWidgetRow): string {
   if (row.currentRank === null) return UNKNOWN;
   return row.highestRank === null
@@ -52,17 +50,17 @@ function enlistedText(row: FwWidgetRow): string {
 function cellOf(t: Translate, row: FwWidgetRow, column: FactColumn): string {
   switch (column) {
     case 'vpWeek':
-      return num(row.victoryPoints.lastWeek);
+      return formatNumber(row.victoryPoints.lastWeek);
     case 'vpYesterday':
-      return num(row.victoryPoints.yesterday);
+      return formatNumber(row.victoryPoints.yesterday);
     case 'vpTotal':
-      return num(row.victoryPoints.total);
+      return formatNumber(row.victoryPoints.total);
     case 'killsWeek':
-      return num(row.kills.lastWeek);
+      return formatNumber(row.kills.lastWeek);
     case 'killsYesterday':
-      return num(row.kills.yesterday);
+      return formatNumber(row.kills.yesterday);
     case 'killsTotal':
-      return num(row.kills.total);
+      return formatNumber(row.kills.total);
     case 'rank':
       return rankText(t, row);
     case 'faction':
@@ -80,12 +78,12 @@ function detailOf(t: Translate, row: FwWidgetRow): RowDetailModel {
     facts: [
       fact(t(k('col.rank')), rankText(t, row)),
       fact(t(k('col.enlisted')), enlistedText(row)),
-      fact(t(k('detail.vpYesterday')), num(row.victoryPoints.yesterday)),
-      fact(t(k('detail.vpWeek')), num(row.victoryPoints.lastWeek)),
-      fact(t(k('detail.vpTotal')), num(row.victoryPoints.total)),
-      fact(t(k('detail.killsYesterday')), num(row.kills.yesterday)),
-      fact(t(k('detail.killsWeek')), num(row.kills.lastWeek)),
-      fact(t(k('detail.killsTotal')), num(row.kills.total)),
+      fact(t(k('detail.vpYesterday')), formatNumber(row.victoryPoints.yesterday)),
+      fact(t(k('detail.vpWeek')), formatNumber(row.victoryPoints.lastWeek)),
+      fact(t(k('detail.vpTotal')), formatNumber(row.victoryPoints.total)),
+      fact(t(k('detail.killsYesterday')), formatNumber(row.kills.yesterday)),
+      fact(t(k('detail.killsWeek')), formatNumber(row.kills.lastWeek)),
+      fact(t(k('detail.killsTotal')), formatNumber(row.kills.total)),
     ],
   };
 }
@@ -117,22 +115,31 @@ function tableOf(
   };
 }
 
-function numberOf(t: Translate, rows: readonly FwWidgetRow[]): NumberModel {
+function numberOf(
+  t: Translate,
+  rows: readonly FwWidgetRow[],
+  footer: string | undefined
+): NumberModel {
   const vp = sumFwBuckets(rows, 'victoryPoints');
   const kills = sumFwBuckets(rows, 'kills');
   const only = rows.length === 1 ? rows[0] : undefined;
+  const rank = only ? rankText(t, only) : UNKNOWN;
   const notes = only
-    ? [
-        [only.factionName, rankText(t, only) === UNKNOWN ? null : rankText(t, only)]
-          .filter(Boolean)
+    ? [[only.factionName, rank === UNKNOWN ? null : rank].filter(Boolean).join(' · ')].filter(
+        (note) => note.length > 0
+      )
+    : [
+        rows
+          .map((row) => `${row.characterName} ${formatNumber(row.victoryPoints.lastWeek)}`)
           .join(' · '),
-      ].filter((note) => note.length > 0)
-    : [rows.map((row) => `${row.characterName} ${num(row.victoryPoints.lastWeek)}`).join(' · ')];
+      ];
   return {
-    value: num(vp.lastWeek),
+    value: formatNumber(vp.lastWeek),
     unit: t(k('unit'), { count: vp.lastWeek }),
-    secondary: { text: t(k('killsWeek'), { count: kills.lastWeek, kills: num(kills.lastWeek) }) },
-    notes,
+    secondary: {
+      text: t(k('killsWeek'), { count: kills.lastWeek, kills: formatNumber(kills.lastWeek) }),
+    },
+    notes: footer ? [...notes, footer] : notes,
     tone: 'clear',
   };
 }
@@ -195,16 +202,15 @@ export const factionWarfare: Builder = (feeds, { t, activeCharacterId, scopeAll 
     return {
       ...base,
       emptyMessage: t(k('emptyMessage'), { count: read.length }),
-      emptyHint: t(k('emptyHint')),
+      emptyHint: [t(k('emptyHint')), footer].filter(Boolean).join(' '),
     };
   }
 
   const showCharacter = everyone && rows.length > 1;
-  const number = numberOf(t, rows);
   const table = tableOf(t, rows, footer);
   return {
     ...base,
-    number: footer ? { ...number, notes: [...(number.notes ?? []), footer] } : number,
+    number: numberOf(t, rows, footer),
     table,
     belowTables: {
       F: besideTable(table, {
@@ -214,8 +220,8 @@ export const factionWarfare: Builder = (feeds, { t, activeCharacterId, scopeAll 
     },
     charts: factionWarfareCharts(t, rows, showCharacter),
     summary: t(k('summary'), {
-      vp: num(sumFwBuckets(rows, 'victoryPoints').lastWeek),
-      kills: num(sumFwBuckets(rows, 'kills').lastWeek),
+      vp: formatNumber(sumFwBuckets(rows, 'victoryPoints').lastWeek),
+      kills: formatNumber(sumFwBuckets(rows, 'kills').lastWeek),
       count: rows.length,
     }),
   };
