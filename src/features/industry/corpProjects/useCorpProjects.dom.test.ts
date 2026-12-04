@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db, type TokenRecord } from '@/db';
 import type { CorpManufactureProject } from '@/engine/corpProjects/corpProjects';
@@ -85,5 +85,20 @@ describe('useCorpProjects', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(load).not.toHaveBeenCalled();
     expect(result.current.entries).toEqual([]);
+  });
+
+  it('reports failed when every read fails, and retry reloads', async () => {
+    await seed(1, 500, [SCOPE]);
+    load.mockResolvedValueOnce({ cached: null, needsReauth: false, fetchFailed: true });
+    const { result } = renderHook(() => useCorpProjects([1]));
+    await waitFor(() => expect(result.current.failed).toBe(true));
+    load.mockResolvedValue({
+      cached: { data: [project], fetchedAt: new Date(), fromCache: false, truncated: false },
+      needsReauth: false,
+    });
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.failed).toBe(false));
+    await waitFor(() => expect(result.current.entries).toHaveLength(1));
+    expect(result.current.age?.fromCache).toBe(false);
   });
 });

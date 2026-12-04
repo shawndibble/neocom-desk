@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  CachedEmptyState,
   Checkbox,
+  DataAgeBadge,
   DataTable,
-  EmptyState,
   IconButton,
+  LoadFailedState,
   Panel,
   Spinner,
   type DataTableColumn,
@@ -39,7 +41,7 @@ import {
   planForCorpProject,
   type CorpProjectRow,
 } from './corpProjectRows';
-import type { CharacterCorpProjects } from './useCorpProjects';
+import type { CharacterCorpProjects, CorpProjectsAge } from './useCorpProjects';
 
 interface CorpProjectsPanelProps {
   title?: string;
@@ -47,6 +49,9 @@ interface CorpProjectsPanelProps {
   meta: ReactNode;
   entries: readonly CharacterCorpProjects[];
   loading: boolean;
+  failed: boolean;
+  age: CorpProjectsAge | null;
+  onRetry: () => void;
   catalog: BlueprintCatalog;
   pi: PiData | null;
   pricingInputs: BuildPlanPricingInputs;
@@ -106,6 +111,9 @@ export function CorpProjectsPanel({
   meta,
   entries,
   loading,
+  failed,
+  age,
+  onRetry,
   catalog,
   pi,
   pricingInputs,
@@ -282,7 +290,12 @@ export function CorpProjectsPanel({
     <Panel
       title={title}
       leading={leading}
-      meta={meta}
+      meta={
+        <>
+          {meta}
+          {age && !failed && <DataAgeBadge date={age.fetchedAt} />}
+        </>
+      }
       wrapMeta
       padded={false}
       actions={
@@ -311,10 +324,20 @@ export function CorpProjectsPanel({
       ))}
       {loading ? (
         <Spinner block="panel" label={t('common.loading')} />
+      ) : failed ? (
+        <LoadFailedState
+          title={t('industry.corpProjects.failedTitle')}
+          hint={t('industry.corpProjects.failedHint')}
+          onRetry={onRetry}
+          className="py-8"
+        />
       ) : rows.length === 0 ? (
-        <EmptyState
-          title={t('industry.corpProjects.emptyTitle')}
-          hint={t('industry.corpProjects.emptyHint')}
+        <CachedEmptyState
+          result={age}
+          title={t('industry.corpProjects.cachedEmptyTitle')}
+          hint={t('industry.corpProjects.cachedEmptyHint')}
+          fetchedTitle={t('industry.corpProjects.emptyTitle')}
+          fetchedHint={t('industry.corpProjects.emptyHint')}
           className="py-8"
         />
       ) : isDesktop ? (
