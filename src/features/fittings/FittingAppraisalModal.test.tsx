@@ -110,4 +110,29 @@ describe('FittingAppraisalModal owned stock', () => {
     expect(dialog.queryByText('To buy')).not.toBeInTheDocument();
     expect(dialog.queryByRole('columnheader', { name: 'Need' })).not.toBeInTheDocument();
   });
+
+  it('counts stock anywhere when the shared preference says so, and marks a partial To buy', async () => {
+    await seedGrant(1, [ESI_REGISTRY.getCharacterAssets.scope]);
+    useAppraisalOwnedPref.setState({
+      value: { enabled: false, stationId: null, everywhere: true },
+      hydrated: true,
+    });
+    loadAllCharactersAssets.mockResolvedValue({
+      entries: [{ characterId: 1, name: 'A', truncated: false, assets: [asset(1, 4, 99)] }],
+      skipped: [],
+    });
+    const unpricedRows = [row(1, 'Alpha Module', 4, 100), row(2, 'Beta Module', 2, null)];
+    render(
+      <MemoryRouter>
+        <FittingAppraisalModal
+          open
+          onClose={() => undefined}
+          price={{ ...PRICE, rows: unpricedRows } as unknown as Appraisal}
+        />
+      </MemoryRouter>
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(await dialog.findByText('To buy (priced items only)')).toBeInTheDocument();
+    expect(dialog.getByText(/Owned counted at: any location/)).toBeInTheDocument();
+  });
 });

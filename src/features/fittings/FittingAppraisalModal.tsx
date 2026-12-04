@@ -10,7 +10,7 @@ import {
 } from '@/components/ui';
 import { useCharacterLacksEndpoints } from '@/app/useGrantedScopes';
 import type { Appraisal } from '@/engine/market/appraisal';
-import { subtractOwned, type OwnedRow } from '@/engine/market/appraisalOwned';
+import { subtractOwnedNeedFirst, type OwnedRow } from '@/engine/market/appraisalOwned';
 import { multibuyText } from '@/engine/market/haulingPlan';
 import { unpricedSellRows } from '@/features/fittings/fittingPrice';
 import {
@@ -58,11 +58,7 @@ export function FittingAppraisalModal({ open, onClose, price }: Props) {
 
   const rows: OwnedRow[] = useMemo(() => {
     if (!owned) return price.rows;
-    const withOwned: OwnedRow[] = subtractOwned(price.rows, owned);
-    return [
-      ...withOwned.filter((row) => (row.need ?? 0) > 0),
-      ...withOwned.filter((row) => row.need === 0),
-    ];
+    return subtractOwnedNeedFirst(price.rows, owned);
   }, [price.rows, owned]);
   const toBuy = owned
     ? rows.reduce((sum, row) => sum + (row.sellEach ?? 0) * (row.need ?? 0), 0)
@@ -166,7 +162,13 @@ export function FittingAppraisalModal({ open, onClose, price }: Props) {
         </div>
         {toBuy !== null && (
           <div className="flex justify-between gap-2 text-sm font-semibold">
-            <span>{t('fittings.appraisal.toBuy')}</span>
+            <span>
+              {t(
+                rows.some((row) => row.sellEach === null && (row.need ?? 0) > 0)
+                  ? 'fittings.appraisal.toBuyPartial'
+                  : 'fittings.appraisal.toBuy'
+              )}
+            </span>
             <span className="tabular-nums">{isk(toBuy)}</span>
           </div>
         )}

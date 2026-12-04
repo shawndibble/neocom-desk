@@ -7,7 +7,7 @@ import { useTableExport } from '@/components/ui/useTableExport';
 import { lpBeatsMarket, type RefineBasis } from '@/engine/market/appraisal';
 import { pileFigures, rowFigures } from '@/engine/market/appraisalRowFigures';
 import { looksLikeEftFit } from '@/engine/import/eftFit';
-import { subtractOwned, type OwnedRow } from '@/engine/market/appraisalOwned';
+import { subtractOwnedNeedFirst, type OwnedRow } from '@/engine/market/appraisalOwned';
 import type { ResolvedStandings } from '@/engine/market/standings';
 import { removeItemFromPaste } from '@/engine/market/appraisalPaste';
 import { LpStoreLink } from '@/features/loyalty/LpStoreLink';
@@ -107,11 +107,7 @@ export function useAppraisalColumns({
   } = useHaulingDemand(result ? hub.regionId : null);
   const tableRows: OwnedRow[] = useMemo(() => {
     if (!owned) return rows;
-    const withOwned: OwnedRow[] = subtractOwned(rows, owned);
-    return [
-      ...withOwned.filter((r) => (r.need ?? 0) > 0),
-      ...withOwned.filter((r) => r.need === 0),
-    ];
+    return subtractOwnedNeedFirst(rows, owned);
   }, [rows, owned]);
   const hasRefine = refineReady && pileFigures(rows, refineBasis).refinable;
   const hasLpOption = rows.some((row) => row.lpCorpName !== undefined);
