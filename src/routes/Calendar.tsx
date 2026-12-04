@@ -150,7 +150,7 @@ function CalendarView({ scope, characterCount, onScope }: CalendarViewProps) {
   const { data, error, loading, hydrated, activeCharacterId, refresh } = useRouteSnapshot(
     isAll ? loadAllCalendarBoard : loadCalendarBoard,
     undefined,
-    { cacheKey: isAll ? 'calendar-all' : 'calendar' }
+    isAll ? { cacheKey: 'calendar-all' } : { cacheKey: 'calendar' }
   );
   const isNarrow = useIsNarrow();
   const zone = useTimeZone();
