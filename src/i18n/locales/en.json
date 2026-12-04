@@ -16379,6 +16379,7 @@
       "tabVideos": "Videos"
     },
     "fontScaleLabel": "Text size",
+    "fontScaleAlias": "Font size",
     "singleKeyShortcutsLabel": "Single-key shortcuts",
     "singleKeyShortcutsHint": "G then a letter jumps to a page; ? lists them. Turn off if speech input triggers them.",
     "singleKeyShortcutsOffNote": "Single-key shortcuts are off. Esc still closes an open dialog, and the command palette still opens from its key.",
