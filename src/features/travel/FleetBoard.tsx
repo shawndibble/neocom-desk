@@ -2,7 +2,7 @@ import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { useCallback, useId, useMemo, useState } from 'react';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useTranslation } from 'react-i18next';
-import { EmptyState, Spinner } from '@/components/ui';
+import { EmptyState, LoadFailedState, Spinner } from '@/components/ui';
 import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
 import { Caret, Disclosure } from '@/components/ui/Disclosure';
 import { buildDangerRead, scanAge } from '@/engine/pilotList/dscanDanger';
@@ -101,7 +101,8 @@ export function FleetBoard({
     }
     return { board, names, infoOf, nameOf, at: Date.now() };
   }, [heldRows]);
-  const loaded = useKeyedLoad(rowsKey, loader).data;
+  const load = useKeyedLoad(rowsKey, loader);
+  const loaded = load.data;
 
   const now = useTicker(trackHistory ? AGE_TICK_MS : IDLE_TICK_MS);
 
@@ -130,6 +131,15 @@ export function FleetBoard({
       ? loaded.nameOf(ownTypeId)
       : null;
 
+  if (load.status === 'failed') {
+    return (
+      <LoadFailedState
+        title={t('common.loadFailed.fleetBoard')}
+        onRetry={load.retry}
+        className="py-10"
+      />
+    );
+  }
   if (loaded === undefined || (trackHistory && previous === undefined)) {
     return (
       <div className="flex justify-center py-10">

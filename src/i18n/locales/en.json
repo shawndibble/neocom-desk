@@ -8193,6 +8193,7 @@
       "labelled": "{{label}}: {{value}}"
     },
     "loadFailed": {
+      "fleetBoard": "Couldn't load the fleet board",
       "skills": "Couldn't load your skills",
       "wallet": "Couldn't load your wallet",
       "clones": "Couldn't load your clones",
