@@ -1,0 +1,113 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import '@/i18n';
+import type { Appraisal, AppraisalRow } from '@/engine/market/appraisal';
+import { subtractOwned } from '@/engine/market/appraisalOwned';
+import { ESI_REGISTRY } from '@/esi/registry';
+import { db } from '@/db';
+import { seedGrant } from '@/test/seed';
+import { stubViewport } from '@/test/viewport';
+import { DESKTOP_QUERY } from '@/lib/useIsDesktop';
+import { TRADE_HUBS } from '@/market/hubs';
+import { useActiveCharacter } from '@/stores/activeCharacter';
+import {
+  DEFAULT_APPRAISAL_OWNED_PREF,
+  useAppraisalOwnedPref,
+} from '@/features/market/appraisalOwnedPref';
+import { FittingAppraisalModal } from './FittingAppraisalModal';
+
+const loadAllCharactersAssets = vi.hoisted(() => vi.fn());
+vi.mock('@/features/assets/assets', () => ({ loadAllCharactersAssets }));
+
+function row(typeId: number, name: string, quantity: number, sellEach: number | null) {
+  return {
+    typeId,
+    name,
+    quantity,
+    buyEach: null,
+    sellEach,
+    buyTotal: null,
+    sellTotal: sellEach === null ? null : sellEach * quantity,
+    volume: 1,
+  } satisfies AppraisalRow;
+}
+
+const ROWS = [row(1, 'Alpha Module', 4, 100), row(2, 'Beta Module', 2, 1000)];
+const PRICE = {
+  rows: ROWS,
+  items: ROWS.map(({ typeId, name, quantity }) => ({ typeId, name, quantity })),
+  totals: { sell: 2400 },
+} as unknown as Appraisal;
+
+function asset(typeId: number, quantity: number, locationId: number) {
+  return {
+    item_id: typeId,
+    type_id: typeId,
+    quantity,
+    location_id: locationId,
+    location_type: 'station',
+    location_flag: 'Hangar',
+  };
+}
+
+function renderModal() {
+  return render(
+    <MemoryRouter>
+      <FittingAppraisalModal open onClose={() => undefined} price={PRICE} />
+    </MemoryRouter>
+  );
+}
+
+beforeEach(() => {
+  stubViewport(DESKTOP_QUERY);
+  useAppraisalOwnedPref.setState({ value: DEFAULT_APPRAISAL_OWNED_PREF, hydrated: true });
+  useActiveCharacter.setState({ activeCharacterId: 1, hydrated: true });
+});
+
+afterEach(async () => {
+  cleanup();
+  await db.tokens.clear();
+});
+
+describe('FittingAppraisalModal owned stock', () => {
+  it('shows Owned, Need and a To buy total, needed rows first', async () => {
+    await seedGrant(1, [ESI_REGISTRY.getCharacterAssets.scope]);
+    loadAllCharactersAssets.mockResolvedValue({
+      entries: [
+        {
+          characterId: 1,
+          name: 'A',
+          truncated: false,
+          assets: [asset(1, 4, TRADE_HUBS[0].stationId), asset(2, 1, TRADE_HUBS[0].stationId)],
+        },
+      ],
+      skipped: [],
+    });
+    renderModal();
+    const dialog = within(await screen.findByRole('dialog'));
+    await dialog.findByText('To buy');
+    const bodyRows = dialog.getAllByRole('row').slice(1);
+    expect(bodyRows[0]).toHaveTextContent('Beta Module');
+    expect(bodyRows[1]).toHaveTextContent('Alpha Module');
+    const expected = subtractOwned(
+      ROWS,
+      new Map([
+        [1, 4],
+        [2, 1],
+      ])
+    ).reduce((sum, r) => sum + (r.sellEach ?? 0) * r.need, 0);
+    expect(expected).toBe(1000);
+    expect(dialog.getByText('To buy').nextSibling).toHaveTextContent('1,000');
+    expect(dialog.getByText(/Owned counted at: /)).toBeInTheDocument();
+  });
+
+  it('shows the reason line and no extra columns without the assets permission', async () => {
+    await seedGrant(1, []);
+    renderModal();
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(await dialog.findByText(/Owned stock needs/)).toBeInTheDocument();
+    expect(dialog.queryByText('To buy')).not.toBeInTheDocument();
+    expect(dialog.queryByRole('columnheader', { name: 'Need' })).not.toBeInTheDocument();
+  });
+});

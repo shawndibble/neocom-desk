@@ -993,6 +993,12 @@
       "unitPrice": "Unit price",
       "lineTotal": "Total",
       "total": "Total",
+      "owned": "Owned",
+      "need": "Need",
+      "toBuy": "To buy",
+      "ownedScope": "Owned counted at: {{scope}}. Change it on the Appraisal page.",
+      "ownedLoading": "Loading what you own.",
+      "ownedUnavailable": "Owned stock needs a logged-in character with the Assets permission.",
       "copyMultibuy": "Copy to multibuy"
     },
     "export": {
