@@ -59,7 +59,11 @@ const snapshot = {
   unpricedTypeIds: new Set<number>(),
 };
 
-const hoisted = vi.hoisted(() => ({ view: null as CorpBookView | null, booksKnown: true }));
+const hoisted = vi.hoisted(() => ({
+  view: null as CorpBookView | null,
+  booksKnown: true,
+  rowsSettled: true,
+}));
 
 vi.mock('@/lib/useRouteSnapshot', () => ({
   useRouteSnapshot: () => ({
@@ -73,6 +77,7 @@ vi.mock('@/lib/useRouteSnapshot', () => ({
 vi.mock('./corpBook/useCorpBookView', () => ({
   useCorpBookView: () => ({
     booksRead: true,
+    rowsSettled: hoisted.rowsSettled,
     booksKnown: hoisted.booksKnown,
     view: hoisted.view,
     reload: vi.fn(),
@@ -86,6 +91,7 @@ vi.mock('@/features/miningTax/madePayments', () => ({
 }));
 
 const { TaxTab } = await import('./TaxTab');
+const { miningTaxEntryHref } = await import('./paymentDeepLink');
 const { keptDayKey, useNotPayingSetting } = await import('./corpBook/resolve/notPaying');
 
 const prices: DatedUnitPrices = {
@@ -127,6 +133,21 @@ const book: LoadedCorpBook = {
   memberCharacterIds: [ME],
 };
 
+const bookView = () =>
+  buildCorpBookView(
+    {
+      rows: snapshot.entries,
+      loaded: [book],
+      pricesByCorp: new Map([[CORP, prices]]),
+      corpNames: new Map([[CORP, 'Brass Meridian Logistics']]),
+      payees: [],
+      made: [],
+      characterNames: new Map([[ME, 'Kestrel Vane']]),
+      now: '2026-10-18T14:00:00Z',
+    },
+    (corp) => `${corp}`
+  );
+
 function renderTab() {
   render(
     <MemoryRouter>
@@ -139,6 +160,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-10-18T14:00:00Z'));
   hoisted.view = null;
   hoisted.booksKnown = true;
+  hoisted.rowsSettled = true;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -159,19 +181,7 @@ describe('TaxTab with a Corp Tax Book', () => {
   });
 
   it('shows the corp Payee balance, an Outstanding row and the Safe to pay note', async () => {
-    hoisted.view = buildCorpBookView(
-      {
-        rows: snapshot.entries,
-        loaded: [book],
-        pricesByCorp: new Map([[CORP, prices]]),
-        corpNames: new Map([[CORP, 'Brass Meridian Logistics']]),
-        payees: [],
-        made: [],
-        characterNames: new Map([[ME, 'Kestrel Vane']]),
-        now: '2026-10-18T14:00:00Z',
-      },
-      (corp) => `${corp}`
-    );
+    hoisted.view = bookView();
     const user = userEvent.setup();
     renderTab();
     expect(screen.getAllByText('Brass Meridian Logistics').length).toBeGreaterThan(0);
@@ -185,6 +195,22 @@ describe('TaxTab with a Corp Tax Book', () => {
     const detail = await screen.findByRole('dialog');
     expect(within(detail).getByText(/Disputed/)).toBeInTheDocument();
     expect(within(detail).queryByRole('button', { name: /^edit/i })).not.toBeInTheDocument();
+  });
+
+  it('opens a linked book row that arrives after the ledger has loaded', async () => {
+    const rowId = bookView()?.overlay?.rows[0]?.id ?? '';
+    hoisted.rowsSettled = false;
+    const tab = (
+      <MemoryRouter initialEntries={[miningTaxEntryHref(rowId)]}>
+        <TaxTab tabBar={null} tabsId="t" />
+      </MemoryRouter>
+    );
+    const { rerender } = render(tab);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    hoisted.view = bookView();
+    hoisted.rowsSettled = true;
+    rerender(tab);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 });
 

@@ -492,7 +492,7 @@ emulatorSuite('Corp Tax Book scheduled sync (emulator)', () => {
       ).toBe(true);
     });
 
-    it('matches a stranger’s donation by a Miner’s code or a notice’s, a known sender’s by who sent it', async () => {
+    it('matches a donation by a Miner’s code or a notice’s, whoever sent it, and lets that Miner read it', async () => {
       const donation = (id: number, reason: string) => ({
         id,
         date: '2026-10-17T10:00:00Z',
@@ -525,10 +525,18 @@ emulatorSuite('Corp Tax Book scheduled sync (emulator)', () => {
       expect((await runScheduledCorpSyncs(syncDeps(), fakeEsi())).synced).toBe(1);
       const payment = async (id: string) =>
         (await book().collection('payments').doc(id).get()).data();
-      expect(await payment('j1_2')).toMatchObject({ minerId: 'solo:50' });
-      expect(await payment('j1_3')).toMatchObject({ minerId: 'solo:60' });
+      expect(await payment('j1_2')).toMatchObject({ minerId: 'solo:50', uids: ['char:50'] });
+      expect(await payment('j1_3')).toMatchObject({
+        minerId: 'solo:60',
+        uid: 'char:777',
+        uids: ['char:60'],
+      });
       expect(await payment('j1_3')).not.toHaveProperty('statementId');
-      expect(await payment('j1_4')).toMatchObject({ minerId: 'solo:50' });
+      expect(await payment('j1_4')).toMatchObject({
+        minerId: 'solo:60',
+        uid: 'char:50',
+        uids: ['char:60'],
+      });
     });
 
     it('credits a known miner’s donation even when their Miner owes nothing (#6300)', async () => {
@@ -559,6 +567,31 @@ emulatorSuite('Corp Tax Book scheduled sync (emulator)', () => {
       const payment = (await book().collection('payments').doc('j1_1').get()).data();
       expect(payment?.minerId).toBe('solo:50');
       expect(payment?.reviewReason).toBeUndefined();
+    });
+
+    it('gives a placed payment with no readers its Miner’s Characters, and corrects stale ones', async () => {
+      const placed = (id: string, extra: Record<string, unknown> = {}) =>
+        book()
+          .collection('payments')
+          .doc(id)
+          .set({
+            id,
+            source: 'manual',
+            minerId: 'solo:60',
+            characterId: 777,
+            uid: 'char:777',
+            amount: 1_000_000,
+            at: '2026-10-10T12:00:00.000Z',
+            ...extra,
+          });
+      await placed('m1');
+      await placed('m2', { uids: ['char:61'] });
+      await optIn(ACCOUNTANT);
+      await runScheduledCorpSyncs(syncDeps(), fakeEsi());
+      const uids = async (id: string) =>
+        (await book().collection('payments').doc(id).get()).data()?.uids;
+      expect(await uids('m1')).toEqual(['char:60']);
+      expect(await uids('m2')).toEqual(['char:60']);
     });
 
     it('matches a held donation once the lagging ledger shows the ore mined before it was paid', async () => {

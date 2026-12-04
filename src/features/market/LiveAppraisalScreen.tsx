@@ -1,7 +1,15 @@
 import { useCallback, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCharacterCountOrLoading } from '@/features/character/useCharacters';
-import { Button, EmptyState, NativeSelect, Spinner, TextInput } from '@/components/ui';
+import {
+  Button,
+  EmptyState,
+  Field,
+  Fields,
+  NativeSelect,
+  Spinner,
+  TextInput,
+} from '@/components/ui';
 import type { Appraisal } from '@/engine/market/appraisal';
 import { ShareShell, type OpenInApp } from '@/features/share/ShareShell';
 import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
@@ -23,29 +31,33 @@ export function RepriceControls({
   const signedOut = useCharacterCountOrLoading() === 0;
   return (
     <div className="flex flex-wrap items-end gap-3 border-b border-line px-1 py-2">
-      <label className="flex flex-col gap-1 text-xs text-text-dim">
-        {t('publicAppraisal.hubLabel')}
-        <NativeSelect
-          value={choice.hubId}
-          onChange={(event) => onChange({ ...choice, hubId: event.target.value as TradeHub['id'] })}
-        >
-          {TRADE_HUBS.map((hub) => (
-            <option key={hub.id} value={hub.id}>
-              {hub.systemName}
-            </option>
-          ))}
-        </NativeSelect>
-      </label>
-      <label className="flex flex-col gap-1 text-xs text-text-dim">
-        {t('publicAppraisal.percentLabel')}
-        <TextInput
-          inputMode="decimal"
-          className="w-24"
-          value={choice.percentText}
-          aria-invalid={invalid}
-          onChange={(event) => onChange({ ...choice, percentText: event.target.value })}
-        />
-      </label>
+      <Fields variant="stacked">
+        <Field label={t('publicAppraisal.hubLabel')}>
+          <NativeSelect
+            value={choice.hubId}
+            onChange={(event) =>
+              onChange({ ...choice, hubId: event.target.value as TradeHub['id'] })
+            }
+          >
+            {TRADE_HUBS.map((hub) => (
+              <option key={hub.id} value={hub.id}>
+                {hub.systemName}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+      </Fields>
+      <Fields variant="stacked">
+        <Field label={t('publicAppraisal.percentLabel')}>
+          <TextInput
+            inputMode="decimal"
+            className="w-24"
+            value={choice.percentText}
+            aria-invalid={invalid}
+            onChange={(event) => onChange({ ...choice, percentText: event.target.value })}
+          />
+        </Field>
+      </Fields>
       {signedOut && <p className="text-xs text-text-dim">{t('publicAppraisal.keepHint')}</p>}
     </div>
   );

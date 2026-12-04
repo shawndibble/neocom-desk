@@ -127,6 +127,7 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
     madePayments,
     paymentSources,
     corpView,
+    rowsSettled,
     booksKnown,
     bookOwnerOf,
     reloadCorpBooks,
@@ -169,7 +170,7 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
     [corpView, resolvedCharacterFilter]
   );
   useHydratedStore(useSurveyPayeeId);
-  useEntryDeepLink(Boolean(data), allDisplayRows, loading, actions.openDetail);
+  useEntryDeepLink(Boolean(data), allDisplayRows, loading || !rowsSettled, actions.openDetail);
 
   const { allPayees, payeeById, duplicateAliases, ledgerPayees, filterPayees, payeeAliases } =
     useTaxPayees(data, corpView);
