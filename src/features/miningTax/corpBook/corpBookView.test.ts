@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { PayeeRecord } from '@/db';
 import type { DatedUnitPrices } from '@/features/miningTax/pricing';
+import { allMembers } from '../groupRows';
+import { bookDonationLinks, donationLinkBooks } from './bookDonationLinks';
 import { buildCorpBookView } from './corpBookView';
+import { buildDisplayRows } from './corpRows';
 import type { LoadedCorpBook } from './corpBookStore';
 
 const ME = 90000001;
@@ -285,5 +288,41 @@ describe('buildCorpBookView: what the miner reads beyond their lines (#4622)', (
       payeeName
     );
     expect(view?.overlay.rows[0].correction?.reasons).toEqual(['Missed ore']);
+  });
+
+  it("links the payer's journal donation to a book day the tax page opens", () => {
+    const book = loaded({
+      miners: [{ id: 'm1', characterIds: [ME], mainCharacterId: ME }],
+      payments: [
+        {
+          id: 'j1_555',
+          minerId: 'm1',
+          characterId: ME,
+          amount: 22_200,
+          at: '2026-10-18T10:00:00Z',
+          source: 'donation',
+        },
+      ],
+    });
+    const view = buildCorpBookView(input({ loaded: [book] }), payeeName)!;
+    const links = bookDonationLinks(
+      donationLinkBooks(view),
+      [
+        {
+          id: 777,
+          characterId: ME,
+          refType: 'player_donation',
+          amount: -22_200,
+          date: '2026-10-18T09:58:00Z',
+          secondPartyId: CORP,
+        },
+      ],
+      (id) => id
+    ).get(777);
+    expect(links).toHaveLength(1);
+    const rows = buildDisplayRows(input().rows, view.overlay, () => 'Kestrel Vane');
+    expect(rows.some((dr) => allMembers(dr).some((m) => m.assignment.id === links![0].href))).toBe(
+      true
+    );
   });
 });

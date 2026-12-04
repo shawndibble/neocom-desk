@@ -170,7 +170,9 @@ export function useWalletJournalView({
     [journalRows, activeCharacterId]
   );
   const bookLinks = useKeyedLoad(
-    donations.length > 0 ? donations.map((d) => `${d.characterId}:${d.id}`).join(',') : null,
+    journalOpen && donations.length > 0
+      ? donations.map((d) => `${d.characterId}:${d.id}`).join(',')
+      : null,
     useCallback(() => loadJournalBookLinks(donations), [donations])
   ).data;
   const miningTaxEntriesFor = useCallback(
