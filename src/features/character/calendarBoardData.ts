@@ -148,6 +148,7 @@ export async function loadCalendarBoard(characterId: number): Promise<CalendarBo
       const detail = details.get(planet.planet_id);
       if (!detail) continue;
       colonies.push({
+        planetId: planet.planet_id,
         planetName: planetNames.get(planet.planet_id) ?? `#${planet.planet_id}`,
         pins: detail.data.pins,
       });

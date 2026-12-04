@@ -5,7 +5,6 @@ import { pastDeadlineLabelKey } from '@/engine/character/board';
 import { formatDuration } from '@/lib/duration';
 import { formatTimeOfDay } from '@/lib/timestamp';
 import { useTimeZone } from '@/lib/timeFormat';
-import { highlightHref } from '@/lib/highlightParam';
 import * as Icon from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
 import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
@@ -13,6 +12,7 @@ import { RESPONSE_KEY, RESPONSE_TEXT_TONE } from './calendarResponseTone';
 import { KIND_LABEL } from './calendarKindLabels';
 import { KIND_ICON } from './calendarKindIcons';
 import { KIND_TEXT } from '@/components/ui/kindTone';
+import { boardItemHref } from './boardItemHref';
 
 export interface CharacterBoardRowProps {
   item: CharacterBoardItem;
@@ -40,8 +40,7 @@ export function CharacterBoardRow({
     : t('calendar.due', { duration: formatDuration(item.remainingMs / 1000) });
 
   const openable = item.kind === 'calendarEvent' && onSelectEvent !== undefined;
-  const contractHref =
-    item.kind === 'contractExpiry' ? highlightHref('/contracts/history', item.sourceId) : null;
+  const linkHref = boardItemHref(item);
 
   const body = (
     <>
@@ -75,10 +74,10 @@ export function CharacterBoardRow({
     </>
   );
 
-  if (contractHref) {
+  if (linkHref) {
     return (
       <Link
-        to={contractHref}
+        to={linkHref}
         className={cx(
           'group flex min-h-9 w-full items-start gap-2.5 px-3 py-2 text-left',
           rowInteractiveClassName,

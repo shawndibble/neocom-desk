@@ -85,6 +85,7 @@ export function toIndustryJobSources(
 }
 
 export interface ColonyPins {
+  planetId: number;
   planetName: string;
   pins: readonly PlanetPin[];
 }
@@ -101,6 +102,7 @@ export function toPlanetExtractionSources(colonies: readonly ColonyPins[]): Boar
         id: String(pin.pin_id),
         subject: colony.planetName,
         detail: '',
+        detailId: String(colony.planetId),
         deadlineMs,
         ...(startMs === null ? {} : { startMs }),
       });

@@ -163,14 +163,20 @@ describe('toPlanetExtractionSources', () => {
   });
 
   it('takes one program per extractor pin, named for its planet', () => {
-    const [source] = toPlanetExtractionSources([{ planetName: 'Pochven IV', pins: [pin()] }]);
-    expect(source).toMatchObject({ id: '7', subject: 'Pochven IV' });
+    const [source] = toPlanetExtractionSources([
+      { planetId: 40, planetName: 'Pochven IV', pins: [pin()] },
+    ]);
+    expect(source).toMatchObject({ id: '7', subject: 'Pochven IV', detailId: '40' });
     expect(source.deadlineMs).toBe(Date.parse('2026-09-08T02:00:00Z'));
   });
 
   it('starts the program at the extractor install time', () => {
     const [source] = toPlanetExtractionSources([
-      { planetName: 'Pochven IV', pins: [pin({ install_time: ISO('2026-09-05T02:00:00Z') })] },
+      {
+        planetId: 40,
+        planetName: 'Pochven IV',
+        pins: [pin({ install_time: ISO('2026-09-05T02:00:00Z') })],
+      },
     ]);
     expect(source.startMs).toBe(Date.parse('2026-09-05T02:00:00Z'));
   });
@@ -178,14 +184,16 @@ describe('toPlanetExtractionSources', () => {
   it('ignores pins that are not extractors', () => {
     expect(
       toPlanetExtractionSources([
-        { planetName: 'Amarr VII', pins: [pin({ extractor_details: undefined })] },
+        { planetId: 40, planetName: 'Amarr VII', pins: [pin({ extractor_details: undefined })] },
       ])
     ).toEqual([]);
   });
 
   it('ignores an extractor with no program running', () => {
     expect(
-      toPlanetExtractionSources([{ planetName: 'Hek IV', pins: [pin({ expiry_time: undefined })] }])
+      toPlanetExtractionSources([
+        { planetId: 40, planetName: 'Hek IV', pins: [pin({ expiry_time: undefined })] },
+      ])
     ).toEqual([]);
   });
 });
@@ -484,7 +492,13 @@ describe('toMercenaryDenSources', () => {
 
   it('names an unnamed planet by its id', () => {
     const [source] = toMercenaryDenSources(
-      [den({ planetName: null, state: 'reinforced', reinforcedUntilMs: NOW + HOUR_MS })],
+      [
+        den({
+          planetName: null,
+          state: 'reinforced',
+          reinforcedUntilMs: NOW + HOUR_MS,
+        }),
+      ],
       NOW
     );
     expect(source.subject).toBe('#40000001');
