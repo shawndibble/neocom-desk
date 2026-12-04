@@ -221,7 +221,7 @@ export function BlueprintAcquisitionModal({
   );
   const lpOffers = lp.status === 'ready' ? lp.data.map((m) => m.offer) : [];
   const turnIns = useLoad(
-    () => loadLpTurnInPricer(hub, lpOffers),
+    () => loadLpTurnInPricer(hub, lpOffers, true),
     `${hub.id}:${lpOffers.map((o) => o.offer_id).join(',')}`
   );
 
@@ -560,9 +560,10 @@ export function BlueprintAcquisitionModal({
 
         {visible.length === 0 ? (
           loading.length === 0 &&
-          unavailable.length === 0 &&
           (rows.length === 0 ? (
-            <EmptyState variant="inline" title={t('industry.bpAcqNoSources')} />
+            unavailable.length === 0 && (
+              <EmptyState variant="inline" title={t('industry.bpAcqNoSources')} />
+            )
           ) : (
             <EmptyState
               title={t('industry.bpAcqNoMatches')}

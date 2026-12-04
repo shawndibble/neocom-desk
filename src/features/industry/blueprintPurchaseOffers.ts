@@ -49,14 +49,18 @@ export type LpTurnInPricer = (offer: LoyaltyStoreOffer) => number | null;
 
 export async function loadLpTurnInPricer(
   hub: TradeHub,
-  offers: readonly LoyaltyStoreOffer[]
+  offers: readonly LoyaltyStoreOffer[],
+  failOnPriceError = false
 ): Promise<LpTurnInPricer> {
   const turnInIds = [
     ...new Set(offers.flatMap((offer) => offer.required_items.map((item) => item.type_id))),
   ];
   if (turnInIds.length === 0) return () => 0;
   const [prices, owned] = await Promise.all([
-    getHubPrices(hub, turnInIds).catch(() => new Map()),
+    getHubPrices(hub, turnInIds).catch((error: unknown) => {
+      if (failOnPriceError) throw error;
+      return new Map();
+    }),
     loadOwnedStockSnapshot().catch(() => EMPTY_OWNED_STOCK_SNAPSHOT),
   ]);
   const ownedStock = detectOwnedStock(owned.sources, new Set(turnInIds));

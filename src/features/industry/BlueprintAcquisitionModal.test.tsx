@@ -739,6 +739,20 @@ describe('BlueprintAcquisitionModal — empty and failed states', () => {
     expect(mockedGetOrderBook.mock.calls.length).toBe(calls);
   });
 
+  it('keeps the filter empty state when another source failed', async () => {
+    const user = userEvent.setup();
+    mockedLoadContracts.mockResolvedValue(snapshot([contract({ isMultiType: true })]));
+    mockedGetOrderBook.mockRejectedValue(new Error('down'));
+    renderModal();
+    await rowWith('Bundle: the price covers the whole contract');
+    await user.click(screen.getByRole('button', { name: /Filters/ }));
+    await user.click(
+      screen.getByRole('button', { name: 'Hide bundles, barter and unpriced offers' })
+    );
+    expect(await screen.findByRole('button', { name: 'Reset filters' })).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load sell orders.")).toBeInTheDocument();
+  });
+
   it.each([
     ['ME', '50', 'ME must be a whole number from 0 to 10.'],
     ['TE', '99', 'TE must be a whole number from 0 to 20.'],
