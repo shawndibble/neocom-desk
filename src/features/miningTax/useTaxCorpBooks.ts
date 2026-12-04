@@ -162,6 +162,7 @@ export function useTaxCorpBooks(
     madePayments,
     paymentSources,
     corpView,
+    booksRead,
     booksKnown,
     bookOwnerOf,
     reloadCorpBooks,
