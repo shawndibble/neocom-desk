@@ -63,7 +63,7 @@ export function featuredKinds(
   let n = 0;
   for (const widget of board.defaultLayout(() => `f${n++}`).widgets) {
     const kind = getKind(widget.kind);
-    if (!kind || kind.availability === 'comingSoon') continue;
+    if (!kind) continue;
     if (!offered.has(kind.id) || seen.has(kind.id)) continue;
     seen.add(kind.id);
     out.push(kind);

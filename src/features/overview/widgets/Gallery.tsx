@@ -112,41 +112,32 @@ function GalleryItem({
   const { t } = useTranslation();
   const board = useWidgetBoard();
   const title = t(kind.titleKey);
-  const soon = kind.availability === 'comingSoon';
   let status = '';
   if (justAdded) status = t('overview.gallery.added');
   else if (count > 0) status = t(boardKey(board, 'gallery.onBoard'), { count });
-  let action = null;
-  if (!soon) {
-    action = full ? (
-      <span className="text-xs text-text-dim">{t('overview.gallery.limit')}</span>
-    ) : (
-      <Button
-        variant="ghost"
-        size={isPhone ? 'md' : 'sm'}
-        className={isPhone ? 'min-h-9 min-w-20' : undefined}
-        aria-label={
-          count > 0
-            ? t('overview.gallery.addAnotherLabel', { title })
-            : t('overview.gallery.addLabel', { title })
-        }
-        onClick={() => onAdd(kind.id)}
-      >
-        {count > 0 ? t('overview.gallery.addAnother') : t('overview.gallery.add')}
-      </Button>
-    );
-  }
+  const action = full ? (
+    <span className="text-xs text-text-dim">{t('overview.gallery.limit')}</span>
+  ) : (
+    <Button
+      variant="ghost"
+      size={isPhone ? 'md' : 'sm'}
+      className={isPhone ? 'min-h-9 min-w-20' : undefined}
+      aria-label={
+        count > 0
+          ? t('overview.gallery.addAnotherLabel', { title })
+          : t('overview.gallery.addLabel', { title })
+      }
+      onClick={() => onAdd(kind.id)}
+    >
+      {count > 0 ? t('overview.gallery.addAnother') : t('overview.gallery.add')}
+    </Button>
+  );
   return (
     <Well size="lg" as="li" className={cx('grid gap-2', dim && 'opacity-75')}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
             {title}
-            {soon && (
-              <span className="rounded-xs border border-line-bright px-1.5 text-[0.6875rem] font-bold tracking-widest text-text-dim uppercase">
-                {t('overview.gallery.comingSoon')}
-              </span>
-            )}
           </div>
           <p className="mt-0.5 text-sm text-text-dim">{t(kind.descKey)}</p>
         </div>
@@ -177,7 +168,7 @@ function GalleryItem({
           {status}
         </span>
       </div>
-      {showPreview && !soon && <Preview kind={kind} />}
+      {showPreview && <Preview kind={kind} />}
     </Well>
   );
 }

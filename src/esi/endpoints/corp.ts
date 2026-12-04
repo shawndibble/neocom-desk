@@ -7,7 +7,7 @@ import type { EndpointOptions } from './options';
 export interface CorporationPublicInfo {
   name: string;
   ticker: string;
-  ceo_id: number;
+  ceo_id?: number;
   creator_id: number;
   member_count: number;
   tax_rates?: { isk?: number; loyalty_point?: number };

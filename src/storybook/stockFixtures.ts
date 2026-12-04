@@ -161,7 +161,7 @@ export function stockFixtureRoutes(): FixtureRoute[] {
       respond: () => ({ body: { solar_system_id: 30002659, station_id: DODIXIE } }),
     },
     { path: at('/skills'), respond: () => ({ body: { skills: [], total_sp: 0 } }) },
-    { path: at('/standings/'), respond: () => ({ body: [] }) },
+    { path: at('/standings/?'), respond: () => ({ body: [] }) },
     { path: at('/implants'), respond: () => ({ body: [] }) },
     {
       path: at('/assets'),

@@ -18,7 +18,7 @@ import {
   loadWalletTransactions,
 } from '@/features/character/wallet';
 import { KEY as ASSETS_KEY, loadCharacterAssets } from '@/features/assets/assets';
-import { KEYS as ORDER_KEYS, loadOrders, loadOrderHistory } from '@/features/character/orders';
+import { KEYS as ORDER_KEYS, loadOrders } from '@/features/character/orders';
 import { KEY as CONTRACTS_KEY, loadContracts } from '@/features/character/contracts';
 import { loadMailHeaders, loadMailLabels, prefetchMailBodies } from '@/features/character/mail';
 import { loadCalendarEvents, prefetchCalendarEventDetails } from '@/features/character/calendar';
@@ -149,12 +149,6 @@ export const PREFETCH_TASKS: readonly PrefetchTask[] = [
     cacheKey: MINING_KEYS.ledger,
     endpoints: ['getCharacterMining'],
     run: loadMiningLedger,
-  },
-  {
-    id: 'order-history',
-    cacheKey: ORDER_KEYS.history,
-    endpoints: ['getCharacterOrderHistory'],
-    run: loadOrderHistory,
   },
   {
     id: 'blueprints',

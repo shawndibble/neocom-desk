@@ -20,13 +20,14 @@ export async function findOwnCeoCorps(
   const found = await Promise.all(
     [...corpIds].map(async (corporationId): Promise<AddCorpsCandidate | null> => {
       const info = await loadCorporationLive(corporationId).catch(() => null);
-      if (!info || !byId.has(info.ceo_id)) return null;
-      if (corpOf.get(info.ceo_id) !== corporationId) return null;
+      const ceoId = info?.ceo_id;
+      if (!info || ceoId === undefined || !byId.has(ceoId)) return null;
+      if (corpOf.get(ceoId) !== corporationId) return null;
       return {
         corporationId,
         name: info.name,
-        ceoCharacterId: info.ceo_id,
-        ceoName: byId.get(info.ceo_id)!,
+        ceoCharacterId: ceoId,
+        ceoName: byId.get(ceoId)!,
       };
     })
   );

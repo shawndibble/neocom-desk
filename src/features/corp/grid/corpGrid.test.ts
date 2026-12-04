@@ -104,10 +104,6 @@ describe('the Corp Board default layout', () => {
   it('opens Members as its joins chart, so the card is not one number in an empty box', () => {
     expect(corpDefaultLayout().widgets.find((w) => w.kind === 'corpMembers')?.view).toBe('chart');
   });
-
-  it('never puts a coming-soon kind in the default', () => {
-    for (const kind of DEFAULT_KINDS) expect(getKind(kind)?.availability, kind).toBe('available');
-  });
 });
 
 describe('the Corp Board board', () => {

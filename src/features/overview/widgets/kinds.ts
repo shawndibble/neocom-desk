@@ -55,8 +55,6 @@ export type KindCategory = OverviewCategory | CorpCategory;
 
 export type BoardId = 'overview' | 'corp';
 
-export type KindAvailability = 'available' | 'comingSoon';
-
 export interface WidgetKindDef {
   id: WidgetKindId;
   titleKey: string;
@@ -83,7 +81,6 @@ export interface WidgetKindDef {
   hasNamedShows: boolean;
   endpoints: readonly EsiEndpointId[];
   emptyMessageKey: string;
-  availability: KindAvailability;
 }
 
 export const WALLET_TRADE_ENDPOINTS: readonly EsiEndpointId[] = [
@@ -113,7 +110,6 @@ interface Spec {
   shows?: readonly WidgetShow[];
   rangelessShows?: readonly WidgetShow[];
   namedShows?: true;
-  soon?: true;
   endpoints: readonly EsiEndpointId[];
 }
 
@@ -564,7 +560,6 @@ export const WIDGET_KINDS: readonly WidgetKindDef[] = Object.entries(
   hasNamedShows: s.namedShows === true,
   endpoints: s.endpoints,
   emptyMessageKey: `overview.widgets.${id}.empty`,
-  availability: s.soon ? 'comingSoon' : 'available',
 }));
 
 const BY_ID = new Map(WIDGET_KINDS.map((k) => [k.id, k]));
@@ -608,7 +603,7 @@ export function widgetKeys(
 }
 
 export function isAddable(id: WidgetKindId): boolean {
-  return BY_ID.get(id)?.availability === 'available';
+  return BY_ID.has(id);
 }
 
 export function boardKinds(board: BoardId): WidgetKindDef[] {
