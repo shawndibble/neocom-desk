@@ -57,7 +57,7 @@ describe('summarizeContracts', () => {
   it('uses the corporation as owner for corp contracts', () => {
     const rows = [make({ for_corporation: true, price: 50 })];
     expect(summarizeContracts(rows, () => 99).toReceive).toBe(50);
-    expect(summarizeContracts(rows, () => 10).toPay).toBe(50);
+    expect(summarizeContracts(rows, () => 20).toPay).toBe(50);
   });
 
   it('treats a corp-issued contract as issued by the issuing character', () => {
