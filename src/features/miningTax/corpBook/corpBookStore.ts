@@ -1,3 +1,4 @@
+import { soloMinerId } from '../../../../functions/src/corpTaxBookDonationMatch';
 import { LATE_NOTICES, RUNNING_ACCOUNTS } from '../../../../functions/src/corpTaxBookVersionKeys';
 import {
   collection,
@@ -251,7 +252,8 @@ const docsOf = (snap: QuerySnapshot): Docs => snap.docs.map((d) => ({ id: d.id, 
 
 export function readPayments(
   docs: Docs,
-  claimantUids: ReadonlySet<string>
+  claimantUids: ReadonlySet<string>,
+  ownMinerIds: ReadonlySet<string>
 ): {
   held: HeldPayment[];
   payments: TaxPayment[];
@@ -268,8 +270,10 @@ export function readPayments(
     const read = readPayment(id, data);
     if (!read) continue;
     out.held.push(read.held);
-    if (read.payment) out.payments.push(read.payment);
-    if (typeof data.uid !== 'string' || !claimantUids.has(data.uid)) continue;
+    const claimant = typeof data.uid === 'string' && claimantUids.has(data.uid);
+    if (read.payment && (claimant || ownMinerIds.has(read.payment.minerId)))
+      out.payments.push(read.payment);
+    if (!claimant) continue;
     if (read.claimable) out.claimable.push(read.claimable);
     if (read.inReview) out.inReview.push(read.inReview);
   }
@@ -303,7 +307,7 @@ async function readOneBook(
   corporationId: number,
   characterIds: readonly number[],
   billedHere: (characterId: number) => 'billed' | 'not-billed' | 'unknown',
-  altIds: readonly number[] = []
+  altIds: readonly number[]
 ): Promise<LoadedCorpBook | null> {
   const fs = getSyncFirestore(characterIds[0]);
   const root = `corps/${corporationId}`;
@@ -438,9 +442,19 @@ async function readOneBook(
     }
     miners.push(minerDocs.flatMap((d) => readMiner(d.id, d.data) ?? []));
   }
-  for (const altId of altIds)
-    paymentDocs.push(...((await orNone(readAltPayments(altId, corporationId, versions))) ?? []));
-  const { payments, held, claimable, inReview } = readPayments(paymentDocs, claimantUids);
+  for (const read of await Promise.all(
+    altIds.map((altId) => orNone(readAltPayments(altId, corporationId, versions)))
+  ))
+    paymentDocs.push(...(read ?? []));
+  const ownMinerIds = new Set([
+    ...characterIds.map(soloMinerId),
+    ...miners.flat().flatMap((m) => [m.id, ...(m.aliases ?? [])]),
+  ]);
+  const { payments, held, claimable, inReview } = readPayments(
+    paymentDocs,
+    claimantUids,
+    ownMinerIds
+  );
   const notices = noticesOfDocs(noticeDocs);
   const structureNames = refineryNamesOf(notices);
   return {

@@ -182,7 +182,8 @@ describe('readPayments: each payment once, whoever’s read found it', () => {
         doc('j1_1', { characterId: 5, uid: 'char:5', minerId: 'g1' }),
         doc('j1_1', { characterId: 5, uid: 'char:5', minerId: 'g1' }),
       ],
-      new Set(['char:5'])
+      new Set(['char:5']),
+      new Set(['g1'])
     );
     expect(read.held).toHaveLength(1);
     expect(read.payments.map((p) => p.id)).toEqual(['j1_1']);
@@ -194,10 +195,25 @@ describe('readPayments: each payment once, whoever’s read found it', () => {
         doc('j1_2', { characterId: 7, uid: 'char:7', minerId: 'g1' }),
         doc('j1_3', { characterId: 99, uid: 'char:99', minerId: 'g1' }),
       ],
-      new Set(['char:5'])
+      new Set(['char:5']),
+      new Set(['g1'])
     );
     expect(read.payments.map((p) => p.id)).toEqual(['j1_2', 'j1_3']);
     expect(read.held.map((h) => h.characterId)).toEqual([7, 99]);
+  });
+
+  it('counts an alt’s payment only when it pays one of the player’s own Miners', () => {
+    const read = readPayments(
+      [
+        doc('j1_7', { characterId: 7, uid: 'char:7', minerId: 'g1' }),
+        doc('j1_8', { characterId: 7, uid: 'char:7', minerId: 'friend' }),
+        doc('j1_9', { characterId: 5, uid: 'char:5', minerId: 'friend' }),
+      ],
+      new Set(['char:5']),
+      new Set(['g1'])
+    );
+    expect(read.payments.map((p) => p.id)).toEqual(['j1_7', 'j1_9']);
+    expect(read.held).toHaveLength(3);
   });
 
   it('offers only what a book Character sent to claim or answer, never an alt’s', () => {
@@ -207,7 +223,8 @@ describe('readPayments: each payment once, whoever’s read found it', () => {
         doc('j1_5', { characterId: 7, uid: 'char:7' }),
         doc('j1_6', { characterId: 7, uid: 'char:7', reviewReason: 'no-open-balance' }),
       ],
-      new Set(['char:5'])
+      new Set(['char:5']),
+      new Set(['g1'])
     );
     expect(read.claimable.map((c) => c.id)).toEqual(['j1_4']);
     expect(read.inReview).toEqual([]);

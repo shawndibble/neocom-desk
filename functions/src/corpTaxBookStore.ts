@@ -1,4 +1,4 @@
-import { utcDay } from './timeConstants.js';
+import { DAY_MS, utcDay } from './timeConstants.js';
 import { randomBytes } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import {
@@ -671,12 +671,8 @@ export async function storeFeederExtractions(
 
 export const readerMinerOf = (id: string, d: Data): ReaderMiner => ({
   id,
-  characterIds: (d.characterIds as number[] | undefined) ?? [],
+  ...minerDocOf(d)!,
   ...(Array.isArray(d.aliases) ? { aliases: d.aliases as string[] } : {}),
-  ...(Array.isArray(d.officerClaimed) ? { officerClaimed: d.officerClaimed as number[] } : {}),
-  ...(Array.isArray(d.pendingConfirmation)
-    ? { pendingConfirmation: d.pendingConfirmation as number[] }
-    : {}),
 });
 
 async function loadReaderMiners(db: Firestore, corporationId: number): Promise<ReaderMiner[]> {
@@ -684,23 +680,56 @@ async function loadReaderMiners(db: Firestore, corporationId: number): Promise<R
   return snap.docs.map((d) => readerMinerOf(d.id, d.data()));
 }
 
-const READER_FIXES_PER_BATCH = 400;
+const READER_FIXES_AT_ONCE = 50;
+const PAYMENT_READERS_AT = 'paymentReadersAt';
 
 export async function refreshPaymentReaders(
   db: Firestore,
   corporationId: number,
-  payments: readonly { id: string; minerId?: string; uids?: readonly string[] }[],
-  miners: readonly ReaderMiner[]
+  now: number
 ): Promise<number> {
-  const fixes = paymentReaderFixes(payments, miners);
-  const payDocs = sub(db, corporationId, PAYMENTS);
-  for (const part of chunk(fixes, READER_FIXES_PER_BATCH)) {
-    const batch = db.batch();
-    for (const f of part) batch.update(payDocs.doc(f.id), { uids: f.uids });
-    await batch.commit();
+  const [miners, paid] = await Promise.all([
+    loadReaderMiners(db, corporationId),
+    sub(db, corporationId, PAYMENTS).get(),
+  ]);
+  const snaps = new Map(paid.docs.map((d) => [d.id, d]));
+  const fixes = paymentReaderFixes(
+    paid.docs.map((d) => {
+      const minerId = d.get('minerId') as unknown;
+      const uids = d.get('uids') as unknown;
+      return {
+        id: d.id,
+        ...(typeof minerId === 'string' ? { minerId } : {}),
+        ...(Array.isArray(uids) ? { uids: uids as string[] } : {}),
+      };
+    }),
+    miners
+  );
+  let fixed = 0;
+  for (const part of chunk(fixes, READER_FIXES_AT_ONCE)) {
+    const done = await Promise.all(
+      part.map(async (f) => {
+        const snap = snaps.get(f.id)!;
+        try {
+          await snap.ref.update({ uids: f.uids }, { lastUpdateTime: snap.updateTime });
+          return 1;
+        } catch (e) {
+          const code = (e as { code?: number }).code;
+          if (code === 9 || code === 5) return 0;
+          throw e;
+        }
+      })
+    );
+    fixed += done.filter(Boolean).length;
   }
-  return fixes.length;
+  await bookRef(db, corporationId).update({ [PAYMENT_READERS_AT]: now });
+  return fixed;
 }
+
+const readersDue = (book: DocumentSnapshot, now: number) => {
+  const at = book.get(PAYMENT_READERS_AT) as unknown;
+  return typeof at !== 'number' || now - at >= DAY_MS;
+};
 
 export async function syncBookAs(
   deps: BookDeps,
@@ -821,6 +850,10 @@ export async function syncBookAs(
       }
     );
   });
+  if (!options.scheduled && readersDue(held, now))
+    await refreshPaymentReaders(deps.db, input.corporationId, now).catch((e) =>
+      console.error('payment readers not refreshed', e instanceof Error ? e.message : e)
+    );
   if (input.uncounted !== undefined)
     await storeUncounted(deps, input.corporationId, input.uncounted).catch((e) =>
       console.error('uncounted donations write failed', e instanceof Error ? e.message : e)
@@ -2859,7 +2892,7 @@ export async function promoteProvenClaims(
     for (const p of plans) {
       const uids = p.characterIds.map((x) => `char:${x}`);
       const refs: { ref: DocumentReference; uids: string[] }[] = [];
-      for (const name of [...MINER_KEYED, DISPUTES]) {
+      for (const name of [...MINER_KEYED.filter((n) => n !== PAYMENTS), DISPUTES]) {
         const snap = await tx.get(
           sub(deps.db, corporationId, name).where('minerId', '==', p.minerId)
         );
