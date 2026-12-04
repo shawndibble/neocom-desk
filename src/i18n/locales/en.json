@@ -15094,6 +15094,8 @@
       "tradedRangeTip": "Traded range is the day's lowest and highest trade.",
       "tradedRangeAtCloseTip": "Traded range is the day's lowest and highest trade. Best buy/sell at close is the best order still listed at 23:45 UTC, so it can sit outside the range.",
       "orderCount": "Orders",
+      "destroyed": "Destroyed per day",
+      "destroyedTip": "Units of this item destroyed in killmails that day, own scale. Dropped items are not counted. Counted from the public daily killmail archive, so it ends at the last full UTC day.",
       "volume": "Volume",
       "emptyTitle": "No price history",
       "emptyHint": "No market history for this item in this region yet.",
