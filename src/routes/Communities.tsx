@@ -31,11 +31,8 @@ import { db } from '@/db';
 import { CommunityDetail } from '@/features/communities/CommunityDetail';
 import { Pill } from '@/components/ui/Pill';
 import { communityInitials } from '@/features/communities/communityInitials';
-import {
-  COMMUNITY_TABS,
-  INVITES_TAB_PARAM,
-  MINE_VIEW_PARAM,
-} from '@/features/communities/communityTabs';
+import { INVITES_TAB_PARAM, MINE_VIEW_PARAM } from '@/features/communities/communityTabs';
+import { ALL_COMMUNITIES_PARAM } from '@/features/communities/communityUrl';
 import { CreateCommunityDialog } from '@/features/communities/CreateCommunityDialog';
 import {
   isCommunityAdmin,
@@ -116,7 +113,8 @@ export function Communities() {
   }, [openId, reduced]);
 
   const legacyInvites = params.get('tab') === INVITES_TAB_PARAM;
-  const openShown = communities?.some((community) => community.id === openId) ?? false;
+  const shownId = openId ?? (communities?.length === 1 ? communities[0].id : null);
+  const openShown = communities?.some((community) => community.id === shownId) ?? false;
   useEffect(() => {
     if (!legacyInvites || !openShown) return;
     setParams(
@@ -132,12 +130,13 @@ export function Communities() {
   if (!hydrated) return <Spinner label={t('communities.loading')} />;
   if (characterId === null) return <Navigate to="/characters" replace />;
 
-  const selectedId = params.get('community');
+  const soleId = communities?.length === 1 ? communities[0].id : null;
+  const selectedId = params.get('community') ?? soleId;
   const selected = communities?.find((community) => community.id === selectedId) ?? null;
   const tabParam = params.get('tab');
-  const initialTab = COMMUNITY_TABS.find((tab) => tab === tabParam);
   const initialSharing = params.get('view') === MINE_VIEW_PARAM;
-  const open = (id: string | null) => setParams(id ? { community: id } : {}, { replace: true });
+  const open = (id: string | null) =>
+    setParams({ community: id ?? ALL_COMMUNITIES_PARAM }, { replace: true });
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
@@ -167,7 +166,11 @@ export function Communities() {
       )}
       {failed && selected && <InlineError>{t('communities.loadFailed')}</InlineError>}
       {selected && communities ? (
-        communities.length > 1 && (
+        communities.length === 1 ? (
+          <Button size="sm" variant="ghost" className="self-start" onClick={() => open(null)}>
+            {t('communities.allCommunities')}
+          </Button>
+        ) : (
           <Select
             value={selected.id}
             onValueChange={(id) => {
@@ -245,10 +248,8 @@ export function Communities() {
           <CommunityDetail
             key={`${characterId}:${selected.id}`}
             community={selected}
-            initialTab={initialTab}
             initialSharing={initialSharing}
             initialPanel={tabParam === INVITES_TAB_PARAM ? 'invites' : undefined}
-            initialRequestId={params.get('request') ?? undefined}
             characterId={characterId}
             onChanged={() => refresh()}
             onPatch={(patch) =>
