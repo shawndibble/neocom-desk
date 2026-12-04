@@ -1,10 +1,11 @@
+import { worldNow } from './clock';
 import { DAY_MS, HOUR_MS } from '../../../../src/lib/age';
 import { utcDay } from '../../../../src/engine/localDay';
 import { mix } from '../../sandbox/gen';
 import { ARDEN, MIRA, STATIONS, SYSTEMS } from './cast';
 import { T } from './catalog';
 
-const iso = (offsetMs: number) => new Date(Date.now() + offsetMs).toISOString();
+const iso = (offsetMs: number) => new Date(worldNow() + offsetMs).toISOString();
 
 type JobSpec = [number, number, number, number, 'active' | 'ready' | 'delivered', number];
 const MIRA_JOBS: JobSpec[] = [
@@ -90,7 +91,7 @@ export function mining(characterId: number) {
     [T.veldspar, T.scordite, T.pyroxeres, T.plagioclase].forEach((typeId, index) => {
       if ((back + index) % 3 === 2) return;
       rows.push({
-        date: utcDay(Date.now() - back * DAY_MS),
+        date: utcDay(worldNow() - back * DAY_MS),
         quantity: 14_000 + mix(back * 7 + index) * 40,
         solar_system_id: systems[(back + index) % systems.length],
         type_id: typeId,
