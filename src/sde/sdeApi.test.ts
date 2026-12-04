@@ -105,6 +105,16 @@ describe('sdeRecord', () => {
       expect(latestCalls).toHaveLength(1);
     });
 
+    it('answers null when the re-resolve itself fails', async () => {
+      releaseChanges();
+      await sdeRecord('types', 2);
+      vi.advanceTimersByTime(10 * 60_000);
+      fetchMock.mockImplementation(async (input) =>
+        String(input).endsWith('/latest/') ? json({}, 503) : json({ error: 'Not found' }, 404)
+      );
+      expect(await sdeRecord('types', 7)).toBeNull();
+    });
+
     it('shares one re-resolve between concurrent misses', async () => {
       const publish = releaseChanges();
       await sdeRecord('types', 2);

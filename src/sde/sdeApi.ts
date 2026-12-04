@@ -35,16 +35,19 @@ function newerRelease(stale: string): Promise<string | null> {
     const current = await resolveRelease();
     if (current !== stale) return current;
     if (Date.now() - resolvedAt < MIN_RE_RESOLVE_MS) return null;
+    resolvedAt = Date.now();
     resolveRelease.reset();
     const fresh = await resolveRelease();
     return fresh === stale ? null : fresh;
-  })().finally(() => {
-    refreshing = null;
-  });
+  })()
+    .catch(() => null)
+    .finally(() => {
+      refreshing = null;
+    });
   return refreshing;
 }
 
-async function readRecord(release: string, path: string): Promise<Response> {
+function readRecord(release: string, path: string): Promise<Response> {
   return get(`${SDE_API_BASE}/${release}/${path}.json`);
 }
 
