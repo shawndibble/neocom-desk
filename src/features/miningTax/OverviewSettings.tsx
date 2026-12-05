@@ -7,7 +7,8 @@ import { HubMenu } from '@/features/market/HubMenu';
 import { RefiningSetupFields } from '@/features/refining/RefiningSetupFields';
 import type { useRefiningSetup } from '@/features/refining/useRefiningSetup';
 import { cx } from '@/lib/cx';
-import { basisSummary, type ValueBasis } from './basisLabel';
+import { basisSummary } from './basisLabel';
+import type { ValueBasis } from './overviewView';
 import { MINING_YIELD_RANGES, type MiningYieldRange } from '@/engine/miningTax/yieldRange';
 import { PRICES_FROM, type PricesFrom } from '@/engine/miningTax/priceBasis';
 import { REFINE_BASES, type RefineBasis } from '@/engine/market/appraisal';
@@ -131,7 +132,7 @@ export function HubReadout({ basis, suffix }: { basis: ValueBasis; suffix?: stri
         triggerClassName={cx(popoverValueClassName, 'inline-flex min-h-6 items-baseline')}
         triggerLabel={t('miningTax.overview.basis.hubMenuLabel', { hub: basis.hubName })}
       >
-        {`${basis.hubName} · ${basis.percent}%`}
+        {t('miningTax.overview.basis.hubReadout', { hub: basis.hubName, percent: basis.percent })}
       </HubMenu>{' '}
       {basisSummary(t, basis)}
       {suffix && ` · ${suffix}`}

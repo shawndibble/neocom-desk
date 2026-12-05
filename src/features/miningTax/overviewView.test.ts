@@ -122,14 +122,20 @@ describe('bestValueByDate', () => {
 });
 
 describe('widerRangeWithData', () => {
+  const mined = (...dates: string[]) => dates.map((date) => ({ entry: { date } })) as never;
+
   it('names the narrowest longer range that reaches the newest entry', () => {
-    expect(widerRangeWithData('7d', '2026-11-20', '2026-12-05')).toBe('30d');
-    expect(widerRangeWithData('today', '2026-12-01', '2026-12-05')).toBe('7d');
-    expect(widerRangeWithData('30d', '2026-06-01', '2026-12-05')).toBe('1y');
+    expect(widerRangeWithData('7d', mined('2026-10-01', '2026-11-20'), '2026-12-05')).toBe('30d');
+    expect(widerRangeWithData('today', mined('2026-12-01'), '2026-12-05')).toBe('7d');
+    expect(widerRangeWithData('30d', mined('2026-06-01'), '2026-12-05')).toBe('1y');
   });
 
   it('gives nothing when no range reaches it', () => {
-    expect(widerRangeWithData('1y', '2025-01-01', '2026-12-05')).toBeNull();
-    expect(widerRangeWithData('7d', null, '2026-12-05')).toBeNull();
+    expect(widerRangeWithData('1y', mined('2025-01-01'), '2026-12-05')).toBeNull();
+    expect(widerRangeWithData('7d', mined(), '2026-12-05')).toBeNull();
+  });
+
+  it('ignores entries dated after today', () => {
+    expect(widerRangeWithData('7d', mined('2026-12-09'), '2026-12-05')).toBeNull();
   });
 });

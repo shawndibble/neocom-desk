@@ -20,6 +20,7 @@ const REFINED_COLUMNS: readonly OverviewColumnId[] = ['refineValue', 'refineDelt
 export const DEFAULT_VISIBLE_OVERVIEW_COLUMNS: readonly OverviewColumnId[] = [
   'character',
   'system',
+  'oreBreakdown',
   'volume',
   'rawValue',
   'refineValue',

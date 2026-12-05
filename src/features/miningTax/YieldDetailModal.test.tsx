@@ -49,6 +49,11 @@ function row(overrides: Partial<MiningYieldViewRow> = {}): MiningYieldViewRow {
           batches: 2,
           unitsLeftOver: 50,
           leftoverValue: 0,
+          refineDetail: {
+            portionSize: 100,
+            materials: [{ typeId: TRITANIUM, quantity: 400 }],
+            efficiency: 0.5,
+          },
         },
         {
           typeId: GAS,
@@ -174,7 +179,27 @@ describe('YieldDetailModal', () => {
 
   it('says how many units fall short of a whole batch', () => {
     renderModal();
-    expect(screen.getByText(/50 units fall short of a whole batch/)).toBeInTheDocument();
+    expect(screen.getByText(/50 units in part batches, at the ore price/)).toBeInTheDocument();
+  });
+
+  it('adds minerals, tax and part batches up to the refined value', () => {
+    const base = row();
+    const [veldspar, gas] = base.valuation.lines;
+    renderModal(
+      row({
+        valuation: {
+          ...base.valuation,
+          refineValue: 1250,
+          lines: [{ ...veldspar, refineValue: 1250, leftoverValue: 100 }, gas],
+        },
+      })
+    );
+
+    const sum = screen.getByText('Minerals').closest('dl') as HTMLElement;
+    expect(within(sum).getByText('Minerals').nextSibling).toHaveTextContent('1,200');
+    expect(within(sum).getByText(/Reprocessing tax/).nextSibling).toHaveTextContent('-50');
+    expect(within(sum).getByText(/part batches/).nextSibling).toHaveTextContent('100');
+    expect(within(sum).getByText('Refined value').nextSibling).toHaveTextContent('1,250');
   });
 
   it('says nothing about an implant when none is fitted', () => {
@@ -242,7 +267,7 @@ describe('YieldDetailModal', () => {
         /Reprocessing and Reprocessing Efficiency skills and your 50% facility base yield, giving 50.0% yield\. Then 0% reprocessing tax is taken off/
       )
     ).toBeInTheDocument();
-    expect(screen.getByText(/no Jita price for this setting/)).toBeInTheDocument();
+    expect(screen.getByText(/no price at this hub for this setting/)).toBeInTheDocument();
   });
 
   describe('refining hidden (issue #1281)', () => {

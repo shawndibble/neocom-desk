@@ -19,11 +19,12 @@ describe('MiningYieldCharts — ISK metric', () => {
         typeVolumeComparison={[]}
         typeCountComparison={[]}
         showRefining
+        valueSide="buy"
       />
     );
     expect(screen.getByText('Ore vs. refined value by type')).toBeInTheDocument();
     expect(
-      screen.queryByText('Refining hidden. Raw compressed value only.')
+      screen.queryByText('Refining hidden. Compressed ore value only.')
     ).not.toBeInTheDocument();
   });
 
@@ -38,6 +39,7 @@ describe('MiningYieldCharts — ISK metric', () => {
         typeVolumeComparison={[]}
         typeCountComparison={[]}
         showRefining
+        valueSide="buy"
       />
     );
     const rate = screen.getByRole('table', { name: 'ISK mined per day' });
@@ -73,6 +75,7 @@ describe('MiningYieldCharts — ISK metric', () => {
         typeVolumeComparison={[]}
         typeCountComparison={[]}
         showRefining
+        valueSide="buy"
       />
     );
     expect(screen.getByText('Best of ore or refined value, each day')).toBeInTheDocument();
@@ -89,6 +92,7 @@ describe('MiningYieldCharts — ISK metric', () => {
         typeVolumeComparison={[]}
         typeCountComparison={[]}
         showRefining={false}
+        valueSide="buy"
       />
     );
     const compare = screen.getByRole('table', { name: 'Value by ore type' });
@@ -107,10 +111,11 @@ describe('MiningYieldCharts — ISK metric', () => {
         typeVolumeComparison={[]}
         typeCountComparison={[]}
         showRefining={false}
+        valueSide="buy"
       />
     );
     expect(screen.getByText('Value by ore type')).toBeInTheDocument();
-    expect(screen.getByText('Refining hidden. Raw compressed value only.')).toBeInTheDocument();
+    expect(screen.getByText('Refining hidden. Compressed ore value only.')).toBeInTheDocument();
     expect(screen.queryByText('Ore vs. refined value by type')).not.toBeInTheDocument();
   });
 });
@@ -127,12 +132,13 @@ describe('MiningYieldCharts — volume metric', () => {
         typeVolumeComparison={typeVolumeComparison}
         typeCountComparison={[]}
         showRefining
+        valueSide="buy"
       />
     );
     expect(screen.getByText('m³ mined per day')).toBeInTheDocument();
     expect(screen.getByText('m³ by ore type')).toBeInTheDocument();
     expect(
-      screen.queryByText('Refining hidden. Raw compressed value only.')
+      screen.queryByText('Refining hidden. Compressed ore value only.')
     ).not.toBeInTheDocument();
     expect(screen.queryByText('Refined value')).not.toBeInTheDocument();
 
@@ -155,10 +161,11 @@ describe('MiningYieldCharts — volume metric', () => {
         typeVolumeComparison={typeVolumeComparison}
         typeCountComparison={[]}
         showRefining={false}
+        valueSide="buy"
       />
     );
     expect(
-      screen.queryByText('Refining hidden. Raw compressed value only.')
+      screen.queryByText('Refining hidden. Compressed ore value only.')
     ).not.toBeInTheDocument();
   });
 });
@@ -175,6 +182,7 @@ describe('MiningYieldCharts — count metric', () => {
         typeVolumeComparison={[]}
         typeCountComparison={typeCountComparison}
         showRefining
+        valueSide="buy"
       />
     );
     expect(screen.getByText('Count mined per day')).toBeInTheDocument();

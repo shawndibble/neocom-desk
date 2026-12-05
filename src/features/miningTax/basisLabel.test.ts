@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import '@/i18n';
 import i18n from '@/i18n';
-import { basisPriceHint, basisSummary, valueOnWord, type ValueBasis } from './basisLabel';
+import { basisPriceHint, basisSummary, valueOnWord } from './basisLabel';
+import type { ValueBasis } from './overviewView';
 
 const basis = (overrides: Partial<ValueBasis> = {}): ValueBasis => ({
   hubName: 'Amarr',
@@ -38,16 +39,16 @@ describe('basisPriceHint', () => {
 
   it('says today or yesterday may be live until the day is published', () => {
     expect(basisPriceHint(i18n.t, basis(), '2026-09-19', TODAY)).toBe(
-      "Amarr buy on 2026-09-19, not today's price. Raw ore is priced as its compressed form. Until that day's closing price is published, it uses today's live price."
+      "Amarr buy on 2026-09-19, not today's price. Ore is priced as its compressed form. Until that day's closing price is published, it uses today's live price."
     );
     expect(basisPriceHint(i18n.t, basis({ pricesFrom: 'now' }), TODAY, TODAY)).not.toContain(
       'Until'
     );
   });
 
-  it('folds the percent in below 100%', () => {
-    expect(basisPriceHint(i18n.t, basis({ percent: 90 }), '2026-09-08', TODAY)).toBe(
-      "90% of Amarr buy on 2026-09-08, not today's price. Raw ore is priced as its compressed form."
+  it.each([90, 110])('folds in a %d%% percent', (percent) => {
+    expect(basisPriceHint(i18n.t, basis({ percent }), '2026-09-08', TODAY)).toBe(
+      `${percent}% of Amarr buy on 2026-09-08, not today's price. Ore is priced as its compressed form.`
     );
   });
 
@@ -60,7 +61,7 @@ describe('basisPriceHint', () => {
         TODAY
       )
     ).toBe(
-      "90% of today's live Amarr split price, not the price on 2026-09-08. Raw ore is priced as its compressed form."
+      "90% of today's live Amarr split price, not the price on 2026-09-08. Ore is priced as its compressed form."
     );
   });
 });

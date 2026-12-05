@@ -1,14 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { RefineBasis } from '@/engine/market/appraisal';
-import type { PricesFrom } from '@/engine/miningTax/priceBasis';
+import type { ValueBasis } from './overviewView';
 import { shiftDate } from '@/engine/miningTax/yieldRange';
-
-export interface ValueBasis {
-  hubName: string;
-  valueOn: RefineBasis;
-  pricesFrom: PricesFrom;
-  percent: number;
-}
 
 export function valueOnWord(t: TFunction, valueOn: RefineBasis): string {
   return t(`miningTax.overview.basis.${valueOn}`);
@@ -30,7 +23,7 @@ export function basisPriceHint(
     hub: hubName,
     side: valueOnWord(t, valueOn),
   });
-  const rated = percent < 100;
+  const rated = percent !== 100;
   if (pricesFrom === 'now') {
     return rated
       ? t('miningTax.overview.detail.priceBasisNowRatedHint', { percent, price, date })

@@ -8,11 +8,17 @@ import { scaleUnitPrices, scaleValuation } from '@/engine/miningTax/buybackRate'
 import type { PricesFrom } from '@/engine/miningTax/priceBasis';
 import { miningRowAppraisal, pricesOnBasis } from '@/engine/miningTax/rowAppraisal';
 import type { MiningYieldRow } from './yieldSnapshot';
+import { priceMap } from '@/engine/miningTax/oreLines';
+import { atPercent } from '@/features/market/pagePricePercents';
 
 export interface OverviewBasis {
   valueOn: RefineBasis;
   pricesFrom: PricesFrom;
   percent: number;
+}
+
+export interface ValueBasis extends OverviewBasis {
+  hubName: string;
 }
 
 export interface MiningYieldViewRow extends MiningYieldRow {
@@ -32,12 +38,9 @@ export function viewRow(
   return {
     ...row,
     valuation,
-    materialUnitPrices: scaleUnitPrices(
-      new Map(Object.entries(onBasis.materialPrices).map(([id, price]) => [Number(id), price])),
-      percent
-    ),
-    buyValue: (source.byValueOn.buy.rawValue * percent) / 100,
-    sellValue: (source.byValueOn.sell.rawValue * percent) / 100,
+    materialUnitPrices: scaleUnitPrices(priceMap(onBasis.materialPrices), percent),
+    buyValue: atPercent(source.byValueOn.buy.rawValue, percent),
+    sellValue: atPercent(source.byValueOn.sell.rawValue, percent),
     refineDelta: valuation.pricedAll ? valuation.refineValue - valuation.rawValue : null,
   };
 }
@@ -77,9 +80,15 @@ export function bestValueByDate(
 
 export function widerRangeWithData(
   range: MiningYieldRange,
-  newestDate: string | null,
+  rows: readonly Pick<MiningYieldRow, 'entry'>[],
   today: string
 ): MiningYieldRange | null {
+  let newestDate: string | null = null;
+  for (const { entry } of rows) {
+    if (entry.date <= today && (newestDate === null || entry.date > newestDate)) {
+      newestDate = entry.date;
+    }
+  }
   if (newestDate === null) return null;
   const wider = MINING_YIELD_RANGES.slice(0, MINING_YIELD_RANGES.indexOf(range)).reverse();
   return wider.find((candidate) => rangeStartDate(candidate, today) <= newestDate) ?? null;

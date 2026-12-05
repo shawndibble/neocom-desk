@@ -493,6 +493,7 @@ export function ProposedMiningOverview({
             typeComparison={typeComparison(basis)}
             typeVolumeComparison={[]}
             typeCountComparison={[]}
+            valueSide={basis}
             showRefining
           />
           <Panel

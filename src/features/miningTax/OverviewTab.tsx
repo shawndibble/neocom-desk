@@ -83,7 +83,8 @@ import {
   RangeControl,
   ValueOnControl,
 } from './OverviewSettings';
-import { valueOnWord, type ValueBasis } from './basisLabel';
+import { valueOnWord } from './basisLabel';
+import type { ValueBasis } from './overviewView';
 import { useIsDesktop } from '@/lib/useIsDesktop';
 import { useIsXlUp } from '@/lib/useIsXlUp';
 import { YieldDetailModal } from './YieldDetailModal';
@@ -264,15 +265,10 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
       oldestSaved
     );
   }, [characterRows, visibleRows, range, today]);
-  const widerRange = useMemo(() => {
-    let newest: string | null = null;
-    for (const row of characterRows) {
-      if (row.entry.date <= today && (newest === null || row.entry.date > newest)) {
-        newest = row.entry.date;
-      }
-    }
-    return widerRangeWithData(range, newest, today);
-  }, [characterRows, range, today]);
+  const widerRange = useMemo(
+    () => widerRangeWithData(range, characterRows, today),
+    [characterRows, range, today]
+  );
 
   const bestByDate = useMemo(() => bestValueByDate(visibleRows, refining), [visibleRows, refining]);
 
@@ -665,6 +661,7 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
                     typeVolumeComparison={typeVolumeComparisonPoints}
                     typeCountComparison={typeCountComparisonPoints}
                     showRefining={refining}
+                    valueSide={sideWord}
                   />
                 </Suspense>
 

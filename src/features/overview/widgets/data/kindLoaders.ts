@@ -255,14 +255,17 @@ export async function loadMiningYieldWidget(): Promise<MiningYieldWidgetData> {
   const [
     { loadMiningYieldSnapshot },
     { loadHubFor },
-    { loadPricePercentFor },
+    { loadPricePercentFor, atPercent },
     { getTradeHub, DEFAULT_TRADE_HUB },
+    { migrateOverviewPricePrefs },
   ] = await Promise.all([
     import('@/features/miningTax/yieldSnapshot'),
     import('@/features/market/hub'),
     import('@/features/market/pagePricePercents'),
     import('@/market/hubs'),
+    import('@/features/miningTax/overviewPricePrefs'),
   ]);
+  await migrateOverviewPricePrefs();
   const [hubId, percent] = await Promise.all([loadHubFor('mining'), loadPricePercentFor('mining')]);
   const snapshot = await loadMiningYieldSnapshot(
     false,
@@ -270,14 +273,13 @@ export async function loadMiningYieldWidget(): Promise<MiningYieldWidgetData> {
     undefined,
     getTradeHub(hubId) ?? DEFAULT_TRADE_HUB
   );
-  const atPercent = (isk: number) => (isk * percent) / 100;
   const rows = snapshot.rows.map((row) => ({
     characterId: row.characterId,
     date: row.entry.date,
-    isk: atPercent(row.valuation.rawValue),
+    isk: atPercent(row.valuation.rawValue, percent),
     ores: row.valuation.lines.map((line) => ({
       typeId: line.typeId,
-      isk: atPercent(line.rawValue),
+      isk: atPercent(line.rawValue, percent),
       units: line.quantity,
     })),
   }));
