@@ -1,3 +1,4 @@
+import { putAssignments } from './storedAssignments';
 import { db, type MiningTaxAssignmentRecord } from '@/db';
 import { autoAssignSlice } from './autoAssignSlice';
 import type { PayeeRunningAccounts } from './payeeRunningAccounts';
@@ -6,6 +7,8 @@ import {
   isConnectionLive,
   parseSurveyConnections,
   planSurveyAutoAssign,
+  planSurveyRelabels,
+  type SurveyRelabel,
   updateSurveyConnection,
   type SurveyConnection,
 } from '@/engine/miningTax/surveyConnection';
@@ -84,6 +87,20 @@ export async function removeSurveyConnection(surveyId: string, characterId: numb
   await setValue(value.filter((c) => !(c.surveyId === surveyId && c.characterId === characterId)));
 }
 
+async function relabelFromSurveys(
+  assignments: readonly MiningTaxAssignmentRecord[],
+  relabels: readonly SurveyRelabel[]
+): Promise<void> {
+  if (relabels.length === 0) return;
+  const now = Date.now();
+  const labelOf = new Map(relabels.map((r) => [r.assignmentId, r.label]));
+  const updated = assignments.flatMap((a) => {
+    const label = labelOf.get(a.id);
+    return label === undefined ? [] : [{ ...a, label, updatedAt: now }];
+  });
+  await putAssignments(updated);
+}
+
 export async function applySurveyConnections(
   ledgers: readonly { characterId: number; entries: readonly MiningLedgerEntry[] }[],
   nowMs = Date.now(),
@@ -100,12 +117,12 @@ export async function applySurveyConnections(
       db.miningTaxAssignments.where('characterId').equals(ledger.characterId).toArray(),
       loadPayees(ledger.characterId),
     ]);
-    const slices = planSurveyAutoAssign(
-      ledger.entries,
-      assignments.map((a) => paid.view(a)),
-      connections,
-      nowMs
+    const planned = assignments.map((a) => paid.view(a));
+    await relabelFromSurveys(
+      assignments,
+      planSurveyRelabels(ledger.entries, planned, connections, nowMs)
     );
+    const slices = planSurveyAutoAssign(ledger.entries, planned, connections, nowMs);
     if (slices.length === 0) continue;
     const compressed = await readCompressedOre();
     for (const slice of slices) {

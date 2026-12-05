@@ -99,6 +99,7 @@ export interface PlannedCovering extends CoveringAssignment {
   payeeId?: string;
   taxPct: number;
   override?: boolean;
+  label?: string;
 }
 
 export interface Takeover {
@@ -215,4 +216,40 @@ export function planSurveyAutoAssign(
     }
   }
   return slices;
+}
+
+export interface SurveyRelabel {
+  assignmentId: string;
+  label: string;
+}
+
+export function planSurveyRelabels(
+  entries: readonly MiningLedgerEntry[],
+  assignments: readonly PlannedCovering[],
+  connections: readonly SurveyConnection[],
+  nowMs: number
+): SurveyRelabel[] {
+  const relabels: SurveyRelabel[] = [];
+  for (const e of entries) {
+    const covering = assignments.filter(
+      (a) =>
+        a.characterId === e.characterId && a.date === e.date && a.solarSystemId === e.solarSystemId
+    );
+    const collector = growthCollector(covering);
+    if (
+      !collector ||
+      collector.label ||
+      collector.status !== 'outstanding' ||
+      isDefaultAssigned(collector)
+    )
+      continue;
+    const types = new Set(collector.oreLines.map((l) => l.typeId));
+    const owner = ownerOf(
+      connections.filter((c) => covers(c, e, nowMs) && c.typeIds.some((t) => types.has(t))),
+      nowMs
+    );
+    if (owner?.structureLabel)
+      relabels.push({ assignmentId: collector.id, label: owner.structureLabel });
+  }
+  return relabels;
 }

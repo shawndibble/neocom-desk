@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { MiningTaxAssignmentRecord } from '@/db';
+import type { DisplayRow } from './groupRows';
 import {
+  displayPlaceLabel,
   labelSuggestions,
   labelWithoutSystem,
   normalizeLabel,
@@ -95,5 +97,14 @@ describe('rowPlaceLabel', () => {
   it('adds nothing to a closed corp row or a plain Assignment', () => {
     expect(rowPlaceLabel({ corp: { refineryLabel: 'Coesite' } }, 'Ainsan', NOT)).toBeUndefined();
     expect(rowPlaceLabel({}, 'Ainsan', NOT)).toBeUndefined();
+  });
+});
+
+describe('displayPlaceLabel', () => {
+  it("reads a display row's Assignment label, then its open corp row's refinery", () => {
+    const view = { open: true as const, structureId: 1, refineryLabel: 'Coesite Collector' };
+    const corp = { kind: 'row' as const, view } as unknown as NonNullable<DisplayRow['corp']>;
+    expect(displayPlaceLabel({ corp }, 'Ainsan', 'x')).toBe('Coesite Collector');
+    expect(displayPlaceLabel({ corp, assignment: { label: 'Mine' } }, 'Ainsan', 'x')).toBe('Mine');
   });
 });

@@ -156,6 +156,31 @@ describe('applySurveyConnections', () => {
     expect(await db.miningTaxAssignments.count()).toBe(1);
   });
 
+  it("names the survey's refinery on the corp book's unlabelled Assignment it leaves billing", async () => {
+    await db.miningTaxAssignments.put({
+      id: 'book',
+      characterId: CHAR,
+      date: '2026-10-21',
+      solarSystemId: SYSTEM,
+      payeeId: 'corp',
+      oreLines: [{ typeId: ORE, quantity: 50 }],
+      taxPct: 5,
+      estimatedValue: 5000,
+      taxOwed: 250,
+      status: 'outstanding',
+      updatedAt: 1,
+    });
+    await startSurveyConnection(connection({ structureLabel: 'Coesite Collector' }));
+
+    expect(await applySurveyConnections([ledger(50)], NOW)).toEqual([]);
+
+    expect(await db.miningTaxAssignments.get('book')).toMatchObject({
+      label: 'Coesite Collector',
+      payeeId: 'corp',
+      taxPct: 5,
+    });
+  });
+
   it('skips a connection whose Payee was deleted', async () => {
     await startSurveyConnection(connection({ payeeId: 'gone' }));
     expect(await applySurveyConnections([ledger(50)], NOW)).toEqual([]);

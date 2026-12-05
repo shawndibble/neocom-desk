@@ -1,4 +1,5 @@
 import type { MiningTaxAssignmentRecord } from '@/db';
+import type { DisplayRow } from './groupRows';
 
 export function normalizeLabel(raw: string | undefined): string | undefined {
   const trimmed = raw?.trim();
@@ -40,4 +41,19 @@ export function rowPlaceLabel(
   const label = row.assignmentLabel ?? (open ? row.corp?.refineryLabel : undefined);
   if (label) return labelWithoutSystem(label, systemName);
   return open && row.corp?.structureId === undefined ? notRecorded : undefined;
+}
+
+export function displayPlaceLabel(
+  dr: { assignment?: { label?: string } | null; corp?: DisplayRow['corp'] },
+  systemName: string,
+  notRecorded: string
+): string | undefined {
+  return rowPlaceLabel(
+    {
+      ...(dr.assignment?.label ? { assignmentLabel: dr.assignment.label } : {}),
+      ...(dr.corp?.kind === 'row' ? { corp: dr.corp.view } : {}),
+    },
+    systemName,
+    notRecorded
+  );
 }
