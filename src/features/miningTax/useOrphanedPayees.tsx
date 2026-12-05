@@ -67,7 +67,7 @@ export function useOrphanedPayees({
         : NO_GROUPS,
     [ready, personalRows, allPayees, links, madePayments, knownPayeeIds]
   );
-  const { reconnecting, undo } = useAutoReconnect({
+  const { settled, reconnecting, undo } = useAutoReconnect({
     groups,
     isBookOwned,
     payments: madePayments,
@@ -76,9 +76,10 @@ export function useOrphanedPayees({
   });
 
   const pending = useMemo(() => {
+    if (!settled) return NO_GROUPS;
     const busy = new Set(reconnecting.map((g) => g.payeeId));
     return groups.filter((g) => !busy.has(g.payeeId));
-  }, [groups, reconnecting]);
+  }, [settled, groups, reconnecting]);
   const entityKey = [
     ...new Set(
       pending.flatMap((g) => (g.target.kind === 'needs-payee' ? [g.target.entityId] : []))
@@ -151,7 +152,9 @@ export function useOrphanedPayees({
             <Button
               size="sm"
               loading={entities.status === 'loading'}
+              aria-disabled={entities.status !== 'ready' || undefined}
               onClick={() =>
+                entities.status === 'ready' &&
                 setRecreate({
                   group,
                   entityId: target.entityId,

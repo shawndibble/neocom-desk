@@ -69,15 +69,15 @@ export function useAutoReconnect({ groups, isBookOwned, payments, refresh, setTo
           onlyDeletedPayees: true,
           payments,
         });
-        if (result.ok) {
+        if (!result.ok) {
+          attempted.current.delete(group.payeeId);
+          failed = true;
+        } else if (result.value.originals.length > 0) {
           done.push({
             count: result.value.originals.length,
             name: payee.name,
             receipt: result.value,
           });
-        } else {
-          attempted.current.delete(group.payeeId);
-          failed = true;
         }
       }
       if (done.length === 0) {
@@ -95,5 +95,5 @@ export function useAutoReconnect({ groups, isBookOwned, payments, refresh, setTo
     })();
   }, [auto, payments, refresh, setToast, t, undo]);
 
-  return { reconnecting: auto, undo };
+  return { settled: groups.length === 0 || declined.status === 'ready', reconnecting: auto, undo };
 }

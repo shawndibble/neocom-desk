@@ -251,7 +251,7 @@ async function writeIf(
   });
   if (updated) {
     scheduleSync(updated.characterId, { collections: ['payees'] });
-    await stampPayeeEntities(updated.id);
+    await stampPayeeEntities(updated.id).catch(() => undefined);
   }
   return updated;
 }
