@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   PAYOUT_LINK_WINDOW_DAYS,
   isSameJournalTransfer,
+  matchesStatedAmount,
   matchesStatedTransfer,
 } from './corpTaxBookTransferMatch.js';
 
@@ -25,6 +26,11 @@ describe('matchesStatedTransfer: a transfer someone states against one the book 
     expect(matchesStatedTransfer({ ...held, at: '2026-11-03T13:00:00Z' }, held)).toBe(false);
     expect(matchesStatedTransfer({ ...held, amount: 999_998 }, held)).toBe(false);
     expect(matchesStatedTransfer({ ...held, characterId: 6 }, held)).toBe(false);
+  });
+  it('a player’s own record matches by amount and window alone, from any of their Characters', () => {
+    expect(matchesStatedAmount({ ...held, characterId: 6 }, held)).toBe(true);
+    expect(matchesStatedAmount({ ...held, at: '2026-11-03T13:00:00Z' }, held)).toBe(false);
+    expect(matchesStatedAmount({ ...held, amount: 999_998 }, held)).toBe(false);
   });
   it('a moon owner payout links within three days, at the exact amount', () => {
     expect(PAYOUT_LINK_WINDOW_DAYS).toBe(3);

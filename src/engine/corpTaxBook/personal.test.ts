@@ -1379,17 +1379,29 @@ describe('inFlightDonations', () => {
       ]);
     });
 
-    it('is the wallet donation another of the player’s Characters sent, not a second one', () => {
+    it('is the wallet donation another of the player’s Characters sent, and keeps its own Character', () => {
       const ALT = 91_000_001;
       const out = inFlightDonations(
-        [stated(), made({ characterId: ALT, refId: 9 })],
+        [stated({ date: '2026-10-18T23:59:59.000Z' }), made({ characterId: ALT, refId: 9 })],
         [],
         CORP,
         '2026-10-01'
       );
       expect(out).toEqual([
-        { characterId: ALT, amount: 500_000, at: '2026-10-18T13:10:00Z', refId: 9 },
+        { characterId: ME, amount: 500_000, at: '2026-10-18T23:59:59.000Z', stated: true },
       ]);
+    });
+
+    it('is dropped once an officer’s hand record of another Character’s payment is held', () => {
+      const held = [
+        {
+          characterId: 91_000_001,
+          amount: 500_000,
+          at: '2026-10-19T09:00:00Z',
+          source: 'manual' as const,
+        },
+      ];
+      expect(inFlightDonations([stated()], held, CORP, '2026-10-01')).toEqual([]);
     });
 
     it('is dropped once the book holds what another of the player’s Characters sent', () => {
