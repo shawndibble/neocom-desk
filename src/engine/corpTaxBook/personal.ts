@@ -1578,6 +1578,11 @@ export interface MadeDonation {
 
 export type { HeldPayment };
 
+const statedByAnyOwn = (
+  stated: { amount: number; at: string },
+  transfer: { characterId?: number; amount: number; at: string }
+) => matchesStatedTransfer({ ...stated, characterId: transfer.characterId }, transfer);
+
 export function inFlightDonations(
   made: readonly MadeDonation[],
   held: readonly HeldPayment[],
@@ -1604,7 +1609,7 @@ export function inFlightDonations(
   const taken = new Set<InFlightDonation>();
   const seen = new Set<InFlightDonation>();
   for (const stated of sent.filter((d) => d.stated)) {
-    const real = sent.find((d) => !d.stated && !seen.has(d) && matchesStatedTransfer(stated, d));
+    const real = sent.find((d) => !d.stated && !seen.has(d) && statedByAnyOwn(stated, d));
     if (real) {
       seen.add(real);
       taken.add(stated);
@@ -1628,7 +1633,7 @@ export function inFlightDonations(
   };
   pairOff(
     held.filter((h) => h.source !== 'manual'),
-    (h, d) => (d.stated ? matchesStatedTransfer(d, h) : isSameJournalTransfer(h, d))
+    (h, d) => (d.stated ? statedByAnyOwn(d, h) : isSameJournalTransfer(h, d))
   );
   pairOff(
     held.filter((h) => h.source === 'manual'),
