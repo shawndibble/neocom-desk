@@ -212,7 +212,7 @@ export function PlanSetupPanel({
           title={t('industry.setupSectionPrices')}
           value={materialPriceText(plan, t)}
         >
-          <PlanPricingFields plan={plan} update={update} />
+          <PlanPricingFields plan={plan} update={update} salePrice={invention === undefined} />
         </PlanSetupSection>
       </div>
     </SlideOver>
