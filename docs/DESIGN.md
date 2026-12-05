@@ -333,7 +333,9 @@ nothing else. There it allows:
 - The game's own palette, as raw values in that one file, not app tokens.
 - Hard-stop `linear-gradient` corner brackets on tiles and the map's 1px
   grid — drawings, not fades (see §6).
-- A `radial-gradient` mask that feathers each hull render into its tile.
+- A `radial-gradient` mask that feathers each hull render into its tile, for
+  the few hulls drawn from the image server's render rather than the
+  in-game silhouette.
 - The Mastery V tile's gold glow (`box-shadow`), the class label's
   `text-shadow`, and the Mastery badge ring's 1.5px border.
 

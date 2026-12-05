@@ -25,6 +25,7 @@ import {
   isEvePortraitImage,
   isEveTypeImage,
   isLazyChunk,
+  isShipSilhouette,
   isVersionedSdeData,
 } from '@/lib/swRoutes';
 import { chunkKey, chunksToDelete, listMatchesBuild, parseLazyChunksJson } from '@/app/lazyChunks';
@@ -118,6 +119,21 @@ registerRoute(
       cacheOnly200,
       new ExpirationPlugin({
         maxEntries: 3000,
+        maxAgeSeconds: 30 * DAY_SECONDS,
+        purgeOnQuotaError: true,
+      }),
+    ],
+  })
+);
+
+registerRoute(
+  ({ url }) => isShipSilhouette(url, self.location.origin, scopePath),
+  new CacheFirst({
+    cacheName: 'ship-silhouettes',
+    plugins: [
+      cacheOnly200,
+      new ExpirationPlugin({
+        maxEntries: 600,
         maxAgeSeconds: 30 * DAY_SECONDS,
         purgeOnQuotaError: true,
       }),
