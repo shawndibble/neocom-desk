@@ -46,16 +46,16 @@ test('the Stock Manager fits its panel at 1024px without the fill bar', async ({
 });
 
 for (const width of [1280, 1440]) {
-  test(`the fill bar and legend stay at ${width}px`, async ({ page }) => {
+  test(`the fill bar and its legend are opt-in at ${width}px`, async ({ page }) => {
     await openStock(page, width, 900);
     await expectNoPageOverflow(page);
+    await expect(bar(page)).toBeHidden();
+    await expect(legend(page)).toBeHidden();
+    await page.getByRole('button', { name: 'Columns' }).click();
+    await page.getByRole('menuitemcheckbox', { name: 'Fill' }).click();
+    await page.keyboard.press('Escape');
     await expect(bar(page)).toBeVisible();
     await expect(legend(page)).toBeVisible();
+    await expectNoPageOverflow(page);
   });
 }
-
-test('phone cards keep the fill bar', async ({ page }) => {
-  await openStock(page, 390, 800);
-  await expectNoPageOverflow(page);
-  await expect(bar(page)).toBeVisible();
-});

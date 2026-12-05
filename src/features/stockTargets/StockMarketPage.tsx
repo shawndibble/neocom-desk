@@ -57,6 +57,7 @@ import {
 import { StockBuilderView } from './StockBuilderView';
 import { ListingHereLine } from './StockHolders';
 import { StockManagerTable } from './StockManagerTable';
+import { useVisibleStockColumns } from './stockColumns';
 import {
   loadListedAtMarket,
   loadStockTargetsData,
@@ -100,6 +101,7 @@ export function StockMarketPage({
   onNew: () => void;
 }) {
   const { t } = useTranslation();
+  const fillShown = useVisibleStockColumns((state) => state.value.includes('fill'));
   const [urlState, setUrlState] = useUrlParams(STOCK_VIEW_PARAMS);
   const view = urlState['stock.view'];
   const filter: Filter = urlState['stock.status'];
@@ -523,7 +525,7 @@ export function StockMarketPage({
                   onRemoveMany={removeMany}
                 />
               </Panel>
-              <BarLegend showJobs={rows.some((row) => row.fromJobs > 0)} />
+              {fillShown && <BarLegend showJobs={rows.some((row) => row.fromJobs > 0)} />}
               {data && data.jobsElsewhere > 0 && (
                 <p className="text-xs text-text-dim">
                   {t('stockTargets.table.jobsElsewhere', { count: data.jobsElsewhere })}
