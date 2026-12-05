@@ -24065,6 +24065,38 @@
         "name": "Use the Star Map",
         "summary": "Color systems by kills, sov or Incursions, find the nearest service or agent, add stops and follow a pilot."
       },
+      "myContracts": {
+        "name": "Track your contracts",
+        "summary": "See what your contracts still owe, check a buyback with Is it fair, and open any contract in the game."
+      },
+      "assetItems": {
+        "name": "Find your items",
+        "summary": "Search every station and character at once, open ships and containers, and sort everything by value."
+      },
+      "assetShips": {
+        "name": "Find your ships",
+        "summary": "Every hull you own, where it's parked and how far away, with its fitting one right-click away."
+      },
+      "walletJournal": {
+        "name": "Read your wallet journal",
+        "summary": "Every payment in and out with its reason, totals, filters, a daily chart and export."
+      },
+      "marketStock": {
+        "name": "Keep a market stocked",
+        "summary": "Set a target for each item, see what's low, list from your hangar, and build the rest."
+      },
+      "haulingRun": {
+        "name": "Plan a hauling run",
+        "summary": "Find what's cheaper at one hub than another, fill your hold within budget, and copy a multibuy list."
+      },
+      "pilotLookup": {
+        "name": "Look up a pilot",
+        "summary": "See a pilot's threat, where they hunt and what they fly, or paste Local or a scan on any page."
+      },
+      "shipTree": {
+        "name": "Read the ship tree",
+        "summary": "See what you can fly, how long until the next hull, and add the skills you're missing in one click."
+      },
       "miningSurvey": {
         "name": "Track a field, pay your moon tax",
         "summary": "Paste Survey Scanner copies to see when the field runs dry, then assign and settle moon tax."
@@ -24104,28 +24136,7 @@
         "industry": "Build, sell and profit",
         "pi": "Planetary Industry walkthrough",
         "communities": "Play with friends",
-        "notifications": "Alerts and notifications",
-        "improveFit": "Improve a fit on your budget",
-        "nearestSeller": "Find the nearest seller",
-        "pasteAnything": "Paste anything from EVE",
-        "compareFits": "Compare fittings",
-        "npcStandings": "Read your NPC standings",
-        "fastestClone": "Pick the clone that trains fastest",
-        "fixFit": "Fix a fit that won't fit",
-        "lpStore": "What your LP is worth",
-        "appraisal": "Price a pile of loot",
-        "marketOrders": "Fix the orders that need you",
-        "contractSearch": "Bargain contracts and good hauls",
-        "moveAssets": "Bring scattered stuff to one place",
-        "routeSafety": "Check a route before you undock",
-        "starMap": "Use the Star Map",
-        "miningSurvey": "Track a field, pay your moon tax",
-        "srpClaim": "File a ship replacement claim",
-        "corpTaxBook": "Bill your corp's moon miners",
-        "corpVetting": "Check an applicant before they join",
-        "corpSrp": "Review and pay SRP claims",
-        "corpStructures": "Which structures run out of fuel",
-        "overview": "Build your Overview"
+        "notifications": "Alerts and notifications"
       },
       "label": "Watch this page's video",
       "menuLabel": "Watch this page's videos",

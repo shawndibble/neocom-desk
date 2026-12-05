@@ -15,7 +15,7 @@ const SKILLS = JSON.parse(
   readFileSync(new URL('../../../../public/data/skills.json', import.meta.url), 'utf8')
 ) as SkillDef[];
 const BY_NAME = new Map(SKILLS.map((skill) => [skill.name, skill]));
-const SP_AT = [0, 250, 1415, 8000, 45255, 256000];
+export const SP_AT = [0, 250, 1415, 8000, 45255, 256000];
 
 type Level = 0 | 1 | 2 | 3 | 4 | 5;
 interface Profile {
