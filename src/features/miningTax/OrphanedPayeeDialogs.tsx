@@ -1,6 +1,5 @@
 import type { PayeeRecord } from '@/db';
 import { ChangePayeeDialog, type ChangePayeeRequest } from './ChangePayeeDialog';
-import type { DisplayRow } from './groupRows';
 import type { PayeeChangeInput, PayeeChangeReceipt } from './ledgerActions';
 import { RecreatePayeeDialog, type RecreateTarget } from './RecreatePayeeDialog';
 
@@ -9,7 +8,6 @@ interface OrphanedPayeeDialogsProps {
   recreate: RecreateTarget | null;
   payees: readonly PayeeRecord[];
   payments: PayeeChangeInput['payments'];
-  isOrphaned: (dr: DisplayRow) => boolean;
   pricesFor: (hubId: string | undefined, date: string) => ReadonlyMap<number, number>;
   onCloseChange: () => void;
   onCloseRecreate: () => void;
@@ -22,7 +20,6 @@ export function OrphanedPayeeDialogs({
   recreate,
   payees,
   payments,
-  isOrphaned,
   pricesFor,
   onCloseChange,
   onCloseRecreate,
@@ -36,7 +33,6 @@ export function OrphanedPayeeDialogs({
           request={changeRequest}
           payees={payees}
           payments={payments}
-          isOrphaned={isOrphaned}
           pricesFor={pricesFor}
           onClose={onCloseChange}
           onChanged={onChanged}

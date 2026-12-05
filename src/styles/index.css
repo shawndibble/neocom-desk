@@ -1178,7 +1178,8 @@
     padding-left: 0.75rem;
   }
 
-  table:not(.dt-stacked) tr.dt-group-member > td:first-child {
+  table:not(.dt-stacked) tr.dt-group-member > td:first-child:not(.dt-select-cell),
+  table:not(.dt-stacked) tr.dt-group-member > td.dt-select-cell:first-child + td {
     padding-left: 2rem;
   }
 
