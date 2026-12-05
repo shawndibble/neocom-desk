@@ -835,6 +835,14 @@ describe('every stored field of a plan reaches the remote doc and comes back', (
     reactionBuildSystemName: 'Amamake',
     reactionBuildLocationId: 1035466617947,
     reactionBuildLocationName: 'Amamake Reactor',
+    invention: {
+      copyFirst: false,
+      copiesWanted: 3,
+      decryptorTypeID: 34208,
+      rankFor: 'build',
+      attempts: { 1: 4 },
+      feedsPlanId: 'b2',
+    },
     updatedAt: Date.now() - 1000,
   };
 
@@ -872,6 +880,7 @@ describe('every stored field of a plan reaches the remote doc and comes back', (
       'id',
       'includeCorpAssets',
       'includeReactions',
+      'invention',
       'materialPriceBasis',
       'materialPricePct',
       'materialSourcing',
