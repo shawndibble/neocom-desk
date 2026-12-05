@@ -22,6 +22,18 @@ export function isDayBillable(date: string, clock: DayClosingClock): boolean {
   return Date.parse(clock.now) >= closes && Date.parse(clock.lastSyncedAt) >= closes;
 }
 
+export function isOpenDay(
+  book: { lastSyncedAt?: string; graceHours?: number },
+  date: string,
+  now: string
+): boolean {
+  return !isDayBillable(date, {
+    now,
+    ...(book.lastSyncedAt !== undefined ? { lastSyncedAt: book.lastSyncedAt } : {}),
+    ...(book.graceHours !== undefined ? { graceHours: book.graceHours } : {}),
+  });
+}
+
 export function lastBillableDate(clock: DayClosingClock): string | undefined {
   if (clock.lastSyncedAt === undefined) return undefined;
   const closedBy = Math.min(Date.parse(clock.now), Date.parse(clock.lastSyncedAt));

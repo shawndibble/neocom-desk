@@ -1,4 +1,4 @@
-import { isDayBillable } from '../corpTaxBook/billable';
+import { isOpenDay } from '../corpTaxBook/billable';
 import { minerIdFor, type Miner } from '../corpTaxBook/charges';
 import { observedEntryKey } from '../corpTaxBook/observed';
 import { resolveRate, type RateScope, type TaxRate } from '../corpTaxBook/rates';
@@ -63,14 +63,6 @@ function coversEntry(book: AutoAssignBook, e: MiningLedgerEntry): boolean {
     e.date >= book.startDate &&
     book.observed.some((o) => o.solarSystemId === e.solarSystemId)
   );
-}
-
-function isOpenDay(book: AutoAssignBook, date: string, now: string): boolean {
-  return !isDayBillable(date, {
-    now,
-    ...(book.lastSyncedAt !== undefined ? { lastSyncedAt: book.lastSyncedAt } : {}),
-    ...(book.graceHours !== undefined ? { graceHours: book.graceHours } : {}),
-  });
 }
 
 function placeSeen(book: AutoAssignBook, e: MiningLedgerEntry) {

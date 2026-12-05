@@ -1,13 +1,13 @@
-import { isDayBillable } from '@/engine/corpTaxBook/billable';
-import type { ObservedMiningEntry } from '@/engine/corpTaxBook/types';
-import type { MiningLedgerEntry } from '@/engine/miningTax/types';
+import type { MiningLedgerEntry } from '../miningTax/types';
+import { isOpenDay } from './billable';
+import type { ObservedMiningEntry } from './types';
 
 type Mined = Pick<MiningLedgerEntry, 'characterId' | 'date' | 'solarSystemId' | 'oreLines'>;
 
 export interface PricedBook {
   characterIds: readonly number[];
   startDate: string;
-  graceHours: number;
+  graceHours?: number;
   lastSyncedAt?: string;
   observed: readonly ObservedMiningEntry[];
 }
@@ -22,18 +22,11 @@ export function bookPriceScope(
   entries: readonly Mined[],
   now: string
 ): PriceScope {
-  const systems = new Set(book.observed.map((o) => o.solarSystemId));
-  const clock = {
-    now,
-    graceHours: book.graceHours,
-    ...(book.lastSyncedAt !== undefined ? { lastSyncedAt: book.lastSyncedAt } : {}),
-  };
   const open = entries.filter(
     (e) =>
       book.characterIds.includes(e.characterId) &&
-      systems.has(e.solarSystemId) &&
       e.date >= book.startDate &&
-      !isDayBillable(e.date, clock)
+      isOpenDay(book, e.date, now)
   );
   const priced = [...book.observed, ...open];
   return {
