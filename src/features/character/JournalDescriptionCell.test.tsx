@@ -28,7 +28,7 @@ function entry(overrides: Partial<WalletJournalEntry> = {}): WalletJournalEntry 
   };
 }
 
-const ONE_ENTRY = { href: '/mining/tax?tax.entry=a1', date: '2026-09-04', taxOwed: 1_200_000 };
+const ONE_ENTRY = { href: '/mining/tax?tax.entry=a1', date: '2026-09-04', amount: 1_200_000 };
 
 describe('JournalDescriptionCell', () => {
   it('renders only the description when there is nothing extra to show', () => {
@@ -200,8 +200,8 @@ describe('JournalDescriptionCell', () => {
           itemName=""
           miningTaxEntries={[
             ONE_ENTRY,
-            { href: '/mining/tax?tax.entry=a2', date: '2026-09-05', taxOwed: 800_000 },
-            { href: '/mining/tax?tax.entry=a3', date: '2026-09-06', taxOwed: 500_000 },
+            { href: '/mining/tax?tax.entry=a2', date: '2026-09-05', amount: 800_000 },
+            { href: '/mining/tax?tax.entry=a3', date: '2026-09-06', amount: 500_000 },
           ]}
         />
       </MemoryRouter>
@@ -225,13 +225,8 @@ describe('JournalDescriptionCell', () => {
           transaction={undefined}
           itemName=""
           miningTaxEntries={[
-            { ...ONE_ENTRY, taxOwed: 19_424_052, applied: 2_205_546 },
-            {
-              href: '/mining/tax?tax.entry=a2',
-              date: '2026-09-05',
-              taxOwed: 3_720_727,
-              applied: 3_720_727,
-            },
+            { ...ONE_ENTRY, amount: 2_205_546, dayTotal: 19_424_052 },
+            { href: '/mining/tax?tax.entry=a2', date: '2026-09-05', amount: 3_720_727 },
           ]}
         />
       </MemoryRouter>
@@ -248,7 +243,7 @@ describe('JournalDescriptionCell', () => {
           entry={entry({ ref_type: 'player_donation', reason: 'Moon tax' })}
           transaction={undefined}
           itemName=""
-          miningTaxEntries={[{ ...ONE_ENTRY, taxOwed: 19_424_052, applied: 2_205_546 }]}
+          miningTaxEntries={[{ ...ONE_ENTRY, amount: 2_205_546, dayTotal: 19_424_052 }]}
         />
       </MemoryRouter>
     );

@@ -14,16 +14,7 @@ import { BountyFactionSummary } from './BountyFactionSummary';
 import { bountyKillsOf } from './bountyKills';
 import { dailyGoalMessageIdOf, dailyGoalName } from './dailyGoal';
 import { transactionTotal } from './walletTransactionsCsv';
-
-export interface MiningTaxEntryLink {
-  href: string;
-  date: string;
-  taxOwed: number;
-  applied?: number;
-}
-
-const isPartDay = (link: MiningTaxEntryLink) =>
-  link.applied !== undefined && Math.round(link.applied) < Math.round(link.taxOwed);
+import type { MiningTaxEntryLink } from '@/features/miningTax/corpBook/bookDonationLinks';
 
 const UNINFORMATIVE_REASONS: ReadonlySet<string> = new Set(['eve-achievements']);
 
@@ -88,7 +79,9 @@ export function JournalDescriptionCell({
     return <>{describedWithPlayer(entry.description, player)}</>;
   }
   const soleTaxEntry = miningTaxEntries?.length === 1 ? miningTaxEntries[0] : undefined;
-  const reasonIsTaxLink = Boolean(soleTaxEntry && !isPartDay(soleTaxEntry) && reason && !kills);
+  const reasonIsTaxLink = Boolean(
+    soleTaxEntry && soleTaxEntry.dayTotal === undefined && reason && !kills
+  );
   const fill = transaction
     ? t(transaction.is_buy ? 'wallet.journalItemBought' : 'wallet.journalItemSold', {
         quantity: formatCount(transaction.quantity),
@@ -126,15 +119,15 @@ export function JournalDescriptionCell({
       {!reasonIsTaxLink &&
         miningTaxEntries?.map((taxEntry) => (
           <Link key={taxEntry.href} to={taxEntry.href} className={`${inlineLinkClassName} w-fit`}>
-            {isPartDay(taxEntry)
+            {taxEntry.dayTotal !== undefined
               ? t('wallet.journalMiningTaxEntryPartLink', {
                   date: taxEntry.date,
-                  amount: formatIsk(taxEntry.applied ?? 0, 0),
-                  total: formatIsk(taxEntry.taxOwed, 0),
+                  amount: formatIsk(taxEntry.amount, 0),
+                  total: formatIsk(taxEntry.dayTotal, 0),
                 })
               : t('wallet.journalMiningTaxEntryLink', {
                   date: taxEntry.date,
-                  amount: formatIsk(taxEntry.applied ?? taxEntry.taxOwed, 0),
+                  amount: formatIsk(taxEntry.amount, 0),
                 })}
           </Link>
         ))}

@@ -390,11 +390,11 @@ describe('buildCorpBookView: what the miner reads beyond their lines (#4622)', (
       (id) => id
     );
     const shares = (id: number) =>
-      links.get(id)?.map((l) => ({ date: l.date, applied: l.applied, taxOwed: l.taxOwed }));
-    expect(shares(1)).toEqual([{ date: '2026-10-16', applied: 30_000, taxOwed: 44_400 }]);
+      links.get(id)?.map((l) => ({ date: l.date, amount: l.amount, dayTotal: l.dayTotal }));
+    expect(shares(1)).toEqual([{ date: '2026-10-16', amount: 30_000, dayTotal: 44_400 }]);
     expect(shares(2)).toEqual([
-      { date: '2026-10-16', applied: 14_400, taxOwed: 44_400 },
-      { date: '2026-10-17', applied: 44_400, taxOwed: 44_400 },
+      { date: '2026-10-16', amount: 14_400, dayTotal: 44_400 },
+      { date: '2026-10-17', amount: 44_400, dayTotal: undefined },
     ]);
   });
 });
