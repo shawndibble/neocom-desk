@@ -33,17 +33,23 @@ export function sortBookSide<T extends { price: number; system_id: number }>(
 
 export const SELL_OUTLIER_FACTOR = 10;
 
-export function sellOutlierMultiple(price: number, bestSell: number | null): number | null {
-  if (bestSell === null || bestSell <= 0) return null;
-  const multiple = price / bestSell;
+export function sellBaitReference(sell: readonly { price: number }[]): number | null {
+  if (sell.length === 0) return null;
+  const prices = sell.map((o) => o.price).sort((a, b) => a - b);
+  return prices[Math.floor((prices.length - 1) / 2)];
+}
+
+export function sellOutlierMultiple(price: number, reference: number | null): number | null {
+  if (reference === null || reference <= 0) return null;
+  const multiple = price / reference;
   return multiple >= SELL_OUTLIER_FACTOR ? multiple : null;
 }
 
 export function withoutBaitSells<T extends { price: number }>(
   sell: readonly T[],
-  bestSell: number | null
+  reference: number | null
 ): T[] {
-  return sell.filter((o) => sellOutlierMultiple(o.price, bestSell) === null);
+  return sell.filter((o) => sellOutlierMultiple(o.price, reference) === null);
 }
 
 export interface PriceComparison {

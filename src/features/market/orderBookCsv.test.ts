@@ -39,6 +39,7 @@ const base = {
   feeContext: null,
   myOrderIds: new Set<number>([1]),
   best: 400,
+  baitReference: 400,
 };
 
 describe('rangeLabel', () => {

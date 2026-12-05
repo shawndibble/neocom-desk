@@ -40,6 +40,7 @@ export interface UseMarketOrderTablesArgs {
   sortedSell: readonly RegionOrder[];
   sortedBuy: readonly RegionOrder[];
   shownSell: readonly RegionOrder[];
+  baitReference: number | null;
 }
 
 export function useMarketOrderTables({
@@ -57,6 +58,7 @@ export function useMarketOrderTables({
   sortedSell,
   sortedBuy,
   shownSell,
+  baitReference,
 }: UseMarketOrderTablesArgs) {
   const isPhone = useIsPhone();
   const bookBestSell = loadedView?.summary.bestSell ?? null;
@@ -85,8 +87,18 @@ export function useMarketOrderTables({
         feeContext,
         myOrderIds,
         best: bookBestSell,
+        baitReference,
       }),
-    [t, npcStationMap, solarSystemMap, exportJumpsFor, feeContext, myOrderIds, bookBestSell]
+    [
+      t,
+      npcStationMap,
+      solarSystemMap,
+      exportJumpsFor,
+      feeContext,
+      myOrderIds,
+      bookBestSell,
+      baitReference,
+    ]
   );
   const buyCsvColumns = useMemo(
     () =>
@@ -98,6 +110,7 @@ export function useMarketOrderTables({
         feeContext,
         myOrderIds,
         best: bookBestBuy,
+        baitReference: null,
       }),
     [t, npcStationMap, solarSystemMap, exportJumpsFor, feeContext, myOrderIds, bookBestBuy]
   );
@@ -128,7 +141,7 @@ export function useMarketOrderTables({
   );
   const orderBookWidths = orderBookWidthsRem(
     unwithheldPicked,
-    orderBookFigureChars([...shownSell, ...sortedBuy], bookBestSell, myOrderIds)
+    orderBookFigureChars([...shownSell, ...sortedBuy], baitReference, myOrderIds)
   );
   const [
     orderBookRef,
@@ -146,7 +159,7 @@ export function useMarketOrderTables({
     solarSystemMap,
     myOrderIds,
     jumpRangeFilter,
-    bestSell: bookBestSell,
+    baitReference,
     cards: orderCards,
     locationSqueezed: orderLocationSqueezed,
     hideLocation: singleStationBook,
