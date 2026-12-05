@@ -45,6 +45,7 @@ import {
   type PayeeEntityKind,
 } from './payees';
 import { payeeSystemNames } from './payeeSystemNames';
+import type { BookOwner } from './owedNow';
 import { hubForPayee } from './pricing';
 import type { TrackedCharacter } from './snapshot';
 import { DialogFooter } from '@/components/ui/DialogFooter';
@@ -63,7 +64,7 @@ interface PayeeManagerDialogProps {
   accountOf?: (payeeId: string) => PayeeRunningAccount | undefined;
   onOpenLedger?: (payeeId: string) => void;
   isArchived?: (payeeId: string) => boolean;
-  bookOwnerOf?: (payeeId: string) => string | undefined;
+  bookOwnerOf?: (payeeId: string) => BookOwner | undefined;
 }
 
 export interface PayeeOwed {
@@ -398,6 +399,7 @@ export function PayeeManagerDialog({
       systemNames
     );
     const hub = hubForPayee(payee.hubId).systemName;
+    const owner = bookOwnerOf?.(payee.id);
     return (
       <li key={group.key} className="flex items-center gap-1 py-1.5">
         <div className="min-w-0 flex-1">
@@ -405,40 +407,40 @@ export function PayeeManagerDialog({
             <Tooltip content={payee.name}>
               <p className="min-w-0 flex-1 truncate text-sm">{payee.name}</p>
             </Tooltip>
-            {bookOwnerOf?.(payee.id) !== undefined ? (
-              <>
-                <span className="shrink-0 text-xs text-text-dim">
-                  {t('miningTax.payees.trackedByBook', { corp: bookOwnerOf(payee.id) })}
-                </span>
-                {onOpenLedger && (
+            {owner !== undefined
+              ? onOpenLedger && (
                   <button
                     type="button"
                     onClick={() => onOpenLedger(payee.id)}
-                    className={textActionClassName()}
+                    className={textActionClassName('shrink-0')}
                   >
                     {t('miningTax.payees.oldHistory')}
                   </button>
+                )
+              : balanceReadout(
+                  payee,
+                  owed && owed.amount > 0 ? (
+                    <span className="shrink-0 text-xs text-isk-neg tabular-nums">
+                      {t('miningTax.payees.owed', { amount: formatIsk(owed.amount, 0) })}
+                    </span>
+                  ) : credit > 0 ? (
+                    <span className="shrink-0 text-xs text-isk-pos tabular-nums">
+                      {t('miningTax.payees.credit', { amount: formatIsk(credit, 0) })}
+                    </span>
+                  ) : owedByPayee ? (
+                    <span className="shrink-0 text-xs text-text-dim">
+                      {t('miningTax.payees.settled')}
+                    </span>
+                  ) : null
                 )}
-              </>
-            ) : (
-              balanceReadout(
-                payee,
-                owed && owed.amount > 0 ? (
-                  <span className="shrink-0 text-xs text-isk-neg tabular-nums">
-                    {t('miningTax.payees.owed', { amount: formatIsk(owed.amount, 0) })}
-                  </span>
-                ) : credit > 0 ? (
-                  <span className="shrink-0 text-xs text-isk-pos tabular-nums">
-                    {t('miningTax.payees.credit', { amount: formatIsk(credit, 0) })}
-                  </span>
-                ) : owedByPayee ? (
-                  <span className="shrink-0 text-xs text-text-dim">
-                    {t('miningTax.payees.settled')}
-                  </span>
-                ) : null
-              )
-            )}
           </div>
+          {owner !== undefined && (
+            <p className="mt-0.5 truncate text-[0.6875rem] text-text-dim">
+              {owner.corporationId === payee.entityId
+                ? t('miningTax.payees.trackedByOwnBook')
+                : t('miningTax.payees.trackedByBook', { corp: owner.name })}
+            </p>
+          )}
           <p className="mt-0.5 truncate text-[0.6875rem] text-text-dim">
             {systems.length > 0
               ? t('miningTax.payees.detailWithSystems', {
@@ -467,7 +469,7 @@ export function PayeeManagerDialog({
             >
               {t('miningTax.payees.unarchive')}
             </button>
-          ) : bookOwnerOf?.(payee.id) === undefined ? (
+          ) : owner === undefined ? (
             owed && owed.amount > 0 ? (
               <p className="mt-0.5 text-[0.6875rem] text-text-dim">
                 {t('miningTax.payees.archiveOwes')}

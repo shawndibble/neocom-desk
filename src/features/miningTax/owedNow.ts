@@ -42,17 +42,22 @@ export function billedElsewhereOf(
   return out;
 }
 
+export interface BookOwner {
+  corporationId: number;
+  name: string;
+}
+
 export function bookOwnersOf(
   payees: readonly PayeeRecord[],
   books: readonly Pick<LoadedCorpBook, 'corporationId' | 'memberCharacterIds'>[],
   corpNameOf: (corporationId: number) => string
-): Map<string, string> {
-  const out = new Map<string, string>();
+): Map<string, BookOwner> {
+  const out = new Map<string, BookOwner>();
   for (const b of books) {
     if (b.memberCharacterIds.length === 0) continue;
     const name = corpNameOf(b.corporationId);
     for (const id of bookOwnedPayeeIds(payees, [{ corporationId: b.corporationId, name }]))
-      out.set(id, name);
+      out.set(id, { corporationId: b.corporationId, name });
   }
   return out;
 }

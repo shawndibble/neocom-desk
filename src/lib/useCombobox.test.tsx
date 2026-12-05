@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { KeyboardEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useCombobox } from './useCombobox';
@@ -90,5 +90,19 @@ describe('useCombobox', () => {
     act(() => void result.current.handleNavKey(key('End').event));
     act(() => result.current.reset());
     expect(result.current.highlight).toBeNull();
+  });
+
+  it('keeps focus in the input on a press of the list itself, like its scrollbar, but not of an option', () => {
+    function List() {
+      const combo = useCombobox({ count: 1, open: true });
+      return (
+        <ul {...combo.listboxProps} aria-label="Suggestions">
+          <li {...combo.optionProps(0)}>Acme</li>
+        </ul>
+      );
+    }
+    render(<List />);
+    expect(fireEvent.mouseDown(screen.getByRole('listbox'))).toBe(false);
+    expect(fireEvent.mouseDown(screen.getByRole('option'))).toBe(true);
   });
 });

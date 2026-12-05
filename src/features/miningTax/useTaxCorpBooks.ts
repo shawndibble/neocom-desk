@@ -12,7 +12,7 @@ import { useBookAutoAssign } from '@/features/miningTax/corpBook/useBookAutoAssi
 import { heldPaymentKeys } from '@/engine/miningTax/payeeRunningAccount';
 import { PayeeRunningAccounts, withPaidStatus } from './payeeRunningAccounts';
 import { saveBilledElsewhere, saveBookOwned } from './paymentLinkStore';
-import { billedElsewhereOf, bookOwnersOf } from './owedNow';
+import { billedElsewhereOf, bookOwnersOf, type BookOwner } from './owedNow';
 import type { TaxSnapshot } from './taxSnapshot';
 import type { TrackedCharacter } from './snapshot';
 
@@ -96,7 +96,7 @@ export function useTaxCorpBooks(
     [data, payees, billed, bookOwned]
   );
   const bookOwnerOf = useCallback(
-    (payeeId: string): string | undefined => {
+    (payeeId: string): BookOwner | undefined => {
       if (!accounts.isBookOwned(payeeId)) return undefined;
       const primary = accounts.primaryIdOf(payeeId);
       return [...bookOwners].find(([own]) => accounts.primaryIdOf(own) === primary)?.[1];
