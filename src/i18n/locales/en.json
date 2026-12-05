@@ -18270,6 +18270,8 @@
       "linkCopied": "Link copied",
       "public": {
         "title": "Star Map",
+        "pageTitle": "EVE Online star map",
+        "pageDescription": "Free interactive EVE Online star map of New Eden. Find any system or region and open it. No login needed.",
         "logIn": "Log in for your own location, assets and trips."
       },
       "search": {

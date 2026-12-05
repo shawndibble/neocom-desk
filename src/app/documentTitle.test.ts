@@ -17,6 +17,7 @@ describe('documentTitleFor', () => {
     expect(documentTitleFor('/login', t)).toBe(documentTitleFor('/', t));
     const staticTitle = /<title>([^<]*)<\/title>/.exec(indexHtml)?.[1].replace('&amp;', '&');
     expect(staticTitle).toBe(documentTitleFor('/', t));
+    expect(documentTitleFor('/share/map', t)).toBe('EVE Online star map — Neocom Desk');
   });
 
   it('leads with the open plan or fit name, so tabs tell apart', () => {

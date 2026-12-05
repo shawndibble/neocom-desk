@@ -5,18 +5,19 @@ import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
-import { copyFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { phosphorWeightsPlugin } from './src/components/ui/phosphorWeightsPlugin.ts';
 import { localeSplitPlugin } from './src/i18n/localeSplitPlugin.ts';
 import { buildPwaShortcuts, type PwaShortcutStrings } from './src/app/pwaShortcuts.ts';
 import { deferEntryHtml, importMapProblem } from './src/app/deferredEntry.ts';
 import { lazySdeGlobIgnores } from './src/sde/lazySdeFiles.ts';
+import { publicPageHtml, type PublicPage } from './src/app/publicPageHtml.ts';
 import {
   bootClosure,
   chunkImportMapping,
@@ -69,9 +70,20 @@ function sdeDataVersions(): Record<string, string> {
   return versions;
 }
 
-const { app: appStrings } = JSON.parse(
+const { app: appStrings, travel: travelStrings } = JSON.parse(
   readFileSync(new URL('./src/i18n/locales/en.json', import.meta.url), 'utf-8')
-) as { app: { name: string; tagline: string; shortcuts: PwaShortcutStrings } };
+) as {
+  app: { name: string; tagline: string; shortcuts: PwaShortcutStrings };
+  travel: { starMap: { public: { pageTitle: string; pageDescription: string } } };
+};
+
+const PUBLIC_PAGES: PublicPage[] = [
+  {
+    path: 'share/map',
+    title: `${travelStrings.starMap.public.pageTitle} — ${appStrings.name}`,
+    description: travelStrings.starMap.public.pageDescription,
+  },
+];
 
 const DOM_TS_TESTS = 'src/**/*.dom.test.ts';
 
@@ -155,6 +167,11 @@ function spaFallbackHtml() {
     apply: 'build' as const,
     closeBundle() {
       copyFileSync('dist/index.html', 'dist/404.html');
+      const html = readFileSync('dist/index.html', 'utf-8');
+      for (const page of PUBLIC_PAGES) {
+        mkdirSync(dirname(`dist/${page.path}`), { recursive: true });
+        writeFileSync(`dist/${page.path}.html`, publicPageHtml(html, page));
+      }
     },
   };
 }
