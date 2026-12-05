@@ -31,7 +31,7 @@ import {
   pricesAtHubOnDate,
   sellFallbackAtHubOnDate,
 } from '@/features/miningTax/pricing';
-import { findPricingGaps, unpricedByHub } from '@/features/miningTax/pricingGaps';
+import { findPricingGaps, unpricedHubsOf } from '@/features/miningTax/pricingGaps';
 import type { AttentionItem } from '@/features/miningTax/AttentionStrip';
 import { tagAsIgnored, tagAsMoonOre } from '@/features/miningTax/typeOverrides';
 import { formatDateRange, type DisplayRow } from '@/features/miningTax/groupRows';
@@ -165,7 +165,7 @@ export function useTaxAttentionItems({
   const unpricedGaps = pricingGaps.filter((g) => g.unpriced.length > 0);
   if (unpricedGaps.length > 0) {
     const unreachableHubs = data.datedPrices.unreachableHubs ?? NO_HUBS;
-    const unpricedHubs = unpricedByHub(unpricedGaps);
+    const unpricedHubs = unpricedHubsOf(unpricedGaps);
     attentionItems.push({
       id: 'unpriced',
       tone: 'warning',

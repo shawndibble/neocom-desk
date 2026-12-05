@@ -59,9 +59,7 @@ const snapshot = {
   typeNames: new Map([[ZEO, 'Zeolites']]),
   datedPrices: {
     byHubAndDate: new Map(),
-    unpricedByHub: new Map(),
     sellFallbackByHubAndDate: new Map(),
-    unpriced: new Set<number>(),
   } satisfies DatedUnitPrices,
 };
 

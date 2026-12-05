@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { TradeHub } from '@/market/hubs';
+import type { HubId } from '@/features/market/characterHubs';
 import type { DisplayRow } from './groupRows';
-import { findPricingGaps, unpricedByHub } from './pricingGaps';
-
-type HubId = TradeHub['id'];
+import { findPricingGaps, unpricedHubsOf } from './pricingGaps';
 
 const A = 1;
 const B = 2;
@@ -116,7 +114,7 @@ describe('findPricingGaps', () => {
           [B, hub === 'amarr' ? 0 : 4],
         ]),
     });
-    expect(unpricedByHub(gaps)).toEqual(
+    expect(unpricedHubsOf(gaps)).toEqual(
       new Map([
         ['jita', new Set([A])],
         ['amarr', new Set([B])],
@@ -126,7 +124,7 @@ describe('findPricingGaps', () => {
 
   it('keys nothing for a dismissed row', () => {
     expect(
-      unpricedByHub(findPricingGaps([displayRow('r1', '2026-09-01', 'dismissed')], lookups))
+      unpricedHubsOf(findPricingGaps([displayRow('r1', '2026-09-01', 'dismissed')], lookups))
     ).toEqual(new Map());
   });
 
@@ -135,6 +133,6 @@ describe('findPricingGaps', () => {
       [displayRow('r1', '2026-09-01'), displayRow('r2', '2026-09-02')],
       lookups
     );
-    expect(unpricedByHub(gaps)).toEqual(new Map([['jita', new Set([A])]]));
+    expect(unpricedHubsOf(gaps)).toEqual(new Map([['jita', new Set([A])]]));
   });
 });

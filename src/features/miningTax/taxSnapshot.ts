@@ -29,9 +29,7 @@ export interface TaxSnapshot {
 
 export const EMPTY_DATED_PRICES: DatedUnitPrices = {
   byHubAndDate: new Map(),
-  unpricedByHub: new Map(),
   sellFallbackByHubAndDate: new Map(),
-  unpriced: new Set(),
 };
 
 export async function loadTaxSnapshot(

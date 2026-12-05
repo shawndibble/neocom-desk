@@ -1,8 +1,6 @@
 import type { MiningTaxAssignmentRecord } from '@/db';
-import type { TradeHub } from '@/market/hubs';
+import type { HubId } from '@/features/market/characterHubs';
 import type { DisplayRow } from './groupRows';
-
-type HubId = TradeHub['id'];
 
 export interface PricingGap {
   row: DisplayRow;
@@ -24,7 +22,6 @@ export function findPricingGaps(
   const gaps: PricingGap[] = [];
   for (const row of rows) {
     if (row.status === 'dismissed') continue;
-    const unpriced = new Set<number>();
     const unpricedAt = new Map<HubId, Set<number>>();
     const sellFallback = new Set<number>();
     const members = [{ row: row.row, assignment: row.assignment }, ...(row.groupMembers ?? [])];
@@ -35,12 +32,11 @@ export function findPricingGaps(
       const sellPriced = sellFallbackAt(hubId, date);
       const lines = member.assignment ? member.assignment.oreLines : member.row.unassignedOreLines;
       for (const { typeId } of lines) {
-        if ((prices.get(typeId) ?? 0) <= 0) {
-          unpriced.add(typeId);
-          addTo(unpricedAt, hubId, typeId);
-        } else if (sellPriced.has(typeId)) sellFallback.add(typeId);
+        if ((prices.get(typeId) ?? 0) <= 0) addTo(unpricedAt, hubId, typeId);
+        else if (sellPriced.has(typeId)) sellFallback.add(typeId);
       }
     }
+    const unpriced = new Set([...unpricedAt.values()].flatMap((typeIds) => [...typeIds]));
     if (unpriced.size > 0 || sellFallback.size > 0) {
       gaps.push({ row, unpriced: [...unpriced], unpricedAt, sellFallback: [...sellFallback] });
     }
@@ -48,7 +44,7 @@ export function findPricingGaps(
   return gaps;
 }
 
-export function unpricedByHub(gaps: readonly PricingGap[]): Map<HubId, Set<number>> {
+export function unpricedHubsOf(gaps: readonly PricingGap[]): Map<HubId, Set<number>> {
   const byHub = new Map<HubId, Set<number>>();
   for (const gap of gaps) {
     for (const [hubId, typeIds] of gap.unpricedAt) {

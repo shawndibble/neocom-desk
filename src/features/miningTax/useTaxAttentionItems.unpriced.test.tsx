@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, renderHook, screen } from '@testing-library/react';
 import '@/i18n';
+import type { MiningTaxAssignmentRecord, PayeeRecord } from '@/db';
 import type { DisplayRow } from './groupRows';
 import type { TaxSnapshot } from './taxSnapshot';
 import { useTaxAttentionItems } from './useTaxAttentionItems';
@@ -24,18 +25,20 @@ const data = {
   typeNames: new Map([[BANIDINE, 'Banidine']]),
   datedPrices: {
     byHubAndDate: new Map([['jita', new Map([[DATE, new Map([[BANIDINE, 0]])]])]]),
-    unpricedByHub: new Map([['jita', new Set([BANIDINE])]]),
     sellFallbackByHubAndDate: new Map(),
-    unpriced: new Set([BANIDINE]),
   },
 } as unknown as TaxSnapshot;
 
-function displayRow(status: DisplayRow['status']): DisplayRow {
-  const oreLines = [{ typeId: BANIDINE, quantity: 100 }];
+const oreLines = [{ typeId: BANIDINE, quantity: 100 }];
+
+function displayRow(
+  status: DisplayRow['status'],
+  assignment: DisplayRow['assignment'] = null
+): DisplayRow {
   return {
     key: 'r1',
     status,
-    assignment: null,
+    assignment,
     row: {
       characterId: 1,
       characterName: 'Kestrel Vane',
@@ -45,14 +48,20 @@ function displayRow(status: DisplayRow['status']): DisplayRow {
   } as unknown as DisplayRow;
 }
 
-function itemsFor(rows: readonly DisplayRow[]) {
+function itemsFor(
+  rows: readonly DisplayRow[],
+  {
+    snapshot = data,
+    payeeById = new Map(),
+  }: { snapshot?: TaxSnapshot; payeeById?: ReadonlyMap<string, PayeeRecord> } = {}
+) {
   const { result } = renderHook(() =>
     useTaxAttentionItems({
-      data,
+      data: snapshot,
       resolvedCharacterFilter: 'all',
       personalRows: rows,
       displayRows: rows,
-      payeeById: new Map(),
+      payeeById,
       unlinkedPayees: [],
       openPayeeManager: vi.fn(),
       corpView: null,
@@ -80,5 +89,28 @@ describe('useTaxAttentionItems: ore that could not be priced', () => {
     render(<>{item?.detail}</>);
     expect(screen.getByText('Jita has no buy orders for Banidine.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: `${DATE} · Jita — Banidine` })).toBeInTheDocument();
+  });
+
+  it('prices a payee with no hub at Jita, the hub its prices were read from', () => {
+    const assignment = { payeeId: 'p1', oreLines } as unknown as MiningTaxAssignmentRecord;
+    const payee = { id: 'p1', name: 'Ashfall Prospecting' } as PayeeRecord;
+    const item = itemsFor([displayRow('outstanding', assignment)], {
+      payeeById: new Map([['p1', payee]]),
+    }).find((i) => i.id === 'unpriced');
+    render(<>{item?.detail}</>);
+    expect(screen.getByText('Jita has no buy orders for Banidine.')).toBeInTheDocument();
+  });
+
+  it('says prices are unavailable when the hub of a visible entry could not be reached', () => {
+    const snapshot = {
+      ...data,
+      datedPrices: { ...data.datedPrices, unreachableHubs: new Set(['jita']) },
+    } as TaxSnapshot;
+    const item = itemsFor([displayRow('unassigned')], { snapshot }).find(
+      (i) => i.id === 'unpriced'
+    );
+    expect(item?.title).toBe('Prices unavailable right now');
+    render(<>{item?.detail}</>);
+    expect(screen.getByText('No price could be loaded at Jita for Banidine.')).toBeInTheDocument();
   });
 });
