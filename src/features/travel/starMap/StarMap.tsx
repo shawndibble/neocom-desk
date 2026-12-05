@@ -710,7 +710,7 @@ export function StarMap({
         <div
           ref={controlsRef}
           className={cx(
-            'absolute flex items-end gap-1',
+            'pointer-events-none absolute flex items-end gap-1',
             cover === 'bottom' &&
               size.height - bottomCover < controlsPx + 2 * EDGE_PX &&
               'invisible'
@@ -721,7 +721,7 @@ export function StarMap({
           }}
         >
           {onViewChange && (
-            <div className="rounded-xs bg-panel/90">
+            <div className="pointer-events-auto rounded-xs bg-panel/90">
               <SegmentedControl
                 size="sm"
                 label={t('travel.starMap.view.label')}
@@ -739,7 +739,7 @@ export function StarMap({
               />
             </div>
           )}
-          <div className="flex flex-col gap-1 rounded-xs border border-line bg-panel/90 p-1">
+          <div className="pointer-events-auto flex flex-col gap-1 rounded-xs border border-line bg-panel/90 p-1">
             {!hideMyLocation && (
               <IconButton
                 size="md"
