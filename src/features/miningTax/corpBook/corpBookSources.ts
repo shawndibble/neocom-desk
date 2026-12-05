@@ -1,5 +1,6 @@
 import { resolveNames } from '@/features/character/names';
 import { loadDatedUnitPricesByHub, type DatedUnitPrices } from '@/features/miningTax/pricing';
+import type { PriceScope } from './bookPriceScope';
 import {
   readCorpBooks,
   trackedCharacterCorporations,
@@ -32,12 +33,12 @@ export function loadCorpNames(books: readonly LoadedCorpBook[]): Promise<Map<num
 }
 
 export async function loadBookPrices(
-  books: readonly LoadedCorpBook[]
+  books: readonly LoadedCorpBook[],
+  scopeOf: (book: LoadedCorpBook) => PriceScope
 ): Promise<Map<number, DatedUnitPrices>> {
   const entries = await Promise.all(
     books.map(async (book) => {
-      const typeIds = [...new Set(book.observed.flatMap((o) => o.oreLines.map((l) => l.typeId)))];
-      const dates = [...new Set(book.observed.map((o) => o.date))];
+      const { typeIds, dates } = scopeOf(book);
       const prices = await loadDatedUnitPricesByHub(
         typeIds,
         [book.hubId],

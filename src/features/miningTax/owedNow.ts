@@ -19,6 +19,7 @@ import { PayeeRunningAccounts, withPaidStatus } from './payeeRunningAccounts';
 import { loadMadePaymentsWithStatus } from './madePayments';
 import { groupPayees, payeeDuplicateAliases } from './payeeGroups';
 import type { MoonMiningTaxSnapshot } from './snapshot';
+import { bookPriceScope } from './corpBook/bookPriceScope';
 
 export function billedElsewhereOf(
   overlay:
@@ -145,7 +146,13 @@ export async function loadSnapshotCorpBookView(
   const characterNames = new Map(snapshot.characters.map((c) => [c.characterId, c.characterName]));
   const [corpNames, pricesByCorp, made] = await Promise.all([
     loadCorpNames(books),
-    loadBookPrices(books),
+    loadBookPrices(books, (book) =>
+      bookPriceScope(
+        book,
+        snapshot.rows.map((r) => r.entry),
+        new Date(now).toISOString()
+      )
+    ),
     loadMadePaymentsWithStatus(snapshot.characters.map((c) => c.characterId)).then(
       (r) => r.payments,
       () => []
