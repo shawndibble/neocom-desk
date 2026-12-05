@@ -53,6 +53,7 @@ export interface PersonalAllocation {
   oreLines: OreLine[];
   status: string;
   releasable?: boolean;
+  label?: string;
 }
 
 export interface PersonalEntry {
@@ -1012,7 +1013,10 @@ export function overlayCorpBooks(input: {
         const taxPct = value?.taxPct ?? ownPct;
         const worth = computeAssignmentValue(lines, unitPrices, taxPct);
         const types = lines.map((l) => l.typeId);
-        const label = structureId === undefined ? undefined : book.structureNames?.[structureId];
+        const label =
+          structureId === undefined
+            ? own.find((a) => a.label)?.label
+            : book.structureNames?.[structureId];
         pushRow({
           ...(charge && value
             ? commonOf(p, charge, value)

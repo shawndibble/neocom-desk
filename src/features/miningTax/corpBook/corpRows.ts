@@ -194,6 +194,7 @@ export function personalEntriesOf(rows: readonly MoonMiningTaxRow[]): PersonalEn
         oreLines: a.oreLines,
         status: a.status,
         ...(isUnpaidDefault(a) ? { releasable: true } : {}),
+        ...(a.label ? { label: a.label } : {}),
       })),
   }));
 }

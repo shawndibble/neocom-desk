@@ -411,4 +411,16 @@ describe('planSurveyRelabels', () => {
     expect(planSurveyRelabels([e], [other], [at], NOON)).toEqual([]);
     expect(planSurveyRelabels([e], [held], [at, twin], NOON)).toEqual([]);
   });
+
+  it('names nothing when the Assignment holds ore the survey does not claim', () => {
+    const mixed = assignment([
+      { typeId: BITUMENS, quantity: 1500 },
+      { typeId: ZEOLITES, quantity: 500 },
+    ]);
+    const both = entry([
+      { typeId: BITUMENS, quantity: 1500 },
+      { typeId: ZEOLITES, quantity: 500 },
+    ]);
+    expect(planSurveyRelabels([both], [mixed], [at], NOON)).toEqual([]);
+  });
 });
