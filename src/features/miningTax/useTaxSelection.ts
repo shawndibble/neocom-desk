@@ -21,7 +21,14 @@ export function useTaxSelection(
   const toolbarRef = useRef<HTMLDivElement>(null);
   const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
 
-  const selectedRows = useMemo(() => rows.filter((dr) => selection.has(dr.key)), [rows, selection]);
+  const isSelectable = useCallback(
+    (dr: DisplayRow) => isSelectableRow(dr, isOrphaned(dr)),
+    [isOrphaned]
+  );
+  const selectedRows = useMemo(
+    () => rows.filter((dr) => selection.has(dr.key) && isSelectable(dr)),
+    [rows, selection, isSelectable]
+  );
   useStickyClearance(toolbarRef, 'selection-toolbar', {
     enabled: selectedRows.length > 0,
   });
@@ -54,10 +61,6 @@ export function useTaxSelection(
 
   const clearSelection = useCallback(() => setSelection(new Set()), []);
 
-  const isSelectable = useCallback(
-    (dr: DisplayRow) => isSelectableRow(dr, isOrphaned(dr)),
-    [isOrphaned]
-  );
   const selectableVisible = rows.filter(isSelectable);
 
   const selectedPayeeIds = [...new Set(selectedSettleUpRows.map((r) => r.assignment.payeeId))];

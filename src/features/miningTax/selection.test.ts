@@ -93,7 +93,7 @@ describe('combineEligibility', () => {
     expect(combineEligibility([])).toEqual({ ok: false, reason: 'too-few' });
   });
 
-  it('refuses paid rows of a deleted Payee, which are selectable only to change their Payee', () => {
+  it('refuses paid rows', () => {
     const paid = { ...assigned('a2', { date: '2026-09-05' }), status: 'paid' as const };
     expect(combineEligibility([assigned('a1'), paid])).toEqual({ ok: false, reason: 'not-open' });
   });
@@ -273,6 +273,7 @@ describe('isSelectableRow', () => {
       expect(isSelectableRow(withStatus(status))).toBe(false);
     }
     expect(isSelectableRow(withStatus('needs-review'), true)).toBe(true);
+    expect(isSelectableRow(withStatus('paid'), true)).toBe(true);
   });
 
   it('never takes a Corp Tax Book row', () => {
