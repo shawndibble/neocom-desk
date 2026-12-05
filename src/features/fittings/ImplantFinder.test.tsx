@@ -235,6 +235,22 @@ describe('ImplantFinder', () => {
     expect(onChange).toHaveBeenLastCalledWith({ implants: [], boosters: [CRASH] });
   });
 
+  it('colors a result’s change green when it helps', async () => {
+    const user = userEvent.setup();
+    renderFinder();
+    await user.click(await screen.findByRole('button', { name: /^Missiles/ }));
+    const gain = await screen.findByText(/\+10\.0%/);
+    expect(gain).toHaveClass('text-success');
+  });
+
+  it('greys the change of a booster already in the set', async () => {
+    const user = userEvent.setup();
+    renderFinder(vi.fn(), { implants: [], boosters: [CRASH] });
+    await user.click(await screen.findByRole('button', { name: /^Missiles/ }));
+    const same = await screen.findByText(/\+0\.0%/);
+    expect(same).toHaveClass('text-text-dim');
+  });
+
   it('narrows goals and results to a slot picked on the strip, and shows what is in it', async () => {
     const user = userEvent.setup();
     const onChange = renderFinder(vi.fn(), { implants: [1002], boosters: [] });

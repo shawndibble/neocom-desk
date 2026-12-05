@@ -37,7 +37,7 @@ import { getTradeHub } from '@/market/hubs';
 import { Well } from '@/components/ui/Well';
 import { type FamilyResult, type FixResult, type GradeResult } from './useImplantFinder';
 import { SourceNames } from './implantSourceNames';
-import { fmt } from './implantFinderFormat';
+import { deltaTone, fmt } from './implantFinderFormat';
 import { SectionHeading, SuccessBadge } from './implantFinderBits';
 
 interface GoalResultsProps {
@@ -60,9 +60,19 @@ interface GoalResultsProps {
   onSort: (sort: ImplantSort) => void;
 }
 
+type Tone = 'good' | 'bad' | 'warn' | 'neutral';
+
+const TONE_CLASS: Record<Tone, string> = {
+  good: 'text-success',
+  bad: 'text-danger',
+  warn: 'text-warning',
+  neutral: 'text-text-dim',
+};
+
 interface Effect {
   text: string;
   fits: boolean;
+  tone: Tone;
   gain: number;
   gainUnit: 'pct' | 'unit';
 }
@@ -102,12 +112,14 @@ export function GoalResults({
         ? {
             text: t('fittings.implantFinder.stillOver', { value: n(over), unit }),
             fits: false,
+            tone: 'warn',
             gain: freed,
             gainUnit: 'unit',
           }
         : {
             text: t('fittings.implantFinder.fitsSpare', { value: n(headroom(budget)), unit }),
             fits: true,
+            tone: 'good',
             gain: freed,
             gainUnit: 'unit',
           };
@@ -123,6 +135,7 @@ export function GoalResults({
         pct: `${pct >= 0 ? '+' : '−'}${fmt(Math.abs(pct), 1)}%`,
       }),
       fits: true,
+      tone: deltaTone(goal.kind, before, now),
       gain: pct,
       gainUnit: 'pct',
     };
@@ -674,11 +687,7 @@ function GradeRow({
             onClick={() => onInfo(row.grade.typeId)}
           />
           {!inHeader && <span className="mr-1.5 font-semibold tabular-nums">{row.grade.code}</span>}
-          <span
-            className={cx('text-xs tabular-nums', effect.fits ? 'text-success' : 'text-warning')}
-          >
-            {effect.text}
-          </span>
+          <span className={cx('text-xs tabular-nums', TONE_CLASS[effect.tone])}>{effect.text}</span>
         </span>
         {perGain !== null && !row.inSet && (
           <span className="pl-1 text-[0.6875rem] text-text-dim tabular-nums">
