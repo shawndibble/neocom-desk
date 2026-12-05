@@ -10,20 +10,22 @@ export interface EngineAsset {
   is_blueprint_copy?: boolean;
 }
 
-export type AssetTreeBayKind = 'cargoHold' | 'droneBay' | 'fitting';
+export type AssetTreeBayKind = 'cargoHold' | 'specialHold' | 'fitting' | 'droneBay';
 
 export interface AssetTreeItemNode {
   kind: 'item';
   asset: EngineAsset;
 }
 
-export interface AssetTreeBayNode {
+export type AssetTreeBay =
+  { bay: Exclude<AssetTreeBayKind, 'specialHold'> } | { bay: 'specialHold'; hold: string };
+
+export type AssetTreeBayNode = AssetTreeBay & {
   kind: 'bay';
-  bay: AssetTreeBayKind;
   children: AssetTreeNode[];
   itemCount: number;
   estimatedValue: number;
-}
+};
 
 export interface AssetTreeContainerNode {
   kind: 'ship' | 'container';
@@ -78,19 +80,34 @@ export function compareStations(
 }
 
 const FITTING_SLOT_PATTERN = /^(Hi|Med|Lo|Rig|SubSystem|Service)Slot\d+$/;
+const SPECIAL_HOLD_PATTERN =
+  /^(FleetHangar|ShipHangar|SubSystemBay|FighterBay|FighterTube\d+|FrigateEscapeBay|Specialized\w+(Hold|Bay))$/;
 
-function bayKindFor(locationFlag: string): AssetTreeBayKind | null {
-  if (locationFlag === 'Cargo') return 'cargoHold';
-  if (locationFlag === 'DroneBay') return 'droneBay';
-  if (FITTING_SLOT_PATTERN.test(locationFlag)) return 'fitting';
+function bayFor(locationFlag: string): AssetTreeBay | null {
+  if (locationFlag === 'Cargo') return { bay: 'cargoHold' };
+  if (locationFlag === 'DroneBay') return { bay: 'droneBay' };
+  if (FITTING_SLOT_PATTERN.test(locationFlag)) return { bay: 'fitting' };
+  if (SPECIAL_HOLD_PATTERN.test(locationFlag))
+    return { bay: 'specialHold', hold: locationFlag.replace(/^FighterTube\d+$/, 'FighterTube') };
   return null;
 }
 
-export function isShipBayFlag(locationFlag: string): boolean {
-  return bayKindFor(locationFlag) !== null;
+export function bayKey(bay: AssetTreeBay): string {
+  return bay.bay === 'specialHold' ? bay.hold : bay.bay;
 }
 
-const BAY_ORDER: AssetTreeBayKind[] = ['cargoHold', 'droneBay', 'fitting'];
+export function holdDisplayName(hold: string): string {
+  return hold
+    .replace(/^Specialized/, '')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .trim();
+}
+
+export function isShipBayFlag(locationFlag: string): boolean {
+  return bayFor(locationFlag) !== null;
+}
+
+const BAY_ORDER: AssetTreeBayKind[] = ['cargoHold', 'specialHold', 'fitting', 'droneBay'];
 
 interface BuildContext {
   childrenByLocationId: Map<number, EngineAsset[]>;
@@ -151,7 +168,7 @@ function buildNode(
   const nextAncestors = new Set(ancestors);
   nextAncestors.add(asset.item_id);
 
-  const isShip = rawChildren.some((c) => bayKindFor(c.location_flag) !== null);
+  const isShip = rawChildren.some((c) => isShipBayFlag(c.location_flag));
 
   const children: AssetTreeNode[] = isShip
     ? buildShipChildren(ctx, rawChildren, nextAncestors)
@@ -166,25 +183,32 @@ function buildShipChildren(
   rawChildren: EngineAsset[],
   ancestors: ReadonlySet<number>
 ): AssetTreeNode[] {
-  const byBay = new Map<AssetTreeBayKind, EngineAsset[]>();
+  const byBay = new Map<string, { bay: AssetTreeBay; assets: EngineAsset[] }>();
   const direct: EngineAsset[] = [];
 
   for (const child of rawChildren) {
-    const bay = bayKindFor(child.location_flag);
+    const bay = bayFor(child.location_flag);
     if (bay === null) {
       direct.push(child);
       continue;
     }
-    const list = byBay.get(bay) ?? [];
-    list.push(child);
-    byBay.set(bay, list);
+    const key = bayKey(bay);
+    const entry = byBay.get(key) ?? { bay, assets: [] };
+    entry.assets.push(child);
+    byBay.set(key, entry);
   }
 
-  const bayNodes: AssetTreeNode[] = BAY_ORDER.filter((bay) => byBay.has(bay)).map((bay) => {
-    const bayChildren = (byBay.get(bay) ?? []).map((c) => buildNode(ctx, c, ancestors));
-    const { itemCount, estimatedValue } = sumNodes(ctx, bayChildren);
-    return { kind: 'bay', bay, children: bayChildren, itemCount, estimatedValue };
-  });
+  const bayNodes: AssetTreeNode[] = [...byBay.values()]
+    .sort(
+      (a, b) =>
+        BAY_ORDER.indexOf(a.bay.bay) - BAY_ORDER.indexOf(b.bay.bay) ||
+        bayKey(a.bay).localeCompare(bayKey(b.bay))
+    )
+    .map(({ bay, assets }) => {
+      const bayChildren = assets.map((c) => buildNode(ctx, c, ancestors));
+      const { itemCount, estimatedValue } = sumNodes(ctx, bayChildren);
+      return { ...bay, kind: 'bay', children: bayChildren, itemCount, estimatedValue };
+    });
 
   const directNodes = direct.map((c) => buildNode(ctx, c, ancestors));
   return [...bayNodes, ...directNodes];

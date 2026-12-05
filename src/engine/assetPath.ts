@@ -1,7 +1,7 @@
-import type { AssetTreeNode, AssetTreeStation } from './assetTree';
+import { bayKey, type AssetTreeNode, type AssetTreeStation } from './assetTree';
 
 export function assetNodeSegment(node: AssetTreeNode): string {
-  return node.kind === 'bay' ? `b:${node.bay}` : `i:${node.asset.item_id}`;
+  return node.kind === 'bay' ? `b:${bayKey(node)}` : `i:${node.asset.item_id}`;
 }
 
 export interface ResolvedAssetPath {
