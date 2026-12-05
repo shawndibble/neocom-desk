@@ -2,29 +2,24 @@ import { useState, type ReactNode } from 'react';
 import { useTimeZone } from '@/lib/timeFormat';
 import { dateTimeAt } from '@/features/corp/moons/moonsFormat';
 import { useTranslation } from 'react-i18next';
-import { Button, Checkbox, Modal, Radio, TextArea } from '@/components/ui';
-import { selectedRowClassName, tappableRowClassName } from '@/components/ui/controlStyles';
+import { Button, Checkbox, IconButton, Modal, TextArea } from '@/components/ui';
+import * as Icon from '@/components/ui/icons';
+import { tappableRowClassName } from '@/components/ui/controlStyles';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { InlineError } from '@/components/ui/InlineError';
 import { Pill } from '@/components/ui/Pill';
-import { disputeHold } from '@/engine/corpTaxBook/disputes';
-import type { ClaimCheck, ClaimedTransfer } from '@/engine/corpTaxBook/overdue';
+import type { ClaimedTransfer } from '@/engine/corpTaxBook/overdue';
 import { cx } from '@/lib/cx';
 import { formatIsk } from '@/lib/isk';
 import { IskText } from '../../IskText';
 import type { MadePayment } from '../../paymentLinks';
-import type { TaxQuestionMailOutcome } from '../sendTaxQuestionMail';
 import { isoDay } from '../memberFlag';
 import { CHECK_TONE } from './checkTone';
 import { TransferPicker } from './TransferPicker';
 import { outcomesFor, SELF_SERVICE, type OutcomeId, type ResolveProblem } from './outcomes';
-import {
-  countHeldDonations,
-  sendProof,
-  tellNotOwed,
-  tellNotPaying,
-  type MailContext,
-} from './resolveSubmit';
+import type { MailContext } from './resolveSubmit';
+import { applyOutcome, countsHeldOf, noticeIdOf, type Done } from './applyOutcome';
+import { OutcomeChoice } from './OutcomeChoice';
 import { DialogFooter } from '@/components/ui/DialogFooter';
 
 const k = (key: string) => `miningTax.resolve.${key}`;
@@ -45,20 +40,9 @@ interface Props {
   fixPreview?: ReactNode;
   onSent: () => void;
   onClose: () => void;
+  onDone?: () => void;
+  step?: { index: number; count: number; onStep: (by: 1 | -1) => void };
 }
-
-type Done =
-  | { kind: 'hidden' }
-  | {
-      kind: 'sent';
-      checks?: ClaimCheck[];
-      transfers?: readonly ClaimedTransfer[];
-      confirmed?: boolean;
-      holdsUntil?: string;
-      again?: boolean;
-      held?: boolean;
-      mailed?: TaxQuestionMailOutcome;
-    };
 
 export function ResolveDialog({
   problem,
@@ -76,6 +60,8 @@ export function ResolveDialog({
   fixPreview,
   onSent,
   onClose,
+  onDone = onClose,
+  step,
 }: Props) {
   const { t } = useTranslation();
   const offer = outcomesFor(problem);
@@ -94,12 +80,9 @@ export function ResolveDialog({
   const picking = presetTransfers.length === 0 && payments !== undefined;
   const corp = problem.corpName;
   const row = problem.row;
-  const noticeId =
-    problem.kind === 'uncredited' || problem.kind === 'kept' || problem.kind === 'overdue'
-      ? problem.noticeId
-      : undefined;
+  const noticeId = noticeIdOf(problem);
   const held = problem.kind === 'uncredited' ? problem.held : undefined;
-  const countsHeld = held !== undefined && noticeId === undefined;
+  const countsHeld = countsHeldOf(problem) !== undefined;
 
   const needsText =
     choice === 'notOwed' ? problem.kind !== 'conflict' : choice === 'notPaying' && tell;
@@ -108,46 +91,25 @@ export function ResolveDialog({
     (choice === 'paid' && (offer.noNotice || (noticeId === undefined && !countsHeld))) ||
     (choice === 'fixRecords' && !onFixRecords);
 
-  const holdsUntil = () => {
-    const now = new Date().toISOString();
-    return disputeHold({ at: now }, now)?.until ?? now;
-  };
-
   const submit = async () => {
     if (choice === 'pay') return onPay();
     if (choice === 'fixRecords') return onFixRecords?.();
     setBusy(true);
     setError(false);
     try {
-      if (choice === 'notPaying') {
-        const mailed = tell && row ? await tellNotPaying(mail, row, text.trim()) : undefined;
-        await onHide(hideKey);
-        if (mailed) onSent();
-        setDone(mailed ? { kind: 'sent', mailed, holdsUntil: holdsUntil() } : { kind: 'hidden' });
-      } else if (choice === 'notOwed' && row) {
-        const mailed = await tellNotOwed(mail, row, text.trim(), payeeName);
-        onSent();
-        setDone({
-          kind: 'sent',
-          mailed,
-          holdsUntil: holdsUntil(),
-          ...(problem.kind === 'kept' ? { again: true } : {}),
-        });
-      } else if (choice === 'paid' && countsHeld) {
-        await countHeldDonations(mail, held);
-        onSent();
-        setDone({ kind: 'sent', confirmed: true, held: true });
-      } else if (choice === 'paid' && noticeId) {
-        const days =
-          problem.kind === 'uncredited' && problem.days
-            ? problem.days.join(', ')
-            : problem.kind === 'overdue'
-              ? problem.period
-              : (row?.date ?? '');
-        const out = await sendProof(mail, noticeId, transfers, text.trim(), days);
-        onSent();
-        setDone({ kind: 'sent', ...out, transfers });
-      }
+      const out = await applyOutcome({
+        problem,
+        choice,
+        tell,
+        text,
+        mail,
+        hideKey,
+        onHide,
+        transfers,
+        ...(payeeName !== undefined ? { payeeName } : {}),
+      });
+      if (out?.kind === 'sent') onSent();
+      if (out) setDone(out);
     } catch {
       setError(true);
     } finally {
@@ -168,6 +130,28 @@ export function ResolveDialog({
               ? t(k('title.billed'), { date: row?.date ?? '', corp })
               : t(k('title.figure'), { date: row?.date ?? '' });
 
+  const stepper = step && step.count > 1 && (
+    <div className="flex items-center gap-1">
+      <span aria-live="polite" className="text-[0.6875rem] text-text-dim tabular-nums">
+        {t(k('step.status'), { n: step.index + 1, count: step.count })}
+      </span>
+      <IconButton
+        size="sm"
+        icon={<Icon.Back />}
+        label={t(k('step.previous'))}
+        disabled={step.index === 0}
+        onClick={() => step.onStep(-1)}
+      />
+      <IconButton
+        size="sm"
+        icon={<Icon.Descend />}
+        label={t(k('step.next'))}
+        disabled={step.index === step.count - 1}
+        onClick={() => step.onStep(1)}
+      />
+    </div>
+  );
+
   if (done) {
     return (
       <Modal
@@ -177,7 +161,7 @@ export function ResolveDialog({
         placement="medium"
         footer={
           <div className="flex justify-end">
-            <Button variant="primary" onClick={onClose}>
+            <Button variant="primary" onClick={onDone}>
               {t(k('done'))}
             </Button>
           </div>
@@ -188,51 +172,29 @@ export function ResolveDialog({
     );
   }
 
-  const choiceView = (id: OutcomeId) => {
-    const checked = choice === id;
-    return (
-      <div
-        key={id}
-        aria-current={checked ? 'true' : undefined}
-        className={cx(
-          'rounded-xs border border-line p-2.5',
-          checked ? selectedRowClassName : 'border-l-2 border-l-transparent'
-        )}
-      >
-        <label className={cx('flex cursor-pointer items-start gap-2', tappableRowClassName)}>
-          <Radio
-            name="resolve-outcome"
-            checked={checked}
-            onChange={() => setChoice(id)}
-            className="mt-0.5"
-          />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">
-              {t(k(`outcome.${id}.title`), {
-                corp,
-                payee: payeeName ?? '',
-                amount: formatIsk(
-                  problem.kind === 'uncredited'
-                    ? problem.amount
-                    : (row?.taxOwed ?? row?.billed ?? 0),
-                  0
-                ),
-                context: outcomeContext(problem.kind, id),
-              })}
-            </span>
-            <span className="block text-xs text-text-dim">
-              {t(k(`outcome.${id}.hint`), {
-                corp,
-                payee: payeeName ?? '',
-                context: outcomeContext(problem.kind, id),
-              })}
-            </span>
-          </span>
-        </label>
-        {checked && <div className="mt-2 space-y-2 pl-6">{inputsFor(id)}</div>}
-      </div>
-    );
-  };
+  const choiceView = (id: OutcomeId) => (
+    <OutcomeChoice
+      key={id}
+      checked={choice === id}
+      onSelect={() => setChoice(id)}
+      title={t(k(`outcome.${id}.title`), {
+        corp,
+        payee: payeeName ?? '',
+        amount: formatIsk(
+          problem.kind === 'uncredited' ? problem.amount : (row?.taxOwed ?? row?.billed ?? 0),
+          0
+        ),
+        context: outcomeContext(problem.kind, id),
+      })}
+      hint={t(k(`outcome.${id}.hint`), {
+        corp,
+        payee: payeeName ?? '',
+        context: outcomeContext(problem.kind, id),
+      })}
+    >
+      {inputsFor(id)}
+    </OutcomeChoice>
+  );
 
   const sendsTo = <span className="block text-xs text-text-dim">{t(k('sendsTo'), { corp })}</span>;
 
@@ -325,6 +287,7 @@ export function ResolveDialog({
       open
       onClose={onClose}
       title={title}
+      titleActions={stepper}
       placement="medium"
       footer={
         <DialogFooter>

@@ -3,7 +3,12 @@ import type { BookRowView } from '@/engine/corpTaxBook/personal';
 import type { DisplayRow } from '../groupRows';
 import { closedConflictFor } from './closedConflicts';
 import { answeredByMember, isoDay } from './memberFlag';
-import { notPayingDayKey } from './resolve/notPaying';
+import { dayHideKey } from './resolve/targets';
+
+export interface ConflictDay {
+  view: BookRowView;
+  plan?: ClosedDayPlan;
+}
 
 export interface ConflictSummary {
   days: number;
@@ -13,6 +18,9 @@ export interface ConflictSummary {
   firstResolvesOn: string;
   waiting: number;
   closed: number;
+  review: ConflictDay[];
+  reviewStart: number;
+  sameWay: ConflictDay[];
 }
 
 const inClosedConflict = (closed: readonly ClosedDayPlan[], view: BookRowView) =>
@@ -30,9 +38,7 @@ export function summarizeConflicts(
     .flatMap((dr) =>
       dr.corp?.kind === 'row' &&
       (dr.corp.view.state === 'conflict' || inClosedConflict(closed, dr.corp.view)) &&
-      !notPaying.has(
-        notPayingDayKey(dr.corp.view.corporationId, dr.corp.view.characterId, dr.corp.view.date)
-      )
+      !notPaying.has(dayHideKey(dr.corp.view))
         ? [{ dr, corp: dr.corp }]
         : []
     )
@@ -48,6 +54,15 @@ export function summarizeConflicts(
     const key = dayKey(c.corp.view);
     byDay.set(key, (byDay.get(key) ?? true) && answeredByMember(c.corp.view));
   }
+  const seen = new Set<string>();
+  const review: ConflictDay[] = [];
+  for (const { corp } of conflicts) {
+    const key = dayHideKey(corp.view);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const plan = closedConflictFor(closed, corp.view);
+    review.push(plan ? { view: corp.view, plan } : { view: corp.view });
+  }
   return {
     days: byDay.size,
     waiting: [...byDay.values()].filter(Boolean).length,
@@ -60,6 +75,14 @@ export function summarizeConflicts(
         .filter((c) => closedConflictFor(closed, c.corp.view) !== undefined)
         .map((c) => dayKey(c.corp.view))
     ).size,
+    review,
+    reviewStart: Math.max(
+      0,
+      review.findIndex((d) => dayHideKey(d.view) === dayHideKey(head.corp.view))
+    ),
+    sameWay: review.filter(
+      (d) => !d.plan && d.view.state === 'conflict' && !answeredByMember(d.view)
+    ),
   };
 }
 

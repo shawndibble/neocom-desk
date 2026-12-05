@@ -9092,6 +9092,26 @@
       "countsHeld": "{{corp}}'s book already has them. They count as paid right away, and its audit log records that you said so.",
       "failed": "That didn't reach the book. Check your connection and try again.",
       "done": "Done",
+      "step": {
+        "status": "{{n}} of {{count}}",
+        "previous": "Previous day",
+        "next": "Next day"
+      },
+      "bulk": {
+        "title": "Resolve {{count}} Conflicts the same way",
+        "days": "Applies to each of these days. Days you already told the corporation about, and days money already reached, are left out: review those one at a time.",
+        "dayLine": "{{date}} · {{corp}}",
+        "notPayingHint": "Gone from your tab. Each corporation still bills its days.",
+        "notOwedTitle": "It went to another Payee — tell each corporation",
+        "tellWhy": "Tell each corporation why",
+        "sendsTo": "Each day goes to its corporation's Needs you list, and as an EVE mail to whoever handles its tax questions. They leave your list until they answer.",
+        "progress": "{{n}} of {{count}} done",
+        "result": {
+          "all_one": "Done for the day.",
+          "all_other": "Done for all {{count}} days.",
+          "partial": "Done for {{n}} of {{count}} days. These didn't reach the book; check your connection and review them again:"
+        }
+      },
       "result": {
         "sentAgain": "Sent to {{corp}} again. The day is not held a second time; their answer comes back here.",
         "hidden": "Hidden. {{corp}} still bills it; it's listed under Not paying on this tab.",
@@ -9538,6 +9558,7 @@
     "conflictsHintMixed_one": "Your records differ from {{corp}}'s book. Review it to see what differs.",
     "conflictsHintMixed_other": "{{count}} days where your records and the books differ: some not owed yet, some already paid. Review each to see what differs.",
     "conflictsReview": "Review",
+    "conflictsSameWay": "Resolve all {{count}} the same way",
     "conflictsWaitingTitle": "Waiting on the corp",
     "conflictsWaitingHint_one": "You have told {{corp}}. It still bills on {{date}} unless an officer answers first, so check back.",
     "conflictsWaitingHint_other": "{{count}} days you have told their corporations about. The first still bills on {{date}} unless an officer answers first, so check back.",

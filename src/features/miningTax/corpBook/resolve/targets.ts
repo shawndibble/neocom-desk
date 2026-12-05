@@ -103,7 +103,8 @@ const of = (row: BookRowView) => ({
   characterId: row.characterId,
   row,
 });
-const keyOf = (row: BookRowView) => notPayingDayKey(row.corporationId, row.characterId, row.date);
+export const dayHideKey = (row: BookRowView) =>
+  notPayingDayKey(row.corporationId, row.characterId, row.date);
 
 export function bookAsksMore(row: BookRowView): boolean {
   const d = row.dispute;
@@ -122,7 +123,7 @@ export function keptBy(row: BookRowView): 'dispute' | 'declaration' | undefined 
 
 export const figureTarget = (row: BookRowView): ResolveTarget => ({
   problem: { ...of(row), kind: 'figure', bookAsksMore: bookAsksMore(row) },
-  hideKey: keyOf(row),
+  hideKey: dayHideKey(row),
 });
 
 export const figureNeedsAnswer = (row: BookRowView): boolean =>
@@ -138,7 +139,7 @@ export const conflictTarget = (
   plan?: ClosedDayPlan
 ): ResolveTarget => ({
   problem: { ...of(row), kind: 'conflict', ...(plan ? { plan } : {}) },
-  hideKey: keyOf(row),
+  hideKey: dayHideKey(row),
   ...(payeeName !== undefined ? { payeeName } : {}),
 });
 
@@ -155,7 +156,7 @@ export function notPayingHides(hidden: ReadonlySet<string>, row: BookRowView): b
   const by = keptBy(row);
   if (by) return hidden.has(keptHideKey(row, by));
   if (row.state !== 'billed' && row.state !== 'conflict') return false;
-  if (hidden.has(keyOf(row))) return true;
+  if (hidden.has(dayHideKey(row))) return true;
   if (row.noticeId !== undefined && hidden.has(noticeKey(row.corporationId, row.noticeId)))
     return true;
   const sent = row.unlinkedDonation?.at;
@@ -242,7 +243,7 @@ export function unlinkedTarget(row: BookRowView): ResolveTarget | undefined {
 
 export const billedTarget = (row: BookRowView): ResolveTarget => ({
   problem: { ...of(row), kind: 'billed' },
-  hideKey: keyOf(row),
+  hideKey: dayHideKey(row),
 });
 
 export function rowTarget(
