@@ -218,9 +218,11 @@ export function useAssetsRows(assetsData: AssetsData) {
   );
 
   function nodeLabel(node: AssetTreeNode): string {
-    return node.kind === 'bay'
-      ? t(`assets.bay.${node.bay}`)
-      : (mergedTypeNames.get(node.asset.type_id) ?? `Type #${node.asset.type_id}`);
+    if (node.kind === 'bay')
+      return node.bay === 'hold'
+        ? t(`assets.hold.${node.flag}`, { defaultValue: t('assets.bay.hold') })
+        : t(`assets.bay.${node.bay}`);
+    return mergedTypeNames.get(node.asset.type_id) ?? `Type #${node.asset.type_id}`;
   }
 
   function trailFor(asset: CharacterAsset): string[] {
