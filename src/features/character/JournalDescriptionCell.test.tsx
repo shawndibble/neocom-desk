@@ -28,7 +28,7 @@ function entry(overrides: Partial<WalletJournalEntry> = {}): WalletJournalEntry 
   };
 }
 
-const ONE_ENTRY = { href: '/mining/tax?tax.entry=a1', date: '2026-09-04', taxOwed: 1_200_000 };
+const ONE_ENTRY = { href: '/mining/tax?tax.entry=a1', date: '2026-09-04', amount: 1_200_000 };
 
 describe('JournalDescriptionCell', () => {
   it('renders only the description when there is nothing extra to show', () => {
@@ -200,8 +200,8 @@ describe('JournalDescriptionCell', () => {
           itemName=""
           miningTaxEntries={[
             ONE_ENTRY,
-            { href: '/mining/tax?tax.entry=a2', date: '2026-09-05', taxOwed: 800_000 },
-            { href: '/mining/tax?tax.entry=a3', date: '2026-09-06', taxOwed: 500_000 },
+            { href: '/mining/tax?tax.entry=a2', date: '2026-09-05', amount: 800_000 },
+            { href: '/mining/tax?tax.entry=a3', date: '2026-09-06', amount: 500_000 },
           ]}
         />
       </MemoryRouter>
@@ -215,6 +215,41 @@ describe('JournalDescriptionCell', () => {
     expect(links[0]).toHaveTextContent('Mining tax 2026-09-04 · 1,200,000 ISK');
     const textEl = screen.getByText('Moon tax');
     expect(textEl.closest('a')).toBeNull();
+  });
+
+  it('shows the share a payment applied to a day it only partly paid', () => {
+    render(
+      <MemoryRouter>
+        <JournalDescriptionCell
+          entry={entry({ ref_type: 'player_donation', description: 'Donation' })}
+          transaction={undefined}
+          itemName=""
+          miningTaxEntries={[
+            { ...ONE_ENTRY, amount: 2_205_546, dayTotal: 19_424_052 },
+            { href: '/mining/tax?tax.entry=a2', date: '2026-09-05', amount: 3_720_727 },
+          ]}
+        />
+      </MemoryRouter>
+    );
+    const links = screen.getAllByRole('link');
+    expect(links[0]).toHaveTextContent('Mining tax 2026-09-04 · 2,205,546 of 19,424,052 ISK');
+    expect(links[1]).toHaveTextContent(/^Mining tax 2026-09-05 · 3,720,727 ISK$/);
+  });
+
+  it('keeps a partly paid day on its own line under a memo', () => {
+    render(
+      <MemoryRouter>
+        <JournalDescriptionCell
+          entry={entry({ ref_type: 'player_donation', reason: 'Moon tax' })}
+          transaction={undefined}
+          itemName=""
+          miningTaxEntries={[{ ...ONE_ENTRY, amount: 2_205_546, dayTotal: 19_424_052 }]}
+        />
+      </MemoryRouter>
+    );
+    const memo = screen.getByText('Moon tax');
+    expect(memo.closest('a')).toBeNull();
+    expect(screen.getByRole('link')).toHaveTextContent('2,205,546 of 19,424,052 ISK');
   });
 
   it('makes the memo line the link when a linked line has one', () => {

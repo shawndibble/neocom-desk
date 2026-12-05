@@ -18,6 +18,7 @@ export function scaleValuation(valuation: EntryValuation, ratePct: number): Entr
       ...line,
       rawValue: line.rawValue * factor,
       refineValue: line.refineValue * factor,
+      leftoverValue: line.leftoverValue * factor,
     })),
   };
 }

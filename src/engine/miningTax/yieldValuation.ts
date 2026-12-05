@@ -21,14 +21,22 @@ export interface YieldReprocessingEntry {
   specialisationSkillId?: number;
 }
 
+export interface OreLineRefineDetail {
+  portionSize: number;
+  materials: readonly ReprocessingMaterial[];
+  efficiency: number;
+}
+
 export interface OreLineValuation {
   typeId: number;
   quantity: number;
   rawValue: number;
   refineValue: number;
+  leftoverValue: number;
   refineOutputs: ReprocessingMaterial[];
   batches: number;
   unitsLeftOver: number;
+  refineDetail?: OreLineRefineDetail;
 }
 
 export interface EntryValuation {
@@ -70,6 +78,8 @@ export function valueMiningYield(
     let refineOutputs: ReprocessingMaterial[] = [];
     let batches = 0;
     let unitsLeftOver = 0;
+    let leftoverValue = 0;
+    let refineDetail: OreLineRefineDetail | undefined;
     if (reprocessing) {
       const lineEfficiency = refiningEfficiency(
         modifiers,
@@ -83,10 +93,16 @@ export function valueMiningYield(
         efficiency: lineEfficiency,
       });
       const value = reprocessingValue(yielded.outputs, materialPrices);
-      lineRefineValue = netOfReprocessingTax(value.total, refining.taxRate);
       refineOutputs = yielded.outputs;
       batches = yielded.batches;
       unitsLeftOver = yielded.unitsLeftOver;
+      leftoverValue = lineRawValue > 0 ? unitsLeftOver * (rawPrice ?? 0) : 0;
+      lineRefineValue = netOfReprocessingTax(value.total, refining.taxRate) + leftoverValue;
+      refineDetail = {
+        portionSize: reprocessing.portionSize,
+        materials: reprocessing.materials,
+        efficiency: lineEfficiency,
+      };
       if (!value.pricedAll) pricedAll = false;
     } else if (includeRefining) {
       pricedAll = false;
@@ -98,9 +114,11 @@ export function valueMiningYield(
       quantity: line.quantity,
       rawValue: lineRawValue,
       refineValue: lineRefineValue,
+      leftoverValue,
       refineOutputs,
       batches,
       unitsLeftOver,
+      ...(refineDetail ? { refineDetail } : {}),
     });
   }
 
