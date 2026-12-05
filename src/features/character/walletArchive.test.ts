@@ -202,6 +202,21 @@ describe('transactions', () => {
     expect(merged?.data.map((t) => t.transaction_id).sort()).toEqual([1, 3]);
   });
 
+  it('writes only transactions the archive does not already hold', async () => {
+    await archiveResult('transactions', CHAR, live([txn(1, 3)]));
+    await db.walletTransactionArchive.update([CHAR, 1], { quantity: 99 });
+    await archiveResult(
+      'transactions',
+      CHAR,
+      live([txn(1, 3), txn(2, 1)], { fetchedAt: new Date(NOW + 1000) })
+    );
+    const rows = await db.walletTransactionArchive.where('characterId').equals(CHAR).toArray();
+    expect(rows.map((r) => [r.transaction_id, r.quantity]).sort()).toEqual([
+      [1, 99],
+      [2, 1],
+    ]);
+  });
+
   it('a capped cursor walk covers only back to its oldest row', async () => {
     await archiveResult('transactions', CHAR, live([txn(1, 3)], { truncated: true }));
     const row = await db.walletArchiveCoverage.get([CHAR, 'transactions']);
