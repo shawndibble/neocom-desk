@@ -31,7 +31,7 @@ export function MadeFromSection({
 }) {
   const { t } = useTranslation();
   const actions = useOptionalItemActions();
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
 
   const loadedCatalog = useKeyedLoad('catalog', loadBlueprintCatalog, !!actions?.blueprints);
   const catalog: BlueprintCatalog | null = actions?.blueprints ?? loadedCatalog.data ?? null;
@@ -39,7 +39,7 @@ export function MadeFromSection({
   const [shownFor, setShownFor] = useState(typeId);
   if (shownFor !== typeId) {
     setShownFor(typeId);
-    setOpen(true);
+    setOpen(false);
   }
 
   const entry = catalog?.byProductTypeID.get(typeId);

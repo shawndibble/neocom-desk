@@ -103,6 +103,7 @@ describe('ItemInfoModal with the real Item Detail', () => {
     renderPage();
     fireEvent.click(screen.getByRole('link', { name: 'Tritanium' }));
     const dialog = await screen.findByRole('dialog');
+    fireEvent.click(await within(dialog).findByRole('button', { name: /^Used in/ }));
     const rifter = await within(dialog).findByRole('link', { name: 'Rifter' });
     fireEvent.click(rifter);
     await waitFor(() => expect(probe.search).toBe('?info=type-587'));

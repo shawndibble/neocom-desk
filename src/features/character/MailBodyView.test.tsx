@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import '@/i18n';
@@ -177,13 +177,11 @@ describe('MailBodyView', () => {
     expect(container.querySelector('a a')).toBeNull();
   });
 
-  it('opens a skill show-info link in the skill modal', async () => {
+  it('links a skill show-info as an item, which the info route hands to the skill modal', async () => {
     renderMarkup('<a href="showinfo:3300">Gunnery</a>');
-    await waitFor(() =>
-      expect(screen.getByRole('link', { name: 'Gunnery' })).toHaveAttribute(
-        'href',
-        '/?info=skill-3300'
-      )
+    expect(await screen.findByRole('link', { name: 'Gunnery' })).toHaveAttribute(
+      'href',
+      '/?info=type-3300'
     );
   });
 

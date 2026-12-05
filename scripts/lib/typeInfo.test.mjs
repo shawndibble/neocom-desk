@@ -94,6 +94,18 @@ describe('bakeTypeInfoShards', () => {
     ]);
   });
 
+  it("drops CCP's 1e35 placeholder mass on asteroids rather than show it as a mass", () => {
+    const kernite = { _key: 20, published: true, mass: 1e35, volume: 1.2, radius: 1 };
+    const dogma = { _key: 20, dogmaAttributes: [{ attributeID: 182, value: 3386 }] };
+    const record = bakeTypeInfoShards([kernite], [dogma])[bucket(20)]['20'];
+    expect(record.attributes).toEqual([
+      [38, 0],
+      [161, 1.2],
+      [162, 1],
+      [182, 3386],
+    ]);
+  });
+
   it('has no attributes at all for a type with no dogma row, as ESI omits them', () => {
     const tritanium = { _key: 34, published: true, volume: 0.01 };
     expect(bakeTypeInfoShards([tritanium], [])[bucket(34)]['34'].attributes).toEqual([]);

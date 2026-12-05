@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useNavigationType, type Location } from 'react-router-dom';
 import {
+  entityInfoHref,
   entityInfoNavigation,
   infoDepth,
   infoTabHref,
@@ -14,6 +15,7 @@ import { useItemInfoModalStore } from '@/stores/itemInfoModal';
 import { usePlaceInfoModalStore } from '@/stores/placeInfoModal';
 import { usePublicInfoModalStore } from '@/stores/publicInfoModal';
 import { useSkillDetailModalStore } from '@/stores/skillDetailModal';
+import { useOnSkillType } from './useOnSkillType';
 
 export function EntityInfoRoute() {
   const navigate = useNavigate();
@@ -123,6 +125,15 @@ export function EntityInfoRoute() {
       publicInfo.show({ kind, id });
     }
   }, [kind, id, itemId]);
+
+  useOnSkillType(kind === 'type' ? id : null, (skillId) => {
+    if (closingTo.current !== null) return;
+    const here = locationRef.current;
+    navigate(entityInfoHref(here, { kind: 'skill', id: skillId }), {
+      replace: true,
+      state: here.state,
+    });
+  });
 
   useEffect(() => {
     stepping.current = false;

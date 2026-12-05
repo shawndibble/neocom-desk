@@ -1,7 +1,4 @@
-import { useEffect, useState } from 'react';
 import { classifyPlaceInfoId } from '@/features/places';
-import { SHIP_CATEGORY_ID, SKILL_CATEGORY_ID } from '@/sde/categories';
-import { loadGroupCategories, loadTypes } from '@/sde/loadSde';
 
 export type ShowInfoTarget =
   | { kind: 'character' | 'corporation' | 'alliance' | 'system' | 'place'; id: number }
@@ -32,34 +29,4 @@ export function resolveShowInfo(typeId: number, id: number | null): ShowInfoTarg
     if (typeId === ALLIANCE_TYPE) return { kind: 'alliance', id };
   }
   return { kind: 'item', typeId };
-}
-
-export type ItemKind = 'skill' | 'ship' | 'item';
-
-export function itemKindOfGroup(
-  groupId: number | undefined,
-  categories: Readonly<Record<string, number>>
-): ItemKind {
-  const category = groupId === undefined ? undefined : categories[String(groupId)];
-  if (category === SKILL_CATEGORY_ID) return 'skill';
-  if (category === SHIP_CATEGORY_ID) return 'ship';
-  return 'item';
-}
-
-export function useItemKind(typeId: number): ItemKind {
-  const [state, setState] = useState<{ typeId: number; kind: ItemKind } | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    void Promise.all([loadTypes(), loadGroupCategories()])
-      .then(([types, categories]) => {
-        if (!cancelled) {
-          setState({ typeId, kind: itemKindOfGroup(types[String(typeId)]?.groupID, categories) });
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [typeId]);
-  return state?.typeId === typeId ? state.kind : 'item';
 }

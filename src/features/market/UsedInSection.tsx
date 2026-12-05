@@ -23,7 +23,7 @@ export function UsedInSection({ typeId, onNavigate }: { typeId: number; onNaviga
   const actions = useOptionalItemActions();
   const [query, setQuery] = useState('');
   const [pages, setPages] = useState(1);
-  const [toggled, setToggled] = useState<boolean | null>(null);
+  const [expanded, setExpanded] = useState(false);
 
   const hasActions = actions !== null;
   const loadedCatalog = useKeyedLoad(
@@ -38,7 +38,7 @@ export function UsedInSection({ typeId, onNavigate }: { typeId: number; onNaviga
     setShownFor(typeId);
     setQuery('');
     setPages(1);
-    setToggled(null);
+    setExpanded(false);
   }
 
   const uses = useMemo(() => (catalog ? materialUsesFor(catalog, typeId) : []), [catalog, typeId]);
@@ -50,7 +50,6 @@ export function UsedInSection({ typeId, onNavigate }: { typeId: number; onNaviga
   if (!actions || uses.length === 0) return null;
 
   const visible = filtered.slice(0, pages * USED_IN_PAGE);
-  const expanded = toggled ?? uses.length <= FILTER_THRESHOLD;
 
   return (
     <section>
@@ -61,7 +60,7 @@ export function UsedInSection({ typeId, onNavigate }: { typeId: number; onNaviga
           formatted: formatCount(uses.length),
         })}
         expanded={expanded}
-        onToggle={() => setToggled(!expanded)}
+        onToggle={() => setExpanded(!expanded)}
         className="border-b border-line"
       >
         <div className="px-2.5 pb-1">
