@@ -57,6 +57,7 @@ import {
 import { StockBuilderView } from './StockBuilderView';
 import { ListingHereLine } from './StockHolders';
 import { StockManagerTable } from './StockManagerTable';
+import { useVisibleStockColumns } from './stockColumns';
 import {
   loadListedAtMarket,
   loadStockTargetsData,
@@ -100,6 +101,7 @@ export function StockMarketPage({
   onNew: () => void;
 }) {
   const { t } = useTranslation();
+  const fillShown = useVisibleStockColumns((state) => state.value.includes('fill'));
   const [urlState, setUrlState] = useUrlParams(STOCK_VIEW_PARAMS);
   const view = urlState['stock.view'];
   const filter: Filter = urlState['stock.status'];
@@ -523,7 +525,7 @@ export function StockMarketPage({
                   onRemoveMany={removeMany}
                 />
               </Panel>
-              <BarLegend showJobs={rows.some((row) => row.fromJobs > 0)} />
+              {fillShown && <BarLegend showJobs={rows.some((row) => row.fromJobs > 0)} />}
               {data && data.jobsElsewhere > 0 && (
                 <p className="text-xs text-text-dim">
                   {t('stockTargets.table.jobsElsewhere', { count: data.jobsElsewhere })}
@@ -558,10 +560,7 @@ export function StockMarketPage({
 function BarLegend({ showJobs }: { showJobs: boolean }) {
   const { t } = useTranslation();
   return (
-    <p
-      aria-hidden="true"
-      className="flex flex-wrap items-center gap-4 text-xs text-text-dim max-xl:sm:hidden"
-    >
+    <p aria-hidden="true" className="flex flex-wrap items-center gap-4 text-xs text-text-dim">
       <span className="flex items-center gap-1.5">
         <span className="inline-block h-1.5 w-4 rounded-xs bg-text-dim" />
         {t('stockTargets.table.legendListed')}

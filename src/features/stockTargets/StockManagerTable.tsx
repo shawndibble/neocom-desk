@@ -14,6 +14,7 @@ import {
   type DataTableColumn,
 } from '@/components/ui';
 import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
+import { TableScroll } from '@/components/ui/TableScroll';
 import { stockStatusRank, type StockRow } from '@/engine/stockTargets/stockRows';
 import { useColumnVisibility } from '@/lib/columnVisibility';
 import { ItemContextMenu } from '@/features/market/ItemContextMenu';
@@ -28,7 +29,12 @@ import { StockHolders } from './StockHolders';
 import { stockCsvColumns } from './stockCsv';
 import { TableActionsMenu } from '@/components/ui/TableExport';
 import { useTableExport } from '@/components/ui/useTableExport';
-import { STOCK_COLUMN_IDS, useVisibleStockColumns, type StockColumnId } from './stockColumns';
+import {
+  STOCK_COLUMN_IDS,
+  STOCK_DEFAULT_COLUMNS,
+  useVisibleStockColumns,
+  type StockColumnId,
+} from './stockColumns';
 import { isEnterCommit } from '@/lib/isEnterCommit';
 
 function TargetCell({
@@ -217,6 +223,7 @@ export function StockManagerTable({
     {
       id: 'item',
       header: t('stockTargets.table.item'),
+      headerCellClassName: 'sm:min-w-32',
       primary: true,
       render: (row) => {
         const group = groupOf(row.typeId);
@@ -320,8 +327,7 @@ export function StockManagerTable({
     {
       id: 'fill',
       header: t('stockTargets.table.fill'),
-      headerCellClassName: 'sm:w-28 max-xl:sm:hidden',
-      className: 'max-xl:sm:hidden',
+      headerCellClassName: 'sm:w-28',
       stackEdge: 'below',
       render: (row) => (
         <StockFillBar
@@ -334,39 +340,57 @@ export function StockManagerTable({
       sortValue: (row) => row.fill,
     },
     {
-      id: 'restock',
-      header: t('stockTargets.table.restock'),
-      headerClassName: 'max-xl:sm:px-2',
-      className: 'max-xl:sm:px-2',
+      id: 'fromHangar',
+      header: t('stockTargets.table.fromHangar'),
+      align: 'right',
+      headerCellClassName: 'sm:w-24 xl:whitespace-nowrap',
+      className: 'tabular-nums',
+      stackAffix: { after: ` ${t('stockTargets.table.fromHangarAffix')}` },
       render: (row) =>
-        row.shortfall === 0 ? (
+        row.fromHangar > 0 ? (
+          <span className="text-accent">
+            {characterName && row.inHangarBy ? (
+              <StockHolders
+                total={row.fromHangar}
+                holders={row.inHangarBy}
+                heading={t('stockTargets.holders.readyWith')}
+                nameOf={characterName}
+              />
+            ) : (
+              formatNumber(row.fromHangar)
+            )}
+          </span>
+        ) : (
           <span data-dense-omit className="text-text-dim">
             —
           </span>
-        ) : (
-          <span className="sm:flex sm:flex-col">
-            {row.fromHangar > 0 && (
-              <span className="text-accent sm:whitespace-nowrap">
-                {t('stockTargets.table.fromHangar', { n: formatNumber(row.fromHangar) })}
-              </span>
-            )}
-            {row.fromHangar > 0 && row.fromJobs > 0 && <span className="sm:hidden"> · </span>}
+        ),
+      sortValue: (row) => row.fromHangar,
+    },
+    {
+      id: 'toSource',
+      header: t('stockTargets.table.toSource'),
+      headerTooltip: t('stockTargets.table.toSourceHint'),
+      align: 'right',
+      headerCellClassName: 'sm:w-24 xl:whitespace-nowrap',
+      className: 'tabular-nums',
+      stackAffix: { after: ` ${t('stockTargets.table.toSourceAffix')}` },
+      render: (row) =>
+        row.toSource + row.fromJobs > 0 ? (
+          <>
+            {formatNumber(row.toSource)}
             {row.fromJobs > 0 && (
-              <span className="text-text-dim sm:whitespace-nowrap">
+              <span className="block text-xs text-text-dim xl:whitespace-nowrap">
                 {t('stockTargets.table.fromJobs', { n: formatNumber(row.fromJobs) })}
               </span>
             )}
-            {row.fromHangar + row.fromJobs > 0 && row.toSource > 0 && (
-              <span className="sm:hidden"> · </span>
-            )}
-            {row.toSource > 0 && (
-              <span className="text-text-dim sm:whitespace-nowrap">
-                {t('stockTargets.table.toSource', { n: formatNumber(row.toSource) })}
-              </span>
-            )}
+          </>
+        ) : (
+          <span data-dense-omit className="text-text-dim">
+            —
           </span>
         ),
-      sortValue: (row) => row.shortfall,
+      sortValue: (row) => row.toSource,
     },
     {
       id: 'cost',
@@ -404,7 +428,7 @@ export function StockManagerTable({
 
   const { visible, isVisible, toggle, reset } = useColumnVisibility(
     useVisibleStockColumns,
-    STOCK_COLUMN_IDS
+    STOCK_DEFAULT_COLUMNS
   );
   const columnsById = Object.fromEntries(columns.map((column) => [column.id, column])) as Record<
     StockColumnId,
@@ -457,35 +481,37 @@ export function StockManagerTable({
           <TableActionsMenu name={t('stockTargets.table.label')} tableExport={stockExport} />
         </span>
       </div>
-      <DataTable
-        columns={shownColumns}
-        rows={rows}
-        mobileSort
-        rowKey={(row) => row.typeId}
-        {...stockExport.tableProps}
-        label={t('stockTargets.table.label')}
-        stackLayout="dense"
-        className="dt-actions-pinned-only"
-        onRowClick={(row) => showInfo(row.typeId, nameOf(row.typeId))}
-        rowMoreActions
-        rowContextMenu={(row, tr) => (
-          <ItemContextMenu
-            typeId={row.typeId}
-            itemName={nameOf(row.typeId)}
-            hideStockTarget
-            extraItems={
-              <>
-                <MenuSeparator />
-                <MenuItem className="text-danger" onSelect={() => remove(row.typeId)}>
-                  {t('stockTargets.table.remove')}
-                </MenuItem>
-              </>
-            }
-          >
-            {tr}
-          </ItemContextMenu>
-        )}
-      />
+      <TableScroll>
+        <DataTable
+          columns={shownColumns}
+          rows={rows}
+          mobileSort
+          rowKey={(row) => row.typeId}
+          {...stockExport.tableProps}
+          label={t('stockTargets.table.label')}
+          stackLayout="dense"
+          className="dt-actions-pinned-only"
+          onRowClick={(row) => showInfo(row.typeId, nameOf(row.typeId))}
+          rowMoreActions
+          rowContextMenu={(row, tr) => (
+            <ItemContextMenu
+              typeId={row.typeId}
+              itemName={nameOf(row.typeId)}
+              hideStockTarget
+              extraItems={
+                <>
+                  <MenuSeparator />
+                  <MenuItem className="text-danger" onSelect={() => remove(row.typeId)}>
+                    {t('stockTargets.table.remove')}
+                  </MenuItem>
+                </>
+              }
+            >
+              {tr}
+            </ItemContextMenu>
+          )}
+        />
+      </TableScroll>
     </>
   );
 }

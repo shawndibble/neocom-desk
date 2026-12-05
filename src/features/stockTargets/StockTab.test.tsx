@@ -134,8 +134,14 @@ describe('StockTab', () => {
       'Warrior II',
     ]);
     expect(within(rows[0]).getByText('Out')).toBeInTheDocument();
-    expect(within(rows[0]).getByText('List 12 from hangar')).toBeInTheDocument();
-    expect(within(rows[0]).getByText('Buy or build 28')).toBeInTheDocument();
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent ?? '');
+    const under = (header: string) =>
+      within(rows[0]).getAllByRole('cell')[headers.findIndex((text) => text.startsWith(header))]
+        .textContent;
+    expect(under('From hangar')).toBe('12');
+    expect(under('Buy or build')).toBe('28');
     expect(within(rows[1]).getByText('Low')).toBeInTheDocument();
     expect(within(rows[2]).getByText('OK')).toBeInTheDocument();
   });
