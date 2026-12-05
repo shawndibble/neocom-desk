@@ -1,3 +1,6 @@
+import { typeRenderUrl } from '@/lib/eveImages';
+import type { ShipTreeShip } from '@/sde/types';
+
 const BASE = `${import.meta.env.BASE_URL}images/ship-tree`;
 
 const FACTION_EMBLEM: Readonly<Record<number, string>> = {
@@ -22,6 +25,17 @@ const FACTION_EMBLEM: Readonly<Record<number, string>> = {
 
 export function classIconUrl(icon: string): string {
   return `${BASE}/class/${icon || 'frigate'}.png`;
+}
+
+export interface HullImage {
+  src: string;
+  className?: 'render';
+}
+
+export function hullImage(ship: ShipTreeShip, renderOnly = false): HullImage {
+  return ship.silhouette && !renderOnly
+    ? { src: `${BASE}/hull/${ship.silhouette}.png` }
+    : { src: typeRenderUrl(ship.typeID, 128), className: 'render' };
 }
 
 export const CAPSULE_ICON_URL = `${BASE}/class/capsule.png`;

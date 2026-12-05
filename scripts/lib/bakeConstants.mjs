@@ -4,6 +4,7 @@ import { ROOT, SCRIPTS_DIR } from './paths.mjs';
 export const BUILD_STAMP_FILE = join(SCRIPTS_DIR, 'sde-build.json');
 export const OUT_DIR = join(ROOT, 'public', 'data');
 export const CACHE_DIR = process.env.SDE_CACHE_DIR || join(ROOT, '.cache', 'sde');
+export const SHIP_SILHOUETTE_DIR = join(ROOT, 'public', 'images', 'ship-tree', 'hull');
 
 export const FILES = [
   'invTypes.csv',
@@ -118,6 +119,7 @@ export const CERTIFICATES_MIN = 50;
 export const CERTIFICATES_MAX = 90;
 export const SHIP_TREE_HULLS_MIN = 300;
 export const SHIP_TREE_HULLS_MAX = 450;
+export const SHIP_TREE_SILHOUETTE_SHARE_MIN = 0.95;
 export const SHIP_TREE_FACTIONS_MIN = 15;
 export const SHIP_TREE_FACTIONS_MAX = 22;
 export const SHIP_TREE_CLASSES_MIN = 45;

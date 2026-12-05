@@ -1,12 +1,12 @@
-import { memo, type FocusEvent, type MouseEvent } from 'react';
+import { memo, useState, type FocusEvent, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { romanLevel } from '@/engine/projection';
 import { tileTone } from '@/engine/shipTree/rules';
 import type { ShipTreeHullStatus } from '@/engine/shipTree/types';
 import { cx } from '@/lib/cx';
-import { typeRenderUrl } from '@/lib/eveImages';
 import type { ShipTreeShip } from '@/sde/types';
 import { flyLabel } from './flyLabel';
+import { hullImage } from './shipTreeAssets';
 import { techMark } from './shipTreeModel';
 
 const TECH_TEXT = { t2: 'II', t3: 'III', faction: '◇' } as const;
@@ -46,10 +46,15 @@ export function MasteryBadge({
 
 function TileMarks({ ship, mastery }: { ship: ShipTreeShip; mastery: number }) {
   const mark = techMark(ship);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const preferred = hullImage(ship);
+  const image = preferred.src === failedSrc ? hullImage(ship, true) : preferred;
   return (
     <>
       <img
-        src={typeRenderUrl(ship.typeID, 128)}
+        src={image.src}
+        className={image.className}
+        onError={image.className ? undefined : () => setFailedSrc(image.src)}
         crossOrigin="anonymous"
         alt=""
         draggable={false}
