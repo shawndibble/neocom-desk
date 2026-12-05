@@ -24,8 +24,6 @@ async function readList(): Promise<void> {
 
 export const LAWLESS_POLL_MS = REREAD_AFTER_MS;
 
-const NONE: ReadonlySet<number> = new Set();
-
 export async function loadFreshLawless(): Promise<ReadonlySet<number> | null> {
   if (lastRead === null || Date.now() - lastRead.at >= REREAD_AFTER_MS) {
     reading ??= readList().finally(() => {
@@ -35,10 +33,6 @@ export async function loadFreshLawless(): Promise<ReadonlySet<number> | null> {
   }
   const ids = parseFreshLawless(lastRead?.data, Date.now());
   return ids === null ? null : new Set(ids);
-}
-
-export async function loadLawlessSystems(): Promise<ReadonlySet<number>> {
-  return (await loadFreshLawless()) ?? NONE;
 }
 
 export function resetLawlessSystemsCache(): void {

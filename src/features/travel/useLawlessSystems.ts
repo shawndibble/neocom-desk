@@ -1,25 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useWindowedLoad } from '@/lib/useAsyncLoad';
 import { useActiveCharacter } from '@/stores/activeCharacter';
-import { LAWLESS_POLL_MS, loadLawlessSystems } from './lawlessSystems';
+import { LAWLESS_POLL_MS, loadFreshLawless } from './lawlessSystems';
 
 const NONE: ReadonlySet<number> = new Set();
 
 export function useLawlessSystems(): ReadonlySet<number> {
   const characterId = useActiveCharacter((state) => state.activeCharacterId);
-  const [lawless, setLawless] = useState<ReadonlySet<number>>(NONE);
-  useEffect(() => {
-    if (characterId === null) return;
-    let cancelled = false;
-    const load = () =>
-      void loadLawlessSystems().then((next) => {
-        if (!cancelled) setLawless(next.size === 0 ? NONE : next);
-      });
-    load();
-    const timer = setInterval(load, LAWLESS_POLL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, [characterId]);
-  return characterId === null ? NONE : lawless;
+  const lawless = useWindowedLoad(
+    characterId === null ? null : 'lawless',
+    loadFreshLawless,
+    LAWLESS_POLL_MS
+  );
+  return lawless.data?.size ? lawless.data : NONE;
 }

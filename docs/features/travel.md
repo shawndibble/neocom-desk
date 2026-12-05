@@ -260,7 +260,7 @@ Section `travel` in the Settings rail (`src/features/settings/sections.ts:27`), 
 2. Wormholes and jump bridges (`SavedRouteNetworkFields`): `RouteHoleFields bare` bound to saved defaults (no link override here); Ansiblex dialog.
 3. Avoided Systems (`AvoidedSystemsPanel`): switch (off keeps the list), add via picker, name-sorted list with security and Remove; unnamable systems list as `#id`.
 
-Settings keys: `sync.routePreference`, `sync.routeSecurityPenalty`, `sync.avoidedSystemsEnabled`, `sync.avoidEdencom`, `sync.avoidTriglavian`, `sync.avoidPodKills`, `sync.podKillThreshold`, `sync.routeHoles`, `sync.routeHoleShipSize`, `sync.routeHoleMinLife`, `sync.routeHoleHubs` (synced, one key each so devices cannot roll each other back); `routeBridges` (device-local). Avoided Systems list synced as ids. Legacy `assetsRoutePreference` adopted once.
+Settings keys: `sync.routePreference`, `sync.routeSecurityPenalty`, `sync.avoidedSystemsEnabled`, `sync.avoidEdencom`, `sync.avoidTriglavian`, `sync.avoidPodKills`, `sync.podKillThreshold`, `sync.avoidLawless`, `sync.routeHoles`, `sync.routeHoleShipSize`, `sync.routeHoleMinLife`, `sync.routeHoleHubs` (synced, one key each so devices cannot roll each other back); `routeBridges` (device-local). Avoided Systems list synced as ids. Legacy `assetsRoutePreference` adopted once.
 
 Jump Basis (`src/features/route/jumpBasis.ts`): the one set of rules every jump count uses (Travel Settings + saved hole/bridge settings). Consumers: Assets, Market, BPC Sourcing, Contract Search, Courier, order detail. Deliberate exception: Thera table distance (measured before taking the hole).
 

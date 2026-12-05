@@ -146,7 +146,7 @@ function currentPodKills(): Promise<ReadonlyMap<number, number> | null> {
   return podKillsLoad.promise;
 }
 
-function useFeed<T>(
+function useAvoidFeed<T>(
   name: string,
   enabled: boolean,
   load: () => Promise<T | null>,
@@ -154,6 +154,7 @@ function useFeed<T>(
 ): T | null | undefined {
   const feed = useWindowedLoad(enabled ? name : null, load, ms);
   if (!enabled) return null;
+  if (feed.status === 'failed') return null;
   return feed.status === 'ready' ? feed.data : undefined;
 }
 
@@ -219,13 +220,13 @@ export function useRouteRules(): TravelSettingsState {
   const avoidPodKills = useAvoidPodKills((state) => state.value);
   const podKillThreshold = usePodKillThreshold((state) => state.value);
   const avoidLawless = useAvoidLawless((state) => state.value);
-  const podKills = useFeed(
+  const podKills = useAvoidFeed(
     'podKills',
     hydratedAll && avoidPodKills,
     currentPodKills,
     POD_KILL_REFRESH_MS
   );
-  const lawless = useFeed(
+  const lawless = useAvoidFeed(
     'lawless',
     hydratedAll && avoidLawless,
     loadFreshLawless,
