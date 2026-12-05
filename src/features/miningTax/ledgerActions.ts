@@ -213,12 +213,17 @@ export function dismiss(
   return commit(charactersOf(inputs), () => dismissEntries(inputs));
 }
 
+export interface DismissOwedReceipt {
+  originals: MiningTaxAssignmentRecord[];
+  dismissed: MiningTaxAssignmentRecord[];
+}
+
 export async function dismissOwed(
   assignments: readonly MiningTaxAssignmentRecord[]
-): Promise<LedgerActionResult> {
+): Promise<LedgerActionResult<DismissOwedReceipt>> {
   const result = await commit(charactersOf(assignments), async () => {
     await deleteAssignments(assignments);
-    await dismissEntries(
+    const dismissed = await dismissEntries(
       assignments.map((a) => ({
         characterId: a.characterId,
         date: a.date,
@@ -227,9 +232,17 @@ export async function dismissOwed(
         estimatedValue: a.estimatedValue,
       }))
     );
+    return { originals: [...assignments], dismissed };
   });
   if (result.ok) await recordDefaultOptOuts(assignments).catch(() => undefined);
   return result;
+}
+
+export function undoDismissOwed(receipt: DismissOwedReceipt): Promise<LedgerActionResult> {
+  return commit(charactersOf(receipt.originals), async () => {
+    await deleteAssignments(receipt.dismissed);
+    await putBack(receipt.originals);
+  });
 }
 
 export function editEntry(

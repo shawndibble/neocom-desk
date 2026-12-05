@@ -19,6 +19,7 @@ import {
   deletePayee,
   dismiss,
   dismissOwed,
+  undoDismissOwed,
   fixClosedDay,
   undoClosedDayFix,
   unassign,
@@ -305,6 +306,25 @@ describe('dismissOwed', () => {
 
     expect(result).toMatchObject({ ok: false, reason: 'save-failed' });
     expect(await stored()).toEqual([day]);
+  });
+
+  it('undo puts the owed days back and drops the dismissals', async () => {
+    const days = [
+      assignment({ id: 'a1', date: '2026-09-04', payeeId: 'gone' }),
+      assignment({ id: 'a2', date: '2026-09-05', payeeId: 'gone' }),
+    ];
+    await db.miningTaxAssignments.bulkPut(days);
+    const result = await dismissOwed(days);
+    if (!result.ok) throw new Error('dismiss failed');
+
+    expect(await undoDismissOwed(result.value)).toEqual({ ok: true, value: undefined });
+
+    const rows = (await stored()).sort((a, b) => a.id.localeCompare(b.id));
+    expect(rows.map((r) => [r.id, r.payeeId, r.status])).toEqual([
+      ['a1', 'gone', days[0]!.status],
+      ['a2', 'gone', days[1]!.status],
+    ]);
+    expect((await tombstonedIds()).sort()).toEqual(result.value.dismissed.map((d) => d.id).sort());
   });
 });
 

@@ -1,14 +1,20 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui';
-import type { PayeeRecord } from '@/db';
+import type { MiningTaxAssignmentRecord, PayeeRecord } from '@/db';
 import type { PayeePaymentLink } from '@/engine/miningTax/payeeRunningAccount';
 import { resolveCategories, resolveNames } from '@/features/character/names';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import type { AttentionItem } from './AttentionStrip';
 import type { ChangePayeeRequest } from './ChangePayeeDialog';
 import { allMembers, type DisplayRow } from './groupRows';
-import { changePayee, type PayeeChangeReceipt } from './ledgerActions';
+import {
+  changePayee,
+  dismissOwed,
+  undoDismissOwed,
+  type PayeeChangeReceipt,
+} from './ledgerActions';
+import { OrphanEntryList, type OrphanEntryNames } from './OrphanEntryList';
 import { findOrphanGroups, type OrphanGroup } from './orphanedPayees';
 import { OrphanedPayeeDialogs } from './OrphanedPayeeDialogs';
 import { isNewPayeeKind } from './payeeLookup';
@@ -27,6 +33,7 @@ interface Args {
   madePayments: readonly MadePayment[];
   isBookOwned: (payeeId: string) => boolean;
   pricesFor: (hubId: string | undefined, date: string) => ReadonlyMap<number, number>;
+  systemNames: ReadonlyMap<number, string>;
   refresh: () => void;
   setToast: (toast: TaxToast) => void;
 }
@@ -43,6 +50,7 @@ export function useOrphanedPayees({
   madePayments,
   isBookOwned,
   pricesFor,
+  systemNames,
   refresh,
   setToast,
 }: Args) {
@@ -94,6 +102,31 @@ export function useOrphanedPayees({
     }, [entityKey])
   );
 
+  const names = useMemo(
+    (): OrphanEntryNames => ({
+      systemNames,
+      characterNames: new Map(personalRows.map((dr) => [dr.row.characterId, dr.row.characterName])),
+    }),
+    [systemNames, personalRows]
+  );
+
+  const dismissOrphans = useCallback(
+    async (assignments: readonly MiningTaxAssignmentRecord[]) => {
+      const result = await dismissOwed(assignments);
+      if (!result.ok) return result;
+      refresh();
+      setToast({
+        message: t('miningTax.attention.orphanedDismissed', { count: assignments.length }),
+        onUndo: () =>
+          void undoDismissOwed(result.value).then((undone) =>
+            undone.ok ? refresh() : setToast({ message: t('miningTax.saveFailed') })
+          ),
+      });
+      return result;
+    },
+    [refresh, setToast, t]
+  );
+
   const changed = useCallback(
     (receipt: PayeeChangeReceipt, payee: PayeeRecord, count: number) => {
       refresh();
@@ -115,7 +148,28 @@ export function useOrphanedPayees({
       if (!result.ok) return setToast({ message: t('miningTax.saveFailed') });
       changed(result.value, payee, result.value.originals.length);
     };
-    const detail = <p>{t('miningTax.attention.orphanedDetail')}</p>;
+    const detailFor = (assignments: readonly MiningTaxAssignmentRecord[]) => (
+      <>
+        <p>{t('miningTax.attention.orphanedDetail')}</p>
+        <OrphanEntryList
+          entries={assignments}
+          names={names}
+          label={t('miningTax.attention.orphanedEntriesLabel')}
+        />
+      </>
+    );
+    const dismissButton = (assignments: readonly MiningTaxAssignmentRecord[]) => (
+      <Button
+        size="sm"
+        onClick={() =>
+          void dismissOrphans(assignments).then(
+            (result) => result.ok || setToast({ message: t('miningTax.saveFailed') })
+          )
+        }
+      >
+        {t('miningTax.attention.orphanedDismiss')}
+      </Button>
+    );
     const items: AttentionItem[] = pending.flatMap((group): AttentionItem[] => {
       const { target } = group;
       if (target.kind === 'unmatched') return [];
@@ -127,11 +181,14 @@ export function useOrphanedPayees({
             id: `orphaned:${group.payeeId}`,
             tone: 'warning',
             title: t('miningTax.attention.orphanedPaidTo', { count, name: payee.name }),
-            detail,
+            detail: detailFor(group.assignments),
             action: (
-              <Button size="sm" onClick={() => void reassign(group, payee)}>
-                {t('miningTax.attention.orphanedReassign', { name: payee.name })}
-              </Button>
+              <>
+                <Button size="sm" onClick={() => void reassign(group, payee)}>
+                  {t('miningTax.attention.orphanedReassign', { name: payee.name })}
+                </Button>
+                {dismissButton(group.assignments)}
+              </>
             ),
           },
         ];
@@ -145,31 +202,33 @@ export function useOrphanedPayees({
           id: `orphaned:${group.payeeId}`,
           tone: 'warning',
           title: t('miningTax.attention.orphanedPaidTo', { count, name }),
-          detail,
+          detail: detailFor(group.assignments),
           action: (
-            <Button
-              size="sm"
-              loading={entities.status === 'loading'}
-              aria-disabled={entities.status !== 'ready' || undefined}
-              onClick={() =>
-                entities.status === 'ready' &&
-                setRecreate({
-                  group,
-                  entityId: target.entityId,
-                  name,
-                  kind: isNewPayeeKind(category) ? category : undefined,
-                })
-              }
-            >
-              {t('miningTax.attention.orphanedRecreate')}
-            </Button>
+            <>
+              <Button
+                size="sm"
+                loading={entities.status === 'loading'}
+                aria-disabled={entities.status !== 'ready' || undefined}
+                onClick={() =>
+                  entities.status === 'ready' &&
+                  setRecreate({
+                    group,
+                    entityId: target.entityId,
+                    name,
+                    kind: isNewPayeeKind(category) ? category : undefined,
+                  })
+                }
+              >
+                {t('miningTax.attention.orphanedRecreate')}
+              </Button>
+              {dismissButton(group.assignments)}
+            </>
           ),
         },
       ];
     });
-    const unmatched = new Set(
-      pending.flatMap((g) => (g.target.kind === 'unmatched' ? g.assignments.map((a) => a.id) : []))
-    );
+    const orphans = pending.flatMap((g) => (g.target.kind === 'unmatched' ? g.assignments : []));
+    const unmatched = new Set(orphans.map((a) => a.id));
     if (unmatched.size > 0) {
       const rows = personalRows.filter((dr) =>
         allMembers(dr).some((m) => unmatched.has(m.assignment.id))
@@ -178,16 +237,28 @@ export function useOrphanedPayees({
         id: 'orphaned:unmatched',
         tone: 'warning',
         title: t('miningTax.attention.orphanedUnknown', { count: unmatched.size }),
-        detail,
+        detail: detailFor(orphans),
         action: (
-          <Button size="sm" onClick={() => setChangeRequest({ rows, onlyDeletedPayees: true })}>
-            {t('miningTax.attention.orphanedAssign')}
-          </Button>
+          <>
+            <Button
+              size="sm"
+              onClick={() =>
+                setChangeRequest({
+                  rows,
+                  onlyDeletedPayees: true,
+                  orphans: { entries: orphans, names, dismiss: dismissOrphans },
+                })
+              }
+            >
+              {t('miningTax.attention.orphanedAssign')}
+            </Button>
+            {dismissButton(orphans)}
+          </>
         ),
       });
     }
     return items;
-  }, [pending, entities, personalRows, madePayments, changed, setToast, t]);
+  }, [pending, entities, personalRows, madePayments, changed, dismissOrphans, names, setToast, t]);
 
   const openChangePayee = useCallback(
     (rows: readonly DisplayRow[]) => setChangeRequest({ rows, onlyDeletedPayees: false }),

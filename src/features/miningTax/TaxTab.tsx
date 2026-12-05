@@ -443,6 +443,7 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
     madePayments,
     isBookOwned,
     pricesFor,
+    systemNames,
     refresh,
     setToast,
   });
