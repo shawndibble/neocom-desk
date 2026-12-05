@@ -7,6 +7,7 @@ import {
   clearPodKillsLoad,
   ROUTE_RULE_STORES,
   useAvoidEdencom,
+  useAvoidLawless,
   useAvoidPodKills,
   useDefaultRoutePreference,
   usePodKillThreshold,
@@ -17,6 +18,11 @@ import { TravelSettingsPanel } from './TravelSettingsPanel';
 
 const loadPodKills = vi.fn<() => Promise<ReadonlyMap<number, number> | null>>();
 vi.mock('@/features/route/routeSafetyData', () => ({ loadPodKills: () => loadPodKills() }));
+const loadFreshLawless = vi.fn<() => Promise<ReadonlySet<number> | null>>();
+vi.mock('@/features/travel/lawlessSystems', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/travel/lawlessSystems')>()),
+  loadFreshLawless: () => loadFreshLawless(),
+}));
 vi.mock('@/sde/loadMarketSde', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/sde/loadMarketSde')>();
   return { ...actual, loadSolarSystems: async () => [] };
@@ -31,9 +37,11 @@ beforeEach(async () => {
   useSecurityPenalty.setState({ value: 50 });
   useAvoidEdencom.setState({ value: false });
   useAvoidPodKills.setState({ value: false });
+  useAvoidLawless.setState({ value: false });
   usePodKillThreshold.setState({ value: 3 });
   clearPodKillsLoad();
   loadPodKills.mockReset().mockResolvedValue(new Map());
+  loadFreshLawless.mockReset().mockResolvedValue(new Set());
 });
 
 describe('TravelSettingsPanel', () => {
@@ -101,5 +109,22 @@ describe('TravelSettingsPanel', () => {
       expect(screen.getAllByText(/kill report isn't available right now/)).toHaveLength(2)
     );
     expect(threshold).toBeEnabled();
+  });
+
+  it('says so when lawless avoidance is on but the list cannot be read', async () => {
+    loadFreshLawless.mockResolvedValue(null);
+    const user = userEvent.setup();
+    render(<TravelSettingsPanel />);
+
+    await user.click(
+      await screen.findByRole('checkbox', {
+        name: 'Lawless systems (insurgency corruption at its top level)',
+      })
+    );
+
+    expect(useAvoidLawless.getState().value).toBe(true);
+    await waitFor(() =>
+      expect(screen.getAllByText(/lawless systems list isn't available/)).toHaveLength(2)
+    );
   });
 });

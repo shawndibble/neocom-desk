@@ -1,4 +1,4 @@
-import { freshLawlessSystems, parseFreshLawless } from '@/engine/route/lawless';
+import { parseFreshLawless } from '@/engine/route/lawless';
 
 export const LAWLESS_R2_URL = 'https://data.neocomdesk.com/lawless-systems/systems.json';
 const R2_READ_TIMEOUT_MS = 20_000;
@@ -24,14 +24,21 @@ async function readList(): Promise<void> {
 
 export const LAWLESS_POLL_MS = REREAD_AFTER_MS;
 
-export async function loadLawlessSystems(): Promise<ReadonlySet<number>> {
+const NONE: ReadonlySet<number> = new Set();
+
+export async function loadFreshLawless(): Promise<ReadonlySet<number> | null> {
   if (lastRead === null || Date.now() - lastRead.at >= REREAD_AFTER_MS) {
     reading ??= readList().finally(() => {
       reading = null;
     });
     await reading;
   }
-  return freshLawlessSystems(lastRead?.data, Date.now());
+  const ids = parseFreshLawless(lastRead?.data, Date.now());
+  return ids === null ? null : new Set(ids);
+}
+
+export async function loadLawlessSystems(): Promise<ReadonlySet<number>> {
+  return (await loadFreshLawless()) ?? NONE;
 }
 
 export function resetLawlessSystemsCache(): void {

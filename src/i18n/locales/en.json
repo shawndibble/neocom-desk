@@ -16154,12 +16154,14 @@
       "avoidTriglavian_one": "Triglavian minor victory systems ({{count}} system)",
       "avoidTriglavian_other": "Triglavian minor victory systems ({{count}} systems)",
       "avoidPodKills": "Systems with recent pod kills",
+      "avoidLawless": "Lawless systems (insurgency corruption at its top level)",
       "podKillThresholdLabel": "Pod kills in the last hour that count as recent",
       "podKillsAtLeast": "At least",
       "podKillsSuffix_one": "pod kill in the last hour",
       "podKillsSuffix_other": "pod kills in the last hour",
-      "avoidHint": "Routes avoid these systems unless a trip has no other way. Pod kills come from EVE's last-hour report.",
-      "podKillsUnavailable": "EVE's kill report isn't available right now, so routes aren't avoiding pod-kill systems."
+      "avoidHint": "Routes avoid these systems unless a trip has no other way. Pod kills come from EVE's last-hour report, lawless systems from EVE's insurgency map.",
+      "podKillsUnavailable": "EVE's kill report isn't available right now, so routes aren't avoiding pod-kill systems.",
+      "lawlessUnavailable": "The lawless systems list isn't available right now, so routes aren't avoiding lawless systems."
     },
     "miningTaxCompressedOreLabel": "Value and show ore as compressed",
     "miningTaxCompressedOreHint": "Uses the Compressed version of each ore for prices and names, where one exists. Unpaid entries take the new price; paid ones keep their ISK.",
@@ -16409,7 +16411,7 @@
             "fittings": "Fittings: your damage and target profiles, and which ones are active.",
             "pi": "PI and mining tax: customs rate overrides, ore types you tagged, whether ore is valued as compressed ore, how the Assign form edits ore values, the moon surveys you connected to a payee with Assign Taxes, and the ledger days you unassigned so a payee's default systems leave them alone. Assets: the refining rate you type for your own structure, and its reprocessing tax, and the nicknames you gave your stations and structures (shown on the Assets page only). Market: the markets you stock, with their stock targets. Mining Survey: the survey links you created or opened, the names you gave them, and your survey info templates, and the corporations you hid from Add my other corps.",
             "layout": "Layout: your Corp Board layout, an old copy of your Overview layout (kept only so a new device can start from it; each device now keeps its own), the stock targets you set on corporation assets, hidden and reordered Overview cards from before the widget grid, and pages hidden from the navigation. Permissions: the Permissions you said not to ask for again.",
-            "travel": "Travel: route preference, security penalty, avoided systems (and whether the list is on), and avoiding EDENCOM, Triglavian and recent pod-kill systems (with your threshold). Route Safety: whether it routes through Thera / Turnur, your ship size, minimum hole life and which hubs. The notes you wrote on solar systems (up to 500 characters each, so don't put anything private in them)."
+            "travel": "Travel: route preference, security penalty, avoided systems (and whether the list is on), and avoiding EDENCOM, Triglavian, recent pod-kill (with your threshold) and lawless systems. Route Safety: whether it routes through Thera / Turnur, your ship size, minimum hole life and which hubs. The notes you wrote on solar systems (up to 500 characters each, so don't put anything private in them)."
           }
         },
         "local": {
@@ -19219,6 +19221,7 @@
         "edencom": "EDENCOM",
         "triglavian": "Triglavian",
         "podKills": "≥ {{count}} pod kills",
+        "lawless": "Lawless",
         "avoided": "Avoided Systems"
       }
     },

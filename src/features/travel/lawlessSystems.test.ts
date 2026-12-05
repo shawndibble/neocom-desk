@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LAWLESS_STALE_AFTER_MS } from '@/engine/route/lawless';
-import { LAWLESS_R2_URL, loadLawlessSystems, resetLawlessSystemsCache } from './lawlessSystems';
+import {
+  LAWLESS_R2_URL,
+  loadFreshLawless,
+  loadLawlessSystems,
+  resetLawlessSystemsCache,
+} from './lawlessSystems';
 
 describe('loadLawlessSystems', () => {
   afterEach(() => {
@@ -47,5 +52,22 @@ describe('loadLawlessSystems', () => {
     await loadLawlessSystems();
     await loadLawlessSystems();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('loadFreshLawless', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetLawlessSystemsCache();
+  });
+
+  it('is the fresh list, empty or not', async () => {
+    vi.stubGlobal('fetch', async () => Response.json({ systemIds: [], updatedAt: Date.now() }));
+    expect(await loadFreshLawless()).toEqual(new Set());
+  });
+
+  it('is null, not empty, when the list cannot be read', async () => {
+    vi.stubGlobal('fetch', async () => new Response('', { status: 500 }));
+    expect(await loadFreshLawless()).toBeNull();
   });
 });
