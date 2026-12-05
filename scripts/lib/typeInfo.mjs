@@ -12,6 +12,8 @@ const TYPE_ROW_ATTRIBUTES = [
   [162, 'radius', 1],
 ];
 
+const PLACEHOLDER_MASS = 1e35;
+
 export function bakeTypeInfoShards(types, typeDogma) {
   const dogmaByType = new Map(typeDogma.map((r) => [r._key, r]));
   const shards = Array.from({ length: TYPE_INFO_SHARD_COUNT }, () => ({}));
@@ -28,6 +30,7 @@ export function bakeTypeInfoShards(types, typeDogma) {
     if (dogma) {
       const byId = new Map((dogma.dogmaAttributes ?? []).map((a) => [a.attributeID, a.value]));
       for (const [id, field, fallback] of TYPE_ROW_ATTRIBUTES) byId.set(id, t[field] ?? fallback);
+      if (byId.get(4) === PLACEHOLDER_MASS) byId.delete(4);
       attributes.push(...[...byId].sort((a, b) => a[0] - b[0]));
     }
     const effects = dogma?.dogmaEffects ?? [];

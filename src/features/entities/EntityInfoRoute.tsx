@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useNavigationType, type Location } from 'react-router-dom';
 import {
+  entityInfoHref,
   entityInfoNavigation,
   infoDepth,
   infoTabHref,
@@ -9,6 +10,7 @@ import {
   withoutEntityInfo,
 } from '@/lib/entityInfo';
 import { usePageLeave } from '@/lib/usePageLeave';
+import { loadItemKind } from '@/sde/itemKind';
 import { registerEntityInfoNavigator } from '@/stores/entityInfoNavigator';
 import { useItemInfoModalStore } from '@/stores/itemInfoModal';
 import { usePlaceInfoModalStore } from '@/stores/placeInfoModal';
@@ -107,12 +109,26 @@ export function EntityInfoRoute() {
     if (kind === null || id === null || closingTo.current !== null) return;
     if (kind === 'type') {
       const staged = item.staged;
-      item.show({
-        typeId: id,
-        itemName: staged?.typeId === id ? staged.itemName : undefined,
-        itemId,
-      });
+      const itemName = staged?.typeId === id ? staged.itemName : undefined;
       item.stage(id, undefined);
+      let current = true;
+      void loadItemKind(id)
+        .catch(() => 'item' as const)
+        .then((typeKind) => {
+          if (!current) return;
+          if (typeKind !== 'skill') {
+            item.show({ typeId: id, itemName, itemId });
+            return;
+          }
+          const here = locationRef.current;
+          navigate(entityInfoHref(here, { kind: 'skill', id }), {
+            replace: true,
+            state: here.state,
+          });
+        });
+      return () => {
+        current = false;
+      };
     } else if (kind === 'skill') {
       const staged = skill.staged?.typeID === id ? skill.staged.planEntries : undefined;
       skill.show({ typeID: id, planEntries: staged });
@@ -122,7 +138,7 @@ export function EntityInfoRoute() {
     } else {
       publicInfo.show({ kind, id });
     }
-  }, [kind, id, itemId]);
+  }, [kind, id, itemId, navigate]);
 
   useEffect(() => {
     stepping.current = false;

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { itemKindOfGroup, resolveShowInfo } from './mailShowInfo';
+import { itemKindOfGroup } from '@/sde/itemKind';
+import { resolveShowInfo } from './mailShowInfo';
 
 describe('resolveShowInfo', () => {
   it('maps entity typeIDs to their kind', () => {

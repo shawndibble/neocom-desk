@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadBlueprintCatalog, type BlueprintCatalog } from '@/features/industry/blueprintCatalog';
+import { loadItemKind } from '@/sde/itemKind';
 import { itemInfoIsUrlBacked, openItemInfo } from '@/stores/itemInfoModal';
+import { openSkillDetailModal } from '@/stores/skillDetailModal';
 import { blueprintTypeIdFor, type ItemActions } from './itemActions';
 import { useQuickbar, type Quickbar } from './useQuickbar';
 
@@ -44,8 +46,16 @@ export function usePageItemActions({
       canAddToQuickbar,
       addToQuickbar: (typeId, itemName) => latestAdd.current(typeId, itemName),
       showInfo: (typeId, itemName, itemId) => {
-        if (!localInfo && itemInfoIsUrlBacked()) openItemInfo(typeId, itemName, itemId);
-        else setShown({ typeId, itemName, itemId });
+        if (!localInfo && itemInfoIsUrlBacked()) {
+          openItemInfo(typeId, itemName, itemId);
+          return;
+        }
+        void loadItemKind(typeId)
+          .catch(() => 'item' as const)
+          .then((kind) => {
+            if (kind === 'skill') openSkillDetailModal(typeId);
+            else setShown({ typeId, itemName, itemId });
+          });
       },
       blueprints,
       blueprintFor: (typeId) => (lazyBlueprints ? blueprintTypeIdFor(blueprints, typeId) : null),
