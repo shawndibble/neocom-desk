@@ -26,7 +26,7 @@ export function useTaxCorpBooks(
   activeCharacterId: number | null,
   refreshLedger?: () => void
 ) {
-  const { madePayments, paymentSources } = useMadePayments(
+  const { madePayments, paymentSources, madePaymentsFresh } = useMadePayments(
     characters.map((c) => c.characterId).join(',')
   );
 
@@ -162,6 +162,7 @@ export function useTaxCorpBooks(
     accounts,
     ledger,
     madePayments,
+    madePaymentsFresh,
     paymentSources,
     corpView,
     rowsSettled,

@@ -10,7 +10,7 @@ import {
 } from '@/components/ui';
 import type { PayeeRecord } from '@/db';
 import type { TrackedCharacter } from '@/features/miningTax/snapshot';
-import type { PayeeFilter } from './payeeFilter';
+import { UNKNOWN_PAYEE_FILTER, type PayeeFilter } from './payeeFilter';
 
 interface PayeeFilterMenuProps {
   ledgerPayees: readonly PayeeRecord[];
@@ -18,6 +18,7 @@ interface PayeeFilterMenuProps {
   resolvedPayeeFilter: PayeeFilter;
   onChange: (next: PayeeFilter) => void;
   onTogglePayee: (payeeId: string) => void;
+  showUnknownPayee?: boolean;
 }
 
 export function PayeeFilterMenu({
@@ -26,8 +27,12 @@ export function PayeeFilterMenu({
   resolvedPayeeFilter,
   onChange,
   onTogglePayee,
+  showUnknownPayee = false,
 }: PayeeFilterMenuProps) {
   const { t } = useTranslation();
+  const checked = (id: string) =>
+    resolvedPayeeFilter === 'all' ||
+    (resolvedPayeeFilter !== 'none' && resolvedPayeeFilter.has(id));
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -66,10 +71,7 @@ export function PayeeFilterMenu({
         {ledgerPayees.map((p) => (
           <DropdownMenuCheckboxItem
             key={p.id}
-            checked={
-              resolvedPayeeFilter === 'all' ||
-              (resolvedPayeeFilter !== 'none' && resolvedPayeeFilter.has(p.id))
-            }
+            checked={checked(p.id)}
             onSelect={(e) => e.preventDefault()}
             onCheckedChange={() => onTogglePayee(p.id)}
           >
@@ -82,6 +84,15 @@ export function PayeeFilterMenu({
               : p.name}
           </DropdownMenuCheckboxItem>
         ))}
+        {showUnknownPayee && (
+          <DropdownMenuCheckboxItem
+            checked={checked(UNKNOWN_PAYEE_FILTER)}
+            onSelect={(e) => e.preventDefault()}
+            onCheckedChange={() => onTogglePayee(UNKNOWN_PAYEE_FILTER)}
+          >
+            {t('miningTax.unknownPayee')}
+          </DropdownMenuCheckboxItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

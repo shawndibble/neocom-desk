@@ -4,10 +4,9 @@ import type {
   RecordChange,
   ToleranceCloseOut,
 } from '@/engine/miningTax/recordChanges';
-import { isSyncConfigured } from '@/app/syncStatus';
 import { scheduleSync } from '@/sync';
-import { pullCursorKey } from '@/sync/localBookkeeping';
 import { MINING_TAX_RECORD_CHANGES } from '@/sync/syncedCollections';
+import { collectionsPulled } from './syncReadiness';
 
 export function recordChangeOf(r: MiningTaxRecordChangeRecord): RecordChange | null {
   const base = {
@@ -57,12 +56,8 @@ export async function loadRecordChanges(): Promise<RecordChange[]> {
     .sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
 }
 
-export async function recordChangesReady(characterIds: readonly number[]): Promise<boolean> {
-  if (!isSyncConfigured()) return true;
-  const cursors = await db.settings.bulkGet(
-    characterIds.map((id) => pullCursorKey(id, MINING_TAX_RECORD_CHANGES.remoteName))
-  );
-  return cursors.every((c) => c !== undefined);
+export function recordChangesReady(characterIds: readonly number[]): Promise<boolean> {
+  return collectionsPulled(characterIds, [MINING_TAX_RECORD_CHANGES.remoteName]);
 }
 
 export async function saveRecordChanges(

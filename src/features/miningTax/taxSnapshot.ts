@@ -21,6 +21,7 @@ export interface TaxSnapshot {
   reauthCharacters: TrackedCharacter[];
   fetchedAt: Date | null;
   fromCache: boolean;
+  payeesPulled?: boolean;
   systemNames: Map<number, string>;
   systemSecurity: Map<number, number>;
   typeNames: Map<number, string>;

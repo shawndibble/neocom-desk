@@ -50,10 +50,11 @@ import {
 import type { ClosedDayPlan } from '@/engine/corpTaxBook/closedDayFix';
 import { TaxDialogsHost } from '@/features/miningTax/TaxDialogsHost';
 import { dateRangeOf, taxOwedOf } from '@/features/miningTax/taxRowFormat';
-import { useContinuations } from '@/features/miningTax/useContinuations';
+import { useContinuations, type TaxToast } from '@/features/miningTax/useContinuations';
 import { useTaxDialogs, useTaxDialogSelector } from '@/features/miningTax/useTaxDialogs';
 import { NO_NAMES } from '@/lib/emptyCollections';
 import type { MoonMiningTaxRow } from '@/features/miningTax/snapshot';
+import type { DisplayRow } from './groupRows';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useMediaQuery } from '@/lib/useMediaQuery';
@@ -70,6 +71,8 @@ import { TaxSelectionBar } from './TaxSelectionBar';
 import { usePayeeFilter } from './usePayeeFilter';
 import { useEntryDeepLink } from './useEntryDeepLink';
 import { useTaxAttentionItems } from './useTaxAttentionItems';
+import { useOrphanedPayees } from './useOrphanedPayees';
+import { isOrphanedRow } from './orphanedPayees';
 import { useUnheldCharacterItems } from './corpBook/useUnheldCharacterItems';
 import { useAutoLinkPayees } from './payeeAutoLink';
 import { useTaxBalances } from './useTaxBalances';
@@ -114,7 +117,7 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { store, actions } = useTaxDialogs();
   const acting = useTaxDialogSelector(store, (state) => state.acting);
-  const [toast, setToast] = useState<{ message: string; onUndo?: () => void } | null>(null);
+  const [toast, setToast] = useState<TaxToast>(null);
 
   const characters = useMemo(() => data?.characters ?? [], [data]);
   const characterIds = useMemo(() => characters.map((c) => c.characterId), [characters]);
@@ -127,6 +130,7 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
     accounts: bookAccounts,
     ledger,
     madePayments,
+    madePaymentsFresh,
     paymentSources,
     corpView,
     rowsSettled,
@@ -194,15 +198,26 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
     payeeById
   );
 
+  const knownPayeeIds = useMemo(
+    () => new Set([...allPayees, ...ledgerPayees].map((p) => p.id)),
+    [allPayees, ledgerPayees]
+  );
+  const recoveryReady = Boolean(data?.payeesPulled) && madePaymentsFresh;
+  const isOrphaned = useCallback(
+    (dr: DisplayRow) => recoveryReady && isOrphanedRow(dr, knownPayeeIds),
+    [recoveryReady, knownPayeeIds]
+  );
+  const hasUnknownPayee = useMemo(() => personalRows.some(isOrphaned), [personalRows, isOrphaned]);
   const { resolvedPayeeFilter, togglePayee } = usePayeeFilter(
     payeeFilter,
     setPayeeFilter,
     filterPayees,
-    payeeAliases
+    payeeAliases,
+    hasUnknownPayee
   );
   const visibleRows = useMemo(
-    () => filterRowsByPayee(characterFiltered, resolvedPayeeFilter, payeeAliases),
-    [characterFiltered, resolvedPayeeFilter, payeeAliases]
+    () => filterRowsByPayee(characterFiltered, resolvedPayeeFilter, payeeAliases, isOrphaned),
+    [characterFiltered, resolvedPayeeFilter, payeeAliases, isOrphaned]
   );
 
   const { hidden: notPayingKeys } = useNotPaying();
@@ -259,6 +274,8 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
     linkSuggestions,
     payeeSystems,
     owedByPayee,
+    entriesByPayee,
+    paymentsByPayee,
   } = useTaxBalances({
     characterFiltered,
     personalRows,
@@ -411,9 +428,28 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
     openUnassign: actions.confirmUnassignFor,
     resolve,
   });
+  const pickablePayees = useMemo(
+    () => accounts.assignable(allPayees).filter((p) => !duplicateAliases.has(p.id)),
+    [accounts, allPayees, duplicateAliases]
+  );
+  const isBookOwned = useCallback((id: string) => accounts.isBookOwned(id), [accounts]);
+  const orphans = useOrphanedPayees({
+    ready: recoveryReady,
+    personalRows,
+    allPayees,
+    knownPayeeIds,
+    isOrphaned,
+    pickablePayees,
+    links: data?.paymentLinks ?? NO_LINKS,
+    madePayments,
+    isBookOwned,
+    pricesFor,
+    refresh,
+    setToast,
+  });
   const attentionItems = useMemo(
-    () => [...unheldItems, ...taxAttentionItems],
-    [unheldItems, taxAttentionItems]
+    () => [...unheldItems, ...orphans.attentionItems, ...taxAttentionItems],
+    [unheldItems, orphans.attentionItems, taxAttentionItems]
   );
 
   const { open: openRows, history } = useMemo(
@@ -422,7 +458,7 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
   );
   const historyRows = useMemo(() => history.flatMap((month) => month.rows), [history]);
 
-  const selection = useTaxSelection(openRows, settleUpRowsFor, actions);
+  const selection = useTaxSelection(visibleRows, isOrphaned, settleUpRowsFor, actions);
   const { expandedCombined, toggleCombinedExpanded, rowProps } = useTaxRowInteractions(
     systemName,
     actions
@@ -444,6 +480,7 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
     typeNames: data?.typeNames,
     systemSecurity,
     selection: selection.selection,
+    isSelectable: selection.isSelectable,
     expandedCombined,
     toggleRowSelected: selection.toggleRowSelected,
     toggleCombinedExpanded,
@@ -611,6 +648,7 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
                   resolvedPayeeFilter={resolvedPayeeFilter}
                   onPayeeFilterChange={setPayeeFilter}
                   onTogglePayee={togglePayee}
+                  showUnknownPayee={hasUnknownPayee}
                   isPhone={isPhone}
                   visibleRows={visibleRows}
                   openRows={openRows}
@@ -655,6 +693,10 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
                     selectedPayeeIds={selection.selectedPayeeIds}
                     linkSelectedBlocked={selection.linkSelectedBlocked}
                     actions={actions}
+                    onChangePayee={(rows) => {
+                      orphans.openChangePayee(rows);
+                      selection.clearSelection();
+                    }}
                   />
                 )}
               </>
@@ -674,6 +716,8 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
           />
         )}
 
+        {orphans.dialogs}
+
         <TaxPageDialogs
           oreTagsOpen={oreTagsOpen}
           onCloseOreTags={() => setOreTagsOpen(false)}
@@ -685,6 +729,8 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
           characters={characters}
           payeesByCharacter={data?.payeesByCharacter}
           owedByPayee={owedByPayee}
+          entriesByPayee={entriesByPayee}
+          paymentsByPayee={paymentsByPayee}
           systemsByPayee={payeeSystems}
           systemNames={systemNames}
           bookCorporations={bookCorporations}

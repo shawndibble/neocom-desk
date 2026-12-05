@@ -46,3 +46,10 @@ export function payeeDuplicateAliases(groups: readonly PayeeGroup[]): Map<string
   for (const g of groups) for (const m of g.members.slice(1)) aliases.set(m.id, g.primary.id);
   return aliases;
 }
+
+export function payeeForCharacter(
+  candidates: readonly PayeeRecord[],
+  characterId: number
+): PayeeRecord {
+  return candidates.find((p) => p.characterId === characterId) ?? candidates[0]!;
+}

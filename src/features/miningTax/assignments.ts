@@ -1,5 +1,5 @@
 import { normalizeLabel } from './assignmentLabel';
-import { db, type MiningTaxAssignmentRecord, type MiningTaxOreLine } from '@/db';
+import { db, type MiningTaxAssignmentRecord, type MiningTaxOreLine, type PayeeRecord } from '@/db';
 import { appendTombstones, tombstoneKey } from '@/sync/localBookkeeping';
 import { MINING_TAX_ASSIGNMENTS } from '@/sync/syncedCollections';
 import { computeAssignmentValue } from '@/engine/miningTax/valuation';
@@ -10,6 +10,7 @@ import { loadPayees } from './payees';
 import { hubForPayee, loadUnitPricesOnDate } from './pricing';
 import { currentCompressedOre, withOreFormMarker } from './oreForm';
 import { putAssignments } from './storedAssignments';
+import { withPayeeEntity } from './payeeEntityStamp';
 
 export class AlreadyAssignedError extends Error {
   constructor() {
@@ -54,17 +55,17 @@ async function claimNewOre(
   isPaid: (a: MiningTaxAssignmentRecord) => boolean,
   entryOreLines?: readonly MiningTaxOreLine[],
   takesGrowth = false
-): Promise<MiningTaxAssignmentRecord[]> {
+): Promise<{ writes: MiningTaxAssignmentRecord[]; handedFrom?: MiningTaxAssignmentRecord }> {
   const covering = await entryAssignments(record);
   assertUnclaimed(covering, record.oreLines, entryOreLines);
-  if (covering.length === 0) return [record];
+  if (covering.length === 0) return { writes: [record] };
   const collector = growthCollector(covering);
-  if (!takesGrowth && !(collector && isPaid(collector))) return [record];
+  if (!takesGrowth && !(collector && isPaid(collector))) return { writes: [record] };
   record.collectsGrowth = true;
-  if (!collector?.collectsGrowth) return [record];
+  if (!collector?.collectsGrowth) return { writes: [record] };
   const handedOver: MiningTaxAssignmentRecord = { ...collector, updatedAt: record.updatedAt };
   delete handedOver.collectsGrowth;
-  return [record, handedOver];
+  return { writes: [record, handedOver], handedFrom: collector };
 }
 
 export function loadAssignments(characterId: number): Promise<MiningTaxAssignmentRecord[]> {
@@ -76,6 +77,7 @@ export interface AssignInput {
   date: string;
   solarSystemId: number;
   payeeId: string;
+  payee?: Pick<PayeeRecord, 'entityId'>;
   oreLines: MiningTaxOreLine[];
   entryOreLines?: readonly MiningTaxOreLine[];
   taxPct: number;
@@ -97,9 +99,18 @@ function oreFormMarker(): { rawOrePriced?: true } {
   return currentCompressedOre() ? {} : { rawOrePriced: true };
 }
 
+export interface CreatedAssignment {
+  record: MiningTaxAssignmentRecord;
+  handedFrom?: MiningTaxAssignmentRecord;
+}
+
 export async function createAssignment(input: AssignInput): Promise<MiningTaxAssignmentRecord> {
+  return (await createAssignmentWithHandover(input)).record;
+}
+
+export async function createAssignmentWithHandover(input: AssignInput): Promise<CreatedAssignment> {
   const now = Date.now();
-  const record: MiningTaxAssignmentRecord = {
+  const base: MiningTaxAssignmentRecord = {
     id: crypto.randomUUID(),
     characterId: input.characterId,
     date: input.date,
@@ -116,12 +127,12 @@ export async function createAssignment(input: AssignInput): Promise<MiningTaxAss
     ...oreFormMarker(),
     updatedAt: now,
   };
-  await db.transaction('rw', db.miningTaxAssignments, db.settings, async () => {
-    await putAssignments(
-      await claimNewOre(record, input.isPaid, input.entryOreLines, input.takesGrowth)
-    );
+  const record = input.payee ? withPayeeEntity(base, input.payee) : base;
+  return db.transaction('rw', db.miningTaxAssignments, db.settings, async () => {
+    const claim = await claimNewOre(record, input.isPaid, input.entryOreLines, input.takesGrowth);
+    await putAssignments(claim.writes);
+    return { record, ...(claim.handedFrom ? { handedFrom: claim.handedFrom } : {}) };
   });
-  return record;
 }
 
 export interface DismissInput {
@@ -213,11 +224,13 @@ export async function uncombineAssignments(
 
 export async function moveAssignmentsToPayee(
   assignments: readonly MiningTaxAssignmentRecord[],
-  payeeId: string
+  payee: PayeeRecord
 ): Promise<void> {
   if (assignments.length === 0) return;
   const now = Date.now();
-  const updated = assignments.map((a) => asPilotAct({ ...a, payeeId, updatedAt: now }));
+  const updated = assignments.map((a) =>
+    asPilotAct({ ...withPayeeEntity(a, payee), payeeId: payee.id, updatedAt: now })
+  );
   await putAssignments(updated);
 }
 
@@ -265,7 +278,7 @@ export async function joinAssignments(
     const handedOver: MiningTaxAssignmentRecord[] = [];
     for (const [i, m] of members.entries()) {
       if (m.assignment) continue;
-      handedOver.push(...(await claimNewOre(records[i], isPaid, m.entryOreLines)).slice(1));
+      handedOver.push(...(await claimNewOre(records[i], isPaid, m.entryOreLines)).writes.slice(1));
     }
     await putAssignments([...records, ...handedOver]);
   });

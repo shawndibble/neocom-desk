@@ -24,6 +24,7 @@ interface TaxOpenLedgerProps {
   resolvedPayeeFilter: PayeeFilter;
   onPayeeFilterChange: (next: PayeeFilter) => void;
   onTogglePayee: (payeeId: string) => void;
+  showUnknownPayee: boolean;
   isPhone: boolean;
   visibleRows: readonly DisplayRow[];
   openRows: DisplayRow[];
@@ -40,6 +41,7 @@ export function TaxOpenLedger({
   resolvedPayeeFilter,
   onPayeeFilterChange,
   onTogglePayee,
+  showUnknownPayee,
   isPhone,
   visibleRows,
   openRows,
@@ -60,6 +62,7 @@ export function TaxOpenLedger({
             resolvedPayeeFilter={resolvedPayeeFilter}
             onChange={onPayeeFilterChange}
             onTogglePayee={onTogglePayee}
+            showUnknownPayee={showUnknownPayee}
           />
         )}
 
