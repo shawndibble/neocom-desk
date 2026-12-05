@@ -42,6 +42,7 @@ export const TIP_VIDEOS = {
   contractSearch: { youtubeId: 'F71mUq0l66k', duration: '0:56' },
   moveAssets: { youtubeId: 'nm7MJeO0L3w', duration: '0:53' },
   routeSafety: { youtubeId: 'RjoT03AgVuE', duration: '1:02' },
+  starMap: { youtubeId: 'OiL1zpz8x8I', duration: '1:13' },
   miningSurvey: { youtubeId: 'j3cegFLuzKw', duration: '1:02' },
   srpClaim: { youtubeId: '6sM6RC0LZPk', duration: '0:30' },
   corpTaxBook: { youtubeId: 'fNW54Q7SAA8', duration: '0:56' },
@@ -49,6 +50,14 @@ export const TIP_VIDEOS = {
   corpSrp: { youtubeId: 'DE818KgUtf4', duration: '0:39' },
   corpStructures: { youtubeId: 'f-mtyboxZvA', duration: '0:51' },
   overview: { youtubeId: 'B2Le1ZVopU8', duration: '0:50' },
+  myContracts: { youtubeId: 'r8Y6wF9Jza8', duration: '1:00' },
+  assetItems: { youtubeId: 'R_3I5bbit3c', duration: '0:54' },
+  assetShips: { youtubeId: 'fsLjRUpE6A0', duration: '0:26' },
+  walletJournal: { youtubeId: 'kixpsBxZHDw', duration: '0:48' },
+  marketStock: { youtubeId: 'XZLuk2GCzuM', duration: '1:00' },
+  haulingRun: { youtubeId: 'uKnH9D5tNyY', duration: '1:00' },
+  pilotLookup: { youtubeId: 'oaEz1mLJjDM', duration: '0:52' },
+  shipTree: { youtubeId: 'KKoIPALmNlE', duration: '0:44' },
 } as const satisfies Record<string, { youtubeId: string; duration: string }>;
 
 export type TourVideoId = keyof typeof TOUR_VIDEOS;
@@ -89,14 +98,23 @@ export const VIDEO_GROUPS = [
       'nearestSeller',
       'appraisal',
       'marketOrders',
+      'marketStock',
+      'haulingRun',
       'lpStore',
       'contractSearch',
+      'myContracts',
+      'walletJournal',
       'improveFit',
       'fixFit',
       'compareFits',
+      'shipTree',
       'fastestClone',
       'npcStandings',
       'routeSafety',
+      'starMap',
+      'pilotLookup',
+      'assetItems',
+      'assetShips',
       'moveAssets',
       'miningSurvey',
       'srpClaim',
@@ -114,6 +132,12 @@ export const LOGIN_VIDEOS: readonly LibraryVideoId[] = VIDEO_GROUPS.flatMap((gro
 
 export type PageVideoChapter =
   'skills' | 'industry' | 'pi' | 'communities' | 'notifications' | TipVideoId;
+
+export function chapterTitleKey(chapter: PageVideoChapter): string {
+  return chapter in TIP_VIDEOS
+    ? `videos.library.${chapter}.name`
+    : `videos.page.chapters.${chapter}`;
+}
 
 export interface PageVideo {
   readonly chapter: PageVideoChapter;
@@ -135,6 +159,7 @@ export const PAGE_VIDEOS: readonly PageVideos[] = [
   { paths: ['/ships/fittings/compare'], videos: [tip('compareFits')] },
   { paths: ['/ships/fittings/edit/*'], videos: [tip('improveFit'), tip('fixFit')] },
   { paths: ['/ships', '/ships/fittings/*'], videos: [tip('improveFit')] },
+  { paths: ['/ships/tree/*'], videos: [tip('shipTree')] },
   { paths: ['/skills/plans/*'], videos: [{ chapter: 'skills', video: 'skills', start: 0 }] },
   { paths: ['/industry/*'], videos: [{ chapter: 'industry', video: 'industry', start: 0 }] },
   { paths: ['/planetary-industry/*'], videos: [{ chapter: 'pi', video: 'pi', start: 0 }] },
@@ -151,9 +176,17 @@ export const PAGE_VIDEOS: readonly PageVideos[] = [
   { paths: ['/clones/*'], videos: [tip('fastestClone')] },
   { paths: ['/market/appraisal/*'], videos: [tip('appraisal')] },
   { paths: ['/market/orders/*'], videos: [tip('marketOrders')] },
+  { paths: ['/market/stock/*'], videos: [tip('marketStock')] },
+  { paths: ['/market/hauling/*'], videos: [tip('haulingRun')] },
+  { paths: ['/wallet/journal/*'], videos: [tip('walletJournal')] },
   { paths: ['/wallet/lp-store/*'], videos: [tip('lpStore')] },
   { paths: ['/contracts/search/*'], videos: [tip('contractSearch')] },
+  { paths: ['/contracts', '/contracts/history/*'], videos: [tip('myContracts')] },
   { paths: ['/assets/move/*'], videos: [tip('moveAssets')] },
+  { paths: ['/assets', '/assets/items/*'], videos: [tip('assetItems')] },
+  { paths: ['/assets/ships/*'], videos: [tip('assetShips')] },
+  { paths: ['/travel/map/*'], videos: [tip('starMap')] },
+  { paths: ['/travel/pilot/*'], videos: [tip('pilotLookup')] },
   { paths: ['/travel', '/travel/route/*'], videos: [tip('routeSafety')] },
   { paths: ['/mining/*'], videos: [tip('miningSurvey')] },
   { paths: ['/srp/*'], videos: [tip('srpClaim')] },

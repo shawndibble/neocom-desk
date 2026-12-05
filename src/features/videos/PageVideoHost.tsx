@@ -12,7 +12,13 @@ import {
 } from '@/components/ui';
 import { ICON_SIZE, PlayVideo } from '@/components/ui/icons';
 import { usePageHeaderTitleSlot } from '@/components/ui/pageHeaderSlot';
-import { libraryVideo, pageVideosFor, videoTitleKey, type PageVideo } from './videoCatalog';
+import {
+  chapterTitleKey,
+  libraryVideo,
+  pageVideosFor,
+  videoTitleKey,
+  type PageVideo,
+} from './videoCatalog';
 import { VideoPlayerModal } from './VideoPlayerModal';
 
 const BUTTON_CLASS = 'shrink-0 max-md:hidden';
@@ -26,7 +32,7 @@ export function PageVideoHost() {
   const afterMenu = useOpenAfterMenu();
   const [first] = videos;
   if (!slot || !first) return null;
-  const chapterName = (entry: PageVideo) => t(`videos.page.chapters.${entry.chapter}`);
+  const chapterName = (entry: PageVideo) => t(chapterTitleKey(entry.chapter));
   return createPortal(
     <>
       {videos.length === 1 ? (

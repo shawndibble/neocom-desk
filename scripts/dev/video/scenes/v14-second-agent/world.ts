@@ -28,7 +28,7 @@ import {
 } from './data';
 
 const ACAO = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'x-pages' };
-const json = (route: Route, body: unknown, status = 200) =>
+export const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({
     status,
     contentType: 'application/json',

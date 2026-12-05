@@ -21,11 +21,10 @@ import {
   CorporationLink,
   ItemInfoLink,
   PlaceLink,
-  SkillLink,
   SystemLink,
 } from '@/features/entities/EntityLink';
 import { cx } from '@/lib/cx';
-import { resolveShowInfo, useItemKind } from './mailShowInfo';
+import { resolveShowInfo } from './mailShowInfo';
 import { TableScroll } from '@/components/ui/TableScroll';
 
 export const BASE_SIZE_PX = 12;
@@ -67,15 +66,6 @@ function MarkupHttpLink({
   );
 }
 
-function ItemOrSkillLink({ typeId, children }: { typeId: number; children: ReactNode }) {
-  const kind = useItemKind(typeId);
-  return kind === 'skill' ? (
-    <SkillLink typeId={typeId}>{children}</SkillLink>
-  ) : (
-    <ItemInfoLink typeId={typeId}>{children}</ItemInfoLink>
-  );
-}
-
 function ShowInfoLink({ target, children }: { target: MarkupLinkTarget; children: ReactNode }) {
   const { t } = useTranslation();
   if (target.kind === 'showinfo') {
@@ -90,7 +80,7 @@ function ShowInfoLink({ target, children }: { target: MarkupLinkTarget; children
       case 'system':
         return <SystemLink systemId={info.id}>{children}</SystemLink>;
       case 'item':
-        return <ItemOrSkillLink typeId={info.typeId}>{children}</ItemOrSkillLink>;
+        return <ItemInfoLink typeId={info.typeId}>{children}</ItemInfoLink>;
       case 'place':
         return <PlaceLink id={info.id}>{children}</PlaceLink>;
       case 'noView':

@@ -161,21 +161,29 @@ describe('corps (Tax Book) rules', () => {
     for (const path of OFFICER_ONLY) await assertFails(getDoc(doc(db, `${CORP}/${path}`)));
   });
 
-  it('reads a payment and a mined row by its own Character only, never a stored `uids`', async () => {
+  it('reads a payment by its sender or by the Miner it pays, a mined row by its own Character', async () => {
     const main = characterAuth(env, 2, 'h2').firestore();
     await assertSucceeds(getDoc(doc(main, `${CORP}/payments/p1`)));
     await assertSucceeds(
       getDocs(query(collection(main, `${CORP}/payments`), where('uid', '==', 'char:2')))
     );
-    await assertFails(getDoc(doc(main, `${CORP}/payments/p2`)));
-    await assertFails(
+    await assertSucceeds(getDoc(doc(main, `${CORP}/payments/p2`)));
+    await assertSucceeds(
       getDocs(
         query(collection(main, `${CORP}/payments`), where('uids', 'array-contains', 'char:2'))
       )
     );
-    const alt = characterAuth(env, 8, 'h8').firestore();
-    await assertSucceeds(getDoc(doc(alt, `${CORP}/payments/p2`)));
-    await assertFails(getDoc(doc(alt, `${CORP}/observed/a`)));
+    const sender = characterAuth(env, 8, 'h8').firestore();
+    await assertSucceeds(getDoc(doc(sender, `${CORP}/payments/p2`)));
+    await assertFails(getDoc(doc(sender, `${CORP}/payments/p1`)));
+    await assertFails(getDoc(doc(sender, `${CORP}/observed/a`)));
+    const stranger = characterAuth(env, 3, 'h3').firestore();
+    await assertFails(getDoc(doc(stranger, `${CORP}/payments/p2`)));
+    await assertFails(
+      getDocs(
+        query(collection(stranger, `${CORP}/payments`), where('uids', 'array-contains', 'char:2'))
+      )
+    );
   });
 
   it('shows the verify link to editors only', async () => {

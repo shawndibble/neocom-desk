@@ -1,5 +1,5 @@
 import { DAY_MS } from '@/lib/age';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db';
 import type { Contract, ContractItem } from '@/esi/endpoints';
 import type { CachedResult } from '@/esi/cache';
@@ -72,6 +72,35 @@ describe('contract archive', () => {
     expect(solo?.data[0]).not.toHaveProperty('characterId');
     expect(solo?.data[0]).not.toHaveProperty('archiveDate');
     expect(solo?.fromCache).toBe(true);
+  });
+
+  it('rewrites only contracts that are new or changed since the last archive', async () => {
+    await archiveContracts(
+      7,
+      live([contract(1, 5, { status: 'outstanding' }), contract(2, 4)]),
+      NOW
+    );
+    const bulkPut = vi.spyOn(db.contractArchive, 'bulkPut');
+    await archiveContracts(
+      7,
+      live([contract(1, 5, { status: 'outstanding' }), contract(2, 4)]),
+      NOW
+    );
+    expect(bulkPut).not.toHaveBeenCalled();
+    await archiveContracts(
+      7,
+      live([contract(1, 5, { status: 'finished' }), contract(2, 4), contract(3, 1)]),
+      NOW
+    );
+    expect(bulkPut).toHaveBeenCalledTimes(1);
+    expect(bulkPut.mock.calls[0][0].map((c) => c.contract_id)).toEqual([1, 3]);
+    expect((await db.contractArchive.get([7, 1]))?.status).toBe('finished');
+  });
+
+  it('rewrites a contract when only an optional date appears', async () => {
+    await archiveContracts(7, live([contract(1, 5)]), NOW);
+    await archiveContracts(7, live([contract(1, 5, { date_completed: iso(1) })]), NOW);
+    expect((await db.contractArchive.get([7, 1]))?.date_completed).toBe(iso(1));
   });
 
   it('is empty-null when nothing live and nothing archived', async () => {

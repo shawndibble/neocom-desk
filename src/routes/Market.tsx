@@ -325,6 +325,7 @@ export function Market() {
     sortedBuy,
     shownSell,
     hiddenBaitCount,
+    baitReference,
     depthByOrder,
     sellShowAll,
     setSellShowAll,
@@ -418,6 +419,7 @@ export function Market() {
     sortedSell,
     sortedBuy,
     shownSell,
+    baitReference,
   });
 
   const { itemSkills, trainedSkills, targetPlan } = useOrderRowSkills(

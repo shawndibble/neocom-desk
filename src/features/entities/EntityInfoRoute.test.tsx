@@ -11,7 +11,10 @@ vi.mock('@/lib/zkillboard', async (importOriginal) => ({
   fetchPilotStats: vi.fn(async () => ({ kind: 'no-history' })),
   fetchPilotKillmails: vi.fn(async () => ({ ok: true, entries: [] })),
 }));
-vi.mock('@/sde/loadSde', () => ({ loadTypes: vi.fn(async () => ({})) }));
+vi.mock('@/sde/loadSde', () => ({
+  loadTypes: vi.fn(async () => ({ '3405': { groupID: 1028 } })),
+  loadGroupCategories: vi.fn(async () => ({ '1028': 16 })),
+}));
 import { ESI_BASE_URL } from '@/esi/client';
 import { db } from '@/db';
 import { PublicInfoModal } from '@/components/PublicInfoModal';
@@ -208,6 +211,22 @@ describe('EntityInfoRoute', () => {
     );
     expect(probe.search).toBe('?info=type-47408-1040000000001');
     act(() => useItemInfoModalStore.getState().clear());
+  });
+
+  it('an item open of a skill type shows the skill instead, replacing the history entry', async () => {
+    renderAt('/market');
+    act(() => openItemInfo(3405, 'Advanced Infomorph Psychology'));
+    await waitFor(() => expect(probe.search).toBe('?info=skill-3405'));
+    await waitFor(() =>
+      expect(useSkillDetailModalStore.getState().request).toEqual({
+        typeID: 3405,
+        planEntries: undefined,
+      })
+    );
+    expect(useItemInfoModalStore.getState().request).toBeNull();
+    act(() => useSkillDetailModalStore.getState().close());
+    await waitFor(() => expect(probe.search).toBe(''));
+    expect(probe.pathname).toBe('/market');
   });
 
   it('a programmatic skill open carries its plan entries alongside the URL', async () => {

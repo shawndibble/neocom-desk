@@ -50,7 +50,7 @@ export interface UseMarketOrderColumnsArgs {
   solarSystemMap: ReadonlyMap<number, SolarSystemLookup>;
   myOrderIds: ReadonlySet<number>;
   jumpRangeFilter: JumpRangeFilter;
-  bestSell: number | null;
+  baitReference: number | null;
   cards: boolean;
   locationSqueezed: boolean;
   hideLocation: boolean;
@@ -74,7 +74,7 @@ export function useMarketOrderColumns({
   solarSystemMap,
   myOrderIds,
   jumpRangeFilter,
-  bestSell,
+  baitReference,
   cards,
   locationSqueezed,
   hideLocation,
@@ -118,7 +118,7 @@ export function useMarketOrderColumns({
           <>
             {myOrderIds.has(o.order_id) && <MyOrderMark t={t} />}
             {!o.is_buy_order && (
-              <BaitFlag multiple={sellOutlierMultiple(o.price, bestSell)} t={t} />
+              <BaitFlag multiple={sellOutlierMultiple(o.price, baitReference)} t={t} />
             )}
             {formatMarketIsk(o.price)}
           </>
@@ -253,7 +253,7 @@ export function useMarketOrderColumns({
       solarSystemMap,
       myOrderIds,
       orderJumps,
-      bestSell,
+      baitReference,
       cards,
       locationSqueezed,
       visibleOrderColumns,

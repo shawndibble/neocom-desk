@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import '@/i18n';
@@ -71,13 +71,16 @@ function renderSection(
   typeId: number,
   pricing?: Parameters<typeof MadeFromSection>[0]['pricing']
 ) {
-  return render(
+  const view = render(
     <MemoryRouter>
       <FakeItemActions actions={fakeItemActions({ blueprints: catalog })}>
         <MadeFromSection typeId={typeId} pricing={pricing} />
       </FakeItemActions>
     </MemoryRouter>
   );
+  const header = screen.queryByRole('button', { name: /^Made from/ });
+  if (header) fireEvent.click(header);
+  return view;
 }
 
 describe('MadeFromSection', () => {
@@ -141,14 +144,25 @@ describe('MadeFromSection', () => {
     expect(screen.getByText(/Makes 10,000 per run/)).toBeInTheDocument();
   });
 
-  it('collapses and reopens', async () => {
+  it('starts collapsed and opens on click', async () => {
     const user = userEvent.setup();
-    renderSection(catalogOf([entry(RIFTER, 'Rifter')]), RIFTER);
-    await user.click(screen.getByRole('button', { name: 'Made from · Manufacturing' }));
+    render(
+      <MemoryRouter>
+        <FakeItemActions
+          actions={fakeItemActions({ blueprints: catalogOf([entry(RIFTER, 'Rifter')]) })}
+        >
+          <MadeFromSection typeId={RIFTER} />
+        </FakeItemActions>
+      </MemoryRouter>
+    );
+    const header = screen.getByRole('button', { name: 'Made from · Manufacturing' });
+    expect(header).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Tritanium')).not.toBeInTheDocument();
+    await user.click(header);
+    expect(screen.getByText('Tritanium')).toBeInTheDocument();
   });
 
-  it('reopens when Show info swaps the item', async () => {
+  it('collapses again when Show info swaps the item', async () => {
     const user = userEvent.setup();
     const catalog = catalogOf([entry(RIFTER, 'Rifter'), entry(588, 'Reaper')]);
     const tree = (typeId: number) => (
@@ -160,8 +174,9 @@ describe('MadeFromSection', () => {
     );
     const { rerender } = render(tree(RIFTER));
     await user.click(screen.getByRole('button', { name: 'Made from · Manufacturing' }));
-    rerender(tree(588));
     expect(screen.getByText('Tritanium')).toBeInTheDocument();
+    rerender(tree(588));
+    expect(screen.queryByText('Tritanium')).not.toBeInTheDocument();
   });
 
   it('renders nothing for an item no blueprint makes', () => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import en from '@/i18n/locales/en.json';
 import {
   LOGIN_VIDEOS,
+  chapterTitleKey,
   PAGE_VIDEOS,
   TIP_VIDEOS,
   TOUR_VIDEOS,
@@ -99,6 +100,19 @@ describe('pageVideosFor', () => {
     ['/assets/move', ['moveAssets']],
     ['/travel', ['routeSafety']],
     ['/travel/route', ['routeSafety']],
+    ['/travel/map', ['starMap']],
+    ['/travel/pilot', ['pilotLookup']],
+    ['/contracts', ['myContracts']],
+    ['/contracts/history', ['myContracts']],
+    ['/assets', ['assetItems']],
+    ['/assets/items', ['assetItems']],
+    ['/assets/items/60003760/1000000001', ['assetItems']],
+    ['/market/stock/1', ['marketStock']],
+    ['/assets/ships', ['assetShips']],
+    ['/wallet/journal', ['walletJournal']],
+    ['/market/stock', ['marketStock']],
+    ['/market/hauling', ['haulingRun']],
+    ['/ships/tree', ['shipTree']],
     ['/mining/survey', ['miningSurvey']],
     ['/srp', ['srpClaim']],
     ['/corp/moons/miners', ['corpTaxBook']],
@@ -110,13 +124,10 @@ describe('pageVideosFor', () => {
   });
 
   it.each([
-    '/market/hauling',
-    '/contracts/history',
-    '/travel/pilot',
+    '/market/history',
+    '/wallet/transactions',
     '/corp/members',
-    '/ships/tree',
     '/skills/trained',
-    '/assets',
     '/wallet',
     '/contacts',
     '/settings',
@@ -139,7 +150,10 @@ describe('pageVideosFor', () => {
 
   it('names every chapter it links to', () => {
     for (const entry of PAGE_VIDEOS.flatMap((page) => page.videos)) {
-      expect(en.videos.page.chapters[entry.chapter]).toBeTruthy();
+      const label = chapterTitleKey(entry.chapter)
+        .split('.')
+        .reduce<unknown>((node, key) => (node as Record<string, unknown>)?.[key], en);
+      expect(typeof label === 'string' && label.length > 0).toBe(true);
     }
   });
 });

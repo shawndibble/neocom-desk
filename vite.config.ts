@@ -371,16 +371,6 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset({ compilationMode: 'annotation' })] }),
     tailwindcss(),
     copyDogmaEngineAssets(),
-    {
-      name: 'meta-description',
-      transformIndexHtml: () => [
-        {
-          tag: 'meta',
-          attrs: { name: 'description', content: appStrings.tagline },
-          injectTo: 'head',
-        },
-      ],
-    },
     phosphorWeightsPlugin(),
     localeSplitPlugin(),
     landingShellTemplate(),

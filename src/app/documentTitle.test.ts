@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import indexHtml from '/index.html?raw';
 import i18n from '@/i18n';
 import { documentTitleFor } from './documentTitle';
 import { ROUTE_REQUIREMENTS, type AppRoutePath } from './routeScopes';
@@ -9,6 +10,13 @@ describe('documentTitleFor', () => {
   it('names the page, then the app', () => {
     expect(documentTitleFor('/overview', t)).toBe('Overview — Neocom Desk');
     expect(documentTitleFor('/mail', t)).toBe('Mail — Neocom Desk');
+  });
+
+  it('gives the landing page the words people search for', () => {
+    expect(documentTitleFor('/', t)).toBe('EVE Online companion app & tools — Neocom Desk');
+    expect(documentTitleFor('/login', t)).toBe(documentTitleFor('/', t));
+    const staticTitle = /<title>([^<]*)<\/title>/.exec(indexHtml)?.[1].replace('&amp;', '&');
+    expect(staticTitle).toBe(documentTitleFor('/', t));
   });
 
   it('leads with the open plan or fit name, so tabs tell apart', () => {

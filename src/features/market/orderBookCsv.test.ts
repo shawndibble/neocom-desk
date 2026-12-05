@@ -39,6 +39,7 @@ const base = {
   feeContext: null,
   myOrderIds: new Set<number>([1]),
   best: 400,
+  baitReference: 500,
 };
 
 describe('rangeLabel', () => {
@@ -92,7 +93,8 @@ describe('orderBookCsvColumns (sell)', () => {
     expect(at('market.exportVsBestPct', order())).toBe(25);
     expect(at('market.exportMyOrder', order())).toBe('common.exportFlagYes');
     expect(at('market.exportMyOrder', order({ order_id: 2 }))).toBe('common.exportFlagNo');
-    expect(at('market.exportBait', order({ price: 4000 }))).toBe('common.exportFlagYes');
+    expect(at('market.exportBait', order({ price: 5000 }))).toBe('common.exportFlagYes');
+    expect(at('market.exportBait', order({ price: 4000 }))).toBe('common.exportFlagNo');
     expect(at('market.exportBait', order())).toBe('common.exportFlagNo');
   });
 

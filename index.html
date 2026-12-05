@@ -7,18 +7,32 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0d1117" />
-    <title>Neocom Desk</title>
+    <title>EVE Online companion app &amp; tools — Neocom Desk</title>
     <meta
       name="description"
-      content="EVE Online tools for pilots, industrialists and corps: skill plans, fittings, wallet, market, industry and more."
+      content="Free EVE Online companion app for every character you fly: skill plans, fittings, industry, PI, market, wallet, corp tools and alerts when the game is closed."
     />
     <meta property="og:site_name" content="Neocom Desk" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Neocom Desk" />
+    <meta property="og:title" content="Neocom Desk — EVE Online companion app &amp; tools" />
     <meta
       property="og:description"
-      content="EVE Online tools for pilots, industrialists and corps: skill plans, fittings, wallet, market, industry and more."
+      content="Free EVE Online companion app for every character you fly: skill plans, fittings, industry, PI, market, wallet, corp tools and alerts when the game is closed."
     />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Neocom Desk",
+        "url": "https://neocomdesk.com/",
+        "description": "Free EVE Online companion app for every character you fly: skill plans, fittings, industry, PI, market, wallet, corp tools and alerts when the game is closed.",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Web browser",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "image": "https://neocomdesk.com/promo/promo-poster-1280.webp"
+      }
+    </script>
     <meta property="og:image" content="https://neocomdesk.com/promo/promo-poster-1280.webp" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="720" />
@@ -70,6 +84,12 @@
     <script id="landing-shell-gate">
       try {
         var p = location.pathname;
+        if (p === '/') {
+          var c = document.createElement('link');
+          c.rel = 'canonical';
+          c.href = 'https://neocomdesk.com/';
+          document.head.appendChild(c);
+        }
         if (
           (p === '/' || p === '/login') &&
           localStorage.getItem('neocom:has-character') !== '1' &&

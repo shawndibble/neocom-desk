@@ -5,8 +5,11 @@ export function typeInfoBucketOf(typeId) {
   return Math.floor(typeId / TYPE_INFO_SHARD_WIDTH);
 }
 
+const MASS_ATTRIBUTE = 4;
+const PLACEHOLDER_MASS = 1e35;
+
 const TYPE_ROW_ATTRIBUTES = [
-  [4, 'mass', 0],
+  [MASS_ATTRIBUTE, 'mass', 0],
   [38, 'capacity', 0],
   [161, 'volume', 0],
   [162, 'radius', 1],
@@ -28,6 +31,7 @@ export function bakeTypeInfoShards(types, typeDogma) {
     if (dogma) {
       const byId = new Map((dogma.dogmaAttributes ?? []).map((a) => [a.attributeID, a.value]));
       for (const [id, field, fallback] of TYPE_ROW_ATTRIBUTES) byId.set(id, t[field] ?? fallback);
+      if (byId.get(MASS_ATTRIBUTE) === PLACEHOLDER_MASS) byId.delete(MASS_ATTRIBUTE);
       attributes.push(...[...byId].sort((a, b) => a[0] - b[0]));
     }
     const effects = dogma?.dogmaEffects ?? [];

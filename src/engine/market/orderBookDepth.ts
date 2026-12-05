@@ -1,3 +1,5 @@
+import { upperMedian } from '@/engine/math';
+
 export interface DepthOrder {
   order_id: number;
   price: number;
@@ -33,17 +35,21 @@ export function sortBookSide<T extends { price: number; system_id: number }>(
 
 export const SELL_OUTLIER_FACTOR = 10;
 
-export function sellOutlierMultiple(price: number, bestSell: number | null): number | null {
-  if (bestSell === null || bestSell <= 0) return null;
-  const multiple = price / bestSell;
+export function sellBaitReference(sell: readonly { price: number }[]): number | null {
+  return sell.length === 0 ? null : upperMedian(sell.map((o) => o.price));
+}
+
+export function sellOutlierMultiple(price: number, reference: number | null): number | null {
+  if (reference === null || reference <= 0) return null;
+  const multiple = price / reference;
   return multiple >= SELL_OUTLIER_FACTOR ? multiple : null;
 }
 
 export function withoutBaitSells<T extends { price: number }>(
   sell: readonly T[],
-  bestSell: number | null
+  reference: number | null
 ): T[] {
-  return sell.filter((o) => sellOutlierMultiple(o.price, bestSell) === null);
+  return sell.filter((o) => sellOutlierMultiple(o.price, reference) === null);
 }
 
 export interface PriceComparison {

@@ -546,7 +546,7 @@ service cloud.firestore {
       }
 
       match /payments/{paymentId} {
-        allow get, list: if isOfficer() || isOwnLine();
+        allow get, list: if isOfficer() || isOwnLine() || isOnOwnLine();
         allow write: if false;
       }
 

@@ -41,9 +41,13 @@ test('settling up exactly pays every day, with one link to the Payee', async ({ 
   await openTaxTab(page);
   await settleUp(page);
   await expect(page.getByRole('heading', { name: 'Open · 0' })).toBeVisible();
-  await expect(
-    page.getByRole('table', { name: 'History' }).getByRole('row', { name: /Paid/ })
-  ).toHaveCount(3);
+  const history = page.getByRole('table', { name: 'History' });
+  const collapsedMonth = history.getByRole('button', {
+    expanded: false,
+    name: /^[A-Z][a-z]+ \d{4}\b/,
+  });
+  while ((await collapsedMonth.count()) > 0) await collapsedMonth.first().click();
+  await expect(history.getByRole('row', { name: /Paid/ })).toHaveCount(3);
   const links = await readStore<MiningTaxPaymentLinkRecord>(page, 'miningTaxPaymentLinks');
   expect(links.map((l) => ({ payeeId: l.payeeId, amount: l.amount }))).toEqual([
     { payeeId: 'p-rook', amount: OWED },

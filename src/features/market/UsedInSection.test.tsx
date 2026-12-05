@@ -72,6 +72,8 @@ function renderSection(
       </FakeItemActions>
     </MemoryRouter>
   );
+  const header = screen.queryByRole('button', { name: /^Used in/ });
+  if (header) fireEvent.click(header);
   return actions;
 }
 
@@ -164,6 +166,7 @@ describe('UsedInSection', () => {
         </FakeItemActions>
       </MemoryRouter>
     );
+    await user.click(screen.getByRole('button', { name: 'Used in (1)' }));
     expect(screen.getByText('Hull')).toBeInTheDocument();
   });
 
@@ -190,7 +193,6 @@ describe('UsedInSection', () => {
     );
     renderSection(catalogOf(many));
 
-    await user.click(screen.getByRole('button', { name: `Used in (${USED_IN_PAGE + 5})` }));
     expect(screen.getAllByRole('listitem')).toHaveLength(USED_IN_PAGE);
     await user.click(
       screen.getByRole('button', { name: `Show more (${USED_IN_PAGE} of ${USED_IN_PAGE + 5})` })
@@ -208,37 +210,24 @@ describe('UsedInSection', () => {
     ]);
   });
 
-  it('opens a list of 10 and closes a list of 11, keeping the count in the header', async () => {
+  it('starts collapsed whatever its length, keeping the count in the header', async () => {
     const user = userEvent.setup();
-    const make = (n: number) =>
-      catalogOf(
-        Array.from({ length: n }, (_, i) =>
-          entry(10_000 + i, 20_000 + i, `Product ${String(i).padStart(2, '0')}`, 1)
-        )
-      );
-    const { unmount } = render(
+    const catalog = catalogOf([entry(638, 587, 'Rifter', 4500)]);
+    render(
       <MemoryRouter>
-        <FakeItemActions actions={fakeItemActions({ blueprints: make(10) })}>
+        <FakeItemActions actions={fakeItemActions({ blueprints: catalog })}>
           <UsedInSection typeId={TRITANIUM} onNavigate={() => {}} />
         </FakeItemActions>
       </MemoryRouter>
     );
-    expect(screen.getByRole('button', { name: 'Used in (10)' })).toHaveAttribute(
-      'aria-expanded',
-      'true'
-    );
-    expect(screen.getAllByRole('listitem')).toHaveLength(10);
-    unmount();
-
-    renderSection(make(11));
-    const header = screen.getByRole('button', { name: 'Used in (11)' });
+    const header = screen.getByRole('button', { name: 'Used in (1)' });
     expect(header).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
     await user.click(header);
-    expect(screen.getAllByRole('listitem')).toHaveLength(11);
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
   });
 
-  it('returns to its default open state when Show info swaps the item', async () => {
+  it('collapses again when Show info swaps the item', async () => {
     const user = userEvent.setup();
     const catalog = catalogOf([entry(638, 587, 'Rifter', 4500), entry(639, 588, 'Hull', 1)]);
     catalog.entries[1].blueprint.materials = [{ typeID: 587, quantity: 1 }];
@@ -252,9 +241,13 @@ describe('UsedInSection', () => {
     );
     const { rerender } = render(tree(TRITANIUM));
     await user.click(screen.getByRole('button', { name: 'Used in (1)' }));
-    expect(screen.queryByText('Rifter')).not.toBeInTheDocument();
+    expect(screen.getByText('Rifter')).toBeInTheDocument();
 
     rerender(tree(587));
-    expect(screen.getByText('Hull')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Used in (1)' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+    expect(screen.queryByText('Hull')).not.toBeInTheDocument();
   });
 });
