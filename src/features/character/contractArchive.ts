@@ -20,6 +20,16 @@ export function pastEsiWindow(contract: Contract, nowMs: number = Date.now()): b
   return Date.parse(contractArchiveDate(contract)) < nowMs - ESI_CONTRACT_DAYS * DAY_MS;
 }
 
+function sameFields(stored: object | undefined, next: object): boolean {
+  if (!stored) return false;
+  const storedFields = stored as Record<string, unknown>;
+  const nextEntries = Object.entries(next);
+  return (
+    Object.keys(stored).length === nextEntries.length &&
+    nextEntries.every(([key, value]) => storedFields[key] === value)
+  );
+}
+
 async function prune(characterId: number, nowMs: number): Promise<void> {
   const stale = await db.contractArchive
     .where('[characterId+archiveDate]')
@@ -38,13 +48,16 @@ export async function archiveContracts(
   if (!result || result.fromCache) return;
   try {
     await db.transaction('rw', db.contractArchive, db.contractItemArchive, async () => {
-      await db.contractArchive.bulkPut(
-        result.data.map((contract) => ({
-          ...contract,
-          characterId,
-          archiveDate: contractArchiveDate(contract),
-        }))
+      const records = result.data.map((contract) => ({
+        ...contract,
+        characterId,
+        archiveDate: contractArchiveDate(contract),
+      }));
+      const stored = await db.contractArchive.bulkGet(
+        records.map((record): [number, number] => [characterId, record.contract_id])
       );
+      const changed = records.filter((record, i) => !sameFields(stored[i], record));
+      if (changed.length > 0) await db.contractArchive.bulkPut(changed);
       await prune(characterId, nowMs);
     });
   } catch (error) {
