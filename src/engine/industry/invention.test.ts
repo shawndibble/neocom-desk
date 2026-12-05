@@ -1,14 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chanceOfAtLeast,
+  defaultInventionAttempts,
+  expectedCopies,
   INVENTED_BASE_ME,
   INVENTED_BASE_TE,
   inventionChance,
   inventionOffers,
   inventionQuote,
+  meMaterialDeltaPerRun,
+  rankInventionTiers,
   researchJobFee,
+  scienceTimeMultiplier,
   type InventionQuoteInputs,
 } from './invention';
-import { FACILITY_PRESETS } from './types';
+import {
+  EMPTY_RIG_FIT,
+  FACILITY_PRESETS,
+  LAB_RIG_KIND_OPTIONS,
+  labRigBonusPct,
+  SKILL_IDS,
+  type FacilityContext,
+} from './types';
 
 const ATTAINMENT = {
   typeID: 34202,
@@ -185,5 +198,239 @@ describe('researchJobFee', () => {
       FACILITY_PRESETS.npcStation
     );
     expect(fee).toBeCloseTo(37, 6);
+  });
+});
+
+const BLUEPRINT = {
+  materials: [
+    { typeID: 34, quantity: 10 },
+    { typeID: 35, quantity: 5 },
+  ],
+};
+const ADJUSTED = { 34: 1_000, 35: 2_000 };
+
+describe('researchJobFee runs and lab rigs', () => {
+  it('scales the base with the runs it covers', () => {
+    const one = researchJobFee(BLUEPRINT, ADJUSTED, 0.05, FACILITY_PRESETS.npcStation);
+    const five = researchJobFee(BLUEPRINT, ADJUSTED, 0.05, FACILITY_PRESETS.npcStation, undefined, {
+      runs: 5,
+    });
+    expect(five).toBeCloseTo(one * 5, 6);
+  });
+
+  it('cuts only the cost index part by the lab rig', () => {
+    const fee = researchJobFee(BLUEPRINT, ADJUSTED, 0.05, FACILITY_PRESETS.raitaru, 0, {
+      rigCostBonusPct: 10,
+    });
+    const base = 400;
+    expect(fee).toBeCloseTo(base * 0.05 * 0.97 * 0.9 + base * 0.04, 6);
+  });
+});
+
+describe('lab rigs', () => {
+  it('lists every lab rig kind after none', () => {
+    expect(LAB_RIG_KIND_OPTIONS[0]).toBe('none');
+    expect(LAB_RIG_KIND_OPTIONS).toContain('inventionCostT2');
+    expect(LAB_RIG_KIND_OPTIONS).toContain('labT1');
+  });
+
+  it('gives the invention accelerator time but no cost bonus, scaled by security', () => {
+    expect(
+      labRigBonusPct(['inventionTimeT1', 'none', 'none'], 'invention', 'time', 'highsec')
+    ).toBe(20);
+    expect(
+      labRigBonusPct(['inventionTimeT2', 'none', 'none'], 'invention', 'time', 'nullsec')
+    ).toBeCloseTo(24 * 2.1, 6);
+    expect(
+      labRigBonusPct(['inventionTimeT1', 'none', 'none'], 'invention', 'cost', 'highsec')
+    ).toBe(0);
+  });
+
+  it('keeps a copy rig off invention jobs and an invention rig off copy jobs', () => {
+    expect(labRigBonusPct(['copyCostT1', 'none', 'none'], 'invention', 'cost', 'highsec')).toBe(0);
+    expect(labRigBonusPct(['inventionCostT1', 'none', 'none'], 'copying', 'cost', 'highsec')).toBe(
+      0
+    );
+    expect(labRigBonusPct(['copyCostT2', 'none', 'none'], 'copying', 'cost', 'lowsec')).toBeCloseTo(
+      12 * 1.9,
+      6
+    );
+  });
+
+  it('gives L-Set and XL-Set rigs both time and cost', () => {
+    expect(labRigBonusPct(['inventionT1', 'none', 'none'], 'invention', 'cost', 'highsec')).toBe(
+      10
+    );
+    expect(labRigBonusPct(['labT2', 'none', 'none'], 'copying', 'time', 'highsec')).toBe(24);
+    expect(labRigBonusPct(['labT2', 'none', 'none'], 'invention', 'cost', 'highsec')).toBe(12);
+  });
+
+  it('ignores manufacturing rigs and stacks lab rigs with the usual penalty', () => {
+    expect(labRigBonusPct(['meT2', 'teT2', 'none'], 'invention', 'time', 'highsec')).toBe(0);
+    expect(
+      labRigBonusPct(['inventionTimeT1', 'labT1', 'none'], 'invention', 'time', 'highsec')
+    ).toBeCloseTo(20 + 20 * 0.869, 6);
+  });
+});
+
+function ctx(overrides: Partial<FacilityContext> = {}): FacilityContext {
+  return {
+    facility: FACILITY_PRESETS.npcStation,
+    rigFit: EMPTY_RIG_FIT,
+    security: 'highsec',
+    ...overrides,
+  };
+}
+
+describe('scienceTimeMultiplier', () => {
+  const skills = {
+    [SKILL_IDS.science]: 5,
+    [SKILL_IDS.advancedIndustry]: 4,
+    [SKILL_IDS.industry]: 5,
+  };
+
+  it('speeds copying by Science and Advanced Industry, never Industry', () => {
+    expect(scienceTimeMultiplier('copying', skills, ctx())).toBeCloseTo(0.75 * 0.88, 9);
+  });
+
+  it('speeds invention by Advanced Industry only', () => {
+    expect(scienceTimeMultiplier('invention', skills, ctx())).toBeCloseTo(0.88, 9);
+  });
+
+  it('applies the structure and its lab rigs', () => {
+    const raitaru = ctx({
+      facility: FACILITY_PRESETS.raitaru,
+      rigFit: ['inventionTimeT1', 'none', 'none'],
+    });
+    expect(scienceTimeMultiplier('invention', {}, raitaru)).toBeCloseTo(0.85 * 0.8, 9);
+  });
+
+  it('ignores rigs in a station', () => {
+    const station = ctx({ rigFit: ['labT2', 'none', 'none'] });
+    expect(scienceTimeMultiplier('invention', {}, station)).toBe(1);
+  });
+});
+
+describe('chanceOfAtLeast', () => {
+  it('is certain for zero copies', () => {
+    expect(chanceOfAtLeast(0, [])).toBe(1);
+  });
+
+  it('is one minus every attempt failing for one copy', () => {
+    expect(
+      chanceOfAtLeast(1, [
+        { chance: 0.3, attempts: 3 },
+        { chance: 0.5, attempts: 2 },
+      ])
+    ).toBeCloseTo(1 - 0.7 ** 3 * 0.5 ** 2, 9);
+  });
+
+  it('sums the binomial tail for several copies', () => {
+    const p = 0.4;
+    const exactlyZero = 0.6 ** 3;
+    const exactlyOne = 3 * p * 0.6 ** 2;
+    expect(chanceOfAtLeast(2, [{ chance: p, attempts: 3 }])).toBeCloseTo(
+      1 - exactlyZero - exactlyOne,
+      9
+    );
+  });
+
+  it('is impossible with fewer attempts than copies', () => {
+    expect(chanceOfAtLeast(3, [{ chance: 1, attempts: 2 }])).toBe(0);
+  });
+});
+
+describe('expectedCopies', () => {
+  it('adds each inventor’s attempts times chance', () => {
+    expect(
+      expectedCopies([
+        { chance: 0.3, attempts: 3 },
+        { chance: 0.5, attempts: 2 },
+      ])
+    ).toBeCloseTo(1.9, 9);
+  });
+});
+
+describe('defaultInventionAttempts', () => {
+  it('takes the fewest attempts reaching 85%, best chance first within free slots', () => {
+    const split = defaultInventionAttempts(1, [
+      { chance: 0.3, freeSlots: 5 },
+      { chance: 0.4, freeSlots: 2 },
+    ]);
+    expect(split).toEqual([3, 2]);
+    expect(
+      chanceOfAtLeast(1, [
+        { chance: 0.3, attempts: 3 },
+        { chance: 0.4, attempts: 2 },
+      ])
+    ).toBeGreaterThanOrEqual(0.85);
+    expect(
+      chanceOfAtLeast(1, [
+        { chance: 0.3, attempts: 2 },
+        { chance: 0.4, attempts: 2 },
+      ])
+    ).toBeLessThan(0.85);
+  });
+
+  it('queues past the free slots on the best chance once every slot is used', () => {
+    expect(defaultInventionAttempts(1, [{ chance: 0.3, freeSlots: 1 }])).toEqual([6]);
+  });
+
+  it('gives no attempts for no copies', () => {
+    expect(defaultInventionAttempts(0, [{ chance: 0.3, freeSlots: 1 }])).toEqual([0]);
+  });
+
+  it('has no answer when nobody can succeed', () => {
+    expect(defaultInventionAttempts(1, [{ chance: 0, freeSlots: 3 }])).toBeNull();
+    expect(defaultInventionAttempts(1, [])).toBeNull();
+  });
+});
+
+describe('rankInventionTiers', () => {
+  const tiers = [
+    { id: 'none', expectedCostPerRun: 1_000, me: 2 },
+    { id: 'a', expectedCostPerRun: 800, me: 1 },
+    { id: 'b', expectedCostPerRun: 900, me: 4 },
+    { id: 'c', expectedCostPerRun: null, me: 3 },
+  ];
+
+  it('ranks building on cost per run plus the ME material delta, cheapest first', () => {
+    const delta: Record<number, number> = { 1: 300, 2: 0, 4: -200 };
+    const ranked = rankInventionTiers(tiers, 'build', (t) => delta[t.me] ?? null);
+    expect(ranked.map((r) => [r.tier.id, r.score])).toEqual([
+      ['b', 700],
+      ['none', 1_000],
+      ['a', 1_100],
+      ['c', null],
+    ]);
+  });
+
+  it('ranks selling on ask per run less cost per run, best margin first', () => {
+    const ask: Record<number, number> = { 1: 1_000, 2: 1_500, 4: 1_200 };
+    const ranked = rankInventionTiers(tiers, 'sell', (t) => ask[t.me] ?? null);
+    expect(ranked.map((r) => [r.tier.id, r.score])).toEqual([
+      ['none', 500],
+      ['b', 300],
+      ['a', 200],
+      ['c', null],
+    ]);
+  });
+});
+
+describe('meMaterialDeltaPerRun', () => {
+  const blueprint = {
+    name: 'T2',
+    time: 1,
+    materials: [{ typeID: 34, quantity: 100 }],
+    products: [{ typeID: 1, quantity: 1 }],
+  };
+
+  it('is zero at the base ME', () => {
+    expect(meMaterialDeltaPerRun(blueprint, 10, 2, { 34: 5 }, ctx())).toBe(0);
+  });
+
+  it('prices the materials one more ME point saves, per run', () => {
+    expect(meMaterialDeltaPerRun(blueprint, 10, 3, { 34: 5 }, ctx())).toBeCloseTo(-5, 9);
+    expect(meMaterialDeltaPerRun(blueprint, 10, 0, { 34: 5 }, ctx())).toBeCloseTo(10, 9);
   });
 });

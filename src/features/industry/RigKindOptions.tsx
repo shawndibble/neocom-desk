@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { SelectGroup, SelectItem, SelectLabel } from '@/components/ui';
 import { RIG_TARGET_IDS, scopedRigKind } from '@/engine/industry/rigScope';
-import { RIG_KIND_OPTIONS } from '@/engine/industry/types';
+import { LAB_RIG_KIND_OPTIONS, RIG_KIND_OPTIONS } from '@/engine/industry/types';
 import { rigKindLabel } from './rigFitLabels';
 
 const LINES_AND_TIERS = [
@@ -11,8 +11,15 @@ const LINES_AND_TIERS = [
   ['te', 'T2'],
 ] as const;
 
-export function RigKindOptions() {
+export function RigKindOptions({ lab = false }: { lab?: boolean }) {
   const { t } = useTranslation();
+  if (lab) {
+    return LAB_RIG_KIND_OPTIONS.map((option) => (
+      <SelectItem key={option} value={option}>
+        {rigKindLabel(option, t)}
+      </SelectItem>
+    ));
+  }
   return (
     <>
       {RIG_KIND_OPTIONS.map((option) => (

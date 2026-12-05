@@ -4820,7 +4820,18 @@
     "copyShoppingListShort": "Copy shopping list",
     "iskPerHourTooltip": "Profit divided by the main job's time (how long it holds a job slot, not how long you wait to sell), using the same price basis as the profit figure above. Use it to compare builds.",
     "breakEvenPriceTooltip": "The lowest price you can list one unit at and still cover the whole job after sales tax and broker fee. On resale value, it also covers what your own materials would have sold for. Click for the full breakdown.",
-    "costIndexTooltip": "<b>Can be slightly off:</b> EVE rounds it to 4 decimals. This is the build system's manufacturing activity level, which sets the job cost index fee. It is the live value for the build system named here. The trade hub never changes it."
+    "costIndexTooltip": "<b>Can be slightly off:</b> EVE rounds it to 4 decimals. This is the build system's manufacturing activity level, which sets the job cost index fee. It is the live value for the build system named here. The trade hub never changes it.",
+    "invention": {
+      "labRig": {
+        "inventionTime": "M-Set Invention Accelerator {{tier}}",
+        "inventionCost": "M-Set Invention Cost Optimization {{tier}}",
+        "copyTime": "M-Set Blueprint Copy Accelerator {{tier}}",
+        "copyCost": "M-Set Blueprint Copy Cost Optimization {{tier}}",
+        "invention": "L-Set Invention Optimization {{tier}}",
+        "copy": "L-Set Blueprint Copy Optimization {{tier}}",
+        "lab": "XL-Set Laboratory Optimization {{tier}}"
+      }
+    }
   },
   "login": {
     "button": "Log in with EVE Online",

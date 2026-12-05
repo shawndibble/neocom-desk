@@ -6,6 +6,7 @@ import {
   parseRigKind,
   rigReaches,
   type ProductRigScope,
+  type RigTier,
   type ScopedRigKind,
   type UnscopedRigKind,
 } from './rigScope';
@@ -42,7 +43,12 @@ export const MAX_JOB_RUNS = 1_000_000;
 
 export type RigLevel = 'none' | 't1' | 't2';
 
-export type RigKind = 'none' | UnscopedRigKind | ScopedRigKind;
+export type LabRigLine =
+  'inventionTime' | 'inventionCost' | 'copyTime' | 'copyCost' | 'invention' | 'copy' | 'lab';
+
+export type LabRigKind = `${LabRigLine}${RigTier}`;
+
+export type RigKind = 'none' | UnscopedRigKind | ScopedRigKind | LabRigKind;
 
 export const RIG_SLOT_COUNT = 3;
 
@@ -183,24 +189,25 @@ export function rigSecurityMultiplierFor(activity: IndustryActivity): Record<Sec
 
 const STACKING_PENALTY_MULTIPLIERS: readonly number[] = [1, 0.869, 0.571];
 
+function stackedPct(contributions: readonly number[]): number {
+  return [...contributions]
+    .sort((a, b) => b - a)
+    .reduce((sum, pct, i) => sum + pct * (STACKING_PENALTY_MULTIPLIERS[i] ?? 0), 0);
+}
+
 function stackedRigBonusPct(
   fit: RigFit,
   bonusType: RigBonusType,
   productScope: ProductRigScope | undefined
 ): number {
-  const contributions = fit
-    .map((kind) => {
+  return stackedPct(
+    fit.flatMap((kind) => {
       const parsed = parseRigKind(kind);
-      if (parsed === null || parsed.line !== bonusType) return null;
+      if (parsed === null || parsed.line !== bonusType) return [];
       return rigReaches(parsed.target, productScope)
-        ? RIG_KIND_BONUS[`${parsed.line}${parsed.tier}`].pct
-        : null;
+        ? [RIG_KIND_BONUS[`${parsed.line}${parsed.tier}`].pct]
+        : [];
     })
-    .filter((pct): pct is number => pct !== null)
-    .sort((a, b) => b - a);
-  return contributions.reduce(
-    (sum, pct, i) => sum + pct * (STACKING_PENALTY_MULTIPLIERS[i] ?? 0),
-    0
   );
 }
 
@@ -216,6 +223,59 @@ export function rigBonusPct(
   );
 }
 
+export type ScienceJob = 'copying' | 'invention';
+
+export type LabRigBonus = 'time' | 'cost';
+
+const LAB_RIG_LINES: Readonly<
+  Record<LabRigLine, { jobs: readonly ScienceJob[]; bonuses: readonly LabRigBonus[] }>
+> = {
+  inventionTime: { jobs: ['invention'], bonuses: ['time'] },
+  inventionCost: { jobs: ['invention'], bonuses: ['cost'] },
+  copyTime: { jobs: ['copying'], bonuses: ['time'] },
+  copyCost: { jobs: ['copying'], bonuses: ['cost'] },
+  invention: { jobs: ['invention'], bonuses: ['time', 'cost'] },
+  copy: { jobs: ['copying'], bonuses: ['time', 'cost'] },
+  lab: { jobs: ['copying', 'invention'], bonuses: ['time', 'cost'] },
+};
+
+const LAB_RIG_PCT: Readonly<Record<LabRigBonus, Record<RigTier, number>>> = {
+  time: { T1: 20, T2: 24 },
+  cost: { T1: 10, T2: 12 },
+};
+
+const LAB_RIG_TIERS: readonly RigTier[] = ['T1', 'T2'];
+
+export const LAB_RIG_KIND_OPTIONS: readonly RigKind[] = [
+  'none',
+  ...(Object.keys(LAB_RIG_LINES) as LabRigLine[]).flatMap((line) =>
+    LAB_RIG_TIERS.map((tier): LabRigKind => `${line}${tier}`)
+  ),
+];
+
+export function parseLabRigKind(kind: string): { line: LabRigLine; tier: RigTier } | null {
+  const match = /^(\w+?)(T1|T2)$/.exec(kind);
+  if (!match || !Object.hasOwn(LAB_RIG_LINES, match[1]!)) return null;
+  return { line: match[1] as LabRigLine, tier: match[2] as RigTier };
+}
+
+export function labRigBonusPct(
+  fit: RigFit,
+  job: ScienceJob,
+  bonus: LabRigBonus,
+  security: SecurityBand
+): number {
+  const contributions = fit.flatMap((kind) => {
+    const parsed = parseLabRigKind(kind);
+    if (parsed === null) return [];
+    const line = LAB_RIG_LINES[parsed.line];
+    return line.jobs.includes(job) && line.bonuses.includes(bonus)
+      ? [LAB_RIG_PCT[bonus][parsed.tier]]
+      : [];
+  });
+  return stackedPct(contributions) * RIG_SECURITY_MULTIPLIER[security];
+}
+
 export const FACILITY_KIND_BY_STRUCTURE_TYPE_ID: Readonly<Record<number, FacilityKind>> = {
   35825: 'raitaru',
   35826: 'azbel',
@@ -229,6 +289,7 @@ export const SCC_SURCHARGE_PCT = 4;
 export const SKILL_IDS = {
   industry: 3380,
   advancedIndustry: 3388,
+  science: 3402,
   reactions: 45746,
   accounting: 16622,
   brokerRelations: 3446,
