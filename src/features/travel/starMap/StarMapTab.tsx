@@ -29,7 +29,6 @@ import { writeToClipboard } from '@/lib/clipboard';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { useIsDesktop } from '@/lib/useIsDesktop';
 import { useIsNarrow } from '@/lib/useIsNarrow';
-import { useIsPhone } from '@/lib/useIsPhone';
 import { useUrlParams } from '@/lib/useUrlState';
 import { useViewportBoundedHeight } from '@/lib/useViewportBoundedHeight';
 import type { TravelTabProps } from '../travelTab';
@@ -66,7 +65,6 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
   const [params, setParams] = useUrlParams(MAP_PARAMS);
   const model = useStarMapModel();
   const isDesktop = useIsDesktop();
-  const isPhone = useIsPhone();
   const isNarrow = useIsNarrow();
   const [fitRef, fitHeight] = useViewportBoundedHeight(0);
   const { current, ...tripParams } = useTripParams();
@@ -189,7 +187,7 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
         ) : (
           <div
             ref={fitRef}
-            className="h-[calc(100dvh-16rem)] min-h-80 md:h-[calc(100dvh-19rem)] md:min-h-[28rem]"
+            className="h-[calc(100dvh-16rem)] min-h-60 md:h-[calc(100dvh-19rem)] md:min-h-[28rem]"
             style={
               isNarrow && fitHeight !== null
                 ? { height: `calc(${fitHeight}px - var(--bottom-nav-clearance) - 0.5rem)` }
@@ -213,7 +211,7 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
               onOpenRegion={openRegion}
               systemMenu={(target) => <SystemMenu key={target.system.id} {...target} trip={trip} />}
               onUserMove={followed ? () => setFollowPaused(true) : undefined}
-              footer={!isPhone && <MapLegend layer={layer} data={data} />}
+              footer={!isNarrow && <MapLegend layer={layer} data={data} />}
             >
               {followed && (
                 <FollowStrip
@@ -224,7 +222,7 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
                   onResume={() => setFollowPaused(false)}
                 />
               )}
-              {isPhone && (
+              {isNarrow && (
                 <div className="absolute top-2 right-2">
                   <Popover>
                     <PopoverTrigger asChild>

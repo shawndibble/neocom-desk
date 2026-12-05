@@ -30,7 +30,7 @@ import { formatAge, MINUTE_MS } from '@/lib/age';
 import type { Translate } from '@/lib/translate';
 import { cx } from '@/lib/cx';
 import { useTicker } from '@/lib/ticker';
-import { useIsPhone } from '@/lib/useIsPhone';
+import { useIsNarrow } from '@/lib/useIsNarrow';
 import { useWindowedLoad } from '@/lib/useAsyncLoad';
 import { ROUTE_COLOR } from '../overlays/routeDrawing';
 import type { OverlayFrame } from '../overlays/types';
@@ -56,11 +56,11 @@ export function FollowSelect({ characters, signedIn, value, onChange }: FollowSe
   const label = t('travel.starMap.follow.label');
   const none = characters.length === 0;
   const [open, setOpen] = useState(false);
-  const isPhone = useIsPhone();
+  const isNarrow = useIsNarrow();
   const reason = t(signedIn ? 'travel.starMap.follow.noScope' : 'travel.starMap.follow.signedOut');
   const toValue = (v: string) => onChange(v === OFF ? null : Number(v));
   const current = value === null ? OFF : String(value);
-  if (isPhone) {
+  if (isNarrow) {
     const name = characters.find((c) => c.characterId === value)?.name;
     const valueLabel = t('travel.starMap.follow.withValue', {
       value: name ?? t('travel.starMap.follow.off'),
@@ -73,7 +73,7 @@ export function FollowSelect({ characters, signedIn, value, onChange }: FollowSe
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <IconButton icon={<Icon.Follow />} label={valueLabel} pressed={value !== null} />
+          <IconButton icon={<Icon.Follow />} label={valueLabel} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuRadioGroup value={current} onValueChange={toValue}>

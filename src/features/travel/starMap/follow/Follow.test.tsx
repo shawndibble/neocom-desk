@@ -19,7 +19,7 @@ const readLocation = vi.hoisted(() => vi.fn());
 const phone = vi.hoisted(() => ({ value: false }));
 
 vi.mock('@/lib/ticker', () => ({ useTicker: () => clock.now }));
-vi.mock('@/lib/useIsPhone', () => ({ useIsPhone: () => phone.value }));
+vi.mock('@/lib/useIsNarrow', () => ({ useIsNarrow: () => phone.value }));
 vi.mock('@/features/character/location', () => ({
   loadCharacterSolarSystemRead: readLocation,
 }));
@@ -194,7 +194,7 @@ describe('FollowSelect', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
   });
 
-  it('is one icon button on a phone, pressed while following, picking from a menu', async () => {
+  it('is one icon button on a phone, naming who it follows, picking from a menu', async () => {
     vi.useRealTimers();
     phone.value = true;
     const onChange = vi.fn();
@@ -204,16 +204,12 @@ describe('FollowSelect', () => {
     );
     const user = userEvent.setup();
     const button = screen.getByRole('button', { name: 'Follow: Off' });
-    expect(button).toHaveAttribute('aria-pressed', 'false');
     await user.click(button);
     await user.click(await screen.findByRole('menuitemradio', { name: 'Ava' }));
     expect(onChange).toHaveBeenCalledWith(7);
 
     rerender(<FollowSelect characters={pilots} signedIn value={7} onChange={onChange} />);
-    expect(screen.getByRole('button', { name: 'Follow: Ava' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
+    expect(screen.getByRole('button', { name: 'Follow: Ava' })).toBeInTheDocument();
   });
 
   it('explains on a phone why it cannot follow anyone', () => {

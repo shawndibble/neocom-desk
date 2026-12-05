@@ -2,11 +2,7 @@ import { useEffect, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SecurityStatus } from '@/components/SecurityStatus';
 import { IconButton, SlideOver } from '@/components/ui';
-import {
-  focusRingInsetClassName,
-  grabberClassName,
-  resizeHandleTouchClassName,
-} from '@/components/ui/controlStyles';
+import { DrawerResizeHandle } from '@/components/ui/DrawerResizeHandle';
 import * as Icon from '@/components/ui/icons';
 import { useDrawerResize } from '@/components/ui/useDrawerResize';
 import type { MapSystem, StarMapModel } from '@/engine/starMap/model';
@@ -16,7 +12,6 @@ import { SIDE_PANEL_WIDTH } from './sidePanelWidth';
 import { SystemMoreMenu } from './SystemMoreMenu';
 import type { PanelSectionProps } from './types';
 import { useStarMap } from '../starMapContext';
-import { cx } from '@/lib/cx';
 
 const SHEET_MIN_PX = 120;
 const SHEET_INITIAL_PX = 280;
@@ -86,9 +81,9 @@ export function SystemDrawer({ system, onClose, sections, ...rest }: PanelProps)
   const open = system !== null;
   useEffect(() => {
     if (!open) return;
-    setBottomCover(resize.height);
+    setBottomCover({ px: resize.height, settled: !resize.dragging });
     return () => setBottomCover(null);
-  }, [open, resize.height, setBottomCover]);
+  }, [open, resize.height, resize.dragging, setBottomCover]);
   if (!system) return null;
   return (
     <section
@@ -96,24 +91,11 @@ export function SystemDrawer({ system, onClose, sections, ...rest }: PanelProps)
       style={resize.style}
       className="absolute inset-x-0 bottom-0 z-10 flex flex-col rounded-t-md border-t border-line bg-panel shadow-2xl"
     >
-      <div
-        role="separator"
-        aria-orientation="horizontal"
-        aria-label={t('travel.starMap.resizePanel')}
-        aria-valuenow={resize.height}
-        aria-valuemin={SHEET_MIN_PX}
-        aria-valuemax={resize.max}
-        tabIndex={0}
-        {...resize.dragProps}
-        onKeyDown={resize.onKeyDown}
-        className={cx(
-          'flex h-5 shrink-0 cursor-row-resize touch-none items-center justify-center rounded-t-md',
-          focusRingInsetClassName,
-          resizeHandleTouchClassName
-        )}
-      >
-        <span aria-hidden="true" className={grabberClassName} />
-      </div>
+      <DrawerResizeHandle
+        resize={resize}
+        label={t('travel.starMap.resizePanel')}
+        className="rounded-t-md"
+      />
       <div
         {...resize.dragProps}
         className="flex shrink-0 touch-none items-start justify-between gap-2 px-4 pb-3"

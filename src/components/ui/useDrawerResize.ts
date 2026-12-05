@@ -23,7 +23,9 @@ interface DrawerResizeOptions {
 
 export interface DrawerResize {
   height: number;
+  min: number;
   max: number;
+  dragging: boolean;
   dragProps: {
     onPointerDown(event: ReactPointerEvent<HTMLElement>): void;
     onPointerMove(event: ReactPointerEvent<HTMLElement>): void;
@@ -46,9 +48,9 @@ export function useDrawerResize({
   const reduced = usePrefersReducedMotion();
 
   const ceiling = useCallback(() => {
-    if (typeof window === 'undefined') return min;
+    if (typeof window === 'undefined') return 0;
     return Math.round(window.innerHeight * maxFraction);
-  }, [min, maxFraction]);
+  }, [maxFraction]);
 
   const [windowMax, setWindowMax] = useState(ceiling);
   const max = Math.max(min, Math.min(maxPx, windowMax));
@@ -73,19 +75,22 @@ export function useDrawerResize({
   useEffect(() => () => window.clearTimeout(slide.current), []);
 
   const commit = useCallback(() => {
-    if (reduced) {
+    const dismiss = () => {
       setOverpullPx(0);
+      setHeight(initial);
       onDismissRef.current();
+    };
+    if (reduced) {
+      dismiss();
       return;
     }
     setLeaving(true);
     setOverpullPx(min);
     slide.current = window.setTimeout(() => {
       setLeaving(false);
-      setOverpullPx(0);
-      onDismissRef.current();
+      dismiss();
     }, DISMISS_SLIDE_MS);
-  }, [min, reduced]);
+  }, [initial, min, reduced]);
 
   const gesture = useRef<{
     startY: number;
@@ -155,7 +160,9 @@ export function useDrawerResize({
 
   return {
     height,
+    min,
     max,
+    dragging,
     dragProps,
     onKeyDown,
     style: {

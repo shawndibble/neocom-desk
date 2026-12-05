@@ -114,11 +114,14 @@ describe('System panel sheet below desktop', () => {
     render(<SystemDrawer {...props} />, { wrapper: InMap });
     const bar = screen.getByRole('separator', { name: 'Resize the system panel' });
     const start = Number(bar.getAttribute('aria-valuenow'));
-    expect(setBottomCover).toHaveBeenLastCalledWith(start);
+    expect(setBottomCover).toHaveBeenLastCalledWith({ px: start, settled: true });
 
     fireEvent.keyDown(bar, { key: 'ArrowUp' });
     expect(Number(bar.getAttribute('aria-valuenow'))).toBeGreaterThan(start);
-    expect(setBottomCover).toHaveBeenLastCalledWith(Number(bar.getAttribute('aria-valuenow')));
+    expect(setBottomCover).toHaveBeenLastCalledWith({
+      px: Number(bar.getAttribute('aria-valuenow')),
+      settled: true,
+    });
 
     fireEvent.keyDown(bar, { key: 'End' });
     expect(bar).toHaveAttribute('aria-valuenow', String(600 - 48));

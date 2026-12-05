@@ -24,7 +24,7 @@ import { useJumpBasis } from '@/features/route/jumpBasis';
 import { AgentAccessLabel } from '@/features/standings/AgentAccessLabel';
 import { cx } from '@/lib/cx';
 import { fixed0, fixed1 } from '@/lib/fixedFormat';
-import { useIsPhone } from '@/lib/useIsPhone';
+import { useIsNarrow } from '@/lib/useIsNarrow';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import type { StationServiceKey } from '@/sde/marketTypes';
 import { useActiveCharacter } from '@/stores/activeCharacter';
@@ -52,7 +52,7 @@ export interface FindNearestProps {
 
 export function FindNearest({ model, selectedId, currentId, onPick }: FindNearestProps) {
   const { t } = useTranslation();
-  const isPhone = useIsPhone();
+  const isNarrow = useIsNarrow();
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<NearestKind>('hub');
   const [service, setService] = useState<StationServiceKey>('clone');
@@ -64,7 +64,7 @@ export function FindNearest({ model, selectedId, currentId, onPick }: FindNeares
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        {isPhone ? (
+        {isNarrow ? (
           <IconButton size="md" icon={<Icon.RetargetGroup />} label={label} />
         ) : (
           <button type="button" className={selectTriggerClassName('md')}>
