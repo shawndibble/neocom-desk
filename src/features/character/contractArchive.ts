@@ -4,6 +4,7 @@ import type { Contract, ContractItem } from '@/esi/endpoints';
 import type { CachedResult } from '@/esi/cache';
 import { archiveCutoffIso } from '@/engine/wallet/archiveCoverage';
 import { DAY_MS } from '@/lib/age';
+import { sameFields } from '@/lib/sameFields';
 
 export function contractArchiveDate(contract: Contract): string {
   return [
@@ -18,16 +19,6 @@ const ESI_CONTRACT_DAYS = 30;
 
 export function pastEsiWindow(contract: Contract, nowMs: number = Date.now()): boolean {
   return Date.parse(contractArchiveDate(contract)) < nowMs - ESI_CONTRACT_DAYS * DAY_MS;
-}
-
-function sameFields(stored: object | undefined, next: object): boolean {
-  if (!stored) return false;
-  const storedFields = stored as Record<string, unknown>;
-  const nextEntries = Object.entries(next);
-  return (
-    Object.keys(stored).length === nextEntries.length &&
-    nextEntries.every(([key, value]) => storedFields[key] === value)
-  );
 }
 
 async function prune(characterId: number, nowMs: number): Promise<void> {
@@ -56,7 +47,10 @@ export async function archiveContracts(
       const stored = await db.contractArchive.bulkGet(
         records.map((record): [number, number] => [characterId, record.contract_id])
       );
-      const changed = records.filter((record, i) => !sameFields(stored[i], record));
+      const changed = records.filter((record, i) => {
+        const old = stored[i];
+        return old === undefined || !sameFields(old, record);
+      });
       if (changed.length > 0) await db.contractArchive.bulkPut(changed);
       await prune(characterId, nowMs);
     });
