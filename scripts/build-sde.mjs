@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { runSanityChecks } from './lib/bakeChecks.mjs';
-import { CACHE_DIR, FILES, SHIP_CATEGORY_ID } from './lib/bakeConstants.mjs';
+import { CACHE_DIR, FILES, SHIP_CATEGORY_ID, SHIP_SILHOUETTE_DIR } from './lib/bakeConstants.mjs';
 import { download, parseCsv } from './lib/bakeCsv.mjs';
 import {
   MAP_FILES,
@@ -30,6 +30,7 @@ import { bakeMilitaryCampaigns } from './lib/militaryCampaigns.mjs';
 import { bakeMutaplasmids, dogmaAttributeInfo } from './lib/mutaplasmids.mjs';
 import { bakeAgents, bakeNpcCorporations } from './lib/npcAgents.mjs';
 import { ccpSdeFromJsonl, fetchFuzzworkDump } from './lib/sdeBuild.mjs';
+import { bakeShipSilhouettes } from './lib/shipSilhouettes.mjs';
 import { buildShipTree } from './lib/shipTree.mjs';
 import { bakeSkillItemUnlocks } from './lib/skillItemUnlocks.mjs';
 import { bakeTypeEffects } from './lib/typeEffects.mjs';
@@ -51,6 +52,7 @@ async function main() {
       'certificates.jsonl',
       'groups.jsonl',
       'types.jsonl',
+      'graphics.jsonl',
       'typeDogma.jsonl',
       'dynamicItemAttributes.jsonl',
       'dogmaAttributes.jsonl',
@@ -190,6 +192,16 @@ async function main() {
     dgmTypeAttributes: raw['dgmTypeAttributes.csv'],
     dgmAttributeTypes: raw['dgmAttributeTypes.csv'],
   });
+  const silhouettes = await bakeShipSilhouettes({
+    ships: shipTree.ships,
+    ccpTypes,
+    graphics: parseJsonl(ccpStaticData['graphics.jsonl']),
+    userAgent: ESI_USER_AGENT,
+    outDir: SHIP_SILHOUETTE_DIR,
+  });
+  shipTree.ships = shipTree.ships.map((ship) =>
+    silhouettes.has(ship.typeID) ? { ...ship, silhouette: silhouettes.get(ship.typeID) } : ship
+  );
 
   const bakedSkillIds = new Set(skills.map((s) => s.typeID));
   const skillPlanRecords = parseJsonl(ccpStaticData['skillPlans.jsonl']);

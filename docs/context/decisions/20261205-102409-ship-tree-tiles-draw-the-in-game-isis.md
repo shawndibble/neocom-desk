@@ -1,0 +1,9 @@
+# Scope decisions — Ship Tree tiles draw the in-game ISIS silhouettes, baked from the client's resources
+
+_Recorded 2026-12-05._
+
+- **A Ship Tree tile draws the hull's in-game ISIS silhouette, not the image server's render.** The game client ships one white-on-black side view per hull model, `<iconFolder>/<sofHullName>_isis.png`, and the in-game tree draws those. The image server has no such variation, so the greyed `/render` was only ever an approximation. The hover card and the Ship Info window keep the render, because the game's own hover card and info window show the render too.
+- **They are baked with the SDE, not fetched at runtime and not through `@eve-online-tools/eve-resfile`.** `scripts/lib/shipSilhouettes.mjs` maps each tree hull through the SDE (`types.jsonl` `graphicID` → `graphics.jsonl` `iconFolder` + `sofHullName`) to the live client's resfile index (`binaries.eveonline.com`), downloads each file from `resources.eveonline.com`, checks it against the index's MD5, and writes `public/images/ship-tree/hull/<sofHullName>.png`. Hulls that share a model share a file. `shipTree.json` records the file name per hull as `silhouette`. The CDN serves gzipped files at content-hashed paths, so it can't be an `<img>` source. The npm package resolves fixed `res:/` imports written in source; it has no per-type lookup, and it would fetch from CCP on every Vite build.
+- **A hull with no silhouette keeps the render.** At the first bake all 365 tree hulls had one. The bake fails below 95%, because that means the lookup broke rather than that CCP left a few hulls out.
+- **The silhouettes are not precached.** About 250 files would add megabytes to every install. They are cached as tiles first show them (`ship-silhouettes`, cache-first, 30 days).
+- **Same terms as the class icons and emblems:** CCP's art, kept in the app and credited to CCP under the tree's Data credit.

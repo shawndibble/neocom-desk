@@ -40,6 +40,7 @@ import {
   SHIP_TREE_FACTIONS_MAX,
   SHIP_TREE_FACTIONS_MIN,
   SHIP_TREE_HULLS_MAX,
+  SHIP_TREE_SILHOUETTE_SHARE_MIN,
   SHIP_TREE_HULLS_MIN,
   SKILL_ATTRIBUTE_MODIFIERS_MAX,
   SKILL_ATTRIBUTE_MODIFIERS_MIN,
@@ -475,7 +476,16 @@ export function runSanityChecks({
     const hullCount = shipTree.ships.length;
     const factionCount = shipTree.factions.length;
     const classCount = Object.keys(shipTree.groups).length;
-    console.log(`  ship tree: ${hullCount} hulls, ${factionCount} factions, ${classCount} classes`);
+    const silhouetteCount = shipTree.ships.filter((s) => s.silhouette).length;
+    console.log(
+      `  ship tree: ${hullCount} hulls (${silhouetteCount} with a silhouette), ${factionCount} factions, ${classCount} classes`
+    );
+    if (silhouetteCount < hullCount * SHIP_TREE_SILHOUETTE_SHARE_MIN) {
+      console.error(
+        `  FAIL: only ${silhouetteCount} of ${hullCount} Ship Tree hulls have an in-game silhouette`
+      );
+      process.exitCode = 1;
+    }
     if (hullCount < SHIP_TREE_HULLS_MIN || hullCount > SHIP_TREE_HULLS_MAX) {
       console.error(
         `  FAIL: ${hullCount} Ship Tree hulls, outside the plausible ${SHIP_TREE_HULLS_MIN}-${SHIP_TREE_HULLS_MAX} range`

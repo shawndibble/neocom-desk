@@ -102,7 +102,7 @@ jobs:
           git config user.name "$login"
           git config user.email "$(gh api user --jq .id)+$login@users.noreply.github.com"
           git switch -c "$BRANCH"
-          git add -A public/data functions/src/data scripts/sde-build.json
+          git add -A public/data public/images/ship-tree/hull functions/src/data scripts/sde-build.json
           # Data only, gated by the PR's CI; the local hook would rerun lint and typecheck.
           git commit --no-verify -m "chore(sde): rebake game data for build $BUILD"
           git push "https://x-access-token:$GH_TOKEN@github.com/$GH_REPO.git" "HEAD:refs/heads/$BRANCH"

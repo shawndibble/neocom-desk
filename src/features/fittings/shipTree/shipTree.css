@@ -60,6 +60,13 @@
   mask-image: radial-gradient(ellipse at 50% 50%, #000 30%, transparent 72%);
   pointer-events: none;
 }
+.isis-tile > img.silhouette {
+  object-fit: contain;
+  opacity: 1;
+  filter: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
 @media (hover: hover) {
   .isis-tile:hover {
     border-color: #8fb5c6;

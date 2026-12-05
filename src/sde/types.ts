@@ -248,6 +248,7 @@ export interface ShipTreeShip {
   traits: ShipTreeTrait[];
   stats: ShipTreeHullStats;
   description: string;
+  silhouette?: string;
 }
 
 export interface ShipTreeClassSkill extends ShipTreeSkill {

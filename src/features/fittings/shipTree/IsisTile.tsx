@@ -7,6 +7,7 @@ import { cx } from '@/lib/cx';
 import { typeRenderUrl } from '@/lib/eveImages';
 import type { ShipTreeShip } from '@/sde/types';
 import { flyLabel } from './flyLabel';
+import { hullSilhouetteUrl } from './shipTreeAssets';
 import { techMark } from './shipTreeModel';
 
 const TECH_TEXT = { t2: 'II', t3: 'III', faction: '◇' } as const;
@@ -49,7 +50,8 @@ function TileMarks({ ship, mastery }: { ship: ShipTreeShip; mastery: number }) {
   return (
     <>
       <img
-        src={typeRenderUrl(ship.typeID, 128)}
+        src={ship.silhouette ? hullSilhouetteUrl(ship.silhouette) : typeRenderUrl(ship.typeID, 128)}
+        className={ship.silhouette ? 'silhouette' : undefined}
         crossOrigin="anonymous"
         alt=""
         draggable={false}

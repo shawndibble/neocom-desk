@@ -4,6 +4,7 @@ import {
   isEvePortraitImage,
   isEveTypeImage,
   isLazyChunk,
+  isShipSilhouette,
   isVersionedSdeData,
 } from './swRoutes';
 
@@ -117,5 +118,21 @@ describe('isLazyChunk', () => {
 
   it('ignores a navigation', () => {
     expect(match('/assets/Market-AbC123.js', '/', 'navigate')).toBe(false);
+  });
+});
+
+describe('isShipSilhouette', () => {
+  const match = (href: string, base = '/') => isShipSilhouette(at(href), ORIGIN, base);
+
+  it('matches a baked hull silhouette under the base URL', () => {
+    expect(match('/images/ship-tree/hull/cf6_t1.png')).toBe(true);
+    expect(match('/app/images/ship-tree/hull/cf6_t1.png', '/app/')).toBe(true);
+  });
+
+  it('ignores the precached class icons and emblems, other origins and other bases', () => {
+    expect(match('/images/ship-tree/class/frigate.png')).toBe(false);
+    expect(match('/images/ship-tree/faction/caldari.png')).toBe(false);
+    expect(match('https://elsewhere.example/images/ship-tree/hull/cf6_t1.png')).toBe(false);
+    expect(match('/images/ship-tree/hull/cf6_t1.png', '/app/')).toBe(false);
   });
 });

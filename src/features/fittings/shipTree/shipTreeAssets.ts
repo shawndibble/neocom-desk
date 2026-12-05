@@ -24,6 +24,10 @@ export function classIconUrl(icon: string): string {
   return `${BASE}/class/${icon || 'frigate'}.png`;
 }
 
+export function hullSilhouetteUrl(silhouette: string): string {
+  return `${BASE}/hull/${silhouette}.png`;
+}
+
 export const CAPSULE_ICON_URL = `${BASE}/class/capsule.png`;
 
 export function factionEmblemUrl(factionID: number): string | null {
