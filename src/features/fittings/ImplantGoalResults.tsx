@@ -63,6 +63,7 @@ interface GoalResultsProps {
 interface Effect {
   text: string;
   fits: boolean;
+  tone: 'good' | 'bad' | 'neutral';
   gain: number;
   gainUnit: 'pct' | 'unit';
 }
@@ -102,12 +103,14 @@ export function GoalResults({
         ? {
             text: t('fittings.implantFinder.stillOver', { value: n(over), unit }),
             fits: false,
+            tone: 'bad',
             gain: freed,
             gainUnit: 'unit',
           }
         : {
             text: t('fittings.implantFinder.fitsSpare', { value: n(headroom(budget)), unit }),
             fits: true,
+            tone: 'good',
             gain: freed,
             gainUnit: 'unit',
           };
@@ -123,6 +126,7 @@ export function GoalResults({
         pct: `${pct >= 0 ? '+' : '−'}${fmt(Math.abs(pct), 1)}%`,
       }),
       fits: true,
+      tone: Math.abs(pct) < 0.05 ? 'neutral' : pct > 0 === (goal.kind === 'more') ? 'good' : 'bad',
       gain: pct,
       gainUnit: 'pct',
     };
@@ -675,7 +679,12 @@ function GradeRow({
           />
           {!inHeader && <span className="mr-1.5 font-semibold tabular-nums">{row.grade.code}</span>}
           <span
-            className={cx('text-xs tabular-nums', effect.fits ? 'text-success' : 'text-warning')}
+            className={cx(
+              'text-xs tabular-nums',
+              effect.tone === 'good' && 'text-success',
+              effect.tone === 'bad' && (effect.fits ? 'text-danger' : 'text-warning'),
+              effect.tone === 'neutral' && 'text-text-dim'
+            )}
           >
             {effect.text}
           </span>
