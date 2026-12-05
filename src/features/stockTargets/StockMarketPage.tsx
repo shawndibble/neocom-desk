@@ -560,10 +560,7 @@ export function StockMarketPage({
 function BarLegend({ showJobs }: { showJobs: boolean }) {
   const { t } = useTranslation();
   return (
-    <p
-      aria-hidden="true"
-      className="flex flex-wrap items-center gap-4 text-xs text-text-dim max-xl:sm:hidden"
-    >
+    <p aria-hidden="true" className="flex flex-wrap items-center gap-4 text-xs text-text-dim">
       <span className="flex items-center gap-1.5">
         <span className="inline-block h-1.5 w-4 rounded-xs bg-text-dim" />
         {t('stockTargets.table.legendListed')}

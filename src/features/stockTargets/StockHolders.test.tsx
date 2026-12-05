@@ -21,6 +21,7 @@ describe('StockHolders', () => {
     expect(name).toHaveClass('sr-only');
     await userEvent.hover(name.parentElement!);
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Kestrel Vane');
+    expect(name.parentElement).toHaveAttribute('data-row-control');
   });
 
   it('collapses several holders to a count that opens the split', async () => {

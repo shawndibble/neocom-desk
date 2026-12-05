@@ -29,12 +29,8 @@ export function StockHolders({
     <span className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
       {formatNumber(total)}
       {holders.length === 1 ? (
-        <Tooltip content={nameOf(holders[0].characterId)}>
-          <span
-            tabIndex={0}
-            className={`inline-flex rounded-xs ${focusRingClassName}`}
-            onClick={(e) => e.stopPropagation()}
-          >
+        <Tooltip content={nameOf(holders[0].characterId)} openOnTap>
+          <span tabIndex={0} className={`inline-flex rounded-xs ${focusRingClassName}`}>
             <HolderPortrait characterId={holders[0].characterId} />
             <span className="sr-only">{nameOf(holders[0].characterId)}</span>
           </span>

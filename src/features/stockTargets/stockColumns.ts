@@ -22,7 +22,7 @@ export const STOCK_DEFAULT_COLUMNS: readonly StockColumnId[] = [
 export type StockColumnId = (typeof STOCK_COLUMN_IDS)[number];
 
 export const useVisibleStockColumns = createColumnVisibilitySetting({
-  key: 'stockVisibleColumns',
+  key: 'stockColumns',
   ids: STOCK_COLUMN_IDS,
   defaultVisible: STOCK_DEFAULT_COLUMNS,
 });

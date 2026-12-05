@@ -327,8 +327,7 @@ export function StockManagerTable({
     {
       id: 'fill',
       header: t('stockTargets.table.fill'),
-      headerCellClassName: 'sm:w-28 max-xl:sm:hidden',
-      className: 'max-xl:sm:hidden',
+      headerCellClassName: 'sm:w-28',
       stackEdge: 'below',
       render: (row) => (
         <StockFillBar
