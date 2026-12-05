@@ -4,6 +4,7 @@ import type {
   BpcRankReplyParts,
   BpcSourceData,
 } from './searchBpcOffers';
+import { sameFields } from '@/lib/sameFields';
 import { createWorkerClient } from '@/lib/workerClient';
 import type { BpcQueryReply, BpcQueryRequest, BpcRestData } from './bpcQuery.worker';
 
@@ -38,14 +39,6 @@ function splitSourceData(data: BpcSourceData): {
 } {
   const { contractRows, originals, ...rest } = data;
   return { rows: { contractRows, originals }, rest };
-}
-
-function sameFields(a: object, b: object): boolean {
-  const left = Object.entries(a);
-  return (
-    left.length === Object.keys(b).length &&
-    left.every(([key, value]) => (b as Record<string, unknown>)[key] === value)
-  );
 }
 
 export function askBpcQuery(

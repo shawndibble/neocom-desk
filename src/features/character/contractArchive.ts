@@ -4,6 +4,7 @@ import type { Contract, ContractItem } from '@/esi/endpoints';
 import type { CachedResult } from '@/esi/cache';
 import { archiveCutoffIso } from '@/engine/wallet/archiveCoverage';
 import { DAY_MS } from '@/lib/age';
+import { sameFields } from '@/lib/sameFields';
 
 export function contractArchiveDate(contract: Contract): string {
   return [
@@ -38,13 +39,19 @@ export async function archiveContracts(
   if (!result || result.fromCache) return;
   try {
     await db.transaction('rw', db.contractArchive, db.contractItemArchive, async () => {
-      await db.contractArchive.bulkPut(
-        result.data.map((contract) => ({
-          ...contract,
-          characterId,
-          archiveDate: contractArchiveDate(contract),
-        }))
+      const records = result.data.map((contract) => ({
+        ...contract,
+        characterId,
+        archiveDate: contractArchiveDate(contract),
+      }));
+      const stored = await db.contractArchive.bulkGet(
+        records.map((record): [number, number] => [characterId, record.contract_id])
       );
+      const changed = records.filter((record, i) => {
+        const old = stored[i];
+        return old === undefined || !sameFields(old, record);
+      });
+      if (changed.length > 0) await db.contractArchive.bulkPut(changed);
       await prune(characterId, nowMs);
     });
   } catch (error) {
