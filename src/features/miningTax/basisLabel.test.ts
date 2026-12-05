@@ -1,36 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import '@/i18n';
 import i18n from '@/i18n';
-import { basisPriceHint, basisSummary, valueButtonLabel } from './basisLabel';
+import { basisPriceHint, basisSummary, valueOnWord } from './basisLabel';
+import type { ValueBasis } from './overviewView';
 
-describe('valueButtonLabel', () => {
-  it('is just the basis at the default 100% rate', () => {
-    expect(valueButtonLabel(i18n.t, 'buy', 100)).toBe('Jita buy');
-  });
+const basis = (overrides: Partial<ValueBasis> = {}): ValueBasis => ({
+  hubName: 'Amarr',
+  valueOn: 'buy',
+  pricesFrom: 'mined',
+  percent: 100,
+  ...overrides,
+});
 
-  it('prefixes the rate below 100%', () => {
-    expect(valueButtonLabel(i18n.t, 'buy', 90)).toBe('90% · Jita buy');
+describe('valueOnWord', () => {
+  it('names each side of the book', () => {
+    expect(valueOnWord(i18n.t, 'buy')).toBe('buy');
+    expect(valueOnWord(i18n.t, 'split')).toBe('split');
+    expect(valueOnWord(i18n.t, 'sell')).toBe('sell');
   });
 });
 
 describe('basisSummary', () => {
-  it('reads unchanged at 100% on a mined-day basis', () => {
-    expect(basisSummary(i18n.t, 'sell', 100)).toBe('Valued at Jita sell on the day mined.');
-  });
-
-  it('folds the rate in below 100% on a mined-day basis', () => {
-    expect(basisSummary(i18n.t, 'sell', 90)).toBe('Valued at 90% of Jita sell on the day mined.');
-  });
-
-  it('reads unchanged at 100% on a now basis', () => {
-    expect(basisSummary(i18n.t, 'now-buy', 100)).toBe(
-      "Valued at today's live Jita buy price for every day."
+  it('names the side and the mined day', () => {
+    expect(basisSummary(i18n.t, basis({ valueOn: 'sell' }))).toBe(
+      'of sell orders, on the day mined'
     );
   });
 
-  it('folds the rate in below 100% on a now basis', () => {
-    expect(basisSummary(i18n.t, 'now-buy', 0)).toBe(
-      "Valued at 0% of today's live Jita buy price for every day."
+  it('names split and a now source', () => {
+    expect(basisSummary(i18n.t, basis({ valueOn: 'split', pricesFrom: 'now' }))).toBe(
+      "halfway between buy and sell orders, at today's live price for every day"
     );
   });
 });
@@ -39,30 +38,30 @@ describe('basisPriceHint', () => {
   const TODAY = '2026-09-20';
 
   it('says today or yesterday may be live until the day is published', () => {
-    expect(basisPriceHint(i18n.t, 'buy', 100, '2026-09-19', TODAY)).toBe(
-      "Jita buy on 2026-09-19, not today's price. Raw ore is priced as its compressed form. Until that day's closing price is published, it uses today's live price."
+    expect(basisPriceHint(i18n.t, basis(), '2026-09-19', TODAY)).toBe(
+      "Amarr buy on 2026-09-19, not today's price. Ore is priced as its compressed form. Until that day's closing price is published, it uses today's live price."
     );
-    expect(basisPriceHint(i18n.t, 'now-buy', 100, TODAY, TODAY)).not.toContain('Until');
-  });
-
-  it('names the chosen side on the day mined', () => {
-    expect(basisPriceHint(i18n.t, 'sell', 100, '2026-09-08', TODAY)).toBe(
-      "Jita sell on 2026-09-08, not today's price. Raw ore is priced as its compressed form."
+    expect(basisPriceHint(i18n.t, basis({ pricesFrom: 'now' }), TODAY, TODAY)).not.toContain(
+      'Until'
     );
   });
 
-  it('folds the rate in below 100%', () => {
-    expect(basisPriceHint(i18n.t, 'buy', 90, '2026-09-08', TODAY)).toBe(
-      "90% of Jita buy on 2026-09-08, not today's price. Raw ore is priced as its compressed form."
+  it.each([90, 110])('folds in a %d%% percent', (percent) => {
+    expect(basisPriceHint(i18n.t, basis({ percent }), '2026-09-08', TODAY)).toBe(
+      `${percent}% of Amarr buy on 2026-09-08, not today's price. Ore is priced as its compressed form.`
     );
   });
 
-  it("says a now basis uses today's live price, not the mined day's", () => {
-    expect(basisPriceHint(i18n.t, 'now-buy', 100, '2026-09-08', TODAY)).toBe(
-      "Today's live Jita buy price, not the price on 2026-09-08. Raw ore is priced as its compressed form."
-    );
-    expect(basisPriceHint(i18n.t, 'now-sell', 90, '2026-09-08', TODAY)).toBe(
-      "90% of today's live Jita sell price, not the price on 2026-09-08. Raw ore is priced as its compressed form."
+  it("says a now source uses today's live price, not the mined day's", () => {
+    expect(
+      basisPriceHint(
+        i18n.t,
+        basis({ valueOn: 'split', pricesFrom: 'now', percent: 90 }),
+        '2026-09-08',
+        TODAY
+      )
+    ).toBe(
+      "90% of today's live Amarr split price, not the price on 2026-09-08. Ore is priced as its compressed form."
     );
   });
 });

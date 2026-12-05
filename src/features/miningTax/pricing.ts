@@ -97,8 +97,6 @@ export async function loadUnitPricesOnDate(
 
 export interface DatedUnitPrices {
   byHubAndDate: ReadonlyMap<TradeHub['id'], ReadonlyMap<string, ReadonlyMap<number, number>>>;
-  unpricedByHub: ReadonlyMap<TradeHub['id'], ReadonlySet<number>>;
-  unpriced: Set<number>;
   sellFallbackByHubAndDate: ReadonlyMap<TradeHub['id'], ReadonlyMap<string, ReadonlySet<number>>>;
   unreachableHubs?: ReadonlySet<TradeHub['id']>;
   sourcesByHubAndDate?: ReadonlyMap<
@@ -197,8 +195,6 @@ export async function loadDatedUnitPricesByHub(
   );
 
   const byHubAndDate = new Map<TradeHub['id'], ReadonlyMap<string, ReadonlyMap<number, number>>>();
-  const unpricedByHub = new Map<TradeHub['id'], ReadonlySet<number>>();
-  const unpriced = new Set<number>();
   const sellFallbackByHubAndDate = new Map<
     TradeHub['id'],
     ReadonlyMap<string, ReadonlySet<number>>
@@ -217,28 +213,20 @@ export async function loadDatedUnitPricesByHub(
     const byDate = new Map<string, ReadonlyMap<number, number>>();
     const sellByDate = new Map<string, ReadonlySet<number>>();
     const moonOwnerByDate = new Map<string, ReadonlyMap<number, number>>();
-    const hubUnpriced = new Set<number>();
     for (const [date, dayResult] of result.byDate) {
       if (dayResult.liveUnreachable) unreachableHubs.add(hubId);
       byDate.set(date, dayResult.prices);
       sellByDate.set(date, dayResult.sellFallback);
       if (dayResult.moonOwner) moonOwnerByDate.set(date, dayResult.moonOwner);
       sourcesByDate.set(date, dayResult.sources ?? NO_SOURCES);
-      for (const typeId of dayResult.unpriced) {
-        hubUnpriced.add(typeId);
-        unpriced.add(typeId);
-      }
     }
     byHubAndDate.set(hubId, byDate);
     sellFallbackByHubAndDate.set(hubId, sellByDate);
     moonOwnerByHubAndDate.set(hubId, moonOwnerByDate);
     sourcesByHubAndDate.set(hubId, sourcesByDate);
-    unpricedByHub.set(hubId, hubUnpriced);
   }
   return {
     byHubAndDate,
-    unpricedByHub,
-    unpriced,
     sellFallbackByHubAndDate,
     sourcesByHubAndDate,
     unreachableHubs,

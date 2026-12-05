@@ -19,6 +19,21 @@ export function basisSide(basis: PriceBasis): PriceSide {
   return basis === 'sell' || basis === 'now-sell' ? 'sell' : 'buy';
 }
 
+export type PricesFrom = 'mined' | 'now';
+
+export const PRICES_FROM: readonly PricesFrom[] = ['mined', 'now'];
+
+export function sideBasis(side: PriceSide, pricesFrom: PricesFrom): PriceBasis {
+  return pricesFrom === 'now' ? `now-${side}` : side;
+}
+
+export function legacyBasisPair(basis: PriceBasis): {
+  valueOn: PriceSide;
+  pricesFrom: PricesFrom;
+} {
+  return { valueOn: basisSide(basis), pricesFrom: isNowBasis(basis) ? 'now' : 'mined' };
+}
+
 export function isNowBasis(basis: PriceBasis): boolean {
   return basis === 'now-buy' || basis === 'now-sell';
 }

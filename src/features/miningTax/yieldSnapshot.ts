@@ -13,7 +13,7 @@ import { loadTypeNames } from '@/features/character/typeNames';
 import { oreFormTypeId } from '@/engine/miningTax/oreForm';
 import { loadOreFormNames } from './oreForm';
 import { loadSystemNameAndSecurity } from '@/features/character/systemSecurity';
-import { DEFAULT_TRADE_HUB } from '@/market/hubs';
+import { DEFAULT_TRADE_HUB, type TradeHub } from '@/market/hubs';
 import { getUniverseType } from '@/sde/universeRecords';
 import {
   GLOBAL_CACHE_CHARACTER_ID,
@@ -24,11 +24,15 @@ import {
 import { ESI_FANOUT_CONCURRENCY, mapWithConcurrencyLimit } from '@/lib/concurrency';
 import { getHubPrices } from '@/market/prices';
 import {
-  PRICE_BASES,
   resolveUnitPrice,
+  sideBasis,
   type PriceBasis,
+  type PriceSide,
+  type PricesFrom,
   type SidePrices,
 } from '@/engine/miningTax/priceBasis';
+import { REFINE_BASES, type RefineBasis } from '@/engine/market/appraisal';
+import { pricesOnBasis, type SidePriceSet } from '@/engine/miningTax/rowAppraisal';
 import { eveToday } from '@/engine/miningTax/yieldRange';
 import type { RefiningSetup } from '@/engine/industry/refiningSetup';
 import { loadHubSnapshotRange } from '@/features/market/hubSnapshot';
@@ -38,16 +42,17 @@ export interface TrackedCharacter {
   characterName: string;
 }
 
-export interface BasisValuation {
-  valuation: EntryValuation;
-  materialUnitPrices: ReadonlyMap<number, number>;
+export interface SourceValuation {
+  prices: Record<PriceSide, SidePriceSet>;
+  byValueOn: Record<RefineBasis, EntryValuation>;
 }
 
-export interface MiningYieldRow extends BasisValuation {
+export interface MiningYieldRow {
   characterId: number;
   characterName: string;
   entry: MiningYieldEntry;
-  byBasis: Record<PriceBasis, BasisValuation>;
+  valuation: EntryValuation;
+  bySource: Record<PricesFrom, SourceValuation>;
 }
 
 export interface MiningYieldSnapshot {
@@ -115,7 +120,8 @@ async function fetchVolumesFromEsi(typeIds: number[]): Promise<Map<number, numbe
 export async function loadMiningYieldSnapshot(
   showRefining = true,
   compressed = true,
-  refining?: RefiningSetup
+  refining?: RefiningSetup,
+  hub: TradeHub = DEFAULT_TRADE_HUB
 ): Promise<MiningYieldSnapshot> {
   const yields = await loadAllCharacterYields();
 
@@ -204,9 +210,10 @@ export async function loadMiningYieldSnapshot(
     loadHubSnapshotRange(
       entryDates.reduce((min, date) => (date < min ? date : min)),
       entryDates.reduce((max, date) => (date > max ? date : max)),
-      priceTypeIds
+      priceTypeIds,
+      hub
     ),
-    getHubPrices(DEFAULT_TRADE_HUB, priceTypeIds),
+    getHubPrices(hub, priceTypeIds),
   ]);
   const livePrices = new Map<number, SidePrices>();
   for (const typeId of priceTypeIds) {
@@ -245,36 +252,50 @@ export async function loadMiningYieldSnapshot(
 
   const rows: MiningYieldRow[] = allEntries.map(({ characterId, characterName, entry }) => {
     const modifiers = modifiersByCharacter.get(characterId) ?? NO_CHARACTER_MODIFIERS;
-    const valueOn = (basis: PriceBasis): BasisValuation => {
-      const rawUnitPrices = new Map<number, number>();
+    const sidePrices = (basis: PriceBasis): SidePriceSet => {
+      const unitPrices = new Map<number, number>();
       const materialPrices: Record<number, number> = {};
       for (const line of entry.oreLines) {
         const raw = priceOn(pricingTypeId(line.typeId), entry.date, basis);
-        if (raw !== undefined) rawUnitPrices.set(line.typeId, raw);
-        const reprocessing = reprocessingByTypeId.get(line.typeId);
-        for (const material of reprocessing?.materials ?? []) {
+        if (raw !== undefined) unitPrices.set(line.typeId, raw);
+        for (const material of reprocessingByTypeId.get(line.typeId)?.materials ?? []) {
           const materialPrice = priceOn(material.typeId, entry.date, basis);
           if (materialPrice !== undefined) materialPrices[material.typeId] = materialPrice;
         }
       }
-      return {
-        valuation: valueMiningYield(
-          entry.oreLines,
-          rawUnitPrices,
-          reprocessingByTypeId,
-          modifiers,
-          materialPrices,
-          { includeRefining, refining }
-        ),
-        materialUnitPrices: new Map(
-          Object.entries(materialPrices).map(([typeId, price]) => [Number(typeId), price])
-        ),
-      };
+      return { unitPrices, materialPrices };
     };
-    const byBasis = Object.fromEntries(
-      PRICE_BASES.map((basis) => [basis, valueOn(basis)])
-    ) as Record<PriceBasis, BasisValuation>;
-    return { characterId, characterName, entry, ...byBasis.buy, byBasis };
+    const valueSource = (pricesFrom: PricesFrom): SourceValuation => {
+      const prices = {
+        buy: sidePrices(sideBasis('buy', pricesFrom)),
+        sell: sidePrices(sideBasis('sell', pricesFrom)),
+      };
+      const byValueOn = Object.fromEntries(
+        REFINE_BASES.map((valueOn) => {
+          const onBasis = pricesOnBasis(valueOn, prices.buy, prices.sell);
+          return [
+            valueOn,
+            valueMiningYield(
+              entry.oreLines,
+              onBasis.unitPrices,
+              reprocessingByTypeId,
+              modifiers,
+              onBasis.materialPrices,
+              { includeRefining, refining }
+            ),
+          ];
+        })
+      ) as Record<RefineBasis, EntryValuation>;
+      return { prices, byValueOn };
+    };
+    const bySource = { mined: valueSource('mined'), now: valueSource('now') };
+    return {
+      characterId,
+      characterName,
+      entry,
+      valuation: bySource.mined.byValueOn.buy,
+      bySource,
+    };
   });
 
   const [systemRows, materialNames, oreNames, sdeTypes] = await Promise.all([

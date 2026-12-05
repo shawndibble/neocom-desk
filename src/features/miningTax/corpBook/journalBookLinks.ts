@@ -2,7 +2,7 @@ import { loadTrackedCorpBooks } from './corpBookSources';
 import {
   bookDonationLinks,
   donationLinkBooks,
-  type BookDonationLink,
+  type MiningTaxEntryLink,
   type PayerJournalEntry,
 } from './bookDonationLinks';
 import { loadSnapshotCorpBookView } from '../owedNow';
@@ -11,7 +11,7 @@ import { loadMoonMiningTaxSnapshot } from '../snapshot';
 
 export async function loadJournalBookLinks(
   entries: readonly PayerJournalEntry[]
-): Promise<Map<number, BookDonationLink[]>> {
+): Promise<Map<number, MiningTaxEntryLink[]>> {
   const books = await loadTrackedCorpBooks();
   const corps = new Set(books.map((b) => b.corporationId));
   const toBooks = entries.filter(
