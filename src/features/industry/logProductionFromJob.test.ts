@@ -83,6 +83,17 @@ describe('findMatchingBuildPlans', () => {
     expect(found.map((p) => p.id)).toEqual([match.id]);
   });
 
+  it('skips an Invention Plan for the same blueprint', async () => {
+    const match = plan({ blueprintTypeID: 638 });
+    await db.buildPlans.bulkAdd([
+      match,
+      plan({ blueprintTypeID: 638, invention: { copyFirst: true, copiesWanted: 1 } }),
+    ]);
+
+    const found = await findMatchingBuildPlans(CHAR_ID, { blueprint_type_id: 638 });
+    expect(found.map((p) => p.id)).toEqual([match.id]);
+  });
+
   it('returns every match when more than one plan builds the same blueprint', async () => {
     const a = plan({ blueprintTypeID: 638, name: 'Plan A' });
     const b = plan({ blueprintTypeID: 638, name: 'Plan B' });

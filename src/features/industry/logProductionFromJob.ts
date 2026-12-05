@@ -4,6 +4,7 @@ import { loadNewPlanHubInputs, mostRecentlyUpdatedPlan, newBuildPlan } from './n
 import { createBuildPlans } from './buildPlanStore';
 import { loadActivityFacilityDefaults } from './facilityDefaults';
 import type { ActiveJob } from './jobs';
+import { isManufacturingPlan } from './inventionPlan';
 
 export interface JobProductionSeed {
   runs: number;
@@ -26,7 +27,9 @@ export async function findMatchingBuildPlans(
   job: Pick<ActiveJob, 'blueprint_type_id'>
 ): Promise<BuildPlanRecord[]> {
   const plans = await db.buildPlans.where('characterId').equals(characterId).toArray();
-  return plans.filter((plan) => plan.blueprintTypeID === job.blueprint_type_id);
+  return plans.filter(
+    (plan) => isManufacturingPlan(plan) && plan.blueprintTypeID === job.blueprint_type_id
+  );
 }
 
 export async function createBuildPlanForJob(

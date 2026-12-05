@@ -1,3 +1,4 @@
+import { isInventionRun } from './inventionPlan';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   db,
@@ -29,7 +30,11 @@ export function useProductionLedger(
       () =>
         byPlanId !== undefined
           ? db.productionRuns.where('buildPlanId').equals(byPlanId).toArray()
-          : db.productionRuns.where('characterId').equals(characterId).toArray(),
+          : db.productionRuns
+              .where('characterId')
+              .equals(characterId)
+              .filter((run) => !isInventionRun(run))
+              .toArray(),
       [characterId, byPlanId]
     ) ?? NO_RUNS;
   const saleLinks =

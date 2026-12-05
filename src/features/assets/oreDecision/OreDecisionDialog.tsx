@@ -1,3 +1,4 @@
+import { isManufacturingPlan } from '@/features/industry/inventionPlan';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { fixed1, fixed2 } from '@/lib/fixedFormat';
 import { formatCount } from '@/lib/formatCount';
@@ -197,7 +198,9 @@ export function OreDecisionDialog({
     async () =>
       workspace.activeCharacterId === null
         ? []
-        : await db.buildPlans.where('characterId').equals(workspace.activeCharacterId).toArray(),
+        : (
+            await db.buildPlans.where('characterId').equals(workspace.activeCharacterId).toArray()
+          ).filter(isManufacturingPlan),
     [workspace.activeCharacterId]
   );
   const plans = useMemo(() => plansQuery ?? [], [plansQuery]);

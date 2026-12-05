@@ -1,3 +1,4 @@
+import { isManufacturingPlan } from '@/features/industry/inventionPlan';
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -71,7 +72,7 @@ export function IndustryGroupPage() {
     return db.buildPlans
       .where('characterId')
       .equals(activeCharacterId)
-      .filter((p) => p.buildGroupId === groupId)
+      .filter((p) => p.buildGroupId === groupId && isManufacturingPlan(p))
       .toArray();
   }, [activeCharacterId, groupId]);
   const plans = plansQuery ?? NO_PLANS;

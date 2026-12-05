@@ -1,3 +1,4 @@
+import { isManufacturingPlan } from '@/features/industry/inventionPlan';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -353,6 +354,7 @@ export function Industry() {
         ? (plans.find(
             (p) =>
               p.blueprintTypeID === entry.blueprintTypeID &&
+              isManufacturingPlan(p) &&
               (planSeed === null || matchesPlanSeed(p, planSeed)) &&
               (blueprintPriceSeed === null || hasBlueprintPricePick(p))
           ) ?? null)

@@ -12,6 +12,7 @@ import {
 } from './facilityDefaults';
 
 import type { BlueprintCatalogEntry } from './blueprintCatalog';
+import { isManufacturingPlan } from './inventionPlan';
 
 export function fallbackFacility(activity: IndustryActivity): FacilityKind {
   return activity === 'reaction' ? 'athanor' : 'npcStation';
@@ -50,8 +51,9 @@ export function startingLocation(
 export function mostRecentlyUpdatedPlan(
   plans: readonly BuildPlanRecord[] | undefined
 ): BuildPlanRecord | null {
-  if (!plans || plans.length === 0) return null;
-  return plans.reduce((latest, p) => (p.updatedAt > latest.updatedAt ? p : latest));
+  const manufacturing = plans?.filter(isManufacturingPlan) ?? [];
+  if (manufacturing.length === 0) return null;
+  return manufacturing.reduce((latest, p) => (p.updatedAt > latest.updatedAt ? p : latest));
 }
 
 export function newPlanHubId(defaultsFrom?: BuildPlanRecord | null): TradeHub['id'] {

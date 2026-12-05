@@ -74,6 +74,17 @@ describe('mostRecentlyUpdatedPlan', () => {
     expect(mostRecentlyUpdatedPlan([plan({ id: 'a', updatedAt: 100 }), newest])).toBe(newest);
   });
 
+  it('skips Invention Plans, whose lab rigs would leak into a new Build Plan', () => {
+    const build = plan({ id: 'a', updatedAt: 100 });
+    const invention = plan({
+      id: 'b',
+      updatedAt: 500,
+      invention: { copyFirst: true, copiesWanted: 1 },
+    });
+    expect(mostRecentlyUpdatedPlan([build, invention])).toBe(build);
+    expect(mostRecentlyUpdatedPlan([invention])).toBeNull();
+  });
+
   it('keeps the first of a tie, which is why Fit Import stamps its hull newer', () => {
     const first = plan({ id: 'a', updatedAt: 100 });
     const second = plan({ id: 'b', updatedAt: 100 });
