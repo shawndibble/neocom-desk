@@ -25,3 +25,19 @@ export function labelWithoutSystem(label: string, systemName: string): string {
     ? label.slice(prefix.length)
     : label;
 }
+
+export interface PlacedRow {
+  assignmentLabel?: string;
+  corp?: { open?: true; structureId?: number; refineryLabel?: string };
+}
+
+export function rowPlaceLabel(
+  row: PlacedRow,
+  systemName: string,
+  notRecorded: string
+): string | undefined {
+  const open = row.corp?.open === true;
+  const label = row.assignmentLabel ?? (open ? row.corp?.refineryLabel : undefined);
+  if (label) return labelWithoutSystem(label, systemName);
+  return open && row.corp?.structureId === undefined ? notRecorded : undefined;
+}

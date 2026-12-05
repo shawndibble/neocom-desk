@@ -31,7 +31,7 @@ import { StatusPill } from '@/features/miningTax/StatusPill';
 import { CorpStatusPill } from '@/features/miningTax/corpBook/CorpStatusPill';
 import { CorpCorrectedAmount, CorpOverlapMark } from '@/features/miningTax/corpBook/CorpLineMarks';
 import type { CorpRowInfo } from '@/features/miningTax/corpBook/corpRows';
-import { labelWithoutSystem } from './assignmentLabel';
+import { rowPlaceLabel } from './assignmentLabel';
 import { OreIcon } from './OreIcon';
 import { formatCount } from '@/lib/formatCount';
 import type { TaxColumnId } from './taxColumns';
@@ -246,13 +246,14 @@ export function useTaxColumns({
         className: 'sm:truncate',
         render: (dr) => {
           const name = payeeDisplayName(dr);
-          const label = dr.assignment?.label
-            ? labelWithoutSystem(dr.assignment.label, systemName(dr))
-            : dr.corp?.kind === 'row' &&
-                dr.corp.view.open === true &&
-                dr.corp.view.structureId === undefined
-              ? t('miningTax.corpBook.refineryNotRecorded')
-              : undefined;
+          const label = rowPlaceLabel(
+            {
+              ...(dr.assignment?.label ? { assignmentLabel: dr.assignment.label } : {}),
+              ...(dr.corp?.kind === 'row' ? { corp: dr.corp.view } : {}),
+            },
+            systemName(dr),
+            t('miningTax.corpBook.refineryNotRecorded')
+          );
           return (
             <HintText content={label ? `${name} · ${label}` : name} desktopOnly onlyWhenTruncated>
               {name}

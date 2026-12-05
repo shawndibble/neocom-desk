@@ -29,7 +29,7 @@ import type { FeederCoverage } from './coverage';
 import { activeDismissalFor, type Dismissal } from './dismissals';
 import type { FeederReadClock } from './feederHealth';
 import { settleOpenSet, type MinerSettlement } from './openSet';
-import { observedEntryKey } from './observed';
+import { knownRefinery, observedEntryKey, yieldsOre } from './observed';
 import type { TaxRate, RateScope } from './rates';
 import type { Adjustment } from './adjustments';
 import type { DayPrices } from './valuation';
@@ -990,20 +990,15 @@ export function overlayCorpBooks(input: {
         book.lastSyncedAt !== undefined &&
         Date.parse(book.lastSyncedAt) >= dayOver;
       if (left.length > 0) {
-        const history = book.observed
-          .filter(
-            (o) =>
-              o.characterId === entry.characterId &&
-              o.solarSystemId === entry.solarSystemId &&
-              o.date < entry.date
-          )
+        const inSystem = book.observed.filter((o) => o.solarSystemId === entry.solarSystemId);
+        const history = inSystem
+          .filter((o) => o.characterId === entry.characterId && o.date < entry.date)
           .sort((a, b) => b.date.localeCompare(a.date));
-        const yields = (o: ObservedMiningEntry, typeId: number) =>
-          o.oreLines.some((l) => l.typeId === typeId);
         for (const line of left) {
           const to =
-            seen.find((o) => yields(o, line.typeId))?.structureId ??
-            history.find((o) => yields(o, line.typeId))?.structureId;
+            seen.find((o) => yieldsOre(o, [line.typeId]))?.structureId ??
+            history.find((o) => yieldsOre(o, [line.typeId]))?.structureId ??
+            knownRefinery(inSystem, [line.typeId]);
           byStructure.set(to, sumLines(byStructure.get(to) ?? [], [line]));
         }
       }
