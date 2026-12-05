@@ -6,7 +6,8 @@ export const STOCK_COLUMN_IDS = [
   'inHangar',
   'inJobs',
   'fill',
-  'restock',
+  'fromHangar',
+  'toSource',
   'cost',
   'status',
 ] as const;
@@ -14,8 +15,8 @@ export const STOCK_COLUMN_IDS = [
 export const STOCK_DEFAULT_COLUMNS: readonly StockColumnId[] = [
   'target',
   'listed',
-  'inHangar',
-  'restock',
+  'fromHangar',
+  'toSource',
   'status',
 ];
 
