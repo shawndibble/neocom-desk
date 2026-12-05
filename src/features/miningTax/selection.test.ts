@@ -93,7 +93,7 @@ describe('combineEligibility', () => {
     expect(combineEligibility([])).toEqual({ ok: false, reason: 'too-few' });
   });
 
-  it('refuses paid rows, which are selectable only to change their Payee', () => {
+  it('refuses paid rows of a deleted Payee, which are selectable only to change their Payee', () => {
     const paid = { ...assigned('a2', { date: '2026-09-05' }), status: 'paid' as const };
     expect(combineEligibility([assigned('a1'), paid])).toEqual({ ok: false, reason: 'not-open' });
   });
@@ -263,14 +263,13 @@ describe('dismissableRows', () => {
 describe('isSelectableRow', () => {
   const withStatus = (status: DisplayRow['status']) => ({ ...assigned('a1'), status });
 
-  it('takes owed, unassigned and paid rows', () => {
+  it('takes owed and unassigned rows', () => {
     expect(isSelectableRow(assigned('a1'))).toBe(true);
     expect(isSelectableRow(unassigned('2026-09-04'))).toBe(true);
-    expect(isSelectableRow(withStatus('paid'))).toBe(true);
   });
 
-  it('leaves out dismissed, tracked and needs-review rows, unless their Payee is gone', () => {
-    for (const status of ['dismissed', 'tracked', 'needs-review'] as const) {
+  it('leaves out paid, dismissed, tracked and needs-review rows, unless their Payee is gone', () => {
+    for (const status of ['paid', 'dismissed', 'tracked', 'needs-review'] as const) {
       expect(isSelectableRow(withStatus(status))).toBe(false);
     }
     expect(isSelectableRow(withStatus('needs-review'), true)).toBe(true);

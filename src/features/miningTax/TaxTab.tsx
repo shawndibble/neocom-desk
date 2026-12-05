@@ -438,7 +438,6 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
     personalRows,
     allPayees,
     knownPayeeIds,
-    isOrphaned,
     pickablePayees,
     links: data?.paymentLinks ?? NO_LINKS,
     madePayments,

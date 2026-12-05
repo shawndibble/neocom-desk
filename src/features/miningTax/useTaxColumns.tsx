@@ -36,7 +36,7 @@ import { OreIcon } from './OreIcon';
 import { formatCount } from '@/lib/formatCount';
 import type { TaxColumnId } from './taxColumns';
 
-const SELECT_COLUMN_CLASS = 'w-9 pl-2 pr-0';
+const SELECT_COLUMN_CLASS = 'dt-select-cell w-9 pl-2 pr-0';
 
 export function statusLabel(t: (key: string) => string, status: MiningTaxRowStatus): string {
   return t(`miningTax.status.${STATUS_LABEL_KEY[status]}`);

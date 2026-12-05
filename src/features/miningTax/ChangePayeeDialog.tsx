@@ -26,7 +26,6 @@ interface ChangePayeeDialogProps {
   request: ChangePayeeRequest;
   payees: readonly PayeeRecord[];
   payments: PayeeChangeInput['payments'];
-  isOrphaned: (dr: DisplayRow) => boolean;
   pricesFor: (hubId: string | undefined, date: string) => ReadonlyMap<number, number>;
   onClose: () => void;
   onChanged: (receipt: PayeeChangeReceipt, payee: PayeeRecord, count: number) => void;
@@ -36,7 +35,6 @@ export function ChangePayeeDialog({
   request: { rows, onlyDeletedPayees },
   payees,
   payments,
-  isOrphaned,
   pricesFor,
   onClose,
   onChanged,
@@ -47,7 +45,6 @@ export function ChangePayeeDialog({
   const { pending, error, run } = useLedgerAction();
   const target = payees.find((p) => p.id === payeeId);
   const unassigned = rows.filter((dr) => dr.assignment === null).length;
-  const paidElsewhere = rows.filter((dr) => dr.status === 'paid' && !isOrphaned(dr)).length;
 
   async function confirm() {
     if (!target) return;
@@ -72,11 +69,6 @@ export function ChangePayeeDialog({
     >
       <div className="space-y-3 text-sm">
         <p className="text-xs text-text-dim">{t('miningTax.changePayee.body')}</p>
-        {paidElsewhere > 0 && (
-          <p className="text-xs text-text-dim">
-            {t('miningTax.changePayee.paidNote', { count: paidElsewhere })}
-          </p>
-        )}
         {unassigned > 0 && (
           <p className="text-xs text-text-dim">
             {t('miningTax.changePayee.unassignedNote', { count: unassigned })}

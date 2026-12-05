@@ -1182,6 +1182,14 @@
     padding-left: 2rem;
   }
 
+  table:not(.dt-stacked) tr.dt-group-member > td.dt-select-cell:first-child {
+    padding-left: 0.5rem;
+  }
+
+  table:not(.dt-stacked) tr.dt-group-member > td.dt-select-cell:first-child + td {
+    padding-left: 2rem;
+  }
+
   /*
    * A cell with no value keeps its label and shows blank, rather than
    * disappearing. Hiding it (`td:empty { display: none }`) would drop a
