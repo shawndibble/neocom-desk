@@ -255,7 +255,7 @@ describe('loadUnitPricesOnDate', () => {
     const data = await loadDatedUnitPricesByHub([ZEOLITES], [undefined], [DATE]);
 
     expect(data.unreachableHubs).toEqual(new Set(['jita']));
-    expect(data.unpriced.has(ZEOLITES)).toBe(true);
+    expect(data.byHubAndDate.get('jita')?.get(DATE)?.get(ZEOLITES)).toBe(0);
   });
 
   it('names only the hub that failed, so a reachable hub keeps its own advice', async () => {
@@ -346,16 +346,6 @@ describe('loadDatedUnitPricesByHub', () => {
     expect(pricesMock.getHubPrices).toHaveBeenCalledTimes(2);
   });
 
-  it('reports what could not be priced per hub (union across dates), and as a union overall', async () => {
-    pricesMock.getHubPrices.mockImplementation(buyMaxByStation({ [JITA.stationId]: 1343 }));
-
-    const { unpricedByHub, unpriced } = await loadDatedUnitPricesByHub([ZEOLITES], ['hek'], [DATE]);
-
-    expect([...(unpricedByHub.get('hek') ?? [])]).toEqual([ZEOLITES]);
-    expect(unpricedByHub.get('jita')?.size).toBe(0);
-    expect([...unpriced]).toEqual([ZEOLITES]);
-  });
-
   it('prices every hub for the whole type list, so a live re-price has something to read', async () => {
     pricesMock.getHubPrices.mockImplementation(
       buyMaxByStation({ [JITA.stationId]: 1343, [HEK.stationId]: 900 })
@@ -394,9 +384,7 @@ describe('pricesAtHubOnDate', () => {
       ['jita', new Map([[DATE, new Map([[ZEOLITES, 1343]])]])],
       ['hek', new Map([[DATE, new Map([[ZEOLITES, 900]])]])],
     ]),
-    unpricedByHub: new Map(),
     sellFallbackByHubAndDate: new Map(),
-    unpriced: new Set(),
   };
 
   it('reads the map belonging to the Payee’s hub and date', () => {
@@ -410,9 +398,7 @@ describe('pricesAtHubOnDate', () => {
   it('falls back to the default hub rather than to nothing when a hub was never loaded', () => {
     const jitaOnly: DatedUnitPrices = {
       byHubAndDate: new Map([['jita', new Map([[DATE, new Map([[ZEOLITES, 1343]])]])]]),
-      unpricedByHub: new Map(),
       sellFallbackByHubAndDate: new Map(),
-      unpriced: new Set(),
     };
     expect(pricesAtHubOnDate(jitaOnly, 'hek', DATE).get(ZEOLITES)).toBe(1343);
   });
@@ -420,9 +406,7 @@ describe('pricesAtHubOnDate', () => {
   it('is empty, never undefined, when nothing at all was loaded', () => {
     const empty: DatedUnitPrices = {
       byHubAndDate: new Map(),
-      unpricedByHub: new Map(),
       sellFallbackByHubAndDate: new Map(),
-      unpriced: new Set(),
     };
     expect(pricesAtHubOnDate(empty, 'hek', DATE).size).toBe(0);
   });

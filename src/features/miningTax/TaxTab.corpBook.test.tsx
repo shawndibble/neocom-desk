@@ -50,13 +50,17 @@ const snapshot = {
   systemSecurity: new Map([[SYSTEM, -0.1]]),
   typeNames: new Map([[ZEO, 'Zeolites']]),
   datedPrices: {
-    byHubAndDate: new Map(),
-    unpricedByHub: new Map(),
+    byHubAndDate: new Map([
+      [
+        'jita',
+        new Map([
+          ['2026-10-17', new Map([[ZEO, 148]])],
+          ['2026-10-13', new Map([[ZEO, 148]])],
+        ]),
+      ],
+    ]),
     sellFallbackByHubAndDate: new Map(),
-    unpriced: new Set<number>(),
   } satisfies DatedUnitPrices,
-  unpricedByHub: new Map(),
-  unpricedTypeIds: new Set<number>(),
 };
 
 const hoisted = vi.hoisted(() => ({
@@ -96,9 +100,7 @@ const { keptDayKey, useNotPayingSetting } = await import('./corpBook/resolve/not
 
 const prices: DatedUnitPrices = {
   byHubAndDate: new Map([['jita', new Map([['2026-10-17', new Map([[ZEO, 148]])]])]]),
-  unpricedByHub: new Map(),
   sellFallbackByHubAndDate: new Map(),
-  unpriced: new Set(),
   sourcesByHubAndDate: new Map([
     ['jita', new Map([['2026-10-17', new Map([[ZEO, 'saved' as const]])]])],
   ]),

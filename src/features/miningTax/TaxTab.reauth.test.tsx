@@ -26,12 +26,8 @@ const snapshot = {
   typeNames: new Map(),
   datedPrices: {
     byHubAndDate: new Map(),
-    unpricedByHub: new Map(),
     sellFallbackByHubAndDate: new Map(),
-    unpriced: new Set<number>(),
   } satisfies DatedUnitPrices,
-  unpricedByHub: new Map(),
-  unpricedTypeIds: new Set<number>(),
 };
 
 vi.mock('@/lib/useRouteSnapshot', () => ({
