@@ -52,7 +52,13 @@ import type { LayerData, MapLayer } from './layers/types';
 import { MAP_OVERLAYS } from './overlays/registry';
 import { SIDE_PANEL_REM } from './panel/sidePanelWidth';
 import type { OverlayFrame } from './overlays/types';
-import { StarMapContext, type MapTrip, type MapViewMode, type StarMapApi } from './starMapContext';
+import {
+  StarMapContext,
+  type BottomCover,
+  type MapTrip,
+  type MapViewMode,
+  type StarMapApi,
+} from './starMapContext';
 import { prepareLayer } from './mapBake';
 import { renderFrame, type DepthFrame, type FrameState, type StaticCache } from './starMapRender';
 import { menuAnchorX } from './systemMenuWidth';
@@ -187,16 +193,31 @@ export function StarMap({
   const fitIds = overlays.find((o) => o.fitIds && o.fitIds.length > 1)?.fitIds ?? null;
   const bounds = useMemo(() => starMapZoomBounds(model.size, size), [model.size, size]);
   const [controlsRight, setControlsRight] = useState(0);
+  const [controlsPx, setControlsPx] = useState(0);
+  const [sheetPx, setSheetPx] = useState<number | null>(null);
+  const [settledSheetPx, setSettledSheetPx] = useState<number | null>(null);
+  const sheetRef = useRef<number | null>(null);
+  const setBottomCover = useCallback((next: BottomCover | null) => {
+    sheetRef.current = next?.px ?? null;
+    setSheetPx(next?.px ?? null);
+    if (!next || next.settled) setSettledSheetPx(next?.px ?? null);
+  }, []);
+  const sheetCover = useCallback(
+    (px: number | null) => (cover === 'bottom' ? (px ?? size.height / 2) : 0),
+    [cover, size.height]
+  );
+  const bottomCover = sheetCover(sheetPx);
   useLayoutEffect(() => {
     setControlsRight(cover === 'right' ? sidePanelCover(rootRef.current) : 0);
+    setControlsPx(controlsRef.current?.offsetHeight ?? 0);
   }, [cover, size]);
   const coverInsets = useCallback(
     (): Insets => ({
       ...NO_COVER,
-      bottom: cover === 'bottom' ? size.height / 2 : 0,
+      bottom: sheetCover(sheetRef.current),
       right: cover === 'right' ? sidePanelCover(rootRef.current) : 0,
     }),
-    [cover, size.height]
+    [cover, sheetCover]
   );
   const aim = useCallback(
     (intent: CameraIntent, covered = true): Camera | null =>
@@ -355,7 +376,7 @@ export function StarMap({
   }, [hint]);
   useEffect(() => {
     if (selectedId !== null) onFocus(selectedId);
-  }, [selectedId, cover]);
+  }, [selectedId, cover, settledSheetPx]);
 
   const onHome = useEffectEvent(() => {
     if (!userMoved.current && selectedId === null && !switching.current) fly(homeIntent);
@@ -493,8 +514,10 @@ export function StarMap({
         else if (fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 })) userMoved.current = true;
       },
       register,
+      height: size.height,
+      setBottomCover,
     }),
-    [model, selectedId, trip, overlays, onSelect, fly, register]
+    [model, selectedId, trip, overlays, onSelect, fly, register, size.height, setBottomCover]
   );
 
   const pointAt = (clientX: number, clientY: number) => {
@@ -627,7 +650,7 @@ export function StarMap({
     }
   }
 
-  const noticeStyle = cover === 'bottom' ? { bottom: `calc(50% + ${EDGE_PX}px)` } : undefined;
+  const noticeStyle = cover === 'bottom' ? { bottom: bottomCover + EDGE_PX } : undefined;
   return (
     <StarMapContext.Provider value={api}>
       <div
@@ -686,10 +709,15 @@ export function StarMap({
         )}
         <div
           ref={controlsRef}
-          className="absolute flex items-end gap-1"
+          className={cx(
+            'absolute flex items-end gap-1',
+            cover === 'bottom' &&
+              size.height - bottomCover < controlsPx + 2 * EDGE_PX &&
+              'invisible'
+          )}
           style={{
             right: EDGE_PX + controlsRight,
-            bottom: cover === 'bottom' ? `calc(50% + ${EDGE_PX}px)` : EDGE_PX,
+            bottom: bottomCover + EDGE_PX,
           }}
         >
           {onViewChange && (

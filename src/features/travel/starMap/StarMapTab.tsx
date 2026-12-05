@@ -28,8 +28,9 @@ import { ROUTER_BASENAME } from '@/app/routerPath';
 import { writeToClipboard } from '@/lib/clipboard';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { useIsDesktop } from '@/lib/useIsDesktop';
-import { useIsPhone } from '@/lib/useIsPhone';
+import { useIsNarrow } from '@/lib/useIsNarrow';
 import { useUrlParams } from '@/lib/useUrlState';
+import { useViewportBoundedHeight } from '@/lib/useViewportBoundedHeight';
 import type { TravelTabProps } from '../travelTab';
 import { useTripParams, useTripRoute } from '../useTripRoute';
 import { MAP_PARAMS } from './mapParams';
@@ -64,7 +65,8 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
   const [params, setParams] = useUrlParams(MAP_PARAMS);
   const model = useStarMapModel();
   const isDesktop = useIsDesktop();
-  const isPhone = useIsPhone();
+  const isNarrow = useIsNarrow();
+  const [fitRef, fitHeight] = useViewportBoundedHeight(0);
   const { current, ...tripParams } = useTripParams();
   const { state: tripState } = useTripRoute(tripParams);
   const { setParams: setTrip, fromId, stopRefs, stops } = tripParams;
@@ -183,64 +185,74 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
         ) : !map || !shownMap ? (
           <Spinner block="panel" label={t('travel.starMap.loading')} />
         ) : (
-          <StarMap
-            key={regionId ?? 'all'}
-            className="h-[calc(100dvh-16rem)] min-h-[24rem] md:h-[calc(100dvh-19rem)] md:min-h-[28rem]"
-            model={shownMap}
-            view={regionId === null ? params.view : '2d'}
-            onViewChange={(view) => setParams({ view })}
-            viewLockedReason={regionId === null ? undefined : t('travel.starMap.view.regionFlat')}
-            layer={shownLayer}
-            data={data}
-            selectedId={selected?.id ?? null}
-            onSelect={select}
-            homeId={onMapSystemId(map, current.systemId)}
-            cover={selected === null ? null : isDesktop ? 'right' : 'bottom'}
-            trip={trip}
-            onOpenRegion={openRegion}
-            systemMenu={(target) => <SystemMenu key={target.system.id} {...target} trip={trip} />}
-            onUserMove={followed ? () => setFollowPaused(true) : undefined}
-            footer={!isPhone && <MapLegend layer={layer} data={data} />}
+          <div
+            ref={fitRef}
+            className="h-[calc(100dvh-16rem)] min-h-60 md:h-[calc(100dvh-19rem)] md:min-h-[28rem]"
+            style={
+              isNarrow && fitHeight !== null
+                ? { height: `calc(${fitHeight}px - var(--bottom-nav-clearance) - 0.5rem)` }
+                : undefined
+            }
           >
-            {followed && (
-              <FollowStrip
-                key={followed.characterId}
-                character={followed}
-                model={map}
-                paused={followPaused}
-                onResume={() => setFollowPaused(false)}
-              />
-            )}
-            {isPhone && (
-              <div className="absolute top-2 right-2">
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button size="sm">
-                      {t('travel.starMap.legend')}
-                      <Icon.Expanded />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    aria-label={t('travel.starMap.legend')}
-                    align="end"
-                    className="w-[min(20rem,calc(100vw-2rem))] p-3"
-                  >
-                    <MapLegend layer={layer} data={data} />
-                  </PopoverContent>
-                </Popover>
-              </div>
-            )}
-            {!isDesktop && (
-              <SystemDrawer
-                system={selected}
-                model={map}
-                layer={layer}
-                data={data}
-                trip={trip}
-                onClose={close}
-              />
-            )}
-          </StarMap>
+            <StarMap
+              key={regionId ?? 'all'}
+              className="h-full"
+              model={shownMap}
+              view={regionId === null ? params.view : '2d'}
+              onViewChange={(view) => setParams({ view })}
+              viewLockedReason={regionId === null ? undefined : t('travel.starMap.view.regionFlat')}
+              layer={shownLayer}
+              data={data}
+              selectedId={selected?.id ?? null}
+              onSelect={select}
+              homeId={onMapSystemId(map, current.systemId)}
+              cover={selected === null ? null : isDesktop ? 'right' : 'bottom'}
+              trip={trip}
+              onOpenRegion={openRegion}
+              systemMenu={(target) => <SystemMenu key={target.system.id} {...target} trip={trip} />}
+              onUserMove={followed ? () => setFollowPaused(true) : undefined}
+              footer={!isNarrow && <MapLegend layer={layer} data={data} />}
+            >
+              {followed && (
+                <FollowStrip
+                  key={followed.characterId}
+                  character={followed}
+                  model={map}
+                  paused={followPaused}
+                  onResume={() => setFollowPaused(false)}
+                />
+              )}
+              {isNarrow && (
+                <div className="absolute top-2 right-2">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button size="sm">
+                        {t('travel.starMap.legend')}
+                        <Icon.Expanded />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      aria-label={t('travel.starMap.legend')}
+                      align="end"
+                      className="w-[min(20rem,calc(100vw-2rem))] p-3"
+                    >
+                      <MapLegend layer={layer} data={data} />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              )}
+              {!isDesktop && (
+                <SystemDrawer
+                  system={selected}
+                  model={map}
+                  layer={layer}
+                  data={data}
+                  trip={trip}
+                  onClose={close}
+                />
+              )}
+            </StarMap>
+          </div>
         )}
       </TabPanel>
       {isDesktop && map && (

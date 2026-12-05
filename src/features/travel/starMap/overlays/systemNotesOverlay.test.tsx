@@ -22,6 +22,8 @@ function api(frames: (OverlayFrame | null)[]): StarMapApi {
       frames.push(frame);
       return () => frames.push(null);
     },
+    height: 0,
+    setBottomCover: () => {},
   };
 }
 
