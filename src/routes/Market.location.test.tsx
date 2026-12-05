@@ -106,7 +106,7 @@ describe('Location Mode and the Global Market Region (issue #3)', () => {
     server.use(
       http.get(`${ESI_BASE_URL}/markets/${RIFTER_REGION_ID}/orders`, () =>
         HttpResponse.json(
-          [1_000_000, 50_000_000].map((price, i) => ({
+          [1_000_000, 1_100_000, 50_000_000].map((price, i) => ({
             order_id: 100 + i,
             type_id: 587,
             is_buy_order: false,
