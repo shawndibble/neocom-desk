@@ -11,6 +11,7 @@ import {
 import type { RunningAccountCheckpoint } from '../../../functions/src/corpTaxBookCheckpoint';
 import {
   isSameJournalTransfer,
+  matchesStatedAmount,
   matchesStatedTransfer,
 } from '../../../functions/src/corpTaxBookTransferMatch';
 import {
@@ -1604,10 +1605,10 @@ export function inFlightDonations(
   const taken = new Set<InFlightDonation>();
   const seen = new Set<InFlightDonation>();
   for (const stated of sent.filter((d) => d.stated)) {
-    const real = sent.find((d) => !d.stated && !seen.has(d) && matchesStatedTransfer(stated, d));
+    const real = sent.find((d) => !d.stated && !seen.has(d) && matchesStatedAmount(stated, d));
     if (real) {
       seen.add(real);
-      taken.add(stated);
+      taken.add(real.characterId === stated.characterId ? stated : real);
     }
   }
   const gap = (a: { at: string }, b: { at: string }) =>
@@ -1628,11 +1629,11 @@ export function inFlightDonations(
   };
   pairOff(
     held.filter((h) => h.source !== 'manual'),
-    (h, d) => (d.stated ? matchesStatedTransfer(d, h) : isSameJournalTransfer(h, d))
+    (h, d) => (d.stated ? matchesStatedAmount(d, h) : isSameJournalTransfer(h, d))
   );
   pairOff(
     held.filter((h) => h.source === 'manual'),
-    matchesStatedTransfer
+    (h, d) => (d.stated ? matchesStatedAmount(d, h) : matchesStatedTransfer(h, d))
   );
   return sent.filter((d) => !taken.has(d));
 }
