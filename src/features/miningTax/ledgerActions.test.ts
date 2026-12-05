@@ -13,7 +13,7 @@ import type { MoonMiningTaxRow } from './snapshot';
 import {
   acceptNewTotal,
   assign,
-  assignmentsMovedWithPayee,
+  changePayee,
   combine,
   continueSession,
   deletePayee,
@@ -24,7 +24,9 @@ import {
   unassign,
   uncombine,
   undoContinue,
+  undoPayeeChange,
 } from './ledgerActions';
+import { loadPayeeRunningAccounts } from './paymentLinkStore';
 
 const syncMock = vi.hoisted(() => ({ scheduleSync: vi.fn() }));
 vi.mock('@/sync', () => syncMock);
@@ -492,14 +494,7 @@ describe('deletePayee', () => {
     expect((await stored()).every((a) => a.groupId === 'g')).toBe(true);
   });
 
-  it("decides paid off the Payee's account, never a stored mark", async () => {
-    const markedOnly = assignment({ id: 'm1', date: '2026-09-01', status: 'paid', payment });
-    await db.miningTaxAssignments.bulkPut([markedOnly]);
-    expect((await deletePayee(payeeA, 'p2')).ok).toBe(true);
-    expect((await stored())[0].payeeId).toBe('p2');
-  });
-
-  it('leaves standalone paid days, and Combined Entries with nothing owed, where they are', async () => {
+  it('moves every entry, paid history included, and the payments with them', async () => {
     const standalonePaid = assignment({ id: 's1', date: '2026-08-01' });
     const settledGroup = [
       assignment({ id: 'h1', groupId: 'h', date: '2026-08-02' }),
@@ -511,7 +506,15 @@ describe('deletePayee', () => {
     expect((await deletePayee(payeeA, 'p2')).ok).toBe(true);
 
     const payeeOf = new Map((await stored()).map((a) => [a.id, a.payeeId]));
-    expect(Object.fromEntries(payeeOf)).toEqual({ s1: 'p1', h1: 'p1', h2: 'p1', g2: 'p2' });
+    expect(Object.fromEntries(payeeOf)).toEqual({ s1: 'p2', h1: 'p2', h2: 'p2', g2: 'p2' });
+    expect((await db.miningTaxPaymentLinks.get('journal:41'))?.payeeId).toBe('p2');
+  });
+
+  it('stamps the moved entries with the new Payee’s EVE entity', async () => {
+    await db.payees.put({ ...payeeB, entityId: 98000009, entityKind: 'corporation' });
+    await db.miningTaxAssignments.bulkPut([assignment({ id: 's1', payeeEntityId: 5 })]);
+    expect((await deletePayee(payeeA, 'p2')).ok).toBe(true);
+    expect((await stored())[0]).toMatchObject({ payeeId: 'p2', payeeEntityId: 98000009 });
   });
 
   it('changes nothing and syncs nothing when the Payee delete fails after the move', async () => {
@@ -537,27 +540,170 @@ describe('deletePayee', () => {
     });
   });
 
-  it('deletes only the Payee when there is nowhere to move its entries', async () => {
+  it('refuses to delete a Payee that still holds entries with nowhere to move them', async () => {
     await db.miningTaxAssignments.bulkPut([owedDay]);
 
-    expect((await deletePayee(payeeA)).ok).toBe(true);
+    expect(await deletePayee(payeeA)).toMatchObject({ ok: false, reason: 'save-failed' });
 
     expect((await stored())[0].payeeId).toBe('p1');
+    expect(await db.payees.get('p1')).toEqual(payeeA);
+  });
+
+  it('moves the entries to the rest of a merged Payee when no target is given', async () => {
+    const alt: PayeeRecord = { ...payeeA, id: 'p9', characterId: 2 };
+    await db.payees.put(alt);
+    await db.miningTaxAssignments.bulkPut([owedDay]);
+    expect((await deletePayee(payeeA)).ok).toBe(true);
+    expect((await stored())[0].payeeId).toBe('p9');
+  });
+
+  it('deletes a Payee that holds no entries', async () => {
+    expect((await deletePayee(payeeA)).ok).toBe(true);
     expect(await db.payees.get('p1')).toBeUndefined();
     expect(syncMock.scheduleSync).toHaveBeenCalledWith(CHAR, {
       collections: ['miningTaxAssignments', 'payees'],
     });
   });
+});
 
-  it('counts what a move takes: owed days plus the rest of their Combined Entries', () => {
-    const elsewhere = assignment({ id: 'x1', payeeId: 'p2', groupId: 'g' });
-    expect(
-      assignmentsMovedWithPayee([paidDay, owedDay, elsewhere], 'p1', (a) =>
-        a.id === 'g1' ? 'paid' : 'outstanding'
-      )
-        .map((a) => a.id)
-        .sort()
-    ).toEqual(['g1', 'g2']);
+describe('changePayee', () => {
+  const POLICE = 98000001;
+  const police: PayeeRecord = {
+    id: 'police-a',
+    characterId: CHAR,
+    name: 'Police',
+    defaultTaxPct: 8,
+    entityId: POLICE,
+    entityKind: 'corporation',
+    updatedAt: 1,
+  };
+  const policeB: PayeeRecord = { ...police, id: 'police-b', characterId: 2 };
+  const deadLink = {
+    id: 'journal:41',
+    characterId: 3,
+    payeeId: 'dead',
+    kind: 'journal' as const,
+    refId: 41,
+    amount: 100,
+    paidOn: '2026-09-06',
+    source: 'auto' as const,
+    updatedAt: 1,
+  };
+
+  beforeEach(async () => {
+    await db.miningTaxPaymentLinks.clear();
+    await db.payees.bulkPut([police, policeB]);
+  });
+
+  it('moves orphaned rows with their payments, so paid rows stay paid', async () => {
+    const orphan = assignment({ id: 'o1', payeeId: 'dead', taxPct: 10, taxOwed: 100 });
+    await db.miningTaxAssignments.put(orphan);
+    await db.miningTaxPaymentLinks.put(deadLink);
+
+    const result = await changePayee(police, { assignments: [orphan] });
+
+    expect(result.ok).toBe(true);
+    const [moved] = await stored();
+    expect(moved).toMatchObject({
+      payeeId: 'police-a',
+      payeeEntityId: POLICE,
+      taxPct: 10,
+      taxOwed: 100,
+    });
+    expect((await db.miningTaxPaymentLinks.get('journal:41'))?.payeeId).toBe('police-a');
+    expect((await loadPayeeRunningAccounts()).isPaid(moved)).toBe(true);
+    expect(syncMock.scheduleSync).toHaveBeenCalledWith(CHAR, {
+      collections: ['miningTaxAssignments', 'payees'],
+    });
+    expect(syncMock.scheduleSync).toHaveBeenCalledWith(3, {
+      collections: ['miningTaxPaymentLinks'],
+    });
+  });
+
+  it('gives each character’s rows to its own record of the Payee', async () => {
+    const mine = assignment({ id: 'o1', payeeId: 'dead' });
+    const theirs = assignment({ id: 'o2', characterId: 2, payeeId: 'dead' });
+    const stranger = assignment({ id: 'o3', characterId: 7, payeeId: 'dead' });
+    await db.miningTaxAssignments.bulkPut([mine, theirs, stranger]);
+
+    expect((await changePayee(policeB, { assignments: [mine, theirs, stranger] })).ok).toBe(true);
+
+    const payeeOf = Object.fromEntries((await stored()).map((a) => [a.id, a.payeeId]));
+    expect(payeeOf).toEqual({ o1: 'police-a', o2: 'police-b', o3: 'police-a' });
+  });
+
+  it('leaves a live Payee’s payments with that Payee', async () => {
+    await db.payees.put({
+      id: 'p1',
+      characterId: CHAR,
+      name: 'A',
+      defaultTaxPct: 10,
+      updatedAt: 1,
+    });
+    const live = assignment({ id: 'l1', payeeId: 'p1' });
+    await db.miningTaxAssignments.put(live);
+    await db.miningTaxPaymentLinks.put({ ...deadLink, payeeId: 'p1' });
+
+    expect((await changePayee(police, { assignments: [live] })).ok).toBe(true);
+
+    expect((await stored())[0].payeeId).toBe('police-a');
+    expect((await db.miningTaxPaymentLinks.get('journal:41'))?.payeeId).toBe('p1');
+  });
+
+  it('moves from the stored record, not the displayed one', async () => {
+    const storedRow = assignment({ id: 'o1', payeeId: 'dead', status: 'needs-review' });
+    await db.miningTaxAssignments.put(storedRow);
+
+    await changePayee(police, { assignments: [{ ...storedRow, status: 'paid' }] });
+
+    expect((await stored())[0].status).toBe('needs-review');
+  });
+
+  it('assigns unassigned ore to the Payee as part of the same change', async () => {
+    const result = await changePayee(police, {
+      assignments: [],
+      create: [
+        {
+          characterId: 2,
+          date: '2026-09-07',
+          solarSystemId: SYSTEM,
+          oreLines: [{ typeId: ORE, quantity: 10 }],
+          taxPct: 8,
+          estimatedValue: 100,
+          taxOwed: 8,
+        },
+      ],
+    });
+    expect(result.ok).toBe(true);
+    expect(await stored()).toEqual([
+      expect.objectContaining({ characterId: 2, payeeId: 'police-b', payeeEntityId: POLICE }),
+    ]);
+  });
+
+  it('undoes the whole change: rows, payments and created assignments', async () => {
+    const orphan = assignment({ id: 'o1', payeeId: 'dead' });
+    await db.miningTaxAssignments.put(orphan);
+    await db.miningTaxPaymentLinks.put(deadLink);
+    const result = await changePayee(police, {
+      assignments: [orphan],
+      create: [
+        {
+          characterId: CHAR,
+          date: '2026-09-07',
+          solarSystemId: SYSTEM,
+          oreLines: [{ typeId: ORE, quantity: 10 }],
+          taxPct: 8,
+          estimatedValue: 100,
+          taxOwed: 8,
+        },
+      ],
+    });
+    if (!result.ok) throw new Error('change failed');
+
+    expect((await undoPayeeChange(result.value)).ok).toBe(true);
+
+    expect((await stored()).map((a) => [a.id, a.payeeId])).toEqual([['o1', 'dead']]);
+    expect((await db.miningTaxPaymentLinks.get('journal:41'))?.payeeId).toBe('dead');
   });
 });
 

@@ -4,15 +4,16 @@ import type { DisplayRow, GroupMember } from '@/features/miningTax/groupRows';
 import {
   combineEligibility,
   dismissableRows,
+  isSelectableRow,
   settleUpMembers,
 } from '@/features/miningTax/selection';
 import type { SettleUpRow } from '@/features/miningTax/SettleUpDialog';
 import type { TaxDialogActions } from '@/features/miningTax/useTaxDialogs';
-import { isSelectableRow } from '@/features/miningTax/useTaxColumns';
 import { useStickyClearance } from '@/lib/useStickyClearance';
 
 export function useTaxSelection(
-  openRows: readonly DisplayRow[],
+  rows: readonly DisplayRow[],
+  isOrphaned: (dr: DisplayRow) => boolean,
   settleUpRowsFor: (members: readonly GroupMember[]) => SettleUpRow[],
   actions: TaxDialogActions
 ) {
@@ -20,10 +21,7 @@ export function useTaxSelection(
   const toolbarRef = useRef<HTMLDivElement>(null);
   const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
 
-  const selectedRows = useMemo(
-    () => openRows.filter((dr) => selection.has(dr.key)),
-    [openRows, selection]
-  );
+  const selectedRows = useMemo(() => rows.filter((dr) => selection.has(dr.key)), [rows, selection]);
   useStickyClearance(toolbarRef, 'selection-toolbar', {
     enabled: selectedRows.length > 0,
   });
@@ -53,7 +51,11 @@ export function useTaxSelection(
 
   const clearSelection = useCallback(() => setSelection(new Set()), []);
 
-  const selectableVisible = openRows.filter(isSelectableRow);
+  const isSelectable = useCallback(
+    (dr: DisplayRow) => isSelectableRow(dr, isOrphaned(dr)),
+    [isOrphaned]
+  );
+  const selectableVisible = rows.filter(isSelectable);
 
   const selectedPayeeIds = [...new Set(selectedSettleUpRows.map((r) => r.assignment.payeeId))];
   const linkSelectedBlocked =
@@ -72,6 +74,7 @@ export function useTaxSelection(
     selectedPayeeIds,
     linkSelectedBlocked,
     selectableVisible,
+    isSelectable,
     combine,
     dismissTargets,
     handleCombineSelected,

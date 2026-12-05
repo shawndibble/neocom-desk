@@ -57,6 +57,7 @@ interface PayeeManagerDialogProps {
   initialCharacterId: number;
   onChanged: () => void;
   owedByPayee?: ReadonlyMap<string, PayeeOwed>;
+  entriesByPayee?: ReadonlyMap<string, number>;
   systemsByPayee?: ReadonlyMap<string, ReadonlySet<number>>;
   systemNames?: ReadonlyMap<number, string>;
   bookCorporations?: readonly BookCorporation[];
@@ -69,7 +70,6 @@ interface PayeeManagerDialogProps {
 export interface PayeeOwed {
   amount: number;
   count: number;
-  moving: number;
 }
 
 interface DraftPayee {
@@ -115,6 +115,7 @@ export function PayeeManagerDialog({
   initialCharacterId,
   onChanged,
   owedByPayee,
+  entriesByPayee,
   systemsByPayee,
   systemNames,
   bookCorporations = NO_BOOK_CORPORATIONS,
@@ -327,12 +328,17 @@ export function PayeeManagerDialog({
     setMoveTargetId('');
   }
 
-  function confirmDelete(moveAndDelete = false) {
+  function confirmDelete() {
     const payee = deletingPayee;
-    setDeletingPayee(null);
     if (!payee) return;
-    const owed = owedOfGroup(groupOf(payee.id));
-    void handleDelete(payee, moveAndDelete && owed && moveTargetId ? moveTargetId : undefined);
+    const held = entriesOfGroup(groupOf(payee.id)) > 0;
+    if (held && !moveTargetId) return;
+    setDeletingPayee(null);
+    void handleDelete(payee, held ? moveTargetId : undefined);
+  }
+
+  function entriesOfGroup(group: PayeeGroup | undefined): number {
+    return group?.members.reduce((n, m) => n + (entriesByPayee?.get(m.id) ?? 0), 0) ?? 0;
   }
 
   function owedOfGroup(group: PayeeGroup | undefined): PayeeOwed | undefined {
@@ -341,7 +347,6 @@ export function PayeeManagerDialog({
     return parts.reduce((sum, o) => ({
       amount: sum.amount + o.amount,
       count: sum.count + o.count,
-      moving: sum.moving + o.moving,
     }));
   }
 
@@ -386,6 +391,7 @@ export function PayeeManagerDialog({
   const deletingGroup = deletingPayee ? groupOf(deletingPayee.id) : undefined;
   const deletingOwed =
     (owedOfGroup(deletingGroup)?.count ?? 0) > 0 ? owedOfGroup(deletingGroup) : undefined;
+  const deletingEntries = entriesOfGroup(deletingGroup);
   const moveTargets = groups.filter((g) => g !== deletingGroup).map((g) => g.primary);
 
   const archivedGroups = groups.filter((g) => isArchived?.(g.primary.id));
@@ -705,20 +711,25 @@ export function PayeeManagerDialog({
         onClose={() => setDeletingPayee(null)}
         title={t('miningTax.deletePayeeAction')}
       >
-        {deletingOwed ? (
+        {deletingEntries > 0 ? (
           <div className="space-y-3">
-            <p className="text-xs">
-              {t('miningTax.payees.deleteOwed', {
-                name: deletingPayee?.name ?? '',
-                count: deletingOwed.count,
-                amount: formatIsk(deletingOwed.amount, 0),
-              })}
-            </p>
-            {moveTargets.length > 0 && deletingOwed.moving > deletingOwed.count && (
+            {deletingOwed && (
               <p className="text-xs">
-                {t('miningTax.payees.moveTakesCombined', { count: deletingOwed.moving })}
+                {t('miningTax.payees.deleteOwed', {
+                  name: deletingPayee?.name ?? '',
+                  count: deletingOwed.count,
+                  amount: formatIsk(deletingOwed.amount, 0),
+                })}
               </p>
             )}
+            <p className="text-xs">
+              {t(
+                moveTargets.length > 0
+                  ? 'miningTax.payees.deleteHoldsEntries'
+                  : 'miningTax.payees.deleteNoMoveTarget',
+                { name: deletingPayee?.name ?? '', count: deletingEntries }
+              )}
+            </p>
             {moveTargets.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
                 <Select value={moveTargetId} onValueChange={setMoveTargetId}>
@@ -742,21 +753,15 @@ export function PayeeManagerDialog({
                   <Button
                     variant="danger"
                     aria-disabled={!moveTargetId || undefined}
-                    onClick={() => confirmDelete(true)}
+                    onClick={confirmDelete}
                   >
                     {t('miningTax.payees.moveAndDelete')}
                   </Button>
                 </Tooltip>
               </div>
             )}
-            <p className="text-[0.6875rem] text-text-dim">
-              {t('miningTax.payees.deleteAnywayHint')}
-            </p>
             <DialogFooter>
               <Button onClick={() => setDeletingPayee(null)}>{t('filters.cancel')}</Button>
-              <Button onClick={() => confirmDelete(false)}>
-                {t('miningTax.payees.deleteAnyway')}
-              </Button>
             </DialogFooter>
           </div>
         ) : (
@@ -766,7 +771,7 @@ export function PayeeManagerDialog({
             </p>
             <DialogFooter className="mt-3">
               <Button onClick={() => setDeletingPayee(null)}>{t('filters.cancel')}</Button>
-              <Button variant="danger" onClick={() => confirmDelete(false)}>
+              <Button variant="danger" onClick={confirmDelete}>
                 {t('miningTax.deletePayeeAction')}
               </Button>
             </DialogFooter>

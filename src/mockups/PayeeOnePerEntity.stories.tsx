@@ -30,7 +30,7 @@ function Dialog({ payees }: { payees: PayeeRecord[] }) {
       payeesByCharacter={byCharacter}
       initialCharacterId={1}
       onChanged={() => {}}
-      owedByPayee={new Map([['a', { amount: 41_200_000, count: 6, moving: 6 }]])}
+      owedByPayee={new Map([['a', { amount: 41_200_000, count: 6 }]])}
     />
   );
 }

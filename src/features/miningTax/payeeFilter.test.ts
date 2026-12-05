@@ -6,6 +6,7 @@ import {
   payeeFilterParam,
   resolvePayeeFilter,
   togglePayeeFilter,
+  UNKNOWN_PAYEE_FILTER,
 } from './payeeFilter';
 
 const rowFor = (payeeId: string | undefined) =>
@@ -79,5 +80,27 @@ describe('togglePayeeFilter', () => {
   it('ticking every Payee reads as all', () => {
     expect(togglePayeeFilter(new Set(['a']), ['a', 'b'], 'b')).toBe('all');
     expect(togglePayeeFilter('none', ['a'], 'a')).toBe('all');
+  });
+});
+
+describe('the Unknown Payee option', () => {
+  const known = new Set(['a', 'b']);
+
+  it('keeps the rows whose Payee no longer exists', () => {
+    const rows = [rowFor('a'), rowFor('dead'), rowFor(undefined)];
+    expect(
+      filterRowsByPayee(rows, new Set([UNKNOWN_PAYEE_FILTER]), new Map(), known).map((r) => r.key)
+    ).toEqual(['dead']);
+    expect(
+      filterRowsByPayee(rows, new Set(['a', UNKNOWN_PAYEE_FILTER]), new Map(), known).map(
+        (r) => r.key
+      )
+    ).toEqual(['a', 'dead']);
+  });
+
+  it('survives resolving while it is one of the options', () => {
+    expect(
+      resolvePayeeFilter(new Set([UNKNOWN_PAYEE_FILTER]), ['a', 'b', UNKNOWN_PAYEE_FILTER])
+    ).toEqual(new Set([UNKNOWN_PAYEE_FILTER]));
   });
 });

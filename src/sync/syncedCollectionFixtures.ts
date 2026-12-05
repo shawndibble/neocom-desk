@@ -178,6 +178,7 @@ export const FULL_MINING_TAX_ASSIGNMENT: Required<MiningTaxAssignmentRecord> = {
   date: '2026-09-04',
   solarSystemId: 30000142,
   payeeId: 'payee1',
+  payeeEntityId: 98000001,
   oreLines: [{ typeId: 45490, quantity: 1000 }],
   taxPct: 10,
   estimatedValue: 5_000_000,

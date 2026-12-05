@@ -20,6 +20,7 @@ interface TaxSelectionBarProps {
   selectedPayeeIds: (string | undefined)[];
   linkSelectedBlocked: string | null;
   actions: TaxDialogActions;
+  onChangePayee: (rows: DisplayRow[]) => void;
 }
 
 export function TaxSelectionBar({
@@ -37,6 +38,7 @@ export function TaxSelectionBar({
   selectedPayeeIds,
   linkSelectedBlocked,
   actions,
+  onChangePayee,
 }: TaxSelectionBarProps) {
   return (
     <div ref={toolbarRef} className="sticky bottom-[var(--bottom-nav-clearance)] z-30 md:bottom-3">
@@ -57,6 +59,7 @@ export function TaxSelectionBar({
           if (!payeeId) return;
           actions.openLinkPayment({ payeeId });
         }}
+        onChangePayee={() => onChangePayee(selectedRows)}
       />
     </div>
   );

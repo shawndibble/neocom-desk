@@ -4,7 +4,7 @@ import type { PayeePaymentLink } from '@/engine/miningTax/payeeRunningAccount';
 import { allMembers, type DisplayRow } from '@/features/miningTax/groupRows';
 import { systemsByPayee } from '@/features/miningTax/suggestPayee';
 import { useLinkSuggestions } from '@/features/miningTax/useMadePayments';
-import { computeOwedByPayee } from './owedByPayee';
+import { computeOwedByPayee, countEntriesByPayee } from './owedByPayee';
 import { computePayeeBalances, type BookOwedDays } from './balances';
 import { unassignedSummary } from './owedNow';
 import type { PayeeRunningAccounts } from './payeeRunningAccounts';
@@ -80,6 +80,8 @@ export function useTaxBalances({
     [everyAssignment, accounts]
   );
 
+  const entriesByPayee = useMemo(() => countEntriesByPayee(everyAssignment), [everyAssignment]);
+
   return {
     accounts,
     balances,
@@ -88,5 +90,6 @@ export function useTaxBalances({
     linkSuggestions,
     payeeSystems,
     owedByPayee,
+    entriesByPayee,
   };
 }

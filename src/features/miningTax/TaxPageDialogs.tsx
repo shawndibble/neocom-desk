@@ -28,6 +28,7 @@ interface TaxPageDialogsProps {
   characters: TrackedCharacter[];
   payeesByCharacter: ReadonlyMap<number, PayeeRecord[]> | undefined;
   owedByPayee: ReadonlyMap<string, PayeeOwed>;
+  entriesByPayee: ReadonlyMap<string, number>;
   systemsByPayee: ReadonlyMap<string, ReadonlySet<number>>;
   systemNames: ReadonlyMap<number, string>;
   bookCorporations: readonly BookCorporation[];
@@ -49,6 +50,7 @@ export function TaxPageDialogs({
   characters,
   payeesByCharacter,
   owedByPayee,
+  entriesByPayee,
   systemsByPayee,
   systemNames,
   bookCorporations,
@@ -84,6 +86,7 @@ export function TaxPageDialogs({
             initialCharacterId={payeeManagerCharacterId}
             onChanged={refresh}
             owedByPayee={owedByPayee}
+            entriesByPayee={entriesByPayee}
             systemsByPayee={systemsByPayee}
             systemNames={systemNames}
             bookCorporations={bookCorporations}

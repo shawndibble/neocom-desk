@@ -9,6 +9,7 @@ import { applySurveyConnections } from './surveyConnections';
 import { readCompressedOre } from './oreForm';
 import { repriceForOreForm } from './oreFormReprice';
 import { coalesceAssignments } from './coalesce';
+import { stampPayeeEntities } from './payeeEntityStamp';
 import { PayeeRunningAccounts } from './payeeRunningAccounts';
 import {
   linksReady,
@@ -79,6 +80,7 @@ export async function loadMoonMiningTaxSnapshot(): Promise<MoonMiningTaxSnapshot
         .map((ledger) => reconcileAssignments(ledger.characterId, ledger.entries, grown))
     );
     await Promise.all(ledgers.map((ledger) => repriceForOreForm(ledger.characterId, grown)));
+    await stampPayeeEntities().catch(() => undefined);
   }
 
   const rows: MoonMiningTaxRow[] = [];

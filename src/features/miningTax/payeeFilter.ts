@@ -3,6 +3,8 @@ import type { DisplayRow } from '@/features/miningTax/groupRows';
 
 export type PayeeFilter = ReadonlySet<string> | 'all' | 'none';
 
+export const UNKNOWN_PAYEE_FILTER = '~unknown';
+
 export function payeeFilterParam(): UrlParamCodec<PayeeFilter> {
   return {
     parse: (raw) =>
@@ -37,13 +39,16 @@ export function canonicalizePayeeFilter(
 export function filterRowsByPayee(
   rows: DisplayRow[],
   resolved: PayeeFilter,
-  aliases: ReadonlyMap<string, string> = new Map()
+  aliases: ReadonlyMap<string, string> = new Map(),
+  known?: ReadonlySet<string>
 ): DisplayRow[] {
   if (resolved === 'all') return rows;
   if (resolved === 'none') return [];
+  const unknown = known !== undefined && resolved.has(UNKNOWN_PAYEE_FILTER);
   return rows.filter((dr) => {
     const id = dr.assignment?.payeeId;
-    return id !== undefined && resolved.has(canonicalPayeeId(aliases, id));
+    if (id === undefined) return false;
+    return resolved.has(canonicalPayeeId(aliases, id)) || (unknown && !known.has(id));
   });
 }
 

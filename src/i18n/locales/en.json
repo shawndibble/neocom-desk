@@ -9504,7 +9504,8 @@
       "mixed-character": "Only entries mined by the same character can be combined.",
       "mixed-system": "Only entries in the same solar system can be combined.",
       "multiple-groups": "These are already part of two different combined entries — split one apart first.",
-      "mixed-terms": "These don't agree on a Payee and tax % — assign them to the same Payee first."
+      "mixed-terms": "These don't agree on a Payee and tax % — assign them to the same Payee first.",
+      "not-open": "Only owed or unassigned entries can be combined."
     },
     "dismissSelectedAction": "Dismiss {{count}}",
     "dismissBlockedHint": "Only unassigned entries can be dismissed.",
@@ -9728,13 +9729,13 @@
       "defaultSystemTaken": "{{system}} is already the default system of {{payee}}. Remove it there first.",
       "deleteOwed_one": "{{name}} still has {{count}} owed entry ({{amount}} ISK).",
       "deleteOwed_other": "{{name}} still has {{count}} owed entries ({{amount}} ISK).",
-      "moveTakesCombined_one": "Moving takes {{count}} entry, counting the other days of the Combined Entries they're in.",
-      "moveTakesCombined_other": "Moving takes {{count}} entries, counting the other days of the Combined Entries they're in.",
+      "deleteHoldsEntries_one": "{{name}} holds {{count}} entry, paid ones included. Pick the Payee to move it to; its payments move with it.",
+      "deleteHoldsEntries_other": "{{name}} holds {{count}} entries, paid ones included. Pick the Payee to move them to; their payments move with them.",
+      "deleteNoMoveTarget_one": "{{name}} holds {{count}} entry and there is no other Payee to move it to. Add one first, or archive {{name}} instead.",
+      "deleteNoMoveTarget_other": "{{name}} holds {{count}} entries and there is no other Payee to move them to. Add one first, or archive {{name}} instead.",
       "moveToLabel": "Move them to…",
       "moveAndDelete": "Move and delete",
       "moveAndDeleteNeedsTarget": "Pick the Payee to move their rows to first.",
-      "deleteAnyway": "Delete anyway",
-      "deleteAnywayHint": "Deleting anyway keeps those entries, but they will show as \"Unknown Payee\" until you assign them again.",
       "deleteFailed": "Couldn’t delete {{name}} — nothing was changed. Try again.",
       "bookLink": {
         "note": "{{corp}} keeps a Corp Tax Book. Link this Payee to it so the book counts what you pay as its own.",
@@ -9830,7 +9831,39 @@
       "unlinkedPayees_one": "{{count}} Payee isn't linked to anyone in EVE",
       "unlinkedPayees_other": "{{count}} Payees aren't linked to anyone in EVE",
       "unlinkedPayeesDetail": "No single corporation or character in EVE has the name of {{names}}. A Corp Tax Book can't tell what you paid such a Payee. Edit each in Manage Payees to pick who it is.",
-      "unlinkedPayeesAction": "Manage Payees"
+      "unlinkedPayeesAction": "Manage Payees",
+      "orphanedPaidTo_one": "{{count}} entry points to a deleted Payee. Its payments went to {{name}}.",
+      "orphanedPaidTo_other": "{{count}} entries point to a deleted Payee. Their payments went to {{name}}.",
+      "orphanedUnknown_one": "{{count}} entry points to a deleted Payee, and its payments don't say who it was.",
+      "orphanedUnknown_other": "{{count}} entries point to a deleted Payee, and their payments don't say who it was.",
+      "orphanedDetail": "They show as \"Unknown Payee\". Their tax, status and payments stay as they are when you give them a Payee.",
+      "orphanedRecreate": "Recreate Payee and reassign",
+      "orphanedReassign": "Reassign to {{name}}",
+      "orphanedAssign": "Assign"
+    },
+    "orphaned": {
+      "reconnected_one": "{{count}} entry of a deleted Payee is back on {{names}}.",
+      "reconnected_other": "{{count}} entries of a deleted Payee are back on {{names}}.",
+      "recreateTitle": "Recreate {{name}}",
+      "recreateBody_one": "Adds {{name}} as a Payee again and gives it the {{count}} entry that pointed to the deleted one. Its tax, status and payments stay as they are.",
+      "recreateBody_other": "Adds {{name}} as a Payee again and gives it the {{count}} entries that pointed to the deleted one. Their tax, status and payments stay as they are.",
+      "recreateRateLabel": "Default tax %",
+      "recreateRateHint": "The entries had different rates, so pick the one new entries get.",
+      "recreateConfirm": "Recreate and reassign",
+      "recreated_one": "Recreated {{name}} with {{count}} entry.",
+      "recreated_other": "Recreated {{name}} with {{count}} entries."
+    },
+    "changePayee": {
+      "action": "Change Payee…",
+      "title_one": "Change the Payee of {{count}} entry",
+      "title_other": "Change the Payee of {{count}} entries",
+      "body": "Tax %, status and payments stay as they are.",
+      "unassignedNote_one": "{{count}} unassigned entry is assigned at the Payee's default rate.",
+      "unassignedNote_other": "{{count}} unassigned entries are assigned at the Payee's default rate.",
+      "confirm": "Change Payee",
+      "done_one": "Moved {{count}} entry to {{name}}.",
+      "done_other": "Moved {{count}} entries to {{name}}.",
+      "undone": "Put the entries back."
     },
     "owed": {
       "entriesFor_one": "{{count}} entry",

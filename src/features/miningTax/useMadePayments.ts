@@ -63,7 +63,7 @@ export function useMadePayments(trackedCharacterIds: string) {
     };
   }, [trackedCharacterIds, read, startLoad]);
 
-  return { madePayments, paymentSources };
+  return { madePayments, paymentSources, madePaymentsFresh: fresh !== null };
 }
 
 export function useLinkSuggestions({

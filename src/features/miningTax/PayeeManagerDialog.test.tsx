@@ -58,6 +58,7 @@ const characters = [{ characterId: CHAR, characterName: 'Miner Alt' }];
 type ExtraProps = Pick<
   ComponentProps<typeof PayeeManagerDialog>,
   | 'owedByPayee'
+  | 'entriesByPayee'
   | 'systemsByPayee'
   | 'systemNames'
   | 'bookCorporations'
@@ -338,7 +339,7 @@ describe('PayeeManagerDialog — list rows', () => {
 
   it('shows what each Payee is owed, and Settled when nothing is', () => {
     renderDialog([bureau, police], {
-      owedByPayee: new Map([['p1', { amount: 4_309_281, count: 1, moving: 1 }]]),
+      owedByPayee: new Map([['p1', { amount: 4_309_281, count: 1 }]]),
     });
     expect(screen.getByText('4,309,281 ISK')).toHaveClass('text-isk-neg');
     expect(screen.getByText('Settled')).toBeInTheDocument();
@@ -420,7 +421,7 @@ describe('PayeeManagerDialog — list rows', () => {
   });
 });
 
-describe('PayeeManagerDialog — deleting a Payee that is still owed', () => {
+describe('PayeeManagerDialog — deleting a Payee that holds entries', () => {
   const bureau: PayeeRecord = {
     id: 'p1',
     characterId: CHAR,
@@ -435,14 +436,15 @@ describe('PayeeManagerDialog — deleting a Payee that is still owed', () => {
     defaultTaxPct: 8,
     updatedAt: 1,
   };
-  const owedByPayee = new Map([['p1', { amount: 4_309_281, count: 2, moving: 3 }]]);
+  const owedByPayee = new Map([['p1', { amount: 4_309_281, count: 2 }]]);
+  const entriesByPayee = new Map([['p1', 3]]);
 
   beforeEach(async () => {
     await db.payees.bulkPut([bureau, police]);
   });
 
-  it('says what is still owed and moves the entries to another Payee before deleting', async () => {
-    renderDialog([bureau, police], { owedByPayee });
+  it('says what is still owed and moves every entry to another Payee before deleting', async () => {
+    renderDialog([bureau, police], { owedByPayee, entriesByPayee });
 
     await openDeleteFor('Bureau of Unified Harvesting');
     expect(
@@ -450,12 +452,14 @@ describe('PayeeManagerDialog — deleting a Payee that is still owed', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Moving takes 3 entries, counting the other days of the Combined Entries they're in."
+        'Bureau of Unified Harvesting holds 3 entries, paid ones included. Pick the Payee to move them to; their payments move with them.'
       )
     ).toBeInTheDocument();
 
     const moveButton = screen.getByRole('button', { name: 'Move and delete' });
     expect(moveButton).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(moveButton);
+    expect(actionsMock.deletePayee).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('combobox', { name: 'Move them to…' }));
     await userEvent.click(screen.getByRole('option', { name: 'Plenitude Highsec Police' }));
     await userEvent.click(moveButton);
@@ -465,23 +469,37 @@ describe('PayeeManagerDialog — deleting a Payee that is still owed', () => {
     });
   });
 
-  it('can still delete anyway, leaving the entries where they are', async () => {
-    renderDialog([bureau, police], { owedByPayee });
+  it('asks for a target even when nothing is owed, and offers no way to leave orphans', async () => {
+    renderDialog([bureau, police], { owedByPayee: new Map(), entriesByPayee });
 
     await openDeleteFor('Bureau of Unified Harvesting');
-    await userEvent.click(screen.getByRole('button', { name: 'Delete anyway' }));
 
-    await waitFor(() => {
-      expect(actionsMock.deletePayee).toHaveBeenCalledWith(bureau, undefined);
-    });
+    expect(screen.getByRole('button', { name: 'Move and delete' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete anyway' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+  });
+
+  it('says to add another Payee or archive when there is nowhere to move the entries', async () => {
+    renderDialog([bureau], { entriesByPayee });
+
+    await openDeleteFor('Bureau of Unified Harvesting');
+
+    expect(
+      screen.getByText(
+        'Bureau of Unified Harvesting holds 3 entries and there is no other Payee to move them to. Add one first, or archive Bureau of Unified Harvesting instead.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Move and delete' })).not.toBeInTheDocument();
   });
 
   it('says nothing changed when the delete fails', async () => {
     actionsMock.deletePayee.mockResolvedValueOnce({ ok: false });
-    renderDialog([bureau, police], { owedByPayee });
+    renderDialog([bureau, police], { owedByPayee, entriesByPayee });
 
     await openDeleteFor('Bureau of Unified Harvesting');
-    await userEvent.click(screen.getByRole('button', { name: 'Delete anyway' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Move them to…' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Plenitude Highsec Police' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Move and delete' }));
 
     expect(
       await screen.findByText(
@@ -961,7 +979,7 @@ describe('PayeeManagerDialog: archiving and the Corp Tax Book', () => {
 
   it('offers no Archive while the Payee owes, and says why', () => {
     renderDialog([ion], {
-      owedByPayee: new Map([['ion', { amount: 5, count: 1, moving: 1 }]]),
+      owedByPayee: new Map([['ion', { amount: 5, count: 1 }]]),
     });
     expect(screen.queryByRole('button', { name: /^Archive/ })).toBeNull();
     expect(screen.getByText('Settle what you owe to archive this Payee.')).toBeInTheDocument();

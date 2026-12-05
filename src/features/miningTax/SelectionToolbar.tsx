@@ -17,6 +17,7 @@ interface SelectionToolbarProps {
   onDismiss: () => void;
   linkPaymentBlockedReason?: string | null;
   onLinkPayment?: () => void;
+  onChangePayee?: () => void;
 }
 
 interface ToolbarAction {
@@ -43,6 +44,7 @@ export function SelectionToolbar({
   onDismiss,
   linkPaymentBlockedReason = null,
   onLinkPayment,
+  onChangePayee,
 }: SelectionToolbarProps) {
   const { t } = useTranslation();
   const idBase = useId();
@@ -72,6 +74,16 @@ export function SelectionToolbar({
             blockedReason: linkPaymentBlockedReason,
             describedOnly: true,
             onRun: onLinkPayment,
+          },
+        ]
+      : []),
+    ...(onChangePayee
+      ? [
+          {
+            id: 'change-payee',
+            label: t('miningTax.changePayee.action'),
+            blockedReason: null,
+            onRun: onChangePayee,
           },
         ]
       : []),

@@ -10,6 +10,7 @@ import { loadPayees } from './payees';
 import { hubForPayee, loadUnitPricesOnDate } from './pricing';
 import { currentCompressedOre, withOreFormMarker } from './oreForm';
 import { putAssignments } from './storedAssignments';
+import { withPayeeEntity } from './payeeEntityStamp';
 
 export class AlreadyAssignedError extends Error {
   constructor() {
@@ -76,6 +77,7 @@ export interface AssignInput {
   date: string;
   solarSystemId: number;
   payeeId: string;
+  payeeEntityId?: number;
   oreLines: MiningTaxOreLine[];
   entryOreLines?: readonly MiningTaxOreLine[];
   taxPct: number;
@@ -105,6 +107,7 @@ export async function createAssignment(input: AssignInput): Promise<MiningTaxAss
     date: input.date,
     solarSystemId: input.solarSystemId,
     payeeId: input.payeeId,
+    ...(input.payeeEntityId !== undefined ? { payeeEntityId: input.payeeEntityId } : {}),
     oreLines: input.oreLines,
     taxPct: input.taxPct,
     estimatedValue: input.estimatedValue,
@@ -217,7 +220,10 @@ export async function moveAssignmentsToPayee(
 ): Promise<void> {
   if (assignments.length === 0) return;
   const now = Date.now();
-  const updated = assignments.map((a) => asPilotAct({ ...a, payeeId, updatedAt: now }));
+  const payee = await db.payees.get(payeeId);
+  const updated = assignments.map((a) =>
+    asPilotAct({ ...withPayeeEntity(a, payee ?? {}), payeeId, updatedAt: now })
+  );
   await putAssignments(updated);
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MiningTaxAssignmentRecord } from '@/db';
-import { computeOwedByPayee } from './owedByPayee';
+import { computeOwedByPayee, countEntriesByPayee } from './owedByPayee';
 import { PayeeRunningAccounts } from './payeeRunningAccounts';
 
 const assignment = (over: Partial<MiningTaxAssignmentRecord>) =>
@@ -68,5 +68,17 @@ describe('computeOwedByPayee', () => {
 
   it('is empty with nothing owed', () => {
     expect(computeOwedByPayee([], accountsOf([])).size).toBe(0);
+  });
+});
+
+describe('countEntriesByPayee', () => {
+  it('counts every entry a Payee holds, paid and dismissed alike', () => {
+    const counts = countEntriesByPayee([
+      assignment({ id: '1' }),
+      assignment({ id: '2', status: 'paid' }),
+      assignment({ id: '3', payeeId: 'p2', status: 'dismissed' }),
+      assignment({ id: '4', payeeId: undefined }),
+    ]);
+    expect(Object.fromEntries(counts)).toEqual({ p1: 2, p2: 1 });
   });
 });

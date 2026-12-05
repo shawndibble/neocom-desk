@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { MiningTaxAssignmentRecord } from '@/db';
 import type { DisplayRow } from './groupRows';
 import type { MoonMiningTaxRow } from './snapshot';
-import { agreedTerms, combineEligibility, dismissableRows, settleUpMembers } from './selection';
+import {
+  agreedTerms,
+  combineEligibility,
+  dismissableRows,
+  isSelectableRow,
+  payeeChangeInput,
+  settleUpMembers,
+} from './selection';
 
 const CHAR_A = 1;
 const CHAR_B = 2;
@@ -84,6 +91,11 @@ describe('combineEligibility', () => {
   it('refuses a selection of fewer than two rows', () => {
     expect(combineEligibility([assigned('a1')])).toEqual({ ok: false, reason: 'too-few' });
     expect(combineEligibility([])).toEqual({ ok: false, reason: 'too-few' });
+  });
+
+  it('refuses paid rows, which are selectable only to change their Payee', () => {
+    const paid = { ...assigned('a2', { date: '2026-09-05' }), status: 'paid' as const };
+    expect(combineEligibility([assigned('a1'), paid])).toEqual({ ok: false, reason: 'not-open' });
   });
 
   it('combines three compatible ungrouped rows — the two-member cap was UI-only', () => {
@@ -227,6 +239,55 @@ describe('dismissableRows', () => {
     expect(dismissableRows(rows).map((dr) => dr.key)).toEqual([
       `${CHAR_A}:2026-09-04:1:unassigned`,
       `${CHAR_A}:2026-09-05:1:unassigned`,
+    ]);
+  });
+});
+
+describe('isSelectableRow', () => {
+  const withStatus = (status: DisplayRow['status']) => ({ ...assigned('a1'), status });
+
+  it('takes owed, unassigned and paid rows', () => {
+    expect(isSelectableRow(assigned('a1'))).toBe(true);
+    expect(isSelectableRow(unassigned('2026-09-04'))).toBe(true);
+    expect(isSelectableRow(withStatus('paid'))).toBe(true);
+  });
+
+  it('leaves out dismissed, tracked and needs-review rows, unless their Payee is gone', () => {
+    for (const status of ['dismissed', 'tracked', 'needs-review'] as const) {
+      expect(isSelectableRow(withStatus(status))).toBe(false);
+    }
+    expect(isSelectableRow(withStatus('needs-review'), true)).toBe(true);
+  });
+
+  it('never takes a Corp Tax Book row', () => {
+    const book = { ...assigned('a1'), corp: { kind: 'row' } } as DisplayRow;
+    expect(isSelectableRow(book)).toBe(false);
+  });
+});
+
+describe('payeeChangeInput', () => {
+  const target = { id: 'p9', defaultTaxPct: 4, hubId: 'amarr' };
+
+  it('moves every member of a combined row and assigns unassigned ore at the Payee’s rate', () => {
+    const pricesFor = (hubId: string | undefined, date: string) =>
+      new Map([[TYPE_A, hubId === 'amarr' && date === '2026-09-06' ? 10 : 0]]);
+    const input = payeeChangeInput(
+      [grouped('g', 'a1', ['a2']), unassigned('2026-09-06', 7, CHAR_B)],
+      target,
+      pricesFor
+    );
+    expect(input.assignments.map((a) => a.id)).toEqual(['a1', 'a2']);
+    expect(input.create).toEqual([
+      {
+        characterId: CHAR_B,
+        date: '2026-09-06',
+        solarSystemId: 7,
+        oreLines: [{ typeId: TYPE_A, quantity: 50 }],
+        entryOreLines: [],
+        taxPct: 4,
+        estimatedValue: 500,
+        taxOwed: 20,
+      },
     ]);
   });
 });
