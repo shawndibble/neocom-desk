@@ -94,6 +94,22 @@ describe('archiveResult', () => {
     expect(await db.walletJournalArchive.count()).toBe(1);
   });
 
+  it('writes only entries the archive does not already hold when a newer fetch repeats them', async () => {
+    await archiveResult('journal', CHAR, live([entry(1, 3), entry(2, 2)]));
+    await db.walletJournalArchive.update([CHAR, 1], { description: 'kept' });
+    await archiveResult(
+      'journal',
+      CHAR,
+      live([entry(1, 3), entry(2, 2), entry(3, 1)], { fetchedAt: new Date(NOW + 1000) })
+    );
+    const rows = await db.walletJournalArchive.where('characterId').equals(CHAR).sortBy('id');
+    expect(rows.map((r) => [r.id, r.description])).toEqual([
+      [1, 'kept'],
+      [2, 'e2'],
+      [3, 'e3'],
+    ]);
+  });
+
   it('prunes entries older than 365 days', async () => {
     await archiveResult('journal', CHAR, live([entry(1, 400), entry(2, 364), entry(3, 1)]));
     const ids = (await db.walletJournalArchive.toArray()).map((r) => r.id).sort();
@@ -184,6 +200,21 @@ describe('transactions', () => {
     ).toEqual([1, 3]);
     const merged = await transactionsWithArchive(CHAR, live([txn(3, 2)]));
     expect(merged?.data.map((t) => t.transaction_id).sort()).toEqual([1, 3]);
+  });
+
+  it('writes only transactions the archive does not already hold', async () => {
+    await archiveResult('transactions', CHAR, live([txn(1, 3)]));
+    await db.walletTransactionArchive.update([CHAR, 1], { quantity: 99 });
+    await archiveResult(
+      'transactions',
+      CHAR,
+      live([txn(1, 3), txn(2, 1)], { fetchedAt: new Date(NOW + 1000) })
+    );
+    const rows = await db.walletTransactionArchive.where('characterId').equals(CHAR).toArray();
+    expect(rows.map((r) => [r.transaction_id, r.quantity]).sort()).toEqual([
+      [1, 99],
+      [2, 1],
+    ]);
   });
 
   it('a capped cursor walk covers only back to its oldest row', async () => {

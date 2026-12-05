@@ -17,13 +17,45 @@ interface ArchiveRow {
 }
 type ArchiveTable = Dexie.Table<ArchiveRow, [number, number]>;
 
-const KINDS: Record<ArchiveKind, { table: () => ArchiveTable; cursor: boolean }> = {
-  journal: { table: () => db.walletJournalArchive as unknown as ArchiveTable, cursor: false },
+interface ArchiveRows {
+  journal: WalletJournalEntry;
+  transactions: WalletTransaction;
+}
+
+const KINDS: {
+  [K in ArchiveKind]: {
+    table: () => ArchiveTable;
+    cursor: boolean;
+    idOf: (row: ArchiveRows[K]) => number;
+  };
+} = {
+  journal: {
+    table: () => db.walletJournalArchive as unknown as ArchiveTable,
+    cursor: false,
+    idOf: (row) => row.id,
+  },
   transactions: {
     table: () => db.walletTransactionArchive as unknown as ArchiveTable,
     cursor: true,
+    idOf: (row) => row.transaction_id,
   },
 };
+
+async function rowsNotArchived<K extends ArchiveKind>(
+  kind: K,
+  characterId: number,
+  rows: ReadonlyArray<ArchiveRows[K]>
+): Promise<Array<ArchiveRows[K]>> {
+  if (rows.length === 0) return [];
+  const { table, idOf } = KINDS[kind];
+  const ids = rows.map((row) => idOf(row));
+  const known = await table()
+    .where(':id')
+    .between([characterId, Math.min(...ids)], [characterId, Math.max(...ids)], true, true)
+    .primaryKeys();
+  const knownIds = new Set(known.map(([, id]) => id));
+  return rows.filter((row) => !knownIds.has(idOf(row)));
+}
 
 function oldestMs(rows: ReadonlyArray<{ date: string }>): number | null {
   let oldest: number | null = null;
@@ -60,11 +92,11 @@ async function recordCoverage(
   });
 }
 
-export async function archiveResult<T extends { date: string }>(
-  kind: ArchiveKind,
+export async function archiveResult<K extends ArchiveKind>(
+  kind: K,
   characterId: number,
-  result: CachedResult<T[]> | null
-): Promise<CachedResult<T[]> | null> {
+  result: CachedResult<Array<ArchiveRows[K]>> | null
+): Promise<CachedResult<Array<ArchiveRows[K]>> | null> {
   if (!result) return result;
   try {
     const last = await db.walletArchiveCoverage.get([characterId, kind]);
@@ -72,7 +104,9 @@ export async function archiveResult<T extends { date: string }>(
       return result;
     }
     const table = KINDS[kind].table();
-    await table.bulkPut(result.data.map((row) => ({ ...row, characterId })));
+    const fresh = await rowsNotArchived(kind, characterId, result.data);
+    if (fresh.length > 0)
+      await table.bulkPut(fresh.map((row): ArchiveRow => ({ ...row, characterId })));
     await table
       .where('[characterId+date]')
       .between([characterId, ''], [characterId, archiveCutoffIso(Date.now())], true, false)
@@ -111,21 +145,22 @@ async function archiveFreshness(
   return new Date(Math.max(0, ...rows.map((row) => Date.parse(row.date)).filter(Number.isFinite)));
 }
 
-async function withArchive<T extends { date: string }>(
-  kind: ArchiveKind,
+async function withArchive<K extends ArchiveKind>(
+  kind: K,
   characterId: number,
-  live: CachedResult<T[]> | null,
-  idOf: (row: T) => number
-): Promise<CachedResult<T[]> | null> {
-  let archived: T[];
+  live: CachedResult<Array<ArchiveRows[K]>> | null
+): Promise<CachedResult<Array<ArchiveRows[K]>> | null> {
+  let archived: Array<ArchiveRows[K]>;
   try {
-    archived = await archivedRows<T>(kind, characterId);
+    archived = await archivedRows<ArchiveRows[K]>(kind, characterId);
   } catch (error) {
     captureException(error);
     return live;
   }
   if (live) {
-    return archived.length === 0 ? live : { ...live, data: unionById(live.data, archived, idOf) };
+    if (archived.length === 0) return live;
+    const { idOf } = KINDS[kind];
+    return { ...live, data: unionById(live.data, archived, (row) => idOf(row)) };
   }
   if (archived.length === 0) return null;
   return {
@@ -140,14 +175,14 @@ export function journalWithArchive(
   characterId: number,
   live: CachedResult<WalletJournalEntry[]> | null
 ): Promise<CachedResult<WalletJournalEntry[]> | null> {
-  return withArchive('journal', characterId, live, (row) => row.id);
+  return withArchive('journal', characterId, live);
 }
 
 export function transactionsWithArchive(
   characterId: number,
   live: CachedResult<WalletTransaction[]> | null
 ): Promise<CachedResult<WalletTransaction[]> | null> {
-  return withArchive('transactions', characterId, live, (row) => row.transaction_id);
+  return withArchive('transactions', characterId, live);
 }
 
 export interface WalletArchiveInfo {
