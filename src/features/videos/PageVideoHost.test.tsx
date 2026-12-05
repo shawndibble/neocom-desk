@@ -71,7 +71,7 @@ describe('PageVideoHost', () => {
   });
 
   it('adds nothing to a page without a video', () => {
-    renderAt('/market/hauling');
+    renderAt('/market/history');
     expect(screen.queryByRole('button', { name: "Watch this page's video" })).toBeNull();
   });
 });
