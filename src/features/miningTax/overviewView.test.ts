@@ -143,9 +143,13 @@ describe('widerRangeWithData', () => {
 
 describe('higherValue', () => {
   it('names the side worth more, and neither on a tie or an unpriced row', () => {
-    expect(higherValue({ refineDelta: 1_200 })).toBe('refined');
-    expect(higherValue({ refineDelta: -3 })).toBe('ore');
-    expect(higherValue({ refineDelta: 0.4 })).toBeNull();
-    expect(higherValue({ refineDelta: null })).toBeNull();
+    expect(higherValue({ refineDelta: 1_200 }, true)).toBe('refined');
+    expect(higherValue({ refineDelta: -3 }, true)).toBe('ore');
+    expect(higherValue({ refineDelta: 0.4 }, true)).toBeNull();
+    expect(higherValue({ refineDelta: null }, true)).toBeNull();
+  });
+
+  it('names neither when refining is off or could not load', () => {
+    expect(higherValue({ refineDelta: -3 }, false)).toBeNull();
   });
 });

@@ -48,8 +48,11 @@ export function viewRow(
 
 export type HigherValue = 'ore' | 'refined';
 
-export function higherValue(row: Pick<MiningYieldViewRow, 'refineDelta'>): HigherValue | null {
-  if (row.refineDelta === null) return null;
+export function higherValue(
+  row: Pick<MiningYieldViewRow, 'refineDelta'>,
+  refining: boolean
+): HigherValue | null {
+  if (!refining || row.refineDelta === null) return null;
   if (iskGains(row.refineDelta, 0)) return 'refined';
   return iskGains(-row.refineDelta, 0) ? 'ore' : null;
 }

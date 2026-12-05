@@ -29,7 +29,7 @@ export interface OverviewColumnsInput {
   systemSecurity: ReadonlyMap<number, number>;
   typeNames: ReadonlyMap<number, string>;
   typeVolumes: ReadonlyMap<number, number>;
-  showRefining: boolean;
+  refining: boolean;
   onOpenRefine: ((row: MiningYieldViewRow) => void) | null;
 }
 
@@ -40,16 +40,20 @@ export function overviewColumnsById({
   systemSecurity,
   typeNames,
   typeVolumes,
-  showRefining,
+  refining,
   onOpenRefine,
 }: OverviewColumnsInput): Record<OverviewColumnId, DataTableColumn<MiningYieldViewRow>> {
-  const highlight = (row: MiningYieldViewRow, side: HigherValue) =>
-    showRefining && higherValue(row) === side ? 'text-isk-pos' : undefined;
-  const refined = (row: MiningYieldViewRow) => (
-    <span className={highlight(row, 'refined')}>
-      <UnpricedIsk valuation={row.valuation} value={row.valuation.refineValue} />
-    </span>
-  );
+  const marked = (row: MiningYieldViewRow, side: HigherValue, value: number) => {
+    const figure = <UnpricedIsk valuation={row.valuation} value={value} />;
+    if (higherValue(row, refining) !== side) return figure;
+    return (
+      <span className="font-semibold text-isk-pos">
+        {figure}
+        <span className="sr-only"> ({t('miningTax.overview.higherValue')})</span>
+      </span>
+    );
+  };
+  const refined = (row: MiningYieldViewRow) => marked(row, 'refined', row.valuation.refineValue);
   return {
     character: {
       id: 'character',
@@ -99,11 +103,7 @@ export function overviewColumnsById({
       header: t('miningTax.overview.oreValue', { side: valueOnWord }),
       align: 'right',
       className: 'whitespace-nowrap',
-      render: (row) => (
-        <span className={highlight(row, 'ore')}>
-          <UnpricedIsk valuation={row.valuation} value={row.valuation.rawValue} />
-        </span>
-      ),
+      render: (row) => marked(row, 'ore', row.valuation.rawValue),
       sortValue: (row) => row.valuation.rawValue,
       stackAffix: { before: `${t('miningTax.overview.oreValueShort')} ` },
     },
