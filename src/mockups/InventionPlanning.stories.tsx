@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   Button,
   Checkbox,
   DataTable,
+  Eyebrow,
   FilterChip,
   IskAmount,
   IskFigureGroup,
@@ -13,18 +14,35 @@ import {
   ProgressBar,
   SearchInput,
   SegmentedControl,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  SlideOver,
   StatChip,
   StatChips,
   Tabs,
   ValueList,
   ValueRow,
   entityLinkClassName,
+  textActionClassName,
   type DataTableColumn,
 } from '@/components/ui';
 import { DialogFooter } from '@/components/ui/DialogFooter';
 import { HintText } from '@/components/ui/HintText';
 import { Pill } from '@/components/ui/Pill';
+import { tappableRowClassName } from '@/components/ui/controlStyles';
+import type { BuildPlanRecord } from '@/db';
+import { db } from '@/db';
+import { ESI_REGISTRY } from '@/esi/registry';
+import { FACILITY_PRESETS } from '@/engine/industry/types';
+import { PlanBuildLocationFields } from '@/features/industry/PlanBuildLocationFields';
+import { PlanPricingFields } from '@/features/industry/PlanPricingFields';
+import type { PlanPatch } from '@/features/industry/planPatch';
 import { SourcingInput } from '@/features/industry/SourcingInput';
+import { DEFAULT_TRADE_HUB } from '@/market/hubs';
+import { useActiveCharacter } from '@/stores/activeCharacter';
 import { NewComponent } from './NewComponent';
 
 const DATACORES = 1.6e6;
@@ -177,7 +195,13 @@ function SignedIsk({ value }: { value: number }) {
   );
 }
 
-function InventionHero() {
+const SETUP_FACTS: [string, string][] = [
+  ['Copy from', 'Vexor Blueprint · original · Aria Vey'],
+  ['Invent at', 'K2-18 R&D · Raitaru · Badivefi (0.4)'],
+  ['Prices', 'Jita · Buy now at 100%'],
+];
+
+function InventionHero({ onEditSetup }: { onEditSetup: () => void }) {
   return (
     <>
       <PageHeader
@@ -232,22 +256,32 @@ function InventionHero() {
               </span>
             </span>
           </div>
-          <div className="-mx-4 -mb-4 mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-bg/40 px-4 py-2 text-xs text-text-dim">
-            <span>From: Vexor Blueprint · original · Aria Vey</span>
-            <span>
-              Invent at:{' '}
-              <button className="text-accent hover:underline">
-                K2-18 R&D · Raitaru · Badivefi
-              </button>
-            </span>
-            <span>Prices: Jita · Buy now</span>
-            <span>
-              Feeds:{' '}
-              <a href="#build" className={entityLinkClassName()}>
-                Ishtar ×10
-              </a>{' '}
-              (8 of its 10 runs)
-            </span>
+          <div className="-mx-4 -mb-4 mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line bg-bg/40 px-4 py-2 text-xs">
+            <dl className="flex min-w-0 flex-wrap gap-x-4 gap-y-1">
+              {SETUP_FACTS.map(([label, value]) => (
+                <div key={label} className="flex min-w-0 items-baseline gap-1.5">
+                  <dt className="text-text-dim">{label}</dt>
+                  <dd className="text-text">{value}</dd>
+                </div>
+              ))}
+              <div className="flex min-w-0 items-baseline gap-1.5">
+                <dt className="text-text-dim">Feeds</dt>
+                <dd>
+                  <a href="#build" className={entityLinkClassName()}>
+                    Ishtar ×10
+                  </a>{' '}
+                  <span className="text-text-dim">(8 of its 10 runs)</span>
+                </dd>
+              </div>
+            </dl>
+            <button
+              type="button"
+              className={textActionClassName('ml-auto shrink-0')}
+              aria-haspopup="dialog"
+              onClick={onEditSetup}
+            >
+              Edit setup
+            </button>
           </div>
         </Panel>
       </NewComponent>
@@ -260,11 +294,12 @@ interface InputRow {
   need: number;
   owned: number;
   unit: number;
+  override?: number;
   job?: boolean;
 }
 
 const INPUTS: InputRow[] = [
-  { name: 'Datacore - Mechanical Engineering', need: 40, owned: 34, unit: 80e3 },
+  { name: 'Datacore - Mechanical Engineering', need: 40, owned: 34, unit: 80e3, override: 65e3 },
   { name: 'Datacore - Gallentean Starship Engineering', need: 40, owned: 0, unit: 120e3 },
   { name: 'Optimized Augmentation Decryptor', need: 5, owned: 0, unit: 4e6 },
   {
@@ -282,10 +317,22 @@ function InputsPanel() {
     { id: 'name', header: 'Input', primary: true, render: (r) => r.name },
     { id: 'need', header: 'Need', align: 'right', render: (r) => r.need.toLocaleString('en') },
     {
-      id: 'owned',
-      header: 'Owned',
+      id: 'have',
+      header: 'Have',
       align: 'right',
-      render: (r) => (r.job ? '' : r.owned.toLocaleString('en')),
+      headerTooltip: 'Filled from your assets; type to change it.',
+      render: (r) =>
+        r.job ? null : (
+          <SourcingInput
+            value={r.owned}
+            label={`Have ${r.name}`}
+            inputMode="numeric"
+            widthClassName="w-16"
+            size="sm"
+            parse={(raw) => Math.max(0, Math.round(Number(raw)))}
+            onCommit={() => {}}
+          />
+        ),
     },
     {
       id: 'buy',
@@ -295,11 +342,36 @@ function InputsPanel() {
         r.job ? '' : r.need - r.owned <= 0 ? '—' : (r.need - r.owned).toLocaleString('en'),
     },
     {
+      id: 'price',
+      header: 'Price',
+      align: 'right',
+      headerTooltip: 'Jita buy price; type your own to override it. Job fees come from the setup.',
+      render: (r) =>
+        r.job ? (
+          <span className="text-text-dim">
+            <Isk value={r.unit} />
+          </span>
+        ) : (
+          <SourcingInput
+            value={r.override}
+            label={`Price for ${r.name}`}
+            placeholder={Math.round(r.unit).toLocaleString('en')}
+            inputMode="decimal"
+            widthClassName="w-24"
+            size="sm"
+            parse={(raw) => Number(raw.replace(/[^0-9.]/g, '')) || undefined}
+            onCommit={() => {}}
+          />
+        ),
+    },
+    {
       id: 'cost',
       header: 'Cost',
       align: 'right',
       render: (r) => (
-        <Isk value={r.job ? r.need * r.unit : Math.max(0, r.need - r.owned) * r.unit} />
+        <Isk
+          value={r.job ? r.need * r.unit : Math.max(0, r.need - r.owned) * (r.override ?? r.unit)}
+        />
       ),
     },
   ];
@@ -353,22 +425,21 @@ function CostsPanel() {
   );
 }
 
-function DecryptorPanel() {
+const PICK_TAG_CLASS = `justify-center ${tappableRowClassName}`;
+
+function DecryptorPanel({ initialPicked = null }: { initialPicked?: string | null }) {
   const [basis, setBasis] = useState<Basis>('build');
-  const [picked, setPicked] = useState(PICKED.id);
+  const [picked, setPicked] = useState<string | null>(initialPicked);
   const rows = ranked(basis);
+  const autoId = rows[0]!.id;
+  const using = picked ?? autoId;
   const columns: DataTableColumn<Decryptor>[] = [
     {
       id: 'name',
       header: 'Decryptor',
       primary: true,
       stickyStart: true,
-      render: (d) => (
-        <span className="flex items-center gap-2">
-          <span className={d.id === picked ? 'text-accent' : ''}>{d.name}</span>
-          {d.id === picked && <Pill tone="accent">Using</Pill>}
-        </span>
-      ),
+      render: (d) => d.name,
     },
     { id: 'chance', header: 'Chance', align: 'right', render: (d) => pct(chanceOf(d), 1) },
     { id: 'runs', header: 'Runs', align: 'right', render: (d) => d.runs },
@@ -409,6 +480,36 @@ function DecryptorPanel() {
           headerTooltip: 'Contract asks per run for copies with this ME, less the cost per run.',
           render: (d) => <SignedIsk value={saleMarginPerRun(d)} />,
         },
+    {
+      id: 'pick',
+      header: 'Pick',
+      align: 'right',
+      phoneHidden: true,
+      render: (d) =>
+        d.id === using ? (
+          <Pill tone="accent" className={PICK_TAG_CLASS}>
+            Using
+          </Pill>
+        ) : (
+          <span className="inline-flex items-center justify-end gap-1.5">
+            {d.id === autoId && (
+              <Pill tone="accent" outlined className={PICK_TAG_CLASS}>
+                Auto
+              </Pill>
+            )}
+            {d.id !== autoId && (
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`Use ${d.name}`}
+                onClick={() => setPicked(d.id)}
+              >
+                Use
+              </Button>
+            )}
+          </span>
+        ),
+    },
   ];
   return (
     <Panel
@@ -433,12 +534,23 @@ function DecryptorPanel() {
           columns={columns}
           rows={rows}
           rowKey={(d) => d.id}
-          selectedRowKey={picked}
-          onRowClick={(d) => setPicked(d.id)}
+          selectedRowKey={using}
+          onRowClick={(d) => setPicked(d.id === autoId ? null : d.id)}
           density="compact"
           responsive="table"
         />
       </IskFigureGroup>
+      {picked && (
+        <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line px-4 py-2 text-xs text-text-dim">
+          <span>
+            You picked {DECRYPTORS.find((d) => d.id === picked)?.name} · Auto would use{' '}
+            {DECRYPTORS.find((d) => d.id === autoId)?.name}
+          </span>
+          <button type="button" className={textActionClassName()} onClick={() => setPicked(null)}>
+            Back to Auto
+          </button>
+        </p>
+      )}
     </Panel>
   );
 }
@@ -653,6 +765,7 @@ function RunsPanel({ empty = false }: { empty?: boolean }) {
               columns={columns}
               rows={RECORDS}
               rowKey={(r) => r.id}
+              onRowClick={() => {}}
               density="compact"
               stackLayout="dense"
             />
@@ -663,23 +776,201 @@ function RunsPanel({ empty = false }: { empty?: boolean }) {
   );
 }
 
-function InventionPlanPage({ empty = false }: { empty?: boolean }) {
+const RESERVE_PANEL_ROOM = 'min-[80rem]:[body:has([data-slide-over=right])_&]:pr-[26rem]';
+
+const SAMPLE_PLAN: BuildPlanRecord = {
+  id: 'mockup-invention-plan',
+  characterId: 1,
+  name: 'Ishtar Blueprint copy',
+  blueprintTypeID: 1213,
+  runs: 1,
+  me: 10,
+  te: 20,
+  facility: 'raitaru',
+  rigFit: ['none', 'none', 'none'],
+  security: 'lowsec',
+  hubId: 'jita',
+  buildSystemId: 30003888,
+  buildSystemName: 'Badivefi',
+  buildLocationName: 'K2-18 R&D',
+  facilityTaxPct: 1.5,
+  materialPricePct: 100,
+  updatedAt: 0,
+};
+
+function SetupBlock({
+  title,
+  value,
+  children,
+}: {
+  title: string;
+  value: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="mx-auto max-w-page space-y-4 px-4 py-4">
-      <InventionHero />
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
-        <InputsPanel />
-        <CostsPanel />
+    <section>
+      <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1">
+        <Eyebrow as="h3">{title}</Eyebrow>
+        <span className="min-w-0 truncate text-xs text-text">{value}</span>
       </div>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] xl:items-start">
-        <DecryptorPanel />
-        <div className="space-y-4">
-          <InventorsPanel />
-          <SalePanel />
+      <div className="mt-2 flex flex-col gap-3">{children}</div>
+    </section>
+  );
+}
+
+function InventionSetupPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [plan, setPlan] = useState<BuildPlanRecord>(SAMPLE_PLAN);
+  const [source, setSource] = useState('bpo');
+  const [copyFirst, setCopyFirst] = useState<'copy' | 'have'>('copy');
+  const update = (patch: PlanPatch) => setPlan((current) => ({ ...current, ...patch }));
+  return (
+    <SlideOver
+      open={open}
+      onClose={onClose}
+      title="Plan setup"
+      subtitle="Ishtar Blueprint copy · changes apply as you edit"
+    >
+      <NewComponent name="InventionSetupSections">
+        <div className="space-y-5 p-4 text-xs">
+          <SetupBlock title="Copy from" value="Vexor Blueprint · original">
+            <label className="flex flex-col gap-1">
+              Source blueprint
+              <Select value={source} onValueChange={setSource}>
+                <SelectTrigger aria-label="Source blueprint">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="bpo">
+                    Vexor Blueprint · original · ME 10 / TE 20 · Aria Vey
+                  </SelectItem>
+                  <SelectItem value="bpc">Vexor Blueprint · 3 copies × 1 run · Kira Tal</SelectItem>
+                </SelectContent>
+              </Select>
+            </label>
+            <SegmentedControl
+              label="T1 copies"
+              size="sm"
+              uppercase={false}
+              options={[
+                { value: 'copy', label: 'Copy first (adds a copy job)' },
+                { value: 'have', label: 'Use copies I have' },
+              ]}
+              value={copyFirst}
+              onChange={setCopyFirst}
+            />
+          </SetupBlock>
+          <SetupBlock title="Invent at" value="K2-18 R&D · Raitaru · Badivefi (0.4)">
+            <PlanBuildLocationFields
+              plan={plan}
+              activity="manufacturing"
+              hub={DEFAULT_TRADE_HUB}
+              facilityPreset={FACILITY_PRESETS[plan.facility]}
+              buildSystem={{ id: 30003888, name: 'Badivefi' }}
+              buildLocationName={plan.buildLocationName ?? null}
+              costIndexMissing={false}
+              snapshot={null}
+              update={update}
+              movePlan={update}
+            />
+          </SetupBlock>
+          <SetupBlock title="Prices" value="Jita · Buy now at 100%">
+            <PlanPricingFields plan={plan} update={update} />
+          </SetupBlock>
         </div>
+      </NewComponent>
+    </SlideOver>
+  );
+}
+
+function InventionPlanPage({
+  empty = false,
+  setupOpen = false,
+  decryptorPicked = null,
+}: {
+  empty?: boolean;
+  setupOpen?: boolean;
+  decryptorPicked?: string | null;
+}) {
+  const [open, setOpen] = useState(setupOpen);
+  return (
+    <>
+      <div className={`mx-auto max-w-page space-y-4 px-4 py-4 ${RESERVE_PANEL_ROOM}`}>
+        <InventionHero onEditSetup={() => setOpen(true)} />
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
+          <InputsPanel />
+          <CostsPanel />
+        </div>
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] xl:items-start">
+          <DecryptorPanel initialPicked={decryptorPicked} />
+          <div className="space-y-4">
+            <InventorsPanel />
+            <SalePanel />
+          </div>
+        </div>
+        <RunsPanel empty={empty} />
       </div>
-      <RunsPanel empty={empty} />
-    </div>
+      <InventionSetupPanel open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+function EditRunDialog() {
+  const [goesTo, setGoesTo] = useState('sell');
+  return (
+    <Modal
+      open
+      onClose={() => {}}
+      title="Invention run · Dec 3"
+      placement="medium"
+      footer={
+        <DialogFooter>
+          <Button variant="danger">Delete</Button>
+          <Button>Cancel</Button>
+          <Button variant="primary">Save</Button>
+        </DialogFooter>
+      }
+    >
+      <NewComponent name="InventionRunEditModal">
+        <div className="space-y-4 text-sm">
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <NumberBox label="Attempts" value={5} />
+            <NumberBox label="Succeeded" value={3} />
+            <NumberBox label="Runs per copy" value={4} />
+          </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <NumberBox label="Material cost" value={15_550_000} widthClassName="w-32" />
+            <NumberBox label="Job fees" value={1_750_000} widthClassName="w-32" />
+          </div>
+          <IskFigureGroup>
+            <ValueList variant="plain">
+              <ValueRow label="Spent" value={<Isk value={17.3e6} />} />
+              <ValueRow label="Per copy" value={<Isk value={17.3e6 / 3} />} tone="success" />
+            </ValueList>
+          </IskFigureGroup>
+          <div>
+            <p className="mb-1 text-xs text-text-dim">The 3 copies</p>
+            <SegmentedControl
+              label="Where the copies went"
+              size="sm"
+              uppercase={false}
+              options={[
+                { value: 'feed', label: 'Used in a Build Plan' },
+                { value: 'keep', label: 'Kept' },
+                { value: 'sell', label: 'Sold' },
+              ]}
+              value={goesTo}
+              onChange={setGoesTo}
+            />
+          </div>
+          {goesTo === 'sell' && (
+            <div className="flex flex-wrap gap-x-6 gap-y-2">
+              <NumberBox label="Sold" value={2} />
+              <NumberBox label="Price each" value={13_500_000} widthClassName="w-32" />
+            </div>
+          )}
+        </div>
+      </NewComponent>
+    </Modal>
   );
 }
 
@@ -1142,6 +1433,19 @@ const meta = {
   title: 'mockups/InventionPlanning',
   tags: ['!manifest'],
   parameters: { layout: 'fullscreen' },
+  loaders: [
+    async () => {
+      await db.tokens.put({
+        characterId: SAMPLE_PLAN.characterId,
+        accessToken: 'mockup',
+        refreshToken: 'mockup',
+        expiresAt: 0,
+        scopes: [ESI_REGISTRY.getCharacterSearch.scope],
+      });
+      useActiveCharacter.setState({ activeCharacterId: SAMPLE_PLAN.characterId, hydrated: true });
+      return {};
+    },
+  ],
   render: () => <InventionPlanPage />,
 } satisfies Meta;
 
@@ -1151,6 +1455,14 @@ type Story = StoryObj<typeof meta>;
 export const InventionPlan: Story = {};
 
 export const InventionPlanNew: Story = { render: () => <InventionPlanPage empty /> };
+
+export const InventionPlanSetup: Story = { render: () => <InventionPlanPage setupOpen /> };
+
+export const DecryptorOverridden: Story = {
+  render: () => <InventionPlanPage decryptorPicked="parity" />,
+};
+
+export const EditInventionRun: Story = { render: () => <EditRunDialog /> };
 
 export const LogInvention: Story = { render: () => <LogDialog /> };
 
