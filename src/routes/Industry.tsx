@@ -792,7 +792,7 @@ export function Industry() {
                   {tab === 'opportunities' ? (
                     <div className="flex flex-col gap-4">{opportunitiesPanels}</div>
                   ) : tab === 'logs' ? (
-                    <>
+                    <div className="space-y-4">
                       <ProductionLogPanel
                         characterId={activeCharacterId}
                         catalog={catalog}
@@ -806,7 +806,7 @@ export function Industry() {
                         plans={plans}
                         onOpenRun={openRunFromRecords}
                       />
-                    </>
+                    </div>
                   ) : comparing ? (
                     comparePlans.length >= 2 ? (
                       <BuildPlanCompare
