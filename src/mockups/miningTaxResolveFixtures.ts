@@ -72,6 +72,7 @@ const conflicts = (waiting: number): ConflictSummary => ({
   firstResolvesOn: CONFLICT.resolvesOn,
   closed: 0,
   review: [],
+  reviewStart: 0,
   sameWay: [],
 });
 export const CONFLICTS_OPEN = conflicts(0);

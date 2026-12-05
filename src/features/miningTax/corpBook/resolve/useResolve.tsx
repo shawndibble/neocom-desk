@@ -8,7 +8,7 @@ import { useNotPaying } from './notPaying';
 import { ProblemFacts } from './ProblemFacts';
 import { ResolveDialog } from './ResolveDialog';
 import { BulkResolveDialog } from './BulkResolveDialog';
-import { mailContextFor } from './applyOutcome';
+import { mailContextFor, noticeIdOf } from './applyOutcome';
 import { claimablePayments } from './paidTransfers';
 import { proofSenders, type ResolveTarget } from './targets';
 
@@ -41,10 +41,11 @@ export function useResolve({
   hide: (key: string) => void;
   dialog: ReactNode;
 } {
-  const [steps, setSteps] = useState<{ list: readonly ResolveTarget[]; index: number } | null>(
-    null
-  );
-  const [bulk, setBulk] = useState<readonly ResolveTarget[] | null>(null);
+  const [showing, setShowing] = useState<
+    | { kind: 'steps'; list: readonly ResolveTarget[]; index: number }
+    | { kind: 'bulk'; list: readonly ResolveTarget[] }
+    | null
+  >(null);
   const { hidden, hide, show } = useNotPaying();
   const dialog = useMemo(() => {
     const bookOf = (corporationId: number) =>
@@ -55,26 +56,33 @@ export function useResolve({
         nameOf(problem.characterId),
         bookOf(problem.corporationId)?.loaded.taxContact
       );
-    if (bulk)
+    if (!showing) return null;
+    if (showing.kind === 'bulk')
       return (
         <BulkResolveDialog
-          targets={bulk}
+          targets={showing.list}
           mailOf={mailOf}
           onHide={hide}
           onSent={reloadCorpBooks}
-          onClose={() => setBulk(null)}
+          onClose={() => setShowing(null)}
         />
       );
-    const target = steps?.list[steps.index];
-    if (!steps || !target) return null;
+    const steps = showing;
+    const target = steps.list[steps.index];
+    if (!target) return null;
     const { problem } = target;
     const book = bookOf(problem.corporationId);
-    const close = () => setSteps(null);
+    const close = () => setShowing(null);
     const settled = () => {
       const list = steps.list.filter((_, i) => i !== steps.index);
-      setSteps(list.length > 0 ? { list, index: Math.min(steps.index, list.length - 1) } : null);
+      setShowing(
+        list.length > 0
+          ? { kind: 'steps', list, index: Math.min(steps.index, list.length - 1) }
+          : null
+      );
     };
     const plan = problem.kind === 'conflict' ? problem.plan : undefined;
+    const noticeId = noticeIdOf(problem);
     return (
       <ResolveDialog
         key={target.hideKey}
@@ -89,11 +97,7 @@ export function useResolve({
         senderIds={proofSenders(book?.loaded, {
           characterId: problem.characterId,
           ...(problem.row ? { row: problem.row } : {}),
-          ...(problem.kind === 'uncredited' || problem.kind === 'kept' || problem.kind === 'overdue'
-            ? problem.noticeId !== undefined
-              ? { noticeId: problem.noticeId }
-              : {}
-            : {}),
+          ...(noticeId !== undefined ? { noticeId } : {}),
         })}
         {...(target.paidSince !== undefined ? { paidSince: target.paidSince } : {})}
         {...(target.payeeName !== undefined ? { payeeName: target.payeeName } : {})}
@@ -119,13 +123,12 @@ export function useResolve({
         step={{
           index: steps.index,
           count: steps.list.length,
-          onStep: (by) => setSteps({ ...steps, index: steps.index + by }),
+          onStep: (by) => setShowing({ ...steps, index: steps.index + by }),
         }}
       />
     );
   }, [
-    steps,
-    bulk,
+    showing,
     corpView,
     nameOf,
     hide,
@@ -137,12 +140,14 @@ export function useResolve({
     linked,
   ]);
   return {
-    open: (target) => setSteps({ list: [target], index: 0 }),
+    open: (target) => setShowing({ kind: 'steps', list: [target], index: 0 }),
     review: (list, start) =>
-      setSteps(
-        list.length > 0 ? { list, index: Math.min(Math.max(start, 0), list.length - 1) } : null
+      setShowing(
+        list.length > 0
+          ? { kind: 'steps', list, index: Math.min(Math.max(start, 0), list.length - 1) }
+          : null
       ),
-    sameWay: (list) => setBulk(list.length > 0 ? list : null),
+    sameWay: (list) => setShowing(list.length > 0 ? { kind: 'bulk', list } : null),
     hidden,
     show: (key) => void show(key),
     hide: (key) => void hide(key),

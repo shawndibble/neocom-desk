@@ -107,6 +107,7 @@ describe('OwedBalances Conflicts line', () => {
         firstResolvesOn: '2026-11-12',
         closed: 0,
         review: [],
+        reviewStart: 0,
         sameWay: [],
       },
       onReviewConflicts,
@@ -135,6 +136,7 @@ describe('OwedBalances Conflicts line', () => {
         firstResolvesOn: '',
         closed: 1,
         review: [],
+        reviewStart: 0,
         sameWay: [],
       },
       onReviewConflicts,
@@ -158,6 +160,7 @@ describe('OwedBalances Conflicts line', () => {
         firstResolvesOn: '2026-11-12',
         closed: 0,
         review: [],
+        reviewStart: 0,
         sameWay: [],
       },
     });
@@ -252,6 +255,7 @@ describe('OwedBalances Conflicts the member has already answered', () => {
     firstResolvesOn: '2026-11-12',
     closed: 0,
     review: [],
+    reviewStart: 0,
     sameWay: [],
   };
 
@@ -284,6 +288,7 @@ describe('OwedBalances resolving Conflicts the same way', () => {
     firstResolvesOn: '2026-11-12',
     closed: 1,
     review: [],
+    reviewStart: 0,
     sameWay: Array.from({ length: sameWay }, () => ({}) as never),
   });
 

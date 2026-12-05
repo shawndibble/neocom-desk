@@ -1245,6 +1245,22 @@ sliding in from the left (200ms; none under reduced motion).
 The per-row action stays. Ticks belong to the context they were made in and
 clear when it changes (a different Character).
 
+**One answer for every open item, no ticks.** When a set of problems that all
+take the same answer has no reason to be picked over (the Tax tab's Conflicts:
+days not owed yet and not yet told to the corporation), a ghost button beside the
+card's per-item action reads "Resolve all N the same way" with the count, and
+shows only from two items. It opens a dialog listing every item it covers,
+offering only the choices every item offers, and runs them one at a time with an
+"n of N done" line. It can't be closed mid-run. The result names each item that
+failed and keeps the ones that went through. Items that each need their own look
+stay out of the set and keep their own review.
+
+**Stepping through a list in one dialog.** A per-item dialog opened from a list
+(the Tax tab's Conflicts Review) carries paired carets in `IconButton`s
+("Previous day" / "Next day") and "k of N" in its header. Finishing an item drops
+it from the list and shows the next one. The result screen has no carets, so an
+item that is done can't be stepped back into.
+
 **A closed-app delivery mark that needs a step.** The broadcast mark on a Notification Event row (`ScheduledPushBadge`) says the event reaches a closed app. When it needs a grant no Character on the device has (Alerts when closed, with mail or location for those events), the same mark turns `danger` red with a slash through it, and its tooltip names the step. The slash means the colour is never the only signal. It turns back to the normal mark once the grant exists. One meaning: "cannot reach a closed app yet, and here is the step".
 
 **A share mark on a row.** A row whose content is shared with other pilots (Pop Sharing: a moon the Corp Tax Book shares, issue #6226) carries `ShareMark` after its name: the accent share glyph, its tooltip naming who sees it ("Pops shared with Corp, Alliance"), as a `role="img"` with that accessible name and a tap that opens the tooltip. Sharing turned off by someone else (a moon owner's opt-out) is the same glyph dimmed and slashed, its tooltip saying who turned it off; the slash means the colour is never the only signal. A row with nothing shared carries no mark, never an "unshared" one. Where the mark leads to the setting (the Moons Extractions tab, to that moon's Sharing tab row via `?highlight=`), it is a link with the same name instead; elsewhere the row's own click keeps its action. One meaning: "other pilots see this, and here is who".

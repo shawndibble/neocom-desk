@@ -9099,7 +9099,7 @@
       "bulk": {
         "title": "Resolve {{count}} Conflicts the same way",
         "days": "Applies to each of these days. Days you already told the corporation about, and days money already reached, are left out: review those one at a time.",
-        "dayLine": "{{date}} · {{corp}} · {{amount}} ISK",
+        "dayLine": "{{date}} · {{corp}}",
         "notPayingHint": "Gone from your tab. Each corporation still bills its days.",
         "notOwedTitle": "It went to another Payee — tell each corporation",
         "tellWhy": "Tell each corporation why",

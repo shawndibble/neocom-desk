@@ -59,7 +59,11 @@ describe('BulkResolveDialog', () => {
   it('lists every day and offers the choices each day offers, telling the corporation first', () => {
     open();
     expect(screen.getByRole('heading', { name: 'Resolve 3 Conflicts the same way' })).toBeVisible();
-    expect(screen.getByText('2026-11-07 · Brass · 1,000,000 ISK')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringMatching(/^2026-11-06 · Bureau · 1M/),
+      expect.stringMatching(/^2026-11-07 · Brass · 1M/),
+      expect.stringMatching(/^2026-11-08 · Bureau · 1M/),
+    ]);
     expect(
       screen.getByRole('radio', { name: /It went to another Payee — tell each corporation/ })
     ).toBeChecked();
@@ -110,9 +114,27 @@ describe('BulkResolveDialog', () => {
     expect(
       await screen.findByText(/Done for 2 of 3 days\. These didn't reach the book/)
     ).toBeInTheDocument();
-    expect(screen.getByRole('listitem')).toHaveTextContent('2026-11-06 · Bureau · 1,000,000 ISK');
+    expect(screen.getByRole('listitem')).toHaveTextContent(/^2026-11-06 · Bureau · 1M/);
     expect(submit.tellNotOwed).toHaveBeenCalledTimes(3);
     expect(props.onSent).toHaveBeenCalledOnce();
+  });
+
+  it('cannot be cancelled while the days are going through', async () => {
+    const user = userEvent.setup();
+    let release = () => {};
+    submit.tellNotOwed.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve({ status: 'no-scope' });
+        })
+    );
+    const props = open();
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('0 of 3 done')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(props.onClose).not.toHaveBeenCalled();
+    release();
+    expect(await screen.findByText('Done for all 3 days.')).toBeInTheDocument();
   });
 
   it('offers only hiding when one day has no book record to name', () => {

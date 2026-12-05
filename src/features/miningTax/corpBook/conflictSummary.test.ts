@@ -125,6 +125,7 @@ describe('summarizeConflicts', () => {
     const out = summarizeConflicts([sent, open]);
     expect(out).toMatchObject({ days: 2, waiting: 1, firstResolvesOn: '2026-11-14' });
     expect(out?.first).toBe(open);
+    expect(out?.reviewStart).toBe(1);
   });
 
   it('only calls a day waiting once every book contesting it has been answered', () => {
@@ -185,7 +186,8 @@ describe('the days to review and the days to resolve the same way', () => {
   });
 
   it('resolves only days not owed yet and not already told to the corporation the same way', () => {
-    expect(out?.sameWay.map((v) => v.id)).toEqual(['open', 'later']);
+    expect(out?.sameWay.map((d) => d.view.id)).toEqual(['open', 'later']);
+    expect(out?.reviewStart).toBe(0);
   });
 });
 

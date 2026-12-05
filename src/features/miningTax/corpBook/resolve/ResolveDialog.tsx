@@ -158,7 +158,6 @@ export function ResolveDialog({
         open
         onClose={onClose}
         title={title}
-        titleActions={stepper}
         placement="medium"
         footer={
           <div className="flex justify-end">

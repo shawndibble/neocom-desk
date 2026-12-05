@@ -38,14 +38,16 @@ import {
 } from '@/features/miningTax/corpBook/useCorpStateText';
 import { splitLedger } from '@/features/miningTax/ledgerSections';
 import { OwedBalances } from '@/features/miningTax/OwedBalances';
-import { summarizeConflicts } from '@/features/miningTax/corpBook/conflictSummary';
+import {
+  summarizeConflicts,
+  type ConflictDay,
+} from '@/features/miningTax/corpBook/conflictSummary';
 import { fixClosedDay, undoClosedDayFix } from '@/features/miningTax/ledgerActions';
 import {
   closedConflictCorps,
   type ConflictNames,
 } from '@/features/miningTax/corpBook/closedConflicts';
 import type { ClosedDayPlan } from '@/engine/corpTaxBook/closedDayFix';
-import type { BookRowView } from '@/engine/corpTaxBook/personal';
 import { TaxDialogsHost } from '@/features/miningTax/TaxDialogsHost';
 import { dateRangeOf, taxOwedOf } from '@/features/miningTax/taxRowFormat';
 import { useContinuations } from '@/features/miningTax/useContinuations';
@@ -345,7 +347,7 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
     () => heldPaymentKeys(data?.paymentLinks ?? NO_LINKS),
     [data?.paymentLinks]
   );
-  const conflictDayTarget = (view: BookRowView, plan?: ClosedDayPlan) => {
+  const conflictDayTarget = ({ view, plan }: ConflictDay) => {
     const payeeId = view.overlap?.payeeIds[0];
     return conflictTarget(
       view,
@@ -565,24 +567,14 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
                     onReviewPayments={() => actions.openLinkPayment({})}
                     conflicts={conflicts}
                     onReviewConflicts={() => {
-                      if (!conflicts) return;
-                      const first = conflicts.first.corp;
-                      const start = conflicts.review.findIndex(
-                        (d) =>
-                          first?.kind === 'row' &&
-                          d.view.corporationId === first.view.corporationId &&
-                          d.view.characterId === first.view.characterId &&
-                          d.view.date === first.view.date
-                      );
-                      resolve.review(
-                        conflicts.review.map((d) => conflictDayTarget(d.view, d.plan)),
-                        start
-                      );
+                      if (conflicts)
+                        resolve.review(
+                          conflicts.review.map(conflictDayTarget),
+                          conflicts.reviewStart
+                        );
                     }}
                     onResolveSameWay={() =>
-                      resolve.sameWay(
-                        conflicts?.sameWay.map((view) => conflictDayTarget(view)) ?? []
-                      )
+                      resolve.sameWay(conflicts?.sameWay.map(conflictDayTarget) ?? [])
                     }
                   />
                 )}

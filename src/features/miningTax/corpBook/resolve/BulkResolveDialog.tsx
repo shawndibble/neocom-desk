@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Checkbox, Modal, TextArea } from '@/components/ui';
+import { Button, Checkbox, IskFigureGroup, Modal, TextArea } from '@/components/ui';
 import { tappableRowClassName } from '@/components/ui/controlStyles';
 import { DialogFooter } from '@/components/ui/DialogFooter';
 import { cx } from '@/lib/cx';
-import { formatIsk } from '@/lib/isk';
+import { IskText } from '../../IskText';
 import type { TaxQuestionMailOutcome } from '../sendTaxQuestionMail';
 import { applyOutcome } from './applyOutcome';
 import { OutcomeChoice } from './OutcomeChoice';
@@ -38,12 +38,15 @@ export function BulkResolveDialog({ targets, mailOf, onHide, onSent, onClose }: 
   const [result, setResult] = useState<Result | null>(null);
   const count = targets.length;
 
-  const dayLine = (target: ResolveTarget) =>
-    t(k('bulk.dayLine'), {
-      date: target.problem.row?.date ?? '',
-      corp: target.problem.corpName,
-      amount: formatIsk(target.problem.row?.billed ?? 0, 0),
-    });
+  const dayLine = (target: ResolveTarget) => (
+    <li key={target.hideKey}>
+      {t(k('bulk.dayLine'), {
+        date: target.problem.row?.date ?? '',
+        corp: target.problem.corpName,
+      })}{' '}
+      · <IskText value={target.problem.row?.billed ?? 0} />
+    </li>
+  );
 
   const submit = async (picked: SameWayOutcome) => {
     const out: Result = { done: 0, failed: [], mailed: [] };
@@ -104,11 +107,9 @@ export function BulkResolveDialog({ targets, mailOf, onHide, onSent, onClose }: 
           ) : (
             <>
               <p>{t(k('bulk.result.partial'), { n: result.done, count })}</p>
-              <ul className="list-disc space-y-0.5 pl-5 text-xs">
-                {result.failed.map((target) => (
-                  <li key={target.hideKey}>{dayLine(target)}</li>
-                ))}
-              </ul>
+              <IskFigureGroup>
+                <ul className="list-disc space-y-0.5 pl-5 text-xs">{result.failed.map(dayLine)}</ul>
+              </IskFigureGroup>
             </>
           )}
           {statuses.map((status) => (
@@ -177,7 +178,9 @@ export function BulkResolveDialog({ targets, mailOf, onHide, onSent, onClose }: 
   return (
     <Modal
       open
-      onClose={onClose}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
       title={title}
       placement="medium"
       footer={
@@ -187,7 +190,11 @@ export function BulkResolveDialog({ targets, mailOf, onHide, onSent, onClose }: 
               {t(k('bulk.progress'), { n: progress, count })}
             </span>
           )}
-          <Button variant="ghost" onClick={onClose}>
+          <Button
+            variant="ghost"
+            aria-disabled={busy || undefined}
+            onClick={() => !busy && onClose()}
+          >
             {t('common.cancel')}
           </Button>
           <Button
@@ -210,11 +217,9 @@ export function BulkResolveDialog({ targets, mailOf, onHide, onSent, onClose }: 
       <div className="space-y-4 text-sm">
         <div className="space-y-1 rounded-xs bg-panel-2 p-2.5 text-xs">
           <p>{t(k('bulk.days'))}</p>
-          <ul className="list-disc space-y-0.5 pl-5">
-            {targets.map((target) => (
-              <li key={target.hideKey}>{dayLine(target)}</li>
-            ))}
-          </ul>
+          <IskFigureGroup>
+            <ul className="list-disc space-y-0.5 pl-5">{targets.map(dayLine)}</ul>
+          </IskFigureGroup>
         </div>
         <section className="space-y-1.5">
           {offer.outcomes.map((id) => (

@@ -106,6 +106,19 @@ describe('useResolve stepping through closed-day Conflicts', () => {
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
   });
 
+  it('moves on after Done once a day is resolved, and offers no stepping from its result', async () => {
+    const user = userEvent.setup();
+    render(<Harness list={closed} start={0} onFixRecords={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Review' }));
+    await user.click(screen.getByRole('radio', { name: /Not paying/ }));
+    await user.click(screen.getByRole('button', { name: 'Hide it' }));
+    expect(await screen.findByText(/listed under Not paying/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next day' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(heading()).toMatch(/^2026-11-02/);
+    expect(screen.getByText('1 of 2')).toBeInTheDocument();
+  });
+
   it('shows no stepper for a single day', async () => {
     const user = userEvent.setup();
     render(<Harness list={closed.slice(0, 1)} start={0} onFixRecords={vi.fn()} />);
