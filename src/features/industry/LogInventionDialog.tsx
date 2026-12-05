@@ -118,7 +118,7 @@ function LogInventionBody({
         buildPlanId: plan.id,
         productTypeID: plan.blueprintTypeID,
         ...inventionRunFields(input, {
-          decryptorTypeID: seed.decryptorTypeID,
+          decryptorTypeID: model ? seed.decryptorTypeID : (plan.invention.decryptorTypeID ?? null),
           jobIds: seed.jobIds,
         }),
         loggedAt: now,
