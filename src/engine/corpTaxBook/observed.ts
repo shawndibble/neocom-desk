@@ -145,3 +145,16 @@ export function groupObservedEntries(rows: readonly ObservedRow[]): ObservedMini
         a.characterId - b.characterId
     );
 }
+
+function soleStructure(list: readonly ObservedMiningEntry[]): number | undefined {
+  const ids = new Set(list.map((o) => o.structureId));
+  return ids.size === 1 ? [...ids][0] : undefined;
+}
+
+export function knownRefinery(
+  inSystem: readonly ObservedMiningEntry[],
+  typeIds: readonly number[]
+): number | undefined {
+  const yielded = inSystem.filter((o) => o.oreLines.some((l) => typeIds.includes(l.typeId)));
+  return soleStructure(yielded) ?? soleStructure(inSystem);
+}

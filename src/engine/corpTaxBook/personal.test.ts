@@ -2572,6 +2572,36 @@ describe("overlayCorpBooks: an open day's own-Payee ore is owed as an estimate",
     ]);
   });
 
+  describe('while the miner has never mined the ore in the system', () => {
+    const OTHER = 90000002;
+    const theirs = (structureId: number, typeId: number) => ({
+      characterId: OTHER,
+      recordedCorporationId: CORP,
+      structureId,
+      date: '2026-10-11',
+      solarSystemId: SYSTEM,
+      oreLines: [{ typeId, quantity: 5_000 }],
+    });
+    const names = { 2000: 'Coesite Collector', 2001: 'Ainsan Arrival' };
+
+    it('names the refinery where other members mined that ore', () => {
+      const b = withToday(null, {
+        observed: [theirs(2000, ZEO), theirs(2001, SYL)],
+        structureNames: names,
+      });
+      expect(ofToday(overlay([today(30_000, 10)], [b]))).toMatchObject([
+        { state: 'estimate', structureId: 2000, refineryLabel: 'Coesite Collector' },
+      ]);
+    });
+
+    it("names the system's only refinery when no mining ties the ore to one", () => {
+      const b = withToday(null, { observed: [theirs(2000, SYL)], structureNames: names });
+      expect(ofToday(overlay([today(30_000, 10)], [b]))).toMatchObject([
+        { state: 'estimate', structureId: 2000, refineryLabel: 'Coesite Collector' },
+      ]);
+    });
+  });
+
   it('prices ore the book has not observed yet at the day, beside its own price for the rest', () => {
     const live = entry({
       date: TODAY,

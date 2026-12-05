@@ -1,0 +1,7 @@
+# Scope decisions — The book names the refinery it knows for a system, not only one the miner was seen at (issue #6768)
+
+_Recorded 2026-12-05 · issue #6768._
+
+- **An open-day row and a book auto-assign name a refinery the book already knows, even when it never saw this miner there.** This replaces the 2026-11-25 rule that "the system's only refinery may set the rate but never the label". A pilot mining at a moon the corp has set up saw "refinery not recorded yet" on the row and no label on the Assignment while the survey and the corp both named the refinery. The order is the same in both places (`knownRefinery`, `src/engine/corpTaxBook/observed.ts`): where the book saw this miner (today, then earlier), then the one refinery in the system where any member mined that ore (moon ore is moon-specific), then the system's only refinery.
+- **Still in question means no name.** With two or more refineries in the system and no mining that ties the ore to one, the row keeps "refinery not recorded yet" and the Assignment keeps no label. A refinery anchored since the book last saw the system can be named wrongly until the corp record arrives. The close-of-day record replaces the estimate, so the cost is a wrong label for part of a day.
+- **A Survey connection's refinery name is still not written onto a book auto-assignment made earlier that day.** That needs the survey's free-text location matched to `structureNames`, and the book-known refinery above covers the case this came from.

@@ -215,8 +215,40 @@ describe('planBookAutoAssign', () => {
     expect(plan({ entries, books: [open, closed] })).toEqual([]);
   });
 
-  it('does not label with a refinery the miner was never seen at', () => {
+  it("labels with the system's only refinery when the miner was never seen there", () => {
     const [slice] = plan({ books: [book({ observed: [observed({ characterId: 777 })] })] });
+    expect(slice?.label).toBe('Moon Corp Athanor');
+  });
+
+  it('labels with the refinery other miners mined the ore at', () => {
+    const [slice] = plan({
+      books: [
+        book({
+          observed: [
+            observed({ characterId: 777 }),
+            observed({
+              characterId: 777,
+              structureId: 3044,
+              oreLines: [{ typeId: 1, quantity: 9 }],
+            }),
+          ],
+          structureNames: { [REFINERY]: 'Moon Corp Athanor', 3044: 'Other Athanor' },
+        }),
+      ],
+    });
+    expect(slice?.label).toBe('Moon Corp Athanor');
+  });
+
+  it('does not label while the refinery is in question', () => {
+    const elsewhere = { characterId: 777, oreLines: [{ typeId: 1, quantity: 9 }] };
+    const [slice] = plan({
+      books: [
+        book({
+          observed: [observed(elsewhere), observed({ ...elsewhere, structureId: 3044 })],
+          structureNames: { [REFINERY]: 'Moon Corp Athanor', 3044: 'Other Athanor' },
+        }),
+      ],
+    });
     expect(slice).not.toHaveProperty('label');
   });
 
