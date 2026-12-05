@@ -19,7 +19,6 @@ import {
   buildAssetTree,
   collectItemIds,
   collectStationItemIds,
-  holdDisplayName,
   totalEstimatedValue,
   type AssetTreeNode,
   type AssetTreeStation,
@@ -220,8 +219,8 @@ export function useAssetsRows(assetsData: AssetsData) {
 
   function nodeLabel(node: AssetTreeNode): string {
     if (node.kind === 'bay')
-      return node.bay === 'specialHold'
-        ? t(`assets.hold.${node.hold}`, { defaultValue: holdDisplayName(node.hold) })
+      return node.bay === 'hold'
+        ? t(`assets.hold.${node.flag}`, { defaultValue: t('assets.bay.hold') })
         : t(`assets.bay.${node.bay}`);
     return mergedTypeNames.get(node.asset.type_id) ?? `Type #${node.asset.type_id}`;
   }

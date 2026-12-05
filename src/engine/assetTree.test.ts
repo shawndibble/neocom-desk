@@ -7,7 +7,6 @@ import {
   collectStationItemIds,
   totalEstimatedValue,
   bayKey,
-  holdDisplayName,
   type AssetTreeBayNode,
   type AssetTreeContainerNode,
   type AssetTreeNode,
@@ -117,7 +116,7 @@ describe('buildAssetTree', () => {
     expect(ship.itemCount).toBe(50 + 3 + 1);
   });
 
-  it('gives each specialized hold its own bay, ordered cargo, holds, fitting, drones', () => {
+  it('gives each ship hold its own bay, ordered cargo, holds, fitting, drones', () => {
     const child = (item_id: number, location_flag: string) =>
       asset({ item_id, type_id: 34, location_id: 10, location_type: 'item', location_flag });
     const tree = buildAssetTree([
@@ -145,7 +144,7 @@ describe('buildAssetTree', () => {
     expect(ore.children).toHaveLength(2);
   });
 
-  it('treats a singleton holding only a specialized hold as a ship', () => {
+  it('treats a singleton holding only a ship hold as a ship', () => {
     const tree = buildAssetTree([
       asset({ item_id: 10, type_id: 650, location_flag: 'Hangar' }),
       asset({
@@ -158,14 +157,7 @@ describe('buildAssetTree', () => {
     ]);
     const ship = tree[0].children[0] as AssetTreeContainerNode;
     expect(ship.kind).toBe('ship');
-    expect(ship.children[0]).toMatchObject({ bay: 'specialHold', hold: 'SpecializedOreHold' });
-  });
-
-  it.each([
-    ['SpecializedPlanetaryCommoditiesHold', 'Planetary Commodities Hold'],
-    ['FrigateEscapeBay', 'Frigate Escape Bay'],
-  ])('names an unlisted hold %s from its flag', (flag, name) => {
-    expect(holdDisplayName(flag)).toBe(name);
+    expect(ship.children[0]).toMatchObject({ bay: 'hold', flag: 'SpecializedOreHold' });
   });
 
   it('omits empty bays — a ship with only cargo shows no drone/fitting sub-nodes', () => {

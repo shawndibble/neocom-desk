@@ -10,7 +10,7 @@ export interface EngineAsset {
   is_blueprint_copy?: boolean;
 }
 
-export type AssetTreeBayKind = 'cargoHold' | 'specialHold' | 'fitting' | 'droneBay';
+export type AssetTreeBayKind = 'cargoHold' | 'hold' | 'fitting' | 'droneBay';
 
 export interface AssetTreeItemNode {
   kind: 'item';
@@ -18,7 +18,7 @@ export interface AssetTreeItemNode {
 }
 
 export type AssetTreeBay =
-  { bay: Exclude<AssetTreeBayKind, 'specialHold'> } | { bay: 'specialHold'; hold: string };
+  { bay: Exclude<AssetTreeBayKind, 'hold'> } | { bay: 'hold'; flag: string };
 
 export type AssetTreeBayNode = AssetTreeBay & {
   kind: 'bay';
@@ -80,34 +80,28 @@ export function compareStations(
 }
 
 const FITTING_SLOT_PATTERN = /^(Hi|Med|Lo|Rig|SubSystem|Service)Slot\d+$/;
-const SPECIAL_HOLD_PATTERN =
-  /^(FleetHangar|ShipHangar|SubSystemBay|FighterBay|FighterTube\d+|FrigateEscapeBay|Specialized\w+(Hold|Bay))$/;
+const FIGHTER_TUBE_PATTERN = /^FighterTube\d+$/;
+const SHIP_HOLD_PATTERN =
+  /^(FleetHangar|ShipHangar|SubSystemBay|FighterBay|FrigateEscapeBay|MobileDepotHold|BoosterBay|CorpseBay|QuafeBay|Specialized\w+(Hold|Bay))$/;
 
 function bayFor(locationFlag: string): AssetTreeBay | null {
   if (locationFlag === 'Cargo') return { bay: 'cargoHold' };
   if (locationFlag === 'DroneBay') return { bay: 'droneBay' };
   if (FITTING_SLOT_PATTERN.test(locationFlag)) return { bay: 'fitting' };
-  if (SPECIAL_HOLD_PATTERN.test(locationFlag))
-    return { bay: 'specialHold', hold: locationFlag.replace(/^FighterTube\d+$/, 'FighterTube') };
+  if (FIGHTER_TUBE_PATTERN.test(locationFlag)) return { bay: 'hold', flag: 'FighterTube' };
+  if (SHIP_HOLD_PATTERN.test(locationFlag)) return { bay: 'hold', flag: locationFlag };
   return null;
 }
 
 export function bayKey(bay: AssetTreeBay): string {
-  return bay.bay === 'specialHold' ? bay.hold : bay.bay;
-}
-
-export function holdDisplayName(hold: string): string {
-  return hold
-    .replace(/^Specialized/, '')
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .trim();
+  return bay.bay === 'hold' ? bay.flag : bay.bay;
 }
 
 export function isShipBayFlag(locationFlag: string): boolean {
   return bayFor(locationFlag) !== null;
 }
 
-const BAY_ORDER: AssetTreeBayKind[] = ['cargoHold', 'specialHold', 'fitting', 'droneBay'];
+const BAY_ORDER: AssetTreeBayKind[] = ['cargoHold', 'hold', 'fitting', 'droneBay'];
 
 interface BuildContext {
   childrenByLocationId: Map<number, EngineAsset[]>;

@@ -10352,8 +10352,9 @@
     },
     "bay": {
       "cargoHold": "Cargo Hold",
+      "droneBay": "Drone Bay",
       "fitting": "Fitting",
-      "droneBay": "Drone Bay"
+      "hold": "Hold"
     },
     "hold": {
       "FleetHangar": "Fleet Hangar",
@@ -10377,7 +10378,11 @@
       "SpecializedSmallShipHold": "Small Ship Hold",
       "SpecializedMediumShipHold": "Medium Ship Hold",
       "SpecializedLargeShipHold": "Large Ship Hold",
-      "SpecializedIndustrialShipHold": "Industrial Ship Hold"
+      "SpecializedIndustrialShipHold": "Industrial Ship Hold",
+      "MobileDepotHold": "Mobile Depot Hold",
+      "BoosterBay": "Booster Bay",
+      "CorpseBay": "Corpse Bay",
+      "QuafeBay": "Quafe Bay"
     },
     "pin": {
       "unpinned": "Pin to top",
