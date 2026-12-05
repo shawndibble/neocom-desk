@@ -18366,6 +18366,7 @@
       "fromGameData": "From the game data",
       "securityZeroAndBelow": "0.0 and below",
       "legend": "Legend",
+      "resizePanel": "Resize the system panel",
       "ageNote": "{{window}} · updated {{age}}",
       "lastHour": "Last hour",
       "currentWindow": "Current",
@@ -18500,6 +18501,7 @@
       "follow": {
         "label": "Follow",
         "off": "Off",
+        "withValue": "Follow: {{value}}",
         "signedOut": "Log in a Character to follow them on the map.",
         "noScope": "No logged-in Character allows location reads. Log them in again to allow it.",
         "following": "Following {{name}}",

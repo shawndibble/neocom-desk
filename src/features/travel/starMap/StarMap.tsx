@@ -62,6 +62,7 @@ const FLY_MS = 350;
 const SWITCH_MS = 900;
 const HINT_MS = 8000;
 const EDGE_PX = 8;
+const CONTROLS_ROOM_PX = 196;
 const NOTICE =
   'absolute bottom-2 left-2 max-w-[calc(100%-11rem)] rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm text-text-dim';
 const SETTLE_MS = 150;
@@ -187,13 +188,20 @@ export function StarMap({
   const fitIds = overlays.find((o) => o.fitIds && o.fitIds.length > 1)?.fitIds ?? null;
   const bounds = useMemo(() => starMapZoomBounds(model.size, size), [model.size, size]);
   const [controlsRight, setControlsRight] = useState(0);
+  const [sheetPx, setSheetPx] = useState<number | null>(null);
+  const sheetRef = useRef<number | null>(null);
+  const setBottomCover = useCallback((px: number | null) => {
+    sheetRef.current = px;
+    setSheetPx(px);
+  }, []);
+  const bottomCover = cover === 'bottom' ? (sheetPx ?? size.height / 2) : 0;
   useLayoutEffect(() => {
     setControlsRight(cover === 'right' ? sidePanelCover(rootRef.current) : 0);
   }, [cover, size]);
   const coverInsets = useCallback(
     (): Insets => ({
       ...NO_COVER,
-      bottom: cover === 'bottom' ? size.height / 2 : 0,
+      bottom: cover === 'bottom' ? (sheetRef.current ?? size.height / 2) : 0,
       right: cover === 'right' ? sidePanelCover(rootRef.current) : 0,
     }),
     [cover, size.height]
@@ -493,8 +501,10 @@ export function StarMap({
         else if (fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 })) userMoved.current = true;
       },
       register,
+      height: size.height,
+      setBottomCover,
     }),
-    [model, selectedId, trip, overlays, onSelect, fly, register]
+    [model, selectedId, trip, overlays, onSelect, fly, register, size.height, setBottomCover]
   );
 
   const pointAt = (clientX: number, clientY: number) => {
@@ -627,7 +637,7 @@ export function StarMap({
     }
   }
 
-  const noticeStyle = cover === 'bottom' ? { bottom: `calc(50% + ${EDGE_PX}px)` } : undefined;
+  const noticeStyle = cover === 'bottom' ? { bottom: bottomCover + EDGE_PX } : undefined;
   return (
     <StarMapContext.Provider value={api}>
       <div
@@ -686,10 +696,13 @@ export function StarMap({
         )}
         <div
           ref={controlsRef}
-          className="absolute flex items-end gap-1"
+          className={cx(
+            'absolute flex items-end gap-1',
+            cover === 'bottom' && size.height - bottomCover < CONTROLS_ROOM_PX && 'invisible'
+          )}
           style={{
             right: EDGE_PX + controlsRight,
-            bottom: cover === 'bottom' ? `calc(50% + ${EDGE_PX}px)` : EDGE_PX,
+            bottom: bottomCover + EDGE_PX,
           }}
         >
           {onViewChange && (

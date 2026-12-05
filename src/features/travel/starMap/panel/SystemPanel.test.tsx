@@ -1,4 +1,5 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,7 +9,7 @@ import { useSystemNotes } from '@/features/travel/systemNotes';
 import { useJumpDriveRange } from '../jumpDrive/jumpDriveStore';
 import { layerById } from '../layers/registry';
 import type { LayerData } from '../layers/types';
-import type { MapTrip } from '../starMapContext';
+import { StarMapContext, type MapTrip, type StarMapApi } from '../starMapContext';
 import { SystemDrawer, SystemSlideOver } from './SystemPanel';
 
 vi.mock('./registry', () => ({ PANEL_SECTIONS: [] }));
@@ -36,7 +37,29 @@ const props = {
   onClose: () => {},
 };
 
+const setBottomCover = vi.fn();
+
+function InMap({ children }: { children: ReactNode }) {
+  const api = {
+    model,
+    selectedId: RENS,
+    trip: null,
+    overlays: [],
+    select: () => {},
+    flyTo: () => {},
+    register: () => () => {},
+    height: 600,
+    setBottomCover,
+  } satisfies StarMapApi;
+  return (
+    <MemoryRouter>
+      <StarMapContext.Provider value={api}>{children}</StarMapContext.Provider>
+    </MemoryRouter>
+  );
+}
+
 beforeEach(async () => {
+  setBottomCover.mockClear();
   useJumpDriveRange.setState({ originId: null, shipClass: null });
   await useSystemNotes.getState().hydrate();
   await useSystemNotes.getState().setValue({});
@@ -50,7 +73,7 @@ async function openMore() {
 
 describe('System panel ⋮ More actions', () => {
   it('holds the rare actions on a phone: Add note, Jump Drive Range and the outside links', async () => {
-    render(<SystemDrawer {...props} />, { wrapper: MemoryRouter });
+    render(<SystemDrawer {...props} />, { wrapper: InMap });
     const { user, menu } = await openMore();
 
     expect(within(menu).getByRole('menuitem', { name: 'Add note' })).toBeInTheDocument();
@@ -79,9 +102,31 @@ describe('System panel ⋮ More actions', () => {
 
   it('leaves the note out once there is one, since the note itself has Edit', async () => {
     await useSystemNotes.getState().setValue({ [RENS]: { text: 'camp', updatedAt: 1 } });
-    render(<SystemDrawer {...props} />, { wrapper: MemoryRouter });
+    render(<SystemDrawer {...props} />, { wrapper: InMap });
     const { menu } = await openMore();
     expect(within(menu).queryByRole('menuitem', { name: /note/ })).toBeNull();
     expect(within(menu).getByRole('menuitemcheckbox', { name: /Jump Drive Range/ })).toBeVisible();
+  });
+});
+
+describe('System panel sheet below desktop', () => {
+  it('resizes from its grab bar and tells the map how much of it is covered', () => {
+    render(<SystemDrawer {...props} />, { wrapper: InMap });
+    const bar = screen.getByRole('separator', { name: 'Resize the system panel' });
+    const start = Number(bar.getAttribute('aria-valuenow'));
+    expect(setBottomCover).toHaveBeenLastCalledWith(start);
+
+    fireEvent.keyDown(bar, { key: 'ArrowUp' });
+    expect(Number(bar.getAttribute('aria-valuenow'))).toBeGreaterThan(start);
+    expect(setBottomCover).toHaveBeenLastCalledWith(Number(bar.getAttribute('aria-valuenow')));
+
+    fireEvent.keyDown(bar, { key: 'End' });
+    expect(bar).toHaveAttribute('aria-valuenow', String(600 - 48));
+  });
+
+  it('clears its cover from the map once closed', () => {
+    const { rerender } = render(<SystemDrawer {...props} />, { wrapper: InMap });
+    rerender(<SystemDrawer {...props} system={null} />);
+    expect(setBottomCover).toHaveBeenLastCalledWith(null);
   });
 });

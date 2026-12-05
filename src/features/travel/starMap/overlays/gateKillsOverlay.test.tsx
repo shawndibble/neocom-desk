@@ -38,6 +38,8 @@ function api(selectedId: number | null, frames: (OverlayFrame | null)[]): StarMa
       frames.push(frame);
       return () => frames.push(null);
     },
+    height: 0,
+    setBottomCover: () => {},
   };
 }
 

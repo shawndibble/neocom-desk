@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import type { StarMapModel } from '@/engine/starMap/model';
@@ -15,8 +16,10 @@ const OTHER = 30009999;
 
 const clock = vi.hoisted(() => ({ now: 0 }));
 const readLocation = vi.hoisted(() => vi.fn());
+const phone = vi.hoisted(() => ({ value: false }));
 
 vi.mock('@/lib/ticker', () => ({ useTicker: () => clock.now }));
+vi.mock('@/lib/useIsPhone', () => ({ useIsPhone: () => phone.value }));
 vi.mock('@/features/character/location', () => ({
   loadCharacterSolarSystemRead: readLocation,
 }));
@@ -64,6 +67,7 @@ beforeEach(() => {
   clock.now = 10 * MINUTE_MS;
   vi.setSystemTime(clock.now);
   readLocation.mockReset();
+  phone.value = false;
 });
 
 afterEach(() => vi.useRealTimers());
@@ -79,6 +83,8 @@ function mount(mapTrip: MapTrip | null, paused = false, selectedId: number | nul
     select: () => {},
     flyTo,
     register: () => () => {},
+    height: 0,
+    setBottomCover: () => {},
   } satisfies StarMapApi;
   const ui = (isPaused: boolean) => (
     <StarMapContext.Provider value={api}>
@@ -186,5 +192,33 @@ describe('FollowSelect', () => {
     expect(trigger).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(trigger);
     expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('is one icon button on a phone, pressed while following, picking from a menu', async () => {
+    vi.useRealTimers();
+    phone.value = true;
+    const onChange = vi.fn();
+    const pilots = [{ characterId: 7, name: 'Ava' }] as CharacterRecord[];
+    const { rerender } = render(
+      <FollowSelect characters={pilots} signedIn value={null} onChange={onChange} />
+    );
+    const user = userEvent.setup();
+    const button = screen.getByRole('button', { name: 'Follow: Off' });
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    await user.click(button);
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Ava' }));
+    expect(onChange).toHaveBeenCalledWith(7);
+
+    rerender(<FollowSelect characters={pilots} signedIn value={7} onChange={onChange} />);
+    expect(screen.getByRole('button', { name: 'Follow: Ava' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  });
+
+  it('explains on a phone why it cannot follow anyone', () => {
+    phone.value = true;
+    render(<FollowSelect characters={[]} signedIn={false} value={null} onChange={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Follow' })).toHaveAttribute('aria-disabled', 'true');
   });
 });

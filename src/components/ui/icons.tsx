@@ -113,6 +113,7 @@ import { Target } from '@phosphor-icons/react/dist/csr/Target';
 import { TextAa } from '@phosphor-icons/react/dist/csr/TextAa';
 import { Tray } from '@phosphor-icons/react/dist/csr/Tray';
 import { User } from '@phosphor-icons/react/dist/csr/User';
+import { UserFocus } from '@phosphor-icons/react/dist/csr/UserFocus';
 import { UserList } from '@phosphor-icons/react/dist/csr/UserList';
 import { UserPlus } from '@phosphor-icons/react/dist/csr/UserPlus';
 import { UsersFour } from '@phosphor-icons/react/dist/csr/UsersFour';
@@ -225,6 +226,7 @@ export const Increase = withWeight(Plus);
 export const ZoomOut = withWeight(Minus);
 export const ZoomIn = withWeight(Plus);
 export const MyLocation = withWeight(GpsFix);
+export const Follow = withWeight(UserFocus);
 export const ShowLabels = withWeight(TextAa);
 
 export const ScheduledPush = withWeight(Broadcast);

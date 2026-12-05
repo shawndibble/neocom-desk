@@ -74,6 +74,8 @@ export interface StarMapApi {
   select: (systemId: number | null) => void;
   flyTo: (systemId: number) => void;
   register: (frame: OverlayFrame) => () => void;
+  height: number;
+  setBottomCover: (px: number | null) => void;
 }
 
 export const StarMapContext = createContext<StarMapApi | null>(null);

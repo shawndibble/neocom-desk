@@ -2,6 +2,12 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 import { useTranslation } from 'react-i18next';
 import {
   Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+  IconButton,
   Select,
   SelectContent,
   SelectItem,
@@ -10,6 +16,7 @@ import {
   Tooltip,
 } from '@/components/ui';
 import { HintText } from '@/components/ui/HintText';
+import * as Icon from '@/components/ui/icons';
 import { followProgress } from '@/engine/starMap/follow';
 import {
   GATE_KILL_RANGE_KM,
@@ -23,6 +30,7 @@ import { formatAge, MINUTE_MS } from '@/lib/age';
 import type { Translate } from '@/lib/translate';
 import { cx } from '@/lib/cx';
 import { useTicker } from '@/lib/ticker';
+import { useIsPhone } from '@/lib/useIsPhone';
 import { useWindowedLoad } from '@/lib/useAsyncLoad';
 import { ROUTE_COLOR } from '../overlays/routeDrawing';
 import type { OverlayFrame } from '../overlays/types';
@@ -48,6 +56,40 @@ export function FollowSelect({ characters, signedIn, value, onChange }: FollowSe
   const label = t('travel.starMap.follow.label');
   const none = characters.length === 0;
   const [open, setOpen] = useState(false);
+  const isPhone = useIsPhone();
+  const reason = t(signedIn ? 'travel.starMap.follow.noScope' : 'travel.starMap.follow.signedOut');
+  const toValue = (v: string) => onChange(v === OFF ? null : Number(v));
+  const current = value === null ? OFF : String(value);
+  if (isPhone) {
+    const name = characters.find((c) => c.characterId === value)?.name;
+    const valueLabel = t('travel.starMap.follow.withValue', {
+      value: name ?? t('travel.starMap.follow.off'),
+    });
+    if (none) {
+      return (
+        <IconButton icon={<Icon.Follow />} label={label} tooltip={reason} openOnTap aria-disabled />
+      );
+    }
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <IconButton icon={<Icon.Follow />} label={valueLabel} pressed={value !== null} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuRadioGroup value={current} onValueChange={toValue}>
+            <DropdownMenuRadioItem value={OFF}>
+              {t('travel.starMap.follow.off')}
+            </DropdownMenuRadioItem>
+            {characters.map((c) => (
+              <DropdownMenuRadioItem key={c.characterId} value={String(c.characterId)}>
+                {c.name}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
   const trigger = (
     <SelectTrigger
       aria-label={label}
@@ -60,19 +102,9 @@ export function FollowSelect({ characters, signedIn, value, onChange }: FollowSe
   return (
     <label className="flex min-w-0 items-center gap-2 text-sm text-text-dim">
       <span className="shrink-0">{label}</span>
-      <Select
-        value={value === null ? OFF : String(value)}
-        onValueChange={(v) => onChange(v === OFF ? null : Number(v))}
-        open={open && !none}
-        onOpenChange={setOpen}
-      >
+      <Select value={current} onValueChange={toValue} open={open && !none} onOpenChange={setOpen}>
         {none ? (
-          <Tooltip
-            openOnTap
-            content={t(
-              signedIn ? 'travel.starMap.follow.noScope' : 'travel.starMap.follow.signedOut'
-            )}
-          >
+          <Tooltip openOnTap content={reason}>
             {trigger}
           </Tooltip>
         ) : (
