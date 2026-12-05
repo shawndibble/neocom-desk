@@ -142,7 +142,7 @@ export function orderBookWidthsRem(
 
 export function orderBookFigureChars(
   rows: readonly RegionOrder[],
-  bestSell: number | null,
+  baitReference: number | null,
   myOrderIds: ReadonlySet<number> = new Set()
 ): OrderBookFigureChars {
   let priceChars = 0;
@@ -152,7 +152,8 @@ export function orderBookFigureChars(
   for (const order of rows) {
     priceChars = Math.max(priceChars, formatMarketIsk(order.price).length);
     quantityChars = Math.max(quantityChars, formatVolume(order.volume_remain).length);
-    if (!order.is_buy_order && sellOutlierMultiple(order.price, bestSell) !== null) baitFlag = true;
+    if (!order.is_buy_order && sellOutlierMultiple(order.price, baitReference) !== null)
+      baitFlag = true;
     if (myOrderIds.has(order.order_id)) myOrder = true;
   }
   return { priceChars, quantityChars, baitFlag, myOrder };

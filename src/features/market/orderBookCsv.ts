@@ -32,11 +32,21 @@ interface OrderBookCsvOptions {
   feeContext: OrderFeeContext | null;
   myOrderIds: ReadonlySet<number>;
   best: number | null;
+  baitReference?: number | null;
 }
 
 export function orderBookCsvColumns(
   t: CsvTranslate,
-  { npcStations, solarSystems, isBuy, jumpsFor, feeContext, myOrderIds, best }: OrderBookCsvOptions
+  {
+    npcStations,
+    solarSystems,
+    isBuy,
+    jumpsFor,
+    feeContext,
+    myOrderIds,
+    best,
+    baitReference,
+  }: OrderBookCsvOptions
 ): CsvColumn<RegionOrder>[] {
   const feesOf = memoByRow((order: RegionOrder) =>
     feeContext === null ? null : orderFees(order, feeContext)
@@ -89,7 +99,8 @@ export function orderBookCsvColumns(
   if (!isBuy) {
     columns.push({
       header: t('market.exportBait'),
-      value: (order) => exportFlag(t, sellOutlierMultiple(order.price, best) !== null),
+      value: (order) =>
+        exportFlag(t, sellOutlierMultiple(order.price, baitReference ?? null) !== null),
     });
   }
   if (isBuy) {

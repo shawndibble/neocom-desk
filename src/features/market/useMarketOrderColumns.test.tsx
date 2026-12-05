@@ -34,7 +34,7 @@ function columnsFor(
         jumps: null,
         jumpsStatus: 'no-origin',
       },
-      bestSell: null,
+      baitReference: null,
       cards: false,
       locationSqueezed: false,
       hideLocation,

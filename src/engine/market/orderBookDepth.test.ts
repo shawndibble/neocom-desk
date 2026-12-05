@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bookDepth,
   priceComparison,
+  sellBaitReference,
   sellOutlierMultiple,
   sortBookSide,
   withoutBaitSells,
@@ -56,7 +57,7 @@ describe('sortBookSide', () => {
 });
 
 describe('sellOutlierMultiple', () => {
-  it('names how many times the best sell a bait order asks, once it is ten times or more', () => {
+  it('names how many times the reference sell a bait order asks, once it is ten times or more', () => {
     expect(sellOutlierMultiple(567_100_000, 550_000)).toBeCloseTo(1031.09, 2);
     expect(sellOutlierMultiple(5_500_000, 550_000)).toBe(10);
   });
@@ -66,9 +67,62 @@ describe('sellOutlierMultiple', () => {
     expect(sellOutlierMultiple(5_499_999, 550_000)).toBeNull();
   });
 
-  it('flags nothing when there is no best sell to measure against', () => {
+  it('flags nothing when there is no reference sell to measure against', () => {
     expect(sellOutlierMultiple(1_000, null)).toBeNull();
     expect(sellOutlierMultiple(1_000, 0)).toBeNull();
+  });
+});
+
+describe('sellBaitReference', () => {
+  it('measures against the median sell, so one stray cheap order cannot flag the real book', () => {
+    const sell = [7.91, 43_900, 44_770, 44_790, 45_000, 50_000].map((p, i) => order(i, p, 1));
+    expect(sellBaitReference(sell)).toBe(44_790);
+    expect(
+      sell.filter((o) => sellOutlierMultiple(o.price, sellBaitReference(sell)) !== null)
+    ).toEqual([]);
+  });
+
+  it('ignores a cheap outlier even in a thin book', () => {
+    expect(sellBaitReference([order(1, 7.91, 1), order(2, 45_000, 1)])).toBe(45_000);
+    expect(
+      sellBaitReference([
+        order(1, 7.91, 1),
+        order(2, 7.91, 1),
+        order(3, 45_000, 1),
+        order(4, 46_000, 1),
+      ])
+    ).toBe(45_000);
+    expect(sellBaitReference([order(1, 7.91, 1), order(2, 45_000, 1), order(3, 45_000, 1)])).toBe(
+      45_000
+    );
+    expect(
+      sellBaitReference([
+        order(1, 7.91, 1),
+        order(2, 45_000, 1),
+        order(3, 45_000, 1),
+        order(4, 46_000, 1),
+      ])
+    ).toBe(45_000);
+  });
+
+  it('still lets a real bait order stand out', () => {
+    const sell = [order(1, 45_000, 1), order(2, 45_000, 1), order(3, 500_000_000, 1)];
+    expect(sellOutlierMultiple(500_000_000, sellBaitReference(sell))).not.toBeNull();
+  });
+
+  it('reads the prices whatever order the rows come in', () => {
+    expect(sellBaitReference([order(1, 50_000, 1), order(2, 7.91, 1), order(3, 45_000, 1)])).toBe(
+      45_000
+    );
+  });
+
+  it('cannot single out bait that is half the book or more', () => {
+    expect(sellBaitReference([order(1, 45_000, 1), order(2, 500_000_000, 1)])).toBe(500_000_000);
+  });
+
+  it('is the only price of a one-order book, and null for an empty one', () => {
+    expect(sellBaitReference([order(1, 45_000, 1)])).toBe(45_000);
+    expect(sellBaitReference([])).toBeNull();
   });
 });
 
@@ -83,7 +137,7 @@ describe('withoutBaitSells', () => {
     expect(withoutBaitSells(sell, 550_000).map((o) => o.order_id)).toEqual([1, 2]);
   });
 
-  it('keeps every row when there is no best sell to measure against', () => {
+  it('keeps every row when there is no reference sell to measure against', () => {
     const sell = [order(1, 1_000, 1), order(2, 1_000_000, 1)];
     expect(withoutBaitSells(sell, null)).toEqual(sell);
   });

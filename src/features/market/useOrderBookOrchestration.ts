@@ -37,6 +37,7 @@ import {
 import {
   bookDepth,
   sortBookSide,
+  sellBaitReference,
   withoutBaitSells,
   type DepthAt,
 } from '@/engine/market/orderBookDepth';
@@ -108,6 +109,7 @@ export interface OrderBookOrchestration {
   sortedBuy: readonly RegionOrder[];
   shownSell: readonly RegionOrder[];
   hiddenBaitCount: number;
+  baitReference: number | null;
   depthByOrder: ReadonlyMap<number, DepthAt>;
   sellShowAll: boolean;
   setSellShowAll: (next: boolean) => void;
@@ -292,10 +294,10 @@ export function useOrderBookOrchestration({
     () => new Map([...bookDepth(sortedSell), ...bookDepth(sortedBuy)]),
     [sortedSell, sortedBuy]
   );
-  const bestSell = loadedView?.summary.bestSell ?? null;
+  const baitReference = useMemo(() => sellBaitReference(loadedView?.sell ?? []), [loadedView]);
   const shownSell = useMemo(
-    () => (hideBait ? withoutBaitSells(sortedSell, bestSell) : sortedSell),
-    [hideBait, sortedSell, bestSell]
+    () => (hideBait ? withoutBaitSells(sortedSell, baitReference) : sortedSell),
+    [hideBait, sortedSell, baitReference]
   );
   const hiddenBaitCount = sortedSell.length - shownSell.length;
   useEffect(() => {
@@ -382,6 +384,7 @@ export function useOrderBookOrchestration({
       sortedBuy,
       shownSell,
       hiddenBaitCount,
+      baitReference,
       depthByOrder,
       sellShowAll,
       setSellShowAll,
@@ -424,6 +427,7 @@ export function useOrderBookOrchestration({
       sortedBuy,
       shownSell,
       hiddenBaitCount,
+      baitReference,
       depthByOrder,
       sellShowAll,
       buyShowAll,
