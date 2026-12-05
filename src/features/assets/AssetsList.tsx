@@ -405,16 +405,16 @@ export function AssetsList({
                 </span>
               )}
               {deepest && 'kind' in deepest && deepest.kind === 'ship' && (
-                <Button
-                  size="md"
+                <IconButton
+                  icon={<Icon.Ships size={Icon.ICON_SIZE.lg} />}
+                  label={t('assets.openInFittings')}
+                  variant="plain"
                   className="shrink-0"
-                  loading={openInFittings.pending}
+                  busy={openInFittings.pending}
                   onClick={() =>
                     openInFittings.open(() => assetShipEditLocation(deepest, nodeLabel(deepest)))
                   }
-                >
-                  {t('assets.openInFittings')}
-                </Button>
+                />
               )}
             </div>
           ) : (

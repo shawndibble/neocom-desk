@@ -660,7 +660,7 @@ describe('Assets', () => {
     expect(await screen.findByText('Pyerite')).toBeInTheDocument();
   });
 
-  it('nests a ship into named sub-bays, each a further level to drill into, with a nested-item badge', async () => {
+  it('opens a ship into one section per bay holding its items, with a nested-item badge', async () => {
     server.use(
       http.get(`https://esi.evetech.net/characters/${CHAR_ID}/assets`, () =>
         HttpResponse.json(
@@ -706,16 +706,8 @@ describe('Assets', () => {
 
     await openLocation(user, 'Drake');
     expect(await screen.findByText('Cargo Hold')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Open in Fittings' })).toBeInTheDocument();
-    expect(screen.queryByText('Tritanium')).not.toBeInTheDocument();
-
-    await openLocation(user, 'Cargo Hold');
     expect(await screen.findByText('Tritanium')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Open in Fittings' })).not.toBeInTheDocument();
-
-    await goBack(user);
-    expect(await screen.findByText('Cargo Hold')).toBeInTheDocument();
-    expect(screen.queryByText('Tritanium')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open in Fittings' })).toBeInTheDocument();
 
     await goBack(user);
     expect(await screen.findByRole('heading', { name: 'Drake' })).toBeInTheDocument();
