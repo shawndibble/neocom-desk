@@ -557,6 +557,15 @@ describe('deletePayee', () => {
     expect((await stored())[0].payeeId).toBe('p9');
   });
 
+  it('refuses to delete a Payee whose payments have nowhere to go', async () => {
+    await db.miningTaxPaymentLinks.put(linkOfA());
+
+    expect(await deletePayee(payeeA)).toMatchObject({ ok: false, reason: 'save-failed' });
+
+    expect(await db.payees.get('p1')).toEqual(payeeA);
+    expect((await db.miningTaxPaymentLinks.get('journal:41'))?.payeeId).toBe('p1');
+  });
+
   it('deletes a Payee that holds no entries', async () => {
     expect((await deletePayee(payeeA)).ok).toBe(true);
     expect(await db.payees.get('p1')).toBeUndefined();
@@ -678,6 +687,73 @@ describe('changePayee', () => {
     expect(await stored()).toEqual([
       expect.objectContaining({ characterId: 2, payeeId: 'police-b', payeeEntityId: POLICE }),
     ]);
+  });
+
+  it('leaves rows whose Payee exists when it only recovers a deleted Payee’s rows', async () => {
+    await db.payees.put({ ...police, id: 'p1', name: 'A', entityId: undefined });
+    const live = assignment({ id: 'l1', payeeId: 'p1' });
+    const orphan = assignment({ id: 'o1', payeeId: 'dead', date: '2026-09-05' });
+    await db.miningTaxAssignments.bulkPut([live, orphan]);
+
+    const result = await changePayee(policeB, {
+      assignments: [live, orphan],
+      onlyDeletedPayees: true,
+    });
+
+    if (!result.ok) throw new Error('change failed');
+    const payeeOf = Object.fromEntries((await stored()).map((a) => [a.id, a.payeeId]));
+    expect(payeeOf).toEqual({ l1: 'p1', o1: 'police-a' });
+    expect(result.value.originals.map((a) => a.id)).toEqual(['o1']);
+    expect(result.value.deletedPayeeIds).toEqual(['dead']);
+  });
+
+  it('takes only the payments made to the new Payee when some of a deleted Payee’s rows stay', async () => {
+    const toPolice = assignment({ id: 'o1', payeeId: 'dead' });
+    const toOther = assignment({ id: 'o2', payeeId: 'dead', date: '2026-09-05' });
+    await db.miningTaxAssignments.bulkPut([toPolice, toOther]);
+    await db.miningTaxPaymentLinks.bulkPut([
+      deadLink,
+      { ...deadLink, id: 'journal:42', refId: 42 },
+    ]);
+
+    const result = await changePayee(police, {
+      assignments: [toPolice],
+      payments: [
+        { key: 'journal:41', counterpartyId: POLICE },
+        { key: 'journal:42', counterpartyId: 98000002 },
+      ],
+    });
+
+    expect(result.ok).toBe(true);
+    expect((await db.miningTaxPaymentLinks.get('journal:41'))?.payeeId).toBe('police-a');
+    expect((await db.miningTaxPaymentLinks.get('journal:42'))?.payeeId).toBe('dead');
+  });
+
+  it('gives growth back to the paid collector when the change is undone', async () => {
+    await db.payees.put({ ...police, id: 'p1', name: 'A', entityId: undefined });
+    const collector = assignment({ id: 'c1', payeeId: 'p1', collectsGrowth: true });
+    await db.miningTaxAssignments.put(collector);
+    await db.miningTaxPaymentLinks.put({ ...deadLink, characterId: CHAR, payeeId: 'p1' });
+    const result = await changePayee(police, {
+      assignments: [],
+      create: [
+        {
+          characterId: CHAR,
+          date: collector.date,
+          solarSystemId: SYSTEM,
+          oreLines: [{ typeId: ORE + 1, quantity: 10 }],
+          taxPct: 8,
+          estimatedValue: 100,
+          taxOwed: 8,
+        },
+      ],
+    });
+    if (!result.ok) throw new Error('change failed');
+    expect((await db.miningTaxAssignments.get('c1'))?.collectsGrowth).toBeUndefined();
+
+    expect((await undoPayeeChange(result.value)).ok).toBe(true);
+
+    expect(await stored()).toEqual([expect.objectContaining({ id: 'c1', collectsGrowth: true })]);
   });
 
   it('undoes the whole change: rows, payments and created assignments', async () => {

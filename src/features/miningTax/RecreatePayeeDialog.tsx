@@ -1,9 +1,10 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Field, Fields, Modal, TextInput, Tooltip } from '@/components/ui';
+import { Button, Field, Fields, Modal, TextInput } from '@/components/ui';
 import { DialogFooter } from '@/components/ui/DialogFooter';
 import type { PayeeRecord } from '@/db';
-import { changePayee, type PayeeChangeReceipt } from './ledgerActions';
+import { parseTaxPct } from '@/features/survey/moonTaxPayee';
+import { changePayee, type PayeeChangeInput } from './ledgerActions';
 import { LedgerActionError } from './LedgerActionError';
 import { ownerOf, type OrphanGroup } from './orphanedPayees';
 import { createPayeeOnce, type PayeeEntityKind } from './payees';
@@ -18,21 +19,26 @@ export interface RecreateTarget {
 
 interface RecreatePayeeDialogProps {
   target: RecreateTarget;
+  payments: PayeeChangeInput['payments'];
   onClose: () => void;
-  onRecreated: (receipt: PayeeChangeReceipt, payee: PayeeRecord) => void;
+  onRecreated: (payee: PayeeRecord) => void;
 }
 
-export function RecreatePayeeDialog({ target, onClose, onRecreated }: RecreatePayeeDialogProps) {
+export function RecreatePayeeDialog({
+  target,
+  payments,
+  onClose,
+  onRecreated,
+}: RecreatePayeeDialogProps) {
   const { t } = useTranslation();
   const id = useId();
   const { group, entityId, name, kind } = target;
   const [pct, setPct] = useState(group.taxPct === null ? '' : String(group.taxPct));
   const { pending, error, run } = useLedgerAction();
-  const rate = Number(pct);
-  const valid = pct.trim() !== '' && Number.isFinite(rate) && rate >= 0 && rate <= 100;
+  const rate = parseTaxPct(pct);
 
   async function confirm() {
-    if (!valid) return;
+    if (rate === null) return;
     let payee: PayeeRecord | undefined;
     const result = await run(async () => {
       ({ payee } = await createPayeeOnce(
@@ -40,10 +46,14 @@ export function RecreatePayeeDialog({ target, onClose, onRecreated }: RecreatePa
         { name, defaultTaxPct: rate, entityId, entityKind: kind ?? null },
         (payees) => payees.find((p) => p.entityId === entityId)
       ));
-      return changePayee(payee, { assignments: group.assignments });
+      return changePayee(payee, {
+        assignments: group.assignments,
+        onlyDeletedPayees: true,
+        payments,
+      });
     });
     if (!result.ok || !payee) return;
-    onRecreated(result.value, payee);
+    onRecreated(payee);
     onClose();
   }
 
@@ -76,19 +86,23 @@ export function RecreatePayeeDialog({ target, onClose, onRecreated }: RecreatePa
             />
           </Field>
         </Fields>
+        {rate === null && (
+          <p id={`${id}-reason`} className="text-xs text-text-dim">
+            {t('miningTax.orphaned.rateNeeded')}
+          </p>
+        )}
         <LedgerActionError error={error} />
         <DialogFooter>
           <Button onClick={onClose}>{t('filters.cancel')}</Button>
-          <Tooltip content={valid ? null : t('miningTax.payeeTaxPctInvalid')}>
-            <Button
-              variant="primary"
-              loading={pending}
-              aria-disabled={!valid || undefined}
-              onClick={() => void confirm()}
-            >
-              {t('miningTax.orphaned.recreateConfirm')}
-            </Button>
-          </Tooltip>
+          <Button
+            variant="primary"
+            loading={pending}
+            aria-disabled={rate === null || undefined}
+            aria-describedby={rate === null ? `${id}-reason` : undefined}
+            onClick={() => void confirm()}
+          >
+            {t('miningTax.orphaned.recreateConfirm')}
+          </Button>
         </DialogFooter>
       </div>
     </Modal>

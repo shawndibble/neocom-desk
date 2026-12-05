@@ -5,10 +5,12 @@ import { corpPayeeId } from './corpBook/corpRows';
 import {
   autoReconnects,
   findOrphanGroups,
+  linkRecipient,
   ownerOf,
-  payeeForCharacter,
+  paymentRecipients,
   type OrphanEvidence,
 } from './orphanedPayees';
+import { payeeForCharacter } from './payeeGroups';
 
 const CHAR_A = 1;
 const CHAR_B = 2;
@@ -102,7 +104,6 @@ describe('findOrphanGroups', () => {
     expect(group.payeeId).toBe('dead');
     expect(group.assignments.map((a) => a.id)).toEqual(['a1']);
     expect(group.target).toEqual({ kind: 'payee', entityId: POLICE, payees: [existing] });
-    expect(group.via).toBe('payments');
   });
 
   it('follows a legacy link’s refs to the made payments', () => {
@@ -153,7 +154,6 @@ describe('findOrphanGroups', () => {
       })
     );
     expect(group.target).toEqual({ kind: 'unmatched' });
-    expect(group.via).toBeNull();
   });
 
   it('is unmatched with no links, and skips links whose payment is not loaded', () => {
@@ -186,7 +186,6 @@ describe('findOrphanGroups', () => {
       })
     );
     expect(group.target).toEqual({ kind: 'needs-payee', entityId: POLICE });
-    expect(group.via).toBe('entity');
   });
 
   it('is unmatched when stamped rows disagree', () => {
@@ -258,6 +257,44 @@ describe('payeeForCharacter', () => {
 
   it('falls back to the first (primary) payee', () => {
     expect(payeeForCharacter([a, b], 3)).toBe(a);
+  });
+});
+
+describe('linkRecipient', () => {
+  const recipients = paymentRecipients([
+    { key: 'journal:1', counterpartyId: POLICE },
+    { key: 'journal:2', counterpartyId: OTHER_CORP },
+  ]);
+  const link = (overrides: Partial<PayeePaymentLink>): PayeePaymentLink => ({
+    payeeId: 'dead',
+    kind: 'journal',
+    refId: 1,
+    amount: 100,
+    paidOn: '2026-09-06',
+    source: 'auto',
+    ...overrides,
+  });
+
+  it('names who a linked payment went to', () => {
+    expect(linkRecipient(link({}), recipients)).toBe(POLICE);
+  });
+
+  it('reads the payments a legacy link was rebuilt from', () => {
+    const legacy = link({ kind: 'legacy', refId: 9, refs: [{ kind: 'journal', refId: 2 }] });
+    expect(linkRecipient(legacy, recipients)).toBe(OTHER_CORP);
+  });
+
+  it('knows no recipient for an unloaded or a split payment', () => {
+    expect(linkRecipient(link({ refId: 3 }), recipients)).toBeUndefined();
+    const split = link({
+      kind: 'legacy',
+      refId: 9,
+      refs: [
+        { kind: 'journal', refId: 1 },
+        { kind: 'journal', refId: 2 },
+      ],
+    });
+    expect(linkRecipient(split, recipients)).toBeUndefined();
   });
 });
 

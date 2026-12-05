@@ -4,6 +4,9 @@ import type { PayeeEntityKind } from './payees';
 
 export const NEW_PAYEE_KINDS: readonly PayeeEntityKind[] = ['corporation', 'character'];
 
+export const isNewPayeeKind = (kind: string | undefined): kind is PayeeEntityKind =>
+  (NEW_PAYEE_KINDS as readonly string[]).includes(kind ?? '');
+
 export type PayeeNameLookup =
   | { status: 'found'; match: PayeeEntityMatch }
   | { status: 'none' }

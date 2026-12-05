@@ -63,7 +63,11 @@ const DEAD_LINK = {
   characterId: ME,
 };
 
-const state = vi.hoisted(() => ({ payments: [] as MadePayment[] }));
+const state = vi.hoisted(() => ({
+  payments: [] as MadePayment[],
+  pulled: true,
+  bookOwned: new Set<string>(),
+}));
 
 const snapshot = {
   entries: [rowOf(LIVE), ...ORPHANS.map(rowOf)],
@@ -71,7 +75,6 @@ const snapshot = {
   payeesByCharacter: new Map([[ME, [ASHFALL, BRIMSTONE]]]),
   paymentLinks: [DEAD_LINK],
   billedElsewhere: new Map(),
-  bookOwned: new Set<string>(),
   unclassified: [],
   reauthCharacters: [],
   fetchedAt: new Date(),
@@ -91,7 +94,7 @@ const snapshot = {
 
 vi.mock('@/lib/useRouteSnapshot', () => ({
   useRouteSnapshot: () => ({
-    data: snapshot,
+    data: { ...snapshot, bookOwned: state.bookOwned, payeesPulled: state.pulled },
     error: null,
     loading: false,
     activeCharacterId: 90000001,
@@ -102,7 +105,7 @@ vi.mock('./corpBook/useCorpBookView', () => ({
   useCorpBookView: () => ({
     booksRead: true,
     rowsSettled: true,
-    booksKnown: true,
+    booksKnown: state.bookOwned.size === 0,
     view: null,
     reload: vi.fn(),
     shownBooks: [],
@@ -135,14 +138,24 @@ const payment = (counterpartyId: number): MadePayment => ({
   label: 'Player donation',
 });
 
+const tab = () => (
+  <MemoryRouter initialEntries={['/mining/tax?tax.character=all']}>
+    <TaxTab tabBar={null} tabsId="t" />
+  </MemoryRouter>
+);
+
+let reloadTab = () => {};
+
 function renderTab() {
   const user = userEvent.setup();
-  render(
-    <MemoryRouter initialEntries={['/mining/tax?tax.character=all']}>
-      <TaxTab tabBar={null} tabsId="t" />
-    </MemoryRouter>
-  );
+  const { rerender } = render(tab());
+  reloadTab = () => rerender(tab());
   return user;
+}
+
+async function openAttention(user: ReturnType<typeof userEvent.setup>) {
+  const toggle = screen.getByRole('button', { name: /things? needs? attention/ });
+  if (toggle.getAttribute('aria-expanded') !== 'true') await user.click(toggle);
 }
 
 const storedPayees = async () =>
@@ -150,6 +163,8 @@ const storedPayees = async () =>
 
 beforeEach(async () => {
   state.payments = [];
+  state.pulled = true;
+  state.bookOwned = new Set();
   await db.miningTaxAssignments.clear();
   await db.miningTaxPaymentLinks.clear();
   await db.payees.clear();
@@ -221,6 +236,70 @@ describe('TaxTab: entries of a deleted Payee', () => {
     expect((await db.miningTaxPaymentLinks.get('journal:41'))?.payeeId).toBe('dead');
   });
 
+  it('keeps owed rows of a deleted Payee out of Settle up and Combine', async () => {
+    await db.miningTaxPaymentLinks.clear();
+    const user = renderTab();
+    await screen.findByText(
+      "2 entries point to a deleted Payee, and their payments don't say who it was."
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'All Payees' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Select none' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Unknown Payee' }));
+    await user.keyboard('{Escape}');
+    await user.click((await screen.findAllByRole('checkbox', { name: /^Select / }))[0]!);
+    await user.click(screen.getByRole('button', { name: 'Select all' }));
+
+    const bar = within(screen.getByText('2 selected').parentElement!);
+    for (const name of ['Settle up 0', 'Link payment', 'Combine 2']) {
+      expect(bar.getByRole('button', { name })).toHaveAttribute('aria-disabled', 'true');
+    }
+  });
+
+  it('says nothing and moves nothing until Payees and payments are pulled, then reconnects once', async () => {
+    state.payments = [payment(POLICE)];
+    state.pulled = false;
+    const user = renderTab();
+
+    await screen.findByRole('button', { name: /things? needs? attention/ });
+    await openAttention(user);
+    expect(await screen.findByText("1 Payee isn't linked to anyone in EVE")).toBeInTheDocument();
+    expect(screen.queryByText(/deleted Payee/)).not.toBeInTheDocument();
+    expect(await storedPayees()).toMatchObject({ 'a-2026-10-10': 'dead' });
+
+    state.pulled = true;
+    reloadTab();
+
+    expect(
+      await screen.findByText('2 entries of a deleted Payee are back on Ashfall Prospecting.')
+    ).toBeInTheDocument();
+    await waitFor(async () =>
+      expect(await storedPayees()).toMatchObject({ 'a-2026-10-10': 'p1', 'a-2026-10-11': 'p1' })
+    );
+  });
+
+  it('asks before moving entries onto a Payee a Corp Tax Book keeps', async () => {
+    state.payments = [payment(POLICE)];
+    state.bookOwned = new Set(['p1']);
+    const user = renderTab();
+
+    expect(
+      await screen.findByText(
+        '2 entries point to a deleted Payee. Their payments went to Ashfall Prospecting.'
+      )
+    ).toBeInTheDocument();
+    expect(await storedPayees()).toMatchObject({ 'a-2026-10-10': 'dead' });
+
+    await openAttention(user);
+    await user.click(
+      await screen.findByRole('button', { name: 'Reassign to Ashfall Prospecting' })
+    );
+    await waitFor(async () =>
+      expect(await storedPayees()).toMatchObject({ 'a-2026-10-10': 'p1', 'a-2026-10-11': 'p1' })
+    );
+    expect(await screen.findByText('Moved 2 entries to Ashfall Prospecting.')).toBeInTheDocument();
+  });
+
   it('offers to recreate the Payee the payments went to', async () => {
     state.payments = [payment(STRANGER)];
     const user = renderTab();
@@ -230,7 +309,7 @@ describe('TaxTab: entries of a deleted Payee', () => {
         '2 entries point to a deleted Payee. Their payments went to Plenitude Highsec Police.'
       )
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /things? needs? attention/ }));
+    await openAttention(user);
     await user.click(await screen.findByRole('button', { name: 'Recreate Payee and reassign' }));
     const dialog = await screen.findByRole('dialog', { name: 'Recreate Plenitude Highsec Police' });
     expect(within(dialog).getByRole('spinbutton', { name: 'Default tax %' })).toHaveValue(7);

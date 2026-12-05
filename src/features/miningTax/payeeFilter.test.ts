@@ -84,15 +84,17 @@ describe('togglePayeeFilter', () => {
 });
 
 describe('the Unknown Payee option', () => {
-  const known = new Set(['a', 'b']);
+  const isOrphaned = (dr: DisplayRow) => dr.key === 'dead';
 
   it('keeps the rows whose Payee no longer exists', () => {
     const rows = [rowFor('a'), rowFor('dead'), rowFor(undefined)];
     expect(
-      filterRowsByPayee(rows, new Set([UNKNOWN_PAYEE_FILTER]), new Map(), known).map((r) => r.key)
+      filterRowsByPayee(rows, new Set([UNKNOWN_PAYEE_FILTER]), new Map(), isOrphaned).map(
+        (r) => r.key
+      )
     ).toEqual(['dead']);
     expect(
-      filterRowsByPayee(rows, new Set(['a', UNKNOWN_PAYEE_FILTER]), new Map(), known).map(
+      filterRowsByPayee(rows, new Set(['a', UNKNOWN_PAYEE_FILTER]), new Map(), isOrphaned).map(
         (r) => r.key
       )
     ).toEqual(['a', 'dead']);

@@ -98,6 +98,15 @@ describe('combineEligibility', () => {
     expect(combineEligibility([assigned('a1'), paid])).toEqual({ ok: false, reason: 'not-open' });
   });
 
+  it('refuses owed rows whose Payee was deleted', () => {
+    const orphan = assigned('a2', { date: '2026-09-05', payeeId: 'dead' });
+    const isOrphaned = (dr: DisplayRow) => dr.assignment?.payeeId === 'dead';
+    expect(combineEligibility([assigned('a1'), orphan], isOrphaned)).toEqual({
+      ok: false,
+      reason: 'not-open',
+    });
+  });
+
   it('combines three compatible ungrouped rows — the two-member cap was UI-only', () => {
     const result = combineEligibility([
       assigned('a1', { date: '2026-09-04' }),
@@ -229,6 +238,14 @@ describe('settleUpMembers', () => {
 
   it('ignores rows with no Assignment at all', () => {
     expect(settleUpMembers([unassigned('2026-09-04')])).toEqual([]);
+  });
+
+  it('leaves out owed rows whose Payee was deleted', () => {
+    const orphan = assigned('a2', { payeeId: 'dead' });
+    const isOrphaned = (dr: DisplayRow) => dr.assignment?.payeeId === 'dead';
+    expect(
+      settleUpMembers([assigned('a1'), orphan], isOrphaned).map((m) => m.assignment.id)
+    ).toEqual(['a1']);
   });
 });
 

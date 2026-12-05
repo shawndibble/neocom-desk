@@ -58,6 +58,7 @@ interface PayeeManagerDialogProps {
   onChanged: () => void;
   owedByPayee?: ReadonlyMap<string, PayeeOwed>;
   entriesByPayee?: ReadonlyMap<string, number>;
+  paymentsByPayee?: ReadonlyMap<string, number>;
   systemsByPayee?: ReadonlyMap<string, ReadonlySet<number>>;
   systemNames?: ReadonlyMap<number, string>;
   bookCorporations?: readonly BookCorporation[];
@@ -116,6 +117,7 @@ export function PayeeManagerDialog({
   onChanged,
   owedByPayee,
   entriesByPayee,
+  paymentsByPayee,
   systemsByPayee,
   systemNames,
   bookCorporations = NO_BOOK_CORPORATIONS,
@@ -331,14 +333,18 @@ export function PayeeManagerDialog({
   function confirmDelete() {
     const payee = deletingPayee;
     if (!payee) return;
-    const held = entriesOfGroup(groupOf(payee.id)) > 0;
+    const held = holdingsOf(groupOf(payee.id)).total > 0;
     if (held && !moveTargetId) return;
     setDeletingPayee(null);
     void handleDelete(payee, held ? moveTargetId : undefined);
   }
 
-  function entriesOfGroup(group: PayeeGroup | undefined): number {
-    return group?.members.reduce((n, m) => n + (entriesByPayee?.get(m.id) ?? 0), 0) ?? 0;
+  function holdingsOf(group: PayeeGroup | undefined) {
+    const countOf = (counts: ReadonlyMap<string, number> | undefined) =>
+      group?.members.reduce((n, m) => n + (counts?.get(m.id) ?? 0), 0) ?? 0;
+    const entries = countOf(entriesByPayee);
+    const payments = countOf(paymentsByPayee);
+    return { entries, payments, total: entries + payments };
   }
 
   function owedOfGroup(group: PayeeGroup | undefined): PayeeOwed | undefined {
@@ -391,7 +397,7 @@ export function PayeeManagerDialog({
   const deletingGroup = deletingPayee ? groupOf(deletingPayee.id) : undefined;
   const deletingOwed =
     (owedOfGroup(deletingGroup)?.count ?? 0) > 0 ? owedOfGroup(deletingGroup) : undefined;
-  const deletingEntries = entriesOfGroup(deletingGroup);
+  const deletingHoldings = holdingsOf(deletingGroup);
   const moveTargets = groups.filter((g) => g !== deletingGroup).map((g) => g.primary);
 
   const archivedGroups = groups.filter((g) => isArchived?.(g.primary.id));
@@ -711,7 +717,7 @@ export function PayeeManagerDialog({
         onClose={() => setDeletingPayee(null)}
         title={t('miningTax.deletePayeeAction')}
       >
-        {deletingEntries > 0 ? (
+        {deletingHoldings.total > 0 ? (
           <div className="space-y-3">
             {deletingOwed && (
               <p className="text-xs">
@@ -723,20 +729,24 @@ export function PayeeManagerDialog({
               </p>
             )}
             <p className="text-xs">
-              {t(
-                moveTargets.length > 0
-                  ? 'miningTax.payees.deleteHoldsEntries'
-                  : 'miningTax.payees.deleteNoMoveTarget',
-                { name: deletingPayee?.name ?? '', count: deletingEntries }
-              )}
+              {deletingHoldings.entries > 0
+                ? t(
+                    moveTargets.length > 0
+                      ? 'miningTax.payees.deleteHoldsEntries'
+                      : 'miningTax.payees.deleteNoMoveTarget',
+                    { name: deletingPayee?.name ?? '', count: deletingHoldings.entries }
+                  )
+                : t(
+                    moveTargets.length > 0
+                      ? 'miningTax.payees.deleteHoldsPayments'
+                      : 'miningTax.payees.deleteNoMoveTargetPayments',
+                    { name: deletingPayee?.name ?? '', count: deletingHoldings.payments }
+                  )}
             </p>
             {moveTargets.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
+              <>
                 <Select value={moveTargetId} onValueChange={setMoveTargetId}>
-                  <SelectTrigger
-                    aria-label={t('miningTax.payees.moveToLabel')}
-                    className="min-w-0 flex-1"
-                  >
+                  <SelectTrigger aria-label={t('miningTax.payees.moveToLabel')}>
                     <SelectValue placeholder={t('miningTax.payees.moveToLabel')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -747,22 +757,24 @@ export function PayeeManagerDialog({
                     ))}
                   </SelectContent>
                 </Select>
-                <Tooltip
-                  content={!moveTargetId ? t('miningTax.payees.moveAndDeleteNeedsTarget') : null}
-                >
+                {!moveTargetId && (
+                  <p id={`${formId}-move-reason`} className="text-xs text-text-dim">
+                    {t('miningTax.payees.moveAndDeleteNeedsTarget')}
+                  </p>
+                )}
+                <DialogFooter>
+                  <Button onClick={() => setDeletingPayee(null)}>{t('filters.cancel')}</Button>
                   <Button
                     variant="danger"
                     aria-disabled={!moveTargetId || undefined}
+                    aria-describedby={moveTargetId ? undefined : `${formId}-move-reason`}
                     onClick={confirmDelete}
                   >
                     {t('miningTax.payees.moveAndDelete')}
                   </Button>
-                </Tooltip>
-              </div>
+                </DialogFooter>
+              </>
             )}
-            <DialogFooter>
-              <Button onClick={() => setDeletingPayee(null)}>{t('filters.cancel')}</Button>
-            </DialogFooter>
           </div>
         ) : (
           <>

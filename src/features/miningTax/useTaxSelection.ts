@@ -27,11 +27,14 @@ export function useTaxSelection(
   });
 
   const selectedSettleUpRows: SettleUpRow[] = useMemo(
-    () => settleUpRowsFor(settleUpMembers(selectedRows)),
-    [selectedRows, settleUpRowsFor]
+    () => settleUpRowsFor(settleUpMembers(selectedRows, isOrphaned)),
+    [selectedRows, settleUpRowsFor, isOrphaned]
   );
 
-  const combine = useMemo(() => combineEligibility(selectedRows), [selectedRows]);
+  const combine = useMemo(
+    () => combineEligibility(selectedRows, isOrphaned),
+    [selectedRows, isOrphaned]
+  );
   const dismissTargets = useMemo(() => dismissableRows(selectedRows), [selectedRows]);
 
   function handleCombineSelected() {

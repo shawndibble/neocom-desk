@@ -84,6 +84,7 @@ here — they go one per file in `docs/context/decisions/`.
   one, flips to `needs-review` with a before/after diff. A
   `dismissed` Assignment ("I don't pay tax on this entry") carries no Payee
   but still surfaces growth.
+- **Unknown Payee**: What the Tax tab shows for an **Assignment** whose Payee record no longer exists on any Character (a Corp Tax Book Payee never counts). Its payments stay on the deleted Payee's id until the entries get a Payee again: on their own when the payments say who it was and that Payee exists, otherwise from the attention strip or Change Payee. Also a Payee filter option. In code, an orphan (`orphanedPayees.ts`).
 - **Attribute-Modifying Skill**: A skill that changes the effective value of
   an item's attribute it does not itself require — Sharpshooter boosts
   Optimal Range on any item requiring Gunnery, without Sharpshooter itself

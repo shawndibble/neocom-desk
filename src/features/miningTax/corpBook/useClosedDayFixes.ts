@@ -1,18 +1,18 @@
 import { useEffect, useRef } from 'react';
-import { db } from '@/db';
 import {
   closedDayRecordChangeId,
   planClosedDayFix,
   type ClosedDay,
   type ClosedDayPlan,
 } from '@/engine/corpTaxBook/closedDayFix';
-import { isSyncConfigured } from '@/app/syncStatus';
-import { pullCursorKey } from '@/sync/localBookkeeping';
-import { MINING_TAX_ASSIGNMENTS } from '@/sync/syncedCollections';
+import {
+  MINING_TAX_ASSIGNMENTS,
+  MINING_TAX_PAYMENT_LINKS,
+  MINING_TAX_RECORD_CHANGES,
+} from '@/sync/syncedCollections';
 import { fixClosedDay } from '../ledgerActions';
-import { linksReady } from '../paymentLinkStore';
 import type { PayeeRunningAccounts } from '../payeeRunningAccounts';
-import { recordChangesReady } from '../recordChangeStore';
+import { collectionsPulled } from '../syncReadiness';
 import type { CorpBookView } from './corpBookView';
 
 type Accounts = Pick<PayeeRunningAccounts, 'of' | 'historyOf'>;
@@ -33,13 +33,12 @@ export function closedDayPlans(view: CorpBookView, accounts: Accounts): ClosedDa
     .filter((plan) => plan.state !== 'aligned');
 }
 
-async function closedDayFixReady(characterIds: readonly number[]): Promise<boolean> {
-  if (!(await recordChangesReady(characterIds)) || !(await linksReady(characterIds))) return false;
-  if (!isSyncConfigured()) return true;
-  const cursors = await db.settings.bulkGet(
-    characterIds.map((id) => pullCursorKey(id, MINING_TAX_ASSIGNMENTS.remoteName))
-  );
-  return cursors.every((c) => c !== undefined);
+function closedDayFixReady(characterIds: readonly number[]): Promise<boolean> {
+  return collectionsPulled(characterIds, [
+    MINING_TAX_RECORD_CHANGES.remoteName,
+    MINING_TAX_PAYMENT_LINKS.remoteName,
+    MINING_TAX_ASSIGNMENTS.remoteName,
+  ]);
 }
 
 export function useClosedDayFixes(

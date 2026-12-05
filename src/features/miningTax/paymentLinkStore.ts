@@ -1,12 +1,12 @@
 import { db, type MiningTaxPaymentLinkRecord } from '@/db';
 import { paymentLinkKey, type PayeePaymentLink } from '@/engine/miningTax/payeeRunningAccount';
 import { scheduleSync } from '@/sync';
-import { appendTombstones, pullCursorKey, tombstoneKey } from '@/sync/localBookkeeping';
-import { isSyncConfigured } from '@/app/syncStatus';
+import { appendTombstones, tombstoneKey } from '@/sync/localBookkeeping';
 import { MINING_TAX_PAYMENT_LINKS } from '@/sync/syncedCollections';
 import { legacyPaymentLinks } from './legacyPaidMarks';
 import { linkOf, PayeeRunningAccounts } from './payeeRunningAccounts';
 import { putAssignments } from './storedAssignments';
+import { collectionsPulled } from './syncReadiness';
 
 export function loadPaymentLinks(): Promise<MiningTaxPaymentLinkRecord[]> {
   return db.miningTaxPaymentLinks.toArray();
@@ -87,12 +87,8 @@ export async function readLegacyPaidMarks(): Promise<void> {
     scheduleSync(characterId, { collections: ['miningTaxPaymentLinks', 'miningTaxAssignments'] });
 }
 
-export async function linksReady(characterIds: readonly number[]): Promise<boolean> {
-  if (!isSyncConfigured()) return true;
-  const cursors = await db.settings.bulkGet(
-    characterIds.map((id) => pullCursorKey(id, MINING_TAX_PAYMENT_LINKS.remoteName))
-  );
-  return cursors.every((c) => c !== undefined);
+export function linksReady(characterIds: readonly number[]): Promise<boolean> {
+  return collectionsPulled(characterIds, [MINING_TAX_PAYMENT_LINKS.remoteName]);
 }
 
 const BILLED_ELSEWHERE_KEY = 'miningTaxBilledElsewhere';

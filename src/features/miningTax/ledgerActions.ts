@@ -27,6 +27,7 @@ import { MINING_TAX_ASSIGNMENTS } from '@/sync/syncedCollections';
 import {
   AlreadyAssignedError,
   createAssignment,
+  createAssignmentWithHandover,
   deleteAssignments,
   dismissEntries,
   joinAssignments,
@@ -47,9 +48,10 @@ import {
 } from './assignments';
 import { recordDefaultOptOuts } from './defaultOptOuts';
 import type { GroupMember } from './groupRows';
-import { groupPayees } from './payeeGroups';
+import { groupPayees, payeeForCharacter } from './payeeGroups';
 import { removePayeeRecord } from './payees';
-import { payeeForCharacter } from './orphanedPayees';
+import { linkRecipient, paymentRecipients } from './orphanedPayees';
+import type { MadePayment } from './paymentLinks';
 import {
   linksReady,
   loadPayeeRunningAccounts,
@@ -304,12 +306,12 @@ export function split(
   return commit([original.characterId], () => splitAssignment(original, input, prices));
 }
 
-async function ownedBy(payeeId: string): Promise<MiningTaxAssignmentRecord[]> {
+async function ownedBy(payeeIds: ReadonlySet<string>): Promise<MiningTaxAssignmentRecord[]> {
   const characterIds = await db.miningTaxAssignments.orderBy('characterId').uniqueKeys();
   return db.miningTaxAssignments
     .where('characterId')
     .anyOf(characterIds)
-    .filter((a) => a.payeeId === payeeId)
+    .filter((a) => a.payeeId !== undefined && payeeIds.has(a.payeeId))
     .toArray();
 }
 
@@ -321,7 +323,7 @@ async function moveByCharacter(
   for (const a of assignments)
     byCharacter.set(a.characterId, [...(byCharacter.get(a.characterId) ?? []), a]);
   for (const [characterId, rows] of byCharacter)
-    await moveAssignmentsToPayee(rows, payeeForCharacter(candidates, characterId).id);
+    await moveAssignmentsToPayee(rows, payeeForCharacter(candidates, characterId));
 }
 
 export async function deletePayee(
@@ -343,25 +345,22 @@ export async function deletePayee(
             ?.members.filter((m) => m.id !== payee.id) ?? [];
         const moveTo = moveToPayeeId === undefined ? undefined : groupOf(moveToPayeeId);
         const rowCandidates = moveTo?.members ?? rest;
-        const moved = await ownedBy(payee.id);
-        if (moved.length > 0 && rowCandidates.length === 0) {
-          throw new Error('A Payee with entries needs somewhere to move them');
+        const moved = await ownedBy(new Set([payee.id]));
+        const links = await db.miningTaxPaymentLinks
+          .filter((l) => l.payeeId === payee.id)
+          .toArray();
+        if ((moved.length > 0 || links.length > 0) && rowCandidates.length === 0) {
+          throw new Error('A Payee with entries or payments needs somewhere to move them');
         }
         await moveByCharacter(moved, rowCandidates);
-        const primaryOf = (id: string) => groupOf(id)?.primary.id ?? id;
-        const to =
-          rest.length > 0
-            ? primaryOf(rest[0]!.id)
-            : moveToPayeeId !== undefined
-              ? primaryOf(moveToPayeeId)
-              : undefined;
-        const links =
-          to === undefined
-            ? []
-            : await db.miningTaxPaymentLinks.filter((l) => l.payeeId === payee.id).toArray();
+        const linkCandidates = rest.length > 0 ? rest : rowCandidates;
         const now = Date.now();
         await db.miningTaxPaymentLinks.bulkPut(
-          links.map((l) => ({ ...l, payeeId: to!, updatedAt: now }))
+          links.map((l) => ({
+            ...l,
+            payeeId: payeeForCharacter(linkCandidates, l.characterId).id,
+            updatedAt: now,
+          }))
         );
         await removePayeeRecord(payee);
         return {
@@ -382,13 +381,16 @@ export async function deletePayee(
 
 export interface PayeeChangeInput {
   assignments: readonly MiningTaxAssignmentRecord[];
-  create?: readonly Omit<AssignInput, 'isPaid' | 'payeeId'>[];
+  create?: readonly Omit<AssignInput, 'isPaid' | 'payeeId' | 'payee'>[];
+  onlyDeletedPayees?: boolean;
+  payments?: readonly Pick<MadePayment, 'key' | 'counterpartyId'>[];
 }
 
 export interface PayeeChangeReceipt {
   originals: MiningTaxAssignmentRecord[];
   links: MiningTaxPaymentLinkRecord[];
   created: Pick<MiningTaxAssignmentRecord, 'id' | 'characterId'>[];
+  deletedPayeeIds: string[];
 }
 
 function syncPayeeChange(receipt: PayeeChangeReceipt): void {
@@ -396,6 +398,28 @@ function syncPayeeChange(receipt: PayeeChangeReceipt): void {
     scheduleSync(characterId, { collections: ['miningTaxAssignments', 'payees'] });
   for (const characterId of new Set(charactersOf(receipt.links)))
     scheduleSync(characterId, { collections: ['miningTaxPaymentLinks'] });
+}
+
+async function linksTakenAlong(
+  moved: readonly MiningTaxAssignmentRecord[],
+  deleted: ReadonlySet<string>,
+  targetEntityId: number | undefined,
+  payments: PayeeChangeInput['payments']
+): Promise<MiningTaxPaymentLinkRecord[]> {
+  if (deleted.size === 0) return [];
+  const movedIds = new Set(moved.map((a) => a.id));
+  const left = new Set(
+    (await ownedBy(deleted)).flatMap((a) => (movedIds.has(a.id) ? [] : [a.payeeId!]))
+  );
+  const recipients = paymentRecipients(payments ?? []);
+  return db.miningTaxPaymentLinks
+    .filter(
+      (l) =>
+        deleted.has(l.payeeId) &&
+        (!left.has(l.payeeId) ||
+          (targetEntityId !== undefined && linkRecipient(l, recipients) === targetEntityId))
+    )
+    .toArray();
 }
 
 export async function changePayee(
@@ -414,35 +438,48 @@ export async function changePayee(
           g.members.some((m) => m.id === target.id)
         )?.members ?? [target];
         const known = new Set(payees.map((p) => p.id));
-        const originals = (
+        const isDeleted = (a: MiningTaxAssignmentRecord) =>
+          a.payeeId !== undefined && !known.has(a.payeeId);
+        const stored = (
           await db.miningTaxAssignments.bulkGet(input.assignments.map((a) => a.id))
         ).filter((a): a is MiningTaxAssignmentRecord => a !== undefined);
-        const dead = new Set(
-          originals.flatMap((a) =>
-            a.payeeId === undefined || known.has(a.payeeId) ? [] : [a.payeeId]
-          )
-        );
+        const originals = input.onlyDeletedPayees ? stored.filter(isDeleted) : stored;
+        const deleted = new Set(originals.filter(isDeleted).map((a) => a.payeeId!));
         await moveByCharacter(originals, candidates);
-        const links =
-          dead.size === 0
-            ? []
-            : await db.miningTaxPaymentLinks.filter((l) => dead.has(l.payeeId)).toArray();
+        const links = await linksTakenAlong(
+          originals,
+          deleted,
+          candidates[0]!.entityId,
+          input.payments
+        );
         const now = Date.now();
         await db.miningTaxPaymentLinks.bulkPut(
-          links.map((l) => ({ ...l, payeeId: candidates[0]!.id, updatedAt: now }))
+          links.map((l) => ({
+            ...l,
+            payeeId: payeeForCharacter(candidates, l.characterId).id,
+            updatedAt: now,
+          }))
         );
         const created: PayeeChangeReceipt['created'] = [];
+        const handedFrom: MiningTaxAssignmentRecord[] = [];
         for (const c of input.create ?? []) {
           const payee = payeeForCharacter(candidates, c.characterId);
-          const record = await createAssignment({
+          const made = await createAssignmentWithHandover({
             ...c,
             payeeId: payee.id,
-            ...(payee.entityId !== undefined ? { payeeEntityId: payee.entityId } : {}),
+            payee,
             isPaid,
           });
-          created.push({ id: record.id, characterId: record.characterId });
+          created.push({ id: made.record.id, characterId: made.record.characterId });
+          if (made.handedFrom && !originals.some((a) => a.id === made.handedFrom!.id))
+            handedFrom.push(made.handedFrom);
         }
-        return { originals, links, created };
+        return {
+          originals: [...originals, ...handedFrom],
+          links,
+          created,
+          deletedPayeeIds: [...deleted].sort(),
+        };
       }
     );
   } catch (cause) {

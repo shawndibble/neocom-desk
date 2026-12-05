@@ -11,6 +11,8 @@ import { repriceForOreForm } from './oreFormReprice';
 import { coalesceAssignments } from './coalesce';
 import { stampPayeeEntities } from './payeeEntityStamp';
 import { PayeeRunningAccounts } from './payeeRunningAccounts';
+import { collectionsPulled } from './syncReadiness';
+import { PAYEES } from '@/sync/syncedCollections';
 import {
   linksReady,
   loadRunningAccountInputs,
@@ -56,6 +58,7 @@ export interface MoonMiningTaxSnapshot {
   reauthCharacters: TrackedCharacter[];
   fetchedAt: Date | null;
   fromCache: boolean;
+  payeesPulled?: boolean;
 }
 
 export async function loadMoonMiningTaxSnapshot(): Promise<MoonMiningTaxSnapshot> {
@@ -82,6 +85,12 @@ export async function loadMoonMiningTaxSnapshot(): Promise<MoonMiningTaxSnapshot
     await Promise.all(ledgers.map((ledger) => repriceForOreForm(ledger.characterId, grown)));
     await stampPayeeEntities().catch(() => undefined);
   }
+  const payeesPulled =
+    ready &&
+    (await collectionsPulled(
+      ledgers.map((l) => l.characterId),
+      [PAYEES.remoteName]
+    ));
 
   const rows: MoonMiningTaxRow[] = [];
   const characters: TrackedCharacter[] = ledgers.map((ledger) => ({
@@ -185,5 +194,6 @@ export async function loadMoonMiningTaxSnapshot(): Promise<MoonMiningTaxSnapshot
     reauthCharacters,
     fetchedAt,
     fromCache,
+    payeesPulled,
   };
 }

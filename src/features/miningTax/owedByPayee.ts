@@ -19,12 +19,12 @@ export function computeOwedByPayee(
   return out;
 }
 
-export function countEntriesByPayee(
-  everyAssignment: readonly MiningTaxAssignmentRecord[]
+export function countByPayee(
+  records: readonly { readonly payeeId?: string | undefined }[]
 ): Map<string, number> {
   const out = new Map<string, number>();
-  for (const a of everyAssignment) {
-    if (a.payeeId !== undefined) out.set(a.payeeId, (out.get(a.payeeId) ?? 0) + 1);
+  for (const { payeeId } of records) {
+    if (payeeId !== undefined) out.set(payeeId, (out.get(payeeId) ?? 0) + 1);
   }
   return out;
 }

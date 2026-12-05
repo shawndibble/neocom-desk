@@ -59,6 +59,7 @@ type ExtraProps = Pick<
   ComponentProps<typeof PayeeManagerDialog>,
   | 'owedByPayee'
   | 'entriesByPayee'
+  | 'paymentsByPayee'
   | 'systemsByPayee'
   | 'systemNames'
   | 'bookCorporations'
@@ -458,6 +459,7 @@ describe('PayeeManagerDialog — deleting a Payee that holds entries', () => {
 
     const moveButton = screen.getByRole('button', { name: 'Move and delete' });
     expect(moveButton).toHaveAttribute('aria-disabled', 'true');
+    expect(moveButton).toHaveAccessibleDescription('Pick the Payee to move their rows to first.');
     await userEvent.click(moveButton);
     expect(actionsMock.deletePayee).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('combobox', { name: 'Move them to…' }));
@@ -490,6 +492,22 @@ describe('PayeeManagerDialog — deleting a Payee that holds entries', () => {
       )
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Move and delete' })).not.toBeInTheDocument();
+  });
+
+  it('asks for a target when the Payee holds payments but no entries', async () => {
+    renderDialog([bureau, police], { paymentsByPayee: new Map([['p1', 2]]) });
+
+    await openDeleteFor('Bureau of Unified Harvesting');
+
+    expect(
+      screen.getByText(
+        'Bureau of Unified Harvesting has 2 payments linked to it. Pick the Payee to move them to.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Move and delete' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
   });
 
   it('says nothing changed when the delete fails', async () => {

@@ -21,7 +21,6 @@ export interface OrphanGroup {
   payeeId: string;
   assignments: MiningTaxAssignmentRecord[];
   target: OrphanTarget;
-  via: 'entity' | 'payments' | null;
   taxPct: number | null;
 }
 
@@ -30,17 +29,36 @@ const only = <T>(values: Iterable<T>): T | undefined => {
   return set.size === 1 ? [...set][0] : undefined;
 };
 
+function linkPaymentKeys(l: PayeePaymentLink): string[] {
+  return [
+    ...(l.kind === 'journal' || l.kind === 'contract' ? [paymentLinkKey(l)] : []),
+    ...(l.refs ?? []).map(paymentLinkKey),
+  ];
+}
+
+export type PaymentRecipients = ReadonlyMap<string, number>;
+
+export function paymentRecipients(
+  payments: readonly Pick<MadePayment, 'key' | 'counterpartyId'>[]
+): PaymentRecipients {
+  return new Map(
+    payments.flatMap((p) => (p.counterpartyId === undefined ? [] : [[p.key, p.counterpartyId]]))
+  );
+}
+
+export function linkRecipient(
+  link: PayeePaymentLink,
+  recipients: PaymentRecipients
+): number | undefined {
+  return only(linkPaymentKeys(link).flatMap((key) => recipients.get(key) ?? []));
+}
+
 function paymentKeysOf(
   payeeId: string,
   rows: readonly MiningTaxAssignmentRecord[],
   links: readonly PayeePaymentLink[]
 ): string[] {
-  const keys: string[] = [];
-  for (const l of links) {
-    if (l.payeeId !== payeeId) continue;
-    if (l.kind === 'journal' || l.kind === 'contract') keys.push(paymentLinkKey(l));
-    for (const ref of l.refs ?? []) keys.push(paymentLinkKey(ref));
-  }
+  const keys = links.filter((l) => l.payeeId === payeeId).flatMap(linkPaymentKeys);
   for (const a of rows) {
     for (const l of a.payment?.journalLinks ?? []) keys.push(`journal:${l.refId}`);
     for (const l of a.payment?.contractLinks ?? []) keys.push(`contract:${l.refId}`);
@@ -52,18 +70,13 @@ function recipientOf(
   payeeId: string,
   rows: readonly MiningTaxAssignmentRecord[],
   evidence: OrphanEvidence
-): { entityId: number; via: 'entity' | 'payments' } | null {
+): number | undefined {
   const stamped = rows.flatMap((a) => (a.payeeEntityId === undefined ? [] : [a.payeeEntityId]));
-  if (stamped.length > 0) {
-    const entityId = only(stamped);
-    return entityId === undefined ? null : { entityId, via: 'entity' };
-  }
-  const recipients = new Map(evidence.payments.map((p) => [p.key, p.counterpartyId]));
-  const found = paymentKeysOf(payeeId, rows, evidence.links)
-    .map((key) => recipients.get(key))
-    .filter((id): id is number => id !== undefined);
-  const entityId = only(found);
-  return entityId === undefined ? null : { entityId, via: 'payments' };
+  if (stamped.length > 0) return only(stamped);
+  const recipients = paymentRecipients(evidence.payments);
+  return only(
+    paymentKeysOf(payeeId, rows, evidence.links).flatMap((key) => recipients.get(key) ?? [])
+  );
 }
 
 function targetFor(entityId: number, payees: readonly PayeeRecord[]): OrphanTarget {
@@ -76,12 +89,19 @@ function targetFor(entityId: number, payees: readonly PayeeRecord[]): OrphanTarg
   return { kind: 'payee', entityId, payees: groups.flatMap((g) => g.members) };
 }
 
-export function findOrphanGroups(evidence: OrphanEvidence): OrphanGroup[] {
-  const known = new Set(evidence.payees.map((p) => p.id));
+const isDeletedPayeeId = (
+  payeeId: string | undefined,
+  known: ReadonlySet<string>
+): payeeId is string => payeeId !== undefined && !known.has(payeeId) && !isCorpPayeeId(payeeId);
+
+export function findOrphanGroups(
+  evidence: OrphanEvidence,
+  known: ReadonlySet<string> = new Set(evidence.payees.map((p) => p.id))
+): OrphanGroup[] {
   const byPayee = new Map<string, MiningTaxAssignmentRecord[]>();
   for (const a of evidence.assignments) {
     const id = a.payeeId;
-    if (id === undefined || known.has(id) || isCorpPayeeId(id)) continue;
+    if (!isDeletedPayeeId(id, known)) continue;
     byPayee.set(id, [...(byPayee.get(id) ?? []), a]);
   }
   return [...byPayee.entries()]
@@ -91,18 +111,11 @@ export function findOrphanGroups(evidence: OrphanEvidence): OrphanGroup[] {
       return {
         payeeId,
         assignments,
-        target: recipient ? targetFor(recipient.entityId, evidence.payees) : { kind: 'unmatched' },
-        via: recipient?.via ?? null,
+        target:
+          recipient === undefined ? { kind: 'unmatched' } : targetFor(recipient, evidence.payees),
         taxPct: only(assignments.map((a) => a.taxPct)) ?? null,
       };
     });
-}
-
-export function payeeForCharacter(
-  candidates: readonly PayeeRecord[],
-  characterId: number
-): PayeeRecord {
-  return candidates.find((p) => p.characterId === characterId) ?? candidates[0]!;
 }
 
 export interface AutoReconnectRules {
@@ -130,8 +143,5 @@ export function ownerOf(group: Pick<OrphanGroup, 'assignments'>): number {
 }
 
 export function isOrphanedRow(dr: DisplayRow, known: ReadonlySet<string>): boolean {
-  return allMembers(dr).some(
-    ({ assignment: { payeeId } }) =>
-      payeeId !== undefined && !known.has(payeeId) && !isCorpPayeeId(payeeId)
-  );
+  return allMembers(dr).some(({ assignment }) => isDeletedPayeeId(assignment.payeeId, known));
 }

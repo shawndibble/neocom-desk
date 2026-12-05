@@ -33,9 +33,19 @@ export function agreedTerms(
   };
 }
 
-export function combineEligibility(selected: readonly DisplayRow[]): CombineEligibility {
+type RowTest = (dr: DisplayRow) => boolean;
+const never: RowTest = () => false;
+
+export function combineEligibility(
+  selected: readonly DisplayRow[],
+  isOrphaned: RowTest = never
+): CombineEligibility {
   if (selected.length < 2) return { ok: false, reason: 'too-few' };
-  if (selected.some((dr) => dr.status !== 'outstanding' && dr.status !== 'unassigned')) {
+  if (
+    selected.some(
+      (dr) => isOrphaned(dr) || (dr.status !== 'outstanding' && dr.status !== 'unassigned')
+    )
+  ) {
     return { ok: false, reason: 'not-open' };
   }
 
@@ -57,8 +67,12 @@ export function combineEligibility(selected: readonly DisplayRow[]): CombineElig
   return { ok: true, rows: [...selected], terms: agreed.terms };
 }
 
-export function settleUpMembers(selected: readonly DisplayRow[]): GroupMember[] {
+export function settleUpMembers(
+  selected: readonly DisplayRow[],
+  isOrphaned: RowTest = never
+): GroupMember[] {
   return selected
+    .filter((dr) => !isOrphaned(dr))
     .flatMap((dr) => allMembers(dr))
     .filter((m) => m.assignment.status === 'outstanding');
 }
@@ -78,7 +92,7 @@ export function payeeChangeInput(
   rows: readonly DisplayRow[],
   target: Pick<PayeeRecord, 'defaultTaxPct' | 'hubId'>,
   pricesFor: (hubId: string | undefined, date: string) => ReadonlyMap<number, number>
-): Required<PayeeChangeInput> {
+): Required<Pick<PayeeChangeInput, 'assignments' | 'create'>> {
   return {
     assignments: rows.flatMap((dr) => allMembers(dr).map((m) => m.assignment)),
     create: rows

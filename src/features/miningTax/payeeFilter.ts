@@ -40,15 +40,15 @@ export function filterRowsByPayee(
   rows: DisplayRow[],
   resolved: PayeeFilter,
   aliases: ReadonlyMap<string, string> = new Map(),
-  known?: ReadonlySet<string>
+  isOrphaned: (dr: DisplayRow) => boolean = () => false
 ): DisplayRow[] {
   if (resolved === 'all') return rows;
   if (resolved === 'none') return [];
-  const unknown = known !== undefined && resolved.has(UNKNOWN_PAYEE_FILTER);
+  const unknown = resolved.has(UNKNOWN_PAYEE_FILTER);
   return rows.filter((dr) => {
     const id = dr.assignment?.payeeId;
     if (id === undefined) return false;
-    return resolved.has(canonicalPayeeId(aliases, id)) || (unknown && !known.has(id));
+    return resolved.has(canonicalPayeeId(aliases, id)) || (unknown && isOrphaned(dr));
   });
 }
 
