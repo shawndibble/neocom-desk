@@ -47,6 +47,22 @@ test.describe('Travel Star Map', () => {
     }
   });
 
+  test('the empty space beside the zoom stack hits the map canvas on a phone', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await signInAndGoto(page, './travel/map');
+    const map = page.getByRole('application', { name: /^Star Map/ });
+    const twoD = map.getByRole('button', { name: '2D', exact: true });
+    await expect(twoD).toBeVisible(COLD_LOAD);
+    const toggle = (await twoD.boundingBox())!;
+    const zoomIn = (await map.getByRole('button', { name: 'Zoom in' }).boundingBox())!;
+    expect(zoomIn.y).toBeLessThan(toggle.y);
+    const hit = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x, y)?.tagName,
+      [toggle.x + toggle.width / 2, (zoomIn.y + toggle.y) / 2]
+    );
+    expect(hit).toBe('CANVAS');
+  });
+
   test('Color by writes colorBy to the URL', async ({ page }) => {
     await signInAndGoto(page, './travel/map');
     await expect(page.getByRole('application', { name: /^Star Map/ })).toBeVisible(COLD_LOAD);

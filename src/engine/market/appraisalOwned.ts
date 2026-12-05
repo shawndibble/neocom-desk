@@ -15,8 +15,7 @@ export interface OwnedPlace {
   kind: 'station' | 'structure';
 }
 
-const SHIP_HELD_FLAG_PATTERN =
-  /^(ShipHangar|FleetHangar|FighterBay|FighterTube\d+|SubSystemBay|FrigateEscapeBay|[A-Za-z]+Hold|[A-Za-z]+Bay)$/;
+const SHIP_HELD_FLAG_PATTERN = /^[A-Za-z]+(Hold|Bay)$/;
 
 function isShipHeld(flag: string): boolean {
   return isShipBayFlag(flag) || SHIP_HELD_FLAG_PATTERN.test(flag);

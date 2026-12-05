@@ -66,6 +66,11 @@ export const NO_TRIP: MapTrip = {
   setStart: () => {},
 };
 
+export interface BottomCover {
+  el: HTMLElement;
+  settled: boolean;
+}
+
 export interface StarMapApi {
   model: StarMapModel;
   selectedId: number | null;
@@ -74,6 +79,7 @@ export interface StarMapApi {
   select: (systemId: number | null) => void;
   flyTo: (systemId: number) => void;
   register: (frame: OverlayFrame) => () => void;
+  setBottomCover: (cover: BottomCover | null) => void;
 }
 
 export const StarMapContext = createContext<StarMapApi | null>(null);

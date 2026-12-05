@@ -10353,7 +10353,36 @@
     "bay": {
       "cargoHold": "Cargo Hold",
       "droneBay": "Drone Bay",
-      "fitting": "Fitting"
+      "fitting": "Fitting",
+      "hold": "Hold"
+    },
+    "hold": {
+      "FleetHangar": "Fleet Hangar",
+      "ShipHangar": "Ship Maintenance Bay",
+      "SubSystemBay": "Subsystem Bay",
+      "FighterBay": "Fighter Bay",
+      "FighterTube": "Fighter Launch Tubes",
+      "FrigateEscapeBay": "Frigate Escape Bay",
+      "SpecializedOreHold": "Mining Hold",
+      "SpecializedAsteroidHold": "Asteroid Hold",
+      "SpecializedGasHold": "Gas Hold",
+      "SpecializedIceHold": "Ice Hold",
+      "SpecializedMineralHold": "Mineral Hold",
+      "SpecializedSalvageHold": "Salvage Hold",
+      "SpecializedFuelBay": "Fuel Bay",
+      "SpecializedAmmoHold": "Ammo Hold",
+      "SpecializedCommandCenterHold": "Command Center Hold",
+      "SpecializedPlanetaryCommoditiesHold": "Planetary Commodities Hold",
+      "SpecializedMaterialBay": "Material Bay",
+      "SpecializedShipHold": "Ship Hold",
+      "SpecializedSmallShipHold": "Small Ship Hold",
+      "SpecializedMediumShipHold": "Medium Ship Hold",
+      "SpecializedLargeShipHold": "Large Ship Hold",
+      "SpecializedIndustrialShipHold": "Industrial Ship Hold",
+      "MobileDepotHold": "Mobile Depot Hold",
+      "BoosterBay": "Booster Bay",
+      "CorpseBay": "Corpse Bay",
+      "QuafeBay": "Quafe Bay"
     },
     "pin": {
       "unpinned": "Pin to top",
@@ -18270,6 +18299,8 @@
       "linkCopied": "Link copied",
       "public": {
         "title": "Star Map",
+        "pageTitle": "EVE Online Star Map",
+        "pageDescription": "Free interactive EVE Online Star Map of New Eden. Find any system or region and open it. No login needed.",
         "logIn": "Log in for your own location, assets and trips."
       },
       "search": {
@@ -18366,6 +18397,7 @@
       "fromGameData": "From the game data",
       "securityZeroAndBelow": "0.0 and below",
       "legend": "Legend",
+      "resizePanel": "Resize the system panel",
       "ageNote": "{{window}} · updated {{age}}",
       "lastHour": "Last hour",
       "currentWindow": "Current",
@@ -18500,6 +18532,7 @@
       "follow": {
         "label": "Follow",
         "off": "Off",
+        "withValue": "Follow: {{value}}",
         "signedOut": "Log in a Character to follow them on the map.",
         "noScope": "No logged-in Character allows location reads. Log them in again to allow it.",
         "following": "Following {{name}}",

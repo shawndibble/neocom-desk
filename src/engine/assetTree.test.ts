@@ -6,6 +6,8 @@ import {
   collectItemIds,
   collectStationItemIds,
   totalEstimatedValue,
+  bayKey,
+  type AssetTreeBayNode,
   type AssetTreeContainerNode,
   type AssetTreeNode,
   type AssetTreeStation,
@@ -112,6 +114,50 @@ describe('buildAssetTree', () => {
       'fitting',
     ]);
     expect(ship.itemCount).toBe(50 + 3 + 1);
+  });
+
+  it('gives each ship hold its own bay, ordered cargo, holds, fitting, drones', () => {
+    const child = (item_id: number, location_flag: string) =>
+      asset({ item_id, type_id: 34, location_id: 10, location_type: 'item', location_flag });
+    const tree = buildAssetTree([
+      asset({ item_id: 10, type_id: 650, location_flag: 'Hangar' }),
+      child(11, 'DroneBay'),
+      child(12, 'HiSlot0'),
+      child(13, 'SpecializedOreHold'),
+      child(14, 'Cargo'),
+      child(15, 'FleetHangar'),
+      child(16, 'SpecializedOreHold'),
+      child(17, 'FighterTube0'),
+      child(18, 'FighterTube1'),
+    ]);
+    const ship = tree[0].children[0] as AssetTreeContainerNode;
+    expect(ship.kind).toBe('ship');
+    expect(ship.children.map((c) => (c.kind === 'bay' ? bayKey(c) : c.kind))).toEqual([
+      'cargoHold',
+      'FighterTube',
+      'FleetHangar',
+      'SpecializedOreHold',
+      'fitting',
+      'droneBay',
+    ]);
+    const ore = ship.children[3] as AssetTreeBayNode;
+    expect(ore.children).toHaveLength(2);
+  });
+
+  it('treats a singleton holding only a ship hold as a ship', () => {
+    const tree = buildAssetTree([
+      asset({ item_id: 10, type_id: 650, location_flag: 'Hangar' }),
+      asset({
+        item_id: 11,
+        type_id: 34,
+        location_id: 10,
+        location_type: 'item',
+        location_flag: 'SpecializedOreHold',
+      }),
+    ]);
+    const ship = tree[0].children[0] as AssetTreeContainerNode;
+    expect(ship.kind).toBe('ship');
+    expect(ship.children[0]).toMatchObject({ bay: 'hold', flag: 'SpecializedOreHold' });
   });
 
   it('omits empty bays — a ship with only cargo shows no drone/fitting sub-nodes', () => {

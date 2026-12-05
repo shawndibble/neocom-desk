@@ -16,13 +16,16 @@ interface DrawerResizeOptions {
   initial: number;
   step: number;
   maxFraction: number;
+  maxPx?: number;
   onDismiss: () => void;
   enabled: boolean;
 }
 
 export interface DrawerResize {
   height: number;
+  min: number;
   max: number;
+  dragging: boolean;
   dragProps: {
     onPointerDown(event: ReactPointerEvent<HTMLElement>): void;
     onPointerMove(event: ReactPointerEvent<HTMLElement>): void;
@@ -38,18 +41,21 @@ export function useDrawerResize({
   initial,
   step,
   maxFraction,
+  maxPx = Infinity,
   onDismiss,
   enabled,
 }: DrawerResizeOptions): DrawerResize {
   const reduced = usePrefersReducedMotion();
 
   const ceiling = useCallback(() => {
-    if (typeof window === 'undefined') return min;
-    return Math.max(min, Math.round(window.innerHeight * maxFraction));
-  }, [min, maxFraction]);
+    if (typeof window === 'undefined') return 0;
+    return Math.round(window.innerHeight * maxFraction);
+  }, [maxFraction]);
 
-  const [max, setMax] = useState(ceiling);
-  const [height, setHeight] = useState(() => clamp(initial, min, ceiling()));
+  const [windowMax, setWindowMax] = useState(ceiling);
+  const max = Math.max(min, Math.min(maxPx, windowMax));
+  const [wanted, setHeight] = useState(initial);
+  const height = clamp(wanted, min, max);
   const [overpullPx, setOverpullPx] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -60,32 +66,31 @@ export function useDrawerResize({
   });
 
   useEffect(() => {
-    const onResize = () => {
-      const next = ceiling();
-      setMax(next);
-      setHeight((current) => clamp(current, min, next));
-    };
+    const onResize = () => setWindowMax(ceiling());
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
-  }, [ceiling, min]);
+  }, [ceiling]);
 
   const slide = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(slide.current), []);
 
   const commit = useCallback(() => {
-    if (reduced) {
+    const dismiss = () => {
       setOverpullPx(0);
+      setHeight(initial);
       onDismissRef.current();
+    };
+    if (reduced) {
+      dismiss();
       return;
     }
     setLeaving(true);
     setOverpullPx(min);
     slide.current = window.setTimeout(() => {
       setLeaving(false);
-      setOverpullPx(0);
-      onDismissRef.current();
+      dismiss();
     }, DISMISS_SLIDE_MS);
-  }, [min, reduced]);
+  }, [initial, min, reduced]);
 
   const gesture = useRef<{
     startY: number;
@@ -155,7 +160,9 @@ export function useDrawerResize({
 
   return {
     height,
+    min,
     max,
+    dragging,
     dragProps,
     onKeyDown,
     style: {

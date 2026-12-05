@@ -177,7 +177,7 @@ function resolvePlacement(
     return { locationId, locationType, ...container, ...(hangar !== undefined ? { hangar } : {}) };
   };
   while (current.location_type === 'item') {
-    if (isShipHeld(current.location_flag)) return null;
+    if (isShipBayFlag(current.location_flag)) return null;
     hangar ??= corpHangarOf(current.location_flag);
     const parent = byItemId.get(current.location_id);
     if (!parent || seen.has(parent.item_id)) return done(current.location_id, 'item');
@@ -191,13 +191,6 @@ function resolvePlacement(
 function corpHangarOf(locationFlag: string): number | undefined {
   const group = corpAssetGroupId(locationFlag);
   return typeof group === 'number' ? group : undefined;
-}
-
-const SHIP_HOLD_PATTERN =
-  /^(FleetHangar|ShipHangar|SubSystemBay|FighterBay|FighterTube\d+|FrigateEscapeBay|Specialized\w+(Hold|Bay))$/;
-
-function isShipHeld(locationFlag: string): boolean {
-  return isShipBayFlag(locationFlag) || SHIP_HOLD_PATTERN.test(locationFlag);
 }
 
 function comparePlacements(a: OwnedStockPlacement, b: OwnedStockPlacement): number {

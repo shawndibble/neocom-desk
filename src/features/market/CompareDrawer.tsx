@@ -19,13 +19,12 @@ import * as Icon from '@/components/ui/icons';
 import {
   controlHeightClassName,
   focusRingInsetClassName,
-  grabberClassName,
-  resizeHandleTouchClassName,
   rowInteractiveClassName,
 } from '@/components/ui/controlStyles';
 import { Caret } from '@/components/ui/Disclosure';
 import { KEYBOARD_OVERLAY_ATTRIBUTE } from '@/lib/shortcuts';
 import { useIsNarrow } from '@/lib/useIsNarrow';
+import { DrawerResizeHandle } from '@/components/ui/DrawerResizeHandle';
 import { useDrawerResize } from '@/components/ui/useDrawerResize';
 import { MarketItemLink } from './MarketItemLink';
 import { RemovableTypeIcon } from './RemovableTypeIcon';
@@ -373,24 +372,11 @@ export function CompareDrawer({
           className={`flex flex-col border-line bg-panel ${fullScreen ? 'motion-rise-full fixed inset-0 h-dvh pb-[env(safe-area-inset-bottom)]' : 'motion-rise border border-b-0'}`}
         >
           {!fullScreen && (
-            <div
-              role="separator"
-              aria-orientation="horizontal"
-              aria-label={t('market.compare.resize')}
-              aria-valuenow={resize.height}
-              aria-valuemin={MIN_HEIGHT}
-              aria-valuemax={resize.max}
-              tabIndex={0}
-              {...resize.dragProps}
-              onKeyDown={resize.onKeyDown}
-              className={cx(
-                'flex h-6 shrink-0 cursor-row-resize touch-none items-center justify-center border-b border-line hover:bg-panel-2',
-                focusRingInsetClassName,
-                resizeHandleTouchClassName
-              )}
-            >
-              <span aria-hidden="true" className={grabberClassName} />
-            </div>
+            <DrawerResizeHandle
+              resize={resize}
+              label={t('market.compare.resize')}
+              className="border-b border-line"
+            />
           )}
           <header
             {...(fullScreen ? {} : resize.dragProps)}
