@@ -288,29 +288,52 @@ export function useAssetsRows(assetsData: AssetsData) {
       }));
     }
     if (pathStationId !== null) {
-      const { bays, containers, items } = splitLevelNodes(resolved.children);
-      const sortedContainers = sortLevelNodes(containers, levelSort, {
-        name: (node) => assetNames[node.asset.item_id] ?? nodeLabel(node),
-        quantity: (node) => node.itemCount,
-        volume: (node) => volumeByTypeId.get(node.asset.type_id),
-        value: (node) => node.estimatedValue,
-      });
-      const sortedItems = sortLevelNodes(items, levelSort, {
-        name: (node) => nodeLabel(node),
-        quantity: (node) => node.asset.quantity,
-        volume: (node) => volumeByTypeId.get(node.asset.type_id),
-        value: (node) => assetStackValue(node.asset, priceByTypeId, itemValueByItemId),
-      });
-      const openable = [...bays, ...sortedContainers];
+      const sortContainers = (nodes: ReturnType<typeof splitLevelNodes>['containers']) =>
+        sortLevelNodes(nodes, levelSort, {
+          name: (node) => assetNames[node.asset.item_id] ?? nodeLabel(node),
+          quantity: (node) => node.itemCount,
+          volume: (node) => volumeByTypeId.get(node.asset.type_id),
+          value: (node) => node.estimatedValue,
+        });
+      const sortItems = (nodes: ReturnType<typeof splitLevelNodes>['items']) =>
+        sortLevelNodes(nodes, levelSort, {
+          name: (node) => nodeLabel(node),
+          quantity: (node) => node.asset.quantity,
+          volume: (node) => volumeByTypeId.get(node.asset.type_id),
+          value: (node) => assetStackValue(node.asset, priceByTypeId, itemValueByItemId),
+        });
       const nodeRows = (nodes: readonly AssetTreeNode[]): BrowseRow[] =>
         nodes.map((node) => ({ kind: 'node', key: assetNodeSegment(node), node }));
-      const both = openable.length > 0 && sortedItems.length > 0;
       const heading = (key: string, label: string): BrowseRow => ({
         kind: 'heading',
         key,
         label,
         tone: 'default',
       });
+      const { bays, containers, items } = splitLevelNodes(resolved.children);
+      const deepestNode = resolved.trail[resolved.trail.length - 1];
+      if (deepestNode?.kind === 'ship' && bays.length > 0) {
+        const bayRows = bays.flatMap((bay) => {
+          const inBay = splitLevelNodes(bay.children);
+          return [
+            heading(`h:${assetNodeSegment(bay)}`, nodeLabel(bay)),
+            ...nodeRows(sortContainers(inBay.containers)),
+            ...nodeRows(sortItems(inBay.items)),
+          ];
+        });
+        return [
+          ...bayRows,
+          ...(containers.length > 0 || items.length > 0
+            ? [heading('h:items', t('assets.section.items'))]
+            : []),
+          ...nodeRows(sortContainers(containers)),
+          ...nodeRows(sortItems(items)),
+        ];
+      }
+      const sortedContainers = sortContainers(containers);
+      const sortedItems = sortItems(items);
+      const openable = [...bays, ...sortedContainers];
+      const both = openable.length > 0 && sortedItems.length > 0;
       return [
         ...(both ? [heading('h:containers', t('assets.section.shipsAndContainers'))] : []),
         ...nodeRows(openable),
