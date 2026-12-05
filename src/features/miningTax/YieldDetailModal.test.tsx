@@ -220,7 +220,7 @@ describe('YieldDetailModal', () => {
     renderModal();
     expect(screen.getByText('Refine, then sell')).toHaveClass('text-accent');
     expect(screen.getByText('Sell as ore')).not.toHaveClass('text-accent');
-    expect(screen.getByText(/\+20\.0% over selling raw/)).toBeInTheDocument();
+    expect(screen.getByText(/\+20\.0% over selling as ore/)).toBeInTheDocument();
   });
 
   it('suggests selling raw, and reddens the shortfall, when refining loses', () => {
@@ -229,7 +229,7 @@ describe('YieldDetailModal', () => {
     renderModal(losing);
     expect(screen.getByText('Sell as ore')).toHaveClass('text-accent');
     expect(screen.getByText('Refining loses')).toBeInTheDocument();
-    expect(screen.getByText(/-16\.7% against selling raw/)).toBeInTheDocument();
+    expect(screen.getByText(/-16\.7% against selling as ore/)).toBeInTheDocument();
   });
 
   it('greens the higher of a line’s raw and refined value', () => {
@@ -255,7 +255,7 @@ describe('YieldDetailModal', () => {
     renderModal(unpriced);
     expect(screen.getByText('Sell as ore')).not.toHaveClass('text-accent');
     expect(screen.getByText('Refine, then sell')).not.toHaveClass('text-accent');
-    expect(screen.getByText('Refining vs. raw')).toBeInTheDocument();
+    expect(screen.getByText('Refining vs. ore')).toBeInTheDocument();
     expect(screen.queryByText('Refining breaks even')).not.toBeInTheDocument();
   });
 
@@ -275,7 +275,7 @@ describe('YieldDetailModal', () => {
       renderModal(row(), { showRefining: false });
       expect(screen.queryByRole('table', { name: 'Refines into' })).not.toBeInTheDocument();
       expect(screen.queryByText('Refine, then sell')).not.toBeInTheDocument();
-      expect(screen.queryByText(/over selling raw/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/over selling as ore/)).not.toBeInTheDocument();
       expect(
         screen.queryByText(/Reprocessing and Reprocessing Efficiency skills/)
       ).not.toBeInTheDocument();

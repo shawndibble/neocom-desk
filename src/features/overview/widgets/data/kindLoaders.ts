@@ -265,7 +265,7 @@ export async function loadMiningYieldWidget(): Promise<MiningYieldWidgetData> {
     import('@/market/hubs'),
     import('@/features/miningTax/overviewPricePrefs'),
   ]);
-  await migrateOverviewPricePrefs();
+  await migrateOverviewPricePrefs().catch(() => undefined);
   const [hubId, percent] = await Promise.all([loadHubFor('mining'), loadPricePercentFor('mining')]);
   const snapshot = await loadMiningYieldSnapshot(
     false,
