@@ -1,8 +1,7 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
-  Checkbox,
   Modal,
   Select,
   SelectContent,
@@ -11,34 +10,16 @@ import {
   SelectValue,
 } from '@/components/ui';
 import { DialogFooter } from '@/components/ui/DialogFooter';
-import { DividedList } from '@/components/ui/DividedList';
-import { tappableRowClassName } from '@/components/ui/controlStyles';
-import type { MiningTaxAssignmentRecord, PayeeRecord } from '@/db';
-import { cx } from '@/lib/cx';
-import { toggleInSet } from '@/lib/sets';
+import type { PayeeRecord } from '@/db';
 import type { DisplayRow } from './groupRows';
-import {
-  changePayee,
-  type LedgerActionResult,
-  type PayeeChangeInput,
-  type PayeeChangeReceipt,
-} from './ledgerActions';
+import { changePayee, type PayeeChangeInput, type PayeeChangeReceipt } from './ledgerActions';
 import { LedgerActionError } from './LedgerActionError';
-import { OrphanEntryLine, type OrphanEntryNames } from './OrphanEntryList';
-import { byDate } from './orphanedPayees';
 import { payeeChangeInput } from './selection';
 import { useLedgerAction } from './useLedgerAction';
-
-export interface OrphanChoice {
-  entries: readonly MiningTaxAssignmentRecord[];
-  names: OrphanEntryNames;
-  dismiss: (entries: readonly MiningTaxAssignmentRecord[]) => Promise<LedgerActionResult<unknown>>;
-}
 
 export interface ChangePayeeRequest {
   rows: readonly DisplayRow[];
   onlyDeletedPayees: boolean;
-  orphans?: OrphanChoice;
 }
 
 interface ChangePayeeDialogProps {
@@ -51,7 +32,7 @@ interface ChangePayeeDialogProps {
 }
 
 export function ChangePayeeDialog({
-  request: { rows, onlyDeletedPayees, orphans },
+  request: { rows, onlyDeletedPayees },
   payees,
   payments,
   pricesFor,
@@ -62,34 +43,21 @@ export function ChangePayeeDialog({
   const reasonId = useId();
   const [payeeId, setPayeeId] = useState('');
   const { pending, error, run } = useLedgerAction();
-  const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
   const target = payees.find((p) => p.id === payeeId);
   const unassigned = rows.filter((dr) => dr.assignment === null).length;
-  const included = useMemo(
-    () => (orphans ? byDate(orphans.entries).filter((a) => !excluded.has(a.id)) : []),
-    [orphans, excluded]
-  );
-  const count = orphans ? included.length : rows.length;
 
   async function confirm() {
-    if (!target || count === 0) return;
-    const input = payeeChangeInput(rows, target, pricesFor);
-    const ids = new Set(included.map((a) => a.id));
+    if (!target) return;
     const result = await run(() =>
       changePayee(target, {
-        ...(orphans ? { assignments: input.assignments.filter((a) => ids.has(a.id)) } : input),
+        ...payeeChangeInput(rows, target, pricesFor),
         onlyDeletedPayees,
         payments,
       })
     );
     if (!result.ok) return;
-    onChanged(result.value, target, count);
+    onChanged(result.value, target, rows.length);
     onClose();
-  }
-
-  async function dismiss() {
-    if (!orphans || count === 0) return;
-    await run(() => orphans.dismiss(included), onClose);
   }
 
   return (
@@ -97,46 +65,10 @@ export function ChangePayeeDialog({
       open
       onClose={onClose}
       dismissOnOutsidePress={false}
-      title={
-        orphans
-          ? t('miningTax.changePayee.orphanTitle')
-          : t('miningTax.changePayee.title', { count: rows.length })
-      }
+      title={t('miningTax.changePayee.title', { count: rows.length })}
     >
       <div className="space-y-3 text-sm">
-        <p className="text-xs text-text-dim">
-          {t(orphans ? 'miningTax.changePayee.orphanBody' : 'miningTax.changePayee.body')}
-        </p>
-        {orphans && (
-          <DividedList as="ul" className="max-h-60 overflow-y-auto">
-            {byDate(orphans.entries).map((a) => {
-              const on = !excluded.has(a.id);
-              return (
-                <li key={a.id}>
-                  <label
-                    className={cx(
-                      'flex cursor-pointer items-center gap-2 px-2 py-1.5 text-xs',
-                      tappableRowClassName
-                    )}
-                  >
-                    <OrphanEntryLine
-                      entry={a}
-                      names={orphans.names}
-                      dim={!on}
-                      lead={
-                        <Checkbox
-                          checked={on}
-                          onChange={() => setExcluded((prev) => toggleInSet(prev, a.id))}
-                          aria-label={t('miningTax.changePayee.include', { date: a.date })}
-                        />
-                      }
-                    />
-                  </label>
-                </li>
-              );
-            })}
-          </DividedList>
-        )}
+        <p className="text-xs text-text-dim">{t('miningTax.changePayee.body')}</p>
         {unassigned > 0 && (
           <p className="text-xs text-text-dim">
             {t('miningTax.changePayee.unassignedNote', { count: unassigned })}
@@ -162,19 +94,10 @@ export function ChangePayeeDialog({
         <LedgerActionError error={error} />
         <DialogFooter>
           <Button onClick={onClose}>{t('filters.cancel')}</Button>
-          {orphans && (
-            <Button
-              loading={pending}
-              aria-disabled={count === 0 || undefined}
-              onClick={() => void dismiss()}
-            >
-              {t('miningTax.changePayee.dismiss', { count })}
-            </Button>
-          )}
           <Button
             variant="primary"
             loading={pending}
-            aria-disabled={!target || count === 0 || undefined}
+            aria-disabled={!target || undefined}
             aria-describedby={target ? undefined : reasonId}
             onClick={() => void confirm()}
           >

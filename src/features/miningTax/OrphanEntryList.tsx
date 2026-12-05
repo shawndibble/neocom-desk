@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
 import type { MiningTaxAssignmentRecord } from '@/db';
-import { cx } from '@/lib/cx';
+import { DividedList } from '@/components/ui/DividedList';
 import { formatIsk } from '@/lib/isk';
+import { labelWithoutSystem } from './assignmentLabel';
 import { systemLabel } from './names';
 import { byDate } from './orphanedPayees';
 
@@ -13,28 +13,20 @@ export interface OrphanEntryNames {
 export function OrphanEntryLine({
   entry,
   names,
-  dim = false,
-  lead,
 }: {
   entry: MiningTaxAssignmentRecord;
   names: OrphanEntryNames;
-  dim?: boolean;
-  lead?: ReactNode;
 }) {
-  const place = [systemLabel(names.systemNames, entry.solarSystemId), entry.label]
-    .filter(Boolean)
-    .join(' · ');
+  const system = systemLabel(names.systemNames, entry.solarSystemId);
+  const place = entry.label ? `${system} · ${labelWithoutSystem(entry.label, system)}` : system;
   return (
     <>
-      {lead}
       <span className="w-20 shrink-0 tabular-nums">{entry.date}</span>
       <span className="min-w-0 flex-1 truncate">{place}</span>
       <span className="min-w-0 max-w-40 shrink truncate text-text-dim">
         {names.characterNames.get(entry.characterId) ?? `#${String(entry.characterId)}`}
       </span>
-      <span className={cx('shrink-0 text-right tabular-nums', dim && 'text-text-dim')}>
-        {formatIsk(entry.taxOwed)} ISK
-      </span>
+      <span className="shrink-0 text-right tabular-nums">{formatIsk(entry.taxOwed)} ISK</span>
     </>
   );
 }
@@ -49,12 +41,12 @@ export function OrphanEntryList({
   label: string;
 }) {
   return (
-    <ul aria-label={label} className="max-h-40 space-y-0.5 overflow-y-auto pr-1">
+    <DividedList as="ul" aria-label={label} className="max-h-40 overflow-y-auto">
       {byDate(entries).map((a) => (
-        <li key={a.id} className="flex items-center gap-2 text-text">
+        <li key={a.id} className="flex items-center gap-2 px-2 py-1 text-text">
           <OrphanEntryLine entry={a} names={names} />
         </li>
       ))}
-    </ul>
+    </DividedList>
   );
 }

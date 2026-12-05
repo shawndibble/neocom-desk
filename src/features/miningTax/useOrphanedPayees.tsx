@@ -10,8 +10,8 @@ import type { ChangePayeeRequest } from './ChangePayeeDialog';
 import { allMembers, type DisplayRow } from './groupRows';
 import {
   changePayee,
-  dismissOwed,
-  undoDismissOwed,
+  dismissOrphaned,
+  undoDismissOrphaned,
   type PayeeChangeReceipt,
 } from './ledgerActions';
 import { OrphanEntryList, type OrphanEntryNames } from './OrphanEntryList';
@@ -57,6 +57,9 @@ export function useOrphanedPayees({
   const { t } = useTranslation();
   const [changeRequest, setChangeRequest] = useState<ChangePayeeRequest | null>(null);
   const [recreate, setRecreate] = useState<RecreateTarget | null>(null);
+  const [assignOrphans, setAssignOrphans] = useState<readonly MiningTaxAssignmentRecord[] | null>(
+    null
+  );
 
   const groups = useMemo(
     () =>
@@ -112,13 +115,15 @@ export function useOrphanedPayees({
 
   const dismissOrphans = useCallback(
     async (assignments: readonly MiningTaxAssignmentRecord[]) => {
-      const result = await dismissOwed(assignments);
-      if (!result.ok) return result;
+      const result = await dismissOrphaned(assignments);
+      if (!result.ok || result.value.dismissed.length === 0) return result;
       refresh();
       setToast({
-        message: t('miningTax.attention.orphanedDismissed', { count: assignments.length }),
+        message: t('miningTax.attention.orphanedDismissed', {
+          count: result.value.dismissed.length,
+        }),
         onUndo: () =>
-          void undoDismissOwed(result.value).then((undone) =>
+          void undoDismissOrphaned(result.value).then((undone) =>
             undone.ok ? refresh() : setToast({ message: t('miningTax.saveFailed') })
           ),
       });
@@ -161,13 +166,12 @@ export function useOrphanedPayees({
     const dismissButton = (assignments: readonly MiningTaxAssignmentRecord[]) => (
       <Button
         size="sm"
-        onClick={() =>
-          void dismissOrphans(assignments).then(
-            (result) => result.ok || setToast({ message: t('miningTax.saveFailed') })
-          )
-        }
+        onClick={async () => {
+          const result = await dismissOrphans(assignments);
+          if (!result.ok) setToast({ message: t('miningTax.saveFailed') });
+        }}
       >
-        {t('miningTax.attention.orphanedDismiss')}
+        {t('miningTax.attention.orphanedDismiss', { count: assignments.length })}
       </Button>
     );
     const items: AttentionItem[] = pending.flatMap((group): AttentionItem[] => {
@@ -230,9 +234,6 @@ export function useOrphanedPayees({
     const orphans = pending.flatMap((g) => (g.target.kind === 'unmatched' ? g.assignments : []));
     const unmatched = new Set(orphans.map((a) => a.id));
     if (unmatched.size > 0) {
-      const rows = personalRows.filter((dr) =>
-        allMembers(dr).some((m) => unmatched.has(m.assignment.id))
-      );
       items.push({
         id: 'orphaned:unmatched',
         tone: 'warning',
@@ -240,16 +241,7 @@ export function useOrphanedPayees({
         detail: detailFor(orphans),
         action: (
           <>
-            <Button
-              size="sm"
-              onClick={() =>
-                setChangeRequest({
-                  rows,
-                  onlyDeletedPayees: true,
-                  orphans: { entries: orphans, names, dismiss: dismissOrphans },
-                })
-              }
-            >
+            <Button size="sm" onClick={() => setAssignOrphans(orphans)}>
               {t('miningTax.attention.orphanedAssign')}
             </Button>
             {dismissButton(orphans)}
@@ -258,7 +250,7 @@ export function useOrphanedPayees({
       });
     }
     return items;
-  }, [pending, entities, personalRows, madePayments, changed, dismissOrphans, names, setToast, t]);
+  }, [pending, entities, madePayments, changed, dismissOrphans, names, setToast, t]);
 
   const openChangePayee = useCallback(
     (rows: readonly DisplayRow[]) => setChangeRequest({ rows, onlyDeletedPayees: false }),
@@ -269,6 +261,10 @@ export function useOrphanedPayees({
     <OrphanedPayeeDialogs
       changeRequest={changeRequest}
       recreate={recreate}
+      assignOrphans={assignOrphans}
+      names={names}
+      onDismissOrphans={dismissOrphans}
+      onCloseAssignOrphans={() => setAssignOrphans(null)}
       payees={pickablePayees}
       payments={madePayments}
       pricesFor={pricesFor}

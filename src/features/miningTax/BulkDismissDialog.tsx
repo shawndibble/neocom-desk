@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Modal, Checkbox, Tooltip } from '@/components/ui';
-import { tappableRowClassName } from '@/components/ui/controlStyles';
-import { cx } from '@/lib/cx';
+import { Button, Modal, Tooltip } from '@/components/ui';
 import { formatIsk } from '@/lib/isk';
 import type { DisplayRow } from './groupRows';
 import { dismiss } from './ledgerActions';
@@ -10,7 +8,7 @@ import { systemLabel } from './names';
 import { useLedgerAction } from './useLedgerAction';
 import { LedgerActionError } from './LedgerActionError';
 import { toggleInSet } from '@/lib/sets';
-import { DividedList } from '@/components/ui/DividedList';
+import { IncludeList } from './IncludeList';
 
 interface BulkDismissDialogProps {
   open: boolean;
@@ -74,37 +72,24 @@ export function BulkDismissDialog({
       <div className="space-y-3 text-sm">
         <p className="text-xs text-text-dim">{t('miningTax.bulkDismissHint')}</p>
 
-        <DividedList as="ul">
-          {rows.map((dr) => {
-            const on = !excluded.has(dr.key);
-            return (
-              <li key={dr.key}>
-                <label
-                  className={cx(
-                    'flex cursor-pointer items-center gap-2 px-2 py-1.5 text-xs',
-                    tappableRowClassName
-                  )}
-                >
-                  <Checkbox
-                    checked={on}
-                    onChange={() => toggle(dr.key)}
-                    aria-label={t('miningTax.bulkDismissIncludeLabel', {
-                      date: dr.row.entry.date,
-                    })}
-                  />
-                  <span className="w-20 shrink-0 tabular-nums">{dr.row.entry.date}</span>
-                  <span className="min-w-0 flex-1 truncate text-text-dim">
-                    {systemName(dr.row.entry.solarSystemId)}
-                    {showCharacter && ` · ${dr.row.characterName}`}
-                  </span>
-                  <span className={cx('shrink-0 tabular-nums', !on && 'text-text-dim')}>
-                    {formatIsk(estimatedValueOf(dr))} ISK
-                  </span>
-                </label>
-              </li>
-            );
-          })}
-        </DividedList>
+        <IncludeList
+          items={rows.map((dr) => ({
+            key: dr.key,
+            date: dr.row.entry.date,
+            on: !excluded.has(dr.key),
+            content: (
+              <>
+                <span className="w-20 shrink-0 tabular-nums">{dr.row.entry.date}</span>
+                <span className="min-w-0 flex-1 truncate text-text-dim">
+                  {systemName(dr.row.entry.solarSystemId)}
+                  {showCharacter && ` · ${dr.row.characterName}`}
+                </span>
+                <span className="shrink-0 tabular-nums">{formatIsk(estimatedValueOf(dr))} ISK</span>
+              </>
+            ),
+          }))}
+          onToggle={toggle}
+        />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[0.6875rem] text-text-dim">

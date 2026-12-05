@@ -64,7 +64,7 @@ interface SettleUpDialogProps {
   record?: (payment: SettlePayment) => Promise<LedgerActionResult>;
   onPickFromWallet?: () => void;
   unlinked?: UnlinkedSent;
-  onDismissBalance?: () => Promise<LedgerActionResult<unknown>>;
+  onDismissBalance?: () => Promise<LedgerActionResult>;
   arrivalCheck?: SettleUpRecheck;
   payerId?: number;
   reason:

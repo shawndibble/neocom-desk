@@ -52,7 +52,7 @@ const rowOf = (a: MiningTaxAssignmentRecord): MoonMiningTaxRow => ({
 });
 
 const ORPHANS = [
-  { ...record('2026-10-10', 'dead'), label: 'Moon 4' },
+  { ...record('2026-10-10', 'dead'), label: 'Efa - Moon 4' },
   record('2026-10-11', 'dead'),
 ];
 const LIVE = record('2026-10-17', 'p1');
@@ -317,7 +317,7 @@ describe('TaxTab: entries of a deleted Payee', () => {
       '2026-10-11EfaKestrel Vane70 ISK',
     ]);
 
-    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    await user.click(screen.getByRole('button', { name: 'Dismiss 2' }));
 
     expect((await screen.findAllByText('Dismissed 2 entries.'))[0]).toBeInTheDocument();
     await waitFor(async () => {
@@ -371,6 +371,7 @@ describe('TaxTab: entries of a deleted Payee', () => {
     await user.click(await screen.findByRole('button', { name: 'Assign' }));
     const dialog = await screen.findByRole('dialog', { name: 'Entries of a deleted Payee' });
     await user.click(within(dialog).getByRole('checkbox', { name: 'Include 2026-10-10' }));
+    await user.click(within(dialog).getByRole('button', { name: 'No Payee: dismiss them' }));
     await user.click(within(dialog).getByRole('button', { name: 'Dismiss 1' }));
 
     expect((await screen.findAllByText('Dismissed 1 entry.'))[0]).toBeInTheDocument();
