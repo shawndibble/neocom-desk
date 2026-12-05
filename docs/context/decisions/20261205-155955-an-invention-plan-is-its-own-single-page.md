@@ -1,0 +1,14 @@
+# Scope decisions — An Invention Plan is its own single-page plan
+
+_Recorded 2026-12-05, with the owner's approval the same day. Reverses the job-planning exclusion in `20261016-193712-invention-is-a-blueprint-acquisition-source-priced-at.md` and narrows `.out-of-scope/blueprint-job-planning.md` to research and standalone copying. Mockups: `docs/design/mockups/invention-planning/`._
+
+- **Invention is its own plan, not a stage inside a Build Plan.** Invented copies are traded and contracted, and a pilot inventing is rarely building the same item at the same time (separate science slots, often separate alts). Picking "Ishtar Blueprint copy" in new-plan search makes an Invention Plan; picking "Ishtar" makes a Build Plan. Invent-to-sell is in scope.
+- **One page, like a Build Plan, no step wizard.** Inputs and outputs, costs, decryptor, who invents, the sale read and the record of what happened all sit on the plan page at once. There is no Copy → Hand over → Invent stepper.
+- **Recorded like Production Runs.** An "Invention Runs" panel logs each batch: attempts, successes (prefilled from delivered ESI jobs), what was spent, cost per copy, and where the copies went (used by a Build Plan, kept, sold). An unlogged-deliveries badge prompts the log, like the Production Runs one.
+- **A Build Plan links to an Invention Plan through the existing Blueprint Acquisition picker.** The picker gains a "Your Invention Plan" row; an estimated invent row offers "Plan it", which creates the Invention Plan for that decryptor. The Build Plan page itself is unchanged.
+- **The decryptor table ranks for building or for selling.** Building ranks on cost per run plus what the copy's ME saves or adds on the product's materials; selling ranks on margin per run against comparable contract asks.
+- **Expected cost per copy is the verdict; luck is stated as one line.** "87% to get 1+ · expect 1.7". The chance is the product over each inventor's own chance. Attempts default to the fewest that give at least 85%, and are split per Character by that Character's chance and free science slots (`maxJobSlots().science`).
+- **The sale read uses contract asks.** No market or appraisal tool prices T2 copies, so comparable public item-exchange asks (same ME, similar runs) are shown and the pilot types a price.
+- **A job links to a plan by type match only** (invention: `product_type_id` = the plan's T2 blueprint; copying: `blueprint_type_id` = the source T1 blueprint). Industry Jobs gains a Plan link column; nothing is grouped, so manufacturing-only users see no change beyond the column. Corp jobs are deferred.
+- **Science job fees, durations and invention-facility rigs are sourced before they are shown as figures.** The cost basis for activities 5 and 8 was never verified.
+- **Out of scope:** ME/TE research plans, standalone copying plans, Tech III and reverse engineering.

@@ -195,9 +195,8 @@ here — they go one per file in `docs/context/decisions/`.
   materials needed, costs, fees/taxes, time, and two independent verdicts — an
   **Acquisition Verdict** and a **Sale Profitability** read. Covers
   manufacturing and reactions. Invention prices a Tech II copy as a
-  **Blueprint Acquisition** source, not a plan of its own; when a plan's
-  blueprint is invented, the plan also sizes and tracks its copy and
-  invention jobs. Research plans and standalone copying plans are out of scope. Which activity a plan runs is derived from the picked blueprint or
+  **Blueprint Acquisition** source; an **Invention Plan** can feed it.
+  Research plans and standalone copying plans are out of scope. Which activity a plan runs is derived from the picked blueprint or
   formula, never a separate field.
 - **Build Strategy**: Which rule an **Auto Build** pass applies to every
   material it reaches within its **Craft Scope** — `buy` (force buy),
@@ -555,6 +554,16 @@ here — they go one per file in `docs/context/decisions/`.
 - **Include Reactions**: A manufacturing **Build Plan**'s own toggle, off by default, for whether a reaction-produced sub-input in its material tree can be built recursively rather than only marked advisory. Not offered on a plan whose own **Industry Activity** is already `reaction`.
 - **Industry Activity**: Which job a **Build Plan** runs, `'manufacturing'` or `'reaction'`. Derived from the picked blueprint or reaction formula, never stored on the plan. A facility hosts one activity, never both.
 - **Install Prompt**: A one-time, in-app call-to-action to install Neocom Desk as a home-screen app, shown on phones and tablets only. Shown once ever per device: accepting or dismissing it suppresses it permanently.
+- **Invention Plan**: An industry plan that invents Tech II blueprint copies
+  from a Tech I blueprint, on one page like a **Build Plan**: attempts and the
+  chance of the copies wanted, inputs (datacores, decryptor, copy and
+  invention job fees), the decryptor ranked for building or selling, who
+  invents, comparable contract asks, and its **Invention Runs** record. Picked
+  by searching the T2 blueprint copy. A Build Plan uses one through its
+  Blueprint Acquisition picker.
+- **Invention Runs**: The record of an **Invention Plan**'s batches, like
+  **Production Runs**: attempts, successes, ISK spent, cost per copy and where
+  the copies went (used, kept, sold).
 - **Item Detail**: The modal view of one item's own properties: fitting cost, volume, bonuses, description. Read from the baked SDE (cached ESI for a type the build doesn't carry), so it opens offline once that data is cached (first use or the background warm); only its market order book needs the network. Its **Made from** section shows the base recipe (inputs, output and time per run) of an item a blueprint or reaction makes. Its **Used in** section lists the products whose blueprint or reaction consumes the item. Both collapse: Made from opens by default, Used in opens only at 10 or fewer rows.
 - **Item Actions**: What an item menu can do on its page: add to the Quickbar, find the blueprint behind Build Plan, and open the page's one **Item Detail** (Show info). One set per page, shared by every item menu on it.
 - **ISK/jump**: What a public courier haul pays per stargate jump of the trip it asks for (reward divided by jump count), and the figure the Courier board ranks on. The count follows the reader's own **Route Preference**. A haul with an unplaced end, or two ends no stargate connects, has no rate, never zero.

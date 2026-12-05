@@ -1,10 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   Button,
+  Checkbox,
   DataTable,
-  Disclosure,
-  Eyebrow,
   FilterChip,
   IskAmount,
   IskFigureGroup,
@@ -12,6 +11,8 @@ import {
   PageHeader,
   Panel,
   ProgressBar,
+  SearchInput,
+  SegmentedControl,
   StatChip,
   StatChips,
   Tabs,
@@ -20,16 +21,31 @@ import {
   entityLinkClassName,
   type DataTableColumn,
 } from '@/components/ui';
+import { DialogFooter } from '@/components/ui/DialogFooter';
 import { HintText } from '@/components/ui/HintText';
 import { Pill } from '@/components/ui/Pill';
 import { SourcingInput } from '@/features/industry/SourcingInput';
 import { NewComponent } from './NewComponent';
 
-const PLAN_RUNS = 10;
-const SHORTFALL = 8;
 const DATACORES = 1.6e6;
 const JOB_FEES = 0.35e6;
 const BASE_CHANCE = 0.364;
+const ASK_PER_RUN_BY_ME: Record<number, number> = {
+  0: 2.3e6,
+  1: 2.6e6,
+  2: 3.0e6,
+  3: 3.5e6,
+  4: 3.9e6,
+  5: 4.1e6,
+};
+const BUILD_DELTA_BY_ME: Record<number, number> = {
+  0: 2.4e6,
+  1: 1.2e6,
+  2: 0,
+  3: -1.2e6,
+  4: -2.4e6,
+  5: -3.6e6,
+};
 
 interface Decryptor {
   id: string;
@@ -39,40 +55,12 @@ interface Decryptor {
   me: number;
   te: number;
   price: number;
-  materialsPerRun: number;
 }
 
 const DECRYPTORS: Decryptor[] = [
-  {
-    id: 'none',
-    name: 'No decryptor',
-    multiplier: 1,
-    runs: 1,
-    me: 2,
-    te: 4,
-    price: 0,
-    materialsPerRun: 0,
-  },
-  {
-    id: 'accelerant',
-    name: 'Accelerant',
-    multiplier: 1.2,
-    runs: 2,
-    me: 4,
-    te: 14,
-    price: 0.9e6,
-    materialsPerRun: -2.4e6,
-  },
-  {
-    id: 'attainment',
-    name: 'Attainment',
-    multiplier: 1.8,
-    runs: 5,
-    me: 1,
-    te: 8,
-    price: 1.2e6,
-    materialsPerRun: 1.2e6,
-  },
+  { id: 'none', name: 'No decryptor', multiplier: 1, runs: 1, me: 2, te: 4, price: 0 },
+  { id: 'accelerant', name: 'Accelerant', multiplier: 1.2, runs: 2, me: 4, te: 14, price: 0.9e6 },
+  { id: 'attainment', name: 'Attainment', multiplier: 1.8, runs: 5, me: 1, te: 8, price: 1.2e6 },
   {
     id: 'augmentation',
     name: 'Augmentation',
@@ -81,7 +69,6 @@ const DECRYPTORS: Decryptor[] = [
     me: 0,
     te: 6,
     price: 0.6e6,
-    materialsPerRun: 2.4e6,
   },
   {
     id: 'optAttainment',
@@ -91,7 +78,6 @@ const DECRYPTORS: Decryptor[] = [
     me: 3,
     te: 2,
     price: 3.5e6,
-    materialsPerRun: -1.2e6,
   },
   {
     id: 'optAugmentation',
@@ -101,49 +87,29 @@ const DECRYPTORS: Decryptor[] = [
     me: 4,
     te: 4,
     price: 4e6,
-    materialsPerRun: -2.4e6,
   },
-  {
-    id: 'parity',
-    name: 'Parity',
-    multiplier: 1.5,
-    runs: 4,
-    me: 3,
-    te: 2,
-    price: 1.5e6,
-    materialsPerRun: -1.2e6,
-  },
-  {
-    id: 'process',
-    name: 'Process',
-    multiplier: 1.1,
-    runs: 1,
-    me: 5,
-    te: 10,
-    price: 0.5e6,
-    materialsPerRun: -3.6e6,
-  },
-  {
-    id: 'symmetry',
-    name: 'Symmetry',
-    multiplier: 1,
-    runs: 3,
-    me: 3,
-    te: 12,
-    price: 0.6e6,
-    materialsPerRun: -1.2e6,
-  },
+  { id: 'parity', name: 'Parity', multiplier: 1.5, runs: 4, me: 3, te: 2, price: 1.5e6 },
+  { id: 'process', name: 'Process', multiplier: 1.1, runs: 1, me: 5, te: 10, price: 0.5e6 },
+  { id: 'symmetry', name: 'Symmetry', multiplier: 1, runs: 3, me: 3, te: 12, price: 0.6e6 },
 ];
 
 const chanceOf = (d: Decryptor) => Math.min(1, BASE_CHANCE * d.multiplier);
-const copiesFor = (d: Decryptor) => Math.ceil(SHORTFALL / d.runs);
 const attemptCost = (d: Decryptor) => DATACORES + JOB_FEES + d.price;
-const expectedAttempts = (d: Decryptor) => copiesFor(d) / chanceOf(d);
-const costPerRun = (d: Decryptor) =>
-  (expectedAttempts(d) * attemptCost(d)) / SHORTFALL + d.materialsPerRun;
+const costPerCopy = (d: Decryptor) => attemptCost(d) / chanceOf(d);
+const costPerRun = (d: Decryptor) => costPerCopy(d) / d.runs;
+const buildCostPerRun = (d: Decryptor) => costPerRun(d) + (BUILD_DELTA_BY_ME[d.me] ?? 0);
+const saleMarginPerRun = (d: Decryptor) => (ASK_PER_RUN_BY_ME[d.me] ?? 0) - costPerRun(d);
 
-const RANKED = [...DECRYPTORS].sort((a, b) => costPerRun(a) - costPerRun(b));
-const PICKED = RANKED[0]!;
+type Basis = 'build' | 'sell';
+
+const ranked = (basis: Basis) =>
+  [...DECRYPTORS].sort((a, b) =>
+    basis === 'build'
+      ? buildCostPerRun(a) - buildCostPerRun(b)
+      : saleMarginPerRun(b) - saleMarginPerRun(a)
+  );
+
+const PICKED = ranked('build')[0]!;
 
 interface Inventor {
   name: string;
@@ -151,7 +117,7 @@ interface Inventor {
   free: number;
   max: number;
   attempts: number;
-  skillNote?: string;
+  note?: string;
 }
 
 const INVENTORS: Inventor[] = [
@@ -161,22 +127,30 @@ const INVENTORS: Inventor[] = [
     free: 3,
     max: 9,
     attempts: 3,
-    skillNote: 'Starship Eng. IV · V adds 1.0%',
+    note: 'Also runs the copy job · Starship Eng. IV, V adds 0.9%',
   },
   { name: 'Kira Tal', chance: 0.341, free: 2, max: 5, attempts: 2 },
 ];
+
+const ATTEMPTS = INVENTORS.reduce((s, i) => s + i.attempts, 0);
+const SURE = 1 - INVENTORS.reduce((miss, i) => miss * (1 - i.chance) ** i.attempts, 1);
+const EXPECTED_COPIES = INVENTORS.reduce((s, i) => s + i.attempts * i.chance, 0);
 
 function pct(n: number, digits = 0): string {
   return `${(n * 100).toFixed(digits)}%`;
 }
 
-const SURE = 1 - INVENTORS.reduce((miss, i) => miss * (1 - i.chance) ** i.attempts, 1);
-
 const Isk = ({ value }: { value: number }) => <IskAmount value={value} />;
 
-type Phase = 'planned' | 'enough' | 'short';
-
-function NumberBox({ label, value }: { label: string; value: number }) {
+function NumberBox({
+  label,
+  value,
+  widthClassName = 'w-14',
+}: {
+  label: string;
+  value: number;
+  widthClassName?: string;
+}) {
   const [v, setV] = useState<number | undefined>(value);
   return (
     <label className="flex items-center gap-2 text-xs text-text-dim">
@@ -185,244 +159,291 @@ function NumberBox({ label, value }: { label: string; value: number }) {
         value={v}
         label={label}
         inputMode="numeric"
-        widthClassName="w-14"
+        widthClassName={widthClassName}
         size="sm"
-        parse={(raw) => (raw.trim() === '' ? undefined : Math.max(1, Math.round(Number(raw))))}
+        parse={(raw) => (raw.trim() === '' ? undefined : Math.max(0, Math.round(Number(raw))))}
         onCommit={setV}
       />
     </label>
   );
 }
 
-function PlanHero({ phase }: { phase: Phase }) {
-  const profit = phase === 'short' ? 301.2e6 : 337.6e6;
+function SignedIsk({ value }: { value: number }) {
   return (
-    <>
-      <PageHeader title="Ishtar" meta={<span className="text-xs text-text-dim">Build Plan</span>} />
-      <Panel title={`${PLAN_RUNS} runs · ${PLAN_RUNS} units`}>
-        <IskFigureGroup>
-          <StatChips>
-            <StatChip
-              label="Profit"
-              value={
-                <span>
-                  +<Isk value={profit} /> ISK
-                </span>
-              }
-              tone="success"
-              emphasis
-            />
-            <StatChip
-              label="Invention luck"
-              value={
-                <HintText content="Expected cost is used for the verdict. 9 times in 10 the profit lands between these two figures, depending on how many attempts succeed.">
-                  <span>
-                    <Isk value={profit - 41e6} /> – <Isk value={profit + 26e6} />
-                  </span>
-                </HintText>
-              }
-            />
-            <StatChip label="Cost" value={<Isk value={1.182e9} />} />
-            <StatChip label="Revenue" value={<Isk value={1.52e9} />} />
-          </StatChips>
-        </IskFigureGroup>
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <NumberBox label="Runs" value={PLAN_RUNS} />
-          <NewComponent name="AttemptsControl">
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <NumberBox label="Invention attempts" value={5} />
-              <span className="text-xs">
-                <b className="text-success">{pct(SURE)}</b>
-                <span className="text-text-dim"> to get the 1 copy needed · expect 1.7</span>
-              </span>
-            </span>
-          </NewComponent>
-        </div>
-        <div className="-mx-4 -mb-4 mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-bg/40 px-4 py-2 text-xs text-text-dim">
-          <span>
-            Blueprint:{' '}
-            <button className="text-accent hover:underline">
-              2 runs owned + Invent · {PICKED.name} · ME {PICKED.me} / TE {PICKED.te}
-            </button>
-          </span>
-          <span>
-            Invent at: <button className="text-accent hover:underline">Same as build</button>
-          </span>
-          <span>Build at K2-18 R&D · Raitaru · Badivefi</span>
-          <span>Prices: Jita · Buy now</span>
-        </div>
-      </Panel>
-    </>
-  );
-}
-
-type StepState = 'done' | 'running' | 'next' | 'later';
-type StepTone = 'good' | 'warn' | 'dim';
-
-interface Step {
-  name: string;
-  what: string;
-  state: StepState;
-  status: string;
-  tone: StepTone;
-  action?: ReactNode;
-}
-
-function stepsFor(phase: Phase): Step[] {
-  if (phase === 'planned')
-    return [
-      {
-        name: 'Copy',
-        what: 'Vexor Blueprint · 1 job · 5 copies × 1 run · Aria Vey · 3h 40m',
-        state: 'next',
-        status: 'Start first',
-        tone: 'dim',
-      },
-      {
-        name: 'Hand over',
-        what: '2 Vexor copies to Kira Tal',
-        state: 'later',
-        status: 'After the copy',
-        tone: 'dim',
-      },
-      {
-        name: 'Invent',
-        what: '5 jobs · Aria Vey 3 · Kira Tal 2 · 1d 4h · one wave',
-        state: 'later',
-        status: 'Waits on copies',
-        tone: 'dim',
-      },
-      {
-        name: 'Build',
-        what: '2 jobs · your 2-run copy + the 8-run invented copy · 1d 22h',
-        state: 'later',
-        status: 'Waits on invention',
-        tone: 'dim',
-      },
-    ];
-  if (phase === 'enough')
-    return [
-      {
-        name: 'Copy',
-        what: 'Vexor Blueprint · 5 copies × 1 run',
-        state: 'done',
-        status: 'Delivered',
-        tone: 'good',
-      },
-      {
-        name: 'Hand over',
-        what: '2 Vexor copies to Kira Tal',
-        state: 'done',
-        status: 'In Kira Tal’s hangar',
-        tone: 'good',
-      },
-      {
-        name: 'Invent',
-        what: '3 of 5 delivered: 1 succeeded · 2 still running on Kira Tal, 9h 12m',
-        state: 'running',
-        status: 'Enough copies',
-        tone: 'good',
-      },
-      {
-        name: 'Build',
-        what: '2 jobs · 2-run copy + 8-run copy, both in Aria Vey’s hangar',
-        state: 'next',
-        status: 'Ready to start',
-        tone: 'good',
-      },
-    ];
-  return [
-    {
-      name: 'Copy',
-      what: 'Vexor Blueprint · 5 copies × 1 run',
-      state: 'done',
-      status: 'Delivered',
-      tone: 'good',
-    },
-    {
-      name: 'Hand over',
-      what: '2 Vexor copies to Kira Tal',
-      state: 'done',
-      status: 'Done',
-      tone: 'good',
-    },
-    {
-      name: 'Invent',
-      what: '5 of 5 delivered: 0 succeeded',
-      state: 'running',
-      status: 'Short 1 copy',
-      tone: 'warn',
-      action: (
-        <Button size="sm" variant="primary">
-          Plan 5 more attempts
-        </Button>
-      ),
-    },
-    {
-      name: 'Build',
-      what: 'Your 2-run copy is ready · 8 runs still to invent',
-      state: 'later',
-      status: 'Waits on invention',
-      tone: 'dim',
-    },
-  ];
-}
-
-const STEP_TONE: Record<StepTone, string> = {
-  good: 'text-success',
-  warn: 'text-warning',
-  dim: 'text-text-dim',
-};
-
-function StepMark({ state }: { state: StepState }) {
-  const cls =
-    state === 'done'
-      ? 'border-success bg-success/15 text-success'
-      : state === 'running'
-        ? 'border-accent text-accent'
-        : state === 'next'
-          ? 'border-accent bg-accent text-accent-contrast'
-          : 'border-line-bright text-text-dim';
-  return (
-    <span
-      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[0.6875rem] ${cls}`}
-      aria-hidden
-    >
-      {state === 'done' ? '✓' : state === 'running' ? '•' : ''}
+    <span className={value >= 0 ? 'text-isk-pos' : 'text-isk-neg'}>
+      {value >= 0 ? '+' : '−'}
+      <Isk value={Math.abs(value)} />
     </span>
   );
 }
 
-function Steps({ phase }: { phase: Phase }) {
+function InventionHero() {
   return (
-    <NewComponent name="InventionSteps">
-      <ol className="divide-y divide-line">
-        {stepsFor(phase).map((s) => (
-          <li
-            key={s.name}
-            className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 py-2 md:grid-cols-[auto_6rem_1fr_auto_auto]"
-          >
-            <StepMark state={s.state} />
-            <span className="font-semibold">{s.name}</span>
-            <span className="col-span-3 col-start-2 row-start-2 text-sm text-text-dim md:col-span-1 md:col-start-3 md:row-start-1">
-              {s.what}
-            </span>
-            <span className={`justify-self-end text-xs ${STEP_TONE[s.tone]}`}>{s.status}</span>
-            {s.action ? (
-              <span className="col-span-3 col-start-2 md:col-span-1 md:col-start-5 md:row-start-1">
-                {s.action}
+    <>
+      <PageHeader
+        title="Ishtar Blueprint copy"
+        meta={<span className="text-xs text-text-dim">Invention Plan</span>}
+      />
+      <NewComponent name="InventionPlanHero">
+        <Panel title={`1 copy · ${PICKED.runs} runs · ME ${PICKED.me} / TE ${PICKED.te}`}>
+          <IskFigureGroup>
+            <StatChips>
+              <StatChip
+                label="Cost per copy"
+                value={
+                  <HintText content="Expected: one attempt’s cost divided by the chance. Luck moves the real cost either way; Invention Runs below records what it really cost.">
+                    <span>
+                      <Isk value={costPerCopy(PICKED)} />
+                    </span>
+                  </HintText>
+                }
+                emphasis
+              />
+              <StatChip label="Per run" value={<Isk value={costPerRun(PICKED)} />} />
+              <StatChip
+                label="Buy instead"
+                value={
+                  <span>
+                    from <Isk value={31.5e6} />
+                  </span>
+                }
+              />
+              <StatChip
+                label="Sell value"
+                value={
+                  <span>
+                    ~<Isk value={30e6} />
+                  </span>
+                }
+              />
+              <StatChip label="Time" value="1d 8h" />
+            </StatChips>
+          </IskFigureGroup>
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <NumberBox label="Copies wanted" value={1} />
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <NumberBox label="Attempts" value={ATTEMPTS} />
+              <span className="text-xs">
+                <b className="text-success">{pct(SURE)}</b>
+                <span className="text-text-dim">
+                  {' '}
+                  to get 1+ · expect {EXPECTED_COPIES.toFixed(1)}
+                </span>
               </span>
-            ) : (
-              <span className="hidden md:block" />
-            )}
-          </li>
-        ))}
-      </ol>
-    </NewComponent>
+            </span>
+          </div>
+          <div className="-mx-4 -mb-4 mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-bg/40 px-4 py-2 text-xs text-text-dim">
+            <span>From: Vexor Blueprint · original · Aria Vey</span>
+            <span>
+              Invent at:{' '}
+              <button className="text-accent hover:underline">
+                K2-18 R&D · Raitaru · Badivefi
+              </button>
+            </span>
+            <span>Prices: Jita · Buy now</span>
+            <span>
+              Feeds:{' '}
+              <a href="#build" className={entityLinkClassName()}>
+                Ishtar ×10
+              </a>{' '}
+              (8 of its 10 runs)
+            </span>
+          </div>
+        </Panel>
+      </NewComponent>
+    </>
   );
 }
 
-function InventorsTable() {
+interface InputRow {
+  name: string;
+  need: number;
+  owned: number;
+  unit: number;
+  job?: boolean;
+}
+
+const INPUTS: InputRow[] = [
+  { name: 'Datacore - Mechanical Engineering', need: 40, owned: 34, unit: 80e3 },
+  { name: 'Datacore - Gallentean Starship Engineering', need: 40, owned: 0, unit: 120e3 },
+  { name: 'Optimized Augmentation Decryptor', need: 5, owned: 0, unit: 4e6 },
+  {
+    name: 'Copy job · Vexor Blueprint, 5 copies × 1 run',
+    need: 1,
+    owned: 0,
+    unit: 240e3,
+    job: true,
+  },
+  { name: 'Invention jobs', need: 5, owned: 0, unit: 302e3, job: true },
+];
+
+function InputsPanel() {
+  const columns: DataTableColumn<InputRow>[] = [
+    { id: 'name', header: 'Input', primary: true, render: (r) => r.name },
+    { id: 'need', header: 'Need', align: 'right', render: (r) => r.need.toLocaleString('en') },
+    {
+      id: 'owned',
+      header: 'Owned',
+      align: 'right',
+      render: (r) => (r.job ? '' : r.owned.toLocaleString('en')),
+    },
+    {
+      id: 'buy',
+      header: 'To buy',
+      align: 'right',
+      render: (r) =>
+        r.job ? '' : r.need - r.owned <= 0 ? '—' : (r.need - r.owned).toLocaleString('en'),
+    },
+    {
+      id: 'cost',
+      header: 'Cost',
+      align: 'right',
+      render: (r) => (
+        <Isk value={r.job ? r.need * r.unit : Math.max(0, r.need - r.owned) * r.unit} />
+      ),
+    },
+  ];
+  return (
+    <Panel
+      title="Inputs · 5 attempts"
+      padded={false}
+      actions={
+        <Button size="sm" variant="ghost">
+          Copy shopping list
+        </Button>
+      }
+    >
+      <IskFigureGroup>
+        <DataTable
+          label="Inputs"
+          columns={columns}
+          rows={INPUTS}
+          rowKey={(r) => r.name}
+          density="compact"
+          stackLayout="dense"
+          groupBy={{
+            key: (r) => (r.job ? 'jobs' : 'items'),
+            renderHeader: (rows) => (rows[0]?.job ? 'Job fees' : 'Materials'),
+            defaultExpanded: () => true,
+            allWidths: true,
+          }}
+        />
+      </IskFigureGroup>
+    </Panel>
+  );
+}
+
+function CostsPanel() {
+  return (
+    <Panel title="Costs">
+      <IskFigureGroup>
+        <ValueList>
+          <ValueRow label="Per attempt" value={<Isk value={attemptCost(PICKED)} />} />
+          <ValueRow label="5 attempts" value={<Isk value={5 * attemptCost(PICKED)} />} />
+          <ValueRow label={`Chance per attempt`} value={`${pct(0.328, 1)} – ${pct(0.341, 1)}`} />
+          <ValueRow label="Expected per copy" value={<Isk value={costPerCopy(PICKED)} />} />
+          <ValueRow
+            label="If 1 copy comes out"
+            value={<Isk value={5 * attemptCost(PICKED)} />}
+            note="If 2 come out, 14.9M each"
+          />
+        </ValueList>
+      </IskFigureGroup>
+    </Panel>
+  );
+}
+
+function DecryptorPanel() {
+  const [basis, setBasis] = useState<Basis>('build');
+  const [picked, setPicked] = useState(PICKED.id);
+  const rows = ranked(basis);
+  const columns: DataTableColumn<Decryptor>[] = [
+    {
+      id: 'name',
+      header: 'Decryptor',
+      primary: true,
+      stickyStart: true,
+      render: (d) => (
+        <span className="flex items-center gap-2">
+          <span className={d.id === picked ? 'text-accent' : ''}>{d.name}</span>
+          {d.id === picked && <Pill tone="accent">Using</Pill>}
+        </span>
+      ),
+    },
+    { id: 'chance', header: 'Chance', align: 'right', render: (d) => pct(chanceOf(d), 1) },
+    { id: 'runs', header: 'Runs', align: 'right', render: (d) => d.runs },
+    {
+      id: 'mete',
+      header: 'ME / TE',
+      align: 'right',
+      phoneHidden: true,
+      render: (d) => `${d.me} / ${d.te}`,
+    },
+    {
+      id: 'copy',
+      header: 'Cost / copy',
+      align: 'right',
+      phoneHidden: true,
+      render: (d) => <Isk value={costPerCopy(d)} />,
+    },
+    {
+      id: 'run',
+      header: 'Cost / run',
+      align: 'right',
+      phoneHidden: true,
+      render: (d) => <Isk value={costPerRun(d)} />,
+    },
+    basis === 'build'
+      ? {
+          id: 'build',
+          header: 'Build cost / run',
+          align: 'right',
+          headerTooltip:
+            'Cost per run plus what the copy’s ME saves or adds on the Ishtar’s materials.',
+          render: (d) => <Isk value={buildCostPerRun(d)} />,
+        }
+      : {
+          id: 'margin',
+          header: 'Margin / run',
+          align: 'right',
+          headerTooltip: 'Contract asks per run for copies with this ME, less the cost per run.',
+          render: (d) => <SignedIsk value={saleMarginPerRun(d)} />,
+        },
+  ];
+  return (
+    <Panel
+      title="Decryptor"
+      padded={false}
+      actions={
+        <SegmentedControl
+          label="Rank for"
+          size="sm"
+          options={[
+            { value: 'build', label: 'Building' },
+            { value: 'sell', label: 'Selling' },
+          ]}
+          value={basis}
+          onChange={setBasis}
+        />
+      }
+    >
+      <IskFigureGroup>
+        <DataTable
+          label="Decryptors"
+          columns={columns}
+          rows={rows}
+          rowKey={(d) => d.id}
+          selectedRowKey={picked}
+          onRowClick={(d) => setPicked(d.id)}
+          density="compact"
+          responsive="table"
+        />
+      </IskFigureGroup>
+    </Panel>
+  );
+}
+
+function InventorsPanel() {
   const columns: DataTableColumn<Inventor>[] = [
     {
       id: 'name',
@@ -431,14 +452,17 @@ function InventorsTable() {
       render: (i) => (
         <span>
           {i.name}
-          {i.skillNote && (
-            <span className="block text-[0.6875rem] text-warning">{i.skillNote}</span>
-          )}
+          {i.note && <span className="block text-[0.6875rem] text-text-dim">{i.note}</span>}
         </span>
       ),
     },
     { id: 'chance', header: 'Chance', align: 'right', render: (i) => pct(i.chance, 1) },
-    { id: 'slots', header: 'Slots free', align: 'right', render: (i) => `${i.free} of ${i.max}` },
+    {
+      id: 'slots',
+      header: 'Science slots',
+      align: 'right',
+      render: (i) => `${i.free} free of ${i.max}`,
+    },
     {
       id: 'attempts',
       header: 'Attempts',
@@ -457,275 +481,441 @@ function InventorsTable() {
     },
   ];
   return (
-    <DataTable
-      label="Inventors"
-      columns={columns}
-      rows={INVENTORS}
-      rowKey={(i) => i.name}
-      density="compact"
-      responsive="table"
-    />
-  );
-}
-
-function InventionPanel({ phase }: { phase: Phase }) {
-  const [costOpen, setCostOpen] = useState(false);
-  return (
-    <NewComponent name="InventionPanel">
-      <Panel title="Invention">
-        {phase === 'short' ? (
-          <p className="text-sm">
-            All 5 attempts failed. The <b>8 runs</b> still need <b>1 invented copy</b>; 5 more
-            attempts give <b className="text-success">{pct(SURE)}</b>. The datacores and decryptors
-            for them are back on the shopping list.
-          </p>
-        ) : (
-          <p className="text-sm">
-            You hold <b>2 runs</b> (Ishtar copy, ME 4). The other <b>8 runs</b> need{' '}
-            <b>1 invented copy</b> with {PICKED.name} ({PICKED.runs} runs). 5 attempts across two
-            pilots give <b className="text-success">{pct(SURE)}</b> to get it.
-          </p>
-        )}
-        <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-          <div>
-            <Eyebrow as="h3">Steps</Eyebrow>
-            <Steps phase={phase} />
-          </div>
-          <div className="space-y-3">
-            <div>
-              <Eyebrow as="h3">Who invents</Eyebrow>
-              <InventorsTable />
-            </div>
-            <Disclosure
-              label="Cost per attempt"
-              trailing={<Isk value={attemptCost(PICKED)} />}
-              expanded={costOpen}
-              onToggle={() => setCostOpen(!costOpen)}
-            >
-              <IskFigureGroup>
-                <ValueList variant="plain">
-                  <ValueRow
-                    label="Datacore - Mechanical Engineering ×8"
-                    value={<Isk value={0.64e6} />}
-                  />
-                  <ValueRow
-                    label="Datacore - Gallentean Starship Engineering ×8"
-                    value={<Isk value={0.96e6} />}
-                  />
-                  <ValueRow
-                    label={`${PICKED.name} Decryptor`}
-                    value={<Isk value={PICKED.price} />}
-                  />
-                  <ValueRow label="Copy job, 1 run" value={<Isk value={48e3} />} />
-                  <ValueRow label="Invention job" value={<Isk value={302e3} />} />
-                </ValueList>
-              </IskFigureGroup>
-            </Disclosure>
-          </div>
-        </div>
+    <NewComponent name="InventorsPanel">
+      <Panel title="Who invents" padded={false}>
+        <DataTable
+          label="Inventors"
+          columns={columns}
+          rows={INVENTORS}
+          rowKey={(i) => i.name}
+          density="compact"
+          responsive="table"
+        />
       </Panel>
     </NewComponent>
   );
 }
 
-interface MaterialRow {
-  name: string;
-  need: number;
-  owned: number;
-  price?: number;
-  group: 'Build' | 'Invention';
+interface ContractRow {
+  id: number;
+  runs: number;
+  me: number;
+  te: number;
+  price: number;
+  where: string;
 }
 
-const MATERIALS: MaterialRow[] = [
-  { name: 'Vexor', need: 10, owned: 2, price: 11.8e6, group: 'Build' },
-  { name: 'Fullerides', need: 23_520, owned: 0, price: 1_150, group: 'Build' },
-  { name: 'Construction Blocks', need: 1_470, owned: 400, price: 9_300, group: 'Build' },
-  { name: 'Morphite', need: 980, owned: 0, price: 26_400, group: 'Build' },
-  { name: 'Datacore - Mechanical Engineering', need: 40, owned: 34, group: 'Invention' },
-  { name: 'Datacore - Gallentean Starship Engineering', need: 40, owned: 0, group: 'Invention' },
-  { name: 'Optimized Augmentation Decryptor', need: 5, owned: 0, group: 'Invention' },
+const CONTRACTS: ContractRow[] = [
+  { id: 1, runs: 8, me: 4, te: 4, price: 31.5e6, where: 'Dodixie IX' },
+  { id: 2, runs: 8, me: 4, te: 4, price: 33.0e6, where: 'Jita IV - Moon 4' },
+  { id: 3, runs: 10, me: 2, te: 4, price: 30.0e6, where: 'Jita IV - Moon 4' },
 ];
 
-function MaterialsPanel() {
-  const columns: DataTableColumn<MaterialRow>[] = [
-    { id: 'name', header: 'Material', primary: true, render: (r) => r.name },
-    { id: 'need', header: 'Need', align: 'right', render: (r) => r.need.toLocaleString('en') },
-    { id: 'owned', header: 'Owned', align: 'right', render: (r) => r.owned.toLocaleString('en') },
+function SalePanel() {
+  const [price, setPrice] = useState<number | undefined>(30e6);
+  const columns: DataTableColumn<ContractRow>[] = [
     {
-      id: 'buy',
-      header: 'To buy',
-      align: 'right',
-      render: (r) => (r.need - r.owned <= 0 ? '—' : (r.need - r.owned).toLocaleString('en')),
+      id: 'copy',
+      header: 'Copy on contract',
+      primary: true,
+      render: (r) => `${r.runs} runs · ME ${r.me} / TE ${r.te}`,
     },
+    { id: 'price', header: 'Asking', align: 'right', render: (r) => <Isk value={r.price} /> },
     {
-      id: 'cost',
-      header: 'Cost',
+      id: 'perRun',
+      header: 'Per run',
       align: 'right',
-      render: (r) =>
-        r.price === undefined ? (
-          <HintText content="Counted once, in the blueprint line at the expected cost per copy.">
-            <span className="text-text-dim">in blueprint</span>
-          </HintText>
-        ) : (
-          <Isk value={Math.max(0, r.need - r.owned) * r.price} />
-        ),
+      render: (r) => <Isk value={r.price / r.runs} />,
     },
+    { id: 'where', header: 'Where', phoneHidden: true, render: (r) => r.where },
   ];
   return (
-    <Panel
-      title="Materials"
-      padded={false}
-      actions={
-        <Button size="sm" variant="ghost">
-          Copy shopping list
-        </Button>
-      }
-    >
-      <IskFigureGroup>
-        <DataTable
-          label="Materials"
-          columns={columns}
-          rows={MATERIALS}
-          rowKey={(r) => r.name}
-          density="compact"
-          stackLayout="dense"
-          groupBy={{
-            key: (r) => r.group,
-            renderHeader: (rows) =>
-              rows[0]?.group === 'Invention' ? (
-                <span>
-                  Invention inputs · for 5 attempts <Pill tone="warning">New group</Pill>
-                </span>
-              ) : (
-                'Build · 10 runs'
-              ),
-            defaultExpanded: () => true,
-            allWidths: true,
-          }}
-        />
-      </IskFigureGroup>
-    </Panel>
+    <NewComponent name="InventionSalePanel">
+      <Panel title="If you sell the copies" padded={false}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3 text-sm">
+          <label className="flex items-center gap-2 text-xs text-text-dim">
+            Your price per copy
+            <SourcingInput
+              value={price}
+              label="Your price per copy"
+              inputMode="numeric"
+              widthClassName="w-28"
+              size="sm"
+              parse={(raw) => Number(raw.replace(/[^0-9.]/g, '')) || undefined}
+              onCommit={setPrice}
+            />
+          </label>
+          <span>
+            Margin <SignedIsk value={(price ?? 0) - costPerCopy(PICKED)} /> per copy
+          </span>
+          <span className="text-xs text-text-dim">
+            Lowest comparable ask 31.5M · 3 on public contracts
+          </span>
+        </div>
+        <IskFigureGroup>
+          <DataTable
+            label="Comparable contracts"
+            columns={columns}
+            rows={CONTRACTS}
+            rowKey={(r) => r.id}
+            density="compact"
+            stackLayout="dense"
+          />
+        </IskFigureGroup>
+      </Panel>
+    </NewComponent>
   );
 }
 
-function PlanPage({ phase }: { phase: Phase }) {
+interface RunRecord {
+  id: number;
+  date: string;
+  decryptor: string;
+  attempts: number;
+  succeeded: number;
+  runsEach: number;
+  spent: number;
+  outcome: string;
+}
+
+const RECORDS: RunRecord[] = [
+  {
+    id: 1,
+    date: 'Dec 3',
+    decryptor: 'Parity',
+    attempts: 5,
+    succeeded: 3,
+    runsEach: 4,
+    spent: 17.3e6,
+    outcome: 'Sold 2 at 13.5M · 1 in hangar',
+  },
+  {
+    id: 2,
+    date: 'Nov 28',
+    decryptor: 'Optimized Augmentation',
+    attempts: 4,
+    succeeded: 1,
+    runsEach: 8,
+    spent: 23.8e6,
+    outcome: 'Used by Ishtar ×10 (Nov)',
+  },
+];
+
+function RunsPanel({ empty = false }: { empty?: boolean }) {
+  const columns: DataTableColumn<RunRecord>[] = [
+    { id: 'date', header: 'Logged', primary: true, render: (r) => r.date },
+    { id: 'decryptor', header: 'Decryptor', phoneHidden: true, render: (r) => r.decryptor },
+    {
+      id: 'result',
+      header: 'Result',
+      align: 'right',
+      render: (r) => `${r.succeeded} of ${r.attempts} succeeded`,
+    },
+    {
+      id: 'copies',
+      header: 'Copies',
+      align: 'right',
+      render: (r) => `${r.succeeded} × ${r.runsEach} runs`,
+    },
+    { id: 'spent', header: 'Spent', align: 'right', render: (r) => <Isk value={r.spent} /> },
+    {
+      id: 'perCopy',
+      header: 'Per copy',
+      align: 'right',
+      render: (r) => <Isk value={r.spent / Math.max(1, r.succeeded)} />,
+    },
+    { id: 'outcome', header: 'Went to', render: (r) => r.outcome },
+  ];
+  return (
+    <NewComponent name="InventionRunsPanel">
+      <Panel
+        title="Invention Runs"
+        actions={
+          <Button size="sm" variant="primary">
+            Log invention
+          </Button>
+        }
+        padded={false}
+      >
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pt-3 text-xs text-text-dim">
+          <Pill tone="warning">5 delivered jobs not logged</Pill>
+          {!empty && <span>9 attempts · 4 succeeded (44%, expected 44%) · 10.3M per copy</span>}
+        </div>
+        {empty ? (
+          <p className="px-4 py-6 text-center text-sm text-text-dim">
+            Nothing logged yet. Log a batch when its jobs deliver: it is filled in from the jobs,
+            and records what the copies really cost.
+          </p>
+        ) : (
+          <IskFigureGroup>
+            <DataTable
+              label="Invention Runs"
+              columns={columns}
+              rows={RECORDS}
+              rowKey={(r) => r.id}
+              density="compact"
+              stackLayout="dense"
+            />
+          </IskFigureGroup>
+        )}
+      </Panel>
+    </NewComponent>
+  );
+}
+
+function InventionPlanPage({ empty = false }: { empty?: boolean }) {
   return (
     <div className="mx-auto max-w-page space-y-4 px-4 py-4">
-      <PlanHero phase={phase} />
-      <InventionPanel phase={phase} />
-      <MaterialsPanel />
+      <InventionHero />
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
+        <InputsPanel />
+        <CostsPanel />
+      </div>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] xl:items-start">
+        <DecryptorPanel />
+        <div className="space-y-4">
+          <InventorsPanel />
+          <SalePanel />
+        </div>
+      </div>
+      <RunsPanel empty={empty} />
+    </div>
+  );
+}
+
+interface DeliveredJob {
+  id: number;
+  who: string;
+  delivered: string;
+  result: string;
+}
+
+const DELIVERED: DeliveredJob[] = [
+  { id: 1, who: 'Aria Vey', delivered: 'Today 11:02', result: '1 of 1 succeeded' },
+  { id: 2, who: 'Aria Vey', delivered: 'Today 11:02', result: '0 of 1 succeeded' },
+  { id: 3, who: 'Aria Vey', delivered: 'Today 11:02', result: '0 of 1 succeeded' },
+  { id: 4, who: 'Kira Tal', delivered: 'Today 13:40', result: '1 of 1 succeeded' },
+  { id: 5, who: 'Kira Tal', delivered: 'Today 13:40', result: '0 of 1 succeeded' },
+];
+
+function LogDialog() {
+  return (
+    <Modal
+      open
+      onClose={() => {}}
+      title="Log invention · Ishtar Blueprint copy"
+      placement="medium"
+      footer={
+        <DialogFooter>
+          <Button>Cancel</Button>
+          <Button variant="primary">Log 5 attempts</Button>
+        </DialogFooter>
+      }
+    >
+      <NewComponent name="LogInventionDialog">
+        <div className="space-y-4 text-sm">
+          <div>
+            <p className="mb-1 text-xs text-text-dim">Delivered jobs (filled in from EVE)</p>
+            <ul className="divide-y divide-line rounded-xs border border-line">
+              {DELIVERED.map((j) => (
+                <li key={j.id} className="flex items-center gap-3 px-3 py-1.5">
+                  <Checkbox checked onChange={() => {}} aria-label={`Job ${j.id}`} />
+                  <span className="flex-1">{j.who}</span>
+                  <span className="text-xs text-text-dim">{j.delivered}</span>
+                  <span className={j.result.startsWith('0') ? 'text-text-dim' : ''}>
+                    {j.result}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <NumberBox label="Attempts" value={5} />
+            <NumberBox label="Succeeded" value={2} />
+            <span className="text-xs text-text-dim">
+              Decryptor: Optimized Augmentation · copies 8 runs, ME 4 / TE 4
+            </span>
+          </div>
+          <IskFigureGroup>
+            <ValueList variant="plain">
+              <ValueRow
+                label="Datacores and decryptors (your prices, editable)"
+                value={<Isk value={28e6} />}
+              />
+              <ValueRow
+                label="Copy and invention job fees (from EVE)"
+                value={<Isk value={1.75e6} />}
+              />
+              <ValueRow label="Spent" value={<Isk value={29.75e6} />} />
+              <ValueRow label="Per copy" value={<Isk value={14.9e6} />} tone="success" />
+            </ValueList>
+          </IskFigureGroup>
+          <div>
+            <p className="mb-1 text-xs text-text-dim">The 2 copies</p>
+            <SegmentedControl
+              label="Where the copies go"
+              size="sm"
+              uppercase={false}
+              options={[
+                { value: 'feed', label: 'Use in Ishtar ×10' },
+                { value: 'keep', label: 'Keep' },
+                { value: 'sell', label: 'Sell' },
+              ]}
+              value="feed"
+              onChange={() => {}}
+            />
+          </div>
+        </div>
+      </NewComponent>
+    </Modal>
+  );
+}
+
+function NewPlanSearch() {
+  const rows = [
+    {
+      name: 'Ishtar',
+      kind: 'Build Plan',
+      what: 'Builds the ship. Needs an Ishtar Blueprint copy.',
+    },
+    {
+      name: 'Ishtar Blueprint copy',
+      kind: 'Invention Plan',
+      what: 'Invents copies from your Vexor Blueprint, to build with or to sell.',
+    },
+    { name: 'Vexor', kind: 'Build Plan', what: 'Builds the ship. Vexor Blueprint owned.' },
+  ];
+  return (
+    <div className="mx-auto max-w-page space-y-4 px-4 py-4">
+      <PageHeader title="Industry" />
+      <Panel title="New plan">
+        <div className="max-w-xl space-y-2">
+          <SearchInput
+            value="ishtar"
+            onChange={() => {}}
+            placeholder="Item or blueprint"
+            aria-label="Item or blueprint"
+          />
+          <NewComponent name="PlanKindRows">
+            <ul className="divide-y divide-line rounded-xs border border-line">
+              {rows.map((r, i) => (
+                <li
+                  key={r.name}
+                  className={`flex items-start justify-between gap-3 px-3 py-2 ${i === 1 ? 'bg-panel-2' : ''}`}
+                >
+                  <span>
+                    <span className="text-accent">{r.name}</span>
+                    <span className="block text-xs text-text-dim">{r.what}</span>
+                  </span>
+                  <Pill tone={r.kind === 'Invention Plan' ? 'accent' : 'neutral'}>{r.kind}</Pill>
+                </li>
+              ))}
+            </ul>
+          </NewComponent>
+          <p className="text-xs text-text-dim">
+            What you pick decides the plan: a ship or module makes a Build Plan, a T2 blueprint copy
+            makes an Invention Plan.
+          </p>
+        </div>
+      </Panel>
     </div>
   );
 }
 
 interface SourceRow {
   id: string;
-  kind: 'owned' | 'contract' | 'invent';
   name: string;
-  chance?: number;
-  runs: number;
-  copies?: number;
-  attempts?: number;
-  spare?: number;
-  me: number;
-  te: number;
-  perRun: number;
+  detail: string;
+  perRun: number | null;
+  kind: 'owned' | 'plan' | 'estimate' | 'contract';
 }
 
-const SOURCES: SourceRow[] = [
-  { id: 'owned', kind: 'owned', name: 'Your copy · 2 runs', runs: 2, me: 4, te: 4, perRun: 0 },
-  ...RANKED.map<SourceRow>((d) => ({
-    id: d.id,
-    kind: 'invent',
-    name: d.id === 'none' ? 'Invent · no decryptor' : `Invent · ${d.name}`,
-    chance: chanceOf(d),
-    runs: d.runs,
-    copies: copiesFor(d),
-    attempts: Math.ceil(expectedAttempts(d)),
-    spare: copiesFor(d) * d.runs - SHORTFALL,
-    me: d.me,
-    te: d.te,
-    perRun: costPerRun(d),
-  })),
+const BUILD_SOURCES: SourceRow[] = [
+  { id: 'owned', kind: 'owned', name: 'Your copy', detail: '2 runs · ME 4 / TE 4', perRun: null },
+  {
+    id: 'plan',
+    kind: 'plan',
+    name: 'Your Invention Plan',
+    detail: '1 copy × 8 runs · Optimized Augmentation · ME 4 / TE 4',
+    perRun: buildCostPerRun(PICKED),
+  },
+  {
+    id: 'parity',
+    kind: 'estimate',
+    name: 'Invent · Parity',
+    detail: '2 copies × 4 runs · ME 3 / TE 2 · estimate',
+    perRun: 0.38e6,
+  },
+  {
+    id: 'accelerant',
+    kind: 'estimate',
+    name: 'Invent · Accelerant',
+    detail: '4 copies × 2 runs · ME 4 / TE 14 · estimate',
+    perRun: 0.86e6,
+  },
   {
     id: 'contract',
     kind: 'contract',
-    name: 'Contract · 10 runs, ME 2 · Jita',
-    runs: 10,
-    me: 2,
-    te: 4,
-    perRun: 9.8e6,
+    name: 'Contract · Dodixie',
+    detail: '8 runs · ME 4 / TE 4',
+    perRun: 1.54e6,
   },
 ];
 
-function AcquisitionPicker() {
-  const [picked, setPicked] = useState(PICKED.id);
+function BuildPicker() {
+  const [picked, setPicked] = useState('plan');
   const columns: DataTableColumn<SourceRow>[] = [
     {
       id: 'source',
       header: 'Source',
       primary: true,
-      stickyStart: true,
       render: (r) => (
-        <span className="flex items-center gap-2">
-          <span className={r.id === picked ? 'text-accent' : ''}>{r.name}</span>
-          {r.id === picked && <Pill tone="accent">Using</Pill>}
-          {r.kind === 'owned' && <Pill>Used first</Pill>}
+        <span>
+          <span className="flex items-center gap-2">
+            <span className={r.id === picked ? 'text-accent' : ''}>{r.name}</span>
+            {r.id === picked && <Pill tone="accent">Using</Pill>}
+            {r.kind === 'owned' && <Pill>Used first</Pill>}
+            {r.kind === 'plan' && <Pill tone="warning">New row</Pill>}
+          </span>
+          <span className="block text-xs text-text-dim">{r.detail}</span>
         </span>
       ),
     },
     {
-      id: 'chance',
-      header: 'Chance',
-      align: 'right',
-      render: (r) => (r.chance ? pct(r.chance, 1) : '—'),
-    },
-    {
-      id: 'copies',
-      header: 'Copies × runs',
-      align: 'right',
-      phoneHidden: true,
-      render: (r) => (r.copies ? `${r.copies} × ${r.runs}` : `1 × ${r.runs}`),
-    },
-    { id: 'attempts', header: 'Attempts', align: 'right', render: (r) => r.attempts ?? '—' },
-    {
-      id: 'spare',
-      header: 'Spare runs',
-      align: 'right',
-      phoneHidden: true,
-      render: (r) => (r.spare ? r.spare : '—'),
-    },
-    {
-      id: 'mete',
-      header: 'ME / TE',
-      align: 'right',
-      phoneHidden: true,
-      render: (r) => `${r.me} / ${r.te}`,
-    },
-    {
       id: 'perRun',
-      header: 'Cost / run',
+      header: 'Build cost / run',
       align: 'right',
-      headerTooltip:
-        'Expected invention cost per run still needed (whole copies, spare runs charged), plus what the copy’s ME saves or adds on materials.',
+      headerTooltip: 'Per run, plus what the copy’s ME saves or adds on materials.',
       render: (r) =>
-        r.kind === 'owned' ? (
+        r.perRun === null ? (
           <span className="text-text-dim">owned</span>
         ) : (
           <IskAmount value={r.perRun} />
         ),
     },
+    {
+      id: 'action',
+      header: '',
+      align: 'right',
+      render: (r) =>
+        r.kind === 'estimate' ? (
+          <Button size="sm" variant="ghost">
+            Plan it
+          </Button>
+        ) : null,
+    },
   ];
   return (
     <Modal open onClose={() => {}} title="Ishtar Blueprint · 10 runs" placement="wide">
       <p className="mb-3 text-sm text-text-dim">
-        Your 2-run copy is used first. The 8 runs left come from the row you pick; cheapest first.
+        Your 2-run copy is used first. The 8 runs left come from the row you pick. “Plan it” makes
+        an Invention Plan for that decryptor that feeds this plan.
       </p>
       <IskFigureGroup>
         <DataTable
           label="Blueprint sources"
           columns={columns}
-          rows={SOURCES}
+          rows={BUILD_SOURCES}
           rowKey={(r) => r.id}
           selectedRowKey={picked}
           onRowClick={(r) => {
@@ -753,7 +943,7 @@ interface JobRow {
 const JOBS: JobRow[] = [
   {
     id: 1,
-    plan: 'Ishtar ×10',
+    plan: 'Ishtar Blueprint copy',
     blueprint: 'Vexor Blueprint',
     activity: 'Invention',
     character: 'Kira Tal',
@@ -763,7 +953,7 @@ const JOBS: JobRow[] = [
   },
   {
     id: 2,
-    plan: 'Ishtar ×10',
+    plan: 'Ishtar Blueprint copy',
     blueprint: 'Vexor Blueprint',
     activity: 'Invention',
     character: 'Kira Tal',
@@ -773,7 +963,7 @@ const JOBS: JobRow[] = [
   },
   {
     id: 3,
-    plan: 'Hammerhead II ×200',
+    plan: 'Hammerhead II Blueprint copy',
     blueprint: 'Hammerhead I Blueprint',
     activity: 'Copying',
     character: 'Aria Vey',
@@ -783,7 +973,7 @@ const JOBS: JobRow[] = [
   },
   {
     id: 4,
-    plan: null,
+    plan: 'Drake ×5',
     blueprint: 'Drake Blueprint',
     activity: 'Manufacturing',
     character: 'Aria Vey',
@@ -791,12 +981,22 @@ const JOBS: JobRow[] = [
     progress: 63,
     when: '9h 30m',
   },
+  {
+    id: 5,
+    plan: null,
+    blueprint: 'Rifter Blueprint',
+    activity: 'Manufacturing',
+    character: 'Kira Tal',
+    runs: '10',
+    progress: 30,
+    when: '1h 05m',
+  },
 ];
 
 const HISTORY: JobRow[] = [
   {
     id: 11,
-    plan: 'Ishtar ×10',
+    plan: 'Ishtar Blueprint copy',
     blueprint: 'Vexor Blueprint',
     activity: 'Invention',
     character: 'Aria Vey',
@@ -806,7 +1006,7 @@ const HISTORY: JobRow[] = [
   },
   {
     id: 12,
-    plan: 'Ishtar ×10',
+    plan: 'Ishtar Blueprint copy',
     blueprint: 'Vexor Blueprint',
     activity: 'Invention',
     character: 'Aria Vey',
@@ -816,17 +1016,7 @@ const HISTORY: JobRow[] = [
   },
   {
     id: 13,
-    plan: 'Ishtar ×10',
-    blueprint: 'Vexor Blueprint',
-    activity: 'Invention',
-    character: 'Aria Vey',
-    runs: '0 of 1 succeeded',
-    progress: 100,
-    when: '2h ago',
-  },
-  {
-    id: 14,
-    plan: 'Ishtar ×10',
+    plan: 'Ishtar Blueprint copy',
     blueprint: 'Vexor Blueprint',
     activity: 'Copying',
     character: 'Aria Vey',
@@ -835,8 +1025,8 @@ const HISTORY: JobRow[] = [
     when: '1d 6h ago',
   },
   {
-    id: 15,
-    plan: null,
+    id: 14,
+    plan: 'Drake ×5',
     blueprint: 'Drake Blueprint',
     activity: 'Manufacturing',
     character: 'Aria Vey',
@@ -846,18 +1036,9 @@ const HISTORY: JobRow[] = [
   },
 ];
 
-const PLAN_SUMMARY: Record<string, { active: string; history: string }> = {
-  'Ishtar ×10': {
-    active: 'Invent · 2 running · 1 of 1 copy in hand → build is ready',
-    history: '3 invention attempts: 1 succeeded',
-  },
-  'Hammerhead II ×200': { active: 'Copy · 20 copies for 20 attempts, then invent', history: '' },
-};
-
 function JobsListMockup({ initialTab = 'active' }: { initialTab?: 'active' | 'history' }) {
   const [tab, setTab] = useState<string>(initialTab);
   const active = tab === 'active';
-  const rows = active ? JOBS : HISTORY;
   const columns: DataTableColumn<JobRow>[] = [
     {
       id: 'blueprint',
@@ -866,7 +1047,21 @@ function JobsListMockup({ initialTab = 'active' }: { initialTab?: 'active' | 'hi
       render: (r) => <span className="text-accent">{r.blueprint}</span>,
     },
     { id: 'activity', header: 'Activity', render: (r) => r.activity },
-    { id: 'character', header: 'Character', render: (r) => r.character },
+    { id: 'character', header: 'Character', phoneHidden: true, render: (r) => r.character },
+    {
+      id: 'plan',
+      header: 'Plan',
+      render: (r) =>
+        r.plan ? (
+          <NewComponent name="JobPlanLink">
+            <a href="#plan" className={entityLinkClassName()}>
+              {r.plan}
+            </a>
+          </NewComponent>
+        ) : (
+          <span className="text-text-dim">—</span>
+        ),
+    },
     {
       id: 'runs',
       header: 'Runs',
@@ -916,50 +1111,28 @@ function JobsListMockup({ initialTab = 'active' }: { initialTab?: 'active' | 'hi
           ]}
         />
         <div className="my-3 flex flex-wrap items-center gap-2">
-          <FilterChip label="Manufacturing" selected={false} onToggle={() => {}} count={1} />
-          <FilterChip label="Copying" selected={false} onToggle={() => {}} count={1} />
           <FilterChip
-            label="Invention"
+            label="Manufacturing"
             selected={false}
             onToggle={() => {}}
-            count={active ? 2 : 3}
+            count={active ? 2 : 1}
           />
+          <FilterChip label="Copying" selected={false} onToggle={() => {}} count={1} />
+          <FilterChip label="Invention" selected={false} onToggle={() => {}} count={2} />
           {active && (
             <span className="ml-auto text-xs text-text-dim">
               Science slots free: Aria Vey 8 of 9 · Kira Tal 3 of 5
             </span>
           )}
         </div>
-        <IskFigureGroup>
-          <DataTable
-            label={active ? 'Active jobs' : 'Job history'}
-            columns={columns}
-            rows={rows}
-            rowKey={(r) => r.id}
-            density="compact"
-            stackLayout="dense"
-            groupBy={{
-              key: (r) => r.plan ?? 'none',
-              renderHeader: (group) => {
-                const plan = group[0]?.plan;
-                if (!plan) return <span className="text-text-dim">Not in a plan</span>;
-                const summary = PLAN_SUMMARY[plan]?.[active ? 'active' : 'history'];
-                return (
-                  <NewComponent name="JobPlanGroupHeader">
-                    <span className="flex flex-wrap items-baseline gap-x-3">
-                      <a href="#plan" className={entityLinkClassName('font-semibold')}>
-                        {plan}
-                      </a>
-                      {summary && <span className="text-xs text-text-dim">{summary}</span>}
-                    </span>
-                  </NewComponent>
-                );
-              },
-              defaultExpanded: () => true,
-              allWidths: true,
-            }}
-          />
-        </IskFigureGroup>
+        <DataTable
+          label={active ? 'Active jobs' : 'Job history'}
+          columns={columns}
+          rows={active ? JOBS : HISTORY}
+          rowKey={(r) => r.id}
+          density="compact"
+          stackLayout="dense"
+        />
       </Panel>
     </div>
   );
@@ -969,25 +1142,29 @@ const meta = {
   title: 'mockups/InventionPlanning',
   tags: ['!manifest'],
   parameters: { layout: 'fullscreen' },
-  render: () => <PlanPage phase="planned" />,
+  render: () => <InventionPlanPage />,
 } satisfies Meta;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const PlanPlanned: Story = {};
+export const InventionPlan: Story = {};
 
-export const PlanEnoughCopies: Story = { render: () => <PlanPage phase="enough" /> };
+export const InventionPlanNew: Story = { render: () => <InventionPlanPage empty /> };
 
-export const PlanShortOfCopies: Story = { render: () => <PlanPage phase="short" /> };
+export const LogInvention: Story = { render: () => <LogDialog /> };
 
-export const BlueprintPicker: Story = { render: () => <AcquisitionPicker /> };
+export const NewPlan: Story = { render: () => <NewPlanSearch /> };
+
+export const BuildPlanPicker: Story = { render: () => <BuildPicker /> };
 
 export const JobsActive: Story = { render: () => <JobsListMockup /> };
 
 export const JobsHistory: Story = { render: () => <JobsListMockup initialTab="history" /> };
 
-export const PlanPhone: Story = { globals: { viewport: { value: 'mobile1', isRotated: false } } };
+export const InventionPlanPhone: Story = {
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+};
 
 export const JobsPhone: Story = {
   render: () => <JobsListMockup />,
