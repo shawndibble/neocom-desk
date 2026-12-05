@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   PRICE_BASES,
   basisSide,
+  legacyBasisPair,
+  sideBasis,
   mergeSnapshotDay,
   resolveTaxUnitPrice,
   resolveUnitPrice,
@@ -118,5 +120,23 @@ describe('mergeSnapshotDay', () => {
         { 1: { buy: 5, sell: 6 } }
       )
     ).toEqual({ 1: { buy: 5, sell: 6 }, 2: { buy: 3, sell: 4 } });
+  });
+});
+
+describe('the Value on and Prices from pair', () => {
+  it('splits every stored four-way basis into the pair', () => {
+    expect(legacyBasisPair('buy')).toEqual({ valueOn: 'buy', pricesFrom: 'mined' });
+    expect(legacyBasisPair('sell')).toEqual({ valueOn: 'sell', pricesFrom: 'mined' });
+    expect(legacyBasisPair('now-buy')).toEqual({ valueOn: 'buy', pricesFrom: 'now' });
+    expect(legacyBasisPair('now-sell')).toEqual({ valueOn: 'sell', pricesFrom: 'now' });
+  });
+
+  it('names the stored basis a side and a source resolve through', () => {
+    expect(sideBasis('buy', 'mined')).toBe('buy');
+    expect(sideBasis('sell', 'now')).toBe('now-sell');
+    for (const basis of PRICE_BASES) {
+      const { valueOn, pricesFrom } = legacyBasisPair(basis);
+      expect(sideBasis(valueOn === 'sell' ? 'sell' : 'buy', pricesFrom)).toBe(basis);
+    }
   });
 });

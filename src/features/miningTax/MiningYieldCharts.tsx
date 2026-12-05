@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { scalePx } from '@/lib/fontScale';
 import { ChartTooltipShell } from '@/components/ui/ChartTooltipShell';
 import { Eyebrow } from '@/components/ui/Eyebrow';
@@ -59,6 +60,7 @@ interface MiningYieldChartsProps {
   typeVolumeComparison: ValueRanked[];
   typeCountComparison: ValueRanked[];
   showRefining: boolean;
+  valueSide: string;
 }
 
 interface MetricComparisonBar extends ValueRanked {
@@ -107,7 +109,8 @@ export function RateTooltip({
   payload,
   label,
   metric = 'isk',
-}: TooltipContentProps & { metric?: ChartMetric }): ReactElement | null {
+  basisKey,
+}: TooltipContentProps & { metric?: ChartMetric; basisKey?: string }): ReactElement | null {
   const { t } = useTranslation();
   if (!active || !payload || payload.length === 0) return null;
   const point = payload[0]?.payload as (DailyRatePoint & DailyMetricPoint) | undefined;
@@ -121,7 +124,7 @@ export function RateTooltip({
       <p>
         {t(spec.valueLabelKey)}: {spec.tooltip(spec.valueOf(point as never))}
       </p>
-      <p className="text-text-dim">{t(spec.basisKey)}</p>
+      <p className="text-text-dim">{t(basisKey ?? spec.basisKey)}</p>
     </ChartTooltipShell>
   );
 }
@@ -136,18 +139,24 @@ interface CompareRow {
 }
 
 interface CompareSeries {
-  labelKey: string;
+  label: string;
   valueOf: (type: CompareRow) => number;
   full: (value: number) => string;
   compact: (value: number) => string;
 }
 
-function compareSeries(metric: ChartMetric, showRefining: boolean): CompareSeries[] {
+function compareSeries(
+  t: TFunction,
+  metric: ChartMetric,
+  showRefining: boolean,
+  valueSide: string
+): CompareSeries[] {
   if (metric === 'volume' || metric === 'count') {
     return [
       {
-        labelKey:
-          metric === 'volume' ? 'miningTax.overview.volumeTotal' : 'miningTax.overview.countTotal',
+        label: t(
+          metric === 'volume' ? 'miningTax.overview.volumeTotal' : 'miningTax.overview.countTotal'
+        ),
         valueOf: (type) => type.value,
         full: (value) => formatMetricCompact(metric, value),
         compact: (value) => formatMetricCompact(metric, value),
@@ -159,11 +168,15 @@ function compareSeries(metric: ChartMetric, showRefining: boolean): CompareSerie
     compact: formatIskCompact,
   };
   return [
-    { labelKey: 'miningTax.overview.rawSellValue', valueOf: (type) => type.rawValue, ...isk },
+    {
+      label: t('miningTax.overview.oreValue', { side: valueSide }),
+      valueOf: (type) => type.rawValue,
+      ...isk,
+    },
     ...(showRefining
       ? [
           {
-            labelKey: 'miningTax.overview.refineValue',
+            label: t('miningTax.overview.refineValue'),
             valueOf: (type: CompareRow) => type.refineValue,
             ...isk,
           },
@@ -177,18 +190,23 @@ function CompareTooltip({
   payload,
   metric,
   showRefining,
-}: TooltipContentProps & { metric: ChartMetric; showRefining: boolean }): ReactElement | null {
+  valueSide,
+}: TooltipContentProps & {
+  metric: ChartMetric;
+  showRefining: boolean;
+  valueSide: string;
+}): ReactElement | null {
   const { t } = useTranslation();
   if (!active || !payload || payload.length === 0) return null;
   const point = payload[0]?.payload as CompareRow | undefined;
   if (!point) return null;
-  const series = compareSeries(metric, showRefining);
+  const series = compareSeries(t, metric, showRefining, valueSide);
   return (
     <ChartTooltipShell>
       <p className="font-semibold text-text">{point.typeName}</p>
       {series.map((s) => (
-        <p key={s.labelKey}>
-          {t(s.labelKey)}: {s.full(s.valueOf(point))}
+        <p key={s.label}>
+          {s.label}: {s.full(s.valueOf(point))}
         </p>
       ))}
       {point.folded && (
@@ -347,6 +365,7 @@ function MetricChartPair({
   typeVolumeComparison,
   typeCountComparison,
   showRefining: showRefiningSetting,
+  valueSide,
 }: MiningYieldChartsProps) {
   const { t } = useTranslation();
   const compressed = useMiningTaxCompressedOre((state) => state.value);
@@ -370,7 +389,14 @@ function MetricChartPair({
         ? 'miningTax.overview.compareChartTitleVolume'
         : 'miningTax.overview.compareChartTitleCount'
   );
-  const rateSpec = isIsk ? ISK_RATE_SPEC : metricRateSpec(metricKind);
+  const rateSpec = isIsk
+    ? {
+        ...ISK_RATE_SPEC,
+        basisKey: showRefining
+          ? 'miningTax.overview.dayChartBasis'
+          : 'miningTax.overview.dayChartBasisOreOnly',
+      }
+    : metricRateSpec(metricKind);
   const totalLabel = t(
     metric === 'volume' ? 'miningTax.overview.volumeTotal' : 'miningTax.overview.countTotal'
   );
@@ -420,7 +446,7 @@ function MetricChartPair({
       },
       {
         id: 'rawValue',
-        header: t('miningTax.overview.rawSellValue'),
+        header: t('miningTax.overview.oreValue', { side: valueSide }),
         render: (point) => `${formatIsk(point.rawValue, 0)} ISK`,
       },
       ...(showRefining
@@ -433,7 +459,7 @@ function MetricChartPair({
           ]
         : []),
     ],
-    [t, showRefining]
+    [t, showRefining, valueSide]
   );
   const metricCompareColumns = useMemo<DataTableColumn<ValueRanked>[]>(
     () => [
@@ -454,9 +480,11 @@ function MetricChartPair({
   );
 
   const tooltip = (props: TooltipContentProps) => (
-    <CompareTooltip {...props} metric={metric} showRefining={showRefining} />
+    <CompareTooltip {...props} metric={metric} showRefining={showRefining} valueSide={valueSide} />
   );
-  const rateTooltip = (props: TooltipContentProps) => <RateTooltip {...props} metric={metric} />;
+  const rateTooltip = (props: TooltipContentProps) => (
+    <RateTooltip {...props} metric={metric} basisKey={rateSpec.basisKey} />
+  );
   const otherLabel = (count: number) => t('miningTax.overview.otherTypes', { count });
 
   return (
@@ -506,6 +534,7 @@ function MetricChartPair({
           title={compareTitle}
           typeComparison={typeComparison}
           showRefining={showRefining}
+          valueSide={valueSide}
           columns={iskCompareColumns}
           tooltip={tooltip}
           otherLabel={otherLabel}
@@ -549,6 +578,7 @@ function IskComparePanel({
   title,
   typeComparison,
   showRefining,
+  valueSide,
   columns,
   tooltip,
   otherLabel,
@@ -556,6 +586,7 @@ function IskComparePanel({
 }: CompareVariantProps<TypeComparisonPoint> & {
   typeComparison: TypeComparisonPoint[];
   showRefining: boolean;
+  valueSide: string;
 }) {
   const { t } = useTranslation();
   const { top, other } = topTypesWithOther(typeComparison, {
@@ -593,7 +624,7 @@ function IskComparePanel({
             isAnimationActive={false}
             dataKey="rawValue"
             fill="var(--color-line-bright)"
-            name={t('miningTax.overview.rawSellValue')}
+            name={t('miningTax.overview.oreValue', { side: valueSide })}
           >
             {!showRefining && (
               <LabelList
