@@ -22,7 +22,6 @@ interface Args {
   personalRows: readonly DisplayRow[];
   allPayees: readonly PayeeRecord[];
   knownPayeeIds: ReadonlySet<string>;
-  isOrphaned: (dr: DisplayRow) => boolean;
   pickablePayees: readonly PayeeRecord[];
   links: readonly PayeePaymentLink[];
   madePayments: readonly MadePayment[];
@@ -39,7 +38,6 @@ export function useOrphanedPayees({
   personalRows,
   allPayees,
   knownPayeeIds,
-  isOrphaned,
   pickablePayees,
   links,
   madePayments,
@@ -202,7 +200,6 @@ export function useOrphanedPayees({
       recreate={recreate}
       payees={pickablePayees}
       payments={madePayments}
-      isOrphaned={isOrphaned}
       pricesFor={pricesFor}
       onCloseChange={() => setChangeRequest(null)}
       onCloseRecreate={() => setRecreate(null)}

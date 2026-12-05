@@ -9904,8 +9904,6 @@
       "title_one": "Change the Payee of {{count}} entry",
       "title_other": "Change the Payee of {{count}} entries",
       "body": "Tax % stays as it is. Payments of a deleted Payee move with its entries.",
-      "paidNote_one": "{{count}} paid entry keeps its payment with its current Payee, so it shows as owed to the new one until you link a payment.",
-      "paidNote_other": "{{count}} paid entries keep their payments with their current Payee, so they show as owed to the new one until you link a payment.",
       "needsPayee": "Pick the Payee first.",
       "unassignedNote_one": "{{count}} unassigned entry is assigned at the Payee's default rate.",
       "unassignedNote_other": "{{count}} unassigned entries are assigned at the Payee's default rate.",
