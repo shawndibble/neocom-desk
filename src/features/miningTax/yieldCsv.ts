@@ -1,12 +1,13 @@
 import type { CsvColumn, CsvTranslate } from '@/lib/csv';
 import { nothingPriced, type OreLineValuation } from '@/engine/miningTax/yieldValuation';
-import type { MiningYieldRow } from './yieldSnapshot';
+import type { MiningYieldViewRow } from './overviewView';
 import { joined } from '@/lib/exportSheets';
 import { oreLinesText, sumUnits } from './oreBreakdown';
 import { sumVolume, volumeDisplayMode, type VolumeSum } from './volume';
 
 export interface YieldOverviewCsvContext {
   showRefining: boolean;
+  valueOnWord: string;
   systemNames: ReadonlyMap<number, string>;
   systemSecurity: ReadonlyMap<number, number>;
   typeNames: ReadonlyMap<number, string>;
@@ -19,10 +20,17 @@ function typeLabel(typeNames: ReadonlyMap<number, string>, typeId: number): stri
 
 export function yieldOverviewCsvColumns(
   t: CsvTranslate,
-  { showRefining, systemNames, systemSecurity, typeNames, typeVolumes }: YieldOverviewCsvContext
-): CsvColumn<MiningYieldRow>[] {
-  const volumes = new WeakMap<MiningYieldRow, VolumeSum>();
-  const volumeOf = (row: MiningYieldRow): VolumeSum => {
+  {
+    showRefining,
+    valueOnWord,
+    systemNames,
+    systemSecurity,
+    typeNames,
+    typeVolumes,
+  }: YieldOverviewCsvContext
+): CsvColumn<MiningYieldViewRow>[] {
+  const volumes = new WeakMap<MiningYieldViewRow, VolumeSum>();
+  const volumeOf = (row: MiningYieldViewRow): VolumeSum => {
     let volume = volumes.get(row);
     if (!volume) {
       volume = sumVolume(
@@ -35,7 +43,7 @@ export function yieldOverviewCsvColumns(
     }
     return volume;
   };
-  const columns: (CsvColumn<MiningYieldRow> | false)[] = [
+  const columns: (CsvColumn<MiningYieldViewRow> | false)[] = [
     { header: t('miningTax.dateColumn'), value: (row) => row.entry.date },
     {
       header: t('miningTax.characterColumn'),
@@ -66,12 +74,24 @@ export function yieldOverviewCsvColumns(
       },
     },
     {
-      header: t('miningTax.overview.rawSellValue'),
+      header: t('miningTax.overview.oreValue', { side: valueOnWord }),
       value: (row) => (nothingPriced(row.valuation) ? null : row.valuation.rawValue),
+    },
+    {
+      header: t('miningTax.overview.buyValue'),
+      value: (row) => (row.buyValue > 0 ? row.buyValue : null),
+    },
+    {
+      header: t('miningTax.overview.sellValue'),
+      value: (row) => (row.sellValue > 0 ? row.sellValue : null),
     },
     showRefining && {
       header: t('miningTax.overview.refineValue'),
       value: (row) => (nothingPriced(row.valuation) ? null : row.valuation.refineValue),
+    },
+    showRefining && {
+      header: t('miningTax.overview.refineDelta'),
+      value: (row) => row.refineDelta,
     },
     {
       header: t('miningTax.csvUnpricedOres'),
@@ -91,7 +111,7 @@ export function yieldOverviewCsvColumns(
       value: (row) => sumUnits(row.entry.oreLines),
     },
   ];
-  return columns.filter((c): c is CsvColumn<MiningYieldRow> => c !== false);
+  return columns.filter((c): c is CsvColumn<MiningYieldViewRow> => c !== false);
 }
 
 function hasReprocessing(line: OreLineValuation): boolean {
@@ -102,7 +122,8 @@ export function yieldOreCsvColumns(
   t: CsvTranslate,
   typeNames: ReadonlyMap<number, string>,
   typeVolumes: ReadonlyMap<number, number>,
-  showRefining: boolean
+  showRefining: boolean,
+  valueOnWord: string
 ): CsvColumn<OreLineValuation>[] {
   const columns: CsvColumn<OreLineValuation>[] = [
     { header: t('miningTax.oreColumn'), value: (line) => typeLabel(typeNames, line.typeId) },
@@ -115,7 +136,7 @@ export function yieldOreCsvColumns(
       },
     },
     {
-      header: t('miningTax.overview.rawSellValue'),
+      header: t('miningTax.overview.oreValue', { side: valueOnWord }),
       value: (line) => (line.rawValue > 0 ? line.rawValue : null),
     },
   ];

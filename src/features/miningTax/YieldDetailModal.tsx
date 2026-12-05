@@ -11,6 +11,7 @@ import {
   StatChip,
   StatChips,
   IskAmount,
+  IskDelta,
   type DataTableColumn,
 } from '@/components/ui';
 import { TableActionsMenu } from '@/components/ui/TableExport';
@@ -18,9 +19,10 @@ import { useTableExport } from '@/components/ui/useTableExport';
 import { CharacterLink, SystemLink } from '@/features/entities';
 import { SecurityValue } from '@/features/assets/assetBrowserRows';
 import type { OreLineValuation } from '@/engine/miningTax/yieldValuation';
-import type { PriceBasis } from '@/engine/miningTax/priceBasis';
-import type { MiningYieldRow } from './yieldSnapshot';
-import { basisPriceHint } from './basisLabel';
+import type { MiningYieldViewRow } from './overviewView';
+import { basisPriceHint, valueOnWord } from './basisLabel';
+import type { ValueBasis } from './overviewView';
+import { textActionClassName } from '@/components/ui/textActionClassName';
 import { sumVolume } from './volume';
 import { UnpricedIsk } from './UnpricedIsk';
 import { VolumeDisplay } from './volumeDisplay';
@@ -37,14 +39,14 @@ import { TableScroll } from '@/components/ui/TableScroll';
 interface YieldDetailModalProps {
   open: boolean;
   onClose: () => void;
-  row: MiningYieldRow;
+  row: MiningYieldViewRow;
   systemName: string;
   systemSecurity: number | null | undefined;
   typeNames: ReadonlyMap<number, string>;
   typeVolumes: ReadonlyMap<number, number>;
   showRefining: boolean;
-  basis: PriceBasis;
-  buybackRate: number;
+  valueBasis: ValueBasis;
+  onOpenRefine?: () => void;
   today: string;
 }
 
@@ -75,11 +77,12 @@ export function YieldDetailModal({
   typeNames,
   typeVolumes,
   showRefining,
-  basis,
-  buybackRate,
+  valueBasis,
+  onOpenRefine,
   today,
 }: YieldDetailModalProps) {
   const { t } = useTranslation();
+  const sideWord = valueOnWord(t, valueBasis.valueOn);
   const { setup: refiningSetup } = useRefiningSetup();
   const { valuation, entry } = row;
 
@@ -132,9 +135,17 @@ export function YieldDetailModal({
       .sort((a, b) => (b.value ?? 0) - (a.value ?? 0) || b.quantity - a.quantity);
   }, [valuation, row.materialUnitPrices]);
 
+  const refinable = valuation.lines.some((line) => line.refineDetail);
+  const refineSum = useMemo(() => {
+    if (!refinable) return null;
+    const minerals = refinedRows.reduce((sum, material) => sum + (material.value ?? 0), 0);
+    const leftover = valuation.lines.reduce((sum, line) => sum + line.leftoverValue, 0);
+    return { minerals, leftover, tax: Math.max(0, minerals + leftover - valuation.refineValue) };
+  }, [valuation, refinedRows, refinable]);
+
   const oreCsvColumns = useMemo(
-    () => yieldOreCsvColumns(t, typeNames, typeVolumes, showRefining),
-    [t, typeNames, typeVolumes, showRefining]
+    () => yieldOreCsvColumns(t, typeNames, typeVolumes, showRefining, sideWord),
+    [t, typeNames, typeVolumes, showRefining, sideWord]
   );
   const oreExport = useTableExport({
     surface: 'mining-yield-ores',
@@ -188,7 +199,7 @@ export function YieldDetailModal({
     },
     {
       id: 'raw',
-      header: t('miningTax.overview.rawSellValue'),
+      header: t('miningTax.overview.oreValue', { side: sideWord }),
       align: 'right',
       className: 'whitespace-nowrap',
       render: (line) =>
@@ -441,12 +452,56 @@ export function YieldDetailModal({
                     />
                   </TableScroll>
                 )}
-                {totals.unitsLeftOver > 0 && (
-                  <p className="border-t border-line px-2.5 py-1.5 text-[0.6875rem] text-warning">
-                    {t('miningTax.overview.detail.leftOverHint', {
-                      units: formatCount(totals.unitsLeftOver),
-                    })}
-                  </p>
+                {refineSum && (
+                  <dl className="space-y-0.5 border-t border-line px-2.5 py-1.5 text-[0.6875rem] text-text-dim">
+                    <div className="flex justify-between gap-3">
+                      <dt>{t('miningTax.overview.detail.mineralsSum')}</dt>
+                      <dd className="tabular-nums">
+                        <IskAmount value={refineSum.minerals} decimals={0} />
+                      </dd>
+                    </div>
+                    {refineSum.tax > 0 && (
+                      <div className="flex justify-between gap-3">
+                        <dt>
+                          {t('miningTax.overview.detail.reprocessingTaxSum', {
+                            tax: formatPercent(refiningSetup.taxRate, false),
+                          })}
+                        </dt>
+                        <dd className="tabular-nums">
+                          <IskDelta amount={-refineSum.tax} decimals={0} />
+                        </dd>
+                      </div>
+                    )}
+                    {totals.unitsLeftOver > 0 && (
+                      <div className="flex justify-between gap-3">
+                        <dt>
+                          {t('miningTax.overview.detail.leftOverSum', {
+                            units: formatCount(totals.unitsLeftOver),
+                          })}
+                        </dt>
+                        <dd className="tabular-nums">
+                          <IskAmount value={refineSum.leftover} decimals={0} />
+                        </dd>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-3 font-semibold text-text">
+                      <dt>{t('miningTax.overview.refineValue')}</dt>
+                      <dd className="tabular-nums">
+                        <IskAmount value={valuation.refineValue} decimals={0} />
+                      </dd>
+                    </div>
+                  </dl>
+                )}
+                {onOpenRefine && refinable && (
+                  <div className="border-t border-line px-2.5 py-1.5">
+                    <button
+                      type="button"
+                      className={textActionClassName('text-xs')}
+                      onClick={onOpenRefine}
+                    >
+                      {t('miningTax.overview.refineBreakdownAction')}
+                    </button>
+                  </div>
                 )}
               </div>
             )}
@@ -456,7 +511,7 @@ export function YieldDetailModal({
                 {t('miningTax.overview.detail.pricingTitle')}
               </p>
               <div className="space-y-1.5 px-2.5 py-2 text-[0.6875rem] leading-relaxed text-text-dim">
-                <p>{basisPriceHint(t, basis, buybackRate, entry.date, today)}</p>
+                <p>{basisPriceHint(t, valueBasis, entry.date, today)}</p>
                 {showRefining && (
                   <p>
                     {t('miningTax.overview.detail.refineBasisHint', {

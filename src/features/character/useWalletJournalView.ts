@@ -11,7 +11,10 @@ import { miningTaxEntryHref } from '@/features/miningTax/paymentDeepLink';
 import { loadLinkedDays } from '@/features/miningTax/paymentLinkStore';
 import { loadJournalBookLinks } from '@/features/miningTax/corpBook/journalBookLinks';
 import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
-import { isOutgoingDonation } from '@/features/miningTax/corpBook/bookDonationLinks';
+import {
+  isOutgoingDonation,
+  type MiningTaxEntryLink,
+} from '@/features/miningTax/corpBook/bookDonationLinks';
 import { walletJournalCsvColumns } from '@/features/character/walletJournalCsv';
 import { classifyJournal, journalCoverage, type JournalLine } from '@/engine/journalNetting';
 import {
@@ -19,7 +22,6 @@ import {
   loadWalletScopedCharacterIds,
   type AllJournalsSnapshot,
 } from '@/features/character/walletJournalAll';
-import type { MiningTaxEntryLink } from '@/features/character/JournalDescriptionCell';
 import { usePartyNames } from '@/features/character/usePartyNames';
 import { journalTransactionLinks } from '@/features/character/journalTransactionLink';
 import {
@@ -178,7 +180,7 @@ export function useWalletJournalView({
       return paid?.map((d) => ({
         href: miningTaxEntryHref(d.id),
         date: d.date,
-        taxOwed: d.taxOwed,
+        amount: d.taxOwed,
       }));
     },
     [taxLinks, bookLinks]

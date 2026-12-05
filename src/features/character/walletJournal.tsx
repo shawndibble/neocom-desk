@@ -7,10 +7,8 @@ import { iskToneClass } from '@/features/character/format';
 import { journalRefKey, type JournalLine, type JournalRow } from '@/engine/journalNetting';
 import { journalRefLabel } from '@/features/character/journalRefLabel';
 import { journalDescriptionText } from '@/features/character/dailyGoal';
-import {
-  JournalDescriptionCell,
-  type MiningTaxEntryLink,
-} from '@/features/character/JournalDescriptionCell';
+import { JournalDescriptionCell } from '@/features/character/JournalDescriptionCell';
+import type { MiningTaxEntryLink } from '@/features/miningTax/corpBook/bookDonationLinks';
 import { CharacterLink } from '@/features/entities';
 import {
   filterWalletJournal,

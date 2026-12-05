@@ -45,6 +45,7 @@ function stationDay(date: string, prices: { buy: number | null; sell: number | n
   return { saved: new Map([[date, new Map([[TRADABLE, prices]])]]) };
 }
 
+import { getTradeHub } from '@/market/hubs';
 import { loadMiningYieldSnapshot } from './yieldSnapshot';
 
 beforeEach(() => {
@@ -117,7 +118,7 @@ describe('loadMiningYieldSnapshot', () => {
     expect(snapshot.typeVolumes.get(TRADABLE)).toBe(0.1);
     expect(typeNamesMock.loadTypeNames).toHaveBeenCalledWith([34]);
     expect(typeNamesMock.loadTypeNames).toHaveBeenCalledWith(expect.arrayContaining([TRADABLE]));
-    expect(snapshot.rows[0].materialUnitPrices.get(34)).toBe(10);
+    expect(snapshot.rows[0].bySource.mined.prices.buy.materialPrices[34]).toBe(10);
   });
 
   it('fetches a type volume from ESI when the SDE bake has no entry for it (issue #1283)', async () => {
@@ -238,10 +239,17 @@ describe('loadMiningYieldSnapshot', () => {
     const book = { buyMax: 8, sellMin: 12, buyVolume: 1, sellVolume: 1 };
     const valueOn = (
       row: {
-        byBasis: Record<string, { valuation: { lines: { typeId: number; rawValue: number }[] } }>;
+        bySource: Record<
+          string,
+          { byValueOn: Record<string, { lines: { typeId: number; rawValue: number }[] }> }
+        >;
       },
       basis: string
-    ) => row.byBasis[basis].valuation.lines.find((l) => l.typeId === TRADABLE)?.rawValue;
+    ) => {
+      const [source, side] = basis.startsWith('now-') ? ['now', basis.slice(4)] : ['mined', basis];
+      return row.bySource[source].byValueOn[side].lines.find((l) => l.typeId === TRADABLE)
+        ?.rawValue;
+    };
 
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ['Date'] });
@@ -261,7 +269,32 @@ describe('loadMiningYieldSnapshot', () => {
 
       expect(valueOn(row, 'buy')).toBe(900);
       expect(valueOn(row, 'sell')).toBe(1100);
-      expect(row.valuation).toBe(row.byBasis.buy.valuation);
+      expect(row.valuation).toBe(row.bySource.mined.byValueOn.buy);
+    });
+
+    it('prices split halfway between the two sides, ore and minerals alike', async () => {
+      hubSnapshotMock.loadHubSnapshotRange.mockResolvedValue(
+        stationDay('2026-09-01', { buy: 9, sell: 11 })
+      );
+
+      const [row] = (await loadMiningYieldSnapshot()).rows;
+
+      expect(valueOn(row, 'split')).toBe(1000);
+      expect(row.bySource.mined.prices.sell.unitPrices.get(TRADABLE)).toBe(11);
+    });
+
+    it('prices at the hub it is given, saved days and live alike', async () => {
+      const amarr = getTradeHub('amarr')!;
+
+      await loadMiningYieldSnapshot(true, true, undefined, amarr);
+
+      expect(hubPricesMock.getHubPrices).toHaveBeenCalledWith(amarr, expect.any(Array));
+      expect(hubSnapshotMock.loadHubSnapshotRange).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.any(String),
+        expect.any(Array),
+        amarr
+      );
     });
 
     it("values every day at today's live price on a now basis", async () => {

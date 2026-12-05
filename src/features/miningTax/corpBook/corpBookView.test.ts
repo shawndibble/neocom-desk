@@ -323,4 +323,76 @@ describe('buildCorpBookView: what the miner reads beyond their lines (#4622)', (
       true
     );
   });
+  it('splits a donation across the book days it paid, oldest first, one link per day', () => {
+    const ALT = 90000002;
+    const mined = (characterId: number, date: string) => ({
+      characterId,
+      recordedCorporationId: CORP,
+      structureId: 1000,
+      date,
+      solarSystemId: 30003838,
+      oreLines: [{ typeId: ZEO, quantity: 1000 }],
+    });
+    const donated = (id: number, amount: number, at: string) => ({
+      id: `j1_${id}`,
+      minerId: 'm1',
+      characterId: ME,
+      amount,
+      at,
+      source: 'donation' as const,
+    });
+    const dated = new Map([
+      ['2026-10-16', new Map([[ZEO, 148]])],
+      ['2026-10-17', new Map([[ZEO, 148]])],
+    ]);
+    const twoDays: DatedUnitPrices = {
+      ...prices,
+      byHubAndDate: new Map([['jita', dated]]),
+      sourcesByHubAndDate: new Map([
+        [
+          'jita',
+          new Map([...dated.keys()].map((d) => [d, new Map([[ZEO, 'saved' as const]])] as const)),
+        ],
+      ]),
+    };
+    const book = loaded({
+      characterIds: [ME, ALT],
+      memberCharacterIds: [ME, ALT],
+      observed: [
+        mined(ME, '2026-10-16'),
+        mined(ALT, '2026-10-16'),
+        mined(ME, '2026-10-17'),
+        mined(ALT, '2026-10-17'),
+      ],
+      miners: [{ id: 'm1', characterIds: [ME, ALT], mainCharacterId: ME }],
+      payments: [
+        donated(1, 30_000, '2026-10-18T10:00:00Z'),
+        donated(2, 60_000, '2026-10-18T11:00:00Z'),
+      ],
+    });
+    const view = buildCorpBookView(
+      input({ loaded: [book], pricesByCorp: new Map([[CORP, twoDays]]) }),
+      payeeName
+    )!;
+    const journal = (id: number, amount: number, date: string) => ({
+      id,
+      characterId: ME,
+      ref_type: 'player_donation',
+      amount: -amount,
+      date,
+      second_party_id: CORP,
+    });
+    const links = bookDonationLinks(
+      donationLinkBooks(view),
+      [journal(1, 30_000, '2026-10-18T09:58:00Z'), journal(2, 60_000, '2026-10-18T10:58:00Z')],
+      (id) => id
+    );
+    const shares = (id: number) =>
+      links.get(id)?.map((l) => ({ date: l.date, amount: l.amount, dayTotal: l.dayTotal }));
+    expect(shares(1)).toEqual([{ date: '2026-10-16', amount: 30_000, dayTotal: 44_400 }]);
+    expect(shares(2)).toEqual([
+      { date: '2026-10-16', amount: 14_400, dayTotal: 44_400 },
+      { date: '2026-10-17', amount: 44_400, dayTotal: undefined },
+    ]);
+  });
 });
