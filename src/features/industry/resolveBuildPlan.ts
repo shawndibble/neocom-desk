@@ -138,7 +138,7 @@ export function inventionPricingContextFor(
   ) {
     return null;
   }
-  const { facility, facilityTaxPct } = facilityContextFor(plan);
+  const { facility, facilityTaxPct, rigFit, security } = facilityContextFor(plan);
   return {
     market,
     catalog: sources.catalog,
@@ -146,6 +146,8 @@ export function inventionPricingContextFor(
     skills: sources.modifiers.skills,
     facility,
     facilityTaxPct,
+    rigFit,
+    security,
     adjustedPrices: snapshot.adjustedPrices,
     copyingCostIndex,
     inventionCostIndex,

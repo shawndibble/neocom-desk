@@ -630,6 +630,8 @@ describe('BlueprintAcquisitionModal — Invent (issue #3990)', () => {
           t1BlueprintTypeID: 1,
           baseProbability: 0.34,
           baseRuns: 10,
+          copyTime: 600,
+          inventionTime: 6000,
           datacores: [{ typeID: 20418, quantity: 8 }],
           scienceSkills: [
             { typeID: 11452, name: 'Mechanical Engineering' },

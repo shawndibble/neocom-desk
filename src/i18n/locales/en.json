@@ -4830,7 +4830,9 @@
         "invention": "L-Set Invention Optimization {{tier}}",
         "copy": "L-Set Blueprint Copy Optimization {{tier}}",
         "lab": "XL-Set Laboratory Optimization {{tier}}"
-      }
+      },
+      "planName": "{{blueprint}} copy",
+      "noDecryptor": "No decryptor"
     }
   },
   "login": {
