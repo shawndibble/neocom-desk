@@ -18,6 +18,7 @@ import { focusRingClassName } from '@/components/ui/controlStyles';
 import { isContextMenuKey } from '@/components/ui/liftAfterHold';
 import { MENU_COLLISION_PADDING } from '@/components/ui/menuStyles';
 import * as Icon from '@/components/ui/icons';
+import { clamp } from '@/engine/math';
 import { wheelZoomFactor, zoomAround } from '@/engine/mapCamera';
 import {
   easeInOut,
@@ -198,9 +199,11 @@ export function StarMap({
   const [settledSheetPx, setSettledSheetPx] = useState<number | null>(null);
   const sheetRef = useRef<number | null>(null);
   const setBottomCover = useCallback((next: BottomCover | null) => {
-    sheetRef.current = next?.px ?? null;
-    setSheetPx(next?.px ?? null);
-    if (!next || next.settled) setSettledSheetPx(next?.px ?? null);
+    const root = rootRef.current?.getBoundingClientRect();
+    const px = next && root ? clamp(root.bottom - next.top, 0, root.height) : null;
+    sheetRef.current = px;
+    setSheetPx(px);
+    if (!next || next.settled) setSettledSheetPx(px);
   }, []);
   const sheetCover = useCallback(
     (px: number | null) => (cover === 'bottom' ? (px ?? size.height / 2) : 0),
@@ -514,10 +517,9 @@ export function StarMap({
         else if (fly({ kind: 'system', id, minZ: cam.current?.z ?? 0 })) userMoved.current = true;
       },
       register,
-      height: size.height,
       setBottomCover,
     }),
-    [model, selectedId, trip, overlays, onSelect, fly, register, size.height, setBottomCover]
+    [model, selectedId, trip, overlays, onSelect, fly, register, setBottomCover]
   );
 
   const pointAt = (clientX: number, clientY: number) => {

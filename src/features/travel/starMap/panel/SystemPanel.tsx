@@ -1,4 +1,4 @@
-import { useEffect, type ComponentType } from 'react';
+import { useLayoutEffect, useRef, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SecurityStatus } from '@/components/SecurityStatus';
 import { IconButton, SlideOver } from '@/components/ui';
@@ -7,6 +7,7 @@ import * as Icon from '@/components/ui/icons';
 import { useDrawerResize } from '@/components/ui/useDrawerResize';
 import type { MapSystem, StarMapModel } from '@/engine/starMap/model';
 import { PlaceLink } from '@/features/entities/EntityLink';
+import { cx } from '@/lib/cx';
 import { PANEL_SECTIONS } from './registry';
 import { SIDE_PANEL_WIDTH } from './sidePanelWidth';
 import { SystemMoreMenu } from './SystemMoreMenu';
@@ -16,8 +17,7 @@ import { useStarMap } from '../starMapContext';
 const SHEET_MIN_PX = 120;
 const SHEET_INITIAL_PX = 280;
 const SHEET_STEP_PX = 24;
-const SHEET_MAX_FRACTION = 0.85;
-const MAP_LEFT_VISIBLE_PX = 48;
+const SHEET_MAX_FRACTION = 0.8;
 
 interface PanelProps extends Omit<PanelSectionProps, 'system'> {
   system: MapSystem | null;
@@ -65,31 +65,52 @@ export function SystemSlideOver({ system, onClose, sections, ...rest }: PanelPro
   );
 }
 
-export function SystemDrawer({ system, onClose, sections, ...rest }: PanelProps) {
+interface DrawerProps extends PanelProps {
+  overTabBar?: boolean;
+}
+
+export function SystemDrawer({
+  system,
+  onClose,
+  sections,
+  overTabBar = false,
+  ...rest
+}: DrawerProps) {
   const { t } = useTranslation();
   const { model } = rest;
-  const { height: mapHeight, setBottomCover } = useStarMap();
+  const { setBottomCover } = useStarMap();
+  const sheetRef = useRef<HTMLElement>(null);
   const resize = useDrawerResize({
     min: SHEET_MIN_PX,
     initial: SHEET_INITIAL_PX,
     step: SHEET_STEP_PX,
     maxFraction: SHEET_MAX_FRACTION,
-    maxPx: mapHeight > 0 ? mapHeight - MAP_LEFT_VISIBLE_PX : Infinity,
     onDismiss: onClose,
     enabled: system !== null,
   });
   const open = system !== null;
-  useEffect(() => {
-    if (!open) return;
-    setBottomCover({ px: resize.height, settled: !resize.dragging });
-    return () => setBottomCover(null);
-  }, [open, resize.height, resize.dragging, setBottomCover]);
+  const settled = !resize.dragging;
+  useLayoutEffect(() => {
+    const sheet = sheetRef.current;
+    if (!open || !sheet) return;
+    const report = () => setBottomCover({ top: sheet.getBoundingClientRect().top, settled });
+    report();
+    window.addEventListener('resize', report);
+    return () => window.removeEventListener('resize', report);
+  }, [open, resize.height, settled, setBottomCover]);
+  useLayoutEffect(() => (open ? () => setBottomCover(null) : undefined), [open, setBottomCover]);
   if (!system) return null;
   return (
     <section
+      ref={sheetRef}
       aria-label={system.name}
       style={resize.style}
-      className="absolute inset-x-0 bottom-0 z-10 flex flex-col rounded-t-md border-t border-line bg-panel shadow-2xl"
+      className={cx(
+        'fixed inset-x-0 z-30 flex flex-col rounded-t-md border-t border-line bg-panel shadow-2xl',
+        overTabBar
+          ? 'bottom-[var(--bottom-nav-clearance)] md:bottom-0 md:pb-[env(safe-area-inset-bottom)]'
+          : 'bottom-0 pb-[env(safe-area-inset-bottom)]'
+      )}
     >
       <DrawerResizeHandle
         resize={resize}

@@ -83,7 +83,6 @@ function mount(mapTrip: MapTrip | null, paused = false, selectedId: number | nul
     select: () => {},
     flyTo,
     register: () => () => {},
-    height: 0,
     setBottomCover: () => {},
   } satisfies StarMapApi;
   const ui = (isPaused: boolean) => (

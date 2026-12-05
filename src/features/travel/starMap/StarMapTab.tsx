@@ -187,16 +187,20 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
         ) : (
           <div
             ref={fitRef}
-            className="h-[calc(100dvh-16rem)] min-h-60 md:h-[calc(100dvh-19rem)] md:min-h-[28rem]"
+            className="flex h-[calc(100dvh-16rem)] min-h-60 flex-col gap-2 md:h-[calc(100dvh-19rem)] md:min-h-[28rem]"
             style={
-              isNarrow && fitHeight !== null
-                ? { height: `calc(${fitHeight}px - var(--bottom-nav-clearance) - 0.5rem)` }
-                : undefined
+              fitHeight === null
+                ? undefined
+                : {
+                    height: isNarrow
+                      ? `calc(${fitHeight}px - var(--bottom-nav-clearance) - 0.5rem)`
+                      : `calc(${fitHeight}px - 1rem)`,
+                  }
             }
           >
             <StarMap
               key={regionId ?? 'all'}
-              className="h-full"
+              className="min-h-60 flex-1"
               model={shownMap}
               view={regionId === null ? params.view : '2d'}
               onViewChange={(view) => setParams({ view })}
@@ -243,6 +247,7 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
               )}
               {!isDesktop && (
                 <SystemDrawer
+                  overTabBar
                   system={selected}
                   model={map}
                   layer={layer}

@@ -67,7 +67,7 @@ export const NO_TRIP: MapTrip = {
 };
 
 export interface BottomCover {
-  px: number;
+  top: number;
   settled: boolean;
 }
 
@@ -79,7 +79,6 @@ export interface StarMapApi {
   select: (systemId: number | null) => void;
   flyTo: (systemId: number) => void;
   register: (frame: OverlayFrame) => () => void;
-  height: number;
   setBottomCover: (cover: BottomCover | null) => void;
 }
 

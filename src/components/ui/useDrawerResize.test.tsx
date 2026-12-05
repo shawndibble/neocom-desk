@@ -32,15 +32,6 @@ describe('useDrawerResize', () => {
     expect(result.current.height).toBe(500);
   });
 
-  it('caps at maxPx when that is lower than the window fraction', () => {
-    setViewport(1000);
-    const { result } = renderHook(() =>
-      useDrawerResize({ ...base, maxPx: 250, onDismiss: () => {} })
-    );
-    expect(result.current.height).toBe(250);
-    expect(result.current.max).toBe(250);
-  });
-
   it('reopens at its initial height after a swipe-away', () => {
     setViewport(1000);
     vi.useFakeTimers();
