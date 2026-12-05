@@ -31,7 +31,7 @@ import { StatusPill } from '@/features/miningTax/StatusPill';
 import { CorpStatusPill } from '@/features/miningTax/corpBook/CorpStatusPill';
 import { CorpCorrectedAmount, CorpOverlapMark } from '@/features/miningTax/corpBook/CorpLineMarks';
 import type { CorpRowInfo } from '@/features/miningTax/corpBook/corpRows';
-import { rowPlaceLabel } from './assignmentLabel';
+import { displayPlaceLabel } from './assignmentLabel';
 import { OreIcon } from './OreIcon';
 import { formatCount } from '@/lib/formatCount';
 import type { TaxColumnId } from './taxColumns';
@@ -246,11 +246,8 @@ export function useTaxColumns({
         className: 'sm:truncate',
         render: (dr) => {
           const name = payeeDisplayName(dr);
-          const label = rowPlaceLabel(
-            {
-              ...(dr.assignment?.label ? { assignmentLabel: dr.assignment.label } : {}),
-              ...(dr.corp?.kind === 'row' ? { corp: dr.corp.view } : {}),
-            },
+          const label = displayPlaceLabel(
+            dr,
             systemName(dr),
             t('miningTax.corpBook.refineryNotRecorded')
           );

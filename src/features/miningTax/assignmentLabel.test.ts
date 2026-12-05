@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { MiningTaxAssignmentRecord } from '@/db';
 import {
+  displayPlaceLabel,
   labelSuggestions,
   labelWithoutSystem,
   normalizeLabel,
-  rowPlaceLabel,
 } from './assignmentLabel';
 
 function a(over: Partial<MiningTaxAssignmentRecord>): MiningTaxAssignmentRecord {
@@ -64,14 +64,15 @@ describe('labelWithoutSystem', () => {
   });
 });
 
-describe('rowPlaceLabel', () => {
+describe('displayPlaceLabel', () => {
   const NOT = 'refinery not recorded yet';
-  const open = (over = {}) => ({ open: true as const, ...over });
+  const row = (view: object) => ({ kind: 'row' as const, view });
+  const open = (over = {}) => row({ open: true as const, ...over });
 
   it("prefers the Assignment's own label", () => {
     expect(
-      rowPlaceLabel(
-        { assignmentLabel: 'Ainsan - Mine', corp: open({ refineryLabel: 'Coesite' }) },
+      displayPlaceLabel(
+        { assignment: { label: 'Ainsan - Mine' }, corp: open({ refineryLabel: 'Coesite' }) },
         'Ainsan',
         NOT
       )
@@ -80,7 +81,7 @@ describe('rowPlaceLabel', () => {
 
   it("names an open corp row's refinery when the Assignment has no label", () => {
     expect(
-      rowPlaceLabel(
+      displayPlaceLabel(
         { corp: open({ structureId: 1, refineryLabel: 'Ainsan - Coesite Collector' }) },
         'Ainsan',
         NOT
@@ -89,11 +90,14 @@ describe('rowPlaceLabel', () => {
   });
 
   it('says the refinery is not recorded while an open corp row has none', () => {
-    expect(rowPlaceLabel({ corp: open() }, 'Ainsan', NOT)).toBe(NOT);
+    expect(displayPlaceLabel({ corp: open() }, 'Ainsan', NOT)).toBe(NOT);
   });
 
-  it('adds nothing to a closed corp row or a plain Assignment', () => {
-    expect(rowPlaceLabel({ corp: { refineryLabel: 'Coesite' } }, 'Ainsan', NOT)).toBeUndefined();
-    expect(rowPlaceLabel({}, 'Ainsan', NOT)).toBeUndefined();
+  it('adds nothing to a closed corp row, a book label row or a plain Assignment', () => {
+    expect(
+      displayPlaceLabel({ corp: row({ refineryLabel: 'Coesite' }) }, 'Ainsan', NOT)
+    ).toBeUndefined();
+    expect(displayPlaceLabel({ corp: { kind: 'label' } }, 'Ainsan', NOT)).toBeUndefined();
+    expect(displayPlaceLabel({ assignment: null }, 'Ainsan', NOT)).toBeUndefined();
   });
 });

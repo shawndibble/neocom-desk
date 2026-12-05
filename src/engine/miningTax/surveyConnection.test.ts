@@ -6,6 +6,7 @@ import {
   isConnectionLive,
   parseSurveyConnections,
   planSurveyAutoAssign,
+  planSurveyRelabels,
   structureFromLocation,
   updateSurveyConnection,
   type SurveyConnection,
@@ -376,5 +377,50 @@ describe('planSurveyAutoAssign over a Default Systems Assignment', () => {
   it('adds no takeover to a slice that held nothing', () => {
     const e = entry([{ typeId: BITUMENS, quantity: 1000 }]);
     expect(planSurveyAutoAssign([e], [], [connection()], NOON)[0].takeovers).toEqual([]);
+  });
+});
+
+describe('planSurveyRelabels', () => {
+  const at = connection({ structureLabel: 'Coesite Collector' });
+  const e = entry([{ typeId: BITUMENS, quantity: 1500 }]);
+
+  it("names the survey's refinery on an unlabelled Assignment already billing its ore", () => {
+    const held = assignment([{ typeId: BITUMENS, quantity: 1500 }], { payeeId: 'corp' });
+    expect(planSurveyRelabels([e], [held], [at], NOON)).toEqual([
+      { assignmentId: 'a1', label: 'Coesite Collector' },
+    ]);
+  });
+
+  it('keeps a label the Assignment already has', () => {
+    const held = assignment([{ typeId: BITUMENS, quantity: 1500 }], { label: 'Mine' });
+    expect(planSurveyRelabels([e], [held], [at], NOON)).toEqual([]);
+  });
+
+  it('leaves paid, dismissed and Default-System Assignments alone', () => {
+    const lines = [{ typeId: BITUMENS, quantity: 1500 }];
+    for (const over of [{ status: 'paid' }, { status: 'dismissed' }, { override: false }]) {
+      expect(planSurveyRelabels([e], [assignment(lines, over)], [at], NOON)).toEqual([]);
+    }
+  });
+
+  it('names nothing without a survey refinery, for other ore, or when two surveys claim it', () => {
+    const held = assignment([{ typeId: BITUMENS, quantity: 1500 }]);
+    const other = assignment([{ typeId: ZEOLITES, quantity: 1500 }]);
+    const twin = connection({ surveyId: 'b', structureLabel: 'Other' });
+    expect(planSurveyRelabels([e], [held], [connection()], NOON)).toEqual([]);
+    expect(planSurveyRelabels([e], [other], [at], NOON)).toEqual([]);
+    expect(planSurveyRelabels([e], [held], [at, twin], NOON)).toEqual([]);
+  });
+
+  it('names nothing when the Assignment holds ore the survey does not claim', () => {
+    const mixed = assignment([
+      { typeId: BITUMENS, quantity: 1500 },
+      { typeId: ZEOLITES, quantity: 500 },
+    ]);
+    const both = entry([
+      { typeId: BITUMENS, quantity: 1500 },
+      { typeId: ZEOLITES, quantity: 500 },
+    ]);
+    expect(planSurveyRelabels([both], [mixed], [at], NOON)).toEqual([]);
   });
 });

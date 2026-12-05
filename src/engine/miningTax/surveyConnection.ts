@@ -99,6 +99,7 @@ export interface PlannedCovering extends CoveringAssignment {
   payeeId?: string;
   taxPct: number;
   override?: boolean;
+  label?: string;
 }
 
 export interface Takeover {
@@ -136,25 +137,34 @@ function ownerOf(
   return mining.length === 1 ? mining[0] : undefined;
 }
 
+const entryKeyOf = (x: { characterId: number; date: string; solarSystemId: number }) =>
+  `${x.characterId}|${x.date}|${x.solarSystemId}`;
+
+function coveringByEntry(
+  assignments: readonly PlannedCovering[]
+): (e: MiningLedgerEntry) => PlannedCovering[] {
+  const byEntry = new Map<string, PlannedCovering[]>();
+  for (const a of assignments) {
+    const key = entryKeyOf(a);
+    const list = byEntry.get(key);
+    if (list) list.push(a);
+    else byEntry.set(key, [a]);
+  }
+  return (e) => byEntry.get(entryKeyOf(e)) ?? [];
+}
+
 export function planSurveyAutoAssign(
   entries: readonly MiningLedgerEntry[],
   assignments: readonly PlannedCovering[],
   connections: readonly SurveyConnection[],
   nowMs: number
 ): AutoAssignSlice[] {
-  const byEntry = new Map<string, PlannedCovering[]>();
-  for (const a of assignments) {
-    const key = `${a.characterId}|${a.date}|${a.solarSystemId}`;
-    let list = byEntry.get(key);
-    if (!list) byEntry.set(key, (list = []));
-    list.push(a);
-  }
-
+  const coveringOf = coveringByEntry(assignments);
   const slices: AutoAssignSlice[] = [];
   for (const e of entries) {
     const live = connections.filter((c) => covers(c, e, nowMs));
     if (live.length === 0) continue;
-    const covering = byEntry.get(`${e.characterId}|${e.date}|${e.solarSystemId}`) ?? [];
+    const covering = coveringOf(e);
     const collector = growthCollector(covering);
     if (collector?.status === 'dismissed') continue;
 
@@ -215,4 +225,34 @@ export function planSurveyAutoAssign(
     }
   }
   return slices;
+}
+
+const isUnpaidOwn = (a: PlannedCovering) => a.status === 'outstanding' && !isDefaultAssigned(a);
+
+export interface SurveyRelabel {
+  assignmentId: string;
+  label: string;
+}
+
+export function planSurveyRelabels(
+  entries: readonly MiningLedgerEntry[],
+  assignments: readonly PlannedCovering[],
+  connections: readonly SurveyConnection[],
+  nowMs: number
+): SurveyRelabel[] {
+  const coveringOf = coveringByEntry(assignments);
+  const relabels: SurveyRelabel[] = [];
+  for (const e of entries) {
+    const collector = growthCollector(coveringOf(e));
+    if (!collector || collector.label || !isUnpaidOwn(collector)) continue;
+    const owner = ownerOf(
+      connections.filter(
+        (c) => covers(c, e, nowMs) && collector.oreLines.every((l) => c.typeIds.includes(l.typeId))
+      ),
+      nowMs
+    );
+    if (owner?.structureLabel)
+      relabels.push({ assignmentId: collector.id, label: owner.structureLabel });
+  }
+  return relabels;
 }
