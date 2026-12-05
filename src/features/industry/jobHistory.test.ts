@@ -7,6 +7,7 @@ import {
   classifyHistoryJobs,
   countUnloggedDeliveries,
   inventionOutcome,
+  isInventionJobFor,
   type LoggedRunRef,
 } from './jobHistory';
 
@@ -166,6 +167,62 @@ describe('countUnloggedDeliveries', () => {
     ];
     const states = classifyHistoryJobs(rows, [run({ sourceJobId: 3 })]);
     expect(countUnloggedDeliveries(rows, states, { dismissedJobIds: new Set([2, 3]) })).toBe(1);
+  });
+});
+
+describe('invention runs (Invention Plan)', () => {
+  const inventionJobs = [
+    {
+      ...job({ job_id: 20, activity_id: 8, product_type_id: 900, successful_runs: 1 }),
+      characterId: 7,
+    },
+    {
+      ...job({ job_id: 21, activity_id: 8, product_type_id: 900, successful_runs: 0 }),
+      characterId: 8,
+    },
+    {
+      ...job({ job_id: 22, activity_id: 8, product_type_id: 900, successful_runs: 1 }),
+      characterId: 7,
+    },
+  ];
+
+  it('marks every job an invention run lists as logged by that run', () => {
+    const states = classifyHistoryJobs(inventionJobs, [
+      run({ id: 'inv', productTypeID: 900, inventionJobIds: [20, 21] }),
+    ]);
+    expect(states.get(20)).toEqual({ kind: 'logged', buildPlanId: 'plan-1', runId: 'inv' });
+    expect(states.get(21)).toEqual({ kind: 'logged', buildPlanId: 'plan-1', runId: 'inv' });
+    expect(states.get(22)?.kind).toBe('unlogged');
+  });
+
+  it('never loose-matches an invention run to a job it does not list', () => {
+    const states = classifyHistoryJobs(inventionJobs, [
+      run({ id: 'inv', productTypeID: 900, inventionJobIds: [] }),
+    ]);
+    expect(states.get(20)?.kind).toBe('unlogged');
+  });
+
+  it('matches delivered invention jobs by the blueprint they invent', () => {
+    expect(isInventionJobFor(inventionJobs[0], 900)).toBe(true);
+    expect(isInventionJobFor(inventionJobs[0], 901)).toBe(false);
+    expect(isInventionJobFor(job({ activity_id: 1, product_type_id: 900 }), 900)).toBe(false);
+    expect(
+      isInventionJobFor(job({ activity_id: 8, product_type_id: 900, status: 'active' }), 900)
+    ).toBe(false);
+  });
+
+  it('counts unlogged invention jobs for a T2 blueprint, not jobs built from it', () => {
+    const rows = [
+      ...inventionJobs,
+      { ...job({ job_id: 30, activity_id: 1, blueprint_type_id: 900 }), characterId: 7 },
+    ];
+    const states = classifyHistoryJobs(rows, [
+      run({ id: 'inv', productTypeID: 900, inventionJobIds: [20] }),
+    ]);
+    expect(countUnloggedDeliveries(rows, states, { inventedTypeId: 900 })).toBe(2);
+    expect(
+      countUnloggedDeliveries(rows, states, { inventedTypeId: 900, dismissedJobIds: new Set([21]) })
+    ).toBe(1);
   });
 });
 

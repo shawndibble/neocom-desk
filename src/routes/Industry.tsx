@@ -109,6 +109,11 @@ const MarketWideOpportunitiesPanel = lazy(() =>
     default: m.MarketWideOpportunitiesPanel,
   }))
 );
+const InventionLogPanel = lazy(() =>
+  guarded(() => import('@/features/industry/InventionLogPanel')).then((m) => ({
+    default: m.InventionLogPanel,
+  }))
+);
 const ProductionLogPanel = lazy(() =>
   guarded(() => import('@/features/industry/ProductionLogPanel')).then((m) => ({
     default: m.ProductionLogPanel,
@@ -787,13 +792,21 @@ export function Industry() {
                   {tab === 'opportunities' ? (
                     <div className="flex flex-col gap-4">{opportunitiesPanels}</div>
                   ) : tab === 'logs' ? (
-                    <ProductionLogPanel
-                      characterId={activeCharacterId}
-                      catalog={catalog}
-                      skills={modifiers.skills}
-                      plans={plans}
-                      onOpenRun={openRunFromRecords}
-                    />
+                    <>
+                      <ProductionLogPanel
+                        characterId={activeCharacterId}
+                        catalog={catalog}
+                        skills={modifiers.skills}
+                        plans={plans}
+                        onOpenRun={openRunFromRecords}
+                      />
+                      <InventionLogPanel
+                        characterId={activeCharacterId}
+                        catalog={catalog}
+                        plans={plans}
+                        onOpenRun={openRunFromRecords}
+                      />
+                    </>
                   ) : comparing ? (
                     comparePlans.length >= 2 ? (
                       <BuildPlanCompare

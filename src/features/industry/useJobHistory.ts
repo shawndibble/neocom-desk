@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '@/db';
+import { db, type ProductionRunRecord } from '@/db';
 import type { IndustryJob } from '@/esi/endpoints';
 import {
   classifyHistoryJobs,
   countUnloggedDeliveries,
+  unloggedDeliveries,
   type HistoryJob,
   type HistoryJobState,
   type LoggedRunRef,
@@ -14,7 +15,18 @@ export type HistoryJobWithCharacter = IndustryJob & { characterId: number };
 
 const NONE: never[] = [];
 
-export function projectRuns(rows: readonly LoggedRunRef[]): LoggedRunRef[] {
+export function projectRuns(
+  rows: readonly Pick<
+    ProductionRunRecord,
+    | 'id'
+    | 'characterId'
+    | 'buildPlanId'
+    | 'productTypeID'
+    | 'loggedAt'
+    | 'sourceJobId'
+    | 'invention'
+  >[]
+): LoggedRunRef[] {
   return rows.map((r) => ({
     id: r.id,
     characterId: r.characterId,
@@ -22,6 +34,7 @@ export function projectRuns(rows: readonly LoggedRunRef[]): LoggedRunRef[] {
     productTypeID: r.productTypeID,
     loggedAt: r.loggedAt,
     sourceJobId: r.sourceJobId,
+    ...(r.invention && { inventionJobIds: r.invention.jobIds ?? [] }),
   }));
 }
 
@@ -63,4 +76,13 @@ export function useUnloggedDeliveryCount(characterId: number, blueprintTypeId: n
     const dismissedJobIds = new Set(stored?.dismissedJobIds);
     return countUnloggedDeliveries(jobs, states, { blueprintTypeId, dismissedJobIds });
   }, [stored, runs, characterId, blueprintTypeId]);
+}
+
+export function useUnloggedInventionJobs(inventedTypeId: number): HistoryJobWithCharacter[] {
+  const { jobs, runs, dismissedJobIds } = useJobHistoryData();
+  return useMemo(() => {
+    const all = jobs ?? NONE;
+    const states = classifyHistoryJobs(all, runs ?? NONE);
+    return unloggedDeliveries(all, states, { inventedTypeId, dismissedJobIds });
+  }, [jobs, runs, dismissedJobIds, inventedTypeId]);
 }

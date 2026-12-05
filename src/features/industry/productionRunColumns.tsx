@@ -1,6 +1,7 @@
 import type { DataTableColumn } from '@/components/ui';
 import type { SkillLevels } from '@/engine/industry/types';
 import type { ResolvedStandings } from '@/engine/market/standings';
+import type { ProductionRunRecord } from '@/db';
 import type { ProductionRunSummary } from './productionRunSummary';
 import { ProductionRunLostBadge, ProductionRunStatusChip } from './ProductionRunStatusChip';
 import { RealizedProfitCell } from './RealizedProfitCell';
@@ -14,7 +15,7 @@ import { formatCount } from '@/lib/formatCount';
 
 type T = (key: string) => string;
 
-export function loggedAtColumn<Row extends ProductionRunSummary>(
+export function loggedAtColumn<Row extends { run: Pick<ProductionRunRecord, 'loggedAt'> }>(
   t: T,
   timeZone?: string
 ): DataTableColumn<Row> {
