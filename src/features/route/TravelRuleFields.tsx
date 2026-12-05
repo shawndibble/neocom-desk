@@ -19,6 +19,7 @@ import {
   MIN_SECURITY_PENALTY,
   useAvoidedSystemsEnabled,
   useAvoidEdencom,
+  useAvoidLawless,
   useAvoidPodKills,
   useAvoidTriglavian,
   usePodKillThreshold,
@@ -69,7 +70,13 @@ export function SecurityPenaltyInput({
   );
 }
 
-export function AvoidRuleToggles({ podKillsUnavailable }: { podKillsUnavailable: boolean }) {
+export function AvoidRuleToggles({
+  podKillsUnavailable,
+  lawlessUnavailable,
+}: {
+  podKillsUnavailable: boolean;
+  lawlessUnavailable: boolean;
+}) {
   const { t } = useTranslation();
   const avoidEdencom = useAvoidEdencom((state) => state.value);
   const setAvoidEdencom = useAvoidEdencom((state) => state.setValue);
@@ -79,6 +86,8 @@ export function AvoidRuleToggles({ podKillsUnavailable }: { podKillsUnavailable:
   const setAvoidPodKills = useAvoidPodKills((state) => state.setValue);
   const podKillThreshold = usePodKillThreshold((state) => state.value);
   const setPodKillThreshold = usePodKillThreshold((state) => state.setValue);
+  const avoidLawless = useAvoidLawless((state) => state.value);
+  const setAvoidLawless = useAvoidLawless((state) => state.setValue);
 
   return (
     <div className="space-y-2">
@@ -122,6 +131,15 @@ export function AvoidRuleToggles({ podKillsUnavailable }: { podKillsUnavailable:
       {podKillsUnavailable && (
         <LiveNote className="text-xs text-warning">
           {t('settings.travel.podKillsUnavailable')}
+        </LiveNote>
+      )}
+      <label className={`flex items-center gap-2 text-xs ${tappableRowClassName}`}>
+        <Checkbox checked={avoidLawless} onChange={() => void setAvoidLawless(!avoidLawless)} />
+        {t('settings.travel.avoidLawless')}
+      </label>
+      {lawlessUnavailable && (
+        <LiveNote className="text-xs text-warning">
+          {t('settings.travel.lawlessUnavailable')}
         </LiveNote>
       )}
     </div>

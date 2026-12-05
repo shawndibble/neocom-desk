@@ -107,6 +107,7 @@ const SETTING_KEY_TO_PHRASE: Readonly<Record<string, RegExp>> = {
   'sync.routePreference': /route preference/i,
   'sync.routeSecurityPenalty': /security penalty/i,
   'sync.avoidEdencom': /EDENCOM/,
+  'sync.avoidLawless': /lawless systems/,
   'sync.avoidTriglavian': /Triglavian/,
   'sync.avoidPodKills': /pod-kill/i,
   'sync.podKillThreshold': /with your threshold/i,

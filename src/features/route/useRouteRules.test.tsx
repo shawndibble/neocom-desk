@@ -5,6 +5,7 @@ import { EDENCOM_SYSTEMS } from '@/engine/route/invasionSystems';
 import { AVOIDED_SYSTEMS_KEY } from './avoidedSystems';
 import {
   AVOID_EDENCOM_KEY,
+  AVOID_LAWLESS_KEY,
   AVOID_POD_KILLS_KEY,
   AVOIDED_SYSTEMS_ENABLED_KEY,
   POD_KILL_THRESHOLD_KEY,
@@ -12,13 +13,20 @@ import {
   clearPodKillsLoad,
   ROUTE_RULE_STORES,
   useRouteQuery,
+  useRouteRules,
 } from './routeRules';
 
 const loadPodKills = vi.fn<() => Promise<ReadonlyMap<number, number> | null>>();
 vi.mock('@/features/route/routeSafetyData', () => ({ loadPodKills: () => loadPodKills() }));
+const loadFreshLawless = vi.fn<() => Promise<ReadonlySet<number> | null>>();
+vi.mock('@/features/travel/lawlessSystems', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/travel/lawlessSystems')>()),
+  loadFreshLawless: () => loadFreshLawless(),
+}));
 
 const UEDAMA = 30045328;
 const PODDED = 30002813;
+const LAWLESS = 30045339;
 
 function resetStores(initial: boolean) {
   for (const store of ROUTE_RULE_STORES) {
@@ -34,6 +42,7 @@ beforeEach(async () => {
   resetStores(true);
   clearPodKillsLoad();
   loadPodKills.mockReset().mockResolvedValue(new Map([[PODDED, 4]]));
+  loadFreshLawless.mockReset().mockResolvedValue(new Set([LAWLESS]));
 });
 
 async function settle(preferenceOverride?: 'shortest') {
@@ -82,6 +91,25 @@ describe('useRouteQuery', () => {
     const query = await settle();
     expect(query.rules.avoid).toEqual([]);
     expect(query.podKillsUnavailable).toBe(true);
+  });
+
+  it('avoids lawless systems once the list is in', async () => {
+    await db.settings.put({ key: AVOID_LAWLESS_KEY, value: true });
+    expect((await settle()).rules.avoid).toEqual([LAWLESS]);
+  });
+
+  it('routes without lawless systems, and says so, when the list cannot be read', async () => {
+    loadFreshLawless.mockResolvedValue(null);
+    await db.settings.put({ key: AVOID_LAWLESS_KEY, value: true });
+    const hook = renderHook(() => useRouteRules());
+    await waitFor(() => expect(hook.result.current.hydrated).toBe(true));
+    expect(hook.result.current.avoid).toEqual([]);
+    expect(hook.result.current.lawlessUnavailable).toBe(true);
+  });
+
+  it('never reads the lawless list while the rule is off', async () => {
+    await settle();
+    expect(loadFreshLawless).not.toHaveBeenCalled();
   });
 
   it('changes its key exactly when the rules change', async () => {

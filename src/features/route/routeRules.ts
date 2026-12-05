@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { createSyncedSetting } from '@/lib/useSyncedSetting';
-import { useTicker } from '@/lib/ticker';
+import { useWindowedLoad } from '@/lib/useAsyncLoad';
 import { DEFAULT_SECURITY_PENALTY, type RoutePreferenceKind } from '@/engine/route/jumpRoute';
 import { avoidListKey, effectiveAvoid } from '@/engine/route/avoidRules';
 import { EDENCOM_SYSTEMS, TRIGLAVIAN_MINOR_VICTORY_SYSTEMS } from '@/engine/route/invasionSystems';
 import { loadPodKills } from '@/features/route/routeSafetyData';
+import { LAWLESS_POLL_MS, loadFreshLawless } from '@/features/travel/lawlessSystems';
 import { useAvoidedSystems } from './avoidedSystems';
 import { ROUTE_PREFERENCES } from './routePreferences';
 import { MINUTE_MS } from '@/lib/age';
@@ -17,6 +18,7 @@ export const AVOID_EDENCOM_KEY = 'sync.avoidEdencom';
 export const AVOID_TRIGLAVIAN_KEY = 'sync.avoidTriglavian';
 export const AVOID_POD_KILLS_KEY = 'sync.avoidPodKills';
 export const POD_KILL_THRESHOLD_KEY = 'sync.podKillThreshold';
+export const AVOID_LAWLESS_KEY = 'sync.avoidLawless';
 
 export const DEFAULT_ROUTE_PREFERENCE: RoutePreferenceKind = 'prefer-highsec';
 export const MIN_SECURITY_PENALTY = 0;
@@ -79,6 +81,11 @@ export const usePodKillThreshold = createSyncedSetting<number>({
   parse: parsePodKillThreshold,
 });
 
+export const useAvoidLawless = createSyncedSetting<boolean>({
+  key: AVOID_LAWLESS_KEY,
+  defaultValue: false,
+});
+
 export const ROUTE_RULE_STORES = [
   useDefaultRoutePreference,
   useSecurityPenalty,
@@ -88,6 +95,7 @@ export const ROUTE_RULE_STORES = [
   useAvoidTriglavian,
   useAvoidPodKills,
   usePodKillThreshold,
+  useAvoidLawless,
 ] as const;
 
 export interface RouteRules {
@@ -100,6 +108,7 @@ export interface TravelSettingsState extends RouteRules {
   hydrated: boolean;
   settingsHydrated: boolean;
   podKillsUnavailable: boolean;
+  lawlessUnavailable: boolean;
 }
 
 const POD_KILL_REFRESH_MS = 15 * MINUTE_MS;
@@ -114,6 +123,7 @@ function useHydratedAll(): boolean {
     useAvoidTriglavian((state) => state.hydrated),
     useAvoidPodKills((state) => state.hydrated),
     usePodKillThreshold((state) => state.hydrated),
+    useAvoidLawless((state) => state.hydrated),
   ];
   useEffect(() => {
     for (const store of ROUTE_RULE_STORES) void store.getState().hydrate();
@@ -128,28 +138,24 @@ export function clearPodKillsLoad(): void {
   podKillsLoad = null;
 }
 
-function podKillsFor(slot: number): Promise<ReadonlyMap<number, number> | null> {
+function currentPodKills(): Promise<ReadonlyMap<number, number> | null> {
+  const slot = Math.floor(Date.now() / POD_KILL_REFRESH_MS);
   if (podKillsLoad?.slot !== slot) {
     podKillsLoad = { slot, promise: loadPodKills().catch(() => null) };
   }
   return podKillsLoad.promise;
 }
 
-function usePodKills(enabled: boolean): ReadonlyMap<number, number> | null | undefined {
-  const now = useTicker(POD_KILL_REFRESH_MS);
-  const refreshSlot = Math.floor(now / POD_KILL_REFRESH_MS);
-  const [kills, setKills] = useState<ReadonlyMap<number, number> | null | undefined>(undefined);
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    void podKillsFor(refreshSlot).then((next) => {
-      if (!cancelled) setKills(next);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled, refreshSlot]);
-  return enabled ? kills : null;
+function useAvoidFeed<T>(
+  name: string,
+  enabled: boolean,
+  load: () => Promise<T | null>,
+  ms: number
+): T | null | undefined {
+  const feed = useWindowedLoad(enabled ? name : null, load, ms);
+  if (!enabled) return null;
+  if (feed.status === 'failed') return null;
+  return feed.status === 'ready' ? feed.data : undefined;
 }
 
 interface AvoidSettings {
@@ -159,26 +165,31 @@ interface AvoidSettings {
   avoidTriglavian: boolean;
   avoidPodKills: boolean;
   podKillThreshold: number;
+  avoidLawless: boolean;
 }
 
 function travelAvoid(
   settings: AvoidSettings,
-  podKills: ReadonlyMap<number, number> | null
+  podKills: ReadonlyMap<number, number> | null,
+  lawless: ReadonlySet<number> | null
 ): number[] {
   return effectiveAvoid({
     ...settings,
     edencomSystems: EDENCOM_SYSTEMS,
     triglavianSystems: TRIGLAVIAN_MINOR_VICTORY_SYSTEMS,
     podKillsBySystem: podKills,
+    lawlessSystems: lawless,
   });
 }
 
 export async function loadRouteRules(): Promise<RouteRules> {
   await Promise.all(ROUTE_RULE_STORES.map((store) => store.getState().hydrate()));
   const avoidPodKills = useAvoidPodKills.getState().value;
-  const podKills = avoidPodKills
-    ? await podKillsFor(Math.floor(Date.now() / POD_KILL_REFRESH_MS))
-    : null;
+  const avoidLawless = useAvoidLawless.getState().value;
+  const [podKills, lawless] = await Promise.all([
+    avoidPodKills ? currentPodKills() : null,
+    avoidLawless ? loadFreshLawless() : null,
+  ]);
   return {
     preference: useDefaultRoutePreference.getState().value,
     securityPenalty: useSecurityPenalty.getState().value,
@@ -190,8 +201,10 @@ export async function loadRouteRules(): Promise<RouteRules> {
         avoidTriglavian: useAvoidTriglavian.getState().value,
         avoidPodKills,
         podKillThreshold: usePodKillThreshold.getState().value,
+        avoidLawless,
       },
-      podKills
+      podKills,
+      lawless
     ),
   };
 }
@@ -206,7 +219,19 @@ export function useRouteRules(): TravelSettingsState {
   const avoidTriglavian = useAvoidTriglavian((state) => state.value);
   const avoidPodKills = useAvoidPodKills((state) => state.value);
   const podKillThreshold = usePodKillThreshold((state) => state.value);
-  const podKills = usePodKills(hydratedAll && avoidPodKills);
+  const avoidLawless = useAvoidLawless((state) => state.value);
+  const podKills = useAvoidFeed(
+    'podKills',
+    hydratedAll && avoidPodKills,
+    currentPodKills,
+    POD_KILL_REFRESH_MS
+  );
+  const lawless = useAvoidFeed(
+    'lawless',
+    hydratedAll && avoidLawless,
+    loadFreshLawless,
+    LAWLESS_POLL_MS
+  );
 
   const avoidKey = useMemo(
     () =>
@@ -218,8 +243,10 @@ export function useRouteRules(): TravelSettingsState {
           avoidTriglavian,
           avoidPodKills,
           podKillThreshold,
+          avoidLawless,
         },
-        podKills ?? null
+        podKills ?? null,
+        lawless ?? null
       ).join(','),
     [
       avoidList,
@@ -229,11 +256,13 @@ export function useRouteRules(): TravelSettingsState {
       avoidPodKills,
       podKillThreshold,
       podKills,
+      avoidLawless,
+      lawless,
     ]
   );
   const avoid = useMemo(() => (avoidKey === '' ? [] : avoidKey.split(',').map(Number)), [avoidKey]);
 
-  const hydrated = hydratedAll && !(avoidPodKills && podKills === undefined);
+  const hydrated = hydratedAll && podKills !== undefined && lawless !== undefined;
 
   return useMemo(
     () => ({
@@ -243,8 +272,19 @@ export function useRouteRules(): TravelSettingsState {
       hydrated,
       settingsHydrated: hydratedAll,
       podKillsUnavailable: avoidPodKills && podKills === null,
+      lawlessUnavailable: avoidLawless && lawless === null,
     }),
-    [preference, securityPenalty, avoid, hydrated, hydratedAll, avoidPodKills, podKills]
+    [
+      preference,
+      securityPenalty,
+      avoid,
+      hydrated,
+      hydratedAll,
+      avoidPodKills,
+      podKills,
+      avoidLawless,
+      lawless,
+    ]
   );
 }
 

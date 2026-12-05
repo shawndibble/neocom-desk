@@ -45,6 +45,7 @@ import {
 import {
   useAvoidedSystemsEnabled,
   useAvoidEdencom,
+  useAvoidLawless,
   useAvoidPodKills,
   useAvoidTriglavian,
   usePodKillThreshold,
@@ -324,6 +325,7 @@ function ActiveRuleChips({
   const avoidTriglavian = useAvoidTriglavian((state) => state.value);
   const avoidPodKills = useAvoidPodKills((state) => state.value);
   const podKillThreshold = usePodKillThreshold((state) => state.value);
+  const avoidLawless = useAvoidLawless((state) => state.value);
   const avoided = useAvoidedSystems((state) => state.value);
   const avoidedEnabled = useAvoidedSystemsEnabled((state) => state.value);
   return (
@@ -350,6 +352,9 @@ function ActiveRuleChips({
             label={t('travel.rules.chip.avoid')}
             value={t('travel.rules.chip.podKills', { count: podKillThreshold })}
           />
+        )}
+        {avoidLawless && (
+          <StatChip label={t('travel.rules.chip.avoid')} value={t('travel.rules.chip.lawless')} />
         )}
         {avoidedEnabled && avoided.length > 0 && (
           <StatChip label={t('travel.rules.chip.avoided')} value={avoided.length} />
@@ -393,7 +398,7 @@ export function RouteRulesPanel({
   const [expanded, setExpanded] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const penaltyId = useId();
-  const { settingsHydrated, podKillsUnavailable } = useRouteRules();
+  const { settingsHydrated, podKillsUnavailable, lawlessUnavailable } = useRouteRules();
   const avoidedCount = useAvoidedSystems((state) => state.value.length);
   const { ship } = useRouteShipMass();
   const moreOn = Number(bridges.bridgeQuery.enabled) + Number(jump.enabled && ship?.drive != null);
@@ -442,7 +447,10 @@ export function RouteRulesPanel({
             </div>
             <div className="space-y-1.5">
               <p className="font-semibold">{t('settings.travel.avoidTitle')}</p>
-              <AvoidRuleToggles podKillsUnavailable={podKillsUnavailable} />
+              <AvoidRuleToggles
+                podKillsUnavailable={podKillsUnavailable}
+                lawlessUnavailable={lawlessUnavailable}
+              />
             </div>
             <AvoidedSystemsEditor
               narrow

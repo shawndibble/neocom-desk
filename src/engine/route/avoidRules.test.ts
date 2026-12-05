@@ -14,6 +14,7 @@ const TAMA = 30002813;
 const EDENCOM_A = 30000001;
 const TRIG_A = 30000002;
 const PODDED = 30000003;
+const LAWLESS_A = 30000004;
 
 const OFF: AvoidRules = {
   avoidList: [],
@@ -25,6 +26,8 @@ const OFF: AvoidRules = {
   avoidPodKills: false,
   podKillThreshold: 3,
   podKillsBySystem: new Map([[PODDED, 5]]),
+  avoidLawless: false,
+  lawlessSystems: new Set([LAWLESS_A]),
 };
 
 describe('effectiveAvoid', () => {
@@ -51,6 +54,15 @@ describe('effectiveAvoid', () => {
 
   it('adds nothing for pod kills when the feed could not be read', () => {
     expect(effectiveAvoid({ ...OFF, avoidPodKills: true, podKillsBySystem: null })).toEqual([]);
+  });
+
+  it('adds lawless systems only when asked', () => {
+    expect(effectiveAvoid(OFF)).toEqual([]);
+    expect(effectiveAvoid({ ...OFF, avoidLawless: true })).toEqual([LAWLESS_A]);
+  });
+
+  it('adds nothing for lawless systems when the list could not be read', () => {
+    expect(effectiveAvoid({ ...OFF, avoidLawless: true, lawlessSystems: null })).toEqual([]);
   });
 
   it('is sorted and deduped, so the same rules always give the same list', () => {
