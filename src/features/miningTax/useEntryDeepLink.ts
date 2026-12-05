@@ -6,7 +6,7 @@ import { findRowForEntry, PAYMENT_ENTRY_PARAM } from '@/features/miningTax/payme
 export function useEntryDeepLink(
   hasData: boolean,
   allDisplayRows: readonly DisplayRow[],
-  loading: boolean,
+  waiting: boolean,
   openDetail: (row: DisplayRow) => void
 ) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -27,6 +27,6 @@ export function useEntryDeepLink(
     if (pendingEntryId.current === null || !hasData) return;
     const target = findRowForEntry(allDisplayRows, pendingEntryId.current);
     if (target) openDetail(target);
-    if (target || !loading) pendingEntryId.current = null;
-  }, [hasData, allDisplayRows, loading, openDetail]);
+    if (target || !waiting) pendingEntryId.current = null;
+  }, [hasData, allDisplayRows, waiting, openDetail]);
 }

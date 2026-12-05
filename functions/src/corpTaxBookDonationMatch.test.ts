@@ -115,13 +115,31 @@ describe('donationOwner', () => {
     ]),
   };
 
-  it('is the sender’s own Miner when they are grouped or seen mining, whatever code it names', () => {
-    expect(donationOwner({ characterId: 10, reason: 'MTOLD001' }, book)).toEqual({
+  it('is the sender’s own Miner when they are grouped or seen mining and name no one else’s code', () => {
+    expect(donationOwner({ characterId: 10 }, book)).toEqual({
       kind: 'miner',
       minerId: 'g1',
       by: 'sender',
     });
     expect(donationOwner({ characterId: 30 }, book)).toMatchObject({ minerId: 'solo:30' });
+    expect(donationOwner({ characterId: 10, reason: 'MTSAME01' }, book)).toEqual({
+      kind: 'miner',
+      minerId: 'g1',
+      by: 'sender',
+    });
+  });
+
+  it('pays the Miner a code names, even when a grouped or mining Character sent it', () => {
+    expect(donationOwner({ characterId: 10, reason: 'MTOLD001' }, book)).toEqual({
+      kind: 'miner',
+      minerId: 'g2',
+      by: 'code',
+    });
+    expect(donationOwner({ characterId: 30, reason: 'MTOLD001 12-01' }, book)).toEqual({
+      kind: 'miner',
+      minerId: 'g2',
+      by: 'code',
+    });
   });
 
   it('names a stranger’s Miner by the code, and sends an ambiguous one to review', () => {

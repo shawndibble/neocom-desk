@@ -1,4 +1,4 @@
-import { utcDay } from './timeConstants.js';
+import { DAY_MS, utcDay } from './timeConstants.js';
 import { randomBytes } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import {
@@ -133,6 +133,11 @@ import {
   type UncountedDonation,
 } from './corpTaxBookDonationMatch.js';
 import { loadMatchBook } from './corpTaxBookDonationMatchStore.js';
+import {
+  paymentReaderFixes,
+  paymentReaders,
+  type ReaderMiner,
+} from './corpTaxBookPaymentReaders.js';
 import { refreshReadModels } from './corpTaxBookReadModelsStore.js';
 import { movesReadModels } from './corpTaxBookReadModels.js';
 import {
@@ -664,6 +669,68 @@ export async function storeFeederExtractions(
   await refreshSharedPops(deps, collectorCorporationId);
 }
 
+export const readerMinerOf = (id: string, d: Data): ReaderMiner => ({
+  id,
+  ...minerDocOf(d)!,
+  ...(Array.isArray(d.aliases) ? { aliases: d.aliases as string[] } : {}),
+});
+
+async function loadReaderMiners(db: Firestore, corporationId: number): Promise<ReaderMiner[]> {
+  const snap = await sub(db, corporationId, MINERS).get();
+  return snap.docs.map((d) => readerMinerOf(d.id, d.data()));
+}
+
+const READER_FIXES_AT_ONCE = 50;
+const PAYMENT_READERS_AT = 'paymentReadersAt';
+
+export async function refreshPaymentReaders(
+  db: Firestore,
+  corporationId: number,
+  now: number
+): Promise<number> {
+  const [miners, paid] = await Promise.all([
+    loadReaderMiners(db, corporationId),
+    sub(db, corporationId, PAYMENTS).get(),
+  ]);
+  const snaps = new Map(paid.docs.map((d) => [d.id, d]));
+  const fixes = paymentReaderFixes(
+    paid.docs.map((d) => {
+      const minerId = d.get('minerId') as unknown;
+      const uids = d.get('uids') as unknown;
+      return {
+        id: d.id,
+        ...(typeof minerId === 'string' ? { minerId } : {}),
+        ...(Array.isArray(uids) ? { uids: uids as string[] } : {}),
+      };
+    }),
+    miners
+  );
+  let fixed = 0;
+  for (const part of chunk(fixes, READER_FIXES_AT_ONCE)) {
+    const done = await Promise.all(
+      part.map(async (f) => {
+        const snap = snaps.get(f.id)!;
+        try {
+          await snap.ref.update({ uids: f.uids }, { lastUpdateTime: snap.updateTime });
+          return 1;
+        } catch (e) {
+          const code = (e as { code?: number }).code;
+          if (code === 9 || code === 5) return 0;
+          throw e;
+        }
+      })
+    );
+    fixed += done.filter(Boolean).length;
+  }
+  await bookRef(db, corporationId).update({ [PAYMENT_READERS_AT]: now });
+  return fixed;
+}
+
+const readersDue = (book: DocumentSnapshot, now: number) => {
+  const at = book.get(PAYMENT_READERS_AT) as unknown;
+  return typeof at !== 'number' || now - at >= DAY_MS;
+};
+
 export async function syncBookAs(
   deps: BookDeps,
   access: OfficerAccess,
@@ -710,17 +777,28 @@ export async function syncBookAs(
     input.donations.map((dn) => `j${dn.division}_${dn.refId}`)
   );
   const unlinked = await unlinkedHandRecords(deps, input.corporationId, input.donations);
+  let readerMiners: ReaderMiner[] | undefined;
   for (const dn of input.donations) {
     const id = `j${dn.division}_${dn.refId}`;
     if (linked.has(id)) continue;
     if (await linkHandRecord(unlinked, dn, id)) continue;
     const owner = ownerFields(dn, matchBook!);
     const held = dn.reviewReason !== undefined && 'minerId' in owner;
+    const readers =
+      !held && 'minerId' in owner
+        ? {
+            uids: paymentReaders(
+              owner.minerId,
+              (readerMiners ??= await loadReaderMiners(deps.db, input.corporationId))
+            ),
+          }
+        : {};
     const data: Data = {
       id,
       source: 'donation',
       characterId: dn.characterId,
       uid: `char:${dn.characterId}`,
+      ...readers,
       amount: dn.amount,
       at: dn.at,
       division: dn.division,
@@ -772,6 +850,10 @@ export async function syncBookAs(
       }
     );
   });
+  if (!options.scheduled && readersDue(held, now))
+    await refreshPaymentReaders(deps.db, input.corporationId, now).catch((e) =>
+      console.error('payment readers not refreshed', e instanceof Error ? e.message : e)
+    );
   if (input.uncounted !== undefined)
     await storeUncounted(deps, input.corporationId, input.uncounted).catch((e) =>
       console.error('uncounted donations write failed', e instanceof Error ? e.message : e)
@@ -1686,6 +1768,7 @@ async function applyEdit(c: EditCtx, action: EditAction): Promise<EditOutcome> {
       if (same?.kind === 'held' || (same && sent.some((p) => p.transferId === same.id)))
         fail('already-exists', 'That transfer is already in the book', 'transfer-in-book');
       await requireOpenMiner(c, action.minerId);
+      const uids = await minerUids(c, action.minerId);
       await confirmDeclaration(c, action.declarationId, action.minerId, action.paymentId);
       tx.create(ref, {
         id: action.paymentId,
@@ -1693,6 +1776,7 @@ async function applyEdit(c: EditCtx, action: EditAction): Promise<EditOutcome> {
         minerId: action.minerId,
         characterId: action.characterId,
         uid: `char:${action.characterId}`,
+        uids,
         amount: action.amount,
         at: action.at,
         ...(same ? { transferId: same.id } : {}),
@@ -1754,8 +1838,9 @@ async function applyEdit(c: EditCtx, action: EditAction): Promise<EditOutcome> {
         fail('failed-precondition', 'Already assigned', 'already-assigned');
       refuseLocked(now, payment.at);
       await requireOpenMiner(c, action.minerId);
+      const uids = await minerUids(c, action.minerId);
       await confirmDeclaration(c, action.declarationId, action.minerId, action.paymentId);
-      tx.update(ref, { minerId: action.minerId, assignedBy: by, ...reviewDone(payment) });
+      tx.update(ref, { minerId: action.minerId, uids, assignedBy: by, ...reviewDone(payment) });
       return {
         detail: {
           paymentId: action.paymentId,
@@ -1772,9 +1857,11 @@ async function applyEdit(c: EditCtx, action: EditAction): Promise<EditOutcome> {
         return { detail: { paymentId: action.paymentId, from, to: from } };
       refuseLocked(now, payment.at);
       if (action.minerId !== null) await requireOpenMiner(c, action.minerId);
+      const uids = action.minerId === null ? [] : await minerUids(c, action.minerId);
       await releasePaidThrough(c, from);
       tx.update(ref, {
         minerId: action.minerId ?? FieldValue.delete(),
+        uids,
         assignedBy: by,
         assignedAt: iso,
         ...reviewDone(payment),
@@ -2908,9 +2995,10 @@ export async function claimPayment(
     if (inReview && String(payment.at ?? '').slice(0, 10) < String(book.get('startDate') ?? ''))
       fail('failed-precondition', 'Paid before the book started', 'before-start');
     refuseLocked(deps.now(), payment.at);
-    const { minerId } = await callerMiner(tx, deps, corporationId, caller, characterId);
+    const { minerId, uids } = await callerMiner(tx, deps, corporationId, caller, characterId);
     tx.update(paymentRef, {
       minerId,
+      uids,
       claimedBy: characterId,
       claimedAt: new Date(deps.now()).toISOString(),
       ...(inReview ? { reviewReason: FieldValue.delete() } : {}),
@@ -2989,6 +3077,7 @@ export async function declareOwnPayment(deps: BookDeps, caller: Caller, input: D
       if (c.result === 'found' && c.paymentId)
         tx.update(sub(deps.db, corporationId, PAYMENTS).doc(c.paymentId), {
           minerId,
+          uids: minerUidsOf(minerId, minerDocOf(minerDocs.find((d) => d.id === minerId)?.data())),
           claimedBy: characterId,
           claimedAt: iso,
           reviewReason: FieldValue.delete(),
