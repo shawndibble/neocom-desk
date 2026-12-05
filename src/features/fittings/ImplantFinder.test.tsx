@@ -235,7 +235,7 @@ describe('ImplantFinder', () => {
     expect(onChange).toHaveBeenLastCalledWith({ implants: [], boosters: [CRASH] });
   });
 
-  it('colors a result’s change green when it helps and grey when it changes nothing', async () => {
+  it('colors a result’s change green when it helps', async () => {
     const user = userEvent.setup();
     renderFinder();
     await user.click(await screen.findByRole('button', { name: /^Missiles/ }));
