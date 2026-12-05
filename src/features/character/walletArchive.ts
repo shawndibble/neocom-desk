@@ -17,13 +17,37 @@ interface ArchiveRow {
 }
 type ArchiveTable = Dexie.Table<ArchiveRow, [number, number]>;
 
-const KINDS: Record<ArchiveKind, { table: () => ArchiveTable; cursor: boolean }> = {
-  journal: { table: () => db.walletJournalArchive as unknown as ArchiveTable, cursor: false },
+const KINDS: Record<
+  ArchiveKind,
+  { table: () => ArchiveTable; cursor: boolean; idOf: (row: object) => number }
+> = {
+  journal: {
+    table: () => db.walletJournalArchive as unknown as ArchiveTable,
+    cursor: false,
+    idOf: (row) => (row as WalletJournalEntry).id,
+  },
   transactions: {
     table: () => db.walletTransactionArchive as unknown as ArchiveTable,
     cursor: true,
+    idOf: (row) => (row as WalletTransaction).transaction_id,
   },
 };
+
+async function unarchivedRows<T extends object>(
+  kind: ArchiveKind,
+  characterId: number,
+  rows: readonly T[]
+): Promise<T[]> {
+  if (rows.length === 0) return [];
+  const { table, idOf } = KINDS[kind];
+  const ids = rows.map(idOf);
+  const known = await table()
+    .where(':id')
+    .between([characterId, Math.min(...ids)], [characterId, Math.max(...ids)], true, true)
+    .primaryKeys();
+  const knownIds = new Set(known.map(([, id]) => id));
+  return rows.filter((row) => !knownIds.has(idOf(row)));
+}
 
 function oldestMs(rows: ReadonlyArray<{ date: string }>): number | null {
   let oldest: number | null = null;
@@ -72,7 +96,8 @@ export async function archiveResult<T extends { date: string }>(
       return result;
     }
     const table = KINDS[kind].table();
-    await table.bulkPut(result.data.map((row) => ({ ...row, characterId })));
+    const fresh = await unarchivedRows(kind, characterId, result.data);
+    if (fresh.length > 0) await table.bulkPut(fresh.map((row) => ({ ...row, characterId })));
     await table
       .where('[characterId+date]')
       .between([characterId, ''], [characterId, archiveCutoffIso(Date.now())], true, false)
