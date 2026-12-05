@@ -6,7 +6,7 @@ import { MiningTaxSettingsForm } from '@/features/settings/MiningTaxSettingsForm
 import type { PayeeRecord } from '@/db';
 import type { BookCorporation, PayeeOwed } from '@/features/miningTax/PayeeManagerDialog';
 import type { PayeeRunningAccount } from '@/engine/miningTax/payeeRunningAccount';
-import type { BookOwner } from '@/features/miningTax/owedNow';
+import type { NamedCorporation } from '@/engine/miningTax/payeeCorporation';
 import type { TrackedCharacter } from '@/features/miningTax/snapshot';
 import { TypeOverridesDialog } from '@/features/miningTax/TypeOverridesDialog';
 
@@ -35,7 +35,7 @@ interface TaxPageDialogsProps {
   accountOf?: (payeeId: string) => PayeeRunningAccount | undefined;
   onOpenLedger?: (payeeId: string) => void;
   isArchived?: (payeeId: string) => boolean;
-  bookOwnerOf?: (payeeId: string) => BookOwner | undefined;
+  bookOwnerOf?: (payeeId: string) => NamedCorporation | undefined;
   refresh: () => void;
 }
 

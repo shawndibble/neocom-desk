@@ -1,6 +1,7 @@
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { InlineError } from '@/components/ui/InlineError';
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { HintText } from '@/components/ui/HintText';
 import { plainTextActionClassName } from '@/components/ui/plainTextActionClassName';
 import { useTranslation } from 'react-i18next';
 import {
@@ -45,7 +46,6 @@ import {
   type PayeeEntityKind,
 } from './payees';
 import { payeeSystemNames } from './payeeSystemNames';
-import type { BookOwner } from './owedNow';
 import { hubForPayee } from './pricing';
 import type { TrackedCharacter } from './snapshot';
 import { DialogFooter } from '@/components/ui/DialogFooter';
@@ -64,7 +64,7 @@ interface PayeeManagerDialogProps {
   accountOf?: (payeeId: string) => PayeeRunningAccount | undefined;
   onOpenLedger?: (payeeId: string) => void;
   isArchived?: (payeeId: string) => boolean;
-  bookOwnerOf?: (payeeId: string) => BookOwner | undefined;
+  bookOwnerOf?: (payeeId: string) => NamedCorporation | undefined;
 }
 
 export interface PayeeOwed {
@@ -400,6 +400,12 @@ export function PayeeManagerDialog({
     );
     const hub = hubForPayee(payee.hubId).systemName;
     const owner = bookOwnerOf?.(payee.id);
+    const tracked =
+      owner === undefined
+        ? undefined
+        : owner.corporationId === payee.entityId
+          ? t('miningTax.payees.trackedByOwnBook')
+          : t('miningTax.payees.trackedByBook', { corp: owner.name });
     return (
       <li key={group.key} className="flex items-center gap-1 py-1.5">
         <div className="min-w-0 flex-1">
@@ -434,11 +440,11 @@ export function PayeeManagerDialog({
                   ) : null
                 )}
           </div>
-          {owner !== undefined && (
+          {tracked !== undefined && (
             <p className="mt-0.5 truncate text-[0.6875rem] text-text-dim">
-              {owner.corporationId === payee.entityId
-                ? t('miningTax.payees.trackedByOwnBook')
-                : t('miningTax.payees.trackedByBook', { corp: owner.name })}
+              <HintText content={tracked} onlyWhenTruncated>
+                {tracked}
+              </HintText>
             </p>
           )}
           <p className="mt-0.5 truncate text-[0.6875rem] text-text-dim">

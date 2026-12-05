@@ -14,7 +14,7 @@ import { buildCorpBookView, type CorpBookView } from './corpBook/corpBookView';
 import { buildDisplayRows } from './corpBook/corpRows';
 import type { DisplayRow } from './groupRows';
 import { heldPaymentKeys } from '@/engine/miningTax/payeeRunningAccount';
-import { bookOwnedPayeeIds } from '@/engine/miningTax/payeeCorporation';
+import { bookOwnedPayeeIds, type NamedCorporation } from '@/engine/miningTax/payeeCorporation';
 import { PayeeRunningAccounts, withPaidStatus } from './payeeRunningAccounts';
 import { loadMadePaymentsWithStatus } from './madePayments';
 import { groupPayees, payeeDuplicateAliases } from './payeeGroups';
@@ -42,22 +42,16 @@ export function billedElsewhereOf(
   return out;
 }
 
-export interface BookOwner {
-  corporationId: number;
-  name: string;
-}
-
 export function bookOwnersOf(
   payees: readonly PayeeRecord[],
   books: readonly Pick<LoadedCorpBook, 'corporationId' | 'memberCharacterIds'>[],
   corpNameOf: (corporationId: number) => string
-): Map<string, BookOwner> {
-  const out = new Map<string, BookOwner>();
+): Map<string, NamedCorporation> {
+  const out = new Map<string, NamedCorporation>();
   for (const b of books) {
     if (b.memberCharacterIds.length === 0) continue;
-    const name = corpNameOf(b.corporationId);
-    for (const id of bookOwnedPayeeIds(payees, [{ corporationId: b.corporationId, name }]))
-      out.set(id, { corporationId: b.corporationId, name });
+    const owner = { corporationId: b.corporationId, name: corpNameOf(b.corporationId) };
+    for (const id of bookOwnedPayeeIds(payees, [owner])) out.set(id, owner);
   }
   return out;
 }
