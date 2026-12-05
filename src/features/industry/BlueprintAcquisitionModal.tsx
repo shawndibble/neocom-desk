@@ -16,7 +16,6 @@ import { Well } from '@/components/ui/Well';
 import type { MaterialSourcing } from '@/engine/industry/types';
 import { blueprintLpRate } from '@/engine/loyalty/marketLpValue';
 import { DEFAULT_JUMP_RANGE } from '@/engine/route/jumpRange';
-import { loadContractLocationInfo } from '@/features/bpcContracts/blueprintLocation';
 import { loadRegionName } from '@/features/bpcContracts/regionNames';
 import { loadPublicBpcContracts } from '@/features/bpcContracts/syncedContracts';
 import { useLpValue } from '@/features/loyalty/lpValue';
@@ -35,11 +34,11 @@ import {
 } from '@/features/route/currentSystem';
 import { LpValueField } from '@/features/settings/LpValueSettingsForm';
 import { useColumnVisibility } from '@/lib/columnVisibility';
-import { idSetKey } from '@/lib/idSetKey';
 import { formatIsk } from '@/lib/isk';
-import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { DEFAULT_TRADE_HUB, getTradeHub, type TradeHub } from '@/market/hubs';
+import { loadContractPlace, useIdLookup } from './contractPlaces';
 import { AcquisitionFilterBar, type AcquisitionPickerFilters } from './AcquisitionFilterBar';
 import { AcquisitionInventionFacts } from './AcquisitionInventionFacts';
 import { AcquisitionManualForm } from './AcquisitionManualForm';
@@ -128,33 +127,6 @@ function useLoad<T>(load: () => Promise<T | null>, key: string): Load<T> {
     ? { status: 'unavailable', retry: result.retry }
     : { status: 'loading', retry: result.retry };
 }
-
-interface Place {
-  name: string | null;
-  systemId: number | null;
-}
-
-function useIdLookup<T>(
-  ids: readonly number[],
-  load: (id: number) => Promise<T>
-): ReadonlyMap<number, T> | null {
-  const key = idSetKey(ids);
-  const loader = useCallback(async () => {
-    const list = key === '' ? [] : key.split(',').map(Number);
-    const entries = await Promise.all(
-      list.map(async (id) => [id, await load(id).catch(() => null)] as const)
-    );
-    return new Map(
-      entries.flatMap(([id, value]) => (value === null ? [] : [[id, value] as const]))
-    );
-  }, [key, load]);
-  return useKeptLoad(useKeyedLoad(key, loader)).data ?? null;
-}
-
-const loadPlace = async (id: number): Promise<Place> => {
-  const info = await loadContractLocationInfo(id);
-  return { name: info.name, systemId: info.systemId ?? null };
-};
 
 function defaultFilters(hubId: TradeHub['id']): AcquisitionPickerFilters {
   return {
@@ -279,7 +251,7 @@ export function BlueprintAcquisitionModal({
 
   const places = useIdLookup(
     rows.flatMap((row) => (row.locationId === null ? [] : [row.locationId])),
-    loadPlace
+    loadContractPlace
   );
   const contractListings = contracts.status === 'ready' ? contracts.data : null;
   const openListing = useMemo(

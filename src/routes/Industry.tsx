@@ -1,4 +1,4 @@
-import { isManufacturingPlan } from '@/features/industry/inventionPlan';
+import { isInventionPlan, isManufacturingPlan } from '@/features/industry/inventionPlan';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -425,7 +425,7 @@ export function Industry() {
     [plans]
   );
   const comparePlans = useMemo(
-    () => plans?.filter((p) => compareSelectedIds.has(p.id)) ?? [],
+    () => plans?.filter((p) => compareSelectedIds.has(p.id) && isManufacturingPlan(p)) ?? [],
     [plans, compareSelectedIds]
   );
 
@@ -433,14 +433,19 @@ export function Industry() {
   const groupedPlans = useMemo(
     () =>
       (plans ?? []).filter(
-        (p) => p.buildGroupId !== undefined && knownGroupIds.has(p.buildGroupId)
+        (p) =>
+          isManufacturingPlan(p) &&
+          p.buildGroupId !== undefined &&
+          knownGroupIds.has(p.buildGroupId)
       ),
     [plans, knownGroupIds]
   );
   const ungroupedPlans = useMemo(
     () =>
       (plans ?? []).filter(
-        (p) => p.buildGroupId === undefined || !knownGroupIds.has(p.buildGroupId)
+        (p) =>
+          isManufacturingPlan(p) &&
+          (p.buildGroupId === undefined || !knownGroupIds.has(p.buildGroupId))
       ),
     [plans, knownGroupIds]
   );
@@ -484,6 +489,11 @@ export function Industry() {
         iskPerHour: row.result?.iskPerHour ?? null,
         marginPct: row.result?.marginPct ?? null,
       });
+    }
+    for (const plan of plans ?? []) {
+      if (isInventionPlan(plan)) {
+        map.set(plan.id, { profit: null, verdict: 'unknown', runs: plan.invention.copiesWanted });
+      }
     }
     return map;
   }, [groupedRows, ungroupedRows, plans, catalog]);

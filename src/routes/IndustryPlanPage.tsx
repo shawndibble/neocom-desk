@@ -15,6 +15,8 @@ import {
 } from '@/features/industry/industryTabs';
 import { bpcSourcingHref } from '@/features/bpcContracts/bpcSourcingUrl';
 import { BuildPlanDetail } from '@/features/industry/BuildPlanDetail';
+import { InventionPlanDetail } from '@/features/industry/InventionPlanDetail';
+import { isInventionPlan } from '@/features/industry/inventionPlan';
 import { applyBuildPlanChange } from '@/features/industry/buildPlanStore';
 import type { JobProductionSeed } from '@/features/industry/logProductionFromJob';
 import { ItemActionsProvider } from '@/features/market/ItemActionsProvider';
@@ -108,7 +110,17 @@ export function IndustryPlanPage() {
             onRetry={retryCatalog}
             resetKey={activeCharacterId}
           >
-            {catalog && pricingInputs.hydrated && (
+            {catalog && pricingInputs.hydrated && isInventionPlan(plan) && (
+              <InventionPlanDetail
+                key={plan.id}
+                plan={plan}
+                catalog={catalog}
+                ownedBlueprints={ownedBlueprints}
+                bpcRows={pricingInputs.bpcRows}
+                onChange={(change) => void applyBuildPlanChange(plan.id, change)}
+              />
+            )}
+            {catalog && pricingInputs.hydrated && !isInventionPlan(plan) && (
               <BuildPlanDetail
                 key={plan.id}
                 plan={plan}

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as Icon from '@/components/ui/icons';
 import { resolveRigFit, type FacilityPreset, type IndustryActivity } from '@/engine/industry/types';
@@ -21,6 +22,13 @@ interface PlanSetupFactsProps {
   resolvedMe: number;
   resolvedTe: number;
   lacksBlueprintRow: boolean;
+  invention?: InventionSetupFacts;
+}
+
+export interface InventionSetupFacts {
+  copyFrom: string;
+  copyFromWarn: boolean;
+  feeds: ReactNode;
 }
 
 export function PlanSetupFacts({
@@ -37,6 +45,7 @@ export function PlanSetupFacts({
   resolvedMe,
   resolvedTe,
   lacksBlueprintRow,
+  invention,
 }: PlanSetupFactsProps) {
   const { t } = useTranslation();
   const fact = (label: string, value: string, warn = false) => (
@@ -50,14 +59,16 @@ export function PlanSetupFacts({
   );
   return (
     <dl className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-xs">
-      {activity === 'manufacturing' && lacksBlueprintRow && (
+      {invention &&
+        fact(t('industry.inventionPage.copyFrom'), invention.copyFrom, invention.copyFromWarn)}
+      {!invention && activity === 'manufacturing' && lacksBlueprintRow && (
         <>
           {fact(t('industry.setupChipMe'), `${resolvedMe}%`)}
           {fact(t('industry.setupChipTe'), `${resolvedTe}%`)}
         </>
       )}
       {fact(
-        t('industry.buildLocation'),
+        invention ? t('industry.inventionPage.inventAt') : t('industry.buildLocation'),
         buildLocationText({ plan, facilityPreset, buildSystemName, buildLocationName, hub }, t)
       )}
       {facilityPreset.structure && (
@@ -75,6 +86,12 @@ export function PlanSetupFacts({
         )}
       {fact(t('industry.tradeHub'), hub.systemName)}
       {fact(t('industry.materialPriceBasis'), materialPriceText(plan, t))}
+      {invention?.feeds && (
+        <div className="flex min-w-0 items-baseline gap-1.5">
+          <dt className="text-text-dim">{t('industry.inventionPage.feeds')}</dt>
+          <dd className="text-text">{invention.feeds}</dd>
+        </div>
+      )}
     </dl>
   );
 }

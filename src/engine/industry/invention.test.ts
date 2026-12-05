@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   chanceOfAtLeast,
   defaultInventionAttempts,
+  splitInventionAttempts,
   expectedCopies,
   INVENTED_BASE_ME,
   INVENTED_BASE_TE,
@@ -432,5 +433,29 @@ describe('meMaterialDeltaPerRun', () => {
   it('prices the materials one more ME point saves, per run', () => {
     expect(meMaterialDeltaPerRun(blueprint, 10, 3, { 34: 5 }, ctx())).toBeCloseTo(-5, 9);
     expect(meMaterialDeltaPerRun(blueprint, 10, 0, { 34: 5 }, ctx())).toBeCloseTo(10, 9);
+  });
+});
+
+describe('splitInventionAttempts', () => {
+  it('fills free slots best chance first, then queues on the best chance', () => {
+    const inventors = [
+      { chance: 0.3, freeSlots: 5 },
+      { chance: 0.4, freeSlots: 2 },
+    ];
+    expect(splitInventionAttempts(4, inventors)).toEqual([2, 2]);
+    expect(splitInventionAttempts(9, inventors)).toEqual([5, 4]);
+  });
+
+  it('gives nothing to an inventor who cannot invent', () => {
+    expect(
+      splitInventionAttempts(3, [
+        { chance: 0, freeSlots: 5 },
+        { chance: 0.3, freeSlots: 1 },
+      ])
+    ).toEqual([0, 3]);
+  });
+
+  it('splits zero attempts as zeros', () => {
+    expect(splitInventionAttempts(0, [{ chance: 0.3, freeSlots: 1 }])).toEqual([0]);
   });
 });

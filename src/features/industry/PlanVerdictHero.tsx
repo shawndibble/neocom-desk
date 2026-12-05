@@ -381,11 +381,7 @@ export function PlanVerdictHero({
         </div>
       </div>
 
-      {footer && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-b-xs border-t border-line bg-bg/40 px-4 py-2 text-xs text-text-dim">
-          {footer}
-        </div>
-      )}
+      {footer && <PlanHeroFooter>{footer}</PlanHeroFooter>}
 
       <CalculationBreakdown
         open={breakdownOpen}
@@ -394,6 +390,14 @@ export function PlanVerdictHero({
         context={breakdown}
       />
     </Panel>
+  );
+}
+
+export function PlanHeroFooter({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-b-xs border-t border-line bg-bg/40 px-4 py-2 text-xs text-text-dim">
+      {children}
+    </div>
   );
 }
 
