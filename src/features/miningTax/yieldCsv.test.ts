@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toCsv } from '@/lib/csv';
 import type { OreLineValuation } from '@/engine/miningTax/yieldValuation';
-import type { MiningYieldRow } from './yieldSnapshot';
+import type { MiningYieldViewRow } from './overviewView';
 import {
   yieldOreCsvColumns,
   yieldOverviewCsvColumns,
@@ -23,7 +23,7 @@ function oreLine(typeId: number, quantity: number, rawValue: number, refineValue
   } as unknown as OreLineValuation;
 }
 
-function yieldRow(overrides: Partial<MiningYieldRow> = {}): MiningYieldRow {
+function yieldRow(overrides: Partial<MiningYieldViewRow> = {}): MiningYieldViewRow {
   return {
     characterId: 1,
     characterName: 'Miner One',
@@ -43,13 +43,17 @@ function yieldRow(overrides: Partial<MiningYieldRow> = {}): MiningYieldRow {
       lines: [],
     },
     materialUnitPrices: new Map(),
-    byBasis: {},
+    bySource: {},
+    buyValue: 123456.5,
+    sellValue: 140000,
+    refineDelta: 26543.5,
     ...overrides,
-  } as unknown as MiningYieldRow;
+  } as unknown as MiningYieldViewRow;
 }
 
 const context: YieldOverviewCsvContext = {
   showRefining: true,
+  valueOnWord: 'buy',
   systemNames: new Map([[30000142, 'Jita']]),
   systemSecurity: new Map([[30000142, 0.9]]),
   typeNames: new Map([
@@ -71,8 +75,11 @@ describe('yieldOverviewCsvColumns', () => {
       'miningTax.csvSecurity',
       'miningTax.overview.volumeColumn',
       'miningTax.csvVolumeUnknownFor',
-      'miningTax.overview.rawSellValue',
+      'miningTax.overview.oreValue',
+      'miningTax.overview.buyValue',
+      'miningTax.overview.sellValue',
       'miningTax.overview.refineValue',
+      'miningTax.overview.refineDelta',
       'miningTax.csvUnpricedOres',
       'miningTax.overview.oreBreakdownColumn',
       'miningTax.overview.unitsColumn',
@@ -85,6 +92,7 @@ describe('yieldOverviewCsvColumns', () => {
     );
     expect(headers).toContain('miningTax.characterColumn');
     expect(headers).not.toContain('miningTax.overview.refineValue');
+    expect(headers).not.toContain('miningTax.overview.refineDelta');
   });
 
   it('exports security, every ore with its units, and no volume gap when all sizes are known', () => {
@@ -116,11 +124,11 @@ describe('yieldOverviewCsvColumns', () => {
         pricedAll: false,
         lines: [oreLine(1230, 10, 0, 0)],
       },
-    } as unknown as Partial<MiningYieldRow>);
+    } as unknown as Partial<MiningYieldViewRow>);
     const byHeader = Object.fromEntries(
       yieldOverviewCsvColumns(t, context).map((c) => [c.header, c.value(row)])
     );
-    expect(byHeader['miningTax.overview.rawSellValue']).toBeNull();
+    expect(byHeader['miningTax.overview.oreValue']).toBeNull();
     expect(byHeader['miningTax.overview.refineValue']).toBeNull();
   });
 
@@ -132,12 +140,12 @@ describe('yieldOverviewCsvColumns', () => {
         pricedAll: false,
         lines: [oreLine(1230, 10, 50, 60), oreLine(1228, 5, 0, 0)],
       },
-    } as unknown as Partial<MiningYieldRow>);
+    } as unknown as Partial<MiningYieldViewRow>);
     const byHeader = Object.fromEntries(
       yieldOverviewCsvColumns(t, context).map((c) => [c.header, c.value(row)])
     );
     expect(byHeader['miningTax.csvUnpricedOres']).toBe('Scordite');
-    expect(byHeader['miningTax.overview.rawSellValue']).toBe(50);
+    expect(byHeader['miningTax.overview.oreValue']).toBe(50);
   });
 
   it('exports raw numbers for volume, values and units', () => {
@@ -148,7 +156,7 @@ describe('yieldOverviewCsvColumns', () => {
     expect(byHeader['miningTax.characterColumn']).toBe('Miner One');
     expect(byHeader['miningTax.systemColumn']).toBe('Jita');
     expect(byHeader['miningTax.overview.volumeColumn']).toBeCloseTo(175);
-    expect(byHeader['miningTax.overview.rawSellValue']).toBe(123456.5);
+    expect(byHeader['miningTax.overview.oreValue']).toBe(123456.5);
     expect(byHeader['miningTax.overview.refineValue']).toBe(150000);
     expect(byHeader['miningTax.overview.oreBreakdownColumn']).toBe(
       'Veldspar × 1000; Scordite × 500'
@@ -176,22 +184,24 @@ describe('yieldOreCsvColumns', () => {
   const typeVolumes = new Map([[1230, 0.1]]);
 
   it('orders ore, units, m³, raw, refined with the table header keys', () => {
-    expect(yieldOreCsvColumns(t, typeNames, typeVolumes, true).map((c) => c.header)).toEqual([
-      'miningTax.oreColumn',
-      'miningTax.overview.detail.unitsColumn',
-      'miningTax.overview.detail.m3Column',
-      'miningTax.overview.rawSellValue',
-      'miningTax.overview.refineValue',
-      'miningTax.overview.detail.batchesColumn',
-      'miningTax.overview.detail.leftOverColumn',
-    ]);
-    expect(yieldOreCsvColumns(t, typeNames, typeVolumes, false).map((c) => c.header)).not.toContain(
-      'miningTax.overview.refineValue'
+    expect(yieldOreCsvColumns(t, typeNames, typeVolumes, true, 'buy').map((c) => c.header)).toEqual(
+      [
+        'miningTax.oreColumn',
+        'miningTax.overview.detail.unitsColumn',
+        'miningTax.overview.detail.m3Column',
+        'miningTax.overview.oreValue',
+        'miningTax.overview.refineValue',
+        'miningTax.overview.detail.batchesColumn',
+        'miningTax.overview.detail.leftOverColumn',
+      ]
     );
+    expect(
+      yieldOreCsvColumns(t, typeNames, typeVolumes, false, 'buy').map((c) => c.header)
+    ).not.toContain('miningTax.overview.refineValue');
   });
 
   it('exports raw numbers, and blanks an unpriced value rather than a zero', () => {
-    const columns = yieldOreCsvColumns(t, typeNames, typeVolumes, true);
+    const columns = yieldOreCsvColumns(t, typeNames, typeVolumes, true, 'buy');
     expect(columns.map((c) => c.value(oreLine(1230, 1000, 5000, 0)))).toEqual([
       'Veldspar',
       1000,
@@ -206,7 +216,7 @@ describe('yieldOreCsvColumns', () => {
   });
 
   it('exports whole batches and units left over, blank for a type with no reprocessing data', () => {
-    const columns = yieldOreCsvColumns(t, typeNames, typeVolumes, true);
+    const columns = yieldOreCsvColumns(t, typeNames, typeVolumes, true, 'buy');
     const refinable = {
       ...oreLine(1230, 250, 1, 1),
       batches: 2,
@@ -217,7 +227,7 @@ describe('yieldOreCsvColumns', () => {
   });
 
   it('blanks m³ for a type with no known volume', () => {
-    const columns = yieldOreCsvColumns(t, typeNames, new Map(), true);
+    const columns = yieldOreCsvColumns(t, typeNames, new Map(), true, 'buy');
     expect(columns[2].value(oreLine(1230, 10, 1, 1))).toBeNull();
     expect(columns[0].value(oreLine(999, 10, 1, 1))).toBe('#999');
   });
