@@ -1,5 +1,4 @@
 import type { RouteSnapshotSignal } from '@/lib/useRouteSnapshot';
-import type { TradeHub } from '@/market/hubs';
 import type { PayeeRecord } from '@/db';
 import type { PayeePaymentLink } from '@/engine/miningTax/payeeRunningAccount';
 import {
@@ -26,8 +25,6 @@ export interface TaxSnapshot {
   systemSecurity: Map<number, number>;
   typeNames: Map<number, string>;
   datedPrices: DatedUnitPrices;
-  unpricedByHub: ReadonlyMap<TradeHub['id'], ReadonlySet<number>>;
-  unpricedTypeIds: Set<number>;
 }
 
 export const EMPTY_DATED_PRICES: DatedUnitPrices = {
@@ -50,8 +47,6 @@ export async function loadTaxSnapshot(
       systemSecurity: new Map(),
       typeNames: new Map(),
       datedPrices: EMPTY_DATED_PRICES,
-      unpricedByHub: new Map(),
-      unpricedTypeIds: new Set(),
     };
   }
   const unclassifiedTypeIds = result.unclassified.flatMap((u) => u.typeIds);
@@ -82,7 +77,5 @@ export async function loadTaxSnapshot(
     systemSecurity,
     typeNames,
     datedPrices,
-    unpricedByHub: datedPrices.unpricedByHub,
-    unpricedTypeIds: datedPrices.unpriced,
   };
 }
