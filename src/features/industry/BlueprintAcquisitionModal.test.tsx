@@ -709,7 +709,7 @@ describe('BlueprintAcquisitionModal — Invent (issue #3990)', () => {
     const user = userEvent.setup();
     const onPlanInvention = vi.fn();
     const props = renderModal({
-      invention: invention(20_000),
+      invention: invention(null),
       onPlanInvention,
       currentTier: { me: 0, te: 0, pool: { neededRuns: 15 } },
     });

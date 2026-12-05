@@ -110,6 +110,16 @@ function purchasesFor(capacityRuns: number, runs: TierRuns | null): number {
   return Math.ceil(shortfall / capacityRuns);
 }
 
+export function copiesToCover(
+  owned: readonly OwnedTierRow[],
+  row: { me: number; te: number; runs: number },
+  plan: PlanRuns | null
+): number {
+  if (plan === null) return 1;
+  const ownedRuns = ownedRunsByTier(owned).get(tierKey(row.me, row.te)) ?? 0;
+  return purchasesFor(row.runs, { neededRuns: plan.neededRuns, ownedRuns });
+}
+
 const BASE = {
   original: false,
   runs: null,

@@ -52,6 +52,7 @@ import {
   ACQUISITION_SOURCE_GROUPS,
   acquisitionRows,
   autoPickRow,
+  copiesToCover,
   currentPickRow,
   filterAcquisitionRows,
   quickPicks,
@@ -414,10 +415,9 @@ export function BlueprintAcquisitionModal({
       onPlanInvention &&
       ((row: AcquisitionRow) => {
         if (row.row.kind !== 'invent') return;
-        const copies = row.price && row.planCost ? Math.round(row.planCost / row.price) : 1;
-        onPlanInvention(row.row, Math.max(1, copies));
+        onPlanInvention(row.row, copiesToCover(ownedTierRows(ownedCopies), row.row, planRuns));
       }),
-    [onPlanInvention]
+    [onPlanInvention, ownedCopies, planRuns]
   );
 
   function setSpreadJobs(spreadJobs: number | undefined) {

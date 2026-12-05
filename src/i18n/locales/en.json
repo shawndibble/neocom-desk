@@ -22455,6 +22455,7 @@
       "starMap": "Star Map"
     },
     "rules": {
+      "planIt": "Plan it on a Blueprint picker Invent row",
       "accentText": "Accent text: clickable (entity links)",
       "inlineLink": "Solid underline at rest: link inside a sentence",
       "textAction": "Text action: performs an action",
@@ -22519,6 +22520,7 @@
       "starMapFollow": "Strip at the Star Map's top left, accent ring on a system: following a Character"
     },
     "notes": {
+      "planIt": "Makes an Invention Plan for that decryptor that feeds this Build Plan and opens it; never picks the row. On a phone it is in the row's ⋮ menu.",
       "textAction": "Actions only. Navigation is a link or a row.",
       "balanceFigure": "The figure keeps its tone; the name beside it keeps its own action.",
       "iskAmount": "Hover, focus or tap reveals the exact figure.",
@@ -22541,6 +22543,7 @@
       "cardChevron": "A table's leading caret is hidden on a card, since the card is the tap target; this chevron stands in for it. A card that cannot open has none. Tap the sample."
     },
     "samples": {
+      "planItRow": "Invent · Parity Decryptor · 2 copies × 4 runs",
       "altActionRow": "Jita IV - Moon 4",
       "altActionButton": "Set waypoint",
       "tabsLabel": "Community",
