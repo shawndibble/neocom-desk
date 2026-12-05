@@ -1,3 +1,4 @@
+import { HOUR_MS, MINUTE_MS } from '../../../../../src/lib/age';
 import { ARDEN, STATIONS } from '../../world/cast';
 
 import { T } from '../../world/catalog';
@@ -32,9 +33,9 @@ export function stockAlertRows(now: number) {
       eventId: 'stockBelowTarget',
       title: 'Hobgoblin II is running low',
       body: 'Home market: 120 of 400 listed. 80 are in your hangar there.',
-      firedAt: now - 26 * 60_000,
+      firedAt: now - 26 * MINUTE_MS,
       typeId: T.hobgoblinII,
-      notifiedHereAt: now - 26 * 60_000,
+      notifiedHereAt: now - 26 * MINUTE_MS,
     },
     {
       id: 'b18-alert-drake',
@@ -42,9 +43,9 @@ export function stockAlertRows(now: number) {
       eventId: 'stockBelowTarget',
       title: 'Damage Control II sold out',
       body: 'Home market: 0 of 30 listed. 14 are in your hangar there.',
-      firedAt: now - 3 * 60 * 60_000,
+      firedAt: now - 3 * HOUR_MS,
       typeId: T.damageControlII,
-      notifiedHereAt: now - 3 * 60 * 60_000,
+      notifiedHereAt: now - 3 * HOUR_MS,
     },
   ];
 }

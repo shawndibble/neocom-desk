@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { ARDEN } from '../../world/cast';
+import { ALLIANCE, ARDEN, CORPORATION } from '../../world/cast';
 import { DEFAULT_OVERVIEW } from '../../world/world';
 import { portraitSvg } from '../../world/portraits';
 import { openScene, type SceneOptions } from '../../world/scene';
@@ -8,6 +8,7 @@ import {
   ALL_PILOTS,
   ASHEN_PACT,
   AT,
+  EMBER,
   LOCAL,
   NEAR_MATCHES,
   ORGS,
@@ -44,7 +45,7 @@ const NAMES = new Map<number, { name: string; category: string }>([
   ),
   ...SYSTEM_ROWS.map((row) => [row.id, { name: row.name, category: 'solar_system' }] as const),
   [ASHEN_PACT.id, { name: ASHEN_PACT.name, category: 'alliance' }],
-  [99_000_001, { name: 'Northern Lantern Collective', category: 'alliance' }],
+  [ALLIANCE.id, { name: ALLIANCE.name, category: 'alliance' }],
 ]);
 
 async function installZkill(page: Page): Promise<void> {
@@ -148,7 +149,7 @@ async function installEsi(page: Page): Promise<void> {
       );
     }
     const corp = /^\/corporations\/(\d+)$/.exec(path);
-    if (corp && ALL_ORGS.has(Number(corp[1])) && Number(corp[1]) !== 98_000_001) {
+    if (corp && ALL_ORGS.has(Number(corp[1])) && Number(corp[1]) !== CORPORATION.id) {
       const org = ALL_ORGS.get(Number(corp[1]))!;
       return json(route, {
         name: org.name,
@@ -165,10 +166,10 @@ async function installEsi(page: Page): Promise<void> {
       return json(route, {
         name: ASHEN_PACT.name,
         ticker: ASHEN_PACT.ticker,
-        creator_corporation_id: 98_000_031,
+        creator_corporation_id: EMBER.id,
         creator_id: 91_100_001,
         date_founded: '2019-09-01T18:00:00Z',
-        executor_corporation_id: 98_000_031,
+        executor_corporation_id: EMBER.id,
       });
     return route.fallback();
   });

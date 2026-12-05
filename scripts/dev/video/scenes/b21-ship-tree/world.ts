@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { MIRA } from '../../world/cast';
 import { openScene, type SceneOptions } from '../../world/scene';
-import { characterSkills } from '../../world/skills';
+import { SP_AT, characterSkills } from '../../world/skills';
 
 export const AT = Date.parse('2026-12-03T19:20:00Z');
 
@@ -34,7 +34,6 @@ function goldNeeds(): Map<number, SkillLevel> {
 export function miraSkills() {
   const base = characterSkills(MIRA.id);
   const need = goldNeeds();
-  const SP_AT = [0, 250, 1415, 8000, 45255, 256000];
   const byId = new Map(base.skills.map((skill) => [skill.skill_id, skill]));
   for (const [skillId, level] of need) {
     const own = byId.get(skillId);

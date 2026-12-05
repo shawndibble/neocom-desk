@@ -1,14 +1,14 @@
 import type { Page } from '@playwright/test';
 import { contracts } from '../../../sandbox/socialEsi';
-import { ARDEN } from '../../world/cast';
-import { STATIONS } from '../../world/cast';
+import { ARDEN, STATIONS } from '../../world/cast';
+import { worldNow } from '../../world/clock';
 import { openWorld, type WorldOptions } from '../../world/world';
 import { BUYBACK } from './data';
 
 const ACAO = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'x-pages' };
 
 function buybackContract() {
-  const issued = Date.now() - BUYBACK.issuedAgoMs;
+  const issued = worldNow() - BUYBACK.issuedAgoMs;
   return {
     contract_id: BUYBACK.id,
     issuer_id: BUYBACK.issuerId,

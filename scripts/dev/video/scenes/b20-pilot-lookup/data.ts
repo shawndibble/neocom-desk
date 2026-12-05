@@ -1,4 +1,6 @@
 import { DAY_MS, HOUR_MS } from '../../../../../src/lib/age';
+import { ALLIANCE, CORPORATION } from '../../world/cast';
+import { EMBC, P_VEX } from '../../world/pilots';
 
 export const AT = Date.parse('2026-12-03T19:20:00Z');
 
@@ -31,12 +33,7 @@ export interface Org {
   allianceId?: number;
 }
 
-export const EMBER: Org = {
-  id: 98_000_031,
-  name: 'Ember Covenant',
-  ticker: 'EMBC',
-  allianceId: 99_100_001,
-};
+export const EMBER: Org = { ...EMBC, allianceId: 99_100_001 };
 export const ASHEN_PACT = { id: 99_100_001, name: 'Ashen Pact', ticker: 'ASHEN' };
 export const PALE: Org = { id: 98_100_002, name: 'Pale Ledger Syndicate', ticker: 'PLDG' };
 export const IRONVALE: Org = { id: 98_100_001, name: 'Ironvale Logistics', ticker: 'IVLL' };
@@ -99,9 +96,11 @@ export interface Pilot {
   security: number;
 }
 
+const HFIND: Org = { ...CORPORATION, allianceId: ALLIANCE.id };
+
 export const VEX: Pilot = {
-  id: 90_000_051,
-  name: 'Vex Halloran',
+  id: P_VEX.id,
+  name: P_VEX.name,
   org: EMBER,
   born: '2019-02-23T14:05:00Z',
   security: -4.3,
@@ -122,24 +121,14 @@ export const FRIENDS: readonly Pilot[] = [
   {
     id: 90_000_021,
     name: 'Rhea Callisto',
-    org: {
-      id: 98_000_001,
-      name: 'Halcyon Forge Industries',
-      ticker: 'HFIND',
-      allianceId: 99_000_001,
-    },
+    org: HFIND,
     born: '2021-05-30T10:00:00Z',
     security: 2.4,
   },
   {
     id: 91_000_000,
     name: 'Aria Vance',
-    org: {
-      id: 98_000_001,
-      name: 'Halcyon Forge Industries',
-      ticker: 'HFIND',
-      allianceId: 99_000_001,
-    },
+    org: HFIND,
     born: '2020-11-02T21:00:00Z',
     security: 4.1,
   },

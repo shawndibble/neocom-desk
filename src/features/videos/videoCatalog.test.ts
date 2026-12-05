@@ -105,6 +105,8 @@ describe('pageVideosFor', () => {
     ['/contracts/history', ['myContracts']],
     ['/assets', ['assetItems']],
     ['/assets/items', ['assetItems']],
+    ['/assets/items/60003760/1000000001', ['assetItems']],
+    ['/market/stock/1', ['marketStock']],
     ['/assets/ships', ['assetShips']],
     ['/wallet/journal', ['walletJournal']],
     ['/market/stock', ['marketStock']],
