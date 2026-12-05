@@ -406,7 +406,7 @@ export function AssetsList({
               )}
               {deepest && 'kind' in deepest && deepest.kind === 'ship' && (
                 <IconButton
-                  icon={<Icon.External />}
+                  icon={<Icon.Ships />}
                   label={t('assets.openInFittings')}
                   variant="plain"
                   className="shrink-0"
