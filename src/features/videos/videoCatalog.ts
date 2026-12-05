@@ -133,6 +133,12 @@ export const LOGIN_VIDEOS: readonly LibraryVideoId[] = VIDEO_GROUPS.flatMap((gro
 export type PageVideoChapter =
   'skills' | 'industry' | 'pi' | 'communities' | 'notifications' | TipVideoId;
 
+export function chapterTitleKey(chapter: PageVideoChapter): string {
+  return chapter in TIP_VIDEOS
+    ? `videos.library.${chapter}.name`
+    : `videos.page.chapters.${chapter}`;
+}
+
 export interface PageVideo {
   readonly chapter: PageVideoChapter;
   readonly video: GuideVideoId;

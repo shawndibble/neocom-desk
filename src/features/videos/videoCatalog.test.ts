@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import en from '@/i18n/locales/en.json';
 import {
   LOGIN_VIDEOS,
+  chapterTitleKey,
   PAGE_VIDEOS,
   TIP_VIDEOS,
   TOUR_VIDEOS,
@@ -149,7 +150,10 @@ describe('pageVideosFor', () => {
 
   it('names every chapter it links to', () => {
     for (const entry of PAGE_VIDEOS.flatMap((page) => page.videos)) {
-      expect(en.videos.page.chapters[entry.chapter]).toBeTruthy();
+      const label = chapterTitleKey(entry.chapter)
+        .split('.')
+        .reduce<unknown>((node, key) => (node as Record<string, unknown>)?.[key], en);
+      expect(typeof label === 'string' && label.length > 0).toBe(true);
     }
   });
 });
