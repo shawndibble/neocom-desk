@@ -1,15 +1,21 @@
-import type { PayeeRecord } from '@/db';
+import type { MiningTaxAssignmentRecord, PayeeRecord } from '@/db';
 import { ChangePayeeDialog, type ChangePayeeRequest } from './ChangePayeeDialog';
-import type { DisplayRow } from './groupRows';
-import type { PayeeChangeInput, PayeeChangeReceipt } from './ledgerActions';
+import type { LedgerActionResult, PayeeChangeInput, PayeeChangeReceipt } from './ledgerActions';
+import { OrphanAssignDialog } from './OrphanAssignDialog';
+import type { OrphanEntryNames } from './OrphanEntryList';
 import { RecreatePayeeDialog, type RecreateTarget } from './RecreatePayeeDialog';
 
 interface OrphanedPayeeDialogsProps {
   changeRequest: ChangePayeeRequest | null;
   recreate: RecreateTarget | null;
+  assignOrphans: readonly MiningTaxAssignmentRecord[] | null;
+  names: OrphanEntryNames;
+  onDismissOrphans: (
+    entries: readonly MiningTaxAssignmentRecord[]
+  ) => Promise<LedgerActionResult<unknown>>;
+  onCloseAssignOrphans: () => void;
   payees: readonly PayeeRecord[];
   payments: PayeeChangeInput['payments'];
-  isOrphaned: (dr: DisplayRow) => boolean;
   pricesFor: (hubId: string | undefined, date: string) => ReadonlyMap<number, number>;
   onCloseChange: () => void;
   onCloseRecreate: () => void;
@@ -20,9 +26,12 @@ interface OrphanedPayeeDialogsProps {
 export function OrphanedPayeeDialogs({
   changeRequest,
   recreate,
+  assignOrphans,
+  names,
+  onDismissOrphans,
+  onCloseAssignOrphans,
   payees,
   payments,
-  isOrphaned,
   pricesFor,
   onCloseChange,
   onCloseRecreate,
@@ -36,10 +45,20 @@ export function OrphanedPayeeDialogs({
           request={changeRequest}
           payees={payees}
           payments={payments}
-          isOrphaned={isOrphaned}
           pricesFor={pricesFor}
           onClose={onCloseChange}
           onChanged={onChanged}
+        />
+      )}
+      {assignOrphans && (
+        <OrphanAssignDialog
+          entries={assignOrphans}
+          names={names}
+          payees={payees}
+          payments={payments}
+          onClose={onCloseAssignOrphans}
+          onChanged={onChanged}
+          onDismiss={onDismissOrphans}
         />
       )}
       {recreate && (

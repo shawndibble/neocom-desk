@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { MiningTaxAssignmentRecord } from '@/db';
-import { labelSuggestions, labelWithoutSystem, normalizeLabel } from './assignmentLabel';
+import {
+  displayPlaceLabel,
+  labelSuggestions,
+  labelWithoutSystem,
+  normalizeLabel,
+} from './assignmentLabel';
 
 function a(over: Partial<MiningTaxAssignmentRecord>): MiningTaxAssignmentRecord {
   return {
@@ -56,5 +61,43 @@ describe('labelWithoutSystem', () => {
   it('keeps a label that names another system or has no prefix', () => {
     expect(labelWithoutSystem('Talidal - Spe-18', 'Ainsan')).toBe('Talidal - Spe-18');
     expect(labelWithoutSystem('Coesite Collector', 'Ainsan')).toBe('Coesite Collector');
+  });
+});
+
+describe('displayPlaceLabel', () => {
+  const NOT = 'refinery not recorded yet';
+  const row = (view: object) => ({ kind: 'row' as const, view });
+  const open = (over = {}) => row({ open: true as const, ...over });
+
+  it("prefers the Assignment's own label", () => {
+    expect(
+      displayPlaceLabel(
+        { assignment: { label: 'Ainsan - Mine' }, corp: open({ refineryLabel: 'Coesite' }) },
+        'Ainsan',
+        NOT
+      )
+    ).toBe('Mine');
+  });
+
+  it("names an open corp row's refinery when the Assignment has no label", () => {
+    expect(
+      displayPlaceLabel(
+        { corp: open({ structureId: 1, refineryLabel: 'Ainsan - Coesite Collector' }) },
+        'Ainsan',
+        NOT
+      )
+    ).toBe('Coesite Collector');
+  });
+
+  it('says the refinery is not recorded while an open corp row has none', () => {
+    expect(displayPlaceLabel({ corp: open() }, 'Ainsan', NOT)).toBe(NOT);
+  });
+
+  it('adds nothing to a closed corp row, a book label row or a plain Assignment', () => {
+    expect(
+      displayPlaceLabel({ corp: row({ refineryLabel: 'Coesite' }) }, 'Ainsan', NOT)
+    ).toBeUndefined();
+    expect(displayPlaceLabel({ corp: { kind: 'label' } }, 'Ainsan', NOT)).toBeUndefined();
+    expect(displayPlaceLabel({ assignment: null }, 'Ainsan', NOT)).toBeUndefined();
   });
 });

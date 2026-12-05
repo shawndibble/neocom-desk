@@ -1,4 +1,6 @@
 import { db, type MiningTaxAssignmentRecord } from '@/db';
+import { scheduleSync } from '@/sync';
+import { normalizeLabel } from './assignmentLabel';
 import { autoAssignSlice } from './autoAssignSlice';
 import type { PayeeRunningAccounts } from './payeeRunningAccounts';
 import { loadPayeeRunningAccounts } from './paymentLinkStore';
@@ -6,6 +8,8 @@ import {
   isConnectionLive,
   parseSurveyConnections,
   planSurveyAutoAssign,
+  planSurveyRelabels,
+  type SurveyRelabel,
   updateSurveyConnection,
   type SurveyConnection,
 } from '@/engine/miningTax/surveyConnection';
@@ -15,6 +19,7 @@ import { loadAllCharacterLedgers } from './ledger';
 import { readCompressedOre } from './oreForm';
 import { loadPayees } from './payees';
 import { reconcileAssignments } from './reconcile';
+import { putAssignments } from './storedAssignments';
 import { loadManualMoonOreTypeIds } from './typeOverrides';
 import { loadMoonOreTypeIds, loadTypes } from '@/sde/loadSde';
 
@@ -84,6 +89,22 @@ export async function removeSurveyConnection(surveyId: string, characterId: numb
   await setValue(value.filter((c) => !(c.surveyId === surveyId && c.characterId === characterId)));
 }
 
+async function relabelFromSurveys(
+  characterId: number,
+  assignments: readonly MiningTaxAssignmentRecord[],
+  relabels: readonly SurveyRelabel[]
+): Promise<void> {
+  const now = Date.now();
+  const labelOf = new Map(relabels.map((r) => [r.assignmentId, normalizeLabel(r.label)]));
+  const updated = assignments.flatMap((a) => {
+    const label = labelOf.get(a.id);
+    return label === undefined ? [] : [{ ...a, label, updatedAt: now }];
+  });
+  if (updated.length === 0) return;
+  await putAssignments(updated);
+  scheduleSync(characterId, { collections: ['miningTaxAssignments'] });
+}
+
 export async function applySurveyConnections(
   ledgers: readonly { characterId: number; entries: readonly MiningLedgerEntry[] }[],
   nowMs = Date.now(),
@@ -100,12 +121,13 @@ export async function applySurveyConnections(
       db.miningTaxAssignments.where('characterId').equals(ledger.characterId).toArray(),
       loadPayees(ledger.characterId),
     ]);
-    const slices = planSurveyAutoAssign(
-      ledger.entries,
-      assignments.map((a) => paid.view(a)),
-      connections,
-      nowMs
+    const planned = assignments.map((a) => paid.view(a));
+    await relabelFromSurveys(
+      ledger.characterId,
+      assignments,
+      planSurveyRelabels(ledger.entries, planned, connections, nowMs)
     );
+    const slices = planSurveyAutoAssign(ledger.entries, planned, connections, nowMs);
     if (slices.length === 0) continue;
     const compressed = await readCompressedOre();
     for (const slice of slices) {

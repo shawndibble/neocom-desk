@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
   groupObservedEntries,
+  knownRefinery,
   mergeObservedRows,
   observedRowKey,
   readObservedRow,
 } from './observed';
-import type { ObservedRow } from './types';
+import type { ObservedMiningEntry, ObservedRow } from './types';
 
 const ORE_A = 45490;
 const ORE_B = 45491;
@@ -163,5 +164,30 @@ describe('readObservedRow', () => {
     expect(
       readObservedRow({ structureId: 1, characterId: 2, typeId: 4, quantity: 'x', date: 'd' })
     ).toBeNull();
+  });
+});
+
+describe('knownRefinery', () => {
+  const at = (structureId: number, typeId: number): ObservedMiningEntry => ({
+    characterId: 1,
+    recordedCorporationId: 2,
+    structureId,
+    date: '2026-12-01',
+    solarSystemId: 3,
+    oreLines: [{ typeId, quantity: 10 }],
+  });
+
+  it('is the one refinery where the ore was mined', () => {
+    expect(knownRefinery([at(10, ORE_A), at(20, ORE_B)], [ORE_A])).toBe(10);
+  });
+
+  it("is the system's only refinery when no mining ties the ore to one", () => {
+    expect(knownRefinery([at(10, ORE_B)], [ORE_A])).toBe(10);
+  });
+
+  it('is unknown while the ore or the system leaves two refineries', () => {
+    expect(knownRefinery([at(10, ORE_A), at(20, ORE_A)], [ORE_A])).toBeUndefined();
+    expect(knownRefinery([at(10, ORE_B), at(20, ORE_B)], [ORE_A])).toBeUndefined();
+    expect(knownRefinery([], [ORE_A])).toBeUndefined();
   });
 });

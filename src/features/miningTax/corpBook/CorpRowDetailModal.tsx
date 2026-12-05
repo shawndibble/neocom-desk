@@ -22,6 +22,7 @@ import { formatAge, MINUTE_MS } from '@/lib/age';
 import { cx } from '@/lib/cx';
 import { formatIsk } from '@/lib/isk';
 import { useTicker } from '@/lib/ticker';
+import { displayPlaceLabel } from '../assignmentLabel';
 import { OrePricedCard } from '../OrePricedCard';
 import { PayeeLedgerLink } from '../PayeeLedgerLink';
 import { bookRowTax } from './corpRows';
@@ -86,6 +87,11 @@ export function CorpRowDetailModal({
   const now = useTicker(MINUTE_MS);
   const [comparing, setComparing] = useState(false);
   const { view } = corp;
+  const place = displayPlaceLabel(
+    { assignment: dr.assignment, corp },
+    systemName,
+    t('miningTax.corpBook.refineryNotRecorded')
+  );
   const hub = hubForPayee(view.hubId);
   const form = t(
     view.oreForm === 'compressed'
@@ -177,6 +183,7 @@ export function CorpRowDetailModal({
                   <SystemLink systemId={view.solarSystemId}>{systemName}</SystemLink>
                 </>
               )}
+              {place && ` · ${place}`}
               {' · '}
               {t('miningTax.detail.valueLine', { value: formatIsk(view.estimatedValue) })}
             </span>

@@ -25,3 +25,26 @@ export function labelWithoutSystem(label: string, systemName: string): string {
     ? label.slice(prefix.length)
     : label;
 }
+
+interface OpenPlace {
+  open?: true;
+  structureId?: number;
+  refineryLabel?: string;
+}
+
+export interface PlacedRow {
+  assignment?: { label?: string } | null;
+  corp?: { kind: 'row'; view: OpenPlace } | { kind: 'label' };
+}
+
+export function displayPlaceLabel(
+  dr: PlacedRow,
+  systemName: string,
+  notRecorded: string
+): string | undefined {
+  const view = dr.corp?.kind === 'row' ? dr.corp.view : undefined;
+  const open = view?.open === true;
+  const label = dr.assignment?.label ?? (open ? view?.refineryLabel : undefined);
+  if (label) return labelWithoutSystem(label, systemName);
+  return open && view?.structureId === undefined ? notRecorded : undefined;
+}

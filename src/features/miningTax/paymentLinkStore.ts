@@ -1,7 +1,7 @@
 import { db, type MiningTaxPaymentLinkRecord } from '@/db';
 import { paymentLinkKey, type PayeePaymentLink } from '@/engine/miningTax/payeeRunningAccount';
 import { scheduleSync } from '@/sync';
-import { appendTombstones, tombstoneKey } from '@/sync/localBookkeeping';
+import { appendTombstones, removeTombstones, tombstoneKey } from '@/sync/localBookkeeping';
 import { MINING_TAX_PAYMENT_LINKS } from '@/sync/syncedCollections';
 import { legacyPaymentLinks } from './legacyPaidMarks';
 import { linkOf, PayeeRunningAccounts } from './payeeRunningAccounts';
@@ -19,7 +19,7 @@ const recordOf = (link: PayeePaymentLink, characterId: number): MiningTaxPayment
   updatedAt: Date.now(),
 });
 
-async function removeLinks(keys: readonly string[]): Promise<Set<number>> {
+export async function removeLinks(keys: readonly string[]): Promise<Set<number>> {
   const touched = new Set<number>();
   const stored = (await db.miningTaxPaymentLinks.bulkGet([...keys])).filter(
     (r): r is MiningTaxPaymentLinkRecord => r !== undefined
@@ -30,6 +30,13 @@ async function removeLinks(keys: readonly string[]): Promise<Set<number>> {
     await appendTombstones(tombstoneKey(MINING_TAX_PAYMENT_LINKS, r.characterId), [r.id]);
   }
   return touched;
+}
+
+export async function restoreLinks(records: readonly MiningTaxPaymentLinkRecord[]): Promise<void> {
+  for (const r of records)
+    await removeTombstones(tombstoneKey(MINING_TAX_PAYMENT_LINKS, r.characterId), [r.id]);
+  const now = Date.now();
+  await db.miningTaxPaymentLinks.bulkPut(records.map((r) => ({ ...r, updatedAt: now })));
 }
 
 const syncAll = (characterIds: Iterable<number>) => {

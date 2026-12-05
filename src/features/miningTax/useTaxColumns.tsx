@@ -31,12 +31,12 @@ import { StatusPill } from '@/features/miningTax/StatusPill';
 import { CorpStatusPill } from '@/features/miningTax/corpBook/CorpStatusPill';
 import { CorpCorrectedAmount, CorpOverlapMark } from '@/features/miningTax/corpBook/CorpLineMarks';
 import type { CorpRowInfo } from '@/features/miningTax/corpBook/corpRows';
-import { labelWithoutSystem } from './assignmentLabel';
+import { displayPlaceLabel } from './assignmentLabel';
 import { OreIcon } from './OreIcon';
 import { formatCount } from '@/lib/formatCount';
 import type { TaxColumnId } from './taxColumns';
 
-const SELECT_COLUMN_CLASS = 'w-9 pl-2 pr-0';
+const SELECT_COLUMN_CLASS = 'dt-select-cell w-9 pl-2 pr-0';
 
 export function statusLabel(t: (key: string) => string, status: MiningTaxRowStatus): string {
   return t(`miningTax.status.${STATUS_LABEL_KEY[status]}`);
@@ -47,7 +47,8 @@ interface UseTaxColumnsInput {
   showOreColumn: boolean;
   showValueColumn: boolean;
   showCharacterColumn: boolean;
-  showSelectColumn: boolean;
+  showOpenSelectColumn: boolean;
+  showHistorySelectColumn: boolean;
   visibleColumns: readonly TaxColumnId[];
   typeNames: ReadonlyMap<number, string> | undefined;
   systemSecurity: ReadonlyMap<number, number> | undefined;
@@ -68,7 +69,8 @@ export function useTaxColumns({
   showOreColumn,
   showValueColumn,
   showCharacterColumn,
-  showSelectColumn,
+  showOpenSelectColumn,
+  showHistorySelectColumn,
   visibleColumns,
   typeNames,
   systemSecurity,
@@ -244,13 +246,11 @@ export function useTaxColumns({
         className: 'sm:truncate',
         render: (dr) => {
           const name = payeeDisplayName(dr);
-          const label = dr.assignment?.label
-            ? labelWithoutSystem(dr.assignment.label, systemName(dr))
-            : dr.corp?.kind === 'row' &&
-                dr.corp.view.open === true &&
-                dr.corp.view.structureId === undefined
-              ? t('miningTax.corpBook.refineryNotRecorded')
-              : undefined;
+          const label = displayPlaceLabel(
+            dr,
+            systemName(dr),
+            t('miningTax.corpBook.refineryNotRecorded')
+          );
           return (
             <HintText content={label ? `${name} · ${label}` : name} desktopOnly onlyWhenTruncated>
               {name}
@@ -333,32 +333,29 @@ export function useTaxColumns({
       (column) => column.id === 'date' || visibleColumns.includes(column.id as TaxColumnId)
     );
 
-    const selectColumns: DataTableColumn<DisplayRow>[] = showSelectColumn
-      ? [
-          {
-            id: 'select',
-            header: '',
-            className: SELECT_COLUMN_CLASS,
-            headerCellClassName: 'sm:w-9',
-            stackEdge: 'start',
-            render: (dr: DisplayRow) =>
-              isSelectable(dr) ? (
-                <label className={touchCheckboxLabelClassName}>
-                  <Checkbox
-                    aria-label={t('miningTax.selectRow', {
-                      date: dateLabel(dr),
-                      system: systemName(dr),
-                    })}
-                    checked={selection.has(dr.key)}
-                    onChange={() => toggleRowSelected(dr.key)}
-                  />
-                </label>
-              ) : null,
-          },
-        ]
-      : [];
-    const openColumns: DataTableColumn<DisplayRow>[] = [...selectColumns, ...baseColumns];
-    const historyColumns: DataTableColumn<DisplayRow>[] = [...selectColumns, ...baseColumns];
+    const selectColumn: DataTableColumn<DisplayRow> = {
+      id: 'select',
+      header: '',
+      className: SELECT_COLUMN_CLASS,
+      headerCellClassName: 'sm:w-9',
+      stackEdge: 'start',
+      render: (dr: DisplayRow) =>
+        isSelectable(dr) ? (
+          <label className={touchCheckboxLabelClassName}>
+            <Checkbox
+              aria-label={t('miningTax.selectRow', {
+                date: dateLabel(dr),
+                system: systemName(dr),
+              })}
+              checked={selection.has(dr.key)}
+              onChange={() => toggleRowSelected(dr.key)}
+            />
+          </label>
+        ) : null,
+    };
+    const withSelect = (show: boolean) => (show ? [selectColumn, ...baseColumns] : baseColumns);
+    const openColumns = withSelect(showOpenSelectColumn);
+    const historyColumns = withSelect(showHistorySelectColumn);
     return { allColumns, baseColumns, openColumns, historyColumns };
   }, [
     t,
@@ -366,7 +363,8 @@ export function useTaxColumns({
     showOreColumn,
     showValueColumn,
     showCharacterColumn,
-    showSelectColumn,
+    showOpenSelectColumn,
+    showHistorySelectColumn,
     visibleColumns,
     typeNames,
     systemSecurity,

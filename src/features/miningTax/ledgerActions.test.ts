@@ -4,7 +4,7 @@ import type { MiningLedgerEntry } from '@/engine/miningTax/types';
 import { computeOwnership } from '@/engine/miningTax/ownership';
 import { planClosedDayFix as planWith, type ClosedDay } from '@/engine/corpTaxBook/closedDayFix';
 import { readTombstones, tombstoneKey } from '@/sync/localBookkeeping';
-import { MINING_TAX_ASSIGNMENTS, PAYEES } from '@/sync/syncedCollections';
+import { MINING_TAX_ASSIGNMENTS, MINING_TAX_PAYMENT_LINKS, PAYEES } from '@/sync/syncedCollections';
 import { coalesceAssignments } from './coalesce';
 import { loadDefaultOptOuts, useDefaultOptOuts } from './defaultOptOuts';
 import type { GroupMember, DisplayRow } from './groupRows';
@@ -18,7 +18,9 @@ import {
   continueSession,
   deletePayee,
   dismiss,
+  dismissOrphaned,
   dismissOwed,
+  undoDismissOrphaned,
   fixClosedDay,
   undoClosedDayFix,
   unassign,
@@ -305,6 +307,102 @@ describe('dismissOwed', () => {
 
     expect(result).toMatchObject({ ok: false, reason: 'save-failed' });
     expect(await stored()).toEqual([day]);
+  });
+});
+
+describe('dismissOrphaned', () => {
+  const live: PayeeRecord = {
+    id: 'p1',
+    characterId: CHAR,
+    name: 'Live',
+    defaultTaxPct: 10,
+    updatedAt: 1,
+  };
+  const deadLink = {
+    id: 'journal:41',
+    characterId: CHAR,
+    payeeId: 'gone',
+    kind: 'journal' as const,
+    refId: 41,
+    amount: 100,
+    paidOn: '2026-09-06',
+    source: 'manual' as const,
+    updatedAt: 1,
+  };
+  const linkTombstones = async () =>
+    (await readTombstones(tombstoneKey(MINING_TAX_PAYMENT_LINKS, CHAR))).map((t) => t.id);
+
+  beforeEach(async () => {
+    await db.payees.put(live);
+    await db.miningTaxPaymentLinks.clear();
+    await db.miningTaxPaymentLinks.put(deadLink);
+  });
+
+  it('dismisses rows of a deleted Payee only, and frees its payments once none are left', async () => {
+    const days = [
+      assignment({ id: 'a1', date: '2026-09-04', payeeId: 'gone' }),
+      assignment({ id: 'a2', date: '2026-09-05', payeeId: 'gone' }),
+      assignment({ id: 'a3', date: '2026-09-06', payeeId: 'p1' }),
+    ];
+    await db.miningTaxAssignments.bulkPut(days);
+
+    const result = await dismissOrphaned(days);
+    if (!result.ok) throw new Error('dismiss failed');
+
+    expect(result.value.originals.map((a) => a.id)).toEqual(['a1', 'a2']);
+    const rows = await stored();
+    expect(rows.find((a) => a.id === 'a3')?.payeeId).toBe('p1');
+    expect(
+      rows
+        .filter((a) => a.status === 'dismissed')
+        .map((a) => a.date)
+        .sort()
+    ).toEqual(['2026-09-04', '2026-09-05']);
+    expect(await db.miningTaxPaymentLinks.count()).toBe(0);
+    expect(await linkTombstones()).toEqual(['journal:41']);
+  });
+
+  it('keeps the payments on the deleted Payee while some of its rows are left', async () => {
+    const days = [
+      assignment({ id: 'a1', date: '2026-09-04', payeeId: 'gone' }),
+      assignment({ id: 'a2', date: '2026-09-05', payeeId: 'gone' }),
+    ];
+    await db.miningTaxAssignments.bulkPut(days);
+
+    await dismissOrphaned([days[0]!]);
+
+    expect((await db.miningTaxPaymentLinks.get('journal:41'))?.payeeId).toBe('gone');
+  });
+
+  it('writes nothing when asked again for rows it already dismissed', async () => {
+    const day = assignment({ id: 'a1', payeeId: 'gone' });
+    await db.miningTaxAssignments.put(day);
+    await dismissOrphaned([day]);
+
+    const again = await dismissOrphaned([day]);
+
+    expect(again.ok && again.value.dismissed).toEqual([]);
+    expect(await db.miningTaxAssignments.count()).toBe(1);
+  });
+
+  it('undo puts the rows and their payments back', async () => {
+    const days = [
+      assignment({ id: 'a1', date: '2026-09-04', payeeId: 'gone' }),
+      assignment({ id: 'a2', date: '2026-09-05', payeeId: 'gone' }),
+    ];
+    await db.miningTaxAssignments.bulkPut(days);
+    const result = await dismissOrphaned(days);
+    if (!result.ok) throw new Error('dismiss failed');
+
+    expect(await undoDismissOrphaned(result.value)).toEqual({ ok: true, value: undefined });
+
+    const rows = (await stored()).sort((a, b) => a.id.localeCompare(b.id));
+    expect(rows.map((r) => [r.id, r.payeeId, r.status])).toEqual([
+      ['a1', 'gone', days[0]!.status],
+      ['a2', 'gone', days[1]!.status],
+    ]);
+    expect((await db.miningTaxPaymentLinks.get('journal:41'))?.payeeId).toBe('gone');
+    expect(await linkTombstones()).toEqual([]);
   });
 });
 

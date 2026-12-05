@@ -5,7 +5,7 @@ import { RefineFigureButton } from '@/features/market/RefineFigureButton';
 import { formatCount } from '@/lib/formatCount';
 import { oreBreakdownSummary, sumUnits } from './oreBreakdown';
 import type { OverviewColumnId } from './overviewColumns';
-import type { MiningYieldViewRow } from './overviewView';
+import { higherValue, type HigherValue, type MiningYieldViewRow } from './overviewView';
 import { UnpricedIsk } from './UnpricedIsk';
 import { sumVolume } from './volume';
 import { VolumeDisplay } from './volumeDisplay';
@@ -29,6 +29,7 @@ export interface OverviewColumnsInput {
   systemSecurity: ReadonlyMap<number, number>;
   typeNames: ReadonlyMap<number, string>;
   typeVolumes: ReadonlyMap<number, number>;
+  refining: boolean;
   onOpenRefine: ((row: MiningYieldViewRow) => void) | null;
 }
 
@@ -39,11 +40,20 @@ export function overviewColumnsById({
   systemSecurity,
   typeNames,
   typeVolumes,
+  refining,
   onOpenRefine,
 }: OverviewColumnsInput): Record<OverviewColumnId, DataTableColumn<MiningYieldViewRow>> {
-  const refined = (row: MiningYieldViewRow) => (
-    <UnpricedIsk valuation={row.valuation} value={row.valuation.refineValue} />
-  );
+  const marked = (row: MiningYieldViewRow, side: HigherValue, value: number) => {
+    const figure = <UnpricedIsk valuation={row.valuation} value={value} />;
+    if (higherValue(row, refining) !== side) return figure;
+    return (
+      <span className="font-semibold text-isk-pos">
+        {figure}
+        <span className="sr-only"> ({t('miningTax.overview.higherValue')})</span>
+      </span>
+    );
+  };
+  const refined = (row: MiningYieldViewRow) => marked(row, 'refined', row.valuation.refineValue);
   return {
     character: {
       id: 'character',
@@ -93,7 +103,7 @@ export function overviewColumnsById({
       header: t('miningTax.overview.oreValue', { side: valueOnWord }),
       align: 'right',
       className: 'whitespace-nowrap',
-      render: (row) => <UnpricedIsk valuation={row.valuation} value={row.valuation.rawValue} />,
+      render: (row) => marked(row, 'ore', row.valuation.rawValue),
       sortValue: (row) => row.valuation.rawValue,
       stackAffix: { before: `${t('miningTax.overview.oreValueShort')} ` },
     },

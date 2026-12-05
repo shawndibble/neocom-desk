@@ -1,6 +1,6 @@
-import { isDayBillable } from '../corpTaxBook/billable';
+import { isOpenDay } from '../corpTaxBook/billable';
 import { minerIdFor, type Miner } from '../corpTaxBook/charges';
-import { observedEntryKey } from '../corpTaxBook/observed';
+import { knownRefinery, observedEntryKey } from '../corpTaxBook/observed';
 import { resolveRate, type RateScope, type TaxRate } from '../corpTaxBook/rates';
 import type { ObservedMiningEntry } from '../corpTaxBook/types';
 import { defaultOptOutKey, isUnpaidDefault } from './defaultSystems';
@@ -65,14 +65,6 @@ function coversEntry(book: AutoAssignBook, e: MiningLedgerEntry): boolean {
   );
 }
 
-function isOpenDay(book: AutoAssignBook, date: string, now: string): boolean {
-  return !isDayBillable(date, {
-    now,
-    ...(book.lastSyncedAt !== undefined ? { lastSyncedAt: book.lastSyncedAt } : {}),
-    ...(book.graceHours !== undefined ? { graceHours: book.graceHours } : {}),
-  });
-}
-
 function placeSeen(book: AutoAssignBook, e: MiningLedgerEntry) {
   const inSystem = book.observed.filter((o) => o.solarSystemId === e.solarSystemId);
   const mine = inSystem.filter((o) => o.characterId === e.characterId);
@@ -83,8 +75,12 @@ function placeSeen(book: AutoAssignBook, e: MiningLedgerEntry) {
     .filter((o) => o.date < e.date)
     .sort((a, b) => b.date.localeCompare(a.date) || a.structureId - b.structureId)[0];
   const seen = today ?? before;
-  const structures = [...new Set(inSystem.map((o) => o.structureId))];
-  const structureId = seen?.structureId ?? (structures.length === 1 ? structures[0] : undefined);
+  const structureId =
+    seen?.structureId ??
+    knownRefinery(
+      inSystem,
+      e.oreLines.map((l) => l.typeId)
+    );
   const moonId =
     seen?.moonId ??
     inSystem
@@ -95,7 +91,6 @@ function placeSeen(book: AutoAssignBook, e: MiningLedgerEntry) {
 
 function rateOf(book: AutoAssignBook, e: MiningLedgerEntry, minerId: string) {
   const { today, seen, structureId, moonId } = placeSeen(book, e);
-  const labelled = seen?.structureId;
   const isGuest = seen
     ? seen.recordedCorporationId !== book.corporationId
     : book.memberCharacterIds !== undefined && !book.memberCharacterIds.includes(e.characterId);
@@ -109,7 +104,7 @@ function rateOf(book: AutoAssignBook, e: MiningLedgerEntry, minerId: string) {
     isGuest,
     ...(seen ? { minerCorporationId: seen.recordedCorporationId } : {}),
   });
-  return { rate, labelled };
+  return { rate, structureId };
 }
 
 export function planBookAutoAssign(input: BookAutoAssignInput): BookAutoAssignSlice[] {
@@ -139,9 +134,9 @@ export function planBookAutoAssign(input: BookAutoAssignInput): BookAutoAssignSl
       isUnpaidDefault(a) && !(a.payeeId !== undefined && ownIds.has(a.payeeId));
     if (!covering.every(takeable)) continue;
     const minerId = minerIdFor(e.characterId, book.miners, e.date);
-    const { rate, labelled } = rateOf(book, e, minerId);
+    const { rate, structureId } = rateOf(book, e, minerId);
     if (!rate) continue;
-    const label = labelled === undefined ? undefined : book.structureNames?.[labelled];
+    const label = structureId === undefined ? undefined : book.structureNames?.[structureId];
     slices.push({
       corporationId: book.corporationId,
       characterId: e.characterId,

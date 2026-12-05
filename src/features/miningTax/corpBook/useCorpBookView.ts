@@ -14,6 +14,7 @@ import {
   readTrackedCorpBooks,
   withStoredBooks,
 } from './corpBookSources';
+import { bookPriceScope, type PriceScope } from '@/engine/corpTaxBook/bookPriceScope';
 import { buildCorpBookView, type CorpBookView } from './corpBookView';
 import { MINUTE_MS } from '@/lib/age';
 import { payeesOfBookCorporation } from '@/engine/miningTax/payeeCorporation';
@@ -113,12 +114,24 @@ export function useCorpBookView({
     };
   }, [loadedLedger, reloadKey, version, startLoad, readRetained, patchFresh]);
 
+  const priceScopes = useMemo(() => {
+    const now = new Date(nowMs).toISOString();
+    const mined = (rows ?? []).map((r) => r.entry);
+    return JSON.stringify(
+      (freshLoaded ?? []).map((b) => [b.corporationId, bookPriceScope(b, mined, now)])
+    );
+  }, [freshLoaded, rows, nowMs]);
+  const scopes = useMemo(
+    () => new Map(JSON.parse(priceScopes) as [number, PriceScope][]),
+    [priceScopes]
+  );
+
   useEffect(() => {
     if (freshLoaded === undefined || freshLoaded.length === 0 || activeCharacterId === null) return;
     let cancelled = false;
     const save = startLoad();
     void (async () => {
-      const prices = await loadBookPrices(freshLoaded);
+      const prices = await loadBookPrices(freshLoaded, scopes);
       if (cancelled) return;
       const merged = new Map([...(readRetained()?.pricesByCorp ?? NO_PRICES), ...prices]);
       patchFresh({ pricesByCorp: merged });
@@ -127,7 +140,7 @@ export function useCorpBookView({
     return () => {
       cancelled = true;
     };
-  }, [freshLoaded, activeCharacterId, startLoad, readRetained, patchFresh]);
+  }, [freshLoaded, activeCharacterId, startLoad, readRetained, patchFresh, scopes]);
 
   useEffect(() => {
     for (const book of loaded) {

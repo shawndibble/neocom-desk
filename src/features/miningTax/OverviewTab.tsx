@@ -365,6 +365,7 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
     systemSecurity: data?.systemSecurity ?? new Map(),
     typeNames: data?.typeNames ?? EMPTY_NAMES,
     typeVolumes: data?.typeVolumes ?? new Map(),
+    refining,
     onOpenRefine: isMid ? openRefine : null,
   });
 

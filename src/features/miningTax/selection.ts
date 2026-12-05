@@ -85,7 +85,7 @@ export function isSelectableRow(dr: DisplayRow, orphaned = false): boolean {
   if (isBookRow(dr)) return false;
   if (dr.status === 'unassigned') return true;
   if (dr.assignment === null) return false;
-  return orphaned || dr.status === 'outstanding' || dr.status === 'paid';
+  return orphaned || dr.status === 'outstanding';
 }
 
 export function payeeChangeInput(
