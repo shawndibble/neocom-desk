@@ -193,7 +193,7 @@ describe('TaxTab: entries of a deleted Payee', () => {
     for (const name of ['Settle up 0', 'Link payment', 'Combine 2', 'Dismiss 0']) {
       expect(bar.getByRole('button', { name })).toHaveAttribute('aria-disabled', 'true');
     }
-    const change = bar.getByRole('button', { name: 'Change Payee…' });
+    const change = bar.getByRole('button', { name: 'Change Payee' });
     expect(change).not.toHaveAttribute('aria-disabled');
 
     await user.click(change);

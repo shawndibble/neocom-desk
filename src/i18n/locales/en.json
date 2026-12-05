@@ -9899,7 +9899,7 @@
       "unknownEntity": "EVE id {{id}}"
     },
     "changePayee": {
-      "action": "Change Payee…",
+      "action": "Change Payee",
       "title_one": "Change the Payee of {{count}} entry",
       "title_other": "Change the Payee of {{count}} entries",
       "body": "Tax % stays as it is. Payments of a deleted Payee move with its entries.",
