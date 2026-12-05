@@ -225,6 +225,8 @@ export function rigBonusPct(
 
 export type ScienceJob = 'copying' | 'invention';
 
+export type InventionRankBasis = 'build' | 'sell';
+
 export type LabRigBonus = 'time' | 'cost';
 
 const LAB_RIG_LINES: Readonly<

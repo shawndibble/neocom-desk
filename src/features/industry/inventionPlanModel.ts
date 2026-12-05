@@ -1,4 +1,3 @@
-import type { InventionRankBasis } from '@/db';
 import {
   chanceOfAtLeast,
   defaultInventionAttempts,
@@ -15,6 +14,7 @@ import { materialCostLines } from '@/engine/industry/sourcing';
 import type {
   FacilityContext,
   HubPrices,
+  InventionRankBasis,
   MaterialCostLine,
   SkillLevels,
 } from '@/engine/industry/types';
@@ -216,8 +216,12 @@ export function inventionPlanModel(input: InventionPlanModelInput): InventionPla
             regionalTaxPct: snapshot.regionalTaxPct,
           }
         );
-  const copyFeeEach = settings.copyFirst ? fee('copying', snapshot.copyingCostIndex) : 0;
-  const inventionFeeEach = fee('invention', snapshot.inventionCostIndex);
+  const indexOverride =
+    plan.costIndexOverridePct === undefined ? undefined : plan.costIndexOverridePct / 100;
+  const copyFeeEach = settings.copyFirst
+    ? fee('copying', indexOverride ?? snapshot.copyingCostIndex)
+    : 0;
+  const inventionFeeEach = fee('invention', indexOverride ?? snapshot.inventionCostIndex);
 
   const quote = inventionQuote({
     baseProbability: recipe.baseProbability,

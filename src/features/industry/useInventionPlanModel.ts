@@ -27,6 +27,7 @@ export interface InventionPlanModelOptions extends Pick<
 export interface InventionPlanModelLoad {
   model: InventionPlanModel | null;
   status: AsyncLoad<unknown>['status'];
+  slotsKnown: boolean;
   retry: () => void;
 }
 
@@ -105,9 +106,10 @@ export function useInventionPlanModel(
     });
   }, [recipe, characters, modifiers, slots, plan.characterId]);
 
+  const skillsLoaded = characterIds.every((id) => modifiers.has(id));
   const model = useMemo(() => {
     const market = sources.data?.market;
-    if (!market) return null;
+    if (!market || !skillsLoaded) return null;
     return inventionPlanModel({
       plan,
       catalog,
@@ -118,7 +120,21 @@ export function useInventionPlanModel(
       comparableAsks,
       buildContext,
     });
-  }, [sources.data, plan, catalog, inventors, ownedBlueprints, comparableAsks, buildContext]);
+  }, [
+    sources.data,
+    skillsLoaded,
+    plan,
+    catalog,
+    inventors,
+    ownedBlueprints,
+    comparableAsks,
+    buildContext,
+  ]);
 
-  return { model, status: sources.status, retry: sources.retry };
+  return {
+    model,
+    status: sources.status === 'ready' && !skillsLoaded ? 'loading' : sources.status,
+    slotsKnown: slots !== null,
+    retry: sources.retry,
+  };
 }

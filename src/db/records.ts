@@ -3,6 +3,7 @@ import type { CachedPage, EsiCacheMetaRecord } from './esiCacheMeta';
 import type { Attributes, Implants, PlanEntry, PlanMilestone } from '@/engine/types';
 import type {
   FacilityKind,
+  InventionRankBasis,
   MaterialPriceBasis,
   MaterialSourcing,
   OwnedStockScope,
@@ -102,8 +103,6 @@ export interface QuickbarRecord {
   items: QuickbarItem[];
   updatedAt: number;
 }
-
-export type InventionRankBasis = 'build' | 'sell';
 
 export interface InventionPlanSettings {
   copyFirst: boolean;

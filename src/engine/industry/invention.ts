@@ -9,6 +9,7 @@ import type {
   FacilityPreset,
   HubPrices,
   IndustryBlueprint,
+  InventionRankBasis,
   ScienceJob,
   SkillLevels,
 } from './types';
@@ -263,8 +264,6 @@ export function defaultInventionAttempts(
   }
   return null;
 }
-
-export type InventionRankBasis = 'build' | 'sell';
 
 export interface RankedInventionTier<T> {
   tier: T;

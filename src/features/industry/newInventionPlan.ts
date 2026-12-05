@@ -8,7 +8,12 @@ import {
   type ActivityFacilityDefaults,
 } from './facilityDefaults';
 import { isInventionPlan, type InventionPlanRecord } from './inventionPlan';
-import { loadNewPlanHubInputs, mostRecentlyUpdatedPlan, newBuildPlan } from './newBuildPlan';
+import {
+  latestUpdated,
+  loadNewPlanHubInputs,
+  mostRecentlyUpdatedPlan,
+  newBuildPlan,
+} from './newBuildPlan';
 
 export interface NewInventionPlanOptions {
   name: string;
@@ -19,12 +24,6 @@ export interface NewInventionPlanOptions {
   updatedAt?: number;
 }
 
-function latestInventionPlan(plans: readonly BuildPlanRecord[]): InventionPlanRecord | null {
-  const invention = plans.filter(isInventionPlan);
-  if (invention.length === 0) return null;
-  return invention.reduce((latest, p) => (p.updatedAt > latest.updatedAt ? p : latest));
-}
-
 export function newInventionPlan(
   characterId: number,
   t2Entry: BlueprintCatalogEntry,
@@ -32,7 +31,7 @@ export function newInventionPlan(
   options: NewInventionPlanOptions,
   facilityDefaults: ActivityFacilityDefaults = DEFAULT_ACTIVITY_FACILITY_DEFAULTS
 ): InventionPlanRecord {
-  const fromInvention = latestInventionPlan(existing);
+  const fromInvention = latestUpdated(existing.filter(isInventionPlan));
   const base = newBuildPlan(
     characterId,
     t2Entry,

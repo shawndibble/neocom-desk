@@ -48,12 +48,15 @@ export function startingLocation(
     : { facility: fallbackFacility(activity), rigFit: EMPTY_RIG_FIT, facilityTaxPct: null };
 }
 
+export function latestUpdated<T extends { updatedAt: number }>(items: readonly T[]): T | null {
+  if (items.length === 0) return null;
+  return items.reduce((latest, p) => (p.updatedAt > latest.updatedAt ? p : latest));
+}
+
 export function mostRecentlyUpdatedPlan(
   plans: readonly BuildPlanRecord[] | undefined
 ): BuildPlanRecord | null {
-  const manufacturing = plans?.filter(isManufacturingPlan) ?? [];
-  if (manufacturing.length === 0) return null;
-  return manufacturing.reduce((latest, p) => (p.updatedAt > latest.updatedAt ? p : latest));
+  return latestUpdated(plans?.filter(isManufacturingPlan) ?? []);
 }
 
 export function newPlanHubId(defaultsFrom?: BuildPlanRecord | null): TradeHub['id'] {

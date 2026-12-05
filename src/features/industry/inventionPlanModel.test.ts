@@ -205,6 +205,17 @@ describe('inventionPlanModel', () => {
     expect(held.seconds.copy).toBe(0);
   });
 
+  it('prices both science jobs at the plan’s cost index override', () => {
+    const at = (costIndexOverridePct?: number) =>
+      inventionPlanModel(
+        input({ plan: { ...plan({ attempts: { 1: 1 } }), costIndexOverridePct } })
+      )!.jobs.map((j) => j.feeEach!);
+    const [copyEsi, inventionEsi] = at();
+    const [copyOverride, inventionOverride] = at(10);
+    expect(copyOverride - copyEsi).toBeCloseTo(20 * (0.1 - 0.05), 6);
+    expect(inventionOverride).toBeCloseTo(inventionEsi, 6);
+  });
+
   it('flags a missing T1 original instead of dropping the copy fee', () => {
     const model = inventionPlanModel(input({ ownedBlueprints: [] }))!;
     expect(model.ownsT1Original).toBe(false);
