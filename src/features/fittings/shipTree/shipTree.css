@@ -52,20 +52,16 @@
   top: 6px;
   width: 80px;
   height: 64px;
+  object-fit: contain;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.isis-tile > img.render {
   object-fit: cover;
   opacity: 0.95;
-  mix-blend-mode: screen;
   filter: grayscale(1) contrast(1.6) brightness(1.15);
   -webkit-mask-image: radial-gradient(ellipse at 50% 50%, #000 30%, transparent 72%);
   mask-image: radial-gradient(ellipse at 50% 50%, #000 30%, transparent 72%);
-  pointer-events: none;
-}
-.isis-tile > img.silhouette {
-  object-fit: contain;
-  opacity: 1;
-  filter: none;
-  -webkit-mask-image: none;
-  mask-image: none;
 }
 @media (hover: hover) {
   .isis-tile:hover {

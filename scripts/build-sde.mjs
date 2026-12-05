@@ -1,7 +1,13 @@
 #!/usr/bin/env node
 
 import { runSanityChecks } from './lib/bakeChecks.mjs';
-import { CACHE_DIR, FILES, SHIP_CATEGORY_ID, SHIP_SILHOUETTE_DIR } from './lib/bakeConstants.mjs';
+import {
+  CACHE_DIR,
+  FILES,
+  SHIP_CATEGORY_ID,
+  SHIP_SILHOUETTE_DIR,
+  SHIP_TREE_SILHOUETTE_SHARE_MIN,
+} from './lib/bakeConstants.mjs';
 import { download, parseCsv } from './lib/bakeCsv.mjs';
 import {
   MAP_FILES,
@@ -192,16 +198,14 @@ async function main() {
     dgmTypeAttributes: raw['dgmTypeAttributes.csv'],
     dgmAttributeTypes: raw['dgmAttributeTypes.csv'],
   });
-  const silhouettes = await bakeShipSilhouettes({
+  shipTree.ships = await bakeShipSilhouettes({
     ships: shipTree.ships,
     ccpTypes,
     graphics: parseJsonl(ccpStaticData['graphics.jsonl']),
     userAgent: ESI_USER_AGENT,
     outDir: SHIP_SILHOUETTE_DIR,
+    minShare: SHIP_TREE_SILHOUETTE_SHARE_MIN,
   });
-  shipTree.ships = shipTree.ships.map((ship) =>
-    silhouettes.has(ship.typeID) ? { ...ship, silhouette: silhouettes.get(ship.typeID) } : ship
-  );
 
   const bakedSkillIds = new Set(skills.map((s) => s.typeID));
   const skillPlanRecords = parseJsonl(ccpStaticData['skillPlans.jsonl']);

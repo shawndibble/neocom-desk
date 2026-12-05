@@ -417,7 +417,7 @@ fetch+memoize the built JSON once per session.
 It reads Fuzzwork's build-numbered dump and CCP's JSONL export of the same
 game build (it fails if they differ) and records that build in
 `scripts/sde-build.json`. It also writes the Ship Tree's hull silhouettes,
-`public/images/ship-tree/hull/*.png`, from the live client's resfile index
+`public/images/ship-tree/hull/<hull>.<md5>.png`, from the live client's resfile index
 (`scripts/lib/shipSilhouettes.mjs`). `.github/workflows/sde-refresh.yml` reruns it
 nightly when both sources move to a newer build and opens an auto-merging PR.
 

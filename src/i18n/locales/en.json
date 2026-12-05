@@ -129,7 +129,7 @@
       "loadFailedOffline": "The ship tree isn't downloaded on this device yet. Connect once, then try again.",
       "masteriesUnavailable": "Mastery badges need data that isn't downloaded on this device yet.",
       "noCharacter": "No character selected — every hull shows as untrained. Log in to see which you can fly.",
-      "credit": "Ship tree icons and emblems are EVE Online artwork © CCP hf., copied from the EVE University wiki and the game. EVE Online and the EVE logo are trademarks of CCP hf.",
+      "credit": "Ship tree icons, emblems and hull silhouettes are EVE Online artwork © CCP hf., copied from the EVE University wiki and the game. EVE Online and the EVE logo are trademarks of CCP hf.",
       "view": {
         "label": "Ship tree view",
         "map": "Map",
