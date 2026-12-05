@@ -356,7 +356,7 @@ test("a corporation's new book is its one card; the pilot's older personal histo
 
   await page.getByRole('button', { name: 'Payees', exact: true }).click();
   const manage = page.getByRole('dialog', { name: 'Manage Payees' });
-  await expect(manage).toContainText(`Tracked by ${CORP_NAME}'s Corp Tax Book now`);
+  await expect(manage).toContainText('Tracked by its Corp Tax Book now');
   await expect(manage.getByRole('button', { name: /^Archive/ })).toHaveCount(0);
   await manage.getByRole('button', { name: 'Old history' }).click();
   const own = ledgerOf(page, CORP_NAME);

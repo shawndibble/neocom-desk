@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { COMBOBOX_NAV_KEYS, moveHighlight, type ComboboxNavKey } from './comboboxNav';
 
 export function useCombobox({
@@ -40,7 +40,13 @@ export function useCombobox({
       'aria-controls': open ? listboxId : undefined,
       'aria-activedescendant': activeIndex === null ? undefined : optionId(activeIndex),
     },
-    listboxProps: { id: listboxId, role: 'listbox' as const },
+    listboxProps: {
+      id: listboxId,
+      role: 'listbox' as const,
+      onMouseDown: (event: MouseEvent<HTMLElement>) => {
+        if (event.target === event.currentTarget) event.preventDefault();
+      },
+    },
     optionProps: (index: number) => ({
       id: optionId(index),
       role: 'option' as const,

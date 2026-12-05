@@ -9729,6 +9729,7 @@
       "archiveOwes": "Settle what you owe to archive this Payee.",
       "archivedTitle": "Archived",
       "trackedByBook": "Tracked by {{corp}}'s Corp Tax Book now",
+      "trackedByOwnBook": "Tracked by its Corp Tax Book now",
       "oldHistory": "Old history",
       "credit": "{{amount}} ISK credit",
       "sharedByCharacters_one": "Used by {{count}} character",
