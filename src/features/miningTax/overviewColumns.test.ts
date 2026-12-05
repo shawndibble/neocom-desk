@@ -6,7 +6,6 @@ import {
   useVisibleOverviewColumns,
   VISIBLE_OVERVIEW_COLUMNS_KEY,
   visibleAvailableColumns,
-  withRefineDelta,
 } from './overviewColumns';
 
 describe('availableOverviewColumns', () => {
@@ -59,16 +58,7 @@ describe('the stored column list', () => {
     expect(useVisibleOverviewColumns.getState().value).toEqual(['system', 'rawValue']);
   });
 
-  it('gains Refine +/- beside a stored Refined value', () => {
-    expect(withRefineDelta(['system', 'refineValue'])).toEqual([
-      'system',
-      'refineValue',
-      'refineDelta',
-    ]);
-    expect(withRefineDelta(['system'])).toEqual(['system']);
-  });
-
-  it('shows Refine +/- by default', () => {
-    expect(DEFAULT_VISIBLE_OVERVIEW_COLUMNS).toContain('refineDelta');
+  it('leaves Refine +/- opt-in', () => {
+    expect(DEFAULT_VISIBLE_OVERVIEW_COLUMNS).not.toContain('refineDelta');
   });
 });

@@ -11,7 +11,6 @@ import {
 import { afterFirstPull } from '@/features/market/pageHubSeed';
 import { setPricePercentFor, usePagePricePercents } from '@/features/market/pagePricePercents';
 import { createLocalSetting } from '@/lib/useLocalSetting';
-import { useVisibleOverviewColumns, withRefineDelta } from './overviewColumns';
 
 export const LEGACY_BASIS_KEY = 'miningYieldPriceBasis';
 export const LEGACY_BUYBACK_KEY = 'miningYieldBuybackRate';
@@ -60,10 +59,5 @@ async function migrate(): Promise<void> {
       await setPricePercentFor('mining', rate);
     }
   }
-  const columns = useVisibleOverviewColumns.getState();
-  await columns.hydrate();
-  const stored = useVisibleOverviewColumns.getState().value;
-  const upgraded = withRefineDelta(stored);
-  if (upgraded !== stored) await columns.setValue(upgraded);
   await db.settings.put({ key: OVERVIEW_PRICES_MIGRATED_KEY, value: true });
 }

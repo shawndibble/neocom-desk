@@ -10,6 +10,7 @@ import { miningRowAppraisal, pricesOnBasis } from '@/engine/miningTax/rowApprais
 import type { MiningYieldRow } from './yieldSnapshot';
 import { priceMap } from '@/engine/miningTax/oreLines';
 import { atPercent } from '@/features/market/pagePricePercents';
+import { iskGains } from '@/lib/signedIsk';
 
 export interface OverviewBasis {
   valueOn: RefineBasis;
@@ -43,6 +44,17 @@ export function viewRow(
     sellValue: atPercent(source.byValueOn.sell.rawValue, percent),
     refineDelta: valuation.pricedAll ? valuation.refineValue - valuation.rawValue : null,
   };
+}
+
+export type HigherValue = 'ore' | 'refined';
+
+export function higherValue(
+  row: Pick<MiningYieldViewRow, 'refineDelta'>,
+  refining: boolean
+): HigherValue | null {
+  if (!refining || row.refineDelta === null) return null;
+  if (iskGains(row.refineDelta, 0)) return 'refined';
+  return iskGains(-row.refineDelta, 0) ? 'ore' : null;
 }
 
 export function rowRefineAppraisal(

@@ -9728,6 +9728,7 @@
       "sellValue": "Sell value",
       "refineDelta": "Refine +/−",
       "refineDeltaHint": "Refined value minus ore value. Positive means refining pays more.",
+      "higherValue": "higher of ore and refined value",
       "refineBreakdownAction": "Refine breakdown",
       "oreValueStat": "Ore value ({{side}})",
       "refinedSubtitle": "Refined",

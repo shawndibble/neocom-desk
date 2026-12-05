@@ -24,7 +24,6 @@ export const DEFAULT_VISIBLE_OVERVIEW_COLUMNS: readonly OverviewColumnId[] = [
   'volume',
   'rawValue',
   'refineValue',
-  'refineDelta',
 ];
 
 export const VISIBLE_OVERVIEW_COLUMNS_KEY = 'miningYieldOverviewVisibleColumns';
@@ -35,12 +34,6 @@ export const useVisibleOverviewColumns = createColumnVisibilitySetting({
   defaultVisible: DEFAULT_VISIBLE_OVERVIEW_COLUMNS,
   retired: ['total'],
 });
-
-export function withRefineDelta(stored: readonly OverviewColumnId[]): readonly OverviewColumnId[] {
-  return stored.includes('refineValue') && !stored.includes('refineDelta')
-    ? [...stored, 'refineDelta']
-    : stored;
-}
 
 export function availableOverviewColumns(
   showRefining: boolean,
