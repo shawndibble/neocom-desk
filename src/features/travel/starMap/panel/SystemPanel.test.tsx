@@ -48,7 +48,6 @@ function InMap({ children }: { children: ReactNode }) {
     select: () => {},
     flyTo: () => {},
     register: () => () => {},
-    height: 600,
     setBottomCover,
   } satisfies StarMapApi;
   return (
@@ -110,21 +109,18 @@ describe('System panel ⋮ More actions', () => {
 });
 
 describe('System panel sheet below desktop', () => {
-  it('resizes from its grab bar and tells the map how much of it is covered', () => {
-    render(<SystemDrawer {...props} />, { wrapper: InMap });
+  it('resizes from its grab bar and registers itself with the map', () => {
+    render(<SystemDrawer {...props} placement="page" />, { wrapper: InMap });
+    const sheet = screen.getByRole('region', { name: 'Rens' });
+    expect(setBottomCover).toHaveBeenLastCalledWith({ el: sheet, settled: true });
+
     const bar = screen.getByRole('separator', { name: 'Resize the system panel' });
-    const start = Number(bar.getAttribute('aria-valuenow'));
-    expect(setBottomCover).toHaveBeenLastCalledWith({ px: start, settled: true });
-
+    const height = () => Number(bar.getAttribute('aria-valuenow'));
+    const start = height();
     fireEvent.keyDown(bar, { key: 'ArrowUp' });
-    expect(Number(bar.getAttribute('aria-valuenow'))).toBeGreaterThan(start);
-    expect(setBottomCover).toHaveBeenLastCalledWith({
-      px: Number(bar.getAttribute('aria-valuenow')),
-      settled: true,
-    });
-
+    expect(height()).toBeGreaterThan(start);
     fireEvent.keyDown(bar, { key: 'End' });
-    expect(bar).toHaveAttribute('aria-valuenow', String(600 - 48));
+    expect(height()).toBe(Math.round(window.innerHeight * 0.8));
   });
 
   it('clears its cover from the map once closed', () => {

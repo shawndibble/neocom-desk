@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import { ContextMenuContent, ContextMenuItem } from '@/components/ui/ContextMenu';
 import type { StarMapModel } from '@/engine/starMap/model';
 import securityLayer from './layers/securityLayer';
 import { StarMap } from './StarMap';
-import { useMapOverlay, type MapViewMode } from './starMapContext';
+import { useMapOverlay, useStarMap, type MapViewMode } from './starMapContext';
 import { renderFrame, type FrameState } from './starMapRender';
 
 const overlays = vi.hoisted(() => ({ list: [] as (() => null)[] }));
@@ -56,6 +56,18 @@ function TripFit() {
   useMapOverlay(planned ? TRIP_FRAME : null);
   return null;
 }
+
+function Sheet() {
+  const { setBottomCover } = useStarMap();
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    setBottomCover({ el: ref.current!, settled: true });
+    return () => setBottomCover(null);
+  }, [setBottomCover]);
+  return <div ref={ref} data-sheet="" />;
+}
+
+const sheetTop = { value: 200 };
 
 const lastCamera = () => (vi.mocked(renderFrame).mock.lastCall![1] as FrameState).camera;
 
@@ -329,5 +341,37 @@ describe('StarMap system menu', () => {
     vi.useRealTimers();
     expect(screen.queryByRole('menu')).toBeNull();
     await waitFor(() => expect(lastCamera().x).not.toBe(before.x));
+  });
+
+  it('keeps the zoom stack above the strip a bottom sheet covers, also after a scroll', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement
+    ) {
+      return (
+        this.hasAttribute('data-sheet')
+          ? { top: sheetTop.value }
+          : { top: 0, bottom: 300, height: 300 }
+      ) as DOMRect;
+    });
+    sheetTop.value = 200;
+    render(
+      <StarMap
+        model={model}
+        layer={securityLayer}
+        data={{ values: new Map(), fetchedAt: null, status: 'ready' }}
+        selectedId={1}
+        onSelect={() => {}}
+        cover="bottom"
+      >
+        <Sheet />
+      </StarMap>
+    );
+    const stack = () =>
+      screen.getByRole('button', { name: 'Zoom in' }).closest<HTMLElement>('[style*="bottom"]')!;
+    expect(stack().style.bottom).toBe('108px');
+
+    sheetTop.value = 250;
+    fireEvent.scroll(window);
+    expect(stack().style.bottom).toBe('58px');
   });
 });
