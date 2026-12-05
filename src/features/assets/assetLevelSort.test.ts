@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { DataTableSort } from '@/components/ui';
-import type { AssetTreeItemNode, AssetTreeNode } from '@/engine/assetTree';
-import { sortLevelNodes, splitLevelNodes } from './assetLevelSort';
+import type { AssetTreeBayNode, AssetTreeItemNode, AssetTreeNode } from '@/engine/assetTree';
+import {
+  buildLevelSections,
+  sortLevelNodes,
+  splitLevelNodes,
+  type LevelSectionOptions,
+} from './assetLevelSort';
 
 function item(id: number, quantity: number): AssetTreeItemNode {
   return {
@@ -48,5 +53,44 @@ describe('sortLevelNodes', () => {
   });
   it('sorts by name', () => {
     expect(ids({ columnId: 'name', direction: 'desc' })).toEqual([3, 2, 1]);
+  });
+});
+
+describe('buildLevelSections', () => {
+  const bay = (name: 'cargoHold' | 'droneBay', children: AssetTreeItemNode[]) =>
+    ({ kind: 'bay', bay: name, children }) as unknown as AssetTreeBayNode;
+  const options = (shipLevel: boolean): LevelSectionOptions => ({
+    shipLevel,
+    sortContainers: (nodes) => nodes,
+    sortItems: (nodes) => [...nodes].sort((a, b) => b.asset.quantity - a.asset.quantity),
+    bayLabel: (b) => `bay ${b.bay}`,
+    shipsAndContainersLabel: 'Ships and containers',
+    itemsLabel: 'Items',
+  });
+  const quantities = (section: { nodes: AssetTreeNode[] }) =>
+    section.nodes.map((n) => (n.kind === 'item' ? n.asset.quantity : null));
+
+  it('gives a ship one headed section per bay, sorting inside each', () => {
+    const sections = buildLevelSections(
+      [bay('cargoHold', [item(1, 5), item(2, 9)]), bay('droneBay', [item(3, 1)])],
+      options(true)
+    );
+    expect(sections.map((s) => s.label)).toEqual(['bay cargoHold', 'bay droneBay']);
+    expect(quantities(sections[0])).toEqual([9, 5]);
+  });
+
+  it('trails loose ship contents under Items', () => {
+    const sections = buildLevelSections(
+      [bay('cargoHold', [item(1, 5)]), item(9, 2)],
+      options(true)
+    );
+    expect(sections.map((s) => s.label)).toEqual(['bay cargoHold', 'Items']);
+  });
+
+  it('keeps the station layout when the level is not a ship', () => {
+    const mixed = buildLevelSections([bay('cargoHold', [item(1, 5)]), item(9, 2)], options(false));
+    expect(mixed.map((s) => s.label)).toEqual(['Ships and containers', 'Items']);
+    const onlyItems = buildLevelSections([item(9, 2)], options(false));
+    expect(onlyItems.map((s) => s.label)).toEqual([null, null]);
   });
 });
