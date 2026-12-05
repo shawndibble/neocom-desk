@@ -32,7 +32,7 @@ interface OrderBookCsvOptions {
   feeContext: OrderFeeContext | null;
   myOrderIds: ReadonlySet<number>;
   best: number | null;
-  baitReference: number | null;
+  baitReference?: number | null;
 }
 
 export function orderBookCsvColumns(
@@ -99,7 +99,8 @@ export function orderBookCsvColumns(
   if (!isBuy) {
     columns.push({
       header: t('market.exportBait'),
-      value: (order) => exportFlag(t, sellOutlierMultiple(order.price, baitReference) !== null),
+      value: (order) =>
+        exportFlag(t, sellOutlierMultiple(order.price, baitReference ?? null) !== null),
     });
   }
   if (isBuy) {

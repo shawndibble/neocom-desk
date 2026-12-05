@@ -110,7 +110,6 @@ export function useMarketOrderTables({
         feeContext,
         myOrderIds,
         best: bookBestBuy,
-        baitReference: null,
       }),
     [t, npcStationMap, solarSystemMap, exportJumpsFor, feeContext, myOrderIds, bookBestBuy]
   );

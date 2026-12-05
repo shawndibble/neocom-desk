@@ -294,7 +294,7 @@ export function useOrderBookOrchestration({
     () => new Map([...bookDepth(sortedSell), ...bookDepth(sortedBuy)]),
     [sortedSell, sortedBuy]
   );
-  const baitReference = useMemo(() => sellBaitReference(sortedSell), [sortedSell]);
+  const baitReference = useMemo(() => sellBaitReference(loadedView?.sell ?? []), [loadedView]);
   const shownSell = useMemo(
     () => (hideBait ? withoutBaitSells(sortedSell, baitReference) : sortedSell),
     [hideBait, sortedSell, baitReference]

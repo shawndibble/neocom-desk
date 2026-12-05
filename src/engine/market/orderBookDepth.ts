@@ -1,3 +1,5 @@
+import { upperMedian } from '@/engine/math';
+
 export interface DepthOrder {
   order_id: number;
   price: number;
@@ -34,9 +36,7 @@ export function sortBookSide<T extends { price: number; system_id: number }>(
 export const SELL_OUTLIER_FACTOR = 10;
 
 export function sellBaitReference(sell: readonly { price: number }[]): number | null {
-  if (sell.length === 0) return null;
-  const prices = sell.map((o) => o.price).sort((a, b) => a - b);
-  return prices[Math.floor((prices.length - 1) / 2)];
+  return sell.length === 0 ? null : upperMedian(sell.map((o) => o.price));
 }
 
 export function sellOutlierMultiple(price: number, reference: number | null): number | null {
