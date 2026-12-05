@@ -1011,18 +1011,29 @@ describe('PayeeManagerDialog: archiving and the Corp Tax Book', () => {
     await waitFor(async () => expect((await db.payees.get('ion'))?.archivedAt).toBeUndefined());
   });
 
-  it('says a book tracks a Payee that is its corporation, and offers only the old history', async () => {
+  it('says its own book tracks a Payee that is that corporation, and offers only the old history', async () => {
     const onOpenLedger = vi.fn();
+    const corp: PayeeRecord = { ...ion, entityId: 98000001, entityKind: 'corporation' };
+    await db.payees.put(corp);
+    renderDialog([corp], {
+      owedByPayee: new Map(),
+      bookOwnerOf: () => ({ corporationId: 98000001, name: 'Bureau of Unified Harvesting' }),
+      onOpenLedger,
+    });
+    expect(screen.getByText('Tracked by its Corp Tax Book now')).toBeInTheDocument();
+    expect(screen.queryByText(/Bureau of Unified Harvesting/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Archive/ })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Old history' }));
+    expect(onOpenLedger).toHaveBeenCalledWith('ion');
+  });
+
+  it('names the corporation whose book tracks a Payee that is not linked to it', () => {
     renderDialog([ion], {
       owedByPayee: new Map(),
-      bookOwnerOf: () => 'Bureau of Unified Harvesting',
-      onOpenLedger,
+      bookOwnerOf: () => ({ corporationId: 98000001, name: 'Bureau of Unified Harvesting' }),
     });
     expect(
       screen.getByText("Tracked by Bureau of Unified Harvesting's Corp Tax Book now")
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Archive/ })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Old history' }));
-    expect(onOpenLedger).toHaveBeenCalledWith('ion');
   });
 });

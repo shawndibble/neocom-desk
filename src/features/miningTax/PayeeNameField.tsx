@@ -134,7 +134,7 @@ export function PayeeNameField({
         <ul
           {...combo.listboxProps}
           aria-label={t('miningTax.payees.verify.suggestionsLabel')}
-          className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto rounded-xs border border-line bg-panel shadow-lg"
+          className="absolute left-0 z-10 mt-1 max-h-56 w-max max-w-[min(24rem,calc(100vw-8rem))] min-w-full overflow-y-auto rounded-xs border border-line bg-panel shadow-lg"
         >
           {shown.map((match, i) => (
             <li

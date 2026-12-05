@@ -38,11 +38,13 @@ import {
 } from '@/features/miningTax/corpBook/useCorpStateText';
 import { splitLedger } from '@/features/miningTax/ledgerSections';
 import { OwedBalances } from '@/features/miningTax/OwedBalances';
-import { summarizeConflicts } from '@/features/miningTax/corpBook/conflictSummary';
+import {
+  summarizeConflicts,
+  type ConflictDay,
+} from '@/features/miningTax/corpBook/conflictSummary';
 import { fixClosedDay, undoClosedDayFix } from '@/features/miningTax/ledgerActions';
 import {
   closedConflictCorps,
-  closedConflictFor,
   type ConflictNames,
 } from '@/features/miningTax/corpBook/closedConflicts';
 import type { ClosedDayPlan } from '@/engine/corpTaxBook/closedDayFix';
@@ -362,6 +364,14 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
     () => heldPaymentKeys(data?.paymentLinks ?? NO_LINKS),
     [data?.paymentLinks]
   );
+  const conflictDayTarget = ({ view, plan }: ConflictDay) => {
+    const payeeId = view.overlap?.payeeIds[0];
+    return conflictTarget(
+      view,
+      payeeId !== undefined ? payeeById.get(payeeId)?.name : undefined,
+      plan
+    );
+  };
   const resolve = useResolve({
     corpView,
     nameOf: (id) => characterNames.get(id) ?? '',
@@ -594,17 +604,15 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
                     onReviewPayments={() => actions.openLinkPayment({})}
                     conflicts={conflicts}
                     onReviewConflicts={() => {
-                      const first = conflicts?.first.corp;
-                      if (first?.kind !== 'row') return;
-                      const payeeId = first.view.overlap?.payeeIds[0];
-                      resolve.open(
-                        conflictTarget(
-                          first.view,
-                          payeeId !== undefined ? payeeById.get(payeeId)?.name : undefined,
-                          closedConflictFor(closedConflicts, first.view)
-                        )
-                      );
+                      if (conflicts)
+                        resolve.review(
+                          conflicts.review.map(conflictDayTarget),
+                          conflicts.reviewStart
+                        );
                     }}
+                    onResolveSameWay={() =>
+                      resolve.sameWay(conflicts?.sameWay.map(conflictDayTarget) ?? [])
+                    }
                   />
                 )}
 

@@ -217,7 +217,7 @@ describe('bookOwnersOf', () => {
       [{ corporationId: 98000001, memberCharacterIds: [1] }],
       name
     );
-    expect([...owners]).toEqual([['p-corp', 'Acme']]);
+    expect([...owners]).toEqual([['p-corp', { corporationId: 98000001, name: 'Acme' }]]);
   });
 
   it('leaves a book the pilot left out', () => {

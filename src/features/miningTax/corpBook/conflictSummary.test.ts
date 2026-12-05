@@ -125,6 +125,7 @@ describe('summarizeConflicts', () => {
     const out = summarizeConflicts([sent, open]);
     expect(out).toMatchObject({ days: 2, waiting: 1, firstResolvesOn: '2026-11-14' });
     expect(out?.first).toBe(open);
+    expect(out?.reviewStart).toBe(1);
   });
 
   it('only calls a day waiting once every book contesting it has been answered', () => {
@@ -137,6 +138,56 @@ describe('summarizeConflicts', () => {
     );
     const open = row(view({ id: 'b', billed: 200 }), 'Other');
     expect(summarizeConflicts([answered, open])).toMatchObject({ days: 1, waiting: 0 });
+  });
+});
+
+describe('the days to review and the days to resolve the same way', () => {
+  const plan = {
+    characterId: 1,
+    date: '2026-10-27',
+    solarSystemId: 30003838,
+    state: 'conflict',
+    books: [{ corporationId: 7 }],
+  } as unknown as ClosedDayPlan;
+  const open = view({ id: 'open', corporationId: 7, resolvesAt: '2026-11-12' });
+  const otherSystem = view({
+    id: 'open2',
+    corporationId: 7,
+    solarSystemId: 30000142,
+    resolvesAt: '2026-11-12',
+  });
+  const later = view({
+    id: 'later',
+    corporationId: 8,
+    date: '2026-10-29',
+    resolvesAt: '2026-11-13',
+  });
+  const waiting = view({
+    id: 'waiting',
+    corporationId: 7,
+    date: '2026-10-30',
+    resolvesAt: '2026-11-14',
+    flagged: { kind: 'payee', state: 'sent', at: '2026-11-01T10:00:00Z' },
+  });
+  const closed = view({ id: 'closed', corporationId: 7, date: '2026-10-27', state: 'paid' });
+  const out = summarizeConflicts(
+    [open, otherSystem, later, waiting, closed].map((v) => row(v)),
+    new Set(),
+    [plan]
+  );
+
+  it('reviews every day once, with its closed-day plan, in the order they resolve', () => {
+    expect(out?.review.map((d) => [d.view.id, d.plan])).toEqual([
+      ['open', undefined],
+      ['later', undefined],
+      ['waiting', undefined],
+      ['closed', plan],
+    ]);
+  });
+
+  it('resolves only days not owed yet and not already told to the corporation the same way', () => {
+    expect(out?.sameWay.map((d) => d.view.id)).toEqual(['open', 'later']);
+    expect(out?.reviewStart).toBe(0);
   });
 });
 
