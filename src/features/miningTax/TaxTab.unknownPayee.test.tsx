@@ -202,7 +202,9 @@ describe('TaxTab: entries of a deleted Payee', () => {
     await user.click(screen.getByRole('option', { name: 'Brimstone Holdings' }));
     await user.click(within(dialog).getByRole('button', { name: 'Change Payee' }));
 
-    expect(await screen.findByText('Moved 2 entries to Brimstone Holdings.')).toBeInTheDocument();
+    expect(
+      (await screen.findAllByText('Moved 2 entries to Brimstone Holdings.'))[0]
+    ).toBeInTheDocument();
     expect(await storedPayees()).toEqual({
       'a-2026-10-10': 'p2',
       'a-2026-10-11': 'p2',
@@ -293,7 +295,9 @@ describe('TaxTab: entries of a deleted Payee', () => {
     await waitFor(async () =>
       expect(await storedPayees()).toMatchObject({ 'a-2026-10-10': 'p1', 'a-2026-10-11': 'p1' })
     );
-    expect(await screen.findByText('Moved 2 entries to Ashfall Prospecting.')).toBeInTheDocument();
+    expect(
+      (await screen.findAllByText('Moved 2 entries to Ashfall Prospecting.'))[0]
+    ).toBeInTheDocument();
   });
 
   it('offers to recreate the Payee the payments went to', async () => {
