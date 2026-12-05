@@ -10,12 +10,12 @@ import {
   withoutEntityInfo,
 } from '@/lib/entityInfo';
 import { usePageLeave } from '@/lib/usePageLeave';
-import { loadItemKind } from '@/sde/itemKind';
 import { registerEntityInfoNavigator } from '@/stores/entityInfoNavigator';
 import { useItemInfoModalStore } from '@/stores/itemInfoModal';
 import { usePlaceInfoModalStore } from '@/stores/placeInfoModal';
 import { usePublicInfoModalStore } from '@/stores/publicInfoModal';
 import { useSkillDetailModalStore } from '@/stores/skillDetailModal';
+import { useOnSkillType } from './useOnSkillType';
 
 export function EntityInfoRoute() {
   const navigate = useNavigate();
@@ -109,26 +109,12 @@ export function EntityInfoRoute() {
     if (kind === null || id === null || closingTo.current !== null) return;
     if (kind === 'type') {
       const staged = item.staged;
-      const itemName = staged?.typeId === id ? staged.itemName : undefined;
+      item.show({
+        typeId: id,
+        itemName: staged?.typeId === id ? staged.itemName : undefined,
+        itemId,
+      });
       item.stage(id, undefined);
-      let current = true;
-      void loadItemKind(id)
-        .catch(() => 'item' as const)
-        .then((typeKind) => {
-          if (!current) return;
-          if (typeKind !== 'skill') {
-            item.show({ typeId: id, itemName, itemId });
-            return;
-          }
-          const here = locationRef.current;
-          navigate(entityInfoHref(here, { kind: 'skill', id }), {
-            replace: true,
-            state: here.state,
-          });
-        });
-      return () => {
-        current = false;
-      };
     } else if (kind === 'skill') {
       const staged = skill.staged?.typeID === id ? skill.staged.planEntries : undefined;
       skill.show({ typeID: id, planEntries: staged });
@@ -138,7 +124,16 @@ export function EntityInfoRoute() {
     } else {
       publicInfo.show({ kind, id });
     }
-  }, [kind, id, itemId, navigate]);
+  }, [kind, id, itemId]);
+
+  useOnSkillType(kind === 'type' ? id : null, (skillId) => {
+    if (closingTo.current !== null) return;
+    const here = locationRef.current;
+    navigate(entityInfoHref(here, { kind: 'skill', id: skillId }), {
+      replace: true,
+      state: here.state,
+    });
+  });
 
   useEffect(() => {
     stepping.current = false;

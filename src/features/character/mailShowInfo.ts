@@ -1,7 +1,4 @@
-import { useCallback } from 'react';
 import { classifyPlaceInfoId } from '@/features/places';
-import { useKeyedLoad } from '@/lib/useAsyncLoad';
-import { loadItemKind, type ItemKind } from '@/sde/itemKind';
 
 export type ShowInfoTarget =
   | { kind: 'character' | 'corporation' | 'alliance' | 'system' | 'place'; id: number }
@@ -32,10 +29,4 @@ export function resolveShowInfo(typeId: number, id: number | null): ShowInfoTarg
     if (typeId === ALLIANCE_TYPE) return { kind: 'alliance', id };
   }
   return { kind: 'item', typeId };
-}
-
-export function useItemKind(typeId: number): ItemKind | null {
-  const load = useCallback(() => loadItemKind(typeId), [typeId]);
-  const { data } = useKeyedLoad(String(typeId), load);
-  return data ?? null;
 }

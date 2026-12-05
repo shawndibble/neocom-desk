@@ -14,6 +14,10 @@ export function itemKindOfGroup(
 }
 
 export async function loadItemKind(typeId: number): Promise<ItemKind> {
-  const [types, categories] = await Promise.all([loadTypes(), loadGroupCategories()]);
-  return itemKindOfGroup(types[String(typeId)]?.groupID, categories);
+  try {
+    const [types, categories] = await Promise.all([loadTypes(), loadGroupCategories()]);
+    return itemKindOfGroup(types[String(typeId)]?.groupID, categories);
+  } catch {
+    return 'item';
+  }
 }
