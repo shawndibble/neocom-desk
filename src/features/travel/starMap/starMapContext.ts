@@ -67,7 +67,7 @@ export const NO_TRIP: MapTrip = {
 };
 
 export interface BottomCover {
-  top: number;
+  el: HTMLElement;
   settled: boolean;
 }
 

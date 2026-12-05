@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ComponentType } from 'react';
+import { useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SecurityStatus } from '@/components/SecurityStatus';
 import { IconButton, SlideOver } from '@/components/ui';
@@ -8,6 +8,7 @@ import { useDrawerResize } from '@/components/ui/useDrawerResize';
 import type { MapSystem, StarMapModel } from '@/engine/starMap/model';
 import { PlaceLink } from '@/features/entities/EntityLink';
 import { cx } from '@/lib/cx';
+import { useObservedMeasure } from '@/lib/useObservedMeasure';
 import { PANEL_SECTIONS } from './registry';
 import { SIDE_PANEL_WIDTH } from './sidePanelWidth';
 import { SystemMoreMenu } from './SystemMoreMenu';
@@ -18,6 +19,12 @@ const SHEET_MIN_PX = 120;
 const SHEET_INITIAL_PX = 280;
 const SHEET_STEP_PX = 24;
 const SHEET_MAX_FRACTION = 0.8;
+const MAP_LEFT_VISIBLE_PX = 48;
+
+const PLACEMENT_CLASS = {
+  map: 'absolute bottom-0 z-10',
+  page: 'fixed bottom-[var(--bottom-nav-clearance)] z-30 md:bottom-0 md:pb-[env(safe-area-inset-bottom)]',
+} as const;
 
 interface PanelProps extends Omit<PanelSectionProps, 'system'> {
   system: MapSystem | null;
@@ -66,39 +73,51 @@ export function SystemSlideOver({ system, onClose, sections, ...rest }: PanelPro
 }
 
 interface DrawerProps extends PanelProps {
-  overTabBar?: boolean;
+  placement?: keyof typeof PLACEMENT_CLASS;
 }
 
 export function SystemDrawer({
   system,
   onClose,
   sections,
-  overTabBar = false,
+  placement = 'map',
   ...rest
 }: DrawerProps) {
   const { t } = useTranslation();
   const { model } = rest;
   const { setBottomCover } = useStarMap();
   const sheetRef = useRef<HTMLElement>(null);
+  const open = system !== null;
+  const [mapPx, setMapPx] = useState<number | null>(null);
+  useObservedMeasure(
+    () => {
+      const parent = placement === 'map' ? sheetRef.current?.offsetParent : null;
+      return parent ? [parent] : null;
+    },
+    () => setMapPx(sheetRef.current?.offsetParent?.clientHeight ?? null),
+    [placement, open],
+    { layout: true }
+  );
   const resize = useDrawerResize({
     min: SHEET_MIN_PX,
     initial: SHEET_INITIAL_PX,
     step: SHEET_STEP_PX,
     maxFraction: SHEET_MAX_FRACTION,
+    maxPx: mapPx === null ? undefined : mapPx - MAP_LEFT_VISIBLE_PX,
     onDismiss: onClose,
     enabled: system !== null,
   });
-  const open = system !== null;
   const settled = !resize.dragging;
   useLayoutEffect(() => {
-    const sheet = sheetRef.current;
-    if (!open || !sheet) return;
-    const report = () => setBottomCover({ top: sheet.getBoundingClientRect().top, settled });
-    report();
-    window.addEventListener('resize', report);
-    return () => window.removeEventListener('resize', report);
-  }, [open, resize.height, settled, setBottomCover]);
-  useLayoutEffect(() => (open ? () => setBottomCover(null) : undefined), [open, setBottomCover]);
+    const el = sheetRef.current;
+    if (!open || !el) return;
+    setBottomCover({ el, settled: true });
+    return () => setBottomCover(null);
+  }, [open, setBottomCover]);
+  useLayoutEffect(() => {
+    const el = sheetRef.current;
+    if (open && el) setBottomCover({ el, settled });
+  }, [open, settled, setBottomCover]);
   if (!system) return null;
   return (
     <section
@@ -106,10 +125,8 @@ export function SystemDrawer({
       aria-label={system.name}
       style={resize.style}
       className={cx(
-        'fixed inset-x-0 z-30 flex flex-col rounded-t-md border-t border-line bg-panel shadow-2xl',
-        overTabBar
-          ? 'bottom-[var(--bottom-nav-clearance)] md:bottom-0 md:pb-[env(safe-area-inset-bottom)]'
-          : 'bottom-0 pb-[env(safe-area-inset-bottom)]'
+        'inset-x-0 flex flex-col rounded-t-md border-t border-line bg-panel shadow-2xl',
+        PLACEMENT_CLASS[placement]
       )}
     >
       <DrawerResizeHandle

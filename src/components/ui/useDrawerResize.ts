@@ -16,6 +16,7 @@ interface DrawerResizeOptions {
   initial: number;
   step: number;
   maxFraction: number;
+  maxPx?: number;
   onDismiss: () => void;
   enabled: boolean;
 }
@@ -40,6 +41,7 @@ export function useDrawerResize({
   initial,
   step,
   maxFraction,
+  maxPx = Infinity,
   onDismiss,
   enabled,
 }: DrawerResizeOptions): DrawerResize {
@@ -51,7 +53,7 @@ export function useDrawerResize({
   }, [maxFraction]);
 
   const [windowMax, setWindowMax] = useState(ceiling);
-  const max = Math.max(min, windowMax);
+  const max = Math.max(min, Math.min(maxPx, windowMax));
   const [wanted, setHeight] = useState(initial);
   const height = clamp(wanted, min, max);
   const [overpullPx, setOverpullPx] = useState(0);

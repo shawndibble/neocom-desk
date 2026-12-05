@@ -109,31 +109,18 @@ describe('System panel ⋮ More actions', () => {
 });
 
 describe('System panel sheet below desktop', () => {
-  it('resizes from its grab bar and tells the map where its top edge is', () => {
-    const rect = vi
-      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-      .mockImplementation(function (this: HTMLElement) {
-        return { top: window.innerHeight - parseFloat(this.style.height || '0') } as DOMRect;
-      });
-    render(<SystemDrawer {...props} overTabBar />, { wrapper: InMap });
+  it('resizes from its grab bar and registers itself with the map', () => {
+    render(<SystemDrawer {...props} placement="page" />, { wrapper: InMap });
+    const sheet = screen.getByRole('region', { name: 'Rens' });
+    expect(setBottomCover).toHaveBeenLastCalledWith({ el: sheet, settled: true });
+
     const bar = screen.getByRole('separator', { name: 'Resize the system panel' });
     const height = () => Number(bar.getAttribute('aria-valuenow'));
     const start = height();
-    expect(setBottomCover).toHaveBeenLastCalledWith({
-      top: window.innerHeight - start,
-      settled: true,
-    });
-
     fireEvent.keyDown(bar, { key: 'ArrowUp' });
     expect(height()).toBeGreaterThan(start);
-    expect(setBottomCover).toHaveBeenLastCalledWith({
-      top: window.innerHeight - height(),
-      settled: true,
-    });
-
     fireEvent.keyDown(bar, { key: 'End' });
     expect(height()).toBe(Math.round(window.innerHeight * 0.8));
-    rect.mockRestore();
   });
 
   it('clears its cover from the map once closed', () => {

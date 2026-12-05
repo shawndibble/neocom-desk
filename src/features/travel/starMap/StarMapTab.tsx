@@ -247,7 +247,7 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
               )}
               {!isDesktop && (
                 <SystemDrawer
-                  overTabBar
+                  placement="page"
                   system={selected}
                   model={map}
                   layer={layer}

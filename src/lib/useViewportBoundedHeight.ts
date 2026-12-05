@@ -23,6 +23,7 @@ export function useViewportBoundedHeight(
     window.addEventListener('resize', measure);
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
+    if (node.parentElement) observer.observe(node.parentElement);
     return () => {
       window.removeEventListener('resize', measure);
       observer.disconnect();

@@ -195,16 +195,37 @@ export function StarMap({
   const bounds = useMemo(() => starMapZoomBounds(model.size, size), [model.size, size]);
   const [controlsRight, setControlsRight] = useState(0);
   const [controlsPx, setControlsPx] = useState(0);
+  const [sheet, setSheet] = useState<HTMLElement | null>(null);
+  const [sheetSettled, setSheetSettled] = useState(true);
   const [sheetPx, setSheetPx] = useState<number | null>(null);
-  const [settledSheetPx, setSettledSheetPx] = useState<number | null>(null);
   const sheetRef = useRef<number | null>(null);
   const setBottomCover = useCallback((next: BottomCover | null) => {
-    const root = rootRef.current?.getBoundingClientRect();
-    const px = next && root ? clamp(root.bottom - next.top, 0, root.height) : null;
+    setSheet(next?.el ?? null);
+    setSheetSettled(next?.settled ?? true);
+    if (next) return;
+    sheetRef.current = null;
+    setSheetPx(null);
+  }, []);
+  const measureSheet = useCallback(() => {
+    const root = rootRef.current;
+    if (!sheet || !root) return;
+    const box = root.getBoundingClientRect();
+    const px = clamp(box.bottom - sheet.getBoundingClientRect().top, 0, box.height);
     sheetRef.current = px;
     setSheetPx(px);
-    if (!next || next.settled) setSettledSheetPx(px);
-  }, []);
+  }, [sheet]);
+  useObservedMeasure(
+    () => (sheet && rootRef.current ? [rootRef.current, sheet] : null),
+    measureSheet,
+    [sheet, measureSheet],
+    { layout: true }
+  );
+  useEffect(() => {
+    if (!sheet) return;
+    const options = { capture: true, passive: true } as const;
+    window.addEventListener('scroll', measureSheet, options);
+    return () => window.removeEventListener('scroll', measureSheet, options);
+  }, [sheet, measureSheet]);
   const sheetCover = useCallback(
     (px: number | null) => (cover === 'bottom' ? (px ?? size.height / 2) : 0),
     [cover, size.height]
@@ -379,7 +400,7 @@ export function StarMap({
   }, [hint]);
   useEffect(() => {
     if (selectedId !== null) onFocus(selectedId);
-  }, [selectedId, cover, settledSheetPx]);
+  }, [selectedId, cover, sheet, sheetSettled]);
 
   const onHome = useEffectEvent(() => {
     if (!userMoved.current && selectedId === null && !switching.current) fly(homeIntent);
