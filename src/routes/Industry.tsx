@@ -49,6 +49,7 @@ import {
   newBuildPlan,
   newPlanHub,
 } from '@/features/industry/newBuildPlan';
+import { createInventionPlan } from '@/features/industry/newInventionPlan';
 import { useHubFor } from '@/features/market/hub';
 import {
   blueprintPriceSourcing,
@@ -655,6 +656,21 @@ export function Industry() {
     return false;
   }
 
+  async function handleCreateInventionPlan(entry: BlueprintCatalogEntry) {
+    if (activeCharacterId === null || startingPlanRef.current) return;
+    startingPlanRef.current = true;
+    try {
+      const id = await createInventionPlan(activeCharacterId, entry.blueprintTypeID, {
+        name: t('industry.invention.planName', { blueprint: entry.blueprint.name }),
+      });
+      if (id) {
+        navigate(`/industry/plans/${id}`);
+        return;
+      }
+    } catch {}
+    startingPlanRef.current = false;
+  }
+
   async function handleStartPlanFromRow(
     entry: BlueprintCatalogEntry,
     seed?: OpportunityPlanSeed
@@ -832,6 +848,7 @@ export function Industry() {
                       selectedId={null}
                       onSelect={(id) => navigate(`/industry/plans/${id}`)}
                       onCreate={(entry) => void createPlan(entry)}
+                      onCreateInvention={(entry) => void handleCreateInventionPlan(entry)}
                       onDuplicate={(id) => void handleDuplicate(id)}
                       onDelete={handleDelete}
                       onRename={(id, name) => void handleRename(id, name)}

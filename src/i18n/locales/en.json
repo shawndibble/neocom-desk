@@ -3851,7 +3851,8 @@
       "contract": "Contract",
       "market": "Market",
       "lp": "LP",
-      "invent": "Invent"
+      "invent": "Invent",
+      "inventionPlan": "Invention Plan"
     },
     "bpAcqInventUnavailable": "This blueprint can't be invented.",
     "bpAcqTypeLabel": "Copy or original",
@@ -4833,6 +4834,15 @@
       },
       "planName": "{{blueprint}} copy",
       "noDecryptor": "No decryptor"
+    },
+    "inventionLinks": {
+      "planColumn": "Plan",
+      "scienceSlotsFree": "Science slots free: {{slots}}",
+      "scienceSlotsOf": "{{name}} {{open}} of {{max}}",
+      "searchTag": "Invention Plan",
+      "searchLabel": "New Invention Plan: {{name}}",
+      "planIt": "Plan it",
+      "planItLabel": "Plan it: an Invention Plan for {{tier}} copies that feeds this plan"
     }
   },
   "login": {

@@ -60,6 +60,7 @@ interface BuildPlanListProps {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onCreate: (entry: BlueprintCatalogEntry) => void;
+  onCreateInvention?: (entry: BlueprintCatalogEntry) => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
   onRename: (id: string, name: string) => void;
@@ -90,6 +91,7 @@ export function BuildPlanList({
   selectedId,
   onSelect: onSelectProp,
   onCreate,
+  onCreateInvention,
   onDuplicate: onDuplicateProp,
   onDelete: onDeleteProp,
   onRename: onRenameProp,
@@ -254,6 +256,7 @@ export function BuildPlanList({
     <BlueprintPicker
       catalog={catalog}
       onPick={onCreate}
+      onPickInvention={onCreateInvention}
       ownedBlueprints={ownedBlueprints}
       className="min-w-0 flex-1 basis-48"
     />

@@ -69,16 +69,31 @@ import { jobHistoryCsvColumns, jobsCsvColumns } from './jobsCsv';
 import { useRouteSnapshot } from '@/lib/useRouteSnapshot';
 import { loadCorrectedSkills } from '@/features/skills/correctedSkills';
 import { jobSlotSkillsFromCharacterSkills } from '@/features/character/jobSlotSkills';
-import { JOB_SLOT_CATEGORIES, type JobSlotSkills } from '@/engine/industry/jobSlots';
+import {
+  JOB_SLOT_CATEGORIES,
+  jobSlotCategory,
+  type JobSlotSkills,
+} from '@/engine/industry/jobSlots';
 import { useResolvedCharacterFilter } from '@/features/character/characterFilterValue';
 import { useUrlParams, useUrlSort } from '@/lib/useUrlState';
 import { enumParam, enumSetParam, idListParam } from '@/lib/urlState';
 import { useIndustryCharacterFilter } from './industryCharacterFilter';
-import { activeJobColumns, historyColumns, toneClass, type JobRow } from './activeJobColumns';
+import {
+  activeJobColumns,
+  historyColumns,
+  toneClass,
+  type JobPlanLinks,
+  type JobRow,
+} from './activeJobColumns';
+import { loadInventionSourceBlueprints } from './inventionSources';
+import { plansForJob } from './jobPlanLinks';
+import { useAsyncLoad } from '@/lib/useAsyncLoad';
 import { useJobSlotSummary, useJobsFanOut } from './useJobsFanOut';
 import { TableScroll } from '@/components/ui/TableScroll';
 
 type JobStatusFilter = 'completingSoon' | 'done';
+
+const NO_SOURCES: ReadonlyMap<number, number> = new Map();
 
 const JOB_FILTER_PARAMS = {
   'jobs.activity': idListParam(),
@@ -211,7 +226,7 @@ export function ActiveJobsPanel({ characterId }: ActiveJobsPanelProps) {
   }, [refresh, needsJobSlotFanOut, refreshJobsFanOut]);
   const corpJobs = data?.corpJobs ?? EMPTY_CORP_JOBS;
 
-  const jobSlotSummary = useJobSlotSummary({
+  const { summary: jobSlotSummary, scienceByCharacter } = useJobSlotSummary({
     needsJobSlotFanOut,
     fanOutEntries: jobsFanOutSelectedEntries,
     fanOutSkills: jobsFanOutSkills,
@@ -321,7 +336,8 @@ export function ActiveJobsPanel({ characterId }: ActiveJobsPanelProps) {
     },
     [t, setHistoryToast]
   );
-  const planIds = useLiveQuery(() => db.buildPlans.toCollection().primaryKeys(), []);
+  const plans = useLiveQuery(() => db.buildPlans.toArray(), []);
+  const sourceBlueprints = useAsyncLoad(loadInventionSourceBlueprints).data;
   const showHistorySegment = historyRows.length > 0 || historyView;
   const blockingNeedsReauth = !needsJobSlotFanOut && (result?.needsReauth ?? false);
   const collapsible = historyView
@@ -348,6 +364,7 @@ export function ActiveJobsPanel({ characterId }: ActiveJobsPanelProps) {
     () => [...new Set([...presentActivityIds, ...activityIds])].sort((a, b) => a - b),
     [presentActivityIds, activityIds]
   );
+  const hasScienceJobs = jobs.some((job) => jobSlotCategory(job.activity_id) === 'science');
   const showActivityFilter = activityFilter.size > 0 || presentActivityIds.length > 1;
   const showStatusFilter =
     statusFilter.size > 0 || summary.done > 0 || jobs.some((job) => isCompletingSoon(job, now));
@@ -434,6 +451,21 @@ export function ActiveJobsPanel({ characterId }: ActiveJobsPanelProps) {
     [navigateToPlanWithSeed, setLogJobDialog]
   );
 
+  const openLoggedPlan = useCallback(
+    async (characterOwner: number, planId: string) => {
+      const { activeCharacterId, setActiveCharacter } = useActiveCharacter.getState();
+      if (activeCharacterId !== characterOwner) await setActiveCharacter(characterOwner);
+      navigate(`/industry/plans/${planId}`);
+    },
+    [navigate]
+  );
+  const planLinks = useMemo<JobPlanLinks>(
+    () => ({
+      plansFor: (job) => plansForJob(job, plans ?? [], sourceBlueprints ?? NO_SOURCES),
+      openPlan: (plan) => void openLoggedPlan(plan.characterId, plan.id),
+    }),
+    [plans, sourceBlueprints, openLoggedPlan]
+  );
   const columns = useMemo(
     () =>
       activeJobColumns({
@@ -445,19 +477,22 @@ export function ActiveJobsPanel({ characterId }: ActiveJobsPanelProps) {
         showCharacterColumn,
         canLog,
         handleLogProduction,
+        ...planLinks,
       }),
-    [t, soon, done, jobTone, nameForBlueprint, showCharacterColumn, canLog, handleLogProduction]
+    [
+      t,
+      soon,
+      done,
+      jobTone,
+      nameForBlueprint,
+      showCharacterColumn,
+      canLog,
+      handleLogProduction,
+      planLinks,
+    ]
   );
-  const planIdSet = useMemo(() => new Set(planIds ?? []), [planIds]);
+  const planIdSet = useMemo(() => new Set((plans ?? []).map((plan) => plan.id)), [plans]);
   const showHistoryCharacterColumn = new Set(historyRows.map((job) => job.characterId)).size > 1;
-  const openLoggedPlan = useCallback(
-    async (characterOwner: number, planId: string) => {
-      const { activeCharacterId, setActiveCharacter } = useActiveCharacter.getState();
-      if (activeCharacterId !== characterOwner) await setActiveCharacter(characterOwner);
-      navigate(`/industry/plans/${planId}`);
-    },
-    [navigate]
-  );
   const historyColumnDefs = useMemo(
     () =>
       historyColumns({
@@ -470,8 +505,10 @@ export function ActiveJobsPanel({ characterId }: ActiveJobsPanelProps) {
         planIdSet,
         openLoggedPlan,
         handleLogProduction,
+        ...planLinks,
       }),
     [
+      planLinks,
       t,
       nameForBlueprint,
       historyStates,
@@ -756,7 +793,24 @@ export function ActiveJobsPanel({ characterId }: ActiveJobsPanelProps) {
                 )}
               </div>
             )}
-            <span className="ml-auto">{listActions}</span>
+            {hasScienceJobs && scienceByCharacter.length > 0 && (
+              <span className="ml-auto text-xs text-text-dim tabular-nums">
+                {t('industry.inventionLinks.scienceSlotsFree', {
+                  slots: scienceByCharacter
+                    .map((entry) =>
+                      t('industry.inventionLinks.scienceSlotsOf', {
+                        name: characterNameById.get(entry.characterId) ?? `#${entry.characterId}`,
+                        open: entry.open,
+                        max: entry.max,
+                      })
+                    )
+                    .join(' · '),
+                })}
+              </span>
+            )}
+            <span className={hasScienceJobs && scienceByCharacter.length > 0 ? '' : 'ml-auto'}>
+              {listActions}
+            </span>
           </div>
           {filteredJobs.length === 0 ? (
             <EmptyState

@@ -87,6 +87,20 @@ export function inventionRecipes(
   return recipes;
 }
 
+export function inventionSourceBlueprints(data: InventionData): Map<number, number> {
+  const sources = new Map<number, number>();
+  for (const [t1, research] of Object.entries(data.blueprints)) {
+    for (const product of research.invention?.products ?? []) {
+      if (!sources.has(product.typeID)) sources.set(product.typeID, Number(t1));
+    }
+  }
+  return sources;
+}
+
+export async function loadInventionSourceBlueprints(): Promise<ReadonlyMap<number, number>> {
+  return inventionSourceBlueprints(await loadInvention());
+}
+
 export function loadInventionMarket(
   hub: TradeHub,
   blueprintTypeIds: readonly number[],

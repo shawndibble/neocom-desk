@@ -50,6 +50,7 @@ const SOURCE_TONE: Record<AcquisitionSource, PillTone> = {
   market: 'neutral',
   lp: 'accent',
   invent: 'warning',
+  inventionPlan: 'success',
 };
 
 export interface AcquisitionColumnsInput {
@@ -62,6 +63,7 @@ export interface AcquisitionColumnsInput {
   inventFrom: string | null;
   onAskToCopy: (row: CommunityTierRow) => void;
   onPick: (row: AcquisitionRow) => void;
+  onPlanInvention?: (row: AcquisitionRow) => void;
   isVisible: (id: AcquisitionOptionalColumn) => boolean;
 }
 
@@ -80,6 +82,7 @@ export function useAcquisitionColumns({
   inventFrom,
   onAskToCopy,
   onPick,
+  onPlanInvention,
   isVisible,
 }: AcquisitionColumnsInput): AcquisitionColumns {
   const { t } = useTranslation();
@@ -160,6 +163,16 @@ export function useAcquisitionColumns({
         );
       if (row.source === 'owned')
         return <span className="text-text-dim">{t('industry.bpAcqOwnedPlace')}</span>;
+      if (row.row.kind === 'inventionPlan') {
+        return (
+          <span className="flex max-w-[28ch] min-w-0 flex-col">
+            <span className="truncate">{row.row.planName}</span>
+            <span className="truncate text-text-dim">
+              {row.row.decryptorName ?? t('industry.bpAcqInventNoDecryptor')}
+            </span>
+          </span>
+        );
+      }
       if (row.row.kind === 'invent') {
         const { decryptor } = row.row;
         return (
@@ -299,7 +312,7 @@ export function useAcquisitionColumns({
         header: t('industry.bpAcqColJumps'),
         align: 'right',
         render: (row) =>
-          row.source === 'owned' || row.source === 'invent'
+          row.source === 'owned' || row.source === 'invent' || row.source === 'inventionPlan'
             ? '—'
             : renderJumpsCell(jumpsOf(row), t, 'industry.bpAcqJumpsUnknown', systemOf(row)),
         sortValue: (row) => jumpsCellSortValue(jumpsOf(row)),
@@ -323,6 +336,18 @@ export function useAcquisitionColumns({
             </Pill>
           ) : (
             <span className="inline-flex items-center justify-end gap-1.5">
+              {onPlanInvention && row.source === 'invent' && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={t('industry.inventionLinks.planItLabel', {
+                    tier: t('industry.blueprintAcquisitionTier', { me: row.me, te: row.te }),
+                  })}
+                  onClick={() => onPlanInvention(row)}
+                >
+                  {t('industry.inventionLinks.planIt')}
+                </Button>
+              )}
               {row.key === autoKey && (
                 <Pill tone="accent" outlined className={PICK_TAG_CLASS}>
                   {t('industry.bpAcqAutoTag')}
@@ -371,5 +396,6 @@ export function useAcquisitionColumns({
     online,
     onAskToCopy,
     onPick,
+    onPlanInvention,
   ]);
 }

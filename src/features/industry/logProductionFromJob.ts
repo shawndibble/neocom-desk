@@ -27,9 +27,14 @@ export async function findMatchingBuildPlans(
   job: Pick<ActiveJob, 'blueprint_type_id'>
 ): Promise<BuildPlanRecord[]> {
   const plans = await db.buildPlans.where('characterId').equals(characterId).toArray();
-  return plans.filter(
-    (plan) => isManufacturingPlan(plan) && plan.blueprintTypeID === job.blueprint_type_id
-  );
+  return plans.filter((plan) => matchesProductionJob(plan, job));
+}
+
+export function matchesProductionJob(
+  plan: BuildPlanRecord,
+  job: Pick<ActiveJob, 'blueprint_type_id'>
+): boolean {
+  return isManufacturingPlan(plan) && plan.blueprintTypeID === job.blueprint_type_id;
 }
 
 export async function createBuildPlanForJob(

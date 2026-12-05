@@ -7,6 +7,7 @@ import {
   type CommunityTierRow,
   type ContractOfferRow,
   type InventTierRow,
+  type InventionPlanTierRow,
   type LpOfferRow,
   type MarketSellRow,
   type OfferGroup,
@@ -54,6 +55,7 @@ export interface AcquisitionRowsInput {
   market: readonly OfferGroup<MarketSellRow>[];
   lp: readonly LpOfferRow[];
   invent: readonly InventTierRow[];
+  inventionPlan?: readonly InventionPlanTierRow[];
 }
 
 export interface PlanRuns {
@@ -239,6 +241,23 @@ function inventRow(row: InventTierRow, index: number, runs: TierRuns | null): Ac
   };
 }
 
+function inventionPlanRow(row: InventionPlanTierRow, runs: TierRuns | null): AcquisitionRow {
+  return {
+    ...BASE,
+    key: `inventionPlan:${row.planId}`,
+    source: 'inventionPlan',
+    row,
+    me: row.me,
+    te: row.te,
+    runs: row.runs,
+    price: row.price,
+    perRun: row.perRun,
+    planCost: row.price === null ? null : row.price * purchasesFor(row.runs, runs),
+    pickable: row.pickable,
+    blocked: row.pickable ? null : 'unpriced',
+  };
+}
+
 export function acquisitionRows(
   input: AcquisitionRowsInput,
   plan: PlanRuns | null
@@ -263,17 +282,27 @@ export function acquisitionRows(
     );
     return { ...base, coveredRuns: tierRuns, planCost: topUp?.planCost ?? null };
   });
-  return [...ownedRows, ...input.community.map(communityRow), ...bought];
+  const planned = (input.inventionPlan ?? []).map((row) =>
+    inventionPlanRow(row, at(row.me, row.te))
+  );
+  return [...ownedRows, ...planned, ...input.community.map(communityRow), ...bought];
 }
 
-const PLACELESS: ReadonlySet<AcquisitionSource> = new Set(['owned', 'lp', 'invent']);
+const PLACELESS: ReadonlySet<AcquisitionSource> = new Set([
+  'owned',
+  'lp',
+  'invent',
+  'inventionPlan',
+]);
 
 export function hasPlace(row: AcquisitionRow): boolean {
   return !PLACELESS.has(row.source);
 }
 
 export function sourceGroupOf(source: AcquisitionSource): AcquisitionSourceGroup {
-  return source === 'owned' || source === 'community' ? 'yours' : source;
+  return source === 'owned' || source === 'community' || source === 'inventionPlan'
+    ? 'yours'
+    : source;
 }
 
 export interface AcquisitionFilters {

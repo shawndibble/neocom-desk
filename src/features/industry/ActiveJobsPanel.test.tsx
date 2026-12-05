@@ -900,8 +900,27 @@ describe('ActiveJobsPanel: Log production from job (#1787)', () => {
     await expandJobs();
     fireEvent.click(await screen.findByRole('button', { name: 'Log production' }));
 
-    expect(await screen.findByText('Log production against which plan?')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Plan B'));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Log production against which plan?')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByText('Plan B'));
+
+    await waitFor(() => expect(location?.pathname).toBe('/industry/plans/plan-b'));
+  });
+
+  it('links a job to every plan that builds its blueprint in the Plan column', async () => {
+    server.use(http.get(jobsUrl(), () => HttpResponse.json([doneJob()])));
+    await db.buildPlans.bulkAdd([
+      plan({ id: 'plan-a', name: 'Plan A' }),
+      plan({ id: 'plan-b', name: 'Plan B' }),
+    ]);
+    let location: ReturnType<typeof useLocation> | undefined;
+    renderPanel((loc) => {
+      location = loc;
+    });
+
+    await expandJobs();
+    expect(await screen.findByRole('link', { name: 'Plan A' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Plan B' }));
 
     await waitFor(() => expect(location?.pathname).toBe('/industry/plans/plan-b'));
   });

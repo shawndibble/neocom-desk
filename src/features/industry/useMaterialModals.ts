@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
-import type { BuildPlanRecord } from '@/db';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db, type BuildPlanRecord } from '@/db';
 import type { CharacterModifiers } from '@/engine/industry/characterModifiers';
 import { mineralShortfall } from '@/engine/industry/oreBuyPlan';
 import type { BpcSearchRow } from '@/engine/contracts/bpcSearch';
 import type { CharacterBlueprint } from '@/esi/endpoints';
 import { communityTierRows } from './blueprintAcquisitionRows';
+import { inventionPlanFor } from './blueprintAcquisitionSources';
 import { nameForType, type BlueprintCatalog } from './blueprintCatalog';
 import { inventionQuoteFor } from './inventionSources';
 import type { MarketSnapshot } from './marketData';
@@ -97,6 +99,18 @@ export function useMaterialModals({
     snapshot,
   ]);
 
+  const characterPlans = useLiveQuery(
+    () => db.buildPlans.where('characterId').equals(plan.characterId).toArray(),
+    [plan.characterId]
+  );
+  const acquisitionPickerInventionPlan = useMemo(
+    () =>
+      acquisitionPickerTypeId === null || !characterPlans
+        ? null
+        : inventionPlanFor(characterPlans, acquisitionPickerTypeId, plan.id),
+    [acquisitionPickerTypeId, characterPlans, plan.id]
+  );
+
   const openRecipe = useMemo(() => {
     const row = visibleMaterials.find((material) => material.typeID === recipeTypeId);
     return row ? buildRecipe(row) : null;
@@ -123,5 +137,7 @@ export function useMaterialModals({
     acquisitionPickerCommunity,
     acquisitionPickerTier,
     acquisitionPickerInvention,
+    acquisitionPickerInventionPlan,
+    ownedBlueprints,
   };
 }

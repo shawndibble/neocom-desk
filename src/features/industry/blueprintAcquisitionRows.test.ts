@@ -6,7 +6,9 @@ import {
   communityTierRows,
   currentPickRow,
   filterAcquisitionRows,
+  hasPlace,
   quickPicks,
+  sourceGroupOf,
   type AcquisitionRow,
   type AcquisitionRowsInput,
 } from './blueprintAcquisitionRows';
@@ -296,6 +298,37 @@ describe('acquisitionRows', () => {
     const rows = acquisitionRows(input({ lp: [lp({ quantity: 1 })], invent: [invent()] }), twoRuns);
     expect(rows[0]).toMatchObject({ source: 'lp', planCost: 2_550_000, perRun: 1_275_000 });
     expect(rows[1]).toMatchObject({ source: 'invent', planCost: 5_000_000, perRun: 500_000 });
+  });
+
+  it('lists your Invention Plan as one of yours, priced per whole copy and placeless', () => {
+    const [row] = acquisitionRows(
+      input({
+        inventionPlan: [
+          {
+            kind: 'inventionPlan',
+            planId: 'inv',
+            planName: 'Ishtar Blueprint copy',
+            decryptorName: null,
+            me: 2,
+            te: 4,
+            runs: 1,
+            price: 3_000_000,
+            perRun: 3_000_000,
+            pickable: true,
+          },
+        ],
+      }),
+      twoRuns
+    );
+    expect(row).toMatchObject({
+      key: 'inventionPlan:inv',
+      source: 'inventionPlan',
+      planCost: 6_000_000,
+      perRun: 3_000_000,
+      pickable: true,
+    });
+    expect(sourceGroupOf(row!.source)).toBe('yours');
+    expect(hasPlace(row!)).toBe(false);
   });
 
   it('marks an LP offer with no LP rate as unpriced', () => {
