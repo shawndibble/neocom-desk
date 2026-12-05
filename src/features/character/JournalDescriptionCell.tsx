@@ -19,7 +19,11 @@ export interface MiningTaxEntryLink {
   href: string;
   date: string;
   taxOwed: number;
+  applied?: number;
 }
+
+const isPartDay = (link: MiningTaxEntryLink) =>
+  link.applied !== undefined && Math.round(link.applied) < Math.round(link.taxOwed);
 
 const UNINFORMATIVE_REASONS: ReadonlySet<string> = new Set(['eve-achievements']);
 
@@ -84,7 +88,7 @@ export function JournalDescriptionCell({
     return <>{describedWithPlayer(entry.description, player)}</>;
   }
   const soleTaxEntry = miningTaxEntries?.length === 1 ? miningTaxEntries[0] : undefined;
-  const reasonIsTaxLink = Boolean(soleTaxEntry && reason && !kills);
+  const reasonIsTaxLink = Boolean(soleTaxEntry && !isPartDay(soleTaxEntry) && reason && !kills);
   const fill = transaction
     ? t(transaction.is_buy ? 'wallet.journalItemBought' : 'wallet.journalItemSold', {
         quantity: formatCount(transaction.quantity),
@@ -122,10 +126,16 @@ export function JournalDescriptionCell({
       {!reasonIsTaxLink &&
         miningTaxEntries?.map((taxEntry) => (
           <Link key={taxEntry.href} to={taxEntry.href} className={`${inlineLinkClassName} w-fit`}>
-            {t('wallet.journalMiningTaxEntryLink', {
-              date: taxEntry.date,
-              amount: formatIsk(taxEntry.taxOwed, 0),
-            })}
+            {isPartDay(taxEntry)
+              ? t('wallet.journalMiningTaxEntryPartLink', {
+                  date: taxEntry.date,
+                  amount: formatIsk(taxEntry.applied ?? 0, 0),
+                  total: formatIsk(taxEntry.taxOwed, 0),
+                })
+              : t('wallet.journalMiningTaxEntryLink', {
+                  date: taxEntry.date,
+                  amount: formatIsk(taxEntry.applied ?? taxEntry.taxOwed, 0),
+                })}
           </Link>
         ))}
       {canViewLoss && (

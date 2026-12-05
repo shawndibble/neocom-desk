@@ -8440,6 +8440,7 @@
     "journalItemSold": "Sold {{quantity}} × {{unitPrice}} = {{total}}",
     "journalContractLink": "Contract",
     "journalMiningTaxEntryLink": "Mining tax {{date}} · {{amount}} ISK",
+    "journalMiningTaxEntryPartLink": "Mining tax {{date}} · {{amount}} of {{total}} ISK",
     "journalInsuranceLossLink": "View loss",
     "insuranceLoss": {
       "title": "Insured loss",

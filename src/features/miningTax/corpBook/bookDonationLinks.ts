@@ -38,6 +38,7 @@ export interface BookDonationLink {
   href: string;
   date: string;
   taxOwed: number;
+  applied?: number;
 }
 
 export function donationLinkBooks(view: CorpBookView): DonationLinkBook[] {
@@ -67,7 +68,9 @@ function paidDays(book: DonationLinkBook, entry: PayerJournalEntry, claimed: Set
     if (!payment) continue;
     claimed.add(payment.id);
     const applied = miner.account.applications.payments.find((a) => a.paymentId === payment.id);
-    return { minerId: miner.minerId, dates: new Set(applied?.days.map((d) => d.date)) };
+    const byDate = new Map<string, number>();
+    for (const d of applied?.days ?? []) byDate.set(d.date, (byDate.get(d.date) ?? 0) + d.amount);
+    return { minerId: miner.minerId, byDate };
   }
   return null;
 }
@@ -86,14 +89,20 @@ export function bookDonationLinks(
     const book = books.find((b) => b.corporationId === entry.second_party_id);
     const paid = book && paidDays(book, entry, claimed);
     if (!book || !paid) continue;
-    const links = book.rows
-      .filter(
-        (r) =>
-          paid.dates.has(r.date) &&
-          (r.minerId ?? minerIdFor(r.characterId, book.miners, r.date)) === paid.minerId
-      )
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .map((r) => ({ href: hrefOf(r.id), date: r.date, taxOwed: r.tax }));
+    const minerRows = book.rows.filter(
+      (r) => (r.minerId ?? minerIdFor(r.characterId, book.miners, r.date)) === paid.minerId
+    );
+    const links = [...paid.byDate]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .flatMap(([date, applied]) => {
+        const day = minerRows
+          .filter((r) => r.date === date)
+          .sort((a, b) => a.id.localeCompare(b.id));
+        const shown = day.find((r) => r.characterId === entry.characterId) ?? day[0];
+        if (!shown) return [];
+        const taxOwed = day.reduce((sum, r) => sum + r.tax, 0);
+        return [{ href: hrefOf(shown.id), date, taxOwed, applied }];
+      });
     if (links.length > 0) out.set(entry.id, links);
   }
   return out;
