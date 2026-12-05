@@ -191,7 +191,7 @@ describe('autoMatchRecorded', () => {
     expect(autoMatchRecorded(twins, [recorded()], ctx([p]))).toEqual([]);
   });
 
-  it('is the shared stated-transfer rule: its payer, its amount, within two days', () => {
+  it('is the stated-amount rule: its amount, within two days', () => {
     expect(
       autoMatchRecorded([made({ date: '2026-10-22T12:00:00Z' })], [recorded()], ctx([p]))
     ).toHaveLength(1);
@@ -199,9 +199,22 @@ describe('autoMatchRecorded', () => {
       autoMatchRecorded([made({ date: '2026-10-23T12:00:01Z' })], [recorded()], ctx([p]))
     ).toEqual([]);
     expect(autoMatchRecorded([made({ amount: 1_000_002 })], [recorded()], ctx([p]))).toEqual([]);
-    expect(autoMatchRecorded([made()], [recorded({ characterId: MAIN + 1 })], ctx([p]))).toEqual(
-      []
-    );
+  });
+
+  it('prefers the marked Character’s own transfer when an alt sent the same, else stays unsure', () => {
+    const alt = made({ key: 'journal:11', refId: 11, characterId: MAIN + 1 });
+    expect(autoMatchRecorded([made(), alt], [recorded({ characterId: MAIN })], ctx([p]))).toEqual([
+      { link: recorded({ characterId: MAIN }), payment: made() },
+    ]);
+    expect(
+      autoMatchRecorded([made(), alt], [recorded({ characterId: MAIN + 2 })], ctx([p]))
+    ).toEqual([]);
+  });
+
+  it('links what another of the player’s Characters sent, when the wrong one was marked paid', () => {
+    expect(autoMatchRecorded([made()], [recorded({ characterId: MAIN + 1 })], ctx([p]))).toEqual([
+      { link: recorded({ characterId: MAIN + 1 }), payment: made() },
+    ]);
   });
 });
 

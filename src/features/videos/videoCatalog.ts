@@ -54,7 +54,7 @@ export const TIP_VIDEOS = {
   assetItems: { youtubeId: 'R_3I5bbit3c', duration: '0:54' },
   assetShips: { youtubeId: 'fsLjRUpE6A0', duration: '0:26' },
   walletJournal: { youtubeId: 'kixpsBxZHDw', duration: '0:48' },
-  marketStock: { youtubeId: 'XZLuk2GCzuM', duration: '1:00' },
+  marketStock: { youtubeId: '2exuo3shecg', duration: '0:59' },
   haulingRun: { youtubeId: 'uKnH9D5tNyY', duration: '1:00' },
   pilotLookup: { youtubeId: 'oaEz1mLJjDM', duration: '0:52' },
   shipTree: { youtubeId: 'KKoIPALmNlE', duration: '0:44' },

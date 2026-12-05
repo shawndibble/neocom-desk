@@ -1,6 +1,6 @@
 import { utcDayOf } from '../../../functions/src/timeConstants';
 import type { MiningTaxPaymentMethod, PayeeRecord } from '@/db';
-import { matchesStatedTransfer } from '../../../functions/src/corpTaxBookTransferMatch';
+import { matchesStatedAmount } from '../../../functions/src/corpTaxBookTransferMatch';
 import type { PayeePaymentLink } from '@/engine/miningTax/payeeRunningAccount';
 import { isCorpPayeeId } from './corpBook/corpRows';
 import { amountsMatch } from './paymentMatches';
@@ -124,24 +124,19 @@ export function autoMatchRecorded(
     .filter((l) => l.kind === 'recorded')
     .map((link) => {
       const payee = payeeOf(link.payeeId);
-      return {
-        link,
-        payments: payee
-          ? open.filter(
-              (p) =>
-                p.amount !== null &&
-                matchesStatedTransfer(
-                  {
-                    ...(link.characterId !== undefined ? { characterId: link.characterId } : {}),
-                    amount: link.amount,
-                    at: `${link.paidOn}T12:00:00.000Z`,
-                  },
-                  { characterId: p.characterId, amount: p.amount, at: p.date }
-                ) &&
-                recipientOf(p, [payee]) !== undefined
-            )
-          : [],
-      };
+      const matches = payee
+        ? open.filter(
+            (p) =>
+              p.amount !== null &&
+              matchesStatedAmount(
+                { amount: link.amount, at: `${link.paidOn}T12:00:00.000Z` },
+                { amount: p.amount, at: p.date }
+              ) &&
+              recipientOf(p, [payee]) !== undefined
+          )
+        : [];
+      const own = matches.filter((p) => p.characterId === link.characterId);
+      return { link, payments: own.length === 1 ? own : matches };
     });
   const claims = new Map<string, number>();
   for (const c of candidates)

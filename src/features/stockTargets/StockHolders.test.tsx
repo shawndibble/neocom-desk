@@ -7,7 +7,7 @@ import { StockHolders } from './StockHolders';
 const nameOf = (id: number) => (id === 1 ? 'Kestrel Vane' : 'Orsa Tellemar');
 
 describe('StockHolders', () => {
-  it('names a single holder inline beside the total', () => {
+  it('shows a single holder as a portrait with their name in a tooltip', async () => {
     render(
       <StockHolders
         total={40}
@@ -17,7 +17,11 @@ describe('StockHolders', () => {
       />
     );
     expect(screen.getByText('40')).toBeInTheDocument();
-    expect(screen.getByText('Kestrel Vane')).toBeInTheDocument();
+    const name = screen.getByText('Kestrel Vane');
+    expect(name).toHaveClass('sr-only');
+    await userEvent.hover(name.parentElement!);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Kestrel Vane');
+    expect(name.parentElement).toHaveAttribute('data-row-control');
   });
 
   it('collapses several holders to a count that opens the split', async () => {

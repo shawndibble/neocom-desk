@@ -61,7 +61,7 @@ test('B18 take', async ({ page }) => {
     await t.hold(500, 'target-hold');
     await t.glide(page.getByRole('columnheader', { name: /^Listed/ }), 'to-listed', 700);
     await t.hold(500, 'listed-hold');
-    await t.glide(page.getByRole('columnheader', { name: /^In hangar/ }), 'to-hangar', 700);
+    await t.glide(page.getByRole('columnheader', { name: /^From hangar/ }), 'to-hangar', 700);
     await t.hold(900, 'hangar-hold');
     await t.glide(page.getByRole('button', { name: /^Out \d/ }), 'to-out', 900);
     await t.hold(1000, 'out-hold');
@@ -69,6 +69,8 @@ test('B18 take', async ({ page }) => {
     await t.click(page.getByRole('button', { name: /^Ready to list \d/ }), 'ready-chip', 900);
     await t.hold(1800, 'ready-hold');
     await t.click(page.getByRole('button', { name: /^All \d/ }), 'all-chip', 800);
+    await t.glide(page.getByRole('columnheader', { name: /^Buy or build/ }), 'to-buy-col', 900);
+    await t.hold(900, 'buy-col-hold');
     await t.glide(page.getByText('To buy or build').first(), 'to-to-buy', 900);
     await t.hold(1800, 'to-buy-hold');
     t.mark('l5', 'edit target');

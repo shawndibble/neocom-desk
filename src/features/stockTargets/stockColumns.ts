@@ -6,14 +6,24 @@ export const STOCK_COLUMN_IDS = [
   'inHangar',
   'inJobs',
   'fill',
-  'restock',
+  'fromHangar',
+  'toSource',
   'cost',
   'status',
 ] as const;
 
+export const STOCK_DEFAULT_COLUMNS: readonly StockColumnId[] = [
+  'target',
+  'listed',
+  'fromHangar',
+  'toSource',
+  'status',
+];
+
 export type StockColumnId = (typeof STOCK_COLUMN_IDS)[number];
 
 export const useVisibleStockColumns = createColumnVisibilitySetting({
-  key: 'stockVisibleColumns',
+  key: 'stockColumns',
   ids: STOCK_COLUMN_IDS,
+  defaultVisible: STOCK_DEFAULT_COLUMNS,
 });

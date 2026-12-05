@@ -22,9 +22,13 @@ export function isSameJournalTransfer(held: Transfer, made: Transfer): boolean {
   );
 }
 
-export function matchesStatedTransfer(stated: Transfer, held: Transfer): boolean {
+export function matchesStatedAmount(stated: Transfer, held: Transfer): boolean {
   return (
-    sameSenderAndAmount(stated, held) &&
+    Math.abs(stated.amount - held.amount) < 1 &&
     Math.abs(Date.parse(stated.at) - Date.parse(held.at)) <= STATED_TRANSFER_MS
   );
+}
+
+export function matchesStatedTransfer(stated: Transfer, held: Transfer): boolean {
+  return sameSenderAndAmount(stated, held) && matchesStatedAmount(stated, held);
 }
