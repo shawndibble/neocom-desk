@@ -31,7 +31,6 @@ import { StatusPill } from '@/features/miningTax/StatusPill';
 import { CorpStatusPill } from '@/features/miningTax/corpBook/CorpStatusPill';
 import { CorpCorrectedAmount, CorpOverlapMark } from '@/features/miningTax/corpBook/CorpLineMarks';
 import type { CorpRowInfo } from '@/features/miningTax/corpBook/corpRows';
-import { isBookRow } from '@/features/miningTax/corpBook/corpRows';
 import { labelWithoutSystem } from './assignmentLabel';
 import { OreIcon } from './OreIcon';
 import { formatCount } from '@/lib/formatCount';
@@ -43,10 +42,6 @@ export function statusLabel(t: (key: string) => string, status: MiningTaxRowStat
   return t(`miningTax.status.${STATUS_LABEL_KEY[status]}`);
 }
 
-export const isSelectableRow = (dr: DisplayRow) =>
-  !isBookRow(dr) &&
-  ((dr.status === 'outstanding' && dr.assignment !== null) || dr.status === 'unassigned');
-
 interface UseTaxColumnsInput {
   isPhone: boolean;
   showOreColumn: boolean;
@@ -57,6 +52,7 @@ interface UseTaxColumnsInput {
   typeNames: ReadonlyMap<number, string> | undefined;
   systemSecurity: ReadonlyMap<number, number> | undefined;
   selection: ReadonlySet<string>;
+  isSelectable: (dr: DisplayRow) => boolean;
   expandedCombined: ReadonlySet<string>;
   toggleRowSelected: (key: string) => void;
   toggleCombinedExpanded: (key: string) => void;
@@ -77,6 +73,7 @@ export function useTaxColumns({
   typeNames,
   systemSecurity,
   selection,
+  isSelectable,
   expandedCombined,
   toggleRowSelected,
   toggleCombinedExpanded,
@@ -336,48 +333,32 @@ export function useTaxColumns({
       (column) => column.id === 'date' || visibleColumns.includes(column.id as TaxColumnId)
     );
 
-    const openColumns: DataTableColumn<DisplayRow>[] = [
-      ...(showSelectColumn
-        ? [
-            {
-              id: 'select',
-              header: '',
-              className: SELECT_COLUMN_CLASS,
-              headerCellClassName: 'sm:w-9',
-              stackEdge: 'start',
-              render: (dr: DisplayRow) =>
-                isSelectableRow(dr) ? (
-                  <label className={touchCheckboxLabelClassName}>
-                    <Checkbox
-                      aria-label={t('miningTax.selectRow', {
-                        date: dateLabel(dr),
-                        system: systemName(dr),
-                      })}
-                      checked={selection.has(dr.key)}
-                      onChange={() => toggleRowSelected(dr.key)}
-                    />
-                  </label>
-                ) : null,
-            } satisfies DataTableColumn<DisplayRow>,
-          ]
-        : []),
-      ...baseColumns,
-    ];
-
-    const historyColumns: DataTableColumn<DisplayRow>[] = [
-      ...(showSelectColumn && !isPhone
-        ? [
-            {
-              id: 'spacer',
-              header: '',
-              className: SELECT_COLUMN_CLASS,
-              headerCellClassName: 'sm:w-9',
-              render: () => null,
-            } satisfies DataTableColumn<DisplayRow>,
-          ]
-        : []),
-      ...baseColumns,
-    ];
+    const selectColumns: DataTableColumn<DisplayRow>[] = showSelectColumn
+      ? [
+          {
+            id: 'select',
+            header: '',
+            className: SELECT_COLUMN_CLASS,
+            headerCellClassName: 'sm:w-9',
+            stackEdge: 'start',
+            render: (dr: DisplayRow) =>
+              isSelectable(dr) ? (
+                <label className={touchCheckboxLabelClassName}>
+                  <Checkbox
+                    aria-label={t('miningTax.selectRow', {
+                      date: dateLabel(dr),
+                      system: systemName(dr),
+                    })}
+                    checked={selection.has(dr.key)}
+                    onChange={() => toggleRowSelected(dr.key)}
+                  />
+                </label>
+              ) : null,
+          },
+        ]
+      : [];
+    const openColumns: DataTableColumn<DisplayRow>[] = [...selectColumns, ...baseColumns];
+    const historyColumns: DataTableColumn<DisplayRow>[] = [...selectColumns, ...baseColumns];
     return { allColumns, baseColumns, openColumns, historyColumns };
   }, [
     t,
@@ -390,6 +371,7 @@ export function useTaxColumns({
     typeNames,
     systemSecurity,
     selection,
+    isSelectable,
     expandedCombined,
     toggleRowSelected,
     toggleCombinedExpanded,

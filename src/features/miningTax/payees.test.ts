@@ -177,6 +177,27 @@ describe('linkPayeeToCorporation', () => {
     expect(syncMock.scheduleSync).toHaveBeenCalledWith(CHAR_A, { collections: ['payees'] });
   });
 
+  it('stamps the Payee’s entries with the corporation it is now linked to', async () => {
+    const payee = await createPayee(CHAR_A, { name: 'Bureau', defaultTaxPct: 5 });
+    await db.miningTaxAssignments.put({
+      id: 'a1',
+      characterId: CHAR_A,
+      date: '2026-09-04',
+      solarSystemId: 1,
+      payeeId: payee.id,
+      oreLines: [],
+      taxPct: 5,
+      estimatedValue: 0,
+      taxOwed: 0,
+      status: 'outstanding',
+      updatedAt: 1,
+    });
+
+    await linkPayeeToCorporation(payee.id, 98_837_836);
+
+    expect((await db.miningTaxAssignments.get('a1'))?.payeeEntityId).toBe(98_837_836);
+  });
+
   it('leaves a Payee already linked, or linked to someone else since', async () => {
     const linked = await createPayee(CHAR_A, {
       name: 'Bureau',

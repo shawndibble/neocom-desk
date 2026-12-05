@@ -7,6 +7,8 @@ import type { CorpBookView } from '../corpBookView';
 import { useNotPaying } from './notPaying';
 import { ProblemFacts } from './ProblemFacts';
 import { ResolveDialog } from './ResolveDialog';
+import { BulkResolveDialog } from './BulkResolveDialog';
+import { mailContextFor, noticeIdOf } from './applyOutcome';
 import { claimablePayments } from './paidTransfers';
 import { proofSenders, type ResolveTarget } from './targets';
 
@@ -32,29 +34,60 @@ export function useResolve({
   names,
 }: Args): {
   open: (target: ResolveTarget) => void;
+  review: (targets: readonly ResolveTarget[], start: number) => void;
+  sameWay: (targets: readonly ResolveTarget[]) => void;
   hidden: ReadonlySet<string>;
   show: (key: string) => void;
   hide: (key: string) => void;
   dialog: ReactNode;
 } {
-  const [target, setTarget] = useState<ResolveTarget | null>(null);
+  const [showing, setShowing] = useState<
+    | { kind: 'steps'; list: readonly ResolveTarget[]; index: number }
+    | { kind: 'bulk'; list: readonly ResolveTarget[] }
+    | null
+  >(null);
   const { hidden, hide, show } = useNotPaying();
   const dialog = useMemo(() => {
+    const bookOf = (corporationId: number) =>
+      corpView?.books.find((b) => b.loaded.corporationId === corporationId);
+    const mailOf = ({ problem }: ResolveTarget) =>
+      mailContextFor(
+        problem,
+        nameOf(problem.characterId),
+        bookOf(problem.corporationId)?.loaded.taxContact
+      );
+    if (!showing) return null;
+    if (showing.kind === 'bulk')
+      return (
+        <BulkResolveDialog
+          targets={showing.list}
+          mailOf={mailOf}
+          onHide={hide}
+          onSent={reloadCorpBooks}
+          onClose={() => setShowing(null)}
+        />
+      );
+    const steps = showing;
+    const target = steps.list[steps.index];
     if (!target) return null;
     const { problem } = target;
-    const book = corpView?.books.find((b) => b.loaded.corporationId === problem.corporationId);
-    const close = () => setTarget(null);
+    const book = bookOf(problem.corporationId);
+    const close = () => setShowing(null);
+    const settled = () => {
+      const list = steps.list.filter((_, i) => i !== steps.index);
+      setShowing(
+        list.length > 0
+          ? { kind: 'steps', list, index: Math.min(steps.index, list.length - 1) }
+          : null
+      );
+    };
     const plan = problem.kind === 'conflict' ? problem.plan : undefined;
+    const noticeId = noticeIdOf(problem);
     return (
       <ResolveDialog
+        key={target.hideKey}
         problem={problem}
-        mail={{
-          characterId: problem.characterId,
-          memberName: nameOf(problem.characterId),
-          corporationId: problem.corporationId,
-          corpName: problem.corpName,
-          contact: book?.loaded.taxContact,
-        }}
+        mail={mailOf(target)}
         {...(target.transfers ? { transfers: target.transfers } : {})}
         payments={claimablePayments(madePayments, {
           bookCorporationId: problem.corporationId,
@@ -64,11 +97,7 @@ export function useResolve({
         senderIds={proofSenders(book?.loaded, {
           characterId: problem.characterId,
           ...(problem.row ? { row: problem.row } : {}),
-          ...(problem.kind === 'uncredited' || problem.kind === 'kept' || problem.kind === 'overdue'
-            ? problem.noticeId !== undefined
-              ? { noticeId: problem.noticeId }
-              : {}
-            : {}),
+          ...(noticeId !== undefined ? { noticeId } : {}),
         })}
         {...(target.paidSince !== undefined ? { paidSince: target.paidSince } : {})}
         {...(target.payeeName !== undefined ? { payeeName: target.payeeName } : {})}
@@ -83,17 +112,23 @@ export function useResolve({
           ? {
               fixPreview: <ClosedDayFixPreview plan={plan} names={names} />,
               onFixRecords: () => {
-                close();
+                settled();
                 onFixRecords(plan);
               },
             }
           : {})}
         onSent={reloadCorpBooks}
         onClose={close}
+        onDone={settled}
+        step={{
+          index: steps.index,
+          count: steps.list.length,
+          onStep: (by) => setShowing({ ...steps, index: steps.index + by }),
+        }}
       />
     );
   }, [
-    target,
+    showing,
     corpView,
     nameOf,
     hide,
@@ -105,7 +140,14 @@ export function useResolve({
     linked,
   ]);
   return {
-    open: setTarget,
+    open: (target) => setShowing({ kind: 'steps', list: [target], index: 0 }),
+    review: (list, start) =>
+      setShowing(
+        list.length > 0
+          ? { kind: 'steps', list, index: Math.min(Math.max(start, 0), list.length - 1) }
+          : null
+      ),
+    sameWay: (list) => setShowing(list.length > 0 ? { kind: 'bulk', list } : null),
     hidden,
     show: (key) => void show(key),
     hide: (key) => void hide(key),

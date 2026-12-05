@@ -3,6 +3,7 @@ import { isAllowedSyncedSettingKey, SYNCED_SETTING_KEYS } from './syncedSettings
 
 const PINNED_SYNCED_SETTING_KEYS: string[] = [
   'sync.avoidEdencom',
+  'sync.avoidLawless',
   'sync.avoidPodKills',
   'sync.avoidTriglavian',
   'sync.avoidedSystemsEnabled',

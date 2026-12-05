@@ -1,6 +1,6 @@
 import type { ClosedDayPlan } from '@/engine/corpTaxBook/closedDayFix';
 import { describe, expect, it } from 'vitest';
-import { notOwedPlan, outcomesFor, type ResolveProblem } from './outcomes';
+import { notOwedPlan, outcomesFor, sharedOffer, type ResolveProblem } from './outcomes';
 
 const base = { corporationId: 1, corpName: 'Brass', characterId: 7 };
 const row = (over: object = {}) => ({ recordKey: '7:1000:2026-11-06', ...over }) as never;
@@ -174,5 +174,41 @@ describe('outcomesFor (resolving in the app)', () => {
       outcomes: ['pay', 'notPaying', 'paid'],
       tellWhy: false,
     });
+  });
+});
+
+describe('sharedOffer (resolving many Conflicts the same way)', () => {
+  const conflict = (over: object = {}): ResolveProblem => ({
+    ...base,
+    kind: 'conflict',
+    row: row({ state: 'conflict', ...over }),
+  });
+
+  it('offers only what every day offers, whatever caused each Conflict', () => {
+    const offer = sharedOffer([
+      conflict({ conflictCause: 'otherPayee' }),
+      conflict({ conflictCause: 'ownerCollected' }),
+      conflict({ conflictCause: 'ownNeedsReview' }),
+    ]);
+    expect(offer.outcomes).toEqual(['notPaying', 'notOwed']);
+    expect(offer.preselected).toBe('notOwed');
+    expect(offer.tellWhy).toBe(true);
+  });
+
+  it('drops telling the corporation when one day has no book record to name', () => {
+    const offer = sharedOffer([
+      conflict(),
+      { ...base, kind: 'conflict', row: { state: 'conflict' } as never },
+    ]);
+    expect(offer.outcomes).toEqual(['notPaying']);
+    expect(offer.preselected).toBe('notPaying');
+    expect(offer.tellWhy).toBe(false);
+  });
+
+  it('never offers Fix my records, which shows each day its own changes', () => {
+    const plan = { state: 'conflict' } as unknown as ClosedDayPlan;
+    expect(sharedOffer([{ ...conflict(), plan } as ResolveProblem]).outcomes).not.toContain(
+      'fixRecords'
+    );
   });
 });

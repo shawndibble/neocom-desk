@@ -9,6 +9,8 @@ export interface AvoidRules {
   avoidPodKills: boolean;
   podKillThreshold: number;
   podKillsBySystem: ReadonlyMap<number, number> | null;
+  avoidLawless: boolean;
+  lawlessSystems: ReadonlySet<number> | null;
 }
 
 export function effectiveAvoid(rules: AvoidRules): number[] {
@@ -20,6 +22,9 @@ export function effectiveAvoid(rules: AvoidRules): number[] {
     for (const [id, podKills] of rules.podKillsBySystem) {
       if (podKills >= rules.podKillThreshold) avoid.add(id);
     }
+  }
+  if (rules.avoidLawless && rules.lawlessSystems) {
+    for (const id of rules.lawlessSystems) avoid.add(id);
   }
   return [...avoid].sort((a, b) => a - b);
 }

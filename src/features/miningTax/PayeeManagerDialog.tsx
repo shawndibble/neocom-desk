@@ -1,6 +1,7 @@
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { InlineError } from '@/components/ui/InlineError';
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { HintText } from '@/components/ui/HintText';
 import { plainTextActionClassName } from '@/components/ui/plainTextActionClassName';
 import { useTranslation } from 'react-i18next';
 import {
@@ -57,19 +58,20 @@ interface PayeeManagerDialogProps {
   initialCharacterId: number;
   onChanged: () => void;
   owedByPayee?: ReadonlyMap<string, PayeeOwed>;
+  entriesByPayee?: ReadonlyMap<string, number>;
+  paymentsByPayee?: ReadonlyMap<string, number>;
   systemsByPayee?: ReadonlyMap<string, ReadonlySet<number>>;
   systemNames?: ReadonlyMap<number, string>;
   bookCorporations?: readonly BookCorporation[];
   accountOf?: (payeeId: string) => PayeeRunningAccount | undefined;
   onOpenLedger?: (payeeId: string) => void;
   isArchived?: (payeeId: string) => boolean;
-  bookOwnerOf?: (payeeId: string) => string | undefined;
+  bookOwnerOf?: (payeeId: string) => NamedCorporation | undefined;
 }
 
 export interface PayeeOwed {
   amount: number;
   count: number;
-  moving: number;
 }
 
 interface DraftPayee {
@@ -115,6 +117,8 @@ export function PayeeManagerDialog({
   initialCharacterId,
   onChanged,
   owedByPayee,
+  entriesByPayee,
+  paymentsByPayee,
   systemsByPayee,
   systemNames,
   bookCorporations = NO_BOOK_CORPORATIONS,
@@ -327,12 +331,21 @@ export function PayeeManagerDialog({
     setMoveTargetId('');
   }
 
-  function confirmDelete(moveAndDelete = false) {
+  function confirmDelete() {
     const payee = deletingPayee;
-    setDeletingPayee(null);
     if (!payee) return;
-    const owed = owedOfGroup(groupOf(payee.id));
-    void handleDelete(payee, moveAndDelete && owed && moveTargetId ? moveTargetId : undefined);
+    const held = holdingsOf(groupOf(payee.id)).total > 0;
+    if (held && !moveTargetId) return;
+    setDeletingPayee(null);
+    void handleDelete(payee, held ? moveTargetId : undefined);
+  }
+
+  function holdingsOf(group: PayeeGroup | undefined) {
+    const countOf = (counts: ReadonlyMap<string, number> | undefined) =>
+      group?.members.reduce((n, m) => n + (counts?.get(m.id) ?? 0), 0) ?? 0;
+    const entries = countOf(entriesByPayee);
+    const payments = countOf(paymentsByPayee);
+    return { entries, payments, total: entries + payments };
   }
 
   function owedOfGroup(group: PayeeGroup | undefined): PayeeOwed | undefined {
@@ -341,7 +354,6 @@ export function PayeeManagerDialog({
     return parts.reduce((sum, o) => ({
       amount: sum.amount + o.amount,
       count: sum.count + o.count,
-      moving: sum.moving + o.moving,
     }));
   }
 
@@ -386,6 +398,7 @@ export function PayeeManagerDialog({
   const deletingGroup = deletingPayee ? groupOf(deletingPayee.id) : undefined;
   const deletingOwed =
     (owedOfGroup(deletingGroup)?.count ?? 0) > 0 ? owedOfGroup(deletingGroup) : undefined;
+  const deletingHoldings = holdingsOf(deletingGroup);
   const moveTargets = groups.filter((g) => g !== deletingGroup).map((g) => g.primary);
 
   const archivedGroups = groups.filter((g) => isArchived?.(g.primary.id));
@@ -398,6 +411,13 @@ export function PayeeManagerDialog({
       systemNames
     );
     const hub = hubForPayee(payee.hubId).systemName;
+    const owner = bookOwnerOf?.(payee.id);
+    const tracked =
+      owner === undefined
+        ? undefined
+        : owner.corporationId === payee.entityId
+          ? t('miningTax.payees.trackedByOwnBook')
+          : t('miningTax.payees.trackedByBook', { corp: owner.name });
     return (
       <li key={group.key} className="flex items-center gap-1 py-1.5">
         <div className="min-w-0 flex-1">
@@ -405,40 +425,40 @@ export function PayeeManagerDialog({
             <Tooltip content={payee.name}>
               <p className="min-w-0 flex-1 truncate text-sm">{payee.name}</p>
             </Tooltip>
-            {bookOwnerOf?.(payee.id) !== undefined ? (
-              <>
-                <span className="shrink-0 text-xs text-text-dim">
-                  {t('miningTax.payees.trackedByBook', { corp: bookOwnerOf(payee.id) })}
-                </span>
-                {onOpenLedger && (
+            {owner !== undefined
+              ? onOpenLedger && (
                   <button
                     type="button"
                     onClick={() => onOpenLedger(payee.id)}
-                    className={textActionClassName()}
+                    className={textActionClassName('shrink-0')}
                   >
                     {t('miningTax.payees.oldHistory')}
                   </button>
+                )
+              : balanceReadout(
+                  payee,
+                  owed && owed.amount > 0 ? (
+                    <span className="shrink-0 text-xs text-isk-neg tabular-nums">
+                      {t('miningTax.payees.owed', { amount: formatIsk(owed.amount, 0) })}
+                    </span>
+                  ) : credit > 0 ? (
+                    <span className="shrink-0 text-xs text-isk-pos tabular-nums">
+                      {t('miningTax.payees.credit', { amount: formatIsk(credit, 0) })}
+                    </span>
+                  ) : owedByPayee ? (
+                    <span className="shrink-0 text-xs text-text-dim">
+                      {t('miningTax.payees.settled')}
+                    </span>
+                  ) : null
                 )}
-              </>
-            ) : (
-              balanceReadout(
-                payee,
-                owed && owed.amount > 0 ? (
-                  <span className="shrink-0 text-xs text-isk-neg tabular-nums">
-                    {t('miningTax.payees.owed', { amount: formatIsk(owed.amount, 0) })}
-                  </span>
-                ) : credit > 0 ? (
-                  <span className="shrink-0 text-xs text-isk-pos tabular-nums">
-                    {t('miningTax.payees.credit', { amount: formatIsk(credit, 0) })}
-                  </span>
-                ) : owedByPayee ? (
-                  <span className="shrink-0 text-xs text-text-dim">
-                    {t('miningTax.payees.settled')}
-                  </span>
-                ) : null
-              )
-            )}
           </div>
+          {tracked !== undefined && (
+            <p className="mt-0.5 truncate text-[0.6875rem] text-text-dim">
+              <HintText content={tracked} onlyWhenTruncated>
+                {tracked}
+              </HintText>
+            </p>
+          )}
           <p className="mt-0.5 truncate text-[0.6875rem] text-text-dim">
             {systems.length > 0
               ? t('miningTax.payees.detailWithSystems', {
@@ -467,7 +487,7 @@ export function PayeeManagerDialog({
             >
               {t('miningTax.payees.unarchive')}
             </button>
-          ) : bookOwnerOf?.(payee.id) === undefined ? (
+          ) : owner === undefined ? (
             owed && owed.amount > 0 ? (
               <p className="mt-0.5 text-[0.6875rem] text-text-dim">
                 {t('miningTax.payees.archiveOwes')}
@@ -705,27 +725,36 @@ export function PayeeManagerDialog({
         onClose={() => setDeletingPayee(null)}
         title={t('miningTax.deletePayeeAction')}
       >
-        {deletingOwed ? (
+        {deletingHoldings.total > 0 ? (
           <div className="space-y-3">
-            <p className="text-xs">
-              {t('miningTax.payees.deleteOwed', {
-                name: deletingPayee?.name ?? '',
-                count: deletingOwed.count,
-                amount: formatIsk(deletingOwed.amount, 0),
-              })}
-            </p>
-            {moveTargets.length > 0 && deletingOwed.moving > deletingOwed.count && (
+            {deletingOwed && (
               <p className="text-xs">
-                {t('miningTax.payees.moveTakesCombined', { count: deletingOwed.moving })}
+                {t('miningTax.payees.deleteOwed', {
+                  name: deletingPayee?.name ?? '',
+                  count: deletingOwed.count,
+                  amount: formatIsk(deletingOwed.amount, 0),
+                })}
               </p>
             )}
+            <p className="text-xs">
+              {deletingHoldings.entries > 0
+                ? t(
+                    moveTargets.length > 0
+                      ? 'miningTax.payees.deleteHoldsEntries'
+                      : 'miningTax.payees.deleteNoMoveTarget',
+                    { name: deletingPayee?.name ?? '', count: deletingHoldings.entries }
+                  )
+                : t(
+                    moveTargets.length > 0
+                      ? 'miningTax.payees.deleteHoldsPayments'
+                      : 'miningTax.payees.deleteNoMoveTargetPayments',
+                    { name: deletingPayee?.name ?? '', count: deletingHoldings.payments }
+                  )}
+            </p>
             {moveTargets.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
+              <>
                 <Select value={moveTargetId} onValueChange={setMoveTargetId}>
-                  <SelectTrigger
-                    aria-label={t('miningTax.payees.moveToLabel')}
-                    className="min-w-0 flex-1"
-                  >
+                  <SelectTrigger aria-label={t('miningTax.payees.moveToLabel')}>
                     <SelectValue placeholder={t('miningTax.payees.moveToLabel')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -736,28 +765,24 @@ export function PayeeManagerDialog({
                     ))}
                   </SelectContent>
                 </Select>
-                <Tooltip
-                  content={!moveTargetId ? t('miningTax.payees.moveAndDeleteNeedsTarget') : null}
-                >
+                {!moveTargetId && (
+                  <p id={`${formId}-move-reason`} className="text-xs text-text-dim">
+                    {t('miningTax.payees.moveAndDeleteNeedsTarget')}
+                  </p>
+                )}
+                <DialogFooter>
+                  <Button onClick={() => setDeletingPayee(null)}>{t('filters.cancel')}</Button>
                   <Button
                     variant="danger"
                     aria-disabled={!moveTargetId || undefined}
-                    onClick={() => confirmDelete(true)}
+                    aria-describedby={moveTargetId ? undefined : `${formId}-move-reason`}
+                    onClick={confirmDelete}
                   >
                     {t('miningTax.payees.moveAndDelete')}
                   </Button>
-                </Tooltip>
-              </div>
+                </DialogFooter>
+              </>
             )}
-            <p className="text-[0.6875rem] text-text-dim">
-              {t('miningTax.payees.deleteAnywayHint')}
-            </p>
-            <DialogFooter>
-              <Button onClick={() => setDeletingPayee(null)}>{t('filters.cancel')}</Button>
-              <Button onClick={() => confirmDelete(false)}>
-                {t('miningTax.payees.deleteAnyway')}
-              </Button>
-            </DialogFooter>
           </div>
         ) : (
           <>
@@ -766,7 +791,7 @@ export function PayeeManagerDialog({
             </p>
             <DialogFooter className="mt-3">
               <Button onClick={() => setDeletingPayee(null)}>{t('filters.cancel')}</Button>
-              <Button variant="danger" onClick={() => confirmDelete(false)}>
+              <Button variant="danger" onClick={confirmDelete}>
                 {t('miningTax.deletePayeeAction')}
               </Button>
             </DialogFooter>

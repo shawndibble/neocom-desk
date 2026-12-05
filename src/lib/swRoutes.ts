@@ -29,6 +29,14 @@ export function isLazyChunk(
   );
 }
 
+export function isShipSilhouette(url: URL, selfOrigin: string, baseUrl: string): boolean {
+  return (
+    url.origin === selfOrigin &&
+    url.pathname.startsWith(`${baseUrl}images/ship-tree/hull/`) &&
+    url.pathname.endsWith('.png')
+  );
+}
+
 export function isEveTypeImage(url: URL): boolean {
   return url.origin === EVE_IMAGE_ORIGIN && url.pathname.startsWith('/types/');
 }

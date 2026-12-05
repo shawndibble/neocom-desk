@@ -255,3 +255,66 @@ describe('valueMiningYield per-type specialisation (issue #1058)', () => {
     expect(result.lines[0].refineOutputs).toEqual([{ typeId: 34, quantity: 55 }]);
   });
 });
+
+describe('valueMiningYield matches the Appraisal refine figure', () => {
+  const lines: OreLine[] = [{ typeId: VELDSPAR, quantity: 250 }];
+  const reprocessing = new Map<number, YieldReprocessingEntry | undefined>([
+    [VELDSPAR, { portionSize: 100, materials: [{ typeId: 34, quantity: 400 }] }],
+  ]);
+
+  it('adds the part-batch leftover at the ore price, after the reprocessing tax', () => {
+    const result = valueMiningYield(
+      lines,
+      new Map([[VELDSPAR, 5]]),
+      reprocessing,
+      NO_SKILLS,
+      { 34: 3 },
+      { refining: { stationRate: 0.5, taxRate: 0.1 } }
+    );
+
+    const minerals = 2 * 200 * 3;
+    expect(result.lines[0].leftoverValue).toBe(50 * 5);
+    expect(result.lines[0].refineValue).toBeCloseTo(minerals * 0.9 + 50 * 5);
+    expect(result.refineValue).toBeCloseTo(minerals * 0.9 + 50 * 5);
+  });
+
+  it('values the leftover at zero when the ore has no price', () => {
+    const result = valueMiningYield(
+      lines,
+      new Map(),
+      reprocessing,
+      NO_SKILLS,
+      { 34: 3 },
+      {
+        refining: { stationRate: 1, taxRate: 0 },
+      }
+    );
+
+    expect(result.lines[0].leftoverValue).toBe(0);
+    expect(result.lines[0].refineValue).toBe(2 * 400 * 3);
+  });
+
+  it('keeps the refine detail the Appraisal prices from', () => {
+    const result = valueMiningYield(
+      lines,
+      new Map([[VELDSPAR, 5]]),
+      reprocessing,
+      NO_SKILLS,
+      { 34: 3 },
+      { refining: { stationRate: 0.5, taxRate: 0 } }
+    );
+
+    expect(result.lines[0].refineDetail).toEqual({
+      portionSize: 100,
+      materials: [{ typeId: 34, quantity: 400 }],
+      efficiency: 0.5,
+    });
+  });
+
+  it('keeps no refine detail for a line it cannot refine', () => {
+    const result = valueMiningYield(lines, new Map([[VELDSPAR, 5]]), new Map(), NO_SKILLS, {});
+
+    expect(result.lines[0].refineDetail).toBeUndefined();
+    expect(result.lines[0].leftoverValue).toBe(0);
+  });
+});

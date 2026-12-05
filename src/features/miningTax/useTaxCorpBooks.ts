@@ -12,6 +12,7 @@ import { useBookAutoAssign } from '@/features/miningTax/corpBook/useBookAutoAssi
 import { heldPaymentKeys } from '@/engine/miningTax/payeeRunningAccount';
 import { PayeeRunningAccounts, withPaidStatus } from './payeeRunningAccounts';
 import { saveBilledElsewhere, saveBookOwned } from './paymentLinkStore';
+import type { NamedCorporation } from '@/engine/miningTax/payeeCorporation';
 import { billedElsewhereOf, bookOwnersOf } from './owedNow';
 import type { TaxSnapshot } from './taxSnapshot';
 import type { TrackedCharacter } from './snapshot';
@@ -25,7 +26,7 @@ export function useTaxCorpBooks(
   activeCharacterId: number | null,
   refreshLedger?: () => void
 ) {
-  const { madePayments, paymentSources } = useMadePayments(
+  const { madePayments, paymentSources, madePaymentsFresh } = useMadePayments(
     characters.map((c) => c.characterId).join(',')
   );
 
@@ -96,7 +97,7 @@ export function useTaxCorpBooks(
     [data, payees, billed, bookOwned]
   );
   const bookOwnerOf = useCallback(
-    (payeeId: string): string | undefined => {
+    (payeeId: string): NamedCorporation | undefined => {
       if (!accounts.isBookOwned(payeeId)) return undefined;
       const primary = accounts.primaryIdOf(payeeId);
       return [...bookOwners].find(([own]) => accounts.primaryIdOf(own) === primary)?.[1];
@@ -161,6 +162,7 @@ export function useTaxCorpBooks(
     accounts,
     ledger,
     madePayments,
+    madePaymentsFresh,
     paymentSources,
     corpView,
     rowsSettled,

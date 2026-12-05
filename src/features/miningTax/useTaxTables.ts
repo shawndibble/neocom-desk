@@ -23,6 +23,7 @@ interface Args extends Pick<
   | 'typeNames'
   | 'systemSecurity'
   | 'selection'
+  | 'isSelectable'
   | 'expandedCombined'
   | 'toggleRowSelected'
   | 'toggleCombinedExpanded'

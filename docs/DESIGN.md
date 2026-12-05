@@ -333,7 +333,9 @@ nothing else. There it allows:
 - The game's own palette, as raw values in that one file, not app tokens.
 - Hard-stop `linear-gradient` corner brackets on tiles and the map's 1px
   grid — drawings, not fades (see §6).
-- A `radial-gradient` mask that feathers each hull render into its tile.
+- A `radial-gradient` mask that feathers each hull render into its tile, for
+  the few hulls drawn from the image server's render rather than the
+  in-game silhouette.
 - The Mastery V tile's gold glow (`box-shadow`), the class label's
   `text-shadow`, and the Mastery badge ring's 1.5px border.
 
@@ -1243,6 +1245,22 @@ sliding in from the left (200ms; none under reduced motion).
 The per-row action stays. Ticks belong to the context they were made in and
 clear when it changes (a different Character).
 
+**One answer for every open item, no ticks.** When a set of problems that all
+take the same answer has no reason to be picked over (the Tax tab's Conflicts:
+days not owed yet and not yet told to the corporation), a ghost button beside the
+card's per-item action reads "Resolve all N the same way" with the count, and
+shows only from two items. It opens a dialog listing every item it covers,
+offering only the choices every item offers, and runs them one at a time with an
+"n of N done" line. It can't be closed mid-run. The result names each item that
+failed and keeps the ones that went through. Items that each need their own look
+stay out of the set and keep their own review.
+
+**Stepping through a list in one dialog.** A per-item dialog opened from a list
+(the Tax tab's Conflicts Review) carries paired carets in `IconButton`s
+("Previous day" / "Next day") and "k of N" in its header. Finishing an item drops
+it from the list and shows the next one. The result screen has no carets, so an
+item that is done can't be stepped back into.
+
 **A closed-app delivery mark that needs a step.** The broadcast mark on a Notification Event row (`ScheduledPushBadge`) says the event reaches a closed app. When it needs a grant no Character on the device has (Alerts when closed, with mail or location for those events), the same mark turns `danger` red with a slash through it, and its tooltip names the step. The slash means the colour is never the only signal. It turns back to the normal mark once the grant exists. One meaning: "cannot reach a closed app yet, and here is the step".
 
 **A share mark on a row.** A row whose content is shared with other pilots (Pop Sharing: a moon the Corp Tax Book shares, issue #6226) carries `ShareMark` after its name: the accent share glyph, its tooltip naming who sees it ("Pops shared with Corp, Alliance"), as a `role="img"` with that accessible name and a tap that opens the tooltip. Sharing turned off by someone else (a moon owner's opt-out) is the same glyph dimmed and slashed, its tooltip saying who turned it off; the slash means the colour is never the only signal. A row with nothing shared carries no mark, never an "unshared" one. Where the mark leads to the setting (the Moons Extractions tab, to that moon's Sharing tab row via `?highlight=`), it is a link with the same name instead; elsewhere the row's own click keeps its action. One meaning: "other pilots see this, and here is who".
@@ -1269,6 +1287,8 @@ instead (a rename) passes `keepFocus`.
 **Customizing a page (the Overview).** A mode, not a page: Customize snapshots what is there, and Done keeps while Cancel restores it exactly. While it runs the edit bar shows what you are doing ("Customizing", "N of 30 widgets") with Add widget, Start from a role, Reset (an inline "Reset the layout? Reset / Keep" question, not a dialog: the change is undoable) and Cancel / Done; each widget gets a dashed edge, a size control, earlier / later / remove buttons and, on a pointer-sized screen, a drag handle. Every change that can be undone (add, remove, resize, duplicate, reset, a role replacing the layout) raises one `Toast` with Undo, which expires after 8 s (see Transient messages). Adding scrolls to the new widget and outlines it for 1.6 s; reduced motion keeps the outline and drops the smooth scroll. A phone customizes in a reorder, remove and add list with 36px targets and says sizes, views and ranges are set on a larger screen.
 
 **Open in EVE.** A control that opens something in the pilot's running EVE client (`OpenInEveButton`, `OpenInEveMenuItem`) is a plain text button or menu item reading "Open in EVE" whatever it opens (the accessible name adds the target: "Open in EVE: contract 123"), with no icon: it does not leave Neocom Desk, so `Icon.External` is not used. It lives where Show info does. A Show info modal carries it in its header; a row, context or ⋮ menu that offers Show info for an item, or that names a station or system, offers it beside that item (an item opens its market window: ESI's information window ignores a type); the contract detail side panels carry it beside the copy-id button; Order Detail carries "Open in EVE" after "View in Market" in its verdict row, where the pilot goes to edit the order. A row that already opens a modal on click gets nothing extra, so the standalone ⓘ icon gets no second control. The long forms "Open market in EVE" and "Open contract in EVE" (`specific`) are used only where one surface carries two or more Open in EVE controls (an Open Orders row menu: the item's market window and the station's), so the pilot can tell them apart. It never navigates: it sends one request and reports back in place, a menu item reading "Opening in EVE…" and then the outcome with the menu held open, a button raises a short-lived `Toast` for success (`OutcomeNote`, as "Copied" does) and keeps a failure beside it as an alert, since that can carry a Grant link. No Character, or one without the Open in EVE Permission, hides the Open in EVE button entirely only when no tracked Character holds the Permission; when another Character does, the button is `aria-disabled` with "<Active> hasn't granted Open in EVE. Switch to <Other>", and a menu item stays inert with a link to grant it plus a Switch to item (the Request's Message button hides on the active Character's own lack); offline, either shows inert; a refusal from the game (the Character isn't logged in, or can't see that contract) is shown, never swallowed. Settle up's button sits on its own row under To and sends from the paying Character, reading "Open in EVE · <payer>"; a payer without the Permission keeps it `aria-disabled` with "<payer> hasn't granted Open in EVE" and a grant link, never a Switch (`20261021-202639`). It finds a Payee that was never verified by its exact name when pressed; no single match shows "nothing to open" beside it and sends nothing.
+
+**Open in Fittings.** A control that opens an owned ship in this app's Fittings page, where the ship's header has no room for a text button (the Assets ship level), is an `IconButton` with `Icon.Ships`, `variant="plain"` and the label "Open in Fittings", which is also its tooltip. A ⋮ menu offering it keeps the text item. It leaves the page, so it never reads as an Open in EVE control.
 
 **Character strip (Settings › Permissions).** Which Character's Permissions the page shows: up to four Characters, a row of toggle chips (avatar, name, "n of N" counting every Permission, an "n missing" `Pill` when incomplete), one `aria-pressed` on the active one. Five or more, or a phone, a field-chrome trigger with a trailing caret opening a `Popover` with a `SearchInput`, Characters that need Permissions first (fewest granted first), then the complete ones. Choosing switches the active Character; nothing navigates. `FilterChip` can't hold an avatar and a `Pill`, so the chip is hand-built on `toggleChipStateClassName`.
 

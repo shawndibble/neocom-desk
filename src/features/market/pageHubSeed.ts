@@ -16,7 +16,7 @@ import {
   type PageHubArea,
 } from './pageHubs';
 
-function afterFirstPull(): Promise<void> {
+export function afterFirstPull(): Promise<void> {
   if (!isSyncConfigured()) return Promise.resolve();
   return new Promise((resolve) => {
     let ready = false;

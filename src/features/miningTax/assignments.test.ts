@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { db, type MiningTaxAssignmentRecord } from '@/db';
+import { db, type MiningTaxAssignmentRecord, type PayeeRecord } from '@/db';
 import type { MiningLedgerEntry } from '@/engine/miningTax/types';
 import {
   AlreadyAssignedError,
@@ -1337,12 +1337,20 @@ describe('uncombineAssignments', () => {
   });
 });
 
+const BUREAU: PayeeRecord = {
+  id: 'bureau',
+  characterId: CHAR_A,
+  name: 'Bureau',
+  defaultTaxPct: 5,
+  updatedAt: 1,
+};
+
 describe('moveAssignmentsToPayee', () => {
   it('re-points Assignments at another Payee and keeps every figure and combination', async () => {
     const d3 = member('d3', '2026-10-03');
     await db.miningTaxAssignments.put(d3);
 
-    await moveAssignmentsToPayee([d3], 'bureau');
+    await moveAssignmentsToPayee([d3], BUREAU);
 
     const stored = await db.miningTaxAssignments.get('d3');
     expect(stored).toMatchObject({ payeeId: 'bureau', taxPct: 5, taxOwed: 50, groupId: 'g1' });
@@ -1508,7 +1516,7 @@ describe('override (a Default System made it, and nobody has changed it)', () =>
   it('is cleared when the pilot changes the Payee', async () => {
     const row = made();
     await db.miningTaxAssignments.put(row);
-    await moveAssignmentsToPayee([row], 'bureau');
+    await moveAssignmentsToPayee([row], BUREAU);
     expect('override' in (await db.miningTaxAssignments.get('dm'))!).toBe(false);
   });
 

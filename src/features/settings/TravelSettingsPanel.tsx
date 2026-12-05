@@ -14,6 +14,7 @@ import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
 import { ROUTE_PREFERENCE_LABEL_KEYS, ROUTE_PREFERENCES } from '@/features/route/routePreferences';
 import {
   useAvoidEdencom,
+  useAvoidLawless,
   useAvoidPodKills,
   useAvoidTriglavian,
   useDefaultRoutePreference,
@@ -33,12 +34,18 @@ export function TravelSettingsPanel() {
   const { t } = useTranslation();
   const preference = useDefaultRoutePreference((state) => state.value);
   const setPreference = useDefaultRoutePreference((state) => state.setValue);
-  const { settingsHydrated: hydrated, podKillsUnavailable } = useRouteRules();
+  const { settingsHydrated: hydrated, podKillsUnavailable, lawlessUnavailable } = useRouteRules();
   const avoidFold = usePhoneFold();
   const edencom = useAvoidEdencom((state) => state.value);
   const triglavian = useAvoidTriglavian((state) => state.value);
   const podKills = useAvoidPodKills((state) => state.value);
-  const rules = [edencom, triglavian, podKills && !podKillsUnavailable];
+  const lawless = useAvoidLawless((state) => state.value);
+  const rules = [
+    edencom,
+    triglavian,
+    podKills && !podKillsUnavailable,
+    lawless && !lawlessUnavailable,
+  ];
   const rulesOn = rules.filter(Boolean).length;
 
   return (
@@ -94,7 +101,10 @@ export function TravelSettingsPanel() {
                 >
                   <div className="space-y-2 p-2.5">
                     <SettingsHint>{t('settings.travel.avoidHint')}</SettingsHint>
-                    <AvoidRuleToggles podKillsUnavailable={podKillsUnavailable} />
+                    <AvoidRuleToggles
+                      podKillsUnavailable={podKillsUnavailable}
+                      lawlessUnavailable={lawlessUnavailable}
+                    />
                   </div>
                 </Disclosure>
               ) : (
@@ -102,7 +112,10 @@ export function TravelSettingsPanel() {
                   label={t('settings.travel.avoidTitle')}
                   note={t('settings.travel.avoidHint')}
                 >
-                  <AvoidRuleToggles podKillsUnavailable={podKillsUnavailable} />
+                  <AvoidRuleToggles
+                    podKillsUnavailable={podKillsUnavailable}
+                    lawlessUnavailable={lawlessUnavailable}
+                  />
                 </Field>
               )}
             </Fields>

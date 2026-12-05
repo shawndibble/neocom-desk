@@ -226,6 +226,7 @@ export interface MiningTaxAssignmentRecord {
   date: string;
   solarSystemId: number;
   payeeId?: string;
+  payeeEntityId?: number;
   oreLines: MiningTaxOreLine[];
   taxPct: number;
   estimatedValue: number;

@@ -431,6 +431,7 @@ export default defineConfig({
           '**/vendor/dogma/**',
           '**/screenshots/**',
           '**/promo/**',
+          '**/images/ship-tree/hull/**',
           '**/icons/icon-512*.png',
           '**/brand/**',
           '**/version.json',

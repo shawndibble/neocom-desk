@@ -3,6 +3,7 @@ import { utcDay } from '@/engine/localDay';
 import { scheduleSync } from '@/sync';
 import { appendTombstones, tombstoneKey } from '@/sync/localBookkeeping';
 import { PAYEES } from '@/sync/syncedCollections';
+import { stampPayeeEntities } from './payeeEntityStamp';
 
 export async function loadPayees(characterId: number): Promise<PayeeRecord[]> {
   const payees = await db.payees.where('characterId').equals(characterId).toArray();
@@ -248,7 +249,10 @@ async function writeIf(
     await db.payees.put(record);
     return record;
   });
-  if (updated) scheduleSync(updated.characterId, { collections: ['payees'] });
+  if (updated) {
+    scheduleSync(updated.characterId, { collections: ['payees'] });
+    await stampPayeeEntities(updated.id).catch(() => undefined);
+  }
   return updated;
 }
 

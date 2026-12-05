@@ -91,6 +91,7 @@ function MinerLines() {
     typeNames: new Map([[ZEO, 'Zeolites']]),
     systemSecurity: new Map([[30003838, -0.1]]),
     selection: new Set(),
+    isSelectable: () => false,
     expandedCombined: new Set(),
     toggleRowSelected: () => undefined,
     toggleCombinedExpanded: () => undefined,

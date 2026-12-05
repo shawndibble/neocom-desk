@@ -5,6 +5,7 @@ export const SYNCED_SELECTED_TARGET_PROFILE_KEY = 'sync.fittingTargetProfileId';
 
 export const SYNCED_SETTING_KEYS: readonly string[] = [
   'sync.avoidEdencom',
+  'sync.avoidLawless',
   'sync.avoidPodKills',
   'sync.avoidTriglavian',
   'sync.avoidedSystems',

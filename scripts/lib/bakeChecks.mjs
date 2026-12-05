@@ -475,7 +475,10 @@ export function runSanityChecks({
     const hullCount = shipTree.ships.length;
     const factionCount = shipTree.factions.length;
     const classCount = Object.keys(shipTree.groups).length;
-    console.log(`  ship tree: ${hullCount} hulls, ${factionCount} factions, ${classCount} classes`);
+    const silhouetteCount = shipTree.ships.filter((s) => s.silhouette).length;
+    console.log(
+      `  ship tree: ${hullCount} hulls (${silhouetteCount} with a silhouette), ${factionCount} factions, ${classCount} classes`
+    );
     if (hullCount < SHIP_TREE_HULLS_MIN || hullCount > SHIP_TREE_HULLS_MAX) {
       console.error(
         `  FAIL: ${hullCount} Ship Tree hulls, outside the plausible ${SHIP_TREE_HULLS_MIN}-${SHIP_TREE_HULLS_MAX} range`

@@ -26,8 +26,12 @@ import {
 import { CorpDeclarationStatus } from '@/features/miningTax/corpBook/CorpDeclareAction';
 import { canDeclare } from '@/engine/corpTaxBook/personal';
 import { systemLabel } from '@/features/miningTax/names';
-import { pricesAtHubOnDate, sellFallbackAtHubOnDate } from '@/features/miningTax/pricing';
-import { findPricingGaps } from '@/features/miningTax/pricingGaps';
+import {
+  hubForPayee,
+  pricesAtHubOnDate,
+  sellFallbackAtHubOnDate,
+} from '@/features/miningTax/pricing';
+import { findPricingGaps, unpricedHubsOf } from '@/features/miningTax/pricingGaps';
 import type { AttentionItem } from '@/features/miningTax/AttentionStrip';
 import { tagAsIgnored, tagAsMoonOre } from '@/features/miningTax/typeOverrides';
 import { formatDateRange, type DisplayRow } from '@/features/miningTax/groupRows';
@@ -103,7 +107,7 @@ export function useTaxAttentionItems({
   const pricingGaps = useMemo(() => {
     if (!data) return [];
     return findPricingGaps(personalRows, {
-      hubIdOf: (assignment) => payeeById.get(assignment?.payeeId ?? '')?.hubId,
+      hubIdOf: (assignment) => hubForPayee(payeeById.get(assignment?.payeeId ?? '')?.hubId).id,
       pricesAt: (hubId, date) => pricesAtHubOnDate(data.datedPrices, hubId, date),
       sellFallbackAt: (hubId, date) => sellFallbackAtHubOnDate(data.datedPrices, hubId, date),
     });
@@ -158,24 +162,23 @@ export function useTaxAttentionItems({
       onOpen={openDetail}
     />
   );
-  if (data.unpricedTypeIds.size > 0) {
+  const unpricedGaps = pricingGaps.filter((g) => g.unpriced.length > 0);
+  if (unpricedGaps.length > 0) {
     const unreachableHubs = data.datedPrices.unreachableHubs ?? NO_HUBS;
+    const unpricedHubs = unpricedHubsOf(unpricedGaps);
     attentionItems.push({
       id: 'unpriced',
       tone: 'warning',
-      title: hasReachableUnpricedHub(data.unpricedByHub, unreachableHubs)
+      title: hasReachableUnpricedHub(unpricedHubs, unreachableHubs)
         ? t('miningTax.unpricedTitle')
         : pricesUnavailableLabel,
       detail: (
         <UnpricedOreDetail
-          unpricedByHub={data.unpricedByHub}
+          unpricedByHub={unpricedHubs}
           unreachableHubs={unreachableHubs}
           typeNames={data.typeNames}
         >
-          {gapLinks(
-            pricingGaps.filter((g) => g.unpriced.length > 0),
-            (g) => g.unpriced
-          )}
+          {gapLinks(unpricedGaps, (g) => g.unpriced)}
         </UnpricedOreDetail>
       ),
     });

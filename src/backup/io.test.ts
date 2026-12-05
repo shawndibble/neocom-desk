@@ -176,7 +176,14 @@ describe('restoring an existing-format backup file', () => {
   });
 
   const LEGACY_OMISSIONS: Partial<Record<keyof typeof FULL_RECORDS, string[]>> = {
-    miningTaxAssignments: ['oreLineValues', 'rawOrePriced', 'label', 'override', 'releasedTypeIds'],
+    miningTaxAssignments: [
+      'oreLineValues',
+      'rawOrePriced',
+      'label',
+      'override',
+      'releasedTypeIds',
+      'payeeEntityId',
+    ],
     productionRuns: ['sourceJobId'],
     buildPlans: ['costIndexOverridePct', 'productSalePrice', 'materialPricePct'],
     payees: ['entityKind', 'defaultSystems', 'archivedAt'],

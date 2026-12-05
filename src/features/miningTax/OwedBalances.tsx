@@ -46,6 +46,7 @@ interface OwedBalancesProps {
   onReviewPayments: () => void;
   conflicts?: ConflictSummary | null;
   onReviewConflicts?: () => void;
+  onResolveSameWay?: () => void;
 }
 
 export function OwedBalances({
@@ -63,6 +64,7 @@ export function OwedBalances({
   onReviewPayments,
   conflicts,
   onReviewConflicts,
+  onResolveSameWay,
 }: OwedBalancesProps) {
   const { t } = useTranslation();
   const owed = balances.filter((b) => b.owed > 0);
@@ -321,11 +323,18 @@ export function OwedBalances({
                     : 'miningTax.conflictsHint',
                 { count: conflicts.days, corp: conflicts.firstCorpName }
               ),
-          onReviewConflicts && (
-            <Button wrap className="sm:shrink-0" onClick={onReviewConflicts}>
-              {t('miningTax.conflictsReview')}
-            </Button>
-          )
+          <div className="flex flex-wrap gap-2 sm:shrink-0">
+            {onResolveSameWay && conflicts.sameWay.length > 1 && (
+              <Button wrap variant="ghost" onClick={onResolveSameWay}>
+                {t('miningTax.conflictsSameWay', { count: conflicts.sameWay.length })}
+              </Button>
+            )}
+            {onReviewConflicts && (
+              <Button wrap onClick={onReviewConflicts}>
+                {t('miningTax.conflictsReview')}
+              </Button>
+            )}
+          </div>
         )}
     </section>
   );
