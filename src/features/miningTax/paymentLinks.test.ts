@@ -191,7 +191,7 @@ describe('autoMatchRecorded', () => {
     expect(autoMatchRecorded(twins, [recorded()], ctx([p]))).toEqual([]);
   });
 
-  it('is the shared stated-transfer rule: its payer, its amount, within two days', () => {
+  it('is the shared stated-transfer rule: its amount, within two days', () => {
     expect(
       autoMatchRecorded([made({ date: '2026-10-22T12:00:00Z' })], [recorded()], ctx([p]))
     ).toHaveLength(1);
@@ -199,9 +199,12 @@ describe('autoMatchRecorded', () => {
       autoMatchRecorded([made({ date: '2026-10-23T12:00:01Z' })], [recorded()], ctx([p]))
     ).toEqual([]);
     expect(autoMatchRecorded([made({ amount: 1_000_002 })], [recorded()], ctx([p]))).toEqual([]);
-    expect(autoMatchRecorded([made()], [recorded({ characterId: MAIN + 1 })], ctx([p]))).toEqual(
-      []
-    );
+  });
+
+  it('links what another of the player’s Characters sent, when the wrong one was marked paid', () => {
+    expect(autoMatchRecorded([made()], [recorded({ characterId: MAIN + 1 })], ctx([p]))).toEqual([
+      { link: recorded({ characterId: MAIN + 1 }), payment: made() },
+    ]);
   });
 });
 
