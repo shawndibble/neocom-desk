@@ -10,6 +10,10 @@ import type { InventionQuote, InventionTier } from '@/engine/industry/invention'
 import type { MaterialSourcing } from '@/engine/industry/types';
 import type { RegionOrder } from '@/esi/endpoints';
 import type { LpOfferMatch } from '@/features/market/appraisalLpAcquisition';
+import type { BuildPlanRecord } from '@/db';
+import { isInventionPlan, type InventionPlanRecord } from './inventionPlan';
+import type { InventionDecryptorRow } from './inventionPlanModel';
+import { latestUpdated } from './newBuildPlan';
 
 export interface ContractOfferRow {
   kind: 'contract';
@@ -302,14 +306,72 @@ export function cheapestInventRow(rows: readonly InventTierRow[]): InventTierRow
   return best;
 }
 
+export interface InventionPlanTierRow {
+  kind: 'inventionPlan';
+  planId: string;
+  planName: string;
+  decryptorName: string | null;
+  me: number;
+  te: number;
+  runs: number;
+  price: number | null;
+  perRun: number | null;
+  pickable: boolean;
+}
+
+export function inventionPlanTierRow(
+  plan: Pick<InventionPlanRecord, 'id' | 'name'>,
+  model: {
+    using: Pick<
+      InventionDecryptorRow,
+      'name' | 'me' | 'te' | 'runs' | 'costPerCopy' | 'costPerRun'
+    >;
+  }
+): InventionPlanTierRow {
+  const { using } = model;
+  return {
+    kind: 'inventionPlan',
+    planId: plan.id,
+    planName: plan.name,
+    decryptorName: using.name,
+    me: using.me,
+    te: using.te,
+    runs: using.runs,
+    price: using.costPerCopy,
+    perRun: using.costPerRun,
+    pickable: using.costPerCopy !== null,
+  };
+}
+
+export function inventionPlanFor(
+  plans: readonly BuildPlanRecord[],
+  blueprintTypeID: number,
+  buildPlanId: string
+): InventionPlanRecord | null {
+  const forBlueprint = plans.filter(
+    (plan): plan is InventionPlanRecord =>
+      isInventionPlan(plan) && plan.blueprintTypeID === blueprintTypeID
+  );
+  return (
+    forBlueprint.find((plan) => plan.invention.feedsPlanId === buildPlanId) ??
+    latestUpdated(forBlueprint)
+  );
+}
+
 export type AcquisitionSourceRow =
-  OwnedTierRow | CommunityTierRow | ContractOfferRow | MarketSellRow | LpOfferRow | InventTierRow;
+  | OwnedTierRow
+  | CommunityTierRow
+  | ContractOfferRow
+  | MarketSellRow
+  | LpOfferRow
+  | InventTierRow
+  | InventionPlanTierRow;
 
 export function overridePatchFor(row: AcquisitionSourceRow, spreadJobs?: number): MaterialSourcing {
-  if (row.kind === 'invent') {
+  if (row.kind === 'invent' || row.kind === 'inventionPlan') {
     return {
       acquisitionTierOverride: { me: row.me, te: row.te, invented: { runs: row.runs } },
-      overridePrice: undefined,
+      overridePrice: row.kind === 'inventionPlan' ? (row.price ?? undefined) : undefined,
     };
   }
   if (row.kind === 'owned' || row.kind === 'community') {
@@ -339,6 +401,7 @@ export function runsForPickedRow(row: AcquisitionSourceRow): number | null {
     case 'lp':
       return null;
     case 'invent':
+    case 'inventionPlan':
       return row.runs;
   }
 }
@@ -358,6 +421,9 @@ export function isCurrentPick(
 ): boolean {
   const override = sourcing?.acquisitionTierOverride;
   if (!override || override.me !== row.me || override.te !== row.te) return false;
-  if (row.kind === 'invent') return override.invented?.runs === row.runs;
+  if (row.kind === 'invent' || row.kind === 'inventionPlan') {
+    const planPriced = sourcing.overridePrice !== undefined;
+    return override.invented?.runs === row.runs && planPriced === (row.kind === 'inventionPlan');
+  }
   return !override.invented && sourcing.overridePrice === overridePatchFor(row).overridePrice;
 }

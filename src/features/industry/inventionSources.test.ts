@@ -6,6 +6,7 @@ import {
   inventionQuoteFor,
   inventionRecipes,
   inventionSkillLevels,
+  inventionSourceBlueprints,
   type InventionMarket,
   type InventionPricingContext,
 } from './inventionSources';
@@ -113,6 +114,20 @@ function context(overrides: Partial<InventionPricingContext> = {}): InventionPri
     ...overrides,
   };
 }
+
+describe('inventionSourceBlueprints', () => {
+  it('maps each inventable T2 blueprint to the T1 blueprint it is invented from', () => {
+    expect(inventionSourceBlueprints(DATA)).toEqual(new Map([[T2_BP, T1_BP]]));
+  });
+
+  it('keeps the first T1 blueprint when two invent the same T2 blueprint', () => {
+    const data: InventionData = {
+      ...DATA,
+      blueprints: { ...DATA.blueprints, 1500: DATA.blueprints[T1_BP] },
+    };
+    expect(inventionSourceBlueprints(data).get(T2_BP)).toBe(T1_BP);
+  });
+});
 
 describe('inventionSkillLevels', () => {
   it('reads the recipe’s science and encryption skills off a Character’s levels', () => {

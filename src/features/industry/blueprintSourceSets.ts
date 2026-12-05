@@ -8,9 +8,9 @@ import { loadPublicBpcContracts } from '@/features/bpcContracts/syncedContracts'
 import { loadCharacterLoyaltyPoints, PARAGON_CORPORATION_ID } from '@/features/character/loyalty';
 import { loadLoyaltyStoreOffers } from '@/features/loyalty/store';
 import { loadVariations } from '@/sde/loadMarketSde';
-import { loadInvention } from '@/sde/loadSde';
 import { loadMarketTypesById } from '@/sde/marketTypesById';
 import { loadCharacterBlueprints } from './data';
+import { loadInventionSourceBlueprints } from './inventionSources';
 
 export interface LoadedBlueprintSources {
   sets: BlueprintSourceSets;
@@ -87,13 +87,10 @@ async function inventionBlueprints(
   originals: ReadonlySet<number>
 ): Promise<SourceResult> {
   if (originals.size === 0) return { ids: new Set(), ok: true };
-  const data = await loadInvention();
-  const inventable = new Set<number>();
-  for (const [t1, research] of Object.entries(data.blueprints)) {
-    if (!originals.has(Number(t1))) continue;
-    for (const product of research.invention?.products ?? []) inventable.add(product.typeID);
-  }
-  const ids = new Set(blueprints.map((b) => b.blueprintTypeID).filter((id) => inventable.has(id)));
+  const sources = await loadInventionSourceBlueprints();
+  const ids = new Set(
+    blueprints.map((b) => b.blueprintTypeID).filter((id) => originals.has(sources.get(id) ?? -1))
+  );
   return { ids, ok: true };
 }
 

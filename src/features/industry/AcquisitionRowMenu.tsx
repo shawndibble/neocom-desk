@@ -11,6 +11,7 @@ interface AcquisitionRowMenuProps {
   placeName: string | null;
   systemId: number | null;
   onViewContract: (contractId: number) => void;
+  onPlanInvention?: (row: AcquisitionRow) => void;
   onCloseAutoFocus: (event: Event) => void;
   children: ReactElement;
 }
@@ -28,10 +29,19 @@ function menuItems(
   placeName: string,
   systemId: number | null,
   onViewContract: (contractId: number) => void,
+  onPlanInvention: ((row: AcquisitionRow) => void) | undefined,
   t: Translate
 ): ReactElement | null {
   const source = row.row;
   switch (source.kind) {
+    case 'invent':
+      return onPlanInvention ? (
+        <MenuGroup id="primary">
+          <MenuItem onSelect={() => onPlanInvention(row)}>
+            {t('industry.inventionLinks.planIt')}
+          </MenuItem>
+        </MenuGroup>
+      ) : null;
     case 'contract':
       return (
         <>
@@ -64,12 +74,13 @@ export function AcquisitionRowMenu({
   placeName,
   systemId,
   onViewContract,
+  onPlanInvention,
   onCloseAutoFocus,
   children,
 }: AcquisitionRowMenuProps) {
   const { t } = useTranslation();
   const name = placeName ?? t(`industry.bpAcqSource.${row.source}`);
-  const items = menuItems(row, name, systemId, onViewContract, t);
+  const items = menuItems(row, name, systemId, onViewContract, onPlanInvention, t);
   if (items === null) return children;
   return (
     <RowActionsMenu

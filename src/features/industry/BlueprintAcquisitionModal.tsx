@@ -52,6 +52,7 @@ import {
   ACQUISITION_SOURCE_GROUPS,
   acquisitionRows,
   autoPickRow,
+  copiesToCover,
   currentPickRow,
   filterAcquisitionRows,
   quickPicks,
@@ -74,6 +75,8 @@ import {
   runsForPickedRow,
   type AcquisitionOwnedCopy,
   type CommunityTierRow,
+  type InventTierRow,
+  type InventionPlanTierRow,
 } from './blueprintAcquisitionSources';
 import { loadLpTurnInPricer } from './blueprintPurchaseOffers';
 import type { InventionQuoteResult } from './inventionSources';
@@ -108,6 +111,8 @@ interface BlueprintAcquisitionModalProps {
   onSearchBpcSourcing: (blueprintTypeID: number) => void;
   planHubId: TradeHub['id'];
   invention?: { result: InventionQuoteResult; t1BlueprintName: string } | null;
+  inventionPlanRow?: InventionPlanTierRow | null;
+  onPlanInvention?: (row: InventTierRow, copies: number) => void;
   itemMenuFor?: ItemMenuFor;
   itemActionsFor?: (typeId: number) => ReactElement;
 }
@@ -183,6 +188,8 @@ export function BlueprintAcquisitionModal({
   onSearchBpcSourcing,
   planHubId,
   invention,
+  inventionPlanRow = null,
+  onPlanInvention,
   itemMenuFor,
   itemActionsFor,
 }: BlueprintAcquisitionModalProps) {
@@ -257,6 +264,7 @@ export function BlueprintAcquisitionModal({
                 )
               : [],
           invent: invention ? inventTierRows(invention.result.quote) : [],
+          inventionPlan: inventionPlanRow ? [inventionPlanRow] : [],
         },
         planRuns
       ),
@@ -273,6 +281,7 @@ export function BlueprintAcquisitionModal({
       lpValue,
       turnIns,
       invention,
+      inventionPlanRow,
       planRuns,
     ]
   );
@@ -401,6 +410,16 @@ export function BlueprintAcquisitionModal({
     if (!patch.acquisitionTierOverride?.original) onClose();
   }
 
+  const planInvention = useMemo(
+    () =>
+      onPlanInvention &&
+      ((row: AcquisitionRow) => {
+        if (row.row.kind !== 'invent') return;
+        onPlanInvention(row.row, copiesToCover(ownedTierRows(ownedCopies), row.row, planRuns));
+      }),
+    [onPlanInvention, ownedCopies, planRuns]
+  );
+
   function setSpreadJobs(spreadJobs: number | undefined) {
     if (override) onSourcingChange(blueprintTypeID, withSpreadJobs(override, spreadJobs));
   }
@@ -428,6 +447,7 @@ export function BlueprintAcquisitionModal({
     inventFrom: invention?.t1BlueprintName ?? null,
     onAskToCopy: setAskRow,
     onPick: pick,
+    onPlanInvention: planInvention,
   });
 
   const loading = [
@@ -598,6 +618,7 @@ export function BlueprintAcquisitionModal({
                   placeName={placeOf(row)}
                   systemId={systemOf(row)}
                   onViewContract={(id) => afterMenu.run(() => setOpenContractId(id))}
+                  onPlanInvention={planInvention}
                   onCloseAutoFocus={afterMenu.onCloseAutoFocus}
                 >
                   {tr}

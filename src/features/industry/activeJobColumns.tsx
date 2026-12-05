@@ -4,6 +4,8 @@ import type { TFunction } from 'i18next';
 import { Pill } from '@/components/ui/Pill';
 import { Button, type DataTableColumn } from '@/components/ui';
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
+import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
+import type { BuildPlanRecord } from '@/db';
 import { ItemInfoLink, CharacterLink } from '@/features/entities';
 import { formatEveDateTime } from '@/lib/eveTime';
 import { activityI18nKey, jobProgress, type ActiveJob } from './jobs';
@@ -23,7 +25,47 @@ export function toneClass(
   return tone && classes[tone];
 }
 
-interface ActiveJobColumnsDeps {
+export interface JobPlanLinks {
+  plansFor: (job: JobRow) => readonly BuildPlanRecord[];
+  openPlan: (plan: BuildPlanRecord) => void;
+}
+
+function planColumn(t: TFunction, { plansFor, openPlan }: JobPlanLinks): DataTableColumn<JobRow> {
+  return {
+    id: 'plan',
+    header: t('industry.inventionLinks.planColumn'),
+    sortValue: (job) => plansFor(job)[0]?.name ?? '',
+    render: (job) => {
+      const plans = plansFor(job);
+      if (plans.length === 0)
+        return (
+          <span className="text-text-dim" data-dense-omit>
+            —
+          </span>
+        );
+      const links = plans.map((plan) => (
+        <Link
+          key={plan.id}
+          to={`/industry/plans/${plan.id}`}
+          className={entityLinkClassName()}
+          onClick={(event) => {
+            event.preventDefault();
+            openPlan(plan);
+          }}
+        >
+          {plan.name}
+        </Link>
+      ));
+      return links.length === 1 ? (
+        links[0]
+      ) : (
+        <span className="inline-flex flex-wrap gap-x-3">{links}</span>
+      );
+    },
+  };
+}
+
+interface ActiveJobColumnsDeps extends JobPlanLinks {
   t: TFunction;
   nameForBlueprint: (typeId: number) => string;
   soon: (job: ActiveJob) => boolean;
@@ -43,6 +85,7 @@ export function activeJobColumns({
   showCharacterColumn,
   canLog,
   handleLogProduction,
+  ...planLinks
 }: ActiveJobColumnsDeps): DataTableColumn<JobRow>[] {
   return [
     {
@@ -80,6 +123,7 @@ export function activeJobColumns({
       sortValue: (job) => t(activityI18nKey(job.activity_id), { id: job.activity_id }),
       render: (job) => t(activityI18nKey(job.activity_id), { id: job.activity_id }),
     },
+    planColumn(t, planLinks),
     {
       id: 'runs',
       header: t('industry.jobsColRuns'),
@@ -152,7 +196,7 @@ export function activeJobColumns({
   ];
 }
 
-interface HistoryColumnsDeps {
+interface HistoryColumnsDeps extends JobPlanLinks {
   t: TFunction;
   nameForBlueprint: (typeId: number) => string;
   historyStates: ReadonlyMap<number, HistoryJobState>;
@@ -174,6 +218,7 @@ export function historyColumns({
   planIdSet,
   openLoggedPlan,
   handleLogProduction,
+  ...planLinks
 }: HistoryColumnsDeps): DataTableColumn<JobRow>[] {
   return [
     {
@@ -207,6 +252,7 @@ export function historyColumns({
       sortValue: (job) => t(activityI18nKey(job.activity_id), { id: job.activity_id }),
       render: (job) => t(activityI18nKey(job.activity_id), { id: job.activity_id }),
     },
+    planColumn(t, planLinks),
     {
       id: 'runs',
       header: t('industry.jobsColRuns'),
