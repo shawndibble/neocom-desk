@@ -9,7 +9,7 @@ import {
 import { buildRefineBreakdown } from '@/engine/market/refineBreakdown';
 
 export const PRICE_PERCENT = 90;
-export const TAX_RATE = 0.036;
+export const TAX_RATE = 0;
 export const EFFICIENCY = 0.7;
 
 const TRITANIUM = 34;

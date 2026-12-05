@@ -20,16 +20,24 @@ export const Proposed: Story = {
 
 export const ProposedPhone: Story = { ...Proposed, ...phone };
 
-export const Settings: Story = {
-  render: () => <ProposedMiningOverview />,
-  play: async ({ canvasElement }) => {
-    const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await body.findByRole('button', { name: /mining settings/i }));
-  },
+const openSettings: Story['play'] = async ({ canvasElement }) => {
+  const body = within(canvasElement.ownerDocument.body);
+  await userEvent.click(await body.findByRole('button', { name: /mining settings/i }));
 };
+
+export const Settings: Story = { ...Proposed, play: openSettings };
+
+export const SettingsPhone: Story = { ...Settings, ...phone };
 
 export const RefineBreakdown: Story = {
   render: () => <ProposedMiningOverview initialRefineRow={ROWS[0].key} />,
 };
 
-export const RefineBreakdownPhone: Story = { ...RefineBreakdown, ...phone };
+export const RowDetailPhone: Story = {
+  render: () => <ProposedMiningOverview initialDetailRow={ROWS[0].key} />,
+  ...phone,
+};
+
+export const Empty: Story = {
+  render: () => <ProposedMiningOverview empty />,
+};
