@@ -71,6 +71,8 @@ const conflicts = (waiting: number): ConflictSummary => ({
   firstCorpName: BUH.name,
   firstResolvesOn: CONFLICT.resolvesOn,
   closed: 0,
+  review: [],
+  sameWay: [],
 });
 export const CONFLICTS_OPEN = conflicts(0);
 export const CONFLICTS_WAITING = conflicts(1);

@@ -42,10 +42,10 @@ import { summarizeConflicts } from '@/features/miningTax/corpBook/conflictSummar
 import { fixClosedDay, undoClosedDayFix } from '@/features/miningTax/ledgerActions';
 import {
   closedConflictCorps,
-  closedConflictFor,
   type ConflictNames,
 } from '@/features/miningTax/corpBook/closedConflicts';
 import type { ClosedDayPlan } from '@/engine/corpTaxBook/closedDayFix';
+import type { BookRowView } from '@/engine/corpTaxBook/personal';
 import { TaxDialogsHost } from '@/features/miningTax/TaxDialogsHost';
 import { dateRangeOf, taxOwedOf } from '@/features/miningTax/taxRowFormat';
 import { useContinuations } from '@/features/miningTax/useContinuations';
@@ -345,6 +345,14 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
     () => heldPaymentKeys(data?.paymentLinks ?? NO_LINKS),
     [data?.paymentLinks]
   );
+  const conflictDayTarget = (view: BookRowView, plan?: ClosedDayPlan) => {
+    const payeeId = view.overlap?.payeeIds[0];
+    return conflictTarget(
+      view,
+      payeeId !== undefined ? payeeById.get(payeeId)?.name : undefined,
+      plan
+    );
+  };
   const resolve = useResolve({
     corpView,
     nameOf: (id) => characterNames.get(id) ?? '',
@@ -557,17 +565,25 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
                     onReviewPayments={() => actions.openLinkPayment({})}
                     conflicts={conflicts}
                     onReviewConflicts={() => {
-                      const first = conflicts?.first.corp;
-                      if (first?.kind !== 'row') return;
-                      const payeeId = first.view.overlap?.payeeIds[0];
-                      resolve.open(
-                        conflictTarget(
-                          first.view,
-                          payeeId !== undefined ? payeeById.get(payeeId)?.name : undefined,
-                          closedConflictFor(closedConflicts, first.view)
-                        )
+                      if (!conflicts) return;
+                      const first = conflicts.first.corp;
+                      const start = conflicts.review.findIndex(
+                        (d) =>
+                          first?.kind === 'row' &&
+                          d.view.corporationId === first.view.corporationId &&
+                          d.view.characterId === first.view.characterId &&
+                          d.view.date === first.view.date
+                      );
+                      resolve.review(
+                        conflicts.review.map((d) => conflictDayTarget(d.view, d.plan)),
+                        start
                       );
                     }}
+                    onResolveSameWay={() =>
+                      resolve.sameWay(
+                        conflicts?.sameWay.map((view) => conflictDayTarget(view)) ?? []
+                      )
+                    }
                   />
                 )}
 

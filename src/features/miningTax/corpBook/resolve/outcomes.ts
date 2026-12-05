@@ -124,3 +124,27 @@ export function outcomesFor(p: ResolveProblem): Offer {
       };
   }
 }
+
+export type SameWayOutcome = Exclude<OutcomeId, 'pay' | 'fixRecords'>;
+
+export interface SharedOffer {
+  outcomes: SameWayOutcome[];
+  preselected: SameWayOutcome | undefined;
+  tellWhy: boolean;
+}
+
+const sameWay = (o: OutcomeId): o is SameWayOutcome => o !== 'pay' && o !== 'fixRecords';
+
+export function sharedOffer(problems: readonly ResolveProblem[]): SharedOffer {
+  const offers = problems.map(outcomesFor);
+  const [first] = offers;
+  const outcomes = (first?.outcomes ?? []).filter(
+    (o): o is SameWayOutcome => sameWay(o) && offers.every((x) => x.outcomes.includes(o))
+  );
+  const wanted = first?.preselected;
+  return {
+    outcomes,
+    preselected: wanted && sameWay(wanted) && outcomes.includes(wanted) ? wanted : outcomes[0],
+    tellWhy: offers.length > 0 && offers.every((o) => o.tellWhy),
+  };
+}

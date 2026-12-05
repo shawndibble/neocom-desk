@@ -106,6 +106,8 @@ describe('OwedBalances Conflicts line', () => {
         firstCorpName: 'Bureau of Unified Harvesting',
         firstResolvesOn: '2026-11-12',
         closed: 0,
+        review: [],
+        sameWay: [],
       },
       onReviewConflicts,
     });
@@ -132,6 +134,8 @@ describe('OwedBalances Conflicts line', () => {
         firstCorpName: 'Brass',
         firstResolvesOn: '',
         closed: 1,
+        review: [],
+        sameWay: [],
       },
       onReviewConflicts,
     });
@@ -153,6 +157,8 @@ describe('OwedBalances Conflicts line', () => {
         firstCorpName: 'Brass',
         firstResolvesOn: '2026-11-12',
         closed: 0,
+        review: [],
+        sameWay: [],
       },
     });
     expect(
@@ -245,6 +251,8 @@ describe('OwedBalances Conflicts the member has already answered', () => {
     firstCorpName: 'Bureau of Unified Harvesting',
     firstResolvesOn: '2026-11-12',
     closed: 0,
+    review: [],
+    sameWay: [],
   };
 
   it('still shows the bill and its date, but stops reading as a warning', () => {
@@ -263,6 +271,41 @@ describe('OwedBalances Conflicts the member has already answered', () => {
   it('still reads as a warning while one day is unanswered', () => {
     renderBalances([balance('a', 0)], { conflicts: { ...waiting, days: 2, waiting: 1 } });
     expect(screen.getByText('Conflicts').className).toMatch(/text-warning/);
+  });
+});
+
+describe('OwedBalances resolving Conflicts the same way', () => {
+  const summary = (sameWay: number) => ({
+    days: 3,
+    waiting: 0,
+    amount: 900_000,
+    first: {} as never,
+    firstCorpName: 'Brass',
+    firstResolvesOn: '2026-11-12',
+    closed: 1,
+    review: [],
+    sameWay: Array.from({ length: sameWay }, () => ({}) as never),
+  });
+
+  it('offers resolving every day not owed yet at once, beside Review', async () => {
+    const onResolveSameWay = vi.fn();
+    renderBalances([balance('a', 0)], {
+      conflicts: summary(2),
+      onReviewConflicts: vi.fn(),
+      onResolveSameWay,
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Resolve all 2 the same way' }));
+    expect(onResolveSameWay).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Review' })).toBeInTheDocument();
+  });
+
+  it('does not offer it for a single day', () => {
+    renderBalances([balance('a', 0)], {
+      conflicts: summary(1),
+      onReviewConflicts: vi.fn(),
+      onResolveSameWay: vi.fn(),
+    });
+    expect(screen.queryByRole('button', { name: /the same way/ })).toBeNull();
   });
 });
 
