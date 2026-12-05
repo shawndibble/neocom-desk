@@ -10,6 +10,7 @@ import {
 } from '@/engine/miningTax/yieldValuation';
 import {
   bestValueByDate,
+  higherValue,
   rowRefineAppraisal,
   viewRow,
   widerRangeWithData,
@@ -137,5 +138,14 @@ describe('widerRangeWithData', () => {
 
   it('ignores entries dated after today', () => {
     expect(widerRangeWithData('7d', mined('2026-12-09'), '2026-12-05')).toBeNull();
+  });
+});
+
+describe('higherValue', () => {
+  it('names the side worth more, and neither on a tie or an unpriced row', () => {
+    expect(higherValue({ refineDelta: 1_200 })).toBe('refined');
+    expect(higherValue({ refineDelta: -3 })).toBe('ore');
+    expect(higherValue({ refineDelta: 0.4 })).toBeNull();
+    expect(higherValue({ refineDelta: null })).toBeNull();
   });
 });

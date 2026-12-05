@@ -5,7 +5,7 @@ import { RefineFigureButton } from '@/features/market/RefineFigureButton';
 import { formatCount } from '@/lib/formatCount';
 import { oreBreakdownSummary, sumUnits } from './oreBreakdown';
 import type { OverviewColumnId } from './overviewColumns';
-import type { MiningYieldViewRow } from './overviewView';
+import { higherValue, type HigherValue, type MiningYieldViewRow } from './overviewView';
 import { UnpricedIsk } from './UnpricedIsk';
 import { sumVolume } from './volume';
 import { VolumeDisplay } from './volumeDisplay';
@@ -29,6 +29,7 @@ export interface OverviewColumnsInput {
   systemSecurity: ReadonlyMap<number, number>;
   typeNames: ReadonlyMap<number, string>;
   typeVolumes: ReadonlyMap<number, number>;
+  showRefining: boolean;
   onOpenRefine: ((row: MiningYieldViewRow) => void) | null;
 }
 
@@ -39,10 +40,15 @@ export function overviewColumnsById({
   systemSecurity,
   typeNames,
   typeVolumes,
+  showRefining,
   onOpenRefine,
 }: OverviewColumnsInput): Record<OverviewColumnId, DataTableColumn<MiningYieldViewRow>> {
+  const highlight = (row: MiningYieldViewRow, side: HigherValue) =>
+    showRefining && higherValue(row) === side ? 'text-isk-pos' : undefined;
   const refined = (row: MiningYieldViewRow) => (
-    <UnpricedIsk valuation={row.valuation} value={row.valuation.refineValue} />
+    <span className={highlight(row, 'refined')}>
+      <UnpricedIsk valuation={row.valuation} value={row.valuation.refineValue} />
+    </span>
   );
   return {
     character: {
@@ -93,7 +99,11 @@ export function overviewColumnsById({
       header: t('miningTax.overview.oreValue', { side: valueOnWord }),
       align: 'right',
       className: 'whitespace-nowrap',
-      render: (row) => <UnpricedIsk valuation={row.valuation} value={row.valuation.rawValue} />,
+      render: (row) => (
+        <span className={highlight(row, 'ore')}>
+          <UnpricedIsk valuation={row.valuation} value={row.valuation.rawValue} />
+        </span>
+      ),
       sortValue: (row) => row.valuation.rawValue,
       stackAffix: { before: `${t('miningTax.overview.oreValueShort')} ` },
     },

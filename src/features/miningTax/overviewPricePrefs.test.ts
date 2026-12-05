@@ -53,16 +53,12 @@ describe('migrateOverviewPricePrefs', () => {
     expect(usePagePricePercents.getState().value).toEqual({});
   });
 
-  it('adds Refine +/- to a stored column list that shows Refined value', async () => {
+  it('leaves a stored column list alone', async () => {
     await useVisibleOverviewColumns.getState().setValue(['system', 'refineValue']);
 
     await migrateOverviewPricePrefs();
 
-    expect(useVisibleOverviewColumns.getState().value).toEqual([
-      'system',
-      'refineValue',
-      'refineDelta',
-    ]);
+    expect(useVisibleOverviewColumns.getState().value).toEqual(['system', 'refineValue']);
   });
 
   it('runs once', async () => {
