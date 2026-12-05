@@ -47,3 +47,4 @@ PNG exports of the chosen mockups for ready tickets. Delete a folder (and its ro
 
 First draft mockup; sample data. The ticket's Agent Brief text wins over the picture where they differ.
 | [fit-appraisal-owned](fit-appraisal-owned/README.md) | Issue #7034 | Implemented: Owned and Need columns (Owned folds under Need on a phone), To buy total, scope line; dialog widened to detail |
+| [invention-planning](invention-planning/README.md) | Owner request (no issue yet) | Not chosen yet: invention planned inside the T2 Build Plan (attempts beside runs, Invention panel with steps and who invents, decryptors ranked in the Blueprint picker, inputs in Materials), Industry Jobs grouped by plan |

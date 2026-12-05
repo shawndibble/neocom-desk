@@ -195,8 +195,9 @@ here — they go one per file in `docs/context/decisions/`.
   materials needed, costs, fees/taxes, time, and two independent verdicts — an
   **Acquisition Verdict** and a **Sale Profitability** read. Covers
   manufacturing and reactions. Invention prices a Tech II copy as a
-  **Blueprint Acquisition** source, not a plan of its own; research and
-  copying plans are out of scope. Which activity a plan runs is derived from the picked blueprint or
+  **Blueprint Acquisition** source, not a plan of its own; when a plan's
+  blueprint is invented, the plan also sizes and tracks its copy and
+  invention jobs. Research plans and standalone copying plans are out of scope. Which activity a plan runs is derived from the picked blueprint or
   formula, never a separate field.
 - **Build Strategy**: Which rule an **Auto Build** pass applies to every
   material it reaches within its **Craft Scope** — `buy` (force buy),

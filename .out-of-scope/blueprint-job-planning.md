@@ -1,7 +1,9 @@
 # Planning Research and Copying Jobs
 
-Build Plans model manufacturing jobs only. Planning a **research** job (material
-efficiency or time efficiency) or a **copying** job is out of scope.
+Planning a **research** job (material efficiency or time efficiency), or a
+**copying** job on its own, is out of scope. A copying job that feeds invention
+for a T2 Build Plan is in scope
+(`docs/context/decisions/20261205-153740-invention-jobs-are-planned-inside-the-t2-build.md`).
 
 This does not affect _watching_ those jobs. Active Jobs already reads every
 activity ESI returns — manufacturing, ME research, TE research, copying,
