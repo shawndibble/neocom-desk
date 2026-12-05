@@ -107,7 +107,8 @@ export function RateTooltip({
   payload,
   label,
   metric = 'isk',
-}: TooltipContentProps & { metric?: ChartMetric }): ReactElement | null {
+  basisKey,
+}: TooltipContentProps & { metric?: ChartMetric; basisKey?: string }): ReactElement | null {
   const { t } = useTranslation();
   if (!active || !payload || payload.length === 0) return null;
   const point = payload[0]?.payload as (DailyRatePoint & DailyMetricPoint) | undefined;
@@ -121,7 +122,7 @@ export function RateTooltip({
       <p>
         {t(spec.valueLabelKey)}: {spec.tooltip(spec.valueOf(point as never))}
       </p>
-      <p className="text-text-dim">{t(spec.basisKey)}</p>
+      <p className="text-text-dim">{t(basisKey ?? spec.basisKey)}</p>
     </ChartTooltipShell>
   );
 }
@@ -159,7 +160,7 @@ function compareSeries(metric: ChartMetric, showRefining: boolean): CompareSerie
     compact: formatIskCompact,
   };
   return [
-    { labelKey: 'miningTax.overview.rawSellValue', valueOf: (type) => type.rawValue, ...isk },
+    { labelKey: 'miningTax.overview.oreValueLegend', valueOf: (type) => type.rawValue, ...isk },
     ...(showRefining
       ? [
           {
@@ -370,7 +371,14 @@ function MetricChartPair({
         ? 'miningTax.overview.compareChartTitleVolume'
         : 'miningTax.overview.compareChartTitleCount'
   );
-  const rateSpec = isIsk ? ISK_RATE_SPEC : metricRateSpec(metricKind);
+  const rateSpec = isIsk
+    ? {
+        ...ISK_RATE_SPEC,
+        basisKey: showRefining
+          ? 'miningTax.overview.dayChartBasis'
+          : 'miningTax.overview.dayChartBasisOreOnly',
+      }
+    : metricRateSpec(metricKind);
   const totalLabel = t(
     metric === 'volume' ? 'miningTax.overview.volumeTotal' : 'miningTax.overview.countTotal'
   );
@@ -420,7 +428,7 @@ function MetricChartPair({
       },
       {
         id: 'rawValue',
-        header: t('miningTax.overview.rawSellValue'),
+        header: t('miningTax.overview.oreValueLegend'),
         render: (point) => `${formatIsk(point.rawValue, 0)} ISK`,
       },
       ...(showRefining
@@ -456,7 +464,9 @@ function MetricChartPair({
   const tooltip = (props: TooltipContentProps) => (
     <CompareTooltip {...props} metric={metric} showRefining={showRefining} />
   );
-  const rateTooltip = (props: TooltipContentProps) => <RateTooltip {...props} metric={metric} />;
+  const rateTooltip = (props: TooltipContentProps) => (
+    <RateTooltip {...props} metric={metric} basisKey={rateSpec.basisKey} />
+  );
   const otherLabel = (count: number) => t('miningTax.overview.otherTypes', { count });
 
   return (
@@ -593,7 +603,7 @@ function IskComparePanel({
             isAnimationActive={false}
             dataKey="rawValue"
             fill="var(--color-line-bright)"
-            name={t('miningTax.overview.rawSellValue')}
+            name={t('miningTax.overview.oreValueLegend')}
           >
             {!showRefining && (
               <LabelList

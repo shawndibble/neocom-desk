@@ -13,22 +13,22 @@ import { guarded } from '@/app/routeChunks';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
+  CachedNotice,
   ColumnPickerMenu,
   DataAgeBadge,
   DataTable,
-  DataTableDenseCell,
   EmptyState,
-  LoadFailedState,
   IconButton,
   IskAmount,
+  IskDelta,
   LiveStatus,
+  LoadFailedState,
   NeedsConnection,
   PageHeader,
   Panel,
   Spinner,
-  type DataTableColumn,
   TabPanel,
-  CachedNotice,
+  type DataTableColumn,
 } from '@/components/ui';
 import { onReconnect } from '@/stores/network';
 import { useRefiningSetup } from '@/features/refining/useRefiningSetup';
@@ -39,25 +39,29 @@ import { beginGrant } from '@/app/grantAction';
 import { useNow } from '@/lib/useNow';
 import { useRouteSnapshot } from '@/lib/useRouteSnapshot';
 import { formatVolume } from '@/features/market/format';
+import { useHubFor } from '@/features/market/hub';
+import { usePricePercentFor } from '@/features/market/pagePricePercents';
+import { useSeededOnce } from '@/features/market/pageHubSeed';
+import { RefineBreakdownModal } from '@/features/market/RefineBreakdownModal';
+import { PageSettingsButton } from '@/features/settings/PageSettingsModal';
+import { DEFAULT_TRADE_HUB, getTradeHub } from '@/market/hubs';
+import type { RefineBasis } from '@/engine/market/appraisal';
 import { CharacterFilterControl } from '@/features/character/CharacterFilterControl';
 import { ImplantsAssumedNote } from '@/features/character/ImplantsAssumedNote';
 import { useResolvedCharacterFilter } from '@/features/character/characterFilterValue';
 import { characterFilterParam } from '@/features/character/characterFilterUrlParam';
-import { SecurityValue } from '@/features/assets/assetBrowserRows';
 import { useUrlParam, useUrlSort } from '@/lib/useUrlState';
-import {
-  loadMiningYieldSnapshot,
-  type MiningYieldRow,
-  type MiningYieldSnapshot,
-} from './yieldSnapshot';
+import { loadMiningYieldSnapshot, type MiningYieldSnapshot } from './yieldSnapshot';
 import { iskPerMinedDay } from '@/engine/miningTax/yieldRate';
 import { daysCovered, eveToday, rangeDates, rangeStartDate } from '@/engine/miningTax/yieldRange';
-import { scaleUnitPrices, scaleValuation } from '@/engine/miningTax/buybackRate';
 import { useMiningYieldRange } from './yieldRangePref';
-import { useMiningPriceBasis } from './priceBasisPref';
-import { useMiningBuybackRate } from './buybackRatePref';
 import { useMiningShowRefining } from './showRefiningPref';
 import { useMiningChartMetric } from './chartMetricPref';
+import {
+  migrateOverviewPricePrefs,
+  useMiningPricesFrom,
+  useMiningValueOn,
+} from './overviewPricePrefs';
 import {
   dailyVolumePoints,
   dailyCountPoints,
@@ -71,31 +75,33 @@ import {
   visibleAvailableColumns,
   type OverviewColumnId,
 } from './overviewColumns';
-import { oreBreakdownSummary, sumUnits } from './oreBreakdown';
 import { readCompressedOre, useRefreshOnOreFormChange } from './oreForm';
 import {
-  BuybackRateInput,
   ChartMetricControl,
-  SettingsSheet,
-  PriceBasisOptions,
+  HubReadout,
+  OverviewSettingsBody,
   RangeControl,
-  ShowRefiningToggle,
-  ValueMenu,
+  ValueOnControl,
 } from './OverviewSettings';
-import { basisSummary } from './basisLabel';
+import { valueOnWord, type ValueBasis } from './basisLabel';
 import { useIsDesktop } from '@/lib/useIsDesktop';
 import { useIsXlUp } from '@/lib/useIsXlUp';
 import { YieldDetailModal } from './YieldDetailModal';
 import { yieldOverviewCsvColumns } from './yieldCsv';
-import { sumVolume, volumeDisplayMode } from './volume';
-import { VolumeDisplay } from './volumeDisplay';
-import { UnpricedIsk } from './UnpricedIsk';
+import { volumeDisplayMode } from './volume';
 import { systemLabel } from './names';
 import type { DailyRatePoint, TypeComparisonPoint } from './MiningYieldCharts';
 import { useHydratedStore } from '@/lib/useHydratedStore';
-import { formatCount } from '@/lib/formatCount';
 import { Well } from '@/components/ui/Well';
 import { TableScroll } from '@/components/ui/TableScroll';
+import {
+  bestValueByDate,
+  rowRefineAppraisal,
+  viewRow,
+  widerRangeWithData,
+  type MiningYieldViewRow,
+} from './overviewView';
+import { entryVolume, overviewColumnsById } from './overviewTableColumns';
 
 const LazyMiningYieldCharts = lazy(() => guarded(() => import('./MiningYieldCharts')));
 
@@ -104,13 +110,8 @@ const EMPTY_NAMES: ReadonlyMap<number, string> = new Map();
 const OVERVIEW_CHARACTER_FILTER_PARAM = characterFilterParam('all');
 const OVERVIEW_DEFAULT_SORT = { columnId: 'date', direction: 'desc' as const };
 
-function entryVolume(row: MiningYieldRow, typeVolumes: ReadonlyMap<number, number>) {
-  return sumVolume(
-    row.entry.oreLines,
-    (line) => line.typeId,
-    (line) => line.quantity,
-    typeVolumes
-  );
+function rowKey(row: Pick<MiningYieldViewRow, 'characterId' | 'entry'>): string {
+  return `${row.characterId}:${row.entry.date}:${row.entry.solarSystemId}`;
 }
 
 function dateRangeLabel(dates: readonly string[]): string {
@@ -130,47 +131,62 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
   const { t } = useTranslation();
   const showRefining = useMiningShowRefining((state) => state.value);
   const setShowRefining = useMiningShowRefining((state) => state.setValue);
-  const { setup: refiningSetup } = useRefiningSetup();
+  const refiningSetupState = useRefiningSetup();
+  const { setup: refiningSetup } = refiningSetupState;
   const { stationRate, taxRate } = refiningSetup;
+  const pageHub = useHubFor('mining');
+  const hub = getTradeHub(pageHub.hubId) ?? DEFAULT_TRADE_HUB;
+  const percent = usePricePercentFor('mining');
+  const migrated = useSeededOnce(migrateOverviewPricePrefs);
+  const ready = migrated && pageHub.hydrated;
   const loadSnapshot = useCallback(
     async (): Promise<MiningYieldSnapshot> =>
-      loadMiningYieldSnapshot(showRefining, await readCompressedOre(), { stationRate, taxRate }),
-    [showRefining, stationRate, taxRate]
+      loadMiningYieldSnapshot(
+        showRefining,
+        await readCompressedOre(),
+        { stationRate, taxRate },
+        hub
+      ),
+    [showRefining, stationRate, taxRate, hub]
   );
   const { data, error, loading, activeCharacterId, refresh } = useRouteSnapshot(
     loadSnapshot,
     undefined,
-    { cacheKey: 'miningYieldOverview' }
+    { cacheKey: 'miningYieldOverview', skip: !ready }
   );
   useRefreshOnOreFormChange(refresh);
-  const seenSetup = useRef(`${stationRate}/${taxRate}`);
+  const seenInputs = useRef<string | null>(null);
   useEffect(() => {
-    const now = `${stationRate}/${taxRate}`;
-    if (seenSetup.current === now) return;
-    seenSetup.current = now;
+    if (!ready) return;
+    const now = `${stationRate}/${taxRate}/${hub.id}`;
+    if (seenInputs.current === null) seenInputs.current = now;
+    if (seenInputs.current === now) return;
+    seenInputs.current = now;
     refresh();
-  }, [stationRate, taxRate, refresh]);
+  }, [ready, stationRate, taxRate, hub.id, refresh]);
 
   const [characterFilter, setCharacterFilter] = useUrlParam(
     'overview.character',
     OVERVIEW_CHARACTER_FILTER_PARAM
   );
-  const [detailRow, setDetailRow] = useState<MiningYieldRow | null>(null);
+  const [detailKey, setDetailKey] = useState<string | null>(null);
+  const [refineKey, setRefineKey] = useState<string | null>(null);
   const resolvedCharacterFilter = useResolvedCharacterFilter(characterFilter, activeCharacterId);
   const range = useMiningYieldRange((state) => state.value);
   const setRange = useMiningYieldRange((state) => state.setValue);
-  const basis = useMiningPriceBasis((state) => state.value);
-  const setBasis = useMiningPriceBasis((state) => state.setValue);
-  const buybackRate = useMiningBuybackRate((state) => state.value);
-  const setBuybackRate = useMiningBuybackRate((state) => state.setValue);
+  const valueOn = useMiningValueOn((state) => state.value);
+  const setValueOn = useMiningValueOn((state) => state.setValue);
+  const pricesFrom = useMiningPricesFrom((state) => state.value);
+  const setPricesFrom = useMiningPricesFrom((state) => state.setValue);
+  const [refineBasis, setRefineBasis] = useState<RefineBasis>(valueOn);
   const visibleColumns = useVisibleOverviewColumns((state) => state.value);
   const setVisibleColumns = useVisibleOverviewColumns((state) => state.setValue);
   const chartMetric = useMiningChartMetric((state) => state.value);
   const setChartMetric = useMiningChartMetric((state) => state.setValue);
   useHydratedStore(
     useMiningYieldRange,
-    useMiningPriceBasis,
-    useMiningBuybackRate,
+    useMiningValueOn,
+    useMiningPricesFrom,
     useMiningShowRefining,
     useVisibleOverviewColumns,
     useMiningChartMetric
@@ -184,6 +200,11 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
   );
   const nowMs = useNow();
   const today = eveToday(new Date(nowMs));
+  const valueBasis: ValueBasis = useMemo(
+    () => ({ hubName: hub.systemName, valueOn, pricesFrom, percent }),
+    [hub.systemName, valueOn, pricesFrom, percent]
+  );
+  const sideWord = valueOnWord(t, valueOn);
 
   const characters = data?.characters ?? [];
   const characterIds = useMemo(() => (data?.characters ?? []).map((c) => c.characterId), [data]);
@@ -223,15 +244,8 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
     const start = rangeStartDate(range, today);
     return characterRows
       .filter((row) => row.entry.date >= start && row.entry.date <= today)
-      .map((row) => {
-        const basisRow = { ...row, ...row.byBasis[basis] };
-        return {
-          ...basisRow,
-          valuation: scaleValuation(basisRow.valuation, buybackRate),
-          materialUnitPrices: scaleUnitPrices(basisRow.materialUnitPrices, buybackRate),
-        };
-      });
-  }, [characterRows, range, today, basis, buybackRate]);
+      .map((row) => viewRow(row, valueBasis));
+  }, [characterRows, range, today, valueBasis]);
   const refiningCharacters = useMemo(() => {
     if (!refining) return [];
     const byId = new Map<number, string>();
@@ -250,6 +264,17 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
       oldestSaved
     );
   }, [characterRows, visibleRows, range, today]);
+  const widerRange = useMemo(() => {
+    let newest: string | null = null;
+    for (const row of characterRows) {
+      if (row.entry.date <= today && (newest === null || row.entry.date > newest)) {
+        newest = row.entry.date;
+      }
+    }
+    return widerRangeWithData(range, newest, today);
+  }, [characterRows, range, today]);
+
+  const bestByDate = useMemo(() => bestValueByDate(visibleRows, refining), [visibleRows, refining]);
 
   const totals = useMemo(() => {
     const typeVolumes = data?.typeVolumes ?? new Map<number, number>();
@@ -266,22 +291,22 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
       volumeM3 += rowVolume.m3;
       for (const typeId of rowVolume.missingTypeIds) missingVolumeTypeIds.add(typeId);
     }
+    let bestValue = 0;
+    for (const value of bestByDate.values()) bestValue += value;
     return {
       rawValue,
       refineValue,
+      pricedAll: visibleRows.every((row) => row.valuation.pricedAll),
       volume: { m3: volumeM3, missingTypeIds: [...missingVolumeTypeIds] },
       dates,
-      iskPerDay: iskPerMinedDay(rawValue, dates),
+      iskPerDay: iskPerMinedDay(bestValue, dates),
     };
-  }, [visibleRows, data]);
+  }, [visibleRows, bestByDate, data]);
 
-  const dailyRate: DailyRatePoint[] = useMemo(() => {
-    const byDate = new Map<string, number>();
-    for (const row of visibleRows) {
-      byDate.set(row.entry.date, (byDate.get(row.entry.date) ?? 0) + row.valuation.rawValue);
-    }
-    return rangeDates(range, today).map((date) => ({ date, iskValue: byDate.get(date) ?? 0 }));
-  }, [visibleRows, range, today]);
+  const dailyRate: DailyRatePoint[] = useMemo(
+    () => rangeDates(range, today).map((date) => ({ date, iskValue: bestByDate.get(date) ?? 0 })),
+    [bestByDate, range, today]
+  );
 
   const typeComparison: TypeComparisonPoint[] = useMemo(() => {
     const byType = new Map<number, { rawValue: number; refineValue: number }>();
@@ -328,88 +353,26 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
     [chartMetric, visibleRows, data]
   );
 
-  function systemName(row: MiningYieldRow): string {
+  function systemName(row: Pick<MiningYieldViewRow, 'entry'>): string {
     return systemLabel(data?.systemNames ?? EMPTY_NAMES, row.entry.solarSystemId);
   }
 
-  const columnsById: Record<OverviewColumnId, DataTableColumn<MiningYieldRow>> = {
-    character: {
-      id: 'character',
-      header: t('miningTax.characterColumn'),
-      render: (row) => <span>{row.characterName}</span>,
-      sortValue: (row) => row.characterName,
-    },
-    system: {
-      id: 'system',
-      header: t('miningTax.systemColumn'),
-      render: (row) => (
-        <DataTableDenseCell>
-          <span>{systemName(row)}</span>
-          <SecurityValue security={data?.systemSecurity.get(row.entry.solarSystemId)} />
-        </DataTableDenseCell>
-      ),
-      sortValue: (row) => systemName(row),
-    },
-    volume: {
-      id: 'volume',
-      header: t('miningTax.overview.volumeColumn'),
-      align: 'right',
-      className: 'whitespace-nowrap tabular-nums',
-      render: (row) => (
-        <VolumeDisplay
-          volume={entryVolume(row, data?.typeVolumes ?? new Map())}
-          typeNames={data?.typeNames ?? new Map()}
-          t={t}
-        />
-      ),
-      sortValue: (row) => entryVolume(row, data?.typeVolumes ?? new Map()).m3,
-      stackAffix: { after: ` ${t('miningTax.overview.volumeUnit')}` },
-    },
-    rawValue: {
-      id: 'rawValue',
-      header: t('miningTax.overview.rawSellValue'),
-      align: 'right',
-      className: 'whitespace-nowrap',
-      render: (row) => <UnpricedIsk valuation={row.valuation} value={row.valuation.rawValue} />,
-      sortValue: (row) => row.valuation.rawValue,
-      cardCorner: true,
-    },
-    total: {
-      id: 'total',
-      header: t('miningTax.overview.totalColumn'),
-      align: 'right',
-      className: 'whitespace-nowrap',
-      render: (row) => <UnpricedIsk valuation={row.valuation} value={row.valuation.rawValue} />,
-      sortValue: (row) => row.valuation.rawValue,
-      stackAffix: { before: `${t('miningTax.overview.totalColumn')} ` },
-    },
-    refineValue: {
-      id: 'refineValue',
-      header: t('miningTax.overview.refineValue'),
-      align: 'right',
-      className: 'whitespace-nowrap',
-      render: (row) => <UnpricedIsk valuation={row.valuation} value={row.valuation.refineValue} />,
-      sortValue: (row) => row.valuation.refineValue,
-      stackAffix: { before: `${t('miningTax.overview.refineValueShort')} ` },
-    },
-    oreBreakdown: {
-      id: 'oreBreakdown',
-      header: t('miningTax.overview.oreBreakdownColumn'),
-      render: (row) => oreBreakdownSummary(row.entry.oreLines, data?.typeNames ?? new Map()),
-      sortValue: (row) => oreBreakdownSummary(row.entry.oreLines, data?.typeNames ?? new Map()),
-    },
-    units: {
-      id: 'units',
-      header: t('miningTax.overview.unitsColumn'),
-      align: 'right',
-      className: 'whitespace-nowrap tabular-nums',
-      render: (row) => formatCount(sumUnits(row.entry.oreLines)),
-      sortValue: (row) => sumUnits(row.entry.oreLines),
-      stackAffix: { after: ` ${t('miningTax.overview.unitsColumn').toLowerCase()}` },
-    },
-  };
+  function openRefine(row: MiningYieldViewRow) {
+    setRefineBasis(valueOn);
+    setRefineKey(rowKey(row));
+  }
 
-  const columns: DataTableColumn<MiningYieldRow>[] = [
+  const columnsById = overviewColumnsById({
+    t,
+    valueOnWord: sideWord,
+    systemName,
+    systemSecurity: data?.systemSecurity ?? new Map(),
+    typeNames: data?.typeNames ?? EMPTY_NAMES,
+    typeVolumes: data?.typeVolumes ?? new Map(),
+    onOpenRefine: isMid ? openRefine : null,
+  });
+
+  const columns: DataTableColumn<MiningYieldViewRow>[] = [
     {
       id: 'date',
       header: t('miningTax.dateColumn'),
@@ -432,18 +395,49 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
     () =>
       yieldOverviewCsvColumns(t, {
         showRefining: refining,
+        valueOnWord: sideWord,
         systemNames: data?.systemNames ?? new Map(),
         systemSecurity: data?.systemSecurity ?? new Map(),
         typeNames: data?.typeNames ?? new Map(),
         typeVolumes: data?.typeVolumes ?? new Map(),
       }),
-    [t, refining, data]
+    [t, refining, sideWord, data]
   );
   const overviewExport = useTableExport({
     surface: 'mining-overview',
     rows: visibleRows,
     columns: csvColumns,
   });
+
+  const detailRow = detailKey ? visibleRows.find((row) => rowKey(row) === detailKey) : undefined;
+  const refineRow =
+    refining && refineKey ? visibleRows.find((row) => rowKey(row) === refineKey) : undefined;
+  const refineAppraisal = useMemo(
+    () =>
+      refineRow
+        ? rowRefineAppraisal(
+            refineRow,
+            valueBasis,
+            (typeId) => data?.typeNames.get(typeId) ?? `#${typeId}`,
+            taxRate
+          )
+        : null,
+    [refineRow, valueBasis, data, taxRate]
+  );
+
+  const rangeControl = (fill?: boolean) => (
+    <RangeControl value={range} onChange={(next) => void setRange(next)} fill={fill} />
+  );
+  const modeControls = (fill?: boolean) => (
+    <>
+      <ValueOnControl value={valueOn} onChange={(next) => void setValueOn(next)} fill={fill} />
+      <ChartMetricControl
+        value={chartMetric}
+        onChange={(next) => void setChartMetric(next)}
+        fill={fill}
+      />
+    </>
+  );
 
   return (
     <div className="space-y-4">
@@ -465,24 +459,11 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
           <>
             {headerLayout === 'wide' ? (
               <>
-                <RangeControl value={range} onChange={(next) => void setRange(next)} />
-                <ChartMetricControl
-                  value={chartMetric}
-                  onChange={(next) => void setChartMetric(next)}
-                />
-                <ValueMenu basis={basis} buybackRate={buybackRate}>
-                  <PriceBasisOptions value={basis} onChange={(next) => void setBasis(next)} />
-                  <BuybackRateInput
-                    value={buybackRate}
-                    onChange={(next) => void setBuybackRate(next)}
-                  />
-                  <ShowRefiningToggle value={showRefining} onChange={handleShowRefiningChange} />
-                </ValueMenu>
+                {rangeControl()}
+                {modeControls()}
               </>
             ) : (
-              headerLayout === 'mid' && (
-                <RangeControl value={range} onChange={(next) => void setRange(next)} />
-              )
+              headerLayout === 'mid' && rangeControl()
             )}
             <IconButton
               icon={<Icon.Refresh />}
@@ -490,30 +471,29 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
               onClick={refresh}
               busy={loading}
             />
-            {headerLayout !== 'wide' && (
-              <SettingsSheet>
-                {headerLayout === 'narrow' && (
-                  <RangeControl value={range} onChange={(next) => void setRange(next)} fill />
-                )}
-                <ChartMetricControl
-                  value={chartMetric}
-                  onChange={(next) => void setChartMetric(next)}
-                  fill
-                />
-                <PriceBasisOptions value={basis} onChange={(next) => void setBasis(next)} />
-                <BuybackRateInput
-                  value={buybackRate}
-                  onChange={(next) => void setBuybackRate(next)}
-                />
-                <ShowRefiningToggle value={showRefining} onChange={handleShowRefiningChange} />
-              </SettingsSheet>
-            )}
+            <PageSettingsButton pageName={t('miningTax.title')} section="miningTax">
+              <OverviewSettingsBody
+                modeControls={
+                  headerLayout !== 'wide' && (
+                    <>
+                      {headerLayout === 'narrow' && rangeControl(true)}
+                      {modeControls(true)}
+                    </>
+                  )
+                }
+                pricesFrom={pricesFrom}
+                onPricesFrom={(next) => void setPricesFrom(next)}
+                showRefining={showRefining}
+                onShowRefining={handleShowRefiningChange}
+                refining={refiningSetupState}
+              />
+            </PageSettingsButton>
           </>
         }
       />
       {tabBar}
       <TabPanel tabsId={tabsId} tabId="overview" className="space-y-4">
-        {loading && !data ? (
+        {(loading || !ready) && !data ? (
           <Spinner block="page" label={t('common.loading')} />
         ) : error ? (
           <LoadFailedState title={t('common.loadFailed.overview')} onRetry={refresh} />
@@ -563,31 +543,53 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
               ))}
             </div>
 
+            <HubReadout
+              basis={valueBasis}
+              suffix={
+                headerLayout === 'narrow' ? t(`miningTax.overview.range.${range}`) : undefined
+              }
+            />
+
             {visibleRows.length === 0 ? (
-              <EmptyState
-                title={t('miningTax.overview.emptyTitle')}
-                hint={t('miningTax.overview.emptyHint')}
-              />
+              widerRange ? (
+                <EmptyState
+                  title={t('miningTax.overview.emptyRangeTitle')}
+                  hint={t('miningTax.overview.emptyRangeHint')}
+                  action={
+                    <Button variant="primary" onClick={() => void setRange(widerRange)}>
+                      {t('miningTax.overview.emptyRangeAction', {
+                        range: t(`miningTax.overview.range.${widerRange}`),
+                      })}
+                    </Button>
+                  }
+                />
+              ) : (
+                <EmptyState
+                  title={t('miningTax.overview.emptyTitle')}
+                  hint={t('miningTax.overview.emptyHint')}
+                />
+              )
             ) : (
               <>
-                <p className="text-xs text-text-dim">
-                  {headerLayout === 'narrow'
-                    ? t('miningTax.overview.rangeSummary', {
-                        range: t(`miningTax.overview.range.${range}`),
-                        summary: basisSummary(t, basis, buybackRate),
-                      })
-                    : basisSummary(t, basis, buybackRate)}
-                </p>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <Panel>
-                    <p className={eyebrowClassName}>{t('miningTax.overview.totalValueStat')}</p>
+                    <p className={eyebrowClassName}>
+                      {t('miningTax.overview.oreValueStat', { side: sideWord })}
+                    </p>
                     <p className="mt-1 text-xl font-semibold tabular-nums">
                       <IskAmount value={totals.rawValue} decimals={0} />
                     </p>
                     {refining && (
                       <p className="text-[0.6875rem] text-text-dim">
-                        {t('miningTax.overview.totalValueRefinedSubtitle')}{' '}
+                        {t('miningTax.overview.refinedSubtitle')}{' '}
                         <IskAmount value={totals.refineValue} decimals={0} />
+                        {totals.pricedAll && (
+                          <>
+                            {' · '}
+                            {t('miningTax.overview.refiningSubtitle')}{' '}
+                            <IskDelta amount={totals.refineValue - totals.rawValue} decimals={0} />
+                          </>
+                        )}
                       </p>
                     )}
                   </Panel>
@@ -601,7 +603,11 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
                       )}
                     </p>
                     <p className="text-[0.6875rem] text-text-dim">
-                      {t('miningTax.overview.iskPerDayBasisHint')}
+                      {t(
+                        refining
+                          ? 'miningTax.overview.iskPerDayBasisHint'
+                          : 'miningTax.overview.iskPerDayOreOnlyHint'
+                      )}
                     </p>
                   </Panel>
                   <Panel>
@@ -689,13 +695,11 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
                       {...overviewExport.tableProps}
                       columns={columns}
                       rows={visibleRows}
-                      rowKey={(row) =>
-                        `${row.characterId}:${row.entry.date}:${row.entry.solarSystemId}`
-                      }
+                      rowKey={rowKey}
                       label={t('miningTax.overviewTab')}
                       stackLayout="dense"
                       {...overviewSort}
-                      onRowClick={(row) => setDetailRow(row)}
+                      onRowClick={(row) => setDetailKey(rowKey(row))}
                     />
                   </TableScroll>
                 </Panel>
@@ -707,16 +711,37 @@ export function OverviewTab({ tabBar, tabsId }: OverviewTabProps) {
         {detailRow && (
           <YieldDetailModal
             open
-            onClose={() => setDetailRow(null)}
+            onClose={() => setDetailKey(null)}
             row={detailRow}
             systemName={systemName(detailRow)}
             systemSecurity={data?.systemSecurity.get(detailRow.entry.solarSystemId) ?? null}
             typeNames={data?.typeNames ?? new Map()}
             typeVolumes={data?.typeVolumes ?? new Map()}
             showRefining={refining}
-            basis={basis}
-            buybackRate={buybackRate}
+            valueBasis={valueBasis}
+            onOpenRefine={() => {
+              setDetailKey(null);
+              openRefine(detailRow);
+            }}
             today={today}
+          />
+        )}
+        {refineRow && refineAppraisal && (
+          <RefineBreakdownModal
+            open
+            onClose={() => setRefineKey(null)}
+            appraisal={refineAppraisal}
+            pricePercent={percent}
+            hubName={hub.systemName}
+            setup={{ yieldRate: stationRate, taxRate }}
+            mineralNames={data?.typeNames ?? EMPTY_NAMES}
+            initialTypeId={null}
+            basis={refineBasis}
+            onBasisChange={setRefineBasis}
+            editSetup={{
+              onYield: (fraction) => void refiningSetupState.setYieldRate(fraction),
+              onTax: (fraction) => void refiningSetupState.setTaxRate(fraction),
+            }}
           />
         )}
       </TabPanel>

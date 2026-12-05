@@ -1,44 +1,37 @@
 import type { TFunction } from 'i18next';
-import { basisSide, isNowBasis, type PriceBasis } from '@/engine/miningTax/priceBasis';
+import type { RefineBasis } from '@/engine/market/appraisal';
+import type { PricesFrom } from '@/engine/miningTax/priceBasis';
 import { shiftDate } from '@/engine/miningTax/yieldRange';
 
-export function basisLabel(t: TFunction, basis: PriceBasis): string {
-  const side = t(`miningTax.overview.basis.${basisSide(basis)}`);
-  return isNowBasis(basis) ? t('miningTax.overview.basis.nowOf', { side }) : side;
+export interface ValueBasis {
+  hubName: string;
+  valueOn: RefineBasis;
+  pricesFrom: PricesFrom;
+  percent: number;
 }
 
-export function valueButtonLabel(t: TFunction, basis: PriceBasis, buybackRate: number): string {
-  const basisPart = basisLabel(t, basis);
-  return buybackRate < 100
-    ? t('miningTax.overview.basis.rateOf', { percent: buybackRate, price: basisPart })
-    : basisPart;
+export function valueOnWord(t: TFunction, valueOn: RefineBasis): string {
+  return t(`miningTax.overview.basis.${valueOn}`);
 }
 
-export function basisSummary(t: TFunction, basis: PriceBasis, buybackRate: number): string {
-  const rated = buybackRate < 100;
-  if (isNowBasis(basis)) {
-    const price = t(`miningTax.overview.basis.${basisSide(basis)}`);
-    return rated
-      ? t('miningTax.overview.basis.summaryNowRated', { percent: buybackRate, price })
-      : t('miningTax.overview.basis.summaryNow', { price });
-  }
-  const price = basisLabel(t, basis);
-  return rated
-    ? t('miningTax.overview.basis.summaryDayRated', { percent: buybackRate, price })
-    : t('miningTax.overview.basis.summaryDay', { price });
+export function basisSummary(t: TFunction, { valueOn, pricesFrom }: ValueBasis): string {
+  return t(`miningTax.overview.basis.summary.${pricesFrom}`, {
+    orders: t(`miningTax.overview.basis.orders.${valueOn}`),
+  });
 }
 
 export function basisPriceHint(
   t: TFunction,
-  basis: PriceBasis,
-  buybackRate: number,
+  { hubName, valueOn, pricesFrom, percent }: ValueBasis,
   date: string,
   today: string
 ): string {
-  const price = t(`miningTax.overview.basis.${basisSide(basis)}`);
-  const percent = buybackRate;
-  const rated = buybackRate < 100;
-  if (isNowBasis(basis)) {
+  const price = t('miningTax.overview.basis.hubSide', {
+    hub: hubName,
+    side: valueOnWord(t, valueOn),
+  });
+  const rated = percent < 100;
+  if (pricesFrom === 'now') {
     return rated
       ? t('miningTax.overview.detail.priceBasisNowRatedHint', { percent, price, date })
       : t('miningTax.overview.detail.priceBasisNowHint', { price, date });

@@ -21,7 +21,7 @@ describe('MiningYieldCharts — ISK metric', () => {
         showRefining
       />
     );
-    expect(screen.getByText('Raw vs. refined value by type')).toBeInTheDocument();
+    expect(screen.getByText('Ore vs. refined value by type')).toBeInTheDocument();
     expect(
       screen.queryByText('Refining hidden. Raw compressed value only.')
     ).not.toBeInTheDocument();
@@ -44,7 +44,7 @@ describe('MiningYieldCharts — ISK metric', () => {
     expect(within(rate).getByRole('columnheader', { name: 'ISK mined' })).toBeInTheDocument();
     expect(within(rate).getByText('1,234,567 ISK')).toBeInTheDocument();
 
-    const compare = screen.getByRole('table', { name: 'Raw vs. refined value by type' });
+    const compare = screen.getByRole('table', { name: 'Ore vs. refined value by type' });
     expect(within(compare).getByText('Veldspar')).toBeInTheDocument();
     expect(within(compare).getByText('1,000 ISK')).toBeInTheDocument();
     expect(within(compare).getByText('1,200 ISK')).toBeInTheDocument();
@@ -58,7 +58,7 @@ describe('MiningYieldCharts — ISK metric', () => {
     } as unknown as Parameters<typeof RateTooltip>[0];
 
     render(<RateTooltip {...props} />);
-    expect(screen.getByText("Total value of each day's ore")).toBeInTheDocument();
+    expect(screen.getByText('Best of ore or refined value, each day')).toBeInTheDocument();
     expect(screen.queryByText(/^Source:/)).not.toBeInTheDocument();
   });
 
@@ -75,7 +75,7 @@ describe('MiningYieldCharts — ISK metric', () => {
         showRefining
       />
     );
-    expect(screen.getByText("Total value of each day's ore")).toBeInTheDocument();
+    expect(screen.getByText('Best of ore or refined value, each day')).toBeInTheDocument();
   });
 
   it('drops the refined column from the type table when refining is hidden', () => {
@@ -111,7 +111,7 @@ describe('MiningYieldCharts — ISK metric', () => {
     );
     expect(screen.getByText('Value by ore type')).toBeInTheDocument();
     expect(screen.getByText('Refining hidden. Raw compressed value only.')).toBeInTheDocument();
-    expect(screen.queryByText('Raw vs. refined value by type')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ore vs. refined value by type')).not.toBeInTheDocument();
   });
 });
 

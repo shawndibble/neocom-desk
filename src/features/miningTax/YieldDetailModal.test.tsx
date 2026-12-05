@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import '@/i18n';
 import { YieldDetailModal } from './YieldDetailModal';
-import type { MiningYieldRow } from './yieldSnapshot';
+import type { MiningYieldViewRow } from './overviewView';
 
 const VELDSPAR = 1230;
 const GAS = 25268;
@@ -20,8 +20,8 @@ const typeVolumes = new Map([
   [GAS, 10],
 ]);
 
-function row(overrides: Partial<MiningYieldRow> = {}): MiningYieldRow {
-  const base: Omit<MiningYieldRow, 'byBasis'> = {
+function row(overrides: Partial<MiningYieldViewRow> = {}): MiningYieldViewRow {
+  const base: Omit<MiningYieldViewRow, 'bySource'> = {
     characterId: 1,
     characterName: 'Miner Alt',
     entry: {
@@ -48,6 +48,7 @@ function row(overrides: Partial<MiningYieldRow> = {}): MiningYieldRow {
           refineOutputs: [{ typeId: TRITANIUM, quantity: 400 }],
           batches: 2,
           unitsLeftOver: 50,
+          leftoverValue: 0,
         },
         {
           typeId: GAS,
@@ -57,20 +58,24 @@ function row(overrides: Partial<MiningYieldRow> = {}): MiningYieldRow {
           refineOutputs: [],
           batches: 0,
           unitsLeftOver: 0,
+          leftoverValue: 0,
         },
       ],
     },
     materialUnitPrices: new Map([[TRITANIUM, 3]]),
+    buyValue: 1000,
+    sellValue: 1100,
+    refineDelta: null,
     ...overrides,
   };
-  const valued = {
-    valuation: base.valuation,
-    materialUnitPrices: base.materialUnitPrices,
+  const source = {
+    prices: {
+      buy: { unitPrices: new Map(), materialPrices: {} },
+      sell: { unitPrices: new Map(), materialPrices: {} },
+    },
+    byValueOn: { buy: base.valuation, split: base.valuation, sell: base.valuation },
   };
-  return {
-    ...base,
-    byBasis: { buy: valued, sell: valued, 'now-buy': valued, 'now-sell': valued },
-  };
+  return { ...base, bySource: { mined: source, now: source } };
 }
 
 function renderModal(value = row(), { showRefining = true }: { showRefining?: boolean } = {}) {
@@ -85,8 +90,7 @@ function renderModal(value = row(), { showRefining = true }: { showRefining?: bo
         typeNames={typeNames}
         typeVolumes={typeVolumes}
         showRefining={showRefining}
-        basis="sell"
-        buybackRate={100}
+        valueBasis={{ hubName: 'Jita', valueOn: 'sell', pricesFrom: 'mined', percent: 100 }}
         today="2026-10-19"
       />
     </MemoryRouter>
@@ -128,7 +132,7 @@ describe('YieldDetailModal', () => {
     renderModal(
       row({ valuation: { ...base.valuation, rawValue: 0, refineValue: 0, pricedAll: false } })
     );
-    const sellRaw = screen.getByText('Sell raw').closest('div') as HTMLElement;
+    const sellRaw = screen.getByText('Sell as ore').closest('div') as HTMLElement;
     const refine = screen.getByText('Refine, then sell').closest('div') as HTMLElement;
     expect(within(sellRaw).getByText('—')).toBeInTheDocument();
     expect(within(refine).getByText('—')).toBeInTheDocument();
@@ -136,7 +140,7 @@ describe('YieldDetailModal', () => {
 
   it('keeps the figures on a partly priced day (#3095)', () => {
     renderModal();
-    const sellRaw = screen.getByText('Sell raw').closest('div') as HTMLElement;
+    const sellRaw = screen.getByText('Sell as ore').closest('div') as HTMLElement;
     expect(within(sellRaw).queryByText('—')).not.toBeInTheDocument();
     expect(within(sellRaw).getByText(/1,000/)).toBeInTheDocument();
   });
@@ -190,7 +194,7 @@ describe('YieldDetailModal', () => {
   it('marks the exit worth more as the suggested one, and signs the gain', () => {
     renderModal();
     expect(screen.getByText('Refine, then sell')).toHaveClass('text-accent');
-    expect(screen.getByText('Sell raw')).not.toHaveClass('text-accent');
+    expect(screen.getByText('Sell as ore')).not.toHaveClass('text-accent');
     expect(screen.getByText(/\+20\.0% over selling raw/)).toBeInTheDocument();
   });
 
@@ -198,7 +202,7 @@ describe('YieldDetailModal', () => {
     const losing = row();
     losing.valuation = { ...losing.valuation, rawValue: 1200, refineValue: 1000 };
     renderModal(losing);
-    expect(screen.getByText('Sell raw')).toHaveClass('text-accent');
+    expect(screen.getByText('Sell as ore')).toHaveClass('text-accent');
     expect(screen.getByText('Refining loses')).toBeInTheDocument();
     expect(screen.getByText(/-16\.7% against selling raw/)).toBeInTheDocument();
   });
@@ -224,7 +228,7 @@ describe('YieldDetailModal', () => {
       lines: unpriced.valuation.lines.map((line) => ({ ...line, rawValue: 0, refineValue: 0 })),
     };
     renderModal(unpriced);
-    expect(screen.getByText('Sell raw')).not.toHaveClass('text-accent');
+    expect(screen.getByText('Sell as ore')).not.toHaveClass('text-accent');
     expect(screen.getByText('Refine, then sell')).not.toHaveClass('text-accent');
     expect(screen.getByText('Refining vs. raw')).toBeInTheDocument();
     expect(screen.queryByText('Refining breaks even')).not.toBeInTheDocument();

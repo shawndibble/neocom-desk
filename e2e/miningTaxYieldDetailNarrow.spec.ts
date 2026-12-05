@@ -144,7 +144,7 @@ test.describe('Yield Detail — ore-mined table', () => {
     }
 
     const headers = await visibleHeaders(page);
-    expect(headers).toContain('Raw sell value');
+    expect(headers).toContain('Ore value (buy)');
     expect(headers).toContain('Refined value');
     expect(headers).not.toContain('m³');
     await expectNoPageOverflow(page);
@@ -162,7 +162,7 @@ test.describe('Yield Detail — ore-mined table', () => {
       'Ore',
       'Units',
       'm³',
-      'Raw sell value',
+      'Ore value (buy)',
       'Refined value',
     ]);
   });
