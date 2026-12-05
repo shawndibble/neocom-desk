@@ -7,6 +7,7 @@ import {
   SegmentedControl,
   type DataTableColumn,
 } from '@/components/ui';
+import { TableScroll } from '@/components/ui/TableScroll';
 import { textActionClassName } from '@/components/ui/textActionClassName';
 import type { InventionRankBasis } from '@/engine/industry/types';
 import { iskToneClass } from '@/features/character/format';
@@ -68,7 +69,7 @@ export function InventionDecryptorPanel({
       id: 'meTe',
       header: t('industry.bpAcqColTier'),
       align: 'right',
-      className: 'tabular-nums',
+      className: 'tabular-nums whitespace-nowrap',
       phoneHidden: true,
       render: (row) => `${row.me} / ${row.te}`,
     },
@@ -150,16 +151,18 @@ export function InventionDecryptorPanel({
       }
     >
       <IskFigureGroup>
-        <DataTable
-          label={t('industry.inventionPage.decryptorsLabel')}
-          columns={columns}
-          rows={model.decryptors}
-          rowKey={rowKey}
-          selectedRowKey={rowKey(model.using)}
-          onRowClick={pick}
-          density="compact"
-          responsive="table"
-        />
+        <TableScroll>
+          <DataTable
+            label={t('industry.inventionPage.decryptorsLabel')}
+            columns={columns}
+            rows={model.decryptors}
+            rowKey={rowKey}
+            selectedRowKey={rowKey(model.using)}
+            onRowClick={pick}
+            density="compact"
+            responsive="table"
+          />
+        </TableScroll>
       </IskFigureGroup>
       {model.decryptorPicked && !model.using.auto && auto && (
         <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line px-4 py-2 text-xs text-text-dim">

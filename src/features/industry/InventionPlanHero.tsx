@@ -102,8 +102,8 @@ export function InventionPlanHero({
           <span className="text-xs text-text-dim">{t('industry.inventionPage.kind')}</span>
           <span className="text-xs text-text-dim tabular-nums">
             {t('industry.inventionPage.tierSummary', {
-              count: model.copiesWanted,
-              runs: using.runs,
+              copies: t('industry.inventionPage.copiesCount', { count: model.copiesWanted }),
+              runs: t('industry.inventionPage.runsCount', { count: using.runs }),
               me: using.me,
               te: using.te,
             })}

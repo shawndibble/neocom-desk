@@ -8,6 +8,7 @@ import {
   type DataTableColumn,
 } from '@/components/ui';
 import { HintText } from '@/components/ui/HintText';
+import { TableScroll } from '@/components/ui/TableScroll';
 import * as Icon from '@/components/ui/icons';
 import { hasShoppingList } from '@/engine/industry/shoppingList';
 import type { MaterialSourcing, MaterialSourcingMap } from '@/engine/industry/types';
@@ -186,23 +187,25 @@ export function InventionInputsPanel({
       }
     >
       <IskFigureGroup>
-        <DataTable
-          label={t('industry.inventionPage.inputsLabel')}
-          columns={columns}
-          rows={rows}
-          rowKey={(row) => row.key}
-          density="compact"
-          stackLayout="dense"
-          groupBy={{
-            key: (row) => row.kind,
-            renderHeader: (group) =>
-              group[0]?.kind === 'job'
-                ? t('industry.inventionPage.jobFeesGroup')
-                : t('industry.inventionPage.materialsGroup'),
-            defaultExpanded: () => true,
-            allWidths: true,
-          }}
-        />
+        <TableScroll>
+          <DataTable
+            label={t('industry.inventionPage.inputsLabel')}
+            columns={columns}
+            rows={rows}
+            rowKey={(row) => row.key}
+            density="compact"
+            stackLayout="dense"
+            groupBy={{
+              key: (row) => row.kind,
+              renderHeader: (group) =>
+                group[0]?.kind === 'job'
+                  ? t('industry.inventionPage.jobFeesGroup')
+                  : t('industry.inventionPage.materialsGroup'),
+              defaultExpanded: () => true,
+              allWidths: true,
+            }}
+          />
+        </TableScroll>
       </IskFigureGroup>
     </Panel>
   );

@@ -19,11 +19,7 @@ export function InventionCostsPanel({ model }: { model: InventionPlanModel }) {
             label={t('industry.inventionPage.allAttempts', { count: attempts })}
             value={isk(total)}
           />
-          <ValueRow
-            label={t('industry.inventionPage.toSpend')}
-            note={t('industry.inventionPage.toSpendNote')}
-            value={isk(costs.toSpend)}
-          />
+          <ValueRow label={t('industry.inventionPage.toSpend')} value={isk(costs.toSpend)} />
           <ValueRow
             label={t('industry.inventionPage.chancePerAttempt')}
             value={
