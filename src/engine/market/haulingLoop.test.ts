@@ -14,7 +14,9 @@ function jumps(from: string, to: string): number | null {
   return JUMPS[`${from}>${to}`] ?? JUMPS[`${to}>${from}`] ?? null;
 }
 
-function input(over: Partial<LoopInput<{ profit: number; cost: number }>> = {}) {
+type TestLeg = { profit: number; cost: number; orders?: number };
+
+function input(over: Partial<LoopInput<TestLeg>> = {}): LoopInput<TestLeg> {
   return {
     hubs: ['a', 'b', 'c'],
     start: HOME,
@@ -86,6 +88,24 @@ describe('planLoop', () => {
     )!;
     expect(budgets).toEqual([50]);
     expect(loop.legs.map((l) => l.plan?.cost)).toEqual([200, 50]);
+  });
+
+  it('shares the free order slots across the loop like the budget', () => {
+    const slots: (number | null)[] = [];
+    const loop = planLoop(
+      input({
+        hubs: ['a', 'b'],
+        start: 'a',
+        orderSlots: 5,
+        planLeg: (_from, _to, _left, slotsLeft) => {
+          slots.push(slotsLeft);
+          const orders = Math.min(4, slotsLeft ?? 4);
+          return { profit: orders, cost: 0, orders };
+        },
+      })
+    )!;
+    expect(slots).toEqual([null, null, 1]);
+    expect(loop.legs.map((l) => l.plan?.orders)).toEqual([4, 1]);
   });
 
   it('re-plans only the top three orders with carry-on and keeps it where it earns more', () => {

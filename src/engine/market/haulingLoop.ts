@@ -3,14 +3,16 @@ export const HOME = 'home';
 export interface LegPlan {
   profit: number;
   cost: number;
+  orders?: number;
 }
 
 export interface LoopInput<P extends LegPlan> {
   hubs: readonly string[];
   start: string;
   budget: number | null;
+  orderSlots?: number | null;
   jumps: (from: string, to: string) => number | null;
-  planLeg: (from: string, to: string, budgetLeft: number | null) => P;
+  planLeg: (from: string, to: string, budgetLeft: number | null, slotsLeft: number | null) => P;
   refine?: (path: readonly string[]) => readonly (P | null)[];
 }
 
@@ -68,28 +70,33 @@ function loopOf<P extends LegPlan>(
 
 export function planLoop<P extends LegPlan>(input: LoopInput<P>): LoopPlan<P> | null {
   const { hubs, start, budget, jumps, planLeg, refine } = input;
+  const orderSlots = input.orderSlots ?? null;
   if (hubs.length < 2) return null;
   const startIsHub = hubs.includes(start);
   const rest = startIsHub ? hubs.filter((hub) => hub !== start) : hubs;
   const unbudgeted = new Map<string, P>();
-  const legPlan = (from: string, to: string, left: number | null): P => {
+  const legPlan = (from: string, to: string, left: number | null, slots: number | null): P => {
     const key = `${from}>${to}`;
     let free = unbudgeted.get(key);
     if (!free) {
-      free = planLeg(from, to, null);
+      free = planLeg(from, to, null, null);
       unbudgeted.set(key, free);
     }
-    return left === null || free.cost <= left ? free : planLeg(from, to, left);
+    const fits =
+      (left === null || free.cost <= left) && (slots === null || (free.orders ?? 0) <= slots);
+    return fits ? free : planLeg(from, to, left, slots);
   };
 
   const ranked = orders(rest).map((order) => {
     const path = [start, ...order, start];
     let left = budget;
+    let slots = orderSlots;
     const plans = path.slice(1).map((to, i) => {
       const from = path[i]!;
       if (!hubs.includes(from) || !hubs.includes(to)) return null;
-      const plan = legPlan(from, to, left);
+      const plan = legPlan(from, to, left, slots);
       if (left !== null) left = Math.max(0, left - plan.cost);
+      if (slots !== null) slots = Math.max(0, slots - (plan.orders ?? 0));
       return plan;
     });
     return { path, loop: loopOf(path, jumps, plans) };

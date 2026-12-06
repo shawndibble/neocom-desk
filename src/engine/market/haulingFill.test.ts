@@ -38,6 +38,15 @@ const quantityOf = (lines: readonly { typeId: number; quantity: number }[], type
   lines.find((l) => l.typeId === typeId)?.quantity;
 
 describe('planFill', () => {
+  it('adds no sell-order extra once the free order slots are used', () => {
+    const result = fill({
+      current: [candidate({ typeId: 1 })],
+      extras: [candidate({ typeId: 2 })],
+      orderSlots: 1,
+    });
+    expect(result.lines).toEqual([]);
+  });
+
   it('keeps the current plan as it is, even when an extra earns more per m³', () => {
     const current = [candidate({ typeId: 1, demandCapUnits: 60 })];
     const extras = [candidate({ typeId: 2, expectedPrice: 1_000, demandCapUnits: 500 })];

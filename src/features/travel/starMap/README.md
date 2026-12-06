@@ -60,6 +60,10 @@ itself under a Jump Drive Range. Progress is `followProgress(rows,
 stopIndexes, systemId, after)`; the next three systems' gate kills reuse `useGateKills`, whose
 loaders are already cached for the trip.
 
+The newest group of linked kills near the trip (`LinkedKillsMapLine`, `../LinkedKills.tsx`, over
+`useLinkedKills`) is one truncated line in whichever box shows: the trip chip, or this strip
+while Follow is on. Route Safety shows up to three under its route strip.
+
 ## Seams for Phase 2
 
 Each folder is discovered with `import.meta.glob`. Add a file; do not edit a list.

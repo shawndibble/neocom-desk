@@ -67,11 +67,10 @@ function LocationLine({
         <KillLocationModal
           open
           onClose={() => setOpen(false)}
-          systemId={systemId}
-          systemName={systemName}
+          title={`${location.name ?? t('travel.kills.modal.elsewhere')} · ${systemName}`}
+          zkillSystemId={systemId}
           locations={[location]}
           hulls={location.hulls}
-          scope="location"
         />
       )}
     </span>
@@ -125,11 +124,10 @@ export function RecentKillsCell({
         <KillLocationModal
           open
           onClose={() => setSystemOpen(false)}
-          systemId={systemId}
-          systemName={systemName}
+          title={t('travel.kills.modal.system', { system: systemName })}
+          zkillSystemId={systemId}
           locations={summary.locations}
           hulls={summary.hulls}
-          scope="system"
         />
       )}
     </span>

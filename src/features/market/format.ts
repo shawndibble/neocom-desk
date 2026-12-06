@@ -78,7 +78,15 @@ export const BINDING_KEYS = {
   sales: 'market.hauling.rail.limitedSales',
   space: 'market.hauling.rail.limitedSpace',
   budget: 'market.hauling.rail.limitedBudget',
+  slots: 'market.hauling.rail.limitedSlots',
 } as const satisfies Record<NonNullable<TripPlan['binding']>, string>;
+
+export function slotsFreeText(t: TFunction, slots: { free: number; total: number }): string {
+  return t('market.hauling.slotsFree', {
+    free: formatCount(slots.free),
+    total: formatCount(slots.total),
+  });
+}
 
 export function loadNoteText(t: TFunction, line: TripLine, holds: readonly HoldUse[]): string {
   const unit = line.volumeM3 > 0 ? `${formatCount(line.volumeM3)} m³ · ` : '';
