@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { DataTable, IskAmount, IskFigureGroup, Panel, type DataTableColumn } from '@/components/ui';
 import { iskToneClass } from '@/features/character/format';
-import { formatIskCompact, roundIsk } from '@/lib/isk';
+import { formatIsk, roundIsk } from '@/lib/isk';
 import { unmaskNumber } from '@/lib/numberMask';
 import { loadContractPlace, useIdLookup } from './contractPlaces';
 import type { InventionAskRow } from './inventionPlanEdits';
@@ -63,7 +63,7 @@ export function InventionSalePanel({ model, asks, onSalePriceChange }: Invention
           <SourcingInput
             value={pricePerCopy === null ? undefined : roundIsk(pricePerCopy)}
             label={t('industry.inventionPage.yourPrice')}
-            placeholder={lowestAsk === null ? undefined : formatIskCompact(lowestAsk)}
+            placeholder={lowestAsk === null ? undefined : formatIsk(lowestAsk)}
             inputMode="decimal"
             widthClassName="w-28"
             mine={pricePerCopy !== null}
@@ -85,7 +85,7 @@ export function InventionSalePanel({ model, asks, onSalePriceChange }: Invention
           {lowestAsk === null
             ? t('industry.inventionPage.noAsks')
             : t('industry.inventionPage.lowestAsk', {
-                price: formatIskCompact(lowestAsk),
+                price: formatIsk(lowestAsk),
                 count: model.sale.askCount,
               })}
         </span>
