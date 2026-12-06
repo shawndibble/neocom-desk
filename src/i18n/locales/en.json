@@ -15167,7 +15167,6 @@
         },
         "hubs": "Hubs",
         "title": "Loop",
-        "startHere": "Start: {{system}} (your location)",
         "startUnknown": "Start: {{hub}}. Your location is unknown, so the loop starts and ends at the first hub.",
         "bestOrder": "Best order of these hubs",
         "chips": {
