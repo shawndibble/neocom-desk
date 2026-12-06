@@ -19590,7 +19590,10 @@
       "region": "Region",
       "lastHour": "Last hour",
       "lastHourHint": "Ship kills · pod kills · jumps in the last hour.",
-      "recentKills": "zKillboard (1h)",
+      "lastDay": "Last 24 hours",
+      "lastDayHint": "Ship kills · pod kills from zKillboard in the last 24 hours. Jumps are only reported for the last hour.",
+      "recentKills": "zKillboard ({{window}})",
+      "recentKillsToggle": "zKillboard (<toggle/>)",
       "avoid": "Avoid"
     },
     "lastHour": {
@@ -19603,6 +19606,14 @@
     },
     "fold_one": "{{count}} system · {{from}} → {{to}} · lowest {{security}} · no kills reported in the last hour",
     "fold_other": "{{count}} systems · {{from}} → {{to}} · lowest {{security}} · no kills reported in the last hour",
+    "foldDay_one": "{{count}} system · {{from}} → {{to}} · lowest {{security}} · no kills reported in the last 24 hours",
+    "foldDay_other": "{{count}} systems · {{from}} → {{to}} · lowest {{security}} · no kills reported in the last 24 hours",
+    "killWindow": {
+      "hour": "1h",
+      "day": "24h",
+      "toDay": "{{label}}: show the last 24 hours",
+      "toHour": "{{label}}: show the last hour"
+    },
     "strip": {
       "label_one": "Route strip, {{count}} system from {{from}} to {{to}}. Key systems: {{keys}}.",
       "label_other": "Route strip, {{count}} systems from {{from}} to {{to}}. Key systems: {{keys}}.",
@@ -19680,8 +19691,10 @@
       "bubbles": "Interdictor or HIC on the mail",
       "smartbombs": "Smartbombs involved",
       "noneElsewhere": "No zKillboard kills elsewhere in the system in the last hour.",
+      "noneElsewhereDay": "No zKillboard kills elsewhere in the system in the last 24 hours.",
       "modal": {
         "system": "{{system}}, last hour",
+        "systemDay": "{{system}}, last 24 hours",
         "summary_one": "{{count}} kill",
         "summary_other": "{{count}} kills",
         "summaryPlaces": "{{kills}} at {{places}} places",
@@ -19890,7 +19903,8 @@
       "ship": "Route ship",
       "shipHint": "Sets jump drive legs, trip time, mass checks and where you can dock.",
       "shipNone": "No ship",
-      "shipPlaceholder": "Pick a hull to check mass",
+      "shipSearch": "Search hulls",
+      "shipNoMatches": "No hulls match.",
       "tooHeavy": "Too heavy for this hole, limit {{limit}} Mt ({{ship}} is {{mass}} Mt)",
       "minLifeBefore": "Skip holes with under",
       "minLifeAfter": "h left",

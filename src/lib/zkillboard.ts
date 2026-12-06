@@ -730,7 +730,7 @@ export type RegionRecentKillsResult =
 
 export async function fetchRegionRecentKills(
   regionId: number,
-  pastSeconds: number = 3600
+  pastSeconds: number = KILLS_HOUR_SECONDS
 ): Promise<RegionRecentKillsResult> {
   const bySystem = new Map<number, RecentKill[]>();
   const seen = new Set<number>();
