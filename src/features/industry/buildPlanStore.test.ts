@@ -7,6 +7,9 @@ import {
   applyBuildPlanChange,
   createBuildPlans,
   duplicateBuildPlan,
+  loadBuildPlans,
+  loadInventionPlans,
+  loadManufacturingPlans,
   moveBuildPlan,
   patchBuildPlans,
   removeBuildPlan,
@@ -40,6 +43,22 @@ beforeEach(async () => {
   await db.buildPlans.clear();
   await db.settings.clear();
   syncCalls.mockClear();
+});
+
+describe('loading plans by kind', () => {
+  it("reads the Characters' Build Plans and Invention Plans apart", async () => {
+    const invention = { copyFirst: true, copiesWanted: 1 };
+    await db.buildPlans.bulkAdd([
+      plan({ id: 'build' }),
+      plan({ id: 'invent', invention }),
+      plan({ id: 'other', characterId: 2 }),
+      plan({ id: 'skip', characterId: 3 }),
+    ]);
+    const ids = (plans: readonly BuildPlanRecord[]) => plans.map((p) => p.id).sort();
+    expect(ids(await loadBuildPlans(1))).toEqual(['build', 'invent']);
+    expect(ids(await loadManufacturingPlans([1, 2]))).toEqual(['build', 'other']);
+    expect(ids(await loadInventionPlans(1))).toEqual(['invent']);
+  });
 });
 
 describe('createBuildPlans', () => {

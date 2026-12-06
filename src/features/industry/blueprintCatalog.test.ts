@@ -173,6 +173,12 @@ describe('buildPlansByMaterialTypeID', () => {
     expect(map.get(34)).toBe(p);
   });
 
+  it('ignores an Invention Plan, which consumes datacores, not its blueprint’s materials', async () => {
+    const catalog = await loadBlueprintCatalog();
+    const invention = plan({ invention: { copyFirst: true, copiesWanted: 1 } });
+    expect(buildPlansByMaterialTypeID([invention], catalog).has(34)).toBe(false);
+  });
+
   it('has no entry for a material no owned plan consumes', async () => {
     const catalog = await loadBlueprintCatalog();
     expect(buildPlansByMaterialTypeID([], catalog).has(34)).toBe(false);

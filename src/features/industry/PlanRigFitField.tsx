@@ -15,6 +15,7 @@ interface PlanRigFitFieldProps {
   security: SecurityBand;
   onSlotChange: (slot: number, kind: RigKind) => void;
   onApplyFit: (fit: RigFit) => void;
+  lab?: boolean;
 }
 
 export function PlanRigFitField({
@@ -23,6 +24,7 @@ export function PlanRigFitField({
   security,
   onSlotChange,
   onApplyFit,
+  lab = false,
 }: PlanRigFitFieldProps) {
   const { t } = useTranslation();
   return (
@@ -37,12 +39,12 @@ export function PlanRigFitField({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <RigKindOptions />
+                <RigKindOptions lab={lab} />
               </SelectContent>
             </Select>
           </label>
         ))}
-        <RigMatchHelper facility={facility} security={security} onApply={onApplyFit} />
+        {!lab && <RigMatchHelper facility={facility} security={security} onApply={onApplyFit} />}
       </div>
     </div>
   );

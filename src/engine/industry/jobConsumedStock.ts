@@ -1,9 +1,11 @@
 import { effectiveMaterials } from '@/engine/industry/materials';
-import type { FacilityContext, IndustryBlueprint } from '@/engine/industry/types';
+import {
+  INDUSTRY_ACTIVITY,
+  PRODUCTION_ACTIVITY_IDS,
+  type FacilityContext,
+  type IndustryBlueprint,
+} from '@/engine/industry/types';
 import type { DetectedOwnedStockMap } from './ownedStock';
-
-const MANUFACTURING = 1;
-const REACTION = 11;
 
 export interface StockJob {
   jobId: number;
@@ -40,7 +42,7 @@ export function consumedByJobs(
 ): JobConsumption[] {
   const out: JobConsumption[] = [];
   for (const job of jobs) {
-    if (job.activityId !== MANUFACTURING && job.activityId !== REACTION) continue;
+    if (!PRODUCTION_ACTIVITY_IDS.has(job.activityId)) continue;
     const snapshotMs = snapshotMsByCharacter.get(job.characterId);
     if (snapshotMs === undefined || job.startMs <= snapshotMs) continue;
     const blueprint = blueprintFor(job.blueprintTypeId);
@@ -48,7 +50,7 @@ export function consumedByJobs(
     for (const material of effectiveMaterials(
       blueprint,
       job.runs,
-      job.activityId === REACTION ? 0 : job.me,
+      job.activityId === INDUSTRY_ACTIVITY.reaction ? 0 : job.me,
       ctx
     )) {
       out.push({

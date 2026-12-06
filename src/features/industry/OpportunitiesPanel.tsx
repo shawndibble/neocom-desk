@@ -5,7 +5,8 @@ import { useTradeHubStandingsByCharacter } from '@/features/market/useTradeHubSt
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useAccountCharacters } from '@/features/character/useCharacters';
-import { db, type BuildPlanRecord } from '@/db';
+import type { BuildPlanRecord } from '@/db';
+import { loadManufacturingPlans } from './buildPlanStore';
 import { mostRecentlyUpdatedPlan } from './newBuildPlan';
 import {
   Button,
@@ -195,11 +196,7 @@ export function OpportunitiesPanel({
       : urlView;
   const corpOptionShown = showCorpProjects || view === 'corp';
 
-  const plansQuery = useLiveQuery(
-    () => db.buildPlans.where('characterId').anyOf(characterIds).toArray(),
-    [characterIds],
-    []
-  );
+  const plansQuery = useLiveQuery(() => loadManufacturingPlans(characterIds), [characterIds], []);
   const plansByCharacter = useMemo(() => {
     const map = new Map<number, BuildPlanRecord[]>();
     for (const plan of plansQuery ?? []) {

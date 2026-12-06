@@ -685,6 +685,17 @@ export function InteractionGrammar() {
       </Group>
 
       <Group title={k('groups.menusRows')}>
+        <Cue rule={k('rules.planIt')} note={k('notes.planIt')}>
+          <div className="flex min-h-9 w-80 items-center gap-2 rounded-xs bg-panel-2 px-2 py-1.5 text-sm text-text">
+            <span className="min-w-0 flex-1 truncate">{k('samples.planItRow')}</span>
+            <Button size="sm" variant="ghost">
+              {t('industry.inventionLinks.planIt')}
+            </Button>
+            <Button size="sm" variant="ghost">
+              {t('industry.bpAcqUse')}
+            </Button>
+          </div>
+        </Cue>
         <Cue rule={k('rules.altAction')} note={k('notes.altAction')}>
           <div className="flex min-h-9 w-72 items-center gap-2 rounded-xs bg-panel-2 px-2 py-1.5 text-sm text-text">
             <span className="min-w-0 flex-1 truncate">{k('samples.altActionRow')}</span>

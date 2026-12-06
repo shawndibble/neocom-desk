@@ -38,6 +38,7 @@ interface PlanBuildLocationFieldsProps {
   snapshot: MarketSnapshot | null;
   update: (patch: PlanPatch) => void;
   movePlan: (patch: PlanPatch) => void;
+  labRigs?: boolean;
 }
 
 export function PlanBuildLocationFields({
@@ -51,6 +52,7 @@ export function PlanBuildLocationFields({
   snapshot,
   update,
   movePlan,
+  labRigs = false,
 }: PlanBuildLocationFieldsProps) {
   const { t } = useTranslation();
   return (
@@ -123,6 +125,7 @@ export function PlanBuildLocationFields({
               update({ rigFit: setRigSlot(resolveRigFit(plan), slot, kind) })
             }
             onApplyFit={(fit) => update({ rigFit: fit })}
+            lab={labRigs}
           />
         )}
 

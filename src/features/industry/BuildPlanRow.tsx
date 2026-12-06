@@ -32,6 +32,9 @@ import type { PlanIndexStats } from './BuildPlanList';
 import { ProfitCell, RunsCell, VerdictTag } from './BuildPlanCells';
 import { DROP_INTO_CLASS, DROP_OUT_CLASS } from './buildPlanDnd';
 import { planHref } from './planLinkClick';
+import { isInventionPlan } from './inventionPlan';
+import type { ActivityTag } from '@/components/ui/activityTone';
+import { IndustryActivityPill } from './IndustryActivityPill';
 
 export function RenameField({
   value,
@@ -59,6 +62,7 @@ export function RenameField({
 
 type PlanRowProps = {
   plan: BuildPlanRecord;
+  activity: ActivityTag;
   active: boolean;
   compareMode: boolean;
   compareSelected: boolean;
@@ -77,6 +81,7 @@ type PlanRowProps = {
 
 export const PlanRow = memo(function PlanRow({
   plan,
+  activity,
   active,
   onSelect,
   onDuplicate,
@@ -110,35 +115,38 @@ export const PlanRow = memo(function PlanRow({
     return () => clearTimeout(timer);
   }, [isDragging]);
 
+  const invention = isInventionPlan(plan);
   const startRename = () => setTimeout(() => setRenaming(true), 0);
   const items = (
     <>
-      <MenuSub>
-        <MenuSubTrigger>{t('industry.moveToGroup')}</MenuSubTrigger>
-        <MenuSubContent>
-          {groups.map((group) =>
-            plan.buildGroupId === group.id ? (
-              <DisabledMenuItem key={group.id} reason={t('industry.alreadyInGroup')}>
-                {group.name}
+      {!invention && (
+        <MenuSub>
+          <MenuSubTrigger>{t('industry.moveToGroup')}</MenuSubTrigger>
+          <MenuSubContent>
+            {groups.map((group) =>
+              plan.buildGroupId === group.id ? (
+                <DisabledMenuItem key={group.id} reason={t('industry.alreadyInGroup')}>
+                  {group.name}
+                </DisabledMenuItem>
+              ) : (
+                <MenuItem key={group.id} onSelect={() => onMovePlan(plan.id, group.id)}>
+                  {group.name}
+                </MenuItem>
+              )
+            )}
+            {groups.length > 0 && <MenuSeparator />}
+            {plan.buildGroupId === undefined ? (
+              <DisabledMenuItem reason={t('industry.notInGroup')}>
+                {t('industry.removeFromGroup')}
               </DisabledMenuItem>
             ) : (
-              <MenuItem key={group.id} onSelect={() => onMovePlan(plan.id, group.id)}>
-                {group.name}
+              <MenuItem onSelect={() => onMovePlan(plan.id, null)}>
+                {t('industry.removeFromGroup')}
               </MenuItem>
-            )
-          )}
-          {groups.length > 0 && <MenuSeparator />}
-          {plan.buildGroupId === undefined ? (
-            <DisabledMenuItem reason={t('industry.notInGroup')}>
-              {t('industry.removeFromGroup')}
-            </DisabledMenuItem>
-          ) : (
-            <MenuItem onSelect={() => onMovePlan(plan.id, null)}>
-              {t('industry.removeFromGroup')}
-            </MenuItem>
-          )}
-        </MenuSubContent>
-      </MenuSub>
+            )}
+          </MenuSubContent>
+        </MenuSub>
+      )}
       <MenuItem onSelect={startRename}>{t('industry.rename')}</MenuItem>
       <MenuItem onSelect={() => onDuplicate(plan.id)}>{t('industry.duplicate')}</MenuItem>
       <MenuSeparator />
@@ -168,19 +176,22 @@ export const PlanRow = memo(function PlanRow({
         }`}
       >
         <RowTappableContext.Provider value>
-          {groups.length > 0 && (
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-hidden="true"
-              {...listeners}
-              data-testid="plan-drag-handle"
-              className={`inline-flex size-9 shrink-0 cursor-grab touch-none items-center justify-center text-text-faint hover:text-text md:size-7 ${gripHitAreaClassName}`}
-            >
-              <Icon.DragHandle />
-            </button>
-          )}
-          {compareMode && (
+          {groups.length > 0 &&
+            (invention ? (
+              <span aria-hidden="true" className="size-9 shrink-0 md:size-7" />
+            ) : (
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-hidden="true"
+                {...listeners}
+                data-testid="plan-drag-handle"
+                className={`inline-flex size-9 shrink-0 cursor-grab touch-none items-center justify-center text-text-faint hover:text-text md:size-7 ${gripHitAreaClassName}`}
+              >
+                <Icon.DragHandle />
+              </button>
+            ))}
+          {compareMode && !invention && (
             <label className={touchCheckboxLabelClassName}>
               <Checkbox
                 checked={compareSelected}
@@ -208,11 +219,16 @@ export const PlanRow = memo(function PlanRow({
               >
                 {plan.name}
               </button>
+              <IndustryActivityPill activity={activity} className="mt-0.5 self-start sm:hidden" />
               {locationHint && (
                 <span className="truncate text-[0.6875rem] text-text-dim">{locationHint}</span>
               )}
             </span>
           )}
+          <span className="hidden w-32 shrink-0 sm:flex">
+            <span className="sr-only">{t('industry.typeColumn')}: </span>
+            <IndustryActivityPill activity={activity} />
+          </span>
           <span className="w-24 shrink-0 text-right">
             <span className="sr-only">{t('industry.profitColumn')}: </span>
             {stats?.verdict === 'fixLocation' && (
@@ -239,15 +255,17 @@ export const PlanRow = memo(function PlanRow({
           </span>
           <span className="hidden w-14 shrink-0 justify-end sm:flex">
             <span className="sr-only">{t('industry.verdictColumn')}: </span>
-            <VerdictTag
-              verdict={stats?.verdict ?? 'unknown'}
-              buildCost={stats?.buildCost}
-              buyCost={stats?.buyCost}
-            />
+            {!invention && (
+              <VerdictTag
+                verdict={stats?.verdict ?? 'unknown'}
+                buildCost={stats?.buildCost}
+                buyCost={stats?.buyCost}
+              />
+            )}
           </span>
           <span className="hidden w-8 shrink-0 text-right sm:block">
             <span className="sr-only">{t('industry.runsColumn')}: </span>
-            <RunsCell runs={stats?.runs ?? 0} />
+            <RunsCell runs={plan.invention?.copiesWanted ?? stats?.runs ?? 0} />
           </span>
           {renaming ? (
             <span className="w-9 shrink-0 md:w-7" aria-hidden="true" />

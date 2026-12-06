@@ -1,3 +1,5 @@
+import { INDUSTRY_ACTIVITY } from './types';
+
 export type JobSlotCategory = 'manufacturing' | 'science' | 'reaction';
 
 export const JOB_SLOT_CATEGORIES: readonly JobSlotCategory[] = [
@@ -27,14 +29,14 @@ export function maxJobSlots(skills: JobSlotSkills): Record<JobSlotCategory, numb
 
 export function jobSlotCategory(activityId: number): JobSlotCategory | null {
   switch (activityId) {
-    case 1:
+    case INDUSTRY_ACTIVITY.manufacturing:
       return 'manufacturing';
-    case 3:
-    case 4:
-    case 5:
-    case 8:
+    case INDUSTRY_ACTIVITY.timeEfficiencyResearch:
+    case INDUSTRY_ACTIVITY.materialEfficiencyResearch:
+    case INDUSTRY_ACTIVITY.copying:
+    case INDUSTRY_ACTIVITY.invention:
       return 'science';
-    case 11:
+    case INDUSTRY_ACTIVITY.reaction:
       return 'reaction';
     default:
       return null;

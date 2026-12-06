@@ -7,7 +7,15 @@ import {
   type InventionQuote,
   type InventionSkillLevels,
 } from '@/engine/industry/invention';
-import type { AdjustedPrices, FacilityPreset, SkillLevels } from '@/engine/industry/types';
+import {
+  labRigBonusPct,
+  type AdjustedPrices,
+  type FacilityPreset,
+  type RigFit,
+  type ScienceJob,
+  type SecurityBand,
+  type SkillLevels,
+} from '@/engine/industry/types';
 import type { CharacterBlueprint } from '@/esi/endpoints';
 import type { TradeHub } from '@/market/hubs';
 import { getHubPrices } from '@/market/prices';
@@ -29,6 +37,8 @@ export interface InventionRecipeInfo {
   t1BlueprintTypeID: number;
   baseProbability: number;
   baseRuns: number;
+  copyTime: number;
+  inventionTime: number;
   datacores: readonly { typeID: number; quantity: number }[];
   scienceSkills: readonly InventionSkill[];
   encryptionSkill: InventionSkill | null;
@@ -66,6 +76,8 @@ export function inventionRecipes(
         t1BlueprintTypeID: Number(key),
         baseProbability: product.probability,
         baseRuns: product.quantity,
+        copyTime: research.copyTime ?? 0,
+        inventionTime: invention.time,
         datacores: invention.materials.map((m) => ({ typeID: m.typeID, quantity: m.quantity })),
         scienceSkills,
         encryptionSkill,
@@ -73,6 +85,20 @@ export function inventionRecipes(
     }
   }
   return recipes;
+}
+
+export function inventionSourceBlueprints(data: InventionData): Map<number, number> {
+  const sources = new Map<number, number>();
+  for (const [t1, research] of Object.entries(data.blueprints)) {
+    for (const product of research.invention?.products ?? []) {
+      if (!sources.has(product.typeID)) sources.set(product.typeID, Number(t1));
+    }
+  }
+  return sources;
+}
+
+export async function loadInventionSourceBlueprints(): Promise<ReadonlyMap<number, number>> {
+  return inventionSourceBlueprints(await loadInvention());
 }
 
 export function loadInventionMarket(
@@ -116,6 +142,8 @@ export interface InventionPricingContext {
   skills: SkillLevels;
   facility: FacilityPreset;
   facilityTaxPct?: number;
+  rigFit?: RigFit;
+  security?: SecurityBand;
   adjustedPrices: AdjustedPrices;
   copyingCostIndex: number;
   inventionCostIndex: number;
@@ -125,6 +153,25 @@ export interface InventionQuoteResult {
   recipe: InventionRecipeInfo;
   quote: InventionQuote;
   skills: InventionSkillLevels;
+}
+
+export function inventionSkillLevels(
+  recipe: Pick<InventionRecipeInfo, 'scienceSkills' | 'encryptionSkill'>,
+  skills: SkillLevels
+): InventionSkillLevels {
+  return {
+    science: recipe.scienceSkills.map((s) => skills[s.typeID] ?? 0),
+    encryption: recipe.encryptionSkill ? (skills[recipe.encryptionSkill.typeID] ?? 0) : 0,
+  };
+}
+
+export function scienceRigCostBonusPct(
+  job: ScienceJob,
+  ctx: { facility: FacilityPreset; rigFit?: RigFit; security?: SecurityBand }
+): number {
+  return ctx.facility.structure && ctx.rigFit && ctx.security
+    ? labRigBonusPct(ctx.rigFit, job, 'cost', ctx.security)
+    : 0;
 }
 
 export function inventionQuoteFor(
@@ -139,12 +186,11 @@ export function inventionQuoteFor(
   const ownsT1Original = ctx.ownedBlueprints.some(
     (b) => b.type_id === recipe.t1BlueprintTypeID && b.runs === -1
   );
-  const fee = (builtBy: typeof t1.blueprint, index: number) =>
-    researchJobFee(builtBy, ctx.adjustedPrices, index, ctx.facility, ctx.facilityTaxPct);
-  const skills: InventionSkillLevels = {
-    science: recipe.scienceSkills.map((s) => ctx.skills[s.typeID] ?? 0),
-    encryption: recipe.encryptionSkill ? (ctx.skills[recipe.encryptionSkill.typeID] ?? 0) : 0,
-  };
+  const fee = (builtBy: typeof t1.blueprint, index: number, job: ScienceJob) =>
+    researchJobFee(builtBy, ctx.adjustedPrices, index, ctx.facility, ctx.facilityTaxPct, {
+      rigCostBonusPct: scienceRigCostBonusPct(job, ctx),
+    });
+  const skills = inventionSkillLevels(recipe, ctx.skills);
   const quote = inventionQuote({
     baseProbability: recipe.baseProbability,
     baseRuns: recipe.baseRuns,
@@ -153,8 +199,8 @@ export function inventionQuoteFor(
       ...d,
       unitPrice: ctx.market.unitPriceFor(d.typeID),
     })),
-    copyJobFee: ownsT1Original ? fee(t1.blueprint, ctx.copyingCostIndex) : null,
-    inventionJobFee: fee(t2.blueprint, ctx.inventionCostIndex),
+    copyJobFee: ownsT1Original ? fee(t1.blueprint, ctx.copyingCostIndex, 'copying') : null,
+    inventionJobFee: fee(t2.blueprint, ctx.inventionCostIndex, 'invention'),
     decryptors: ctx.market.decryptors.map((d) => ({
       ...d,
       unitPrice: ctx.market.unitPriceFor(d.typeID),

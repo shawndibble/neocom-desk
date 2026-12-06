@@ -1,7 +1,9 @@
 # Planning Research and Copying Jobs
 
-Build Plans model manufacturing jobs only. Planning a **research** job (material
-efficiency or time efficiency) or a **copying** job is out of scope.
+Planning a **research** job (material efficiency or time efficiency), or a
+**copying** job on its own, is out of scope. Invention, and the copying job
+that feeds it, is in scope as an Invention Plan
+(`docs/context/decisions/20261205-155955-an-invention-plan-is-its-own-single-page.md`).
 
 This does not affect _watching_ those jobs. Active Jobs already reads every
 activity ESI returns — manufacturing, ME research, TE research, copying,

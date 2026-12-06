@@ -63,3 +63,15 @@ export const OutlinedTones: Story = {
     </div>
   ),
 };
+
+/** @summary `activity`: an outlined Industry Activity tag in its own nominal hue (Build Plans search and list). */
+export const Activity: Story = {
+  args: { children: 'Manufacturing', activity: 'manufacturing' },
+  render: () => (
+    <div className="flex gap-2">
+      <Pill activity="manufacturing">Manufacturing</Pill>
+      <Pill activity="reaction">Reaction</Pill>
+      <Pill activity="invention">Invention</Pill>
+    </div>
+  ),
+};

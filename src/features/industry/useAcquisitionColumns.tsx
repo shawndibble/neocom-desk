@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, type DataTableColumn } from '@/components/ui';
 import { HintText } from '@/components/ui/HintText';
-import { tappableRowClassName } from '@/components/ui/controlStyles';
 import { Pill } from '@/components/ui/Pill';
 import { LpStoreLink } from '@/features/loyalty/LpStoreLink';
 import type { JumpsCellValue } from '@/features/route/currentSystem';
@@ -14,6 +13,7 @@ import { useOnline } from '@/stores/network';
 import type { AcquisitionRow, AcquisitionSource, PlanRuns } from './blueprintAcquisitionRows';
 import type { CommunityTierRow } from './blueprintAcquisitionSources';
 import { AskToCopyLink } from './AskToCopyLink';
+import { PickCell, PickTag } from './PickCell';
 
 export const ACQUISITION_OPTIONAL_COLUMNS = [
   'runs',
@@ -39,8 +39,6 @@ export const useAcquisitionColumnSetting = createColumnVisibilitySetting({
 const isOptional = (id: string): id is AcquisitionOptionalColumn =>
   (ACQUISITION_OPTIONAL_COLUMNS as readonly string[]).includes(id);
 
-const PICK_TAG_CLASS = `justify-center ${tappableRowClassName}`;
-
 type PillTone = 'neutral' | 'accent' | 'success' | 'warning';
 
 const SOURCE_TONE: Record<AcquisitionSource, PillTone> = {
@@ -50,6 +48,7 @@ const SOURCE_TONE: Record<AcquisitionSource, PillTone> = {
   market: 'neutral',
   lp: 'accent',
   invent: 'warning',
+  inventionPlan: 'success',
 };
 
 export interface AcquisitionColumnsInput {
@@ -62,6 +61,7 @@ export interface AcquisitionColumnsInput {
   inventFrom: string | null;
   onAskToCopy: (row: CommunityTierRow) => void;
   onPick: (row: AcquisitionRow) => void;
+  onPlanInvention?: (row: AcquisitionRow) => void;
   isVisible: (id: AcquisitionOptionalColumn) => boolean;
 }
 
@@ -80,6 +80,7 @@ export function useAcquisitionColumns({
   inventFrom,
   onAskToCopy,
   onPick,
+  onPlanInvention,
   isVisible,
 }: AcquisitionColumnsInput): AcquisitionColumns {
   const { t } = useTranslation();
@@ -87,6 +88,19 @@ export function useAcquisitionColumns({
   const isPhone = useIsPhone();
   return useMemo(() => {
     const isk = (value: number | null) => (value === null ? '—' : formatIsk(value));
+    const planIt = (row: AcquisitionRow) =>
+      onPlanInvention && row.source === 'invent' ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={t('industry.inventionLinks.planItLabel', {
+            tier: t('industry.blueprintAcquisitionTier', { me: row.me, te: row.te }),
+          })}
+          onClick={() => onPlanInvention(row)}
+        >
+          {t('industry.inventionLinks.planIt')}
+        </Button>
+      ) : undefined;
 
     function note(row: AcquisitionRow): { text: string; tone: 'dim' | 'warning' } | null {
       if (row.blocked !== null)
@@ -160,6 +174,16 @@ export function useAcquisitionColumns({
         );
       if (row.source === 'owned')
         return <span className="text-text-dim">{t('industry.bpAcqOwnedPlace')}</span>;
+      if (row.row.kind === 'inventionPlan') {
+        return (
+          <span className="flex max-w-[28ch] min-w-0 flex-col">
+            <span className="truncate">{row.row.planName}</span>
+            <span className="truncate text-text-dim">
+              {row.row.decryptorName ?? t('industry.bpAcqInventNoDecryptor')}
+            </span>
+          </span>
+        );
+      }
       if (row.row.kind === 'invent') {
         const { decryptor } = row.row;
         return (
@@ -233,11 +257,8 @@ export function useAcquisitionColumns({
                 {t('industry.bpAcqOfferCount', { count: row.offers })}
               </HintText>
             )}
-            {isPhone && (row.key === usingKey || row.key === autoKey) && (
-              <Pill tone="accent" outlined={row.key !== usingKey}>
-                {row.key === usingKey ? t('industry.bpAcqUsingTag') : t('industry.bpAcqAutoTag')}
-              </Pill>
-            )}
+            {isPhone && <PickTag using={row.key === usingKey} auto={row.key === autoKey} />}
+            {isPhone && planIt(row)}
           </span>
         ),
         sortValue: (row) => row.source,
@@ -299,7 +320,7 @@ export function useAcquisitionColumns({
         header: t('industry.bpAcqColJumps'),
         align: 'right',
         render: (row) =>
-          row.source === 'owned' || row.source === 'invent'
+          row.source === 'owned' || row.source === 'invent' || row.source === 'inventionPlan'
             ? '—'
             : renderJumpsCell(jumpsOf(row), t, 'industry.bpAcqJumpsUnknown', systemOf(row)),
         sortValue: (row) => jumpsCellSortValue(jumpsOf(row)),
@@ -316,34 +337,20 @@ export function useAcquisitionColumns({
         id: 'pick',
         header: t('industry.bpAcqColPick'),
         align: 'right',
-        render: (row) =>
-          row.key === usingKey ? (
-            <Pill tone="accent" className={PICK_TAG_CLASS}>
-              {t('industry.bpAcqUsingTag')}
-            </Pill>
-          ) : (
-            <span className="inline-flex items-center justify-end gap-1.5">
-              {row.key === autoKey && (
-                <Pill tone="accent" outlined className={PICK_TAG_CLASS}>
-                  {t('industry.bpAcqAutoTag')}
-                </Pill>
-              )}
-              {row.pickable && row.key !== autoKey && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={t('industry.bpAcqUseLabel', {
-                    source: t(`industry.bpAcqSource.${row.source}`),
-                    tier: t('industry.blueprintAcquisitionTier', { me: row.me, te: row.te }),
-                    cost: isk(row.price),
-                  })}
-                  onClick={() => onPick(row)}
-                >
-                  {t('industry.bpAcqUse')}
-                </Button>
-              )}
-            </span>
-          ),
+        render: (row) => (
+          <PickCell
+            using={row.key === usingKey}
+            auto={row.key === autoKey}
+            pickable={row.pickable}
+            useLabel={t('industry.bpAcqUseLabel', {
+              source: t(`industry.bpAcqSource.${row.source}`),
+              tier: t('industry.blueprintAcquisitionTier', { me: row.me, te: row.te }),
+              cost: isk(row.price),
+            })}
+            onPick={() => onPick(row)}
+            leading={planIt(row)}
+          />
+        ),
       },
     ];
     const columnsById = Object.fromEntries(
@@ -371,5 +378,6 @@ export function useAcquisitionColumns({
     online,
     onAskToCopy,
     onPick,
+    onPlanInvention,
   ]);
 }

@@ -10,6 +10,8 @@ import {
   groupContractOffers,
   groupMarketSells,
   inventTierRows,
+  inventionPlanFor,
+  inventionPlanTierRow,
   isCurrentPick,
   lpOfferRows,
   lpPickPrice,
@@ -635,5 +637,94 @@ describe('the spread of a picked original', () => {
     const cleared = withSpreadJobs({ ...override, spreadJobs: 5 }, undefined);
     expect(cleared).toEqual({ acquisitionTierOverride: override });
     expect('spreadJobs' in cleared.acquisitionTierOverride!).toBe(false);
+  });
+});
+
+describe('inventionPlanTierRow', () => {
+  const model = {
+    using: {
+      decryptorTypeID: 5,
+      name: 'Parity Decryptor',
+      me: 3,
+      te: 2,
+      runs: 4,
+      costPerCopy: 4_000_000,
+      costPerRun: 1_000_000,
+    },
+  };
+
+  it("prices the row at the plan's cost per copy and per run, at its decryptor's tier", () => {
+    expect(inventionPlanTierRow({ id: 'inv', name: 'Ishtar Blueprint copy' }, model)).toEqual({
+      kind: 'inventionPlan',
+      planId: 'inv',
+      planName: 'Ishtar Blueprint copy',
+      decryptorName: 'Parity Decryptor',
+      me: 3,
+      te: 2,
+      runs: 4,
+      price: 4_000_000,
+      perRun: 1_000_000,
+      pickable: true,
+    });
+  });
+
+  it('is not pickable while the plan has no price', () => {
+    const unpriced = { using: { ...model.using, costPerCopy: null, costPerRun: null } };
+    expect(inventionPlanTierRow({ id: 'inv', name: 'x' }, unpriced).pickable).toBe(false);
+  });
+
+  it('picks as an invented copy from that plan, read back by the plan and its price', () => {
+    const row = inventionPlanTierRow({ id: 'inv', name: 'x' }, model);
+    const patch = overridePatchFor(row);
+    expect(patch).toEqual({
+      acquisitionTierOverride: { me: 3, te: 2, invented: { runs: 4, planId: 'inv' } },
+      overridePrice: 4_000_000,
+    });
+    expect(runsForPickedRow(row)).toBe(4);
+    expect(isCurrentPick(row, patch)).toBe(true);
+    expect(isCurrentPick({ ...row, price: 5_000_000 }, patch)).toBe(false);
+    expect(isCurrentPick({ ...row, planId: 'other' }, patch)).toBe(false);
+    expect(isCurrentPick({ ...row, runs: 5 }, patch)).toBe(false);
+    const estimate = { ...row, kind: 'invent' as const };
+    expect(isCurrentPick(estimate as never, patch)).toBe(false);
+    expect(
+      isCurrentPick(estimate as never, {
+        acquisitionTierOverride: { me: 3, te: 2, invented: { runs: 4 } },
+        overridePrice: 1,
+      })
+    ).toBe(true);
+    expect(
+      isCurrentPick(row, {
+        acquisitionTierOverride: { me: 3, te: 2, invented: { runs: 4 } },
+        overridePrice: 4_000_000,
+      })
+    ).toBe(false);
+  });
+});
+
+describe('inventionPlanFor', () => {
+  const plan = (id: string, blueprintTypeID: number, updatedAt: number, feedsPlanId?: string) =>
+    ({
+      id,
+      blueprintTypeID,
+      updatedAt,
+      invention: { copyFirst: true, copiesWanted: 1, ...(feedsPlanId ? { feedsPlanId } : {}) },
+    }) as never;
+
+  it('prefers the Invention Plan that feeds this Build Plan, else the latest for the blueprint', () => {
+    const latest = plan('latest', 2000, 3);
+    const feeding = plan('feeds', 2000, 1, 'build');
+    const other = plan('other', 3000, 9);
+    expect(inventionPlanFor([latest, feeding, other], 2000, 'build')).toBe(feeding);
+    expect(inventionPlanFor([latest, feeding, other], 2000, 'elsewhere')).toBe(latest);
+    expect(inventionPlanFor([other], 2000, 'build')).toBeNull();
+  });
+
+  it('prefers the Invention Plan the blueprint was picked from', () => {
+    const latest = plan('latest', 2000, 3);
+    const feeding = plan('feeds', 2000, 1, 'build');
+    const picked = plan('picked', 2000, 0);
+    expect(inventionPlanFor([latest, feeding, picked], 2000, 'build', 'picked')).toBe(picked);
+    expect(inventionPlanFor([latest, feeding], 2000, 'build', 'gone')).toBe(feeding);
   });
 });

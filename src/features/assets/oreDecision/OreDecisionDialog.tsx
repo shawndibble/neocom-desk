@@ -1,3 +1,4 @@
+import { loadManufacturingPlans } from '@/features/industry/buildPlanStore';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { fixed1, fixed2 } from '@/lib/fixedFormat';
 import { formatCount } from '@/lib/formatCount';
@@ -19,7 +20,6 @@ import {
 } from '@/components/ui';
 import { DataGate } from '@/components/DataGate';
 import { useRetryableLoad } from '@/lib/useRetryableLoad';
-import { db } from '@/db';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { loadReprocessing } from '@/sde/loadSde';
@@ -197,7 +197,7 @@ export function OreDecisionDialog({
     async () =>
       workspace.activeCharacterId === null
         ? []
-        : await db.buildPlans.where('characterId').equals(workspace.activeCharacterId).toArray(),
+        : loadManufacturingPlans(workspace.activeCharacterId),
     [workspace.activeCharacterId]
   );
   const plans = useMemo(() => plansQuery ?? [], [plansQuery]);

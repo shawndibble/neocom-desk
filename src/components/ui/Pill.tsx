@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cx } from '@/lib/cx';
+import { ACTIVITY_PILL_CLASS, type ActivityTag } from './activityTone';
 
 export type PillTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
 
@@ -23,17 +24,28 @@ interface PillProps {
   children: ReactNode;
   tone?: PillTone;
   outlined?: boolean;
+  activity?: ActivityTag;
   className?: string;
 }
 
-/** @summary A static tinted badge beside a name or status ("Done", "Closed", "Corp"). */
-export function Pill({ children, tone = 'neutral', outlined = false, className }: PillProps) {
+/** @summary A static tinted badge beside a name or status ("Done", "Closed", "Corp"), or an outlined Industry Activity tag (`activity`). */
+export function Pill({
+  children,
+  tone = 'neutral',
+  outlined = false,
+  activity,
+  className,
+}: PillProps) {
   return (
     <span
       className={cx(
         'inline-flex items-center rounded-xs px-1.5 text-[0.6875rem] font-semibold tracking-widest uppercase',
-        outlined ? 'h-[1.125rem] shrink-0 border' : 'py-0.5',
-        outlined ? PILL_OUTLINED_CLASS[tone] : PILL_TONE_CLASS[tone],
+        outlined || activity ? 'h-[1.125rem] shrink-0 border' : 'py-0.5',
+        activity
+          ? ACTIVITY_PILL_CLASS[activity]
+          : outlined
+            ? PILL_OUTLINED_CLASS[tone]
+            : PILL_TONE_CLASS[tone],
         className
       )}
     >

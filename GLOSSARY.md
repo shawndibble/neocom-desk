@@ -195,9 +195,10 @@ here — they go one per file in `docs/context/decisions/`.
   materials needed, costs, fees/taxes, time, and two independent verdicts — an
   **Acquisition Verdict** and a **Sale Profitability** read. Covers
   manufacturing and reactions. Invention prices a Tech II copy as a
-  **Blueprint Acquisition** source, not a plan of its own; research and
-  copying plans are out of scope. Which activity a plan runs is derived from the picked blueprint or
-  formula, never a separate field.
+  **Blueprint Acquisition** source; an **Invention Plan** can feed it.
+  Research plans and standalone copying plans are out of scope. Which activity a plan runs is derived from the picked blueprint or
+  formula, never a separate field. An **Invention Plan** shares the Build
+  Plan record and is told apart by its `invention` object.
 - **Build Strategy**: Which rule an **Auto Build** pass applies to every
   material it reaches within its **Craft Scope** — `buy` (force buy),
   `build` (force craft), or `cost-effective` (build only where cheaper —
@@ -552,8 +553,21 @@ here — they go one per file in `docs/context/decisions/`.
 - **Makeover**: An **Improve** result made of several linked swaps across the whole **Fitting**, found by applying the best one-slot change and searching again from the result, so it can split two copies of a module into two different modules or pair a change with one that frees the CPU or powergrid it needs. Shown as one group whose figures are one whole-fit recalculation, and only when it beats the best single swap. Changes the fit's shape (Tech II, else Tech I, per module group); faction and officer steps stay single swaps. Distinct from a whole-tank conversion, which only follows the Defense choice. Player-facing name chosen with the #5548 mockups.
 - **In-game Fitting**: A **Fitting** as the game stores it on one Character, read and written through ESI and never copied into the app's own storage. Carries less than a Fitting can: no module offline/overheat state, no charge-to-module binding, no implants. Corporation fittings are not In-game Fittings; they reach the app only as an exported file that is **Load**ed.
 - **Include Reactions**: A manufacturing **Build Plan**'s own toggle, off by default, for whether a reaction-produced sub-input in its material tree can be built recursively rather than only marked advisory. Not offered on a plan whose own **Industry Activity** is already `reaction`.
-- **Industry Activity**: Which job a **Build Plan** runs, `'manufacturing'` or `'reaction'`. Derived from the picked blueprint or reaction formula, never stored on the plan. A facility hosts one activity, never both.
+- **Industry Activity**: Which job a **Build Plan** runs, `'manufacturing'` or `'reaction'`. Derived from the picked blueprint or reaction formula, never stored on the plan. A facility hosts one activity, never both. Invention is not an activity value: an **Invention Plan** is marked by its `invention` object, and its science jobs use the manufacturing facility presets plus lab rigs.
 - **Install Prompt**: A one-time, in-app call-to-action to install Neocom Desk as a home-screen app, shown on phones and tablets only. Shown once ever per device: accepting or dismissing it suppresses it permanently.
+- **Invention Plan**: An industry plan that invents Tech II blueprint copies
+  from a Tech I blueprint, on one page like a **Build Plan**: attempts and the
+  chance of the copies wanted, inputs (datacores, decryptor, copy and
+  invention job fees), the decryptor ranked for building or selling, who
+  invents, comparable contract asks, and its **Invention Runs** record. Picked
+  by searching the T2 blueprint copy. A Build Plan uses one through its
+  Blueprint Acquisition picker. Stored as a **Build Plan** record with an
+  `invention` object; listed under Plans, never in a build group.
+- **Invention Runs**: The record of an **Invention Plan**'s batches, like
+  **Production Runs**: attempts, successes, ISK spent, cost per copy and where
+  the copies went (used, kept, sold). Stored as **Production Runs** records
+  with an `invention` object; listed on the plan and in Logs below the
+  Production Log.
 - **Item Detail**: The modal view of one item's own properties: fitting cost, volume, bonuses, description. Read from the baked SDE (cached ESI for a type the build doesn't carry), so it opens offline once that data is cached (first use or the background warm); only its market order book needs the network. Its **Made from** section shows the base recipe (inputs, output and time per run) of an item a blueprint or reaction makes. Its **Used in** section lists the products whose blueprint or reaction consumes the item. Both collapse: Made from opens by default, Used in opens only at 10 or fewer rows.
 - **Item Actions**: What an item menu can do on its page: add to the Quickbar, find the blueprint behind Build Plan, and open the page's one **Item Detail** (Show info). One set per page, shared by every item menu on it.
 - **ISK/jump**: What a public courier haul pays per stargate jump of the trip it asks for (reward divided by jump count), and the figure the Courier board ranks on. The count follows the reader's own **Route Preference**. A haul with an unplaced end, or two ends no stargate connects, has no rate, never zero.

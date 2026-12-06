@@ -900,8 +900,27 @@ describe('ActiveJobsPanel: Log production from job (#1787)', () => {
     await expandJobs();
     fireEvent.click(await screen.findByRole('button', { name: 'Log production' }));
 
-    expect(await screen.findByText('Log production against which plan?')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Plan B'));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Log production against which plan?')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByText('Plan B'));
+
+    await waitFor(() => expect(location?.pathname).toBe('/industry/plans/plan-b'));
+  });
+
+  it('links a job to every plan that builds its blueprint in the Plan column', async () => {
+    server.use(http.get(jobsUrl(), () => HttpResponse.json([doneJob()])));
+    await db.buildPlans.bulkAdd([
+      plan({ id: 'plan-a', name: 'Plan A' }),
+      plan({ id: 'plan-b', name: 'Plan B' }),
+    ]);
+    let location: ReturnType<typeof useLocation> | undefined;
+    renderPanel((loc) => {
+      location = loc;
+    });
+
+    await expandJobs();
+    expect(await screen.findByRole('link', { name: 'Plan A' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Plan B' }));
 
     await waitFor(() => expect(location?.pathname).toBe('/industry/plans/plan-b'));
   });
@@ -1657,12 +1676,21 @@ describe('ActiveJobsPanel: Job History (#2866)', () => {
     expect(screen.queryByText('Logged')).not.toBeInTheDocument();
   });
 
-  it('marks a logged row with a badge and a link to its plan, and offers no Log production', async () => {
+  it('marks a logged row with a badge and links only the plan it was logged to, and offers no Log production', async () => {
     server.use(http.get(jobsUrl(), () => HttpResponse.json([esiJob()])));
     await db.buildPlans.add({
       id: 'plan-1',
       characterId: CHAR_ID,
       name: 'A plan',
+      blueprintTypeID: 100,
+      runs: 1,
+      me: 0,
+      te: 0,
+    } as unknown as BuildPlanRecord);
+    await db.buildPlans.add({
+      id: 'plan-2',
+      characterId: CHAR_ID,
+      name: 'Another plan',
       blueprintTypeID: 100,
       runs: 1,
       me: 0,
@@ -1685,10 +1713,11 @@ describe('ActiveJobsPanel: Job History (#2866)', () => {
     await openHistory();
 
     expect(await screen.findByText('Logged')).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: 'View plan' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'A plan' })).toHaveAttribute(
       'href',
       '/industry/plans/plan-1'
     );
+    expect(screen.queryByRole('link', { name: 'Another plan' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Log production' })).not.toBeInTheDocument();
     expect(screen.queryByText(/delivered, not logged/)).not.toBeInTheDocument();
   });

@@ -395,6 +395,8 @@ describe('invention as a blueprint source (issue #3990)', () => {
             t1BlueprintTypeID: 50,
             baseProbability: 0.5,
             baseRuns: 10,
+            copyTime: 600,
+            inventionTime: 6000,
             datacores: [{ typeID: 900, quantity: 1 }],
             scienceSkills: [],
             encryptionSkill: null,

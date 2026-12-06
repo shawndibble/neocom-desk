@@ -7,6 +7,8 @@ import {
 } from '@/features/character/jobSlotSkills';
 import {
   aggregateJobSlotSummary,
+  maxJobSlots,
+  runningJobCountsByCategory,
   type JobSlotSkills,
   type JobSlotCharacterInput,
 } from '@/engine/industry/jobSlots';
@@ -157,7 +159,9 @@ export function useJobSlotSummary({
     }
     return byInstaller;
   }, [corpJobs]);
-  const jobSlotCharacterInputs = useMemo<JobSlotCharacterInput[]>(() => {
+  const jobSlotCharacterInputs = useMemo<
+    (JobSlotCharacterInput & { characterId: number })[]
+  >(() => {
     const withCorp = (id: number, personal: readonly ActiveJob[] | undefined) => {
       if (personal === undefined) return undefined;
       const ids = new Set(personal.map((job) => job.job_id));
@@ -166,12 +170,14 @@ export function useJobSlotSummary({
     };
     if (needsJobSlotFanOut) {
       return fanOutEntries.map((entry) => ({
+        characterId: entry.characterId,
         skills: fanOutSkills.get(entry.characterId),
         jobs: withCorp(entry.characterId, entry.result.cached?.data),
       }));
     }
     return [
       {
+        characterId,
         skills: singleSkills,
         jobs: withCorp(characterId, singleJobs),
       },
@@ -185,9 +191,19 @@ export function useJobSlotSummary({
     characterId,
     corpJobsByInstaller,
   ]);
-  const jobSlotSummary = useMemo(
+  const summary = useMemo(
     () => aggregateJobSlotSummary(jobSlotCharacterInputs, now),
     [jobSlotCharacterInputs, now]
   );
-  return jobSlotSummary;
+  const scienceByCharacter = useMemo(
+    () =>
+      jobSlotCharacterInputs.flatMap(({ characterId, skills, jobs }) => {
+        if (skills === undefined || jobs === undefined) return [];
+        const max = maxJobSlots(skills).science;
+        const running = runningJobCountsByCategory(jobs, now).science;
+        return [{ characterId, open: Math.max(0, max - running), max }];
+      }),
+    [jobSlotCharacterInputs, now]
+  );
+  return { summary, scienceByCharacter };
 }

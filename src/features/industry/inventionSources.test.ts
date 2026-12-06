@@ -5,6 +5,8 @@ import {
   inventionOffersLookup,
   inventionQuoteFor,
   inventionRecipes,
+  inventionSkillLevels,
+  inventionSourceBlueprints,
   type InventionMarket,
   type InventionPricingContext,
 } from './inventionSources';
@@ -58,6 +60,8 @@ describe('inventionRecipes', () => {
       t1BlueprintTypeID: T1_BP,
       baseProbability: 0.34,
       baseRuns: 10,
+      copyTime: 600,
+      inventionTime: 6000,
       datacores: [
         { typeID: 20418, quantity: 8 },
         { typeID: 20424, quantity: 8 },
@@ -111,6 +115,30 @@ function context(overrides: Partial<InventionPricingContext> = {}): InventionPri
   };
 }
 
+describe('inventionSourceBlueprints', () => {
+  it('maps each inventable T2 blueprint to the T1 blueprint it is invented from', () => {
+    expect(inventionSourceBlueprints(DATA)).toEqual(new Map([[T2_BP, T1_BP]]));
+  });
+
+  it('keeps the first T1 blueprint when two invent the same T2 blueprint', () => {
+    const data: InventionData = {
+      ...DATA,
+      blueprints: { ...DATA.blueprints, 1500: DATA.blueprints[T1_BP] },
+    };
+    expect(inventionSourceBlueprints(data).get(T2_BP)).toBe(T1_BP);
+  });
+});
+
+describe('inventionSkillLevels', () => {
+  it('reads the recipe’s science and encryption skills off a Character’s levels', () => {
+    const recipe = MARKET.recipeFor(T2_BP)!;
+    expect(inventionSkillLevels(recipe, { 11452: 5, 11445: 3, 21791: 2 })).toEqual({
+      science: [5, 3],
+      encryption: 2,
+    });
+  });
+});
+
 describe('inventionQuoteFor', () => {
   it('prices the attempt from datacores, the copy job and the invention fee', () => {
     const result = inventionQuoteFor(T2_BP, context())!;
@@ -129,6 +157,27 @@ describe('inventionQuoteFor', () => {
     )!;
     expect(result.quote.copyJobFee).toBeNull();
     expect(result.quote.attemptCost).toBeNull();
+  });
+
+  it('cuts both fees by lab cost rigs at a structure', () => {
+    const plain = inventionQuoteFor(T2_BP, context({ facility: FACILITY_PRESETS.raitaru }))!;
+    const rigged = inventionQuoteFor(
+      T2_BP,
+      context({
+        facility: FACILITY_PRESETS.raitaru,
+        rigFit: ['labT1', 'none', 'none'],
+        security: 'highsec',
+      })
+    )!;
+    const indexPart = (fee: number, eiv: number) => fee - eiv * 0.04;
+    expect(indexPart(rigged.quote.inventionJobFee, 20_000)).toBeCloseTo(
+      indexPart(plain.quote.inventionJobFee, 20_000) * 0.9,
+      6
+    );
+    expect(indexPart(rigged.quote.copyJobFee!, 20)).toBeCloseTo(
+      indexPart(plain.quote.copyJobFee!, 20) * 0.9,
+      6
+    );
   });
 
   it('counts an untrained skill as level 0', () => {

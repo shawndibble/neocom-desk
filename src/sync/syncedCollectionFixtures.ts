@@ -72,6 +72,14 @@ export const FULL_BUILD_PLAN: Required<Omit<BuildPlanRecord, 'rigLevel'>> = {
   reactionBuildSystemName: 'Amamake',
   reactionBuildLocationId: 1035466617947,
   reactionBuildLocationName: 'Amamake Reactor',
+  invention: {
+    copyFirst: true,
+    copiesWanted: 2,
+    decryptorTypeID: null,
+    rankFor: 'sell',
+    attempts: { 1: 3, 2: 2 },
+    feedsPlanId: 'b2',
+  },
   updatedAt: UPDATED_AT,
 };
 
@@ -110,6 +118,15 @@ export const FULL_PRODUCTION_RUN: Required<ProductionRunRecord> = {
   loggedAt: UPDATED_AT - 5000,
   updatedAt: UPDATED_AT,
   sourceJobId: 987654,
+  invention: {
+    attempts: 5,
+    runsPerCopy: 4,
+    decryptorTypeID: 34208,
+    went: 'sold',
+    soldCount: 2,
+    soldPrice: 13_500_000,
+    jobIds: [987654, 987655],
+  },
 };
 
 export const FULL_PRODUCTION_SALE_LINK: Required<ProductionSaleLinkRecord> = {

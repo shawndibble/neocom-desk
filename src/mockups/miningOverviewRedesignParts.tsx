@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { tappableRowClassName } from '@/components/ui/controlStyles';
 import {
   Button,
   Checkbox,
@@ -159,7 +160,7 @@ function SetupFields() {
         />
       </Field>
       <Field label="Refining">
-        <label className="flex items-center gap-2 text-sm">
+        <label className={`${tappableRowClassName} flex items-center gap-2 text-sm`}>
           <Checkbox
             checked={showRefining}
             onChange={(event) => setShowRefining(event.currentTarget.checked)}

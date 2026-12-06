@@ -1,9 +1,10 @@
+import { isManufacturingPlan } from '@/features/industry/inventionPlan';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type BuildPlanRecord } from '@/db';
+import type { BuildPlanRecord } from '@/db';
 import { DataGate } from '@/components/DataGate';
 import { useRetryableLoad } from '@/lib/useRetryableLoad';
 import {
@@ -48,6 +49,7 @@ import {
   newBuildPlan,
   newPlanHub,
 } from '@/features/industry/newBuildPlan';
+import { createInventionPlan } from '@/features/industry/newInventionPlan';
 import { useHubFor } from '@/features/market/hub';
 import {
   blueprintPriceSourcing,
@@ -64,6 +66,7 @@ import {
   applyBuildPlanChange,
   createBuildPlans,
   duplicateBuildPlan,
+  loadBuildPlans,
   patchBuildPlans,
   moveBuildPlan,
   removeBuildPlan,
@@ -106,6 +109,11 @@ const OpportunitiesPanel = lazy(() =>
 const MarketWideOpportunitiesPanel = lazy(() =>
   guarded(() => import('@/features/industry/MarketWideOpportunitiesPanel')).then((m) => ({
     default: m.MarketWideOpportunitiesPanel,
+  }))
+);
+const InventionLogPanel = lazy(() =>
+  guarded(() => import('@/features/industry/InventionLogPanel')).then((m) => ({
+    default: m.InventionLogPanel,
   }))
 );
 const ProductionLogPanel = lazy(() =>
@@ -178,7 +186,7 @@ export function Industry() {
     if (activeCharacterId === null) return undefined;
     return {
       characterId: activeCharacterId,
-      rows: await db.buildPlans.where('characterId').equals(activeCharacterId).toArray(),
+      rows: await loadBuildPlans(activeCharacterId),
     };
   }, [activeCharacterId]);
   const allPlans = plansQuery?.characterId === activeCharacterId ? plansQuery.rows : undefined;
@@ -353,6 +361,7 @@ export function Industry() {
         ? (plans.find(
             (p) =>
               p.blueprintTypeID === entry.blueprintTypeID &&
+              isManufacturingPlan(p) &&
               (planSeed === null || matchesPlanSeed(p, planSeed)) &&
               (blueprintPriceSeed === null || hasBlueprintPricePick(p))
           ) ?? null)
@@ -423,7 +432,7 @@ export function Industry() {
     [plans]
   );
   const comparePlans = useMemo(
-    () => plans?.filter((p) => compareSelectedIds.has(p.id)) ?? [],
+    () => plans?.filter((p) => compareSelectedIds.has(p.id) && isManufacturingPlan(p)) ?? [],
     [plans, compareSelectedIds]
   );
 
@@ -431,14 +440,19 @@ export function Industry() {
   const groupedPlans = useMemo(
     () =>
       (plans ?? []).filter(
-        (p) => p.buildGroupId !== undefined && knownGroupIds.has(p.buildGroupId)
+        (p) =>
+          isManufacturingPlan(p) &&
+          p.buildGroupId !== undefined &&
+          knownGroupIds.has(p.buildGroupId)
       ),
     [plans, knownGroupIds]
   );
   const ungroupedPlans = useMemo(
     () =>
       (plans ?? []).filter(
-        (p) => p.buildGroupId === undefined || !knownGroupIds.has(p.buildGroupId)
+        (p) =>
+          isManufacturingPlan(p) &&
+          (p.buildGroupId === undefined || !knownGroupIds.has(p.buildGroupId))
       ),
     [plans, knownGroupIds]
   );
@@ -653,6 +667,21 @@ export function Industry() {
     return false;
   }
 
+  async function handleCreateInventionPlan(entry: BlueprintCatalogEntry) {
+    if (activeCharacterId === null || startingPlanRef.current) return;
+    startingPlanRef.current = true;
+    try {
+      const id = await createInventionPlan(activeCharacterId, entry.blueprintTypeID, {
+        name: t('industry.invention.planName', { blueprint: entry.blueprint.name }),
+      });
+      if (id) {
+        navigate(`/industry/plans/${id}`);
+        return;
+      }
+    } catch {}
+    startingPlanRef.current = false;
+  }
+
   async function handleStartPlanFromRow(
     entry: BlueprintCatalogEntry,
     seed?: OpportunityPlanSeed
@@ -785,13 +814,21 @@ export function Industry() {
                   {tab === 'opportunities' ? (
                     <div className="flex flex-col gap-4">{opportunitiesPanels}</div>
                   ) : tab === 'logs' ? (
-                    <ProductionLogPanel
-                      characterId={activeCharacterId}
-                      catalog={catalog}
-                      skills={modifiers.skills}
-                      plans={plans}
-                      onOpenRun={openRunFromRecords}
-                    />
+                    <div className="space-y-4">
+                      <ProductionLogPanel
+                        characterId={activeCharacterId}
+                        catalog={catalog}
+                        skills={modifiers.skills}
+                        plans={plans}
+                        onOpenRun={openRunFromRecords}
+                      />
+                      <InventionLogPanel
+                        characterId={activeCharacterId}
+                        catalog={catalog}
+                        plans={plans}
+                        onOpenRun={openRunFromRecords}
+                      />
+                    </div>
                   ) : comparing ? (
                     comparePlans.length >= 2 ? (
                       <BuildPlanCompare
@@ -830,6 +867,7 @@ export function Industry() {
                       selectedId={null}
                       onSelect={(id) => navigate(`/industry/plans/${id}`)}
                       onCreate={(entry) => void createPlan(entry)}
+                      onCreateInvention={(entry) => void handleCreateInventionPlan(entry)}
                       onDuplicate={(id) => void handleDuplicate(id)}
                       onDelete={handleDelete}
                       onRename={(id, name) => void handleRename(id, name)}
