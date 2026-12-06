@@ -12,6 +12,7 @@ import {
   signature,
   server,
   routeFact,
+  wayCost,
   visit,
   systemPickerInput,
   installTravelHarness,
@@ -105,11 +106,10 @@ describe('Travel › Route Safety › Thera / Turnur holes', () => {
     ).toBeInTheDocument();
 
     expect(routeFact('Jumps')).toBe('2');
-    expect(routeFact('By gate')).toBe('0');
-    expect(routeFact('Wormhole')).toBe('2');
-    expect(routeFact('High')).toBe('2');
-    expect(routeFact('Null')).toBe('0');
+    expect(wayCost('By gate')).toBe('0');
+    expect(wayCost('Wormhole')).toBe('2');
     expect(routeFact('Lowest')).toBe('0.5');
+    expect(routeFact('Kills 1h')).toBe('16');
     expect(screen.getAllByTestId('route-strip-cell')).toHaveLength(3);
   });
 
@@ -321,9 +321,13 @@ describe('Travel › Route Safety › Thera / Turnur holes', () => {
 
         const toggle = await screen.findByRole('button', { name: 'Compare ways to fly leg 1' });
         await waitFor(() => expect(toggle).toHaveTextContent('Gates only·4 jumpsCompare'));
-        expect(screen.queryByRole('region', { name: 'Ways to fly leg 1' })).toBeNull();
+        const panel = await waysPanel();
+        expect(within(panel).getByText('In use')).toBeInTheDocument();
+        expect(within(panel).queryByRole('button', { name: /^Use Gates only/ })).toBeNull();
         await user.click(toggle);
-        expect(await waysPanel()).toBeInTheDocument();
+        expect(
+          within(panel).getByRole('button', { name: 'Use Gates only for leg 1' })
+        ).toBeInTheDocument();
       } finally {
         restoreViewport();
       }

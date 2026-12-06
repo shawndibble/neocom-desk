@@ -2,6 +2,8 @@
 
 _Recorded 2026-10-06 · issue #2472._
 
+_Amended by `20261205-230142`: the picker this describes is now the preference cards; the Route rules panel no longer carries one._
+
 - **Route Safety's Route Preference picker writes the pilot's saved default,
   the same `useDefaultRoutePreference` store Settings → Travel edits.** The
   picker and the setting are one variable. A link-only picker reverted to the

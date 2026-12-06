@@ -99,10 +99,7 @@ export function RecentKillsCell({
   }
   const { summary } = cell;
   return (
-    <span
-      className="inline-flex flex-wrap items-center gap-x-3 text-left"
-      data-dense-omit={summary.count === 0 ? '' : undefined}
-    >
+    <span className="space-x-3 text-left" data-dense-omit={summary.count === 0 ? '' : undefined}>
       {summary.count > 0 ? (
         <button
           type="button"
