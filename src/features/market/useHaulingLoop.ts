@@ -6,12 +6,13 @@ import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
 import { loadCurrentSystemId } from '@/features/route/currentSystem';
 import { jumpsBetween, loadJumpBasis } from '@/features/route/jumpBasis';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
-import { TRADE_HUBS, type TradeHub } from '@/market/hubs';
+import { DAILY_JOB_HUBS, TRADE_HUBS, type TradeHub } from '@/market/hubs';
 import { typeIdsInHaulingCategory } from './haulingCategories';
 import { clearHaulingScanCache, type HaulMode, type HaulingScan } from './haulingData';
 import { scanHaulingLane } from './haulingScanRun';
 import { filterHaulingRows, toViewRows, type HaulingFilters } from './haulingView';
 import type { HaulingFees } from './useHaulingScan';
+import { NO_OVERRIDES } from './useHaulingPlanState';
 
 export interface LoopLegPlan extends LegPlan {
   trip: TripPlan;
@@ -41,7 +42,7 @@ interface LoopScan {
 }
 
 interface HaulingLoopInput {
-  hubs: readonly TradeHub[];
+  hubIds: ReadonlySet<TradeHub['id']>;
   characterId: number | null;
   categoryId: number;
   mode: HaulMode;
@@ -52,20 +53,28 @@ interface HaulingLoopInput {
   enabled: boolean;
 }
 
-const NO_OVERRIDES = new Map();
 const laneKey = (from: string, to: string) => `${from}>${to}`;
 
 export function useHaulingLoop(input: HaulingLoopInput): {
   state: HaulingLoopState;
   refresh: () => void;
 } {
-  const { hubs, characterId, categoryId, mode, filters, maxSpend, holds, fees, enabled } = input;
+  const { hubIds, characterId, categoryId, mode, filters, maxSpend, holds, fees, enabled } = input;
   const maxUnitPrice = filters.maxUnitPrice;
-  const key = [hubs.map((h) => h.id).join(','), characterId, categoryId, mode, maxUnitPrice].join(
-    '|'
+  const hubsKey = DAILY_JOB_HUBS.filter((hub) => hubIds.has(hub.id))
+    .map((hub) => hub.id)
+    .join(',');
+  const hubs = useMemo(
+    () => DAILY_JOB_HUBS.filter((hub) => hubsKey.split(',').includes(hub.id)),
+    [hubsKey]
   );
+  const key = [hubsKey, characterId, categoryId, mode, maxUnitPrice].join('|');
   const [progress, setProgress] = useState<{ key: string; done: number } | null>(null);
   const running = useRef<AbortController | null>(null);
+  const active = enabled && hubs.length >= 2;
+  useEffect(() => {
+    if (!active) running.current?.abort();
+  }, [active]);
   useEffect(() => () => running.current?.abort(), []);
   const lanes = useMemo(
     () => hubs.flatMap((from) => hubs.filter((to) => to !== from).map((to) => ({ from, to }))),
@@ -82,21 +91,20 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       characterId === null ? null : loadCurrentSystemId(characterId).catch(() => null),
     ]);
     const points = [
-      ...new Set([...hubs.map((h) => h.systemId), startSystemId ?? hubs[0]!.systemId]),
+      ...hubs.map((hub) => ({ id: hub.id, systemId: hub.systemId })),
+      ...(startSystemId === null ? [] : [{ id: HOME, systemId: startSystemId }]),
     ];
     const pairs = points.flatMap((from) =>
       points.filter((to) => to !== from).map((to) => [from, to])
     );
     const counted = await Promise.all(
       pairs.map(([from, to]) =>
-        jumpsBetween(from!, to!, basis)
+        jumpsBetween(from!.systemId, to!.systemId, basis)
           .then((result) => (result.kind === 'known' ? result.jumps : null))
           .catch(() => null)
       )
     );
-    const jumps = new Map(
-      pairs.map(([from, to], i) => [laneKey(String(from), String(to)), counted[i]!])
-    );
+    const jumps = new Map(pairs.map(([from, to], i) => [laneKey(from!.id, to!.id), counted[i]!]));
     const scans = new Map<string, HaulingScan>();
     for (const lane of lanes) {
       const scan = await scanHaulingLane(
@@ -120,7 +128,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
     return { scans, jumps, startSystemId, preference: basis.rules.preference };
   }, [characterId, hubs, lanes, mode, categoryId, maxUnitPrice, key]);
 
-  const loaded = useKeyedLoad(enabled && hubs.length >= 2 ? key : null, load);
+  const loaded = useKeyedLoad(active ? key : null, load);
   const data = loaded.status === 'ready' ? loaded.data : null;
 
   const shownByLane = useMemo(() => {
@@ -140,15 +148,12 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       data.startSystemId === null
         ? hubs[0]!
         : (hubs.find((h) => h.systemId === data.startSystemId) ?? null);
-    const systemOf = (id: string) =>
-      id === HOME ? data.startSystemId : (hubOf(id)?.systemId ?? null);
     const planFees = fees.at(TRADE_HUBS[0]!);
     const loop = planLoop<LoopLegPlan>({
       hubs: hubs.map((h) => h.id),
       start: startHub?.id ?? HOME,
       budget: maxSpend,
-      jumps: (from, to) =>
-        data.jumps.get(laneKey(String(systemOf(from)), String(systemOf(to)))) ?? null,
+      jumps: (from, to) => data.jumps.get(laneKey(from, to)) ?? null,
       planLeg: (from, to, budgetLeft) => {
         const trip = planTrip({
           candidates: shownByLane.get(laneKey(from, to)) ?? [],

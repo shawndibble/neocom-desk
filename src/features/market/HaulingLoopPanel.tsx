@@ -32,53 +32,57 @@ import type { HaulingLoopResult, HaulingLoopState, LoopLegPlan } from './useHaul
 
 type LoopHubId = TradeHub['id'];
 
-export function LoopControls({
+export function ShapeToggle({
   shape,
-  onShapeChange,
-  hubs,
-  onHubsChange,
+  onChange,
 }: {
   shape: HaulShape;
-  onShapeChange: (shape: HaulShape) => void;
-  hubs?: ReadonlySet<LoopHubId>;
-  onHubsChange?: (hubs: ReadonlySet<LoopHubId>) => void;
+  onChange: (shape: HaulShape) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <SegmentedControl
+      label={t('market.hauling.loop.shapeLabel')}
+      size="sm"
+      value={shape}
+      onChange={onChange}
+      options={HAUL_SHAPES.map((value) => ({
+        value,
+        label: t(`market.hauling.loop.shapes.${value}`),
+      }))}
+    />
+  );
+}
+
+export function LoopHubChips({
+  hubs,
+  onChange,
+}: {
+  hubs: ReadonlySet<LoopHubId>;
+  onChange: (hubs: ReadonlySet<LoopHubId>) => void;
 }) {
   const { t } = useTranslation();
   const toggle = (id: LoopHubId) => {
     const next = new Set(hubs);
     if (next.has(id)) next.delete(id);
     else next.add(id);
-    onHubsChange?.(next);
+    onChange(next);
   };
   return (
-    <>
-      <SegmentedControl
-        label={t('market.hauling.loop.shapeLabel')}
-        size="sm"
-        value={shape}
-        onChange={onShapeChange}
-        options={HAUL_SHAPES.map((value) => ({
-          value,
-          label: t(`market.hauling.loop.shapes.${value}`),
-        }))}
-      />
-      {hubs && (
-        <div
-          role="group"
-          aria-label={t('market.hauling.loop.hubs')}
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          {DAILY_JOB_HUBS.map((hub) => (
-            <FilterChip
-              key={hub.id}
-              label={hub.systemName}
-              selected={hubs.has(hub.id)}
-              onToggle={() => toggle(hub.id)}
-            />
-          ))}
-        </div>
-      )}
-    </>
+    <div
+      role="group"
+      aria-label={t('market.hauling.loop.hubs')}
+      className="flex flex-wrap items-center gap-1.5"
+    >
+      {DAILY_JOB_HUBS.map((hub) => (
+        <FilterChip
+          key={hub.id}
+          label={hub.systemName}
+          selected={hubs.has(hub.id)}
+          onToggle={() => toggle(hub.id)}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -89,7 +93,8 @@ const linesOf = (leg: Leg) =>
     .filter((line) => line.selected && line.quantity > 0)
     .sort((a, b) => b.profit - a.profit);
 
-const carries = (leg: Leg) => (leg.plan?.trip.totals.items ?? 0) > 0;
+const carries = (leg: Leg): leg is Leg & { plan: LoopLegPlan } =>
+  (leg.plan?.trip.totals.items ?? 0) > 0;
 
 function useLegColumns(nameOf: (id: string) => string): DataTableColumn<Leg>[] {
   const { t } = useTranslation();
@@ -119,8 +124,8 @@ function useLegColumns(nameOf: (id: string) => string): DataTableColumn<Leg>[] {
       render: (l) =>
         carries(l) ? (
           t('market.hauling.loop.cargo', {
-            m3: formatCount(Math.round(l.plan!.trip.totals.volumeM3)),
-            count: l.plan!.trip.totals.items,
+            m3: formatCount(Math.round(l.plan.trip.totals.volumeM3)),
+            count: l.plan.trip.totals.items,
           })
         ) : (
           <span className="text-text-dim">{t('market.hauling.loop.empty')}</span>
@@ -133,7 +138,7 @@ function useLegColumns(nameOf: (id: string) => string): DataTableColumn<Leg>[] {
       cardCorner: true,
       render: (l) =>
         carries(l) ? (
-          <IskDelta amount={l.plan!.trip.totals.profit} decimals={0} />
+          <IskDelta amount={l.plan.trip.totals.profit} decimals={0} />
         ) : (
           <span className="text-text-dim">—</span>
         ),
@@ -178,14 +183,9 @@ function LoopReady({
   const columns = useLegColumns(nameOf);
   const legs: Leg[] = (loop?.legs ?? []).map((leg, i) => ({ ...leg, n: i + 1 }));
   const firstCarrying = legs.find(carries)?.n ?? null;
-  const order = legs.map((leg) => leg.from).join('>');
-  const [picked, setPicked] = useState({ order, n: firstCarrying });
+  const [pickedLeg, setPickedLeg] = useState(firstCarrying);
   const [slideOpen, setSlideOpen] = useState(false);
-  if (picked.order !== order) {
-    setPicked({ order, n: firstCarrying });
-    setSlideOpen(false);
-  }
-  const selected = legs.find((l) => l.n === picked.n) ?? null;
+  const selected = legs.find((l) => l.n === pickedLeg) ?? null;
   const { copied, flash } = useCopyFeedback<'copied' | 'failed'>(2000);
 
   if (!loop || firstCarrying === null) {
@@ -252,10 +252,10 @@ function LoopReady({
         columns={columns}
         rows={legs}
         rowKey={(l) => l.n}
-        selectedRowKey={railShown ? picked.n : null}
+        selectedRowKey={railShown ? pickedLeg : null}
         rowClickable={carries}
         onRowClick={(l) => {
-          setPicked({ order, n: l.n });
+          setPickedLeg(l.n);
           setSlideOpen(true);
         }}
       />
@@ -281,9 +281,7 @@ function LoopReady({
         <div className="grid items-start gap-4" style={RAIL_GRID}>
           {table}
           <HaulingTripRail
-            detail={null}
-            onBack={() => {}}
-            detailKey={picked.n ?? undefined}
+            detailKey={pickedLeg ?? undefined}
             trip={
               selected ? (
                 <div className="flex flex-col gap-2">
@@ -303,7 +301,7 @@ function LoopReady({
           <SlideOver
             open={slideOpen && selected !== null}
             onClose={() => setSlideOpen(false)}
-            contentKey={picked.n ?? undefined}
+            contentKey={pickedLeg ?? undefined}
             title={legTitle}
             actions={copyButton}
           >
@@ -360,5 +358,12 @@ export function HaulingLoopPanel({
       </Panel>
     );
   }
-  return <LoopReady result={state} railShown={railShown} budgetSet={budgetSet} />;
+  return (
+    <LoopReady
+      key={state.loop?.legs.map((leg) => leg.from).join('>') ?? ''}
+      result={state}
+      railShown={railShown}
+      budgetSet={budgetSet}
+    />
+  );
 }

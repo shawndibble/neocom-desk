@@ -71,18 +71,20 @@ describe('planLoop', () => {
   });
 
   it('shares one budget across the loop: each leg gets what earlier legs left', () => {
-    const budgets: (number | null)[] = [];
-    planLoop(
+    const budgets: number[] = [];
+    const loop = planLoop(
       input({
         hubs: ['a', 'b'],
         start: 'a',
         budget: 250,
         planLeg: (_from, _to, left) => {
-          budgets.push(left);
-          return { profit: 1, cost: 100 };
+          if (left !== null) budgets.push(left);
+          const cost = Math.min(200, left ?? 200);
+          return { profit: cost / 10, cost };
         },
       })
-    );
-    expect(budgets.slice(0, 2)).toEqual([250, 150]);
+    )!;
+    expect(budgets).toEqual([50]);
+    expect(loop.legs.map((l) => l.plan?.cost)).toEqual([200, 50]);
   });
 });

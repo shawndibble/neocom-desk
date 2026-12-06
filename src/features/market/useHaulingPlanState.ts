@@ -11,7 +11,7 @@ import type { HaulMode } from './haulingData';
 import type { HaulingViewRow } from './haulingView';
 import type { HaulingFees } from './useHaulingScan';
 
-const NO_OVERRIDES: ReadonlyMap<number, TripOverride> = new Map();
+export const NO_OVERRIDES: ReadonlyMap<number, TripOverride> = new Map();
 
 interface HaulingPlanStateInput {
   holds: readonly CargoHold[] | null;

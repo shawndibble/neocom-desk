@@ -35,11 +35,9 @@ function orders<T>(items: readonly T[]): T[][] {
 }
 
 function ranksAbove<P extends LegPlan>(a: LoopPlan<P>, b: LoopPlan<P>): boolean {
-  if (a.iskPerJump !== null && b.iskPerJump === null) return true;
-  if (a.iskPerJump === null && b.iskPerJump !== null) return false;
-  if (a.iskPerJump !== null && b.iskPerJump !== null && a.iskPerJump !== b.iskPerJump)
-    return a.iskPerJump > b.iskPerJump;
-  return a.profit > b.profit;
+  const rateA = a.iskPerJump ?? -Infinity;
+  const rateB = b.iskPerJump ?? -Infinity;
+  return rateA !== rateB ? rateA > rateB : a.profit > b.profit;
 }
 
 export function planLoop<P extends LegPlan>(input: LoopInput<P>): LoopPlan<P> | null {
@@ -47,16 +45,15 @@ export function planLoop<P extends LegPlan>(input: LoopInput<P>): LoopPlan<P> | 
   if (hubs.length < 2) return null;
   const startIsHub = hubs.includes(start);
   const rest = startIsHub ? hubs.filter((hub) => hub !== start) : hubs;
-  const sharedLegs = new Map<string, P>();
+  const unbudgeted = new Map<string, P>();
   const legPlan = (from: string, to: string, left: number | null): P => {
-    if (budget !== null) return planLeg(from, to, left);
     const key = `${from}>${to}`;
-    let plan = sharedLegs.get(key);
-    if (!plan) {
-      plan = planLeg(from, to, null);
-      sharedLegs.set(key, plan);
+    let free = unbudgeted.get(key);
+    if (!free) {
+      free = planLeg(from, to, null);
+      unbudgeted.set(key, free);
     }
-    return plan;
+    return left === null || free.cost <= left ? free : planLeg(from, to, left);
   };
 
   let best: LoopPlan<P> | null = null;

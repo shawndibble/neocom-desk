@@ -53,7 +53,7 @@ import { TableActionsMenu } from '@/components/ui/TableExport';
 import * as Icon from '@/components/ui/icons';
 import { HaulingCargoControl } from './HaulingCargoControl';
 import { HubField, IskCapField, CategorySelect, ModeSelect } from './HaulingFilterFields';
-import { HaulingLoopPanel, LoopControls } from './HaulingLoopPanel';
+import { HaulingLoopPanel, LoopHubChips, ShapeToggle } from './HaulingLoopPanel';
 import { useHaulingLoop } from './useHaulingLoop';
 import { useHaulingExport, useHaulingPlanState } from './useHaulingPlanState';
 import { useHaulingTable } from './useHaulingTable';
@@ -298,13 +298,6 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   );
   const fees = useHaulingFees(activeCharacterId);
 
-  const loopHubIds = DAILY_JOB_HUBS.filter((hub) => params.hubs.has(hub.id))
-    .map((hub) => hub.id)
-    .join(',');
-  const loopHubs = useMemo(
-    () => DAILY_JOB_HUBS.filter((hub) => loopHubIds.split(',').includes(hub.id)),
-    [loopHubIds]
-  );
   const rowFilters = useMemo<HaulingFilters>(
     () => ({
       maxDays: params.days === 0 ? null : params.days,
@@ -315,7 +308,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     [params.days, params.margin, params.demand, params.maxprice]
   );
   const { state: loopState, refresh: refreshLoop } = useHaulingLoop({
-    hubs: loopHubs,
+    hubIds: params.hubs,
     characterId: activeCharacterId,
     categoryId,
     mode,
@@ -931,13 +924,10 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
           triggerSize="sm"
           search={
             <>
-              <LoopControls
-                shape={params.shape}
-                onShapeChange={(shape) => setParams({ shape })}
-                hubs={loopShape ? params.hubs : undefined}
-                onHubsChange={(hubs) => setParams({ hubs })}
-              />
-              {!loopShape && (
+              <ShapeToggle shape={params.shape} onChange={(shape) => setParams({ shape })} />
+              {loopShape ? (
+                <LoopHubChips hubs={params.hubs} onChange={(hubs) => setParams({ hubs })} />
+              ) : (
                 <>
                   <HubField
                     label={t('market.hauling.from')}
