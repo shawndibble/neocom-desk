@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   contestedQuarters,
   incursionRoles,
+  OTHER_ALLIANCE_COLOR,
   regionMainHolders,
   SOV_HUES,
   sovMark,
@@ -30,6 +31,9 @@ describe('sovMark', () => {
   it('rings the next ten in the same hues', () => {
     expect(sovMark(10)).toEqual({ hue: SOV_HUES[0], hollow: true });
     expect(sovMark(19)).toEqual({ hue: SOV_HUES[9], hollow: true });
+  });
+  it('fills every unranked alliance in the one Other alliance grey', () => {
+    expect(sovMark(null)).toEqual({ hue: OTHER_ALLIANCE_COLOR, hollow: false });
   });
 });
 

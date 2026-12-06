@@ -9,7 +9,7 @@ describe('useColorBy', () => {
   it('hides legend keys on the shown layer and keeps it stable across renders', () => {
     const { result, rerender } = renderHook(() => useColorBy('sov'));
     expect(result.current.shownLayer).toBe(result.current.layer);
-    act(() => result.current.setHidden(new Set(['none'])));
+    act(() => result.current.legendFilter.onHiddenChange(new Set(['none'])));
     const hiddenLayer = result.current.shownLayer;
     expect(hiddenLayer).not.toBe(result.current.layer);
     expect(hiddenLayer.id).toBe('sov');
@@ -21,9 +21,9 @@ describe('useColorBy', () => {
     const { result, rerender } = renderHook(({ id }) => useColorBy(id), {
       initialProps: { id: 'sov' },
     });
-    act(() => result.current.setHidden(new Set(['none'])));
+    act(() => result.current.legendFilter.onHiddenChange(new Set(['none'])));
     rerender({ id: 'security' });
     rerender({ id: 'sov' });
-    expect(result.current.hidden.size).toBe(0);
+    expect(result.current.legendFilter.hidden.size).toBe(0);
   });
 });

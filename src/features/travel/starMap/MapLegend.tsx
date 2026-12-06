@@ -1,14 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import { Eyebrow, Spinner, textActionClassName } from '@/components/ui';
-import { focusRingClassName, interactiveClassName } from '@/components/ui/controlStyles';
+import {
+  focusRingClassName,
+  interactiveClassName,
+  tappableRowClassName,
+} from '@/components/ui/controlStyles';
 import * as Icon from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
+import { toggleInSet } from '@/lib/sets';
 import { useNow } from '@/lib/useNow';
 import type { LayerData, LegendEntry, MapLayer } from './layers/types';
 import { FAINT_DOT } from './layers/plain';
 import { useStarMap } from './starMapContext';
 
-function Swatch({ entry, hollow = false }: { entry: LegendEntry; hollow?: boolean }) {
+function Swatch({ entry }: { entry: LegendEntry }) {
   const { color, ring = false, warn = false, label } = entry;
   if (warn)
     return (
@@ -23,7 +28,7 @@ function Swatch({ entry, hollow = false }: { entry: LegendEntry; hollow?: boolea
         aria-hidden
         className="inline-block size-2.5 rounded-full"
         style={
-          ring || hollow || color === null
+          ring || color === null
             ? { border: `2px solid ${color ?? FAINT_DOT}` }
             : { background: color }
         }
@@ -45,7 +50,7 @@ function FilterActions({ keys, filter }: { keys: readonly string[]; filter: Lege
       <button
         type="button"
         className={textActionClassName()}
-        disabled={filter.hidden.size === 0}
+        disabled={!keys.some((key) => filter.hidden.has(key))}
         onClick={() => filter.onHiddenChange(new Set())}
       >
         {t('travel.starMap.showAll')}
@@ -67,33 +72,26 @@ function FilterActions({ keys, filter }: { keys: readonly string[]; filter: Lege
 
 function ToggleSwatch({
   entry,
-  entryKey,
   filter,
 }: {
-  entry: LegendEntry;
-  entryKey: string;
+  entry: LegendEntry & { key: string };
   filter: LegendFilter;
 }) {
-  const shown = !filter.hidden.has(entryKey);
-  const toggle = () => {
-    const next = new Set(filter.hidden);
-    if (shown) next.add(entryKey);
-    else next.delete(entryKey);
-    filter.onHiddenChange(next);
-  };
+  const shown = !filter.hidden.has(entry.key);
   return (
     <button
       type="button"
       aria-pressed={shown}
-      onClick={toggle}
+      onClick={() => filter.onHiddenChange(toggleInSet(filter.hidden, entry.key))}
       className={cx(
-        'inline-flex min-h-9 items-center rounded-xs hover:text-text md:min-h-0',
+        'inline-flex items-center rounded-xs hover:text-text',
+        tappableRowClassName,
         interactiveClassName,
         focusRingClassName,
         !shown && 'opacity-50'
       )}
     >
-      <Swatch entry={entry} hollow={!shown} />
+      <Swatch entry={shown ? entry : { ...entry, ring: true }} />
     </button>
   );
 }
@@ -112,8 +110,8 @@ export function MapLegend({
   const now = useNow();
   const extras = overlays.flatMap((o) => o.legend ?? []);
   const entries = data.status === 'ready' ? layer.legend(data, t) : [];
-  const toggleable = filter && layer.legendKey ? filter : null;
-  const keys = toggleable ? entries.flatMap((e) => (e.key ? [e.key] : [])) : [];
+  const filtering = filter && layer.legendKey ? filter : null;
+  const keys = filtering ? entries.flatMap((e) => (e.key ? [e.key] : [])) : [];
   return (
     <div className="space-y-2 text-xs">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -126,28 +124,27 @@ export function MapLegend({
             <Spinner size="sm" /> {t('travel.starMap.layerLoading')}
           </span>
         )}
-        {toggleable && keys.length > 0 && <FilterActions keys={keys} filter={toggleable} />}
+        {filtering && keys.length > 0 && <FilterActions keys={keys} filter={filtering} />}
       </div>
       {entries.length > 0 && (
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-text-dim">
-          {entries.map((entry, i) =>
-            toggleable && entry.key ? (
+          {entries.map((entry) =>
+            filtering && entry.key !== undefined ? (
               <ToggleSwatch
                 key={entry.key}
-                entry={entry}
-                entryKey={entry.key}
-                filter={toggleable}
+                entry={{ ...entry, key: entry.key }}
+                filter={filtering}
               />
             ) : (
-              <Swatch key={entry.key ?? `${entry.label}-${i}`} entry={entry} />
+              <Swatch key={entry.key ?? entry.label} entry={entry} />
             )
           )}
         </div>
       )}
       {extras.length > 0 && (
         <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-line pt-2 text-text-dim">
-          {extras.map((entry, i) => (
-            <Swatch key={`${entry.label}-${i}`} entry={entry} />
+          {extras.map((entry) => (
+            <Swatch key={entry.label} entry={entry} />
           ))}
         </div>
       )}

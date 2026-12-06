@@ -18,6 +18,7 @@ vi.mock('@/esi/cache', async (original) => ({
 const { default: shipKills } = await import('./shipKillsLayer');
 const { default: factionWarfare } = await import('./fwLayer');
 const { default: sov, loadSov } = await import('./sovLayer');
+const { withHidden } = await import('./withHidden');
 
 const system = {} as MapSystem;
 
@@ -101,6 +102,17 @@ describe('Sov holder', () => {
       fill: null,
       ring: SOV_HUES[0],
     });
+  });
+
+  it('gives a region to the largest holder still shown when its main holder is hidden', async () => {
+    resolveNames.mockResolvedValue(new Map());
+    const { values } = await loadSov();
+    const data = { values, fetchedAt: null, status: 'ready' as const };
+    const inRegion = (id: number) => ({ id, regionId: 1 }) as MapSystem;
+    const systems = [30000001, 30000101, 30000002].map(inRegion);
+    expect(sov.regionTint?.(data, systems).get(1)).toBe(SOV_HUES[0]);
+    const shown = withHidden(sov, new Set(['99000001']));
+    expect(shown.regionTint?.(data, systems).get(1)).toBe(SOV_HUES[1]);
   });
 
   it('keys every legend entry so it can be hidden, ringing the second ten', async () => {

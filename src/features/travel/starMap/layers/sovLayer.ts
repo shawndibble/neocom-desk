@@ -18,12 +18,11 @@ interface SovValue {
   namesFailed: boolean;
 }
 
-const NO_SOV_RING = `${SLATE}99`;
+const DIMMED_ALPHA = '99';
+const HALF_STRENGTH_ALPHA = '80';
+const NO_SOV_RING = `${SLATE}${DIMMED_ALPHA}`;
 const OTHER_KEY = 'other';
 const NONE_KEY = 'none';
-
-const markOf = (v: SovValue) =>
-  v.rank === null ? { hue: OTHER_ALLIANCE_COLOR, hollow: false } : sovMark(v.rank);
 
 const keyOf = (v: SovValue | undefined) =>
   v === undefined ? NONE_KEY : v.rank === null ? OTHER_KEY : String(v.allianceId);
@@ -60,7 +59,7 @@ export default defineLayer<SovValue>({
   load: loadSov,
   dot: (_s, v) => {
     if (!v) return { fill: null, r: 2.5, ring: NO_SOV_RING };
-    const { hue, hollow } = markOf(v);
+    const { hue, hollow } = sovMark(v.rank);
     return hollow ? { fill: null, r: 3, ring: hue } : { fill: hue, r: 3 };
   },
   figure: (_s, v) =>
@@ -71,7 +70,7 @@ export default defineLayer<SovValue>({
             i18n.t(
               v.namesFailed ? 'travel.starMap.unknownAlliance' : 'travel.starMap.otherAlliance'
             ),
-          color: markOf(v).hue,
+          color: sovMark(v.rank).hue,
         }
       : null,
   regionTint: (data, systems) => {
@@ -82,8 +81,8 @@ export default defineLayer<SovValue>({
     const byAlliance = new Map([...data.values.values()].map((v) => [v.allianceId, v]));
     return new Map(
       [...regionMainHolders(claims)].map(([regionId, id]) => {
-        const { hue, hollow } = markOf(byAlliance.get(id)!);
-        return [regionId, hollow ? `${hue}80` : hue];
+        const { hue, hollow } = sovMark(byAlliance.get(id)!.rank);
+        return [regionId, hollow ? `${hue}${HALF_STRENGTH_ALPHA}` : hue];
       })
     );
   },

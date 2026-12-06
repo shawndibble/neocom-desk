@@ -73,8 +73,7 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
     () => mapTrip({ setParams: setTrip, fromId, stopRefs, stops }, tripState),
     [setTrip, fromId, stopRefs, stops, tripState]
   );
-  const { layer, data, shownLayer, hidden, setHidden } = useColorBy(params.colorBy);
-  const legendFilter = { hidden, onHiddenChange: setHidden };
+  const { layer, data, shownLayer, legendFilter } = useColorBy(params.colorBy);
   const location = useLocation();
   const map = model.status === 'ready' ? model.data : null;
   const { selected, regionId, shownMap, select, openRegion, close } = useMapSelection(

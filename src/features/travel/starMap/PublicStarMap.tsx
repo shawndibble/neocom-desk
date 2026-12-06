@@ -42,8 +42,7 @@ export function PublicStarMap() {
   const [params, setParams] = useUrlParams(MAP_PARAMS);
   const model = useStarMapModel();
   const isPhone = useIsPhone();
-  const { layer, data, shownLayer, hidden, setHidden } = useColorBy(params.colorBy);
-  const legendFilter = { hidden, onHiddenChange: setHidden };
+  const { layer, data, shownLayer, legendFilter } = useColorBy(params.colorBy);
   const map = model.status === 'ready' ? model.data : null;
   const { selected, regionId, shownMap, select, openRegion, close } = useMapSelection(
     map,
