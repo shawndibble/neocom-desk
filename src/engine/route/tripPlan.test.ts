@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { JumpGraph } from './jumpRoute';
 import {
   MAX_STOPS,
+  capStops,
   optimizeStopOrder,
   planTrip,
   repeatsStop,
@@ -27,6 +28,16 @@ const LINE: JumpGraph = new Map([
 function matrix(costs: (number | null)[][]): RouteCostMatrix {
   return costs.map((row) => row.map((cost) => (cost === null ? null : { cost, jumps: cost })));
 }
+
+describe('capStops', () => {
+  const at = (systemId: number) => ({ systemId, stationId: null });
+  it('keeps the first ten stops after dropping a repeat of the stop before, and says if it cut', () => {
+    const trips = Array.from({ length: 11 }, (_, i) => at(i % 2 === 0 ? 100 + i : 1));
+    expect(capStops(trips.slice(0, 10))).toEqual({ stops: trips.slice(0, 10), cut: false });
+    expect(capStops([...trips.slice(0, 10), at(1)]).cut).toBe(false);
+    expect(capStops(trips)).toEqual({ stops: trips.slice(0, 10), cut: true });
+  });
+});
 
 describe('repeatsStop', () => {
   it('finds a system the trip visits twice, the start included', () => {

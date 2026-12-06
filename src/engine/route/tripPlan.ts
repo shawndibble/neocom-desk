@@ -5,8 +5,14 @@ import {
   type JumpRouteResult,
   type RouteSweep,
 } from './jumpRoute';
+import { dropAdjacentRepeats, type StopRef } from './stopRef';
 
 export const MAX_STOPS = 10;
+
+export function capStops(refs: readonly StopRef[]): { stops: StopRef[]; cut: boolean } {
+  const stops = dropAdjacentRepeats(refs);
+  return { stops: stops.slice(0, MAX_STOPS), cut: stops.length > MAX_STOPS };
+}
 
 export function repeatsStop(start: number | null, stops: readonly number[]): boolean {
   const visits = start === null ? stops : [start, ...stops];

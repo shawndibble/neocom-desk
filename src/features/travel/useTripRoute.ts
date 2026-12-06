@@ -1,12 +1,7 @@
 import { useMemo } from 'react';
 import type { TheraConnection } from '@/engine/route/theraConnections';
-import {
-  dropAdjacentRepeats,
-  parseStopRefs,
-  serializeStopRefs,
-  type StopRef,
-} from '@/engine/route/stopRef';
-import { MAX_STOPS, repeatsStop } from '@/engine/route/tripPlan';
+import { parseStopRefs, serializeStopRefs, type StopRef } from '@/engine/route/stopRef';
+import { capStops, repeatsStop } from '@/engine/route/tripPlan';
 import { useAnsiblexGates } from '@/features/route/ansiblexGates';
 import { useCurrentSystem } from '@/features/route/currentSystem';
 import { useRouteBridgeQuery } from '@/features/route/routeBridgeSettings';
@@ -24,7 +19,7 @@ const NO_HOLES: readonly TheraConnection[] = [];
 
 function stopsFromLink(stops: readonly StopRef[], to: number | null): StopRef[] {
   const named = stops.length > 0 ? stops : to === null ? [] : [{ systemId: to, stationId: null }];
-  return dropAdjacentRepeats(named).slice(0, MAX_STOPS);
+  return capStops(named).stops;
 }
 
 export function useTripParams() {

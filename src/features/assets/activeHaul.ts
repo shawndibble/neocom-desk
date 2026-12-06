@@ -9,8 +9,8 @@ import type {
   HaulStack,
 } from '@/engine/route/haulPlan';
 import { replanInputs } from '@/engine/route/haulProgress';
-import { dropAdjacentRepeats, type StopRef } from '@/engine/route/stopRef';
-import { MAX_STOPS } from '@/engine/route/tripPlan';
+import type { StopRef } from '@/engine/route/stopRef';
+import { capStops } from '@/engine/route/tripPlan';
 import { loadCurrentSystemId } from '@/features/route/currentSystem';
 import { loadJumpBasis } from '@/features/route/jumpBasis';
 import { planLocalHaul } from '@/features/route/localRoute';
@@ -256,5 +256,5 @@ export function sectionRouteHref(legs: readonly HaulLeg[], from: HaulPlace | nul
 }
 
 export function sectionRouteOverCap(legs: readonly HaulLeg[]): boolean {
-  return dropAdjacentRepeats(sectionStops(legs)).length > MAX_STOPS;
+  return capStops(sectionStops(legs)).cut;
 }
