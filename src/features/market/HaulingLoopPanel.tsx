@@ -115,6 +115,7 @@ export function LoopHubChips({
 }
 
 type Leg = LoopLeg<CarryLegPlan> & { n: number };
+export type LoopRoute = { all: boolean; set: (all: boolean) => void };
 export type LoopFill = { status: SellNowFill; retry: () => void; set: (on: boolean) => void };
 type CopiedList = 'multibuy' | 'multisell';
 type Planned = Leg & { plan: CarryLegPlan };
@@ -405,6 +406,7 @@ function LoopReady({
   orderSlots,
   fill,
   editing,
+  route,
 }: {
   result: HaulingLoopResult;
   budgetSet: boolean;
@@ -413,6 +415,7 @@ function LoopReady({
   orderSlots: OrderSlots | null;
   fill: LoopFill | null;
   editing: LoopEditing;
+  route: LoopRoute;
 }) {
   const { t } = useTranslation();
   const { loop, hubOf, startHub, startSystemId, preference } = result;
@@ -487,10 +490,32 @@ function LoopReady({
     ...bindings.map((binding) => t(BINDING_KEYS[binding])),
     ...(budgetSet ? [t('market.hauling.loop.budgetNote')] : []),
   ];
+  const other = editing.locked ? undefined : loop.alternative;
+  const gain = other ? other.profit - loop.profit : 0;
+  const offered = other !== undefined && (route.all || gain > 0);
+  const change = (amount: number, per: 'jump' | 'total') =>
+    t(`market.hauling.loop.allHubs.${amount >= 0 ? 'more' : 'less'}.${per}`, {
+      isk: formatIsk(Math.abs(amount), 0),
+    });
+  const otherText =
+    offered &&
+    t(route.all ? 'market.hauling.loop.allHubs.best' : 'market.hauling.loop.allHubs.everyHub', {
+      change: [
+        other.iskPerJump !== null &&
+          loop.iskPerJump !== null &&
+          change(other.iskPerJump - loop.iskPerJump, 'jump'),
+        change(gain, 'total'),
+      ]
+        .filter(Boolean)
+        .join(', '),
+    });
 
   return (
     <div ref={legsRef} className="flex flex-col gap-4">
-      <LoopShell cargoControl={cargoControl} meta={t('market.hauling.loop.bestOrder')}>
+      <LoopShell
+        cargoControl={cargoControl}
+        meta={t(route.all ? 'market.hauling.loop.everyHubOrder' : 'market.hauling.loop.bestOrder')}
+      >
         <div className="px-3 py-3">
           <StatChips>
             <StatChip
@@ -542,7 +567,7 @@ function LoopReady({
             legCards ? 'flex-col' : 'items-start'
           )}
         >
-          {(notes.length > 0 || fillShown || editing.locked) && (
+          {(notes.length > 0 || fillShown || editing.locked || otherText) && (
             <div className="flex flex-col gap-2">
               {notes.length > 0 && (
                 <ul className="flex flex-col gap-1 text-xs text-text-dim">
@@ -550,6 +575,18 @@ function LoopReady({
                     <li key={note}>{note}</li>
                   ))}
                 </ul>
+              )}
+              {otherText && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-dim">
+                  <span>{otherText}</span>
+                  <Button size="sm" variant="ghost" onClick={() => route.set(!route.all)}>
+                    {t(
+                      route.all
+                        ? 'market.hauling.loop.allHubs.useBest'
+                        : 'market.hauling.loop.allHubs.include'
+                    )}
+                  </Button>
+                </div>
               )}
               {editing.locked && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-dim">
@@ -627,6 +664,7 @@ export function HaulingLoopPanel({
   orderSlots,
   fill,
   editing,
+  route,
 }: {
   state: HaulingLoopState;
   refresh: () => void;
@@ -636,6 +674,7 @@ export function HaulingLoopPanel({
   orderSlots: OrderSlots | null;
   fill: LoopFill | null;
   editing: LoopEditing;
+  route: LoopRoute;
 }) {
   const { t } = useTranslation();
   if (state.status === 'idle')
@@ -679,6 +718,7 @@ export function HaulingLoopPanel({
       orderSlots={orderSlots}
       fill={fill}
       editing={editing}
+      route={route}
     />
   );
 }

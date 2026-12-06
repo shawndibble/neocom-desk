@@ -69,6 +69,7 @@ interface HaulingLoopInput {
   holds: readonly CargoHold[] | null;
   fees: HaulingFees;
   sellNowFill: boolean;
+  visitAll: boolean;
   enabled: boolean;
 }
 
@@ -140,6 +141,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
     holds,
     fees,
     sellNowFill,
+    visitAll,
     enabled,
   } = input;
   const maxUnitPrice = filters.maxUnitPrice;
@@ -228,9 +230,10 @@ export function useHaulingLoop(input: HaulingLoopInput): {
     ]);
   }, [data, sellNowScans, fees, filters]);
   const topUpReady = fillWanted && sellNowScans !== null;
+  const lockKey = `${key}|${visitAll}`;
   const [lockedLoop, setLockedLoop] = useState<LockedLoop | null>(null);
-  if (lockedLoop !== null && lockedLoop.key !== key) setLockedLoop(null);
-  const locked = lockedLoop?.key === key ? lockedLoop : null;
+  if (lockedLoop !== null && lockedLoop.key !== lockKey) setLockedLoop(null);
+  const locked = lockedLoop?.key === lockKey ? lockedLoop : null;
 
   const planned = useMemo(() => {
     if (!data || !shownByLane) return null;
@@ -258,6 +261,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       start: startHub?.id ?? HOME,
       budget: maxSpend,
       orderSlots,
+      visitAll,
       jumps,
       planLeg: (from, to, budget, orderSlots) =>
         planCarry({ ...carry, path: [from, to], budget, orderSlots })[0]!,
@@ -284,7 +288,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       fetchedAt: Math.min(...[...data.scans.values()].map((scan) => scan.fetchedAt)),
       preference: data.preference,
     };
-  }, [data, shownByLane, topUpReady, hubs, fees, maxSpend, orderSlots, holds]);
+  }, [data, shownByLane, topUpReady, visitAll, hubs, fees, maxSpend, orderSlots, holds]);
 
   const result = useMemo((): HaulingLoopResult | null => {
     if (!planned) return null;
@@ -309,15 +313,15 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       if (!shownLoop) return;
       setLockedLoop((current) => {
         const base =
-          current?.key === key
+          current?.key === lockKey
             ? current
-            : { key, path: loopPath(shownLoop), skipped: shownLoop.skipped, legs: [] };
+            : { key: lockKey, path: loopPath(shownLoop), skipped: shownLoop.skipped, legs: [] };
         const legs = [...base.legs];
         legs[leg] = editLines(legs[leg], lines, override);
         return { ...base, legs };
       });
     },
-    [key, shownLoop]
+    [lockKey, shownLoop]
   );
   const replan = useCallback(() => setLockedLoop(null), []);
 
