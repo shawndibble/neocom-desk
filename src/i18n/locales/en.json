@@ -15233,9 +15233,8 @@
         "fly": "Fly in Route Safety",
         "sellNowFill": {
           "label": "Fill the rest with Sell now items",
-          "loading": "· scanning buy orders…",
-          "failed": "· couldn't load buy orders",
-          "tag": "Sell now"
+          "loading": "Scanning buy orders…",
+          "failed": "Couldn't load buy orders."
         }
       }
     },

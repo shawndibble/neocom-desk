@@ -203,20 +203,27 @@ describe('HaulingLoopPanel', () => {
       } as HaulingLoopState,
       false,
       null,
-      { status: 'off', set }
+      { status: 'off', retry: () => {}, set }
     );
     fireEvent.click(screen.getByLabelText('Fill the rest with Sell now items'));
     expect(set).toHaveBeenCalledWith(true);
   });
 
   it('keeps the Sell now fill control, checked, once it is on', () => {
-    renderPanel(ready, false, null, { status: 'loading', set: () => {} });
-    expect(screen.getByLabelText(/Fill the rest with Sell now items/)).toBeChecked();
-    expect(screen.getByText('· scanning buy orders…')).toBeTruthy();
+    renderPanel(ready, false, null, { status: 'loading', retry: () => {}, set: () => {} });
+    expect(screen.getByLabelText('Fill the rest with Sell now items')).toBeChecked();
+  });
+
+  it('offers a retry when the Sell now scan fails', () => {
+    const retry = vi.fn();
+    renderPanel(ready, false, null, { status: 'failed', retry, set: () => {} });
+    expect(screen.getByRole('alert').textContent).toBe("Couldn't load buy orders.");
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(retry).toHaveBeenCalled();
   });
 
   it('hides the Sell now fill control when nothing limits the order slots', () => {
-    renderPanel(ready, false, null, { status: 'off', set: () => {} });
+    renderPanel(ready, false, null, { status: 'off', retry: () => {}, set: () => {} });
     expect(screen.queryByLabelText('Fill the rest with Sell now items')).toBeNull();
   });
 

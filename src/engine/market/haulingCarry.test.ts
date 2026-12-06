@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CargoHold } from './cargoHolds';
 import { planCarry, type CarryInput, type CarryRow } from './haulingCarry';
 import { HOME } from './haulingLoop';
-import { planTrip, type TripCandidate } from './haulingPlan';
+import { planTrip, postsOrder, type TripCandidate } from './haulingPlan';
 
 const FEES = {
   accountingLevel: 5,
@@ -226,11 +226,7 @@ describe('planCarry', () => {
 
   describe('Sell now top-up', () => {
     const instant = (typeId: number, profitPerUnit = 30) =>
-      row(
-        typeId,
-        { destBuyLadder: [{ price: 140, units: 100_000, orders: 1 }] },
-        profitPerUnit
-      );
+      row(typeId, { destBuyLadder: [{ price: 140, units: 100_000, orders: 1 }] }, profitPerUnit);
 
     it('fills what the free order slots leave with Sell now items, which need no slot', () => {
       const [leg] = planCarry(
@@ -243,11 +239,10 @@ describe('planCarry', () => {
           }
         )
       );
-      const ids = leg!.bought.map((l) => [l.typeId, l.candidate.destBuyLadder === undefined]);
-      expect(ids).toContainEqual([1, true]);
-      expect(ids.filter(([, list]) => list)).toHaveLength(1);
-      expect(ids.some(([id, list]) => id === 2 && !list)).toBe(true);
-      expect(new Set(leg!.bought.map((l) => l.typeId)).size).toBe(leg!.bought.length);
+      expect(leg!.bought.map((l) => [l.typeId, postsOrder(l.candidate)])).toEqual([
+        [1, true],
+        [2, false],
+      ]);
       expect(leg!.orders).toBe(1);
     });
 
@@ -277,4 +272,3 @@ describe('planCarry', () => {
     });
   });
 });
-

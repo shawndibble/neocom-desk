@@ -8,6 +8,7 @@ import {
   Checkbox,
   EmptyState,
   FilterChip,
+  LiveNote,
   LiveStatus,
   Panel,
   ProgressBar,
@@ -18,6 +19,8 @@ import {
   Toast,
 } from '@/components/ui';
 import { buttonClassName } from '@/components/ui/buttonClassName';
+import { tappableRowClassName } from '@/components/ui/controlStyles';
+import { InlineError } from '@/components/ui/InlineError';
 import type { DataTableColumn } from '@/components/ui/dataTableTypes';
 import { IskDelta } from '@/components/ui/IskDelta';
 import type { CarryLegPlan, CarryLine } from '@/engine/market/haulingCarry';
@@ -106,7 +109,7 @@ export function LoopHubChips({
 }
 
 type Leg = LoopLeg<CarryLegPlan> & { n: number };
-export type LoopFill = { status: SellNowFill; set: (on: boolean) => void };
+export type LoopFill = { status: SellNowFill; retry: () => void; set: (on: boolean) => void };
 type CopiedList = 'multibuy' | 'multisell';
 type Planned = Leg & { plan: CarryLegPlan };
 
@@ -519,18 +522,28 @@ function LoopReady({
                 </ul>
               )}
               {fillShown && fill && (
-                <label className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={fill.status !== 'off'}
-                    onChange={() => fill.set(fill.status === 'off')}
-                  />
-                  {t('market.hauling.loop.sellNowFill.label')}
-                  {(fill.status === 'loading' || fill.status === 'failed') && (
-                    <span className={fill.status === 'failed' ? 'text-danger' : 'text-text-dim'}>
-                      {t(`market.hauling.loop.sellNowFill.${fill.status}`)}
-                    </span>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <label className={cx('flex items-center gap-2 text-sm', tappableRowClassName)}>
+                    <Checkbox
+                      checked={fill.status !== 'off'}
+                      onChange={() => fill.set(fill.status === 'off')}
+                    />
+                    {t('market.hauling.loop.sellNowFill.label')}
+                  </label>
+                  {fill.status === 'loading' && (
+                    <LiveNote as="span" className="text-xs text-text-dim">
+                      {t('market.hauling.loop.sellNowFill.loading')}
+                    </LiveNote>
                   )}
-                </label>
+                  {fill.status === 'failed' && (
+                    <>
+                      <InlineError>{t('market.hauling.loop.sellNowFill.failed')}</InlineError>
+                      <Button size="sm" variant="ghost" onClick={fill.retry}>
+                        {t('common.retry')}
+                      </Button>
+                    </>
+                  )}
+                </div>
               )}
             </div>
           )}

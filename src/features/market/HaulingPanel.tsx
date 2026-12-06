@@ -689,7 +689,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
           instant
             ? null
             : {
-                status: sellNowFill,
+                ...sellNowFill,
                 set: (on) => setParams({ fill: on ? 'now' : 'off' }),
               }
         }

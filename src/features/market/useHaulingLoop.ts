@@ -67,10 +67,44 @@ export type SellNowFill = 'off' | 'loading' | 'on' | 'failed';
 
 const laneKey = (from: string, to: string) => `${from}>${to}`;
 
+interface LaneScanQuery {
+  lanes: readonly { from: TradeHub; to: TradeHub }[];
+  mode: HaulMode;
+  categoryId: number;
+  maxUnitPrice: number | null;
+}
+
+async function scanLanes(
+  { lanes, mode, categoryId, maxUnitPrice }: LaneScanQuery,
+  signal: AbortSignal,
+  onProgress: (done: number) => void
+): Promise<Map<string, HaulingScan>> {
+  const scans = new Map<string, HaulingScan>();
+  for (const lane of lanes) {
+    const scan = await scanHaulingLane(
+      {
+        from: lane.from,
+        to: lane.to,
+        mode,
+        scope: categoryId,
+        maxUnitPrice,
+        typeIds: (groups, marketTypes) => typeIdsInHaulingCategory(categoryId, groups, marketTypes),
+      },
+      signal,
+      (stage) => {
+        if (stage.total > 0) onProgress(scans.size + stage.done / stage.total);
+      }
+    );
+    scans.set(laneKey(lane.from.id, lane.to.id), scan);
+    onProgress(scans.size);
+  }
+  return scans;
+}
+
 export function useHaulingLoop(input: HaulingLoopInput): {
   state: HaulingLoopState;
   refresh: () => void;
-  fill: SellNowFill;
+  fill: { status: SellNowFill; retry: () => void };
 } {
   const {
     hubIds,
@@ -130,26 +164,9 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       )
     );
     const jumps = new Map(pairs.map(([from, to], i) => [laneKey(from!.id, to!.id), counted[i]!]));
-    const scans = new Map<string, HaulingScan>();
-    for (const lane of lanes) {
-      const scan = await scanHaulingLane(
-        {
-          from: lane.from,
-          to: lane.to,
-          mode,
-          scope: categoryId,
-          maxUnitPrice,
-          typeIds: (groups, marketTypes) =>
-            typeIdsInHaulingCategory(categoryId, groups, marketTypes),
-        },
-        signal,
-        (stage) => {
-          if (stage.total > 0) setProgress({ key, done: scans.size + stage.done / stage.total });
-        }
-      );
-      scans.set(laneKey(lane.from.id, lane.to.id), scan);
-      setProgress({ key, done: scans.size });
-    }
+    const scans = await scanLanes({ lanes, mode, categoryId, maxUnitPrice }, signal, (done) =>
+      setProgress({ key, done })
+    );
     return { scans, jumps, startSystemId, preference: basis.rules.preference };
   }, [characterId, hubs, lanes, mode, categoryId, maxUnitPrice, key]);
 
@@ -166,26 +183,13 @@ export function useHaulingLoop(input: HaulingLoopInput): {
     runningNow.current?.abort();
     const controller = new AbortController();
     runningNow.current = controller;
-    const scans = new Map<string, HaulingScan>();
-    for (const lane of lanes) {
-      const scan = await scanHaulingLane(
-        {
-          from: lane.from,
-          to: lane.to,
-          mode: 'instant',
-          scope: categoryId,
-          maxUnitPrice,
-          typeIds: (groups, marketTypes) =>
-            typeIdsInHaulingCategory(categoryId, groups, marketTypes),
-        },
-        controller.signal,
-        () => {}
-      );
-      scans.set(laneKey(lane.from.id, lane.to.id), scan);
-    }
-    return scans;
+    return scanLanes(
+      { lanes, mode: 'instant', categoryId, maxUnitPrice },
+      controller.signal,
+      () => {}
+    );
   }, [lanes, categoryId, maxUnitPrice]);
-  const sellNowLoaded = useKeyedLoad(fillWanted ? `${key}|now` : null, loadSellNow);
+  const sellNowLoaded = useKeyedLoad(fillWanted && data ? `${key}|now` : null, loadSellNow);
   const sellNowScans = sellNowLoaded.status === 'ready' ? sellNowLoaded.data : null;
 
   const shownByLane = useMemo(() => {
@@ -195,7 +199,10 @@ export function useHaulingLoop(input: HaulingLoopInput): {
         `${lane}${suffix}`,
         filterHaulingRows(toViewRows(scan.rows, fees.at), filters).shown,
       ]);
-    return new Map([...shown(data.scans, ''), ...(sellNowScans ? shown(sellNowScans, '|now') : [])]);
+    return new Map([
+      ...shown(data.scans, ''),
+      ...(sellNowScans ? shown(sellNowScans, '|now') : []),
+    ]);
   }, [data, sellNowScans, fees, filters]);
   const topUpReady = fillWanted && sellNowScans !== null;
 
@@ -205,7 +212,8 @@ export function useHaulingLoop(input: HaulingLoopInput): {
     const rowByLaneType = new Map(
       [...shownByLane].flatMap(([lane, rows]) => rows.map((row) => [`${lane}:${row.typeId}`, row]))
     );
-    const nowSuffix = (line: CarryLine) => (postsOrder(line.candidate) ? '' : '|now');
+    const nowSuffix = (line: CarryLine) =>
+      topUpReady && !postsOrder(line.candidate) ? '|now' : '';
     const startHub =
       data.startSystemId === null
         ? hubs[0]!
@@ -253,7 +261,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
     retry();
     retrySellNow();
   }, [retry, retrySellNow]);
-  const fill: SellNowFill = !fillWanted
+  const fillStatus: SellNowFill = !fillWanted
     ? 'off'
     : sellNowLoaded.status === 'failed'
       ? 'failed'
@@ -271,5 +279,5 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       done: progress?.key === key ? progress.done : 0,
       total: lanes.length,
     };
-  return { state, refresh, fill };
+  return { state, refresh, fill: { status: fillStatus, retry: retrySellNow } };
 }

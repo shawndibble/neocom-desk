@@ -98,9 +98,7 @@ export function useLoopLineColumns(
           flags={rowOf(line)?.flags ?? []}
           cards={cards}
           note={
-            tagSellNow && !postsOrder(line.candidate)
-              ? t('market.hauling.loop.sellNowFill.tag')
-              : null
+            tagSellNow && !postsOrder(line.candidate) ? t('market.hauling.modes.instant') : null
           }
         />
       ),

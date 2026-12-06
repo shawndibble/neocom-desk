@@ -117,7 +117,9 @@ export function planCarry(input: CarryInput): (CarryLegPlan | null)[] {
           if (skip.has(typeId)) continue;
           const used = sold.get(soldKey(row.candidate, to)) ?? 0;
           const fits =
-            hasShip && row.candidate.unitVolumeM3 > 0 ? room / row.candidate.unitVolumeM3 : Infinity;
+            hasShip && row.candidate.unitVolumeM3 > 0
+              ? room / row.candidate.unitVolumeM3
+              : Infinity;
           const units = Math.min(row.suggestedUnits - used, fits);
           if (units <= 0) continue;
           const rank = (row.profitPerUnit * units) / weight;
@@ -157,24 +159,24 @@ export function planCarry(input: CarryInput): (CarryLegPlan | null)[] {
     }));
     const roomAfterM3 = roomAfter.reduce((sum, h) => sum + h.capacityM3, 0);
     const budgetAfter = left === null ? null : left - trip.totals.cost;
-    const topUp =
-      input.topUp && (!hasShip || roomAfterM3 > 1e-9) && (budgetAfter === null || budgetAfter > 0)
-        ? (() => {
-            const extras = pickBest(
-              input.topUp,
-              roomAfterM3,
-              new Set(listed.map((line) => line.typeId))
-            );
-            const extraTrip = planTrip({
-              candidates: [...extras.values()].map((p) => p.candidate),
-              holds: roomAfter,
-              budgetIsk: budgetAfter,
-              fees,
-              overrides: NO_OVERRIDES,
-            });
-            return { trip: extraTrip, lines: boughtFrom(extraTrip, extras) };
-          })()
-        : null;
+    const topUpPass = () => {
+      if (
+        !input.topUp ||
+        (hasShip && roomAfterM3 <= 1e-9) ||
+        (budgetAfter !== null && budgetAfter <= 0)
+      )
+        return null;
+      const extras = pickBest(input.topUp, roomAfterM3, new Set(listed.map((line) => line.typeId)));
+      const extraTrip = planTrip({
+        candidates: [...extras.values()].map((p) => p.candidate),
+        holds: roomAfter,
+        budgetIsk: budgetAfter,
+        fees,
+        overrides: NO_OVERRIDES,
+      });
+      return { trip: extraTrip, lines: boughtFrom(extraTrip, extras) };
+    };
+    const topUp = topUpPass();
     const added = topUp?.lines ?? [];
     const bought = [...listed, ...added];
     for (const line of bought) {
@@ -196,11 +198,7 @@ export function planCarry(input: CarryInput): (CarryLegPlan | null)[] {
           used(h.kind) +
           (topUp?.trip.holds.find((t) => t.kind === h.kind)?.usedM3 ?? 0),
       })),
-      binding: full
-        ? 'space'
-        : added.length > 0
-          ? (topUp!.trip.binding ?? trip.binding)
-          : trip.binding,
+      binding: full ? 'space' : ((added.length > 0 ? topUp?.trip.binding : null) ?? trip.binding),
     });
     aboard = [...aboard, ...bought];
     if (left !== null) left = Math.max(0, left - cost);
