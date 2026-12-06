@@ -274,13 +274,13 @@ describe('appraisalSellGroups after fees', () => {
     const tight = plan(items, { freeSlots: 1, soldPerDay });
     expect(ids(tight.list)).toEqual([2]);
     expect(ids(tight.wait)).toEqual([1]);
-    expect([...tight.slow]).toEqual([1]);
+    expect(ids([...tight.slow])).toEqual([1]);
     expect(ids(plan(items, { freeSlots: 2, soldPerDay }).list)).toEqual([1, 2]);
   });
 
   it('counts an item with no sales in the region as slow, and none when sales are unknown', () => {
     const items = [bulk({ typeId: 1, buy: 100, sell: 300 })];
-    expect([...plan(items, { soldPerDay: () => 0 }).slow]).toEqual([1]);
+    expect(ids([...plan(items, { soldPerDay: () => 0 }).slow])).toEqual([1]);
     expect([...plan(items, { soldPerDay: () => null }).slow]).toEqual([]);
   });
 

@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useCharacterLacksEndpoints } from '@/app/useGrantedScopes';
-import { freeOrderSlots, maxMarketOrders } from '@/engine/market/orderSlots';
+import { maxMarketOrders } from '@/engine/market/orderSlots';
 import type { EsiEndpointId } from '@/esi/registry';
 import { loadOrders } from '@/features/character/orders';
 import { loadCorrectedSkills } from '@/features/skills/correctedSkills';
@@ -22,7 +22,7 @@ async function loadOrderSlots(characterId: number): Promise<OrderSlotsReadout | 
   if (orders.cached === null || skills.skillsResult === null) return null;
   const limit = maxMarketOrders(skills.trained);
   const open = orders.cached.data.length;
-  return { limit, open, free: freeOrderSlots(limit, open) };
+  return { limit, open, free: Math.max(0, limit - open) };
 }
 
 export function useAppraisalOrderSlots(

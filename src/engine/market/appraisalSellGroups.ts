@@ -1,7 +1,8 @@
-import { brokerFee, salesTax } from '@/engine/industry/fees';
+import { salesTax } from '@/engine/industry/fees';
 import { rowFigures } from './appraisalRowFigures';
 import {
   appraisalUndercut,
+  brokerFeeFor,
   instantNetOf,
   listNetOf,
   type Appraisal,
@@ -38,12 +39,7 @@ export interface SellPlanFigure {
 export type SellRoute = 'refine' | 'list' | 'sellNow' | 'turnIn' | 'wait';
 
 export interface AppraisalSellGroups extends Record<SellRoute, AppraisalItem[]> {
-  sellNow: AppraisalItem[];
-  list: AppraisalItem[];
-  refine: AppraisalItem[];
-  turnIn: AppraisalItem[];
-  wait: AppraisalItem[];
-  slow: ReadonlySet<number>;
+  slow: ReadonlySet<AppraisalItem>;
   cleared: ReadonlySet<AppraisalItem>;
   figures: ReadonlyMap<AppraisalItem, SellPlanFigure>;
 }
@@ -97,18 +93,8 @@ interface ListCandidate {
 function refineNetOf(row: AppraisalRow, options: AppraisalSellPlanOptions): number | null {
   const { withLeftover } = rowFigures(row, options.refineBasis, null).refine;
   if (withLeftover === undefined) return null;
-  const { accountingLevel, brokerRelationsLevel, standing } = options.fees;
-  const broker =
-    options.refineBasis === 'buy'
-      ? 0
-      : brokerFee(
-          withLeftover,
-          brokerRelationsLevel,
-          standing.factionStanding,
-          standing.corpStanding,
-          standing.safetyTaxPct,
-          standing.feeDiscountFactor
-        );
+  const { accountingLevel, standing } = options.fees;
+  const broker = options.refineBasis === 'buy' ? 0 : brokerFeeFor(withLeftover, options.fees);
   return (
     withLeftover - salesTax(withLeftover, accountingLevel, standing.feeDiscountFactor) - broker
   );
@@ -148,7 +134,7 @@ export function appraisalSellGroups(
   const cleared = new Set<AppraisalItem>();
   const figures = new Map<AppraisalItem, SellPlanFigure>();
   const candidates: ListCandidate[] = [];
-  const slow = new Set<number>();
+  const slow = new Set<AppraisalItem>();
 
   appraisal.items.forEach((item, index) => {
     const row = appraisal.rows[index];
@@ -166,7 +152,7 @@ export function appraisalSellGroups(
       const gain = list - (fallback?.net ?? 0);
       if (clearsMinGain(gain, fallback, options.minGain)) {
         const itemSlow = isSlow(item, options.soldPerDay);
-        if (itemSlow) slow.add(item.typeId);
+        if (itemSlow) slow.add(item);
         candidates.push({ index, item, list, fallback, gain, slow: itemSlow });
         return;
       }

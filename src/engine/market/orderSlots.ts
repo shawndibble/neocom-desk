@@ -31,10 +31,6 @@ export function maxMarketOrders(trained: ReadonlyMap<number, TrainedSkill>): num
   return orderSlotBreakdown(trained).total;
 }
 
-export function freeOrderSlots(limit: number, open: number): number {
-  return Math.max(0, limit - open);
-}
-
 export const ORDER_SLOT_WARN_SHARE = 0.95;
 
 export type OrderSlotTone = 'default' | 'warning' | 'danger';

@@ -271,24 +271,35 @@ export function instantNetOf(
   return buyTotal - salesTax(buyTotal, accountingLevel, standing.feeDiscountFactor);
 }
 
-export function listNetOf(
-  raw: AppraisalItem,
-  { accountingLevel, brokerRelationsLevel, standing }: AppraisalNetFees,
-  pricePercent = 100
-): number | null {
-  const item = scaledItem(raw, pricePercent);
-  const undercut = appraisalUndercut(item);
-  if (undercut === null) return null;
-  const listValue = undercut.price * item.quantity;
-  const fee = brokerFee(
-    listValue,
+export function brokerFeeFor(
+  value: number,
+  { brokerRelationsLevel, standing }: AppraisalNetFees
+): number {
+  return brokerFee(
+    value,
     brokerRelationsLevel,
     standing.factionStanding,
     standing.corpStanding,
     standing.safetyTaxPct,
     standing.feeDiscountFactor
   );
-  return listValue - salesTax(listValue, accountingLevel, standing.feeDiscountFactor) - fee;
+}
+
+export function listNetOf(
+  raw: AppraisalItem,
+  fees: AppraisalNetFees,
+  pricePercent = 100
+): number | null {
+  const item = scaledItem(raw, pricePercent);
+  const undercut = appraisalUndercut(item);
+  if (undercut === null) return null;
+  const listValue = undercut.price * item.quantity;
+  const { accountingLevel, standing } = fees;
+  return (
+    listValue -
+    salesTax(listValue, accountingLevel, standing.feeDiscountFactor) -
+    brokerFeeFor(listValue, fees)
+  );
 }
 
 export function appraisalNet(

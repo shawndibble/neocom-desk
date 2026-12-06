@@ -143,7 +143,7 @@ function ItemRows({
         const name = (
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
             <span>{item.name}</span>
-            {groups.slow.has(item.typeId) && <SlowPill item={item} soldPerDay={soldPerDay} />}
+            {groups.slow.has(item) && <SlowPill item={item} soldPerDay={soldPerDay} />}
           </span>
         );
         const net = (
@@ -211,7 +211,7 @@ function sectionNotes(
         : t('market.appraisal.sellPlan.fills', { used: items.length, free: freeSlots })
     );
   }
-  const slow = items.filter((item) => groups.slow.has(item.typeId)).length;
+  const slow = items.filter((item) => groups.slow.has(item)).length;
   if (slow > 0 && (key === 'list' || key === 'wait')) {
     notes.push(t('market.appraisal.sellPlan.slow', { count: slow, days: SLOW_SELL_DAYS }));
   }
