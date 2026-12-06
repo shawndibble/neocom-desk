@@ -55,6 +55,7 @@ function renderSummary(
         freeM3={64_500 - 20_038}
         cargoControl={<button type="button">Mastodon</button>}
         cargoValueAfterFill={null}
+        orderSlots={null}
         {...props}
       />
     </MemoryRouter>

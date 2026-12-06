@@ -13,7 +13,9 @@ import { JumpsLink } from '@/features/route/JumpsLink';
 import { ROUTE_PREFERENCE_LABEL_KEYS } from '@/features/route/routePreferences';
 import { formatIsk, formatIskCompactSigned } from '@/lib/isk';
 import { useStickyClearance } from '@/lib/useStickyClearance';
+import { formatCount } from '@/lib/formatCount';
 import { BINDING_KEYS, formatTripM3, shownUsedM3 } from './format';
+import type { OrderSlots } from './useHaulingScan';
 import { HaulingHoldMeters } from './HaulingHoldMeters';
 import { IskDelta } from '@/components/ui/IskDelta';
 import { iskTone, signedIsk } from '@/lib/signedIsk';
@@ -92,6 +94,7 @@ export interface HaulingTripSummaryProps {
   cargoControl: ReactNode;
   cargoValueAfterFill: number | null;
   freeM3: number;
+  orderSlots: OrderSlots | null;
 }
 
 function SummaryRow({ label, children }: { label: string; children: ReactNode }) {
@@ -112,6 +115,7 @@ export function HaulingTripSummary({
   cargoControl,
   cargoValueAfterFill,
   freeM3,
+  orderSlots,
 }: HaulingTripSummaryProps) {
   const { t } = useTranslation();
   const jumps = useHubJumps(fromSystemId, toSystemId);
@@ -200,6 +204,14 @@ export function HaulingTripSummary({
         {knownJumps && (
           <SummaryRow label={t('market.hauling.rail.perJump', { jumps: knownJumps.jumps })}>
             {signed(profit / knownJumps.jumps)}
+          </SummaryRow>
+        )}
+        {orderSlots && (
+          <SummaryRow label={t('market.hauling.orderSlots')}>
+            {t('market.hauling.slotsFree', {
+              free: formatCount(orderSlots.free),
+              total: formatCount(orderSlots.total),
+            })}
           </SummaryRow>
         )}
       </dl>

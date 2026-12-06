@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import type { CarryLegPlan, CarryLine } from '@/engine/market/haulingCarry';
 import { TRADE_HUBS } from '@/market/hubs';
@@ -9,6 +9,15 @@ import { withItemActions } from './__fixtures__/itemActions';
 import type { InstantHaulingScanRow } from './haulingData';
 import { toViewRows } from './haulingView';
 import type { HaulingLoopState } from './useHaulingLoop';
+import type { OrderSlots } from './useHaulingScan';
+
+const clipboard = vi.hoisted(() => ({ text: '' }));
+vi.mock('@/lib/clipboard', () => ({
+  writeToClipboard: (text: string) => {
+    clipboard.text = text;
+    return Promise.resolve();
+  },
+}));
 
 const hub = (id: string) => TRADE_HUBS.find((h) => h.id === id)!;
 const JITA = hub('jita');
@@ -91,7 +100,11 @@ const ready: HaulingLoopState = {
   preference: 'shortest',
 };
 
-function renderPanel(state: HaulingLoopState, budgetSet = false) {
+function renderPanel(
+  state: HaulingLoopState,
+  budgetSet = false,
+  orderSlots: OrderSlots | null = null
+) {
   return render(
     withItemActions(
       <MemoryRouter>
@@ -100,6 +113,7 @@ function renderPanel(state: HaulingLoopState, budgetSet = false) {
           refresh={() => {}}
           budgetSet={budgetSet}
           cargoSet={false}
+          orderSlots={orderSlots}
           cargoControl={<button type="button">Ship</button>}
         />
       </MemoryRouter>
@@ -135,31 +149,47 @@ describe('HaulingLoopPanel', () => {
   it('lists every leg, marks the empty one, and opens the first carrying leg below', () => {
     renderPanel(ready);
     expect(screen.getByText('empty')).toBeTruthy();
-    expect(screen.getByText('Leg 1: Jita → Amarr')).toBeTruthy();
+    expect(screen.getByText('Buy at Jita')).toBeTruthy();
     expect(screen.getByText('333,333')).toBeTruthy();
     expect(screen.getByText(/Your location is unknown/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ship' })).toBeTruthy();
   });
 
-  it('marks an item that rides past the next hub and lists it as carried in on the next leg', () => {
+  it('splits a leg into what to buy, what to sell at the next hub, and what stays aboard', () => {
     renderPanel(ready);
     expect(screen.getByText('(carry on)')).toBeTruthy();
-    expect(screen.getByText(/2 items to buy · 1 carries on/)).toBeTruthy();
+    expect(screen.getByText('2 items')).toBeTruthy();
+    expect(screen.getByText('Sell at Amarr')).toBeTruthy();
+    expect(screen.getByText('Stays aboard')).toBeTruthy();
     fireEvent.click(screen.getByText('Amarr → Dodixie'));
-    expect(screen.getByText('Leg 2: Amarr → Dodixie')).toBeTruthy();
-    expect(screen.getAllByText('Carried in: 1 item').length).toBeGreaterThan(0);
+    expect(screen.getByText('Sell at Dodixie')).toBeTruthy();
     expect(screen.getByText('Nothing to buy on this leg.')).toBeTruthy();
+    expect(screen.queryByText('Stays aboard')).toBeNull();
+  });
+
+  it('copies a multisell of only what sells at the next hub, at the lowest buy order it reaches', async () => {
+    renderPanel(ready);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy multisell' }));
+    await screen.findByText('Multisell list copied');
+    expect(clipboard.text).toBe('Scorch M 130.00');
+  });
+
+  it('shows the free order slots only when given them', () => {
+    renderPanel(ready, false, { free: 12, total: 77 });
+    expect(screen.getByText('12 free of 77')).toBeTruthy();
+    renderPanel(ready);
+    expect(screen.getAllByText('12 free of 77')).toHaveLength(1);
   });
 
   it('opens an item’s price math beside the list, as One way does', () => {
     renderPanel(ready);
-    fireEvent.click(screen.getByText('Scorch M'));
+    fireEvent.click(screen.getAllByText('Scorch M')[0]!);
     expect(screen.getByRole('dialog', { name: 'Scorch M' })).toBeTruthy();
   });
 
   it('closes the price math when the open row is clicked again', () => {
     renderPanel(ready);
-    fireEvent.click(screen.getByText('Scorch M'));
+    fireEvent.click(screen.getAllByText('Scorch M')[0]!);
     fireEvent.click(screen.getAllByText('Scorch M')[0]!);
     expect(screen.queryByRole('dialog', { name: 'Scorch M' })).toBeNull();
   });

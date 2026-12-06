@@ -15154,6 +15154,8 @@
       },
       "copyMultibuyEmpty": "Nothing in the trip to copy",
       "fillHoldNothing": "No manual changes to reset",
+      "orderSlots": "Order slots",
+      "slotsFree": "{{free}} free of {{total}}",
       "loop": {
         "shapeLabel": "Trip shape",
         "shapes": {
@@ -15186,27 +15188,36 @@
           "cost": "Cost",
           "profit": "Profit",
           "sellAt": "Sell at",
-          "boughtAt": "Bought at"
+          "boughtAt": "Bought at",
+          "units": "Units",
+          "sellPrice": "Sell price"
         },
         "route": "{{from}} → {{to}}",
         "empty": "empty",
         "carriedInM3": "· {{m3}} carried in",
         "carryOnTag": "(carry on)",
         "meta": {
-          "items_one": "{{count}} item to buy",
-          "items_other": "{{count}} items to buy",
-          "carryOn_one": "{{count}} carries on",
-          "carryOn_other": "{{count}} carry on",
-          "free": "{{m3}} m³ free"
+          "items_one": "{{count}} item",
+          "items_other": "{{count}} items",
+          "free": "{{m3}} m³ free",
+          "sell_one": "{{count}} item to sell",
+          "sell_other": "{{count}} items to sell",
+          "m3": "{{m3}} m³"
         },
         "legsLabel": "Loop legs",
-        "legTitle": "Leg {{n}}: {{from}} → {{to}}",
+        "sections": {
+          "buy": "Buy at {{hub}}",
+          "sell": "Sell at {{hub}}",
+          "stays": "Stays aboard"
+        },
         "itemsLabel": "Items to buy on this leg",
+        "sellLabel": "Items to sell at this hub",
+        "staysLabel": "Items that stay aboard",
         "nothingBought": "Nothing to buy on this leg.",
-        "carriedInTitle_one": "Carried in: {{count}} item",
-        "carriedInTitle_other": "Carried in: {{count}} items",
-        "copyFailed": "Couldn't copy the multibuy list.",
-        "fly": "Fly in Route Safety"
+        "copyFailed": "Couldn't copy the list.",
+        "fly": "Fly in Route Safety",
+        "copyMultisell": "Copy multisell",
+        "multisellCopied": "Multisell list copied"
       }
     },
     "appraisal": {

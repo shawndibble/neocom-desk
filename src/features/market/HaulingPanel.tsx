@@ -95,6 +95,7 @@ import {
 import { rememberHaulingSummary, summarizeHaulingRows } from './haulingSummary';
 import { IskDelta } from '@/components/ui/IskDelta';
 import { useHaulingFees, useHaulingScan, useOrderSlots } from './useHaulingScan';
+import { useLoopColumnPicker } from './useHaulingLoopColumns';
 import { useHaulingFill, useHaulingFillOffer } from './useHaulingFill';
 import {
   HAUL_MODES,
@@ -297,6 +298,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   );
   const fees = useHaulingFees(activeCharacterId);
   const orderSlots = useOrderSlots(activeCharacterId);
+  const loopPicker = useLoopColumnPicker();
 
   const rowFilters = useMemo<HaulingFilters>(
     () => ({
@@ -603,6 +605,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         }
         cargoValueAfterFill={fillOffer.cargoValueAfterFill}
         freeM3={freeM3}
+        orderSlots={instant ? null : orderSlots}
       />
       {fillOffered && (fill.requested || freeM3 >= 1) && (
         <HaulingFillList
@@ -630,6 +633,13 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     />
   );
 
+  const pickerText = {
+    resetLabel: t('common.resetColumns'),
+    buttonLabel: t('common.columnsButton'),
+    menuTitle: t('common.columnsMenuTitle'),
+    size: 'sm',
+  } as const;
+
   let content: ReactNode;
   if (loopShape) {
     content = (
@@ -638,6 +648,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         refresh={refreshLoop}
         budgetSet={maxSpend !== null}
         cargoSet={cargoSet}
+        orderSlots={instant ? null : orderSlots}
         cargoControl={
           <HaulingCargoControl
             characterId={activeCharacterId}
@@ -971,17 +982,25 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
           }
           actions={
             <>
-              <ColumnPickerMenu
-                available={availableColumnIds}
-                visible={columnVisibility.visible}
-                columnsById={hideableColumnsById}
-                onToggle={columnVisibility.toggle}
-                onReset={columnVisibility.reset}
-                resetLabel={t('common.resetColumns')}
-                buttonLabel={t('common.columnsButton')}
-                menuTitle={t('common.columnsMenuTitle')}
-                size="sm"
-              />
+              {loopShape ? (
+                <ColumnPickerMenu
+                  available={loopPicker.available}
+                  visible={loopPicker.visibility.visible}
+                  columnsById={loopPicker.columnsById}
+                  onToggle={loopPicker.visibility.toggle}
+                  onReset={loopPicker.visibility.reset}
+                  {...pickerText}
+                />
+              ) : (
+                <ColumnPickerMenu
+                  available={availableColumnIds}
+                  visible={columnVisibility.visible}
+                  columnsById={hideableColumnsById}
+                  onToggle={columnVisibility.toggle}
+                  onReset={columnVisibility.reset}
+                  {...pickerText}
+                />
+              )}
             </>
           }
         >
