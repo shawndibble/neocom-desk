@@ -6,6 +6,8 @@ import {
   holdsUsedM3,
   maxBuyPrice,
   multibuyText,
+  multisellText,
+  sellPriceFor,
   planTrip,
   type TripCandidate,
 } from './haulingPlan';
@@ -140,6 +142,59 @@ describe('planTrip', () => {
     const byId = new Map(plan.lines.map((l) => [l.typeId, l]));
     expect(byId.get(2)!.quantity).toBe(1000);
     expect(byId.get(1)!.quantity).toBe(0);
+  });
+
+  it('lists no more items than there are free order slots, best first', () => {
+    const plan = planTrip({
+      candidates: [
+        candidate({ typeId: 1, expectedPrice: 150 }),
+        candidate({ typeId: 2, expectedPrice: 200 }),
+        candidate({ typeId: 3, expectedPrice: 120 }),
+      ],
+      holds: null,
+      budgetIsk: null,
+      fees: FEES,
+      overrides: NO_OVERRIDES,
+      orderSlots: 2,
+    });
+    const byId = new Map(plan.lines.map((l) => [l.typeId, l]));
+    expect(byId.get(2)!.quantity).toBeGreaterThan(0);
+    expect(byId.get(1)!.quantity).toBeGreaterThan(0);
+    expect(byId.get(3)).toMatchObject({ quantity: 0, limitedBy: 'slots' });
+    expect(plan.binding).toBe('slots');
+  });
+
+  it('counts a typed quantity against the free order slots', () => {
+    const plan = planTrip({
+      candidates: [candidate({ typeId: 1 }), candidate({ typeId: 2, expectedPrice: 200 })],
+      holds: null,
+      budgetIsk: null,
+      fees: FEES,
+      overrides: new Map([[1, { quantity: 10 }]]),
+      orderSlots: 1,
+    });
+    expect(plan.lines.find((l) => l.typeId === 2)).toMatchObject({
+      quantity: 0,
+      limitedBy: 'slots',
+    });
+  });
+
+  it('needs no order slot to sell into buy orders', () => {
+    const plan = planTrip({
+      candidates: [
+        candidate({
+          typeId: 1,
+          demandCapUnits: null,
+          destBuyLadder: [{ price: 150, units: 10, orders: 1 }],
+        }),
+      ],
+      holds: null,
+      budgetIsk: null,
+      fees: FEES,
+      overrides: NO_OVERRIDES,
+      orderSlots: 0,
+    });
+    expect(plan.lines[0]!.quantity).toBe(10);
   });
 
   it('an unticked item is left out and its space goes to the others', () => {
@@ -331,6 +386,43 @@ describe('multibuyText', () => {
 
   it('is empty when nothing ships', () => {
     expect(multibuyText([{ name: 'Alpha', quantity: 0 }])).toBe('');
+  });
+});
+
+describe('multisellText', () => {
+  it('writes one "Name Price" line per item sold, with the price to two decimals', () => {
+    const text = multisellText([
+      { name: 'Alpha', quantity: 5, price: 1234.5 },
+      { name: 'Beta', quantity: 0, price: 9 },
+      { name: 'Gamma', quantity: 2, price: 0.005 },
+    ]);
+    expect(text).toBe('Alpha 1234.50\nGamma 0.01');
+  });
+});
+
+describe('sellPriceFor', () => {
+  const base = {
+    typeId: 1,
+    name: 'A',
+    unitVolumeM3: 1,
+    buyLadder: [],
+    expectedPrice: 150,
+    demandCapUnits: null,
+  };
+
+  it('is the listing price for a sell order', () => {
+    expect(sellPriceFor(base, 500)).toBe(150);
+  });
+
+  it('is the lowest buy order the units reach when sold now', () => {
+    const destBuyLadder = [
+      { price: 150, units: 10, orders: 1 },
+      { price: 140, units: 10, orders: 1 },
+      { price: 120, units: 10, orders: 1 },
+    ];
+    expect(sellPriceFor({ ...base, destBuyLadder }, 10)).toBe(150);
+    expect(sellPriceFor({ ...base, destBuyLadder }, 15)).toBe(140);
+    expect(sellPriceFor({ ...base, destBuyLadder }, 99)).toBe(120);
   });
 });
 

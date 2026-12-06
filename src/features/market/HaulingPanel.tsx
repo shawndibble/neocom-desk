@@ -94,7 +94,7 @@ import {
 } from './haulingHubs';
 import { rememberHaulingSummary, summarizeHaulingRows } from './haulingSummary';
 import { IskDelta } from '@/components/ui/IskDelta';
-import { useHaulingFees, useHaulingScan } from './useHaulingScan';
+import { useHaulingFees, useHaulingScan, useOrderSlots } from './useHaulingScan';
 import { useHaulingFill, useHaulingFillOffer } from './useHaulingFill';
 import {
   HAUL_MODES,
@@ -296,6 +296,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     params.maxprice
   );
   const fees = useHaulingFees(activeCharacterId);
+  const orderSlots = useOrderSlots(activeCharacterId);
 
   const rowFilters = useMemo<HaulingFilters>(
     () => ({
@@ -313,6 +314,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     mode,
     filters: rowFilters,
     maxSpend,
+    orderSlots: orderSlots?.free ?? null,
     holds: cargo?.holds ?? null,
     fees,
     enabled: loopShape,
@@ -403,6 +405,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   } = useHaulingPlanState({
     holds: cargo?.holds ?? null,
     maxSpend,
+    orderSlots: orderSlots?.free ?? null,
     fees,
     tableRows,
     scanKey,

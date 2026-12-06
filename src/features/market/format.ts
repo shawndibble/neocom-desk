@@ -78,6 +78,7 @@ export const BINDING_KEYS = {
   sales: 'market.hauling.rail.limitedSales',
   space: 'market.hauling.rail.limitedSpace',
   budget: 'market.hauling.rail.limitedBudget',
+  slots: 'market.hauling.rail.limitedSlots',
 } as const satisfies Record<NonNullable<TripPlan['binding']>, string>;
 
 export function loadNoteText(t: TFunction, line: TripLine, holds: readonly HoldUse[]): string {

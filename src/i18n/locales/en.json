@@ -15016,6 +15016,7 @@
         "supply": "all that is worth buying",
         "space": "limited by space",
         "budget": "limited by Max spend",
+        "slots": "no free order slot",
         "edited": "you set this",
         "none": "not selected"
       },
@@ -15119,6 +15120,7 @@
         "limitedSales": "Limited by sales: some items stop at a realistic share of a week's sales.",
         "limitedSpace": "The hold is full; space is the limit.",
         "limitedBudget": "Your Max spend is the limit.",
+        "limitedSlots": "Your free order slots are the limit: items past them are left off.",
         "selectHint": "Select an item to see its price math."
       },
       "fill": {

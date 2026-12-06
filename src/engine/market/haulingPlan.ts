@@ -39,7 +39,7 @@ export function isOnTrip(overrides: ReadonlyMap<number, TripOverride>, typeId: n
   return overrides.get(typeId)?.selected !== false;
 }
 
-export type QuantityLimit = 'sales' | 'supply' | 'space' | 'budget' | 'edited' | 'none';
+export type QuantityLimit = 'sales' | 'supply' | 'space' | 'budget' | 'slots' | 'edited' | 'none';
 
 export interface TripLine {
   typeId: number;
@@ -75,7 +75,7 @@ export const holdsCapacityM3 = (holds: readonly HoldUse[]): number =>
 export interface TripPlan {
   lines: TripLine[];
   totals: { volumeM3: number; cost: number; profit: number; items: number };
-  binding: 'space' | 'budget' | 'sales' | null;
+  binding: 'space' | 'budget' | 'slots' | 'sales' | null;
   holds: HoldUse[];
 }
 
@@ -85,7 +85,10 @@ export interface PlanTripInput {
   budgetIsk: number | null;
   fees: AppraisalNetFees;
   overrides: ReadonlyMap<number, TripOverride>;
+  orderSlots?: number | null;
 }
+
+export const postsOrder = (candidate: TripCandidate) => candidate.destBuyLadder === undefined;
 
 export function profitableDepth(
   candidate: TripCandidate,
@@ -308,9 +311,18 @@ export function planTrip(input: PlanTripInput): TripPlan {
   });
   sized.sort((a, b) => b.score - a.score);
 
+  let slotsLeft =
+    input.orderSlots == null
+      ? Infinity
+      : input.orderSlots -
+        candidates.filter((c) => postsOrder(c) && (lines.get(c.typeId)?.quantity ?? 0) > 0).length;
   for (const { candidate, cap, capLimit } of sized) {
     let quantity = cap;
     let limitedBy: QuantityLimit = capLimit;
+    if (postsOrder(candidate) && slotsLeft <= 0) {
+      quantity = 0;
+      limitedBy = 'slots';
+    }
 
     if (spaceLimits && candidate.unitVolumeM3 > 0) {
       const bySpace = eligibleHolds(holds, candidate).reduce(
@@ -337,6 +349,7 @@ export function planTrip(input: PlanTripInput): TripPlan {
     const line = place(candidate, sizedLine);
     lines.set(candidate.typeId, line);
     if (remainingBudget !== null) remainingBudget -= line.cost;
+    if (postsOrder(candidate) && line.quantity > 0) slotsLeft -= 1;
   }
 
   const ordered = candidates.map((c) => lines.get(c.typeId)!);
@@ -346,9 +359,11 @@ export function planTrip(input: PlanTripInput): TripPlan {
     ? 'space'
     : autoLines.some((l) => l.limitedBy === 'budget')
       ? 'budget'
-      : autoLines.some((l) => l.limitedBy === 'sales')
-        ? 'sales'
-        : null;
+      : autoLines.some((l) => l.limitedBy === 'slots')
+        ? 'slots'
+        : autoLines.some((l) => l.limitedBy === 'sales')
+          ? 'sales'
+          : null;
 
   return {
     lines: ordered,
@@ -368,4 +383,23 @@ export function multibuyText(lines: readonly { name: string; quantity: number }[
     .filter((l) => l.quantity > 0)
     .map((l) => `${l.name} ${l.quantity}`)
     .join('\n');
+}
+
+export function multisellText(
+  lines: readonly { name: string; quantity: number; price: number }[]
+): string {
+  return lines
+    .filter((l) => l.quantity > 0)
+    .map((l) => `${l.name} ${l.price.toFixed(2)}`)
+    .join('\n');
+}
+
+export function sellPriceFor(candidate: TripCandidate, quantity: number): number {
+  if (!candidate.destBuyLadder) return candidate.expectedPrice;
+  let left = quantity;
+  for (const level of candidate.destBuyLadder) {
+    left -= level.units;
+    if (left <= 0) return level.price;
+  }
+  return candidate.destBuyLadder.at(-1)?.price ?? candidate.expectedPrice;
 }
