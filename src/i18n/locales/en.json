@@ -8459,7 +8459,9 @@
       "communityInvite": "Couldn't load this invite",
       "vettingApplication": "Couldn't load this application",
       "skillCertificates": "Couldn't load your skill certificates"
-    }
+    },
+    "showAll": "Show all",
+    "hideAll": "Hide all"
   },
   "wallet": {
     "title": "Wallet",
@@ -18903,8 +18905,6 @@
       "fromGameData": "From the game data",
       "securityZeroAndBelow": "0.0 and below",
       "legend": "Legend",
-      "showAll": "Show all",
-      "hideAll": "Hide all",
       "resizePanel": "Resize the system panel",
       "ageNote": "{{window}} · updated {{age}}",
       "lastHour": "Last hour",

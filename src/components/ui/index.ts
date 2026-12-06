@@ -66,6 +66,7 @@ export { TypeIcon } from './TypeIcon';
 export { characterAvatarBoxClassName } from './characterAvatarBox';
 export type { CharacterAvatarSize } from './characterAvatarBox';
 export { FilterChip } from './FilterChip';
+export { LegendFilterActions, LegendToggle, type LegendFilter } from './LegendFilter';
 export { EditableValue } from './EditableValue';
 export { SegmentedControl } from './SegmentedControl';
 export { FilterBar, FilterField } from './FilterBar';

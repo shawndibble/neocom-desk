@@ -3,6 +3,7 @@ import { stubViewport } from '@/test/viewport';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import '@/i18n';
 import PriceHistoryChart, { HistoryTooltip } from './PriceHistoryChart';
+import { chartPriceDomain, type ChartRow } from './priceHistoryDomain';
 import type { TooltipContentProps } from 'recharts';
 import userEvent from '@testing-library/user-event';
 import { db } from '@/db';
@@ -200,7 +201,9 @@ describe('PriceHistoryChart', () => {
       render(
         <PriceHistoryChart points={POINTS} itemName="Tritanium" primaryRegionName="The Forge" />
       );
-      expect(screen.getByText('Average Price', { selector: 'span' })).toBeInTheDocument();
+      expect(
+        within(screen.getByRole('list')).getByRole('button', { name: 'Average Price' })
+      ).toBeInTheDocument();
       expect(screen.queryByText('The Forge average')).not.toBeInTheDocument();
     });
   });
@@ -486,7 +489,9 @@ describe('PriceHistoryChart', () => {
       const { rerender } = render(
         <PriceHistoryChart points={POINTS} itemName="Tritanium" primaryRegionId={10000060} />
       );
-      expect(screen.getByText('Average Price', { selector: 'span' })).toBeInTheDocument();
+      expect(
+        within(screen.getByRole('list')).getByRole('button', { name: 'Average Price' })
+      ).toBeInTheDocument();
       rerender(
         <PriceHistoryChart
           points={POINTS}
@@ -569,5 +574,115 @@ describe('PriceHistoryChart', () => {
     expect(screen.queryByText('Destroyed per day')).not.toBeInTheDocument();
     rerender(<PriceHistoryChart points={POINTS} itemName="Tritanium" />);
     expect(screen.queryByText('Destroyed per day')).not.toBeInTheDocument();
+  });
+});
+
+describe('legend filter', () => {
+  it('hides a series from its legend entry and brings it back, as a pressed toggle', async () => {
+    const user = userEvent.setup();
+    render(<PriceHistoryChart points={POINTS} itemName="Tritanium" />);
+    const volume = within(screen.getByRole('list')).getByRole('button', { name: 'Volume' });
+    expect(volume).toHaveAttribute('aria-pressed', 'true');
+    await user.click(volume);
+    expect(volume).toHaveAttribute('aria-pressed', 'false');
+    await user.click(volume);
+    expect(volume).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('hides every series with Hide all and shows them again with Show all', async () => {
+    const user = userEvent.setup();
+    render(<PriceHistoryChart points={POINTS} itemName="Tritanium" />);
+    const toggles = within(screen.getByRole('list'))
+      .getAllByRole('button')
+      .filter((b) => b.hasAttribute('aria-pressed'));
+    expect(toggles.map((b) => b.textContent)).toEqual([
+      'Traded range',
+      'Average Price',
+      'Volume',
+      'Orders',
+    ]);
+    const showAll = screen.getByRole('button', { name: 'Show all' });
+    const hideAll = screen.getByRole('button', { name: 'Hide all' });
+    expect(showAll).toBeDisabled();
+    await user.click(hideAll);
+    expect(toggles.every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true);
+    expect(hideAll).toBeDisabled();
+    await user.click(showAll);
+    expect(toggles.every((b) => b.getAttribute('aria-pressed') === 'true')).toBe(true);
+  });
+
+  it('keeps the explainer outside the toggle, so no button nests in another', () => {
+    render(<PriceHistoryChart points={POINTS} itemName="Tritanium" />);
+    const legend = screen.getByRole('list');
+    const range = within(legend).getByRole('button', { name: 'Traded range' });
+    expect(range).not.toContainElement(
+      within(legend).getByRole('button', { name: 'About Traded range' })
+    );
+  });
+
+  it('drops a hidden series from the tooltip', () => {
+    render(
+      <HistoryTooltip
+        {...({} as TooltipContentProps)}
+        active
+        label="2026-08-01"
+        payload={
+          [
+            {
+              payload: {
+                date: '2026-08-01',
+                dateLabel: '2026-08-01',
+                average: 10,
+                lowest: 8,
+                highest: 14,
+                volume: 500,
+                orderCount: 12,
+                range: [8, 14],
+                movingAverage: undefined,
+                comparison: {},
+                buy: {},
+                sell: {},
+              },
+            },
+          ] as never
+        }
+        comparisons={[]}
+        primaryAverageLabel="Average Price"
+        comparedAverageLabel={() => ''}
+        openLines={[]}
+        series="both"
+        hidden={new Set(['volume', 'range'])}
+      />
+    );
+    expect(screen.getByText(/Average Price:/)).toBeInTheDocument();
+    expect(screen.getByText(/Orders:/)).toBeInTheDocument();
+    expect(screen.queryByText(/Volume:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Traded range:/)).not.toBeInTheDocument();
+  });
+});
+
+describe('chartPriceDomain', () => {
+  const rows = [
+    { lowest: 8, highest: 14, average: 10, comparison: {}, buy: {}, sell: {} },
+    { lowest: 11, highest: 13, average: 12, comparison: {}, buy: {}, sell: {} },
+  ] as unknown as ChartRow[];
+  const plotted = {
+    range: true,
+    average: true,
+    movingAverage: false,
+    comparisonIds: [],
+    open: [],
+  };
+
+  it('spans the traded range while it is shown', () => {
+    expect(chartPriceDomain(rows, plotted)).toEqual([8, 14]);
+  });
+
+  it('rescales to the lines still shown once the traded range is hidden', () => {
+    expect(chartPriceDomain(rows, { ...plotted, range: false })).toEqual([10, 12]);
+  });
+
+  it('falls back to a unit domain when nothing priced is shown', () => {
+    expect(chartPriceDomain(rows, { ...plotted, range: false, average: false })).toEqual([0, 1]);
   });
 });
