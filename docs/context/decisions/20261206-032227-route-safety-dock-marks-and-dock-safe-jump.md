@@ -9,4 +9,4 @@ _Recorded 2026-12-06 · issue #7133._
 - **Route jump legs read the active Character's Jump Drive Calibration and Jump Fuel Conservation**, replacing the "skills at V" assumption in `20261009-032719`. With no Character or no skills read, V is still assumed and the hint says so.
 - **On the Star Map, docks show as a thin `TEXT` ring**: around docked systems in Jump Drive Range, and around each jump landing with a dock on the trip overlay, each with a legend entry. The system panel lists the known structures in a system under the Stations list, saying whether the app knows each from the corporation or from a Character that saw it.
 - **While the dock list is still loading, or fails, the route plans without the dock rule** and replans when it arrives, rather than holding Route Safety on a spinner. The rows then carry no dock marks, the same as an unknown dock.
-- **Wait per hop is not in this change.** The jump rows have no per-hop line to carry it yet; it is its own follow-up issue.
+- **Wait per hop is not in this change.** The jump rows have no per-hop line to carry it yet; it is its own follow-up, issue #7137.
