@@ -2,6 +2,7 @@ import { isOfflineFailure, isUnconfirmedWrite } from '@/esi/client';
 import { EsiError } from '@/esi/errors';
 import { postAutopilotWaypoint } from '@/esi/endpoints';
 import { reportWriteAuthFailure } from '@/esi/writeAuthFailure';
+import { useWaypointDestination } from '@/stores/waypointDestination';
 
 export type SetWaypointsResult =
   | { ok: true; set: number }
@@ -28,8 +29,10 @@ export async function setWaypointsInGame(
       await postAutopilotWaypoint(characterId, destinationId, {
         clearOtherWaypoints: clearOthers && index === 0,
       });
+      useWaypointDestination.getState().mark(characterId);
     } catch (err) {
       if (isOfflineFailure(err)) {
+        if (isUnconfirmedWrite(err)) useWaypointDestination.getState().mark(characterId);
         return isUnconfirmedWrite(err)
           ? { ok: false, set: index, message: null, offline: true, unconfirmed: true }
           : { ok: false, set: index, message: null, offline: true };

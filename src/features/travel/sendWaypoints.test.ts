@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db';
 import { EsiError, EsiOfflineError, EsiTimeoutError } from '@/esi/errors';
+import { useWaypointDestination } from '@/stores/waypointDestination';
 
 const postAutopilotWaypointMock = vi.hoisted(() => vi.fn());
 vi.mock('@/esi/endpoints', () => ({ postAutopilotWaypoint: postAutopilotWaypointMock }));
@@ -9,10 +10,29 @@ import { setWaypointsInGame } from './sendWaypoints';
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  useWaypointDestination.setState({ withDestination: new Set() });
   await db.tokens.clear();
 });
 
 describe('setWaypointsInGame', () => {
+  it('marks the character as having a destination after a successful write', async () => {
+    postAutopilotWaypointMock.mockResolvedValue({ data: null });
+    await setWaypointsInGame(7, [30000002]);
+    expect(useWaypointDestination.getState().withDestination.has(7)).toBe(true);
+  });
+
+  it('leaves the character unmarked when the write fails', async () => {
+    postAutopilotWaypointMock.mockRejectedValue(new EsiError(500, 'boom'));
+    await setWaypointsInGame(7, [30000002]);
+    expect(useWaypointDestination.getState().withDestination.has(7)).toBe(false);
+  });
+
+  it('marks the character when the write may have landed but was unconfirmed', async () => {
+    postAutopilotWaypointMock.mockRejectedValue(new EsiTimeoutError(30_000, true));
+    await setWaypointsInGame(7, [30000002]);
+    expect(useWaypointDestination.getState().withDestination.has(7)).toBe(true);
+  });
+
   it('clears with the first waypoint, then adds the rest in order', async () => {
     postAutopilotWaypointMock.mockResolvedValue({ data: null });
     const result = await setWaypointsInGame(7, [30000002, 30000003, 30000001]);

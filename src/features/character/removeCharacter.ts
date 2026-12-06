@@ -18,6 +18,7 @@ import { deleteFeedForCharacter } from '@/features/notifications/feed';
 import { scheduleProjectionRebuild } from '@/features/notifications/projectionRebuildScheduler';
 import { unregisterProjectionRegistration } from '@/features/notifications/projectionUpload';
 import { useActiveCharacter } from '@/stores/activeCharacter';
+import { useWaypointDestination } from '@/stores/waypointDestination';
 import {
   deleteAlertGrantsBestEffort,
   forgetAlertsGrants,
@@ -133,6 +134,7 @@ export async function removeCharacter(characterId: number, syncPush = true): Pro
   await forgetCorpLoginsOutside(await remainingCorporations()).catch(captureException);
   await dropCharacterHubEntry(characterId).catch(() => {});
   await forgetAlertsGrants([characterId]);
+  useWaypointDestination.getState().clear(characterId);
   if (isSyncConfigured()) await removeCharacterSession(characterId).catch(() => {});
   await refreshAppBadge();
   await purgeCharacterCacheOrSuppress(characterId);
