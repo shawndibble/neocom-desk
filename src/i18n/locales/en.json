@@ -24615,7 +24615,7 @@
       },
       "undock": {
         "name": "Fit a ship and undock",
-        "summary": "Paste a fit, make it flyable, train what is missing, find the cheapest hub and plot a safer route."
+        "summary": "Paste a fit, make it flyable, compare module variations, train what is missing, see what you still need to buy, find the cheapest hub and plot a safer route."
       },
       "skills": {
         "name": "Plan your skills",

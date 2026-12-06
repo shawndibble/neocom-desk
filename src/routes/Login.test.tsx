@@ -284,7 +284,7 @@ describe('Login', () => {
     ).toBeInTheDocument();
     const tour = within(screen.getByRole('region', { name: /watch it work/i }));
     const picker = within(tour.getByRole('group', { name: 'Walkthrough videos' }));
-    expect(picker.getAllByRole('button')).toHaveLength(12);
+    expect(picker.getAllByRole('button')).toHaveLength(6);
     expect(picker.queryByRole('button', { name: /compare fittings/i })).toBeNull();
     expect(picker.getByRole('button', { name: 'Play The quick tour (1:38)' })).toHaveAttribute(
       'aria-current',
@@ -301,14 +301,16 @@ describe('Login', () => {
     const user = userEvent.setup();
     renderLogin();
     const tour = within(await screen.findByRole('region', { name: /watch it work/i }));
-    await user.click(tour.getByRole('button', { name: 'Play Move house (5:04)' }));
-    expect(tour.getByRole('button', { name: 'Play Move house (5:04)' })).toHaveAttribute(
+    await user.click(tour.getByRole('button', { name: 'Play Plan your skills (5:14)' }));
+    expect(tour.getByRole('button', { name: 'Play Plan your skills (5:14)' })).toHaveAttribute(
       'aria-current',
       'true'
     );
-    expect(tour.getByLabelText('EVE Online Moving Night: Haul Everything to Nullsec').tagName).toBe(
-      'IFRAME'
-    );
+    expect(
+      tour.getByLabelText(
+        'Plan Your EVE Online Skills: A Faster Queue, Remaps, Accelerators and Masteries'
+      ).tagName
+    ).toBe('IFRAME');
   });
 
   it('renders no unresolved i18n keys anywhere on the page', async () => {
