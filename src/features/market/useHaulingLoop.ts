@@ -18,6 +18,7 @@ import { scanHaulingLane } from './haulingScanRun';
 import {
   filterHaulingRows,
   toViewRows,
+  withCandidateDemand,
   type HaulingFilters,
   type HaulingViewRow,
 } from './haulingView';
@@ -177,26 +178,11 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       startSystemId: data.startSystemId ?? startHub?.systemId ?? null,
       startHub,
       located: data.startSystemId !== null,
-      rowOf: (line) => {
-        const lane = shownByLane
-          .get(laneKey(line.buyAt, line.sellAt))
-          ?.find((r) => r.typeId === line.typeId);
-        if (!lane) return undefined;
-        const { destBuyLadder, demandCapUnits } = line.candidate;
-        if (lane.mode === 'instant')
-          return destBuyLadder === lane.destBuyLadder
-            ? lane
-            : toViewRows(
-                [{ ...lane, destBuyLadder: [...(destBuyLadder ?? [])] }],
-                () => lane.fees
-              )[0];
-        return demandCapUnits === lane.sale.demandCapUnits
-          ? lane
-          : toViewRows(
-              [{ ...lane, sale: { ...lane.sale, demandCapUnits: demandCapUnits ?? 0 } }],
-              () => lane.fees
-            )[0];
-      },
+      rowOf: (line) =>
+        withCandidateDemand(
+          shownByLane.get(laneKey(line.buyAt, line.sellAt))?.find((r) => r.typeId === line.typeId),
+          line.candidate
+        ),
       fetchedAt: Math.min(...[...data.scans.values()].map((scan) => scan.fetchedAt)),
       preference: data.preference,
     };

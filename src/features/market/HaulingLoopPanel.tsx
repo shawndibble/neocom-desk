@@ -175,16 +175,14 @@ function useLegColumns(nameOf: (id: string) => string): DataTableColumn<Leg>[] {
 
 function useLineColumns(
   leg: Leg,
-  nameOf: (id: string) => string,
-  opens: (line: CarryLine) => boolean
+  nameOf: (id: string) => string
 ): Record<'bought' | 'carried', DataTableColumn<CarryLine>[]> {
   const { t } = useTranslation();
   const item: DataTableColumn<CarryLine> = {
     id: 'item',
     header: t('market.hauling.columns.item'),
     primary: true,
-    render: (line) =>
-      opens(line) ? <span className={entityLinkClassName()}>{line.name}</span> : line.name,
+    render: (line) => <span className={entityLinkClassName()}>{line.name}</span>,
   };
   const bring: DataTableColumn<CarryLine> = {
     id: 'bring',
@@ -264,7 +262,7 @@ function LegItems({
 }) {
   const { t } = useTranslation();
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const columns = useLineColumns(leg, nameOf, (line) => rowOf(line) !== undefined);
+  const columns = useLineColumns(leg, nameOf);
   const [widthRef, [cards = false]] = useElementNarrowerThan<HTMLDivElement>([ITEM_TABLE_MIN_REM]);
   const { bought, carriedIn, holds } = leg.plan;
   const openLine = [...bought, ...carriedIn].find((line) => lineKey(line) === openKey);
@@ -273,7 +271,6 @@ function LegItems({
   const rowOpens = {
     rowKey: lineKey,
     selectedRowKey: openKey,
-    rowClickable: (line: CarryLine) => rowOf(line) !== undefined,
     onRowClick: (line: CarryLine) =>
       setOpenKey((open) => (open === lineKey(line) ? null : lineKey(line))),
   };

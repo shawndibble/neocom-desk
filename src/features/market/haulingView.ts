@@ -136,3 +136,18 @@ export function filterHaulingRows(
 export function formatDaysToSell(days: number): string {
   return days > 99 ? '99+' : String(Math.max(1, Math.round(days)));
 }
+
+export function withCandidateDemand(
+  row: HaulingViewRow | undefined,
+  candidate: TripCandidate
+): HaulingViewRow | undefined {
+  if (!row) return undefined;
+  const { destBuyLadder, demandCapUnits } = candidate;
+  if (row.mode === 'instant')
+    return destBuyLadder === row.destBuyLadder
+      ? row
+      : toViewRow({ ...row, destBuyLadder: [...(destBuyLadder ?? [])] }, row.fees);
+  return demandCapUnits === row.sale.demandCapUnits
+    ? row
+    : toViewRow({ ...row, sale: { ...row.sale, demandCapUnits: demandCapUnits ?? 0 } }, row.fees);
+}
