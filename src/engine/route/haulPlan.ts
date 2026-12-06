@@ -101,6 +101,9 @@ const EPS = 1e-9;
 const stacksM3 = (stacks: readonly HaulStack[]) =>
   stacks.reduce((sum, s) => sum + s.quantity * s.unitM3, 0);
 
+const stacksIsk = (stacks: readonly HaulStack[]) =>
+  stacks.reduce((sum, s) => sum + s.quantity * (s.unitIsk ?? 0), 0);
+
 export function planHaul(input: HaulInput): HaulPlan {
   const { graph, options = {}, characters, capacityM3, destination } = input;
   const maxStops = input.maxStops ?? MAX_STOPS;
@@ -212,7 +215,7 @@ export function planHaul(input: HaulInput): HaulPlan {
           stacks = next.stacks ? takeStacks(next.stacks, take, last, null) : undefined;
           next.m3 -= take;
         }
-        const isk = stacks?.reduce((sum, s) => sum + s.quantity * (s.unitIsk ?? 0), 0);
+        const isk = stacks && stacksIsk(stacks);
         leg(
           trips,
           'pickup',
@@ -273,10 +276,7 @@ export function planHaul(input: HaulInput): HaulPlan {
       flights.splice(flights.indexOf(next), 1);
       trips += 1;
       const m3 = stacksM3(next.stacks ?? []);
-      const isk =
-        valued && next.stacks
-          ? next.stacks.reduce((sum, s) => sum + s.quantity * (s.unitIsk ?? 0), 0)
-          : undefined;
+      const isk = valued && next.stacks ? stacksIsk(next.stacks) : undefined;
       const ships = [next.ship];
       leg(trips, 'pickup', start, next.pickup, m3, next.pickup.locationId, next.stacks, ships, isk);
       leg(trips, 'delivery', next.pickup, destination, m3, null, undefined, ships, isk);

@@ -407,6 +407,19 @@ function MovePlanTabBody({
     setSearchedStation(searched);
   }
 
+  async function ensureHolds(typeIds: readonly number[], profile: PilotProfile): Promise<number> {
+    const todo = [...new Set(typeIds)].filter((id) => !hullHolds.current.has(id));
+    let failures = 0;
+    await mapWithConcurrencyLimit(todo, HULL_CONCURRENCY, async (typeId) => {
+      try {
+        hullHolds.current.set(typeId, await hullPackHolds(typeId, profile));
+      } catch {
+        failures += 1;
+      }
+    });
+    return failures;
+  }
+
   async function loadHulls(): Promise<{
     hulls: MoveHull[];
     sizing: PlanState['haulerSizing'];
@@ -421,15 +434,10 @@ function MovePlanTabBody({
       buildHullCatalogue([...catalogue.groupsById.values()], catalogue.marketTypes).find(
         (c) => c.name === HAULER_CLASS
       )?.hulls ?? [];
-    const todo = haulers.filter((h) => !hullHolds.current.has(h.typeId));
-    let sizingFailures = 0;
-    await mapWithConcurrencyLimit(todo, HULL_CONCURRENCY, async (hull) => {
-      try {
-        hullHolds.current.set(hull.typeId, await hullPackHolds(hull.typeId, profile));
-      } catch {
-        sizingFailures += 1;
-      }
-    });
+    const sizingFailures = await ensureHolds(
+      haulers.map((h) => h.typeId),
+      profile
+    );
     const owned = new Set(
       loaded.sources.flatMap((s) => s.assets.filter((a) => a.is_singleton).map((a) => a.type_id))
     );
@@ -461,11 +469,7 @@ function MovePlanTabBody({
   async function loadShipHolds(typeIds: readonly number[]): Promise<Map<number, PackHold[]>> {
     const { profile, profileFailed, skillsKnown } = hullSource.current;
     if (!profile || profileFailed || !skillsKnown) return new Map();
-    const todo = [...new Set(typeIds)].filter((id) => !hullHolds.current.has(id));
-    await mapWithConcurrencyLimit(todo, HULL_CONCURRENCY, async (typeId) => {
-      const holds = await hullPackHolds(typeId, profile).catch(() => null);
-      if (holds) hullHolds.current.set(typeId, holds);
-    });
+    await ensureHolds(typeIds, profile);
     return new Map(typeIds.map((id) => [id, hullHolds.current.get(id) ?? []]));
   }
 

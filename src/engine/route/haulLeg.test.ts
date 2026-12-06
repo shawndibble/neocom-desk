@@ -216,8 +216,7 @@ describe('legStopAction', () => {
     expect(legStopAction(flight, flight[0])).toEqual({
       kind: 'take',
       ships: ['Raven'],
-      m3: 20,
-      stacks: load,
+      load: { m3: 20, stacks: load },
     });
   });
 });
