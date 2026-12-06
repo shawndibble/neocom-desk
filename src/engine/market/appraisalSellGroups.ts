@@ -1,5 +1,6 @@
 import { salesTax } from '@/engine/industry/fees';
 import { rowFigures } from './appraisalRowFigures';
+import { HAULING_THRESHOLDS } from './haulingMarket';
 import {
   appraisalUndercut,
   brokerFeeFor,
@@ -23,7 +24,12 @@ export interface MinListGain {
 export interface ItemSales {
   perDay: number;
   daysWithTrades: number;
-  rarely: boolean;
+  days: number;
+}
+
+export function tradesRarely({ daysWithTrades, days }: ItemSales): boolean {
+  const { burstsMin, historyDays } = HAULING_THRESHOLDS;
+  return daysWithTrades * historyDays < burstsMin * days;
 }
 
 export interface AppraisalSellPlanOptions {
@@ -128,7 +134,7 @@ export function daysToClear(quantity: number, perDay: number): number | null {
 
 function isSlow(item: AppraisalItem, sales: AppraisalSellPlanOptions['sales']) {
   const sold = sales?.(item.typeId) ?? null;
-  return sold !== null && (sold.rarely || item.quantity > sold.perDay * SLOW_SELL_DAYS);
+  return sold !== null && (tradesRarely(sold) || item.quantity > sold.perDay * SLOW_SELL_DAYS);
 }
 
 export function appraisalSellGroups(

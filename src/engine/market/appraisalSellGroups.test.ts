@@ -4,6 +4,7 @@ import {
   appraisalRowTurnIn,
   appraisalSellGroups,
   daysToClear,
+  tradesRarely,
   type AppraisalSellPlanOptions,
   type AppraisalTurnInLookup,
   type ItemSales,
@@ -37,7 +38,7 @@ function groups(items: AppraisalItem[], turnIn?: AppraisalTurnInLookup) {
 }
 
 function sold(perDay: number, overrides: Partial<ItemSales> = {}): ItemSales {
-  return { perDay, daysWithTrades: 30, rarely: false, ...overrides };
+  return { perDay, daysWithTrades: 30, days: 30, ...overrides };
 }
 
 function ids(items: readonly AppraisalItem[]) {
@@ -285,15 +286,24 @@ describe('appraisalSellGroups after fees', () => {
 
   it('counts an item with no sales in the region as slow, and none when sales are unknown', () => {
     const items = [bulk({ typeId: 1, buy: 100, sell: 300 })];
-    expect(ids([...plan(items, { sales: () => sold(0, { rarely: true }) }).slow])).toEqual([1]);
+    expect(ids([...plan(items, { sales: () => sold(0, { daysWithTrades: 0 }) }).slow])).toEqual([
+      1,
+    ]);
     expect([...plan(items, { sales: () => null }).slow]).toEqual([]);
   });
 
-  it('counts an item that trades rarely as slow, even when one sale would clear it', () => {
+  it('counts an item that trades on few days as slow, even when one sale would clear it', () => {
     const pants = item({ typeId: 1, quantity: 1, buy: 9_260_000, sell: 50_000_000 });
-    const g = plan([pants], { sales: () => sold(8 / 30, { daysWithTrades: 6, rarely: true }) });
+    const g = plan([pants], { sales: () => sold(8 / 30, { daysWithTrades: 6 }) });
     expect(ids([...g.slow])).toEqual([1]);
     expect([...plan([pants], { sales: () => sold(8 / 30) }).slow]).toEqual([]);
+  });
+
+  it('judges few trading days against the days the sales cover', () => {
+    expect(tradesRarely(sold(1, { daysWithTrades: 7 }))).toBe(true);
+    expect(tradesRarely(sold(1, { daysWithTrades: 8 }))).toBe(false);
+    expect(tradesRarely(sold(1, { daysWithTrades: 2, days: 5 }))).toBe(false);
+    expect(tradesRarely(sold(1, { daysWithTrades: 1, days: 5 }))).toBe(true);
   });
 
   it('prices each item on its chosen route and its gain over the next best', () => {

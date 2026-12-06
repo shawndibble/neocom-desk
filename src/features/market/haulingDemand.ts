@@ -2,11 +2,7 @@ import { useCallback } from 'react';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { loadWithCache, GLOBAL_CACHE_CHARACTER_ID } from '@/esi/cache';
 import { R2_SNAPSHOT_ORIGIN, fetchJson } from '@/features/contractSearch/r2OfferSnapshot';
-import {
-  HAULING_THRESHOLDS,
-  demandFromAggregate,
-  type DemandAggregate,
-} from '@/engine/market/haulingMarket';
+import { HAULING_THRESHOLDS, type DemandAggregate } from '@/engine/market/haulingMarket';
 import type { ItemSales } from '@/engine/market/appraisalSellGroups';
 import { HOUR_MS, DAY_MS } from '@/lib/age';
 
@@ -28,12 +24,10 @@ export function soldPerDay(demand: HaulingDemand | null, typeId: number): number
 
 export function itemSales(demand: HaulingDemand | null, typeId: number): ItemSales | null {
   if (demand === null) return null;
-  const aggregate = demand.types.get(typeId);
-  if (!aggregate) return { perDay: 0, daysWithTrades: 0, rarely: true };
   return {
-    perDay: aggregate.volume / demand.days,
-    daysWithTrades: aggregate.daysWithTrades,
-    rarely: demandFromAggregate(aggregate).demand === 'rarely',
+    perDay: soldPerDay(demand, typeId) ?? 0,
+    daysWithTrades: demand.types.get(typeId)?.daysWithTrades ?? 0,
+    days: demand.days,
   };
 }
 

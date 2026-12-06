@@ -50,7 +50,7 @@ describe('parseHaulingDemand', () => {
 });
 
 describe('itemSales', () => {
-  it('gives the daily rate, the trading days, and whether the item trades rarely', () => {
+  it('gives the daily rate, the trading days and the days they cover', () => {
     const demand = parseHaulingDemand({
       ...OBJECT,
       types: {
@@ -58,9 +58,9 @@ describe('itemSales', () => {
         33787: [8, 6, 8, 34e6, '2026-12-02', 34e6, 30e6],
       },
     });
-    expect(itemSales(demand, 34)).toEqual({ perDay: 100, daysWithTrades: 30, rarely: false });
-    expect(itemSales(demand, 33787)).toEqual({ perDay: 8 / 30, daysWithTrades: 6, rarely: true });
-    expect(itemSales(demand, 99)).toEqual({ perDay: 0, daysWithTrades: 0, rarely: true });
+    expect(itemSales(demand, 34)).toEqual({ perDay: 100, daysWithTrades: 30, days: 30 });
+    expect(itemSales(demand, 33787)).toEqual({ perDay: 8 / 30, daysWithTrades: 6, days: 30 });
+    expect(itemSales(demand, 99)).toEqual({ perDay: 0, daysWithTrades: 0, days: 30 });
     expect(itemSales(null, 34)).toBeNull();
   });
 });

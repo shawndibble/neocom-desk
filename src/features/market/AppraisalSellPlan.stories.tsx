@@ -56,7 +56,7 @@ const SOLD_PER_DAY: Record<number, number> = { 21922: 480, 25607: 2 };
 const sales = (typeId: number) => ({
   perDay: SOLD_PER_DAY[typeId] ?? 5_000,
   daysWithTrades: 30,
-  rarely: false,
+  days: 30,
 });
 const ORDER_SLOTS = { limit: 65, open: 59, free: 6 };
 
