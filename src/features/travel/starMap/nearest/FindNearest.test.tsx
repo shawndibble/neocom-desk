@@ -32,8 +32,8 @@ vi.mock('@/features/standings/reprocessingTaxMarks', () => ({
 vi.mock('@/features/character/factionWarfare', () => ({
   loadFwStats: (...args: unknown[]) => loadFwStats(...args),
 }));
-vi.mock('@/features/travel/starMap/layers/fwLayer', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/travel/starMap/layers/fwLayer')>()),
+vi.mock('@/features/travel/starMap/fwData', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/travel/starMap/fwData')>()),
   loadFwSystems: () => loadFwSystems(),
 }));
 vi.mock('@/sde/agents', async (importOriginal) => {
@@ -310,6 +310,18 @@ describe('FindNearest', () => {
       await userEvent.click(screen.getByRole('option', { name: 'Either side' }));
       await userEvent.click(screen.getByRole('checkbox', { name: 'Vulnerable only' }));
       expect(await rows()).toEqual(['Perimeter 1.0Gallente · 100% contested · Vulnerable1 jump']);
+    });
+
+    it('lists nothing until the enlistment is read, so rows never flash unfiltered', async () => {
+      useActiveCharacter.setState({ activeCharacterId: 7 });
+      loadFwSystems.mockClear();
+      let enlist: (stats: unknown) => void = () => {};
+      loadFwStats.mockReturnValue(new Promise((resolve) => (enlist = resolve)));
+      await openFw();
+
+      expect(loadFwSystems).not.toHaveBeenCalled();
+      enlist({ factionId: 500001 });
+      expect(await rows()).toHaveLength(2);
     });
 
     it('offers no side filter without an enlisted Character and filters on contested share', async () => {

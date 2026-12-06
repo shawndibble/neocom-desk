@@ -1,22 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { FW_ENEMY, fwMatches, parseFwSystems, type FwFilter } from './fwNearest';
+import { fwMatches, parseFwSystems, type FwFilter } from './fwNearest';
 
 const any: FwFilter = { side: 'any', pilotFaction: null, minContested: 0, vulnerableOnly: false };
 const held = (faction: 'caldari' | 'gallente', contested = 10, vulnerable = false) => ({
   faction,
   contested,
   vulnerable,
-});
-
-describe('FW_ENEMY', () => {
-  it('pairs each empire with the other side of its warzone', () => {
-    expect(FW_ENEMY).toEqual({
-      amarr: 'minmatar',
-      minmatar: 'amarr',
-      caldari: 'gallente',
-      gallente: 'caldari',
-    });
-  });
 });
 
 describe('fwMatches', () => {

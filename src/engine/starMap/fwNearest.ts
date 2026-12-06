@@ -8,7 +8,7 @@ export interface FwSystemState {
   vulnerable: boolean;
 }
 
-export const FW_ENEMY: Record<EmpireFaction, EmpireFaction> = {
+const FW_ENEMY: Record<EmpireFaction, EmpireFaction> = {
   amarr: 'minmatar',
   minmatar: 'amarr',
   caldari: 'gallente',
@@ -19,11 +19,12 @@ export const FW_SIDES = ['enemy', 'own', 'any'] as const;
 export type FwSide = (typeof FW_SIDES)[number];
 
 export const FW_CONTESTED_STEPS = [0, 25, 50, 75] as const;
+export type FwContestedStep = (typeof FW_CONTESTED_STEPS)[number];
 
 export interface FwFilter {
   side: FwSide;
   pilotFaction: EmpireFaction | null;
-  minContested: number;
+  minContested: FwContestedStep;
   vulnerableOnly: boolean;
 }
 

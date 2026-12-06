@@ -14,7 +14,7 @@ import { loadReprocessingTaxMarks } from '@/features/standings/reprocessingTaxMa
 import type { JumpBasis } from '@/features/route/jumpBasis';
 import { localJumpDistances } from '@/features/route/localRoute';
 import { loadIncursions } from '@/features/travel/incursionsData';
-import { fwFigureText, loadFwSystems } from '@/features/travel/starMap/layers/fwLayer';
+import { fwFigureText, loadFwSystems } from '@/features/travel/starMap/fwData';
 import { loadTheraConnections } from '@/lib/eveScout';
 import { TRADE_HUBS } from '@/market/hubs';
 import { loadAgents } from '@/sde/agents';
