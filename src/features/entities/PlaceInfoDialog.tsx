@@ -96,7 +96,6 @@ export function PlaceInfoDialog({
         regionName={regionName}
         systemName={name}
         signedIn={scopeId !== null}
-        actions={<SetDestinationButton locationId={id} placeName={name} />}
       />
     ) : (
       <div className="space-y-4">

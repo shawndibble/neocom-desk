@@ -104,6 +104,33 @@ vi.mock('@/features/travel/routeKillsData', () => ({
     ],
   })),
 }));
+vi.mock('@/lib/zkillboard', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/zkillboard')>()),
+  fetchSystemStats: vi.fn(async () => ({
+    ok: true,
+    stats: {
+      week: { kills: 1575, pilots: 797, corporations: 399, alliances: 128, ships: 222 },
+      soloRatio: 42.7,
+      avgGangSize: 2.1,
+      hourOfDay: Array.from({ length: 24 }, (_, h) => h),
+      months: [
+        { year: 2026, month: 11, ships: 8023 },
+        { year: 2026, month: 12, ships: 747 },
+      ],
+    },
+  })),
+}));
+vi.mock('@/features/travel/starMap/useStarMapModel', () => ({
+  loadStarMapModel: vi.fn(async () => ({
+    byId: new Map([[30000142, { constellationId: 20000020 }]]),
+    constellationName: () => 'Ameinaka',
+  })),
+}));
+vi.mock('@/features/travel/starMap/layers/sovLayer', () => ({
+  loadSov: vi.fn(async () => ({
+    values: new Map([[30000142, { name: 'Test Alliance' }]]),
+  })),
+}));
 vi.mock('@/sde/jumpGraph', () => ({
   loadJumpGraph: vi.fn(async () => new Map([[30000142, [30000144]]])),
 }));
@@ -130,10 +157,10 @@ import { writeCached } from '@/esi/cache';
 import { seedCharacter } from '@/test/seed';
 import { PlaceInfoDialog } from './PlaceInfoDialog';
 
-function renderPlace(id: number) {
+function renderPlace(id: number, onBack?: () => void) {
   return render(
     <MemoryRouter>
-      <PlaceInfoDialog id={id} onClose={vi.fn()} />
+      <PlaceInfoDialog id={id} onClose={vi.fn()} onBack={onBack} />
     </MemoryRouter>
   );
 }
@@ -279,6 +306,39 @@ describe('PlaceInfoDialog', () => {
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Fitting/ }));
     expect(screen.getByText('No station here has all of these.')).toBeInTheDocument();
+  });
+
+  it('shows the danger figures and the activity patterns from zKillboard', async () => {
+    renderPlace(30000142);
+    expect(await screen.findByText('1,575')).toBeInTheDocument();
+    expect(screen.getByText('797')).toBeInTheDocument();
+    expect(screen.getByText('43%')).toBeInTheDocument();
+    expect(screen.getByText('2.1')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('img', { name: /276 ships destroyed, by hour of day in UTC/ })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: /8,770 ships destroyed in the last 12 months/ })
+    ).toBeInTheDocument();
+  });
+
+  it('names the constellation and who holds the system', async () => {
+    renderPlace(30000142);
+    expect(await screen.findByText(/Ameinaka/)).toBeInTheDocument();
+    expect(await screen.findByText(/Held by Test Alliance/)).toBeInTheDocument();
+  });
+
+  it('offers Show on map and Avoid beside the destination', async () => {
+    renderPlace(30000142);
+    expect(await screen.findByRole('button', { name: 'Show Jita on the map' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Avoid/ })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('returns to the place it replaced with the Back arrow', async () => {
+    const onBack = vi.fn();
+    renderPlace(30000142, onBack);
+    await userEvent.click(await screen.findByRole('button', { name: 'Back' }));
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   it("says when a system's stations fail to load, with a retry", async () => {

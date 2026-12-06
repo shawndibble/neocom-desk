@@ -1,12 +1,13 @@
 import { useTranslation } from 'react-i18next';
+import { sum } from '@/engine/math';
 import { STALE_AFTER } from '@/esi/cache';
 import { shipKillHeatColor } from '@/engine/route/killHeat';
 import { loadSystemActivity } from '@/features/route/routeSafetyData';
 import { formatNumber } from '@/lib/numberLocale';
 import { useWindowedLoad } from '@/lib/useAsyncLoad';
-import { HourlyBars } from './HourlyBars';
+import { BarChart } from './BarChart';
 import { InfoSection } from './InfoSection';
-import { KillsGate } from './KillsGate';
+import { ZkillGate } from './ZkillGate';
 import { NO_DATA, StatTile } from './StatTile';
 import { useSystemKills } from './useSystemKills';
 
@@ -23,8 +24,8 @@ export function ActivitySection({ systemId }: { systemId: number }) {
   const jumps = esi?.jumps ? (esi.jumps.get(systemId) ?? 0) : null;
   const dayOf = (field: 'ships' | 'pods') =>
     day?.ok
-      ? t(day.summary.capped ? 'placeInfo.system.last24hCapped' : 'placeInfo.system.last24h', {
-          count: formatNumber(day.summary.lastDay[field]),
+      ? t(day.value.capped ? 'placeInfo.system.last24hCapped' : 'placeInfo.system.last24h', {
+          count: formatNumber(day.value.lastDay[field]),
         })
       : undefined;
   const show = (value: number | null) => (value === null ? NO_DATA : formatNumber(value));
@@ -48,16 +49,21 @@ export function ActivitySection({ systemId }: { systemId: number }) {
       </div>
       <div className="mt-3">
         <p className="mb-1.5 text-[0.6875rem] text-text-dim">{t('placeInfo.system.barsTitle')}</p>
-        <KillsGate load={dayLoad}>
+        <ZkillGate load={dayLoad}>
           {(summary) => (
             <>
-              <HourlyBars counts={summary.hourlyShips} />
+              <BarChart
+                counts={summary.hourlyShips}
+                label={t('placeInfo.system.barsLabel', { count: sum(summary.hourlyShips) })}
+                startLabel={t('placeInfo.system.barsStart')}
+                endLabel={t('placeInfo.system.barsEnd')}
+              />
               {summary.capped && (
                 <p className="mt-1 text-xs text-text-dim">{t('placeInfo.system.barsCapped')}</p>
               )}
             </>
           )}
-        </KillsGate>
+        </ZkillGate>
       </div>
     </InfoSection>
   );

@@ -26,7 +26,7 @@ export function StatTile({
       >
         {value}
       </div>
-      {sub !== undefined && <div className="truncate text-xs text-text-dim">{sub}</div>}
+      {sub !== undefined && <div className="text-xs text-text-dim">{sub}</div>}
     </Well>
   );
 }

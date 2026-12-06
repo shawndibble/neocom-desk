@@ -11,3 +11,12 @@ _Recorded 2026-12-06._
 - **Station services are a filter, not a pill on every row.** Chips with match counts narrow the station list (all picked services must match), rows show the name without the system's own name, and a system with more than six stations shows six until Show all. A station's full service list stays in its own Place Info.
 - **No Show on map or Avoid button in the modal.** Set destination and View route already cover going there; the Star Map panel owns map and avoid actions, so a second set here would duplicate them.
 - **A zKillboard read is a single page of 200.** Kills past it are missing, the 24-hour figures read with a plus sign and the bars say the oldest hours may be missing. A page that loses entries to parsing can read as short without the plus; accepted.
+
+## Follow-up: Danger and activity pattern
+
+The Danger tiles (kills and pilots in 7 days, solo share, average gang) and the "When it's
+active" charts (ships destroyed by hour of day and per month) read zKillboard's
+`/api/stats/solarSystemID/<id>/`, parsed in `parseSystemStats`. The earlier "no danger %" decision
+stands: no percentage is invented, every figure is one zKillboard reports. Still not shown: jumps
+per hour or NPC kills over 24 hours (ESI publishes the last hour only) and a Research cost index
+(the cost-index feed carries manufacturing and reaction only).

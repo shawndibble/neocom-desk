@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SecurityStatus } from '@/components/SecurityStatus';
 import { useCurrentSystem, useJumpRangeFilter } from '@/features/route/currentSystem';
@@ -10,6 +9,10 @@ import { NeighboursSection } from './NeighboursSection';
 import { PlanetsSection } from './PlanetsSection';
 import { RecentKillsSection } from './RecentKillsSection';
 import { StationsSection } from './StationsSection';
+import { DangerSection } from './DangerSection';
+import { PatternSection } from './PatternSection';
+import { SystemActions } from './SystemActions';
+import { useSystemPlace } from './useSystemPlace';
 
 function JumpsFromYou({ systemId }: { systemId: number }) {
   const { t } = useTranslation();
@@ -36,7 +39,6 @@ export function SystemInfoBody({
   regionName,
   systemName,
   signedIn,
-  actions,
 }: {
   systemId: number;
   security: number | null;
@@ -44,9 +46,9 @@ export function SystemInfoBody({
   regionName: string | null | undefined;
   systemName: string;
   signedIn: boolean;
-  actions: ReactNode;
 }) {
   const { t } = useTranslation();
+  const place = useSystemPlace(systemId);
   return (
     <div className="space-y-4">
       <p className="text-sm text-text-dim">
@@ -57,12 +59,15 @@ export function SystemInfoBody({
             <PlaceLink id={regionId}>{regionName}</PlaceLink>
           </>
         )}
+        {place.constellation && ` · ${place.constellation}`}
+        {place.sovereignty && ` · ${t('placeInfo.system.heldBy', { alliance: place.sovereignty })}`}
         {signedIn && <JumpsFromYou systemId={systemId} />}
       </p>
-      {actions}
+      <SystemActions systemId={systemId} name={systemName} />
       <div className="grid gap-x-8 gap-y-4 md:grid-cols-2 lg:grid-cols-3">
         <div className="space-y-4">
           <ActivitySection systemId={systemId} />
+          <DangerSection systemId={systemId} />
           <NeighboursSection systemId={systemId} />
         </div>
         <div className="space-y-4">
@@ -76,6 +81,7 @@ export function SystemInfoBody({
         </div>
         <div className="space-y-4 md:col-span-2 lg:col-span-1">
           <RecentKillsSection systemId={systemId} />
+          <PatternSection systemId={systemId} />
           <PlanetsSection systemId={systemId} />
         </div>
       </div>
