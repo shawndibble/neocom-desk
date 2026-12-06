@@ -20,6 +20,7 @@ import { buttonClassName } from '@/components/ui/buttonClassName';
 import type { DataTableColumn } from '@/components/ui/dataTableTypes';
 import { IskDelta } from '@/components/ui/IskDelta';
 import type { CarryLegPlan, CarryLine } from '@/engine/market/haulingCarry';
+import { cx } from '@/lib/cx';
 import { HOME, type LoopLeg } from '@/engine/market/haulingLoop';
 import {
   holdsCapacityM3,
@@ -495,7 +496,12 @@ function LoopReady({
           stacked={legCards}
           stackLayout="dense"
         />
-        <div className="flex flex-col gap-3 border-t border-line px-3 py-2.5 sm:flex-row sm:items-start">
+        <div
+          className={cx(
+            'flex gap-3 border-t border-line px-3 py-2.5',
+            legCards ? 'flex-col' : 'items-start'
+          )}
+        >
           {notes.length > 0 && (
             <ul className="flex flex-col gap-1 text-xs text-text-dim">
               {notes.map((note) => (
@@ -508,7 +514,7 @@ function LoopReady({
             className={buttonClassName({
               variant: 'primary',
               size: 'sm',
-              className: 'shrink-0 self-end sm:ml-auto sm:self-start',
+              className: cx('shrink-0', legCards ? 'self-end' : 'ml-auto'),
             })}
           >
             {t('market.hauling.loop.fly')}
