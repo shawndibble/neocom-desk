@@ -12,7 +12,6 @@ import { useTableExport } from '@/components/ui/useTableExport';
 import { statDirection, type StatChangeKey } from '@/engine/fittings/fittingStatFields';
 import {
   MAX_PICKED,
-  attributeCellDelta,
   changedStatKeys,
   foldedChanges,
   statChangeFor,
@@ -94,6 +93,12 @@ function FoldedChangesCell({
   );
 }
 
+function differsFromFitted(attr: OwnAttributeRow, typeId: number, fittedTypeId: number): boolean {
+  const cell = attr.cells.get(typeId);
+  const fitted = attr.cells.get(fittedTypeId);
+  return cell?.value !== fitted?.value || cell?.displayValue !== fitted?.displayValue;
+}
+
 function PhoneChanges({
   row,
   ownRows,
@@ -109,7 +114,7 @@ function PhoneChanges({
   foldAgainst: readonly StatChangeKey[];
   t: Translate;
 }) {
-  const own = ownRows.filter((attr) => attributeCellDelta(attr, row.typeId, fittedTypeId) !== null);
+  const own = ownRows.filter((attr) => differsFromFitted(attr, row.typeId, fittedTypeId));
   return (
     <div className="mt-0.5 text-xs">
       {own.length > 0 && (
@@ -270,7 +275,10 @@ export function FittingVariationsPanel({
   const ownColumns: DataTableColumn<VariationRow>[] = ownRows.map((attr) => ({
     id: attr.key,
     header: attr.name,
-    sortValue: (row) => attr.cells.get(row.typeId)?.value,
+    sortValue: (row) => {
+      const cell = attr.cells.get(row.typeId);
+      return cell?.displayValue ?? cell?.value;
+    },
     render: (row) => (
       <OwnAttributeCell row={attr} typeId={row.typeId} fittedTypeId={fittedTypeId} />
     ),
@@ -393,6 +401,8 @@ export function FittingVariationsPanel({
               visible={pickableIds.filter(shows)}
               columnsById={columnsById}
               onToggle={toggleColumn}
+              onReset={() => void setHiddenColumns([])}
+              resetLabel={t('common.resetColumns')}
               buttonLabel={t('common.columnsButton')}
               menuTitle={t('common.columnsMenuTitle')}
               size="sm"
