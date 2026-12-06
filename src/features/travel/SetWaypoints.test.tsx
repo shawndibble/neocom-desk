@@ -68,6 +68,10 @@ function leg(systems: number[], last: RouteStep = { kind: 'gate' }): RouteSafety
   };
 }
 
+function repeating(): RouteSafetyLeg[] {
+  return [leg([JITA, PERIMETER]), leg([PERIMETER, UEDAMA]), leg([UEDAMA, PERIMETER])];
+}
+
 async function seed(characters: { id: number; name: string; scopes: string[] }[]) {
   for (const { id, name, scopes } of characters) {
     await db.characters.put({ characterId: id, name, ownerHash: `oh-${id}`, addedAt: id });
@@ -128,6 +132,116 @@ describe('SetWaypoints', () => {
     expect(postAutopilotWaypointMock.mock.calls).toEqual([
       [ONE, PERIMETER, { clearOtherWaypoints: true }],
       [ONE, UEDAMA, { clearOtherWaypoints: false }],
+    ]);
+  });
+
+  it('sets a trip that repeats a Stop in parts, then starts again at part 1', async () => {
+    await seed([{ id: ONE, name: 'Pilot One', scopes: [WAYPOINT_SCOPE] }]);
+    show(repeating());
+
+    const first = await screen.findByRole('button', { name: 'Set waypoints in game, part 1 of 2' });
+    await waitFor(() => expect(first).toBeEnabled());
+    await userEvent.click(first);
+    expect(
+      (
+        await screen.findAllByText(
+          'Waypoints set to Uedama. The game keeps each system once in a route, so press again at Uedama for the next part.'
+        )
+      ).length
+    ).toBeGreaterThan(0);
+    expect(postAutopilotWaypointMock.mock.calls).toEqual([
+      [ONE, PERIMETER, { clearOtherWaypoints: true }],
+      [ONE, UEDAMA, { clearOtherWaypoints: false }],
+    ]);
+
+    postAutopilotWaypointMock.mockClear();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Set waypoints in game, part 2 of 2' })
+    );
+    expect(
+      (
+        await screen.findAllByText(
+          'Waypoints set. Your client plans the path between them with its own settings.'
+        )
+      ).length
+    ).toBeGreaterThan(0);
+    expect(postAutopilotWaypointMock.mock.calls).toEqual([
+      [ONE, PERIMETER, { clearOtherWaypoints: true }],
+    ]);
+    expect(
+      await screen.findByRole('button', { name: 'Set waypoints in game, part 1 of 2' })
+    ).toBeInTheDocument();
+  });
+
+  it('starts again at part 1 when the trip changes', async () => {
+    await seed([{ id: ONE, name: 'Pilot One', scopes: [WAYPOINT_SCOPE] }]);
+    const legs = repeating();
+    const tree = (shown: RouteSafetyLeg[]) => (
+      <MemoryRouter>
+        <SetWaypoints legs={shown} nameOf={(id) => NAMES.get(id) ?? String(id)}>
+          <span>facts</span>
+        </SetWaypoints>
+      </MemoryRouter>
+    );
+    const { rerender } = render(tree(legs));
+
+    const first = await screen.findByRole('button', { name: 'Set waypoints in game, part 1 of 2' });
+    await waitFor(() => expect(first).toBeEnabled());
+    await userEvent.click(first);
+    await screen.findByRole('button', { name: 'Set waypoints in game, part 2 of 2' });
+
+    rerender(tree([...legs, leg([PERIMETER, JITA])]));
+    expect(
+      await screen.findByRole('button', { name: 'Set waypoints in game, part 1 of 2' })
+    ).toBeInTheDocument();
+  });
+
+  it('starts again at part 1 for another Character', async () => {
+    await seed([
+      { id: ONE, name: 'Pilot One', scopes: [WAYPOINT_SCOPE] },
+      { id: TWO, name: 'Pilot Two', scopes: [WAYPOINT_SCOPE] },
+    ]);
+    show(repeating());
+
+    const first = await screen.findByRole('button', { name: 'Set waypoints in game, part 1 of 2' });
+    await waitFor(() => expect(first).toBeEnabled());
+    await userEvent.click(first);
+    await screen.findByRole('button', { name: 'Set waypoints in game, part 2 of 2' });
+
+    await userEvent.click(
+      await screen.findByRole('combobox', { name: 'Character to set waypoints for' })
+    );
+    await userEvent.click(await screen.findByRole('option', { name: 'Pilot Two' }));
+    expect(
+      await screen.findByRole('button', { name: 'Set waypoints in game, part 1 of 2' })
+    ).toBeInTheDocument();
+  });
+
+  it('names the wormhole entrance on the last part', async () => {
+    await seed([{ id: ONE, name: 'Pilot One', scopes: [WAYPOINT_SCOPE] }]);
+    show([
+      leg([JITA, PERIMETER]),
+      leg([PERIMETER, UEDAMA]),
+      leg([UEDAMA, JITA, PERIMETER, THERA], HOLE),
+    ]);
+
+    const first = await screen.findByRole('button', { name: 'Set waypoints in game, part 1 of 2' });
+    await waitFor(() => expect(first).toBeEnabled());
+    await userEvent.click(first);
+    postAutopilotWaypointMock.mockClear();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Set waypoints in game, part 2 of 2' })
+    );
+
+    expect(
+      (
+        await screen.findAllByText(
+          'Waypoints set to Perimeter. Take the wormhole there, then set the rest from Thera. Your client plans the path to Perimeter with its own settings.'
+        )
+      ).length
+    ).toBeGreaterThan(0);
+    expect(postAutopilotWaypointMock.mock.calls).toEqual([
+      [ONE, PERIMETER, { clearOtherWaypoints: true }],
     ]);
   });
 

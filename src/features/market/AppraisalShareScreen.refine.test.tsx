@@ -74,15 +74,15 @@ describe('a Shared Appraisal with refine figures', () => {
   it("shows the sharer's Refine total with the efficiency it was worked out at", () => {
     renderShared();
     expect(screen.getByText('buy @ 90%')).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: /Refine total/ })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: /Refine \+ ore/ })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Reprocess total/ })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Reprocess \+ ore/ })).toBeInTheDocument();
   });
 
   it('opens the breakdown on the sharer numbers, and a visitor with no Character is told to log in', async () => {
     const user = userEvent.setup();
     renderShared();
     await user.click(
-      screen.getByRole('button', { name: /Show how the Refine figure is worked out/ })
+      screen.getByRole('button', { name: /Show how the Reprocess figure is worked out/ })
     );
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Shared with you')).toBeInTheDocument();
@@ -97,8 +97,8 @@ describe('a Shared Appraisal with refine figures', () => {
   it('opens one item from its Refine figure in the table', async () => {
     const user = userEvent.setup();
     renderShared();
-    await user.click(screen.getByRole('button', { name: /Refine breakdown for Zeolites/ }));
-    expect(screen.getByText('Refine breakdown, Zeolites')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Reprocess breakdown for Zeolites/ }));
+    expect(screen.getByText('Reprocess breakdown, Zeolites')).toBeInTheDocument();
   });
 
   it('recomputes at the visitor own setup, at the shared prices, and goes back', async () => {
@@ -106,7 +106,7 @@ describe('a Shared Appraisal with refine figures', () => {
     const user = userEvent.setup();
     renderShared();
     await user.click(
-      screen.getByRole('button', { name: /Show how the Refine figure is worked out/ })
+      screen.getByRole('button', { name: /Show how the Reprocess figure is worked out/ })
     );
     const dialog = screen.getByRole('dialog');
     await waitFor(() =>
@@ -161,9 +161,9 @@ describe('a Shared Appraisal from before refine travelled with the link', () => 
         />
       </MemoryRouter>
     );
-    expect(screen.queryByRole('columnheader', { name: /Refine/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /Reprocess/ })).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /Show how the Refine figure is worked out/ })
+      screen.queryByRole('button', { name: /Show how the Reprocess figure is worked out/ })
     ).not.toBeInTheDocument();
   });
 });

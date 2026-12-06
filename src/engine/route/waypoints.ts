@@ -37,3 +37,17 @@ export function waypointSequence(legs: readonly WaypointLeg[]): WaypointSequence
   }
   return { waypoints, cutOff: null };
 }
+
+export function waypointParts(waypoints: readonly number[]): number[][] {
+  const parts: number[][] = [];
+  let part: number[] = [];
+  for (const system of waypoints) {
+    if (part.includes(system)) {
+      parts.push(part);
+      part = [];
+    }
+    part.push(system);
+  }
+  if (part.length > 0) parts.push(part);
+  return parts;
+}

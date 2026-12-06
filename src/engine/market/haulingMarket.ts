@@ -36,6 +36,19 @@ export const HAULING_THRESHOLDS: HaulingThresholds = {
 
 export type DemandKind = 'most-days' | 'bursts' | 'rarely';
 
+export interface ItemSales {
+  perDay: number;
+  daysWithTrades: number;
+  days: number;
+}
+
+export function tradesOnFewDays(
+  { daysWithTrades, days }: ItemSales,
+  thresholds: HaulingThresholds = HAULING_THRESHOLDS
+): boolean {
+  return daysWithTrades * thresholds.historyDays < thresholds.burstsMin * days;
+}
+
 export interface DemandSummary {
   dailyVolume: number;
   daysWithTrades: number;

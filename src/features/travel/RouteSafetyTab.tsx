@@ -81,6 +81,7 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
     jumpDrive,
     jumpStart,
     state,
+    repeatsStop,
   } = useTripRoute(tripParams);
   const [bridgeDialog, setBridgeDialog] = useState<AnsiblexDialogMode | null>(null);
   const [theraOpen, setTheraOpen] = useState(false);
@@ -177,15 +178,16 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
           ? t('travel.pickedSystem', { system: fromName ?? '…' })
           : (fromName ?? '…');
   const stationOf = new Map(stopRefs.map((stop) => [stop.systemId, stop.stationId]));
-  const nameOf = (systemId: number) => {
-    const stationId = stationOf.get(systemId);
+  const nameOf = (systemId: number, stationId = stationOf.get(systemId)) => {
     const station = stationId == null ? undefined : stationLabels.get(stationId);
     return station ?? systems?.get(systemId)?.name ?? t('travel.stops.unnamed', { id: systemId });
   };
   const orderNote =
     state.kind === 'route' && state.reordered
       ? t('travel.stops.orderChanged', {
-          order: state.reordered.stops.map(nameOf).join(t('travel.stops.orderSeparator')),
+          order: state.reordered.stops
+            .map((id) => nameOf(id))
+            .join(t('travel.stops.orderSeparator')),
           typed: t('travel.summary.jumps', { count: state.reordered.typedJumps }),
           jumps: t('travel.summary.jumps', { count: state.reordered.jumps }),
         })
@@ -235,7 +237,13 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
                 ...(patch.keepLastStopLast === undefined ? {} : { keep: patch.keepLastStopLast }),
               })
             }
-            optimizeBlocked={state.kind === 'route' && state.unreachable}
+            optimizeBlocked={
+              state.kind === 'route' && state.unreachable
+                ? t('travel.stops.optimizeBlocked')
+                : repeatsStop
+                  ? t('travel.stops.optimizeBlockedRepeat')
+                  : null
+            }
             orderNote={orderNote}
             nameOf={nameOf}
             shipName={routeShip?.name ?? null}

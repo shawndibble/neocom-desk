@@ -23,6 +23,7 @@ import { useHaulingCargo } from './haulingCargo';
 import { fakeItemActions, FakeItemActions } from './__fixtures__/itemActions';
 import type { AppraisalController } from './useAppraisal';
 import type { AppraisalOutcome, HubComparisonRow } from './appraisalData';
+import { PHONE_QUERY } from '@/lib/useIsPhone';
 
 vi.mock('@/app/loginFlow', () => ({ beginEveLogin: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@/app/syncStatus', async (importOriginal) => ({
@@ -671,8 +672,8 @@ describe('AppraisalPanel', () => {
       expect(within(veldsparRow).getAllByText('8,000 ISK', { selector: '.sr-only' })).toHaveLength(
         2
       );
-      expect(screen.getAllByText('Refine total').length).toBeGreaterThan(0);
-      expect(screen.getByText('Refine + ore')).toBeInTheDocument();
+      expect(screen.getAllByText('Reprocess total').length).toBeGreaterThan(0);
+      expect(screen.getByText('Reprocess + ore')).toBeInTheDocument();
     });
 
     it('flags the refine value with a dash on a row with no reprocessing data', () => {
@@ -692,22 +693,28 @@ describe('AppraisalPanel', () => {
 
     it('hides the Refine total chip with the Refine column, and brings it back with it', async () => {
       renderPanel({ controller: controller({ result: refineOutcome() }) });
-      expect(screen.getByText('Refine total')).toBeInTheDocument();
+      expect(screen.getByText('Reprocess total')).toBeInTheDocument();
       expect(screen.queryByText('Facility base yield')).not.toBeInTheDocument();
       expect(screen.queryByText('Reprocessing tax')).not.toBeInTheDocument();
 
       await userEvent.click(screen.getByRole('button', { name: 'Columns' }));
-      await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Refine total' }));
+      await userEvent.click(
+        await screen.findByRole('menuitemcheckbox', { name: 'Reprocess total' })
+      );
       await userEvent.keyboard('{Escape}');
-      expect(screen.queryByRole('columnheader', { name: 'Refine total' })).not.toBeInTheDocument();
-      expect(screen.queryAllByText('Refine total')).toHaveLength(0);
+      expect(
+        screen.queryByRole('columnheader', { name: 'Reprocess total' })
+      ).not.toBeInTheDocument();
+      expect(screen.queryAllByText('Reprocess total')).toHaveLength(0);
       expect(screen.getByText('Volume')).toBeInTheDocument();
       expect(screen.getByText('Items')).toBeInTheDocument();
 
       await userEvent.click(screen.getByRole('button', { name: 'Columns' }));
-      await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Refine total' }));
+      await userEvent.click(
+        await screen.findByRole('menuitemcheckbox', { name: 'Reprocess total' })
+      );
       await userEvent.keyboard('{Escape}');
-      expect(screen.getByText('Refine total')).toBeInTheDocument();
+      expect(screen.getByText('Reprocess total')).toBeInTheDocument();
     });
 
     it('prices the Refine total and chip on the remembered price basis', () => {
@@ -733,7 +740,7 @@ describe('AppraisalPanel', () => {
 
     it('omits the refine column entirely with no active Character', () => {
       renderPanel({ controller: controller({ result: outcome() }) });
-      expect(screen.queryAllByText('Refine total')).toHaveLength(0);
+      expect(screen.queryAllByText('Reprocess total')).toHaveLength(0);
     });
 
     it('highlights refine when the batches plus the leftover beat selling it all', () => {
@@ -1105,7 +1112,7 @@ describe('AppraisalPanel — Copy lists', () => {
     appraisal: {
       ...APPRAISAL,
       items: [
-        { typeId: 2048, name: 'Damage Control II', quantity: 3, buy: 498_500, sell: 512_000 },
+        { typeId: 2048, name: 'Damage Control II', quantity: 3, buy: 498_500, sell: 560_000 },
         { typeId: 999, name: 'Civilian Gatling Railgun', quantity: 4, buy: null, sell: 1_000 },
         { typeId: 555, name: 'Cheap Widget', quantity: 7, buy: 200, sell: 151 },
       ],
@@ -1135,7 +1142,7 @@ describe('AppraisalPanel — Copy lists', () => {
       controller: controller({ result: outcome({ appraisal: { ...APPRAISAL, items: [] } }) }),
     });
     await userEvent.click(menuButton());
-    for (const name of [/^Sell now/, /^List at undercut/, /^Refine/, /^Turn in/, /^Multibuy/]) {
+    for (const name of [/^Sell now/, /^List at undercut/, /^Reprocess/, /^Turn in/, /^Multibuy/]) {
       expect(await screen.findByRole('menuitem', { name })).toHaveAttribute(
         'aria-disabled',
         'true'
@@ -1150,7 +1157,7 @@ describe('AppraisalPanel — Copy lists', () => {
     });
     renderPanel({ controller: controller({ result: LISTS_OUTCOME }) });
     await copy(/^List at undercut/);
-    expect(written).toEqual(['Damage Control II\t511900\nCivilian Gatling Railgun\t999.90']);
+    expect(written).toEqual(['Damage Control II\t559900\nCivilian Gatling Railgun\t999.90']);
     expect(await screen.findAllByText('List at undercut copied · 2 items')).not.toHaveLength(0);
     configureClipboard(null);
   });
@@ -1164,6 +1171,36 @@ describe('AppraisalPanel — Copy lists', () => {
     await copy(/^Sell now/);
     expect(written).toEqual(['Cheap Widget\t7']);
     configureClipboard(null);
+  });
+
+  it('walks the Sell plan: one section per route, and a copied section says so', async () => {
+    const written: string[] = [];
+    configureClipboard(async (text) => {
+      written.push(text);
+    });
+    renderPanel({ controller: controller({ result: LISTS_OUTCOME }) });
+    await userEvent.click(screen.getByRole('button', { name: 'Sell plan' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Sell plan' });
+    const list = within(dialog).getByRole('region', { name: /Sell order/ });
+    const sellNow = within(dialog).getByRole('region', { name: /Sell now/ });
+    expect(within(sellNow).getByText('Cheap Widget')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('region', { name: /Wait/ })).not.toBeInTheDocument();
+
+    await userEvent.click(within(list).getByRole('button', { name: 'Copy list' }));
+    expect(written).toEqual(['Damage Control II\t559900\nCivilian Gatling Railgun\t999.90']);
+    expect(await within(list).findByText('Copied')).toBeInTheDocument();
+    expect(within(sellNow).queryByText('Copied')).not.toBeInTheDocument();
+    configureClipboard(null);
+  });
+
+  it('opens the Sell plan from the actions menu on a phone, with no Sell plan button', async () => {
+    const restore = stubViewport(PHONE_QUERY);
+    renderPanel({ controller: controller({ result: LISTS_OUTCOME }) });
+    expect(screen.queryByRole('button', { name: 'Sell plan' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Appraisal/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Sell plan' }));
+    expect(await screen.findByRole('dialog', { name: 'Sell plan' })).toBeInTheDocument();
+    restore();
   });
 });
 
@@ -1309,7 +1346,7 @@ describe('AppraisalPanel — Columns', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Columns' }));
     await screen.findByRole('menuitemcheckbox', { name: 'Buy each' });
     expect(
-      screen.queryByRole('menuitemcheckbox', { name: 'Refine total' })
+      screen.queryByRole('menuitemcheckbox', { name: 'Reprocess total' })
     ).not.toBeInTheDocument();
   });
 });

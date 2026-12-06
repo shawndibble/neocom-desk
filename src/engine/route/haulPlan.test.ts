@@ -214,6 +214,33 @@ describe('planHaul', () => {
       expect(legs[2]?.from?.name).toBe('Dest Station');
     });
 
+    describe('loaded ships', () => {
+      const trit: HaulStack = { typeId: 34, name: 'Tritanium', quantity: 100, unitM3: 2 };
+      const loaded = (systemId: number | null): HaulPickupInput => ({
+        ...pickup(10, systemId, 0),
+        loadedShips: [{ ship: 'Raven', stacks: [trit] }],
+      });
+
+      it("flies a loaded ship with its load on the flight's legs", () => {
+        const plan = run([character([loaded(P1)])], 0);
+        const legs = plan.sections[0]?.legs ?? [];
+        expect(legs.map((l) => [l.kind, l.ships, l.m3, l.stacks ?? null])).toEqual([
+          ['pickup', ['Raven'], 200, [trit]],
+          ['delivery', ['Raven'], 200, null],
+        ]);
+        expect(plan.totals.m3).toBe(200);
+        expect(plan.leftOut).toEqual([]);
+      });
+
+      it('lists the load of a ship at a place with no solar system as left out', () => {
+        const plan = run([character([{ ...loaded(null), m3: 100 }])], 0);
+        expect(plan.flown).toEqual([{ characterId: 1, name: 'Pilot', ships: ['Raven'] }]);
+        expect(plan.leftOut).toEqual([
+          expect.objectContaining({ locationId: 10, m3: 300, reason: 'unplaced' }),
+        ]);
+      });
+    });
+
     it('keeps a ship at a place with no solar system as a note', () => {
       const plan = run([character([ship(10, null, ['Rifter'])])], 0);
       expect(plan.sections).toEqual([]);

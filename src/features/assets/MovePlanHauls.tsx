@@ -1,6 +1,6 @@
 import { formatCount } from '@/lib/formatCount';
 import { useTranslation } from 'react-i18next';
-import type { PickupHauls } from '@/engine/assets/movePlan';
+import type { Haul, PickupHauls, ShipLoad } from '@/engine/assets/movePlan';
 import { formatIsk } from '@/lib/isk';
 import { formatCubicMetres } from '@/lib/volume';
 import { PlanLine } from './MovePlanLine';
@@ -28,33 +28,7 @@ export function PickupHaulList({ pickup, name }: PickupHaulListProps) {
               </span>
             )}
           </h4>
-          {run.haul.holds
-            .filter((hold) => hold.lines.length > 0)
-            .map((hold) => (
-              <div key={hold.kind} className="rounded-xs border border-line px-2.5 pb-0.5">
-                <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-3 pt-1.5 text-sm font-semibold">
-                  {hold.kind === 'fleetHangar'
-                    ? t('assets.movePlan.holdFleetHangar')
-                    : t('assets.movePlan.holdCargo')}
-                  <span className="text-xs font-normal text-text-dim tabular-nums">
-                    {t('assets.movePlan.holdFill', {
-                      used: formatCubicMetres(hold.usedM3),
-                      capacity: formatCubicMetres(hold.capacityM3),
-                    })}
-                  </span>
-                </p>
-                <ul className="m-0 flex list-none flex-col p-0">
-                  {hold.lines.map((l) => (
-                    <PlanLine
-                      key={l.typeId}
-                      name={name(l.typeId)}
-                      qty={`× ${formatCount(l.quantity)}`}
-                      trailing={`${formatCubicMetres(l.m3)} m³`}
-                    />
-                  ))}
-                </ul>
-              </div>
-            ))}
+          <HaulHolds haul={run.haul} name={name} />
         </section>
       ))}
       {pickup.tooBigShips.length > 0 && (
@@ -113,6 +87,64 @@ export function PickupHaulList({ pickup, name }: PickupHaulListProps) {
           </ul>
         </section>
       )}
+    </div>
+  );
+}
+
+function HaulHolds({ haul, name }: { haul: Haul; name: (typeId: number) => string }) {
+  const { t } = useTranslation();
+  return haul.holds
+    .filter((hold) => hold.lines.length > 0)
+    .map((hold) => (
+      <div key={hold.kind} className="rounded-xs border border-line px-2.5 pb-0.5">
+        <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-3 pt-1.5 text-sm font-semibold">
+          {hold.kind === 'fleetHangar'
+            ? t('assets.movePlan.holdFleetHangar')
+            : t('assets.movePlan.holdCargo')}
+          <span className="text-xs font-normal text-text-dim tabular-nums">
+            {t('assets.movePlan.holdFill', {
+              used: formatCubicMetres(hold.usedM3),
+              capacity: formatCubicMetres(hold.capacityM3),
+            })}
+          </span>
+        </p>
+        <ul className="m-0 flex list-none flex-col p-0">
+          {hold.lines.map((l) => (
+            <PlanLine
+              key={l.typeId}
+              name={name(l.typeId)}
+              qty={`× ${formatCount(l.quantity)}`}
+              trailing={`${formatCubicMetres(l.m3)} m³`}
+            />
+          ))}
+        </ul>
+      </div>
+    ));
+}
+
+export function ShipLoadList({
+  loads,
+  name,
+}: {
+  loads: readonly ShipLoad[];
+  name: (typeId: number) => string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col gap-2 pt-1.5 pb-1.5">
+      {loads.map((load) => (
+        <section key={load.itemId} className="flex flex-col gap-1">
+          <h4 className="m-0 text-xs font-semibold tracking-widest text-text-dim uppercase">
+            {t('assets.movePlan.loadInto', { ship: name(load.typeId) })}
+            {load.haul.iskValue > 0 && (
+              <span className="ml-2 normal-case">
+                {t('assets.movePlan.haulValue', { value: formatIsk(load.haul.iskValue) })}
+              </span>
+            )}
+          </h4>
+          <HaulHolds haul={load.haul} name={name} />
+        </section>
+      ))}
     </div>
   );
 }

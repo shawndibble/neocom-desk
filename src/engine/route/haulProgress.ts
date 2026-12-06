@@ -91,20 +91,16 @@ export function replanInputs(plan: HaulPlan, done: readonly number[]): ReplanInp
     const stock = new Map<number, HaulPickupInput>();
     for (const l of left) {
       if (l.kind !== 'pickup' || l.locationId === null) continue;
-      const seen = stock.get(l.locationId);
-      if (seen) {
-        seen.m3 += l.m3;
-        if (l.ships) seen.ships = [...(seen.ships ?? []), ...l.ships];
-        if (l.stacks) seen.stacks = mergeStacks([...(seen.stacks ?? []), ...l.stacks]);
-      } else {
-        stock.set(l.locationId, {
-          ...l.to,
-          locationId: l.locationId,
-          m3: l.m3,
-          ...(l.ships ? { ships: [...l.ships] } : {}),
-          ...(l.stacks ? { stacks: mergeStacks(l.stacks) } : {}),
-        });
+      const seen = stock.get(l.locationId) ?? { ...l.to, locationId: l.locationId, m3: 0 };
+      stock.set(l.locationId, seen);
+      if (l.ships && l.stacks?.length) {
+        const loads = l.ships.map((ship) => ({ ship, stacks: l.stacks! }));
+        seen.loadedShips = [...(seen.loadedShips ?? []), ...loads];
+        continue;
       }
+      seen.m3 += l.m3;
+      if (l.ships) seen.ships = [...(seen.ships ?? []), ...l.ships];
+      if (l.stacks) seen.stacks = mergeStacks([...(seen.stacks ?? []), ...l.stacks]);
     }
     characters.push({
       characterId: section.characterId,

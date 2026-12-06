@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ConsolidationAsset } from './consolidation';
-import { customM3Problem, planMove, type MoveHull } from './movePlan';
+import { customM3Problem, haulerLines, planMove, type MoveHull } from './movePlan';
 
 const DEST = 60003760;
 const A = 60008494;
@@ -407,5 +407,172 @@ describe('planMove with a max ISK per haul', () => {
     expect(r.totals.unpricedCount).toBe(1);
     expect(r.active?.overLimitCount).toBe(0);
     expect(run(300).totals.unpricedCount).toBe(2);
+  });
+});
+
+describe('planMove ship contents', () => {
+  const RAVEN = 638;
+  const MODULE = 2048;
+  const DRONE = 2456;
+  const ORE = 35;
+  const UNKNOWN = 999;
+  const contents = new Map([
+    [
+      9,
+      [
+        { typeId: MODULE, quantity: 1, hold: null },
+        { typeId: DRONE, quantity: 5, hold: null },
+        { typeId: ORE, quantity: 100, hold: 'cargo' as const },
+        { typeId: UNKNOWN, quantity: 2, hold: 'cargo' as const },
+      ],
+    ],
+  ]);
+  const run = (assets: ConsolidationAsset[], extra: Partial<Parameters<typeof planMove>[0]> = {}) =>
+    planMove({
+      destinationLocationIds: new Set([DEST]),
+      characters: [{ characterId: 1, name: 'Alice', assets }],
+      unitM3: new Map([
+        [RAVEN, 50_000],
+        [SHIP, 2_500],
+        [MODULE, 5],
+        [DRONE, 10],
+        [ORE, 2],
+        [34, 0.01],
+      ]),
+      shipTypeIds: new Set([RAVEN, SHIP]),
+      hulls: [hull(1, 60_000), hull(2, 1_000)],
+      ...extra,
+    });
+  const raven = asset({ itemId: 9, typeId: RAVEN, isSingleton: true });
+
+  it("unpacks a packed ship's contents into its station as loose lines", () => {
+    const result = run([raven], { shipContents: contents, packedShipIds: new Set([9]) });
+    const [pickup] = result.perCharacter[0].pickups;
+    expect(pickup.lines.map((l) => [l.typeId, l.quantity])).toEqual([
+      [RAVEN, 1],
+      [ORE, 100],
+      [DRONE, 5],
+      [MODULE, 1],
+    ]);
+    expect(pickup.unknownVolume).toEqual([{ typeId: UNKNOWN, quantity: 2 }]);
+    expect(result.totals).toMatchObject({ stacks: 4, totalM3: 50_255, unknownVolumeCount: 1 });
+  });
+
+  it('drops the contents again when the ship is flown instead', () => {
+    const result = run([raven], { shipContents: contents });
+    const [pickup] = result.perCharacter[0].pickups;
+    expect(pickup.lines).toEqual([]);
+    expect(pickup.unknownVolume).toEqual([]);
+    expect(pickup.ships).toEqual([{ itemId: 9, typeId: RAVEN }]);
+    expect(result.totals).toMatchObject({ stacks: 0, totalM3: 0 });
+  });
+
+  describe('flown ship holds', () => {
+    const ore = (itemId: number, quantity: number, locationId = A) =>
+      asset({ itemId, typeId: ORE, quantity, locationId });
+    const flown = (itemId: number, typeId = RAVEN, locationId = A) =>
+      asset({ itemId, typeId, isSingleton: true, locationId });
+    const holds = new Map([
+      [RAVEN, [{ kind: 'cargo' as const, capacityM3: 800 }]],
+      [SHIP, [{ kind: 'cargo' as const, capacityM3: 300 }]],
+    ]);
+
+    it("fills the flown ship's hold first and leaves the hauler a trip less", () => {
+      const without = run([flown(9), ore(1, 400)]);
+      expect(without.active?.trips).toBe(1);
+      const result = run([flown(9), ore(1, 400)], { shipHolds: holds });
+      const [pickup] = result.perCharacter[0].pickups;
+      expect(pickup.shipLoads).toEqual([
+        {
+          itemId: 9,
+          typeId: RAVEN,
+          haul: {
+            holds: [
+              {
+                kind: 'cargo',
+                capacityM3: 800,
+                usedM3: 800,
+                lines: [{ typeId: ORE, quantity: 400, m3: 800 }],
+              },
+            ],
+            usedM3: 800,
+            iskValue: 0,
+          },
+        },
+      ]);
+      expect(haulerLines(pickup)).toEqual([]);
+      expect(result.active).toBeNull();
+      expect(result.comparison).toEqual([]);
+      expect(result.totals).toMatchObject({ stacks: 1, totalM3: 800, haulM3: 0, trips: null });
+    });
+
+    it('hands the hauler only what the flown ships cannot take', () => {
+      const result = run([flown(9), ore(1, 500)], { shipHolds: holds });
+      const [pickup] = result.perCharacter[0].pickups;
+      expect(haulerLines(pickup)).toEqual([{ typeId: ORE, quantity: 100, m3: 200 }]);
+      expect(result.totals.haulM3).toBe(200);
+      expect(result.active?.pickups[0].hauls[0].usedM3).toBe(200);
+    });
+
+    it('loads the biggest hold first, ties by item id, and only ships at that pickup', () => {
+      const result = run(
+        [flown(12, SHIP), flown(11, SHIP), flown(10), flown(13, RAVEN, B), ore(1, 600)],
+        { shipHolds: holds }
+      );
+      const [atA] = result.perCharacter[0].pickups.filter((p) => p.locationId === A);
+      expect(atA.shipLoads.map((s) => [s.itemId, s.haul.usedM3])).toEqual([
+        [10, 800],
+        [11, 300],
+        [12, 100],
+      ]);
+      const atB = result.perCharacter[0].pickups.find((p) => p.locationId === B)!;
+      expect(atB.shipLoads).toEqual([]);
+    });
+
+    it("keeps each flown ship's load under the max ISK per haul", () => {
+      const result = run([flown(9), ore(1, 400)], {
+        shipHolds: holds,
+        maxIskPerHaul: 1_000,
+        unitIsk: new Map([[ORE, 10]]),
+      });
+      const [pickup] = result.perCharacter[0].pickups;
+      expect(pickup.shipLoads[0].haul).toMatchObject({ usedM3: 200, iskValue: 1_000 });
+      expect(haulerLines(pickup)).toEqual([{ typeId: ORE, quantity: 300, m3: 600 }]);
+    });
+
+    it("counts the cargo already aboard against the hold's room", () => {
+      const aboard = new Map([[9, [{ typeId: ORE, quantity: 150, hold: 'cargo' as const }]]]);
+      const result = run([flown(9), ore(1, 400)], { shipHolds: holds, shipContents: aboard });
+      const load = result.perCharacter[0].pickups[0].shipLoads[0].haul;
+      expect(load.holds[0]).toMatchObject({ capacityM3: 500, usedM3: 500 });
+    });
+
+    it('gives no room to a ship with unknown holds or cargo of unknown volume', () => {
+      const unknownAboard = new Map([
+        [9, [{ typeId: UNKNOWN, quantity: 1, hold: 'cargo' as const }]],
+      ]);
+      expect(
+        run([flown(9), ore(1, 400)], { shipHolds: new Map() }).perCharacter[0].pickups[0].shipLoads
+      ).toEqual([]);
+      expect(
+        run([flown(9), ore(1, 400)], { shipHolds: holds, shipContents: unknownAboard })
+          .perCharacter[0].pickups[0].shipLoads
+      ).toEqual([]);
+    });
+
+    it("loads a packed ship's freed contents into another flown ship", () => {
+      const result = run([raven, flown(10, SHIP)], {
+        shipHolds: holds,
+        shipContents: contents,
+        packedShipIds: new Set([9]),
+      });
+      const [pickup] = result.perCharacter[0].pickups;
+      expect(pickup.shipLoads[0].itemId).toBe(10);
+      expect(pickup.shipLoads[0].haul.holds[0].lines).toEqual([
+        { typeId: DRONE, quantity: 5, m3: 50 },
+        { typeId: MODULE, quantity: 1, m3: 5 },
+        { typeId: ORE, quantity: 100, m3: 200 },
+      ]);
+    });
   });
 });

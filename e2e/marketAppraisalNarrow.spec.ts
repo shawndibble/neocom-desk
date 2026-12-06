@@ -171,7 +171,7 @@ test.describe('Market Appraisal — stacked result card', () => {
         'Sell each',
         'Buy total',
         'Sell total',
-        'Refine total',
+        'Reprocess total',
         'Volume (m³)',
       ],
     ]);

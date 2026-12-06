@@ -2,7 +2,11 @@ import { useCallback } from 'react';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { loadWithCache, GLOBAL_CACHE_CHARACTER_ID } from '@/esi/cache';
 import { R2_SNAPSHOT_ORIGIN, fetchJson } from '@/features/contractSearch/r2OfferSnapshot';
-import { HAULING_THRESHOLDS, type DemandAggregate } from '@/engine/market/haulingMarket';
+import {
+  HAULING_THRESHOLDS,
+  type DemandAggregate,
+  type ItemSales,
+} from '@/engine/market/haulingMarket';
 import { HOUR_MS, DAY_MS } from '@/lib/age';
 
 const STALE_AFTER_MS = 12 * HOUR_MS;
@@ -19,6 +23,16 @@ export interface HaulingDemand {
 export function soldPerDay(demand: HaulingDemand | null, typeId: number): number | null {
   if (demand === null) return null;
   return (demand.types.get(typeId)?.volume ?? 0) / demand.days;
+}
+
+export function itemSales(demand: HaulingDemand | null, typeId: number): ItemSales | null {
+  if (demand === null) return null;
+  const aggregate = demand.types.get(typeId);
+  return {
+    perDay: (aggregate?.volume ?? 0) / demand.days,
+    daysWithTrades: aggregate?.daysWithTrades ?? 0,
+    days: demand.days,
+  };
 }
 
 function parseDemand(tuple: unknown): DemandAggregate | null {
