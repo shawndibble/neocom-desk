@@ -18723,8 +18723,19 @@
           "station": "NPC station with a service",
           "incursion": "Incursion",
           "hole": "Thera / Turnur hole",
-          "agent": "Mission agent"
+          "agent": "Mission agent",
+          "fw": "Faction warfare system"
         },
+        "sideLabel": "Held by",
+        "side": {
+          "enemy": "Held by the enemy",
+          "own": "Held by {{faction}}",
+          "any": "Either side"
+        },
+        "contestedLabel": "Contested share",
+        "contestedAny": "Any contested share",
+        "contestedAtLeast": "{{pct}}% contested or more",
+        "vulnerableOnly": "Vulnerable only",
         "divisionLabel": "Division",
         "division": {
           "security": "Security",

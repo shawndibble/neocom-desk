@@ -11,6 +11,8 @@ const BASIS = { rules: {}, network: {}, key: 'b1', hydrated: true };
 const loadIncursions = vi.fn();
 const loadAgentAccessMarks = vi.fn();
 const loadReprocessingTaxMarks = vi.fn();
+const loadFwStats = vi.fn();
+const loadFwSystems = vi.fn();
 
 vi.mock('@/features/route/jumpBasis', () => ({
   useJumpBasis: () => BASIS,
@@ -26,6 +28,13 @@ vi.mock('@/features/standings/agentStandings', () => ({
 }));
 vi.mock('@/features/standings/reprocessingTaxMarks', () => ({
   loadReprocessingTaxMarks: (...args: unknown[]) => loadReprocessingTaxMarks(...args),
+}));
+vi.mock('@/features/character/factionWarfare', () => ({
+  loadFwStats: (...args: unknown[]) => loadFwStats(...args),
+}));
+vi.mock('@/features/travel/starMap/layers/fwLayer', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/travel/starMap/layers/fwLayer')>()),
+  loadFwSystems: () => loadFwSystems(),
 }));
 vi.mock('@/sde/agents', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/sde/agents')>();
@@ -249,6 +258,75 @@ describe('FindNearest', () => {
         .map((b) => b.textContent)
     ).toEqual(['Jita 0.9Jita IV - Moon 4Here', 'Perimeter 1.0Perimeter II1 jump']);
     expect(loadReprocessingTaxMarks).not.toHaveBeenCalled();
+  });
+
+  describe('faction warfare', () => {
+    const openFw = async () => {
+      localJumpDistances.mockResolvedValue({
+        kind: 'known',
+        jumps: new Map([
+          [JITA, 0],
+          [PERIMETER, 1],
+          [NIYABAINEN, 2],
+          [AHBAZON, 3],
+        ]),
+      });
+      loadFwSystems.mockResolvedValue({
+        fetchedAt: new Date(),
+        values: new Map([
+          [JITA, { faction: 'caldari', contested: 30, vulnerable: false }],
+          [PERIMETER, { faction: 'gallente', contested: 100, vulnerable: true }],
+          [NIYABAINEN, { faction: 'gallente', contested: 10, vulnerable: false }],
+        ]),
+      });
+      render(<FindNearest model={model} selectedId={null} currentId={JITA} onPick={vi.fn()} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Find nearest' }));
+      await userEvent.click(screen.getByRole('combobox', { name: 'What to find' }));
+      await userEvent.click(screen.getByRole('option', { name: 'Faction warfare system' }));
+    };
+    const rows = async () =>
+      within(await screen.findByRole('list', { name: 'Nearest' }))
+        .getAllByRole('button')
+        .map((b) => b.textContent);
+
+    it('finds enemy-held systems for an enlisted pilot, then their own side, then vulnerable only', async () => {
+      useActiveCharacter.setState({ activeCharacterId: 7 });
+      loadFwStats.mockResolvedValue({ factionId: 500001 });
+      await openFw();
+
+      const side = await screen.findByRole('combobox', { name: 'Held by' });
+      expect(side).toHaveTextContent('Held by the enemy');
+      expect(await rows()).toEqual([
+        'Perimeter 1.0Gallente · 100% contested · Vulnerable1 jump',
+        'Niyabainen 1.0Gallente · 10% contested2 jumps',
+      ]);
+      expect(loadFwStats).toHaveBeenCalledWith(7);
+
+      await userEvent.click(side);
+      await userEvent.click(screen.getByRole('option', { name: 'Held by Caldari' }));
+      expect(await rows()).toEqual(['Jita 0.9Caldari · 30% contestedHere']);
+
+      await userEvent.click(side);
+      await userEvent.click(screen.getByRole('option', { name: 'Either side' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Vulnerable only' }));
+      expect(await rows()).toEqual(['Perimeter 1.0Gallente · 100% contested · Vulnerable1 jump']);
+    });
+
+    it('offers no side filter without an enlisted Character and filters on contested share', async () => {
+      loadFwStats.mockClear();
+      await openFw();
+
+      expect(await rows()).toHaveLength(3);
+      expect(screen.queryByRole('combobox', { name: 'Held by' })).not.toBeInTheDocument();
+      expect(loadFwStats).not.toHaveBeenCalled();
+
+      await userEvent.click(screen.getByRole('combobox', { name: 'Contested share' }));
+      await userEvent.click(screen.getByRole('option', { name: '25% contested or more' }));
+      expect(await rows()).toEqual([
+        'Jita 0.9Caldari · 30% contestedHere',
+        'Perimeter 1.0Gallente · 100% contested · Vulnerable1 jump',
+      ]);
+    });
   });
 
   it('asks for a system when there is no Current System and nothing is selected', async () => {

@@ -86,6 +86,12 @@ async function readCharacter(
   }
 }
 
+export async function loadFwStats(characterId: number): Promise<FwStats | null> {
+  const scopes = await loadGrantedScopesByCharacter();
+  const granted = scopes.get(characterId)?.has(FW_SCOPE) ?? false;
+  return (await readCharacter(characterId, '', granted)).stats;
+}
+
 export async function loadFactionWarfareWidget(): Promise<FactionWarfareWidgetData> {
   const [stored, scopes] = await Promise.all([
     db.characters.toArray(),

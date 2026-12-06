@@ -5,6 +5,7 @@ import {
   type NearestCandidate,
   type NearestPlace,
 } from '@/engine/starMap/nearest';
+import { fwMatches, type FwFilter } from '@/engine/starMap/fwNearest';
 import type { StarMapModel } from '@/engine/starMap/model';
 import { securityBand } from '@/engine/securityStatus';
 import type { AgentLevel } from '@/engine/standings';
@@ -13,6 +14,7 @@ import { loadReprocessingTaxMarks } from '@/features/standings/reprocessingTaxMa
 import type { JumpBasis } from '@/features/route/jumpBasis';
 import { localJumpDistances } from '@/features/route/localRoute';
 import { loadIncursions } from '@/features/travel/incursionsData';
+import { fwFigureText, loadFwSystems } from '@/features/travel/starMap/layers/fwLayer';
 import { loadTheraConnections } from '@/lib/eveScout';
 import { TRADE_HUBS } from '@/market/hubs';
 import { loadAgents } from '@/sde/agents';
@@ -20,7 +22,15 @@ import { loadNpcStations, loadStationServices } from '@/sde/loadMarketSde';
 import type { StationServiceKey } from '@/sde/marketTypes';
 import { loadNpcCorporations } from '@/sde/npcCorporations';
 
-export const NEAREST_KINDS = ['hub', 'highsec', 'station', 'incursion', 'hole', 'agent'] as const;
+export const NEAREST_KINDS = [
+  'hub',
+  'highsec',
+  'station',
+  'incursion',
+  'hole',
+  'agent',
+  'fw',
+] as const;
 export type NearestKind = (typeof NEAREST_KINDS)[number];
 
 export const AGENT_DIVISIONS = { security: 24, distribution: 22, mining: 23 } as const;
@@ -31,6 +41,7 @@ export interface NearestQuery {
   service: StationServiceKey;
   division: AgentDivision;
   level: AgentLevel;
+  fw: FwFilter;
   characterId: number | null;
 }
 
@@ -112,6 +123,12 @@ async function candidatesFor(
     }
     case 'agent':
       return agentCandidates(query, model);
+    case 'fw': {
+      const { values } = await loadFwSystems();
+      return [...values].flatMap(([id, state]) =>
+        fwMatches(state, query.fw) ? at(id, { detail: fwFigureText(state) }) : []
+      );
+    }
   }
 }
 

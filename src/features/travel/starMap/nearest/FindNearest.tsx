@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SecurityStatus } from '@/components/SecurityStatus';
 import {
+  Checkbox,
   IconButton,
   LoadFailedState,
   Popover,
@@ -14,11 +15,23 @@ import {
   SelectValue,
   Spinner,
 } from '@/components/ui';
-import { focusRingClassName, selectTriggerClassName } from '@/components/ui/controlStyles';
+import {
+  focusRingClassName,
+  selectTriggerClassName,
+  tappableRowClassName,
+} from '@/components/ui/controlStyles';
 import { SelectChevron } from '@/components/ui/SelectChevron';
 import { DividedList } from '@/components/ui/DividedList';
 import * as Icon from '@/components/ui/icons';
+import { empireFactionOf } from '@/engine/empireFactions';
+import {
+  FW_CONTESTED_STEPS,
+  FW_SIDES,
+  type FwFilter,
+  type FwSide,
+} from '@/engine/starMap/fwNearest';
 import type { StarMapModel } from '@/engine/starMap/model';
+import { loadFwStats } from '@/features/character/factionWarfare';
 import { AGENT_LEVELS, type AgentLevel } from '@/engine/standings';
 import { useJumpBasis } from '@/features/route/jumpBasis';
 import { AgentAccessLabel } from '@/features/standings/AgentAccessLabel';
@@ -58,7 +71,19 @@ export function FindNearest({ model, selectedId, currentId, onPick }: FindNeares
   const [service, setService] = useState<StationServiceKey>('clone');
   const [division, setDivision] = useState<AgentDivision>('security');
   const [level, setLevel] = useState<AgentLevel>(4);
+  const [side, setSide] = useState<FwSide>('enemy');
+  const [minContested, setMinContested] = useState(0);
+  const [vulnerableOnly, setVulnerableOnly] = useState(false);
   const characterId = useActiveCharacter((state) => state.activeCharacterId);
+  const enlistment = useKeyedLoad(
+    kind === 'fw' && characterId !== null ? String(characterId) : null,
+    useCallback(
+      () => (characterId === null ? Promise.resolve(null) : loadFwStats(characterId)),
+      [characterId]
+    )
+  );
+  const pilotFaction = empireFactionOf(enlistment.data?.factionId);
+  const fw: FwFilter = { side, pilotFaction, minContested, vulnerableOnly };
   const label = t('travel.starMap.nearest.button');
 
   return (
@@ -149,10 +174,61 @@ export function FindNearest({ model, selectedId, currentId, onPick }: FindNeares
               </Select>
             </div>
           )}
+          {kind === 'fw' && (
+            <>
+              {pilotFaction !== null && (
+                <Select value={side} onValueChange={(v) => setSide(v as FwSide)}>
+                  <SelectTrigger
+                    aria-label={t('travel.starMap.nearest.sideLabel')}
+                    className="w-40"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {FW_SIDES.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {t(`travel.starMap.nearest.side.${s}`, {
+                          faction: t(`travel.starMap.faction.${pilotFaction}`),
+                        })}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              <Select
+                value={String(minContested)}
+                onValueChange={(v) => setMinContested(Number(v))}
+              >
+                <SelectTrigger
+                  aria-label={t('travel.starMap.nearest.contestedLabel')}
+                  className="w-40"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {FW_CONTESTED_STEPS.map((pct) => (
+                    <SelectItem key={pct} value={String(pct)}>
+                      {pct === 0
+                        ? t('travel.starMap.nearest.contestedAny')
+                        : t('travel.starMap.nearest.contestedAtLeast', { pct })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <label className={`flex items-center gap-2 text-sm ${tappableRowClassName}`}>
+                <Checkbox
+                  checked={vulnerableOnly}
+                  onChange={(e) => setVulnerableOnly(e.target.checked)}
+                />
+                <span>{t('travel.starMap.nearest.vulnerableOnly')}</span>
+              </label>
+            </>
+          )}
         </div>
         <NearestResults
           model={model}
-          query={{ kind, service, division, level, characterId }}
+          query={{ kind, service, division, level, fw, characterId }}
+          waiting={enlistment.status === 'loading'}
           originId={selectedId ?? currentId}
           fromSelected={selectedId !== null}
           onPick={(id) => {
@@ -168,30 +244,61 @@ export function FindNearest({ model, selectedId, currentId, onPick }: FindNeares
 interface NearestResultsProps {
   model: StarMapModel;
   query: NearestQuery;
+  waiting: boolean;
   originId: number | null;
   fromSelected: boolean;
   onPick: (systemId: number) => void;
 }
 
-function NearestResults({ model, query, originId, fromSelected, onPick }: NearestResultsProps) {
+function NearestResults({
+  model,
+  query,
+  waiting,
+  originId,
+  fromSelected,
+  onPick,
+}: NearestResultsProps) {
   const { t } = useTranslation();
   const basis = useJumpBasis();
   const { rules, network } = basis;
   const { kind, service, division, level } = query;
+  const { side, pilotFaction, minContested, vulnerableOnly } = query.fw;
   const characterId = nearestUsesCharacter(query) ? query.characterId : null;
+  const fwKey = kind === 'fw' ? `${side}|${pilotFaction}|${minContested}|${vulnerableOnly}` : '';
   const key =
-    originId !== null && basis.hydrated
-      ? `${kind}|${service}|${division}|${level}|${characterId}|${originId}|${basis.key}`
+    originId !== null && basis.hydrated && !waiting
+      ? `${kind}|${service}|${division}|${level}|${fwKey}|${characterId}|${originId}|${basis.key}`
       : null;
   const loader = useCallback(
     () =>
       loadNearest(
-        { kind, service, division, level, characterId },
+        {
+          kind,
+          service,
+          division,
+          level,
+          fw: { side, pilotFaction, minContested, vulnerableOnly },
+          characterId,
+        },
         originId ?? 0,
         { rules, network },
         model
       ),
-    [kind, service, division, level, characterId, originId, rules, network, model]
+    [
+      kind,
+      service,
+      division,
+      level,
+      side,
+      pilotFaction,
+      minContested,
+      vulnerableOnly,
+      characterId,
+      originId,
+      rules,
+      network,
+      model,
+    ]
   );
   const results = useKeyedLoad(key, loader);
   const origin = originId === null ? undefined : model.byId.get(originId);
