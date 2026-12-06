@@ -11,8 +11,6 @@ import * as Icon from '@/components/ui/icons';
 import { SourcingInput } from './SourcingInput';
 import type { ProductionRunSummary } from './productionRunSummary';
 import { validateProductionRunInput, type ProductionRunInput } from './productionRunInput';
-import { inventionRunFields, inventionRunInput, type InventionRunInput } from './inventionRunLog';
-import { InventionRunEditForm } from './InventionRunForm';
 import { formatIsk } from '@/lib/isk';
 import { unmaskNumber } from '@/lib/numberMask';
 
@@ -39,7 +37,7 @@ export function ProductionRunEditModal({
   onDelete,
 }: {
   characterId: number;
-  row: Pick<ProductionRunSummary, 'run' | 'saleLinks' | 'orderWatches'> | undefined;
+  row: ProductionRunSummary | undefined;
   onClose: () => void;
   onDelete: (runId: string) => void;
 }) {
@@ -48,13 +46,18 @@ export function ProductionRunEditModal({
   const [dirty, setDirty] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
 
-  const invention = row?.run.invention;
-
-  async function saveRun(patch: Partial<ProductionRunRecord>) {
+  async function saveEdit({ quantity, materialCost, jobFee }: ProductionRunInput) {
     if (!row) return;
     setSaveFailed(false);
     try {
-      await db.productionRuns.put({ ...row.run, ...patch, updatedAt: Date.now() });
+      await db.productionRuns.put({
+        ...row.run,
+        quantity,
+        materialCost,
+        jobFee,
+        totalCost: materialCost + jobFee,
+        updatedAt: Date.now(),
+      });
     } catch {
       setSaveFailed(true);
       return;
@@ -64,20 +67,11 @@ export function ProductionRunEditModal({
     onClose();
   }
 
-  function saveEdit({ quantity, materialCost, jobFee }: ProductionRunInput) {
-    return saveRun({ quantity, materialCost, jobFee, totalCost: materialCost + jobFee });
-  }
-
-  function saveInventionEdit(input: InventionRunInput) {
-    if (!invention) return;
-    return saveRun(inventionRunFields(input, invention));
-  }
-
   return (
     <Modal
       open={row !== undefined}
       onClose={onClose}
-      title={invention ? t('industry.inventionRuns.editTitle') : t('industry.editProductionRun')}
+      title={t('industry.editProductionRun')}
       dirty={dirty}
       footer={
         <DialogFooter>
@@ -85,30 +79,20 @@ export function ProductionRunEditModal({
             {t('common.cancel')}
           </Button>
           <Button variant="primary" type="submit" form={formId}>
-            {invention ? t('industry.inventionRuns.save') : t('industry.saveProductionRun')}
+            {t('industry.saveProductionRun')}
           </Button>
         </DialogFooter>
       }
     >
       {row && (
         <div className="space-y-4">
-          {invention ? (
-            <InventionRunEditForm
-              key={row.run.id}
-              formId={formId}
-              initial={inventionRunInput({ ...row.run, invention })}
-              onSubmit={(input) => void saveInventionEdit(input)}
-              onDirtyChange={setDirty}
-            />
-          ) : (
-            <ProductionRunForm
-              key={row.run.id}
-              formId={formId}
-              initial={row.run}
-              onSubmit={(input) => void saveEdit(input)}
-              onDirtyChange={setDirty}
-            />
-          )}
+          <ProductionRunForm
+            key={row.run.id}
+            formId={formId}
+            initial={row.run}
+            onSubmit={(input) => void saveEdit(input)}
+            onDirtyChange={setDirty}
+          />
           {saveFailed && <InlineError>{t('industry.productionRunSaveError')}</InlineError>}
           {(row.saleLinks.length > 0 || row.orderWatches.length > 0) && (
             <div className="space-y-1 border-t border-line pt-3">
@@ -163,8 +147,7 @@ export function ProductionRunEditModal({
             </div>
           )}
           <Button variant="danger" onClick={() => onDelete(row.run.id)}>
-            <Icon.Close />{' '}
-            {invention ? t('industry.inventionRuns.delete') : t('industry.deleteProductionRun')}
+            <Icon.Close /> {t('industry.deleteProductionRun')}
           </Button>
         </div>
       )}

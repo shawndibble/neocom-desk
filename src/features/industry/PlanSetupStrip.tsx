@@ -4,7 +4,7 @@ import type { BuildPlanRecord } from '@/db';
 import type { FacilityKind, IndustryActivity } from '@/engine/industry/types';
 import { FACILITY_PRESETS } from '@/engine/industry/types';
 import type { TradeHub } from '@/market/hubs';
-import { PlanSetupFacts, type InventionSetupFacts } from './PlanSetupFacts';
+import { PlanSetupFacts } from './PlanSetupFacts';
 
 interface PlanSetupStripProps {
   panelOpen: boolean;
@@ -22,7 +22,6 @@ interface PlanSetupStripProps {
   resolvedMe: number;
   resolvedTe: number;
   lacksBlueprintRow: boolean;
-  invention?: InventionSetupFacts;
 }
 
 export function PlanSetupStrip({
@@ -41,9 +40,7 @@ export function PlanSetupStrip({
   resolvedMe,
   resolvedTe,
   lacksBlueprintRow,
-  invention,
 }: PlanSetupStripProps) {
-  const { t } = useTranslation();
   return (
     <>
       <PlanSetupFacts
@@ -60,17 +57,29 @@ export function PlanSetupStrip({
         resolvedMe={resolvedMe}
         resolvedTe={resolvedTe}
         lacksBlueprintRow={lacksBlueprintRow}
-        invention={invention}
       />
-      <button
-        type="button"
-        className={textActionClassName('ml-auto shrink-0')}
-        aria-haspopup="dialog"
-        aria-expanded={panelOpen}
-        onClick={onEdit}
-      >
-        {t('industry.setupEdit')}
-      </button>
+      <PlanSetupEditButton panelOpen={panelOpen} onEdit={onEdit} />
     </>
+  );
+}
+
+export function PlanSetupEditButton({
+  panelOpen,
+  onEdit,
+}: {
+  panelOpen: boolean;
+  onEdit: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      className={textActionClassName('ml-auto shrink-0')}
+      aria-haspopup="dialog"
+      aria-expanded={panelOpen}
+      onClick={onEdit}
+    >
+      {t('industry.setupEdit')}
+    </button>
   );
 }

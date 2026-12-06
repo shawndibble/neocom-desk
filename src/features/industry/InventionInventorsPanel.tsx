@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { DataTable, Panel, type DataTableColumn } from '@/components/ui';
+import { DataTable, EmptyState, Panel, type DataTableColumn } from '@/components/ui';
 import { unmaskCount } from '@/lib/numberMask';
 import { formatPercent } from './format';
 import type { InventionInventorRow, InventionPlanModel } from './inventionPlanModel';
@@ -85,9 +85,7 @@ export function InventionInventorsPanel({
   return (
     <Panel title={t('industry.inventionPage.inventorsTitle')} padded={false}>
       {model.inventors.length === 0 ? (
-        <p className="px-4 py-6 text-center text-sm text-text-dim">
-          {t('industry.inventionPage.noInventors')}
-        </p>
+        <EmptyState title={t('industry.inventionPage.noInventors')} />
       ) : (
         <DataTable
           label={t('industry.inventionPage.inventorsTitle')}

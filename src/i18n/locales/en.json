@@ -22663,7 +22663,7 @@
       "starMapFollow": "Strip at the Star Map's top left, accent ring on a system: following a Character"
     },
     "notes": {
-      "planIt": "Makes an Invention Plan for that decryptor that feeds this Build Plan and opens it; never picks the row. On a phone it is in the row's ⋮ menu.",
+      "planIt": "Makes an Invention Plan for that decryptor that feeds this Build Plan and opens it; never picks the row. On a phone it sits in the row's card, where a tap elsewhere picks.",
       "textAction": "Actions only. Navigation is a link or a row.",
       "balanceFigure": "The figure keeps its tone; the name beside it keeps its own action.",
       "iskAmount": "Hover, focus or tap reveals the exact figure.",

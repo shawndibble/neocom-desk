@@ -21,7 +21,6 @@ import type { PlanPatch } from './planPatch';
 interface PlanPricingFieldsProps {
   plan: BuildPlanRecord;
   update: (patch: PlanPatch) => void;
-  salePrice?: boolean;
 }
 
 function PricingField({
@@ -48,7 +47,11 @@ function PricingField({
   );
 }
 
-export function PlanPricingFields({ plan, update, salePrice = true }: PlanPricingFieldsProps) {
+export function PlanMaterialPricingFields({
+  plan,
+  update,
+  children,
+}: PlanPricingFieldsProps & { children?: ReactNode }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-start gap-3">
@@ -95,40 +98,47 @@ export function PlanPricingFields({ plan, update, salePrice = true }: PlanPricin
         />
       </PricingField>
 
-      {salePrice && (
-        <PricingField
-          id="build-plan-sale-price"
-          label={t('industry.salePrice')}
-          tooltipLabel={t('industry.salePriceTooltipLabel')}
-          tooltip={t('industry.salePriceTooltip')}
-        >
-          <span className="flex items-center gap-1">
-            <SourcingInput
-              id="build-plan-sale-price"
-              value={plan.productSalePrice}
-              label={t('industry.salePrice')}
-              inputMode="decimal"
-              widthClassName="w-full"
-              size="md"
-              placeholder={t('industry.salePricePlaceholder')}
-              mine={plan.productSalePrice !== undefined}
-              parse={(raw) => parsePositivePrice(plan.productSalePrice, raw)}
-              onCommit={(productSalePrice) => update({ productSalePrice })}
-            />
-            {plan.productSalePrice !== undefined && (
-              <IconButton
-                size="md"
-                variant="plain"
-                icon={<Icon.Revert size={Icon.ICON_SIZE.sm} />}
-                label={t('industry.resetSalePrice', {
-                  price: maskNumber(plan.productSalePrice),
-                })}
-                onClick={() => update({ productSalePrice: undefined })}
-              />
-            )}
-          </span>
-        </PricingField>
-      )}
+      {children}
     </div>
+  );
+}
+
+export function PlanPricingFields({ plan, update }: PlanPricingFieldsProps) {
+  const { t } = useTranslation();
+  return (
+    <PlanMaterialPricingFields plan={plan} update={update}>
+      <PricingField
+        id="build-plan-sale-price"
+        label={t('industry.salePrice')}
+        tooltipLabel={t('industry.salePriceTooltipLabel')}
+        tooltip={t('industry.salePriceTooltip')}
+      >
+        <span className="flex items-center gap-1">
+          <SourcingInput
+            id="build-plan-sale-price"
+            value={plan.productSalePrice}
+            label={t('industry.salePrice')}
+            inputMode="decimal"
+            widthClassName="w-full"
+            size="md"
+            placeholder={t('industry.salePricePlaceholder')}
+            mine={plan.productSalePrice !== undefined}
+            parse={(raw) => parsePositivePrice(plan.productSalePrice, raw)}
+            onCommit={(productSalePrice) => update({ productSalePrice })}
+          />
+          {plan.productSalePrice !== undefined && (
+            <IconButton
+              size="md"
+              variant="plain"
+              icon={<Icon.Revert size={Icon.ICON_SIZE.sm} />}
+              label={t('industry.resetSalePrice', {
+                price: maskNumber(plan.productSalePrice),
+              })}
+              onClick={() => update({ productSalePrice: undefined })}
+            />
+          )}
+        </span>
+      </PricingField>
+    </PlanMaterialPricingFields>
   );
 }
