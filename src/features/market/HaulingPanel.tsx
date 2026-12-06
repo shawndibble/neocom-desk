@@ -603,18 +603,19 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
       </p>
       <div className="flex items-center gap-2">
         {copyButton('md', 'flex-1 justify-center')}
-        <Tooltip content={plan.totals.items === 0 ? t('market.hauling.copyMultibuyEmpty') : null}>
-          <Button
-            variant="ghost"
-            size="md"
-            aria-disabled={plan.totals.items === 0 || undefined}
-            onClick={() => void copyList('multisell')}
-          >
-            {t('market.hauling.copyMultisell')}
-          </Button>
-        </Tooltip>
         {tripMenu}
       </div>
+      <Tooltip content={plan.totals.items === 0 ? t('market.hauling.copyMultibuyEmpty') : null}>
+        <Button
+          variant="ghost"
+          size="md"
+          className="w-full justify-center"
+          aria-disabled={plan.totals.items === 0 || undefined}
+          onClick={() => void copyList('multisell')}
+        >
+          {t('market.hauling.copyMultisell')}
+        </Button>
+      </Tooltip>
     </div>
   );
   const tripView = (

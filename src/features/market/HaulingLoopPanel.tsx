@@ -108,6 +108,7 @@ type CopiedList = 'multibuy' | 'multisell';
 type Planned = Leg & { plan: CarryLegPlan };
 
 const ITEM_TABLE_MIN_REM = 44;
+const LEG_TABLE_MIN_REM = 40;
 
 const lineKey = (line: CarryLine) => `${line.buyAt}>${line.typeId}`;
 const byProfit = (lines: readonly CarryLine[]) => [...lines].sort((a, b) => b.profit - a.profit);
@@ -389,6 +390,7 @@ function LoopReady({
   const selected = legs.find((l) => l.n === pickedLeg);
   const { copied, flash } = useCopyFeedback<CopiedList | 'failed'>(2000);
   const [folded, setFolded] = useState<ReadonlySet<LoopSection>>(new Set());
+  const [legsRef, [legCards = false]] = useElementNarrowerThan<HTMLDivElement>([LEG_TABLE_MIN_REM]);
   const toggleSection = (section: LoopSection) =>
     setFolded((current) => {
       const next = new Set(current);
@@ -441,7 +443,7 @@ function LoopReady({
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={legsRef} className="flex flex-col gap-4">
       <LoopShell cargoControl={cargoControl} meta={t('market.hauling.loop.bestOrder')}>
         <div className="flex flex-col gap-2 px-3 py-3">
           <p className="text-sm text-text-dim">{startLine}</p>
@@ -498,6 +500,7 @@ function LoopReady({
           selectedRowKey={pickedLeg}
           rowClickable={hasCargo}
           onRowClick={(l) => setPickedLeg(l.n)}
+          stacked={legCards}
           stackLayout="dense"
         />
         <div className="flex justify-end border-t border-line px-3 py-2.5">
