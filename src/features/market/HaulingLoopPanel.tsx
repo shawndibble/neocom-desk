@@ -107,7 +107,7 @@ type Leg = LoopLeg<CarryLegPlan> & { n: number };
 type CopiedList = 'multibuy' | 'multisell';
 type Planned = Leg & { plan: CarryLegPlan };
 
-const ITEM_TABLE_MIN_REM = 44;
+const ITEM_TABLE_MIN_REM = 56;
 const LEG_TABLE_MIN_REM = 40;
 
 const lineKey = (line: CarryLine) => `${line.buyAt}>${line.typeId}`;
