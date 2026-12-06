@@ -7,14 +7,9 @@ import { useAsyncLoad } from '@/lib/useAsyncLoad';
 import type { StationServiceKey } from '@/sde/marketTypes';
 import { PlaceLink } from '../EntityLink';
 import { InfoSection } from './InfoSection';
+import { withoutSystemName } from './withoutSystemName';
 
 const COLLAPSED_ROWS = 6;
-
-function withoutSystemName(stationName: string, systemName: string): string {
-  return stationName.startsWith(`${systemName} `)
-    ? stationName.slice(systemName.length + 1)
-    : stationName;
-}
 
 export function StationsSection({
   systemId,
@@ -39,7 +34,7 @@ export function StationsSection({
     );
   const rows = expanded ? shown : shown.slice(0, COLLAPSED_ROWS);
   return (
-    <InfoSection title={t('placeInfo.stations')} meta={stations.length || undefined}>
+    <InfoSection title={t('placeInfo.system.npcStations')} meta={stations.length || undefined}>
       {load.status === 'failed' ? (
         <p role="alert" className="flex flex-wrap items-center gap-2 text-sm">
           {t('placeInfo.system.stationsFailed')}

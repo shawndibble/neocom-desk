@@ -13,6 +13,10 @@ vi.mock('@/features/character/stations', () => ({
   loadStationSystemId: vi.fn(async (id: number) => (id === 60003760 ? 30000142 : null)),
 }));
 vi.mock('@/features/character/structures', () => ({
+  listCachedStructurePlaces: vi.fn(async () => [
+    { id: 1000000000001, name: 'Jita - Keepstar of Trade', systemId: 30000142, typeId: 35834 },
+    { id: 1000000000002, name: 'Amarr - Elsewhere', systemId: 30002187, typeId: 35832 },
+  ]),
   loadStructureName: vi.fn(async (characterId: number) =>
     characterId === 7 ? 'Perimeter - Tranquility Trading Tower' : null
   ),
@@ -320,6 +324,14 @@ describe('PlaceInfoDialog', () => {
     expect(
       screen.getByRole('img', { name: /8,770 ships destroyed in the last 12 months/ })
     ).toBeInTheDocument();
+  });
+
+  it('lists the structures you know in this system, apart from the NPC stations', async () => {
+    renderPlace(30000142);
+    expect(await screen.findByText('Known structures')).toBeInTheDocument();
+    expect(screen.getByText('NPC stations')).toBeInTheDocument();
+    expect(screen.getByText('Keepstar of Trade')).toBeInTheDocument();
+    expect(screen.queryByText(/Elsewhere/)).not.toBeInTheDocument();
   });
 
   it('names the constellation and who holds the system', async () => {
