@@ -2,7 +2,6 @@ import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { formatAge } from '@/lib/age';
 import { HaulingHowItWorks } from './HaulingHowItWorks';
-import { formatCount } from '@/lib/formatCount';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -58,7 +57,7 @@ import { useHaulingLoop } from './useHaulingLoop';
 import { useHaulingExport, useHaulingPlanState } from './useHaulingPlanState';
 import { useHaulingTable } from './useHaulingTable';
 import { HaulingItemActions, HaulingItemDetail } from './HaulingItemDetail';
-import { formatTripM3, shownFreeM3 } from './format';
+import { formatTripM3, loadNoteText, shownFreeM3 } from './format';
 import {
   HaulingFillList,
   HaulingTripBar,
@@ -482,16 +481,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
 
   const limitTextOf = (row: HaulingViewRow): string | undefined => {
     const line = lineOf.get(row.typeId);
-    if (!line) return undefined;
-    const unit = line.volumeM3 > 0 ? `${formatCount(line.volumeM3)} m³ · ` : '';
-    const plainHold = plan.holds.length === 1 && plan.holds[0]!.kind === 'general';
-    const holdsText =
-      !plainHold && line.placements.length > 0
-        ? `${t('market.hauling.plan.inHolds', {
-            holds: line.placements.map((p) => t(`market.hauling.holds.${p.kind}`)).join(', '),
-          })} · `
-        : '';
-    return `${unit}${holdsText}${t(`market.hauling.limit.${line.limitedBy}`)}`;
+    return line && loadNoteText(t, line, plan.holds);
   };
 
   const addedFromOf = useCallback(

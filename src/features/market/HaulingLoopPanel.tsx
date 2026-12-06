@@ -16,6 +16,7 @@ import {
   Toast,
 } from '@/components/ui';
 import { buttonClassName } from '@/components/ui/buttonClassName';
+import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import type { DataTableColumn } from '@/components/ui/dataTableTypes';
 import { IskDelta } from '@/components/ui/IskDelta';
 import type { CarryLegPlan, CarryLine } from '@/engine/market/haulingCarry';
@@ -26,7 +27,7 @@ import { useSystemName } from '@/features/route/useSolarSystems';
 import { writeToClipboard } from '@/lib/clipboard';
 import { formatCount } from '@/lib/formatCount';
 import { formatIsk } from '@/lib/isk';
-import { BINDING_KEYS, formatTripM3 } from './format';
+import { BINDING_KEYS, formatTripM3, loadNoteText } from './format';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { useElementNarrowerThan } from '@/lib/useElementNarrowerThan';
 import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
@@ -174,14 +175,16 @@ function useLegColumns(nameOf: (id: string) => string): DataTableColumn<Leg>[] {
 
 function useLineColumns(
   leg: Leg,
-  nameOf: (id: string) => string
+  nameOf: (id: string) => string,
+  opens: (line: CarryLine) => boolean
 ): Record<'bought' | 'carried', DataTableColumn<CarryLine>[]> {
   const { t } = useTranslation();
   const item: DataTableColumn<CarryLine> = {
     id: 'item',
     header: t('market.hauling.columns.item'),
     primary: true,
-    render: (line) => line.name,
+    render: (line) =>
+      opens(line) ? <span className={entityLinkClassName()}>{line.name}</span> : line.name,
   };
   const bring: DataTableColumn<CarryLine> = {
     id: 'bring',
@@ -261,16 +264,18 @@ function LegItems({
 }) {
   const { t } = useTranslation();
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const columns = useLineColumns(leg, nameOf);
+  const columns = useLineColumns(leg, nameOf, (line) => rowOf(line) !== undefined);
   const [widthRef, [cards = false]] = useElementNarrowerThan<HTMLDivElement>([ITEM_TABLE_MIN_REM]);
   const { bought, carriedIn, holds } = leg.plan;
   const openLine = [...bought, ...carriedIn].find((line) => lineKey(line) === openKey);
   const openRow = openLine && rowOf(openLine);
+  if (openKey !== null && !openRow) setOpenKey(null);
   const rowOpens = {
     rowKey: lineKey,
-    selectedRowKey: openRow ? openKey : null,
+    selectedRowKey: openKey,
     rowClickable: (line: CarryLine) => rowOf(line) !== undefined,
-    onRowClick: (line: CarryLine) => setOpenKey(lineKey(line)),
+    onRowClick: (line: CarryLine) =>
+      setOpenKey((open) => (open === lineKey(line) ? null : lineKey(line))),
   };
   const carryOn = bought.filter((line) => line.sellAt !== leg.to).length;
   const meta = [
@@ -337,7 +342,7 @@ function LegItems({
           <HaulingItemDetail
             row={openRow}
             line={openLine}
-            loadNote={t(`market.hauling.limit.${openLine.limitedBy}`)}
+            loadNote={loadNoteText(t, openLine, holds)}
             showTitle={false}
             laneActions={<HaulingItemActions row={openRow} />}
           />

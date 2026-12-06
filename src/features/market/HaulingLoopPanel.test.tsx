@@ -15,35 +15,6 @@ const JITA = hub('jita');
 const AMARR = hub('amarr');
 const DODIXIE = hub('dodixie');
 
-function line(over: Partial<CarryLine>): CarryLine {
-  return {
-    typeId: 1,
-    name: 'Scorch M',
-    quantity: 500,
-    volumeM3: 500,
-    cost: 1_000_000,
-    profit: 9_000_000,
-    maxBuyPrice: null,
-    selected: true,
-    limitedBy: 'none',
-    placements: [],
-    buyAt: 'jita',
-    sellAt: 'amarr',
-    ...over,
-  };
-}
-
-function plan(bought: CarryLine[], carriedIn: CarryLine[] = []): CarryLegPlan {
-  return {
-    profit: bought.reduce((sum, l) => sum + l.profit, 0),
-    cost: bought.reduce((sum, l) => sum + l.cost, 0),
-    bought,
-    carriedIn,
-    holds: [],
-    binding: null,
-  };
-}
-
 const FEES = {
   accountingLevel: 5,
   brokerRelationsLevel: 4,
@@ -65,6 +36,36 @@ function viewRow(typeId: number, name: string) {
     destBuyLadder: [{ price: 130, units: 30, orders: 1 }],
   };
   return toViewRows([row], () => FEES)[0]!;
+}
+
+function line(over: Partial<CarryLine>): CarryLine {
+  return {
+    typeId: 1,
+    name: 'Scorch M',
+    quantity: 500,
+    volumeM3: 500,
+    cost: 1_000_000,
+    profit: 9_000_000,
+    maxBuyPrice: null,
+    selected: true,
+    limitedBy: 'none',
+    placements: [],
+    buyAt: 'jita',
+    sellAt: 'amarr',
+    candidate: viewRow(over.typeId ?? 1, over.name ?? 'Scorch M').candidate,
+    ...over,
+  };
+}
+
+function plan(bought: CarryLine[], carriedIn: CarryLine[] = []): CarryLegPlan {
+  return {
+    profit: bought.reduce((sum, l) => sum + l.profit, 0),
+    cost: bought.reduce((sum, l) => sum + l.cost, 0),
+    bought,
+    carriedIn,
+    holds: [],
+    binding: null,
+  };
 }
 
 const drones = line({ typeId: 2, name: 'Hobgoblin I', sellAt: 'dodixie', profit: 1 });
@@ -154,6 +155,13 @@ describe('HaulingLoopPanel', () => {
     renderPanel(ready);
     fireEvent.click(screen.getByText('Scorch M'));
     expect(screen.getByRole('dialog', { name: 'Scorch M' })).toBeTruthy();
+  });
+
+  it('closes the price math when the open row is clicked again', () => {
+    renderPanel(ready);
+    fireEvent.click(screen.getByText('Scorch M'));
+    fireEvent.click(screen.getAllByText('Scorch M')[0]!);
+    expect(screen.queryByRole('dialog', { name: 'Scorch M' })).toBeNull();
   });
 
   it('flies the loop in Route Safety from the start, through each hub station, and back', () => {

@@ -21,6 +21,7 @@ export interface CarryRow {
 export interface CarryLine extends TripLine {
   buyAt: string;
   sellAt: string;
+  candidate: TripCandidate;
 }
 
 export interface CarryLegPlan extends LegPlan {
@@ -121,7 +122,7 @@ export function planCarry(input: CarryInput): (CarryLegPlan | null)[] {
       }
     }
     const picks = [...best.values()];
-    const sellAt = new Map(picks.map((p) => [p.candidate.typeId, p.to]));
+    const pickOf = new Map(picks.map((p) => [p.candidate.typeId, p]));
 
     const trip = planTrip({
       candidates: full ? [] : picks.map((p) => p.candidate),
@@ -133,7 +134,10 @@ export function planCarry(input: CarryInput): (CarryLegPlan | null)[] {
 
     const bought = trip.lines
       .filter((line) => line.quantity > 0)
-      .map((line) => ({ ...line, buyAt: from, sellAt: sellAt.get(line.typeId)! }));
+      .map((line) => {
+        const pick = pickOf.get(line.typeId)!;
+        return { ...line, buyAt: from, sellAt: pick.to, candidate: pick.candidate };
+      });
     for (const line of bought) {
       const key = soldKey(line.typeId, line.sellAt);
       sold.set(key, (sold.get(key) ?? 0) + line.quantity);
