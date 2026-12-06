@@ -28,6 +28,7 @@ import {
   type BuildPlanFilterState,
 } from './buildPlanFilter';
 import type { BuildPlanRecord } from '@/db';
+import { isManufacturingPlan } from './inventionPlan';
 import type { CharacterBlueprint } from '@/esi/endpoints';
 import { BlueprintPicker } from './BlueprintPicker';
 import type { BuildGroup } from './buildGroups';
@@ -392,7 +393,8 @@ export function BuildPlanList({
             <ul className="rounded-xs border border-line">
               {groups.map((group) => {
                 const members = membersByGroup.get(group.id) ?? [];
-                const selectedCount = members.filter((p) => compareSelectedIds.has(p.id)).length;
+                const comparable = members.filter(isManufacturingPlan);
+                const selectedCount = comparable.filter((p) => compareSelectedIds.has(p.id)).length;
                 return (
                   <Fragment key={group.id}>
                     <GroupHeader
@@ -402,7 +404,7 @@ export function BuildPlanList({
                       dropActive={dropTarget?.groupId === group.id}
                       compareMode={compareMode}
                       membersSelected={
-                        members.length > 0 && selectedCount === members.length
+                        comparable.length > 0 && selectedCount === comparable.length
                           ? 'all'
                           : selectedCount > 0
                             ? 'some'
@@ -414,7 +416,7 @@ export function BuildPlanList({
                       onDelete={() => onDeleteGroup(group.id)}
                       stats={statsByGroupId.get(group.id)}
                       onToggleAllMembers={(selected) => {
-                        for (const member of members) {
+                        for (const member of comparable) {
                           if (compareSelectedIds.has(member.id) !== selected) {
                             onToggleCompareSelected(member.id);
                           }

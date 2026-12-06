@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, type DataTableColumn } from '@/components/ui';
 import { HintText } from '@/components/ui/HintText';
-import { tappableRowClassName } from '@/components/ui/controlStyles';
 import { Pill } from '@/components/ui/Pill';
 import { LpStoreLink } from '@/features/loyalty/LpStoreLink';
 import type { JumpsCellValue } from '@/features/route/currentSystem';
@@ -14,6 +13,7 @@ import { useOnline } from '@/stores/network';
 import type { AcquisitionRow, AcquisitionSource, PlanRuns } from './blueprintAcquisitionRows';
 import type { CommunityTierRow } from './blueprintAcquisitionSources';
 import { AskToCopyLink } from './AskToCopyLink';
+import { PickCell, PickTag } from './PickCell';
 
 export const ACQUISITION_OPTIONAL_COLUMNS = [
   'runs',
@@ -38,8 +38,6 @@ export const useAcquisitionColumnSetting = createColumnVisibilitySetting({
 
 const isOptional = (id: string): id is AcquisitionOptionalColumn =>
   (ACQUISITION_OPTIONAL_COLUMNS as readonly string[]).includes(id);
-
-const PICK_TAG_CLASS = `justify-center ${tappableRowClassName}`;
 
 type PillTone = 'neutral' | 'accent' | 'success' | 'warning';
 
@@ -246,11 +244,7 @@ export function useAcquisitionColumns({
                 {t('industry.bpAcqOfferCount', { count: row.offers })}
               </HintText>
             )}
-            {isPhone && (row.key === usingKey || row.key === autoKey) && (
-              <Pill tone="accent" outlined={row.key !== usingKey}>
-                {row.key === usingKey ? t('industry.bpAcqUsingTag') : t('industry.bpAcqAutoTag')}
-              </Pill>
-            )}
+            {isPhone && <PickTag using={row.key === usingKey} auto={row.key === autoKey} />}
           </span>
         ),
         sortValue: (row) => row.source,
@@ -329,14 +323,19 @@ export function useAcquisitionColumns({
         id: 'pick',
         header: t('industry.bpAcqColPick'),
         align: 'right',
-        render: (row) =>
-          row.key === usingKey ? (
-            <Pill tone="accent" className={PICK_TAG_CLASS}>
-              {t('industry.bpAcqUsingTag')}
-            </Pill>
-          ) : (
-            <span className="inline-flex items-center justify-end gap-1.5">
-              {onPlanInvention && row.source === 'invent' && (
+        render: (row) => (
+          <PickCell
+            using={row.key === usingKey}
+            auto={row.key === autoKey}
+            pickable={row.pickable}
+            useLabel={t('industry.bpAcqUseLabel', {
+              source: t(`industry.bpAcqSource.${row.source}`),
+              tier: t('industry.blueprintAcquisitionTier', { me: row.me, te: row.te }),
+              cost: isk(row.price),
+            })}
+            onPick={() => onPick(row)}
+            leading={
+              onPlanInvention && row.source === 'invent' ? (
                 <Button
                   size="sm"
                   variant="ghost"
@@ -347,28 +346,10 @@ export function useAcquisitionColumns({
                 >
                   {t('industry.inventionLinks.planIt')}
                 </Button>
-              )}
-              {row.key === autoKey && (
-                <Pill tone="accent" outlined className={PICK_TAG_CLASS}>
-                  {t('industry.bpAcqAutoTag')}
-                </Pill>
-              )}
-              {row.pickable && row.key !== autoKey && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={t('industry.bpAcqUseLabel', {
-                    source: t(`industry.bpAcqSource.${row.source}`),
-                    tier: t('industry.blueprintAcquisitionTier', { me: row.me, te: row.te }),
-                    cost: isk(row.price),
-                  })}
-                  onClick={() => onPick(row)}
-                >
-                  {t('industry.bpAcqUse')}
-                </Button>
-              )}
-            </span>
-          ),
+              ) : undefined
+            }
+          />
+        ),
       },
     ];
     const columnsById = Object.fromEntries(

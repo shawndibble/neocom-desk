@@ -246,6 +246,23 @@ function bestInventor(
   return best;
 }
 
+function addAttempt(inventors: readonly InventorCapacity[], attempts: number[]): boolean {
+  const withinSlots = bestInventor(inventors, attempts, true);
+  const next = withinSlots === -1 ? bestInventor(inventors, attempts, false) : withinSlots;
+  if (next === -1) return false;
+  attempts[next]! += 1;
+  return true;
+}
+
+export function splitInventionAttempts(
+  total: number,
+  inventors: readonly InventorCapacity[]
+): number[] {
+  const attempts = inventors.map(() => 0);
+  for (let i = 0; i < total; i += 1) if (!addAttempt(inventors, attempts)) break;
+  return attempts;
+}
+
 export function defaultInventionAttempts(
   copiesWanted: number,
   inventors: readonly InventorCapacity[],
@@ -256,10 +273,7 @@ export function defaultInventionAttempts(
   const split = () =>
     inventors.map((inventor, i) => ({ chance: inventor.chance, attempts: attempts[i]! }));
   for (let total = 0; total < MAX_DEFAULT_ATTEMPTS; total += 1) {
-    const withinSlots = bestInventor(inventors, attempts, true);
-    const next = withinSlots === -1 ? bestInventor(inventors, attempts, false) : withinSlots;
-    if (next === -1) return null;
-    attempts[next]! += 1;
+    if (!addAttempt(inventors, attempts)) return null;
     if (chanceOfAtLeast(copiesWanted, split()) >= confidence) return attempts;
   }
   return null;

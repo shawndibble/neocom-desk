@@ -4,7 +4,7 @@ import type { BuildPlanRecord } from '@/db';
 import type { FacilityKind, IndustryActivity } from '@/engine/industry/types';
 import { FACILITY_PRESETS } from '@/engine/industry/types';
 import type { TradeHub } from '@/market/hubs';
-import { PlanSetupFacts } from './PlanSetupFacts';
+import { PlanSetupFacts, type InventionSetupFacts } from './PlanSetupFacts';
 
 interface PlanSetupStripProps {
   panelOpen: boolean;
@@ -22,6 +22,7 @@ interface PlanSetupStripProps {
   resolvedMe: number;
   resolvedTe: number;
   lacksBlueprintRow: boolean;
+  invention?: InventionSetupFacts;
 }
 
 export function PlanSetupStrip({
@@ -40,6 +41,7 @@ export function PlanSetupStrip({
   resolvedMe,
   resolvedTe,
   lacksBlueprintRow,
+  invention,
 }: PlanSetupStripProps) {
   const { t } = useTranslation();
   return (
@@ -58,6 +60,7 @@ export function PlanSetupStrip({
         resolvedMe={resolvedMe}
         resolvedTe={resolvedTe}
         lacksBlueprintRow={lacksBlueprintRow}
+        invention={invention}
       />
       <button
         type="button"

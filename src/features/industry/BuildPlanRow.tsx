@@ -32,6 +32,7 @@ import type { PlanIndexStats } from './BuildPlanList';
 import { ProfitCell, RunsCell, VerdictTag } from './BuildPlanCells';
 import { DROP_INTO_CLASS, DROP_OUT_CLASS } from './buildPlanDnd';
 import { planHref } from './planLinkClick';
+import { isInventionPlan } from './inventionPlan';
 
 export function RenameField({
   value,
@@ -110,6 +111,7 @@ export const PlanRow = memo(function PlanRow({
     return () => clearTimeout(timer);
   }, [isDragging]);
 
+  const invention = isInventionPlan(plan);
   const startRename = () => setTimeout(() => setRenaming(true), 0);
   const items = (
     <>
@@ -180,7 +182,7 @@ export const PlanRow = memo(function PlanRow({
               <Icon.DragHandle />
             </button>
           )}
-          {compareMode && (
+          {compareMode && !invention && (
             <label className={touchCheckboxLabelClassName}>
               <Checkbox
                 checked={compareSelected}
@@ -208,6 +210,11 @@ export const PlanRow = memo(function PlanRow({
               >
                 {plan.name}
               </button>
+              {invention && (
+                <span className="truncate text-[0.6875rem] text-accent">
+                  {t('industry.inventionPage.listTag')}
+                </span>
+              )}
               {locationHint && (
                 <span className="truncate text-[0.6875rem] text-text-dim">{locationHint}</span>
               )}
@@ -239,11 +246,13 @@ export const PlanRow = memo(function PlanRow({
           </span>
           <span className="hidden w-14 shrink-0 justify-end sm:flex">
             <span className="sr-only">{t('industry.verdictColumn')}: </span>
-            <VerdictTag
-              verdict={stats?.verdict ?? 'unknown'}
-              buildCost={stats?.buildCost}
-              buyCost={stats?.buyCost}
-            />
+            {!invention && (
+              <VerdictTag
+                verdict={stats?.verdict ?? 'unknown'}
+                buildCost={stats?.buildCost}
+                buyCost={stats?.buyCost}
+              />
+            )}
           </span>
           <span className="hidden w-8 shrink-0 text-right sm:block">
             <span className="sr-only">{t('industry.runsColumn')}: </span>

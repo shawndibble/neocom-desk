@@ -15,8 +15,8 @@ interface PlanMaterialsActionsProps {
   onCopy: () => void;
   compressedGas?: { checked: boolean; onChange: (checked: boolean) => void };
   showExport: boolean;
-  materialsExport: UseTableExport<MaterialTableRow>;
-  onRefresh: () => void;
+  materialsExport?: UseTableExport<MaterialTableRow>;
+  onRefresh?: () => void;
 }
 
 export function PlanMaterialsActions({
@@ -74,15 +74,17 @@ export function PlanMaterialsActions({
           </span>
         </Button>
       </Tooltip>
-      {showExport && (
+      {showExport && materialsExport && (
         <TableActionsMenu name={t('industry.materials')} tableExport={materialsExport} />
       )}
-      <IconButton
-        size="sm"
-        icon={<Icon.Refresh />}
-        label={t('industry.refresh')}
-        onClick={onRefresh}
-      />
+      {onRefresh && (
+        <IconButton
+          size="sm"
+          icon={<Icon.Refresh />}
+          label={t('industry.refresh')}
+          onClick={onRefresh}
+        />
+      )}
     </span>
   );
 }
