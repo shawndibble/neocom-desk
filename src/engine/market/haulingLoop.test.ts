@@ -87,4 +87,37 @@ describe('planLoop', () => {
     expect(budgets).toEqual([50]);
     expect(loop.legs.map((l) => l.plan?.cost)).toEqual([200, 50]);
   });
+
+  it('re-plans only the top three orders with carry-on and keeps it where it earns more', () => {
+    const refined: string[] = [];
+    const loop = planLoop(
+      input({
+        hubs: ['a', 'b', 'c', 'd'],
+        jumps: () => 1,
+        refine: (path) => {
+          refined.push(path.join('>'));
+          const better = refined.length === 3;
+          return path
+            .slice(1)
+            .map((to, i) =>
+              path[i] === HOME || to === HOME ? null : { profit: better ? 100 : 0, cost: 0 }
+            );
+        },
+      })
+    )!;
+    expect(refined).toHaveLength(3);
+    expect(loop.legs.map((l) => l.from).join('>')).toBe(
+      refined[2]!.split('>').slice(0, -1).join('>')
+    );
+    expect(loop.profit).toBe(300);
+  });
+
+  it('keeps the plan without carry-on when carry-on earns less', () => {
+    const loop = planLoop(
+      input({
+        refine: (path) => path.slice(1).map(() => ({ profit: 0, cost: 0 })),
+      })
+    )!;
+    expect(loop.profit).toBe(20);
+  });
 });

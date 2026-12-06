@@ -11,6 +11,7 @@ export interface LoopInput<P extends LegPlan> {
   budget: number | null;
   jumps: (from: string, to: string) => number | null;
   planLeg: (from: string, to: string, budgetLeft: number | null) => P;
+  refine?: (path: readonly string[]) => readonly (P | null)[];
 }
 
 export interface LoopLeg<P extends LegPlan> {
@@ -40,8 +41,33 @@ function ranksAbove<P extends LegPlan>(a: LoopPlan<P>, b: LoopPlan<P>): boolean 
   return rateA !== rateB ? rateA > rateB : a.profit > b.profit;
 }
 
+const REFINED_ORDERS = 3;
+
+function loopOf<P extends LegPlan>(
+  path: readonly string[],
+  jumps: LoopInput<P>['jumps'],
+  plans: readonly (P | null)[]
+): LoopPlan<P> {
+  const legs = path.slice(1).map((to, i) => ({
+    from: path[i]!,
+    to,
+    jumps: jumps(path[i]!, to),
+    plan: plans[i] ?? null,
+  }));
+  const profit = legs.reduce((sum, leg) => sum + (leg.plan?.profit ?? 0), 0);
+  const total = legs.some((leg) => leg.jumps === null)
+    ? null
+    : legs.reduce((sum, leg) => sum + leg.jumps!, 0);
+  return {
+    legs,
+    profit,
+    jumps: total,
+    iskPerJump: total === null || total === 0 ? null : profit / total,
+  };
+}
+
 export function planLoop<P extends LegPlan>(input: LoopInput<P>): LoopPlan<P> | null {
-  const { hubs, start, budget, jumps, planLeg } = input;
+  const { hubs, start, budget, jumps, planLeg, refine } = input;
   if (hubs.length < 2) return null;
   const startIsHub = hubs.includes(start);
   const rest = startIsHub ? hubs.filter((hub) => hub !== start) : hubs;
@@ -56,33 +82,27 @@ export function planLoop<P extends LegPlan>(input: LoopInput<P>): LoopPlan<P> | 
     return left === null || free.cost <= left ? free : planLeg(from, to, left);
   };
 
-  let best: LoopPlan<P> | null = null;
-  for (const order of orders(rest)) {
+  const ranked = orders(rest).map((order) => {
     const path = [start, ...order, start];
     let left = budget;
-    let profit = 0;
-    let total: number | null = 0;
-    const legs: LoopLeg<P>[] = [];
-    for (let i = 1; i < path.length; i += 1) {
-      const from = path[i - 1]!;
-      const to = path[i]!;
-      const legJumps = jumps(from, to);
-      const carries = hubs.includes(from) && hubs.includes(to);
-      const plan = carries ? legPlan(from, to, left) : null;
-      if (plan) {
-        profit += plan.profit;
-        if (left !== null) left = Math.max(0, left - plan.cost);
-      }
-      total = total === null || legJumps === null ? null : total + legJumps;
-      legs.push({ from, to, jumps: legJumps, plan });
+    const plans = path.slice(1).map((to, i) => {
+      const from = path[i]!;
+      if (!hubs.includes(from) || !hubs.includes(to)) return null;
+      const plan = legPlan(from, to, left);
+      if (left !== null) left = Math.max(0, left - plan.cost);
+      return plan;
+    });
+    return { path, loop: loopOf(path, jumps, plans) };
+  });
+  ranked.sort((a, b) => (ranksAbove(a.loop, b.loop) ? -1 : ranksAbove(b.loop, a.loop) ? 1 : 0));
+  if (refine) {
+    for (const entry of ranked.slice(0, REFINED_ORDERS)) {
+      const carried = loopOf(entry.path, jumps, refine(entry.path));
+      if (carried.profit > entry.loop.profit) entry.loop = carried;
     }
-    const candidate: LoopPlan<P> = {
-      legs,
-      profit,
-      jumps: total,
-      iskPerJump: total === null || total === 0 ? null : profit / total,
-    };
-    if (best === null || ranksAbove(candidate, best)) best = candidate;
   }
-  return best;
+  return ranked.reduce<LoopPlan<P> | null>(
+    (best, { loop }) => (best === null || ranksAbove(loop, best) ? loop : best),
+    null
+  );
 }

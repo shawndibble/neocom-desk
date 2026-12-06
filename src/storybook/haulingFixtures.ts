@@ -13,6 +13,7 @@ import { utcDay } from '@/engine/localDay';
 const hub = (id: string) => TRADE_HUBS.find((h) => h.id === id)!;
 const AMARR = hub('amarr');
 const JITA = hub('jita');
+const DODIXIE = hub('dodixie');
 
 export const HAULING_PATH = '/market/hauling?from=amarr&to=jita&cat=11';
 
@@ -228,6 +229,23 @@ function marketOf(sample: SampleItem): ItemMarket {
 const MARKETS = new Map<number, ItemMarket>(
   [...AMMO, ...FILL].map((sample) => [sample.typeId, marketOf(sample)])
 );
+const DODIXIE_MARKUP = new Map([
+  [21740, 2.6],
+  [230, 2.6],
+  [42695, 2.6],
+]);
+const DODIXIE_MARKETS = new Map<number, ItemMarket>(
+  [...AMMO, ...FILL].map((sample) => [
+    sample.typeId,
+    marketOf({ ...sample, sell: sample.sell * (DODIXIE_MARKUP.get(sample.typeId) ?? 1) }),
+  ])
+);
+const sellHub = (id: number) =>
+  id === JITA.stationId || id === JITA.regionId
+    ? MARKETS
+    : id === DODIXIE.stationId || id === DODIXIE.regionId
+      ? DODIXIE_MARKETS
+      : null;
 
 function aggregateSide(levels: Level[], pick: 'min' | 'max') {
   const prices = levels.map((l) => l.price);
@@ -240,12 +258,12 @@ function aggregateSide(levels: Level[], pick: 'min' | 'max') {
 
 function aggregatesAt(stationId: number, typeIds: readonly number[]) {
   const entries = typeIds.flatMap((typeId) => {
-    const market = MARKETS.get(typeId);
+    const market = sellHub(stationId)?.get(typeId) ?? MARKETS.get(typeId);
     if (!market) return [];
     if (stationId === AMARR.stationId) {
       return [[typeId, { sell: aggregateSide(market.originSell, 'min') }]];
     }
-    if (stationId === JITA.stationId) {
+    if (sellHub(stationId)) {
       return [
         [
           typeId,
@@ -262,9 +280,9 @@ function aggregatesAt(stationId: number, typeIds: readonly number[]) {
 }
 
 function ordersIn(regionId: number, typeId: number, now: number): RegionOrder[] {
-  const market = MARKETS.get(typeId);
+  const market = sellHub(regionId)?.get(typeId) ?? MARKETS.get(typeId);
   if (!market) return [];
-  const atHub = regionId === AMARR.regionId ? AMARR : regionId === JITA.regionId ? JITA : null;
+  const atHub = [AMARR, JITA, DODIXIE].find((h) => h.regionId === regionId);
   if (!atHub) return [];
   const book: Array<[Level, boolean]> =
     atHub === AMARR
@@ -351,10 +369,7 @@ export function haulingFixtureRoutes(): FixtureRoute[] {
     {
       path: /^\/markets\/\d+\/history$/,
       respond: ({ url }) => ({
-        body:
-          regionOf(url) === JITA.regionId
-            ? (MARKETS.get(typeIdOf(url))?.history(Date.now()) ?? [])
-            : [],
+        body: sellHub(regionOf(url))?.get(typeIdOf(url))?.history(Date.now()) ?? [],
       }),
     },
     {
