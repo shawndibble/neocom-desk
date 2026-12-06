@@ -100,6 +100,8 @@ export function FittingModuleDialog(props: FittingModuleDialogProps) {
                 />
               ) : (
                 <FittingVariationsPanel
+                  fittedTypeId={module.typeId}
+                  fittedName={catalogueTypeName(catalogue, module.typeId)}
                   rows={props.variationRows}
                   onSelect={props.onSwapVariation}
                   view={view}

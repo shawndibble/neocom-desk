@@ -4,18 +4,11 @@ import { Button, IconButton, IskAmount } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { Pill } from '@/components/ui/Pill';
 import { TableScroll } from '@/components/ui/TableScroll';
-import { buildCompareMatrix } from '@/engine/market/attributeCompareMatrix';
-import {
-  attributeCellDelta,
-  changedAttributeRows,
-  compareStatKeys,
-  statChangeFor,
-  type OwnAttributeRow,
-} from '@/engine/fittings/variationTable';
-import { formatAttributeValue } from '@/features/market/format';
+import { changedStatKeys, statChangeFor } from '@/engine/fittings/variationTable';
 import { useCompareAttributes } from '@/features/market/useCompareAttributes';
-import type { CompareCell } from '@/engine/market/attributeCompareMatrix';
 import { cx } from '@/lib/cx';
+import { OwnAttributeCell } from './OwnAttributeCell';
+import { ownAttributeRows } from './ownAttributes';
 import { StatDelta } from './StatDelta';
 import type { VariationRow } from './useModuleVariations';
 import type { VariationViewAction } from './variationView';
@@ -26,36 +19,6 @@ interface FittingVariationCompareProps {
   rows: readonly VariationRow[];
   dispatch: (action: VariationViewAction) => void;
   onSwap: (typeId: number) => void;
-}
-
-function cellText(cell: CompareCell | undefined): string {
-  if (!cell) return '—';
-  if (cell.displayValue) return cell.displayValue;
-  return `${formatAttributeValue(cell.value, cell.unit)}${cell.unit ? ` ${cell.unit}` : ''}`;
-}
-
-function AttributeCell({
-  row,
-  typeId,
-  fittedTypeId,
-}: {
-  row: OwnAttributeRow;
-  typeId: number;
-  fittedTypeId: number;
-}) {
-  const delta = attributeCellDelta(row, typeId, fittedTypeId);
-  const cell = row.cells.get(typeId);
-  return (
-    <span className="tabular-nums">
-      {cellText(cell)}
-      {delta !== null && (
-        <span className="ml-1.5 text-xs text-text-dim">
-          ({delta > 0 ? '+' : '−'}
-          {formatAttributeValue(Math.abs(delta), cell?.unit)})
-        </span>
-      )}
-    </span>
-  );
 }
 
 export function FittingVariationCompare({
@@ -76,21 +39,8 @@ export function FittingVariationCompare({
     () => [fittedTypeId, ...rows.map((row) => row.typeId)],
     [fittedTypeId, rows]
   );
-  const attributeRows = useMemo(() => {
-    if (!data) return [];
-    const groups = buildCompareMatrix(
-      typeIds.map((typeId) => ({
-        typeId,
-        dogmaAttributes: data.dogmaByTypeId.get(typeId),
-        bestSell: null,
-      })),
-      data.dictionary,
-      { worth: '', estimatedPrice: '' },
-      data.names
-    );
-    return changedAttributeRows(groups, typeIds);
-  }, [data, typeIds]);
-  const statKeys = useMemo(() => compareStatKeys(rows.map((row) => row.delta)), [rows]);
+  const attributeRows = useMemo(() => ownAttributeRows(data, typeIds), [data, typeIds]);
+  const statKeys = useMemo(() => changedStatKeys(rows.map((row) => row.delta)), [rows]);
 
   const sectionRow = (label: string) => (
     <tr>
@@ -182,7 +132,7 @@ export function FittingVariationCompare({
                 </th>
                 {typeIds.map((typeId) => (
                   <td key={typeId} className={cx('p-1.5', typeId === fittedTypeId && 'text-text')}>
-                    <AttributeCell row={row} typeId={typeId} fittedTypeId={fittedTypeId} />
+                    <OwnAttributeCell row={row} typeId={typeId} fittedTypeId={fittedTypeId} />
                   </td>
                 ))}
               </tr>
