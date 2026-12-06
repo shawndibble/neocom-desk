@@ -80,9 +80,8 @@ describe('KillLocationModal', () => {
       <KillLocationModal
         open
         onClose={() => undefined}
-        systemId={30002813}
-        systemName="Tama"
-        scope="location"
+        title="Stargate (Nourvukaiken) · Tama"
+        zkillSystemId={30002813}
         hulls={[{ groupId: 1201, kills: 3 }]}
         locations={[
           location('Stargate (Nourvukaiken)', [
@@ -108,9 +107,8 @@ describe('KillLocationModal', () => {
       <KillLocationModal
         open
         onClose={() => undefined}
-        systemId={30002813}
-        systemName="Tama"
-        scope="system"
+        title="Tama, last hour"
+        zkillSystemId={30002813}
         hulls={[{ groupId: 1201, kills: 3 }]}
         locations={[
           location('Stargate (Sivala)', [kill(5, 11)]),
@@ -132,9 +130,8 @@ describe('KillLocationModal', () => {
       <KillLocationModal
         open
         onClose={() => undefined}
-        systemId={1}
-        systemName="Tama"
-        scope="location"
+        title="Stargate (X) · Tama"
+        zkillSystemId={1}
         hulls={[{ groupId: 1201, kills: 1 }]}
         locations={[location('Stargate (X)', [kill(1, 4, { attackers: crowd })])]}
       />
@@ -151,9 +148,8 @@ describe('KillLocationModal', () => {
       <KillLocationModal
         open
         onClose={() => undefined}
-        systemId={1}
-        systemName="Tama"
-        scope="location"
+        title="Stargate (X) · Tama"
+        zkillSystemId={1}
         hulls={[]}
         locations={[
           location('Stargate (X)', [
@@ -182,9 +178,8 @@ describe('KillLocationModal', () => {
       <KillLocationModal
         open
         onClose={() => undefined}
-        systemId={1}
-        systemName="Tama"
-        scope="location"
+        title="Stargate (X) · Tama"
+        zkillSystemId={1}
         hulls={[{ groupId: 1201, kills: 1 }]}
         locations={[location('Stargate (X)', [kill(1, 4)])]}
       />

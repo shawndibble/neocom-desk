@@ -1,6 +1,13 @@
 import { MINUTE_MS } from '@/lib/age';
 import { jumpDistancesFrom, type JumpGraph } from './jumpRoute';
-import type { RecentKill } from './recentKills';
+import type { SecurityBand } from '@/engine/securityStatus';
+import {
+  classifyKillTags,
+  hullClassKillCounts,
+  minutesBefore,
+  type RecentKill,
+  type RecentKillLocation,
+} from './recentKills';
 
 const WINDOW_MS = 60 * MINUTE_MS;
 const RADIUS_JUMPS = 2;
@@ -19,6 +26,7 @@ export interface LinkedKillShip {
 }
 
 export interface LinkedKillGroup {
+  id: number;
   pilots: number;
   kills: readonly LinkedKill[];
   systems: number;
@@ -65,6 +73,8 @@ function components(kills: readonly LinkableKill[]): number[][] {
   });
   const shared = new Map<number, number>();
   for (const indexes of killsOfPilot.values()) {
+    const root = find(indexes[0]);
+    if (indexes.every((index) => find(index) === root)) continue;
     for (let i = 0; i < indexes.length; i++) {
       for (let j = i + 1; j < indexes.length; j++) {
         const [a, b] = [indexes[i], indexes[j]];
@@ -112,6 +122,14 @@ export function linkableKills(
   );
 }
 
+function corePilots(members: readonly LinkableKill[]): Set<number> {
+  const seen = new Map<number, number>();
+  for (const { pilots } of members) {
+    for (const pilot of pilots) seen.set(pilot, (seen.get(pilot) ?? 0) + 1);
+  }
+  return new Set([...seen].flatMap(([pilot, count]) => (count >= 2 ? [pilot] : [])));
+}
+
 export function groupLinkedKills(
   linkable: readonly LinkableKill[],
   jumpsFromRoute: ReadonlyMap<number, number>,
@@ -119,43 +137,69 @@ export function groupLinkedKills(
 ): LinkedKillGroup[] {
   const recent = linkable.filter((kill) => now - kill.time <= WINDOW_MS);
   const jumpsOf = (systemId: number) => jumpsFromRoute.get(systemId) ?? null;
+  const isNear = (kill: LinkedKill) => {
+    const jumps = jumpsOf(kill.systemId);
+    return jumps !== null && jumps <= RADIUS_JUMPS;
+  };
 
   return components(recent)
-    .flatMap((indexes): LinkedKillGroup[] => {
-      const members = indexes.map((index) => recent[index]).sort((a, b) => b.time - a.time);
-      const systems = new Set(members.map((kill) => kill.systemId));
-      if (members.length < 2 || systems.size < 2) return [];
-      const near = members.some((kill) => {
-        const jumps = jumpsOf(kill.systemId);
-        return jumps !== null && jumps <= RADIUS_JUMPS;
-      });
-      if (!near) return [];
-      const seen = new Map<number, number>();
-      for (const { pilots } of members) {
-        for (const pilot of pilots) seen.set(pilot, (seen.get(pilot) ?? 0) + 1);
-      }
-      const core = new Set([...seen].flatMap(([pilot, count]) => (count >= 2 ? [pilot] : [])));
+    .map((indexes) => indexes.map((index) => recent[index]).sort((a, b) => b.time - a.time))
+    .filter(
+      (members) => new Set(members.map((kill) => kill.systemId)).size >= 2 && members.some(isNear)
+    )
+    .map((members): LinkedKillGroup => {
+      const core = corePilots(members);
       const last = members[0];
-      return [
-        {
-          pilots: core.size,
-          kills: members,
-          systems: systems.size,
-          firstTime: members[members.length - 1].time,
-          lastTime: last.time,
-          lastSystemId: last.systemId,
-          lastJumps: jumpsOf(last.systemId),
-          ships: shipsOf(members, core),
-        },
-      ];
+      return {
+        id: last.killmailId,
+        pilots: core.size,
+        kills: members,
+        systems: new Set(members.map((kill) => kill.systemId)).size,
+        firstTime: members[members.length - 1].time,
+        lastTime: last.time,
+        lastSystemId: last.systemId,
+        lastJumps: jumpsOf(last.systemId),
+        ships: shipsOf(members, core),
+      };
     })
     .sort((a, b) => b.lastTime - a.lastTime);
 }
 
-export function linkedKills(
-  killsBySystem: ReadonlyMap<number, readonly RecentKill[]>,
-  jumpsFromRoute: ReadonlyMap<number, number>,
-  now: number
-): LinkedKillGroup[] {
-  return groupLinkedKills(linkableKills(killsBySystem), jumpsFromRoute, now);
+export interface SystemKillContext {
+  groupOf: (typeId: number) => number | undefined;
+  bandOf: (systemId: number) => SecurityBand | null;
+  nameOf: (systemId: number) => string;
+  routeIds: ReadonlySet<number>;
+  now: number;
+}
+
+export function systemKillLocations(
+  kills: readonly LinkedKill[],
+  { groupOf, bandOf, nameOf, routeIds, now }: SystemKillContext
+): RecentKillLocation[] {
+  const bySystem = new Map<number, LinkedKill[]>();
+  for (const kill of [...kills].sort((a, b) => b.time - a.time)) {
+    const list = bySystem.get(kill.systemId);
+    if (list) list.push(kill);
+    else bySystem.set(kill.systemId, [kill]);
+  }
+  return [...bySystem].map(([systemId, systemKills]) => {
+    const band = bandOf(systemId);
+    const views = systemKills.map((kill) => ({
+      ...kill,
+      ...classifyKillTags(kill, { groupOf, band }),
+    }));
+    return {
+      key: String(systemId),
+      kind: 'other',
+      name: nameOf(systemId),
+      onPath: routeIds.has(systemId),
+      count: views.length,
+      minutesSinceLast: minutesBefore(now, views[0].time),
+      kills: views,
+      hulls: hullClassKillCounts(views, groupOf),
+      bubble: views.some((kill) => kill.bubble),
+      smartbomb: views.some((kill) => kill.smartbomb),
+    };
+  });
 }

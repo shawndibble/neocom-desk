@@ -46,6 +46,7 @@ function kill(id: number, systemId: number, minutesAgo: number) {
 }
 
 const GROUP: LinkedKillGroup = {
+  id: 4,
   pilots: 6,
   kills: [kill(4, AUGA, 7), kill(3, OSOGGUR, 12), kill(2, OSOGGUR, 15), kill(1, AMAMAKE, 20)],
   systems: 3,
@@ -99,6 +100,7 @@ describe('LinkedKillsLines', () => {
     useLinkedKills.mockReturnValue(
       [1, 2, 3, 4].map((n) => ({
         ...GROUP,
+        id: n,
         kills: GROUP.kills.map((k) => ({ ...k, killmailId: k.killmailId * 10 + n })),
       }))
     );
@@ -126,7 +128,7 @@ describe('LinkedKillsLines', () => {
     useLinkedKills.mockReturnValue([GROUP]);
     const { rerender } = render(<LinkedKillsLines routeIds={[AMAMAKE]} />);
     await userEvent.click(screen.getByRole('button', { name: '4 kills' }));
-    const newer = { ...GROUP, kills: [kill(9, AMAMAKE, 1), ...GROUP.kills] };
+    const newer = { ...GROUP, id: 9, kills: [kill(9, AMAMAKE, 1), ...GROUP.kills] };
     useLinkedKills.mockReturnValue([newer]);
     rerender(<LinkedKillsLines routeIds={[AMAMAKE]} />);
     const dialog = screen.getByRole('dialog', { name: 'The same 6 pilots, last hour' });

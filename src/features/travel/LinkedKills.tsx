@@ -2,14 +2,8 @@ import { Fragment, useState, type ReactElement } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { plainTextActionClassName } from '@/components/ui';
 import { HintText } from '@/components/ui/HintText';
-import type { LinkedKillGroup } from '@/engine/route/linkedKills';
-import {
-  hullClassKillCounts,
-  minutesBefore,
-  summarizeRecentKills,
-  type RecentKill,
-  type RecentKillLocation,
-} from '@/engine/route/recentKills';
+import { systemKillLocations, type LinkedKillGroup } from '@/engine/route/linkedKills';
+import { hullClassKillCounts, minutesBefore } from '@/engine/route/recentKills';
 import { securityBand } from '@/engine/securityStatus';
 import { useSolarSystemIndex } from '@/features/route/useSolarSystems';
 import type { Translate } from '@/lib/translate';
@@ -34,8 +28,8 @@ function pilotsText(t: Translate, group: LinkedKillGroup): string {
   return t('travel.linkedKills.pilots', { count: group.pilots });
 }
 
-function lineValues(t: Translate, group: LinkedKillGroup, systems: SystemIndex, now: number) {
-  return {
+function lineText(t: Translate, group: LinkedKillGroup, systems: SystemIndex, now: number) {
+  const values = {
     pilots: pilotsText(t, group),
     kills: t('travel.linkedKills.kills', { count: group.kills.length }),
     systems: group.systems,
@@ -43,14 +37,14 @@ function lineValues(t: Translate, group: LinkedKillGroup, systems: SystemIndex, 
       count: Math.max(1, minutesBefore(now, group.firstTime)),
     }),
     system: systemName(systems, group.lastSystemId),
-    distance:
-      group.lastJumps === null
-        ? ''
-        : group.lastJumps === 0
-          ? t('travel.linkedKills.onRoute')
-          : t('travel.linkedKills.jumps', { count: group.lastJumps }),
     ago: t('travel.linkedKills.ago', { count: minutesBefore(now, group.lastTime) }),
   };
+  if (group.lastJumps === null) return { key: 'travel.linkedKills.lineNoJumps', values };
+  const distance =
+    group.lastJumps === 0
+      ? t('travel.linkedKills.onRoute')
+      : t('travel.linkedKills.jumps', { count: group.lastJumps });
+  return { key: 'travel.linkedKills.line', values: { ...values, distance } };
 }
 
 function LinkedLine({
@@ -65,50 +59,8 @@ function LinkedLine({
   kills: ReactElement;
 }) {
   const { t } = useTranslation();
-  return (
-    <Trans
-      i18nKey={
-        group.lastJumps === null ? 'travel.linkedKills.lineNoJumps' : 'travel.linkedKills.line'
-      }
-      values={lineValues(t, group, systems, now)}
-      components={{ kills }}
-    />
-  );
-}
-
-function groupLocations(
-  group: LinkedKillGroup,
-  systems: SystemIndex,
-  groupOf: (typeId: number) => number | undefined,
-  routeIds: ReadonlySet<number>,
-  now: number
-): RecentKillLocation[] {
-  const bySystem = new Map<number, RecentKill[]>();
-  for (const kill of group.kills) {
-    const list = bySystem.get(kill.systemId);
-    if (list) list.push(kill);
-    else bySystem.set(kill.systemId, [kill]);
-  }
-  return [...bySystem].flatMap(([systemId, kills]) => {
-    const security = systems?.get(systemId)?.security;
-    const [location] = summarizeRecentKills(kills, {
-      groupOf,
-      band: security === undefined ? null : securityBand(security),
-      locations: new Map(),
-      pathNeighbours: new Set(),
-      now,
-    }).locations;
-    return location
-      ? [
-          {
-            ...location,
-            key: String(systemId),
-            name: systemName(systems, systemId),
-            onPath: routeIds.has(systemId),
-          },
-        ]
-      : [];
-  });
+  const { key, values } = lineText(t, group, systems, now);
+  return <Trans i18nKey={key} values={values} components={{ kills }} />;
 }
 
 const UNKNOWN_TYPE_GROUP = () => undefined;
@@ -154,7 +106,7 @@ export function LinkedKillsLines({ routeIds }: { routeIds: readonly number[] }) 
     <div className="space-y-1 text-xs text-text-dim">
       {groups.slice(0, MAX_GROUPS).map((group) => (
         <RouteLine
-          key={group.kills[0]?.killmailId}
+          key={group.id}
           group={group}
           systems={systems}
           now={now}
@@ -166,9 +118,17 @@ export function LinkedKillsLines({ routeIds }: { routeIds: readonly number[] }) 
           open
           onClose={() => setOpened(null)}
           title={t('travel.linkedKills.modalTitle', { pilots: pilotsText(t, opened) })}
-          locations={groupLocations(opened, systems, groupOf, new Set(routeIds), now)}
+          locations={systemKillLocations(opened.kills, {
+            groupOf,
+            bandOf: (id) => {
+              const security = systems?.get(id)?.security;
+              return security === undefined ? null : securityBand(security);
+            },
+            nameOf: (id) => systemName(systems, id),
+            routeIds: new Set(routeIds),
+            now,
+          })}
           hulls={hullClassKillCounts(opened.kills, groupOf)}
-          scope="system"
         />
       )}
     </div>

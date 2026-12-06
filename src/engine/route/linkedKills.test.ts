@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { MINUTE_MS } from '@/lib/age';
 import type { JumpGraph } from './jumpRoute';
-import { linkedKills, routeJumpDistances } from './linkedKills';
-import type { RecentKill, RecentKillAttacker } from './recentKills';
+import {
+  groupLinkedKills,
+  linkableKills,
+  routeJumpDistances,
+  systemKillLocations,
+  type LinkedKill,
+} from './linkedKills';
+import { SMART_BOMB_GROUP_ID, type RecentKill, type RecentKillAttacker } from './recentKills';
 
 const R1 = 30000001;
 const R2 = 30000002;
@@ -46,6 +52,14 @@ function kill(minutesAgo: number, attackers: RecentKillAttacker[]): RecentKill {
   };
 }
 
+function linkedKills(
+  killsBySystem: ReadonlyMap<number, readonly RecentKill[]>,
+  jumps: ReadonlyMap<number, number>,
+  now: number
+) {
+  return groupLinkedKills(linkableKills(killsBySystem), jumps, now);
+}
+
 function bySystem(...entries: [number, RecentKill[]][]): Map<number, RecentKill[]> {
   return new Map(entries);
 }
@@ -82,6 +96,7 @@ describe('linkedKills', () => {
       lastJumps: 1,
     });
     expect(groups[0].kills).toHaveLength(2);
+    expect(groups[0].id).toBe(groups[0].kills[0].killmailId);
   });
 
   it('does not link kills that share only one of several pilots', () => {
@@ -301,5 +316,49 @@ describe('linkedKills', () => {
       NOW - 3 * MINUTE_MS,
       NOW - 40 * MINUTE_MS,
     ]);
+  });
+});
+
+describe('systemKillLocations', () => {
+  const BOMB = 3995;
+  const groupOf = (typeId: number) =>
+    typeId === BOMB ? SMART_BOMB_GROUP_ID : typeId === SABRE ? 541 : undefined;
+  const at = (systemId: number, minutesAgo: number, attackers: RecentKillAttacker[]) =>
+    ({ ...kill(minutesAgo, attackers), systemId }) as LinkedKill;
+
+  it('makes one location per system, newest first, marking route systems', () => {
+    const locations = systemKillLocations(
+      [
+        at(R1, 30, [pilot(1)]),
+        at(N1, 5, [{ ...pilot(1), weaponTypeId: BOMB }]),
+        at(R1, 20, [pilot(1)]),
+      ],
+      {
+        groupOf,
+        bandOf: () => 'lowsec',
+        nameOf: (id) => `S${id}`,
+        routeIds: new Set([R1]),
+        now: NOW,
+      }
+    );
+    expect(locations.map((l) => [l.key, l.name, l.onPath, l.count, l.minutesSinceLast])).toEqual([
+      [String(N1), `S${N1}`, false, 1, 5],
+      [String(R1), `S${R1}`, true, 2, 20],
+    ]);
+    expect(locations[0]).toMatchObject({ kind: 'other', smartbomb: true, bubble: false });
+    expect(locations[1].kills.map((k) => k.time)).toEqual([
+      NOW - 20 * MINUTE_MS,
+      NOW - 30 * MINUTE_MS,
+    ]);
+    expect(locations[1].hulls).toEqual([{ groupId: 541, kills: 2 }]);
+  });
+
+  it('tags bubbles only in nullsec', () => {
+    const kills = [at(R1, 10, [pilot(1)])];
+    const context = { groupOf, nameOf: String, routeIds: new Set<number>(), now: NOW };
+    expect(systemKillLocations(kills, { ...context, bandOf: () => 'nullsec' })[0].bubble).toBe(
+      true
+    );
+    expect(systemKillLocations(kills, { ...context, bandOf: () => null })[0].bubble).toBe(false);
   });
 });
