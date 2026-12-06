@@ -19,7 +19,6 @@ import { useRouteJumpRange, useRouteJumpsEnabled } from '@/features/route/routeJ
 import { useRouteJumpDocks } from '@/features/route/routeDocks';
 import { routeMassCheck } from '@/engine/route/jumpMass';
 import { useRouteShipMass } from '@/features/route/routeShip';
-import { useTripTime } from '@/features/route/useTripTime';
 import { useSolarSystemIndex, useSystemName } from '@/features/route/useSolarSystems';
 import { useFocusAfterCommit } from '@/lib/useFocusAfterCommit';
 import { AnsiblexGatesDialog, type AnsiblexDialogMode } from './AnsiblexGatesDialog';
@@ -28,7 +27,8 @@ import { LegBody, TripJumpTotals, type LegWaysProps } from './LegWays';
 import { IncursionsPanel, type RouteAction } from './IncursionsPanel';
 import { PreferenceCards } from './PreferenceCards';
 import { QuickPicks } from './QuickPicks';
-import { RouteRulesPanel, RouteShipField } from './RouteRulesPanel';
+import { RouteRulesPanel } from './RouteRulesPanel';
+import { RouteShipField } from './RouteShipField';
 import { RouteSkeleton } from './RouteSkeleton';
 import { TheraModal } from './TheraModal';
 import { RouteStrip } from './RouteStrip';
@@ -231,7 +231,10 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
             nameOf={nameOf}
             shipName={routeShip?.name ?? null}
             shipField={
-              <RouteShipField onHullSize={(value) => onHoleChange({ field: 'shipSize', value })} />
+              <RouteShipField
+                hint={t('travel.holes.shipHint')}
+                onHullSize={(value) => onHoleChange({ field: 'shipSize', value })}
+              />
             }
             quickPicks={
               <QuickPicks
@@ -356,7 +359,6 @@ function RouteBody({
 } & Pick<LegWaysProps, 'bridges' | 'onSetUpBridges' | 'startNote'>) {
   const { t } = useTranslation();
   const mass = useRouteShipMass();
-  const time = useTripTime(state.kind === 'route' ? state.trip : null);
   switch (state.kind) {
     case 'incomplete':
       return (
@@ -401,7 +403,7 @@ function RouteBody({
             {trip && (
               <SetWaypoints legs={state.legs} nameOf={nameOf}>
                 <div className="min-w-0 space-y-1">
-                  <TripTimeLine state={time} />
+                  <TripTimeLine trip={trip} />
                   {state.legs.length > 1 && trip.jump && <TripJumpTotals jump={trip.jump} />}
                 </div>
               </SetWaypoints>
@@ -413,12 +415,9 @@ function RouteBody({
                 stopIndexes={multiStop ? trip.stopIndexes : undefined}
               />
             )}
-            {massBlocked > 0 && (
+            {mass.ship && massBlocked > 0 && (
               <p className="text-xs text-warning">
-                {t('travel.summary.massLine', {
-                  count: massBlocked,
-                  ship: mass.ship?.name ?? '',
-                })}
+                {t('travel.summary.massLine', { count: massBlocked, ship: mass.ship.name })}
               </p>
             )}
             {holesState.kind === 'loading' && (

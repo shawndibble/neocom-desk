@@ -178,10 +178,7 @@ export function routeFact(label: string) {
 }
 
 export function wayCost(label: string) {
-  return screen
-    .getAllByText(label, { selector: 'span' })
-    .find((span) => span.lastElementChild?.classList.contains('tabular-nums'))?.lastElementChild
-    ?.textContent;
+  return screen.getByText(label, { selector: 'dt' }).nextElementSibling?.textContent;
 }
 
 export function renderTravelRoute() {

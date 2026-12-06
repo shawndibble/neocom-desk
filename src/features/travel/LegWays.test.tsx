@@ -46,6 +46,9 @@ const legOf = (ways: RouteSafetyWay[], from = 1, to = 2): RouteSafetyLeg => ({
 
 const NOTE = 'Assumes no current jump fatigue.';
 
+const cost = (label: string) =>
+  screen.getByText(label, { selector: 'dt' }).nextElementSibling?.textContent;
+
 function renderLeg(ways: RouteSafetyWay[]) {
   const leg = legOf(ways);
   render(
@@ -80,8 +83,10 @@ describe('LegBody › how the route is flown', () => {
     expect(screen.getAllByText(/cyno or beacon/)).toHaveLength(1);
   });
 
-  it('keeps the jump notes off a jump way that is not in use', () => {
+  it('keeps the jump notes off a jump way that is not in use, and labels its drive and fuel', () => {
     renderLeg([way({ inUse: true }), way({ kind: 'jump', jump: JUMP })]);
+    expect(cost('Jump drive')).toBe('4 · 15.1 ly');
+    expect(cost('Fuel')).toBe('1,200 isotopes');
     expect(screen.queryByText(/cyno or beacon/)).toBeNull();
     expect(screen.queryByText(NOTE)).toBeNull();
   });
@@ -97,7 +102,8 @@ describe('LegBody › how the route is flown', () => {
     renderLeg([way({ kind: 'ansiblex', bridges: [BRIDGE], inUse: true })]);
 
     expect(screen.queryByRole('region', { name: 'Ways to fly leg 1' })).toBeNull();
-    expect(screen.getByText('By gate').closest('p')).toHaveTextContent('By gate 9·Ansiblex 1');
+    expect(cost('By gate')).toBe('9');
+    expect(cost('Ansiblex')).toBe('1');
   });
 
   it('adds no line for a gate-only route', () => {
@@ -140,8 +146,7 @@ describe('TripLegs › jump fatigue note', () => {
 describe('TripJumpTotals', () => {
   it('states the whole trip’s jump fuel and arrival', () => {
     render(<TripJumpTotals jump={{ ...JUMP, fuel: 3000, arriveMinutes: 95 }} />);
-    expect(screen.getByText('Fuel').closest('p')).toHaveTextContent(
-      'Fuel 3,000 isotopes·Arrive ~1h 35m'
-    );
+    expect(cost('Fuel')).toBe('3,000 isotopes');
+    expect(cost('Arrive')).toBe('~1h 35m');
   });
 });

@@ -3,18 +3,13 @@ import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { tappableRowClassName } from '@/components/ui/controlStyles';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRouteShipMass, useRouteShipTypeId } from '@/features/route/routeShip';
+import { useRouteShipMass } from '@/features/route/routeShip';
 import {
   Button,
   Checkbox,
   CollapsiblePanel,
   Disclosure,
   InfoTooltip,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   SegmentedControl,
   LiveStatus,
   Spinner,
@@ -23,8 +18,7 @@ import {
   TextInput,
 } from '@/components/ui';
 import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
-import { WORMHOLE_SHIP_SIZES, type WormholeShipSize } from '@/engine/route/theraConnections';
-import { wormholeSizeForShipGroup } from '@/engine/route/hullWormholeSize';
+import { WORMHOLE_SHIP_SIZES } from '@/engine/route/theraConnections';
 import {
   MAX_ROUTE_HOLE_MIN_LIFE,
   MIN_ROUTE_HOLE_MIN_LIFE,
@@ -56,6 +50,7 @@ import {
   SecurityPenaltyNote,
 } from '@/features/route/TravelRuleFields';
 import { useIsPhone } from '@/lib/useIsPhone';
+import { RouteShipField } from './RouteShipField';
 
 function GroupLabel({ children, hint }: { children: string; hint?: string }) {
   if (hint === undefined) return <h3 className={eyebrowClassName}>{children}</h3>;
@@ -156,46 +151,6 @@ function RouteJumpFields({ jump, maxLy }: { jump: RouteJumpFieldsProps; maxLy: n
   );
 }
 
-const NO_SHIP = 'none';
-
-export function RouteShipField({
-  onHullSize,
-}: {
-  onHullSize: (size: WormholeShipSize, hull: string) => void;
-}) {
-  const { t } = useTranslation();
-  const { hulls } = useRouteShipMass();
-  const shipTypeId = useRouteShipTypeId((state) => state.value);
-  return (
-    <div className="space-y-1.5">
-      <p className="font-semibold">{t('travel.holes.ship')}</p>
-      <Select
-        value={shipTypeId === null ? NO_SHIP : String(shipTypeId)}
-        onValueChange={(value) => {
-          const hull =
-            value === NO_SHIP ? undefined : hulls.find((h) => String(h.typeId) === value);
-          void useRouteShipTypeId.getState().setValue(hull?.typeId ?? null);
-          const size = hull && wormholeSizeForShipGroup(hull.groupId);
-          if (hull && size) onHullSize(size, hull.name);
-        }}
-      >
-        <SelectTrigger size="sm" aria-label={t('travel.holes.ship')}>
-          <SelectValue placeholder={t('travel.holes.shipPlaceholder')} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={NO_SHIP}>{t('travel.holes.shipNone')}</SelectItem>
-          {hulls.map((hull) => (
-            <SelectItem key={hull.typeId} value={String(hull.typeId)}>
-              {hull.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <p className="text-text-dim">{t('travel.holes.shipHint')}</p>
-    </div>
-  );
-}
-
 function RouteHoleSwitch({
   enabled,
   onChange,
@@ -284,15 +239,13 @@ export function RouteHoleFields({
         />
       </fieldset>
       {ship && (
-        <div className="space-y-1.5">
-          <RouteShipField
-            onHullSize={(value, hull) => {
-              onChange({ field: 'shipSize', value });
-              setSizeHull(hull);
-            }}
-          />
-          <p className="text-text-dim">{t('travel.tripTime.ruleHint')}</p>
-        </div>
+        <RouteShipField
+          hint={t('travel.tripTime.ruleHint')}
+          onHullSize={(value, hull) => {
+            onChange({ field: 'shipSize', value });
+            setSizeHull(hull);
+          }}
+        />
       )}
       {jump && routeShip?.drive && (
         <RouteJumpFields

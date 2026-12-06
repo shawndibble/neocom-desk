@@ -1,8 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RouteSafetyTrip } from '@/engine/route/routeSafetyTrip';
-import { useTripTime } from '@/features/route/useTripTime';
-import { TripTimeLine as Line } from './TripTimeLine';
+import { TripTimeLine } from './TripTimeLine';
 import '@/i18n';
 
 const state = vi.hoisted(() => ({
@@ -22,10 +21,6 @@ const trip = (entry2: unknown) =>
     rows: [row(1, null), row(2, entry2)],
     stopIndexes: [1],
   }) as unknown as RouteSafetyTrip;
-
-function TripTimeLine({ trip }: { trip: RouteSafetyTrip }) {
-  return <Line state={useTripTime(trip)} />;
-}
 
 describe('TripTimeLine', () => {
   beforeEach(() => {
