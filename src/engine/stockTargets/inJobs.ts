@@ -1,5 +1,4 @@
-const MANUFACTURING_ACTIVITY = 1;
-const REACTION_ACTIVITY = 11;
+import { PRODUCTION_ACTIVITY_IDS } from '@/engine/industry/types';
 
 export interface StockJobInput {
   activityId: number;
@@ -29,7 +28,7 @@ export function jobsAtMarket(
   const byType = new Map<number, JobStock>();
   let elsewhere = 0;
   for (const job of jobs) {
-    if (job.activityId !== MANUFACTURING_ACTIVITY && job.activityId !== REACTION_ACTIVITY) continue;
+    if (!PRODUCTION_ACTIVITY_IDS.has(job.activityId)) continue;
     if (job.productTypeId === undefined || !wanted.has(job.productTypeId)) continue;
     if (job.outputLocationId !== locationId) {
       elsewhere += 1;
