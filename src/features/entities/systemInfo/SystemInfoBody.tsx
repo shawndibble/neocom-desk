@@ -10,7 +10,7 @@ import { PlanetsSection } from './PlanetsSection';
 import { RecentKillsSection } from './RecentKillsSection';
 import { StationsSection } from './StationsSection';
 import { StructuresSection } from './StructuresSection';
-import { DangerSection } from './DangerSection';
+import { PvpProfileSection } from './PvpProfileSection';
 import { PatternSection } from './PatternSection';
 import { SystemActions } from './SystemActions';
 import { useSystemPlace } from './useSystemPlace';
@@ -71,8 +71,8 @@ export function SystemInfoBody({
       <div className="grid gap-x-8 gap-y-4 md:grid-cols-2 lg:grid-cols-3">
         <div className="space-y-4">
           <ActivitySection systemId={systemId} />
-          <DangerSection systemId={systemId} />
           <NeighboursSection systemId={systemId} />
+          <PlanetsSection systemId={systemId} />
         </div>
         <div className="space-y-4">
           <StationsSection systemId={systemId} systemName={systemName} />
@@ -85,9 +85,9 @@ export function SystemInfoBody({
           <CostIndexSection systemId={systemId} security={security} />
         </div>
         <div className="space-y-4 md:col-span-2 lg:col-span-1">
-          <RecentKillsSection systemId={systemId} />
+          <PvpProfileSection systemId={systemId} />
           <PatternSection systemId={systemId} />
-          <PlanetsSection systemId={systemId} />
+          <RecentKillsSection systemId={systemId} />
         </div>
       </div>
     </div>

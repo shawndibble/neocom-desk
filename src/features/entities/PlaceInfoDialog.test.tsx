@@ -312,10 +312,9 @@ describe('PlaceInfoDialog', () => {
     expect(screen.getByText('No station here has all of these.')).toBeInTheDocument();
   });
 
-  it('shows the danger figures and the activity patterns from zKillboard', async () => {
+  it('shows the PvP profile and the activity patterns from zKillboard', async () => {
     renderPlace(30000142);
-    expect(await screen.findByText('1,575')).toBeInTheDocument();
-    expect(screen.getByText('797')).toBeInTheDocument();
+    expect(await screen.findByText(/Last 7 days: 1,575 kills · 797 pilots/)).toBeInTheDocument();
     expect(screen.getByText('43%')).toBeInTheDocument();
     expect(screen.getByText('2.1')).toBeInTheDocument();
     expect(
