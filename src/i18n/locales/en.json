@@ -19943,6 +19943,7 @@
     },
     "waypoints": {
       "action": "Set waypoints in game",
+      "actionPart": "Set waypoints in game, part {{part}} of {{total}}",
       "menuItem": "Set waypoint in game",
       "replaceMenuItem": "Replace destination in game",
       "addMenuItem": "Add waypoint in game",
@@ -19963,6 +19964,7 @@
       "dismissAction": "Dismiss",
       "dismissHint": "Hide this. You can grant it later in Settings → Permissions.",
       "done": "Waypoints set. Your client plans the path between them with its own settings.",
+      "partSet": "Waypoints set to {{system}}. The game keeps each system once in a route, so press again at {{system}} for the next part.",
       "cutOff": {
         "jump": "Waypoints set to {{entrance}}. Jump from there to {{exit}}, then set the rest from {{exit}}. Your client plans the path to {{entrance}} with its own settings.",
         "hole": "Waypoints set to {{entrance}}. Take the wormhole there, then set the rest from {{exit}}. Your client plans the path to {{entrance}} with its own settings.",
