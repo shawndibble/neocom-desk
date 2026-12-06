@@ -331,10 +331,11 @@ export default function PriceHistoryChart({
   const isPhone = useIsPhone();
   const priceAxisWidth = scalePx(isPhone ? COMPACT_ISK_Y_AXIS_WIDTH : GROUPED_NUMBER_Y_AXIS_WIDTH);
   const ordersAxisWidth = isPhone ? 0 : scalePx(COMPACT_COUNT_Y_AXIS_WIDTH);
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(NO_HIDDEN);
+  const [hiddenFor, setHiddenFor] = useState({ itemName, hidden: NO_HIDDEN });
+  const hidden = hiddenFor.itemName === itemName ? hiddenFor.hidden : NO_HIDDEN;
   const legendFilter = useMemo<LegendFilter>(
-    () => ({ hidden, onHiddenChange: setHidden }),
-    [hidden]
+    () => ({ hidden, onHiddenChange: (next) => setHiddenFor({ itemName, hidden: next }) }),
+    [hidden, itemName]
   );
   const shows = (key: string) => !hidden.has(key);
 
@@ -449,6 +450,12 @@ export default function PriceHistoryChart({
     comparisonIds: shownComparisonIds,
     open: shownOpen,
   });
+  const drawsPrice =
+    shows('range') ||
+    (!primaryOpen && shows('average')) ||
+    (movingAverage.length > 0 && !primaryOpen && shows('movingAverage')) ||
+    shownComparisonIds.length > 0 ||
+    shownOpen.length > 0;
 
   const priceDecimals =
     priceDomain[0] >= 10_000 ? 0 : priceTickDecimals(priceDomain[1] - priceDomain[0]);
@@ -609,6 +616,17 @@ export default function PriceHistoryChart({
     primaryRegionId,
     compared ? primaryRegionName : undefined
   );
+  const historyTooltip = (props: TooltipContentProps) => (
+    <HistoryTooltip
+      {...props}
+      comparisons={comparisons}
+      primaryAverageLabel={primaryAverageLabel}
+      comparedAverageLabel={comparedAverageLabel}
+      openLines={drawnOpenLines}
+      series={series}
+      hidden={hidden}
+    />
+  );
 
   return (
     <div>
@@ -629,7 +647,7 @@ export default function PriceHistoryChart({
               <XAxis dataKey="dateLabel" height={0} tick={false} axisLine={false} />
               <YAxis
                 stroke="var(--color-accent)"
-                tick={{ fontSize: '0.6875rem', fill: 'var(--color-text-dim)' }}
+                tick={drawsPrice ? AXIS_TICK : false}
                 width={priceAxisWidth}
                 domain={priceDomain}
                 tickFormatter={(value: number) =>
@@ -638,19 +656,7 @@ export default function PriceHistoryChart({
                     : formatIsk(value, priceDecimals)
                 }
               />
-              <Tooltip
-                content={(props) => (
-                  <HistoryTooltip
-                    {...props}
-                    comparisons={comparisons}
-                    primaryAverageLabel={primaryAverageLabel}
-                    comparedAverageLabel={comparedAverageLabel}
-                    openLines={drawnOpenLines}
-                    series={series}
-                    hidden={hidden}
-                  />
-                )}
-              />
+              <Tooltip content={historyTooltip} />
               {shows('range') && (
                 <Area
                   isAnimationActive={false}
@@ -741,7 +747,7 @@ export default function PriceHistoryChart({
             >
               <CartesianGrid stroke="var(--color-line)" strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="dateLabel" stroke="var(--color-text-dim)" tick={AXIS_TICK} />
-              <Tooltip content={() => null} />
+              <Tooltip content={drawsPrice ? () => null : historyTooltip} />
               <YAxis
                 yAxisId="volume"
                 stroke="var(--color-text-dim)"

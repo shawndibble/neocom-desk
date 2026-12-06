@@ -5,20 +5,34 @@ import { focusRingClassName, interactiveClassName, tappableRowClassName } from '
 import { cx } from '@/lib/cx';
 import { toggleInSet } from '@/lib/sets';
 
+/** @summary Which legend entries are hidden, and how to change that; session state, never stored. */
 export interface LegendFilter {
+  /** @summary Keys of the hidden entries. */
   hidden: ReadonlySet<string>;
+  /** @summary Called with the next hidden set. */
   onHiddenChange: (next: ReadonlySet<string>) => void;
 }
 
-export function LegendToggle({
-  filterKey,
-  filter,
-  children,
-}: {
+interface LegendToggleProps {
+  /** @summary The entry's key in the filter's hidden set. */
   filterKey: string;
+  /** @summary The legend's filter state. */
   filter: LegendFilter;
+  /** @summary The entry's glyph and label; the caller hollows its own glyph when hidden. */
   children: ReactNode;
-}) {
+}
+
+interface LegendFilterActionsProps {
+  /** @summary Every entry key the legend can hide. */
+  keys: readonly string[];
+  /** @summary The legend's filter state. */
+  filter: LegendFilter;
+  /** @summary Placement classes, such as `ml-auto`. */
+  className?: string;
+}
+
+/** @summary A legend entry that shows or hides its series (`aria-pressed`); half opacity when hidden. */
+export function LegendToggle({ filterKey, filter, children }: LegendToggleProps) {
   const shown = !filter.hidden.has(filterKey);
   return (
     <button
@@ -38,15 +52,8 @@ export function LegendToggle({
   );
 }
 
-export function LegendFilterActions({
-  keys,
-  filter,
-  className,
-}: {
-  keys: readonly string[];
-  filter: LegendFilter;
-  className?: string;
-}) {
+/** @summary "Show all · Hide all" text actions for a filtering legend; each disables when it would do nothing. */
+export function LegendFilterActions({ keys, filter, className }: LegendFilterActionsProps) {
   const { t } = useTranslation();
   return (
     <span className={cx('inline-flex items-center gap-2 whitespace-nowrap', className)}>

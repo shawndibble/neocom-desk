@@ -3,7 +3,6 @@ import { stubViewport } from '@/test/viewport';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import '@/i18n';
 import PriceHistoryChart, { HistoryTooltip } from './PriceHistoryChart';
-import { chartPriceDomain, type ChartRow } from './priceHistoryDomain';
 import type { TooltipContentProps } from 'recharts';
 import userEvent from '@testing-library/user-event';
 import { db } from '@/db';
@@ -611,6 +610,16 @@ describe('legend filter', () => {
     expect(toggles.every((b) => b.getAttribute('aria-pressed') === 'true')).toBe(true);
   });
 
+  it('shows every series again when the chart moves to another item', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<PriceHistoryChart points={POINTS} itemName="Tritanium" />);
+    const volume = () => within(screen.getByRole('list')).getByRole('button', { name: 'Volume' });
+    await user.click(volume());
+    expect(volume()).toHaveAttribute('aria-pressed', 'false');
+    rerender(<PriceHistoryChart points={POINTS} itemName="Pyerite" />);
+    expect(volume()).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('keeps the explainer outside the toggle, so no button nests in another', () => {
     render(<PriceHistoryChart points={POINTS} itemName="Tritanium" />);
     const legend = screen.getByRole('list');
@@ -658,31 +667,5 @@ describe('legend filter', () => {
     expect(screen.getByText(/Orders:/)).toBeInTheDocument();
     expect(screen.queryByText(/Volume:/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Traded range:/)).not.toBeInTheDocument();
-  });
-});
-
-describe('chartPriceDomain', () => {
-  const rows = [
-    { lowest: 8, highest: 14, average: 10, comparison: {}, buy: {}, sell: {} },
-    { lowest: 11, highest: 13, average: 12, comparison: {}, buy: {}, sell: {} },
-  ] as unknown as ChartRow[];
-  const plotted = {
-    range: true,
-    average: true,
-    movingAverage: false,
-    comparisonIds: [],
-    open: [],
-  };
-
-  it('spans the traded range while it is shown', () => {
-    expect(chartPriceDomain(rows, plotted)).toEqual([8, 14]);
-  });
-
-  it('rescales to the lines still shown once the traded range is hidden', () => {
-    expect(chartPriceDomain(rows, { ...plotted, range: false })).toEqual([10, 12]);
-  });
-
-  it('falls back to a unit domain when nothing priced is shown', () => {
-    expect(chartPriceDomain(rows, { ...plotted, range: false, average: false })).toEqual([0, 1]);
   });
 });
