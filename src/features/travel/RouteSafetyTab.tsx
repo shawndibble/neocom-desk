@@ -463,6 +463,7 @@ function RouteBody({
               >
                 <RouteSystemsTable
                   rows={onlyLeg.rows}
+                  waits={onlyLeg.ways.find((way) => way.inUse)?.jump?.waits}
                   killWindow={killWindow}
                   avoidAction={(row) => avoidAction(onlyLeg, row)}
                   label={t('travel.tableLabel')}

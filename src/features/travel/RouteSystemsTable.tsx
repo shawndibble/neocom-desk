@@ -38,6 +38,8 @@ import { routeSystemName } from './routeSystemName';
 import type { RouteKillsCell } from './useRouteKills';
 import type { RouteSafetyTripRow } from './useRouteSafety';
 import { formatNumber } from '@/lib/numberLocale';
+import { formatDuration } from '@/lib/duration';
+import type { JumpWait } from '@/engine/route/jumpLegs';
 import type { DockPlace } from '@/engine/route/docks';
 import { useRouteDocks } from '@/features/route/routeDocks';
 import { DockCountMark, DockMark } from './DockMark';
@@ -183,6 +185,7 @@ function Activity({ row, day, cell }: { row: RouteSafetyRow; day: boolean; cell:
 function useColumns(
   killWindow: KillWindow,
   docksOf: DocksOf,
+  waitOf: ReadonlyMap<number, number>,
   noteOpen: number | null,
   setNoteOpen: Dispatch<SetStateAction<number | null>>
 ): DataTableColumn<TableRow>[] {
@@ -199,6 +202,13 @@ function useColumns(
         <DataTableDenseCell>
           <span className="font-semibold whitespace-nowrap">{row.name ?? DASH}</span>
           <DockMark docks={docksOf(row.systemId)} jumpLanding={row.entry?.kind === 'jump'} />
+          {waitOf.has(row.systemId) && (
+            <span className="text-[0.6875rem] whitespace-nowrap text-text-dim">
+              {t('travel.jumpDrive.wait', {
+                time: formatDuration((waitOf.get(row.systemId) ?? 0) * 60),
+              })}
+            </span>
+          )}
           <SystemNote systemId={row.systemId} name={routeSystemName(row)} />
           {row.chokepoint && (
             <HintText
@@ -343,8 +353,10 @@ export function RouteSystemsTable({
   label,
   holesFetchedAt = null,
   now = 0,
+  waits = [],
 }: {
   rows: readonly RouteSafetyTripRow[];
+  waits?: readonly JumpWait[];
   killWindow: KillWindow;
   avoidAction: (row: RouteSafetyRow) => (() => void) | null;
   label: string;
@@ -354,14 +366,20 @@ export function RouteSystemsTable({
   const { bySystem } = useRouteDocks();
   const docksOf: DocksOf = (systemId) => (bySystem ? (bySystem.get(systemId) ?? []) : null);
   const { killsOf } = killWindow;
-  const columns = useColumns(killWindow, docksOf, noteOpen, setNoteOpen);
+  const waitOf = new Map(
+    waits.flatMap(({ systemId, minutes }) =>
+      Math.round(minutes) > 0 ? [[systemId, Math.round(minutes)] as const] : []
+    )
+  );
+  const columns = useColumns(killWindow, docksOf, waitOf, noteOpen, setNoteOpen);
   useEffect(() => {
     void useSystemNotes.getState().hydrate();
   }, []);
   const tableRows = withHoleSteps(rows);
-  const pinned = new Set(
-    tableRows.flatMap((row) => (isHoleStep(row) ? [row.from.systemId, row.to.systemId] : []))
-  );
+  const pinned = new Set([
+    ...tableRows.flatMap((row) => (isHoleStep(row) ? [row.from.systemId, row.to.systemId] : [])),
+    ...waitOf.keys(),
+  ]);
   const stretches = foldQuietStretches(rows, (systemId) => zkillCountOf(killsOf(systemId)), pinned);
   const foldKey = new Map<number, string>();
   const lowestOf = new Map<string, number>();

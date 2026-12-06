@@ -153,6 +153,12 @@ export interface JumpWayFacts {
   fuel: number;
   fatigueMinutes: number;
   arriveMinutes: number;
+  waits: JumpWait[];
+}
+
+export interface JumpWait {
+  systemId: number;
+  minutes: number;
 }
 
 export interface JumpStart {
@@ -194,6 +200,7 @@ export function jumpWayFacts(
   let wait = start.cooldownMinutes;
   let minutes = 0;
   let gateMinutes = 0;
+  const waits: JumpWait[] = [];
   for (const hop of hops) {
     if (hop.kind === 'gate') {
       gateMinutes += GATE_HOP_MINUTES;
@@ -204,6 +211,7 @@ export function jumpWayFacts(
     fuel += jumpFuel(hop.distanceLy, drive.fuelPerLy);
     const elapsed = Math.max(wait, gateMinutes);
     minutes += elapsed;
+    if (elapsed > gateMinutes) waits.push({ systemId: hop.from, minutes: elapsed - gateMinutes });
     gateMinutes = 0;
     fatigue = decayFatigue(fatigue, elapsed);
     const result = jumpFatigue({
@@ -214,5 +222,12 @@ export function jumpWayFacts(
     fatigue = result.fatigueMinutes;
     wait = result.cooldownMinutes;
   }
-  return { jumps, totalLy, fuel, fatigueMinutes: fatigue, arriveMinutes: minutes + gateMinutes };
+  return {
+    jumps,
+    totalLy,
+    fuel,
+    fatigueMinutes: fatigue,
+    arriveMinutes: minutes + gateMinutes,
+    waits,
+  };
 }
