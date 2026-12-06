@@ -86,8 +86,8 @@ export function SystemInfoBody({
         </div>
         <div className="space-y-4 md:col-span-2 lg:col-span-1">
           <DangerSection systemId={systemId} />
-          <RecentKillsSection systemId={systemId} />
           <PatternSection systemId={systemId} />
+          <RecentKillsSection systemId={systemId} />
         </div>
       </div>
     </div>
