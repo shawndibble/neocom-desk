@@ -95,7 +95,7 @@ interface Loaded {
   unitM3: Map<number, number>;
   places: Map<number, string>;
   systems: Map<number, number | null>;
-  security: Map<number, number>;
+  systemsById: Awaited<ReturnType<typeof loadSolarSystemsById>>;
   hues: Map<number, number>;
   rigs: Map<number, number>;
   skipped: SkippedCharacterAssets[];
@@ -151,11 +151,6 @@ async function load(
       systems.set(id, place.systemId);
     })
   );
-  const security = new Map<number, number>();
-  for (const [id, systemId] of systems) {
-    const entry = systemId === null ? undefined : systemsById?.get(systemId);
-    if (entry) security.set(id, entry.security);
-  }
   const hues = pickupHues(stacks.map((s) => s.locationId));
   const rigs = fittedRigCounts(sources);
   const pilotName = corp ? ((await db.characters.get(corp.pilotId))?.name ?? null) : null;
@@ -167,7 +162,7 @@ async function load(
     unitM3,
     places,
     systems,
-    security,
+    systemsById,
     hues,
     rigs,
     skipped,
@@ -704,10 +699,9 @@ function MovePlanTabBody({
   const placeLabel = (id: number) => loaded?.places.get(id) ?? String(id);
   const hueOf = (id: number) => loaded?.hues.get(id) ?? 0;
   const dangerOf = (id: number) => {
-    const security = loaded?.security.get(id);
-    if (security === undefined) return null;
-    const systemId = loaded?.systems.get(id);
-    return { security, lawless: systemId != null && lawless.has(systemId) };
+    const systemId = loaded?.systems.get(id) ?? null;
+    const entry = systemId === null ? undefined : loaded?.systemsById?.get(systemId);
+    return entry ? { security: entry.security, lawless: lawless.has(entry.id) } : null;
   };
   const segments = splitSegments([...totals.byLocation].map(([key, m3]) => ({ key, m3 })));
   const pickedWhat = [
