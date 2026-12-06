@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseStopRefs, serializeStopRefs } from './stopRef';
+import { dropAdjacentRepeats, parseStopRefs, serializeStopRefs } from './stopRef';
 
 describe('parseStopRefs', () => {
   it('reads plain system ids as stops with no station', () => {
@@ -47,5 +47,16 @@ describe('serializeStopRefs', () => {
 
   it('writes null for no stops', () => {
     expect(serializeStopRefs([])).toBeNull();
+  });
+});
+
+describe('dropAdjacentRepeats', () => {
+  const at = (systemId: number, stationId: number | null = null) => ({ systemId, stationId });
+  it('keeps a system visited again after another stop, as a haul returns to its destination', () => {
+    const trips = [at(1), at(2), at(1), at(3), at(1)];
+    expect(dropAdjacentRepeats(trips)).toEqual(trips);
+  });
+  it('drops a stop in the system just visited, keeping the first', () => {
+    expect(dropAdjacentRepeats([at(1, 11), at(1, 12), at(2), at(2)])).toEqual([at(1, 11), at(2)]);
   });
 });

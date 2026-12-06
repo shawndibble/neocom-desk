@@ -23,6 +23,12 @@ export function sectionWaypointIds(legs: readonly HaulLeg[]): number[] {
   return legs.flatMap(legWaypointIds).filter((id, index, all) => id !== all[index - 1]);
 }
 
+export function tripWaypoints(legs: readonly HaulLeg[]): { ids: number[]; laterTrips: boolean } {
+  const delivery = legs.findIndex((leg) => leg.kind === 'delivery');
+  const end = delivery < 0 ? legs.length : delivery + 1;
+  return { ids: sectionWaypointIds(legs.slice(0, end)), laterTrips: end < legs.length };
+}
+
 export interface HeldLoad {
   place: string;
   m3: number;
