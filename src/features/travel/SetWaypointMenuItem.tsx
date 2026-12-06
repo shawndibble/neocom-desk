@@ -20,13 +20,12 @@ export function SetWaypointMenuItem({
     useSetDestination(locationId, placeName, mode === 'set');
   const add = mode === 'add';
   const showViewRoute = !add && withViewRoute;
-  const label = t(
-    add
-      ? 'travel.waypoints.addMenuItem'
-      : hasDestination
-        ? 'travel.waypoints.replaceMenuItem'
-        : 'travel.waypoints.menuItem'
-  );
+  const labelKey = add
+    ? 'travel.waypoints.addMenuItem'
+    : hasDestination
+      ? 'travel.waypoints.replaceMenuItem'
+      : 'travel.waypoints.menuItem';
+  const label = t(labelKey);
   const content = sending ? (
     t(add ? 'travel.waypoints.addMenuSending' : 'travel.waypoints.menuSending')
   ) : outcome ? (

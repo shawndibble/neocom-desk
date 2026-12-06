@@ -32,6 +32,7 @@ export async function setWaypointsInGame(
       useWaypointDestination.getState().mark(characterId);
     } catch (err) {
       if (isOfflineFailure(err)) {
+        if (isUnconfirmedWrite(err)) useWaypointDestination.getState().mark(characterId);
         return isUnconfirmedWrite(err)
           ? { ok: false, set: index, message: null, offline: true, unconfirmed: true }
           : { ok: false, set: index, message: null, offline: true };
