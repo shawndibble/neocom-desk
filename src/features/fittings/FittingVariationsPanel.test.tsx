@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -8,6 +8,47 @@ import { fakeItemActions, FakeItemActions } from '@/features/market/__fixtures__
 import type { VariationRow } from './useModuleVariations';
 import { useVariationView } from './variationView';
 import type { SwapChange } from '@/engine/fittings/swapChanges';
+import type { UseCompareAttributesResult } from '@/features/market/useCompareAttributes';
+import { db } from '@/db';
+import { useHiddenVariationColumns } from './variationColumnsSetting';
+
+const NO_ATTRIBUTES: UseCompareAttributesResult = { loading: false, error: false, data: null };
+let attributes = NO_ATTRIBUTES;
+
+vi.mock('@/features/market/useCompareAttributes', () => ({
+  useCompareAttributes: () => attributes,
+}));
+
+afterEach(async () => {
+  attributes = NO_ATTRIBUTES;
+  await db.settings.clear();
+  useHiddenVariationColumns.setState({ value: [], hydrated: false });
+});
+
+const FITTED = 999;
+
+function ownStats(rateOfFire: Record<number, number>): UseCompareAttributesResult {
+  return {
+    loading: false,
+    error: false,
+    data: {
+      dogmaByTypeId: new Map(
+        Object.entries(rateOfFire).map(([typeId, value]) => [
+          Number(typeId),
+          [
+            { attribute_id: 51, value },
+            { attribute_id: 6, value: 12 },
+          ],
+        ])
+      ),
+      dictionary: {
+        51: { name: 'Rate of fire', unit: 's', category: 'Weapon' },
+        6: { name: 'Capacitor use', unit: 'GJ', category: 'Weapon' },
+      },
+      names: {},
+    },
+  };
+}
 
 const cpu = (before: number, after: number): SwapChange => ({
   kind: 'stat',
@@ -65,7 +106,16 @@ const DELTA_ROWS: VariationRow[] = [
 
 function Harness({ rows, onSelect }: { rows: VariationRow[]; onSelect: (typeId: number) => void }) {
   const { view, dispatch } = useVariationView('test');
-  return <FittingVariationsPanel rows={rows} onSelect={onSelect} view={view} dispatch={dispatch} />;
+  return (
+    <FittingVariationsPanel
+      fittedTypeId={FITTED}
+      fittedName="Fitted Launcher"
+      rows={rows}
+      onSelect={onSelect}
+      view={view}
+      dispatch={dispatch}
+    />
+  );
 }
 
 function renderPanel(rows: VariationRow[] = ROWS, onSelect: (typeId: number) => void = vi.fn()) {
@@ -111,14 +161,30 @@ describe('FittingVariationsPanel', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it('shows a column for a stat that two variants change and folds a stat only one changes', () => {
+  it('shows a column for every stat any variant changes, with nothing folded away', () => {
     renderPanel(DELTA_ROWS);
     expect(screen.getByRole('columnheader', { name: /CPU used/ })).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: /^EHP/ })).not.toBeInTheDocument();
-    expect(within(rowOf('Beta II')).getByRole('button', { name: '1 more' })).toBeInTheDocument();
-    expect(
-      within(rowOf('Alpha I')).queryByRole('button', { name: /more/ })
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /^EHP/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /more/ })).not.toBeInTheDocument();
+  });
+
+  it("shows each variant's own stats that differ, with the change from the fitted module", () => {
+    attributes = ownStats({ [FITTED]: 10, 1: 12, 2: 9, 3: 10 });
+    renderPanel(DELTA_ROWS);
+    expect(screen.getByRole('columnheader', { name: /Rate of fire/ })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /Capacitor use/ })).not.toBeInTheDocument();
+    expect(within(rowOf('Alpha I')).getByText(/\(\+2/)).toBeInTheDocument();
+    expect(within(rowOf('Beta II')).getByText(/\(−1/)).toBeInTheDocument();
+  });
+
+  it('hides a column from the column picker and keeps it hidden', async () => {
+    const user = userEvent.setup();
+    attributes = ownStats({ [FITTED]: 10, 1: 12, 2: 9, 3: 10 });
+    renderPanel(DELTA_ROWS);
+    await user.click(screen.getByRole('button', { name: 'Columns' }));
+    await user.click(await screen.findByRole('menuitemcheckbox', { name: 'Rate of fire' }));
+    expect(screen.queryByRole('columnheader', { name: /Rate of fire/ })).not.toBeInTheDocument();
+    expect(useHiddenVariationColumns.getState().value).toEqual(['attr:51']);
   });
 
   it('colours a lower CPU as better and names it for a screen reader', () => {
@@ -128,12 +194,16 @@ describe('FittingVariationsPanel', () => {
     expect(delta).toHaveTextContent(/better/);
   });
 
-  it('opens a folded change inline without swapping the module in', async () => {
+  it('opens a folded role change inline without swapping the module in', async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
-    renderPanel(DELTA_ROWS, onSelect);
+    const role: SwapChange = { kind: 'role', change: { key: 'optimal', before: 10, after: 12 } };
+    renderPanel(
+      DELTA_ROWS.map((r) => (r.typeId === 2 ? { ...r, delta: [...(r.delta ?? []), role] } : r)),
+      onSelect
+    );
     await user.click(within(rowOf('Beta II')).getByRole('button', { name: '1 more' }));
-    expect(within(rowOf('Beta II')).getByText(/EHP/)).toBeInTheDocument();
+    expect(within(rowOf('Beta II')).getByRole('listitem')).toBeInTheDocument();
     expect(onSelect).not.toHaveBeenCalled();
   });
 
@@ -154,8 +224,8 @@ describe('FittingVariationsPanel', () => {
     const user = userEvent.setup();
     renderPanel(DELTA_ROWS);
     await user.click(screen.getByRole('button', { name: 'Remove Beta II from the list' }));
-    await user.click(screen.getByRole('button', { name: 'Remove Gamma Faction from the list' }));
-    expect(screen.queryByRole('columnheader', { name: /CPU used/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /^EHP/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /CPU used/ })).toBeInTheDocument();
   });
 
   it('stops offering more ticks once four are ticked', async () => {
@@ -212,11 +282,10 @@ describe('FittingVariationsPanel', () => {
     const user = userEvent.setup();
     renderPanel(DELTA_ROWS);
     await user.click(
-      within(screen.getByRole('columnheader', { name: /CPU used/ })).getByRole('button')
+      within(screen.getByRole('columnheader', { name: /^EHP/ })).getByRole('button')
     );
     expect(screen.getAllByText('Tech I')).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Remove Beta II from the list' }));
-    await user.click(screen.getByRole('button', { name: 'Remove Gamma Faction from the list' }));
     expect(screen.getAllByText('Tech I')).toHaveLength(2);
   });
 

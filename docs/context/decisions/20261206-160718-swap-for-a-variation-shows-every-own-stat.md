@@ -1,0 +1,8 @@
+# Scope decisions — Swap for a variation shows every own stat and fit change, with a column picker
+
+_Recorded 2026-12-06._
+
+- **The table shows each variant's own attributes, not only its effect on the fit.** Owner decision. T1, meta, faction, deadspace and officer variants mostly differ in their own attributes (rate of fire, damage, CPU and powergrid need). Many of those never move a fit stat: an empty launcher's rate of fire leaves DPS at zero. So the table showed little but CPU and powergrid. Every own attribute that differs among the shown variants is now a column. Each cell holds the value and its change from the fitted module, loaded the same way as the Market compare (`useCompareAttributes`). The fit stat columns follow.
+- **No column cap.** This replaces the "at most four stat columns, the rest fold into N more" rule in `20261206-151203-swap-for-a-variation-is-a-ranked-table.md`. Every stat any shown variant changes gets a column, and only role changes still fold into "N more". The table scrolls sideways, with the variant name pinned.
+- **Variants stay down, stats across.** Owner decision. A module can have 40+ variants and usually 5 to 15 stats that differ. Rows sort by any stat, which matches EVE's own Compare Tool. The tick-to-Compare view stays flipped, for two to four items read in detail.
+- **A Columns picker hides stats the reader does not care about.** It lists only the columns this module shows. It stores the hidden ids, not the visible ones, as a local setting (`fittingVariationHiddenColumns`). So a newly seen stat shows by default, and a hidden stat stays hidden on every module. Own attribute ids are `attr:<attributeId>`, fit stats `stat:<key>`.

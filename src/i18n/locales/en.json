@@ -1998,7 +1998,8 @@
       "noAttributeChanges": "No attribute differs from your fitted module.",
       "removeHeader": "Remove",
       "pickLimit": "Compare up to 4 at a time. Untick one first.",
-      "compareTitle": "Variations side by side"
+      "compareTitle": "Variations side by side",
+      "ownStatsLoading": "Loading each variant's stats…"
     },
     "damageProfile": {
       "label": "Damage profile",
@@ -18676,15 +18677,11 @@
       "showAllStations": "Show all {{count}}",
       "showFewerStations": "Show fewer",
       "noStationsWithServices": "No station here has all of these.",
-      "danger": "Danger",
-      "killsWeek": "Kills · 7 days",
-      "pilotsWeek": "Pilots · 7 days",
+      "pvpProfile": "PvP profile",
       "soloKills": "Solo kills",
       "averageGang": "Average gang",
       "allTime": "all time",
-      "shipsLost_one": "{{count, number}} ship lost",
-      "shipsLost_other": "{{count, number}} ships lost",
-      "corpsAndAlliances": "{{corporations}} corps · {{alliances}} alliances",
+      "weekSummary": "Last 7 days: {{kills}} kills · {{pilots}} pilots · {{corporations}} corps · {{alliances}} alliances",
       "pattern": "When it's active",
       "hourOfDayTitle": "Ships destroyed by hour of day, UTC, all time",
       "monthsTitle": "Ships destroyed per month, last 12 months",

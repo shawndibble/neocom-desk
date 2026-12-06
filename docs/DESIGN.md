@@ -808,7 +808,10 @@ is always the same three things, in this order, on one line at every width
 (a key filter may sit on a line of its own under them, see below):
 the search box (the panel's primary affordance), the table's column picker in
 `actions` (`ColumnPickerMenu`, state from `createColumnVisibilitySetting` in
-`src/lib/columnVisibility.ts`), and one funnel `IconButton`. Every filter sits
+`src/lib/columnVisibility.ts`; a table whose columns come from the data, such as
+the fitting Variations table's own-attribute columns, stores its hidden ids in a
+`createLocalSetting` list instead, so a column never seen before shows), and one
+funnel `IconButton`. Every filter sits
 behind the funnel, bar one exception (below). On a pointer viewport it opens a
 box under the row; below `md` it opens a `Modal placement="sheet"` holding the
 same controls, stacked full width.

@@ -231,7 +231,7 @@ async function fetchEntityStatsRead(entity: StatsEntity, id: number): Promise<Pi
   const parsed = await pilotStatsCache.get(key, () =>
     guarded(key, async () => {
       ranHere = true;
-      const result = await zkillJson(`https://zkillboard.com/api/stats/${entity}/${id}`);
+      const result = await zkillJson(`https://zkillboard.com/api/stats/${entity}/${id}/kills/`);
       if (!result.ok) return settle(key, null, result.reason);
       const value = settle(key, parsePilotStats(result.body), 'parse');
       if (value !== null) {
@@ -895,7 +895,9 @@ export async function fetchSystemStats(systemId: number): Promise<SystemStatsRes
   const key = `system-stats:${systemId}`;
   const stats = await systemStatsCache.get(String(systemId), () =>
     guarded(key, async () => {
-      const result = await zkillJson(`https://zkillboard.com/api/stats/solarSystemID/${systemId}`);
+      const result = await zkillJson(
+        `https://zkillboard.com/api/stats/solarSystemID/${systemId}/kills/`
+      );
       if (!result.ok) return settle(key, null, result.reason);
       return settle(key, parseSystemStats(result.body), 'parse');
     })
