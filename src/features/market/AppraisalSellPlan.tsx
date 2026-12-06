@@ -5,11 +5,13 @@ import { focusRingClassName, tappableRowClassName } from '@/components/ui/contro
 import { DividedList } from '@/components/ui/DividedList';
 import * as Icon from '@/components/ui/icons';
 import { Pill } from '@/components/ui/Pill';
-import type { AppraisalItem } from '@/engine/market/appraisal';
+import { appraisalUndercut, type AppraisalItem } from '@/engine/market/appraisal';
 import {
   SLOW_SELL_DAYS,
   daysToClear,
   type AppraisalSellGroups,
+  type ItemSales,
+  type SellPlanFigure,
   type SellRoute,
 } from '@/engine/market/appraisalSellGroups';
 import { formatCount } from '@/lib/formatCount';
@@ -37,7 +39,7 @@ export interface AppraisalSellPlanProps {
   settings: SellPlanSettingsValue;
   clearOut: boolean;
   onClearOutChange: (next: boolean) => void;
-  soldPerDay: (typeId: number) => number | null;
+  sales: (typeId: number) => ItemSales | null;
 }
 
 const sectionId = (key: SellRoute) => `sell-plan-${key}`;
@@ -88,29 +90,29 @@ function netOf(groups: AppraisalSellGroups, items: readonly AppraisalItem[]) {
   return items.reduce((sum, item) => sum + (groups.figures.get(item)?.net ?? 0), 0);
 }
 
+function slowHint(item: AppraisalItem, sold: ItemSales | null, t: Translate) {
+  const days = daysToClear(item.quantity, sold?.perDay ?? 0);
+  if (sold === null || days === null) return t('market.appraisal.sellPlan.slowHintNone');
+  if (sold.rarely) {
+    return t('market.appraisal.sellPlan.slowHintRarely', { count: sold.daysWithTrades });
+  }
+  return t('market.appraisal.sellPlan.slowHint', {
+    perDay: formatCount(Math.round(sold.perDay)),
+    quantity: formatCount(item.quantity),
+    days: formatCount(days),
+  });
+}
+
 function SlowPill({
   item,
-  soldPerDay,
+  sales,
 }: {
   item: AppraisalItem;
-  soldPerDay: AppraisalSellPlanProps['soldPerDay'];
+  sales: AppraisalSellPlanProps['sales'];
 }) {
   const { t } = useTranslation();
-  const perDay = soldPerDay(item.typeId) ?? 0;
-  const days = daysToClear(item.quantity, perDay);
   return (
-    <Tooltip
-      openOnTap
-      content={
-        days === null
-          ? t('market.appraisal.sellPlan.slowHintNone')
-          : t('market.appraisal.sellPlan.slowHint', {
-              perDay: formatCount(Math.round(perDay)),
-              quantity: formatCount(item.quantity),
-              days: formatCount(days),
-            })
-      }
-    >
+    <Tooltip openOnTap content={slowHint(item, sales(item.typeId), t)}>
       <span tabIndex={0} className={`inline-flex shrink-0 align-middle ${focusRingClassName}`}>
         <Pill outlined>{t('market.appraisal.sellPlan.slowPill')}</Pill>
       </span>
@@ -118,16 +120,28 @@ function SlowPill({
   );
 }
 
+function listingNote(item: AppraisalItem, figure: SellPlanFigure | undefined, t: Translate) {
+  const gain = figure?.gain ?? null;
+  if (gain !== null) {
+    return gain > 0
+      ? t('market.appraisal.sellPlan.gain', { amount: formatIsk(gain) })
+      : t('market.appraisal.sellPlan.gainLess', { amount: formatIsk(-gain) });
+  }
+  const undercut = appraisalUndercut(item);
+  if (undercut === null) return t('market.appraisal.sellPlan.noSellOrders');
+  return undercut.atOrBelowBuy ? t('market.appraisal.sellPlan.noRoomAboveBuy') : null;
+}
+
 function ItemRows({
   items,
   groups,
   showGain,
-  soldPerDay,
+  sales,
 }: {
   items: readonly AppraisalItem[];
   groups: AppraisalSellGroups;
   showGain: boolean;
-  soldPerDay: AppraisalSellPlanProps['soldPerDay'];
+  sales: AppraisalSellPlanProps['sales'];
 }) {
   const { t } = useTranslation();
   const phone = useIsPhone();
@@ -135,15 +149,12 @@ function ItemRows({
     <DividedList as="ul">
       {items.map((item, index) => {
         const figure = groups.figures.get(item);
-        const gain =
-          showGain && figure?.gain != null
-            ? t('market.appraisal.sellPlan.gain', { amount: formatIsk(figure.gain) })
-            : null;
+        const gain = showGain ? listingNote(item, figure, t) : null;
         const quantity = `×${formatCount(item.quantity)}`;
         const name = (
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
             <span>{item.name}</span>
-            {groups.slow.has(item) && <SlowPill item={item} soldPerDay={soldPerDay} />}
+            {groups.slow.has(item) && <SlowPill item={item} sales={sales} />}
           </span>
         );
         const net = (
@@ -264,7 +275,7 @@ export function AppraisalSellPlan({
   settings,
   clearOut,
   onClearOutChange,
-  soldPerDay,
+  sales,
 }: AppraisalSellPlanProps) {
   const { t } = useTranslation();
   const phone = useIsPhone();
@@ -321,7 +332,6 @@ export function AppraisalSellPlan({
             const done =
               targets.length > 0 && targets.every((target) => copied.has(copiedId(target)));
             const titleId = `${sectionId(key)}-title`;
-            const showGain = key === 'list' || key === 'wait';
             return (
               <section
                 key={key}
@@ -363,17 +373,12 @@ export function AppraisalSellPlan({
                         items={items.filter((item) => target.trader?.typeIds.includes(item.typeId))}
                         groups={groups}
                         showGain={false}
-                        soldPerDay={soldPerDay}
+                        sales={sales}
                       />
                     </div>
                   ))
                 ) : (
-                  <ItemRows
-                    items={items}
-                    groups={groups}
-                    showGain={showGain}
-                    soldPerDay={soldPerDay}
-                  />
+                  <ItemRows items={items} groups={groups} showGain sales={sales} />
                 )}
               </section>
             );

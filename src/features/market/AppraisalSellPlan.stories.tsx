@@ -53,7 +53,11 @@ const ITEMS: AppraisalItem[] = [
 ];
 
 const SOLD_PER_DAY: Record<number, number> = { 21922: 480, 25607: 2 };
-const soldPerDay = (typeId: number) => SOLD_PER_DAY[typeId] ?? 5_000;
+const sales = (typeId: number) => ({
+  perDay: SOLD_PER_DAY[typeId] ?? 5_000,
+  daysWithTrades: 30,
+  rarely: false,
+});
 const ORDER_SLOTS = { limit: 65, open: 59, free: 6 };
 
 const RESULT: AppraisalOutcome = {
@@ -72,7 +76,7 @@ function Harness({ clearOut: initialClearOut = false }: { clearOut?: boolean }) 
   const [clearOut, setClearOut] = useState(initialClearOut);
   const freeSlots = slotsOverride ?? ORDER_SLOTS.free;
   const settings = useMemo(
-    () => ({ freeSlots, minGain, clearOut, soldPerDay }),
+    () => ({ freeSlots, minGain, clearOut, sales }),
     [freeSlots, minGain, clearOut]
   );
   const { copyLists, handleCopy } = useAppraisalCopyLists({
@@ -100,7 +104,7 @@ function Harness({ clearOut: initialClearOut = false }: { clearOut?: boolean }) 
       }}
       clearOut={clearOut}
       onClearOutChange={setClearOut}
-      soldPerDay={soldPerDay}
+      sales={sales}
     />
   );
 }

@@ -9,7 +9,7 @@ vi.mock('@/features/contractSearch/r2OfferSnapshot', () => ({
   R2_SNAPSHOT_ORIGIN: 'https://r2.test',
   fetchJson: vi.fn(),
 }));
-const { loadHaulingDemand, parseHaulingDemand } = await import('./haulingDemand');
+const { itemSales, loadHaulingDemand, parseHaulingDemand } = await import('./haulingDemand');
 
 const isoDay = (daysAgo: number) =>
   new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
@@ -46,6 +46,22 @@ describe('parseHaulingDemand', () => {
     expect(parseHaulingDemand({ ...OBJECT, asOf: 'yesterday' })).toBeNull();
     expect(parseHaulingDemand({ ...OBJECT, types: [] })).toBeNull();
     expect(parseHaulingDemand({ ...OBJECT, types: { 34: [1, 2] } })?.types.size).toBe(0);
+  });
+});
+
+describe('itemSales', () => {
+  it('gives the daily rate, the trading days, and whether the item trades rarely', () => {
+    const demand = parseHaulingDemand({
+      ...OBJECT,
+      types: {
+        34: [3000, 30, 300, 5, '2026-10-14', 5, 5],
+        33787: [8, 6, 8, 34e6, '2026-12-02', 34e6, 30e6],
+      },
+    });
+    expect(itemSales(demand, 34)).toEqual({ perDay: 100, daysWithTrades: 30, rarely: false });
+    expect(itemSales(demand, 33787)).toEqual({ perDay: 8 / 30, daysWithTrades: 6, rarely: true });
+    expect(itemSales(demand, 99)).toEqual({ perDay: 0, daysWithTrades: 0, rarely: true });
+    expect(itemSales(null, 34)).toBeNull();
   });
 });
 

@@ -16,7 +16,7 @@ const ITEM: AppraisalItem = {
   sell: 200_000,
 };
 
-function lists(listText: string): CopyListTexts {
+function lists(listText: string, items: AppraisalItem[] = [ITEM]): CopyListTexts {
   const empty = { count: 0, text: '' };
   return {
     sellNow: empty,
@@ -25,7 +25,7 @@ function lists(listText: string): CopyListTexts {
     turnIn: empty,
     multibuy: empty,
     traders: [],
-    groups: appraisalSellGroups(buildAppraisal([ITEM], 100), {
+    groups: appraisalSellGroups(buildAppraisal(items, 100), {
       refineBasis: 'buy',
       fees: { accountingLevel: 0, brokerRelationsLevel: 0, standing: ZERO_STANDINGS },
       pricePercent: 100,
@@ -50,7 +50,7 @@ function plan(copyLists: CopyListTexts) {
       }}
       clearOut={false}
       onClearOutChange={() => {}}
-      soldPerDay={() => null}
+      sales={() => null}
     />
   );
 }
@@ -66,5 +66,16 @@ describe('AppraisalSellPlan', () => {
     expect(
       within(screen.getByRole('heading', { name: /Sell order/ })).queryByText('Copied')
     ).not.toBeInTheDocument();
+  });
+
+  it('says on each Sell now row why it is not a sell order', () => {
+    const narrow = { typeId: 2, name: 'Warrior II', quantity: 20, buy: 100_000, sell: 100_500 };
+    const unlisted = { typeId: 3, name: 'Acolyte II', quantity: 20, buy: 100_000, sell: null };
+    render(plan(lists('Hobgoblin II\t199900', [ITEM, narrow, unlisted])));
+    const sellNow = screen.getByRole('region', { name: /Sell now/ });
+    expect(within(sellNow).getByText(/ISK less by listing/)).toBeInTheDocument();
+    expect(within(sellNow).getByText('No sell orders here')).toBeInTheDocument();
+    const list = screen.getByRole('region', { name: /Sell order/ });
+    expect(within(list).getByText(/ISK by listing/)).toBeInTheDocument();
   });
 });

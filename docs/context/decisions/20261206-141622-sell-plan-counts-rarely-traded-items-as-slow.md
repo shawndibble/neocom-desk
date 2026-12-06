@@ -1,0 +1,7 @@
+# Scope decisions — Sell plan counts rarely traded items as slow and says why each item is not listed
+
+_Recorded 2026-12-06._
+
+- **An item that trades rarely is a slow seller, whatever its quantity.** "Rarely" is the Hauling page's existing demand kind: fewer than 8 trading days in the last 30, or fewer than 2 orders per trading day. A single apparel item with 8 sales in 30 days (on 6 days) used to pass the 7-days-to-clear rule because one sale clears it; a wide buy/sell gap then ranked it first for a slot. It now takes a slot only after every item that sells most days, and its Slow pill says how many of the last 30 days it traded. On a real 57-item list of modules, drones and ammo, no item was rarely traded, so ordinary lists are unchanged.
+- **Every Sell plan row except Turn in says what a sell order would add.** Sell order and Wait rows keep "+X ISK by listing". Sell now and Reprocess rows show the same figure, "X ISK less by listing" when a sell order loses after broker fee and sales tax, "No sell orders here" when nobody sells it at the hub, and "No room above buy orders" when the undercut would sit at or below the best buy. No new column: it fills the existing gain column.
+- **The sell order is still priced one tick under the cheapest seller, not at recent sale prices.** A cheapest seller far above recent trades (an item asked at 50M that last sold near 34M) still shows the 50M-based gain; it now ranks last as a rarely traded item rather than being re-priced.

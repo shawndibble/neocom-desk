@@ -6,6 +6,7 @@ import {
   daysToClear,
   type AppraisalSellPlanOptions,
   type AppraisalTurnInLookup,
+  type ItemSales,
 } from './appraisalSellGroups';
 import { ZERO_STANDINGS } from './standings';
 import type { TurnInOffer } from './turnIn';
@@ -33,6 +34,10 @@ function groups(items: AppraisalItem[], turnIn?: AppraisalTurnInLookup) {
     refine: g.refine.map((i) => i.typeId),
     turnIn: g.turnIn.map((i) => i.typeId),
   };
+}
+
+function sold(perDay: number, overrides: Partial<ItemSales> = {}): ItemSales {
+  return { perDay, daysWithTrades: 30, rarely: false, ...overrides };
 }
 
 function ids(items: readonly AppraisalItem[]) {
@@ -270,18 +275,25 @@ describe('appraisalSellGroups after fees', () => {
       bulk({ typeId: 1, buy: 100, sell: 300 }),
       bulk({ typeId: 2, buy: 100, sell: 150 }),
     ];
-    const soldPerDay = (typeId: number) => (typeId === 1 ? 10 : 10_000);
-    const tight = plan(items, { freeSlots: 1, soldPerDay });
+    const sales = (typeId: number) => sold(typeId === 1 ? 10 : 10_000);
+    const tight = plan(items, { freeSlots: 1, sales });
     expect(ids(tight.list)).toEqual([2]);
     expect(ids(tight.wait)).toEqual([1]);
     expect(ids([...tight.slow])).toEqual([1]);
-    expect(ids(plan(items, { freeSlots: 2, soldPerDay }).list)).toEqual([1, 2]);
+    expect(ids(plan(items, { freeSlots: 2, sales }).list)).toEqual([1, 2]);
   });
 
   it('counts an item with no sales in the region as slow, and none when sales are unknown', () => {
     const items = [bulk({ typeId: 1, buy: 100, sell: 300 })];
-    expect(ids([...plan(items, { soldPerDay: () => 0 }).slow])).toEqual([1]);
-    expect([...plan(items, { soldPerDay: () => null }).slow]).toEqual([]);
+    expect(ids([...plan(items, { sales: () => sold(0, { rarely: true }) }).slow])).toEqual([1]);
+    expect([...plan(items, { sales: () => null }).slow]).toEqual([]);
+  });
+
+  it('counts an item that trades rarely as slow, even when one sale would clear it', () => {
+    const pants = item({ typeId: 1, quantity: 1, buy: 9_260_000, sell: 50_000_000 });
+    const g = plan([pants], { sales: () => sold(8 / 30, { daysWithTrades: 6, rarely: true }) });
+    expect(ids([...g.slow])).toEqual([1]);
+    expect([...plan([pants], { sales: () => sold(8 / 30) }).slow]).toEqual([]);
   });
 
   it('prices each item on its chosen route and its gain over the next best', () => {
@@ -289,6 +301,19 @@ describe('appraisalSellGroups after fees', () => {
     const g = plan([listed]);
     expect(g.figures.get(listed)?.net).toBeCloseTo(178_910.5, 1);
     expect(g.figures.get(listed)?.gain).toBeCloseTo(178_910.5 - 92_500, 1);
+  });
+
+  it('keeps what a sell order would add on an item that sells now, so the plan can say why', () => {
+    const loses = bulk({ typeId: 1, buy: 100, sell: 102 });
+    const small = bulk({ typeId: 2, buy: 100, sell: 120 });
+    const unlisted = bulk({ typeId: 3, sell: null });
+    const g = plan([loses, small, unlisted], { minGain: { unit: 'isk', value: 20_000 } });
+    expect(ids(g.sellNow)).toEqual([1, 2, 3]);
+    expect(g.figures.get(loses)?.gain).toBeLessThan(0);
+    expect(g.figures.get(small)?.gain).toBeGreaterThan(0);
+    expect(g.figures.get(unlisted)?.gain).toBeNull();
+    const cleared = plan([bulk({ typeId: 4, sell: 300 }), small], { freeSlots: 1, clearOut: true });
+    expect(cleared.figures.get(small)?.gain).toBeGreaterThan(0);
   });
 });
 

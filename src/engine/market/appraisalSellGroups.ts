@@ -20,6 +20,12 @@ export interface MinListGain {
   value: number;
 }
 
+export interface ItemSales {
+  perDay: number;
+  daysWithTrades: number;
+  rarely: boolean;
+}
+
 export interface AppraisalSellPlanOptions {
   refineBasis: RefineBasis;
   fees: AppraisalNetFees;
@@ -28,7 +34,7 @@ export interface AppraisalSellPlanOptions {
   freeSlots?: number | null;
   minGain?: MinListGain;
   clearOut?: boolean;
-  soldPerDay?: ((typeId: number) => number | null) | null;
+  sales?: ((typeId: number) => ItemSales | null) | null;
 }
 
 export interface SellPlanFigure {
@@ -120,9 +126,9 @@ export function daysToClear(quantity: number, perDay: number): number | null {
   return perDay > 0 ? Math.ceil(quantity / perDay) : null;
 }
 
-function isSlow(item: AppraisalItem, soldPerDay: AppraisalSellPlanOptions['soldPerDay']) {
-  const rate = soldPerDay?.(item.typeId) ?? null;
-  return rate !== null && item.quantity > rate * SLOW_SELL_DAYS;
+function isSlow(item: AppraisalItem, sales: AppraisalSellPlanOptions['sales']) {
+  const sold = sales?.(item.typeId) ?? null;
+  return sold !== null && (sold.rarely || item.quantity > sold.perDay * SLOW_SELL_DAYS);
 }
 
 export function appraisalSellGroups(
@@ -151,7 +157,7 @@ export function appraisalSellGroups(
     if (list !== null && list > (fallback?.net ?? -Infinity)) {
       const gain = list - (fallback?.net ?? 0);
       if (clearsMinGain(gain, fallback, options.minGain)) {
-        const itemSlow = isSlow(item, options.soldPerDay);
+        const itemSlow = isSlow(item, options.sales);
         if (itemSlow) slow.add(item);
         candidates.push({ index, item, list, fallback, gain, slow: itemSlow });
         return;
@@ -159,7 +165,7 @@ export function appraisalSellGroups(
     }
     if (fallback === null) return;
     routes[index] = fallback.route;
-    figures.set(item, { net: fallback.net, gain: null });
+    figures.set(item, { net: fallback.net, gain: list === null ? null : list - fallback.net });
   });
 
   const ranked = [...candidates].sort((a, b) => Number(a.slow) - Number(b.slow) || b.gain - a.gain);
@@ -171,7 +177,7 @@ export function appraisalSellGroups(
     } else if (clearOut && fallback !== null) {
       routes[index] = fallback.route;
       cleared.add(item);
-      figures.set(item, { net: fallback.net, gain: null });
+      figures.set(item, { net: fallback.net, gain: candidate.gain });
     } else {
       routes[index] = 'wait';
       figures.set(item, { net: candidate.list, gain: candidate.gain });

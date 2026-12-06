@@ -43,7 +43,7 @@ import { useAppraisalColumns } from './useAppraisalColumns';
 import { useAppraisalCopyLists, type SellPlanSettings } from './useAppraisalCopyLists';
 import { AppraisalSellPlan } from './AppraisalSellPlan';
 import { useAppraisalOrderSlots } from './useAppraisalOrderSlots';
-import { soldPerDay } from './haulingDemand';
+import { itemSales } from './haulingDemand';
 import { useMinListGain } from './sellPlanSettings';
 import { useAppraisalJanice } from './useAppraisalJanice';
 import { useAppraisalShare } from './useAppraisalShare';
@@ -209,10 +209,10 @@ export function AppraisalPanel({
   const [clearOut, setClearOut] = useState(false);
   const [sellPlanOpen, setSellPlanOpen] = useState(false);
   const freeSlots = slotsOverride ?? orderSlots?.free ?? null;
-  const soldPerDayOf = useCallback((typeId: number) => soldPerDay(demand, typeId), [demand]);
+  const salesOf = useCallback((typeId: number) => itemSales(demand, typeId), [demand]);
   const sellPlanSettings: SellPlanSettings = useMemo(
-    () => ({ freeSlots, minGain, clearOut, soldPerDay: soldPerDayOf }),
-    [freeSlots, minGain, clearOut, soldPerDayOf]
+    () => ({ freeSlots, minGain, clearOut, sales: salesOf }),
+    [freeSlots, minGain, clearOut, salesOf]
   );
   const { copied, pending, copyLists, handleCopy } = useAppraisalCopyLists({
     result,
@@ -571,7 +571,7 @@ export function AppraisalPanel({
           }}
           clearOut={clearOut}
           onClearOutChange={setClearOut}
-          soldPerDay={soldPerDayOf}
+          sales={salesOf}
         />
       )}
       {turnInOpen && turnIns.pile.length > 0 && (
