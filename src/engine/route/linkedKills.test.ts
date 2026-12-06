@@ -202,7 +202,7 @@ describe('linkedKills', () => {
     expect(offRoute[0]).toMatchObject({ lastSystemId: F3, lastJumps: 3 });
   });
 
-  it('drops kills in a system with no gate route to the trip', () => {
+  it('groups kills in a system with no gate route and gives no jumps when it is the last one', () => {
     const groups = linkedKills(
       bySystem(
         [R1, [kill(30, [pilot(1)])]],
@@ -212,7 +212,52 @@ describe('linkedKills', () => {
       JUMPS,
       NOW
     );
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatchObject({ systems: 3, lastSystemId: NO_GATE, lastJumps: null });
+  });
+
+  it('keeps a group bridged by a kill in a system with no gate route', () => {
+    const groups = linkedKills(
+      bySystem(
+        [R1, [kill(30, [pilot(1), pilot(2)])]],
+        [ISLAND, [kill(20, [pilot(1), pilot(2), pilot(3), pilot(4)])]],
+        [N1, [kill(10, [pilot(3), pilot(4)])]]
+      ),
+      JUMPS,
+      NOW
+    );
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatchObject({ pilots: 4, systems: 3, lastSystemId: N1, lastJumps: 1 });
+    expect(groups[0].kills).toHaveLength(3);
+  });
+
+  it('drops a group whose kills are all in systems with no gate route', () => {
+    const groups = linkedKills(
+      bySystem([ISLAND, [kill(20, [pilot(1)])]], [NO_GATE, [kill(10, [pilot(1)])]]),
+      JUMPS,
+      NOW
+    );
     expect(groups).toEqual([]);
+  });
+
+  it('groups a large fleet fight quickly', () => {
+    const fleet = Array.from({ length: 200 }, (_, i) => pilot(1000 + i));
+    const systems = [R1, R2, N1];
+    const started = performance.now();
+    const groups = linkedKills(
+      new Map(
+        systems.map((systemId, s) => [
+          systemId,
+          Array.from({ length: 100 }, (_, i) => kill((s * 100 + i) / 10, fleet)),
+        ])
+      ),
+      JUMPS,
+      NOW
+    );
+    expect(performance.now() - started).toBeLessThan(500);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatchObject({ pilots: 200, systems: 3 });
+    expect(groups[0].kills).toHaveLength(300);
   });
 
   it('counts a ship and its pod as two kills', () => {

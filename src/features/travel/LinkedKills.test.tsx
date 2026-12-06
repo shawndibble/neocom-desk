@@ -121,6 +121,32 @@ describe('LinkedKillsLines', () => {
     expect(headings[2]).toHaveTextContent('2 kills');
     expect(within(dialog).queryByText('System on zKillboard')).not.toBeInTheDocument();
   });
+
+  it('keeps the opened kill list as it was while groups reload or age out', async () => {
+    useLinkedKills.mockReturnValue([GROUP]);
+    const { rerender } = render(<LinkedKillsLines routeIds={[AMAMAKE]} />);
+    await userEvent.click(screen.getByRole('button', { name: '4 kills' }));
+    const newer = { ...GROUP, kills: [kill(9, AMAMAKE, 1), ...GROUP.kills] };
+    useLinkedKills.mockReturnValue([newer]);
+    rerender(<LinkedKillsLines routeIds={[AMAMAKE]} />);
+    const dialog = screen.getByRole('dialog', { name: 'The same 6 pilots, last hour' });
+    expect(within(dialog).getByText('4 kills at 3 places')).toBeInTheDocument();
+    useLinkedKills.mockReturnValue([]);
+    rerender(<LinkedKillsLines routeIds={[AMAMAKE]} />);
+    expect(
+      screen.getByRole('dialog', { name: 'The same 6 pilots, last hour' })
+    ).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: /close/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('leaves out the jumps when the last system has no gate route to the trip', () => {
+    useLinkedKills.mockReturnValue([{ ...GROUP, lastJumps: null }]);
+    render(<LinkedKillsLines routeIds={[AMAMAKE]} />);
+    expect(screen.getByText(/The same 6 pilots/).textContent).toBe(
+      'The same 6 pilots: 4 kills in 3 systems in the last 20 minutes. Last seen in Auga, 7 minutes ago.'
+    );
+  });
 });
 
 describe('LinkedKillsMapLine', () => {

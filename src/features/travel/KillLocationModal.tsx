@@ -264,16 +264,16 @@ function KillRow({
   );
 }
 
-export interface KillLocationModalProps {
+export type KillLocationModalProps = {
   open: boolean;
   onClose: () => void;
-  systemId?: number;
-  systemName: string;
-  title?: string;
   locations: readonly RecentKillLocation[];
   hulls: readonly HullKillCount[];
   scope: 'location' | 'system';
-}
+} & (
+  | { systemId: number; systemName: string; title?: undefined }
+  | { title: string; systemId?: undefined; systemName?: undefined }
+);
 
 export function KillLocationModal({
   open,

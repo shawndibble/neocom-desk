@@ -2,11 +2,15 @@ import { MINUTE_MS } from '@/lib/age';
 import { jumpDistancesFrom, type JumpGraph } from './jumpRoute';
 import type { RecentKill } from './recentKills';
 
-export const LINKED_KILL_WINDOW_MS = 60 * MINUTE_MS;
-export const LINKED_KILL_RADIUS_JUMPS = 2;
+const WINDOW_MS = 60 * MINUTE_MS;
+const RADIUS_JUMPS = 2;
 
 export interface LinkedKill extends RecentKill {
   systemId: number;
+}
+
+export interface LinkableKill extends LinkedKill {
+  pilots: ReadonlySet<number>;
 }
 
 export interface LinkedKillShip {
@@ -21,7 +25,7 @@ export interface LinkedKillGroup {
   firstTime: number;
   lastTime: number;
   lastSystemId: number;
-  lastJumps: number;
+  lastJumps: number | null;
   ships: readonly LinkedKillShip[];
 }
 
@@ -45,34 +49,41 @@ function pilotsOf(kill: RecentKill): Set<number> {
   );
 }
 
-function components(pilotSets: readonly Set<number>[]): number[][] {
-  const parent = pilotSets.map((_, index) => index);
+function components(kills: readonly LinkableKill[]): number[][] {
+  const parent = kills.map((_, index) => index);
   const find = (index: number): number => {
     while (parent[index] !== index) index = parent[index] = parent[parent[index]];
     return index;
   };
   const killsOfPilot = new Map<number, number[]>();
-  pilotSets.forEach((pilots, index) => {
-    for (const pilot of pilots)
-      killsOfPilot.set(pilot, [...(killsOfPilot.get(pilot) ?? []), index]);
+  kills.forEach(({ pilots }, index) => {
+    for (const pilot of pilots) {
+      const list = killsOfPilot.get(pilot);
+      if (list) list.push(index);
+      else killsOfPilot.set(pilot, [index]);
+    }
   });
-  const shared = new Map<string, number>();
-  for (const kills of killsOfPilot.values()) {
-    for (let i = 0; i < kills.length; i++) {
-      for (let j = i + 1; j < kills.length; j++) {
-        const key = `${kills[i]},${kills[j]}`;
-        shared.set(key, (shared.get(key) ?? 0) + 1);
+  const shared = new Map<number, number>();
+  for (const indexes of killsOfPilot.values()) {
+    for (let i = 0; i < indexes.length; i++) {
+      for (let j = i + 1; j < indexes.length; j++) {
+        const [a, b] = [indexes[i], indexes[j]];
+        if (find(a) === find(b)) continue;
+        const key = a * kills.length + b;
+        const count = (shared.get(key) ?? 0) + 1;
+        shared.set(key, count);
+        if (count >= Math.min(2, kills[a].pilots.size, kills[b].pilots.size)) {
+          parent[find(a)] = find(b);
+        }
       }
     }
   }
-  for (const [key, count] of shared) {
-    const [a, b] = key.split(',').map(Number);
-    if (count >= Math.min(2, pilotSets[a].size, pilotSets[b].size)) parent[find(a)] = find(b);
-  }
   const groups = new Map<number, number[]>();
-  pilotSets.forEach((_, index) => {
+  kills.forEach((_, index) => {
     const root = find(index);
-    groups.set(root, [...(groups.get(root) ?? []), index]);
+    const list = groups.get(root);
+    if (list) list.push(index);
+    else groups.set(root, [index]);
   });
   return [...groups.values()];
 }
@@ -90,33 +101,38 @@ function shipsOf(kills: readonly LinkedKill[], core: ReadonlySet<number>): Linke
     .sort((a, b) => b.pilots - a.pilots || a.shipTypeId - b.shipTypeId);
 }
 
-export function linkedKills(
-  killsBySystem: ReadonlyMap<number, readonly RecentKill[]>,
+export function linkableKills(
+  killsBySystem: ReadonlyMap<number, readonly RecentKill[]>
+): LinkableKill[] {
+  return [...killsBySystem].flatMap(([systemId, systemKills]) =>
+    systemKills.flatMap((kill) => {
+      const pilots = pilotsOf(kill);
+      return pilots.size === 0 ? [] : [{ ...kill, systemId, pilots }];
+    })
+  );
+}
+
+export function groupLinkedKills(
+  linkable: readonly LinkableKill[],
   jumpsFromRoute: ReadonlyMap<number, number>,
   now: number
 ): LinkedKillGroup[] {
-  const linkable: LinkedKill[] = [];
-  const pilotSets: Set<number>[] = [];
-  for (const [systemId, systemKills] of killsBySystem) {
-    if (!jumpsFromRoute.has(systemId)) continue;
-    for (const kill of systemKills) {
-      const pilots = pilotsOf(kill);
-      if (now - kill.time > LINKED_KILL_WINDOW_MS || pilots.size === 0) continue;
-      linkable.push({ ...kill, systemId });
-      pilotSets.push(pilots);
-    }
-  }
-  const jumpsOf = (systemId: number) => jumpsFromRoute.get(systemId) ?? Number.POSITIVE_INFINITY;
+  const recent = linkable.filter((kill) => now - kill.time <= WINDOW_MS);
+  const jumpsOf = (systemId: number) => jumpsFromRoute.get(systemId) ?? null;
 
-  return components(pilotSets)
+  return components(recent)
     .flatMap((indexes): LinkedKillGroup[] => {
-      const members = indexes.map((index) => linkable[index]).sort((a, b) => b.time - a.time);
+      const members = indexes.map((index) => recent[index]).sort((a, b) => b.time - a.time);
       const systems = new Set(members.map((kill) => kill.systemId));
       if (members.length < 2 || systems.size < 2) return [];
-      if (!members.some((kill) => jumpsOf(kill.systemId) <= LINKED_KILL_RADIUS_JUMPS)) return [];
+      const near = members.some((kill) => {
+        const jumps = jumpsOf(kill.systemId);
+        return jumps !== null && jumps <= RADIUS_JUMPS;
+      });
+      if (!near) return [];
       const seen = new Map<number, number>();
-      for (const index of indexes) {
-        for (const pilot of pilotSets[index]) seen.set(pilot, (seen.get(pilot) ?? 0) + 1);
+      for (const { pilots } of members) {
+        for (const pilot of pilots) seen.set(pilot, (seen.get(pilot) ?? 0) + 1);
       }
       const core = new Set([...seen].flatMap(([pilot, count]) => (count >= 2 ? [pilot] : [])));
       const last = members[0];
@@ -134,4 +150,12 @@ export function linkedKills(
       ];
     })
     .sort((a, b) => b.lastTime - a.lastTime);
+}
+
+export function linkedKills(
+  killsBySystem: ReadonlyMap<number, readonly RecentKill[]>,
+  jumpsFromRoute: ReadonlyMap<number, number>,
+  now: number
+): LinkedKillGroup[] {
+  return groupLinkedKills(linkableKills(killsBySystem), jumpsFromRoute, now);
 }

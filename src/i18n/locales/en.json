@@ -19618,6 +19618,7 @@
     },
     "linkedKills": {
       "line": "{{pilots}}: <kills>{{kills}}</kills> in {{systems}} systems in the last {{minutes}}. Last seen in {{system}}, {{distance}}, {{ago}}.",
+      "lineNoJumps": "{{pilots}}: <kills>{{kills}}</kills> in {{systems}} systems in the last {{minutes}}. Last seen in {{system}}, {{ago}}.",
       "pilots_one": "The same pilot",
       "pilots_other": "The same {{count}} pilots",
       "kills_one": "{{count}} kill",
