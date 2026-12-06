@@ -1,17 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import { DataTableDenseCell, TypeIcon } from '@/components/ui';
 import type { DataTableColumn, DataTableSort } from '@/components/ui/dataTableTypes';
-import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import { IskDelta } from '@/components/ui/IskDelta';
 import type { CarryLine } from '@/engine/market/haulingCarry';
 import { sellPriceFor } from '@/engine/market/haulingPlan';
 import { createColumnVisibilitySetting, useColumnVisibility } from '@/lib/columnVisibility';
 import { formatCount } from '@/lib/formatCount';
 import { formatIsk } from '@/lib/isk';
-import { DemandMark } from './DemandMark';
-import { HaulingFlagWord } from './HaulingFlagWord';
-import { formatSignedPct, formatTripM3 } from './format';
-import { formatDaysToSell, type HaulingViewRow } from './haulingView';
+import { formatTripM3 } from './format';
+import { HaulingDaysCell, HaulingItemCell, ProfitWithMargin } from './HaulingCells';
+import type { HaulingViewRow } from './haulingView';
 
 const LOOP_COLUMN_IDS = [
   'units',
@@ -66,7 +63,7 @@ const SECTIONS: Record<
 export const loopDefaultSort = (section: LoopSection) => SECTIONS[section].sort;
 
 const useLoopColumnStore = createColumnVisibilitySetting<LoopColumnId>({
-  key: 'haulingLoopColumns',
+  key: 'haulingLoopTableColumns',
   ids: LOOP_COLUMN_IDS,
 });
 
@@ -93,30 +90,14 @@ export function useLoopLineColumns(
     item: {
       primary: true,
       sortValue: (line) => line.name.toLowerCase(),
-      render: (line) => {
-        const flags = rowOf(line)?.flags ?? [];
-        const name = (
-          <span className="flex min-w-0 flex-col">
-            <span className={entityLinkClassName('min-w-0 font-medium leading-snug break-words')}>
-              {line.name}
-            </span>
-            {flags.length > 0 && (
-              <span className="flex flex-wrap gap-x-2 leading-tight">
-                {flags.map((flag) => (
-                  <HaulingFlagWord key={flag} flag={flag} />
-                ))}
-              </span>
-            )}
-          </span>
-        );
-        if (cards) return name;
-        return (
-          <span className="flex min-w-0 items-center gap-2">
-            <TypeIcon typeId={line.typeId} size={32} className="size-6 shrink-0" />
-            {name}
-          </span>
-        );
-      },
+      render: (line) => (
+        <HaulingItemCell
+          typeId={line.typeId}
+          name={line.name}
+          flags={rowOf(line)?.flags ?? []}
+          cards={cards}
+        />
+      ),
     },
     units: {
       align: 'right',
@@ -150,6 +131,8 @@ export function useLoopLineColumns(
     },
     days: {
       headerTooltip: t('market.hauling.columns.daysTip'),
+      headerClassName: 'whitespace-nowrap',
+      width: '8ch',
       className: 'tabular-nums whitespace-nowrap',
       stackAffix: { after: t('market.hauling.daysShort') },
       sortValue: (line) => {
@@ -158,15 +141,7 @@ export function useLoopLineColumns(
       },
       render: (line) => {
         const row = rowOf(line);
-        return (
-          row?.mode === 'list' && (
-            <DataTableDenseCell>
-              <DemandMark demand={row.demand.demand} daysWithTrades={row.demand.daysWithTrades} />
-              {formatDaysToSell(row.sale.daysToSell)}
-              <span className="sr-only">· {t(`market.hauling.demand.${row.demand.demand}`)}</span>
-            </DataTableDenseCell>
-          )
-        );
+        return row && <HaulingDaysCell row={row} demandShown={false} />;
       },
     },
     m3: {
@@ -183,17 +158,9 @@ export function useLoopLineColumns(
       align: 'right',
       sortValue: (line) => line.profit,
       render: (line) => {
-        const margin = rowOf(line)?.marginPct;
-        if (cards || margin === undefined)
-          return <IskDelta amount={line.profit} decimals={0} className="font-semibold" />;
-        return (
-          <span className="flex flex-col items-end leading-tight">
-            <IskDelta amount={line.profit} decimals={0} className="font-semibold" />
-            <span className="text-[0.6875rem] text-text-dim">
-              {t('market.hauling.itemDetail.margin', { pct: formatSignedPct(margin, 1) })}
-            </span>
-          </span>
-        );
+        const profit = <IskDelta amount={line.profit} decimals={0} />;
+        if (cards || line.cost <= 0) return <span className="font-semibold">{profit}</span>;
+        return <ProfitWithMargin profit={profit} marginPct={(line.profit / line.cost) * 100} />;
       },
     },
   };
