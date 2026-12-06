@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import '@/i18n';
 import type { RouteSafetySummary } from '@/engine/route/routeSafety';
 import type { AnsiblexGate } from '@/engine/route/ansiblex';
-import { LegBody } from './LegWays';
+import { LegBody, TripJumpTotals } from './LegWays';
+import { TripLegs } from './TripLegs';
 import type { RouteSafetyLeg, RouteSafetyWay } from './useRouteSafety';
 
 const summary = (jumps: number): RouteSafetySummary => ({
@@ -31,29 +34,31 @@ const way = (overrides: Partial<RouteSafetyWay>): RouteSafetyWay => ({
 const JUMP = { jumps: 4, totalLy: 15.1, fuel: 1200, fatigueMinutes: 26, arriveMinutes: 7 };
 const BRIDGE = { from: 1, to: 2, gate: { name: '' } as AnsiblexGate };
 
-function renderLeg(ways: RouteSafetyWay[], gateLegsOnly = true, number = 1, jumpStartLeg = 1) {
-  const leg: RouteSafetyLeg = {
-    from: 1,
-    to: 2,
-    rows: [],
-    summary: summary(10),
-    ways,
-    pin: '',
-    pinNote: null,
-  };
+const legOf = (ways: RouteSafetyWay[], from = 1, to = 2): RouteSafetyLeg => ({
+  from,
+  to,
+  rows: null,
+  summary: summary(10),
+  ways,
+  pin: '',
+  pinNote: null,
+});
+
+const NOTE = 'Assumes no current jump fatigue.';
+
+function renderLeg(ways: RouteSafetyWay[]) {
+  const leg = legOf(ways);
   render(
     <LegBody
       leg={leg}
-      number={number}
+      number={1}
       multiStop={false}
       nameOf={(id) => `S${id}`}
       now={0}
       holes="ready"
       bridges="off"
       onSetUpBridges={() => undefined}
-      jumpStartNote="Assumes no current jump fatigue."
-      jumpStartLeg={jumpStartLeg}
-      gateLegsOnly={gateLegsOnly}
+      startNote={NOTE}
       onUse={() => undefined}
     >
       <p>table</p>
@@ -71,24 +76,14 @@ describe('LegBody › how the route is flown', () => {
     expect(box).toHaveTextContent('Jump drive 4 · 15.1 ly');
     expect(box).toHaveTextContent('Fuel 1,200 isotopes');
     expect(box).toHaveTextContent('Arrive ~7m');
-    expect(box).toHaveTextContent('Assumes no current jump fatigue.');
-    expect(box).toHaveTextContent('Autopilot time counts gate legs only.');
-    expect(screen.getAllByText('Autopilot time counts gate legs only.')).toHaveLength(1);
+    expect(box).toHaveTextContent(NOTE);
+    expect(screen.getAllByText(/cyno or beacon/)).toHaveLength(1);
   });
 
-  it('leaves the gate-legs note out while no trip time is shown', () => {
-    renderLeg([way({ kind: 'jump', jump: JUMP, inUse: true }), way({})], false);
-    expect(screen.queryByText('Autopilot time counts gate legs only.')).toBeNull();
-  });
-
-  it('gives the fatigue note to the first leg that jumps, not always leg 1', () => {
-    renderLeg([way({ kind: 'jump', jump: JUMP, inUse: true }), way({})], true, 2, 2);
-    expect(screen.getByText('Assumes no current jump fatigue.')).toBeInTheDocument();
-  });
-
-  it('leaves the fatigue note off a later jumping leg', () => {
-    renderLeg([way({ kind: 'jump', jump: JUMP, inUse: true }), way({})], true, 3, 2);
-    expect(screen.queryByText('Assumes no current jump fatigue.')).toBeNull();
+  it('keeps the jump notes off a jump way that is not in use', () => {
+    renderLeg([way({ inUse: true }), way({ kind: 'jump', jump: JUMP })]);
+    expect(screen.queryByText(/cyno or beacon/)).toBeNull();
+    expect(screen.queryByText(NOTE)).toBeNull();
   });
 
   it('keeps a lone jump way’s notes with its one-line costs', () => {
@@ -108,5 +103,45 @@ describe('LegBody › how the route is flown', () => {
   it('adds no line for a gate-only route', () => {
     renderLeg([way({ inUse: true })]);
     expect(screen.queryByText('By gate')).toBeNull();
+  });
+});
+
+describe('TripLegs › jump fatigue note', () => {
+  it('gives the start note to leg 1 only, the one leg planned from it', async () => {
+    const user = userEvent.setup();
+    const jumping = () => [way({ kind: 'jump', jump: JUMP, inUse: true }), way({})];
+    render(
+      <MemoryRouter>
+        <TripLegs
+          legs={[legOf(jumping()), legOf(jumping(), 2, 3)]}
+          nameOf={(id) => `S${id}`}
+          killsOf={() => ({ status: 'loading' })}
+          avoidAction={() => null}
+          ways={{
+            now: 0,
+            holes: 'ready',
+            bridges: 'off',
+            onSetUpBridges: () => undefined,
+            startNote: NOTE,
+          }}
+          onUse={() => undefined}
+        />
+      </MemoryRouter>
+    );
+    await user.click(screen.getByRole('button', { name: /^Leg 2/ }));
+
+    expect(screen.getAllByText(/cyno or beacon/)).toHaveLength(2);
+    expect(screen.getAllByText(NOTE)).toHaveLength(1);
+    const leg1 = within(screen.getByRole('region', { name: 'Ways to fly leg 1' }));
+    expect(leg1.getByText(NOTE)).toBeInTheDocument();
+  });
+});
+
+describe('TripJumpTotals', () => {
+  it('states the whole trip’s jump fuel and arrival', () => {
+    render(<TripJumpTotals jump={{ ...JUMP, fuel: 3000, arriveMinutes: 95 }} />);
+    expect(screen.getByText('Fuel').closest('p')).toHaveTextContent(
+      'Fuel 3,000 isotopes·Arrive ~1h 35m'
+    );
   });
 });

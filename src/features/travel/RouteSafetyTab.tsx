@@ -24,7 +24,7 @@ import { useSolarSystemIndex, useSystemName } from '@/features/route/useSolarSys
 import { useFocusAfterCommit } from '@/lib/useFocusAfterCommit';
 import { AnsiblexGatesDialog, type AnsiblexDialogMode } from './AnsiblexGatesDialog';
 import { AvoidSystemDialog, type AvoidTarget } from './AvoidSystemDialog';
-import { LegBody, type LegWaysProps } from './LegWays';
+import { LegBody, TripJumpTotals, type LegWaysProps } from './LegWays';
 import { IncursionsPanel, type RouteAction } from './IncursionsPanel';
 import { PreferenceCards } from './PreferenceCards';
 import { QuickPicks } from './QuickPicks';
@@ -266,7 +266,7 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
               bridges={bridges === null ? 'off' : bridges.length === 0 ? 'none' : 'known'}
               onSetUpBridges={setBridgeDialog}
               jumpUnavailable={jumpDrive.unavailable}
-              jumpStartNote={jumpStart.note}
+              startNote={jumpStart.note}
             />
           </div>
           <div className="min-w-0 space-y-4">
@@ -342,7 +342,7 @@ function RouteBody({
   bridges,
   onSetUpBridges,
   jumpUnavailable,
-  jumpStartNote,
+  startNote,
 }: {
   state: RouteSafetyState;
   jumpUnavailable: boolean;
@@ -353,7 +353,7 @@ function RouteBody({
   holesState: RouteHolesState;
   pinned: boolean;
   onUse: (index: number, pin: string | null) => void;
-} & Pick<LegWaysProps, 'bridges' | 'onSetUpBridges' | 'jumpStartNote'>) {
+} & Pick<LegWaysProps, 'bridges' | 'onSetUpBridges' | 'startNote'>) {
   const { t } = useTranslation();
   const mass = useRouteShipMass();
   const time = useTripTime(state.kind === 'route' ? state.trip : null);
@@ -390,9 +390,7 @@ function RouteBody({
         holes: holesState.kind,
         bridges,
         onSetUpBridges,
-        jumpStartNote,
-        jumpStartLeg: state.legs.findIndex((leg) => leg.ways.some((way) => way.jump)) + 1,
-        gateLegsOnly: time.kind === 'ready' && time.time.partial,
+        startNote,
       };
       return (
         <Panel>
@@ -402,8 +400,9 @@ function RouteBody({
             )}
             {trip && (
               <SetWaypoints legs={state.legs} nameOf={nameOf}>
-                <div className="min-w-0">
+                <div className="min-w-0 space-y-1">
                   <TripTimeLine state={time} />
+                  {state.legs.length > 1 && trip.jump && <TripJumpTotals jump={trip.jump} />}
                 </div>
               </SetWaypoints>
             )}

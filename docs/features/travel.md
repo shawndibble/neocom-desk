@@ -123,7 +123,7 @@ Multi-stop: an unreachable stop shows its leg's no-route message while other leg
 
 ### Preference cards (`PreferenceCards.tsx`, `usePreferenceRoutes.ts`)
 
-Three cards, Safer / Shorter / Less secure (`ROUTE_PREFERENCES`), each the same trip planned under that Route Preference by `useRouteSafety`'s `planWithPreference` (local graph routing, never an ESI call, with the activity the page shows). A card states jumps, lowest security, last hour's kills (ships + pods; a dash when unknown, never 0) and Gank Chokepoints, with a strip of the route's security bands, and says "Same route as X" when its route is exactly an earlier card's (`engine/route/routePreferenceCards.ts`). The cards are a `radiogroup` and a second face of the Route Preference picker: choosing one saves the pilot's default and drops `pref`, as the Route rules control does. No card is marked best or recommended. On a phone they scroll sideways.
+Three cards, Safer / Shorter / Less secure (`ROUTE_PREFERENCES`), each the same trip planned under that Route Preference by `useRouteSafety`'s `planWithPreference` (local graph routing, never an ESI call, with the activity the page shows). A card states jumps, lowest security, last hour's kills (ships + pods over the route's k-space systems, since ESI reports none in J-space; a dash when the kills feed is down, never 0) and Gank Chokepoints, with a strip of the route's security bands, and says "Same route as X" when its route is exactly an earlier card's (`engine/route/routePreferenceCards.ts`). The cards are a `radiogroup` and the page's only Route Preference picker (decision `20261205-230142`): choosing one saves the pilot's default and drops `pref` (decision `20261006-143832`). No card is marked best or recommended. On a phone they scroll sideways.
 
 ### Empty route
 
@@ -135,19 +135,19 @@ With no stops the Stops panel shows From, an arrow and a `SolarSystemSearchField
 - Stop rows: grip drag handle (dnd-kit; 4px activation; Space + arrows keyboard; screen-reader announcements), numbered badge, name + security, remove IconButton.
 - Add stop picker (`showSecurity`, excludes start + listed stops); disabled at 10 with "full" note.
 - Fieldset: Optimize stop order (switch; disabled with < 2 stops or blocked), Return to start, Keep last stop last (both only while optimizing). Status note names the flown order + typed vs real jumps when order changed (never written back; typed order kept in link).
-- Phone: folds to one line "Start → N stops" with Edit/Done; stays open while no stops (#2519).
+- Route ship (`RouteShipField`, under the order options, shown with or without stops): the device-local hull that sets jump drive legs, trip time, mass checks and docks. Picking a hull also sets My ship fits from its SDE group (`engine/route/hullWormholeSize.ts`; industrials, barges, Orca and Rorqual leave it alone).
+- Phone: folds to one line "Start → N stops", plus " · <ship>" when a route ship is picked, with Edit/Done; stays open while no stops (#2519).
 - Pins reset when start, stops or order options change, except first stop added to a Route via link.
 
 ### Route rules panel (`RouteRulesPanel.tsx`)
 
 Two groups; waits for settings hydration (spinner) so a click cannot overwrite stored values.
 
-1. Travel settings (synced, app-wide; same controls as Settings > Travel via `src/features/route/TravelRuleFields.tsx`):
-   - Route Preference SegmentedControl (Prefer shorter / safer / less secure). On this page writes the saved default (`useDefaultRoutePreference`) and clears `pref` (decision `20261006-143832`, amends `20261003-161302`).
+1. Travel settings (synced, app-wide; same controls as Settings > Travel via `src/features/route/TravelRuleFields.tsx`; the Route Preference is set by the preference cards, not here):
    - Security penalty 0-100 (disabled under Prefer shorter, with note).
    - Avoid EDENCOM systems / Triglavian minor-victory systems / systems with >= N pod kills in last hour (threshold 1-100, default 3; warning when pod-kill feed unavailable).
    - Avoided Systems switch + add picker + list with remove (per-row security).
-2. Route Safety only: Route through Thera / Turnur switch, in the panel itself; then, behind the closed More route options disclosure (`RouteHoleFields`; its "N on" counts Use jump bridges and jump drive legs), Browse open wormholes; My ship fits (Small..Capital; picking a hull in Ship I am moving sets it from the hull's SDE group via `engine/route/hullWormholeSize.ts` and shows "Set from <hull>" until the size is edited; industrials, barges, Orca and Rorqual leave it alone); Skip holes with under N h left (0-24, default 1); Hubs (all / Thera / Turnur); Use jump bridges switch (device-local) + "Manage Ansiblex (N)" button opening the dialog. Changing one saves default and drops link override.
+2. Route Safety only: Route through Thera / Turnur switch, in the panel itself; then, behind the closed More route options disclosure (`RouteHoleFields`; its "N on" counts Use jump bridges and jump drive legs), Browse open wormholes; My ship fits (Small..Capital; set from the route ship in Stops); Allow jump drive legs with range and Land where I can dock (only when the route ship has a jump drive); Skip holes with under N h left (0-24, default 1); Hubs (all / Thera / Turnur); Use jump bridges switch (device-local) + "Manage Ansiblex (N)" button opening the dialog. Changing one saves default and drops link override.
 
 Phone: panel folds with `ActiveRuleChips` summarising rules on (preference, penalty if not shortest, avoid chips, avoided count, hole hub, bridge count).
 
@@ -155,9 +155,9 @@ Phone: panel folds with `ActiveRuleChips` summarising rules on (preference, pena
 
 In the right column under Route rules (last on narrow screens). A `CollapsiblePanel`, folded by default (device-local `routeIncursionsOpen`); folded, it still names the nearest Incursion and its distance. Rows (`engine/incursions/incursionRows.ts`): staging system + security, state as a tinted word (Mobilizing, Established, Withdrawing), constellation, influence %, system count, "Mothership up", and jumps from the Current System via `useJumpRangeFilter` (the full jump basis: Route Preference, avoid list, holes and bridges). Nearest first; an unreachable staging system sorts last and says "No route with your route rules", never 0. "Route" adds the staging system as the next stop and focuses the stops list; "On route" when it already is the start or a stop; disabled with a reason when the stops are full. No Current System: rows show without distances and the panel says why. Feed failure: says so with Try again, never "none active".
 
-### Facts chips (`RouteFacts`)
+### Route band
 
-Jumps; by gate / through wormholes / over Ansiblex (only when a hole/bridge flown); highsec / lowsec / nullsec counts (J-space excluded); lowest security; last-hour kills "ships · pods" (withheld if any system unknown); Gank Chokepoints list (warning tone when any). Set waypoints control closes the line.
+One row: the trip time (`TripTimeLine.tsx`; "Pick a route ship" with none; " · Autopilot time counts gate legs only." when a hop is not by gate) on the left, Set waypoints on the right; on a trip of more than one leg that uses the jump drive, the trip's total jump Fuel and Arrive under the time (`TripJumpTotals`). The route strip below; then a warning line when hops may not pass at the route ship's mass. No fact chips (decision `20261205-230142`): the selected card states jumps, lowest, kills and chokepoints, and how the route is flown sits in the in-use way box.
 
 ### Route strip (`RouteStrip.tsx`)
 
@@ -186,7 +186,7 @@ Multi-stop trips: `ol` of legs; header button "Leg N · A → B · J jumps · lo
 
 ### Ways to fly (`LegWays.tsx`)
 
-Per leg: boxes for Gates only (always), Via Thera / Via Turnur (hub has qualifying hole), Via Ansiblex (bridges on and a known gate on the way), planner's pick when different, any pinned way. Each box: jumps, lowest security, lowsec/nullsec counts, chokepoints passed; hole lines (from→to, fits, life left); bridge lines (from→to, gate name). "In use" badge on the flown way; clicking a box pins it. With bridges on and no gates known, Via Ansiblex box offers "Find with a character" / "paste a list". With holes off, hint on how to compare. Pin note when a pinned way cannot be flown (hole closed, no qualifying hole, no route, list unavailable, no bridge). Panel sits beside rows at container >= `@5xl`, above them (2-3 across) when narrower; phone folds to one line with Compare/Hide.
+Per leg: boxes for Gates only (always), Via Thera / Via Turnur (hub has qualifying hole), Via Ansiblex (bridges on and a known gate on the way), planner's pick when different, any pinned way. Each box: jumps, lowest security, lowsec/nullsec counts, chokepoints passed; hole lines (from→to, fits, life left); bridge lines (from→to, gate name). The in-use box (badge "In use") also states how it is flown when not all by gate: By gate, Jump drive N · ly, Wormhole, Ansiblex, Fuel, Arrive, then the cyno caveat and, on leg 1, the jump fatigue start note. With only one way the box is not drawn and those costs are one line above the systems, only when something other than gates is used. Clicking another box pins it. With bridges on and no gates known, Via Ansiblex box offers "Find with a character" / "paste a list". With holes off, hint on how to compare. Pin note when a pinned way cannot be flown (hole closed, no qualifying hole, no route, list unavailable, no bridge). Panel sits beside rows at container >= `@5xl`, above them (2-3 across) when narrower; on a phone the in-use box always shows and the other ways sit behind one Compare/Hide line.
 
 ### Avoid system dialog (`AvoidSystemDialog.tsx`)
 

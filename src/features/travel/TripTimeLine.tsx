@@ -18,6 +18,7 @@ export function TripTimeLine({ state }: { state: TripTimeState }) {
         warp: minutes(time.warpToZeroSeconds),
         autopilot: minutes(time.autopilotSeconds),
       })}
+      {time.partial && <> · {t('travel.tripTime.gateLegsOnly')}</>}
     </p>
   );
 }

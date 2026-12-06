@@ -14,7 +14,10 @@ const stops = [
   { systemId: 3, stationId: null },
 ];
 
-function renderPanel(ship: { field?: ReactNode; name?: string | null } = {}) {
+function renderPanel(
+  ship: { field?: ReactNode; name?: string | null } = {},
+  list: typeof stops = stops
+) {
   const onStopsChange = vi.fn();
   render(
     <MemoryRouter>
@@ -23,7 +26,7 @@ function renderPanel(ship: { field?: ReactNode; name?: string | null } = {}) {
         fromName="Start"
         fromTrigger="Start"
         onFromChange={vi.fn()}
-        stops={stops}
+        stops={list}
         onStopsChange={onStopsChange}
         settings={{ optimize: false, returnToStart: false, keepLastStopLast: false }}
         onSettingsChange={vi.fn()}
@@ -61,6 +64,16 @@ describe('StopsPanel route ship', () => {
   it('shows the route ship field beside the stop order options', () => {
     renderPanel({ field: <p>Ship field</p>, name: 'Rhea' });
     expect(screen.getByText('Ship field')).toBeInTheDocument();
+  });
+
+  it('offers the route ship before any stop is added, on a phone too', () => {
+    const restore = stubViewport(PHONE_QUERY);
+    try {
+      renderPanel({ field: <p>Ship field</p>, name: 'Rhea' }, []);
+      expect(screen.getByText('Ship field')).toBeInTheDocument();
+    } finally {
+      restore();
+    }
   });
 
   it('names the route ship in the collapsed phone summary', () => {

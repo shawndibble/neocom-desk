@@ -146,6 +146,13 @@ describe('RouteHoleFields › My ship', () => {
     expect(screen.queryByText('Set from Raven')).toBeNull();
   });
 
+  it('says what the trip time assumes beside the picker', () => {
+    renderFields();
+    expect(
+      screen.getByText('Trip time assumes skills at V, a base hull and no fit.')
+    ).toBeInTheDocument();
+  });
+
   it('leaves the size alone for a hull the map does not name', async () => {
     const user = userEvent.setup();
     const onChange = renderFields();

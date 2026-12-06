@@ -19639,7 +19639,8 @@
       "minutes": "{{count}} min",
       "line": "{{warp}} warp to 0 · ≈ {{autopilot}} autopilot",
       "gateLegsOnly": "Autopilot time counts gate legs only.",
-      "assumption": "Estimate for the route ship with skills at V, a base hull and no fit. Counts gate legs only."
+      "assumption": "Estimate for the route ship with skills at V, a base hull and no fit.",
+      "ruleHint": "Trip time assumes skills at V, a base hull and no fit."
     },
     "jumpDrive": {
       "unavailable": "Jump-drive range data isn't available offline yet, so this route has no jump legs.",

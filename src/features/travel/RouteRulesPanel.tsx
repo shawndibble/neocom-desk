@@ -284,12 +284,15 @@ export function RouteHoleFields({
         />
       </fieldset>
       {ship && (
-        <RouteShipField
-          onHullSize={(value, hull) => {
-            onChange({ field: 'shipSize', value });
-            setSizeHull(hull);
-          }}
-        />
+        <div className="space-y-1.5">
+          <RouteShipField
+            onHullSize={(value, hull) => {
+              onChange({ field: 'shipSize', value });
+              setSizeHull(hull);
+            }}
+          />
+          <p className="text-text-dim">{t('travel.tripTime.ruleHint')}</p>
+        </div>
       )}
       {jump && routeShip?.drive && (
         <RouteJumpFields
