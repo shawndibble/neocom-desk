@@ -19694,6 +19694,7 @@
     "waypoints": {
       "action": "Set waypoints in game",
       "menuItem": "Set waypoint in game",
+      "replaceMenuItem": "Replace destination in game",
       "addMenuItem": "Add waypoint in game",
       "addMenuSending": "Adding waypoint…",
       "nextStopAdded": "{{placeName}} added to your route",

@@ -16,14 +16,17 @@ export function SetWaypointMenuItem({
   withViewRoute?: boolean;
 }) {
   const { t } = useTranslation();
-  const { blockedReason, offline, missingGroups, sending, outcome, send } = useSetDestination(
-    locationId,
-    placeName,
-    mode === 'set'
-  );
+  const { blockedReason, offline, missingGroups, sending, outcome, hasDestination, send } =
+    useSetDestination(locationId, placeName, mode === 'set');
   const add = mode === 'add';
   const showViewRoute = !add && withViewRoute;
-  const label = t(add ? 'travel.waypoints.addMenuItem' : 'travel.waypoints.menuItem');
+  const label = t(
+    add
+      ? 'travel.waypoints.addMenuItem'
+      : hasDestination
+        ? 'travel.waypoints.replaceMenuItem'
+        : 'travel.waypoints.menuItem'
+  );
   const content = sending ? (
     t(add ? 'travel.waypoints.addMenuSending' : 'travel.waypoints.menuSending')
   ) : outcome ? (
@@ -34,6 +37,7 @@ export function SetWaypointMenuItem({
     label
   );
 
+  if (add && !hasDestination) return null;
   if (blockedReason !== null) {
     return (
       <>
