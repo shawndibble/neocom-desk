@@ -89,6 +89,7 @@ export type { FieldsVariant } from './Fields';
 export { LogoMark } from './LogoMark';
 export { SeverityIcon } from './SeverityIcon';
 export { ShareMark } from './ShareMark';
+export { GlyphMark } from './GlyphMark';
 export { SEVERITY_FILL, SEVERITY_ICON, SEVERITY_LABEL, SEVERITY_TEXT } from './severityTone';
 export {
   ContextMenu,

@@ -35,6 +35,11 @@ import { routeSystemName } from './routeSystemName';
 import type { RouteKillsCell } from './useRouteKills';
 import type { RouteSafetyTripRow } from './useRouteSafety';
 import { formatNumber } from '@/lib/numberLocale';
+import type { DockPlace } from '@/engine/route/docks';
+import { useRouteDocks } from '@/features/route/routeDocks';
+import { DockCountMark, DockMark } from './DockMark';
+
+type DocksOf = (systemId: number) => readonly DockPlace[] | null;
 
 type TableRow = RouteSafetyTripRow | HoleStep | BridgeStep;
 
@@ -42,7 +47,7 @@ function isHoleStep(row: TableRow): row is HoleStep | BridgeStep {
   return 'hole' in row || 'bridge' in row;
 }
 
-function systemColumn(column: DataTableColumn<RouteSafetyRow>): DataTableColumn<TableRow> {
+function systemColumn(column: DataTableColumn<RouteSafetyTripRow>): DataTableColumn<TableRow> {
   const { render, cellClassName, sortValue, ...rest } = column;
   return {
     ...rest,
@@ -139,11 +144,12 @@ function LastHour({ row }: { row: RouteSafetyRow }) {
 
 function useColumns(
   killsOf: (systemId: number) => RouteKillsCell,
+  docksOf: DocksOf,
   noteOpen: number | null,
   setNoteOpen: Dispatch<SetStateAction<number | null>>
 ): DataTableColumn<TableRow>[] {
   const { t } = useTranslation();
-  const columns: DataTableColumn<RouteSafetyRow>[] = [
+  const columns: DataTableColumn<RouteSafetyTripRow>[] = [
     {
       id: 'system',
       header: t('travel.col.system'),
@@ -151,6 +157,7 @@ function useColumns(
       render: (row) => (
         <DataTableDenseCell>
           <span className="font-semibold whitespace-nowrap">{row.name ?? DASH}</span>
+          <DockMark docks={docksOf(row.systemId)} jumpLanding={row.entry?.kind === 'jump'} />
           <SystemNote systemId={row.systemId} name={routeSystemName(row)} />
           {row.chokepoint && (
             <HintText
@@ -291,7 +298,9 @@ export function RouteSystemsTable({
 } & HoleRowProps) {
   const { t } = useTranslation();
   const [noteOpen, setNoteOpen] = useState<number | null>(null);
-  const columns = useColumns(killsOf, noteOpen, setNoteOpen);
+  const { bySystem } = useRouteDocks();
+  const docksOf: DocksOf = (systemId) => (bySystem ? (bySystem.get(systemId) ?? []) : null);
+  const columns = useColumns(killsOf, docksOf, noteOpen, setNoteOpen);
   useEffect(() => {
     void useSystemNotes.getState().hydrate();
   }, []);
@@ -317,14 +326,18 @@ export function RouteSystemsTable({
       const first = members[0];
       const last = members[members.length - 1];
       const lowest = first ? lowestOf.get(foldKey.get(first.systemId) ?? '') : undefined;
+      const docked = members.filter((row) => (docksOf(row.systemId)?.length ?? 0) > 0).length;
       return (
-        <span className="block text-text-dim sm:truncate">
-          {t('travel.fold', {
-            count: members.length,
-            from: first ? routeSystemName(first) : '',
-            to: last ? routeSystemName(last) : '',
-            security: lowest === undefined ? DASH : fixed1(lowest),
-          })}
+        <span className="flex min-w-0 items-center gap-1.5 text-text-dim">
+          <span className="block sm:truncate">
+            {t('travel.fold', {
+              count: members.length,
+              from: first ? routeSystemName(first) : '',
+              to: last ? routeSystemName(last) : '',
+              security: lowest === undefined ? DASH : fixed1(lowest),
+            })}
+          </span>
+          <DockCountMark count={docked} />
         </span>
       );
     },

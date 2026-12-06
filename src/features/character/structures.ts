@@ -175,12 +175,9 @@ export async function readCachedStructures(
   return structures;
 }
 
-export interface CachedStructure {
-  id: number;
-  name: string;
-}
-
-export async function listCachedStructures(): Promise<CachedStructure[]> {
+async function readStructureRows(): Promise<
+  { id: number; value: Partial<UniverseStructure> | undefined }[]
+> {
   if (await isCachePurgePending(GLOBAL_CACHE_CHARACTER_ID)) return [];
   const rows = await db.esiCache
     .where('[characterId+key]')
@@ -191,15 +188,23 @@ export async function listCachedStructures(): Promise<CachedStructure[]> {
       true
     )
     .toArray();
-  const structures: CachedStructure[] = [];
-  for (const row of rows) {
+  return rows.flatMap((row) => {
     const id = /^structure:(\d+)$/.exec(row.key)?.[1];
-    const name = (row.value as Partial<UniverseStructure> | undefined)?.name;
-    if (id !== undefined && typeof name === 'string' && name !== '') {
-      structures.push({ id: Number(id), name });
-    }
-  }
-  return structures;
+    return id === undefined
+      ? []
+      : [{ id: Number(id), value: row.value as Partial<UniverseStructure> | undefined }];
+  });
+}
+
+export interface CachedStructure {
+  id: number;
+  name: string;
+}
+
+export async function listCachedStructures(): Promise<CachedStructure[]> {
+  return (await readStructureRows()).flatMap(({ id, value }) =>
+    typeof value?.name === 'string' && value.name !== '' ? [{ id, name: value.name }] : []
+  );
 }
 
 export async function loadStructureNameNoRoster(
@@ -243,4 +248,21 @@ export async function loadStructureSummary(
     systemId: structure.solar_system_id,
     typeId: structure.type_id,
   };
+}
+
+export interface CachedStructurePlace {
+  id: number;
+  name: string;
+  systemId: number;
+  typeId: number;
+}
+
+export async function listCachedStructurePlaces(): Promise<CachedStructurePlace[]> {
+  return (await readStructureRows()).flatMap(({ id, value }) =>
+    typeof value?.name === 'string' &&
+    typeof value.solar_system_id === 'number' &&
+    typeof value.type_id === 'number'
+      ? [{ id, name: value.name, systemId: value.solar_system_id, typeId: value.type_id }]
+      : []
+  );
 }

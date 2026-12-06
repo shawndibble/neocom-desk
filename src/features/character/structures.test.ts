@@ -7,6 +7,7 @@ import { db } from '@/db';
 import { STALE_AFTER, resetRevalidationState } from '@/esi/cache';
 import {
   listCachedStructures,
+  listCachedStructurePlaces,
   loadStructureAccess,
   loadStructureName,
   loadStructureNameNoRoster,
@@ -310,6 +311,30 @@ describe('listCachedStructures', () => {
       },
     ]);
     expect(await listCachedStructures()).toEqual([{ id: 1000000000001, name: 'Cached Keepstar' }]);
+  });
+});
+
+describe('listCachedStructurePlaces', () => {
+  it('lists roster-wide rows that know their system and type', async () => {
+    const fetchedAt = Date.now();
+    await db.esiCache.bulkPut([
+      {
+        characterId: 0,
+        key: 'structure:1000000000001',
+        value: { name: 'Cached Keepstar', owner_id: 1, solar_system_id: 30000142, type_id: 35834 },
+        fetchedAt,
+      },
+      {
+        characterId: 0,
+        key: 'structure:1000000000002',
+        value: { name: 'No Type', owner_id: 1, solar_system_id: 30000142 },
+        fetchedAt,
+      },
+      { characterId: 0, key: 'structure:1000000000003:roster-forbidden', value: true, fetchedAt },
+    ]);
+    expect(await listCachedStructurePlaces()).toEqual([
+      { id: 1000000000001, name: 'Cached Keepstar', systemId: 30000142, typeId: 35834 },
+    ]);
   });
 });
 
