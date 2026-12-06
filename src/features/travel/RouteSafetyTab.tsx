@@ -35,7 +35,7 @@ import { TheraModal } from './TheraModal';
 import { RouteStrip } from './RouteStrip';
 import { TripTimeLine } from './TripTimeLine';
 import { RouteSystemsTable, type HoleRowProps, type KillWindow } from './RouteSystemsTable';
-import { DAY_SECONDS } from './routeKillsData';
+import { KILLS_DAY_SECONDS } from '@/lib/zkillboard';
 import { pinFirstLeg } from '@/features/route/routeSafetyLink';
 import { routeSystemName } from './routeSystemName';
 import { SetWaypoints } from './SetWaypoints';
@@ -113,7 +113,7 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
   }, [state]);
   const killsOf = useRouteKills(routeSystems);
   const [dayKills, setDayKills] = useState(false);
-  const dayKillsOf = useRouteKills(dayKills ? routeSystems : null, DAY_SECONDS);
+  const dayKillsOf = useRouteKills(dayKills ? routeSystems : null, KILLS_DAY_SECONDS);
   const killWindow: KillWindow = {
     day: dayKills,
     onToggle: () => setDayKills((day) => !day),

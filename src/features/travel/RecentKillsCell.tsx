@@ -5,7 +5,7 @@ import type { KillTags, RecentKillLocation } from '@/engine/route/recentKills';
 import { zkillFailureKey } from '@/lib/zkillFailureKey';
 import { KillLocationModal } from './KillLocationModal';
 import type { RouteKillsCell } from './useRouteKills';
-import { DAY_SECONDS } from './routeKillsData';
+import { KILLS_DAY_SECONDS } from '@/lib/zkillboard';
 
 const BADGE = 'rounded-xs px-1.5 text-[0.6875rem]';
 
@@ -126,7 +126,7 @@ export function RecentKillsCell({
           open
           onClose={() => setSystemOpen(false)}
           title={t(
-            cell.pastSeconds === DAY_SECONDS
+            cell.pastSeconds === KILLS_DAY_SECONDS
               ? 'travel.kills.modal.systemDay'
               : 'travel.kills.modal.system',
             { system: systemName }
@@ -156,7 +156,7 @@ export function RecentKillsDetail({
     return (
       <p className="text-text-dim">
         {t(
-          cell.pastSeconds === DAY_SECONDS
+          cell.pastSeconds === KILLS_DAY_SECONDS
             ? 'travel.kills.noneElsewhereDay'
             : 'travel.kills.noneElsewhere'
         )}

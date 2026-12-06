@@ -2,6 +2,7 @@ import { isNpcStationId, isStargateId } from '@/esi/locationIds';
 import type { ResolvedLocation } from '@/engine/route/recentKills';
 import type { GateRecord } from '@/engine/starMap/gateKills';
 import {
+  KILLS_HOUR_SECONDS,
   fetchRegionRecentKills,
   fetchSystemRecentKills,
   type RegionRecentKillsResult,
@@ -13,14 +14,12 @@ import { lookupStargate } from '@/sde/celestials';
 import { stargateName } from '@/sde/celestialNames';
 import { getUniverseStargate } from '@/sde/universeRecords';
 import { lookupSolarSystem } from '@/sde/solarSystems';
-import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/lib/age';
+import { MINUTE_MS } from '@/lib/age';
 
 export const RECENT_KILLS_TTL_MS = 5 * MINUTE_MS;
-export const HOUR_SECONDS = HOUR_MS / 1000;
-export const DAY_SECONDS = DAY_MS / 1000;
 
 export function recentKillsTtlMs(pastSeconds: number): number {
-  return pastSeconds > HOUR_SECONDS ? 3 * RECENT_KILLS_TTL_MS : RECENT_KILLS_TTL_MS;
+  return pastSeconds > KILLS_HOUR_SECONDS ? 3 * RECENT_KILLS_TTL_MS : RECENT_KILLS_TTL_MS;
 }
 
 const killsCache = new Map<string, { at: number; result: Promise<SystemRecentKillsResult> }>();
@@ -30,7 +29,7 @@ const stargateCache = new Map<number, Promise<GateRecord | null>>();
 export async function loadSystemRecentKills(
   systemId: number,
   now: number = Date.now(),
-  pastSeconds: number = HOUR_SECONDS
+  pastSeconds: number = KILLS_HOUR_SECONDS
 ): Promise<SystemRecentKillsResult> {
   const key = `${systemId}:${pastSeconds}`;
   const cached = killsCache.get(key);
@@ -45,7 +44,7 @@ export async function loadSystemRecentKills(
 export async function loadRegionRecentKills(
   regionId: number,
   now: number = Date.now(),
-  pastSeconds: number = HOUR_SECONDS
+  pastSeconds: number = KILLS_HOUR_SECONDS
 ): Promise<RegionRecentKillsResult> {
   const key = `${regionId}:${pastSeconds}`;
   const cached = regionCache.get(key);

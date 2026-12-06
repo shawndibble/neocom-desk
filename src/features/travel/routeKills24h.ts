@@ -1,6 +1,7 @@
 import { mapWithConcurrencyLimit } from '@/lib/concurrency';
 import { loadSolarSystemsById } from '@/sde/solarSystems';
-import { DAY_SECONDS, loadRegionRecentKills } from './routeKillsData';
+import { KILLS_DAY_SECONDS } from '@/lib/zkillboard';
+import { loadRegionRecentKills } from './routeKillsData';
 
 const CONCURRENCY = 3;
 
@@ -17,7 +18,7 @@ export async function loadRouteKills24h(
     else byRegion.set(regionId, [...(byRegion.get(regionId) ?? []), systemId]);
   }
   await mapWithConcurrencyLimit([...byRegion], CONCURRENCY, async ([regionId, ids]) => {
-    const result = await loadRegionRecentKills(regionId, now, DAY_SECONDS);
+    const result = await loadRegionRecentKills(regionId, now, KILLS_DAY_SECONDS);
     for (const id of ids) {
       out.set(id, result.ok ? (result.bySystem.get(id) ?? []).map((kill) => kill.time) : null);
     }

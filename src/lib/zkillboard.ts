@@ -208,6 +208,7 @@ const pilotStatsCache = createTtlCache<PilotStatsParse>({
 
 export function resetPilotStatsCache(): void {
   pilotStatsCache.clear();
+  systemStatsCache.clear();
   statsFetchedAt.clear();
   failureReasons.clear();
 }
@@ -230,7 +231,7 @@ async function fetchEntityStatsRead(entity: StatsEntity, id: number): Promise<Pi
   const parsed = await pilotStatsCache.get(key, () =>
     guarded(key, async () => {
       ranHere = true;
-      const result = await zkillJson(`https://zkillboard.com/api/stats/${entity}/${id}/`);
+      const result = await zkillJson(`https://zkillboard.com/api/stats/${entity}/${id}`);
       if (!result.ok) return settle(key, null, result.reason);
       const value = settle(key, parsePilotStats(result.body), 'parse');
       if (value !== null) {
@@ -695,12 +696,15 @@ export function parseRegionKills(body: unknown): Map<number, RecentKill[]> {
 
 const systemKillsInflight = createTtlCache<RecentKill[]>({ ttlMs: 0, max: 200 });
 
+export const KILLS_HOUR_SECONDS = 3600;
+export const KILLS_DAY_SECONDS = 86400;
+
 export async function fetchSystemRecentKills(
   systemId: number,
-  pastSeconds: number = 3600
+  pastSeconds: number = KILLS_HOUR_SECONDS
 ): Promise<SystemRecentKillsResult> {
   const key = `system:${systemId}:${pastSeconds}`;
-  const kills = await systemKillsInflight.get(`${systemId}:${pastSeconds}`, () =>
+  const kills = await systemKillsInflight.get(key, () =>
     guarded(key, async () => {
       const result = await zkillJson(
         `https://zkillboard.com/api/kills/systemID/${systemId}/pastSeconds/${pastSeconds}/`
@@ -726,7 +730,7 @@ export type RegionRecentKillsResult =
 
 export async function fetchRegionRecentKills(
   regionId: number,
-  pastSeconds: number = 3600
+  pastSeconds: number = KILLS_HOUR_SECONDS
 ): Promise<RegionRecentKillsResult> {
   const bySystem = new Map<number, RecentKill[]>();
   const seen = new Set<number>();
@@ -797,4 +801,104 @@ export function corporationZkillUrl(corporationId: number): string {
 
 export function allianceZkillUrl(allianceId: number): string {
   return `https://zkillboard.com/alliance/${allianceId}/`;
+}
+
+export interface SystemWeek {
+  kills: number;
+  pilots: number;
+  corporations: number;
+  alliances: number;
+  ships: number;
+}
+
+export interface SystemMonth {
+  year: number;
+  month: number;
+  ships: number;
+}
+
+export interface SystemStats {
+  week: SystemWeek | null;
+  soloRatio: number | null;
+  avgGangSize: number | null;
+  hourOfDay: number[] | null;
+  months: SystemMonth[];
+}
+
+export type ZkillRead<T> = { ok: true; value: T } | { ok: false; reason: ZkillFailureReason };
+
+export type SystemStatsResult = ZkillRead<SystemStats>;
+
+const STAT_MONTHS = 12;
+const HOURS_PER_DAY = 24;
+
+function countOf(value: unknown): number | null {
+  return isRecord(value) ? finiteOrNull(value.count) : null;
+}
+
+function parseWeek(value: unknown): SystemWeek | null {
+  if (!isRecord(value)) return null;
+  const kills = countOf(value.kills);
+  const pilots = countOf(value.characters);
+  const corporations = countOf(value.corporations);
+  const alliances = countOf(value.alliances);
+  const ships = countOf(value.ships);
+  return kills === null ||
+    pilots === null ||
+    corporations === null ||
+    alliances === null ||
+    ships === null
+    ? null
+    : { kills, pilots, corporations, alliances, ships };
+}
+
+function parseHourOfDay(value: unknown): number[] | null {
+  if (!isRecord(value)) return null;
+  const hours = new Array<number>(HOURS_PER_DAY).fill(0);
+  let found = false;
+  for (const [key, row] of Object.entries(value)) {
+    if (!/^[0-6]$/.test(key) || !Array.isArray(row)) continue;
+    found = true;
+    for (let hour = 0; hour < HOURS_PER_DAY; hour += 1)
+      hours[hour]! += finiteOrNull(row[hour]) ?? 0;
+  }
+  return found ? hours : null;
+}
+
+function parseMonths(value: unknown): SystemMonth[] {
+  if (!isRecord(value)) return [];
+  const months: SystemMonth[] = [];
+  for (const entry of Object.values(value)) {
+    if (!isRecord(entry)) continue;
+    const year = finiteOrNull(entry.year);
+    const month = finiteOrNull(entry.month);
+    const ships = finiteOrNull(entry.shipsDestroyed);
+    if (year !== null && month !== null && ships !== null) months.push({ year, month, ships });
+  }
+  return months.sort((a, b) => a.year - b.year || a.month - b.month).slice(-STAT_MONTHS);
+}
+
+export function parseSystemStats(body: unknown): SystemStats | null {
+  if (!isRecord(body) || body.type !== 'solarSystemID') return null;
+  return {
+    week: parseWeek(body.activepvp),
+    soloRatio: finiteOrNull(body.soloRatio),
+    avgGangSize: finiteOrNull(body.avgGangSize),
+    hourOfDay: parseHourOfDay(body.activity),
+    months: parseMonths(body.months),
+  };
+}
+
+const systemStatsCache = createTtlCache<SystemStats>({ ttlMs: PILOT_STATS_CACHE_MS, max: 200 });
+
+export async function fetchSystemStats(systemId: number): Promise<SystemStatsResult> {
+  const key = `system-stats:${systemId}`;
+  const stats = await systemStatsCache.get(String(systemId), () =>
+    guarded(key, async () => {
+      const result = await zkillJson(`https://zkillboard.com/api/stats/solarSystemID/${systemId}`);
+      if (!result.ok) return settle(key, null, result.reason);
+      return settle(key, parseSystemStats(result.body), 'parse');
+    })
+  );
+  return stats === null ? { ok: false, reason: failureReason(key) } : { ok: true, value: stats };
 }

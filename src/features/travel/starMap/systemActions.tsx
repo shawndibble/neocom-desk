@@ -4,12 +4,7 @@ import type { ActionTileTone } from '@/components/ui/ActionTile';
 import * as Icon from '@/components/ui/icons';
 import { MAX_STOPS } from '@/engine/route/tripPlan';
 import type { MapSystem } from '@/engine/starMap/model';
-import {
-  addAvoidedSystem,
-  removeAvoidedSystem,
-  useAvoidedSystems,
-} from '@/features/route/avoidedSystems';
-import { useAvoidedSystemsEnabled } from '@/features/route/routeRules';
+import { useAvoidSystem } from '@/features/route/useAvoidSystem';
 import type { MapTrip } from './starMapContext';
 
 export interface SystemAction {
@@ -28,14 +23,10 @@ export function useSystemActions(
 ): { stop: SystemAction; start: SystemAction; avoid: SystemAction } {
   const { t } = useTranslation();
   const { setStops, setStart, fromId, stopRefs, stops } = trip;
-  const avoided = useAvoidedSystems((s) => s.value);
-  const setAvoided = useAvoidedSystems((s) => s.setValue);
-  const avoidOn = useAvoidedSystemsEnabled((s) => s.value);
-  const setAvoidOn = useAvoidedSystemsEnabled((s) => s.setValue);
+  const { isAvoided, toggle: toggleAvoid } = useAvoidSystem(system.id);
   const { id, name } = system;
   const isStart = fromId === id;
   const isStop = stops.includes(id);
-  const isAvoided = avoidOn && avoided.includes(id);
 
   const stop: SystemAction = isStop
     ? {
@@ -72,14 +63,7 @@ export function useSystemActions(
     tone: isAvoided ? 'danger' : 'neutral',
     pressed: isAvoided,
     disabled: !isAvoided && (isStart || isStop),
-    onClick: () => {
-      if (isAvoided) {
-        void setAvoided(removeAvoidedSystem(avoided, id));
-        return;
-      }
-      void setAvoided(addAvoidedSystem(avoided, id));
-      if (!avoidOn) void setAvoidOn(true);
-    },
+    onClick: toggleAvoid,
   };
   return { stop, start, avoid };
 }

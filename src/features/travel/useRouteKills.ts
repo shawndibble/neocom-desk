@@ -6,10 +6,9 @@ import {
 } from '@/engine/route/recentKills';
 import type { SecurityBand } from '@/engine/securityStatus';
 import { mapWithConcurrencyLimit } from '@/lib/concurrency';
-import type { ZkillFailureReason } from '@/lib/zkillboard';
+import { KILLS_HOUR_SECONDS, type ZkillFailureReason } from '@/lib/zkillboard';
 import { loadSolarSystemsById } from '@/sde/solarSystems';
 import {
-  HOUR_SECONDS,
   recentKillsTtlMs,
   loadRegionRecentKills,
   loadSystemRecentKills,
@@ -44,7 +43,7 @@ const LOADING: RouteKillsCell = { status: 'loading' };
 
 export function useRouteKills(
   route: readonly RouteKillsSystem[] | null,
-  pastSeconds: number = HOUR_SECONDS
+  pastSeconds: number = KILLS_HOUR_SECONDS
 ): (systemId: number) => RouteKillsCell {
   const [cells, setCells] = useState<{ key: string; bySystem: Map<number, RouteKillsCell> }>({
     key: '',

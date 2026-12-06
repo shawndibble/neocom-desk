@@ -14,7 +14,8 @@ import {
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { OpenInEveButton } from '@/features/openInEve/OpenInEveButton';
 import { StationInfoRows } from './StationInfoRows';
-import { SystemInfoRows } from './SystemInfoRows';
+import { SystemInfoBody } from './systemInfo/SystemInfoBody';
+import { useIsPhone } from '@/lib/useIsPhone';
 import { PlaceLink, SystemLink } from './EntityLink';
 import { Link } from 'react-router-dom';
 import { inlineLinkClassName } from '@/components/ui/controlStyles';
@@ -43,6 +44,7 @@ export function PlaceInfoDialog({
   const { t } = useTranslation();
   const kind = classifyPlaceInfoId(id);
   const isSystem = kind === 'solar_system';
+  const isPhone = useIsPhone();
   const hydrated = useActiveCharacter((s) => s.hydrated);
   const scopeId = useActiveCharacter((s) => (s.hydrated ? s.activeCharacterId : null));
   const isLocation = kind === 'station' || kind === 'structure';
@@ -86,22 +88,23 @@ export function PlaceInfoDialog({
   } else if (name === undefined) {
     body = <Spinner label={t('placeInfo.loading')} />;
   } else {
-    body = (
+    body = isSystem ? (
+      <SystemInfoBody
+        systemId={id}
+        security={security ?? null}
+        regionId={regionId}
+        regionName={regionName}
+        systemName={name}
+        signedIn={scopeId !== null}
+      />
+    ) : (
       <div className="space-y-4">
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
           <dt className="text-text-dim">{t('placeInfo.type')}</dt>
           <dd>{t(`placeInfo.kind.${kind}`)}</dd>
-          {isSystem && security != null && (
+          {systemId != null && systemName && (
             <>
-              <dt className="text-text-dim">{t('placeInfo.security')}</dt>
-              <dd>
-                <SecurityStatus security={security} />
-              </dd>
-            </>
-          )}
-          {!isSystem && systemId != null && systemName && (
-            <>
-              <dt className="text-text-dim">{t('placeInfo.system')}</dt>
+              <dt className="text-text-dim">{t('placeInfo.systemLabel')}</dt>
               <dd className="flex items-baseline gap-2">
                 <SystemLink systemId={systemId}>{systemName}</SystemLink>
                 {security != null && <SecurityStatus security={security} />}
@@ -117,7 +120,6 @@ export function PlaceInfoDialog({
             </>
           )}
           {kind === 'station' && <StationInfoRows stationId={id} />}
-          {isSystem && <SystemInfoRows systemId={id} />}
         </dl>
         {ownedHere && (
           <p className="text-sm">
@@ -126,7 +128,7 @@ export function PlaceInfoDialog({
             </Link>
           </p>
         )}
-        {(isLocation || isSystem) && <SetDestinationButton locationId={id} placeName={name} />}
+        {isLocation && <SetDestinationButton locationId={id} placeName={name} />}
       </div>
     );
   }
@@ -138,6 +140,7 @@ export function PlaceInfoDialog({
       title={name ?? t('placeInfo.title')}
       closeOnBack={false}
       onBack={onBack}
+      placement={isSystem && !isPhone ? 'wide' : undefined}
       titleActions={
         name && (isLocation || isSystem) ? (
           <OpenInEveButton kind="information" id={id} name={name} />

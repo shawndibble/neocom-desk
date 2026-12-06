@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fetchRegion = vi.fn();
 vi.mock('@/lib/zkillboard', () => ({
+  KILLS_HOUR_SECONDS: 3600,
+  KILLS_DAY_SECONDS: 86400,
   fetchRegionRecentKills: (...args: unknown[]) => fetchRegion(...args),
 }));
 vi.mock('@/sde/solarSystems', () => ({
@@ -16,7 +18,8 @@ vi.mock('@/sde/solarSystems', () => ({
 }));
 
 import { loadRouteKills24h } from './routeKills24h';
-import { clearRouteKillCaches, DAY_SECONDS } from './routeKillsData';
+import { KILLS_DAY_SECONDS } from '@/lib/zkillboard';
+import { clearRouteKillCaches } from './routeKillsData';
 
 const kill = (time: number) => ({ killmailId: time, time, locationId: null, attackers: [] });
 
@@ -39,7 +42,7 @@ describe('loadRouteKills24h', () => {
     expect(first.get(2)).toEqual([]);
     expect(first.get(3)).toEqual([]);
     expect(fetchRegion).toHaveBeenCalledTimes(2);
-    expect(fetchRegion).toHaveBeenCalledWith(10, DAY_SECONDS);
+    expect(fetchRegion).toHaveBeenCalledWith(10, KILLS_DAY_SECONDS);
     await loadRouteKills24h([1], 2_000);
     expect(fetchRegion).toHaveBeenCalledTimes(2);
   });

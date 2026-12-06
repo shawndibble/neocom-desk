@@ -229,6 +229,19 @@ describe('fetchSystemRecentKills', () => {
     expect(result.ok && result.kills.map((kill) => kill.killmailId)).toEqual([138801220]);
   });
 
+  it('keeps a day window and an hour window of one system apart', async () => {
+    const fetchMock = stubFetch({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve([SYSTEM_KILL]),
+    });
+    await Promise.all([fetchSystemRecentKills(30002813), fetchSystemRecentKills(30002813, 86400)]);
+    expect(fetchMock.mock.calls.map((call: unknown[]) => call[0]).sort()).toEqual([
+      'https://zkillboard.com/api/kills/systemID/30002813/pastSeconds/3600/',
+      'https://zkillboard.com/api/kills/systemID/30002813/pastSeconds/86400/',
+    ]);
+  });
+
   it('fails with the cause on a rate limit, an unreadable body or a network error', async () => {
     stubFetch({ ok: false, status: 429, json: () => Promise.resolve([]) });
     expect(await fetchSystemRecentKills(1)).toEqual({ ok: false, reason: 'rate-limited' });
