@@ -10,6 +10,7 @@ function variation(overrides: Partial<VariationRow> = {}): VariationRow {
   return {
     typeId: 1,
     name: 'Small Shield Booster II',
+    metaGroupId: 2,
     metaGroupName: 'Tech II',
     delta: [
       { kind: 'stat', change: { key: 'cpuUsed', before: 10, after: 15 } },
