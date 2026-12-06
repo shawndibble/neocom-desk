@@ -673,7 +673,7 @@ describe('inventionPlanTierRow', () => {
     expect(inventionPlanTierRow({ id: 'inv', name: 'x' }, unpriced).pickable).toBe(false);
   });
 
-  it('picks as an invented copy from that plan, read back by the plan, not the price', () => {
+  it('picks as an invented copy from that plan, read back by the plan and its price', () => {
     const row = inventionPlanTierRow({ id: 'inv', name: 'x' }, model);
     const patch = overridePatchFor(row);
     expect(patch).toEqual({
@@ -682,7 +682,7 @@ describe('inventionPlanTierRow', () => {
     });
     expect(runsForPickedRow(row)).toBe(4);
     expect(isCurrentPick(row, patch)).toBe(true);
-    expect(isCurrentPick({ ...row, price: 5_000_000 }, patch)).toBe(true);
+    expect(isCurrentPick({ ...row, price: 5_000_000 }, patch)).toBe(false);
     expect(isCurrentPick({ ...row, planId: 'other' }, patch)).toBe(false);
     expect(isCurrentPick({ ...row, runs: 5 }, patch)).toBe(false);
     const estimate = { ...row, kind: 'invent' as const };

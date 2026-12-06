@@ -433,9 +433,15 @@ export function isCurrentPick(
 ): boolean {
   const override = sourcing?.acquisitionTierOverride;
   if (!override || override.me !== row.me || override.te !== row.te) return false;
-  if (row.kind === 'invent' || row.kind === 'inventionPlan') {
-    const planId = row.kind === 'inventionPlan' ? row.planId : undefined;
-    return override.invented?.runs === row.runs && override.invented.planId === planId;
+  if (row.kind === 'invent') {
+    return override.invented?.runs === row.runs && override.invented.planId === undefined;
+  }
+  if (row.kind === 'inventionPlan') {
+    return (
+      override.invented?.runs === row.runs &&
+      override.invented.planId === row.planId &&
+      sourcing.overridePrice === overridePatchFor(row).overridePrice
+    );
   }
   return !override.invented && sourcing.overridePrice === overridePatchFor(row).overridePrice;
 }
