@@ -55,8 +55,8 @@ describe('VIDEO_GROUPS', () => {
 });
 
 describe('LOGIN_VIDEOS', () => {
-  it('keeps the login list to the promo and the long walkthroughs', () => {
-    expect([...LOGIN_VIDEOS].sort()).toEqual(['promo', ...Object.keys(TOUR_VIDEOS)].sort());
+  it('keeps the login list to the promo and the key walkthroughs', () => {
+    expect(LOGIN_VIDEOS).toEqual(['promo', 'evening', 'undock', 'skills', 'industry', 'corp']);
   });
 });
 

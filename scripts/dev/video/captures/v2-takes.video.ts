@@ -1,4 +1,4 @@
-import { test, type Locator, type Page } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { hideSandboxNoise, placePointer } from '../kit/recorder';
 import { pasteText } from '../kit/paste';
@@ -51,8 +51,6 @@ const record = async (page: Page, id: string, body: (t: Take) => Promise<void>) 
   const r = await t.finish();
   console.log('TAKE', id, r ? `${r.seconds.toFixed(1)}s ${r.frames} frames` : 'dry');
 };
-
-const hover = (t: Take, target: Locator, name: string, ms = 1000) => t.glide(target, name, ms);
 
 const priceToggle = (page: Page) =>
   page
@@ -119,7 +117,7 @@ test('V2 takes', async ({ page }) => {
     await t.hold(3_000);
     const at = await statsColumn(page);
     t.mark('stats-offense', 'damage');
-    await hover(t, page.getByText('Total', { exact: true }).first(), 'offense');
+    await t.glide(page.getByText('Total', { exact: true }).first(), 'offense');
     await t.hold(2_500);
     await t.glidePoint(at.x, at.y, 'stats-col');
     t.mark('stats-scroll', 'scroll the stats: tank, capacitor, speed');
@@ -140,9 +138,9 @@ test('V2 takes', async ({ page }) => {
     await page.getByText('Makes it fit', { exact: false }).first().waitFor();
     await settled(page);
     t.mark('makes-it-fit', 'Makes it fit: missing skills and CPU skills');
-    await hover(t, page.getByText('Makes it fit', { exact: false }).first(), 'mif');
+    await t.glide(page.getByText('Makes it fit', { exact: false }).first(), 'mif');
     await t.hold(2_000);
-    await hover(t, page.getByText(/Brings the Fitting under CPU/i).first(), 'cpu-skills');
+    await t.glide(page.getByText(/Brings the Fitting under CPU/i).first(), 'cpu-skills');
     await t.hold(3_000);
     await t.click(page.getByRole('button', { name: /close/i }).first(), 'close-pilot');
     await page.waitForTimeout(SETTLE);
@@ -159,26 +157,26 @@ test('V2 takes', async ({ page }) => {
       .catch(() => undefined);
     await settled(page);
     t.mark('fix-cpu-dialog', 'three ways out: train, implants, swap');
-    await hover(t, page.getByText(/^Train$/i).first(), 'train');
+    await t.glide(page.getByText(/^Train$/i).first(), 'train');
     await t.hold(1_800);
-    await hover(t, page.getByText(/^Implants$/i).first(), 'implants');
+    await t.glide(page.getByText(/^Implants$/i).first(), 'implants');
     await t.hold(1_800);
-    await hover(t, page.getByText(/^Swap modules$/i).first(), 'swap');
+    await t.glide(page.getByText(/^Swap modules$/i).first(), 'swap');
     await t.hold(1_800);
     t.mark('swap-pick', 'take the recommended swap');
     await t.click(page.getByText('Caldari Navy Multispectrum Shield Hardener').first(), 'swap');
     await page.waitForTimeout(SETTLE);
     t.mark('swapped', 'fit inside CPU');
-    await hover(t, page.getByText(/^CPU$/).first(), 'cpu');
+    await t.glide(page.getByText(/^CPU$/).first(), 'cpu');
     await t.hold(3_000);
     t.mark('improve-open', 'Fix fit');
     await t.click(page.getByRole('button', { name: /^(fix fit|improve)/i }).first(), 'fix-fit');
     await page.getByText(/Checked \d+ swaps/i).waitFor({ timeout: 90_000 });
     await settled(page);
     t.mark('make-flyable', 'Make flyable');
-    await hover(t, page.getByText(/Make flyable/i).first(), 'mf');
+    await t.glide(page.getByText(/Make flyable/i).first(), 'mf');
     await t.hold(2_000);
-    await hover(t, page.getByText(/You can't fly the current module/i).first(), 'mf-row');
+    await t.glide(page.getByText(/You can't fly the current module/i).first(), 'mf-row');
     await t.hold(3_000);
     t.mark('flyable-tick', 'tick');
     await t.click(page.getByRole('checkbox').first(), 'tick');
@@ -192,48 +190,47 @@ test('V2 takes', async ({ page }) => {
     await t.click(page.getByRole('button', { name: /close/i }).first(), 'close-improve');
     await page.waitForTimeout(SETTLE);
     t.mark('pilot-ok', 'Pilot chip after');
-    await hover(t, page.getByRole('button', { name: /^pilot/i }).first(), 'pilot-chip');
+    await t.glide(page.getByRole('button', { name: /^pilot/i }).first(), 'pilot-chip');
     await t.hold(2_500);
   });
 
-  if (process.env.V2_VARIATIONS === '1')
-    await record(page, 'ch03b-variations', async (t) => {
-      t.mark('variations-open', 'open the new booster: its variations');
-      const slot = page
-        .getByRole('button', { name: /slots \d+: Medium Clarity Ward Enduring Shield Booster/ })
-        .first();
-      await t.glide(slot, 'booster');
-      await page.waitForTimeout(400);
-      await slot.click({ button: 'right' });
-      await t.hold(1_500);
-      await t.click(page.getByRole('menuitem', { name: /^Variations/ }).first(), 'variations-item');
-      await page.getByText('Swap for a variation').first().waitFor({ timeout: 30_000 });
-      await page
-        .getByText(/Loading each variant/i)
-        .first()
-        .waitFor({ state: 'detached', timeout: 30_000 })
-        .catch(() => undefined);
-      await settled(page);
-      t.mark('variations', 'the ranked variations table');
-      await hover(t, page.getByText('Swap for a variation').first(), 'var-title');
-      await t.hold(2_500);
-      const ticks = page.getByRole('checkbox', { name: /^Compare / });
-      for (const i of [0, 1, 2]) {
-        await t.click(ticks.nth(i), `tick-${i}`);
-        await t.hold(700);
-      }
-      t.mark('compare-click', 'Compare (3)');
-      await t.click(page.getByRole('button', { name: /^Compare \(\d\)/ }).first(), 'compare');
-      await page
-        .getByRole('button', { name: /back to the list/i })
-        .first()
-        .waitFor({ timeout: 30_000 });
-      await settled(page);
-      t.mark('side-by-side', 'side by side');
-      await t.hold(5_000);
-      await t.key('Escape', 'close-dialog');
-      await page.waitForTimeout(SETTLE);
-    });
+  await record(page, 'ch03b-variations', async (t) => {
+    t.mark('variations-open', 'open the new booster: its variations');
+    const slot = page
+      .getByRole('button', { name: /slots \d+: Medium Clarity Ward Enduring Shield Booster/ })
+      .first();
+    await t.glide(slot, 'booster');
+    await page.waitForTimeout(400);
+    await slot.click({ button: 'right' });
+    await t.hold(1_500);
+    await t.click(page.getByRole('menuitem', { name: /^Variations/ }).first(), 'variations-item');
+    await page.getByText('Swap for a variation').first().waitFor({ timeout: 30_000 });
+    await page
+      .getByText(/Loading each variant/i)
+      .first()
+      .waitFor({ state: 'detached', timeout: 30_000 })
+      .catch(() => undefined);
+    await settled(page);
+    t.mark('variations', 'the ranked variations table');
+    await t.glide(page.getByText('Swap for a variation').first(), 'var-title');
+    await t.hold(2_500);
+    const ticks = page.getByRole('checkbox', { name: /^Compare / });
+    for (const i of [0, 1, 2]) {
+      await t.click(ticks.nth(i), `tick-${i}`);
+      await t.hold(700);
+    }
+    t.mark('compare-click', 'Compare (3)');
+    await t.click(page.getByRole('button', { name: /^Compare \(\d\)/ }).first(), 'compare');
+    await page
+      .getByRole('button', { name: /back to the list/i })
+      .first()
+      .waitFor({ timeout: 30_000 });
+    await settled(page);
+    t.mark('side-by-side', 'side by side');
+    await t.hold(5_000);
+    await t.key('Escape', 'close-dialog');
+    await page.waitForTimeout(SETTLE);
+  });
 
   await record(page, 'ch04-train', async (t) => {
     t.mark('pilot-open', 'Pilot again');
@@ -244,7 +241,7 @@ test('V2 takes', async ({ page }) => {
       .waitFor();
     await settled(page);
     t.mark('improves-fit', 'What to train ranking');
-    await hover(t, page.getByText('Heavy Missiles', { exact: true }).first(), 'if');
+    await t.glide(page.getByText('Heavy Missiles', { exact: true }).first(), 'if');
     await t.hold(3_500);
     t.mark('pick-level', 'pick the level');
     const level = page
@@ -292,7 +289,7 @@ test('V2 takes', async ({ page }) => {
     await t.scrollBy(3_000, 'to-price');
     await t.hold(1_200);
     t.mark('price', 'whole fit priced at the hub');
-    await hover(t, priceToggle(page), 'price');
+    await t.glide(priceToggle(page), 'price');
     await t.hold(3_000);
     t.mark('appraise', 'Appraise');
     await t.click(page.getByRole('button', { name: /^appraise$/i }).first(), 'appraise');
@@ -301,12 +298,12 @@ test('V2 takes', async ({ page }) => {
     t.mark('breakdown', 'Price breakdown');
     await t.hold(2_500);
     t.mark('owned', 'Owned column');
-    await hover(t, page.getByRole('columnheader', { name: /owned/i }).first(), 'owned');
+    await t.glide(page.getByRole('columnheader', { name: /owned/i }).first(), 'owned');
     await t.hold(2_000);
-    await hover(t, page.getByRole('cell', { name: '2', exact: true }).first(), 'owned-lse');
+    await t.glide(page.getByRole('cell', { name: '2', exact: true }).first(), 'owned-lse');
     await t.hold(2_500);
     t.mark('to-buy', 'To buy');
-    await hover(t, page.getByText('To buy', { exact: true }).first(), 'to-buy');
+    await t.glide(page.getByText('To buy', { exact: true }).first(), 'to-buy');
     await t.hold(3_500);
     await t.click(page.getByRole('button', { name: /^close/i }).first(), 'close');
     await page.waitForTimeout(SETTLE);
@@ -333,9 +330,9 @@ test('V2 takes', async ({ page }) => {
     await t.click(page.getByRole('button', { name: /compare hubs/i }).first(), 'hubs');
     await settled(page);
     t.mark('compare-hubs', 'hub cards');
-    await hover(t, page.getByText('Jita', { exact: true }).nth(1), 'jita-card');
+    await t.glide(page.getByText('Jita', { exact: true }).nth(1), 'jita-card');
     await t.hold(2_000);
-    await hover(t, page.getByText('Dodixie', { exact: true }).first(), 'dodixie-card');
+    await t.glide(page.getByText('Dodixie', { exact: true }).first(), 'dodixie-card');
     await t.hold(2_500);
     const row = page.locator('tbody tr').nth(0).getByRole('link').first();
     const box = (await row.boundingBox())!;
@@ -357,9 +354,9 @@ test('V2 takes', async ({ page }) => {
     await t.click(page.getByText(/^trade hubs$/i).first(), 'trade-hubs');
     await settled(page);
     t.mark('trade-hubs', 'jumps from Yona');
-    await hover(t, page.getByText(/^JITA · \d+J$/i).first(), 'jita-12');
+    await t.glide(page.getByText(/^JITA · \d+J$/i).first(), 'jita-12');
     await t.hold(2_500);
-    await hover(t, page.getByText(/^DODIXIE · \d+J$/i).first(), 'dodixie-6');
+    await t.glide(page.getByText(/^DODIXIE · \d+J$/i).first(), 'dodixie-6');
     await t.hold(3_500);
   });
 
@@ -389,7 +386,7 @@ test('V2 takes', async ({ page }) => {
       .waitFor();
     await settled(page);
     t.mark('dodixie-market', 'Dodixie, 6 jumps from Yona');
-    await hover(t, page.getByText(/\d+ jumps from Yona/i).first(), 'jumps');
+    await t.glide(page.getByText(/\d+ jumps from Yona/i).first(), 'jumps');
     await t.hold(2_500);
     t.mark('route-open', 'the jump count opens Route Safety');
     await t.click(page.getByText(/\d+ jumps from Yona/i).first(), 'jumps-click');
@@ -397,7 +394,7 @@ test('V2 takes', async ({ page }) => {
     await settled(page);
     t.mark('route-shorter', 'Shorter: 6 jumps, Seyllin 0.4');
     await t.hold(2_500);
-    await hover(t, page.getByText('Seyllin', { exact: true }).last(), 'seyllin');
+    await t.glide(page.getByText('Seyllin', { exact: true }).last(), 'seyllin');
     await t.hold(2_500);
     t.mark('kills-open', '3 player kills');
     await t.click(page.getByRole('button', { name: /3 player kills/ }).first(), 'kills');
@@ -416,7 +413,7 @@ test('V2 takes', async ({ page }) => {
     t.mark('route-safer', '8 jumps, all highsec');
     await t.hold(3_500);
     t.mark('travel-settings', 'Your travel settings');
-    await hover(t, page.getByText(/Your travel settings/i).first(), 'settings');
+    await t.glide(page.getByText(/Your travel settings/i).first(), 'settings');
     await t.hold(3_500);
   });
 
@@ -429,7 +426,7 @@ test('V2 takes', async ({ page }) => {
       .waitFor();
     await settled(page);
     t.mark('market-8', 'now 8 jumps');
-    await hover(t, page.getByText(/\d+ jumps from Yona/i).first(), 'jumps');
+    await t.glide(page.getByText(/\d+ jumps from Yona/i).first(), 'jumps');
     await t.hold(3_000);
     t.mark('compare-open', 'Compare drawer');
     await t.click(page.getByRole('button', { name: /^compare \(\d+\)/i }).first(), 'compare');
@@ -438,7 +435,7 @@ test('V2 takes', async ({ page }) => {
     if (await tradeHubs.isVisible().catch(() => false)) await t.click(tradeHubs, 'trade-hubs');
     await settled(page);
     t.mark('trade-hubs-safer', 'counts follow Safer');
-    await hover(t, page.getByText(/^DODIXIE · \d+J$/i).first(), 'dodixie-8');
+    await t.glide(page.getByText(/^DODIXIE · \d+J$/i).first(), 'dodixie-8');
     await t.hold(4_000);
   });
 

@@ -126,9 +126,14 @@ export const VIDEO_GROUPS = [
   },
 ] as const satisfies readonly { id: string; videos: readonly LibraryVideoId[] }[];
 
-export const LOGIN_VIDEOS: readonly LibraryVideoId[] = VIDEO_GROUPS.flatMap((group) =>
-  group.videos.filter((id) => !isTip(id))
-);
+export const LOGIN_VIDEOS: readonly LibraryVideoId[] = [
+  'promo',
+  'evening',
+  'undock',
+  'skills',
+  'industry',
+  'corp',
+];
 
 export type PageVideoChapter =
   'skills' | 'industry' | 'pi' | 'communities' | 'notifications' | TipVideoId;

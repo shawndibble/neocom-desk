@@ -1,9 +1,9 @@
-import { test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { hideSandboxNoise } from '../kit/recorder';
 import { pasteText } from '../kit/paste';
 import { DEFAULT_OVERVIEW } from '../world/world';
-import { DRAKE_FIT } from '../scenes/v2-fit-to-undock/data';
+import { DODIXIE, DRAKE_FIT } from '../scenes/v2-fit-to-undock/data';
 import { openV2 } from '../scenes/v2-fit-to-undock/world';
 
 test.setTimeout(900_000);
@@ -34,12 +34,14 @@ test('V2 smoke', async ({ page }) => {
   await pasteText(page, DRAKE_FIT);
   await shot(page, '02-fit', 12000);
   await text(page, '02-fit');
+  const failed: string[] = [];
   const step = async (name: string, fn: () => Promise<void>) => {
     try {
       await fn();
     } catch (e) {
       console.log('STEP FAIL', name, String(e).slice(0, 300));
       await shot(page, `fail-${name}`, 200);
+      failed.push(name);
     }
   };
   await step('pilot', async () => {
@@ -138,8 +140,9 @@ test('V2 smoke', async ({ page }) => {
     await text(page, '09d-drake');
   });
   await step('route', async () => {
-    await page.goto('./travel?to=30002659');
+    await page.goto(`./travel?to=${DODIXIE}`);
     await shot(page, '10-route', 10000);
     await text(page, '10-route');
   });
+  expect(failed).toEqual([]);
 });
