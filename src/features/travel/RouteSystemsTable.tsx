@@ -185,7 +185,7 @@ function Activity({ row, day, cell }: { row: RouteSafetyRow; day: boolean; cell:
 function useColumns(
   killWindow: KillWindow,
   docksOf: DocksOf,
-  waitOf: ReadonlyMap<number, number>,
+  waitOf: ReadonlyMap<number, string>,
   noteOpen: number | null,
   setNoteOpen: Dispatch<SetStateAction<number | null>>
 ): DataTableColumn<TableRow>[] {
@@ -204,9 +204,7 @@ function useColumns(
           <DockMark docks={docksOf(row.systemId)} jumpLanding={row.entry?.kind === 'jump'} />
           {waitOf.has(row.systemId) && (
             <span className="text-[0.6875rem] whitespace-nowrap text-text-dim">
-              {t('travel.jumpDrive.wait', {
-                time: formatDuration((waitOf.get(row.systemId) ?? 0) * 60),
-              })}
+              {t('travel.jumpDrive.wait', { time: waitOf.get(row.systemId) })}
             </span>
           )}
           <SystemNote systemId={row.systemId} name={routeSystemName(row)} />
@@ -366,11 +364,11 @@ export function RouteSystemsTable({
   const { bySystem } = useRouteDocks();
   const docksOf: DocksOf = (systemId) => (bySystem ? (bySystem.get(systemId) ?? []) : null);
   const { killsOf } = killWindow;
-  const waitOf = new Map(
-    waits.flatMap(({ systemId, minutes }) =>
-      Math.round(minutes) > 0 ? [[systemId, Math.round(minutes)] as const] : []
-    )
-  );
+  const waitOf = new Map<number, string>();
+  for (const { systemId, minutes } of waits) {
+    const whole = Math.round(minutes);
+    if (whole > 0) waitOf.set(systemId, formatDuration(whole * 60));
+  }
   const columns = useColumns(killWindow, docksOf, waitOf, noteOpen, setNoteOpen);
   useEffect(() => {
     void useSystemNotes.getState().hydrate();
