@@ -117,7 +117,7 @@ export function InventionInputsPanel({
         const scopedQuantity = detection.scopedQuantityFor(line.typeID);
         const offer = ownedStockOffer(line, scopedQuantity, owned);
         return (
-          <span className="flex flex-col items-start gap-0.5 sm:items-end">
+          <span className="inline-flex flex-col items-start gap-0.5 sm:items-end">
             <SourcingInput
               value={owned}
               label={t('industry.errands.haveFor', { material: name })}
