@@ -256,34 +256,64 @@ export function appraisalUndercut(
   return { price, atOrBelowBuy: item.buy !== null && price <= item.buy, matchesOwn };
 }
 
+function scaledItem(raw: AppraisalItem, pricePercent: number): AppraisalItem {
+  return { ...raw, buy: scale(raw.buy, pricePercent), sell: scale(raw.sell, pricePercent) };
+}
+
+export function instantNetOf(
+  raw: AppraisalItem,
+  { accountingLevel, standing }: AppraisalNetFees,
+  pricePercent = 100
+): number | null {
+  const item = scaledItem(raw, pricePercent);
+  if (item.buy === null) return null;
+  const buyTotal = item.buy * (item.buyWalk?.filled ?? item.quantity);
+  return buyTotal - salesTax(buyTotal, accountingLevel, standing.feeDiscountFactor);
+}
+
+export function brokerFeeFor(
+  value: number,
+  { brokerRelationsLevel, standing }: AppraisalNetFees
+): number {
+  return brokerFee(
+    value,
+    brokerRelationsLevel,
+    standing.factionStanding,
+    standing.corpStanding,
+    standing.safetyTaxPct,
+    standing.feeDiscountFactor
+  );
+}
+
+export function listNetOf(
+  raw: AppraisalItem,
+  fees: AppraisalNetFees,
+  pricePercent = 100
+): number | null {
+  const item = scaledItem(raw, pricePercent);
+  const undercut = appraisalUndercut(item);
+  if (undercut === null) return null;
+  const listValue = undercut.price * item.quantity;
+  const { accountingLevel, standing } = fees;
+  return (
+    listValue -
+    salesTax(listValue, accountingLevel, standing.feeDiscountFactor) -
+    brokerFeeFor(listValue, fees)
+  );
+}
+
 export function appraisalNet(
   items: readonly AppraisalItem[],
-  { accountingLevel, brokerRelationsLevel, standing }: AppraisalNetFees,
+  fees: AppraisalNetFees,
   pricePercent = 100
 ): AppraisalNetTotals {
+  const { accountingLevel, brokerRelationsLevel, standing } = fees;
   let instantNet = 0;
   let listNet = 0;
 
-  for (const raw of items) {
-    const item = { ...raw, buy: scale(raw.buy, pricePercent), sell: scale(raw.sell, pricePercent) };
-    if (item.buy !== null) {
-      const buyTotal = item.buy * (item.buyWalk?.filled ?? item.quantity);
-      instantNet += buyTotal - salesTax(buyTotal, accountingLevel, standing.feeDiscountFactor);
-    }
-
-    const undercut = appraisalUndercut(item);
-    if (undercut !== null) {
-      const listValue = undercut.price * item.quantity;
-      const fee = brokerFee(
-        listValue,
-        brokerRelationsLevel,
-        standing.factionStanding,
-        standing.corpStanding,
-        standing.safetyTaxPct,
-        standing.feeDiscountFactor
-      );
-      listNet += listValue - salesTax(listValue, accountingLevel, standing.feeDiscountFactor) - fee;
-    }
+  for (const item of items) {
+    instantNet += instantNetOf(item, fees, pricePercent) ?? 0;
+    listNet += listNetOf(item, fees, pricePercent) ?? 0;
   }
 
   return {

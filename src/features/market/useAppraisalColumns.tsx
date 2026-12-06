@@ -467,6 +467,7 @@ export function useAppraisalColumns({
     rowContextMenu,
     hasRefine,
     hasLpOption,
+    demand,
     demandFailed,
     retryDemand,
   };

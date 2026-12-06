@@ -16,7 +16,8 @@ import {
 } from '@/components/ui';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { useUrlParams } from '@/lib/useUrlState';
-import { lookupSolarSystem } from '@/sde/solarSystems';
+import { loadSolarSystemsById, lookupSolarSystem } from '@/sde/solarSystems';
+import { useLawlessSystems } from '@/features/travel/useLawlessSystems';
 import { ActiveHaulView } from './ActiveHaulView';
 import { buildActiveHaul, replanActiveHaul, useActiveHaul, type ActiveHaul } from './activeHaul';
 import { loadHaulPrices } from './haulPrices';
@@ -96,6 +97,7 @@ interface Loaded {
   unitM3: Map<number, number>;
   places: Map<number, string>;
   systems: Map<number, number | null>;
+  systemsById: Awaited<ReturnType<typeof loadSolarSystemsById>>;
   hues: Map<number, number>;
   rigs: Map<number, number>;
   contents: Map<number, ShipItem[]>;
@@ -134,9 +136,10 @@ async function load(
       ...[...contents.values()].flat().map((i) => i.typeId),
     ]),
   ];
-  const [typeNames, unitM3] = await Promise.all([
+  const [typeNames, unitM3, systemsById] = await Promise.all([
     loadTypeNames(stackTypeIds),
     loadTypePackagedVolumes(stackTypeIds, shipTypeIds),
+    loadSolarSystemsById(),
   ]);
   const places = new Map<number, string>();
   const systems = new Map<number, number | null>();
@@ -168,6 +171,7 @@ async function load(
     unitM3,
     places,
     systems,
+    systemsById,
     hues,
     rigs,
     contents,
@@ -263,6 +267,7 @@ function MovePlanTabBody({
   const [corpSource] = useState(corp);
   const loadIds = useCallback(() => load(ids, corpSource), [ids, corpSource]);
   const { status, data: loaded = null } = useAsyncLoad(loadIds);
+  const lawless = useLawlessSystems();
   const failed = status === 'failed';
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [destSystem, setDestSystem] = useState<number | null>(null);
@@ -726,6 +731,11 @@ function MovePlanTabBody({
   const name = (typeId: number) => loaded?.typeNames.get(typeId) ?? `#${typeId}`;
   const placeLabel = (id: number) => loaded?.places.get(id) ?? String(id);
   const hueOf = (id: number) => loaded?.hues.get(id) ?? 0;
+  const dangerOf = (id: number) => {
+    const systemId = loaded?.systems.get(id) ?? null;
+    const entry = systemId === null ? undefined : loaded?.systemsById?.get(systemId);
+    return entry ? { security: entry.security, lawless: lawless.has(entry.id) } : null;
+  };
   const segments = splitSegments([...totals.byLocation].map(([key, m3]) => ({ key, m3 })));
   const pickedWhat = [
     totals.stacks > 0 && t('assets.movePlan.pickedStacks', { count: totals.stacks }),
@@ -921,6 +931,7 @@ function MovePlanTabBody({
                 typeName={name}
                 unitM3={loaded.unitM3}
                 hueOf={hueOf}
+                dangerOf={dangerOf}
                 selected={selected}
                 onToggle={toggle}
                 collapsed={collapsed}
