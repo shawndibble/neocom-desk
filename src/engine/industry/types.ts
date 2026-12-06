@@ -407,7 +407,7 @@ export interface MaterialSourcing {
   acquisitionTierOverride?: {
     me: number;
     te: number;
-    invented?: { runs: number };
+    invented?: { runs: number; planId?: string };
     original?: boolean;
     spreadJobs?: number;
   };

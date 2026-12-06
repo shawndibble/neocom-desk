@@ -346,13 +346,15 @@ export function inventionPlanTierRow(
 export function inventionPlanFor(
   plans: readonly BuildPlanRecord[],
   blueprintTypeID: number,
-  buildPlanId: string
+  buildPlanId: string,
+  pickedPlanId?: string
 ): InventionPlanRecord | null {
   const forBlueprint = plans.filter(
     (plan): plan is InventionPlanRecord =>
       isInventionPlan(plan) && plan.blueprintTypeID === blueprintTypeID
   );
   return (
+    forBlueprint.find((plan) => plan.id === pickedPlanId) ??
     forBlueprint.find((plan) => plan.invention.feedsPlanId === buildPlanId) ??
     latestUpdated(forBlueprint)
   );
@@ -368,10 +370,20 @@ export type AcquisitionSourceRow =
   | InventionPlanTierRow;
 
 export function overridePatchFor(row: AcquisitionSourceRow, spreadJobs?: number): MaterialSourcing {
-  if (row.kind === 'invent' || row.kind === 'inventionPlan') {
+  if (row.kind === 'invent') {
     return {
       acquisitionTierOverride: { me: row.me, te: row.te, invented: { runs: row.runs } },
-      overridePrice: row.kind === 'inventionPlan' ? (row.price ?? undefined) : undefined,
+      overridePrice: undefined,
+    };
+  }
+  if (row.kind === 'inventionPlan') {
+    return {
+      acquisitionTierOverride: {
+        me: row.me,
+        te: row.te,
+        invented: { runs: row.runs, planId: row.planId },
+      },
+      overridePrice: row.price ?? undefined,
     };
   }
   if (row.kind === 'owned' || row.kind === 'community') {
@@ -422,8 +434,8 @@ export function isCurrentPick(
   const override = sourcing?.acquisitionTierOverride;
   if (!override || override.me !== row.me || override.te !== row.te) return false;
   if (row.kind === 'invent' || row.kind === 'inventionPlan') {
-    const planPriced = sourcing.overridePrice !== undefined;
-    return override.invented?.runs === row.runs && planPriced === (row.kind === 'inventionPlan');
+    const planId = row.kind === 'inventionPlan' ? row.planId : undefined;
+    return override.invented?.runs === row.runs && override.invented.planId === planId;
   }
   return !override.invented && sourcing.overridePrice === overridePatchFor(row).overridePrice;
 }

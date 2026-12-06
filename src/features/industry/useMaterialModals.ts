@@ -103,12 +103,16 @@ export function useMaterialModals({
     () => db.buildPlans.where('characterId').equals(plan.characterId).toArray(),
     [plan.characterId]
   );
+  const pickedPlanId =
+    acquisitionPickerTypeId === null
+      ? undefined
+      : plan.materialSourcing?.[acquisitionPickerTypeId]?.acquisitionTierOverride?.invented?.planId;
   const acquisitionPickerInventionPlan = useMemo(
     () =>
       acquisitionPickerTypeId === null || !characterPlans
         ? null
-        : inventionPlanFor(characterPlans, acquisitionPickerTypeId, plan.id),
-    [acquisitionPickerTypeId, characterPlans, plan.id]
+        : inventionPlanFor(characterPlans, acquisitionPickerTypeId, plan.id, pickedPlanId),
+    [acquisitionPickerTypeId, characterPlans, plan.id, pickedPlanId]
   );
 
   const openRecipe = useMemo(() => {
