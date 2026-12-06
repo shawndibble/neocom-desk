@@ -18500,6 +18500,7 @@
     "yourAssets": "Your assets here",
     "loading": "Loading place",
     "type": "Type",
+    "systemLabel": "System",
     "system": {
       "activity": "Activity",
       "lastHour": "Last hour",

@@ -104,7 +104,7 @@ export function PlaceInfoDialog({
           <dd>{t(`placeInfo.kind.${kind}`)}</dd>
           {systemId != null && systemName && (
             <>
-              <dt className="text-text-dim">{t('placeInfo.system')}</dt>
+              <dt className="text-text-dim">{t('placeInfo.systemLabel')}</dt>
               <dd className="flex items-baseline gap-2">
                 <SystemLink systemId={systemId}>{systemName}</SystemLink>
                 {security != null && <SecurityStatus security={security} />}
