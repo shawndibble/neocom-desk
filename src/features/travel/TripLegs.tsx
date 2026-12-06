@@ -101,6 +101,7 @@ export function TripLegs({
                   {leg.rows ? (
                     <RouteSystemsTable
                       rows={leg.rows}
+                      waits={leg.ways.find((way) => way.inUse)?.jump?.waits}
                       killWindow={killWindow}
                       avoidAction={(row) => avoidAction(leg, row)}
                       label={t('travel.legs.tableLabel', { number })}

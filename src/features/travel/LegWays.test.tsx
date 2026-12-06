@@ -31,7 +31,14 @@ const way = (overrides: Partial<RouteSafetyWay>): RouteSafetyWay => ({
   ...overrides,
 });
 
-const JUMP = { jumps: 4, totalLy: 15.1, fuel: 1200, fatigueMinutes: 26, arriveMinutes: 7 };
+const JUMP = {
+  jumps: 4,
+  totalLy: 15.1,
+  fuel: 1200,
+  fatigueMinutes: 26,
+  arriveMinutes: 7,
+  waits: [],
+};
 const BRIDGE = { from: 1, to: 2, gate: { name: '' } as AnsiblexGate };
 
 const legOf = (ways: RouteSafetyWay[], from = 1, to = 2): RouteSafetyLeg => ({
@@ -144,6 +151,54 @@ describe('TripLegs › jump fatigue note', () => {
     expect(screen.getAllByText(NOTE)).toHaveLength(1);
     const leg1 = within(screen.getByRole('region', { name: 'Ways to fly leg 1' }));
     expect(leg1.getByText(NOTE)).toBeInTheDocument();
+  });
+});
+
+describe('TripLegs › wait before each jump', () => {
+  const row = (systemId: number) => ({
+    systemId,
+    name: `S${systemId}`,
+    security: -0.4,
+    band: null,
+    regionId: null,
+    regionName: null,
+    jumps: 0,
+    shipKills: 0,
+    podKills: 0,
+    npcKills: 0,
+    chokepoint: false,
+    entry: systemId === 1 ? null : { kind: 'jump' as const, distanceLy: 4 },
+  });
+
+  it('shows the wait on the landing the pilot sits at, and none that rounds to zero', () => {
+    const jump = {
+      ...JUMP,
+      waits: [
+        { systemId: 2, minutes: 5.4 },
+        { systemId: 3, minutes: 0.2 },
+      ],
+    };
+    render(
+      <MemoryRouter>
+        <TripLegs
+          legs={[
+            { ...legOf([way({ kind: 'jump', jump, inUse: true })]), rows: [1, 2, 3, 4].map(row) },
+          ]}
+          nameOf={(id) => `S${id}`}
+          killWindow={{
+            day: false,
+            onToggle: () => undefined,
+            killsOf: () => ({ status: 'loading' }),
+          }}
+          avoidAction={() => null}
+          ways={{ now: 0, holes: 'ready', bridges: 'off', onSetUpBridges: () => undefined }}
+          onUse={() => undefined}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getAllByText(/^wait /).map((el) => el.textContent)).toEqual(['wait 5m']);
+    expect(screen.getByText('wait 5m').closest('tr')).toHaveTextContent('S2');
   });
 });
 

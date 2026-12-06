@@ -19805,6 +19805,7 @@
       "ruleHint": "Trip time assumes skills at V, a base hull and no fit."
     },
     "jumpDrive": {
+      "wait": "wait {{time}}",
       "unavailable": "Jump-drive range data isn't available offline yet, so this route has no jump legs.",
       "enabled": "Allow jump drive legs",
       "hint": "Uses the ship's jump range and fuel use, with Jump Drive Calibration and Jump Fuel Conservation at level V.",
