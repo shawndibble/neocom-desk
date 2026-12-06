@@ -15167,7 +15167,6 @@
         },
         "hubs": "Hubs",
         "title": "Loop",
-        "startHere": "Start: {{system}} (your location)",
         "startUnknown": "Start: {{hub}}. Your location is unknown, so the loop starts and ends at the first hub.",
         "bestOrder": "Best order of these hubs",
         "chips": {
@@ -18569,7 +18568,7 @@
       "showOnMapName": "Show {{system}} on the map",
       "npcStations": "NPC stations",
       "structures": "Known structures",
-      "structuresNote": "Player structures you have seen in your assets, orders or saved places. Not every structure here, and ESI does not report their services, so the service filters cover NPC stations only."
+      "structuresNote": "POS you can access. Not all structures."
     },
     "region": "Region",
     "security": "Security",

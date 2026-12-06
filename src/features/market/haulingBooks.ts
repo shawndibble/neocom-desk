@@ -78,11 +78,6 @@ export async function loadHaulingBooks(stationId: number): Promise<HaulingBooks 
     );
     const books = cached?.data ?? null;
     const usable = books !== null && Date.now() - books.asOf <= MAX_BOOKS_AGE_MS;
-    console.warn('[hauling-diag] books loaded', stationId, {
-      cached: cached !== null,
-      fromCache: cached?.fromCache,
-      usable,
-    });
     return usable ? books : null;
   } catch (error) {
     console.warn('[hauling-diag] loadHaulingBooks threw', stationId, error);

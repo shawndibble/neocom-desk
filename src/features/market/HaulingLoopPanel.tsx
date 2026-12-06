@@ -20,6 +20,7 @@ import { buttonClassName } from '@/components/ui/buttonClassName';
 import type { DataTableColumn } from '@/components/ui/dataTableTypes';
 import { IskDelta } from '@/components/ui/IskDelta';
 import type { CarryLegPlan, CarryLine } from '@/engine/market/haulingCarry';
+import { cx } from '@/lib/cx';
 import { HOME, type LoopLeg } from '@/engine/market/haulingLoop';
 import {
   holdsCapacityM3,
@@ -422,9 +423,6 @@ function LoopReady({
     return { systemId: hub.systemId, stationId: hub.stationId };
   });
   const flyHref = routeStopsHref(startSystemId, stops, preference, true);
-  const startLine = result.located
-    ? t('market.hauling.loop.startHere', { system: startHub?.systemName ?? homeName ?? '…' })
-    : t('market.hauling.loop.startUnknown', { hub: startHub?.systemName ?? '' });
   const spend = legs.reduce((sum, l) => sum + (l.plan?.cost ?? 0), 0);
   const emptyJumps = legs.reduce((sum, l) => (l.plan === null ? sum + (l.jumps ?? 0) : sum), 0);
   const skippedLines = (['earnsLess', 'noRoute'] as const).flatMap((reason) => {
@@ -441,12 +439,19 @@ function LoopReady({
   const bindings = (Object.keys(BINDING_KEYS) as (keyof typeof BINDING_KEYS)[]).filter((binding) =>
     legs.some((l) => l.plan?.binding === binding)
   );
+  const notes = [
+    ...(result.located
+      ? []
+      : [t('market.hauling.loop.startUnknown', { hub: startHub?.systemName ?? '' })]),
+    ...skippedLines,
+    ...bindings.map((binding) => t(BINDING_KEYS[binding])),
+    ...(budgetSet ? [t('market.hauling.loop.budgetNote')] : []),
+  ];
 
   return (
     <div ref={legsRef} className="flex flex-col gap-4">
       <LoopShell cargoControl={cargoControl} meta={t('market.hauling.loop.bestOrder')}>
-        <div className="flex flex-col gap-2 px-3 py-3">
-          <p className="text-sm text-text-dim">{startLine}</p>
+        <div className="px-3 py-3">
           <StatChips>
             <StatChip
               label={t('market.hauling.loop.chips.iskPerJump')}
@@ -478,19 +483,6 @@ function LoopReady({
               />
             )}
           </StatChips>
-          {skippedLines.map((line) => (
-            <p key={line} className="text-sm text-text-dim">
-              {line}
-            </p>
-          ))}
-          {bindings.map((binding) => (
-            <p key={binding} className="text-sm text-text-dim">
-              {t(BINDING_KEYS[binding])}
-            </p>
-          ))}
-          {budgetSet && (
-            <p className="text-sm text-text-dim">{t('market.hauling.loop.budgetNote')}</p>
-          )}
         </div>
         <DataTable
           label={t('market.hauling.loop.legsLabel')}
@@ -500,11 +492,31 @@ function LoopReady({
           selectedRowKey={pickedLeg}
           rowClickable={hasCargo}
           onRowClick={(l) => setPickedLeg(l.n)}
+          rowClassName={(l) => (hasCargo(l) ? undefined : 'text-text-dim')}
           stacked={legCards}
           stackLayout="dense"
         />
-        <div className="flex justify-end border-t border-line px-3 py-2.5">
-          <Link to={flyHref} className={buttonClassName({ variant: 'primary', size: 'sm' })}>
+        <div
+          className={cx(
+            'flex gap-3 border-t border-line px-3 py-2.5',
+            legCards ? 'flex-col' : 'items-start'
+          )}
+        >
+          {notes.length > 0 && (
+            <ul className="flex flex-col gap-1 text-xs text-text-dim">
+              {notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          )}
+          <Link
+            to={flyHref}
+            className={buttonClassName({
+              variant: 'primary',
+              size: 'sm',
+              className: cx('shrink-0', legCards ? 'self-end' : 'ml-auto'),
+            })}
+          >
             {t('market.hauling.loop.fly')}
           </Link>
         </div>
