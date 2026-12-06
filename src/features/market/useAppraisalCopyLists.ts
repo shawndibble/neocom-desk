@@ -35,7 +35,7 @@ export type CopyListTexts = Record<CopyList, { count: number; text: string }> & 
 
 export type SellPlanSettings = Pick<
   AppraisalSellPlanOptions,
-  'freeSlots' | 'minGain' | 'clearOut' | 'soldPerDay'
+  'freeSlots' | 'minGain' | 'clearOut' | 'sales'
 >;
 
 function copyListOf<T>(items: readonly T[], toText: (items: readonly T[]) => string) {
