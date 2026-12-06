@@ -83,6 +83,25 @@ describe('HaulingLoopPanel', () => {
     expect(screen.getByText('Pick at least two hubs to plan a loop.')).toBeTruthy();
   });
 
+  it('offers the ship picker while the lanes still scan', () => {
+    renderPanel({ status: 'loading', done: 0, total: 6 });
+    expect(screen.getByRole('button', { name: 'Ship' })).toBeTruthy();
+  });
+
+  it('says what limited the loads for the whole loop, not only the open leg', () => {
+    const legs = ready.status === 'ready' ? ready.loop!.legs : [];
+    renderPanel({
+      ...ready,
+      loop: {
+        ...ready.loop!,
+        legs: legs.map((leg, i) =>
+          i === 1 && leg.plan ? { ...leg, plan: { ...leg.plan, binding: 'space' as const } } : leg
+        ),
+      },
+    } as HaulingLoopState);
+    expect(screen.getByText('The hold is full; space is the limit.')).toBeTruthy();
+  });
+
   it('lists every leg, marks the empty one, and opens the first carrying leg below', () => {
     renderPanel(ready);
     expect(screen.getByText('empty')).toBeTruthy();

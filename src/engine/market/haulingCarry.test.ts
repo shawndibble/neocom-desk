@@ -10,9 +10,15 @@ const FEES = {
   standing: { factionStanding: 0, corpStanding: 0 },
 };
 
-function row(typeId: number, over: Partial<TripCandidate> = {}, iskPerM3 = 40): CarryRow {
+function row(
+  typeId: number,
+  over: Partial<TripCandidate> = {},
+  profitPerUnit = 40,
+  suggestedUnits = 1000
+): CarryRow {
   return {
-    iskPerM3,
+    profitPerUnit,
+    suggestedUnits,
     candidate: {
       typeId,
       name: `Item ${typeId}`,
@@ -109,7 +115,10 @@ describe('planCarry', () => {
 
   it('shares one hub’s demand between two hubs that sell the same item into it', () => {
     const legs = planCarry(
-      input({ 'a>c': [row(5, { demandCapUnits: 30 })], 'b>c': [row(5, { demandCapUnits: 30 })] })
+      input({
+        'a>c': [row(5, { demandCapUnits: 30 }, 40, 30)],
+        'b>c': [row(5, { demandCapUnits: 30 }, 40, 30)],
+      })
     );
     expect(legs[0]!.bought).toMatchObject([{ quantity: 30 }]);
     expect(legs[1]!.bought).toEqual([]);
@@ -123,7 +132,9 @@ describe('planCarry', () => {
         { price: 140, units: 30, orders: 1 },
       ],
     };
-    const legs = planCarry(input({ 'a>c': [row(5, instant)], 'b>c': [row(5, instant)] }));
+    const legs = planCarry(
+      input({ 'a>c': [row(5, instant, 40, 60)], 'b>c': [row(5, instant, 40, 60)] })
+    );
     expect(legs[0]!.bought).toMatchObject([{ quantity: 60 }]);
     expect(legs[1]!.bought).toEqual([]);
   });
@@ -163,5 +174,30 @@ describe('planCarry', () => {
     );
     expect(legs[1]!.bought).toMatchObject([{ typeId: 1, sellAt: 'a' }]);
     expect(legs[2]!.carriedIn).toMatchObject([{ typeId: 1 }]);
+  });
+
+  it('sends an item to its other hub once an earlier hub used up the demand at the better one', () => {
+    const legs = planCarry(
+      input(
+        {
+          'a>c': [row(5, { demandCapUnits: 30 }, 40, 30)],
+          'b>c': [row(5, { demandCapUnits: 30 }, 40, 30)],
+          'b>a': [row(5, {}, 30, 1000)],
+        },
+        { path: ['a', 'b', 'c', 'a'] }
+      )
+    );
+    expect(legs[0]!.bought).toMatchObject([{ typeId: 5, sellAt: 'c', quantity: 30 }]);
+    expect(legs[1]!.bought).toMatchObject([{ typeId: 5, sellAt: 'a' }]);
+  });
+
+  it('prefers a deep near market to a thin far one that pays a little more per unit', () => {
+    const [leg] = planCarry(
+      input(
+        { 'a>b': [row(1, {}, 100, 10_000)], 'a>c': [row(1, { demandCapUnits: 5 }, 101, 5)] },
+        { holds: null }
+      )
+    );
+    expect(leg!.bought.map((l) => l.sellAt)).toEqual(['b']);
   });
 });
