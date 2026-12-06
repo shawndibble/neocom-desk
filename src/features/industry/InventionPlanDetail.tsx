@@ -11,6 +11,7 @@ import type { CharacterBlueprint } from '@/esi/endpoints';
 import { DEFAULT_TRADE_HUB, getTradeHub } from '@/market/hubs';
 import { nameForType, type BlueprintCatalog } from './blueprintCatalog';
 import type { BuildPlanChange } from './buildPlanStore';
+import type { CorpOwnedStockState } from './corpOwnedStock';
 import { InventionCostsPanel } from './InventionCostsPanel';
 import { InventionDecryptorPanel } from './InventionDecryptorPanel';
 import { InventionInputsPanel } from './InventionInputsPanel';
@@ -19,16 +20,19 @@ import { InventionPlanHero, InventionCopiesInput } from './InventionPlanHero';
 import { InventionRunsPanel } from './InventionRunsPanel';
 import { InventionSalePanel } from './InventionSalePanel';
 import type { InventionPlanRecord } from './inventionPlan';
+import type { OwnedStockSnapshot } from './ownedStockDetection';
 import { comparableInventionAsks, withInventionSettings } from './inventionPlanEdits';
 import { facilityContextFor } from './planFacilityContext';
 import { planHref } from './planLinkClick';
 import { planLocations } from './planLocations';
+import { materialTypeIdKey, planSourcingPatches, typeIdsFromKey } from './planMaterialsView';
 import type { PlanPatch } from './planPatch';
 import { PlanSetupPanel, type PlanSetupSectionId } from './PlanSetupPanel';
 import { PlanSetupStrip } from './PlanSetupStrip';
 import { PlanHeroFooter } from './PlanVerdictHero';
 import { useDerivedSecurityBand } from './useDerivedSecurityBand';
 import { useInventionPlanModel } from './useInventionPlanModel';
+import { usePlanStockDetection } from './usePlanOwnedStock';
 import { useShoppingListCopy } from './useShoppingListCopy';
 
 interface InventionPlanDetailProps {
@@ -36,6 +40,8 @@ interface InventionPlanDetailProps {
   catalog: BlueprintCatalog;
   ownedBlueprints: readonly CharacterBlueprint[];
   bpcRows: readonly BpcContractRow[];
+  ownedStockSnapshot: OwnedStockSnapshot;
+  corpOwnedStock: CorpOwnedStockState;
   onChange: (change: BuildPlanChange) => void;
 }
 
@@ -44,6 +50,8 @@ export function InventionPlanDetail({
   catalog,
   ownedBlueprints,
   bpcRows,
+  ownedStockSnapshot,
+  corpOwnedStock,
   onChange,
 }: InventionPlanDetailProps) {
   const { t } = useTranslation();
@@ -91,6 +99,10 @@ export function InventionPlanDetail({
         : comparableInventionAsks(bpcRows, plan.blueprintTypeID, { me: tierMe, runs: tierRuns }),
     [bpcRows, plan.blueprintTypeID, tierMe, tierRuns, allAsks]
   );
+
+  const inputTypeIdsKey = materialTypeIdKey(model?.inputs ?? []);
+  const inputTypeIds = useMemo(() => typeIdsFromKey(inputTypeIdsKey), [inputTypeIdsKey]);
+  const ownedStock = usePlanStockDetection(plan, inputTypeIds, ownedStockSnapshot, corpOwnedStock);
 
   const shopping = useShoppingListCopy(model !== null, model?.inputs ?? [], catalog, hub);
 
@@ -219,10 +231,18 @@ export function InventionPlanDetail({
           model={model}
           catalog={catalog}
           hub={hub}
+          plan={plan}
           sourcing={plan.materialSourcing}
           shopping={shopping}
+          detectedStock={ownedStock.detectedStock}
+          detection={ownedStock.detection}
+          corpAvailable={corpOwnedStock.available}
+          update={update}
           onSourcingChange={(typeID, patch) =>
             onChange({ kind: 'sourcing', edits: [{ typeID, patch }] })
+          }
+          onOwnedStockChange={(changes) =>
+            onChange({ kind: 'sourcing', edits: planSourcingPatches(changes) })
           }
         />
         <InventionCostsPanel model={model} />

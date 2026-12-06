@@ -10,11 +10,14 @@ import {
 import { HintText } from '@/components/ui/HintText';
 import { TableScroll } from '@/components/ui/TableScroll';
 import * as Icon from '@/components/ui/icons';
+import type { DetectedOwnedStockMap } from '@/engine/industry/ownedStock';
+import { ownedStockOffer, type OwnedStockChange } from '@/engine/industry/ownedStockOffer';
 import { hasShoppingList } from '@/engine/industry/shoppingList';
 import type { MaterialSourcing, MaterialSourcingMap } from '@/engine/industry/types';
 import { formatCount } from '@/lib/formatCount';
 import { maskIsk, roundIsk } from '@/lib/isk';
 import { unmaskCount, unmaskNumber } from '@/lib/numberMask';
+import type { BuildPlanRecord } from '@/db';
 import type { TradeHub } from '@/market/hubs';
 import { nameForType, type BlueprintCatalog } from './blueprintCatalog';
 import type {
@@ -23,8 +26,13 @@ import type {
   InventionPlanModel,
 } from './inventionPlanModel';
 import { NotApplicable } from './NotApplicable';
+import { OwnedStockHint } from './OwnedStockHint';
+import type { OwnedStockDetection } from './ownedStockDetection';
 import { PlanMaterialsActions } from './PlanMaterialsActions';
+import { PlanOwnedStockControl } from './PlanOwnedStockControl';
+import type { PlanPatch } from './planPatch';
 import { SourcingInput } from './SourcingInput';
+import { useOwnedStockBulk } from './useOwnedStockBulk';
 import type { useShoppingListCopy } from './useShoppingListCopy';
 
 type InputRow =
@@ -35,20 +43,38 @@ interface InventionInputsPanelProps {
   model: InventionPlanModel;
   catalog: BlueprintCatalog;
   hub: TradeHub;
+  plan: Pick<BuildPlanRecord, 'ownedStockScope' | 'includeCorpAssets'>;
   sourcing: MaterialSourcingMap | undefined;
   shopping: ReturnType<typeof useShoppingListCopy>;
+  detectedStock: DetectedOwnedStockMap;
+  detection: OwnedStockDetection;
+  corpAvailable: boolean;
+  update: (patch: PlanPatch) => void;
   onSourcingChange: (typeID: number, patch: MaterialSourcing) => void;
+  onOwnedStockChange: (changes: readonly OwnedStockChange[]) => void;
 }
 
 export function InventionInputsPanel({
   model,
   catalog,
   hub,
+  plan,
   sourcing,
   shopping,
+  detectedStock,
+  detection,
+  corpAvailable,
+  update,
   onSourcingChange,
+  onOwnedStockChange,
 }: InventionInputsPanelProps) {
   const { t } = useTranslation();
+  const ownedFor = (typeID: number) => sourcing?.[typeID]?.ownedQuantity;
+  const ownedBulk = useOwnedStockBulk({
+    write: onOwnedStockChange,
+    ownedFor,
+    scopedQuantityFor: detection.scopedQuantityFor,
+  });
   const nameFor = (typeID: number) => nameForType(catalog, typeID);
   const t1Name = nameFor(model.t1BlueprintTypeID);
   const rows: InputRow[] = [
@@ -82,22 +108,37 @@ export function InventionInputsPanel({
       id: 'have',
       header: t('industry.errands.haveColumn'),
       align: 'right',
-      headerCellClassName: 'w-28',
-      headerTooltip: t('industry.inventionPage.haveHint'),
+      headerCellClassName: 'w-32',
       render: (row) => {
         if (row.kind === 'job') return null;
-        const owned = sourcing?.[row.line.typeID]?.ownedQuantity;
+        const { line } = row;
+        const name = nameFor(line.typeID);
+        const owned = ownedFor(line.typeID);
+        const scopedQuantity = detection.scopedQuantityFor(line.typeID);
+        const offer = ownedStockOffer(line, scopedQuantity, owned);
         return (
-          <SourcingInput
-            value={owned}
-            label={t('industry.errands.haveFor', { material: nameFor(row.line.typeID) })}
-            inputMode="numeric"
-            widthClassName="w-20"
-            placeholder="0"
-            mine={owned !== undefined && owned > 0}
-            parse={unmaskCount}
-            onCommit={(ownedQuantity) => onSourcingChange(row.line.typeID, { ownedQuantity })}
-          />
+          <span className="flex flex-col items-start gap-0.5 sm:items-end">
+            <SourcingInput
+              value={owned}
+              label={t('industry.errands.haveFor', { material: name })}
+              inputMode="numeric"
+              widthClassName="w-20"
+              placeholder="0"
+              mine={owned !== undefined && owned > 0}
+              parse={unmaskCount}
+              onCommit={(ownedQuantity) => onSourcingChange(line.typeID, { ownedQuantity })}
+            />
+            {offer !== null && (
+              <OwnedStockHint
+                scopedQuantity={scopedQuantity}
+                detection={detection}
+                materialName={name}
+                suggestion={offer}
+                reduction={detection.reducedFor?.(line.typeID) ?? null}
+                onApply={() => onSourcingChange(line.typeID, { ownedQuantity: offer })}
+              />
+            )}
+          </span>
         );
       },
     },
@@ -186,6 +227,19 @@ export function InventionInputsPanel({
         />
       }
     >
+      <div className="px-3 pt-3 pb-2">
+        <PlanOwnedStockControl
+          scope={plan.ownedStockScope}
+          includeCorpAssets={plan.includeCorpAssets ?? false}
+          corpAvailable={corpAvailable}
+          detectedStock={detectedStock}
+          detection={detection}
+          onScopeChange={(ownedStockScope) => update({ ownedStockScope })}
+          onIncludeCorpAssetsChange={(include) => update({ includeCorpAssets: include })}
+          onFillAll={() => ownedBulk.fillAll(model.inputs)}
+          onClearAll={() => ownedBulk.clearAll(model.inputs)}
+        />
+      </div>
       <IskFigureGroup>
         <TableScroll>
           <DataTable
@@ -207,6 +261,7 @@ export function InventionInputsPanel({
           />
         </TableScroll>
       </IskFigureGroup>
+      {ownedBulk.toast}
     </Panel>
   );
 }

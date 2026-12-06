@@ -4926,7 +4926,6 @@
       "copyJob_one": "Copy job · {{blueprint}}, {{count}} copy × 1 run",
       "copyJob_other": "Copy job · {{blueprint}}, {{count}} copies × 1 run",
       "inventionJobs": "Invention jobs",
-      "haveHint": "How many you already have; type to change it.",
       "priceHint": "{{hub}} price; type your own to override it. Job fees come from the setup.",
       "costsTitle": "Costs",
       "perAttempt": "Per attempt",

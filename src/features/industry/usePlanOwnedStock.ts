@@ -27,22 +27,13 @@ export function usePlanOwnedStock(
   group: PlanGroup | null,
   groupMembers: readonly GroupClaimMember[]
 ) {
-  const { t } = useTranslation();
-
   const materialTypeIdsKey = useMemo(() => materialTypeIdKey(visibleMaterials), [visibleMaterials]);
   const materialTypeIds = useMemo(() => typeIdsFromKey(materialTypeIdsKey), [materialTypeIdsKey]);
-  const includeCorpAssets = (plan.includeCorpAssets ?? false) && corpOwnedStock.available;
-  const {
-    stock: detectedStock,
-    stockBeforeJobs,
-    reductions,
-    characterNames,
-    locationNames,
-    incompleteCharacters,
-  } = useDetectedOwnedStock(
-    ownedStockSnapshot,
+  const { detectedStock, detection, characterNames } = usePlanStockDetection(
+    plan,
     materialTypeIds,
-    includeCorpAssets ? corpOwnedStock.source : null
+    ownedStockSnapshot,
+    corpOwnedStock
   );
 
   const skillGateCharacterIds = [...characterNames.keys()];
@@ -66,6 +57,45 @@ export function usePlanOwnedStock(
     [visibleMaterials, skillGates]
   );
 
+  const groupClaimsFor = useMemo(
+    () =>
+      group !== null && groupMembers.length > 1
+        ? groupStockClaims(plan, groupMembers, detectedStock)
+        : undefined,
+    [group, plan, groupMembers, detectedStock]
+  );
+
+  return {
+    detectedStock,
+    accountSkills,
+    skillGates,
+    topLevelSkillGate,
+    detection,
+    groupClaimsFor,
+    characterNames,
+  };
+}
+
+export function usePlanStockDetection(
+  plan: Pick<BuildPlanRecord, 'includeCorpAssets' | 'ownedStockScope'>,
+  typeIds: readonly number[],
+  ownedStockSnapshot: OwnedStockSnapshot,
+  corpOwnedStock: CorpOwnedStockState
+) {
+  const { t } = useTranslation();
+  const includeCorpAssets = (plan.includeCorpAssets ?? false) && corpOwnedStock.available;
+  const {
+    stock: detectedStock,
+    stockBeforeJobs,
+    reductions,
+    characterNames,
+    locationNames,
+    incompleteCharacters,
+  } = useDetectedOwnedStock(
+    ownedStockSnapshot,
+    typeIds,
+    includeCorpAssets ? corpOwnedStock.source : null
+  );
   const { detection } = useMemo(
     () =>
       ownedStockView(
@@ -97,22 +127,5 @@ export function usePlanOwnedStock(
       t,
     ]
   );
-
-  const groupClaimsFor = useMemo(
-    () =>
-      group !== null && groupMembers.length > 1
-        ? groupStockClaims(plan, groupMembers, detectedStock)
-        : undefined,
-    [group, plan, groupMembers, detectedStock]
-  );
-
-  return {
-    detectedStock,
-    accountSkills,
-    skillGates,
-    topLevelSkillGate,
-    detection,
-    groupClaimsFor,
-    characterNames,
-  };
+  return { detectedStock, detection, characterNames };
 }
