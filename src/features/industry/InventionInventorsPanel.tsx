@@ -34,6 +34,7 @@ export function InventionInventorsPanel({
       id: 'name',
       header: t('industry.inventionPage.inventorColumn'),
       primary: true,
+      stickyStart: true,
       render: (row) => (
         <span>
           {row.name}
