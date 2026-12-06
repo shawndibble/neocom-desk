@@ -23,6 +23,7 @@ import type { VariantEvaluator } from './useFittingEvaluation';
 export interface VariationRow {
   typeId: number;
   name: string;
+  metaGroupId: number;
   metaGroupName: string;
   delta: SwapChange[] | null;
   fits: boolean | null;
@@ -135,16 +136,21 @@ export function useModuleVariations({
       ? computed
       : null;
 
-  const rows: VariationRow[] = members.map((member) => ({
-    typeId: member.typeId,
-    name: catalogueTypeName(catalogue, member.typeId),
-    metaGroupName: member.metaGroupName,
-    delta: fresh?.byTypeId.get(member.typeId)?.delta ?? null,
-    fits: fresh?.byTypeId.get(member.typeId)?.fits ?? null,
-    overage: fresh?.byTypeId.get(member.typeId)?.overage ?? null,
-    canFly: fresh?.byTypeId.get(member.typeId)?.canFly ?? null,
-    price: freshPrices?.get(member.typeId) ?? null,
-  }));
+  const rows = useMemo<VariationRow[]>(
+    () =>
+      members.map((member) => ({
+        typeId: member.typeId,
+        name: catalogueTypeName(catalogue, member.typeId),
+        metaGroupId: member.metaGroupId,
+        metaGroupName: member.metaGroupName,
+        delta: fresh?.byTypeId.get(member.typeId)?.delta ?? null,
+        fits: fresh?.byTypeId.get(member.typeId)?.fits ?? null,
+        overage: fresh?.byTypeId.get(member.typeId)?.overage ?? null,
+        canFly: fresh?.byTypeId.get(member.typeId)?.canFly ?? null,
+        price: freshPrices?.get(member.typeId) ?? null,
+      })),
+    [members, catalogue, fresh, freshPrices]
+  );
 
   return { rows, loading: members.length > 0 && fresh === null };
 }
