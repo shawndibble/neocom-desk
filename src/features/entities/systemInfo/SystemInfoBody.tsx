@@ -52,19 +52,22 @@ export function SystemInfoBody({
   const place = useSystemPlace(systemId);
   return (
     <div className="space-y-4">
-      <p className="text-sm text-text-dim">
-        {security != null && <SecurityStatus security={security} />}
-        {regionId != null && regionName && (
-          <>
-            {security != null && ' · '}
-            <PlaceLink id={regionId}>{regionName}</PlaceLink>
-          </>
-        )}
-        {place.constellation && ` · ${place.constellation}`}
-        {place.sovereignty && ` · ${t('placeInfo.system.heldBy', { alliance: place.sovereignty })}`}
-        {signedIn && <JumpsFromYou systemId={systemId} />}
-      </p>
-      <SystemActions systemId={systemId} name={systemName} />
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="text-sm text-text-dim">
+          {security != null && <SecurityStatus security={security} />}
+          {regionId != null && regionName && (
+            <>
+              {security != null && ' · '}
+              <PlaceLink id={regionId}>{regionName}</PlaceLink>
+            </>
+          )}
+          {place.constellation && ` · ${place.constellation}`}
+          {place.sovereignty &&
+            ` · ${t('placeInfo.system.heldBy', { alliance: place.sovereignty })}`}
+          {signedIn && <JumpsFromYou systemId={systemId} />}
+        </p>
+        <SystemActions systemId={systemId} name={systemName} />
+      </div>
       <div className="grid gap-x-8 gap-y-4 md:grid-cols-2 lg:grid-cols-3">
         <div className="space-y-4">
           <ActivitySection systemId={systemId} />
