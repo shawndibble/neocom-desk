@@ -37,7 +37,7 @@ import { formatCount } from '@/lib/formatCount';
 import { formatCubicMetres } from '@/lib/volume';
 import {
   legRouteHref,
-  sectionRouteCut,
+  sectionRouteOverCap,
   sectionRouteHref,
   type ActiveHaul,
   type ReplanResult,
@@ -301,7 +301,7 @@ function Section({
           )}
         </div>
       </div>
-      {routeHref && sectionRouteCut(left) && (
+      {routeHref && sectionRouteOverCap(left) && (
         <p className="m-0 text-xs text-text-dim">
           {t('assets.movePlan.haul.routeSafetyCut', { max: MAX_STOPS })}
         </p>

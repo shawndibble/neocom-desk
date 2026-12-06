@@ -255,6 +255,6 @@ export function sectionRouteHref(legs: readonly HaulLeg[], from: HaulPlace | nul
   return stops.length === 0 ? null : routeStopsHref(from?.systemId ?? null, stops);
 }
 
-export function sectionRouteCut(legs: readonly HaulLeg[]): boolean {
+export function sectionRouteOverCap(legs: readonly HaulLeg[]): boolean {
   return dropAdjacentRepeats(sectionStops(legs)).length > MAX_STOPS;
 }

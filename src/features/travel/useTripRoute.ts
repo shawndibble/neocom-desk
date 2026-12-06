@@ -6,7 +6,7 @@ import {
   serializeStopRefs,
   type StopRef,
 } from '@/engine/route/stopRef';
-import { MAX_STOPS } from '@/engine/route/tripPlan';
+import { MAX_STOPS, repeatsStop } from '@/engine/route/tripPlan';
 import { useAnsiblexGates } from '@/features/route/ansiblexGates';
 import { useCurrentSystem } from '@/features/route/currentSystem';
 import { useRouteBridgeQuery } from '@/features/route/routeBridgeSettings';
@@ -50,9 +50,8 @@ export function useTripRoute({
     returnToStart: params.ret,
     keepLastStopLast: params.keep,
   };
-  const points = fromId === null ? stops : [fromId, ...stops];
-  const repeatsStop = new Set(points).size < points.length;
-  const optimizing = settings.optimize && stops.length > 1 && !repeatsStop;
+  const repeats = repeatsStop(fromId, stops);
+  const optimizing = settings.optimize && stops.length > 1 && !repeats;
   const routeQuery = useRouteQuery(params.pref);
   const holeQuery = useRouteHoleQuery({
     enabled: params.wh,
@@ -91,7 +90,7 @@ export function useTripRoute({
   });
   return {
     settings,
-    repeatsStop,
+    repeatsStop: repeats,
     routeQuery,
     holeQuery,
     holesState,

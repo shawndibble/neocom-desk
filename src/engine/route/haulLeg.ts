@@ -24,7 +24,8 @@ export function sectionWaypointIds(legs: readonly HaulLeg[]): number[] {
 }
 
 export function tripWaypoints(legs: readonly HaulLeg[]): { ids: number[]; laterTrips: boolean } {
-  const end = legs.findIndex((leg) => leg.kind === 'delivery') + 1 || legs.length;
+  const delivery = legs.findIndex((leg) => leg.kind === 'delivery');
+  const end = delivery < 0 ? legs.length : delivery + 1;
   return { ids: sectionWaypointIds(legs.slice(0, end)), laterTrips: end < legs.length };
 }
 

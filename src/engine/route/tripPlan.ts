@@ -8,6 +8,11 @@ import {
 
 export const MAX_STOPS = 10;
 
+export function repeatsStop(start: number | null, stops: readonly number[]): boolean {
+  const visits = start === null ? stops : [start, ...stops];
+  return new Set(visits).size < visits.length;
+}
+
 export interface RouteCost {
   cost: number;
   jumps: number;

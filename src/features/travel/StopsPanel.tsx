@@ -256,7 +256,9 @@ export function StopsPanel({
   const stopIds = useMemo(() => stops.map((stop) => stop.systemId), [stops]);
   const rowIds = useMemo(
     () =>
-      stopIds.map((id, index) => `${id}#${stopIds.slice(0, index).filter((x) => x === id).length}`),
+      stopIds.map(
+        (id, index) => `${id}#${stopIds.slice(0, index).filter((other) => other === id).length}`
+      ),
     [stopIds]
   );
   const indexOf = (rowId: number | string) => rowIds.indexOf(String(rowId));
