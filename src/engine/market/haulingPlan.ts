@@ -88,6 +88,8 @@ export interface PlanTripInput {
   orderSlots?: number | null;
 }
 
+const BINDING_ORDER = ['space', 'budget', 'slots', 'sales'] as const;
+
 export const postsOrder = (candidate: TripCandidate) => candidate.destBuyLadder === undefined;
 
 export function profitableDepth(
@@ -355,15 +357,8 @@ export function planTrip(input: PlanTripInput): TripPlan {
   const ordered = candidates.map((c) => lines.get(c.typeId)!);
   const shipped = ordered.filter((l) => l.quantity > 0);
   const autoLines = ordered.filter((l) => l.limitedBy !== 'edited' && l.limitedBy !== 'none');
-  const binding = autoLines.some((l) => l.limitedBy === 'space')
-    ? 'space'
-    : autoLines.some((l) => l.limitedBy === 'budget')
-      ? 'budget'
-      : autoLines.some((l) => l.limitedBy === 'slots')
-        ? 'slots'
-        : autoLines.some((l) => l.limitedBy === 'sales')
-          ? 'sales'
-          : null;
+  const binding =
+    BINDING_ORDER.find((limit) => autoLines.some((l) => l.limitedBy === limit)) ?? null;
 
   return {
     lines: ordered,
@@ -385,13 +380,10 @@ export function multibuyText(lines: readonly { name: string; quantity: number }[
     .join('\n');
 }
 
-export function multisellText(
-  lines: readonly { name: string; quantity: number; price: number }[]
-): string {
-  return lines
-    .filter((l) => l.quantity > 0)
-    .map((l) => `${l.name} ${l.price.toFixed(2)}`)
-    .join('\n');
+export function multisellText(lines: readonly { name: string; price: number }[]): string {
+  const lowest = new Map<string, number>();
+  for (const { name, price } of lines) lowest.set(name, Math.min(price, lowest.get(name) ?? price));
+  return [...lowest].map(([name, price]) => `${name} ${price.toFixed(2)}`).join('\n');
 }
 
 export function sellPriceFor(candidate: TripCandidate, quantity: number): number {

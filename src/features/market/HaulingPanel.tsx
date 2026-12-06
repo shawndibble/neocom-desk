@@ -94,7 +94,8 @@ import {
 } from './haulingHubs';
 import { rememberHaulingSummary, summarizeHaulingRows } from './haulingSummary';
 import { IskDelta } from '@/components/ui/IskDelta';
-import { useHaulingFees, useHaulingScan, useOrderSlots } from './useHaulingScan';
+import { useHaulingFees, useHaulingScan } from './useHaulingScan';
+import { useOrderSlots } from './useOrderSlots';
 import { useLoopColumnPicker } from './useHaulingLoopColumns';
 import { useHaulingFill, useHaulingFillOffer } from './useHaulingFill';
 import {
@@ -299,6 +300,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   const fees = useHaulingFees(activeCharacterId);
   const { slots: orderSlots, reload: reloadSlots } = useOrderSlots(activeCharacterId);
   const loopPicker = useLoopColumnPicker();
+  const listingSlots = instant ? null : orderSlots;
 
   const rowFilters = useMemo<HaulingFilters>(
     () => ({
@@ -610,7 +612,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         }
         cargoValueAfterFill={fillOffer.cargoValueAfterFill}
         freeM3={freeM3}
-        orderSlots={instant ? null : orderSlots}
+        orderSlots={listingSlots}
       />
       {fillOffered && (fill.requested || freeM3 >= 1) && (
         <HaulingFillList
@@ -653,7 +655,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         refresh={refreshLoop}
         budgetSet={maxSpend !== null}
         cargoSet={cargoSet}
-        orderSlots={instant ? null : orderSlots}
+        orderSlots={listingSlots}
         cargoControl={
           <HaulingCargoControl
             characterId={activeCharacterId}

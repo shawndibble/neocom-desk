@@ -406,13 +406,13 @@ describe('multibuyText', () => {
 });
 
 describe('multisellText', () => {
-  it('writes one "Name Price" line per item sold, with the price to two decimals', () => {
+  it('writes one "Name Price" line per item, at the lowest price of its lines', () => {
     const text = multisellText([
-      { name: 'Alpha', quantity: 5, price: 1234.5 },
-      { name: 'Beta', quantity: 0, price: 9 },
-      { name: 'Gamma', quantity: 2, price: 0.005 },
+      { name: 'Alpha', price: 1234.5 },
+      { name: 'Gamma', price: 0.005 },
+      { name: 'Alpha', price: 1200 },
     ]);
-    expect(text).toBe('Alpha 1234.50\nGamma 0.01');
+    expect(text).toBe('Alpha 1200.00\nGamma 0.01');
   });
 });
 

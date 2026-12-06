@@ -9,7 +9,7 @@ import { withItemActions } from './__fixtures__/itemActions';
 import type { InstantHaulingScanRow } from './haulingData';
 import { toViewRows } from './haulingView';
 import type { HaulingLoopState } from './useHaulingLoop';
-import type { OrderSlots } from './useHaulingScan';
+import type { OrderSlots } from './useOrderSlots';
 
 const clipboard = vi.hoisted(() => ({ text: '' }));
 vi.mock('@/lib/clipboard', () => ({

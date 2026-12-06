@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AppraisalNetFees } from '@/engine/market/appraisal';
 import { SKILL_IDS } from '@/engine/industry/types';
-import { maxMarketOrders } from '@/engine/market/orderSlots';
 import { loadCharacterModifiers } from '@/features/character/characterModifiers';
-import { loadOrders } from '@/features/character/orders';
-import { loadCorrectedSkills } from '@/features/skills/correctedSkills';
 import type { TradeHub } from '@/market/hubs';
 import { typeIdsInHaulingCategory } from './haulingCategories';
 import {
@@ -17,7 +14,7 @@ import type { HaulingEnd } from './haulingHubs';
 import { scanHaulingLane } from './haulingScanRun';
 import type { HaulingFeesAt } from './haulingView';
 import { tradeHubStanding, useTradeHubStandings, zeroStandingsAt } from './useTradeHubStandings';
-import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 
 export type HaulingScanState =
   | { status: 'loading'; progress: HaulingProgress | null }
@@ -112,28 +109,4 @@ export function useHaulingFees(characterId: number | null): HaulingFees {
     };
     return { accountingLevel, brokerRelationsLevel, at };
   }, [accountingLevel, brokerRelationsLevel, characterId, standings]);
-}
-
-export interface OrderSlots {
-  free: number;
-  total: number;
-}
-
-export function useOrderSlots(characterId: number | null): {
-  slots: OrderSlots | null;
-  reload: () => void;
-} {
-  const load = useCallback(async (): Promise<OrderSlots | null> => {
-    if (characterId === null) return null;
-    const [corrected, open] = await Promise.all([
-      loadCorrectedSkills(characterId, Date.now(), { skipQueueWithoutScope: true }),
-      loadOrders(characterId),
-    ]);
-    if (!corrected.skillsResult || !open.cached) return null;
-    const total = maxMarketOrders(corrected.trained);
-    return { free: Math.max(0, total - open.cached.data.length), total };
-  }, [characterId]);
-  const key = characterId === null ? null : String(characterId);
-  const loaded = useKeptLoad(useKeyedLoad(key, load), key ?? '');
-  return { slots: loaded.data ?? null, reload: loaded.retry };
 }

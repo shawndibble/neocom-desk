@@ -126,6 +126,8 @@ vi.mock('./useHaulingScan', () => ({
     return { state, refresh: vi.fn() };
   },
   useHaulingFees: () => ({ accountingLevel: 5, brokerRelationsLevel: 4, at: () => FEES }),
+}));
+vi.mock('./useOrderSlots', () => ({
   useOrderSlots: () => ({ slots: orderSlots, reload: vi.fn() }),
 }));
 

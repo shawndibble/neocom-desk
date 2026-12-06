@@ -85,8 +85,7 @@ export const loadMarketSdeMock = (original: typeof import('@/sde/loadMarketSde')
 export const haulingScanMock = () => {
   const scan = { state: { status: 'error' }, refresh: () => {} };
   const fees = { accountingLevel: 5, brokerRelationsLevel: 4, at: () => null };
-  const slots = { slots: null, reload: () => {} };
-  return { useHaulingScan: () => scan, useHaulingFees: () => fees, useOrderSlots: () => slots };
+  return { useHaulingScan: () => scan, useHaulingFees: () => fees };
 };
 export const haulingFillScanMock = () => {
   const fill = { state: { status: 'idle' }, find() {}, more() {}, stop() {}, reset() {} };

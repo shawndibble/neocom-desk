@@ -36,23 +36,28 @@ const HEADER_KEYS: Record<ColumnId, string> = {
   profit: 'market.hauling.columns.profit',
 };
 
-const SECTION_COLUMNS: Record<LoopSection, readonly ColumnId[]> = {
-  buy: ['item', 'units', 'payAtMost', 'sellAt', 'm3', 'cost', 'profit'],
-  sell: ['item', 'units', 'boughtAt', 'sellPrice', 'm3'],
-  stays: ['item', 'units', 'boughtAt', 'sellAt', 'm3'],
+const SECTIONS: Record<
+  LoopSection,
+  { columns: readonly ColumnId[]; corner: ColumnId; sort: DataTableSort }
+> = {
+  buy: {
+    columns: ['item', 'units', 'payAtMost', 'sellAt', 'm3', 'cost', 'profit'],
+    corner: 'profit',
+    sort: { columnId: 'profit', direction: 'desc' },
+  },
+  sell: {
+    columns: ['item', 'units', 'boughtAt', 'sellPrice', 'm3'],
+    corner: 'sellPrice',
+    sort: { columnId: 'sellPrice', direction: 'desc' },
+  },
+  stays: {
+    columns: ['item', 'units', 'boughtAt', 'sellAt', 'm3'],
+    corner: 'sellAt',
+    sort: { columnId: 'sellAt', direction: 'asc' },
+  },
 };
 
-const CARD_CORNER: Record<LoopSection, ColumnId> = {
-  buy: 'profit',
-  sell: 'sellPrice',
-  stays: 'sellAt',
-};
-
-export const LOOP_DEFAULT_SORT: Record<LoopSection, DataTableSort> = {
-  buy: { columnId: 'profit', direction: 'desc' },
-  sell: { columnId: 'sellPrice', direction: 'desc' },
-  stays: { columnId: 'sellAt', direction: 'asc' },
-};
+export const loopDefaultSort = (section: LoopSection) => SECTIONS[section].sort;
 
 const useLoopColumnStore = createColumnVisibilitySetting<LoopColumnId>({
   key: 'haulingLoopColumns',
@@ -64,9 +69,8 @@ export const lineSellPrice = (line: CarryLine) => sellPriceFor(line.candidate, l
 export function useLoopColumnPicker() {
   const { t } = useTranslation();
   const visibility = useColumnVisibility(useLoopColumnStore, LOOP_COLUMN_IDS);
-  const columnsById = {} as Record<LoopColumnId, DataTableColumn<CarryLine>>;
-  for (const id of LOOP_COLUMN_IDS)
-    columnsById[id] = { id, header: t(HEADER_KEYS[id]), render: () => null };
+  const columnsById = {} as Record<LoopColumnId, { header: string }>;
+  for (const id of LOOP_COLUMN_IDS) columnsById[id] = { header: t(HEADER_KEYS[id]) };
   return { visibility, columnsById, available: LOOP_COLUMN_IDS };
 }
 
@@ -130,7 +134,7 @@ export function useLoopLineColumns(
     },
   };
   const columnsOf = (section: LoopSection) =>
-    SECTION_COLUMNS[section]
+    SECTIONS[section].columns
       .filter((id) => id === 'item' || isVisible(id))
       .map((id) => ({
         ...all[id],
@@ -139,7 +143,7 @@ export function useLoopLineColumns(
           ? { render: (line: CarryLine) => nameOf(line.sellAt) }
           : {}),
         header: t(HEADER_KEYS[id]),
-        cardCorner: id === CARD_CORNER[section],
+        cardCorner: id === SECTIONS[section].corner,
       }));
   return { buy: columnsOf('buy'), sell: columnsOf('sell'), stays: columnsOf('stays') };
 }

@@ -32,7 +32,7 @@ import { useSystemName } from '@/features/route/useSolarSystems';
 import { writeToClipboard } from '@/lib/clipboard';
 import { formatCount } from '@/lib/formatCount';
 import { formatIsk } from '@/lib/isk';
-import { BINDING_KEYS, formatTripM3, loadNoteText } from './format';
+import { BINDING_KEYS, formatTripM3, loadNoteText, slotsFreeText } from './format';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { useElementNarrowerThan } from '@/lib/useElementNarrowerThan';
 import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
@@ -40,12 +40,12 @@ import { HAUL_SHAPES, type HaulShape } from './haulingData';
 import { HaulingItemActions, HaulingItemDetail } from './HaulingItemDetail';
 import type { HaulingLoopResult, HaulingLoopState } from './useHaulingLoop';
 import {
-  LOOP_DEFAULT_SORT,
+  loopDefaultSort,
   lineSellPrice,
   useLoopLineColumns,
   type LoopSection,
 } from './useHaulingLoopColumns';
-import type { OrderSlots } from './useHaulingScan';
+import type { OrderSlots } from './useOrderSlots';
 
 type LoopHubId = TradeHub['id'];
 
@@ -186,21 +186,6 @@ function useLegColumns(nameOf: (id: string) => string): DataTableColumn<Leg>[] {
   ];
 }
 
-function sellText(lines: readonly CarryLine[]): string {
-  const byType = new Map<number, { name: string; quantity: number; price: number }>();
-  for (const line of lines) {
-    const price = lineSellPrice(line);
-    const held = byType.get(line.typeId);
-    byType.set(
-      line.typeId,
-      held
-        ? { ...held, quantity: held.quantity + line.quantity, price: Math.min(held.price, price) }
-        : { name: line.name, quantity: line.quantity, price }
-    );
-  }
-  return multisellText([...byType.values()]);
-}
-
 function LegItems({
   leg,
   nameOf,
@@ -234,7 +219,7 @@ function LegItems({
       label={label}
       columns={columns[section]}
       rows={byProfit(rows)}
-      defaultSort={LOOP_DEFAULT_SORT[section]}
+      defaultSort={loopDefaultSort(section)}
       rowKey={lineKey}
       selectedRowKey={openKey}
       onRowClick={(line) => setOpenKey((open) => (open === lineKey(line) ? null : lineKey(line)))}
@@ -297,7 +282,11 @@ function LegItems({
           'sell',
           t('market.hauling.loop.sections.sell', { hub: nameOf(leg.to) }),
           t('market.hauling.loop.meta.sell', { count: toSell.length }),
-          copyButton(t('market.hauling.loop.copyMultisell'), sellText(toSell), 'multisell'),
+          copyButton(
+            t('market.hauling.loop.copyMultisell'),
+            multisellText(toSell.map((line) => ({ name: line.name, price: lineSellPrice(line) }))),
+            'multisell'
+          ),
           table('sell', t('market.hauling.loop.sellLabel'), toSell)
         )}
       {staying.length > 0 &&
@@ -444,10 +433,7 @@ function LoopReady({
             {orderSlots && (
               <StatChip
                 label={t('market.hauling.orderSlots')}
-                value={t('market.hauling.slotsFree', {
-                  free: formatCount(orderSlots.free),
-                  total: formatCount(orderSlots.total),
-                })}
+                value={slotsFreeText(t, orderSlots)}
               />
             )}
           </StatChips>
