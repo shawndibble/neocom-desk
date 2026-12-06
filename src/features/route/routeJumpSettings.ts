@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   indexSystemPositions,
   type JumpSystem,
@@ -6,9 +6,11 @@ import {
 } from '@/engine/route/jumpDrive';
 import { hullJumpDrive, type JumpDriveOptions } from '@/engine/route/jumpLegs';
 import { createLocalSetting } from '@/lib/useLocalSetting';
-import { onReconnect } from '@/stores/network';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { loadSystemPositions } from '@/sde/loadMarketSde';
 import { loadSolarSystemsById } from '@/sde/solarSystems';
+import { useJumpSkills, type JumpSkills } from './jumpSkills';
+import { useRouteDocks, useRouteJumpDocksSetting } from './routeDocks';
 import { useRouteShipMass } from './routeShip';
 
 export const ROUTE_JUMPS_KEY = 'routeJumps';
@@ -35,12 +37,14 @@ export interface RouteJumpSetup {
   systems: readonly JumpSystem[];
   positions: ReadonlyMap<number, SystemPosition>;
   drive: JumpDriveOptions;
+  docks: ReadonlySet<number> | null;
 }
 
 export interface RouteJump {
   setup: RouteJumpSetup | null;
   ready: boolean;
   unavailable: boolean;
+  skills: JumpSkills | null;
 }
 
 interface JumpMap {
@@ -48,15 +52,12 @@ interface JumpMap {
   positions: ReadonlyMap<number, SystemPosition>;
 }
 
-let jumpMap: Promise<JumpMap | null> | null = null;
+let jumpMap: Promise<JumpMap> | null = null;
 
-function loadJumpMap(): Promise<JumpMap | null> {
+function loadJumpMap(): Promise<JumpMap> {
   jumpMap ??= Promise.all([loadSystemPositions(), loadSolarSystemsById()])
     .then(([flat, entries]) => {
-      if (!entries) {
-        jumpMap = null;
-        return null;
-      }
+      if (!entries) throw new Error('solar systems unavailable');
       const positions = indexSystemPositions(flat);
       const systems: JumpSystem[] = [];
       for (const [id, position] of positions) {
@@ -66,11 +67,18 @@ function loadJumpMap(): Promise<JumpMap | null> {
       }
       return { systems, positions };
     })
-    .catch(() => {
+    .catch((error: unknown) => {
       jumpMap = null;
-      return null;
+      throw error;
     });
   return jumpMap;
+}
+
+function dockKey(docks: ReadonlySet<number> | null): string {
+  if (docks === null) return 'off';
+  let sum = 0;
+  for (const id of docks) sum = (sum + id) % 2_147_483_647;
+  return `${docks.size}.${sum}`;
 }
 
 export function useRouteJump(): RouteJump {
@@ -78,49 +86,54 @@ export function useRouteJump(): RouteJump {
   const enabledHydrated = useRouteJumpsEnabled((state) => state.hydrated);
   const range = useRouteJumpRange((state) => state.value);
   const rangeHydrated = useRouteJumpRange((state) => state.hydrated);
+  const docksSetting = useRouteJumpDocksSetting();
   const { ship } = useRouteShipMass();
-  const [map, setMap] = useState<JumpMap | null>(null);
-  const [mapSettled, setMapSettled] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     void useRouteJumpsEnabled.getState().hydrate();
     void useRouteJumpRange.getState().hydrate();
   }, []);
   const wanted = enabled && ship?.drive != null;
-  useEffect(() => {
-    if (!wanted) return;
-    let live = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- restarting the map read
-    setMapSettled(false);
-    void loadJumpMap().then((loaded) => {
-      if (!live) return;
-      setMap(loaded);
-      setMapSettled(true);
-    });
-    return () => {
-      live = false;
-    };
-  }, [wanted, attempt]);
-  useEffect(() => {
-    if (!wanted || !mapSettled || map) return;
-    return onReconnect(() => {
-      setMapSettled(false);
-      setAttempt((n) => n + 1);
-    });
-  }, [wanted, mapSettled, map]);
+  const map = useKeyedLoad(wanted ? 'routeJumpMap' : null, loadJumpMap);
+  const skills = useJumpSkills(wanted);
+  const docksWanted = wanted && docksSetting.enabled;
+  const docks = useRouteDocks(docksWanted);
+  const dockIds = useMemo(
+    () => (docksWanted && docks.bySystem ? new Set(docks.bySystem.keys()) : null),
+    [docksWanted, docks.bySystem]
+  );
   return useMemo((): RouteJump => {
-    const hydrated = enabledHydrated && rangeHydrated;
-    if (!hydrated) return { setup: null, ready: false, unavailable: false };
-    if (!wanted || !ship?.drive) return { setup: null, ready: true, unavailable: false };
-    if (!mapSettled) return { setup: null, ready: false, unavailable: false };
-    if (!map) return { setup: null, ready: true, unavailable: true };
-    const hull = hullJumpDrive(ship.groupId, ship.drive);
+    const hydrated = enabledHydrated && rangeHydrated && docksSetting.hydrated;
+    if (!hydrated) return { setup: null, ready: false, unavailable: false, skills };
+    if (!wanted || !ship?.drive) return { setup: null, ready: true, unavailable: false, skills };
+    if (map.status === 'failed') return { setup: null, ready: true, unavailable: true, skills };
+    const docksPending = docksWanted && dockIds === null && !docks.failed;
+    if (map.status !== 'ready' || skills === null || docksPending) {
+      return { setup: null, ready: false, unavailable: false, skills };
+    }
+    const hull = hullJumpDrive(ship.groupId, ship.drive, skills.calibration, skills.conservation);
     const drive: JumpDriveOptions = {
       rangeLy: range === 'short' ? hull.rangeLy * SHORT_JUMP_SHARE : hull.rangeLy,
       fuelPerLy: hull.fuelPerLy,
       distanceFactor: hull.distanceFactor,
     };
-    const key = `${drive.rangeLy}:${drive.fuelPerLy}:${drive.distanceFactor}`;
-    return { setup: { key, ...map, drive }, ready: true, unavailable: false };
-  }, [enabledHydrated, rangeHydrated, wanted, ship, mapSettled, map, range]);
+    const key = `${drive.rangeLy}:${drive.fuelPerLy}:${drive.distanceFactor}:${dockKey(dockIds)}`;
+    return {
+      setup: { key, ...map.data, drive, docks: dockIds },
+      ready: true,
+      unavailable: false,
+      skills,
+    };
+  }, [
+    enabledHydrated,
+    rangeHydrated,
+    docksSetting.hydrated,
+    wanted,
+    ship,
+    map,
+    skills,
+    docksWanted,
+    dockIds,
+    docks.failed,
+    range,
+  ]);
 }

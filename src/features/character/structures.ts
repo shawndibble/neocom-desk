@@ -175,14 +175,9 @@ export async function readCachedStructures(
   return structures;
 }
 
-export interface CachedStructure {
-  id: number;
-  name: string;
-}
-
-export async function listCachedStructures(): Promise<CachedStructure[]> {
+async function readStructureRows(): Promise<{ key: string; value: unknown }[]> {
   if (await isCachePurgePending(GLOBAL_CACHE_CHARACTER_ID)) return [];
-  const rows = await db.esiCache
+  return db.esiCache
     .where('[characterId+key]')
     .between(
       [GLOBAL_CACHE_CHARACTER_ID, STRUCTURE_CACHE_KEY_PREFIX],
@@ -191,6 +186,15 @@ export async function listCachedStructures(): Promise<CachedStructure[]> {
       true
     )
     .toArray();
+}
+
+export interface CachedStructure {
+  id: number;
+  name: string;
+}
+
+export async function listCachedStructures(): Promise<CachedStructure[]> {
+  const rows = await readStructureRows();
   const structures: CachedStructure[] = [];
   for (const row of rows) {
     const id = /^structure:(\d+)$/.exec(row.key)?.[1];
@@ -243,4 +247,35 @@ export async function loadStructureSummary(
     systemId: structure.solar_system_id,
     typeId: structure.type_id,
   };
+}
+
+export interface CachedStructurePlace {
+  id: number;
+  name: string;
+  systemId: number;
+  typeId: number;
+}
+
+export async function listCachedStructurePlaces(): Promise<CachedStructurePlace[]> {
+  const rows = await readStructureRows();
+  const places: CachedStructurePlace[] = [];
+  for (const row of rows) {
+    const id = /^structure:(\d+)$/.exec(row.key)?.[1];
+    const value = row.value as Partial<UniverseStructure> | undefined;
+    if (
+      id === undefined ||
+      typeof value?.name !== 'string' ||
+      typeof value.solar_system_id !== 'number' ||
+      typeof value.type_id !== 'number'
+    ) {
+      continue;
+    }
+    places.push({
+      id: Number(id),
+      name: value.name,
+      systemId: value.solar_system_id,
+      typeId: value.type_id,
+    });
+  }
+  return places;
 }

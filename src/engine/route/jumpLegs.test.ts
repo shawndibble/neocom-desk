@@ -86,6 +86,33 @@ describe('routeWithJumps', () => {
   });
 });
 
+describe('routeWithJumps with docks', () => {
+  function jumpLandings(route: ReturnType<typeof routeWithJumps>): number[] {
+    return route.kind === 'route'
+      ? route.hops.flatMap((hop) => (hop.kind === 'jump' ? [hop.to] : []))
+      : [];
+  }
+
+  it('lands every jump before the destination in a system with a dock when one is in range', () => {
+    const { systems } = chain(13);
+    const graph = new Map(systems.map((s) => [s.id, [] as number[]])) as JumpGraph;
+    const docks = new Set([3, 7, 10]);
+    const undocked = jumpLandings(routeWithJumps(graph, systems, 1, 13, drive));
+    expect(undocked.slice(0, -1).some((id) => !docks.has(id))).toBe(true);
+    const landings = jumpLandings(routeWithJumps(graph, systems, 1, 13, drive, {}, { docks }));
+    expect(landings.at(-1)).toBe(13);
+    for (const id of landings.slice(0, -1)) expect(docks.has(id)).toBe(true);
+  });
+
+  it('still lands without a dock when no dock is in range', () => {
+    const { systems } = chain(9);
+    const graph = new Map(systems.map((s) => [s.id, [] as number[]])) as JumpGraph;
+    const route = routeWithJumps(graph, systems, 1, 9, drive, {}, { docks: new Set<number>() });
+    expect(route.kind).toBe('route');
+    expect(jumpLandings(route).at(-1)).toBe(9);
+  });
+});
+
 describe('hullJumpDrive', () => {
   it('trains the two skills to V: range +20% a level, fuel -10% a level', () => {
     expect(hullJumpDrive(547, [3.5, 16274, 3000])).toEqual({
@@ -94,6 +121,12 @@ describe('hullJumpDrive', () => {
       fuelPerLy: 1500,
       distanceFactor: 1,
     });
+  });
+
+  it("takes the pilot's own Jump Drive Calibration and Jump Fuel Conservation levels", () => {
+    const drive = hullJumpDrive(547, [3.5, 16274, 3000], 4, 2);
+    expect(drive.rangeLy).toBeCloseTo(6.3);
+    expect(drive.fuelPerLy).toBeCloseTo(2400);
   });
 
   it('counts less of a Black Ops or Jump Freighter jump toward fatigue', () => {

@@ -36,6 +36,7 @@ import {
 import { useAvoidedSystems } from '@/features/route/avoidedSystems';
 import type { RouteBridgeQuery } from '@/features/route/routeBridgeSettings';
 import { hullJumpDrive } from '@/engine/route/jumpLegs';
+import type { JumpSkills } from '@/features/route/jumpSkills';
 import { SHORT_JUMP_SHARE, type RouteJumpRange } from '@/features/route/routeJumpSettings';
 import {
   ROUTE_PREFERENCE_LABEL_KEYS,
@@ -105,6 +106,9 @@ export interface RouteJumpFieldsProps {
   onEnabledChange: (enabled: boolean) => void;
   range: RouteJumpRange;
   onRangeChange: (range: RouteJumpRange) => void;
+  docks: boolean;
+  onDocksChange: (docks: boolean) => void;
+  skills: JumpSkills | null;
   unavailable?: boolean;
 }
 
@@ -119,7 +123,14 @@ function RouteJumpFields({ jump, maxLy }: { jump: RouteJumpFieldsProps; maxLy: n
         <Checkbox checked={jump.enabled} onChange={() => jump.onEnabledChange(!jump.enabled)} />
         {t('travel.jumpDrive.enabled')}
       </label>
-      <p className="text-text-dim">{t('travel.jumpDrive.hint')}</p>
+      <p className="text-text-dim">
+        {jump.skills && !jump.skills.assumed
+          ? t('travel.jumpDrive.hintSkills', {
+              calibration: jump.skills.calibration,
+              conservation: jump.skills.conservation,
+            })
+          : t('travel.jumpDrive.hint')}
+      </p>
       {jump.enabled && jump.unavailable && (
         <p className="text-warning">{t('travel.jumpDrive.unavailable')}</p>
       )}
@@ -141,6 +152,11 @@ function RouteJumpFields({ jump, maxLy }: { jump: RouteJumpFieldsProps; maxLy: n
             fill
             uppercase={false}
           />
+          <label className={`flex items-center gap-2 font-semibold ${tappableRowClassName}`}>
+            <Checkbox checked={jump.docks} onChange={() => jump.onDocksChange(!jump.docks)} />
+            {t('travel.jumpDrive.docks')}
+          </label>
+          <p className="text-text-dim">{t('travel.jumpDrive.docksHint')}</p>
         </>
       )}
     </div>
@@ -265,7 +281,10 @@ export function RouteHoleFields({
         <p className="text-text-dim">{t('travel.tripTime.ruleHint')}</p>
       </div>
       {jump && ship?.drive && (
-        <RouteJumpFields jump={jump} maxLy={hullJumpDrive(ship.groupId, ship.drive).rangeLy} />
+        <RouteJumpFields
+          jump={jump}
+          maxLy={hullJumpDrive(ship.groupId, ship.drive, jump.skills?.calibration).rangeLy}
+        />
       )}
       <fieldset
         disabled={holesOff}

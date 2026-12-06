@@ -19,6 +19,7 @@ import { saveRouteHoleDefault } from '@/features/route/routeHoleSettings';
 import { useAvoidedSystemsEnabled, useDefaultRoutePreference } from '@/features/route/routeRules';
 import { useRouteBridgesEnabled } from '@/features/route/routeBridgeSettings';
 import { useRouteJumpRange, useRouteJumpsEnabled } from '@/features/route/routeJumpSettings';
+import { useRouteJumpDocks, useRouteJumpDocksSetting } from '@/features/route/routeDocks';
 import type { JumpWayFacts } from '@/engine/route/jumpLegs';
 import { formatDuration } from '@/lib/duration';
 import { routeMassCheck } from '@/engine/route/jumpMass';
@@ -181,6 +182,7 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
   const [theraOpen, setTheraOpen] = useState(false);
   const jumpEnabled = useRouteJumpsEnabled((s) => s.value);
   const jumpRange = useRouteJumpRange((s) => s.value);
+  const jumpDocks = useRouteJumpDocksSetting();
   const preferenceCardList = usePreferenceRoutes(state, routeQuery.rules.preference);
   const takenSystems = useMemo(
     () => new Set(fromId === null ? stops : [fromId, ...stops]),
@@ -384,6 +386,9 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
                   void useRouteJumpsEnabled.getState().setValue(enabled),
                 range: jumpRange,
                 onRangeChange: (range) => void useRouteJumpRange.getState().setValue(range),
+                docks: jumpDocks.enabled,
+                onDocksChange: (docks) => void useRouteJumpDocks.getState().setValue(docks),
+                skills: jumpDrive.skills,
                 unavailable: jumpDrive.unavailable,
               }}
             />

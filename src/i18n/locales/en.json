@@ -18637,7 +18637,8 @@
         "loading": "Working out the range",
         "failed": "The range could not load.",
         "clear": "Clear range",
-        "inRange": "In Jump Drive Range"
+        "inRange": "In Jump Drive Range",
+        "dock": "Dock for this ship class"
       },
       "myLocation": "Go to my location",
       "myLocationHint": "Select the active Character's Current System",
@@ -19559,6 +19560,17 @@
     "chokepointHint": "One of the systems where haulers are most often killed, as named by the community. Based on where kills happen, not on security status.",
     "lawless": "Lawless",
     "lawlessHint": "Lawless right now: an insurgency has pushed this system's corruption to the top level. This is the current state, not a forecast. Updates about every 10 minutes.",
+    "dock": {
+      "single": "Dock: {{name}}",
+      "many_one": "Dock: {{name}} and {{count}} more",
+      "many_other": "Dock: {{name}} and {{count}} more",
+      "seenStructure": "{{name}} (last seen dockable)",
+      "corpStructure": "{{name}} (your corporation's)",
+      "unnamedStructure": "A structure",
+      "noneAtLanding": "No known dock for this ship here. You sit in space, or tether at a structure, until you can jump again.",
+      "folded_one": "{{count}} system in this stretch has a dock",
+      "folded_other": "{{count}} systems in this stretch have a dock"
+    },
     "summary": {
       "label": "Route summary",
       "jumps_one": "{{count}} jump",
@@ -19597,6 +19609,9 @@
       "unavailable": "Jump-drive range data isn't available offline yet, so this route has no jump legs.",
       "enabled": "Allow jump drive legs",
       "hint": "Uses the ship's jump range and fuel use, with Jump Drive Calibration and Jump Fuel Conservation at level V.",
+      "hintSkills": "Uses the ship's jump range and fuel use, with your active Character's Jump Drive Calibration {{calibration}} and Jump Fuel Conservation {{conservation}}.",
+      "docks": "Land where I can dock",
+      "docksHint": "Prefers jump landings with an NPC station, or a structure your ship can dock in: your corporation's, or one your Characters have seen. A landing with no dock is used only when it saves a lot.",
       "range": "Longest single jump",
       "short": "Short, {{ly}} ly",
       "max": "Max {{ly}} ly",

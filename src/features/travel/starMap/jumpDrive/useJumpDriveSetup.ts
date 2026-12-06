@@ -1,16 +1,15 @@
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import {
-  JUMP_DRIVE_CALIBRATION_SKILL_ID,
   JUMP_DRIVE_CLASSES,
   jumpDriveClassRangeLy,
   type JumpDriveClassId,
 } from '@/engine/route/jumpDriveReach';
+import { dockHullOf, type DockHull } from '@/engine/route/docks';
 import { hullJumpDrive } from '@/engine/route/jumpLegs';
+import { useJumpSkills } from '@/features/route/jumpSkills';
 import { useRouteShipTypeId } from '@/features/route/routeShip';
-import { loadCorrectedSkills } from '@/features/skills/correctedSkills';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { loadShipMass } from '@/sde/loadSde';
-import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useJumpDriveRange } from './jumpDriveStore';
 
 export type JumpDriveChoice = JumpDriveClassId | 'hull';
@@ -22,6 +21,7 @@ export interface Calibration {
 
 export interface JumpDriveSetup {
   shipClass: JumpDriveChoice;
+  dockHull: DockHull;
   hullName: string | null;
   calibration: Calibration | null;
   rangeLy: number | null;
@@ -29,30 +29,16 @@ export interface JumpDriveSetup {
   retry: () => void;
 }
 
-const ASSUMED: Calibration = { level: 5, assumed: true };
+const CLASS_DOCK_HULL: Record<JumpDriveClassId, DockHull> = {
+  jumpFreighter: 'any',
+  capital: 'capital',
+  blackOps: 'any',
+  superCapital: 'supercapital',
+};
 
 function loadHulls() {
   void useRouteShipTypeId.getState().hydrate();
   return loadShipMass();
-}
-
-function useCalibration(on: boolean): Calibration | null {
-  const characterId = useActiveCharacter((s) => s.activeCharacterId);
-  const loader = useCallback(
-    () =>
-      loadCorrectedSkills(characterId ?? 0, Date.now(), { skipQueueWithoutScope: true }).then(
-        (corrected) =>
-          corrected.skillsResult
-            ? (corrected.trained.get(JUMP_DRIVE_CALIBRATION_SKILL_ID)?.level ?? 0)
-            : null
-      ),
-    [characterId]
-  );
-  const load = useKeyedLoad(on && characterId !== null ? String(characterId) : null, loader);
-  if (load.status === 'loading') return null;
-  return load.status === 'ready' && load.data !== null
-    ? { level: load.data, assumed: false }
-    : ASSUMED;
 }
 
 export function useJumpDriveSetup(): JumpDriveSetup {
@@ -60,7 +46,11 @@ export function useJumpDriveSetup(): JumpDriveSetup {
   const chosen = useJumpDriveRange((s) => s.shipClass);
   const routeShipId = useRouteShipTypeId((s) => s.value);
   const ships = useKeyedLoad(on ? 'shipMass' : null, loadHulls);
-  const calibration = useCalibration(on);
+  const skills = useJumpSkills(on);
+  const calibration = useMemo(
+    (): Calibration | null => skills && { level: skills.calibration, assumed: skills.assumed },
+    [skills]
+  );
 
   const hulls = useMemo(
     () =>
@@ -89,8 +79,11 @@ export function useJumpDriveSetup(): JumpDriveSetup {
       level
     );
   }, [hulls, level, shipClass, hull]);
+  const dockHull =
+    shipClass === 'hull' ? dockHullOf(hull?.groupId ?? null) : CLASS_DOCK_HULL[shipClass];
   return {
     shipClass,
+    dockHull,
     hullName: hull?.name ?? null,
     calibration,
     rangeLy,

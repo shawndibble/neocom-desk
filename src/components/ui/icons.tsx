@@ -1,5 +1,6 @@
 import { AddressBook } from '@phosphor-icons/react/dist/csr/AddressBook';
 import { Anchor } from '@phosphor-icons/react/dist/csr/Anchor';
+import { AnchorSimple } from '@phosphor-icons/react/dist/csr/AnchorSimple';
 import { ArrowBendUpLeft } from '@phosphor-icons/react/dist/csr/ArrowBendUpLeft';
 import { ArrowBendUpRight } from '@phosphor-icons/react/dist/csr/ArrowBendUpRight';
 import { ArrowClockwise } from '@phosphor-icons/react/dist/csr/ArrowClockwise';
@@ -291,6 +292,7 @@ export const NavCorpWallet = withWeight(Vault);
 export const NavCorpAssets = withWeight(Warehouse);
 export const NavCorpStructures = withWeight(Anchor);
 export const StructureFuel = withWeight(GasPump);
+export const Dock = withWeight(AnchorSimple);
 export const StructureTimer = withWeight(Timer);
 export const NavCorpMoons = withWeight(Moon);
 export const NavCorpSrp = withWeight(Lifebuoy);
