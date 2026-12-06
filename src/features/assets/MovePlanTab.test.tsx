@@ -54,6 +54,23 @@ vi.mock('@/features/character/stations', () => ({
       ? Promise.reject(new Error('system down'))
       : Promise.resolve(id === 60003760 ? 30000142 : 30002187),
 }));
+const sde = vi.hoisted(() => ({ down: false }));
+vi.mock('@/sde/solarSystems', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sde/solarSystems')>()),
+  loadSolarSystemsById: () =>
+    Promise.resolve(
+      sde.down
+        ? null
+        : new Map([
+            [30000142, { id: 30000142, name: 'Jita', security: 0.946 }],
+            [30002187, { id: 30002187, name: 'Amarr', security: 0.3 }],
+          ])
+    ),
+}));
+const lawlessNow = vi.hoisted(() => ({ ids: new Set<number>() }));
+vi.mock('@/features/travel/useLawlessSystems', () => ({
+  useLawlessSystems: () => lawlessNow.ids,
+}));
 vi.mock('@/features/character/structures', () => ({
   loadStructureName: () => Promise.resolve(null),
   loadStructureSystemId: () => Promise.resolve(null),
@@ -206,6 +223,41 @@ describe('MovePlanTab', () => {
     hullData.skillsKnown = true;
     skippedCharacters.list = [];
     skippedCharacters.noEntries = false;
+    lawlessNow.ids = new Set();
+    sde.down = false;
+  });
+
+  it("shows each pickup's security and tags a lawless system", async () => {
+    lawlessNow.ids = new Set([30002187]);
+    await open();
+    const amarr = screen.getByRole('button', { name: /^Alice, Amarr VIII/ }).parentElement!;
+    const jita = screen.getByRole('button', { name: /^Alice, Jita 4-4/ }).parentElement!;
+    expect(within(amarr).getByText('0.3')).toBeInTheDocument();
+    expect(within(amarr).getByText('Lawless')).toBeInTheDocument();
+    expect(within(jita).getByText('0.9')).toBeInTheDocument();
+    expect(within(jita).queryByText('Lawless')).toBeNull();
+  });
+
+  it('adds no lawless tag when the lawless list is unavailable', async () => {
+    await open();
+    expect(screen.getByText('0.3')).toBeInTheDocument();
+    expect(screen.queryByText('Lawless')).toBeNull();
+  });
+
+  it('still offers the pickups, without security, when the system data is unavailable', async () => {
+    sde.down = true;
+    await open();
+    expect(screen.getByRole('button', { name: /^Alice, Amarr VIII/ })).toBeInTheDocument();
+    expect(screen.queryByText('0.3')).toBeNull();
+  });
+
+  it('shows no security for a pickup whose system is unknown', async () => {
+    failing.system = true;
+    lawlessNow.ids = new Set([30002187]);
+    await open();
+    expect(screen.queryByText('0.3')).toBeNull();
+    expect(screen.queryByText('0.9')).toBeNull();
+    expect(screen.queryByText('Lawless')).toBeNull();
   });
 
   it('hands the Characters whose assets did not load up to the header picker', async () => {
