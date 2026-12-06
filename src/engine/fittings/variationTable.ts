@@ -6,8 +6,6 @@ import {
 import type { SwapChange } from './swapChanges';
 import { STAT_DIGITS, type StatChange, type StatChangeKey } from './variationDelta';
 
-const MIN_VARIANTS_PER_COLUMN = 2;
-const MAX_STAT_COLUMNS = 4;
 export const MAX_PICKED = 4;
 export const MIN_COMPARE = 2;
 
@@ -43,13 +41,7 @@ export function rankedStatKeys(
     .map(([key]) => key);
 }
 
-export function variationColumns(
-  deltas: readonly (readonly SwapChange[] | null)[]
-): StatChangeKey[] {
-  return rankedStatKeys(deltas, MIN_VARIANTS_PER_COLUMN).slice(0, MAX_STAT_COLUMNS);
-}
-
-export function compareStatKeys(
+export function changedStatKeys(
   deltas: readonly (readonly SwapChange[] | null)[]
 ): StatChangeKey[] {
   return rankedStatKeys(deltas, 1);
@@ -89,5 +81,6 @@ export function attributeCellDelta(
   const cell = row.cells.get(typeId);
   const baseline = row.cells.get(baselineTypeId);
   if (!cell || !baseline || cell.value === baseline.value) return null;
+  if (cell.displayValue !== undefined || baseline.displayValue !== undefined) return null;
   return cell.value - baseline.value;
 }

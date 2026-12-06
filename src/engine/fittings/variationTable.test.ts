@@ -3,13 +3,12 @@ import type { SwapChange } from './swapChanges';
 import {
   attributeCellDelta,
   changedAttributeRows,
-  compareStatKeys,
+  changedStatKeys,
   foldedChanges,
   rankedStatKeys,
   statChangeFor,
   statChanges,
   statDeltaValue,
-  variationColumns,
 } from './variationTable';
 import type { CompareAttributeGroup } from '@/engine/market/attributeCompareMatrix';
 
@@ -47,9 +46,9 @@ describe('statChangeFor', () => {
   });
 });
 
-describe('compareStatKeys', () => {
+describe('changedStatKeys', () => {
   it('lists every stat any variant changes', () => {
-    expect(compareStatKeys([[stat('ehp', 1, 2)], [stat('cpuUsed', 5, 4)]])).toEqual([
+    expect(changedStatKeys([[stat('ehp', 1, 2)], [stat('cpuUsed', 5, 4)]])).toEqual([
       'ehp',
       'cpuUsed',
     ]);
@@ -66,28 +65,6 @@ describe('rankedStatKeys', () => {
     ];
     expect(rankedStatKeys(deltas, 1)).toEqual(['powergridUsed', 'cpuUsed', 'ehp']);
     expect(rankedStatKeys(deltas, 2)).toEqual(['powergridUsed', 'cpuUsed']);
-  });
-});
-
-describe('variationColumns', () => {
-  it('drops stats that only one variant changes', () => {
-    const deltas = [[stat('cpuUsed', 5, 4), stat('ehp', 1, 2)], [stat('cpuUsed', 5, 3)]];
-    expect(variationColumns(deltas)).toEqual(['cpuUsed']);
-  });
-
-  it('caps the columns at four', () => {
-    const many = [
-      stat('cpuUsed', 5, 4),
-      stat('powergridUsed', 5, 4),
-      stat('ehp', 1, 2),
-      stat('maxVelocity', 1, 2),
-      { kind: 'stat', change: { key: 'agility', before: 1, after: 2 } } satisfies SwapChange,
-    ];
-    expect(variationColumns([many, many])).toHaveLength(4);
-  });
-
-  it('is empty while every row is loading', () => {
-    expect(variationColumns([null, null])).toEqual([]);
   });
 });
 
@@ -181,5 +158,16 @@ describe('attributeCellDelta', () => {
     expect(attributeCellDelta(row, 1, 1)).toBeNull();
     expect(attributeCellDelta(row, 3, 1)).toBeNull();
     expect(attributeCellDelta(row, 9, 1)).toBeNull();
+  });
+
+  it('is null for a named value such as a required skill, whose number is an id', () => {
+    const skill = {
+      ...row,
+      cells: new Map([
+        [1, cell(3324, 'Heavy Assault Missiles')],
+        [2, cell(25719, 'Heavy Assault Missile Specialization')],
+      ]),
+    };
+    expect(attributeCellDelta(skill, 2, 1)).toBeNull();
   });
 });
