@@ -114,7 +114,6 @@ export function IndustryPlanPage() {
                 plan={plan}
                 catalog={catalog}
                 ownedBlueprints={ownedBlueprints}
-                bpcRows={pricingInputs.bpcRows}
                 ownedStockSnapshot={ownedStockSnapshot}
                 corpOwnedStock={corpOwnedStock}
                 onChange={(change) => void applyBuildPlanChange(plan.id, change)}

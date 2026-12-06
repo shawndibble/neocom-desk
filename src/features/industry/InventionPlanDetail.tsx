@@ -1,11 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useLiveQuery } from 'dexie-react-hooks';
 import { Button, EmptyState, Panel, Spinner, useSlideOverRoom } from '@/components/ui';
 import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
-import { db, type InventionPlanSettings } from '@/db';
-import type { BpcContractRow } from '@/engine/contracts/bpcSearch';
+import type { InventionPlanSettings } from '@/db';
 import { FACILITY_PRESETS } from '@/engine/industry/types';
 import type { CharacterBlueprint } from '@/esi/endpoints';
 import { DEFAULT_TRADE_HUB, getTradeHub } from '@/market/hubs';
@@ -23,15 +21,14 @@ import { InventionSetupStrip } from './InventionSetupStrip';
 import { InventionSalePanel } from './InventionSalePanel';
 import type { InventionPlanRecord } from './inventionPlan';
 import type { OwnedStockSnapshot } from './ownedStockDetection';
-import { comparableInventionAsks, withInventionSettings } from './inventionPlanEdits';
-import { facilityContextFor } from './planFacilityContext';
+import { withInventionSettings } from './inventionPlanEdits';
 import { planHref } from './planLinkClick';
 import { planLocations } from './planLocations';
 import { materialTypeIdKey, planSourcingPatches, typeIdsFromKey } from './planMaterialsView';
 import type { PlanPatch } from './planPatch';
 import { PlanHeroFooter } from './PlanVerdictHero';
 import { useDerivedSecurityBand } from './useDerivedSecurityBand';
-import { useInventionPlanModel } from './useInventionPlanModel';
+import { useResolvedInventionPlanModel } from './useInventionPlanModel';
 import { usePlanStockDetection } from './usePlanOwnedStock';
 import { useShoppingListCopy } from './useShoppingListCopy';
 
@@ -39,7 +36,6 @@ interface InventionPlanDetailProps {
   plan: InventionPlanRecord;
   catalog: BlueprintCatalog;
   ownedBlueprints: readonly CharacterBlueprint[];
-  bpcRows: readonly BpcContractRow[];
   ownedStockSnapshot: OwnedStockSnapshot;
   corpOwnedStock: CorpOwnedStockState;
   onChange: (change: BuildPlanChange) => void;
@@ -49,7 +45,6 @@ export function InventionPlanDetail({
   plan,
   catalog,
   ownedBlueprints,
-  bpcRows,
   ownedStockSnapshot,
   corpOwnedStock,
   onChange,
@@ -70,35 +65,8 @@ export function InventionPlanDetail({
     onChange({ kind: 'derived', patch: { security } })
   );
 
-  const fedPlanId = plan.invention.feedsPlanId;
-  const fedPlan = useLiveQuery(
-    async () => (fedPlanId === undefined ? null : ((await db.buildPlans.get(fedPlanId)) ?? null)),
-    [fedPlanId]
-  );
-  const buildContext = useMemo(
-    () => (fedPlan ? facilityContextFor(fedPlan) : undefined),
-    [fedPlan]
-  );
-
-  const allAsks = useMemo(
-    () => comparableInventionAsks(bpcRows, plan.blueprintTypeID, { me: -1, runs: -1 }),
-    [bpcRows, plan.blueprintTypeID]
-  );
-  const { model, status, costIndexMissing, slotsKnown, retry } = useInventionPlanModel(plan, {
-    catalog,
-    ownedBlueprints,
-    comparableAsks: allAsks,
-    buildContext,
-  });
-  const tierMe = model?.using.me ?? null;
-  const tierRuns = model?.using.runs ?? null;
-  const asks = useMemo(
-    () =>
-      tierMe === null || tierRuns === null
-        ? allAsks
-        : comparableInventionAsks(bpcRows, plan.blueprintTypeID, { me: tierMe, runs: tierRuns }),
-    [bpcRows, plan.blueprintTypeID, tierMe, tierRuns, allAsks]
-  );
+  const { model, status, costIndexMissing, slotsKnown, retry, asks, fedPlan } =
+    useResolvedInventionPlanModel(plan, { catalog, ownedBlueprints });
 
   const inputTypeIdsKey = materialTypeIdKey(model?.inputs ?? []);
   const inputTypeIds = useMemo(() => typeIdsFromKey(inputTypeIdsKey), [inputTypeIdsKey]);

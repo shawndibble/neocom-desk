@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '@/db';
+import { db, type BuildPlanRecord } from '@/db';
 import type { SkillLevels } from '@/engine/industry/types';
 import { loadCharacterModifiers } from '@/features/character/characterModifiers';
 import { useCharacters } from '@/features/character/useCharacters';
@@ -172,6 +172,7 @@ export function useInventionPlanModel(
 
 export interface ResolvedInventionPlanModelLoad extends InventionPlanModelLoad {
   asks: InventionAskRow[];
+  fedPlan: BuildPlanRecord | null | undefined;
 }
 
 export function useResolvedInventionPlanModel(
@@ -206,5 +207,5 @@ export function useResolvedInventionPlanModel(
         : comparableInventionAsks(bpcRows, plan.blueprintTypeID, { me: tierMe, runs: tierRuns }),
     [bpcRows, plan.blueprintTypeID, tierMe, tierRuns, allAsks]
   );
-  return { ...load, asks };
+  return { ...load, asks, fedPlan };
 }
