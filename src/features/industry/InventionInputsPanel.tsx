@@ -18,7 +18,6 @@ import { formatCount } from '@/lib/formatCount';
 import { maskIsk, roundIsk } from '@/lib/isk';
 import { unmaskCount, unmaskNumber } from '@/lib/numberMask';
 import type { BuildPlanRecord } from '@/db';
-import type { TradeHub } from '@/market/hubs';
 import { nameForType, type BlueprintCatalog } from './blueprintCatalog';
 import type {
   InventionInputLine,
@@ -31,7 +30,9 @@ import type { OwnedStockDetection } from './ownedStockDetection';
 import { PlanMaterialsActions } from './PlanMaterialsActions';
 import { PlanOwnedStockControl } from './PlanOwnedStockControl';
 import type { PlanPatch } from './planPatch';
+import { EditableCell } from './EditableCell';
 import { SourcingInput } from './SourcingInput';
+import { useEditedCell } from './useEditedCell';
 import { useOwnedStockBulk } from './useOwnedStockBulk';
 import type { useShoppingListCopy } from './useShoppingListCopy';
 
@@ -42,7 +43,6 @@ type InputRow =
 interface InventionInputsPanelProps {
   model: InventionPlanModel;
   catalog: BlueprintCatalog;
-  hub: TradeHub;
   plan: Pick<BuildPlanRecord, 'ownedStockScope' | 'includeCorpAssets'>;
   sourcing: MaterialSourcingMap | undefined;
   shopping: ReturnType<typeof useShoppingListCopy>;
@@ -57,7 +57,6 @@ interface InventionInputsPanelProps {
 export function InventionInputsPanel({
   model,
   catalog,
-  hub,
   plan,
   sourcing,
   shopping,
@@ -69,6 +68,8 @@ export function InventionInputsPanel({
   onOwnedStockChange,
 }: InventionInputsPanelProps) {
   const { t } = useTranslation();
+  const have = useEditedCell();
+  const price = useEditedCell();
   const ownedFor = (typeID: number) => sourcing?.[typeID]?.ownedQuantity;
   const ownedBulk = useOwnedStockBulk({
     write: onOwnedStockChange,
@@ -118,16 +119,29 @@ export function InventionInputsPanel({
         const offer = ownedStockOffer(line, scopedQuantity, owned);
         return (
           <span className="inline-flex flex-col items-start gap-0.5 sm:items-end">
-            <SourcingInput
-              value={owned}
-              label={t('industry.errands.haveFor', { material: name })}
-              inputMode="numeric"
-              widthClassName="w-20"
-              placeholder="0"
-              mine={owned !== undefined && owned > 0}
-              parse={unmaskCount}
-              onCommit={(ownedQuantity) => onSourcingChange(line.typeID, { ownedQuantity })}
-            />
+            <EditableCell
+              id={line.typeID}
+              cell={have}
+              label={t('industry.errands.editHaveFor', { material: name })}
+              className={owned !== undefined && owned > 0 ? 'text-accent' : 'text-text-dim'}
+              field={(seed, onSettle) => (
+                <SourcingInput
+                  value={owned}
+                  label={t('industry.errands.haveFor', { material: name })}
+                  inputMode="numeric"
+                  widthClassName="w-20"
+                  autoFocus
+                  seed={seed}
+                  onSettle={onSettle}
+                  placeholder="0"
+                  mine={owned !== undefined && owned > 0}
+                  parse={unmaskCount}
+                  onCommit={(ownedQuantity) => onSourcingChange(line.typeID, { ownedQuantity })}
+                />
+              )}
+            >
+              {formatCount(owned ?? 0)}
+            </EditableCell>
             {offer !== null && (
               <OwnedStockHint
                 scopedQuantity={scopedQuantity}
@@ -159,8 +173,7 @@ export function InventionInputsPanel({
       id: 'price',
       header: t('industry.price'),
       align: 'right',
-      headerCellClassName: 'w-36',
-      headerTooltip: t('industry.inventionPage.priceHint', { hub: hub.systemName }),
+      headerCellClassName: 'w-28',
       render: (row) => {
         if (row.kind === 'job') {
           const fee = <span className="text-text-dim">{isk(row.job.feeEach)}</span>;
@@ -173,27 +186,50 @@ export function InventionInputsPanel({
         const { line } = row;
         const name = nameFor(line.typeID);
         const override = sourcing?.[line.typeID]?.overridePrice;
+        const unitPrice = override ?? line.marketPrice;
+        const priceInput = (seed?: string, onSettle?: () => void) => (
+          <SourcingInput
+            value={unitPrice === null ? undefined : roundIsk(unitPrice)}
+            label={t('industry.priceFor', { material: name })}
+            inputMode="decimal"
+            widthClassName="w-24"
+            mine={override !== undefined}
+            autoFocus={onSettle !== undefined}
+            seed={seed}
+            onSettle={onSettle}
+            parse={unmaskNumber}
+            onCommit={(overridePrice) => onSourcingChange(line.typeID, { overridePrice })}
+          />
+        );
         return (
-          <span className="inline-flex items-center justify-end gap-1">
-            {override !== undefined && (
-              <IconButton
-                size="sm"
-                variant="plain"
-                icon={<Icon.Revert size={Icon.ICON_SIZE.sm} />}
-                label={t('industry.resetPriceFor', { material: name })}
-                onClick={() => onSourcingChange(line.typeID, { overridePrice: undefined })}
-              />
+          <span className="flex flex-col items-start gap-0.5 sm:items-end">
+            {unitPrice === null ? (
+              priceInput()
+            ) : (
+              <EditableCell
+                id={line.typeID}
+                cell={price}
+                label={t('industry.editPriceFor', { material: name })}
+                className={override !== undefined ? 'text-accent' : 'text-text'}
+                field={priceInput}
+              >
+                {maskIsk(unitPrice)}
+              </EditableCell>
             )}
-            <SourcingInput
-              value={override === undefined ? undefined : roundIsk(override)}
-              label={t('industry.priceFor', { material: name })}
-              placeholder={line.marketPrice === null ? undefined : maskIsk(line.marketPrice)}
-              inputMode="decimal"
-              widthClassName="w-24"
-              mine={override !== undefined}
-              parse={unmaskNumber}
-              onCommit={(overridePrice) => onSourcingChange(line.typeID, { overridePrice })}
-            />
+            {override !== undefined && (
+              <span className="inline-flex items-center gap-1">
+                <span className="text-[0.6875rem] text-accent">
+                  {t('industry.priceSourceOverride')}
+                </span>
+                <IconButton
+                  size="sm"
+                  variant="plain"
+                  icon={<Icon.Revert size={Icon.ICON_SIZE.sm} />}
+                  label={t('industry.resetPriceFor', { material: name })}
+                  onClick={() => onSourcingChange(line.typeID, { overridePrice: undefined })}
+                />
+              </span>
+            )}
           </span>
         );
       },

@@ -230,7 +230,6 @@ export function InventionPlanDetail({
         <InventionInputsPanel
           model={model}
           catalog={catalog}
-          hub={hub}
           plan={plan}
           sourcing={plan.materialSourcing}
           shopping={shopping}
@@ -248,28 +247,27 @@ export function InventionPlanDetail({
         <InventionCostsPanel model={model} />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] xl:items-start">
-        <InventionDecryptorPanel
+      <InventionDecryptorPanel
+        model={model}
+        productName={
+          model.productTypeID === null ? blueprintName : nameForType(catalog, model.productTypeID)
+        }
+        onRankForChange={(rankFor) => updateInvention({ rankFor })}
+        onPick={(decryptorTypeID) => updateInvention({ decryptorTypeID })}
+      />
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+        <InventionInventorsPanel
           model={model}
-          productName={
-            model.productTypeID === null ? blueprintName : nameForType(catalog, model.productTypeID)
-          }
-          onRankForChange={(rankFor) => updateInvention({ rankFor })}
-          onPick={(decryptorTypeID) => updateInvention({ decryptorTypeID })}
+          leadId={lead?.characterId ?? null}
+          slotsKnown={slotsKnown}
+          onAttemptsChange={(attempts) => updateInvention({ attempts })}
         />
-        <div className="space-y-4">
-          <InventionInventorsPanel
-            model={model}
-            leadId={lead?.characterId ?? null}
-            slotsKnown={slotsKnown}
-            onAttemptsChange={(attempts) => updateInvention({ attempts })}
-          />
-          <InventionSalePanel
-            model={model}
-            asks={asks}
-            onSalePriceChange={(productSalePrice) => update({ productSalePrice })}
-          />
-        </div>
+        <InventionSalePanel
+          model={model}
+          asks={asks}
+          onSalePriceChange={(productSalePrice) => update({ productSalePrice })}
+        />
       </div>
 
       <InventionRunsPanel plan={plan} model={model} />
