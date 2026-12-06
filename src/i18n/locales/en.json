@@ -18552,7 +18552,10 @@
       "monthsLabel_other": "{{count, number}} ships destroyed in the last 12 months, by month",
       "heldBy": "Held by {{alliance}}",
       "showOnMap": "Show on map",
-      "showOnMapName": "Show {{system}} on the map"
+      "showOnMapName": "Show {{system}} on the map",
+      "npcStations": "NPC stations",
+      "structures": "Known structures",
+      "structuresNote": "Player structures you have seen in your assets, orders or saved places. Not every structure here."
     },
     "region": "Region",
     "security": "Security",

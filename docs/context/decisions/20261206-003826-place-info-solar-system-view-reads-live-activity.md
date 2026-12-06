@@ -20,3 +20,7 @@ active" charts (ships destroyed by hour of day and per month) read zKillboard's
 stands: no percentage is invented, every figure is one zKillboard reports. Still not shown: jumps
 per hour or NPC kills over 24 hours (ESI publishes the last hour only) and a Research cost index
 (the cost-index feed carries manufacturing and reaction only).
+
+## Follow-up: known structures
+
+Stations come from the static game data, so they are NPC stations only. A separate "Known structures" list shows the player structures the app has already resolved (`listCachedStructurePlaces`: assets, orders, saved places) in that system. ESI has no public list of structures per system, so the list is never claimed complete and carries a note saying so. The service filter chips stay on NPC stations, the only ones with service data.
