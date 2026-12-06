@@ -10,6 +10,7 @@ import {
   Panel,
   ProgressBar,
   SegmentedControl,
+  SlideOver,
   StatChip,
   StatChips,
   Toast,
@@ -30,6 +31,7 @@ import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { useElementNarrowerThan } from '@/lib/useElementNarrowerThan';
 import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
 import { HAUL_SHAPES, type HaulShape } from './haulingData';
+import { HaulingItemActions, HaulingItemDetail } from './HaulingItemDetail';
 import type { HaulingLoopResult, HaulingLoopState } from './useHaulingLoop';
 
 type LoopHubId = TradeHub['id'];
@@ -93,6 +95,7 @@ type Planned = Leg & { plan: CarryLegPlan };
 
 const ITEM_TABLE_MIN_REM = 44;
 
+const lineKey = (line: CarryLine) => `${line.buyAt}>${line.typeId}`;
 const byProfit = (lines: readonly CarryLine[]) => [...lines].sort((a, b) => b.profit - a.profit);
 const sumM3 = (lines: readonly CarryLine[]) => lines.reduce((sum, l) => sum + l.volumeM3, 0);
 
@@ -248,16 +251,27 @@ function LegItems({
   nameOf,
   cargoSet,
   copyButton,
+  rowOf,
 }: {
   leg: Planned;
   nameOf: (id: string) => string;
   cargoSet: boolean;
   copyButton: ReactNode;
+  rowOf: HaulingLoopResult['rowOf'];
 }) {
   const { t } = useTranslation();
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const columns = useLineColumns(leg, nameOf);
   const [widthRef, [cards = false]] = useElementNarrowerThan<HTMLDivElement>([ITEM_TABLE_MIN_REM]);
   const { bought, carriedIn, holds } = leg.plan;
+  const openLine = [...bought, ...carriedIn].find((line) => lineKey(line) === openKey);
+  const openRow = openLine && rowOf(openLine);
+  const rowOpens = {
+    rowKey: lineKey,
+    selectedRowKey: openRow ? openKey : null,
+    rowClickable: (line: CarryLine) => rowOf(line) !== undefined,
+    onRowClick: (line: CarryLine) => setOpenKey(lineKey(line)),
+  };
   const carryOn = bought.filter((line) => line.sellAt !== leg.to).length;
   const meta = [
     t('market.hauling.loop.meta.items', { count: bought.length }),
@@ -288,7 +302,7 @@ function LegItems({
             label={t('market.hauling.loop.itemsLabel')}
             columns={columns.bought}
             rows={byProfit(bought)}
-            rowKey={(line) => line.typeId}
+            {...rowOpens}
             stackLayout="dense"
             stacked={cards}
           />
@@ -306,13 +320,29 @@ function LegItems({
               label={t('market.hauling.loop.carriedInTitle', { count: carriedIn.length })}
               columns={columns.carried}
               rows={carriedIn}
-              rowKey={(line) => `${line.buyAt}>${line.typeId}`}
+              {...rowOpens}
               stackLayout="dense"
               stacked={cards}
             />
           </div>
         )}
       </Panel>
+      <SlideOver
+        open={openRow !== undefined}
+        onClose={() => setOpenKey(null)}
+        contentKey={openKey ?? undefined}
+        title={openRow?.name ?? ''}
+      >
+        {openRow && openLine && (
+          <HaulingItemDetail
+            row={openRow}
+            line={openLine}
+            loadNote={t(`market.hauling.limit.${openLine.limitedBy}`)}
+            showTitle={false}
+            laneActions={<HaulingItemActions row={openRow} />}
+          />
+        )}
+      </SlideOver>
     </div>
   );
 }
@@ -450,6 +480,7 @@ function LoopReady({
           leg={selected}
           nameOf={nameOf}
           cargoSet={cargoSet}
+          rowOf={result.rowOf}
           copyButton={
             <Button size="sm" variant="ghost" onClick={() => void copy(selected.plan.bought)}>
               {t('market.hauling.copyMultibuy')}
