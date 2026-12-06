@@ -19616,6 +19616,22 @@
         "systemOnZkill": "System on zKillboard"
       }
     },
+    "linkedKills": {
+      "line": "{{pilots}}: <kills>{{kills}}</kills> in {{systems}} systems in the last {{minutes}}. Last seen in {{system}}, {{distance}}, {{ago}}.",
+      "pilots_one": "The same pilot",
+      "pilots_other": "The same {{count}} pilots",
+      "kills_one": "{{count}} kill",
+      "kills_other": "{{count}} kills",
+      "minutes_one": "minute",
+      "minutes_other": "{{count}} minutes",
+      "onRoute": "on your route",
+      "jumps_one": "{{count}} jump from your route",
+      "jumps_other": "{{count}} jumps from your route",
+      "ago_one": "{{count}} minute ago",
+      "ago_other": "{{count}} minutes ago",
+      "ships": "Ships: {{ships}}.",
+      "modalTitle": "{{pilots}}, last hour"
+    },
     "chokepoint": "Gank Chokepoint",
     "chokepointHint": "One of the systems where haulers are most often killed, as named by the community. Based on where kills happen, not on security status.",
     "lawless": "Lawless",

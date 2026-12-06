@@ -267,8 +267,9 @@ function KillRow({
 export interface KillLocationModalProps {
   open: boolean;
   onClose: () => void;
-  systemId: number;
+  systemId?: number;
   systemName: string;
+  title?: string;
   locations: readonly RecentKillLocation[];
   hulls: readonly HullKillCount[];
   scope: 'location' | 'system';
@@ -279,6 +280,7 @@ export function KillLocationModal({
   onClose,
   systemId,
   systemName,
+  title: titleOverride,
   locations: openLocations,
   hulls,
   scope,
@@ -311,9 +313,10 @@ export function KillLocationModal({
 
   const only = ordered.length === 1 ? ordered[0] : undefined;
   const title =
-    scope === 'location' && only
+    titleOverride ??
+    (scope === 'location' && only
       ? `${only.name ?? t('travel.kills.modal.elsewhere')} · ${systemName}`
-      : t('travel.kills.modal.system', { system: systemName });
+      : t('travel.kills.modal.system', { system: systemName }));
   const total = t('travel.kills.modal.summary', { count: allKills.length });
   const chips = [
     ordered.length > 1
@@ -347,9 +350,11 @@ export function KillLocationModal({
           {chips.map((chip, index) => (
             <span key={index}>{chip}</span>
           ))}
-          <ExternalLink href={systemZkillUrl(systemId)} className="ml-auto">
-            {t('travel.kills.modal.systemOnZkill')}
-          </ExternalLink>
+          {systemId !== undefined && (
+            <ExternalLink href={systemZkillUrl(systemId)} className="ml-auto">
+              {t('travel.kills.modal.systemOnZkill')}
+            </ExternalLink>
+          )}
         </div>
         {ordered.map((location) => (
           <section key={location.key}>

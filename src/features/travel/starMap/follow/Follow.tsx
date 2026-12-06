@@ -32,6 +32,7 @@ import { cx } from '@/lib/cx';
 import { useTicker } from '@/lib/ticker';
 import { useIsNarrow } from '@/lib/useIsNarrow';
 import { useWindowedLoad } from '@/lib/useAsyncLoad';
+import { LinkedKillsMapLine } from '../../LinkedKills';
 import { ROUTE_COLOR } from '../overlays/routeDrawing';
 import type { OverlayFrame } from '../overlays/types';
 import { useGateKills } from '../gateKills/useGateKills';
@@ -257,6 +258,7 @@ export function FollowStrip({ character, model, paused, onResume }: FollowStripP
           })}
         </ul>
       )}
+      {rows && <LinkedKillsMapLine routeIds={rows.map((row) => row.systemId)} />}
     </div>
   );
 }
