@@ -110,7 +110,9 @@ export function DataTableHeader<T>({
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1">
-                  {column.header}
+                  {column.headerContent && !floating && !isStacked
+                    ? column.headerContent
+                    : column.header}
                   {info}
                 </span>
               )}

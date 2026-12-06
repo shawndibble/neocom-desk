@@ -8,7 +8,7 @@ import {
   type RegionRecentKillsResult,
   type SystemRecentKillsResult,
 } from '@/lib/zkillboard';
-import { loadTypes } from '@/sde/loadSde';
+import { loadGroupCategories, loadTypes } from '@/sde/loadSde';
 import { lookupNpcStation } from '@/sde/npcStations';
 import { lookupStargate } from '@/sde/celestials';
 import { stargateName } from '@/sde/celestialNames';
@@ -18,8 +18,12 @@ import { MINUTE_MS } from '@/lib/age';
 
 export const RECENT_KILLS_TTL_MS = 5 * MINUTE_MS;
 
+export function recentKillsTtlMs(pastSeconds: number): number {
+  return pastSeconds > KILLS_HOUR_SECONDS ? 3 * RECENT_KILLS_TTL_MS : RECENT_KILLS_TTL_MS;
+}
+
 const killsCache = new Map<string, { at: number; result: Promise<SystemRecentKillsResult> }>();
-const regionCache = new Map<number, { at: number; result: Promise<RegionRecentKillsResult> }>();
+const regionCache = new Map<string, { at: number; result: Promise<RegionRecentKillsResult> }>();
 const stargateCache = new Map<number, Promise<GateRecord | null>>();
 
 export async function loadSystemRecentKills(
@@ -29,7 +33,7 @@ export async function loadSystemRecentKills(
 ): Promise<SystemRecentKillsResult> {
   const key = `${systemId}:${pastSeconds}`;
   const cached = killsCache.get(key);
-  if (cached && now - cached.at < RECENT_KILLS_TTL_MS) return cached.result;
+  if (cached && now - cached.at < recentKillsTtlMs(pastSeconds)) return cached.result;
   const entry = { at: now, result: fetchSystemRecentKills(systemId, pastSeconds) };
   killsCache.set(key, entry);
   const result = await entry.result;
@@ -39,14 +43,16 @@ export async function loadSystemRecentKills(
 
 export async function loadRegionRecentKills(
   regionId: number,
-  now: number = Date.now()
+  now: number = Date.now(),
+  pastSeconds: number = KILLS_HOUR_SECONDS
 ): Promise<RegionRecentKillsResult> {
-  const cached = regionCache.get(regionId);
-  if (cached && now - cached.at < RECENT_KILLS_TTL_MS) return cached.result;
-  const entry = { at: now, result: fetchRegionRecentKills(regionId) };
-  regionCache.set(regionId, entry);
+  const key = `${regionId}:${pastSeconds}`;
+  const cached = regionCache.get(key);
+  if (cached && now - cached.at < recentKillsTtlMs(pastSeconds)) return cached.result;
+  const entry = { at: now, result: fetchRegionRecentKills(regionId, pastSeconds) };
+  regionCache.set(key, entry);
   const result = await entry.result;
-  if (!result.ok && regionCache.get(regionId) === entry) regionCache.delete(regionId);
+  if (!result.ok && regionCache.get(key) === entry) regionCache.delete(key);
   return result;
 }
 
@@ -111,6 +117,11 @@ export async function resolveKillLocations(
 export async function loadTypeGroups(): Promise<(typeId: number) => number | undefined> {
   const types = await loadTypes().catch(() => null);
   return (typeId) => types?.[String(typeId)]?.groupID;
+}
+
+export async function loadGroupCategory(): Promise<(groupId: number) => number | undefined> {
+  const categories = await loadGroupCategories().catch(() => null);
+  return (groupId) => categories?.[String(groupId)];
 }
 
 export function clearRouteKillCaches(): void {

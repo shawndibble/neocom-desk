@@ -18,6 +18,8 @@ const LARGE_EMP_SMARTBOMB_II = 3995;
 const HURRICANE = 24702;
 const TORNADO = 4310;
 const HEAVY_NEUTRON_BLASTER = 2921;
+const CAPSULE = 670;
+const ASTRAHUS = 35832;
 
 const GROUPS = new Map<number, number>([
   [SABRE, INTERDICTOR_GROUP_ID],
@@ -26,8 +28,11 @@ const GROUPS = new Map<number, number>([
   [HURRICANE, 26],
   [TORNADO, 1201],
   [HEAVY_NEUTRON_BLASTER, 74],
+  [CAPSULE, 29],
+  [ASTRAHUS, 1657],
 ]);
 const groupOf = (typeId: number) => GROUPS.get(typeId);
+const categoryOf = (groupId: number) => (groupId === 1657 ? 65 : 6);
 
 const NOURVUKAIKEN = 30001376;
 const TAMA = 30002813;
@@ -112,6 +117,7 @@ describe('classifyKillTags', () => {
 describe('summarizeRecentKills', () => {
   const context = {
     groupOf,
+    categoryOf,
     band: 'nullsec' as const,
     locations: LOCATIONS,
     pathNeighbours: new Set([NOURVUKAIKEN, 30001375]),
@@ -130,9 +136,33 @@ describe('summarizeRecentKills', () => {
     expect(summary.minutesSinceLast).toBe(32);
   });
 
+  it('splits the victims into ship kills and pod kills, leaving out structures and unknowns', () => {
+    const victim = (shipTypeId: number | null) => ({
+      characterId: null,
+      corporationId: null,
+      allianceId: null,
+      shipTypeId,
+    });
+    const summary = summarizeRecentKills(
+      [
+        { ...kill(1, '2026-09-30T05:00:00Z', null), victim: victim(HURRICANE) },
+        { ...kill(2, '2026-09-30T05:01:00Z', null), victim: victim(CAPSULE) },
+        { ...kill(3, '2026-09-30T05:02:00Z', null), victim: victim(null) },
+        kill(4, '2026-09-30T05:03:00Z', null),
+        { ...kill(5, '2026-09-30T05:04:00Z', null), victim: victim(ASTRAHUS) },
+      ],
+      context
+    );
+    expect(summary.count).toBe(5);
+    expect(summary.ships).toBe(1);
+    expect(summary.pods).toBe(1);
+  });
+
   it('is empty, with no last kill, when nothing died', () => {
     expect(summarizeRecentKills([], context)).toEqual({
       count: 0,
+      ships: 0,
+      pods: 0,
       minutesSinceLast: null,
       bubble: false,
       smartbomb: false,
@@ -296,6 +326,7 @@ describe('summarizeRecentKills kill lists', () => {
       ],
       {
         groupOf,
+        categoryOf,
         band: 'nullsec',
         locations: LOCATIONS,
         pathNeighbours: new Set([NOURVUKAIKEN]),
