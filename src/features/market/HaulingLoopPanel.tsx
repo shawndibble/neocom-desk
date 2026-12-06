@@ -27,6 +27,7 @@ import { formatCount } from '@/lib/formatCount';
 import { formatIsk } from '@/lib/isk';
 import { BINDING_KEYS, formatTripM3 } from './format';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
+import { useElementNarrowerThan } from '@/lib/useElementNarrowerThan';
 import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
 import { HAUL_SHAPES, type HaulShape } from './haulingData';
 import type { HaulingLoopResult, HaulingLoopState } from './useHaulingLoop';
@@ -89,6 +90,8 @@ export function LoopHubChips({
 
 type Leg = LoopLeg<CarryLegPlan> & { n: number };
 type Planned = Leg & { plan: CarryLegPlan };
+
+const ITEM_TABLE_MIN_REM = 44;
 
 const byProfit = (lines: readonly CarryLine[]) => [...lines].sort((a, b) => b.profit - a.profit);
 const sumM3 = (lines: readonly CarryLine[]) => lines.reduce((sum, l) => sum + l.volumeM3, 0);
@@ -253,6 +256,7 @@ function LegItems({
 }) {
   const { t } = useTranslation();
   const columns = useLineColumns(leg, nameOf);
+  const [widthRef, [cards = false]] = useElementNarrowerThan<HTMLDivElement>([ITEM_TABLE_MIN_REM]);
   const { bought, carriedIn, holds } = leg.plan;
   const carryOn = bought.filter((line) => line.sellAt !== leg.to).length;
   const meta = [
@@ -267,43 +271,49 @@ function LegItems({
     .filter(Boolean)
     .join(' · ');
   return (
-    <Panel
-      padded={false}
-      title={t('market.hauling.loop.legTitle', {
-        n: leg.n,
-        from: nameOf(leg.from),
-        to: nameOf(leg.to),
-      })}
-      meta={meta}
-      metaOwnRow
-      actions={bought.length > 0 ? copyButton : undefined}
-    >
-      {bought.length > 0 ? (
-        <DataTable
-          label={t('market.hauling.loop.itemsLabel')}
-          columns={columns.bought}
-          rows={byProfit(bought)}
-          rowKey={(line) => line.typeId}
-          stackLayout="dense"
-        />
-      ) : (
-        <p className="px-3 py-3 text-sm text-text-dim">{t('market.hauling.loop.nothingBought')}</p>
-      )}
-      {carriedIn.length > 0 && (
-        <div className="border-t border-line">
-          <h3 className="px-3 pt-3 text-sm font-semibold">
-            {t('market.hauling.loop.carriedInTitle', { count: carriedIn.length })}
-          </h3>
+    <div ref={widthRef}>
+      <Panel
+        padded={false}
+        title={t('market.hauling.loop.legTitle', {
+          n: leg.n,
+          from: nameOf(leg.from),
+          to: nameOf(leg.to),
+        })}
+        meta={meta}
+        metaOwnRow
+        actions={bought.length > 0 ? copyButton : undefined}
+      >
+        {bought.length > 0 ? (
           <DataTable
-            label={t('market.hauling.loop.carriedInTitle', { count: carriedIn.length })}
-            columns={columns.carried}
-            rows={carriedIn}
-            rowKey={(line) => `${line.buyAt}>${line.typeId}`}
+            label={t('market.hauling.loop.itemsLabel')}
+            columns={columns.bought}
+            rows={byProfit(bought)}
+            rowKey={(line) => line.typeId}
             stackLayout="dense"
+            stacked={cards}
           />
-        </div>
-      )}
-    </Panel>
+        ) : (
+          <p className="px-3 py-3 text-sm text-text-dim">
+            {t('market.hauling.loop.nothingBought')}
+          </p>
+        )}
+        {carriedIn.length > 0 && (
+          <div className="border-t border-line">
+            <h3 className="px-3 pt-3 text-sm font-semibold">
+              {t('market.hauling.loop.carriedInTitle', { count: carriedIn.length })}
+            </h3>
+            <DataTable
+              label={t('market.hauling.loop.carriedInTitle', { count: carriedIn.length })}
+              columns={columns.carried}
+              rows={carriedIn}
+              rowKey={(line) => `${line.buyAt}>${line.typeId}`}
+              stackLayout="dense"
+              stacked={cards}
+            />
+          </div>
+        )}
+      </Panel>
+    </div>
   );
 }
 
