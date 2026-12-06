@@ -27,6 +27,7 @@ import type { HaulingFees } from './useHaulingScan';
 export interface HaulingLoopResult {
   loop: LoopPlan<CarryLegPlan> | null;
   hubs: readonly TradeHub[];
+  jumps: (from: string, to: string) => number | null;
   hubOf: (id: string) => TradeHub | undefined;
   startSystemId: number | null;
   startHub: TradeHub | null;
@@ -190,6 +191,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
     return {
       loop,
       hubs,
+      jumps,
       hubOf,
       startSystemId: data.startSystemId ?? startHub?.systemId ?? null,
       startHub,

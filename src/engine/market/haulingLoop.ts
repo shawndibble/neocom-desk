@@ -77,17 +77,21 @@ export function planLoop<P extends LegPlan>(input: LoopInput<P>): LoopPlan<P> | 
   if (hubs.length < 2) return null;
   const startIsHub = hubs.includes(start);
   const rest = startIsHub ? hubs.filter((hub) => hub !== start) : hubs;
-  const unbudgeted = new Map<string, P>();
-  const legPlan = (from: string, to: string, left: number | null, slots: number | null): P => {
-    const key = `${from}>${to}`;
-    let free = unbudgeted.get(key);
-    if (!free) {
-      free = planLeg(from, to, null, null);
-      unbudgeted.set(key, free);
+  const planned = new Map<string, P>();
+  const cachedLeg = (from: string, to: string, left: number | null, slots: number | null): P => {
+    const key = `${from}>${to}>${left}>${slots}`;
+    let plan = planned.get(key);
+    if (!plan) {
+      plan = planLeg(from, to, left, slots);
+      planned.set(key, plan);
     }
+    return plan;
+  };
+  const legPlan = (from: string, to: string, left: number | null, slots: number | null): P => {
+    const free = cachedLeg(from, to, null, null);
     const fits =
       (left === null || free.cost <= left) && (slots === null || (free.orders ?? 0) <= slots);
-    return fits ? free : planLeg(from, to, left, slots);
+    return fits ? free : cachedLeg(from, to, left, slots);
   };
 
   const ranked = orders(rest, startIsHub ? 1 : 2).map((order) => {
@@ -106,7 +110,10 @@ export function planLoop<P extends LegPlan>(input: LoopInput<P>): LoopPlan<P> | 
   });
   ranked.sort((a, b) => (ranksAbove(a.loop, b.loop) ? -1 : ranksAbove(b.loop, a.loop) ? 1 : 0));
   if (refine) {
-    for (const entry of ranked.slice(0, REFINED_ORDERS)) {
+    const canCarry = ranked.filter(
+      (entry) => new Set(entry.path.filter((stop) => hubs.includes(stop))).size >= 3
+    );
+    for (const entry of canCarry.slice(0, REFINED_ORDERS)) {
       const carried = loopOf(entry.path, jumps, refine(entry.path));
       if (carried.profit > entry.loop.profit) entry.loop = carried;
     }

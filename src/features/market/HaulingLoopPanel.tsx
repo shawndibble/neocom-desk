@@ -123,10 +123,16 @@ const soldAt = (leg: Leg) =>
         .filter((line) => line.sellAt === leg.to)
         .reduce((sum, line) => sum + line.cost + line.profit, 0);
 
+const EMPTY_BECAUSE = {
+  budget: 'budget',
+  slots: 'slots',
+  space: 'nothing',
+  sales: 'nothing',
+} as const satisfies Record<NonNullable<CarryLegPlan['binding']>, string>;
+
 function emptyKey(leg: Leg): string {
   if (leg.plan === null) return leg.from === HOME ? 'toFirstHub' : 'backToStart';
-  if (leg.plan.binding === 'budget' || leg.plan.binding === 'slots') return leg.plan.binding;
-  return 'nothing';
+  return leg.plan.binding === null ? 'nothing' : EMPTY_BECAUSE[leg.plan.binding];
 }
 
 function useLegColumns(nameOf: (id: string) => string): DataTableColumn<Leg>[] {
@@ -309,7 +315,7 @@ function LegItems({
           t('market.hauling.loop.sections.sell', { hub: nameOf(leg.to) }),
           t('market.hauling.loop.meta.sell', { count: toSell.length }),
           copyButton(
-            t('market.hauling.loop.copyMultisell'),
+            t('market.hauling.copyMultisell'),
             multisellText(toSell.map((line) => ({ name: line.name, price: lineSellPrice(line) }))),
             'multisell'
           ),
@@ -426,6 +432,21 @@ function LoopReady({
   const skipped = result.hubs.filter(
     (hub) => !loop.legs.some((leg) => leg.from === hub.id || leg.to === hub.id)
   );
+  const routeUnknown = (hub: TradeHub) =>
+    loop.legs.some(
+      (leg) => result.jumps(leg.from, hub.id) === null || result.jumps(hub.id, leg.from) === null
+    );
+  const skippedLines = (['skipped', 'skippedNoRoute'] as const).flatMap((key) => {
+    const named = skipped.filter((hub) => routeUnknown(hub) === (key === 'skippedNoRoute'));
+    return named.length === 0
+      ? []
+      : [
+          t(`market.hauling.loop.${key}`, {
+            count: named.length,
+            hubs: named.map((hub) => hub.systemName).join(', '),
+          }),
+        ];
+  });
   const bindings = (Object.keys(BINDING_KEYS) as (keyof typeof BINDING_KEYS)[]).filter((binding) =>
     legs.some((l) => l.plan?.binding === binding)
   );
@@ -466,14 +487,11 @@ function LoopReady({
               />
             )}
           </StatChips>
-          {skipped.length > 0 && (
-            <p className="text-sm text-text-dim">
-              {t('market.hauling.loop.skipped', {
-                count: skipped.length,
-                hubs: skipped.map((hub) => hub.systemName).join(', '),
-              })}
+          {skippedLines.map((line) => (
+            <p key={line} className="text-sm text-text-dim">
+              {line}
             </p>
-          )}
+          ))}
           {bindings.map((binding) => (
             <p key={binding} className="text-sm text-text-dim">
               {t(BINDING_KEYS[binding])}
@@ -512,7 +530,7 @@ function LoopReady({
         />
       )}
       {copied === 'multibuy' && <Toast message={t('market.hauling.copied')} />}
-      {copied === 'multisell' && <Toast message={t('market.hauling.loop.multisellCopied')} />}
+      {copied === 'multisell' && <Toast message={t('market.hauling.multisellCopied')} />}
       {copied === 'failed' && <Toast message={t('market.hauling.loop.copyFailed')} tone="danger" />}
     </div>
   );
