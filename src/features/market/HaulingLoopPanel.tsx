@@ -17,7 +17,7 @@ import {
 import { buttonClassName } from '@/components/ui/buttonClassName';
 import type { DataTableColumn } from '@/components/ui/dataTableTypes';
 import { IskDelta } from '@/components/ui/IskDelta';
-import type { CarryLine } from '@/engine/market/haulingCarry';
+import type { CarryLegPlan, CarryLine } from '@/engine/market/haulingCarry';
 import { HOME, type LoopLeg } from '@/engine/market/haulingLoop';
 import { holdsCapacityM3, holdsUsedM3, multibuyText } from '@/engine/market/haulingPlan';
 import { routeStopsHref } from '@/features/route/routeSafetyLink';
@@ -29,7 +29,7 @@ import { BINDING_KEYS, formatTripM3 } from './format';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
 import { HAUL_SHAPES, type HaulShape } from './haulingData';
-import type { HaulingLoopResult, HaulingLoopState, LoopLegPlan } from './useHaulingLoop';
+import type { HaulingLoopResult, HaulingLoopState } from './useHaulingLoop';
 
 type LoopHubId = TradeHub['id'];
 
@@ -87,8 +87,8 @@ export function LoopHubChips({
   );
 }
 
-type Leg = LoopLeg<LoopLegPlan> & { n: number };
-type Planned = Leg & { plan: LoopLegPlan };
+type Leg = LoopLeg<CarryLegPlan> & { n: number };
+type Planned = Leg & { plan: CarryLegPlan };
 
 const byProfit = (lines: readonly CarryLine[]) => [...lines].sort((a, b) => b.profit - a.profit);
 const sumM3 = (lines: readonly CarryLine[]) => lines.reduce((sum, l) => sum + l.volumeM3, 0);
@@ -168,9 +168,8 @@ function useLegColumns(nameOf: (id: string) => string): DataTableColumn<Leg>[] {
 
 function useLineColumns(
   leg: Leg,
-  nameOf: (id: string) => string,
-  carriedIn: boolean
-): DataTableColumn<CarryLine>[] {
+  nameOf: (id: string) => string
+): Record<'bought' | 'carried', DataTableColumn<CarryLine>[]> {
   const { t } = useTranslation();
   const item: DataTableColumn<CarryLine> = {
     id: 'item',
@@ -202,19 +201,18 @@ function useLineColumns(
     align: 'right',
     render: (line) => formatTripM3(line.volumeM3),
   };
-  if (carriedIn)
-    return [
-      item,
-      bring,
-      {
-        id: 'boughtAt',
-        header: t('market.hauling.loop.columns.boughtAt'),
-        render: (line) => nameOf(line.buyAt),
-      },
-      { ...sellAt, cardCorner: true },
-      m3,
-    ];
-  return [
+  const carried: DataTableColumn<CarryLine>[] = [
+    item,
+    bring,
+    {
+      id: 'boughtAt',
+      header: t('market.hauling.loop.columns.boughtAt'),
+      render: (line) => nameOf(line.buyAt),
+    },
+    { ...sellAt, cardCorner: true },
+    m3,
+  ];
+  const bought: DataTableColumn<CarryLine>[] = [
     item,
     bring,
     {
@@ -239,6 +237,7 @@ function useLineColumns(
       render: (line) => <IskDelta amount={line.profit} decimals={0} />,
     },
   ];
+  return { bought, carried };
 }
 
 function LegItems({
@@ -253,8 +252,7 @@ function LegItems({
   copyButton: ReactNode;
 }) {
   const { t } = useTranslation();
-  const columns = useLineColumns(leg, nameOf, false);
-  const carriedColumns = useLineColumns(leg, nameOf, true);
+  const columns = useLineColumns(leg, nameOf);
   const { bought, carriedIn, holds } = leg.plan;
   const carryOn = bought.filter((line) => line.sellAt !== leg.to).length;
   const meta = [
@@ -283,7 +281,7 @@ function LegItems({
       {bought.length > 0 ? (
         <DataTable
           label={t('market.hauling.loop.itemsLabel')}
-          columns={columns}
+          columns={columns.bought}
           rows={byProfit(bought)}
           rowKey={(line) => line.typeId}
           stackLayout="dense"
@@ -298,7 +296,7 @@ function LegItems({
           </h3>
           <DataTable
             label={t('market.hauling.loop.carriedInTitle', { count: carriedIn.length })}
-            columns={carriedColumns}
+            columns={columns.carried}
             rows={carriedIn}
             rowKey={(line) => `${line.buyAt}>${line.typeId}`}
             stackLayout="dense"
@@ -309,10 +307,18 @@ function LegItems({
   );
 }
 
-function LoopShell({ cargoControl, children }: { cargoControl: ReactNode; children: ReactNode }) {
+function LoopShell({
+  cargoControl,
+  meta,
+  children,
+}: {
+  cargoControl: ReactNode;
+  meta?: ReactNode;
+  children: ReactNode;
+}) {
   const { t } = useTranslation();
   return (
-    <Panel padded={false} title={t('market.hauling.loop.title')} actions={cargoControl}>
+    <Panel padded={false} title={t('market.hauling.loop.title')} meta={meta} actions={cargoControl}>
       {children}
     </Panel>
   );
@@ -375,12 +381,7 @@ function LoopReady({
 
   return (
     <div className="flex flex-col gap-4">
-      <Panel
-        padded={false}
-        title={t('market.hauling.loop.title')}
-        meta={t('market.hauling.loop.bestOrder')}
-        actions={cargoControl}
-      >
+      <LoopShell cargoControl={cargoControl} meta={t('market.hauling.loop.bestOrder')}>
         <div className="flex flex-col gap-2 px-3 py-3">
           <p className="text-sm text-text-dim">{startLine}</p>
           <StatChips>
@@ -432,7 +433,7 @@ function LoopReady({
             {t('market.hauling.loop.fly')}
           </Link>
         </div>
-      </Panel>
+      </LoopShell>
       {selected && hasCargo(selected) && (
         <LegItems
           key={selected.n}

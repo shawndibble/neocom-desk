@@ -2,10 +2,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import '@/i18n';
-import type { CarryLine } from '@/engine/market/haulingCarry';
+import type { CarryLegPlan, CarryLine } from '@/engine/market/haulingCarry';
 import { TRADE_HUBS } from '@/market/hubs';
 import { HaulingLoopPanel } from './HaulingLoopPanel';
-import type { HaulingLoopState, LoopLegPlan } from './useHaulingLoop';
+import type { HaulingLoopState } from './useHaulingLoop';
 
 const hub = (id: string) => TRADE_HUBS.find((h) => h.id === id)!;
 const JITA = hub('jita');
@@ -30,7 +30,7 @@ function line(over: Partial<CarryLine>): CarryLine {
   };
 }
 
-function plan(bought: CarryLine[], carriedIn: CarryLine[] = []): LoopLegPlan {
+function plan(bought: CarryLine[], carriedIn: CarryLine[] = []): CarryLegPlan {
   return {
     profit: bought.reduce((sum, l) => sum + l.profit, 0),
     cost: bought.reduce((sum, l) => sum + l.cost, 0),

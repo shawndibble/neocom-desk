@@ -70,35 +70,42 @@ const carriedM3 = (aboard: readonly CarryLine[], kind: HoldKind) =>
 export function planCarry(input: CarryInput): (CarryLegPlan | null)[] {
   const { path, hubs, lane, jumps, fees } = input;
   const shipHolds = holdUses(input.holds);
+  const hasShip = shipHolds.length > 0;
   const legJumps = path.slice(1).map((to, i) => jumps(path[i]!, to));
   const sold = new Map<string, number>();
+  const soldKey = (typeId: number, hub: string) => `${typeId}>${hub}`;
+  const legs: (CarryLegPlan | null)[] = [];
   let aboard: CarryLine[] = [];
   let left = input.budget;
 
-  return path.slice(0, -1).map((from, i) => {
+  for (const [i, from] of path.slice(0, -1).entries()) {
     aboard = aboard.filter((line) => line.sellAt !== from);
-    if (!hubs.has(from) || !hubs.has(path[i + 1]!)) return null;
+    if (!hubs.has(from) || !hubs.has(path[i + 1]!)) {
+      legs.push(null);
+      continue;
+    }
 
     const targets = path.flatMap((hub, j) => (j > i && hubs.has(hub) && hub !== from ? [j] : []));
     const known = legJumps.slice(i, targets.at(-1)).every((n) => n !== null);
     const span = (j: number) =>
       Math.max(1, known ? legJumps.slice(i, j).reduce<number>((s, n) => s + (n ?? 0), 0) : j - i);
-    const free = shipHolds.map((h) => ({
+    const carried = shipHolds.map((h) => carriedM3(aboard, h.kind));
+    const free = shipHolds.map((h, k) => ({
       kind: h.kind,
-      capacityM3: Math.max(0, h.capacityM3 - carriedM3(aboard, h.kind)),
+      capacityM3: Math.max(0, h.capacityM3 - carried[k]!),
     }));
     const freeM3 = free.reduce((sum, h) => sum + h.capacityM3, 0);
-    const full = shipHolds.length > 0 && freeM3 <= 1e-9;
+    const full = hasShip && freeM3 <= 1e-9;
 
     const best = new Map<number, { candidate: TripCandidate; to: string; rank: number }>();
     for (const j of targets) {
       const to = path[j]!;
-      const weight = shipHolds.length > 0 ? span(j) / span(i + 1) : 1;
+      const weight = hasShip ? span(j) / span(i + 1) : 1;
       for (const row of lane(from, to)) {
         const typeId = row.candidate.typeId;
-        const used = sold.get(`${typeId}>${to}`) ?? 0;
+        const used = sold.get(soldKey(typeId, to)) ?? 0;
         const fits =
-          shipHolds.length > 0 && row.candidate.unitVolumeM3 > 0
+          hasShip && row.candidate.unitVolumeM3 > 0
             ? freeM3 / row.candidate.unitVolumeM3
             : Infinity;
         const units = Math.min(row.suggestedUnits - used, fits);
@@ -128,23 +135,22 @@ export function planCarry(input: CarryInput): (CarryLegPlan | null)[] {
       .filter((line) => line.quantity > 0)
       .map((line) => ({ ...line, buyAt: from, sellAt: sellAt.get(line.typeId)! }));
     for (const line of bought) {
-      const key = `${line.typeId}>${line.sellAt}`;
+      const key = soldKey(line.typeId, line.sellAt);
       sold.set(key, (sold.get(key) ?? 0) + line.quantity);
     }
-    const holds = shipHolds.map((h) => ({
-      ...h,
-      usedM3: carriedM3(aboard, h.kind) + (trip.holds.find((t) => t.kind === h.kind)?.usedM3 ?? 0),
-    }));
-    const carriedIn = aboard;
-    aboard = [...aboard, ...bought];
-    if (left !== null) left = Math.max(0, left - trip.totals.cost);
-    return {
+    legs.push({
       profit: trip.totals.profit,
       cost: trip.totals.cost,
       bought,
-      carriedIn,
-      holds,
+      carriedIn: aboard,
+      holds: shipHolds.map((h, k) => ({
+        ...h,
+        usedM3: carried[k]! + (trip.holds.find((t) => t.kind === h.kind)?.usedM3 ?? 0),
+      })),
       binding: full ? 'space' : trip.binding,
-    };
-  });
+    });
+    aboard = [...aboard, ...bought];
+    if (left !== null) left = Math.max(0, left - trip.totals.cost);
+  }
+  return legs;
 }

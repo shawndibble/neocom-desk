@@ -13,10 +13,8 @@ import { scanHaulingLane } from './haulingScanRun';
 import { filterHaulingRows, toViewRows, type HaulingFilters } from './haulingView';
 import type { HaulingFees } from './useHaulingScan';
 
-export type LoopLegPlan = CarryLegPlan;
-
 export interface HaulingLoopResult {
-  loop: LoopPlan<LoopLegPlan> | null;
+  loop: LoopPlan<CarryLegPlan> | null;
   hubOf: (id: string) => TradeHub | undefined;
   startSystemId: number | null;
   startHub: TradeHub | null;
@@ -154,7 +152,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       holds,
       fees: fees.at(TRADE_HUBS[0]!),
     };
-    const loop = planLoop<LoopLegPlan>({
+    const loop = planLoop<CarryLegPlan>({
       hubs: hubIds,
       start: startHub?.id ?? HOME,
       budget: maxSpend,
