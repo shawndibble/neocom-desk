@@ -15230,7 +15230,12 @@
         "staysLabel": "Items that stay aboard",
         "nothingBought": "Nothing to buy on this leg.",
         "copyFailed": "Couldn't copy the list.",
-        "fly": "Fly in Route Safety"
+        "fly": "Fly in Route Safety",
+        "sellNowFill": {
+          "label": "Fill the rest with Sell now items",
+          "loading": "Scanning buy orders…",
+          "failed": "Couldn't load buy orders."
+        }
       }
     },
     "appraisal": {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CargoHold } from './cargoHolds';
 import { planCarry, type CarryInput, type CarryRow } from './haulingCarry';
 import { HOME } from './haulingLoop';
-import { planTrip, type TripCandidate } from './haulingPlan';
+import { planTrip, postsOrder, type TripCandidate } from './haulingPlan';
 
 const FEES = {
   accountingLevel: 5,
@@ -222,5 +222,53 @@ describe('planCarry', () => {
       )
     );
     expect(leg!.bought.map((l) => l.sellAt)).toEqual(['b']);
+  });
+
+  describe('Sell now top-up', () => {
+    const instant = (typeId: number, profitPerUnit = 30) =>
+      row(typeId, { destBuyLadder: [{ price: 140, units: 100_000, orders: 1 }] }, profitPerUnit);
+
+    it('fills what the free order slots leave with Sell now items, which need no slot', () => {
+      const [leg] = planCarry(
+        input(
+          { 'a>b': [row(1, { demandCapUnits: 200 }), row(2, { demandCapUnits: 200 })] },
+          {
+            path: ['a', 'b'],
+            orderSlots: 1,
+            topUp: (from, to) => (from === 'a' && to === 'b' ? [instant(2), instant(3)] : []),
+          }
+        )
+      );
+      expect(leg!.bought.map((l) => [l.typeId, postsOrder(l.candidate)])).toEqual([
+        [1, true],
+        [2, false],
+      ]);
+      expect(leg!.orders).toBe(1);
+    });
+
+    it('buys no Sell now item once the listed items fill the hold', () => {
+      const [leg] = planCarry(
+        input(
+          { 'a>b': [row(1)] },
+          {
+            path: ['a', 'b'],
+            holds: hold(500),
+            topUp: () => [instant(3)],
+          }
+        )
+      );
+      expect(leg!.bought.map((l) => l.typeId)).toEqual([1]);
+    });
+
+    it('spends only what the listed items leave of the budget', () => {
+      const [leg] = planCarry(
+        input(
+          { 'a>b': [row(1, { demandCapUnits: 100 })] },
+          { path: ['a', 'b'], holds: null, budget: 15_000, topUp: () => [instant(3)] }
+        )
+      );
+      expect(leg!.cost).toBeLessThanOrEqual(15_000 + 1e-6);
+      expect(leg!.bought.map((l) => l.typeId)).toEqual([1, 3]);
+    });
   });
 });

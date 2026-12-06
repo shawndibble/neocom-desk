@@ -127,6 +127,7 @@ const HAULING_URL_FILTERS = {
   demand: enumParam(['steady', 'any'] as const, DEFAULT_HAULING_FILTER.demand),
   maxprice: optionalIntParam({ min: 1 }),
   spend: optionalIntParam({ min: 1 }),
+  fill: enumParam(['off', 'now'] as const, 'off'),
 };
 
 function haulingUrl(hubId: TradeHub['id']) {
@@ -313,7 +314,11 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     }),
     [params.days, params.margin, params.demand, params.maxprice]
   );
-  const { state: loopState, refresh: refreshLoopScan } = useHaulingLoop({
+  const {
+    state: loopState,
+    refresh: refreshLoopScan,
+    fill: sellNowFill,
+  } = useHaulingLoop({
     hubIds: params.hubs,
     characterId: activeCharacterId,
     categoryId,
@@ -323,6 +328,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     orderSlots: orderSlots?.free ?? null,
     holds: cargo?.holds ?? null,
     fees,
+    sellNowFill: params.fill === 'now',
     enabled: loopShape,
   });
 
@@ -679,6 +685,14 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         budgetSet={maxSpend !== null}
         cargoSet={cargoSet}
         orderSlots={listingSlots}
+        fill={
+          instant
+            ? null
+            : {
+                ...sellNowFill,
+                set: (on) => setParams({ fill: on ? 'now' : 'off' }),
+              }
+        }
         cargoControl={
           <HaulingCargoControl
             characterId={activeCharacterId}

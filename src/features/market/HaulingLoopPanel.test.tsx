@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import type { CarryLegPlan, CarryLine } from '@/engine/market/haulingCarry';
 import { TRADE_HUBS } from '@/market/hubs';
-import { HaulingLoopPanel } from './HaulingLoopPanel';
+import { HaulingLoopPanel, type LoopFill } from './HaulingLoopPanel';
 import { withItemActions } from './__fixtures__/itemActions';
 import type { InstantHaulingScanRow } from './haulingData';
 import { toViewRows } from './haulingView';
@@ -104,7 +104,8 @@ const ready: HaulingLoopState = {
 function renderPanel(
   state: HaulingLoopState,
   budgetSet = false,
-  orderSlots: OrderSlots | null = null
+  orderSlots: OrderSlots | null = null,
+  fill: LoopFill | null = null
 ) {
   return render(
     withItemActions(
@@ -115,6 +116,7 @@ function renderPanel(
           budgetSet={budgetSet}
           cargoSet={false}
           orderSlots={orderSlots}
+          fill={fill}
           cargoControl={<button type="button">Ship</button>}
         />
       </MemoryRouter>
@@ -184,6 +186,45 @@ describe('HaulingLoopPanel', () => {
     expect(
       screen.getByText('Skipped Rens: no known route to it with your route settings.')
     ).toBeTruthy();
+  });
+
+  it('offers to fill the rest with Sell now items when the order slots are the limit', () => {
+    const set = vi.fn();
+    const legs = ready.status === 'ready' ? ready.loop!.legs : [];
+    renderPanel(
+      {
+        ...ready,
+        loop: {
+          ...ready.loop!,
+          legs: legs.map((leg, i) =>
+            i === 0 && leg.plan ? { ...leg, plan: { ...leg.plan, binding: 'slots' as const } } : leg
+          ),
+        },
+      } as HaulingLoopState,
+      false,
+      null,
+      { status: 'off', retry: () => {}, set }
+    );
+    fireEvent.click(screen.getByLabelText('Fill the rest with Sell now items'));
+    expect(set).toHaveBeenCalledWith(true);
+  });
+
+  it('keeps the Sell now fill control, checked, once it is on', () => {
+    renderPanel(ready, false, null, { status: 'loading', retry: () => {}, set: () => {} });
+    expect(screen.getByLabelText('Fill the rest with Sell now items')).toBeChecked();
+  });
+
+  it('offers a retry when the Sell now scan fails', () => {
+    const retry = vi.fn();
+    renderPanel(ready, false, null, { status: 'failed', retry, set: () => {} });
+    expect(screen.getByRole('alert').textContent).toBe("Couldn't load buy orders.");
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(retry).toHaveBeenCalled();
+  });
+
+  it('hides the Sell now fill control when nothing limits the order slots', () => {
+    renderPanel(ready, false, null, { status: 'off', retry: () => {}, set: () => {} });
+    expect(screen.queryByLabelText('Fill the rest with Sell now items')).toBeNull();
   });
 
   it('says why a leg is empty', () => {
