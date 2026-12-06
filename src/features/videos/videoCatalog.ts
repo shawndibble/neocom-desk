@@ -16,7 +16,7 @@ export const PROMO_VIDEO = {
 
 export const TOUR_VIDEOS = {
   evening: { youtubeId: 'GGYrxM6qMho', duration: '5:40' },
-  undock: { youtubeId: 'TrZTghXJmkA', duration: '3:23' },
+  undock: { youtubeId: 'Z207CMwRzOs', duration: '4:43' },
   industry: { youtubeId: 'rOPpdivF4nI', duration: '3:27' },
   corp: { youtubeId: 'vKHBrUn08vE', duration: '2:58' },
   skills: { youtubeId: '2QDZBIaLncE', duration: '5:14' },
