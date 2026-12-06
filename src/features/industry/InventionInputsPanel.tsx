@@ -77,7 +77,6 @@ export function InventionInputsPanel({
     scopedQuantityFor: detection.scopedQuantityFor,
   });
   const nameFor = (typeID: number) => nameForType(catalog, typeID);
-  const t1Name = nameFor(model.t1BlueprintTypeID);
   const rows: InputRow[] = [
     ...model.inputs.map((line): InputRow => ({ kind: 'item', key: `i${line.typeID}`, line })),
     ...model.jobs.map((job): InputRow => ({ kind: 'job', key: `j${job.kind}`, job })),
@@ -90,11 +89,12 @@ export function InventionInputsPanel({
       id: 'input',
       header: t('industry.inventionPage.inputColumn'),
       primary: true,
+      headerCellClassName: 'max-xl:w-40',
       render: (row) =>
         row.kind === 'item'
           ? nameFor(row.line.typeID)
           : row.job.kind === 'copy'
-            ? t('industry.inventionPage.copyJob', { blueprint: t1Name, count: row.job.count })
+            ? t('industry.inventionPage.copyJob', { count: row.job.count })
             : t('industry.inventionPage.inventionJobs'),
     },
     {
@@ -202,7 +202,7 @@ export function InventionInputsPanel({
           />
         );
         return (
-          <span className="flex flex-col items-start gap-0.5 sm:items-end">
+          <span className="inline-flex flex-col items-start gap-0.5 sm:items-end">
             {unitPrice === null ? (
               priceInput()
             ) : (
@@ -252,7 +252,6 @@ export function InventionInputsPanel({
   return (
     <Panel
       title={t('industry.inventionPage.inputsTitle', { count: model.attempts })}
-      padded={false}
       actions={
         <PlanMaterialsActions
           fetchedAt={null}
@@ -263,7 +262,7 @@ export function InventionInputsPanel({
         />
       }
     >
-      <div className="px-3 pt-3 pb-2">
+      <div className="mb-3">
         <PlanOwnedStockControl
           scope={plan.ownedStockScope}
           includeCorpAssets={plan.includeCorpAssets ?? false}
@@ -283,6 +282,7 @@ export function InventionInputsPanel({
             columns={columns}
             rows={rows}
             rowKey={(row) => row.key}
+            className="table-fixed"
             density="compact"
             stackLayout="dense"
             groupBy={{

@@ -401,7 +401,7 @@ export function PlanHeroFooter({ children }: { children: ReactNode }) {
   );
 }
 
-function HeroStat({
+export function HeroStat({
   label,
   accessory,
   note,
