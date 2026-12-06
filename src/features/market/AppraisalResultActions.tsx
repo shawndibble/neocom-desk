@@ -78,7 +78,6 @@ export function AppraisalResultActions({
         size="sm"
         icon={<Icon.Orders />}
         label={t('market.appraisal.sellPlan.open')}
-        visibleLabel={t('market.appraisal.sellPlan.open')}
         onClick={onOpenSellPlan}
       />
       <ColumnPickerMenu
