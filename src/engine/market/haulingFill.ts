@@ -15,6 +15,7 @@ export interface PlanFillInput {
   holds: readonly CargoHold[] | null;
   budgetIsk: number | null;
   fees: AppraisalNetFees;
+  orderSlots?: number | null;
   before?: TripPlan;
 }
 
@@ -26,9 +27,10 @@ export interface PlanFill {
 }
 
 export function planFill(input: PlanFillInput): PlanFill {
-  const { current, overrides, holds, budgetIsk, fees } = input;
+  const { current, overrides, holds, budgetIsk, fees, orderSlots } = input;
   const before =
-    input.before ?? planTrip({ candidates: current, overrides, holds, budgetIsk, fees });
+    input.before ??
+    planTrip({ candidates: current, overrides, holds, budgetIsk, fees, orderSlots });
 
   const pinned = new Map<number, TripOverride>(
     before.lines.map((line) => [
@@ -51,6 +53,7 @@ export function planFill(input: PlanFillInput): PlanFill {
     holds,
     budgetIsk,
     fees,
+    orderSlots,
   });
 
   const extraIds = new Set(extras.map((c) => c.typeId));

@@ -179,6 +179,22 @@ describe('planTrip', () => {
     });
   });
 
+  it('does not blame the slots for an item that had no sales to fill anyway', () => {
+    const plan = planTrip({
+      candidates: [
+        candidate({ typeId: 1, expectedPrice: 200 }),
+        candidate({ typeId: 2, demandCapUnits: 0 }),
+      ],
+      holds: null,
+      budgetIsk: null,
+      fees: FEES,
+      overrides: NO_OVERRIDES,
+      orderSlots: 1,
+    });
+    expect(plan.lines.find((l) => l.typeId === 2)!.limitedBy).not.toBe('slots');
+    expect(plan.binding).toBe('sales');
+  });
+
   it('needs no order slot to sell into buy orders', () => {
     const plan = planTrip({
       candidates: [

@@ -233,7 +233,7 @@ function LegItems({
     <DataTable
       label={label}
       columns={columns[section]}
-      rows={rows}
+      rows={byProfit(rows)}
       defaultSort={LOOP_DEFAULT_SORT[section]}
       rowKey={lineKey}
       selectedRowKey={openKey}

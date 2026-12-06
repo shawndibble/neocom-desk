@@ -17,7 +17,7 @@ import type { HaulingEnd } from './haulingHubs';
 import { scanHaulingLane } from './haulingScanRun';
 import type { HaulingFeesAt } from './haulingView';
 import { tradeHubStanding, useTradeHubStandings, zeroStandingsAt } from './useTradeHubStandings';
-import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
 
 export type HaulingScanState =
   | { status: 'loading'; progress: HaulingProgress | null }
@@ -119,7 +119,10 @@ export interface OrderSlots {
   total: number;
 }
 
-export function useOrderSlots(characterId: number | null): OrderSlots | null {
+export function useOrderSlots(characterId: number | null): {
+  slots: OrderSlots | null;
+  reload: () => void;
+} {
   const load = useCallback(async (): Promise<OrderSlots | null> => {
     if (characterId === null) return null;
     const [corrected, open] = await Promise.all([
@@ -130,5 +133,7 @@ export function useOrderSlots(characterId: number | null): OrderSlots | null {
     const total = maxMarketOrders(corrected.trained);
     return { free: Math.max(0, total - open.cached.data.length), total };
   }, [characterId]);
-  return useKeyedLoad(characterId === null ? null : String(characterId), load).data ?? null;
+  const key = characterId === null ? null : String(characterId);
+  const loaded = useKeptLoad(useKeyedLoad(key, load), key ?? '');
+  return { slots: loaded.data ?? null, reload: loaded.retry };
 }

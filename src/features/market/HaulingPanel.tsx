@@ -297,7 +297,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     params.maxprice
   );
   const fees = useHaulingFees(activeCharacterId);
-  const orderSlots = useOrderSlots(activeCharacterId);
+  const { slots: orderSlots, reload: reloadSlots } = useOrderSlots(activeCharacterId);
   const loopPicker = useLoopColumnPicker();
 
   const rowFilters = useMemo<HaulingFilters>(
@@ -309,7 +309,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     }),
     [params.days, params.margin, params.demand, params.maxprice]
   );
-  const { state: loopState, refresh: refreshLoop } = useHaulingLoop({
+  const { state: loopState, refresh: refreshLoopScan } = useHaulingLoop({
     hubIds: params.hubs,
     characterId: activeCharacterId,
     categoryId,
@@ -413,12 +413,17 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     scanKey,
   });
   const resetFill = fill.reset;
+  const refreshLoop = useCallback(() => {
+    refreshLoopScan();
+    reloadSlots();
+  }, [refreshLoopScan, reloadSlots]);
   const reload = useCallback(() => {
     refresh();
+    reloadSlots();
     const dropped = resetFill();
     if (dropped.size === 0) return;
     setOverrides((current) => new Map([...current].filter(([id]) => !dropped.has(id))));
-  }, [refresh, resetFill, setOverrides]);
+  }, [refresh, reloadSlots, resetFill, setOverrides]);
   useEffect(() => {
     onRefreshInfoChange?.({
       refresh: loopShape ? refreshLoop : reload,

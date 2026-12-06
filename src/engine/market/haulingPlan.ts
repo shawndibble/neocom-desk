@@ -319,7 +319,7 @@ export function planTrip(input: PlanTripInput): TripPlan {
   for (const { candidate, cap, capLimit } of sized) {
     let quantity = cap;
     let limitedBy: QuantityLimit = capLimit;
-    if (postsOrder(candidate) && slotsLeft <= 0) {
+    if (cap > 0 && postsOrder(candidate) && slotsLeft <= 0) {
       quantity = 0;
       limitedBy = 'slots';
     }
