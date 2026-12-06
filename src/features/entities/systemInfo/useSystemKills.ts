@@ -1,9 +1,8 @@
 import { useCallback } from 'react';
 import { summarizeSystemKills, type SystemKillsSummary } from '@/engine/route/systemKills';
-import { KILLS_DAY_SECONDS } from '@/lib/zkillboard';
+import { KILLS_DAY_SECONDS, type ZkillRead } from '@/lib/zkillboard';
 import { useWindowedLoad, type AsyncLoad } from '@/lib/useAsyncLoad';
 import { loadSystemRecentKills, RECENT_KILLS_TTL_MS } from '@/features/travel/routeKillsData';
-import type { ZkillRead } from './ZkillGate';
 
 export type SystemKillsLoad = AsyncLoad<ZkillRead<SystemKillsSummary>>;
 

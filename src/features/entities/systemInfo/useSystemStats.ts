@@ -1,12 +1,8 @@
 import { useCallback } from 'react';
-import { fetchSystemStats, type SystemStats } from '@/lib/zkillboard';
+import { fetchSystemStats, type SystemStats, type ZkillRead } from '@/lib/zkillboard';
 import { useKeyedLoad, type AsyncLoad } from '@/lib/useAsyncLoad';
-import type { ZkillRead } from './ZkillGate';
 
 export function useSystemStats(systemId: number): AsyncLoad<ZkillRead<SystemStats>> {
-  const load = useCallback(async (): Promise<ZkillRead<SystemStats>> => {
-    const result = await fetchSystemStats(systemId);
-    return result.ok ? { ok: true, value: result.stats } : result;
-  }, [systemId]);
+  const load = useCallback(() => fetchSystemStats(systemId), [systemId]);
   return useKeyedLoad(String(systemId), load);
 }

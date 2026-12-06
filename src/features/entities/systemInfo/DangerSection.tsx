@@ -36,12 +36,18 @@ export function DangerSection({ systemId }: { systemId: number }) {
             />
             <StatTile
               label={t('placeInfo.system.soloKills')}
-              value={stats.soloRatio === null ? NO_DATA : `${Math.round(stats.soloRatio)}%`}
+              value={
+                stats.soloRatio === null ? NO_DATA : `${formatNumber(Math.round(stats.soloRatio))}%`
+              }
               sub={t('placeInfo.system.allTime')}
             />
             <StatTile
               label={t('placeInfo.system.averageGang')}
-              value={stats.avgGangSize === null ? NO_DATA : stats.avgGangSize.toFixed(1)}
+              value={
+                stats.avgGangSize === null
+                  ? NO_DATA
+                  : formatNumber(Math.round(stats.avgGangSize * 10) / 10)
+              }
               sub={t('placeInfo.system.allTime')}
             />
           </div>

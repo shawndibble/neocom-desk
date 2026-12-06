@@ -2,10 +2,8 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Spinner } from '@/components/ui';
 import type { AsyncLoad } from '@/lib/useAsyncLoad';
-import type { ZkillFailureReason } from '@/lib/zkillboard';
+import type { ZkillRead } from '@/lib/zkillboard';
 import { zkillFailureKey } from '@/lib/zkillFailureKey';
-
-export type ZkillRead<T> = { ok: true; value: T } | { ok: false; reason: ZkillFailureReason };
 
 export function ZkillGate<T>({
   load,

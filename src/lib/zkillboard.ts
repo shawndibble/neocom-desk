@@ -825,8 +825,9 @@ export interface SystemStats {
   months: SystemMonth[];
 }
 
-export type SystemStatsResult =
-  { ok: true; stats: SystemStats } | { ok: false; reason: ZkillFailureReason };
+export type ZkillRead<T> = { ok: true; value: T } | { ok: false; reason: ZkillFailureReason };
+
+export type SystemStatsResult = ZkillRead<SystemStats>;
 
 const STAT_MONTHS = 12;
 const HOURS_PER_DAY = 24;
@@ -899,5 +900,5 @@ export async function fetchSystemStats(systemId: number): Promise<SystemStatsRes
       return settle(key, parseSystemStats(result.body), 'parse');
     })
   );
-  return stats === null ? { ok: false, reason: failureReason(key) } : { ok: true, stats };
+  return stats === null ? { ok: false, reason: failureReason(key) } : { ok: true, value: stats };
 }

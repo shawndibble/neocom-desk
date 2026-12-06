@@ -92,7 +92,7 @@ describe('fetchSystemStats', () => {
       'https://zkillboard.com/api/stats/solarSystemID/30000142/',
       { signal: expect.any(AbortSignal) }
     );
-    expect(first.ok && first.stats.week?.kills).toBe(1575);
+    expect(first.ok && first.value.week?.kills).toBe(1575);
   });
 
   it('fails with the cause on a rate limit', async () => {

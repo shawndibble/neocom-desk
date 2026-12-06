@@ -9,7 +9,7 @@ _Recorded 2026-12-06._
 - **No danger percentage and no "busier than" ranking.** There is no source for either in the app, so neither is shown. Colour is Kill heat on the ship-kill figure, with the number always printed.
 - **No research cost index.** The cost-index feed the app reads is manufacturing and reaction only.
 - **Station services are a filter, not a pill on every row.** Chips with match counts narrow the station list (all picked services must match), rows show the name without the system's own name, and a system with more than six stations shows six until Show all. A station's full service list stays in its own Place Info.
-- **No Show on map or Avoid button in the modal.** Set destination and View route already cover going there; the Star Map panel owns map and avoid actions, so a second set here would duplicate them.
+- **Show on map and Avoid sit beside Set destination (revised).** Shawn's mockup carried both and asked for no section to be missing. Avoid shares `useAvoidSystem` with the Star Map panel, so the two surfaces cannot disagree.
 - **A zKillboard read is a single page of 200.** Kills past it are missing, the 24-hour figures read with a plus sign and the bars say the oldest hours may be missing. A page that loses entries to parsing can read as short without the plus; accepted.
 
 ## Follow-up: Danger and activity pattern

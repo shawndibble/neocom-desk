@@ -108,7 +108,7 @@ vi.mock('@/lib/zkillboard', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/zkillboard')>()),
   fetchSystemStats: vi.fn(async () => ({
     ok: true,
-    stats: {
+    value: {
       week: { kills: 1575, pilots: 797, corporations: 399, alliances: 128, ships: 222 },
       soloRatio: 42.7,
       avgGangSize: 2.1,
