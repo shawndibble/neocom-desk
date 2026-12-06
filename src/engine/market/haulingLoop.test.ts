@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { HOME, planLoop, type LoopInput } from './haulingLoop';
+
+const JUMPS: Record<string, number> = {
+  'home>a': 1,
+  'home>b': 10,
+  'home>c': 10,
+  'a>b': 5,
+  'b>c': 5,
+  'a>c': 20,
+};
+
+function jumps(from: string, to: string): number | null {
+  return JUMPS[`${from}>${to}`] ?? JUMPS[`${to}>${from}`] ?? null;
+}
+
+function input(over: Partial<LoopInput<{ profit: number; cost: number }>> = {}) {
+  return {
+    hubs: ['a', 'b', 'c'],
+    start: HOME,
+    budget: null,
+    jumps,
+    planLeg: (from: string, to: string) => ({ profit: from < to ? 10 : 1, cost: 100 }),
+    ...over,
+  };
+}
+
+describe('planLoop', () => {
+  it('plans nothing for fewer than two hubs', () => {
+    expect(planLoop(input({ hubs: ['a'] }))).toBeNull();
+    expect(planLoop(input({ hubs: [] }))).toBeNull();
+  });
+
+  it('tries every order and ranks by ISK per jump', () => {
+    const loop = planLoop(input())!;
+    expect(loop.legs.map((l) => `${l.from}>${l.to}`)).toEqual(['home>a', 'a>b', 'b>c', 'c>home']);
+    expect(loop.jumps).toBe(21);
+    expect(loop.profit).toBe(20);
+    expect(loop.iskPerJump).toBeCloseTo(20 / 21);
+  });
+
+  it('carries no cargo on a leg to or from a start that is not a hub, but counts its jumps', () => {
+    const loop = planLoop(input())!;
+    expect(loop.legs[0]).toMatchObject({ from: HOME, to: 'a', jumps: 1, plan: null });
+    expect(loop.legs[3]).toMatchObject({ from: 'c', to: HOME, jumps: 10, plan: null });
+  });
+
+  it('starts and ends at a chosen hub without an empty first leg', () => {
+    const loop = planLoop(input({ start: 'b' }))!;
+    expect(loop.legs[0]!.from).toBe('b');
+    expect(loop.legs.at(-1)!.to).toBe('b');
+    expect(loop.legs).toHaveLength(3);
+    expect(loop.legs.every((l) => l.plan !== null)).toBe(true);
+  });
+
+  it('ranks an order with unknown jumps below every order with known jumps', () => {
+    const loop = planLoop(
+      input({
+        jumps: (from, to) => (from === 'home' && to === 'a' ? null : jumps(from, to)),
+      })
+    )!;
+    expect(loop.legs[0]!.to).not.toBe('a');
+    expect(loop.iskPerJump).not.toBeNull();
+  });
+
+  it('gives no ISK per jump when every order has an unknown leg', () => {
+    const loop = planLoop(input({ jumps: () => null }))!;
+    expect(loop.jumps).toBeNull();
+    expect(loop.iskPerJump).toBeNull();
+    expect(loop.profit).toBe(20);
+  });
+
+  it('shares one budget across the loop: each leg gets what earlier legs left', () => {
+    const budgets: (number | null)[] = [];
+    planLoop(
+      input({
+        hubs: ['a', 'b'],
+        start: 'a',
+        budget: 250,
+        planLeg: (_from, _to, left) => {
+          budgets.push(left);
+          return { profit: 1, cost: 100 };
+        },
+      })
+    );
+    expect(budgets.slice(0, 2)).toEqual([250, 150]);
+  });
+});

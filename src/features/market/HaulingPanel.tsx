@@ -38,13 +38,13 @@ import { useElementNarrowerThan } from '@/lib/useElementNarrowerThan';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { multibuyText } from '@/engine/market/haulingPlan';
 import { writeToClipboard } from '@/lib/clipboard';
-import { enumParam, intParam, optionalIntParam } from '@/lib/urlState';
+import { enumParam, enumSetParam, intParam, optionalIntParam } from '@/lib/urlState';
 import {
   useRememberedUrlParams,
   type RememberedDefaults,
   type UrlParamValues,
 } from '@/lib/useUrlState';
-import type { TradeHub } from '@/market/hubs';
+import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
 import { useTurnInOffersByHub } from '@/features/campaigns/useTurnIns';
 import { loadMarketGroups } from '@/sde/loadMarketSde';
 import type { MarketGroupNode } from '@/sde/marketTypes';
@@ -53,6 +53,8 @@ import { TableActionsMenu } from '@/components/ui/TableExport';
 import * as Icon from '@/components/ui/icons';
 import { HaulingCargoControl } from './HaulingCargoControl';
 import { HubField, IskCapField, CategorySelect, ModeSelect } from './HaulingFilterFields';
+import { HaulingLoopPanel, LoopControls } from './HaulingLoopPanel';
+import { useHaulingLoop } from './useHaulingLoop';
 import { useHaulingExport, useHaulingPlanState } from './useHaulingPlanState';
 import { useHaulingTable } from './useHaulingTable';
 import { HaulingItemActions, HaulingItemDetail } from './HaulingItemDetail';
@@ -97,6 +99,7 @@ import { useHaulingFees, useHaulingScan } from './useHaulingScan';
 import { useHaulingFill, useHaulingFillOffer } from './useHaulingFill';
 import {
   HAUL_MODES,
+  HAUL_SHAPES,
   MAX_BOOK_CANDIDATES,
   MAX_HISTORY_READS,
   type HaulingProgress,
@@ -115,6 +118,8 @@ const RAIL_GRID = { gridTemplateColumns: 'minmax(0, 1fr) 20rem' } as const;
 const MARGIN_CHOICES = [0, 3, 5, 10] as const;
 
 const HAULING_URL_FILTERS = {
+  shape: enumParam(HAUL_SHAPES, 'one'),
+  hubs: enumSetParam(DAILY_JOB_HUBS.map((hub) => hub.id)),
   cat: intParam(DEFAULT_HAULING_CATEGORY_ID),
   mode: enumParam(HAUL_MODES, 'list'),
   days: intParam(DEFAULT_HAULING_FILTER.days, { min: 0, max: 365 }),
@@ -281,6 +286,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   useHydratedStore(useHaulingCargo);
   const cargoSet = cargo !== null && cargo.holds.length > 0;
 
+  const loopShape = params.shape === 'loop';
   const bothAny = params.from === ANY_HUB && params.to === ANY_HUB;
   const sameHub = !bothAny && params.from === params.to;
   const { state, refresh } = useHaulingScan(
@@ -288,14 +294,15 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     to,
     categoryId,
     mode,
-    defaultHubHydrated && !sameHub && !bothAny,
+    defaultHubHydrated && !sameHub && !bothAny && !loopShape,
     params.maxprice
   );
   const fees = useHaulingFees(activeCharacterId);
 
-  const fetchedAt = state.status === 'ready' && !sameHub && !bothAny ? state.scan.fetchedAt : null;
-  const refreshDisabled = fetchedAt === null;
-
+  const loopHubs = useMemo(
+    () => DAILY_JOB_HUBS.filter((hub) => params.hubs.has(hub.id)),
+    [params.hubs]
+  );
   const rowFilters = useMemo<HaulingFilters>(
     () => ({
       maxDays: params.days === 0 ? null : params.days,
@@ -305,6 +312,27 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     }),
     [params.days, params.margin, params.demand, params.maxprice]
   );
+  const { state: loopState, refresh: refreshLoop } = useHaulingLoop({
+    hubs: loopHubs,
+    characterId: activeCharacterId,
+    categoryId,
+    mode,
+    filters: rowFilters,
+    maxSpend,
+    holds: cargo?.holds ?? null,
+    fees,
+    enabled: loopShape,
+  });
+
+  const fetchedAt = loopShape
+    ? loopState.status === 'ready'
+      ? loopState.fetchedAt
+      : null
+    : state.status === 'ready' && !sameHub && !bothAny
+      ? state.scan.fetchedAt
+      : null;
+  const refreshDisabled = fetchedAt === null;
+
   const viewRows = useMemo(
     () => (state.status === 'ready' ? toViewRows(state.scan.rows, fees.at) : []),
     [state, fees]
@@ -393,9 +421,13 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     setOverrides((current) => new Map([...current].filter(([id]) => !dropped.has(id))));
   }, [refresh, resetFill, setOverrides]);
   useEffect(() => {
-    onRefreshInfoChange?.({ refresh: reload, disabled: refreshDisabled, fetchedAt });
+    onRefreshInfoChange?.({
+      refresh: loopShape ? refreshLoop : reload,
+      disabled: refreshDisabled,
+      fetchedAt,
+    });
     return () => onRefreshInfoChange?.(null);
-  }, [onRefreshInfoChange, reload, refreshDisabled, fetchedAt]);
+  }, [onRefreshInfoChange, loopShape, refreshLoop, reload, refreshDisabled, fetchedAt]);
 
   const freeM3 = shownFreeM3(plan.holds);
 
@@ -611,7 +643,16 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   );
 
   let content: ReactNode;
-  if (bothAny) {
+  if (loopShape) {
+    content = (
+      <HaulingLoopPanel
+        state={loopState}
+        refresh={refreshLoop}
+        railShown={railShown}
+        budgetSet={maxSpend !== null}
+      />
+    );
+  } else if (bothAny) {
     content = (
       <Panel padded={false}>
         <EmptyState
@@ -881,34 +922,44 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
           value={filterValue}
           onChange={(next) => setParams(next)}
           active={activeHaulingFilters(filterValue, t, categoryName)}
-          resultCount={state.status === 'ready' ? tableRows.length : undefined}
+          resultCount={!loopShape && state.status === 'ready' ? tableRows.length : undefined}
           title={t('market.hauling.filters.title')}
           className="px-3 py-2.5"
           rowAlign="end"
           triggerSize="sm"
           search={
             <>
-              <HubField
-                label={t('market.hauling.from')}
-                value={params.from}
-                onChange={(id) =>
-                  setParams(pickHaulingHub({ from: params.from, to: params.to }, 'from', id))
-                }
+              <LoopControls
+                shape={params.shape}
+                onShapeChange={(shape) => setParams({ shape })}
+                hubs={loopShape ? params.hubs : undefined}
+                onHubsChange={(hubs) => setParams({ hubs })}
               />
-              <IconButton
-                variant="plain"
-                size="sm"
-                icon={<Icon.SwapEnds size={Icon.ICON_SIZE.sm} aria-hidden="true" />}
-                label={t('market.hauling.swapHubs')}
-                onClick={() => setParams({ from: params.to, to: params.from })}
-              />
-              <HubField
-                label={t('market.hauling.to')}
-                value={params.to}
-                onChange={(id) =>
-                  setParams(pickHaulingHub({ from: params.from, to: params.to }, 'to', id))
-                }
-              />
+              {!loopShape && (
+                <>
+                  <HubField
+                    label={t('market.hauling.from')}
+                    value={params.from}
+                    onChange={(id) =>
+                      setParams(pickHaulingHub({ from: params.from, to: params.to }, 'from', id))
+                    }
+                  />
+                  <IconButton
+                    variant="plain"
+                    size="sm"
+                    icon={<Icon.SwapEnds size={Icon.ICON_SIZE.sm} aria-hidden="true" />}
+                    label={t('market.hauling.swapHubs')}
+                    onClick={() => setParams({ from: params.to, to: params.from })}
+                  />
+                  <HubField
+                    label={t('market.hauling.to')}
+                    value={params.to}
+                    onChange={(id) =>
+                      setParams(pickHaulingHub({ from: params.from, to: params.to }, 'to', id))
+                    }
+                  />
+                </>
+              )}
               {!isNarrow && (
                 <>
                   <CategorySelect

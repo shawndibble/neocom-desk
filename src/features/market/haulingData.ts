@@ -45,6 +45,9 @@ export interface HaulingProgress {
   total: number;
 }
 
+export const HAUL_SHAPES = ['one', 'loop'] as const;
+export type HaulShape = (typeof HAUL_SHAPES)[number];
+
 export const HAUL_MODES = ['list', 'instant'] as const;
 export type HaulMode = (typeof HAUL_MODES)[number];
 

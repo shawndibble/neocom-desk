@@ -1,0 +1,8 @@
+# Scope decisions — Hauling Loop scope (issue #7136)
+
+_Recorded 2026-12-05 · issue #7136._
+
+- **The order search is exact; each leg's load is not.** Every order of the chosen hubs is tried (five hubs: 120 orders) and ranked by ISK per jump, then profit. Each leg's load is the same greedy **Trip Plan** One way builds, over the same capped lane scan, so the label says "best order of these hubs", never "best loop". An order with a leg of unknown jumps ranks below every order with known jumps, never as zero jumps.
+- **Max spend is one budget for the whole loop, spent leg by leg.** Each leg may spend only what the earlier legs left, in Sell order and Sell now alike; sale money is never reused on a later leg. Earlier legs spend first, so a later leg can get less than it could use, and the page says so whenever Max spend is set. Reusing sale money in Sell now was rejected: the two modes would plan differently.
+- **The start counts as a hub only when it is chosen.** A **Current System** that is a chosen hub starts and ends the loop there with no empty first leg. Any other Current System, a hub the pilot left unticked included, is a start that carries nothing: its first and last legs are empty, and their jumps still count. With no location, the loop starts and ends at the first chosen hub in hub order (Jita, Amarr, Dodixie, Rens, Hek).
+- **A leg opens a read-only Trip Plan.** The row opens the leg's items in the rail (a slide-over on a phone) with Copy multibuy. Editing quantities, ticking items off and Fill the free space stay One way only; a loop is a suggestion to fly, and editing one leg would reshuffle the budget of every later leg. Items opening in place under the row (mockup option B) was not chosen.

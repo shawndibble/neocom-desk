@@ -51,3 +51,12 @@ export const Hauling: Story = {};
 export const HaulingPhone: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
 };
+
+export const HaulingLoop: Story = {
+  parameters: { shell: { path: `${HAULING_PATH}&shape=loop&hubs=jita,amarr` } },
+};
+
+export const HaulingLoopPhone: Story = {
+  ...HaulingLoop,
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+};
