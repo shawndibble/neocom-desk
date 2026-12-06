@@ -90,7 +90,7 @@ describe('useRouteJump', () => {
   it('keeps one setup across renders, so the route does not replan on its own', async () => {
     mapReads();
     const { result, rerender } = renderHook(() => useRouteJump());
-    await waitFor(() => expect(result.current.setup?.docks).not.toBeNull());
+    await waitFor(() => expect(result.current.setup?.docks?.has(JITA)).toBe(true));
     const setup = result.current.setup;
     rerender();
     expect(result.current.setup).toBe(setup);
