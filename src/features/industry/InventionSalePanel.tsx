@@ -86,7 +86,7 @@ export function InventionSalePanel({ model, asks, onSalePriceChange }: Invention
             ? t('industry.inventionPage.noAsks')
             : t('industry.inventionPage.lowestAsk', {
                 price: formatIskCompact(lowestAsk),
-                count: asks.length,
+                count: model.sale.askCount,
               })}
         </span>
       </div>

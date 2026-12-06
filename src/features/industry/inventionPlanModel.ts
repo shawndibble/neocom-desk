@@ -158,8 +158,31 @@ function meanChance(chances: readonly number[], weights: readonly number[]): num
   return sum(chances.map((c, i) => c * weights[i]!)) / total;
 }
 
-function lowestAskPerRun(asks: readonly InventionComparableAsk[], me: number): number | null {
-  const perRun = asks.filter((a) => a.me === me && a.runs > 0).map((a) => a.price / a.runs);
+const COMPARABLE_RUNS_BAND = 0.5;
+
+export function isComparableAsk(
+  ask: Pick<InventionComparableAsk, 'me' | 'runs'>,
+  tier: { me: number; runs: number }
+): boolean {
+  return (
+    ask.runs > 0 &&
+    ask.me === tier.me &&
+    Math.abs(ask.runs - tier.runs) <= tier.runs * COMPARABLE_RUNS_BAND
+  );
+}
+
+function comparableAsksFor(
+  asks: readonly InventionComparableAsk[],
+  tier: { me: number; runs: number }
+): InventionComparableAsk[] {
+  return asks.filter((ask) => isComparableAsk(ask, tier));
+}
+
+function lowestAskPerRun(
+  asks: readonly InventionComparableAsk[],
+  tier: { me: number; runs: number }
+): number | null {
+  const perRun = comparableAsksFor(asks, tier).map((a) => a.price / a.runs);
   return perRun.length === 0 ? null : Math.min(...perRun);
 }
 
@@ -252,7 +275,7 @@ export function inventionPlanModel(input: InventionPlanModelInput): InventionPla
   const valuePerRun = (tier: InventionTier) =>
     rankFor === 'build'
       ? meMaterialDeltaPerRun(t2.blueprint, tier.runs, tier.me, productPrices, buildCtx)
-      : lowestAskPerRun(asks, tier.me);
+      : lowestAskPerRun(asks, tier);
 
   const rowsWith = (weights: readonly number[]) =>
     tiers.map((tier) => {
@@ -386,7 +409,8 @@ export function inventionPlanModel(input: InventionPlanModelInput): InventionPla
     : sum(inputs.map((l) => l.lineCost)) + sum(jobs.map((j) => j.fee ?? 0));
   const expectedPerCopy = total === null || expected <= 0 ? null : total / expected;
   const pricePerCopy = plan.productSalePrice ?? null;
-  const prices = asks.map((a) => a.price);
+  const usingAsks = comparableAsksFor(asks, usingTier);
+  const lowestPerRun = lowestAskPerRun(asks, usingTier);
 
   return {
     recipe,
@@ -425,8 +449,8 @@ export function inventionPlanModel(input: InventionPlanModelInput): InventionPla
       pricePerCopy,
       marginPerCopy:
         pricePerCopy === null || expectedPerCopy === null ? null : pricePerCopy - expectedPerCopy,
-      lowestAsk: prices.length === 0 ? null : Math.min(...prices),
-      askCount: asks.length,
+      lowestAsk: lowestPerRun === null ? null : lowestPerRun * usingTier.runs,
+      askCount: usingAsks.length,
     },
   };
 }

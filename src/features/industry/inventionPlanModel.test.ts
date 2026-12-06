@@ -6,6 +6,7 @@ import type { InventionPlanRecord } from './inventionPlan';
 import {
   inventionCostIndexMissing,
   inventionPlanModel,
+  isComparableAsk,
   type InventionInventorInput,
   type InventionPlanModelInput,
 } from './inventionPlanModel';
@@ -256,9 +257,39 @@ describe('inventionPlanModel', () => {
     expect(model.sale).toMatchObject({
       pricePerCopy: 30_000_000,
       lowestAsk: 30_000_000,
-      askCount: 2,
+      askCount: 1,
     });
     expect(model.sale.marginPerCopy).toBeCloseTo(30_000_000 - model.costs.expectedPerCopy!, 2);
+  });
+});
+
+describe('comparable asks', () => {
+  it('are the same ME with runs within half either way of the tier', () => {
+    const tier = { me: 2, runs: 10 };
+    expect(isComparableAsk({ me: 2, runs: 10 }, tier)).toBe(true);
+    expect(isComparableAsk({ me: 2, runs: 5 }, tier)).toBe(true);
+    expect(isComparableAsk({ me: 2, runs: 15 }, tier)).toBe(true);
+    expect(isComparableAsk({ me: 2, runs: 4 }, tier)).toBe(false);
+    expect(isComparableAsk({ me: 2, runs: 16 }, tier)).toBe(false);
+    expect(isComparableAsk({ me: 3, runs: 10 }, tier)).toBe(false);
+  });
+
+  it('alone drive the sell score, the lowest ask and its count, per copy at the tier runs', () => {
+    const model = inventionPlanModel(
+      input({
+        plan: plan({ rankFor: 'sell', decryptorTypeID: null }),
+        comparableAsks: [
+          { me: 2, runs: 10, price: 30_000_000 },
+          { me: 2, runs: 12, price: 33_600_000 },
+          { me: 2, runs: 1, price: 1_000_000 },
+          { me: 4, runs: 10, price: 2_000_000 },
+        ],
+      })
+    )!;
+    expect(model.using.decryptorTypeID).toBeNull();
+    expect(model.sale.lowestAsk).toBeCloseTo(28_000_000, 2);
+    expect(model.sale.askCount).toBe(2);
+    expect(model.using.score).toBeCloseTo(2_800_000 - model.using.costPerRun!, 2);
   });
 });
 

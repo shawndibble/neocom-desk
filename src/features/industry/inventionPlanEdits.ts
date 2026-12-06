@@ -1,7 +1,7 @@
 import type { InventionPlanSettings } from '@/db';
 import { effectivePrice, type BpcContractRow } from '@/engine/contracts/bpcSearch';
 import { splitInventionAttempts, type InventorCapacity } from '@/engine/industry/invention';
-import type { InventionComparableAsk } from './inventionPlanModel';
+import { isComparableAsk, type InventionComparableAsk } from './inventionPlanModel';
 
 export function withInventionSettings(
   settings: InventionPlanSettings,
@@ -58,7 +58,7 @@ export function comparableInventionAsks(
       },
     ];
   });
-  const matches = (ask: InventionAskRow) => ask.me === tier.me && ask.runs === tier.runs;
+  const matches = (ask: InventionAskRow) => isComparableAsk(ask, tier);
   return asks.sort(
     (a, b) => Number(matches(b)) - Number(matches(a)) || a.price / a.runs - b.price / b.runs
   );
