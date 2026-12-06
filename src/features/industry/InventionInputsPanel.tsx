@@ -88,6 +88,7 @@ export function InventionInputsPanel({
     {
       id: 'need',
       header: t('industry.errands.need'),
+      stackAffix: { before: `${t('industry.errands.need')} ` },
       align: 'right',
       className: 'tabular-nums',
       headerCellClassName: 'w-20',
@@ -96,10 +97,11 @@ export function InventionInputsPanel({
     {
       id: 'have',
       header: t('industry.errands.haveColumn'),
+      stackEdge: 'end',
       align: 'right',
       headerCellClassName: 'w-32',
       render: (row) => {
-        if (row.kind === 'job') return null;
+        if (row.kind === 'job') return <span data-dense-omit />;
         const { line } = row;
         const name = nameFor(line.typeID);
         const owned = ownedFor(line.typeID);
@@ -131,11 +133,14 @@ export function InventionInputsPanel({
     {
       id: 'toBuy',
       header: t('industry.errands.buyColumn'),
+      stackAffix: { before: `${t('industry.errands.buyColumn')} ` },
       align: 'right',
       className: 'tabular-nums',
       headerCellClassName: 'w-20',
       render: (row) =>
-        row.kind === 'job' ? null : row.line.remainingQuantity === 0 ? (
+        row.kind === 'job' ? (
+          <span data-dense-omit />
+        ) : row.line.remainingQuantity === 0 ? (
           <NotApplicable />
         ) : (
           formatCount(row.line.remainingQuantity)
@@ -144,6 +149,7 @@ export function InventionInputsPanel({
     {
       id: 'price',
       header: t('industry.price'),
+      stackEdge: 'end',
       align: 'right',
       headerCellClassName: 'w-28',
       render: (row) => {

@@ -49,11 +49,15 @@ export function InventionRunsPanel({
         wrapMeta
         metaOwnRow
         meta={
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 max-md:order-last max-md:basis-full empty:hidden">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 max-md:order-last max-md:basis-full empty:hidden md:min-w-0 md:flex-1 md:basis-0 md:flex-nowrap">
             {rollup.count > 0 && (
-              <span className="text-xs tabular-nums text-text-dim">{summary}</span>
+              <span className="text-xs tabular-nums text-text-dim md:min-w-0 md:truncate">
+                {summary}
+              </span>
             )}
-            <UnloggedDeliveriesButton count={jobs.length} onClick={() => setLogging(true)} />
+            <span className="shrink-0 empty:hidden">
+              <UnloggedDeliveriesButton count={jobs.length} onClick={() => setLogging(true)} />
+            </span>
           </span>
         }
         expanded={expanded}

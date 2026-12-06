@@ -121,7 +121,6 @@ export function InventionPlanHero({
             </span>
           </span>
           <span className="text-sm whitespace-nowrap text-text-dim tabular-nums">
-            ·{' '}
             <HintText content={t('industry.inventionPage.estimateHint')}>
               {formatDuration(model.seconds.total)}
             </HintText>

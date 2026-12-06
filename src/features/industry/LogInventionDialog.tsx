@@ -163,9 +163,11 @@ function LogInventionBody({
                     )}
                   >
                     <Checkbox checked={!left.has(job.job_id)} onChange={() => toggle(job.job_id)} />
-                    <span className="min-w-0 flex-1 truncate">{name}</span>
-                    <span className="text-xs whitespace-nowrap text-text-dim">
-                      {formatTimestamp(new Date(job.end_date), timeZone)}
+                    <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
+                      <span className="min-w-0 truncate">{name}</span>
+                      <span className="text-xs whitespace-nowrap text-text-dim">
+                        {formatTimestamp(new Date(job.end_date), timeZone)}
+                      </span>
                     </span>
                     <span
                       className={cx(
