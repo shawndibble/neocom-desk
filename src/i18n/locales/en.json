@@ -18569,7 +18569,7 @@
       "showOnMapName": "Show {{system}} on the map",
       "npcStations": "NPC stations",
       "structures": "Known structures",
-      "structuresNote": "Player structures you have seen in your assets, orders or saved places. Not every structure here."
+      "structuresNote": "Player structures you have seen in your assets, orders or saved places. Not every structure here, and ESI does not report their services, so the service filters cover NPC stations only."
     },
     "region": "Region",
     "security": "Security",
