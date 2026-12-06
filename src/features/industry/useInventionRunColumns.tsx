@@ -1,10 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { DataTableColumn } from '@/components/ui';
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { ProductionRunRecord } from '@/db';
-import { markProductionRunDeleted } from '@/sync';
 import { useTypeNames } from '@/features/character/useTypeNames';
 import { formatIsk } from '@/lib/isk';
 import { useTimeZone } from '@/lib/timeFormat';
@@ -97,23 +95,4 @@ export function useInventionRunColumns<Row extends InventionRunRow>(
       render: (r) => wentText(t, r.run),
     },
   ];
-}
-
-export function useDeleteInventionRun() {
-  const { t } = useTranslation();
-  const [deleting, setDeleting] = useState<ProductionRunRecord | null>(null);
-  const dialog = (
-    <ConfirmDialog
-      open={deleting !== null}
-      title={t('industry.inventionRuns.delete')}
-      body={t('industry.inventionRuns.deleteConfirm')}
-      actionLabel={t('industry.inventionRuns.delete')}
-      onConfirm={async () => {
-        if (deleting) await markProductionRunDeleted(deleting.characterId, deleting.id);
-        setDeleting(null);
-      }}
-      onClose={() => setDeleting(null)}
-    />
-  );
-  return { confirmDelete: setDeleting, dialog };
 }

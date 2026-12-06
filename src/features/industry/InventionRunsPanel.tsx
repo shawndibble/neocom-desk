@@ -8,17 +8,11 @@ import type { InventionPlanRecord } from './inventionPlan';
 import type { InventionPlanModel } from './inventionPlanModel';
 import { rollupInventionRuns } from './inventionRunLog';
 import { LogInventionDialog } from './LogInventionDialog';
-import { ProductionRunEditModal } from './ProductionRunEditModal';
-import {
-  useDeleteInventionRun,
-  useInventionRunColumns,
-  type InventionRunRow,
-} from './useInventionRunColumns';
+import { InventionRunEditModal } from './InventionRunEditModal';
+import { useInventionRunColumns, type InventionRunRow } from './useInventionRunColumns';
 import { UnloggedDeliveriesButton } from './UnloggedDeliveriesBadge';
 import { useProductionLedger } from './useProductionLedger';
 import { useUnloggedInventionJobs } from './useJobHistory';
-
-const NO_SALES = { saleLinks: [], orderWatches: [] };
 
 export function InventionRunsPanel({
   plan,
@@ -35,7 +29,6 @@ export function InventionRunsPanel({
   const jobs = useUnloggedInventionJobs(plan.blueprintTypeID);
   const rows = useMemo(() => runs.filter((run) => run.invention).map((run) => ({ run })), [runs]);
   const columns = useInventionRunColumns<InventionRunRow>(runs);
-  const remove = useDeleteInventionRun();
   const editing = rows.find((r) => r.run.id === editingRunId);
 
   const rollup = rollupInventionRuns(rows.map((r) => r.run));
@@ -103,16 +96,7 @@ export function InventionRunsPanel({
         jobs={jobs}
       />
 
-      <ProductionRunEditModal
-        characterId={plan.characterId}
-        row={editing && { run: editing.run, ...NO_SALES }}
-        onClose={() => setEditingRunId(null)}
-        onDelete={() => {
-          if (editing) remove.confirmDelete(editing.run);
-          setEditingRunId(null);
-        }}
-      />
-      {remove.dialog}
+      <InventionRunEditModal run={editing?.run} onClose={() => setEditingRunId(null)} />
     </>
   );
 }
