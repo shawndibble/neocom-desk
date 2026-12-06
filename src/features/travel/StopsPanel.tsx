@@ -60,7 +60,7 @@ function Badge({ children }: { children: ReactNode }) {
 }
 
 function StopRow({
-  systemId,
+  rowId,
   index,
   name,
   systemName,
@@ -70,7 +70,7 @@ function StopRow({
   count,
   reducedMotion,
 }: {
-  systemId: number;
+  rowId: string;
   index: number;
   name: string;
   systemName: string | null;
@@ -82,7 +82,7 @@ function StopRow({
 }) {
   const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: systemId,
+    id: rowId,
     transition: reducedMotion ? null : undefined,
   });
   const hasMenu = count > 1;
@@ -164,7 +164,7 @@ function StopOrderFields({
   settings: StopOrderSettings;
   onSettingsChange: (patch: Partial<StopOrderSettings>) => void;
   canOptimize: boolean;
-  optimizeBlocked: boolean;
+  optimizeBlocked: string | null;
   orderNote: string | null;
 }) {
   const { t } = useTranslation();
@@ -199,8 +199,8 @@ function StopOrderFields({
           {t('travel.stops.keepLastStopLast')}
         </label>
       </div>
-      {optimizeBlocked && stopCount > 1 && (
-        <p className="text-text-dim">{t('travel.stops.optimizeBlocked')}</p>
+      {optimizeBlocked !== null && stopCount > 1 && (
+        <p className="text-text-dim">{optimizeBlocked}</p>
       )}
       {orderNote !== null && (
         <LiveNote className="rounded-xs border border-dashed border-line px-2 py-1.5">
@@ -237,9 +237,9 @@ export function StopsPanel({
   onStopsChange: (next: StopRef[], picked?: PickedStation) => void;
   settings: StopOrderSettings;
   onSettingsChange: (patch: Partial<StopOrderSettings>) => void;
-  optimizeBlocked: boolean;
+  optimizeBlocked: string | null;
   orderNote: string | null;
-  nameOf: (systemId: number) => string;
+  nameOf: (systemId: number, stationId?: number | null) => string;
   quickPicks?: ReactNode;
   shipField?: ReactNode;
   shipName?: string | null;
@@ -254,13 +254,23 @@ export function StopsPanel({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
   const stopIds = useMemo(() => stops.map((stop) => stop.systemId), [stops]);
-  const position = (systemId: number | string) => stopIds.indexOf(Number(systemId)) + 1;
+  const rowIds = useMemo(
+    () =>
+      stopIds.map((id, index) => `${id}#${stopIds.slice(0, index).filter((x) => x === id).length}`),
+    [stopIds]
+  );
+  const indexOf = (rowId: number | string) => rowIds.indexOf(String(rowId));
+  const position = (rowId: number | string) => indexOf(rowId) + 1;
+  const nameAt = (rowId: number | string) => {
+    const stop = stops[indexOf(rowId)];
+    return stop ? nameOf(stop.systemId, stop.stationId) : '';
+  };
   const announcements: Announcements = {
-    onDragStart: ({ active }) => t('travel.stops.dragStart', { name: nameOf(Number(active.id)) }),
+    onDragStart: ({ active }) => t('travel.stops.dragStart', { name: nameAt(active.id) }),
     onDragOver: ({ active, over }) =>
       over
         ? t('travel.stops.dragOver', {
-            name: nameOf(Number(active.id)),
+            name: nameAt(active.id),
             position: position(over.id),
             total: stops.length,
           })
@@ -268,12 +278,12 @@ export function StopsPanel({
     onDragEnd: ({ active, over }) =>
       over
         ? t('travel.stops.dragEnd', {
-            name: nameOf(Number(active.id)),
+            name: nameAt(active.id),
             position: position(over.id),
             total: stops.length,
           })
         : undefined,
-    onDragCancel: ({ active }) => t('travel.stops.dragCancel', { name: nameOf(Number(active.id)) }),
+    onDragCancel: ({ active }) => t('travel.stops.dragCancel', { name: nameAt(active.id) }),
   };
   const taken = useMemo(
     () => new Set(fromId === null ? stopIds : [fromId, ...stopIds]),
@@ -284,11 +294,11 @@ export function StopsPanel({
   const remove = (index: number) => onStopsChange(stops.filter((_, at) => at !== index));
   function handleDragEnd({ active, over }: DragEndEvent) {
     if (!over || active.id === over.id) return;
-    move(stopIds.indexOf(Number(active.id)), stopIds.indexOf(Number(over.id)));
+    move(indexOf(active.id), indexOf(over.id));
   }
 
   const full = stops.length >= MAX_STOPS;
-  const canOptimize = stops.length > 1 && !optimizeBlocked;
+  const canOptimize = stops.length > 1 && optimizeBlocked === null;
   const summary = t('travel.stops.summary', { from: fromName, count: stops.length });
 
   return (
@@ -353,7 +363,7 @@ export function StopsPanel({
                 screenReaderInstructions: { draggable: t('travel.stops.dragInstructions') },
               }}
             >
-              <SortableContext items={stopIds} strategy={verticalListSortingStrategy}>
+              <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
                 <ol
                   aria-label={t('travel.stops.listLabel')}
                   data-stops-list
@@ -361,10 +371,10 @@ export function StopsPanel({
                 >
                   {stops.map(({ systemId, stationId }, index) => (
                     <StopRow
-                      key={systemId}
-                      systemId={systemId}
+                      key={rowIds[index]}
+                      rowId={rowIds[index]}
                       index={index}
-                      name={nameOf(systemId)}
+                      name={nameOf(systemId, stationId)}
                       systemName={
                         stationId === null ? null : (systems?.get(systemId)?.name ?? null)
                       }

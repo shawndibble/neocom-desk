@@ -9,6 +9,8 @@ import type {
   HaulStack,
 } from '@/engine/route/haulPlan';
 import { replanInputs } from '@/engine/route/haulProgress';
+import { dropAdjacentRepeats, type StopRef } from '@/engine/route/stopRef';
+import { MAX_STOPS } from '@/engine/route/tripPlan';
 import { loadCurrentSystemId } from '@/features/route/currentSystem';
 import { loadJumpBasis } from '@/features/route/jumpBasis';
 import { planLocalHaul } from '@/features/route/localRoute';
@@ -242,9 +244,17 @@ export function legRouteHref(leg: HaulLeg): string | null {
   ]);
 }
 
-export function sectionRouteHref(legs: readonly HaulLeg[], from: HaulPlace | null): string | null {
-  const stops = legs.flatMap((leg) =>
+function sectionStops(legs: readonly HaulLeg[]): StopRef[] {
+  return legs.flatMap((leg) =>
     leg.to.systemId === null ? [] : [{ systemId: leg.to.systemId, stationId: leg.to.stationId }]
   );
+}
+
+export function sectionRouteHref(legs: readonly HaulLeg[], from: HaulPlace | null): string | null {
+  const stops = sectionStops(legs);
   return stops.length === 0 ? null : routeStopsHref(from?.systemId ?? null, stops);
+}
+
+export function sectionRouteCut(legs: readonly HaulLeg[]): boolean {
+  return dropAdjacentRepeats(sectionStops(legs)).length > MAX_STOPS;
 }

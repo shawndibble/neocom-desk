@@ -319,12 +319,47 @@ describe('ActiveHaulView', () => {
     expect(blocks[1].textContent).toContain('Drop 80 m³');
   });
 
-  it("sets one leg's stop, or every stop of the route, as waypoints", async () => {
+  it("sets one leg's stop, or this trip's stops, as waypoints", async () => {
     renderView();
     await userEvent.click(screen.getByRole('button', { name: 'Set waypoint, leg 1' }));
     expect(sent).toHaveBeenLastCalledWith(1, [60008494]);
+    await userEvent.click(screen.getByRole('button', { name: 'Set Waypoints for This Trip' }));
+    expect(sent).toHaveBeenLastCalledWith(1, [60008494, 60003760]);
+  });
+
+  it('sets the next trip once the delivery is ticked, and the rest when it is the last', async () => {
+    renderView(undefined, {}, [0, 1]);
+    expect(screen.queryByRole('button', { name: 'Set Waypoints for This Trip' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Set All Waypoints' }));
-    expect(sent).toHaveBeenLastCalledWith(1, [60008494, 60003760, 60008494]);
+    expect(sent).toHaveBeenLastCalledWith(1, [60008494]);
+  });
+
+  it('says Route Safety checks only the first ten stops of a longer route', () => {
+    const many: HaulLeg[] = Array.from({ length: 12 }, (_, id) => ({
+      ...legs[0],
+      id,
+      trip: Math.floor(id / 2) + 1,
+      kind: id % 2 === 0 ? 'pickup' : 'delivery',
+      to: id % 2 === 0 ? pickup(30002659 + id, null, `P${id}`) : station,
+    }));
+    const long = { ...haul.plan, sections: [{ ...haul.plan.sections[0], legs: many, trips: 6 }] };
+    render(
+      <MemoryRouter>
+        <ActiveHaulView
+          haul={{ ...haul, plan: long }}
+          onBack={vi.fn()}
+          onClear={vi.fn()}
+          onProgress={vi.fn()}
+          onReplan={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByText('Route Safety checks the first 10 stops of this route.')).toBeTruthy();
+  });
+
+  it('says nothing about a cap when the route fits', () => {
+    renderView();
+    expect(screen.queryByText(/Route Safety checks the first/)).toBeNull();
   });
 
   it('links the first leg to Route Safety with its station-tagged stop', () => {

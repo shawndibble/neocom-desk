@@ -16,7 +16,8 @@ const stops = [
 
 function renderPanel(
   ship: { field?: ReactNode; name?: string | null } = {},
-  list: typeof stops = stops
+  list: typeof stops = stops,
+  optimizeBlocked: string | null = null
 ) {
   const onStopsChange = vi.fn();
   render(
@@ -30,7 +31,7 @@ function renderPanel(
         onStopsChange={onStopsChange}
         settings={{ optimize: false, returnToStart: false, keepLastStopLast: false }}
         onSettingsChange={vi.fn()}
-        optimizeBlocked={false}
+        optimizeBlocked={optimizeBlocked}
         orderNote={null}
         nameOf={(id) => `Sys ${id}`}
         shipField={ship.field}
@@ -57,6 +58,56 @@ describe('StopsPanel reorder without dragging', () => {
     expect(screen.getByRole('menuitem', { name: 'Move down' })).toBeInTheDocument();
     await user.click(screen.getByRole('menuitem', { name: 'Remove' }));
     expect(onStopsChange).toHaveBeenLastCalledWith([stops[1], stops[2]]);
+  });
+});
+
+describe('StopsPanel repeated stops', () => {
+  const trips = [
+    { systemId: 1, stationId: null },
+    { systemId: 2, stationId: null },
+    { systemId: 1, stationId: null },
+  ];
+
+  it('lists a system visited twice as two rows, and removes only the one asked', async () => {
+    const user = userEvent.setup();
+    const onStopsChange = renderPanel({}, trips);
+    expect(screen.getAllByRole('listitem', { name: /Sys 1/ })).toHaveLength(2);
+    const [, second] = screen.getAllByRole('button', { name: 'More actions for Sys 1' });
+    await user.click(second);
+    await user.click(screen.getByRole('menuitem', { name: 'Remove' }));
+    expect(onStopsChange).toHaveBeenLastCalledWith([trips[0], trips[1]]);
+  });
+
+  it('names each row by its own station', () => {
+    render(
+      <MemoryRouter>
+        <StopsPanel
+          fromId={9}
+          fromName="Start"
+          fromTrigger="Start"
+          onFromChange={vi.fn()}
+          stops={[
+            { systemId: 1, stationId: 11 },
+            { systemId: 2, stationId: null },
+            { systemId: 1, stationId: 12 },
+          ]}
+          onStopsChange={vi.fn()}
+          settings={{ optimize: false, returnToStart: false, keepLastStopLast: false }}
+          onSettingsChange={vi.fn()}
+          optimizeBlocked={null}
+          orderNote={null}
+          nameOf={(id, station) => `Sys ${id}${station == null ? '' : ` @${station}`}`}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('listitem', { name: /Sys 1 @11/ })).toBeInTheDocument();
+    expect(screen.getByRole('listitem', { name: /Sys 1 @12/ })).toBeInTheDocument();
+  });
+
+  it('says why the order cannot be optimized and turns the switch off', () => {
+    renderPanel({}, trips, 'A stop repeats.');
+    expect(screen.getByText('A stop repeats.')).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Optimize stop order' })).toBeDisabled();
   });
 });
 

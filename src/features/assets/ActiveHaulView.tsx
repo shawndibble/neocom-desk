@@ -16,12 +16,13 @@ import {
   legCondition,
   legStopAction,
   legWaypointIds,
-  sectionWaypointIds,
   splitPlaceName,
+  tripWaypoints,
   type LegCondition,
   type StopAction,
 } from '@/engine/route/haulLeg';
 import type { HaulLeg, HaulSection, HaulStack } from '@/engine/route/haulPlan';
+import { MAX_STOPS } from '@/engine/route/tripPlan';
 import {
   currentLeg,
   legAtSystem,
@@ -34,7 +35,13 @@ import {
 import { cx } from '@/lib/cx';
 import { formatCount } from '@/lib/formatCount';
 import { formatCubicMetres } from '@/lib/volume';
-import { legRouteHref, sectionRouteHref, type ActiveHaul, type ReplanResult } from './activeHaul';
+import {
+  legRouteHref,
+  sectionRouteCut,
+  sectionRouteHref,
+  type ActiveHaul,
+  type ReplanResult,
+} from './activeHaul';
 import { HaulStrip } from './HaulStrip';
 import { HaulWaypointButton } from './HaulWaypointButton';
 import { useHaulLegRows, type LegRows } from './useHaulLegRows';
@@ -253,6 +260,7 @@ function Section({
   const first = legs[0];
   const left = remainingLegs(section, done);
   const routeHref = sectionRouteHref(left, sectionStart(section, done));
+  const trip = tripWaypoints(left);
   return (
     <section
       aria-label={many ? section.name : t('assets.movePlan.haul.legsLabel')}
@@ -271,10 +279,19 @@ function Section({
         )}
         <div className="flex flex-wrap items-center gap-3">
           <HaulWaypointButton
+            key={trip.ids.join(',')}
             characterId={section.characterId}
-            ids={sectionWaypointIds(left)}
-            label={t('assets.movePlan.haul.waypointAll')}
-            doneLabel={t('assets.movePlan.haul.waypointAllDone')}
+            ids={trip.ids}
+            label={
+              trip.laterTrips
+                ? t('assets.movePlan.haul.waypointTrip')
+                : t('assets.movePlan.haul.waypointAll')
+            }
+            doneLabel={
+              trip.laterTrips
+                ? t('assets.movePlan.haul.waypointTripDone')
+                : t('assets.movePlan.haul.waypointAllDone')
+            }
             variant={many ? 'ghost' : 'primary'}
           />
           {routeHref && (
@@ -284,6 +301,11 @@ function Section({
           )}
         </div>
       </div>
+      {routeHref && sectionRouteCut(left) && (
+        <p className="m-0 text-xs text-text-dim">
+          {t('assets.movePlan.haul.routeSafetyCut', { max: MAX_STOPS })}
+        </p>
+      )}
       <div className="ml-2 border-l-2 border-line-bright/55">
         {first && (
           <Stop name={first.from?.name ?? t('assets.movePlan.haul.startUnknown')} start done />
