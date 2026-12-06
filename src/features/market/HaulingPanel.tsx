@@ -318,6 +318,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     state: loopState,
     refresh: refreshLoopScan,
     fill: sellNowFill,
+    editing: loopEditing,
   } = useHaulingLoop({
     hubIds: params.hubs,
     characterId: activeCharacterId,
@@ -685,6 +686,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         budgetSet={maxSpend !== null}
         cargoSet={cargoSet}
         orderSlots={listingSlots}
+        editing={loopEditing}
         fill={
           instant
             ? null

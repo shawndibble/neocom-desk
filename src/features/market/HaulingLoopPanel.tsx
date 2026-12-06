@@ -19,7 +19,7 @@ import {
   Toast,
 } from '@/components/ui';
 import { buttonClassName } from '@/components/ui/buttonClassName';
-import { tappableRowClassName } from '@/components/ui/controlStyles';
+import { tappableRowClassName, touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { InlineError } from '@/components/ui/InlineError';
 import type { DataTableColumn } from '@/components/ui/dataTableTypes';
 import { IskDelta } from '@/components/ui/IskDelta';
@@ -43,11 +43,17 @@ import { useElementNarrowerThan } from '@/lib/useElementNarrowerThan';
 import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
 import { HAUL_SHAPES, type HaulShape } from './haulingData';
 import { HaulingItemActions, HaulingItemDetail } from './HaulingItemDetail';
-import type { HaulingLoopResult, HaulingLoopState, SellNowFill } from './useHaulingLoop';
+import type {
+  HaulingLoopResult,
+  HaulingLoopState,
+  LoopEditing,
+  SellNowFill,
+} from './useHaulingLoop';
 import {
   loopDefaultSort,
   lineSellPrice,
   useLoopLineColumns,
+  type LineEdit,
   type LoopSection,
 } from './useHaulingLoopColumns';
 import type { OrderSlots } from './useOrderSlots';
@@ -121,7 +127,8 @@ const byProfit = (lines: readonly CarryLine[]) => [...lines].sort((a, b) => b.pr
 const sumM3 = (lines: readonly CarryLine[]) => lines.reduce((sum, l) => sum + l.volumeM3, 0);
 
 const hasCargo = (leg: Leg): leg is Planned =>
-  leg.plan !== null && (leg.plan.bought.length > 0 || leg.plan.carriedIn.length > 0);
+  leg.plan !== null &&
+  (leg.plan.bought.length > 0 || leg.plan.unticked.length > 0 || leg.plan.carriedIn.length > 0);
 
 const aboardOn = (plan: CarryLegPlan) => [...plan.carriedIn, ...plan.bought];
 
@@ -230,6 +237,7 @@ function LegItems({
   onToggle,
   onCopy,
   tagSellNow,
+  onEdit,
 }: {
   leg: Planned;
   nameOf: (id: string) => string;
@@ -239,16 +247,18 @@ function LegItems({
   onToggle: (section: LoopSection) => void;
   onCopy: (text: string, list: CopiedList) => void;
   tagSellNow: boolean;
+  onEdit: LineEdit;
 }) {
   const { t } = useTranslation();
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [widthRef, [cards = false]] = useElementNarrowerThan<HTMLDivElement>([ITEM_TABLE_MIN_REM]);
-  const columns = useLoopLineColumns(leg.to, nameOf, rowOf, cards, tagSellNow);
-  const { bought, holds } = leg.plan;
+  const columns = useLoopLineColumns(leg.to, nameOf, rowOf, cards, tagSellNow, onEdit);
+  const { bought, unticked, holds } = leg.plan;
+  const buyRows = [...bought, ...unticked];
   const aboard = aboardOn(leg.plan);
   const toSell = aboard.filter((line) => line.sellAt === leg.to);
   const staying = aboard.filter((line) => line.sellAt !== leg.to);
-  const openLine = aboard.find((line) => lineKey(line) === openKey);
+  const openLine = [...aboard, ...unticked].find((line) => lineKey(line) === openKey);
   const openRow = openLine && rowOf(openLine);
   if (openKey !== null && !openRow) setOpenKey(null);
   const table = (section: LoopSection, label: string, rows: CarryLine[]) => (
@@ -289,7 +299,6 @@ function LegItems({
     </Button>
   );
   const buyMeta = [
-    t('market.hauling.loop.meta.items', { count: bought.length }),
     cargoSet &&
       holds.length > 0 &&
       t('market.hauling.loop.meta.free', {
@@ -306,8 +315,22 @@ function LegItems({
         buyMeta,
         bought.length > 0 &&
           copyButton(t('market.hauling.copyMultibuy'), multibuyText(byProfit(bought)), 'multibuy'),
-        bought.length > 0 ? (
-          table('buy', t('market.hauling.loop.itemsLabel'), bought)
+        buyRows.length > 0 ? (
+          <>
+            <div className="flex items-center gap-2 border-b border-line bg-panel-2 px-3 py-1.5 text-xs text-text-dim tabular-nums">
+              <label className={touchCheckboxLabelClassName}>
+                <Checkbox
+                  aria-label={t('market.hauling.selectAll')}
+                  checked={unticked.length === 0}
+                  onChange={(event) =>
+                    onEdit(buyRows, event.target.checked ? null : { selected: false })
+                  }
+                />
+              </label>
+              {t('market.hauling.inTrip', { selected: bought.length, total: buyRows.length })}
+            </div>
+            {table('buy', t('market.hauling.loop.itemsLabel'), buyRows)}
+          </>
         ) : (
           <p className="px-3 py-3 text-sm text-text-dim">
             {t('market.hauling.loop.nothingBought')}
@@ -381,6 +404,7 @@ function LoopReady({
   cargoControl,
   orderSlots,
   fill,
+  editing,
 }: {
   result: HaulingLoopResult;
   budgetSet: boolean;
@@ -388,6 +412,7 @@ function LoopReady({
   cargoControl: ReactNode;
   orderSlots: OrderSlots | null;
   fill: LoopFill | null;
+  editing: LoopEditing;
 }) {
   const { t } = useTranslation();
   const { loop, hubOf, startHub, startSystemId, preference } = result;
@@ -414,6 +439,11 @@ function LoopReady({
         <EmptyState
           title={t('market.hauling.loop.nothingTitle')}
           hint={t('market.hauling.loop.nothingHint')}
+          action={
+            editing.locked && (
+              <Button onClick={editing.replan}>{t('market.hauling.loop.edited.replan')}</Button>
+            )
+          }
         />
       </LoopShell>
     );
@@ -512,7 +542,7 @@ function LoopReady({
             legCards ? 'flex-col' : 'items-start'
           )}
         >
-          {(notes.length > 0 || fillShown) && (
+          {(notes.length > 0 || fillShown || editing.locked) && (
             <div className="flex flex-col gap-2">
               {notes.length > 0 && (
                 <ul className="flex flex-col gap-1 text-xs text-text-dim">
@@ -520,6 +550,14 @@ function LoopReady({
                     <li key={note}>{note}</li>
                   ))}
                 </ul>
+              )}
+              {editing.locked && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-dim">
+                  {t('market.hauling.loop.edited.note')}
+                  <Button size="sm" variant="ghost" onClick={editing.replan}>
+                    {t('market.hauling.loop.edited.replan')}
+                  </Button>
+                </div>
               )}
               {fillShown && fill && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -570,6 +608,7 @@ function LoopReady({
           onToggle={toggleSection}
           onCopy={(text, list) => void copy(text, list)}
           tagSellNow={fill?.status === 'on'}
+          onEdit={(lines, override) => editing.edit(selected.n - 1, lines, override)}
         />
       )}
       {copied === 'multibuy' && <Toast message={t('market.hauling.copied')} />}
@@ -587,6 +626,7 @@ export function HaulingLoopPanel({
   cargoControl,
   orderSlots,
   fill,
+  editing,
 }: {
   state: HaulingLoopState;
   refresh: () => void;
@@ -595,6 +635,7 @@ export function HaulingLoopPanel({
   cargoControl: ReactNode;
   orderSlots: OrderSlots | null;
   fill: LoopFill | null;
+  editing: LoopEditing;
 }) {
   const { t } = useTranslation();
   if (state.status === 'idle')
@@ -637,6 +678,7 @@ export function HaulingLoopPanel({
       cargoControl={cargoControl}
       orderSlots={orderSlots}
       fill={fill}
+      editing={editing}
     />
   );
 }

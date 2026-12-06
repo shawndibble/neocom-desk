@@ -1,12 +1,34 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DataTableDenseCell, TypeIcon } from '@/components/ui';
+import { Checkbox, DataTableDenseCell, TypeIcon } from '@/components/ui';
+import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import { cx } from '@/lib/cx';
 import { DemandMark } from './DemandMark';
 import { HaulingFlagWord } from './HaulingFlagWord';
 import { formatSignedPct } from './format';
 import { formatDaysToSell, type HaulingViewRow } from './haulingView';
+
+export function TripTickCell({
+  name,
+  checked,
+  onChange,
+}: {
+  name: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <label className={touchCheckboxLabelClassName}>
+      <Checkbox
+        aria-label={t('market.hauling.selectRow', { item: name })}
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+    </label>
+  );
+}
 
 export function HaulingItemCell({
   typeId,

@@ -8,7 +8,7 @@ import { HaulingLoopPanel, type LoopFill } from './HaulingLoopPanel';
 import { withItemActions } from './__fixtures__/itemActions';
 import type { InstantHaulingScanRow } from './haulingData';
 import { toViewRows } from './haulingView';
-import type { HaulingLoopState } from './useHaulingLoop';
+import type { HaulingLoopState, LoopEditing } from './useHaulingLoop';
 import type { OrderSlots } from './useOrderSlots';
 
 const clipboard = vi.hoisted(() => ({ text: '' }));
@@ -66,11 +66,16 @@ function line(over: Partial<CarryLine>): CarryLine {
   };
 }
 
-function plan(bought: CarryLine[], carriedIn: CarryLine[] = []): CarryLegPlan {
+function plan(
+  bought: CarryLine[],
+  carriedIn: CarryLine[] = [],
+  unticked: CarryLine[] = []
+): CarryLegPlan {
   return {
     profit: bought.reduce((sum, l) => sum + l.profit, 0),
     cost: bought.reduce((sum, l) => sum + l.cost, 0),
     bought,
+    unticked,
     carriedIn,
     holds: [],
     binding: null,
@@ -105,7 +110,8 @@ function renderPanel(
   state: HaulingLoopState,
   budgetSet = false,
   orderSlots: OrderSlots | null = null,
-  fill: LoopFill | null = null
+  fill: LoopFill | null = null,
+  editing: LoopEditing = { locked: false, edit: () => {}, replan: () => {} }
 ) {
   return render(
     withItemActions(
@@ -117,6 +123,7 @@ function renderPanel(
           cargoSet={false}
           orderSlots={orderSlots}
           fill={fill}
+          editing={editing}
           cargoControl={<button type="button">Ship</button>}
         />
       </MemoryRouter>
@@ -244,13 +251,71 @@ describe('HaulingLoopPanel', () => {
   it('splits a leg into what to buy, what to sell at the next hub, and what stays aboard', () => {
     renderPanel(ready);
     expect(screen.getByText('(carry on)')).toBeTruthy();
-    expect(screen.getByText('2 items')).toBeTruthy();
+    expect(screen.getByText('2 of 2 in the trip')).toBeTruthy();
     expect(screen.getByText('Sell at Amarr')).toBeTruthy();
     expect(screen.getByText('Stays aboard')).toBeTruthy();
     fireEvent.click(screen.getByText('Amarr → Dodixie'));
     expect(screen.getByText('Sell at Dodixie')).toBeTruthy();
     expect(screen.getByText('Nothing to buy on this leg.')).toBeTruthy();
     expect(screen.queryByText('Stays aboard')).toBeNull();
+  });
+
+  it('edits a bought line on its own leg: untick, Bring, and select all', () => {
+    const edit = vi.fn();
+    renderPanel(ready, false, null, null, { locked: false, edit, replan: () => {} });
+    fireEvent.click(screen.getByLabelText('Include Scorch M in the multibuy list'));
+    expect(edit).toHaveBeenLastCalledWith(0, [expect.objectContaining({ typeId: 1 })], {
+      selected: false,
+    });
+    fireEvent.change(screen.getByLabelText('Quantity of Scorch M to bring'), {
+      target: { value: '40' },
+    });
+    expect(edit).toHaveBeenLastCalledWith(0, [expect.objectContaining({ typeId: 1 })], {
+      quantity: 40,
+    });
+    fireEvent.click(screen.getByLabelText('Select all'));
+    expect(edit).toHaveBeenLastCalledWith(0, expect.any(Array), { selected: false });
+  });
+
+  it('keeps an unticked line in the buy list, so it can be ticked again', () => {
+    const unticked = line({ typeId: 3, name: 'Gist X', quantity: 0, selected: false });
+    const legs = ready.status === 'ready' ? ready.loop!.legs : [];
+    renderPanel({
+      ...ready,
+      loop: {
+        ...ready.loop!,
+        legs: legs.map((leg, i) =>
+          i === 0 ? { ...leg, plan: plan([line({}), drones], [], [unticked]) } : leg
+        ),
+      },
+    } as HaulingLoopState);
+    expect(screen.getByText('2 of 3 in the trip')).toBeTruthy();
+    expect(screen.getByLabelText('Include Gist X in the multibuy list')).not.toBeChecked();
+    expect(screen.getByLabelText('Select all')).not.toBeChecked();
+  });
+
+  it('offers to re-plan when a kept route carries nothing', () => {
+    const replan = vi.fn();
+    const legs = ready.status === 'ready' ? ready.loop!.legs : [];
+    renderPanel(
+      {
+        ...ready,
+        loop: { ...ready.loop!, legs: legs.map((leg) => ({ ...leg, plan: plan([]) })) },
+      } as HaulingLoopState,
+      false,
+      null,
+      null,
+      { locked: true, edit: () => {}, replan }
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Re-plan the loop' }));
+    expect(replan).toHaveBeenCalled();
+  });
+
+  it('says the route is kept while edited, and re-plans on request', () => {
+    const replan = vi.fn();
+    renderPanel(ready, false, null, null, { locked: true, edit: () => {}, replan });
+    fireEvent.click(screen.getByRole('button', { name: 'Re-plan the loop' }));
+    expect(replan).toHaveBeenCalled();
   });
 
   it('copies a multisell of only what sells at the next hub, at the lowest buy order it reaches', async () => {

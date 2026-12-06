@@ -15176,6 +15176,10 @@
           "jumps": "Jumps"
         },
         "jumpsWithEmpty": "{{jumps}} · {{empty}} empty",
+        "edited": {
+          "note": "You changed items, so the loop keeps this route. Later legs still re-plan around your changes.",
+          "replan": "Re-plan the loop"
+        },
         "budgetNote": "Max spend covers the whole loop. Earlier legs spend first, so later legs may get less than they could use.",
         "pickTwo": "Pick at least two hubs to plan a loop.",
         "scanning": "Scanning lanes: {{done}} of {{total}}",
