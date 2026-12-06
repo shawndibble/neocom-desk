@@ -5,6 +5,7 @@ import type { MovePlan } from '@/engine/assets/movePlan';
 import {
   carriableStacks,
   legRouteHref,
+  sectionRouteOverCap,
   sectionRouteHref,
   useActiveHaul,
   type ActiveHaul,
@@ -248,5 +249,14 @@ describe('sectionRouteHref', () => {
 
   it('has no link when no stop has a system', () => {
     expect(sectionRouteHref([leg(stop(null, null))], null)).toBeNull();
+  });
+
+  it('counts the stops Route Safety keeps against its cap', () => {
+    const trips = (n: number) =>
+      Array.from({ length: n }, (_, i) => leg(stop(i % 2 === 0 ? 100 + i : 1, null)));
+    expect(sectionRouteOverCap(trips(10))).toBe(false);
+    expect(sectionRouteOverCap(trips(11))).toBe(true);
+    expect(sectionRouteOverCap([...trips(10), leg(stop(1, 2))])).toBe(false);
+    expect(sectionRouteOverCap([...trips(10), leg(stop(null, null))])).toBe(false);
   });
 });
