@@ -87,7 +87,7 @@ describe('AppraisalSellPlan', () => {
     expect(
       within(sellNow).getByRole('img', { name: /Nobody sells this here/ })
     ).toBeInTheDocument();
-    expect(within(sellNow).getByText('Pays less listed')).toBeInTheDocument();
+    expect(within(sellNow).getByText('Less by listing')).toBeInTheDocument();
     expect(within(sellNow).getByText('No sell orders')).toBeInTheDocument();
     const list = screen.getByRole('region', { name: /Sell order/ });
     expect(within(list).queryByRole('img')).not.toBeInTheDocument();

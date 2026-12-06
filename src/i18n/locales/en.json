@@ -15321,11 +15321,10 @@
         "slowHintRarely_other": "Traded on only {{count}} of the last {{days}} days here.",
         "columnItem": "Item",
         "columnQuantity": "Qty",
+        "quantityAffix": "×",
         "columnListing": "Sell order",
         "columnListingHelp": "What a sell order would add over this route, after broker fee and sales tax.",
         "columnValue": "Value",
-        "plus": "+{{amount}}",
-        "minus": "−{{amount}}",
         "noFigure": "—",
         "reason": {
           "listLess": "A sell order pays {{amount}} ISK less after broker fee and sales tax.",
@@ -15335,7 +15334,7 @@
           "noRoomAboveBuy": "One tick under the cheapest seller is at or below the best buy order."
         },
         "legend": {
-          "listLess": "Pays less listed",
+          "listLess": "Less by listing",
           "belowMin": "Below your minimum",
           "noSlot": "No free slot",
           "noSellOrders": "No sell orders",

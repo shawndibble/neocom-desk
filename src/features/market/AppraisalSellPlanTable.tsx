@@ -4,7 +4,7 @@ import { DataTable, GlyphMark, Tooltip, type DataTableColumn } from '@/component
 import { focusRingClassName } from '@/components/ui/controlStyles';
 import { GlyphSlash } from '@/components/ui/GlyphSlash';
 import * as Icon from '@/components/ui/icons';
-import { ICON_SIZE, type IconProps } from '@/components/ui/icons';
+import type { IconProps } from '@/components/ui/icons';
 import { Pill } from '@/components/ui/Pill';
 import type { AppraisalItem } from '@/engine/market/appraisal';
 import {
@@ -16,6 +16,7 @@ import {
 import type { ItemSales } from '@/engine/market/haulingMarket';
 import { formatCount } from '@/lib/formatCount';
 import { formatIsk } from '@/lib/isk';
+import { signedMarketIsk } from '@/lib/signedIsk';
 import type { Translate } from '@/lib/translate';
 
 type Sales = (typeId: number) => ItemSales | null;
@@ -75,7 +76,6 @@ function ListingCell({ item, groups }: { item: AppraisalItem; groups: AppraisalS
   const { t } = useTranslation();
   const figure = groups.figures.get(item);
   const gain = figure?.gain ?? null;
-  const amount = gain === null ? null : formatIsk(Math.abs(gain));
   const reason = figure?.reason;
   return (
     <span className="inline-flex items-center justify-end gap-1.5 tabular-nums">
@@ -83,15 +83,15 @@ function ListingCell({ item, groups }: { item: AppraisalItem; groups: AppraisalS
         <GlyphMark
           icon={REASON_MARK[reason].icon}
           off={REASON_MARK[reason].off}
-          label={t(`market.appraisal.sellPlan.reason.${reason}`, { amount })}
+          label={t(`market.appraisal.sellPlan.reason.${reason}`, {
+            amount: gain === null ? null : formatIsk(Math.abs(gain)),
+          })}
           className="text-text-dim"
         />
       )}
-      {amount === null
+      {gain === null
         ? t('market.appraisal.sellPlan.noFigure')
-        : gain !== null && gain < 0
-          ? t('market.appraisal.sellPlan.minus', { amount })
-          : t('market.appraisal.sellPlan.plus', { amount })}
+        : t('market.appraisal.sellPlan.amount', { amount: signedMarketIsk(gain) })}
     </span>
   );
 }
@@ -114,7 +114,7 @@ export function SellPlanLegend({
         return (
           <li key={reason} className="inline-flex items-center gap-1">
             <span aria-hidden="true" className="relative inline-flex">
-              <Glyph size={ICON_SIZE.sm} />
+              <Glyph size={Icon.ICON_SIZE.sm} />
               {off && <GlyphSlash />}
             </span>
             {t(`market.appraisal.sellPlan.legend.${reason}`)}
@@ -140,6 +140,7 @@ export function SellPlanTable({
 }) {
   const { t } = useTranslation();
   const net = (item: AppraisalItem) => groups.figures.get(item)?.net ?? 0;
+  const position = new Map(items.map((item, index) => [item, index]));
   const columns: DataTableColumn<AppraisalItem>[] = [
     {
       id: 'item',
@@ -161,7 +162,7 @@ export function SellPlanTable({
       header: t('market.appraisal.sellPlan.columnQuantity'),
       align: 'right',
       width: '6rem',
-      stackAffix: { before: '×' },
+      stackAffix: { before: t('market.appraisal.sellPlan.quantityAffix') },
       render: (item) => formatCount(item.quantity),
       sortValue: (item) => item.quantity,
     },
@@ -183,6 +184,7 @@ export function SellPlanTable({
       id: 'value',
       header: t('market.appraisal.sellPlan.columnValue'),
       align: 'right',
+      cardCorner: true,
       width: '10rem',
       render: (item) => t('market.appraisal.sellPlan.amount', { amount: formatIsk(net(item)) }),
       sortValue: net,
@@ -193,13 +195,13 @@ export function SellPlanTable({
     <DataTable
       columns={columns}
       rows={items}
-      rowKey={(item, index) => `${item.typeId}-${index}`}
+      rowKey={(item) => `${item.typeId}-${position.get(item)}`}
       label={label}
       defaultSort={{ columnId: 'item', direction: 'asc' }}
       density="compact"
       hugColumns
       stackLayout="dense"
-      mobileSort
+      mobileSort={showListing}
       stickyHeader={false}
     />
   );
