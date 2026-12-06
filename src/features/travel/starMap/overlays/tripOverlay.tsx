@@ -64,7 +64,11 @@ function planTrip(
     discs,
     segments,
     fitIds: routeIds.length > 1 ? routeIds : discs.map((d) => d.systemId),
-    landingIds: segments.flatMap((s) => (s.kind === 'jump' ? s.ids.slice(1) : [])),
+    landingIds: (legs ?? []).flatMap((leg) =>
+      (leg.rows ?? []).flatMap((row) =>
+        row.entry?.kind === 'jump' && onMap(row.systemId) ? [row.systemId] : []
+      )
+    ),
   };
 }
 
