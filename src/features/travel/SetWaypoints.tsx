@@ -23,7 +23,7 @@ import {
   type EsiEndpointId,
 } from '@/esi/registry';
 import { useHydratedStore } from '@/lib/useHydratedStore';
-import { waypointSequence } from '@/engine/route/waypoints';
+import { waypointParts, waypointSequence } from '@/engine/route/waypoints';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOnline } from '@/stores/network';
 import { MESSAGE_MS } from '@/components/ui/useTimedToast';
@@ -63,6 +63,11 @@ export function SetWaypoints({
     (holders === undefined || holders.size === 0 || lacksScope);
   const [sending, setSending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [progress, setProgress] = useState({ key: '', next: 0 });
+  const { waypoints, cutOff } = waypointSequence(legs);
+  const parts = waypointParts(waypoints);
+  const key = waypoints.join(',');
+  const next = progress.key === key && progress.next < parts.length ? progress.next : 0;
 
   const blockedReason =
     characterId === null
@@ -77,7 +82,6 @@ export function SetWaypoints({
     setSending(true);
     setOutcome(null);
     try {
-      const { waypoints, cutOff } = waypointSequence(legs);
       const cutOffText = (group: 'nothing' | 'cutOff') =>
         cutOff &&
         t(`travel.waypoints.${group}.${cutOff.kind}`, {
@@ -91,19 +95,24 @@ export function SetWaypoints({
         });
         return;
       }
-      const result = await setWaypointsInGame(id, waypoints);
+      const part = parts[next];
+      const result = await setWaypointsInGame(id, part);
       if (!result.ok) {
         setOutcome({
           tone: 'alert',
-          text: waypointFailureText(t, result, waypoints.length) ?? (
+          text: waypointFailureText(t, result, part.length) ?? (
             <GrantMissingLink groups={permissionsForEndpoints(ENDPOINTS)} />
           ),
         });
         return;
       }
+      const last = next === parts.length - 1;
+      setProgress({ key, next: last ? 0 : next + 1 });
       setOutcome({
         tone: 'status',
-        text: cutOffText('cutOff') ?? t('travel.waypoints.done'),
+        text: last
+          ? (cutOffText('cutOff') ?? t('travel.waypoints.done'))
+          : t('travel.waypoints.partSet', { system: nameOf(part[part.length - 1]) }),
       });
     } finally {
       setSending(false);
@@ -120,7 +129,11 @@ export function SetWaypoints({
         if (blockedReason === null && characterId !== null) void send(characterId);
       }}
     >
-      {sending ? t('travel.waypoints.sending') : t('travel.waypoints.action')}
+      {sending
+        ? t('travel.waypoints.sending')
+        : parts.length > 1
+          ? t('travel.waypoints.actionPart', { part: next + 1, count: parts.length })
+          : t('travel.waypoints.action')}
     </Button>
   );
   return (

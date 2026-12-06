@@ -28,4 +28,11 @@ typed order" bullet). The rest of that decision stands.
   waypoint already in its route, so sending every leg skips the later returns.
   The section button sets the stops up to and including the next delivery,
   and says "for This Trip" when trips follow; once that trip's legs are ticked
-  it sets the next. Route Safety's own Set waypoints is not changed here.
+  it sets the next.
+
+- **Route Safety's "Set waypoints" sets a repeating trip in parts.** Each part
+  ends just before a system already in it, so the client keeps every waypoint.
+  The button says "part 1 of 2", and the note names the system to press again
+  at. After the last part it starts again at part 1; a changed trip resets it.
+  A trip with no repeat is one part, unchanged. No new control: the same
+  button sets the next part.

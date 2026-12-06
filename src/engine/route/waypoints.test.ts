@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { waypointSequence, type HopKind, type WaypointLeg } from './waypoints';
+import { waypointParts, waypointSequence, type HopKind, type WaypointLeg } from './waypoints';
 
 const A = 30000001;
 const B = 30000002;
@@ -74,5 +74,26 @@ describe('waypointSequence', () => {
       waypoints: [B],
       cutOff: null,
     });
+  });
+});
+
+describe('waypointParts', () => {
+  it('is one part when no system repeats', () => {
+    expect(waypointParts([A, B, C])).toEqual([[A, B, C]]);
+  });
+
+  it('is no parts with no waypoints', () => {
+    expect(waypointParts([])).toEqual([]);
+  });
+
+  it('ends each part just before a system already in it', () => {
+    expect(waypointParts([B, A, B, C, B])).toEqual([[B, A], [B, C], [B]]);
+  });
+
+  it('lets a later part repeat a system from an earlier part', () => {
+    expect(waypointParts([A, B, C, A, B])).toEqual([
+      [A, B, C],
+      [A, B],
+    ]);
   });
 });
