@@ -669,6 +669,12 @@ export function overlayCorpBooks(input: {
   const entryByKey = new Map(
     entries.map((e) => [entryKey(e.characterId, e.date, e.solarSystemId), e])
   );
+  const observedSystems = new Map<ObservedMiningEntry, number | undefined>();
+  const systemOf = (o: ObservedMiningEntry) => {
+    if (o.solarSystemId !== undefined) return o.solarSystemId;
+    if (!observedSystems.has(o)) observedSystems.set(o, matchEntry(o, entries)?.solarSystemId);
+    return observedSystems.get(o);
+  };
 
   const chargesOf = (p: Prepared, key: string) =>
     p.charges.filter(
@@ -991,9 +997,7 @@ export function overlayCorpBooks(input: {
         book.lastSyncedAt !== undefined &&
         Date.parse(book.lastSyncedAt) >= dayOver;
       if (left.length > 0) {
-        const inSystem = book.observed.filter(
-          (o) => (o.solarSystemId ?? matchEntry(o, entries)?.solarSystemId) === entry.solarSystemId
-        );
+        const inSystem = book.observed.filter((o) => systemOf(o) === entry.solarSystemId);
         const history = inSystem
           .filter((o) => o.characterId === entry.characterId && o.date < entry.date)
           .sort((a, b) => b.date.localeCompare(a.date));

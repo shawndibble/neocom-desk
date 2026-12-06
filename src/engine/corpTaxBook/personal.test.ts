@@ -17,6 +17,7 @@ const ME = 90000001;
 const SYSTEM = 30003838;
 const ZEO = 45490;
 const SYL = 45491;
+const BRIMFUL = 46280;
 
 const NOW = '2026-10-18T14:00:00Z';
 const LATE = '2026-11-05T14:00:00Z';
@@ -2709,57 +2710,55 @@ describe("overlayCorpBooks: an open day's own-Payee ore is owed as an estimate",
     ]);
   });
 
-  it("keeps a day's ore on today's refinery when the book never recorded that refinery's system", () => {
-    const BRIMFUL = 46280;
-    const unplaced = (date: string, lines: [number, number][]) => ({
+  describe("when the book never recorded a refinery's system", () => {
+    const ore = (zeolites: number, brimful = 0) =>
+      [
+        { typeId: ZEO, quantity: zeolites },
+        { typeId: BRIMFUL, quantity: brimful },
+      ].filter((l) => l.quantity > 0);
+    const unsystemed = (structureId: number, date: string, oreLines: ReturnType<typeof ore>) => ({
       characterId: ME,
       recordedCorporationId: CORP,
-      structureId: 1000,
+      structureId,
       date,
-      oreLines: lines.map(([typeId, quantity]) => ({ typeId, quantity })),
+      oreLines,
     });
-    const ore: [number, number][] = [
-      [ZEO, 1_869],
-      [BRIMFUL, 33_960],
-    ];
-    const lines = ore.map(([typeId, quantity]) => ({ typeId, quantity }));
-    const yesterday = entry({
-      date: '2026-10-17',
-      oreLines: [
-        { typeId: ZEO, quantity: 69_292 },
-        { typeId: BRIMFUL, quantity: 47_882 },
-      ],
-    });
-    const live = entry({
-      date: TODAY,
-      oreLines: lines,
-      freeOreLines: [],
-      allocations: [
-        { id: 'a-today', payeeId: 'bmw', taxPct: 15, oreLines: lines, status: 'outstanding' },
-      ],
-    });
-    const b = withToday(null, {
-      observed: [
-        unplaced('2026-10-17', [
-          [ZEO, 69_292],
-          [BRIMFUL, 47_882],
-        ]),
-        unplaced(TODAY, [[BRIMFUL, 1_095]]),
-      ],
-      structureNames: { 1000: 'Coesite Collector' },
-    });
-    const rows = ofToday(overlay([yesterday, live], [b]));
-    expect(rows.map((r) => [r.structureId, r.oreLines.map((l) => [l.typeId, l.quantity])])).toEqual(
-      [
-        [
-          1000,
-          [
-            [ZEO, 1_869],
-            [BRIMFUL, 33_960],
-          ],
+    const live = (oreLines: ReturnType<typeof ore>) =>
+      entry({
+        date: TODAY,
+        oreLines,
+        freeOreLines: [],
+        allocations: [
+          { id: 'a-today', payeeId: 'bmw', taxPct: 15, oreLines, status: 'outstanding' },
         ],
-      ]
-    );
+      });
+
+    it("keeps a day's ore on the refinery that yielded it in the system", () => {
+      const yesterday = entry({ date: '2026-10-17', oreLines: ore(69_292, 47_882) });
+      const b = withToday(null, {
+        observed: [
+          unsystemed(1000, '2026-10-17', ore(69_292, 47_882)),
+          unsystemed(1000, TODAY, ore(0, 1_095)),
+        ],
+      });
+      const rows = ofToday(overlay([yesterday, live(ore(1_869, 33_960))], [b]));
+      expect(rows.map((r) => [r.structureId, r.oreLines])).toEqual([[1000, ore(1_869, 33_960)]]);
+    });
+
+    it("never borrows a refinery whose ore matched the day's mining in another system", () => {
+      const OTHER = 30003839;
+      const here = entry({ date: '2026-10-17', oreLines: ore(100) });
+      const there = entry({
+        date: '2026-10-17',
+        solarSystemId: OTHER,
+        oreLines: ore(50_000, 40_000),
+      });
+      const b = withToday(null, {
+        observed: [unsystemed(2000, '2026-10-17', ore(50_000, 40_000))],
+      });
+      const rows = ofToday(overlay([here, there, live(ore(1_869))], [b]));
+      expect(rows.map((r) => r.structureId)).toEqual([undefined]);
+    });
   });
 
   it('splits the day by the refineries the book saw, the rest of a type to the first that saw it', () => {
