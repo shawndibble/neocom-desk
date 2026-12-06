@@ -14,6 +14,7 @@ export interface LoopInput<P extends LegPlan> {
   jumps: (from: string, to: string) => number | null;
   planLeg: (from: string, to: string, budgetLeft: number | null, slotsLeft: number | null) => P;
   refine?: (path: readonly string[]) => readonly (P | null)[];
+  visitAll?: boolean;
 }
 
 export interface LoopLeg<P extends LegPlan> {
@@ -34,7 +35,10 @@ export interface LoopPlan<P extends LegPlan> {
   jumps: number | null;
   iskPerJump: number | null;
   skipped: SkippedHub[];
+  alternative?: LoopSummary;
 }
+
+export type LoopSummary = Pick<LoopPlan<LegPlan>, 'profit' | 'jumps' | 'iskPerJump'>;
 
 function orders<T>(items: readonly T[], minLength: number): T[][] {
   const shorter = items.flatMap((item, index) =>
@@ -123,17 +127,26 @@ export function planLoop<P extends LegPlan>(input: LoopInput<P>): LoopPlan<P> | 
     };
   });
   ranked.sort((a, b) => (ranksAbove(a.loop, b.loop) ? -1 : ranksAbove(b.loop, a.loop) ? 1 : 0));
+  const routed = ranked.filter((e) => e.loop.jumps !== null);
+  const most = Math.max(0, ...routed.map((e) => e.hubCount));
+  const widest = routed.filter((e) => e.hubCount === most);
   if (refine) {
-    for (const entry of ranked.filter((e) => e.hubCount >= 3).slice(0, REFINED_ORDERS)) {
+    const topOf = (entries: typeof ranked) =>
+      entries.filter((e) => e.hubCount >= 3).slice(0, REFINED_ORDERS);
+    for (const entry of new Set([...topOf(ranked), ...topOf(widest)])) {
       const carried = loopOf(entry.path, jumps, refine(entry.path));
       if (carried.profit > entry.loop.profit) entry.loop = carried;
     }
   }
-  const best = ranked.reduce<LoopPlan<P> | null>(
-    (top, { loop }) => (top === null || ranksAbove(loop, top) ? loop : top),
-    null
-  );
-  if (!best) return null;
+  const bestOf = (entries: typeof ranked) =>
+    entries.reduce<LoopPlan<P> | null>(
+      (top, { loop }) => (top === null || ranksAbove(loop, top) ? loop : top),
+      null
+    );
+  const top = bestOf(ranked);
+  if (!top) return null;
+  const all = bestOf(widest) ?? top;
+  const [best, other] = input.visitAll ? [all, top] : [top, all];
   const visited = new Set(best.legs.map((leg) => leg.from));
   const skipped = hubs
     .filter((hub) => !visited.has(hub))
@@ -141,5 +154,9 @@ export function planLoop<P extends LegPlan>(input: LoopInput<P>): LoopPlan<P> | 
       const reachable = ranked.some((e) => e.path.includes(hub) && e.loop.jumps !== null);
       return { hub, reason: reachable ? 'earnsLess' : 'noRoute' };
     });
-  return { ...best, skipped };
+  const alternative =
+    other === best
+      ? {}
+      : { alternative: { profit: other.profit, jumps: other.jumps, iskPerJump: other.iskPerJump } };
+  return { ...best, skipped, ...alternative };
 }

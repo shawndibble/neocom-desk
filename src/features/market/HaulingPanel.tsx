@@ -128,6 +128,7 @@ const HAULING_URL_FILTERS = {
   maxprice: optionalIntParam({ min: 1 }),
   spend: optionalIntParam({ min: 1 }),
   fill: enumParam(['off', 'now'] as const, 'off'),
+  route: enumParam(['best', 'all'] as const, 'best'),
 };
 
 function haulingUrl(hubId: TradeHub['id']) {
@@ -330,6 +331,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     holds: cargo?.holds ?? null,
     fees,
     sellNowFill: params.fill === 'now',
+    visitAll: params.route === 'all',
     enabled: loopShape,
   });
 
@@ -687,12 +689,16 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         cargoSet={cargoSet}
         orderSlots={listingSlots}
         editing={loopEditing}
+        route={{
+          all: params.route === 'all',
+          set: (all) => setParams({ route: all ? 'all' : 'best' }),
+        }}
         fill={
           instant
             ? null
             : {
                 ...sellNowFill,
-                set: (on) => setParams({ fill: on ? 'now' : 'off' }),
+                set: (on) => setParams({ fill: on ? 'now' : 'off', route: on ? 'all' : 'best' }),
               }
         }
         cargoControl={
