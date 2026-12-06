@@ -19,7 +19,6 @@ export interface RecentShipLoss {
 }
 
 export interface SystemKillsSummary {
-  lastHour: ShipsAndPods;
   lastDay: ShipsAndPods;
   hourlyShips: number[];
   recent: RecentShipLoss[];
@@ -31,9 +30,7 @@ export function summarizeSystemKills(
   now: number,
   rows: number = RECENT_KILL_ROWS
 ): SystemKillsSummary {
-  const lastHour: ShipsAndPods = { ships: 0, pods: 0 };
   const lastDay: ShipsAndPods = { ships: 0, pods: 0 };
-  const shipTimes: number[] = [];
   const ships: RecentKill[] = [];
   for (const kill of kills) {
     const age = now - kill.time;
@@ -41,9 +38,7 @@ export function summarizeSystemKills(
     const pod = isPodTypeId(kill.victim?.shipTypeId);
     const field = pod ? 'pods' : 'ships';
     lastDay[field] += 1;
-    if (age < HOUR_MS) lastHour[field] += 1;
     if (!pod) {
-      shipTimes.push(kill.time);
       ships.push(kill);
     }
   }
@@ -57,9 +52,12 @@ export function summarizeSystemKills(
       value: kill.value ?? null,
     }));
   return {
-    lastHour,
     lastDay,
-    hourlyShips: hourlyKillCounts(shipTimes, now, KILL_WINDOW_HOURS),
+    hourlyShips: hourlyKillCounts(
+      ships.map((kill) => kill.time),
+      now,
+      KILL_WINDOW_HOURS
+    ),
     recent,
     capped: kills.length >= ZKILL_PAGE_LIMIT,
   };

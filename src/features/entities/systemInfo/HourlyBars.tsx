@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { sum } from '@/engine/math';
-import { formatNumber } from '@/lib/numberLocale';
 
 export function HourlyBars({ counts }: { counts: readonly number[] }) {
   const { t } = useTranslation();
@@ -9,7 +8,7 @@ export function HourlyBars({ counts }: { counts: readonly number[] }) {
     <div>
       <div
         role="img"
-        aria-label={t('placeInfo.system.barsLabel', { count: formatNumber(sum(counts)) })}
+        aria-label={t('placeInfo.system.barsLabel', { count: sum(counts) })}
         className="flex h-10 items-end gap-px"
       >
         {counts.map((count, i) => (

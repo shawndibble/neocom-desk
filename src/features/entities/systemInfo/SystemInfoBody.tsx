@@ -34,6 +34,7 @@ export function SystemInfoBody({
   security,
   regionId,
   regionName,
+  systemName,
   signedIn,
   actions,
 }: {
@@ -41,6 +42,7 @@ export function SystemInfoBody({
   security: number | null;
   regionId: number | null | undefined;
   regionName: string | null | undefined;
+  systemName: string;
   signedIn: boolean;
   actions: ReactNode;
 }) {
@@ -64,7 +66,7 @@ export function SystemInfoBody({
           <NeighboursSection systemId={systemId} />
         </div>
         <div className="space-y-4">
-          <StationsSection systemId={systemId} />
+          <StationsSection systemId={systemId} systemName={systemName} />
           {signedIn && (
             <div className="border-t border-line pt-3" aria-label={t('placeInfo.system.yours')}>
               <YoursHereFold systemId={systemId} />

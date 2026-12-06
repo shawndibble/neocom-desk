@@ -17,7 +17,7 @@ function kill(id: number, agoMs: number, shipTypeId: number | null, value = 1): 
 }
 
 describe('summarizeSystemKills', () => {
-  it('counts ships and pods in the last hour and the last day', () => {
+  it('counts ships and pods in the last day', () => {
     const summary = summarizeSystemKills(
       [
         kill(1, 5 * MINUTE_MS, 603),
@@ -27,7 +27,6 @@ describe('summarizeSystemKills', () => {
       ],
       NOW
     );
-    expect(summary.lastHour).toEqual({ ships: 1, pods: 1 });
     expect(summary.lastDay).toEqual({ ships: 2, pods: 2 });
   });
 
@@ -58,6 +57,27 @@ describe('summarizeSystemKills', () => {
     );
     expect(summary.recent.map((row) => row.killmailId)).toEqual([3, 1]);
     expect(summary.recent[0]).toMatchObject({ shipTypeId: 604, value: 9, time: NOW - HOUR_MS });
+  });
+
+  it('counts a kill with no victim as a ship', () => {
+    const orphan: RecentKill = {
+      killmailId: 9,
+      time: NOW - MINUTE_MS,
+      locationId: null,
+      attackers: [],
+    };
+    const summary = summarizeSystemKills([orphan], NOW);
+    expect(summary.lastDay).toEqual({ ships: 1, pods: 0 });
+    expect(summary.recent[0]).toMatchObject({ shipTypeId: null, value: null });
+  });
+
+  it('keeps a kill just inside the day and drops one at 24 hours or in the future', () => {
+    const summary = summarizeSystemKills(
+      [kill(1, 24 * HOUR_MS - 1, 603), kill(2, 24 * HOUR_MS, 603), kill(3, -MINUTE_MS, 603)],
+      NOW
+    );
+    expect(summary.lastDay.ships).toBe(1);
+    expect(summary.hourlyShips[0]).toBe(1);
   });
 
   it('flags a full page, where the day count may be short', () => {

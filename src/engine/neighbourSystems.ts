@@ -12,7 +12,7 @@ export function neighbourSystems(
   const found: NeighbourSystem[] = [];
   for (const id of graph.get(systemId) ?? []) {
     const system = systems.get(id);
-    if (system) found.push({ id: system.id, name: system.name, security: system.security });
+    if (system) found.push(system);
   }
   return found.sort((a, b) => a.name.localeCompare(b.name));
 }

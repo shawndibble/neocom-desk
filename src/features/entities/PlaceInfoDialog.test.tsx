@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import '@/i18n';
 
@@ -31,8 +32,14 @@ const CNAP = {
   services: ['clone', 'repair'],
   ownerCorporationId: 1000035,
 };
-vi.mock('@/features/places/systemStations', () => ({
-  loadSystemStations: vi.fn(async () => new Map([[30000142, [CNAP]]])),
+const FITTING_ONLY = {
+  id: 60000001,
+  name: 'Jita V - Moon 2 - Hyasyoda Refinery',
+  services: ['fitting'],
+};
+vi.mock('@/features/places/systemStations', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/places/systemStations')>()),
+  loadSystemStations: vi.fn(async () => new Map([[30000142, [CNAP, FITTING_ONLY]]])),
   loadStationById: vi.fn(async () => new Map([[CNAP.id, CNAP]])),
 }));
 vi.mock('@/sde/npcCorporations', () => ({
@@ -216,9 +223,8 @@ describe('PlaceInfoDialog', () => {
     expect(await screen.findByRole('link', { name: 'The Forge' })).toBeInTheDocument();
     expect(await screen.findByText('Barren 2 · Gas 1')).toBeInTheDocument();
     expect(
-      await screen.findByRole('link', { name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant' })
+      await screen.findByRole('link', { name: 'IV - Moon 4 - Caldari Navy Assembly Plant' })
     ).toHaveAttribute('href', '/?info=place-60003760');
-    expect(await screen.findByText('Clone bay')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Set destination/ })).toBeInTheDocument();
   });
 
@@ -232,7 +238,7 @@ describe('PlaceInfoDialog', () => {
       'https://zkillboard.com/kill/11/'
     );
     expect(
-      screen.getByRole('img', { name: /1 ships destroyed in the last 24 hours/ })
+      screen.getByRole('img', { name: /1 ship destroyed in the last 24 hours/ })
     ).toBeInTheDocument();
   });
 
@@ -253,11 +259,26 @@ describe('PlaceInfoDialog', () => {
 
   it('keeps the rest of the system when zKillboard is unavailable', async () => {
     const { loadSystemRecentKills } = await import('@/features/travel/routeKillsData');
-    vi.mocked(loadSystemRecentKills).mockResolvedValue({ ok: false, reason: 'rate-limited' });
+    vi.mocked(loadSystemRecentKills)
+      .mockResolvedValueOnce({ ok: false, reason: 'rate-limited' })
+      .mockResolvedValueOnce({ ok: false, reason: 'rate-limited' });
     renderPlace(30000142);
     expect(await screen.findByText('412')).toBeInTheDocument();
     expect(await screen.findAllByText(/zKillboard is rate-limiting requests/)).not.toHaveLength(0);
     expect(screen.getByText('Barren 2 · Gas 1')).toBeInTheDocument();
+  });
+
+  it('filters the stations by service and trims the system name from each', async () => {
+    renderPlace(30000142);
+    await screen.findByRole('link', { name: 'V - Moon 2 - Hyasyoda Refinery' });
+    expect(screen.getByRole('button', { name: /Insurance/ })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: /Repair/ }));
+    expect(screen.queryByRole('link', { name: 'V - Moon 2 - Hyasyoda Refinery' })).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'IV - Moon 4 - Caldari Navy Assembly Plant' })
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Fitting/ }));
+    expect(screen.getByText('No station here has all of these.')).toBeInTheDocument();
   });
 
   it("says when a system's stations fail to load, with a retry", async () => {

@@ -1,26 +1,25 @@
 import { useTranslation } from 'react-i18next';
-import { Spinner } from '@/components/ui';
 import { STALE_AFTER } from '@/esi/cache';
 import { shipKillHeatColor } from '@/engine/route/killHeat';
 import { loadSystemActivity } from '@/features/route/routeSafetyData';
-import { zkillFailureKey } from '@/lib/zkillFailureKey';
 import { formatNumber } from '@/lib/numberLocale';
 import { useWindowedLoad } from '@/lib/useAsyncLoad';
 import { HourlyBars } from './HourlyBars';
 import { InfoSection } from './InfoSection';
-import { StatTile } from './StatTile';
+import { KillsGate } from './KillsGate';
+import { NO_DATA, StatTile } from './StatTile';
 import { useSystemKills } from './useSystemKills';
-
-const NO_DATA = '—';
 
 export function ActivitySection({ systemId }: { systemId: number }) {
   const { t } = useTranslation();
   const esi = useWindowedLoad('activity', loadSystemActivity, STALE_AFTER.default).data;
-  const day = useSystemKills(systemId).data;
-  const kills = esi?.kills ?? null;
-  const ships = kills ? (kills.get(systemId)?.shipKills ?? 0) : null;
-  const pods = kills ? (kills.get(systemId)?.podKills ?? 0) : null;
-  const npc = kills ? (kills.get(systemId)?.npcKills ?? 0) : null;
+  const dayLoad = useSystemKills(systemId);
+  const day = dayLoad.data;
+  const row = esi?.kills?.get(systemId);
+  const counted = (value: number | undefined) => (esi?.kills ? (value ?? 0) : null);
+  const ships = counted(row?.shipKills);
+  const pods = counted(row?.podKills);
+  const npc = counted(row?.npcKills);
   const jumps = esi?.jumps ? (esi.jumps.get(systemId) ?? 0) : null;
   const dayOf = (field: 'ships' | 'pods') =>
     day?.ok
@@ -49,15 +48,16 @@ export function ActivitySection({ systemId }: { systemId: number }) {
       </div>
       <div className="mt-3">
         <p className="mb-1.5 text-[0.6875rem] text-text-dim">{t('placeInfo.system.barsTitle')}</p>
-        {day === undefined ? (
-          <Spinner size="sm" label={t('placeInfo.system.loadingKills')} />
-        ) : day.ok ? (
-          <HourlyBars counts={day.summary.hourlyShips} />
-        ) : (
-          <p className="text-sm text-text-dim">
-            {t(zkillFailureKey(day.reason, 'travel.kills.unavailable'))}
-          </p>
-        )}
+        <KillsGate load={dayLoad}>
+          {(summary) => (
+            <>
+              <HourlyBars counts={summary.hourlyShips} />
+              {summary.capped && (
+                <p className="mt-1 text-xs text-text-dim">{t('placeInfo.system.barsCapped')}</p>
+              )}
+            </>
+          )}
+        </KillsGate>
       </div>
     </InfoSection>
   );

@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { cx } from '@/lib/cx';
 import { Well } from '@/components/ui/Well';
 
+export const NO_DATA = '—';
+
 export function StatTile({
   label,
   value,

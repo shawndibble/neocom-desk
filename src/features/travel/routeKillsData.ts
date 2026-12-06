@@ -2,6 +2,7 @@ import { isNpcStationId, isStargateId } from '@/esi/locationIds';
 import type { ResolvedLocation } from '@/engine/route/recentKills';
 import type { GateRecord } from '@/engine/starMap/gateKills';
 import {
+  KILLS_HOUR_SECONDS,
   fetchRegionRecentKills,
   fetchSystemRecentKills,
   type RegionRecentKillsResult,
@@ -24,9 +25,9 @@ const stargateCache = new Map<number, Promise<GateRecord | null>>();
 export async function loadSystemRecentKills(
   systemId: number,
   now: number = Date.now(),
-  pastSeconds?: number
+  pastSeconds: number = KILLS_HOUR_SECONDS
 ): Promise<SystemRecentKillsResult> {
-  const key = `${systemId}:${pastSeconds ?? ''}`;
+  const key = `${systemId}:${pastSeconds}`;
   const cached = killsCache.get(key);
   if (cached && now - cached.at < RECENT_KILLS_TTL_MS) return cached.result;
   const entry = { at: now, result: fetchSystemRecentKills(systemId, pastSeconds) };

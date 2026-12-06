@@ -89,16 +89,15 @@ export function PlaceInfoDialog({
     body = <Spinner label={t('placeInfo.loading')} />;
   } else {
     body = isSystem ? (
-      <div className="space-y-4">
-        <SystemInfoBody
-          systemId={id}
-          security={security ?? null}
-          regionId={regionId}
-          regionName={regionName}
-          signedIn={scopeId !== null}
-          actions={<SetDestinationButton locationId={id} placeName={name} />}
-        />
-      </div>
+      <SystemInfoBody
+        systemId={id}
+        security={security ?? null}
+        regionId={regionId}
+        regionName={regionName}
+        systemName={name}
+        signedIn={scopeId !== null}
+        actions={<SetDestinationButton locationId={id} placeName={name} />}
+      />
     ) : (
       <div className="space-y-4">
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">

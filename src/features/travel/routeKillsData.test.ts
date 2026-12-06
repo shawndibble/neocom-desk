@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const fetchSystemRecentKills = vi.fn();
 const fetchRegionRecentKills = vi.fn();
 vi.mock('@/lib/zkillboard', () => ({
+  KILLS_HOUR_SECONDS: 3600,
   fetchSystemRecentKills: (id: number, pastSeconds?: number) =>
     fetchSystemRecentKills(id, pastSeconds),
   fetchRegionRecentKills: (id: number) => fetchRegionRecentKills(id),
@@ -73,7 +74,7 @@ describe('loadSystemRecentKills', () => {
     await loadSystemRecentKills(1, 0, 86400);
     await loadSystemRecentKills(1, 1, 86400);
     expect(fetchSystemRecentKills.mock.calls).toEqual([
-      [1, undefined],
+      [1, 3600],
       [1, 86400],
     ]);
   });

@@ -5,12 +5,12 @@ import { STALE_AFTER } from '@/esi/cache';
 import { shipKillHeatColor } from '@/engine/route/killHeat';
 import { neighbourSystems } from '@/engine/neighbourSystems';
 import { loadSystemActivity } from '@/features/route/routeSafetyData';
-import { formatNumber } from '@/lib/numberLocale';
 import { useKeyedLoad, useWindowedLoad } from '@/lib/useAsyncLoad';
 import { loadJumpGraph } from '@/sde/jumpGraph';
 import { loadSolarSystemsById } from '@/sde/solarSystems';
 import { PlaceLink } from '../EntityLink';
 import { InfoSection } from './InfoSection';
+import { NO_DATA } from './StatTile';
 
 export function NeighboursSection({ systemId }: { systemId: number }) {
   const { t } = useTranslation();
@@ -38,9 +38,7 @@ export function NeighboursSection({ systemId }: { systemId: number }) {
                   className="w-20 text-right text-xs text-text-dim"
                   style={count ? { color: shipKillHeatColor(count) ?? undefined } : undefined}
                 >
-                  {count === null
-                    ? '—'
-                    : t('placeInfo.system.shipKillsShort', { count: formatNumber(count) })}
+                  {count === null ? NO_DATA : t('placeInfo.system.shipKillsShort', { count })}
                 </span>
               </span>
             </li>

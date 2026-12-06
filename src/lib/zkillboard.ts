@@ -695,9 +695,12 @@ export function parseRegionKills(body: unknown): Map<number, RecentKill[]> {
 
 const systemKillsInflight = createTtlCache<RecentKill[]>({ ttlMs: 0, max: 200 });
 
+export const KILLS_HOUR_SECONDS = 3600;
+export const KILLS_DAY_SECONDS = 86400;
+
 export async function fetchSystemRecentKills(
   systemId: number,
-  pastSeconds: number = 3600
+  pastSeconds: number = KILLS_HOUR_SECONDS
 ): Promise<SystemRecentKillsResult> {
   const key = `system:${systemId}:${pastSeconds}`;
   const kills = await systemKillsInflight.get(key, () =>
