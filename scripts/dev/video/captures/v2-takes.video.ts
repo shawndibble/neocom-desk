@@ -199,16 +199,23 @@ test('V2 takes', async ({ page }) => {
   if (process.env.V2_VARIATIONS === '1')
     await record(page, 'ch03b-variations', async (t) => {
       t.mark('variations-open', 'open the new booster: its variations');
-      await t.click(
-        page
-          .getByRole('button', { name: /slots \d+: Medium Clarity Ward Enduring Shield Booster/ })
-          .first(),
-        'booster'
-      );
-      await page.getByText('Variations', { exact: true }).first().waitFor({ timeout: 30_000 });
+      const slot = page
+        .getByRole('button', { name: /slots \d+: Medium Clarity Ward Enduring Shield Booster/ })
+        .first();
+      await t.glide(slot, 'booster');
+      await page.waitForTimeout(400);
+      await slot.click({ button: 'right' });
+      await t.hold(1_500);
+      await t.click(page.getByRole('menuitem', { name: /^Variations/ }).first(), 'variations-item');
+      await page.getByText('Swap for a variation').first().waitFor({ timeout: 30_000 });
+      await page
+        .getByText(/Loading each variant/i)
+        .first()
+        .waitFor({ state: 'detached', timeout: 30_000 })
+        .catch(() => undefined);
       await settled(page);
       t.mark('variations', 'the ranked variations table');
-      await hover(t, page.getByText('Variations', { exact: true }).first(), 'var-title');
+      await hover(t, page.getByText('Swap for a variation').first(), 'var-title');
       await t.hold(2_500);
       const ticks = page.getByRole('checkbox', { name: /^Compare / });
       for (const i of [0, 1, 2]) {
@@ -217,7 +224,10 @@ test('V2 takes', async ({ page }) => {
       }
       t.mark('compare-click', 'Compare (3)');
       await t.click(page.getByRole('button', { name: /^Compare \(\d\)/ }).first(), 'compare');
-      await page.getByText('Variations side by side').first().waitFor({ timeout: 30_000 });
+      await page
+        .getByRole('button', { name: /back to the list/i })
+        .first()
+        .waitFor({ timeout: 30_000 });
       await settled(page);
       t.mark('side-by-side', 'side by side');
       await t.hold(5_000);
