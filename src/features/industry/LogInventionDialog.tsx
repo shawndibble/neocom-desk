@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Checkbox, Modal } from '@/components/ui';
 import { DialogFooter } from '@/components/ui/DialogFooter';
+import { tappableRowClassName } from '@/components/ui/controlStyles';
 import { InlineError } from '@/components/ui/InlineError';
 import { db } from '@/db';
 import { scheduleSync } from '@/sync';
@@ -155,7 +156,12 @@ function LogInventionBody({
                 characterNames.get(job.characterId) ?? unknownCharacterName(job.characterId);
               return (
                 <li key={job.job_id}>
-                  <label className="flex cursor-pointer items-center gap-3 px-3 py-1.5 text-sm">
+                  <label
+                    className={cx(
+                      tappableRowClassName,
+                      'flex cursor-pointer items-center gap-3 px-3 py-1.5 text-sm'
+                    )}
+                  >
                     <Checkbox checked={!left.has(job.job_id)} onChange={() => toggle(job.job_id)} />
                     <span className="min-w-0 flex-1 truncate">{name}</span>
                     <span className="text-xs whitespace-nowrap text-text-dim">

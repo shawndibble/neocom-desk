@@ -1009,13 +1009,15 @@ function LogDialog() {
             <p className="mb-1 text-xs text-text-dim">Delivered jobs (filled in from EVE)</p>
             <ul className="divide-y divide-line rounded-xs border border-line">
               {DELIVERED.map((j) => (
-                <li key={j.id} className="flex items-center gap-3 px-3 py-1.5">
-                  <Checkbox checked onChange={() => {}} aria-label={`Job ${j.id}`} />
-                  <span className="flex-1">{j.who}</span>
-                  <span className="text-xs text-text-dim">{j.delivered}</span>
-                  <span className={j.result.startsWith('0') ? 'text-text-dim' : ''}>
-                    {j.result}
-                  </span>
+                <li key={j.id}>
+                  <label className={`${tappableRowClassName} flex items-center gap-3 px-3 py-1.5`}>
+                    <Checkbox checked onChange={() => {}} aria-label={`Job ${j.id}`} />
+                    <span className="flex-1">{j.who}</span>
+                    <span className="text-xs text-text-dim">{j.delivered}</span>
+                    <span className={j.result.startsWith('0') ? 'text-text-dim' : ''}>
+                      {j.result}
+                    </span>
+                  </label>
                 </li>
               ))}
             </ul>
