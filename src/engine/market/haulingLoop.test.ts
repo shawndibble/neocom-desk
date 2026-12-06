@@ -49,10 +49,72 @@ describe('planLoop', () => {
 
   it('starts and ends at a chosen hub without an empty first leg', () => {
     const loop = planLoop(input({ start: 'b' }))!;
-    expect(loop.legs[0]!.from).toBe('b');
-    expect(loop.legs.at(-1)!.to).toBe('b');
-    expect(loop.legs).toHaveLength(3);
+    expect(loop.legs.map((l) => `${l.from}>${l.to}`)).toEqual(['b>a', 'a>b']);
     expect(loop.legs.every((l) => l.plan !== null)).toBe(true);
+  });
+
+  it('skips a picked hub when the loop earns more per jump without it', () => {
+    const loop = planLoop(
+      input({
+        planLeg: (from: string, to: string) => ({
+          profit: from === 'c' || to === 'c' ? 0 : 10,
+          cost: 0,
+        }),
+      })
+    )!;
+    expect(loop.legs.map((l) => `${l.from}>${l.to}`)).toEqual(['home>a', 'a>b', 'b>home']);
+    expect(loop.profit).toBe(10);
+    expect(loop.skipped).toEqual([{ hub: 'c', reason: 'earnsLess' }]);
+  });
+
+  it('says a hub was skipped for want of a route when every loop through it has unknown jumps', () => {
+    const loop = planLoop(
+      input({
+        jumps: (from, to) => (from === 'c' || to === 'c' ? null : jumps(from, to)),
+      })
+    )!;
+    expect(loop.skipped).toEqual([{ hub: 'c', reason: 'noRoute' }]);
+  });
+
+  it('keeps two hubs when the start is not a hub', () => {
+    const loop = planLoop(input({ planLeg: () => ({ profit: 0, cost: 0 }) }))!;
+    const stops = new Set(loop.legs.flatMap((l) => [l.from, l.to]));
+    stops.delete(HOME);
+    expect(stops.size).toBeGreaterThanOrEqual(2);
+  });
+
+  it('prices carry-on on loops of three hubs or more, not on two-hub loops it cannot help', () => {
+    const refined: string[] = [];
+    const loop = planLoop(
+      input({
+        start: 'a',
+        jumps: () => 1,
+        planLeg: (from: string, to: string) => ({
+          profit: (from === 'a' && to === 'b') || (from === 'b' && to === 'a') ? 10 : 0,
+          cost: 0,
+        }),
+        refine: (path) => {
+          refined.push(path.join('>'));
+          return path.slice(1).map(() => ({ profit: 100, cost: 0 }));
+        },
+      })
+    )!;
+    expect(refined.every((path) => new Set(path.split('>')).size >= 3)).toBe(true);
+    expect(loop.legs).toHaveLength(3);
+  });
+
+  it('plans a leg once for each budget it is planned under', () => {
+    const calls: string[] = [];
+    planLoop(
+      input({
+        budget: 50,
+        planLeg: (from, to, left) => {
+          calls.push(`${from}>${to}>${left}`);
+          return { profit: 10, cost: 100 };
+        },
+      })
+    );
+    expect(new Set(calls).size).toBe(calls.length);
   });
 
   it('ranks an order with unknown jumps below every order with known jumps', () => {
@@ -129,7 +191,8 @@ describe('planLoop', () => {
     expect(loop.legs.map((l) => l.from).join('>')).toBe(
       refined[2]!.split('>').slice(0, -1).join('>')
     );
-    expect(loop.profit).toBe(300);
+    const hubLegs = refined[2]!.split('>').filter((stop) => stop !== HOME).length - 1;
+    expect(loop.profit).toBe(100 * hubLegs);
   });
 
   it('keeps the plan without carry-on when carry-on earns less', () => {

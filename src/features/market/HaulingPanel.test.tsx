@@ -415,6 +415,29 @@ describe('HaulingPanel trip rail', () => {
     expect(await screen.findByLabelText('Multibuy list')).toHaveTextContent('Damage Control II');
   });
 
+  it('copies a multisell list of the trip at its sell prices', async () => {
+    const user = userEvent.setup();
+    let copied = '';
+    configureClipboard(async (text: string) => {
+      copied = text;
+    });
+    renderPanel();
+    await user.click(screen.getByRole('button', { name: 'Copy multisell' }));
+    expect(copied).toMatch(/^Damage Control II \d+\.\d{2}$/);
+  });
+
+  it('opens the multisell list, not the multibuy list, when the clipboard refuses a multisell copy', async () => {
+    const user = userEvent.setup();
+    configureClipboard(async () => {
+      throw new Error('denied');
+    });
+    renderPanel();
+    await user.click(screen.getByRole('button', { name: 'Copy multisell' }));
+    expect(await screen.findByLabelText('Multisell list')).toHaveTextContent(
+      /Damage Control II \d+\.\d{2}/
+    );
+  });
+
   it('names the lane and its profit per jump', () => {
     renderPanel();
     expect(jumpCalls.at(-1)).toEqual([JITA.systemId, AMARR.systemId]);

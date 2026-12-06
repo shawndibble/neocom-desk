@@ -35,7 +35,7 @@ import { useIsNarrow } from '@/lib/useIsNarrow';
 import { formatIskCompact } from '@/lib/isk';
 import { useElementNarrowerThan } from '@/lib/useElementNarrowerThan';
 import { useIsPhone } from '@/lib/useIsPhone';
-import { multibuyText } from '@/engine/market/haulingPlan';
+import { multibuyText, multisellText, sellPriceFor } from '@/engine/market/haulingPlan';
 import { writeToClipboard } from '@/lib/clipboard';
 import { enumParam, enumSetParam, intParam, optionalIntParam } from '@/lib/urlState';
 import {
@@ -241,6 +241,8 @@ export interface HaulingRefreshInfo {
 interface HaulingPanelProps {
   onRefreshInfoChange?: (info: HaulingRefreshInfo | null) => void;
 }
+
+type CopyList = 'multibuy' | 'multisell';
 
 export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   const { t } = useTranslation();
@@ -472,20 +474,30 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     }
   }
 
-  const { copied: copyFlash, flash: flashCopy } = useCopyFeedback<'copied' | 'failed'>(2000);
+  const { copied: copyFlash, flash: flashCopy } = useCopyFeedback<CopyList | 'failed'>(2000);
   const copyStatus = copyFlash ?? 'idle';
   const listText = multibuyText(plan.lines);
-  const [listShown, setShowList] = useState(false);
+  const candidateOf = new Map(tableCandidates.map((c) => [c.typeId, c]));
+  const sellText = multisellText(
+    plan.lines.flatMap((line) => {
+      const candidate = candidateOf.get(line.typeId);
+      return line.quantity > 0 && candidate
+        ? [{ name: line.name, price: sellPriceFor(candidate, line.quantity) }]
+        : [];
+    })
+  );
+  const lists: Record<CopyList, string> = { multibuy: listText, multisell: sellText };
+  const [listShown, setShowList] = useState<CopyList | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (copyStatus === 'failed') listRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [copyStatus]);
-  async function copyMultibuy() {
+  async function copyList(list: CopyList) {
     try {
-      await writeToClipboard(listText);
-      flashCopy('copied');
+      await writeToClipboard(lists[list]);
+      flashCopy(list);
     } catch {
-      setShowList(true);
+      setShowList(list);
       setTripOpen(false);
       flashCopy('failed');
     }
@@ -562,7 +574,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         size={size}
         className={className}
         aria-disabled={plan.totals.items === 0 || undefined}
-        onClick={() => void copyMultibuy()}
+        onClick={() => void copyList('multibuy')}
       >
         {t('market.hauling.copyMultibuy')}
       </Button>
@@ -578,7 +590,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         <MenuItem onSelect={resetOverrides}>{t('market.hauling.fillHold')}</MenuItem>
       )}
       <MenuItem onSelect={clearAll}>{t('market.hauling.clearAll')}</MenuItem>
-      <MenuItem onSelect={() => setShowList((open) => !open)}>
+      <MenuItem onSelect={() => setShowList((open) => (open ? null : 'multibuy'))}>
         {t(listShown ? 'market.hauling.hideMultibuyList' : 'market.hauling.showMultibuyList')}
       </MenuItem>
     </TableActionsMenu>
@@ -593,6 +605,17 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         {copyButton('md', 'flex-1 justify-center')}
         {tripMenu}
       </div>
+      <Tooltip content={plan.totals.items === 0 ? t('market.hauling.copyMultibuyEmpty') : null}>
+        <Button
+          variant="ghost"
+          size="md"
+          className="w-full justify-center"
+          aria-disabled={plan.totals.items === 0 || undefined}
+          onClick={() => void copyList('multisell')}
+        >
+          {t('market.hauling.copyMultisell')}
+        </Button>
+      </Tooltip>
     </div>
   );
   const tripView = (
@@ -769,12 +792,12 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
             ref={listRef}
             className="flex flex-col gap-1 border-b border-line bg-panel-2 px-3 pt-1 pb-3"
           >
-            <span className={eyebrowClassName}>{t('market.hauling.multibuyList')}</span>
+            <span className={eyebrowClassName}>{t(`market.hauling.${listShown}List`)}</span>
             <pre
-              aria-label={t('market.hauling.multibuyList')}
+              aria-label={t(`market.hauling.${listShown}List`)}
               className="max-h-32 overflow-auto border border-line-bright bg-bg px-2 py-1.5 text-xs tabular-nums"
             >
-              {listText === '' ? t('market.hauling.multibuyEmpty') : listText}
+              {lists[listShown] === '' ? t('market.hauling.multibuyEmpty') : lists[listShown]}
             </pre>
           </div>
         )}
@@ -1134,7 +1157,8 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
       </Panel>
 
       {content}
-      {copyStatus === 'copied' && <Toast message={t('market.hauling.copied')} />}
+      {copyStatus === 'multibuy' && <Toast message={t('market.hauling.copied')} />}
+      {copyStatus === 'multisell' && <Toast message={t('market.hauling.multisellCopied')} />}
       {copyStatus === 'failed' && <Toast message={t('market.hauling.copyFailed')} tone="danger" />}
     </div>
   );

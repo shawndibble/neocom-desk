@@ -23,18 +23,27 @@ export interface LoopLeg<P extends LegPlan> {
   plan: P | null;
 }
 
+export interface SkippedHub {
+  hub: string;
+  reason: 'noRoute' | 'earnsLess';
+}
+
 export interface LoopPlan<P extends LegPlan> {
   legs: LoopLeg<P>[];
   profit: number;
   jumps: number | null;
   iskPerJump: number | null;
+  skipped: SkippedHub[];
 }
 
-function orders<T>(items: readonly T[]): T[][] {
-  if (items.length <= 1) return [[...items]];
-  return items.flatMap((item, index) =>
-    orders([...items.slice(0, index), ...items.slice(index + 1)]).map((rest) => [item, ...rest])
+function orders<T>(items: readonly T[], minLength: number): T[][] {
+  const shorter = items.flatMap((item, index) =>
+    orders([...items.slice(0, index), ...items.slice(index + 1)], minLength - 1).map((rest) => [
+      item,
+      ...rest,
+    ])
   );
+  return minLength <= 0 ? [[], ...shorter] : shorter;
 }
 
 function ranksAbove<P extends LegPlan>(a: LoopPlan<P>, b: LoopPlan<P>): boolean {
@@ -65,6 +74,7 @@ function loopOf<P extends LegPlan>(
     profit,
     jumps: total,
     iskPerJump: total === null || total === 0 ? null : profit / total,
+    skipped: [],
   };
 }
 
@@ -74,20 +84,24 @@ export function planLoop<P extends LegPlan>(input: LoopInput<P>): LoopPlan<P> | 
   if (hubs.length < 2) return null;
   const startIsHub = hubs.includes(start);
   const rest = startIsHub ? hubs.filter((hub) => hub !== start) : hubs;
-  const unbudgeted = new Map<string, P>();
-  const legPlan = (from: string, to: string, left: number | null, slots: number | null): P => {
-    const key = `${from}>${to}`;
-    let free = unbudgeted.get(key);
-    if (!free) {
-      free = planLeg(from, to, null, null);
-      unbudgeted.set(key, free);
+  const planned = new Map<string, P>();
+  const cachedLeg = (from: string, to: string, left: number | null, slots: number | null): P => {
+    const key = `${from}>${to}>${left}>${slots}`;
+    let plan = planned.get(key);
+    if (!plan) {
+      plan = planLeg(from, to, left, slots);
+      planned.set(key, plan);
     }
+    return plan;
+  };
+  const legPlan = (from: string, to: string, left: number | null, slots: number | null): P => {
+    const free = cachedLeg(from, to, null, null);
     const fits =
       (left === null || free.cost <= left) && (slots === null || (free.orders ?? 0) <= slots);
-    return fits ? free : planLeg(from, to, left, slots);
+    return fits ? free : cachedLeg(from, to, left, slots);
   };
 
-  const ranked = orders(rest).map((order) => {
+  const ranked = orders(rest, startIsHub ? 1 : 2).map((order) => {
     const path = [start, ...order, start];
     let left = budget;
     let slots = orderSlots;
@@ -99,17 +113,30 @@ export function planLoop<P extends LegPlan>(input: LoopInput<P>): LoopPlan<P> | 
       if (slots !== null) slots = Math.max(0, slots - (plan.orders ?? 0));
       return plan;
     });
-    return { path, loop: loopOf(path, jumps, plans) };
+    return {
+      path,
+      hubCount: order.length + (startIsHub ? 1 : 0),
+      loop: loopOf(path, jumps, plans),
+    };
   });
   ranked.sort((a, b) => (ranksAbove(a.loop, b.loop) ? -1 : ranksAbove(b.loop, a.loop) ? 1 : 0));
   if (refine) {
-    for (const entry of ranked.slice(0, REFINED_ORDERS)) {
+    for (const entry of ranked.filter((e) => e.hubCount >= 3).slice(0, REFINED_ORDERS)) {
       const carried = loopOf(entry.path, jumps, refine(entry.path));
       if (carried.profit > entry.loop.profit) entry.loop = carried;
     }
   }
-  return ranked.reduce<LoopPlan<P> | null>(
-    (best, { loop }) => (best === null || ranksAbove(loop, best) ? loop : best),
+  const best = ranked.reduce<LoopPlan<P> | null>(
+    (top, { loop }) => (top === null || ranksAbove(loop, top) ? loop : top),
     null
   );
+  if (!best) return null;
+  const visited = new Set(best.legs.map((leg) => leg.from));
+  const skipped = hubs
+    .filter((hub) => !visited.has(hub))
+    .map((hub): SkippedHub => {
+      const reachable = ranked.some((e) => e.path.includes(hub) && e.loop.jumps !== null);
+      return { hub, reason: reachable ? 'earnsLess' : 'noRoute' };
+    });
+  return { ...best, skipped };
 }
