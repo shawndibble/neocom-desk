@@ -31,14 +31,20 @@ const BINDING_KEYS = {
 } as const satisfies Record<NonNullable<TripPlan['binding']>, string>;
 
 export interface HaulingTripRailProps {
-  detail: ReactNode | null;
-  onBack: () => void;
+  detail?: ReactNode | null;
+  onBack?: () => void;
   trip: ReactNode;
   footer: ReactNode;
   detailKey?: string | number;
 }
 
-export function HaulingTripRail({ detail, onBack, trip, footer, detailKey }: HaulingTripRailProps) {
+export function HaulingTripRail({
+  detail = null,
+  onBack,
+  trip,
+  footer,
+  detailKey,
+}: HaulingTripRailProps) {
   const { t } = useTranslation();
   const showingDetail = detail !== null;
   const bodyRef = useRef<HTMLDivElement>(null);

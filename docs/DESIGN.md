@@ -900,6 +900,9 @@ offer). Two named views, not one on/off grain, so it is the segmented
 control rather than a view chip; it sits with the search because it changes
 what the box searches. One `FilterBar` and one filter set serve both views.
 Below `sm` it takes its own full-width line above the search box.
+Hauling's One way | Loop is the same control for a row with no search box:
+it switches which ends the row picks (From and To, or hub chips), and one
+filter set serves both trip shapes.
 
 One sanctioned reorder: `trailing` view controls after the funnel, so the
 funnel sits right beside the search box, for a row where the filters narrow

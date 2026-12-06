@@ -15151,7 +15151,46 @@
         "details": "Trip details"
       },
       "copyMultibuyEmpty": "Nothing in the trip to copy",
-      "fillHoldNothing": "No manual changes to reset"
+      "fillHoldNothing": "No manual changes to reset",
+      "loop": {
+        "shapeLabel": "Trip shape",
+        "shapes": {
+          "one": "One way",
+          "loop": "Loop"
+        },
+        "hubs": "Hubs",
+        "startHere": "Start: {{system}} (your location)",
+        "startUnknown": "Start: {{hub}}. Your location is unknown, so the loop starts and ends at the first hub.",
+        "bestOrder": "Best order of these hubs",
+        "iskPerJump": "{{isk}} ISK/jump",
+        "iskPerJumpUnknown": "ISK/jump unknown",
+        "totals_one": "{{profit}} profit · {{count}} jump",
+        "totals_other": "{{profit}} profit · {{count}} jumps",
+        "totalsNoJumps": "{{profit}} profit · jumps unknown",
+        "emptiesNote": "At each hub you sell everything, then buy for the next leg.",
+        "budgetNote": "Max spend covers the whole loop. Earlier legs spend first, so later legs may get less than they could use.",
+        "pickTwo": "Pick at least two hubs to plan a loop.",
+        "scanning": "Scanning lanes: {{done}} of {{total}}",
+        "nothingTitle": "Nothing on these lanes is worth carrying",
+        "nothingHint": "Try other hubs, another category or looser filters.",
+        "columns": {
+          "leg": "Leg",
+          "route": "Route",
+          "jumps": "Jumps",
+          "cargo": "Cargo",
+          "profit": "Profit"
+        },
+        "route": "{{from}} → {{to}}",
+        "empty": "empty",
+        "cargo_one": "{{m3}} m³ · {{count}} item",
+        "cargo_other": "{{m3}} m³ · {{count}} items",
+        "legsLabel": "Loop legs",
+        "legTitle": "Leg {{n}}: {{from}} → {{to}}",
+        "legLead": "Buy at {{from}}, sell at {{to}}.",
+        "selectLeg": "Select a leg to see what to buy.",
+        "copyFailed": "Couldn't copy the multibuy list.",
+        "fly": "Fly in Route Safety"
+      }
     },
     "appraisal": {
       "minusOwnedNeedsCharacter": "Log in a character to subtract what they own.",

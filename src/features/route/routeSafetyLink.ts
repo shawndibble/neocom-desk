@@ -86,7 +86,8 @@ export function routeToHref(
 export function routeStopsHref(
   fromId: number | null,
   stops: readonly (number | StopRef)[],
-  preference?: RoutePreferenceKind | null
+  preference?: RoutePreferenceKind | null,
+  returnToStart = false
 ): string {
   const params = new URLSearchParams();
   if (fromId !== null) params.set('from', String(fromId));
@@ -95,6 +96,8 @@ export function routeStopsHref(
     stops.map((stop) => (typeof stop === 'number' ? { systemId: stop, stationId: null } : stop))
   );
   if (serialized !== null) params.set('stops', serialized);
+  const ret = ROUTE_PARAMS.ret.serialize(returnToStart);
+  if (ret !== null) params.set('ret', ret);
   const query = params.toString();
   return query === '' ? tabPath(TRAVEL_TABS, 'route') : `${tabPath(TRAVEL_TABS, 'route')}?${query}`;
 }
