@@ -741,7 +741,7 @@ describe('BlueprintAcquisitionModal — Invent (issue #3990)', () => {
     });
     await user.click(await rowWith('Astero Blueprint copy'));
     expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
-      acquisitionTierOverride: { me: 3, te: 2, invented: { runs: 12 } },
+      acquisitionTierOverride: { me: 3, te: 2, invented: { runs: 12, planId: 'inv' } },
       overridePrice: 9_000_000,
     });
   });
