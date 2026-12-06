@@ -13,6 +13,8 @@ import { formatNumber } from '@/lib/numberLocale';
 import { useTicker } from '@/lib/ticker';
 import { useAsyncLoad, useWindowedLoad } from '@/lib/useAsyncLoad';
 import { PlaceLink } from '@/features/entities/EntityLink';
+import { useDockPlaces } from '@/features/route/routeDocks';
+import type { DockPlace } from '@/engine/route/docks';
 import { STATION_SERVICES, loadSystemStations, type SystemStation } from '@/features/places';
 import { TRADE_HUBS } from '@/market/hubs';
 import type { StationServiceKey } from '@/sde/marketTypes';
@@ -74,6 +76,42 @@ function Stations({ stations }: { stations: readonly SystemStation[] }) {
   );
 }
 
+type StructurePlace = Extract<DockPlace, { kind: 'structure' }>;
+
+function Structures({ structures }: { structures: readonly StructurePlace[] }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(structures.length <= STATIONS_FOLD_AFTER);
+  return (
+    <Disclosure
+      label={t('travel.starMap.panel.structures.title')}
+      trailing={formatNumber(structures.length)}
+      expanded={open}
+      onToggle={() => setOpen(!open)}
+    >
+      <ul className={foldListClassName}>
+        {structures.map((st) => (
+          <li key={st.id} className="flex items-baseline justify-between gap-2 py-2 text-sm">
+            <PlaceLink id={st.id}>{st.name || t('travel.dock.unnamedStructure')}</PlaceLink>
+            <span className="shrink-0 text-xs text-text-dim">
+              {t(`travel.starMap.panel.structures.${st.source}`)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Disclosure>
+  );
+}
+
+function knownStructures(places: readonly DockPlace[], systemId: number): StructurePlace[] {
+  const seen = new Set<number>();
+  return places.filter((place): place is StructurePlace => {
+    if (place.kind !== 'structure' || place.systemId !== systemId || seen.has(place.id))
+      return false;
+    seen.add(place.id);
+    return true;
+  });
+}
+
 export default function ContentsSection({ system }: PanelSectionProps) {
   const { t } = useTranslation();
   const stations = useAsyncLoad(loadSystemStations);
@@ -94,6 +132,8 @@ export default function ContentsSection({ system }: PanelSectionProps) {
         ]
       : [];
   const here = stations.data?.get(id) ?? [];
+  const places = useDockPlaces(true).data;
+  const structures = places ? knownStructures(places.places, id) : [];
   return (
     <section className="space-y-2">
       {(hub || incursion || holeHubs.length > 0) && (
@@ -121,6 +161,7 @@ export default function ContentsSection({ system }: PanelSectionProps) {
         ) : (
           <Stations key={id} stations={here} />
         ))}
+      {structures.length > 0 && <Structures key={id} structures={structures} />}
     </section>
   );
 }

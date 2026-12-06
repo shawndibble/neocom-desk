@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   indexSystemPositions,
   type JumpSystem,
@@ -6,9 +6,11 @@ import {
 } from '@/engine/route/jumpDrive';
 import { hullJumpDrive, type JumpDriveOptions } from '@/engine/route/jumpLegs';
 import { createLocalSetting } from '@/lib/useLocalSetting';
-import { onReconnect } from '@/stores/network';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { loadSystemPositions } from '@/sde/loadMarketSde';
 import { loadSolarSystemsById } from '@/sde/solarSystems';
+import { useJumpSkills, type JumpSkills } from './jumpSkills';
+import { useRouteDocks, useRouteJumpDocks } from './routeDocks';
 import { useRouteShipMass } from './routeShip';
 
 export const ROUTE_JUMPS_KEY = 'routeJumps';
@@ -35,12 +37,14 @@ export interface RouteJumpSetup {
   systems: readonly JumpSystem[];
   positions: ReadonlyMap<number, SystemPosition>;
   drive: JumpDriveOptions;
+  docks: ReadonlySet<number> | null;
 }
 
 export interface RouteJump {
   setup: RouteJumpSetup | null;
   ready: boolean;
   unavailable: boolean;
+  skills: JumpSkills | null;
 }
 
 interface JumpMap {
@@ -48,15 +52,12 @@ interface JumpMap {
   positions: ReadonlyMap<number, SystemPosition>;
 }
 
-let jumpMap: Promise<JumpMap | null> | null = null;
+let jumpMap: Promise<JumpMap> | null = null;
 
-function loadJumpMap(): Promise<JumpMap | null> {
+function loadJumpMap(): Promise<JumpMap> {
   jumpMap ??= Promise.all([loadSystemPositions(), loadSolarSystemsById()])
     .then(([flat, entries]) => {
-      if (!entries) {
-        jumpMap = null;
-        return null;
-      }
+      if (!entries) throw new Error('solar systems unavailable');
       const positions = indexSystemPositions(flat);
       const systems: JumpSystem[] = [];
       for (const [id, position] of positions) {
@@ -66,9 +67,9 @@ function loadJumpMap(): Promise<JumpMap | null> {
       }
       return { systems, positions };
     })
-    .catch(() => {
+    .catch((error: unknown) => {
       jumpMap = null;
-      return null;
+      throw error;
     });
   return jumpMap;
 }
@@ -78,49 +79,58 @@ export function useRouteJump(): RouteJump {
   const enabledHydrated = useRouteJumpsEnabled((state) => state.hydrated);
   const range = useRouteJumpRange((state) => state.value);
   const rangeHydrated = useRouteJumpRange((state) => state.hydrated);
+  const docksOn = useRouteJumpDocks((state) => state.value);
+  const docksHydrated = useRouteJumpDocks((state) => state.hydrated);
   const { ship } = useRouteShipMass();
-  const [map, setMap] = useState<JumpMap | null>(null);
-  const [mapSettled, setMapSettled] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     void useRouteJumpsEnabled.getState().hydrate();
     void useRouteJumpRange.getState().hydrate();
+    void useRouteJumpDocks.getState().hydrate();
   }, []);
   const wanted = enabled && ship?.drive != null;
-  useEffect(() => {
-    if (!wanted) return;
-    let live = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- restarting the map read
-    setMapSettled(false);
-    void loadJumpMap().then((loaded) => {
-      if (!live) return;
-      setMap(loaded);
-      setMapSettled(true);
-    });
-    return () => {
-      live = false;
-    };
-  }, [wanted, attempt]);
-  useEffect(() => {
-    if (!wanted || !mapSettled || map) return;
-    return onReconnect(() => {
-      setMapSettled(false);
-      setAttempt((n) => n + 1);
-    });
-  }, [wanted, mapSettled, map]);
+  const { status: mapStatus, data: mapData } = useKeyedLoad(
+    wanted ? 'routeJumpMap' : null,
+    loadJumpMap
+  );
+  const skills = useJumpSkills(wanted);
+  const docks = useRouteDocks(wanted && docksOn);
+  const dockIds = useMemo(
+    () => (docks.bySystem ? new Set(docks.bySystem.keys()) : null),
+    [docks.bySystem]
+  );
   return useMemo((): RouteJump => {
-    const hydrated = enabledHydrated && rangeHydrated;
-    if (!hydrated) return { setup: null, ready: false, unavailable: false };
-    if (!wanted || !ship?.drive) return { setup: null, ready: true, unavailable: false };
-    if (!mapSettled) return { setup: null, ready: false, unavailable: false };
-    if (!map) return { setup: null, ready: true, unavailable: true };
-    const hull = hullJumpDrive(ship.groupId, ship.drive);
+    const hydrated = enabledHydrated && rangeHydrated && docksHydrated;
+    if (!hydrated) return { setup: null, ready: false, unavailable: false, skills };
+    if (!wanted || !ship?.drive) return { setup: null, ready: true, unavailable: false, skills };
+    if (mapStatus === 'failed') return { setup: null, ready: true, unavailable: true, skills };
+    if (mapStatus !== 'ready' || skills === null) {
+      return { setup: null, ready: false, unavailable: false, skills };
+    }
+    const hull = hullJumpDrive(ship.groupId, ship.drive, skills.calibration, skills.conservation);
     const drive: JumpDriveOptions = {
       rangeLy: range === 'short' ? hull.rangeLy * SHORT_JUMP_SHARE : hull.rangeLy,
       fuelPerLy: hull.fuelPerLy,
       distanceFactor: hull.distanceFactor,
     };
-    const key = `${drive.rangeLy}:${drive.fuelPerLy}:${drive.distanceFactor}`;
-    return { setup: { key, ...map, drive }, ready: true, unavailable: false };
-  }, [enabledHydrated, rangeHydrated, wanted, ship, mapSettled, map, range]);
+    const docksKey = dockIds === null ? 'any' : docks.key;
+    const key = `${drive.rangeLy}:${drive.fuelPerLy}:${drive.distanceFactor}:${docksKey}`;
+    return {
+      setup: { key, ...mapData, drive, docks: dockIds },
+      ready: true,
+      unavailable: false,
+      skills,
+    };
+  }, [
+    enabledHydrated,
+    rangeHydrated,
+    docksHydrated,
+    wanted,
+    ship,
+    mapStatus,
+    mapData,
+    skills,
+    dockIds,
+    docks.key,
+    range,
+  ]);
 }

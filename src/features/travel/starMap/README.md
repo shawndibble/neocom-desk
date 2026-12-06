@@ -192,6 +192,15 @@ own; otherwise the class defaults to the ship's class. A class the pilot picks w
 trip planner's `useRouteJump` still reads `shipMass.json` on every Map open; that is Route
 Safety's, left as it is.
 
+While a range is on, the overlay also rings each lit system with a **Dock** for the chosen class
+(or the route hull) in `TEXT`, with its own legend entry: `useDockPlaces` from
+`features/route/routeDocks.ts` and `docksBySystem` from `src/engine/route/docks.ts`, the same
+places Route Safety marks.
+
+The trip overlay draws the same ring around each jump landing where the route ship can dock
+(`useRouteDocks`), and the system panel's contents section lists the known structures in the
+system (`useDockPlaces`) under its Stations list.
+
 Classes leave out hulls whose range differs from the class: Lancer dreads (group 4594,
 4 LY base, 8 LY at V against the class's 7), the Rorqual (883) and group 5120 (3.75 LY).
 `jumpDriveClassRangeLy` takes the class's longest range, so adding them would overstate

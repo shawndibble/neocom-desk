@@ -70,6 +70,9 @@ function renderPanel({
         onEnabledChange: () => undefined,
         range: 'max',
         onRangeChange: () => undefined,
+        docks: true,
+        onDocksChange: () => undefined,
+        skills: null,
       }}
       onBrowseWormholes={onBrowseWormholes}
     />

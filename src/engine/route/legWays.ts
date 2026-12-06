@@ -17,6 +17,7 @@ import { HUB_SYSTEM_IDS, type TheraHub } from './theraConnections';
 export interface JumpContext {
   systems: readonly JumpSystem[];
   drive: JumpDriveOptions;
+  docks?: ReadonlySet<number> | null;
 }
 
 export type PinnableHole = HoleEnds & { id: string };
@@ -132,7 +133,8 @@ export function routeOverJumps(
     from,
     to,
     jump.drive,
-    gatesOnlyOptions(options)
+    gatesOnlyOptions(options),
+    jump.docks ?? null
   );
   return route.kind === 'route' ? { kind: 'route', systems: route.systems } : route;
 }
