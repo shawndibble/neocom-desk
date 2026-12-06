@@ -86,6 +86,12 @@ Default-export `defineLayer<V>({...})` (`layers/types.ts`, type `MapLayer<V>`):
 - `regionTint?(data, systems): Map<regionId, colour>`: Sov holder's influence map.
 - `legend(data, t): LegendEntry[]` and `ageNote?(data, t, now)`. A `LegendEntry` is a dot,
   a ring (`ring`) or the warning triangle (`warn`, Gate kills).
+- `legendKey?(value)`: opts the layer into a filtering legend. Each `LegendEntry` with a
+  `key` becomes a toggle, and `withHidden` (from `useColorBy`) drops every system whose
+  value maps to a hidden key to the faint dot, with no figure or heat, and reruns
+  `regionTint` on the shown values only (Sov: each region takes the main holder among
+  the alliances still shown). Sov holder uses it; the hidden set resets when the layer
+  changes.
 
 While `status` is not `ready` the map draws grey dots. The legend says it is loading; a failed layer says so in the toolbar, with its Retry. `useLayerFeed` reloads each `STALE_AFTER.default` window (`useWindowedLoad`) and keeps the last values on screen while it does; a failed refresh still shows the cached values, because `loadWithCache` falls back to its stored row.
 Count layers use `src/engine/starMap/countScale.ts`: `JUMP_BUCKETS`, `NPC_KILL_BUCKETS`,

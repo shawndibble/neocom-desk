@@ -13,7 +13,12 @@ export const SOV_HUES = [
   '#e05fd0',
 ] as const;
 export const OTHER_ALLIANCE_COLOR = '#8a96a6';
-export const SOV_HOLDER_LIMIT: number = SOV_HUES.length;
+export const SOV_HOLDER_LIMIT: number = SOV_HUES.length * 2;
+
+export function sovMark(rank: number | null): { hue: string; hollow: boolean } {
+  if (rank === null) return { hue: OTHER_ALLIANCE_COLOR, hollow: false };
+  return { hue: SOV_HUES[rank % SOV_HUES.length], hollow: rank >= SOV_HUES.length };
+}
 
 export const FW_COLORS = {
   caldari: '#4e9cf5',

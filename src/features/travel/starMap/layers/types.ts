@@ -22,6 +22,7 @@ export interface LayerData<V> {
 }
 
 export interface LegendEntry {
+  key?: string;
   color: string | null;
   label: string;
   ring?: boolean;
@@ -44,6 +45,7 @@ export interface MapLayer<V = unknown> {
   heat?(system: MapSystem, value: V | undefined): HeatSpot | null;
   regionTint?(data: LayerData<V>, systems: readonly MapSystem[]): ReadonlyMap<number, string>;
   legend(data: LayerData<V>, t: TFunction): LegendEntry[];
+  legendKey?(value: V | undefined): string;
   ageNote?(data: LayerData<V>, t: TFunction, now: number): string;
 }
 
