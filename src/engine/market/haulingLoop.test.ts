@@ -64,6 +64,16 @@ describe('planLoop', () => {
     )!;
     expect(loop.legs.map((l) => `${l.from}>${l.to}`)).toEqual(['home>a', 'a>b', 'b>home']);
     expect(loop.profit).toBe(10);
+    expect(loop.skipped).toEqual([{ hub: 'c', reason: 'earnsLess' }]);
+  });
+
+  it('says a hub was skipped for want of a route when every loop through it has unknown jumps', () => {
+    const loop = planLoop(
+      input({
+        jumps: (from, to) => (from === 'c' || to === 'c' ? null : jumps(from, to)),
+      })
+    )!;
+    expect(loop.skipped).toEqual([{ hub: 'c', reason: 'noRoute' }]);
   });
 
   it('keeps two hubs when the start is not a hub', () => {

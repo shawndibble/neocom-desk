@@ -116,23 +116,19 @@ const sumM3 = (lines: readonly CarryLine[]) => lines.reduce((sum, l) => sum + l.
 const hasCargo = (leg: Leg): leg is Planned =>
   leg.plan !== null && (leg.plan.bought.length > 0 || leg.plan.carriedIn.length > 0);
 
+const aboardOn = (plan: CarryLegPlan) => [...plan.carriedIn, ...plan.bought];
+
 const soldAt = (leg: Leg) =>
   leg.plan === null
     ? 0
-    : [...leg.plan.carriedIn, ...leg.plan.bought]
+    : aboardOn(leg.plan)
         .filter((line) => line.sellAt === leg.to)
         .reduce((sum, line) => sum + line.cost + line.profit, 0);
 
-const EMPTY_BECAUSE = {
-  budget: 'budget',
-  slots: 'slots',
-  space: 'nothing',
-  sales: 'nothing',
-} as const satisfies Record<NonNullable<CarryLegPlan['binding']>, string>;
-
 function emptyKey(leg: Leg): string {
   if (leg.plan === null) return leg.from === HOME ? 'toFirstHub' : 'backToStart';
-  return leg.plan.binding === null ? 'nothing' : EMPTY_BECAUSE[leg.plan.binding];
+  const { binding } = leg.plan;
+  return binding === 'budget' || binding === 'slots' ? binding : 'nothing';
 }
 
 function useLegColumns(nameOf: (id: string) => string): DataTableColumn<Leg>[] {
@@ -239,8 +235,8 @@ function LegItems({
   const [openKey, setOpenKey] = useState<string | null>(null);
   const columns = useLoopLineColumns(leg.to, nameOf);
   const [widthRef, [cards = false]] = useElementNarrowerThan<HTMLDivElement>([ITEM_TABLE_MIN_REM]);
-  const { bought, carriedIn, holds } = leg.plan;
-  const aboard = [...carriedIn, ...bought];
+  const { bought, holds } = leg.plan;
+  const aboard = aboardOn(leg.plan);
   const toSell = aboard.filter((line) => line.sellAt === leg.to);
   const staying = aboard.filter((line) => line.sellAt !== leg.to);
   const openLine = aboard.find((line) => lineKey(line) === openKey);
@@ -429,21 +425,14 @@ function LoopReady({
     : t('market.hauling.loop.startUnknown', { hub: startHub?.systemName ?? '' });
   const spend = legs.reduce((sum, l) => sum + (l.plan?.cost ?? 0), 0);
   const emptyJumps = legs.reduce((sum, l) => (l.plan === null ? sum + (l.jumps ?? 0) : sum), 0);
-  const skipped = result.hubs.filter(
-    (hub) => !loop.legs.some((leg) => leg.from === hub.id || leg.to === hub.id)
-  );
-  const routeUnknown = (hub: TradeHub) =>
-    loop.legs.some(
-      (leg) => result.jumps(leg.from, hub.id) === null || result.jumps(hub.id, leg.from) === null
-    );
-  const skippedLines = (['skipped', 'skippedNoRoute'] as const).flatMap((key) => {
-    const named = skipped.filter((hub) => routeUnknown(hub) === (key === 'skippedNoRoute'));
+  const skippedLines = (['earnsLess', 'noRoute'] as const).flatMap((reason) => {
+    const named = loop.skipped.filter((s) => s.reason === reason).map((s) => nameOf(s.hub));
     return named.length === 0
       ? []
       : [
-          t(`market.hauling.loop.${key}`, {
+          t(`market.hauling.loop.skipped.${reason}`, {
             count: named.length,
-            hubs: named.map((hub) => hub.systemName).join(', '),
+            hubs: named.join(', '),
           }),
         ];
   });

@@ -242,6 +242,8 @@ interface HaulingPanelProps {
   onRefreshInfoChange?: (info: HaulingRefreshInfo | null) => void;
 }
 
+type CopyList = 'multibuy' | 'multisell';
+
 export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   const { t } = useTranslation();
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
@@ -472,9 +474,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     }
   }
 
-  const { copied: copyFlash, flash: flashCopy } = useCopyFeedback<
-    'copied' | 'multisell' | 'failed'
-  >(2000);
+  const { copied: copyFlash, flash: flashCopy } = useCopyFeedback<CopyList | 'failed'>(2000);
   const copyStatus = copyFlash ?? 'idle';
   const listText = multibuyText(plan.lines);
   const candidateOf = new Map(tableCandidates.map((c) => [c.typeId, c]));
@@ -486,16 +486,16 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         : [];
     })
   );
-  const [listShown, setShowList] = useState<'multibuy' | 'multisell' | null>(null);
-  const shownText = listShown === 'multisell' ? sellText : listText;
+  const lists: Record<CopyList, string> = { multibuy: listText, multisell: sellText };
+  const [listShown, setShowList] = useState<CopyList | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (copyStatus === 'failed') listRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [copyStatus]);
-  async function copyList(list: 'multibuy' | 'multisell') {
+  async function copyList(list: CopyList) {
     try {
-      await writeToClipboard(list === 'multisell' ? sellText : listText);
-      flashCopy(list === 'multisell' ? 'multisell' : 'copied');
+      await writeToClipboard(lists[list]);
+      flashCopy(list);
     } catch {
       setShowList(list);
       setTripOpen(false);
@@ -796,7 +796,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
               aria-label={t(`market.hauling.${listShown}List`)}
               className="max-h-32 overflow-auto border border-line-bright bg-bg px-2 py-1.5 text-xs tabular-nums"
             >
-              {shownText === '' ? t('market.hauling.multibuyEmpty') : shownText}
+              {lists[listShown] === '' ? t('market.hauling.multibuyEmpty') : lists[listShown]}
             </pre>
           </div>
         )}
@@ -1156,7 +1156,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
       </Panel>
 
       {content}
-      {copyStatus === 'copied' && <Toast message={t('market.hauling.copied')} />}
+      {copyStatus === 'multibuy' && <Toast message={t('market.hauling.copied')} />}
       {copyStatus === 'multisell' && <Toast message={t('market.hauling.multisellCopied')} />}
       {copyStatus === 'failed' && <Toast message={t('market.hauling.copyFailed')} tone="danger" />}
     </div>

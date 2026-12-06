@@ -15204,10 +15204,12 @@
           "slots": "empty · no free order slot",
           "nothing": "empty · nothing worth carrying"
         },
-        "skipped_one": "Skipped {{hubs}}: the loop earns more per jump without it.",
-        "skipped_other": "Skipped {{hubs}}: the loop earns more per jump without them.",
-        "skippedNoRoute_one": "Skipped {{hubs}}: no known route to it with your route settings.",
-        "skippedNoRoute_other": "Skipped {{hubs}}: no known route to them with your route settings.",
+        "skipped": {
+          "earnsLess_one": "Skipped {{hubs}}: the loop earns more per jump without it.",
+          "earnsLess_other": "Skipped {{hubs}}: the loop earns more per jump without them.",
+          "noRoute_one": "Skipped {{hubs}}: no known route to it with your route settings.",
+          "noRoute_other": "Skipped {{hubs}}: no known route to them with your route settings."
+        },
         "carriedInM3": "· {{m3}} carried in",
         "carryOnTag": "(carry on)",
         "meta": {

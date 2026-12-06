@@ -23,11 +23,17 @@ export interface LoopLeg<P extends LegPlan> {
   plan: P | null;
 }
 
+export interface SkippedHub {
+  hub: string;
+  reason: 'noRoute' | 'earnsLess';
+}
+
 export interface LoopPlan<P extends LegPlan> {
   legs: LoopLeg<P>[];
   profit: number;
   jumps: number | null;
   iskPerJump: number | null;
+  skipped: SkippedHub[];
 }
 
 function orders<T>(items: readonly T[], minLength: number): T[][] {
@@ -68,6 +74,7 @@ function loopOf<P extends LegPlan>(
     profit,
     jumps: total,
     iskPerJump: total === null || total === 0 ? null : profit / total,
+    skipped: [],
   };
 }
 
@@ -106,20 +113,30 @@ export function planLoop<P extends LegPlan>(input: LoopInput<P>): LoopPlan<P> | 
       if (slots !== null) slots = Math.max(0, slots - (plan.orders ?? 0));
       return plan;
     });
-    return { path, loop: loopOf(path, jumps, plans) };
+    return {
+      path,
+      hubCount: order.length + (startIsHub ? 1 : 0),
+      loop: loopOf(path, jumps, plans),
+    };
   });
   ranked.sort((a, b) => (ranksAbove(a.loop, b.loop) ? -1 : ranksAbove(b.loop, a.loop) ? 1 : 0));
   if (refine) {
-    const canCarry = ranked.filter(
-      (entry) => new Set(entry.path.filter((stop) => hubs.includes(stop))).size >= 3
-    );
-    for (const entry of canCarry.slice(0, REFINED_ORDERS)) {
+    for (const entry of ranked.filter((e) => e.hubCount >= 3).slice(0, REFINED_ORDERS)) {
       const carried = loopOf(entry.path, jumps, refine(entry.path));
       if (carried.profit > entry.loop.profit) entry.loop = carried;
     }
   }
-  return ranked.reduce<LoopPlan<P> | null>(
-    (best, { loop }) => (best === null || ranksAbove(loop, best) ? loop : best),
+  const best = ranked.reduce<LoopPlan<P> | null>(
+    (top, { loop }) => (top === null || ranksAbove(loop, top) ? loop : top),
     null
   );
+  if (!best) return null;
+  const visited = new Set(best.legs.map((leg) => leg.from));
+  const skipped = hubs
+    .filter((hub) => !visited.has(hub))
+    .map((hub): SkippedHub => {
+      const reachable = ranked.some((e) => e.path.includes(hub) && e.loop.jumps !== null);
+      return { hub, reason: reachable ? 'earnsLess' : 'noRoute' };
+    });
+  return { ...best, skipped };
 }

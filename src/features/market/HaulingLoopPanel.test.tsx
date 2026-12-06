@@ -90,9 +90,8 @@ const ready: HaulingLoopState = {
     profit: 9_000_001,
     jumps: 27,
     iskPerJump: 333_333,
+    skipped: [],
   },
-  hubs: [JITA, AMARR, DODIXIE],
-  jumps: () => 9,
   hubOf: (id) => TRADE_HUBS.find((h) => h.id === id),
   startSystemId: JITA.systemId,
   startHub: JITA,
@@ -165,16 +164,17 @@ describe('HaulingLoopPanel', () => {
   });
 
   it('names a picked hub the loop skips', () => {
-    renderPanel({ ...ready, hubs: [JITA, AMARR, DODIXIE, hub('rens')] } as HaulingLoopState);
+    renderPanel({
+      ...ready,
+      loop: { ...ready.loop!, skipped: [{ hub: 'rens', reason: 'earnsLess' }] },
+    } as HaulingLoopState);
     expect(screen.getByText('Skipped Rens: the loop earns more per jump without it.')).toBeTruthy();
   });
 
   it('says a skipped hub has no known route when its jumps are unknown', () => {
-    const rens = hub('rens');
     renderPanel({
       ...ready,
-      hubs: [JITA, AMARR, DODIXIE, rens],
-      jumps: (from: string, to: string) => (from === rens.id || to === rens.id ? null : 5),
+      loop: { ...ready.loop!, skipped: [{ hub: 'rens', reason: 'noRoute' }] },
     } as HaulingLoopState);
     expect(
       screen.getByText('Skipped Rens: no known route to it with your route settings.')
