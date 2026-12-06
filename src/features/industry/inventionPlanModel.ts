@@ -10,6 +10,7 @@ import {
   scienceTimeMultiplier,
   type InventionTier,
 } from '@/engine/industry/invention';
+import { maxJobSlots, runningJobCountsByCategory } from '@/engine/industry/jobSlots';
 import { materialCostLines } from '@/engine/industry/sourcing';
 import type {
   FacilityContext,
@@ -29,6 +30,7 @@ import {
   type InventionRecipeInfo,
 } from './inventionSources';
 import type { MarketSnapshot } from './marketData';
+import type { PlanJobSlotData } from './planJobSlots';
 import { facilityContextFor } from './planFacilityContext';
 
 export interface InventionInventorInput {
@@ -137,6 +139,50 @@ export interface InventionPlanModel {
     lowestAsk: number | null;
     askCount: number;
   };
+}
+
+export interface InventionInventorsInput {
+  recipe: InventionRecipeInfo;
+  characters: readonly { characterId: number; name: string }[];
+  skillsByCharacter: ReadonlyMap<number, SkillLevels>;
+  slots: PlanJobSlotData | null;
+  ownerId: number;
+}
+
+function freeScienceSlots(slots: PlanJobSlotData | null, characterId: number) {
+  const character = slots?.characters.find((c) => c.characterId === characterId);
+  if (!slots || !character) return { free: 1, max: 1 };
+  const max = maxJobSlots(character.skills).science;
+  const running = runningJobCountsByCategory(character.jobs, slots.loadedAtMs).science;
+  return { free: Math.max(0, max - running), max };
+}
+
+export function inventionInventors({
+  recipe,
+  characters,
+  skillsByCharacter,
+  slots,
+  ownerId,
+}: InventionInventorsInput): InventionInventorInput[] {
+  return characters.flatMap((character) => {
+    const skills = skillsByCharacter.get(character.characterId);
+    if (!skills) return [];
+    const levels = inventionSkillLevels(recipe, skills);
+    const trained =
+      levels.science.every((level) => level > 0) &&
+      (recipe.encryptionSkill === null || levels.encryption > 0);
+    if (!trained && character.characterId !== ownerId) return [];
+    const { free, max } = freeScienceSlots(slots, character.characterId);
+    return [
+      {
+        characterId: character.characterId,
+        name: character.name,
+        skills,
+        freeScienceSlots: free,
+        maxScienceSlots: max,
+      },
+    ];
+  });
 }
 
 function chanceFor(

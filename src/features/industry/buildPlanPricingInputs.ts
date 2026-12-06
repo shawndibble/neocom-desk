@@ -82,7 +82,7 @@ async function loadBpcContractRowsOrKeep(): Promise<readonly BpcContractRow[]> {
   return rows;
 }
 
-function useBpcContractRows(characterId: number | null): readonly BpcContractRow[] {
+export function useBpcContractRows(characterId: number | null): readonly BpcContractRow[] {
   return useWarmLoad('bpcContractRows', characterId, loadBpcContractRowsOrKeep, NO_BPC_ROWS);
 }
 

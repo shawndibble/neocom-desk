@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { InventionPlanSettings } from '@/db';
+import type { SkillLevels } from '@/engine/industry/types';
 import { chanceOfAtLeast } from '@/engine/industry/invention';
+import { inventionPlanTierRow } from './blueprintAcquisitionSources';
 import type { BlueprintCatalog } from './blueprintCatalog';
 import type { InventionPlanRecord } from './inventionPlan';
 import {
   inventionCostIndexMissing,
+  inventionInventors,
   inventionPlanModel,
   isComparableAsk,
   type InventionInventorInput,
@@ -290,6 +293,95 @@ describe('comparable asks', () => {
     expect(model.sale.lowestAsk).toBeCloseTo(28_000_000, 2);
     expect(model.sale.askCount).toBe(2);
     expect(model.using.score).toBeCloseTo(2_800_000 - model.using.costPerRun!, 2);
+  });
+});
+
+describe('the Blueprint picker and the Invention Plan page', () => {
+  it('resolve the same Using tier for an Auto sell plan once asks are in', () => {
+    const sellPlan = plan({ rankFor: 'sell' });
+    const asks = [{ me: 1, runs: 14, price: 140_000_000 }];
+    const withAsks = inventionPlanModel(input({ plan: sellPlan, comparableAsks: asks }))!;
+    const withoutAsks = inventionPlanModel(input({ plan: sellPlan }))!;
+    expect(withAsks.using.decryptorTypeID).toBe(ATTAINMENT);
+    expect(withoutAsks.using.decryptorTypeID).not.toBe(ATTAINMENT);
+    const row = inventionPlanTierRow(sellPlan, withAsks);
+    expect(row).toMatchObject({
+      me: withAsks.using.me,
+      runs: withAsks.using.runs,
+      price: withAsks.costs.expectedPerCopy,
+    });
+  });
+});
+
+describe('inventionInventors', () => {
+  const SLOT_SKILLS = {
+    massProduction: 0,
+    advancedMassProduction: 0,
+    laboratoryOperation: 4,
+    advancedLaboratoryOperation: 2,
+    massReactions: 0,
+    advancedMassReactions: 0,
+  };
+  const characters = [
+    { characterId: 1, name: 'Aria' },
+    { characterId: 2, name: 'Bex' },
+    { characterId: 3, name: 'Cal' },
+  ];
+  const skills = new Map<number, SkillLevels>([
+    [1, SKILLS],
+    [2, { 11452: 5, 11445: 5, 21791: 5 }],
+    [3, { 11452: 0 }],
+  ]);
+
+  it('keeps trained Characters and the plan owner, with free science slots', () => {
+    const rows = inventionInventors({
+      recipe: RECIPE,
+      characters,
+      skillsByCharacter: skills,
+      slots: {
+        loadedAtMs: 1_000,
+        characters: [
+          {
+            characterId: 2,
+            skills: SLOT_SKILLS,
+            jobs: [
+              { activityId: 8, endMs: 2_000 },
+              { activityId: 8, endMs: 500 },
+              { activityId: 1, endMs: 2_000 },
+            ],
+          },
+        ],
+      },
+      ownerId: 3,
+    });
+    expect(rows).toEqual([
+      { characterId: 1, name: 'Aria', skills: SKILLS, freeScienceSlots: 1, maxScienceSlots: 1 },
+      {
+        characterId: 2,
+        name: 'Bex',
+        skills: { 11452: 5, 11445: 5, 21791: 5 },
+        freeScienceSlots: 6,
+        maxScienceSlots: 7,
+      },
+      {
+        characterId: 3,
+        name: 'Cal',
+        skills: { 11452: 0 },
+        freeScienceSlots: 1,
+        maxScienceSlots: 1,
+      },
+    ]);
+  });
+
+  it('drops an untrained Character who does not own the plan, and one with no skills yet', () => {
+    const rows = inventionInventors({
+      recipe: RECIPE,
+      characters,
+      skillsByCharacter: new Map([[3, { 11452: 0 }]]),
+      slots: null,
+      ownerId: 1,
+    });
+    expect(rows).toEqual([]);
   });
 });
 
