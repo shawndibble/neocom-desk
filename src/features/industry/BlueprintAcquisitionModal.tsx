@@ -590,7 +590,6 @@ export function BlueprintAcquisitionModal({
                   placeName={placeOf(row)}
                   systemId={systemOf(row)}
                   onViewContract={(id) => afterMenu.run(() => setOpenContractId(id))}
-                  onPlanInvention={planInvention}
                   onCloseAutoFocus={afterMenu.onCloseAutoFocus}
                 >
                   {tr}
