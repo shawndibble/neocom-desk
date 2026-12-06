@@ -67,7 +67,7 @@ export function SetWaypoints({
   const { waypoints, cutOff } = waypointSequence(legs);
   const parts = waypointParts(waypoints);
   const key = `${characterId}:${waypoints.join(',')}`;
-  const next = progress.key === key && progress.next < parts.length ? progress.next : 0;
+  const next = progress.key === key ? progress.next : 0;
 
   const blockedReason =
     characterId === null

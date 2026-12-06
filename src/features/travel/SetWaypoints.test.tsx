@@ -68,6 +68,10 @@ function leg(systems: number[], last: RouteStep = { kind: 'gate' }): RouteSafety
   };
 }
 
+function repeating(): RouteSafetyLeg[] {
+  return [leg([JITA, PERIMETER]), leg([PERIMETER, UEDAMA]), leg([UEDAMA, PERIMETER])];
+}
+
 async function seed(characters: { id: number; name: string; scopes: string[] }[]) {
   for (const { id, name, scopes } of characters) {
     await db.characters.put({ characterId: id, name, ownerHash: `oh-${id}`, addedAt: id });
@@ -133,7 +137,7 @@ describe('SetWaypoints', () => {
 
   it('sets a trip that repeats a Stop in parts, then starts again at part 1', async () => {
     await seed([{ id: ONE, name: 'Pilot One', scopes: [WAYPOINT_SCOPE] }]);
-    show([leg([JITA, PERIMETER]), leg([PERIMETER, UEDAMA]), leg([UEDAMA, PERIMETER])]);
+    show(repeating());
 
     const first = await screen.findByRole('button', { name: 'Set waypoints in game, part 1 of 2' });
     await waitFor(() => expect(first).toBeEnabled());
@@ -171,7 +175,7 @@ describe('SetWaypoints', () => {
 
   it('starts again at part 1 when the trip changes', async () => {
     await seed([{ id: ONE, name: 'Pilot One', scopes: [WAYPOINT_SCOPE] }]);
-    const legs = [leg([JITA, PERIMETER]), leg([PERIMETER, UEDAMA]), leg([UEDAMA, PERIMETER])];
+    const legs = repeating();
     const tree = (shown: RouteSafetyLeg[]) => (
       <MemoryRouter>
         <SetWaypoints legs={shown} nameOf={(id) => NAMES.get(id) ?? String(id)}>
@@ -197,7 +201,7 @@ describe('SetWaypoints', () => {
       { id: ONE, name: 'Pilot One', scopes: [WAYPOINT_SCOPE] },
       { id: TWO, name: 'Pilot Two', scopes: [WAYPOINT_SCOPE] },
     ]);
-    show([leg([JITA, PERIMETER]), leg([PERIMETER, UEDAMA]), leg([UEDAMA, PERIMETER])]);
+    show(repeating());
 
     const first = await screen.findByRole('button', { name: 'Set waypoints in game, part 1 of 2' });
     await waitFor(() => expect(first).toBeEnabled());
