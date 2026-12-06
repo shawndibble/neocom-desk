@@ -156,6 +156,11 @@ describe('HaulingLoopPanel', () => {
     expect(screen.getByRole('button', { name: 'Ship' })).toBeTruthy();
   });
 
+  it('shows the line’s own margin under a bought item’s profit', () => {
+    renderPanel(ready);
+    expect(screen.getByText('+900.0% margin')).toBeTruthy();
+  });
+
   it('shows what each leg sells for, so sales minus spend is the loop profit', () => {
     renderPanel(ready);
     expect(screen.getByText('10,000,000')).toBeTruthy();

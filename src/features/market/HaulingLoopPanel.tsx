@@ -107,7 +107,7 @@ type Leg = LoopLeg<CarryLegPlan> & { n: number };
 type CopiedList = 'multibuy' | 'multisell';
 type Planned = Leg & { plan: CarryLegPlan };
 
-const ITEM_TABLE_MIN_REM = 44;
+const ITEM_TABLE_MIN_REM = 56;
 const LEG_TABLE_MIN_REM = 40;
 
 const lineKey = (line: CarryLine) => `${line.buyAt}>${line.typeId}`;
@@ -234,8 +234,8 @@ function LegItems({
 }) {
   const { t } = useTranslation();
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const columns = useLoopLineColumns(leg.to, nameOf);
   const [widthRef, [cards = false]] = useElementNarrowerThan<HTMLDivElement>([ITEM_TABLE_MIN_REM]);
+  const columns = useLoopLineColumns(leg.to, nameOf, rowOf, cards);
   const { bought, holds } = leg.plan;
   const aboard = aboardOn(leg.plan);
   const toSell = aboard.filter((line) => line.sellAt === leg.to);

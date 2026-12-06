@@ -163,6 +163,9 @@ export function useHaulingLoop(input: HaulingLoopInput): {
   const result = useMemo((): HaulingLoopResult | null => {
     if (!data || !shownByLane) return null;
     const hubOf = (id: string) => hubs.find((h) => h.id === id);
+    const rowByLaneType = new Map(
+      [...shownByLane].flatMap(([lane, rows]) => rows.map((row) => [`${lane}:${row.typeId}`, row]))
+    );
     const startHub =
       data.startSystemId === null
         ? hubs[0]!
@@ -194,7 +197,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       located: data.startSystemId !== null,
       rowOf: (line) =>
         withCandidateDemand(
-          shownByLane.get(laneKey(line.buyAt, line.sellAt))?.find((r) => r.typeId === line.typeId),
+          rowByLaneType.get(`${laneKey(line.buyAt, line.sellAt)}:${line.typeId}`),
           line.candidate
         ),
       fetchedAt: Math.min(...[...data.scans.values()].map((scan) => scan.fetchedAt)),

@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import type { DataTableColumn, DataTableSort } from '@/components/ui/dataTableTypes';
-import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import { IskDelta } from '@/components/ui/IskDelta';
 import type { CarryLine } from '@/engine/market/haulingCarry';
 import { sellPriceFor } from '@/engine/market/haulingPlan';
@@ -8,6 +7,8 @@ import { createColumnVisibilitySetting, useColumnVisibility } from '@/lib/column
 import { formatCount } from '@/lib/formatCount';
 import { formatIsk } from '@/lib/isk';
 import { formatTripM3 } from './format';
+import { HaulingDaysCell, HaulingItemCell, ProfitWithMargin } from './HaulingCells';
+import type { HaulingViewRow } from './haulingView';
 
 const LOOP_COLUMN_IDS = [
   'units',
@@ -15,6 +16,7 @@ const LOOP_COLUMN_IDS = [
   'boughtAt',
   'sellAt',
   'sellPrice',
+  'days',
   'm3',
   'cost',
   'profit',
@@ -31,6 +33,7 @@ const HEADER_KEYS: Record<ColumnId, string> = {
   boughtAt: 'market.hauling.loop.columns.boughtAt',
   sellAt: 'market.hauling.loop.columns.sellAt',
   sellPrice: 'market.hauling.loop.columns.sellPrice',
+  days: 'market.hauling.columns.days',
   m3: 'market.hauling.columns.m3',
   cost: 'market.hauling.loop.columns.cost',
   profit: 'market.hauling.columns.profit',
@@ -41,7 +44,7 @@ const SECTIONS: Record<
   { columns: readonly ColumnId[]; corner: ColumnId; sort: DataTableSort }
 > = {
   buy: {
-    columns: ['item', 'units', 'payAtMost', 'sellAt', 'm3', 'cost', 'profit'],
+    columns: ['item', 'units', 'payAtMost', 'sellAt', 'days', 'm3', 'cost', 'profit'],
     corner: 'profit',
     sort: { columnId: 'profit', direction: 'desc' },
   },
@@ -60,7 +63,7 @@ const SECTIONS: Record<
 export const loopDefaultSort = (section: LoopSection) => SECTIONS[section].sort;
 
 const useLoopColumnStore = createColumnVisibilitySetting<LoopColumnId>({
-  key: 'haulingLoopColumns',
+  key: 'haulingLoopTableColumns',
   ids: LOOP_COLUMN_IDS,
 });
 
@@ -76,7 +79,9 @@ export function useLoopColumnPicker() {
 
 export function useLoopLineColumns(
   legTo: string,
-  nameOf: (id: string) => string
+  nameOf: (id: string) => string,
+  rowOf: (line: CarryLine) => HaulingViewRow | undefined,
+  cards: boolean
 ): Record<LoopSection, DataTableColumn<CarryLine>[]> {
   const { t } = useTranslation();
   const { isVisible } = useColumnVisibility(useLoopColumnStore, LOOP_COLUMN_IDS);
@@ -85,7 +90,14 @@ export function useLoopLineColumns(
     item: {
       primary: true,
       sortValue: (line) => line.name.toLowerCase(),
-      render: (line) => <span className={entityLinkClassName()}>{line.name}</span>,
+      render: (line) => (
+        <HaulingItemCell
+          typeId={line.typeId}
+          name={line.name}
+          flags={rowOf(line)?.flags ?? []}
+          cards={cards}
+        />
+      ),
     },
     units: {
       align: 'right',
@@ -117,6 +129,21 @@ export function useLoopLineColumns(
       sortValue: lineSellPrice,
       render: (line) => formatIsk(lineSellPrice(line)),
     },
+    days: {
+      headerTooltip: t('market.hauling.columns.daysTip'),
+      headerClassName: 'whitespace-nowrap',
+      width: '8ch',
+      className: 'tabular-nums whitespace-nowrap',
+      stackAffix: { after: t('market.hauling.daysShort') },
+      sortValue: (line) => {
+        const row = rowOf(line);
+        return row?.mode === 'list' ? row.sale.daysToSell : undefined;
+      },
+      render: (line) => {
+        const row = rowOf(line);
+        return row && <HaulingDaysCell row={row} demandShown={false} />;
+      },
+    },
     m3: {
       align: 'right',
       sortValue: (line) => line.volumeM3,
@@ -130,7 +157,11 @@ export function useLoopLineColumns(
     profit: {
       align: 'right',
       sortValue: (line) => line.profit,
-      render: (line) => <IskDelta amount={line.profit} decimals={0} />,
+      render: (line) => {
+        const profit = <IskDelta amount={line.profit} decimals={0} />;
+        if (cards || line.cost <= 0) return <span className="font-semibold">{profit}</span>;
+        return <ProfitWithMargin profit={profit} marginPct={(line.profit / line.cost) * 100} />;
+      },
     },
   };
   const columnsOf = (section: LoopSection) =>
