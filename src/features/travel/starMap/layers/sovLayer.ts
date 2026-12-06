@@ -3,7 +3,7 @@ import { getSovereigntySystems } from '@/esi/endpoints';
 import {
   OTHER_ALLIANCE_COLOR,
   regionMainHolders,
-  SOV_HUES,
+  sovMark,
   topHolders,
 } from '@/engine/starMap/layerScales';
 import { resolveNames } from '@/features/character/names';
@@ -18,7 +18,15 @@ interface SovValue {
   namesFailed: boolean;
 }
 
-const colorOf = (v: SovValue) => (v.rank === null ? OTHER_ALLIANCE_COLOR : SOV_HUES[v.rank]);
+const NO_SOV_RING = `${SLATE}99`;
+const OTHER_KEY = 'other';
+const NONE_KEY = 'none';
+
+const markOf = (v: SovValue) =>
+  v.rank === null ? { hue: OTHER_ALLIANCE_COLOR, hollow: false } : sovMark(v.rank);
+
+const keyOf = (v: SovValue | undefined) =>
+  v === undefined ? NONE_KEY : v.rank === null ? OTHER_KEY : String(v.allianceId);
 
 export async function loadSov() {
   const result = await loadGlobalCached('sovereignty-systems', getSovereigntySystems);
@@ -50,7 +58,11 @@ export default defineLayer<SovValue>({
   order: 40,
   labelKey: 'travel.starMap.layer.sov',
   load: loadSov,
-  dot: (_s, v) => (v ? { fill: colorOf(v), r: 3 } : { fill: null, r: 2.5, ring: SLATE }),
+  dot: (_s, v) => {
+    if (!v) return { fill: null, r: 2.5, ring: NO_SOV_RING };
+    const { hue, hollow } = markOf(v);
+    return hollow ? { fill: null, r: 3, ring: hue } : { fill: hue, r: 3 };
+  },
   figure: (_s, v) =>
     v
       ? {
@@ -59,7 +71,7 @@ export default defineLayer<SovValue>({
             i18n.t(
               v.namesFailed ? 'travel.starMap.unknownAlliance' : 'travel.starMap.otherAlliance'
             ),
-          color: colorOf(v),
+          color: markOf(v).hue,
         }
       : null,
   regionTint: (data, systems) => {
@@ -69,10 +81,10 @@ export default defineLayer<SovValue>({
     });
     const byAlliance = new Map([...data.values.values()].map((v) => [v.allianceId, v]));
     return new Map(
-      [...regionMainHolders(claims)].map(([regionId, id]) => [
-        regionId,
-        colorOf(byAlliance.get(id)!),
-      ])
+      [...regionMainHolders(claims)].map(([regionId, id]) => {
+        const { hue, hollow } = markOf(byAlliance.get(id)!);
+        return [regionId, hollow ? `${hue}80` : hue];
+      })
     );
   },
   legend: (data, t) => {
@@ -80,15 +92,21 @@ export default defineLayer<SovValue>({
     for (const v of data.values.values()) if (v.rank !== null) top.set(v.rank, v);
     const named: LegendEntry[] = [...top.entries()]
       .sort((a, b) => a[0] - b[0])
-      .map(([rank, v]) => ({
-        color: SOV_HUES[rank],
-        label: v.name ?? t('travel.starMap.unnamedAlliance'),
-      }));
+      .map(([rank, v]) => {
+        const { hue, hollow } = sovMark(rank);
+        return {
+          key: keyOf(v),
+          color: hue,
+          ...(hollow && { ring: true }),
+          label: v.name ?? t('travel.starMap.unnamedAlliance'),
+        };
+      });
     return [
       ...named,
-      { color: OTHER_ALLIANCE_COLOR, label: t('travel.starMap.otherAlliance') },
-      { color: SLATE, ring: true, label: t('travel.starMap.noSov') },
+      { key: OTHER_KEY, color: OTHER_ALLIANCE_COLOR, label: t('travel.starMap.otherAlliance') },
+      { key: NONE_KEY, color: NO_SOV_RING, ring: true, label: t('travel.starMap.noSov') },
     ];
   },
+  legendKey: keyOf,
   ageNote: ageNote('travel.starMap.currentWindow'),
 });
