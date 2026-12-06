@@ -155,6 +155,11 @@ describe('HaulingLoopPanel', () => {
     expect(screen.getByRole('button', { name: 'Ship' })).toBeTruthy();
   });
 
+  it('shows the margin under a bought item’s profit, as One way does', () => {
+    renderPanel(ready);
+    expect(screen.getAllByText(/% margin$/).length).toBeGreaterThan(0);
+  });
+
   it('splits a leg into what to buy, what to sell at the next hub, and what stays aboard', () => {
     renderPanel(ready);
     expect(screen.getByText('(carry on)')).toBeTruthy();

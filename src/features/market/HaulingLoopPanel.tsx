@@ -205,8 +205,8 @@ function LegItems({
 }) {
   const { t } = useTranslation();
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const columns = useLoopLineColumns(leg.to, nameOf);
   const [widthRef, [cards = false]] = useElementNarrowerThan<HTMLDivElement>([ITEM_TABLE_MIN_REM]);
+  const columns = useLoopLineColumns(leg.to, nameOf, rowOf, cards);
   const { bought, carriedIn, holds } = leg.plan;
   const aboard = [...carriedIn, ...bought];
   const toSell = aboard.filter((line) => line.sellAt === leg.to);
