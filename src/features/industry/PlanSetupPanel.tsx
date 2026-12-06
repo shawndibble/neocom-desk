@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Eyebrow, SegmentedControl, SlideOver } from '@/components/ui';
+import { Eyebrow, SlideOver } from '@/components/ui';
 import type { FacilityKind, IndustryActivity } from '@/engine/industry/types';
 import { FACILITY_PRESETS } from '@/engine/industry/types';
 import type { BuildPlanRecord } from '@/db';
@@ -17,13 +17,7 @@ import { PlanReactionFields } from './PlanReactionFields';
 import type { PlanPatch } from './planPatch';
 import { buildLocationText, materialPriceText, reactionLocationText } from './planSetupSummary';
 
-export type PlanSetupSectionId = 'copy' | 'build' | 'reactions' | 'prices';
-
-export interface InventionSetupSection {
-  copyFirst: boolean;
-  copyFromText: string;
-  onCopyFirstChange: (copyFirst: boolean) => void;
-}
+export type PlanSetupSectionId = 'build' | 'reactions' | 'prices';
 
 interface PlanSetupPanelProps {
   section: PlanSetupSectionId | null;
@@ -46,18 +40,17 @@ interface PlanSetupPanelProps {
   update: (patch: PlanPatch) => void;
   movePlan: (patch: PlanPatch) => void;
   toggleIncludeReactions: (include: boolean) => void;
-  invention?: InventionSetupSection;
 }
 
-function PlanSetupSection({
+export function PlanSetupSection<Id extends string>({
   id,
   openedAt,
   title,
   value,
   children,
 }: {
-  id: PlanSetupSectionId;
-  openedAt: PlanSetupSectionId | null;
+  id: Id;
+  openedAt: Id | null;
   title: string;
   value: string;
   children: ReactNode;
@@ -101,7 +94,6 @@ export function PlanSetupPanel({
   update,
   movePlan,
   toggleIncludeReactions,
-  invention,
 }: PlanSetupPanelProps) {
   const { t } = useTranslation();
   return (
@@ -112,28 +104,7 @@ export function PlanSetupPanel({
       subtitle={plan.name}
     >
       <div className="space-y-5 p-4 text-xs">
-        {invention && (
-          <PlanSetupSection
-            id="copy"
-            openedAt={section}
-            title={t('industry.inventionPage.copyFrom')}
-            value={invention.copyFromText}
-          >
-            <SegmentedControl
-              label={t('industry.inventionPage.t1Copies')}
-              size="sm"
-              uppercase={false}
-              options={[
-                { value: 'copy', label: t('industry.inventionPage.copyFirst') },
-                { value: 'have', label: t('industry.inventionPage.useCopies') },
-              ]}
-              value={invention.copyFirst ? 'copy' : 'have'}
-              onChange={(value) => invention.onCopyFirstChange(value === 'copy')}
-            />
-          </PlanSetupSection>
-        )}
-
-        {!invention && bpcCoverage && (
+        {bpcCoverage && (
           <BpcCoverageWarning
             coverage={bpcCoverage}
             blueprintName={nameForType(catalog, plan.blueprintTypeID)}
@@ -144,7 +115,7 @@ export function PlanSetupPanel({
         <PlanSetupSection
           id="build"
           openedAt={section}
-          title={invention ? t('industry.inventionPage.inventAt') : t('industry.setupSectionBuild')}
+          title={t('industry.setupSectionBuild')}
           value={buildLocationText(
             {
               plan,
@@ -156,13 +127,11 @@ export function PlanSetupPanel({
             t
           )}
         >
-          {!invention && (
-            <GroupTargetLink
-              plan={plan}
-              snapshot={groupSnapshot}
-              onApply={() => groupSnapshot && update(retargetPatch(groupSnapshot))}
-            />
-          )}
+          <GroupTargetLink
+            plan={plan}
+            snapshot={groupSnapshot}
+            onApply={() => groupSnapshot && update(retargetPatch(groupSnapshot))}
+          />
           <PlanBuildLocationFields
             plan={plan}
             activity={activity}
@@ -174,11 +143,10 @@ export function PlanSetupPanel({
             snapshot={snapshot}
             update={update}
             movePlan={movePlan}
-            labRigs={invention !== undefined}
           />
         </PlanSetupSection>
 
-        {!invention && activity === 'manufacturing' && (
+        {activity === 'manufacturing' && (
           <PlanSetupSection
             id="reactions"
             openedAt={section}
@@ -212,7 +180,7 @@ export function PlanSetupPanel({
           title={t('industry.setupSectionPrices')}
           value={materialPriceText(plan, t)}
         >
-          <PlanPricingFields plan={plan} update={update} salePrice={invention === undefined} />
+          <PlanPricingFields plan={plan} update={update} />
         </PlanSetupSection>
       </div>
     </SlideOver>

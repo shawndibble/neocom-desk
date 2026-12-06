@@ -18,6 +18,8 @@ import { InventionInputsPanel } from './InventionInputsPanel';
 import { InventionInventorsPanel } from './InventionInventorsPanel';
 import { InventionPlanHero, InventionCopiesInput } from './InventionPlanHero';
 import { InventionRunsPanel } from './InventionRunsPanel';
+import { InventionSetupPanel, type InventionSetupSectionId } from './InventionSetupPanel';
+import { InventionSetupStrip } from './InventionSetupStrip';
 import { InventionSalePanel } from './InventionSalePanel';
 import type { InventionPlanRecord } from './inventionPlan';
 import type { OwnedStockSnapshot } from './ownedStockDetection';
@@ -27,8 +29,6 @@ import { planHref } from './planLinkClick';
 import { planLocations } from './planLocations';
 import { materialTypeIdKey, planSourcingPatches, typeIdsFromKey } from './planMaterialsView';
 import type { PlanPatch } from './planPatch';
-import { PlanSetupPanel, type PlanSetupSectionId } from './PlanSetupPanel';
-import { PlanSetupStrip } from './PlanSetupStrip';
 import { PlanHeroFooter } from './PlanVerdictHero';
 import { useDerivedSecurityBand } from './useDerivedSecurityBand';
 import { useInventionPlanModel } from './useInventionPlanModel';
@@ -55,7 +55,7 @@ export function InventionPlanDetail({
   onChange,
 }: InventionPlanDetailProps) {
   const { t } = useTranslation();
-  const [setupSection, setSetupSection] = useState<PlanSetupSectionId | null>(null);
+  const [setupSection, setSetupSection] = useState<InventionSetupSectionId | null>(null);
   const [roomRef, roomStyle] = useSlideOverRoom();
   const hub = getTradeHub(plan.hubId) ?? DEFAULT_TRADE_HUB;
   const { buildSystem, buildLocationName } = planLocations(plan, hub.systemName, t);
@@ -118,61 +118,41 @@ export function InventionPlanDetail({
           : t('industry.inventionPage.copyFromNoOriginal', { blueprint: t1Name });
 
   const setupStrip = (
-    <PlanSetupStrip
+    <InventionSetupStrip
       panelOpen={setupSection !== null}
       onEdit={() => setSetupSection('copy')}
       plan={plan}
-      activity="manufacturing"
       hub={hub}
       facilityPreset={facilityPreset}
       buildSystemName={buildSystem?.name ?? null}
       buildLocationName={buildLocationName}
-      includeReactions={false}
-      reactionBuildSystemName={null}
-      reactionBuildLocationName={null}
-      reactionsInHighsec={false}
-      resolvedMe={plan.me}
-      resolvedTe={plan.te}
-      lacksBlueprintRow={false}
-      invention={{
-        copyFrom: copyFromText,
-        copyFromWarn: model !== null && plan.invention.copyFirst && !model.ownsT1Original,
-        feeds: fedPlan ? (
+      copyFrom={copyFromText}
+      copyFromWarn={model !== null && plan.invention.copyFirst && !model.ownsT1Original}
+      feeds={
+        fedPlan ? (
           <Link to={planHref(fedPlan.id)} className={entityLinkClassName()}>
             {fedPlan.name}
           </Link>
-        ) : null,
-      }}
+        ) : null
+      }
     />
   );
 
   const setupPanel = (
-    <PlanSetupPanel
+    <InventionSetupPanel
       section={setupSection}
       onClose={() => setSetupSection(null)}
       plan={plan}
-      catalog={catalog}
-      activity="manufacturing"
       hub={hub}
       facilityPreset={facilityPreset}
       buildSystem={buildSystem}
       buildLocationName={buildLocationName}
       costIndexMissing={costIndexMissing}
-      snapshot={null}
-      includeReactions={false}
-      reactionBuildSystem={null}
-      reactionBuildLocationName={null}
-      reactionsInHighsec={false}
-      bpcCoverage={null}
-      groupSnapshot={null}
+      copyFirst={plan.invention.copyFirst}
+      copyFromText={copyFromText}
+      onCopyFirstChange={(copyFirst) => updateInvention({ copyFirst })}
       update={update}
       movePlan={movePlan}
-      toggleIncludeReactions={() => {}}
-      invention={{
-        copyFirst: plan.invention.copyFirst,
-        copyFromText,
-        onCopyFirstChange: (copyFirst) => updateInvention({ copyFirst }),
-      }}
     />
   );
 
