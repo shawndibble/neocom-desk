@@ -5,12 +5,38 @@ import '@/i18n';
 import type { CarryLegPlan, CarryLine } from '@/engine/market/haulingCarry';
 import { TRADE_HUBS } from '@/market/hubs';
 import { HaulingLoopPanel } from './HaulingLoopPanel';
+import { withItemActions } from './__fixtures__/itemActions';
+import type { InstantHaulingScanRow } from './haulingData';
+import { toViewRows } from './haulingView';
 import type { HaulingLoopState } from './useHaulingLoop';
 
 const hub = (id: string) => TRADE_HUBS.find((h) => h.id === id)!;
 const JITA = hub('jita');
 const AMARR = hub('amarr');
 const DODIXIE = hub('dodixie');
+
+const FEES = {
+  accountingLevel: 5,
+  brokerRelationsLevel: 4,
+  standing: { factionStanding: 0, corpStanding: 0 },
+};
+
+function viewRow(typeId: number, name: string) {
+  const row: InstantHaulingScanRow = {
+    mode: 'instant',
+    typeId,
+    name,
+    fromHub: JITA,
+    toHub: AMARR,
+    groupId: 60,
+    categoryId: 7,
+    unitVolumeM3: 1,
+    buyLadder: [{ price: 100, units: 30, orders: 1 }],
+    destLadder: [],
+    destBuyLadder: [{ price: 130, units: 30, orders: 1 }],
+  };
+  return toViewRows([row], () => FEES)[0]!;
+}
 
 function line(over: Partial<CarryLine>): CarryLine {
   return {
@@ -26,6 +52,7 @@ function line(over: Partial<CarryLine>): CarryLine {
     placements: [],
     buyAt: 'jita',
     sellAt: 'amarr',
+    candidate: viewRow(over.typeId ?? 1, over.name ?? 'Scorch M').candidate,
     ...over,
   };
 }
@@ -59,21 +86,24 @@ const ready: HaulingLoopState = {
   startSystemId: JITA.systemId,
   startHub: JITA,
   located: false,
+  rowOf: (l) => (l.typeId === 1 ? viewRow(1, 'Scorch M') : undefined),
   fetchedAt: 0,
   preference: 'shortest',
 };
 
 function renderPanel(state: HaulingLoopState, budgetSet = false) {
   return render(
-    <MemoryRouter>
-      <HaulingLoopPanel
-        state={state}
-        refresh={() => {}}
-        budgetSet={budgetSet}
-        cargoSet={false}
-        cargoControl={<button type="button">Ship</button>}
-      />
-    </MemoryRouter>
+    withItemActions(
+      <MemoryRouter>
+        <HaulingLoopPanel
+          state={state}
+          refresh={() => {}}
+          budgetSet={budgetSet}
+          cargoSet={false}
+          cargoControl={<button type="button">Ship</button>}
+        />
+      </MemoryRouter>
+    )
   );
 }
 
@@ -119,6 +149,19 @@ describe('HaulingLoopPanel', () => {
     expect(screen.getByText('Leg 2: Amarr → Dodixie')).toBeTruthy();
     expect(screen.getAllByText('Carried in: 1 item').length).toBeGreaterThan(0);
     expect(screen.getByText('Nothing to buy on this leg.')).toBeTruthy();
+  });
+
+  it('opens an item’s price math beside the list, as One way does', () => {
+    renderPanel(ready);
+    fireEvent.click(screen.getByText('Scorch M'));
+    expect(screen.getByRole('dialog', { name: 'Scorch M' })).toBeTruthy();
+  });
+
+  it('closes the price math when the open row is clicked again', () => {
+    renderPanel(ready);
+    fireEvent.click(screen.getByText('Scorch M'));
+    fireEvent.click(screen.getAllByText('Scorch M')[0]!);
+    expect(screen.queryByRole('dialog', { name: 'Scorch M' })).toBeNull();
   });
 
   it('flies the loop in Route Safety from the start, through each hub station, and back', () => {

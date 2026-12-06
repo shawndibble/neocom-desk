@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CargoHold } from '@/engine/market/cargoHolds';
-import { planCarry, type CarryInput, type CarryLegPlan } from '@/engine/market/haulingCarry';
+import {
+  planCarry,
+  type CarryInput,
+  type CarryLegPlan,
+  type CarryLine,
+} from '@/engine/market/haulingCarry';
 import { HOME, planLoop, type LoopPlan } from '@/engine/market/haulingLoop';
 import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
 import { loadCurrentSystemId } from '@/features/route/currentSystem';
@@ -10,7 +15,13 @@ import { DAILY_JOB_HUBS, TRADE_HUBS, type TradeHub } from '@/market/hubs';
 import { typeIdsInHaulingCategory } from './haulingCategories';
 import { clearHaulingScanCache, type HaulMode, type HaulingScan } from './haulingData';
 import { scanHaulingLane } from './haulingScanRun';
-import { filterHaulingRows, toViewRows, type HaulingFilters } from './haulingView';
+import {
+  filterHaulingRows,
+  toViewRows,
+  withCandidateDemand,
+  type HaulingFilters,
+  type HaulingViewRow,
+} from './haulingView';
 import type { HaulingFees } from './useHaulingScan';
 
 export interface HaulingLoopResult {
@@ -19,6 +30,7 @@ export interface HaulingLoopResult {
   startSystemId: number | null;
   startHub: TradeHub | null;
   located: boolean;
+  rowOf: (line: CarryLine) => HaulingViewRow | undefined;
   fetchedAt: number;
   preference: RoutePreferenceKind;
 }
@@ -166,6 +178,11 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       startSystemId: data.startSystemId ?? startHub?.systemId ?? null,
       startHub,
       located: data.startSystemId !== null,
+      rowOf: (line) =>
+        withCandidateDemand(
+          shownByLane.get(laneKey(line.buyAt, line.sellAt))?.find((r) => r.typeId === line.typeId),
+          line.candidate
+        ),
       fetchedAt: Math.min(...[...data.scans.values()].map((scan) => scan.fetchedAt)),
       preference: data.preference,
     };
