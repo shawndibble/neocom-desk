@@ -61,6 +61,56 @@ vi.mock('@/sde/agents', () => ({
 vi.mock('@/sde/loadSde', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/sde/loadSde')>()),
   loadPiSystemPlanets: vi.fn(async () => ({ 30000142: { barren: 2, gas: 1 } })),
+  loadTypes: vi.fn(async () => ({ '603': { name: 'Merlin', groupID: 25, volume: 1 } })),
+}));
+vi.mock('@/features/route/routeSafetyData', () => ({
+  loadSystemActivity: vi.fn(async () => ({
+    kills: new Map([
+      [30000142, { shipKills: 4, podKills: 1, npcKills: 120 }],
+      [30000144, { shipKills: 7, podKills: 0, npcKills: 0 }],
+    ]),
+    jumps: new Map([[30000142, 412]]),
+    fetchedAt: new Date(),
+  })),
+}));
+vi.mock('@/features/travel/routeKillsData', () => ({
+  RECENT_KILLS_TTL_MS: 300000,
+  loadSystemRecentKills: vi.fn(async () => ({
+    ok: true,
+    kills: [
+      {
+        killmailId: 11,
+        time: Date.now() - 600000,
+        locationId: null,
+        attackers: [],
+        victim: { characterId: null, corporationId: null, allianceId: null, shipTypeId: 603 },
+        value: 4200000,
+      },
+      {
+        killmailId: 12,
+        time: Date.now() - 600000,
+        locationId: null,
+        attackers: [],
+        victim: { characterId: null, corporationId: null, allianceId: null, shipTypeId: 670 },
+        value: 100000,
+      },
+    ],
+  })),
+}));
+vi.mock('@/sde/jumpGraph', () => ({
+  loadJumpGraph: vi.fn(async () => new Map([[30000142, [30000144]]])),
+}));
+vi.mock('@/sde/solarSystems', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sde/solarSystems')>()),
+  loadSolarSystemsById: vi.fn(
+    async () =>
+      new Map([[30000144, { id: 30000144, name: 'Perimeter', security: 0.95, regionId: 1 }]])
+  ),
+}));
+vi.mock('@/features/industry/marketData', () => ({
+  loadSystemCostIndices: vi.fn(
+    async (activity: string) => new Map([[30000142, activity === 'manufacturing' ? 0.0213 : 0.05]])
+  ),
 }));
 vi.mock('@/features/places/regions', () => ({
   loadRegionName: vi.fn(async (id: number) => (id === 10000002 ? 'The Forge' : null)),
@@ -160,25 +210,61 @@ describe('PlaceInfoDialog', () => {
     expect(await screen.findByText("Can't find this place")).toBeInTheDocument();
   });
 
-  it('shows a solar system: security, region, planets, stations, and where to go', async () => {
+  it('shows a solar system: security, region, planets, stations and where to go', async () => {
     renderPlace(30000142);
     expect(await screen.findByRole('heading', { name: 'Jita' })).toBeInTheDocument();
-    expect(screen.getByText('Solar system')).toBeInTheDocument();
-    expect(screen.getByText('Security')).toBeInTheDocument();
-    expect(screen.queryByText('System')).toBeNull();
     expect(await screen.findByRole('link', { name: 'The Forge' })).toBeInTheDocument();
     expect(await screen.findByText('Barren 2 · Gas 1')).toBeInTheDocument();
     expect(
       await screen.findByRole('link', { name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant' })
     ).toHaveAttribute('href', '/?info=place-60003760');
+    expect(await screen.findByText('Clone bay')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Set destination/ })).toBeInTheDocument();
   });
 
-  it("says when a system's planets and stations fail to load, with a retry", async () => {
+  it('shows the last hour from ESI and the last day from zKillboard', async () => {
+    renderPlace(30000142);
+    expect(await screen.findByText('412')).toBeInTheDocument();
+    expect(screen.getByText('120')).toBeInTheDocument();
+    expect(await screen.findAllByText('24h: 1')).toHaveLength(2);
+    expect(await screen.findByRole('link', { name: /Merlin/ })).toHaveAttribute(
+      'href',
+      'https://zkillboard.com/kill/11/'
+    );
+    expect(
+      screen.getByRole('img', { name: /1 ships destroyed in the last 24 hours/ })
+    ).toBeInTheDocument();
+  });
+
+  it('lists the neighbouring systems with their last-hour ship kills', async () => {
+    renderPlace(30000142);
+    expect(await screen.findByRole('link', { name: 'Perimeter' })).toHaveAttribute(
+      'href',
+      '/?info=place-30000144'
+    );
+    expect(await screen.findByText('7 kills')).toBeInTheDocument();
+  });
+
+  it('shows the cost indices of the system', async () => {
+    renderPlace(30000142);
+    expect(await screen.findByText('2.13%')).toBeInTheDocument();
+    expect(screen.getByText('Not in highsec')).toBeInTheDocument();
+  });
+
+  it('keeps the rest of the system when zKillboard is unavailable', async () => {
+    const { loadSystemRecentKills } = await import('@/features/travel/routeKillsData');
+    vi.mocked(loadSystemRecentKills).mockResolvedValue({ ok: false, reason: 'rate-limited' });
+    renderPlace(30000142);
+    expect(await screen.findByText('412')).toBeInTheDocument();
+    expect(await screen.findAllByText(/zKillboard is rate-limiting requests/)).not.toHaveLength(0);
+    expect(screen.getByText('Barren 2 · Gas 1')).toBeInTheDocument();
+  });
+
+  it("says when a system's stations fail to load, with a retry", async () => {
     const { loadSystemStations } = await import('@/features/places/systemStations');
     vi.mocked(loadSystemStations).mockRejectedValueOnce(new Error('network'));
     renderPlace(30000142);
-    expect(await screen.findByText("Couldn't load the planets and stations")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load the stations")).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 

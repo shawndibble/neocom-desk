@@ -695,12 +695,15 @@ export function parseRegionKills(body: unknown): Map<number, RecentKill[]> {
 
 const systemKillsInflight = createTtlCache<RecentKill[]>({ ttlMs: 0, max: 200 });
 
-export async function fetchSystemRecentKills(systemId: number): Promise<SystemRecentKillsResult> {
-  const key = `system:${systemId}`;
-  const kills = await systemKillsInflight.get(String(systemId), () =>
+export async function fetchSystemRecentKills(
+  systemId: number,
+  pastSeconds: number = 3600
+): Promise<SystemRecentKillsResult> {
+  const key = `system:${systemId}:${pastSeconds}`;
+  const kills = await systemKillsInflight.get(key, () =>
     guarded(key, async () => {
       const result = await zkillJson(
-        `https://zkillboard.com/api/kills/systemID/${systemId}/pastSeconds/3600/`
+        `https://zkillboard.com/api/kills/systemID/${systemId}/pastSeconds/${pastSeconds}/`
       );
       if (!result.ok) return settle(key, null, result.reason);
       return settle(
