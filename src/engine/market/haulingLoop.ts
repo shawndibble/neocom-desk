@@ -54,7 +54,7 @@ function ranksAbove<P extends LegPlan>(a: LoopPlan<P>, b: LoopPlan<P>): boolean 
 
 const REFINED_ORDERS = 3;
 
-function loopOf<P extends LegPlan>(
+export function loopOf<P extends LegPlan>(
   path: readonly string[],
   jumps: LoopInput<P>['jumps'],
   plans: readonly (P | null)[]

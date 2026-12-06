@@ -5,9 +5,16 @@ import {
   type CarryInput,
   type CarryLegPlan,
   type CarryLine,
+  type LegEdits,
 } from '@/engine/market/haulingCarry';
-import { HOME, planLoop, type LoopPlan } from '@/engine/market/haulingLoop';
-import { postsOrder } from '@/engine/market/haulingPlan';
+import {
+  HOME,
+  loopOf,
+  planLoop,
+  type LoopPlan,
+  type SkippedHub,
+} from '@/engine/market/haulingLoop';
+import { postsOrder, type TripOverride } from '@/engine/market/haulingPlan';
 import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
 import { loadCurrentSystemId } from '@/features/route/currentSystem';
 import { jumpsBetween, loadJumpBasis } from '@/features/route/jumpBasis';
@@ -65,6 +72,41 @@ interface HaulingLoopInput {
 
 export type SellNowFill = 'off' | 'loading' | 'on' | 'failed';
 
+export interface LoopEditing {
+  locked: boolean;
+  edit: (leg: number, lines: readonly CarryLine[], override: TripOverride | null) => void;
+  replan: () => void;
+}
+
+interface LockedLoop {
+  key: string;
+  path: readonly string[];
+  skipped: SkippedHub[];
+  legs: readonly (LegEdits | undefined)[];
+}
+
+const NO_LEG_EDITS: LegEdits = { order: new Map(), now: new Map() };
+
+function withLineEdits(
+  current: LegEdits,
+  lines: readonly CarryLine[],
+  override: TripOverride | null
+): LegEdits {
+  const order = new Map(current.order);
+  const now = new Map(current.now);
+  for (const line of lines) {
+    const edits = postsOrder(line.candidate) ? order : now;
+    if (override === null) edits.delete(line.typeId);
+    else edits.set(line.typeId, override);
+  }
+  return { order, now };
+}
+
+const pathOf = (loop: LoopPlan<CarryLegPlan>) => [
+  ...loop.legs.slice(0, 1).map((leg) => leg.from),
+  ...loop.legs.map((leg) => leg.to),
+];
+
 const laneKey = (from: string, to: string) => `${from}>${to}`;
 
 interface LaneScanQuery {
@@ -105,6 +147,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
   state: HaulingLoopState;
   refresh: () => void;
   fill: { status: SellNowFill; retry: () => void };
+  editing: LoopEditing;
 } {
   const {
     hubIds,
@@ -205,6 +248,8 @@ export function useHaulingLoop(input: HaulingLoopInput): {
     ]);
   }, [data, sellNowScans, fees, filters]);
   const topUpReady = fillWanted && sellNowScans !== null;
+  const [lockedLoop, setLockedLoop] = useState<LockedLoop | null>(null);
+  const locked = lockedLoop?.key === key ? lockedLoop : null;
 
   const result = useMemo((): HaulingLoopResult | null => {
     if (!data || !shownByLane) return null;
@@ -228,16 +273,31 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       holds,
       fees: fees.at(TRADE_HUBS[0]!),
     };
-    const loop = planLoop<CarryLegPlan>({
-      hubs: hubIds,
-      start: startHub?.id ?? HOME,
-      budget: maxSpend,
-      orderSlots,
-      jumps,
-      planLeg: (from, to, budget, orderSlots) =>
-        planCarry({ ...carry, path: [from, to], budget, orderSlots })[0]!,
-      refine: (path) => planCarry({ ...carry, path, budget: maxSpend, orderSlots }),
-    });
+    const loop = locked
+      ? {
+          ...loopOf(
+            locked.path,
+            jumps,
+            planCarry({
+              ...carry,
+              path: locked.path,
+              budget: maxSpend,
+              orderSlots,
+              edits: locked.legs,
+            })
+          ),
+          skipped: locked.skipped,
+        }
+      : planLoop<CarryLegPlan>({
+          hubs: hubIds,
+          start: startHub?.id ?? HOME,
+          budget: maxSpend,
+          orderSlots,
+          jumps,
+          planLeg: (from, to, budget, orderSlots) =>
+            planCarry({ ...carry, path: [from, to], budget, orderSlots })[0]!,
+          refine: (path) => planCarry({ ...carry, path, budget: maxSpend, orderSlots }),
+        });
     return {
       loop,
       hubOf,
@@ -252,7 +312,25 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       fetchedAt: Math.min(...[...data.scans.values()].map((scan) => scan.fetchedAt)),
       preference: data.preference,
     };
-  }, [data, shownByLane, topUpReady, hubs, fees, maxSpend, orderSlots, holds]);
+  }, [data, shownByLane, topUpReady, locked, hubs, fees, maxSpend, orderSlots, holds]);
+
+  const shownLoop = result?.loop ?? null;
+  const edit = useCallback(
+    (leg: number, lines: readonly CarryLine[], override: TripOverride | null) => {
+      if (!shownLoop) return;
+      setLockedLoop((current) => {
+        const base =
+          current?.key === key
+            ? current
+            : { key, path: pathOf(shownLoop), skipped: shownLoop.skipped, legs: [] };
+        const legs = [...base.legs];
+        legs[leg] = withLineEdits(legs[leg] ?? NO_LEG_EDITS, lines, override);
+        return { ...base, legs };
+      });
+    },
+    [key, shownLoop]
+  );
+  const replan = useCallback(() => setLockedLoop(null), []);
 
   const retry = loaded.retry;
   const retrySellNow = sellNowLoaded.retry;
@@ -279,5 +357,10 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       done: progress?.key === key ? progress.done : 0,
       total: lanes.length,
     };
-  return { state, refresh, fill: { status: fillStatus, retry: retrySellNow } };
+  return {
+    state,
+    refresh,
+    fill: { status: fillStatus, retry: retrySellNow },
+    editing: { locked: locked !== null, edit, replan },
+  };
 }

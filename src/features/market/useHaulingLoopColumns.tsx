@@ -1,12 +1,15 @@
 import { useTranslation } from 'react-i18next';
+import { Checkbox } from '@/components/ui';
+import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import type { DataTableColumn, DataTableSort } from '@/components/ui/dataTableTypes';
 import { IskDelta } from '@/components/ui/IskDelta';
 import type { CarryLine } from '@/engine/market/haulingCarry';
-import { postsOrder, sellPriceFor } from '@/engine/market/haulingPlan';
+import { postsOrder, sellPriceFor, type TripOverride } from '@/engine/market/haulingPlan';
 import { createColumnVisibilitySetting, useColumnVisibility } from '@/lib/columnVisibility';
 import { formatCount } from '@/lib/formatCount';
 import { formatIsk } from '@/lib/isk';
-import { formatTripM3 } from './format';
+import { formatTripM3, formatVolume } from './format';
+import { BringInput } from './HaulingFilterFields';
 import { HaulingDaysCell, HaulingItemCell, ProfitWithMargin } from './HaulingCells';
 import type { HaulingViewRow } from './haulingView';
 
@@ -22,12 +25,13 @@ const LOOP_COLUMN_IDS = [
   'profit',
 ] as const;
 type LoopColumnId = (typeof LOOP_COLUMN_IDS)[number];
-type ColumnId = 'item' | LoopColumnId;
+type ColumnId = 'select' | 'item' | 'bring' | LoopColumnId;
 
 export type LoopSection = 'buy' | 'sell' | 'stays';
 
-const HEADER_KEYS: Record<ColumnId, string> = {
+const HEADER_KEYS: Record<Exclude<ColumnId, 'select'>, string> = {
   item: 'market.hauling.columns.item',
+  bring: 'market.hauling.columns.bring',
   units: 'market.hauling.loop.columns.units',
   payAtMost: 'market.hauling.itemDetail.payAtMost',
   boughtAt: 'market.hauling.loop.columns.boughtAt',
@@ -44,7 +48,7 @@ const SECTIONS: Record<
   { columns: readonly ColumnId[]; corner: ColumnId; sort: DataTableSort }
 > = {
   buy: {
-    columns: ['item', 'units', 'payAtMost', 'sellAt', 'days', 'm3', 'cost', 'profit'],
+    columns: ['select', 'item', 'payAtMost', 'sellAt', 'days', 'm3', 'cost', 'profit', 'bring'],
     corner: 'profit',
     sort: { columnId: 'profit', direction: 'desc' },
   },
@@ -67,6 +71,11 @@ const useLoopColumnStore = createColumnVisibilitySetting<LoopColumnId>({
   ids: LOOP_COLUMN_IDS,
 });
 
+const ALWAYS_SHOWN: readonly ColumnId[] = ['select', 'item', 'bring'];
+const hideable = (id: ColumnId): id is LoopColumnId => !ALWAYS_SHOWN.includes(id);
+
+export type LineEdit = (lines: readonly CarryLine[], override: TripOverride | null) => void;
+
 export const lineSellPrice = (line: CarryLine) => sellPriceFor(line.candidate, line.quantity);
 
 export function useLoopColumnPicker() {
@@ -82,12 +91,43 @@ export function useLoopLineColumns(
   nameOf: (id: string) => string,
   rowOf: (line: CarryLine) => HaulingViewRow | undefined,
   cards: boolean,
-  tagSellNow: boolean
+  tagSellNow: boolean,
+  onEdit: LineEdit
 ): Record<LoopSection, DataTableColumn<CarryLine>[]> {
   const { t } = useTranslation();
   const { isVisible } = useColumnVisibility(useLoopColumnStore, LOOP_COLUMN_IDS);
   const hub = (id: string) => nameOf(id).toLowerCase();
   const all: Record<ColumnId, Omit<DataTableColumn<CarryLine>, 'id' | 'header'>> = {
+    select: {
+      width: '6ch',
+      stackEdge: 'start',
+      render: (line) => (
+        <label className={touchCheckboxLabelClassName}>
+          <Checkbox
+            aria-label={t('market.hauling.selectRow', { item: line.name })}
+            checked={line.selected}
+            onChange={(event) => onEdit([line], event.target.checked ? null : { selected: false })}
+          />
+        </label>
+      ),
+    },
+    bring: {
+      headerClassName: 'whitespace-nowrap',
+      width: '13ch',
+      align: 'right',
+      className: 'whitespace-nowrap',
+      stackEdge: 'end',
+      render: (line) => (
+        <BringInput
+          card={cards}
+          label={t('market.hauling.bringRow', { item: line.name })}
+          value={line.selected ? formatVolume(line.quantity) : ''}
+          onCommit={(quantity) =>
+            onEdit([line], quantity === 0 ? { selected: false } : { quantity })
+          }
+        />
+      ),
+    },
     item: {
       primary: true,
       sortValue: (line) => line.name.toLowerCase(),
@@ -170,14 +210,14 @@ export function useLoopLineColumns(
   };
   const columnsOf = (section: LoopSection) =>
     SECTIONS[section].columns
-      .filter((id) => id === 'item' || isVisible(id))
+      .filter((id) => !hideable(id) || isVisible(id))
       .map((id) => ({
         ...all[id],
         id,
         ...(section === 'stays' && id === 'sellAt'
           ? { render: (line: CarryLine) => nameOf(line.sellAt) }
           : {}),
-        header: t(HEADER_KEYS[id]),
+        header: id === 'select' ? '' : t(HEADER_KEYS[id]),
         cardCorner: id === SECTIONS[section].corner,
       }));
   return { buy: columnsOf('buy'), sell: columnsOf('sell'), stays: columnsOf('stays') };

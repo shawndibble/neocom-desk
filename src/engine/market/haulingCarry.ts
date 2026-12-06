@@ -27,6 +27,7 @@ export interface CarryLine extends TripLine {
 
 export interface CarryLegPlan extends LegPlan {
   bought: CarryLine[];
+  dropped: CarryLine[];
   carriedIn: CarryLine[];
   holds: HoldUse[];
   binding: TripPlan['binding'];
@@ -42,6 +43,12 @@ export interface CarryInput {
   fees: AppraisalNetFees;
   orderSlots?: number | null;
   topUp?: (from: string, to: string) => readonly CarryRow[];
+  edits?: readonly (LegEdits | undefined)[];
+}
+
+export interface LegEdits {
+  order: ReadonlyMap<number, TripOverride>;
+  now: ReadonlyMap<number, TripOverride>;
 }
 
 type Pick = { candidate: TripCandidate; to: string; rank: number };
@@ -49,6 +56,15 @@ type Pick = { candidate: TripCandidate; to: string; rank: number };
 const NONE: ReadonlySet<number> = new Set();
 
 const NO_OVERRIDES: ReadonlyMap<number, TripOverride> = new Map();
+
+const NO_EDITS: LegEdits = { order: NO_OVERRIDES, now: NO_OVERRIDES };
+
+const candidatesOf = (
+  picks: ReadonlyMap<number, Pick>,
+  all: boolean,
+  edited: ReadonlyMap<number, TripOverride>
+) =>
+  [...picks.values()].filter((p) => all || edited.has(p.candidate.typeId)).map((p) => p.candidate);
 
 function dropUnits(ladder: readonly LadderLevel[], units: number): LadderLevel[] {
   let left = units;
@@ -107,7 +123,13 @@ export function planCarry(input: CarryInput): (CarryLegPlan | null)[] {
     const freeM3 = free.reduce((sum, h) => sum + h.capacityM3, 0);
     const full = hasShip && freeM3 <= 1e-9;
 
-    const pickBest = (source: CarryInput['lane'], room: number, skip: ReadonlySet<number>) => {
+    const edit = input.edits?.[i] ?? NO_EDITS;
+    const pickBest = (
+      source: CarryInput['lane'],
+      room: number,
+      skip: ReadonlySet<number>,
+      edited: ReadonlyMap<number, TripOverride>
+    ) => {
       const best = new Map<number, Pick>();
       for (const j of targets) {
         const to = path[j]!;
@@ -121,8 +143,8 @@ export function planCarry(input: CarryInput): (CarryLegPlan | null)[] {
               ? room / row.candidate.unitVolumeM3
               : Infinity;
           const units = Math.min(row.suggestedUnits - used, fits);
-          if (units <= 0) continue;
-          const rank = (row.profitPerUnit * units) / weight;
+          if (units <= 0 && !edited.has(typeId)) continue;
+          const rank = (row.profitPerUnit * Math.max(units, 0)) / weight;
           const held = best.get(typeId);
           if (!held || rank > held.rank)
             best.set(typeId, {
@@ -134,24 +156,24 @@ export function planCarry(input: CarryInput): (CarryLegPlan | null)[] {
       }
       return best;
     };
-    const boughtFrom = (trip: TripPlan, picks: ReadonlyMap<number, Pick>): CarryLine[] =>
-      trip.lines
-        .filter((line) => line.quantity > 0)
-        .map((line) => {
-          const pick = picks.get(line.typeId)!;
-          return { ...line, buyAt: from, sellAt: pick.to, candidate: pick.candidate };
-        });
+    const linesFrom = (trip: TripPlan, picks: ReadonlyMap<number, Pick>): CarryLine[] =>
+      trip.lines.map((line) => {
+        const pick = picks.get(line.typeId)!;
+        return { ...line, buyAt: from, sellAt: pick.to, candidate: pick.candidate };
+      });
+    const isBought = (line: CarryLine) => line.quantity > 0;
 
-    const picks = pickBest(lane, freeM3, NONE);
+    const picks = pickBest(lane, freeM3, NONE, edit.order);
     const trip = planTrip({
-      candidates: full ? [] : [...picks.values()].map((p) => p.candidate),
+      candidates: candidatesOf(picks, !full, edit.order),
       holds: free,
       budgetIsk: left,
       fees,
-      overrides: NO_OVERRIDES,
+      overrides: edit.order,
       orderSlots: slotsLeft,
     });
-    const listed = boughtFrom(trip, picks);
+    const listedLines = linesFrom(trip, picks);
+    const listed = listedLines.filter(isBought);
     const used = (kind: HoldKind) => trip.holds.find((t) => t.kind === kind)?.usedM3 ?? 0;
     const roomAfter = free.map((h) => ({
       kind: h.kind,
@@ -160,25 +182,27 @@ export function planCarry(input: CarryInput): (CarryLegPlan | null)[] {
     const roomAfterM3 = roomAfter.reduce((sum, h) => sum + h.capacityM3, 0);
     const budgetAfter = left === null ? null : left - trip.totals.cost;
     const topUpPass = () => {
-      if (
-        !input.topUp ||
-        (hasShip && roomAfterM3 <= 1e-9) ||
-        (budgetAfter !== null && budgetAfter <= 0)
-      )
-        return null;
-      const extras = pickBest(input.topUp, roomAfterM3, new Set(listed.map((line) => line.typeId)));
+      if (!input.topUp) return null;
+      const spare = (!hasShip || roomAfterM3 > 1e-9) && (budgetAfter === null || budgetAfter > 0);
+      if (!spare && edit.now.size === 0) return null;
+      const skip = new Set([
+        ...listed.map((line) => line.typeId),
+        ...[...edit.order].filter(([, o]) => o.selected === false).map(([typeId]) => typeId),
+      ]);
+      const extras = pickBest(input.topUp, roomAfterM3, skip, edit.now);
       const extraTrip = planTrip({
-        candidates: [...extras.values()].map((p) => p.candidate),
+        candidates: candidatesOf(extras, spare, edit.now),
         holds: roomAfter,
         budgetIsk: budgetAfter,
         fees,
-        overrides: NO_OVERRIDES,
+        overrides: edit.now,
       });
-      return { trip: extraTrip, lines: boughtFrom(extraTrip, extras) };
+      return { trip: extraTrip, lines: linesFrom(extraTrip, extras) };
     };
     const topUp = topUpPass();
-    const added = topUp?.lines ?? [];
+    const added = (topUp?.lines ?? []).filter(isBought);
     const bought = [...listed, ...added];
+    const dropped = [...listedLines, ...(topUp?.lines ?? [])].filter((line) => !line.selected);
     for (const line of bought) {
       const key = soldKey(line.candidate, line.sellAt);
       sold.set(key, (sold.get(key) ?? 0) + line.quantity);
@@ -190,6 +214,7 @@ export function planCarry(input: CarryInput): (CarryLegPlan | null)[] {
       orders,
       cost,
       bought,
+      dropped,
       carriedIn: aboard,
       holds: shipHolds.map((h, k) => ({
         ...h,
