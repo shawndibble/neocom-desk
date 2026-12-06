@@ -7,7 +7,7 @@ import { useAsyncLoad } from '@/lib/useAsyncLoad';
 import { useNow } from '@/lib/useNow';
 import { loadTypes } from '@/sde/loadSde';
 import { InfoSection } from './InfoSection';
-import { KillsGate } from './KillsGate';
+import { ZkillGate } from './ZkillGate';
 import { useSystemKills } from './useSystemKills';
 
 export function RecentKillsSection({ systemId }: { systemId: number }) {
@@ -16,7 +16,7 @@ export function RecentKillsSection({ systemId }: { systemId: number }) {
   const types = useAsyncLoad(loadTypes).data;
   const now = useNow();
   const body = (
-    <KillsGate load={kills}>
+    <ZkillGate load={kills}>
       {(summary) =>
         summary.recent.length === 0 ? (
           <p className="text-sm text-text-dim">{t('placeInfo.system.noLosses')}</p>
@@ -48,7 +48,7 @@ export function RecentKillsSection({ systemId }: { systemId: number }) {
           </ul>
         )
       }
-    </KillsGate>
+    </ZkillGate>
   );
   return (
     <InfoSection title={t('placeInfo.system.recentKills')} meta={t('placeInfo.system.zkillSource')}>
