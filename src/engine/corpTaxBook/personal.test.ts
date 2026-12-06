@@ -2709,6 +2709,59 @@ describe("overlayCorpBooks: an open day's own-Payee ore is owed as an estimate",
     ]);
   });
 
+  it("keeps a day's ore on today's refinery when the book never recorded that refinery's system", () => {
+    const BRIMFUL = 46280;
+    const unplaced = (date: string, lines: [number, number][]) => ({
+      characterId: ME,
+      recordedCorporationId: CORP,
+      structureId: 1000,
+      date,
+      oreLines: lines.map(([typeId, quantity]) => ({ typeId, quantity })),
+    });
+    const ore: [number, number][] = [
+      [ZEO, 1_869],
+      [BRIMFUL, 33_960],
+    ];
+    const lines = ore.map(([typeId, quantity]) => ({ typeId, quantity }));
+    const yesterday = entry({
+      date: '2026-10-17',
+      oreLines: [
+        { typeId: ZEO, quantity: 69_292 },
+        { typeId: BRIMFUL, quantity: 47_882 },
+      ],
+    });
+    const live = entry({
+      date: TODAY,
+      oreLines: lines,
+      freeOreLines: [],
+      allocations: [
+        { id: 'a-today', payeeId: 'bmw', taxPct: 15, oreLines: lines, status: 'outstanding' },
+      ],
+    });
+    const b = withToday(null, {
+      observed: [
+        unplaced('2026-10-17', [
+          [ZEO, 69_292],
+          [BRIMFUL, 47_882],
+        ]),
+        unplaced(TODAY, [[BRIMFUL, 1_095]]),
+      ],
+      structureNames: { 1000: 'Coesite Collector' },
+    });
+    const rows = ofToday(overlay([yesterday, live], [b]));
+    expect(rows.map((r) => [r.structureId, r.oreLines.map((l) => [l.typeId, l.quantity])])).toEqual(
+      [
+        [
+          1000,
+          [
+            [ZEO, 1_869],
+            [BRIMFUL, 33_960],
+          ],
+        ],
+      ]
+    );
+  });
+
   it('splits the day by the refineries the book saw, the rest of a type to the first that saw it', () => {
     const second = { ...observedToday(5_000), structureId: 1001 };
     const out = overlay(
