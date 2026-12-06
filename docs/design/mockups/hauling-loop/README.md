@@ -4,7 +4,7 @@ Source: `src/mockups/HaulingLoop.stories.tsx` (`mockups-haulingloop--*`). Sample
 
 New components: Trip shape switch + hub chips (`SegmentedControl` and `FilterChip`), Loop headline, Loop leg list (`DataTable`), Lane scan progress (`ProgressBar`). The rail is the existing `HaulingTripRail`; its body stands in for today's Trip Plan list. Fewer than two hubs picked: "Pick at least two hubs to plan a loop."
 
-Not chosen yet: **A** opens a leg's items in the rail; **B** opens them in place under the leg row.
+Chosen by Shawn (2026-12-05): **A**, a leg row opens its items in the rail (a slide-over on a phone). **B** (items open in place under the leg row) was not chosen; kept for the record.
 
 | State | Screenshot |
 |---|---|
