@@ -15185,6 +15185,7 @@
           "jumps": "Jumps",
           "hold": "Hold",
           "spend": "Spend",
+          "sell": "Sell",
           "cost": "Cost",
           "profit": "Profit",
           "sellAt": "Sell at",
@@ -15193,7 +15194,15 @@
           "sellPrice": "Sell price"
         },
         "route": "{{from}} → {{to}}",
-        "empty": "empty",
+        "emptyWhy": {
+          "toFirstHub": "empty · to the first hub",
+          "backToStart": "empty · back to the start",
+          "budget": "empty · Max spend used up",
+          "slots": "empty · no free order slot",
+          "nothing": "empty · nothing worth carrying"
+        },
+        "skipped_one": "Skipped {{hubs}}: the loop earns more per jump without it.",
+        "skipped_other": "Skipped {{hubs}}: the loop earns more per jump without them.",
         "carriedInM3": "· {{m3}} carried in",
         "carryOnTag": "(carry on)",
         "meta": {

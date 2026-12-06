@@ -91,6 +91,7 @@ const ready: HaulingLoopState = {
     jumps: 27,
     iskPerJump: 333_333,
   },
+  hubs: [JITA, AMARR, DODIXIE],
   hubOf: (id) => TRADE_HUBS.find((h) => h.id === id),
   startSystemId: JITA.systemId,
   startHub: JITA,
@@ -148,11 +149,37 @@ describe('HaulingLoopPanel', () => {
 
   it('lists every leg, marks the empty one, and opens the first carrying leg below', () => {
     renderPanel(ready);
-    expect(screen.getByText('empty')).toBeTruthy();
+    expect(screen.getByText('empty · nothing worth carrying')).toBeTruthy();
     expect(screen.getByText('Buy at Jita')).toBeTruthy();
     expect(screen.getByText('333,333')).toBeTruthy();
     expect(screen.getByText(/Your location is unknown/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ship' })).toBeTruthy();
+  });
+
+  it('shows what each leg sells for, so sales minus spend is the loop profit', () => {
+    renderPanel(ready);
+    expect(screen.getByText('10,000,000')).toBeTruthy();
+    expect(screen.getByText('1,000,001')).toBeTruthy();
+    expect(screen.getAllByText('2,000,000').length).toBeGreaterThan(0);
+  });
+
+  it('names a picked hub the loop skips', () => {
+    renderPanel({ ...ready, hubs: [JITA, AMARR, DODIXIE, hub('rens')] } as HaulingLoopState);
+    expect(screen.getByText('Skipped Rens: the loop earns more per jump without it.')).toBeTruthy();
+  });
+
+  it('says why a leg is empty', () => {
+    const legs = ready.status === 'ready' ? ready.loop!.legs : [];
+    renderPanel({
+      ...ready,
+      loop: {
+        ...ready.loop!,
+        legs: legs.map((leg, i) =>
+          i === 2 && leg.plan ? { ...leg, plan: { ...leg.plan, binding: 'slots' as const } } : leg
+        ),
+      },
+    } as HaulingLoopState);
+    expect(screen.getByText('empty · no free order slot')).toBeTruthy();
   });
 
   it('splits a leg into what to buy, what to sell at the next hub, and what stays aboard', () => {

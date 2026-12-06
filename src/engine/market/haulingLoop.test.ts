@@ -49,10 +49,26 @@ describe('planLoop', () => {
 
   it('starts and ends at a chosen hub without an empty first leg', () => {
     const loop = planLoop(input({ start: 'b' }))!;
-    expect(loop.legs[0]!.from).toBe('b');
-    expect(loop.legs.at(-1)!.to).toBe('b');
-    expect(loop.legs).toHaveLength(3);
+    expect(loop.legs.map((l) => `${l.from}>${l.to}`)).toEqual(['b>a', 'a>b']);
     expect(loop.legs.every((l) => l.plan !== null)).toBe(true);
+  });
+
+  it('skips a picked hub when the loop earns more per jump without it', () => {
+    const loop = planLoop(
+      input({
+        planLeg: (from: string, to: string) => ({
+          profit: from === 'c' || to === 'c' ? 0 : 10,
+          cost: 0,
+        }),
+      })
+    )!;
+    expect(loop.legs.map((l) => `${l.from}>${l.to}`)).toEqual(['home>a', 'a>b', 'b>home']);
+    expect(loop.profit).toBe(10);
+  });
+
+  it('keeps two hubs when the start is not a hub', () => {
+    const loop = planLoop(input({ planLeg: () => ({ profit: 0, cost: 0 }) }))!;
+    expect(loop.legs.filter((l) => l.plan !== null).length).toBeGreaterThan(0);
   });
 
   it('ranks an order with unknown jumps below every order with known jumps', () => {
@@ -129,7 +145,8 @@ describe('planLoop', () => {
     expect(loop.legs.map((l) => l.from).join('>')).toBe(
       refined[2]!.split('>').slice(0, -1).join('>')
     );
-    expect(loop.profit).toBe(300);
+    const hubLegs = refined[2]!.split('>').filter((stop) => stop !== HOME).length - 1;
+    expect(loop.profit).toBe(100 * hubLegs);
   });
 
   it('keeps the plan without carry-on when carry-on earns less', () => {

@@ -30,11 +30,14 @@ export interface LoopPlan<P extends LegPlan> {
   iskPerJump: number | null;
 }
 
-function orders<T>(items: readonly T[]): T[][] {
-  if (items.length <= 1) return [[...items]];
-  return items.flatMap((item, index) =>
-    orders([...items.slice(0, index), ...items.slice(index + 1)]).map((rest) => [item, ...rest])
+function orders<T>(items: readonly T[], minLength: number): T[][] {
+  const shorter = items.flatMap((item, index) =>
+    orders([...items.slice(0, index), ...items.slice(index + 1)], minLength - 1).map((rest) => [
+      item,
+      ...rest,
+    ])
   );
+  return minLength <= 0 ? [[], ...shorter] : shorter;
 }
 
 function ranksAbove<P extends LegPlan>(a: LoopPlan<P>, b: LoopPlan<P>): boolean {
@@ -87,7 +90,7 @@ export function planLoop<P extends LegPlan>(input: LoopInput<P>): LoopPlan<P> | 
     return fits ? free : planLeg(from, to, left, slots);
   };
 
-  const ranked = orders(rest).map((order) => {
+  const ranked = orders(rest, startIsHub ? 1 : 2).map((order) => {
     const path = [start, ...order, start];
     let left = budget;
     let slots = orderSlots;

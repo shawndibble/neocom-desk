@@ -35,7 +35,7 @@ import { useIsNarrow } from '@/lib/useIsNarrow';
 import { formatIskCompact } from '@/lib/isk';
 import { useElementNarrowerThan } from '@/lib/useElementNarrowerThan';
 import { useIsPhone } from '@/lib/useIsPhone';
-import { multibuyText } from '@/engine/market/haulingPlan';
+import { multibuyText, multisellText, sellPriceFor } from '@/engine/market/haulingPlan';
 import { writeToClipboard } from '@/lib/clipboard';
 import { enumParam, enumSetParam, intParam, optionalIntParam } from '@/lib/urlState';
 import {
@@ -472,18 +472,29 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     }
   }
 
-  const { copied: copyFlash, flash: flashCopy } = useCopyFeedback<'copied' | 'failed'>(2000);
+  const { copied: copyFlash, flash: flashCopy } = useCopyFeedback<
+    'copied' | 'multisell' | 'failed'
+  >(2000);
   const copyStatus = copyFlash ?? 'idle';
   const listText = multibuyText(plan.lines);
+  const candidateOf = new Map(tableCandidates.map((c) => [c.typeId, c]));
+  const sellText = multisellText(
+    plan.lines.flatMap((line) => {
+      const candidate = candidateOf.get(line.typeId);
+      return line.quantity > 0 && candidate
+        ? [{ name: line.name, price: sellPriceFor(candidate, line.quantity) }]
+        : [];
+    })
+  );
   const [listShown, setShowList] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (copyStatus === 'failed') listRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [copyStatus]);
-  async function copyMultibuy() {
+  async function copyMultibuy(sell = false) {
     try {
-      await writeToClipboard(listText);
-      flashCopy('copied');
+      await writeToClipboard(sell ? sellText : listText);
+      flashCopy(sell ? 'multisell' : 'copied');
     } catch {
       setShowList(true);
       setTripOpen(false);
@@ -591,6 +602,14 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
       </p>
       <div className="flex items-center gap-2">
         {copyButton('md', 'flex-1 justify-center')}
+        <Button
+          variant="ghost"
+          size="md"
+          aria-disabled={plan.totals.items === 0 || undefined}
+          onClick={() => void copyMultibuy(true)}
+        >
+          {t('market.hauling.loop.copyMultisell')}
+        </Button>
         {tripMenu}
       </div>
     </div>
@@ -1135,6 +1154,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
 
       {content}
       {copyStatus === 'copied' && <Toast message={t('market.hauling.copied')} />}
+      {copyStatus === 'multisell' && <Toast message={t('market.hauling.loop.multisellCopied')} />}
       {copyStatus === 'failed' && <Toast message={t('market.hauling.copyFailed')} tone="danger" />}
     </div>
   );
