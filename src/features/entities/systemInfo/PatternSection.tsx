@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useNow } from '@/lib/useNow';
 import { sum } from '@/engine/math';
+import { formatMonthYear } from '@/lib/formatDateTick';
 import type { SystemMonth } from '@/lib/zkillboard';
 import { BarChart } from './BarChart';
 import { InfoSection } from './InfoSection';
@@ -8,11 +9,7 @@ import { useSystemStats } from './useSystemStats';
 import { ZkillGate } from './ZkillGate';
 
 function monthLabel(month: SystemMonth): string {
-  return new Intl.DateTimeFormat(undefined, {
-    month: 'short',
-    year: '2-digit',
-    timeZone: 'UTC',
-  }).format(Date.UTC(month.year, month.month - 1));
+  return formatMonthYear(month.year, month.month);
 }
 
 export function PatternSection({ systemId }: { systemId: number }) {
