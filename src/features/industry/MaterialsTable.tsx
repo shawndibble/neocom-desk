@@ -16,7 +16,6 @@ import { useTranslation } from 'react-i18next';
 import {
   Caret,
   DataTable,
-  IconButton,
   IskAmount,
   MenuItem,
   NativeSelect,
@@ -30,13 +29,12 @@ import type { MakeOrBuy } from '@/engine/industry/makeOrBuy';
 import type { MaterialSourcing, MaterialSourcingMap } from '@/engine/industry/types';
 import type { SkillGateVerdict } from '@/engine/industry/skillGate';
 import { cx } from '@/lib/cx';
-import { formatIskCompact, maskIsk, roundIsk } from '@/lib/isk';
-import { unmaskCount, unmaskNumber } from '@/lib/numberMask';
+import { formatIskCompact } from '@/lib/isk';
 import { ItemInfoLink } from '@/features/entities';
 import type { ItemMenuFor } from '@/features/market/ItemContextMenu';
 import { buildMaterialsColumns } from './MaterialsColumns';
 import { NotApplicable } from './NotApplicable';
-import { EditableCell } from './EditableCell';
+import { HaveCell, HaveInput, PriceCell, PriceResetButton } from './EditableCell';
 import { useEditedCell } from './useEditedCell';
 import {
   acquisitionTierLabel,
@@ -73,7 +71,6 @@ import {
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { ownedStockBulkText } from './ownedStockBulkText';
-import { SourcingInput } from './SourcingInput';
 import { MaterialsPhoneRow } from './MaterialsPhoneRow';
 import { MakeOrBuyMarker } from './MakeOrBuyMarker';
 import { SwapButton } from './SwapButton';
@@ -114,8 +111,6 @@ export interface MaterialsTableHandle {
   fillAll: () => void;
   clearAll: () => void;
 }
-
-const parsePrice = unmaskNumber;
 
 const VOLUME_HIDDEN_QUERY = '(max-width: 95.999rem)';
 
@@ -419,17 +414,13 @@ export function MaterialsTable({
     const owned = sourcing?.[material.typeID]?.ownedQuantity;
     return (
       <span className={cx('flex flex-col items-start gap-0.5 sm:items-end', fill && 'w-full')}>
-        <SourcingInput
-          value={owned}
-          label={t('industry.errands.haveFor', { material: nameFor(material.typeID) })}
-          inputMode="numeric"
+        <HaveInput
+          name={nameFor(material.typeID)}
+          owned={owned}
           widthClassName={fill ? 'w-full' : 'w-20'}
           autoFocus={autoFocus}
           seed={seed}
           onSettle={onSettle}
-          placeholder="0"
-          mine={owned !== undefined && owned > 0}
-          parse={unmaskCount}
           onCommit={(ownedQuantity) => commitOwned(material.typeID, ownedQuantity)}
         />
         {withHint && renderOwnedHint(material)}
@@ -439,20 +430,15 @@ export function MaterialsTable({
 
   function renderHaveCell(material: MaterialTableRow) {
     if (material.acquisitionTier) return renderHave(material);
-    const owned = sourcing?.[material.typeID]?.ownedQuantity ?? 0;
     return (
-      <span className="flex flex-col items-start gap-0.5 sm:items-end">
-        <EditableCell
-          id={material.typeID}
-          cell={have}
-          label={t('industry.errands.editHaveFor', { material: nameFor(material.typeID) })}
-          className={owned > 0 ? 'text-accent' : 'text-text-dim'}
-          field={(seed, onSettle) => renderHave(material, false, false, true, seed, onSettle)}
-        >
-          {formatCount(owned)}
-        </EditableCell>
-        {renderOwnedHint(material)}
-      </span>
+      <HaveCell
+        id={material.typeID}
+        name={nameFor(material.typeID)}
+        owned={sourcing?.[material.typeID]?.ownedQuantity}
+        cell={have}
+        hint={renderOwnedHint(material)}
+        onCommit={(ownedQuantity) => commitOwned(material.typeID, ownedQuantity)}
+      />
     );
   }
 
@@ -482,21 +468,6 @@ export function MaterialsTable({
       unpriced && pricesReady && material.acquisitionTier && onOpenAcquisitionPicker
         ? () => onOpenAcquisitionPicker(material.typeID)
         : undefined;
-    const editValue = editablePrice(material, state.unitPrice);
-    const priceInput = (focus: boolean, seed?: string, onSettle?: () => void) => (
-      <SourcingInput
-        value={editValue === null ? undefined : roundIsk(editValue)}
-        label={t('industry.priceFor', { material: name })}
-        inputMode="decimal"
-        widthClassName="w-24"
-        mine={overridden}
-        autoFocus={focus}
-        seed={seed}
-        onSettle={onSettle}
-        parse={parsePrice}
-        onCommit={(overridePrice) => onSourcingChange(material.typeID, { overridePrice })}
-      />
-    );
     return (
       <span
         className={
@@ -510,23 +481,17 @@ export function MaterialsTable({
             {t('industry.errands.at')}
           </span>
         )}
-        {!inline && state.unitPrice !== null ? (
-          <EditableCell
-            id={material.typeID}
-            cell={price}
-            label={t('industry.editPriceFor', { material: name })}
-            className={
-              overridden ? 'text-accent' : state.fullyOwned ? 'text-text-dim' : 'text-text'
-            }
-            field={(seed, onSettle) => priceInput(true, seed, onSettle)}
-          >
-            {maskIsk(state.unitPrice)}
-          </EditableCell>
-        ) : price.editing === material.typeID ? (
-          priceInput(true, price.seed, price.settle(material.typeID))
-        ) : (
-          priceInput(autoFocus)
-        )}
+        <PriceCell
+          id={material.typeID}
+          name={name}
+          cell={price}
+          shown={inline ? null : state.unitPrice}
+          editValue={editablePrice(material, state.unitPrice)}
+          overridden={overridden}
+          className={overridden ? 'text-accent' : state.fullyOwned ? 'text-text-dim' : 'text-text'}
+          autoFocus={autoFocus}
+          onCommit={(overridePrice) => onSourcingChange(material.typeID, { overridePrice })}
+        />
         {inline && <span className="text-text-dim">{t('industry.errands.isk')}</span>}
         {(tag || overridden) && (
           <span className="inline-flex items-center gap-1">
@@ -543,12 +508,9 @@ export function MaterialsTable({
               tag && <span className={cx('text-[0.6875rem]', tag.tone)}>{tag.text}</span>
             )}
             {overridden && (
-              <IconButton
-                size="sm"
-                variant="plain"
-                icon={<Icon.Revert size={Icon.ICON_SIZE.sm} />}
-                label={t('industry.resetPriceFor', { material: name })}
-                onClick={() => onSourcingChange(material.typeID, { overridePrice: undefined })}
+              <PriceResetButton
+                name={name}
+                onReset={() => onSourcingChange(material.typeID, { overridePrice: undefined })}
               />
             )}
           </span>
