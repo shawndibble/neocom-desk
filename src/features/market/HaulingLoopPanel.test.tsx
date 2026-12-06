@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import '@/i18n';
 import type { CarryLegPlan, CarryLine } from '@/engine/market/haulingCarry';
 import { TRADE_HUBS } from '@/market/hubs';
-import { HaulingLoopPanel, type LoopFill } from './HaulingLoopPanel';
+import { HaulingLoopPanel, type LoopFill, type LoopRoute } from './HaulingLoopPanel';
 import { withItemActions } from './__fixtures__/itemActions';
 import type { InstantHaulingScanRow } from './haulingData';
 import { toViewRows } from './haulingView';
@@ -111,7 +111,8 @@ function renderPanel(
   budgetSet = false,
   orderSlots: OrderSlots | null = null,
   fill: LoopFill | null = null,
-  editing: LoopEditing = { locked: false, edit: () => {}, replan: () => {} }
+  editing: LoopEditing = { locked: false, edit: () => {}, replan: () => {} },
+  route: LoopRoute = { all: false, set: () => {} }
 ) {
   return render(
     withItemActions(
@@ -124,6 +125,7 @@ function renderPanel(
           orderSlots={orderSlots}
           fill={fill}
           editing={editing}
+          route={route}
           cargoControl={<button type="button">Ship</button>}
         />
       </MemoryRouter>
@@ -132,6 +134,49 @@ function renderPanel(
 }
 
 describe('HaulingLoopPanel', () => {
+  const withOther = (profit: number, iskPerJump: number) =>
+    ({
+      ...ready,
+      loop: { ...ready.loop!, alternative: { profit, jumps: 45, iskPerJump } },
+    }) as HaulingLoopState;
+  const noEdits: LoopEditing = { locked: false, edit: () => {}, replan: () => {} };
+
+  it('offers to fly every picked hub, saying what it gains and costs', () => {
+    const set = vi.fn();
+    renderPanel(withOther(14_000_001, 233_333), false, null, null, noEdits, { all: false, set });
+    expect(
+      screen.getByText(
+        'Flying every hub you picked: 100,000 less per jump, 5,000,000 more in total.'
+      )
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Fly every hub' }));
+    expect(set).toHaveBeenCalledWith(true);
+  });
+
+  it('offers no loop through every hub that makes less in total', () => {
+    renderPanel(withOther(8_000_000, 233_333));
+    expect(screen.queryByRole('button', { name: 'Fly every hub' })).toBeNull();
+  });
+
+  it('offers the best ISK per jump loop back while flying every hub', () => {
+    const set = vi.fn();
+    renderPanel(withOther(4_000_001, 433_333), false, null, null, noEdits, { all: true, set });
+    expect(screen.getByText('Best order through every hub')).toBeTruthy();
+    expect(
+      screen.getByText('The best ISK/jump loop: 100,000 more per jump, 5,000,000 less in total.')
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Use the best loop' }));
+    expect(set).toHaveBeenCalledWith(false);
+  });
+
+  it('offers no other route while the route is kept for edits', () => {
+    renderPanel(withOther(14_000_001, 233_333), false, null, null, {
+      ...noEdits,
+      locked: true,
+    });
+    expect(screen.queryByRole('button', { name: 'Fly every hub' })).toBeNull();
+  });
+
   it('asks for two hubs before it plans', () => {
     renderPanel({ status: 'idle' });
     expect(screen.getByText('Pick at least two hubs to plan a loop.')).toBeTruthy();

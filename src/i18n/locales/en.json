@@ -15176,6 +15176,21 @@
           "jumps": "Jumps"
         },
         "jumpsWithEmpty": "{{jumps}} · {{empty}} empty",
+        "everyHubOrder": "Best order through every hub",
+        "allHubs": {
+          "everyHub": "Flying every hub you picked: {{change}}.",
+          "best": "The best ISK/jump loop: {{change}}.",
+          "more": {
+            "jump": "{{isk}} more per jump",
+            "total": "{{isk}} more in total"
+          },
+          "less": {
+            "jump": "{{isk}} less per jump",
+            "total": "{{isk}} less in total"
+          },
+          "include": "Fly every hub",
+          "useBest": "Use the best loop"
+        },
         "edited": {
           "note": "You changed items, so the loop keeps this route. Later legs still re-plan around your changes.",
           "replan": "Re-plan the loop"

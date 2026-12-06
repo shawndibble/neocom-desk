@@ -67,6 +67,43 @@ describe('planLoop', () => {
     expect(loop.skipped).toEqual([{ hub: 'c', reason: 'earnsLess' }]);
   });
 
+  describe('the loop through every picked hub', () => {
+    const cEarnsNothing = (from: string, to: string) => ({
+      profit: from === 'c' || to === 'c' ? 0 : 10,
+      cost: 0,
+    });
+
+    it('is given beside a best loop that skips a hub', () => {
+      const loop = planLoop(input({ planLeg: cEarnsNothing }))!;
+      expect(loop.alternative).toEqual({ profit: 10, jumps: 21, iskPerJump: 10 / 21 });
+    });
+
+    it('is planned when asked, with the best loop given beside it', () => {
+      const loop = planLoop(input({ planLeg: cEarnsNothing, visitAll: true }))!;
+      expect(loop.legs).toHaveLength(4);
+      expect(loop.skipped).toEqual([]);
+      expect(loop.alternative).toEqual({ profit: 10, jumps: 16, iskPerJump: 10 / 16 });
+    });
+
+    it('says a hub no loop through every reachable hub can route is skipped for want of a route', () => {
+      const loop = planLoop(
+        input({
+          hubs: ['a', 'b', 'c', 'x'],
+          start: 'a',
+          visitAll: true,
+          jumps: (from, to) =>
+            [from, to].includes('x') && [from, to].some((h) => h !== 'a' && h !== 'x') ? null : 1,
+        })
+      )!;
+      expect(loop.skipped).toEqual([{ hub: 'x', reason: 'noRoute' }]);
+    });
+
+    it('is not given when the best loop already visits every hub', () => {
+      expect(planLoop(input())!.alternative).toBeUndefined();
+      expect(planLoop(input({ visitAll: true }))!.alternative).toBeUndefined();
+    });
+  });
+
   it('says a hub was skipped for want of a route when every loop through it has unknown jumps', () => {
     const loop = planLoop(
       input({
@@ -170,7 +207,7 @@ describe('planLoop', () => {
     expect(loop.legs.map((l) => l.plan?.orders)).toEqual([4, 1]);
   });
 
-  it('re-plans only the top three orders with carry-on and keeps it where it earns more', () => {
+  it('re-plans only the top three orders, and the top three through every hub, with carry-on', () => {
     const refined: string[] = [];
     const loop = planLoop(
       input({
@@ -187,7 +224,8 @@ describe('planLoop', () => {
         },
       })
     )!;
-    expect(refined).toHaveLength(3);
+    expect(refined).toHaveLength(new Set(refined).size);
+    expect(refined.length).toBeLessThanOrEqual(6);
     expect(loop.legs.map((l) => l.from).join('>')).toBe(
       refined[2]!.split('>').slice(0, -1).join('>')
     );
