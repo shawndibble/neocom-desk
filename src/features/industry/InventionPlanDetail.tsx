@@ -16,6 +16,7 @@ import { InventionDecryptorPanel } from './InventionDecryptorPanel';
 import { InventionInputsPanel } from './InventionInputsPanel';
 import { InventionInventorsPanel } from './InventionInventorsPanel';
 import { InventionPlanHero, InventionCopiesInput } from './InventionPlanHero';
+import { InventionRunsPanel } from './InventionRunsPanel';
 import { InventionSalePanel } from './InventionSalePanel';
 import type { InventionPlanRecord } from './inventionPlan';
 import { comparableInventionAsks, withInventionSettings } from './inventionPlanEdits';
@@ -250,6 +251,8 @@ export function InventionPlanDetail({
           />
         </div>
       </div>
+
+      <InventionRunsPanel plan={plan} model={model} />
     </div>
   );
 }
