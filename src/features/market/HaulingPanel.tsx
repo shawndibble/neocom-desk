@@ -685,6 +685,14 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         budgetSet={maxSpend !== null}
         cargoSet={cargoSet}
         orderSlots={listingSlots}
+        fill={
+          instant
+            ? null
+            : {
+                status: sellNowFill,
+                set: (on) => setParams({ fill: on ? 'now' : 'off' }),
+              }
+        }
         cargoControl={
           <HaulingCargoControl
             characterId={activeCharacterId}

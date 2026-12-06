@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { DataTableColumn, DataTableSort } from '@/components/ui/dataTableTypes';
 import { IskDelta } from '@/components/ui/IskDelta';
 import type { CarryLine } from '@/engine/market/haulingCarry';
-import { sellPriceFor } from '@/engine/market/haulingPlan';
+import { postsOrder, sellPriceFor } from '@/engine/market/haulingPlan';
 import { createColumnVisibilitySetting, useColumnVisibility } from '@/lib/columnVisibility';
 import { formatCount } from '@/lib/formatCount';
 import { formatIsk } from '@/lib/isk';
@@ -81,7 +81,8 @@ export function useLoopLineColumns(
   legTo: string,
   nameOf: (id: string) => string,
   rowOf: (line: CarryLine) => HaulingViewRow | undefined,
-  cards: boolean
+  cards: boolean,
+  tagSellNow: boolean
 ): Record<LoopSection, DataTableColumn<CarryLine>[]> {
   const { t } = useTranslation();
   const { isVisible } = useColumnVisibility(useLoopColumnStore, LOOP_COLUMN_IDS);
@@ -96,6 +97,11 @@ export function useLoopLineColumns(
           name={line.name}
           flags={rowOf(line)?.flags ?? []}
           cards={cards}
+          note={
+            tagSellNow && !postsOrder(line.candidate)
+              ? t('market.hauling.loop.sellNowFill.tag')
+              : null
+          }
         />
       ),
     },

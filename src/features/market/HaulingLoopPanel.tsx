@@ -5,6 +5,7 @@ import {
   Button,
   CollapsiblePanel,
   DataTable,
+  Checkbox,
   EmptyState,
   FilterChip,
   LiveStatus,
@@ -39,7 +40,7 @@ import { useElementNarrowerThan } from '@/lib/useElementNarrowerThan';
 import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
 import { HAUL_SHAPES, type HaulShape } from './haulingData';
 import { HaulingItemActions, HaulingItemDetail } from './HaulingItemDetail';
-import type { HaulingLoopResult, HaulingLoopState } from './useHaulingLoop';
+import type { HaulingLoopResult, HaulingLoopState, SellNowFill } from './useHaulingLoop';
 import {
   loopDefaultSort,
   lineSellPrice,
@@ -105,6 +106,7 @@ export function LoopHubChips({
 }
 
 type Leg = LoopLeg<CarryLegPlan> & { n: number };
+export type LoopFill = { status: SellNowFill; set: (on: boolean) => void };
 type CopiedList = 'multibuy' | 'multisell';
 type Planned = Leg & { plan: CarryLegPlan };
 
@@ -224,6 +226,7 @@ function LegItems({
   folded,
   onToggle,
   onCopy,
+  tagSellNow,
 }: {
   leg: Planned;
   nameOf: (id: string) => string;
@@ -232,11 +235,12 @@ function LegItems({
   folded: ReadonlySet<LoopSection>;
   onToggle: (section: LoopSection) => void;
   onCopy: (text: string, list: CopiedList) => void;
+  tagSellNow: boolean;
 }) {
   const { t } = useTranslation();
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [widthRef, [cards = false]] = useElementNarrowerThan<HTMLDivElement>([ITEM_TABLE_MIN_REM]);
-  const columns = useLoopLineColumns(leg.to, nameOf, rowOf, cards);
+  const columns = useLoopLineColumns(leg.to, nameOf, rowOf, cards, tagSellNow);
   const { bought, holds } = leg.plan;
   const aboard = aboardOn(leg.plan);
   const toSell = aboard.filter((line) => line.sellAt === leg.to);
@@ -373,12 +377,14 @@ function LoopReady({
   cargoSet,
   cargoControl,
   orderSlots,
+  fill,
 }: {
   result: HaulingLoopResult;
   budgetSet: boolean;
   cargoSet: boolean;
   cargoControl: ReactNode;
   orderSlots: OrderSlots | null;
+  fill: LoopFill | null;
 }) {
   const { t } = useTranslation();
   const { loop, hubOf, startHub, startSystemId, preference } = result;
@@ -439,6 +445,7 @@ function LoopReady({
   const bindings = (Object.keys(BINDING_KEYS) as (keyof typeof BINDING_KEYS)[]).filter((binding) =>
     legs.some((l) => l.plan?.binding === binding)
   );
+  const fillShown = fill !== null && (bindings.includes('slots') || fill.status !== 'off');
   const notes = [
     ...(result.located
       ? []
@@ -502,12 +509,30 @@ function LoopReady({
             legCards ? 'flex-col' : 'items-start'
           )}
         >
-          {notes.length > 0 && (
-            <ul className="flex flex-col gap-1 text-xs text-text-dim">
-              {notes.map((note) => (
-                <li key={note}>{note}</li>
-              ))}
-            </ul>
+          {(notes.length > 0 || fillShown) && (
+            <div className="flex flex-col gap-2">
+              {notes.length > 0 && (
+                <ul className="flex flex-col gap-1 text-xs text-text-dim">
+                  {notes.map((note) => (
+                    <li key={note}>{note}</li>
+                  ))}
+                </ul>
+              )}
+              {fillShown && fill && (
+                <label className="flex items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={fill.status !== 'off'}
+                    onChange={() => fill.set(fill.status === 'off')}
+                  />
+                  {t('market.hauling.loop.sellNowFill.label')}
+                  {(fill.status === 'loading' || fill.status === 'failed') && (
+                    <span className={fill.status === 'failed' ? 'text-danger' : 'text-text-dim'}>
+                      {t(`market.hauling.loop.sellNowFill.${fill.status}`)}
+                    </span>
+                  )}
+                </label>
+              )}
+            </div>
           )}
           <Link
             to={flyHref}
@@ -531,6 +556,7 @@ function LoopReady({
           folded={folded}
           onToggle={toggleSection}
           onCopy={(text, list) => void copy(text, list)}
+          tagSellNow={fill?.status === 'on'}
         />
       )}
       {copied === 'multibuy' && <Toast message={t('market.hauling.copied')} />}
@@ -547,6 +573,7 @@ export function HaulingLoopPanel({
   cargoSet,
   cargoControl,
   orderSlots,
+  fill,
 }: {
   state: HaulingLoopState;
   refresh: () => void;
@@ -554,6 +581,7 @@ export function HaulingLoopPanel({
   cargoSet: boolean;
   cargoControl: ReactNode;
   orderSlots: OrderSlots | null;
+  fill: LoopFill | null;
 }) {
   const { t } = useTranslation();
   if (state.status === 'idle')
@@ -595,6 +623,7 @@ export function HaulingLoopPanel({
       cargoSet={cargoSet}
       cargoControl={cargoControl}
       orderSlots={orderSlots}
+      fill={fill}
     />
   );
 }
