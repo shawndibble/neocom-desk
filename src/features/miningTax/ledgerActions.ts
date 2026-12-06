@@ -55,7 +55,9 @@ import type { MadePayment } from './paymentLinks';
 import {
   linksReady,
   loadPayeeRunningAccounts,
+  removeLinks,
   removePaymentLinks,
+  restoreLinks,
   savePaymentLink,
 } from './paymentLinkStore';
 import type { SessionContinuation } from './sessionContinuation';
@@ -230,6 +232,83 @@ export async function dismissOwed(
   });
   if (result.ok) await recordDefaultOptOuts(assignments).catch(() => undefined);
   return result;
+}
+
+export interface DismissOrphanedReceipt {
+  originals: MiningTaxAssignmentRecord[];
+  dismissed: MiningTaxAssignmentRecord[];
+  links: MiningTaxPaymentLinkRecord[];
+}
+
+export async function dismissOrphaned(
+  assignments: readonly Pick<MiningTaxAssignmentRecord, 'id'>[]
+): Promise<LedgerActionResult<DismissOrphanedReceipt>> {
+  let receipt: DismissOrphanedReceipt;
+  try {
+    receipt = await db.transaction(
+      'rw',
+      [db.miningTaxAssignments, db.payees, db.settings, db.miningTaxPaymentLinks],
+      async () => {
+        const known = new Set(await db.payees.toCollection().primaryKeys());
+        const originals = (
+          await db.miningTaxAssignments.bulkGet(assignments.map((a) => a.id))
+        ).filter(
+          (a): a is MiningTaxAssignmentRecord =>
+            a !== undefined && a.payeeId !== undefined && !known.has(a.payeeId)
+        );
+        await deleteAssignments(originals);
+        const dismissed = await dismissEntries(
+          originals.map((a) => ({
+            characterId: a.characterId,
+            date: a.date,
+            solarSystemId: a.solarSystemId,
+            oreLines: a.oreLines,
+            estimatedValue: a.estimatedValue,
+          }))
+        );
+        const dead = new Set(originals.map((a) => a.payeeId!));
+        const holding = new Set((await ownedBy(dead)).map((a) => a.payeeId!));
+        const links = await db.miningTaxPaymentLinks
+          .filter((l) => dead.has(l.payeeId) && !holding.has(l.payeeId))
+          .toArray();
+        await removeLinks(links.map((l) => l.id));
+        return { originals, dismissed, links };
+      }
+    );
+  } catch (cause) {
+    return failure(cause);
+  }
+  syncDismissOrphaned(receipt);
+  if (receipt.originals.length > 0)
+    await recordDefaultOptOuts(receipt.originals).catch(() => undefined);
+  return { ok: true, value: receipt };
+}
+
+export async function undoDismissOrphaned(
+  receipt: DismissOrphanedReceipt
+): Promise<LedgerActionResult> {
+  try {
+    await db.transaction(
+      'rw',
+      [db.miningTaxAssignments, db.settings, db.miningTaxPaymentLinks],
+      async () => {
+        await deleteAssignments(receipt.dismissed);
+        await putBack(receipt.originals);
+        await restoreLinks(receipt.links);
+      }
+    );
+  } catch (cause) {
+    return failure(cause);
+  }
+  syncDismissOrphaned(receipt);
+  return { ok: true, value: undefined };
+}
+
+function syncDismissOrphaned(receipt: DismissOrphanedReceipt): void {
+  for (const characterId of new Set(charactersOf(receipt.originals)))
+    scheduleSync(characterId, { collections: ['miningTaxAssignments'] });
+  for (const characterId of new Set(charactersOf(receipt.links)))
+    scheduleSync(characterId, { collections: ['miningTaxPaymentLinks'] });
 }
 
 export function editEntry(

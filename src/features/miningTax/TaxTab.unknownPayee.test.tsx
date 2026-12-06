@@ -51,7 +51,10 @@ const rowOf = (a: MiningTaxAssignmentRecord): MoonMiningTaxRow => ({
   unassignedOreLines: [],
 });
 
-const ORPHANS = [record('2026-10-10', 'dead'), record('2026-10-11', 'dead')];
+const ORPHANS = [
+  { ...record('2026-10-10', 'dead'), label: 'Efa - Moon 4' },
+  record('2026-10-11', 'dead'),
+];
 const LIVE = record('2026-10-17', 'p1');
 const DEAD_LINK = {
   payeeId: 'dead',
@@ -298,6 +301,84 @@ describe('TaxTab: entries of a deleted Payee', () => {
     expect(
       (await screen.findAllByText('Moved 2 entries to Ashfall Prospecting.'))[0]
     ).toBeInTheDocument();
+  });
+
+  it('lists each entry in the warning and dismisses them all in one click, with Undo', async () => {
+    const user = renderTab();
+    await screen.findByText(
+      "2 entries point to a deleted Payee, and their payments don't say who it was."
+    );
+    await openAttention(user);
+
+    const list = await screen.findByRole('list', { name: 'Entries of the deleted Payee' });
+    const lines = within(list).getAllByRole('listitem');
+    expect(lines.map((li) => li.textContent)).toEqual([
+      '2026-10-10Efa · Moon 4Kestrel Vane70 ISK',
+      '2026-10-11EfaKestrel Vane70 ISK',
+    ]);
+
+    await user.click(screen.getByRole('button', { name: 'Dismiss 2' }));
+
+    expect((await screen.findAllByText('Dismissed 2 entries.'))[0]).toBeInTheDocument();
+    await waitFor(async () => {
+      const rows = await db.miningTaxAssignments.toArray();
+      expect(rows.filter((a) => a.payeeId === 'dead')).toEqual([]);
+      expect(
+        rows
+          .filter((a) => a.status === 'dismissed')
+          .map((a) => a.date)
+          .sort()
+      ).toEqual(['2026-10-10', '2026-10-11']);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+
+    await waitFor(async () =>
+      expect(await storedPayees()).toEqual({
+        'a-2026-10-10': 'dead',
+        'a-2026-10-11': 'dead',
+        'a-2026-10-17': 'p1',
+      })
+    );
+  });
+
+  it('assigns the ticked entries and dismisses the rest from the Assign dialog', async () => {
+    const user = renderTab();
+    await screen.findByText(
+      "2 entries point to a deleted Payee, and their payments don't say who it was."
+    );
+    await openAttention(user);
+    await user.click(await screen.findByRole('button', { name: 'Assign' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Entries of a deleted Payee' });
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Include 2026-10-11' }));
+    await user.click(within(dialog).getByRole('combobox', { name: 'Payee' }));
+    await user.click(screen.getByRole('option', { name: 'Brimstone Holdings' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Change Payee' }));
+
+    expect(
+      (await screen.findAllByText('Moved 1 entry to Brimstone Holdings.'))[0]
+    ).toBeInTheDocument();
+    expect(await storedPayees()).toMatchObject({ 'a-2026-10-10': 'p2', 'a-2026-10-11': 'dead' });
+  });
+
+  it('dismisses only the ticked entries from the Assign dialog', async () => {
+    const user = renderTab();
+    await screen.findByText(
+      "2 entries point to a deleted Payee, and their payments don't say who it was."
+    );
+    await openAttention(user);
+    await user.click(await screen.findByRole('button', { name: 'Assign' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Entries of a deleted Payee' });
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Include 2026-10-10' }));
+    await user.click(within(dialog).getByRole('button', { name: 'No Payee: dismiss them' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Dismiss 1' }));
+
+    expect((await screen.findAllByText('Dismissed 1 entry.'))[0]).toBeInTheDocument();
+    const rows = await db.miningTaxAssignments.toArray();
+    expect(rows.find((a) => a.id === 'a-2026-10-10')?.payeeId).toBe('dead');
+    expect(rows.find((a) => a.id === 'a-2026-10-11')).toBeUndefined();
+    expect(rows.filter((a) => a.status === 'dismissed').map((a) => a.date)).toEqual(['2026-10-11']);
   });
 
   it('offers to recreate the Payee the payments went to', async () => {

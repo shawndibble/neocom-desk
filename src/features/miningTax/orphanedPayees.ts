@@ -145,3 +145,11 @@ export function ownerOf(group: Pick<OrphanGroup, 'assignments'>): number {
 export function isOrphanedRow(dr: DisplayRow, known: ReadonlySet<string>): boolean {
   return allMembers(dr).some(({ assignment }) => isDeletedPayeeId(assignment.payeeId, known));
 }
+
+export function byDate(
+  assignments: readonly MiningTaxAssignmentRecord[]
+): MiningTaxAssignmentRecord[] {
+  return [...assignments].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.characterId - b.characterId
+  );
+}
