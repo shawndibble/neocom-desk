@@ -106,7 +106,7 @@ import {
   type HaulMode,
 } from './haulingData';
 import { useHydratedStore } from '@/lib/useHydratedStore';
-import { TABLE_WIDTHS } from './haulingTableWidths';
+import { RAIL_GRID, TABLE_WIDTHS } from './haulingTableWidths';
 import { VIRTUALIZE_THRESHOLD } from '@/components/ui/DataTable';
 import { useAsyncLoad } from '@/lib/useAsyncLoad';
 import { TableScroll } from '@/components/ui/TableScroll';
@@ -114,7 +114,6 @@ const DAY_CHOICES = [7, 14, 30, 0] as const;
 
 const RAIL_REM = 21;
 const RAIL_MIN_COLUMN_REM = 24;
-const RAIL_GRID = { gridTemplateColumns: 'minmax(0, 1fr) 20rem' } as const;
 const MARGIN_CHOICES = [0, 3, 5, 10] as const;
 
 const HAULING_URL_FILTERS = {
@@ -299,9 +298,12 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   );
   const fees = useHaulingFees(activeCharacterId);
 
+  const loopHubIds = DAILY_JOB_HUBS.filter((hub) => params.hubs.has(hub.id))
+    .map((hub) => hub.id)
+    .join(',');
   const loopHubs = useMemo(
-    () => DAILY_JOB_HUBS.filter((hub) => params.hubs.has(hub.id)),
-    [params.hubs]
+    () => DAILY_JOB_HUBS.filter((hub) => loopHubIds.split(',').includes(hub.id)),
+    [loopHubIds]
   );
   const rowFilters = useMemo<HaulingFilters>(
     () => ({

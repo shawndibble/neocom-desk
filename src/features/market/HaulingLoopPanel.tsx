@@ -27,6 +27,7 @@ import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
 import { HAUL_SHAPES, type HaulShape } from './haulingData';
 import { HaulingTripRail } from './HaulingTripRail';
+import { RAIL_GRID } from './haulingTableWidths';
 import type { HaulingLoopResult, HaulingLoopState, LoopLegPlan } from './useHaulingLoop';
 
 type LoopHubId = TradeHub['id'];
@@ -177,12 +178,13 @@ function LoopReady({
   const columns = useLegColumns(nameOf);
   const legs: Leg[] = (loop?.legs ?? []).map((leg, i) => ({ ...leg, n: i + 1 }));
   const firstCarrying = legs.find(carries)?.n ?? null;
-  const [picked, setPicked] = useState<{ loop: unknown; n: number | null }>({
-    loop,
-    n: firstCarrying,
-  });
+  const order = legs.map((leg) => leg.from).join('>');
+  const [picked, setPicked] = useState({ order, n: firstCarrying });
   const [slideOpen, setSlideOpen] = useState(false);
-  if (picked.loop !== loop) setPicked({ loop, n: firstCarrying });
+  if (picked.order !== order) {
+    setPicked({ order, n: firstCarrying });
+    setSlideOpen(false);
+  }
   const selected = legs.find((l) => l.n === picked.n) ?? null;
   const { copied, flash } = useCopyFeedback<'copied' | 'failed'>(2000);
 
@@ -253,7 +255,7 @@ function LoopReady({
         selectedRowKey={railShown ? picked.n : null}
         rowClickable={carries}
         onRowClick={(l) => {
-          setPicked({ loop, n: l.n });
+          setPicked({ order, n: l.n });
           setSlideOpen(true);
         }}
       />
@@ -276,10 +278,7 @@ function LoopReady({
   return (
     <>
       {railShown ? (
-        <div
-          className="grid items-start gap-4"
-          style={{ gridTemplateColumns: 'minmax(0, 1fr) 20rem' }}
-        >
+        <div className="grid items-start gap-4" style={RAIL_GRID}>
           {table}
           <HaulingTripRail
             detail={null}
@@ -347,7 +346,10 @@ export function HaulingLoopPanel({
       </Panel>
     );
   if (state.status === 'loading') {
-    const text = t('market.hauling.loop.scanning', { done: state.done, total: state.total });
+    const text = t('market.hauling.loop.scanning', {
+      done: Math.floor(state.done),
+      total: state.total,
+    });
     return (
       <Panel padded={false}>
         <div className="flex flex-col gap-2 px-3 py-6">

@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CargoHold } from '@/engine/market/cargoHolds';
-import { HOME, planLoop, type LoopPlan } from '@/engine/market/haulingLoop';
+import { HOME, planLoop, type LegPlan, type LoopPlan } from '@/engine/market/haulingLoop';
 import { planTrip, type TripPlan } from '@/engine/market/haulingPlan';
 import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
 import { loadCurrentSystemId } from '@/features/route/currentSystem';
@@ -13,9 +13,7 @@ import { scanHaulingLane } from './haulingScanRun';
 import { filterHaulingRows, toViewRows, type HaulingFilters } from './haulingView';
 import type { HaulingFees } from './useHaulingScan';
 
-export interface LoopLegPlan {
-  profit: number;
-  cost: number;
+export interface LoopLegPlan extends LegPlan {
   trip: TripPlan;
 }
 
@@ -67,12 +65,18 @@ export function useHaulingLoop(input: HaulingLoopInput): {
     '|'
   );
   const [progress, setProgress] = useState<{ key: string; done: number } | null>(null);
+  const running = useRef<AbortController | null>(null);
+  useEffect(() => () => running.current?.abort(), []);
   const lanes = useMemo(
     () => hubs.flatMap((from) => hubs.filter((to) => to !== from).map((to) => ({ from, to }))),
     [hubs]
   );
 
   const load = useCallback(async (): Promise<LoopScan> => {
+    running.current?.abort();
+    const controller = new AbortController();
+    running.current = controller;
+    const { signal } = controller;
     const [basis, startSystemId] = await Promise.all([
       loadJumpBasis(),
       characterId === null ? null : loadCurrentSystemId(characterId).catch(() => null),
@@ -94,7 +98,6 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       pairs.map(([from, to], i) => [laneKey(String(from), String(to)), counted[i]!])
     );
     const scans = new Map<string, HaulingScan>();
-    const signal = new AbortController().signal;
     for (const lane of lanes) {
       const scan = await scanHaulingLane(
         {
@@ -107,7 +110,9 @@ export function useHaulingLoop(input: HaulingLoopInput): {
             typeIdsInHaulingCategory(categoryId, groups, marketTypes),
         },
         signal,
-        () => {}
+        (stage) => {
+          if (stage.total > 0) setProgress({ key, done: scans.size + stage.done / stage.total });
+        }
       );
       scans.set(laneKey(lane.from.id, lane.to.id), scan);
       setProgress({ key, done: scans.size });
