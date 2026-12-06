@@ -134,7 +134,7 @@ export function routeOverJumps(
     to,
     jump.drive,
     gatesOnlyOptions(options),
-    { docks: jump.docks ?? null }
+    jump.docks ?? null
   );
   return route.kind === 'route' ? { kind: 'route', systems: route.systems } : route;
 }

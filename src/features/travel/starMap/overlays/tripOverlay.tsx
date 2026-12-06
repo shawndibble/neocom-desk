@@ -8,7 +8,8 @@ import { cx } from '@/lib/cx';
 import { formatNumber } from '@/lib/numberLocale';
 import { tabPath } from '@/lib/pageTabs';
 import type { RouteSafetyLeg } from '../../useRouteSafety';
-import { markScale } from '../canvasKit';
+import { useRouteDocks } from '@/features/route/routeDocks';
+import { circlesPath, markScale, TEXT } from '../canvasKit';
 import { FOLLOW_FRAME_ID } from '../follow/Follow';
 import { useJumpDriveRange } from '../jumpDrive/jumpDriveStore';
 import { useMapOverlay, useStarMap } from '../starMapContext';
@@ -32,6 +33,8 @@ import type { OverlayFrame } from './types';
 
 export const order = 50;
 
+const DOCK_RADIUS = 9;
+
 const DASH: Record<SegmentKind, readonly number[]> = {
   gate: [],
   hole: [6, 5],
@@ -43,6 +46,7 @@ interface Plan {
   discs: StopDisc[];
   segments: TripSegment[];
   fitIds: number[];
+  landingIds: number[];
 }
 
 function planTrip(
@@ -60,7 +64,38 @@ function planTrip(
     discs,
     segments,
     fitIds: routeIds.length > 1 ? routeIds : discs.map((d) => d.systemId),
+    landingIds: segments.flatMap((s) => (s.kind === 'jump' ? s.ids.slice(1) : [])),
   };
+}
+
+function useLandingDocks(landingIds: readonly number[] | null): OverlayFrame | null {
+  const { t } = useTranslation();
+  const on = landingIds !== null && landingIds.length > 0;
+  const { bySystem } = useRouteDocks(on);
+  const docked = useMemo(
+    () => (on && bySystem ? landingIds.filter((id) => bySystem.has(id)) : []),
+    [on, bySystem, landingIds]
+  );
+  const label = t('travel.starMap.trip.landingDock');
+  return useMemo((): OverlayFrame | null => {
+    if (docked.length === 0) return null;
+    return {
+      id: 'tripLandingDocks',
+      order,
+      legend: [{ color: TEXT, label, ring: true }],
+      draw: (view) => {
+        const points = docked.flatMap((id) => {
+          const p = view.toScreen(id);
+          return p ? [p] : [];
+        });
+        view.ctx.strokeStyle = TEXT;
+        view.ctx.lineWidth = 1;
+        view.ctx.beginPath();
+        circlesPath(view.ctx, points, DOCK_RADIUS * markScale(view));
+        view.ctx.stroke();
+      },
+    };
+  }, [docked, label]);
 }
 
 export default function TripOverlay() {
@@ -110,6 +145,7 @@ export default function TripOverlay() {
     };
   }, [plan]);
   useMapOverlay(frame);
+  useMapOverlay(useLandingDocks(plan?.landingIds ?? null));
 
   const following = overlays.some((o) => o.id === FOLLOW_FRAME_ID);
   if (rangeOn || following || model.regionView || !plan || plan.discs.length < 2) return null;

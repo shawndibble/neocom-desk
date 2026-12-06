@@ -44,6 +44,41 @@ vi.mock('@/features/places', async (actual) => ({
     return STATIONS;
   },
 }));
+vi.mock('@/features/route/routeDocks', () => ({
+  useDockPlaces: () => ({
+    status: 'ready',
+    data: {
+      stamp: 1,
+      places: [
+        { kind: 'station', id: 1, name: 'Station 1', systemId: SHORT },
+        {
+          kind: 'structure',
+          id: 1000000000001,
+          name: 'Home Fortizar',
+          systemId: EMPTY,
+          typeId: 35833,
+          source: 'corp',
+        },
+        {
+          kind: 'structure',
+          id: 1000000000001,
+          name: 'Home Fortizar',
+          systemId: EMPTY,
+          typeId: 35833,
+          source: 'seen',
+        },
+        {
+          kind: 'structure',
+          id: 1000000000002,
+          name: 'Elsewhere',
+          systemId: LONG,
+          typeId: 35832,
+          source: 'seen',
+        },
+      ],
+    },
+  }),
+}));
 vi.mock('../../incursionsData', () => ({ loadIncursions: async () => ({ entries: [] }) }));
 vi.mock('@/lib/eveScout', async (actual) => ({
   ...(await actual<object>()),
@@ -130,5 +165,14 @@ describe('Stations panel section', () => {
     renderFor(EMPTY);
     expect(await screen.findByText('No NPC stations.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Stations/ })).toBeNull();
+  });
+
+  it('lists the known structures in the system once each, with where the app knows them from', async () => {
+    renderFor(EMPTY);
+    const head = await screen.findByRole('button', { name: /^Known structures/ });
+    expect(head).toHaveTextContent('1');
+    const row = screen.getByRole('link', { name: 'Home Fortizar' }).closest('li')!;
+    expect(row).toHaveTextContent("Your corporation's");
+    expect(screen.queryByRole('link', { name: 'Elsewhere' })).toBeNull();
   });
 });

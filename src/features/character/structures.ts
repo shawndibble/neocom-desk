@@ -175,9 +175,11 @@ export async function readCachedStructures(
   return structures;
 }
 
-async function readStructureRows(): Promise<{ key: string; value: unknown }[]> {
+async function readStructureRows(): Promise<
+  { id: number; value: Partial<UniverseStructure> | undefined }[]
+> {
   if (await isCachePurgePending(GLOBAL_CACHE_CHARACTER_ID)) return [];
-  return db.esiCache
+  const rows = await db.esiCache
     .where('[characterId+key]')
     .between(
       [GLOBAL_CACHE_CHARACTER_ID, STRUCTURE_CACHE_KEY_PREFIX],
@@ -186,6 +188,12 @@ async function readStructureRows(): Promise<{ key: string; value: unknown }[]> {
       true
     )
     .toArray();
+  return rows.flatMap((row) => {
+    const id = /^structure:(\d+)$/.exec(row.key)?.[1];
+    return id === undefined
+      ? []
+      : [{ id: Number(id), value: row.value as Partial<UniverseStructure> | undefined }];
+  });
 }
 
 export interface CachedStructure {
@@ -194,16 +202,9 @@ export interface CachedStructure {
 }
 
 export async function listCachedStructures(): Promise<CachedStructure[]> {
-  const rows = await readStructureRows();
-  const structures: CachedStructure[] = [];
-  for (const row of rows) {
-    const id = /^structure:(\d+)$/.exec(row.key)?.[1];
-    const name = (row.value as Partial<UniverseStructure> | undefined)?.name;
-    if (id !== undefined && typeof name === 'string' && name !== '') {
-      structures.push({ id: Number(id), name });
-    }
-  }
-  return structures;
+  return (await readStructureRows()).flatMap(({ id, value }) =>
+    typeof value?.name === 'string' && value.name !== '' ? [{ id, name: value.name }] : []
+  );
 }
 
 export async function loadStructureNameNoRoster(
@@ -257,25 +258,11 @@ export interface CachedStructurePlace {
 }
 
 export async function listCachedStructurePlaces(): Promise<CachedStructurePlace[]> {
-  const rows = await readStructureRows();
-  const places: CachedStructurePlace[] = [];
-  for (const row of rows) {
-    const id = /^structure:(\d+)$/.exec(row.key)?.[1];
-    const value = row.value as Partial<UniverseStructure> | undefined;
-    if (
-      id === undefined ||
-      typeof value?.name !== 'string' ||
-      typeof value.solar_system_id !== 'number' ||
-      typeof value.type_id !== 'number'
-    ) {
-      continue;
-    }
-    places.push({
-      id: Number(id),
-      name: value.name,
-      systemId: value.solar_system_id,
-      typeId: value.type_id,
-    });
-  }
-  return places;
+  return (await readStructureRows()).flatMap(({ id, value }) =>
+    typeof value?.name === 'string' &&
+    typeof value.solar_system_id === 'number' &&
+    typeof value.type_id === 'number'
+      ? [{ id, name: value.name, systemId: value.solar_system_id, typeId: value.type_id }]
+      : []
+  );
 }

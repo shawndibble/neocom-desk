@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { cx } from '@/lib/cx';
 import { focusRingClassName } from './controlStyles';
+import { GlyphMark } from './GlyphMark';
 import { GlyphSlash } from './GlyphSlash';
 import { ICON_SIZE, Share } from './icons';
 import { Tooltip } from './Tooltip';
@@ -38,15 +39,5 @@ export function ShareMark({
       </Tooltip>
     );
   }
-  return (
-    <Tooltip content={label} openOnTap>
-      <span
-        role="img"
-        aria-label={label}
-        className={cx('relative inline-flex shrink-0 align-middle', tone)}
-      >
-        {glyph}
-      </span>
-    </Tooltip>
-  );
+  return <GlyphMark icon={Share} label={label} off={off} className={tone} />;
 }

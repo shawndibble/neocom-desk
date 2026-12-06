@@ -1,25 +1,16 @@
 import { useTranslation } from 'react-i18next';
-import { Tooltip } from '@/components/ui';
-import { GlyphSlash } from '@/components/ui/GlyphSlash';
+import { GlyphMark } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import type { DockPlace } from '@/engine/route/docks';
-import { cx } from '@/lib/cx';
 
 function Mark({ label, off }: { label: string; off: boolean }) {
   return (
-    <Tooltip content={label} openOnTap>
-      <span
-        role="img"
-        aria-label={label}
-        className={cx(
-          'relative inline-flex shrink-0 align-middle',
-          off ? 'text-text-faint' : 'text-text-dim'
-        )}
-      >
-        <Icon.Dock size={Icon.ICON_SIZE.sm} />
-        {off && <GlyphSlash />}
-      </span>
-    </Tooltip>
+    <GlyphMark
+      icon={Icon.Dock}
+      label={label}
+      off={off}
+      className={off ? 'text-text-faint' : 'text-text-dim'}
+    />
   );
 }
 

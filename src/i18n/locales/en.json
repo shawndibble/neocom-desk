@@ -18713,7 +18713,8 @@
         "jumps_one": "{{jumps}} jump",
         "jumps_other": "{{jumps}} jumps",
         "editOnRoute": "Edit on Route",
-        "start": "S"
+        "start": "S",
+        "landingDock": "Jump landing with a dock"
       },
       "menu": {
         "label": "{{system}} actions"
@@ -18790,6 +18791,11 @@
           "withCloneBay_other": "{{count}} with a clone bay",
           "withRepair_one": "{{count}} with repair",
           "withRepair_other": "{{count}} with repair"
+        },
+        "structures": {
+          "title": "Known structures",
+          "corp": "Your corporation's",
+          "seen": "Last seen dockable"
         }
       },
       "gateKills": {

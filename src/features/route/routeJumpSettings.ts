@@ -10,7 +10,7 @@ import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { loadSystemPositions } from '@/sde/loadMarketSde';
 import { loadSolarSystemsById } from '@/sde/solarSystems';
 import { useJumpSkills, type JumpSkills } from './jumpSkills';
-import { useRouteDocks, useRouteJumpDocksSetting } from './routeDocks';
+import { useRouteDocks, useRouteJumpDocks } from './routeDocks';
 import { useRouteShipMass } from './routeShip';
 
 export const ROUTE_JUMPS_KEY = 'routeJumps';
@@ -74,40 +74,36 @@ function loadJumpMap(): Promise<JumpMap> {
   return jumpMap;
 }
 
-function dockKey(docks: ReadonlySet<number> | null): string {
-  if (docks === null) return 'off';
-  let sum = 0;
-  for (const id of docks) sum = (sum + id) % 2_147_483_647;
-  return `${docks.size}.${sum}`;
-}
-
 export function useRouteJump(): RouteJump {
   const enabled = useRouteJumpsEnabled((state) => state.value);
   const enabledHydrated = useRouteJumpsEnabled((state) => state.hydrated);
   const range = useRouteJumpRange((state) => state.value);
   const rangeHydrated = useRouteJumpRange((state) => state.hydrated);
-  const docksSetting = useRouteJumpDocksSetting();
+  const docksOn = useRouteJumpDocks((state) => state.value);
+  const docksHydrated = useRouteJumpDocks((state) => state.hydrated);
   const { ship } = useRouteShipMass();
   useEffect(() => {
     void useRouteJumpsEnabled.getState().hydrate();
     void useRouteJumpRange.getState().hydrate();
+    void useRouteJumpDocks.getState().hydrate();
   }, []);
   const wanted = enabled && ship?.drive != null;
-  const map = useKeyedLoad(wanted ? 'routeJumpMap' : null, loadJumpMap);
+  const { status: mapStatus, data: mapData } = useKeyedLoad(
+    wanted ? 'routeJumpMap' : null,
+    loadJumpMap
+  );
   const skills = useJumpSkills(wanted);
-  const docksWanted = wanted && docksSetting.enabled;
-  const docks = useRouteDocks(docksWanted);
+  const docks = useRouteDocks(wanted && docksOn);
   const dockIds = useMemo(
-    () => (docksWanted && docks.bySystem ? new Set(docks.bySystem.keys()) : null),
-    [docksWanted, docks.bySystem]
+    () => (docks.bySystem ? new Set(docks.bySystem.keys()) : null),
+    [docks.bySystem]
   );
   return useMemo((): RouteJump => {
-    const hydrated = enabledHydrated && rangeHydrated && docksSetting.hydrated;
+    const hydrated = enabledHydrated && rangeHydrated && docksHydrated;
     if (!hydrated) return { setup: null, ready: false, unavailable: false, skills };
     if (!wanted || !ship?.drive) return { setup: null, ready: true, unavailable: false, skills };
-    if (map.status === 'failed') return { setup: null, ready: true, unavailable: true, skills };
-    const docksPending = docksWanted && dockIds === null && !docks.failed;
-    if (map.status !== 'ready' || skills === null || docksPending) {
+    if (mapStatus === 'failed') return { setup: null, ready: true, unavailable: true, skills };
+    if (mapStatus !== 'ready' || skills === null) {
       return { setup: null, ready: false, unavailable: false, skills };
     }
     const hull = hullJumpDrive(ship.groupId, ship.drive, skills.calibration, skills.conservation);
@@ -116,9 +112,10 @@ export function useRouteJump(): RouteJump {
       fuelPerLy: hull.fuelPerLy,
       distanceFactor: hull.distanceFactor,
     };
-    const key = `${drive.rangeLy}:${drive.fuelPerLy}:${drive.distanceFactor}:${dockKey(dockIds)}`;
+    const docksKey = dockIds === null ? 'any' : docks.key;
+    const key = `${drive.rangeLy}:${drive.fuelPerLy}:${drive.distanceFactor}:${docksKey}`;
     return {
-      setup: { key, ...map.data, drive, docks: dockIds },
+      setup: { key, ...mapData, drive, docks: dockIds },
       ready: true,
       unavailable: false,
       skills,
@@ -126,14 +123,14 @@ export function useRouteJump(): RouteJump {
   }, [
     enabledHydrated,
     rangeHydrated,
-    docksSetting.hydrated,
+    docksHydrated,
     wanted,
     ship,
-    map,
+    mapStatus,
+    mapData,
     skills,
-    docksWanted,
     dockIds,
-    docks.failed,
+    docks.key,
     range,
   ]);
 }

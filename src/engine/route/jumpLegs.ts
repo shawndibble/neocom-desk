@@ -51,10 +51,6 @@ const JUMP_FLAT_COST = 1.5;
 const JUMP_COST_PER_LY = 0.05;
 const UNDOCKED_LANDING_COST = 3;
 
-export interface JumpLandingOptions {
-  docks?: ReadonlySet<number> | null;
-}
-
 const GATE_HOP_MINUTES = 1;
 
 export function routeWithJumps(
@@ -64,7 +60,7 @@ export function routeWithJumps(
   to: number,
   drive: Pick<JumpDriveOptions, 'rangeLy'>,
   options: FindJumpRouteOptions = {},
-  { docks = null }: JumpLandingOptions = {}
+  docks: ReadonlySet<number> | null = null
 ): JumpLegRoute {
   if (from === to || !graph.has(from) || !graph.has(to) || !(drive.rangeLy > 0)) {
     return { kind: 'no-route' };

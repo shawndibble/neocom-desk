@@ -1,8 +1,8 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { db } from '@/db';
 import { corpCacheKey, readCached } from '@/esi/cache';
 import type { CorporationStructure } from '@/esi/endpoints';
-import { dockHullOf, docksBySystem, type DockHull, type DockPlace } from '@/engine/route/docks';
+import { dockHullOf, docksBySystem, type DockPlace } from '@/engine/route/docks';
 import { listCachedStructurePlaces } from '@/features/character/structures';
 import { createLocalSetting } from '@/lib/useLocalSetting';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
@@ -17,16 +17,22 @@ export const useRouteJumpDocks = createLocalSetting<boolean>({
 });
 
 async function loadCorpStructurePlaces(): Promise<DockPlace[]> {
-  const characters = await db.characters.toArray();
+  const readers = new Map<number, number[]>();
+  for (const { characterId, corporationId } of await db.characters.toArray()) {
+    if (corporationId !== undefined)
+      readers.set(corporationId, [...(readers.get(corporationId) ?? []), characterId]);
+  }
   const lists = await Promise.all(
-    characters.map(({ characterId, corporationId }) =>
-      corporationId === undefined
-        ? Promise.resolve(undefined)
-        : readCached<CorporationStructure[]>(
-            characterId,
-            corpCacheKey(corporationId, 'structures')
-          ).catch(() => undefined)
-    )
+    [...readers].map(async ([corporationId, characterIds]) => {
+      for (const characterId of characterIds) {
+        const list = await readCached<CorporationStructure[]>(
+          characterId,
+          corpCacheKey(corporationId, 'structures')
+        ).catch(() => undefined);
+        if (Array.isArray(list)) return list;
+      }
+      return undefined;
+    })
   );
   return lists.flatMap((list) =>
     Array.isArray(list)
@@ -42,7 +48,24 @@ async function loadCorpStructurePlaces(): Promise<DockPlace[]> {
   );
 }
 
-export async function loadDockPlaces(): Promise<DockPlace[]> {
+export interface DockPlaces {
+  stamp: number;
+  places: readonly DockPlace[];
+}
+
+let loads = 0;
+let inFlight: Promise<DockPlaces> | null = null;
+
+export function loadDockPlaces(): Promise<DockPlaces> {
+  inFlight ??= readDockPlaces()
+    .then((places) => ({ stamp: ++loads, places }))
+    .finally(() => {
+      inFlight = null;
+    });
+  return inFlight;
+}
+
+async function readDockPlaces(): Promise<DockPlace[]> {
   const [stations, corp, seen] = await Promise.all([
     loadNpcStations(),
     loadCorpStructurePlaces().catch(() => []),
@@ -61,7 +84,7 @@ export async function loadDockPlaces(): Promise<DockPlace[]> {
 }
 
 export interface RouteDocks {
-  hull: DockHull;
+  key: string | null;
   bySystem: ReadonlyMap<number, readonly DockPlace[]> | null;
   failed: boolean;
 }
@@ -75,17 +98,12 @@ export function useRouteDocks(on = true): RouteDocks {
   const places = useDockPlaces(on);
   const hull = dockHullOf(ship?.groupId ?? null);
   const bySystem = useMemo(
-    () => (places.data ? docksBySystem(places.data, hull) : null),
+    () => (places.data ? docksBySystem(places.data.places, hull) : null),
     [places.data, hull]
   );
-  return { hull, bySystem, failed: places.status === 'failed' };
-}
-
-export function useRouteJumpDocksSetting(): { enabled: boolean; hydrated: boolean } {
-  useEffect(() => {
-    void useRouteJumpDocks.getState().hydrate();
-  }, []);
-  const enabled = useRouteJumpDocks((state) => state.value);
-  const hydrated = useRouteJumpDocks((state) => state.hydrated);
-  return { enabled, hydrated };
+  return {
+    key: places.data ? `${hull}@${places.data.stamp}` : null,
+    bySystem,
+    failed: places.status === 'failed',
+  };
 }

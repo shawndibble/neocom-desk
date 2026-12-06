@@ -60,7 +60,7 @@ export default function JumpDriveRangeOverlay() {
 
   const docked = useMemo(() => {
     if (!reach || places.status !== 'ready') return null;
-    const docks = docksBySystem(places.data, dockHull);
+    const docks = docksBySystem(places.data.places, dockHull);
     return [...reach].filter((id) => docks.has(id));
   }, [reach, places.status, places.data, dockHull]);
 

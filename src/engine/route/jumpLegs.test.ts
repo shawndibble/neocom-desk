@@ -99,7 +99,7 @@ describe('routeWithJumps with docks', () => {
     const docks = new Set([3, 7, 10]);
     const undocked = jumpLandings(routeWithJumps(graph, systems, 1, 13, drive));
     expect(undocked.slice(0, -1).some((id) => !docks.has(id))).toBe(true);
-    const landings = jumpLandings(routeWithJumps(graph, systems, 1, 13, drive, {}, { docks }));
+    const landings = jumpLandings(routeWithJumps(graph, systems, 1, 13, drive, {}, docks));
     expect(landings.at(-1)).toBe(13);
     for (const id of landings.slice(0, -1)) expect(docks.has(id)).toBe(true);
   });
@@ -107,7 +107,7 @@ describe('routeWithJumps with docks', () => {
   it('still lands without a dock when no dock is in range', () => {
     const { systems } = chain(9);
     const graph = new Map(systems.map((s) => [s.id, [] as number[]])) as JumpGraph;
-    const route = routeWithJumps(graph, systems, 1, 9, drive, {}, { docks: new Set<number>() });
+    const route = routeWithJumps(graph, systems, 1, 9, drive, {}, new Set<number>());
     expect(route.kind).toBe('route');
     expect(jumpLandings(route).at(-1)).toBe(9);
   });
