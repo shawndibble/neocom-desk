@@ -31,6 +31,7 @@ interface AppraisalResultActionsProps {
   compare: AppraisalController['compare'];
   compareExpanded: boolean;
   onToggleCompare: () => void;
+  onOpenSellPlan: () => void;
   columns: Pick<
     Columns,
     'availableColumns' | 'visibleColumns' | 'optionalColumnsById' | 'toggleColumn' | 'tableExport'
@@ -46,6 +47,7 @@ export function AppraisalResultActions({
   compare,
   compareExpanded,
   onToggleCompare,
+  onOpenSellPlan,
   columns: { availableColumns, visibleColumns, optionalColumnsById, toggleColumn, tableExport },
   share: { share, handleShare, shareItemCount },
   copy: { copied, pending, copyLists, handleCopy },
@@ -72,6 +74,13 @@ export function AppraisalResultActions({
           onClick={() => onToggleCompare()}
         />
       )}
+      <IconButton
+        size="sm"
+        icon={<Icon.Orders />}
+        label={t('market.appraisal.sellPlan.open')}
+        visibleLabel={t('market.appraisal.sellPlan.open')}
+        onClick={onOpenSellPlan}
+      />
       <ColumnPickerMenu
         available={availableColumns}
         visible={visibleColumns}

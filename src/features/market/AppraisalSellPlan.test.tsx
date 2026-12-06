@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import '@/i18n';
+import { buildAppraisal, type AppraisalItem } from '@/engine/market/appraisal';
+import { appraisalSellGroups } from '@/engine/market/appraisalSellGroups';
+import { ZERO_STANDINGS } from '@/engine/market/standings';
+import { AppraisalSellPlan } from './AppraisalSellPlan';
+import type { CopyListTexts } from './useAppraisalCopyLists';
+
+const ITEM: AppraisalItem = {
+  typeId: 1,
+  name: 'Hobgoblin II',
+  quantity: 20,
+  buy: 100_000,
+  sell: 200_000,
+};
+
+function lists(listText: string): CopyListTexts {
+  const empty = { count: 0, text: '' };
+  return {
+    sellNow: empty,
+    list: { count: 1, text: listText },
+    refine: empty,
+    turnIn: empty,
+    multibuy: empty,
+    traders: [],
+    groups: appraisalSellGroups(buildAppraisal([ITEM], 100), {
+      refineBasis: 'buy',
+      fees: { accountingLevel: 0, brokerRelationsLevel: 0, standing: ZERO_STANDINGS },
+      pricePercent: 100,
+    }),
+  };
+}
+
+function plan(copyLists: CopyListTexts) {
+  return (
+    <AppraisalSellPlan
+      open
+      onClose={() => {}}
+      copyLists={copyLists}
+      onCopy={async () => true}
+      settings={{
+        minGain: { unit: 'isk', value: 0 },
+        onMinGainChange: () => {},
+        freeSlots: null,
+        slotsOverride: null,
+        orderSlots: null,
+        onFreeSlotsChange: () => {},
+      }}
+      clearOut={false}
+      onClearOutChange={() => {}}
+      soldPerDay={() => null}
+    />
+  );
+}
+
+describe('AppraisalSellPlan', () => {
+  it('drops a Copied mark once the copied list changes', async () => {
+    const { rerender } = render(plan(lists('Hobgoblin II\t199900')));
+    const section = screen.getByRole('region', { name: /Sell order/ });
+    await userEvent.click(within(section).getByRole('button', { name: 'Copy list' }));
+    expect(within(section).getAllByText('Copied')).not.toHaveLength(0);
+
+    rerender(plan(lists('Hobgoblin II\t189900')));
+    expect(
+      within(screen.getByRole('heading', { name: /Sell order/ })).queryByText('Copied')
+    ).not.toBeInTheDocument();
+  });
+});

@@ -1,18 +1,47 @@
+import { salesTax } from '@/engine/industry/fees';
 import { rowFigures } from './appraisalRowFigures';
 import {
   appraisalUndercut,
+  brokerFeeFor,
+  instantNetOf,
+  listNetOf,
   type Appraisal,
   type AppraisalItem,
+  type AppraisalNetFees,
   type AppraisalRow,
   type RefineBasis,
 } from './appraisal';
 import { turnInReward, type TurnInOffer, type TurnInReward } from './turnIn';
 
-export interface AppraisalSellGroups {
-  sellNow: AppraisalItem[];
-  list: AppraisalItem[];
-  refine: AppraisalItem[];
-  turnIn: AppraisalItem[];
+export const SLOW_SELL_DAYS = 7;
+
+export interface MinListGain {
+  unit: 'isk' | 'pct';
+  value: number;
+}
+
+export interface AppraisalSellPlanOptions {
+  refineBasis: RefineBasis;
+  fees: AppraisalNetFees;
+  pricePercent: number;
+  turnIn?: AppraisalTurnInLookup | null;
+  freeSlots?: number | null;
+  minGain?: MinListGain;
+  clearOut?: boolean;
+  soldPerDay?: ((typeId: number) => number | null) | null;
+}
+
+export interface SellPlanFigure {
+  net: number;
+  gain: number | null;
+}
+
+export type SellRoute = 'refine' | 'list' | 'sellNow' | 'turnIn' | 'wait';
+
+export interface AppraisalSellGroups extends Record<SellRoute, AppraisalItem[]> {
+  slow: ReadonlySet<AppraisalItem>;
+  cleared: ReadonlySet<AppraisalItem>;
+  figures: ReadonlyMap<AppraisalItem, SellPlanFigure>;
 }
 
 export interface AppraisalTurnInLookup<O extends TurnInOffer = TurnInOffer> {
@@ -50,30 +79,118 @@ export function appraisalRowTurnIn<O extends TurnInOffer>(
   };
 }
 
+type Fallback = { route: 'refine' | 'sellNow'; net: number } | null;
+
+interface ListCandidate {
+  index: number;
+  item: AppraisalItem;
+  list: number;
+  fallback: Fallback;
+  gain: number;
+  slow: boolean;
+}
+
+function refineNetOf(row: AppraisalRow, options: AppraisalSellPlanOptions): number | null {
+  const { withLeftover } = rowFigures(row, options.refineBasis, null).refine;
+  if (withLeftover === undefined) return null;
+  const { accountingLevel, standing } = options.fees;
+  const broker = options.refineBasis === 'buy' ? 0 : brokerFeeFor(withLeftover, options.fees);
+  return (
+    withLeftover - salesTax(withLeftover, accountingLevel, standing.feeDiscountFactor) - broker
+  );
+}
+
+function sellOrderNetOf(item: AppraisalItem, options: AppraisalSellPlanOptions): number | null {
+  if (appraisalUndercut(item)?.atOrBelowBuy !== false) return null;
+  return listNetOf(item, options.fees, options.pricePercent);
+}
+
+function fallbackOf(instant: number | null, refine: number | null): Fallback {
+  if (refine !== null && refine > (instant ?? -Infinity)) return { route: 'refine', net: refine };
+  return instant === null ? null : { route: 'sellNow', net: instant };
+}
+
+function clearsMinGain(gain: number, fallback: Fallback, minGain: MinListGain | undefined) {
+  if (minGain === undefined || fallback === null) return true;
+  if (minGain.unit === 'isk') return gain >= minGain.value;
+  return fallback.net <= 0 || (gain / fallback.net) * 100 >= minGain.value;
+}
+
+export function daysToClear(quantity: number, perDay: number): number | null {
+  return perDay > 0 ? Math.ceil(quantity / perDay) : null;
+}
+
+function isSlow(item: AppraisalItem, soldPerDay: AppraisalSellPlanOptions['soldPerDay']) {
+  const rate = soldPerDay?.(item.typeId) ?? null;
+  return rate !== null && item.quantity > rate * SLOW_SELL_DAYS;
+}
+
 export function appraisalSellGroups(
   appraisal: Pick<Appraisal, 'rows' | 'items'>,
-  refineBasis: RefineBasis,
-  turnIn?: AppraisalTurnInLookup | null
+  options: AppraisalSellPlanOptions
 ): AppraisalSellGroups {
-  const groups: AppraisalSellGroups = { sellNow: [], list: [], refine: [], turnIn: [] };
+  const { refineBasis, fees, pricePercent, turnIn, freeSlots = null, clearOut = false } = options;
+  const routes: (SellRoute | null)[] = [];
+  const cleared = new Set<AppraisalItem>();
+  const figures = new Map<AppraisalItem, SellPlanFigure>();
+  const candidates: ListCandidate[] = [];
+  const slow = new Set<AppraisalItem>();
 
   appraisal.items.forEach((item, index) => {
     const row = appraisal.rows[index];
-    if (row !== undefined && turnIn && appraisalRowTurnIn(row, refineBasis, turnIn)?.beats) {
-      groups.turnIn.push(item);
+    routes.push(null);
+    const refine = row === undefined ? null : refineNetOf(row, options);
+    const fallback = fallbackOf(instantNetOf(item, fees, pricePercent), refine);
+    const list = sellOrderNetOf(item, options);
+    const reward = row && turnIn ? appraisalRowTurnIn(row, refineBasis, turnIn)?.reward : undefined;
+    if (reward && reward.total > Math.max(list ?? 0, fallback?.net ?? 0)) {
+      routes[index] = 'turnIn';
+      figures.set(item, { net: reward.total, gain: null });
       return;
     }
-    if (row !== undefined && rowFigures(row, refineBasis, null).refine.verdict === 'refine') {
-      groups.refine.push(item);
-      return;
+    if (list !== null && list > (fallback?.net ?? -Infinity)) {
+      const gain = list - (fallback?.net ?? 0);
+      if (clearsMinGain(gain, fallback, options.minGain)) {
+        const itemSlow = isSlow(item, options.soldPerDay);
+        if (itemSlow) slow.add(item);
+        candidates.push({ index, item, list, fallback, gain, slow: itemSlow });
+        return;
+      }
     }
-    const undercut = appraisalUndercut(item);
-    if (undercut !== null && !undercut.atOrBelowBuy) {
-      groups.list.push(item);
-    } else if (item.buy !== null) {
-      groups.sellNow.push(item);
+    if (fallback === null) return;
+    routes[index] = fallback.route;
+    figures.set(item, { net: fallback.net, gain: null });
+  });
+
+  const ranked = [...candidates].sort((a, b) => Number(a.slow) - Number(b.slow) || b.gain - a.gain);
+  ranked.forEach((candidate, rank) => {
+    const { index, item, fallback } = candidate;
+    if (freeSlots === null || rank < freeSlots) {
+      routes[index] = 'list';
+      figures.set(item, { net: candidate.list, gain: candidate.gain });
+    } else if (clearOut && fallback !== null) {
+      routes[index] = fallback.route;
+      cleared.add(item);
+      figures.set(item, { net: fallback.net, gain: null });
+    } else {
+      routes[index] = 'wait';
+      figures.set(item, { net: candidate.list, gain: candidate.gain });
     }
   });
 
+  const groups: AppraisalSellGroups = {
+    sellNow: [],
+    list: [],
+    refine: [],
+    turnIn: [],
+    wait: [],
+    slow,
+    cleared,
+    figures,
+  };
+  appraisal.items.forEach((item, index) => {
+    const route = routes[index];
+    if (route) groups[route].push(item);
+  });
   return groups;
 }

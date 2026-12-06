@@ -3,22 +3,44 @@ import { buildAppraisal, type AppraisalItem } from './appraisal';
 import {
   appraisalRowTurnIn,
   appraisalSellGroups,
+  daysToClear,
+  type AppraisalSellPlanOptions,
   type AppraisalTurnInLookup,
 } from './appraisalSellGroups';
+import { ZERO_STANDINGS } from './standings';
 import type { TurnInOffer } from './turnIn';
 
 function item(overrides: Partial<AppraisalItem> & { typeId: number }): AppraisalItem {
   return { name: `Item ${overrides.typeId}`, quantity: 10, buy: 100, sell: 200, ...overrides };
 }
 
+const FEES = { accountingLevel: 0, brokerRelationsLevel: 0, standing: ZERO_STANDINGS };
+
+function plan(items: AppraisalItem[], options: Partial<AppraisalSellPlanOptions> = {}) {
+  return appraisalSellGroups(buildAppraisal(items, 100), {
+    refineBasis: 'buy',
+    fees: FEES,
+    pricePercent: 100,
+    ...options,
+  });
+}
+
 function groups(items: AppraisalItem[], turnIn?: AppraisalTurnInLookup) {
-  const g = appraisalSellGroups(buildAppraisal(items, 100), 'buy', turnIn);
+  const g = plan(items, { turnIn });
   return {
     sellNow: g.sellNow.map((i) => i.typeId),
     list: g.list.map((i) => i.typeId),
     refine: g.refine.map((i) => i.typeId),
     turnIn: g.turnIn.map((i) => i.typeId),
   };
+}
+
+function ids(items: readonly AppraisalItem[]) {
+  return items.map((i) => i.typeId);
+}
+
+function bulk(overrides: Partial<AppraisalItem> & { typeId: number }): AppraisalItem {
+  return item({ quantity: 1000, ...overrides });
 }
 
 function offer(overrides: Partial<TurnInOffer> = {}): TurnInOffer {
@@ -60,7 +82,7 @@ function lookup(
 
 describe('appraisalSellGroups', () => {
   it('turns in an item whose Turn-in Reward beats selling it now', () => {
-    expect(groups([item({ typeId: 1, buy: 50 })], lookup([offer()]))).toEqual({
+    expect(groups([item({ typeId: 1, buy: 50, sell: 55 })], lookup([offer()]))).toEqual({
       sellNow: [],
       list: [],
       refine: [],
@@ -69,7 +91,7 @@ describe('appraisalSellGroups', () => {
   });
 
   it('sells an item whose Turn-in Reward does not beat Sell now', () => {
-    const g = groups([item({ typeId: 1, buy: 60, sell: 70 })], lookup([offer()]));
+    const g = groups([item({ typeId: 1, buy: 60, sell: 100 })], lookup([offer()]));
     expect(g.turnIn).toEqual([]);
     expect(g.list).toEqual([1]);
   });
@@ -98,7 +120,11 @@ describe('appraisalSellGroups', () => {
 
   it('lists every item in exactly one group', () => {
     const g = groups(
-      [item({ typeId: 1, buy: 50 }), item({ typeId: 2 }), item({ typeId: 3, sell: null })],
+      [
+        item({ typeId: 1, buy: 50, sell: 55 }),
+        item({ typeId: 2 }),
+        item({ typeId: 3, sell: null }),
+      ],
       lookup([offer()])
     );
     expect(g).toEqual({ sellNow: [3], list: [2], refine: [], turnIn: [1] });
@@ -158,6 +184,164 @@ describe('appraisalSellGroups', () => {
   it('keeps each group in the pasted order and puts every item in at most one', () => {
     const g = groups([item({ typeId: 3 }), item({ typeId: 2, sell: null }), item({ typeId: 1 })]);
     expect(g).toEqual({ sellNow: [2], list: [3, 1], refine: [], turnIn: [] });
+  });
+});
+
+describe('appraisalSellGroups after fees', () => {
+  it('lists an item that pays more listed than refined, even when refining beats selling now', () => {
+    const g = plan([
+      bulk({
+        typeId: 1,
+        buy: 100,
+        sell: 400,
+        refine: { valueAtFullPrice: 150_000, pricedAll: true, unitsLeftOver: 0 },
+      }),
+    ]);
+    expect(ids(g.list)).toEqual([1]);
+    expect(g.refine).toEqual([]);
+  });
+
+  it('sells now when the undercut beats the buy order but loses once tax and broker fee are paid', () => {
+    const g = plan([bulk({ typeId: 1, buy: 100, sell: 102 })]);
+    expect(ids(g.sellNow)).toEqual([1]);
+    expect(g.list).toEqual([]);
+  });
+
+  it('sells now when listing gains less ISK than the minimum', () => {
+    const items = [bulk({ typeId: 1, buy: 100, sell: 120 })];
+    expect(ids(plan(items, { minGain: { unit: 'isk', value: 20_000 } }).sellNow)).toEqual([1]);
+    expect(ids(plan(items, { minGain: { unit: 'isk', value: 1_000 } }).list)).toEqual([1]);
+  });
+
+  it('sells now when listing gains less than the minimum percent over selling now', () => {
+    const items = [bulk({ typeId: 1, buy: 100, sell: 120 })];
+    expect(ids(plan(items, { minGain: { unit: 'pct', value: 20 } }).sellNow)).toEqual([1]);
+    expect(ids(plan(items, { minGain: { unit: 'pct', value: 5 } }).list)).toEqual([1]);
+  });
+
+  it('fills the free order slots with the biggest gains and makes the rest wait', () => {
+    const g = plan(
+      [
+        bulk({ typeId: 1, buy: 100, sell: 150 }),
+        bulk({ typeId: 2, buy: 100, sell: 300 }),
+        bulk({ typeId: 3, buy: 100, sell: 200 }),
+      ],
+      { freeSlots: 2 }
+    );
+    expect(ids(g.list)).toEqual([2, 3]);
+    expect(ids(g.wait)).toEqual([1]);
+    expect(g.sellNow).toEqual([]);
+  });
+
+  it('sells the overflow now on Clear out, refining what refines for more', () => {
+    const g = plan(
+      [
+        bulk({ typeId: 1, buy: 100, sell: 300 }),
+        bulk({ typeId: 2, buy: 100, sell: 200 }),
+        bulk({
+          typeId: 3,
+          buy: 100,
+          sell: 250,
+          refine: { valueAtFullPrice: 150_000, pricedAll: true, unitsLeftOver: 0 },
+        }),
+      ],
+      { freeSlots: 1, clearOut: true }
+    );
+    expect(ids(g.list)).toEqual([1]);
+    expect(ids(g.sellNow)).toEqual([2]);
+    expect(ids(g.refine)).toEqual([3]);
+    expect(g.wait).toEqual([]);
+    expect(ids([...g.cleared])).toEqual([2, 3]);
+  });
+
+  it('keeps an overflow item nobody buys waiting, even on Clear out', () => {
+    const g = plan(
+      [bulk({ typeId: 1, buy: 100, sell: 300 }), bulk({ typeId: 2, buy: null, sell: 200 })],
+      { freeSlots: 1, clearOut: true }
+    );
+    expect(ids(g.list)).toEqual([2]);
+    expect(
+      ids(plan([bulk({ typeId: 2, buy: null })], { freeSlots: 0, clearOut: true }).wait)
+    ).toEqual([2]);
+  });
+
+  it('gives slow sellers a slot only after every fast seller, and names them', () => {
+    const items = [
+      bulk({ typeId: 1, buy: 100, sell: 300 }),
+      bulk({ typeId: 2, buy: 100, sell: 150 }),
+    ];
+    const soldPerDay = (typeId: number) => (typeId === 1 ? 10 : 10_000);
+    const tight = plan(items, { freeSlots: 1, soldPerDay });
+    expect(ids(tight.list)).toEqual([2]);
+    expect(ids(tight.wait)).toEqual([1]);
+    expect(ids([...tight.slow])).toEqual([1]);
+    expect(ids(plan(items, { freeSlots: 2, soldPerDay }).list)).toEqual([1, 2]);
+  });
+
+  it('counts an item with no sales in the region as slow, and none when sales are unknown', () => {
+    const items = [bulk({ typeId: 1, buy: 100, sell: 300 })];
+    expect(ids([...plan(items, { soldPerDay: () => 0 }).slow])).toEqual([1]);
+    expect([...plan(items, { soldPerDay: () => null }).slow]).toEqual([]);
+  });
+
+  it('prices each item on its chosen route and its gain over the next best', () => {
+    const listed = bulk({ typeId: 1, buy: 100, sell: 200 });
+    const g = plan([listed]);
+    expect(g.figures.get(listed)?.net).toBeCloseTo(178_910.5, 1);
+    expect(g.figures.get(listed)?.gain).toBeCloseTo(178_910.5 - 92_500, 1);
+  });
+});
+
+describe('appraisalSellGroups against every route', () => {
+  it('lists rather than turns in when the sell order pays more than the Turn-in Reward', () => {
+    const g = plan([bulk({ typeId: 1, buy: 50, sell: 400 })], {
+      turnIn: lookup([offer({ iskPerInterval: 60 })]),
+    });
+    expect(ids(g.list)).toEqual([1]);
+    expect(g.turnIn).toEqual([]);
+  });
+
+  it('never lists at or below the best buy order, even when buy orders take only part', () => {
+    const g = plan([
+      bulk({
+        typeId: 1,
+        buy: 100,
+        sell: 100.01,
+        buyWalk: { topBid: 100, topBidTakes: 10, filled: 10, unsold: 990, movedPrice: false },
+      }),
+    ]);
+    expect(g.list).toEqual([]);
+    expect(ids(g.sellNow)).toEqual([1]);
+  });
+
+  it('takes the broker fee off a refine priced on sell orders', () => {
+    const refinable = bulk({
+      typeId: 1,
+      buy: 100,
+      sell: 101,
+      refine: {
+        valueAtFullPrice: 90_000,
+        pricedAll: true,
+        unitsLeftOver: 0,
+        sellValueAtFullPrice: 120_000,
+        sellPricedAll: true,
+      },
+    });
+    expect(plan([refinable], { refineBasis: 'sell' }).figures.get(refinable)?.net).toBeCloseTo(
+      120_000 * (1 - 0.075 - 0.03),
+      0
+    );
+  });
+});
+
+describe('daysToClear', () => {
+  it('rounds up the days regional sales take to clear the pile', () => {
+    expect(daysToClear(12_000, 480)).toBe(25);
+    expect(daysToClear(10, 4)).toBe(3);
+  });
+
+  it('is null when nothing sells here', () => {
+    expect(daysToClear(10, 0)).toBeNull();
   });
 });
 
