@@ -4,6 +4,7 @@ import { chanceOfAtLeast } from '@/engine/industry/invention';
 import type { BlueprintCatalog } from './blueprintCatalog';
 import type { InventionPlanRecord } from './inventionPlan';
 import {
+  inventionCostIndexMissing,
   inventionPlanModel,
   type InventionInventorInput,
   type InventionPlanModelInput,
@@ -258,5 +259,23 @@ describe('inventionPlanModel', () => {
       askCount: 2,
     });
     expect(model.sale.marginPerCopy).toBeCloseTo(30_000_000 - model.costs.expectedPerCopy!, 2);
+  });
+});
+
+describe('inventionCostIndexMissing', () => {
+  const at = (copying: number | null, invention: number | null) => ({
+    copyingCostIndex: copying,
+    inventionCostIndex: invention,
+  });
+
+  it('is missing when the invention index is, or the copying index when copying first', () => {
+    expect(inventionCostIndexMissing(at(0.01, 0.02), true)).toBe(false);
+    expect(inventionCostIndexMissing(at(0.01, null), false)).toBe(true);
+    expect(inventionCostIndexMissing(at(null, 0.02), true)).toBe(true);
+    expect(inventionCostIndexMissing(at(null, 0.02), false)).toBe(false);
+  });
+
+  it('is not missing before the market loads or for a blueprint that cannot be invented', () => {
+    expect(inventionCostIndexMissing(null, true)).toBe(false);
   });
 });

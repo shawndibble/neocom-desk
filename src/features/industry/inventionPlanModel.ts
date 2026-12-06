@@ -181,6 +181,14 @@ function attemptsFor(
   );
 }
 
+export function inventionCostIndexMissing(
+  snapshot: Pick<MarketSnapshot, 'copyingCostIndex' | 'inventionCostIndex'> | null,
+  copyFirst: boolean
+): boolean {
+  if (snapshot === null) return false;
+  return snapshot.inventionCostIndex == null || (copyFirst && snapshot.copyingCostIndex == null);
+}
+
 export function inventionPlanModel(input: InventionPlanModelInput): InventionPlanModel | null {
   const { plan, catalog, market, snapshot, inventors } = input;
   const recipe = market.recipeFor(plan.blueprintTypeID);

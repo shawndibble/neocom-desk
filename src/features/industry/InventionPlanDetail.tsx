@@ -84,7 +84,7 @@ export function InventionPlanDetail({
     () => comparableInventionAsks(bpcRows, plan.blueprintTypeID, { me: -1, runs: -1 }),
     [bpcRows, plan.blueprintTypeID]
   );
-  const { model, status, slotsKnown, retry } = useInventionPlanModel(plan, {
+  const { model, status, costIndexMissing, slotsKnown, retry } = useInventionPlanModel(plan, {
     catalog,
     ownedBlueprints,
     comparableAsks: allAsks,
@@ -157,7 +157,7 @@ export function InventionPlanDetail({
       facilityPreset={facilityPreset}
       buildSystem={buildSystem}
       buildLocationName={buildLocationName}
-      costIndexMissing={status === 'ready' && model === null}
+      costIndexMissing={costIndexMissing}
       snapshot={null}
       includeReactions={false}
       reactionBuildSystem={null}

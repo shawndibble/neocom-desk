@@ -8,6 +8,7 @@ import { DEFAULT_TRADE_HUB, getTradeHub } from '@/market/hubs';
 import type { BlueprintCatalog } from './blueprintCatalog';
 import type { InventionPlanRecord } from './inventionPlan';
 import {
+  inventionCostIndexMissing,
   inventionPlanModel,
   type InventionInventorInput,
   type InventionPlanModel,
@@ -27,6 +28,7 @@ export interface InventionPlanModelOptions extends Pick<
 export interface InventionPlanModelLoad {
   model: InventionPlanModel | null;
   status: AsyncLoad<unknown>['status'];
+  costIndexMissing: boolean;
   slotsKnown: boolean;
   retry: () => void;
 }
@@ -134,6 +136,10 @@ export function useInventionPlanModel(
   return {
     model,
     status: sources.status === 'ready' && !skillsLoaded ? 'loading' : sources.status,
+    costIndexMissing: inventionCostIndexMissing(
+      sources.data?.snapshot ?? null,
+      plan.invention.copyFirst
+    ),
     slotsKnown: slots !== null,
     retry: sources.retry,
   };
