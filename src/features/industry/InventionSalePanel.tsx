@@ -28,7 +28,11 @@ export function InventionSalePanel({ model, asks, onSalePriceChange }: Invention
       header: t('industry.inventionPage.askCopyColumn'),
       primary: true,
       render: (row) =>
-        t('industry.inventionPage.askCopy', { runs: row.runs, me: row.me, te: row.te }),
+        t('industry.inventionPage.askCopy', {
+          runs: t('industry.inventionPage.runsCount', { count: row.runs }),
+          me: row.me,
+          te: row.te,
+        }),
     },
     {
       id: 'asking',

@@ -72,7 +72,7 @@ export function useInventionRunColumns<Row extends InventionRunRow>(
       render: (r) =>
         t('industry.inventionRuns.copiesValue', {
           count: r.run.quantity,
-          runs: r.run.invention?.runsPerCopy ?? 0,
+          runs: t('industry.inventionPage.runsCount', { count: r.run.invention?.runsPerCopy ?? 0 }),
         }),
     },
     {

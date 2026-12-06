@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { IskAmount, IskFigureGroup, Panel, ValueList, ValueRow } from '@/components/ui';
-import { formatIskCompact } from '@/lib/isk';
 import { formatPercent } from './format';
 import type { InventionPlanModel } from './inventionPlanModel';
 
@@ -34,16 +33,20 @@ export function InventionCostsPanel({ model }: { model: InventionPlanModel }) {
             label={t('industry.inventionPage.expectedPerCopy')}
             value={isk(costs.expectedPerCopy)}
           />
-          {total !== null && copiesWanted > 0 && (
-            <ValueRow
-              label={t('industry.inventionPage.ifOnly', { count: copiesWanted })}
-              value={isk(total / copiesWanted)}
-              note={t('industry.inventionPage.ifMore', {
-                count: copiesWanted + 1,
-                each: formatIskCompact(total / (copiesWanted + 1)),
-              })}
-            />
-          )}
+          {total !== null &&
+            copiesWanted > 0 &&
+            [copiesWanted, copiesWanted + 1].map((count) => (
+              <ValueRow
+                key={count}
+                label={t(
+                  count === copiesWanted
+                    ? 'industry.inventionPage.perCopyIfOnly'
+                    : 'industry.inventionPage.perCopyIf',
+                  { count }
+                )}
+                value={isk(total / count)}
+              />
+            ))}
         </ValueList>
       </IskFigureGroup>
     </Panel>

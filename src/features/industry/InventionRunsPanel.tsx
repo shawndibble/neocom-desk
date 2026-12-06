@@ -42,7 +42,7 @@ export function InventionRunsPanel({
   const expectedRate = model && model.attempts > 0 ? model.expectedCopies / model.attempts : null;
   const percent = (rate: number | null) => (rate === null ? '—' : formatPercent(rate * 100));
   const summary = t('industry.inventionRuns.summary', {
-    attempts: rollup.attempts,
+    count: rollup.attempts,
     succeeded: rollup.succeeded,
     rate: percent(rollup.rate),
     expected: percent(expectedRate),

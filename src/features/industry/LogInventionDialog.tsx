@@ -185,7 +185,7 @@ function LogInventionBody({
         <p className="text-xs text-text-dim">
           {t('industry.inventionRuns.decryptorNote', {
             decryptor: using.name ?? t('industry.invention.noDecryptor'),
-            runs: using.runs,
+            runs: t('industry.inventionPage.runsCount', { count: using.runs }),
             me: using.me,
             te: using.te,
           })}
