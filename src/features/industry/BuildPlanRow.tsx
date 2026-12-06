@@ -115,32 +115,34 @@ export const PlanRow = memo(function PlanRow({
   const startRename = () => setTimeout(() => setRenaming(true), 0);
   const items = (
     <>
-      <MenuSub>
-        <MenuSubTrigger>{t('industry.moveToGroup')}</MenuSubTrigger>
-        <MenuSubContent>
-          {groups.map((group) =>
-            plan.buildGroupId === group.id ? (
-              <DisabledMenuItem key={group.id} reason={t('industry.alreadyInGroup')}>
-                {group.name}
+      {!invention && (
+        <MenuSub>
+          <MenuSubTrigger>{t('industry.moveToGroup')}</MenuSubTrigger>
+          <MenuSubContent>
+            {groups.map((group) =>
+              plan.buildGroupId === group.id ? (
+                <DisabledMenuItem key={group.id} reason={t('industry.alreadyInGroup')}>
+                  {group.name}
+                </DisabledMenuItem>
+              ) : (
+                <MenuItem key={group.id} onSelect={() => onMovePlan(plan.id, group.id)}>
+                  {group.name}
+                </MenuItem>
+              )
+            )}
+            {groups.length > 0 && <MenuSeparator />}
+            {plan.buildGroupId === undefined ? (
+              <DisabledMenuItem reason={t('industry.notInGroup')}>
+                {t('industry.removeFromGroup')}
               </DisabledMenuItem>
             ) : (
-              <MenuItem key={group.id} onSelect={() => onMovePlan(plan.id, group.id)}>
-                {group.name}
+              <MenuItem onSelect={() => onMovePlan(plan.id, null)}>
+                {t('industry.removeFromGroup')}
               </MenuItem>
-            )
-          )}
-          {groups.length > 0 && <MenuSeparator />}
-          {plan.buildGroupId === undefined ? (
-            <DisabledMenuItem reason={t('industry.notInGroup')}>
-              {t('industry.removeFromGroup')}
-            </DisabledMenuItem>
-          ) : (
-            <MenuItem onSelect={() => onMovePlan(plan.id, null)}>
-              {t('industry.removeFromGroup')}
-            </MenuItem>
-          )}
-        </MenuSubContent>
-      </MenuSub>
+            )}
+          </MenuSubContent>
+        </MenuSub>
+      )}
       <MenuItem onSelect={startRename}>{t('industry.rename')}</MenuItem>
       <MenuItem onSelect={() => onDuplicate(plan.id)}>{t('industry.duplicate')}</MenuItem>
       <MenuSeparator />
@@ -170,18 +172,21 @@ export const PlanRow = memo(function PlanRow({
         }`}
       >
         <RowTappableContext.Provider value>
-          {groups.length > 0 && (
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-hidden="true"
-              {...listeners}
-              data-testid="plan-drag-handle"
-              className={`inline-flex size-9 shrink-0 cursor-grab touch-none items-center justify-center text-text-faint hover:text-text md:size-7 ${gripHitAreaClassName}`}
-            >
-              <Icon.DragHandle />
-            </button>
-          )}
+          {groups.length > 0 &&
+            (invention ? (
+              <span aria-hidden="true" className="size-9 shrink-0 md:size-7" />
+            ) : (
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-hidden="true"
+                {...listeners}
+                data-testid="plan-drag-handle"
+                className={`inline-flex size-9 shrink-0 cursor-grab touch-none items-center justify-center text-text-faint hover:text-text md:size-7 ${gripHitAreaClassName}`}
+              >
+                <Icon.DragHandle />
+              </button>
+            ))}
           {compareMode && !invention && (
             <label className={touchCheckboxLabelClassName}>
               <Checkbox
