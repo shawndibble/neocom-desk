@@ -45,7 +45,8 @@ PNG exports of the chosen mockups for ready tickets. Delete a folder (and its ro
 | [plan-setup-sidebar](plan-setup-sidebar/README.md) | Owner request (no issue) | Chosen by Shawn (2026-12-03): Edit setup opens the Build Plan setup in a right SlideOver (Build at, Reactions at, Prices) instead of folding open in the hero; closed strip unchanged. Built without the "New plans start with these." line (decision `20261203-154025`) |
 | [mockups-faction-warfare-widget](mockups-faction-warfare-widget/README.md) | Issue #7028 | Chosen by the agent: victory points last week as the key number (A); bars ladder, no stored series (A); ten columns by priority, row opens every figure (A). No screenshots yet |
 
-First draft mockup; sample data. The ticket's Agent Brief text wins over the picture where they differ.
-| [hauling-loop](hauling-loop/README.md) | Issue #7136 | Not chosen yet: Loop inside Hauling (One way \| Loop switch, hub chips), leg list ranked by ISK/jump, leg row opens its Trip Plan in the rail, Fly in Route Safety |
+| [hauling-loop](hauling-loop/README.md) | Issue #7136 | Not chosen yet: Loop inside Hauling (One way \| Loop switch, hub chips), leg list ranked by ISK/jump; A: leg row opens its Trip Plan in the rail, B: leg row opens its items in place; Fly in Route Safety |
 | [fit-appraisal-owned](fit-appraisal-owned/README.md) | Issue #7034 | Implemented: Owned and Need columns (Owned folds under Need on a phone), To buy total, scope line; dialog widened to detail |
 | [invention-planning](invention-planning/README.md) | Owner request (no issue yet) | Not chosen yet: a single-page Invention Plan (inputs, costs, decryptor ranked for building or selling, who invents, contract asks, Invention Runs log), a "Your Invention Plan" row in the Build Plan's Blueprint picker, a Plan column on Industry Jobs |
+
+First draft mockup; sample data. The ticket's Agent Brief text wins over the picture where they differ.

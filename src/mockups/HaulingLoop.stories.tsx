@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import {
+  Button,
   DataTable,
   FilterChip,
   Panel,
@@ -15,6 +16,7 @@ import {
 import { buttonClassName } from '@/components/ui/buttonClassName';
 import type { DataTableColumn } from '@/components/ui/dataTableTypes';
 import { HaulingTripRail } from '@/features/market/HaulingTripRail';
+import { formatIskCompact } from '@/lib/isk';
 import { NewComponent } from './NewComponent';
 
 const HUBS = ['Jita', 'Amarr', 'Dodixie', 'Rens', 'Hek'] as const;
@@ -37,6 +39,17 @@ interface Leg {
   profit: number | null;
   lots: Lot[];
 }
+
+const LOTS_AMARR_DODIXIE: Lot[] = [
+  { name: 'Imperial Navy Heat Sink', units: 80, m3: 400, profit: 12_600_000 },
+  { name: 'Scorch M', units: 30_000, m3: 300, profit: 10_900_000 },
+  { name: 'Armor Thermal Coating II', units: 150, m3: 750, profit: 10_000_000 },
+];
+
+const LOTS_DODIXIE_HEK: Lot[] = [
+  { name: 'Federation Navy Magnetic Field Stabilizer', units: 40, m3: 200, profit: 13_100_000 },
+  { name: 'Void M', units: 25_000, m3: 250, profit: 10_400_000 },
+];
 
 const LOTS_JITA_AMARR: Lot[] = [
   { name: 'Caldari Navy Mjolnir Heavy Missile', units: 40_000, m3: 1_200, profit: 14_200_000 },
@@ -67,7 +80,7 @@ function legs(start: string): Leg[] {
       m3: 60_000,
       items: 9,
       profit: 33_500_000,
-      lots: [],
+      lots: LOTS_AMARR_DODIXIE,
     },
     {
       n: 4,
@@ -77,7 +90,7 @@ function legs(start: string): Leg[] {
       m3: 40_000,
       items: 5,
       profit: 23_500_000,
-      lots: [],
+      lots: LOTS_DODIXIE_HEK,
     },
     {
       n: 5,
@@ -93,9 +106,6 @@ function legs(start: string): Leg[] {
   const fromHub = all.filter((leg) => leg.from !== leg.to);
   return fromHub.map((leg, i) => ({ ...leg, n: i + 1 }));
 }
-
-const isk = (v: number) =>
-  `${(v / 1_000_000).toLocaleString('en-US', { maximumSignificantDigits: 3 })}M`;
 
 const columns: DataTableColumn<Leg>[] = [
   { id: 'n', header: 'Leg', width: '3rem', render: (l) => l.n },
@@ -130,7 +140,7 @@ const columns: DataTableColumn<Leg>[] = [
       l.profit === null ? (
         <span className="text-text-dim">—</span>
       ) : (
-        <span className="text-success">{isk(l.profit)}</span>
+        <span className="text-success">{formatIskCompact(l.profit)}</span>
       ),
   },
 ];
@@ -198,9 +208,11 @@ function LoopHeadline({ rows, startNote }: { rows: Leg[]; startNote: string }) {
       <p className="text-sm text-text-dim">{startNote}</p>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-sm text-text-dim">Best order of these hubs</span>
-        <span className="text-xl font-semibold tabular-nums">{isk(perJump)} ISK/jump</span>
+        <span className="text-xl font-semibold tabular-nums">
+          {formatIskCompact(perJump)} ISK/jump
+        </span>
         <span className="tabular-nums">
-          <span className="text-success">{isk(profit)}</span> profit · {jumps} jumps
+          <span className="text-success">{formatIskCompact(profit)}</span> profit · {jumps} jumps
         </span>
       </div>
       <p className="text-sm text-text-dim">
@@ -234,15 +246,71 @@ function LegTable({
   );
 }
 
+function LegTableExpanding({ rows, open }: { rows: Leg[]; open: number }) {
+  return (
+    <NewComponent name="Loop leg list (rows open in place)">
+      <DataTable
+        label="Loop legs"
+        columns={columns}
+        rows={rows}
+        rowKey={(l) => l.n}
+        rowClickable={(l) => l.profit !== null}
+        expandableRow={{
+          renderDetail: (l) => (l.lots.length > 0 ? <LegItems leg={l} /> : null),
+          trigger: 'row',
+          toggleLabel: (l) => `Items for leg ${l.n}`,
+          initialKey: open,
+        }}
+      />
+    </NewComponent>
+  );
+}
+
 function FlyLink() {
   return (
     <div className="flex justify-end border-t border-line px-3 py-2.5">
       <a
-        href="#/travel/route?from=30000144&stops=30000142:60003760,30002187:60008494,30002659:60011866,30002053:60005686&ret=1"
+        href="/travel/route?from=30000144&stops=30000142:60003760,30002187:60008494,30002659:60011866,30002053:60005686&ret=1"
         className={buttonClassName({ variant: 'primary', size: 'sm' })}
       >
         Fly in Route Safety
       </a>
+    </div>
+  );
+}
+
+function LotList({ lots }: { lots: Lot[] }) {
+  return (
+    <ul className="flex flex-col divide-y divide-line text-sm">
+      {lots.map((lot) => (
+        <li key={lot.name} className="flex items-baseline gap-2 py-1.5 tabular-nums">
+          <span className="min-w-0 flex-1 truncate">{lot.name}</span>
+          <span className="text-text-dim">{lot.units.toLocaleString('en-US')}</span>
+          <span className="text-success">{formatIskCompact(lot.profit)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CopyMultibuy() {
+  return (
+    <Button variant="ghost" size="sm">
+      Copy multibuy
+    </Button>
+  );
+}
+
+function LegItems({ leg }: { leg: Leg }) {
+  return (
+    <div className="flex flex-col gap-2 py-1">
+      <p className="text-sm text-text-dim">
+        Buy at {leg.from}, sell at {leg.to}.
+      </p>
+      <LotList lots={leg.lots} />
+      <div>
+        <CopyMultibuy />
+      </div>
     </div>
   );
 }
@@ -260,22 +328,10 @@ function LegRail({ leg }: { leg: Leg }) {
           <p className="text-text-dim">
             Today's Trip Plan for this lane, unchanged: lots, limits, Copy multibuy.
           </p>
-          <ul className="flex flex-col divide-y divide-line">
-            {leg.lots.map((lot) => (
-              <li key={lot.name} className="flex items-baseline gap-2 py-1.5 tabular-nums">
-                <span className="min-w-0 flex-1 truncate">{lot.name}</span>
-                <span className="text-text-dim">{lot.units.toLocaleString('en-US')}</span>
-                <span className="text-success">{isk(lot.profit)}</span>
-              </li>
-            ))}
-          </ul>
+          <LotList lots={leg.lots} />
         </div>
       }
-      footer={
-        <button type="button" className={buttonClassName({ variant: 'ghost', size: 'sm' })}>
-          Copy multibuy
-        </button>
-      }
+      footer={<CopyMultibuy />}
     />
   );
 }
@@ -285,11 +341,13 @@ function Frame({
   startNote = 'Start: Perimeter (your location)',
   loading = false,
   rail = true,
+  expand = false,
 }: {
   start?: string;
   startNote?: string;
   loading?: boolean;
   rail?: boolean;
+  expand?: boolean;
 }) {
   const [hubs, setHubs] = useState<Set<Hub>>(new Set(['Jita', 'Amarr', 'Dodixie', 'Hek']));
   const [selected, setSelected] = useState(start === 'Jita' ? 1 : 2);
@@ -303,27 +361,41 @@ function Frame({
     });
   const lanes = hubs.size * (hubs.size - 1);
   return (
-    <div className="mx-auto grid max-w-page gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div
+      className={`mx-auto grid max-w-page gap-3 p-4 ${expand ? '' : 'lg:grid-cols-[minmax(0,1fr)_20rem]'}`}
+    >
       <Panel padded={false}>
         <ShapeAndHubs hubs={hubs} onToggle={toggle} />
-        {loading ? (
+        {hubs.size < 2 ? (
+          <p className="border-t border-line px-3 py-4 text-sm text-text-dim">
+            Pick at least two hubs to plan a loop.
+          </p>
+        ) : loading ? (
           <NewComponent name="Lane scan progress">
             <div className="flex flex-col gap-2 border-t border-line px-3 py-4">
-              <p className="text-sm">Scanning lanes: 7 of {lanes} (Dodixie → Amarr now)</p>
-              <ProgressBar label="Lanes scanned" value={7} max={lanes} />
+              <p className="text-sm">
+                Scanning lanes: {Math.min(7, lanes)} of {lanes} (Dodixie → Amarr now)
+              </p>
+              <ProgressBar label="Lanes scanned" value={Math.min(7, lanes)} max={lanes} />
             </div>
           </NewComponent>
         ) : (
           <>
-            <LoopHeadline rows={rows} startNote={startNote} />
-            <LegTable rows={rows} selected={selected} onSelect={setSelected} />
+            <NewComponent name="Loop headline">
+              <LoopHeadline rows={rows} startNote={startNote} />
+            </NewComponent>
+            {expand ? (
+              <LegTableExpanding rows={rows} open={selected} />
+            ) : (
+              <LegTable rows={rows} selected={selected} onSelect={setSelected} />
+            )}
             <FlyLink />
           </>
         )}
       </Panel>
-      {rail && !loading && (
+      {rail && !loading && !expand && hubs.size >= 2 && (
         <div className="hidden lg:block">
-          <LegRail leg={rows.find((l) => l.n === selected) ?? rows[1]} />
+          <LegRail leg={rows.find((l) => l.n === selected) ?? rows[0]} />
         </div>
       )}
     </div>
@@ -355,4 +427,11 @@ export const NoLocation: Story = {
       startNote="Start: Jita. Your location is unknown, so the loop starts and ends at the first hub."
     />
   ),
+};
+
+export const LoopRowsOpenInPlace: Story = { render: () => <Frame expand /> };
+
+export const LoopRowsOpenInPlacePhone: Story = {
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  render: () => <Frame expand />,
 };
