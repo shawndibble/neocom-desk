@@ -18665,6 +18665,8 @@
       "fromGameData": "From the game data",
       "securityZeroAndBelow": "0.0 and below",
       "legend": "Legend",
+      "showAll": "Show all",
+      "hideAll": "Hide all",
       "resizePanel": "Resize the system panel",
       "ageNote": "{{window}} · updated {{age}}",
       "lastHour": "Last hour",

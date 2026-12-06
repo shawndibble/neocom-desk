@@ -16,9 +16,8 @@ import { ShareShell } from '@/features/share/ShareShell';
 import { tabPath } from '@/lib/pageTabs';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useUrlParams } from '@/lib/useUrlState';
-import { PLAIN_LAYER } from './layers/plain';
-import { MAP_LAYERS, layerById } from './layers/registry';
-import { useLayerFeed } from './layers/useLayerFeed';
+import { MAP_LAYERS } from './layers/registry';
+import { useColorBy } from './useColorBy';
 import { MAP_PARAMS } from './mapParams';
 import { MapLegend } from './MapLegend';
 import { MapSearch } from './MapSearch';
@@ -43,9 +42,7 @@ export function PublicStarMap() {
   const [params, setParams] = useUrlParams(MAP_PARAMS);
   const model = useStarMapModel();
   const isPhone = useIsPhone();
-  const layer = layerById(params.colorBy);
-  const data = useLayerFeed(layer);
-  const shownLayer = data.status === 'ready' ? layer : PLAIN_LAYER;
+  const { layer, data, shownLayer, legendFilter } = useColorBy(params.colorBy);
   const map = model.status === 'ready' ? model.data : null;
   const { selected, regionId, shownMap, select, openRegion, close } = useMapSelection(
     map,
@@ -129,7 +126,7 @@ export function PublicStarMap() {
           hideMyLocation
           cover={selected === null ? null : 'bottom'}
           onOpenRegion={openRegion}
-          footer={!isPhone && <MapLegend layer={layer} data={data} />}
+          footer={!isPhone && <MapLegend layer={layer} data={data} filter={legendFilter} />}
         >
           <SystemDrawer
             system={selected}
