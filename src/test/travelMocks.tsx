@@ -67,6 +67,7 @@ export const loadSdeMock = () => ({
   loadWormholeMass: vi.fn(async () => ({})),
   loadPlanetSystems: vi.fn(async () => ({})),
   loadStargateSystems: vi.fn(async () => ({})),
+  loadGroupCategories: vi.fn(async () => ({})),
 });
 
 export const lawlessSystemsMock = () => ({
