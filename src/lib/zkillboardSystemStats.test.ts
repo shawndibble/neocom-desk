@@ -89,7 +89,7 @@ describe('fetchSystemStats', () => {
     await fetchSystemStats(30000142);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://zkillboard.com/api/stats/solarSystemID/30000142/',
+      'https://zkillboard.com/api/stats/solarSystemID/30000142',
       { signal: expect.any(AbortSignal) }
     );
     expect(first.ok && first.value.week?.kills).toBe(1575);

@@ -345,7 +345,7 @@ describe('Travel › Route Safety', () => {
       http.post(`${ESI}/universe/names`, () =>
         HttpResponse.json([{ id: 200, name: 'Some Corp', category: 'corporation' }])
       ),
-      http.get('https://zkillboard.com/api/stats/characterID/42/', () =>
+      http.get('https://zkillboard.com/api/stats/characterID/42', () =>
         HttpResponse.json({ error: 'Invalid type or id' })
       )
     );
