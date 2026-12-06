@@ -3,7 +3,7 @@ import { PLAIN_LAYER } from './layers/plain';
 import { layerById } from './layers/registry';
 import { useLayerFeed } from './layers/useLayerFeed';
 import { withHidden } from './layers/withHidden';
-import type { LegendFilter } from './MapLegend';
+import type { LegendFilter } from '@/components/ui';
 
 const NONE_HIDDEN: ReadonlySet<string> = new Set();
 
