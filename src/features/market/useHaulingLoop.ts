@@ -7,6 +7,7 @@ import {
   type CarryLine,
 } from '@/engine/market/haulingCarry';
 import { HOME, planLoop, type LoopPlan } from '@/engine/market/haulingLoop';
+import { postsOrder } from '@/engine/market/haulingPlan';
 import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
 import { loadCurrentSystemId } from '@/features/route/currentSystem';
 import { jumpsBetween, loadJumpBasis } from '@/features/route/jumpBasis';
@@ -58,14 +59,18 @@ interface HaulingLoopInput {
   orderSlots: number | null;
   holds: readonly CargoHold[] | null;
   fees: HaulingFees;
+  sellNowFill: boolean;
   enabled: boolean;
 }
+
+export type SellNowFill = 'off' | 'loading' | 'on' | 'failed';
 
 const laneKey = (from: string, to: string) => `${from}>${to}`;
 
 export function useHaulingLoop(input: HaulingLoopInput): {
   state: HaulingLoopState;
   refresh: () => void;
+  fill: SellNowFill;
 } {
   const {
     hubIds,
@@ -77,6 +82,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
     orderSlots,
     holds,
     fees,
+    sellNowFill,
     enabled,
   } = input;
   const maxUnitPrice = filters.maxUnitPrice;
@@ -150,15 +156,48 @@ export function useHaulingLoop(input: HaulingLoopInput): {
   const loaded = useKeyedLoad(active ? key : null, load);
   const data = loaded.status === 'ready' ? loaded.data : null;
 
+  const fillWanted = active && sellNowFill && mode === 'list';
+  const runningNow = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (!fillWanted) runningNow.current?.abort();
+  }, [fillWanted]);
+  useEffect(() => () => runningNow.current?.abort(), []);
+  const loadSellNow = useCallback(async (): Promise<Map<string, HaulingScan>> => {
+    runningNow.current?.abort();
+    const controller = new AbortController();
+    runningNow.current = controller;
+    const scans = new Map<string, HaulingScan>();
+    for (const lane of lanes) {
+      const scan = await scanHaulingLane(
+        {
+          from: lane.from,
+          to: lane.to,
+          mode: 'instant',
+          scope: categoryId,
+          maxUnitPrice,
+          typeIds: (groups, marketTypes) =>
+            typeIdsInHaulingCategory(categoryId, groups, marketTypes),
+        },
+        controller.signal,
+        () => {}
+      );
+      scans.set(laneKey(lane.from.id, lane.to.id), scan);
+    }
+    return scans;
+  }, [lanes, categoryId, maxUnitPrice]);
+  const sellNowLoaded = useKeyedLoad(fillWanted ? `${key}|now` : null, loadSellNow);
+  const sellNowScans = sellNowLoaded.status === 'ready' ? sellNowLoaded.data : null;
+
   const shownByLane = useMemo(() => {
     if (!data) return null;
-    return new Map(
-      [...data.scans].map(([lane, scan]) => [
-        lane,
+    const shown = (scans: Map<string, HaulingScan>, suffix: string) =>
+      [...scans].map(([lane, scan]): [string, HaulingViewRow[]] => [
+        `${lane}${suffix}`,
         filterHaulingRows(toViewRows(scan.rows, fees.at), filters).shown,
-      ])
-    );
-  }, [data, fees, filters]);
+      ]);
+    return new Map([...shown(data.scans, ''), ...(sellNowScans ? shown(sellNowScans, '|now') : [])]);
+  }, [data, sellNowScans, fees, filters]);
+  const topUpReady = fillWanted && sellNowScans !== null;
 
   const result = useMemo((): HaulingLoopResult | null => {
     if (!data || !shownByLane) return null;
@@ -166,6 +205,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
     const rowByLaneType = new Map(
       [...shownByLane].flatMap(([lane, rows]) => rows.map((row) => [`${lane}:${row.typeId}`, row]))
     );
+    const nowSuffix = (line: CarryLine) => (postsOrder(line.candidate) ? '' : '|now');
     const startHub =
       data.startSystemId === null
         ? hubs[0]!
@@ -175,6 +215,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
     const carry: Omit<CarryInput, 'path' | 'budget' | 'orderSlots'> = {
       hubs: new Set(hubIds),
       lane: (from, to) => shownByLane.get(laneKey(from, to)) ?? [],
+      ...(topUpReady && { topUp: (from, to) => shownByLane.get(`${laneKey(from, to)}|now`) ?? [] }),
       jumps,
       holds,
       fees: fees.at(TRADE_HUBS[0]!),
@@ -197,19 +238,28 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       located: data.startSystemId !== null,
       rowOf: (line) =>
         withCandidateDemand(
-          rowByLaneType.get(`${laneKey(line.buyAt, line.sellAt)}:${line.typeId}`),
+          rowByLaneType.get(`${laneKey(line.buyAt, line.sellAt)}${nowSuffix(line)}:${line.typeId}`),
           line.candidate
         ),
       fetchedAt: Math.min(...[...data.scans.values()].map((scan) => scan.fetchedAt)),
       preference: data.preference,
     };
-  }, [data, shownByLane, hubs, fees, maxSpend, orderSlots, holds]);
+  }, [data, shownByLane, topUpReady, hubs, fees, maxSpend, orderSlots, holds]);
 
   const retry = loaded.retry;
+  const retrySellNow = sellNowLoaded.retry;
   const refresh = useCallback(() => {
     clearHaulingScanCache();
     retry();
-  }, [retry]);
+    retrySellNow();
+  }, [retry, retrySellNow]);
+  const fill: SellNowFill = !fillWanted
+    ? 'off'
+    : sellNowLoaded.status === 'failed'
+      ? 'failed'
+      : topUpReady
+        ? 'on'
+        : 'loading';
 
   let state: HaulingLoopState;
   if (loaded.status === 'idle') state = { status: 'idle' };
@@ -221,5 +271,5 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       done: progress?.key === key ? progress.done : 0,
       total: lanes.length,
     };
-  return { state, refresh };
+  return { state, refresh, fill };
 }

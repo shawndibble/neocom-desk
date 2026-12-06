@@ -223,4 +223,58 @@ describe('planCarry', () => {
     );
     expect(leg!.bought.map((l) => l.sellAt)).toEqual(['b']);
   });
+
+  describe('Sell now top-up', () => {
+    const instant = (typeId: number, profitPerUnit = 30) =>
+      row(
+        typeId,
+        { destBuyLadder: [{ price: 140, units: 100_000, orders: 1 }] },
+        profitPerUnit
+      );
+
+    it('fills what the free order slots leave with Sell now items, which need no slot', () => {
+      const [leg] = planCarry(
+        input(
+          { 'a>b': [row(1, { demandCapUnits: 200 }), row(2, { demandCapUnits: 200 })] },
+          {
+            path: ['a', 'b'],
+            orderSlots: 1,
+            topUp: (from, to) => (from === 'a' && to === 'b' ? [instant(2), instant(3)] : []),
+          }
+        )
+      );
+      const ids = leg!.bought.map((l) => [l.typeId, l.candidate.destBuyLadder === undefined]);
+      expect(ids).toContainEqual([1, true]);
+      expect(ids.filter(([, list]) => list)).toHaveLength(1);
+      expect(ids.some(([id, list]) => id === 2 && !list)).toBe(true);
+      expect(new Set(leg!.bought.map((l) => l.typeId)).size).toBe(leg!.bought.length);
+      expect(leg!.orders).toBe(1);
+    });
+
+    it('buys no Sell now item once the listed items fill the hold', () => {
+      const [leg] = planCarry(
+        input(
+          { 'a>b': [row(1)] },
+          {
+            path: ['a', 'b'],
+            holds: hold(500),
+            topUp: () => [instant(3)],
+          }
+        )
+      );
+      expect(leg!.bought.map((l) => l.typeId)).toEqual([1]);
+    });
+
+    it('spends only what the listed items leave of the budget', () => {
+      const [leg] = planCarry(
+        input(
+          { 'a>b': [row(1, { demandCapUnits: 100 })] },
+          { path: ['a', 'b'], holds: null, budget: 15_000, topUp: () => [instant(3)] }
+        )
+      );
+      expect(leg!.cost).toBeLessThanOrEqual(15_000 + 1e-6);
+      expect(leg!.bought.map((l) => l.typeId)).toEqual([1, 3]);
+    });
+  });
 });
+
