@@ -107,6 +107,29 @@ describe('diffHubOrders', () => {
     expect(diff.get(34)?.[SELL]).toMatchObject({ opened: 1, fillUnits: 0, fills: 0 });
   });
 
+  it('books no fill for an old order that reappears modified, since its id predates the earlier snapshot', () => {
+    const resting = order({ orderId: 50 });
+    const diff = diffHubOrders(
+      book(resting),
+      book(resting, order({ orderId: 10, remain: 10, total: 1000, issuedMs: T0 + MINUTE_MS })),
+      T0,
+      T1
+    );
+    expect(diff.get(34)?.[SELL]).toMatchObject({ opened: 1, fillUnits: 0, fills: 0 });
+  });
+
+  it('books the opening fill of a new order whose id is below one issued during the earlier crawl', () => {
+    const resting = order({ orderId: 50 });
+    const crawled = order({ orderId: 70, issuedMs: T0 - MINUTE_MS });
+    const diff = diffHubOrders(
+      book(resting, crawled),
+      book(resting, crawled, order({ orderId: 60, remain: 70, issuedMs: T0 - 2 * MINUTE_MS })),
+      T0,
+      T1
+    );
+    expect(diff.get(34)?.[SELL]).toMatchObject({ opened: 1, fillUnits: 30, fills: 1 });
+  });
+
   it('counts an order gone at or after its expiry as expired, never as a fill', () => {
     const expiring = order({ issuedMs: T1 - 90 * DAY_MS });
     const diff = diffHubOrders(book(expiring), book(), T0, T1);

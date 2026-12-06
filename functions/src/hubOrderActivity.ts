@@ -83,12 +83,17 @@ export function diffHubOrders(
   nextAsOf: number
 ): Map<number, TypeActivity> {
   const activity = new Map<number, TypeActivity>();
+  const freshSince = prevAsOf - SNAPSHOT_CRAWL_MS;
+  let newestSettledId = 0;
+  for (const o of prev.values()) {
+    if (o.issuedMs <= freshSince && o.orderId > newestSettledId) newestSettledId = o.orderId;
+  }
   for (const now of next.values()) {
     const before = prev.get(now.orderId);
     if (!before) {
       const side = sideOf(activity, now.typeId, now.isBuy);
       side.opened += 1;
-      if (now.issuedMs > prevAsOf - SNAPSHOT_CRAWL_MS) {
+      if (now.issuedMs > freshSince && now.orderId > newestSettledId) {
         addFill(side, now.total - now.remain, now.price);
       }
       continue;
