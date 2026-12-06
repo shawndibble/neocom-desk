@@ -25,10 +25,13 @@ async function loadOrderSlots(characterId: number): Promise<OrderSlotsReadout | 
   return { limit, open, free: freeOrderSlots(limit, open) };
 }
 
-export function useAppraisalOrderSlots(characterId: number | null): OrderSlotsReadout | null {
+export function useAppraisalOrderSlots(
+  characterId: number | null,
+  paste: string
+): OrderSlotsReadout | null {
   const lacks = useCharacterLacksEndpoints(characterId, ORDER_SLOT_ENDPOINTS);
   const load = useKeyedLoad(
-    characterId === null || lacks ? null : String(characterId),
+    characterId === null || lacks ? null : `${characterId}:${paste}`,
     useCallback(() => loadOrderSlots(characterId!), [characterId])
   );
   return load.status === 'ready' ? load.data : null;

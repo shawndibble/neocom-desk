@@ -1,6 +1,7 @@
-import { salesTax } from '@/engine/industry/fees';
+import { brokerFee, salesTax } from '@/engine/industry/fees';
 import { rowFigures } from './appraisalRowFigures';
 import {
+  appraisalUndercut,
   instantNetOf,
   listNetOf,
   type Appraisal,
@@ -34,7 +35,9 @@ export interface SellPlanFigure {
   gain: number | null;
 }
 
-export interface AppraisalSellGroups {
+export type SellRoute = 'refine' | 'list' | 'sellNow' | 'turnIn' | 'wait';
+
+export interface AppraisalSellGroups extends Record<SellRoute, AppraisalItem[]> {
   sellNow: AppraisalItem[];
   list: AppraisalItem[];
   refine: AppraisalItem[];
@@ -94,8 +97,26 @@ interface ListCandidate {
 function refineNetOf(row: AppraisalRow, options: AppraisalSellPlanOptions): number | null {
   const { withLeftover } = rowFigures(row, options.refineBasis, null).refine;
   if (withLeftover === undefined) return null;
-  const { accountingLevel, standing } = options.fees;
-  return withLeftover - salesTax(withLeftover, accountingLevel, standing.feeDiscountFactor);
+  const { accountingLevel, brokerRelationsLevel, standing } = options.fees;
+  const broker =
+    options.refineBasis === 'buy'
+      ? 0
+      : brokerFee(
+          withLeftover,
+          brokerRelationsLevel,
+          standing.factionStanding,
+          standing.corpStanding,
+          standing.safetyTaxPct,
+          standing.feeDiscountFactor
+        );
+  return (
+    withLeftover - salesTax(withLeftover, accountingLevel, standing.feeDiscountFactor) - broker
+  );
+}
+
+function sellOrderNetOf(item: AppraisalItem, options: AppraisalSellPlanOptions): number | null {
+  if (appraisalUndercut(item)?.atOrBelowBuy !== false) return null;
+  return listNetOf(item, options.fees, options.pricePercent);
 }
 
 function fallbackOf(instant: number | null, refine: number | null): Fallback {
@@ -123,7 +144,7 @@ export function appraisalSellGroups(
   options: AppraisalSellPlanOptions
 ): AppraisalSellGroups {
   const { refineBasis, fees, pricePercent, turnIn, freeSlots = null, clearOut = false } = options;
-  const routes: (keyof Omit<AppraisalSellGroups, 'slow' | 'cleared' | 'figures'> | null)[] = [];
+  const routes: (SellRoute | null)[] = [];
   const cleared = new Set<AppraisalItem>();
   const figures = new Map<AppraisalItem, SellPlanFigure>();
   const candidates: ListCandidate[] = [];
@@ -132,15 +153,15 @@ export function appraisalSellGroups(
   appraisal.items.forEach((item, index) => {
     const row = appraisal.rows[index];
     routes.push(null);
-    const rowTurnIn = row && turnIn ? appraisalRowTurnIn(row, refineBasis, turnIn) : null;
-    if (rowTurnIn?.beats) {
-      routes[index] = 'turnIn';
-      figures.set(item, { net: rowTurnIn.reward.total, gain: rowTurnIn.over });
-      return;
-    }
     const refine = row === undefined ? null : refineNetOf(row, options);
     const fallback = fallbackOf(instantNetOf(item, fees, pricePercent), refine);
-    const list = listNetOf(item, fees, pricePercent);
+    const list = sellOrderNetOf(item, options);
+    const reward = row && turnIn ? appraisalRowTurnIn(row, refineBasis, turnIn)?.reward : undefined;
+    if (reward && reward.total > Math.max(list ?? 0, fallback?.net ?? 0)) {
+      routes[index] = 'turnIn';
+      figures.set(item, { net: reward.total, gain: null });
+      return;
+    }
     if (list !== null && list > (fallback?.net ?? -Infinity)) {
       const gain = list - (fallback?.net ?? 0);
       if (clearsMinGain(gain, fallback, options.minGain)) {

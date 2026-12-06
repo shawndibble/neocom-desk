@@ -82,7 +82,7 @@ function lookup(
 
 describe('appraisalSellGroups', () => {
   it('turns in an item whose Turn-in Reward beats selling it now', () => {
-    expect(groups([item({ typeId: 1, buy: 50 })], lookup([offer()]))).toEqual({
+    expect(groups([item({ typeId: 1, buy: 50, sell: 55 })], lookup([offer()]))).toEqual({
       sellNow: [],
       list: [],
       refine: [],
@@ -120,7 +120,11 @@ describe('appraisalSellGroups', () => {
 
   it('lists every item in exactly one group', () => {
     const g = groups(
-      [item({ typeId: 1, buy: 50 }), item({ typeId: 2 }), item({ typeId: 3, sell: null })],
+      [
+        item({ typeId: 1, buy: 50, sell: 55 }),
+        item({ typeId: 2 }),
+        item({ typeId: 3, sell: null }),
+      ],
       lookup([offer()])
     );
     expect(g).toEqual({ sellNow: [3], list: [2], refine: [], turnIn: [1] });
@@ -285,6 +289,48 @@ describe('appraisalSellGroups after fees', () => {
     const g = plan([listed]);
     expect(g.figures.get(listed)?.net).toBeCloseTo(178_910.5, 1);
     expect(g.figures.get(listed)?.gain).toBeCloseTo(178_910.5 - 92_500, 1);
+  });
+});
+
+describe('appraisalSellGroups against every route', () => {
+  it('lists rather than turns in when the sell order pays more than the Turn-in Reward', () => {
+    const g = plan([bulk({ typeId: 1, buy: 50, sell: 400 })], {
+      turnIn: lookup([offer({ iskPerInterval: 60 })]),
+    });
+    expect(ids(g.list)).toEqual([1]);
+    expect(g.turnIn).toEqual([]);
+  });
+
+  it('never lists at or below the best buy order, even when buy orders take only part', () => {
+    const g = plan([
+      bulk({
+        typeId: 1,
+        buy: 100,
+        sell: 100.01,
+        buyWalk: { topBid: 100, topBidTakes: 10, filled: 10, unsold: 990, movedPrice: false },
+      }),
+    ]);
+    expect(g.list).toEqual([]);
+    expect(ids(g.sellNow)).toEqual([1]);
+  });
+
+  it('takes the broker fee off a refine priced on sell orders', () => {
+    const refinable = bulk({
+      typeId: 1,
+      buy: 100,
+      sell: 101,
+      refine: {
+        valueAtFullPrice: 90_000,
+        pricedAll: true,
+        unitsLeftOver: 0,
+        sellValueAtFullPrice: 120_000,
+        sellPricedAll: true,
+      },
+    });
+    expect(plan([refinable], { refineBasis: 'sell' }).figures.get(refinable)?.net).toBeCloseTo(
+      120_000 * (1 - 0.075 - 0.03),
+      0
+    );
   });
 });
 

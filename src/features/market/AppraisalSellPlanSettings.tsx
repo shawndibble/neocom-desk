@@ -10,6 +10,7 @@ import {
 } from '@/components/ui';
 import { plainTextActionClassName } from '@/components/ui/plainTextActionClassName';
 import type { MinListGain } from '@/engine/market/appraisalSellGroups';
+import { parseLocalizedNumber } from '@/engine/numbers/parseLocalizedNumber';
 import { formatIsk, parseIskAmount } from '@/lib/isk';
 import type { OrderSlotsReadout } from './useAppraisalOrderSlots';
 
@@ -23,8 +24,8 @@ export interface SellPlanSettingsValue {
 }
 
 function wholeNumber(text: string): number | null {
-  const value = Number(text.trim());
-  return text.trim() !== '' && Number.isInteger(value) && value >= 0 ? value : null;
+  const value = parseLocalizedNumber(text);
+  return value !== null && Number.isInteger(value) && value >= 0 ? value : null;
 }
 
 function SettingsFields({
@@ -67,8 +68,8 @@ function SettingsFields({
             size="sm"
             uppercase={false}
             options={[
-              { value: 'isk', label: 'ISK' },
-              { value: 'pct', label: '%' },
+              { value: 'isk', label: t('market.appraisal.sellPlan.unitIsk') },
+              { value: 'pct', label: t('market.appraisal.sellPlan.unitPct') },
             ]}
             value={minGain.unit}
             onChange={(unit) => {
@@ -123,7 +124,7 @@ function SettingsFields({
   );
 }
 
-export function SellPlanSettings(props: SellPlanSettingsValue) {
+export function AppraisalSellPlanSettings(props: SellPlanSettingsValue) {
   const { t } = useTranslation();
   const { minGain, freeSlots } = props;
   const gain =

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Checkbox, InfoTooltip, Modal, Tooltip } from '@/components/ui';
-import { tappableRowClassName } from '@/components/ui/controlStyles';
+import { focusRingClassName, tappableRowClassName } from '@/components/ui/controlStyles';
 import { DividedList } from '@/components/ui/DividedList';
 import * as Icon from '@/components/ui/icons';
 import { Pill } from '@/components/ui/Pill';
@@ -10,20 +10,22 @@ import {
   SLOW_SELL_DAYS,
   daysToClear,
   type AppraisalSellGroups,
+  type SellRoute,
 } from '@/engine/market/appraisalSellGroups';
 import { formatCount } from '@/lib/formatCount';
 import { formatIsk } from '@/lib/isk';
+import type { Translate } from '@/lib/translate';
+import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { useIsPhone } from '@/lib/useIsPhone';
-import { SellPlanSettings, type SellPlanSettingsValue } from './AppraisalSellPlanSettings';
+import { AppraisalSellPlanSettings, type SellPlanSettingsValue } from './AppraisalSellPlanSettings';
 import type { CopyList, CopyListTexts } from './useAppraisalCopyLists';
 
-type GroupKey = 'refine' | 'list' | 'sellNow' | 'turnIn' | 'wait';
-
-const GROUP_ORDER: readonly GroupKey[] = ['refine', 'list', 'sellNow', 'turnIn', 'wait'];
+const GROUP_ORDER: readonly SellRoute[] = ['refine', 'list', 'sellNow', 'turnIn', 'wait'];
 
 interface CopyTarget {
   key: string;
   list: CopyList;
+  text: string;
   trader?: { key: string; label: string; typeIds: readonly number[] };
 }
 
@@ -38,18 +40,48 @@ export interface AppraisalSellPlanProps {
   soldPerDay: (typeId: number) => number | null;
 }
 
-const sectionId = (key: GroupKey) => `sell-plan-${key}`;
+const sectionId = (key: SellRoute) => `sell-plan-${key}`;
 
-function copyTargets(key: GroupKey, copyLists: CopyListTexts): CopyTarget[] {
+function copyTargets(key: SellRoute, copyLists: CopyListTexts): CopyTarget[] {
   if (key === 'wait') return [];
   if (key === 'turnIn') {
     return copyLists.traders.map((trader) => ({
       key: `turnIn:${trader.key}`,
       list: 'turnIn',
+      text: trader.text,
       trader,
     }));
   }
-  return [{ key, list: key }];
+  return [{ key, list: key, text: copyLists[key].text }];
+}
+
+const copiedId = (target: CopyTarget) => `${target.key}\n${target.text}`;
+
+function CopyListButton({
+  target,
+  primary,
+  onCopy,
+}: {
+  target: CopyTarget;
+  primary: boolean;
+  onCopy: (target: CopyTarget) => Promise<boolean>;
+}) {
+  const { t } = useTranslation();
+  const { copied, flash } = useCopyFeedback<'copied' | 'failed'>(2000);
+  return (
+    <Button
+      size="sm"
+      variant={primary ? 'primary' : 'ghost'}
+      onClick={() => void onCopy(target).then((ok) => flash(ok ? 'copied' : 'failed'))}
+    >
+      <Icon.CopyToClipboard aria-hidden="true" />
+      {copied === 'copied'
+        ? t('market.appraisal.sellPlan.copied')
+        : copied === 'failed'
+          ? t('market.appraisal.sellPlan.copyFailed')
+          : t('market.appraisal.sellPlan.copyList')}
+    </Button>
+  );
 }
 
 function netOf(groups: AppraisalSellGroups, items: readonly AppraisalItem[]) {
@@ -71,7 +103,7 @@ function SlowPill({
       openOnTap
       content={
         days === null
-          ? t('market.appraisal.sellPlan.slowHintNone', { days: 30 })
+          ? t('market.appraisal.sellPlan.slowHintNone')
           : t('market.appraisal.sellPlan.slowHint', {
               perDay: formatCount(Math.round(perDay)),
               quantity: formatCount(item.quantity),
@@ -79,10 +111,8 @@ function SlowPill({
             })
       }
     >
-      <span tabIndex={0} className="inline-flex shrink-0 align-middle">
-        <Pill tone="warning" outlined>
-          {t('market.appraisal.sellPlan.slowPill')}
-        </Pill>
+      <span tabIndex={0} className={`inline-flex shrink-0 align-middle ${focusRingClassName}`}>
+        <Pill outlined>{t('market.appraisal.sellPlan.slowPill')}</Pill>
       </span>
     </Tooltip>
   );
@@ -167,11 +197,11 @@ function CopiedMark() {
 }
 
 function sectionNotes(
-  key: GroupKey,
+  key: SellRoute,
   items: readonly AppraisalItem[],
   groups: AppraisalSellGroups,
   freeSlots: number | null,
-  t: ReturnType<typeof useTranslation>['t']
+  t: Translate
 ): string[] {
   const notes = [t(`market.appraisal.sellPlan.how.${key}`)];
   if (key === 'list') {
@@ -194,7 +224,7 @@ function SummaryTiles({
   shown,
   groups,
 }: {
-  shown: readonly { key: GroupKey; items: readonly AppraisalItem[] }[];
+  shown: readonly { key: SellRoute; items: readonly AppraisalItem[] }[];
   groups: AppraisalSellGroups;
 }) {
   const { t } = useTranslation();
@@ -212,7 +242,7 @@ function SummaryTiles({
           className={`flex flex-col justify-center rounded-xs border border-line px-2 py-1 text-xs hover:bg-panel-2 ${tappableRowClassName}`}
         >
           <span>
-            <span className="text-accent">{t(`market.appraisal.sellPlan.tile.${key}`)}</span>
+            <span className="text-accent">{t(`market.appraisal.sellPlan.section.${key}`)}</span>
             <span className="tabular-nums text-text-dim"> · {formatCount(items.length)}</span>
           </span>
           {!phone && (
@@ -246,23 +276,16 @@ export function AppraisalSellPlan({
   );
   const nextKey = shown
     .flatMap(({ key }) => copyTargets(key, copyLists))
-    .find((target) => !copied.has(target.key))?.key;
+    .find((target) => !copied.has(copiedId(target)))?.key;
 
   async function copy(target: CopyTarget) {
-    if (await onCopy(target.list, target.trader?.key)) {
-      setCopied((prev) => new Set(prev).add(target.key));
-    }
+    const ok = await onCopy(target.list, target.trader?.key);
+    if (ok) setCopied((prev) => new Set(prev).add(copiedId(target)));
+    return ok;
   }
 
   const copyButton = (target: CopyTarget) => (
-    <Button
-      size="sm"
-      variant={target.key === nextKey ? 'primary' : 'ghost'}
-      onClick={() => void copy(target)}
-    >
-      <Icon.CopyToClipboard aria-hidden="true" />
-      {t('market.appraisal.sellPlan.copyList')}
-    </Button>
+    <CopyListButton target={target} primary={target.key === nextKey} onCopy={copy} />
   );
 
   return (
@@ -275,7 +298,7 @@ export function AppraisalSellPlan({
       <div className="sticky -top-3 z-10 -mx-2 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-panel px-2 pt-2 pb-2">
         <SummaryTiles shown={shown} groups={groups} />
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <SellPlanSettings {...settings} />
+          <AppraisalSellPlanSettings {...settings} />
           <span className="flex items-center gap-1">
             <label className={`flex items-center gap-2 text-xs ${tappableRowClassName}`}>
               <Checkbox checked={clearOut} onChange={(e) => onClearOutChange(e.target.checked)} />
@@ -295,7 +318,8 @@ export function AppraisalSellPlan({
           {shown.map(({ key, items }, index) => {
             const targets = copyTargets(key, copyLists);
             const current = targets.some((target) => target.key === nextKey);
-            const done = targets.length > 0 && targets.every((target) => copied.has(target.key));
+            const done =
+              targets.length > 0 && targets.every((target) => copied.has(copiedId(target)));
             const titleId = `${sectionId(key)}-title`;
             const showGain = key === 'list' || key === 'wait';
             return (
@@ -303,7 +327,7 @@ export function AppraisalSellPlan({
                 key={key}
                 id={sectionId(key)}
                 aria-labelledby={titleId}
-                className={`flex scroll-mt-28 flex-col gap-2 border-l pl-3 ${current ? 'border-accent' : 'border-transparent'}`}
+                className={`flex scroll-mt-28 flex-col gap-2 border-l-2 pl-3 ${current ? 'border-accent' : 'border-transparent'}`}
               >
                 <div className="flex items-start gap-2">
                   <h3
@@ -331,7 +355,7 @@ export function AppraisalSellPlan({
                       <div className="flex items-center gap-2 text-xs">
                         <span className="flex flex-1 flex-wrap items-baseline gap-x-2 font-medium">
                           {target.trader?.label}
-                          {copied.has(target.key) && <CopiedMark />}
+                          {copied.has(copiedId(target)) && <CopiedMark />}
                         </span>
                         {copyButton(target)}
                       </div>

@@ -203,8 +203,9 @@ export function AppraisalPanel({
   const minGain = useMinListGain((state) => state.value);
   const setMinGain = useMinListGain((state) => state.setValue);
   useHydratedStore(useMinListGain);
-  const orderSlots = useAppraisalOrderSlots(characterId);
-  const [slotsOverride, setSlotsOverride] = useState<number | null>(null);
+  const orderSlots = useAppraisalOrderSlots(characterId, result?.pasteText ?? '');
+  const [typedSlots, setTypedSlots] = useState<{ characterId: number | null; value: number }>();
+  const slotsOverride = typedSlots?.characterId === characterId ? typedSlots.value : null;
   const [clearOut, setClearOut] = useState(false);
   const [sellPlanOpen, setSellPlanOpen] = useState(false);
   const freeSlots = slotsOverride ?? orderSlots?.free ?? null;
@@ -565,7 +566,8 @@ export function AppraisalPanel({
             freeSlots,
             slotsOverride,
             orderSlots,
-            onFreeSlotsChange: setSlotsOverride,
+            onFreeSlotsChange: (value) =>
+              setTypedSlots(value === null ? undefined : { characterId, value }),
           }}
           clearOut={clearOut}
           onClearOutChange={setClearOut}
