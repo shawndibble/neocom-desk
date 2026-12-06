@@ -23,6 +23,7 @@ import { useHaulingCargo } from './haulingCargo';
 import { fakeItemActions, FakeItemActions } from './__fixtures__/itemActions';
 import type { AppraisalController } from './useAppraisal';
 import type { AppraisalOutcome, HubComparisonRow } from './appraisalData';
+import { PHONE_QUERY } from '@/lib/useIsPhone';
 
 vi.mock('@/app/loginFlow', () => ({ beginEveLogin: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@/app/syncStatus', async (importOriginal) => ({
@@ -1184,6 +1185,16 @@ describe('AppraisalPanel — Copy lists', () => {
     expect(await within(list).findByText('Copied')).toBeInTheDocument();
     expect(within(sellNow).queryByText('Copied')).not.toBeInTheDocument();
     configureClipboard(null);
+  });
+
+  it('opens the Sell plan from the actions menu on a phone, with no Sell plan button', async () => {
+    const restore = stubViewport(PHONE_QUERY);
+    renderPanel({ controller: controller({ result: LISTS_OUTCOME }) });
+    expect(screen.queryByRole('button', { name: 'Sell plan' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Appraisal/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Sell plan' }));
+    expect(await screen.findByRole('dialog', { name: 'Sell plan' })).toBeInTheDocument();
+    restore();
   });
 });
 

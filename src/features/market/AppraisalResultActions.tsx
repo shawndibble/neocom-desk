@@ -4,7 +4,9 @@ import {
   IconButton,
   LiveNote,
   DisabledMenuItem,
+  MenuCheckboxItem,
   MenuItem,
+  MenuSeparator,
   MenuSub,
   MenuSubContent,
   MenuSubTrigger,
@@ -15,6 +17,7 @@ import { ExternalMark } from '@/components/ui/ExternalLink';
 import { TableActionsMenu } from '@/components/ui/TableExport';
 import { isSyncConfigured } from '@/app/syncStatus';
 import { altChordDisplayKey, isApplePlatform } from '@/lib/shortcuts';
+import { useIsPhone } from '@/lib/useIsPhone';
 import { MAX_SNAPSHOT_ITEMS } from '@/engine/market/appraisalSnapshot';
 import type { AppraisalController } from './useAppraisal';
 import { useAppraisalColumns } from './useAppraisalColumns';
@@ -57,6 +60,7 @@ export function AppraisalResultActions({
 }: AppraisalResultActionsProps) {
   const { t } = useTranslation();
   const openAfterMenu = useOpenAfterMenu();
+  const isPhone = useIsPhone();
   const shareBlocked =
     characterId === null ||
     !isSyncConfigured() ||
@@ -65,7 +69,7 @@ export function AppraisalResultActions({
     share.status === 'saving';
   return (
     <>
-      {compare !== null && (
+      {!isPhone && compare !== null && (
         <IconButton
           size="sm"
           icon={<Icon.Compare />}
@@ -74,12 +78,14 @@ export function AppraisalResultActions({
           onClick={() => onToggleCompare()}
         />
       )}
-      <IconButton
-        size="sm"
-        icon={<Icon.Orders />}
-        label={t('market.appraisal.sellPlan.open')}
-        onClick={onOpenSellPlan}
-      />
+      {!isPhone && (
+        <IconButton
+          size="sm"
+          icon={<Icon.Orders />}
+          label={t('market.appraisal.sellPlan.open')}
+          onClick={onOpenSellPlan}
+        />
+      )}
       <ColumnPickerMenu
         available={availableColumns}
         visible={visibleColumns}
@@ -127,6 +133,19 @@ export function AppraisalResultActions({
         tableExport={tableExport}
         onCloseAutoFocus={openAfterMenu.onCloseAutoFocus}
       >
+        {isPhone && (
+          <>
+            {compare !== null && (
+              <MenuCheckboxItem checked={compareExpanded} onSelect={() => onToggleCompare()}>
+                {t('market.appraisal.compareHubsTitle')}
+              </MenuCheckboxItem>
+            )}
+            <MenuItem onSelect={() => openAfterMenu.run(onOpenSellPlan)}>
+              {t('market.appraisal.sellPlan.open')}
+            </MenuItem>
+            <MenuSeparator />
+          </>
+        )}
         {COPY_LISTS.map((list) =>
           list === 'turnIn' && copyLists.traders.length > 0 ? (
             <MenuSub key={list}>
