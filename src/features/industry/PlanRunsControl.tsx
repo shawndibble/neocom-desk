@@ -33,16 +33,7 @@ export function PlanRunsControl({
   const coveredStock = stockRuns && stockRuns.runs > 0 ? stockRuns : null;
   return (
     <span className="flex flex-wrap items-center gap-2 text-sm text-text-dim">
-      <SourcingInput
-        value={runs}
-        label={t('industry.runs')}
-        inputMode="numeric"
-        widthClassName="w-16"
-        parse={(raw) => parseOrKeep(runs, raw, (n) => Math.max(1, Math.round(n)))}
-        onCommit={(next) => {
-          if (next !== undefined) onRunsChange(next);
-        }}
-      />
+      <CountInput value={runs} label={t('industry.runs')} min={1} onCommit={onRunsChange} />
       <span aria-hidden="true">{t('industry.hero.runsUnit', { count: runs })}</span>
       {seconds !== null && (
         <>
@@ -86,5 +77,30 @@ export function PlanRunsControl({
         </LiveNote>
       )}
     </span>
+  );
+}
+
+export function CountInput({
+  value,
+  label,
+  min,
+  onCommit,
+}: {
+  value: number;
+  label: string;
+  min: number;
+  onCommit: (value: number) => void;
+}) {
+  return (
+    <SourcingInput
+      value={value}
+      label={label}
+      inputMode="numeric"
+      widthClassName="w-16"
+      parse={(raw) => parseOrKeep(value, raw, (n) => Math.max(min, Math.round(n)))}
+      onCommit={(next) => {
+        if (next !== undefined && next !== value) onCommit(next);
+      }}
+    />
   );
 }

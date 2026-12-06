@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { DataTable, IskAmount, IskFigureGroup, Panel, type DataTableColumn } from '@/components/ui';
+import { DataTable, IskFigureGroup, Panel, type DataTableColumn } from '@/components/ui';
 import { HintText } from '@/components/ui/HintText';
 import { TableScroll } from '@/components/ui/TableScroll';
 import type { DetectedOwnedStockMap } from '@/engine/industry/ownedStock';
@@ -14,6 +14,7 @@ import type {
   InventionJobLine,
   InventionPlanModel,
 } from './inventionPlanModel';
+import { IskOrDash } from './IskOrDash';
 import { NotApplicable } from './NotApplicable';
 import { OwnedStockHint } from './OwnedStockHint';
 import type { OwnedStockDetection } from './ownedStockDetection';
@@ -70,8 +71,6 @@ export function InventionInputsPanel({
     ...model.inputs.map((line): InputRow => ({ kind: 'item', key: `i${line.typeID}`, line })),
     ...model.jobs.map((job): InputRow => ({ kind: 'job', key: `j${job.kind}`, job })),
   ];
-  const isk = (value: number | null) =>
-    value === null ? t('common.unknown') : <IskAmount value={value} decimals={0} />;
 
   const columns: DataTableColumn<InputRow>[] = [
     {
@@ -149,7 +148,11 @@ export function InventionInputsPanel({
       headerCellClassName: 'w-28',
       render: (row) => {
         if (row.kind === 'job') {
-          const fee = <span className="text-text-dim">{isk(row.job.feeEach)}</span>;
+          const fee = (
+            <span className="text-text-dim">
+              <IskOrDash value={row.job.feeEach} decimals={0} />
+            </span>
+          );
           return row.job.kind === 'copy' ? (
             <HintText content={t('industry.inventionPage.estimateHint')}>{fee}</HintText>
           ) : (
@@ -194,11 +197,11 @@ export function InventionInputsPanel({
       className: 'tabular-nums',
       headerCellClassName: 'w-24',
       render: (row) =>
-        row.kind === 'job'
-          ? isk(row.job.fee)
-          : row.line.unpriced
-            ? t('common.unknown')
-            : isk(row.line.lineCost),
+        row.kind === 'job' ? (
+          <IskOrDash value={row.job.fee} decimals={0} />
+        ) : (
+          <IskOrDash value={row.line.unpriced ? null : row.line.lineCost} decimals={0} />
+        ),
     },
   ];
 

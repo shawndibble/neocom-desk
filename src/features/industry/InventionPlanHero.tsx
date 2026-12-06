@@ -9,11 +9,11 @@ import { DEFAULT_INVENTION_CONFIDENCE } from '@/engine/industry/invention';
 import { formatPercent } from './format';
 import { splitAttemptsRecord, type InventionAskRow } from './inventionPlanEdits';
 import type { InventionPlanModel } from './inventionPlanModel';
-import { parseOrKeep } from './planInputParsers';
+import { CountInput } from './PlanRunsControl';
+import { IskOrDash } from './IskOrDash';
 import { HeroStat, PlanHeroFooter } from './PlanVerdictHero';
-import { SourcingInput } from './SourcingInput';
 
-function CountInput({
+function LabeledCountInput({
   label,
   value,
   min,
@@ -27,16 +27,7 @@ function CountInput({
   return (
     <label className="flex items-center gap-2 text-xs text-text-dim">
       {label}
-      <SourcingInput
-        value={value}
-        label={label}
-        inputMode="numeric"
-        widthClassName="w-16"
-        parse={(raw) => parseOrKeep(value, raw, (n) => Math.max(min, Math.round(n)))}
-        onCommit={(next) => {
-          if (next !== undefined && next !== value) onCommit(next);
-        }}
-      />
+      <CountInput value={value} label={label} min={min} onCommit={onCommit} />
     </label>
   );
 }
@@ -50,7 +41,7 @@ export function InventionCopiesInput({
 }) {
   const { t } = useTranslation();
   return (
-    <CountInput
+    <LabeledCountInput
       label={t('industry.inventionPage.copiesWanted')}
       value={value}
       min={1}
@@ -91,7 +82,6 @@ export function InventionPlanHero({
   const askForTier = tierAsk(asks, using);
   const buyInstead = askForTier ?? model.sale.lowestAsk;
   const sellValue = salePrice ?? askForTier;
-  const isk = (value: number | null) => (value === null ? '—' : <IskAmount value={value} />);
   const sure = model.chanceOfWanted >= DEFAULT_INVENTION_CONFIDENCE;
 
   return (
@@ -101,7 +91,7 @@ export function InventionPlanHero({
           <h2 className="text-base font-semibold">{blueprintName}</h2>
           <span className="text-xs text-text-dim">{t('industry.inventionPage.kind')}</span>
           <InventionCopiesInput value={model.copiesWanted} onCommit={onCopiesWantedChange} />
-          <CountInput
+          <LabeledCountInput
             label={t('industry.inventionPage.attempts')}
             value={model.attempts}
             min={0}
@@ -168,7 +158,7 @@ export function InventionPlanHero({
             </div>
             <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:flex-1">
               <HeroStat label={t('industry.inventionPage.perRun')}>
-                {isk(costs.expectedPerRun)}
+                <IskOrDash value={costs.expectedPerRun} />
               </HeroStat>
               <HeroStat label={t('industry.inventionPage.buyInstead')}>
                 {buyInstead === null ? (

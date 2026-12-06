@@ -13,6 +13,8 @@ import type { InventionRankBasis } from '@/engine/industry/types';
 import { iskToneClass } from '@/features/character/format';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { formatPercent } from './format';
+import { IskOrDash } from './IskOrDash';
+import { PlanHeroFooter } from './PlanVerdictHero';
 import type { InventionDecryptorRow, InventionPlanModel } from './inventionPlanModel';
 import { PickCell, PickTag } from './PickCell';
 
@@ -35,7 +37,6 @@ export function InventionDecryptorPanel({
   const isPhone = useIsPhone();
   const nameOf = (row: InventionDecryptorRow) => row.name ?? t('industry.invention.noDecryptor');
   const pick = (row: InventionDecryptorRow) => onPick(row.auto ? undefined : row.decryptorTypeID);
-  const isk = (value: number | null) => (value === null ? '—' : <IskAmount value={value} />);
   const auto = model.decryptors.find((d) => d.auto) ?? null;
 
   const columns: DataTableColumn<InventionDecryptorRow>[] = [
@@ -79,7 +80,7 @@ export function InventionDecryptorPanel({
       align: 'right',
       className: 'tabular-nums',
       phoneHidden: true,
-      render: (row) => isk(row.costPerCopy),
+      render: (row) => <IskOrDash value={row.costPerCopy} />,
     },
     {
       id: 'costRun',
@@ -87,7 +88,7 @@ export function InventionDecryptorPanel({
       align: 'right',
       className: 'tabular-nums',
       phoneHidden: true,
-      render: (row) => isk(row.costPerRun),
+      render: (row) => <IskOrDash value={row.costPerRun} />,
     },
     model.rankFor === 'build'
       ? {
@@ -96,7 +97,7 @@ export function InventionDecryptorPanel({
           headerTooltip: t('industry.inventionPage.buildCostHint', { product: productName }),
           align: 'right',
           className: 'tabular-nums',
-          render: (row) => isk(row.score),
+          render: (row) => <IskOrDash value={row.score} />,
         }
       : {
           id: 'score',
@@ -165,7 +166,7 @@ export function InventionDecryptorPanel({
         </TableScroll>
       </IskFigureGroup>
       {model.decryptorPicked && !model.using.auto && auto && (
-        <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line px-4 py-2 text-xs text-text-dim">
+        <PlanHeroFooter>
           <span>
             {t('industry.inventionPage.pickedNote', {
               picked: nameOf(model.using),
@@ -175,7 +176,7 @@ export function InventionDecryptorPanel({
           <button type="button" className={textActionClassName()} onClick={() => onPick(undefined)}>
             {t('industry.inventionPage.backToAuto')}
           </button>
-        </p>
+        </PlanHeroFooter>
       )}
     </Panel>
   );

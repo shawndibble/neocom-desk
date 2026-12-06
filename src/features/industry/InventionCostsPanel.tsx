@@ -1,24 +1,30 @@
 import { useTranslation } from 'react-i18next';
-import { IskAmount, IskFigureGroup, Panel, ValueList, ValueRow } from '@/components/ui';
+import { IskFigureGroup, Panel, ValueList, ValueRow } from '@/components/ui';
 import { formatPercent } from './format';
+import { IskOrDash } from './IskOrDash';
 import type { InventionPlanModel } from './inventionPlanModel';
 
 export function InventionCostsPanel({ model }: { model: InventionPlanModel }) {
   const { t } = useTranslation();
   const { costs, chanceRange, copiesWanted, attempts } = model;
-  const isk = (value: number | null) => (value === null ? '—' : <IskAmount value={value} />);
   const pct = (value: number) => formatPercent(value * 100);
   const total = costs.total;
   return (
     <Panel title={t('industry.inventionPage.costsTitle')}>
       <IskFigureGroup>
         <ValueList>
-          <ValueRow label={t('industry.inventionPage.perAttempt')} value={isk(costs.perAttempt)} />
+          <ValueRow
+            label={t('industry.inventionPage.perAttempt')}
+            value={<IskOrDash value={costs.perAttempt} />}
+          />
           <ValueRow
             label={t('industry.inventionPage.allAttempts', { count: attempts })}
-            value={isk(total)}
+            value={<IskOrDash value={total} />}
           />
-          <ValueRow label={t('industry.inventionPage.toSpend')} value={isk(costs.toSpend)} />
+          <ValueRow
+            label={t('industry.inventionPage.toSpend')}
+            value={<IskOrDash value={costs.toSpend} />}
+          />
           <ValueRow
             label={t('industry.inventionPage.chancePerAttempt')}
             value={
@@ -31,7 +37,7 @@ export function InventionCostsPanel({ model }: { model: InventionPlanModel }) {
           />
           <ValueRow
             label={t('industry.inventionPage.expectedPerCopy')}
-            value={isk(costs.expectedPerCopy)}
+            value={<IskOrDash value={costs.expectedPerCopy} />}
           />
           {total !== null &&
             copiesWanted > 0 &&
@@ -44,7 +50,7 @@ export function InventionCostsPanel({ model }: { model: InventionPlanModel }) {
                     : 'industry.inventionPage.perCopyIf',
                   { count }
                 )}
-                value={isk(total / count)}
+                value={<IskOrDash value={total / count} />}
               />
             ))}
         </ValueList>
