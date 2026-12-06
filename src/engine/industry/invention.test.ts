@@ -381,6 +381,28 @@ describe('defaultInventionAttempts', () => {
     expect(defaultInventionAttempts(0, [{ chance: 0.3, freeSlots: 1 }])).toEqual([0]);
   });
 
+  it('reaches 85% for a large order without stopping short', () => {
+    const split = defaultInventionAttempts(250, [
+      { chance: 0.45, freeSlots: 10 },
+      { chance: 0.4, freeSlots: 10 },
+    ]);
+    expect(split).not.toBeNull();
+    const [first, second] = split!;
+    expect(
+      chanceOfAtLeast(250, [
+        { chance: 0.45, attempts: first! },
+        { chance: 0.4, attempts: second! },
+      ])
+    ).toBeGreaterThanOrEqual(0.85);
+    expect(first! + second!).toBeLessThan(620);
+  });
+
+  it('returns the split reached when the order is beyond any sensible queue', () => {
+    const split = defaultInventionAttempts(1_000_000, [{ chance: 0.01, freeSlots: 1 }]);
+    expect(split).not.toBeNull();
+    expect(split![0]).toBeGreaterThan(0);
+  });
+
   it('has no answer when nobody can succeed', () => {
     expect(defaultInventionAttempts(1, [{ chance: 0, freeSlots: 3 }])).toBeNull();
     expect(defaultInventionAttempts(1, [])).toBeNull();
