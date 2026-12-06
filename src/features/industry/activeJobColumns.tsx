@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import type { TFunction } from 'i18next';
 import { Pill } from '@/components/ui/Pill';
 import { Button, type DataTableColumn } from '@/components/ui';
-import { inlineLinkClassName } from '@/components/ui/controlStyles';
 import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import type { BuildPlanRecord } from '@/db';
 import { ItemInfoLink, CharacterLink } from '@/features/entities';
@@ -203,8 +202,6 @@ interface HistoryColumnsDeps extends JobPlanLinks {
   dismissedJobIds: ReadonlySet<number>;
   setDismissed: (job: JobRow, dismissed: boolean) => Promise<void>;
   showHistoryCharacterColumn: boolean;
-  planIdSet: ReadonlySet<string>;
-  openLoggedPlan: (characterOwner: number, planId: string) => Promise<void>;
   handleLogProduction: (job: JobRow) => Promise<void>;
 }
 
@@ -215,11 +212,18 @@ export function historyColumns({
   dismissedJobIds,
   setDismissed,
   showHistoryCharacterColumn,
-  planIdSet,
-  openLoggedPlan,
   handleLogProduction,
   ...planLinks
 }: HistoryColumnsDeps): DataTableColumn<JobRow>[] {
+  const loggedPlanId = (job: JobRow) => {
+    const state = isLoggableHistoryJob(job) ? historyStates.get(job.job_id) : undefined;
+    return state?.kind === 'logged' ? state.buildPlanId : null;
+  };
+  const plansFor = (job: JobRow) => {
+    const plans = planLinks.plansFor(job);
+    const logged = plans.filter((plan) => plan.id === loggedPlanId(job));
+    return logged.length > 0 ? logged : plans;
+  };
   return [
     {
       id: 'blueprint',
@@ -252,7 +256,7 @@ export function historyColumns({
       sortValue: (job) => t(activityI18nKey(job.activity_id), { id: job.activity_id }),
       render: (job) => t(activityI18nKey(job.activity_id), { id: job.activity_id }),
     },
-    planColumn(t, planLinks),
+    planColumn(t, { ...planLinks, plansFor }),
     {
       id: 'runs',
       header: t('industry.jobsColRuns'),
@@ -286,20 +290,7 @@ export function historyColumns({
       render: (job) => {
         if (!isLoggableHistoryJob(job)) return null;
         const state = historyStates.get(job.job_id);
-        if (state?.kind === 'logged') {
-          return planIdSet.has(state.buildPlanId) ? (
-            <Link
-              to={`/industry/plans/${state.buildPlanId}`}
-              className={inlineLinkClassName}
-              onClick={(event) => {
-                event.preventDefault();
-                void openLoggedPlan(job.characterId, state.buildPlanId);
-              }}
-            >
-              {t('industry.historyViewPlan')}
-            </Link>
-          ) : null;
-        }
+        if (state?.kind === 'logged') return null;
         const dismissed = dismissedJobIds.has(job.job_id);
         return (
           <span className="flex flex-wrap justify-end gap-1">

@@ -491,7 +491,6 @@ export function ActiveJobsPanel({ characterId }: ActiveJobsPanelProps) {
       planLinks,
     ]
   );
-  const planIdSet = useMemo(() => new Set((plans ?? []).map((plan) => plan.id)), [plans]);
   const showHistoryCharacterColumn = new Set(historyRows.map((job) => job.characterId)).size > 1;
   const historyColumnDefs = useMemo(
     () =>
@@ -502,8 +501,6 @@ export function ActiveJobsPanel({ characterId }: ActiveJobsPanelProps) {
         dismissedJobIds,
         setDismissed,
         showHistoryCharacterColumn,
-        planIdSet,
-        openLoggedPlan,
         handleLogProduction,
         ...planLinks,
       }),
@@ -515,8 +512,6 @@ export function ActiveJobsPanel({ characterId }: ActiveJobsPanelProps) {
       dismissedJobIds,
       setDismissed,
       showHistoryCharacterColumn,
-      planIdSet,
-      openLoggedPlan,
       handleLogProduction,
     ]
   );

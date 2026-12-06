@@ -4396,7 +4396,6 @@
     "historyDismissFailed": "Couldn't save that. Try again.",
     "jobsUnloggedPhrase": "{{count}} delivered, not logged",
     "historyLogged": "Logged",
-    "historyViewPlan": "View plan",
     "historyColDelivered": "Delivered",
     "historyInventionSucceeded": "{{succeeded}} of {{runs}} succeeded",
     "historyEmptyTitle": "No delivered jobs yet",
