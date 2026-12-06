@@ -151,7 +151,7 @@ export function planLoop<P extends LegPlan>(input: LoopInput<P>): LoopPlan<P> | 
   const skipped = hubs
     .filter((hub) => !visited.has(hub))
     .map((hub): SkippedHub => {
-      const reachable = ranked.some((e) => e.path.includes(hub) && e.loop.jumps !== null);
+      const reachable = (input.visitAll ? widest : routed).some((e) => e.path.includes(hub));
       return { hub, reason: reachable ? 'earnsLess' : 'noRoute' };
     });
   const alternative =

@@ -85,6 +85,19 @@ describe('planLoop', () => {
       expect(loop.alternative).toEqual({ profit: 10, jumps: 16, iskPerJump: 10 / 16 });
     });
 
+    it('says a hub no loop through every reachable hub can route is skipped for want of a route', () => {
+      const loop = planLoop(
+        input({
+          hubs: ['a', 'b', 'c', 'x'],
+          start: 'a',
+          visitAll: true,
+          jumps: (from, to) =>
+            [from, to].includes('x') && [from, to].some((h) => h !== 'a' && h !== 'x') ? null : 1,
+        })
+      )!;
+      expect(loop.skipped).toEqual([{ hub: 'x', reason: 'noRoute' }]);
+    });
+
     it('is not given when the best loop already visits every hub', () => {
       expect(planLoop(input())!.alternative).toBeUndefined();
       expect(planLoop(input({ visitAll: true }))!.alternative).toBeUndefined();

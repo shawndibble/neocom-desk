@@ -698,7 +698,11 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
             ? null
             : {
                 ...sellNowFill,
-                set: (on) => setParams({ fill: on ? 'now' : 'off', route: on ? 'all' : 'best' }),
+                set: (on) =>
+                  setParams({
+                    fill: on ? 'now' : 'off',
+                    ...(!loopEditing.locked && { route: on ? 'all' : 'best' }),
+                  }),
               }
         }
         cargoControl={
