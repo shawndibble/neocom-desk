@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { RefineBasis } from '@/engine/market/appraisal';
+import type { AppraisalNetFees, RefineBasis } from '@/engine/market/appraisal';
 import { subtractOwned } from '@/engine/market/appraisalOwned';
+import type { ResolvedStandings } from '@/engine/market/standings';
 import {
   appraisalSellGroups,
   type AppraisalTurnInLookup,
@@ -35,14 +36,35 @@ function copyListOf<T>(items: readonly T[], toText: (items: readonly T[]) => str
 
 type Result = AppraisalController['result'];
 
+interface PlanInputs {
+  refineBasis: RefineBasis;
+  standing: ResolvedStandings;
+  pricePercent: number;
+  turnIn: AppraisalTurnInLookup<TurnInOfferDetail> | null;
+}
+
+function feesOf(result: NonNullable<Result>, standing: ResolvedStandings): AppraisalNetFees {
+  return {
+    accountingLevel: result.accountingLevel ?? 0,
+    brokerRelationsLevel: result.brokerRelationsLevel ?? 0,
+    standing,
+  };
+}
+
 function listsFor(
   result: Result,
   owned: ReadonlyMap<number, number> | null,
-  refineBasis: RefineBasis,
-  turnIn: AppraisalTurnInLookup<TurnInOfferDetail> | null
+  { refineBasis, standing, pricePercent, turnIn }: PlanInputs
 ): CopyListTexts {
   const sellGroups =
-    result === null ? null : appraisalSellGroups(result.appraisal, refineBasis, turnIn);
+    result === null
+      ? null
+      : appraisalSellGroups(result.appraisal, {
+          refineBasis,
+          fees: feesOf(result, standing),
+          pricePercent,
+          turnIn,
+        });
   const items = result?.appraisal.items ?? [];
   const multibuyItems = owned ? subtractOwned(items, owned) : items;
   const traders = traderListsFor(sellGroups?.turnIn ?? [], turnIn);
@@ -96,11 +118,15 @@ export function useAppraisalCopyLists({
   owned,
   settleLive,
   refineBasis,
+  standing,
+  pricePercent,
   turnIn = null,
 }: {
   result: Result;
   owned: ReadonlyMap<number, number> | null;
   refineBasis: RefineBasis;
+  standing: ResolvedStandings;
+  pricePercent: number;
   settleLive: AppraisalController['settleLive'];
   turnIn?: AppraisalTurnInLookup<TurnInOfferDetail> | null;
 }) {
@@ -113,10 +139,11 @@ export function useAppraisalCopyLists({
     return () => clearTimeout(timer);
   }, [copied]);
 
-  const copyLists = useMemo(
-    () => listsFor(result, owned, refineBasis, turnIn),
-    [result, owned, refineBasis, turnIn]
+  const plan = useMemo(
+    () => ({ refineBasis, standing, pricePercent, turnIn }),
+    [refineBasis, standing, pricePercent, turnIn]
   );
+  const copyLists = useMemo(() => listsFor(result, owned, plan), [result, owned, plan]);
 
   async function handleCopy(list: CopyList, trader?: string) {
     if (textOf(copyLists, list, trader).text === '' || busy.current) return;
@@ -128,8 +155,7 @@ export function useAppraisalCopyLists({
       await writeToClipboardLater(
         (async () => {
           const settled = (await settleLive()) ?? result;
-          const lists =
-            settled === result ? copyLists : listsFor(settled, owned, refineBasis, turnIn);
+          const lists = settled === result ? copyLists : listsFor(settled, owned, plan);
           const copy = textOf(lists, list, trader);
           if (copy.text === '') throw new Error('nothing to copy');
           count = copy.count;

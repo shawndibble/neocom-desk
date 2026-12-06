@@ -200,6 +200,8 @@ export function AppraisalPanel({
     owned,
     settleLive: controller.settleLive,
     refineBasis,
+    standing,
+    pricePercent,
     turnIn: turnIns.lookup,
   });
   const { janice, handleOpenInJanice, dismissJanice } = useAppraisalJanice({

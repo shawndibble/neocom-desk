@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { buildAppraisal, type AppraisalItem } from '@/engine/market/appraisal';
+import { ZERO_STANDINGS } from '@/engine/market/standings';
 import { configureClipboard } from '@/lib/clipboard';
 import type { AppraisalOutcome } from './appraisalData';
 import { useAppraisalCopyLists } from './useAppraisalCopyLists';
@@ -31,6 +32,8 @@ describe('useAppraisalCopyLists with live prices', () => {
         result: cached,
         owned: null,
         refineBasis: 'buy',
+        standing: ZERO_STANDINGS,
+        pricePercent: 100,
         settleLive: async () => live,
       })
     );
@@ -49,6 +52,8 @@ describe('useAppraisalCopyLists with live prices', () => {
         result: own,
         owned: null,
         refineBasis: 'buy',
+        standing: ZERO_STANDINGS,
+        pricePercent: 100,
         settleLive: async () => own,
       })
     );
@@ -63,7 +68,14 @@ describe('useAppraisalCopyLists with live prices', () => {
     let release: (value: AppraisalOutcome) => void = () => {};
     const settleLive = vi.fn(() => new Promise<AppraisalOutcome>((resolve) => (release = resolve)));
     const { result } = renderHook(() =>
-      useAppraisalCopyLists({ result: cached, owned: null, refineBasis: 'buy', settleLive })
+      useAppraisalCopyLists({
+        result: cached,
+        owned: null,
+        refineBasis: 'buy',
+        standing: ZERO_STANDINGS,
+        pricePercent: 100,
+        settleLive,
+      })
     );
 
     let first: Promise<void> = Promise.resolve();

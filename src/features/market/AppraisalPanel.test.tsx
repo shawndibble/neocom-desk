@@ -1105,7 +1105,7 @@ describe('AppraisalPanel — Copy lists', () => {
     appraisal: {
       ...APPRAISAL,
       items: [
-        { typeId: 2048, name: 'Damage Control II', quantity: 3, buy: 498_500, sell: 512_000 },
+        { typeId: 2048, name: 'Damage Control II', quantity: 3, buy: 498_500, sell: 560_000 },
         { typeId: 999, name: 'Civilian Gatling Railgun', quantity: 4, buy: null, sell: 1_000 },
         { typeId: 555, name: 'Cheap Widget', quantity: 7, buy: 200, sell: 151 },
       ],
@@ -1150,7 +1150,7 @@ describe('AppraisalPanel — Copy lists', () => {
     });
     renderPanel({ controller: controller({ result: LISTS_OUTCOME }) });
     await copy(/^List at undercut/);
-    expect(written).toEqual(['Damage Control II\t511900\nCivilian Gatling Railgun\t999.90']);
+    expect(written).toEqual(['Damage Control II\t559900\nCivilian Gatling Railgun\t999.90']);
     expect(await screen.findAllByText('List at undercut copied · 2 items')).not.toHaveLength(0);
     configureClipboard(null);
   });
