@@ -90,6 +90,7 @@ const ready: HaulingLoopState = {
     profit: 9_000_001,
     jumps: 27,
     iskPerJump: 333_333,
+    skipped: [],
   },
   hubOf: (id) => TRADE_HUBS.find((h) => h.id === id),
   startSystemId: JITA.systemId,
@@ -148,7 +149,7 @@ describe('HaulingLoopPanel', () => {
 
   it('lists every leg, marks the empty one, and opens the first carrying leg below', () => {
     renderPanel(ready);
-    expect(screen.getByText('empty')).toBeTruthy();
+    expect(screen.getByText('empty · nothing worth carrying')).toBeTruthy();
     expect(screen.getByText('Buy at Jita')).toBeTruthy();
     expect(screen.getByText('333,333')).toBeTruthy();
     expect(screen.getByText(/Your location is unknown/)).toBeTruthy();
@@ -158,6 +159,45 @@ describe('HaulingLoopPanel', () => {
   it('shows the line’s own margin under a bought item’s profit', () => {
     renderPanel(ready);
     expect(screen.getByText('+900.0% margin')).toBeTruthy();
+  });
+
+  it('shows what each leg sells for, so sales minus spend is the loop profit', () => {
+    renderPanel(ready);
+    expect(screen.getByText('10,000,000')).toBeTruthy();
+    expect(screen.getByText('1,000,001')).toBeTruthy();
+    expect(screen.getAllByText('2,000,000').length).toBeGreaterThan(0);
+  });
+
+  it('names a picked hub the loop skips', () => {
+    renderPanel({
+      ...ready,
+      loop: { ...ready.loop!, skipped: [{ hub: 'rens', reason: 'earnsLess' }] },
+    } as HaulingLoopState);
+    expect(screen.getByText('Skipped Rens: the loop earns more per jump without it.')).toBeTruthy();
+  });
+
+  it('says a skipped hub has no known route when its jumps are unknown', () => {
+    renderPanel({
+      ...ready,
+      loop: { ...ready.loop!, skipped: [{ hub: 'rens', reason: 'noRoute' }] },
+    } as HaulingLoopState);
+    expect(
+      screen.getByText('Skipped Rens: no known route to it with your route settings.')
+    ).toBeTruthy();
+  });
+
+  it('says why a leg is empty', () => {
+    const legs = ready.status === 'ready' ? ready.loop!.legs : [];
+    renderPanel({
+      ...ready,
+      loop: {
+        ...ready.loop!,
+        legs: legs.map((leg, i) =>
+          i === 2 && leg.plan ? { ...leg, plan: { ...leg.plan, binding: 'slots' as const } } : leg
+        ),
+      },
+    } as HaulingLoopState);
+    expect(screen.getByText('empty · no free order slot')).toBeTruthy();
   });
 
   it('splits a leg into what to buy, what to sell at the next hub, and what stays aboard', () => {

@@ -14926,6 +14926,9 @@
       "clearAll": "Clear all",
       "copyMultibuy": "Copy multibuy list",
       "copied": "Multibuy list copied",
+      "copyMultisell": "Copy multisell",
+      "multisellCopied": "Multisell list copied",
+      "multisellList": "Multisell list",
       "copyFailed": "Couldn't copy — copy the list below by hand.",
       "showMultibuyList": "Show multibuy list",
       "hideMultibuyList": "Hide multibuy list",
@@ -15185,6 +15188,7 @@
           "jumps": "Jumps",
           "hold": "Hold",
           "spend": "Spend",
+          "sell": "Sell",
           "cost": "Cost",
           "profit": "Profit",
           "sellAt": "Sell at",
@@ -15193,7 +15197,19 @@
           "sellPrice": "Sell price"
         },
         "route": "{{from}} → {{to}}",
-        "empty": "empty",
+        "emptyWhy": {
+          "toFirstHub": "empty · to the first hub",
+          "backToStart": "empty · back to the start",
+          "budget": "empty · Max spend used up",
+          "slots": "empty · no free order slot",
+          "nothing": "empty · nothing worth carrying"
+        },
+        "skipped": {
+          "earnsLess_one": "Skipped {{hubs}}: the loop earns more per jump without it.",
+          "earnsLess_other": "Skipped {{hubs}}: the loop earns more per jump without them.",
+          "noRoute_one": "Skipped {{hubs}}: no known route to it with your route settings.",
+          "noRoute_other": "Skipped {{hubs}}: no known route to them with your route settings."
+        },
         "carriedInM3": "· {{m3}} carried in",
         "carryOnTag": "(carry on)",
         "meta": {
@@ -15215,9 +15231,7 @@
         "staysLabel": "Items that stay aboard",
         "nothingBought": "Nothing to buy on this leg.",
         "copyFailed": "Couldn't copy the list.",
-        "fly": "Fly in Route Safety",
-        "copyMultisell": "Copy multisell",
-        "multisellCopied": "Multisell list copied"
+        "fly": "Fly in Route Safety"
       }
     },
     "appraisal": {

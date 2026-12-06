@@ -108,6 +108,7 @@ type CopiedList = 'multibuy' | 'multisell';
 type Planned = Leg & { plan: CarryLegPlan };
 
 const ITEM_TABLE_MIN_REM = 44;
+const LEG_TABLE_MIN_REM = 40;
 
 const lineKey = (line: CarryLine) => `${line.buyAt}>${line.typeId}`;
 const byProfit = (lines: readonly CarryLine[]) => [...lines].sort((a, b) => b.profit - a.profit);
@@ -115,6 +116,21 @@ const sumM3 = (lines: readonly CarryLine[]) => lines.reduce((sum, l) => sum + l.
 
 const hasCargo = (leg: Leg): leg is Planned =>
   leg.plan !== null && (leg.plan.bought.length > 0 || leg.plan.carriedIn.length > 0);
+
+const aboardOn = (plan: CarryLegPlan) => [...plan.carriedIn, ...plan.bought];
+
+const soldAt = (leg: Leg) =>
+  leg.plan === null
+    ? 0
+    : aboardOn(leg.plan)
+        .filter((line) => line.sellAt === leg.to)
+        .reduce((sum, line) => sum + line.cost + line.profit, 0);
+
+function emptyKey(leg: Leg): string {
+  if (leg.plan === null) return leg.from === HOME ? 'toFirstHub' : 'backToStart';
+  const { binding } = leg.plan;
+  return binding === 'budget' || binding === 'slots' ? binding : 'nothing';
+}
 
 function useLegColumns(nameOf: (id: string) => string): DataTableColumn<Leg>[] {
   const { t } = useTranslation();
@@ -143,7 +159,11 @@ function useLegColumns(nameOf: (id: string) => string): DataTableColumn<Leg>[] {
       align: 'right',
       render: (l) => {
         if (!hasCargo(l))
-          return <span className="text-text-dim">{t('market.hauling.loop.empty')}</span>;
+          return (
+            <span className="text-text-dim">
+              {t(`market.hauling.loop.emptyWhy.${emptyKey(l)}`)}
+            </span>
+          );
         const carried = sumM3(l.plan.carriedIn);
         return (
           <>
@@ -170,6 +190,15 @@ function useLegColumns(nameOf: (id: string) => string): DataTableColumn<Leg>[] {
         ) : (
           <span className="text-text-dim">—</span>
         ),
+    },
+    {
+      id: 'sell',
+      header: t('market.hauling.loop.columns.sell'),
+      align: 'right',
+      render: (l) => {
+        const sold = soldAt(l);
+        return sold > 0 ? formatIsk(sold, 0) : <span className="text-text-dim">—</span>;
+      },
     },
     {
       id: 'profit',
@@ -207,8 +236,8 @@ function LegItems({
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [widthRef, [cards = false]] = useElementNarrowerThan<HTMLDivElement>([ITEM_TABLE_MIN_REM]);
   const columns = useLoopLineColumns(leg.to, nameOf, rowOf, cards);
-  const { bought, carriedIn, holds } = leg.plan;
-  const aboard = [...carriedIn, ...bought];
+  const { bought, holds } = leg.plan;
+  const aboard = aboardOn(leg.plan);
   const toSell = aboard.filter((line) => line.sellAt === leg.to);
   const staying = aboard.filter((line) => line.sellAt !== leg.to);
   const openLine = aboard.find((line) => lineKey(line) === openKey);
@@ -283,7 +312,7 @@ function LegItems({
           t('market.hauling.loop.sections.sell', { hub: nameOf(leg.to) }),
           t('market.hauling.loop.meta.sell', { count: toSell.length }),
           copyButton(
-            t('market.hauling.loop.copyMultisell'),
+            t('market.hauling.copyMultisell'),
             multisellText(toSell.map((line) => ({ name: line.name, price: lineSellPrice(line) }))),
             'multisell'
           ),
@@ -361,6 +390,7 @@ function LoopReady({
   const selected = legs.find((l) => l.n === pickedLeg);
   const { copied, flash } = useCopyFeedback<CopiedList | 'failed'>(2000);
   const [folded, setFolded] = useState<ReadonlySet<LoopSection>>(new Set());
+  const [legsRef, [legCards = false]] = useElementNarrowerThan<HTMLDivElement>([LEG_TABLE_MIN_REM]);
   const toggleSection = (section: LoopSection) =>
     setFolded((current) => {
       const next = new Set(current);
@@ -397,12 +427,23 @@ function LoopReady({
     : t('market.hauling.loop.startUnknown', { hub: startHub?.systemName ?? '' });
   const spend = legs.reduce((sum, l) => sum + (l.plan?.cost ?? 0), 0);
   const emptyJumps = legs.reduce((sum, l) => (l.plan === null ? sum + (l.jumps ?? 0) : sum), 0);
+  const skippedLines = (['earnsLess', 'noRoute'] as const).flatMap((reason) => {
+    const named = loop.skipped.filter((s) => s.reason === reason).map((s) => nameOf(s.hub));
+    return named.length === 0
+      ? []
+      : [
+          t(`market.hauling.loop.skipped.${reason}`, {
+            count: named.length,
+            hubs: named.join(', '),
+          }),
+        ];
+  });
   const bindings = (Object.keys(BINDING_KEYS) as (keyof typeof BINDING_KEYS)[]).filter((binding) =>
     legs.some((l) => l.plan?.binding === binding)
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={legsRef} className="flex flex-col gap-4">
       <LoopShell cargoControl={cargoControl} meta={t('market.hauling.loop.bestOrder')}>
         <div className="flex flex-col gap-2 px-3 py-3">
           <p className="text-sm text-text-dim">{startLine}</p>
@@ -437,6 +478,11 @@ function LoopReady({
               />
             )}
           </StatChips>
+          {skippedLines.map((line) => (
+            <p key={line} className="text-sm text-text-dim">
+              {line}
+            </p>
+          ))}
           {bindings.map((binding) => (
             <p key={binding} className="text-sm text-text-dim">
               {t(BINDING_KEYS[binding])}
@@ -454,6 +500,7 @@ function LoopReady({
           selectedRowKey={pickedLeg}
           rowClickable={hasCargo}
           onRowClick={(l) => setPickedLeg(l.n)}
+          stacked={legCards}
           stackLayout="dense"
         />
         <div className="flex justify-end border-t border-line px-3 py-2.5">
@@ -475,7 +522,7 @@ function LoopReady({
         />
       )}
       {copied === 'multibuy' && <Toast message={t('market.hauling.copied')} />}
-      {copied === 'multisell' && <Toast message={t('market.hauling.loop.multisellCopied')} />}
+      {copied === 'multisell' && <Toast message={t('market.hauling.multisellCopied')} />}
       {copied === 'failed' && <Toast message={t('market.hauling.loop.copyFailed')} tone="danger" />}
     </div>
   );
