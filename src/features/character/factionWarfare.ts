@@ -32,26 +32,24 @@ export interface FactionWarfareWidgetData {
 }
 
 interface CharacterRead {
-  character: FwWidgetCharacter;
+  status: FwCharacterStatus;
   stats: FwStats | null;
   fetchedAtMs: number | null;
   fromCache: boolean;
 }
 
-async function readCharacter(
-  characterId: number,
-  name: string,
-  granted: boolean
-): Promise<CharacterRead> {
-  const base = { characterId, name };
-  if (!granted) {
-    return {
-      character: { ...base, status: 'needsPermission' },
-      stats: null,
-      fetchedAtMs: null,
-      fromCache: false,
-    };
-  }
+const noStats = (status: FwCharacterStatus): CharacterRead => ({
+  status,
+  stats: null,
+  fetchedAtMs: null,
+  fromCache: false,
+});
+
+const isGranted = (scopes: ReadonlyMap<number, ReadonlySet<string>>, characterId: number) =>
+  scopes.get(characterId)?.has(FW_SCOPE) ?? false;
+
+async function readCharacter(characterId: number, granted: boolean): Promise<CharacterRead> {
+  if (!granted) return noStats('needsPermission');
   const { fetchLive, conditional } = conditionalFetch((options) =>
     getCharacterFwStats(characterId, options)
   );
@@ -61,29 +59,22 @@ async function readCharacter(
       reportFetchFailure: true,
       authFailureEndpoint: 'getCharacterFwStats',
     });
-    if (cached === null) {
-      return {
-        character: { ...base, status: needsReauth ? 'needsPermission' : 'failed' },
-        stats: null,
-        fetchedAtMs: null,
-        fromCache: false,
-      };
-    }
+    if (cached === null) return noStats(needsReauth ? 'needsPermission' : 'failed');
     const stats = parseFwStats(cached.data);
     return {
-      character: { ...base, status: stats === null ? 'notEnlisted' : 'enlisted' },
+      status: stats === null ? 'notEnlisted' : 'enlisted',
       stats,
       fetchedAtMs: cached.fetchedAt.getTime(),
       fromCache: cached.fromCache,
     };
   } catch {
-    return {
-      character: { ...base, status: 'failed' },
-      stats: null,
-      fetchedAtMs: null,
-      fromCache: false,
-    };
+    return noStats('failed');
   }
+}
+
+export async function loadFwStats(characterId: number): Promise<FwStats | null> {
+  const scopes = await loadGrantedScopesByCharacter();
+  return (await readCharacter(characterId, isGranted(scopes, characterId))).stats;
 }
 
 export async function loadFactionWarfareWidget(): Promise<FactionWarfareWidgetData> {
@@ -91,14 +82,15 @@ export async function loadFactionWarfareWidget(): Promise<FactionWarfareWidgetDa
     db.characters.toArray(),
     loadGrantedScopesByCharacter(),
   ]);
-  const reads: CharacterRead[] = [];
+  const reads: (CharacterRead & { characterId: number; name: string })[] = [];
   const indexed = stored.map((character, index) => ({ character, index }));
   await mapWithConcurrencyLimit(indexed, ESI_FANOUT_CONCURRENCY, async ({ character, index }) => {
-    reads[index] = await readCharacter(
-      character.characterId,
-      character.name,
-      scopes.get(character.characterId)?.has(FW_SCOPE) ?? false
-    );
+    const { characterId, name } = character;
+    reads[index] = {
+      characterId,
+      name,
+      ...(await readCharacter(characterId, isGranted(scopes, characterId))),
+    };
   });
   const enlisted = reads.filter((read) => read.stats !== null);
   const factionNames = await resolveNames([
@@ -106,12 +98,12 @@ export async function loadFactionWarfareWidget(): Promise<FactionWarfareWidgetDa
   ]).catch(() => new Map<number, string>());
   const stamps = reads.flatMap((read) => (read.fetchedAtMs === null ? [] : [read.fetchedAtMs]));
   return {
-    characters: reads.map((read) => read.character),
+    characters: reads.map(({ characterId, name, status }) => ({ characterId, name, status })),
     rows: enlisted.map((read) => ({
       ...read.stats!,
-      key: String(read.character.characterId),
-      characterId: read.character.characterId,
-      characterName: read.character.name,
+      key: String(read.characterId),
+      characterId: read.characterId,
+      characterName: read.name,
       factionName: factionNames.get(read.stats!.factionId) ?? null,
     })),
     fetchedAt: stamps.length === 0 ? null : new Date(Math.min(...stamps)),
