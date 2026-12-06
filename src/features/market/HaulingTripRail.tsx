@@ -13,7 +13,7 @@ import { JumpsLink } from '@/features/route/JumpsLink';
 import { ROUTE_PREFERENCE_LABEL_KEYS } from '@/features/route/routePreferences';
 import { formatIsk, formatIskCompactSigned } from '@/lib/isk';
 import { useStickyClearance } from '@/lib/useStickyClearance';
-import { formatTripM3, shownUsedM3 } from './format';
+import { BINDING_KEYS, formatTripM3, shownUsedM3 } from './format';
 import { HaulingHoldMeters } from './HaulingHoldMeters';
 import { IskDelta } from '@/components/ui/IskDelta';
 import { iskTone, signedIsk } from '@/lib/signedIsk';
@@ -23,12 +23,6 @@ import { useHubJumps } from './useHubJumps';
 
 const isk = (value: number) => formatIsk(value, 0);
 const signed = (value: number) => signedIsk(value, 0);
-
-const BINDING_KEYS = {
-  sales: 'market.hauling.rail.limitedSales',
-  space: 'market.hauling.rail.limitedSpace',
-  budget: 'market.hauling.rail.limitedBudget',
-} as const satisfies Record<NonNullable<TripPlan['binding']>, string>;
 
 export interface HaulingTripRailProps {
   detail?: ReactNode | null;

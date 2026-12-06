@@ -1,3 +1,4 @@
+import type { TripPlan } from '@/engine/market/haulingPlan';
 import { formatMarketIsk } from '@/lib/isk';
 import { fixed1, fixedFormat } from '@/lib/fixedFormat';
 import { shownSecurity } from '@/engine/securityStatus';
@@ -70,3 +71,9 @@ export function shownAddedM3(
   const moved = shownUsedM3(after) - shownUsedM3(before);
   return moved === 0 ? rawM3 : moved;
 }
+
+export const BINDING_KEYS = {
+  sales: 'market.hauling.rail.limitedSales',
+  space: 'market.hauling.rail.limitedSpace',
+  budget: 'market.hauling.rail.limitedBudget',
+} as const satisfies Record<NonNullable<TripPlan['binding']>, string>;

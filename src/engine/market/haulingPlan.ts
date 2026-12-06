@@ -27,6 +27,7 @@ export interface TripCandidate {
   fees?: AppraisalNetFees;
   groupId?: number | null;
   categoryId?: number | null;
+  spaceWeight?: number;
 }
 
 export interface TripOverride {
@@ -199,7 +200,7 @@ function lineFor(
 
 const FILL_ORDER: readonly HoldKind[] = [...SPECIALISED_HOLD_KINDS, 'general'];
 
-function holdUses(holds: readonly CargoHold[] | null): HoldUse[] {
+export function holdUses(holds: readonly CargoHold[] | null): HoldUse[] {
   const byKind = new Map<HoldKind, number>();
   for (const { kind, capacityM3 } of holds ?? []) {
     if (capacityM3 > 0) byKind.set(kind, (byKind.get(kind) ?? 0) + capacityM3);
@@ -289,7 +290,10 @@ export function planTrip(input: PlanTripInput): TripPlan {
     const usableM3 = eligibleHolds(holds, candidate).reduce((sum, h) => sum + freeM3(h), 0);
     let scarcity = 0;
     if (spaceLimits && usableM3 > 0) {
-      scarcity = Math.max(scarcity, (atCap.filled * candidate.unitVolumeM3) / usableM3);
+      scarcity = Math.max(
+        scarcity,
+        (atCap.filled * candidate.unitVolumeM3 * (candidate.spaceWeight ?? 1)) / usableM3
+      );
     }
     if (remainingBudget !== null && remainingBudget > 0) {
       scarcity = Math.max(scarcity, atCap.cost / remainingBudget);

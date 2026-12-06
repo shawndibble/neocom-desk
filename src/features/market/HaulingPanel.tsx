@@ -643,8 +643,15 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
       <HaulingLoopPanel
         state={loopState}
         refresh={refreshLoop}
-        railShown={railShown}
         budgetSet={maxSpend !== null}
+        cargoSet={cargoSet}
+        cargoControl={
+          <HaulingCargoControl
+            characterId={activeCharacterId}
+            cargo={cargo}
+            onCargoChange={(next) => void setCargo(next)}
+          />
+        }
       />
     );
   } else if (bothAny) {
