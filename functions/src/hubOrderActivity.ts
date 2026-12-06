@@ -76,6 +76,20 @@ function addFill(side: SideActivity, units: number, price: number): void {
 
 export const SNAPSHOT_CRAWL_MS = 30 * MINUTE_MS;
 
+function opensInInterval(
+  prev: ReadonlyMap<number, HubOrder>,
+  prevAsOf: number
+): (order: HubOrder) => boolean {
+  const freshSince = prevAsOf - SNAPSHOT_CRAWL_MS;
+  let newestSettledIdInBook = 0;
+  for (const o of prev.values()) {
+    if (o.issuedMs <= freshSince && o.orderId > newestSettledIdInBook) {
+      newestSettledIdInBook = o.orderId;
+    }
+  }
+  return (order) => order.issuedMs > freshSince && order.orderId > newestSettledIdInBook;
+}
+
 export function diffHubOrders(
   prev: ReadonlyMap<number, HubOrder>,
   next: ReadonlyMap<number, HubOrder>,
@@ -83,12 +97,13 @@ export function diffHubOrders(
   nextAsOf: number
 ): Map<number, TypeActivity> {
   const activity = new Map<number, TypeActivity>();
+  const opensFresh = opensInInterval(prev, prevAsOf);
   for (const now of next.values()) {
     const before = prev.get(now.orderId);
     if (!before) {
       const side = sideOf(activity, now.typeId, now.isBuy);
       side.opened += 1;
-      if (now.issuedMs > prevAsOf - SNAPSHOT_CRAWL_MS) {
+      if (opensFresh(now)) {
         addFill(side, now.total - now.remain, now.price);
       }
       continue;
