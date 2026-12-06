@@ -5,6 +5,7 @@ import type { LadderLevel } from './haulingMarket';
 import {
   holdUses,
   planTrip,
+  postsOrder,
   type HoldUse,
   type TripCandidate,
   type TripLine,
@@ -39,6 +40,7 @@ export interface CarryInput {
   holds: readonly CargoHold[] | null;
   budget: number | null;
   fees: AppraisalNetFees;
+  orderSlots?: number | null;
 }
 
 const NO_OVERRIDES: ReadonlyMap<number, TripOverride> = new Map();
@@ -78,6 +80,7 @@ export function planCarry(input: CarryInput): (CarryLegPlan | null)[] {
   const legs: (CarryLegPlan | null)[] = [];
   let aboard: CarryLine[] = [];
   let left = input.budget;
+  let slotsLeft = input.orderSlots ?? null;
 
   for (const [i, from] of path.slice(0, -1).entries()) {
     aboard = aboard.filter((line) => line.sellAt !== from);
@@ -130,6 +133,7 @@ export function planCarry(input: CarryInput): (CarryLegPlan | null)[] {
       budgetIsk: left,
       fees,
       overrides: NO_OVERRIDES,
+      orderSlots: slotsLeft,
     });
 
     const bought = trip.lines
@@ -142,8 +146,10 @@ export function planCarry(input: CarryInput): (CarryLegPlan | null)[] {
       const key = soldKey(line.typeId, line.sellAt);
       sold.set(key, (sold.get(key) ?? 0) + line.quantity);
     }
+    const orders = bought.filter((line) => postsOrder(line.candidate)).length;
     legs.push({
       profit: trip.totals.profit,
+      orders,
       cost: trip.totals.cost,
       bought,
       carriedIn: aboard,
@@ -155,6 +161,7 @@ export function planCarry(input: CarryInput): (CarryLegPlan | null)[] {
     });
     aboard = [...aboard, ...bought];
     if (left !== null) left = Math.max(0, left - trip.totals.cost);
+    if (slotsLeft !== null) slotsLeft -= orders;
   }
   return legs;
 }

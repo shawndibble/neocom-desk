@@ -179,7 +179,7 @@ export interface HaulingFillOfferInput {
   current: readonly TripCandidate[];
   overrides: ReadonlyMap<number, TripOverride>;
   before: TripPlan;
-  base: Pick<Parameters<typeof planFill>[0], 'holds' | 'budgetIsk' | 'fees'>;
+  base: Pick<Parameters<typeof planFill>[0], 'holds' | 'budgetIsk' | 'fees' | 'orderSlots'>;
   categoryName: (categoryId: number) => string;
   pin: (lines: readonly { typeId: number; quantity: number }[]) => void;
 }

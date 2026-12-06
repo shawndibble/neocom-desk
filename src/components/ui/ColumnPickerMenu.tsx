@@ -21,7 +21,7 @@ import type { DataTableColumn } from './DataTable';
 interface ColumnPickerMenuProps<Id extends string, Row> {
   available: readonly Id[];
   visible: readonly Id[];
-  columnsById: Record<Id, DataTableColumn<Row>>;
+  columnsById: Record<Id, Pick<DataTableColumn<Row>, 'header'>>;
   onToggle: (id: Id) => void;
   buttonLabel: string;
   menuTitle: string;
