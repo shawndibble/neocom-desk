@@ -192,6 +192,55 @@ describe('SetWaypoints', () => {
     ).toBeInTheDocument();
   });
 
+  it('starts again at part 1 for another Character', async () => {
+    await seed([
+      { id: ONE, name: 'Pilot One', scopes: [WAYPOINT_SCOPE] },
+      { id: TWO, name: 'Pilot Two', scopes: [WAYPOINT_SCOPE] },
+    ]);
+    show([leg([JITA, PERIMETER]), leg([PERIMETER, UEDAMA]), leg([UEDAMA, PERIMETER])]);
+
+    const first = await screen.findByRole('button', { name: 'Set waypoints in game, part 1 of 2' });
+    await waitFor(() => expect(first).toBeEnabled());
+    await userEvent.click(first);
+    await screen.findByRole('button', { name: 'Set waypoints in game, part 2 of 2' });
+
+    await userEvent.click(
+      await screen.findByRole('combobox', { name: 'Character to set waypoints for' })
+    );
+    await userEvent.click(await screen.findByRole('option', { name: 'Pilot Two' }));
+    expect(
+      await screen.findByRole('button', { name: 'Set waypoints in game, part 1 of 2' })
+    ).toBeInTheDocument();
+  });
+
+  it('names the wormhole entrance on the last part', async () => {
+    await seed([{ id: ONE, name: 'Pilot One', scopes: [WAYPOINT_SCOPE] }]);
+    show([
+      leg([JITA, PERIMETER]),
+      leg([PERIMETER, UEDAMA]),
+      leg([UEDAMA, JITA, PERIMETER, THERA], HOLE),
+    ]);
+
+    const first = await screen.findByRole('button', { name: 'Set waypoints in game, part 1 of 2' });
+    await waitFor(() => expect(first).toBeEnabled());
+    await userEvent.click(first);
+    postAutopilotWaypointMock.mockClear();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Set waypoints in game, part 2 of 2' })
+    );
+
+    expect(
+      (
+        await screen.findAllByText(
+          'Waypoints set to Perimeter. Take the wormhole there, then set the rest from Thera. Your client plans the path to Perimeter with its own settings.'
+        )
+      ).length
+    ).toBeGreaterThan(0);
+    expect(postAutopilotWaypointMock.mock.calls).toEqual([
+      [ONE, PERIMETER, { clearOtherWaypoints: true }],
+    ]);
+  });
+
   it('sets waypoints only to a wormhole entrance, and says where to pick up', async () => {
     await seed([{ id: ONE, name: 'Pilot One', scopes: [WAYPOINT_SCOPE] }]);
     show([leg([JITA, PERIMETER, UEDAMA, THERA], HOLE)]);

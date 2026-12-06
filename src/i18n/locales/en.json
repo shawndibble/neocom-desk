@@ -19943,7 +19943,7 @@
     },
     "waypoints": {
       "action": "Set waypoints in game",
-      "actionPart": "Set waypoints in game, part {{part}} of {{count}}",
+      "actionPart": "Set waypoints in game, part {{part}} of {{total}}",
       "menuItem": "Set waypoint in game",
       "replaceMenuItem": "Replace destination in game",
       "addMenuItem": "Add waypoint in game",

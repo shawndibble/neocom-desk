@@ -66,7 +66,7 @@ export function SetWaypoints({
   const [progress, setProgress] = useState({ key: '', next: 0 });
   const { waypoints, cutOff } = waypointSequence(legs);
   const parts = waypointParts(waypoints);
-  const key = waypoints.join(',');
+  const key = `${characterId}:${waypoints.join(',')}`;
   const next = progress.key === key && progress.next < parts.length ? progress.next : 0;
 
   const blockedReason =
@@ -119,6 +119,11 @@ export function SetWaypoints({
     }
   }
 
+  const label = sending
+    ? t('travel.waypoints.sending')
+    : parts.length > 1
+      ? t('travel.waypoints.actionPart', { part: next + 1, total: parts.length })
+      : t('travel.waypoints.action');
   const sendButton = (
     <Button
       size="sm"
@@ -129,11 +134,7 @@ export function SetWaypoints({
         if (blockedReason === null && characterId !== null) void send(characterId);
       }}
     >
-      {sending
-        ? t('travel.waypoints.sending')
-        : parts.length > 1
-          ? t('travel.waypoints.actionPart', { part: next + 1, count: parts.length })
-          : t('travel.waypoints.action')}
+      {label}
     </Button>
   );
   return (
