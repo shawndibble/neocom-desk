@@ -1,11 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { HintText } from '@/components/ui/HintText';
-import type { RouteSafetyTrip } from '@/engine/route/routeSafetyTrip';
-import { useTripTime } from '@/features/route/useTripTime';
+import type { TripTimeState } from '@/features/route/useTripTime';
 
-export function TripTimeLine({ trip }: { trip: RouteSafetyTrip }) {
+export function TripTimeLine({ state }: { state: TripTimeState }) {
   const { t } = useTranslation();
-  const state = useTripTime(trip);
   if (state.kind === 'loading' || state.kind === 'unavailable') return null;
   if (state.kind === 'no-ship') {
     return <p className="text-xs text-text-dim">{t('travel.tripTime.noShip')}</p>;
@@ -20,7 +18,6 @@ export function TripTimeLine({ trip }: { trip: RouteSafetyTrip }) {
         warp: minutes(time.warpToZeroSeconds),
         autopilot: minutes(time.autopilotSeconds),
       })}
-      {time.partial && <span> {t('travel.tripTime.partial')}</span>}
     </p>
   );
 }

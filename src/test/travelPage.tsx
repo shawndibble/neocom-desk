@@ -172,8 +172,15 @@ export async function systemPickerInput(): Promise<HTMLElement> {
 }
 
 export function routeFact(label: string) {
-  const summary = within(screen.getByRole('group', { name: 'Route summary' }));
-  return summary.getByText(label, { selector: 'span' }).parentElement?.lastElementChild
+  const cards = within(screen.getByRole('radiogroup', { name: 'Route preference' }));
+  const chosen = cards.getByRole('radio', { checked: true });
+  return within(chosen).getByText(label, { selector: 'dt' }).nextElementSibling?.textContent;
+}
+
+export function wayCost(label: string) {
+  return screen
+    .getAllByText(label, { selector: 'span' })
+    .find((span) => span.lastElementChild?.classList.contains('tabular-nums'))?.lastElementChild
     ?.textContent;
 }
 

@@ -26,6 +26,106 @@ function Dot() {
   );
 }
 
+function DotLine({ items }: { items: readonly ReactNode[] }) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-text-dim">
+      {items.map((item, index) => (
+        <span key={index} className="inline-flex gap-1.5 whitespace-nowrap">
+          {item}
+          {index < items.length - 1 && <Dot />}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function Cost({ label, value }: { label: string; value: string }) {
+  return (
+    <span>
+      {label} <span className="font-semibold text-text tabular-nums">{value}</span>
+    </span>
+  );
+}
+
+function useWayCosts(way: RouteSafetyWay | undefined): ReactNode[] {
+  const { t } = useTranslation();
+  if (!way?.summary) return [];
+  const { jump, holes, bridges, summary } = way;
+  if (!jump && holes.length === 0 && bridges.length === 0) return [];
+  const byGate = summary.jumps - holes.length - bridges.length - (jump?.jumps ?? 0);
+  const costs: ReactNode[] = [
+    <Cost key="gate" label={t('travel.summary.byGateLabel')} value={formatNumber(byGate)} />,
+  ];
+  if (jump) {
+    costs.push(
+      <Cost
+        key="drive"
+        label={t('travel.summary.driveLabel')}
+        value={t('travel.jumpDrive.driveValue', {
+          jumps: formatNumber(jump.jumps),
+          ly: fixed1(jump.totalLy),
+        })}
+      />
+    );
+  }
+  if (holes.length > 0) {
+    costs.push(
+      <Cost key="hole" label={t('travel.summary.holesLabel')} value={formatNumber(holes.length)} />
+    );
+  }
+  if (bridges.length > 0) {
+    costs.push(
+      <Cost
+        key="bridge"
+        label={t('travel.summary.bridgesLabel')}
+        value={formatNumber(bridges.length)}
+      />
+    );
+  }
+  if (jump) {
+    costs.push(
+      <Cost
+        key="fuel"
+        label={t('travel.summary.fuelLabel')}
+        value={t('travel.jumpDrive.fuelValue', { count: jump.fuel, fuel: formatNumber(jump.fuel) })}
+      />,
+      <Cost
+        key="arrive"
+        label={t('travel.summary.arriveLabel')}
+        value={t('travel.jumpDrive.arriveValue', {
+          time: formatDuration(Math.round(jump.arriveMinutes) * 60),
+        })}
+      />
+    );
+  }
+  return costs;
+}
+
+function WayNotes({
+  jump,
+  costs,
+  to,
+  startNote,
+  gateLegsOnly,
+}: {
+  jump: boolean;
+  costs: boolean;
+  to: string;
+  startNote: string | null;
+  gateLegsOnly: boolean;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {jump && <p className="text-sm text-text-dim">{t('travel.jumpDrive.caveat', { to })}</p>}
+      {jump && startNote && <p className="text-sm text-text-dim">{startNote}</p>}
+      {costs && gateLegsOnly && (
+        <p className="text-sm text-text-dim">{t('travel.tripTime.gateLegsOnly')}</p>
+      )}
+    </>
+  );
+}
+
 function useWayLabel() {
   const { t } = useTranslation();
   return (way: RouteSafetyWay) =>
@@ -43,6 +143,7 @@ function WayBox({
   nameOf,
   now,
   startNote,
+  gateLegsOnly,
   onUse,
 }: {
   way: RouteSafetyWay;
@@ -51,18 +152,24 @@ function WayBox({
   nameOf: (systemId: number) => string;
   now: number;
   startNote: string | null;
+  gateLegsOnly: boolean;
   onUse: (pin: string | null) => void;
 }) {
   const { t } = useTranslation();
   const label = useWayLabel()(way);
+  const costs = useWayCosts(way.inUse ? way : undefined);
   const { summary } = way;
   const facts: string[] = [];
   const { jump } = way;
   if (jump) {
+    if (!way.inUse) {
+      facts.push(
+        t('travel.jumpDrive.wayJumps', { count: jump.jumps }),
+        t('travel.jumpDrive.wayLy', { ly: fixed1(jump.totalLy) }),
+        t('travel.jumpDrive.fuelValue', { count: jump.fuel, fuel: formatNumber(jump.fuel) })
+      );
+    }
     facts.push(
-      t('travel.jumpDrive.wayJumps', { count: jump.jumps }),
-      t('travel.jumpDrive.wayLy', { ly: fixed1(jump.totalLy) }),
-      t('travel.jumpDrive.fuelValue', { count: jump.fuel, fuel: formatNumber(jump.fuel) }),
       t('travel.jumpDrive.wayFatigue', {
         time: formatDuration(Math.round(jump.fatigueMinutes) * 60),
       })
@@ -109,18 +216,15 @@ function WayBox({
               : t('travel.ways.noRoute', { to })}
           </span>
         </div>
-        {facts.length > 0 && (
-          <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-text-dim">
-            {facts.map((fact, index) => (
-              <span key={fact} className="inline-flex gap-1.5">
-                {index > 0 && <Dot />}
-                {fact}
-              </span>
-            ))}
-          </p>
-        )}
-        {jump && <p className="text-sm text-text-dim">{t('travel.jumpDrive.caveat', { to })}</p>}
-        {jump && startNote && <p className="text-sm text-text-dim">{startNote}</p>}
+        {costs.length > 0 && <DotLine items={costs} />}
+        {facts.length > 0 && <DotLine items={facts} />}
+        <WayNotes
+          jump={jump !== null}
+          costs={costs.length > 0}
+          to={to}
+          startNote={startNote}
+          gateLegsOnly={gateLegsOnly}
+        />
         {way.bridges.map(({ from, to: bridgeTo, gate }) => (
           <p
             key={`bridge-${from}-${bridgeTo}`}
@@ -174,6 +278,8 @@ export interface LegWaysProps {
   bridges: 'off' | 'none' | 'known';
   onSetUpBridges: (mode: 'search' | 'paste') => void;
   jumpStartNote: string;
+  jumpStartLeg: number;
+  gateLegsOnly: boolean;
   onUse: (pin: string | null) => void;
 }
 
@@ -216,32 +322,42 @@ function LegWaysPanel({
   bridges,
   onSetUpBridges,
   jumpStartNote,
+  jumpStartLeg,
+  gateLegsOnly,
   onUse,
-}: LegWaysProps) {
+  showOthers,
+  compare,
+}: LegWaysProps & { showOthers: boolean; compare?: ReactNode }) {
   const { t } = useTranslation();
   const ends = { number, from: nameOf(leg.from), to: nameOf(leg.to) };
-  const startNote = number === 1 ? jumpStartNote : null;
+  const startNote = number === jumpStartLeg ? jumpStartNote : null;
   return (
     <section aria-label={t('travel.ways.label', { number })} className="space-y-1.5">
       <h3 className={eyebrowClassName}>
         {multiStop ? t('travel.ways.title', ends) : t('travel.ways.titleRoute', ends)}
       </h3>
       <ul className="grid gap-1.5 @xl:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-1">
-        {leg.ways.map((way) => (
-          <WayBox
-            key={`${way.kind}-${way.pin ?? ''}`}
-            way={way}
-            number={number}
-            to={ends.to}
-            nameOf={nameOf}
-            now={now}
-            startNote={startNote}
-            onUse={onUse}
-          />
-        ))}
-        {bridges === 'none' && <BridgeSetupBox onSetUpBridges={onSetUpBridges} />}
+        {leg.ways
+          .filter((way) => showOthers || way.inUse)
+          .map((way) => (
+            <WayBox
+              key={`${way.kind}-${way.pin ?? ''}`}
+              way={way}
+              number={number}
+              to={ends.to}
+              nameOf={nameOf}
+              now={now}
+              startNote={startNote}
+              gateLegsOnly={gateLegsOnly}
+              onUse={onUse}
+            />
+          ))}
+        {showOthers && bridges === 'none' && <BridgeSetupBox onSetUpBridges={onSetUpBridges} />}
       </ul>
-      {holes === 'off' && <p className="text-sm text-text-dim">{t('travel.ways.holesHint')}</p>}
+      {compare}
+      {showOthers && holes === 'off' && (
+        <p className="text-sm text-text-dim">{t('travel.ways.holesHint')}</p>
+      )}
     </section>
   );
 }
@@ -294,8 +410,10 @@ export function LegBody({ children, ...props }: LegWaysProps & { children: React
   const { t } = useTranslation();
   const isPhone = useIsPhone();
   const [open, setOpen] = useState(false);
-  const { leg, holes, bridges, nameOf } = props;
+  const { leg, holes, bridges, nameOf, gateLegsOnly } = props;
   const showWays = leg.ways.length > 1 || bridges === 'none';
+  const lone = showWays ? undefined : leg.ways.find((way) => way.inUse);
+  const costs = useWayCosts(lone);
   const noteKey =
     leg.pinNote === 'no-list' ? (holes === 'loading' ? null : `no-list-${holes}`) : leg.pinNote;
   const note =
@@ -308,6 +426,14 @@ export function LegBody({ children, ...props }: LegWaysProps & { children: React
   return (
     <div className="space-y-2">
       {note && <LiveNote className="text-sm text-text-dim">{note}</LiveNote>}
+      {costs.length > 0 && <DotLine items={costs} />}
+      <WayNotes
+        jump={!!lone?.jump}
+        costs={costs.length > 0}
+        to={nameOf(leg.to)}
+        startNote={props.number === props.jumpStartLeg ? props.jumpStartNote : null}
+        gateLegsOnly={gateLegsOnly}
+      />
       <div className="@container">
         <div
           className={cx(
@@ -317,20 +443,21 @@ export function LegBody({ children, ...props }: LegWaysProps & { children: React
         >
           {showWays && (
             <div className="@5xl:order-last">
-              {isPhone ? (
-                <>
-                  <PhoneLine
-                    leg={leg}
-                    number={props.number}
-                    nameOf={nameOf}
-                    open={open}
-                    onToggle={() => setOpen((was) => !was)}
-                  />
-                  {open && <LegWaysPanel {...props} />}
-                </>
-              ) : (
-                <LegWaysPanel {...props} />
-              )}
+              <LegWaysPanel
+                {...props}
+                showOthers={!isPhone || open}
+                compare={
+                  isPhone && (
+                    <PhoneLine
+                      leg={leg}
+                      number={props.number}
+                      nameOf={nameOf}
+                      open={open}
+                      onToggle={() => setOpen((was) => !was)}
+                    />
+                  )
+                }
+              />
             </div>
           )}
           <div className="min-w-0">{children}</div>

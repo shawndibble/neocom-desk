@@ -1,7 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RouteSafetyTrip } from '@/engine/route/routeSafetyTrip';
-import { TripTimeLine } from './TripTimeLine';
+import { useTripTime } from '@/features/route/useTripTime';
+import { TripTimeLine as Line } from './TripTimeLine';
 import '@/i18n';
 
 const state = vi.hoisted(() => ({
@@ -22,6 +23,10 @@ const trip = (entry2: unknown) =>
     stopIndexes: [1],
   }) as unknown as RouteSafetyTrip;
 
+function TripTimeLine({ trip }: { trip: RouteSafetyTrip }) {
+  return <Line state={useTripTime(trip)} />;
+}
+
 describe('TripTimeLine', () => {
   beforeEach(() => {
     state.ship = { typeId: 7, name: 'Charon', massKg: 1e9 };
@@ -41,17 +46,6 @@ describe('TripTimeLine', () => {
     const [warp, auto] = [...line.textContent!.matchAll(/(\d+) min/g)].map((m) => Number(m[1]));
     expect(line).toHaveTextContent('≈');
     expect(auto).toBeGreaterThanOrEqual(warp);
-    expect(line).not.toHaveTextContent('Gate legs only');
-  });
-
-  it('says the figure covers gate legs only when a hop is not by gate', async () => {
-    const mixed = {
-      rows: [row(1, null), row(2, { kind: 'gate' }), row(3, { kind: 'bridge' })],
-      stopIndexes: [2],
-    } as unknown as RouteSafetyTrip;
-    state.gates = { 1: [2, 149_598, 0, 0], 2: [1, 149_598, 0, 0] };
-    render(<TripTimeLine trip={mixed} />);
-    expect(await screen.findByText(/Gate legs only/)).toBeInTheDocument();
   });
 
   it('shows nothing when a gate position is missing', async () => {

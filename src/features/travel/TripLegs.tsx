@@ -24,7 +24,16 @@ export function TripLegs({
   killsOf: (systemId: number) => RouteKillsCell;
   avoidAction: (leg: RouteSafetyLeg, row: RouteSafetyRow) => (() => void) | null;
   holes?: HoleRowProps;
-  ways: Pick<LegWaysProps, 'now' | 'holes' | 'bridges' | 'onSetUpBridges' | 'jumpStartNote'>;
+  ways: Pick<
+    LegWaysProps,
+    | 'now'
+    | 'holes'
+    | 'bridges'
+    | 'onSetUpBridges'
+    | 'jumpStartNote'
+    | 'jumpStartLeg'
+    | 'gateLegsOnly'
+  >;
   onUse: (index: number, pin: string | null) => void;
 }) {
   const { t } = useTranslation();

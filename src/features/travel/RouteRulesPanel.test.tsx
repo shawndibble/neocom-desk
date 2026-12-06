@@ -56,7 +56,6 @@ function renderPanel({
   return render(
     <RouteRulesPanel
       preference="prefer-highsec"
-      onPreferenceChange={() => undefined}
       holeQuery={holeQuery}
       onHoleChange={onHoleChange}
       bridges={{
@@ -85,7 +84,7 @@ describe('RouteRulesPanel › More route options', () => {
     renderPanel();
 
     expect(await screen.findByText('Also avoid')).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Route preference' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Route preference' })).toBeNull();
     const toggle = screen.getByRole('button', { name: /More route options/ });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(
@@ -99,6 +98,7 @@ describe('RouteRulesPanel › More route options', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByRole('checkbox', { name: /Route through Thera/ })).toHaveLength(1);
     expect(screen.getByRole('checkbox', { name: /jump bridges/i })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Route ship' })).toBeNull();
   });
 
   it('says from the closed state how many of its hidden rules are on', async () => {
@@ -136,7 +136,7 @@ describe('RouteHoleFields › My ship', () => {
     const user = userEvent.setup();
     const onChange = renderFields();
 
-    await user.click(screen.getByRole('combobox', { name: 'Ship I am moving' }));
+    await user.click(screen.getByRole('combobox', { name: 'Route ship' }));
     await user.click(await screen.findByRole('option', { name: 'Raven' }));
 
     expect(onChange).toHaveBeenCalledWith({ field: 'shipSize', value: 'large' });
@@ -150,7 +150,7 @@ describe('RouteHoleFields › My ship', () => {
     const user = userEvent.setup();
     const onChange = renderFields();
 
-    await user.click(screen.getByRole('combobox', { name: 'Ship I am moving' }));
+    await user.click(screen.getByRole('combobox', { name: 'Route ship' }));
     await user.click(await screen.findByRole('option', { name: 'Orca' }));
 
     expect(onChange).not.toHaveBeenCalled();
@@ -163,7 +163,7 @@ describe('RouteHoleFields › My ship', () => {
     const size = within(screen.getByRole('group', { name: 'My ship fits' }));
     expect(size.getByText('S').closest('button')).toBeDisabled();
     expect(screen.getByRole('spinbutton')).toBeDisabled();
-    expect(screen.getByRole('combobox', { name: 'Ship I am moving' })).toBeEnabled();
+    expect(screen.getByRole('combobox', { name: 'Route ship' })).toBeEnabled();
   });
 });
 
