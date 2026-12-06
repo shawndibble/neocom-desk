@@ -30,6 +30,7 @@ import {
   type MoveHull,
   type MoveHullOwnedAt,
   type PackHold,
+  type ShipItem,
 } from '@/engine/assets/movePlan';
 import {
   loadOtherCharactersAssetsDetailed,
@@ -70,6 +71,7 @@ import {
   fittedRigCounts,
   pickerStacks,
   selectedPlanCharacters,
+  shipContents,
   type MovePlanSource,
   type PickerStack,
 } from './movePlanInput';
@@ -98,6 +100,7 @@ interface Loaded {
   systemsById: Awaited<ReturnType<typeof loadSolarSystemsById>>;
   hues: Map<number, number>;
   rigs: Map<number, number>;
+  contents: Map<number, ShipItem[]>;
   skipped: SkippedCharacterAssets[];
   pilotName: string | null;
 }
@@ -126,7 +129,13 @@ async function load(
     })
   );
   const stacks = pickerStacks(sources, shipTypeIds);
-  const stackTypeIds = [...new Set(stacks.map((s) => s.typeId))];
+  const contents = shipContents(sources, shipTypeIds);
+  const stackTypeIds = [
+    ...new Set([
+      ...stacks.map((s) => s.typeId),
+      ...[...contents.values()].flat().map((i) => i.typeId),
+    ]),
+  ];
   const [typeNames, unitM3, systemsById] = await Promise.all([
     loadTypeNames(stackTypeIds),
     loadTypePackagedVolumes(stackTypeIds, shipTypeIds),
@@ -165,6 +174,7 @@ async function load(
     systemsById,
     hues,
     rigs,
+    contents,
     skipped,
     pilotName,
   };
@@ -402,6 +412,19 @@ function MovePlanTabBody({
     setSearchedStation(searched);
   }
 
+  async function ensureHolds(typeIds: readonly number[], profile: PilotProfile): Promise<number> {
+    const todo = [...new Set(typeIds)].filter((id) => !hullHolds.current.has(id));
+    let failures = 0;
+    await mapWithConcurrencyLimit(todo, HULL_CONCURRENCY, async (typeId) => {
+      try {
+        hullHolds.current.set(typeId, await hullPackHolds(typeId, profile));
+      } catch {
+        failures += 1;
+      }
+    });
+    return failures;
+  }
+
   async function loadHulls(): Promise<{
     hulls: MoveHull[];
     sizing: PlanState['haulerSizing'];
@@ -416,15 +439,10 @@ function MovePlanTabBody({
       buildHullCatalogue([...catalogue.groupsById.values()], catalogue.marketTypes).find(
         (c) => c.name === HAULER_CLASS
       )?.hulls ?? [];
-    const todo = haulers.filter((h) => !hullHolds.current.has(h.typeId));
-    let sizingFailures = 0;
-    await mapWithConcurrencyLimit(todo, HULL_CONCURRENCY, async (hull) => {
-      try {
-        hullHolds.current.set(hull.typeId, await hullPackHolds(hull.typeId, profile));
-      } catch {
-        sizingFailures += 1;
-      }
-    });
+    const sizingFailures = await ensureHolds(
+      haulers.map((h) => h.typeId),
+      profile
+    );
     const owned = new Set(
       loaded.sources.flatMap((s) => s.assets.filter((a) => a.is_singleton).map((a) => a.type_id))
     );
@@ -453,6 +471,13 @@ function MovePlanTabBody({
     return { hulls, sizing: sizingFailures > 0 && hulls.length === 0 ? 'unavailable' : undefined };
   }
 
+  async function loadShipHolds(typeIds: readonly number[]): Promise<Map<number, PackHold[]>> {
+    const { profile, profileFailed, skillsKnown } = hullSource.current;
+    if (!profile || profileFailed || !skillsKnown) return new Map();
+    await ensureHolds(typeIds, profile);
+    return new Map(typeIds.map((id) => [id, hullHolds.current.get(id) ?? []]));
+  }
+
   async function computePlan(
     inputs: PlanInputs,
     packedIds: ReadonlySet<number>,
@@ -477,13 +502,21 @@ function MovePlanTabBody({
           : system;
     const { hulls, sizing } = await loadHulls();
     const characters = selectedPlanCharacters(loaded.sources, loaded.shipTypeIds, inputs.selected);
-    const prices = await loadHaulPrices(characters.flatMap((c) => c.assets.map((a) => a.typeId)));
+    const picked = characters.flatMap((c) => c.assets);
+    const prices = await loadHaulPrices([
+      ...picked.map((a) => a.typeId),
+      ...picked.flatMap((a) => loaded.contents.get(a.itemId) ?? []).map((i) => i.typeId),
+    ]);
     const base = {
       destinationLocationIds: atPlace,
       characters,
       unitM3: loaded.unitM3,
       unitIsk: prices.unitIsk,
       shipTypeIds: loaded.shipTypeIds,
+      shipContents: loaded.contents,
+      shipHolds: await loadShipHolds(
+        picked.filter((a) => loaded.shipTypeIds.has(a.typeId)).map((a) => a.typeId)
+      ),
       hulls,
     };
     const plan = planMove({

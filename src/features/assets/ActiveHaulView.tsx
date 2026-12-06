@@ -406,7 +406,10 @@ function StopActionRow({
   const { t } = useTranslation();
   const label =
     action.kind === 'take'
-      ? t('assets.movePlan.haul.stopTake', { ships: action.ships.join(', ') })
+      ? t(action.load ? 'assets.movePlan.haul.stopTakeLoad' : 'assets.movePlan.haul.stopTake', {
+          ships: action.ships.join(', '),
+          volume: formatCubicMetres(action.load?.m3 ?? 0),
+        })
       : t(
           action.kind === 'load'
             ? 'assets.movePlan.haul.stopLoad'
@@ -420,7 +423,7 @@ function StopActionRow({
     action.kind === 'drop' ? 'text-warning' : 'text-accent',
     done && 'opacity-60'
   );
-  const items = action.kind === 'take' ? null : action.stacks;
+  const items = action.kind === 'take' ? (action.load?.stacks ?? null) : action.stacks;
   if (!items) {
     return (
       <div className={cx('mt-1', tone)}>

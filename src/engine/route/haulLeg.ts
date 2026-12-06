@@ -57,10 +57,14 @@ export function legHold(
 
 export type StopAction =
   | { kind: 'load' | 'drop'; m3: number; stacks: HaulStack[] | null }
-  | { kind: 'take'; ships: string[] };
+  | { kind: 'take'; ships: string[]; load?: { m3: number; stacks: HaulStack[] } };
 
 export function legStopAction(legs: readonly HaulLeg[], leg: HaulLeg): StopAction | null {
-  if (leg.ships) return leg.kind === 'pickup' ? { kind: 'take', ships: leg.ships } : null;
+  if (leg.ships) {
+    if (leg.kind !== 'pickup') return null;
+    const load = leg.stacks?.length ? { load: { m3: leg.m3, stacks: leg.stacks } } : {};
+    return { kind: 'take', ships: leg.ships, ...load };
+  }
   if (leg.kind === 'pickup') {
     return { kind: 'load', m3: leg.m3, stacks: leg.stacks?.length ? leg.stacks : null };
   }
