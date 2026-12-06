@@ -191,6 +191,29 @@ describe('planCarry', () => {
     expect(legs[1]!.bought).toMatchObject([{ typeId: 5, sellAt: 'a' }]);
   });
 
+  it('posts no more sell orders across the whole loop than the free order slots', () => {
+    const legs = planCarry(
+      input(
+        { 'a>b': [row(1, {}, 50), row(2, {}, 40)], 'b>c': [row(3, {}, 30), row(4, {}, 20)] },
+        { holds: null, orderSlots: 3 }
+      )
+    );
+    expect(legs[0]!.bought.map((l) => l.typeId)).toEqual([1, 2]);
+    expect(legs[1]!.bought.map((l) => l.typeId)).toEqual([3]);
+    expect(legs[1]!.binding).toBe('slots');
+  });
+
+  it('needs no order slot for an item sold now to buy orders', () => {
+    const ladder = [{ price: 150, units: 1000, orders: 1 }];
+    const legs = planCarry(
+      input(
+        { 'a>b': [row(1, { destBuyLadder: ladder })], 'b>c': [row(2, { destBuyLadder: ladder })] },
+        { holds: null, orderSlots: 0 }
+      )
+    );
+    expect(legs.map((leg) => leg!.bought.length)).toEqual([1, 1]);
+  });
+
   it('prefers a deep near market to a thin far one that pays a little more per unit', () => {
     const [leg] = planCarry(
       input(

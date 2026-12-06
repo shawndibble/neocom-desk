@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
   Button,
+  CollapsiblePanel,
   DataTable,
   EmptyState,
   FilterChip,
@@ -16,24 +17,35 @@ import {
   Toast,
 } from '@/components/ui';
 import { buttonClassName } from '@/components/ui/buttonClassName';
-import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import type { DataTableColumn } from '@/components/ui/dataTableTypes';
 import { IskDelta } from '@/components/ui/IskDelta';
 import type { CarryLegPlan, CarryLine } from '@/engine/market/haulingCarry';
 import { HOME, type LoopLeg } from '@/engine/market/haulingLoop';
-import { holdsCapacityM3, holdsUsedM3, multibuyText } from '@/engine/market/haulingPlan';
+import {
+  holdsCapacityM3,
+  holdsUsedM3,
+  multibuyText,
+  multisellText,
+} from '@/engine/market/haulingPlan';
 import { routeStopsHref } from '@/features/route/routeSafetyLink';
 import { useSystemName } from '@/features/route/useSolarSystems';
 import { writeToClipboard } from '@/lib/clipboard';
 import { formatCount } from '@/lib/formatCount';
 import { formatIsk } from '@/lib/isk';
-import { BINDING_KEYS, formatTripM3, loadNoteText } from './format';
+import { BINDING_KEYS, formatTripM3, loadNoteText, slotsFreeText } from './format';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { useElementNarrowerThan } from '@/lib/useElementNarrowerThan';
 import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
 import { HAUL_SHAPES, type HaulShape } from './haulingData';
 import { HaulingItemActions, HaulingItemDetail } from './HaulingItemDetail';
 import type { HaulingLoopResult, HaulingLoopState } from './useHaulingLoop';
+import {
+  loopDefaultSort,
+  lineSellPrice,
+  useLoopLineColumns,
+  type LoopSection,
+} from './useHaulingLoopColumns';
+import type { OrderSlots } from './useOrderSlots';
 
 type LoopHubId = TradeHub['id'];
 
@@ -92,6 +104,7 @@ export function LoopHubChips({
 }
 
 type Leg = LoopLeg<CarryLegPlan> & { n: number };
+type CopiedList = 'multibuy' | 'multisell';
 type Planned = Leg & { plan: CarryLegPlan };
 
 const ITEM_TABLE_MIN_REM = 44;
@@ -173,111 +186,73 @@ function useLegColumns(nameOf: (id: string) => string): DataTableColumn<Leg>[] {
   ];
 }
 
-function useLineColumns(
-  leg: Leg,
-  nameOf: (id: string) => string
-): Record<'bought' | 'carried', DataTableColumn<CarryLine>[]> {
-  const { t } = useTranslation();
-  const item: DataTableColumn<CarryLine> = {
-    id: 'item',
-    header: t('market.hauling.columns.item'),
-    primary: true,
-    render: (line) => <span className={entityLinkClassName()}>{line.name}</span>,
-  };
-  const bring: DataTableColumn<CarryLine> = {
-    id: 'bring',
-    header: t('market.hauling.columns.bring'),
-    align: 'right',
-    render: (line) => formatCount(line.quantity),
-  };
-  const sellAt: DataTableColumn<CarryLine> = {
-    id: 'sellAt',
-    header: t('market.hauling.loop.columns.sellAt'),
-    render: (line) => (
-      <>
-        {nameOf(line.sellAt)}
-        {line.sellAt !== leg.to && (
-          <span className="text-text-dim"> {t('market.hauling.loop.carryOnTag')}</span>
-        )}
-      </>
-    ),
-  };
-  const m3: DataTableColumn<CarryLine> = {
-    id: 'm3',
-    header: t('market.hauling.columns.m3'),
-    align: 'right',
-    render: (line) => formatTripM3(line.volumeM3),
-  };
-  const carried: DataTableColumn<CarryLine>[] = [
-    item,
-    bring,
-    {
-      id: 'boughtAt',
-      header: t('market.hauling.loop.columns.boughtAt'),
-      render: (line) => nameOf(line.buyAt),
-    },
-    { ...sellAt, cardCorner: true },
-    m3,
-  ];
-  const bought: DataTableColumn<CarryLine>[] = [
-    item,
-    bring,
-    {
-      id: 'payAtMost',
-      header: t('market.hauling.itemDetail.payAtMost'),
-      align: 'right',
-      render: (line) => (line.maxBuyPrice === null ? '—' : formatIsk(line.maxBuyPrice)),
-    },
-    sellAt,
-    m3,
-    {
-      id: 'cost',
-      header: t('market.hauling.loop.columns.cost'),
-      align: 'right',
-      render: (line) => formatIsk(line.cost, 0),
-    },
-    {
-      id: 'profit',
-      header: t('market.hauling.columns.profit'),
-      align: 'right',
-      cardCorner: true,
-      render: (line) => <IskDelta amount={line.profit} decimals={0} />,
-    },
-  ];
-  return { bought, carried };
-}
-
 function LegItems({
   leg,
   nameOf,
   cargoSet,
-  copyButton,
   rowOf,
+  folded,
+  onToggle,
+  onCopy,
 }: {
   leg: Planned;
   nameOf: (id: string) => string;
   cargoSet: boolean;
-  copyButton: ReactNode;
   rowOf: HaulingLoopResult['rowOf'];
+  folded: ReadonlySet<LoopSection>;
+  onToggle: (section: LoopSection) => void;
+  onCopy: (text: string, list: CopiedList) => void;
 }) {
   const { t } = useTranslation();
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const columns = useLineColumns(leg, nameOf);
+  const columns = useLoopLineColumns(leg.to, nameOf);
   const [widthRef, [cards = false]] = useElementNarrowerThan<HTMLDivElement>([ITEM_TABLE_MIN_REM]);
   const { bought, carriedIn, holds } = leg.plan;
-  const openLine = [...bought, ...carriedIn].find((line) => lineKey(line) === openKey);
+  const aboard = [...carriedIn, ...bought];
+  const toSell = aboard.filter((line) => line.sellAt === leg.to);
+  const staying = aboard.filter((line) => line.sellAt !== leg.to);
+  const openLine = aboard.find((line) => lineKey(line) === openKey);
   const openRow = openLine && rowOf(openLine);
   if (openKey !== null && !openRow) setOpenKey(null);
-  const rowOpens = {
-    rowKey: lineKey,
-    selectedRowKey: openKey,
-    onRowClick: (line: CarryLine) =>
-      setOpenKey((open) => (open === lineKey(line) ? null : lineKey(line))),
-  };
-  const carryOn = bought.filter((line) => line.sellAt !== leg.to).length;
-  const meta = [
+  const table = (section: LoopSection, label: string, rows: CarryLine[]) => (
+    <DataTable
+      label={label}
+      columns={columns[section]}
+      rows={byProfit(rows)}
+      defaultSort={loopDefaultSort(section)}
+      rowKey={lineKey}
+      selectedRowKey={openKey}
+      onRowClick={(line) => setOpenKey((open) => (open === lineKey(line) ? null : lineKey(line)))}
+      stackLayout="dense"
+      stacked={cards}
+    />
+  );
+  const section = (
+    id: LoopSection,
+    title: string,
+    meta: string,
+    actions: ReactNode,
+    body: ReactNode
+  ) => (
+    <CollapsiblePanel
+      title={title}
+      meta={meta}
+      wrapMeta
+      padded={false}
+      actions={actions}
+      expanded={!folded.has(id)}
+      onToggle={() => onToggle(id)}
+    >
+      {body}
+    </CollapsiblePanel>
+  );
+  const copyButton = (label: string, text: string, list: CopiedList) => (
+    <Button size="sm" variant="ghost" onClick={() => onCopy(text, list)}>
+      {label}
+    </Button>
+  );
+  const buyMeta = [
     t('market.hauling.loop.meta.items', { count: bought.length }),
-    carryOn > 0 && t('market.hauling.loop.meta.carryOn', { count: carryOn }),
     cargoSet &&
       holds.length > 0 &&
       t('market.hauling.loop.meta.free', {
@@ -287,48 +262,44 @@ function LegItems({
     .filter(Boolean)
     .join(' · ');
   return (
-    <div ref={widthRef}>
-      <Panel
-        padded={false}
-        title={t('market.hauling.loop.legTitle', {
-          n: leg.n,
-          from: nameOf(leg.from),
-          to: nameOf(leg.to),
-        })}
-        meta={meta}
-        metaOwnRow
-        actions={bought.length > 0 ? copyButton : undefined}
-      >
-        {bought.length > 0 ? (
-          <DataTable
-            label={t('market.hauling.loop.itemsLabel')}
-            columns={columns.bought}
-            rows={byProfit(bought)}
-            {...rowOpens}
-            stackLayout="dense"
-            stacked={cards}
-          />
+    <div ref={widthRef} className="flex flex-col gap-4">
+      {section(
+        'buy',
+        t('market.hauling.loop.sections.buy', { hub: nameOf(leg.from) }),
+        buyMeta,
+        bought.length > 0 &&
+          copyButton(t('market.hauling.copyMultibuy'), multibuyText(byProfit(bought)), 'multibuy'),
+        bought.length > 0 ? (
+          table('buy', t('market.hauling.loop.itemsLabel'), bought)
         ) : (
           <p className="px-3 py-3 text-sm text-text-dim">
             {t('market.hauling.loop.nothingBought')}
           </p>
+        )
+      )}
+      {toSell.length > 0 &&
+        section(
+          'sell',
+          t('market.hauling.loop.sections.sell', { hub: nameOf(leg.to) }),
+          t('market.hauling.loop.meta.sell', { count: toSell.length }),
+          copyButton(
+            t('market.hauling.loop.copyMultisell'),
+            multisellText(toSell.map((line) => ({ name: line.name, price: lineSellPrice(line) }))),
+            'multisell'
+          ),
+          table('sell', t('market.hauling.loop.sellLabel'), toSell)
         )}
-        {carriedIn.length > 0 && (
-          <div className="border-t border-line">
-            <h3 className="px-3 pt-3 text-sm font-semibold">
-              {t('market.hauling.loop.carriedInTitle', { count: carriedIn.length })}
-            </h3>
-            <DataTable
-              label={t('market.hauling.loop.carriedInTitle', { count: carriedIn.length })}
-              columns={columns.carried}
-              rows={carriedIn}
-              {...rowOpens}
-              stackLayout="dense"
-              stacked={cards}
-            />
-          </div>
+      {staying.length > 0 &&
+        section(
+          'stays',
+          t('market.hauling.loop.sections.stays'),
+          [
+            t('market.hauling.loop.meta.items', { count: staying.length }),
+            t('market.hauling.loop.meta.m3', { m3: formatTripM3(sumM3(staying)) }),
+          ].join(' · '),
+          null,
+          table('stays', t('market.hauling.loop.staysLabel'), staying)
         )}
-      </Panel>
       <SlideOver
         open={openRow !== undefined}
         onClose={() => setOpenKey(null)}
@@ -371,11 +342,13 @@ function LoopReady({
   budgetSet,
   cargoSet,
   cargoControl,
+  orderSlots,
 }: {
   result: HaulingLoopResult;
   budgetSet: boolean;
   cargoSet: boolean;
   cargoControl: ReactNode;
+  orderSlots: OrderSlots | null;
 }) {
   const { t } = useTranslation();
   const { loop, hubOf, startHub, startSystemId, preference } = result;
@@ -386,7 +359,14 @@ function LoopReady({
   const firstCarrying = legs.find(hasCargo)?.n ?? null;
   const [pickedLeg, setPickedLeg] = useState(firstCarrying);
   const selected = legs.find((l) => l.n === pickedLeg);
-  const { copied, flash } = useCopyFeedback<'copied' | 'failed'>(2000);
+  const { copied, flash } = useCopyFeedback<CopiedList | 'failed'>(2000);
+  const [folded, setFolded] = useState<ReadonlySet<LoopSection>>(new Set());
+  const toggleSection = (section: LoopSection) =>
+    setFolded((current) => {
+      const next = new Set(current);
+      if (!next.delete(section)) next.add(section);
+      return next;
+    });
 
   if (!loop || firstCarrying === null) {
     return (
@@ -399,10 +379,10 @@ function LoopReady({
     );
   }
 
-  async function copy(lines: readonly CarryLine[]) {
+  async function copy(text: string, list: CopiedList) {
     try {
-      await writeToClipboard(multibuyText(byProfit(lines)));
-      flash('copied');
+      await writeToClipboard(text);
+      flash(list);
     } catch {
       flash('failed');
     }
@@ -417,7 +397,7 @@ function LoopReady({
     : t('market.hauling.loop.startUnknown', { hub: startHub?.systemName ?? '' });
   const spend = legs.reduce((sum, l) => sum + (l.plan?.cost ?? 0), 0);
   const emptyJumps = legs.reduce((sum, l) => (l.plan === null ? sum + (l.jumps ?? 0) : sum), 0);
-  const bindings = (['space', 'budget', 'sales'] as const).filter((binding) =>
+  const bindings = (Object.keys(BINDING_KEYS) as (keyof typeof BINDING_KEYS)[]).filter((binding) =>
     legs.some((l) => l.plan?.binding === binding)
   );
 
@@ -450,6 +430,12 @@ function LoopReady({
                     : formatCount(loop.jumps)
               }
             />
+            {orderSlots && (
+              <StatChip
+                label={t('market.hauling.orderSlots')}
+                value={slotsFreeText(t, orderSlots)}
+              />
+            )}
           </StatChips>
           {bindings.map((binding) => (
             <p key={binding} className="text-sm text-text-dim">
@@ -483,14 +469,13 @@ function LoopReady({
           nameOf={nameOf}
           cargoSet={cargoSet}
           rowOf={result.rowOf}
-          copyButton={
-            <Button size="sm" variant="ghost" onClick={() => void copy(selected.plan.bought)}>
-              {t('market.hauling.copyMultibuy')}
-            </Button>
-          }
+          folded={folded}
+          onToggle={toggleSection}
+          onCopy={(text, list) => void copy(text, list)}
         />
       )}
-      {copied === 'copied' && <Toast message={t('market.hauling.copied')} />}
+      {copied === 'multibuy' && <Toast message={t('market.hauling.copied')} />}
+      {copied === 'multisell' && <Toast message={t('market.hauling.loop.multisellCopied')} />}
       {copied === 'failed' && <Toast message={t('market.hauling.loop.copyFailed')} tone="danger" />}
     </div>
   );
@@ -502,12 +487,14 @@ export function HaulingLoopPanel({
   budgetSet,
   cargoSet,
   cargoControl,
+  orderSlots,
 }: {
   state: HaulingLoopState;
   refresh: () => void;
   budgetSet: boolean;
   cargoSet: boolean;
   cargoControl: ReactNode;
+  orderSlots: OrderSlots | null;
 }) {
   const { t } = useTranslation();
   if (state.status === 'idle')
@@ -548,6 +535,7 @@ export function HaulingLoopPanel({
       budgetSet={budgetSet}
       cargoSet={cargoSet}
       cargoControl={cargoControl}
+      orderSlots={orderSlots}
     />
   );
 }

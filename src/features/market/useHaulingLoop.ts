@@ -55,6 +55,7 @@ interface HaulingLoopInput {
   mode: HaulMode;
   filters: HaulingFilters;
   maxSpend: number | null;
+  orderSlots: number | null;
   holds: readonly CargoHold[] | null;
   fees: HaulingFees;
   enabled: boolean;
@@ -66,7 +67,18 @@ export function useHaulingLoop(input: HaulingLoopInput): {
   state: HaulingLoopState;
   refresh: () => void;
 } {
-  const { hubIds, characterId, categoryId, mode, filters, maxSpend, holds, fees, enabled } = input;
+  const {
+    hubIds,
+    characterId,
+    categoryId,
+    mode,
+    filters,
+    maxSpend,
+    orderSlots,
+    holds,
+    fees,
+    enabled,
+  } = input;
   const maxUnitPrice = filters.maxUnitPrice;
   const hubsKey = DAILY_JOB_HUBS.filter((hub) => hubIds.has(hub.id))
     .map((hub) => hub.id)
@@ -157,7 +169,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
         : (hubs.find((h) => h.systemId === data.startSystemId) ?? null);
     const hubIds = hubs.map((h) => h.id);
     const jumps = (from: string, to: string) => data.jumps.get(laneKey(from, to)) ?? null;
-    const carry: Omit<CarryInput, 'path' | 'budget'> = {
+    const carry: Omit<CarryInput, 'path' | 'budget' | 'orderSlots'> = {
       hubs: new Set(hubIds),
       lane: (from, to) => shownByLane.get(laneKey(from, to)) ?? [],
       jumps,
@@ -168,9 +180,11 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       hubs: hubIds,
       start: startHub?.id ?? HOME,
       budget: maxSpend,
+      orderSlots,
       jumps,
-      planLeg: (from, to, budget) => planCarry({ ...carry, path: [from, to], budget })[0]!,
-      refine: (path) => planCarry({ ...carry, path, budget: maxSpend }),
+      planLeg: (from, to, budget, orderSlots) =>
+        planCarry({ ...carry, path: [from, to], budget, orderSlots })[0]!,
+      refine: (path) => planCarry({ ...carry, path, budget: maxSpend, orderSlots }),
     });
     return {
       loop,
@@ -186,7 +200,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       fetchedAt: Math.min(...[...data.scans.values()].map((scan) => scan.fetchedAt)),
       preference: data.preference,
     };
-  }, [data, shownByLane, hubs, fees, maxSpend, holds]);
+  }, [data, shownByLane, hubs, fees, maxSpend, orderSlots, holds]);
 
   const retry = loaded.retry;
   const refresh = useCallback(() => {

@@ -24,6 +24,7 @@ import { useFocusAfterCommit } from '@/lib/useFocusAfterCommit';
 import { AnsiblexGatesDialog, type AnsiblexDialogMode } from './AnsiblexGatesDialog';
 import { AvoidSystemDialog, type AvoidTarget } from './AvoidSystemDialog';
 import { LegBody, TripJumpTotals, type LegWaysProps } from './LegWays';
+import { LinkedKillsLines } from './LinkedKills';
 import { IncursionsPanel, type RouteAction } from './IncursionsPanel';
 import { PreferenceCards } from './PreferenceCards';
 import { QuickPicks } from './QuickPicks';
@@ -426,6 +427,7 @@ function RouteBody({
                 stopIndexes={multiStop ? trip.stopIndexes : undefined}
               />
             )}
+            {trip && <LinkedKillsLines routeIds={trip.rows.map((row) => row.systemId)} />}
             {mass.ship && massBlocked > 0 && (
               <p className="text-xs text-warning">
                 {t('travel.summary.massLine', { count: massBlocked, ship: mass.ship.name })}

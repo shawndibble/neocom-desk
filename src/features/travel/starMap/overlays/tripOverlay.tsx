@@ -7,6 +7,7 @@ import { inlineLinkClassName } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
 import { formatNumber } from '@/lib/numberLocale';
 import { tabPath } from '@/lib/pageTabs';
+import { LinkedKillsMapLine } from '../../LinkedKills';
 import type { RouteSafetyLeg } from '../../useRouteSafety';
 import { useRouteDocks } from '@/features/route/routeDocks';
 import { circlesPath, markScale, TEXT } from '../canvasKit';
@@ -47,6 +48,7 @@ interface Plan {
   segments: TripSegment[];
   fitIds: number[];
   landingIds: number[];
+  routeIds: number[];
 }
 
 function planTrip(
@@ -64,6 +66,7 @@ function planTrip(
     discs,
     segments,
     fitIds: routeIds.length > 1 ? routeIds : discs.map((d) => d.systemId),
+    routeIds,
     landingIds: (legs ?? []).flatMap((leg) =>
       (leg.rows ?? []).flatMap((row) =>
         row.entry?.kind === 'jump' && onMap(row.systemId) ? [row.systemId] : []
@@ -157,33 +160,36 @@ export default function TripOverlay() {
   const full = names.join(' → ');
   const short = names.length > 2 ? `${names[0]} → … → ${names.at(-1)}` : full;
   return (
-    <div className="absolute top-2 left-2 flex max-w-[calc(100%-7.5rem)] items-center gap-x-1.5 rounded-xs border border-line bg-panel/90 px-2 py-1.5 text-xs whitespace-nowrap sm:gap-x-2 sm:px-2.5 sm:text-sm md:max-w-[calc(100%-1rem)]">
-      <span className="min-w-0 truncate font-semibold">
-        <span className="sr-only">{full}</span>
-        <span aria-hidden className="sm:hidden">
-          {short}
-        </span>
-        <span aria-hidden className="hidden sm:inline">
-          {full}
-        </span>
-      </span>
-      {jumps !== null && (
-        <span className="shrink-0 text-text-dim tabular-nums">
-          <span aria-hidden className="hidden sm:inline">
-            ·{' '}
+    <div className="absolute top-2 left-2 max-w-[calc(100%-7.5rem)] space-y-0.5 rounded-xs border border-line bg-panel/90 px-2 py-1.5 text-xs sm:px-2.5 sm:text-sm md:max-w-[calc(100%-1rem)]">
+      <div className="flex items-center gap-x-1.5 whitespace-nowrap sm:gap-x-2">
+        <span className="min-w-0 truncate font-semibold">
+          <span className="sr-only">{full}</span>
+          <span aria-hidden className="sm:hidden">
+            {short}
           </span>
-          {t('travel.starMap.trip.jumps', { count: jumps, jumps: formatNumber(jumps) })}
+          <span aria-hidden className="hidden sm:inline">
+            {full}
+          </span>
         </span>
-      )}
-      <span aria-hidden className="hidden text-text-dim sm:inline">
-        ·
-      </span>
-      <Link
-        to={`${tabPath(TRAVEL_TABS, 'route')}${location.search}`}
-        className={cx('shrink-0', inlineLinkClassName)}
-      >
-        {t('travel.starMap.trip.editOnRoute')}
-      </Link>
+        {jumps !== null && (
+          <span className="shrink-0 text-text-dim tabular-nums">
+            <span aria-hidden className="hidden sm:inline">
+              ·{' '}
+            </span>
+            {t('travel.starMap.trip.jumps', { count: jumps, jumps: formatNumber(jumps) })}
+          </span>
+        )}
+        <span aria-hidden className="hidden text-text-dim sm:inline">
+          ·
+        </span>
+        <Link
+          to={`${tabPath(TRAVEL_TABS, 'route')}${location.search}`}
+          className={cx('shrink-0', inlineLinkClassName)}
+        >
+          {t('travel.starMap.trip.editOnRoute')}
+        </Link>
+      </div>
+      <LinkedKillsMapLine routeIds={plan.routeIds} />
     </div>
   );
 }
