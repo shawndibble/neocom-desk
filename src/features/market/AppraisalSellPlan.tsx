@@ -1,19 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Checkbox, InfoTooltip, Modal, Tooltip } from '@/components/ui';
-import { focusRingClassName, tappableRowClassName } from '@/components/ui/controlStyles';
-import { DividedList } from '@/components/ui/DividedList';
+import { Button, Checkbox, InfoTooltip, Modal } from '@/components/ui';
+import { tappableRowClassName } from '@/components/ui/controlStyles';
 import * as Icon from '@/components/ui/icons';
-import { Pill } from '@/components/ui/Pill';
 import type { AppraisalItem } from '@/engine/market/appraisal';
-import {
-  daysToClear,
-  type AppraisalSellGroups,
-  type SellPlanFigure,
-  type SellPlanReason,
-  type SellRoute,
-  type SlowReason,
-} from '@/engine/market/appraisalSellGroups';
+import type { AppraisalSellGroups, SellRoute } from '@/engine/market/appraisalSellGroups';
 import type { ItemSales } from '@/engine/market/haulingMarket';
 import { formatCount } from '@/lib/formatCount';
 import { formatIsk } from '@/lib/isk';
@@ -21,6 +12,7 @@ import type { Translate } from '@/lib/translate';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { AppraisalSellPlanSettings, type SellPlanSettingsValue } from './AppraisalSellPlanSettings';
+import { SellPlanLegend, SellPlanTable } from './AppraisalSellPlanTable';
 import type { CopyList, CopyListTexts } from './useAppraisalCopyLists';
 
 const GROUP_ORDER: readonly SellRoute[] = ['refine', 'list', 'sellNow', 'turnIn', 'wait'];
@@ -89,123 +81,6 @@ function CopyListButton({
 
 function netOf(groups: AppraisalSellGroups, items: readonly AppraisalItem[]) {
   return items.reduce((sum, item) => sum + (groups.figures.get(item)?.net ?? 0), 0);
-}
-
-function slowHint(item: AppraisalItem, reason: SlowReason, sold: ItemSales | null, t: Translate) {
-  if (sold === null || sold.daysWithTrades === 0) {
-    return t('market.appraisal.sellPlan.slowHintNone');
-  }
-  if (reason === 'fewDays') {
-    return t('market.appraisal.sellPlan.slowHintRarely', {
-      count: sold.daysWithTrades,
-      days: sold.days,
-    });
-  }
-  return t('market.appraisal.sellPlan.slowHint', {
-    perDay: formatCount(Math.round(sold.perDay)),
-    quantity: formatCount(item.quantity),
-    days: formatCount(daysToClear(item.quantity, sold.perDay) ?? 0),
-  });
-}
-
-function SlowPill({
-  item,
-  reason,
-  sales,
-}: {
-  item: AppraisalItem;
-  reason: SlowReason;
-  sales: AppraisalSellPlanProps['sales'];
-}) {
-  const { t } = useTranslation();
-  return (
-    <Tooltip openOnTap content={slowHint(item, reason, sales(item.typeId), t)}>
-      <span tabIndex={0} className={`inline-flex shrink-0 align-middle ${focusRingClassName}`}>
-        <Pill outlined>{t('market.appraisal.sellPlan.slowPill')}</Pill>
-      </span>
-    </Tooltip>
-  );
-}
-
-const REASON_NOTE: Record<SellPlanReason, string | null> = {
-  listed: 'market.appraisal.sellPlan.gain',
-  listLess: 'market.appraisal.sellPlan.gainLess',
-  belowMin: 'market.appraisal.sellPlan.gainBelowMin',
-  noSlot: 'market.appraisal.sellPlan.gainNoSlot',
-  noSellOrders: 'market.appraisal.sellPlan.noSellOrders',
-  noRoomAboveBuy: 'market.appraisal.sellPlan.noRoomAboveBuy',
-  turnIn: null,
-};
-
-function reasonNote(figure: SellPlanFigure | undefined, t: Translate) {
-  const key = figure ? REASON_NOTE[figure.reason] : null;
-  return key === null ? null : t(key, { amount: formatIsk(Math.abs(figure?.gain ?? 0)) });
-}
-
-function ItemRows({
-  items,
-  groups,
-  showNote,
-  sales,
-}: {
-  items: readonly AppraisalItem[];
-  groups: AppraisalSellGroups;
-  showNote: boolean;
-  sales: AppraisalSellPlanProps['sales'];
-}) {
-  const { t } = useTranslation();
-  const phone = useIsPhone();
-  return (
-    <DividedList as="ul">
-      {items.map((item, index) => {
-        const figure = groups.figures.get(item);
-        const gain = showNote ? reasonNote(figure, t) : null;
-        const slow = groups.slow.get(item);
-        const quantity = `×${formatCount(item.quantity)}`;
-        const name = (
-          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span>{item.name}</span>
-            {slow && <SlowPill item={item} reason={slow} sales={sales} />}
-          </span>
-        );
-        const net = (
-          <span className="shrink-0 text-right tabular-nums">
-            {t('market.appraisal.sellPlan.amount', { amount: formatIsk(figure?.net ?? 0) })}
-          </span>
-        );
-        return phone ? (
-          <li
-            key={`${item.typeId}-${index}`}
-            className="flex items-start gap-3 px-3 py-1.5 text-sm"
-          >
-            <span className="flex min-w-0 flex-1 flex-col">
-              {name}
-              <span className="text-xs tabular-nums text-text-dim">
-                {gain === null ? quantity : `${quantity} · ${gain}`}
-              </span>
-            </span>
-            {net}
-          </li>
-        ) : (
-          <li
-            key={`${item.typeId}-${index}`}
-            className="flex items-center gap-3 px-3 py-1.5 text-sm"
-          >
-            {name}
-            <span className="w-20 shrink-0 text-right text-xs tabular-nums text-text-dim">
-              {quantity}
-            </span>
-            {showNote && (
-              <span className="w-56 shrink-0 text-right text-xs tabular-nums text-text-dim">
-                {gain}
-              </span>
-            )}
-            <span className="w-32 shrink-0 text-right">{net}</span>
-          </li>
-        );
-      })}
-    </DividedList>
-  );
 }
 
 function CopiedMark() {
@@ -369,6 +244,7 @@ export function AppraisalSellPlan({
                   {sectionNotes(key, items, groups, settings.freeSlots, t).map((note) => (
                     <p key={note}>{note}</p>
                   ))}
+                  {key !== 'turnIn' && <SellPlanLegend items={items} groups={groups} />}
                 </div>
                 {key === 'turnIn' ? (
                   targets.map((target) => (
@@ -380,16 +256,25 @@ export function AppraisalSellPlan({
                         </span>
                         {copyButton(target)}
                       </div>
-                      <ItemRows
+                      <SellPlanTable
                         items={items.filter((item) => target.trader?.typeIds.includes(item.typeId))}
                         groups={groups}
-                        showNote={false}
+                        label={
+                          target.trader?.label ?? t('market.appraisal.sellPlan.section.turnIn')
+                        }
+                        showListing={false}
                         sales={sales}
                       />
                     </div>
                   ))
                 ) : (
-                  <ItemRows items={items} groups={groups} showNote sales={sales} />
+                  <SellPlanTable
+                    items={items}
+                    groups={groups}
+                    label={t(`market.appraisal.sellPlan.section.${key}`)}
+                    showListing
+                    sales={sales}
+                  />
                 )}
               </section>
             );
