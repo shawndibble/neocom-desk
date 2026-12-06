@@ -55,7 +55,7 @@ afterEach(() => {
 
 beforeEach(async () => {
   vi.clearAllMocks();
-  useWaypointDestination.setState({ withDestination: new Set() });
+  useWaypointDestination.setState({ markedAt: {} });
   postAutopilotWaypointMock.mockResolvedValue({ data: null });
   await db.characters.clear();
   await db.tokens.clear();

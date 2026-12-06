@@ -14,17 +14,17 @@ const STEP_CELL = {
   hole: {
     tip: 'travel.holes.stripCell',
     testId: 'route-strip-hole',
-    className: 'route-strip-hole',
+    className: 'route-strip-hole min-w-0',
   },
   bridge: {
     tip: 'travel.bridges.stripCell',
     testId: 'route-strip-bridge',
-    className: 'border-y border-dashed border-line-bright',
+    className: 'min-w-0 border-y border-dashed border-line-bright',
   },
   jump: {
     tip: 'travel.jumpDrive.stripCell',
     testId: 'route-strip-jump',
-    className: 'border border-dashed border-accent text-accent',
+    className: '-mt-1 min-w-0 border border-dashed border-accent text-accent sm:min-w-9',
   },
 } as const;
 
@@ -104,7 +104,7 @@ export function RouteStrip({
                 >
                   <span
                     data-testid={step.testId}
-                    className={`min-w-0 flex-1 overflow-hidden rounded-[1px] bg-panel-2 text-center text-[0.6875rem] leading-[0.875rem] ${step.className}`}
+                    className={`flex-1 overflow-hidden rounded-[1px] bg-panel-2 text-center text-[0.6875rem] leading-[0.875rem] ${step.className}`}
                   >
                     {row.entry?.kind === 'jump' &&
                       t('travel.jumpDrive.stripDistance', {

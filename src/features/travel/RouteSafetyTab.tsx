@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SecurityStatus } from '@/components/SecurityStatus';
 import {
   DataAgeBadge,
   EmptyState,
@@ -8,31 +7,28 @@ import {
   PageHeader,
   Panel,
   Spinner,
-  StatChip,
-  StatChips,
   TabPanel,
 } from '@/components/ui';
-import type { RouteSafetyRow, RouteSafetySummary } from '@/engine/route/routeSafety';
+import type { RouteSafetyRow } from '@/engine/route/routeSafety';
 import { MAX_STOPS } from '@/engine/route/tripPlan';
 import { useAvoidedSystems } from '@/features/route/avoidedSystems';
-import { saveRouteHoleDefault } from '@/features/route/routeHoleSettings';
+import { saveRouteHoleDefault, type RouteHoleChange } from '@/features/route/routeHoleSettings';
 import { useAvoidedSystemsEnabled, useDefaultRoutePreference } from '@/features/route/routeRules';
 import { useRouteBridgesEnabled } from '@/features/route/routeBridgeSettings';
 import { useRouteJumpRange, useRouteJumpsEnabled } from '@/features/route/routeJumpSettings';
 import { useRouteJumpDocks } from '@/features/route/routeDocks';
-import type { JumpWayFacts } from '@/engine/route/jumpLegs';
-import { formatDuration } from '@/lib/duration';
 import { routeMassCheck } from '@/engine/route/jumpMass';
 import { useRouteShipMass } from '@/features/route/routeShip';
 import { useSolarSystemIndex, useSystemName } from '@/features/route/useSolarSystems';
 import { useFocusAfterCommit } from '@/lib/useFocusAfterCommit';
 import { AnsiblexGatesDialog, type AnsiblexDialogMode } from './AnsiblexGatesDialog';
 import { AvoidSystemDialog, type AvoidTarget } from './AvoidSystemDialog';
-import { LegBody, type LegWaysProps } from './LegWays';
+import { LegBody, TripJumpTotals, type LegWaysProps } from './LegWays';
 import { IncursionsPanel, type RouteAction } from './IncursionsPanel';
 import { PreferenceCards } from './PreferenceCards';
 import { QuickPicks } from './QuickPicks';
 import { RouteRulesPanel } from './RouteRulesPanel';
+import { RouteShipField } from './RouteShipField';
 import { RouteSkeleton } from './RouteSkeleton';
 import { TheraModal } from './TheraModal';
 import { RouteStrip } from './RouteStrip';
@@ -51,7 +47,6 @@ import { usePreferenceRoutes } from './usePreferenceRoutes';
 import type { RouteSafetyLeg, RouteSafetyState } from './useRouteSafety';
 import { useTripParams, useTripRoute } from './useTripRoute';
 import type { TravelTabProps } from './travelTab';
-import { formatNumber } from '@/lib/numberLocale';
 
 const HOLE_PARAM = {
   enabled: 'wh',
@@ -59,99 +54,6 @@ const HOLE_PARAM = {
   minLifeHours: 'whlife',
   hubs: 'whhub',
 } as const;
-
-function RouteFacts({
-  summary,
-  holeJumps,
-  bridgeJumps,
-  driveJumps,
-  jump,
-  massBlocked,
-  shipName,
-}: {
-  summary: RouteSafetySummary;
-  holeJumps: number;
-  bridgeJumps: number;
-  driveJumps: number;
-  jump: JumpWayFacts | null;
-  massBlocked: number;
-  shipName: string | null;
-}) {
-  const { t } = useTranslation();
-  const flownOtherwise = holeJumps > 0 || bridgeJumps > 0 || driveJumps > 0;
-  return (
-    <div role="group" aria-label={t('travel.summary.label')} className="min-w-0">
-      <StatChips>
-        <StatChip label={t('travel.summary.jumpsLabel')} value={summary.jumps} />
-        {flownOtherwise && (
-          <StatChip
-            label={t('travel.summary.byGateLabel')}
-            value={summary.jumps - holeJumps - bridgeJumps - driveJumps}
-          />
-        )}
-        {driveJumps > 0 && <StatChip label={t('travel.summary.driveLabel')} value={driveJumps} />}
-        {jump && (
-          <StatChip
-            label={t('travel.summary.fuelLabel')}
-            value={t('travel.jumpDrive.fuelValue', {
-              count: jump.fuel,
-              fuel: formatNumber(jump.fuel),
-            })}
-          />
-        )}
-        {jump && (
-          <StatChip
-            label={t('travel.summary.arriveLabel')}
-            value={t('travel.jumpDrive.arriveValue', {
-              time: formatDuration(Math.round(jump.arriveMinutes) * 60),
-            })}
-          />
-        )}
-        {holeJumps > 0 && <StatChip label={t('travel.summary.holesLabel')} value={holeJumps} />}
-        {bridgeJumps > 0 && (
-          <StatChip label={t('travel.summary.bridgesLabel')} value={bridgeJumps} />
-        )}
-        {flownOtherwise && shipName !== null && (
-          <StatChip label={t('travel.summary.shipLabel')} value={shipName} />
-        )}
-        {massBlocked > 0 && (
-          <StatChip
-            label={t('travel.summary.massLabel')}
-            value={t('travel.summary.massValue', { count: massBlocked })}
-            tone="warning"
-          />
-        )}
-        <StatChip label={t('travel.summary.highsecLabel')} value={summary.highsec} />
-        <StatChip label={t('travel.summary.lowsecLabel')} value={summary.lowsec} />
-        <StatChip label={t('travel.summary.nullsecLabel')} value={summary.nullsec} />
-        {summary.lowestSecurity !== null && (
-          <StatChip
-            label={t('travel.summary.lowestLabel')}
-            value={<SecurityStatus security={summary.lowestSecurity} />}
-          />
-        )}
-        {summary.shipKills !== null && summary.podKills !== null && (
-          <StatChip
-            label={t('travel.summary.killsLabel')}
-            value={t('travel.summary.killsValue', {
-              ships: formatNumber(summary.shipKills),
-              pods: formatNumber(summary.podKills),
-            })}
-          />
-        )}
-        <StatChip
-          label={t('travel.summary.chokepointsLabel')}
-          value={
-            summary.chokepoints.length === 0
-              ? t('travel.summary.chokepointsNone')
-              : summary.chokepoints.join(', ')
-          }
-          tone={summary.chokepoints.length === 0 ? 'default' : 'warning'}
-        />
-      </StatChips>
-    </div>
-  );
-}
 
 export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
   const { t } = useTranslation();
@@ -184,6 +86,11 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
   const jumpRange = useRouteJumpRange((s) => s.value);
   const jumpDocks = useRouteJumpDocks((s) => s.value);
   const preferenceCardList = usePreferenceRoutes(state, routeQuery.rules.preference);
+  const routeShip = useRouteShipMass().ship;
+  const onHoleChange = (change: RouteHoleChange) => {
+    saveRouteHoleDefault(change);
+    setParams({ [HOLE_PARAM[change.field]]: null });
+  };
   const takenSystems = useMemo(
     () => new Set(fromId === null ? stops : [fromId, ...stops]),
     [fromId, stops]
@@ -322,6 +229,13 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
             optimizeBlocked={state.kind === 'route' && state.unreachable}
             orderNote={orderNote}
             nameOf={nameOf}
+            shipName={routeShip?.name ?? null}
+            shipField={
+              <RouteShipField
+                hint={t('travel.holes.shipHint')}
+                onHullSize={(value) => onHoleChange({ field: 'shipSize', value })}
+              />
+            }
             quickPicks={
               <QuickPicks
                 current={current}
@@ -355,22 +269,15 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
               bridges={bridges === null ? 'off' : bridges.length === 0 ? 'none' : 'known'}
               onSetUpBridges={setBridgeDialog}
               jumpUnavailable={jumpDrive.unavailable}
-              jumpStartNote={jumpStart.note}
+              startNote={jumpStart.note}
             />
           </div>
           <div className="min-w-0 space-y-4">
             <RouteRulesPanel
               preference={routeQuery.rules.preference}
-              onPreferenceChange={(pref) => {
-                void useDefaultRoutePreference.getState().setValue(pref);
-                setParams({ pref: null });
-              }}
               holeQuery={holeQuery}
               onBrowseWormholes={() => setTheraOpen(true)}
-              onHoleChange={(change) => {
-                saveRouteHoleDefault(change);
-                setParams({ [HOLE_PARAM[change.field]]: null });
-              }}
+              onHoleChange={onHoleChange}
               bridges={{
                 bridgeQuery,
                 onBridgesChange: (enabled) => {
@@ -438,7 +345,7 @@ function RouteBody({
   bridges,
   onSetUpBridges,
   jumpUnavailable,
-  jumpStartNote,
+  startNote,
 }: {
   state: RouteSafetyState;
   jumpUnavailable: boolean;
@@ -449,7 +356,7 @@ function RouteBody({
   holesState: RouteHolesState;
   pinned: boolean;
   onUse: (index: number, pin: string | null) => void;
-} & Pick<LegWaysProps, 'bridges' | 'onSetUpBridges' | 'jumpStartNote'>) {
+} & Pick<LegWaysProps, 'bridges' | 'onSetUpBridges' | 'startNote'>) {
   const { t } = useTranslation();
   const mass = useRouteShipMass();
   switch (state.kind) {
@@ -485,7 +392,7 @@ function RouteBody({
         holes: holesState.kind,
         bridges,
         onSetUpBridges,
-        jumpStartNote,
+        startNote,
       };
       return (
         <Panel>
@@ -495,25 +402,23 @@ function RouteBody({
             )}
             {trip && (
               <SetWaypoints legs={state.legs} nameOf={nameOf}>
-                <RouteFacts
-                  summary={trip.summary}
-                  holeJumps={trip.holeJumps}
-                  bridgeJumps={trip.bridgeJumps}
-                  driveJumps={trip.driveJumps}
-                  jump={trip.jump}
-                  massBlocked={massBlocked}
-                  shipName={mass.ship?.name ?? null}
-                />
+                <div className="min-w-0 space-y-1">
+                  <TripTimeLine trip={trip} />
+                  {state.legs.length > 1 && trip.jump && <TripJumpTotals jump={trip.jump} />}
+                </div>
               </SetWaypoints>
             )}
-            {trip?.jump && <p className="text-xs text-text-dim">{jumpStartNote}</p>}
-            {trip && <TripTimeLine trip={trip} />}
             {trip && (
               <RouteStrip
                 rows={trip.rows}
                 killsOf={killsOf}
                 stopIndexes={multiStop ? trip.stopIndexes : undefined}
               />
+            )}
+            {mass.ship && massBlocked > 0 && (
+              <p className="text-xs text-warning">
+                {t('travel.summary.massLine', { count: massBlocked, ship: mass.ship.name })}
+              </p>
             )}
             {holesState.kind === 'loading' && (
               <Spinner size="sm" showLabel label={t('travel.holes.loading')} className="text-sm" />

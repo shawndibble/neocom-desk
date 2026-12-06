@@ -135,8 +135,15 @@ describe('summarizeRouteSafety', () => {
     });
   });
 
-  it('withholds a kill total when any system on the route is unknown', () => {
-    const rows = buildRouteSafetyRows([JITA, THERA], inputs());
+  it('totals the k-space kills when a wormhole system on the route is unknown', () => {
+    const rows = buildRouteSafetyRows([JITA, THERA, UEDAMA], inputs());
+    const summary = summarizeRouteSafety(rows);
+    expect(summary.shipKills).toBe(15);
+    expect(summary.podKills).toBe(5);
+  });
+
+  it('withholds a kill total when the kills feed is down', () => {
+    const rows = buildRouteSafetyRows([JITA, UEDAMA], inputs({ kills: null }));
     const summary = summarizeRouteSafety(rows);
     expect(summary.shipKills).toBeNull();
     expect(summary.podKills).toBeNull();

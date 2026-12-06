@@ -152,6 +152,65 @@ function StopRow({
   );
 }
 
+function StopOrderFields({
+  stopCount,
+  settings,
+  onSettingsChange,
+  canOptimize,
+  optimizeBlocked,
+  orderNote,
+}: {
+  stopCount: number;
+  settings: StopOrderSettings;
+  onSettingsChange: (patch: Partial<StopOrderSettings>) => void;
+  canOptimize: boolean;
+  optimizeBlocked: boolean;
+  orderNote: string | null;
+}) {
+  const { t } = useTranslation();
+  const optionsOn = canOptimize && settings.optimize;
+  return (
+    <fieldset className="space-y-1.5">
+      <legend className="sr-only">{t('travel.stops.orderLegend')}</legend>
+      <label className={`flex items-center gap-2 font-semibold ${tappableRowClassName}`}>
+        <Checkbox
+          role="switch"
+          checked={settings.optimize}
+          disabled={!canOptimize}
+          onChange={(event) => onSettingsChange({ optimize: event.target.checked })}
+        />
+        {t('travel.stops.optimize')}
+      </label>
+      <div className="space-y-1.5 pl-6">
+        <label className={`flex items-center gap-2 ${tappableRowClassName}`}>
+          <Checkbox
+            checked={optionsOn && settings.returnToStart}
+            disabled={!optionsOn}
+            onChange={(event) => onSettingsChange({ returnToStart: event.target.checked })}
+          />
+          {t('travel.stops.returnToStart')}
+        </label>
+        <label className={`flex items-center gap-2 ${tappableRowClassName}`}>
+          <Checkbox
+            checked={optionsOn && settings.keepLastStopLast}
+            disabled={!optionsOn}
+            onChange={(event) => onSettingsChange({ keepLastStopLast: event.target.checked })}
+          />
+          {t('travel.stops.keepLastStopLast')}
+        </label>
+      </div>
+      {optimizeBlocked && stopCount > 1 && (
+        <p className="text-text-dim">{t('travel.stops.optimizeBlocked')}</p>
+      )}
+      {orderNote !== null && (
+        <LiveNote className="rounded-xs border border-dashed border-line px-2 py-1.5">
+          {orderNote}
+        </LiveNote>
+      )}
+    </fieldset>
+  );
+}
+
 export function StopsPanel({
   fromId,
   fromName,
@@ -166,6 +225,8 @@ export function StopsPanel({
   orderNote,
   nameOf,
   quickPicks,
+  shipField,
+  shipName = null,
 }: {
   fromId: number | null;
   fromName: string;
@@ -180,6 +241,8 @@ export function StopsPanel({
   orderNote: string | null;
   nameOf: (systemId: number) => string;
   quickPicks?: ReactNode;
+  shipField?: ReactNode;
+  shipName?: string | null;
 }) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
@@ -226,7 +289,7 @@ export function StopsPanel({
 
   const full = stops.length >= MAX_STOPS;
   const canOptimize = stops.length > 1 && !optimizeBlocked;
-  const optionsOn = canOptimize && settings.optimize;
+  const summary = t('travel.stops.summary', { from: fromName, count: stops.length });
 
   return (
     <CollapsiblePanel
@@ -237,7 +300,7 @@ export function StopsPanel({
       labels={{ show: t('travel.stops.edit'), hide: t('travel.stops.done') }}
       collapsedSummary={
         <p className="text-xs">
-          {t('travel.stops.summary', { from: fromName, count: stops.length })}
+          {shipName === null ? summary : t('travel.stops.summaryShip', { summary, ship: shipName })}
         </p>
       }
     >
@@ -335,46 +398,21 @@ export function StopsPanel({
               )}
             </div>
           )}
-        </div>{' '}
-        {stops.length > 0 && (
-          <fieldset className="space-y-1.5 border-t border-line pt-3 md:border-t-0 md:border-l md:pl-6 md:pt-0">
-            <legend className="sr-only">{t('travel.stops.orderLegend')}</legend>
-            <label className={`flex items-center gap-2 font-semibold ${tappableRowClassName}`}>
-              <Checkbox
-                role="switch"
-                checked={settings.optimize}
-                disabled={!canOptimize}
-                onChange={(event) => onSettingsChange({ optimize: event.target.checked })}
+        </div>
+        {(stops.length > 0 || shipField) && (
+          <div className="divide-y divide-line border-t border-line pt-3 md:border-t-0 md:border-l md:pl-6 md:pt-0 [&>*+*]:pt-3 [&>*:not(:last-child)]:pb-3">
+            {stops.length > 0 && (
+              <StopOrderFields
+                stopCount={stops.length}
+                settings={settings}
+                onSettingsChange={onSettingsChange}
+                canOptimize={canOptimize}
+                optimizeBlocked={optimizeBlocked}
+                orderNote={orderNote}
               />
-              {t('travel.stops.optimize')}
-            </label>
-            <div className="space-y-1.5 pl-6">
-              <label className={`flex items-center gap-2 ${tappableRowClassName}`}>
-                <Checkbox
-                  checked={optionsOn && settings.returnToStart}
-                  disabled={!optionsOn}
-                  onChange={(event) => onSettingsChange({ returnToStart: event.target.checked })}
-                />
-                {t('travel.stops.returnToStart')}
-              </label>
-              <label className={`flex items-center gap-2 ${tappableRowClassName}`}>
-                <Checkbox
-                  checked={optionsOn && settings.keepLastStopLast}
-                  disabled={!optionsOn}
-                  onChange={(event) => onSettingsChange({ keepLastStopLast: event.target.checked })}
-                />
-                {t('travel.stops.keepLastStopLast')}
-              </label>
-            </div>
-            {optimizeBlocked && stops.length > 1 && (
-              <p className="text-text-dim">{t('travel.stops.optimizeBlocked')}</p>
             )}
-            {orderNote !== null && (
-              <LiveNote className="rounded-xs border border-dashed border-line px-2 py-1.5">
-                {orderNote}
-              </LiveNote>
-            )}
-          </fieldset>
+            {shipField && <div>{shipField}</div>}
+          </div>
         )}
       </div>
     </CollapsiblePanel>

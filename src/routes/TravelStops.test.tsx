@@ -292,12 +292,12 @@ describe('Travel › Route Safety › Route rules', () => {
     const user = userEvent.setup({ delay: null });
     visit(`?from=${JITA}&to=${UEDAMA}`);
 
-    const group = await screen.findByRole('group', { name: 'Route preference' });
-    expect(within(group).getByRole('button', { name: 'Safer' })).toHaveAttribute(
-      'aria-pressed',
+    const group = await screen.findByRole('radiogroup', { name: 'Route preference' });
+    expect(within(group).getByRole('radio', { name: /^Safer/ })).toHaveAttribute(
+      'aria-checked',
       'true'
     );
-    await user.click(within(group).getByRole('button', { name: 'Shorter' }));
+    await user.click(within(group).getByRole('radio', { name: /^Shorter/ }));
 
     await waitFor(() => expect(useDefaultRoutePreference.getState().value).toBe('shortest'));
     expect(new URLSearchParams(window.location.search).get('pref')).toBeNull();
@@ -308,17 +308,17 @@ describe('Travel › Route Safety › Route rules', () => {
     const user = userEvent.setup({ delay: null });
     visit(`?from=${JITA}&to=${UEDAMA}&pref=shortest`);
 
-    const group = await screen.findByRole('group', { name: 'Route preference' });
-    expect(within(group).getByRole('button', { name: 'Shorter' })).toHaveAttribute(
-      'aria-pressed',
+    const group = await screen.findByRole('radiogroup', { name: 'Route preference' });
+    expect(within(group).getByRole('radio', { name: /^Shorter/ })).toHaveAttribute(
+      'aria-checked',
       'true'
     );
     expect(useDefaultRoutePreference.getState().value).toBe('prefer-highsec');
 
-    await user.click(within(group).getByRole('button', { name: 'Safer' }));
+    await user.click(within(group).getByRole('radio', { name: /^Safer/ }));
     await waitFor(() => expect(new URLSearchParams(window.location.search).get('pref')).toBeNull());
-    expect(within(group).getByRole('button', { name: 'Safer' })).toHaveAttribute(
-      'aria-pressed',
+    expect(within(group).getByRole('radio', { name: /^Safer/ })).toHaveAttribute(
+      'aria-checked',
       'true'
     );
   });

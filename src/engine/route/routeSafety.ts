@@ -131,8 +131,8 @@ export function summarizeRouteSafety(rows: readonly RouteSafetyRow[]): RouteSafe
     lowsec: kspace.filter((row) => row.band === 'lowsec').length,
     nullsec: kspace.filter((row) => row.band === 'nullsec').length,
     lowestSecurity: securities.length === 0 ? null : Math.min(...securities),
-    shipKills: totalOf(rows.map((row) => row.shipKills)),
-    podKills: totalOf(rows.map((row) => row.podKills)),
+    shipKills: totalOf(kspace.map((row) => row.shipKills)),
+    podKills: totalOf(kspace.map((row) => row.podKills)),
     chokepoints: chokepointsOnRoute(rows.map((row) => row.systemId)),
   };
 }

@@ -20,7 +20,7 @@ export function TripTimeLine({ trip }: { trip: RouteSafetyTrip }) {
         warp: minutes(time.warpToZeroSeconds),
         autopilot: minutes(time.autopilotSeconds),
       })}
-      {time.partial && <span> {t('travel.tripTime.partial')}</span>}
+      {time.partial && <> · {t('travel.tripTime.gateLegsOnly')}</>}
     </p>
   );
 }
