@@ -9,6 +9,7 @@ import { NeighboursSection } from './NeighboursSection';
 import { PlanetsSection } from './PlanetsSection';
 import { RecentKillsSection } from './RecentKillsSection';
 import { StationsSection } from './StationsSection';
+import { StructuresSection } from './StructuresSection';
 import { DangerSection } from './DangerSection';
 import { PatternSection } from './PatternSection';
 import { SystemActions } from './SystemActions';
@@ -72,6 +73,7 @@ export function SystemInfoBody({
         </div>
         <div className="space-y-4">
           <StationsSection systemId={systemId} systemName={systemName} />
+          <StructuresSection systemId={systemId} systemName={systemName} />
           {signedIn && (
             <div className="border-t border-line pt-3" aria-label={t('placeInfo.system.yours')}>
               <YoursHereFold systemId={systemId} />
