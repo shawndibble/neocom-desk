@@ -88,6 +88,19 @@ export function useAcquisitionColumns({
   const isPhone = useIsPhone();
   return useMemo(() => {
     const isk = (value: number | null) => (value === null ? '—' : formatIsk(value));
+    const planIt = (row: AcquisitionRow) =>
+      onPlanInvention && row.source === 'invent' ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={t('industry.inventionLinks.planItLabel', {
+            tier: t('industry.blueprintAcquisitionTier', { me: row.me, te: row.te }),
+          })}
+          onClick={() => onPlanInvention(row)}
+        >
+          {t('industry.inventionLinks.planIt')}
+        </Button>
+      ) : undefined;
 
     function note(row: AcquisitionRow): { text: string; tone: 'dim' | 'warning' } | null {
       if (row.blocked !== null)
@@ -245,6 +258,7 @@ export function useAcquisitionColumns({
               </HintText>
             )}
             {isPhone && <PickTag using={row.key === usingKey} auto={row.key === autoKey} />}
+            {isPhone && planIt(row)}
           </span>
         ),
         sortValue: (row) => row.source,
@@ -334,20 +348,7 @@ export function useAcquisitionColumns({
               cost: isk(row.price),
             })}
             onPick={() => onPick(row)}
-            leading={
-              onPlanInvention && row.source === 'invent' ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={t('industry.inventionLinks.planItLabel', {
-                    tier: t('industry.blueprintAcquisitionTier', { me: row.me, te: row.te }),
-                  })}
-                  onClick={() => onPlanInvention(row)}
-                >
-                  {t('industry.inventionLinks.planIt')}
-                </Button>
-              ) : undefined
-            }
+            leading={planIt(row)}
           />
         ),
       },

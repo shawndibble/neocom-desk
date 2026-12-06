@@ -17,6 +17,8 @@ import { BlueprintAcquisitionModal, type AcquisitionOwnedCopy } from './Blueprin
 import { inventionQuote } from '@/engine/industry/invention';
 import type { InventionQuoteResult } from './inventionSources';
 
+const phone = vi.hoisted(() => ({ value: false }));
+vi.mock('@/lib/useIsPhone', () => ({ useIsPhone: () => phone.value }));
 vi.mock('@/features/market/appraisalLpAcquisition', () => ({ findLpOfferMatches: vi.fn() }));
 vi.mock('@/features/loyalty/marketLpValue', () => ({
   loadMarketLpValues: vi.fn(
@@ -720,6 +722,25 @@ describe('BlueprintAcquisitionModal — Invent (issue #3990)', () => {
       2
     );
     expect(props.onSourcingChange).not.toHaveBeenCalled();
+  });
+
+  it('offers Plan it in the phone card, where the Pick column is hidden', async () => {
+    phone.value = true;
+    try {
+      const user = userEvent.setup();
+      const onPlanInvention = vi.fn();
+      const props = renderModal({
+        invention: invention(null),
+        onPlanInvention,
+        currentTier: { me: 0, te: 0, pool: { neededRuns: 15 } },
+      });
+      const row = await rowWith('No decryptor');
+      await user.click(within(row).getByRole('button', { name: /^Plan it/ }));
+      expect(onPlanInvention).toHaveBeenCalledTimes(1);
+      expect(props.onSourcingChange).not.toHaveBeenCalled();
+    } finally {
+      phone.value = false;
+    }
   });
 
   it('lists your Invention Plan as a source and picks it at the plan price', async () => {
