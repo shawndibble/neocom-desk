@@ -150,6 +150,26 @@ which part of the app a deadline came from, and they are read by
   own glyph (`features/character/calendarKindIcons.ts`) in its hue, on the rail's rows,
   the map's day cells and the filter menu, which is the legend for the whole set.
 
+### Industry Activity tags
+
+| Token                    | Value     | Use                                                                      |
+| ------------------------ | --------- | ------------------------------------------------------------------------ |
+| `activity-manufacturing` | `#d9a46c` | The **Manufacturing** tag on Build Plans search results and Type column. |
+| `activity-reaction`      | `#7cd8c4` | The **Reaction** tag, same places.                                       |
+| `activity-invention`     | `#a3a6ff` | The **Invention** tag (Invention Plans), same places.                    |
+
+Nominal identity for which Industry Activity a plan runs, drawn only as the
+outlined `Pill` with `activity` (`src/components/ui/activityTone.ts`), so the
+activity's name is always written in it. Never a status, never interactive. They
+are a separate set from the clock kinds because Manufacturing would otherwise
+borrow `kind-industry-job`, which already means "a job delivery is due". Same
+rules as the clock kinds: inside LCh L 66–84 / C 22–56 (L 71/80/71, C 39/32/49),
+≥ 20 ΔE (CIE76) from every status tone (nearest: manufacturing→`warning` 27,
+reaction→`success` 35, reaction→`accent` 36, invention→`accent` 40) and from each
+other (≥ 58), and AA as text on bg/panel/panel-2 (7.6–11.5:1; ≥ 6.4:1 on the
+pill's own 10% tint). Invention is 35 ΔE from `blueprint-copy`, so an
+Invention tag never reads as the BPC badge.
+
 ### Security status
 
 `securityStatusColor(security)` (`src/engine/securityStatus.ts`) colors a solar

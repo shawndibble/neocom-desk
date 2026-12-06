@@ -3535,6 +3535,7 @@
     "selectHint": "Select a Build Plan, or create one.",
     "backToList": "Back to Build Plans",
     "profitColumn": "Profit",
+    "typeColumn": "Type",
     "iskPerHourColumn": "ISK/h",
     "marginColumn": "Margin",
     "sortBy": "Sort by {{column}}",
@@ -4892,13 +4893,11 @@
       "planColumn": "Plan",
       "scienceSlotsFree": "Science slots free: {{slots}}",
       "scienceSlotsOf": "{{name}} {{open}} of {{max}}",
-      "searchTag": "Invention Plan",
       "searchLabel": "New Invention Plan: {{name}}",
       "planIt": "Plan it",
       "planItLabel": "Plan it: an Invention Plan for {{tier}} copies that feeds this plan"
     },
     "inventionPage": {
-      "listTag": "Invention Plan",
       "costPerCopyLead": "expected cost per copy",
       "kind": "Invention Plan",
       "copiesCount_one": "{{count}} copy",

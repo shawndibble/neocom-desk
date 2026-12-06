@@ -1,5 +1,5 @@
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   DndContext,
@@ -28,7 +28,8 @@ import {
   type BuildPlanFilterState,
 } from './buildPlanFilter';
 import type { BuildPlanRecord } from '@/db';
-import { isManufacturingPlan } from './inventionPlan';
+import { isInventionPlan, isManufacturingPlan } from './inventionPlan';
+import type { ActivityTag } from '@/components/ui/activityTone';
 import type { CharacterBlueprint } from '@/esi/endpoints';
 import { BlueprintPicker } from './BlueprintPicker';
 import type { BuildGroup } from './buildGroups';
@@ -127,6 +128,18 @@ export function BuildPlanList({
   const onMovePlan = useStableCallback(onMovePlanProp);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
   const { sort, cycleSort } = useBuildPlanSort();
+  const activityOfPlan = useCallback(
+    (plan: BuildPlanRecord): ActivityTag =>
+      isInventionPlan(plan)
+        ? 'invention'
+        : (catalog.byBlueprintTypeID.get(plan.blueprintTypeID)?.blueprint.activity ??
+          'manufacturing'),
+    [catalog]
+  );
+  const activityLabelOf = useCallback(
+    (plan: BuildPlanRecord) => t(`industry.activity.${activityOfPlan(plan)}`),
+    [t, activityOfPlan]
+  );
   const [draggingPlanId, setDraggingPlanId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{
     overId: string;
@@ -190,14 +203,14 @@ export function BuildPlanList({
       else byGroup.set(groupId, [plan]);
     }
     for (const [groupId, members] of byGroup) {
-      byGroup.set(groupId, [...sortPlans(members, sort, statsByPlanId)]);
+      byGroup.set(groupId, [...sortPlans(members, sort, statsByPlanId, activityLabelOf)]);
     }
     return {
       membersByGroup: byGroup,
-      ungrouped: [...sortPlans(loose, sort, statsByPlanId)],
+      ungrouped: [...sortPlans(loose, sort, statsByPlanId, activityLabelOf)],
       groupOfPlan: ofPlan,
     };
-  }, [visiblePlans, groups, sort, statsByPlanId]);
+  }, [visiblePlans, groups, sort, statsByPlanId, activityLabelOf]);
 
   const draggingPlan =
     draggingPlanId === null ? undefined : plans.find((p) => p.id === draggingPlanId);
@@ -231,6 +244,7 @@ export function BuildPlanList({
     const hovered = dropTarget !== null && dropTarget.overId === planDropId(plan.id);
     return {
       plan,
+      activity: activityOfPlan(plan),
       active: plan.id === selectedId,
       dropKind: !hovered
         ? null
@@ -361,6 +375,13 @@ export function BuildPlanList({
               className={`${eyebrowClassName} flex items-center gap-2 border-b border-line bg-panel-2 px-2 py-1.5`}
             >
               <span className="flex-1">{t('industry.comparePlanColumn')}</span>
+              <BuildPlanSortHeader
+                sortKey="activity"
+                label={t('industry.typeColumn')}
+                sort={sort}
+                onSort={cycleSort}
+                className="hidden w-32 shrink-0 sm:block"
+              />
               <BuildPlanSortHeader
                 sortKey="profit"
                 label={t('industry.profitColumn')}

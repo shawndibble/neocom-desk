@@ -142,6 +142,16 @@
   --color-kind-order-expiry: #c9d96a;
   --color-kind-accelerator: #e48ad0;
   /*
+   * Industry Activity tags (DESIGN.md §1): Manufacturing, Reaction and Invention
+   * on Build Plans search results and the plans list's Type column. Nominal, never
+   * a status; the label is always written in the tag. Same rules as the clock
+   * kinds: ≥20 ΔE (CIE76) from accent/success/warning/danger and from each other,
+   * AA on bg, panel and panel-2. Invention sits 35 ΔE from blueprint-copy.
+   */
+  --color-activity-manufacturing: #d9a46c;
+  --color-activity-reaction: #7cd8c4;
+  --color-activity-invention: #a3a6ff;
+  /*
    * Kind of space on a pilot's kill activity and the Local list. Highsec and
    * lowsec keep success and warning; nullsec and wormhole get their own hues so
    * nullsec stops reading as the Threat verdict's red. Same values as

@@ -18,9 +18,9 @@ Seeded test data: two pilots (Test Pilot, Ardent Vey), an Invention Plan for Ish
 | `06-log-invention-1280.png` | Log invention, filled in from the invention jobs EVE delivered. |
 | `06-log-invention-390.png` | Log invention on a phone. |
 | `07-edit-invention-run-1280.png` | Editing a logged Invention Run. |
-| `08-plans-list-1280.png` | The plans list: the Invention Plan sits next to your Build Plans. |
-| `08-plans-list-390.png` | The plans list on a phone. |
-| `09-new-plan-search-1280.png` | Searching for a new plan offers "Ishtar Blueprint copy · Invention Plan" next to the Ishtar Build Plan. |
+| `08-plans-list-1280.png` | The plans list: a sortable Type column tags every plan with its Industry Activity (Manufacturing, Reaction, Invention), each in its own colour. |
+| `08-plans-list-390.png` | The plans list on a phone: the Type tag sits under the plan name. |
+| `09-new-plan-search-1280.png` | Searching "Reinforced" for a new plan: every result is tagged Manufacturing, Reaction or Invention ("Reinforced Bulkheads II Blueprint copy" is the Invention Plan beside its Build Plan). |
 | `09-new-plan-search-390.png` | The same search on a phone. |
 | `10-blueprint-picker-1280.png` | A Build Plan's blueprint picker: your Invention Plan as a source, and Plan it on each invent option. |
 | `10-blueprint-picker-390.png` | The blueprint picker on a phone. |

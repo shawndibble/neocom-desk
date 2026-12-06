@@ -11,6 +11,7 @@ import { searchByProductName } from './blueprintCatalog';
 import { findOwnedBlueprint } from './data';
 import { loadInventionSourceBlueprints } from './inventionSources';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { IndustryActivityPill } from './IndustryActivityPill';
 import type { CharacterBlueprint } from '@/esi/endpoints';
 
 const MAX_RESULTS = 20;
@@ -88,17 +89,16 @@ export function BlueprintPicker({
                 <span className="truncate">
                   {invention ? inventionName(entry) : entry.productName}
                 </span>
-                {invention ? (
-                  <span className="shrink-0 text-[0.6875rem] font-semibold uppercase tracking-widest text-accent">
-                    {t('industry.inventionLinks.searchTag')}
-                  </span>
-                ) : (
-                  findOwnedBlueprint(ownedBlueprints, entry.blueprintTypeID) && (
-                    <span className="shrink-0 text-[0.6875rem] font-semibold uppercase tracking-widest text-success">
+                <span className="flex shrink-0 items-center gap-1.5">
+                  {!invention && findOwnedBlueprint(ownedBlueprints, entry.blueprintTypeID) && (
+                    <span className="text-[0.6875rem] font-semibold uppercase tracking-widest text-success">
                       {t('industry.blueprintOwned')}
                     </span>
-                  )
-                )}
+                  )}
+                  <IndustryActivityPill
+                    activity={invention ? 'invention' : entry.blueprint.activity}
+                  />
+                </span>
               </button>
             </li>
           ))}

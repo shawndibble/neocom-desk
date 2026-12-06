@@ -33,6 +33,8 @@ import { ProfitCell, RunsCell, VerdictTag } from './BuildPlanCells';
 import { DROP_INTO_CLASS, DROP_OUT_CLASS } from './buildPlanDnd';
 import { planHref } from './planLinkClick';
 import { isInventionPlan } from './inventionPlan';
+import type { ActivityTag } from '@/components/ui/activityTone';
+import { IndustryActivityPill } from './IndustryActivityPill';
 
 export function RenameField({
   value,
@@ -60,6 +62,7 @@ export function RenameField({
 
 type PlanRowProps = {
   plan: BuildPlanRecord;
+  activity: ActivityTag;
   active: boolean;
   compareMode: boolean;
   compareSelected: boolean;
@@ -78,6 +81,7 @@ type PlanRowProps = {
 
 export const PlanRow = memo(function PlanRow({
   plan,
+  activity,
   active,
   onSelect,
   onDuplicate,
@@ -215,16 +219,16 @@ export const PlanRow = memo(function PlanRow({
               >
                 {plan.name}
               </button>
-              {invention && (
-                <span className="truncate text-[0.6875rem] text-accent">
-                  {t('industry.inventionPage.listTag')}
-                </span>
-              )}
+              <IndustryActivityPill activity={activity} className="mt-0.5 self-start sm:hidden" />
               {locationHint && (
                 <span className="truncate text-[0.6875rem] text-text-dim">{locationHint}</span>
               )}
             </span>
           )}
+          <span className="hidden w-32 shrink-0 sm:flex">
+            <span className="sr-only">{t('industry.typeColumn')}: </span>
+            <IndustryActivityPill activity={activity} />
+          </span>
           <span className="w-24 shrink-0 text-right">
             <span className="sr-only">{t('industry.profitColumn')}: </span>
             {stats?.verdict === 'fixLocation' && (

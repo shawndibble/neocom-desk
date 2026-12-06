@@ -12,7 +12,7 @@ vi.mock('./inventionSources', () => ({
 const entry = (blueprintTypeID: number, productName: string) =>
   ({
     blueprintTypeID,
-    blueprint: { name: `${productName} Blueprint` },
+    blueprint: { name: `${productName} Blueprint`, activity: 'manufacturing' },
     productTypeID: blueprintTypeID + 1,
     productName,
     productNameLower: productName.toLowerCase(),
@@ -68,6 +68,14 @@ describe('BlueprintPicker', () => {
     );
     expect(onPickInvention).toHaveBeenCalledWith(expect.objectContaining({ blueprintTypeID: 7 }));
     expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('tags each result with its Industry Activity', async () => {
+    const user = userEvent.setup();
+    render(<BlueprintPicker catalog={catalog} onPick={() => {}} onPickInvention={() => {}} />);
+    await user.type(searchbox(), 'Wolf');
+    expect(await screen.findByText('Invention')).toBeInTheDocument();
+    expect(screen.getByText('Manufacturing')).toBeInTheDocument();
   });
 
   it('offers no Invention Plan without a handler for one', async () => {

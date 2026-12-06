@@ -4,7 +4,7 @@ import type { DataTableSort } from '@/components/ui/DataTable';
 import { useState } from 'react';
 import type { PlanIndexStats } from './BuildPlanList';
 
-export type BuildPlanSortKey = 'profit' | 'iskPerHour' | 'margin';
+export type BuildPlanSortKey = 'activity' | 'profit' | 'iskPerHour' | 'margin';
 
 function sortValue(stats: PlanIndexStats | undefined, key: string): number | undefined {
   if (!stats || stats.verdict === 'fixLocation') return undefined;
@@ -15,12 +15,16 @@ function sortValue(stats: PlanIndexStats | undefined, key: string): number | und
 export function sortPlans(
   plans: readonly BuildPlanRecord[],
   sort: DataTableSort | null,
-  statsByPlanId: ReadonlyMap<string, PlanIndexStats>
+  statsByPlanId: ReadonlyMap<string, PlanIndexStats>,
+  activityLabelOf: (plan: BuildPlanRecord) => string
 ): readonly BuildPlanRecord[] {
   if (!sort) return plans;
   return sortRowsBy(
     plans,
-    (plan) => sortValue(statsByPlanId.get(plan.id), sort.columnId),
+    (plan) =>
+      sort.columnId === 'activity'
+        ? activityLabelOf(plan)
+        : sortValue(statsByPlanId.get(plan.id), sort.columnId),
     sort.direction
   );
 }
