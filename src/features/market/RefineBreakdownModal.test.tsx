@@ -71,7 +71,7 @@ afterEach(cleanup);
 describe('RefineBreakdownModal', () => {
   it('compares refining with selling as is on every price basis, with the selected one marked', () => {
     open();
-    const table = screen.getByRole('table', { name: 'Refine or sell as is' });
+    const table = screen.getByRole('table', { name: 'Reprocess or sell as is' });
     for (const name of ['Buy orders', 'Split', 'Sell orders']) {
       expect(within(table).getByText(name)).toBeInTheDocument();
     }
@@ -89,14 +89,14 @@ describe('RefineBreakdownModal', () => {
     );
     open({ appraisal: lopsided });
     const action = screen.getByText('Suggested action:').parentElement as HTMLElement;
-    expect(within(action).getByText('Refine')).toBeInTheDocument();
+    expect(within(action).getByText('Reprocess')).toBeInTheDocument();
     expect(within(action).queryByText(/sell as is on/)).not.toBeInTheDocument();
   });
 
   it('adds no note when every basis agrees', () => {
     open();
     const action = screen.getByText('Suggested action:').parentElement as HTMLElement;
-    expect(within(action).getByText('Refine')).toBeInTheDocument();
+    expect(within(action).getByText('Reprocess')).toBeInTheDocument();
     expect(action.querySelector('small')).toBeNull();
   });
 
@@ -131,7 +131,7 @@ describe('RefineBreakdownModal', () => {
     const pyerite = within(minerals).getByRole('row', { name: /Pyerite/ });
     expect(pyerite).toHaveTextContent('10');
     expect(pyerite).toHaveTextContent('8');
-    expect(within(minerals).getByRole('cell', { name: 'Refine total' })).toBeInTheDocument();
+    expect(within(minerals).getByRole('cell', { name: 'Reprocess total' })).toBeInTheDocument();
     expect(within(minerals).getByRole('cell', { name: 'Minerals' })).toBeInTheDocument();
   });
 
@@ -157,7 +157,7 @@ describe('RefineBreakdownModal', () => {
     const user = userEvent.setup();
     open({ initialTypeId: 1 });
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('Refine breakdown, Zeolites')).toBeInTheDocument();
+    expect(within(dialog).getByText('Reprocess breakdown, Zeolites')).toBeInTheDocument();
     expect(
       within(dialog).getByText(/1,000 units ÷ 100 per portion = 10 portions/)
     ).toBeInTheDocument();
@@ -165,14 +165,14 @@ describe('RefineBreakdownModal', () => {
       within(dialog).getByText(/Pyerite: 16,000 × 10 × 0\.9000 = 144,000\.0/)
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'All items' }));
-    expect(within(dialog).getByText('Refine breakdown, 2 items')).toBeInTheDocument();
+    expect(within(dialog).getByText('Reprocess breakdown, 2 items')).toBeInTheDocument();
   });
 
   it('drills from the by-item table into one item', async () => {
     const user = userEvent.setup();
     open();
     await user.click(screen.getByRole('cell', { name: 'Coesite' }));
-    expect(screen.getByText('Refine breakdown, Coesite')).toBeInTheDocument();
+    expect(screen.getByText('Reprocess breakdown, Coesite')).toBeInTheDocument();
   });
 
   it('says so when the yield is the NPC default on the live tab, never silently', () => {
@@ -242,19 +242,19 @@ describe('RefineBreakdownModal', () => {
     open({
       appraisal: buildAppraisal([{ typeId: 9, name: 'Hull', quantity: 1, buy: 5, sell: 6 }], 100),
     });
-    expect(screen.getByText(/Nothing in this list refines/)).toBeInTheDocument();
+    expect(screen.getByText(/Nothing in this list reprocesses/)).toBeInTheDocument();
   });
 
   it('falls back to the whole pile when the chosen item stops refining', () => {
     open({ initialTypeId: 999 });
-    expect(screen.getByText('Refine breakdown, 2 items')).toBeInTheDocument();
+    expect(screen.getByText('Reprocess breakdown, 2 items')).toBeInTheDocument();
   });
 
   it('keeps the leftover apart from the figure the table and chip show', () => {
     open({ appraisal: buildAppraisal([ore(1, 'Zeolites', 1038, 0.9)], 100) });
     expect(screen.getByRole('cell', { name: 'Total with leftover' })).toBeInTheDocument();
     expect(
-      screen.queryByRole('cell', { name: 'Refined minerals, less tax' })
+      screen.queryByRole('cell', { name: 'Reprocessed minerals, less tax' })
     ).not.toBeInTheDocument();
   });
 });

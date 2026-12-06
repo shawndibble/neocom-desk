@@ -672,8 +672,8 @@ describe('AppraisalPanel', () => {
       expect(within(veldsparRow).getAllByText('8,000 ISK', { selector: '.sr-only' })).toHaveLength(
         2
       );
-      expect(screen.getAllByText('Refine total').length).toBeGreaterThan(0);
-      expect(screen.getByText('Refine + ore')).toBeInTheDocument();
+      expect(screen.getAllByText('Reprocess total').length).toBeGreaterThan(0);
+      expect(screen.getByText('Reprocess + ore')).toBeInTheDocument();
     });
 
     it('flags the refine value with a dash on a row with no reprocessing data', () => {
@@ -693,22 +693,28 @@ describe('AppraisalPanel', () => {
 
     it('hides the Refine total chip with the Refine column, and brings it back with it', async () => {
       renderPanel({ controller: controller({ result: refineOutcome() }) });
-      expect(screen.getByText('Refine total')).toBeInTheDocument();
+      expect(screen.getByText('Reprocess total')).toBeInTheDocument();
       expect(screen.queryByText('Facility base yield')).not.toBeInTheDocument();
       expect(screen.queryByText('Reprocessing tax')).not.toBeInTheDocument();
 
       await userEvent.click(screen.getByRole('button', { name: 'Columns' }));
-      await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Refine total' }));
+      await userEvent.click(
+        await screen.findByRole('menuitemcheckbox', { name: 'Reprocess total' })
+      );
       await userEvent.keyboard('{Escape}');
-      expect(screen.queryByRole('columnheader', { name: 'Refine total' })).not.toBeInTheDocument();
-      expect(screen.queryAllByText('Refine total')).toHaveLength(0);
+      expect(
+        screen.queryByRole('columnheader', { name: 'Reprocess total' })
+      ).not.toBeInTheDocument();
+      expect(screen.queryAllByText('Reprocess total')).toHaveLength(0);
       expect(screen.getByText('Volume')).toBeInTheDocument();
       expect(screen.getByText('Items')).toBeInTheDocument();
 
       await userEvent.click(screen.getByRole('button', { name: 'Columns' }));
-      await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Refine total' }));
+      await userEvent.click(
+        await screen.findByRole('menuitemcheckbox', { name: 'Reprocess total' })
+      );
       await userEvent.keyboard('{Escape}');
-      expect(screen.getByText('Refine total')).toBeInTheDocument();
+      expect(screen.getByText('Reprocess total')).toBeInTheDocument();
     });
 
     it('prices the Refine total and chip on the remembered price basis', () => {
@@ -734,7 +740,7 @@ describe('AppraisalPanel', () => {
 
     it('omits the refine column entirely with no active Character', () => {
       renderPanel({ controller: controller({ result: outcome() }) });
-      expect(screen.queryAllByText('Refine total')).toHaveLength(0);
+      expect(screen.queryAllByText('Reprocess total')).toHaveLength(0);
     });
 
     it('highlights refine when the batches plus the leftover beat selling it all', () => {
@@ -1136,7 +1142,7 @@ describe('AppraisalPanel — Copy lists', () => {
       controller: controller({ result: outcome({ appraisal: { ...APPRAISAL, items: [] } }) }),
     });
     await userEvent.click(menuButton());
-    for (const name of [/^Sell now/, /^List at undercut/, /^Refine/, /^Turn in/, /^Multibuy/]) {
+    for (const name of [/^Sell now/, /^List at undercut/, /^Reprocess/, /^Turn in/, /^Multibuy/]) {
       expect(await screen.findByRole('menuitem', { name })).toHaveAttribute(
         'aria-disabled',
         'true'
@@ -1340,7 +1346,7 @@ describe('AppraisalPanel — Columns', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Columns' }));
     await screen.findByRole('menuitemcheckbox', { name: 'Buy each' });
     expect(
-      screen.queryByRole('menuitemcheckbox', { name: 'Refine total' })
+      screen.queryByRole('menuitemcheckbox', { name: 'Reprocess total' })
     ).not.toBeInTheDocument();
   });
 });
