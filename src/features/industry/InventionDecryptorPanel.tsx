@@ -16,7 +16,7 @@ import { formatPercent } from './format';
 import { IskOrDash } from './IskOrDash';
 import { PlanHeroFooter } from './PlanVerdictHero';
 import type { InventionDecryptorRow, InventionPlanModel } from './inventionPlanModel';
-import { PickCell, PickTag } from './PickCell';
+import { PickCell } from './PickCell';
 
 const rowKey = (row: InventionDecryptorRow) => String(row.decryptorTypeID ?? 'none');
 
@@ -39,18 +39,13 @@ export function InventionDecryptorPanel({
   const pick = (row: InventionDecryptorRow) => onPick(row.auto ? undefined : row.decryptorTypeID);
   const auto = model.decryptors.find((d) => d.auto) ?? null;
 
-  const columns: DataTableColumn<InventionDecryptorRow>[] = [
+  const allColumns: DataTableColumn<InventionDecryptorRow>[] = [
     {
       id: 'name',
       header: t('industry.inventionPage.decryptorColumn'),
       primary: true,
       stickyStart: true,
-      render: (row) => (
-        <span className="inline-flex items-center gap-1.5">
-          {nameOf(row)}
-          {isPhone && <PickTag using={row.using} auto={row.auto} />}
-        </span>
-      ),
+      render: (row) => <span className="truncate">{nameOf(row)}</span>,
     },
     {
       id: 'chance',
@@ -64,6 +59,7 @@ export function InventionDecryptorPanel({
       header: t('industry.inventionPage.runsColumn'),
       align: 'right',
       className: 'tabular-nums',
+      stackAffix: { after: ` ${t('industry.bpAcqRunsAffix')}` },
       render: (row) => row.runs,
     },
     {
@@ -71,7 +67,7 @@ export function InventionDecryptorPanel({
       header: t('industry.bpAcqColTier'),
       align: 'right',
       className: 'tabular-nums whitespace-nowrap',
-      phoneHidden: true,
+      stackAffix: { before: `${t('industry.bpAcqTierAffix')} ` },
       render: (row) => `${row.me} / ${row.te}`,
     },
     {
@@ -79,7 +75,6 @@ export function InventionDecryptorPanel({
       header: t('industry.inventionPage.costCopyColumn'),
       align: 'right',
       className: 'tabular-nums',
-      phoneHidden: true,
       render: (row) => <IskOrDash value={row.costPerCopy} />,
     },
     {
@@ -87,7 +82,6 @@ export function InventionDecryptorPanel({
       header: t('industry.inventionPage.costRunColumn'),
       align: 'right',
       className: 'tabular-nums',
-      phoneHidden: true,
       render: (row) => <IskOrDash value={row.costPerRun} />,
     },
     model.rankFor === 'build'
@@ -95,6 +89,7 @@ export function InventionDecryptorPanel({
           id: 'score',
           header: t('industry.inventionPage.buildCostColumn'),
           headerTooltip: t('industry.inventionPage.buildCostHint', { product: productName }),
+          stackAffix: { after: ` ${t('industry.bpAcqPerRunAffix')}` },
           align: 'right',
           className: 'tabular-nums',
           render: (row) => <IskOrDash value={row.score} />,
@@ -103,6 +98,7 @@ export function InventionDecryptorPanel({
           id: 'score',
           header: t('industry.inventionPage.marginColumn'),
           headerTooltip: t('industry.inventionPage.marginHint'),
+          stackAffix: { before: `${t('industry.inventionPage.marginColumn')} ` },
           align: 'right',
           className: 'tabular-nums',
           render: (row) =>
@@ -115,24 +111,24 @@ export function InventionDecryptorPanel({
               </span>
             ),
         },
-    ...(isPhone
-      ? []
-      : [
-          {
-            id: 'pick',
-            header: t('industry.bpAcqColPick'),
-            align: 'right',
-            render: (row) => (
-              <PickCell
-                using={row.using}
-                auto={row.auto}
-                useLabel={t('industry.inventionPage.useDecryptor', { name: nameOf(row) })}
-                onPick={() => pick(row)}
-              />
-            ),
-          } satisfies DataTableColumn<InventionDecryptorRow>,
-        ]),
+    {
+      id: 'pick',
+      header: t('industry.bpAcqColPick'),
+      align: 'right',
+      cardCorner: true,
+      render: (row) => (
+        <PickCell
+          using={row.using}
+          auto={row.auto}
+          useLabel={t('industry.inventionPage.useDecryptor', { name: nameOf(row) })}
+          onPick={() => pick(row)}
+        />
+      ),
+    },
   ];
+  const columns = isPhone
+    ? allColumns.filter((column) => column.id !== 'costCopy' && column.id !== 'costRun')
+    : allColumns;
 
   return (
     <Panel
@@ -161,7 +157,7 @@ export function InventionDecryptorPanel({
             selectedRowKey={rowKey(model.using)}
             onRowClick={pick}
             density="compact"
-            responsive="table"
+            stackLayout="dense"
           />
         </TableScroll>
       </IskFigureGroup>

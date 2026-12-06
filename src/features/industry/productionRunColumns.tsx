@@ -33,6 +33,7 @@ export function quantityColumn<Row extends ProductionRunSummary>(t: T): DataTabl
   return {
     id: 'quantity',
     header: t('industry.quantity'),
+    stackAffix: { after: ` ${t('industry.productionRunAffixMade')}` },
     align: 'right',
     className: 'tabular-nums',
     sortValue: (r) => r.run.quantity,
@@ -44,6 +45,7 @@ export function totalCostColumn<Row extends ProductionRunSummary>(t: T): DataTab
   return {
     id: 'totalCost',
     header: t('industry.totalCost'),
+    stackAffix: { after: ` ${t('industry.productionRunAffixCost')}` },
     align: 'right',
     className: 'tabular-nums',
     sortValue: (r) => r.run.totalCost,
@@ -55,6 +57,7 @@ export function quantitySoldColumn<Row extends ProductionRunSummary>(t: T): Data
   return {
     id: 'quantitySold',
     header: t('industry.productionRunColumnSold'),
+    stackAffix: { after: ` ${t('industry.productionRunAffixSold')}` },
     align: 'right',
     className: 'tabular-nums text-text-dim',
     sortValue: (r) => r.quantitySold,
@@ -70,6 +73,7 @@ export function realizedProfitColumn<Row extends ProductionRunSummary>(
   return {
     id: 'realizedProfit',
     header: t('industry.realizedProfit'),
+    cardCorner: true,
     align: 'right',
     className: 'tabular-nums font-semibold',
     cellClassName: (r) => iskToneClass(r.profit.profit),
@@ -89,6 +93,7 @@ export function statusColumn<Row extends ProductionRunSummary>(t: T): DataTableC
   return {
     id: 'status',
     header: t('industry.productionRunColumnStatus'),
+    stackEdge: 'end',
     align: 'right',
     sortValue: (r) => r.status,
     render: (r) => (
@@ -108,6 +113,7 @@ export function soldActionsColumn<Row extends ProductionRunSummary>(
   return {
     id: 'actions',
     header: '',
+    stackEdge: 'below',
     align: 'right',
     render: (r) => (
       <SoldSplitButton

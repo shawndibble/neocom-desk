@@ -88,7 +88,7 @@ interface HaveCellProps {
 export function HaveCell({ id, name, owned, cell, hint, onCommit }: HaveCellProps) {
   const { t } = useTranslation();
   return (
-    <span className="flex flex-col items-start gap-0.5 sm:items-end">
+    <span className="inline-flex flex-col items-start gap-0.5 sm:flex sm:items-end">
       <EditableCell
         id={id}
         cell={cell}

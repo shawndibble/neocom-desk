@@ -6,6 +6,7 @@ import type { ProductionRunRecord } from '@/db';
 import { useTypeNames } from '@/features/character/useTypeNames';
 import { formatIsk } from '@/lib/isk';
 import { useTimeZone } from '@/lib/timeFormat';
+import { useIsPhone } from '@/lib/useIsPhone';
 import { loggedAtColumn } from './productionRunColumns';
 
 export interface InventionRunRow {
@@ -30,6 +31,7 @@ export function useInventionRunColumns<Row extends InventionRunRow>(
 ): DataTableColumn<Row>[] {
   const { t } = useTranslation();
   const timeZone = useTimeZone();
+  const isPhone = useIsPhone();
   const decryptorIds = useMemo(
     () =>
       runs.flatMap((run) =>
@@ -38,12 +40,11 @@ export function useInventionRunColumns<Row extends InventionRunRow>(
     [runs]
   );
   const names = useTypeNames(decryptorIds);
-  return [
+  const columns: DataTableColumn<Row>[] = [
     loggedAtColumn(t, timeZone),
     {
       id: 'decryptor',
       header: t('industry.inventionRuns.decryptor'),
-      phoneHidden: true,
       render: (r) => {
         const id = r.run.invention?.decryptorTypeID;
         if (typeof id !== 'number') return t('industry.invention.noDecryptor');
@@ -53,6 +54,7 @@ export function useInventionRunColumns<Row extends InventionRunRow>(
     {
       id: 'result',
       header: t('industry.inventionRuns.result'),
+      cardCorner: true,
       align: 'right',
       className: 'tabular-nums whitespace-nowrap',
       sortValue: (r) => r.run.quantity,
@@ -78,8 +80,23 @@ export function useInventionRunColumns<Row extends InventionRunRow>(
       header: t('industry.inventionRuns.spent'),
       align: 'right',
       className: 'tabular-nums',
+      stackEdge: 'below',
       sortValue: (r) => r.run.totalCost,
-      render: (r) => formatIsk(r.run.totalCost),
+      render: (r) =>
+        isPhone ? (
+          <span className="flex items-baseline justify-between gap-2 text-[0.6875rem]">
+            <span>
+              {t('industry.inventionRuns.spentValue', { isk: formatIsk(r.run.totalCost) })}
+              {r.run.quantity > 0 &&
+                ` · ${t('industry.inventionRuns.perCopyValue', {
+                  isk: formatIsk(r.run.totalCost / r.run.quantity),
+                })}`}
+            </span>
+            <span className="truncate text-text-dim">{wentText(t, r.run)}</span>
+          </span>
+        ) : (
+          formatIsk(r.run.totalCost)
+        ),
     },
     {
       id: 'perCopy',
@@ -95,4 +112,7 @@ export function useInventionRunColumns<Row extends InventionRunRow>(
       render: (r) => wentText(t, r.run),
     },
   ];
+  return isPhone
+    ? columns.filter((column) => column.id !== 'perCopy' && column.id !== 'wentTo')
+    : columns;
 }

@@ -1,4 +1,5 @@
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
+import { useIsPhone } from '@/lib/useIsPhone';
 import { DataTable, IskFigureGroup, Panel, type DataTableColumn } from '@/components/ui';
 import { HintText } from '@/components/ui/HintText';
 import { TableScroll } from '@/components/ui/TableScroll';
@@ -58,6 +59,7 @@ export function InventionInputsPanel({
   onOwnedStockChange,
 }: InventionInputsPanelProps) {
   const { t } = useTranslation();
+  const isPhone = useIsPhone();
   const have = useEditedCell();
   const price = useEditedCell();
   const ownedFor = (typeID: number) => sourcing?.[typeID]?.ownedQuantity;
@@ -67,12 +69,28 @@ export function InventionInputsPanel({
     scopedQuantityFor: detection.scopedQuantityFor,
   });
   const nameFor = (typeID: number) => nameForType(catalog, typeID);
+  const ownedHint = (line: InventionInputLine) => {
+    const scopedQuantity = detection.scopedQuantityFor(line.typeID);
+    const offer = ownedStockOffer(line, scopedQuantity, ownedFor(line.typeID));
+    return (
+      offer !== null && (
+        <OwnedStockHint
+          scopedQuantity={scopedQuantity}
+          detection={detection}
+          materialName={nameFor(line.typeID)}
+          suggestion={offer}
+          reduction={detection.reducedFor?.(line.typeID) ?? null}
+          onApply={() => onSourcingChange(line.typeID, { ownedQuantity: offer })}
+        />
+      )
+    );
+  };
   const rows: InputRow[] = [
     ...model.inputs.map((line): InputRow => ({ kind: 'item', key: `i${line.typeID}`, line })),
     ...model.jobs.map((job): InputRow => ({ kind: 'job', key: `j${job.kind}`, job })),
   ];
 
-  const columns: DataTableColumn<InputRow>[] = [
+  const baseColumns: DataTableColumn<InputRow>[] = [
     {
       id: 'input',
       header: t('industry.inventionPage.inputColumn'),
@@ -97,34 +115,19 @@ export function InventionInputsPanel({
     {
       id: 'have',
       header: t('industry.errands.haveColumn'),
-      stackEdge: 'end',
+      stackAffix: { before: `${t('industry.errands.haveColumn')} ` },
       align: 'right',
       headerCellClassName: 'w-32',
       render: (row) => {
         if (row.kind === 'job') return <span data-dense-omit />;
         const { line } = row;
-        const name = nameFor(line.typeID);
-        const owned = ownedFor(line.typeID);
-        const scopedQuantity = detection.scopedQuantityFor(line.typeID);
-        const offer = ownedStockOffer(line, scopedQuantity, owned);
         return (
           <HaveCell
             id={line.typeID}
-            name={name}
-            owned={owned}
+            name={nameFor(line.typeID)}
+            owned={ownedFor(line.typeID)}
             cell={have}
-            hint={
-              offer !== null && (
-                <OwnedStockHint
-                  scopedQuantity={scopedQuantity}
-                  detection={detection}
-                  materialName={name}
-                  suggestion={offer}
-                  reduction={detection.reducedFor?.(line.typeID) ?? null}
-                  onApply={() => onSourcingChange(line.typeID, { ownedQuantity: offer })}
-                />
-              )
-            }
+            hint={!isPhone && ownedHint(line)}
             onCommit={(ownedQuantity) => onSourcingChange(line.typeID, { ownedQuantity })}
           />
         );
@@ -138,7 +141,7 @@ export function InventionInputsPanel({
       className: 'tabular-nums',
       headerCellClassName: 'w-20',
       render: (row) =>
-        row.kind === 'job' ? (
+        row.kind === 'job' || isPhone ? (
           <span data-dense-omit />
         ) : row.line.remainingQuantity === 0 ? (
           <NotApplicable />
@@ -149,7 +152,6 @@ export function InventionInputsPanel({
     {
       id: 'price',
       header: t('industry.price'),
-      stackEdge: 'end',
       align: 'right',
       headerCellClassName: 'w-28',
       render: (row) => {
@@ -157,6 +159,7 @@ export function InventionInputsPanel({
           const fee = (
             <span className="text-text-dim">
               <IskOrDash value={row.job.feeEach} decimals={0} />
+              {isPhone && ` ${t('industry.inventionPage.feeEach')}`}
             </span>
           );
           return row.job.kind === 'copy' ? (
@@ -169,29 +172,51 @@ export function InventionInputsPanel({
         const name = nameFor(line.typeID);
         const override = sourcing?.[line.typeID]?.overridePrice;
         const unitPrice = override ?? line.marketPrice;
+        const priceCell = (
+          <PriceCell
+            id={line.typeID}
+            name={name}
+            cell={price}
+            shown={unitPrice}
+            editValue={unitPrice}
+            overridden={override !== undefined}
+            className={override !== undefined ? 'text-accent' : 'text-text'}
+            onCommit={(overridePrice) => onSourcingChange(line.typeID, { overridePrice })}
+          />
+        );
+        const overrideNote = override !== undefined && (
+          <span className="inline-flex items-center gap-1">
+            <span className="text-[0.6875rem] text-accent">
+              {t('industry.priceSourceOverride')}
+            </span>
+            <PriceResetButton
+              name={name}
+              onReset={() => onSourcingChange(line.typeID, { overridePrice: undefined })}
+            />
+          </span>
+        );
+        if (isPhone) {
+          return (
+            <span className="inline-flex flex-wrap items-center gap-x-1.5">
+              {line.remainingQuantity > 0 && (
+                <span>
+                  <Trans
+                    i18nKey="industry.errands.buyQuantity"
+                    values={{ quantity: formatCount(line.remainingQuantity) }}
+                    components={{ b: <span className="text-text" /> }}
+                  />{' '}
+                  {t('industry.inventionPage.atSign')}
+                </span>
+              )}
+              {priceCell}
+              {overrideNote}
+            </span>
+          );
+        }
         return (
           <span className="flex flex-col items-start gap-0.5 sm:items-end">
-            <PriceCell
-              id={line.typeID}
-              name={name}
-              cell={price}
-              shown={unitPrice}
-              editValue={unitPrice}
-              overridden={override !== undefined}
-              className={override !== undefined ? 'text-accent' : 'text-text'}
-              onCommit={(overridePrice) => onSourcingChange(line.typeID, { overridePrice })}
-            />
-            {override !== undefined && (
-              <span className="inline-flex items-center gap-1">
-                <span className="text-[0.6875rem] text-accent">
-                  {t('industry.priceSourceOverride')}
-                </span>
-                <PriceResetButton
-                  name={name}
-                  onReset={() => onSourcingChange(line.typeID, { overridePrice: undefined })}
-                />
-              </span>
-            )}
+            {priceCell}
+            {overrideNote}
           </span>
         );
       },
@@ -199,6 +224,7 @@ export function InventionInputsPanel({
     {
       id: 'cost',
       header: t('industry.errands.total'),
+      cardCorner: true,
       align: 'right',
       className: 'tabular-nums',
       headerCellClassName: 'w-24',
@@ -210,6 +236,20 @@ export function InventionInputsPanel({
         ),
     },
   ];
+  const columns: DataTableColumn<InputRow>[] = isPhone
+    ? [
+        ...baseColumns,
+        {
+          id: 'useAssets',
+          header: '',
+          stackEdge: 'end',
+          render: (row) => {
+            const hint = row.kind === 'item' && ownedHint(row.line);
+            return hint ? <span className="inline-flex">{hint}</span> : <span data-dense-omit />;
+          },
+        },
+      ]
+    : baseColumns;
 
   return (
     <Panel

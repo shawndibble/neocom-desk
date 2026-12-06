@@ -92,6 +92,7 @@ export function InventionLogPanel({
           rowKey={(r) => r.run.id}
           label={t('industry.inventionRuns.title')}
           density="compact"
+          stackLayout="dense"
           mobileSort
           onRowClick={(r) => r.planExists && onOpenRun(r.run.buildPlanId)}
           rowClickable={(r) => r.planExists}
