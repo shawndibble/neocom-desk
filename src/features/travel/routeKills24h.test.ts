@@ -15,16 +15,13 @@ vi.mock('@/sde/solarSystems', () => ({
     ),
 }));
 
-import {
-  clearRouteKills24hCache,
-  loadRouteKills24h,
-  ROUTE_KILLS_WINDOW_SECONDS,
-} from './routeKills24h';
+import { loadRouteKills24h } from './routeKills24h';
+import { clearRouteKillCaches, DAY_SECONDS } from './routeKillsData';
 
 const kill = (time: number) => ({ killmailId: time, time, locationId: null, attackers: [] });
 
 beforeEach(() => {
-  clearRouteKills24hCache();
+  clearRouteKillCaches();
   fetchRegion.mockReset();
 });
 
@@ -42,7 +39,7 @@ describe('loadRouteKills24h', () => {
     expect(first.get(2)).toEqual([]);
     expect(first.get(3)).toEqual([]);
     expect(fetchRegion).toHaveBeenCalledTimes(2);
-    expect(fetchRegion).toHaveBeenCalledWith(10, ROUTE_KILLS_WINDOW_SECONDS);
+    expect(fetchRegion).toHaveBeenCalledWith(10, DAY_SECONDS);
     await loadRouteKills24h([1], 2_000);
     expect(fetchRegion).toHaveBeenCalledTimes(2);
   });

@@ -1,6 +1,7 @@
 import type { SecurityBand } from '@/engine/securityStatus';
 import { MINUTE_MS } from '@/lib/age';
-import { isCapsuleGroup } from '../fittings/activeShip';
+import { isCapsuleGroup } from '@/engine/fittings/activeShip';
+import { SHIP_CATEGORY_ID } from '@/sde/categories';
 
 export const INTERDICTOR_GROUP_ID = 541;
 export const HEAVY_INTERDICTION_CRUISER_GROUP_ID = 894;
@@ -136,6 +137,7 @@ export interface RecentKillLocation extends KillTags {
 
 export interface RecentKillsSummary extends KillTags {
   count: number;
+  ships: number;
   pods: number;
   minutesSinceLast: number | null;
   locations: RecentKillLocation[];
@@ -143,6 +145,7 @@ export interface RecentKillsSummary extends KillTags {
 }
 
 export interface RecentKillsContext extends KillTagContext {
+  categoryOf: (groupId: number) => number | undefined;
   locations: ReadonlyMap<number, ResolvedLocation>;
   pathNeighbours: ReadonlySet<number>;
   now: number;
@@ -160,6 +163,7 @@ export function summarizeRecentKills(
 ): RecentKillsSummary {
   const groups = new Map<string, RecentKillLocation & { latest: number }>();
   let latest: number | null = null;
+  let ships = 0;
   let pods = 0;
   let bubble = false;
   let smartbomb = false;
@@ -169,8 +173,12 @@ export function summarizeRecentKills(
     bubble ||= tags.bubble;
     smartbomb ||= tags.smartbomb;
     latest = latest === null ? kill.time : Math.max(latest, kill.time);
-    const victimShip = kill.victim?.shipTypeId;
-    if (victimShip != null && isCapsuleGroup(context.groupOf(victimShip))) pods += 1;
+    const victimType = kill.victim?.shipTypeId;
+    const victimGroup = victimType == null ? undefined : context.groupOf(victimType);
+    if (isCapsuleGroup(victimGroup)) pods += 1;
+    else if (victimGroup !== undefined && context.categoryOf(victimGroup) === SHIP_CATEGORY_ID) {
+      ships += 1;
+    }
 
     const resolved = kill.locationId === null ? undefined : context.locations.get(kill.locationId);
     const key = resolved ? String(kill.locationId) : OTHER_KEY;
@@ -213,6 +221,7 @@ export function summarizeRecentKills(
 
   return {
     count: kills.length,
+    ships,
     pods,
     minutesSinceLast: latest === null ? null : minutesBefore(context.now, latest),
     bubble,

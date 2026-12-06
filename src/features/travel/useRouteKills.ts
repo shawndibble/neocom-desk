@@ -10,9 +10,10 @@ import type { ZkillFailureReason } from '@/lib/zkillboard';
 import { loadSolarSystemsById } from '@/sde/solarSystems';
 import {
   HOUR_SECONDS,
-  RECENT_KILLS_TTL_MS,
+  recentKillsTtlMs,
   loadRegionRecentKills,
   loadSystemRecentKills,
+  loadGroupCategory,
   loadTypeGroups,
   resolveKillLocations,
 } from './routeKillsData';
@@ -53,9 +54,9 @@ export function useRouteKills(
   const hasRoute = route !== null;
   useEffect(() => {
     if (!hasRoute) return;
-    const timer = setInterval(() => setRefresh((n) => n + 1), RECENT_KILLS_TTL_MS);
+    const timer = setInterval(() => setRefresh((n) => n + 1), recentKillsTtlMs(pastSeconds));
     return () => clearInterval(timer);
-  }, [hasRoute]);
+  }, [hasRoute, pastSeconds]);
 
   const key = route
     ? JSON.stringify([pastSeconds, route.map((system) => [system.systemId, system.band])])
@@ -77,9 +78,11 @@ export function useRouteKills(
     };
 
     const groups = loadTypeGroups();
+    const categories = loadGroupCategory();
     const regions = loadSolarSystemsById();
     const fillRow = async ({ system, index }: WalkRow, kills: readonly RecentKill[]) => {
       const groupOf = await groups;
+      const categoryOf = await categories;
       const locations = await resolveKillLocations(
         kills.flatMap((kill) => (kill.locationId === null ? [] : [kill.locationId]))
       );
@@ -93,6 +96,7 @@ export function useRouteKills(
         pastSeconds: seconds,
         summary: summarizeRecentKills(kills, {
           groupOf,
+          categoryOf,
           band: system.band,
           locations,
           pathNeighbours,

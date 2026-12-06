@@ -18,6 +18,7 @@ import {
   MenuItem,
   RowActionsMenu,
   RowMoreActions,
+  Spinner,
   Tooltip,
   type DataTableColumn,
   type DataTableGroupBy,
@@ -90,13 +91,13 @@ export interface KillWindow {
   killsOf: (systemId: number) => RouteKillsCell;
 }
 
-function KillWindowToggle({ window, children }: { window: KillWindow; children: string }) {
+function KillWindowToggle({ killWindow, children }: { killWindow: KillWindow; children: string }) {
   const { t } = useTranslation();
   return (
     <button
       type="button"
-      onClick={window.onToggle}
-      aria-label={t(window.day ? 'travel.killWindow.toHour' : 'travel.killWindow.toDay', {
+      onClick={killWindow.onToggle}
+      aria-label={t(killWindow.day ? 'travel.killWindow.toHour' : 'travel.killWindow.toDay', {
         label: children,
       })}
       className={`${figureOpenerClassName} [text-transform:inherit]`}
@@ -110,15 +111,17 @@ function activityOf(row: RouteSafetyRow, day: boolean, cell: RouteKillsCell) {
   if (!day) return { ships: row.shipKills, pods: row.podKills, jumps: row.jumps };
   const summary = cell.status === 'ready' ? cell.summary : null;
   return {
-    ships: summary && summary.count - summary.pods,
+    ships: summary && summary.ships,
     pods: summary && summary.pods,
     jumps: null,
   };
 }
 
-function LastHour({ row, day, cell }: { row: RouteSafetyRow; day: boolean; cell: RouteKillsCell }) {
+function Activity({ row, day, cell }: { row: RouteSafetyRow; day: boolean; cell: RouteKillsCell }) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
+  if (day && cell.status === 'loading')
+    return <Spinner size="sm" label={t('travel.kills.loading')} />;
   if (!day && isWormholeSystem(row.systemId)) {
     return (
       <span className="inline-flex items-center gap-1.5 text-text-dim">
@@ -231,10 +234,10 @@ function useColumns(
     {
       id: 'lastHour',
       header: lastHeader,
-      headerContent: <KillWindowToggle window={killWindow}>{lastHeader}</KillWindowToggle>,
+      headerContent: <KillWindowToggle killWindow={killWindow}>{lastHeader}</KillWindowToggle>,
       headerTooltip: t(day ? 'travel.col.lastDayHint' : 'travel.col.lastHourHint'),
       align: 'right',
-      render: (row) => <LastHour row={row} day={day} cell={killsOf(row.systemId)} />,
+      render: (row) => <Activity row={row} day={day} cell={killsOf(row.systemId)} />,
     },
     {
       id: 'recentKills',
@@ -244,7 +247,7 @@ function useColumns(
           <Trans
             i18nKey="travel.col.recentKillsToggle"
             components={{
-              toggle: <KillWindowToggle window={killWindow}>{windowShort}</KillWindowToggle>,
+              toggle: <KillWindowToggle killWindow={killWindow}>{windowShort}</KillWindowToggle>,
             }}
           />
         </span>
