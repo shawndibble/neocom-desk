@@ -107,15 +107,18 @@ describe('diffHubOrders', () => {
     expect(diff.get(34)?.[SELL]).toMatchObject({ opened: 1, fillUnits: 0, fills: 0 });
   });
 
-  it('books no fill for an old order that reappears modified, since its id predates the earlier snapshot', () => {
+  it('books no fill for an old order that goes missing and reappears modified, since its id predates the earlier snapshot', () => {
     const resting = order({ orderId: 50 });
-    const diff = diffHubOrders(
+    const old = order({ orderId: 10, remain: 20, total: 1000 });
+    const missed = diffHubOrders(book(resting, old), book(resting), T0 - 30 * MINUTE_MS, T0);
+    expect(missed.get(34)?.[SELL]).toMatchObject({ vanished: 1, vanishedUnits: 20, fills: 0 });
+    const back = diffHubOrders(
       book(resting),
-      book(resting, order({ orderId: 10, remain: 10, total: 1000, issuedMs: T0 + MINUTE_MS })),
+      book(resting, { ...old, remain: 10, issuedMs: T0 + MINUTE_MS }),
       T0,
       T1
     );
-    expect(diff.get(34)?.[SELL]).toMatchObject({ opened: 1, fillUnits: 0, fills: 0 });
+    expect(back.get(34)?.[SELL]).toMatchObject({ opened: 1, fillUnits: 0, fills: 0 });
   });
 
   it('books the opening fill of a new order whose id is below one issued during the earlier crawl', () => {
