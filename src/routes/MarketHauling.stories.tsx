@@ -53,7 +53,7 @@ export const HaulingPhone: Story = {
 };
 
 export const HaulingLoop: Story = {
-  parameters: { shell: { path: `${HAULING_PATH}&shape=loop&hubs=jita,amarr` } },
+  parameters: { shell: { path: `${HAULING_PATH}&shape=loop&hubs=jita,amarr,dodixie` } },
 };
 
 export const HaulingLoopPhone: Story = {

@@ -126,6 +126,22 @@ describe('planTrip', () => {
     expect(byId.get(1)!.quantity).toBe(0);
   });
 
+  it('ranks an item that holds its space for two legs below an equal one that holds it for one', () => {
+    const plan = planTrip({
+      candidates: [
+        candidate({ typeId: 1, unitVolumeM3: 1, expectedPrice: 160, spaceWeight: 2 }),
+        candidate({ typeId: 2, unitVolumeM3: 1, expectedPrice: 150 }),
+      ],
+      holds: anyHold(1000),
+      budgetIsk: null,
+      fees: FEES,
+      overrides: NO_OVERRIDES,
+    });
+    const byId = new Map(plan.lines.map((l) => [l.typeId, l]));
+    expect(byId.get(2)!.quantity).toBe(1000);
+    expect(byId.get(1)!.quantity).toBe(0);
+  });
+
   it('an unticked item is left out and its space goes to the others', () => {
     const plan = planTrip({
       candidates: [

@@ -1,0 +1,203 @@
+import { describe, expect, it } from 'vitest';
+import type { CargoHold } from './cargoHolds';
+import { planCarry, type CarryInput, type CarryRow } from './haulingCarry';
+import { HOME } from './haulingLoop';
+import { planTrip, type TripCandidate } from './haulingPlan';
+
+const FEES = {
+  accountingLevel: 5,
+  brokerRelationsLevel: 4,
+  standing: { factionStanding: 0, corpStanding: 0 },
+};
+
+function row(
+  typeId: number,
+  over: Partial<TripCandidate> = {},
+  profitPerUnit = 40,
+  suggestedUnits = 1000
+): CarryRow {
+  return {
+    profitPerUnit,
+    suggestedUnits,
+    candidate: {
+      typeId,
+      name: `Item ${typeId}`,
+      unitVolumeM3: 1,
+      buyLadder: [{ price: 100, units: 100_000, orders: 1 }],
+      expectedPrice: 150,
+      demandCapUnits: 1000,
+      ...over,
+    },
+  };
+}
+
+const hold = (capacityM3: number): CargoHold[] => [{ kind: 'general', capacityM3 }];
+
+function input(lanes: Record<string, CarryRow[]>, over: Partial<CarryInput> = {}): CarryInput {
+  return {
+    path: ['a', 'b', 'c'],
+    hubs: new Set(['a', 'b', 'c']),
+    lane: (from, to) => {
+      expect(from).not.toBe(to);
+      return lanes[`${from}>${to}`] ?? [];
+    },
+    jumps: () => 5,
+    holds: hold(1000),
+    budget: null,
+    fees: FEES,
+    ...over,
+  };
+}
+
+describe('planCarry', () => {
+  it('plans one leg exactly as a One way Trip Plan when only the next hub is a target', () => {
+    const rows = [row(1, { demandCapUnits: 600 }), row(2, { unitVolumeM3: 2 })];
+    const [leg] = planCarry(input({ 'a>b': rows }, { path: ['a', 'b'] }));
+    const trip = planTrip({
+      candidates: rows.map((r) => r.candidate),
+      holds: hold(1000),
+      budgetIsk: null,
+      fees: FEES,
+      overrides: new Map(),
+    });
+    expect(leg!.profit).toBeCloseTo(trip.totals.profit);
+    expect(leg!.cost).toBeCloseTo(trip.totals.cost);
+    expect(leg!.bought.map((l) => [l.typeId, l.quantity, l.sellAt])).toEqual(
+      trip.lines.filter((l) => l.quantity > 0).map((l) => [l.typeId, l.quantity, 'b'])
+    );
+  });
+
+  it('sells an item at the later hub that pays more per m³ per jump, once', () => {
+    const [leg] = planCarry(
+      input({ 'a>b': [row(1, {}, 40)], 'a>c': [row(1, { expectedPrice: 300 }, 100)] })
+    );
+    expect(leg!.bought.map((l) => [l.typeId, l.sellAt])).toEqual([[1, 'c']]);
+    const [near] = planCarry(
+      input({ 'a>b': [row(1, {}, 40)], 'a>c': [row(1, { expectedPrice: 300 }, 70)] })
+    );
+    expect(near!.bought.map((l) => l.sellAt)).toEqual(['b']);
+  });
+
+  it('keeps a far item aboard and in the hold on every leg until it sells', () => {
+    const legs = planCarry(
+      input({
+        'a>c': [row(1, { unitVolumeM3: 10, demandCapUnits: 50 })],
+        'b>c': [row(2, { demandCapUnits: 2000 })],
+      })
+    );
+    expect(legs[0]!.bought).toMatchObject([{ typeId: 1, quantity: 50, buyAt: 'a', sellAt: 'c' }]);
+    expect(legs[1]!.carriedIn).toMatchObject([{ typeId: 1, quantity: 50 }]);
+    expect(legs[1]!.bought).toMatchObject([{ typeId: 2, quantity: 500 }]);
+    expect(legs[1]!.holds).toEqual([{ kind: 'general', capacityM3: 1000, usedM3: 1000 }]);
+  });
+
+  it('reuses the space a sale frees at a hub for what it buys there', () => {
+    const legs = planCarry(
+      input({
+        'a>b': [row(1, { unitVolumeM3: 10, demandCapUnits: 100 })],
+        'b>c': [row(2, { demandCapUnits: 1000 })],
+      })
+    );
+    expect(legs[1]!.carriedIn).toEqual([]);
+    expect(legs[1]!.bought).toMatchObject([{ typeId: 2, quantity: 1000 }]);
+  });
+
+  it('buys nothing at a hub when what it carries on fills every hold', () => {
+    const legs = planCarry(
+      input({
+        'a>c': [row(1, { unitVolumeM3: 10, demandCapUnits: 100 })],
+        'b>c': [row(2)],
+      })
+    );
+    expect(legs[1]!.bought).toEqual([]);
+    expect(legs[1]!.binding).toBe('space');
+  });
+
+  it('shares one hub’s demand between two hubs that sell the same item into it', () => {
+    const legs = planCarry(
+      input({
+        'a>c': [row(5, { demandCapUnits: 30 }, 40, 30)],
+        'b>c': [row(5, { demandCapUnits: 30 }, 40, 30)],
+      })
+    );
+    expect(legs[0]!.bought).toMatchObject([{ quantity: 30 }]);
+    expect(legs[1]!.bought).toEqual([]);
+  });
+
+  it('shares one hub’s buy orders between two hubs that sell the same item into them', () => {
+    const instant = {
+      demandCapUnits: null,
+      destBuyLadder: [
+        { price: 150, units: 30, orders: 1 },
+        { price: 140, units: 30, orders: 1 },
+      ],
+    };
+    const legs = planCarry(
+      input({ 'a>c': [row(5, instant, 40, 60)], 'b>c': [row(5, instant, 40, 60)] })
+    );
+    expect(legs[0]!.bought).toMatchObject([{ quantity: 60 }]);
+    expect(legs[1]!.bought).toEqual([]);
+  });
+
+  it('spends Max spend where it buys, so later hubs get only what earlier ones left', () => {
+    const legs = planCarry(
+      input(
+        { 'a>c': [row(1, { demandCapUnits: 20 })], 'b>c': [row(2, { demandCapUnits: 20 })] },
+        { budget: 3000 }
+      )
+    );
+    expect(legs[0]!.cost).toBe(2000);
+    expect(legs[1]!.cost).toBe(1000);
+  });
+
+  it('is still limited by Max spend and demand with no ship set', () => {
+    const legs = planCarry(
+      input({ 'a>c': [row(1, { demandCapUnits: 20 })] }, { holds: null, budget: 1000 })
+    );
+    expect(legs[0]!.bought).toMatchObject([{ quantity: 10 }]);
+    expect(legs[0]!.holds).toEqual([]);
+  });
+
+  it('carries nothing to or from a start that is not a hub', () => {
+    const lanes = { 'a>b': [row(1)] };
+    const legs = planCarry(
+      input(lanes, { path: [HOME, 'a', 'b', HOME], hubs: new Set(['a', 'b']) })
+    );
+    expect(legs[0]).toBeNull();
+    expect(legs[1]!.bought).toMatchObject([{ sellAt: 'b' }]);
+    expect(legs[2]).toBeNull();
+  });
+
+  it('can carry on to a hub start the loop ends at, but never sells where it bought', () => {
+    const legs = planCarry(
+      input({ 'b>a': [row(1, {}, 100)], 'b>c': [row(1, {}, 10)] }, { path: ['a', 'b', 'c', 'a'] })
+    );
+    expect(legs[1]!.bought).toMatchObject([{ typeId: 1, sellAt: 'a' }]);
+    expect(legs[2]!.carriedIn).toMatchObject([{ typeId: 1 }]);
+  });
+
+  it('sends an item to its other hub once an earlier hub used up the demand at the better one', () => {
+    const legs = planCarry(
+      input(
+        {
+          'a>c': [row(5, { demandCapUnits: 30 }, 40, 30)],
+          'b>c': [row(5, { demandCapUnits: 30 }, 40, 30)],
+          'b>a': [row(5, {}, 30, 1000)],
+        },
+        { path: ['a', 'b', 'c', 'a'] }
+      )
+    );
+    expect(legs[0]!.bought).toMatchObject([{ typeId: 5, sellAt: 'c', quantity: 30 }]);
+    expect(legs[1]!.bought).toMatchObject([{ typeId: 5, sellAt: 'a' }]);
+  });
+
+  it('prefers a deep near market to a thin far one that pays a little more per unit', () => {
+    const [leg] = planCarry(
+      input(
+        { 'a>b': [row(1, {}, 100, 10_000)], 'a>c': [row(1, { demandCapUnits: 5 }, 101, 5)] },
+        { holds: null }
+      )
+    );
+    expect(leg!.bought.map((l) => l.sellAt)).toEqual(['b']);
+  });
+});

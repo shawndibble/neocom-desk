@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CargoHold } from '@/engine/market/cargoHolds';
-import { HOME, planLoop, type LegPlan, type LoopPlan } from '@/engine/market/haulingLoop';
-import { planTrip, type TripPlan } from '@/engine/market/haulingPlan';
+import { planCarry, type CarryInput, type CarryLegPlan } from '@/engine/market/haulingCarry';
+import { HOME, planLoop, type LoopPlan } from '@/engine/market/haulingLoop';
 import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
 import { loadCurrentSystemId } from '@/features/route/currentSystem';
 import { jumpsBetween, loadJumpBasis } from '@/features/route/jumpBasis';
@@ -12,14 +12,9 @@ import { clearHaulingScanCache, type HaulMode, type HaulingScan } from './haulin
 import { scanHaulingLane } from './haulingScanRun';
 import { filterHaulingRows, toViewRows, type HaulingFilters } from './haulingView';
 import type { HaulingFees } from './useHaulingScan';
-import { NO_OVERRIDES } from './useHaulingPlanState';
-
-export interface LoopLegPlan extends LegPlan {
-  trip: TripPlan;
-}
 
 export interface HaulingLoopResult {
-  loop: LoopPlan<LoopLegPlan> | null;
+  loop: LoopPlan<CarryLegPlan> | null;
   hubOf: (id: string) => TradeHub | undefined;
   startSystemId: number | null;
   startHub: TradeHub | null;
@@ -136,7 +131,7 @@ export function useHaulingLoop(input: HaulingLoopInput): {
     return new Map(
       [...data.scans].map(([lane, scan]) => [
         lane,
-        filterHaulingRows(toViewRows(scan.rows, fees.at), filters).shown.map((r) => r.candidate),
+        filterHaulingRows(toViewRows(scan.rows, fees.at), filters).shown,
       ])
     );
   }, [data, fees, filters]);
@@ -148,22 +143,22 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       data.startSystemId === null
         ? hubs[0]!
         : (hubs.find((h) => h.systemId === data.startSystemId) ?? null);
-    const planFees = fees.at(TRADE_HUBS[0]!);
-    const loop = planLoop<LoopLegPlan>({
-      hubs: hubs.map((h) => h.id),
+    const hubIds = hubs.map((h) => h.id);
+    const jumps = (from: string, to: string) => data.jumps.get(laneKey(from, to)) ?? null;
+    const carry: Omit<CarryInput, 'path' | 'budget'> = {
+      hubs: new Set(hubIds),
+      lane: (from, to) => shownByLane.get(laneKey(from, to)) ?? [],
+      jumps,
+      holds,
+      fees: fees.at(TRADE_HUBS[0]!),
+    };
+    const loop = planLoop<CarryLegPlan>({
+      hubs: hubIds,
       start: startHub?.id ?? HOME,
       budget: maxSpend,
-      jumps: (from, to) => data.jumps.get(laneKey(from, to)) ?? null,
-      planLeg: (from, to, budgetLeft) => {
-        const trip = planTrip({
-          candidates: shownByLane.get(laneKey(from, to)) ?? [],
-          holds,
-          budgetIsk: budgetLeft,
-          fees: planFees,
-          overrides: NO_OVERRIDES,
-        });
-        return { profit: trip.totals.profit, cost: trip.totals.cost, trip };
-      },
+      jumps,
+      planLeg: (from, to, budget) => planCarry({ ...carry, path: [from, to], budget })[0]!,
+      refine: (path) => planCarry({ ...carry, path, budget: maxSpend }),
     });
     return {
       loop,
