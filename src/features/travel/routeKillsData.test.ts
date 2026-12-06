@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const fetchSystemRecentKills = vi.fn();
 const fetchRegionRecentKills = vi.fn();
 vi.mock('@/lib/zkillboard', () => ({
-  fetchSystemRecentKills: (id: number) => fetchSystemRecentKills(id),
-  fetchRegionRecentKills: (id: number) => fetchRegionRecentKills(id),
+  fetchSystemRecentKills: (id: number, seconds: number) => fetchSystemRecentKills(id, seconds),
+  fetchRegionRecentKills: (id: number, seconds: number) => fetchRegionRecentKills(id, seconds),
 }));
 
 const getUniverseStargate = vi.fn();
@@ -31,6 +31,8 @@ vi.mock('@/sde/loadSde', () => ({
 }));
 
 const {
+  DAY_SECONDS,
+  HOUR_SECONDS,
   RECENT_KILLS_TTL_MS,
   clearRouteKillCaches,
   loadRegionRecentKills,
@@ -159,6 +161,16 @@ describe('loadRegionRecentKills', () => {
     fetchRegionRecentKills.mockResolvedValue({ ok: true, bySystem: new Map() });
     await Promise.all([loadRegionRecentKills(1, 0), loadRegionRecentKills(1, 0)]);
     expect(fetchRegionRecentKills).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the last hour and the last 24 hours apart', async () => {
+    fetchRegionRecentKills.mockResolvedValue({ ok: true, bySystem: new Map() });
+    await loadRegionRecentKills(1, 0);
+    await loadRegionRecentKills(1, 0, DAY_SECONDS);
+    expect(fetchRegionRecentKills.mock.calls).toEqual([
+      [1, HOUR_SECONDS],
+      [1, DAY_SECONDS],
+    ]);
   });
 
   it('does not cache a failure, so the next look retries', async () => {

@@ -16,34 +16,40 @@ import { lookupSolarSystem } from '@/sde/solarSystems';
 import { MINUTE_MS } from '@/lib/age';
 
 export const RECENT_KILLS_TTL_MS = 5 * MINUTE_MS;
+export const HOUR_SECONDS = 3600;
+export const DAY_SECONDS = 24 * HOUR_SECONDS;
 
-const killsCache = new Map<number, { at: number; result: Promise<SystemRecentKillsResult> }>();
-const regionCache = new Map<number, { at: number; result: Promise<RegionRecentKillsResult> }>();
+const killsCache = new Map<string, { at: number; result: Promise<SystemRecentKillsResult> }>();
+const regionCache = new Map<string, { at: number; result: Promise<RegionRecentKillsResult> }>();
 const stargateCache = new Map<number, Promise<GateRecord | null>>();
 
 export async function loadSystemRecentKills(
   systemId: number,
-  now: number = Date.now()
+  now: number = Date.now(),
+  pastSeconds: number = HOUR_SECONDS
 ): Promise<SystemRecentKillsResult> {
-  const cached = killsCache.get(systemId);
+  const key = `${systemId}:${pastSeconds}`;
+  const cached = killsCache.get(key);
   if (cached && now - cached.at < RECENT_KILLS_TTL_MS) return cached.result;
-  const entry = { at: now, result: fetchSystemRecentKills(systemId) };
-  killsCache.set(systemId, entry);
+  const entry = { at: now, result: fetchSystemRecentKills(systemId, pastSeconds) };
+  killsCache.set(key, entry);
   const result = await entry.result;
-  if (!result.ok && killsCache.get(systemId) === entry) killsCache.delete(systemId);
+  if (!result.ok && killsCache.get(key) === entry) killsCache.delete(key);
   return result;
 }
 
 export async function loadRegionRecentKills(
   regionId: number,
-  now: number = Date.now()
+  now: number = Date.now(),
+  pastSeconds: number = HOUR_SECONDS
 ): Promise<RegionRecentKillsResult> {
-  const cached = regionCache.get(regionId);
+  const key = `${regionId}:${pastSeconds}`;
+  const cached = regionCache.get(key);
   if (cached && now - cached.at < RECENT_KILLS_TTL_MS) return cached.result;
-  const entry = { at: now, result: fetchRegionRecentKills(regionId) };
-  regionCache.set(regionId, entry);
+  const entry = { at: now, result: fetchRegionRecentKills(regionId, pastSeconds) };
+  regionCache.set(key, entry);
   const result = await entry.result;
-  if (!result.ok && regionCache.get(regionId) === entry) regionCache.delete(regionId);
+  if (!result.ok && regionCache.get(key) === entry) regionCache.delete(key);
   return result;
 }
 

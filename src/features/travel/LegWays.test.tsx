@@ -121,7 +121,11 @@ describe('TripLegs › jump fatigue note', () => {
         <TripLegs
           legs={[legOf(jumping()), legOf(jumping(), 2, 3)]}
           nameOf={(id) => `S${id}`}
-          killsOf={() => ({ status: 'loading' })}
+          killWindow={{
+            day: false,
+            onToggle: () => undefined,
+            killsOf: () => ({ status: 'loading' }),
+          }}
           avoidAction={() => null}
           ways={{
             now: 0,

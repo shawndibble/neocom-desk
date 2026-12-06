@@ -272,6 +272,7 @@ export interface KillLocationModalProps {
   locations: readonly RecentKillLocation[];
   hulls: readonly HullKillCount[];
   scope: 'location' | 'system';
+  day?: boolean;
 }
 
 export function KillLocationModal({
@@ -282,6 +283,7 @@ export function KillLocationModal({
   locations: openLocations,
   hulls,
   scope,
+  day = false,
 }: KillLocationModalProps) {
   const { t } = useTranslation();
   const phone = useIsPhone();
@@ -313,7 +315,9 @@ export function KillLocationModal({
   const title =
     scope === 'location' && only
       ? `${only.name ?? t('travel.kills.modal.elsewhere')} · ${systemName}`
-      : t('travel.kills.modal.system', { system: systemName });
+      : t(day ? 'travel.kills.modal.systemDay' : 'travel.kills.modal.system', {
+          system: systemName,
+        });
   const total = t('travel.kills.modal.summary', { count: allKills.length });
   const chips = [
     ordered.length > 1

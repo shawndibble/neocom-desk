@@ -33,7 +33,8 @@ import { RouteSkeleton } from './RouteSkeleton';
 import { TheraModal } from './TheraModal';
 import { RouteStrip } from './RouteStrip';
 import { TripTimeLine } from './TripTimeLine';
-import { RouteSystemsTable, type HoleRowProps } from './RouteSystemsTable';
+import { RouteSystemsTable, type HoleRowProps, type KillWindow } from './RouteSystemsTable';
+import { DAY_SECONDS } from './routeKillsData';
 import { pinFirstLeg } from '@/features/route/routeSafetyLink';
 import { routeSystemName } from './routeSystemName';
 import { SetWaypoints } from './SetWaypoints';
@@ -110,6 +111,13 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
     return [...seen.values()].map((row) => ({ systemId: row.systemId, band: row.band }));
   }, [state]);
   const killsOf = useRouteKills(routeSystems);
+  const [dayKills, setDayKills] = useState(false);
+  const dayKillsOf = useRouteKills(dayKills ? routeSystems : null, DAY_SECONDS);
+  const killWindow: KillWindow = {
+    day: dayKills,
+    onToggle: () => setDayKills((day) => !day),
+    killsOf: dayKills ? dayKillsOf : killsOf,
+  };
   useEffect(() => {
     if (routeSystems === null || fromId === null || stops.length === 0) return;
     const next = { fromId, stops, systems: routeSystems.map((system) => system.systemId) };
@@ -262,6 +270,7 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
               multiStop={stops.length > 1}
               nameOf={nameOf}
               killsOf={killsOf}
+              killWindow={killWindow}
               avoidAction={avoidAction}
               holesState={holesState}
               pinned={params.pin.some((token) => token !== '')}
@@ -338,6 +347,7 @@ function RouteBody({
   multiStop,
   nameOf,
   killsOf,
+  killWindow,
   avoidAction,
   holesState,
   pinned,
@@ -352,6 +362,7 @@ function RouteBody({
   multiStop: boolean;
   nameOf: (systemId: number) => string;
   killsOf: (systemId: number) => RouteKillsCell;
+  killWindow: KillWindow;
   avoidAction: (leg: RouteSafetyLeg, row: RouteSafetyRow) => (() => void) | null;
   holesState: RouteHolesState;
   pinned: boolean;
@@ -450,7 +461,7 @@ function RouteBody({
               >
                 <RouteSystemsTable
                   rows={onlyLeg.rows}
-                  killsOf={killsOf}
+                  killWindow={killWindow}
                   avoidAction={(row) => avoidAction(onlyLeg, row)}
                   label={t('travel.tableLabel')}
                   {...holeRows}
@@ -461,7 +472,7 @@ function RouteBody({
                 key={state.legs.map((leg) => `${leg.from}-${leg.to}`).join(',')}
                 legs={state.legs}
                 nameOf={nameOf}
-                killsOf={killsOf}
+                killWindow={killWindow}
                 avoidAction={avoidAction}
                 holes={holeRows}
                 ways={ways}

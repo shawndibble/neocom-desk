@@ -1,9 +1,11 @@
 import { fixed1 } from '@/lib/fixedFormat';
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
+import { figureOpenerClassName } from '@/components/ui/controlStyles';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { SystemNote, SystemNoteAnchor, SystemNoteMenuItem } from './SystemNote';
 import { SetWaypointMenuItem } from './SetWaypointMenuItem';
+import { SystemShowInfoMenuItem } from './starMap/systemMenuItems';
 import { systemZkillUrl } from '@/lib/zkillboard';
 import { useSystemNotes } from './systemNotes';
 import { SecurityStatus } from '@/components/SecurityStatus';
@@ -82,10 +84,42 @@ function zkillCountOf(cell: RouteKillsCell): number | null {
   return cell.status === 'ready' ? cell.summary.count : null;
 }
 
-function LastHour({ row }: { row: RouteSafetyRow }) {
+export interface KillWindow {
+  day: boolean;
+  onToggle: () => void;
+  killsOf: (systemId: number) => RouteKillsCell;
+}
+
+function KillWindowToggle({ window, children }: { window: KillWindow; children: string }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      onClick={window.onToggle}
+      aria-label={t(window.day ? 'travel.killWindow.toHour' : 'travel.killWindow.toDay', {
+        label: children,
+      })}
+      className={`${figureOpenerClassName} [text-transform:inherit]`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function activityOf(row: RouteSafetyRow, day: boolean, cell: RouteKillsCell) {
+  if (!day) return { ships: row.shipKills, pods: row.podKills, jumps: row.jumps };
+  const summary = cell.status === 'ready' ? cell.summary : null;
+  return {
+    ships: summary && summary.count - summary.pods,
+    pods: summary && summary.pods,
+    jumps: null,
+  };
+}
+
+function LastHour({ row, day, cell }: { row: RouteSafetyRow; day: boolean; cell: RouteKillsCell }) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
-  if (isWormholeSystem(row.systemId)) {
+  if (!day && isWormholeSystem(row.systemId)) {
     return (
       <span className="inline-flex items-center gap-1.5 text-text-dim">
         <span>{t('travel.notApplicable')}</span>
@@ -97,24 +131,25 @@ function LastHour({ row }: { row: RouteSafetyRow }) {
       </span>
     );
   }
+  const activity = activityOf(row, day, cell);
   const figures = [
     {
       key: 'ships',
-      value: row.shipKills,
+      value: activity.ships,
       unit: t('travel.lastHour.ships'),
-      color: shipKillHeatColor(row.shipKills ?? 0) ?? undefined,
+      color: day ? undefined : (shipKillHeatColor(activity.ships ?? 0) ?? undefined),
       className: undefined,
     },
     {
       key: 'pods',
-      value: row.podKills,
+      value: activity.pods,
       unit: t('travel.lastHour.pods'),
       color: undefined,
-      className: (row.podKills ?? 0) > 0 ? 'text-danger' : undefined,
+      className: (activity.pods ?? 0) > 0 ? 'text-danger' : undefined,
     },
     {
       key: 'jumps',
-      value: row.jumps,
+      value: activity.jumps,
       unit: t('travel.lastHour.jumps'),
       color: undefined,
       className: undefined,
@@ -143,12 +178,15 @@ function LastHour({ row }: { row: RouteSafetyRow }) {
 }
 
 function useColumns(
-  killsOf: (systemId: number) => RouteKillsCell,
+  killWindow: KillWindow,
   docksOf: DocksOf,
   noteOpen: number | null,
   setNoteOpen: Dispatch<SetStateAction<number | null>>
 ): DataTableColumn<TableRow>[] {
   const { t } = useTranslation();
+  const { day, killsOf } = killWindow;
+  const lastHeader = t(day ? 'travel.col.lastDay' : 'travel.col.lastHour');
+  const windowShort = t(day ? 'travel.killWindow.day' : 'travel.killWindow.hour');
   const columns: DataTableColumn<RouteSafetyTripRow>[] = [
     {
       id: 'system',
@@ -192,14 +230,25 @@ function useColumns(
     },
     {
       id: 'lastHour',
-      header: t('travel.col.lastHour'),
-      headerTooltip: t('travel.col.lastHourHint'),
+      header: lastHeader,
+      headerContent: <KillWindowToggle window={killWindow}>{lastHeader}</KillWindowToggle>,
+      headerTooltip: t(day ? 'travel.col.lastDayHint' : 'travel.col.lastHourHint'),
       align: 'right',
-      render: (row) => <LastHour row={row} />,
+      render: (row) => <LastHour row={row} day={day} cell={killsOf(row.systemId)} />,
     },
     {
       id: 'recentKills',
-      header: t('travel.col.recentKills'),
+      header: t('travel.col.recentKills', { window: windowShort }),
+      headerContent: (
+        <span>
+          <Trans
+            i18nKey="travel.col.recentKillsToggle"
+            components={{
+              toggle: <KillWindowToggle window={killWindow}>{windowShort}</KillWindowToggle>,
+            }}
+          />
+        </span>
+      ),
       render: (row) => (
         <RecentKillsCell
           systemId={row.systemId}
@@ -254,6 +303,7 @@ function RowMenuItems({
         <SetWaypointMenuItem locationId={row.systemId} placeName={name} withViewRoute={false} />
       </MenuGroup>
       <MenuGroup id="other">
+        <SystemShowInfoMenuItem systemId={row.systemId} />
         <MenuItem asChild>
           <ExternalLink
             variant="bare"
@@ -285,14 +335,14 @@ export interface HoleRowProps {
 
 export function RouteSystemsTable({
   rows,
-  killsOf,
+  killWindow,
   avoidAction,
   label,
   holesFetchedAt = null,
   now = 0,
 }: {
   rows: readonly RouteSafetyTripRow[];
-  killsOf: (systemId: number) => RouteKillsCell;
+  killWindow: KillWindow;
   avoidAction: (row: RouteSafetyRow) => (() => void) | null;
   label: string;
 } & HoleRowProps) {
@@ -300,7 +350,8 @@ export function RouteSystemsTable({
   const [noteOpen, setNoteOpen] = useState<number | null>(null);
   const { bySystem } = useRouteDocks();
   const docksOf: DocksOf = (systemId) => (bySystem ? (bySystem.get(systemId) ?? []) : null);
-  const columns = useColumns(killsOf, docksOf, noteOpen, setNoteOpen);
+  const { killsOf } = killWindow;
+  const columns = useColumns(killWindow, docksOf, noteOpen, setNoteOpen);
   useEffect(() => {
     void useSystemNotes.getState().hydrate();
   }, []);
@@ -330,7 +381,7 @@ export function RouteSystemsTable({
       return (
         <span className="flex min-w-0 items-center gap-1.5 text-text-dim">
           <span className="block sm:truncate">
-            {t('travel.fold', {
+            {t(killWindow.day ? 'travel.foldDay' : 'travel.fold', {
               count: members.length,
               from: first ? routeSystemName(first) : '',
               to: last ? routeSystemName(last) : '',
