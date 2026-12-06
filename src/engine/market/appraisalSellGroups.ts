@@ -1,6 +1,6 @@
 import { salesTax } from '@/engine/industry/fees';
 import { rowFigures } from './appraisalRowFigures';
-import { HAULING_THRESHOLDS } from './haulingMarket';
+import { tradesOnFewDays, type ItemSales } from './haulingMarket';
 import {
   appraisalUndercut,
   brokerFeeFor,
@@ -21,17 +21,6 @@ export interface MinListGain {
   value: number;
 }
 
-export interface ItemSales {
-  perDay: number;
-  daysWithTrades: number;
-  days: number;
-}
-
-export function tradesRarely({ daysWithTrades, days }: ItemSales): boolean {
-  const { burstsMin, historyDays } = HAULING_THRESHOLDS;
-  return daysWithTrades * historyDays < burstsMin * days;
-}
-
 export interface AppraisalSellPlanOptions {
   refineBasis: RefineBasis;
   fees: AppraisalNetFees;
@@ -43,15 +32,21 @@ export interface AppraisalSellPlanOptions {
   sales?: ((typeId: number) => ItemSales | null) | null;
 }
 
+export type SellPlanReason =
+  'listed' | 'listLess' | 'belowMin' | 'noSlot' | 'noSellOrders' | 'noRoomAboveBuy' | 'turnIn';
+
 export interface SellPlanFigure {
   net: number;
   gain: number | null;
+  reason: SellPlanReason;
 }
+
+export type SlowReason = 'fewDays' | 'volume';
 
 export type SellRoute = 'refine' | 'list' | 'sellNow' | 'turnIn' | 'wait';
 
 export interface AppraisalSellGroups extends Record<SellRoute, AppraisalItem[]> {
-  slow: ReadonlySet<AppraisalItem>;
+  slow: ReadonlyMap<AppraisalItem, SlowReason>;
   cleared: ReadonlySet<AppraisalItem>;
   figures: ReadonlyMap<AppraisalItem, SellPlanFigure>;
 }
@@ -99,7 +94,7 @@ interface ListCandidate {
   list: number;
   fallback: Fallback;
   gain: number;
-  slow: boolean;
+  slow: SlowReason | null;
 }
 
 function refineNetOf(row: AppraisalRow, options: AppraisalSellPlanOptions): number | null {
@@ -110,11 +105,6 @@ function refineNetOf(row: AppraisalRow, options: AppraisalSellPlanOptions): numb
   return (
     withLeftover - salesTax(withLeftover, accountingLevel, standing.feeDiscountFactor) - broker
   );
-}
-
-function sellOrderNetOf(item: AppraisalItem, options: AppraisalSellPlanOptions): number | null {
-  if (appraisalUndercut(item)?.atOrBelowBuy !== false) return null;
-  return listNetOf(item, options.fees, options.pricePercent);
 }
 
 function fallbackOf(instant: number | null, refine: number | null): Fallback {
@@ -132,9 +122,14 @@ export function daysToClear(quantity: number, perDay: number): number | null {
   return perDay > 0 ? Math.ceil(quantity / perDay) : null;
 }
 
-function isSlow(item: AppraisalItem, sales: AppraisalSellPlanOptions['sales']) {
+function slowReason(
+  item: AppraisalItem,
+  sales: AppraisalSellPlanOptions['sales']
+): SlowReason | null {
   const sold = sales?.(item.typeId) ?? null;
-  return sold !== null && (tradesRarely(sold) || item.quantity > sold.perDay * SLOW_SELL_DAYS);
+  if (sold === null) return null;
+  if (tradesOnFewDays(sold)) return 'fewDays';
+  return item.quantity > sold.perDay * SLOW_SELL_DAYS ? 'volume' : null;
 }
 
 export function appraisalSellGroups(
@@ -146,47 +141,56 @@ export function appraisalSellGroups(
   const cleared = new Set<AppraisalItem>();
   const figures = new Map<AppraisalItem, SellPlanFigure>();
   const candidates: ListCandidate[] = [];
-  const slow = new Set<AppraisalItem>();
+  const slow = new Map<AppraisalItem, SlowReason>();
 
   appraisal.items.forEach((item, index) => {
     const row = appraisal.rows[index];
     routes.push(null);
     const refine = row === undefined ? null : refineNetOf(row, options);
     const fallback = fallbackOf(instantNetOf(item, fees, pricePercent), refine);
-    const list = sellOrderNetOf(item, options);
+    const undercut = appraisalUndercut(item);
+    const list = undercut?.atOrBelowBuy === false ? listNetOf(item, fees, pricePercent) : null;
     const reward = row && turnIn ? appraisalRowTurnIn(row, refineBasis, turnIn)?.reward : undefined;
     if (reward && reward.total > Math.max(list ?? 0, fallback?.net ?? 0)) {
       routes[index] = 'turnIn';
-      figures.set(item, { net: reward.total, gain: null });
+      figures.set(item, { net: reward.total, gain: null, reason: 'turnIn' });
       return;
     }
     if (list !== null && list > (fallback?.net ?? -Infinity)) {
       const gain = list - (fallback?.net ?? 0);
       if (clearsMinGain(gain, fallback, options.minGain)) {
-        const itemSlow = isSlow(item, options.sales);
-        if (itemSlow) slow.add(item);
+        const itemSlow = slowReason(item, options.sales);
+        if (itemSlow) slow.set(item, itemSlow);
         candidates.push({ index, item, list, fallback, gain, slow: itemSlow });
         return;
       }
     }
     if (fallback === null) return;
     routes[index] = fallback.route;
-    figures.set(item, { net: fallback.net, gain: list === null ? null : list - fallback.net });
+    if (list === null) {
+      const reason = undercut === null ? 'noSellOrders' : 'noRoomAboveBuy';
+      figures.set(item, { net: fallback.net, gain: null, reason });
+    } else {
+      const gain = list - fallback.net;
+      figures.set(item, { net: fallback.net, gain, reason: gain > 0 ? 'belowMin' : 'listLess' });
+    }
   });
 
-  const ranked = [...candidates].sort((a, b) => Number(a.slow) - Number(b.slow) || b.gain - a.gain);
+  const ranked = [...candidates].sort(
+    (a, b) => Number(a.slow !== null) - Number(b.slow !== null) || b.gain - a.gain
+  );
   ranked.forEach((candidate, rank) => {
     const { index, item, fallback } = candidate;
     if (freeSlots === null || rank < freeSlots) {
       routes[index] = 'list';
-      figures.set(item, { net: candidate.list, gain: candidate.gain });
+      figures.set(item, { net: candidate.list, gain: candidate.gain, reason: 'listed' });
     } else if (clearOut && fallback !== null) {
       routes[index] = fallback.route;
       cleared.add(item);
-      figures.set(item, { net: fallback.net, gain: candidate.gain });
+      figures.set(item, { net: fallback.net, gain: candidate.gain, reason: 'noSlot' });
     } else {
       routes[index] = 'wait';
-      figures.set(item, { net: candidate.list, gain: candidate.gain });
+      figures.set(item, { net: candidate.list, gain: candidate.gain, reason: 'listed' });
     }
   });
 

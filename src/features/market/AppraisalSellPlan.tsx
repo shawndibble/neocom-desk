@@ -5,14 +5,16 @@ import { focusRingClassName, tappableRowClassName } from '@/components/ui/contro
 import { DividedList } from '@/components/ui/DividedList';
 import * as Icon from '@/components/ui/icons';
 import { Pill } from '@/components/ui/Pill';
-import { appraisalUndercut, type AppraisalItem } from '@/engine/market/appraisal';
+import type { AppraisalItem } from '@/engine/market/appraisal';
 import {
   daysToClear,
   type AppraisalSellGroups,
-  tradesRarely,
-  type ItemSales,
+  type SellPlanFigure,
+  type SellPlanReason,
   type SellRoute,
+  type SlowReason,
 } from '@/engine/market/appraisalSellGroups';
+import type { ItemSales } from '@/engine/market/haulingMarket';
 import { formatCount } from '@/lib/formatCount';
 import { formatIsk } from '@/lib/isk';
 import type { Translate } from '@/lib/translate';
@@ -89,10 +91,11 @@ function netOf(groups: AppraisalSellGroups, items: readonly AppraisalItem[]) {
   return items.reduce((sum, item) => sum + (groups.figures.get(item)?.net ?? 0), 0);
 }
 
-function slowHint(item: AppraisalItem, sold: ItemSales | null, t: Translate) {
-  const days = daysToClear(item.quantity, sold?.perDay ?? 0);
-  if (sold === null || days === null) return t('market.appraisal.sellPlan.slowHintNone');
-  if (tradesRarely(sold)) {
+function slowHint(item: AppraisalItem, reason: SlowReason, sold: ItemSales | null, t: Translate) {
+  if (sold === null || sold.daysWithTrades === 0) {
+    return t('market.appraisal.sellPlan.slowHintNone');
+  }
+  if (reason === 'fewDays') {
     return t('market.appraisal.sellPlan.slowHintRarely', {
       count: sold.daysWithTrades,
       days: sold.days,
@@ -101,20 +104,22 @@ function slowHint(item: AppraisalItem, sold: ItemSales | null, t: Translate) {
   return t('market.appraisal.sellPlan.slowHint', {
     perDay: formatCount(Math.round(sold.perDay)),
     quantity: formatCount(item.quantity),
-    days: formatCount(days),
+    days: formatCount(daysToClear(item.quantity, sold.perDay) ?? 0),
   });
 }
 
 function SlowPill({
   item,
+  reason,
   sales,
 }: {
   item: AppraisalItem;
+  reason: SlowReason;
   sales: AppraisalSellPlanProps['sales'];
 }) {
   const { t } = useTranslation();
   return (
-    <Tooltip openOnTap content={slowHint(item, sales(item.typeId), t)}>
+    <Tooltip openOnTap content={slowHint(item, reason, sales(item.typeId), t)}>
       <span tabIndex={0} className={`inline-flex shrink-0 align-middle ${focusRingClassName}`}>
         <Pill outlined>{t('market.appraisal.sellPlan.slowPill')}</Pill>
       </span>
@@ -122,36 +127,30 @@ function SlowPill({
   );
 }
 
-function listingNote(
-  item: AppraisalItem,
-  section: SellRoute,
-  groups: AppraisalSellGroups,
-  t: Translate
-) {
-  const gain = groups.figures.get(item)?.gain ?? null;
-  if (gain === null) {
-    const undercut = appraisalUndercut(item);
-    if (undercut === null) return t('market.appraisal.sellPlan.noSellOrders');
-    return undercut.atOrBelowBuy ? t('market.appraisal.sellPlan.noRoomAboveBuy') : null;
-  }
-  const amount = formatIsk(Math.abs(gain));
-  if (section === 'list' || section === 'wait') {
-    return t('market.appraisal.sellPlan.gain', { amount });
-  }
-  if (gain < 0) return t('market.appraisal.sellPlan.gainLess', { amount });
-  if (groups.cleared.has(item)) return t('market.appraisal.sellPlan.gainNoSlot', { amount });
-  return t('market.appraisal.sellPlan.gainBelowMin', { amount });
+const REASON_NOTE: Record<SellPlanReason, string | null> = {
+  listed: 'market.appraisal.sellPlan.gain',
+  listLess: 'market.appraisal.sellPlan.gainLess',
+  belowMin: 'market.appraisal.sellPlan.gainBelowMin',
+  noSlot: 'market.appraisal.sellPlan.gainNoSlot',
+  noSellOrders: 'market.appraisal.sellPlan.noSellOrders',
+  noRoomAboveBuy: 'market.appraisal.sellPlan.noRoomAboveBuy',
+  turnIn: null,
+};
+
+function reasonNote(figure: SellPlanFigure | undefined, t: Translate) {
+  const key = figure ? REASON_NOTE[figure.reason] : null;
+  return key === null ? null : t(key, { amount: formatIsk(Math.abs(figure?.gain ?? 0)) });
 }
 
 function ItemRows({
   items,
   groups,
-  section,
+  showNote,
   sales,
 }: {
   items: readonly AppraisalItem[];
   groups: AppraisalSellGroups;
-  section: SellRoute;
+  showNote: boolean;
   sales: AppraisalSellPlanProps['sales'];
 }) {
   const { t } = useTranslation();
@@ -160,12 +159,13 @@ function ItemRows({
     <DividedList as="ul">
       {items.map((item, index) => {
         const figure = groups.figures.get(item);
-        const gain = section === 'turnIn' ? null : listingNote(item, section, groups, t);
+        const gain = showNote ? reasonNote(figure, t) : null;
+        const slow = groups.slow.get(item);
         const quantity = `×${formatCount(item.quantity)}`;
         const name = (
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
             <span>{item.name}</span>
-            {groups.slow.has(item) && <SlowPill item={item} sales={sales} />}
+            {slow && <SlowPill item={item} reason={slow} sales={sales} />}
           </span>
         );
         const net = (
@@ -195,7 +195,7 @@ function ItemRows({
             <span className="w-20 shrink-0 text-right text-xs tabular-nums text-text-dim">
               {quantity}
             </span>
-            {section !== 'turnIn' && (
+            {showNote && (
               <span className="w-56 shrink-0 text-right text-xs tabular-nums text-text-dim">
                 {gain}
               </span>
@@ -383,13 +383,13 @@ export function AppraisalSellPlan({
                       <ItemRows
                         items={items.filter((item) => target.trader?.typeIds.includes(item.typeId))}
                         groups={groups}
-                        section="turnIn"
+                        showNote={false}
                         sales={sales}
                       />
                     </div>
                   ))
                 ) : (
-                  <ItemRows items={items} groups={groups} section={key} sales={sales} />
+                  <ItemRows items={items} groups={groups} showNote sales={sales} />
                 )}
               </section>
             );
