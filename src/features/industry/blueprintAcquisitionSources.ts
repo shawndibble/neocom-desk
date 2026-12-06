@@ -10,8 +10,7 @@ import type { InventionQuote, InventionTier } from '@/engine/industry/invention'
 import type { MaterialSourcing } from '@/engine/industry/types';
 import type { RegionOrder } from '@/esi/endpoints';
 import type { LpOfferMatch } from '@/features/market/appraisalLpAcquisition';
-import type { BuildPlanRecord } from '@/db';
-import { isInventionPlan, type InventionPlanRecord } from './inventionPlan';
+import type { InventionPlanRecord } from './inventionPlan';
 import type { InventionDecryptorRow } from './inventionPlanModel';
 import { latestUpdated } from './newBuildPlan';
 
@@ -344,15 +343,12 @@ export function inventionPlanTierRow(
 }
 
 export function inventionPlanFor(
-  plans: readonly BuildPlanRecord[],
+  plans: readonly InventionPlanRecord[],
   blueprintTypeID: number,
   buildPlanId: string,
   pickedPlanId?: string
 ): InventionPlanRecord | null {
-  const forBlueprint = plans.filter(
-    (plan): plan is InventionPlanRecord =>
-      isInventionPlan(plan) && plan.blueprintTypeID === blueprintTypeID
-  );
+  const forBlueprint = plans.filter((plan) => plan.blueprintTypeID === blueprintTypeID);
   return (
     forBlueprint.find((plan) => plan.id === pickedPlanId) ??
     forBlueprint.find((plan) => plan.invention.feedsPlanId === buildPlanId) ??

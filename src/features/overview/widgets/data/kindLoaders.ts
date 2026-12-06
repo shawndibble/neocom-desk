@@ -1,4 +1,4 @@
-import { isInventionRun } from '@/features/industry/inventionPlan';
+import { loadProductionRuns } from '@/features/industry/useProductionLedger';
 import { db } from '@/db';
 import { characterIdsWithScopes } from '@/app/characterIdsWithScopes';
 import { ESI_REGISTRY, requiredScopesForEndpoints } from '@/esi/registry';
@@ -195,11 +195,7 @@ export interface ProfitWidgetData {
 
 export async function loadProfitWidget(characterId: number): Promise<ProfitWidgetData> {
   const [runs, saleLinks, orderWatches, losses, corrected] = await Promise.all([
-    db.productionRuns
-      .where('characterId')
-      .equals(characterId)
-      .filter((run) => !isInventionRun(run))
-      .toArray(),
+    loadProductionRuns(characterId),
     db.productionSaleLinks.where('characterId').equals(characterId).toArray(),
     db.productionOrderWatches.where('characterId').equals(characterId).toArray(),
     db.productionLosses.where('characterId').equals(characterId).toArray(),

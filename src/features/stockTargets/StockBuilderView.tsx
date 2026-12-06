@@ -6,7 +6,6 @@ import { Button, DataTable, IskAmount, Panel, type DataTableColumn } from '@/com
 import { HintText } from '@/components/ui/HintText';
 import { DataGate } from '@/components/DataGate';
 import { useRetryableLoad } from '@/lib/useRetryableLoad';
-import { db } from '@/db';
 import type { CharacterBlueprint } from '@/esi/endpoints';
 import { runsToCover, timePerRunAtTe } from '@/engine/stockTargets/builder';
 import { splitForBuilders, stockStatusRank, type StockRow } from '@/engine/stockTargets/stockRows';
@@ -14,7 +13,7 @@ import { useAssumedMe } from '@/features/industry/assumedMe';
 import { useAssumedTe } from '@/features/industry/assumedTe';
 import { loadBlueprintCatalog, type BlueprintCatalog } from '@/features/industry/blueprintCatalog';
 import { addBuildGroup, useBuildGroups } from '@/features/industry/buildGroups';
-import { createBuildPlans } from '@/features/industry/buildPlanStore';
+import { createBuildPlans, loadManufacturingPlans } from '@/features/industry/buildPlanStore';
 import { findOwnedBlueprint, loadCharacterBlueprints } from '@/features/industry/data';
 import { loadActivityFacilityDefaults } from '@/features/industry/facilityDefaults';
 import {
@@ -136,7 +135,7 @@ export function StockBuilderView({
     try {
       const [facilityDefaults, plans] = await Promise.all([
         loadActivityFacilityDefaults(),
-        db.buildPlans.where('characterId').equals(activeCharacterId).toArray(),
+        loadManufacturingPlans(activeCharacterId),
         loadNewPlanHubInputs(),
       ]);
       const buildGroupId = crypto.randomUUID();

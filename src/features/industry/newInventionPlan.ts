@@ -1,7 +1,7 @@
-import { db, type BuildPlanRecord } from '@/db';
+import type { BuildPlanRecord } from '@/db';
 import { EMPTY_RIG_FIT } from '@/engine/industry/types';
 import { loadBlueprintCatalog, type BlueprintCatalogEntry } from './blueprintCatalog';
-import { createBuildPlans } from './buildPlanStore';
+import { createBuildPlans, loadBuildPlans } from './buildPlanStore';
 import {
   DEFAULT_ACTIVITY_FACILITY_DEFAULTS,
   loadActivityFacilityDefaults,
@@ -63,7 +63,7 @@ export async function createInventionPlan(
   const entry = catalog.byBlueprintTypeID.get(t2BlueprintTypeID);
   if (!entry) return null;
   const [existing, facilityDefaults] = await Promise.all([
-    db.buildPlans.where('characterId').equals(characterId).toArray(),
+    loadBuildPlans(characterId),
     loadActivityFacilityDefaults(),
     loadNewPlanHubInputs(),
   ]);

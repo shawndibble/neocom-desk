@@ -1,9 +1,8 @@
-import { isManufacturingPlan } from '@/features/industry/inventionPlan';
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type BuildPlanRecord } from '@/db';
+import type { BuildPlanRecord } from '@/db';
 import { DataGate } from '@/components/DataGate';
 import { Spinner, TabPanel, Toast } from '@/components/ui';
 import { useIndustryWorkspace } from '@/features/industry/useIndustryWorkspace';
@@ -21,7 +20,7 @@ import {
   withGroupOwnedStockScope,
 } from '@/features/industry/buildGroups';
 import { retargetBuildGroup } from '@/features/industry/buildGroupActions';
-import { patchBuildPlans } from '@/features/industry/buildPlanStore';
+import { loadManufacturingPlans, patchBuildPlans } from '@/features/industry/buildPlanStore';
 import { BuildGroupPanel } from '@/features/industry/BuildGroupPanel';
 import { applyGroupAutoBuild } from '@/features/industry/autoBuildGroup';
 import { loadBpcContractRows } from '@/features/industry/buildPlanPricingInputs';
@@ -69,11 +68,9 @@ export function IndustryGroupPage() {
 
   const plansQuery = useLiveQuery(async () => {
     if (activeCharacterId === null || groupId === undefined) return undefined;
-    return db.buildPlans
-      .where('characterId')
-      .equals(activeCharacterId)
-      .filter((p) => p.buildGroupId === groupId && isManufacturingPlan(p))
-      .toArray();
+    return (await loadManufacturingPlans(activeCharacterId)).filter(
+      (p) => p.buildGroupId === groupId
+    );
   }, [activeCharacterId, groupId]);
   const plans = plansQuery ?? NO_PLANS;
   useDocumentTitleName(

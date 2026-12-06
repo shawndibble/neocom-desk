@@ -55,6 +55,7 @@ import {
 } from '@/features/assets/assetBrowseModel';
 import { usePageItemActions } from '@/features/market/usePageItemActions';
 import { buildPlansByMaterialTypeID } from '@/features/industry/blueprintCatalog';
+import { loadManufacturingPlans } from '@/features/industry/buildPlanStore';
 import {
   loadAssetsSnapshot,
   type CrossCharacterData,
@@ -239,7 +240,7 @@ export function useAssetsData() {
 
   const buildPlansQuery = useLiveQuery(async () => {
     if (activeCharacterId === null) return undefined;
-    return db.buildPlans.where('characterId').equals(activeCharacterId).toArray();
+    return loadManufacturingPlans(activeCharacterId);
   }, [activeCharacterId]);
   const buildPlans = buildPlansQuery ?? NO_BUILD_PLANS;
   const materialPlanMap = useMemo<ReadonlyMap<number, BuildPlanRecord> | null>(

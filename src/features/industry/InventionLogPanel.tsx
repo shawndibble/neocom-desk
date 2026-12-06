@@ -5,11 +5,11 @@ import { CollapsiblePanel, DataTable } from '@/components/ui';
 import type { DataTableColumn } from '@/components/ui';
 import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import { TableScroll } from '@/components/ui/TableScroll';
-import { db, type BuildPlanRecord, type ProductionRunRecord } from '@/db';
+import type { BuildPlanRecord, ProductionRunRecord } from '@/db';
 import { ItemInfoLink } from '@/features/entities';
 import type { BlueprintCatalog } from './blueprintCatalog';
-import { isInventionRun } from './inventionPlan';
 import { rollupInventionRuns } from './inventionRunLog';
+import { loadInventionRuns } from './useProductionLedger';
 import { useInventionRunColumns, type InventionRunRow } from './useInventionRunColumns';
 import { formatIsk } from '@/lib/isk';
 
@@ -33,16 +33,7 @@ export function InventionLogPanel({
 }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
-  const runs =
-    useLiveQuery(
-      () =>
-        db.productionRuns
-          .where('characterId')
-          .equals(characterId)
-          .filter((run) => isInventionRun(run))
-          .toArray(),
-      [characterId]
-    ) ?? NO_RUNS;
+  const runs = useLiveQuery(() => loadInventionRuns(characterId), [characterId]) ?? NO_RUNS;
   const planNames = useMemo(() => new Map(plans.map((p) => [p.id, p.name])), [plans]);
   const rows = useMemo<LogRow[]>(
     () =>

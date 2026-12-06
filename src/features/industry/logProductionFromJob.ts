@@ -1,7 +1,7 @@
-import { db, type BuildPlanRecord } from '@/db';
+import type { BuildPlanRecord } from '@/db';
 import { loadBlueprintCatalog } from './blueprintCatalog';
 import { loadNewPlanHubInputs, mostRecentlyUpdatedPlan, newBuildPlan } from './newBuildPlan';
-import { createBuildPlans } from './buildPlanStore';
+import { createBuildPlans, loadManufacturingPlans } from './buildPlanStore';
 import { loadActivityFacilityDefaults } from './facilityDefaults';
 import type { ActiveJob } from './jobs';
 import { isManufacturingPlan } from './inventionPlan';
@@ -26,7 +26,7 @@ export async function findMatchingBuildPlans(
   characterId: number,
   job: Pick<ActiveJob, 'blueprint_type_id'>
 ): Promise<BuildPlanRecord[]> {
-  const plans = await db.buildPlans.where('characterId').equals(characterId).toArray();
+  const plans = await loadManufacturingPlans(characterId);
   return plans.filter((plan) => matchesProductionJob(plan, job));
 }
 
@@ -44,7 +44,7 @@ export async function createBuildPlanForJob(
   const catalog = await loadBlueprintCatalog();
   const entry = catalog.byBlueprintTypeID.get(job.blueprint_type_id);
   if (!entry) return null;
-  const existing = await db.buildPlans.where('characterId').equals(characterId).toArray();
+  const existing = await loadManufacturingPlans(characterId);
   await loadNewPlanHubInputs();
   const plan = newBuildPlan(
     characterId,
