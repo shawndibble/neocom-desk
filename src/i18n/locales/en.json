@@ -1998,7 +1998,8 @@
       "noAttributeChanges": "No attribute differs from your fitted module.",
       "removeHeader": "Remove",
       "pickLimit": "Compare up to 4 at a time. Untick one first.",
-      "compareTitle": "Variations side by side"
+      "compareTitle": "Variations side by side",
+      "ownStatsLoading": "Loading each variant's stats…"
     },
     "damageProfile": {
       "label": "Damage profile",

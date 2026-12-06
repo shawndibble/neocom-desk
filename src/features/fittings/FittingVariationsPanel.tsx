@@ -2,30 +2,40 @@ import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import { useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Checkbox, IconButton, IskAmount, TypeIcon } from '@/components/ui';
+import { ColumnPickerMenu } from '@/components/ui/ColumnPickerMenu';
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/components/ui/DataTable';
 import type { DataTableGroupBy } from '@/components/ui/dataTableTypes';
 import * as Icon from '@/components/ui/icons';
 import { TableActionsMenu } from '@/components/ui/TableExport';
+import { TableScroll } from '@/components/ui/TableScroll';
 import { useTableExport } from '@/components/ui/useTableExport';
 import { statDirection, type StatChangeKey } from '@/engine/fittings/fittingStatFields';
 import {
   MAX_PICKED,
+  changedStatKeys,
   foldedChanges,
   statChangeFor,
   statChanges,
   statDeltaValue,
-  variationColumns,
+  type OwnAttributeRow,
 } from '@/engine/fittings/variationTable';
 import { ItemContextMenu } from '@/features/market/ItemContextMenu';
+import { useCompareAttributes } from '@/features/market/useCompareAttributes';
+import { useHydratedStore } from '@/lib/useHydratedStore';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { fixed1 } from '@/lib/fixedFormat';
 import type { Translate } from '@/lib/translate';
 import { fittingVariationsCsvColumns, swapChangeLabel } from './fittingVariationsCsv';
+import { OwnAttributeCell } from './OwnAttributeCell';
+import { ownAttributeRows } from './ownAttributes';
 import { StatDelta } from './StatDelta';
+import { useHiddenVariationColumns } from './variationColumnsSetting';
 import type { VariationRow } from './useModuleVariations';
 import type { VariationView, VariationViewAction } from './variationView';
 
 export interface FittingVariationsPanelProps {
+  fittedTypeId: number;
+  fittedName: string;
   rows: readonly VariationRow[];
   onSelect: (typeId: number) => void;
   view: VariationView;
@@ -83,32 +93,69 @@ function FoldedChangesCell({
   );
 }
 
+function differsFromFitted(attr: OwnAttributeRow, typeId: number, fittedTypeId: number): boolean {
+  const cell = attr.cells.get(typeId);
+  const fitted = attr.cells.get(fittedTypeId);
+  return cell?.value !== fitted?.value || cell?.displayValue !== fitted?.displayValue;
+}
+
 function PhoneChanges({
   row,
+  ownRows,
+  fittedTypeId,
   columns,
+  foldAgainst,
   t,
 }: {
   row: VariationRow;
+  ownRows: readonly OwnAttributeRow[];
+  fittedTypeId: number;
   columns: readonly StatChangeKey[];
+  foldAgainst: readonly StatChangeKey[];
   t: Translate;
 }) {
-  if (row.delta === null) {
-    return <span className="text-xs text-text-dim">{t('common.loading')}</span>;
-  }
+  const own = ownRows.filter((attr) => differsFromFitted(attr, row.typeId, fittedTypeId));
   return (
     <div className="mt-0.5 text-xs">
-      <span className="flex flex-wrap gap-x-3">
-        {statChanges(row.delta)
-          .filter((change) => columns.includes(change.key))
-          .map((change) => (
-            <span key={change.key} className="whitespace-nowrap">
-              <span className="text-text-dim">{t(`fittings.compare.stat.${change.key}`)} </span>
-              <StatDelta change={change} />
+      {own.length > 0 && (
+        <span className="flex flex-wrap gap-x-3">
+          {own.map((attr) => (
+            <span key={attr.key} className="whitespace-nowrap">
+              <span className="text-text-dim">{attr.name} </span>
+              <OwnAttributeCell row={attr} typeId={row.typeId} fittedTypeId={fittedTypeId} />
             </span>
           ))}
-      </span>
-      <FoldedChangesCell row={row} columns={columns} t={t} />
+        </span>
+      )}
+      {row.delta === null ? (
+        <span className="text-text-dim">{t('common.loading')}</span>
+      ) : (
+        <PhoneStatChanges delta={row.delta} columns={columns} />
+      )}
+      {row.delta !== null && <FoldedChangesCell row={row} columns={foldAgainst} t={t} />}
     </div>
+  );
+}
+
+function PhoneStatChanges({
+  delta,
+  columns,
+}: {
+  delta: NonNullable<VariationRow['delta']>;
+  columns: readonly StatChangeKey[];
+}) {
+  const { t } = useTranslation();
+  return (
+    <span className="flex flex-wrap gap-x-3">
+      {statChanges(delta)
+        .filter((change) => columns.includes(change.key))
+        .map((change) => (
+          <span key={change.key} className="whitespace-nowrap">
+            <span className="text-text-dim">{t(`fittings.compare.stat.${change.key}`)} </span>
+            <StatDelta change={change} />
+          </span>
+        ))}
+    </span>
   );
 }
 
@@ -122,6 +169,8 @@ const TIER_GROUPS: DataTableGroupBy<VariationRow> = {
 };
 
 export function FittingVariationsPanel({
+  fittedTypeId,
+  fittedName,
   rows,
   onSelect,
   view,
@@ -134,8 +183,27 @@ export function FittingVariationsPanel({
     () => rows.filter((row) => !view.hidden.has(row.typeId)),
     [rows, view.hidden]
   );
-  const columns = useMemo(() => variationColumns(visible.map((row) => row.delta)), [visible]);
-  const csvColumns = useMemo(() => fittingVariationsCsvColumns(t), [t]);
+  const items = useMemo(
+    () => [
+      { typeId: fittedTypeId, itemName: fittedName },
+      ...rows.map((row) => ({ typeId: row.typeId, itemName: row.name })),
+    ],
+    [fittedTypeId, fittedName, rows]
+  );
+  const own = useCompareAttributes(items, rows.length > 0);
+  const shownTypeIds = useMemo(
+    () => [fittedTypeId, ...visible.map((row) => row.typeId)],
+    [fittedTypeId, visible]
+  );
+  const ownRows = useMemo(() => ownAttributeRows(own.data, shownTypeIds), [own.data, shownTypeIds]);
+  const statKeys = useMemo(() => changedStatKeys(visible.map((row) => row.delta)), [visible]);
+  const hiddenColumns = useHiddenVariationColumns((state) => state.value);
+  const setHiddenColumns = useHiddenVariationColumns((state) => state.setValue);
+  useHydratedStore(useHiddenVariationColumns);
+  const shows = (id: string) => !hiddenColumns.includes(id);
+  const shownOwnRows = ownRows.filter((attr) => shows(attr.key));
+  const shownStatKeys = statKeys.filter((key) => shows(`stat:${key}`));
+  const csvColumns = useMemo(() => fittingVariationsCsvColumns(t, ownRows), [t, ownRows]);
   const tableExport = useTableExport({
     surface: 'fitting-variations',
     rows: visible,
@@ -181,6 +249,7 @@ export function FittingVariationsPanel({
     id: 'name',
     header: t('fittings.variations.name'),
     primary: true,
+    stickyStart: true,
     sortValue: (row) => row.name,
     render: (row) => (
       <div>
@@ -189,15 +258,35 @@ export function FittingVariationsPanel({
           <span className={entityLinkClassName('min-w-0 truncate')}>{row.name}</span>
           <span className="shrink-0 text-[0.6875rem] text-text-dim">{row.metaGroupName}</span>
         </span>
-        {phone && <PhoneChanges row={row} columns={columns} t={t} />}
+        {phone && (
+          <PhoneChanges
+            row={row}
+            ownRows={shownOwnRows}
+            fittedTypeId={fittedTypeId}
+            columns={shownStatKeys}
+            foldAgainst={statKeys}
+            t={t}
+          />
+        )}
       </div>
     ),
   };
 
-  const statColumns: DataTableColumn<VariationRow>[] = columns.map((key) => ({
+  const ownColumns: DataTableColumn<VariationRow>[] = ownRows.map((attr) => ({
+    id: attr.key,
+    header: attr.name,
+    sortValue: (row) => {
+      const cell = attr.cells.get(row.typeId);
+      return cell?.displayValue ?? cell?.value;
+    },
+    render: (row) => (
+      <OwnAttributeCell row={attr} typeId={row.typeId} fittedTypeId={fittedTypeId} />
+    ),
+  }));
+
+  const statColumns: DataTableColumn<VariationRow>[] = statKeys.map((key) => ({
     id: `stat:${key}`,
     header: t(`fittings.compare.stat.${key}`),
-    phoneHidden: true,
     sortFirst: statDirection(key) === 'lower' ? 'asc' : 'desc',
     sortValue: (row) => {
       if (row.delta === null) return undefined;
@@ -214,9 +303,22 @@ export function FittingVariationsPanel({
   const moreColumn: DataTableColumn<VariationRow> = {
     id: 'more',
     header: t('fittings.variations.otherChanges'),
-    phoneHidden: true,
-    render: (row) => <FoldedChangesCell row={row} columns={columns} t={t} />,
+    render: (row) => <FoldedChangesCell row={row} columns={statKeys} t={t} />,
   };
+  const hasFolded = visible.some(
+    (row) => row.delta !== null && foldedChanges(row.delta, statKeys).length > 0
+  );
+
+  const pickable = [...ownColumns, ...statColumns];
+  const pickableIds = pickable.map((column) => column.id);
+  const columnsById = Object.fromEntries(pickable.map((column) => [column.id, column]));
+  function toggleColumn(id: string) {
+    void setHiddenColumns(
+      hiddenColumns.includes(id)
+        ? hiddenColumns.filter((hidden) => hidden !== id)
+        : [...hiddenColumns, id]
+    );
+  }
 
   const fitsColumn: DataTableColumn<VariationRow> = {
     id: 'fits',
@@ -260,8 +362,8 @@ export function FittingVariationsPanel({
   const tableColumns = [
     tickColumn,
     nameColumn,
-    ...statColumns,
-    moreColumn,
+    ...(phone ? [] : pickable.filter((column) => shows(column.id))),
+    ...(hasFolded && !phone ? [moreColumn] : []),
     fitsColumn,
     priceColumn,
     removeColumn,
@@ -284,22 +386,47 @@ export function FittingVariationsPanel({
             </>
           )}
         </p>
-        <TableActionsMenu name={t('fittings.variations.title')} tableExport={tableExport} />
+        <div className="flex items-center gap-1">
+          {own.loading && (
+            <span className="text-xs text-text-dim">
+              {t('fittings.variations.ownStatsLoading')}
+            </span>
+          )}
+          {own.error && (
+            <span className="text-xs text-danger">{t('fittings.variations.attributesFailed')}</span>
+          )}
+          {pickableIds.length > 0 && (
+            <ColumnPickerMenu
+              available={pickableIds}
+              visible={pickableIds.filter(shows)}
+              columnsById={columnsById}
+              onToggle={toggleColumn}
+              onReset={() => void setHiddenColumns([])}
+              resetLabel={t('common.resetColumns')}
+              buttonLabel={t('common.columnsButton')}
+              menuTitle={t('common.columnsMenuTitle')}
+              size="sm"
+            />
+          )}
+          <TableActionsMenu name={t('fittings.variations.title')} tableExport={tableExport} />
+        </div>
       </div>
-      <DataTable
-        {...tableExport.tableProps}
-        columns={tableColumns}
-        rows={visible}
-        rowKey={(row) => row.typeId}
-        label={t('fittings.variations.title')}
-        density="compact"
-        mobileSort
-        sort={activeSort}
-        onSortChange={setSort}
-        groupBy={activeSort === null ? TIER_GROUPS : undefined}
-        onRowClick={(row) => onSelect(row.typeId)}
-        rowContextMenu={rowContextMenu}
-      />
+      <TableScroll>
+        <DataTable
+          {...tableExport.tableProps}
+          columns={tableColumns}
+          rows={visible}
+          rowKey={(row) => row.typeId}
+          label={t('fittings.variations.title')}
+          density="compact"
+          mobileSort
+          sort={activeSort}
+          onSortChange={setSort}
+          groupBy={activeSort === null ? TIER_GROUPS : undefined}
+          onRowClick={(row) => onSelect(row.typeId)}
+          rowContextMenu={rowContextMenu}
+        />
+      </TableScroll>
     </div>
   );
 }
