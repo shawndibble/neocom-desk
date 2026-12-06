@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const fetchSystemRecentKills = vi.fn();
 const fetchRegionRecentKills = vi.fn();
 vi.mock('@/lib/zkillboard', () => ({
-  fetchSystemRecentKills: (id: number) => fetchSystemRecentKills(id),
+  KILLS_HOUR_SECONDS: 3600,
+  fetchSystemRecentKills: (id: number, pastSeconds?: number) =>
+    fetchSystemRecentKills(id, pastSeconds),
   fetchRegionRecentKills: (id: number) => fetchRegionRecentKills(id),
 }));
 
@@ -64,6 +66,17 @@ describe('loadSystemRecentKills', () => {
     fetchSystemRecentKills.mockResolvedValue({ ok: true, kills: [] });
     await Promise.all([loadSystemRecentKills(1, 0), loadSystemRecentKills(1, 0)]);
     expect(fetchSystemRecentKills).toHaveBeenCalledTimes(1);
+  });
+
+  it('caches the hour and the day of one system separately', async () => {
+    fetchSystemRecentKills.mockResolvedValue({ ok: true, kills: [] });
+    await loadSystemRecentKills(1, 0);
+    await loadSystemRecentKills(1, 0, 86400);
+    await loadSystemRecentKills(1, 1, 86400);
+    expect(fetchSystemRecentKills.mock.calls).toEqual([
+      [1, 3600],
+      [1, 86400],
+    ]);
   });
 
   it('does not cache a failure, so the next look retries', async () => {

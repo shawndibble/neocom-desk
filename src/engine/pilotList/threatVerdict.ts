@@ -1,5 +1,6 @@
 import { sum } from '../math';
 import type { KillRecord, KillSpace } from './killActivity';
+import { POD_TYPE_IDS } from '@/engine/podTypes';
 import { DAY_MS } from '@/lib/age';
 
 export type ThreatLevel = 'dangerous' | 'active' | 'low' | 'inactive';
@@ -10,7 +11,6 @@ export const DANGEROUS_MIN_KILLS = 10;
 export const DANGEROUS_MIN_DANGER_RATIO = 50;
 export const DANGEROUS_MIN_KILLER_RATIO = 60;
 
-const POD_TYPE_IDS: ReadonlySet<number> = new Set([670, 33328]);
 const ALSO_SPACE_MIN_SHARE = 0.2;
 const SPACE_PRIORITY: readonly KillSpace[] = ['nullsec', 'wormhole', 'lowsec', 'highsec'];
 
