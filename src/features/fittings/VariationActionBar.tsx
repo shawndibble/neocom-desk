@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui';
 import { DialogFooter } from '@/components/ui/DialogFooter';
+import { MIN_COMPARE } from '@/engine/fittings/variationTable';
 import type { VariationView, VariationViewAction } from './variationView';
 
 interface VariationActionBarProps {
@@ -18,7 +19,7 @@ export function VariationActionBar({ view, dispatch, allTypeIds }: VariationActi
       </Button>
       <Button
         variant="primary"
-        disabled={view.picked.length < 2}
+        disabled={view.picked.length < MIN_COMPARE}
         onClick={() => dispatch({ type: 'compare' })}
       >
         {t('fittings.variations.compareCount', { picked: view.picked.length })}

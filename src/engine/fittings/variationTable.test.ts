@@ -3,8 +3,10 @@ import type { SwapChange } from './swapChanges';
 import {
   attributeCellDelta,
   changedAttributeRows,
+  compareStatKeys,
   foldedChanges,
   rankedStatKeys,
+  statChangeFor,
   statChanges,
   statDeltaValue,
   variationColumns,
@@ -33,6 +35,24 @@ describe('statChanges', () => {
   it('keeps only stat changes and tolerates a loading row', () => {
     expect(statChanges(null)).toEqual([]);
     expect(statChanges([stat('ehp', 1, 2), role])).toEqual([{ key: 'ehp', before: 1, after: 2 }]);
+  });
+});
+
+describe('statChangeFor', () => {
+  it('finds the change for one stat, or nothing', () => {
+    const delta = [stat('ehp', 1, 2), role];
+    expect(statChangeFor(delta, 'ehp')).toEqual({ key: 'ehp', before: 1, after: 2 });
+    expect(statChangeFor(delta, 'cpuUsed')).toBeUndefined();
+    expect(statChangeFor(null, 'ehp')).toBeUndefined();
+  });
+});
+
+describe('compareStatKeys', () => {
+  it('lists every stat any variant changes', () => {
+    expect(compareStatKeys([[stat('ehp', 1, 2)], [stat('cpuUsed', 5, 4)]])).toEqual([
+      'ehp',
+      'cpuUsed',
+    ]);
   });
 });
 

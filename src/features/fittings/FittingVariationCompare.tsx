@@ -8,8 +8,8 @@ import { buildCompareMatrix } from '@/engine/market/attributeCompareMatrix';
 import {
   attributeCellDelta,
   changedAttributeRows,
-  rankedStatKeys,
-  statChanges,
+  compareStatKeys,
+  statChangeFor,
   type OwnAttributeRow,
 } from '@/engine/fittings/variationTable';
 import { formatAttributeValue } from '@/features/market/format';
@@ -90,14 +90,7 @@ export function FittingVariationCompare({
     );
     return changedAttributeRows(groups, typeIds);
   }, [data, typeIds]);
-  const statKeys = useMemo(
-    () =>
-      rankedStatKeys(
-        rows.map((row) => row.delta),
-        1
-      ),
-    [rows]
-  );
+  const statKeys = useMemo(() => compareStatKeys(rows.map((row) => row.delta)), [rows]);
 
   const sectionRow = (label: string) => (
     <tr>
@@ -120,7 +113,10 @@ export function FittingVariationCompare({
         <p className="text-xs text-text-dim">{t('fittings.variations.compareHint')}</p>
       </div>
       <TableScroll>
-        <table className="w-full min-w-[32rem] border-collapse text-sm">
+        <table
+          aria-label={t('fittings.variations.compareTitle')}
+          className="w-full min-w-[32rem] border-collapse text-sm"
+        >
           <thead>
             <tr className="align-bottom">
               <th className="sticky left-0 z-10 w-40 bg-panel p-1.5" />
@@ -181,7 +177,9 @@ export function FittingVariationCompare({
             )}
             {attributeRows.map((row) => (
               <tr key={row.key} className="border-t border-line">
-                <th className={labelCell}>{row.name}</th>
+                <th scope="row" className={labelCell}>
+                  {row.name}
+                </th>
                 {typeIds.map((typeId) => (
                   <td key={typeId} className={cx('p-1.5', typeId === fittedTypeId && 'text-text')}>
                     <AttributeCell row={row} typeId={typeId} fittedTypeId={fittedTypeId} />
@@ -192,10 +190,12 @@ export function FittingVariationCompare({
             {statKeys.length > 0 && sectionRow(t('fittings.variations.yourFit'))}
             {statKeys.map((key) => (
               <tr key={key} className="border-t border-line">
-                <th className={labelCell}>{t(`fittings.compare.stat.${key}`)}</th>
+                <th scope="row" className={labelCell}>
+                  {t(`fittings.compare.stat.${key}`)}
+                </th>
                 <td className="p-1.5 text-text-dim">—</td>
                 {rows.map((row) => {
-                  const change = statChanges(row.delta).find((entry) => entry.key === key);
+                  const change = statChangeFor(row.delta, key);
                   return (
                     <td key={row.typeId} className="p-1.5">
                       {change ? (

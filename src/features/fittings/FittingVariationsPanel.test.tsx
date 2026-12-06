@@ -64,7 +64,7 @@ const DELTA_ROWS: VariationRow[] = [
 ];
 
 function Harness({ rows, onSelect }: { rows: VariationRow[]; onSelect: (typeId: number) => void }) {
-  const { view, dispatch } = useVariationView(0);
+  const { view, dispatch } = useVariationView('test');
   return <FittingVariationsPanel rows={rows} onSelect={onSelect} view={view} dispatch={dispatch} />;
 }
 
@@ -180,5 +180,48 @@ describe('FittingVariationsPanel', () => {
     expect(names.findIndex((text) => text.includes('Beta II'))).toBeLessThan(
       names.findIndex((text) => text.includes('Alpha I'))
     );
+  });
+
+  it('flags a variant only when it does not fit, and leaves the Fits cell blank otherwise', () => {
+    renderPanel(DELTA_ROWS);
+    expect(within(rowOf('Alpha I')).queryByText('Fits')).not.toBeInTheDocument();
+    expect(within(rowOf('Gamma Faction')).getByText("Doesn't fit")).toBeInTheDocument();
+  });
+
+  it('puts an unchanged variant between the better and the worse ones when sorted', async () => {
+    const user = userEvent.setup();
+    const rows = [
+      row({ typeId: 1, name: 'Worse', delta: [cpu(10, 12)] }),
+      row({ typeId: 2, name: 'Same', delta: [ehp(1, 2)] }),
+      row({ typeId: 3, name: 'Better', delta: [cpu(10, 8)] }),
+      row({ typeId: 4, name: 'Better too', delta: [cpu(10, 7)] }),
+    ];
+    renderPanel(rows);
+    await user.click(
+      within(screen.getByRole('columnheader', { name: /CPU used/ })).getByRole('button')
+    );
+    const order = screen
+      .getAllByRole('row')
+      .map((r) => r.textContent ?? '')
+      .map((text) => ['Better too', 'Better', 'Same', 'Worse'].find((n) => text.includes(n)))
+      .filter(Boolean);
+    expect(order).toEqual(['Better too', 'Better', 'Same', 'Worse']);
+  });
+
+  it('goes back to tier groups when the sorted stat column disappears after removals', async () => {
+    const user = userEvent.setup();
+    renderPanel(DELTA_ROWS);
+    await user.click(
+      within(screen.getByRole('columnheader', { name: /CPU used/ })).getByRole('button')
+    );
+    expect(screen.getAllByText('Tech I')).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Remove Beta II from the list' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Gamma Faction from the list' }));
+    expect(screen.getAllByText('Tech I')).toHaveLength(2);
+  });
+
+  it('names the remove column without a raw placeholder', () => {
+    renderPanel(DELTA_ROWS);
+    expect(screen.getByRole('columnheader', { name: 'Remove' })).toBeInTheDocument();
   });
 });

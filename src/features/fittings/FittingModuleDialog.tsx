@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import { useMemo, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Disclosure, Modal } from '@/components/ui';
 import type { FittingSlotKind } from '@/engine/fittings/types';
@@ -43,10 +43,12 @@ interface FittingModuleDialogProps {
 export function FittingModuleDialog(props: FittingModuleDialogProps) {
   const { t } = useTranslation();
   const { module, moduleIndex, catalogue, edit } = props;
-  const { view, dispatch } = useVariationView(module?.typeId ?? 0);
-  const pickedRows = view.picked.flatMap((typeId) =>
-    props.variationRows.filter((row) => row.typeId === typeId)
-  );
+  const rowIds = props.variationRows.map((row) => row.typeId).join(',');
+  const { view, dispatch } = useVariationView(`${module?.typeId ?? 'none'}:${rowIds}`);
+  const pickedRows = useMemo(() => {
+    const byTypeId = new Map(props.variationRows.map((row) => [row.typeId, row]));
+    return view.picked.flatMap((typeId) => byTypeId.get(typeId) ?? []);
+  }, [view.picked, props.variationRows]);
   return (
     <Modal
       open={module !== null}

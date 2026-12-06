@@ -1995,7 +1995,10 @@
       "thisModule": "This module",
       "yourFit": "Your fit",
       "attributesFailed": "Could not load this module's attributes.",
-      "noAttributeChanges": "No attribute differs from your fitted module."
+      "noAttributeChanges": "No attribute differs from your fitted module.",
+      "removeHeader": "Remove",
+      "pickLimit": "Compare up to 4 at a time. Untick one first.",
+      "compareTitle": "Variations side by side"
     },
     "damageProfile": {
       "label": "Damage profile",

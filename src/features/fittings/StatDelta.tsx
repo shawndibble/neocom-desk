@@ -5,10 +5,9 @@ import type { StatChange } from '@/engine/fittings/variationDelta';
 import { statDeltaValue } from '@/engine/fittings/variationTable';
 import { cx } from '@/lib/cx';
 import { createNumberFormat } from '@/lib/numberLocale';
-import type { Translate } from '@/lib/translate';
+import { statUnit } from './statUnit';
 
 const TONE = { better: 'text-success', worse: 'text-danger', neutral: 'text-text' } as const;
-const VALUE = '\u0000';
 
 const formatters = new Map<number, (value: number) => string>();
 function formatAt(digits: number, value: number): string {
@@ -18,11 +17,6 @@ function formatAt(digits: number, value: number): string {
     formatters.set(digits, format);
   }
   return format(value);
-}
-
-function statUnit(change: StatChange, t: Translate): string {
-  const [, trail = ''] = t(`fittings.variations.stat.${change.key}`, { value: VALUE }).split(VALUE);
-  return trail;
 }
 
 export function StatDelta({ change }: { change: StatChange }) {
@@ -38,7 +32,7 @@ export function StatDelta({ change }: { change: StatChange }) {
     <span className={cx('tabular-nums', TONE[verdict])} data-verdict={verdict}>
       {sign}
       {formatAt(STAT_DIGITS[change.key], Math.abs(delta))}
-      {statUnit(change, t)}
+      {statUnit(change.key, t)}
       {verdict !== 'neutral' && (
         <span className="sr-only">, {t(`fittings.statChange.${verdict}`)}</span>
       )}

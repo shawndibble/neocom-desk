@@ -13,7 +13,7 @@ export function ChangesCell({ delta, t }: { delta: SwapChange[] | null; t: Trans
       </p>
       <div className="flex flex-wrap gap-x-2 gap-y-0.5">
         {delta.map((change) => (
-          <span key={change.change.key}>{swapChangeLabel(change, t)}</span>
+          <span key={`${change.kind}:${change.change.key}`}>{swapChangeLabel(change, t)}</span>
         ))}
       </div>
     </div>

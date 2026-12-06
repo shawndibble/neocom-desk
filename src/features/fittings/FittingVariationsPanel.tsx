@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Checkbox, IconButton, IskAmount, TypeIcon } from '@/components/ui';
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/components/ui/DataTable';
+import type { DataTableGroupBy } from '@/components/ui/dataTableTypes';
 import * as Icon from '@/components/ui/icons';
 import { TableActionsMenu } from '@/components/ui/TableExport';
 import { useTableExport } from '@/components/ui/useTableExport';
@@ -10,6 +11,7 @@ import { statDirection, type StatChangeKey } from '@/engine/fittings/fittingStat
 import {
   MAX_PICKED,
   foldedChanges,
+  statChangeFor,
   statChanges,
   statDeltaValue,
   variationColumns,
@@ -47,19 +49,77 @@ function FitsCell({ row, t }: { row: VariationRow; t: Translate }) {
     );
   }
   if (!row.canFly) return <span className="text-danger">{t('fittings.variations.canFlyNo')}</span>;
-  return <span className="text-success">{t('fittings.variations.fitsYes')}</span>;
+  return <span className="text-text-dim">—</span>;
 }
 
-function stackedChanges(row: VariationRow, columns: readonly StatChangeKey[], t: Translate) {
-  return statChanges(row.delta)
-    .filter((change) => columns.includes(change.key))
-    .map((change) => (
-      <span key={change.key} className="whitespace-nowrap">
-        <span className="text-text-dim">{t(`fittings.compare.stat.${change.key}`)} </span>
-        <StatDelta change={change} />
-      </span>
-    ));
+function FoldedChangesCell({
+  row,
+  columns,
+  t,
+}: {
+  row: VariationRow;
+  columns: readonly StatChangeKey[];
+  t: Translate;
+}) {
+  const [open, setOpen] = useState(false);
+  if (row.delta === null) return <span className="text-text-dim">{t('common.loading')}</span>;
+  const folded = foldedChanges(row.delta, columns);
+  if (folded.length === 0) return <span className="text-text-dim">—</span>;
+  return (
+    <div>
+      <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open
+          ? t('fittings.variations.hideMore')
+          : t('fittings.variations.moreCount', { more: folded.length })}
+      </Button>
+      {open && (
+        <ul className="mt-1 space-y-0.5 text-xs">
+          {folded.map((change) => (
+            <li key={`${change.kind}:${change.change.key}`}>{swapChangeLabel(change, t)}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
+
+function PhoneChanges({
+  row,
+  columns,
+  t,
+}: {
+  row: VariationRow;
+  columns: readonly StatChangeKey[];
+  t: Translate;
+}) {
+  if (row.delta === null) {
+    return <span className="text-xs text-text-dim">{t('common.loading')}</span>;
+  }
+  return (
+    <div className="mt-0.5 text-xs">
+      <span className="flex flex-wrap gap-x-3">
+        {statChanges(row.delta)
+          .filter((change) => columns.includes(change.key))
+          .map((change) => (
+            <span key={change.key} className="whitespace-nowrap">
+              <span className="text-text-dim">{t(`fittings.compare.stat.${change.key}`)} </span>
+              <StatDelta change={change} />
+            </span>
+          ))}
+      </span>
+      <FoldedChangesCell row={row} columns={columns} t={t} />
+    </div>
+  );
+}
+
+const TIER_GROUPS: DataTableGroupBy<VariationRow> = {
+  key: (row) => String(row.metaGroupId),
+  renderHeader: (group) => group[0]?.metaGroupName ?? '',
+  groupCompare: (a, b) => (a[0]?.metaGroupId ?? 0) - (b[0]?.metaGroupId ?? 0),
+  defaultExpanded: () => true,
+  allWidths: true,
+  minSize: 1,
+};
 
 export function FittingVariationsPanel({
   rows,
@@ -70,7 +130,6 @@ export function FittingVariationsPanel({
   const { t } = useTranslation();
   const phone = useIsPhone();
   const [sort, setSort] = useState<DataTableSort | null>(null);
-  const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
   const visible = useMemo(
     () => rows.filter((row) => !view.hidden.has(row.typeId)),
     [rows, view.hidden]
@@ -85,14 +144,6 @@ export function FittingVariationsPanel({
 
   if (rows.length === 0) {
     return <p className="text-xs text-text-dim">{t('fittings.variations.none')}</p>;
-  }
-
-  function toggleExpanded(typeId: number) {
-    setExpanded((current) => {
-      const next = new Set(current);
-      if (!next.delete(typeId)) next.add(typeId);
-      return next;
-    });
   }
 
   function rowContextMenu(row: VariationRow, tr: ReactElement) {
@@ -115,6 +166,11 @@ export function FittingVariationsPanel({
           aria-label={t('fittings.variations.pickRow', { name: row.name })}
           checked={ticked}
           disabled={!ticked && view.picked.length >= MAX_PICKED}
+          title={
+            !ticked && view.picked.length >= MAX_PICKED
+              ? t('fittings.variations.pickLimit')
+              : undefined
+          }
           onChange={() => dispatch({ type: 'pick', typeId: row.typeId })}
         />
       );
@@ -133,11 +189,7 @@ export function FittingVariationsPanel({
           <span className={entityLinkClassName('min-w-0 truncate')}>{row.name}</span>
           <span className="shrink-0 text-[0.6875rem] text-text-dim">{row.metaGroupName}</span>
         </span>
-        {phone && (
-          <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs">
-            {stackedChanges(row, columns, t)}
-          </span>
-        )}
+        {phone && <PhoneChanges row={row} columns={columns} t={t} />}
       </div>
     ),
   };
@@ -148,12 +200,13 @@ export function FittingVariationsPanel({
     phoneHidden: true,
     sortFirst: statDirection(key) === 'lower' ? 'asc' : 'desc',
     sortValue: (row) => {
-      const change = statChanges(row.delta).find((entry) => entry.key === key);
-      return change ? statDeltaValue(change) : undefined;
+      if (row.delta === null) return undefined;
+      const change = statChangeFor(row.delta, key);
+      return change ? statDeltaValue(change) : 0;
     },
     render: (row) => {
       if (row.delta === null) return <span className="text-text-dim">{t('common.loading')}</span>;
-      const change = statChanges(row.delta).find((entry) => entry.key === key);
+      const change = statChangeFor(row.delta, key);
       return change ? <StatDelta change={change} /> : <span className="text-text-dim">—</span>;
     },
   }));
@@ -162,34 +215,7 @@ export function FittingVariationsPanel({
     id: 'more',
     header: t('fittings.variations.otherChanges'),
     phoneHidden: true,
-    render: (row) => {
-      const folded = row.delta ? foldedChanges(row.delta, columns) : [];
-      if (folded.length === 0) return <span className="text-text-dim">—</span>;
-      const open = expanded.has(row.typeId);
-      return (
-        <div>
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-expanded={open}
-            onClick={() => toggleExpanded(row.typeId)}
-          >
-            {open
-              ? t('fittings.variations.hideMore')
-              : t('fittings.variations.moreCount', { more: folded.length })}
-          </Button>
-          {open && (
-            <ul className="mt-1 space-y-0.5 text-xs">
-              {folded.map((change) => (
-                <li key={change.kind === 'stat' ? change.change.key : `role:${change.change.key}`}>
-                  {swapChangeLabel(change, t)}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      );
-    },
+    render: (row) => <FoldedChangesCell row={row} columns={columns} t={t} />,
   };
 
   const fitsColumn: DataTableColumn<VariationRow> = {
@@ -216,8 +242,8 @@ export function FittingVariationsPanel({
 
   const removeColumn: DataTableColumn<VariationRow> = {
     id: 'remove',
-    header: t('fittings.variations.removeColumn'),
-    headerContent: <span className="sr-only">{t('fittings.variations.removeColumn')}</span>,
+    header: t('fittings.variations.removeHeader'),
+    headerContent: <span className="sr-only">{t('fittings.variations.removeHeader')}</span>,
     width: '2.5rem',
     cardActions: true,
     render: (row) => (
@@ -240,6 +266,9 @@ export function FittingVariationsPanel({
     priceColumn,
     removeColumn,
   ];
+
+  const activeSort =
+    sort !== null && tableColumns.some((column) => column.id === sort.columnId) ? sort : null;
 
   return (
     <div className="space-y-1">
@@ -265,20 +294,9 @@ export function FittingVariationsPanel({
         label={t('fittings.variations.title')}
         density="compact"
         mobileSort
-        sort={sort}
+        sort={activeSort}
         onSortChange={setSort}
-        groupBy={
-          sort === null
-            ? {
-                key: (row) => String(row.metaGroupId),
-                renderHeader: (group) => group[0]?.metaGroupName ?? '',
-                groupCompare: (a, b) => (a[0]?.metaGroupId ?? 0) - (b[0]?.metaGroupId ?? 0),
-                defaultExpanded: () => true,
-                allWidths: true,
-                minSize: 1,
-              }
-            : undefined
-        }
+        groupBy={activeSort === null ? TIER_GROUPS : undefined}
         onRowClick={(row) => onSelect(row.typeId)}
         rowContextMenu={rowContextMenu}
       />

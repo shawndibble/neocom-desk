@@ -1,5 +1,5 @@
 import { useMemo, useReducer, useState } from 'react';
-import { MAX_PICKED } from '@/engine/fittings/variationTable';
+import { MAX_PICKED, MIN_COMPARE } from '@/engine/fittings/variationTable';
 
 export interface VariationView {
   hidden: ReadonlySet<number>;
@@ -26,7 +26,7 @@ export function variationViewReducer(
     case 'pick': {
       if (view.picked.includes(action.typeId)) {
         const picked = view.picked.filter((id) => id !== action.typeId);
-        return { ...view, picked, comparing: view.comparing && picked.length >= 2 };
+        return { ...view, picked, comparing: view.comparing && picked.length >= MIN_COMPARE };
       }
       if (view.picked.length >= MAX_PICKED) return view;
       return { ...view, picked: [...view.picked, action.typeId] };
@@ -45,7 +45,7 @@ export function variationViewReducer(
     case 'showAll':
       return { ...view, hidden: new Set() };
     case 'compare':
-      return view.picked.length >= 2 ? { ...view, comparing: true } : view;
+      return view.picked.length >= MIN_COMPARE ? { ...view, comparing: true } : view;
     case 'back':
       return { ...view, comparing: false };
     case 'reset':
@@ -53,7 +53,7 @@ export function variationViewReducer(
   }
 }
 
-export function useVariationView(resetKey: number) {
+export function useVariationView(resetKey: string) {
   const [view, dispatch] = useReducer(variationViewReducer, INITIAL_VIEW);
   const [seenKey, setSeenKey] = useState(resetKey);
   if (seenKey !== resetKey) {

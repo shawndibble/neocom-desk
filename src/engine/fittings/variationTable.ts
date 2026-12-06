@@ -6,9 +6,10 @@ import {
 import type { SwapChange } from './swapChanges';
 import { STAT_DIGITS, type StatChange, type StatChangeKey } from './variationDelta';
 
-export const MIN_VARIANTS_PER_COLUMN = 2;
-export const MAX_STAT_COLUMNS = 4;
+const MIN_VARIANTS_PER_COLUMN = 2;
+const MAX_STAT_COLUMNS = 4;
 export const MAX_PICKED = 4;
+export const MIN_COMPARE = 2;
 
 export function statDeltaValue({ key, before, after }: StatChange): number {
   const factor = 10 ** STAT_DIGITS[key];
@@ -17,6 +18,13 @@ export function statDeltaValue({ key, before, after }: StatChange): number {
 
 export function statChanges(delta: readonly SwapChange[] | null): StatChange[] {
   return (delta ?? []).flatMap((change) => (change.kind === 'stat' ? [change.change] : []));
+}
+
+export function statChangeFor(
+  delta: readonly SwapChange[] | null,
+  key: StatChangeKey
+): StatChange | undefined {
+  return statChanges(delta).find((change) => change.key === key);
 }
 
 export function rankedStatKeys(
@@ -39,6 +47,12 @@ export function variationColumns(
   deltas: readonly (readonly SwapChange[] | null)[]
 ): StatChangeKey[] {
   return rankedStatKeys(deltas, MIN_VARIANTS_PER_COLUMN).slice(0, MAX_STAT_COLUMNS);
+}
+
+export function compareStatKeys(
+  deltas: readonly (readonly SwapChange[] | null)[]
+): StatChangeKey[] {
+  return rankedStatKeys(deltas, 1);
 }
 
 export function foldedChanges(
