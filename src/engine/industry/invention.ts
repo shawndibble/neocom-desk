@@ -204,20 +204,26 @@ export interface InventorAttempts {
   attempts: number;
 }
 
+function withAttempt(exactly: readonly number[], chance: number): number[] {
+  const next = new Array<number>(exactly.length + 1).fill(0);
+  exactly.forEach((p, k) => {
+    next[k]! += p * (1 - chance);
+    next[k + 1]! += p * chance;
+  });
+  return next;
+}
+
+function tailFrom(exactly: readonly number[], copies: number): number {
+  return Math.min(1, sum(exactly.slice(copies)));
+}
+
 export function chanceOfAtLeast(copies: number, inventors: readonly InventorAttempts[]): number {
   if (copies <= 0) return 1;
   let exactly = [1];
   for (const { chance, attempts } of inventors) {
-    for (let i = 0; i < attempts; i += 1) {
-      const next = new Array<number>(exactly.length + 1).fill(0);
-      exactly.forEach((p, k) => {
-        next[k]! += p * (1 - chance);
-        next[k + 1]! += p * chance;
-      });
-      exactly = next;
-    }
+    for (let i = 0; i < attempts; i += 1) exactly = withAttempt(exactly, chance);
   }
-  return Math.min(1, sum(exactly.slice(copies)));
+  return tailFrom(exactly, copies);
 }
 
 export function expectedCopies(inventors: readonly InventorAttempts[]): number {
@@ -225,7 +231,7 @@ export function expectedCopies(inventors: readonly InventorAttempts[]): number {
 }
 
 export const DEFAULT_INVENTION_CONFIDENCE = 0.85;
-const MAX_DEFAULT_ATTEMPTS = 500;
+const MAX_DEFAULT_ATTEMPTS = 5_000;
 
 export interface InventorCapacity {
   chance: number;
@@ -246,12 +252,11 @@ function bestInventor(
   return best;
 }
 
-function addAttempt(inventors: readonly InventorCapacity[], attempts: number[]): boolean {
+function addAttempt(inventors: readonly InventorCapacity[], attempts: number[]): number {
   const withinSlots = bestInventor(inventors, attempts, true);
   const next = withinSlots === -1 ? bestInventor(inventors, attempts, false) : withinSlots;
-  if (next === -1) return false;
-  attempts[next]! += 1;
-  return true;
+  if (next !== -1) attempts[next]! += 1;
+  return next;
 }
 
 export function splitInventionAttempts(
@@ -259,7 +264,7 @@ export function splitInventionAttempts(
   inventors: readonly InventorCapacity[]
 ): number[] {
   const attempts = inventors.map(() => 0);
-  for (let i = 0; i < total; i += 1) if (!addAttempt(inventors, attempts)) break;
+  for (let i = 0; i < total; i += 1) if (addAttempt(inventors, attempts) === -1) break;
   return attempts;
 }
 
@@ -270,13 +275,14 @@ export function defaultInventionAttempts(
 ): number[] | null {
   const attempts = inventors.map(() => 0);
   if (copiesWanted <= 0) return attempts;
-  const split = () =>
-    inventors.map((inventor, i) => ({ chance: inventor.chance, attempts: attempts[i]! }));
+  let exactly = [1];
   for (let total = 0; total < MAX_DEFAULT_ATTEMPTS; total += 1) {
-    if (!addAttempt(inventors, attempts)) return null;
-    if (chanceOfAtLeast(copiesWanted, split()) >= confidence) return attempts;
+    const added = addAttempt(inventors, attempts);
+    if (added === -1) return null;
+    exactly = withAttempt(exactly, inventors[added]!.chance);
+    if (tailFrom(exactly, copiesWanted) >= confidence) return attempts;
   }
-  return null;
+  return attempts;
 }
 
 export interface RankedInventionTier<T> {

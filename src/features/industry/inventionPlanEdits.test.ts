@@ -69,17 +69,19 @@ describe('comparableInventionAsks', () => {
     expect(asks[1]!.price).toBe(30e6);
   });
 
-  it('lists copies matching the tier first, then by price per run', () => {
+  it('lists copies comparable to the tier first, then by price per run', () => {
     const asks = comparableInventionAsks(
       [
         row({ contractId: 1, me: 2, runs: 10, price: 20e6 }),
         row({ contractId: 2, me: 4, runs: 8, price: 33e6 }),
         row({ contractId: 3, me: 4, runs: 8, price: 31.5e6 }),
         row({ contractId: 4, me: 3, runs: 4, price: 4e6 }),
+        row({ contractId: 5, me: 4, runs: 12, price: 36e6 }),
+        row({ contractId: 6, me: 4, runs: 1, price: 0.5e6 }),
       ],
       500,
       { me: 4, runs: 8 }
     );
-    expect(asks.map((a) => a.contractId)).toEqual([3, 2, 4, 1]);
+    expect(asks.map((a) => a.contractId)).toEqual([5, 3, 2, 6, 4, 1]);
   });
 });

@@ -1,21 +1,28 @@
 import { useCallback, useMemo } from 'react';
-import { maxJobSlots, runningJobCountsByCategory } from '@/engine/industry/jobSlots';
-import { useCharacterModifiersByCharacter } from '@/features/character/characterModifiers';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/db';
+import type { SkillLevels } from '@/engine/industry/types';
+import { loadCharacterModifiers } from '@/features/character/characterModifiers';
 import { useCharacters } from '@/features/character/useCharacters';
 import { DEFAULT_PRICE_PERCENT } from '@/features/market/pricePercent';
+import { ESI_FANOUT_CONCURRENCY, mapWithConcurrencyLimit } from '@/lib/concurrency';
+import { idSetKey } from '@/lib/idSetKey';
 import { useKeyedLoad, type AsyncLoad } from '@/lib/useAsyncLoad';
 import { DEFAULT_TRADE_HUB, getTradeHub } from '@/market/hubs';
 import type { BlueprintCatalog } from './blueprintCatalog';
+import { useBpcContractRows } from './buildPlanPricingInputs';
 import type { InventionPlanRecord } from './inventionPlan';
+import { comparableInventionAsks, type InventionAskRow } from './inventionPlanEdits';
 import {
   inventionCostIndexMissing,
+  inventionInventors,
   inventionPlanModel,
-  type InventionInventorInput,
   type InventionPlanModel,
   type InventionPlanModelInput,
 } from './inventionPlanModel';
-import { inventionSkillLevels, loadInventionMarket } from './inventionSources';
+import { loadInventionMarket } from './inventionSources';
 import { loadMarketSnapshot } from './marketData';
+import { facilityContextFor } from './planFacilityContext';
 import { usePlanJobSlots } from './planJobSlots';
 
 export interface InventionPlanModelOptions extends Pick<
@@ -60,6 +67,25 @@ async function loadSources(
   return { market, snapshot };
 }
 
+async function loadSkillsByCharacter(
+  characterIds: readonly number[]
+): Promise<ReadonlyMap<number, SkillLevels>> {
+  const byCharacter = new Map<number, SkillLevels>();
+  const nowMs = Date.now();
+  await mapWithConcurrencyLimit(characterIds, ESI_FANOUT_CONCURRENCY, async (characterId) => {
+    byCharacter.set(characterId, (await loadCharacterModifiers(characterId, nowMs)).skills);
+  });
+  return byCharacter;
+}
+
+function combinedStatus(
+  loads: readonly Pick<AsyncLoad<unknown>, 'status'>[]
+): AsyncLoad<unknown>['status'] {
+  if (loads.some((load) => load.status === 'failed')) return 'failed';
+  if (loads.every((load) => load.status === 'ready')) return 'ready';
+  return loads.some((load) => load.status === 'loading') ? 'loading' : 'idle';
+}
+
 export function useInventionPlanModel(
   plan: InventionPlanRecord,
   options: InventionPlanModelOptions
@@ -77,38 +103,31 @@ export function useInventionPlanModel(
   );
   const characters = useCharacters();
   const characterIds = useMemo(() => characters.map((c) => c.characterId), [characters]);
-  const modifiers = useCharacterModifiersByCharacter(characterIds);
+  const characterKey = idSetKey(characterIds);
+  const skillsLoader = useCallback(
+    () => loadSkillsByCharacter(characterIds),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `characterKey` is the id set's identity
+    [characterKey]
+  );
+  const skills = useKeyedLoad(characterKey, skillsLoader);
   const slots = usePlanJobSlots(characterIds);
 
   const recipe = sources.data?.market?.recipeFor(plan.blueprintTypeID) ?? null;
-  const inventors = useMemo((): InventionInventorInput[] => {
-    if (!recipe) return [];
-    return characters.flatMap((character) => {
-      const skills = modifiers.get(character.characterId)?.skills;
-      if (!skills) return [];
-      const levels = inventionSkillLevels(recipe, skills);
-      const trained =
-        levels.science.every((level) => level > 0) &&
-        (recipe.encryptionSkill === null || levels.encryption > 0);
-      if (!trained && character.characterId !== plan.characterId) return [];
-      const slotCharacter = slots?.characters.find((c) => c.characterId === character.characterId);
-      const max = slotCharacter ? maxJobSlots(slotCharacter.skills).science : 1;
-      const running = slotCharacter
-        ? runningJobCountsByCategory(slotCharacter.jobs, slots!.loadedAtMs).science
-        : 0;
-      return [
-        {
-          characterId: character.characterId,
-          name: character.name,
-          skills,
-          freeScienceSlots: Math.max(0, max - running),
-          maxScienceSlots: max,
-        },
-      ];
-    });
-  }, [recipe, characters, modifiers, slots, plan.characterId]);
+  const inventors = useMemo(
+    () =>
+      recipe && skills.data
+        ? inventionInventors({
+            recipe,
+            characters,
+            skillsByCharacter: skills.data,
+            slots,
+            ownerId: plan.characterId,
+          })
+        : [],
+    [recipe, characters, skills.data, slots, plan.characterId]
+  );
 
-  const skillsLoaded = characterIds.every((id) => modifiers.has(id));
+  const skillsLoaded = skills.status === 'ready';
   const model = useMemo(() => {
     const market = sources.data?.market;
     if (!market || !skillsLoaded) return null;
@@ -132,15 +151,60 @@ export function useInventionPlanModel(
     comparableAsks,
     buildContext,
   ]);
+  const retrySources = sources.retry;
+  const retrySkills = skills.retry;
+  const retry = useCallback(() => {
+    retrySources();
+    retrySkills();
+  }, [retrySources, retrySkills]);
 
   return {
     model,
-    status: sources.status === 'ready' && !skillsLoaded ? 'loading' : sources.status,
+    status: combinedStatus([sources, skills]),
     costIndexMissing: inventionCostIndexMissing(
       sources.data?.snapshot ?? null,
       plan.invention.copyFirst
     ),
     slotsKnown: slots !== null,
-    retry: sources.retry,
+    retry,
   };
+}
+
+export interface ResolvedInventionPlanModelLoad extends InventionPlanModelLoad {
+  asks: InventionAskRow[];
+}
+
+export function useResolvedInventionPlanModel(
+  plan: InventionPlanRecord,
+  options: Pick<InventionPlanModelOptions, 'catalog' | 'ownedBlueprints'>
+): ResolvedInventionPlanModelLoad {
+  const bpcRows = useBpcContractRows(plan.characterId);
+  const fedPlanId = plan.invention.feedsPlanId;
+  const fedPlan = useLiveQuery(
+    async () => (fedPlanId === undefined ? null : ((await db.buildPlans.get(fedPlanId)) ?? null)),
+    [fedPlanId]
+  );
+  const buildContext = useMemo(
+    () => (fedPlan ? facilityContextFor(fedPlan) : undefined),
+    [fedPlan]
+  );
+  const allAsks = useMemo(
+    () => comparableInventionAsks(bpcRows, plan.blueprintTypeID, { me: -1, runs: -1 }),
+    [bpcRows, plan.blueprintTypeID]
+  );
+  const load = useInventionPlanModel(plan, {
+    ...options,
+    comparableAsks: allAsks,
+    buildContext,
+  });
+  const tierMe = load.model?.using.me ?? null;
+  const tierRuns = load.model?.using.runs ?? null;
+  const asks = useMemo(
+    () =>
+      tierMe === null || tierRuns === null
+        ? allAsks
+        : comparableInventionAsks(bpcRows, plan.blueprintTypeID, { me: tierMe, runs: tierRuns }),
+    [bpcRows, plan.blueprintTypeID, tierMe, tierRuns, allAsks]
+  );
+  return { ...load, asks };
 }

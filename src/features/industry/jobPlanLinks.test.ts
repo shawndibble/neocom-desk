@@ -21,9 +21,15 @@ const drakeBuild = plan('drake', DRAKE_BP);
 const PLANS = [ishtarCopies, ishtarBuild, drakeBuild];
 const SOURCES = new Map([[ISHTAR_BP, VEXOR_BP]]);
 
-const job = (activity_id: number, blueprint_type_id: number, product_type_id?: number) => ({
+const job = (
+  activity_id: number,
+  blueprint_type_id: number,
+  product_type_id?: number,
+  owner: 'personal' | 'corporation' = 'personal'
+) => ({
   activity_id,
   blueprint_type_id,
+  owner,
   ...(product_type_id !== undefined ? { product_type_id } : {}),
 });
 
@@ -47,6 +53,11 @@ describe('plansForJob', () => {
       ishtarCopies,
       second,
     ]);
+  });
+
+  it("links no plan to a corporation's job", () => {
+    expect(plansForJob(job(8, VEXOR_BP, ISHTAR_BP, 'corporation'), PLANS, SOURCES)).toEqual([]);
+    expect(plansForJob(job(1, DRAKE_BP, undefined, 'corporation'), PLANS, SOURCES)).toEqual([]);
   });
 
   it('links nothing when no plan matches or the activity has no plan', () => {

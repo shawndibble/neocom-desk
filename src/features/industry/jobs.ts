@@ -7,6 +7,7 @@ import type { MultiSelectFilter } from '@/lib/multiSelectFilter';
 import { isOpenJob } from './jobHistory';
 import { recordJobHistory } from './jobHistoryStore';
 import { HOUR_MS } from '@/lib/age';
+import { PRODUCTION_ACTIVITY_IDS } from '@/engine/industry/types';
 
 const KEY = 'industryJobs';
 const JOBS_SCOPE = ESI_REGISTRY.getCharacterIndustryJobs.scope;
@@ -116,15 +117,13 @@ export function secondsRemaining(job: Pick<IndustryJob, 'end_date'>, nowMs: numb
   return Math.max(0, (Date.parse(job.end_date) - nowMs) / 1000);
 }
 
-const LOGGABLE_PRODUCTION_ACTIVITIES = new Set([1, 11]);
-
 export function canLogProductionFromJob(
   job: Pick<IndustryJob, 'activity_id' | 'product_type_id' | 'end_date'>,
   nowMs: number
 ): boolean {
   return (
     isJobDone(job, nowMs) &&
-    LOGGABLE_PRODUCTION_ACTIVITIES.has(job.activity_id) &&
+    PRODUCTION_ACTIVITY_IDS.has(job.activity_id) &&
     job.product_type_id !== undefined
   );
 }

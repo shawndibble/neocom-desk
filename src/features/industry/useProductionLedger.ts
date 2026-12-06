@@ -20,6 +20,18 @@ export interface ProductionLedger {
   losses: ProductionLossRecord[];
 }
 
+export async function loadProductionRuns(characterId: number): Promise<ProductionRunRecord[]> {
+  return (await db.productionRuns.where('characterId').equals(characterId).toArray()).filter(
+    (run) => !isInventionRun(run)
+  );
+}
+
+export async function loadInventionRuns(characterId: number): Promise<ProductionRunRecord[]> {
+  return (await db.productionRuns.where('characterId').equals(characterId).toArray()).filter(
+    isInventionRun
+  );
+}
+
 export function useProductionLedger(
   characterId: number,
   options: { byPlanId?: string } = {}
@@ -30,11 +42,7 @@ export function useProductionLedger(
       () =>
         byPlanId !== undefined
           ? db.productionRuns.where('buildPlanId').equals(byPlanId).toArray()
-          : db.productionRuns
-              .where('characterId')
-              .equals(characterId)
-              .filter((run) => !isInventionRun(run))
-              .toArray(),
+          : loadProductionRuns(characterId),
       [characterId, byPlanId]
     ) ?? NO_RUNS;
   const saleLinks =

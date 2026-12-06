@@ -1,10 +1,10 @@
-import { isInventionPlan, isManufacturingPlan } from '@/features/industry/inventionPlan';
+import { isManufacturingPlan } from '@/features/industry/inventionPlan';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type BuildPlanRecord } from '@/db';
+import type { BuildPlanRecord } from '@/db';
 import { DataGate } from '@/components/DataGate';
 import { useRetryableLoad } from '@/lib/useRetryableLoad';
 import {
@@ -66,6 +66,7 @@ import {
   applyBuildPlanChange,
   createBuildPlans,
   duplicateBuildPlan,
+  loadBuildPlans,
   patchBuildPlans,
   moveBuildPlan,
   removeBuildPlan,
@@ -185,7 +186,7 @@ export function Industry() {
     if (activeCharacterId === null) return undefined;
     return {
       characterId: activeCharacterId,
-      rows: await db.buildPlans.where('characterId').equals(activeCharacterId).toArray(),
+      rows: await loadBuildPlans(activeCharacterId),
     };
   }, [activeCharacterId]);
   const allPlans = plansQuery?.characterId === activeCharacterId ? plansQuery.rows : undefined;
@@ -495,11 +496,6 @@ export function Industry() {
         iskPerHour: row.result?.iskPerHour ?? null,
         marginPct: row.result?.marginPct ?? null,
       });
-    }
-    for (const plan of plans ?? []) {
-      if (isInventionPlan(plan)) {
-        map.set(plan.id, { profit: null, verdict: 'unknown', runs: plan.invention.copiesWanted });
-      }
     }
     return map;
   }, [groupedRows, ungroupedRows, plans, catalog]);

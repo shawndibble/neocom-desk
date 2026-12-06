@@ -14,7 +14,7 @@ import {
 } from './blueprintAcquisitionSources';
 import type { InventionPlanRecord } from './inventionPlan';
 import { createInventionPlan } from './newInventionPlan';
-import { useInventionPlanModel } from './useInventionPlanModel';
+import { useResolvedInventionPlanModel } from './useInventionPlanModel';
 import { BuildRecipeModal } from './BuildRecipeModal';
 import { BuyOreDialog } from './buyOre/BuyOreDialog';
 import type { buildItemMenuProps } from './buildItemMenuProps';
@@ -34,7 +34,7 @@ function WithInventionPlanRow({
   ownedBlueprints: readonly CharacterBlueprint[];
   children: (row: InventionPlanTierRow | null) => ReactElement | null;
 }) {
-  const { model } = useInventionPlanModel(plan, { catalog, ownedBlueprints });
+  const { model } = useResolvedInventionPlanModel(plan, { catalog, ownedBlueprints });
   return children(model ? inventionPlanTierRow(plan, model) : null);
 }
 

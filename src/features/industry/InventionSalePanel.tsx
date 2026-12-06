@@ -5,7 +5,7 @@ import { formatIskCompact, roundIsk } from '@/lib/isk';
 import { unmaskNumber } from '@/lib/numberMask';
 import { loadContractPlace, useIdLookup } from './contractPlaces';
 import type { InventionAskRow } from './inventionPlanEdits';
-import type { InventionPlanModel } from './inventionPlanModel';
+import { isComparableAsk, type InventionPlanModel } from './inventionPlanModel';
 import { SourcingInput } from './SourcingInput';
 
 const ASKS_SHOWN = 8;
@@ -18,7 +18,7 @@ interface InventionSalePanelProps {
 
 export function InventionSalePanel({ model, asks, onSalePriceChange }: InventionSalePanelProps) {
   const { t } = useTranslation();
-  const shown = asks.slice(0, ASKS_SHOWN);
+  const shown = asks.filter((ask) => isComparableAsk(ask, model.using)).slice(0, ASKS_SHOWN);
   const places = useIdLookup([...new Set(shown.map((a) => a.locationId))], loadContractPlace);
   const { pricePerCopy, marginPerCopy, lowestAsk } = model.sale;
 
@@ -86,7 +86,7 @@ export function InventionSalePanel({ model, asks, onSalePriceChange }: Invention
             ? t('industry.inventionPage.noAsks')
             : t('industry.inventionPage.lowestAsk', {
                 price: formatIskCompact(lowestAsk),
-                count: asks.length,
+                count: model.sale.askCount,
               })}
         </span>
       </div>

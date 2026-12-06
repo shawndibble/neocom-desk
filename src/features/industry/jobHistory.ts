@@ -1,3 +1,4 @@
+import { INDUSTRY_ACTIVITY, PRODUCTION_ACTIVITY_IDS } from '@/engine/industry/types';
 import type { IndustryJob } from '@/esi/endpoints';
 
 export function isDeliveredJob(job: Pick<IndustryJob, 'status'>): boolean {
@@ -85,14 +86,10 @@ export function classifyHistoryJobs(
   return states;
 }
 
-const LOGGABLE_ACTIVITIES = new Set([1, 11]);
-
-const INVENTION_ACTIVITY = 8;
-
 export function inventionOutcome(
   job: Pick<IndustryJob, 'activity_id' | 'runs' | 'successful_runs'>
 ): { succeeded: number; runs: number } | null {
-  if (job.activity_id !== INVENTION_ACTIVITY || typeof job.successful_runs !== 'number')
+  if (job.activity_id !== INDUSTRY_ACTIVITY.invention || typeof job.successful_runs !== 'number')
     return null;
   return { succeeded: job.successful_runs, runs: job.runs };
 }
@@ -102,7 +99,7 @@ export function isInventionJobFor(
   inventedTypeId: number
 ): boolean {
   return (
-    job.activity_id === INVENTION_ACTIVITY &&
+    job.activity_id === INDUSTRY_ACTIVITY.invention &&
     job.product_type_id === inventedTypeId &&
     isDeliveredJob(job)
   );
@@ -111,7 +108,7 @@ export function isInventionJobFor(
 export function isLoggableHistoryJob(
   job: Pick<IndustryJob, 'activity_id' | 'product_type_id'>
 ): boolean {
-  return LOGGABLE_ACTIVITIES.has(job.activity_id) && job.product_type_id !== undefined;
+  return PRODUCTION_ACTIVITY_IDS.has(job.activity_id) && job.product_type_id !== undefined;
 }
 
 type DeliveryJob = Pick<IndustryJob, 'job_id' | 'activity_id' | 'product_type_id' | 'status'> & {

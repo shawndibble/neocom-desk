@@ -261,7 +261,7 @@ export const PlanRow = memo(function PlanRow({
           </span>
           <span className="hidden w-8 shrink-0 text-right sm:block">
             <span className="sr-only">{t('industry.runsColumn')}: </span>
-            <RunsCell runs={stats?.runs ?? 0} />
+            <RunsCell runs={plan.invention?.copiesWanted ?? stats?.runs ?? 0} />
           </span>
           {renaming ? (
             <span className="w-9 shrink-0 md:w-7" aria-hidden="true" />

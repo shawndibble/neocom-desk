@@ -39,6 +39,20 @@ export function industryActivityOf(blueprint: IndustryBlueprint): IndustryActivi
   return blueprint.activity ?? 'manufacturing';
 }
 
+export const INDUSTRY_ACTIVITY = {
+  manufacturing: 1,
+  timeEfficiencyResearch: 3,
+  materialEfficiencyResearch: 4,
+  copying: 5,
+  invention: 8,
+  reaction: 11,
+} as const;
+
+export const PRODUCTION_ACTIVITY_IDS: ReadonlySet<number> = new Set([
+  INDUSTRY_ACTIVITY.manufacturing,
+  INDUSTRY_ACTIVITY.reaction,
+]);
+
 export const MAX_JOB_RUNS = 1_000_000;
 
 export type RigLevel = 'none' | 't1' | 't2';
