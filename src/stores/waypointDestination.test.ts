@@ -47,6 +47,38 @@ describe('useWaypointDestination', () => {
     );
   });
 
+  it('drops expired and implausible saved entries on load', async () => {
+    const now = Date.now();
+    localStorage.setItem(
+      'waypointDestinations',
+      JSON.stringify({
+        1: now - DESTINATION_TTL_MS - 1,
+        2: now + HOUR_MS,
+        3: now - HOUR_MS,
+      })
+    );
+    vi.resetModules();
+    const reloaded = await import('./waypointDestination');
+    expect(Object.keys(reloaded.useWaypointDestination.getState().markedAt)).toEqual(['3']);
+  });
+
+  it('keeps only well-formed entries from valid JSON of the wrong shape', async () => {
+    const now = Date.now();
+    for (const saved of ['null', '5', '[1]', JSON.stringify({ 1: 'x', 2: now })]) {
+      localStorage.setItem('waypointDestinations', saved);
+      vi.resetModules();
+      const reloaded = await import('./waypointDestination');
+      const keys = Object.keys(reloaded.useWaypointDestination.getState().markedAt);
+      expect(keys).toEqual(saved.includes('"x"') ? ['2'] : []);
+    }
+  });
+
+  it('picks up a change another tab made', () => {
+    localStorage.setItem('waypointDestinations', JSON.stringify({ 4: Date.now() }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'waypointDestinations' }));
+    expect(hasDestination(useWaypointDestination.getState().markedAt, 4)).toBe(true);
+  });
+
   it('ignores a damaged saved value', async () => {
     localStorage.setItem('waypointDestinations', '{"1":"x","2":');
     vi.resetModules();

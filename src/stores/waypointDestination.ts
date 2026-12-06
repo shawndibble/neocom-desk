@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isRecord } from '@/engine/guards';
 import { HOUR_MS } from '@/lib/age';
 import { readLocal, writeLocal } from '@/lib/safeLocalStorage';
 
@@ -13,15 +14,22 @@ interface WaypointDestinationState {
   clear: (characterId: number) => void;
 }
 
+function isFresh(at: unknown, now: number): at is number {
+  return (
+    typeof at === 'number' && Number.isFinite(at) && at <= now && now - at < DESTINATION_TTL_MS
+  );
+}
+
 function load(): MarkedAt {
   try {
     const parsed: unknown = JSON.parse(readLocal(STORAGE_KEY) ?? '{}');
-    if (typeof parsed !== 'object' || parsed === null) return {};
-    return Object.fromEntries(
-      Object.entries(parsed).filter(
-        (entry): entry is [string, number] => typeof entry[1] === 'number'
-      )
-    );
+    if (!isRecord(parsed)) return {};
+    const now = Date.now();
+    const entries: [string, number][] = [];
+    for (const [id, at] of Object.entries(parsed)) {
+      if (isFresh(at, now)) entries.push([id, at]);
+    }
+    return Object.fromEntries(entries);
   } catch {
     return {};
   }
@@ -46,10 +54,17 @@ export const useWaypointDestination = create<WaypointDestinationState>((set) => 
 }));
 
 export function hasDestination(markedAt: MarkedAt, characterId: number | null): boolean {
-  const at = characterId === null ? undefined : markedAt[characterId];
-  return at !== undefined && Date.now() - at < DESTINATION_TTL_MS;
+  return isFresh(characterId === null ? undefined : markedAt[characterId], Date.now());
 }
 
 export function useHasDestination(characterId: number | null): boolean {
   return useWaypointDestination((s) => hasDestination(s.markedAt, characterId));
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY || event.key === null) {
+      useWaypointDestination.setState({ markedAt: load() });
+    }
+  });
 }
