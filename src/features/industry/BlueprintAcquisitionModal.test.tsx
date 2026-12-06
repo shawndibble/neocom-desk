@@ -17,6 +17,8 @@ import { BlueprintAcquisitionModal, type AcquisitionOwnedCopy } from './Blueprin
 import { inventionQuote } from '@/engine/industry/invention';
 import type { InventionQuoteResult } from './inventionSources';
 
+const phone = vi.hoisted(() => ({ value: false }));
+vi.mock('@/lib/useIsPhone', () => ({ useIsPhone: () => phone.value }));
 vi.mock('@/features/market/appraisalLpAcquisition', () => ({ findLpOfferMatches: vi.fn() }));
 vi.mock('@/features/loyalty/marketLpValue', () => ({
   loadMarketLpValues: vi.fn(
@@ -630,6 +632,8 @@ describe('BlueprintAcquisitionModal — Invent (issue #3990)', () => {
           t1BlueprintTypeID: 1,
           baseProbability: 0.34,
           baseRuns: 10,
+          copyTime: 600,
+          inventionTime: 6000,
           datacores: [{ typeID: 20418, quantity: 8 }],
           scienceSkills: [
             { typeID: 11452, name: 'Mechanical Engineering' },
@@ -701,6 +705,66 @@ describe('BlueprintAcquisitionModal — Invent (issue #3990)', () => {
     ).toBeTruthy();
     await user.click(await rowWith('No decryptor'));
     expect(props.onSourcingChange).not.toHaveBeenCalled();
+  });
+
+  it('plans invention for an estimate row with Plan it, without picking it', async () => {
+    const user = userEvent.setup();
+    const onPlanInvention = vi.fn();
+    const props = renderModal({
+      invention: invention(null),
+      onPlanInvention,
+      currentTier: { me: 0, te: 0, pool: { neededRuns: 15 } },
+    });
+    const row = await rowWith('No decryptor');
+    await user.click(within(row).getByRole('button', { name: /^Plan it/ }));
+    expect(onPlanInvention).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'invent', decryptor: null, runs: 10 }),
+      2
+    );
+    expect(props.onSourcingChange).not.toHaveBeenCalled();
+  });
+
+  it('offers Plan it in the phone card, where the Pick column is hidden', async () => {
+    phone.value = true;
+    try {
+      const user = userEvent.setup();
+      const onPlanInvention = vi.fn();
+      const props = renderModal({
+        invention: invention(null),
+        onPlanInvention,
+        currentTier: { me: 0, te: 0, pool: { neededRuns: 15 } },
+      });
+      const row = await rowWith('No decryptor');
+      await user.click(within(row).getByRole('button', { name: /^Plan it/ }));
+      expect(onPlanInvention).toHaveBeenCalledTimes(1);
+      expect(props.onSourcingChange).not.toHaveBeenCalled();
+    } finally {
+      phone.value = false;
+    }
+  });
+
+  it('lists your Invention Plan as a source and picks it at the plan price', async () => {
+    const user = userEvent.setup();
+    const props = renderModal({
+      invention: invention(20_000),
+      inventionPlanRow: {
+        kind: 'inventionPlan',
+        planId: 'inv',
+        planName: 'Astero Blueprint copy',
+        decryptorName: 'Optimized Attainment Decryptor',
+        me: 3,
+        te: 2,
+        runs: 12,
+        price: 9_000_000,
+        perRun: 750_000,
+        pickable: true,
+      },
+    });
+    await user.click(await rowWith('Astero Blueprint copy'));
+    expect(props.onSourcingChange).toHaveBeenCalledWith(ASTERO_BP, {
+      acquisitionTierOverride: { me: 3, te: 2, invented: { runs: 12, planId: 'inv' } },
+      overridePrice: 9_000_000,
+    });
   });
 });
 

@@ -120,11 +120,12 @@ export function drawStatic(
         ctx.fill();
       });
     }
-    ctx.globalAlpha = alpha * dotAlpha;
     for (const i of layer.ringed) {
       if (!shown(i)) continue;
       const style = layer.styles[i];
-      const r = radius(style.r);
+      const b = band?.[i] ?? 0;
+      ctx.globalAlpha = alpha * dotAlpha * bandAlpha[b];
+      const r = radius(style.r) * bandSize[b];
       ctx.strokeStyle = style.ring!;
       ctx.lineWidth = style.fill ? 1.5 : 1;
       ctx.beginPath();

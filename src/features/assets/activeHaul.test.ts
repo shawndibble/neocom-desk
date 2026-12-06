@@ -5,6 +5,8 @@ import type { MovePlan } from '@/engine/assets/movePlan';
 import {
   carriableStacks,
   legRouteHref,
+  sectionRouteOverCap,
+  shipLoadStacks,
   sectionRouteHref,
   useActiveHaul,
   type ActiveHaul,
@@ -97,6 +99,19 @@ describe('useActiveHaul parse', () => {
     useActiveHaul.setState({ value: null, hydrated: false });
     await useActiveHaul.getState().hydrate();
     expect(useActiveHaul.getState().value?.plan.sections[0].legs[0].stacks).toBeUndefined();
+    await db.settings.delete('activeHaul');
+  });
+
+  it('reads a flown-ship leg saved before ship loads, and one with its load', async () => {
+    for (const extra of [
+      { m3: 0, ships: ['Rifter'] },
+      { m3: 20, ships: ['Raven'], stacks: [{ typeId: 34, name: 'T', quantity: 10, unitM3: 2 }] },
+    ]) {
+      await db.settings.put({ key: 'activeHaul', value: withLeg(extra) });
+      useActiveHaul.setState({ value: null, hydrated: false });
+      await useActiveHaul.getState().hydrate();
+      expect(useActiveHaul.getState().value?.plan.sections[0].legs[0]).toMatchObject(extra);
+    }
     await db.settings.delete('activeHaul');
   });
 
@@ -248,5 +263,48 @@ describe('sectionRouteHref', () => {
 
   it('has no link when no stop has a system', () => {
     expect(sectionRouteHref([leg(stop(null, null))], null)).toBeNull();
+  });
+
+  it('counts the stops Route Safety keeps against its cap', () => {
+    const trips = (n: number) =>
+      Array.from({ length: n }, (_, i) => leg(stop(i % 2 === 0 ? 100 + i : 1, null)));
+    expect(sectionRouteOverCap(trips(10))).toBe(false);
+    expect(sectionRouteOverCap(trips(11))).toBe(true);
+    expect(sectionRouteOverCap([...trips(10), leg(stop(1, 2))])).toBe(false);
+    expect(sectionRouteOverCap([...trips(10), leg(stop(null, null))])).toBe(false);
+  });
+});
+
+describe('shipLoadStacks', () => {
+  it("lists a flown ship's load from every hold, merged by type, with prices", () => {
+    const load = {
+      itemId: 9,
+      typeId: 638,
+      haul: {
+        usedM3: 70,
+        iskValue: 0,
+        holds: [
+          {
+            kind: 'cargo' as const,
+            capacityM3: 50,
+            usedM3: 50,
+            lines: [{ typeId: 34, quantity: 5, m3: 50 }],
+          },
+          {
+            kind: 'fleetHangar' as const,
+            capacityM3: 100,
+            usedM3: 20,
+            lines: [
+              { typeId: 34, quantity: 1, m3: 10 },
+              { typeId: 35, quantity: 2, m3: 10 },
+            ],
+          },
+        ],
+      },
+    };
+    expect(shipLoadStacks(load, (id) => `T${id}`, new Map([[35, 7]]))).toEqual([
+      { typeId: 34, name: 'T34', quantity: 6, unitM3: 10 },
+      { typeId: 35, name: 'T35', quantity: 2, unitM3: 5, unitIsk: 7 },
+    ]);
   });
 });

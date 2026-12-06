@@ -1,9 +1,11 @@
 import { fixed1 } from '@/lib/fixedFormat';
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
+import { figureOpenerClassName } from '@/components/ui/controlStyles';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { SystemNote, SystemNoteAnchor, SystemNoteMenuItem } from './SystemNote';
 import { SetWaypointMenuItem } from './SetWaypointMenuItem';
+import { SystemShowInfoMenuItem } from './starMap/systemMenuItems';
 import { systemZkillUrl } from '@/lib/zkillboard';
 import { useSystemNotes } from './systemNotes';
 import { SecurityStatus } from '@/components/SecurityStatus';
@@ -16,6 +18,7 @@ import {
   MenuItem,
   RowActionsMenu,
   RowMoreActions,
+  Spinner,
   Tooltip,
   type DataTableColumn,
   type DataTableGroupBy,
@@ -35,6 +38,13 @@ import { routeSystemName } from './routeSystemName';
 import type { RouteKillsCell } from './useRouteKills';
 import type { RouteSafetyTripRow } from './useRouteSafety';
 import { formatNumber } from '@/lib/numberLocale';
+import { formatDuration } from '@/lib/duration';
+import type { JumpWait } from '@/engine/route/jumpLegs';
+import type { DockPlace } from '@/engine/route/docks';
+import { useRouteDocks } from '@/features/route/routeDocks';
+import { DockCountMark, DockMark } from './DockMark';
+
+type DocksOf = (systemId: number) => readonly DockPlace[] | null;
 
 type TableRow = RouteSafetyTripRow | HoleStep | BridgeStep;
 
@@ -42,7 +52,7 @@ function isHoleStep(row: TableRow): row is HoleStep | BridgeStep {
   return 'hole' in row || 'bridge' in row;
 }
 
-function systemColumn(column: DataTableColumn<RouteSafetyRow>): DataTableColumn<TableRow> {
+function systemColumn(column: DataTableColumn<RouteSafetyTripRow>): DataTableColumn<TableRow> {
   const { render, cellClassName, sortValue, ...rest } = column;
   return {
     ...rest,
@@ -77,10 +87,44 @@ function zkillCountOf(cell: RouteKillsCell): number | null {
   return cell.status === 'ready' ? cell.summary.count : null;
 }
 
-function LastHour({ row }: { row: RouteSafetyRow }) {
+export interface KillWindow {
+  day: boolean;
+  onToggle: () => void;
+  killsOf: (systemId: number) => RouteKillsCell;
+}
+
+function KillWindowToggle({ killWindow, children }: { killWindow: KillWindow; children: string }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      onClick={killWindow.onToggle}
+      aria-label={t(killWindow.day ? 'travel.killWindow.toHour' : 'travel.killWindow.toDay', {
+        label: children,
+      })}
+      className={`${figureOpenerClassName} [text-transform:inherit]`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function activityOf(row: RouteSafetyRow, day: boolean, cell: RouteKillsCell) {
+  if (!day) return { ships: row.shipKills, pods: row.podKills, jumps: row.jumps };
+  const summary = cell.status === 'ready' ? cell.summary : null;
+  return {
+    ships: summary && summary.ships,
+    pods: summary && summary.pods,
+    jumps: null,
+  };
+}
+
+function Activity({ row, day, cell }: { row: RouteSafetyRow; day: boolean; cell: RouteKillsCell }) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
-  if (isWormholeSystem(row.systemId)) {
+  if (day && cell.status === 'loading')
+    return <Spinner size="sm" label={t('travel.kills.loading')} />;
+  if (!day && isWormholeSystem(row.systemId)) {
     return (
       <span className="inline-flex items-center gap-1.5 text-text-dim">
         <span>{t('travel.notApplicable')}</span>
@@ -92,24 +136,25 @@ function LastHour({ row }: { row: RouteSafetyRow }) {
       </span>
     );
   }
+  const activity = activityOf(row, day, cell);
   const figures = [
     {
       key: 'ships',
-      value: row.shipKills,
+      value: activity.ships,
       unit: t('travel.lastHour.ships'),
-      color: shipKillHeatColor(row.shipKills ?? 0) ?? undefined,
+      color: day ? undefined : (shipKillHeatColor(activity.ships ?? 0) ?? undefined),
       className: undefined,
     },
     {
       key: 'pods',
-      value: row.podKills,
+      value: activity.pods,
       unit: t('travel.lastHour.pods'),
       color: undefined,
-      className: (row.podKills ?? 0) > 0 ? 'text-danger' : undefined,
+      className: (activity.pods ?? 0) > 0 ? 'text-danger' : undefined,
     },
     {
       key: 'jumps',
-      value: row.jumps,
+      value: activity.jumps,
       unit: t('travel.lastHour.jumps'),
       color: undefined,
       className: undefined,
@@ -138,12 +183,17 @@ function LastHour({ row }: { row: RouteSafetyRow }) {
 }
 
 function useColumns(
-  killsOf: (systemId: number) => RouteKillsCell,
+  killWindow: KillWindow,
+  docksOf: DocksOf,
+  waitOf: ReadonlyMap<number, string>,
   noteOpen: number | null,
   setNoteOpen: Dispatch<SetStateAction<number | null>>
 ): DataTableColumn<TableRow>[] {
   const { t } = useTranslation();
-  const columns: DataTableColumn<RouteSafetyRow>[] = [
+  const { day, killsOf } = killWindow;
+  const lastHeader = t(day ? 'travel.col.lastDay' : 'travel.col.lastHour');
+  const windowShort = t(day ? 'travel.killWindow.day' : 'travel.killWindow.hour');
+  const columns: DataTableColumn<RouteSafetyTripRow>[] = [
     {
       id: 'system',
       header: t('travel.col.system'),
@@ -151,6 +201,12 @@ function useColumns(
       render: (row) => (
         <DataTableDenseCell>
           <span className="font-semibold whitespace-nowrap">{row.name ?? DASH}</span>
+          <DockMark docks={docksOf(row.systemId)} jumpLanding={row.entry?.kind === 'jump'} />
+          {waitOf.has(row.systemId) && (
+            <span className="text-[0.6875rem] whitespace-nowrap text-text-dim">
+              {t('travel.jumpDrive.wait', { time: waitOf.get(row.systemId) })}
+            </span>
+          )}
           <SystemNote systemId={row.systemId} name={routeSystemName(row)} />
           {row.chokepoint && (
             <HintText
@@ -185,14 +241,25 @@ function useColumns(
     },
     {
       id: 'lastHour',
-      header: t('travel.col.lastHour'),
-      headerTooltip: t('travel.col.lastHourHint'),
+      header: lastHeader,
+      headerContent: <KillWindowToggle killWindow={killWindow}>{lastHeader}</KillWindowToggle>,
+      headerTooltip: t(day ? 'travel.col.lastDayHint' : 'travel.col.lastHourHint'),
       align: 'right',
-      render: (row) => <LastHour row={row} />,
+      render: (row) => <Activity row={row} day={day} cell={killsOf(row.systemId)} />,
     },
     {
       id: 'recentKills',
-      header: t('travel.col.recentKills'),
+      header: t('travel.col.recentKills', { window: windowShort }),
+      headerContent: (
+        <span>
+          <Trans
+            i18nKey="travel.col.recentKillsToggle"
+            components={{
+              toggle: <KillWindowToggle killWindow={killWindow}>{windowShort}</KillWindowToggle>,
+            }}
+          />
+        </span>
+      ),
       render: (row) => (
         <RecentKillsCell
           systemId={row.systemId}
@@ -247,6 +314,7 @@ function RowMenuItems({
         <SetWaypointMenuItem locationId={row.systemId} placeName={name} withViewRoute={false} />
       </MenuGroup>
       <MenuGroup id="other">
+        <SystemShowInfoMenuItem systemId={row.systemId} />
         <MenuItem asChild>
           <ExternalLink
             variant="bare"
@@ -278,27 +346,38 @@ export interface HoleRowProps {
 
 export function RouteSystemsTable({
   rows,
-  killsOf,
+  killWindow,
   avoidAction,
   label,
   holesFetchedAt = null,
   now = 0,
+  waits = [],
 }: {
   rows: readonly RouteSafetyTripRow[];
-  killsOf: (systemId: number) => RouteKillsCell;
+  waits?: readonly JumpWait[];
+  killWindow: KillWindow;
   avoidAction: (row: RouteSafetyRow) => (() => void) | null;
   label: string;
 } & HoleRowProps) {
   const { t } = useTranslation();
   const [noteOpen, setNoteOpen] = useState<number | null>(null);
-  const columns = useColumns(killsOf, noteOpen, setNoteOpen);
+  const { bySystem } = useRouteDocks();
+  const docksOf: DocksOf = (systemId) => (bySystem ? (bySystem.get(systemId) ?? []) : null);
+  const { killsOf } = killWindow;
+  const waitOf = new Map<number, string>();
+  for (const { systemId, minutes } of waits) {
+    const whole = Math.round(minutes);
+    if (whole > 0) waitOf.set(systemId, formatDuration(whole * 60));
+  }
+  const columns = useColumns(killWindow, docksOf, waitOf, noteOpen, setNoteOpen);
   useEffect(() => {
     void useSystemNotes.getState().hydrate();
   }, []);
   const tableRows = withHoleSteps(rows);
-  const pinned = new Set(
-    tableRows.flatMap((row) => (isHoleStep(row) ? [row.from.systemId, row.to.systemId] : []))
-  );
+  const pinned = new Set([
+    ...tableRows.flatMap((row) => (isHoleStep(row) ? [row.from.systemId, row.to.systemId] : [])),
+    ...waitOf.keys(),
+  ]);
   const stretches = foldQuietStretches(rows, (systemId) => zkillCountOf(killsOf(systemId)), pinned);
   const foldKey = new Map<number, string>();
   const lowestOf = new Map<string, number>();
@@ -317,14 +396,18 @@ export function RouteSystemsTable({
       const first = members[0];
       const last = members[members.length - 1];
       const lowest = first ? lowestOf.get(foldKey.get(first.systemId) ?? '') : undefined;
+      const docked = members.filter((row) => (docksOf(row.systemId)?.length ?? 0) > 0).length;
       return (
-        <span className="block text-text-dim sm:truncate">
-          {t('travel.fold', {
-            count: members.length,
-            from: first ? routeSystemName(first) : '',
-            to: last ? routeSystemName(last) : '',
-            security: lowest === undefined ? DASH : fixed1(lowest),
-          })}
+        <span className="flex min-w-0 items-center gap-1.5 text-text-dim">
+          <span className="block sm:truncate">
+            {t(killWindow.day ? 'travel.foldDay' : 'travel.fold', {
+              count: members.length,
+              from: first ? routeSystemName(first) : '',
+              to: last ? routeSystemName(last) : '',
+              security: lowest === undefined ? DASH : fixed1(lowest),
+            })}
+          </span>
+          <DockCountMark count={docked} />
         </span>
       );
     },

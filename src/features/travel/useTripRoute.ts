@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { TheraConnection } from '@/engine/route/theraConnections';
 import { parseStopRefs, serializeStopRefs, type StopRef } from '@/engine/route/stopRef';
-import { MAX_STOPS } from '@/engine/route/tripPlan';
+import { capStops, repeatsStop } from '@/engine/route/tripPlan';
 import { useAnsiblexGates } from '@/features/route/ansiblexGates';
 import { useCurrentSystem } from '@/features/route/currentSystem';
 import { useRouteBridgeQuery } from '@/features/route/routeBridgeSettings';
@@ -19,14 +19,7 @@ const NO_HOLES: readonly TheraConnection[] = [];
 
 function stopsFromLink(stops: readonly StopRef[], to: number | null): StopRef[] {
   const named = stops.length > 0 ? stops : to === null ? [] : [{ systemId: to, stationId: null }];
-  const seen = new Set<number>();
-  const unique: StopRef[] = [];
-  for (const stop of named) {
-    if (seen.has(stop.systemId)) continue;
-    seen.add(stop.systemId);
-    unique.push(stop);
-  }
-  return unique.slice(0, MAX_STOPS);
+  return capStops(named).stops;
 }
 
 export function useTripParams() {
@@ -52,7 +45,8 @@ export function useTripRoute({
     returnToStart: params.ret,
     keepLastStopLast: params.keep,
   };
-  const optimizing = settings.optimize && stops.length > 1;
+  const repeats = repeatsStop(fromId, stops);
+  const optimizing = settings.optimize && stops.length > 1 && !repeats;
   const routeQuery = useRouteQuery(params.pref);
   const holeQuery = useRouteHoleQuery({
     enabled: params.wh,
@@ -91,6 +85,7 @@ export function useTripRoute({
   });
   return {
     settings,
+    repeatsStop: repeats,
     routeQuery,
     holeQuery,
     holesState,

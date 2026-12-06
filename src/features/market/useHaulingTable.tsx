@@ -1,23 +1,13 @@
-import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import { useTranslation } from 'react-i18next';
-import {
-  Checkbox,
-  DataTableDenseCell,
-  IskAmount,
-  TypeIcon,
-  type DataTableColumn,
-} from '@/components/ui';
-import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
-import { cx } from '@/lib/cx';
+import { IskAmount, type DataTableColumn } from '@/components/ui';
 import { isOnTrip, type TripLine, type TripOverride } from '@/engine/market/haulingPlan';
 import { HAULING_THRESHOLDS } from '@/engine/market/haulingMarket';
 import { formatIsk, formatMarketIsk, marketIskDecimals } from '@/lib/isk';
 import { createColumnVisibilitySetting, useColumnVisibility } from '@/lib/columnVisibility';
 import { BringInput } from './HaulingFilterFields';
-import { DemandMark } from './DemandMark';
-import { HaulingFlagWord } from './HaulingFlagWord';
+import { HaulingDaysCell, HaulingItemCell, ProfitWithMargin, TripTickCell } from './HaulingCells';
 import { formatSignedPct, formatTripM3, formatVolume } from './format';
-import { formatDaysToSell, type HaulingViewRow } from './haulingView';
+import type { HaulingViewRow } from './haulingView';
 import { hubAtAnyEnd, type HaulingAnyEnd } from './haulingHubs';
 import { iskGains, signedIsk } from '@/lib/signedIsk';
 import { TurnInDetail, TurnInGlyph } from '@/features/campaigns/TurnInDetail';
@@ -102,13 +92,11 @@ export function useHaulingTable({
       width: '6ch',
       stackEdge: 'start',
       render: (row) => (
-        <label className={touchCheckboxLabelClassName}>
-          <Checkbox
-            aria-label={t('market.hauling.selectRow', { item: row.name })}
-            checked={isOnTrip(overrides, row.typeId)}
-            onChange={(event) => patchOverride(row.typeId, { selected: event.target.checked })}
-          />
-        </label>
+        <TripTickCell
+          name={row.name}
+          checked={isOnTrip(overrides, row.typeId)}
+          onChange={(selected) => patchOverride(row.typeId, { selected })}
+        />
       ),
     },
     {
@@ -121,35 +109,14 @@ export function useHaulingTable({
       sortValue: (row) => row.name.toLowerCase(),
       render: (row) => {
         const added = addedFromOf(row.typeId);
-        const nameAndNotes = (
-          <span className="flex min-w-0 flex-col">
-            <span
-              className={entityLinkClassName(
-                cx('min-w-0 font-medium leading-snug break-words', cards && 'line-clamp-2')
-              )}
-            >
-              {row.name}
-            </span>
-            {(row.flags.length > 0 || added) && (
-              <span className="flex flex-wrap gap-x-2 leading-tight">
-                {added && (
-                  <span className="text-[0.6875rem] text-text-dim">
-                    {t('market.hauling.addedFrom', { category: added })}
-                  </span>
-                )}
-                {row.flags.map((flag) => (
-                  <HaulingFlagWord key={flag} flag={flag} />
-                ))}
-              </span>
-            )}
-          </span>
-        );
-        if (cards) return nameAndNotes;
         return (
-          <span className="flex min-w-0 items-center gap-2">
-            <TypeIcon typeId={row.typeId} size={32} className="size-6 shrink-0" />
-            {nameAndNotes}
-          </span>
+          <HaulingItemCell
+            typeId={row.typeId}
+            name={row.name}
+            flags={row.flags}
+            cards={cards}
+            note={added && t('market.hauling.addedFrom', { category: added })}
+          />
         );
       },
     },
@@ -251,14 +218,7 @@ export function useHaulingTable({
             signedIsk(line.profit, 0)
           );
         if (cards || marginVisible) return <span className="font-semibold">{profit}</span>;
-        return (
-          <span className="flex flex-col items-end leading-tight">
-            <span className="font-semibold">{profit}</span>
-            <span className="text-[0.6875rem] text-text-dim">
-              {t('market.hauling.itemDetail.margin', { pct: formatSignedPct(row.marginPct, 1) })}
-            </span>
-          </span>
-        );
+        return <ProfitWithMargin profit={profit} marginPct={row.marginPct} />;
       },
     },
     {
@@ -308,16 +268,7 @@ export function useHaulingTable({
       className: 'tabular-nums whitespace-nowrap',
       stackAffix: { after: t('market.hauling.daysShort') },
       sortValue: (row) => (row.mode === 'list' ? row.sale.daysToSell : undefined),
-      render: (row) =>
-        row.mode === 'list' && (
-          <DataTableDenseCell>
-            <DemandMark demand={row.demand.demand} daysWithTrades={row.demand.daysWithTrades} />
-            {formatDaysToSell(row.sale.daysToSell)}
-            <span className={demandLabel ? 'text-xs text-text-dim' : 'sr-only'}>
-              · {t(`market.hauling.demand.${row.demand.demand}`)}
-            </span>
-          </DataTableDenseCell>
-        ),
+      render: (row) => <HaulingDaysCell row={row} demandShown={demandLabel} />,
     },
     {
       id: 'bring',

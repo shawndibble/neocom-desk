@@ -2,6 +2,7 @@ import { db, type BuildPlanRecord } from '@/db';
 import { markBuildPlanDeleted, scheduleSync } from '@/sync';
 import type { MaterialSourcing } from '@/engine/industry/types';
 import { applySourcingPatch } from '@/engine/industry/sourcingEdits';
+import { isInventionPlan, isManufacturingPlan, type InventionPlanRecord } from './inventionPlan';
 import { mostRecentlyUpdatedPlan } from './newBuildPlan';
 
 export type BuildPlanFields = Partial<Omit<BuildPlanRecord, 'id' | 'characterId' | 'updatedAt'>>;
@@ -34,9 +35,27 @@ function syncOwnersOf(plans: readonly BuildPlanRecord[]): void {
     scheduleSync(characterId, { collections: ['buildPlans'] });
 }
 
+type CharacterIds = number | readonly number[];
+
+export function loadBuildPlans(characterIds: CharacterIds): Promise<BuildPlanRecord[]> {
+  const ids = typeof characterIds === 'number' ? [characterIds] : [...characterIds];
+  return db.buildPlans.where('characterId').anyOf(ids).toArray();
+}
+
+export async function loadManufacturingPlans(
+  characterIds: CharacterIds
+): Promise<BuildPlanRecord[]> {
+  return (await loadBuildPlans(characterIds)).filter(isManufacturingPlan);
+}
+
+export async function loadInventionPlans(
+  characterIds: CharacterIds
+): Promise<InventionPlanRecord[]> {
+  return (await loadBuildPlans(characterIds)).filter(isInventionPlan);
+}
+
 export async function loadLatestBuildPlan(characterId: number): Promise<BuildPlanRecord | null> {
-  const plans = await db.buildPlans.where('characterId').equals(characterId).toArray();
-  return mostRecentlyUpdatedPlan(plans);
+  return mostRecentlyUpdatedPlan(await loadManufacturingPlans(characterId));
 }
 
 export async function createBuildPlans(plans: readonly BuildPlanRecord[]): Promise<void> {

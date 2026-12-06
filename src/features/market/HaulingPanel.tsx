@@ -2,7 +2,6 @@ import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { formatAge } from '@/lib/age';
 import { HaulingHowItWorks } from './HaulingHowItWorks';
-import { formatCount } from '@/lib/formatCount';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -36,15 +35,15 @@ import { useIsNarrow } from '@/lib/useIsNarrow';
 import { formatIskCompact } from '@/lib/isk';
 import { useElementNarrowerThan } from '@/lib/useElementNarrowerThan';
 import { useIsPhone } from '@/lib/useIsPhone';
-import { multibuyText } from '@/engine/market/haulingPlan';
+import { multibuyText, multisellText, sellPriceFor } from '@/engine/market/haulingPlan';
 import { writeToClipboard } from '@/lib/clipboard';
-import { enumParam, intParam, optionalIntParam } from '@/lib/urlState';
+import { enumParam, enumSetParam, intParam, optionalIntParam } from '@/lib/urlState';
 import {
   useRememberedUrlParams,
   type RememberedDefaults,
   type UrlParamValues,
 } from '@/lib/useUrlState';
-import type { TradeHub } from '@/market/hubs';
+import { DAILY_JOB_HUBS, type TradeHub } from '@/market/hubs';
 import { useTurnInOffersByHub } from '@/features/campaigns/useTurnIns';
 import { loadMarketGroups } from '@/sde/loadMarketSde';
 import type { MarketGroupNode } from '@/sde/marketTypes';
@@ -53,10 +52,12 @@ import { TableActionsMenu } from '@/components/ui/TableExport';
 import * as Icon from '@/components/ui/icons';
 import { HaulingCargoControl } from './HaulingCargoControl';
 import { HubField, IskCapField, CategorySelect, ModeSelect } from './HaulingFilterFields';
+import { HaulingLoopPanel, LoopHubChips, ShapeToggle } from './HaulingLoopPanel';
+import { useHaulingLoop } from './useHaulingLoop';
 import { useHaulingExport, useHaulingPlanState } from './useHaulingPlanState';
 import { useHaulingTable } from './useHaulingTable';
 import { HaulingItemActions, HaulingItemDetail } from './HaulingItemDetail';
-import { formatTripM3, shownFreeM3 } from './format';
+import { formatTripM3, loadNoteText, shownFreeM3 } from './format';
 import {
   HaulingFillList,
   HaulingTripBar,
@@ -94,16 +95,19 @@ import {
 import { rememberHaulingSummary, summarizeHaulingRows } from './haulingSummary';
 import { IskDelta } from '@/components/ui/IskDelta';
 import { useHaulingFees, useHaulingScan } from './useHaulingScan';
+import { useOrderSlots } from './useOrderSlots';
+import { useLoopColumnPicker } from './useHaulingLoopColumns';
 import { useHaulingFill, useHaulingFillOffer } from './useHaulingFill';
 import {
   HAUL_MODES,
+  HAUL_SHAPES,
   MAX_BOOK_CANDIDATES,
   MAX_HISTORY_READS,
   type HaulingProgress,
   type HaulMode,
 } from './haulingData';
 import { useHydratedStore } from '@/lib/useHydratedStore';
-import { TABLE_WIDTHS } from './haulingTableWidths';
+import { RAIL_GRID, TABLE_WIDTHS } from './haulingTableWidths';
 import { VIRTUALIZE_THRESHOLD } from '@/components/ui/DataTable';
 import { useAsyncLoad } from '@/lib/useAsyncLoad';
 import { TableScroll } from '@/components/ui/TableScroll';
@@ -111,10 +115,11 @@ const DAY_CHOICES = [7, 14, 30, 0] as const;
 
 const RAIL_REM = 21;
 const RAIL_MIN_COLUMN_REM = 24;
-const RAIL_GRID = { gridTemplateColumns: 'minmax(0, 1fr) 20rem' } as const;
 const MARGIN_CHOICES = [0, 3, 5, 10] as const;
 
 const HAULING_URL_FILTERS = {
+  shape: enumParam(HAUL_SHAPES, 'one'),
+  hubs: enumSetParam(DAILY_JOB_HUBS.map((hub) => hub.id)),
   cat: intParam(DEFAULT_HAULING_CATEGORY_ID),
   mode: enumParam(HAUL_MODES, 'list'),
   days: intParam(DEFAULT_HAULING_FILTER.days, { min: 0, max: 365 }),
@@ -122,6 +127,8 @@ const HAULING_URL_FILTERS = {
   demand: enumParam(['steady', 'any'] as const, DEFAULT_HAULING_FILTER.demand),
   maxprice: optionalIntParam({ min: 1 }),
   spend: optionalIntParam({ min: 1 }),
+  fill: enumParam(['off', 'now'] as const, 'off'),
+  route: enumParam(['best', 'all'] as const, 'best'),
 };
 
 function haulingUrl(hubId: TradeHub['id']) {
@@ -237,6 +244,8 @@ interface HaulingPanelProps {
   onRefreshInfoChange?: (info: HaulingRefreshInfo | null) => void;
 }
 
+type CopyList = 'multibuy' | 'multisell';
+
 export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   const { t } = useTranslation();
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
@@ -281,6 +290,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   useHydratedStore(useHaulingCargo);
   const cargoSet = cargo !== null && cargo.holds.length > 0;
 
+  const loopShape = params.shape === 'loop';
   const bothAny = params.from === ANY_HUB && params.to === ANY_HUB;
   const sameHub = !bothAny && params.from === params.to;
   const { state, refresh } = useHaulingScan(
@@ -288,13 +298,13 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     to,
     categoryId,
     mode,
-    defaultHubHydrated && !sameHub && !bothAny,
+    defaultHubHydrated && !sameHub && !bothAny && !loopShape,
     params.maxprice
   );
   const fees = useHaulingFees(activeCharacterId);
-
-  const fetchedAt = state.status === 'ready' && !sameHub && !bothAny ? state.scan.fetchedAt : null;
-  const refreshDisabled = fetchedAt === null;
+  const { slots: orderSlots, reload: reloadSlots } = useOrderSlots(activeCharacterId);
+  const loopPicker = useLoopColumnPicker();
+  const listingSlots = instant ? null : orderSlots;
 
   const rowFilters = useMemo<HaulingFilters>(
     () => ({
@@ -305,6 +315,35 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     }),
     [params.days, params.margin, params.demand, params.maxprice]
   );
+  const {
+    state: loopState,
+    refresh: refreshLoopScan,
+    fill: sellNowFill,
+    editing: loopEditing,
+  } = useHaulingLoop({
+    hubIds: params.hubs,
+    characterId: activeCharacterId,
+    categoryId,
+    mode,
+    filters: rowFilters,
+    maxSpend,
+    orderSlots: orderSlots?.free ?? null,
+    holds: cargo?.holds ?? null,
+    fees,
+    sellNowFill: params.fill === 'now',
+    visitAll: params.route === 'all',
+    enabled: loopShape,
+  });
+
+  const fetchedAt = loopShape
+    ? loopState.status === 'ready'
+      ? loopState.fetchedAt
+      : null
+    : state.status === 'ready' && !sameHub && !bothAny
+      ? state.scan.fetchedAt
+      : null;
+  const refreshDisabled = fetchedAt === null;
+
   const viewRows = useMemo(
     () => (state.status === 'ready' ? toViewRows(state.scan.rows, fees.at) : []),
     [state, fees]
@@ -381,21 +420,31 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
   } = useHaulingPlanState({
     holds: cargo?.holds ?? null,
     maxSpend,
+    orderSlots: orderSlots?.free ?? null,
     fees,
     tableRows,
     scanKey,
   });
   const resetFill = fill.reset;
+  const refreshLoop = useCallback(() => {
+    refreshLoopScan();
+    reloadSlots();
+  }, [refreshLoopScan, reloadSlots]);
   const reload = useCallback(() => {
     refresh();
+    reloadSlots();
     const dropped = resetFill();
     if (dropped.size === 0) return;
     setOverrides((current) => new Map([...current].filter(([id]) => !dropped.has(id))));
-  }, [refresh, resetFill, setOverrides]);
+  }, [refresh, reloadSlots, resetFill, setOverrides]);
   useEffect(() => {
-    onRefreshInfoChange?.({ refresh: reload, disabled: refreshDisabled, fetchedAt });
+    onRefreshInfoChange?.({
+      refresh: loopShape ? refreshLoop : reload,
+      disabled: refreshDisabled,
+      fetchedAt,
+    });
     return () => onRefreshInfoChange?.(null);
-  }, [onRefreshInfoChange, reload, refreshDisabled, fetchedAt]);
+  }, [onRefreshInfoChange, loopShape, refreshLoop, reload, refreshDisabled, fetchedAt]);
 
   const freeM3 = shownFreeM3(plan.holds);
 
@@ -434,20 +483,30 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     }
   }
 
-  const { copied: copyFlash, flash: flashCopy } = useCopyFeedback<'copied' | 'failed'>(2000);
+  const { copied: copyFlash, flash: flashCopy } = useCopyFeedback<CopyList | 'failed'>(2000);
   const copyStatus = copyFlash ?? 'idle';
   const listText = multibuyText(plan.lines);
-  const [listShown, setShowList] = useState(false);
+  const candidateOf = new Map(tableCandidates.map((c) => [c.typeId, c]));
+  const sellText = multisellText(
+    plan.lines.flatMap((line) => {
+      const candidate = candidateOf.get(line.typeId);
+      return line.quantity > 0 && candidate
+        ? [{ name: line.name, price: sellPriceFor(candidate, line.quantity) }]
+        : [];
+    })
+  );
+  const lists: Record<CopyList, string> = { multibuy: listText, multisell: sellText };
+  const [listShown, setShowList] = useState<CopyList | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (copyStatus === 'failed') listRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [copyStatus]);
-  async function copyMultibuy() {
+  async function copyList(list: CopyList) {
     try {
-      await writeToClipboard(listText);
-      flashCopy('copied');
+      await writeToClipboard(lists[list]);
+      flashCopy(list);
     } catch {
-      setShowList(true);
+      setShowList(list);
       setTripOpen(false);
       flashCopy('failed');
     }
@@ -455,16 +514,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
 
   const limitTextOf = (row: HaulingViewRow): string | undefined => {
     const line = lineOf.get(row.typeId);
-    if (!line) return undefined;
-    const unit = line.volumeM3 > 0 ? `${formatCount(line.volumeM3)} m³ · ` : '';
-    const plainHold = plan.holds.length === 1 && plan.holds[0]!.kind === 'general';
-    const holdsText =
-      !plainHold && line.placements.length > 0
-        ? `${t('market.hauling.plan.inHolds', {
-            holds: line.placements.map((p) => t(`market.hauling.holds.${p.kind}`)).join(', '),
-          })} · `
-        : '';
-    return `${unit}${holdsText}${t(`market.hauling.limit.${line.limitedBy}`)}`;
+    return line && loadNoteText(t, line, plan.holds);
   };
 
   const addedFromOf = useCallback(
@@ -533,7 +583,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         size={size}
         className={className}
         aria-disabled={plan.totals.items === 0 || undefined}
-        onClick={() => void copyMultibuy()}
+        onClick={() => void copyList('multibuy')}
       >
         {t('market.hauling.copyMultibuy')}
       </Button>
@@ -549,7 +599,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         <MenuItem onSelect={resetOverrides}>{t('market.hauling.fillHold')}</MenuItem>
       )}
       <MenuItem onSelect={clearAll}>{t('market.hauling.clearAll')}</MenuItem>
-      <MenuItem onSelect={() => setShowList((open) => !open)}>
+      <MenuItem onSelect={() => setShowList((open) => (open ? null : 'multibuy'))}>
         {t(listShown ? 'market.hauling.hideMultibuyList' : 'market.hauling.showMultibuyList')}
       </MenuItem>
     </TableActionsMenu>
@@ -564,6 +614,17 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         {copyButton('md', 'flex-1 justify-center')}
         {tripMenu}
       </div>
+      <Tooltip content={plan.totals.items === 0 ? t('market.hauling.copyMultibuyEmpty') : null}>
+        <Button
+          variant="ghost"
+          size="md"
+          className="w-full justify-center"
+          aria-disabled={plan.totals.items === 0 || undefined}
+          onClick={() => void copyList('multisell')}
+        >
+          {t('market.hauling.copyMultisell')}
+        </Button>
+      </Tooltip>
     </div>
   );
   const tripView = (
@@ -583,6 +644,7 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         }
         cargoValueAfterFill={fillOffer.cargoValueAfterFill}
         freeM3={freeM3}
+        orderSlots={listingSlots}
       />
       {fillOffered && (fill.requested || freeM3 >= 1) && (
         <HaulingFillList
@@ -610,8 +672,49 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     />
   );
 
+  const pickerText = {
+    resetLabel: t('common.resetColumns'),
+    buttonLabel: t('common.columnsButton'),
+    menuTitle: t('common.columnsMenuTitle'),
+    size: 'sm',
+  } as const;
+
   let content: ReactNode;
-  if (bothAny) {
+  if (loopShape) {
+    content = (
+      <HaulingLoopPanel
+        state={loopState}
+        refresh={refreshLoop}
+        budgetSet={maxSpend !== null}
+        cargoSet={cargoSet}
+        orderSlots={listingSlots}
+        editing={loopEditing}
+        route={{
+          all: params.route === 'all',
+          set: (all) => setParams({ route: all ? 'all' : 'best' }),
+        }}
+        fill={
+          instant
+            ? null
+            : {
+                ...sellNowFill,
+                set: (on) =>
+                  setParams({
+                    fill: on ? 'now' : 'off',
+                    ...(!loopEditing.locked && { route: on ? 'all' : 'best' }),
+                  }),
+              }
+        }
+        cargoControl={
+          <HaulingCargoControl
+            characterId={activeCharacterId}
+            cargo={cargo}
+            onCargoChange={(next) => void setCargo(next)}
+          />
+        }
+      />
+    );
+  } else if (bothAny) {
     content = (
       <Panel padded={false}>
         <EmptyState
@@ -715,12 +818,12 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
             ref={listRef}
             className="flex flex-col gap-1 border-b border-line bg-panel-2 px-3 pt-1 pb-3"
           >
-            <span className={eyebrowClassName}>{t('market.hauling.multibuyList')}</span>
+            <span className={eyebrowClassName}>{t(`market.hauling.${listShown}List`)}</span>
             <pre
-              aria-label={t('market.hauling.multibuyList')}
+              aria-label={t(`market.hauling.${listShown}List`)}
               className="max-h-32 overflow-auto border border-line-bright bg-bg px-2 py-1.5 text-xs tabular-nums"
             >
-              {listText === '' ? t('market.hauling.multibuyEmpty') : listText}
+              {lists[listShown] === '' ? t('market.hauling.multibuyEmpty') : lists[listShown]}
             </pre>
           </div>
         )}
@@ -881,34 +984,41 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
           value={filterValue}
           onChange={(next) => setParams(next)}
           active={activeHaulingFilters(filterValue, t, categoryName)}
-          resultCount={state.status === 'ready' ? tableRows.length : undefined}
+          resultCount={!loopShape && state.status === 'ready' ? tableRows.length : undefined}
           title={t('market.hauling.filters.title')}
           className="px-3 py-2.5"
           rowAlign="end"
           triggerSize="sm"
           search={
             <>
-              <HubField
-                label={t('market.hauling.from')}
-                value={params.from}
-                onChange={(id) =>
-                  setParams(pickHaulingHub({ from: params.from, to: params.to }, 'from', id))
-                }
-              />
-              <IconButton
-                variant="plain"
-                size="sm"
-                icon={<Icon.SwapEnds size={Icon.ICON_SIZE.sm} aria-hidden="true" />}
-                label={t('market.hauling.swapHubs')}
-                onClick={() => setParams({ from: params.to, to: params.from })}
-              />
-              <HubField
-                label={t('market.hauling.to')}
-                value={params.to}
-                onChange={(id) =>
-                  setParams(pickHaulingHub({ from: params.from, to: params.to }, 'to', id))
-                }
-              />
+              <ShapeToggle shape={params.shape} onChange={(shape) => setParams({ shape })} />
+              {loopShape ? (
+                <LoopHubChips hubs={params.hubs} onChange={(hubs) => setParams({ hubs })} />
+              ) : (
+                <>
+                  <HubField
+                    label={t('market.hauling.from')}
+                    value={params.from}
+                    onChange={(id) =>
+                      setParams(pickHaulingHub({ from: params.from, to: params.to }, 'from', id))
+                    }
+                  />
+                  <IconButton
+                    variant="plain"
+                    size="sm"
+                    icon={<Icon.SwapEnds size={Icon.ICON_SIZE.sm} aria-hidden="true" />}
+                    label={t('market.hauling.swapHubs')}
+                    onClick={() => setParams({ from: params.to, to: params.from })}
+                  />
+                  <HubField
+                    label={t('market.hauling.to')}
+                    value={params.to}
+                    onChange={(id) =>
+                      setParams(pickHaulingHub({ from: params.from, to: params.to }, 'to', id))
+                    }
+                  />
+                </>
+              )}
               {!isNarrow && (
                 <>
                   <CategorySelect
@@ -928,17 +1038,25 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
           }
           actions={
             <>
-              <ColumnPickerMenu
-                available={availableColumnIds}
-                visible={columnVisibility.visible}
-                columnsById={hideableColumnsById}
-                onToggle={columnVisibility.toggle}
-                onReset={columnVisibility.reset}
-                resetLabel={t('common.resetColumns')}
-                buttonLabel={t('common.columnsButton')}
-                menuTitle={t('common.columnsMenuTitle')}
-                size="sm"
-              />
+              {loopShape ? (
+                <ColumnPickerMenu
+                  available={loopPicker.available}
+                  visible={loopPicker.visibility.visible}
+                  columnsById={loopPicker.columnsById}
+                  onToggle={loopPicker.visibility.toggle}
+                  onReset={loopPicker.visibility.reset}
+                  {...pickerText}
+                />
+              ) : (
+                <ColumnPickerMenu
+                  available={availableColumnIds}
+                  visible={columnVisibility.visible}
+                  columnsById={hideableColumnsById}
+                  onToggle={columnVisibility.toggle}
+                  onReset={columnVisibility.reset}
+                  {...pickerText}
+                />
+              )}
             </>
           }
         >
@@ -1065,7 +1183,8 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
       </Panel>
 
       {content}
-      {copyStatus === 'copied' && <Toast message={t('market.hauling.copied')} />}
+      {copyStatus === 'multibuy' && <Toast message={t('market.hauling.copied')} />}
+      {copyStatus === 'multisell' && <Toast message={t('market.hauling.multisellCopied')} />}
       {copyStatus === 'failed' && <Toast message={t('market.hauling.copyFailed')} tone="danger" />}
     </div>
   );

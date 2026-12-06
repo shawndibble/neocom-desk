@@ -7,7 +7,7 @@ _Recorded 2026-12-02 · issue #6891._
 - **The classification of an order between two snapshots:**
   - Remaining went down: a **fill** of the difference, priced at the earlier snapshot's price.
   - Price changed, or `issued` moved: a **re-price**, counted once per order per interval.
-  - New id: **opened**. Its `volume_total − volume_remain` counts as a fill at its price only when it was issued after the previous snapshot, minus 30 minutes for EVE Ref's crawl. An older order missing from one snapshot (ESI paging is not consistent) reappears as opened with no fill, so its lifetime of fills is never booked into one interval.
+  - New id: **opened**. Its `volume_total − volume_remain` counts as a fill at its price only when it was issued after the previous snapshot, minus 30 minutes for EVE Ref's crawl, and its order id is above every order in the previous snapshot issued before that point. An older order missing from one snapshot (ESI paging is not consistent) reappears as opened with no fill, so its lifetime of fills is never booked into one interval. The id test catches one that was modified while missing: modifying resets `issued` but keeps the old id (#7173).
   - Gone at or after `issued + duration`: **expired**.
   - Gone before then: **vanished**, with its units. It is never folded into fills, because fully filled and cancelled look the same.
   - The sell side and the buy side are kept apart throughout.

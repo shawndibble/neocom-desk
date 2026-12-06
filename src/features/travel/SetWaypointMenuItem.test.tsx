@@ -6,6 +6,7 @@ import '@/i18n';
 import { RowActionsMenu } from '@/components/ui';
 import { db } from '@/db';
 import { useActiveCharacter } from '@/stores/activeCharacter';
+import { useWaypointDestination } from '@/stores/waypointDestination';
 
 const postAutopilotWaypointMock = vi.hoisted(() => vi.fn());
 vi.mock('@/esi/endpoints', () => ({ postAutopilotWaypoint: postAutopilotWaypointMock }));
@@ -54,6 +55,7 @@ afterEach(() => {
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  useWaypointDestination.setState({ markedAt: {} });
   postAutopilotWaypointMock.mockResolvedValue({ data: null });
   await db.characters.clear();
   await db.tokens.clear();
@@ -75,8 +77,35 @@ describe('SetWaypointMenuItem', () => {
     ]);
   });
 
+  it('offers Add only once a destination is set, and renames Set to Replace', async () => {
+    await seed([WAYPOINT_SCOPE]);
+    render(
+      <MemoryRouter>
+        <RowActionsMenu
+          name="row"
+          items={
+            <>
+              <SetWaypointMenuItem locationId={JITA_4_4} placeName={PLACE} />
+              <SetWaypointMenuItem locationId={JITA_4_4} placeName={PLACE} mode="add" />
+            </>
+          }
+        >
+          <div>row</div>
+        </RowActionsMenu>
+      </MemoryRouter>
+    );
+    fireEvent.contextMenu(screen.getByText('row'));
+
+    expect(await screen.findByRole('menuitem', { name: 'Set waypoint in game' })).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: 'Add waypoint in game' })).toBeNull();
+
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Set waypoint in game' }));
+    expect(await screen.findByRole('menuitem', { name: 'Add waypoint in game' })).toBeVisible();
+  });
+
   it('adds the place as the next stop without clearing the route or offering View route', async () => {
     await seed([WAYPOINT_SCOPE]);
+    useWaypointDestination.getState().mark(ONE);
     render(
       <MemoryRouter>
         <RowActionsMenu

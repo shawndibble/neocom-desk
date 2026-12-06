@@ -9,6 +9,7 @@ import {
   legWaypointIds,
   sectionWaypointIds,
   splitPlaceName,
+  tripWaypoints,
 } from './haulLeg';
 
 const row = (band: RouteSafetyRow['band'], systemId = 1): RouteSafetyRow => ({
@@ -75,6 +76,43 @@ describe('waypoint ids', () => {
     expect(
       sectionWaypointIds([leg({ to: a }), leg({ to: b }), leg({ to: b }), leg({ to: a })])
     ).toEqual([11, 22, 11]);
+  });
+});
+
+describe('tripWaypoints', () => {
+  const jita = { systemId: 1, stationId: 11, name: 'Jita' };
+  const poinen = { systemId: 2, stationId: 22, name: 'Poinen' };
+  const uuhu = { systemId: 3, stationId: 33, name: 'Uuhulanen' };
+  const trips = [
+    leg({ id: 0, trip: 1, kind: 'pickup', to: poinen }),
+    leg({ id: 1, trip: 1, kind: 'pickup', to: uuhu }),
+    leg({ id: 2, trip: 1, kind: 'delivery', to: jita }),
+    leg({ id: 3, trip: 2, kind: 'pickup', to: poinen }),
+    leg({ id: 4, trip: 2, kind: 'delivery', to: jita }),
+  ];
+  it('sets the stops up to the next return to the destination, so none repeats', () => {
+    expect(tripWaypoints(trips)).toEqual({ ids: [22, 33, 11], laterTrips: true });
+  });
+  it('sets the rest of a part-flown trip', () => {
+    expect(tripWaypoints(trips.slice(1))).toEqual({ ids: [33, 11], laterTrips: true });
+  });
+  it('moves on to the next trip once the delivery is done', () => {
+    expect(tripWaypoints(trips.slice(3))).toEqual({ ids: [22, 11], laterTrips: false });
+  });
+  it('sets every stop left when no delivery remains', () => {
+    expect(tripWaypoints(trips.slice(0, 2))).toEqual({ ids: [22, 33], laterTrips: false });
+  });
+  it('treats a ship flown out like any trip', () => {
+    const flights = [
+      leg({ id: 0, trip: 1, kind: 'pickup', to: poinen, ships: ['Rifter'] }),
+      leg({ id: 1, trip: 1, kind: 'delivery', to: jita }),
+      leg({ id: 2, trip: 2, kind: 'pickup', to: uuhu, ships: ['Merlin'] }),
+      leg({ id: 3, trip: 2, kind: 'delivery', to: jita }),
+    ];
+    expect(tripWaypoints(flights)).toEqual({ ids: [22, 11], laterTrips: true });
+  });
+  it('sets nothing with no legs left', () => {
+    expect(tripWaypoints([])).toEqual({ ids: [], laterTrips: false });
   });
 });
 
@@ -205,6 +243,19 @@ describe('legStopAction', () => {
     ];
     expect(legStopAction(flight, flight[0])).toEqual({ kind: 'take', ships: ['Rifter'] });
     expect(legStopAction(flight, flight[1])).toBeNull();
+  });
+
+  it('says what to load into a flown ship at its pickup', () => {
+    const load = [{ typeId: 34, name: 'Tritanium', quantity: 10, unitM3: 2 }];
+    const flight = [
+      leg({ id: 0, kind: 'pickup', to: at(1), m3: 20, ships: ['Raven'], stacks: load }),
+      leg({ id: 1, kind: 'delivery', to: at(9), m3: 20, ships: ['Raven'] }),
+    ];
+    expect(legStopAction(flight, flight[0])).toEqual({
+      kind: 'take',
+      ships: ['Raven'],
+      load: { m3: 20, stacks: load },
+    });
   });
 });
 

@@ -1,3 +1,4 @@
+import { isManufacturingPlan } from './inventionPlan';
 import { loadBlueprints, loadTypes } from '@/sde/loadSde';
 import type { BlueprintMap, BlueprintType, TypeMap } from '@/sde/types';
 import type { IndustryBlueprint } from '@/engine/industry/types';
@@ -106,7 +107,7 @@ export function buildPlansByMaterialTypeID(
   const map = new Map<number, BuildPlanRecord>();
   for (const plan of plans) {
     const entry = catalog.byBlueprintTypeID.get(plan.blueprintTypeID);
-    if (!entry) continue;
+    if (!entry || !isManufacturingPlan(plan)) continue;
     for (const material of entry.blueprint.materials) {
       if (!map.has(material.typeID)) map.set(material.typeID, plan);
     }

@@ -41,7 +41,6 @@ export function PlanSetupStrip({
   resolvedTe,
   lacksBlueprintRow,
 }: PlanSetupStripProps) {
-  const { t } = useTranslation();
   return (
     <>
       <PlanSetupFacts
@@ -59,15 +58,28 @@ export function PlanSetupStrip({
         resolvedTe={resolvedTe}
         lacksBlueprintRow={lacksBlueprintRow}
       />
-      <button
-        type="button"
-        className={textActionClassName('ml-auto shrink-0')}
-        aria-haspopup="dialog"
-        aria-expanded={panelOpen}
-        onClick={onEdit}
-      >
-        {t('industry.setupEdit')}
-      </button>
+      <PlanSetupEditButton panelOpen={panelOpen} onEdit={onEdit} />
     </>
+  );
+}
+
+export function PlanSetupEditButton({
+  panelOpen,
+  onEdit,
+}: {
+  panelOpen: boolean;
+  onEdit: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      className={textActionClassName('ml-auto shrink-0')}
+      aria-haspopup="dialog"
+      aria-expanded={panelOpen}
+      onClick={onEdit}
+    >
+      {t('industry.setupEdit')}
+    </button>
   );
 }

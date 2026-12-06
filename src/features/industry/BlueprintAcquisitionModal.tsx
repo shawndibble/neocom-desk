@@ -16,7 +16,6 @@ import { Well } from '@/components/ui/Well';
 import type { MaterialSourcing } from '@/engine/industry/types';
 import { blueprintLpRate } from '@/engine/loyalty/marketLpValue';
 import { DEFAULT_JUMP_RANGE } from '@/engine/route/jumpRange';
-import { loadContractLocationInfo } from '@/features/bpcContracts/blueprintLocation';
 import { loadRegionName } from '@/features/bpcContracts/regionNames';
 import { loadPublicBpcContracts } from '@/features/bpcContracts/syncedContracts';
 import { useLpValue } from '@/features/loyalty/lpValue';
@@ -35,11 +34,11 @@ import {
 } from '@/features/route/currentSystem';
 import { LpValueField } from '@/features/settings/LpValueSettingsForm';
 import { useColumnVisibility } from '@/lib/columnVisibility';
-import { idSetKey } from '@/lib/idSetKey';
 import { formatIsk } from '@/lib/isk';
-import { useKeptLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { DEFAULT_TRADE_HUB, getTradeHub, type TradeHub } from '@/market/hubs';
+import { loadContractPlace, useIdLookup } from './contractPlaces';
 import { AcquisitionFilterBar, type AcquisitionPickerFilters } from './AcquisitionFilterBar';
 import { AcquisitionInventionFacts } from './AcquisitionInventionFacts';
 import { AcquisitionManualForm } from './AcquisitionManualForm';
@@ -52,6 +51,7 @@ import {
   ACQUISITION_SOURCE_GROUPS,
   acquisitionRows,
   autoPickRow,
+  copiesToCover,
   currentPickRow,
   filterAcquisitionRows,
   quickPicks,
@@ -74,6 +74,8 @@ import {
   runsForPickedRow,
   type AcquisitionOwnedCopy,
   type CommunityTierRow,
+  type InventTierRow,
+  type InventionPlanTierRow,
 } from './blueprintAcquisitionSources';
 import { loadLpTurnInPricer } from './blueprintPurchaseOffers';
 import type { InventionQuoteResult } from './inventionSources';
@@ -108,6 +110,8 @@ interface BlueprintAcquisitionModalProps {
   onSearchBpcSourcing: (blueprintTypeID: number) => void;
   planHubId: TradeHub['id'];
   invention?: { result: InventionQuoteResult; t1BlueprintName: string } | null;
+  inventionPlanRow?: InventionPlanTierRow | null;
+  onPlanInvention?: (row: InventTierRow, copies: number) => void;
   itemMenuFor?: ItemMenuFor;
   itemActionsFor?: (typeId: number) => ReactElement;
 }
@@ -128,33 +132,6 @@ function useLoad<T>(load: () => Promise<T | null>, key: string): Load<T> {
     ? { status: 'unavailable', retry: result.retry }
     : { status: 'loading', retry: result.retry };
 }
-
-interface Place {
-  name: string | null;
-  systemId: number | null;
-}
-
-function useIdLookup<T>(
-  ids: readonly number[],
-  load: (id: number) => Promise<T>
-): ReadonlyMap<number, T> | null {
-  const key = idSetKey(ids);
-  const loader = useCallback(async () => {
-    const list = key === '' ? [] : key.split(',').map(Number);
-    const entries = await Promise.all(
-      list.map(async (id) => [id, await load(id).catch(() => null)] as const)
-    );
-    return new Map(
-      entries.flatMap(([id, value]) => (value === null ? [] : [[id, value] as const]))
-    );
-  }, [key, load]);
-  return useKeptLoad(useKeyedLoad(key, loader)).data ?? null;
-}
-
-const loadPlace = async (id: number): Promise<Place> => {
-  const info = await loadContractLocationInfo(id);
-  return { name: info.name, systemId: info.systemId ?? null };
-};
 
 function defaultFilters(hubId: TradeHub['id']): AcquisitionPickerFilters {
   return {
@@ -183,6 +160,8 @@ export function BlueprintAcquisitionModal({
   onSearchBpcSourcing,
   planHubId,
   invention,
+  inventionPlanRow = null,
+  onPlanInvention,
   itemMenuFor,
   itemActionsFor,
 }: BlueprintAcquisitionModalProps) {
@@ -257,6 +236,7 @@ export function BlueprintAcquisitionModal({
                 )
               : [],
           invent: invention ? inventTierRows(invention.result.quote) : [],
+          inventionPlan: inventionPlanRow ? [inventionPlanRow] : [],
         },
         planRuns
       ),
@@ -273,13 +253,14 @@ export function BlueprintAcquisitionModal({
       lpValue,
       turnIns,
       invention,
+      inventionPlanRow,
       planRuns,
     ]
   );
 
   const places = useIdLookup(
     rows.flatMap((row) => (row.locationId === null ? [] : [row.locationId])),
-    loadPlace
+    loadContractPlace
   );
   const contractListings = contracts.status === 'ready' ? contracts.data : null;
   const openListing = useMemo(
@@ -401,6 +382,16 @@ export function BlueprintAcquisitionModal({
     if (!patch.acquisitionTierOverride?.original) onClose();
   }
 
+  const planInvention = useMemo(
+    () =>
+      onPlanInvention &&
+      ((row: AcquisitionRow) => {
+        if (row.row.kind !== 'invent') return;
+        onPlanInvention(row.row, copiesToCover(ownedTierRows(ownedCopies), row.row, planRuns));
+      }),
+    [onPlanInvention, ownedCopies, planRuns]
+  );
+
   function setSpreadJobs(spreadJobs: number | undefined) {
     if (override) onSourcingChange(blueprintTypeID, withSpreadJobs(override, spreadJobs));
   }
@@ -428,6 +419,7 @@ export function BlueprintAcquisitionModal({
     inventFrom: invention?.t1BlueprintName ?? null,
     onAskToCopy: setAskRow,
     onPick: pick,
+    onPlanInvention: planInvention,
   });
 
   const loading = [

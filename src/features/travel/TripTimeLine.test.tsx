@@ -41,17 +41,17 @@ describe('TripTimeLine', () => {
     const [warp, auto] = [...line.textContent!.matchAll(/(\d+) min/g)].map((m) => Number(m[1]));
     expect(line).toHaveTextContent('≈');
     expect(auto).toBeGreaterThanOrEqual(warp);
-    expect(line).not.toHaveTextContent('Gate legs only');
+    expect(line).not.toHaveTextContent('gate legs only');
   });
 
-  it('says the figure covers gate legs only when a hop is not by gate', async () => {
+  it('says once, after the figures, that a trip with a non-gate hop counts gate legs only', async () => {
     const mixed = {
       rows: [row(1, null), row(2, { kind: 'gate' }), row(3, { kind: 'bridge' })],
       stopIndexes: [2],
     } as unknown as RouteSafetyTrip;
-    state.gates = { 1: [2, 149_598, 0, 0], 2: [1, 149_598, 0, 0] };
     render(<TripTimeLine trip={mixed} />);
-    expect(await screen.findByText(/Gate legs only/)).toBeInTheDocument();
+    const line = await screen.findByText(/warp to 0/);
+    expect(line).toHaveTextContent(/autopilot · Autopilot time counts gate legs only\.$/);
   });
 
   it('shows nothing when a gate position is missing', async () => {

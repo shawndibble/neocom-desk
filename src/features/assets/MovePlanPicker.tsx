@@ -1,6 +1,7 @@
 import { formatCount } from '@/lib/formatCount';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SecurityStatus } from '@/components/SecurityStatus';
 import { Caret, Checkbox } from '@/components/ui';
 import {
   focusRingInsetClassName,
@@ -10,6 +11,7 @@ import {
 } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
 import { formatCubicMetres } from '@/lib/volume';
+import { LawlessTag } from '@/features/travel/LawlessTag';
 import { Rail, RailHeading, RailStop } from './MovePlanRail';
 import type { PickerStack } from './movePlanInput';
 import { PlaceName } from './PlaceName';
@@ -21,6 +23,7 @@ interface PickerListProps {
   typeName: (typeId: number) => string;
   unitM3: ReadonlyMap<number, number>;
   hueOf: (locationId: number) => number;
+  dangerOf: (locationId: number) => { security: number; lawless: boolean } | null;
   selected: ReadonlySet<string>;
   onToggle: (keys: readonly string[], on: boolean) => void;
   collapsed: ReadonlySet<string>;
@@ -35,6 +38,7 @@ export function PickerList({
   typeName,
   unitM3,
   hueOf,
+  dangerOf,
   selected,
   onToggle,
   collapsed,
@@ -65,6 +69,7 @@ export function PickerList({
               const groupId = `move-plan-group-${groupKey}`;
               const picked = here ? 0 : keys.filter((k) => selected.has(k)).length;
               const place = placeLabel(locationId);
+              const danger = here ? null : dangerOf(locationId);
               return (
                 <RailStop key={locationId} hue={hueOf(locationId)} neutral={here}>
                   <div
@@ -96,7 +101,13 @@ export function PickerList({
                               })
                         }
                         onClick={() => onToggleCollapsed(groupKey)}
-                        className={`${tappableRowClassName} ${rowInteractiveClassName} ${focusRingInsetClassName} flex min-w-0 flex-1 items-center gap-2.5 pr-3 pl-1 text-left`}
+                        className={cx(
+                          tappableRowClassName,
+                          rowInteractiveClassName,
+                          focusRingInsetClassName,
+                          'flex min-w-0 flex-1 items-center gap-2.5 pl-1 text-left',
+                          danger ? 'pr-2' : 'pr-3'
+                        )}
                       >
                         <Caret expanded={isOpen} />
                         <span className="min-w-0 flex-1 py-1.5 leading-tight font-bold [overflow-wrap:anywhere]">
@@ -108,6 +119,12 @@ export function PickerList({
                             : t('assets.movePlan.groupCount', { picked, total: keys.length })}
                         </span>
                       </button>
+                      {danger && (
+                        <span className="flex shrink-0 items-center gap-1.5 pr-3 text-xs">
+                          <SecurityStatus security={danger.security} />
+                          {danger.lawless && <LawlessTag />}
+                        </span>
+                      )}
                     </div>
                     {isOpen && (
                       <div id={groupId} className="flex flex-col">

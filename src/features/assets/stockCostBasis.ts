@@ -1,4 +1,4 @@
-import { db } from '@/db';
+import { loadProductionRuns } from '@/features/industry/useProductionLedger';
 import { stockCostBasis } from '@/engine/market/stockCostBasis';
 import type { ProductionLot, WalletTrade } from '@/engine/market/walletCostBasis';
 import { hasWalletScope, loadWalletTransactionsHistory } from '@/features/character/wallet';
@@ -35,7 +35,7 @@ export async function loadStockCostBases(
   if (!wallet) return out;
   const [info, runRecords] = await Promise.all([
     loadWalletArchiveInfo(characterId, nowMs, 'transactions'),
-    db.productionRuns.where('characterId').equals(characterId).toArray(),
+    loadProductionRuns(characterId),
   ]);
   const gaps = info.gaps.filter(([, to]) => to < nowMs);
 

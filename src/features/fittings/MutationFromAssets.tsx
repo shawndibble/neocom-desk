@@ -14,7 +14,7 @@ import { fixed1 } from '@/lib/fixedFormat';
 import { useFocusAfterCommit } from '@/lib/useFocusAfterCommit';
 import { useRetryFocus } from '@/lib/useRetryFocus';
 import type { VariantEvaluator } from './evaluationBasis';
-import { ChangesCell } from './FittingVariationsPanel';
+import { ChangesCell } from './ChangesCell';
 import { loadBaseValues } from './loadBaseValues';
 import {
   RANK_CAP,

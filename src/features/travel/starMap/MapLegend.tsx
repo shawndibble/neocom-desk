@@ -1,12 +1,19 @@
 import { useTranslation } from 'react-i18next';
-import { Eyebrow, Spinner } from '@/components/ui';
+import {
+  Eyebrow,
+  LegendFilterActions,
+  LegendToggle,
+  Spinner,
+  type LegendFilter,
+} from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
 import { useNow } from '@/lib/useNow';
 import type { LayerData, LegendEntry, MapLayer } from './layers/types';
 import { FAINT_DOT } from './layers/plain';
 import { useStarMap } from './starMapContext';
 
-function Swatch({ color, ring = false, warn = false, label }: LegendEntry) {
+function Swatch({ entry }: { entry: LegendEntry }) {
+  const { color, ring = false, warn = false, label } = entry;
   if (warn)
     return (
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -30,11 +37,37 @@ function Swatch({ color, ring = false, warn = false, label }: LegendEntry) {
   );
 }
 
-export function MapLegend({ layer, data }: { layer: MapLayer; data: LayerData<unknown> }) {
+function ToggleSwatch({
+  entry,
+  filter,
+}: {
+  entry: LegendEntry & { key: string };
+  filter: LegendFilter;
+}) {
+  const shown = !filter.hidden.has(entry.key);
+  return (
+    <LegendToggle filterKey={entry.key} filter={filter}>
+      <Swatch entry={shown ? entry : { ...entry, ring: true }} />
+    </LegendToggle>
+  );
+}
+
+export function MapLegend({
+  layer,
+  data,
+  filter,
+}: {
+  layer: MapLayer;
+  data: LayerData<unknown>;
+  filter?: LegendFilter;
+}) {
   const { t } = useTranslation();
   const { overlays } = useStarMap();
   const now = useNow();
   const extras = overlays.flatMap((o) => o.legend ?? []);
+  const entries = data.status === 'ready' ? layer.legend(data, t) : [];
+  const filtering = filter && layer.legendKey ? filter : null;
+  const keys = filtering ? entries.flatMap((e) => (e.key ? [e.key] : [])) : [];
   return (
     <div className="space-y-2 text-xs">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -47,18 +80,29 @@ export function MapLegend({ layer, data }: { layer: MapLayer; data: LayerData<un
             <Spinner size="sm" /> {t('travel.starMap.layerLoading')}
           </span>
         )}
+        {filtering && keys.length > 0 && (
+          <LegendFilterActions keys={keys} filter={filtering} className="ml-auto" />
+        )}
       </div>
-      {data.status === 'ready' && (
+      {entries.length > 0 && (
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-text-dim">
-          {layer.legend(data, t).map((entry) => (
-            <Swatch key={entry.label} {...entry} />
-          ))}
+          {entries.map((entry) =>
+            filtering && entry.key !== undefined ? (
+              <ToggleSwatch
+                key={entry.key}
+                entry={{ ...entry, key: entry.key }}
+                filter={filtering}
+              />
+            ) : (
+              <Swatch key={entry.key ?? entry.label} entry={entry} />
+            )
+          )}
         </div>
       )}
       {extras.length > 0 && (
         <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-line pt-2 text-text-dim">
           {extras.map((entry) => (
-            <Swatch key={entry.label} {...entry} />
+            <Swatch key={entry.label} entry={entry} />
           ))}
         </div>
       )}

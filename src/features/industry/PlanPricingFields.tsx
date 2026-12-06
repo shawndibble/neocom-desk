@@ -47,7 +47,11 @@ function PricingField({
   );
 }
 
-export function PlanPricingFields({ plan, update }: PlanPricingFieldsProps) {
+export function PlanMaterialPricingFields({
+  plan,
+  update,
+  children,
+}: PlanPricingFieldsProps & { children?: ReactNode }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-start gap-3">
@@ -94,6 +98,15 @@ export function PlanPricingFields({ plan, update }: PlanPricingFieldsProps) {
         />
       </PricingField>
 
+      {children}
+    </div>
+  );
+}
+
+export function PlanPricingFields({ plan, update }: PlanPricingFieldsProps) {
+  const { t } = useTranslation();
+  return (
+    <PlanMaterialPricingFields plan={plan} update={update}>
       <PricingField
         id="build-plan-sale-price"
         label={t('industry.salePrice')}
@@ -126,6 +139,6 @@ export function PlanPricingFields({ plan, update }: PlanPricingFieldsProps) {
           )}
         </span>
       </PricingField>
-    </div>
+    </PlanMaterialPricingFields>
   );
 }

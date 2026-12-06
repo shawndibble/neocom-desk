@@ -86,6 +86,33 @@ describe('routeWithJumps', () => {
   });
 });
 
+describe('routeWithJumps with docks', () => {
+  function jumpLandings(route: ReturnType<typeof routeWithJumps>): number[] {
+    return route.kind === 'route'
+      ? route.hops.flatMap((hop) => (hop.kind === 'jump' ? [hop.to] : []))
+      : [];
+  }
+
+  it('lands every jump before the destination in a system with a dock when one is in range', () => {
+    const { systems } = chain(13);
+    const graph = new Map(systems.map((s) => [s.id, [] as number[]])) as JumpGraph;
+    const docks = new Set([3, 7, 10]);
+    const undocked = jumpLandings(routeWithJumps(graph, systems, 1, 13, drive));
+    expect(undocked.slice(0, -1).some((id) => !docks.has(id))).toBe(true);
+    const landings = jumpLandings(routeWithJumps(graph, systems, 1, 13, drive, {}, docks));
+    expect(landings.at(-1)).toBe(13);
+    for (const id of landings.slice(0, -1)) expect(docks.has(id)).toBe(true);
+  });
+
+  it('still lands without a dock when no dock is in range', () => {
+    const { systems } = chain(9);
+    const graph = new Map(systems.map((s) => [s.id, [] as number[]])) as JumpGraph;
+    const route = routeWithJumps(graph, systems, 1, 9, drive, {}, new Set<number>());
+    expect(route.kind).toBe('route');
+    expect(jumpLandings(route).at(-1)).toBe(9);
+  });
+});
+
 describe('hullJumpDrive', () => {
   it('trains the two skills to V: range +20% a level, fuel -10% a level', () => {
     expect(hullJumpDrive(547, [3.5, 16274, 3000])).toEqual({
@@ -94,6 +121,12 @@ describe('hullJumpDrive', () => {
       fuelPerLy: 1500,
       distanceFactor: 1,
     });
+  });
+
+  it("takes the pilot's own Jump Drive Calibration and Jump Fuel Conservation levels", () => {
+    const drive = hullJumpDrive(547, [3.5, 16274, 3000], 4, 2);
+    expect(drive.rangeLy).toBeCloseTo(6.3);
+    expect(drive.fuelPerLy).toBeCloseTo(2400);
   });
 
   it('counts less of a Black Ops or Jump Freighter jump toward fatigue', () => {
@@ -122,7 +155,42 @@ describe('jumpWayFacts', () => {
   it('carries no figures for a route with no jump legs', () => {
     expect(
       jumpWayFacts([{ kind: 'gate', from: 1, to: 2 }], { fuelPerLy: 1, distanceFactor: 1 })
-    ).toMatchObject({ jumps: 0, totalLy: 0, fuel: 0, fatigueMinutes: 0 });
+    ).toMatchObject({ jumps: 0, totalLy: 0, fuel: 0, fatigueMinutes: 0, waits: [] });
+  });
+
+  it('lists the wait before each next jump at the system the pilot sits in', () => {
+    const facts = jumpWayFacts(
+      [
+        { kind: 'jump', from: 1, to: 2, distanceLy: 4 },
+        { kind: 'jump', from: 2, to: 3, distanceLy: 4 },
+      ],
+      { fuelPerLy: 100, distanceFactor: 1 }
+    );
+    expect(facts.waits).toEqual([{ systemId: 2, minutes: facts.arriveMinutes }]);
+    expect(facts.waits[0].minutes).toBeGreaterThan(2);
+  });
+
+  it('takes the gate flying time off the wait, and the waits add up to the arrive time', () => {
+    const jumpThenJump = jumpWayFacts(
+      [
+        { kind: 'jump', from: 1, to: 2, distanceLy: 4 },
+        { kind: 'jump', from: 2, to: 3, distanceLy: 4 },
+      ],
+      { fuelPerLy: 100, distanceFactor: 1 }
+    );
+    const withGates = jumpWayFacts(
+      [
+        { kind: 'jump', from: 1, to: 2, distanceLy: 4 },
+        { kind: 'gate', from: 2, to: 4 },
+        { kind: 'gate', from: 4, to: 5 },
+        { kind: 'jump', from: 5, to: 3, distanceLy: 4 },
+        { kind: 'gate', from: 3, to: 6 },
+      ],
+      { fuelPerLy: 100, distanceFactor: 1 }
+    );
+    expect(withGates.waits).toEqual([{ systemId: 5, minutes: jumpThenJump.waits[0].minutes - 2 }]);
+    const waited = withGates.waits.reduce((sum, wait) => sum + wait.minutes, 0);
+    expect(waited + 3).toBe(withGates.arriveMinutes);
   });
 });
 
@@ -157,6 +225,11 @@ describe('jumpWayFacts with a start state', () => {
     );
     expect(facts.fatigueMinutes).toBe(250);
     expect(facts.arriveMinutes).toBe(10);
+  });
+
+  it('puts a seeded jump timer as a wait at the first jump origin', () => {
+    const facts = jumpWayFacts([hops[1]], jd, { fatigueMinutes: 0, cooldownMinutes: 12 });
+    expect(facts.waits).toEqual([{ systemId: 2, minutes: 12 }]);
   });
 
   it('delays the first jump by exactly the seeded jump timer', () => {

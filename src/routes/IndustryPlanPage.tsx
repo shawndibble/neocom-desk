@@ -15,7 +15,9 @@ import {
 } from '@/features/industry/industryTabs';
 import { bpcSourcingHref } from '@/features/bpcContracts/bpcSourcingUrl';
 import { BuildPlanDetail } from '@/features/industry/BuildPlanDetail';
-import { applyBuildPlanChange } from '@/features/industry/buildPlanStore';
+import { InventionPlanDetail } from '@/features/industry/InventionPlanDetail';
+import { isInventionPlan } from '@/features/industry/inventionPlan';
+import { applyBuildPlanChange, loadManufacturingPlans } from '@/features/industry/buildPlanStore';
 import type { JobProductionSeed } from '@/features/industry/logProductionFromJob';
 import { ItemActionsProvider } from '@/features/market/ItemActionsProvider';
 import { usePageItemActions } from '@/features/market/usePageItemActions';
@@ -63,11 +65,9 @@ export function IndustryPlanPage() {
   useDocumentTitleName(planQuery?.plan?.name);
   const groupMembers = useLiveQuery(async () => {
     if (activeCharacterId === null || buildGroupId === undefined) return [];
-    return db.buildPlans
-      .where('characterId')
-      .equals(activeCharacterId)
-      .filter((p) => p.buildGroupId === buildGroupId)
-      .toArray();
+    return (await loadManufacturingPlans(activeCharacterId)).filter(
+      (p) => p.buildGroupId === buildGroupId
+    );
   }, [activeCharacterId, buildGroupId]);
 
   if (!workspace.hydrated || planQuery === undefined) {
@@ -108,7 +108,18 @@ export function IndustryPlanPage() {
             onRetry={retryCatalog}
             resetKey={activeCharacterId}
           >
-            {catalog && pricingInputs.hydrated && (
+            {catalog && pricingInputs.hydrated && isInventionPlan(plan) && (
+              <InventionPlanDetail
+                key={plan.id}
+                plan={plan}
+                catalog={catalog}
+                ownedBlueprints={ownedBlueprints}
+                ownedStockSnapshot={ownedStockSnapshot}
+                corpOwnedStock={corpOwnedStock}
+                onChange={(change) => void applyBuildPlanChange(plan.id, change)}
+              />
+            )}
+            {catalog && pricingInputs.hydrated && !isInventionPlan(plan) && (
               <BuildPlanDetail
                 key={plan.id}
                 plan={plan}

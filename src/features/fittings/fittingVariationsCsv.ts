@@ -1,17 +1,12 @@
 import type { CsvColumn } from '@/lib/csv';
 import { formatSeconds } from '@/lib/duration';
 import type { SwapChange } from '@/engine/fittings/swapChanges';
-import { type StatChange, FLAG_STATS, STAT_DIGITS } from '@/engine/fittings/variationDelta';
+import { type StatChange, FLAG_STATS } from '@/engine/fittings/variationDelta';
+import { statDeltaValue } from '@/engine/fittings/variationTable';
 import type { VariationRow } from './useModuleVariations';
 import { fixed0 } from '@/lib/fixedFormat';
 import type { Translate } from '@/lib/translate';
 import { flagWord } from './flagWord';
-
-function formatDelta(change: StatChange): number {
-  const digits = STAT_DIGITS[change.key];
-  const factor = 10 ** digits;
-  return Math.round((change.after - change.before) * factor) / factor;
-}
 
 export function changeLabel(change: StatChange, t: Translate): string {
   if (change.key === 'capacitor') {
@@ -26,7 +21,7 @@ export function changeLabel(change: StatChange, t: Translate): string {
       value: `${flagWord(change.before, t)} → ${flagWord(change.after, t)}`,
     });
   }
-  const delta = formatDelta(change);
+  const delta = statDeltaValue(change);
   const value = delta > 0 ? `+${delta}` : `${delta}`;
   return t(`fittings.variations.stat.${change.key}`, { value });
 }

@@ -19,6 +19,7 @@ export interface DataTableColumn<T> {
   stickyStart?: boolean;
   stickyStartOnPanel?: boolean;
   headerTooltip?: string;
+  headerContent?: ReactNode;
   phoneHidden?: boolean;
   render: (row: T) => ReactNode;
   sortValue?: (row: T) => string | number | undefined;

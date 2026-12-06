@@ -660,6 +660,7 @@ export function ProductionLogPanel({
                   onSortChange={setRunSort}
                   mobileSort
                   density="compact"
+                  stackLayout="dense"
                   onRowClick={
                     onOpenRun ? (r) => r.planExists && onOpenRun(r.run.buildPlanId) : undefined
                   }

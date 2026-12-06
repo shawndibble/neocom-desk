@@ -37,7 +37,7 @@ vi.mock('@/features/character/names', () => ({
   resolveNames: () => Promise.resolve(new Map([[500001, 'Caldari State']])),
 }));
 
-const { FW_SCOPE, loadFactionWarfareWidget } = await import('./factionWarfare');
+const { FW_SCOPE, loadFactionWarfareWidget, loadFwStats } = await import('./factionWarfare');
 
 const stats = (faction?: number) => ({
   ...(faction === undefined ? {} : { faction_id: faction, current_rank: 2, highest_rank: 3 }),
@@ -87,5 +87,21 @@ describe('loadFactionWarfareWidget', () => {
     const data = await loadFactionWarfareWidget();
     expect(data.characters[0]!.status).toBe('needsPermission');
     expect(data.fetchedAt).toBeNull();
+  });
+});
+
+describe('loadFwStats', () => {
+  it("reads one Character's enlistment, and nothing without the Permission or enlistment", async () => {
+    tokens.push(
+      { characterId: 1, scopes: [FW_SCOPE] },
+      { characterId: 2, scopes: [FW_SCOPE] },
+      { characterId: 3, scopes: [] }
+    );
+    cache.set('1:fwStats', stats(500001));
+    cache.set('2:fwStats', stats());
+    cache.set('3:fwStats', stats(500001));
+    expect(await loadFwStats(1)).toMatchObject({ factionId: 500001 });
+    expect(await loadFwStats(2)).toBeNull();
+    expect(await loadFwStats(3)).toBeNull();
   });
 });

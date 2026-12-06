@@ -12,10 +12,18 @@ import {
   Line,
   type TooltipContentProps,
 } from 'recharts';
-import { Fragment, useMemo, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { useTranslation } from 'react-i18next';
-import { DataAgeBadge, DataTable, InfoTooltip, type DataTableColumn } from '@/components/ui';
+import {
+  DataAgeBadge,
+  DataTable,
+  InfoTooltip,
+  LegendFilterActions,
+  LegendToggle,
+  type DataTableColumn,
+  type LegendFilter,
+} from '@/components/ui';
 import { TableActionsMenu } from '@/components/ui/TableExport';
 import { useTableExport } from '@/components/ui/useTableExport';
 import { ColumnPickerMenu } from '@/components/ui/ColumnPickerMenu';
@@ -55,6 +63,7 @@ import {
 } from '@/engine/market/priceHistoryOpen';
 import { TableScroll } from '@/components/ui/TableScroll';
 import { destroyedAsOfDate, type DestroyedSeries } from './destroyedPerDay';
+import { chartPriceDomain, type ChartRow } from './priceHistoryDomain';
 
 export interface ComparedRegionSeries {
   regionId: number;
@@ -99,22 +108,19 @@ const CURVE_TYPE = 'linear';
 
 const PLOT_MARGIN_RIGHT = 8;
 
+const AXIS_TICK = { fontSize: '0.6875rem', fill: 'var(--color-text-dim)' };
+
+const NO_HIDDEN: ReadonlySet<string> = new Set();
+
+const openKey = (regionId: number, side: OpenPriceSide) => `${side}-${regionId}`;
+
+const regionKey = (regionId: number) => `region-${regionId}`;
+
 function priceTickDecimals(span: number): number {
   if (span < 1) return 3;
   if (span < 10) return 2;
   if (span < 100) return 1;
   return 0;
-}
-
-interface ChartRow extends Partial<Omit<MarketHistoryPoint, 'date'>> {
-  date: string;
-  dateLabel: string;
-  range: [number, number] | undefined;
-  movingAverage: number | undefined;
-  comparison: Readonly<Record<number, number>>;
-  buy: Readonly<Record<number, number>>;
-  sell: Readonly<Record<number, number>>;
-  destroyed: number | undefined;
 }
 
 function averageLabel(
@@ -135,12 +141,14 @@ export function HistoryTooltip({
   comparedAverageLabel,
   openLines,
   series,
+  hidden = NO_HIDDEN,
 }: TooltipContentProps & {
   comparisons: readonly ComparedRegionSeries[];
   primaryAverageLabel: string;
   comparedAverageLabel: (c: ComparedRegionSeries) => string;
   openLines: readonly OpenLine[];
   series: PriceSeriesChoice;
+  hidden?: ReadonlySet<string>;
 }): React.ReactElement | null {
   const { t } = useTranslation();
   if (!active || !payload || payload.length === 0) return null;
@@ -148,40 +156,49 @@ export function HistoryTooltip({
   if (!point) return null;
   const drawn = comparisons.filter((c) => c.status === 'ready');
   const primaryOpen = openLines.find((l) => l.primary);
+  const shows = (key: string) => !hidden.has(key);
   const sideRows = (line: OpenLine) =>
-    SIDES.filter((side) => seriesShows(series, side)).map((side) => {
-      const value = point[side][line.regionId];
-      return (
-        <p key={`${line.regionId}-${side}`}>
-          {chartOpenSideLabel(t, side, line.label)}:{' '}
-          {value === undefined ? t('market.priceHistory.noOrders') : formatMarketIsk(value)}
-        </p>
-      );
-    });
+    SIDES.filter((side) => seriesShows(series, side) && shows(openKey(line.regionId, side))).map(
+      (side) => {
+        const value = point[side][line.regionId];
+        return (
+          <p key={`${line.regionId}-${side}`}>
+            {chartOpenSideLabel(t, side, line.label)}:{' '}
+            {value === undefined ? t('market.priceHistory.noOrders') : formatMarketIsk(value)}
+          </p>
+        );
+      }
+    );
   return (
     <ChartTooltipShell>
       <p className="font-semibold text-text">{label}</p>
       {primaryOpen && sideRows(primaryOpen)}
       {point.average !== undefined && (
         <>
-          {!primaryOpen && (
+          {!primaryOpen && shows('average') && (
             <p>
               {primaryAverageLabel}: {formatMarketIsk(point.average)}
             </p>
           )}
-          <p>
-            {t('market.priceHistory.tradedRange')}:{' '}
-            {formatPriceRange(point.lowest ?? 0, point.highest ?? 0)}
-          </p>
-          <p>
-            {t('market.priceHistory.volume')}: {formatVolume(point.volume ?? 0)}
-          </p>
-          <p>
-            {t('market.priceHistory.orderCount')}: {formatVolume(point.orderCount ?? 0)}
-          </p>
+          {shows('range') && (
+            <p>
+              {t('market.priceHistory.tradedRange')}:{' '}
+              {formatPriceRange(point.lowest ?? 0, point.highest ?? 0)}
+            </p>
+          )}
+          {shows('volume') && (
+            <p>
+              {t('market.priceHistory.volume')}: {formatVolume(point.volume ?? 0)}
+            </p>
+          )}
+          {shows('orderCount') && (
+            <p>
+              {t('market.priceHistory.orderCount')}: {formatVolume(point.orderCount ?? 0)}
+            </p>
+          )}
         </>
       )}
-      {point.destroyed !== undefined && (
+      {point.destroyed !== undefined && shows('destroyed') && (
         <p>
           {t('market.priceHistory.destroyed')}: {formatVolume(point.destroyed)}
         </p>
@@ -189,6 +206,7 @@ export function HistoryTooltip({
       {drawn.map((c) => {
         const open = openLines.find((l) => l.regionId === c.regionId);
         if (open) return <Fragment key={c.regionId}>{sideRows(open)}</Fragment>;
+        if (!shows(regionKey(c.regionId))) return null;
         const value = point.comparison[c.regionId];
         return (
           <p key={c.regionId}>
@@ -209,11 +227,25 @@ interface LegendItemProps {
   dash?: string;
   width?: number;
   note?: ReactNode;
+  filterKey?: string;
+  filter?: LegendFilter;
 }
 
-function LegendItem({ label, shape, color, opacity = 1, dash, width = 2, note }: LegendItemProps) {
-  return (
-    <span className="flex items-center gap-1.5">
+function LegendItem({
+  label,
+  shape,
+  color,
+  opacity = 1,
+  dash,
+  width = 2,
+  note,
+  filterKey,
+  filter,
+}: LegendItemProps) {
+  const toggles = filter !== undefined && filterKey !== undefined;
+  const shown = !toggles || !filter.hidden.has(filterKey);
+  const glyph = (
+    <>
       <svg width="14" height="8" aria-hidden="true" className="shrink-0">
         {shape === 'swatch' ? (
           <rect
@@ -222,7 +254,7 @@ function LegendItem({ label, shape, color, opacity = 1, dash, width = 2, note }:
             width="13"
             height="7"
             fill={color}
-            fillOpacity={opacity}
+            fillOpacity={shown ? opacity : 0}
             stroke={color}
           />
         ) : (
@@ -238,12 +270,31 @@ function LegendItem({ label, shape, color, opacity = 1, dash, width = 2, note }:
         )}
       </svg>
       {label}
+    </>
+  );
+  return (
+    <span className="flex items-center gap-1.5">
+      {toggles ? (
+        <LegendToggle filterKey={filterKey} filter={filter}>
+          {glyph}
+        </LegendToggle>
+      ) : (
+        glyph
+      )}
       {note}
     </span>
   );
 }
 
-function OpenLegend({ line, series }: { line: OpenLine; series: PriceSeriesChoice }) {
+function OpenLegend({
+  line,
+  series,
+  filter,
+}: {
+  line: OpenLine;
+  series: PriceSeriesChoice;
+  filter: LegendFilter;
+}) {
   const { t } = useTranslation();
   return (
     <>
@@ -255,6 +306,8 @@ function OpenLegend({ line, series }: { line: OpenLine; series: PriceSeriesChoic
             color={openPriceStroke(line.region, side).color}
             dash={openPriceStroke(line.region, side).dash}
             width={openPriceStroke(line.region, side).width}
+            filterKey={openKey(line.regionId, side)}
+            filter={filter}
           />
         </li>
       ))}
@@ -278,6 +331,13 @@ export default function PriceHistoryChart({
   const isPhone = useIsPhone();
   const priceAxisWidth = scalePx(isPhone ? COMPACT_ISK_Y_AXIS_WIDTH : GROUPED_NUMBER_Y_AXIS_WIDTH);
   const ordersAxisWidth = isPhone ? 0 : scalePx(COMPACT_COUNT_Y_AXIS_WIDTH);
+  const [hiddenFor, setHiddenFor] = useState({ itemName, hidden: NO_HIDDEN });
+  const hidden = hiddenFor.itemName === itemName ? hiddenFor.hidden : NO_HIDDEN;
+  const legendFilter = useMemo<LegendFilter>(
+    () => ({ hidden, onHiddenChange: (next) => setHiddenFor({ itemName, hidden: next }) }),
+    [hidden, itemName]
+  );
+  const shows = (key: string) => !hidden.has(key);
 
   const drawnComparisons = useMemo(
     () => comparisons.filter((c) => c.status === 'ready'),
@@ -371,32 +431,31 @@ export default function PriceHistoryChart({
     [joined]
   );
 
-  const priceDomain = useMemo<[number, number]>(() => {
-    let lo = Infinity;
-    let hi = -Infinity;
-    for (const p of chartData) {
-      if (p.lowest !== undefined) lo = Math.min(lo, p.lowest);
-      if (p.highest !== undefined) hi = Math.max(hi, p.highest);
-      for (const [id, value] of Object.entries(p.comparison)) {
-        if (drawnOpenLines.some((l) => l.regionId === Number(id))) continue;
-        lo = Math.min(lo, value);
-        hi = Math.max(hi, value);
-      }
-      for (const side of SIDES) {
-        if (!seriesShows(series, side)) continue;
-        for (const value of Object.values(p[side])) {
-          lo = Math.min(lo, value);
-          hi = Math.max(hi, value);
-        }
-      }
-    }
-    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return [0, 1];
-    if (lo === hi) {
-      const pad = Math.abs(lo) * 0.05 || 1;
-      return [lo - pad, hi + pad];
-    }
-    return [lo, hi];
-  }, [chartData, series, drawnOpenLines]);
+  const shownSides = SIDES.filter((side) => seriesShows(series, side));
+  const shownOpen = drawnOpenLines.flatMap((line) =>
+    shownSides
+      .filter((side) => !hidden.has(openKey(line.regionId, side)))
+      .map((side) => ({ regionId: line.regionId, side }))
+  );
+  const averagedComparisons = drawnComparisons.filter(
+    (c) => !drawnOpenLines.some((l) => l.regionId === c.regionId)
+  );
+  const shownComparisonIds = averagedComparisons
+    .map((c) => c.regionId)
+    .filter((id) => !hidden.has(regionKey(id)));
+  const priceDomain = chartPriceDomain(chartData, {
+    range: shows('range'),
+    average: !primaryOpen && shows('average'),
+    movingAverage: !primaryOpen && shows('movingAverage'),
+    comparisonIds: shownComparisonIds,
+    open: shownOpen,
+  });
+  const drawsPrice =
+    shows('range') ||
+    (!primaryOpen && shows('average')) ||
+    (movingAverage.length > 0 && !primaryOpen && shows('movingAverage')) ||
+    shownComparisonIds.length > 0 ||
+    shownOpen.length > 0;
 
   const priceDecimals =
     priceDomain[0] >= 10_000 ? 0 : priceTickDecimals(priceDomain[1] - priceDomain[0]);
@@ -543,9 +602,30 @@ export default function PriceHistoryChart({
     rows: tableRows,
     columns: csvColumns,
   });
+  const legendKeys = [
+    'range',
+    ...(primaryOpen ? [] : ['average']),
+    ...(movingAverage.length > 0 && !primaryOpen ? ['movingAverage'] : []),
+    'volume',
+    'orderCount',
+    ...(drawsDestroyed && destroyed ? ['destroyed'] : []),
+    ...drawnOpenLines.flatMap((line) => shownSides.map((side) => openKey(line.regionId, side))),
+    ...averagedComparisons.filter((c) => c.points.length > 0).map((c) => regionKey(c.regionId)),
+  ];
   const primaryAverageLabel = lineAverageLabel(
     primaryRegionId,
     compared ? primaryRegionName : undefined
+  );
+  const historyTooltip = (props: TooltipContentProps) => (
+    <HistoryTooltip
+      {...props}
+      comparisons={comparisons}
+      primaryAverageLabel={primaryAverageLabel}
+      comparedAverageLabel={comparedAverageLabel}
+      openLines={drawnOpenLines}
+      series={series}
+      hidden={hidden}
+    />
   );
 
   return (
@@ -567,7 +647,7 @@ export default function PriceHistoryChart({
               <XAxis dataKey="dateLabel" height={0} tick={false} axisLine={false} />
               <YAxis
                 stroke="var(--color-accent)"
-                tick={{ fontSize: '0.6875rem', fill: 'var(--color-text-dim)' }}
+                tick={drawsPrice ? AXIS_TICK : false}
                 width={priceAxisWidth}
                 domain={priceDomain}
                 tickFormatter={(value: number) =>
@@ -576,29 +656,20 @@ export default function PriceHistoryChart({
                     : formatIsk(value, priceDecimals)
                 }
               />
-              <Tooltip
-                content={(props) => (
-                  <HistoryTooltip
-                    {...props}
-                    comparisons={comparisons}
-                    primaryAverageLabel={primaryAverageLabel}
-                    comparedAverageLabel={comparedAverageLabel}
-                    openLines={drawnOpenLines}
-                    series={series}
-                  />
-                )}
-              />
-              <Area
-                isAnimationActive={false}
-                type={CURVE_TYPE}
-                dataKey="range"
-                stroke="none"
-                fill="var(--color-accent-dim)"
-                fillOpacity={BAND_FILL_OPACITY}
-                connectNulls
-                name={tradedRangeLabel}
-              />
-              {!primaryOpen && (
+              <Tooltip content={historyTooltip} />
+              {shows('range') && (
+                <Area
+                  isAnimationActive={false}
+                  type={CURVE_TYPE}
+                  dataKey="range"
+                  stroke="none"
+                  fill="var(--color-accent-dim)"
+                  fillOpacity={BAND_FILL_OPACITY}
+                  connectNulls
+                  name={tradedRangeLabel}
+                />
+              )}
+              {!primaryOpen && shows('average') && (
                 <Line
                   isAnimationActive={false}
                   type={CURVE_TYPE}
@@ -611,21 +682,23 @@ export default function PriceHistoryChart({
                 />
               )}
               {drawnOpenLines.flatMap((line) =>
-                SIDES.filter((side) => seriesShows(series, side)).map((side) => (
-                  <Line
-                    key={`${line.regionId}-${side}`}
-                    isAnimationActive={false}
-                    type={CURVE_TYPE}
-                    dataKey={(row: ChartRow) => row[side][line.regionId]}
-                    stroke={openPriceStroke(line.region, side).color}
-                    strokeWidth={openPriceStroke(line.region, side).width}
-                    strokeDasharray={openPriceStroke(line.region, side).dash}
-                    dot={false}
-                    name={chartOpenSideLabel(t, side, line.label)}
-                  />
-                ))
+                shownSides
+                  .filter((side) => shows(openKey(line.regionId, side)))
+                  .map((side) => (
+                    <Line
+                      key={openKey(line.regionId, side)}
+                      isAnimationActive={false}
+                      type={CURVE_TYPE}
+                      dataKey={(row: ChartRow) => row[side][line.regionId]}
+                      stroke={openPriceStroke(line.region, side).color}
+                      strokeWidth={openPriceStroke(line.region, side).width}
+                      strokeDasharray={openPriceStroke(line.region, side).dash}
+                      dot={false}
+                      name={chartOpenSideLabel(t, side, line.label)}
+                    />
+                  ))
               )}
-              {movingAverage.length > 0 && !primaryOpen && (
+              {movingAverage.length > 0 && !primaryOpen && shows('movingAverage') && (
                 <Line
                   isAnimationActive={false}
                   type={CURVE_TYPE}
@@ -639,7 +712,9 @@ export default function PriceHistoryChart({
                 />
               )}
               {comparisons.map((c, slot) =>
-                c.status === 'ready' && !drawnOpenLines.some((l) => l.regionId === c.regionId) ? (
+                c.status === 'ready' &&
+                shows(regionKey(c.regionId)) &&
+                !drawnOpenLines.some((l) => l.regionId === c.regionId) ? (
                   <Line
                     key={c.regionId}
                     isAnimationActive={false}
@@ -671,15 +746,12 @@ export default function PriceHistoryChart({
               }}
             >
               <CartesianGrid stroke="var(--color-line)" strokeDasharray="3 3" vertical={false} />
-              <XAxis
-                dataKey="dateLabel"
-                stroke="var(--color-text-dim)"
-                tick={{ fontSize: '0.6875rem', fill: 'var(--color-text-dim)' }}
-              />
+              <XAxis dataKey="dateLabel" stroke="var(--color-text-dim)" tick={AXIS_TICK} />
+              <Tooltip content={drawsPrice ? () => null : historyTooltip} />
               <YAxis
                 yAxisId="volume"
                 stroke="var(--color-text-dim)"
-                tick={{ fontSize: '0.6875rem', fill: 'var(--color-text-dim)' }}
+                tick={shows('volume') ? AXIS_TICK : false}
                 width={priceAxisWidth}
                 tickFormatter={(value: number) =>
                   isPhone ? formatCompactNumber(value) : formatVolume(value)
@@ -690,30 +762,34 @@ export default function PriceHistoryChart({
                 orientation="right"
                 hide={isPhone}
                 stroke="var(--color-series-order-count)"
-                tick={{ fontSize: '0.6875rem', fill: 'var(--color-text-dim)' }}
+                tick={shows('orderCount') ? AXIS_TICK : false}
                 width={ordersAxisWidth}
                 tickFormatter={(value: number) => formatCompactNumber(value)}
               />
               <YAxis yAxisId="destroyed" hide />
-              <Bar
-                isAnimationActive={false}
-                yAxisId="volume"
-                dataKey="volume"
-                fill="var(--color-line-bright)"
-                name={t('market.priceHistory.volume')}
-              />
-              <Line
-                isAnimationActive={false}
-                yAxisId="orders"
-                type={CURVE_TYPE}
-                dataKey="orderCount"
-                stroke="var(--color-series-order-count)"
-                strokeWidth={1.5}
-                dot={false}
-                connectNulls
-                name={t('market.priceHistory.orderCount')}
-              />
-              {drawsDestroyed && (
+              {shows('volume') && (
+                <Bar
+                  isAnimationActive={false}
+                  yAxisId="volume"
+                  dataKey="volume"
+                  fill="var(--color-line-bright)"
+                  name={t('market.priceHistory.volume')}
+                />
+              )}
+              {shows('orderCount') && (
+                <Line
+                  isAnimationActive={false}
+                  yAxisId="orders"
+                  type={CURVE_TYPE}
+                  dataKey="orderCount"
+                  stroke="var(--color-series-order-count)"
+                  strokeWidth={1.5}
+                  dot={false}
+                  connectNulls
+                  name={t('market.priceHistory.orderCount')}
+                />
+              )}
+              {drawsDestroyed && shows('destroyed') && (
                 <Line
                   isAnimationActive={false}
                   yAxisId="destroyed"
@@ -732,7 +808,7 @@ export default function PriceHistoryChart({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 pr-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 pr-3 md:flex-nowrap">
         <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 px-3 pt-2 pb-1 text-[0.6875rem] text-text-dim">
           <li>
             <LegendItem
@@ -740,6 +816,8 @@ export default function PriceHistoryChart({
               shape="swatch"
               color="var(--color-accent-dim)"
               opacity={BAND_FILL_OPACITY}
+              filterKey="range"
+              filter={legendFilter}
               note={
                 <InfoTooltip
                   label={t('common.aboutLabel', { label: tradedRangeLabel })}
@@ -753,13 +831,19 @@ export default function PriceHistoryChart({
             />
           </li>
           {primaryOpen ? (
-            <OpenLegend line={drawnOpenLines.find((l) => l.primary)!} series={series} />
+            <OpenLegend
+              line={drawnOpenLines.find((l) => l.primary)!}
+              series={series}
+              filter={legendFilter}
+            />
           ) : (
             <li>
               <LegendItem
                 label={primaryAverageLabel}
                 shape="line"
                 color={PRIMARY_REGION_STROKE.color}
+                filterKey="average"
+                filter={legendFilter}
                 note={noOrderDataTip(primaryRegionId, primaryAverageLabel)}
               />
             </li>
@@ -770,6 +854,8 @@ export default function PriceHistoryChart({
                 label={t('market.priceHistory.movingAverage')}
                 shape="dashed"
                 color="var(--color-text-dim)"
+                filterKey="movingAverage"
+                filter={legendFilter}
               />
             </li>
           )}
@@ -778,6 +864,8 @@ export default function PriceHistoryChart({
               label={t('market.priceHistory.volume')}
               shape="swatch"
               color="var(--color-line-bright)"
+              filterKey="volume"
+              filter={legendFilter}
             />
           </li>
           <li>
@@ -785,6 +873,8 @@ export default function PriceHistoryChart({
               label={t('market.priceHistory.orderCount')}
               shape="line"
               color="var(--color-series-order-count)"
+              filterKey="orderCount"
+              filter={legendFilter}
             />
           </li>
           {drawsDestroyed && destroyed && (
@@ -794,6 +884,8 @@ export default function PriceHistoryChart({
                 shape="dashed"
                 dash="1 3"
                 color="var(--color-text)"
+                filterKey="destroyed"
+                filter={legendFilter}
                 note={
                   <>
                     <InfoTooltip
@@ -809,7 +901,10 @@ export default function PriceHistoryChart({
           {comparisons.map((c, slot) => {
             const stroke = compareRegionStroke(slot);
             const open = drawnOpenLines.find((l) => l.regionId === c.regionId);
-            if (open) return <OpenLegend key={c.regionId} line={open} series={series} />;
+            if (open)
+              return (
+                <OpenLegend key={c.regionId} line={open} series={series} filter={legendFilter} />
+              );
             const label =
               c.status === 'loading'
                 ? t('market.priceHistory.compareLoading', { region: c.name })
@@ -826,13 +921,20 @@ export default function PriceHistoryChart({
                   shape="line"
                   color={stroke.color}
                   dash={stroke.dash}
+                  filterKey={drawn ? regionKey(c.regionId) : undefined}
+                  filter={legendFilter}
                   note={drawn ? noOrderDataTip(c.regionId, label) : undefined}
                 />
               </li>
             );
           })}
         </ul>
-        <div className="flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1">
+          <LegendFilterActions
+            keys={legendKeys}
+            filter={legendFilter}
+            className="mr-2 text-[0.6875rem]"
+          />
           <ColumnPickerMenu
             available={availableColumns}
             visible={visibleColumns}

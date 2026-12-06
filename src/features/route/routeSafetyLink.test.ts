@@ -56,6 +56,12 @@ describe('routeToHref', () => {
 });
 
 describe('routeStopsHref', () => {
+  it('asks for the trip back to the start', () => {
+    expect(routeStopsHref(30000144, [30000142], null, true)).toBe(
+      '/travel/route?from=30000144&stops=30000142&ret=1'
+    );
+  });
+
   it('lists the stops in order, with no preference by default', () => {
     expect(routeStopsHref(null, [30000142, { systemId: 30002187, stationId: 60008494 }])).toBe(
       '/travel/route?stops=30000142%2C30002187%3A60008494'

@@ -3,6 +3,7 @@ import type { CachedPage, EsiCacheMetaRecord } from './esiCacheMeta';
 import type { Attributes, Implants, PlanEntry, PlanMilestone } from '@/engine/types';
 import type {
   FacilityKind,
+  InventionRankBasis,
   MaterialPriceBasis,
   MaterialSourcing,
   OwnedStockScope,
@@ -103,6 +104,15 @@ export interface QuickbarRecord {
   updatedAt: number;
 }
 
+export interface InventionPlanSettings {
+  copyFirst: boolean;
+  copiesWanted: number;
+  decryptorTypeID?: number | null;
+  rankFor?: InventionRankBasis;
+  attempts?: Record<number, number>;
+  feedsPlanId?: string;
+}
+
 export interface BuildPlanRecord {
   id: string;
   characterId: number;
@@ -139,6 +149,7 @@ export interface BuildPlanRecord {
   reactionBuildSystemName?: string;
   reactionBuildLocationId?: number;
   reactionBuildLocationName?: string;
+  invention?: InventionPlanSettings;
   updatedAt: number;
 }
 
@@ -282,6 +293,18 @@ export interface MiningTaxPaymentInfo {
   contractLinks?: MiningTaxPaymentLink[];
 }
 
+export type InventionCopiesWent = 'used' | 'kept' | 'sold';
+
+export interface InventionRunDetails {
+  attempts: number;
+  runsPerCopy: number;
+  decryptorTypeID: number | null;
+  went?: InventionCopiesWent;
+  soldCount?: number;
+  soldPrice?: number;
+  jobIds?: number[];
+}
+
 export interface ProductionRunRecord {
   id: string;
   characterId: number;
@@ -294,6 +317,7 @@ export interface ProductionRunRecord {
   loggedAt: number;
   updatedAt: number;
   sourceJobId?: number;
+  invention?: InventionRunDetails;
 }
 
 export interface NetWorthSnapshotRecord {

@@ -1,5 +1,5 @@
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   DndContext,
@@ -28,6 +28,8 @@ import {
   type BuildPlanFilterState,
 } from './buildPlanFilter';
 import type { BuildPlanRecord } from '@/db';
+import { isInventionPlan, isManufacturingPlan } from './inventionPlan';
+import type { ActivityTag } from '@/components/ui/activityTone';
 import type { CharacterBlueprint } from '@/esi/endpoints';
 import { BlueprintPicker } from './BlueprintPicker';
 import type { BuildGroup } from './buildGroups';
@@ -60,6 +62,7 @@ interface BuildPlanListProps {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onCreate: (entry: BlueprintCatalogEntry) => void;
+  onCreateInvention?: (entry: BlueprintCatalogEntry) => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
   onRename: (id: string, name: string) => void;
@@ -90,6 +93,7 @@ export function BuildPlanList({
   selectedId,
   onSelect: onSelectProp,
   onCreate,
+  onCreateInvention,
   onDuplicate: onDuplicateProp,
   onDelete: onDeleteProp,
   onRename: onRenameProp,
@@ -124,6 +128,18 @@ export function BuildPlanList({
   const onMovePlan = useStableCallback(onMovePlanProp);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
   const { sort, cycleSort } = useBuildPlanSort();
+  const activityOfPlan = useCallback(
+    (plan: BuildPlanRecord): ActivityTag =>
+      isInventionPlan(plan)
+        ? 'invention'
+        : (catalog.byBlueprintTypeID.get(plan.blueprintTypeID)?.blueprint.activity ??
+          'manufacturing'),
+    [catalog]
+  );
+  const activityLabelOf = useCallback(
+    (plan: BuildPlanRecord) => t(`industry.activity.${activityOfPlan(plan)}`),
+    [t, activityOfPlan]
+  );
   const [draggingPlanId, setDraggingPlanId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{
     overId: string;
@@ -187,14 +203,14 @@ export function BuildPlanList({
       else byGroup.set(groupId, [plan]);
     }
     for (const [groupId, members] of byGroup) {
-      byGroup.set(groupId, [...sortPlans(members, sort, statsByPlanId)]);
+      byGroup.set(groupId, [...sortPlans(members, sort, statsByPlanId, activityLabelOf)]);
     }
     return {
       membersByGroup: byGroup,
-      ungrouped: [...sortPlans(loose, sort, statsByPlanId)],
+      ungrouped: [...sortPlans(loose, sort, statsByPlanId, activityLabelOf)],
       groupOfPlan: ofPlan,
     };
-  }, [visiblePlans, groups, sort, statsByPlanId]);
+  }, [visiblePlans, groups, sort, statsByPlanId, activityLabelOf]);
 
   const draggingPlan =
     draggingPlanId === null ? undefined : plans.find((p) => p.id === draggingPlanId);
@@ -228,6 +244,7 @@ export function BuildPlanList({
     const hovered = dropTarget !== null && dropTarget.overId === planDropId(plan.id);
     return {
       plan,
+      activity: activityOfPlan(plan),
       active: plan.id === selectedId,
       dropKind: !hovered
         ? null
@@ -254,6 +271,7 @@ export function BuildPlanList({
     <BlueprintPicker
       catalog={catalog}
       onPick={onCreate}
+      onPickInvention={onCreateInvention}
       ownedBlueprints={ownedBlueprints}
       className="min-w-0 flex-1 basis-48"
     />
@@ -358,6 +376,13 @@ export function BuildPlanList({
             >
               <span className="flex-1">{t('industry.comparePlanColumn')}</span>
               <BuildPlanSortHeader
+                sortKey="activity"
+                label={t('industry.typeColumn')}
+                sort={sort}
+                onSort={cycleSort}
+                className="hidden w-32 shrink-0 sm:block"
+              />
+              <BuildPlanSortHeader
                 sortKey="profit"
                 label={t('industry.profitColumn')}
                 sort={sort}
@@ -389,7 +414,8 @@ export function BuildPlanList({
             <ul className="rounded-xs border border-line">
               {groups.map((group) => {
                 const members = membersByGroup.get(group.id) ?? [];
-                const selectedCount = members.filter((p) => compareSelectedIds.has(p.id)).length;
+                const comparable = members.filter(isManufacturingPlan);
+                const selectedCount = comparable.filter((p) => compareSelectedIds.has(p.id)).length;
                 return (
                   <Fragment key={group.id}>
                     <GroupHeader
@@ -399,7 +425,7 @@ export function BuildPlanList({
                       dropActive={dropTarget?.groupId === group.id}
                       compareMode={compareMode}
                       membersSelected={
-                        members.length > 0 && selectedCount === members.length
+                        comparable.length > 0 && selectedCount === comparable.length
                           ? 'all'
                           : selectedCount > 0
                             ? 'some'
@@ -411,7 +437,7 @@ export function BuildPlanList({
                       onDelete={() => onDeleteGroup(group.id)}
                       stats={statsByGroupId.get(group.id)}
                       onToggleAllMembers={(selected) => {
-                        for (const member of members) {
+                        for (const member of comparable) {
                           if (compareSelectedIds.has(member.id) !== selected) {
                             onToggleCompareSelected(member.id);
                           }

@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const fetchSystemRecentKills = vi.fn();
 const fetchRegionRecentKills = vi.fn();
 vi.mock('@/lib/zkillboard', () => ({
-  fetchSystemRecentKills: (id: number) => fetchSystemRecentKills(id),
-  fetchRegionRecentKills: (id: number) => fetchRegionRecentKills(id),
+  KILLS_HOUR_SECONDS: 3600,
+  KILLS_DAY_SECONDS: 86400,
+  fetchSystemRecentKills: (id: number, seconds: number) => fetchSystemRecentKills(id, seconds),
+  fetchRegionRecentKills: (id: number, seconds: number) => fetchRegionRecentKills(id, seconds),
 }));
 
 const getUniverseStargate = vi.fn();
@@ -38,6 +40,7 @@ const {
   loadTypeGroups,
   resolveKillLocations,
 } = await import('./routeKillsData');
+const { KILLS_DAY_SECONDS, KILLS_HOUR_SECONDS } = await import('@/lib/zkillboard');
 
 beforeEach(() => {
   clearRouteKillCaches();
@@ -64,6 +67,17 @@ describe('loadSystemRecentKills', () => {
     fetchSystemRecentKills.mockResolvedValue({ ok: true, kills: [] });
     await Promise.all([loadSystemRecentKills(1, 0), loadSystemRecentKills(1, 0)]);
     expect(fetchSystemRecentKills).toHaveBeenCalledTimes(1);
+  });
+
+  it('caches the hour and the day of one system separately', async () => {
+    fetchSystemRecentKills.mockResolvedValue({ ok: true, kills: [] });
+    await loadSystemRecentKills(1, 0);
+    await loadSystemRecentKills(1, 0, 86400);
+    await loadSystemRecentKills(1, 1, 86400);
+    expect(fetchSystemRecentKills.mock.calls).toEqual([
+      [1, 3600],
+      [1, 86400],
+    ]);
   });
 
   it('does not cache a failure, so the next look retries', async () => {
@@ -159,6 +173,16 @@ describe('loadRegionRecentKills', () => {
     fetchRegionRecentKills.mockResolvedValue({ ok: true, bySystem: new Map() });
     await Promise.all([loadRegionRecentKills(1, 0), loadRegionRecentKills(1, 0)]);
     expect(fetchRegionRecentKills).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the last hour and the last 24 hours apart', async () => {
+    fetchRegionRecentKills.mockResolvedValue({ ok: true, bySystem: new Map() });
+    await loadRegionRecentKills(1, 0);
+    await loadRegionRecentKills(1, 0, KILLS_DAY_SECONDS);
+    expect(fetchRegionRecentKills.mock.calls).toEqual([
+      [1, KILLS_HOUR_SECONDS],
+      [1, KILLS_DAY_SECONDS],
+    ]);
   });
 
   it('does not cache a failure, so the next look retries', async () => {

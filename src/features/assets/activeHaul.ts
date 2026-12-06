@@ -1,5 +1,6 @@
 import type { ConsolidationLine } from '@/engine/assets/consolidation';
-import type { MovePlan } from '@/engine/assets/movePlan';
+import { haulerLines, type MovePlan, type ShipLoad } from '@/engine/assets/movePlan';
+import { mergeStacks } from '@/engine/route/haulPlan';
 import type {
   HaulCharacterInput,
   HaulLeg,
@@ -9,6 +10,8 @@ import type {
   HaulStack,
 } from '@/engine/route/haulPlan';
 import { replanInputs } from '@/engine/route/haulProgress';
+import type { StopRef } from '@/engine/route/stopRef';
+import { capStops } from '@/engine/route/tripPlan';
 import { loadCurrentSystemId } from '@/features/route/currentSystem';
 import { loadJumpBasis } from '@/features/route/jumpBasis';
 import { planLocalHaul } from '@/features/route/localRoute';
@@ -135,6 +138,24 @@ export function carriableStacks(
   return stacks;
 }
 
+export function shipLoadStacks(
+  load: ShipLoad,
+  name: (typeId: number) => string,
+  unitIsk?: ReadonlyMap<number, number>
+): HaulStack[] {
+  return mergeStacks(
+    load.haul.holds.flatMap((hold) =>
+      hold.lines.map((l) => ({
+        typeId: l.typeId,
+        name: name(l.typeId),
+        quantity: l.quantity,
+        unitM3: l.m3 / l.quantity,
+        ...(unitIsk?.has(l.typeId) ? { unitIsk: unitIsk.get(l.typeId) } : {}),
+      }))
+    )
+  );
+}
+
 export interface BuildHaulArgs {
   plan: MovePlan;
   destination: HaulPlace;
@@ -162,20 +183,33 @@ export async function buildActiveHaul(args: BuildHaulArgs): Promise<ActiveHaul |
           : { systemId, stationId: null, name: entry?.name ?? String(systemId) };
       const hauled = (locationId: number) =>
         active?.pickups.find((h) => h.characterId === c.characterId && h.locationId === locationId);
-      const pickups: HaulPickupInput[] = c.pickups.map((p) => ({
-        locationId: p.locationId,
-        systemId: systems.get(p.locationId) ?? null,
-        stationId: stationIds.get(p.locationId) ?? null,
-        name: places.get(p.locationId) ?? String(p.locationId),
-        m3: carriableM3(plan, c.characterId, p.locationId, p.totalM3),
-        stacks: carriableStacks(plan, c.characterId, p.locationId, p.lines, name, unitIsk),
-        ships: [
-          ...p.ships.map((s) => name(s.typeId)),
-          ...(hauled(p.locationId)?.tooBigShips.flatMap((s) =>
-            Array<string>(s.quantity).fill(name(s.typeId))
-          ) ?? []),
-        ],
-      }));
+      const pickups: HaulPickupInput[] = c.pickups.map((p) => {
+        const left = haulerLines(p);
+        const loaded = new Set(p.shipLoads.map((l) => l.itemId));
+        return {
+          locationId: p.locationId,
+          systemId: systems.get(p.locationId) ?? null,
+          stationId: stationIds.get(p.locationId) ?? null,
+          name: places.get(p.locationId) ?? String(p.locationId),
+          m3: carriableM3(
+            plan,
+            c.characterId,
+            p.locationId,
+            left.reduce((sum, l) => sum + (l.m3 ?? 0), 0)
+          ),
+          stacks: carriableStacks(plan, c.characterId, p.locationId, left, name, unitIsk),
+          ships: [
+            ...p.ships.filter((s) => !loaded.has(s.itemId)).map((s) => name(s.typeId)),
+            ...(hauled(p.locationId)?.tooBigShips.flatMap((s) =>
+              Array<string>(s.quantity).fill(name(s.typeId))
+            ) ?? []),
+          ],
+          loadedShips: p.shipLoads.map((l) => ({
+            ship: name(l.typeId),
+            stacks: shipLoadStacks(l, name, unitIsk),
+          })),
+        };
+      });
       return { characterId: c.characterId, name: c.name, start, pickups, flown: [] };
     })
   );
@@ -242,9 +276,17 @@ export function legRouteHref(leg: HaulLeg): string | null {
   ]);
 }
 
-export function sectionRouteHref(legs: readonly HaulLeg[], from: HaulPlace | null): string | null {
-  const stops = legs.flatMap((leg) =>
+function sectionStops(legs: readonly HaulLeg[]): StopRef[] {
+  return legs.flatMap((leg) =>
     leg.to.systemId === null ? [] : [{ systemId: leg.to.systemId, stationId: leg.to.stationId }]
   );
+}
+
+export function sectionRouteHref(legs: readonly HaulLeg[], from: HaulPlace | null): string | null {
+  const stops = sectionStops(legs);
   return stops.length === 0 ? null : routeStopsHref(from?.systemId ?? null, stops);
+}
+
+export function sectionRouteOverCap(legs: readonly HaulLeg[]): boolean {
+  return capStops(sectionStops(legs)).cut;
 }

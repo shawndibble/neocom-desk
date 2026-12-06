@@ -27,3 +27,7 @@ export function serializeStopRefs(refs: readonly StopRef[]): string | null {
     .map((ref) => (ref.stationId === null ? `${ref.systemId}` : `${ref.systemId}:${ref.stationId}`))
     .join(',');
 }
+
+export function dropAdjacentRepeats(stops: readonly StopRef[]): StopRef[] {
+  return stops.filter((stop, index) => stop.systemId !== stops[index - 1]?.systemId);
+}

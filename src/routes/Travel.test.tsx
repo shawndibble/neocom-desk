@@ -162,13 +162,11 @@ describe('Travel › Route Safety', () => {
     expect(await uedama.findByText('The Citadel')).toBeInTheDocument();
     expect(within(body[0]).getByText('The Forge')).toBeInTheDocument();
 
-    expect(routeFact('Chokepoints')).toBe('Uedama');
+    expect(routeFact('Chokepoints')).toBe('1');
     expect(routeFact('Jumps')).toBe('2');
-    expect(routeFact('High')).toBe('3');
-    expect(routeFact('Low')).toBe('0');
-    expect(routeFact('Null')).toBe('0');
     expect(routeFact('Lowest')).toBe('0.5');
-    expect(routeFact('Kills 1h')).toBe('12 ship · 4 pod');
+    expect(routeFact('Kills 1h')).toBe('16');
+    expect(screen.queryByRole('group', { name: 'Route summary' })).toBeNull();
   });
 
   it('tags a lawless system on its row, and nothing when none is listed', async () => {
@@ -347,7 +345,7 @@ describe('Travel › Route Safety', () => {
       http.post(`${ESI}/universe/names`, () =>
         HttpResponse.json([{ id: 200, name: 'Some Corp', category: 'corporation' }])
       ),
-      http.get('https://zkillboard.com/api/stats/characterID/42/', () =>
+      http.get('https://zkillboard.com/api/stats/characterID/42', () =>
         HttpResponse.json({ error: 'Invalid type or id' })
       )
     );

@@ -60,7 +60,7 @@ function Badge({ children }: { children: ReactNode }) {
 }
 
 function StopRow({
-  systemId,
+  rowId,
   index,
   name,
   systemName,
@@ -70,7 +70,7 @@ function StopRow({
   count,
   reducedMotion,
 }: {
-  systemId: number;
+  rowId: string;
   index: number;
   name: string;
   systemName: string | null;
@@ -82,7 +82,7 @@ function StopRow({
 }) {
   const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: systemId,
+    id: rowId,
     transition: reducedMotion ? null : undefined,
   });
   const hasMenu = count > 1;
@@ -152,6 +152,65 @@ function StopRow({
   );
 }
 
+function StopOrderFields({
+  stopCount,
+  settings,
+  onSettingsChange,
+  canOptimize,
+  optimizeBlocked,
+  orderNote,
+}: {
+  stopCount: number;
+  settings: StopOrderSettings;
+  onSettingsChange: (patch: Partial<StopOrderSettings>) => void;
+  canOptimize: boolean;
+  optimizeBlocked: string | null;
+  orderNote: string | null;
+}) {
+  const { t } = useTranslation();
+  const optionsOn = canOptimize && settings.optimize;
+  return (
+    <fieldset className="space-y-1.5">
+      <legend className="sr-only">{t('travel.stops.orderLegend')}</legend>
+      <label className={`flex items-center gap-2 font-semibold ${tappableRowClassName}`}>
+        <Checkbox
+          role="switch"
+          checked={settings.optimize}
+          disabled={!canOptimize}
+          onChange={(event) => onSettingsChange({ optimize: event.target.checked })}
+        />
+        {t('travel.stops.optimize')}
+      </label>
+      <div className="space-y-1.5 pl-6">
+        <label className={`flex items-center gap-2 ${tappableRowClassName}`}>
+          <Checkbox
+            checked={optionsOn && settings.returnToStart}
+            disabled={!optionsOn}
+            onChange={(event) => onSettingsChange({ returnToStart: event.target.checked })}
+          />
+          {t('travel.stops.returnToStart')}
+        </label>
+        <label className={`flex items-center gap-2 ${tappableRowClassName}`}>
+          <Checkbox
+            checked={optionsOn && settings.keepLastStopLast}
+            disabled={!optionsOn}
+            onChange={(event) => onSettingsChange({ keepLastStopLast: event.target.checked })}
+          />
+          {t('travel.stops.keepLastStopLast')}
+        </label>
+      </div>
+      {optimizeBlocked !== null && stopCount > 1 && (
+        <p className="text-text-dim">{optimizeBlocked}</p>
+      )}
+      {orderNote !== null && (
+        <LiveNote className="rounded-xs border border-dashed border-line px-2 py-1.5">
+          {orderNote}
+        </LiveNote>
+      )}
+    </fieldset>
+  );
+}
+
 export function StopsPanel({
   fromId,
   fromName,
@@ -166,6 +225,8 @@ export function StopsPanel({
   orderNote,
   nameOf,
   quickPicks,
+  shipField,
+  shipName = null,
 }: {
   fromId: number | null;
   fromName: string;
@@ -176,10 +237,12 @@ export function StopsPanel({
   onStopsChange: (next: StopRef[], picked?: PickedStation) => void;
   settings: StopOrderSettings;
   onSettingsChange: (patch: Partial<StopOrderSettings>) => void;
-  optimizeBlocked: boolean;
+  optimizeBlocked: string | null;
   orderNote: string | null;
-  nameOf: (systemId: number) => string;
+  nameOf: (systemId: number, stationId?: number | null) => string;
   quickPicks?: ReactNode;
+  shipField?: ReactNode;
+  shipName?: string | null;
 }) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
@@ -191,13 +254,25 @@ export function StopsPanel({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
   const stopIds = useMemo(() => stops.map((stop) => stop.systemId), [stops]);
-  const position = (systemId: number | string) => stopIds.indexOf(Number(systemId)) + 1;
+  const rowIds = useMemo(
+    () =>
+      stopIds.map(
+        (id, index) => `${id}#${stopIds.slice(0, index).filter((other) => other === id).length}`
+      ),
+    [stopIds]
+  );
+  const indexOf = (rowId: number | string) => rowIds.indexOf(String(rowId));
+  const position = (rowId: number | string) => indexOf(rowId) + 1;
+  const nameAt = (rowId: number | string) => {
+    const stop = stops[indexOf(rowId)];
+    return stop ? nameOf(stop.systemId, stop.stationId) : '';
+  };
   const announcements: Announcements = {
-    onDragStart: ({ active }) => t('travel.stops.dragStart', { name: nameOf(Number(active.id)) }),
+    onDragStart: ({ active }) => t('travel.stops.dragStart', { name: nameAt(active.id) }),
     onDragOver: ({ active, over }) =>
       over
         ? t('travel.stops.dragOver', {
-            name: nameOf(Number(active.id)),
+            name: nameAt(active.id),
             position: position(over.id),
             total: stops.length,
           })
@@ -205,12 +280,12 @@ export function StopsPanel({
     onDragEnd: ({ active, over }) =>
       over
         ? t('travel.stops.dragEnd', {
-            name: nameOf(Number(active.id)),
+            name: nameAt(active.id),
             position: position(over.id),
             total: stops.length,
           })
         : undefined,
-    onDragCancel: ({ active }) => t('travel.stops.dragCancel', { name: nameOf(Number(active.id)) }),
+    onDragCancel: ({ active }) => t('travel.stops.dragCancel', { name: nameAt(active.id) }),
   };
   const taken = useMemo(
     () => new Set(fromId === null ? stopIds : [fromId, ...stopIds]),
@@ -221,12 +296,12 @@ export function StopsPanel({
   const remove = (index: number) => onStopsChange(stops.filter((_, at) => at !== index));
   function handleDragEnd({ active, over }: DragEndEvent) {
     if (!over || active.id === over.id) return;
-    move(stopIds.indexOf(Number(active.id)), stopIds.indexOf(Number(over.id)));
+    move(indexOf(active.id), indexOf(over.id));
   }
 
   const full = stops.length >= MAX_STOPS;
-  const canOptimize = stops.length > 1 && !optimizeBlocked;
-  const optionsOn = canOptimize && settings.optimize;
+  const canOptimize = stops.length > 1 && optimizeBlocked === null;
+  const summary = t('travel.stops.summary', { from: fromName, count: stops.length });
 
   return (
     <CollapsiblePanel
@@ -237,7 +312,7 @@ export function StopsPanel({
       labels={{ show: t('travel.stops.edit'), hide: t('travel.stops.done') }}
       collapsedSummary={
         <p className="text-xs">
-          {t('travel.stops.summary', { from: fromName, count: stops.length })}
+          {shipName === null ? summary : t('travel.stops.summaryShip', { summary, ship: shipName })}
         </p>
       }
     >
@@ -290,7 +365,7 @@ export function StopsPanel({
                 screenReaderInstructions: { draggable: t('travel.stops.dragInstructions') },
               }}
             >
-              <SortableContext items={stopIds} strategy={verticalListSortingStrategy}>
+              <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
                 <ol
                   aria-label={t('travel.stops.listLabel')}
                   data-stops-list
@@ -298,10 +373,10 @@ export function StopsPanel({
                 >
                   {stops.map(({ systemId, stationId }, index) => (
                     <StopRow
-                      key={systemId}
-                      systemId={systemId}
+                      key={rowIds[index]}
+                      rowId={rowIds[index]}
                       index={index}
-                      name={nameOf(systemId)}
+                      name={nameOf(systemId, stationId)}
                       systemName={
                         stationId === null ? null : (systems?.get(systemId)?.name ?? null)
                       }
@@ -335,46 +410,21 @@ export function StopsPanel({
               )}
             </div>
           )}
-        </div>{' '}
-        {stops.length > 0 && (
-          <fieldset className="space-y-1.5 border-t border-line pt-3 md:border-t-0 md:border-l md:pl-6 md:pt-0">
-            <legend className="sr-only">{t('travel.stops.orderLegend')}</legend>
-            <label className={`flex items-center gap-2 font-semibold ${tappableRowClassName}`}>
-              <Checkbox
-                role="switch"
-                checked={settings.optimize}
-                disabled={!canOptimize}
-                onChange={(event) => onSettingsChange({ optimize: event.target.checked })}
+        </div>
+        {(stops.length > 0 || shipField) && (
+          <div className="divide-y divide-line border-t border-line pt-3 md:border-t-0 md:border-l md:pl-6 md:pt-0 [&>*+*]:pt-3 [&>*:not(:last-child)]:pb-3">
+            {stops.length > 0 && (
+              <StopOrderFields
+                stopCount={stops.length}
+                settings={settings}
+                onSettingsChange={onSettingsChange}
+                canOptimize={canOptimize}
+                optimizeBlocked={optimizeBlocked}
+                orderNote={orderNote}
               />
-              {t('travel.stops.optimize')}
-            </label>
-            <div className="space-y-1.5 pl-6">
-              <label className={`flex items-center gap-2 ${tappableRowClassName}`}>
-                <Checkbox
-                  checked={optionsOn && settings.returnToStart}
-                  disabled={!optionsOn}
-                  onChange={(event) => onSettingsChange({ returnToStart: event.target.checked })}
-                />
-                {t('travel.stops.returnToStart')}
-              </label>
-              <label className={`flex items-center gap-2 ${tappableRowClassName}`}>
-                <Checkbox
-                  checked={optionsOn && settings.keepLastStopLast}
-                  disabled={!optionsOn}
-                  onChange={(event) => onSettingsChange({ keepLastStopLast: event.target.checked })}
-                />
-                {t('travel.stops.keepLastStopLast')}
-              </label>
-            </div>
-            {optimizeBlocked && stops.length > 1 && (
-              <p className="text-text-dim">{t('travel.stops.optimizeBlocked')}</p>
             )}
-            {orderNote !== null && (
-              <LiveNote className="rounded-xs border border-dashed border-line px-2 py-1.5">
-                {orderNote}
-              </LiveNote>
-            )}
-          </fieldset>
+            {shipField && <div>{shipField}</div>}
+          </div>
         )}
       </div>
     </CollapsiblePanel>

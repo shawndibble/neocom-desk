@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { contestedQuarters, incursionRoles, regionMainHolders, topHolders } from './layerScales';
+import {
+  contestedQuarters,
+  incursionRoles,
+  OTHER_ALLIANCE_COLOR,
+  regionMainHolders,
+  SOV_HUES,
+  sovMark,
+  topHolders,
+} from './layerScales';
 
 describe('topHolders', () => {
   it('ranks by system count, ties by lower id, capped at the limit', () => {
@@ -8,6 +16,24 @@ describe('topHolders', () => {
   it('returns fewer when there are fewer', () => {
     expect(topHolders([4], 10)).toEqual([4]);
     expect(topHolders([], 10)).toEqual([]);
+  });
+  it('names twenty holders by default', () => {
+    const ids = Array.from({ length: 25 }, (_, i) => i + 1);
+    expect(topHolders(ids)).toHaveLength(20);
+  });
+});
+
+describe('sovMark', () => {
+  it('fills the ten largest with their own hue', () => {
+    expect(sovMark(0)).toEqual({ hue: SOV_HUES[0], hollow: false });
+    expect(sovMark(9)).toEqual({ hue: SOV_HUES[9], hollow: false });
+  });
+  it('rings the next ten in the same hues', () => {
+    expect(sovMark(10)).toEqual({ hue: SOV_HUES[0], hollow: true });
+    expect(sovMark(19)).toEqual({ hue: SOV_HUES[9], hollow: true });
+  });
+  it('fills every unranked alliance in the one Other alliance grey', () => {
+    expect(sovMark(null)).toEqual({ hue: OTHER_ALLIANCE_COLOR, hollow: false });
   });
 });
 

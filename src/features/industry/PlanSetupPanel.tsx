@@ -42,15 +42,15 @@ interface PlanSetupPanelProps {
   toggleIncludeReactions: (include: boolean) => void;
 }
 
-function PlanSetupSection({
+export function PlanSetupSection<Id extends string>({
   id,
   openedAt,
   title,
   value,
   children,
 }: {
-  id: PlanSetupSectionId;
-  openedAt: PlanSetupSectionId | null;
+  id: Id;
+  openedAt: Id | null;
   title: string;
   value: string;
   children: ReactNode;

@@ -60,6 +60,10 @@ itself under a Jump Drive Range. Progress is `followProgress(rows,
 stopIndexes, systemId, after)`; the next three systems' gate kills reuse `useGateKills`, whose
 loaders are already cached for the trip.
 
+The newest group of linked kills near the trip (`LinkedKillsMapLine`, `../LinkedKills.tsx`, over
+`useLinkedKills`) is one truncated line in whichever box shows: the trip chip, or this strip
+while Follow is on. Route Safety shows up to three under its route strip.
+
 ## Seams for Phase 2
 
 Each folder is discovered with `import.meta.glob`. Add a file; do not edit a list.
@@ -86,6 +90,12 @@ Default-export `defineLayer<V>({...})` (`layers/types.ts`, type `MapLayer<V>`):
 - `regionTint?(data, systems): Map<regionId, colour>`: Sov holder's influence map.
 - `legend(data, t): LegendEntry[]` and `ageNote?(data, t, now)`. A `LegendEntry` is a dot,
   a ring (`ring`) or the warning triangle (`warn`, Gate kills).
+- `legendKey?(value)`: opts the layer into a filtering legend. Each `LegendEntry` with a
+  `key` becomes a toggle, and `withHidden` (from `useColorBy`) drops every system whose
+  value maps to a hidden key to the faint dot, with no figure or heat, and reruns
+  `regionTint` on the shown values only (Sov: each region takes the main holder among
+  the alliances still shown). Sov holder uses it; the hidden set resets when the layer
+  changes.
 
 While `status` is not `ready` the map draws grey dots. The legend says it is loading; a failed layer says so in the toolbar, with its Retry. `useLayerFeed` reloads each `STALE_AFTER.default` window (`useWindowedLoad`) and keeps the last values on screen while it does; a failed refresh still shows the cached values, because `loadWithCache` falls back to its stored row.
 Count layers use `src/engine/starMap/countScale.ts`: `JUMP_BUCKETS`, `NPC_KILL_BUCKETS`,
@@ -185,6 +195,15 @@ jump drive, the picker's first item is that hull ("Your Bane") and the range is 
 own; otherwise the class defaults to the ship's class. A class the pilot picks wins. The
 trip planner's `useRouteJump` still reads `shipMass.json` on every Map open; that is Route
 Safety's, left as it is.
+
+While a range is on, the overlay also rings each lit system with a **Dock** for the chosen class
+(or the route hull) in `TEXT`, with its own legend entry: `useDockPlaces` from
+`features/route/routeDocks.ts` and `docksBySystem` from `src/engine/route/docks.ts`, the same
+places Route Safety marks.
+
+The trip overlay draws the same ring around each jump landing where the route ship can dock
+(`useRouteDocks`), and the system panel's contents section lists the known structures in the
+system (`useDockPlaces`) under its Stations list.
 
 Classes leave out hulls whose range differs from the class: Lancer dreads (group 4594,
 4 LY base, 8 LY at V against the class's 7), the Rorqual (883) and group 5120 (3.75 LY).

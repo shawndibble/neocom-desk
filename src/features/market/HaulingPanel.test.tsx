@@ -108,6 +108,7 @@ const ANY_FROM_READY: HaulingScanState = {
 };
 
 let mainState: HaulingScanState | null = null;
+let orderSlots: { free: number; total: number } | null = null;
 const scanModes: string[] = [];
 const scanCalls: { from: unknown; to: unknown; enabled: boolean }[] = [];
 vi.mock('./useHaulingScan', () => ({
@@ -125,6 +126,9 @@ vi.mock('./useHaulingScan', () => ({
     return { state, refresh: vi.fn() };
   },
   useHaulingFees: () => ({ accountingLevel: 5, brokerRelationsLevel: 4, at: () => FEES }),
+}));
+vi.mock('./useOrderSlots', () => ({
+  useOrderSlots: () => ({ slots: orderSlots, reload: vi.fn() }),
 }));
 
 let fillState: HaulingFillScanState = { status: 'idle' };
@@ -229,6 +233,7 @@ function setCargo(m3: number) {
 beforeEach(() => {
   useActiveCharacter.setState({ activeCharacterId: null });
   mainState = null;
+  orderSlots = null;
   fillState = { status: 'idle' };
   fillInput = null;
   fillFind.mockClear();
@@ -410,12 +415,44 @@ describe('HaulingPanel trip rail', () => {
     expect(await screen.findByLabelText('Multibuy list')).toHaveTextContent('Damage Control II');
   });
 
+  it('copies a multisell list of the trip at its sell prices', async () => {
+    const user = userEvent.setup();
+    let copied = '';
+    configureClipboard(async (text: string) => {
+      copied = text;
+    });
+    renderPanel();
+    await user.click(screen.getByRole('button', { name: 'Copy multisell' }));
+    expect(copied).toMatch(/^Damage Control II \d+\.\d{2}$/);
+  });
+
+  it('opens the multisell list, not the multibuy list, when the clipboard refuses a multisell copy', async () => {
+    const user = userEvent.setup();
+    configureClipboard(async () => {
+      throw new Error('denied');
+    });
+    renderPanel();
+    await user.click(screen.getByRole('button', { name: 'Copy multisell' }));
+    expect(await screen.findByLabelText('Multisell list')).toHaveTextContent(
+      /Damage Control II \d+\.\d{2}/
+    );
+  });
+
   it('names the lane and its profit per jump', () => {
     renderPanel();
     expect(jumpCalls.at(-1)).toEqual([JITA.systemId, AMARR.systemId]);
     expect(screen.getByText(/Jita to Amarr ·/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^9 jumps/ })).toBeInTheDocument();
     expect(screen.getByText('Profit per jump (9)')).toBeInTheDocument();
+  });
+
+  it('shows the free order slots when listing, and not when selling into buy orders', () => {
+    orderSlots = { free: 12, total: 77 };
+    renderPanel();
+    expect(screen.getByText('12 free of 77')).toBeInTheDocument();
+    cleanup();
+    renderPanel('from=jita&to=amarr&mode=instant');
+    expect(screen.queryByText('12 free of 77')).toBeNull();
   });
 
   it('with no Cargo Space set, offers no fill', () => {

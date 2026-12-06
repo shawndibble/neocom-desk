@@ -228,4 +228,28 @@ describe('replanInputs', () => {
       ['Amarr', 0, ['Merlin']],
     ]);
   });
+
+  it("keeps a loaded flight's load with its ship, not in the hauler's stock", () => {
+    const trit = { typeId: 34, name: 'Tritanium', unitM3: 1, quantity: 80 };
+    const flights: HaulSection = {
+      characterId: 1,
+      name: 'Alice',
+      trips: 2,
+      legs: [
+        leg(0, 'pickup', jita, amarr, { m3: 20, stacks: [{ ...trit, quantity: 20 }] }),
+        leg(1, 'delivery', amarr, jita, { m3: 20 }),
+        leg(2, 'pickup', jita, amarr, { trip: 2, m3: 80, ships: ['Raven'], stacks: [trit] }),
+        leg(3, 'delivery', amarr, jita, { trip: 2, m3: 80, ships: ['Raven'] }),
+      ],
+    };
+    const { characters } = replanInputs({ ...plan, sections: [flights] }, []);
+    expect(characters[0]?.pickups).toEqual([
+      expect.objectContaining({
+        m3: 20,
+        stacks: [{ ...trit, quantity: 20 }],
+        loadedShips: [{ ship: 'Raven', stacks: [trit] }],
+      }),
+    ]);
+    expect(characters[0]?.pickups[0]?.ships).toBeUndefined();
+  });
 });

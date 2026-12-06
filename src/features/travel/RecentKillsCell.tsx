@@ -5,6 +5,7 @@ import type { KillTags, RecentKillLocation } from '@/engine/route/recentKills';
 import { zkillFailureKey } from '@/lib/zkillFailureKey';
 import { KillLocationModal } from './KillLocationModal';
 import type { RouteKillsCell } from './useRouteKills';
+import { KILLS_DAY_SECONDS } from '@/lib/zkillboard';
 
 const BADGE = 'rounded-xs px-1.5 text-[0.6875rem]';
 
@@ -67,11 +68,10 @@ function LocationLine({
         <KillLocationModal
           open
           onClose={() => setOpen(false)}
-          systemId={systemId}
-          systemName={systemName}
+          title={`${location.name ?? t('travel.kills.modal.elsewhere')} · ${systemName}`}
+          zkillSystemId={systemId}
           locations={[location]}
           hulls={location.hulls}
-          scope="location"
         />
       )}
     </span>
@@ -99,10 +99,7 @@ export function RecentKillsCell({
   }
   const { summary } = cell;
   return (
-    <span
-      className="inline-flex flex-wrap items-center gap-x-3 text-left"
-      data-dense-omit={summary.count === 0 ? '' : undefined}
-    >
+    <span className="space-x-3 text-left" data-dense-omit={summary.count === 0 ? '' : undefined}>
       {summary.count > 0 ? (
         <button
           type="button"
@@ -128,11 +125,15 @@ export function RecentKillsCell({
         <KillLocationModal
           open
           onClose={() => setSystemOpen(false)}
-          systemId={systemId}
-          systemName={systemName}
+          title={t(
+            cell.pastSeconds === KILLS_DAY_SECONDS
+              ? 'travel.kills.modal.systemDay'
+              : 'travel.kills.modal.system',
+            { system: systemName }
+          )}
+          zkillSystemId={systemId}
           locations={summary.locations}
           hulls={summary.hulls}
-          scope="system"
         />
       )}
     </span>
@@ -152,7 +153,15 @@ export function RecentKillsDetail({
   if (cell.status !== 'ready') return null;
   const elsewhere = cell.summary.locations.filter((location) => !location.onPath);
   if (elsewhere.length === 0)
-    return <p className="text-text-dim">{t('travel.kills.noneElsewhere')}</p>;
+    return (
+      <p className="text-text-dim">
+        {t(
+          cell.pastSeconds === KILLS_DAY_SECONDS
+            ? 'travel.kills.noneElsewhereDay'
+            : 'travel.kills.noneElsewhere'
+        )}
+      </p>
+    );
   return (
     <ul className="space-y-0.5">
       {elsewhere.map((location) => (

@@ -217,6 +217,7 @@ export const BUILD_PLANS = defineEditableCollection<BuildPlanRecord, RemoteBuild
       ...(p.reactionBuildLocationName !== undefined
         ? { reactionBuildLocationName: p.reactionBuildLocationName }
         : {}),
+      ...(p.invention !== undefined ? { invention: p.invention } : {}),
       updatedAt: p.updatedAt,
       ownerHash,
       deleted: false,
@@ -270,6 +271,7 @@ export const BUILD_PLANS = defineEditableCollection<BuildPlanRecord, RemoteBuild
     ...(r.reactionBuildLocationName !== undefined
       ? { reactionBuildLocationName: r.reactionBuildLocationName }
       : {}),
+    ...(r.invention !== undefined ? { invention: r.invention } : {}),
     updatedAt: r.updatedAt,
   }),
 });
@@ -372,6 +374,7 @@ export const PRODUCTION_RUNS = defineEditableCollection<
     loggedAt: r.loggedAt,
     updatedAt: r.updatedAt,
     ...(r.sourceJobId !== undefined && { sourceJobId: r.sourceJobId }),
+    ...(r.invention !== undefined && { invention: r.invention }),
     ownerHash,
     deleted: false,
   }),
@@ -387,6 +390,7 @@ export const PRODUCTION_RUNS = defineEditableCollection<
     loggedAt: r.loggedAt,
     updatedAt: r.updatedAt,
     ...(r.sourceJobId !== undefined && { sourceJobId: r.sourceJobId }),
+    ...(r.invention !== undefined && { invention: r.invention }),
   }),
 });
 

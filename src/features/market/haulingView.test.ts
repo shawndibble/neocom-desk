@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { filterHaulingRows, formatDaysToSell, toViewRows } from './haulingView';
+import {
+  filterHaulingRows,
+  formatDaysToSell,
+  toViewRows,
+  withCandidateDemand,
+} from './haulingView';
 import { planTrip } from '@/engine/market/haulingPlan';
 import type { HaulingScanRow, InstantHaulingScanRow, ListHaulingScanRow } from './haulingData';
 import { TRADE_HUBS } from '@/market/hubs';
@@ -282,5 +287,24 @@ describe('formatDaysToSell', () => {
     expect(formatDaysToSell(0.2)).toBe('1');
     expect(formatDaysToSell(6.6)).toBe('7');
     expect(formatDaysToSell(400)).toBe('99+');
+  });
+});
+
+describe('withCandidateDemand', () => {
+  it('keeps the lane row when the plan used all of its demand', () => {
+    const [row] = toViewRows([scanRow({ typeId: 1 })], FEES_AT);
+    expect(withCandidateDemand(row, row!.candidate)).toBe(row);
+  });
+
+  it('shows only the demand an earlier hub left when the plan trimmed it', () => {
+    const [row] = toViewRows([scanRow({ typeId: 1 })], FEES_AT);
+    const trimmed = withCandidateDemand(row, { ...row!.candidate, demandCapUnits: 20 })!;
+    expect(trimmed.mode === 'list' && trimmed.sale.demandCapUnits).toBe(20);
+    expect(trimmed.suggestedUnits).toBeLessThanOrEqual(20);
+  });
+
+  it('is nothing without a lane row', () => {
+    const [row] = toViewRows([scanRow({ typeId: 1 })], FEES_AT);
+    expect(withCandidateDemand(undefined, row!.candidate)).toBeUndefined();
   });
 });

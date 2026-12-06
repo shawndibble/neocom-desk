@@ -1,4 +1,5 @@
 import type { ConsolidationCharacter } from '@/engine/assets/consolidation';
+import type { ShipItem } from '@/engine/assets/movePlan';
 import type { CharacterAsset } from '@/esi/endpoints';
 
 export interface MovePlanSource {
@@ -87,4 +88,33 @@ export function fittedRigCounts(sources: readonly MovePlanSource[]): Map<number,
       if (a.location_type === 'item' && a.location_flag.startsWith('RigSlot'))
         counts.set(a.location_id, (counts.get(a.location_id) ?? 0) + 1);
   return counts;
+}
+
+const HOLD_OF_FLAG: Partial<Record<string, ShipItem['hold']>> = {
+  Cargo: 'cargo',
+  FleetHangar: 'fleetHangar',
+};
+
+export function shipContents(
+  sources: readonly MovePlanSource[],
+  shipTypeIds: ReadonlySet<number>
+): Map<number, ShipItem[]> {
+  const contents = new Map<number, ShipItem[]>();
+  for (const { assets } of sources) {
+    const ships = new Set(
+      assets.filter((a) => a.is_singleton && shipTypeIds.has(a.type_id)).map((a) => a.item_id)
+    );
+    for (const a of assets) {
+      if (a.location_type !== 'item' || !ships.has(a.location_id)) continue;
+      if (a.location_flag.startsWith('RigSlot') || a.location_flag === 'ShipHangar') continue;
+      const items = contents.get(a.location_id) ?? [];
+      items.push({
+        typeId: a.type_id,
+        quantity: a.quantity,
+        hold: HOLD_OF_FLAG[a.location_flag] ?? null,
+      });
+      contents.set(a.location_id, items);
+    }
+  }
+  return contents;
 }

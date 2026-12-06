@@ -8,6 +8,7 @@ import { tappableRowClassName } from '@/components/ui/controlStyles';
 import { Well } from '@/components/ui/Well';
 import {
   CUSTOM_HAULER_TYPE_ID,
+  haulerLines,
   type HaulerOverride,
   type MovePlan,
 } from '@/engine/assets/movePlan';
@@ -17,7 +18,7 @@ import { formatCubicMetres } from '@/lib/volume';
 import { createLocalSetting } from '@/lib/useLocalSetting';
 import { Rail, RailHeading, RailStop } from './MovePlanRail';
 import { PlanLine } from './MovePlanLine';
-import { PickupHaulList } from './MovePlanHauls';
+import { PickupHaulList, ShipLoadList } from './MovePlanHauls';
 import { HaulerPicker } from './MovePlanHaulerPicker';
 import { MaxIskInput } from './MovePlanMaxIsk';
 import { PlaceName } from './PlaceName';
@@ -193,7 +194,7 @@ export function PlanResult({
             </Well>
           )}
           {totals.totalM3 > 0 && <MaxIskInput value={maxIsk} onChange={onChangeMaxIsk} />}
-          {totals.totalM3 > 0 && (
+          {totals.haulM3 > 0 && (
             <p className="text-text-dim">
               {t(
                 state.haulerSizing === 'unavailable'
@@ -206,7 +207,7 @@ export function PlanResult({
           )}
         </>
       )}
-      {totals.totalM3 > 0 && (
+      {totals.haulM3 > 0 && (
         <HaulerPicker
           plan={plan}
           override={haulerOverride}
@@ -348,10 +349,11 @@ export function PlanResult({
                           )}
                         </p>
                       )}
+                      {p.shipLoads.length > 0 && <ShipLoadList loads={p.shipLoads} name={name} />}
                       {hauled && <PickupHaulList pickup={hauled} name={name} />}
                       <ul className="m-0 flex list-none flex-col p-0">
                         {!hauled &&
-                          p.lines.map((l) => (
+                          haulerLines(p).map((l) => (
                             <PlanLine
                               key={l.typeId}
                               name={name(l.typeId)}

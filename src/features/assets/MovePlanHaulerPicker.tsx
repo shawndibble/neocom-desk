@@ -50,10 +50,10 @@ export function HaulerPicker({
   const [text, setText] = useState(
     override && 'customM3' in override ? maskNumber(override.customM3) : ''
   );
-  const { totalM3 } = plan.totals;
+  const { haulM3 } = plan.totals;
   const problem = (raw: string) => {
     const value = unmaskNumber(raw);
-    return value === undefined ? 'invalid' : customM3Problem(value, totalM3);
+    return value === undefined ? 'invalid' : customM3Problem(value, haulM3);
   };
   const shown = customMode ? problem(text) : null;
   const suggestedId = plan.suggested?.hull.typeId;
@@ -72,7 +72,7 @@ export function HaulerPicker({
     if (value === CUSTOM) {
       setCustomMode(true);
       const start = Math.round(plan.active?.hull.capacityM3 ?? 0);
-      const seed = start > 0 && customM3Problem(start, totalM3) === null ? start : null;
+      const seed = start > 0 && customM3Problem(start, haulM3) === null ? start : null;
       setText(seed === null ? '' : maskNumber(seed));
       if (seed !== null) onPick({ customM3: seed });
       return;
@@ -198,7 +198,7 @@ export function HaulerPicker({
                 <FieldError id={errorId} className="text-xs">
                   {shown === 'tooSmall'
                     ? t('assets.movePlan.customTooSmall', {
-                        min: maskNumber(Math.ceil(totalM3 / MAX_CUSTOM_HAULS)),
+                        min: maskNumber(Math.ceil(haulM3 / MAX_CUSTOM_HAULS)),
                       })
                     : t('assets.movePlan.customInvalid')}
                 </FieldError>

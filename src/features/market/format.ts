@@ -1,3 +1,6 @@
+import type { TFunction } from 'i18next';
+import type { HoldUse, TripLine, TripPlan } from '@/engine/market/haulingPlan';
+import { formatCount } from '@/lib/formatCount';
 import { formatMarketIsk } from '@/lib/isk';
 import { fixed1, fixedFormat } from '@/lib/fixedFormat';
 import { shownSecurity } from '@/engine/securityStatus';
@@ -69,4 +72,30 @@ export function shownAddedM3(
 ): number {
   const moved = shownUsedM3(after) - shownUsedM3(before);
   return moved === 0 ? rawM3 : moved;
+}
+
+export const BINDING_KEYS = {
+  sales: 'market.hauling.rail.limitedSales',
+  space: 'market.hauling.rail.limitedSpace',
+  budget: 'market.hauling.rail.limitedBudget',
+  slots: 'market.hauling.rail.limitedSlots',
+} as const satisfies Record<NonNullable<TripPlan['binding']>, string>;
+
+export function slotsFreeText(t: TFunction, slots: { free: number; total: number }): string {
+  return t('market.hauling.slotsFree', {
+    free: formatCount(slots.free),
+    total: formatCount(slots.total),
+  });
+}
+
+export function loadNoteText(t: TFunction, line: TripLine, holds: readonly HoldUse[]): string {
+  const unit = line.volumeM3 > 0 ? `${formatCount(line.volumeM3)} m³ · ` : '';
+  const plainHold = holds.length === 1 && holds[0]!.kind === 'general';
+  const holdsText =
+    !plainHold && line.placements.length > 0
+      ? `${t('market.hauling.plan.inHolds', {
+          holds: line.placements.map((p) => t(`market.hauling.holds.${p.kind}`)).join(', '),
+        })} · `
+      : '';
+  return `${unit}${holdsText}${t(`market.hauling.limit.${line.limitedBy}`)}`;
 }

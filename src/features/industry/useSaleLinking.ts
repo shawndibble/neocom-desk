@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { db, type ProductionOrderWatchRecord, type ProductionSaleLinkRecord } from '@/db';
-import { markProductionRunDeleted, scheduleSync } from '@/sync';
+import { scheduleSync } from '@/sync';
 import { loadWalletTransactions } from '@/features/character/wallet';
 import { loadOrders } from '@/features/character/orders';
 import type { MarketOrder, WalletTransaction } from '@/esi/endpoints';
 import { unmaskNumber } from '@/lib/numberMask';
+import { useRunDelete } from './useRunDelete';
 
 export type SaleLinkingPickerKind = 'sale' | 'watch';
 
@@ -45,7 +46,7 @@ export function useSaleLinking(
   const [openOrders, setOpenOrders] = useState<MarketOrder[] | null>(null);
   const [manualSale, setManualSale] = useState<ManualSaleState | null>(null);
   const [refreshingRunId, setRefreshingRunId] = useState<string | null>(null);
-  const [deletingRunId, setDeletingRunId] = useState<string | null>(null);
+  const runDelete = useRunDelete();
 
   const linkedTransactionIds = new Set(
     saleLinks.flatMap((l) => (l.transactionId !== undefined ? [l.transactionId] : []))
@@ -155,20 +156,6 @@ export function useSaleLinking(
     closePicker();
   }
 
-  function confirmDeleteRun(runId: string) {
-    setDeletingRunId(runId);
-  }
-
-  function cancelDeleteRun() {
-    setDeletingRunId(null);
-  }
-
-  async function deleteRun() {
-    if (deletingRunId === null) return;
-    await markProductionRunDeleted(characterId, deletingRunId);
-    setDeletingRunId(null);
-  }
-
   async function refreshWatches(runId: string) {
     const watchesForRun = orderWatches.filter((w) => w.runId === runId && !w.closed);
     if (watchesForRun.length === 0) return;
@@ -222,7 +209,7 @@ export function useSaleLinking(
     manualSale,
     setManualSaleForm,
     refreshingRunId,
-    deletingRunId,
+    deletingRunId: runDelete.deletingRunId,
     openPicker,
     closePicker,
     openManualSale,
@@ -231,9 +218,9 @@ export function useSaleLinking(
     linkPastSale,
     watchOpenOrder,
     refreshWatches,
-    confirmDeleteRun,
-    cancelDeleteRun,
-    deleteRun,
+    confirmDeleteRun: (runId: string) => runDelete.confirmDeleteRun(characterId, runId),
+    cancelDeleteRun: runDelete.cancelDeleteRun,
+    deleteRun: runDelete.deleteRun,
   };
 }
 

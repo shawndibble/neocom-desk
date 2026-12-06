@@ -1,12 +1,15 @@
-import type { ComponentProps } from 'react';
+import { useMemo, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Disclosure, Modal } from '@/components/ui';
 import type { FittingSlotKind } from '@/engine/fittings/types';
 import { FittingAffectedByPanel } from '@/features/fittings/FittingAffectedByPanel';
 import { ModuleRow } from '@/features/fittings/FittingModuleRow';
 import { FittingMutationPanel } from '@/features/fittings/FittingMutationPanel';
+import { FittingVariationCompare } from '@/features/fittings/FittingVariationCompare';
 import { FittingVariationsPanel } from '@/features/fittings/FittingVariationsPanel';
 import { catalogueTypeName } from '@/features/fittings/useFittingCatalogue';
+import { VariationActionBar } from '@/features/fittings/VariationActionBar';
+import { useVariationView } from '@/features/fittings/variationView';
 
 type RowProps = ComponentProps<typeof ModuleRow>;
 
@@ -40,6 +43,12 @@ interface FittingModuleDialogProps {
 export function FittingModuleDialog(props: FittingModuleDialogProps) {
   const { t } = useTranslation();
   const { module, moduleIndex, catalogue, edit } = props;
+  const rowIds = props.variationRows.map((row) => row.typeId).join(',');
+  const { view, dispatch } = useVariationView(`${module?.typeId ?? 'none'}:${rowIds}`);
+  const pickedRows = useMemo(() => {
+    const byTypeId = new Map(props.variationRows.map((row) => [row.typeId, row]));
+    return view.picked.flatMap((typeId) => byTypeId.get(typeId) ?? []);
+  }, [view.picked, props.variationRows]);
   return (
     <Modal
       open={module !== null}
@@ -50,6 +59,15 @@ export function FittingModuleDialog(props: FittingModuleDialogProps) {
           : t(`fittings.list.rack.${props.fallbackSlot}`)
       }
       placement={props.placement}
+      footer={
+        module && props.variationsOpen && !view.comparing && view.picked.length > 0 ? (
+          <VariationActionBar
+            view={view}
+            dispatch={dispatch}
+            allTypeIds={props.variationRows.map((row) => row.typeId)}
+          />
+        ) : undefined
+      }
     >
       {module && (
         <div className="space-y-3">
@@ -72,7 +90,22 @@ export function FittingModuleDialog(props: FittingModuleDialogProps) {
             className="rounded-xs border border-line"
           >
             <div className="p-2">
-              <FittingVariationsPanel rows={props.variationRows} onSelect={props.onSwapVariation} />
+              {view.comparing ? (
+                <FittingVariationCompare
+                  fittedTypeId={module.typeId}
+                  fittedName={catalogueTypeName(catalogue, module.typeId)}
+                  rows={pickedRows}
+                  dispatch={dispatch}
+                  onSwap={props.onSwapVariation}
+                />
+              ) : (
+                <FittingVariationsPanel
+                  rows={props.variationRows}
+                  onSelect={props.onSwapVariation}
+                  view={view}
+                  dispatch={dispatch}
+                />
+              )}
             </div>
           </Disclosure>
           {props.canMutate && (

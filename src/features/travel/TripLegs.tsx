@@ -6,14 +6,13 @@ import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/u
 import { cx } from '@/lib/cx';
 import type { RouteSafetyRow } from '@/engine/route/routeSafety';
 import { LegBody, type LegWaysProps } from './LegWays';
-import { RouteSystemsTable, type HoleRowProps } from './RouteSystemsTable';
-import type { RouteKillsCell } from './useRouteKills';
+import { RouteSystemsTable, type HoleRowProps, type KillWindow } from './RouteSystemsTable';
 import type { RouteSafetyLeg } from './useRouteSafety';
 
 export function TripLegs({
   legs,
   nameOf,
-  killsOf,
+  killWindow,
   avoidAction,
   holes,
   ways,
@@ -21,10 +20,10 @@ export function TripLegs({
 }: {
   legs: readonly RouteSafetyLeg[];
   nameOf: (systemId: number) => string;
-  killsOf: (systemId: number) => RouteKillsCell;
+  killWindow: KillWindow;
   avoidAction: (leg: RouteSafetyLeg, row: RouteSafetyRow) => (() => void) | null;
   holes?: HoleRowProps;
-  ways: Pick<LegWaysProps, 'now' | 'holes' | 'bridges' | 'onSetUpBridges' | 'jumpStartNote'>;
+  ways: Pick<LegWaysProps, 'now' | 'holes' | 'bridges' | 'onSetUpBridges' | 'startNote'>;
   onUse: (index: number, pin: string | null) => void;
 }) {
   const { t } = useTranslation();
@@ -97,11 +96,13 @@ export function TripLegs({
                   nameOf={nameOf}
                   onUse={(pin) => onUse(index, pin)}
                   {...ways}
+                  startNote={index === 0 ? ways.startNote : undefined}
                 >
                   {leg.rows ? (
                     <RouteSystemsTable
                       rows={leg.rows}
-                      killsOf={killsOf}
+                      waits={leg.ways.find((way) => way.inUse)?.jump?.waits}
+                      killWindow={killWindow}
                       avoidAction={(row) => avoidAction(leg, row)}
                       label={t('travel.legs.tableLabel', { number })}
                       {...holes}

@@ -13,7 +13,8 @@ import { JumpsLink } from '@/features/route/JumpsLink';
 import { ROUTE_PREFERENCE_LABEL_KEYS } from '@/features/route/routePreferences';
 import { formatIsk, formatIskCompactSigned } from '@/lib/isk';
 import { useStickyClearance } from '@/lib/useStickyClearance';
-import { formatTripM3, shownUsedM3 } from './format';
+import { BINDING_KEYS, formatTripM3, shownUsedM3, slotsFreeText } from './format';
+import type { OrderSlots } from './useOrderSlots';
 import { HaulingHoldMeters } from './HaulingHoldMeters';
 import { IskDelta } from '@/components/ui/IskDelta';
 import { iskTone, signedIsk } from '@/lib/signedIsk';
@@ -24,21 +25,21 @@ import { useHubJumps } from './useHubJumps';
 const isk = (value: number) => formatIsk(value, 0);
 const signed = (value: number) => signedIsk(value, 0);
 
-const BINDING_KEYS = {
-  sales: 'market.hauling.rail.limitedSales',
-  space: 'market.hauling.rail.limitedSpace',
-  budget: 'market.hauling.rail.limitedBudget',
-} as const satisfies Record<NonNullable<TripPlan['binding']>, string>;
-
 export interface HaulingTripRailProps {
-  detail: ReactNode | null;
-  onBack: () => void;
+  detail?: ReactNode | null;
+  onBack?: () => void;
   trip: ReactNode;
   footer: ReactNode;
   detailKey?: string | number;
 }
 
-export function HaulingTripRail({ detail, onBack, trip, footer, detailKey }: HaulingTripRailProps) {
+export function HaulingTripRail({
+  detail = null,
+  onBack,
+  trip,
+  footer,
+  detailKey,
+}: HaulingTripRailProps) {
   const { t } = useTranslation();
   const showingDetail = detail !== null;
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -92,6 +93,7 @@ export interface HaulingTripSummaryProps {
   cargoControl: ReactNode;
   cargoValueAfterFill: number | null;
   freeM3: number;
+  orderSlots: OrderSlots | null;
 }
 
 function SummaryRow({ label, children }: { label: string; children: ReactNode }) {
@@ -112,6 +114,7 @@ export function HaulingTripSummary({
   cargoControl,
   cargoValueAfterFill,
   freeM3,
+  orderSlots,
 }: HaulingTripSummaryProps) {
   const { t } = useTranslation();
   const jumps = useHubJumps(fromSystemId, toSystemId);
@@ -200,6 +203,11 @@ export function HaulingTripSummary({
         {knownJumps && (
           <SummaryRow label={t('market.hauling.rail.perJump', { jumps: knownJumps.jumps })}>
             {signed(profit / knownJumps.jumps)}
+          </SummaryRow>
+        )}
+        {orderSlots && (
+          <SummaryRow label={t('market.hauling.orderSlots')}>
+            {slotsFreeText(t, orderSlots)}
           </SummaryRow>
         )}
       </dl>

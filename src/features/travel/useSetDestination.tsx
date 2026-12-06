@@ -5,6 +5,7 @@ import { GrantMissingLink } from '@/app/GrantMissingLink';
 import { useCharacterLacksEndpoints } from '@/app/useGrantedScopes';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useOnline } from '@/stores/network';
+import { useHasDestination } from '@/stores/waypointDestination';
 import { setWaypointsInGame } from './sendWaypoints';
 import type { ScopeGroup } from '@/esi/registry';
 import { WAYPOINT_ENDPOINTS, WAYPOINT_GROUPS, waypointOutcome } from './waypointOutcome';
@@ -15,6 +16,7 @@ interface SetDestination {
   missingGroups: readonly ScopeGroup[];
   sending: boolean;
   outcome: Outcome | null;
+  hasDestination: boolean;
   send: () => void;
 }
 
@@ -29,6 +31,7 @@ export function useSetDestination(
   const characterId = forCharacterId === undefined ? activeCharacterId : forCharacterId;
   const lacksScope = useCharacterLacksEndpoints(characterId, WAYPOINT_ENDPOINTS);
   const online = useOnline();
+  const hasDestination = useHasDestination(characterId);
   const [sending, setSending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const inFlight = useRef(false);
@@ -63,6 +66,7 @@ export function useSetDestination(
     missingGroups: lacksScope && characterId !== null ? WAYPOINT_GROUPS : [],
     sending,
     outcome,
+    hasDestination,
     send: () => {
       if (characterId !== null && blockedReason === null && !inFlight.current) {
         void sendFor(characterId);

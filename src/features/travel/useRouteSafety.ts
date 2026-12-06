@@ -116,7 +116,11 @@ async function planRouteSafetyTrip(request: {
     result,
     request.networkEnds,
     request.pins,
-    request.jump && { systems: request.jump.systems, drive: request.jump.drive }
+    request.jump && {
+      systems: request.jump.systems,
+      drive: request.jump.drive,
+      docks: request.jump.docks,
+    }
   );
   return { result, alternatives: legs, systemIds, systems: systems ?? NO_SYSTEMS };
 }

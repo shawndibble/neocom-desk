@@ -23,17 +23,18 @@ export type HullJumpDrive = readonly [number, number, number];
 const BLACK_OPS_GROUP_ID = 898;
 const JUMP_FREIGHTER_GROUP_ID = 902;
 const RANGE_GAIN_PER_LEVEL = 0.2;
-const FUEL_FACTOR_AT_V = 1 - 0.1 * 5;
+const FUEL_CUT_PER_LEVEL = 0.1;
 
 export function hullJumpDrive(
   groupId: number,
   [rangeLy, fuelTypeId, fuelPerLy]: HullJumpDrive,
-  calibrationLevel = 5
+  calibrationLevel = 5,
+  conservationLevel = 5
 ): JumpDriveOptions & { fuelTypeId: number } {
   return {
     rangeLy: rangeLy * (1 + RANGE_GAIN_PER_LEVEL * calibrationLevel),
     fuelTypeId,
-    fuelPerLy: fuelPerLy * FUEL_FACTOR_AT_V,
+    fuelPerLy: fuelPerLy * (1 - FUEL_CUT_PER_LEVEL * conservationLevel),
     distanceFactor:
       groupId === BLACK_OPS_GROUP_ID ? 0.25 : groupId === JUMP_FREIGHTER_GROUP_ID ? 0.1 : 1,
   };
@@ -48,6 +49,7 @@ export type JumpLegRoute =
 
 const JUMP_FLAT_COST = 1.5;
 const JUMP_COST_PER_LY = 0.05;
+const UNDOCKED_LANDING_COST = 3;
 
 const GATE_HOP_MINUTES = 1;
 
@@ -57,7 +59,8 @@ export function routeWithJumps(
   from: number,
   to: number,
   drive: Pick<JumpDriveOptions, 'rangeLy'>,
-  options: FindJumpRouteOptions = {}
+  options: FindJumpRouteOptions = {},
+  docks: ReadonlySet<number> | null = null
 ): JumpLegRoute {
   if (from === to || !graph.has(from) || !graph.has(to) || !(drive.rangeLy > 0)) {
     return { kind: 'no-route' };
@@ -77,6 +80,8 @@ export function routeWithJumps(
     return low;
   };
   const stepCost = stepCostFor({ ...options, extraConnections: undefined, freeSystems: undefined });
+  const landingCost = (landingId: number) =>
+    docks === null || landingId === to || docks.has(landingId) ? 0 : UNDOCKED_LANDING_COST;
 
   const best = new Map<number, number>([[from, 0]]);
   const cameFrom = new Map<number, { from: number; jump: boolean }>();
@@ -109,7 +114,11 @@ export function routeWithJumps(
       if (distanceLy > drive.rangeLy) continue;
       relax(
         landing.id,
-        cost + JUMP_FLAT_COST + JUMP_COST_PER_LY * distanceLy + stepCost(landing.id, false),
+        cost +
+          JUMP_FLAT_COST +
+          JUMP_COST_PER_LY * distanceLy +
+          landingCost(landing.id) +
+          stepCost(landing.id, false),
         systemId,
         true
       );
@@ -144,6 +153,12 @@ export interface JumpWayFacts {
   fuel: number;
   fatigueMinutes: number;
   arriveMinutes: number;
+  waits: JumpWait[];
+}
+
+export interface JumpWait {
+  systemId: number;
+  minutes: number;
 }
 
 export interface JumpStart {
@@ -185,6 +200,7 @@ export function jumpWayFacts(
   let wait = start.cooldownMinutes;
   let minutes = 0;
   let gateMinutes = 0;
+  const waits: JumpWait[] = [];
   for (const hop of hops) {
     if (hop.kind === 'gate') {
       gateMinutes += GATE_HOP_MINUTES;
@@ -195,6 +211,7 @@ export function jumpWayFacts(
     fuel += jumpFuel(hop.distanceLy, drive.fuelPerLy);
     const elapsed = Math.max(wait, gateMinutes);
     minutes += elapsed;
+    if (elapsed > gateMinutes) waits.push({ systemId: hop.from, minutes: elapsed - gateMinutes });
     gateMinutes = 0;
     fatigue = decayFatigue(fatigue, elapsed);
     const result = jumpFatigue({
@@ -205,5 +222,12 @@ export function jumpWayFacts(
     fatigue = result.fatigueMinutes;
     wait = result.cooldownMinutes;
   }
-  return { jumps, totalLy, fuel, fatigueMinutes: fatigue, arriveMinutes: minutes + gateMinutes };
+  return {
+    jumps,
+    totalLy,
+    fuel,
+    fatigueMinutes: fatigue,
+    arriveMinutes: minutes + gateMinutes,
+    waits,
+  };
 }

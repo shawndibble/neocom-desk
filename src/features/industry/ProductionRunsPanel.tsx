@@ -151,6 +151,7 @@ export function ProductionRunsPanel({
     {
       id: 'realizedRevenue',
       header: t('industry.realizedRevenue'),
+      stackAffix: { after: ` ${t('industry.productionRunAffixRevenue')}` },
       align: 'right',
       className: 'tabular-nums',
       sortValue: (r) => r.profit.grossRevenue,
@@ -231,6 +232,7 @@ export function ProductionRunsPanel({
             rowKey={(r) => r.run.id}
             label={t('industry.productionRuns')}
             density="compact"
+            stackLayout="dense"
             onRowClick={(r) => openEdit(r.run)}
           />
         )}

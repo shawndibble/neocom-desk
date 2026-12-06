@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui';
 import { useTranslation } from 'react-i18next';
 import { industryTabHref } from './industryTabs';
 import { useUnloggedDeliveryCount } from './useJobHistory';
@@ -20,5 +21,21 @@ export function UnloggedDeliveriesBadge({
     >
       {t('industry.planUnloggedDeliveries', { count })}
     </Link>
+  );
+}
+
+export function UnloggedDeliveriesButton({
+  count,
+  onClick,
+}: {
+  count: number;
+  onClick: () => void;
+}) {
+  const { t } = useTranslation();
+  if (count === 0) return null;
+  return (
+    <Button size="sm" variant="warning" aria-haspopup="dialog" onClick={onClick}>
+      {t('industry.planUnloggedDeliveries', { count })}
+    </Button>
   );
 }

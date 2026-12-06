@@ -11,11 +11,12 @@ import type { HaulMode } from './haulingData';
 import type { HaulingViewRow } from './haulingView';
 import type { HaulingFees } from './useHaulingScan';
 
-const NO_OVERRIDES: ReadonlyMap<number, TripOverride> = new Map();
+export const NO_OVERRIDES: ReadonlyMap<number, TripOverride> = new Map();
 
 interface HaulingPlanStateInput {
   holds: readonly CargoHold[] | null;
   maxSpend: number | null;
+  orderSlots: number | null;
   fees: HaulingFees;
   tableRows: readonly HaulingViewRow[];
   scanKey: string;
@@ -24,6 +25,7 @@ interface HaulingPlanStateInput {
 export function useHaulingPlanState({
   holds,
   maxSpend,
+  orderSlots,
   fees,
   tableRows,
   scanKey,
@@ -37,8 +39,8 @@ export function useHaulingPlanState({
 
   const tableCandidates = useMemo(() => tableRows.map((r) => r.candidate), [tableRows]);
   const planBase = useMemo(
-    () => ({ holds, budgetIsk: maxSpend, fees: fees.at(TRADE_HUBS[0]!) }),
-    [holds, maxSpend, fees]
+    () => ({ holds, budgetIsk: maxSpend, orderSlots, fees: fees.at(TRADE_HUBS[0]!) }),
+    [holds, maxSpend, orderSlots, fees]
   );
   const plan = useMemo(
     () => planTrip({ ...planBase, candidates: tableCandidates, overrides }),

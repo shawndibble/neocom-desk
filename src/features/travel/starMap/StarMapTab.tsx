@@ -34,9 +34,8 @@ import { useViewportBoundedHeight } from '@/lib/useViewportBoundedHeight';
 import type { TravelTabProps } from '../travelTab';
 import { useTripParams, useTripRoute } from '../useTripRoute';
 import { MAP_PARAMS } from './mapParams';
-import { PLAIN_LAYER } from './layers/plain';
-import { MAP_LAYERS, layerById } from './layers/registry';
-import { useLayerFeed } from './layers/useLayerFeed';
+import { MAP_LAYERS } from './layers/registry';
+import { useColorBy } from './useColorBy';
 import { MapLegend } from './MapLegend';
 import { MapSearch } from './MapSearch';
 import { FollowSelect, FollowStrip } from './follow/Follow';
@@ -74,9 +73,7 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
     () => mapTrip({ setParams: setTrip, fromId, stopRefs, stops }, tripState),
     [setTrip, fromId, stopRefs, stops, tripState]
   );
-  const layer = layerById(params.colorBy);
-  const data = useLayerFeed(layer);
-  const shownLayer = data.status === 'ready' ? layer : PLAIN_LAYER;
+  const { layer, data, shownLayer, legendFilter } = useColorBy(params.colorBy);
   const location = useLocation();
   const map = model.status === 'ready' ? model.data : null;
   const { selected, regionId, shownMap, select, openRegion, close } = useMapSelection(
@@ -215,7 +212,7 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
               onOpenRegion={openRegion}
               systemMenu={(target) => <SystemMenu key={target.system.id} {...target} trip={trip} />}
               onUserMove={followed ? () => setFollowPaused(true) : undefined}
-              footer={!isNarrow && <MapLegend layer={layer} data={data} />}
+              footer={!isNarrow && <MapLegend layer={layer} data={data} filter={legendFilter} />}
             >
               {followed && (
                 <FollowStrip
@@ -240,7 +237,7 @@ export function StarMapTab({ tabBar, tabsId }: TravelTabProps) {
                       align="end"
                       className="w-[min(20rem,calc(100vw-2rem))] p-3"
                     >
-                      <MapLegend layer={layer} data={data} />
+                      <MapLegend layer={layer} data={data} filter={legendFilter} />
                     </PopoverContent>
                   </Popover>
                 </div>

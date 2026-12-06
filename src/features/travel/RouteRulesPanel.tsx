@@ -3,18 +3,13 @@ import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { tappableRowClassName } from '@/components/ui/controlStyles';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRouteShipMass, useRouteShipTypeId } from '@/features/route/routeShip';
+import { useRouteShipMass } from '@/features/route/routeShip';
 import {
   Button,
   Checkbox,
   CollapsiblePanel,
   Disclosure,
   InfoTooltip,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   SegmentedControl,
   LiveStatus,
   Spinner,
@@ -24,7 +19,6 @@ import {
 } from '@/components/ui';
 import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
 import { WORMHOLE_SHIP_SIZES } from '@/engine/route/theraConnections';
-import { wormholeSizeForShipGroup } from '@/engine/route/hullWormholeSize';
 import {
   MAX_ROUTE_HOLE_MIN_LIFE,
   MIN_ROUTE_HOLE_MIN_LIFE,
@@ -36,12 +30,9 @@ import {
 import { useAvoidedSystems } from '@/features/route/avoidedSystems';
 import type { RouteBridgeQuery } from '@/features/route/routeBridgeSettings';
 import { hullJumpDrive } from '@/engine/route/jumpLegs';
+import type { JumpSkills } from '@/features/route/jumpSkills';
 import { SHORT_JUMP_SHARE, type RouteJumpRange } from '@/features/route/routeJumpSettings';
-import {
-  ROUTE_PREFERENCE_LABEL_KEYS,
-  ROUTE_PREFERENCE_SHORT_LABEL_KEYS,
-  ROUTE_PREFERENCES,
-} from '@/features/route/routePreferences';
+import { ROUTE_PREFERENCE_LABEL_KEYS } from '@/features/route/routePreferences';
 import {
   useAvoidedSystemsEnabled,
   useAvoidEdencom,
@@ -59,6 +50,7 @@ import {
   SecurityPenaltyNote,
 } from '@/features/route/TravelRuleFields';
 import { useIsPhone } from '@/lib/useIsPhone';
+import { RouteShipField } from './RouteShipField';
 
 function GroupLabel({ children, hint }: { children: string; hint?: string }) {
   if (hint === undefined) return <h3 className={eyebrowClassName}>{children}</h3>;
@@ -105,6 +97,9 @@ export interface RouteJumpFieldsProps {
   onEnabledChange: (enabled: boolean) => void;
   range: RouteJumpRange;
   onRangeChange: (range: RouteJumpRange) => void;
+  docks: boolean;
+  onDocksChange: (docks: boolean) => void;
+  skills: JumpSkills | null;
   unavailable?: boolean;
 }
 
@@ -119,10 +114,14 @@ function RouteJumpFields({ jump, maxLy }: { jump: RouteJumpFieldsProps; maxLy: n
         <Checkbox checked={jump.enabled} onChange={() => jump.onEnabledChange(!jump.enabled)} />
         {t('travel.jumpDrive.enabled')}
       </label>
-      <p className="text-text-dim">{t('travel.jumpDrive.hint')}</p>
-      {jump.enabled && jump.unavailable && (
-        <p className="text-warning">{t('travel.jumpDrive.unavailable')}</p>
-      )}
+      <p className="text-text-dim">
+        {jump.skills && !jump.skills.assumed
+          ? t('travel.jumpDrive.hintSkills', {
+              calibration: jump.skills.calibration,
+              conservation: jump.skills.conservation,
+            })
+          : t('travel.jumpDrive.hint')}
+      </p>
       {jump.enabled && (
         <>
           <p className="font-semibold">{t('travel.jumpDrive.range')}</p>
@@ -141,13 +140,16 @@ function RouteJumpFields({ jump, maxLy }: { jump: RouteJumpFieldsProps; maxLy: n
             fill
             uppercase={false}
           />
+          <label className={`flex items-center gap-2 font-semibold ${tappableRowClassName}`}>
+            <Checkbox checked={jump.docks} onChange={() => jump.onDocksChange(!jump.docks)} />
+            {t('travel.jumpDrive.docks')}
+          </label>
+          <p className="text-text-dim">{t('travel.jumpDrive.docksHint')}</p>
         </>
       )}
     </div>
   );
 }
-
-const NO_SHIP = 'none';
 
 function RouteHoleSwitch({
   enabled,
@@ -176,6 +178,7 @@ export function RouteHoleFields({
   bridges,
   bare = false,
   nested = false,
+  ship = true,
   jump,
   onBrowseWormholes,
 }: {
@@ -184,14 +187,14 @@ export function RouteHoleFields({
   bridges: RouteBridgeFieldsProps;
   bare?: boolean;
   nested?: boolean;
+  ship?: boolean;
   jump?: RouteJumpFieldsProps;
   onBrowseWormholes?: () => void;
 }) {
   const { t } = useTranslation();
   const lifeId = useId();
   const { enabled, settings } = query;
-  const { hulls, ship } = useRouteShipMass();
-  const shipTypeId = useRouteShipTypeId((state) => state.value);
+  const routeShip = useRouteShipMass().ship;
   const [sizeHull, setSizeHull] = useState<string | null>(null);
   const holesOff = !enabled;
   const holesDim = holesOff ? ' opacity-50' : '';
@@ -235,37 +238,22 @@ export function RouteHoleFields({
           uppercase={false}
         />
       </fieldset>
-      <div className="space-y-1.5">
-        <p className="font-semibold">{t('travel.holes.ship')}</p>
-        <Select
-          value={shipTypeId === null ? NO_SHIP : String(shipTypeId)}
-          onValueChange={(value) => {
-            const hull =
-              value === NO_SHIP ? undefined : hulls.find((h) => String(h.typeId) === value);
-            void useRouteShipTypeId.getState().setValue(hull?.typeId ?? null);
-            const size = hull && wormholeSizeForShipGroup(hull.groupId);
-            if (hull && size) {
-              onChange({ field: 'shipSize', value: size });
-              setSizeHull(hull.name);
-            }
+      {ship && (
+        <RouteShipField
+          hint={t('travel.tripTime.ruleHint')}
+          onHullSize={(value, hull) => {
+            onChange({ field: 'shipSize', value });
+            setSizeHull(hull);
           }}
-        >
-          <SelectTrigger size="sm" aria-label={t('travel.holes.ship')}>
-            <SelectValue placeholder={t('travel.holes.shipPlaceholder')} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NO_SHIP}>{t('travel.holes.shipNone')}</SelectItem>
-            {hulls.map((hull) => (
-              <SelectItem key={hull.typeId} value={String(hull.typeId)}>
-                {hull.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p className="text-text-dim">{t('travel.tripTime.ruleHint')}</p>
-      </div>
-      {jump && ship?.drive && (
-        <RouteJumpFields jump={jump} maxLy={hullJumpDrive(ship.groupId, ship.drive).rangeLy} />
+        />
+      )}
+      {jump && routeShip?.drive && (
+        <RouteJumpFields
+          jump={jump}
+          maxLy={
+            hullJumpDrive(routeShip.groupId, routeShip.drive, jump.skills?.calibration).rangeLy
+          }
+        />
       )}
       <fieldset
         disabled={holesOff}
@@ -378,7 +366,6 @@ function ActiveRuleChips({
 
 export function RouteRulesPanel({
   preference,
-  onPreferenceChange,
   holeQuery,
   onHoleChange,
   bridges,
@@ -386,7 +373,6 @@ export function RouteRulesPanel({
   onBrowseWormholes,
 }: {
   preference: RoutePreferenceKind;
-  onPreferenceChange: (next: RoutePreferenceKind) => void;
   holeQuery: RouteHoleQuery;
   onHoleChange: (change: RouteHoleChange) => void;
   bridges: RouteBridgeFieldsProps;
@@ -424,18 +410,6 @@ export function RouteRulesPanel({
             <GroupLabel hint={t('travel.rules.travelSettingsHint')}>
               {t('travel.rules.travelSettings')}
             </GroupLabel>
-            <SegmentedControl
-              label={t('travel.rules.preferenceLabel')}
-              options={ROUTE_PREFERENCES.map((value) => ({
-                value,
-                label: t(ROUTE_PREFERENCE_SHORT_LABEL_KEYS[value]),
-              }))}
-              value={preference}
-              onChange={onPreferenceChange}
-              size="sm"
-              fill
-              uppercase={false}
-            />
             <div className="space-y-1.5">
               <label htmlFor={penaltyId} className="block font-semibold">
                 {t('settings.travel.penaltyLabel')}
@@ -474,6 +448,7 @@ export function RouteRulesPanel({
                 bridges={bridges}
                 jump={jump}
                 onBrowseWormholes={onBrowseWormholes}
+                ship={false}
                 nested
               />
             </div>

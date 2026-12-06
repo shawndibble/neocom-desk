@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as Icon from '@/components/ui/icons';
 import { resolveRigFit, type FacilityPreset, type IndustryActivity } from '@/engine/industry/types';
@@ -40,16 +41,12 @@ export function PlanSetupFacts({
 }: PlanSetupFactsProps) {
   const { t } = useTranslation();
   const fact = (label: string, value: string, warn = false) => (
-    <div key={label} className="flex min-w-0 items-baseline gap-1.5">
-      <dt className="text-text-dim">{label}</dt>
-      <dd className={cx('tabular-nums', warn ? 'text-warning' : 'text-text')}>
-        {warn && <Icon.Warn size={Icon.ICON_SIZE.sm} aria-hidden="true" className="mr-1 inline" />}
-        {value}
-      </dd>
-    </div>
+    <SetupFact key={label} label={label} warn={warn}>
+      {value}
+    </SetupFact>
   );
   return (
-    <dl className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-xs">
+    <SetupFactList>
       {activity === 'manufacturing' && lacksBlueprintRow && (
         <>
           {fact(t('industry.setupChipMe'), `${resolvedMe}%`)}
@@ -75,6 +72,30 @@ export function PlanSetupFacts({
         )}
       {fact(t('industry.tradeHub'), hub.systemName)}
       {fact(t('industry.materialPriceBasis'), materialPriceText(plan, t))}
-    </dl>
+    </SetupFactList>
+  );
+}
+
+export function SetupFactList({ children }: { children: ReactNode }) {
+  return <dl className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-xs">{children}</dl>;
+}
+
+export function SetupFact({
+  label,
+  warn = false,
+  children,
+}: {
+  label: string;
+  warn?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 items-baseline gap-1.5">
+      <dt className="text-text-dim">{label}</dt>
+      <dd className={cx('tabular-nums', warn ? 'text-warning' : 'text-text')}>
+        {warn && <Icon.Warn size={Icon.ICON_SIZE.sm} aria-hidden="true" className="mr-1 inline" />}
+        {children}
+      </dd>
+    </div>
   );
 }

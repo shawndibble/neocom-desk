@@ -262,7 +262,7 @@ function headline(groups: ShownGroup[], pilot: NearestPilotLine | null, t: Trans
   ));
 }
 
-function YoursHereFold({ systemId }: { systemId: number }) {
+export function YoursHereFold({ systemId }: { systemId: number }) {
   const { t } = useTranslation();
   const collapsible = useIsBelowDesktop();
   const now = useTicker(MINUTE_MS);
