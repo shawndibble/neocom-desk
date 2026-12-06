@@ -1,6 +1,6 @@
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { useFocusAfterCommit } from '@/lib/useFocusAfterCommit';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { useTranslation } from 'react-i18next';
 import {
@@ -40,7 +40,11 @@ import { AppraisalResultActions } from './AppraisalResultActions';
 import { AppraisalSummary } from './AppraisalSummary';
 import { LivePriceBar, LivePriceStatus } from './LivePriceStatus';
 import { useAppraisalColumns } from './useAppraisalColumns';
-import { useAppraisalCopyLists } from './useAppraisalCopyLists';
+import { useAppraisalCopyLists, type SellPlanSettings } from './useAppraisalCopyLists';
+import { AppraisalSellPlan } from './AppraisalSellPlan';
+import { useAppraisalOrderSlots } from './useAppraisalOrderSlots';
+import { soldPerDay } from './haulingDemand';
+import { useMinListGain } from './sellPlanSettings';
 import { useAppraisalJanice } from './useAppraisalJanice';
 import { useAppraisalShare } from './useAppraisalShare';
 import { RefineBreakdownModal } from './RefineBreakdownModal';
@@ -179,6 +183,7 @@ export function AppraisalPanel({
     rowContextMenu,
     hasRefine,
     hasLpOption,
+    demand,
   } = useAppraisalColumns({
     controller,
     hub,
@@ -195,6 +200,19 @@ export function AppraisalPanel({
     pricePercent,
     characterId,
   });
+  const minGain = useMinListGain((state) => state.value);
+  const setMinGain = useMinListGain((state) => state.setValue);
+  useHydratedStore(useMinListGain);
+  const orderSlots = useAppraisalOrderSlots(characterId);
+  const [slotsOverride, setSlotsOverride] = useState<number | null>(null);
+  const [clearOut, setClearOut] = useState(false);
+  const [sellPlanOpen, setSellPlanOpen] = useState(false);
+  const freeSlots = slotsOverride ?? orderSlots?.free ?? null;
+  const soldPerDayOf = useCallback((typeId: number) => soldPerDay(demand, typeId), [demand]);
+  const sellPlanSettings: SellPlanSettings = useMemo(
+    () => ({ freeSlots, minGain, clearOut, soldPerDay: soldPerDayOf }),
+    [freeSlots, minGain, clearOut, soldPerDayOf]
+  );
   const { copied, pending, copyLists, handleCopy } = useAppraisalCopyLists({
     result,
     owned,
@@ -203,6 +221,7 @@ export function AppraisalPanel({
     standing,
     pricePercent,
     turnIn: turnIns.lookup,
+    settings: sellPlanSettings,
   });
   const { janice, handleOpenInJanice, dismissJanice } = useAppraisalJanice({
     text,
@@ -427,6 +446,7 @@ export function AppraisalPanel({
                   compare={compare}
                   compareExpanded={compareExpanded}
                   onToggleCompare={() => setCompareExpanded((open) => !open)}
+                  onOpenSellPlan={() => setSellPlanOpen(true)}
                   columns={{
                     availableColumns,
                     visibleColumns,
@@ -530,6 +550,26 @@ export function AppraisalPanel({
             onYield: (fraction) => void refiningSetup.setYieldRate(fraction),
             onTax: (fraction) => void refiningSetup.setTaxRate(fraction),
           }}
+        />
+      )}
+      {result !== null && (
+        <AppraisalSellPlan
+          key={result.pasteText ?? ''}
+          open={sellPlanOpen}
+          onClose={() => setSellPlanOpen(false)}
+          copyLists={copyLists}
+          onCopy={handleCopy}
+          settings={{
+            minGain,
+            onMinGainChange: (next) => void setMinGain(next),
+            freeSlots,
+            slotsOverride,
+            orderSlots,
+            onFreeSlotsChange: setSlotsOverride,
+          }}
+          clearOut={clearOut}
+          onClearOutChange={setClearOut}
+          soldPerDay={soldPerDayOf}
         />
       )}
       {turnInOpen && turnIns.pile.length > 0 && (

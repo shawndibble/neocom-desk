@@ -1165,6 +1165,26 @@ describe('AppraisalPanel — Copy lists', () => {
     expect(written).toEqual(['Cheap Widget\t7']);
     configureClipboard(null);
   });
+
+  it('walks the Sell plan: one section per route, and a copied section says so', async () => {
+    const written: string[] = [];
+    configureClipboard(async (text) => {
+      written.push(text);
+    });
+    renderPanel({ controller: controller({ result: LISTS_OUTCOME }) });
+    await userEvent.click(screen.getByRole('button', { name: 'Sell plan' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Sell plan' });
+    const list = within(dialog).getByRole('region', { name: /Sell order/ });
+    const sellNow = within(dialog).getByRole('region', { name: /Sell now/ });
+    expect(within(sellNow).getByText('Cheap Widget')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('region', { name: /Wait/ })).not.toBeInTheDocument();
+
+    await userEvent.click(within(list).getByRole('button', { name: 'Copy list' }));
+    expect(written).toEqual(['Damage Control II\t559900\nCivilian Gatling Railgun\t999.90']);
+    expect(await within(list).findByText('Copied')).toBeInTheDocument();
+    expect(within(sellNow).queryByText('Copied')).not.toBeInTheDocument();
+    configureClipboard(null);
+  });
 });
 
 describe('AppraisalPanel — Open in Janice', () => {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { TrainedSkill } from '@/engine/types';
 import {
+  freeOrderSlots,
   BASE_ORDER_SLOTS,
   ORDER_SLOT_SKILLS,
   maxMarketOrders,
@@ -84,5 +85,12 @@ describe('orderSlotTone', () => {
   });
   it('reads a zero ceiling as full rather than dividing by it', () => {
     expect(orderSlotTone(0, 0)).toBe('danger');
+  });
+});
+
+describe('freeOrderSlots', () => {
+  it('is the order limit minus open orders, never below zero', () => {
+    expect(freeOrderSlots(65, 55)).toBe(10);
+    expect(freeOrderSlots(5, 9)).toBe(0);
   });
 });

@@ -41,6 +41,7 @@ export interface AppraisalSellGroups {
   turnIn: AppraisalItem[];
   wait: AppraisalItem[];
   slow: ReadonlySet<number>;
+  cleared: ReadonlySet<AppraisalItem>;
   figures: ReadonlyMap<AppraisalItem, SellPlanFigure>;
 }
 
@@ -108,6 +109,10 @@ function clearsMinGain(gain: number, fallback: Fallback, minGain: MinListGain | 
   return fallback.net <= 0 || (gain / fallback.net) * 100 >= minGain.value;
 }
 
+export function daysToClear(quantity: number, perDay: number): number | null {
+  return perDay > 0 ? Math.ceil(quantity / perDay) : null;
+}
+
 function isSlow(item: AppraisalItem, soldPerDay: AppraisalSellPlanOptions['soldPerDay']) {
   const rate = soldPerDay?.(item.typeId) ?? null;
   return rate !== null && item.quantity > rate * SLOW_SELL_DAYS;
@@ -118,7 +123,8 @@ export function appraisalSellGroups(
   options: AppraisalSellPlanOptions
 ): AppraisalSellGroups {
   const { refineBasis, fees, pricePercent, turnIn, freeSlots = null, clearOut = false } = options;
-  const routes: (keyof Omit<AppraisalSellGroups, 'slow' | 'figures'> | null)[] = [];
+  const routes: (keyof Omit<AppraisalSellGroups, 'slow' | 'cleared' | 'figures'> | null)[] = [];
+  const cleared = new Set<AppraisalItem>();
   const figures = new Map<AppraisalItem, SellPlanFigure>();
   const candidates: ListCandidate[] = [];
   const slow = new Set<number>();
@@ -157,6 +163,7 @@ export function appraisalSellGroups(
       figures.set(item, { net: candidate.list, gain: candidate.gain });
     } else if (clearOut && fallback !== null) {
       routes[index] = fallback.route;
+      cleared.add(item);
       figures.set(item, { net: fallback.net, gain: null });
     } else {
       routes[index] = 'wait';
@@ -171,6 +178,7 @@ export function appraisalSellGroups(
     turnIn: [],
     wait: [],
     slow,
+    cleared,
     figures,
   };
   appraisal.items.forEach((item, index) => {

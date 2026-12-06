@@ -3,6 +3,7 @@ import { buildAppraisal, type AppraisalItem } from './appraisal';
 import {
   appraisalRowTurnIn,
   appraisalSellGroups,
+  daysToClear,
   type AppraisalSellPlanOptions,
   type AppraisalTurnInLookup,
 } from './appraisalSellGroups';
@@ -246,6 +247,7 @@ describe('appraisalSellGroups after fees', () => {
     expect(ids(g.sellNow)).toEqual([2]);
     expect(ids(g.refine)).toEqual([3]);
     expect(g.wait).toEqual([]);
+    expect(ids([...g.cleared])).toEqual([2, 3]);
   });
 
   it('keeps an overflow item nobody buys waiting, even on Clear out', () => {
@@ -283,6 +285,17 @@ describe('appraisalSellGroups after fees', () => {
     const g = plan([listed]);
     expect(g.figures.get(listed)?.net).toBeCloseTo(178_910.5, 1);
     expect(g.figures.get(listed)?.gain).toBeCloseTo(178_910.5 - 92_500, 1);
+  });
+});
+
+describe('daysToClear', () => {
+  it('rounds up the days regional sales take to clear the pile', () => {
+    expect(daysToClear(12_000, 480)).toBe(25);
+    expect(daysToClear(10, 4)).toBe(3);
+  });
+
+  it('is null when nothing sells here', () => {
+    expect(daysToClear(10, 0)).toBeNull();
   });
 });
 

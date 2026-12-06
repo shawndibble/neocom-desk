@@ -78,7 +78,7 @@ describe('useAppraisalCopyLists with live prices', () => {
       })
     );
 
-    let first: Promise<void> = Promise.resolve();
+    let first: Promise<boolean> = Promise.resolve(false);
     act(() => {
       first = result.current.handleCopy('list');
     });
