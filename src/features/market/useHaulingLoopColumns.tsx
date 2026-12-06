@@ -1,6 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { Checkbox } from '@/components/ui';
-import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import type { DataTableColumn, DataTableSort } from '@/components/ui/dataTableTypes';
 import { IskDelta } from '@/components/ui/IskDelta';
 import type { CarryLine } from '@/engine/market/haulingCarry';
@@ -10,7 +8,7 @@ import { formatCount } from '@/lib/formatCount';
 import { formatIsk } from '@/lib/isk';
 import { formatTripM3, formatVolume } from './format';
 import { BringInput } from './HaulingFilterFields';
-import { HaulingDaysCell, HaulingItemCell, ProfitWithMargin } from './HaulingCells';
+import { HaulingDaysCell, HaulingItemCell, ProfitWithMargin, TripTickCell } from './HaulingCells';
 import type { HaulingViewRow } from './haulingView';
 
 const LOOP_COLUMN_IDS = [
@@ -102,13 +100,11 @@ export function useLoopLineColumns(
       width: '6ch',
       stackEdge: 'start',
       render: (line) => (
-        <label className={touchCheckboxLabelClassName}>
-          <Checkbox
-            aria-label={t('market.hauling.selectRow', { item: line.name })}
-            checked={line.selected}
-            onChange={(event) => onEdit([line], event.target.checked ? null : { selected: false })}
-          />
-        </label>
+        <TripTickCell
+          name={line.name}
+          checked={line.selected}
+          onChange={(on) => onEdit([line], on ? null : { selected: false })}
+        />
       ),
     },
     bring: {

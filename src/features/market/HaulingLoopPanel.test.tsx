@@ -69,13 +69,13 @@ function line(over: Partial<CarryLine>): CarryLine {
 function plan(
   bought: CarryLine[],
   carriedIn: CarryLine[] = [],
-  dropped: CarryLine[] = []
+  unticked: CarryLine[] = []
 ): CarryLegPlan {
   return {
     profit: bought.reduce((sum, l) => sum + l.profit, 0),
     cost: bought.reduce((sum, l) => sum + l.cost, 0),
     bought,
-    dropped,
+    unticked,
     carriedIn,
     holds: [],
     binding: null,
@@ -292,6 +292,23 @@ describe('HaulingLoopPanel', () => {
     expect(screen.getByText('2 of 3 in the trip')).toBeTruthy();
     expect(screen.getByLabelText('Include Gist X in the multibuy list')).not.toBeChecked();
     expect(screen.getByLabelText('Select all')).not.toBeChecked();
+  });
+
+  it('offers to re-plan when a kept route carries nothing', () => {
+    const replan = vi.fn();
+    const legs = ready.status === 'ready' ? ready.loop!.legs : [];
+    renderPanel(
+      {
+        ...ready,
+        loop: { ...ready.loop!, legs: legs.map((leg) => ({ ...leg, plan: plan([]) })) },
+      } as HaulingLoopState,
+      false,
+      null,
+      null,
+      { locked: true, edit: () => {}, replan }
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Re-plan the loop' }));
+    expect(replan).toHaveBeenCalled();
   });
 
   it('says the route is kept while edited, and re-plans on request', () => {

@@ -1,12 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { Checkbox, IskAmount, type DataTableColumn } from '@/components/ui';
-import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
+import { IskAmount, type DataTableColumn } from '@/components/ui';
 import { isOnTrip, type TripLine, type TripOverride } from '@/engine/market/haulingPlan';
 import { HAULING_THRESHOLDS } from '@/engine/market/haulingMarket';
 import { formatIsk, formatMarketIsk, marketIskDecimals } from '@/lib/isk';
 import { createColumnVisibilitySetting, useColumnVisibility } from '@/lib/columnVisibility';
 import { BringInput } from './HaulingFilterFields';
-import { HaulingDaysCell, HaulingItemCell, ProfitWithMargin } from './HaulingCells';
+import { HaulingDaysCell, HaulingItemCell, ProfitWithMargin, TripTickCell } from './HaulingCells';
 import { formatSignedPct, formatTripM3, formatVolume } from './format';
 import type { HaulingViewRow } from './haulingView';
 import { hubAtAnyEnd, type HaulingAnyEnd } from './haulingHubs';
@@ -93,13 +92,11 @@ export function useHaulingTable({
       width: '6ch',
       stackEdge: 'start',
       render: (row) => (
-        <label className={touchCheckboxLabelClassName}>
-          <Checkbox
-            aria-label={t('market.hauling.selectRow', { item: row.name })}
-            checked={isOnTrip(overrides, row.typeId)}
-            onChange={(event) => patchOverride(row.typeId, { selected: event.target.checked })}
-          />
-        </label>
+        <TripTickCell
+          name={row.name}
+          checked={isOnTrip(overrides, row.typeId)}
+          onChange={(selected) => patchOverride(row.typeId, { selected })}
+        />
       ),
     },
     {

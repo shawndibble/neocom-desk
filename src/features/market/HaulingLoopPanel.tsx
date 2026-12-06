@@ -19,7 +19,7 @@ import {
   Toast,
 } from '@/components/ui';
 import { buttonClassName } from '@/components/ui/buttonClassName';
-import { tappableRowClassName } from '@/components/ui/controlStyles';
+import { tappableRowClassName, touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { InlineError } from '@/components/ui/InlineError';
 import type { DataTableColumn } from '@/components/ui/dataTableTypes';
 import { IskDelta } from '@/components/ui/IskDelta';
@@ -128,7 +128,7 @@ const sumM3 = (lines: readonly CarryLine[]) => lines.reduce((sum, l) => sum + l.
 
 const hasCargo = (leg: Leg): leg is Planned =>
   leg.plan !== null &&
-  (leg.plan.bought.length > 0 || leg.plan.dropped.length > 0 || leg.plan.carriedIn.length > 0);
+  (leg.plan.bought.length > 0 || leg.plan.unticked.length > 0 || leg.plan.carriedIn.length > 0);
 
 const aboardOn = (plan: CarryLegPlan) => [...plan.carriedIn, ...plan.bought];
 
@@ -253,12 +253,12 @@ function LegItems({
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [widthRef, [cards = false]] = useElementNarrowerThan<HTMLDivElement>([ITEM_TABLE_MIN_REM]);
   const columns = useLoopLineColumns(leg.to, nameOf, rowOf, cards, tagSellNow, onEdit);
-  const { bought, dropped, holds } = leg.plan;
-  const buyRows = [...bought, ...dropped];
+  const { bought, unticked, holds } = leg.plan;
+  const buyRows = [...bought, ...unticked];
   const aboard = aboardOn(leg.plan);
   const toSell = aboard.filter((line) => line.sellAt === leg.to);
   const staying = aboard.filter((line) => line.sellAt !== leg.to);
-  const openLine = [...aboard, ...dropped].find((line) => lineKey(line) === openKey);
+  const openLine = [...aboard, ...unticked].find((line) => lineKey(line) === openKey);
   const openRow = openLine && rowOf(openLine);
   if (openKey !== null && !openRow) setOpenKey(null);
   const table = (section: LoopSection, label: string, rows: CarryLine[]) => (
@@ -270,7 +270,6 @@ function LegItems({
       rowKey={lineKey}
       selectedRowKey={openKey}
       onRowClick={(line) => setOpenKey((open) => (open === lineKey(line) ? null : lineKey(line)))}
-      rowClassName={(line) => (line.selected ? undefined : 'text-text-dim')}
       stackLayout="dense"
       stacked={cards}
     />
@@ -300,7 +299,6 @@ function LegItems({
     </Button>
   );
   const buyMeta = [
-    t('market.hauling.inTrip', { selected: bought.length, total: buyRows.length }),
     cargoSet &&
       holds.length > 0 &&
       t('market.hauling.loop.meta.free', {
@@ -319,16 +317,17 @@ function LegItems({
           copyButton(t('market.hauling.copyMultibuy'), multibuyText(byProfit(bought)), 'multibuy'),
         buyRows.length > 0 ? (
           <>
-            <div className="flex items-center gap-2 border-b border-line bg-panel-2 px-3 py-1.5 text-xs text-text-dim">
-              <label className={cx('flex items-center gap-2', tappableRowClassName)}>
+            <div className="flex items-center gap-2 border-b border-line bg-panel-2 px-3 py-1.5 text-xs text-text-dim tabular-nums">
+              <label className={touchCheckboxLabelClassName}>
                 <Checkbox
-                  checked={dropped.length === 0}
+                  aria-label={t('market.hauling.selectAll')}
+                  checked={unticked.length === 0}
                   onChange={(event) =>
                     onEdit(buyRows, event.target.checked ? null : { selected: false })
                   }
                 />
-                {t('market.hauling.selectAll')}
               </label>
+              {t('market.hauling.inTrip', { selected: bought.length, total: buyRows.length })}
             </div>
             {table('buy', t('market.hauling.loop.itemsLabel'), buyRows)}
           </>
@@ -440,6 +439,11 @@ function LoopReady({
         <EmptyState
           title={t('market.hauling.loop.nothingTitle')}
           hint={t('market.hauling.loop.nothingHint')}
+          action={
+            editing.locked && (
+              <Button onClick={editing.replan}>{t('market.hauling.loop.edited.replan')}</Button>
+            )
+          }
         />
       </LoopShell>
     );

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CargoHold } from '@/engine/market/cargoHolds';
 import {
+  editLines,
   planCarry,
   type CarryInput,
   type CarryLegPlan,
@@ -10,11 +11,12 @@ import {
 import {
   HOME,
   loopOf,
+  loopPath,
   planLoop,
   type LoopPlan,
   type SkippedHub,
 } from '@/engine/market/haulingLoop';
-import { postsOrder, type TripOverride } from '@/engine/market/haulingPlan';
+import type { TripOverride } from '@/engine/market/haulingPlan';
 import type { RoutePreferenceKind } from '@/engine/route/jumpRoute';
 import { loadCurrentSystemId } from '@/features/route/currentSystem';
 import { jumpsBetween, loadJumpBasis } from '@/features/route/jumpBasis';
@@ -84,28 +86,6 @@ interface LockedLoop {
   skipped: SkippedHub[];
   legs: readonly (LegEdits | undefined)[];
 }
-
-const NO_LEG_EDITS: LegEdits = { order: new Map(), now: new Map() };
-
-function withLineEdits(
-  current: LegEdits,
-  lines: readonly CarryLine[],
-  override: TripOverride | null
-): LegEdits {
-  const order = new Map(current.order);
-  const now = new Map(current.now);
-  for (const line of lines) {
-    const edits = postsOrder(line.candidate) ? order : now;
-    if (override === null) edits.delete(line.typeId);
-    else edits.set(line.typeId, override);
-  }
-  return { order, now };
-}
-
-const pathOf = (loop: LoopPlan<CarryLegPlan>) => [
-  ...loop.legs.slice(0, 1).map((leg) => leg.from),
-  ...loop.legs.map((leg) => leg.to),
-];
 
 const laneKey = (from: string, to: string) => `${from}>${to}`;
 
@@ -249,16 +229,16 @@ export function useHaulingLoop(input: HaulingLoopInput): {
   }, [data, sellNowScans, fees, filters]);
   const topUpReady = fillWanted && sellNowScans !== null;
   const [lockedLoop, setLockedLoop] = useState<LockedLoop | null>(null);
+  if (lockedLoop !== null && lockedLoop.key !== key) setLockedLoop(null);
   const locked = lockedLoop?.key === key ? lockedLoop : null;
 
-  const result = useMemo((): HaulingLoopResult | null => {
+  const planned = useMemo(() => {
     if (!data || !shownByLane) return null;
     const hubOf = (id: string) => hubs.find((h) => h.id === id);
     const rowByLaneType = new Map(
       [...shownByLane].flatMap(([lane, rows]) => rows.map((row) => [`${lane}:${row.typeId}`, row]))
     );
-    const nowSuffix = (line: CarryLine) =>
-      topUpReady && !postsOrder(line.candidate) ? '|now' : '';
+    const nowSuffix = (line: CarryLine) => (line.topUp ? '|now' : '');
     const startHub =
       data.startSystemId === null
         ? hubs[0]!
@@ -273,38 +253,30 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       holds,
       fees: fees.at(TRADE_HUBS[0]!),
     };
-    const loop = locked
-      ? {
-          ...loopOf(
-            locked.path,
-            jumps,
-            planCarry({
-              ...carry,
-              path: locked.path,
-              budget: maxSpend,
-              orderSlots,
-              edits: locked.legs,
-            })
-          ),
-          skipped: locked.skipped,
-        }
-      : planLoop<CarryLegPlan>({
-          hubs: hubIds,
-          start: startHub?.id ?? HOME,
-          budget: maxSpend,
-          orderSlots,
-          jumps,
-          planLeg: (from, to, budget, orderSlots) =>
-            planCarry({ ...carry, path: [from, to], budget, orderSlots })[0]!,
-          refine: (path) => planCarry({ ...carry, path, budget: maxSpend, orderSlots }),
-        });
+    const loop = planLoop<CarryLegPlan>({
+      hubs: hubIds,
+      start: startHub?.id ?? HOME,
+      budget: maxSpend,
+      orderSlots,
+      jumps,
+      planLeg: (from, to, budget, orderSlots) =>
+        planCarry({ ...carry, path: [from, to], budget, orderSlots })[0]!,
+      refine: (path) => planCarry({ ...carry, path, budget: maxSpend, orderSlots }),
+    });
+    const replanAlong = (
+      path: readonly string[],
+      kept: readonly (CarryLegPlan | null)[],
+      edits: LockedLoop['legs']
+    ) =>
+      loopOf(path, jumps, planCarry({ ...carry, path, budget: maxSpend, orderSlots, edits, kept }));
     return {
+      replanAlong,
       loop,
       hubOf,
       startSystemId: data.startSystemId ?? startHub?.systemId ?? null,
       startHub,
       located: data.startSystemId !== null,
-      rowOf: (line) =>
+      rowOf: (line: CarryLine) =>
         withCandidateDemand(
           rowByLaneType.get(`${laneKey(line.buyAt, line.sellAt)}${nowSuffix(line)}:${line.typeId}`),
           line.candidate
@@ -312,7 +284,24 @@ export function useHaulingLoop(input: HaulingLoopInput): {
       fetchedAt: Math.min(...[...data.scans.values()].map((scan) => scan.fetchedAt)),
       preference: data.preference,
     };
-  }, [data, shownByLane, topUpReady, locked, hubs, fees, maxSpend, orderSlots, holds]);
+  }, [data, shownByLane, topUpReady, hubs, fees, maxSpend, orderSlots, holds]);
+
+  const result = useMemo((): HaulingLoopResult | null => {
+    if (!planned) return null;
+    const { replanAlong, ...shown } = planned;
+    if (!locked || !shown.loop) return shown;
+    const firstEdited = locked.legs.findIndex(Boolean);
+    const samePath = loopPath(shown.loop).join('>') === locked.path.join('>');
+    const kept = samePath
+      ? shown.loop.legs
+          .slice(0, firstEdited < 0 ? shown.loop.legs.length : firstEdited)
+          .map((leg) => leg.plan)
+      : [];
+    return {
+      ...shown,
+      loop: { ...replanAlong(locked.path, kept, locked.legs), skipped: locked.skipped },
+    };
+  }, [planned, locked]);
 
   const shownLoop = result?.loop ?? null;
   const edit = useCallback(
@@ -322,9 +311,9 @@ export function useHaulingLoop(input: HaulingLoopInput): {
         const base =
           current?.key === key
             ? current
-            : { key, path: pathOf(shownLoop), skipped: shownLoop.skipped, legs: [] };
+            : { key, path: loopPath(shownLoop), skipped: shownLoop.skipped, legs: [] };
         const legs = [...base.legs];
-        legs[leg] = withLineEdits(legs[leg] ?? NO_LEG_EDITS, lines, override);
+        legs[leg] = editLines(legs[leg], lines, override);
         return { ...base, legs };
       });
     },

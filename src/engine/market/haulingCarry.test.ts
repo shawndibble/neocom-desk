@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { CargoHold } from './cargoHolds';
-import { planCarry, type CarryInput, type CarryRow, type LegEdits } from './haulingCarry';
+import {
+  editLines,
+  planCarry,
+  type CarryInput,
+  type CarryLine,
+  type CarryRow,
+  type LegEdits,
+  type LineOverride,
+} from './haulingCarry';
 import { HOME } from './haulingLoop';
-import { planTrip, postsOrder, type TripCandidate, type TripOverride } from './haulingPlan';
+import { planTrip, postsOrder, type TripCandidate } from './haulingPlan';
 
 const FEES = {
   accountingLevel: 5,
@@ -275,11 +283,11 @@ describe('planCarry', () => {
   describe('pilot edits', () => {
     const edit = (
       leg: number,
-      order: [number, TripOverride][],
-      now: [number, TripOverride][] = []
+      main: [number, LineOverride][],
+      topUp: [number, LineOverride][] = []
     ): LegEdits[] => {
       const edits: LegEdits[] = [];
-      edits[leg] = { order: new Map(order), now: new Map(now) };
+      edits[leg] = { main: new Map(main), topUp: new Map(topUp) };
       return edits;
     };
     const instant = (typeId: number) =>
@@ -300,7 +308,7 @@ describe('planCarry', () => {
         input(carryOn, { edits: edit(0, [[1, { selected: false }]]) })
       );
       expect(first!.bought).toEqual([]);
-      expect(first!.dropped.map((l) => l.typeId)).toEqual([1]);
+      expect(first!.unticked.map((l) => l.typeId)).toEqual([1]);
       expect(ids(second!.bought)).toEqual([[2, 1000]]);
     });
 
@@ -324,7 +332,7 @@ describe('planCarry', () => {
         )
       );
       expect(leg!.bought.map((l) => l.typeId)).toEqual([3]);
-      expect(leg!.dropped.map((l) => l.typeId)).toEqual([1]);
+      expect(leg!.unticked.map((l) => l.typeId)).toEqual([1]);
     });
 
     it('applies a Sell now edit to the Sell now line only', () => {
@@ -352,12 +360,53 @@ describe('planCarry', () => {
       ]);
     });
 
-    it('keeps an edited line on its leg when carried cargo fills the hold', () => {
+    it('keeps an edited line on its leg, and in the hold, when carried cargo fills it', () => {
       const lanes = { 'a>c': [row(1)], 'b>c': [row(2)] };
       const edits = edit(1, [[2, { quantity: 50 }]]);
-      edits[0] = { order: new Map([[1, { quantity: 1000 }]]), now: new Map() };
+      edits[0] = { main: new Map([[1, { quantity: 1000 }]]), topUp: new Map() };
       const [, second] = planCarry(input(lanes, { edits }));
-      expect([...second!.bought, ...second!.dropped].map((l) => l.typeId)).toEqual([2]);
+      expect(ids(second!.bought)).toEqual([[2, 50]]);
+      expect(second!.holds[0]!.usedM3).toBe(1050);
+    });
+
+    it('edits a Sell now loop, where every line sells now', () => {
+      const [leg] = planCarry(
+        input(
+          { 'a>b': [instant(1), instant(2)] },
+          { path: ['a', 'b'], edits: edit(0, [[1, { selected: false }]]) }
+        )
+      );
+      expect(leg!.bought.map((l) => l.typeId)).toEqual([2]);
+      expect(leg!.unticked.map((l) => l.typeId)).toEqual([1]);
+    });
+
+    it('keeps an edited line selling where it sold when it was edited', () => {
+      const lanes = { 'a>b': [row(1, {}, 40)], 'a>c': [row(1, { expectedPrice: 300 }, 100)] };
+      expect(planCarry(input(lanes))[0]!.bought.map((l) => l.sellAt)).toEqual(['c']);
+      const [leg] = planCarry(
+        input(lanes, { edits: edit(0, [[1, { quantity: 10, sellAt: 'b' }]]) })
+      );
+      expect(leg!.bought.map((l) => [l.sellAt, l.quantity])).toEqual([['b', 10]]);
+    });
+
+    it('keeps the legs before the first edit as they were shown', () => {
+      const shown = planCarry(input(carryOn))[0]!;
+      const kept = { ...shown, profit: 1 };
+      const [first, second] = planCarry(
+        input(carryOn, { kept: [kept], edits: edit(1, [[2, { quantity: 10 }]]) })
+      );
+      expect(first).toBe(kept);
+      expect(ids(second!.bought)).toEqual([[2, 10]]);
+      expect(second!.carriedIn.map((l) => l.typeId)).toEqual([1]);
+    });
+
+    it('records an edit on the pass and destination of the line it was made on', () => {
+      const line = (typeId: number, topUp: boolean) =>
+        ({ typeId, sellAt: 'c', topUp }) as CarryLine;
+      const edited = editLines(undefined, [line(1, false), line(2, true)], { selected: false });
+      expect([...edited.main]).toEqual([[1, { selected: false, sellAt: 'c' }]]);
+      expect([...edited.topUp]).toEqual([[2, { selected: false, sellAt: 'c' }]]);
+      expect(editLines(edited, [line(1, false)], null).main.size).toBe(0);
     });
   });
 });
