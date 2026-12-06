@@ -17,11 +17,17 @@ export interface HaulStack {
   unitIsk?: number;
 }
 
+export interface HaulShipLoad {
+  ship: string;
+  stacks: readonly HaulStack[];
+}
+
 export interface HaulPickupInput extends HaulPlace {
   locationId: number;
   m3: number;
   stacks?: readonly HaulStack[];
   ships?: readonly string[];
+  loadedShips?: readonly HaulShipLoad[];
 }
 
 export interface HaulCharacterInput {
@@ -92,6 +98,9 @@ export function mergeStacks(stacks: readonly HaulStack[]): HaulStack[] {
 
 const EPS = 1e-9;
 
+const stacksM3 = (stacks: readonly HaulStack[]) =>
+  stacks.reduce((sum, s) => sum + s.quantity * s.unitM3, 0);
+
 export function planHaul(input: HaulInput): HaulPlan {
   const { graph, options = {}, characters, capacityM3, destination } = input;
   const maxStops = input.maxStops ?? MAX_STOPS;
@@ -118,11 +127,15 @@ export function planHaul(input: HaulInput): HaulPlan {
       flown.push({ characterId: c.characterId, name: c.name, ships: [...c.flown] });
     const left: { pickup: HaulPickupInput; m3: number; stacks: HaulStack[] | null }[] = [];
     for (const pickup of c.pickups) {
-      if (!(pickup.m3 > EPS)) continue;
-      if (capacityM3 <= 0) {
-        leftOut.push(leftOutOf(c, pickup, pickup.m3, 'noCapacity'));
+      const m3 =
+        pickup.systemId === null
+          ? pickup.m3 + stacksM3((pickup.loadedShips ?? []).flatMap((l) => l.stacks))
+          : pickup.m3;
+      if (!(m3 > EPS)) continue;
+      if (capacityM3 <= 0 && pickup.m3 > EPS) {
+        leftOut.push(leftOutOf(c, pickup, m3, 'noCapacity'));
       } else if (pickup.systemId === null) {
-        leftOut.push(leftOutOf(c, pickup, pickup.m3, 'unplaced'));
+        leftOut.push(leftOutOf(c, pickup, m3, 'unplaced'));
       } else {
         left.push({ pickup, m3: pickup.m3, stacks: pickup.stacks?.map((s) => ({ ...s })) ?? null });
       }
@@ -157,7 +170,11 @@ export function planHaul(input: HaulInput): HaulPlan {
         ...(ships ? { ships } : {}),
       });
 
-    const valued = c.pickups.some((p) => p.stacks?.some((s) => s.unitIsk !== undefined));
+    const valued = c.pickups.some((p) =>
+      [...(p.stacks ?? []), ...(p.loadedShips ?? []).flatMap((l) => l.stacks)].some(
+        (s) => s.unitIsk !== undefined
+      )
+    );
     let start: HaulPlace | null = c.start;
     while (!capped && left.some((l) => l.m3 > EPS)) {
       trips += 1;
@@ -234,22 +251,35 @@ export function planHaul(input: HaulInput): HaulPlan {
 
     for (const l of left) if (l.m3 > EPS) leftOut.push(leftOutOf(c, l.pickup, l.m3, 'cap'));
 
-    const flights: { pickup: HaulPickupInput; ship: string }[] = [];
+    const flights: { pickup: HaulPickupInput; ship: string; stacks?: HaulStack[] }[] = [];
     for (const p of c.pickups) {
-      for (const ship of p.ships ?? []) {
+      const ships: { ship: string; stacks?: HaulStack[] }[] = [
+        ...(p.ships ?? []).map((ship) => ({ ship })),
+        ...(p.loadedShips ?? []).map((l) => ({
+          ship: l.ship,
+          stacks: l.stacks.map((s) => ({ ...s })),
+        })),
+      ];
+      for (const { ship, stacks } of ships) {
         if (p.systemId === null) {
           const note = flown.find((f) => f.characterId === c.characterId);
           if (note) note.ships.push(ship);
           else flown.push({ characterId: c.characterId, name: c.name, ships: [ship] });
-        } else flights.push({ pickup: p, ship });
+        } else flights.push({ pickup: p, ship, stacks });
       }
     }
     while (flights.length > 0) {
       const next = nearest(flights, start, jumpsBetween);
       flights.splice(flights.indexOf(next), 1);
       trips += 1;
-      leg(trips, 'pickup', start, next.pickup, 0, next.pickup.locationId, undefined, [next.ship]);
-      leg(trips, 'delivery', next.pickup, destination, 0, null, undefined, [next.ship]);
+      const m3 = stacksM3(next.stacks ?? []);
+      const isk =
+        valued && next.stacks
+          ? next.stacks.reduce((sum, s) => sum + s.quantity * (s.unitIsk ?? 0), 0)
+          : undefined;
+      const ships = [next.ship];
+      leg(trips, 'pickup', start, next.pickup, m3, next.pickup.locationId, next.stacks, ships, isk);
+      leg(trips, 'delivery', next.pickup, destination, m3, null, undefined, ships, isk);
       start = destination;
     }
 

@@ -25,7 +25,7 @@ const option = (typeId: number, name: string, capacityM3: number): HaulerOption 
 const badger = option(648, 'Badger', 4800);
 const nereus = option(650, 'Nereus', 2600);
 const plan = {
-  totals: { totalM3: 1200 },
+  totals: { totalM3: 1200, haulM3: 1200 },
   suggested: badger,
   active: badger,
   comparison: [badger, nereus],

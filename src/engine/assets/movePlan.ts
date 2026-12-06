@@ -4,9 +4,27 @@ import {
   type ConsolidationCharacter,
   type ConsolidationLine,
 } from './consolidation';
-import { packHauls, type Haul, type PackHold, type PackLine } from './haulPacking';
+import {
+  packHauls,
+  type Haul,
+  type PackHold,
+  type PackHoldKind,
+  type PackLine,
+} from './haulPacking';
 
 export type { Haul, HoldLoad, PackHold } from './haulPacking';
+
+export interface ShipItem {
+  typeId: number;
+  quantity: number;
+  hold: PackHoldKind | null;
+}
+
+export interface ShipLoad {
+  itemId: number;
+  typeId: number;
+  haul: Haul;
+}
 
 export interface MoveHullOwnedAt {
   systemId: number;
@@ -30,6 +48,7 @@ export interface MovePickupGroup {
   lines: ConsolidationLine[];
   ships: { itemId: number; typeId: number }[];
   packed: { itemId: number; typeId: number }[];
+  shipLoads: ShipLoad[];
   unknownVolume: { typeId: number; quantity: number }[];
   totalM3: number;
 }
@@ -77,6 +96,7 @@ export interface MovePlan {
     totalM3: number;
     characters: number;
     shipsToFly: number;
+    haulM3: number;
     unknownVolumeCount: number;
     unpricedCount: number;
     trips: number | null;
@@ -84,6 +104,89 @@ export interface MovePlan {
   suggested: HaulerOption | null;
   active: HaulerOption | null;
   comparison: HaulerOption[];
+}
+
+export function haulerLines(pickup: MovePickupGroup): ConsolidationLine[] {
+  const loaded = new Map<number, number>();
+  for (const { haul } of pickup.shipLoads)
+    for (const hold of haul.holds)
+      for (const l of hold.lines) loaded.set(l.typeId, (loaded.get(l.typeId) ?? 0) + l.quantity);
+  return pickup.lines.flatMap((l) => {
+    const quantity = l.quantity - (loaded.get(l.typeId) ?? 0);
+    if (quantity <= 0) return [];
+    return [
+      { typeId: l.typeId, quantity, m3: l.m3 === null ? null : (l.m3 / l.quantity) * quantity },
+    ];
+  });
+}
+
+function packLines(
+  lines: readonly ConsolidationLine[],
+  unitIsk: ReadonlyMap<number, number> | undefined
+): PackLine[] {
+  return lines
+    .filter((l) => l.m3 !== null && l.m3 > 0)
+    .map((l) => ({
+      typeId: l.typeId,
+      quantity: l.quantity,
+      unitM3: l.m3! / l.quantity,
+      ...(unitIsk?.has(l.typeId) ? { unitIsk: unitIsk.get(l.typeId) } : {}),
+    }));
+}
+
+function shipRoom(
+  holds: readonly PackHold[] | undefined,
+  aboard: readonly ShipItem[],
+  unitM3: ReadonlyMap<number, number>
+): PackHold[] {
+  if (!holds) return [];
+  const used = new Map<PackHoldKind, number>();
+  for (const item of aboard) {
+    if (item.hold === null) continue;
+    const unit = unitM3.get(item.typeId);
+    if (unit === undefined) return [];
+    used.set(item.hold, (used.get(item.hold) ?? 0) + unit * item.quantity);
+  }
+  return holds.map((h) => ({ kind: h.kind, capacityM3: h.capacityM3 - (used.get(h.kind) ?? 0) }));
+}
+
+function loadShips(
+  ships: readonly { itemId: number; typeId: number }[],
+  lines: readonly ConsolidationLine[],
+  input: {
+    unitM3: ReadonlyMap<number, number>;
+    unitIsk?: ReadonlyMap<number, number>;
+    maxIskPerHaul?: number | null;
+    shipContents?: ReadonlyMap<number, readonly ShipItem[]>;
+    shipHolds?: ReadonlyMap<number, readonly PackHold[]>;
+  }
+): ShipLoad[] {
+  const rooms = ships
+    .map((ship) => ({
+      ship,
+      holds: shipRoom(
+        input.shipHolds?.get(ship.typeId),
+        input.shipContents?.get(ship.itemId) ?? [],
+        input.unitM3
+      ),
+    }))
+    .map((r) => ({ ...r, free: r.holds.reduce((sum, h) => sum + Math.max(0, h.capacityM3), 0) }))
+    .filter((r) => r.free > 0)
+    .sort((a, b) => b.free - a.free || a.ship.itemId - b.ship.itemId);
+  let left = packLines(lines, input.unitIsk);
+  const loads: ShipLoad[] = [];
+  for (const { ship, holds } of rooms) {
+    const [haul] = packHauls(left, holds, input.maxIskPerHaul).hauls;
+    if (!haul) continue;
+    loads.push({ itemId: ship.itemId, typeId: ship.typeId, haul });
+    const taken = new Map<number, number>();
+    for (const hold of haul.holds)
+      for (const l of hold.lines) taken.set(l.typeId, (taken.get(l.typeId) ?? 0) + l.quantity);
+    left = left
+      .map((l) => ({ ...l, quantity: l.quantity - (taken.get(l.typeId) ?? 0) }))
+      .filter((l) => l.quantity > 0);
+  }
+  return loads;
 }
 
 interface PickupAccumulator {
@@ -98,6 +201,8 @@ export function planMove(input: {
   unitM3: ReadonlyMap<number, number>;
   shipTypeIds: ReadonlySet<number>;
   packedShipIds?: ReadonlySet<number>;
+  shipContents?: ReadonlyMap<number, readonly ShipItem[]>;
+  shipHolds?: ReadonlyMap<number, readonly PackHold[]>;
   hulls: readonly MoveHull[];
   unitIsk?: ReadonlyMap<number, number>;
   maxIskPerHaul?: number | null;
@@ -119,7 +224,11 @@ export function planMove(input: {
       if (isShip && !packed) group.ships.push({ itemId: a.itemId, typeId: a.typeId });
       else if (packed) {
         group.packed.push({ itemId: a.itemId, typeId: a.typeId });
-        group.quantities.set(a.typeId, (group.quantities.get(a.typeId) ?? 0) + a.quantity);
+        for (const item of [a, ...(input.shipContents?.get(a.itemId) ?? [])])
+          group.quantities.set(
+            item.typeId,
+            (group.quantities.get(item.typeId) ?? 0) + item.quantity
+          );
       } else group.quantities.set(a.typeId, (group.quantities.get(a.typeId) ?? 0) + a.quantity);
     }
     if (groups.size === 0) continue;
@@ -142,6 +251,7 @@ export function planMove(input: {
         lines,
         ships,
         packed,
+        shipLoads: loadShips(ships, lines, input),
         unknownVolume,
         totalM3: lines.reduce((sum, l) => sum + (l.m3 ?? 0), 0),
       });
@@ -157,18 +267,15 @@ export function planMove(input: {
 
   const pickups = perCharacter.flatMap((c) => c.pickups);
   const totalM3 = perCharacter.reduce((sum, c) => sum + c.totalM3, 0);
+  const haulM3 = pickups.reduce(
+    (sum, p) => sum + haulerLines(p).reduce((n, l) => n + (l.m3 ?? 0), 0),
+    0
+  );
 
   const optionFor = (hull: MoveHull): HaulerOption => {
     const packed = perCharacter.flatMap((c) =>
       c.pickups.map((p): PickupHauls => {
-        const lines: PackLine[] = p.lines
-          .filter((l) => l.m3 !== null && l.m3 > 0)
-          .map((l) => ({
-            typeId: l.typeId,
-            quantity: l.quantity,
-            unitM3: l.m3! / l.quantity,
-            ...(input.unitIsk?.has(l.typeId) ? { unitIsk: input.unitIsk.get(l.typeId) } : {}),
-          }));
+        const lines = packLines(haulerLines(p), input.unitIsk);
         const { hauls, unfit, overLimit } = packHauls(lines, hull.holds, input.maxIskPerHaul);
         const tooBigShips: PackLine[] = [];
         const stillUnfit: PackLine[] = [];
@@ -208,7 +315,7 @@ export function planMove(input: {
   };
 
   const comparison: HaulerOption[] = [];
-  if (totalM3 > 0) {
+  if (haulM3 > 0) {
     for (const hull of input.hulls.filter((h) => h.canFly && h.holds.length > 0)) {
       comparison.push(optionFor(hull));
     }
@@ -224,10 +331,10 @@ export function planMove(input: {
 
   const override = input.haulerOverride;
   let active = suggested;
-  if (override && totalM3 > 0) {
+  if (override && haulM3 > 0) {
     if ('customM3' in override) {
       const m3 = override.customM3;
-      if (customM3Problem(m3, totalM3) === null)
+      if (customM3Problem(m3, haulM3) === null)
         active = optionFor({
           typeId: CUSTOM_HAULER_TYPE_ID,
           name: '',
@@ -249,6 +356,7 @@ export function planMove(input: {
       totalM3,
       characters: perCharacter.length,
       shipsToFly: pickups.reduce((sum, p) => sum + p.ships.length, 0),
+      haulM3,
       unknownVolumeCount: pickups.reduce((sum, p) => sum + p.unknownVolume.length, 0),
       unpricedCount: pickups.reduce(
         (sum, p) => sum + p.lines.filter((l) => !input.unitIsk?.has(l.typeId)).length,

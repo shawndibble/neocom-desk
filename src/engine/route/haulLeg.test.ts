@@ -206,6 +206,20 @@ describe('legStopAction', () => {
     expect(legStopAction(flight, flight[0])).toEqual({ kind: 'take', ships: ['Rifter'] });
     expect(legStopAction(flight, flight[1])).toBeNull();
   });
+
+  it('says what to load into a flown ship at its pickup', () => {
+    const load = [{ typeId: 34, name: 'Tritanium', quantity: 10, unitM3: 2 }];
+    const flight = [
+      leg({ id: 0, kind: 'pickup', to: at(1), m3: 20, ships: ['Raven'], stacks: load }),
+      leg({ id: 1, kind: 'delivery', to: at(9), m3: 20, ships: ['Raven'] }),
+    ];
+    expect(legStopAction(flight, flight[0])).toEqual({
+      kind: 'take',
+      ships: ['Raven'],
+      m3: 20,
+      stacks: load,
+    });
+  });
 });
 
 describe('splitPlaceName', () => {

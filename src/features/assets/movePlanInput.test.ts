@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterAsset } from '@/esi/endpoints';
-import { fittedRigCounts, pickerStacks, selectedPlanCharacters } from './movePlanInput';
+import {
+  fittedRigCounts,
+  pickerStacks,
+  selectedPlanCharacters,
+  shipContents,
+} from './movePlanInput';
 
 const asset = (over: Partial<CharacterAsset>): CharacterAsset =>
   ({
@@ -76,5 +81,92 @@ describe('fittedRigCounts', () => {
     ]);
     expect(counts.get(100)).toBe(2);
     expect(counts.has(200)).toBe(false);
+  });
+});
+
+describe('shipContents', () => {
+  it('lists what sits directly in each ship, rigs left out, cargo and fleet hangar tagged', () => {
+    const contents = shipContents(
+      [
+        {
+          characterId: 1,
+          name: 'Alice',
+          assets: [
+            asset({ item_id: 3, type_id: 587, quantity: 1, is_singleton: true }),
+            asset({
+              item_id: 6,
+              type_id: 2048,
+              quantity: 1,
+              is_singleton: true,
+              location_type: 'item',
+              location_id: 3,
+              location_flag: 'HiSlot0',
+            }),
+            asset({
+              item_id: 7,
+              type_id: 31718,
+              quantity: 1,
+              is_singleton: true,
+              location_type: 'item',
+              location_id: 3,
+              location_flag: 'RigSlot0',
+            }),
+            asset({
+              item_id: 8,
+              type_id: 35,
+              quantity: 100,
+              location_type: 'item',
+              location_id: 3,
+              location_flag: 'Cargo',
+            }),
+            asset({
+              item_id: 9,
+              type_id: 2456,
+              quantity: 5,
+              location_type: 'item',
+              location_id: 3,
+              location_flag: 'DroneBay',
+            }),
+            asset({
+              item_id: 10,
+              type_id: 3467,
+              quantity: 1,
+              is_singleton: true,
+              location_type: 'item',
+              location_id: 3,
+              location_flag: 'FleetHangar',
+            }),
+            asset({
+              item_id: 11,
+              type_id: 34,
+              quantity: 50,
+              location_type: 'item',
+              location_id: 10,
+              location_flag: 'Unlocked',
+            }),
+            asset({
+              item_id: 12,
+              type_id: 34,
+              quantity: 9,
+              location_type: 'item',
+              location_id: 99,
+              location_flag: 'Cargo',
+            }),
+          ],
+        },
+      ],
+      new Set([587])
+    );
+    expect([...contents]).toEqual([
+      [
+        3,
+        [
+          { typeId: 2048, quantity: 1, hold: null },
+          { typeId: 35, quantity: 100, hold: 'cargo' },
+          { typeId: 2456, quantity: 5, hold: null },
+          { typeId: 3467, quantity: 1, hold: 'fleetHangar' },
+        ],
+      ],
+    ]);
   });
 });

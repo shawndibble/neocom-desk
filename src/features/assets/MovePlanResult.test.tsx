@@ -4,7 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import '@/i18n';
-import type { Haul, HaulerOption, MovePlan } from '@/engine/assets/movePlan';
+import { planMove, type Haul, type HaulerOption, type MovePlan } from '@/engine/assets/movePlan';
 import { PlanResult } from './MovePlanResult';
 
 const hull = {
@@ -51,6 +51,7 @@ const plan = {
           lines: [],
           ships: [],
           packed: [],
+          shipLoads: [],
           unknownVolume: [],
           totalM3: 150,
         },
@@ -62,6 +63,7 @@ const plan = {
     totalM3: 150,
     characters: 1,
     shipsToFly: 0,
+    haulM3: 150,
     unknownVolumeCount: 0,
     unpricedCount: 0,
     trips: 2,
@@ -90,6 +92,71 @@ const shipPlan = {
 } as MovePlan;
 
 describe('PlanResult', () => {
+  it('lists what to load into a flown ship once, and no hauler when its hold takes it all', () => {
+    const loadedPlan = planMove({
+      destinationLocationIds: new Set([1]),
+      characters: [
+        {
+          characterId: 1,
+          name: 'Alice',
+          assets: [
+            {
+              itemId: 9,
+              typeId: 638,
+              quantity: 1,
+              locationId: 60003760,
+              locationType: 'station',
+              isSingleton: true,
+            },
+            {
+              itemId: 10,
+              typeId: 34,
+              quantity: 400,
+              locationId: 60003760,
+              locationType: 'station',
+              isSingleton: false,
+            },
+          ],
+        },
+      ],
+      unitM3: new Map([[34, 2]]),
+      shipTypeIds: new Set([638]),
+      shipHolds: new Map([[638, [{ kind: 'cargo', capacityM3: 800 }]]]),
+      hulls: [hull],
+    });
+    render(
+      <MemoryRouter>
+        <PlanResult
+          maxIsk={null}
+          onChangeMaxIsk={() => {}}
+          state={{
+            plan: loadedPlan,
+            destinationSystem: null,
+            destinationStation: 'Amarr VIII',
+            pickupSystems: new Map(),
+          }}
+          compareOpen={false}
+          headingRef={{ current: null }}
+          onToggleCompare={vi.fn()}
+          haulerOverride={undefined}
+          onPickHauler={vi.fn()}
+          onBack={vi.fn()}
+          onPackShip={vi.fn()}
+          onUnpackShip={vi.fn()}
+          rigsOf={() => 0}
+          canPack={() => true}
+          name={(id) => (id === 638 ? 'Raven' : 'Tritanium')}
+          placeLabel={() => 'Jita 4-4'}
+          hueOf={() => 0}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('heading', { name: 'Load into Raven' })).toBeTruthy();
+    expect(screen.getAllByText('Tritanium')).toHaveLength(1);
+    expect(screen.getByText('800 of 800 m³')).toBeTruthy();
+    expect(screen.queryByText(/hauler/i)).toBeNull();
+  });
+
   it('has one Back control and lists each haul with what goes in each hold', () => {
     render(
       <MemoryRouter>
@@ -130,7 +197,7 @@ describe('PlanResult', () => {
     const hauls = [cargoHaul(100), cargoHaul(100), cargoHaul(100), cargoHaul(50)];
     const big = {
       ...plan,
-      totals: { ...plan.totals, totalM3: 350, trips: 4 },
+      totals: { ...plan.totals, totalM3: 350, haulM3: 350, trips: 4 },
       suggested: hauledBy(hauls),
     } as MovePlan;
     render(
@@ -447,7 +514,7 @@ describe('PlanResult', () => {
     it('still names the ship when nothing is hauled', () => {
       const none = {
         ...shipPlan,
-        totals: { ...shipPlan.totals, totalM3: 0, trips: null },
+        totals: { ...shipPlan.totals, totalM3: 0, haulM3: 0, trips: null },
         perCharacter: [
           {
             ...shipPlan.perCharacter[0],

@@ -50,7 +50,7 @@ export function HaulerPicker({
   const [text, setText] = useState(
     override && 'customM3' in override ? maskNumber(override.customM3) : ''
   );
-  const { totalM3 } = plan.totals;
+  const { haulM3: totalM3 } = plan.totals;
   const problem = (raw: string) => {
     const value = unmaskNumber(raw);
     return value === undefined ? 'invalid' : customM3Problem(value, totalM3);

@@ -263,6 +263,29 @@ describe('ActiveHaulView', () => {
     expect(screen.queryByRole('button', { name: /cargo for leg/ })).toBeNull();
   });
 
+  it('says what to load into a flown ship at its pickup and lists the items', async () => {
+    const load = [{ typeId: 34, name: 'Item 34', quantity: 10, unitM3: 2 }];
+    const flight: HaulLeg[] = [
+      { ...legs[0], m3: 20, ships: ['Raven'], stacks: load },
+      { ...legs[1], m3: 20, ships: ['Raven'] },
+    ];
+    renderView(undefined, {
+      haul: {
+        ...haul,
+        capacityM3: 0,
+        plan: {
+          ...haul.plan,
+          sections: [{ ...haul.plan.sections[0], legs: flight }],
+          leftOut: [],
+          flown: [],
+          totals: { legs: 2, jumps: 10, m3: 20 },
+        },
+      },
+    });
+    expect(screen.getByText(/Take Raven, load 20 m³ into it/)).toBeTruthy();
+    expect(screen.getByText('10 × Item 34')).toBeTruthy();
+  });
+
   it('heads each leg with what it is, so the empty trip to a pickup is named', () => {
     const flight: HaulLeg[] = [
       { ...legs[0], m3: 0, ships: ['Rifter'] },

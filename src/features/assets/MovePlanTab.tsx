@@ -29,6 +29,7 @@ import {
   type MoveHull,
   type MoveHullOwnedAt,
   type PackHold,
+  type ShipItem,
 } from '@/engine/assets/movePlan';
 import {
   loadOtherCharactersAssetsDetailed,
@@ -69,6 +70,7 @@ import {
   fittedRigCounts,
   pickerStacks,
   selectedPlanCharacters,
+  shipContents,
   type MovePlanSource,
   type PickerStack,
 } from './movePlanInput';
@@ -96,6 +98,7 @@ interface Loaded {
   systems: Map<number, number | null>;
   hues: Map<number, number>;
   rigs: Map<number, number>;
+  contents: Map<number, ShipItem[]>;
   skipped: SkippedCharacterAssets[];
   pilotName: string | null;
 }
@@ -124,7 +127,13 @@ async function load(
     })
   );
   const stacks = pickerStacks(sources, shipTypeIds);
-  const stackTypeIds = [...new Set(stacks.map((s) => s.typeId))];
+  const contents = shipContents(sources, shipTypeIds);
+  const stackTypeIds = [
+    ...new Set([
+      ...stacks.map((s) => s.typeId),
+      ...[...contents.values()].flat().map((i) => i.typeId),
+    ]),
+  ];
   const [typeNames, unitM3] = await Promise.all([
     loadTypeNames(stackTypeIds),
     loadTypePackagedVolumes(stackTypeIds, shipTypeIds),
@@ -161,6 +170,7 @@ async function load(
     systems,
     hues,
     rigs,
+    contents,
     skipped,
     pilotName,
   };
@@ -448,6 +458,16 @@ function MovePlanTabBody({
     return { hulls, sizing: sizingFailures > 0 && hulls.length === 0 ? 'unavailable' : undefined };
   }
 
+  async function loadShipHolds(typeIds: readonly number[]): Promise<Map<number, PackHold[]>> {
+    const { profile } = hullSource.current;
+    if (!profile) return new Map();
+    const todo = [...new Set(typeIds)].filter((id) => !hullHolds.current.has(id));
+    await mapWithConcurrencyLimit(todo, HULL_CONCURRENCY, async (typeId) => {
+      hullHolds.current.set(typeId, await hullPackHolds(typeId, profile).catch(() => []));
+    });
+    return new Map(typeIds.map((id) => [id, hullHolds.current.get(id) ?? []]));
+  }
+
   async function computePlan(
     inputs: PlanInputs,
     packedIds: ReadonlySet<number>,
@@ -472,13 +492,21 @@ function MovePlanTabBody({
           : system;
     const { hulls, sizing } = await loadHulls();
     const characters = selectedPlanCharacters(loaded.sources, loaded.shipTypeIds, inputs.selected);
-    const prices = await loadHaulPrices(characters.flatMap((c) => c.assets.map((a) => a.typeId)));
+    const picked = characters.flatMap((c) => c.assets);
+    const prices = await loadHaulPrices([
+      ...picked.map((a) => a.typeId),
+      ...picked.flatMap((a) => loaded.contents.get(a.itemId) ?? []).map((i) => i.typeId),
+    ]);
     const base = {
       destinationLocationIds: atPlace,
       characters,
       unitM3: loaded.unitM3,
       unitIsk: prices.unitIsk,
       shipTypeIds: loaded.shipTypeIds,
+      shipContents: loaded.contents,
+      shipHolds: await loadShipHolds(
+        picked.filter((a) => loaded.shipTypeIds.has(a.typeId)).map((a) => a.typeId)
+      ),
       hulls,
     };
     const plan = planMove({
