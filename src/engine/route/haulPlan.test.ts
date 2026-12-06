@@ -233,10 +233,10 @@ describe('planHaul', () => {
       });
 
       it('lists the load of a ship at a place with no solar system as left out', () => {
-        const plan = run([character([loaded(null)])], 0);
+        const plan = run([character([{ ...loaded(null), m3: 100 }])], 0);
         expect(plan.flown).toEqual([{ characterId: 1, name: 'Pilot', ships: ['Raven'] }]);
         expect(plan.leftOut).toEqual([
-          expect.objectContaining({ locationId: 10, m3: 200, reason: 'unplaced' }),
+          expect.objectContaining({ locationId: 10, m3: 300, reason: 'unplaced' }),
         ]);
       });
     });

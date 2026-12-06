@@ -459,11 +459,12 @@ function MovePlanTabBody({
   }
 
   async function loadShipHolds(typeIds: readonly number[]): Promise<Map<number, PackHold[]>> {
-    const { profile } = hullSource.current;
-    if (!profile) return new Map();
+    const { profile, profileFailed, skillsKnown } = hullSource.current;
+    if (!profile || profileFailed || !skillsKnown) return new Map();
     const todo = [...new Set(typeIds)].filter((id) => !hullHolds.current.has(id));
     await mapWithConcurrencyLimit(todo, HULL_CONCURRENCY, async (typeId) => {
-      hullHolds.current.set(typeId, await hullPackHolds(typeId, profile).catch(() => []));
+      const holds = await hullPackHolds(typeId, profile).catch(() => null);
+      if (holds) hullHolds.current.set(typeId, holds);
     });
     return new Map(typeIds.map((id) => [id, hullHolds.current.get(id) ?? []]));
   }

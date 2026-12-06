@@ -106,7 +106,7 @@ export function shipContents(
     );
     for (const a of assets) {
       if (a.location_type !== 'item' || !ships.has(a.location_id)) continue;
-      if (a.location_flag.startsWith('RigSlot')) continue;
+      if (a.location_flag.startsWith('RigSlot') || a.location_flag === 'ShipHangar') continue;
       const items = contents.get(a.location_id) ?? [];
       items.push({
         typeId: a.type_id,

@@ -85,7 +85,7 @@ describe('fittedRigCounts', () => {
 });
 
 describe('shipContents', () => {
-  it('lists what sits directly in each ship, rigs left out, cargo and fleet hangar tagged', () => {
+  it('lists what sits directly in each ship, rigs and ship-hangar hulls left out, cargo and fleet hangar tagged', () => {
     const contents = shipContents(
       [
         {
@@ -143,6 +143,14 @@ describe('shipContents', () => {
               location_type: 'item',
               location_id: 10,
               location_flag: 'Unlocked',
+            }),
+            asset({
+              item_id: 13,
+              type_id: 587,
+              is_singleton: true,
+              location_type: 'item',
+              location_id: 3,
+              location_flag: 'ShipHangar',
             }),
             asset({
               item_id: 12,

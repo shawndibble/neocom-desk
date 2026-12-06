@@ -106,11 +106,17 @@ export interface MovePlan {
   comparison: HaulerOption[];
 }
 
-export function haulerLines(pickup: MovePickupGroup): ConsolidationLine[] {
-  const loaded = new Map<number, number>();
-  for (const { haul } of pickup.shipLoads)
+function haulQuantities(hauls: readonly Haul[]): Map<number, number> {
+  const quantities = new Map<number, number>();
+  for (const haul of hauls)
     for (const hold of haul.holds)
-      for (const l of hold.lines) loaded.set(l.typeId, (loaded.get(l.typeId) ?? 0) + l.quantity);
+      for (const l of hold.lines)
+        quantities.set(l.typeId, (quantities.get(l.typeId) ?? 0) + l.quantity);
+  return quantities;
+}
+
+export function haulerLines(pickup: MovePickupGroup): ConsolidationLine[] {
+  const loaded = haulQuantities(pickup.shipLoads.map((l) => l.haul));
   return pickup.lines.flatMap((l) => {
     const quantity = l.quantity - (loaded.get(l.typeId) ?? 0);
     if (quantity <= 0) return [];
@@ -179,9 +185,7 @@ function loadShips(
     const [haul] = packHauls(left, holds, input.maxIskPerHaul).hauls;
     if (!haul) continue;
     loads.push({ itemId: ship.itemId, typeId: ship.typeId, haul });
-    const taken = new Map<number, number>();
-    for (const hold of haul.holds)
-      for (const l of hold.lines) taken.set(l.typeId, (taken.get(l.typeId) ?? 0) + l.quantity);
+    const taken = haulQuantities([haul]);
     left = left
       .map((l) => ({ ...l, quantity: l.quantity - (taken.get(l.typeId) ?? 0) }))
       .filter((l) => l.quantity > 0);

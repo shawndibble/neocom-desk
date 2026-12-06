@@ -132,10 +132,10 @@ export function planHaul(input: HaulInput): HaulPlan {
           ? pickup.m3 + stacksM3((pickup.loadedShips ?? []).flatMap((l) => l.stacks))
           : pickup.m3;
       if (!(m3 > EPS)) continue;
-      if (capacityM3 <= 0 && pickup.m3 > EPS) {
-        leftOut.push(leftOutOf(c, pickup, m3, 'noCapacity'));
-      } else if (pickup.systemId === null) {
+      if (pickup.systemId === null) {
         leftOut.push(leftOutOf(c, pickup, m3, 'unplaced'));
+      } else if (capacityM3 <= 0) {
+        leftOut.push(leftOutOf(c, pickup, m3, 'noCapacity'));
       } else {
         left.push({ pickup, m3: pickup.m3, stacks: pickup.stacks?.map((s) => ({ ...s })) ?? null });
       }
