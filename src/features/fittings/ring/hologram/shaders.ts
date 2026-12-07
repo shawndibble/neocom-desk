@@ -58,7 +58,7 @@ void main() {
   // With gradients of the direction, which are smooth also where it goes from one face of the cube to the next; some
   // renderers, like Mesa's on the CPU, draw a seam there otherwise.
   vec3 cloud = unshoulder(textureGrad(nebula, direction, dFdx(direction), dFdy(direction)).rgb);
-  colour = vec4(cloud * mix(1.0, 0.22, space) + deepSpace(direction) * space, 0.0);
+  colour = vec4(cloud * mix(1.0, 0.7, space) * mix(vec3(1.0), vec3(0.75, 1.05, 1.25), space) + deepSpace(direction) * space, 0.0);
 }`,
 ];
 export const hullShaders: Shaders = [
@@ -216,10 +216,11 @@ void main() {
   vec3 paint = slotColor[slot];
   float metal = slotSurface[slot].x;
   float roughness = clamp(slotSurface[slot].y * (0.55 + texel.b), 0.05, 1.0);
-  vec3 grain = toLinear(vec3(texel.r)) * 1.6;
-  vec3 base = toLinear(paint) * grain;
+  float cavity = smoothstep(0.08, 0.55, texel.r);
+  vec3 grain = toLinear(vec3(pow(texel.r, 0.8))) * 1.45;
+  vec3 base = toLinear(mix(vec3(dot(paint, vec3(0.33))), paint, 0.8) * vec3(0.72, 0.62, 0.55)) * grain;
   vec3 albedo = base * (1.0 - metal);
-  vec3 specularTint = mix(vec3(0.04), base, metal);
+  vec3 specularTint = mix(vec3(0.07), base, metal);
   vec3 normal = detailedNormal();
   vec3 toEye = normalize(eye - point);
   float facing = max(dot(normal, toEye), 0.0);
@@ -231,7 +232,7 @@ void main() {
   float back = max(dot(normal, backDirection), 0.0);
   float sky = 0.5 + 0.5 * normal.y;
   vec3 ambient = mix(vec3(0.035, 0.032, 0.036), vec3(0.08, 0.1, 0.15), sky);
-  vec3 shade = ambient + vec3(1.0, 0.9, 0.76) * 1.55 * key + vec3(0.22, 0.34, 0.55) * 0.4 * fillLight;
+  vec3 shade = (ambient + vec3(1.0, 0.88, 0.7) * 1.9 * pow(key, 1.25) + vec3(0.22, 0.34, 0.55) * 0.45 * fillLight) * mix(0.35, 1.0, cavity);
   float gloss = 1.0 - roughness;
   float shine = mix(220.0, 8.0, roughness);
   float highlight = pow(max(dot(normal, normalize(keyDirection + toEye)), 0.0), shine) * (shine + 8.0) / 25.0 * key;
@@ -239,7 +240,7 @@ void main() {
   vec3 mirror = textureLod(nebula, reflect(-toEye, normal), roughness * 7.0).rgb;
   vec3 reflectance = mix(specularTint, vec3(1.0), fresnel) * (0.2 + 0.8 * gloss);
   float rim = pow(1.0 - facing, 3.0);
-  vec3 light = albedo * shade + specularTint * highlight * 0.6 + toLinear(mirror) * reflectance * 1.4 + toLinear(secondary) * 0.35 * back * rim + vec3(0.25, 0.6, 0.9) * 0.45 * rim * back;
+  vec3 light = albedo * shade + specularTint * highlight * 0.9 + toLinear(mirror) * reflectance * 1.6 * cavity + toLinear(secondary) * 0.35 * back * rim + vec3(0.25, 0.6, 0.9) * 0.45 * rim * back;
   light += texel.a * vec3(1.6, 1.1, 0.6);
   float edge = smoothstep(0.035, 0.0, behind);
   light += SCAN * edge * 1.1;
