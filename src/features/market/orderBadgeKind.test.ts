@@ -327,8 +327,8 @@ describe('badgeSortValue', () => {
   });
 
   it('keeps the problem order among badges with no percent', () => {
-    expect(badgeSortValue({ ...expiring, problem: 'turnInPays' })).not.toBe(
-      badgeSortValue(expiring)
+    expect(badgeSortValue(expiring)).toBeGreaterThan(
+      badgeSortValue({ ...expiring, problem: 'turnInPays' })
     );
   });
 });
