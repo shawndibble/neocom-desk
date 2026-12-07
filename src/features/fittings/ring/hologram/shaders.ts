@@ -220,8 +220,8 @@ vec3 detailedNormal() {
   vec3 u = across * dx.x + down * dy.x;
   vec3 v = across * dx.y + down * dy.y;
   float size = inversesqrt(max(max(dot(u, u), dot(v, v)), 1e-20));
-  vec2 tilt = texture(normalMap, at).xy * 2.0 - 1.0;
-  return normalize((u * tilt.x - v * tilt.y) * size + normal * sqrt(max(0.0, 1.0 - dot(tilt, tilt))));
+  vec2 tilt = (texture(normalMap, at).xy * 2.0 - 1.0) * 1.5;
+  return normalize((u * tilt.x - v * tilt.y) * size + normal * sqrt(max(0.0, 1.0 - min(dot(tilt, tilt), 0.95))));
 }
 
 vec3 toLinear(vec3 value) {
@@ -269,7 +269,7 @@ void main() {
   float back = max(dot(normal, backDirection), 0.0);
   float sky = 0.5 + 0.5 * normal.y;
   vec3 ambient = mix(vec3(0.035, 0.032, 0.036), vec3(0.08, 0.1, 0.15), sky);
-  vec3 shade = (ambient + vec3(1.0, 0.88, 0.7) * 1.9 * pow(key, 1.25) + vec3(0.22, 0.34, 0.55) * 0.45 * fillLight) * mix(0.35, 1.0, cavity);
+  vec3 shade = (ambient + vec3(1.0, 0.88, 0.7) * 1.9 * pow(key, 1.25) + vec3(0.22, 0.34, 0.55) * 0.45 * fillLight) * mix(0.18, 1.0, cavity);
   float gloss = 1.0 - roughness;
   float shine = mix(220.0, 8.0, roughness);
   float highlight = pow(max(dot(normal, normalize(keyDirection + toEye)), 0.0), shine) * (shine + 8.0) / 25.0 * key;
@@ -278,7 +278,7 @@ void main() {
   vec3 reflectance = mix(specularTint, vec3(1.0), fresnel) * (0.2 + 0.8 * gloss);
   float rim = pow(1.0 - facing, 3.0);
   vec3 light = albedo * shade + specularTint * highlight * 0.9 + toLinear(mirror) * reflectance * 1.6 * cavity + toLinear(secondary) * 0.35 * back * rim + vec3(0.25, 0.6, 0.9) * 0.45 * rim * back;
-  light += texel.a * vec3(1.6, 1.1, 0.6);
+  light += pow(texel.a, 1.5) * vec3(4.0, 1.9, 0.6);
   float edge = smoothstep(0.035, 0.0, behind);
   light += SCAN * edge * 1.1;
   light += SCAN * rim * 0.5 * smoothstep(0.85, 1.0, fill) * smoothstep(1.0, 0.9, fill);
