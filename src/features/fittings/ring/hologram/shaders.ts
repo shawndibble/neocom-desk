@@ -2,13 +2,11 @@ const common = `#version 300 es
 precision highp float;
 
 uniform vec3 eye;
-// Turns to right, up and forward.
 uniform mat3 view;
 
 const float FOCAL = 1.762;
 const float SHOULDER = 4.5;
 
-/** EVE turns light into colour with a soft shoulder before white. */
 vec3 shoulder(vec3 light) {
   return pow(1.0 - exp(-pow(light, vec3(SHOULDER))), vec3(1.0 / SHOULDER));
 }
@@ -53,10 +51,7 @@ vec3 deepSpace(vec3 direction) {
 }
 
 void main() {
-  // The images hold the colours EVE shows.
   vec3 direction = vec3(at / FOCAL, 1.0) * view;
-  // With gradients of the direction, which are smooth also where it goes from one face of the cube to the next; some
-  // renderers, like Mesa's on the CPU, draw a seam there otherwise.
   vec3 cloud = unshoulder(textureGrad(nebula, direction, dFdx(direction), dFdy(direction)).rgb);
   colour = vec4(cloud * mix(1.0, 0.7, space) * mix(vec3(1.0), vec3(0.75, 1.05, 1.25), space) + deepSpace(direction) * space, 0.0);
 }`,
@@ -87,7 +82,6 @@ out vec4 colour;
 
 vec3 detailedNormal() {
   vec3 normal = normalize(smoothNormal);
-  // Which way u and v go over the surface.
   vec3 across = cross(dFdy(point), normal);
   vec3 down = cross(normal, dFdx(point));
   vec2 dx = dFdx(at), dy = dFdy(at);
@@ -101,7 +95,6 @@ vec3 detailedNormal() {
 
 void main() {
   float facing = clamp(dot(detailedNormal(), normalize(eye - point)), 0.0, 1.0);
-  // Alpha holds the light of the ship apart, by which EVE dims what is behind it.
   float light = strength * 1.25 * (1.0 - facing);
   colour = vec4(light, light, light, light);
 }`,
@@ -204,7 +197,6 @@ uniform float cell;
 uniform float space;
 out vec4 colour;
 
-// Where the lines are in the texture.
 const vec2 LINES = vec2(0.86, 0.98);
 
 void main() {
@@ -220,14 +212,12 @@ uniform sampler2D light;
 uniform sampler2D mean;
 out vec4 colour;
 
-/** The mean light of the ship above which EVE dims what is behind it, and how much. */
 const float BRIGHT_SHIP = 0.041;
 const float DIMMING = 0.56;
 
 void main() {
   float ship = textureLod(mean, vec2(0.5), 20.0).a;
   float dim = min(1.0, pow(BRIGHT_SHIP / max(ship, 1e-4), DIMMING));
-  // The light of the ship is white, and in alpha too.
   vec4 here = texelFetch(light, ivec2(gl_FragCoord.xy), 0);
   colour = vec4(shoulder((here.rgb - here.a) * dim + here.a), 1.0);
 }`,

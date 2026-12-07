@@ -1,3 +1,4 @@
+import { clamp } from '@/engine/math';
 export const REST_ZOOM = 1.35;
 const DISTANCE = 2.7 / REST_ZOOM;
 const [NEAREST, FARTHEST] = [0.507 * REST_ZOOM, 1.96 * REST_ZOOM];
@@ -50,7 +51,4 @@ export class Camera {
       view: [0, 1, 2].flatMap((axis) => [right[axis]!, up[axis]!, -back[axis]!]),
     };
   }
-}
-function clamp(value: number, low: number, high: number) {
-  return Math.min(high, Math.max(low, value));
 }
