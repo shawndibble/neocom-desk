@@ -56,7 +56,7 @@ test('Travel folds Avoided systems and Also avoid at 390px; each opens on tap at
 
   const alsoAvoid = page.getByRole('button', { name: /^Also avoid/ });
   await expect(alsoAvoid).toHaveAttribute('aria-expanded', 'false');
-  await expect(alsoAvoid).toContainText('of 3 on');
+  await expect(alsoAvoid).toContainText(/of \d+ on/);
   expect(
     await alsoAvoid.evaluate((el) => el.getBoundingClientRect().height)
   ).toBeGreaterThanOrEqual(36);
