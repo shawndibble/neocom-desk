@@ -354,8 +354,8 @@ void main() {
   float fillLight = max(dot(normal, fillDirection), 0.0);
   float back = max(dot(normal, backDirection), 0.0);
   float sky = 0.5 + 0.5 * normal.y;
-  vec3 ambient = mix(vec3(0.02, 0.018, 0.02), vec3(0.05, 0.065, 0.1), sky);
-  vec3 shade = (ambient + vec3(1.0, 0.88, 0.7) * 1.55 * pow(key, 1.5) + vec3(0.22, 0.34, 0.55) * 0.3 * fillLight) * mix(0.18, 1.0, cavity);
+  vec3 ambient = mix(vec3(0.04, 0.038, 0.04), vec3(0.1, 0.1, 0.1), sky);
+  vec3 shade = (ambient + vec3(1.0, 0.88, 0.7) * 2.1 * pow(key, 1.4) + vec3(0.36, 0.35, 0.34) * 0.3 * fillLight) * mix(0.18, 1.0, cavity);
   float gloss = 1.0 - roughness;
   float shine = mix(220.0, 8.0, roughness);
   float highlight = pow(max(dot(normal, normalize(keyDirection + toEye)), 0.0), shine) * (shine + 8.0) / 25.0 * key;
@@ -363,13 +363,13 @@ void main() {
   vec3 mirror = textureLod(nebula, reflect(-toEye, normal), roughness * 7.0).rgb;
   vec3 reflectance = mix(specularTint, vec3(1.0), fresnel) * (0.2 + 0.8 * gloss);
   float rim = pow(1.0 - facing, 3.0);
-  vec3 light = albedo * shade + specularTint * highlight * 0.9 + toLinear(mirror) * reflectance * 0.8 * cavity * mix(0.4, 1.0, lit) + toLinear(secondary) * 0.08 * back * rim + vec3(0.25, 0.6, 0.9) * 0.08 * rim * back;
+  vec3 light = albedo * shade + specularTint * highlight * 0.0 + toLinear(mirror) * reflectance * 0.0 * cavity * mix(0.4, 1.0, lit) + vec3(0.3) * 0.08 * back * rim + vec3(0.3) * 0.08 * rim * back;
   float pulse = 0.78 + 0.22 * sin(time * 3.0 + hash(floor(point * 70.0)) * 6.28);
   light += pow(texel.a, 1.5) * pulse * vec3(4.0, 1.9, 0.6);
   float edge = smoothstep(0.035, 0.0, behind);
   light += SCAN * edge * 1.1;
   light += SCAN * rim * 0.5 * smoothstep(0.85, 1.0, fill) * smoothstep(1.0, 0.9, fill);
-  vec3 exposed = light * 0.85;
+  vec3 exposed = light * 1.05;
   colour = vec4(pow(exposed / (1.0 + exposed), vec3(1.0 / 2.2)), 1.0);
 }`,
 ];
