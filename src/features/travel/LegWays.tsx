@@ -124,12 +124,10 @@ function wayCosts(t: TFunction, way: RouteSafetyWay): Cost[] {
 
 function InUseCosts({
   way,
-  to,
   startNote,
   children,
 }: {
   way: RouteSafetyWay;
-  to: string;
   startNote?: string;
   children?: ReactNode;
 }) {
@@ -139,7 +137,6 @@ function InUseCosts({
     <>
       {costs.length > 0 && <CostLine costs={costs} />}
       {children}
-      {way.jump && <p className="text-sm text-text-dim">{t('travel.jumpDrive.caveat', { to })}</p>}
       {way.jump && startNote && <p className="text-sm text-text-dim">{startNote}</p>}
     </>
   );
@@ -226,7 +223,7 @@ function WayBox({
           </span>
         </div>
         {way.inUse ? (
-          <InUseCosts way={way} to={to} startNote={startNote}>
+          <InUseCosts way={way} startNote={startNote}>
             {facts.length > 0 && <DotLine items={facts} />}
           </InUseCosts>
         ) : (
@@ -445,7 +442,7 @@ export function LegBody({ children, ...props }: LegWaysProps & { children: React
   return (
     <div className="space-y-2">
       {note && <LiveNote className="text-sm text-text-dim">{note}</LiveNote>}
-      {lone && <InUseCosts way={lone} to={nameOf(leg.to)} startNote={props.startNote} />}
+      {lone && <InUseCosts way={lone} startNote={props.startNote} />}
       <div className="@container">
         <div
           className={cx(

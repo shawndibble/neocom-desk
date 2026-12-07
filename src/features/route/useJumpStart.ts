@@ -55,14 +55,16 @@ export function useJumpStart(wanted: boolean): RouteJumpStart {
   if (read === null || start === null) {
     return { start: null, note: t('travel.jumpDrive.startNone') };
   }
-  const age = formatAge(Math.max(0, now - read.fetchedAt), t);
-  const note =
+  const stale = read.failed || now - read.fetchedAt > STALE_MS;
+  const notes = [
     start.cooldownMinutes > 0
-      ? t('travel.jumpDrive.startReadTimer', {
-          age,
+      ? t('travel.jumpDrive.startTimer', {
           timer: formatDuration(Math.ceil(start.cooldownMinutes) * 60),
         })
-      : t('travel.jumpDrive.startRead', { age });
-  const stale = read.failed || now - read.fetchedAt > STALE_MS;
-  return { start, note: stale ? `${note} ${t('travel.jumpDrive.startStale')}` : note };
+      : null,
+    stale
+      ? t('travel.jumpDrive.startStale', { age: formatAge(Math.max(0, now - read.fetchedAt), t) })
+      : null,
+  ];
+  return { start, note: notes.filter((note) => note !== null).join(' ') };
 }
