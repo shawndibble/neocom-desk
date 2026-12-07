@@ -88,12 +88,22 @@ export function FittingAppraisalModal({ open, onClose, price }: Props) {
       align: 'right',
       className: 'tabular-nums',
       sortValue: (row) => row.quantity,
-      render: (row) => formatCount(row.quantity),
+      render: (row) => (
+        <>
+          {formatCount(row.quantity)}
+          {owned && (
+            <span className="block text-[0.6875rem] text-text-dim sm:hidden">
+              {t('market.appraisal.ownedBeneath', { qty: formatCount(row.owned ?? 0) })}
+            </span>
+          )}
+        </>
+      ),
     },
     ...(owned
       ? [
           {
             id: 'owned',
+            phoneHidden: true,
             header: t('fittings.appraisal.owned'),
             align: 'right' as const,
             className: 'tabular-nums',
