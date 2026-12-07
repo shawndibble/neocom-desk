@@ -7,7 +7,6 @@ import {
   SEVERITY_TEXT,
   SeverityIcon,
   Tooltip,
-  buttonClassName,
   CachedNotice,
 } from '@/components/ui';
 import {
@@ -19,7 +18,6 @@ import * as Icon from '@/components/ui/icons';
 import { formatAge } from '@/lib/age';
 import { cx } from '@/lib/cx';
 import { formatCountdown } from '@/lib/duration';
-import { useIsNarrow } from '@/lib/useIsNarrow';
 import { DataAgePopover } from './DataAgePopover';
 import { useOverviewRefresh } from './widgets/data/refreshContext';
 import { useOverviewEdit } from './widgets/editContext';
@@ -55,67 +53,30 @@ export function OverviewCachedNotice({ summary }: { summary: OverviewSummary }) 
 
 export function OverviewNext({ summary }: { summary: OverviewSummary }) {
   const { t } = useTranslation();
-  const narrow = useIsNarrow();
   const { next, remaining, tone } = summary;
   if (!next) return null;
-  const countdown = (
+  const row = (
     <>
+      <span className="text-text-dim max-md:hidden">{t('overview.header.next')}</span>
       {tone !== 'neutral' && <SeverityIcon severity={tone === 'danger' ? 'critical' : 'warning'} />}
       <b className={cx('font-semibold tabular-nums', CHIP_TEXT[tone])}>
         {formatCountdown(remaining / 1000)}
       </b>
+      <span className="min-w-0 truncate text-text-dim">{next.note}</span>
     </>
   );
-  if (narrow) {
-    const row = (
-      <>
-        {countdown}
-        <span className="min-w-0 truncate text-text-dim">{next.note}</span>
-      </>
-    );
-    return next.to === undefined ? (
-      <span className="flex min-w-0 items-center gap-2 border-t border-line pt-1 text-sm whitespace-nowrap">
-        {row}
-      </span>
-    ) : (
+  const rowClassName = 'flex min-w-0 items-center gap-2 text-sm whitespace-nowrap';
+  if (next.to === undefined) return <span className={rowClassName}>{row}</span>;
+  return (
+    <Tooltip content={t('overview.header.nextGoTo', { note: next.note })}>
       <Link
         to={next.to}
-        className={cx(
-          'flex min-w-0 items-center gap-2 border-t border-line pt-1 text-sm whitespace-nowrap',
-          tappableRowClassName,
-          interactiveClassName,
-          focusRingClassName
-        )}
+        className={cx(rowClassName, tappableRowClassName, interactiveClassName, focusRingClassName)}
       >
         {row}
-        <Icon.GoTo aria-hidden="true" className="ml-auto shrink-0 text-text-dim" />
+        <Icon.GoTo aria-hidden="true" className="ml-auto shrink-0 text-text-dim md:hidden" />
       </Link>
-    );
-  }
-  const content = (
-    <>
-      <span className="text-text-dim">{t('overview.header.next')}</span>
-      {countdown}
-      <span className="min-w-0 truncate text-text-dim normal-case md:max-w-40 xl:max-w-80">
-        {next.note}
-      </span>
-    </>
-  );
-  return (
-    <div className="min-w-0">
-      {next.to === undefined ? (
-        <span className="flex min-w-0 items-center gap-2 text-sm whitespace-nowrap">{content}</span>
-      ) : (
-        <Tooltip content={t('overview.header.nextGoTo', { note: next.note })}>
-          <Link
-            to={next.to}
-            className={buttonClassName({ size: 'md', className: 'min-w-0 whitespace-nowrap' })}
-          >
-            {content}
-          </Link>
-        </Tooltip>
-      )}
-    </div>
+    </Tooltip>
   );
 }
 

@@ -36,7 +36,9 @@ test('shows cached character and skills after external hosts go unreachable', as
   await expireCachedEsiRows(page);
   await page.reload();
 
-  await expect(page.getByRole('link', { name: CHARACTER_NAME })).toBeVisible();
+  await expect(
+    page.getByRole('complementary').getByRole('link', { name: CHARACTER_NAME })
+  ).toBeVisible();
 
   await page.getByRole('button', { name: 'Expand all' }).click();
 
@@ -51,7 +53,9 @@ test('shows the offline banner while the browser is offline and drops it on reco
   context,
 }) => {
   await signInAndGoto(page);
-  await expect(page.getByRole('link', { name: CHARACTER_NAME })).toBeVisible();
+  await expect(
+    page.getByRole('complementary').getByRole('link', { name: CHARACTER_NAME })
+  ).toBeVisible();
   const banner = page.getByTestId('offline-banner');
   await expect(banner).toHaveCount(0);
 

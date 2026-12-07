@@ -1,8 +1,6 @@
 import { formatCount } from '@/lib/formatCount';
 import type { ReactNode } from 'react';
-import { PageHeaderClusterContext } from '@/components/ui/pageHeaderCluster';
 import { useTranslation } from 'react-i18next';
-import { cx } from '@/lib/cx';
 import { AlertsBell, StatChip, StatChips } from '@/components/ui';
 import { CharacterIdentity, CharacterPortrait } from './CharacterIdentity';
 import { useCharacterIdentity } from './useCharacterIdentity';
@@ -13,7 +11,6 @@ interface CharacterHeaderProps {
   unallocatedSp?: number | null;
   overview?: boolean;
   aside?: ReactNode;
-  scope?: ReactNode;
   actions?: ReactNode;
 }
 
@@ -23,7 +20,6 @@ export function CharacterHeader({
   unallocatedSp,
   overview = false,
   aside,
-  scope,
   actions,
 }: CharacterHeaderProps) {
   const { t } = useTranslation();
@@ -34,22 +30,25 @@ export function CharacterHeader({
   const showSp = totalSp !== undefined || unallocatedSp !== undefined;
 
   return (
-    <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <CharacterPortrait characterId={characterId} name={identity.name} />
-      <div className={cx('min-w-0 flex-1', overview || actions ? 'basis-36' : 'basis-48')}>
-        <CharacterIdentity characterId={characterId} identity={identity} aside={aside} />
+    <header className="flex flex-wrap items-start gap-x-3 gap-y-2">
+      <div className="order-1 flex min-w-0 flex-1 basis-0 items-start gap-3">
+        <CharacterPortrait characterId={characterId} name={identity.name} />
+        <div className="min-w-0 flex-1">
+          <CharacterIdentity characterId={characterId} identity={identity} aside={aside} />
+        </div>
       </div>
-      {scope && (
-        <PageHeaderClusterContext.Provider value={true}>{scope}</PageHeaderClusterContext.Provider>
-      )}
+      <div className="order-2 flex shrink-0 items-center gap-1 md:order-3 md:gap-2">
+        {actions}
+        <AlertsBell showWhenEmpty={overview ? true : undefined} />
+      </div>
       {showSp && (
-        <StatChips>
-          <StatChip label={t('skills.totalSp')} value={sp(totalSp)} />
-          <StatChip label={t('skills.unallocatedSp')} value={sp(unallocatedSp)} />
-        </StatChips>
+        <div className="order-3 max-md:basis-full md:order-2">
+          <StatChips>
+            <StatChip label={t('skills.totalSp')} value={sp(totalSp)} />
+            <StatChip label={t('skills.unallocatedSp')} value={sp(unallocatedSp)} />
+          </StatChips>
+        </div>
       )}
-      {actions}
-      <AlertsBell showWhenEmpty={overview ? true : undefined} />
     </header>
   );
 }

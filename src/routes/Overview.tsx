@@ -13,7 +13,6 @@ import { useHydratedStore } from '@/lib/useHydratedStore';
 import { useTranslation } from 'react-i18next';
 import { Spinner } from '@/components/ui';
 import { guarded } from '@/app/routeChunks';
-import { CompactCharacterHeader } from '@/features/character/CompactCharacterHeader';
 import { CharacterHeader } from '@/features/character/CharacterHeader';
 import { OverviewSubNav } from '@/features/character/OverviewSubNav';
 import { DangerBanner } from '@/features/notifications/DangerBanner';
@@ -89,26 +88,20 @@ function Board({ characterId, layout }: BoardProps) {
 
   return (
     <div className="mx-auto max-w-page space-y-4">
-      {narrow ? (
-        <CompactCharacterHeader
-          characterId={characterId}
-          corner={<OverviewMoreMenu summary={summary} />}
-          below={<OverviewNext summary={summary} />}
-        />
-      ) : (
-        <CharacterHeader
-          characterId={characterId}
-          overview
-          scope={scopeControl}
-          actions={
-            <>
-              <OverviewNext summary={summary} />
-              <OverviewCustomize />
-            </>
-          }
-        />
-      )}
+      <CharacterHeader
+        characterId={characterId}
+        overview
+        actions={narrow ? <OverviewMoreMenu summary={summary} /> : <OverviewCustomize />}
+      />
       <OverviewSubNav trailing={narrow ? undefined : <OverviewDataAge summary={summary} />} />
+      {(scopeControl || summary.next) && (
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <OverviewNext summary={summary} />
+          </div>
+          {scopeControl}
+        </div>
+      )}
       <DangerBanner />
       <WarBanner characterId={characterId} />
       <OverviewCachedNotice summary={summary} />
@@ -117,7 +110,6 @@ function Board({ characterId, layout }: BoardProps) {
           <CustomizeBar onAdd={() => setGalleryOpen(true)} onRoles={() => setRolesOpen(true)} />
         </Suspense>
       )}
-      {narrow && scopeControl}
       <WidgetGrid
         widgets={layout.widgets}
         editing={editing}
