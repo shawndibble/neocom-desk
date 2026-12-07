@@ -9,6 +9,7 @@ import { TurnInGlyph } from '@/features/campaigns/TurnInDetail';
 import { type OpenOrderRow } from './openOrdersModel';
 import { OPEN_ORDER_COLUMN_IDS, type OpenOrderColumnId } from './openOrdersColumns';
 import { OrderProblemBadge } from './OrderProblemBadge';
+import { badgeSortValue } from './orderBadgeKind';
 import { rowFixCall } from './orderDoThis';
 import { OrderDoThisText } from './OrderDoThisText';
 import { orderTurnInGlyph } from './orderTurnIn';
@@ -90,7 +91,7 @@ export function useOpenOrderTableColumns({
         id: 'problem',
         header: t('market.orders.fixList.colProblem'),
         className: 'whitespace-nowrap',
-        sortValue: (row) => rowFixCall(row).advice.badge?.gapPct,
+        sortValue: badgeSortValue,
         sortFirst: 'desc',
         render: (row) => {
           const { badge } = rowFixCall(row).advice;

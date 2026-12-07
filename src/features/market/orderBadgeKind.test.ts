@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { badgeDetailText, orderBadgeFor } from './orderBadgeKind';
+import { badgeDetailText, badgeSortValue, orderBadgeFor } from './orderBadgeKind';
 import type { OpenOrderRow } from './openOrdersModel';
 
 const BASE_ROW: OpenOrderRow = {
@@ -302,5 +302,33 @@ describe('orderBadgeFor — turnInPays', () => {
     expect(badgeDetailText(t, 'turnIn', '~2K')).toBe('market.orders.badge.turnInMore:~2K');
     expect(badgeDetailText(t, 'outbid', '+1.0%')).toBe('+1.0%');
     expect(badgeDetailText(t, 'turnIn', undefined)).toBeUndefined();
+  });
+});
+
+describe('badgeSortValue', () => {
+  const gap = (pct: number): OpenOrderRow => ({
+    ...BASE_ROW,
+    problem: 'undercutStation',
+    problems: ['undercutStation'],
+    station: { bestPrice: 400, beatsMe: true, gapIsk: pct, gapPct: pct },
+  });
+  const expiring: OpenOrderRow = {
+    ...BASE_ROW,
+    problem: 'expiringOrStale',
+    problems: ['expiringOrStale'],
+  };
+
+  it('is the percent the badge shows', () => {
+    expect(badgeSortValue(gap(12))).toBe(12);
+  });
+
+  it('puts badges with no percent below every percent', () => {
+    expect(badgeSortValue(expiring)).toBeLessThan(badgeSortValue(gap(0)));
+  });
+
+  it('keeps the problem order among badges with no percent', () => {
+    expect(badgeSortValue(expiring)).toBeGreaterThan(
+      badgeSortValue({ ...expiring, problem: 'turnInPays' })
+    );
   });
 });
