@@ -866,7 +866,8 @@ describe('PlanetaryIndustry', () => {
     expect(screen.getByRole('checkbox', { name: /^Jita IV/ })).toBeDisabled();
   });
 
-  it('falls back to the Plan tab rather than crashing on a tab it does not know', async () => {
+  it('falls back to the default tab rather than crashing on a tab it does not know', async () => {
+    server.use(http.get(`${ESI}/characters/${CHAR_ID}/planets`, () => HttpResponse.json([])));
     window.history.pushState({}, '', '/planetary-industry/nonsense?type=not-a-number');
     await renderIndustryRoutes();
     await screen.findByRole('heading', { name: 'What do you want to do?' });
