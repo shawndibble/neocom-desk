@@ -45,6 +45,14 @@ describe('parseSurveyScan', () => {
     ]);
   });
 
+  it('parses a scan where every rock is unpriced', () => {
+    const rows = parseSurveyScan('Kernite\t100\t200 m3\t-\t5 km\nKernite\t300\t600 m3\t-\t7 km');
+    expect(rows).toEqual([
+      { ore: 'Kernite', units: 100, volume: 200, distanceM: 5000 },
+      { ore: 'Kernite', units: 300, volume: 600, distanceM: 7000 },
+    ]);
+  });
+
   it('skips the group header line the scanner prints above each ore', () => {
     const text = [
       'Pyroxeres II-Grade',
