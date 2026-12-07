@@ -43,8 +43,11 @@ export function createTexture(gl: WebGL2RenderingContext, images: ImageBitmap[])
 export function createLightBuffer(gl: WebGL2RenderingContext) {
   if (!gl.getExtension('EXT_color_buffer_float'))
     throw new Error('This browser cannot draw light brighter than white');
+  const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number);
   const framebuffer = gl.createFramebuffer();
+  const resolveFramebuffer = gl.createFramebuffer();
   const texture = gl.createTexture();
+  const color = gl.createRenderbuffer();
   const depth = gl.createRenderbuffer();
   let size = '';
   const meanFramebuffer = gl.createFramebuffer();
@@ -65,9 +68,20 @@ export function createLightBuffer(gl: WebGL2RenderingContext) {
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, resolveFramebuffer);
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+        gl.bindRenderbuffer(gl.RENDERBUFFER, color);
+        gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA16F, width, height);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, color);
         gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
-        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, width, height);
+        gl.renderbufferStorageMultisample(
+          gl.RENDERBUFFER,
+          samples,
+          gl.DEPTH_COMPONENT24,
+          width,
+          height
+        );
         gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
       }
       gl.viewport(0, 0, width, height);
@@ -75,6 +89,10 @@ export function createLightBuffer(gl: WebGL2RenderingContext) {
     },
     measure() {
       const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, framebuffer);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, resolveFramebuffer);
+      gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, resolveFramebuffer);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, meanFramebuffer);
       gl.blitFramebuffer(
         0,
