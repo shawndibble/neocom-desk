@@ -164,16 +164,7 @@ test.describe('Market Appraisal — stacked result card', () => {
     const { display, contentWidth, rowHeight, cells } = await readRow(page, VELDSPAR);
     expect(display).toBe('table-row');
     expect(labelLines(cells)).toEqual([
-      [
-        'Item',
-        'Qty',
-        'Buy each',
-        'Sell each',
-        'Buy total',
-        'Sell total',
-        'Reprocess total',
-        'Volume (m³)',
-      ],
+      ['Item', 'Qty', 'Buy each', 'Sell each', 'Buy total', 'Sell total', 'Reprocess total'],
     ]);
     expect(rowHeight).toBeLessThan(40);
     for (const cell of cells) expect(cell.width).toBeLessThan(contentWidth * 0.9);
