@@ -242,6 +242,13 @@ describe('a Shared Pop that popped before today', () => {
   });
 });
 
+describe('the header deadline', () => {
+  it('is the soonest Shared Pop when no committed event comes first', () => {
+    const { view } = builtTimeline([pop('p1', 30, 80), pop('p2', 5, 60)]);
+    expect(view.deadlines).toEqual([expect.objectContaining({ at: NOW + 5 * HOUR_MS })]);
+  });
+});
+
 describe('the span the Coming up timeline states', () => {
   it('names the last day it runs through', () => {
     const withDate = (key: string, options?: Record<string, unknown>) =>

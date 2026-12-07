@@ -279,8 +279,10 @@ export const comingUp: Builder = (
   const laterToday = items.filter(
     (item) => item !== next && item.deadlineMs > now && item.deadlineMs <= now + DAY_MS
   ).length;
-  const soonest = board.find(
-    (item) => item.kind === 'calendarEvent' && item.deadlineMs > now && isCommitted(item)
+  const soonest = items.find(
+    (item) =>
+      item.deadlineMs > now &&
+      (item.kind === 'sharedMoonPop' || (item.kind === 'calendarEvent' && isCommitted(item)))
   );
   const countdown = (item: CharacterBoardItem) =>
     item.deadlineMs > now
