@@ -3,6 +3,8 @@ import { useCharacterIdsWithScopes } from '@/app/characterIdsWithScopes';
 import { requiredScopesForEndpoints } from '@/esi/registry';
 import { OPEN_IN_EVE_ENDPOINTS } from '@/features/openInEve/sendOpenInEve';
 import type { MarketOrder } from '@/esi/endpoints';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
+import { idsOfKey, loadCharacterSystems } from './characterSystems';
 import { ownOrderIdSet, type OpenOrderRow } from './openOrdersModel';
 import type { OpenOrdersPageSnapshot } from './openOrdersPageSnapshot';
 import { workThroughQueue } from './workThrough';
@@ -24,7 +26,20 @@ export function useOpenOrdersWorkThrough({
   ordersByOrderId,
   rowCount,
 }: UseOpenOrdersWorkThroughOptions) {
-  const workQueue = useMemo(() => workThroughQueue(sortedRows), [sortedRows]);
+  const characterKey = useMemo(
+    () => [...new Set(sortedRows.map((row) => row.characterId))].sort((a, b) => a - b).join(','),
+    [sortedRows]
+  );
+  const loadSystems = useCallback(
+    () => loadCharacterSystems(idsOfKey(characterKey)),
+    [characterKey]
+  );
+  const characterSystems = useKeyedLoad(characterKey === '' ? null : characterKey, loadSystems);
+  const systemsByCharacter = characterSystems.data;
+  const workQueue = useMemo(
+    () => workThroughQueue(sortedRows, systemsByCharacter),
+    [sortedRows, systemsByCharacter]
+  );
   const openInEveCharacterIds = useCharacterIdsWithScopes(
     requiredScopesForEndpoints(OPEN_IN_EVE_ENDPOINTS)
   );

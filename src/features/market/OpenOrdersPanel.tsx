@@ -87,6 +87,7 @@ import { useOpenOrderTableColumns } from './openOrdersTableColumns';
 import { OpenOrdersFilterFields } from './OpenOrdersFilterFields';
 import { useOpenOrdersFilterState } from './useOpenOrdersFilterState';
 import { useOpenOrdersWorkThrough } from './useOpenOrdersWorkThrough';
+import { useSystemNames } from './useSystemNames';
 import { FixListSummary, HealthyFold, ListNotes } from './OpenOrdersFixListParts';
 import { useTurnInOffers } from '@/features/campaigns/useTurnIns';
 import { DEFAULT_TRADE_HUB, getTradeHub } from '@/market/hubs';
@@ -222,6 +223,13 @@ export function OpenOrdersPanel({
     return m;
   }, [snapshot]);
 
+  const stationSystemIds = useMemo(() => {
+    const m = new Map<number, number>();
+    if (!snapshot) return m;
+    for (const [locationId, station] of snapshot.npcStations) m.set(locationId, station.systemId);
+    return m;
+  }, [snapshot]);
+
   const allRows = useMemo(() => {
     if (!snapshot) return [];
     return buildOpenOrderRows({
@@ -233,6 +241,7 @@ export function OpenOrdersPanel({
       deepCompetition: deepCompetitionByOrderId,
       structureCompetition: orderDetail.caches.structureBooks,
       stationNames,
+      stationSystemIds,
       problemSamples: snapshot.problemSamples,
       skillsByCharacter: snapshot.skillsByCharacter,
       standingsByOrder: snapshot.standingsByOrder,
@@ -245,6 +254,7 @@ export function OpenOrdersPanel({
     deepCompetitionByOrderId,
     orderDetail.caches.structureBooks,
     stationNames,
+    stationSystemIds,
     structureFees,
     turnInPerItem,
   ]);
@@ -318,8 +328,10 @@ export function OpenOrdersPanel({
     return m;
   }, [snapshot]);
 
+  const systemNames = useSystemNames(allRows);
   const { columns, optional: optionalColumns } = useOpenOrderTableColumns({
     showCharacter: showCharacterStrip,
+    systemNames,
     visible: visibleColumnIds,
     onOpenTurnIn: openDetails,
   });

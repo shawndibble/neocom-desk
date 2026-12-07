@@ -47,6 +47,12 @@ vi.mock('./orderCompetition', async (importOriginal) => ({
 }));
 vi.mock('@/features/character/typeNames', () => ({ loadTypeNames: vi.fn() }));
 vi.mock('@/sde/loadMarketSde', () => ({ loadNpcStations: vi.fn() }));
+vi.mock('@/sde/universeRecords', () => ({
+  systemName: vi.fn(async (id: number) => (id === 30000142 ? 'Jita' : null)),
+}));
+vi.mock('@/features/character/location', () => ({
+  loadCharacterSolarSystemId: vi.fn(async () => null),
+}));
 vi.mock('@/features/skills/correctedSkills', () => ({ loadCorrectedSkills: vi.fn() }));
 vi.mock('@/app/loginFlow', () => ({ beginEveLogin: vi.fn() }));
 vi.mock('@/features/overview/widgets/data/corpFeeds', () => ({ loadCorpOrdersFeed: vi.fn() }));
@@ -285,19 +291,21 @@ describe('OpenOrdersPanel', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((th) => th.textContent)
-    ).toEqual(expect.arrayContaining(['Item', "What's wrong", 'Do this', 'ISK tied up']));
+    ).toEqual(
+      expect.arrayContaining(['Item', 'Location', "What's wrong", 'Do this', 'ISK tied up'])
+    );
     expect(screen.queryByText('Priced below cost')).not.toBeInTheDocument();
     expect(screen.queryByText('Expiring or stale')).not.toBeInTheDocument();
   });
 
-  it('says what to do with the exact price to copy, and the short station under the item', async () => {
+  it('says what to do with the exact price to copy, and the system in its own column', async () => {
     mockedLoadAll.mockResolvedValue(snapshot([entry([BELOW_FLOOR_ORDER])]));
     mockedCostBases.mockResolvedValue(new Map([[101, costBasis(600)]]));
 
     renderPanel();
 
     const row = await screen.findByRole('row', { name: /Tritanium/ });
-    expect(row).toHaveTextContent('Jita IV');
+    expect(await within(row).findByText('Jita')).toBeInTheDocument();
     expect(row).toHaveTextContent('Below floor');
     expect(within(row).getByRole('button', { name: /^Put the price up: / })).toBeInTheDocument();
     expect(row).not.toHaveTextContent('Selling at this price loses');

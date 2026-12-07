@@ -19,6 +19,7 @@ export function openOrderRowsFromSnapshot(snapshot: OpenOrdersPageSnapshot): Ope
     costBases: snapshot.costBases,
     walletBasisGaps: snapshot.walletBasisGaps,
     stationNames: new Map([...snapshot.npcStations].map(([id, s]) => [id, s.name])),
+    stationSystemIds: new Map([...snapshot.npcStations].map(([id, s]) => [id, s.systemId])),
     skillsByCharacter: snapshot.skillsByCharacter,
     standingsByOrder: snapshot.standingsByOrder,
     now: snapshot.now,
