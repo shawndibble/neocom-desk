@@ -1,5 +1,6 @@
-const DISTANCE = 2.7;
-const [NEAREST, FARTHEST] = [0.507, 1.96];
+export const REST_ZOOM = 1.35;
+const DISTANCE = 2.7 / REST_ZOOM;
+const [NEAREST, FARTHEST] = [0.507 * REST_ZOOM, 1.96 * REST_ZOOM];
 const [YAW, PITCH] = [0.628, 0.5];
 const STEEPEST = 1.5;
 const SPEED = 0.006;

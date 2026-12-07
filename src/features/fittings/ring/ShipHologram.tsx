@@ -1,3 +1,4 @@
+import { REST_ZOOM } from './hologram/camera';
 import { useEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery';
 import { loadHologramRuntime } from './hologramRuntime';
@@ -48,6 +49,7 @@ export function ShipHologram({ typeId }: { typeId: number }) {
           alt=""
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover"
+          style={{ transform: `scale(${REST_ZOOM})` }}
         />
       )}
       <div

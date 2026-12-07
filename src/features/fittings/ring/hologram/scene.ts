@@ -111,11 +111,14 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     gl.uniform1f(programs.nebula.uniform('space'), space);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.CULL_FACE);
-    select(programs.hull);
-    drawHull(BEHIND);
+    if (fill < 1 || colors === null) {
+      select(programs.hull);
+      drawHull(BEHIND);
+      gl.depthMask(true);
+      drawHull(0);
+      drawHull(1 - BEHIND);
+    }
     gl.depthMask(true);
-    drawHull(0);
-    drawHull(1 - BEHIND);
     gl.disable(gl.CULL_FACE);
     select(programs.grid);
     gl.uniform1f(programs.grid.uniform('space'), space);
