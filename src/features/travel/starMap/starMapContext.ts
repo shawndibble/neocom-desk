@@ -15,6 +15,7 @@ export interface MapTrip {
   jumps: number | null;
   setStops: (next: StopRef[]) => void;
   setStart: (systemId: number) => void;
+  setJumpPlan: (fromId: number, landingIds: readonly number[]) => void;
 }
 
 export function mapTrip(
@@ -38,6 +39,16 @@ export function mapTrip(
     setStops: (next) =>
       setParams(
         { stops: next, to: null, ...(stops.length > 0 ? { pin: [] } : {}) },
+        { push: true }
+      ),
+    setJumpPlan: (from, landingIds) =>
+      setParams(
+        {
+          from,
+          stops: landingIds.map((systemId) => ({ systemId, stationId: null })),
+          to: null,
+          pin: landingIds.map(() => 'jump'),
+        },
         { push: true }
       ),
     setStart: (systemId) =>
@@ -64,6 +75,7 @@ export const NO_TRIP: MapTrip = {
   jumps: null,
   setStops: () => {},
   setStart: () => {},
+  setJumpPlan: () => {},
 };
 
 export interface BottomCover {

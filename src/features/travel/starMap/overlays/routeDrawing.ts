@@ -109,3 +109,5 @@ export function drawStopDisc(
   ctx.textBaseline = 'middle';
   ctx.fillText(label, x, y + 0.5);
 }
+
+export const JUMP_DASH: readonly number[] = [2, 7];
