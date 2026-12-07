@@ -5,6 +5,7 @@ import * as Icon from '@/components/ui/icons';
 import { MAX_STOPS } from '@/engine/route/tripPlan';
 import type { MapSystem } from '@/engine/starMap/model';
 import { useAvoidSystem } from '@/features/route/useAvoidSystem';
+import { useJumpDriveRange } from './jumpDrive/jumpDriveStore';
 import type { MapTrip } from './starMapContext';
 
 export interface SystemAction {
@@ -20,11 +21,20 @@ export interface SystemAction {
 export function useSystemActions(
   system: Pick<MapSystem, 'id' | 'name'>,
   trip: MapTrip
-): { stop: SystemAction; start: SystemAction; avoid: SystemAction } {
+): {
+  stop: SystemAction;
+  start: SystemAction;
+  avoid: SystemAction;
+  jump: (SystemAction & { reason: string | null }) | null;
+} {
   const { t } = useTranslation();
   const { setStops, setStart, fromId, stopRefs, stops } = trip;
   const { isAvoided, toggle: toggleAvoid } = useAvoidSystem(system.id);
   const { id, name } = system;
+  const rangeOn = useJumpDriveRange((s) => s.originId !== null);
+  const lit = useJumpDriveRange((s) => s.lit.has(id));
+  const full = useJumpDriveRange((s) => s.hops.length >= MAX_STOPS);
+  const jumpTo = useJumpDriveRange((s) => s.jumpTo);
   const isStart = fromId === id;
   const isStop = stops.includes(id);
 
@@ -65,5 +75,22 @@ export function useSystemActions(
     disabled: !isAvoided && (isStart || isStop),
     onClick: toggleAvoid,
   };
-  return { stop, start, avoid };
+  const reason = full
+    ? t('travel.starMap.jumpDrive.jumpHereFull')
+    : lit
+      ? null
+      : t('travel.starMap.jumpDrive.jumpHereUnlit');
+  const jump = rangeOn
+    ? {
+        label: t('travel.starMap.jumpDrive.jumpHere'),
+        name: t('travel.starMap.jumpDrive.jumpHereName', { system: name }),
+        icon: <Icon.GoTo />,
+        tone: 'neutral' as const,
+        pressed: false,
+        disabled: reason !== null,
+        reason,
+        onClick: () => jumpTo(id),
+      }
+    : null;
+  return { stop, start, avoid, jump };
 }

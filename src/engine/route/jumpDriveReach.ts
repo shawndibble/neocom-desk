@@ -11,7 +11,7 @@ export interface JumpDriveClass {
 
 export const JUMP_DRIVE_CLASSES = [
   { id: 'jumpFreighter', groupIds: [902] },
-  { id: 'capital', groupIds: [547, 485, 1538] },
+  { id: 'capital', groupIds: [547, 485, 1538, 4594, 5120] },
   { id: 'blackOps', groupIds: [898] },
   { id: 'superCapital', groupIds: [659, 30] },
 ] as const satisfies readonly JumpDriveClass[];

@@ -11,9 +11,10 @@ export const order = 10;
 
 function Actions({ system, trip }: PanelSectionProps) {
   const { t } = useTranslation();
-  const { stop, start, avoid } = useSystemActions(system, trip);
+  const { stop, start, avoid, jump } = useSystemActions(system, trip);
   const waypoint = useSetDestination(system.id, system.name);
   const reasonId = useId();
+  const jumpReasonId = useId();
 
   return (
     <div className="space-y-2">
@@ -29,7 +30,15 @@ function Actions({ system, trip }: PanelSectionProps) {
           onClick={waypoint.send}
         />
         <ActionTile {...avoid} />
+        {jump && (
+          <ActionTile {...jump} describedBy={jump.reason !== null ? jumpReasonId : undefined} />
+        )}
       </div>
+      {jump?.reason && (
+        <p id={jumpReasonId} className="text-xs text-text-dim">
+          {jump.reason}
+        </p>
+      )}
       {waypoint.blockedReason !== null && (
         <p id={reasonId} className="text-xs text-text-dim">
           {waypoint.blockedReason}

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -26,6 +27,7 @@ interface JumpDriveChipProps {
   failed: boolean;
   onRetry: () => void;
   onClear: () => void;
+  children?: ReactNode;
 }
 
 export function JumpDriveChip({
@@ -39,6 +41,7 @@ export function JumpDriveChip({
   failed,
   onRetry,
   onClear,
+  children,
 }: JumpDriveChipProps) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
@@ -119,6 +122,7 @@ export function JumpDriveChip({
           {t('travel.starMap.jumpDrive.clear')}
         </Button>
       )}
+      {children}
     </div>
   );
 }

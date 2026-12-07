@@ -18905,7 +18905,7 @@
         "shipClass": "Ship class",
         "class": {
           "jumpFreighter": "Jump freighter",
-          "capital": "Carrier, dread, FAX",
+          "capital": "Carrier, dread, FAX, Lancer",
           "blackOps": "Black ops",
           "superCapital": "Supercarrier, titan"
         },
@@ -18919,7 +18919,19 @@
         "failed": "The range could not load.",
         "clear": "Clear range",
         "inRange": "In Jump Drive Range",
-        "dock": "Dock for this ship class"
+        "dock": "Dock for this ship class",
+        "jumpHere": "Jump here",
+        "jumpHereName": "Jump to {{system}}",
+        "jumpHereUnlit": "Not a landing in Jump Drive Range.",
+        "jumpHereFull": "A jump plan holds at most 10 jumps.",
+        "plan": "Jump plan",
+        "hop": "{{from}} → {{to}}",
+        "hopFacts": "{{ly}} LY · wait {{wait}} · fatigue {{fatigue}}",
+        "isotopes_one": "{{isotopes}} isotope",
+        "isotopes_other": "{{isotopes}} isotopes",
+        "undo": "Undo last hop",
+        "send": "Send to Route Safety",
+        "sendBlocked": "Pick your ship in Route Safety to send this plan."
       },
       "myLocation": "Go to my location",
       "myLocationHint": "Select the active Character's Current System",
