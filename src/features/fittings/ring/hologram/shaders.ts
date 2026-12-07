@@ -212,7 +212,7 @@ void main() {
   vec4 texel = texture(skin, at);
   float paint = texel.g;
   float roughness = texel.b;
-  vec3 albedo = toLinear(vec3(texel.r)) * mix(vec3(0.55), toLinear(primary) * 1.5, paint * 0.8);
+  vec3 albedo = toLinear(vec3(texel.r)) * mix(vec3(0.4), toLinear(primary) * 1.25, paint * 0.8);
   vec3 normal = detailedNormal();
   vec3 toEye = normalize(eye - point);
   float facing = max(dot(normal, toEye), 0.0);
@@ -223,8 +223,8 @@ void main() {
   float fillLight = max(dot(normal, fillDirection), 0.0);
   float back = max(dot(normal, backDirection), 0.0);
   float sky = 0.5 + 0.5 * normal.y;
-  vec3 ambient = mix(vec3(0.05, 0.045, 0.05), vec3(0.11, 0.14, 0.2), sky);
-  vec3 shade = ambient + vec3(1.0, 0.9, 0.76) * 1.9 * key + vec3(0.22, 0.34, 0.55) * 0.55 * fillLight;
+  vec3 ambient = mix(vec3(0.035, 0.032, 0.036), vec3(0.08, 0.1, 0.15), sky);
+  vec3 shade = ambient + vec3(1.0, 0.9, 0.76) * 1.55 * key + vec3(0.22, 0.34, 0.55) * 0.4 * fillLight;
   float gloss = 1.0 - roughness;
   float specular = pow(max(dot(normal, normalize(keyDirection + toEye)), 0.0), mix(110.0, 10.0, roughness)) * gloss * 1.4 * key;
   float rim = pow(1.0 - facing, 3.0);
@@ -235,6 +235,7 @@ void main() {
   float edge = smoothstep(0.035, 0.0, behind);
   light += SCAN * edge * 1.1;
   light += SCAN * rim * 0.5 * smoothstep(0.85, 1.0, fill) * smoothstep(1.0, 0.9, fill);
-  colour = vec4(pow(light / (1.0 + light), vec3(1.0 / 2.2)) * 1.0, 1.0);
+  vec3 exposed = light * 0.85;
+  colour = vec4(pow(exposed / (1.0 + exposed), vec3(1.0 / 2.2)), 1.0);
 }`,
 ];

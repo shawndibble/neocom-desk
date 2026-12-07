@@ -344,7 +344,11 @@ function releaseFilePlugin() {
 function hologramSkinTargets(): Target[] {
   if (!existsSync('.cache/hologram-skins/skins.json')) return [];
   return [
-    { src: '.cache/hologram-skins/skins.json', dest: 'hologram-skins' },
+    {
+      src: '.cache/hologram-skins/skins.json',
+      dest: 'hologram-skins',
+      rename: { stripBase: true },
+    },
     {
       src: '.cache/hologram-skins/sets/*.webp',
       dest: 'hologram-skins/sets',
