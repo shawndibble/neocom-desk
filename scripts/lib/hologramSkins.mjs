@@ -59,6 +59,7 @@ export function textureSetOf(textures) {
     material: paths.MaterialMap ?? null,
     roughness: paths.RoughnessMap ?? null,
     glow: paths.GlowMap ?? null,
+    normal: paths.NormalMap ?? null,
   };
 }
 

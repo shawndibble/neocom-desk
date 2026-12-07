@@ -136,7 +136,7 @@ void main() {
   vec3 toEye = normalize(eye - spot.xyz);
   vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), toEye));
   vec3 up = cross(toEye, side);
-  float size = spot.w * 0.3;
+  float size = min(spot.w, 0.1) * 0.3;
   vec3 point = spot.xyz + toEye * size + (side * corner.x + up * corner.y) * size;
   float kind = look.x;
   hue = kind == 1.0 ? vec3(1.0, 0.12, 0.08) : kind == 7.0 ? vec3(1.0, 0.55, 0.2) : vec3(1.0, 0.88, 0.7);
@@ -306,7 +306,7 @@ vec3 detailedNormal() {
   vec3 u = across * dx.x + down * dy.x;
   vec3 v = across * dx.y + down * dy.y;
   float size = inversesqrt(max(max(dot(u, u), dot(v, v)), 1e-20));
-  vec2 tilt = (texture(normalMap, at).xy * 2.0 - 1.0) * 1.5;
+  vec2 tilt = (texture(normalMap, at).xy * 2.0 - 1.0) * 2.2;
   return normalize((u * tilt.x - v * tilt.y) * size + normal * sqrt(max(0.0, 1.0 - min(dot(tilt, tilt), 0.95))));
 }
 
@@ -350,12 +350,12 @@ void main() {
     }
   }
   lit /= 9.0;
-  float key = max(dot(normal, keyDirection), 0.0) * mix(0.08, 1.0, lit);
+  float key = max(dot(normal, keyDirection), 0.0) * mix(0.03, 1.0, lit);
   float fillLight = max(dot(normal, fillDirection), 0.0);
   float back = max(dot(normal, backDirection), 0.0);
   float sky = 0.5 + 0.5 * normal.y;
-  vec3 ambient = mix(vec3(0.035, 0.032, 0.036), vec3(0.08, 0.1, 0.15), sky);
-  vec3 shade = (ambient + vec3(1.0, 0.88, 0.7) * 1.9 * pow(key, 1.25) + vec3(0.22, 0.34, 0.55) * 0.45 * fillLight) * mix(0.18, 1.0, cavity);
+  vec3 ambient = mix(vec3(0.02, 0.018, 0.02), vec3(0.05, 0.065, 0.1), sky);
+  vec3 shade = (ambient + vec3(1.0, 0.88, 0.7) * 1.55 * pow(key, 1.5) + vec3(0.22, 0.34, 0.55) * 0.3 * fillLight) * mix(0.18, 1.0, cavity);
   float gloss = 1.0 - roughness;
   float shine = mix(220.0, 8.0, roughness);
   float highlight = pow(max(dot(normal, normalize(keyDirection + toEye)), 0.0), shine) * (shine + 8.0) / 25.0 * key;

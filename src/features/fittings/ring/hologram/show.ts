@@ -97,12 +97,12 @@ export async function showShip(
     partCount: files.hull.parts.length,
     applySkin(skin, animate) {
       if (signal.aborted) {
-        for (const bitmap of skin.sets) bitmap?.close();
+        for (const bitmap of [...skin.sets, ...skin.normals]) bitmap?.close();
         return;
       }
       scene.setSkin(skin);
       alive = animate && !compact;
-      for (const bitmap of skin.sets) bitmap?.close();
+      for (const bitmap of [...skin.sets, ...skin.normals]) bitmap?.close();
       if (animate) {
         scene.setFill(0.0001);
         fillStart = performance.now();

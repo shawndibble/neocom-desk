@@ -24,6 +24,7 @@ export type Light = [
 
 export interface Skin {
   sets: (ImageBitmap | null)[];
+  normals: (ImageBitmap | null)[];
   colors: SkinColors;
   engines: number[][];
   lights: Light[];
@@ -34,6 +35,7 @@ interface SkinIndex {
   hulls: Record<string, (string | null)[]>;
   engines?: Record<string, number[][]>;
   lights?: Record<string, Light[]>;
+  normals?: Record<string, string>;
   factions: Record<string, SkinColors>;
 }
 
@@ -68,32 +70,48 @@ export async function loadSkin(
   const colors = faction === undefined ? undefined : skins?.factions[faction];
   if (!names || !colors || names.length !== partCount) return null;
   const cache = new Map<string, Promise<ImageBitmap>>();
-  const image = (name: string) => {
-    let loaded = cache.get(name);
+  const image = (file: string) => {
+    let loaded = cache.get(file);
     if (!loaded) {
-      loaded = fetch(`${BASE}sets/${name}.webp`, { signal })
+      loaded = fetch(`${BASE}sets/${file}.webp`, { signal })
         .then((response) => {
-          if (!response.ok) throw new Error(`${name}: ${response.status}`);
+          if (!response.ok) throw new Error(`${file}: ${response.status}`);
           return response.blob();
         })
         .then((blob) =>
           createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
         );
-      cache.set(name, loaded);
+      cache.set(file, loaded);
     }
     return loaded;
   };
-  const settled = await Promise.allSettled(
-    names.map((name) => (name === null ? null : image(name)))
-  );
-  const failed = settled.find((result) => result.status === 'rejected');
+  const normalFiles = skins?.normals ?? {};
+  const wanted = names.map((name) => (name === null ? null : image(name)));
+  const wantedNormals = names.map((name) => {
+    const file = name === null ? undefined : normalFiles[name];
+    if (file === undefined) return null;
+    return image(file).catch((error: unknown) => {
+      if (signal.aborted) throw error;
+      return null;
+    });
+  });
+  const [settled, settledNormals] = await Promise.all([
+    Promise.allSettled(wanted),
+    Promise.allSettled(wantedNormals),
+  ]);
+  const all = [...settled, ...settledNormals];
+  const failed = all.find((result) => result.status === 'rejected');
   if (failed) {
-    for (const result of settled) if (result.status === 'fulfilled') result.value?.close();
+    for (const result of all) if (result.status === 'fulfilled') result.value?.close();
     throw failed.reason;
   }
-  const sets = settled.map((result) => (result.status === 'fulfilled' ? result.value : null));
+  const bitmap = (result: PromiseSettledResult<ImageBitmap | null>) =>
+    result.status === 'fulfilled' ? result.value : null;
+  const sets = settled.map(bitmap);
+  const normals = settledNormals.map(bitmap);
   return {
     sets,
+    normals,
     colors,
     engines: skins?.engines?.[hull ?? ''] ?? [],
     lights: skins?.lights?.[hull ?? ''] ?? [],
