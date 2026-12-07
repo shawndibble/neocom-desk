@@ -32,13 +32,14 @@ import { colonyCountUnknown } from '@/features/pi/colonyFillModel';
 import { PiHeaderStrip } from '@/features/pi/PiHeaderStrip';
 import { ColoniesTab } from '@/features/pi/colonies/ColoniesTab';
 import { coloniesTabCount } from '@/features/pi/colonies/coloniesModel';
+import { useShowAltColonies } from '@/features/pi/showAltColoniesPref';
 import { useColoniesModel, type ColoniesModel } from '@/features/pi/colonies/useColoniesModel';
 import type { Snapshot } from '@/features/pi/colonies/coloniesSnapshot';
 import { loadPiSnapshot } from '@/features/pi/colonies/coloniesSnapshot';
 import { PiMapTab } from '@/features/pi/map/PiMapTab';
 import { useAuthFailure } from '@/stores/authFailure';
 import { useRouteSnapshot } from '@/lib/useRouteSnapshot';
-import { usePageTab } from '@/lib/usePageTab';
+import { useDataDrivenDefaultTab, usePageTab } from '@/lib/usePageTab';
 import { usePopScrollRestore } from '@/lib/usePopScrollRestore';
 import { useUrlParams } from '@/lib/useUrlState';
 import { type UrlParamCodec } from '@/lib/urlState';
@@ -78,6 +79,8 @@ function ColoniesModelHost({
 export function PlanetaryIndustry() {
   const { t } = useTranslation();
   useHydratedStore(useExpiringWindowHours);
+  const altPrefHydrated = useHydratedStore(useShowAltColonies);
+  const showAltColonies = useShowAltColonies((state) => state.value);
   const [tab, setTab] = usePageTab(PI_TABS);
   const tabsId = useTabsId();
   const [explainerOpen, setExplainerOpen] = useState(false);
@@ -86,6 +89,13 @@ export function PlanetaryIndustry() {
   const { data, error, loading, hydrated, activeCharacterId, refresh, refreshCount } =
     useRouteSnapshot(loadPiSnapshot, undefined, { cacheKey: 'planetary-industry' });
   const itemActions = usePageItemActions({ activeCharacterId, lazyBlueprints: true });
+  const hasColonies =
+    (data?.planetsResult?.data.length ?? 0) > 0 ||
+    (showAltColonies && (data?.roster.colonies.length ?? 0) > 0);
+  const choosingDefaultTab = useDataDrivenDefaultTab(PI_TABS, {
+    ready: hydrated && altPrefHydrated && (data !== null || !loading),
+    tab: hasColonies ? 'colonies' : 'plan',
+  });
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -131,7 +141,7 @@ export function PlanetaryIndustry() {
     failure.characterId === activeCharacterId &&
     failure.endpointId === 'getCharacterPlanets';
 
-  if (!hydrated) {
+  if (!hydrated || choosingDefaultTab) {
     return (
       <div className="flex justify-center py-16">
         <Spinner label={t('common.loading')} />
