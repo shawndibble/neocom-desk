@@ -159,6 +159,8 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 import { db } from '@/db';
 import { writeCached } from '@/esi/cache';
 import { seedCharacter } from '@/test/seed';
+import { useTimeFormat } from '@/lib/timeFormat';
+import { usePlayHours } from './systemInfo/playHours';
 import { PlaceInfoDialog } from './PlaceInfoDialog';
 
 function renderPlace(id: number, onBack?: () => void) {
@@ -318,11 +320,53 @@ describe('PlaceInfoDialog', () => {
     expect(screen.getByText('43%')).toBeInTheDocument();
     expect(screen.getByText('2.1')).toBeInTheDocument();
     expect(
-      await screen.findByRole('img', { name: /276 ships destroyed, by hour of day in UTC/ })
+      await screen.findByRole('img', { name: /276 ships destroyed, by hour of day in your time/ })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('img', { name: /8,770 ships destroyed in the last 12 months/ })
     ).toBeInTheDocument();
+  });
+
+  it('marks your play hours and says how much of the PvP falls in them', async () => {
+    const zone = process.env.TZ;
+    process.env.TZ = 'America/Chicago';
+    try {
+      await usePlayHours.getState().setValue({ start: 19, end: 23 });
+      renderPlace(30000142);
+      expect(
+        await screen.findByText(
+          '4% of kills here fall in your hours, 07:00 PM to 11:00 PM. Busiest hour overall: 05:00 PM.'
+        )
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('img', { name: /by hour of day in your time. 4% in your hours/ })
+      ).toBeInTheDocument();
+    } finally {
+      process.env.TZ = zone;
+      await usePlayHours.getState().setValue(null);
+    }
+  });
+
+  it('sets and clears play hours from the chart', async () => {
+    renderPlace(30000142);
+    await userEvent.click(await screen.findByRole('button', { name: 'Set your play hours' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByText(/fall in your hours/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Change' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByRole('button', { name: 'Set your play hours' })).toBeInTheDocument();
+  });
+
+  it('keeps the chart in UTC under EVE time', async () => {
+    await useTimeFormat.getState().setValue('eve');
+    try {
+      renderPlace(30000142);
+      expect(
+        await screen.findByRole('img', { name: /276 ships destroyed, by hour of day in UTC/ })
+      ).toBeInTheDocument();
+    } finally {
+      await useTimeFormat.getState().setValue('local');
+    }
   });
 
   it('lists the structures you know in this system, apart from the NPC stations', async () => {

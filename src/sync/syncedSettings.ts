@@ -68,6 +68,7 @@ export const SYNCED_SETTING_KEYS: readonly string[] = [
   'sync.stockLists',
   'sync.surveyHistory',
   'sync.surveyInfoTemplates',
+  'sync.playHours',
   'sync.systemNotes',
   'sync.targetSkillPlan',
 ];
