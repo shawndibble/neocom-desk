@@ -45,7 +45,10 @@ let uploaded = 0;
 await Promise.all(
   Array.from({ length: 4 }, async () => {
     for (let name = queue.shift(); name !== undefined; name = queue.shift()) {
-      if (!values['dry-run']) {
+      const there = await fetch(`https://data.neocomdesk.com/${values.prefix}/sets/${name}`, {
+        method: 'HEAD',
+      }).then((response) => response.ok);
+      if (!values['dry-run'] && !there) {
         await put(
           `${values.prefix}/sets/${name}`,
           join(dir, 'sets', name),
