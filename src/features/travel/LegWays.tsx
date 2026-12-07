@@ -21,6 +21,7 @@ import { formatCountdown, formatDuration } from '@/lib/duration';
 import { useIsPhone } from '@/lib/useIsPhone';
 import type { RouteHolesState } from '@/features/route/useRouteHoles';
 import type { RouteSafetyLeg, RouteSafetyWay } from './useRouteSafety';
+import { useTripFuelCost, type TripFuelInput } from './TripFuel';
 import { formatNumber } from '@/lib/numberLocale';
 
 const waysListClassName = 'grid gap-1.5 @xl:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-1';
@@ -51,8 +52,8 @@ function DotLine({ items }: { items: readonly ReactNode[] }) {
 interface Cost {
   key: string;
   label: string;
-  value: string;
-  hint?: string;
+  value: ReactNode;
+  hint?: ReactNode;
 }
 
 function CostLine({ costs }: { costs: readonly Cost[] }) {
@@ -167,16 +168,21 @@ function useArriveByCost(input: ArriveByInput | undefined): Cost | null {
 export function TripJumpTotals({
   jump,
   arrive,
+  fuel,
   arriveOnly = false,
 }: {
   jump: JumpWayFacts;
   arrive?: ArriveByInput;
+  fuel?: TripFuelInput;
   arriveOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const arriveCostItem = useArriveByCost(arrive);
+  const named = useTripFuelCost(t, jump.fuel, fuel);
   const costs = [
-    ...(arriveOnly ? [] : [fuelCost(t, jump), arriveCost(t, jump)]),
+    ...(arriveOnly
+      ? []
+      : [named ? { ...fuelCost(t, jump), ...named } : fuelCost(t, jump), arriveCost(t, jump)]),
     ...(arriveCostItem ? [arriveCostItem] : []),
   ];
   return costs.length > 0 ? <CostLine costs={costs} /> : null;

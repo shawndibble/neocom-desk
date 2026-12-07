@@ -291,6 +291,7 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
               onSetUpBridges={setBridgeDialog}
               jumpUnavailable={jumpDrive.unavailable}
               startNote={jumpStart.note}
+              fuelTypeId={jumpDrive.setup?.drive.fuelTypeId ?? null}
               arriveBy={
                 jumpDrive.setup && arrive.arriveAt !== null
                   ? {
@@ -380,10 +381,12 @@ function RouteBody({
   onSetUpBridges,
   jumpUnavailable,
   startNote,
+  fuelTypeId,
   arriveBy,
 }: {
   state: RouteSafetyState;
   arriveBy: Omit<ArriveByInput, 'hops'> | null;
+  fuelTypeId: number | null;
   jumpUnavailable: boolean;
   multiStop: boolean;
   nameOf: (systemId: number) => string;
@@ -444,6 +447,16 @@ function RouteBody({
                   {trip.jump && (state.legs.length > 1 || arriveBy) && (
                     <TripJumpTotals
                       jump={trip.jump}
+                      fuel={
+                        fuelTypeId !== null && mass.ship
+                          ? {
+                              typeId: fuelTypeId,
+                              shipTypeId: mass.ship.typeId,
+                              systemId: trip.rows[0].systemId,
+                              systemName: nameOf(trip.rows[0].systemId),
+                            }
+                          : undefined
+                      }
                       arriveOnly={state.legs.length === 1}
                       arrive={arriveBy ? { ...arriveBy, hops: hopsOf(trip.rows) } : undefined}
                     />
