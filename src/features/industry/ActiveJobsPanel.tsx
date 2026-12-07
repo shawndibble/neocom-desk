@@ -88,6 +88,7 @@ import {
 import { loadInventionSourceBlueprints } from './inventionSources';
 import { plansForJob } from './jobPlanLinks';
 import { useAsyncLoad } from '@/lib/useAsyncLoad';
+import { useIsPhone } from '@/lib/useIsPhone';
 import { useJobSlotSummary, useJobsFanOut } from './useJobsFanOut';
 import { TableScroll } from '@/components/ui/TableScroll';
 
@@ -183,6 +184,7 @@ export function ActiveJobsPanel({ characterId }: ActiveJobsPanelProps) {
   const activityIds = jobFilters['jobs.activity'];
   const activityFilter = useMemo<ReadonlySet<number>>(() => new Set(activityIds), [activityIds]);
   const statusFilter = jobFilters['jobs.status'];
+  const isPhone = useIsPhone();
   const [expanded, setExpanded] = useState<boolean | null>(null);
   const highlightedJobId = useHighlightParam();
   const { data, loading, refreshCount, refresh } = useRouteSnapshot(
@@ -346,6 +348,7 @@ export function ActiveJobsPanel({ characterId }: ActiveJobsPanelProps) {
   const listExpanded =
     expanded ??
     (historyView ||
+      isPhone ||
       (highlightedJobId !== null && jobs.some((job) => job.job_id === highlightedJobId)));
   const showList = !collapsible || listExpanded;
   const showCharacterColumn = new Set(jobs.map((job) => job.characterId)).size > 1;

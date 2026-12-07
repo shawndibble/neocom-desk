@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { mswServer } from '@/test/msw';
+import { stubViewport } from '@/test/viewport';
+import { PHONE_QUERY } from '@/lib/useIsPhone';
 import '@/i18n';
 import { configureEsi, ESI_BASE_URL } from '@/esi/client';
 import { db, type BuildPlanRecord } from '@/db';
@@ -236,6 +238,41 @@ describe('ActiveJobsPanel: rendering', () => {
     await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(caret);
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export Jobs' })).toBeInTheDocument();
+  });
+
+  it('opens the job list on load on a phone, so the rows are the first thing seen', async () => {
+    stubViewport(PHONE_QUERY);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(NOW);
+    server.use(
+      http.get(jobsUrl(), () =>
+        HttpResponse.json([
+          {
+            job_id: 1,
+            activity_id: 8,
+            blueprint_type_id: 300,
+            facility_id: 60003760,
+            station_id: 60003760,
+            runs: 1,
+            start_date: new Date(NOW.getTime() - 30 * 60_000).toISOString(),
+            end_date: new Date(NOW.getTime() + 90 * 60_000).toISOString(),
+            status: 'active',
+          },
+        ])
+      )
+    );
+
+    render(
+      <MemoryRouter>
+        <FakeItemActions>
+          <ActiveJobsPanel characterId={CHAR_ID} />
+        </FakeItemActions>
+      </MemoryRouter>
+    );
+
+    const caret = await screen.findByRole('button', { name: 'Hide job list' });
+    expect(caret).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('table')).toBeInTheDocument();
   });
 
   it('says "None" beside the title, with no body at all, when ESI answers with zero jobs', async () => {
