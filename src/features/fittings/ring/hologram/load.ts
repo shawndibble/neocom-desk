@@ -1,5 +1,6 @@
 import type { Hologram } from '@eveshipfit/hologram';
 import { unpackHull, type Hull } from '@eveshipfit/hologram';
+import { dropFloatingPieces } from './floatingPieces';
 export interface Files {
   hull: Hull;
   normalMaps: ImageBitmap[];
@@ -32,7 +33,7 @@ export async function loadFiles(
   };
   const loadHull = async () => {
     const packed = (await load(ship.mesh)).body!.pipeThrough(new DecompressionStream('gzip'));
-    return unpackHull(await new Response(packed).arrayBuffer());
+    return dropFloatingPieces(unpackHull(await new Response(packed).arrayBuffer()));
   };
   try {
     const [hull, normalMaps, nebula, grid] = await Promise.all([

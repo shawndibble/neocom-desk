@@ -1,7 +1,7 @@
 import { clamp } from '@/engine/math';
-export const REST_ZOOM = 1.35;
+export const REST_ZOOM = 1.6;
 const DISTANCE = 2.7 / REST_ZOOM;
-const [NEAREST, FARTHEST] = [0.507 * REST_ZOOM, 1.96 * REST_ZOOM];
+const [NEAREST, FARTHEST] = [0.34 * 1.35, 1.96 * 1.35];
 const [YAW, PITCH] = [0.628, 0.5];
 const STEEPEST = 1.5;
 const SPEED = 0.006;
