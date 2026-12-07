@@ -37,6 +37,37 @@ describe('ShipHologram', () => {
       expect(canvas.isConnected).toBe(false);
     });
 
+    it('fades in once shown, and glides unless motion is reduced', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      showShip.mockResolvedValue(undefined);
+      const { container, unmount } = render(<ShipHologram typeId={587} />);
+      await waitFor(() => expect(container.firstElementChild).toHaveClass('opacity-100'));
+      expect(showShip.mock.calls[0]?.[3]).toMatchObject({ glide: true });
+      unmount();
+
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: true,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      showShip.mockClear();
+      render(<ShipHologram typeId={587} />);
+      await waitFor(() => expect(showShip).toHaveBeenCalledTimes(1));
+      expect(showShip.mock.calls[0]?.[3]).toMatchObject({ glide: false });
+    });
+
+    it('stays gone when it is torn down before the ship rejects', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      let reject: (error: Error) => void = () => {};
+      showShip.mockReturnValue(new Promise<void>((_, r) => (reject = r)));
+      const { unmount } = render(<ShipHologram typeId={1} />);
+      await waitFor(() => expect(showShip).toHaveBeenCalled());
+      unmount();
+      reject(new Error('aborted'));
+      await Promise.resolve();
+    });
+
     it('goes away when the ship cannot be shown', async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       showShip.mockRejectedValue(new Error('no hologram'));

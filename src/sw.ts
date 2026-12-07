@@ -75,13 +75,15 @@ registerRoute(
 
 registerRoute(
   ({ url }) =>
-    url.origin === self.location.origin && url.pathname.startsWith(`${scopePath}hologram/`),
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith(`${scopePath}hologram/`) ||
+      (url.pathname.startsWith(`${scopePath}assets/`) && url.pathname.endsWith('.dat'))),
   new CacheFirst({
     cacheName: 'hologram',
     plugins: [
       cacheOnly200,
       notHtml,
-      new ExpirationPlugin({ maxEntries: 120, purgeOnQuotaError: true }),
+      new ExpirationPlugin({ maxEntries: 500, purgeOnQuotaError: true }),
     ],
   })
 );
