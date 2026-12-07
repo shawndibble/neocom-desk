@@ -24,8 +24,20 @@ export const EMPTY_WORK_THROUGH: WorkThroughState = { handled: new Map(), skippe
 
 const OUTSIDE_QUEUE: ReadonlySet<OrderGroupKey> = new Set(['healthy', 'notChecked', 'turnInPays']);
 
-export function workThroughQueue(rows: readonly OpenOrderRow[]): OpenOrderRow[] {
-  const queued = rows.filter((row) => !OUTSIDE_QUEUE.has(orderGroupKey(row)));
+export type CharacterSystems = ReadonlyMap<number, number | null>;
+
+function reachableFromHere(row: OpenOrderRow, at: CharacterSystems): boolean {
+  const here = at.get(row.characterId);
+  return here == null || row.systemId === null || here === row.systemId;
+}
+
+export function workThroughQueue(
+  rows: readonly OpenOrderRow[],
+  at: CharacterSystems = new Map()
+): OpenOrderRow[] {
+  const queued = rows.filter(
+    (row) => !OUTSIDE_QUEUE.has(orderGroupKey(row)) && reachableFromHere(row, at)
+  );
   return [
     ...queued.filter((row) => orderUrgency(row) === 'act'),
     ...queued.filter((row) => orderUrgency(row) !== 'act'),

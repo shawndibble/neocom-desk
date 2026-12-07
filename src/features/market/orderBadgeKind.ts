@@ -7,6 +7,15 @@ import type { OrderBadgeKind } from './OrderProblemBadge';
 export interface OrderBadgeChoice {
   kind: OrderBadgeKind;
   detail?: string;
+  gapPct?: number;
+}
+
+function gapBadge(
+  kind: OrderBadgeKind,
+  pct: number | undefined,
+  sign: '-' | '+' = '-'
+): OrderBadgeChoice {
+  return pct === undefined ? { kind } : { kind, detail: `${sign}${fixed1(pct)}%`, gapPct: pct };
 }
 
 export const ORDER_BADGE_KINDS: readonly OrderBadgeKind[] = [
@@ -38,14 +47,13 @@ export function orderBadgeFor(row: OrderAdviceInput): OrderBadgeChoice | null {
     case 'belowFloor': {
       if (!row.floor) return null;
       const pct = ((row.floor.relist - row.price) / row.floor.relist) * 100;
-      return { kind: 'belowFloor', detail: `-${fixed1(pct)}%` };
+      return gapBadge('belowFloor', pct);
     }
     case 'undercutStation':
-      return { kind: 'undercutStation', detail: `-${fixed1(row.station.gapPct)}%` };
+      return gapBadge('undercutStation', row.station.gapPct);
     case 'undercutSystem':
     case 'undercutRegion': {
-      const pct = row.deepUndercut?.worst?.gapPct;
-      return { kind: row.problem, detail: pct !== undefined ? `-${fixed1(pct)}%` : undefined };
+      return gapBadge(row.problem, row.deepUndercut?.worst?.gapPct);
     }
     case 'expiringOrStale': {
       const days = row.expiry?.daysLeft;
@@ -57,7 +65,7 @@ export function orderBadgeFor(row: OrderAdviceInput): OrderBadgeChoice | null {
     case 'outbid': {
       const pct =
         row.worstScope === 'station' ? row.station.gapPct : row.deepUndercut?.worst?.gapPct;
-      return { kind: 'outbid', detail: pct !== undefined ? `+${fixed1(pct)}%` : undefined };
+      return gapBadge('outbid', pct, '+');
     }
     case 'turnInPays': {
       const gain = row.turnInEach === undefined ? null : row.turnInEach - row.price;
