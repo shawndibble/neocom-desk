@@ -26,13 +26,14 @@ export const TOUR_VIDEOS = {
   lpLoot: { youtubeId: 'MQYA4Ot8wZQ', duration: '4:52' },
   moving: { youtubeId: '3UaW14qVx1k', duration: '5:20' },
   communities: { youtubeId: '-TUwYkRWovc', duration: '5:11' },
+  traderRun: { youtubeId: 'hzoyUSsvxdo', duration: '6:17' },
+  secondAgent: { youtubeId: 'u1WtFKW3soI', duration: '3:54' },
 } as const satisfies Record<string, { youtubeId: string; duration: string }>;
 
 export const TIP_VIDEOS = {
   improveFit: { youtubeId: '9YhJXdjT-4c', duration: '1:09' },
   fixFit: { youtubeId: 'zfoXnkwP_xg', duration: '1:02' },
   nearestSeller: { youtubeId: 'DhMa2G8lQc4', duration: '0:50' },
-  pasteAnything: { youtubeId: 'EfLcPtAz18U', duration: '0:52' },
   compareFits: { youtubeId: '7sqOD1otHBs', duration: '0:36' },
   npcStandings: { youtubeId: 'rNe-EdfygPs', duration: '0:42' },
   fastestClone: { youtubeId: '38x47nMkKwQ', duration: '0:33' },
@@ -85,45 +86,11 @@ export function videoTitleKey(id: LibraryVideoId): string {
 
 export const VIDEO_GROUPS = [
   { id: 'start', videos: ['promo', 'evening'] },
-  { id: 'trade', videos: ['lpLoot'] },
+  { id: 'trade', videos: ['lpLoot', 'traderRun'] },
   { id: 'build', videos: ['industry', 'pi', 'moons'] },
-  { id: 'fly', videos: ['undock', 'skills', 'moving'] },
+  { id: 'fly', videos: ['undock', 'skills', 'moving', 'secondAgent'] },
   { id: 'corp', videos: ['corp'] },
   { id: 'social', videos: ['alerts', 'communities'] },
-  {
-    id: 'tips',
-    videos: [
-      'overview',
-      'pasteAnything',
-      'nearestSeller',
-      'appraisal',
-      'marketOrders',
-      'marketStock',
-      'haulingRun',
-      'lpStore',
-      'contractSearch',
-      'myContracts',
-      'walletJournal',
-      'improveFit',
-      'fixFit',
-      'compareFits',
-      'shipTree',
-      'fastestClone',
-      'npcStandings',
-      'routeSafety',
-      'starMap',
-      'pilotLookup',
-      'assetItems',
-      'assetShips',
-      'moveAssets',
-      'miningSurvey',
-      'srpClaim',
-      'corpTaxBook',
-      'corpVetting',
-      'corpSrp',
-      'corpStructures',
-    ],
-  },
 ] as const satisfies readonly { id: string; videos: readonly LibraryVideoId[] }[];
 
 export const LOGIN_VIDEOS: readonly LibraryVideoId[] = [

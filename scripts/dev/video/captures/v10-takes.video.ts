@@ -55,7 +55,7 @@ const stagePlan = async (page: Page, untickMastodon: boolean) => {
     .getByRole('checkbox', { name: /Botane/ })
     .first()
     .check();
-  if (untickMastodon) await unticktMastodonNow(page);
+  if (untickMastodon) await untickMastodonNow(page);
   await page
     .getByRole('button', { name: /Pick a system/i })
     .first()
@@ -78,7 +78,7 @@ const stagePlan = async (page: Page, untickMastodon: boolean) => {
   await page.waitForTimeout(3000);
 };
 
-const unticktMastodonNow = async (page: Page) => {
+const untickMastodonNow = async (page: Page) => {
   await page.getByRole('button', { name: /^Arden Kessil, Dodixie 9/ }).click();
   await page.waitForTimeout(800);
   await page
@@ -296,8 +296,6 @@ if (on('ch05'))
       await scrollTo(page, page.getByText('Haul in progress').first(), 'start');
       t.mark('legs', 'Haul in progress: legs, load Dodixie, load Botane, long run, back');
       await t.hold(3500, 'legs-hold');
-      const legs = page.getByText(/^(Travel to|Haul to|Return to|Back to)/);
-      console.log('LEGS', await legs.allInnerTexts());
       await scrollTo(page, page.getByText(/^Load 0\.27/).first(), 'start');
       const strip = page.getByLabel(/lowest security/).nth(2);
       await scrollTo(page, strip, 'center');
@@ -321,7 +319,6 @@ if (on('ch05'))
         'trip-wp-click'
       );
       await t.hold(4500, 'trip-wp-done');
-      console.log('WPCALLS', JSON.stringify(v10State.waypointCalls));
       await t.click(page.getByRole('button', { name: /mark done/i }).first(), 'mark-done-1');
       await t.hold(2500, 'leg1-done');
       v10State.here = BOTANE_HERE;
@@ -438,7 +435,6 @@ if (on('ch07'))
       await t.click(wp, 'wp-click');
       await t.hold(5000, 'wp-hold');
       await dump(page, 'WAYS', 0, 600);
-      console.log('WPCALLS', JSON.stringify(v10State.waypointCalls));
     });
   });
 
@@ -451,7 +447,6 @@ if (on('ch08'))
       warmAssets: false,
     });
     await page.waitForTimeout(9000);
-    console.log('JUMPBOX', await page.getByLabel(/Allow jump drive legs/i).count());
     await record(page, 'ch08-carrier', async (t) => {
       await t.hold(2500, 'start');
       t.mark('route-ship', 'Route ship Thanatos');
