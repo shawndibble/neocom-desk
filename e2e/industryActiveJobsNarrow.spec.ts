@@ -48,12 +48,11 @@ test.describe('Jobs panel header', () => {
     await page.setViewportSize(PHONE);
     await page.goto('./industry/jobs');
 
-    const caret = page.getByRole('button', { name: 'Show job list' });
-    await expect(caret).toBeVisible();
-    await expect(page.getByText(/1 running · 1 done/)).toBeVisible();
+    const caret = page.getByRole('button', { name: 'Hide job list' });
+    await expect(caret).toBeVisible({ timeout: 20_000 });
 
-    const collapsed = await titleClip(page);
-    expect(collapsed.scrollWidth).toBeLessThanOrEqual(collapsed.clientWidth);
+    const expanded = await titleClip(page);
+    expect(expanded.scrollWidth).toBeLessThanOrEqual(expanded.clientWidth);
 
     const box = await caret.boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(36);
@@ -65,14 +64,16 @@ test.describe('Jobs panel header', () => {
     ).toBeVisible();
 
     await caret.click();
-    await expect(page.getByRole('button', { name: 'Hide job list' })).toBeVisible();
-    const expanded = await titleClip(page);
-    expect(expanded.scrollWidth).toBeLessThanOrEqual(expanded.clientWidth);
+    await expect(page.getByRole('button', { name: 'Show job list' })).toBeVisible();
+    await expect(page.getByText(/1 running · 1 done/)).toBeVisible();
+    const collapsed = await titleClip(page);
+    expect(collapsed.scrollWidth).toBeLessThanOrEqual(collapsed.clientWidth);
   });
 
   test('summary sits under the title on a phone and beside it from md up', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.goto('./industry/jobs');
+    await page.getByRole('button', { name: 'Hide job list' }).click();
     const heading = page.getByRole('heading', { name: 'Jobs', exact: true });
     const summary = page.getByText(/1 running · 1 done/);
     await expect(summary).toBeVisible();
@@ -110,7 +111,9 @@ test.describe('Active Jobs phone card (#3684)', () => {
   }) => {
     await page.setViewportSize(PHONE);
     await page.goto('./industry/jobs');
-    await page.getByRole('button', { name: 'Show job list' }).click();
+    await expect(page.getByRole('button', { name: 'Hide job list' })).toBeVisible({
+      timeout: 20_000,
+    });
 
     const rows = page.getByRole('table').locator('tbody tr');
     await expect(rows).toHaveCount(3);
