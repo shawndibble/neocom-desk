@@ -2,7 +2,30 @@ import type { Eye } from './camera';
 import { createLightBuffer, createProgram, createTexture, type Program } from './gl';
 import type { Files } from './load';
 import type { Skin } from './skin';
-import { finishShaders, gridShaders, hullShaders, nebulaShaders, skinShaders } from './shaders';
+import {
+  finishShaders,
+  gridShaders,
+  hullShaders,
+  nebulaShaders,
+  shadowShaders,
+  skinShaders,
+} from './shaders';
+const SHADOW_SIZE = 2048;
+const KEY: [number, number, number] = (() => {
+  const raw = [-0.55, 0.8, 0.4];
+  const length = Math.hypot(...raw);
+  return raw.map((value) => value / length) as [number, number, number];
+})();
+const SHADOW_RIGHT = (() => {
+  const raw = [KEY[2], 0, -KEY[0]];
+  const length = Math.hypot(...raw);
+  return raw.map((value) => value / length) as [number, number, number];
+})();
+const SHADOW_UP: [number, number, number] = [
+  KEY[1] * SHADOW_RIGHT[2] - KEY[2] * SHADOW_RIGHT[1],
+  KEY[2] * SHADOW_RIGHT[0] - KEY[0] * SHADOW_RIGHT[2],
+  KEY[0] * SHADOW_RIGHT[1] - KEY[1] * SHADOW_RIGHT[0],
+];
 const BEHIND = 0.15;
 const GRID_CELL = 182;
 const GRID_DEPTH = 0.91;
@@ -13,6 +36,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     grid: createProgram(gl, gridShaders),
     finish: createProgram(gl, finishShaders),
     skin: createProgram(gl, skinShaders),
+    shadow: createProgram(gl, shadowShaders),
   };
   const light = createLightBuffer(gl);
   const textures = {
@@ -41,6 +65,43 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   gl.uniform1i(programs.skin.uniform('normalMap'), 0);
   gl.uniform1i(programs.skin.uniform('skin'), 2);
   gl.uniform1i(programs.skin.uniform('nebula'), 3);
+  gl.uniform1i(programs.skin.uniform('shadowMap'), 4);
+  gl.uniform3fv(programs.skin.uniform('shadowRight'), SHADOW_RIGHT);
+  gl.uniform3fv(programs.skin.uniform('shadowUp'), SHADOW_UP);
+  gl.useProgram(programs.shadow.program);
+  gl.uniform3fv(programs.shadow.uniform('centre'), hull.centre);
+  gl.uniform1f(programs.shadow.uniform('size'), hull.size);
+  gl.uniform1f(programs.shadow.uniform('reach'), hull.radius / hull.size);
+  gl.uniform3fv(programs.shadow.uniform('shadowRight'), SHADOW_RIGHT);
+  gl.uniform3fv(programs.shadow.uniform('shadowUp'), SHADOW_UP);
+  gl.uniform3fv(programs.shadow.uniform('keyDirection'), KEY);
+  const shadowTexture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shadowTexture);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+  const shadowFramebuffer = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFramebuffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTexture, 0);
+  gl.drawBuffers([gl.NONE]);
+  gl.readBuffer(gl.NONE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const triangleCount = hull.parts.reduce((sum, { triangles }) => sum + triangles, 0);
+  const renderShadow = () => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFramebuffer);
+    gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+    gl.disable(gl.BLEND);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(programs.shadow.program);
+    gl.drawElements(gl.TRIANGLES, triangleCount * 3, gl.UNSIGNED_INT, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
   gl.useProgram(programs.grid.program);
   gl.uniform1f(programs.grid.uniform('height'), Math.min(-Math.max(GRID_DEPTH, cell / 2), lowest));
   gl.uniform1f(programs.grid.uniform('cell'), cell);
@@ -81,6 +142,8 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     gl.uniform1f(programs.skin.uniform('fill'), fill);
     gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_CUBE_MAP, textures.nebula);
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D, shadowTexture);
     gl.activeTexture(gl.TEXTURE0);
     let first = 0;
     hull.parts.forEach(({ triangles }, i) => {
@@ -141,6 +204,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     setSkin(skin: Skin) {
       skinTextures = skin.sets.map((image) => (image ? createTexture(gl, [image]) : null));
       colors = skin.colors;
+      renderShadow();
     },
     setFill(value: number) {
       fill = value;

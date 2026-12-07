@@ -12,6 +12,9 @@ export function createProgram(
     const shader = gl.createShader(type)!;
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      throw new Error(`Cannot compile a WebGL shader: ${gl.getShaderInfoLog(shader)}`);
+    }
     gl.attachShader(program, shader);
   };
   attach(gl.VERTEX_SHADER, vertex);

@@ -25,7 +25,7 @@ export async function showShip(
   { signal, controls = canvas, glide = true }: ShowOptions
 ): Promise<ShownShip> {
   signal.throwIfAborted();
-  const gl = canvas.getContext('webgl2', { alpha: false, depth: true, antialias: false });
+  const gl = canvas.getContext('webgl2', { alpha: false, depth: true, antialias: true });
   if (gl === null) throw new Error('This browser has no WebGL 2');
   const free = () => gl.getExtension('WEBGL_lose_context')?.loseContext();
   signal.addEventListener('abort', free, { once: true });

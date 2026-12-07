@@ -106,6 +106,28 @@ void main() {
   colour = vec4(light, light, light, light);
 }`,
 ];
+export const shadowShaders: Shaders = [
+  `#version 300 es
+precision highp float;
+layout(location = 0) in vec3 position;
+uniform vec3 centre;
+uniform float size;
+uniform float reach;
+uniform vec3 shadowRight;
+uniform vec3 shadowUp;
+uniform vec3 keyDirection;
+void main() {
+  vec3 point = (position - centre) / size;
+  vec3 lp = vec3(dot(point, shadowRight), dot(point, shadowUp), dot(point, keyDirection)) / (reach * 1.05);
+  gl_Position = vec4(lp.xy, -lp.z, 1.0);
+}`,
+  `#version 300 es
+precision highp float;
+out vec4 colour;
+void main() {
+  colour = vec4(0.0);
+}`,
+];
 export const gridShaders: Shaders = [
   `${common}
 uniform float height;
@@ -174,6 +196,10 @@ in vec2 at;
 uniform sampler2D normalMap;
 uniform sampler2D skin;
 uniform samplerCube nebula;
+precision highp sampler2DShadow;
+uniform sampler2DShadow shadowMap;
+uniform vec3 shadowRight;
+uniform vec3 shadowUp;
 uniform vec3 primary;
 uniform vec3 secondary;
 uniform vec3 slotColor[4];
@@ -227,7 +253,18 @@ void main() {
   vec3 keyDirection = normalize(vec3(-0.55, 0.8, 0.4));
   vec3 fillDirection = normalize(vec3(0.7, -0.2, -0.6));
   vec3 backDirection = normalize(vec3(0.3, 0.35, -0.9));
-  float key = max(dot(normal, keyDirection), 0.0);
+  vec3 offset = point + normal * 0.004;
+  vec3 lp = vec3(dot(offset, shadowRight), dot(offset, shadowUp), dot(offset, keyDirection)) / (reach * 1.05);
+  vec2 shadowAt = lp.xy * 0.5 + 0.5;
+  float shadowRef = 0.5 - 0.5 * lp.z - 0.0008;
+  float lit = 0.0;
+  for (int i = -1; i <= 1; i++) {
+    for (int j = -1; j <= 1; j++) {
+      lit += texture(shadowMap, vec3(shadowAt + vec2(float(i), float(j)) * (1.5 / 2048.0), shadowRef));
+    }
+  }
+  lit /= 9.0;
+  float key = max(dot(normal, keyDirection), 0.0) * mix(0.08, 1.0, lit);
   float fillLight = max(dot(normal, fillDirection), 0.0);
   float back = max(dot(normal, backDirection), 0.0);
   float sky = 0.5 + 0.5 * normal.y;
