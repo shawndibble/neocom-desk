@@ -11,7 +11,7 @@ Shared mock account for the Neocom Desk product videos. Everything is invented a
 | `scenes/<video>/` | one folder per video: `data.ts` (its story), `world.ts` (its extra routes and `open...`), optionally `seed.ts` (Firestore)                                                                                                                                                                       |
 | `captures/`       | thin `*.video.ts` specs: a smoke spec and the takes                                                                                                                                                                                                                                              |
 
-Scenes so far: `v11-communities` (Firestore emulators), `v12-trader-run`, `v13-payday`, `v14-second-agent`, `v2-fit-to-undock` (record one take with `V2_ONLY=<take id>`), and the page clips `b13-star-map-clip` to `b21-ship-tree` (B19 reuses `v12-trader-run`).
+Scenes so far: `v11-communities` (Firestore emulators), `v12-trader-run`, `v13-payday`, `v14-second-agent`, `v10-moving-house` (record one take with `V10_ONLY=<take id>`), `v2-fit-to-undock` (record one take with `V2_ONLY=<take id>`), and the page clips `b13-star-map-clip` to `b21-ship-tree` (B19 reuses `v12-trader-run`).
 
 ## Make a new video's world
 

@@ -24,7 +24,7 @@ export const TOUR_VIDEOS = {
   moons: { youtubeId: '59vxvHWUxG4', duration: '4:40' },
   pi: { youtubeId: 'J4azr0rVOyk', duration: '6:17' },
   lpLoot: { youtubeId: 'MQYA4Ot8wZQ', duration: '4:52' },
-  moving: { youtubeId: 'G3K8n-_7tvg', duration: '5:04' },
+  moving: { youtubeId: '3UaW14qVx1k', duration: '5:20' },
   communities: { youtubeId: '-TUwYkRWovc', duration: '5:11' },
 } as const satisfies Record<string, { youtubeId: string; duration: string }>;
 
