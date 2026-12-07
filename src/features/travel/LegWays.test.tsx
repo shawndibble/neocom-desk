@@ -204,4 +204,47 @@ describe('TripJumpTotals', () => {
     expect(cost('Fuel')).toBe('3,000 isotopes');
     expect(cost('Arrive')).toBe('~1h 35m');
   });
+
+  describe('arrive by', () => {
+    const NOW = Date.UTC(2026, 11, 7, 12, 0);
+    const hops = [{ kind: 'jump' as const, from: 1, to: 2, distanceLy: 2 }];
+    const arrive = (
+      arriveAt: number,
+      start: { fatigueMinutes: number; cooldownMinutes: number } | null = null
+    ) => ({
+      hops,
+      drive: { fuelPerLy: 100, distanceFactor: 1 },
+      start,
+      arriveAt,
+      now: NOW,
+    });
+
+    it('shows when to leave in EVE time, with the detail in the tooltip', () => {
+      render(<TripJumpTotals jump={JUMP} arrive={arrive(Date.UTC(2026, 11, 7, 18, 20))} />);
+      expect(cost('Arrive by')).toBe('Leave by 18:20 EVE');
+    });
+
+    it('says plainly when even leaving now is late', () => {
+      render(
+        <TripJumpTotals
+          jump={JUMP}
+          arrive={arrive(NOW + 5 * 60_000, { fatigueMinutes: 0, cooldownMinutes: 25 })}
+        />
+      );
+      expect(cost('Arrive by')).toMatch(/^Arrives \d\d:\d\d EVE, .+ late$/);
+    });
+
+    it('changes nothing without an arrive-by time', () => {
+      render(<TripJumpTotals jump={JUMP} />);
+      expect(screen.queryByText('Arrive by')).toBeNull();
+    });
+
+    it('can show only the arrive-by item', () => {
+      render(
+        <TripJumpTotals jump={JUMP} arriveOnly arrive={arrive(Date.UTC(2026, 11, 7, 18, 20))} />
+      );
+      expect(screen.queryByText('Fuel')).toBeNull();
+      expect(cost('Arrive by')).toContain('Leave by');
+    });
+  });
 });

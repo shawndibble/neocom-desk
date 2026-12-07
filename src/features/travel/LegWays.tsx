@@ -1,4 +1,10 @@
 import { fixed1 } from '@/lib/fixedFormat';
+import { useMemo } from 'react';
+import { arriveBy } from '@/engine/route/arriveBy';
+import type { JumpDriveOptions, JumpHop, JumpStart } from '@/engine/route/jumpLegs';
+import { HintText } from '@/components/ui/HintText';
+import { eveTimeOfDay } from '@/lib/eveTime';
+import { formatTimeOfDay } from '@/lib/timestamp';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -47,18 +53,21 @@ interface Cost {
   key: string;
   label: string;
   value: string;
+  hint?: string;
 }
 
 function CostLine({ costs }: { costs: readonly Cost[] }) {
   return (
     <dl className="flex flex-wrap items-center gap-x-1.5 text-sm text-text-dim">
-      {costs.map(({ key, label, value }) => (
+      {costs.map(({ key, label, value, hint }) => (
         <div
           key={key}
           className="whitespace-nowrap not-last:after:ml-1.5 not-last:after:text-text-faint not-last:after:content-['·']"
         >
           <dt className="inline">{label}</dt>{' '}
-          <dd className="inline font-semibold text-text tabular-nums">{value}</dd>
+          <dd className="inline font-semibold text-text tabular-nums">
+            {hint ? <HintText content={hint}>{value}</HintText> : value}
+          </dd>
         </div>
       ))}
     </dl>
@@ -94,9 +103,82 @@ function arriveCost(t: TFunction, jump: JumpWayFacts): Cost {
   };
 }
 
-export function TripJumpTotals({ jump }: { jump: JumpWayFacts }) {
+export interface ArriveByInput {
+  hops: readonly JumpHop[];
+  drive: Pick<JumpDriveOptions, 'fuelPerLy' | 'distanceFactor'>;
+  start: JumpStart | null;
+  arriveAt: number;
+  now: number;
+}
+
+const NO_FATIGUE: JumpStart = { fatigueMinutes: 0, cooldownMinutes: 0 };
+
+function fatigueText(minutes: number): string {
+  return formatDuration(Math.round(minutes) * 60);
+}
+
+function useArriveByCost(input: ArriveByInput | undefined): Cost | null {
   const { t } = useTranslation();
-  return <CostLine costs={[fuelCost(t, jump), arriveCost(t, jump)]} />;
+  const { hops, drive, start, arriveAt, now } = input ?? {};
+  const result = useMemo(
+    () =>
+      hops && drive && arriveAt !== undefined && now !== undefined
+        ? arriveBy(hops, drive, start ?? NO_FATIGUE, now, arriveAt)
+        : null,
+    [hops, drive, start, arriveAt, now]
+  );
+  if (!result) return null;
+  const assumes = start === null ? ` ${t('travel.jumpDrive.arriveByAssumesNone')}` : '';
+  const label = t('travel.jumpDrive.arriveByLabel');
+  if (result.leaveBy === null) {
+    const late = Math.max(1, Math.round(-result.nowMarginMinutes));
+    return {
+      key: 'arriveBy',
+      label,
+      value: t('travel.jumpDrive.arriveByLate', {
+        arrive: eveTimeOfDay(result.nowArrives),
+        late: formatDuration(late * 60),
+      }),
+      hint:
+        t('travel.jumpDrive.arriveByLateTip', {
+          target: eveTimeOfDay(arriveAt ?? 0),
+          fatigue: fatigueText(result.fatigueNow),
+        }) + assumes,
+    };
+  }
+  const early = Math.max(0, Math.round(result.nowMarginMinutes));
+  return {
+    key: 'arriveBy',
+    label,
+    value: t('travel.jumpDrive.arriveByLeave', { time: eveTimeOfDay(result.leaveBy) }),
+    hint:
+      t('travel.jumpDrive.arriveByTip', {
+        eve: eveTimeOfDay(result.leaveBy),
+        local: formatTimeOfDay(new Date(result.leaveBy)),
+        arrive: eveTimeOfDay(result.nowArrives),
+        early: formatDuration(early * 60),
+        fatigueNow: fatigueText(result.fatigueNow),
+        fatigueLater: fatigueText(result.fatigueAtLeaveBy ?? result.fatigueNow),
+      }) + assumes,
+  };
+}
+
+export function TripJumpTotals({
+  jump,
+  arrive,
+  arriveOnly = false,
+}: {
+  jump: JumpWayFacts;
+  arrive?: ArriveByInput;
+  arriveOnly?: boolean;
+}) {
+  const { t } = useTranslation();
+  const arriveCostItem = useArriveByCost(arrive);
+  const costs = [
+    ...(arriveOnly ? [] : [fuelCost(t, jump), arriveCost(t, jump)]),
+    ...(arriveCostItem ? [arriveCostItem] : []),
+  ];
+  return costs.length > 0 ? <CostLine costs={costs} /> : null;
 }
 
 function wayCosts(t: TFunction, way: RouteSafetyWay): Cost[] {

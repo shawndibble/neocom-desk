@@ -99,6 +99,8 @@ export interface RouteJumpFieldsProps {
   onRangeChange: (range: RouteJumpRange) => void;
   docks: boolean;
   onDocksChange: (docks: boolean) => void;
+  arriveBy: string;
+  onArriveByChange: (time: string) => void;
   skills: JumpSkills | null;
   unavailable?: boolean;
 }
@@ -145,6 +147,25 @@ function RouteJumpFields({ jump, maxLy }: { jump: RouteJumpFieldsProps; maxLy: n
             {t('travel.jumpDrive.docks')}
           </label>
           <p className="text-text-dim">{t('travel.jumpDrive.docksHint')}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="route-arrive-by" className="font-semibold">
+              {t('travel.jumpDrive.arriveBy')}
+            </label>
+            <TextInput
+              id="route-arrive-by"
+              type="time"
+              size="sm"
+              className="w-28"
+              value={jump.arriveBy}
+              onChange={(event) => jump.onArriveByChange(event.target.value)}
+            />
+            {jump.arriveBy !== '' && (
+              <Button size="sm" onClick={() => jump.onArriveByChange('')}>
+                {t('travel.jumpDrive.arriveByClear')}
+              </Button>
+            )}
+          </div>
+          <p className="text-text-dim">{t('travel.jumpDrive.arriveByFieldHint')}</p>
         </>
       )}
     </div>

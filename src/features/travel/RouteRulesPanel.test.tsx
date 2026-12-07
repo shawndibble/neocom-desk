@@ -71,6 +71,8 @@ function renderPanel({
         onRangeChange: () => undefined,
         docks: true,
         onDocksChange: () => undefined,
+        arriveBy: '',
+        onArriveByChange: () => undefined,
         skills: null,
       }}
       onBrowseWormholes={onBrowseWormholes}

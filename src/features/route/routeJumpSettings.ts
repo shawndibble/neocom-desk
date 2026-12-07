@@ -32,6 +32,12 @@ export const useRouteJumpRange = createLocalSetting<RouteJumpRange>({
   parse: (raw) => (raw === 'short' || raw === 'max' ? raw : 'max'),
 });
 
+export const useRouteArriveBy = createLocalSetting<number | null>({
+  key: 'routeArriveBy',
+  defaultValue: null,
+  parse: (raw) => (typeof raw === 'number' && Number.isFinite(raw) ? raw : null),
+});
+
 export interface RouteJumpSetup {
   key: string;
   systems: readonly JumpSystem[];

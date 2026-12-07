@@ -19935,7 +19935,16 @@
       "wayFatigue": "fatigue ends in {{time}}",
       "startTimer": "Jump timer: {{timer}} left.",
       "startStale": "Fatigue read {{age}}, may be out of date.",
-      "startNone": "Assumes no jump fatigue."
+      "startNone": "Assumes no jump fatigue.",
+      "arriveBy": "Arrive by",
+      "arriveByClear": "Clear",
+      "arriveByFieldHint": "In EVE time (UTC). Shows when to leave a jump drive trip to be there on time. Clears once that time has passed.",
+      "arriveByLabel": "Arrive by",
+      "arriveByLeave": "Leave by {{time}} EVE",
+      "arriveByLate": "Arrives {{arrive}} EVE, {{late}} late",
+      "arriveByTip": "{{eve}} EVE is {{local}} your time. Leaving now arrives {{arrive}} EVE, {{early}} early, with {{fatigueNow}} fatigue. Leaving at {{eve}} arrives on time with {{fatigueLater}} fatigue.",
+      "arriveByLateTip": "Even leaving now misses {{target}} EVE. Arriving then leaves {{fatigue}} fatigue.",
+      "arriveByAssumesNone": "Times assume no jump fatigue."
     },
     "bridges": {
       "enabled": "Use jump bridges",
