@@ -41,7 +41,9 @@ describe('loadSkin', () => {
     expect(skin?.colors).toEqual(colors);
     expect(skin?.sets[0]).not.toBeNull();
     expect(skin?.sets[1]).toBeNull();
-    expect(fetchMock.mock.calls.map(([url]) => url)).toContain('/hologram-skins/sets/mf4.abc.webp');
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
+      'https://data.neocomdesk.com/hologram-skins/sets/mf4.abc.webp'
+    );
   });
 
   it('is null for a type with no skin, or a hull whose parts do not match', async () => {

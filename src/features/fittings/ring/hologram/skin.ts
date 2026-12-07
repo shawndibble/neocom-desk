@@ -1,3 +1,4 @@
+import { HOLOGRAM_SKINS_URL } from './skinsUrl';
 export interface SkinMaterial {
   color: [number, number, number];
   metal: number;
@@ -22,7 +23,7 @@ interface SkinIndex {
   factions: Record<string, SkinColors>;
 }
 
-const BASE = `${import.meta.env.BASE_URL}hologram-skins/`;
+const BASE = HOLOGRAM_SKINS_URL;
 
 let index: Promise<SkinIndex | null> | null = null;
 

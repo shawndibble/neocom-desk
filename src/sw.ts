@@ -15,6 +15,7 @@ import {
   handleNotificationClick,
   urlFromNotificationData,
 } from '@/features/notifications/notificationClick';
+import { HOLOGRAM_SKINS_URL } from '@/features/fittings/ring/hologram/skinsUrl';
 import { handlePush, type PushEnv } from '@/features/notifications/pushHandler';
 import { recordFeedEntry } from '@/features/notifications/feed';
 import { resolvePublicNames, resolvePushNames } from '@/features/notifications/pushNames';
@@ -75,10 +76,10 @@ registerRoute(
 
 registerRoute(
   ({ url }) =>
-    url.origin === self.location.origin &&
-    (url.pathname.startsWith(`${scopePath}hologram/`) ||
-      url.pathname.startsWith(`${scopePath}hologram-skins/sets/`) ||
-      (url.pathname.startsWith(`${scopePath}assets/`) && url.pathname.endsWith('.dat'))),
+    url.href.startsWith(`${HOLOGRAM_SKINS_URL}sets/`) ||
+    (url.origin === self.location.origin &&
+      (url.pathname.startsWith(`${scopePath}hologram/`) ||
+        (url.pathname.startsWith(`${scopePath}assets/`) && url.pathname.endsWith('.dat')))),
   new CacheFirst({
     cacheName: 'hologram',
     plugins: [

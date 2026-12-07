@@ -5,8 +5,8 @@ import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
-import { viteStaticCopy, type Target } from 'vite-plugin-static-copy';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { viteStaticCopy } from 'vite-plugin-static-copy';
+import { copyFileSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
@@ -341,22 +341,6 @@ function releaseFilePlugin() {
   };
 }
 
-function hologramSkinTargets(): Target[] {
-  if (!existsSync('.cache/hologram-skins/skins.json')) return [];
-  return [
-    {
-      src: '.cache/hologram-skins/skins.json',
-      dest: 'hologram-skins',
-      rename: { stripBase: true },
-    },
-    {
-      src: '.cache/hologram-skins/sets/*.webp',
-      dest: 'hologram-skins/sets',
-      rename: { stripBase: true },
-    },
-  ];
-}
-
 export default defineConfig({
   base: '/',
   build: {
@@ -412,7 +396,6 @@ export default defineConfig({
           dest: 'hologram',
           rename: { stripBase: true },
         },
-        ...hologramSkinTargets(),
       ],
     }),
     phosphorWeightsPlugin(),
@@ -457,7 +440,6 @@ export default defineConfig({
           ...lazySdeGlobIgnores(),
           '**/vendor/dogma/**',
           '**/hologram/**',
-          '**/hologram-skins/**',
           '**/screenshots/**',
           '**/promo/**',
           '**/images/ship-tree/hull/**',
