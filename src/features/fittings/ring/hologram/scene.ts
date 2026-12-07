@@ -242,6 +242,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   return {
     draw,
     setSkin(skin: Skin) {
+      for (const texture of [...skinTextures, ...skinNormals]) gl.deleteTexture(texture);
       skinTextures = skin.sets.map((image) => (image ? createTexture(gl, [image]) : null));
       skinNormals = skin.normals.map((image) => (image ? createTexture(gl, [image]) : null));
       colors = skin.colors;

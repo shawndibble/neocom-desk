@@ -35,7 +35,7 @@ interface SkinIndex {
   hulls: Record<string, (string | null)[]>;
   engines?: Record<string, number[][]>;
   lights?: Record<string, Light[]>;
-  normalSets?: string[];
+  normals?: Record<string, string>;
   factions: Record<string, SkinColors>;
 }
 
@@ -85,21 +85,30 @@ export async function loadSkin(
     }
     return loaded;
   };
-  const settled = await Promise.allSettled(
-    names.map((name) => (name === null ? null : image(name)))
-  );
-  const failed = settled.find((result) => result.status === 'rejected');
+  const normalFiles = skins?.normals ?? {};
+  const wanted = names.map((name) => (name === null ? null : image(name)));
+  const wantedNormals = names.map((name) => {
+    const file = name === null ? undefined : normalFiles[name];
+    if (file === undefined) return null;
+    return image(file).catch((error: unknown) => {
+      if (signal.aborted) throw error;
+      return null;
+    });
+  });
+  const [settled, settledNormals] = await Promise.all([
+    Promise.allSettled(wanted),
+    Promise.allSettled(wantedNormals),
+  ]);
+  const all = [...settled, ...settledNormals];
+  const failed = all.find((result) => result.status === 'rejected');
   if (failed) {
-    for (const result of settled) if (result.status === 'fulfilled') result.value?.close();
+    for (const result of all) if (result.status === 'fulfilled') result.value?.close();
     throw failed.reason;
   }
-  const sets = settled.map((result) => (result.status === 'fulfilled' ? result.value : null));
-  const withNormals = new Set(skins?.normalSets);
-  const normals = await Promise.all(
-    names.map((name) =>
-      name !== null && withNormals.has(name) ? image(`${name}.n`).catch(() => null) : null
-    )
-  );
+  const bitmap = (result: PromiseSettledResult<ImageBitmap | null>) =>
+    result.status === 'fulfilled' ? result.value : null;
+  const sets = settled.map(bitmap);
+  const normals = settledNormals.map(bitmap);
   return {
     sets,
     normals,

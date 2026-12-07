@@ -105,7 +105,7 @@ would drop every other ship's skin. Always upload the output of a full build.
 
 `scripts/hologram-skins/convert.py` decodes BC1, BC3, BC4, BC5 and BC7 with `texture2ddecoder`, and packs the
 albedo, material, roughness and glow into one WebP (the four channels) at the albedo's own size, up to 2048 px,
-and writes the client's NormalMap beside it as `<set>.<hash>.n.webp` (BC5, x and y). A new compression format
+and writes the client's NormalMap beside it as `<set>.<hash>.n.webp` (BC5, x and y, lossless). A new compression format
 fails loudly in that script, except for a normal map in another format, which would read wrong rather than fail.
-The build lists the sets that have one in `normalSets`. The upload skips files already on R2, which is safe
+The build lists them in `normals` (set name to normal file); each normal file is hashed on its own bytes. The upload skips files already on R2, which is safe
 because names carry a content hash.

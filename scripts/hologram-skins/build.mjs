@@ -183,7 +183,7 @@ execFileSync(
 );
 
 const hashed = new Map();
-const normalSets = [];
+const normals = {};
 for (const { name } of manifest) {
   const file = join(out, 'sets', `${name}.webp`);
   const hash = createHash('md5')
@@ -194,8 +194,12 @@ for (const { name } of manifest) {
   hashed.set(name, `${name}.${hash}`);
   const normalFile = join(out, 'sets', `${name}.n.webp`);
   if (existsSync(normalFile)) {
-    await rename(normalFile, join(out, 'sets', `${name}.${hash}.n.webp`));
-    normalSets.push(`${name}.${hash}`);
+    const normalHash = createHash('md5')
+      .update(await readFile(normalFile))
+      .digest('hex')
+      .slice(0, 8);
+    await rename(normalFile, join(out, 'sets', `${name}.${normalHash}.n.webp`));
+    normals[`${name}.${hash}`] = `${name}.${normalHash}.n`;
   }
 }
 for (const [hull, parts] of Object.entries(hulls)) {
@@ -205,7 +209,7 @@ await rm(raw, { recursive: true, force: true });
 
 await writeFile(
   join(out, 'skins.json'),
-  JSON.stringify({ build, types, hulls, engines, lights, normalSets, factions })
+  JSON.stringify({ build, types, hulls, engines, lights, normals, factions })
 );
 console.log(
   `${Object.keys(types).length} types, ${Object.keys(hulls).length} hulls, ${sets.size} texture sets, ${Object.keys(factions).length} factions`

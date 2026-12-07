@@ -42,6 +42,8 @@ def channel(path, default, size):
 
 def normal(path, size):
     kind, bgra = decode(Path(path).read_bytes())
+    if kind != "bc5":
+        return None
     flat = np.dstack([bgra[:, :, 2], bgra[:, :, 1], np.full(bgra.shape[:2], 128, dtype=np.uint8)])
     return np.asarray(Image.fromarray(flat, "RGB").resize(size, Image.LANCZOS))
 
@@ -57,7 +59,10 @@ def main(manifest_path, out_dir):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     for entry in manifest:
-        size = sizeof(entry["albedo"])
+        first = next((entry[key] for key in ("albedo", "material", "roughness", "glow", "normal") if entry.get(key)), None)
+        if first is None:
+            continue
+        size = sizeof(first)
         planes = [
             channel(entry["albedo"], 128, size),
             channel(entry["material"], 0, size),
@@ -66,10 +71,9 @@ def main(manifest_path, out_dir):
         ]
         image = Image.fromarray(np.dstack(planes), "RGBA")
         image.save(out / f"{entry['name']}.webp", "WEBP", quality=70, method=6, exact=True)
-        if entry.get("normal"):
-            Image.fromarray(normal(entry["normal"], size), "RGB").save(
-                out / f"{entry['name']}.n.webp", "WEBP", quality=88, method=4
-            )
+        flat = normal(entry["normal"], size) if entry.get("normal") else None
+        if flat is not None:
+            Image.fromarray(flat, "RGB").save(out / f"{entry['name']}.n.webp", "WEBP", lossless=True, quality=80, method=4)
         print(entry["name"], flush=True)
 
 

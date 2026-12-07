@@ -46,6 +46,22 @@ describe('loadSkin', () => {
     );
   });
 
+  it("loads a part's own normal map beside its set, and goes without it when it fails", async () => {
+    const withNormals = { ...index, normals: { 'mf4.abc': 'mf4.abc.n' } };
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith('skins.json')) return json(withNormals);
+      if (url.endsWith('mf4.abc.n.webp')) return { ok: false, status: 404 };
+      return { ok: true, blob: async () => new Blob() };
+    });
+    const { loadSkin } = await freshSkin();
+    const skin = await loadSkin(587, 2, new AbortController().signal);
+    expect(skin?.sets[0]).not.toBeNull();
+    expect(skin?.normals).toEqual([null, null]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
+      'https://data.neocomdesk.com/hologram-skins/sets/mf4.abc.n.webp'
+    );
+  });
+
   it('is null for a type with no skin, or a hull whose parts do not match', async () => {
     fetchMock.mockResolvedValue(json(index));
     const { loadSkin } = await freshSkin();
