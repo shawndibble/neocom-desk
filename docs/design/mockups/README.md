@@ -46,5 +46,6 @@ PNG exports of the chosen mockups for ready tickets. Delete a folder (and its ro
 | [mockups-faction-warfare-widget](mockups-faction-warfare-widget/README.md) | Issue #7028 | Chosen by the agent: victory points last week as the key number (A); bars ladder, no stored series (A); ten columns by priority, row opens every figure (A). No screenshots yet |
 | [fit-appraisal-owned](fit-appraisal-owned/README.md) | Issue #7034 | Implemented: Owned and Need columns (Owned folds under Need on a phone), To buy total, scope line; dialog widened to detail |
 | [invention-planning](invention-planning/README.md) | Owner request (no issue yet) | Not chosen yet: a single-page Invention Plan (inputs, costs, decryptor ranked for building or selling, who invents, contract asks, Invention Runs log), a "Your Invention Plan" row in the Build Plan's Blueprint picker, a Plan column on Industry Jobs |
+| [character-header](character-header/README.md) | Issue #7210 | Not chosen yet: A (Next and scope share a row under the tabs) or B (scope at the end of the tab row); portrait and name open Show Info; plain corp and alliance lines; phone cluster is ⋮ and bell on every tab |
 
 First draft mockup; sample data. The ticket's Agent Brief text wins over the picture where they differ.
