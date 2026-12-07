@@ -76,6 +76,8 @@ describe('TripJumpTotals fuel check', () => {
     onHand.mockReturnValue(holdings(20000, [{ name: 'Jita IV', quantity: 20000 }]));
     setup();
     await waitFor(() => expect(fuelText()).toContain('18,400 Oxygen Isotopes · all on hand'));
+    expect(prices).toHaveBeenCalledTimes(1);
+    expect(typeInfo).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: /multibuy/i })).toBeNull();
   });
 
@@ -89,14 +91,14 @@ describe('TripJumpTotals fuel check', () => {
     setup();
     await waitFor(() => expect(fuelText()).toContain('18,400 Oxygen Isotopes · 6,200 short'));
     await userEvent.hover(screen.getByText(/18,400 Oxygen Isotopes/));
-    const tip = (await screen.findAllByText(/Needs 2,760 m³/))[0];
+    const tip = await screen.findByRole('tooltip');
     expect(tip).toHaveTextContent(
       'Needs 2,760 m³; the fuel bay holds 400 m³. Carry 2,360 m³ in the cargo hold.'
     );
-    expect(
-      screen.getAllByText("12,200 in Jita: 9,000 in Jita IV, 3,200 in Tobin's Thanatos fuel bay")[0]
-    ).toBeInTheDocument();
-    expect(screen.getAllByText('Trip fuel ≈ 9,200,000 ISK at Jita prices')[0]).toBeInTheDocument();
+    expect(tip).toHaveTextContent('12,200 on hand in Jita');
+    expect(tip).toHaveTextContent('9,000 · Jita IV');
+    expect(tip).toHaveTextContent("3,200 · Tobin's Thanatos fuel bay");
+    expect(tip).toHaveTextContent('Cost ≈ 9,200,000 ISK at Jita prices');
     await userEvent.click(screen.getByRole('button', { name: 'Copy shortfall as multibuy' }));
     expect(write).toHaveBeenCalledWith('Oxygen Isotopes 6200');
   });
@@ -114,10 +116,10 @@ describe('TripJumpTotals fuel check', () => {
     setup();
     await waitFor(() => expect(fuelText()).toContain('Oxygen Isotopes'));
     await userEvent.hover(screen.getByText(/18,400 Oxygen Isotopes/));
-    expect(
-      (await screen.findAllByText('Fits in the fuel bay (2,760 of 5,000 m³)'))[0]
-    ).toBeInTheDocument();
-    expect(screen.getAllByText(/and 1 more/)[0]).toBeInTheDocument();
+    const tip = await screen.findByRole('tooltip');
+    expect(tip).toHaveTextContent('Fits in the fuel bay (2,760 of 5,000 m³)');
+    expect(tip).toHaveTextContent('and 1 more');
+    expect(tip).not.toHaveTextContent('1 · D');
   });
 
   it('leaves out the cost line when there is no price and the status when assets are unreadable', async () => {
@@ -127,7 +129,8 @@ describe('TripJumpTotals fuel check', () => {
     await waitFor(() => expect(fuelText()).toContain('18,400 Oxygen Isotopes'));
     expect(fuelText()).not.toMatch(/short|on hand/);
     await userEvent.hover(screen.getByText(/18,400 Oxygen Isotopes/));
-    await screen.findAllByText(/Needs 2,760 m³/);
-    expect(screen.queryByText(/Trip fuel/)).toBeNull();
+    const tip = await screen.findByRole('tooltip');
+    expect(tip).toHaveTextContent(/Needs 2,760 m³/);
+    expect(tip).not.toHaveTextContent('Cost ≈');
   });
 });

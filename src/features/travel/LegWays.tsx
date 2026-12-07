@@ -53,7 +53,7 @@ interface Cost {
   key: string;
   label: string;
   value: ReactNode;
-  hint?: ReactNode;
+  hint?: string;
 }
 
 function CostLine({ costs }: { costs: readonly Cost[] }) {

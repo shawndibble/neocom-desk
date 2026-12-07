@@ -318,6 +318,8 @@ export function miraAssets(): AssetRow[] {
   return rows;
 }
 
+export const tobinFuel = { hangar: 14_000, bay: 0 };
+
 export function tobinAssets(): AssetRow[] {
   nextId = 2_300_000_000;
   const rows: AssetRow[] = [];
@@ -326,12 +328,15 @@ export function tobinAssets(): AssetRow[] {
       {
         id: STATION.oldManStar,
         ships: [[T.thanatos, 'Long Lamp Home']],
-        loose: [[T.oxygen, 14_000]],
+        loose: [[T.oxygen, tobinFuel.hangar]],
       },
       { id: STATION.jita, ships: [[T.rifter, 'Spare Cart']], loose: [] },
     ],
     rows
   );
+  const thanatos = rows.find((r) => r.type_id === T.thanatos);
+  if (thanatos && tobinFuel.bay > 0)
+    rows.push(row(T.oxygen, tobinFuel.bay, thanatos.item_id, 'item', 'SpecializedFuelBay', false));
   return rows;
 }
 

@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 import { IconButton } from '@/components/ui';
 import { Toast } from '@/components/ui/Toast';
 import * as Icon from '@/components/ui/icons';
+import { cx } from '@/lib/cx';
 import { fuelCheck } from '@/engine/route/fuelCheck';
 import { DOGMA_ATTRIBUTE } from '@/engine/fittings/types';
 import { multibuyText } from '@/engine/market/haulingPlan';
@@ -51,14 +52,18 @@ async function loadFuelFacts(typeId: number, shipTypeId: number): Promise<FuelFa
   };
 }
 
-function useFuelPrice(typeId: number): { hubName: string; sellMin: number | null } {
+function useFuelPrice(typeId: number | null): { hubName: string; sellMin: number | null } {
   const hubId = useMarketHub((s) => s.value);
   const hub = getTradeHub(hubId) ?? DEFAULT_TRADE_HUB;
-  const load = useKeyedLoad(`fuelPrice:${hub.stationId}:${typeId}`, async () => {
-    const found = await getHubPrices(hub, [typeId]);
-    return found.get(typeId)?.sellMin ?? null;
-  });
-  return { hubName: hub.systemName, sellMin: load.status === 'ready' ? load.data : null };
+  const load = useCallback(async () => {
+    const found = await getHubPrices(hub, [typeId as number]);
+    return found.get(typeId as number)?.sellMin ?? null;
+  }, [hub, typeId]);
+  const result = useKeyedLoad(
+    typeId === null ? null : `fuelPrice:${hub.stationId}:${typeId}`,
+    load
+  );
+  return { hubName: hub.systemName, sellMin: result.status === 'ready' ? result.data : null };
 }
 
 function holdingLabel(t: TFunction, holding: FuelHolding, facts: FuelFacts): string {
@@ -80,12 +85,19 @@ export function useTripFuelCost(
   t: TFunction,
   units: number,
   fuel: TripFuelInput | undefined
-): { value: ReactNode; hint?: ReactNode } | null {
-  const factsLoad = useKeyedLoad(fuel ? `fuelFacts:${fuel.typeId}:${fuel.shipTypeId}` : null, () =>
-    loadFuelFacts((fuel as TripFuelInput).typeId, (fuel as TripFuelInput).shipTypeId)
+): { value: ReactNode; hint?: string } | null {
+  const typeId = fuel?.typeId ?? null;
+  const shipTypeId = fuel?.shipTypeId ?? null;
+  const loadFacts = useCallback(
+    () => loadFuelFacts(typeId as number, shipTypeId as number),
+    [typeId, shipTypeId]
+  );
+  const factsLoad = useKeyedLoad(
+    typeId === null ? null : `fuelFacts:${typeId}:${shipTypeId}`,
+    loadFacts
   );
   const onHandLoad = useFuelOnHand(fuel?.typeId ?? null, fuel?.systemId ?? null);
-  const price = useFuelPrice(fuel?.typeId ?? 0);
+  const price = useFuelPrice(typeId);
   const { copied, flash } = useCopyFeedback(COPIED_MS);
   if (!fuel || factsLoad.status !== 'ready' || factsLoad.data.name === null) return null;
   const facts = factsLoad.data;
@@ -120,21 +132,18 @@ export function useTripFuelCost(
     );
   }
   if (onHand) {
-    const shown = onHand.holdings
-      .slice(0, SHOWN_PLACES)
-      .map(
-        (holding) =>
-          `${formatNumber(holding.quantity)} ${t('travel.jumpDrive.fuelIn', { place: holdingLabel(t, holding, facts) })}`
-      );
-    const more = onHand.holdings.length - shown.length;
-    if (more > 0) shown.push(t('travel.jumpDrive.fuelMore', { count: more }));
     lines.push(
       t('travel.jumpDrive.fuelOnHandLine', {
         total: formatNumber(onHand.total),
         system: fuel.systemName,
-        places: shown.join(', '),
       })
     );
+    const places = onHand.holdings
+      .slice(0, SHOWN_PLACES)
+      .map((holding) => `${formatNumber(holding.quantity)} · ${holdingLabel(t, holding, facts)}`);
+    if (onHand.holdings.length > 1) lines.push(...places);
+    const more = onHand.holdings.length - SHOWN_PLACES;
+    if (more > 0) lines.push(t('travel.jumpDrive.fuelMore', { count: more }));
   }
   if (price.sellMin !== null) {
     lines.push(
@@ -149,12 +158,18 @@ export function useTripFuelCost(
   const value = (
     <>
       {t('travel.jumpDrive.fuelNamed', { fuel: formatNumber(units), name })}
-      {status && <span className="font-normal text-text-dim"> · {status}</span>}
+      {status && (
+        <span className={cx('font-normal', shortage > 0 ? 'text-warning' : 'text-text-dim')}>
+          {' '}
+          · {status}
+        </span>
+      )}
       {shortage > 0 && (
         <IconButton
           icon={<Icon.CopyToClipboard />}
           label={t('travel.jumpDrive.fuelCopy')}
           size="sm"
+          className="-my-2 ml-1 align-middle"
           onClick={() => {
             void writeToClipboard(multibuyText([{ name, quantity: shortage }])).then(() => flash());
           }}
@@ -165,13 +180,6 @@ export function useTripFuelCost(
   );
   return {
     value,
-    hint:
-      lines.length > 0 ? (
-        <>
-          {lines.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </>
-      ) : undefined,
+    hint: lines.length > 0 ? lines.join('\n') : undefined,
   };
 }

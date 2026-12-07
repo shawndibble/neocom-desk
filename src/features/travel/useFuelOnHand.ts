@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { fuelStacks, type FuelStack } from '@/engine/route/fuelStacks';
 import { loadAllCharactersAssets } from '@/features/assets/assets';
 import { resolvePlace } from '@/features/places';
@@ -79,8 +80,12 @@ export function useFuelOnHand(
   fuelTypeId: number | null,
   systemId: number | null
 ): AsyncLoad<FuelOnHand | null> {
+  const load = useCallback(
+    () => loadFuelOnHand(fuelTypeId as number, systemId as number),
+    [fuelTypeId, systemId]
+  );
   return useKeyedLoad(
     fuelTypeId === null || systemId === null ? null : `fuelOnHand:${fuelTypeId}:${systemId}`,
-    () => loadFuelOnHand(fuelTypeId as number, systemId as number)
+    load
   );
 }
