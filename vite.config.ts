@@ -5,6 +5,7 @@ import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
+import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { copyFileSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -388,6 +389,15 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset({ compilationMode: 'annotation' })] }),
     tailwindcss(),
     copyDogmaEngineAssets(),
+    viteStaticCopy({
+      targets: [
+        {
+          src: 'node_modules/@eveshipfit/hologram/dist/hologram/*',
+          dest: 'hologram',
+          rename: { stripBase: true },
+        },
+      ],
+    }),
     phosphorWeightsPlugin(),
     localeSplitPlugin(),
     landingShellTemplate(),
@@ -429,6 +439,7 @@ export default defineConfig({
         globIgnores: [
           ...lazySdeGlobIgnores(),
           '**/vendor/dogma/**',
+          '**/hologram/**',
           '**/screenshots/**',
           '**/promo/**',
           '**/images/ship-tree/hull/**',

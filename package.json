@@ -46,6 +46,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@eveshipfit/dogma-engine": "15.0.0",
+    "@eveshipfit/hologram": "^1.3772124.2",
     "@eveshipfit/sde": "14.3693310.0",
     "@phosphor-icons/react": "^2.1.10",
     "@sentry/react": "^10.73.0",
@@ -78,6 +79,7 @@
     "recharts": "^3.10.1",
     "remark-breaks": "^4.0.0",
     "remark-gfm": "^4.0.1",
+    "vite-plugin-static-copy": "^4.1.1",
     "zustand": "^5.0.15"
   },
   "devDependencies": {

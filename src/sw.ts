@@ -73,6 +73,19 @@ registerRoute(
   })
 );
 
+registerRoute(
+  ({ url }) =>
+    url.origin === self.location.origin && url.pathname.startsWith(`${scopePath}hologram/`),
+  new CacheFirst({
+    cacheName: 'hologram',
+    plugins: [
+      cacheOnly200,
+      notHtml,
+      new ExpirationPlugin({ maxEntries: 120, purgeOnQuotaError: true }),
+    ],
+  })
+);
+
 const LAZY_CHUNK_CACHE = 'lazy-chunks';
 registerRoute(
   ({ url, request }) => isLazyChunk(url, request.mode, self.location.origin, scopePath),
