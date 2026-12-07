@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import type { ReactElement } from 'react';
 import { render, screen } from '@testing-library/react';
 import '@/i18n';
 import { db } from '@/db';
@@ -9,6 +10,10 @@ import { PageVideoHost } from '@/features/videos/PageVideoHost';
 import { CharacterHeader } from './CharacterHeader';
 
 const CHARACTER_ID = 77;
+
+function renderInRouter(ui: ReactElement) {
+  return render(<MemoryRouter>{ui}</MemoryRouter>);
+}
 
 beforeEach(async () => {
   await db.characters.clear();
@@ -27,7 +32,7 @@ beforeEach(async () => {
 
 describe('CharacterHeader', () => {
   it('names the character in the page heading, over its corporation', async () => {
-    render(
+    renderInRouter(
       <CharacterHeader characterId={CHARACTER_ID} totalSp={82_865_296} unallocatedSp={719_732} />
     );
 
@@ -39,7 +44,7 @@ describe('CharacterHeader', () => {
     expect(screen.getByText('719,732')).toBeInTheDocument();
   });
 
-  it('appends the alliance to the corporation when the character has one', async () => {
+  it('draws the corporation and the alliance as two plain lines, not links', async () => {
     usePublicInfo.setState({
       byCharacterId: {
         [CHARACTER_ID]: {
@@ -48,21 +53,49 @@ describe('CharacterHeader', () => {
         },
       },
     });
-    render(<CharacterHeader characterId={CHARACTER_ID} totalSp={null} unallocatedSp={null} />);
+    render(
+      <MemoryRouter>
+        <CharacterHeader characterId={CHARACTER_ID} totalSp={null} unallocatedSp={null} />
+      </MemoryRouter>
+    );
 
-    expect(
-      await screen.findByText(
-        (_, element) =>
-          element?.tagName === 'P' &&
-          element.textContent === 'Bureau of Unified Harvesting / Plenitude Alliance'
-      )
-    ).toBeInTheDocument();
+    const corporation = await screen.findByText('Bureau of Unified Harvesting');
     const alliance = screen.getByText('Plenitude Alliance');
+    expect(corporation.tagName).toBe('P');
+    expect(alliance.tagName).toBe('P');
     expect(alliance).toHaveClass('truncate');
+    expect(screen.queryByRole('link', { name: 'Plenitude Alliance' })).not.toBeInTheDocument();
+  });
+
+  it("opens the character's Show Info from the name and the portrait", async () => {
+    render(
+      <MemoryRouter initialEntries={['/clones']}>
+        <CharacterHeader characterId={CHARACTER_ID} />
+      </MemoryRouter>
+    );
+
+    const name = await screen.findByRole('link', { name: 'Mero Otichoda' });
+    expect(name).toHaveAttribute('href', `/clones?info=character-${CHARACTER_ID}`);
+    expect(screen.getByRole('heading', { level: 1 })).toContainElement(name);
+    const portrait = document.querySelector('a[aria-hidden="true"]');
+    expect(portrait).toHaveAttribute('href', `/clones?info=character-${CHARACTER_ID}`);
+  });
+
+  it('shows no achievement title or points line', async () => {
+    render(
+      <MemoryRouter>
+        <CharacterHeader characterId={CHARACTER_ID} />
+      </MemoryRouter>
+    );
+    await screen.findByRole('heading', { level: 1, name: 'Mero Otichoda' });
+
+    expect(screen.queryByText(/points/i)).not.toBeInTheDocument();
   });
 
   it('keeps both SP chips in place when the numbers are unavailable', async () => {
-    render(<CharacterHeader characterId={CHARACTER_ID} totalSp={null} unallocatedSp={null} />);
+    renderInRouter(
+      <CharacterHeader characterId={CHARACTER_ID} totalSp={null} unallocatedSp={null} />
+    );
     await screen.findByRole('heading', { level: 1, name: 'Mero Otichoda' });
 
     for (const label of ['Total SP', 'Unallocated SP']) {
@@ -71,7 +104,7 @@ describe('CharacterHeader', () => {
   });
 
   it('carries no controls of its own', async () => {
-    render(<CharacterHeader characterId={CHARACTER_ID} totalSp={1} unallocatedSp={2} />);
+    renderInRouter(<CharacterHeader characterId={CHARACTER_ID} totalSp={1} unallocatedSp={2} />);
     await screen.findByRole('heading', { level: 1, name: 'Mero Otichoda' });
 
     expect(
@@ -80,7 +113,7 @@ describe('CharacterHeader', () => {
   });
 
   it('on the Overview drops both SP chips, and draws the aside beside the name', async () => {
-    render(
+    renderInRouter(
       <CharacterHeader
         characterId={CHARACTER_ID}
         overview
@@ -98,7 +131,7 @@ describe('CharacterHeader', () => {
   });
 
   it('draws aside and actions wherever they are passed, and no SP chips when no SP is passed', async () => {
-    render(
+    renderInRouter(
       <CharacterHeader
         characterId={CHARACTER_ID}
         aside={<span>aside-slot</span>}

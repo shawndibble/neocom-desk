@@ -9,11 +9,13 @@ import {
   EmptyState,
   LoadFailedState,
   IconButton,
+  MenuItem,
   Panel,
   Spinner,
   CachedNotice,
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
+import { useIsNarrow } from '@/lib/useIsNarrow';
 import {
   deriveEmploymentHistoryRows,
   deriveEmploymentSummary,
@@ -54,6 +56,7 @@ async function loadEmploymentHistorySnapshot(
 
 export function EmploymentHistory() {
   const { t } = useTranslation();
+  const narrow = useIsNarrow();
   const { data, error, loading, hydrated, activeCharacterId, refresh } = useRouteSnapshot(
     loadEmploymentHistorySnapshot,
     undefined,
@@ -93,19 +96,28 @@ export function EmploymentHistory() {
       <CharacterHeader
         characterId={activeCharacterId}
         actions={
-          <div className="flex items-center gap-2">
+          <>
             <TableActionsMenu
               name={t('employmentHistory.title')}
               tableExport={historyExport}
               size="md"
-            />
-            <IconButton
-              icon={<Icon.Refresh />}
-              label={t('employmentHistory.refresh')}
-              onClick={refresh}
-              busy={loading}
-            />
-          </div>
+            >
+              {narrow && (
+                <MenuItem onSelect={refresh}>
+                  <Icon.Refresh aria-hidden="true" />
+                  {t('employmentHistory.refresh')}
+                </MenuItem>
+              )}
+            </TableActionsMenu>
+            {!narrow && (
+              <IconButton
+                icon={<Icon.Refresh />}
+                label={t('employmentHistory.refresh')}
+                onClick={refresh}
+                busy={loading}
+              />
+            )}
+          </>
         }
       />
       <OverviewSubNav

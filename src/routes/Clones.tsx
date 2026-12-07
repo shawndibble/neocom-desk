@@ -7,6 +7,8 @@ import {
   CachedEmptyState,
   EmptyState,
   LoadFailedState,
+  DropdownMenuItem,
+  HeaderMoreMenu,
   IconButton,
   Panel,
   SegmentedControl,
@@ -14,6 +16,7 @@ import {
   CachedNotice,
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
+import { useIsNarrow } from '@/lib/useIsNarrow';
 import { GrantBanner } from '@/app/GrantNote';
 import { ReauthCachedNote } from '@/app/ReauthCachedNote';
 import { CharacterHeader } from '@/features/character/CharacterHeader';
@@ -51,6 +54,7 @@ const NO_IDS: readonly number[] = [];
 
 export function Clones() {
   const { t } = useTranslation();
+  const narrow = useIsNarrow();
   const timeZone = useTimeZone();
   const { data, error, loading, hydrated, activeCharacterId, refresh } = useRouteSnapshot(
     loadClonesSnapshot,
@@ -188,12 +192,21 @@ export function Clones() {
         totalSp={sp.totalSp}
         unallocatedSp={sp.unallocatedSp}
         actions={
-          <IconButton
-            icon={<Icon.Refresh />}
-            label={t('clones.refresh')}
-            onClick={refresh}
-            busy={loading}
-          />
+          narrow ? (
+            <HeaderMoreMenu>
+              <DropdownMenuItem onSelect={refresh}>
+                <Icon.Refresh aria-hidden="true" />
+                {t('clones.refresh')}
+              </DropdownMenuItem>
+            </HeaderMoreMenu>
+          ) : (
+            <IconButton
+              icon={<Icon.Refresh />}
+              label={t('clones.refresh')}
+              onClick={refresh}
+              busy={loading}
+            />
+          )
         }
       />
       <OverviewSubNav

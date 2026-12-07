@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { NARROW_QUERY } from '@/lib/useIsNarrow';
+import { stubViewport } from '@/test/viewport';
 import { http, HttpResponse } from 'msw';
 import { sdeRecordJson, sdeTypeHandlers, sdeRecordHandler } from '@/test/sdeType';
 import { sdeStationHandlers } from '@/test/sdeStation';
@@ -376,8 +379,8 @@ describe('Clones', () => {
     renderClonesRoute();
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Pilot One' })).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: 'Test Corp' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Test Alliance' })).toBeInTheDocument();
+    expect(await screen.findByText('Test Corp')).toBeInTheDocument();
+    expect(screen.getByText('Test Alliance')).toBeInTheDocument();
     expect(await screen.findByText('135,765')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 1, name: 'Clones' })).not.toBeInTheDocument();
   });
@@ -390,6 +393,28 @@ describe('Clones', () => {
     expect(header?.contains(screen.getByRole('button', { name: 'Refresh' }))).toBe(true);
     expect(header?.contains(screen.getByRole('button', { name: /^Export/ }))).toBe(false);
     expect(await screen.findByText('just now')).toBeInTheDocument();
+  });
+
+  it('on a phone folds Refresh into the More actions menu, and Refresh reloads', async () => {
+    const restore = stubViewport(NARROW_QUERY);
+    let requests = 0;
+    server.use(
+      http.get(`${ESI}/characters/${CHAR_ID}/clones`, () => {
+        requests += 1;
+        return HttpResponse.json(clonesPayload);
+      })
+    );
+    const user = userEvent.setup();
+    renderClonesRoute();
+    await screen.findByRole('heading', { level: 1, name: 'Pilot One' });
+    await screen.findByText('just now');
+
+    expect(screen.queryByRole('button', { name: 'Refresh' })).toBeNull();
+    const before = requests;
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Refresh' }));
+    await waitFor(() => expect(requests).toBeGreaterThan(before));
+    restore();
   });
 
   it('offers Refresh even when there is nothing to show', async () => {
