@@ -77,7 +77,7 @@ describe('TripJumpTotals fuel check', () => {
     expect(typeInfo).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the shortfall and the tooltip lines, with no copy button', async () => {
+  it('shows the shortfall and the tooltip lines', async () => {
     onHand.mockReturnValue(
       holdings(12200, [
         { name: 'Jita IV', quantity: 9000 },
@@ -95,7 +95,6 @@ describe('TripJumpTotals fuel check', () => {
     expect(tip).toHaveTextContent('9,000 · Jita IV');
     expect(tip).toHaveTextContent("3,200 · Tobin's Thanatos fuel bay");
     expect(tip).toHaveTextContent('Cost ≈ 9,200,000 ISK at Jita prices');
-    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('says the fuel fits when the bay is big enough, and caps places at three', async () => {

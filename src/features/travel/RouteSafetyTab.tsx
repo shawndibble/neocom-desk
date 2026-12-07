@@ -432,19 +432,18 @@ function RouteBody({
         : null;
       const massBlocked = check ? check.blocked + check.bridgeBlocked : 0;
       const onlyLeg = state.legs[0];
+      const startId = onlyLeg?.from;
       const fuel =
-        onlyLeg && fuelTypeId !== null && mass.ship
+        startId !== undefined && fuelTypeId !== null && mass.ship
           ? {
               typeId: fuelTypeId,
               shipTypeId: mass.ship.typeId,
-              systemId: onlyLeg.from,
-              systemName: nameOf(onlyLeg.from),
+              systemId: startId,
+              systemName: nameOf(startId),
             }
           : undefined;
-      const jumpLegs = state.legs.flatMap((leg, index) =>
-        leg.ways.some((way) => way.inUse && way.jump) ? [index] : []
-      );
-      const fuelLeg = jumpLegs.length === 1 ? jumpLegs[0] : null;
+      const jumpLegs = state.legs.filter((leg) => leg.ways.some((way) => way.inUse && way.jump));
+      const fuelOnLegOne = jumpLegs.length === 1 && jumpLegs[0] === onlyLeg;
       const holeRows: HoleRowProps = {
         holesFetchedAt: holesState.kind === 'ready' ? holesState.fetchedAt : null,
         now: holesState.kind === 'ready' ? holesState.now : 0,
@@ -455,7 +454,7 @@ function RouteBody({
         bridges,
         onSetUpBridges,
         startNote,
-        fuel,
+        fuel: fuelOnLegOne ? fuel : undefined,
       };
       return (
         <Panel>
@@ -471,7 +470,7 @@ function RouteBody({
                     <TripJumpTotals
                       jump={trip.jump}
                       fuel={fuel}
-                      hideFuel={fuelLeg !== null}
+                      hideFuel={fuelOnLegOne}
                       arriveOnly={state.legs.length === 1}
                       arrive={arriveBy ? { ...arriveBy, hops: hopsOf(trip.rows) } : undefined}
                     />
@@ -519,7 +518,6 @@ function RouteBody({
                 nameOf={nameOf}
                 onUse={(pin) => onUse(0, pin)}
                 {...ways}
-                fuel={fuelLeg === 0 ? fuel : undefined}
               >
                 <RouteSystemsTable
                   rows={onlyLeg.rows}
@@ -539,7 +537,6 @@ function RouteBody({
                 avoidAction={avoidAction}
                 holes={holeRows}
                 ways={ways}
-                fuelLeg={fuelLeg}
                 onUse={onUse}
               />
             )}

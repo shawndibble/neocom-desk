@@ -187,7 +187,7 @@ export function TripJumpTotals({
   const arriveCostItem = useArriveByCost(arrive);
   const named = useTripFuelCost(t, jump.fuel, hideFuel ? undefined : fuel);
   const costs = [
-    ...(arriveOnly ? [] : hideFuel ? [] : [{ ...fuelCost(t, jump), ...named }]),
+    ...(arriveOnly || hideFuel ? [] : [{ ...fuelCost(t, jump), ...named }]),
     ...(arriveOnly ? [] : [arriveCost(t, jump)]),
     ...(arriveCostItem ? [arriveCostItem] : []),
   ];
