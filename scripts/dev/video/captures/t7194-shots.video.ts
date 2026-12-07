@@ -62,14 +62,21 @@ async function open(page: Page, hours: number[], settings: { key: string; value:
 
 async function setHours(page: Page, start: number, end: number) {
   await page.setViewportSize(SIZES.desktop);
-  await page.getByRole('button', { name: 'Set your play hours' }).click();
-  await page.locator('select').nth(0).selectOption(String(start));
-  await page.locator('select').nth(1).selectOption(String(end));
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Edit play hours' }).click();
   await page
-    .getByText(/fall in your hours|Your hours/)
-    .first()
-    .waitFor();
+    .getByRole('dialog', { name: 'Edit play hours' })
+    .locator('select')
+    .nth(0)
+    .selectOption(String(start));
+  await page
+    .getByRole('dialog', { name: 'Edit play hours' })
+    .locator('select')
+    .nth(1)
+    .selectOption(String(end));
+  await page.keyboard.press('Escape');
+  await page.getByText('not set').waitFor({ state: 'detached' });
+  await page.waitForTimeout(400);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 }
 
 async function shot(page: Page, state: string, before?: (p: Page) => Promise<void>) {
@@ -91,9 +98,11 @@ test('local, no play hours', async ({ page }) => {
 
 test('editor open', async ({ page }) => {
   await open(page, EVENING_UTC, []);
-  await page.setViewportSize(SIZES.desktop);
-  await page.getByRole('button', { name: 'Set your play hours' }).click();
-  await shot(page, '02-editor');
+  await shot(page, '02-editor', async (p) => {
+    if (!(await p.getByRole('dialog', { name: 'Edit play hours' }).isVisible()))
+      await p.getByRole('button', { name: 'Edit play hours' }).click();
+    await p.waitForTimeout(400);
+  });
 });
 
 test('play hours set', async ({ page }) => {

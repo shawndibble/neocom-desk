@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, NativeSelect } from '@/components/ui';
+import { Button, IconButton, NativeSelect } from '@/components/ui';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover';
+import * as Icon from '@/components/ui/icons';
 import {
   DAY_HOURS,
   hourShift,
@@ -30,62 +32,59 @@ function PlayHoursEditor({
   value,
   binOf,
   label,
-  onSave,
   onClear,
-  onClose,
 }: {
   value: PlayHours | null;
   binOf: (localHour: number) => number;
   label: (bin: number) => string;
-  onSave: (hours: PlayHours) => void;
   onClear: () => void;
-  onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [start, setStart] = useState(value?.start ?? 19);
-  const [end, setEnd] = useState(value?.end ?? 23);
-  const invalid = start === end;
-  const options = HOURS.map((hour) => (
+  const [start, setStart] = useState<number | null>(value?.start ?? null);
+  const [end, setEnd] = useState<number | null>(value?.end ?? null);
+  const invalid = start !== null && start === end;
+  function pick(nextStart: number | null, nextEnd: number | null) {
+    setStart(nextStart);
+    setEnd(nextEnd);
+    if (nextStart !== null && nextEnd !== null && nextStart !== nextEnd)
+      void usePlayHours.getState().setValue({ start: nextStart, end: nextEnd });
+  }
+  const options = HOURS.toSorted((a, b) => binOf(a) - binOf(b)).map((hour) => (
     <option key={hour} value={hour}>
       {label(binOf(hour))}
     </option>
   ));
+  const placeholder = (
+    <option value="" disabled>
+      {t('placeInfo.system.playHoursPick')}
+    </option>
+  );
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-text">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-text">
       <label className="flex items-center gap-2">
         {t('placeInfo.system.playHoursFrom')}
-        <NativeSelect size="sm" value={start} onChange={(e) => setStart(Number(e.target.value))}>
+        <NativeSelect
+          size="sm"
+          value={start ?? ''}
+          onChange={(e) => pick(Number(e.target.value), end)}
+        >
+          {start === null && placeholder}
           {options}
         </NativeSelect>
       </label>
       <label className="flex items-center gap-2">
         {t('placeInfo.system.playHoursTo')}
-        <NativeSelect size="sm" value={end} onChange={(e) => setEnd(Number(e.target.value))}>
+        <NativeSelect
+          size="sm"
+          value={end ?? ''}
+          onChange={(e) => pick(start, Number(e.target.value))}
+        >
+          {end === null && placeholder}
           {options}
         </NativeSelect>
       </label>
-      <Button
-        size="sm"
-        variant="primary"
-        disabled={invalid}
-        onClick={() => {
-          onSave({ start, end });
-          onClose();
-        }}
-      >
-        {t('placeInfo.system.playHoursSave')}
-      </Button>
-      <Button size="sm" onClick={onClose}>
-        {t('placeInfo.system.playHoursCancel')}
-      </Button>
       {value && (
-        <Button
-          size="sm"
-          onClick={() => {
-            onClear();
-            onClose();
-          }}
-        >
+        <Button size="sm" onClick={onClear}>
           {t('placeInfo.system.playHoursClear')}
         </Button>
       )}
@@ -152,34 +151,43 @@ export function ActivityByHour({ hourOfDay }: { hourOfDay: readonly number[] }) 
       />
       <div className="mt-2 space-y-1 text-xs text-text-dim">
         {total === 0 && <p>{t('placeInfo.system.noKills')}</p>}
+        <p className="flex flex-wrap items-center gap-x-1.5">
+          <span>{t('placeInfo.system.playHours')}</span>
+          <span className={playHours ? 'text-text' : undefined}>
+            {playHours ? range : t('placeInfo.system.playHoursNotSet')}
+          </span>
+          <Popover open={editing} onOpenChange={setEditing}>
+            <PopoverTrigger asChild>
+              <IconButton
+                icon={<Icon.Rename size={Icon.ICON_SIZE.sm} />}
+                label={t('placeInfo.system.playHoursEdit')}
+                size="sm"
+                variant="plain"
+              />
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              aria-label={t('placeInfo.system.playHoursEdit')}
+              className="p-3"
+            >
+              <PlayHoursEditor
+                value={playHours}
+                binOf={binOf}
+                label={label}
+                onClear={() => {
+                  void usePlayHours.getState().setValue(null);
+                  setEditing(false);
+                }}
+              />
+            </PopoverContent>
+          </Popover>
+        </p>
         {share && total > 0 && (
           <p className="text-text">
             {t('placeInfo.system.playHoursShare', {
-              range,
               share: share.share,
               peak: label(peakHour(counts)),
             })}
-          </p>
-        )}
-        {editing ? (
-          <PlayHoursEditor
-            value={playHours}
-            binOf={binOf}
-            label={label}
-            onSave={(hours) => void usePlayHours.getState().setValue(hours)}
-            onClear={() => void usePlayHours.getState().setValue(null)}
-            onClose={() => setEditing(false)}
-          />
-        ) : (
-          <p>
-            {playHours && total === 0 && (
-              <span>{t('placeInfo.system.playHoursSet', { range })} · </span>
-            )}
-            <Button size="sm" onClick={() => setEditing(true)}>
-              {playHours
-                ? t('placeInfo.system.playHoursChange')
-                : t('placeInfo.system.playHoursSetLink')}
-            </Button>
           </p>
         )}
       </div>
