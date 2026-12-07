@@ -211,6 +211,16 @@ a checkbox per column after the first plus Default columns. The pick is ordered;
 Small shows 2 columns, Medium 4, Large 6 and Full all, the first picked leading
 (decision `20261129-204941`).
 
+**Standing rule for a new or changed Widget Kind (Shawn, 2026-12-07):**
+- **Every size, every view, designed and shown.** The PR carries a design and a
+  screenshot for each view the kind offers (Number, Chart, Table) at **each size
+  (S, M, L, Full)**, plus phone. A chart gets a per-size chart (`KindView.charts`)
+  where a bigger size can say more, not the S chart stretched.
+- **Tables are pickable and sortable.** Every column declares a `priority` (so
+  Columns in the ⋯ menu can pick and order it) and `sortable: true`, and each row
+  gives its `sort` values, unless a column can't be ordered meaningfully (say so in
+  the PR). A table with more than two columns gets the Columns picker.
+
 ### Alerts (global)
 - **Bell** in every page header (replaces the Alerts link): badge = unread
   count; badge is **red only when an unacknowledged danger Alert exists**, else

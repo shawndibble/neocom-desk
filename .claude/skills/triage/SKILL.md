@@ -47,7 +47,7 @@ Query the tracker and present three buckets, oldest first: (1) unlabeled, (2) `n
 3. **Verify the claim.** For a bug, reproduce it from the reporter's steps. Report: confirmed (with code path), failed, or insufficient detail (a strong `needs-info` signal).
 4. **Grill (if needed).** If the request needs fleshing out, call the Skill tool for "grilling" and "domain-modeling" and grill it into shape a round of questions at a time.
 5. **Apply the outcome:**
-   - `ready-for-agent`: post an agent brief comment ([AGENT-BRIEF.md](AGENT-BRIEF.md)).
+   - `ready-for-agent`: post an agent brief comment ([AGENT-BRIEF.md](AGENT-BRIEF.md)). If the work adds or changes visible UI (a control, text, layout, state or page), also apply `hold-for-review` and list in the brief the states to screenshot, the mock scene to open them in, and the `docs/design/mockups/<folder>/` for the PNGs. Bug fixes, refactors and logic-only work stay without it (`docs/agents/triage-labels.md`).
    - `ready-for-human`: same structure, note why it can't be delegated.
    - `needs-info`: post triage notes (template below).
    - `wontfix`: close, with the comment depending on _why_ — already implemented (point to where it lives; do **not** write to `.out-of-scope/`); rejected bug (polite explanation, close); rejected enhancement (write to `.out-of-scope/`, link from a comment, close).
