@@ -24,7 +24,7 @@ export function TripLegs({
   killWindow: KillWindow;
   avoidAction: (leg: RouteSafetyLeg, row: RouteSafetyRow) => (() => void) | null;
   holes?: HoleRowProps;
-  ways: Pick<LegWaysProps, 'now' | 'holes' | 'bridges' | 'onSetUpBridges' | 'startNote'>;
+  ways: Pick<LegWaysProps, 'now' | 'holes' | 'bridges' | 'onSetUpBridges' | 'startNote' | 'fuel'>;
   onUse: (index: number, pin: string | null) => void;
 }) {
   const { t } = useTranslation();
@@ -100,6 +100,7 @@ export function TripLegs({
                   onUse={(pin) => onUse(index, pin)}
                   {...ways}
                   startNote={index === 0 ? ways.startNote : undefined}
+                  fuel={index === 0 ? ways.fuel : undefined}
                 >
                   {leg.rows ? (
                     <RouteSystemsTable
