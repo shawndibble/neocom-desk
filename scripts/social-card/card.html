@@ -19,7 +19,8 @@
         overflow: hidden;
         background: #0a0e14;
         color: #e6edf3;
-        font-family: Inter, 'Segoe UI', Roboto, Arial, sans-serif;
+        font-family:
+          'Segoe UI', Roboto, 'Helvetica Neue', Arial, ui-sans-serif, system-ui, sans-serif;
       }
       .card {
         position: relative;
@@ -104,19 +105,13 @@
         margin-top: 40px;
         font-family: 'Chakra Petch', sans-serif;
         font-weight: 700;
-        font-size: 60px;
+        font-size: 56px;
         line-height: 1.02;
         letter-spacing: -0.005em;
       }
       h1 em {
         font-style: normal;
         color: #57c7f4;
-      }
-      .sub {
-        margin-top: 20px;
-        font-size: 25px;
-        line-height: 1.35;
-        color: #b5c2cf;
       }
       .foot {
         margin-top: auto;
@@ -189,20 +184,24 @@
         right: 40px;
         border-width: 0 3px 3px 0;
       }
+      .tags {
+        margin-top: 30px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
       .tag {
-        position: absolute;
-        padding: 9px 14px;
+        padding: 8px 14px;
         background: rgba(8, 12, 18, 0.92);
         border: 1px solid rgba(87, 199, 244, 0.5);
-        font-size: 17px;
+        font-size: 19px;
         line-height: 1.25;
         color: #c9d5e0;
-        white-space: nowrap;
       }
       .tag b {
         display: block;
         font-family: 'Chakra Petch', sans-serif;
-        font-size: 17px;
+        font-size: 20px;
         letter-spacing: 0.1em;
         text-transform: uppercase;
         color: #57c7f4;
@@ -232,10 +231,12 @@
           <span>Neocom Desk</span>
         </div>
         <h1>Everything you do outside the client.<br /><em>In one place.</em></h1>
-        <p class="sub">
-          Market, fits, skills, industry, travel and corp tools for every EVE Online character you
-          fly.
-        </p>
+        <div class="tags">
+          <div class="tag"><b>Market by jumps</b>Every region, by range</div>
+          <div class="tag"><b>Route rules</b>One set, used everywhere</div>
+          <div class="tag warn"><b>Improve Fit</b>Swaps and what to train</div>
+          <div class="tag ok"><b>Paste anything</b>Fits, loot, local, d-scan</div>
+        </div>
         <p class="foot"><b>Free</b> · Open source · neocomdesk.com</p>
       </div>
       <div class="reticle">
@@ -244,18 +245,6 @@
         <div class="shot"><img src="ring.png" alt="" /></div>
         <span class="br tl"></span><span class="br tr"></span><span class="br bl"></span
         ><span class="br brr"></span>
-      </div>
-      <div class="tag" style="left: 640px; top: 70px">
-        <b>Market · all regions</b>Sorted by jumps from you
-      </div>
-      <div class="tag" style="right: 44px; top: 140px">
-        <b>Route rules</b>Used for every jump count
-      </div>
-      <div class="tag warn" style="left: 650px; bottom: 96px">
-        <b>Improve fit</b>Swaps and what to train
-      </div>
-      <div class="tag ok" style="right: 44px; bottom: 60px">
-        <b>Paste anything</b>Fits, loot, local, d-scan
       </div>
     </div>
   </body>

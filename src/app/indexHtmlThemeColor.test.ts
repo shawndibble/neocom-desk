@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import indexHtml from '/index.html?raw';
 
 const APP_THEME = '#0d1117';
@@ -8,6 +8,10 @@ const PREVIEW_STRIPE = '#57c7f4';
 function parsedHead(): HTMLHeadElement {
   return new DOMParser().parseFromString(indexHtml, 'text/html').head;
 }
+
+afterEach(() => {
+  document.head.innerHTML = '';
+});
 
 describe('index.html theme-color', () => {
   it('ships the accent for link-preview scrapers, which run no scripts', () => {
