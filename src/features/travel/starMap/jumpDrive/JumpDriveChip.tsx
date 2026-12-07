@@ -53,7 +53,7 @@ export function JumpDriveChip({
       ? `${t('travel.starMap.jumpDrive.rangeShort', { ly: fixed1(rangeLy) })} · ${systems}`
       : t('travel.starMap.jumpDrive.loading');
   return (
-    <div className="absolute top-2 left-2 flex max-w-[calc(100%-7.5rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-xs border border-line bg-panel/90 px-2.5 py-1.5 text-sm md:max-w-[calc(100%-1rem)]">
+    <div className="absolute top-2 left-2 flex max-w-[calc(100%-7.5rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-xs border border-line bg-panel px-2.5 py-1.5 text-sm md:max-w-[calc(100%-1rem)]">
       <span className="min-w-0 basis-full truncate font-semibold sm:basis-auto">
         <span className="sm:hidden">
           {t('travel.starMap.jumpDrive.fromShort', { system: originName })}

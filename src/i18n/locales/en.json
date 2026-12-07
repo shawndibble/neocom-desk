@@ -18927,9 +18927,10 @@
         "plan": "Jump plan",
         "hop": "{{from}} → {{to}}",
         "hopFacts": "{{ly}} LY · wait {{wait}} · fatigue {{fatigue}}",
+        "hopFactsNoWait": "{{ly}} LY · fatigue {{fatigue}}",
         "isotopes_one": "{{isotopes}} isotope",
         "isotopes_other": "{{isotopes}} isotopes",
-        "undo": "Undo last hop",
+        "undo": "Undo last jump",
         "send": "Send to Route Safety",
         "sendBlocked": "Pick your ship in Route Safety to send this plan."
       },

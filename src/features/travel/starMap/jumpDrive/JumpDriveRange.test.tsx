@@ -219,8 +219,8 @@ describe('chained hops', () => {
     expect(useJumpDriveRange.getState().originId).toBe(2);
     expect(await screen.findByText('Jump Drive Range from Nourvukaiken')).toBeInTheDocument();
     expect(screen.getByText('Tama → Nourvukaiken')).toBeInTheDocument();
-    expect(screen.getByText(/^5\.0 LY · wait 0m · fatigue/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Undo last hop' }));
+    expect(screen.getByText(/^5\.0 LY · fatigue/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Undo last jump' }));
     expect(useJumpDriveRange.getState()).toMatchObject({ originId: 1, hops: [] });
     expect(screen.queryByRole('list', { name: 'Jump plan' })).toBeNull();
   });

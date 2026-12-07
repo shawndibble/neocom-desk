@@ -18,7 +18,7 @@ function Actions({ system, trip }: PanelSectionProps) {
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-4 gap-2">
+      <div className={jump ? 'grid grid-cols-5 gap-1.5' : 'grid grid-cols-4 gap-2'}>
         <ActionTile {...stop} />
         <ActionTile {...start} />
         <ActionTile
