@@ -79,6 +79,17 @@ export function libraryVideo(id: LibraryVideoId): { youtubeId: string; duration:
   return id === 'promo' ? PROMO_VIDEO : GUIDE_VIDEOS[id];
 }
 
+const LIBRARY_IDS_BY_YOUTUBE_ID = new Map<string, LibraryVideoId>([
+  [PROMO_VIDEO.youtubeId, 'promo'],
+  ...(Object.entries(GUIDE_VIDEOS) as [GuideVideoId, { youtubeId: string }][]).map(
+    ([id, video]): [string, LibraryVideoId] => [video.youtubeId, id]
+  ),
+]);
+
+export function libraryIdForYoutubeId(youtubeId: string): LibraryVideoId | undefined {
+  return LIBRARY_IDS_BY_YOUTUBE_ID.get(youtubeId);
+}
+
 export function videoTitleKey(id: LibraryVideoId): string {
   if (id === 'promo') return 'login.video.playerTitle';
   return isTip(id) ? `videos.library.${id}.name` : `login.tourVideos.${id}.title`;
