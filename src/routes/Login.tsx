@@ -199,7 +199,7 @@ export function Login() {
                   </div>
                 </div>
                 <div role="group" aria-label={t('login.video.listLabel')}>
-                  <VideoList compact selected={player.video} onSelect={playVideo} />
+                  <VideoList selected={player.video} onSelect={playVideo} />
                 </div>
               </div>
             </LandingSection>

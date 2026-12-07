@@ -138,11 +138,13 @@ An overlay may also render HTML inside the map root (the trip chip, top left).
 The trip is Route Safety's, planned once. `StarMapTab` calls `useTripParams` /
 `useTripRoute` (`../useTripRoute.ts`: the same link, the same route state, so an edit in
 either tab shows in the other) and hands it down as `MapTrip`, built once by `mapTrip` (`starMapContext.ts`:
-`fromId`, `stops`, `stopRefs`, `legs`, `rows`, `stopIndexes`, `jumps`, `setStops`, `setStart`). Overlays read
+`fromId`, `stops`, `stopRefs`, `legs`, `rows`, `stopIndexes`, `jumps`, `setStops`, `setStart`, `setJumpPlan`). Overlays read
 `useStarMap().trip` (null in the stories); panel sections get `trip` in
 `PanelSectionProps`. Never call `useTripRoute` again under the map: it replans the trip.
 While a Jump Drive Range is on, its banner (`jumpDrive/JumpDriveChip.tsx`) takes the trip
-chip's place.
+chip's place. "Jump here" (system menu, panel tile) chains hops in `jumpDrive/jumpDriveStore.ts`
+(`startId`, `originId`, `hops`, `lit`); the chip lists them (`JumpPlan.tsx`, figures from
+`hopFigures` over `jumpWayFacts`), and Send calls `trip.setJumpPlan`, every leg pinned `jump`.
 `overlays/tripSegments.ts` turns the legs into gate, hole, bridge and jump lines (a Thera
 jump bridges exit to exit; Thera has no map position).
 

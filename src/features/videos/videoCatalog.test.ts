@@ -28,16 +28,9 @@ describe('videoEmbedUrl', () => {
 });
 
 describe('VIDEO_GROUPS', () => {
-  it('lists the promo, every tour video and every quick tip exactly once', () => {
+  it('lists the promo and every tour video exactly once, and no page clip', () => {
     const listed = VIDEO_GROUPS.flatMap((group) => [...group.videos]);
-    expect([...listed].sort()).toEqual(
-      ['promo', ...Object.keys(TOUR_VIDEOS), ...Object.keys(TIP_VIDEOS)].sort()
-    );
-  });
-
-  it('puts the quick tips in a group of their own', () => {
-    const tips = VIDEO_GROUPS.find((group) => group.id === 'tips');
-    expect([...(tips?.videos ?? [])].sort()).toEqual(Object.keys(TIP_VIDEOS).sort());
+    expect([...listed].sort()).toEqual(['promo', ...Object.keys(TOUR_VIDEOS)].sort());
   });
 
   it('names and describes every listed video', () => {
@@ -55,8 +48,8 @@ describe('VIDEO_GROUPS', () => {
 });
 
 describe('LOGIN_VIDEOS', () => {
-  it('keeps the login list to the promo and the long walkthroughs', () => {
-    expect([...LOGIN_VIDEOS].sort()).toEqual(['promo', ...Object.keys(TOUR_VIDEOS)].sort());
+  it('keeps the login list to the promo and the key walkthroughs', () => {
+    expect(LOGIN_VIDEOS).toEqual(['promo', 'evening', 'undock', 'skills', 'industry', 'corp']);
   });
 });
 

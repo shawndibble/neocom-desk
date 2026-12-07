@@ -16,14 +16,16 @@ import { saveRouteHoleDefault, type RouteHoleChange } from '@/features/route/rou
 import { useAvoidedSystemsEnabled, useDefaultRoutePreference } from '@/features/route/routeRules';
 import { useRouteBridgesEnabled } from '@/features/route/routeBridgeSettings';
 import { useRouteJumpRange, useRouteJumpsEnabled } from '@/features/route/routeJumpSettings';
+import { useArriveBy } from '@/features/route/useArriveBy';
+import { hopsOf } from '@/engine/route/routeSafetyTrip';
 import { useRouteJumpDocks } from '@/features/route/routeDocks';
 import { routeMassCheck } from '@/engine/route/jumpMass';
-import { useRouteShipMass } from '@/features/route/routeShip';
+import { shipBarredFromHighsec, useRouteShipMass } from '@/features/route/routeShip';
 import { useSolarSystemIndex, useSystemName } from '@/features/route/useSolarSystems';
 import { useFocusAfterCommit } from '@/lib/useFocusAfterCommit';
 import { AnsiblexGatesDialog, type AnsiblexDialogMode } from './AnsiblexGatesDialog';
 import { AvoidSystemDialog, type AvoidTarget } from './AvoidSystemDialog';
-import { LegBody, TripJumpTotals, type LegWaysProps } from './LegWays';
+import { LegBody, TripJumpTotals, type ArriveByInput, type LegWaysProps } from './LegWays';
 import { LinkedKillsLines } from './LinkedKills';
 import { IncursionsPanel, type RouteAction } from './IncursionsPanel';
 import { PreferenceCards } from './PreferenceCards';
@@ -88,6 +90,7 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
   const jumpEnabled = useRouteJumpsEnabled((s) => s.value);
   const jumpRange = useRouteJumpRange((s) => s.value);
   const jumpDocks = useRouteJumpDocks((s) => s.value);
+  const arrive = useArriveBy();
   const preferenceCardList = usePreferenceRoutes(state, routeQuery.rules.preference);
   const routeShip = useRouteShipMass().ship;
   const onHoleChange = (change: RouteHoleChange) => {
@@ -288,6 +291,17 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
               onSetUpBridges={setBridgeDialog}
               jumpUnavailable={jumpDrive.unavailable}
               startNote={jumpStart.note}
+              fuelTypeId={jumpDrive.setup?.drive.fuelTypeId ?? null}
+              arriveBy={
+                jumpDrive.setup && arrive.arriveAt !== null
+                  ? {
+                      drive: jumpDrive.setup.drive,
+                      start: jumpStart.start,
+                      arriveAt: arrive.arriveAt,
+                      now: arrive.now,
+                    }
+                  : null
+              }
             />
           </div>
           <div className="min-w-0 space-y-4">
@@ -313,6 +327,8 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
                 onRangeChange: (range) => void useRouteJumpRange.getState().setValue(range),
                 docks: jumpDocks,
                 onDocksChange: (docks) => void useRouteJumpDocks.getState().setValue(docks),
+                arriveBy: arrive.time,
+                onArriveByChange: arrive.setTime,
                 skills: jumpDrive.skills,
                 unavailable: jumpDrive.unavailable,
               }}
@@ -365,8 +381,12 @@ function RouteBody({
   onSetUpBridges,
   jumpUnavailable,
   startNote,
+  fuelTypeId,
+  arriveBy,
 }: {
   state: RouteSafetyState;
+  arriveBy: Omit<ArriveByInput, 'hops'> | null;
+  fuelTypeId: number | null;
   jumpUnavailable: boolean;
   multiStop: boolean;
   nameOf: (systemId: number) => string;
@@ -387,7 +407,16 @@ function RouteBody({
     case 'same-system':
       return <EmptyState title={t('travel.sameSystemTitle')} hint={t('travel.sameSystemHint')} />;
     case 'no-route':
-      return <EmptyState title={t('travel.noRouteTitle')} hint={t('travel.noRouteHint')} />;
+      return (
+        <EmptyState
+          title={t('travel.noRouteTitle')}
+          hint={
+            mass.ship && shipBarredFromHighsec(mass.ship)
+              ? t('travel.noRouteHighsecHint', { ship: mass.ship.name })
+              : t('travel.noRouteHint')
+          }
+        />
+      );
     case 'unknown':
       return <EmptyState title={t('travel.unknownTitle')} hint={t('travel.unknownHint')} />;
     case 'loading':
@@ -403,6 +432,18 @@ function RouteBody({
         : null;
       const massBlocked = check ? check.blocked + check.bridgeBlocked : 0;
       const onlyLeg = state.legs[0];
+      const startId = onlyLeg?.from;
+      const fuel =
+        startId !== undefined && fuelTypeId !== null && mass.ship
+          ? {
+              typeId: fuelTypeId,
+              shipTypeId: mass.ship.typeId,
+              systemId: startId,
+              systemName: nameOf(startId),
+            }
+          : undefined;
+      const jumpLegs = state.legs.filter((leg) => leg.ways.some((way) => way.inUse && way.jump));
+      const fuelOnLegOne = jumpLegs.length === 1 && jumpLegs[0] === onlyLeg;
       const holeRows: HoleRowProps = {
         holesFetchedAt: holesState.kind === 'ready' ? holesState.fetchedAt : null,
         now: holesState.kind === 'ready' ? holesState.now : 0,
@@ -413,6 +454,7 @@ function RouteBody({
         bridges,
         onSetUpBridges,
         startNote,
+        fuel: fuelOnLegOne ? fuel : undefined,
       };
       return (
         <Panel>
@@ -424,7 +466,15 @@ function RouteBody({
               <SetWaypoints legs={state.legs} nameOf={nameOf}>
                 <div className="min-w-0 space-y-1">
                   <TripTimeLine trip={trip} />
-                  {state.legs.length > 1 && trip.jump && <TripJumpTotals jump={trip.jump} />}
+                  {trip.jump && (state.legs.length > 1 || arriveBy) && (
+                    <TripJumpTotals
+                      jump={trip.jump}
+                      fuel={fuel}
+                      hideFuel={fuelOnLegOne}
+                      arriveOnly={state.legs.length === 1}
+                      arrive={arriveBy ? { ...arriveBy, hops: hopsOf(trip.rows) } : undefined}
+                    />
+                  )}
                 </div>
               </SetWaypoints>
             )}

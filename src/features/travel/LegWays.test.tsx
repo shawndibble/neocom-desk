@@ -51,7 +51,7 @@ const legOf = (ways: RouteSafetyWay[], from = 1, to = 2): RouteSafetyLeg => ({
   pinNote: null,
 });
 
-const NOTE = 'Assumes no current jump fatigue.';
+const NOTE = 'Assumes no jump fatigue.';
 
 const cost = (label: string) =>
   screen.getByText(label, { selector: 'dt' }).nextElementSibling?.textContent;
@@ -87,22 +87,19 @@ describe('LegBody › how the route is flown', () => {
     expect(box).toHaveTextContent('Fuel 1,200 isotopes');
     expect(box).toHaveTextContent('Arrive ~7m');
     expect(box).toHaveTextContent(NOTE);
-    expect(screen.getAllByText(/cyno or beacon/)).toHaveLength(1);
   });
 
   it('keeps the jump notes off a jump way that is not in use, and labels its drive and fuel', () => {
     renderLeg([way({ inUse: true }), way({ kind: 'jump', jump: JUMP })]);
     expect(cost('Jump drive')).toBe('4 · 15.1 ly');
     expect(cost('Fuel')).toBe('1,200 isotopes');
-    expect(screen.queryByText(/cyno or beacon/)).toBeNull();
     expect(screen.queryByText(NOTE)).toBeNull();
   });
 
   it('keeps a lone jump way’s notes with its one-line costs', () => {
     renderLeg([way({ kind: 'jump', jump: JUMP, inUse: true })]);
     expect(screen.queryByRole('region', { name: 'Ways to fly leg 1' })).toBeNull();
-    expect(screen.getByText(/cyno or beacon is lit at S2/)).toBeInTheDocument();
-    expect(screen.getByText('Assumes no current jump fatigue.')).toBeInTheDocument();
+    expect(screen.getByText(NOTE)).toBeInTheDocument();
   });
 
   it('puts the costs on one line when there is only one way', () => {
@@ -147,7 +144,6 @@ describe('TripLegs › jump fatigue note', () => {
     );
     await user.click(screen.getByRole('button', { name: /^Leg 2/ }));
 
-    expect(screen.getAllByText(/cyno or beacon/)).toHaveLength(2);
     expect(screen.getAllByText(NOTE)).toHaveLength(1);
     const leg1 = within(screen.getByRole('region', { name: 'Ways to fly leg 1' }));
     expect(leg1.getByText(NOTE)).toBeInTheDocument();
@@ -207,5 +203,48 @@ describe('TripJumpTotals', () => {
     render(<TripJumpTotals jump={{ ...JUMP, fuel: 3000, arriveMinutes: 95 }} />);
     expect(cost('Fuel')).toBe('3,000 isotopes');
     expect(cost('Arrive')).toBe('~1h 35m');
+  });
+
+  describe('arrive by', () => {
+    const NOW = Date.UTC(2026, 11, 7, 12, 0);
+    const hops = [{ kind: 'jump' as const, from: 1, to: 2, distanceLy: 2 }];
+    const arrive = (
+      arriveAt: number,
+      start: { fatigueMinutes: number; cooldownMinutes: number } | null = null
+    ) => ({
+      hops,
+      drive: { fuelPerLy: 100, distanceFactor: 1 },
+      start,
+      arriveAt,
+      now: NOW,
+    });
+
+    it('shows when to leave in EVE time, with the detail in the tooltip', () => {
+      render(<TripJumpTotals jump={JUMP} arrive={arrive(Date.UTC(2026, 11, 7, 18, 20))} />);
+      expect(cost('Arrive by')).toBe('Leave by 18:20 EVE');
+    });
+
+    it('says plainly when even leaving now is late', () => {
+      render(
+        <TripJumpTotals
+          jump={JUMP}
+          arrive={arrive(NOW + 5 * 60_000, { fatigueMinutes: 0, cooldownMinutes: 25 })}
+        />
+      );
+      expect(cost('Arrive by')).toMatch(/^Arrives \d\d:\d\d EVE, .+ late$/);
+    });
+
+    it('changes nothing without an arrive-by time', () => {
+      render(<TripJumpTotals jump={JUMP} />);
+      expect(screen.queryByText('Arrive by')).toBeNull();
+    });
+
+    it('can show only the arrive-by item', () => {
+      render(
+        <TripJumpTotals jump={JUMP} arriveOnly arrive={arrive(Date.UTC(2026, 11, 7, 18, 20))} />
+      );
+      expect(screen.queryByText('Fuel')).toBeNull();
+      expect(cost('Arrive by')).toContain('Leave by');
+    });
   });
 });

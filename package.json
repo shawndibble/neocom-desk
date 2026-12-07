@@ -29,7 +29,8 @@
     "storybook": "node scripts/storybook.mjs",
     "ui:catalog": "node scripts/ui-catalog.mjs",
     "shots:resize": "node scripts/resize-screenshots.mjs",
-    "ui:shot": "node scripts/ui-shot.mjs"
+    "ui:shot": "node scripts/ui-shot.mjs",
+    "social-card": "node scripts/social-card/render.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs,cjs}": [

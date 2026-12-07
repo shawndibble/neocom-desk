@@ -1,5 +1,6 @@
 import { crossesHole, findFlownRoute, flownJumpDistancesFrom } from '@/engine/route/holeDetour';
 import {
+  highsecClosed,
   type FindJumpRouteOptions,
   type JumpGraph,
   type JumpRouteResult,
@@ -29,21 +30,26 @@ function engineOptions(
     avoid: new Set(rules.avoid ?? []),
     extraConnections: extras.extraConnections,
     freeSystems: extras.freeSystems,
+    closed: rules.barredFromHighsec && securityOf ? highsecClosed(securityOf) : undefined,
   };
 }
 
 export type LocalRouteResult = JumpRouteResult | { kind: 'unknown' };
 
 async function securityLookupFor(
-  preference: RoutePreferenceKind
+  preference: RoutePreferenceKind,
+  barredFromHighsec = false
 ): Promise<((systemId: number) => number | undefined) | undefined> {
-  if (preference === 'shortest') return undefined;
+  if (preference === 'shortest' && !barredFromHighsec) return undefined;
   const systems = await loadSolarSystemsById();
   return systems ? (systemId) => systems.get(systemId)?.security : undefined;
 }
 
 function loadSearchContext(rules: LocalRouteRules) {
-  return Promise.all([loadJumpGraph(), securityLookupFor(rules.preference ?? 'shortest')]);
+  return Promise.all([
+    loadJumpGraph(),
+    securityLookupFor(rules.preference ?? 'shortest', rules.barredFromHighsec),
+  ]);
 }
 
 export async function findLocalRoute(
@@ -102,7 +108,7 @@ export async function localRoutesFromOrigin(
 ): Promise<LocalRoutesFromOrigin> {
   const [graph, securityOf] = await Promise.all([
     loadJumpGraph(),
-    securityLookupFor(rules.preference ?? 'shortest'),
+    securityLookupFor(rules.preference ?? 'shortest', rules.barredFromHighsec),
   ]);
   if (!graph) return { kind: 'unknown' };
   const options = engineOptions(rules, securityOf, extras);

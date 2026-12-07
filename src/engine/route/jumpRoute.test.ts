@@ -466,3 +466,34 @@ describe('extra connections and free systems', () => {
     expect(findJumpRoute(graph, START, END, options)).toEqual({ kind: 'route', systems: viaHole });
   });
 });
+
+describe('closed systems', () => {
+  const graph: JumpGraph = new Map([
+    [1, [2, 4]],
+    [2, [1, 3]],
+    [3, [2, 4]],
+    [4, [1, 3]],
+  ]);
+  const closed = (id: number) => id === 2;
+
+  it('routes around a closed system', () => {
+    expect(findJumpRoute(graph, 1, 3, { closed })).toEqual({ kind: 'route', systems: [1, 4, 3] });
+  });
+
+  it('is no-route when the destination is closed', () => {
+    expect(findJumpRoute(graph, 1, 2, { closed })).toEqual({ kind: 'no-route' });
+  });
+
+  it('is no-route when the origin is closed', () => {
+    expect(findJumpRoute(graph, 2, 3, { closed })).toEqual({ kind: 'no-route' });
+  });
+
+  it('is no-route when closing cuts the only way', () => {
+    const line: JumpGraph = new Map([
+      [1, [2]],
+      [2, [1, 3]],
+      [3, [2]],
+    ]);
+    expect(findJumpRoute(line, 1, 3, { closed })).toEqual({ kind: 'no-route' });
+  });
+});

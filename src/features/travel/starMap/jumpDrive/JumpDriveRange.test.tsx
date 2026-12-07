@@ -10,7 +10,8 @@ import { useActiveCharacter } from '@/stores/activeCharacter';
 import { DropdownMenu, DropdownMenuContent } from '@/components/ui/DropdownMenu';
 import { MenuKindContext } from '@/components/ui/rowActionsContext';
 import JumpDriveRangeOverlay from '../overlays/jumpDriveRangeOverlay';
-import { StarMapContext, type StarMapApi } from '../starMapContext';
+import { NO_TRIP, StarMapContext, type MapTrip, type StarMapApi } from '../starMapContext';
+import { useSystemActions } from '../systemActions';
 import { JumpRangeMenuItem } from '../systemMenuItems';
 import { useJumpDriveRange } from './jumpDriveStore';
 
@@ -62,7 +63,8 @@ function skillsWithCalibration(level: number) {
 }
 
 beforeEach(() => {
-  useJumpDriveRange.setState({ originId: null, shipClass: null });
+  useJumpDriveRange.getState().clear();
+  useJumpDriveRange.setState({ shipClass: null });
   useActiveCharacter.setState({ activeCharacterId: null });
   useRouteShipTypeId.setState({ value: null, hydrated: true });
   vi.mocked(loadShipMass).mockReset().mockResolvedValue(SHIPS);
@@ -145,9 +147,9 @@ describe('Jump Drive Range', () => {
     useJumpDriveRange.setState({ shipClass: 'capital' });
     const user = userEvent.setup();
     await user.click(renderMap());
-    expect(await screen.findByText('JDC V assumed · 7.0 LY · 1 system')).toBeInTheDocument();
+    expect(await screen.findByText('JDC V assumed · 8.0 LY · 1 system')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Ship class' })).toHaveTextContent(
-      'Carrier, dread, FAX'
+      'Carrier, dread, FAX, Lancer'
     );
   });
 
@@ -176,5 +178,76 @@ describe('Jump Drive Range', () => {
     await user.click(box);
     await user.click(box);
     expect(screen.queryByText('Jump Drive Range from Tama')).toBeNull();
+  });
+});
+
+function JumpHere({ system }: { system: MapSystem }) {
+  const { jump } = useSystemActions(system, NO_TRIP);
+  return (
+    jump && (
+      <button disabled={jump.disabled} onClick={jump.onClick}>
+        {jump.name}
+      </button>
+    )
+  );
+}
+
+describe('chained hops', () => {
+  const setJumpPlan = vi.fn();
+  const trip = { ...NO_TRIP, setJumpPlan } as MapTrip;
+
+  function renderChain() {
+    render(
+      <StarMapContext.Provider value={{ ...api, trip } as unknown as StarMapApi}>
+        <JumpDriveRangeOverlay />
+        {systems.map((s) => (
+          <JumpHere key={s.id} system={s} />
+        ))}
+      </StarMapContext.Provider>
+    );
+  }
+
+  beforeEach(() => setJumpPlan.mockClear());
+
+  it('jumps only to lit systems, moves the origin, lists each hop, and undoes', async () => {
+    const user = userEvent.setup();
+    useJumpDriveRange.getState().toggle(1);
+    renderChain();
+    expect(await screen.findByText('JDC V assumed · 10.0 LY · 2 systems')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Jump to Perimeter' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Jump to Nourvukaiken' }));
+    expect(useJumpDriveRange.getState().originId).toBe(2);
+    expect(await screen.findByText('Jump Drive Range from Nourvukaiken')).toBeInTheDocument();
+    expect(screen.getByText('Tama → Nourvukaiken')).toBeInTheDocument();
+    expect(screen.getByText(/^5\.0 LY · fatigue/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Undo last jump' }));
+    expect(useJumpDriveRange.getState()).toMatchObject({ originId: 1, hops: [] });
+    expect(screen.queryByRole('list', { name: 'Jump plan' })).toBeNull();
+  });
+
+  it('sends the hops to Route Safety with your ship, then clears the range', async () => {
+    const user = userEvent.setup();
+    useRouteShipTypeId.setState({ value: 2, hydrated: true });
+    useJumpDriveRange.getState().toggle(1);
+    renderChain();
+    await screen.findByText('JDC V assumed · 7.0 LY · 1 system');
+    await user.click(screen.getByRole('button', { name: 'Jump to Nourvukaiken' }));
+    const send = await screen.findByRole('button', { name: 'Send to Route Safety' });
+    expect(screen.getByText(/isotopes?$/)).toBeInTheDocument();
+    await user.click(send);
+    expect(setJumpPlan).toHaveBeenCalledWith(1, [2]);
+    expect(useJumpDriveRange.getState().originId).toBeNull();
+  });
+
+  it('cannot send while a ship class is picked instead of your ship', async () => {
+    const user = userEvent.setup();
+    useRouteShipTypeId.setState({ value: 2, hydrated: true });
+    useJumpDriveRange.setState({ shipClass: 'capital' });
+    useJumpDriveRange.getState().toggle(1);
+    renderChain();
+    await screen.findByText('JDC V assumed · 8.0 LY · 1 system');
+    await user.click(screen.getByRole('button', { name: 'Jump to Nourvukaiken' }));
+    expect(await screen.findByRole('button', { name: 'Send to Route Safety' })).toBeDisabled();
+    expect(screen.queryByText(/isotopes?$/)).toBeNull();
   });
 });

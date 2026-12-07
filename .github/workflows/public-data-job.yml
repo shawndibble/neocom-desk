@@ -16,7 +16,8 @@ name: Public data job (reusable)
 #
 # Needs repository secrets R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_ENDPOINT
 # and R2_BUCKET (the values the functions use: GCP Secret Manager and
-# functions/.env). Scheduled workflows run only from `main`.
+# functions/.env); the help-videos job also needs YOUTUBE_API_KEY (a YouTube
+# Data API v3 key). Scheduled workflows run only from `main`.
 #
 # A job must send X-Compatibility-Date and a descriptive X-User-Agent on ESI
 # calls, stop on X-Ratelimit-* / Retry-After (runner IPs are shared), keep any
@@ -39,6 +40,8 @@ on:
         required: false
       R2_BUCKET:
         required: false
+      YOUTUBE_API_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -55,6 +58,7 @@ jobs:
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
       R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
     steps:
       - name: Require the R2 secrets
         run: |

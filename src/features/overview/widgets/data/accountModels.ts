@@ -44,6 +44,7 @@ import {
 import { shareText } from '@/lib/share';
 import { hbarsFromRows, walletArea } from './chartBuilders';
 import { walletFlow } from './kindModels';
+import { ratting } from './rattingModels';
 import {
   balanceBridge,
   flowLadder,
@@ -636,6 +637,7 @@ export const ACCOUNT_BUILDERS = {
         : { balance: wallet, flow: walletFlow },
       ctx.scopeAll ? walletAcross : wallet
     )(feeds, ctx),
+  ratting,
   mail: (feeds, ctx) => mail(ctx.scopeAll ? { ...feeds, mail: feeds.mailAll } : feeds, ctx),
   orders,
   contracts: (feeds, ctx) =>

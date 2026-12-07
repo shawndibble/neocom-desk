@@ -5119,6 +5119,14 @@
       "communities": {
         "title": "EVE Online with Friends: Share Blueprints and Fits, Split the Fleet's Loot",
         "link": "Playing as a group"
+      },
+      "traderRun": {
+        "title": "EVE Online Trading: Haul Amarr to Jita and Keep Your Sell Orders on Top",
+        "link": "A trader's run"
+      },
+      "secondAgent": {
+        "title": "EVE Online Mission Hubs: Find a Level 4 Agent Near You on the Star Map",
+        "link": "Find an agent"
       }
     },
     "screenshotEnlarge": "Enlarge: {{alt}}",
@@ -7049,6 +7057,34 @@
           "d7": "7 days",
           "d30": "30 days"
         }
+      },
+      "ratting": {
+        "title": "Ratting",
+        "description": "What your bounties pay per hour, by system",
+        "empty": "No bounties yet.",
+        "emptyRange_one": "No bounties in the last {{count}} day.",
+        "emptyRange_other": "No bounties in the last {{count}} days.",
+        "unit": "ISK per hour",
+        "stats_one": "{{count}} session, {{hours}} h, last {{days}} days",
+        "stats_other": "{{count}} sessions, {{hours}} h, last {{days}} days",
+        "best": "Best: {{name}} ({{isk}} per hour)",
+        "partial": "The journal reaches back {{covered}} days, not {{count}}.",
+        "essOnly": "{{isk}} from ESS payouts; they carry no time to rate",
+        "summary_one": "{{isk}} in {{hours}} hours over {{count}} session, last {{days}} days.",
+        "summary_other": "{{isk}} in {{hours}} hours over {{count}} sessions, last {{days}} days.",
+        "noSystem": "Unknown system",
+        "unknownSystem": "System {{id}}",
+        "noSystems": "No system was recorded for these bounties.",
+        "hoursValue": "{{hours}} h",
+        "col": {
+          "system": "System",
+          "sessions": "Sessions",
+          "hours": "Hours",
+          "isk": "ISK",
+          "iskPerHour": "ISK per hour",
+          "faction": "Top faction",
+          "tax": "Corp tax"
+        }
       }
     },
     "header": {
@@ -7320,6 +7356,13 @@
         },
         "belowMarket": {
           "note": "From your last Below market view"
+        },
+        "ratting": {
+          "unit": "ISK per hour",
+          "note": "3 sessions, 6.5 h, last 7 days",
+          "efa": "Efa",
+          "hours": "Hours",
+          "isk": "ISK"
         }
       },
       "subtitle": "{{onBoard}} on your Overview",
@@ -8257,6 +8300,24 @@
       "failed": "zKillboard’s killmail lists could not be read.",
       "none_one": "No kills or losses in the last {{count}} day.",
       "none_other": "No kills or losses in the last {{count}} days."
+    },
+    "ratting": {
+      "sessionNote": "One bar per ratting session: ISK per hour.",
+      "dayNote": "One bar per day: ISK per hour while ratting.",
+      "sessionsSummary_one": "ISK per hour for {{count}} session: {{items}}.",
+      "sessionsSummary_other": "ISK per hour for the last {{count}} sessions: {{items}}.",
+      "daysSummary_one": "ISK per hour on {{count}} day of the last {{range}} with bounties.",
+      "daysSummary_other": "ISK per hour on {{count}} days of the last {{range}} with bounties.",
+      "tip": {
+        "iskPerHour": "ISK per hour",
+        "isk": "ISK",
+        "kills": "NPCs killed",
+        "faction": "Top faction",
+        "tax": "Corp tax",
+        "hours": "Hours",
+        "sessions": "Sessions",
+        "none": "No ratting"
+      }
     }
   },
   "alerts": {
@@ -16887,7 +16948,7 @@
             "fittings": "Fittings: your damage and target profiles, and which ones are active.",
             "pi": "PI and mining tax: customs rate overrides, ore types you tagged, whether ore is valued as compressed ore, how the Assign form edits ore values, the moon surveys you connected to a payee with Assign Taxes, and the ledger days you unassigned so a payee's default systems leave them alone. Assets: the refining rate you type for your own structure, and its reprocessing tax, and the nicknames you gave your stations and structures (shown on the Assets page only). Market: the markets you stock, with their stock targets. Mining Survey: the survey links you created or opened, the names you gave them, and your survey info templates, and the corporations you hid from Add my other corps.",
             "layout": "Layout: your Corp Board layout, an old copy of your Overview layout (kept only so a new device can start from it; each device now keeps its own), the stock targets you set on corporation assets, hidden and reordered Overview cards from before the widget grid, and pages hidden from the navigation. Permissions: the Permissions you said not to ask for again.",
-            "travel": "Travel: route preference, security penalty, avoided systems (and whether the list is on), and avoiding EDENCOM, Triglavian, recent pod-kill (with your threshold) and lawless systems. Route Safety: whether it routes through Thera / Turnur, your ship size, minimum hole life and which hubs. The notes you wrote on solar systems (up to 500 characters each, so don't put anything private in them)."
+            "travel": "Travel: route preference, security penalty, avoided systems (and whether the list is on), and avoiding EDENCOM, Triglavian, recent pod-kill (with your threshold) and lawless systems. Route Safety: whether it routes through Thera / Turnur, your ship size, minimum hole life and which hubs. The notes you wrote on solar systems (up to 500 characters each, so don't put anything private in them). Place info: your play hours."
           }
         },
         "local": {
@@ -18683,10 +18744,24 @@
       "allTime": "all time",
       "weekSummary": "Last 7 days: {{kills}} kills · {{pilots}} pilots · {{corporations}} corps · {{alliances}} alliances",
       "pattern": "When it's active",
-      "hourOfDayTitle": "Ships destroyed by hour of day, UTC, all time",
+      "hourOfDayTitle": "Ships destroyed by hour, {{clock}}, all time",
+      "clockLocal": "local time",
+      "clockEve": "EVE time",
+      "playHours": "Your hours",
+      "playHoursNotSet": "not set",
+      "playHoursEdit": "Edit play hours",
+      "playHoursPick": "Pick",
+      "playHoursRange": "{{start}}–{{end}}",
+      "playHoursShare": "{{share}}% of kills · Peak {{peak}}",
+      "noKills": "No kills recorded.",
+      "playHoursFrom": "From",
+      "playHoursTo": "To",
+      "playHoursClear": "Clear",
+      "playHoursInvalid": "Pick two different hours.",
+      "hourOfDayLabelShare": "{{label}}. {{share}}% in your hours, {{range}}.",
       "monthsTitle": "Ships destroyed per month, last 12 months",
-      "hourOfDayLabel_one": "{{count, number}} ship destroyed, by hour of day in UTC",
-      "hourOfDayLabel_other": "{{count, number}} ships destroyed, by hour of day in UTC",
+      "hourOfDayLabel_one": "{{count, number}} ship destroyed, by hour of day in {{clock}}",
+      "hourOfDayLabel_other": "{{count, number}} ships destroyed, by hour of day in {{clock}}",
       "monthsLabel_one": "{{count, number}} ship destroyed in the last 12 months, by month",
       "monthsLabel_other": "{{count, number}} ships destroyed in the last 12 months, by month",
       "heldBy": "Held by {{alliance}}",
@@ -18897,7 +18972,7 @@
         "shipClass": "Ship class",
         "class": {
           "jumpFreighter": "Jump freighter",
-          "capital": "Carrier, dread, FAX",
+          "capital": "Carrier, dread, FAX, Lancer",
           "blackOps": "Black ops",
           "superCapital": "Supercarrier, titan"
         },
@@ -18911,7 +18986,20 @@
         "failed": "The range could not load.",
         "clear": "Clear range",
         "inRange": "In Jump Drive Range",
-        "dock": "Dock for this ship class"
+        "dock": "Dock for this ship class",
+        "jumpHere": "Jump here",
+        "jumpHereName": "Jump to {{system}}",
+        "jumpHereUnlit": "Not a landing in Jump Drive Range.",
+        "jumpHereFull": "A jump plan holds at most {{count}} jumps.",
+        "plan": "Jump plan",
+        "hop": "{{from}} → {{to}}",
+        "hopFacts": "{{ly}} LY · wait {{wait}} · fatigue {{fatigue}}",
+        "hopFactsNoWait": "{{ly}} LY · fatigue {{fatigue}}",
+        "isotopes_one": "{{isotopes}} isotope",
+        "isotopes_other": "{{isotopes}} isotopes",
+        "undo": "Undo last jump",
+        "send": "Send to Route Safety",
+        "sendBlocked": "Pick your ship in Route Safety to send this plan."
       },
       "myLocation": "Go to my location",
       "myLocationHint": "Select the active Character's Current System",
@@ -19659,6 +19747,7 @@
       "jumps_other": "{{count}} j",
       "noRoute": "no stargate route",
       "noRouteHint": "No stargate route connects {{from}} and {{to}}. Remove the stop, or pick another.",
+      "noRouteHighsecHint": "A {{ship}} can't enter high-sec, and no route connects {{from}} and {{to}} without it. Remove the stop, pick another, or pick another ship.",
       "tableLabel": "Systems on leg {{number}}"
     },
     "ways": {
@@ -19716,6 +19805,7 @@
     "sameSystemHint": "There are no jumps to list. Pick a different destination.",
     "noRouteTitle": "No stargate route connects these systems",
     "noRouteHint": "One end has no stargates, or no chain of gates links the two. Wormhole space can only be reached through wormholes.",
+    "noRouteHighsecHint": "A {{ship}} can't enter high-sec. A stop is in high-sec, or every route to it crosses high-sec. Pick another ship or another stop.",
     "unknownTitle": "This route can't be worked out right now",
     "unknownHint": "The local stargate map couldn't be read. Check your connection and try again.",
     "tableLabel": "Systems on the route",
@@ -19918,6 +20008,17 @@
       "max": "Max {{ly}} ly",
       "fuelValue_one": "{{fuel}} isotope",
       "fuelValue_other": "{{fuel}} isotopes",
+      "fuelNamed": "{{fuel}} {{name}}",
+      "fuelAllOnHand": "all on hand",
+      "fuelShort": "{{short}} short",
+      "fuelBayFits": "Fits in the fuel bay ({{need}} of {{bay}} m³)",
+      "fuelBayOver": "Needs {{need}} m³; the fuel bay holds {{bay}} m³. Carry {{over}} m³ in the cargo hold.",
+      "fuelOnHandLine": "{{total}} on hand in {{system}}",
+      "fuelMore": "and {{count}} more",
+      "fuelInShipBay": "{{character}}'s {{ship}} fuel bay",
+      "fuelInShipCargo": "{{character}}'s {{ship}} cargo hold",
+      "fuelShipFallback": "ship",
+      "fuelCostLine": "Cost ≈ {{cost}} ISK at {{hub}} prices",
       "arriveValue": "~{{time}}",
       "driveValue": "{{jumps}} · {{ly}} ly",
       "stripCell": "Jump drive, {{from}} → {{to}}, {{distance}} ly",
@@ -19925,11 +20026,17 @@
       "stripLabel_one": "{{count}} jump by jump drive.",
       "stripLabel_other": "{{count}} jumps by jump drive.",
       "wayFatigue": "fatigue ends in {{time}}",
-      "caveat": "We can't tell if a cyno or beacon is lit at {{to}}, or if you may use it.",
-      "startRead": "Starts from your current jump fatigue, read {{age}}.",
-      "startReadTimer": "Starts from your current jump fatigue and a jump timer of at most {{timer}}, read {{age}}.",
-      "startStale": "May be out of date.",
-      "startNone": "Assumes no current jump fatigue."
+      "startTimer": "Jump timer: {{timer}} left.",
+      "startStale": "Fatigue read {{age}}, may be out of date.",
+      "startNone": "Assumes no jump fatigue.",
+      "arriveBy": "Arrive by",
+      "arriveByClear": "Clear",
+      "arriveByFieldHint": "In EVE time (UTC). Shows when to leave a jump drive trip to be there on time. Clears once that time has passed.",
+      "arriveByLeave": "Leave by {{time}} EVE",
+      "arriveByLate": "Arrives {{arrive}} EVE, {{late}} late",
+      "arriveByTip": "{{eve}} EVE is {{local}} your time. Leaving now arrives {{arrive}} EVE, {{early}} early, with {{fatigueNow}} fatigue. Leaving at {{eve}} arrives on time with {{fatigueLater}} fatigue.",
+      "arriveByLateTip": "Even leaving now misses {{target}} EVE. Arriving then leaves {{fatigue}} fatigue.",
+      "arriveByAssumesNone": "Times assume no jump fatigue."
     },
     "bridges": {
       "enabled": "Use jump bridges",
@@ -24585,8 +24692,7 @@
       "build": "Build",
       "fly": "Fly",
       "corp": "Run a corp",
-      "social": "Stay in touch",
-      "tips": "Quick tips"
+      "social": "Stay in touch"
     },
     "library": {
       "promo": {
@@ -24615,7 +24721,7 @@
       },
       "undock": {
         "name": "Fit a ship and undock",
-        "summary": "Paste a fit, make it flyable, train what is missing, find the cheapest hub and plot a safer route."
+        "summary": "Paste a fit, make it flyable, compare module variations, train what is missing, see what you still need to buy, find the cheapest hub and plot a safer route."
       },
       "skills": {
         "name": "Plan your skills",
@@ -24637,9 +24743,13 @@
         "name": "Play with friends",
         "summary": "Share fits, plans and blueprints with your group, sell to a buyback and split the fleet's loot."
       },
-      "pasteAnything": {
-        "name": "Paste anything from EVE",
-        "summary": "Copy loot, a fit, a skill plan, a local list or a D-Scan in the game and paste it on any page: it opens where it belongs."
+      "traderRun": {
+        "name": "A trader's run",
+        "summary": "Haul a load from Amarr to Jita, keep your sell orders on top and see what the run really made."
+      },
+      "secondAgent": {
+        "name": "Find a mission agent",
+        "summary": "Find a backup level 4 agent on the Star Map, see which ones will talk to you and plan a safe route there."
       },
       "nearestSeller": {
         "name": "Find the nearest seller, in every region",

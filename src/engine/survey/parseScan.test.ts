@@ -35,6 +35,24 @@ describe('parseSurveyScan', () => {
     expect(rows).toEqual([{ ore: 'Veldspar', units: 100, volume: 10, distanceM: 224_396_806_050 }]);
   });
 
+  it('reads a dash in the ISK column as an unpriced rock', () => {
+    const rows = parseSurveyScan(
+      'Kylixium II-Grade    16\u2019492    19\u2019790 m3    -    119 km\nOmber    107\u2019520    64\u2019512 m3    11\u2019800\u2019000.00 ISK    22 km'
+    );
+    expect(rows).toEqual([
+      { ore: 'Kylixium II-Grade', units: 16492, volume: 19790, distanceM: 119_000 },
+      { ore: 'Omber', units: 107520, volume: 64512, isk: 11_800_000, distanceM: 22_000 },
+    ]);
+  });
+
+  it('parses a scan where every rock is unpriced', () => {
+    const rows = parseSurveyScan('Kernite\t100\t200 m3\t-\t5 km\nKernite\t300\t600 m3\t-\t7 km');
+    expect(rows).toEqual([
+      { ore: 'Kernite', units: 100, volume: 200, distanceM: 5000 },
+      { ore: 'Kernite', units: 300, volume: 600, distanceM: 7000 },
+    ]);
+  });
+
   it('skips the group header line the scanner prints above each ore', () => {
     const text = [
       'Pyroxeres II-Grade',

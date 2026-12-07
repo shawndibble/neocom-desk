@@ -16,7 +16,7 @@ export const PROMO_VIDEO = {
 
 export const TOUR_VIDEOS = {
   evening: { youtubeId: 'GGYrxM6qMho', duration: '5:40' },
-  undock: { youtubeId: 'TrZTghXJmkA', duration: '3:23' },
+  undock: { youtubeId: 'Z207CMwRzOs', duration: '4:43' },
   industry: { youtubeId: 'rOPpdivF4nI', duration: '3:27' },
   corp: { youtubeId: 'vKHBrUn08vE', duration: '2:58' },
   skills: { youtubeId: '2QDZBIaLncE', duration: '5:14' },
@@ -24,15 +24,16 @@ export const TOUR_VIDEOS = {
   moons: { youtubeId: '59vxvHWUxG4', duration: '4:40' },
   pi: { youtubeId: 'J4azr0rVOyk', duration: '6:17' },
   lpLoot: { youtubeId: 'MQYA4Ot8wZQ', duration: '4:52' },
-  moving: { youtubeId: 'G3K8n-_7tvg', duration: '5:04' },
+  moving: { youtubeId: '3UaW14qVx1k', duration: '5:20' },
   communities: { youtubeId: '-TUwYkRWovc', duration: '5:11' },
+  traderRun: { youtubeId: 'hzoyUSsvxdo', duration: '6:17' },
+  secondAgent: { youtubeId: 'u1WtFKW3soI', duration: '3:54' },
 } as const satisfies Record<string, { youtubeId: string; duration: string }>;
 
 export const TIP_VIDEOS = {
   improveFit: { youtubeId: '9YhJXdjT-4c', duration: '1:09' },
   fixFit: { youtubeId: 'zfoXnkwP_xg', duration: '1:02' },
   nearestSeller: { youtubeId: 'DhMa2G8lQc4', duration: '0:50' },
-  pasteAnything: { youtubeId: 'EfLcPtAz18U', duration: '0:52' },
   compareFits: { youtubeId: '7sqOD1otHBs', duration: '0:36' },
   npcStandings: { youtubeId: 'rNe-EdfygPs', duration: '0:42' },
   fastestClone: { youtubeId: '38x47nMkKwQ', duration: '0:33' },
@@ -78,6 +79,17 @@ export function libraryVideo(id: LibraryVideoId): { youtubeId: string; duration:
   return id === 'promo' ? PROMO_VIDEO : GUIDE_VIDEOS[id];
 }
 
+const LIBRARY_IDS_BY_YOUTUBE_ID = new Map<string, LibraryVideoId>([
+  [PROMO_VIDEO.youtubeId, 'promo'],
+  ...(Object.entries(GUIDE_VIDEOS) as [GuideVideoId, { youtubeId: string }][]).map(
+    ([id, video]): [string, LibraryVideoId] => [video.youtubeId, id]
+  ),
+]);
+
+export function libraryIdForYoutubeId(youtubeId: string): LibraryVideoId | undefined {
+  return LIBRARY_IDS_BY_YOUTUBE_ID.get(youtubeId);
+}
+
 export function videoTitleKey(id: LibraryVideoId): string {
   if (id === 'promo') return 'login.video.playerTitle';
   return isTip(id) ? `videos.library.${id}.name` : `login.tourVideos.${id}.title`;
@@ -85,50 +97,21 @@ export function videoTitleKey(id: LibraryVideoId): string {
 
 export const VIDEO_GROUPS = [
   { id: 'start', videos: ['promo', 'evening'] },
-  { id: 'trade', videos: ['lpLoot'] },
+  { id: 'trade', videos: ['lpLoot', 'traderRun'] },
   { id: 'build', videos: ['industry', 'pi', 'moons'] },
-  { id: 'fly', videos: ['undock', 'skills', 'moving'] },
+  { id: 'fly', videos: ['undock', 'skills', 'moving', 'secondAgent'] },
   { id: 'corp', videos: ['corp'] },
   { id: 'social', videos: ['alerts', 'communities'] },
-  {
-    id: 'tips',
-    videos: [
-      'overview',
-      'pasteAnything',
-      'nearestSeller',
-      'appraisal',
-      'marketOrders',
-      'marketStock',
-      'haulingRun',
-      'lpStore',
-      'contractSearch',
-      'myContracts',
-      'walletJournal',
-      'improveFit',
-      'fixFit',
-      'compareFits',
-      'shipTree',
-      'fastestClone',
-      'npcStandings',
-      'routeSafety',
-      'starMap',
-      'pilotLookup',
-      'assetItems',
-      'assetShips',
-      'moveAssets',
-      'miningSurvey',
-      'srpClaim',
-      'corpTaxBook',
-      'corpVetting',
-      'corpSrp',
-      'corpStructures',
-    ],
-  },
 ] as const satisfies readonly { id: string; videos: readonly LibraryVideoId[] }[];
 
-export const LOGIN_VIDEOS: readonly LibraryVideoId[] = VIDEO_GROUPS.flatMap((group) =>
-  group.videos.filter((id) => !isTip(id))
-);
+export const LOGIN_VIDEOS: readonly LibraryVideoId[] = [
+  'promo',
+  'evening',
+  'undock',
+  'skills',
+  'industry',
+  'corp',
+];
 
 export type PageVideoChapter =
   'skills' | 'industry' | 'pi' | 'communities' | 'notifications' | TipVideoId;

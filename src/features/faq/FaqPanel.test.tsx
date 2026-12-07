@@ -98,6 +98,7 @@ const SETTING_KEY_TO_PHRASE: Readonly<Record<string, RegExp>> = {
   'sync.corpOverviewLayout': /your Corp Board layout/i,
   'sync.corpStockTargets': /stock targets you set on corporation assets/i,
   'sync.avoidedSystems': /avoided systems/i,
+  'sync.playHours': /your play hours/i,
   'sync.systemNotes': /notes you wrote on solar systems/i,
   'sync.avoidedSystemsEnabled': /whether the list is on/i,
   'sync.routeHoles': /through Thera \/ Turnur/i,

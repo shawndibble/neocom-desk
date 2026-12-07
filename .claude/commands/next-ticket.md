@@ -97,31 +97,63 @@ STOP, or continue to pick a different ticket, as stated).
 
 ## Hold for review (a `hold-for-review` ticket)
 
+**Standing rule (Shawn, 2026-12-07): a PR that adds or changes visible UI is held
+for his approval.** Bug fixes, refactors and logic-only changes keep auto-merging
+after CI and `/code-review`. Triage puts `hold-for-review` on UI tickets; if a
+ticket without it turns out to add or change something a user sees (a new
+control, text, layout, state or page), add the label yourself
+(`gh issue edit <n> --add-label hold-for-review`) and follow this section. A new
+string in an existing message slot, or a pure engine change, is not "visible UI".
+
 A ticket carrying the `hold-for-review` label ends with an **open, unmerged PR
-and screenshots**, never a merge. Check the label right after step 2's claim
-(`gh issue view <n> --json labels`). Typically it is a UI ticket where the
-agent designs its own mockups (stories per `docs/design/mockups/README.md`,
-1440 and 390, in the folder the ticket names), picks one design, implements
-it, then proves it with screenshots of the real app. What changes:
+with screenshots, after a UI/UX review**, never a merge. Check the label right
+after step 2's claim (`gh issue view <n> --json labels`) and again before step 7.
+When the ticket names mockups to design, build the stories first (per
+`docs/design/mockups/README.md`, 1440 and 390, in the folder the ticket names),
+pick one and say why in the PR. What changes:
 
 - Step 7: pass `--hold` to `open-pr.mjs`. It does not arm auto-merge. Use
   `Part of #<n>` in the commit and PR body, never `Closes`, so the issue stays
   open.
-- Step 5: build the mockup stories first, choose one, say why in the PR.
-- Before step 8's wait: take screenshots of what was actually implemented
-  (real app, 1440 and 390, every state the ticket names), commit them under
-  `docs/design/mockups/<folder>/implemented/`, push, and link them in the PR
-  body so they render. Also list the design choice and any deviation.
+- **Screenshots (required, desktop and mobile).** Before opening the PR, capture
+  every state the ticket names in the real app at **1440** wide and at **390**
+  wide (`page.setViewportSize({ width: 390, height: 844 })`). Use the committed
+  video harness, which mocks EVE login, ESI and prices with no real account:
+  read `scripts/dev/video/world/README.md`, write
+  `scripts/dev/video/captures/t<n>-shots.video.ts` (model it on a `*-smoke`
+  spec there; reuse the scene the ticket names, or `openWorld`), then run
+  `VIDEO_CHROMIUM=/opt/pw-browsers/chromium VITE_EVE_CLIENT_ID=sandbox VIDEO_VITE_PORT=5197 VIDEO_OUT=.cache/t<n>-shots npm run video:smoke -- t<n>-shots`
+  (where no `/opt/pw-browsers`, drop `VIDEO_CHROMIUM`). **An Overview widget**
+  is shot in every view it has (Number, Chart, Table) at every size (S, M, L,
+  Full) on desktop, plus phone, and its tables must offer the Columns picker
+  and sortable columns (`docs/design/overview-widgets.md`, "Standing rule for a
+  new or changed Widget Kind"). Pages that need Firebase
+  data use the emulators as in `.claude/skills/manual-testing/SKILL.md`. Missing
+  mock data goes in the scene, never in app code. Open every PNG: a spinner, a
+  blank page or "Something went wrong" is a failed capture.
+- **UI/UX review, then revise.** Spawn one read-only reviewer sub-agent with the
+  screenshot paths, `docs/DESIGN.md`, `PRODUCT.md`,
+  `.claude/skills/improve-ui/RUBRIC.md` and the ticket's brief, and the line
+  "Read-only review. Read only the screenshots and the files named. Run no
+  tests, lint, typecheck, build or scripts. Edit no files. No `gh` writes." It
+  returns findings for desktop and mobile, each `FIX`, `NARROW` or `KILL` with
+  the rule it rests on. Fix what you agree with, note any you decline and why,
+  and **re-capture every screenshot** after the fixes. A second review only if
+  the first found layout-level problems.
+- Commit the final PNGs (and the capture spec) under
+  `docs/design/mockups/<folder>/implemented/`, push, and put them in the PR body
+  as a desktop | mobile table per state so they render. The PR body also lists
+  the design choice, the review findings and what was fixed or declined.
 - Step 8 still runs (CI green, `/code-review` already done before the PR).
 - Skip step 9: never run `finish.mjs` and never merge. Instead: release the
   claim (`gh issue edit <n> --remove-assignee @me --remove-label in-progress`),
   comment the PR URL on the issue, remove the worktree
   (`git worktree remove "$WORKTREE_PATH" --force`, `git worktree prune`), and
   report with `status=held`.
-- The issue stays open and keeps `ready-for-agent` and `hold-for-review`;
-  after the claim is released the selector would pick it up again, so also
-  swap `ready-for-agent` for `ready-for-human` (the PR is now waiting on a
-  human). A human merges the PR and closes the issue.
+- The issue stays open and keeps `hold-for-review`; after the claim is released
+  the selector would pick it up again, so also swap `ready-for-agent` for
+  `ready-for-human` (the PR is now waiting on a human). A human merges the PR
+  and closes the issue.
 
 ## Never wait for a human
 

@@ -22,6 +22,7 @@ const ALL_IDS = [
   'jumpTimers',
   'clones',
   'wallet',
+  'ratting',
   'netWorth',
   'orders',
   'priceWatch',
@@ -75,7 +76,7 @@ const CORP_IDS = [
 const overviewKinds = () => boardKinds('overview');
 
 describe('widget kind catalogue', () => {
-  it('offers the Overview exactly the 32 kinds the mockups define', () => {
+  it('offers the Overview exactly the 33 kinds the mockups define', () => {
     expect(
       overviewKinds()
         .map((k) => k.id)
@@ -243,6 +244,7 @@ describe('widget kind catalogue', () => {
       'miningYield',
       'omega',
       'profit',
+      'ratting',
       'wallet',
     ]);
   });

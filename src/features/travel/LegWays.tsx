@@ -1,6 +1,11 @@
 import { fixed1 } from '@/lib/fixedFormat';
+import { arriveBy } from '@/engine/route/arriveBy';
+import type { JumpDriveOptions, JumpHop, JumpStart } from '@/engine/route/jumpLegs';
+import { HintText } from '@/components/ui/HintText';
+import { eveTimeOfDay } from '@/lib/eveTime';
+import { formatTimeOfDay } from '@/lib/timestamp';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { JumpWayFacts } from '@/engine/route/jumpLegs';
@@ -16,6 +21,7 @@ import { formatCountdown, formatDuration } from '@/lib/duration';
 import { useIsPhone } from '@/lib/useIsPhone';
 import type { RouteHolesState } from '@/features/route/useRouteHoles';
 import type { RouteSafetyLeg, RouteSafetyWay } from './useRouteSafety';
+import { useTripFuelCost, type TripFuelInput } from './TripFuel';
 import { formatNumber } from '@/lib/numberLocale';
 
 const waysListClassName = 'grid gap-1.5 @xl:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-1';
@@ -46,19 +52,27 @@ function DotLine({ items }: { items: readonly ReactNode[] }) {
 interface Cost {
   key: string;
   label: string;
-  value: string;
+  value: ReactNode;
+  hint?: string;
 }
 
 function CostLine({ costs }: { costs: readonly Cost[] }) {
   return (
     <dl className="flex flex-wrap items-center gap-x-1.5 text-sm text-text-dim">
-      {costs.map(({ key, label, value }) => (
+      {costs.map(({ key, label, value, hint }) => (
         <div
           key={key}
           className="whitespace-nowrap not-last:after:ml-1.5 not-last:after:text-text-faint not-last:after:content-['·']"
         >
           <dt className="inline">{label}</dt>{' '}
-          <dd className="inline font-semibold text-text tabular-nums">{value}</dd>
+          <dd
+            className={cx(
+              'inline font-semibold text-text tabular-nums',
+              hint && 'pointer-events-auto'
+            )}
+          >
+            {hint ? <HintText content={hint}>{value}</HintText> : value}
+          </dd>
         </div>
       ))}
     </dl>
@@ -94,9 +108,90 @@ function arriveCost(t: TFunction, jump: JumpWayFacts): Cost {
   };
 }
 
-export function TripJumpTotals({ jump }: { jump: JumpWayFacts }) {
+export interface ArriveByInput {
+  hops: readonly JumpHop[];
+  drive: Pick<JumpDriveOptions, 'fuelPerLy' | 'distanceFactor'>;
+  start: JumpStart | null;
+  arriveAt: number;
+  now: number;
+}
+
+const NO_FATIGUE: JumpStart = { fatigueMinutes: 0, cooldownMinutes: 0 };
+
+function fatigueText(minutes: number): string {
+  return formatDuration(Math.round(minutes) * 60);
+}
+
+function useArriveByCost(input: ArriveByInput | undefined): Cost | null {
   const { t } = useTranslation();
-  return <CostLine costs={[fuelCost(t, jump), arriveCost(t, jump)]} />;
+  const hopKey = input?.hops.map((hop) => (hop.kind === 'jump' ? hop.distanceLy : 0)).join(',');
+  const result = useMemo(
+    () =>
+      input
+        ? arriveBy(input.hops, input.drive, input.start ?? NO_FATIGUE, input.now, input.arriveAt)
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [hopKey, input?.drive, input?.start, input?.arriveAt, input?.now]
+  );
+  if (!input || !result) return null;
+  const { start, arriveAt } = input;
+  const assumes = start === null ? ` ${t('travel.jumpDrive.arriveByAssumesNone')}` : '';
+  const label = t('travel.jumpDrive.arriveBy');
+  if (result.leaveBy === null || result.nowMarginMinutes < 0) {
+    const late = Math.max(1, Math.round(-result.nowMarginMinutes));
+    return {
+      key: 'arriveBy',
+      label,
+      value: t('travel.jumpDrive.arriveByLate', {
+        arrive: eveTimeOfDay(result.nowArrives),
+        late: formatDuration(late * 60),
+      }),
+      hint:
+        t('travel.jumpDrive.arriveByLateTip', {
+          target: eveTimeOfDay(arriveAt),
+          fatigue: fatigueText(result.fatigueNow),
+        }) + assumes,
+    };
+  }
+  const early = Math.max(0, Math.round(result.nowMarginMinutes));
+  return {
+    key: 'arriveBy',
+    label,
+    value: t('travel.jumpDrive.arriveByLeave', { time: eveTimeOfDay(result.leaveBy) }),
+    hint:
+      t('travel.jumpDrive.arriveByTip', {
+        eve: eveTimeOfDay(result.leaveBy),
+        local: formatTimeOfDay(new Date(result.leaveBy)),
+        arrive: eveTimeOfDay(result.nowArrives),
+        early: formatDuration(early * 60),
+        fatigueNow: fatigueText(result.fatigueNow),
+        fatigueLater: fatigueText(result.fatigueAtLeaveBy ?? result.fatigueNow),
+      }) + assumes,
+  };
+}
+
+export function TripJumpTotals({
+  jump,
+  arrive,
+  fuel,
+  hideFuel = false,
+  arriveOnly = false,
+}: {
+  jump: JumpWayFacts;
+  arrive?: ArriveByInput;
+  fuel?: TripFuelInput;
+  hideFuel?: boolean;
+  arriveOnly?: boolean;
+}) {
+  const { t } = useTranslation();
+  const arriveCostItem = useArriveByCost(arrive);
+  const named = useTripFuelCost(t, jump.fuel, hideFuel ? undefined : fuel);
+  const costs = [
+    ...(arriveOnly || hideFuel ? [] : [{ ...fuelCost(t, jump), ...named }]),
+    ...(arriveOnly ? [] : [arriveCost(t, jump)]),
+    ...(arriveCostItem ? [arriveCostItem] : []),
+  ];
+  return costs.length > 0 ? <CostLine costs={costs} /> : null;
 }
 
 function wayCosts(t: TFunction, way: RouteSafetyWay): Cost[] {
@@ -124,22 +219,24 @@ function wayCosts(t: TFunction, way: RouteSafetyWay): Cost[] {
 
 function InUseCosts({
   way,
-  to,
   startNote,
+  fuel,
   children,
 }: {
   way: RouteSafetyWay;
-  to: string;
   startNote?: string;
+  fuel?: TripFuelInput;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const costs = wayCosts(t, way);
+  const named = useTripFuelCost(t, way.jump?.fuel ?? 0, way.jump ? fuel : undefined);
+  const costs = wayCosts(t, way).map((cost) =>
+    cost.key === 'fuel' ? { ...cost, ...named } : cost
+  );
   return (
     <>
       {costs.length > 0 && <CostLine costs={costs} />}
       {children}
-      {way.jump && <p className="text-sm text-text-dim">{t('travel.jumpDrive.caveat', { to })}</p>}
       {way.jump && startNote && <p className="text-sm text-text-dim">{startNote}</p>}
     </>
   );
@@ -162,6 +259,7 @@ function WayBox({
   nameOf,
   now,
   startNote,
+  fuel,
   onUse,
 }: {
   way: RouteSafetyWay;
@@ -170,6 +268,7 @@ function WayBox({
   nameOf: (systemId: number) => string;
   now: number;
   startNote?: string;
+  fuel?: TripFuelInput;
   onUse: (pin: string | null) => void;
 }) {
   const { t } = useTranslation();
@@ -226,7 +325,7 @@ function WayBox({
           </span>
         </div>
         {way.inUse ? (
-          <InUseCosts way={way} to={to} startNote={startNote}>
+          <InUseCosts way={way} startNote={startNote} fuel={fuel}>
             {facts.length > 0 && <DotLine items={facts} />}
           </InUseCosts>
         ) : (
@@ -288,6 +387,7 @@ export interface LegWaysProps {
   bridges: 'off' | 'none' | 'known';
   onSetUpBridges: (mode: 'search' | 'paste') => void;
   startNote?: string;
+  fuel?: TripFuelInput;
   onUse: (pin: string | null) => void;
 }
 
@@ -330,6 +430,7 @@ function LegWaysPanel({
   bridges,
   onSetUpBridges,
   startNote,
+  fuel,
   onUse,
   phone,
 }: LegWaysProps & { phone?: { open: boolean; onToggle: () => void } }) {
@@ -345,6 +446,7 @@ function LegWaysPanel({
       nameOf={nameOf}
       now={now}
       startNote={startNote}
+      fuel={fuel}
       onUse={onUse}
     />
   );
@@ -445,7 +547,7 @@ export function LegBody({ children, ...props }: LegWaysProps & { children: React
   return (
     <div className="space-y-2">
       {note && <LiveNote className="text-sm text-text-dim">{note}</LiveNote>}
-      {lone && <InUseCosts way={lone} to={nameOf(leg.to)} startNote={props.startNote} />}
+      {lone && <InUseCosts way={lone} startNote={props.startNote} fuel={props.fuel} />}
       <div className="@container">
         <div
           className={cx(

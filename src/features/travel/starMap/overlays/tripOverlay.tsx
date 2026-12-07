@@ -20,6 +20,7 @@ import {
   drawRoadLine,
   drawStopDisc,
   HOLE_COLOR,
+  JUMP_DASH,
   ROUTE_COLOR,
   STOP_LABEL_GAP,
 } from './routeDrawing';
@@ -40,7 +41,7 @@ const DASH: Record<SegmentKind, readonly number[]> = {
   gate: [],
   hole: [6, 5],
   bridge: [8, 6],
-  jump: [2, 7],
+  jump: JUMP_DASH,
 };
 
 interface Plan {

@@ -216,7 +216,7 @@ export function stepJumps(rows: readonly Pick<RouteSafetyTripRow, 'entry'>[]): {
   return { holeJumps, bridgeJumps, driveJumps };
 }
 
-function hopsOf(rows: readonly Pick<RouteSafetyTripRow, 'entry' | 'systemId'>[]): JumpHop[] {
+export function hopsOf(rows: readonly Pick<RouteSafetyTripRow, 'entry' | 'systemId'>[]): JumpHop[] {
   return rows.flatMap((row, at): JumpHop[] => {
     if (at === 0 || !row.entry) return [];
     const from = rows[at - 1].systemId;

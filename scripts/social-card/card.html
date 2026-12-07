@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Neocom Desk social card</title>
+    <style>
+      @font-face {
+        font-family: 'Chakra Petch';
+        src: url('../../public/fonts/chakra-petch-700.woff2') format('woff2');
+        font-weight: 700;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html,
+      body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: #0a0e14;
+        color: #e6edf3;
+        font-family:
+          'Segoe UI', Roboto, 'Helvetica Neue', Arial, ui-sans-serif, system-ui, sans-serif;
+      }
+      .card {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 905px 315px, rgba(87, 199, 244, 0.22), transparent 330px),
+          radial-gradient(circle at 0 0, rgba(87, 199, 244, 0.08), transparent 520px),
+          linear-gradient(180deg, #0b1119, #070a10);
+      }
+      .grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(87, 199, 244, 0.06) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(87, 199, 244, 0.06) 1px, transparent 1px);
+        background-size: 48px 48px;
+        mask-image: linear-gradient(90deg, transparent 0, #000 45%, #000 100%);
+      }
+      .stars {
+        position: absolute;
+        inset: 0;
+        background-image:
+          radial-gradient(1.5px 1.5px at 120px 560px, #9fd8f5 50%, transparent),
+          radial-gradient(1px 1px at 560px 90px, #fff 50%, transparent),
+          radial-gradient(1.5px 1.5px at 700px 560px, #cfe9f7 50%, transparent),
+          radial-gradient(1px 1px at 1150px 60px, #fff 50%, transparent),
+          radial-gradient(1px 1px at 1170px 590px, #9fd8f5 50%, transparent),
+          radial-gradient(1px 1px at 640px 300px, #fff 50%, transparent),
+          radial-gradient(1.5px 1.5px at 420px 610px, #fff 50%, transparent);
+      }
+      .frame {
+        position: absolute;
+        inset: 22px;
+        border: 1px solid rgba(87, 199, 244, 0.18);
+      }
+      .frame::before,
+      .frame::after {
+        content: '';
+        position: absolute;
+        width: 34px;
+        height: 34px;
+        border-color: #57c7f4;
+        border-style: solid;
+      }
+      .frame::before {
+        top: -2px;
+        left: -2px;
+        border-width: 3px 0 0 3px;
+      }
+      .frame::after {
+        bottom: -2px;
+        right: -2px;
+        border-width: 0 3px 3px 0;
+      }
+      .left {
+        position: absolute;
+        left: 66px;
+        top: 60px;
+        width: 600px;
+        bottom: 60px;
+        display: flex;
+        flex-direction: column;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .brand img {
+        height: 72px;
+      }
+      .brand span {
+        font-family: 'Chakra Petch', sans-serif;
+        font-weight: 700;
+        font-size: 40px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin-top: 40px;
+        font-family: 'Chakra Petch', sans-serif;
+        font-weight: 700;
+        font-size: 56px;
+        line-height: 1.02;
+        letter-spacing: -0.005em;
+      }
+      h1 em {
+        font-style: normal;
+        color: #57c7f4;
+      }
+      .foot {
+        margin-top: auto;
+        font-family: 'Chakra Petch', sans-serif;
+        font-weight: 700;
+        font-size: 22px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8fa3b5;
+      }
+      .foot b {
+        color: #57c7f4;
+      }
+      .reticle {
+        position: absolute;
+        left: 690px;
+        top: 75px;
+        width: 480px;
+        height: 480px;
+      }
+      .ring {
+        position: absolute;
+        border-radius: 50%;
+      }
+      .r1 {
+        inset: 0;
+        border: 1px solid rgba(87, 199, 244, 0.25);
+      }
+      .r2 {
+        inset: 18px;
+        border: 1px dashed rgba(87, 199, 244, 0.4);
+      }
+      .shot {
+        position: absolute;
+        inset: 36px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 2px solid rgba(87, 199, 244, 0.7);
+        box-shadow: 0 0 70px rgba(87, 199, 244, 0.35);
+      }
+      .shot img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .br {
+        position: absolute;
+        width: 44px;
+        height: 44px;
+        border-color: #f0b545;
+        border-style: solid;
+      }
+      .tl {
+        top: 40px;
+        left: 40px;
+        border-width: 3px 0 0 3px;
+      }
+      .tr {
+        top: 40px;
+        right: 40px;
+        border-width: 3px 3px 0 0;
+      }
+      .bl {
+        bottom: 40px;
+        left: 40px;
+        border-width: 0 0 3px 3px;
+      }
+      .brr {
+        bottom: 40px;
+        right: 40px;
+        border-width: 0 3px 3px 0;
+      }
+      .tags {
+        margin-top: 30px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .tag {
+        padding: 8px 14px;
+        background: rgba(8, 12, 18, 0.92);
+        border: 1px solid rgba(87, 199, 244, 0.5);
+        font-size: 19px;
+        line-height: 1.25;
+        color: #c9d5e0;
+      }
+      .tag b {
+        display: block;
+        font-family: 'Chakra Petch', sans-serif;
+        font-size: 20px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #57c7f4;
+      }
+      .tag.warn {
+        border-color: rgba(240, 181, 69, 0.55);
+      }
+      .tag.warn b {
+        color: #f0b545;
+      }
+      .tag.ok {
+        border-color: rgba(74, 214, 140, 0.5);
+      }
+      .tag.ok b {
+        color: #4ad68c;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="grid"></div>
+      <div class="stars"></div>
+      <div class="frame"></div>
+      <div class="left">
+        <div class="brand">
+          <img src="mark.png" alt="" />
+          <span>Neocom Desk</span>
+        </div>
+        <h1>Everything you do outside the client.<br /><em>In one place.</em></h1>
+        <div class="tags">
+          <div class="tag"><b>Market by jumps</b>Every region, by range</div>
+          <div class="tag"><b>Route rules</b>One set, used everywhere</div>
+          <div class="tag warn"><b>Improve Fit</b>Swaps and what to train</div>
+          <div class="tag ok"><b>Paste anything</b>Fits, loot, local, d-scan</div>
+        </div>
+        <p class="foot"><b>Free</b> · Open source · neocomdesk.com</p>
+      </div>
+      <div class="reticle">
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+        <div class="shot"><img src="ring.png" alt="" /></div>
+        <span class="br tl"></span><span class="br tr"></span><span class="br bl"></span
+        ><span class="br brr"></span>
+      </div>
+    </main>
+  </body>
+</html>

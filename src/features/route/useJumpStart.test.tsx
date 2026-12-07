@@ -14,10 +14,14 @@ vi.mock('@/features/character/jumpTimers', () => ({ loadCharacterFatigue: mocks.
 
 const at = (minutes: number) => new Date(NOW + minutes * MINUTE_MS).toISOString();
 
-function read(readMinutesAgo: number, fetchFailed = false) {
+function read(readMinutesAgo: number, fetchFailed = false, lastJumpAgo = 2) {
   return {
     cached: {
-      data: { jump_fatigue_expire_date: at(198), last_jump_date: at(-2), last_update_date: at(-2) },
+      data: {
+        jump_fatigue_expire_date: at(198),
+        last_jump_date: at(-lastJumpAgo),
+        last_update_date: at(-lastJumpAgo),
+      },
       fetchedAt: new Date(NOW - readMinutesAgo * MINUTE_MS),
     },
     needsReauth: false,
@@ -35,33 +39,45 @@ describe('useJumpStart', () => {
     return () => vi.useRealTimers();
   });
 
-  it('seeds from the active Character’s fatigue and says when it was read', async () => {
+  it('seeds from the active Character’s fatigue and names a running jump timer', async () => {
     mocks.fatigue.mockResolvedValue(read(5));
     const { result } = renderHook(() => useJumpStart(true));
     await waitFor(() => expect(result.current.start).not.toBeNull());
     expect(result.current.start).toEqual({ fatigueMinutes: 198, cooldownMinutes: 18 });
     expect(mocks.fatigue).toHaveBeenCalledWith(7);
-    expect(result.current.note).toMatch(/at most 18m.*read 5m ago\.$/);
+    expect(result.current.note).toBe('Jump timer: 18m left.');
+  });
+
+  it('adds no note for a fresh read with no jump timer', async () => {
+    mocks.fatigue.mockResolvedValue(read(5, false, 120));
+    const { result } = renderHook(() => useJumpStart(true));
+    await waitFor(() => expect(result.current.start).not.toBeNull());
+    expect(result.current.start?.cooldownMinutes).toBe(0);
+    expect(result.current.note).toBe('');
   });
 
   it('says an old or failed read may be out of date', async () => {
     mocks.fatigue.mockResolvedValue(read(45));
     const old = renderHook(() => useJumpStart(true));
     await waitFor(() => expect(old.result.current.start).not.toBeNull());
-    expect(old.result.current.note).toMatch(/read 45m ago\. May be out of date\.$/);
+    expect(old.result.current.note).toBe(
+      'Jump timer: 18m left. Fatigue read 45m ago, may be out of date.'
+    );
 
     mocks.fatigue.mockResolvedValue(read(1, true));
     useActiveCharacter.setState({ activeCharacterId: 8 });
     const failed = renderHook(() => useJumpStart(true));
     await waitFor(() => expect(failed.result.current.start).not.toBeNull());
-    expect(failed.result.current.note).toMatch(/May be out of date\.$/);
+    expect(failed.result.current.note).toBe(
+      'Jump timer: 18m left. Fatigue read 1m ago, may be out of date.'
+    );
   });
 
   it('assumes no current fatigue without the permission or a Character', async () => {
     mocks.scopes.mockResolvedValue(new Set());
     const { result } = renderHook(() => useJumpStart(true));
     await waitFor(() => expect(mocks.scopes).toHaveBeenCalled());
-    expect(result.current).toEqual({ start: null, note: 'Assumes no current jump fatigue.' });
+    expect(result.current).toEqual({ start: null, note: 'Assumes no jump fatigue.' });
     expect(mocks.fatigue).not.toHaveBeenCalled();
 
     useActiveCharacter.setState({ activeCharacterId: null });

@@ -5,6 +5,7 @@ import { Caret } from '@/components/ui';
 import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
 import type { RouteSafetyRow } from '@/engine/route/routeSafety';
+import { shipBarredFromHighsec, useRouteShipMass } from '@/features/route/routeShip';
 import { LegBody, type LegWaysProps } from './LegWays';
 import { RouteSystemsTable, type HoleRowProps, type KillWindow } from './RouteSystemsTable';
 import type { RouteSafetyLeg } from './useRouteSafety';
@@ -23,10 +24,12 @@ export function TripLegs({
   killWindow: KillWindow;
   avoidAction: (leg: RouteSafetyLeg, row: RouteSafetyRow) => (() => void) | null;
   holes?: HoleRowProps;
-  ways: Pick<LegWaysProps, 'now' | 'holes' | 'bridges' | 'onSetUpBridges' | 'startNote'>;
+  ways: Pick<LegWaysProps, 'now' | 'holes' | 'bridges' | 'onSetUpBridges' | 'startNote' | 'fuel'>;
   onUse: (index: number, pin: string | null) => void;
 }) {
   const { t } = useTranslation();
+  const { ship } = useRouteShipMass();
+  const barredShip = shipBarredFromHighsec(ship) ? ship : null;
   const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set([0]));
   const toggle = (index: number) =>
     setOpen((current) => {
@@ -97,6 +100,7 @@ export function TripLegs({
                   onUse={(pin) => onUse(index, pin)}
                   {...ways}
                   startNote={index === 0 ? ways.startNote : undefined}
+                  fuel={index === 0 ? ways.fuel : undefined}
                 >
                   {leg.rows ? (
                     <RouteSystemsTable
@@ -109,7 +113,16 @@ export function TripLegs({
                     />
                   ) : (
                     <p className="text-text-dim">
-                      {t('travel.legs.noRouteHint', { from: nameOf(leg.from), to: nameOf(leg.to) })}
+                      {barredShip
+                        ? t('travel.legs.noRouteHighsecHint', {
+                            from: nameOf(leg.from),
+                            to: nameOf(leg.to),
+                            ship: barredShip.name,
+                          })
+                        : t('travel.legs.noRouteHint', {
+                            from: nameOf(leg.from),
+                            to: nameOf(leg.to),
+                          })}
                     </p>
                   )}
                 </LegBody>

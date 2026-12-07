@@ -5,6 +5,7 @@ import {
   type JumpDriveClassId,
 } from '@/engine/route/jumpDriveReach';
 import { dockHullOf, type DockHull } from '@/engine/route/docks';
+import { classDistanceFactor } from '@/engine/route/jumpChain';
 import { hullJumpDrive } from '@/engine/route/jumpLegs';
 import { useJumpSkills } from '@/features/route/jumpSkills';
 import { useRouteShipTypeId } from '@/features/route/routeShip';
@@ -19,12 +20,19 @@ export interface Calibration {
   assumed: boolean;
 }
 
+export interface PlanDrive {
+  fuelPerLy: number;
+  distanceFactor: number;
+  hasFuel: boolean;
+}
+
 export interface JumpDriveSetup {
   shipClass: JumpDriveChoice;
   dockHull: DockHull;
   hullName: string | null;
   calibration: Calibration | null;
   rangeLy: number | null;
+  drive: PlanDrive | null;
   failed: boolean;
   retry: () => void;
 }
@@ -79,6 +87,24 @@ export function useJumpDriveSetup(): JumpDriveSetup {
       level
     );
   }, [hulls, level, shipClass, hull]);
+  const conservation = skills?.conservation ?? null;
+  const drive = useMemo((): PlanDrive | null => {
+    if (conservation === null || level === null) return null;
+    if (hull && shipClass === 'hull') {
+      const { fuelPerLy, distanceFactor } = hullJumpDrive(
+        hull.groupId,
+        hull.drive,
+        level,
+        conservation
+      );
+      return { fuelPerLy, distanceFactor, hasFuel: true };
+    }
+    return {
+      fuelPerLy: 0,
+      distanceFactor: shipClass === 'hull' ? 1 : classDistanceFactor(shipClass),
+      hasFuel: false,
+    };
+  }, [conservation, level, hull, shipClass]);
   const dockHull =
     shipClass === 'hull' ? dockHullOf(hull?.groupId ?? null) : CLASS_DOCK_HULL[shipClass];
   return {
@@ -87,6 +113,7 @@ export function useJumpDriveSetup(): JumpDriveSetup {
     hullName: hull?.name ?? null,
     calibration,
     rangeLy,
+    drive,
     failed: ships.status === 'failed',
     retry: ships.retry,
   };
