@@ -75,6 +75,7 @@ import type {
   SovRaidsWidgetData,
 } from './kindLoaders';
 import type { MarketTrendFeed } from './marketTrendLoader';
+import type { RattingWidgetData } from './rattingLoader';
 import type { Translate } from '@/lib/translate';
 import type { LayerId } from '@/engine/netWorth/series';
 
@@ -267,6 +268,8 @@ export interface FeedMap {
   journal: JournalData;
   walletAll: WalletAllData;
   journalAll: JournalData;
+  ratting: RattingWidgetData;
+  rattingAll: RattingWidgetData;
   netWorth: NetWorthWidgetData;
   profit: ProfitWidgetData;
   profitAll: ProfitWidgetData;

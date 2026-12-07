@@ -29,7 +29,7 @@ function arrangedJournal() {
   });
 }
 
-async function installSde(page: Page): Promise<void> {
+export async function installSde(page: Page): Promise<void> {
   await page.route('https://sde.evetech.net/**', async (route) => {
     const { pathname } = new URL(route.request().url());
     const reply = (body: unknown, status = 200) =>

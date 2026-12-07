@@ -11,6 +11,7 @@ import type { MiningYieldDay, NetWorthCharacter } from './data/kindLoaders';
 import type { BuildContext, Feeds } from './data/types';
 import { GRID_GAP, flexRule } from './gridStyle';
 import type { WidgetSize } from './kinds';
+import { RATTING_NOW, rattingFeed } from './rattingSample';
 
 const meta = {
   title: 'overview/MoneyWidgets',
@@ -252,6 +253,7 @@ function Board({
   sizes = ['S', 'M', 'L', 'F'],
   range = DAYS,
   show,
+  now = NOW,
 }: {
   kind: string;
   feeds: Feeds;
@@ -259,11 +261,12 @@ function Board({
   sizes?: WidgetSize[];
   range?: BuildContext['range'];
   show?: BuildContext['show'];
+  now?: number;
 }): ReactNode {
   const { t } = useTranslation();
   const ctx: BuildContext = {
     t,
-    now: NOW,
+    now,
     zone: 'UTC',
     range,
     show,
@@ -384,4 +387,10 @@ export const LpEverySize: Story = {
       }}
     />
   ),
+};
+
+const rattingFeeds = (): Feeds => ({ ratting: ok(rattingFeed()) });
+
+export const RattingEverySize: Story = {
+  render: () => <Board kind="ratting" feeds={rattingFeeds()} now={RATTING_NOW} />,
 };

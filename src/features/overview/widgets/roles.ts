@@ -26,7 +26,7 @@ export const ROLES: Record<RoleId, readonly WidgetSeed[]> = {
   industrialist: ['industry', 'profit', 'stock', 'structures'],
   planetaryIndustry: ['planetary'],
   miner: ['miningYield', 'survey', 'miningTax', 'moonChunks'],
-  fighter: ['location', 'kills', 'jumpTimers', 'incursions'],
+  fighter: ['location', 'kills', 'ratting', 'jumpTimers', 'incursions'],
   explorerHauler: ['routeSafety', 'hauling', 'incursions', 'location'],
 };
 
