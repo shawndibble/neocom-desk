@@ -40,7 +40,7 @@ export function CharacterIdentity({ characterId, identity, aside }: CharacterIde
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-3 has-[button]:mb-1">
+      <div className="flex h-7 items-center gap-x-3">
         <h1
           tabIndex={-1}
           className="max-w-full min-w-0 text-lg leading-7 font-semibold tracking-wider uppercase focus:outline-none md:text-xl md:tracking-widest"
