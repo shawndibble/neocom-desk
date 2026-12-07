@@ -3,7 +3,6 @@ import { HintText } from '@/components/ui/HintText';
 import { formatCount } from '@/lib/formatCount';
 import { EmptyCell } from './ContactCells';
 import type { AchievementParts } from './achievement';
-import { useCharacterAchievements } from './useCharacterAchievements';
 
 function usePoints(score: number | null): string | null {
   const { t } = useTranslation();
@@ -29,11 +28,6 @@ export function AchievementLine({ parts }: { parts: AchievementParts | null | un
       </HintText>
     </span>
   );
-}
-
-export function CharacterAchievementLine({ characterId }: { characterId: number }) {
-  const achievements = useCharacterAchievements([characterId]);
-  return <AchievementLine parts={achievements.partsOf(characterId)} />;
 }
 
 export function AchievementCell({

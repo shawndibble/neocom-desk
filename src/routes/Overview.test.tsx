@@ -338,12 +338,15 @@ describe('Overview widget grid', () => {
     expect(await screen.findByText('Showing cached data')).toBeInTheDocument();
   });
 
-  it('offers the training finish as the header Next deadline', async () => {
+  it('offers the training finish as the Next deadline row under the tabs', async () => {
     await seedLayout(widget('b', 'training', { size: 'S' }));
     renderOverviewRoute();
     const next = await screen.findByRole('link', { name: /next skill finishes/i });
     expect(next).toHaveAttribute('href', '/skills/plans');
-    expect(next).toHaveClass('border', 'rounded-xs');
+    expect(next.closest('header')).toBeNull();
+    expect(next.parentElement?.parentElement?.previousElementSibling).toContainElement(
+      screen.getByRole('navigation', { name: 'Overview' })
+    );
   });
 
   it('turns a returning pilot hidden-card list into a layout, saved once', async () => {
@@ -501,12 +504,11 @@ describe('Overview widget grid on a phone', () => {
     ).toBeInTheDocument();
   });
 
-  it('draws the Next deadline as one full-width row under the identity block', async () => {
+  it('draws the Next deadline as a row under the tabs, beside the scope control', async () => {
     await seedLayout(widget('b', 'training', { size: 'S' }));
     renderOverviewRoute();
     const next = await screen.findByRole('link', { name: /next skill finishes/i });
     expect(next).toHaveAttribute('href', '/skills/plans');
-    expect(next).toHaveClass('border-t');
-    expect(next.closest('header')).toContainElement(next);
+    expect(next.closest('header')).toBeNull();
   });
 });
