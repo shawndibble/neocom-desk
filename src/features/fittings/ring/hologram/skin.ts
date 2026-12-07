@@ -12,18 +12,28 @@ export interface SkinColors {
   tertiary: [number, number, number];
 }
 
+export type Light = [
+  x: number,
+  y: number,
+  z: number,
+  size: number,
+  kind: number,
+  rate: number,
+  phase: number,
+];
+
 export interface Skin {
   sets: (ImageBitmap | null)[];
   colors: SkinColors;
   engines: number[][];
-  lights: number[][];
+  lights: Light[];
 }
 
 interface SkinIndex {
   types: Record<string, [hull: string, faction: string]>;
   hulls: Record<string, (string | null)[]>;
   engines?: Record<string, number[][]>;
-  lights?: Record<string, number[][]>;
+  lights?: Record<string, Light[]>;
   factions: Record<string, SkinColors>;
 }
 

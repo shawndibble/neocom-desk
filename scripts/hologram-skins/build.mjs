@@ -78,7 +78,12 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     const mesh = readMesh(geometry, hull);
     engines[hullName] = readEngines(readGr2, hull, geometry);
     const { centre, size } = hullFrame(hull);
-    lights[hullName] = pickLights(readSpriteSets(hullBytes), centre, size);
+    try {
+      lights[hullName] = pickLights(readSpriteSets(hullBytes), centre, size);
+    } catch (error) {
+      lights[hullName] = [];
+      problems.push(`${hullName}: its lights could not be read (${error.message})`);
+    }
     const { sets: parts, ambiguous } = partSets(
       [...mesh.parts.keys()],
       readAreas(hull).map((area, i) => ({

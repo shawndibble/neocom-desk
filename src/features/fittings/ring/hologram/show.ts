@@ -12,6 +12,7 @@ export interface ShowOptions {
   controls?: HTMLElement | null;
   glide?: boolean;
   onLost?: () => void;
+  compact?: boolean;
 }
 
 export interface ShownShip {
@@ -23,7 +24,7 @@ export async function showShip(
   canvas: HTMLCanvasElement,
   hologram: Hologram,
   typeId: number,
-  { signal, controls = canvas, glide = true, onLost }: ShowOptions
+  { signal, controls = canvas, glide = true, onLost, compact = false }: ShowOptions
 ): Promise<ShownShip> {
   signal.throwIfAborted();
   const gl = canvas.getContext('webgl2', { alpha: false, depth: true, antialias: true });
@@ -85,7 +86,7 @@ export async function showShip(
     if (visible) wake();
   });
   visibility.observe(canvas);
-  if (controls !== null) addControls(controls, camera, wake, signal);
+  if (controls !== null) addControls(controls, camera, wake, signal, !compact);
   signal.addEventListener('abort', () => {
     observer.disconnect();
     visibility.disconnect();
@@ -100,7 +101,7 @@ export async function showShip(
         return;
       }
       scene.setSkin(skin);
-      alive = animate;
+      alive = animate && !compact;
       for (const bitmap of skin.sets) bitmap?.close();
       if (animate) {
         scene.setFill(0.0001);

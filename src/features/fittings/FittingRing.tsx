@@ -279,7 +279,7 @@ export function FittingRing({
               height: pct(disc * 2),
             }}
           >
-            <ShipHologram key={fitting.shipTypeId} typeId={fitting.shipTypeId} />
+            <ShipHologram key={fitting.shipTypeId} typeId={fitting.shipTypeId} compact={compact} />
           </div>
           <svg
             viewBox={`0 0 ${RING_VIEW} ${RING_VIEW}`}

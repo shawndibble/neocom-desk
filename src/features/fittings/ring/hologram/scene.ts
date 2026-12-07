@@ -246,8 +246,8 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       engines = skin.engines.slice(0, 8);
       const lights = skin.lights.slice(0, 64);
       lightCount = lights.length;
-      spots = lights.flatMap(([x, y, z, size]) => [x!, y!, z!, size!]);
-      looks = lights.flatMap(([, , , , kind, rate, phase]) => [kind!, rate!, phase!, 0]);
+      spots = lights.flatMap(([x, y, z, size]) => [x, y, z, size]);
+      looks = lights.flatMap(([, , , , kind, rate, phase]) => [kind, rate, phase, 0]);
       renderShadow();
     },
     setFill(value: number) {
