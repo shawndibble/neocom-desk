@@ -1,5 +1,6 @@
-import { r2ConfigFromEnv } from './publicDataActiveWars.js';
-import { createR2Put, type R2Put } from './r2Client.js';
+import { ESI_USER_AGENT } from './esiClient.js';
+import { isRecord } from './guards.js';
+import { createR2Put, r2ConfigFromEnv, type R2Put } from './r2Client.js';
 
 export const HELP_VIDEOS_R2_KEY = 'help-videos/videos.json';
 export const YOUTUBE_CHANNEL_HANDLE = 'neocomdesk';
@@ -30,10 +31,7 @@ export interface PublicHelpVideosDeps {
   now?: () => number;
 }
 
-interface YouTubeList {
-  items?: unknown[];
-  nextPageToken?: string;
-}
+type ListYouTube = (path: string, params: Record<string, string>) => Promise<unknown[] | null>;
 
 export function descriptionLine(description: string, label: string): string | null {
   const pattern = new RegExp(`^\\s*${label}:[ \\t]*(.+?)\\s*$`, 'im');
@@ -48,100 +46,115 @@ export function formatDuration(iso: string): string | null {
   return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`;
 }
 
-function record(value: unknown): Record<string, unknown> {
-  return value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+function field(value: unknown, key: string): unknown {
+  return isRecord(value) ? value[key] : undefined;
 }
 
-function text(value: unknown): string {
-  return typeof value === 'string' ? value : '';
+function stringField(value: unknown, key: string): string {
+  const found = field(value, key);
+  return typeof found === 'string' ? found : '';
 }
 
-export async function publishHelpVideos(deps: PublicHelpVideosDeps): Promise<boolean> {
-  const fetchImpl = deps.fetchImpl ?? fetch;
-
-  async function list(path: string, params: Record<string, string>): Promise<unknown[] | null> {
+function youtubeLister(fetchImpl: typeof fetch, apiKey: string): ListYouTube {
+  return async (path, params) => {
     const items: unknown[] = [];
     let pageToken = '';
     do {
-      const query = new URLSearchParams({ ...params, key: deps.apiKey });
+      const query = new URLSearchParams({ ...params, key: apiKey });
       if (pageToken) query.set('pageToken', pageToken);
       const response = await fetchImpl(`${API}/${path}?${query}`, {
-        headers: { Accept: 'application/json' },
+        headers: { Accept: 'application/json', 'User-Agent': ESI_USER_AGENT },
         signal: AbortSignal.timeout(30_000),
       });
       if (!response.ok) return null;
-      const body = record(await response.json().catch(() => null)) as YouTubeList;
-      if (!Array.isArray(body.items)) return null;
-      items.push(...body.items);
-      pageToken = body.nextPageToken ?? '';
+      const body: unknown = await response.json().catch(() => null);
+      const page = field(body, 'items');
+      if (!Array.isArray(page)) return null;
+      items.push(...page);
+      pageToken = stringField(body, 'nextPageToken');
     } while (pageToken);
     return items;
+  };
+}
+
+function toHelpVideo(item: unknown): HelpVideo | null {
+  const status = field(item, 'status');
+  if (field(status, 'privacyStatus') !== 'public' || field(status, 'embeddable') === false) {
+    return null;
   }
+  const duration = formatDuration(stringField(field(item, 'contentDetails'), 'duration'));
+  const youtubeId = stringField(item, 'id');
+  if (!duration || !youtubeId) return null;
+  const snippet = field(item, 'snippet');
+  const description = stringField(snippet, 'description');
+  return {
+    youtubeId,
+    title: stringField(snippet, 'title'),
+    name: descriptionLine(description, 'App name'),
+    summary: descriptionLine(description, 'App summary'),
+    duration,
+  };
+}
 
+function markedPlaylists(playlists: unknown[]): { id: string; title: string }[] {
+  return playlists
+    .map((item) => {
+      const snippet = field(item, 'snippet');
+      const description = stringField(snippet, 'description');
+      return {
+        id: stringField(item, 'id'),
+        title: descriptionLine(description, 'App name') ?? stringField(snippet, 'title'),
+        order: Number(descriptionLine(description, 'App order')),
+      };
+    })
+    .filter((playlist) => playlist.id && Number.isFinite(playlist.order) && playlist.order > 0)
+    .sort((a, b) => a.order - b.order)
+    .map(({ id, title }) => ({ id, title }));
+}
+
+async function playlistVideos(list: ListYouTube, playlistId: string): Promise<HelpVideo[] | null> {
+  const entries = await list('playlistItems', {
+    part: 'contentDetails',
+    playlistId,
+    maxResults: String(PAGE_SIZE),
+  });
+  if (!entries) return null;
+  const ids = [
+    ...new Set(entries.map((entry) => stringField(field(entry, 'contentDetails'), 'videoId'))),
+  ].filter(Boolean);
+  const videos = new Map<string, HelpVideo>();
+  for (let start = 0; start < ids.length; start += PAGE_SIZE) {
+    const found = await list('videos', {
+      part: 'snippet,contentDetails,status',
+      id: ids.slice(start, start + PAGE_SIZE).join(','),
+    });
+    if (!found) return null;
+    for (const video of found.flatMap((item) => toHelpVideo(item) ?? [])) {
+      videos.set(video.youtubeId, video);
+    }
+  }
+  return ids.flatMap((id) => videos.get(id) ?? []);
+}
+
+export async function publishHelpVideos(deps: PublicHelpVideosDeps): Promise<boolean> {
+  const list = youtubeLister(deps.fetchImpl ?? fetch, deps.apiKey);
   const channels = await list('channels', { part: 'id', forHandle: YOUTUBE_CHANNEL_HANDLE });
-  const channelId = text(record(channels?.[0]).id);
+  const channelId = stringField(channels?.[0], 'id');
   if (!channelId) return false;
-
   const playlists = await list('playlists', {
     part: 'snippet',
     channelId,
     maxResults: String(PAGE_SIZE),
   });
   if (!playlists) return false;
-  const marked = playlists
-    .map((item) => {
-      const snippet = record(record(item).snippet);
-      const description = text(snippet.description);
-      const order = Number(descriptionLine(description, 'App order'));
-      return {
-        id: text(record(item).id),
-        title: descriptionLine(description, 'App name') ?? text(snippet.title),
-        order,
-      };
-    })
-    .filter((playlist) => playlist.id && Number.isFinite(playlist.order) && playlist.order > 0)
-    .sort((a, b) => a.order - b.order);
-  if (marked.length === 0) return false;
-
-  const sections: HelpVideoSection[] = [];
-  for (const playlist of marked) {
-    const entries = await list('playlistItems', {
-      part: 'contentDetails',
-      playlistId: playlist.id,
-      maxResults: String(PAGE_SIZE),
-    });
-    if (!entries) return false;
-    const ids = entries
-      .map((entry) => text(record(record(entry).contentDetails).videoId))
-      .filter(Boolean);
-    const videos = new Map<string, HelpVideo>();
-    for (let start = 0; start < ids.length; start += PAGE_SIZE) {
-      const found = await list('videos', {
-        part: 'snippet,contentDetails,status',
-        id: ids.slice(start, start + PAGE_SIZE).join(','),
-      });
-      if (!found) return false;
-      for (const item of found) {
-        const video = record(item);
-        if (record(video.status).privacyStatus !== 'public') continue;
-        const snippet = record(video.snippet);
-        const description = text(snippet.description);
-        const duration = formatDuration(text(record(video.contentDetails).duration));
-        if (!duration) continue;
-        videos.set(text(video.id), {
-          youtubeId: text(video.id),
-          title: text(snippet.title),
-          name: descriptionLine(description, 'App name'),
-          summary: descriptionLine(description, 'App summary'),
-          duration,
-        });
-      }
-    }
-    const listed = [...new Set(ids)].flatMap((id) => videos.get(id) ?? []);
-    if (listed.length > 0) sections.push({ title: playlist.title, videos: listed });
-  }
+  const marked = markedPlaylists(playlists);
+  const listed = await Promise.all(marked.map((playlist) => playlistVideos(list, playlist.id)));
+  if (listed.some((videos) => videos === null)) return false;
+  const sections: HelpVideoSection[] = marked.flatMap((playlist, index) => {
+    const videos = listed[index] ?? [];
+    return videos.length > 0 ? [{ title: playlist.title, videos }] : [];
+  });
   if (sections.length === 0) return false;
-
   await deps.put(
     HELP_VIDEOS_R2_KEY,
     JSON.stringify({ sections, updatedAt: (deps.now ?? Date.now)() }),
@@ -154,6 +167,7 @@ export async function runPublicHelpVideos(env: Record<string, string | undefined
   const apiKey = env.YOUTUBE_API_KEY;
   if (!apiKey) throw new Error('Help videos: YOUTUBE_API_KEY is not set');
   const written = await publishHelpVideos({ put: createR2Put(r2ConfigFromEnv(env)), apiKey });
-  if (!written)
+  if (!written) {
     throw new Error('Help videos: no marked playlist with a public video; nothing published');
+  }
 }

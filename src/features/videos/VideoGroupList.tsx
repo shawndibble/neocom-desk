@@ -2,19 +2,17 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Eyebrow } from '@/components/ui';
 import { DividedList } from '@/components/ui/DividedList';
-import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
 import type { ListedVideo, ListedVideoGroup } from './helpVideoFeed';
+import { videoRowClassName } from './videoRow';
 
 export function VideoGroupList({
   groups,
   selected,
-  opensDialog = false,
   onSelect,
 }: {
   groups: readonly ListedVideoGroup[];
   selected?: string;
-  opensDialog?: boolean;
   onSelect: (video: ListedVideo) => void;
 }) {
   const { t } = useTranslation();
@@ -39,14 +37,8 @@ export function VideoGroupList({
                     aria-label={t('videos.play', { name, duration })}
                     aria-describedby={summary ? descId : undefined}
                     aria-current={isSelected ? 'true' : undefined}
-                    aria-haspopup={opensDialog ? 'dialog' : undefined}
-                    className={cx(
-                      'block w-full border-l-2 px-3 py-2.5 text-left',
-                      isSelected
-                        ? 'border-accent bg-panel-2'
-                        : cx('border-transparent', rowInteractiveClassName),
-                      focusRingInsetClassName
-                    )}
+                    aria-haspopup="dialog"
+                    className={cx('block px-3 py-2.5', videoRowClassName(isSelected))}
                   >
                     <span className="flex items-baseline justify-between gap-3">
                       <span className={cx('font-semibold', isSelected && 'text-accent')}>

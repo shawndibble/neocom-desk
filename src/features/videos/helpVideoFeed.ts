@@ -1,4 +1,11 @@
-import { TOUR_VIDEOS, VIDEO_GROUPS, libraryVideo, type LibraryVideoId } from './videoCatalog';
+import { isRecord } from '@/engine/guards';
+import type { Translate } from '@/lib/translate';
+import {
+  VIDEO_GROUPS,
+  libraryIdForYoutubeId,
+  libraryVideo,
+  type LibraryVideoId,
+} from './videoCatalog';
 
 export const HELP_VIDEOS_URL = 'https://data.neocomdesk.com/help-videos/videos.json';
 const READ_TIMEOUT_MS = 20_000;
@@ -28,43 +35,38 @@ export interface HelpVideoFeed {
   sections: { title: string; videos: FeedVideo[] }[];
 }
 
-type Translate = (key: string) => string;
-
-function isString(value: unknown): value is string {
+function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;
 }
 
 function optionalString(value: unknown): string | null {
-  return isString(value) ? value : null;
+  return isNonEmptyString(value) ? value : null;
 }
 
-function parseVideo(value: unknown): FeedVideo | null {
-  if (value === null || typeof value !== 'object') return null;
-  const video = value as Record<string, unknown>;
-  if (!isString(video.youtubeId) || !isString(video.title) || !isString(video.duration)) {
+function parseVideo(video: unknown): FeedVideo | null {
+  if (!isRecord(video)) return null;
+  const { youtubeId, title, duration } = video;
+  if (!isNonEmptyString(youtubeId) || !isNonEmptyString(title) || !isNonEmptyString(duration)) {
     return null;
   }
   return {
-    youtubeId: video.youtubeId,
-    title: video.title,
+    youtubeId,
+    title,
     name: optionalString(video.name),
     summary: optionalString(video.summary),
-    duration: video.duration,
+    duration,
   };
 }
 
 export function parseHelpVideoFeed(body: unknown): HelpVideoFeed | null {
-  if (body === null || typeof body !== 'object') return null;
-  const sections = (body as { sections?: unknown }).sections;
-  if (!Array.isArray(sections)) return null;
-  const parsed = sections.flatMap((section: unknown) => {
-    if (section === null || typeof section !== 'object') return [];
-    const { title, videos } = section as { title?: unknown; videos?: unknown };
-    if (!isString(title) || !Array.isArray(videos)) return [];
-    const listed = videos.flatMap((video: unknown) => parseVideo(video) ?? []);
-    return listed.length > 0 ? [{ title, videos: listed }] : [];
+  if (!isRecord(body) || !Array.isArray(body.sections)) return null;
+  const sections = body.sections.flatMap((section: unknown) => {
+    if (!isRecord(section) || !isNonEmptyString(section.title)) return [];
+    if (!Array.isArray(section.videos)) return [];
+    const videos = section.videos.flatMap((video: unknown) => parseVideo(video) ?? []);
+    return videos.length > 0 ? [{ title: section.title, videos }] : [];
   });
-  return parsed.length > 0 ? { sections: parsed } : null;
+  return sections.length > 0 ? { sections } : null;
 }
 
 export async function loadHelpVideoFeed(): Promise<HelpVideoFeed | null> {
@@ -77,21 +79,13 @@ export async function loadHelpVideoFeed(): Promise<HelpVideoFeed | null> {
   }
 }
 
-const CURATED_IDS: readonly LibraryVideoId[] = [
-  'promo',
-  ...(Object.keys(TOUR_VIDEOS) as (keyof typeof TOUR_VIDEOS)[]),
-];
-
-function curatedId(youtubeId: string): LibraryVideoId | undefined {
-  return CURATED_IDS.find((id) => libraryVideo(id).youtubeId === youtubeId);
-}
-
 function curatedVideo(id: LibraryVideoId, t: Translate): ListedVideo {
+  const { youtubeId, duration } = libraryVideo(id);
   return {
-    youtubeId: libraryVideo(id).youtubeId,
+    youtubeId,
     name: t(`videos.library.${id}.name`),
     summary: t(`videos.library.${id}.summary`),
-    duration: libraryVideo(id).duration,
+    duration,
   };
 }
 
@@ -107,7 +101,7 @@ export function helpVideoGroups(feed: HelpVideoFeed | null, t: Translate): Liste
     key: `${index}-${section.title}`,
     title: section.title,
     videos: section.videos.map((video) => {
-      const id = curatedId(video.youtubeId);
+      const id = libraryIdForYoutubeId(video.youtubeId);
       const curated = id ? curatedVideo(id, t) : null;
       return {
         youtubeId: video.youtubeId,

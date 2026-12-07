@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { DividedList } from '@/components/ui/DividedList';
-import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
 import { LOGIN_VIDEOS, libraryVideo, type LibraryVideoId } from './videoCatalog';
+import { videoRowClassName } from './videoRow';
 
 export function VideoList({
   selected,
@@ -26,11 +26,9 @@ export function VideoList({
               aria-label={t('videos.play', { name, duration })}
               aria-current={isSelected ? 'true' : undefined}
               className={cx(
-                'flex w-full items-baseline justify-between gap-3 border-l-2 px-3 py-1.5 text-left text-sm',
-                isSelected
-                  ? 'border-accent bg-panel-2 text-accent'
-                  : cx('border-transparent', rowInteractiveClassName),
-                focusRingInsetClassName
+                'flex items-baseline justify-between gap-3 px-3 py-1.5 text-sm',
+                videoRowClassName(isSelected),
+                isSelected && 'text-accent'
               )}
             >
               <span className="truncate font-semibold">{name}</span>

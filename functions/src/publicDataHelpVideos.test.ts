@@ -11,7 +11,16 @@ const NOW = Date.UTC(2026, 11, 7, 12);
 interface Fixture {
   playlists: { id: string; title: string; description: string }[];
   items: Record<string, string[]>;
-  videos: Record<string, { title: string; description: string; duration: string; privacy: string }>;
+  videos: Record<
+    string,
+    {
+      title: string;
+      description: string;
+      duration: string;
+      privacy: string;
+      embeddable?: boolean;
+    }
+  >;
 }
 
 function youtube(fixture: Fixture, failPath?: string): typeof fetch {
@@ -42,7 +51,7 @@ function youtube(fixture: Fixture, failPath?: string): typeof fetch {
             id,
             snippet: { title: video.title, description: video.description },
             contentDetails: { duration: video.duration },
-            status: { privacyStatus: video.privacy },
+            status: { privacyStatus: video.privacy, embeddable: video.embeddable ?? true },
           },
         ];
       }),
@@ -58,7 +67,7 @@ const FIXTURE: Fixture = {
   ],
   items: {
     PLstart: ['promo', 'clip'],
-    PLtrade: ['run', 'later'],
+    PLtrade: ['run', 'later', 'noEmbed'],
     PLother: ['promo'],
   },
   videos: {
@@ -74,6 +83,13 @@ const FIXTURE: Fixture = {
       description: "Intro.\n\nApp name: A trader's run\nApp summary: Haul a load to Jita.\n",
       duration: 'PT6M17S',
       privacy: 'public',
+    },
+    noEmbed: {
+      title: 'No embed',
+      description: '',
+      duration: 'PT2M',
+      privacy: 'public',
+      embeddable: false,
     },
     later: { title: 'Scheduled', description: '', duration: 'PT5M', privacy: 'private' },
   },

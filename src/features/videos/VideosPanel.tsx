@@ -14,11 +14,9 @@ export function VideosPanel() {
   return (
     <div className="space-y-5">
       <p className="text-sm text-text-dim">{t('videos.helpLead')}</p>
-      <VideoGroupList
-        groups={helpVideoGroups(feed.data ?? null, t)}
-        opensDialog
-        onSelect={setPlaying}
-      />
+      {feed.status !== 'loading' && (
+        <VideoGroupList groups={helpVideoGroups(feed.data ?? null, t)} onSelect={setPlaying} />
+      )}
       <ExternalLink href={YOUTUBE_CHANNEL_URL} className="text-sm">
         {t('videos.channelLink')}
       </ExternalLink>

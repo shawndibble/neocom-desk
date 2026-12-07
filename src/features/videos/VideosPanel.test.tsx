@@ -17,26 +17,26 @@ afterEach(() => {
 });
 
 describe('VideosPanel', () => {
-  it('groups the curated videos by goal and loads nothing before a press', () => {
+  it('falls back to the curated groups and loads nothing before a press', async () => {
     const { container } = render(<VideosPanel />);
-    expect(screen.getByRole('region', { name: 'Build' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Build' })).toBeInTheDocument();
     expect(screen.getAllByRole('button')).toHaveLength(
       VIDEO_GROUPS.reduce((count, group) => count + group.videos.length, 0)
     );
     expect(container.querySelector('iframe')).toBeNull();
   });
 
-  it('describes each video by its own summary', () => {
+  it('describes each video by its own summary', async () => {
     render(<VideosPanel />);
     expect(
-      screen.getByRole('button', { name: 'Play Officer tools (2:58)' })
+      await screen.findByRole('button', { name: 'Play Officer tools (2:58)' })
     ).toHaveAccessibleDescription(/structure fuel, corp hangars/i);
   });
 
   it('plays a picked video in a dialog and unloads it on close', async () => {
     const user = userEvent.setup();
     const { container } = render(<VideosPanel />);
-    await user.click(screen.getByRole('button', { name: 'Play Moon mining (4:40)' }));
+    await user.click(await screen.findByRole('button', { name: 'Play Moon mining (4:40)' }));
     const dialog = screen.getByRole('dialog');
     expect(dialog.querySelector('iframe')).toHaveAttribute(
       'src',

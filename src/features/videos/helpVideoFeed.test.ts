@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { helpVideoGroups, parseHelpVideoFeed } from './helpVideoFeed';
-import { TOUR_VIDEOS, VIDEO_GROUPS } from './videoCatalog';
+import { TIP_VIDEOS, TOUR_VIDEOS, VIDEO_GROUPS } from './videoCatalog';
 
 const t = (key: string) => `t(${key})`;
 
@@ -52,6 +52,7 @@ describe('helpVideoGroups', () => {
             videos: [
               video('a', { name: 'Short name', summary: 'Summary' }),
               video(TOUR_VIDEOS.skills.youtubeId),
+              video(TIP_VIDEOS.starMap.youtubeId),
               video('c'),
             ],
           },
@@ -63,6 +64,7 @@ describe('helpVideoGroups', () => {
     expect(group.videos.map(({ name, summary }) => ({ name, summary }))).toEqual([
       { name: 'Short name', summary: 'Summary' },
       { name: 't(videos.library.skills.name)', summary: 't(videos.library.skills.summary)' },
+      { name: 't(videos.library.starMap.name)', summary: 't(videos.library.starMap.summary)' },
       { name: 'YouTube c', summary: null },
     ]);
   });
