@@ -7,7 +7,10 @@ import { parseArgs } from 'node:util';
 import {
   parseFactionColors,
   parseFactionMaterials,
+  parseMaterial,
+  surfaceFromMaterial,
   surfaceOf,
+  tintBaseMetals,
   partSets,
 } from '../lib/hologramSkins.mjs';
 
@@ -84,6 +87,25 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
   }
 }
 
+const surfaces = new Map();
+async function readSurface(name) {
+  if (!surfaces.has(name)) {
+    let surface = surfaceOf(name);
+    try {
+      const parsed = parseMaterial(
+        name,
+        await open(`res:/dx9/model/spaceobjectfactory/materials/${name}.black`)
+      );
+      if (parsed) surface = surfaceFromMaterial(parsed);
+      else problems.push(`material ${name}: unexpected layout, guessed from its name`);
+    } catch (error) {
+      problems.push(`material ${name}: ${error.message}, guessed from its name`);
+    }
+    surfaces.set(name, surface);
+  }
+  return surfaces.get(name);
+}
+
 const factions = {};
 for (const faction of new Set(Object.values(types).map(([, name]) => name))) {
   try {
@@ -91,7 +113,14 @@ for (const faction of new Set(Object.values(types).map(([, name]) => name))) {
     const colors = parseFactionColors(bytes);
     const materials = parseFactionMaterials(bytes);
     if (colors) {
-      factions[faction] = { ...colors, materials: (materials ?? []).map(surfaceOf) };
+      factions[faction] = {
+        ...colors,
+        materials: tintBaseMetals(
+          faction,
+          await Promise.all((materials ?? []).map(readSurface)),
+          colors.primary
+        ),
+      };
     } else problems.push(`faction ${faction}: no colours`);
   } catch (error) {
     problems.push(`faction ${faction}: ${error.message}`);

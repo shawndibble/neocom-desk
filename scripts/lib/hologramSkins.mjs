@@ -148,7 +148,9 @@ const FINISH_ROUGHNESS = {
 };
 const TONE_OVERRIDES = {
   bluedsteel: { color: [0.1, 0.13, 0.19], metal: 0.65 },
-  rust: { color: [0.45, 0.2, 0.09], metal: 0 },
+  rust: { color: [0.5, 0.25, 0.11], metal: 0 },
+  gunmetal: { color: [0.24, 0.22, 0.21], metal: 0.65 },
+  darksteel: { color: [0.34, 0.32, 0.3], metal: 0.65 },
 };
 const FALLBACK = { color: [0.3, 0.3, 0.32], metal: 0.5, rough: 0.5 };
 
@@ -177,4 +179,51 @@ export function surfaceOf(materialName) {
     metal: metallic ? (NEUTRAL_FAMILIES.has(family) ? 0.65 : 0.5) : 0,
     rough: FINISH_ROUGHNESS[finish] ?? FINISH_ROUGHNESS[tone] ?? 0.5,
   };
+}
+
+const MATERIAL_HEADER = 167;
+
+export function parseMaterial(name, bytes) {
+  const start = MATERIAL_HEADER + name.length;
+  if (start + 100 > bytes.length) return null;
+  const read = (at, count) =>
+    Array.from({ length: count }, (_, i) => bytes.readFloatLE(at + i * 4));
+  const groups = [read(start, 4), read(start + 32, 4), read(start + 64, 4)];
+  if (
+    !groups.every((group) => group[3] === 1 && group.every((value) => value >= 0 && value <= 4))
+  ) {
+    return null;
+  }
+  const gloss = bytes.readFloatLE(start + 96);
+  if (!(gloss >= 0 && gloss <= 1)) return null;
+  return {
+    diffuse: groups[0].slice(0, 3),
+    fresnel: groups[2].slice(0, 3),
+    gloss,
+  };
+}
+
+export function surfaceFromMaterial({ diffuse, fresnel, gloss }) {
+  const encode = (value) => round(Math.pow(Math.min(1, value), 1 / 2.2));
+  const reflect = (fresnel[0] + fresnel[1] + fresnel[2]) / 3;
+  return {
+    color: diffuse.map(encode),
+    metal: round(Math.min(1, Math.max(0, (reflect - 0.04) / 0.3))),
+    rough: round(1 - gloss),
+  };
+}
+
+export function tintBaseMetals(factionName, materials, primary) {
+  if (!factionName.endsWith('base')) return materials;
+  const luma = (rgb) => (rgb[0] + rgb[1] + rgb[2]) / 3;
+  const bronze = primary.map((channel) => (channel * 0.5 + luma(primary) * 0.5) * 0.75);
+  return materials.map((material) => {
+    const spread = Math.max(...material.color) - Math.min(...material.color);
+    if (luma(material.color) > 0.3 || spread > 0.15) return material;
+    return {
+      color: material.color.map((channel, i) => round(channel * 0.25 + bronze[i] * 0.75)),
+      metal: Math.min(material.metal, 0.4),
+      rough: material.rough,
+    };
+  });
 }

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   parseFactionColors,
   surfaceOf,
+  parseMaterial,
+  tintBaseMetals,
   partSets,
   skinSetName,
   textureSetOf,
@@ -126,5 +128,57 @@ describe('surfaceOf', () => {
     const [red, green, blue] = surfaceOf('brown_rust_matt').color;
     expect(red).toBeGreaterThan(green);
     expect(green).toBeGreaterThan(blue);
+  });
+
+  it('reads gunmetal and darksteel as dark grey, not black, with darksteel the lighter', () => {
+    const gunmetal = surfaceOf('black_gunmetal_brushed').color;
+    const darksteel = surfaceOf('grey_darksteel_brushed').color;
+    expect(gunmetal[0]).toBeGreaterThan(0.15);
+    expect(darksteel[0]).toBeGreaterThan(gunmetal[0]);
+    expect(darksteel[0]).toBeLessThan(0.5);
+  });
+});
+
+describe('parseMaterial', () => {
+  function material(name, diffuse, fresnel, gloss) {
+    const start = 167 + name.length;
+    const bytes = Buffer.alloc(start + 120);
+    const put = (at, values) => values.forEach((value, i) => bytes.writeFloatLE(value, at + i * 4));
+    put(start, [...diffuse, 1]);
+    put(start + 32, [0.02, 0.02, 0.02, 1]);
+    put(start + 64, [...fresnel, 1]);
+    bytes.writeFloatLE(gloss, start + 96);
+    return bytes;
+  }
+
+  it('reads the diffuse colour, the fresnel colour and the gloss', () => {
+    const parsed = parseMaterial(
+      'brown_rust_matt',
+      material('brown_rust_matt', [0.133, 0.053, 0.023], [0.09, 0.058, 0.019], 0.273)
+    );
+    expect(parsed.diffuse[0]).toBeCloseTo(0.133, 3);
+    expect(parsed.fresnel[1]).toBeCloseTo(0.058, 3);
+    expect(parsed.gloss).toBeCloseTo(0.273, 3);
+  });
+
+  it('gives nothing for a file that does not have the layout', () => {
+    expect(parseMaterial('x', Buffer.alloc(40))).toBeNull();
+  });
+});
+
+describe('tintBaseMetals', () => {
+  const dark = { color: [0.14, 0.14, 0.14], metal: 0.4, rough: 0.5 };
+  const paint = { color: [0.7, 0.07, 0.06], metal: 0, rough: 0.3 };
+  const primary = [0.7, 0.35, 0.17];
+
+  it('pulls a dark neutral metal toward the faction primary on a base faction', () => {
+    const [tinted] = tintBaseMetals('minmatarbase', [dark], primary);
+    expect(tinted.color[0]).toBeGreaterThan(tinted.color[2]);
+    expect(tinted.color[0]).toBeGreaterThan(0.25);
+  });
+
+  it('leaves saturated paints and non-base factions alone', () => {
+    expect(tintBaseMetals('minmatarbase', [paint], primary)).toEqual([paint]);
+    expect(tintBaseMetals('prospecting', [dark], primary)).toEqual([dark]);
   });
 });
