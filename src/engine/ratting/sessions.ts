@@ -1,14 +1,14 @@
 import type { WalletJournalEntry } from '@/esi/endpoints';
+import { HOUR_MS, MINUTE_MS } from '@/lib/age';
 import {
   killsByFaction,
   parseBountyKills,
   type BountyKill,
 } from '@/features/character/bountyKills';
 
-export const TICK_MS = 20 * 60_000;
+export const TICK_MS = 20 * MINUTE_MS;
 export const SESSION_GAP_MS = 2 * TICK_MS;
 export const MIN_BEST_HOURS = 1;
-const HOUR_MS = 60 * 60_000;
 
 type Tick = Pick<
   WalletJournalEntry,
@@ -55,7 +55,8 @@ export interface RattingSummary {
   best: SystemSummary | null;
 }
 
-const isTick = (entry: Tick) => entry.ref_type.startsWith('bounty_prize');
+export const isBountyTick = (entry: Pick<Tick, 'ref_type'>) =>
+  entry.ref_type.startsWith('bounty_prize');
 
 const systemOf = (entry: Tick): number | null =>
   entry.context_id_type === 'system_id' && typeof entry.context_id === 'number'
@@ -123,7 +124,9 @@ export function rattingSessions(
   entries: readonly Tick[],
   factions: ReadonlyMap<number, string | null> = new Map()
 ): RattingSession[] {
-  const ticks = entries.filter(isTick).sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+  const ticks = entries
+    .filter(isBountyTick)
+    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
   const groups: Tick[][] = [];
   let last = Number.NEGATIVE_INFINITY;
   for (const entry of ticks) {

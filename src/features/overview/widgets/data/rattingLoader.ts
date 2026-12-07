@@ -1,4 +1,5 @@
 import type { WalletJournalEntry } from '@/esi/endpoints';
+import { isBountyTick } from '@/engine/ratting/sessions';
 import { parseBountyKills } from '@/features/character/bountyKills';
 
 export interface RattingJournal {
@@ -30,7 +31,7 @@ async function withNames(
   fromCache: boolean
 ): Promise<RattingWidgetData> {
   const bounties = journals.flatMap((journal) =>
-    journal.entries.filter((entry) => entry.ref_type.startsWith('bounty_prize'))
+    journal.entries.filter((entry) => isBountyTick(entry))
   );
   const typeIds = [
     ...new Set(
