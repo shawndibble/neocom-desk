@@ -16,12 +16,7 @@ export function CharacterPortrait({ characterId, name }: { characterId: number; 
   const { t } = useTranslation();
   const navigation = useShowInfoNavigation(characterId);
   return (
-    <Link
-      {...navigation}
-      tabIndex={-1}
-      aria-hidden="true"
-      className={cx('shrink-0 rounded-xs', focusRingClassName)}
-    >
+    <Link {...navigation} tabIndex={-1} aria-hidden="true" className="shrink-0 rounded-xs">
       <CharacterAvatar
         characterId={characterId}
         size="lg"

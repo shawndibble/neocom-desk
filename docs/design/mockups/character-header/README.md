@@ -22,3 +22,13 @@ One header for Overview, Clones, Employment History and SRP. The portrait and na
 ## New components in this mockup
 
 `SharedCharacterHeader` (portrait and name open Show Info, plain corporation and alliance lines, cluster at the end of the identity row) and `OverviewSecondRow` (Next bar and scope control on one row under the tabs).
+
+## Shipped (#7210)
+
+The built pages, real header, seeded pilot. Overview and Clones show the single-character case (no Next row, no scope control). SRP is not shown: it needs a corp SRP role.
+
+| Tab | 390 | 1440 |
+|---|---|---|
+| Overview | ![](shipped-overview-390.png) | ![](shipped-overview-1440.png) |
+| Clones | ![](shipped-clones-390.png) | ![](shipped-clones-1440.png) |
+| Employment | ![](shipped-employment-390.png) | ![](shipped-employment-1440.png) |

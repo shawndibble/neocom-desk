@@ -9,12 +9,12 @@ import {
   EmptyState,
   LoadFailedState,
   IconButton,
+  MenuItem,
   Panel,
   Spinner,
   CachedNotice,
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
-import { MenuItem } from '@/components/ui/RowActions';
 import { useIsNarrow } from '@/lib/useIsNarrow';
 import {
   deriveEmploymentHistoryRows,
@@ -96,32 +96,28 @@ export function EmploymentHistory() {
       <CharacterHeader
         characterId={activeCharacterId}
         actions={
-          narrow ? (
+          <>
             <TableActionsMenu
               name={t('employmentHistory.title')}
               tableExport={historyExport}
               size="md"
             >
-              <MenuItem onSelect={refresh}>
-                <Icon.Refresh aria-hidden="true" />
-                {t('employmentHistory.refresh')}
-              </MenuItem>
+              {narrow && (
+                <MenuItem onSelect={refresh}>
+                  <Icon.Refresh aria-hidden="true" />
+                  {t('employmentHistory.refresh')}
+                </MenuItem>
+              )}
             </TableActionsMenu>
-          ) : (
-            <>
-              <TableActionsMenu
-                name={t('employmentHistory.title')}
-                tableExport={historyExport}
-                size="md"
-              />
+            {!narrow && (
               <IconButton
                 icon={<Icon.Refresh />}
                 label={t('employmentHistory.refresh')}
                 onClick={refresh}
                 busy={loading}
               />
-            </>
-          )
+            )}
+          </>
         }
       />
       <OverviewSubNav

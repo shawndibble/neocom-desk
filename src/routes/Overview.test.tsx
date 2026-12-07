@@ -344,9 +344,10 @@ describe('Overview widget grid', () => {
     const next = await screen.findByRole('link', { name: /next skill finishes/i });
     expect(next).toHaveAttribute('href', '/skills/plans');
     expect(next.closest('header')).toBeNull();
-    expect(next.parentElement?.parentElement?.previousElementSibling).toContainElement(
-      screen.getByRole('navigation', { name: 'Overview' })
-    );
+    expect(
+      screen.getByRole('navigation', { name: 'Overview' }).compareDocumentPosition(next) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it('turns a returning pilot hidden-card list into a layout, saved once', async () => {

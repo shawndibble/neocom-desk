@@ -37,6 +37,10 @@ export function CharacterHeader({
           <CharacterIdentity characterId={characterId} identity={identity} aside={aside} />
         </div>
       </div>
+      <div className="order-2 flex shrink-0 items-center gap-1 md:order-3 md:gap-2">
+        {actions}
+        <AlertsBell showWhenEmpty={overview ? true : undefined} />
+      </div>
       {showSp && (
         <div className="order-3 max-md:basis-full md:order-2">
           <StatChips>
@@ -45,10 +49,6 @@ export function CharacterHeader({
           </StatChips>
         </div>
       )}
-      <div className="order-2 flex shrink-0 items-center gap-1 md:order-3 md:gap-2">
-        {actions}
-        <AlertsBell showWhenEmpty={overview ? true : undefined} />
-      </div>
     </header>
   );
 }
