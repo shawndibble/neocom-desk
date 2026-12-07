@@ -2,17 +2,23 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { YOUTUBE_CHANNEL_URL } from '@/lib/links';
-import { libraryVideo, videoTitleKey, type LibraryVideoId } from './videoCatalog';
-import { VideoList } from './VideoList';
+import { useAsyncLoad } from '@/lib/useAsyncLoad';
+import { helpVideoGroups, loadHelpVideoFeed, type ListedVideo } from './helpVideoFeed';
+import { VideoGroupList } from './VideoGroupList';
 import { VideoPlayerModal } from './VideoPlayerModal';
 
 export function VideosPanel() {
   const { t } = useTranslation();
-  const [playing, setPlaying] = useState<LibraryVideoId | null>(null);
+  const feed = useAsyncLoad(loadHelpVideoFeed);
+  const [playing, setPlaying] = useState<ListedVideo | null>(null);
   return (
     <div className="space-y-5">
       <p className="text-sm text-text-dim">{t('videos.helpLead')}</p>
-      <VideoList opensDialog onSelect={setPlaying} />
+      <VideoGroupList
+        groups={helpVideoGroups(feed.data ?? null, t)}
+        opensDialog
+        onSelect={setPlaying}
+      />
       <ExternalLink href={YOUTUBE_CHANNEL_URL} className="text-sm">
         {t('videos.channelLink')}
       </ExternalLink>
@@ -20,8 +26,8 @@ export function VideosPanel() {
         <VideoPlayerModal
           open
           onClose={() => setPlaying(null)}
-          title={t(videoTitleKey(playing))}
-          youtubeId={libraryVideo(playing).youtubeId}
+          title={playing.name}
+          youtubeId={playing.youtubeId}
         />
       )}
     </div>
