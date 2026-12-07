@@ -68,7 +68,9 @@ describe('useJumpStart', () => {
     useActiveCharacter.setState({ activeCharacterId: 8 });
     const failed = renderHook(() => useJumpStart(true));
     await waitFor(() => expect(failed.result.current.start).not.toBeNull());
-    expect(failed.result.current.note).toMatch(/may be out of date\.$/);
+    expect(failed.result.current.note).toBe(
+      'Jump timer: 18m left. Fatigue read 1m ago, may be out of date.'
+    );
   });
 
   it('assumes no current fatigue without the permission or a Character', async () => {

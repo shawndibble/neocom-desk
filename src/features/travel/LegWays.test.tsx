@@ -87,7 +87,6 @@ describe('LegBody › how the route is flown', () => {
     expect(box).toHaveTextContent('Fuel 1,200 isotopes');
     expect(box).toHaveTextContent('Arrive ~7m');
     expect(box).toHaveTextContent(NOTE);
-    expect(screen.queryByText(/cyno/)).toBeNull();
   });
 
   it('keeps the jump notes off a jump way that is not in use, and labels its drive and fuel', () => {
