@@ -119,7 +119,7 @@ export function IskCapField({
   );
 }
 
-const ROUTE_ROW_SELECT = 'grow basis-36';
+const ROUTE_ROW_SELECT = 'order-1 grow basis-36 xl:order-none';
 
 export function CategorySelect({
   value,
