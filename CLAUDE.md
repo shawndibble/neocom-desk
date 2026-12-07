@@ -63,6 +63,10 @@ dev`) — Shawn frequently has another agent working there at the same
   the `saveAlertGrant` callable; the Corp Tax Book sync grant (ADR 0025); and
   a feeder's mining-only grant, its second narrow kind. Never send any other
   refresh token to Firebase, and never log any.
+- **A PR that adds or changes visible UI waits for Shawn.** It carries `hold-for-review`:
+  desktop (1440) and mobile (390) screenshots, a UI/UX review and revision pass, then a
+  PR without auto-merge (`.claude/commands/next-ticket.md` "Hold for review"). Bug
+  fixes, refactors and logic-only changes auto-merge after CI and `/code-review`.
 - **`/code-review` runs before the PR is opened, never after.** Commit on the
   branch, review against the merge-base with `origin/develop`, fix the findings,
   then push, open the PR and arm auto-merge. Every push to an open PR is another

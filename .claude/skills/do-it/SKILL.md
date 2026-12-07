@@ -11,6 +11,12 @@ the PR; never invoke them yourself).
 If the source is an issue labelled `hold-for-review`, stop and use `/next-ticket`
 instead: `/do-it` has no hold mode and would arm auto-merge.
 
+The same holds when the change adds or changes visible UI (a control, text,
+layout, state or page), with or without an issue: take the screenshots and run
+the UI/UX review from `.claude/commands/next-ticket.md` "Hold for review", then
+open the PR with `open-pr.mjs --hold` so it waits for Shawn. Bug fixes,
+refactors and logic-only changes auto-merge as below.
+
 ## Preconditions
 
 - Be in a worktree on a feature branch, never the main checkout and never
