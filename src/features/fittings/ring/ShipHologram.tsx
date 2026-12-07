@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { usePrefersReducedMotion } from '@/lib/useMediaQuery';
 import { loadHologramRuntime } from './hologramRuntime';
 import { ShipRender } from './Readout';
 
@@ -6,6 +7,7 @@ type Status = 'loading' | 'shown' | 'failed';
 
 export function ShipHologram({ typeId }: { typeId: number }) {
   const holder = useRef<HTMLDivElement>(null);
+  const reducedMotion = usePrefersReducedMotion();
   const [poster, setPoster] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(
     typeof WebGL2RenderingContext === 'undefined' ? 'failed' : 'loading'
@@ -21,23 +23,21 @@ export function ShipHologram({ typeId }: { typeId: number }) {
     const controller = new AbortController();
     const { signal } = controller;
     loadHologramRuntime()
-      .then(({ hologram, showShip }) => {
+      .then(async ({ hologram, showShip, loadSkin }) => {
         if (!signal.aborted) setPoster(hologram.ship(typeId)?.screenshot ?? null);
-        return showShip(canvas, hologram, typeId, { signal, glide: false });
+        const shown = await showShip(canvas, hologram, typeId, { signal, glide: false });
+        if (!signal.aborted) setStatus('shown');
+        const skin = await loadSkin(typeId, shown.partCount, signal).catch(() => null);
+        if (skin) shown.applySkin(skin, !reducedMotion);
       })
-      .then(
-        () => {
-          if (!signal.aborted) setStatus('shown');
-        },
-        () => {
-          if (!signal.aborted) setStatus('failed');
-        }
-      );
+      .catch(() => {
+        if (!signal.aborted) setStatus((now) => (now === 'shown' ? now : 'failed'));
+      });
     return () => {
       controller.abort();
       canvas.remove();
     };
-  }, [typeId, unavailable]);
+  }, [typeId, unavailable, reducedMotion]);
 
   if (unavailable) return <ShipRender typeId={typeId} />;
   return (

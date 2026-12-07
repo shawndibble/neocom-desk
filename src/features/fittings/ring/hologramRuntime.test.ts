@@ -2,12 +2,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const loadHologram = vi.fn();
-const showShip = vi.fn();
 const fetchDat = vi.fn();
 
 async function freshRuntime() {
   vi.resetModules();
-  vi.doMock('@eveshipfit/hologram', () => ({ loadHologram, showShip }));
+  vi.doMock('@eveshipfit/hologram', () => ({ loadHologram }));
   vi.doMock('@eveshipfit/hologram/dist/hologram.dat?url', () => ({ default: '/assets/h.dat' }));
   return import('./hologramRuntime');
 }
@@ -39,7 +38,10 @@ describe('loadHologramRuntime', () => {
     fetchDat.mockResolvedValueOnce(datResponse(false)).mockResolvedValue(datResponse());
     const { loadHologramRuntime } = await freshRuntime();
     await expect(loadHologramRuntime()).rejects.toThrow('hologram.dat: 503');
-    await expect(loadHologramRuntime()).resolves.toMatchObject({ showShip });
+    await expect(loadHologramRuntime()).resolves.toMatchObject({
+      showShip: expect.any(Function),
+      loadSkin: expect.any(Function),
+    });
     expect(fetchDat).toHaveBeenCalledTimes(2);
   });
 });

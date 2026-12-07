@@ -3,14 +3,23 @@ import { render, waitFor } from '@testing-library/react';
 import { ShipHologram } from './ShipHologram';
 
 const showShip = vi.fn();
+const loadSkin = vi.fn();
+const applySkin = vi.fn();
 const hologram = { ship: () => ({ screenshot: '/hologram/rifter.webp' }) };
 vi.mock('./hologramRuntime', () => ({
-  loadHologramRuntime: () => Promise.resolve({ hologram, showShip }),
+  loadHologramRuntime: () => Promise.resolve({ hologram, showShip, loadSkin }),
 }));
 
 afterEach(() => {
   showShip.mockReset();
+  loadSkin.mockReset();
+  applySkin.mockReset();
 });
+
+function shows() {
+  showShip.mockResolvedValue({ partCount: 2, applySkin });
+  loadSkin.mockResolvedValue(null);
+}
 
 function posterOf(container: HTMLElement) {
   return container.querySelector('img')?.getAttribute('src');
@@ -26,7 +35,7 @@ describe('ShipHologram', () => {
   describe('with WebGL 2', () => {
     it('shows the type on a canvas of its own and stops when it unmounts', async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
-      showShip.mockResolvedValue(undefined);
+      shows();
       const { container, unmount } = render(<ShipHologram typeId={587} />);
       await waitFor(() => expect(showShip).toHaveBeenCalledTimes(1));
       const [canvas, , typeId, options] = showShip.mock.calls[0] as [
@@ -44,11 +53,43 @@ describe('ShipHologram', () => {
 
     it("draws the hull's own picture at rest, and the canvas takes its place without gliding", async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
-      showShip.mockResolvedValue(undefined);
+      shows();
       const { container } = render(<ShipHologram typeId={587} />);
       await waitFor(() => expect(container.lastElementChild).toHaveClass('opacity-100'));
       expect(posterOf(container)).toBe('/hologram/rifter.webp');
       expect(showShip.mock.calls[0]?.[3]).toMatchObject({ glide: false });
+    });
+
+    it('fills in with the skin the type has, animated, and keeps the hologram when it has none', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      const skin = { sets: [], colors: {} };
+      showShip.mockResolvedValue({ partCount: 2, applySkin });
+      loadSkin.mockResolvedValueOnce(skin).mockRejectedValueOnce(new Error('offline'));
+      const first = render(<ShipHologram typeId={587} />);
+      await waitFor(() => expect(applySkin).toHaveBeenCalledWith(skin, true));
+      expect(loadSkin.mock.calls[0]).toEqual([587, 2, expect.any(AbortSignal)]);
+      first.unmount();
+
+      applySkin.mockClear();
+      const second = render(<ShipHologram typeId={587} />);
+      await waitFor(() => expect(loadSkin).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(second.container.lastElementChild).toHaveClass('opacity-100'));
+      expect(applySkin).not.toHaveBeenCalled();
+    });
+
+    it('fills in at once under reduced motion', async () => {
+      vi.stubGlobal('WebGL2RenderingContext', class {});
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: true,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      const skin = { sets: [], colors: {} };
+      showShip.mockResolvedValue({ partCount: 1, applySkin });
+      loadSkin.mockResolvedValue(skin);
+      render(<ShipHologram typeId={587} />);
+      await waitFor(() => expect(applySkin).toHaveBeenCalledWith(skin, false));
     });
 
     it('stays gone when it is torn down before the ship rejects', async () => {
