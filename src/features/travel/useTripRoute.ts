@@ -8,6 +8,7 @@ import { useRouteBridgeQuery } from '@/features/route/routeBridgeSettings';
 import { useRouteHoleQuery } from '@/features/route/routeHoleSettings';
 import { useRouteJump } from '@/features/route/routeJumpSettings';
 import { useRouteQuery } from '@/features/route/routeRules';
+import { shipBarredFromHighsec, useRouteShipMass } from '@/features/route/routeShip';
 import { ROUTE_PARAMS } from '@/features/route/routeSafetyLink';
 import { useJumpStart } from '@/features/route/useJumpStart';
 import { useRouteHoles } from '@/features/route/useRouteHoles';
@@ -47,7 +48,19 @@ export function useTripRoute({
   };
   const repeats = repeatsStop(fromId, stops);
   const optimizing = settings.optimize && stops.length > 1 && !repeats;
-  const routeQuery = useRouteQuery(params.pref);
+  const baseQuery = useRouteQuery(params.pref);
+  const barred = shipBarredFromHighsec(useRouteShipMass().ship);
+  const routeQuery = useMemo(
+    () =>
+      barred
+        ? {
+            ...baseQuery,
+            rules: { ...baseQuery.rules, barredFromHighsec: true },
+            key: `${baseQuery.key}:nohs`,
+          }
+        : baseQuery,
+    [baseQuery, barred]
+  );
   const holeQuery = useRouteHoleQuery({
     enabled: params.wh,
     shipSize: params.whsize,

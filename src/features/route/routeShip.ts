@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { HoleMassTable } from '@/engine/route/jumpMass';
-import type { HullJumpDrive } from '@/engine/route/jumpLegs';
+import { barredFromHighsec, type HullJumpDrive } from '@/engine/route/jumpLegs';
 import { loadShipMass, loadWormholeMass } from '@/sde/loadSde';
 import { createLocalSetting } from '@/lib/useLocalSetting';
 
@@ -18,6 +18,10 @@ export interface RouteShipOption {
   groupId: number;
   massKg: number;
   drive: HullJumpDrive | null;
+}
+
+export function shipBarredFromHighsec(ship: RouteShipOption | null): boolean {
+  return ship !== null && barredFromHighsec(ship.groupId, ship.drive !== null);
 }
 
 export interface RouteShipMass {

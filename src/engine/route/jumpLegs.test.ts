@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { JumpGraph } from './jumpRoute';
 import type { JumpSystem } from './jumpDrive';
 import { MINUTE_MS } from '@/lib/age';
-import { hullJumpDrive, jumpStartFromFatigue, jumpWayFacts, routeWithJumps } from './jumpLegs';
+import {
+  barredFromHighsec,
+  hullJumpDrive,
+  jumpStartFromFatigue,
+  jumpWayFacts,
+  routeWithJumps,
+} from './jumpLegs';
+import { highsecClosed } from './jumpRoute';
 
 function chain(count: number, highsec: number[] = []) {
   const graph = new Map<number, number[]>();
@@ -300,5 +307,32 @@ describe('jumpStartFromFatigue', () => {
         NOW
       ).cooldownMinutes
     ).toBe(0);
+  });
+});
+
+describe('closed systems', () => {
+  const security = (id: number) => (id === 5 || id === 6 ? 0.9 : -0.2);
+
+  it('never gates through a closed system, and never reaches a closed destination', () => {
+    const { graph, systems } = chain(12, [5, 6]);
+    const closed = highsecClosed(security);
+    const result = routeWithJumps(graph, systems, 1, 12, drive, { closed });
+    expect(result.kind).toBe('route');
+    if (result.kind !== 'route') return;
+    expect(result.systems.filter((id) => id === 5 || id === 6)).toEqual([]);
+    expect(routeWithJumps(graph, systems, 1, 6, drive, { closed })).toEqual({ kind: 'no-route' });
+  });
+});
+
+describe('barredFromHighsec', () => {
+  it.each([547, 485, 4594, 5120, 1538, 659, 30, 883])('bars group %i with a drive', (group) => {
+    expect(barredFromHighsec(group, true)).toBe(true);
+  });
+  it.each([898, 902])('lets group %i in', (group) => {
+    expect(barredFromHighsec(group, true)).toBe(false);
+  });
+  it('lets freighters and subcaps in', () => {
+    expect(barredFromHighsec(513, false)).toBe(false);
+    expect(barredFromHighsec(26, false)).toBe(false);
   });
 });
