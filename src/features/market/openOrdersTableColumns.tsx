@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IskAmount, type DataTableColumn } from '@/components/ui';
+import { IskAmount, TypeIcon, type DataTableColumn } from '@/components/ui';
 import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import { DEFAULT_PROBLEM_THRESHOLDS } from '@/engine/market/orderProblems';
 import { formatMarketIsk } from '@/lib/isk';
 import { CharacterBadge } from '@/features/assets/assetBrowserRows';
 import { TurnInGlyph } from '@/features/campaigns/TurnInDetail';
-import { problemRank, type OpenOrderRow } from './openOrdersModel';
+import { type OpenOrderRow } from './openOrdersModel';
 import { OPEN_ORDER_COLUMN_IDS, type OpenOrderColumnId } from './openOrdersColumns';
 import { OrderProblemBadge } from './OrderProblemBadge';
 import { rowFixCall } from './orderDoThis';
@@ -16,11 +16,6 @@ import { formatOrderFloorPrice, formatOrderRemaining } from './orderRowFormat';
 import { WorkThroughTableSlot } from './WorkThroughControls';
 
 const EXPIRES_SOON_DAYS = DEFAULT_PROBLEM_THRESHOLDS.expiringWithinDays;
-
-function stationShortName(name: string): string {
-  const dashIndex = name.indexOf(' - ');
-  return dashIndex === -1 ? name : name.slice(0, dashIndex);
-}
 
 const dash = <span className="text-text-dim">—</span>;
 
@@ -44,10 +39,12 @@ function turnInGlyph(row: OpenOrderRow, onOpenTurnIn?: (row: OpenOrderRow) => vo
 
 export function useOpenOrderTableColumns({
   showCharacter,
+  systemNames,
   visible,
   onOpenTurnIn,
 }: {
   showCharacter: boolean;
+  systemNames: ReadonlyMap<number, string>;
   visible: readonly OpenOrderColumnId[];
   onOpenTurnIn?: (row: OpenOrderRow) => void;
 }): OpenOrderTableColumns {
@@ -61,18 +58,20 @@ export function useOpenOrderTableColumns({
         primary: true,
         sortValue: (row) => row.typeName,
         render: (row) => (
-          <span className="block min-w-0">
-            <span className={entityLinkClassName('font-medium')}>{row.typeName}</span>
-            <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-text-dim max-sm:hidden">
-              <span className="whitespace-nowrap">
-                {row.stationName === null
-                  ? t('market.unknownStructure')
-                  : stationShortName(row.stationName)}
-                {row.isBuyOrder && ` · ${t('market.orders.fixList.buyOrder')}`}
-              </span>
-              {showCharacter && (
-                <span className="-ml-1.5">
-                  <CharacterBadge characterName={row.characterName} />
+          <span className="flex min-w-0 items-center gap-2">
+            <TypeIcon typeId={row.typeId} size={32} className="size-6 shrink-0" />
+            <span className="block min-w-0">
+              <span className={entityLinkClassName('font-medium')}>{row.typeName}</span>
+              {(row.isBuyOrder || showCharacter) && (
+                <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-text-dim max-sm:hidden">
+                  {row.isBuyOrder && (
+                    <span className="whitespace-nowrap">{t('market.orders.fixList.buyOrder')}</span>
+                  )}
+                  {showCharacter && (
+                    <span className="-ml-1.5">
+                      <CharacterBadge characterName={row.characterName} />
+                    </span>
+                  )}
                 </span>
               )}
             </span>
@@ -80,11 +79,19 @@ export function useOpenOrderTableColumns({
         ),
       },
       {
+        id: 'location',
+        header: t('market.orders.fixList.colLocation'),
+        className: 'whitespace-nowrap',
+        phoneHidden: true,
+        sortValue: (row) => (row.systemId === null ? undefined : systemNames.get(row.systemId)),
+        render: (row) => (row.systemId !== null && systemNames.get(row.systemId)) || dash,
+      },
+      {
         id: 'problem',
         header: t('market.orders.fixList.colProblem'),
         className: 'whitespace-nowrap',
-        sortValue: (row) => problemRank(row.problem),
-        sortFirst: 'asc',
+        sortValue: (row) => rowFixCall(row).advice.badge?.gapPct,
+        sortFirst: 'desc',
         render: (row) => {
           const { badge } = rowFixCall(row).advice;
           return (
@@ -189,7 +196,7 @@ export function useOpenOrderTableColumns({
     };
 
     return { fixed, optional, tiedUp };
-  }, [t, showCharacter, priceShown, onOpenTurnIn]);
+  }, [t, showCharacter, systemNames, priceShown, onOpenTurnIn]);
 
   return useMemo(
     () => ({

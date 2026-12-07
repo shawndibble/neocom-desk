@@ -53,6 +53,46 @@ describe('workThroughQueue', () => {
     ];
     expect(workThroughQueue(rows).map((r) => r.orderId)).toEqual([2, 3, 1, 4, 5]);
   });
+
+  describe('where the character is', () => {
+    const jita = 30000142;
+    const amarr = 30002187;
+    const inAmarr = (orderId: number, characterId = 1) => ({
+      ...undercut(orderId),
+      characterId,
+      systemId: amarr,
+    });
+    const inJita = (orderId: number, characterId = 1) => ({
+      ...undercut(orderId),
+      characterId,
+      systemId: jita,
+    });
+
+    it('leaves out orders in a system the owning character is not in', () => {
+      const rows = [inAmarr(1), inJita(2), inAmarr(3)];
+      const at = new Map([[1, jita]]);
+      expect(workThroughQueue(rows, at).map((r) => r.orderId)).toEqual([2]);
+    });
+
+    it('reads each order against its own character', () => {
+      const rows = [inJita(1, 1), inJita(2, 2)];
+      const at = new Map([
+        [1, jita],
+        [2, amarr],
+      ]);
+      expect(workThroughQueue(rows, at).map((r) => r.orderId)).toEqual([1]);
+    });
+
+    it('keeps an order when its character location or its system is unknown', () => {
+      const unknownSystem = { ...undercut(4), systemId: null };
+      const rows = [inAmarr(1), inAmarr(2, 2), unknownSystem];
+      const at = new Map<number, number | null>([
+        [1, null],
+        [3, jita],
+      ]);
+      expect(workThroughQueue(rows, at).map((r) => r.orderId)).toEqual([1, 2, 4]);
+    });
+  });
 });
 
 describe('workThroughProgress', () => {

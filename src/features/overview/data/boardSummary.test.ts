@@ -41,6 +41,7 @@ function makeRow(overrides: Partial<OpenOrderRow> = {}): OpenOrderRow {
     volumeTotal: 10,
     locationId: 60003760,
     regionId: 10000002,
+    systemId: null,
     stationName: null,
     issued: '2026-09-01T00:00:00Z',
     durationDays: 90,

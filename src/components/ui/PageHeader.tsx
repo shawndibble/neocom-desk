@@ -53,7 +53,7 @@ export function PageHeader({
       <div
         className={cx(
           'flex min-w-0 flex-1 items-center gap-2 self-stretch md:contents',
-          singleLine ? 'flex-nowrap' : 'flex-wrap'
+          singleLine && !actionsOwnRow ? 'flex-nowrap' : 'flex-wrap'
         )}
       >
         {h1}
