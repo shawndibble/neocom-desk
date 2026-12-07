@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -149,7 +150,7 @@ await mkdir(raw, { recursive: true });
 const manifest = [];
 for (const set of sets.values()) {
   const entry = { name: set.name };
-  for (const key of ['albedo', 'material', 'roughness', 'glow']) {
+  for (const key of ['albedo', 'material', 'roughness', 'glow', 'normal']) {
     entry[key] = null;
     if (!set[key]) continue;
     try {
@@ -182,6 +183,7 @@ execFileSync(
 );
 
 const hashed = new Map();
+const normalSets = [];
 for (const { name } of manifest) {
   const file = join(out, 'sets', `${name}.webp`);
   const hash = createHash('md5')
@@ -190,6 +192,11 @@ for (const { name } of manifest) {
     .slice(0, 8);
   await rename(file, join(out, 'sets', `${name}.${hash}.webp`));
   hashed.set(name, `${name}.${hash}`);
+  const normalFile = join(out, 'sets', `${name}.n.webp`);
+  if (existsSync(normalFile)) {
+    await rename(normalFile, join(out, 'sets', `${name}.${hash}.n.webp`));
+    normalSets.push(`${name}.${hash}`);
+  }
 }
 for (const [hull, parts] of Object.entries(hulls)) {
   hulls[hull] = parts.map((name) => (name === null ? null : (hashed.get(name) ?? null)));
@@ -198,7 +205,7 @@ await rm(raw, { recursive: true, force: true });
 
 await writeFile(
   join(out, 'skins.json'),
-  JSON.stringify({ build, types, hulls, engines, lights, factions })
+  JSON.stringify({ build, types, hulls, engines, lights, normalSets, factions })
 );
 console.log(
   `${Object.keys(types).length} types, ${Object.keys(hulls).length} hulls, ${sets.size} texture sets, ${Object.keys(factions).length} factions`

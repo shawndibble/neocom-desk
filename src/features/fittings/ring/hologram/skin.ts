@@ -24,6 +24,7 @@ export type Light = [
 
 export interface Skin {
   sets: (ImageBitmap | null)[];
+  normals: (ImageBitmap | null)[];
   colors: SkinColors;
   engines: number[][];
   lights: Light[];
@@ -34,6 +35,7 @@ interface SkinIndex {
   hulls: Record<string, (string | null)[]>;
   engines?: Record<string, number[][]>;
   lights?: Record<string, Light[]>;
+  normalSets?: string[];
   factions: Record<string, SkinColors>;
 }
 
@@ -68,18 +70,18 @@ export async function loadSkin(
   const colors = faction === undefined ? undefined : skins?.factions[faction];
   if (!names || !colors || names.length !== partCount) return null;
   const cache = new Map<string, Promise<ImageBitmap>>();
-  const image = (name: string) => {
-    let loaded = cache.get(name);
+  const image = (file: string) => {
+    let loaded = cache.get(file);
     if (!loaded) {
-      loaded = fetch(`${BASE}sets/${name}.webp`, { signal })
+      loaded = fetch(`${BASE}sets/${file}.webp`, { signal })
         .then((response) => {
-          if (!response.ok) throw new Error(`${name}: ${response.status}`);
+          if (!response.ok) throw new Error(`${file}: ${response.status}`);
           return response.blob();
         })
         .then((blob) =>
           createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
         );
-      cache.set(name, loaded);
+      cache.set(file, loaded);
     }
     return loaded;
   };
@@ -92,8 +94,15 @@ export async function loadSkin(
     throw failed.reason;
   }
   const sets = settled.map((result) => (result.status === 'fulfilled' ? result.value : null));
+  const withNormals = new Set(skins?.normalSets);
+  const normals = await Promise.all(
+    names.map((name) =>
+      name !== null && withNormals.has(name) ? image(`${name}.n`).catch(() => null) : null
+    )
+  );
   return {
     sets,
+    normals,
     colors,
     engines: skins?.engines?.[hull ?? ''] ?? [],
     lights: skins?.lights?.[hull ?? ''] ?? [],

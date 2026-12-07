@@ -123,6 +123,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     });
   };
   let skinTextures: (WebGLTexture | null)[] = [];
+  let skinNormals: (WebGLTexture | null)[] = [];
   let colors: Skin['colors'] | null = null;
   let fill = 0;
   let time = 0;
@@ -162,7 +163,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
         gl.activeTexture(gl.TEXTURE2);
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, textures.normalMaps[i]!);
+        gl.bindTexture(gl.TEXTURE_2D, skinNormals[i] ?? textures.normalMaps[i]!);
         gl.drawElements(gl.TRIANGLES, triangles * 3, gl.UNSIGNED_INT, first * 12);
       }
       first += triangles;
@@ -242,6 +243,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     draw,
     setSkin(skin: Skin) {
       skinTextures = skin.sets.map((image) => (image ? createTexture(gl, [image]) : null));
+      skinNormals = skin.normals.map((image) => (image ? createTexture(gl, [image]) : null));
       colors = skin.colors;
       engines = skin.engines.slice(0, 8);
       const lights = skin.lights.slice(0, 64);
