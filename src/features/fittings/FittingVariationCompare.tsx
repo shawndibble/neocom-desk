@@ -46,7 +46,7 @@ export function FittingVariationCompare({
     <tr>
       <th
         colSpan={rows.length + 2}
-        className="sticky left-0 bg-panel-2 px-1.5 py-1 text-left text-xs font-semibold uppercase tracking-wide text-text-dim"
+        className="sticky left-0 bg-panel-2 px-1.5 py-1 text-left text-xs font-semibold uppercase tracking-widest text-text-dim"
       >
         {label}
       </th>
