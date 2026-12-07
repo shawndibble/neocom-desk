@@ -75,3 +75,94 @@ export function partSets(partKeys, areas) {
   );
   return { sets, ambiguous };
 }
+
+const AREA_MATERIAL_CLASS = 'EveSOFDataAreaMaterial';
+
+export function parseFactionMaterials(bytes) {
+  const { strings, dataStart } = stringTables(bytes);
+  const classId = strings.indexOf(AREA_MATERIAL_CLASS);
+  if (classId < 0) return null;
+  for (let at = dataStart; at + 10 <= bytes.length; at++) {
+    const size = bytes.readUInt32LE(at + 4);
+    const isMaterialSet =
+      bytes.readUInt32LE(at) !== 0 &&
+      bytes.readUInt16LE(at + 8) === classId &&
+      at + 8 + size <= bytes.length &&
+      (size - 2) % 4 === 0;
+    if (!isMaterialSet) continue;
+    const slots = {};
+    for (let member = at + 10; member < at + 8 + size; member += 4) {
+      const slot = /^material([1-4])$/.exec(strings[bytes.readUInt16LE(member)] ?? '');
+      if (slot) slots[slot[1]] = strings[bytes.readUInt16LE(member + 2)];
+    }
+    const names = ['1', '2', '3', '4'].map((slot) => slots[slot]);
+    return names.every(Boolean) ? names : null;
+  }
+  return null;
+}
+
+const FAMILY_COLORS = {
+  black: [0.05, 0.05, 0.055],
+  blue: [0.1, 0.25, 0.7],
+  brass: [0.7, 0.55, 0.2],
+  brown: [0.4, 0.24, 0.12],
+  chrome: [0.8, 0.8, 0.82],
+  copper: [0.72, 0.4, 0.25],
+  gold: [0.85, 0.65, 0.2],
+  green: [0.15, 0.45, 0.2],
+  grey: [0.35, 0.36, 0.38],
+  orange: [0.9, 0.4, 0.08],
+  red: [0.7, 0.07, 0.06],
+  silver: [0.75, 0.76, 0.78],
+  white: [0.85, 0.85, 0.84],
+  yellow: [0.95, 0.7, 0.08],
+};
+const DARK_TONES = new Set([
+  'charcoal',
+  'deadstar',
+  'midnight',
+  'obsidian',
+  'onyx',
+  'darksteel',
+  'gunmetal',
+  'machine',
+  'graphite',
+  'darknavy',
+  'darkfrost',
+  'deepocean',
+  'pine',
+  'uranium',
+  'blood',
+  'berry',
+]);
+const PALE_TONES = new Set(['pale', 'ghost', 'ivory', 'bone', 'cold', 'frost', 'sand', 'dust']);
+const METAL_FINISHES = new Set(['metallic', 'polished', 'brushed']);
+const NEUTRAL_FAMILIES = new Set(['black', 'grey', 'chrome', 'silver', 'gold', 'copper', 'brass']);
+const FINISH_ROUGHNESS = {
+  polished: 0.15,
+  coated: 0.25,
+  enamel: 0.3,
+  metallic: 0.35,
+  brushed: 0.45,
+  matt: 0.75,
+};
+const FALLBACK = { color: [0.3, 0.3, 0.32], metal: 0.5, rough: 0.5 };
+
+const round = (value) => Math.round(value * 1000) / 1000;
+
+export function surfaceOf(materialName) {
+  const [family, tone, finish] = materialName.split('_');
+  const base = FAMILY_COLORS[family];
+  if (!base) return FALLBACK;
+  const lightness = DARK_TONES.has(tone) ? 0.45 : 1;
+  const colour = base.map((channel) => {
+    const toned = channel * lightness;
+    return PALE_TONES.has(tone) ? toned + (1 - toned) * 0.35 : toned;
+  });
+  const metallic = METAL_FINISHES.has(finish) || METAL_FINISHES.has(tone);
+  return {
+    color: colour.map(round),
+    metal: metallic ? (NEUTRAL_FAMILIES.has(family) ? 0.9 : 0.5) : 0,
+    rough: FINISH_ROUGHNESS[finish] ?? FINISH_ROUGHNESS[tone] ?? 0.5,
+  };
+}

@@ -68,6 +68,15 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     gl.enable(gl.CULL_FACE);
     select(programs.skin);
     gl.uniform3fv(programs.skin.uniform('primary'), colors.primary);
+    const slots = Array.from({ length: 4 }, (_, i) => colors!.materials[i] ?? colors!.materials[0]);
+    gl.uniform3fv(
+      programs.skin.uniform('slotColor'),
+      slots.flatMap((slot) => slot?.color ?? [0.3, 0.3, 0.3])
+    );
+    gl.uniform2fv(
+      programs.skin.uniform('slotSurface'),
+      slots.flatMap((slot) => [slot?.metal ?? 0.5, slot?.rough ?? 0.5])
+    );
     gl.uniform3fv(programs.skin.uniform('secondary'), colors.secondary);
     gl.uniform1f(programs.skin.uniform('fill'), fill);
     gl.activeTexture(gl.TEXTURE3);

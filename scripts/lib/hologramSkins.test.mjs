@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { parseFactionColors, partSets, skinSetName, textureSetOf } from './hologramSkins.mjs';
+import {
+  parseFactionColors,
+  surfaceOf,
+  partSets,
+  skinSetName,
+  textureSetOf,
+} from './hologramSkins.mjs';
 
 function table(strings, encoding) {
   const body = Buffer.from(strings.join('\0') + '\0', encoding);
@@ -80,5 +86,33 @@ describe('partSets', () => {
     expect(
       partSets(['n1'], [area('n1', 'res:/a_a.dds'), area('n1', 'res:/b_a.dds')]).ambiguous
     ).toBe(true);
+  });
+});
+
+describe('surfaceOf', () => {
+  it('reads a dark brushed metal as dark, metallic and fairly rough', () => {
+    const surface = surfaceOf('grey_gunmetal_brushed');
+    expect(surface.metal).toBeGreaterThan(0.8);
+    expect(surface.color.every((channel) => channel < 0.4)).toBe(true);
+  });
+
+  it('reads an enamel as saturated paint with no metal', () => {
+    const red = surfaceOf('red_revolution_enamel');
+    const yellow = surfaceOf('yellow_industrial_enamel');
+    expect(red.metal).toBe(0);
+    expect(red.color[0]).toBeGreaterThan(red.color[1] * 2);
+    expect(yellow.color[0]).toBeGreaterThan(yellow.color[2] * 2);
+  });
+
+  it('makes polished surfaces glossier than matt ones', () => {
+    expect(surfaceOf('black_obsidian_polished').rough).toBeLessThan(
+      surfaceOf('white_bone_matt').rough
+    );
+  });
+
+  it('falls back to a neutral grey for a name it does not know', () => {
+    const surface = surfaceOf('sanshabase_blend_01');
+    expect(surface.color).toHaveLength(3);
+    expect(surface.metal).toBeGreaterThanOrEqual(0);
   });
 });

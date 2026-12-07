@@ -1,4 +1,11 @@
+export interface SkinMaterial {
+  color: [number, number, number];
+  metal: number;
+  rough: number;
+}
+
 export interface SkinColors {
+  materials: SkinMaterial[];
   primary: [number, number, number];
   secondary: [number, number, number];
   tertiary: [number, number, number];

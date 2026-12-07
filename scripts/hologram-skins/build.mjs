@@ -4,7 +4,12 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { parseFactionColors, partSets } from '../lib/hologramSkins.mjs';
+import {
+  parseFactionColors,
+  parseFactionMaterials,
+  surfaceOf,
+  partSets,
+} from '../lib/hologramSkins.mjs';
 
 const USAGE = `Usage: node scripts/hologram-skins/build.mjs --hologram <checkout of EVEShipFit/hologram> [options]
 
@@ -82,11 +87,12 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
 const factions = {};
 for (const faction of new Set(Object.values(types).map(([, name]) => name))) {
   try {
-    const colors = parseFactionColors(
-      await open(`res:/dx9/model/spaceobjectfactory/factions/${faction}.black`)
-    );
-    if (colors) factions[faction] = colors;
-    else problems.push(`faction ${faction}: no colours`);
+    const bytes = await open(`res:/dx9/model/spaceobjectfactory/factions/${faction}.black`);
+    const colors = parseFactionColors(bytes);
+    const materials = parseFactionMaterials(bytes);
+    if (colors) {
+      factions[faction] = { ...colors, materials: (materials ?? []).map(surfaceOf) };
+    } else problems.push(`faction ${faction}: no colours`);
   } catch (error) {
     problems.push(`faction ${faction}: ${error.message}`);
   }
