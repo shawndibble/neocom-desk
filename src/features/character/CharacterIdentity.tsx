@@ -43,7 +43,7 @@ export function CharacterIdentity({ characterId, identity, aside }: CharacterIde
       <div className="flex h-7 items-center gap-x-3">
         <h1
           tabIndex={-1}
-          className="max-w-full min-w-0 text-lg leading-7 font-semibold tracking-wider uppercase focus:outline-none md:text-xl md:tracking-widest"
+          className="max-w-full min-w-0 text-base leading-7 font-semibold tracking-widest uppercase focus:outline-none md:text-xl"
         >
           <Tooltip content={t('characters.showInfo')}>
             <Link
