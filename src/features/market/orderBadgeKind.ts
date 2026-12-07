@@ -1,6 +1,7 @@
 import { approxIsk } from '@/features/campaigns/turnInContent';
 import { fixed1 } from '@/lib/fixedFormat';
 import type { Translate } from '@/lib/translate';
+import { problemRank } from './openOrdersModel';
 import type { OrderAdviceInput } from './orderRowSummary';
 import type { OrderBadgeKind } from './OrderProblemBadge';
 
@@ -79,4 +80,8 @@ export function orderBadgeFor(row: OrderAdviceInput): OrderBadgeChoice | null {
       if (row.station.bestPrice !== null) return { kind: row.isBuyOrder ? 'topBid' : 'best' };
       return null;
   }
+}
+
+export function badgeSortValue(row: OrderAdviceInput): number {
+  return orderBadgeFor(row)?.gapPct ?? -1 - problemRank(row.problem);
 }
