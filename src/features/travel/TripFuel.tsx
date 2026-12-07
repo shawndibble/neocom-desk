@@ -171,7 +171,10 @@ export function useTripFuelCost(
           size="sm"
           className="-my-2 ml-1 align-middle"
           onClick={() => {
-            void writeToClipboard(multibuyText([{ name, quantity: shortage }])).then(() => flash());
+            writeToClipboard(multibuyText([{ name, quantity: shortage }])).then(
+              () => flash(),
+              () => {}
+            );
           }}
         />
       )}
