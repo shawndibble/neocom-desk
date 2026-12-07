@@ -1,0 +1,72 @@
+import { execFile } from 'node:child_process';
+import { readdir } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { parseArgs } from 'node:util';
+
+const run = promisify(execFile);
+
+const { values } = parseArgs({
+  options: {
+    dir: { type: 'string', default: '.cache/hologram-skins' },
+    bucket: { type: 'string', default: 'neocom-snapshots' },
+    prefix: { type: 'string', default: 'hologram-skins' },
+    'dry-run': { type: 'boolean', default: false },
+  },
+});
+
+const dir = resolve(values.dir);
+
+function put(key, file, contentType, cacheControl) {
+  return run(
+    'npx',
+    [
+      '-y',
+      'wrangler@4',
+      'r2',
+      'object',
+      'put',
+      `${values.bucket}/${key}`,
+      '--remote',
+      '--file',
+      file,
+      '--content-type',
+      contentType,
+      '--cache-control',
+      cacheControl,
+    ],
+    { maxBuffer: 2 ** 24 }
+  );
+}
+
+const names = (await readdir(join(dir, 'sets'))).filter((name) => name.endsWith('.webp'));
+const queue = [...names];
+let uploaded = 0;
+await Promise.all(
+  Array.from({ length: 4 }, async () => {
+    for (let name = queue.shift(); name !== undefined; name = queue.shift()) {
+      if (!values['dry-run']) {
+        await put(
+          `${values.prefix}/sets/${name}`,
+          join(dir, 'sets', name),
+          'image/webp',
+          'public, max-age=31536000, immutable'
+        );
+      }
+      uploaded++;
+      if (uploaded % 25 === 0) console.log(`${uploaded} of ${names.length}`);
+    }
+  })
+);
+
+if (!values['dry-run']) {
+  await put(
+    `${values.prefix}/skins.json`,
+    join(dir, 'skins.json'),
+    'application/json',
+    'public, max-age=300'
+  );
+}
+console.log(
+  `${values['dry-run'] ? 'would upload' : 'uploaded'} ${uploaded} sets and skins.json to ${values.bucket}/${values.prefix}/`
+);
