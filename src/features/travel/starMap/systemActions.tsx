@@ -76,7 +76,7 @@ export function useSystemActions(
     onClick: toggleAvoid,
   };
   const reason = full
-    ? t('travel.starMap.jumpDrive.jumpHereFull')
+    ? t('travel.starMap.jumpDrive.jumpHereFull', { count: MAX_STOPS })
     : lit
       ? null
       : t('travel.starMap.jumpDrive.jumpHereUnlit');

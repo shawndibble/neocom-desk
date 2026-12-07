@@ -1,6 +1,12 @@
 import { lightYearDistance, type SystemPosition } from './jumpDrive';
-import type { JumpDriveClassId } from './jumpDriveReach';
-import { jumpWayFacts, type JumpHop, type JumpStart, type JumpWayFacts } from './jumpLegs';
+import { JUMP_DRIVE_CLASSES, type JumpDriveClassId } from './jumpDriveReach';
+import {
+  distanceFactorOf,
+  jumpWayFacts,
+  type JumpHop,
+  type JumpStart,
+  type JumpWayFacts,
+} from './jumpLegs';
 
 export function chainHops(
   startId: number,
@@ -18,13 +24,9 @@ export function chainHops(
   return hops;
 }
 
-const CLASS_DISTANCE_FACTOR: Partial<Record<JumpDriveClassId, number>> = {
-  blackOps: 0.25,
-  jumpFreighter: 0.1,
-};
-
 export function classDistanceFactor(id: JumpDriveClassId): number {
-  return CLASS_DISTANCE_FACTOR[id] ?? 1;
+  const shipClass = JUMP_DRIVE_CLASSES.find((c) => c.id === id);
+  return shipClass ? distanceFactorOf(shipClass.groupIds[0]) : 1;
 }
 
 export interface HopFigures {

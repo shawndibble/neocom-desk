@@ -25,6 +25,10 @@ const JUMP_FREIGHTER_GROUP_ID = 902;
 const RANGE_GAIN_PER_LEVEL = 0.2;
 const FUEL_CUT_PER_LEVEL = 0.1;
 
+export function distanceFactorOf(groupId: number): number {
+  return groupId === BLACK_OPS_GROUP_ID ? 0.25 : groupId === JUMP_FREIGHTER_GROUP_ID ? 0.1 : 1;
+}
+
 export function hullJumpDrive(
   groupId: number,
   [rangeLy, fuelTypeId, fuelPerLy]: HullJumpDrive,
@@ -35,8 +39,7 @@ export function hullJumpDrive(
     rangeLy: rangeLy * (1 + RANGE_GAIN_PER_LEVEL * calibrationLevel),
     fuelTypeId,
     fuelPerLy: fuelPerLy * (1 - FUEL_CUT_PER_LEVEL * conservationLevel),
-    distanceFactor:
-      groupId === BLACK_OPS_GROUP_ID ? 0.25 : groupId === JUMP_FREIGHTER_GROUP_ID ? 0.1 : 1,
+    distanceFactor: distanceFactorOf(groupId),
   };
 }
 

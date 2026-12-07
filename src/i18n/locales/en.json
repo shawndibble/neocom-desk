@@ -18923,7 +18923,7 @@
         "jumpHere": "Jump here",
         "jumpHereName": "Jump to {{system}}",
         "jumpHereUnlit": "Not a landing in Jump Drive Range.",
-        "jumpHereFull": "A jump plan holds at most 10 jumps.",
+        "jumpHereFull": "A jump plan holds at most {{count}} jumps.",
         "plan": "Jump plan",
         "hop": "{{from}} → {{to}}",
         "hopFacts": "{{ly}} LY · wait {{wait}} · fatigue {{fatigue}}",

@@ -20,6 +20,7 @@ import { drawChevrons, drawRoadCasing, drawRoadLine, JUMP_DASH, ROUTE_COLOR } fr
 
 export const order = 30;
 
+const NO_LIT: ReadonlySet<number> = new Set();
 const LIT_RADIUS = 6;
 const DOCK_RADIUS = 9;
 const ORIGIN_RADIUS = 9;
@@ -68,7 +69,7 @@ export default function JumpDriveRangeOverlay() {
   );
 
   useEffect(() => {
-    if (reach) setLit(reach);
+    setLit(reach ?? NO_LIT);
   }, [reach, setLit]);
 
   const chain = useMemo(
@@ -88,6 +89,13 @@ export default function JumpDriveRangeOverlay() {
     waitMinutes: f.waitMinutes,
     fatigueMinutes: f.fatigueMinutes,
   }));
+  const sendable =
+    drive?.hasFuel === true &&
+    !!trip &&
+    trip !== NO_TRIP &&
+    rangeLy !== null &&
+    chain.length === hops.length &&
+    chain.every((hop) => hop.kind === 'jump' && hop.distanceLy <= rangeLy);
   const chainIds = useMemo(() => (startId === null ? [] : [startId, ...hops]), [startId, hops]);
 
   const docked = useMemo(() => {
@@ -157,10 +165,10 @@ export default function JumpDriveRangeOverlay() {
       {chain.length > 0 && (
         <JumpPlan
           rows={rows}
-          canSend={drive?.hasFuel === true && !!trip && trip !== NO_TRIP}
+          canSend={sendable}
           onUndo={undoHop}
           onSend={() => {
-            if (startId === null || !trip) return;
+            if (!sendable || startId === null || !trip) return;
             void useRouteJumpsEnabled.getState().setValue(true);
             trip.setJumpPlan(startId, hops);
             clear();
