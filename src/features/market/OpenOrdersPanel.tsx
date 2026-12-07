@@ -87,6 +87,7 @@ import { useOpenOrderTableColumns } from './openOrdersTableColumns';
 import { OpenOrdersFilterFields } from './OpenOrdersFilterFields';
 import { useOpenOrdersFilterState } from './useOpenOrdersFilterState';
 import { useOpenOrdersWorkThrough } from './useOpenOrdersWorkThrough';
+import { useStructureSystems } from './useStructureSystems';
 import { useSystemNames } from './useSystemNames';
 import { FixListSummary, HealthyFold, ListNotes } from './OpenOrdersFixListParts';
 import { useTurnInOffers } from '@/features/campaigns/useTurnIns';
@@ -223,12 +224,13 @@ export function OpenOrdersPanel({
     return m;
   }, [snapshot]);
 
+  const structureSystems = useStructureSystems(snapshot);
   const stationSystemIds = useMemo(() => {
-    const m = new Map<number, number>();
+    const m = new Map(structureSystems);
     if (!snapshot) return m;
     for (const [locationId, station] of snapshot.npcStations) m.set(locationId, station.systemId);
     return m;
-  }, [snapshot]);
+  }, [snapshot, structureSystems]);
 
   const allRows = useMemo(() => {
     if (!snapshot) return [];

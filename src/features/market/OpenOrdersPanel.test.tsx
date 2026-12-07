@@ -50,6 +50,9 @@ vi.mock('@/sde/loadMarketSde', () => ({ loadNpcStations: vi.fn() }));
 vi.mock('@/sde/universeRecords', () => ({
   systemName: vi.fn(async (id: number) => (id === 30000142 ? 'Jita' : null)),
 }));
+vi.mock('@/features/character/structures', () => ({
+  loadStructureSystemId: vi.fn(async () => null),
+}));
 vi.mock('@/features/character/location', () => ({
   loadCharacterSolarSystemId: vi.fn(async () => null),
 }));

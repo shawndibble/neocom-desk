@@ -36,9 +36,10 @@ export function useOpenOrdersWorkThrough({
   );
   const characterSystems = useKeyedLoad(characterKey === '' ? null : characterKey, loadSystems);
   const systemsByCharacter = characterSystems.data;
+  const locationsPending = characterSystems.status === 'loading';
   const workQueue = useMemo(
-    () => workThroughQueue(sortedRows, systemsByCharacter),
-    [sortedRows, systemsByCharacter]
+    () => (locationsPending ? [] : workThroughQueue(sortedRows, systemsByCharacter)),
+    [sortedRows, systemsByCharacter, locationsPending]
   );
   const openInEveCharacterIds = useCharacterIdsWithScopes(
     requiredScopesForEndpoints(OPEN_IN_EVE_ENDPOINTS)
