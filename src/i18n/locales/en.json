@@ -19667,6 +19667,7 @@
       "jumps_other": "{{count}} j",
       "noRoute": "no stargate route",
       "noRouteHint": "No stargate route connects {{from}} and {{to}}. Remove the stop, or pick another.",
+      "noRouteHighsecHint": "A {{ship}} can't enter high-sec, and no route connects {{from}} and {{to}} without it. Remove the stop, pick another, or pick another ship.",
       "tableLabel": "Systems on leg {{number}}"
     },
     "ways": {
