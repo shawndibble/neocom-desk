@@ -102,6 +102,7 @@ export interface RouteRules {
   preference: RoutePreferenceKind;
   securityPenalty: number;
   avoid: readonly number[];
+  barredFromHighsec?: boolean;
 }
 
 export interface TravelSettingsState extends RouteRules {

@@ -186,6 +186,14 @@ describe('routeThroughHoles', () => {
 });
 
 describe('legWays', () => {
+  it('never routes through a closed system, even on the gates way', () => {
+    const ways = legWays(GRAPH, START, END, { closed: (id) => id === W2 }, ALL_HOLES);
+    expect(ways[0]).toEqual({ way: 'gates', route: { kind: 'no-route' } });
+    for (const { route } of ways) {
+      if (route.kind === 'route') expect(route.systems).not.toContain(W2);
+    }
+  });
+
   it('lists gates only, and each hub with a hole, by the cheapest way through it', () => {
     expect(legWays(GRAPH, START, END, NETWORK, ALL_HOLES)).toEqual([
       { way: 'gates', route: { kind: 'route', systems: BY_GATE } },
