@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Checkbox, IconButton, IskAmount, TypeIcon } from '@/components/ui';
 import { ColumnPickerMenu } from '@/components/ui/ColumnPickerMenu';
+import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/components/ui/DataTable';
 import type { DataTableGroupBy } from '@/components/ui/dataTableTypes';
 import * as Icon from '@/components/ui/icons';
@@ -230,17 +231,19 @@ export function FittingVariationsPanel({
     render: (row) => {
       const ticked = view.picked.includes(row.typeId);
       return (
-        <Checkbox
-          aria-label={t('fittings.variations.pickRow', { name: row.name })}
-          checked={ticked}
-          disabled={!ticked && view.picked.length >= MAX_PICKED}
-          title={
-            !ticked && view.picked.length >= MAX_PICKED
-              ? t('fittings.variations.pickLimit')
-              : undefined
-          }
-          onChange={() => dispatch({ type: 'pick', typeId: row.typeId })}
-        />
+        <label className={touchCheckboxLabelClassName}>
+          <Checkbox
+            aria-label={t('fittings.variations.pickRow', { name: row.name })}
+            checked={ticked}
+            disabled={!ticked && view.picked.length >= MAX_PICKED}
+            title={
+              !ticked && view.picked.length >= MAX_PICKED
+                ? t('fittings.variations.pickLimit')
+                : undefined
+            }
+            onChange={() => dispatch({ type: 'pick', typeId: row.typeId })}
+          />
+        </label>
       );
     },
   };

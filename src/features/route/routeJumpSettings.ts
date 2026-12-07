@@ -42,7 +42,7 @@ export interface RouteJumpSetup {
   key: string;
   systems: readonly JumpSystem[];
   positions: ReadonlyMap<number, SystemPosition>;
-  drive: JumpDriveOptions;
+  drive: JumpDriveOptions & { fuelTypeId: number };
   docks: ReadonlySet<number> | null;
 }
 
@@ -113,7 +113,8 @@ export function useRouteJump(): RouteJump {
       return { setup: null, ready: false, unavailable: false, skills };
     }
     const hull = hullJumpDrive(ship.groupId, ship.drive, skills.calibration, skills.conservation);
-    const drive: JumpDriveOptions = {
+    const drive: JumpDriveOptions & { fuelTypeId: number } = {
+      fuelTypeId: hull.fuelTypeId,
       rangeLy: range === 'short' ? hull.rangeLy * SHORT_JUMP_SHARE : hull.rangeLy,
       fuelPerLy: hull.fuelPerLy,
       distanceFactor: hull.distanceFactor,

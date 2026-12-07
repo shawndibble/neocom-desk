@@ -291,6 +291,7 @@ export function RouteSafetyTab({ tabBar, tabsId }: TravelTabProps) {
               onSetUpBridges={setBridgeDialog}
               jumpUnavailable={jumpDrive.unavailable}
               startNote={jumpStart.note}
+              fuelTypeId={jumpDrive.setup?.drive.fuelTypeId ?? null}
               arriveBy={
                 jumpDrive.setup && arrive.arriveAt !== null
                   ? {
@@ -380,10 +381,12 @@ function RouteBody({
   onSetUpBridges,
   jumpUnavailable,
   startNote,
+  fuelTypeId,
   arriveBy,
 }: {
   state: RouteSafetyState;
   arriveBy: Omit<ArriveByInput, 'hops'> | null;
+  fuelTypeId: number | null;
   jumpUnavailable: boolean;
   multiStop: boolean;
   nameOf: (systemId: number) => string;
@@ -429,6 +432,18 @@ function RouteBody({
         : null;
       const massBlocked = check ? check.blocked + check.bridgeBlocked : 0;
       const onlyLeg = state.legs[0];
+      const startId = onlyLeg?.from;
+      const fuel =
+        startId !== undefined && fuelTypeId !== null && mass.ship
+          ? {
+              typeId: fuelTypeId,
+              shipTypeId: mass.ship.typeId,
+              systemId: startId,
+              systemName: nameOf(startId),
+            }
+          : undefined;
+      const jumpLegs = state.legs.filter((leg) => leg.ways.some((way) => way.inUse && way.jump));
+      const fuelOnLegOne = jumpLegs.length === 1 && jumpLegs[0] === onlyLeg;
       const holeRows: HoleRowProps = {
         holesFetchedAt: holesState.kind === 'ready' ? holesState.fetchedAt : null,
         now: holesState.kind === 'ready' ? holesState.now : 0,
@@ -439,6 +454,7 @@ function RouteBody({
         bridges,
         onSetUpBridges,
         startNote,
+        fuel: fuelOnLegOne ? fuel : undefined,
       };
       return (
         <Panel>
@@ -453,6 +469,8 @@ function RouteBody({
                   {trip.jump && (state.legs.length > 1 || arriveBy) && (
                     <TripJumpTotals
                       jump={trip.jump}
+                      fuel={fuel}
+                      hideFuel={fuelOnLegOne}
                       arriveOnly={state.legs.length === 1}
                       arrive={arriveBy ? { ...arriveBy, hops: hopsOf(trip.rows) } : undefined}
                     />
