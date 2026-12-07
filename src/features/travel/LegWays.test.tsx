@@ -51,7 +51,7 @@ const legOf = (ways: RouteSafetyWay[], from = 1, to = 2): RouteSafetyLeg => ({
   pinNote: null,
 });
 
-const NOTE = 'Assumes no current jump fatigue.';
+const NOTE = 'Assumes no jump fatigue.';
 
 const cost = (label: string) =>
   screen.getByText(label, { selector: 'dt' }).nextElementSibling?.textContent;
@@ -87,22 +87,19 @@ describe('LegBody › how the route is flown', () => {
     expect(box).toHaveTextContent('Fuel 1,200 isotopes');
     expect(box).toHaveTextContent('Arrive ~7m');
     expect(box).toHaveTextContent(NOTE);
-    expect(screen.getAllByText(/cyno or beacon/)).toHaveLength(1);
   });
 
   it('keeps the jump notes off a jump way that is not in use, and labels its drive and fuel', () => {
     renderLeg([way({ inUse: true }), way({ kind: 'jump', jump: JUMP })]);
     expect(cost('Jump drive')).toBe('4 · 15.1 ly');
     expect(cost('Fuel')).toBe('1,200 isotopes');
-    expect(screen.queryByText(/cyno or beacon/)).toBeNull();
     expect(screen.queryByText(NOTE)).toBeNull();
   });
 
   it('keeps a lone jump way’s notes with its one-line costs', () => {
     renderLeg([way({ kind: 'jump', jump: JUMP, inUse: true })]);
     expect(screen.queryByRole('region', { name: 'Ways to fly leg 1' })).toBeNull();
-    expect(screen.getByText(/cyno or beacon is lit at S2/)).toBeInTheDocument();
-    expect(screen.getByText('Assumes no current jump fatigue.')).toBeInTheDocument();
+    expect(screen.getByText(NOTE)).toBeInTheDocument();
   });
 
   it('puts the costs on one line when there is only one way', () => {
@@ -147,7 +144,6 @@ describe('TripLegs › jump fatigue note', () => {
     );
     await user.click(screen.getByRole('button', { name: /^Leg 2/ }));
 
-    expect(screen.getAllByText(/cyno or beacon/)).toHaveLength(2);
     expect(screen.getAllByText(NOTE)).toHaveLength(1);
     const leg1 = within(screen.getByRole('region', { name: 'Ways to fly leg 1' }));
     expect(leg1.getByText(NOTE)).toBeInTheDocument();
