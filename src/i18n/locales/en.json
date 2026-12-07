@@ -5119,6 +5119,14 @@
       "communities": {
         "title": "EVE Online with Friends: Share Blueprints and Fits, Split the Fleet's Loot",
         "link": "Playing as a group"
+      },
+      "traderRun": {
+        "title": "EVE Online Trading: Haul Amarr to Jita and Keep Your Sell Orders on Top",
+        "link": "A trader's run"
+      },
+      "secondAgent": {
+        "title": "EVE Online Mission Hubs: Find a Level 4 Agent Near You on the Star Map",
+        "link": "Find an agent"
       }
     },
     "screenshotEnlarge": "Enlarge: {{alt}}",
@@ -24583,8 +24591,7 @@
       "build": "Build",
       "fly": "Fly",
       "corp": "Run a corp",
-      "social": "Stay in touch",
-      "tips": "Quick tips"
+      "social": "Stay in touch"
     },
     "library": {
       "promo": {
@@ -24635,9 +24642,13 @@
         "name": "Play with friends",
         "summary": "Share fits, plans and blueprints with your group, sell to a buyback and split the fleet's loot."
       },
-      "pasteAnything": {
-        "name": "Paste anything from EVE",
-        "summary": "Copy loot, a fit, a skill plan, a local list or a D-Scan in the game and paste it on any page: it opens where it belongs."
+      "traderRun": {
+        "name": "A trader's run",
+        "summary": "Haul a load from Amarr to Jita, keep your sell orders on top and see what the run really made."
+      },
+      "secondAgent": {
+        "name": "Find a mission agent",
+        "summary": "Find a backup level 4 agent on the Star Map, see which ones will talk to you and plan a safe route there."
       },
       "nearestSeller": {
         "name": "Find the nearest seller, in every region",

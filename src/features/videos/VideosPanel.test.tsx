@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@/i18n';
-import { TIP_VIDEOS, TOUR_VIDEOS, VIDEO_GROUPS, videoEmbedUrl } from './videoCatalog';
+import { TOUR_VIDEOS, VIDEO_GROUPS, videoEmbedUrl } from './videoCatalog';
 import { VideosPanel } from './VideosPanel';
 
 describe('VideosPanel', () => {
@@ -13,17 +13,6 @@ describe('VideosPanel', () => {
       VIDEO_GROUPS.reduce((count, group) => count + group.videos.length, 0)
     );
     expect(container.querySelector('iframe')).toBeNull();
-  });
-
-  it('lists the quick tips in a group of their own', () => {
-    render(<VideosPanel />);
-    const tips = within(screen.getByRole('region', { name: 'Quick tips' }));
-    expect(tips.getAllByRole('button')).toHaveLength(Object.keys(TIP_VIDEOS).length);
-    expect(
-      tips.getByRole('button', {
-        name: `Play Compare fittings (${TIP_VIDEOS.compareFits.duration})`,
-      })
-    ).toBeInTheDocument();
   });
 
   it('describes each video by its own summary, even when a group shares its id', () => {
