@@ -43,7 +43,7 @@ import { ringMaxWidth, useRingChrome } from './ring/useRingChrome';
 import { type Budget, RimGauge } from './ring/RimGauge';
 import { hardpointLabel, pct } from './ring/ringFormat';
 import { HardpointPips } from './ring/HardpointPips';
-import { Readout, ModuleStateLegend, ShipRender } from './ring/Readout';
+import { Readout, ModuleStateLegend } from './ring/Readout';
 import { ShipHologram } from './ring/ShipHologram';
 import { SlotTile } from './ring/SlotTile';
 import { CargoTile, CargoHoldReadout } from './ring/CargoTile';
@@ -279,11 +279,7 @@ export function FittingRing({
               height: pct(disc * 2),
             }}
           >
-            {!compact ? (
-              <ShipHologram key={fitting.shipTypeId} typeId={fitting.shipTypeId} />
-            ) : (
-              <ShipRender typeId={fitting.shipTypeId} />
-            )}
+            <ShipHologram key={fitting.shipTypeId} typeId={fitting.shipTypeId} compact={compact} />
           </div>
           <svg
             viewBox={`0 0 ${RING_VIEW} ${RING_VIEW}`}

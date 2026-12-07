@@ -6,7 +6,7 @@ import { ShipRender } from './Readout';
 
 type Status = 'loading' | 'shown' | 'failed';
 
-export function ShipHologram({ typeId }: { typeId: number }) {
+export function ShipHologram({ typeId, compact = false }: { typeId: number; compact?: boolean }) {
   const holder = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
   const animate = useRef(!reducedMotion);
@@ -33,6 +33,7 @@ export function ShipHologram({ typeId }: { typeId: number }) {
         const shown = await showShip(canvas, hologram, typeId, {
           signal,
           glide: false,
+          compact,
           onLost: () => setStatus('failed'),
         });
         if (!signal.aborted) setStatus('shown');
@@ -46,7 +47,7 @@ export function ShipHologram({ typeId }: { typeId: number }) {
       controller.abort();
       canvas.remove();
     };
-  }, [typeId, unavailable]);
+  }, [typeId, unavailable, compact]);
 
   if (unavailable) return <ShipRender typeId={typeId} />;
   return (

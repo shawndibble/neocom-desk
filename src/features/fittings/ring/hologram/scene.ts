@@ -7,6 +7,7 @@ import {
   gridShaders,
   hullShaders,
   engineShaders,
+  lightShaders,
   nebulaShaders,
   shadowShaders,
   skinShaders,
@@ -39,6 +40,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     skin: createProgram(gl, skinShaders),
     shadow: createProgram(gl, shadowShaders),
     engine: createProgram(gl, engineShaders),
+    light: createProgram(gl, lightShaders),
   };
   const light = createLightBuffer(gl);
   const textures = {
@@ -125,6 +127,9 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   let fill = 0;
   let time = 0;
   let engines: number[][] = [];
+  let spots: number[] = [];
+  let looks: number[] = [];
+  let lightCount = 0;
   let space = 0;
   const drawSkin = (select: (program: Program) => void) => {
     if (colors === null || fill <= 0) return;
@@ -178,6 +183,19 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       gl.depthMask(true);
       gl.disable(gl.BLEND);
     }
+    if (lightCount > 0) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.depthMask(false);
+      select(programs.light);
+      gl.uniform4fv(programs.light.uniform('spots'), spots);
+      gl.uniform4fv(programs.light.uniform('looks'), looks);
+      gl.uniform1f(programs.light.uniform('time'), time);
+      gl.uniform1f(programs.light.uniform('fill'), fill * fill);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, lightCount);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+    }
     gl.disable(gl.DEPTH_TEST);
   };
   const draw = ({ position, view }: Eye, seconds = 0) => {
@@ -226,6 +244,10 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       skinTextures = skin.sets.map((image) => (image ? createTexture(gl, [image]) : null));
       colors = skin.colors;
       engines = skin.engines.slice(0, 8);
+      const lights = skin.lights.slice(0, 64);
+      lightCount = lights.length;
+      spots = lights.flatMap(([x, y, z, size]) => [x, y, z, size]);
+      looks = lights.flatMap(([, , , , kind, rate, phase]) => [kind, rate, phase, 0]);
       renderShadow();
     },
     setFill(value: number) {

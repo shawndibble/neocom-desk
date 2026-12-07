@@ -12,16 +12,28 @@ export interface SkinColors {
   tertiary: [number, number, number];
 }
 
+export type Light = [
+  x: number,
+  y: number,
+  z: number,
+  size: number,
+  kind: number,
+  rate: number,
+  phase: number,
+];
+
 export interface Skin {
   sets: (ImageBitmap | null)[];
   colors: SkinColors;
   engines: number[][];
+  lights: Light[];
 }
 
 interface SkinIndex {
   types: Record<string, [hull: string, faction: string]>;
   hulls: Record<string, (string | null)[]>;
   engines?: Record<string, number[][]>;
+  lights?: Record<string, Light[]>;
   factions: Record<string, SkinColors>;
 }
 
@@ -80,5 +92,10 @@ export async function loadSkin(
     throw failed.reason;
   }
   const sets = settled.map((result) => (result.status === 'fulfilled' ? result.value : null));
-  return { sets, colors, engines: skins?.engines?.[hull ?? ''] ?? [] };
+  return {
+    sets,
+    colors,
+    engines: skins?.engines?.[hull ?? ''] ?? [],
+    lights: skins?.lights?.[hull ?? ''] ?? [],
+  };
 }

@@ -5,6 +5,7 @@ import {
   parseMaterial,
   tintBaseMetals,
   findEngines,
+  pickLights,
   partSets,
   skinSetName,
   textureSetOf,
@@ -222,5 +223,35 @@ describe('findEngines', () => {
 
   it('gives nothing for a hull without booster triangles', () => {
     expect(findEngines([], [])).toEqual([]);
+  });
+});
+
+describe('pickLights', () => {
+  const light = (x, scale, extra = {}) => ({
+    position: [x, 0, 0],
+    maxScale: [scale],
+    blinkRate: [0.25],
+    blinkPhase: [0.5],
+    ...extra,
+  });
+
+  it('reads the primary set, in hull units, largest first', () => {
+    const sets = [
+      { name: 'police', items: [light(1, 9)] },
+      { name: 'primary skinned', items: [light(10, 2), light(20, 6, { colorType: 1 })] },
+    ];
+    expect(pickLights(sets, [0, 0, 0], 10)).toEqual([
+      [2, 0, 0, 0.6, 1, 0.25, 0.5],
+      [1, 0, 0, 0.2, 0, 0.25, 0.5],
+    ]);
+  });
+
+  it('drops tiny and duplicate lights', () => {
+    const sets = [{ name: 'primary', items: [light(1, 0.1), light(5, 3), light(5, 3)] }];
+    expect(pickLights(sets, [0, 0, 0], 1)).toHaveLength(1);
+  });
+
+  it('gives nothing without a primary set', () => {
+    expect(pickLights([{ name: 'police', items: [light(1, 3)] }], [0, 0, 0], 1)).toEqual([]);
   });
 });
