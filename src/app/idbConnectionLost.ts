@@ -1,6 +1,7 @@
 import { MINUTE_MS } from '@/lib/age';
 
-const LOST = /Unable to open cursor|Connection to Indexed Database server lost/i;
+const LOST =
+  /Unable to open cursor|Attempt to iterate a cursor that doesn't exist|Connection to Indexed Database server lost/i;
 
 const RELOAD_COOLDOWN_MS = 5 * MINUTE_MS;
 export const IDB_RELOAD_KEY = 'neocom:idb-lost-reload-at';
