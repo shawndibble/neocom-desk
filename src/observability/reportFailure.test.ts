@@ -38,6 +38,16 @@ describe('reportFailure', () => {
     expect(captureException).not.toHaveBeenCalled();
   });
 
+  it("skips WebKit's IndexedDB cursor kill (NEOCOM-DESK-2X, NEOCOM-DESK-2Y)", () => {
+    reportFailure(
+      'sync',
+      Object.assign(new Error("Attempt to iterate a cursor that doesn't exist"), {
+        name: 'UnknownError',
+      })
+    );
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
   it("skips WebKit's IndexedDB transaction kill, alone or in an aggregate (NEOCOM-DESK-1W)", () => {
     const webkit = Object.assign(
       new Error('Attempt to get a record from database without an in-progress transaction'),
@@ -251,6 +261,20 @@ describe('isStrayAbortEvent', () => {
             {
               value:
                 'UnknownError: Attempt to get a record from database without an in-progress transaction',
+              mechanism: { type: rejection },
+            },
+          ],
+        },
+      })
+    ).toBe(true);
+  });
+  it("matches WebKit's 'iterate a cursor that doesn't exist' rejection", () => {
+    expect(
+      isStrayAbortEvent({
+        exception: {
+          values: [
+            {
+              value: "UnknownError: Attempt to iterate a cursor that doesn't exist",
               mechanism: { type: rejection },
             },
           ],
