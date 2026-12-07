@@ -382,6 +382,12 @@ describe('Clones', () => {
     expect(await screen.findByText('Test Corp')).toBeInTheDocument();
     expect(screen.getByText('Test Alliance')).toBeInTheDocument();
     expect(await screen.findByText('135,765')).toBeInTheDocument();
+    const tabs = screen.getByRole('navigation', { name: 'Overview' });
+    const totalSp = screen.getByText('Total SP');
+    expect(tabs.compareDocumentPosition(totalSp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1 }).closest('header')).not.toContainElement(
+      totalSp
+    );
     expect(screen.queryByRole('heading', { level: 1, name: 'Clones' })).not.toBeInTheDocument();
   });
 
