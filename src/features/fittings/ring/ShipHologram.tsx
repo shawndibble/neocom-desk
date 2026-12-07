@@ -9,6 +9,10 @@ type Status = 'loading' | 'shown' | 'failed';
 export function ShipHologram({ typeId }: { typeId: number }) {
   const holder = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
+  const animate = useRef(!reducedMotion);
+  useEffect(() => {
+    animate.current = !reducedMotion;
+  }, [reducedMotion]);
   const [poster, setPoster] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(
     typeof WebGL2RenderingContext === 'undefined' ? 'failed' : 'loading'
@@ -26,10 +30,14 @@ export function ShipHologram({ typeId }: { typeId: number }) {
     loadHologramRuntime()
       .then(async ({ hologram, showShip, loadSkin }) => {
         if (!signal.aborted) setPoster(hologram.ship(typeId)?.screenshot ?? null);
-        const shown = await showShip(canvas, hologram, typeId, { signal, glide: false });
+        const shown = await showShip(canvas, hologram, typeId, {
+          signal,
+          glide: false,
+          onLost: () => setStatus('failed'),
+        });
         if (!signal.aborted) setStatus('shown');
         const skin = await loadSkin(typeId, shown.partCount, signal).catch(() => null);
-        if (skin) shown.applySkin(skin, !reducedMotion);
+        if (skin) shown.applySkin(skin, animate.current);
       })
       .catch(() => {
         if (!signal.aborted) setStatus((now) => (now === 'shown' ? now : 'failed'));
@@ -38,7 +46,7 @@ export function ShipHologram({ typeId }: { typeId: number }) {
       controller.abort();
       canvas.remove();
     };
-  }, [typeId, unavailable, reducedMotion]);
+  }, [typeId, unavailable]);
 
   if (unavailable) return <ShipRender typeId={typeId} />;
   return (

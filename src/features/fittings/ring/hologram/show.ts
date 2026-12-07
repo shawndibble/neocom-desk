@@ -11,6 +11,7 @@ export interface ShowOptions {
   signal: AbortSignal;
   controls?: HTMLElement | null;
   glide?: boolean;
+  onLost?: () => void;
 }
 
 export interface ShownShip {
@@ -22,13 +23,17 @@ export async function showShip(
   canvas: HTMLCanvasElement,
   hologram: Hologram,
   typeId: number,
-  { signal, controls = canvas, glide = true }: ShowOptions
+  { signal, controls = canvas, glide = true, onLost }: ShowOptions
 ): Promise<ShownShip> {
   signal.throwIfAborted();
   const gl = canvas.getContext('webgl2', { alpha: false, depth: true, antialias: true });
   if (gl === null) throw new Error('This browser has no WebGL 2');
   const free = () => gl.getExtension('WEBGL_lose_context')?.loseContext();
   signal.addEventListener('abort', free, { once: true });
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    onLost?.();
+  });
 
   let scene: ReturnType<typeof createScene>;
   let files: Awaited<ReturnType<typeof loadFiles>>;
@@ -49,6 +54,7 @@ export async function showShip(
   let last: number | undefined;
   let fillStart: number | undefined;
   let alive = false;
+  let visible = true;
   const render = (now: number) => {
     const elapsed = now - (last ?? now);
     const moving = camera.move(elapsed);
@@ -60,7 +66,7 @@ export async function showShip(
       if (!filling) fillStart = undefined;
     }
     scene.draw(camera.eye, now / 1000);
-    const again = moving || filling || alive;
+    const again = moving || filling || (alive && visible);
     last = again ? now : undefined;
     frame = again ? requestAnimationFrame(render) : undefined;
   };
@@ -69,23 +75,32 @@ export async function showShip(
   };
 
   const observer = new ResizeObserver(() => {
-    canvas.width = canvas.height = Math.round(canvas.clientWidth * devicePixelRatio);
+    canvas.width = canvas.height = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2));
     scene.draw(camera.eye, performance.now() / 1000);
     wake();
   });
   observer.observe(canvas);
+  const visibility = new IntersectionObserver(([entry]) => {
+    visible = entry?.isIntersecting ?? true;
+    if (visible) wake();
+  });
+  visibility.observe(canvas);
   if (controls !== null) addControls(controls, camera, wake, signal);
   signal.addEventListener('abort', () => {
     observer.disconnect();
+    visibility.disconnect();
     if (frame !== undefined) cancelAnimationFrame(frame);
   });
 
   return {
     partCount: files.hull.parts.length,
     applySkin(skin, animate) {
-      if (signal.aborted) return;
+      if (signal.aborted) {
+        for (const bitmap of skin.sets) bitmap?.close();
+        return;
+      }
       scene.setSkin(skin);
-      alive = true;
+      alive = animate;
       for (const bitmap of skin.sets) bitmap?.close();
       if (animate) {
         scene.setFill(0.0001);

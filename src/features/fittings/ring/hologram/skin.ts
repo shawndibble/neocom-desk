@@ -71,6 +71,14 @@ export async function loadSkin(
     }
     return loaded;
   };
-  const sets = await Promise.all(names.map((name) => (name === null ? null : image(name))));
+  const settled = await Promise.allSettled(
+    names.map((name) => (name === null ? null : image(name)))
+  );
+  const failed = settled.find((result) => result.status === 'rejected');
+  if (failed) {
+    for (const result of settled) if (result.status === 'fulfilled') result.value?.close();
+    throw failed.reason;
+  }
+  const sets = settled.map((result) => (result.status === 'fulfilled' ? result.value : null));
   return { sets, colors, engines: skins?.engines?.[hull ?? ''] ?? [] };
 }
