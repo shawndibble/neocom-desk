@@ -15,9 +15,10 @@ export function arriveBy(
   hops: readonly JumpHop[],
   drive: Drive,
   start: JumpStart,
-  now: number,
+  clock: number,
   arriveAt: number
 ): ArriveBy {
+  const now = clock - (clock % MINUTE_MS);
   const leavingAfter = (minutes: number) =>
     jumpWayFacts(hops, drive, {
       fatigueMinutes: Math.max(0, start.fatigueMinutes - minutes),

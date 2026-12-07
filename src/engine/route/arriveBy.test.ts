@@ -55,8 +55,15 @@ describe('arriveBy', () => {
     const start = { fatigueMinutes: 290, cooldownMinutes: 0 };
     const far: JumpHop[] = [{ kind: 'jump', from: 1, to: 2, distanceLy: 9 }];
     const result = arriveBy(far, drive, start, NOW, NOW + 24 * 60 * MINUTE_MS);
-    expect(result.fatigueNow).toBeLessThanOrEqual(300);
+    expect(result.fatigueNow).toBe(300);
     expect(result.leaveBy).not.toBeNull();
+  });
+});
+
+describe('arriveBy at a mid-minute clock', () => {
+  it('leaves on a whole minute', () => {
+    const result = arriveBy(hops, drive, NONE, NOW + 30_000, NOW + 3 * 60 * MINUTE_MS);
+    expect((result.leaveBy as number) % MINUTE_MS).toBe(0);
   });
 });
 

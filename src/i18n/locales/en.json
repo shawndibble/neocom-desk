@@ -19939,7 +19939,6 @@
       "arriveBy": "Arrive by",
       "arriveByClear": "Clear",
       "arriveByFieldHint": "In EVE time (UTC). Shows when to leave a jump drive trip to be there on time. Clears once that time has passed.",
-      "arriveByLabel": "Arrive by",
       "arriveByLeave": "Leave by {{time}} EVE",
       "arriveByLate": "Arrives {{arrive}} EVE, {{late}} late",
       "arriveByTip": "{{eve}} EVE is {{local}} your time. Leaving now arrives {{arrive}} EVE, {{early}} early, with {{fatigueNow}} fatigue. Leaving at {{eve}} arrives on time with {{fatigueLater}} fatigue.",

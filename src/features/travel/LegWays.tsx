@@ -1,12 +1,11 @@
 import { fixed1 } from '@/lib/fixedFormat';
-import { useMemo } from 'react';
 import { arriveBy } from '@/engine/route/arriveBy';
 import type { JumpDriveOptions, JumpHop, JumpStart } from '@/engine/route/jumpLegs';
 import { HintText } from '@/components/ui/HintText';
 import { eveTimeOfDay } from '@/lib/eveTime';
 import { formatTimeOfDay } from '@/lib/timestamp';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { JumpWayFacts } from '@/engine/route/jumpLegs';
@@ -119,18 +118,20 @@ function fatigueText(minutes: number): string {
 
 function useArriveByCost(input: ArriveByInput | undefined): Cost | null {
   const { t } = useTranslation();
-  const { hops, drive, start, arriveAt, now } = input ?? {};
+  const hopKey = input?.hops.map((hop) => (hop.kind === 'jump' ? hop.distanceLy : 0)).join(',');
   const result = useMemo(
     () =>
-      hops && drive && arriveAt !== undefined && now !== undefined
-        ? arriveBy(hops, drive, start ?? NO_FATIGUE, now, arriveAt)
+      input
+        ? arriveBy(input.hops, input.drive, input.start ?? NO_FATIGUE, input.now, input.arriveAt)
         : null,
-    [hops, drive, start, arriveAt, now]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [hopKey, input?.drive, input?.start, input?.arriveAt, input?.now]
   );
-  if (!result) return null;
+  if (!input || !result) return null;
+  const { start, arriveAt } = input;
   const assumes = start === null ? ` ${t('travel.jumpDrive.arriveByAssumesNone')}` : '';
-  const label = t('travel.jumpDrive.arriveByLabel');
-  if (result.leaveBy === null) {
+  const label = t('travel.jumpDrive.arriveBy');
+  if (result.leaveBy === null || result.nowMarginMinutes < 0) {
     const late = Math.max(1, Math.round(-result.nowMarginMinutes));
     return {
       key: 'arriveBy',
@@ -141,7 +142,7 @@ function useArriveByCost(input: ArriveByInput | undefined): Cost | null {
       }),
       hint:
         t('travel.jumpDrive.arriveByLateTip', {
-          target: eveTimeOfDay(arriveAt ?? 0),
+          target: eveTimeOfDay(arriveAt),
           fatigue: fatigueText(result.fatigueNow),
         }) + assumes,
     };
