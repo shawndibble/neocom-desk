@@ -11,6 +11,15 @@ function groupsOf(mesh) {
     .map((group) => ({ first: number(group, 'TriFirst'), length: number(group, 'TriCount') }));
 }
 
+export function hullFrame(hull) {
+  return {
+    centre: hull.shapeEllipsoidCenter ?? hull.boundingSphere.slice(0, 3),
+    size: hull.shapeEllipsoidRadius
+      ? hull.shapeEllipsoidRadius.reduce((a, b) => a + b) / 3
+      : hull.boundingSphere[3],
+  };
+}
+
 export function readEngines(readGr2, hull, geometry) {
   const areas = [...(hull.opaqueAreas ?? []), ...(hull.transparentAreas ?? [])];
   const boosters = areas.filter((area) => area.name === 'area_booster');
@@ -36,10 +45,7 @@ export function readEngines(readGr2, hull, geometry) {
       }
     }
   }
-  const centre = hull.shapeEllipsoidCenter ?? hull.boundingSphere.slice(0, 3);
-  const size = hull.shapeEllipsoidRadius
-    ? hull.shapeEllipsoidRadius.reduce((a, b) => a + b) / 3
-    : hull.boundingSphere[3];
+  const { centre, size } = hullFrame(hull);
   const round = (value) => Math.round(value * 10000) / 10000;
   return findEngines(vertices, triangles).map(({ position, radius }) => [
     ...position.map((value, axis) => round((value - centre[axis]) / size)),

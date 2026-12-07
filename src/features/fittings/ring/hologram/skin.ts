@@ -16,12 +16,14 @@ export interface Skin {
   sets: (ImageBitmap | null)[];
   colors: SkinColors;
   engines: number[][];
+  lights: number[][];
 }
 
 interface SkinIndex {
   types: Record<string, [hull: string, faction: string]>;
   hulls: Record<string, (string | null)[]>;
   engines?: Record<string, number[][]>;
+  lights?: Record<string, number[][]>;
   factions: Record<string, SkinColors>;
 }
 
@@ -80,5 +82,10 @@ export async function loadSkin(
     throw failed.reason;
   }
   const sets = settled.map((result) => (result.status === 'fulfilled' ? result.value : null));
-  return { sets, colors, engines: skins?.engines?.[hull ?? ''] ?? [] };
+  return {
+    sets,
+    colors,
+    engines: skins?.engines?.[hull ?? ''] ?? [],
+    lights: skins?.lights?.[hull ?? ''] ?? [],
+  };
 }

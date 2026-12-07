@@ -268,3 +268,30 @@ export function findEngines(vertices, triangles) {
     .slice(0, MAX_ENGINES)
     .map(({ x, y, z, radius }) => ({ position: [x, y, z], radius }));
 }
+
+const MAX_LIGHTS = 64;
+const MIN_LIGHT_SCALE = 0.4;
+
+export function pickLights(sets, centre, size) {
+  const items = sets.find((set) => /^primary/.test(set.name))?.items ?? [];
+  const seen = new Set();
+  return items
+    .filter((item) => item.position && (item.maxScale?.[0] ?? 0) >= MIN_LIGHT_SCALE)
+    .filter((item) => {
+      const key = item.position.map((value) => Math.round(value * 4)).join();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => b.maxScale[0] - a.maxScale[0])
+    .slice(0, MAX_LIGHTS)
+    .map((item) => [
+      ...item.position.map(
+        (value, axis) => Math.round(((value - centre[axis]) / size) * 10000) / 10000
+      ),
+      Math.round((item.maxScale[0] / size) * 10000) / 10000,
+      item.colorType ?? 0,
+      item.blinkRate?.[0] ?? 0,
+      item.blinkPhase?.[0] ?? 0,
+    ]);
+}
