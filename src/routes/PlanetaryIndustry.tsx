@@ -141,7 +141,7 @@ export function PlanetaryIndustry() {
     failure.characterId === activeCharacterId &&
     failure.endpointId === 'getCharacterPlanets';
 
-  if (!hydrated || choosingDefaultTab) {
+  if (!hydrated) {
     return (
       <div className="flex justify-center py-16">
         <Spinner label={t('common.loading')} />
@@ -149,6 +149,13 @@ export function PlanetaryIndustry() {
     );
   }
   if (activeCharacterId === null) return <Navigate to="/characters" replace />;
+  if (choosingDefaultTab) {
+    return (
+      <div className="flex justify-center py-16">
+        <Spinner label={t('common.loading')} />
+      </div>
+    );
+  }
 
   return (
     <JumpBasisProvider>

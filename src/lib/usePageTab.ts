@@ -82,7 +82,7 @@ export function useDataDrivenDefaultTab<Id extends string>(
       { replace: true, state: null }
     );
   }, [choice.ready, choice.tab, landedOnDefault, page, location, navigate]);
-  return landedOnDefault && !choice.ready;
+  return landedOnDefault && (!choice.ready || location.pathname !== tabPath(page, choice.tab));
 }
 
 export function useIsPageIndex(page: PageTabs): boolean {
