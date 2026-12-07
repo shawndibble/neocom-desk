@@ -41,7 +41,7 @@ import { MarketItemLink } from './MarketItemLink';
 import type { AppraisalController } from './useAppraisal';
 
 const COMPACT_RESULTS_QUERY = '(min-width: 64rem) and (max-width: 79.999rem)';
-const COMPACT_OFF_BY_DEFAULT: readonly AppraisalColumnId[] = ['buyEach', 'sellEach', 'volume'];
+const COMPACT_OFF_BY_DEFAULT: readonly AppraisalColumnId[] = ['buyEach', 'sellEach'];
 const MEDIUM_RESULTS_QUERY = '(min-width: 64rem) and (max-width: 89.999rem)';
 const MEDIUM_OFF_BY_DEFAULT: readonly AppraisalColumnId[] = ['refineWithLeftover', 'volume'];
 const PRICE_MARK_COLUMNS: ReadonlySet<AppraisalColumnId> = new Set([
