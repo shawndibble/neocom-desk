@@ -28,6 +28,7 @@ export interface RouteShipMass {
   ship: RouteShipOption | null;
   hulls: readonly RouteShipOption[];
   holeTable: HoleMassTable;
+  ready: boolean;
 }
 
 const NO_HULLS: readonly RouteShipOption[] = [];
@@ -63,6 +64,7 @@ function loadMassTables(): Promise<MassTables> {
 
 export function useRouteShipMass(): RouteShipMass {
   const typeId = useRouteShipTypeId((state) => state.value);
+  const typeIdHydrated = useRouteShipTypeId((state) => state.hydrated);
   const [hulls, setHulls] = useState<readonly RouteShipOption[]>(NO_HULLS);
   const [holeTable, setHoleTable] = useState<HoleMassTable>(NO_TABLE);
   useEffect(() => {
@@ -83,5 +85,5 @@ export function useRouteShipMass(): RouteShipMass {
     () => (typeId === null ? null : (hulls.find((hull) => hull.typeId === typeId) ?? null)),
     [typeId, hulls]
   );
-  return { ship, hulls, holeTable };
+  return { ship, hulls, holeTable, ready: typeIdHydrated && (typeId === null || hulls.length > 0) };
 }

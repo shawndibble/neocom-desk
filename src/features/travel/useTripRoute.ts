@@ -49,7 +49,8 @@ export function useTripRoute({
   const repeats = repeatsStop(fromId, stops);
   const optimizing = settings.optimize && stops.length > 1 && !repeats;
   const baseQuery = useRouteQuery(params.pref);
-  const barred = shipBarredFromHighsec(useRouteShipMass().ship);
+  const routeShip = useRouteShipMass();
+  const barred = shipBarredFromHighsec(routeShip.ship);
   const routeQuery = useMemo(
     () =>
       barred
@@ -87,7 +88,11 @@ export function useTripRoute({
     route: {
       ...routeQuery,
       hydrated:
-        routeQuery.hydrated && bridgeQuery.hydrated && gateRecords !== undefined && jumpDrive.ready,
+        routeQuery.hydrated &&
+        bridgeQuery.hydrated &&
+        gateRecords !== undefined &&
+        jumpDrive.ready &&
+        routeShip.ready,
     },
     holes,
     pins: params.pin,
