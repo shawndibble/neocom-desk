@@ -245,6 +245,9 @@ function boardItemHref(item: CharacterBoardItem): string {
 const isCommitted = (item: CharacterBoardItem) =>
   item.response === 'accepted' || item.response === 'tentative';
 
+const feedsHeaderDeadline = (item: CharacterBoardItem) =>
+  item.kind === 'calendarEvent' ? isCommitted(item) : item.kind === 'sharedMoonPop' && !item.muted;
+
 export const comingUp: Builder = (
   feeds,
   {
@@ -279,9 +282,7 @@ export const comingUp: Builder = (
   const laterToday = items.filter(
     (item) => item !== next && item.deadlineMs > now && item.deadlineMs <= now + DAY_MS
   ).length;
-  const soonest = board.find(
-    (item) => item.kind === 'calendarEvent' && item.deadlineMs > now && isCommitted(item)
-  );
+  const soonest = board.find((item) => item.deadlineMs > now && feedsHeaderDeadline(item));
   const countdown = (item: CharacterBoardItem) =>
     item.deadlineMs > now
       ? formatCountdown((item.deadlineMs - now) / 1000)
