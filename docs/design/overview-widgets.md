@@ -154,7 +154,7 @@ base four becomes the Layout. "Start from a role" in Customize reuses it.
 Role → kinds: Trader: orders, priceWatch, stock, wallet on Flow (Wallet flow), netWorth ·
 Industrialist: industry, profit, stock, structures · Planetary industry:
 planetary · Miner: miningYield, survey, miningTax, moonChunks · Fighter:
-location, kills, jumpTimers, incursions · Explorer and hauler: routeSafety,
+location, kills, ratting, jumpTimers, incursions · Explorer and hauler: routeSafety,
 hauling, incursions, location.
 
 ## 8. Widget states, charts, alerts
@@ -396,6 +396,7 @@ Reset and the Gallery all follow it. A saved layout keeps the view it stored
 | structures | Table | M | Number, Chart (lowest-fuel bullet S, fuel bullets M/L, 7-day timer timeline Full), Table |
 | moonChunks | Table | M | Number, Chart (ring S: share of the mining window gone while a belt is minable, else share of the next extraction done; chunk times and belt expiries by day M; lane per refinery L/Full, its last belt and its next extraction on one lane: extracting bar to arrival, then a Minable success-tone bar to the belt's expiry, with Ready, auto-fracture, belt expiry in EVE time and extraction run in the table below), Table (each drill's next chunk arrival, or its belt expiry while minable) |
 | kills | Number | M | Number, Chart (ISK-efficiency ring S, kills up and losses down M, weekday × EVE-hour punchcard L/Full), Table |
+| ratting | Number | M | Number (ISK per hour, sessions, hours, best system), Chart (ISK per hour per session: latest 6 S, 10 M, 16 with a date axis L, per-day bars Full), Table (one row per system, seven pickable and sortable columns by priority, default order ISK per hour; the row opens the system) |
 | routeSafety | Chart | M | Number, Chart (security pip strip with end names and lowsec/nullsec counts S, danger systems named and Gank Chokepoints marked M, 24-hour kill bars above the pips L, every system named Full), Table |
 | corpWallet (Show: Divisions, Cash flow, Income by source) | Table | M | Number, Chart (Divisions: share per division; Cash flow, master division only: balance area S, net bars M, a balance bridge waterfall by group L when the journal's balances add up, else zero-based; Full is the daily-net calendar beside the waterfall with up to seven steps when the journal covers 28+ days, else that waterfall alone), Table (Cash flow chart L/F: the groups between the start and current balance rows, below the pair at Full) |
 | corpAssets | Table | M | Number, Chart (top station's share over a top-three-vs-rest stack S, value bars of the top six M, one-tone treemap by station or structure L/Full; none when prices could not be read), Table (its lines to look at, beside the L/F chart) |

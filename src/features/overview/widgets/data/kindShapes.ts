@@ -38,6 +38,7 @@ export const KIND_SHAPES = {
       endpoints: getKind('wallet')?.endpoints ?? [],
     }),
   },
+  ratting: { feeds: ['ratting'], allFeeds: ['rattingAll'], scope: 'account' },
   mail: { feeds: ['mail'], allFeeds: ['mailAll'], scope: 'account' },
   orders: { feeds: ['orders', 'skills'], scope: 'account' },
   contracts: { feeds: ['contracts'], allFeeds: ['contractsAll'], scope: 'account' },

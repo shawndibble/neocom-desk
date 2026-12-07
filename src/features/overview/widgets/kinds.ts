@@ -166,6 +166,14 @@ const SPECS = {
     namedShows: true,
     endpoints: ['getCharacterWallet', 'getCharacterWalletJournal'],
   },
+  ratting: {
+    category: 'money',
+    views: NCT,
+    view: 'number',
+    size: 'M',
+    range: 'days',
+    endpoints: ['getCharacterWalletJournal'],
+  },
   netWorth: {
     category: 'money',
     views: NCT,

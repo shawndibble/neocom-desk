@@ -127,6 +127,23 @@ function buildSamples(t: TFunction): Record<string, Sample> {
         xEnd: t('widgetCharts.common.thisWeek'),
       },
     },
+    ratting: {
+      value: '38.2M',
+      unit: t('overview.gallery.samples.ratting.unit'),
+      note: t('overview.gallery.samples.ratting.note'),
+      rows: [
+        [t('overview.gallery.samples.ratting.efa'), '', '41.5M'],
+        ['Tama', '', '33.0M'],
+        ['Kedama', '', '28.4M'],
+      ],
+      chart: {
+        kind: 'bars',
+        summary: '',
+        values: [31, 44, 38, 29, 47, 36],
+        barLabels: ['31M', '44M', '38M', '29M', '47M', '36M'],
+        max: '47M',
+      },
+    },
     netWorth: {
       value: '41.6B',
       unit: 'ISK',

@@ -7057,6 +7057,34 @@
           "d7": "7 days",
           "d30": "30 days"
         }
+      },
+      "ratting": {
+        "title": "Ratting",
+        "description": "What your bounties pay per hour, by system",
+        "empty": "No bounties yet.",
+        "emptyRange_one": "No bounties in the last {{count}} day.",
+        "emptyRange_other": "No bounties in the last {{count}} days.",
+        "unit": "ISK per hour",
+        "stats_one": "{{count}} session, {{hours}} h, last {{days}} days",
+        "stats_other": "{{count}} sessions, {{hours}} h, last {{days}} days",
+        "best": "Best: {{name}} ({{isk}} per hour)",
+        "partial": "The journal reaches back {{covered}} days, not {{count}}.",
+        "essOnly": "{{isk}} from ESS payouts; they carry no time to rate",
+        "summary_one": "{{isk}} in {{hours}} hours over {{count}} session, last {{days}} days.",
+        "summary_other": "{{isk}} in {{hours}} hours over {{count}} sessions, last {{days}} days.",
+        "noSystem": "Unknown system",
+        "unknownSystem": "System {{id}}",
+        "noSystems": "No system was recorded for these bounties.",
+        "hoursValue": "{{hours}} h",
+        "col": {
+          "system": "System",
+          "sessions": "Sessions",
+          "hours": "Hours",
+          "isk": "ISK",
+          "iskPerHour": "ISK per hour",
+          "faction": "Top faction",
+          "tax": "Corp tax"
+        }
       }
     },
     "header": {
@@ -7328,6 +7356,13 @@
         },
         "belowMarket": {
           "note": "From your last Below market view"
+        },
+        "ratting": {
+          "unit": "ISK per hour",
+          "note": "3 sessions, 6.5 h, last 7 days",
+          "efa": "Efa",
+          "hours": "Hours",
+          "isk": "ISK"
         }
       },
       "subtitle": "{{onBoard}} on your Overview",
@@ -8265,6 +8300,24 @@
       "failed": "zKillboard’s killmail lists could not be read.",
       "none_one": "No kills or losses in the last {{count}} day.",
       "none_other": "No kills or losses in the last {{count}} days."
+    },
+    "ratting": {
+      "sessionNote": "One bar per ratting session: ISK per hour.",
+      "dayNote": "One bar per day: ISK per hour while ratting.",
+      "sessionsSummary_one": "ISK per hour for {{count}} session: {{items}}.",
+      "sessionsSummary_other": "ISK per hour for the last {{count}} sessions: {{items}}.",
+      "daysSummary_one": "ISK per hour on {{count}} day of the last {{range}} with bounties.",
+      "daysSummary_other": "ISK per hour on {{count}} days of the last {{range}} with bounties.",
+      "tip": {
+        "iskPerHour": "ISK per hour",
+        "isk": "ISK",
+        "kills": "NPCs killed",
+        "faction": "Top faction",
+        "tax": "Corp tax",
+        "hours": "Hours",
+        "sessions": "Sessions",
+        "none": "No ratting"
+      }
     }
   },
   "alerts": {

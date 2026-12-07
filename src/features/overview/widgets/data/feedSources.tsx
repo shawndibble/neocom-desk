@@ -29,6 +29,7 @@ import {
 } from '../../data/boardData';
 import { IncursionsBoardSource } from '../../IncursionsBoardSource';
 import type { IncursionsBoardData } from '../../data/incursionsBoard';
+import { loadAllRattingWidget, loadRattingWidget } from './rattingLoader';
 import { useFeedStore } from './feedStoreContext';
 import {
   loadOrdersBoard,
@@ -237,6 +238,8 @@ export const FEED_SOURCES: { readonly [K in FeedId]: FeedSource<K> } = {
   journal: snapshot(loadJournalPanel, 'overview:journal'),
   walletAll: snapshot(loadWalletAllWidget, 'overview:wallet-all', { accountWide: true }),
   journalAll: snapshot(loadJournalAllWidget, 'overview:journal-all', { accountWide: true }),
+  ratting: snapshot(loadRattingWidget, 'overview:ratting'),
+  rattingAll: snapshot(loadAllRattingWidget, 'overview:ratting-all', { accountWide: true }),
   netWorth: snapshot(loadNetWorthWidget, 'overview:net-worth'),
   profit: snapshot(loadProfitWidget, 'overview:profit'),
   profitAll: snapshot(loadAllProfitWidget, 'overview:profit-all', { accountWide: true }),
