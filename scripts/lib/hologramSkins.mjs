@@ -146,6 +146,10 @@ const FINISH_ROUGHNESS = {
   brushed: 0.45,
   matt: 0.75,
 };
+const TONE_OVERRIDES = {
+  bluedsteel: { color: [0.1, 0.13, 0.19], metal: 0.65 },
+  rust: { color: [0.45, 0.2, 0.09], metal: 0 },
+};
 const FALLBACK = { color: [0.3, 0.3, 0.32], metal: 0.5, rough: 0.5 };
 
 const round = (value) => Math.round(value * 1000) / 1000;
@@ -154,6 +158,14 @@ export function surfaceOf(materialName) {
   const [family, tone, finish] = materialName.split('_');
   const base = FAMILY_COLORS[family];
   if (!base) return FALLBACK;
+  const override = TONE_OVERRIDES[tone];
+  if (override) {
+    return {
+      color: override.color,
+      metal: override.metal,
+      rough: FINISH_ROUGHNESS[finish] ?? 0.5,
+    };
+  }
   const lightness = DARK_TONES.has(tone) ? 0.45 : 1;
   const colour = base.map((channel) => {
     const toned = channel * lightness;
@@ -162,7 +174,7 @@ export function surfaceOf(materialName) {
   const metallic = METAL_FINISHES.has(finish) || METAL_FINISHES.has(tone);
   return {
     color: colour.map(round),
-    metal: metallic ? (NEUTRAL_FAMILIES.has(family) ? 0.9 : 0.5) : 0,
+    metal: metallic ? (NEUTRAL_FAMILIES.has(family) ? 0.65 : 0.5) : 0,
     rough: FINISH_ROUGHNESS[finish] ?? FINISH_ROUGHNESS[tone] ?? 0.5,
   };
 }

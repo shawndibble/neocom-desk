@@ -92,7 +92,7 @@ describe('partSets', () => {
 describe('surfaceOf', () => {
   it('reads a dark brushed metal as dark, metallic and fairly rough', () => {
     const surface = surfaceOf('grey_gunmetal_brushed');
-    expect(surface.metal).toBeGreaterThan(0.8);
+    expect(surface.metal).toBeGreaterThan(0.6);
     expect(surface.color.every((channel) => channel < 0.4)).toBe(true);
   });
 
@@ -114,5 +114,17 @@ describe('surfaceOf', () => {
     const surface = surfaceOf('sanshabase_blend_01');
     expect(surface.color).toHaveLength(3);
     expect(surface.metal).toBeGreaterThanOrEqual(0);
+  });
+
+  it('reads blued steel as a dark metal, not a saturated blue', () => {
+    const surface = surfaceOf('blue_bluedsteel_metallic');
+    expect(surface.metal).toBeGreaterThan(0.6);
+    expect(Math.max(...surface.color)).toBeLessThan(0.3);
+  });
+
+  it('reads rust as a mid-dark orange brown', () => {
+    const [red, green, blue] = surfaceOf('brown_rust_matt').color;
+    expect(red).toBeGreaterThan(green);
+    expect(green).toBeGreaterThan(blue);
   });
 });

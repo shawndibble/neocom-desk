@@ -218,7 +218,7 @@ void main() {
   float roughness = clamp(slotSurface[slot].y * (0.55 + texel.b), 0.05, 1.0);
   float cavity = smoothstep(0.08, 0.55, texel.r);
   vec3 grain = toLinear(vec3(pow(texel.r, 0.8))) * 1.45;
-  vec3 base = toLinear(mix(vec3(dot(paint, vec3(0.33))), paint, 0.8) * vec3(0.72, 0.62, 0.55)) * grain;
+  vec3 base = toLinear(mix(vec3(dot(paint, vec3(0.33))), paint, 0.8) * mix(vec3(0.9), vec3(0.72, 0.62, 0.55), clamp((max(paint.r, max(paint.g, paint.b)) - min(paint.r, min(paint.g, paint.b))) * 2.0, 0.0, 1.0))) * grain;
   vec3 albedo = base * (1.0 - metal);
   vec3 specularTint = mix(vec3(0.07), base, metal);
   vec3 normal = detailedNormal();
