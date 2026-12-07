@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import '@/i18n';
 import { TooltipProvider } from '@/components/ui';
 import { useMarketHub } from '@/features/market/hub';
-import { TripJumpTotals } from './LegWays';
+import { LegBody, TripJumpTotals } from './LegWays';
 
 const OXYGEN = 17887;
 const THANATOS = 23911;
@@ -12,10 +12,8 @@ const JITA = 30000142;
 
 const onHand = vi.fn();
 const prices = vi.fn();
-const write = vi.fn();
 vi.mock('./useFuelOnHand', () => ({ useFuelOnHand: () => onHand() }));
 vi.mock('@/market/prices', () => ({ getHubPrices: (...args: unknown[]) => prices(...args) }));
-vi.mock('@/lib/clipboard', () => ({ writeToClipboard: (text: string) => write(text) }));
 vi.mock('@/sde/marketTypesById', () => ({
   loadMarketTypesById: async () =>
     new Map([
@@ -68,7 +66,6 @@ describe('TripJumpTotals fuel check', () => {
     useMarketHub.setState({ value: 'jita' });
     typeInfo.mockReset().mockResolvedValue({ attributes: [[1549, 400]] });
     prices.mockReset().mockResolvedValue(new Map([[OXYGEN, { sellMin: 500 }]]));
-    write.mockReset().mockResolvedValue(undefined);
     onHand.mockReset();
   });
 
@@ -78,10 +75,9 @@ describe('TripJumpTotals fuel check', () => {
     await waitFor(() => expect(fuelText()).toContain('18,400 Oxygen Isotopes · all on hand'));
     expect(prices).toHaveBeenCalledTimes(1);
     expect(typeInfo).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('button', { name: /multibuy/i })).toBeNull();
   });
 
-  it('shows the shortfall, the tooltip lines, and copies the shortfall as a multibuy', async () => {
+  it('shows the shortfall and the tooltip lines, with no copy button', async () => {
     onHand.mockReturnValue(
       holdings(12200, [
         { name: 'Jita IV', quantity: 9000 },
@@ -99,8 +95,7 @@ describe('TripJumpTotals fuel check', () => {
     expect(tip).toHaveTextContent('9,000 · Jita IV');
     expect(tip).toHaveTextContent("3,200 · Tobin's Thanatos fuel bay");
     expect(tip).toHaveTextContent('Cost ≈ 9,200,000 ISK at Jita prices');
-    await userEvent.click(screen.getByRole('button', { name: 'Copy shortfall as multibuy' }));
-    expect(write).toHaveBeenCalledWith('Oxygen Isotopes 6200');
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('says the fuel fits when the bay is big enough, and caps places at three', async () => {
@@ -132,5 +127,62 @@ describe('TripJumpTotals fuel check', () => {
     const tip = await screen.findByRole('tooltip');
     expect(tip).toHaveTextContent(/Needs 2,760 m³/);
     expect(tip).not.toHaveTextContent('Cost ≈');
+  });
+
+  it('leaves fuel off the trip line when one leg carries it', () => {
+    onHand.mockReturnValue(holdings(20000, []));
+    render(
+      <TooltipProvider>
+        <TripJumpTotals jump={JUMP} fuel={FUEL} hideFuel />
+      </TooltipProvider>
+    );
+    expect(screen.queryByText('Fuel', { selector: 'dt' })).toBeNull();
+    expect(screen.getByText('Arrive', { selector: 'dt' })).toBeInTheDocument();
+  });
+
+  it('puts the check on the in-use jump drive card', async () => {
+    onHand.mockReturnValue(holdings(20000, [{ name: 'Jita IV', quantity: 20000 }]));
+    const summary = {
+      jumps: 10,
+      highsec: 11,
+      lowsec: 0,
+      nullsec: 0,
+      lowestSecurity: 0.5,
+      shipKills: 0,
+      podKills: 0,
+      chokepoints: [],
+    };
+    const base = { pin: null, summary, holes: [], bridges: [] };
+    const ways = [
+      { ...base, kind: 'jump' as const, jump: JUMP, inUse: true },
+      { ...base, kind: 'gates' as const, jump: null, inUse: false },
+    ];
+    render(
+      <TooltipProvider>
+        <LegBody
+          leg={{
+            from: 1,
+            to: 2,
+            rows: null,
+            summary,
+            ways,
+            pin: '',
+            pinNote: null,
+          }}
+          number={1}
+          multiStop={false}
+          nameOf={(id) => `S${id}`}
+          now={0}
+          holes="ready"
+          bridges="off"
+          onSetUpBridges={() => undefined}
+          fuel={FUEL}
+          onUse={() => undefined}
+        >
+          <p>table</p>
+        </LegBody>
+      </TooltipProvider>
+    );
+    await waitFor(() => expect(fuelText()).toContain('18,400 Oxygen Isotopes · all on hand'));
   });
 });

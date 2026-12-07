@@ -25,7 +25,7 @@ async function open(page: Page, c: Case) {
   const settings = TOBIN_ROUTE_SETTINGS.map((row) =>
     row.key === 'routeShipTypeId' && c.ship ? { ...row, value: c.ship } : row
   );
-  await openV10(page, `./travel/route?from=30005000&stops=${c.stops ?? '30004628,30002659'}`, {
+  await openV10(page, `./travel/route?from=30005000&stops=${c.stops ?? '30004628'}`, {
     active: 'tobin',
     warmAssets: true,
     settings,
@@ -65,17 +65,15 @@ async function snap(page: Page, name: string, suffix: string) {
   });
 }
 
-async function shots(page: Page, name: string, tip = true) {
-  if (tip) {
-    await fuelText(page).hover();
-    await page.waitForTimeout(1200);
-    console.log(name, 'TIP', (await page.getByRole('tooltip').allInnerTexts()).join(' || '));
-  }
+async function shots(page: Page, name: string) {
+  await fuelText(page).hover();
+  await page.waitForTimeout(1200);
+  console.log(name, 'TIP', (await page.getByRole('tooltip').allInnerTexts()).join(' || '));
   await snap(page, name, 'desktop');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(1500);
   await fuelText(page).scrollIntoViewIfNeeded();
-  if (tip) await fuelText(page).focus();
+  await fuelText(page).focus();
   await snap(page, name, 'mobile');
   await page.setViewportSize({ width: 1440, height: 960 });
 }
@@ -98,11 +96,4 @@ test('overflows the bay', async ({ page }) => {
 test('no price', async ({ page }) => {
   await open(page, { hangar: 9_000, bay: 3_200, noPrice: true });
   await shots(page, 'no-price');
-});
-
-test('copy toast', async ({ page }) => {
-  await open(page, { hangar: 9_000, bay: 3_200 });
-  await page.getByRole('button', { name: 'Copy shortfall as multibuy' }).first().click();
-  await page.waitForTimeout(400);
-  await shots(page, 'copy-toast', false);
 });

@@ -1,18 +1,12 @@
 import { useCallback, type ReactNode } from 'react';
 import type { TFunction } from 'i18next';
-import { IconButton } from '@/components/ui';
-import { Toast } from '@/components/ui/Toast';
-import * as Icon from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
 import { fuelCheck } from '@/engine/route/fuelCheck';
 import { DOGMA_ATTRIBUTE } from '@/engine/fittings/types';
-import { multibuyText } from '@/engine/market/haulingPlan';
 import { placeLabel } from '@/features/assets/placeLabel';
 import { useMarketHub } from '@/features/market/hub';
-import { writeToClipboard } from '@/lib/clipboard';
 import { maskIsk } from '@/lib/isk';
 import { formatNumber } from '@/lib/numberLocale';
-import { useCopyFeedback } from '@/lib/useCopyFeedback';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { DEFAULT_TRADE_HUB, getTradeHub } from '@/market/hubs';
 import { getHubPrices } from '@/market/prices';
@@ -20,7 +14,6 @@ import { loadTypeInfo } from '@/sde/loadTypeInfo';
 import { loadMarketTypesById } from '@/sde/marketTypesById';
 import { useFuelOnHand, type FuelHolding } from './useFuelOnHand';
 
-const COPIED_MS = 2000;
 const SHOWN_PLACES = 3;
 
 export interface TripFuelInput {
@@ -98,7 +91,6 @@ export function useTripFuelCost(
   );
   const onHandLoad = useFuelOnHand(fuel?.typeId ?? null, fuel?.systemId ?? null);
   const price = useFuelPrice(typeId);
-  const { copied, flash } = useCopyFeedback(COPIED_MS);
   if (!fuel || factsLoad.status !== 'ready' || factsLoad.data.name === null) return null;
   const facts = factsLoad.data;
   const onHand = onHandLoad.status === 'ready' ? onHandLoad.data : null;
@@ -164,21 +156,6 @@ export function useTripFuelCost(
           · {status}
         </span>
       )}
-      {shortage > 0 && (
-        <IconButton
-          icon={<Icon.CopyToClipboard />}
-          label={t('travel.jumpDrive.fuelCopy')}
-          size="sm"
-          className="-my-2 ml-1 align-middle"
-          onClick={() => {
-            writeToClipboard(multibuyText([{ name, quantity: shortage }])).then(
-              () => flash(),
-              () => {}
-            );
-          }}
-        />
-      )}
-      {copied && <Toast message={t('travel.jumpDrive.fuelCopied')} />}
     </>
   );
   return {

@@ -65,7 +65,12 @@ function CostLine({ costs }: { costs: readonly Cost[] }) {
           className="whitespace-nowrap not-last:after:ml-1.5 not-last:after:text-text-faint not-last:after:content-['·']"
         >
           <dt className="inline">{label}</dt>{' '}
-          <dd className="inline font-semibold text-text tabular-nums">
+          <dd
+            className={cx(
+              'inline font-semibold text-text tabular-nums',
+              hint && 'pointer-events-auto'
+            )}
+          >
             {hint ? <HintText content={hint}>{value}</HintText> : value}
           </dd>
         </div>
@@ -169,20 +174,21 @@ export function TripJumpTotals({
   jump,
   arrive,
   fuel,
+  hideFuel = false,
   arriveOnly = false,
 }: {
   jump: JumpWayFacts;
   arrive?: ArriveByInput;
   fuel?: TripFuelInput;
+  hideFuel?: boolean;
   arriveOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const arriveCostItem = useArriveByCost(arrive);
-  const named = useTripFuelCost(t, jump.fuel, fuel);
+  const named = useTripFuelCost(t, jump.fuel, hideFuel ? undefined : fuel);
   const costs = [
-    ...(arriveOnly
-      ? []
-      : [named ? { ...fuelCost(t, jump), ...named } : fuelCost(t, jump), arriveCost(t, jump)]),
+    ...(arriveOnly ? [] : hideFuel ? [] : [{ ...fuelCost(t, jump), ...named }]),
+    ...(arriveOnly ? [] : [arriveCost(t, jump)]),
     ...(arriveCostItem ? [arriveCostItem] : []),
   ];
   return costs.length > 0 ? <CostLine costs={costs} /> : null;
@@ -214,14 +220,19 @@ function wayCosts(t: TFunction, way: RouteSafetyWay): Cost[] {
 function InUseCosts({
   way,
   startNote,
+  fuel,
   children,
 }: {
   way: RouteSafetyWay;
   startNote?: string;
+  fuel?: TripFuelInput;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const costs = wayCosts(t, way);
+  const named = useTripFuelCost(t, way.jump?.fuel ?? 0, way.jump ? fuel : undefined);
+  const costs = wayCosts(t, way).map((cost) =>
+    cost.key === 'fuel' ? { ...cost, ...named } : cost
+  );
   return (
     <>
       {costs.length > 0 && <CostLine costs={costs} />}
@@ -248,6 +259,7 @@ function WayBox({
   nameOf,
   now,
   startNote,
+  fuel,
   onUse,
 }: {
   way: RouteSafetyWay;
@@ -256,6 +268,7 @@ function WayBox({
   nameOf: (systemId: number) => string;
   now: number;
   startNote?: string;
+  fuel?: TripFuelInput;
   onUse: (pin: string | null) => void;
 }) {
   const { t } = useTranslation();
@@ -312,7 +325,7 @@ function WayBox({
           </span>
         </div>
         {way.inUse ? (
-          <InUseCosts way={way} startNote={startNote}>
+          <InUseCosts way={way} startNote={startNote} fuel={fuel}>
             {facts.length > 0 && <DotLine items={facts} />}
           </InUseCosts>
         ) : (
@@ -374,6 +387,7 @@ export interface LegWaysProps {
   bridges: 'off' | 'none' | 'known';
   onSetUpBridges: (mode: 'search' | 'paste') => void;
   startNote?: string;
+  fuel?: TripFuelInput;
   onUse: (pin: string | null) => void;
 }
 
@@ -416,6 +430,7 @@ function LegWaysPanel({
   bridges,
   onSetUpBridges,
   startNote,
+  fuel,
   onUse,
   phone,
 }: LegWaysProps & { phone?: { open: boolean; onToggle: () => void } }) {
@@ -431,6 +446,7 @@ function LegWaysPanel({
       nameOf={nameOf}
       now={now}
       startNote={startNote}
+      fuel={fuel}
       onUse={onUse}
     />
   );
@@ -531,7 +547,7 @@ export function LegBody({ children, ...props }: LegWaysProps & { children: React
   return (
     <div className="space-y-2">
       {note && <LiveNote className="text-sm text-text-dim">{note}</LiveNote>}
-      {lone && <InUseCosts way={lone} startNote={props.startNote} />}
+      {lone && <InUseCosts way={lone} startNote={props.startNote} fuel={props.fuel} />}
       <div className="@container">
         <div
           className={cx(

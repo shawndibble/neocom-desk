@@ -19952,8 +19952,6 @@
       "fuelInShipCargo": "{{character}}'s {{ship}} cargo hold",
       "fuelShipFallback": "ship",
       "fuelCostLine": "Cost ≈ {{cost}} ISK at {{hub}} prices",
-      "fuelCopy": "Copy shortfall as multibuy",
-      "fuelCopied": "Fuel shortfall copied",
       "arriveValue": "~{{time}}",
       "driveValue": "{{jumps}} · {{ly}} ly",
       "stripCell": "Jump drive, {{from}} → {{to}}, {{distance}} ly",
