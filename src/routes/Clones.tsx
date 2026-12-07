@@ -12,10 +12,13 @@ import {
   IconButton,
   Panel,
   SegmentedControl,
+  StatChip,
+  StatChips,
   Spinner,
   CachedNotice,
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
+import { formatCount } from '@/lib/formatCount';
 import { useIsNarrow } from '@/lib/useIsNarrow';
 import { GrantBanner } from '@/app/GrantNote';
 import { ReauthCachedNote } from '@/app/ReauthCachedNote';
@@ -76,6 +79,8 @@ export function Clones() {
   const characterSystemName = data?.characterSystemName ?? null;
   const wornIds = data?.wornImplants?.data ?? NO_IDS;
   const sp = data?.sp ?? getLastKnownSpSummary(activeCharacterId);
+  const formatSp = (value: number | null | undefined): string =>
+    value == null ? t('common.unknown') : formatCount(value);
   const loadedAt = data?.loadedAt ?? 0;
 
   const clones = useMemo(() => clonesResult?.data.jump_clones ?? NO_CLONES, [clonesResult]);
@@ -189,8 +194,6 @@ export function Clones() {
     <div className="mx-auto max-w-page space-y-4">
       <CharacterHeader
         characterId={activeCharacterId}
-        totalSp={sp.totalSp}
-        unallocatedSp={sp.unallocatedSp}
         actions={
           narrow ? (
             <HeaderMoreMenu>
@@ -223,6 +226,10 @@ export function Clones() {
           )
         }
       />
+      <StatChips>
+        <StatChip label={t('skills.totalSp')} value={formatSp(sp.totalSp)} />
+        <StatChip label={t('skills.unallocatedSp')} value={formatSp(sp.unallocatedSp)} />
+      </StatChips>
 
       {showSummary && (
         <div className="flex flex-col gap-4">

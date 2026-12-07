@@ -32,16 +32,12 @@ beforeEach(async () => {
 
 describe('CharacterHeader', () => {
   it('names the character in the page heading, over its corporation', async () => {
-    renderInRouter(
-      <CharacterHeader characterId={CHARACTER_ID} totalSp={82_865_296} unallocatedSp={719_732} />
-    );
+    renderInRouter(<CharacterHeader characterId={CHARACTER_ID} />);
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Mero Otichoda' })
     ).toBeInTheDocument();
     expect(screen.getByText('Bureau of Unified Harvesting')).toBeInTheDocument();
-    expect(screen.getByText('82,865,296')).toBeInTheDocument();
-    expect(screen.getByText('719,732')).toBeInTheDocument();
   });
 
   it('draws the corporation and the alliance as two plain lines, not links', async () => {
@@ -55,7 +51,7 @@ describe('CharacterHeader', () => {
     });
     render(
       <MemoryRouter>
-        <CharacterHeader characterId={CHARACTER_ID} totalSp={null} unallocatedSp={null} />
+        <CharacterHeader characterId={CHARACTER_ID} />
       </MemoryRouter>
     );
 
@@ -92,19 +88,8 @@ describe('CharacterHeader', () => {
     expect(screen.queryByText(/points/i)).not.toBeInTheDocument();
   });
 
-  it('keeps both SP chips in place when the numbers are unavailable', async () => {
-    renderInRouter(
-      <CharacterHeader characterId={CHARACTER_ID} totalSp={null} unallocatedSp={null} />
-    );
-    await screen.findByRole('heading', { level: 1, name: 'Mero Otichoda' });
-
-    for (const label of ['Total SP', 'Unallocated SP']) {
-      expect(screen.getByText(label).parentElement).toHaveTextContent('—');
-    }
-  });
-
   it('carries no controls of its own', async () => {
-    renderInRouter(<CharacterHeader characterId={CHARACTER_ID} totalSp={1} unallocatedSp={2} />);
+    renderInRouter(<CharacterHeader characterId={CHARACTER_ID} />);
     await screen.findByRole('heading', { level: 1, name: 'Mero Otichoda' });
 
     expect(
@@ -112,7 +97,7 @@ describe('CharacterHeader', () => {
     ).toEqual(['Alerts, none waiting']);
   });
 
-  it('on the Overview drops both SP chips, and draws the aside beside the name', async () => {
+  it('on the Overview draws the aside beside the name', async () => {
     renderInRouter(
       <CharacterHeader
         characterId={CHARACTER_ID}
@@ -123,14 +108,12 @@ describe('CharacterHeader', () => {
     );
     const heading = await screen.findByRole('heading', { level: 1, name: 'Mero Otichoda' });
 
-    expect(screen.queryByText('Total SP')).not.toBeInTheDocument();
-    expect(screen.queryByText('Unallocated SP')).not.toBeInTheDocument();
     expect(heading.parentElement).toContainElement(screen.getByText('aside-slot'));
     expect(screen.getByRole('button', { name: 'actions-slot' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Alerts/ })).toBeInTheDocument();
   });
 
-  it('draws aside and actions wherever they are passed, and no SP chips when no SP is passed', async () => {
+  it('draws aside and actions wherever they are passed', async () => {
     renderInRouter(
       <CharacterHeader
         characterId={CHARACTER_ID}
