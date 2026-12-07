@@ -15,11 +15,13 @@ export interface SkinColors {
 export interface Skin {
   sets: (ImageBitmap | null)[];
   colors: SkinColors;
+  engines: number[][];
 }
 
 interface SkinIndex {
   types: Record<string, [hull: string, faction: string]>;
   hulls: Record<string, (string | null)[]>;
+  engines?: Record<string, number[][]>;
   factions: Record<string, SkinColors>;
 }
 
@@ -70,5 +72,5 @@ export async function loadSkin(
     return loaded;
   };
   const sets = await Promise.all(names.map((name) => (name === null ? null : image(name))));
-  return { sets, colors };
+  return { sets, colors, engines: skins?.engines?.[hull ?? ''] ?? [] };
 }

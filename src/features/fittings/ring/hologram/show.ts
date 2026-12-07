@@ -48,6 +48,7 @@ export async function showShip(
   let frame: number | undefined;
   let last: number | undefined;
   let fillStart: number | undefined;
+  let alive = false;
   const render = (now: number) => {
     const elapsed = now - (last ?? now);
     const moving = camera.move(elapsed);
@@ -58,8 +59,8 @@ export async function showShip(
       filling = progress < 1;
       if (!filling) fillStart = undefined;
     }
-    scene.draw(camera.eye);
-    const again = moving || filling;
+    scene.draw(camera.eye, now / 1000);
+    const again = moving || filling || alive;
     last = again ? now : undefined;
     frame = again ? requestAnimationFrame(render) : undefined;
   };
@@ -69,7 +70,7 @@ export async function showShip(
 
   const observer = new ResizeObserver(() => {
     canvas.width = canvas.height = Math.round(canvas.clientWidth * devicePixelRatio);
-    scene.draw(camera.eye);
+    scene.draw(camera.eye, performance.now() / 1000);
     wake();
   });
   observer.observe(canvas);
@@ -84,6 +85,7 @@ export async function showShip(
     applySkin(skin, animate) {
       if (signal.aborted) return;
       scene.setSkin(skin);
+      alive = true;
       for (const bitmap of skin.sets) bitmap?.close();
       if (animate) {
         scene.setFill(0.0001);

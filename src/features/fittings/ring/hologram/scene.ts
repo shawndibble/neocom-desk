@@ -6,6 +6,7 @@ import {
   finishShaders,
   gridShaders,
   hullShaders,
+  engineShaders,
   nebulaShaders,
   shadowShaders,
   skinShaders,
@@ -37,6 +38,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     finish: createProgram(gl, finishShaders),
     skin: createProgram(gl, skinShaders),
     shadow: createProgram(gl, shadowShaders),
+    engine: createProgram(gl, engineShaders),
   };
   const light = createLightBuffer(gl);
   const textures = {
@@ -121,6 +123,8 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   let skinTextures: (WebGLTexture | null)[] = [];
   let colors: Skin['colors'] | null = null;
   let fill = 0;
+  let time = 0;
+  let engines: number[][] = [];
   let space = 0;
   const drawSkin = (select: (program: Program) => void) => {
     if (colors === null || fill <= 0) return;
@@ -140,6 +144,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     );
     gl.uniform3fv(programs.skin.uniform('secondary'), colors.secondary);
     gl.uniform1f(programs.skin.uniform('fill'), fill);
+    gl.uniform1f(programs.skin.uniform('time'), time);
     gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_CUBE_MAP, textures.nebula);
     gl.activeTexture(gl.TEXTURE4);
@@ -158,9 +163,25 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       first += triangles;
     });
     gl.disable(gl.CULL_FACE);
+    if (engines.length > 0) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.depthMask(false);
+      select(programs.engine);
+      gl.uniform4fv(programs.engine.uniform('engines'), engines.flat());
+      gl.uniform1f(programs.engine.uniform('time'), time);
+      gl.uniform1f(programs.engine.uniform('fill'), fill * fill);
+      for (const mode of [0, 1]) {
+        gl.uniform1f(programs.engine.uniform('mode'), mode);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, engines.length);
+      }
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+    }
     gl.disable(gl.DEPTH_TEST);
   };
-  const draw = ({ position, view }: Eye) => {
+  const draw = ({ position, view }: Eye, seconds = 0) => {
+    time = seconds;
     const select = ({ program, uniform }: Program) => {
       gl.useProgram(program);
       gl.uniform3fv(uniform('eye'), position);
@@ -204,6 +225,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     setSkin(skin: Skin) {
       skinTextures = skin.sets.map((image) => (image ? createTexture(gl, [image]) : null));
       colors = skin.colors;
+      engines = skin.engines.slice(0, 8);
       renderShadow();
     },
     setFill(value: number) {

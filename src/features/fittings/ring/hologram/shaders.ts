@@ -128,6 +128,66 @@ void main() {
   colour = vec4(0.0);
 }`,
 ];
+export const engineShaders: Shaders = [
+  `${common}
+uniform vec4 engines[8];
+uniform float mode;
+out vec2 at;
+out float seed;
+void main() {
+  vec4 engine = engines[gl_InstanceID];
+  vec3 axis = vec3(0.0, 0.0, -1.0);
+  vec3 toEye = normalize(eye - engine.xyz);
+  vec3 side = normalize(cross(axis, toEye));
+  vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
+  vec3 point;
+  if (mode < 0.5) {
+    point = engine.xyz + axis * (corner.y * engine.w * 5.5 - engine.w * 0.3) + side * ((corner.x * 2.0 - 1.0) * engine.w * 1.25);
+    at = vec2(corner.x * 2.0 - 1.0, corner.y);
+  } else {
+    vec3 up = normalize(cross(toEye, side));
+    point = engine.xyz + (side * (corner.x * 2.0 - 1.0) + up * (corner.y * 2.0 - 1.0)) * engine.w * 2.4;
+    at = corner * 2.0 - 1.0;
+  }
+  seed = float(gl_InstanceID);
+  gl_Position = project(point);
+}`,
+  `${common}
+in vec2 at;
+in float seed;
+uniform float mode;
+uniform float time;
+uniform float fill;
+out vec4 colour;
+
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+  vec2 cell = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(cell), hash(cell + vec2(1.0, 0.0)), f.x), mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void main() {
+  vec3 hue;
+  float amount;
+  if (mode < 0.5) {
+    float along = at.y;
+    float width = mix(1.0, 0.05, pow(along, 0.7));
+    float flicker = noise(vec2(at.x * 2.0 + seed * 7.0, along * 5.0 - time * 7.0));
+    amount = smoothstep(width, width * 0.2, abs(at.x)) * pow(1.0 - along, 1.6) * (0.7 + 0.6 * flicker);
+    hue = mix(vec3(1.0, 0.95, 0.8), vec3(1.0, 0.42, 0.12), smoothstep(0.0, 0.45, along));
+    hue = mix(hue, vec3(0.9, 0.15, 0.05), smoothstep(0.4, 1.0, along));
+  } else {
+    amount = pow(max(0.0, 1.0 - length(at)), 2.2) * (0.9 + 0.2 * sin(time * 11.0 + seed * 3.0));
+    hue = vec3(1.0, 0.72, 0.42);
+  }
+  colour = vec4(hue * amount * 1.5 * fill, 1.0);
+}`,
+];
 export const gridShaders: Shaders = [
   `${common}
 uniform float height;
@@ -200,6 +260,7 @@ precision highp sampler2DShadow;
 uniform sampler2DShadow shadowMap;
 uniform vec3 shadowRight;
 uniform vec3 shadowUp;
+uniform float time;
 uniform vec3 primary;
 uniform vec3 secondary;
 uniform vec3 slotColor[4];
@@ -278,7 +339,8 @@ void main() {
   vec3 reflectance = mix(specularTint, vec3(1.0), fresnel) * (0.2 + 0.8 * gloss);
   float rim = pow(1.0 - facing, 3.0);
   vec3 light = albedo * shade + specularTint * highlight * 0.9 + toLinear(mirror) * reflectance * 1.6 * cavity + toLinear(secondary) * 0.35 * back * rim + vec3(0.25, 0.6, 0.9) * 0.45 * rim * back;
-  light += pow(texel.a, 1.5) * vec3(4.0, 1.9, 0.6);
+  float pulse = 0.78 + 0.22 * sin(time * 3.0 + hash(floor(point * 70.0)) * 6.28);
+  light += pow(texel.a, 1.5) * pulse * vec3(4.0, 1.9, 0.6);
   float edge = smoothstep(0.035, 0.0, behind);
   light += SCAN * edge * 1.1;
   light += SCAN * rim * 0.5 * smoothstep(0.85, 1.0, fill) * smoothstep(1.0, 0.9, fill);

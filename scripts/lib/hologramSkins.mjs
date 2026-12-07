@@ -227,3 +227,44 @@ export function tintBaseMetals(factionName, materials, primary) {
     };
   });
 }
+
+const MAX_ENGINES = 8;
+
+export function findEngines(vertices, triangles) {
+  const parent = vertices.map((_, i) => i);
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const used = new Set();
+  for (const [a, b, c] of triangles) {
+    used.add(a).add(b).add(c);
+    parent[find(b)] = find(a);
+    parent[find(c)] = find(a);
+  }
+  const groups = new Map();
+  for (const i of used) {
+    const root = find(i);
+    groups.set(root, [...(groups.get(root) ?? []), vertices[i]]);
+  }
+  const pieces = [...groups.values()].map((points) => {
+    const low = [0, 1, 2].map((axis) => Math.min(...points.map((p) => p[axis])));
+    const high = [0, 1, 2].map((axis) => Math.max(...points.map((p) => p[axis])));
+    return {
+      x: (low[0] + high[0]) / 2,
+      y: (low[1] + high[1]) / 2,
+      z: low[2],
+      radius: Math.max(high[0] - low[0], high[1] - low[1]) / 2,
+    };
+  });
+  pieces.sort((a, b) => b.radius - a.radius);
+  const engines = [];
+  for (const piece of pieces) {
+    const home = engines.find(
+      (engine) => Math.hypot(engine.x - piece.x, engine.y - piece.y) <= engine.radius * 0.9
+    );
+    if (home) home.z = Math.min(home.z, piece.z);
+    else engines.push({ ...piece });
+  }
+  return engines
+    .filter((engine) => engine.radius > 0)
+    .slice(0, MAX_ENGINES)
+    .map(({ x, y, z, radius }) => ({ position: [x, y, z], radius }));
+}

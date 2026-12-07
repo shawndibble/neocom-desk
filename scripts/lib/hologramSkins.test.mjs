@@ -4,6 +4,7 @@ import {
   surfaceOf,
   parseMaterial,
   tintBaseMetals,
+  findEngines,
   partSets,
   skinSetName,
   textureSetOf,
@@ -180,5 +181,46 @@ describe('tintBaseMetals', () => {
   it('leaves saturated paints and non-base factions alone', () => {
     expect(tintBaseMetals('minmatarbase', [paint], primary)).toEqual([paint]);
     expect(tintBaseMetals('prospecting', [dark], primary)).toEqual([dark]);
+  });
+});
+
+describe('findEngines', () => {
+  const disc = (x, y, z, radius) => ({
+    points: [
+      [x - radius, y, z],
+      [x + radius, y, z],
+      [x, y + radius, z],
+      [x, y - radius, z],
+    ],
+    triangles: [[0, 1, 2]],
+  });
+
+  function merge(...discs) {
+    const vertices = [];
+    const triangles = [];
+    for (const { points, triangles: tris } of discs) {
+      const base = vertices.length;
+      vertices.push(...points);
+      for (const tri of tris) triangles.push(tri.map((i) => i + base));
+    }
+    return { vertices, triangles };
+  }
+
+  it('makes one engine of discs stacked along the exhaust axis, at its rear end', () => {
+    const { vertices, triangles } = merge(disc(5, 1, -10, 2), disc(5, 1, -14, 3));
+    const engines = findEngines(vertices, triangles);
+    expect(engines).toHaveLength(1);
+    expect(engines[0].position[2]).toBeCloseTo(-14);
+    expect(engines[0].radius).toBeCloseTo(3);
+  });
+
+  it('keeps engines apart across the back of the ship and keeps the largest first', () => {
+    const { vertices, triangles } = merge(disc(-20, 0, -10, 2), disc(20, 0, -10, 4));
+    const engines = findEngines(vertices, triangles);
+    expect(engines.map((engine) => engine.radius)).toEqual([4, 2]);
+  });
+
+  it('gives nothing for a hull without booster triangles', () => {
+    expect(findEngines([], [])).toEqual([]);
   });
 });

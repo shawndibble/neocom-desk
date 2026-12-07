@@ -4,6 +4,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { readEngines } from './boosters.mjs';
 import {
   parseFactionColors,
   parseFactionMaterials,
@@ -37,9 +38,10 @@ if (!values.hologram) {
 }
 
 const pipeline = (name) => import(pathToFileURL(resolve(values.hologram, 'pipeline', name)).href);
-const [{ readHull }, { readMesh, readAreas }, resources, sde] = await Promise.all([
+const [{ readHull }, { readMesh, readAreas }, { readGr2 }, resources, sde] = await Promise.all([
   pipeline('black.ts'),
   pipeline('mesh.ts'),
+  pipeline('gr2.ts'),
   pipeline('resources.ts'),
   pipeline('sde.ts'),
 ]);
@@ -62,12 +64,15 @@ for (const [typeId, hullName] of typeHulls) {
 }
 
 const hulls = {};
+const engines = {};
 const sets = new Map();
 const problems = [];
 for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
   try {
     const hull = readHull(await open(`res:/dx9/model/spaceobjectfactory/hulls/${hullName}.black`));
-    const mesh = readMesh(await open(hull.geometryResFilePath), hull);
+    const geometry = await open(hull.geometryResFilePath);
+    const mesh = readMesh(geometry, hull);
+    engines[hullName] = readEngines(readGr2, hull, geometry);
     const { sets: parts, ambiguous } = partSets(
       [...mesh.parts.keys()],
       readAreas(hull).map((area, i) => ({
@@ -180,7 +185,10 @@ for (const [hull, parts] of Object.entries(hulls)) {
 }
 await rm(raw, { recursive: true, force: true });
 
-await writeFile(join(out, 'skins.json'), JSON.stringify({ build, types, hulls, factions }));
+await writeFile(
+  join(out, 'skins.json'),
+  JSON.stringify({ build, types, hulls, engines, factions })
+);
 console.log(
   `${Object.keys(types).length} types, ${Object.keys(hulls).length} hulls, ${sets.size} texture sets, ${Object.keys(factions).length} factions`
 );
