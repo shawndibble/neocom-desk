@@ -18905,7 +18905,7 @@
         "shipClass": "Ship class",
         "class": {
           "jumpFreighter": "Jump freighter",
-          "capital": "Carrier, dread, FAX",
+          "capital": "Carrier, dread, FAX, Lancer",
           "blackOps": "Black ops",
           "superCapital": "Supercarrier, titan"
         },
@@ -18919,7 +18919,20 @@
         "failed": "The range could not load.",
         "clear": "Clear range",
         "inRange": "In Jump Drive Range",
-        "dock": "Dock for this ship class"
+        "dock": "Dock for this ship class",
+        "jumpHere": "Jump here",
+        "jumpHereName": "Jump to {{system}}",
+        "jumpHereUnlit": "Not a landing in Jump Drive Range.",
+        "jumpHereFull": "A jump plan holds at most {{count}} jumps.",
+        "plan": "Jump plan",
+        "hop": "{{from}} → {{to}}",
+        "hopFacts": "{{ly}} LY · wait {{wait}} · fatigue {{fatigue}}",
+        "hopFactsNoWait": "{{ly}} LY · fatigue {{fatigue}}",
+        "isotopes_one": "{{isotopes}} isotope",
+        "isotopes_other": "{{isotopes}} isotopes",
+        "undo": "Undo last jump",
+        "send": "Send to Route Safety",
+        "sendBlocked": "Pick your ship in Route Safety to send this plan."
       },
       "myLocation": "Go to my location",
       "myLocationHint": "Select the active Character's Current System",
@@ -19667,6 +19680,7 @@
       "jumps_other": "{{count}} j",
       "noRoute": "no stargate route",
       "noRouteHint": "No stargate route connects {{from}} and {{to}}. Remove the stop, or pick another.",
+      "noRouteHighsecHint": "A {{ship}} can't enter high-sec, and no route connects {{from}} and {{to}} without it. Remove the stop, pick another, or pick another ship.",
       "tableLabel": "Systems on leg {{number}}"
     },
     "ways": {
@@ -19724,6 +19738,7 @@
     "sameSystemHint": "There are no jumps to list. Pick a different destination.",
     "noRouteTitle": "No stargate route connects these systems",
     "noRouteHint": "One end has no stargates, or no chain of gates links the two. Wormhole space can only be reached through wormholes.",
+    "noRouteHighsecHint": "A {{ship}} can't enter high-sec. A stop is in high-sec, or every route to it crosses high-sec. Pick another ship or another stop.",
     "unknownTitle": "This route can't be worked out right now",
     "unknownHint": "The local stargate map couldn't be read. Check your connection and try again.",
     "tableLabel": "Systems on the route",

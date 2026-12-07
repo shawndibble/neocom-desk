@@ -25,6 +25,10 @@ const JUMP_FREIGHTER_GROUP_ID = 902;
 const RANGE_GAIN_PER_LEVEL = 0.2;
 const FUEL_CUT_PER_LEVEL = 0.1;
 
+export function distanceFactorOf(groupId: number): number {
+  return groupId === BLACK_OPS_GROUP_ID ? 0.25 : groupId === JUMP_FREIGHTER_GROUP_ID ? 0.1 : 1;
+}
+
 export function hullJumpDrive(
   groupId: number,
   [rangeLy, fuelTypeId, fuelPerLy]: HullJumpDrive,
@@ -35,9 +39,12 @@ export function hullJumpDrive(
     rangeLy: rangeLy * (1 + RANGE_GAIN_PER_LEVEL * calibrationLevel),
     fuelTypeId,
     fuelPerLy: fuelPerLy * (1 - FUEL_CUT_PER_LEVEL * conservationLevel),
-    distanceFactor:
-      groupId === BLACK_OPS_GROUP_ID ? 0.25 : groupId === JUMP_FREIGHTER_GROUP_ID ? 0.1 : 1,
+    distanceFactor: distanceFactorOf(groupId),
   };
+}
+
+export function barredFromHighsec(groupId: number, hasDrive: boolean): boolean {
+  return hasDrive && groupId !== BLACK_OPS_GROUP_ID && groupId !== JUMP_FREIGHTER_GROUP_ID;
 }
 
 export type JumpHop =
@@ -62,7 +69,13 @@ export function routeWithJumps(
   options: FindJumpRouteOptions = {},
   docks: ReadonlySet<number> | null = null
 ): JumpLegRoute {
-  if (from === to || !graph.has(from) || !graph.has(to) || !(drive.rangeLy > 0)) {
+  if (
+    from === to ||
+    !graph.has(from) ||
+    !graph.has(to) ||
+    !(drive.rangeLy > 0) ||
+    options.closed?.(from)
+  ) {
     return { kind: 'no-route' };
   }
   const byId = new Map(systems.map((system) => [system.id, system]));
@@ -101,7 +114,7 @@ export function routeWithJumps(
     settled.add(systemId);
     if (systemId === to) break;
     for (const neighbour of graph.get(systemId) ?? []) {
-      if (graph.has(neighbour))
+      if (graph.has(neighbour) && !options.closed?.(neighbour))
         relax(neighbour, cost + stepCost(neighbour, false), systemId, false);
     }
     const origin = byId.get(systemId);
@@ -109,7 +122,8 @@ export function routeWithJumps(
     for (let at = firstLandingAtOrAfter(origin.x - drive.rangeLy); at < landings.length; at += 1) {
       const landing = landings[at];
       if (landing.x > origin.x + drive.rangeLy) break;
-      if (landing.id === systemId || settled.has(landing.id)) continue;
+      if (landing.id === systemId || settled.has(landing.id) || options.closed?.(landing.id))
+        continue;
       const distanceLy = lightYearDistance(origin, landing);
       if (distanceLy > drive.rangeLy) continue;
       relax(

@@ -20,7 +20,7 @@ import { useArriveBy } from '@/features/route/useArriveBy';
 import { hopsOf } from '@/engine/route/routeSafetyTrip';
 import { useRouteJumpDocks } from '@/features/route/routeDocks';
 import { routeMassCheck } from '@/engine/route/jumpMass';
-import { useRouteShipMass } from '@/features/route/routeShip';
+import { shipBarredFromHighsec, useRouteShipMass } from '@/features/route/routeShip';
 import { useSolarSystemIndex, useSystemName } from '@/features/route/useSolarSystems';
 import { useFocusAfterCommit } from '@/lib/useFocusAfterCommit';
 import { AnsiblexGatesDialog, type AnsiblexDialogMode } from './AnsiblexGatesDialog';
@@ -407,7 +407,16 @@ function RouteBody({
     case 'same-system':
       return <EmptyState title={t('travel.sameSystemTitle')} hint={t('travel.sameSystemHint')} />;
     case 'no-route':
-      return <EmptyState title={t('travel.noRouteTitle')} hint={t('travel.noRouteHint')} />;
+      return (
+        <EmptyState
+          title={t('travel.noRouteTitle')}
+          hint={
+            mass.ship && shipBarredFromHighsec(mass.ship)
+              ? t('travel.noRouteHighsecHint', { ship: mass.ship.name })
+              : t('travel.noRouteHint')
+          }
+        />
+      );
     case 'unknown':
       return <EmptyState title={t('travel.unknownTitle')} hint={t('travel.unknownHint')} />;
     case 'loading':

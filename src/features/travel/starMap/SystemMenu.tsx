@@ -35,7 +35,7 @@ export function SystemMenu({
 }: SystemMenuTarget & { trip: MapTrip }) {
   const { t } = useTranslation();
   useHydratedStore(useSystemNotes);
-  const { stop, start, avoid } = useSystemActions(system, trip);
+  const { stop, start, avoid, jump } = useSystemActions(system, trip);
   const [noteOpen, setNoteOpen] = useState(false);
   const afterMenu = useOpenAfterMenu();
   return (
@@ -64,6 +64,15 @@ export function SystemMenu({
                   onSelect={() => afterMenu.run(() => setNoteOpen(true), { keepFocus: true })}
                 />
                 <JumpRangeMenuItem systemId={system.id} />
+                {jump && (
+                  <MenuItem
+                    disabled={jump.disabled}
+                    title={jump.reason ?? undefined}
+                    onSelect={jump.onClick}
+                  >
+                    {jump.name}
+                  </MenuItem>
+                )}
               </MenuGroup>
               <MenuGroup id="game">
                 <SetWaypointMenuItem
