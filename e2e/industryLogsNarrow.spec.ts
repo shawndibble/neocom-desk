@@ -71,7 +71,7 @@ async function measure(page: Page, tableLabel: string) {
   return page.evaluate((label) => {
     const table = document.querySelector(`table[aria-label="${label}"]`)!;
     const row = table.querySelector('tbody tr')!;
-    const siblingCell = row.querySelector('td[data-label="Total cost"]')!;
+    const siblingCell = row.querySelector('td.dt-primary')!;
     const actionsCell = row.querySelector('td[data-label=""]')!;
     const wrapper = actionsCell.querySelector(':scope > div')!;
 
@@ -92,7 +92,7 @@ test.describe('Sold action buttons — stacked phone card', () => {
     await seedFixtures(page);
   });
 
-  test('Logs tab: starts at the card label gutter below sm', async ({ page }) => {
+  test('Logs tab: starts at the card edge below sm', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.goto('./industry/logs');
     await expandRunsTable(page, 'Show all production runs', 'All production runs');
@@ -113,9 +113,7 @@ test.describe('Sold action buttons — stacked phone card', () => {
     expect((await measure(page, 'All production runs')).justifyContent).toBe('flex-end');
   });
 
-  test("Build Plan's Production Runs panel: starts at the card label gutter below sm", async ({
-    page,
-  }) => {
+  test("Build Plan's Production Runs panel: starts at the card edge below sm", async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.goto(`./industry/plans/${PLAN_ID}`);
     await expandRunsTable(page, 'Show production runs', 'Production Runs');
