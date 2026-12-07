@@ -3,18 +3,23 @@ import { render, waitFor } from '@testing-library/react';
 import { ShipHologram } from './ShipHologram';
 
 const showShip = vi.fn();
+const hologram = { ship: () => ({ screenshot: '/hologram/rifter.webp' }) };
 vi.mock('./hologramRuntime', () => ({
-  loadHologramRuntime: () => Promise.resolve({ hologram: {}, showShip }),
+  loadHologramRuntime: () => Promise.resolve({ hologram, showShip }),
 }));
 
 afterEach(() => {
   showShip.mockReset();
 });
 
+function posterOf(container: HTMLElement) {
+  return container.querySelector('img')?.getAttribute('src');
+}
+
 describe('ShipHologram', () => {
-  it('draws nothing where the browser has no WebGL 2', () => {
+  it("shows CCP's render where the browser has no WebGL 2", () => {
     const { container } = render(<ShipHologram typeId={587} />);
-    expect(container.firstChild).toBeNull();
+    expect(posterOf(container)).toContain('images.evetech.net/types/587/render');
     expect(showShip).not.toHaveBeenCalled();
   });
 
@@ -37,23 +42,12 @@ describe('ShipHologram', () => {
       expect(canvas.isConnected).toBe(false);
     });
 
-    it('fades in once shown, and glides unless motion is reduced', async () => {
+    it("draws the hull's own picture at rest, and the canvas takes its place without gliding", async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       showShip.mockResolvedValue(undefined);
-      const { container, unmount } = render(<ShipHologram typeId={587} />);
-      await waitFor(() => expect(container.firstElementChild).toHaveClass('opacity-100'));
-      expect(showShip.mock.calls[0]?.[3]).toMatchObject({ glide: true });
-      unmount();
-
-      vi.stubGlobal('matchMedia', (query: string) => ({
-        matches: true,
-        media: query,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-      }));
-      showShip.mockClear();
-      render(<ShipHologram typeId={587} />);
-      await waitFor(() => expect(showShip).toHaveBeenCalledTimes(1));
+      const { container } = render(<ShipHologram typeId={587} />);
+      await waitFor(() => expect(container.lastElementChild).toHaveClass('opacity-100'));
+      expect(posterOf(container)).toBe('/hologram/rifter.webp');
       expect(showShip.mock.calls[0]?.[3]).toMatchObject({ glide: false });
     });
 
@@ -68,11 +62,13 @@ describe('ShipHologram', () => {
       await Promise.resolve();
     });
 
-    it('goes away when the ship cannot be shown', async () => {
+    it("falls back to CCP's render when the ship cannot be shown", async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       showShip.mockRejectedValue(new Error('no hologram'));
       const { container } = render(<ShipHologram typeId={1} />);
-      await waitFor(() => expect(container.firstChild).toBeNull());
+      await waitFor(() =>
+        expect(posterOf(container)).toContain('images.evetech.net/types/1/render')
+      );
     });
   });
 });

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { usePrefersReducedMotion } from '@/lib/useMediaQuery';
 import { loadHologramRuntime } from './hologramRuntime';
+import { ShipRender } from './Readout';
 
 type Status = 'loading' | 'shown' | 'failed';
 
 export function ShipHologram({ typeId }: { typeId: number }) {
   const holder = useRef<HTMLDivElement>(null);
-  const reducedMotion = usePrefersReducedMotion();
+  const [poster, setPoster] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(
     typeof WebGL2RenderingContext === 'undefined' ? 'failed' : 'loading'
   );
@@ -21,9 +21,10 @@ export function ShipHologram({ typeId }: { typeId: number }) {
     const controller = new AbortController();
     const { signal } = controller;
     loadHologramRuntime()
-      .then(({ hologram, showShip }) =>
-        showShip(canvas, hologram, typeId, { signal, glide: !reducedMotion })
-      )
+      .then(({ hologram, showShip }) => {
+        if (!signal.aborted) setPoster(hologram.ship(typeId)?.screenshot ?? null);
+        return showShip(canvas, hologram, typeId, { signal, glide: false });
+      })
       .then(
         () => {
           if (!signal.aborted) setStatus('shown');
@@ -36,14 +37,24 @@ export function ShipHologram({ typeId }: { typeId: number }) {
       controller.abort();
       canvas.remove();
     };
-  }, [typeId, reducedMotion, unavailable]);
+  }, [typeId, unavailable]);
 
-  if (unavailable) return null;
+  if (unavailable) return <ShipRender typeId={typeId} />;
   return (
-    <div
-      ref={holder}
-      aria-hidden="true"
-      className={`absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none ${status === 'shown' ? 'opacity-100' : 'opacity-0'}`}
-    />
+    <>
+      {poster && (
+        <img
+          src={poster}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      )}
+      <div
+        ref={holder}
+        aria-hidden="true"
+        className={`absolute inset-0 transition-opacity duration-150 motion-reduce:transition-none ${status === 'shown' ? 'opacity-100' : 'opacity-0'}`}
+      />
+    </>
   );
 }
