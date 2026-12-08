@@ -47,6 +47,8 @@ import { ShipHologram } from './ring/ShipHologram';
 import { SlotTile } from './ring/SlotTile';
 import { CargoTile, CargoHoldReadout } from './ring/CargoTile';
 
+const RING_MAX_WIDTH = 'max(20rem, min(48rem, calc(100dvh - 24rem)))';
+
 interface FittingRingProps {
   fitting: Fitting;
   stats: FittingStats | null;
@@ -88,8 +90,6 @@ function RingFrame({
     </Panel>
   );
 }
-
-const RING_MAX_WIDTH = 'max(20rem, min(48rem, calc(100dvh - 24rem)))';
 
 export function FittingRing({
   fitting,
