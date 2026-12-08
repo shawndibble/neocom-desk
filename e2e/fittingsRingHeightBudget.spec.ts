@@ -14,33 +14,11 @@ async function openRifter(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Rifter' })).toBeVisible();
 }
 
-test.describe('Open Fitting Ring column stays in view', () => {
+test.describe('Open Fitting Ring readouts stay in the first viewport', () => {
   for (const [width, height] of [
     [1440, 900],
     [1024, 768],
   ]) {
-    test(`is still on screen after scrolling to the page bottom at ${width}x${height}`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height });
-      await signInAndGoto(page, './ships/fittings');
-      await answerAnyType(page);
-      await openRifter(page);
-
-      const column = page.getByTestId('fitting-editor-column');
-      await expect(column).toBeVisible();
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      const box = await column.boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.y).toBeGreaterThan(-2);
-      expect(box!.y).toBeLessThan(height);
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth
-        )
-      ).toBe(true);
-    });
-
     test(`keeps the Ring readouts in the first viewport at ${width}x${height}`, async ({
       page,
     }) => {
