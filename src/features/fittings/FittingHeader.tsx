@@ -16,7 +16,7 @@ import {
   useOpenAfterMenu,
 } from '@/components/ui';
 import { MenuKindContext } from '@/components/ui/rowActionsContext';
-import { Expanded, More, Rename } from '@/components/ui/icons';
+import { More, Rename } from '@/components/ui/icons';
 import { NOTICE_MS, useTimedToast } from '@/components/ui/useTimedToast';
 import type { AlphaBlocker } from '@/engine/fittings/alphaClone';
 import type { Fitting, FittingStats } from '@/engine/fittings/types';
@@ -30,8 +30,6 @@ import type { EditorShare } from './useEditorShare';
 import { useFittingExport } from './useFittingExport';
 import { FittingNameModal } from './SavedFittingModals';
 
-export type LibraryAction = 'new' | 'import' | 'open';
-
 interface HeaderBadges {
   alpha?: {
     blockers: readonly AlphaBlocker[] | null;
@@ -43,7 +41,7 @@ interface HeaderBadges {
 interface FittingHeaderProps {
   fitting: Fitting;
   subtitle: string;
-  onLibrary: (action: LibraryAction) => void;
+  onOpenLibrary: () => void;
   onCompare: () => void;
   onImprove?: () => void;
   unflyable?: boolean;
@@ -181,7 +179,7 @@ function CompactFittingHeader({
 export function FittingHeader({
   fitting,
   subtitle,
-  onLibrary,
+  onOpenLibrary,
   onCompare,
   onImprove,
   unflyable = false,
@@ -231,19 +229,8 @@ export function FittingHeader({
     </div>
   );
 
-  const libraryItems = (
-    <>
-      <DropdownMenuItem onSelect={() => onLibrary('new')}>
-        {t('fittings.header.newFromHull')}
-      </DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => onLibrary('import')}>
-        {t('fittings.header.import')}
-      </DropdownMenuItem>
-      <DropdownMenuSeparator />
-      <DropdownMenuItem onSelect={() => onLibrary('open')}>
-        {t('fittings.header.openFitting')}
-      </DropdownMenuItem>
-    </>
+  const libraryItem = (
+    <DropdownMenuItem onSelect={onOpenLibrary}>{t('fittings.header.openFitting')}</DropdownMenuItem>
   );
   const compareItem = (
     <DropdownMenuItem onSelect={onCompare}>{t('fittings.compare.entryButton')}</DropdownMenuItem>
@@ -281,7 +268,7 @@ export function FittingHeader({
           identity={identity}
           libraryItems={
             <>
-              {libraryItems}
+              {libraryItem}
               <DropdownMenuSeparator />
               {compareItem}
             </>
@@ -305,17 +292,7 @@ export function FittingHeader({
         {identity}
         {context && <div className="flex flex-wrap items-center gap-3">{context}</div>}
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button>
-                {t('fittings.header.menu')}
-                <Expanded aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-56">
-              {libraryItems}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Button onClick={onOpenLibrary}>{t('fittings.header.menu')}</Button>
           {onImprove && (
             <Button onClick={onImprove}>
               {t(unflyable ? 'fittings.improve.fixButton' : 'fittings.improve.button')}

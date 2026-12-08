@@ -30,7 +30,7 @@ function renderHeader(props: Partial<ComponentProps<typeof FittingHeader>> = {})
       <FittingHeader
         fitting={fitting}
         subtitle=""
-        onLibrary={vi.fn()}
+        onOpenLibrary={vi.fn()}
         onCompare={vi.fn()}
         onRename={vi.fn()}
         price={null}
