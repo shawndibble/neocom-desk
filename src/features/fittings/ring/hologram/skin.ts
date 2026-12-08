@@ -13,6 +13,16 @@ export interface SkinColors {
   spotlight?: [number, number, number][];
 }
 
+export type Cone = [
+  x: number,
+  y: number,
+  z: number,
+  length: number,
+  width: number,
+  intensity: number,
+  tone: number,
+];
+
 export type Light = [
   x: number,
   y: number,
@@ -38,7 +48,7 @@ export interface Skin {
   colors: SkinColors;
   engines: number[][];
   lights: Light[];
-  cones: number[][];
+  cones: Cone[];
   decals: { atlas: ImageBitmap; items: SkinDecal[] } | null;
 }
 
@@ -47,7 +57,7 @@ interface SkinIndex {
   hulls: Record<string, (string | null)[]>;
   engines?: Record<string, number[][]>;
   lights?: Record<string, Light[]>;
-  cones?: Record<string, number[][]>;
+  cones?: Record<string, Cone[]>;
   normals?: Record<string, string>;
   decals?: Record<string, { file: string; items: SkinDecal[] }>;
   factions: Record<string, SkinColors>;

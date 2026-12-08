@@ -418,16 +418,14 @@ describe('readDecalSets', () => {
   });
 });
 
-describe('pickCones colour', () => {
+describe('pickCones', () => {
   it('turns the spotlight colour type into an index into the faction spotlight colours', () => {
     const base = { transform: [6, 0, 0, 0, 0, 6, 0, 0, 0, 0, 20, 0, 0, 0, 0, 1] };
     const items = [37, 38, 36, undefined].map((colorType) => ({ ...base, colorType }));
     const picked = pickCones([{ name: 'primary', items }], [0, 0, 0], 100);
     expect(picked.map((cone) => cone[6])).toEqual([1, 2, 0, 0]);
   });
-});
 
-describe('pickCones', () => {
   const matrix = (scale, at) => [scale[0], 0, 0, 0, 0, scale[1], 0, 0, 0, 0, scale[2], 0, ...at, 1];
   const cone = (extra = {}) => ({
     transform: matrix([6, 6, 20], [10, 20, 100]),

@@ -7,7 +7,7 @@ import {
   type Program,
 } from './gl';
 import type { Files } from './load';
-import type { Skin } from './skin';
+import type { Cone, Skin } from './skin';
 import {
   finishShaders,
   gridShaders,
@@ -140,7 +140,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   let fill = 0;
   let time = 0;
   let engines: number[][] = [];
-  let cones: number[][] = [];
+  let cones: Cone[] = [];
   let spots: number[] = [];
   let looks: number[] = [];
   let lightCount = 0;
@@ -219,7 +219,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       );
       gl.uniform3fv(
         programs.engine.uniform('coneHues'),
-        cones.flatMap(([, , , , , , tone]) => colors?.spotlight?.[tone ?? 0] ?? [0.8, 0.9, 1])
+        cones.flatMap(([, , , , , , tone]) => colors?.spotlight?.[tone] ?? [0.8, 0.9, 1])
       );
       gl.uniform1f(programs.engine.uniform('time'), time);
       gl.uniform1f(programs.engine.uniform('fill'), fill * fill);
