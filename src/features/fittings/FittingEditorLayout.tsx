@@ -2,8 +2,7 @@ import { useState, type ComponentProps, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Panel, SlideOver, Tabs, TabPanel, useTabsId } from '@/components/ui';
 import { AlphaCloneChip } from './AlphaCloneChip';
-import { RING_ROOM_ATTR } from './ring/useRingChrome';
-import { type AddMode, editorColumnClass, editorGridClass } from './fittingLayout';
+import { type AddMode, editorGridClass } from './fittingLayout';
 import type { FittingView } from './fittingViewPreference';
 
 interface FittingEditorLayoutProps {
@@ -107,8 +106,7 @@ export function FittingEditorLayout({
               )}
               <div
                 data-testid="fitting-editor-column"
-                {...{ [RING_ROOM_ATTR]: '' }}
-                className={`${editorColumnClass(view, addMode, addOpen || statsFirst)}${statsFirst ? ' order-last' : ''}`}
+                className={`min-w-0 space-y-3${statsFirst ? ' order-last' : ''}`}
               >
                 {editor}
               </div>

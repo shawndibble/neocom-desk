@@ -42,11 +42,3 @@ export function editorGridClass(
           : 'grid-cols-1 xl:grid-cols-[minmax(0,1fr)_22rem]';
   return `grid items-start ${improveOpen ? 'justify-start' : 'justify-center'} gap-3 ${tracks}`;
 }
-
-export function editorColumnClass(view: FittingView, addMode: AddMode, addOpen: boolean): string {
-  const sticky =
-    view === 'ring' && (addMode === 'docked' || !addOpen)
-      ? 'lg:sticky lg:top-3 lg:max-h-(--ring-room) lg:overflow-y-auto lg:[--ring-room:calc(100vh-2.5rem)]'
-      : '';
-  return `min-w-0 space-y-3 ${sticky}`;
-}

@@ -180,35 +180,6 @@ describe('FittingRing', () => {
     ).toEqual(['Offline', 'Online', 'Active', 'Overheated']);
   });
 
-  it('caps the ring by the room its column leaves after the readouts', () => {
-    const rects = new Map<string, Partial<DOMRect>>([
-      ['column', { top: 0, bottom: 900 }],
-      ['ring', { top: 100, bottom: 500 }],
-      ['readouts', { top: 520, bottom: 700 }],
-    ]);
-    const spy = vi
-      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-      .mockImplementation(function (this: HTMLElement) {
-        const role = this.hasAttribute('data-ring-room')
-          ? 'column'
-          : this.classList.contains('aspect-square')
-            ? 'ring'
-            : this.classList.contains('grid-cols-2')
-              ? 'readouts'
-              : '';
-        return { top: 0, bottom: 0, ...rects.get(role) } as DOMRect;
-      });
-    const { container } = render(
-      <div data-ring-room="">
-        <FittingRing fitting={fitting} stats={statsWith(10)} />
-      </div>
-    );
-    spy.mockRestore();
-    const style = container.querySelector<HTMLElement>('.aspect-square')!.getAttribute('style');
-    expect(style).toContain('calc(100dvh - 24rem)');
-    expect(style).toContain('var(--ring-room, 100dvh) - 300px');
-  });
-
   it('flags over-used calibration, not just CPU and powergrid', () => {
     render(
       <FittingRing
