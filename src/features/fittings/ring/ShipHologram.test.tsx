@@ -5,7 +5,7 @@ import { ShipHologram } from './ShipHologram';
 const showShip = vi.fn();
 const loadSkin = vi.fn();
 const applySkin = vi.fn();
-const hologram = { ship: () => ({ screenshot: '/hologram/rifter.webp' }) };
+const hologram = { ship: () => ({}) };
 vi.mock('./hologramRuntime', () => ({
   loadHologramRuntime: () => Promise.resolve({ hologram, showShip, loadSkin }),
 }));
@@ -51,12 +51,12 @@ describe('ShipHologram', () => {
       expect(canvas.isConnected).toBe(false);
     });
 
-    it("draws the hull's own picture at rest, and the canvas takes its place without gliding", async () => {
+    it('draws no picture while it loads, and the canvas appears without gliding', async () => {
       vi.stubGlobal('WebGL2RenderingContext', class {});
       shows();
       const { container } = render(<ShipHologram typeId={587} />);
       await waitFor(() => expect(container.lastElementChild).toHaveClass('opacity-100'));
-      expect(posterOf(container)).toBe('/hologram/rifter.webp');
+      expect(container.querySelector('img')).toBeNull();
       expect(showShip.mock.calls[0]?.[3]).toMatchObject({ glide: false });
     });
 
