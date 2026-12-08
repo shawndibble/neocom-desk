@@ -174,7 +174,7 @@ void main() {
     at = vec2(corner.x * 2.0 - 1.0, corner.y);
   } else {
     vec3 up = normalize(cross(toEye, side));
-    point = engine.xyz + (side * (corner.x * 2.0 - 1.0) + up * (corner.y * 2.0 - 1.0)) * engine.w * 1.9;
+    point = engine.xyz + axis * engine.w * 0.9 + (side * (corner.x * 2.0 - 1.0) + up * (corner.y * 2.0 - 1.0)) * engine.w * 1.25;
     at = corner * 2.0 - 1.0;
   }
   seed = float(gl_InstanceID);
@@ -392,13 +392,13 @@ void main() {
   vec3 ambient = mix(vec3(0.04, 0.038, 0.04), vec3(0.1, 0.1, 0.1), sky);
   vec3 shade = (ambient + vec3(1.0, 0.88, 0.7) * 2.1 * pow(key, 1.4) + vec3(0.36, 0.35, 0.34) * 0.3 * fillLight) * mix(0.18, 1.0, cavity);
   float gloss = 1.0 - roughness;
-  float shine = mix(220.0, 8.0, roughness);
+  float shine = mix(90.0, 5.0, roughness);
   float highlight = pow(max(dot(normal, normalize(keyDirection + toEye)), 0.0), shine) * (shine + 8.0) / 25.0 * key;
   float fresnel = pow(1.0 - facing, 5.0);
   vec3 mirror = textureLod(nebula, reflect(-toEye, normal), roughness * 7.0).rgb;
   vec3 reflectance = mix(specularTint, vec3(1.0), fresnel) * (0.2 + 0.8 * gloss);
   float rim = pow(1.0 - facing, 3.0);
-  vec3 light = albedo * shade + specularTint * highlight * 0.5 + toLinear(mix(mirror, vec3(dot(mirror, vec3(0.33))), 0.6)) * reflectance * 0.3 * cavity * mix(0.4, 1.0, lit) + vec3(0.3) * 0.08 * back * rim + vec3(0.3) * 0.08 * rim * back;
+  vec3 light = albedo * shade + mix(specularTint, vec3(1.0, 0.72, 0.36), 0.75) * highlight * 2.2 + toLinear(mix(mirror, vec3(dot(mirror, vec3(0.33))), 0.6)) * reflectance * 0.3 * cavity * mix(0.4, 1.0, lit) + vec3(0.3) * 0.08 * back * rim + vec3(0.3) * 0.08 * rim * back;
   float pulse = 0.78 + 0.22 * sin(time * 3.0 + hash(floor(point * 70.0)) * 6.28);
   light += pow(texel.a, 1.5) * pulse * vec3(4.0, 1.9, 0.6);
   float edge = smoothstep(0.035, 0.0, behind);
