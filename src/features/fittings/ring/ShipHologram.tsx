@@ -1,4 +1,3 @@
-import { REST_ZOOM } from './hologram/camera';
 import { useEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery';
 import { loadHologramRuntime } from './hologramRuntime';
@@ -13,7 +12,6 @@ export function ShipHologram({ typeId, compact = false }: { typeId: number; comp
   useEffect(() => {
     animate.current = !reducedMotion;
   }, [reducedMotion]);
-  const [poster, setPoster] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(
     typeof WebGL2RenderingContext === 'undefined' ? 'failed' : 'loading'
   );
@@ -29,7 +27,6 @@ export function ShipHologram({ typeId, compact = false }: { typeId: number; comp
     const { signal } = controller;
     loadHologramRuntime()
       .then(async ({ hologram, showShip, loadSkin }) => {
-        if (!signal.aborted) setPoster(hologram.ship(typeId)?.screenshot ?? null);
         const shown = await showShip(canvas, hologram, typeId, {
           signal,
           glide: false,
@@ -52,15 +49,6 @@ export function ShipHologram({ typeId, compact = false }: { typeId: number; comp
   if (unavailable) return <ShipRender typeId={typeId} />;
   return (
     <>
-      {poster && (
-        <img
-          src={poster}
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover"
-          style={{ transform: `scale(${REST_ZOOM})` }}
-        />
-      )}
       <div
         ref={holder}
         aria-hidden="true"

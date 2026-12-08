@@ -136,7 +136,7 @@ void main() {
   vec3 toEye = normalize(eye - spot.xyz);
   vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), toEye));
   vec3 up = cross(toEye, side);
-  float size = min(spot.w, 0.1) * 0.3;
+  float size = min(spot.w, 0.08) * 0.14;
   vec3 point = spot.xyz + toEye * size + (side * corner.x + up * corner.y) * size;
   float kind = look.x;
   hue = kind == 1.0 ? vec3(1.0, 0.12, 0.08) : kind == 7.0 ? vec3(1.0, 0.55, 0.2) : vec3(1.0, 0.88, 0.7);
@@ -152,8 +152,8 @@ in float level;
 uniform float fill;
 out vec4 colour;
 void main() {
-  float amount = pow(max(0.0, 1.0 - length(at)), 2.0);
-  colour = vec4(hue * amount * level * 1.4 * fill, 1.0);
+  float amount = pow(max(0.0, 1.0 - length(at)), 2.6);
+  colour = vec4(hue * amount * level * 1.3 * fill, 1.0);
 }`,
 ];
 export const engineShaders: Shaders = [
@@ -170,11 +170,11 @@ void main() {
   vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
   vec3 point;
   if (mode < 0.5) {
-    point = engine.xyz + axis * (corner.y * engine.w * 6.0 - engine.w * 0.3) + side * ((corner.x * 2.0 - 1.0) * engine.w * 1.25);
+    point = engine.xyz + axis * (corner.y * engine.w * 2.6 - engine.w * 0.3) + side * ((corner.x * 2.0 - 1.0) * engine.w * 0.95);
     at = vec2(corner.x * 2.0 - 1.0, corner.y);
   } else {
     vec3 up = normalize(cross(toEye, side));
-    point = engine.xyz + (side * (corner.x * 2.0 - 1.0) + up * (corner.y * 2.0 - 1.0)) * engine.w * 2.4;
+    point = engine.xyz + (side * (corner.x * 2.0 - 1.0) + up * (corner.y * 2.0 - 1.0)) * engine.w * 1.5;
     at = corner * 2.0 - 1.0;
   }
   seed = float(gl_InstanceID);
@@ -213,7 +213,7 @@ void main() {
     amount = pow(max(0.0, 1.0 - length(at)), 2.2) * (0.9 + 0.2 * sin(time * 11.0 + seed * 3.0));
     hue = vec3(1.0, 0.72, 0.42);
   }
-  colour = vec4(hue * amount * 1.8 * fill, 1.0);
+  colour = vec4(hue * amount * 1.4 * fill, 1.0);
 }`,
 ];
 export const gridShaders: Shaders = [
