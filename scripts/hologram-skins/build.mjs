@@ -11,6 +11,7 @@ import {
   pickDecals,
   pickLights,
   parseFactionColors,
+  parseFactionLogos,
   parseFactionMaterials,
   parseMaterial,
   surfaceFromMaterial,
@@ -70,6 +71,8 @@ for (const [typeId, hullName] of typeHulls) {
 const hulls = {};
 const engines = {};
 const lights = {};
+const hullDecals = {};
+const factionLogos = {};
 const decalPicks = {};
 const sets = new Map();
 const problems = [];
@@ -88,8 +91,7 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
       problems.push(`${hullName}: its lights could not be read (${error.message})`);
     }
     try {
-      const picked = pickDecals(readDecalSets(hullBytes), centre, size);
-      if (picked.length > 0) decalPicks[hullName] = picked;
+      hullDecals[hullName] = { sets: readDecalSets(hullBytes), centre, size };
     } catch (error) {
       problems.push(`${hullName}: its decals could not be read (${error.message})`);
     }
@@ -136,6 +138,7 @@ for (const faction of new Set(Object.values(types).map(([, name]) => name))) {
   try {
     const bytes = await open(`res:/dx9/model/spaceobjectfactory/factions/${faction}.black`);
     const colors = parseFactionColors(bytes);
+    factionLogos[faction] = parseFactionLogos(bytes);
     const materials = parseFactionMaterials(bytes);
     if (colors) {
       factions[faction] = {
@@ -150,6 +153,14 @@ for (const faction of new Set(Object.values(types).map(([, name]) => name))) {
   } catch (error) {
     problems.push(`faction ${faction}: ${error.message}`);
   }
+}
+
+for (const [hullName, faction] of Object.values(types)) {
+  const hull = hullDecals[hullName];
+  const key = `${hullName}__${faction}`;
+  if (!hull || key in decalPicks) continue;
+  const picked = pickDecals(hull.sets, hull.centre, hull.size, factionLogos[faction]);
+  if (picked.length > 0) decalPicks[key] = picked;
 }
 
 const out = resolve(values.out);

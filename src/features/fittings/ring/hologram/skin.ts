@@ -106,7 +106,7 @@ export async function loadSkin(
       return null;
     });
   });
-  const decalEntry = skins?.decals?.[hull ?? ''];
+  const decalEntry = skins?.decals?.[`${hull}__${faction}`];
   const wantedDecals = decalEntry
     ? fetch(`${BASE}decals/${decalEntry.file}.webp`, { signal })
         .then((response) => (response.ok ? response.blob() : null))
