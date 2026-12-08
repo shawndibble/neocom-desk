@@ -326,6 +326,25 @@ void main() {
   vec4 texel = texture(skin, at);
   int slot = int(clamp(floor(texel.g * 3.0 + 0.5), 0.0, 3.0));
   vec3 paint = slotColor[slot];
+  float own = max(paint.r, max(paint.g, paint.b)) - min(paint.r, min(paint.g, paint.b));
+  if (own < 0.06) {
+    vec2 texelStep = 3.0 / vec2(textureSize(skin, 0));
+    vec3 near = paint;
+    float most = 0.06;
+    for (int k = 0; k < 8; k++) {
+      float angle = float(k) * 0.7853982;
+      float tap = texture(skin, at + vec2(cos(angle), sin(angle)) * texelStep).g;
+      vec3 other = slotColor[int(clamp(floor(tap * 3.0 + 0.5), 0.0, 3.0))];
+      float chroma = max(other.r, max(other.g, other.b)) - min(other.r, min(other.g, other.b));
+      if (chroma > most) {
+        most = chroma;
+        near = other;
+      }
+    }
+    float ownLum = dot(paint, vec3(0.33));
+    float nearLum = max(dot(near, vec3(0.33)), 0.001);
+    paint = mix(paint, near * (ownLum / nearLum), clamp((most - 0.06) * 4.0, 0.0, 0.85));
+  }
   float metal = slotSurface[slot].x;
   float roughness = clamp(slotSurface[slot].y * (0.55 + texel.b), 0.05, 1.0);
   float cavity = smoothstep(0.08, 0.55, texel.r);
@@ -363,7 +382,7 @@ void main() {
   vec3 mirror = textureLod(nebula, reflect(-toEye, normal), roughness * 7.0).rgb;
   vec3 reflectance = mix(specularTint, vec3(1.0), fresnel) * (0.2 + 0.8 * gloss);
   float rim = pow(1.0 - facing, 3.0);
-  vec3 light = albedo * shade + specularTint * highlight * 0.0 + toLinear(mirror) * reflectance * 0.0 * cavity * mix(0.4, 1.0, lit) + vec3(0.3) * 0.08 * back * rim + vec3(0.3) * 0.08 * rim * back;
+  vec3 light = albedo * shade + specularTint * highlight * 0.5 + toLinear(mix(mirror, vec3(dot(mirror, vec3(0.33))), 0.6)) * reflectance * 0.3 * cavity * mix(0.4, 1.0, lit) + vec3(0.3) * 0.08 * back * rim + vec3(0.3) * 0.08 * rim * back;
   float pulse = 0.78 + 0.22 * sin(time * 3.0 + hash(floor(point * 70.0)) * 6.28);
   light += pow(texel.a, 1.5) * pulse * vec3(4.0, 1.9, 0.6);
   float edge = smoothstep(0.035, 0.0, behind);
