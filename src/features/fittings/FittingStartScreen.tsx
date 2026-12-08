@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
   type PointerEvent,
+  type Ref,
   type ReactNode,
 } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -97,6 +98,7 @@ interface FittingStartScreenProps {
   pageTitle?: string;
   pageTabs?: ReactNode;
   pageTabsPanel?: { tabsId: string; tabId: string };
+  searchRef?: Ref<HTMLInputElement>;
 }
 
 export const LIST_PREVIEW_DELAY_MS = 275;
@@ -159,6 +161,7 @@ export function FittingStartScreen({
   pageTitle,
   pageTabs,
   pageTabsPanel,
+  searchRef,
 }: FittingStartScreenProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -517,6 +520,7 @@ export function FittingStartScreen({
           <div className="flex min-w-64 flex-1 gap-2">
             <div className="min-w-0 flex-1">
               <SearchInput
+                ref={searchRef}
                 aria-label={t('fittings.start.searchFittings')}
                 placeholder={t('fittings.start.searchFittingsPlaceholder')}
                 value={query}

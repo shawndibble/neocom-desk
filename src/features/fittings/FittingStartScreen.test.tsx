@@ -10,6 +10,7 @@ import { encodeFittingShare } from '@/engine/fittings/fittingShare';
 import { fittingToShareInput } from '@/engine/fittings/shareMapper';
 import type { Fitting } from '@/engine/fittings/types';
 import type { CharacterFitting } from '@/esi/endpoints';
+import { FittingLibraryDialogs } from './FittingLibraryDialogs';
 import { FittingStartScreen, LIST_PREVIEW_DELAY_MS } from './FittingStartScreen';
 import { TEXT_DEBOUNCE_MS } from '@/lib/urlState';
 import type { FittingLibrarySource } from './useFittingPicker';
@@ -648,6 +649,24 @@ describe('FittingStartScreen on a touch tablet', () => {
 });
 
 describe('FittingStartScreen in a dialog', () => {
+  it('puts the cursor in the search box when its modal opens, so typing filters at once', async () => {
+    render(
+      <MemoryRouter>
+        <FittingLibraryDialogs
+          open
+          onClose={vi.fn()}
+          workspace={makeWorkspace()}
+          catalogue={null}
+          characterId={7}
+          inGameKey={0}
+          isPhone={false}
+          onStartHull={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+    expect(await screen.findByRole('searchbox', { name: 'Search fittings' })).toHaveFocus();
+  });
+
   it('as the editor’s Open dialog: previews the hovered row, and a click opens it and reports it', async () => {
     const { workspace, onOpened } = renderDialog({ preview: true });
     const kite = await screen.findByRole('button', { name: /^Kite/ });

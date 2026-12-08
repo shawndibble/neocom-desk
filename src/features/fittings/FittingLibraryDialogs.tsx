@@ -1,6 +1,7 @@
-import type { ComponentProps } from 'react';
+import { useRef, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal } from '@/components/ui';
+import { COARSE_POINTER_QUERY, useMediaQuery } from '@/lib/useMediaQuery';
 import type { StartHull } from '@/engine/fittings/hullCatalogue';
 import { FittingStartScreen } from './FittingStartScreen';
 
@@ -28,8 +29,11 @@ export function FittingLibraryDialogs({
   onStartHull,
 }: FittingLibraryDialogsProps) {
   const { t } = useTranslation();
+  const searchRef = useRef<HTMLInputElement>(null);
+  const coarse = useMediaQuery(COARSE_POINTER_QUERY);
   return (
     <Modal
+      initialFocusRef={coarse ? undefined : searchRef}
       open={open}
       onClose={onClose}
       title={t('fittings.header.libraryTitle')}
@@ -40,6 +44,7 @@ export function FittingLibraryDialogs({
           variant="dialog"
           preview
           importInline
+          searchRef={searchRef}
           workspace={workspace}
           catalogue={catalogue}
           characterId={characterId}
