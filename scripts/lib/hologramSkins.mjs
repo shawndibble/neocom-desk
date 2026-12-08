@@ -311,7 +311,10 @@ function rotationRows([x, y, z, w]) {
 export function pickDecals(sets, centre, size) {
   const items = sets.find((set) => !set.visibilityGroup && /^primary/.test(set.name))?.items ?? [];
   return items
-    .filter((item) => item.position && item.rotation?.length === 4 && item.scaling)
+    .filter(
+      (item) =>
+        item.position && item.rotation?.length === 4 && item.scaling?.every((value) => value !== 0)
+    )
     .map((item) => ({
       item,
       albedo: item.textures?.find(({ name }) => name === 'DecalAlbedoMap')?.resFilePath,

@@ -16,6 +16,7 @@ import {
   lightShaders,
   nebulaShaders,
   shadowShaders,
+  MAX_DECALS,
   skinShaders,
 } from './shaders';
 const SHADOW_SIZE = 2048;
@@ -265,7 +266,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       skinTextures = skin.sets.map((image) => (image ? createTexture(gl, [image]) : null));
       skinNormals = skin.normals.map((image) => (image ? createTexture(gl, [image]) : null));
       colors = skin.colors;
-      const decals = skin.decals ? { ...skin.decals, items: skin.decals.items.slice(0, 8) } : null;
+      const decals = skin.decals && skin.decals.items.length <= MAX_DECALS ? skin.decals : null;
       decalTexture = decals ? createFlatTexture(gl, decals.atlas) : null;
       decalCount = decals?.items.length ?? 0;
       decalRows = decals?.items.flatMap(({ rows }) => rows) ?? [];

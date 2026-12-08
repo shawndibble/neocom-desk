@@ -237,6 +237,10 @@ for (const { name } of manifest) {
 const decalEntries = {};
 for (const { name } of decalManifest) {
   const file = join(out, 'decals', `${name}.webp`);
+  if (!existsSync(file)) {
+    problems.push(`${name}: its decal atlas could not be built`);
+    continue;
+  }
   const hash = createHash('md5')
     .update(await readFile(file))
     .digest('hex')

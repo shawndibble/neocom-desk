@@ -68,13 +68,18 @@ def decals(manifest_path, out_dir):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     for entry in manifest:
-        cells = []
-        for item in entry["items"]:
+        try:
             size = (CELL, CELL)
-            cells.append(np.dstack([colour(item["albedo"], size), channel(item["mask"], 0, size)]))
-        Image.fromarray(np.vstack(cells), "RGBA").save(
-            out / f"{entry['name']}.webp", "WEBP", lossless=True, quality=80, method=4, exact=True
-        )
+            cells = [
+                np.dstack([colour(item["albedo"], size), channel(item["mask"], 0, size)])
+                for item in entry["items"]
+            ]
+            Image.fromarray(np.vstack(cells), "RGBA").save(
+                out / f"{entry['name']}.webp", "WEBP", lossless=True, quality=80, method=4, exact=True
+            )
+        except Exception as error:
+            print(f"decals {entry['name']}: {error}", file=sys.stderr, flush=True)
+            continue
         print(entry["name"], flush=True)
 
 

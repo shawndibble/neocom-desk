@@ -40,7 +40,12 @@ function put(key, file, contentType, cacheControl) {
 }
 
 const listed = async (folder) =>
-  (await readdir(join(dir, folder), { withFileTypes: true }).catch(() => []))
+  (
+    await readdir(join(dir, folder), { withFileTypes: true }).catch((error) => {
+      if (folder === 'decals' && error.code === 'ENOENT') return [];
+      throw error;
+    })
+  )
     .filter((entry) => entry.name.endsWith('.webp'))
     .map((entry) => `${folder}/${entry.name}`);
 const names = [...(await listed('sets')), ...(await listed('decals'))];

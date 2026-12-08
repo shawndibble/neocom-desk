@@ -27,6 +27,10 @@ export interface SkinDecal {
   axis: number[];
 }
 
+export function skinBitmaps(skin: Skin): (ImageBitmap | null | undefined)[] {
+  return [...skin.sets, ...skin.normals, skin.decals?.atlas];
+}
+
 export interface Skin {
   sets: (ImageBitmap | null)[];
   normals: (ImageBitmap | null)[];
