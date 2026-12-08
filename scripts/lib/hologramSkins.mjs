@@ -358,10 +358,11 @@ export function pickDecals(sets, centre, size, logos = {}) {
         item.position && item.rotation?.length === 4 && item.scaling?.every((value) => value !== 0)
     )
     .map((item) => {
-      const logo = item.usage === LOGO_USAGE ? logos[LOGO_NAMES[item.logoType ?? 0]] : undefined;
+      const isLogo = item.usage === LOGO_USAGE;
+      const logo = isLogo ? logos[LOGO_NAMES[item.logoType ?? 0]] : undefined;
       return {
         item,
-        isLogo: item.usage === LOGO_USAGE,
+        isLogo,
         albedo:
           logo?.albedo ?? item.textures?.find(({ name }) => name === 'DecalAlbedoMap')?.resFilePath,
         mask:

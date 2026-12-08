@@ -159,7 +159,7 @@ for (const [hullName, faction] of Object.values(types)) {
   const hull = hullDecals[hullName];
   const key = `${hullName}__${faction}`;
   if (!hull || key in decalPicks) continue;
-  const picked = pickDecals(hull.sets, hull.centre, hull.size, factionLogos[faction]);
+  const picked = pickDecals(hull.sets, hull.centre, hull.size, factionLogos[faction] ?? {});
   if (picked.length > 0) decalPicks[key] = picked;
 }
 
