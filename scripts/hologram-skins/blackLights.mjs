@@ -35,6 +35,8 @@ const members = {
   maxScale: 1,
   defaultPattern: 'object',
   indexBuffer: 'skip',
+  usage: 'uint',
+  logoType: 'uint',
   booster: 'object',
 };
 

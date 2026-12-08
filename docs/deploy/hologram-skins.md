@@ -110,7 +110,8 @@ fails loudly in that script, except for a normal map in another format, which wo
 The build lists them in `normals` (set name to normal file); each normal file is hashed on its own bytes. The upload skips files already on R2, which is safe
 because names carry a content hash.
 
-Decals are a second kind of file: `decals/<hull>.<hash>.webp`, one atlas per hull (256 px cells, colour plus mask),
+Decals are a second kind of file: `decals/<hull>__<faction>.<hash>.webp`, one atlas per hull and faction (256 px cells, colour plus mask),
 listed under `decals` in `skins.json` with each decal's box transform. `skins.json` keeps the old keys, so a client
-without decal support ignores them. A decal whose placement the reader cannot parse (the faction `primary_logo`) is
-left out; the build lists a hull whose decal textures cannot be read as a problem.
+without decal support ignores them. The faction's logos (`primary_logo` and the other `usage` 6 decals) take their textures from the faction file's
+`logoSet`, picked by the decal's `logoType`, which is why an atlas is per faction. A decal whose placement the reader
+cannot parse is left out; the build lists a hull whose decal textures cannot be read as a problem.

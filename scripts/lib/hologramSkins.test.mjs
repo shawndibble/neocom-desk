@@ -8,6 +8,7 @@ import {
   findEngines,
   pickLights,
   pickDecals,
+  parseFactionLogos,
   partSets,
   skinSetName,
   textureSetOf,
@@ -318,6 +319,35 @@ describe('pickDecals', () => {
     expect(pickDecals(sets, [0, 0, 0], 1)).toHaveLength(1);
   });
 
+  it('takes a logo decal from the faction logo its logoType names', () => {
+    const logos = { Secondary: { albedo: 'res:/s_a.dds', mask: 'res:/s_t.dds' } };
+    const item = {
+      name: 'secondary_logo_front',
+      usage: 6,
+      logoType: 1,
+      position: [0, 0, 0],
+      rotation: [0, 0, 0, 1],
+      scaling: [1, 1, 1],
+    };
+    const picked = pickDecals(
+      [{ name: 'primary', items: [item, { ...item, logoType: 2 }] }],
+      [0, 0, 0],
+      1,
+      logos
+    );
+    expect(picked.map(({ albedo, mask }) => [albedo, mask])).toEqual([
+      ['res:/s_a.dds', 'res:/s_t.dds'],
+    ]);
+  });
+
+  it('puts the logos before the markings', () => {
+    const logos = { Primary: { albedo: 'res:/p_a.dds', mask: 'res:/p_t.dds' } };
+    const base = { position: [0, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1] };
+    const items = [decal(), { name: 'primary_logo_right', usage: 6, ...base }];
+    const picked = pickDecals([{ name: 'primary', items }], [0, 0, 0], 1, logos);
+    expect(picked.map(({ albedo }) => albedo)).toEqual(['res:/p_a.dds', 'res:/a.dds']);
+  });
+
   it('gives nothing for a hull without decals', () => {
     expect(pickDecals([], [0, 0, 0], 1)).toEqual([]);
   });
@@ -398,5 +428,53 @@ describe('readDecalSets', () => {
   it('marks an item unreadable, without throwing, when a skip runs past the file', () => {
     const [set] = readDecalSets(file(100000));
     expect(set.items[0].rotation).toBeUndefined();
+  });
+});
+
+describe('parseFactionLogos', () => {
+  const strings = [
+    'EveSOFDataFaction',
+    'EveSOFDataLogoSet',
+    'EveSOFDataLogo',
+    'Primary',
+    'Marking_01',
+    'res:/decal/logo_a.dds',
+    'res:/decal/logo_t.dds',
+    'res:/decal/stripe_a.dds',
+    'res:/decal/stripe_t.dds',
+  ];
+  const u16 = (value) => {
+    const out = Buffer.alloc(2);
+    out.writeUInt16LE(value);
+    return out;
+  };
+  const u32 = (value) => {
+    const out = Buffer.alloc(4);
+    out.writeUInt32LE(value);
+    return out;
+  };
+  const logo = (name, paths) => {
+    const body = Buffer.concat([u16(2), ...paths.map((path) => u16(strings.indexOf(path)))]);
+    return Buffer.concat([u16(strings.indexOf(name)), u32(1), u32(body.length), body]);
+  };
+  const file = (logos) => {
+    const body = Buffer.concat([u16(1), ...logos]);
+    const set = Buffer.concat([u32(1), u32(body.length), body]);
+    return Buffer.concat([Buffer.alloc(8), table(strings, 'latin1'), table([''], 'utf16le'), set]);
+  };
+
+  it('reads each named logo with its colour and mask textures', () => {
+    const bytes = file([
+      logo('Primary', ['res:/decal/logo_a.dds', 'res:/decal/logo_t.dds']),
+      logo('Marking_01', ['res:/decal/stripe_a.dds', 'res:/decal/stripe_t.dds']),
+    ]);
+    expect(parseFactionLogos(bytes)).toEqual({
+      Primary: { albedo: 'res:/decal/logo_a.dds', mask: 'res:/decal/logo_t.dds' },
+      Marking_01: { albedo: 'res:/decal/stripe_a.dds', mask: 'res:/decal/stripe_t.dds' },
+    });
+  });
+
+  it('is empty for a faction with no logos', () => {
+    expect(parseFactionLogos(file([]))).toEqual({});
   });
 });
