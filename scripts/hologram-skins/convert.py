@@ -54,6 +54,30 @@ def sizeof(path):
     return (max(1, round(width * scale)), max(1, round(height * scale)))
 
 
+CELL = 256
+
+
+def colour(path, size):
+    kind, bgra = decode(Path(path).read_bytes())
+    rgb = np.dstack([bgra[:, :, 2]] * 3) if kind == "bc4" else bgra[:, :, [2, 1, 0]]
+    return np.asarray(Image.fromarray(rgb, "RGB").resize(size, Image.LANCZOS))
+
+
+def decals(manifest_path, out_dir):
+    manifest = json.loads(Path(manifest_path).read_text())
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    for entry in manifest:
+        cells = []
+        for item in entry["items"]:
+            size = (CELL, CELL)
+            cells.append(np.dstack([colour(item["albedo"], size), channel(item["mask"], 0, size)]))
+        Image.fromarray(np.vstack(cells), "RGBA").save(
+            out / f"{entry['name']}.webp", "WEBP", lossless=True, quality=80, method=4, exact=True
+        )
+        print(entry["name"], flush=True)
+
+
 def main(manifest_path, out_dir):
     manifest = json.loads(Path(manifest_path).read_text())
     out = Path(out_dir)
@@ -78,3 +102,5 @@ def main(manifest_path, out_dir):
 
 
 main(sys.argv[1], sys.argv[2])
+if len(sys.argv) > 4:
+    decals(sys.argv[3], sys.argv[4])

@@ -40,6 +40,16 @@ export function createTexture(gl: WebGL2RenderingContext, images: ImageBitmap[])
   if (anisotropic) gl.texParameteri(target, anisotropic.TEXTURE_MAX_ANISOTROPY_EXT, 8);
   return texture;
 }
+export function createFlatTexture(gl: WebGL2RenderingContext, image: ImageBitmap): WebGLTexture {
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return texture;
+}
 export function createLightBuffer(gl: WebGL2RenderingContext) {
   if (!gl.getExtension('EXT_color_buffer_float'))
     throw new Error('This browser cannot draw light brighter than white');

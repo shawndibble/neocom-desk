@@ -109,3 +109,8 @@ and writes the client's NormalMap beside it as `<set>.<hash>.n.webp` (BC5, x and
 fails loudly in that script, except for a normal map in another format, which would read wrong rather than fail.
 The build lists them in `normals` (set name to normal file); each normal file is hashed on its own bytes. The upload skips files already on R2, which is safe
 because names carry a content hash.
+
+Decals are a second kind of file: `decals/<hull>.<hash>.webp`, one atlas per hull (256 px cells, colour plus mask),
+listed under `decals` in `skins.json` with each decal's box transform. `skins.json` keeps the old keys, so a client
+without decal support ignores them. A decal whose placement the reader cannot parse (the faction `primary_logo`) is
+left out; the build lists a hull whose decal textures cannot be read as a problem.

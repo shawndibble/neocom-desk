@@ -6,6 +6,7 @@ import {
   tintBaseMetals,
   findEngines,
   pickLights,
+  pickDecals,
   partSets,
   skinSetName,
   textureSetOf,
@@ -253,5 +254,56 @@ describe('pickLights', () => {
 
   it('gives nothing without a primary set', () => {
     expect(pickLights([{ name: 'police', items: [light(1, 3)] }], [0, 0, 0], 1)).toEqual([]);
+  });
+});
+
+describe('pickDecals', () => {
+  const textures = [
+    { name: 'DecalAlbedoMap', resFilePath: 'res:/a.dds' },
+    { name: 'DecalNormalMap', resFilePath: 'res:/n.dds' },
+    { name: 'DecalTransparencyMap', resFilePath: 'res:/t.dds' },
+  ];
+  const decal = (extra = {}) => ({
+    name: 'mark',
+    position: [10, 0, 0],
+    rotation: [0, 0, 0, 1],
+    scaling: [2, 4, 6],
+    textures,
+    ...extra,
+  });
+
+  it('maps the decal box to texture coordinates in hull units', () => {
+    const [picked] = pickDecals([{ name: 'primary', items: [decal()] }], [0, 0, 0], 10);
+    expect(picked).toEqual({
+      albedo: 'res:/a.dds',
+      mask: 'res:/t.dds',
+      rows: [5, 0, 0, -4.5, 0, 2.5, 0, 0.5, 0, 0, 1.66667, 0.5],
+      axis: [1, 0, 0],
+    });
+  });
+
+  it('follows the rotation: a quarter turn about z puts the depth along y', () => {
+    const half = Math.SQRT1_2;
+    const [picked] = pickDecals(
+      [{ name: 'primary', items: [decal({ rotation: [0, 0, half, half] })] }],
+      [0, 0, 0],
+      10
+    );
+    expect(picked.axis.map((value) => Math.round(value * 1000) / 1000)).toEqual([0, 1, 0]);
+  });
+
+  it('keeps only the plain set, and only decals with a position, a size and a shape', () => {
+    const sets = [
+      {
+        name: 'primary',
+        items: [decal(), decal({ position: undefined }), decal({ textures: [] })],
+      },
+      { name: 'capsuleerday_24', visibilityGroup: 'capsuleerday_24', items: [decal()] },
+    ];
+    expect(pickDecals(sets, [0, 0, 0], 1)).toHaveLength(1);
+  });
+
+  it('gives nothing for a hull without decals', () => {
+    expect(pickDecals([], [0, 0, 0], 1)).toEqual([]);
   });
 });

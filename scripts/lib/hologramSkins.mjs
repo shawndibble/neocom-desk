@@ -296,3 +296,40 @@ export function pickLights(sets, centre, size) {
       item.blinkPhase?.[0] ?? 0,
     ]);
 }
+
+const MAX_DECALS = 8;
+const round5 = (value) => Math.round(value * 100000) / 100000 || 0;
+
+function rotationRows([x, y, z, w]) {
+  return [
+    [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+    [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+    [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+  ];
+}
+
+export function pickDecals(sets, centre, size) {
+  const items = sets.find((set) => !set.visibilityGroup && /^primary/.test(set.name))?.items ?? [];
+  return items
+    .filter((item) => item.position && item.rotation?.length === 4 && item.scaling)
+    .map((item) => ({
+      item,
+      albedo: item.textures?.find(({ name }) => name === 'DecalAlbedoMap')?.resFilePath,
+      mask: item.textures?.find(({ name }) => name === 'DecalTransparencyMap')?.resFilePath,
+    }))
+    .filter(({ albedo, mask }) => albedo && mask)
+    .slice(0, MAX_DECALS)
+    .map(({ item, albedo, mask }) => {
+      const rotation = rotationRows(item.rotation);
+      const toLocal = [0, 1, 2].map((row) => [0, 1, 2].map((column) => rotation[column][row]));
+      const rows = toLocal.flatMap((axis, k) => [
+        ...axis.map((value) => round5((value * size) / item.scaling[k])),
+        round5(
+          axis.reduce((sum, value, i) => sum + value * (centre[i] - item.position[i]), 0) /
+            item.scaling[k] +
+            0.5
+        ),
+      ]);
+      return { albedo, mask, rows, axis: toLocal[0].map(round5) };
+    });
+}

@@ -12,6 +12,7 @@ const members = {
   impactEffectType: 'uint',
   index: 'uint',
   count: 'uint',
+  meshIndex: 'uint',
   blockedMaterials: 'uint',
   areaType: 'uint',
   colorType: 'uint',
@@ -26,11 +27,14 @@ const members = {
   shapeEllipsoidRadius: 3,
   audioPosition: 3,
   position: 3,
+  rotation: 4,
+  scaling: 3,
   blinkRate: 1,
   blinkPhase: 1,
   minScale: 1,
   maxScale: 1,
   defaultPattern: 'object',
+  indexBuffer: 'skip',
   booster: 'object',
 };
 
@@ -40,6 +44,9 @@ const classes = new Set([
   'EveSOFDataTexture',
   'EveSOFDataHullSpriteSet',
   'EveSOFDataHullSpriteSetItem',
+  'EveSOFDataHullDecalSet',
+  'EveSOFDataHullDecalSetItem',
+  'EveSOFDataDecalIndexBuffer',
 ]);
 
 class Reader {
@@ -75,6 +82,11 @@ class Reader {
   }
 
   read(kind) {
+    if (kind === 'skip') {
+      const length = this.uint();
+      this.offset += length;
+      return undefined;
+    }
     if (kind === 'string') return this.string();
     if (kind === 'uint') return this.uint();
     if (kind === 'bool') return this.bytes[this.offset++] !== 0;
@@ -108,4 +120,13 @@ class Reader {
 export function readSpriteSets(bytes) {
   const hull = new Reader(bytes).object();
   return (hull?.spriteSets ?? []).map((set) => ({ name: set.name, items: set.items ?? [] }));
+}
+
+export function readDecalSets(bytes) {
+  const hull = new Reader(bytes).object();
+  return (hull?.decalSets ?? []).map((set) => ({
+    name: set.name,
+    visibilityGroup: set.visibilityGroup,
+    items: set.items ?? [],
+  }));
 }

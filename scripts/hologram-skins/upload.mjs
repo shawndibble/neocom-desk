@@ -39,7 +39,11 @@ function put(key, file, contentType, cacheControl) {
   );
 }
 
-const names = (await readdir(join(dir, 'sets'))).filter((name) => name.endsWith('.webp'));
+const listed = async (folder) =>
+  (await readdir(join(dir, folder), { withFileTypes: true }).catch(() => []))
+    .filter((entry) => entry.name.endsWith('.webp'))
+    .map((entry) => `${folder}/${entry.name}`);
+const names = [...(await listed('sets')), ...(await listed('decals'))];
 const queue = [...names];
 let uploaded = 0;
 await Promise.all(
@@ -47,15 +51,15 @@ await Promise.all(
     for (let name = queue.shift(); name !== undefined; name = queue.shift()) {
       const there =
         !values['dry-run'] &&
-        (await fetch(`https://data.neocomdesk.com/${values.prefix}/sets/${name}`, {
+        (await fetch(`https://data.neocomdesk.com/${values.prefix}/${name}`, {
           method: 'HEAD',
         })
           .then((response) => response.ok)
           .catch(() => false));
       if (!values['dry-run'] && !there) {
         await put(
-          `${values.prefix}/sets/${name}`,
-          join(dir, 'sets', name),
+          `${values.prefix}/${name}`,
+          join(dir, name),
           'image/webp',
           'public, max-age=31536000, immutable'
         );
@@ -75,5 +79,5 @@ if (!values['dry-run']) {
   );
 }
 console.log(
-  `${values['dry-run'] ? 'would upload' : 'uploaded'} ${uploaded} sets and skins.json to ${values.bucket}/${values.prefix}/`
+  `${values['dry-run'] ? 'would upload' : 'uploaded'} ${uploaded} files and skins.json to ${values.bucket}/${values.prefix}/`
 );

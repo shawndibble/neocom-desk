@@ -5,9 +5,10 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { readSpriteSets } from './blackLights.mjs';
+import { readDecalSets, readSpriteSets } from './blackLights.mjs';
 import { hullFrame, readEngines } from './boosters.mjs';
 import {
+  pickDecals,
   pickLights,
   parseFactionColors,
   parseFactionMaterials,
@@ -69,6 +70,7 @@ for (const [typeId, hullName] of typeHulls) {
 const hulls = {};
 const engines = {};
 const lights = {};
+const decalPicks = {};
 const sets = new Map();
 const problems = [];
 for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
@@ -84,6 +86,12 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     } catch (error) {
       lights[hullName] = [];
       problems.push(`${hullName}: its lights could not be read (${error.message})`);
+    }
+    try {
+      const picked = pickDecals(readDecalSets(hullBytes), centre, size);
+      if (picked.length > 0) decalPicks[hullName] = picked;
+    } catch (error) {
+      problems.push(`${hullName}: its decals could not be read (${error.message})`);
     }
     const { sets: parts, ambiguous } = partSets(
       [...mesh.parts.keys()],
@@ -164,6 +172,28 @@ for (const set of sets.values()) {
   manifest.push(entry);
 }
 await writeFile(join(raw, 'manifest.json'), JSON.stringify(manifest));
+const decalManifest = [];
+const decalFiles = new Map();
+const decalPath = async (resPath) => {
+  if (!decalFiles.has(resPath)) {
+    const file = join(raw, `decal_${decalFiles.size}.dds`);
+    await writeFile(file, await open(resPath));
+    decalFiles.set(resPath, file);
+  }
+  return decalFiles.get(resPath);
+};
+for (const [hullName, picked] of Object.entries(decalPicks)) {
+  try {
+    const items = [];
+    for (const { albedo, mask } of picked)
+      items.push({ albedo: await decalPath(albedo), mask: await decalPath(mask) });
+    decalManifest.push({ name: hullName, items });
+  } catch (error) {
+    delete decalPicks[hullName];
+    problems.push(`${hullName}: its decal textures could not be read (${error.message})`);
+  }
+}
+await writeFile(join(raw, 'decals.json'), JSON.stringify(decalManifest));
 execFileSync(
   'uv',
   [
@@ -178,6 +208,8 @@ execFileSync(
     join(dirname(fileURLToPath(import.meta.url)), 'convert.py'),
     join(raw, 'manifest.json'),
     join(out, 'sets'),
+    join(raw, 'decals.json'),
+    join(out, 'decals'),
   ],
   { stdio: ['ignore', 'ignore', 'inherit'], maxBuffer: 2 ** 28 }
 );
@@ -202,6 +234,19 @@ for (const { name } of manifest) {
     normals[`${name}.${hash}`] = `${name}.${normalHash}.n`;
   }
 }
+const decalEntries = {};
+for (const { name } of decalManifest) {
+  const file = join(out, 'decals', `${name}.webp`);
+  const hash = createHash('md5')
+    .update(await readFile(file))
+    .digest('hex')
+    .slice(0, 8);
+  await rename(file, join(out, 'decals', `${name}.${hash}.webp`));
+  decalEntries[name] = {
+    file: `${name}.${hash}`,
+    items: decalPicks[name].map(({ rows, axis }) => ({ rows, axis })),
+  };
+}
 for (const [hull, parts] of Object.entries(hulls)) {
   hulls[hull] = parts.map((name) => (name === null ? null : (hashed.get(name) ?? null)));
 }
@@ -209,7 +254,7 @@ await rm(raw, { recursive: true, force: true });
 
 await writeFile(
   join(out, 'skins.json'),
-  JSON.stringify({ build, types, hulls, engines, lights, normals, factions })
+  JSON.stringify({ build, types, hulls, engines, lights, normals, decals: decalEntries, factions })
 );
 console.log(
   `${Object.keys(types).length} types, ${Object.keys(hulls).length} hulls, ${sets.size} texture sets, ${Object.keys(factions).length} factions`
