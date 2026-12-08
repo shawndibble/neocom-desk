@@ -16,6 +16,9 @@ function unknownError(message: string): Error {
 describe('isIdbConnectionLost', () => {
   it('matches WebKit’s lost-connection and cursor failures', () => {
     expect(isIdbConnectionLost(unknownError('Unable to open cursor'))).toBe(true);
+    expect(
+      isIdbConnectionLost(unknownError("Attempt to iterate a cursor that doesn't exist"))
+    ).toBe(true);
     expect(isIdbConnectionLost(unknownError('Connection to Indexed Database server lost.'))).toBe(
       true
     );

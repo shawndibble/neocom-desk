@@ -179,38 +179,31 @@ for (const viewport of [{ width: 1280, height: 900 }, PHONE]) {
 
     const main = page.locator('main');
     const phone = viewport.width < 768;
-    const next = main.locator('header a[href*="/contracts"]');
+    const next = main.locator('a[href*="/contracts"]').first();
     const customize = main.getByRole('button', { name: phone ? 'More actions' : 'Customize' });
     const bell = main.getByRole('button', { name: /^Alerts/ });
+    const tabs = main.getByRole('navigation', { name: 'Overview' });
     await expect(next).toBeVisible({ timeout: FIRST_LOAD_MS });
     await expect(customize).toBeVisible();
     await expect(main.getByRole('button', { name: 'Refresh' })).toHaveCount(0);
-    await expect(main.getByRole('button', { name: /^Character:/ })).toHaveCount(0);
+    await expect(main.locator('header a[href*="/contracts"]')).toHaveCount(0);
 
     const boxes = {
       next: (await next.boundingBox())!,
       customize: (await customize.boundingBox())!,
       bell: (await bell.boundingBox())!,
+      tabs: (await tabs.boundingBox())!,
     };
+    const head = (await main
+      .locator('header', { has: page.getByRole('button', { name: /^Alerts/ }) })
+      .boundingBox())!;
     expect(Math.abs(boxes.bell.height - boxes.customize.height)).toBeLessThan(1);
-    if (phone) {
-      expect(boxes.customize.height).toBeGreaterThanOrEqual(36);
-      expect(Math.abs(boxes.bell.x - boxes.customize.x)).toBeLessThan(2);
-      expect(boxes.bell.y + boxes.bell.height).toBeLessThanOrEqual(boxes.customize.y);
-      expect(boxes.next.y).toBeGreaterThanOrEqual(boxes.customize.y + boxes.customize.height - 1);
-      const head = (await main
-        .locator('header', { has: page.getByRole('button', { name: /^Alerts/ }) })
-        .boundingBox())!;
-      expect(boxes.bell.x + boxes.bell.width).toBeGreaterThan(head.x + head.width - 2);
-      expect(boxes.bell.y).toBeLessThan(head.y + 4);
-      expect(boxes.next.width).toBeGreaterThan(head.width - 2);
-    } else {
-      expect(Math.abs(boxes.next.height - boxes.customize.height)).toBeLessThan(1);
-      expect(Math.abs(boxes.bell.y - boxes.customize.y)).toBeLessThan(2);
-      expect(boxes.bell.x).toBeGreaterThan(boxes.customize.x);
-      expect(Math.abs(boxes.next.y - boxes.customize.y)).toBeLessThan(2);
-      expect(boxes.next.x + boxes.next.width).toBeLessThanOrEqual(boxes.customize.x + 1);
-    }
+    expect(Math.abs(boxes.bell.y - boxes.customize.y)).toBeLessThan(2);
+    expect(boxes.bell.x).toBeGreaterThan(boxes.customize.x);
+    expect(boxes.bell.x + boxes.bell.width).toBeGreaterThan(head.x + head.width - 2);
+    expect(boxes.bell.y).toBeLessThan(head.y + 4);
+    if (phone) expect(boxes.customize.height).toBeGreaterThanOrEqual(36);
+    expect(boxes.next.y).toBeGreaterThanOrEqual(boxes.tabs.y + boxes.tabs.height - 1);
 
     await expect(next).toHaveAttribute('href', /\/contracts/);
     expect(await hasHorizontalOverflow(page)).toBe(false);
@@ -275,7 +268,7 @@ for (const viewport of [
   { width: 1024, height: 900 },
   { width: 1280, height: 900 },
 ]) {
-  test(`a long corporation / alliance line fits the header, with the controls beside it, at ${viewport.width}px`, async ({
+  test(`a long corporation / alliance line is plain text that fits the header, with the controls beside it, at ${viewport.width}px`, async ({
     page,
   }) => {
     await mockLongAffiliation(page);
@@ -284,31 +277,23 @@ for (const viewport of [
       overviewLayoutSetting([{ kind: 'training', size: 'S' }]),
     ]);
     const header = page.locator('main header');
-    const allianceLink = header.getByRole('link', { name: LONG_ALLIANCE });
-    await expect(allianceLink).toBeVisible({ timeout: FIRST_LOAD_MS });
+    const allianceLine = header.getByText(LONG_ALLIANCE);
+    await expect(allianceLine).toBeVisible({ timeout: FIRST_LOAD_MS });
+    await expect(header.getByRole('link', { name: LONG_ALLIANCE })).toHaveCount(0);
+    await expect(header.getByRole('link', { name: LONG_CORP })).toHaveCount(0);
     const phone = viewport.width < 768;
     const customize = (await header
       .getByRole('button', { name: phone ? 'More actions' : 'Customize' })
       .boundingBox())!;
     const bell = (await header.getByRole('button', { name: /^Alerts/ }).boundingBox())!;
-    const name = (await header
-      .getByRole('heading', { level: 1 })
-      .locator('..')
-      .locator('..')
-      .boundingBox())!;
-    for (const link of [allianceLink, header.getByRole('link', { name: LONG_CORP })]) {
-      const box = (await link.boundingBox())!;
+    const name = (await header.getByRole('heading', { level: 1 }).boundingBox())!;
+    for (const line of [allianceLine, header.getByText(LONG_CORP)]) {
+      const box = (await line.boundingBox())!;
       expect(box.x + box.width).toBeLessThanOrEqual(Math.min(customize.x, bell.x) - HEADER_GAP_MIN);
     }
-    if (phone) {
-      expect(Math.abs(bell.x - customize.x)).toBeLessThan(2);
-      expect(bell.y + bell.height).toBeLessThanOrEqual(customize.y);
-      expect(bell.y).toBeLessThan(name.y + name.height);
-    } else {
-      for (const control of [customize, bell]) {
-        expect(control.y).toBeLessThan(name.y + name.height);
-        expect(name.y).toBeLessThan(control.y + control.height);
-      }
+    for (const control of [customize, bell]) {
+      expect(control.y).toBeLessThan(name.y + name.height);
+      expect(name.y).toBeLessThan(control.y + control.height);
     }
     const targets = header.locator('a:visible, button:visible');
     const boxes: Box[] = [];

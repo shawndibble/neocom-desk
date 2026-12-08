@@ -1,0 +1,117 @@
+# When a new ship drops: the Fitting Ring's hull and skin
+
+The Fitting Ring's centre ship has two data sources. A new ship (or a CCP retexture) needs one or
+both, by hand, a few times a year at most. Nothing here is automated, and CI does not do it.
+
+| Layer | What it is                                                                           | Where it lives                                                                          | Updated by                        |
+| ----- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------- |
+| Hull  | the turnable mesh, its normal maps, the backdrop and the type-to-hull index          | the `@eveshipfit/hologram` npm package, copied into the build at `/hologram/`           | bumping the package               |
+| Skin  | the albedo, material, roughness and glow textures, the faction colours and materials | `neocom-snapshots` R2 bucket under `hologram-skins/`, served from `data.neocomdesk.com` | `scripts/hologram-skins/` (below) |
+
+Decision record: `docs/context/decisions/20261207-115454-the-fitting-ring-draws-its-ship-with-the.md`.
+
+## What a player sees while a layer is missing
+
+Each layer degrades on its own, so nothing breaks while you catch up:
+
+- **No hull for the type** (`hologram.ship(typeId)` is undefined): the ring shows CCP's static render.
+- **Hull but no skin** (the type is not in `skins.json`, or its hull has a different number of parts than the
+  skin lists): the ring stays the hologram.
+- **Skin but an unknown faction or material:** it renders with the name-based colour guess in
+  `scripts/lib/hologramSkins.mjs` (`surfaceOf`) and the build prints a `guessed from its name` line.
+
+## 1. The hull: bump the package
+
+1. Check whether upstream has a release that knows the new type: `npm view @eveshipfit/hologram versions`
+   and its repository, `github.com/EVEShipFit/hologram`. The package is built from the same client files, so
+   it lags a patch by however long its maintainer takes.
+2. `npm install @eveshipfit/hologram@<version>` (it is a devDependency; the build copies its
+   `dist/hologram/` to `/hologram/`).
+3. Open the ship in the ring on the dev site. If it is the hologram, the hull layer is done.
+
+If upstream is slow, the ring keeps CCP's static render for that ship, which is acceptable. Building our own
+hull is not worth it: the data shows the package's meshes are already at full detail for most hulls, and only
+the capital and structure hulls above 40,000 triangles are reduced.
+
+## 2. The skin: rebuild and upload
+
+Needs: Node 24, `uv` (Python tooling: `~/.local/bin/uv`), about 1 GB of disk for the client files, and a
+logged-in wrangler (`npx wrangler@4 whoami` should print your email; if not, `npx wrangler@4 login`).
+
+**Once, per machine** - a checkout of the hologram repo, whose `pipeline/` readers the build imports:
+
+```sh
+git clone https://github.com/EVEShipFit/hologram ~/dev/hologram
+cd ~/dev/hologram && npm ci
+node pipeline/main.ts download
+```
+
+`download` fetches the newest SDE into `sde/` and the client's resource index into `cache/`. The client
+files themselves are fetched on demand into `cache/` as the build asks for them. **Do this again when a new
+game build has shipped** so the SDE and index are the new build's; the build reads whatever is in `sde/`.
+
+**Each time:**
+
+1. From this repo, `git pull` the hologram checkout first if its readers changed, then build every hull:
+
+   ```sh
+   node scripts/hologram-skins/build.mjs --hologram ~/dev/hologram --out .cache/hologram-skins
+   ```
+
+   About 20 minutes, most of it converting textures. `.cache/` is gitignored.
+
+2. Read the problem lines it prints at the end:
+   - `<hull>: an area pair shares a normal map and differs in albedo`: two areas of the hull share a normal
+     map but have different albedos, so one texture set is picked for both. Look at that ship; fix by hand
+     only if it is wrong.
+   - `<hull>: a part has no albedo, so it stays unskinned`: that part stays hologram.
+   - `faction <name>: no colours` or `material <name>: ... guessed from its name`: a new faction or material.
+     If the guess looks wrong on the ship, add the name to `TONE_OVERRIDES` or the colour tables in
+     `scripts/lib/hologramSkins.mjs`, with a test in `hologramSkins.test.mjs`.
+3. Look at the new ship. The quickest way is to serve `.cache/hologram-skins` locally, or upload (below) and open
+   the ship on a page of an allowed origin. Compare with the in-game render (the SKINs tab of the Show Info
+   window is a good reference): overall tone, the paint colours, and whether the glow lights are present.
+4. Upload:
+
+   ```sh
+   node scripts/hologram-skins/upload.mjs --dry-run   # counts, writes nothing
+   node scripts/hologram-skins/upload.mjs
+   ```
+
+   It writes `hologram-skins/sets/<name>.<hash>.webp` (immutable) and then `hologram-skins/skins.json`
+   (cached five minutes) to `neocom-snapshots`, through the logged-in wrangler session. Sets are content-hashed,
+   so re-uploading unchanged ones is harmless, and a retextured set gets a new name. Old sets stay in the
+   bucket and cost almost nothing; the lifecycle rules only purge `contract-offers/` and `courier-contracts/`.
+
+5. Open a ship in the ring on `dev.neocomdesk.com`. The service worker caches `sets/` cache-first by name and
+   `skins.json` is always fetched, so a reload shows the new index.
+
+### Never upload a partial build
+
+`--only <hulls>` is for trying one or two hulls. It writes a `skins.json` with just those, and uploading it
+would drop every other ship's skin. Always upload the output of a full build.
+
+## Checks worth doing after any rebuild
+
+- `skins.json` has the new type under `types` and its hull under `hulls`, and `engines` and `lights` entries for the hull (a hull with spotlights also has a `cones` entry, a hull without has none: position, length, width, intensity and a 0-2 index into the faction's `spotlight` colours) (empty is fine for a hull without boosters or lights; a hull that was never in them shows no flames or lights) (the array length must equal the
+  hull's part count, or the client ignores the skin).
+- One ship from each faction family still looks right. The racial base factions (names ending in `base`)
+  tint their dark neutral metals with the faction primary colour (`tintBaseMetals`); if CCP adds a racial
+  faction under another naming scheme, its Tech 1 hulls will look near-black until it is added there.
+- The materials are read from `res:/dx9/model/spaceobjectfactory/materials/<name>.black`; a layout change in
+  those files shows up as `unexpected layout` lines for every material.
+
+## When CCP changes the texture format
+
+`scripts/hologram-skins/convert.py` decodes BC1, BC3, BC4, BC5 and BC7 with `texture2ddecoder`, and packs the
+albedo, material, roughness and glow into one WebP (the four channels) at the albedo's own size, up to 2048 px,
+and writes the client's NormalMap beside it as `<set>.<hash>.n.webp` (BC5, x and y, lossless). A new compression format
+fails loudly in that script, except for a normal map in another format, which would read wrong rather than fail.
+The build lists them in `normals` (set name to normal file); each normal file is hashed on its own bytes. The upload skips files already on R2, which is safe
+because names carry a content hash.
+
+Decals are a second kind of file: `decals/<hull>__<faction>.<hash>.webp`, one atlas per hull and faction (256 px cells, colour plus mask),
+listed under `decals` in `skins.json` with each decal's box transform. `skins.json` keeps the old keys, so a client
+without decal support ignores them. The faction's logos (`primary_logo` and the other `usage` 6 decals) take their textures from the faction file's
+`logoSet`, picked by the decal's `logoType`, which is why an atlas is per faction. A decal whose placement the reader
+cannot parse is left out; the build lists a hull whose decal textures cannot be read as a problem.

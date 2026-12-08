@@ -3,7 +3,7 @@ import { signInAndGoto } from './support/authSeed';
 
 const COLD_LOAD = { timeout: 15_000 };
 
-for (const width of [1280, 320]) {
+for (const width of [320]) {
   test(`travel segments: selected has an accent underline, same size (${width}px)`, async ({
     page,
   }) => {

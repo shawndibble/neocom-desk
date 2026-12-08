@@ -6,7 +6,16 @@ import {
   selectedRowClassName,
 } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+  type Ref,
+  type ReactNode,
+} from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -51,9 +60,12 @@ import { enumParam, textParam } from '@/lib/urlState';
 import { useUrlParam } from '@/lib/useUrlState';
 import { warmDogmaEngine } from './dogmaFittingEngine';
 import { FittingPreview } from './FittingPreview';
-import { ImportFittingCard, ImportFittingDialog, NewFromHullDialog } from './FittingStartDialogs';
+import { ImportFittingCard, ImportFittingDialog } from './FittingStartDialogs';
+import { NewHullPreview } from './NewHullPreview';
+import { useHullCatalogue } from './useHullCatalogue';
 import { FittingLibraryEmpty } from './FittingLibraryEmpty';
-import type { StartHull } from '@/engine/fittings/hullCatalogue';
+import type { LoadedFitting } from '@/engine/fittings/load';
+import { searchHulls, type HullEntry, type StartHull } from '@/engine/fittings/hullCatalogue';
 import { setFittingNotes } from './myFittings';
 import { FittingExportNotice } from './FittingExportMenu';
 import { DeleteFittingModal, RenameFittingModal } from './SavedFittingModals';
@@ -86,10 +98,28 @@ interface FittingStartScreenProps {
   pageTitle?: string;
   pageTabs?: ReactNode;
   pageTabsPanel?: { tabsId: string; tabId: string };
+  searchRef?: Ref<HTMLInputElement>;
 }
 
 export const LIST_PREVIEW_DELAY_MS = 275;
 
+const MAX_NEW_HULLS = 8;
+const hullRowId = (hull: HullEntry) => `hull:${hull.typeId}`;
+
+type Selection =
+  { kind: 'row'; id: string; row: LibraryRow } | { kind: 'hull'; id: string; hull: HullEntry };
+
+function pickSelection(
+  rows: readonly LibraryRow[],
+  hulls: readonly HullEntry[],
+  selectedId: string | null
+): Selection | null {
+  const hull = hulls.find((candidate) => hullRowId(candidate) === selectedId);
+  if (hull) return { kind: 'hull', id: hullRowId(hull), hull };
+  const row = rows.find((candidate) => candidate.id === selectedId) ?? rows[0];
+  if (row) return { kind: 'row', id: row.id, row };
+  return hulls[0] ? { kind: 'hull', id: hullRowId(hulls[0]), hull: hulls[0] } : null;
+}
 const QUERY_KEY = 'q';
 const QUERY_PARAM = textParam();
 const SOURCE_KEY = 'source';
@@ -131,6 +161,7 @@ export function FittingStartScreen({
   pageTitle,
   pageTabs,
   pageTabsPanel,
+  searchRef,
 }: FittingStartScreenProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -154,7 +185,6 @@ export function FittingStartScreen({
     hover.current = null;
   };
   useEffect(() => () => clearTimeout(hover.current?.timer), []);
-  const [hullOpen, setHullOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(page && workspace.shareError !== null);
   const [renaming, setRenaming] = useState<FittingRecord | null>(null);
   const [deleting, setDeleting] = useState<FittingRecord | null>(null);
@@ -222,8 +252,22 @@ export function FittingStartScreen({
     [activeShown, groups]
   );
   const hasRows = rows.length > 0 || active.row !== null;
-  const selected = visible.find((row) => row.id === selectedId) ?? visible[0] ?? null;
   const searching = query.trim() !== '';
+  const showNew = onStartHull !== undefined;
+  const hulls = useHullCatalogue(catalogue);
+  const hullMatches = useMemo(
+    () =>
+      showNew && searching && source === 'all'
+        ? searchHulls(hulls, query).flatMap((hullClass) => hullClass.hulls)
+        : [],
+    [showNew, searching, source, hulls, query]
+  );
+  const hullRows = hullMatches.slice(0, MAX_NEW_HULLS);
+  const selection = pickSelection(visible, hullRows, selectedId);
+  const selected = selection?.kind === 'row' ? selection.row : null;
+  const previewHull = selection?.kind === 'hull' ? selection.hull : null;
+  const [openedHull, setOpenedHull] = useState<HullEntry | null>(null);
+  const navigableIds = [...visible.map((row) => row.id), ...hullRows.map(hullRowId)];
 
   function open(row: LibraryRow) {
     if (row.source === 'saved') workspace.openSaved(row.record);
@@ -286,6 +330,32 @@ export function FittingStartScreen({
       />
     ) : null;
 
+  const startHull = (hull: StartHull) => {
+    onStartHull?.(hull);
+    onOpened?.();
+  };
+  const openPopular = async (loaded: LoadedFitting) => {
+    await workspace.openLoaded(loaded);
+    onOpened?.();
+  };
+
+  if (openedHull && !previewing) {
+    return (
+      <div className="space-y-3">
+        <Button onClick={() => setOpenedHull(null)}>
+          <Icon.Back aria-hidden />
+          {t('fittings.start.backToList')}
+        </Button>
+        <NewHullPreview
+          hull={openedHull}
+          characterId={characterId}
+          onStart={() => startHull(openedHull)}
+          onOpenPopular={openPopular}
+        />
+      </div>
+    );
+  }
+
   if (importInline && importOpen) {
     return (
       <div className="space-y-3">
@@ -298,45 +368,69 @@ export function FittingStartScreen({
     );
   }
 
-  const renderRow = (row: LibraryRow) => {
-    const isSelected = previewing && selected?.id === row.id;
-    const item = (
-      <li className="flex items-center">
+  const rowButtonProps = (id: string, isSelected: boolean) => ({
+    'data-row-id': id,
+    'data-inline-height': 'exempt',
+    'aria-current': isSelected || undefined,
+    onFocus: previewing
+      ? () => {
+          cancelHover();
+          setSelectedId(id);
+        }
+      : undefined,
+    onPointerMove: previewing
+      ? (event: PointerEvent<HTMLButtonElement>) => {
+          if (event.pointerType === 'touch' || isSelected) return;
+          if (hover.current?.rowId === id) return;
+          cancelHover();
+          hover.current = {
+            rowId: id,
+            timer: setTimeout(() => setSelectedId(id), LIST_PREVIEW_DELAY_MS),
+          };
+        }
+      : undefined,
+    onPointerLeave: previewing ? cancelHover : undefined,
+    className: cx(
+      'group flex min-h-9 min-w-0 flex-1 items-center gap-2 px-3 text-left text-sm',
+      rowInteractiveClassName,
+      focusRingInsetClassName,
+      isSelected ? `${selectedRowClassName} text-accent` : 'border-l-2 border-l-transparent'
+    ),
+  });
+
+  const renderHullRow = (hull: HullEntry) => {
+    const id = hullRowId(hull);
+    return (
+      <li key={id} className="flex items-center">
         <button
           type="button"
-          data-row-id={row.id}
-          data-inline-height="exempt"
-          aria-current={isSelected || undefined}
-          onClick={() => open(row)}
-          onFocus={
-            previewing
-              ? () => {
-                  cancelHover();
-                  setSelectedId(row.id);
-                }
-              : undefined
-          }
-          onPointerMove={
-            previewing
-              ? (event) => {
-                  if (event.pointerType === 'touch' || isSelected) return;
-                  if (hover.current?.rowId === row.id) return;
-                  cancelHover();
-                  hover.current = {
-                    rowId: row.id,
-                    timer: setTimeout(() => setSelectedId(row.id), LIST_PREVIEW_DELAY_MS),
-                  };
-                }
-              : undefined
-          }
-          onPointerLeave={previewing ? cancelHover : undefined}
-          className={cx(
-            'group flex min-h-9 min-w-0 flex-1 items-center gap-2 px-3 text-left text-sm',
-            rowInteractiveClassName,
-            focusRingInsetClassName,
-            isSelected ? `${selectedRowClassName} text-accent` : 'border-l-2 border-l-transparent'
-          )}
+          onClick={() => (previewing ? startHull(hull) : setOpenedHull(hull))}
+          {...rowButtonProps(id, previewing && selection?.id === id)}
         >
+          <span className="min-w-0 flex-1 py-1">
+            <span className="block truncate">{hull.name}</span>
+            <span className="block truncate text-xs text-text-dim">{hull.group}</span>
+          </span>
+          <span className="shrink-0 text-[0.6875rem] tracking-widest text-text-dim uppercase">
+            {t('fittings.start.sourceNew')}
+          </span>
+          {!previewing && (
+            <Icon.Descend
+              aria-hidden
+              className="shrink-0 text-text-faint group-hover:text-accent"
+            />
+          )}
+        </button>
+        {rowMenus && <span aria-hidden className="w-8 shrink-0" />}
+      </li>
+    );
+  };
+
+  const renderRow = (row: LibraryRow) => {
+    const isSelected = previewing && selection?.id === row.id;
+    const item = (
+      <li className="flex items-center">
+        <button type="button" onClick={() => open(row)} {...rowButtonProps(row.id, isSelected)}>
           <span className="min-w-0 flex-1 py-1">
             <span className="block truncate">{row.name}</span>
             {row.source === 'shared' && (
@@ -405,14 +499,7 @@ export function FittingStartScreen({
     : page
       ? 'max-h-72 lg:h-[calc(100dvh-11rem)] lg:max-h-none'
       : 'max-h-72 lg:h-[calc(90dvh-8rem)] lg:max-h-none';
-  const showNew = page && onStartHull !== undefined;
   const showImport = page || importInline;
-  const empty = !hasRows && !active.pending && !loading;
-  const showNewInToolbar = showNew && !empty;
-  const startHull = (hull: StartHull) => {
-    onStartHull?.(hull);
-    onOpened?.();
-  };
 
   return (
     <div className={cx('space-y-3', pageTitle && 'mx-auto max-w-page')}>
@@ -433,17 +520,24 @@ export function FittingStartScreen({
           <div className="flex min-w-64 flex-1 gap-2">
             <div className="min-w-0 flex-1">
               <SearchInput
+                ref={searchRef}
                 aria-label={t('fittings.start.searchFittings')}
                 placeholder={t('fittings.start.searchFittingsPlaceholder')}
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  setSelectedId(null);
+                  setQuery(event.target.value);
+                }}
                 pageSearch={page}
               />
             </div>
             {sources.length > 1 && (
               <Select
                 value={source}
-                onValueChange={(value) => setSource(value as LibrarySourcePick)}
+                onValueChange={(value) => {
+                  setSelectedId(null);
+                  setSource(value as LibrarySourcePick);
+                }}
               >
                 <SelectTrigger
                   active={source !== 'all'}
@@ -461,25 +555,16 @@ export function FittingStartScreen({
                 </SelectContent>
               </Select>
             )}
+            {showImport && (
+              <IconButton
+                size="md"
+                icon={<Icon.ImportClipboard />}
+                label={t('fittings.start.importAction')}
+                onClick={() => setImportOpen(true)}
+              />
+            )}
           </div>
           {!pageTitle && refreshInGameButton}
-          {(showNewInToolbar || showImport) && (
-            <div className={`flex gap-2 ${isPhone ? 'w-full *:flex-1' : ''}`}>
-              {showNewInToolbar && (
-                <Button
-                  variant={previewing && selected ? 'ghost' : 'primary'}
-                  onClick={() => setHullOpen(true)}
-                >
-                  {t('fittings.start.newFromHull')}
-                </Button>
-              )}
-              {showImport && (
-                <Button onClick={() => setImportOpen(true)}>
-                  {t('fittings.start.importAction')}
-                </Button>
-              )}
-            </div>
-          )}
         </div>
 
         {inGameStatus}
@@ -490,9 +575,9 @@ export function FittingStartScreen({
 
         {active.pending || (loading && !hasRows) ? (
           <Spinner block="panel" label={t('common.loading')} />
-        ) : !hasRows ? (
+        ) : !hasRows && hullRows.length === 0 ? (
           showNew ? (
-            <FittingLibraryEmpty onNewFromHull={() => setHullOpen(true)} onStartHull={startHull} />
+            <FittingLibraryEmpty onStartHull={startHull} />
           ) : (
             <EmptyState
               title={t('fittings.start.emptyTitle')}
@@ -511,21 +596,22 @@ export function FittingStartScreen({
                 const focusedId = document.activeElement
                   ?.closest('li')
                   ?.querySelector<HTMLElement>('[data-row-id]')?.dataset.rowId;
-                const from = visible.findIndex((row) => row.id === focusedId);
-                const next = visible[from + (event.key === 'ArrowDown' ? 1 : -1)];
+                const from = navigableIds.findIndex((id) => id === focusedId);
+                const next = navigableIds[from + (event.key === 'ArrowDown' ? 1 : -1)];
                 if (!next) return;
                 event.preventDefault();
                 event.currentTarget
-                  .querySelector<HTMLElement>(`[data-row-id="${CSS.escape(next.id)}"]`)
+                  .querySelector<HTMLElement>(`[data-row-id="${CSS.escape(next)}"]`)
                   ?.focus();
               }}
             >
               {searching && (
                 <LiveNote className="border-b border-line px-3 py-2 text-xs text-text-dim">
-                  {t('fittings.start.matches', { count: visible.length })}
+                  {t('fittings.start.matches', { count: visible.length + hullMatches.length })}
                 </LiveNote>
               )}
               {visible.length === 0 &&
+                hullRows.length === 0 &&
                 (source === 'all' ? (
                   <EmptyState title={t('fittings.start.noMatches')} />
                 ) : (
@@ -560,9 +646,33 @@ export function FittingStartScreen({
                   <ul>{group.rows.map(renderRow)}</ul>
                 </section>
               ))}
+              {hullRows.length > 0 && (
+                <section
+                  className={cx('pb-1', visible.length > 0 && 'mt-2 border-t border-line-bright')}
+                >
+                  <h3 className={cx(eyebrowClassName, 'px-3 pt-3 pb-1')}>
+                    {t('fittings.start.newHullsHeading')}
+                  </h3>
+                  <ul>{hullRows.map(renderHullRow)}</ul>
+                  {hullMatches.length > hullRows.length && (
+                    <p className="px-3 py-2 text-xs text-text-dim">
+                      {t('fittings.start.moreHulls', {
+                        count: hullMatches.length - hullRows.length,
+                      })}
+                    </p>
+                  )}
+                </section>
+              )}
             </nav>
             {previewing &&
-              (selected ? (
+              (previewHull ? (
+                <NewHullPreview
+                  hull={previewHull}
+                  characterId={characterId}
+                  onStart={() => startHull(previewHull)}
+                  onOpenPopular={openPopular}
+                />
+              ) : selected ? (
                 <FittingPreview
                   row={selected}
                   catalogue={catalogue}
@@ -584,22 +694,6 @@ export function FittingStartScreen({
         )}
       </MaybeTabPanel>
 
-      {showNew && (
-        <NewFromHullDialog
-          open={hullOpen}
-          onClose={() => setHullOpen(false)}
-          catalogue={catalogue}
-          onStart={(hull) => {
-            setHullOpen(false);
-            startHull(hull);
-          }}
-          onOpenPopular={async (loaded) => {
-            await workspace.openLoaded(loaded);
-            setHullOpen(false);
-            onOpened?.();
-          }}
-        />
-      )}
       {page && (
         <ImportFittingDialog
           open={importOpen}

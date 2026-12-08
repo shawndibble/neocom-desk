@@ -16,6 +16,8 @@ const NETWORK_CODES = new Set([
   'timeout',
 ]);
 
+const WEBKIT_IDB_KILL = /without an in-progress transaction|iterate a cursor that doesn't exist/;
+
 export function isNetworkFailure(error: unknown): boolean {
   if (!isOnline()) return true;
   if (error instanceof AggregateError) {
@@ -29,8 +31,7 @@ export function isNetworkFailure(error: unknown): boolean {
   )
     return true;
   if (error instanceof Error && error.name === 'AbortError') return true;
-  if (error instanceof Error && /without an in-progress transaction/.test(error.message))
-    return true;
+  if (error instanceof Error && WEBKIT_IDB_KILL.test(error.message)) return true;
   const { code, status } = (error ?? {}) as { code?: unknown; status?: unknown };
   if (typeof code === 'string' && NETWORK_CODES.has(code.replace(/^[a-z]+\//, ''))) return true;
   if (
@@ -122,7 +123,7 @@ export function isClosedDatabaseEvent(event: {
 }
 
 const STRAY_REJECTION_VALUE =
-  /^(Error: )?(AbortError\b|UnknownError: Attempt to get a record from database without an in-progress transaction)/;
+  /^(Error: )?(AbortError\b|UnknownError: Attempt to (get a record from database without an in-progress transaction|iterate a cursor that doesn't exist))/;
 
 export function isStrayAbortEvent(event: {
   exception?: { values?: { type?: string; value?: string; mechanism?: { type?: string } }[] };

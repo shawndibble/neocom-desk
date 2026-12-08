@@ -1,0 +1,319 @@
+import type { Eye } from './camera';
+import {
+  createFlatTexture,
+  createLightBuffer,
+  createProgram,
+  createTexture,
+  type Program,
+} from './gl';
+import type { Files } from './load';
+import type { Cone, Skin } from './skin';
+import {
+  finishShaders,
+  gridShaders,
+  hullShaders,
+  engineShaders,
+  lightShaders,
+  nebulaShaders,
+  shadowShaders,
+  MAX_DECALS,
+  skinShaders,
+} from './shaders';
+const SHADOW_SIZE = 2048;
+const KEY: [number, number, number] = (() => {
+  const raw = [-0.55, 0.8, 0.4];
+  const length = Math.hypot(...raw);
+  return raw.map((value) => value / length) as [number, number, number];
+})();
+const SHADOW_RIGHT = (() => {
+  const raw = [KEY[2], 0, -KEY[0]];
+  const length = Math.hypot(...raw);
+  return raw.map((value) => value / length) as [number, number, number];
+})();
+const SHADOW_UP: [number, number, number] = [
+  KEY[1] * SHADOW_RIGHT[2] - KEY[2] * SHADOW_RIGHT[1],
+  KEY[2] * SHADOW_RIGHT[0] - KEY[0] * SHADOW_RIGHT[2],
+  KEY[0] * SHADOW_RIGHT[1] - KEY[1] * SHADOW_RIGHT[0],
+];
+const BEHIND = 0.15;
+const GRID_CELL = 182;
+const GRID_DEPTH = 0.91;
+export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebula, grid }: Files) {
+  const programs = {
+    nebula: createProgram(gl, nebulaShaders),
+    hull: createProgram(gl, hullShaders),
+    grid: createProgram(gl, gridShaders),
+    finish: createProgram(gl, finishShaders),
+    skin: createProgram(gl, skinShaders),
+    shadow: createProgram(gl, shadowShaders),
+    engine: createProgram(gl, engineShaders),
+    light: createProgram(gl, lightShaders),
+  };
+  const light = createLightBuffer(gl);
+  const textures = {
+    nebula: createTexture(gl, nebula),
+    normalMaps: normalMaps.map((image) => createTexture(gl, [image])),
+    grid: createTexture(gl, [grid]),
+  };
+  gl.bindTexture(gl.TEXTURE_CUBE_MAP, textures.nebula);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, hull.vertexData, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, hull.indices, gl.STATIC_DRAW);
+  [3, 3, 2].forEach((size, i) => {
+    gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(i, size, gl.FLOAT, false, 32, i * 12);
+  });
+  const lowest = (hull.origin[1]! - hull.centre[1]!) / hull.size;
+  const cell = GRID_CELL / hull.size;
+  gl.useProgram(programs.hull.program);
+  gl.uniform3fv(programs.hull.uniform('centre'), hull.centre);
+  gl.uniform1f(programs.hull.uniform('size'), hull.size);
+  gl.useProgram(programs.skin.program);
+  gl.uniform3fv(programs.skin.uniform('centre'), hull.centre);
+  gl.uniform1f(programs.skin.uniform('size'), hull.size);
+  gl.uniform1f(programs.skin.uniform('reach'), hull.radius / hull.size);
+  gl.uniform1i(programs.skin.uniform('normalMap'), 0);
+  gl.uniform1i(programs.skin.uniform('skin'), 2);
+  gl.uniform1i(programs.skin.uniform('nebula'), 3);
+  gl.uniform1i(programs.skin.uniform('shadowMap'), 4);
+  gl.uniform1i(programs.skin.uniform('decals'), 5);
+  gl.uniform3fv(programs.skin.uniform('shadowRight'), SHADOW_RIGHT);
+  gl.uniform3fv(programs.skin.uniform('shadowUp'), SHADOW_UP);
+  gl.useProgram(programs.shadow.program);
+  gl.uniform3fv(programs.shadow.uniform('centre'), hull.centre);
+  gl.uniform1f(programs.shadow.uniform('size'), hull.size);
+  gl.uniform1f(programs.shadow.uniform('reach'), hull.radius / hull.size);
+  gl.uniform3fv(programs.shadow.uniform('shadowRight'), SHADOW_RIGHT);
+  gl.uniform3fv(programs.shadow.uniform('shadowUp'), SHADOW_UP);
+  gl.uniform3fv(programs.shadow.uniform('keyDirection'), KEY);
+  const shadowTexture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shadowTexture);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+  const shadowFramebuffer = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFramebuffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTexture, 0);
+  gl.drawBuffers([gl.NONE]);
+  gl.readBuffer(gl.NONE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const triangleCount = hull.parts.reduce((sum, { triangles }) => sum + triangles, 0);
+  const renderShadow = () => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFramebuffer);
+    gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+    gl.disable(gl.BLEND);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(programs.shadow.program);
+    gl.drawElements(gl.TRIANGLES, triangleCount * 3, gl.UNSIGNED_INT, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
+  gl.useProgram(programs.grid.program);
+  gl.uniform1f(programs.grid.uniform('height'), Math.min(-Math.max(GRID_DEPTH, cell / 2), lowest));
+  gl.uniform1f(programs.grid.uniform('cell'), cell);
+  gl.useProgram(programs.finish.program);
+  gl.uniform1i(programs.finish.uniform('mean'), 1);
+  gl.blendFunc(gl.ONE, gl.ONE);
+  gl.depthFunc(gl.LEQUAL);
+  const drawHull = (strength: number) => {
+    gl.uniform1f(programs.hull.uniform('strength'), strength);
+    let first = 0;
+    hull.parts.forEach(({ triangles }, i) => {
+      gl.bindTexture(gl.TEXTURE_2D, textures.normalMaps[i]!);
+      gl.drawElements(gl.TRIANGLES, triangles * 3, gl.UNSIGNED_INT, first * 12);
+      first += triangles;
+    });
+  };
+  let skinTextures: (WebGLTexture | null)[] = [];
+  let skinNormals: (WebGLTexture | null)[] = [];
+  let decalTexture: WebGLTexture | null = null;
+  let decalRows: number[] = [];
+  let decalAxes: number[] = [];
+  let decalCount = 0;
+  let colors: Skin['colors'] | null = null;
+  let fill = 0;
+  let time = 0;
+  let engines: number[][] = [];
+  let cones: Cone[] = [];
+  let spots: number[] = [];
+  let looks: number[] = [];
+  let lightCount = 0;
+  let space = 0;
+  const drawSkin = (select: (program: Program) => void) => {
+    if (colors === null || fill <= 0) return;
+    gl.enable(gl.DEPTH_TEST);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.CULL_FACE);
+    select(programs.skin);
+    gl.uniform3fv(programs.skin.uniform('primary'), colors.primary);
+    const slots = Array.from({ length: 4 }, (_, i) => colors!.materials[i] ?? colors!.materials[0]);
+    gl.uniform3fv(
+      programs.skin.uniform('slotColor'),
+      slots.flatMap((slot) => slot?.color ?? [0.3, 0.3, 0.3])
+    );
+    gl.uniform2fv(
+      programs.skin.uniform('slotSurface'),
+      slots.flatMap((slot) => [slot?.metal ?? 0.5, slot?.rough ?? 0.5])
+    );
+    gl.uniform3fv(programs.skin.uniform('secondary'), colors.secondary);
+    gl.uniform1f(programs.skin.uniform('fill'), fill);
+    gl.uniform1f(programs.skin.uniform('time'), time);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, textures.nebula);
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D, shadowTexture);
+    gl.activeTexture(gl.TEXTURE5);
+    gl.bindTexture(gl.TEXTURE_2D, decalTexture);
+    gl.uniform1i(programs.skin.uniform('decalCount'), decalCount);
+    if (decalCount > 0) {
+      gl.uniform4fv(programs.skin.uniform('decalRows'), decalRows);
+      gl.uniform3fv(programs.skin.uniform('decalAxes'), decalAxes);
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    let first = 0;
+    hull.parts.forEach(({ triangles }, i) => {
+      const texture = skinTextures[i];
+      if (texture) {
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, skinNormals[i] ?? textures.normalMaps[i]!);
+        gl.drawElements(gl.TRIANGLES, triangles * 3, gl.UNSIGNED_INT, first * 12);
+      }
+      first += triangles;
+    });
+    gl.disable(gl.CULL_FACE);
+    if (engines.length > 0) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.depthMask(false);
+      select(programs.engine);
+      gl.uniform4fv(programs.engine.uniform('engines'), engines.flat());
+      gl.uniform1f(programs.engine.uniform('time'), time);
+      gl.uniform1f(programs.engine.uniform('fill'), fill * fill);
+      gl.uniform1f(programs.engine.uniform('mode'), 1);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, engines.length);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+    }
+    if (cones.length > 0) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.depthMask(false);
+      select(programs.engine);
+      gl.uniform4fv(
+        programs.engine.uniform('engines'),
+        cones.map(([x, y, z, length]) => [x, y, z, length * 0.5]).flat()
+      );
+      gl.uniform4fv(
+        programs.engine.uniform('cones'),
+        cones.map(([, , , , width, intensity]) => [width, intensity, 0, 0]).flat()
+      );
+      gl.uniform3fv(
+        programs.engine.uniform('coneHues'),
+        cones.flatMap(([, , , , , , tone]) => colors?.spotlight?.[tone] ?? [0.8, 0.9, 1])
+      );
+      gl.uniform1f(programs.engine.uniform('time'), time);
+      gl.uniform1f(programs.engine.uniform('fill'), fill * fill);
+      gl.uniform1f(programs.engine.uniform('mode'), 2);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, cones.length);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+    }
+    if (lightCount > 0) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.depthMask(false);
+      select(programs.light);
+      gl.uniform4fv(programs.light.uniform('spots'), spots);
+      gl.uniform4fv(programs.light.uniform('looks'), looks);
+      gl.uniform1f(programs.light.uniform('time'), time);
+      gl.uniform1f(programs.light.uniform('fill'), fill * fill);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, lightCount);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+    }
+    gl.disable(gl.DEPTH_TEST);
+  };
+  const draw = ({ position, view }: Eye, seconds = 0) => {
+    time = seconds;
+    const select = ({ program, uniform }: Program) => {
+      gl.useProgram(program);
+      gl.uniform3fv(uniform('eye'), position);
+      gl.uniformMatrix3fv(uniform('view'), false, view);
+    };
+    light.bind();
+    gl.enable(gl.BLEND);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(false);
+    select(programs.nebula);
+    gl.uniform1f(programs.nebula.uniform('space'), space);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.CULL_FACE);
+    if (fill < 1 || colors === null) {
+      select(programs.hull);
+      drawHull(BEHIND);
+      gl.depthMask(true);
+      drawHull(0);
+      drawHull(1 - BEHIND);
+    }
+    gl.depthMask(true);
+    gl.disable(gl.CULL_FACE);
+    select(programs.grid);
+    gl.uniform1f(programs.grid.uniform('space'), space);
+    gl.bindTexture(gl.TEXTURE_2D, textures.grid);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    light.measure();
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(programs.finish.program);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, light.mean);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, light.texture);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    drawSkin(select);
+  };
+  return {
+    draw,
+    setSkin(skin: Skin) {
+      for (const texture of [...skinTextures, ...skinNormals, decalTexture])
+        gl.deleteTexture(texture);
+      skinTextures = skin.sets.map((image) => (image ? createTexture(gl, [image]) : null));
+      skinNormals = skin.normals.map((image) => (image ? createTexture(gl, [image]) : null));
+      colors = skin.colors;
+      const decals =
+        skin.decals &&
+        skin.decals.items.length <= MAX_DECALS &&
+        skin.decals.atlas.height <= (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number)
+          ? skin.decals
+          : null;
+      decalTexture = decals ? createFlatTexture(gl, decals.atlas) : null;
+      decalCount = decals?.items.length ?? 0;
+      decalRows = decals?.items.flatMap(({ rows }) => rows) ?? [];
+      decalAxes = decals?.items.flatMap(({ axis }) => axis) ?? [];
+      engines = skin.engines.slice(0, 8);
+      cones = skin.cones.slice(0, 8);
+      const lights = skin.lights.slice(0, 64);
+      lightCount = lights.length;
+      spots = lights.flatMap(([x, y, z, size]) => [x, y, z, size]);
+      looks = lights.flatMap(([, , , , kind, rate, phase]) => [kind, rate, phase, 0]);
+      renderShadow();
+    },
+    setFill(value: number) {
+      fill = value;
+      const spaced = Math.min(1, Math.max(0, (value - 0.35) / 0.65));
+      space = spaced * spaced * (3 - 2 * spaced);
+    },
+    get skinned() {
+      return colors !== null;
+    },
+  };
+}

@@ -30,7 +30,7 @@ function renderHeader(props: Partial<ComponentProps<typeof FittingHeader>> = {})
       <FittingHeader
         fitting={fitting}
         subtitle=""
-        onLibrary={vi.fn()}
+        onOpenLibrary={vi.fn()}
         onCompare={vi.fn()}
         onRename={vi.fn()}
         price={null}
@@ -68,6 +68,15 @@ describe('FittingHeader on desktop', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Fitting actions' }));
     await screen.findByRole('menuitem', { name: 'Compare' });
     expect(screen.queryByRole('menuitem', { name: 'Improve Fit' })).toBeNull();
+  });
+
+  it('opens the library straight from the Open button, with no menu between', async () => {
+    const user = userEvent.setup();
+    const onOpenLibrary = vi.fn();
+    renderHeader({ onOpenLibrary });
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    expect(onOpenLibrary).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menuitem', { name: 'Open a fitting' })).toBeNull();
   });
 
   it('puts an Improve button between Open and Export, the same height as they are', async () => {

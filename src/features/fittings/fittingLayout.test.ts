@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addModeFor, editorColumnClass, editorGridClass, leftColumn } from './fittingLayout';
+import { addModeFor, editorGridClass, leftColumn } from './fittingLayout';
 
 describe('addModeFor', () => {
   it('docks on three columns, slides out on desktop, sheets below', () => {
@@ -37,17 +37,6 @@ describe('editorGridClass with Improve open', () => {
       expect(editorGridClass('docked', view, false, true)).not.toContain('26rem');
       expect(editorGridClass('slideOut', view, false)).toContain('_22rem]');
     }
-  });
-});
-
-describe('editorColumnClass', () => {
-  it('sticks the ring column when docked or the browser is closed', () => {
-    expect(editorColumnClass('ring', 'docked', true)).toContain('lg:sticky');
-    expect(editorColumnClass('ring', 'slideOut', false)).toContain('lg:sticky');
-  });
-  it('does not stick the list or an open slide-out', () => {
-    expect(editorColumnClass('list', 'docked', false)).not.toContain('sticky');
-    expect(editorColumnClass('ring', 'slideOut', true)).not.toContain('sticky');
   });
 });
 

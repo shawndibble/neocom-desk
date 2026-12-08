@@ -7,7 +7,7 @@ import { useOnline } from '@/stores/network';
 import type { Fitting, FittingStats } from '@/engine/fittings/types';
 import { fittingCompareHref, type FittingCompareOrigin } from './fittingRoutes';
 import { writeCompareCodes } from './compareUrl';
-import { FittingHeader, type LibraryAction } from './FittingHeader';
+import { FittingHeader } from './FittingHeader';
 import { FittingSaveButton } from './FittingSaveButton';
 import { LazySaveToEveDialog } from './LazySaveToEveDialog';
 import { SaveAsNewDialog } from './SaveAsNewDialog';
@@ -29,7 +29,7 @@ interface FittingEditorHeaderProps {
   alphaInTabs?: boolean;
   share: EditorShare;
   saved: ReturnType<typeof useSavedFittingRecord>;
-  onLibrary: (action: LibraryAction) => void;
+  onOpenLibrary: () => void;
   onSavedToEve: () => void;
   onImprove: () => void;
   unflyable?: boolean;
@@ -49,7 +49,7 @@ export function FittingEditorHeader({
   alphaInTabs = false,
   share,
   saved: { savedRecord, currentShareCode, hasUnsavedEdits },
-  onLibrary,
+  onOpenLibrary,
   onSavedToEve,
   onImprove,
   unflyable,
@@ -70,7 +70,7 @@ export function FittingEditorHeader({
         fitting={fitting}
         subtitle={subtitle}
         onRename={workspace.rename}
-        onLibrary={onLibrary}
+        onOpenLibrary={onOpenLibrary}
         onImprove={onImprove}
         unflyable={unflyable}
         onCompare={() => {

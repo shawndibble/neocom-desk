@@ -67,6 +67,7 @@ export function IndustryHeader({
       <PageHeader
         title={t('nav.industry')}
         meta={meta}
+        actionsOwnRow={isPhone}
         scope={<IndustryCharacterPicker activeCharacterId={activeCharacterId} />}
         actions={
           <>

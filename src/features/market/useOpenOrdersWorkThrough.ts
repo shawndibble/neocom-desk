@@ -3,6 +3,9 @@ import { useCharacterIdsWithScopes } from '@/app/characterIdsWithScopes';
 import { requiredScopesForEndpoints } from '@/esi/registry';
 import { OPEN_IN_EVE_ENDPOINTS } from '@/features/openInEve/sendOpenInEve';
 import type { MarketOrder } from '@/esi/endpoints';
+import { MINUTE_MS } from '@/lib/age';
+import { useWindowedLoad } from '@/lib/useAsyncLoad';
+import { idsOfKey, loadCharacterSystems } from './characterSystems';
 import { ownOrderIdSet, type OpenOrderRow } from './openOrdersModel';
 import type { OpenOrdersPageSnapshot } from './openOrdersPageSnapshot';
 import { workThroughQueue } from './workThrough';
@@ -24,7 +27,25 @@ export function useOpenOrdersWorkThrough({
   ordersByOrderId,
   rowCount,
 }: UseOpenOrdersWorkThroughOptions) {
-  const workQueue = useMemo(() => workThroughQueue(sortedRows), [sortedRows]);
+  const characterKey = useMemo(
+    () => [...new Set(sortedRows.map((row) => row.characterId))].sort((a, b) => a - b).join(','),
+    [sortedRows]
+  );
+  const loadSystems = useCallback(
+    () => loadCharacterSystems(idsOfKey(characterKey)),
+    [characterKey]
+  );
+  const characterSystems = useWindowedLoad(
+    characterKey === '' ? null : characterKey,
+    loadSystems,
+    MINUTE_MS
+  );
+  const systemsByCharacter = characterSystems.data;
+  const locationsPending = characterSystems.status === 'loading';
+  const workQueue = useMemo(
+    () => (locationsPending ? [] : workThroughQueue(sortedRows, systemsByCharacter)),
+    [sortedRows, systemsByCharacter, locationsPending]
+  );
   const openInEveCharacterIds = useCharacterIdsWithScopes(
     requiredScopesForEndpoints(OPEN_IN_EVE_ENDPOINTS)
   );

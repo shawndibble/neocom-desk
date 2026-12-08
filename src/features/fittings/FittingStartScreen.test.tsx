@@ -10,15 +10,34 @@ import { encodeFittingShare } from '@/engine/fittings/fittingShare';
 import { fittingToShareInput } from '@/engine/fittings/shareMapper';
 import type { Fitting } from '@/engine/fittings/types';
 import type { CharacterFitting } from '@/esi/endpoints';
+import { FittingLibraryDialogs } from './FittingLibraryDialogs';
 import { FittingStartScreen, LIST_PREVIEW_DELAY_MS } from './FittingStartScreen';
 import { TEXT_DEBOUNCE_MS } from '@/lib/urlState';
 import type { FittingLibrarySource } from './useFittingPicker';
+import type { FittingCatalogue } from './useFittingCatalogue';
+import { loadTypes } from '@/sde/loadSde';
+
+const HULL_GROUPS = [
+  { id: 4, name: 'Ships', parentId: null, hasTypes: false },
+  { id: 5, name: 'Frigates', parentId: 4, hasTypes: false },
+  { id: 511, name: 'Minmatar', parentId: 5, hasTypes: true },
+  { id: 8, name: 'Cruisers', parentId: 4, hasTypes: false },
+  { id: 801, name: 'Gallente', parentId: 8, hasTypes: true },
+];
+const HULL_CATALOGUE = {
+  groupsById: new Map(HULL_GROUPS.map((group) => [group.id, group])),
+  marketTypes: [
+    { typeId: 626, name: 'Vexor', marketGroupId: 801 },
+    { typeId: 587, name: 'Rifter', marketGroupId: 511 },
+  ],
+} as unknown as FittingCatalogue;
 
 const useEndpointsGrantedMock = vi.hoisted(() => vi.fn());
 vi.mock('@/app/useGrantedScopes', () => ({ useEndpointsGranted: useEndpointsGrantedMock }));
 const loadInGameFittingsMock = vi.hoisted(() => vi.fn());
 vi.mock('./inGameFittings', () => ({ loadInGameFittings: loadInGameFittingsMock }));
 vi.mock('./popularFits', () => ({ usePopularFits: () => ({ ok: true, fits: [] }) }));
+vi.mock('./useHullFlyMarks', () => ({ useHullFlyMarks: () => null }));
 const loadCharacterShipMock = vi.hoisted(() => vi.fn());
 const shipTypeIdMock = vi.hoisted(() =>
   vi.fn((): { typeId: number | null; status: string } => ({ typeId: null, status: 'needsScope' }))
@@ -137,13 +156,14 @@ function renderScreen(
   workspace = makeWorkspace(),
   onStartHull = vi.fn(),
   pageTitle?: string,
-  path?: string
+  path?: string,
+  catalogue: FittingCatalogue | null = null
 ) {
   render(
     <MemoryRouter initialEntries={[path ?? '/']}>
       <FittingStartScreen
         workspace={workspace}
-        catalogue={null}
+        catalogue={catalogue}
         characterId={7}
         inGameKey={0}
         onStartHull={onStartHull}
@@ -391,11 +411,61 @@ describe('FittingStartScreen', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens the hull search from New from hull', async () => {
-    renderScreen();
-    await screen.findByText('Armor Drake');
-    await userEvent.click(screen.getByRole('button', { name: 'New from hull' }));
-    expect(await screen.findByRole('searchbox', { name: 'Search hulls' })).toBeInTheDocument();
+  describe('hulls in the search', () => {
+    const search = (value: string) =>
+      userEvent.type(screen.getByRole('searchbox', { name: 'Search fittings' }), value);
+
+    it('lists no hull until something is typed, and has no New from hull button', async () => {
+      renderScreen(makeWorkspace(), vi.fn(), undefined, undefined, HULL_CATALOGUE);
+      await screen.findByText('Armor Drake');
+      expect(screen.queryByText('Vexor')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'New from hull' })).not.toBeInTheDocument();
+    });
+
+    it('adds a matching hull below the fittings, tagged New, and starts an empty fit from it', async () => {
+      const onStartHull = vi.fn();
+      renderScreen(makeWorkspace(), onStartHull, undefined, undefined, HULL_CATALOGUE);
+      await screen.findByText('Armor Drake');
+      await search('rifter');
+      const hull = await screen.findByRole('button', { name: /^Rifter\s*Minmatar/ });
+      expect(within(hull).getByText('New')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Kite/ })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'New from hull' })).toBeInTheDocument();
+      expect(screen.queryByText('Vexor')).not.toBeInTheDocument();
+      await userEvent.click(hull);
+      expect(onStartHull).toHaveBeenCalledWith({ typeId: 587, name: 'Rifter', group: 'Minmatar' });
+    });
+
+    it('moves from the last fitting to the hulls with the arrow keys, and previews the one reached', async () => {
+      renderScreen(makeWorkspace(), vi.fn(), undefined, undefined, HULL_CATALOGUE);
+      await screen.findByText('Armor Drake');
+      await search('rifter');
+      const hull = await screen.findByRole('button', { name: /^Rifter\s*Minmatar/ });
+      expect(screen.queryByRole('button', { name: 'Start empty fit' })).not.toBeInTheDocument();
+      const rows = screen
+        .getAllByRole('button')
+        .filter((button) => button.hasAttribute('data-row-id'));
+      const last = rows[rows.length - 2]!;
+      last.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(hull).toHaveFocus();
+      expect(await screen.findByRole('button', { name: 'Start empty fit' })).toBeInTheDocument();
+    });
+
+    it('shows the hull in the preview pane like New from hull did', async () => {
+      renderScreen(makeWorkspace(), vi.fn(), undefined, undefined, HULL_CATALOGUE);
+      await screen.findByText('Armor Drake');
+      await search('vexor');
+      expect(await screen.findByRole('heading', { name: 'Vexor' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Start empty fit' })).toBeInTheDocument();
+    });
+
+    it('offers no hulls under a single source filter', async () => {
+      renderScreen(makeWorkspace(), vi.fn(), undefined, '/?source=saved', HULL_CATALOGUE);
+      await screen.findByRole('button', { name: /^Kite/ });
+      await search('rifter');
+      expect(screen.queryByRole('button', { name: /^Rifter\s*Minmatar/ })).not.toBeInTheDocument();
+    });
   });
 
   it('says so when there is nothing saved or In-game', async () => {
@@ -428,25 +498,22 @@ describe('FittingStartScreen', () => {
       expect(hint.textContent).not.toMatch(/EFT|Ctrl\+V/);
     });
 
-    it('offers to fit the flown hull beside New from hull, and opens the editor on it', async () => {
+    it('offers to fit the flown hull, and opens the editor on it', async () => {
       await emptyLibrary();
       shipTypeIdMock.mockReturnValue({ typeId: 587, status: 'ready' });
       const onStartHull = vi.fn();
       renderScreen(makeWorkspace(), onStartHull);
       const fit = await screen.findByRole('button', { name: 'Fit your Rifter' });
       expect(fit.className).toContain('bg-accent');
-      expect(screen.getAllByRole('button', { name: 'New from hull' })).toHaveLength(1);
       await userEvent.click(fit);
       expect(onStartHull).toHaveBeenCalledWith({ typeId: 587, name: 'Rifter' });
     });
 
-    it('shows only New from hull without the current-ship grant', async () => {
+    it('offers no fit-your-ship button without the current-ship grant', async () => {
       await emptyLibrary();
       renderScreen();
       await screen.findByText('No fittings yet');
-      await screen.findByRole('button', { name: 'New from hull' });
       expect(screen.queryByRole('button', { name: /^Fit your/ })).not.toBeInTheDocument();
-      expect(screen.getAllByRole('button', { name: 'New from hull' })).toHaveLength(1);
     });
 
     it('never offers to fit a pod', async () => {
@@ -454,9 +521,21 @@ describe('FittingStartScreen', () => {
       shipTypeIdMock.mockReturnValue({ typeId: 670, status: 'ready' });
       renderScreen();
       await screen.findByText('No fittings yet');
-      await screen.findByRole('button', { name: 'New from hull' });
+      await waitFor(() => expect(loadTypes).toHaveBeenCalled());
+      await act(async () => {
+        await vi.mocked(loadTypes).mock.results[0]!.value;
+      });
       expect(screen.queryByRole('button', { name: /^Fit your/ })).not.toBeInTheDocument();
-      expect(screen.getAllByRole('button', { name: 'New from hull' })).toHaveLength(1);
+    });
+
+    it('still lists a hull that matches a search, so a new Character can start from it', async () => {
+      await emptyLibrary();
+      const onStartHull = vi.fn();
+      renderScreen(makeWorkspace(), onStartHull, undefined, undefined, HULL_CATALOGUE);
+      await screen.findByText('No fittings yet');
+      await userEvent.type(screen.getByRole('searchbox', { name: 'Search fittings' }), 'vexor');
+      await userEvent.click(await screen.findByRole('button', { name: /^Vexor\s*Gallente/ }));
+      expect(onStartHull).toHaveBeenCalledWith({ typeId: 626, name: 'Vexor', group: 'Gallente' });
     });
   });
 
@@ -509,13 +588,12 @@ describe('FittingStartScreen', () => {
 describe('FittingStartScreen on a phone', () => {
   beforeEach(() => isPhoneMock.mockReturnValue(true));
 
-  it('opens a fitting with one tap, with no preview, keeping New from hull and Import', async () => {
+  it('opens a fitting with one tap, with no preview, keeping Import', async () => {
     const workspace = renderScreen();
     await userEvent.click(await screen.findByRole('button', { name: /^Kite/ }));
     expect(workspace.openSaved).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }));
     expect(screen.queryByText(/^preview of/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Kite/ })).not.toHaveAttribute('aria-current');
-    expect(screen.getByRole('button', { name: 'New from hull' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Import' })).toBeInTheDocument();
   });
 
@@ -524,6 +602,30 @@ describe('FittingStartScreen on a phone', () => {
     expect(
       await screen.findByRole('button', { name: 'More actions for Armor Drake' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('FittingStartScreen on a phone, searching a hull', () => {
+  beforeEach(() => isPhoneMock.mockReturnValue(true));
+
+  it('opens the hull on its own, with Start empty fit, instead of starting at once', async () => {
+    const onStartHull = vi.fn();
+    renderScreen(makeWorkspace(), onStartHull, undefined, undefined, HULL_CATALOGUE);
+    await screen.findByText('Armor Drake');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search fittings' }), 'vexor');
+    await userEvent.click(await screen.findByRole('button', { name: /^Vexor\s*Gallente/ }));
+    expect(onStartHull).not.toHaveBeenCalled();
+    await userEvent.click(await screen.findByRole('button', { name: 'Start empty fit' }));
+    expect(onStartHull).toHaveBeenCalledWith({ typeId: 626, name: 'Vexor', group: 'Gallente' });
+  });
+
+  it('goes back to the list from the hull', async () => {
+    renderScreen(makeWorkspace(), vi.fn(), undefined, undefined, HULL_CATALOGUE);
+    await screen.findByText('Armor Drake');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search fittings' }), 'vexor');
+    await userEvent.click(await screen.findByRole('button', { name: /^Vexor\s*Gallente/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Back to fittings' }));
+    expect(await screen.findByRole('searchbox', { name: 'Search fittings' })).toBeInTheDocument();
   });
 });
 
@@ -547,6 +649,51 @@ describe('FittingStartScreen on a touch tablet', () => {
 });
 
 describe('FittingStartScreen in a dialog', () => {
+  it('leaves the search box unfocused on a touch screen, so the keyboard does not cover the list', async () => {
+    const realMatchMedia = window.matchMedia;
+    const spy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => {
+      const list = realMatchMedia(query);
+      return query === '(pointer: coarse)' ? { ...list, matches: true } : list;
+    });
+    try {
+      render(
+        <MemoryRouter>
+          <FittingLibraryDialogs
+            open
+            onClose={vi.fn()}
+            workspace={makeWorkspace()}
+            catalogue={null}
+            characterId={7}
+            inGameKey={0}
+            isPhone
+            onStartHull={vi.fn()}
+          />
+        </MemoryRouter>
+      );
+      expect(await screen.findByRole('searchbox', { name: 'Search fittings' })).not.toHaveFocus();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('puts the cursor in the search box when its modal opens, so typing filters at once', async () => {
+    render(
+      <MemoryRouter>
+        <FittingLibraryDialogs
+          open
+          onClose={vi.fn()}
+          workspace={makeWorkspace()}
+          catalogue={null}
+          characterId={7}
+          inGameKey={0}
+          isPhone={false}
+          onStartHull={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+    expect(await screen.findByRole('searchbox', { name: 'Search fittings' })).toHaveFocus();
+  });
+
   it('as the editor’s Open dialog: previews the hovered row, and a click opens it and reports it', async () => {
     const { workspace, onOpened } = renderDialog({ preview: true });
     const kite = await screen.findByRole('button', { name: /^Kite/ });
@@ -564,7 +711,6 @@ describe('FittingStartScreen in a dialog', () => {
       expect.objectContaining({ fitting: expect.objectContaining({ name: 'Armor Drake' }) })
     );
     expect(onOpened).toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'New from hull' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument();
   });
 

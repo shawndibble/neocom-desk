@@ -1,0 +1,526 @@
+import { describe, expect, it } from 'vitest';
+import { readDecalSets } from '../hologram-skins/blackLights.mjs';
+import {
+  parseFactionColors,
+  surfaceOf,
+  parseMaterial,
+  tintBaseMetals,
+  findEngines,
+  pickLights,
+  pickDecals,
+  pickCones,
+  parseFactionLogos,
+  partSets,
+  skinSetName,
+  textureSetOf,
+} from './hologramSkins.mjs';
+
+function table(strings, encoding) {
+  const body = Buffer.from(strings.join('\0') + '\0', encoding);
+  const out = Buffer.alloc(6 + body.length);
+  out.writeUInt32LE(2 + body.length, 0);
+  body.copy(out, 6);
+  return out;
+}
+
+function colorSetFile(colors) {
+  const names = ['EveSOFDataFactionColorSet', ...colors.map(([name]) => name)];
+  const members = Buffer.alloc(colors.length * 18);
+  colors.forEach(([, rgb], i) => {
+    members.writeUInt16LE(i + 1, i * 18);
+    rgb.forEach((value, c) => members.writeFloatLE(value, i * 18 + 2 + c * 4));
+  });
+  const object = Buffer.alloc(10 + members.length);
+  object.writeUInt32LE(1, 0);
+  object.writeUInt32LE(2 + members.length, 4);
+  object.writeUInt16LE(0, 8);
+  members.copy(object, 10);
+  return Buffer.concat([Buffer.alloc(8), table(names, 'latin1'), table([], 'utf16le'), object]);
+}
+
+describe('parseFactionColors', () => {
+  it('reads the primary, secondary and tertiary colours of a colour set', () => {
+    const file = colorSetFile([
+      ['Primary', [0.696, 0.345, 0.172, 1]],
+      ['Secondary', [0.568, 0.181, 0.044, 1]],
+      ['Tertiary', [0.243, 0.243, 0.204, 1]],
+      ['White', [1, 1, 1, 1]],
+    ]);
+    expect(parseFactionColors(file)).toEqual({
+      primary: [0.696, 0.345, 0.172],
+      secondary: [0.568, 0.181, 0.044],
+      tertiary: [0.243, 0.243, 0.204],
+    });
+  });
+
+  it('adds the spotlight colours when the set has all three', () => {
+    const file = colorSetFile([
+      ['Primary', [1, 0, 0, 1]],
+      ['Secondary', [0, 1, 0, 1]],
+      ['Tertiary', [0, 0, 1, 1]],
+      ['PrimarySpotlight', [1, 0.5, 0.25, 1]],
+      ['SecondarySpotlight', [0.5, 0.5, 1, 1]],
+      ['TertiarySpotlight', [0.25, 1, 0.5, 1]],
+    ]);
+    expect(parseFactionColors(file).spotlight).toEqual([
+      [1, 0.5, 0.25],
+      [0.5, 0.5, 1],
+      [0.25, 1, 0.5],
+    ]);
+  });
+
+  it('is null for a file without the three colours', () => {
+    expect(parseFactionColors(colorSetFile([['Primary', [1, 0, 0, 1]]]))).toBeNull();
+  });
+});
+
+describe('textureSetOf', () => {
+  it('names a set after its albedo and keeps the other maps', () => {
+    const set = textureSetOf([
+      { name: 'AlbedoMap', resFilePath: 'res:/dx9/model/ship/minmatar/frigate/mf4/mf4_t1_a.dds' },
+      { name: 'MaterialMap', resFilePath: 'res:/m.dds' },
+      { name: 'DirtMap', resFilePath: 'res:/d.dds' },
+    ]);
+    expect(set).toMatchObject({ material: 'res:/m.dds', roughness: null, glow: null });
+    expect(set?.name).toMatch(/^mf4_t1-[0-9a-f]{6}$/);
+    expect(textureSetOf([{ name: 'NormalMap', resFilePath: 'x' }])).toBeNull();
+  });
+
+  it('tells two albedos with the same file name apart', () => {
+    expect(skinSetName('res:/a/x_a.dds')).not.toBe(skinSetName('res:/b/x_a.dds'));
+  });
+});
+
+describe('partSets', () => {
+  const area = (normalMap, albedo) => ({
+    normalMap,
+    textures: [{ name: 'AlbedoMap', resFilePath: albedo }],
+  });
+
+  it('gives each part the set of the area with its normal map', () => {
+    const { sets, ambiguous } = partSets(
+      ['n1', 'n2'],
+      [area('n2', 'res:/b_a.dds'), area('n1', 'res:/a_a.dds')]
+    );
+    expect(sets.map((set) => set?.albedo)).toEqual(['res:/a_a.dds', 'res:/b_a.dds']);
+    expect(ambiguous).toBe(false);
+  });
+
+  it('flags a normal map shared by areas with different albedos', () => {
+    expect(
+      partSets(['n1'], [area('n1', 'res:/a_a.dds'), area('n1', 'res:/b_a.dds')]).ambiguous
+    ).toBe(true);
+  });
+});
+
+describe('surfaceOf', () => {
+  it('reads a dark brushed metal as dark, metallic and fairly rough', () => {
+    const surface = surfaceOf('grey_gunmetal_brushed');
+    expect(surface.metal).toBeGreaterThan(0.6);
+    expect(surface.color.every((channel) => channel < 0.4)).toBe(true);
+  });
+
+  it('reads an enamel as saturated paint with no metal', () => {
+    const red = surfaceOf('red_revolution_enamel');
+    const yellow = surfaceOf('yellow_industrial_enamel');
+    expect(red.metal).toBe(0);
+    expect(red.color[0]).toBeGreaterThan(red.color[1] * 2);
+    expect(yellow.color[0]).toBeGreaterThan(yellow.color[2] * 2);
+  });
+
+  it('makes polished surfaces glossier than matt ones', () => {
+    expect(surfaceOf('black_obsidian_polished').rough).toBeLessThan(
+      surfaceOf('white_bone_matt').rough
+    );
+  });
+
+  it('falls back to a neutral grey for a name it does not know', () => {
+    const surface = surfaceOf('sanshabase_blend_01');
+    expect(surface.color).toHaveLength(3);
+    expect(surface.metal).toBeGreaterThanOrEqual(0);
+  });
+
+  it('reads blued steel as a dark metal, not a saturated blue', () => {
+    const surface = surfaceOf('blue_bluedsteel_metallic');
+    expect(surface.metal).toBeGreaterThan(0.6);
+    expect(Math.max(...surface.color)).toBeLessThan(0.3);
+  });
+
+  it('reads rust as a mid-dark orange brown', () => {
+    const [red, green, blue] = surfaceOf('brown_rust_matt').color;
+    expect(red).toBeGreaterThan(green);
+    expect(green).toBeGreaterThan(blue);
+  });
+
+  it('reads gunmetal and darksteel as dark grey, not black, with darksteel the lighter', () => {
+    const gunmetal = surfaceOf('black_gunmetal_brushed').color;
+    const darksteel = surfaceOf('grey_darksteel_brushed').color;
+    expect(gunmetal[0]).toBeGreaterThan(0.15);
+    expect(darksteel[0]).toBeGreaterThan(gunmetal[0]);
+    expect(darksteel[0]).toBeLessThan(0.5);
+  });
+});
+
+describe('parseMaterial', () => {
+  function material(name, diffuse, fresnel, gloss) {
+    const start = 167 + name.length;
+    const bytes = Buffer.alloc(start + 120);
+    const put = (at, values) => values.forEach((value, i) => bytes.writeFloatLE(value, at + i * 4));
+    put(start, [...diffuse, 1]);
+    put(start + 32, [0.02, 0.02, 0.02, 1]);
+    put(start + 64, [...fresnel, 1]);
+    bytes.writeFloatLE(gloss, start + 96);
+    return bytes;
+  }
+
+  it('reads the diffuse colour, the fresnel colour and the gloss', () => {
+    const parsed = parseMaterial(
+      'brown_rust_matt',
+      material('brown_rust_matt', [0.133, 0.053, 0.023], [0.09, 0.058, 0.019], 0.273)
+    );
+    expect(parsed.diffuse[0]).toBeCloseTo(0.133, 3);
+    expect(parsed.fresnel[1]).toBeCloseTo(0.058, 3);
+    expect(parsed.gloss).toBeCloseTo(0.273, 3);
+  });
+
+  it('gives nothing for a file that does not have the layout', () => {
+    expect(parseMaterial('x', Buffer.alloc(40))).toBeNull();
+  });
+});
+
+describe('tintBaseMetals', () => {
+  const dark = { color: [0.14, 0.14, 0.14], metal: 0.4, rough: 0.5 };
+  const paint = { color: [0.7, 0.07, 0.06], metal: 0, rough: 0.3 };
+  const primary = [0.7, 0.35, 0.17];
+
+  it('pulls a dark neutral metal toward the faction primary on a base faction', () => {
+    const [tinted] = tintBaseMetals('minmatarbase', [dark], primary);
+    expect(tinted.color[0]).toBeGreaterThan(tinted.color[2]);
+    expect(tinted.color[0]).toBeGreaterThan(0.25);
+  });
+
+  it('leaves saturated paints and non-base factions alone', () => {
+    expect(tintBaseMetals('minmatarbase', [paint], primary)).toEqual([paint]);
+    expect(tintBaseMetals('prospecting', [dark], primary)).toEqual([dark]);
+  });
+});
+
+describe('findEngines', () => {
+  const disc = (x, y, z, radius) => ({
+    points: [
+      [x - radius, y, z],
+      [x + radius, y, z],
+      [x, y + radius, z],
+      [x, y - radius, z],
+    ],
+    triangles: [[0, 1, 2]],
+  });
+
+  function merge(...discs) {
+    const vertices = [];
+    const triangles = [];
+    for (const { points, triangles: tris } of discs) {
+      const base = vertices.length;
+      vertices.push(...points);
+      for (const tri of tris) triangles.push(tri.map((i) => i + base));
+    }
+    return { vertices, triangles };
+  }
+
+  it('makes one engine of discs stacked along the exhaust axis, at its rear end', () => {
+    const { vertices, triangles } = merge(disc(5, 1, -10, 2), disc(5, 1, -14, 3));
+    const engines = findEngines(vertices, triangles);
+    expect(engines).toHaveLength(1);
+    expect(engines[0].position[2]).toBeCloseTo(-14);
+    expect(engines[0].radius).toBeCloseTo(3);
+  });
+
+  it('keeps engines apart across the back of the ship and keeps the largest first', () => {
+    const { vertices, triangles } = merge(disc(-20, 0, -10, 2), disc(20, 0, -10, 4));
+    const engines = findEngines(vertices, triangles);
+    expect(engines.map((engine) => engine.radius)).toEqual([4, 2]);
+  });
+
+  it('gives nothing for a hull without booster triangles', () => {
+    expect(findEngines([], [])).toEqual([]);
+  });
+});
+
+describe('pickLights', () => {
+  const light = (x, scale, extra = {}) => ({
+    position: [x, 0, 0],
+    maxScale: [scale],
+    blinkRate: [0.25],
+    blinkPhase: [0.5],
+    ...extra,
+  });
+
+  it('reads the primary set, in hull units, largest first', () => {
+    const sets = [
+      { name: 'police', items: [light(1, 9)] },
+      { name: 'primary skinned', items: [light(10, 2), light(20, 6, { colorType: 1 })] },
+    ];
+    expect(pickLights(sets, [0, 0, 0], 10)).toEqual([
+      [2, 0, 0, 0.6, 1, 0.25, 0.5],
+      [1, 0, 0, 0.2, 0, 0.25, 0.5],
+    ]);
+  });
+
+  it('drops tiny and duplicate lights', () => {
+    const sets = [{ name: 'primary', items: [light(1, 0.1), light(5, 3), light(5, 3)] }];
+    expect(pickLights(sets, [0, 0, 0], 1)).toHaveLength(1);
+  });
+
+  it('gives nothing without a primary set', () => {
+    expect(pickLights([{ name: 'police', items: [light(1, 3)] }], [0, 0, 0], 1)).toEqual([]);
+  });
+});
+
+describe('pickDecals', () => {
+  const textures = [
+    { name: 'DecalAlbedoMap', resFilePath: 'res:/a.dds' },
+    { name: 'DecalNormalMap', resFilePath: 'res:/n.dds' },
+    { name: 'DecalTransparencyMap', resFilePath: 'res:/t.dds' },
+  ];
+  const decal = (extra = {}) => ({
+    name: 'mark',
+    position: [10, 0, 0],
+    rotation: [0, 0, 0, 1],
+    scaling: [2, 4, 6],
+    textures,
+    ...extra,
+  });
+
+  it('maps the decal box to texture coordinates in hull units', () => {
+    const [picked] = pickDecals([{ name: 'primary', items: [decal()] }], [0, 0, 0], 10);
+    expect(picked).toEqual({
+      albedo: 'res:/a.dds',
+      mask: 'res:/t.dds',
+      rows: [5, 0, 0, -4.5, 0, 2.5, 0, 0.5, 0, 0, 1.66667, 0.5],
+      axis: [1, 0, 0],
+    });
+  });
+
+  it('follows the rotation: a quarter turn about z puts the depth along y', () => {
+    const half = Math.SQRT1_2;
+    const [picked] = pickDecals(
+      [{ name: 'primary', items: [decal({ rotation: [0, 0, half, half] })] }],
+      [0, 0, 0],
+      10
+    );
+    expect(picked.axis.map((value) => Math.round(value * 1000) / 1000)).toEqual([0, 1, 0]);
+  });
+
+  it('sends a point on the rotated box to its texture coordinates', () => {
+    const half = Math.SQRT1_2;
+    const [picked] = pickDecals(
+      [{ name: 'primary', items: [decal({ rotation: [0, 0, half, half], position: [0, 0, 0] })] }],
+      [0, 0, 0],
+      1
+    );
+    const at = [0, 1, 0, 1];
+    const [x, y, z] = [0, 1, 2].map((row) =>
+      picked.rows.slice(row * 4, row * 4 + 4).reduce((sum, value, i) => sum + value * at[i], 0)
+    );
+    expect([x, y, z].map((value) => Math.round(value * 1000) / 1000)).toEqual([1, 0.5, 0.5]);
+  });
+
+  it('keeps only the plain set, and only decals with a position, a size and a shape', () => {
+    const sets = [
+      {
+        name: 'primary',
+        items: [decal(), decal({ position: undefined }), decal({ textures: [] })],
+      },
+      { name: 'capsuleerday_24', visibilityGroup: 'capsuleerday_24', items: [decal()] },
+    ];
+    expect(pickDecals(sets, [0, 0, 0], 1)).toHaveLength(1);
+  });
+
+  it('takes a logo decal from the faction logo its logoType names', () => {
+    const logos = { Secondary: { albedo: 'res:/s_a.dds', mask: 'res:/s_t.dds' } };
+    const item = {
+      name: 'secondary_logo_front',
+      usage: 6,
+      logoType: 1,
+      position: [0, 0, 0],
+      rotation: [0, 0, 0, 1],
+      scaling: [1, 1, 1],
+    };
+    const picked = pickDecals(
+      [{ name: 'primary', items: [item, { ...item, logoType: 2 }] }],
+      [0, 0, 0],
+      1,
+      logos
+    );
+    expect(picked.map(({ albedo, mask }) => [albedo, mask])).toEqual([
+      ['res:/s_a.dds', 'res:/s_t.dds'],
+    ]);
+  });
+
+  it('puts the logos before the markings', () => {
+    const logos = { Primary: { albedo: 'res:/p_a.dds', mask: 'res:/p_t.dds' } };
+    const base = { position: [0, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1] };
+    const items = [decal(), { name: 'primary_logo_right', usage: 6, ...base }];
+    const picked = pickDecals([{ name: 'primary', items }], [0, 0, 0], 1, logos);
+    expect(picked.map(({ albedo }) => albedo)).toEqual(['res:/p_a.dds', 'res:/a.dds']);
+  });
+
+  it('gives nothing for a hull without decals', () => {
+    expect(pickDecals([], [0, 0, 0], 1)).toEqual([]);
+  });
+});
+
+describe('readDecalSets', () => {
+  const names = [
+    'EveSOFDataHull',
+    'decalSets',
+    'EveSOFDataHullDecalSet',
+    'name',
+    'primary',
+    'items',
+    'EveSOFDataHullDecalSetItem',
+    'mark',
+    'indexBuffer',
+    'rotation',
+    'scaling',
+  ];
+  const id = (name) => names.indexOf(name);
+  const u16 = (value) => {
+    const out = Buffer.alloc(2);
+    out.writeUInt16LE(value);
+    return out;
+  };
+  const u32 = (value) => {
+    const out = Buffer.alloc(4);
+    out.writeUInt32LE(value);
+    return out;
+  };
+  const floats = (values) =>
+    Buffer.concat(
+      values.map((value) => {
+        const out = Buffer.alloc(4);
+        out.writeFloatLE(value);
+        return out;
+      })
+    );
+  const object = (className, ...members) => {
+    const body = Buffer.concat([u16(id(className)), ...members]);
+    return Buffer.concat([u32(1), u32(body.length), body]);
+  };
+  const file = (skip) => {
+    const item = object(
+      'EveSOFDataHullDecalSetItem',
+      u16(id('name')),
+      u16(id('mark')),
+      u16(id('indexBuffer')),
+      u32(skip),
+      Buffer.alloc(Math.min(skip, 8)),
+      u16(id('rotation')),
+      floats([0, 0, 0, 1]),
+      u16(id('scaling')),
+      floats([1, 2, 3])
+    );
+    const set = object(
+      'EveSOFDataHullDecalSet',
+      u16(id('name')),
+      u16(id('primary')),
+      u16(id('items')),
+      u32(1),
+      item
+    );
+    const hull = object('EveSOFDataHull', u16(id('decalSets')), u32(1), set);
+    return Buffer.concat([Buffer.alloc(8), table(names, 'latin1'), table([''], 'utf16le'), hull]);
+  };
+
+  it('reads the members after an index buffer it skips', () => {
+    const [set] = readDecalSets(file(8));
+    expect(set.name).toBe('primary');
+    expect(set.items[0]).toMatchObject({
+      name: 'mark',
+      rotation: [0, 0, 0, 1],
+      scaling: [1, 2, 3],
+    });
+  });
+
+  it('marks an item unreadable, without throwing, when a skip runs past the file', () => {
+    const [set] = readDecalSets(file(100000));
+    expect(set.items[0].rotation).toBeUndefined();
+  });
+});
+
+describe('pickCones', () => {
+  it('turns the spotlight colour type into an index into the faction spotlight colours', () => {
+    const base = { transform: [6, 0, 0, 0, 0, 6, 0, 0, 0, 0, 20, 0, 0, 0, 0, 1] };
+    const items = [37, 38, 36, undefined].map((colorType) => ({ ...base, colorType }));
+    const picked = pickCones([{ name: 'primary', items }], [0, 0, 0], 100);
+    expect(picked.map((cone) => cone[6])).toEqual([1, 2, 0, 0]);
+  });
+
+  const matrix = (scale, at) => [scale[0], 0, 0, 0, 0, scale[1], 0, 0, 0, 0, scale[2], 0, ...at, 1];
+  const cone = (extra = {}) => ({
+    transform: matrix([6, 6, 20], [10, 20, 100]),
+    coneIntensity: [0.2],
+    ...extra,
+  });
+
+  it('puts the cone in the ring frame with its length and width', () => {
+    const picked = pickCones([{ name: 'primary', items: [cone()] }], [0, 0, 0], 100);
+    expect(picked).toEqual([[0.1, 0.2, 1, 0.2, 0.06, 0.2, 0]]);
+  });
+
+  it('skips a skin-only set and an item without a transform', () => {
+    const sets = [
+      { name: 'primary', visibilityGroup: 'event', items: [cone()] },
+      { name: 'primary', items: [{ coneIntensity: [1] }] },
+    ];
+    expect(pickCones(sets, [0, 0, 0], 100)).toEqual([]);
+  });
+});
+
+describe('parseFactionLogos', () => {
+  const strings = [
+    'EveSOFDataFaction',
+    'EveSOFDataLogoSet',
+    'EveSOFDataLogo',
+    'Primary',
+    'Marking_01',
+    'res:/decal/logo_a.dds',
+    'res:/decal/logo_t.dds',
+    'res:/decal/stripe_a.dds',
+    'res:/decal/stripe_t.dds',
+  ];
+  const u16 = (value) => {
+    const out = Buffer.alloc(2);
+    out.writeUInt16LE(value);
+    return out;
+  };
+  const u32 = (value) => {
+    const out = Buffer.alloc(4);
+    out.writeUInt32LE(value);
+    return out;
+  };
+  const logo = (name, paths) => {
+    const body = Buffer.concat([u16(2), ...paths.map((path) => u16(strings.indexOf(path)))]);
+    return Buffer.concat([u16(strings.indexOf(name)), u32(1), u32(body.length), body]);
+  };
+  const file = (logos) => {
+    const body = Buffer.concat([u16(1), ...logos]);
+    const set = Buffer.concat([u32(1), u32(body.length), body]);
+    return Buffer.concat([Buffer.alloc(8), table(strings, 'latin1'), table([''], 'utf16le'), set]);
+  };
+
+  it('reads each named logo with its colour and mask textures', () => {
+    const bytes = file([
+      logo('Primary', ['res:/decal/logo_a.dds', 'res:/decal/logo_t.dds']),
+      logo('Marking_01', ['res:/decal/stripe_a.dds', 'res:/decal/stripe_t.dds']),
+    ]);
+    expect(parseFactionLogos(bytes)).toEqual({
+      Primary: { albedo: 'res:/decal/logo_a.dds', mask: 'res:/decal/logo_t.dds' },
+      Marking_01: { albedo: 'res:/decal/stripe_a.dds', mask: 'res:/decal/stripe_t.dds' },
+    });
+  });
+
+  it('is empty for a faction with no logos', () => {
+    expect(parseFactionLogos(file([]))).toEqual({});
+  });
+});

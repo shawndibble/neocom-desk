@@ -1,6 +1,6 @@
 import { formatCount } from '@/lib/formatCount';
 import { eyebrowClassName as MICRO_LABEL } from '@/components/ui/eyebrowClassName';
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Panel, Tooltip } from '@/components/ui';
 import { focusRingClassName, interactiveClassName } from '@/components/ui/controlStyles';
@@ -39,13 +39,15 @@ import { SustainedTankReadout } from './FittingTankStats';
 import { ringDropFor } from './fittingDrag';
 import { useFittingDropTarget, useFittingItemActions } from './fittingItemActions';
 import { useOverBudgetFlash } from './useOverBudgetFlash';
-import { ringMaxWidth, useRingChrome } from './ring/useRingChrome';
 import { type Budget, RimGauge } from './ring/RimGauge';
 import { hardpointLabel, pct } from './ring/ringFormat';
 import { HardpointPips } from './ring/HardpointPips';
-import { Readout, ModuleStateLegend, ShipRender } from './ring/Readout';
+import { Readout, ModuleStateLegend } from './ring/Readout';
+import { ShipHologram } from './ring/ShipHologram';
 import { SlotTile } from './ring/SlotTile';
 import { CargoTile, CargoHoldReadout } from './ring/CargoTile';
+
+const RING_MAX_WIDTH = 'max(20rem, min(48rem, calc(100dvh - 24rem)))';
 
 interface FittingRingProps {
   fitting: Fitting;
@@ -120,9 +122,6 @@ export function FittingRing({
       : placed?.kind === 'load' && !!handlers.loadCharge;
   });
   const cargoTarget = useFittingDropTarget({ kind: 'cargo' });
-  const readoutsRef = useRef<HTMLDivElement>(null);
-  const ringRef = useRef<HTMLDivElement>(null);
-  const ringWidth = ringMaxWidth(useRingChrome(readoutsRef, ringRef));
   const centre = RING_VIEW / 2;
   const nameOf = (typeId: number) => typeName?.(typeId) ?? `#${typeId}`;
 
@@ -264,9 +263,8 @@ export function FittingRing({
     <RingFrame bare={bare} title={t('fittings.ring.title')} leading={titleSwitch} actions={actions}>
       <div className="mx-auto w-full max-w-[48rem] space-y-3">
         <div
-          ref={ringRef}
           className="relative mx-auto aspect-square w-full"
-          style={{ maxWidth: ringWidth }}
+          style={{ maxWidth: RING_MAX_WIDTH }}
           {...(compact ? {} : openSpace.props)}
         >
           <div
@@ -278,7 +276,7 @@ export function FittingRing({
               height: pct(disc * 2),
             }}
           >
-            <ShipRender typeId={fitting.shipTypeId} />
+            <ShipHologram key={fitting.shipTypeId} typeId={fitting.shipTypeId} compact={compact} />
           </div>
           <svg
             viewBox={`0 0 ${RING_VIEW} ${RING_VIEW}`}
@@ -371,9 +369,8 @@ export function FittingRing({
 
         {!compact && (
           <div
-            ref={readoutsRef}
             className="mx-auto grid grid-cols-2 gap-x-4 gap-y-2"
-            style={{ maxWidth: ringWidth }}
+            style={{ maxWidth: RING_MAX_WIDTH }}
           >
             <Readout gauge="calibration" budget={budgets.calibration} align="start" />
             {dronesShown ? (
@@ -388,7 +385,10 @@ export function FittingRing({
         )}
 
         {compact && onRackOpen && (
-          <div className="mx-auto grid grid-cols-2 gap-x-4 gap-y-1" style={{ maxWidth: ringWidth }}>
+          <div
+            className="mx-auto grid grid-cols-2 gap-x-4 gap-y-1"
+            style={{ maxWidth: RING_MAX_WIDTH }}
+          >
             <Readout gauge="cpu" budget={budgets.cpu} align="start" />
             <Readout gauge="powergrid" budget={budgets.powergrid} align="end" />
             {calFlash.overBudget && (

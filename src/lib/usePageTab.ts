@@ -60,6 +60,31 @@ export function useRememberedPageTab<Id extends string>(
   return [tab, selectTab];
 }
 
+export interface DefaultTabChoice<Id extends string> {
+  ready: boolean;
+  tab: Id;
+}
+
+export function useDataDrivenDefaultTab<Id extends string>(
+  page: PageTabs<Id>,
+  choice: DefaultTabChoice<Id>
+): boolean {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const landedOnDefault = isTabRouteDefaulted(location.state);
+  const decided = useRef(false);
+  useEffect(() => {
+    if (decided.current || !choice.ready) return;
+    decided.current = true;
+    if (!landedOnDefault) return;
+    navigate(
+      { pathname: tabPath(page, choice.tab), search: location.search, hash: location.hash },
+      { replace: true, state: null }
+    );
+  }, [choice.ready, choice.tab, landedOnDefault, page, location, navigate]);
+  return landedOnDefault && (!choice.ready || location.pathname !== tabPath(page, choice.tab));
+}
+
 export function useIsPageIndex(page: PageTabs): boolean {
   const { pathname } = useLocation();
   useMediaQuery(page.index?.hiddenFrom ?? 'not all');

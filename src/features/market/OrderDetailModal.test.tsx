@@ -67,6 +67,7 @@ const BASE_ROW: OpenOrderRow = {
   volumeTotal: 10,
   locationId: 60003760,
   regionId: 10000002,
+  systemId: null,
   stationName: 'Jita IV - Moon 4',
   issued: new Date().toISOString(),
   durationDays: 90,

@@ -58,6 +58,7 @@ export interface OpenOrderRow {
   volumeTotal: number;
   locationId: number;
   regionId: number;
+  systemId: number | null;
   stationName: string | null;
   issued: string;
   durationDays: number;
@@ -100,6 +101,7 @@ export interface BuildRowsInput {
     { competitors: readonly StructureCompetitor[]; truncated: boolean }
   >;
   stationNames?: ReadonlyMap<number, string>;
+  stationSystemIds?: ReadonlyMap<number, number>;
   skillsByCharacter: ReadonlyMap<number, CharacterSkills>;
   standingsByOrder?: ReadonlyMap<number, ResolvedStandings>;
   structureFees?: StructureFees;
@@ -238,6 +240,7 @@ function buildRow(
     deepCompetition,
     structureCompetition,
     stationNames,
+    stationSystemIds,
     skillsByCharacter,
     now,
     daysWithoutSale,
@@ -257,20 +260,10 @@ function buildRow(
   const structureCompetitors = structureEntry
     ? structureEntry.competitors.filter((c) => c.typeId === order.type_id)
     : [];
+  const competitors = [...(deepEntry?.competitors ?? []), ...structureCompetitors];
   const deepUndercut =
-    deepEntry || structureEntry
-      ? buildDeepUndercut(
-          order,
-          isBuyOrder,
-          [...(deepEntry?.competitors ?? []), ...structureCompetitors],
-          own.ids
-        )
-      : null;
-  const ownRival =
-    findOwnRival(order, isBuyOrder, own, [
-      ...(deepEntry?.competitors ?? []),
-      ...structureCompetitors,
-    ]) ?? station.ownRival;
+    deepEntry || structureEntry ? buildDeepUndercut(order, isBuyOrder, competitors, own.ids) : null;
+  const ownRival = findOwnRival(order, isBuyOrder, own, competitors) ?? station.ownRival;
   const deepTruncated = (deepEntry?.truncated ?? false) || (structureEntry?.truncated ?? false);
 
   const worstScope: UndercutScope | null =
@@ -329,6 +322,9 @@ function buildRow(
     volumeTotal: order.volume_total,
     locationId: order.location_id,
     regionId: order.region_id,
+    systemId:
+      stationSystemIds?.get(order.location_id) ??
+      deriveSystemId(order.order_id, order.location_id, competitors),
     stationName: stationNames?.get(order.location_id) ?? null,
     issued: order.issued,
     durationDays: order.duration,

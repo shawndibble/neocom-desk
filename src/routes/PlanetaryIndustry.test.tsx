@@ -866,15 +866,16 @@ describe('PlanetaryIndustry', () => {
     expect(screen.getByRole('checkbox', { name: /^Jita IV/ })).toBeDisabled();
   });
 
-  it('falls back to the Plan tab rather than crashing on a tab it does not know', async () => {
+  it('falls back to the default tab rather than crashing on a tab it does not know', async () => {
+    server.use(http.get(`${ESI}/characters/${CHAR_ID}/planets`, () => HttpResponse.json([])));
     window.history.pushState({}, '', '/planetary-industry/nonsense?type=not-a-number');
     await renderIndustryRoutes();
     await screen.findByRole('heading', { name: 'What do you want to do?' });
     expect(screen.getByRole('tab', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('opens on Plan, with the tabs in Plan, Map, Colonies order', async () => {
-    window.history.pushState({}, '', '/planetary-industry');
+  it('lists the tabs in Plan, Map, Colonies order', async () => {
+    window.history.pushState({}, '', '/planetary-industry/plan');
     render(<App />);
     await screen.findByRole('heading', { name: 'What do you want to do?' });
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
@@ -882,6 +883,62 @@ describe('PlanetaryIndustry', () => {
       'Map',
       expect.stringMatching(/^Colonies/),
     ]);
+  });
+
+  it('opens on Colonies, without showing Plan first, when the pilot has colonies', async () => {
+    window.history.pushState({}, '', '/planetary-industry');
+    render(<App />);
+    expect(screen.queryByRole('heading', { name: 'What do you want to do?' })).toBeNull();
+    await screen.findByRole('tab', { name: /^Colonies/, selected: true });
+    expect(screen.queryByRole('heading', { name: 'What do you want to do?' })).toBeNull();
+    expect(window.location.pathname).toBe('/planetary-industry/colonies');
+  });
+
+  it('opens on Plan when the pilot has no colonies', async () => {
+    server.use(http.get(`${ESI}/characters/${CHAR_ID}/planets`, () => HttpResponse.json([])));
+    window.history.pushState({}, '', '/planetary-industry');
+    render(<App />);
+    await screen.findByRole('heading', { name: 'What do you want to do?' });
+    expect(window.location.pathname).toBe('/planetary-industry/plan');
+  });
+
+  it.each([
+    [true, 'colonies'],
+    [false, 'plan'],
+  ])(
+    'with only an alt holding colonies and show-alts=%s, opens on %s',
+    async (showAlts, landed) => {
+      server.use(http.get(`${ESI}/characters/${CHAR_ID}/planets`, () => HttpResponse.json([])));
+      const ALT_ID = 92;
+      const ALT_PLANET_ID = 40000002;
+      await addAlt(ALT_ID, 'Alt Two', [PLANETS_SCOPE]);
+      await db.esiCache.put({
+        characterId: ALT_ID,
+        key: 'planets',
+        value: [{ ...planetsPayload[0], planet_id: ALT_PLANET_ID, owner_id: ALT_ID }],
+        fetchedAt: Date.now(),
+      });
+      await db.esiCache.put({
+        characterId: ALT_ID,
+        key: `planet:${ALT_PLANET_ID}`,
+        value: detailPayload,
+        fetchedAt: Date.now(),
+      });
+      await db.settings.put({ key: PI_COLONIES_SHOW_ALTS_KEY, value: showAlts });
+      window.history.pushState({}, '', '/planetary-industry');
+      render(<App />);
+      await screen.findByRole('tab', {
+        name: landed === 'plan' ? 'Plan' : /^Colonies/,
+        selected: true,
+      });
+      expect(window.location.pathname).toBe(`/planetary-industry/${landed}`);
+    }
+  );
+
+  it('keeps an explicit /plan path on Plan even when the pilot has colonies', async () => {
+    window.history.pushState({}, '', '/planetary-industry/plan');
+    render(<App />);
+    await screen.findByRole('heading', { name: 'What do you want to do?' });
     expect(window.location.pathname).toBe('/planetary-industry/plan');
   });
 

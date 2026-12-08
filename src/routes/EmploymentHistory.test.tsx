@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { NARROW_QUERY } from '@/lib/useIsNarrow';
+import { stubViewport } from '@/test/viewport';
 import { http, HttpResponse } from 'msw';
 import { mswServer } from '@/test/msw';
 import '@/i18n';
@@ -257,6 +260,28 @@ describe('EmploymentHistory', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Refresh' })).not.toHaveAttribute('aria-disabled')
     );
+  });
+
+  it('on a phone folds Refresh and the export into one More menu, and Refresh reloads', async () => {
+    const restore = stubViewport(NARROW_QUERY);
+    let requests = 0;
+    server.use(
+      http.get(`https://esi.evetech.net/characters/${CHAR_ID}/corporationhistory`, () => {
+        requests += 1;
+        return HttpResponse.json(history);
+      })
+    );
+    const user = userEvent.setup();
+    renderEmploymentHistoryRoute();
+    await screen.findByRole('link', { name: 'Past Corp' });
+
+    expect(screen.queryByRole('button', { name: 'Refresh' })).toBeNull();
+    const before = requests;
+    await user.click(screen.getByRole('button', { name: 'Employment actions' }));
+    expect(screen.getByRole('menuitem', { name: /Export/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'Refresh' }));
+    await waitFor(() => expect(requests).toBeGreaterThan(before));
+    restore();
   });
 
   it('shows the empty state when there is no data at all', async () => {
