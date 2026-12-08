@@ -11,7 +11,7 @@ describe('isLayoutSpec', () => {
   it('flags geometry specs and leaves behaviour specs on the PR', () => {
     expect(isLayoutSpec('e2e/marketOrderBookNarrow.spec.ts')).toBe(true);
     expect(isLayoutSpec('e2e/inlineControlHeights.spec.ts')).toBe(true);
-    expect(isLayoutSpec('e2e/fittingsRingReadouts.spec.ts')).toBe(true);
+    expect(isLayoutSpec('e2e/fittingsRingHeightBudget.spec.ts')).toBe(true);
     expect(isLayoutSpec('e2e/coreOnlyCharacterSweep.spec.ts')).toBe(false);
     expect(isLayoutSpec('e2e/auth.spec.ts')).toBe(false);
     expect(isLayoutSpec('e2e/piEsiError.spec.ts')).toBe(false);
