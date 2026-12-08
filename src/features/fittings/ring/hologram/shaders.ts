@@ -159,18 +159,25 @@ void main() {
 export const engineShaders: Shaders = [
   `${common}
 uniform vec4 engines[8];
+uniform vec4 cones[8];
+uniform vec3 coneHues[8];
 uniform float mode;
 out vec2 at;
 out float seed;
+out float power;
+out vec3 coneHue;
 void main() {
   vec4 engine = engines[gl_InstanceID];
-  vec3 axis = vec3(0.0, 0.0, -1.0);
+  bool cone = mode > 1.5;
+  vec3 axis = vec3(0.0, 0.0, cone ? 1.0 : -1.0);
   vec3 toEye = normalize(eye - engine.xyz);
   vec3 side = normalize(cross(axis, toEye));
   vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
   vec3 point;
-  if (mode < 0.5) {
-    point = engine.xyz + axis * (corner.y * engine.w * 1.0 - engine.w * 0.3) + side * ((corner.x * 2.0 - 1.0) * engine.w * 0.9);
+  if (mode < 0.5 || cone) {
+    float reach = cone ? 0.0 : 0.3;
+    float spread = cone ? cones[gl_InstanceID].x : engine.w * 0.9;
+    point = engine.xyz + axis * (corner.y * engine.w - engine.w * reach) + side * ((corner.x * 2.0 - 1.0) * spread);
     at = vec2(corner.x * 2.0 - 1.0, corner.y);
   } else {
     vec3 up = normalize(cross(toEye, side));
@@ -178,11 +185,15 @@ void main() {
     at = corner * 2.0 - 1.0;
   }
   seed = float(gl_InstanceID);
+  power = cones[gl_InstanceID].y;
+  coneHue = coneHues[gl_InstanceID];
   gl_Position = project(point);
 }`,
   `${common}
 in vec2 at;
 in float seed;
+in float power;
+in vec3 coneHue;
 uniform float mode;
 uniform float time;
 uniform float fill;
@@ -202,7 +213,12 @@ float noise(vec2 p) {
 void main() {
   vec3 hue;
   float amount;
-  if (mode < 0.5) {
+  if (mode > 1.5) {
+    float along = at.y;
+    float girth = mix(0.2, 1.0, along);
+    amount = smoothstep(girth, girth * 0.1, abs(at.x)) * pow(1.0 - along, 1.3) * power * 1.5;
+    hue = coneHue;
+  } else if (mode < 0.5) {
     float along = at.y;
     float width = mix(1.0, 0.05, pow(along, 0.7));
     float flicker = noise(vec2(at.x * 2.0 + seed * 7.0, along * 5.0 - time * 7.0));

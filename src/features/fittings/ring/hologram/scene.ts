@@ -140,6 +140,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   let fill = 0;
   let time = 0;
   let engines: number[][] = [];
+  let cones: number[][] = [];
   let spots: number[] = [];
   let looks: number[] = [];
   let lightCount = 0;
@@ -200,6 +201,30 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
         gl.uniform1f(programs.engine.uniform('mode'), mode);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, engines.length);
       }
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+    }
+    if (cones.length > 0) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.depthMask(false);
+      select(programs.engine);
+      gl.uniform4fv(
+        programs.engine.uniform('engines'),
+        cones.map(([x, y, z, length]) => [x, y, z, length * 0.5]).flat()
+      );
+      gl.uniform4fv(
+        programs.engine.uniform('cones'),
+        cones.map(([, , , , width, intensity]) => [width, intensity, 0, 0]).flat()
+      );
+      gl.uniform3fv(
+        programs.engine.uniform('coneHues'),
+        cones.flatMap(([, , , , , , tone]) => colors?.spotlight?.[tone ?? 0] ?? [0.8, 0.9, 1])
+      );
+      gl.uniform1f(programs.engine.uniform('time'), time);
+      gl.uniform1f(programs.engine.uniform('fill'), fill * fill);
+      gl.uniform1f(programs.engine.uniform('mode'), 2);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, cones.length);
       gl.depthMask(true);
       gl.disable(gl.BLEND);
     }
@@ -272,6 +297,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       decalRows = decals?.items.flatMap(({ rows }) => rows) ?? [];
       decalAxes = decals?.items.flatMap(({ axis }) => axis) ?? [];
       engines = skin.engines.slice(0, 8);
+      cones = skin.cones.slice(0, 8);
       const lights = skin.lights.slice(0, 64);
       lightCount = lights.length;
       spots = lights.flatMap(([x, y, z, size]) => [x, y, z, size]);

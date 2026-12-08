@@ -93,7 +93,7 @@ would drop every other ship's skin. Always upload the output of a full build.
 
 ## Checks worth doing after any rebuild
 
-- `skins.json` has the new type under `types` and its hull under `hulls`, and `engines` and `lights` entries for the hull (empty is fine for a hull without boosters or lights; a hull that was never in them shows no flames or lights) (the array length must equal the
+- `skins.json` has the new type under `types` and its hull under `hulls`, and `engines` and `lights` entries for the hull (and `cones` for a hull with spotlights: position, length, width, intensity and a 0-2 index into the faction's `spotlight` colours) (empty is fine for a hull without boosters or lights; a hull that was never in them shows no flames or lights) (the array length must equal the
   hull's part count, or the client ignores the skin).
 - One ship from each faction family still looks right. The racial base factions (names ending in `base`)
   tint their dark neutral metals with the faction primary colour (`tintBaseMetals`); if CCP adds a racial

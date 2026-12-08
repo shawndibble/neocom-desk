@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 const COLOR_SET_CLASS = 'EveSOFDataFactionColorSet';
 const COLOR_BYTES = 18;
 const SKIN_COLORS = ['Primary', 'Secondary', 'Tertiary'];
+const SPOTLIGHT_COLORS = ['PrimarySpotlight', 'SecondarySpotlight', 'TertiarySpotlight'];
+const FIRST_SPOTLIGHT_TYPE = 36;
 
 function stringTables(bytes) {
   const tables = [];
@@ -28,14 +30,18 @@ export function parseFactionColors(bytes) {
       (size - 2) % COLOR_BYTES === 0;
     if (!isColorSet) continue;
     const colors = {};
+    const spotlights = {};
     for (let member = at + 10; member < at + 8 + size; member += COLOR_BYTES) {
       const name = strings[bytes.readUInt16LE(member)];
-      if (!SKIN_COLORS.includes(name)) continue;
-      colors[name.toLowerCase()] = [0, 1, 2].map(
+      const rgb = [0, 1, 2].map(
         (channel) => Math.round(bytes.readFloatLE(member + 2 + channel * 4) * 1000) / 1000
       );
+      if (SPOTLIGHT_COLORS.includes(name)) spotlights[name] = rgb;
+      if (SKIN_COLORS.includes(name)) colors[name.toLowerCase()] = rgb;
     }
-    return SKIN_COLORS.every((name) => colors[name.toLowerCase()]) ? colors : null;
+    if (!SKIN_COLORS.every((name) => colors[name.toLowerCase()])) return null;
+    const spotlight = SPOTLIGHT_COLORS.map((name) => spotlights[name]);
+    return spotlight.every(Boolean) ? { ...colors, spotlight } : colors;
   }
   return null;
 }
@@ -272,6 +278,25 @@ export function findEngines(vertices, triangles) {
 
 const MAX_LIGHTS = 64;
 const MIN_LIGHT_SCALE = 0.4;
+
+const MAX_CONES = 8;
+
+export function pickCones(sets, centre, size) {
+  const items = sets.find((set) => !set.visibilityGroup && /^primary/.test(set.name))?.items ?? [];
+  const round = (value) => Math.round(value * 10000) / 10000;
+  return items
+    .filter((item) => item.transform?.length === 16)
+    .slice(0, MAX_CONES)
+    .map(({ transform: m, coneIntensity, colorType }) => [
+      round((m[12] - centre[0]) / size),
+      round((m[13] - centre[1]) / size),
+      round((m[14] - centre[2]) / size),
+      round(m[10] / size),
+      round(m[0] / size),
+      coneIntensity?.[0] ?? 0.2,
+      Math.min(Math.max((colorType ?? FIRST_SPOTLIGHT_TYPE) - FIRST_SPOTLIGHT_TYPE, 0), 2),
+    ]);
+}
 
 export function pickLights(sets, centre, size) {
   const items = sets.find((set) => /^primary/.test(set.name))?.items ?? [];

@@ -62,6 +62,19 @@ describe('loadSkin', () => {
     );
   });
 
+  it('gives a hull its spotlight cones and has none for a hull without', async () => {
+    const cones = [[0.1, 0.2, 1, 0.2, 0.05, 0.2, 0]];
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('skins.json')
+        ? json({ ...index, cones: { mf4_t1: cones } })
+        : { ok: true, blob: async () => new Blob() }
+    );
+    const { loadSkin } = await freshSkin();
+    const skin = await loadSkin(587, 2, new AbortController().signal);
+    expect(skin?.cones).toEqual(cones);
+    expect((await loadSkin(9, 1, new AbortController().signal))?.cones).toEqual([]);
+  });
+
   it("loads a hull's decal atlas with its boxes, and goes without it when it fails", async () => {
     const items = [{ rows: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], axis: [1, 0, 0] }];
     const withDecals = { ...index, decals: { mf4_t1: { file: 'mf4_t1.abc', items } } };

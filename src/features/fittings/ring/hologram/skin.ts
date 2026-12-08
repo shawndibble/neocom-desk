@@ -10,6 +10,7 @@ export interface SkinColors {
   primary: [number, number, number];
   secondary: [number, number, number];
   tertiary: [number, number, number];
+  spotlight?: [number, number, number][];
 }
 
 export type Light = [
@@ -37,6 +38,7 @@ export interface Skin {
   colors: SkinColors;
   engines: number[][];
   lights: Light[];
+  cones: number[][];
   decals: { atlas: ImageBitmap; items: SkinDecal[] } | null;
 }
 
@@ -45,6 +47,7 @@ interface SkinIndex {
   hulls: Record<string, (string | null)[]>;
   engines?: Record<string, number[][]>;
   lights?: Record<string, Light[]>;
+  cones?: Record<string, number[][]>;
   normals?: Record<string, string>;
   decals?: Record<string, { file: string; items: SkinDecal[] }>;
   factions: Record<string, SkinColors>;
@@ -142,6 +145,7 @@ export async function loadSkin(
     colors,
     engines: skins?.engines?.[hull ?? ''] ?? [],
     lights: skins?.lights?.[hull ?? ''] ?? [],
+    cones: skins?.cones?.[hull ?? ''] ?? [],
     decals: atlas && decalEntry ? { atlas, items: decalEntry.items } : null,
   };
 }

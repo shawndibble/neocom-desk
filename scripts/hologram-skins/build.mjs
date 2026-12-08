@@ -5,10 +5,11 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { readDecalSets, readSpriteSets } from './blackLights.mjs';
+import { readDecalSets, readSpotlightSets, readSpriteSets } from './blackLights.mjs';
 import { hullFrame, readEngines } from './boosters.mjs';
 import {
   pickDecals,
+  pickCones,
   pickLights,
   parseFactionColors,
   parseFactionMaterials,
@@ -70,6 +71,7 @@ for (const [typeId, hullName] of typeHulls) {
 const hulls = {};
 const engines = {};
 const lights = {};
+const cones = {};
 const decalPicks = {};
 const sets = new Map();
 const problems = [];
@@ -81,6 +83,12 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     const mesh = readMesh(geometry, hull);
     engines[hullName] = readEngines(readGr2, hull, geometry);
     const { centre, size } = hullFrame(hull);
+    try {
+      const picked = pickCones(readSpotlightSets(hullBytes), centre, size);
+      if (picked.length > 0) cones[hullName] = picked;
+    } catch (error) {
+      problems.push(`${hullName}: its spotlights could not be read (${error.message})`);
+    }
     try {
       lights[hullName] = pickLights(readSpriteSets(hullBytes), centre, size);
     } catch (error) {
@@ -258,7 +266,17 @@ await rm(raw, { recursive: true, force: true });
 
 await writeFile(
   join(out, 'skins.json'),
-  JSON.stringify({ build, types, hulls, engines, lights, normals, decals: decalEntries, factions })
+  JSON.stringify({
+    build,
+    types,
+    hulls,
+    engines,
+    lights,
+    cones,
+    normals,
+    decals: decalEntries,
+    factions,
+  })
 );
 console.log(
   `${Object.keys(types).length} types, ${Object.keys(hulls).length} hulls, ${sets.size} texture sets, ${Object.keys(factions).length} factions`

@@ -36,6 +36,15 @@ const members = {
   defaultPattern: 'object',
   indexBuffer: 'skip',
   booster: 'object',
+  transform: 16,
+  groupIndex: 'uint',
+  zOffset: 1,
+  spriteScale: 3,
+  coneIntensity: 1,
+  flareIntensity: 1,
+  spriteIntensity: 1,
+  coneTextureResPath: 'string',
+  glowTextureResPath: 'string',
 };
 
 const classes = new Set([
@@ -44,6 +53,8 @@ const classes = new Set([
   'EveSOFDataTexture',
   'EveSOFDataHullSpriteSet',
   'EveSOFDataHullSpriteSetItem',
+  'EveSOFDataHullSpotlightSet',
+  'EveSOFDataHullSpotlightSetItem',
   'EveSOFDataHullDecalSet',
   'EveSOFDataHullDecalSetItem',
   'EveSOFDataDecalIndexBuffer',
@@ -120,6 +131,15 @@ class Reader {
 export function readSpriteSets(bytes) {
   const hull = new Reader(bytes).object();
   return (hull?.spriteSets ?? []).map((set) => ({ name: set.name, items: set.items ?? [] }));
+}
+
+export function readSpotlightSets(bytes) {
+  const hull = new Reader(bytes).object();
+  return (hull?.spotlightSets ?? []).map((set) => ({
+    name: set.name,
+    visibilityGroup: set.visibilityGroup,
+    items: set.items ?? [],
+  }));
 }
 
 export function readDecalSets(bytes) {
