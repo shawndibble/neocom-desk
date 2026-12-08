@@ -174,7 +174,7 @@ void main() {
     at = vec2(corner.x * 2.0 - 1.0, corner.y);
   } else {
     vec3 up = normalize(cross(toEye, side));
-    point = engine.xyz + axis * engine.w * 0.9 + (side * (corner.x * 2.0 - 1.0) + up * (corner.y * 2.0 - 1.0)) * engine.w * 1.25;
+    point = engine.xyz + axis * engine.w * 0.1 + (side * (corner.x * 2.0 - 1.0) + up * (corner.y * 2.0 - 1.0)) * engine.w * 0.95;
     at = corner * 2.0 - 1.0;
   }
   seed = float(gl_InstanceID);
