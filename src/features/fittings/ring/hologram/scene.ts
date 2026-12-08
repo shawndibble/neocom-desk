@@ -197,10 +197,8 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       gl.uniform4fv(programs.engine.uniform('engines'), engines.flat());
       gl.uniform1f(programs.engine.uniform('time'), time);
       gl.uniform1f(programs.engine.uniform('fill'), fill * fill);
-      for (const mode of [0, 1]) {
-        gl.uniform1f(programs.engine.uniform('mode'), mode);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, engines.length);
-      }
+      gl.uniform1f(programs.engine.uniform('mode'), 1);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, engines.length);
       gl.depthMask(true);
       gl.disable(gl.BLEND);
     }
