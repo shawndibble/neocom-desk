@@ -61,7 +61,7 @@ import { warmDogmaEngine } from './dogmaFittingEngine';
 import { FittingPreview } from './FittingPreview';
 import { ImportFittingCard, ImportFittingDialog } from './FittingStartDialogs';
 import { NewHullPreview } from './NewHullPreview';
-import { useHullEntries } from './useHullEntries';
+import { useHullCatalogue } from './useHullCatalogue';
 import { FittingLibraryEmpty } from './FittingLibraryEmpty';
 import type { LoadedFitting } from '@/engine/fittings/load';
 import { searchHulls, type HullEntry, type StartHull } from '@/engine/fittings/hullCatalogue';
@@ -103,6 +103,21 @@ export const LIST_PREVIEW_DELAY_MS = 275;
 
 const MAX_NEW_HULLS = 8;
 const hullRowId = (hull: HullEntry) => `hull:${hull.typeId}`;
+
+type Selection =
+  { kind: 'row'; id: string; row: LibraryRow } | { kind: 'hull'; id: string; hull: HullEntry };
+
+function pickSelection(
+  rows: readonly LibraryRow[],
+  hulls: readonly HullEntry[],
+  selectedId: string | null
+): Selection | null {
+  const hull = hulls.find((candidate) => hullRowId(candidate) === selectedId);
+  if (hull) return { kind: 'hull', id: hullRowId(hull), hull };
+  const row = rows.find((candidate) => candidate.id === selectedId) ?? rows[0];
+  if (row) return { kind: 'row', id: row.id, row };
+  return hulls[0] ? { kind: 'hull', id: hullRowId(hulls[0]), hull: hulls[0] } : null;
+}
 const QUERY_KEY = 'q';
 const QUERY_PARAM = textParam();
 const SOURCE_KEY = 'source';
@@ -236,7 +251,7 @@ export function FittingStartScreen({
   const hasRows = rows.length > 0 || active.row !== null;
   const searching = query.trim() !== '';
   const showNew = onStartHull !== undefined;
-  const hulls = useHullEntries(catalogue);
+  const hulls = useHullCatalogue(catalogue);
   const hullMatches = useMemo(
     () =>
       showNew && searching && source === 'all'
@@ -245,11 +260,10 @@ export function FittingStartScreen({
     [showNew, searching, source, hulls, query]
   );
   const hullRows = hullMatches.slice(0, MAX_NEW_HULLS);
-  const selectedHull = hullRows.find((hull) => hullRowId(hull) === selectedId) ?? null;
-  const selected = selectedHull
-    ? null
-    : (visible.find((row) => row.id === selectedId) ?? visible[0] ?? null);
-  const previewHull = selectedHull ?? (selected === null ? (hullRows[0] ?? null) : null);
+  const selection = pickSelection(visible, hullRows, selectedId);
+  const selected = selection?.kind === 'row' ? selection.row : null;
+  const previewHull = selection?.kind === 'hull' ? selection.hull : null;
+  const [openedHull, setOpenedHull] = useState<HullEntry | null>(null);
   const navigableIds = [...visible.map((row) => row.id), ...hullRows.map(hullRowId)];
 
   function open(row: LibraryRow) {
@@ -313,6 +327,32 @@ export function FittingStartScreen({
       />
     ) : null;
 
+  const startHull = (hull: StartHull) => {
+    onStartHull?.(hull);
+    onOpened?.();
+  };
+  const openPopular = async (loaded: LoadedFitting) => {
+    await workspace.openLoaded(loaded);
+    onOpened?.();
+  };
+
+  if (openedHull && !previewing) {
+    return (
+      <div className="space-y-3">
+        <Button onClick={() => setOpenedHull(null)}>
+          <Icon.Back aria-hidden />
+          {t('fittings.start.backToList')}
+        </Button>
+        <NewHullPreview
+          hull={openedHull}
+          characterId={characterId}
+          onStart={() => startHull(openedHull)}
+          onOpenPopular={openPopular}
+        />
+      </div>
+    );
+  }
+
   if (importInline && importOpen) {
     return (
       <div className="space-y-3">
@@ -361,8 +401,8 @@ export function FittingStartScreen({
       <li key={id} className="flex items-center">
         <button
           type="button"
-          onClick={() => startHull(hull)}
-          {...rowButtonProps(id, previewing && previewHull?.typeId === hull.typeId)}
+          onClick={() => (previewing ? startHull(hull) : setOpenedHull(hull))}
+          {...rowButtonProps(id, previewing && selection?.id === id)}
         >
           <span className="min-w-0 flex-1 py-1">
             <span className="block truncate">{hull.name}</span>
@@ -384,7 +424,7 @@ export function FittingStartScreen({
   };
 
   const renderRow = (row: LibraryRow) => {
-    const isSelected = previewing && selected?.id === row.id;
+    const isSelected = previewing && selection?.id === row.id;
     const item = (
       <li className="flex items-center">
         <button type="button" onClick={() => open(row)} {...rowButtonProps(row.id, isSelected)}>
@@ -457,14 +497,6 @@ export function FittingStartScreen({
       ? 'max-h-72 lg:h-[calc(100dvh-11rem)] lg:max-h-none'
       : 'max-h-72 lg:h-[calc(90dvh-8rem)] lg:max-h-none';
   const showImport = page || importInline;
-  const startHull = (hull: StartHull) => {
-    onStartHull?.(hull);
-    onOpened?.();
-  };
-  const openPopular = async (loaded: LoadedFitting) => {
-    await workspace.openLoaded(loaded);
-    onOpened?.();
-  };
 
   return (
     <div className={cx('space-y-3', pageTitle && 'mx-auto max-w-page')}>
@@ -488,14 +520,20 @@ export function FittingStartScreen({
                 aria-label={t('fittings.start.searchFittings')}
                 placeholder={t('fittings.start.searchFittingsPlaceholder')}
                 value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  setSelectedId(null);
+                  setQuery(event.target.value);
+                }}
                 pageSearch={page}
               />
             </div>
             {sources.length > 1 && (
               <Select
                 value={source}
-                onValueChange={(value) => setSource(value as LibrarySourcePick)}
+                onValueChange={(value) => {
+                  setSelectedId(null);
+                  setSource(value as LibrarySourcePick);
+                }}
               >
                 <SelectTrigger
                   active={source !== 'all'}

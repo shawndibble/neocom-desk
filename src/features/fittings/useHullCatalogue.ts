@@ -4,7 +4,7 @@ import type { FittingCatalogue } from './useFittingCatalogue';
 
 const NO_HULLS: HullClass[] = [];
 
-export function useHullEntries(catalogue: FittingCatalogue | null): HullClass[] {
+export function useHullCatalogue(catalogue: FittingCatalogue | null): HullClass[] {
   return useMemo(
     () =>
       catalogue === null

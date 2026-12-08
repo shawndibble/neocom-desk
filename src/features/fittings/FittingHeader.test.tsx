@@ -70,6 +70,15 @@ describe('FittingHeader on desktop', () => {
     expect(screen.queryByRole('menuitem', { name: 'Improve Fit' })).toBeNull();
   });
 
+  it('opens the library straight from the Open button, with no menu between', async () => {
+    const user = userEvent.setup();
+    const onOpenLibrary = vi.fn();
+    renderHeader({ onOpenLibrary });
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    expect(onOpenLibrary).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menuitem', { name: 'Open a fitting' })).toBeNull();
+  });
+
   it('puts an Improve button between Open and Export, the same height as they are', async () => {
     const onImprove = vi.fn();
     renderHeader({ onImprove });

@@ -435,6 +435,22 @@ describe('FittingStartScreen', () => {
       expect(onStartHull).toHaveBeenCalledWith({ typeId: 587, name: 'Rifter', group: 'Minmatar' });
     });
 
+    it('moves from the last fitting to the hulls with the arrow keys, and previews the one reached', async () => {
+      renderScreen(makeWorkspace(), vi.fn(), undefined, undefined, HULL_CATALOGUE);
+      await screen.findByText('Armor Drake');
+      await search('rifter');
+      const hull = await screen.findByRole('button', { name: /^Rifter\s*Minmatar/ });
+      expect(screen.queryByRole('button', { name: 'Start empty fit' })).not.toBeInTheDocument();
+      const rows = screen
+        .getAllByRole('button')
+        .filter((button) => button.hasAttribute('data-row-id'));
+      const last = rows[rows.length - 2]!;
+      last.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(hull).toHaveFocus();
+      expect(await screen.findByRole('button', { name: 'Start empty fit' })).toBeInTheDocument();
+    });
+
     it('shows the hull in the preview pane like New from hull did', async () => {
       renderScreen(makeWorkspace(), vi.fn(), undefined, undefined, HULL_CATALOGUE);
       await screen.findByText('Armor Drake');
@@ -585,6 +601,30 @@ describe('FittingStartScreen on a phone', () => {
     expect(
       await screen.findByRole('button', { name: 'More actions for Armor Drake' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('FittingStartScreen on a phone, searching a hull', () => {
+  beforeEach(() => isPhoneMock.mockReturnValue(true));
+
+  it('opens the hull on its own, with Start empty fit, instead of starting at once', async () => {
+    const onStartHull = vi.fn();
+    renderScreen(makeWorkspace(), onStartHull, undefined, undefined, HULL_CATALOGUE);
+    await screen.findByText('Armor Drake');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search fittings' }), 'vexor');
+    await userEvent.click(await screen.findByRole('button', { name: /^Vexor\s*Gallente/ }));
+    expect(onStartHull).not.toHaveBeenCalled();
+    await userEvent.click(await screen.findByRole('button', { name: 'Start empty fit' }));
+    expect(onStartHull).toHaveBeenCalledWith({ typeId: 626, name: 'Vexor', group: 'Gallente' });
+  });
+
+  it('goes back to the list from the hull', async () => {
+    renderScreen(makeWorkspace(), vi.fn(), undefined, undefined, HULL_CATALOGUE);
+    await screen.findByText('Armor Drake');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search fittings' }), 'vexor');
+    await userEvent.click(await screen.findByRole('button', { name: /^Vexor\s*Gallente/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Back to fittings' }));
+    expect(await screen.findByRole('searchbox', { name: 'Search fittings' })).toBeInTheDocument();
   });
 });
 
