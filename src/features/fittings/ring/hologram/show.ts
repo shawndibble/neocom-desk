@@ -3,7 +3,7 @@ import { Camera } from './camera';
 import { addControls } from './controls';
 import { loadFiles } from './load';
 import { createScene } from './scene';
-import type { Skin } from './skin';
+import { skinBitmaps, type Skin } from './skin';
 
 const FILL_MS = 1300;
 
@@ -97,12 +97,12 @@ export async function showShip(
     partCount: files.hull.parts.length,
     applySkin(skin, animate) {
       if (signal.aborted) {
-        for (const bitmap of [...skin.sets, ...skin.normals]) bitmap?.close();
+        for (const bitmap of skinBitmaps(skin)) bitmap?.close();
         return;
       }
       scene.setSkin(skin);
       alive = animate && !compact;
-      for (const bitmap of [...skin.sets, ...skin.normals]) bitmap?.close();
+      for (const bitmap of skinBitmaps(skin)) bitmap?.close();
       if (animate) {
         scene.setFill(0.0001);
         fillStart = performance.now();

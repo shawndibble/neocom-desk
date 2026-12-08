@@ -257,6 +257,8 @@ void main() {
 }`,
 ];
 
+export const MAX_DECALS = 8;
+
 export const skinShaders: Shaders = [
   `${common}
 layout(location = 0) in vec3 position;
@@ -289,6 +291,10 @@ uniform vec3 primary;
 uniform vec3 secondary;
 uniform vec3 slotColor[4];
 uniform vec2 slotSurface[4];
+uniform sampler2D decals;
+uniform int decalCount;
+uniform vec4 decalRows[${MAX_DECALS * 3}];
+uniform vec3 decalAxes[${MAX_DECALS}];
 uniform float fill;
 uniform float reach;
 out vec4 colour;
@@ -349,6 +355,17 @@ void main() {
   float cavity = smoothstep(0.08, 0.55, texel.r);
   vec3 grain = toLinear(vec3(pow(texel.r, 0.8))) * 1.45;
   vec3 base = toLinear(mix(vec3(dot(paint, vec3(0.33))), paint, 0.8) * mix(vec3(0.9), vec3(0.72, 0.62, 0.55), clamp((max(paint.r, max(paint.g, paint.b)) - min(paint.r, min(paint.g, paint.b))) * 2.0, 0.0, 1.0))) * grain;
+  vec3 faceNormal = normalize(smoothNormal);
+  for (int i = 0; i < ${MAX_DECALS}; i++) {
+    if (i >= decalCount) break;
+    vec4 at4 = vec4(point, 1.0);
+    vec3 box = vec3(dot(decalRows[i * 3], at4), dot(decalRows[i * 3 + 1], at4), dot(decalRows[i * 3 + 2], at4));
+    if (any(lessThan(box, vec3(0.0))) || any(greaterThan(box, vec3(1.0)))) continue;
+    if (abs(dot(faceNormal, decalAxes[i])) < 0.35) continue;
+    vec4 mark = texture(decals, vec2(box.y, (float(i) + clamp(box.z, 0.004, 0.996)) / float(decalCount)));
+    base = mix(base, toLinear(mark.rgb) * 0.9, mark.a);
+    metal *= 1.0 - mark.a;
+  }
   vec3 albedo = base * (1.0 - metal);
   vec3 specularTint = mix(vec3(0.07), base, metal);
   vec3 normal = detailedNormal();

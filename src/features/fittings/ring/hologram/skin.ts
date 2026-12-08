@@ -22,12 +22,22 @@ export type Light = [
   phase: number,
 ];
 
+export interface SkinDecal {
+  rows: number[];
+  axis: number[];
+}
+
+export function skinBitmaps(skin: Skin): (ImageBitmap | null | undefined)[] {
+  return [...skin.sets, ...skin.normals, skin.decals?.atlas];
+}
+
 export interface Skin {
   sets: (ImageBitmap | null)[];
   normals: (ImageBitmap | null)[];
   colors: SkinColors;
   engines: number[][];
   lights: Light[];
+  decals: { atlas: ImageBitmap; items: SkinDecal[] } | null;
 }
 
 interface SkinIndex {
@@ -36,6 +46,7 @@ interface SkinIndex {
   engines?: Record<string, number[][]>;
   lights?: Record<string, Light[]>;
   normals?: Record<string, string>;
+  decals?: Record<string, { file: string; items: SkinDecal[] }>;
   factions: Record<string, SkinColors>;
 }
 
@@ -95,11 +106,26 @@ export async function loadSkin(
       return null;
     });
   });
-  const [settled, settledNormals] = await Promise.all([
+  const decalEntry = skins?.decals?.[hull ?? ''];
+  const wantedDecals = decalEntry
+    ? fetch(`${BASE}decals/${decalEntry.file}.webp`, { signal })
+        .then((response) => (response.ok ? response.blob() : null))
+        .then((blob) =>
+          blob
+            ? createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
+            : null
+        )
+        .catch((error: unknown) => {
+          if (signal.aborted) throw error;
+          return null;
+        })
+    : Promise.resolve(null);
+  const [settled, settledNormals, [settledAtlas]] = await Promise.all([
     Promise.allSettled(wanted),
     Promise.allSettled(wantedNormals),
+    Promise.allSettled([wantedDecals]),
   ]);
-  const all = [...settled, ...settledNormals];
+  const all = [...settled, ...settledNormals, settledAtlas];
   const failed = all.find((result) => result.status === 'rejected');
   if (failed) {
     for (const result of all) if (result.status === 'fulfilled') result.value?.close();
@@ -109,11 +135,13 @@ export async function loadSkin(
     result.status === 'fulfilled' ? result.value : null;
   const sets = settled.map(bitmap);
   const normals = settledNormals.map(bitmap);
+  const atlas = bitmap(settledAtlas);
   return {
     sets,
     normals,
     colors,
     engines: skins?.engines?.[hull ?? ''] ?? [],
     lights: skins?.lights?.[hull ?? ''] ?? [],
+    decals: atlas && decalEntry ? { atlas, items: decalEntry.items } : null,
   };
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readDecalSets } from '../hologram-skins/blackLights.mjs';
 import {
   parseFactionColors,
   surfaceOf,
@@ -6,6 +7,7 @@ import {
   tintBaseMetals,
   findEngines,
   pickLights,
+  pickDecals,
   partSets,
   skinSetName,
   textureSetOf,
@@ -253,5 +255,148 @@ describe('pickLights', () => {
 
   it('gives nothing without a primary set', () => {
     expect(pickLights([{ name: 'police', items: [light(1, 3)] }], [0, 0, 0], 1)).toEqual([]);
+  });
+});
+
+describe('pickDecals', () => {
+  const textures = [
+    { name: 'DecalAlbedoMap', resFilePath: 'res:/a.dds' },
+    { name: 'DecalNormalMap', resFilePath: 'res:/n.dds' },
+    { name: 'DecalTransparencyMap', resFilePath: 'res:/t.dds' },
+  ];
+  const decal = (extra = {}) => ({
+    name: 'mark',
+    position: [10, 0, 0],
+    rotation: [0, 0, 0, 1],
+    scaling: [2, 4, 6],
+    textures,
+    ...extra,
+  });
+
+  it('maps the decal box to texture coordinates in hull units', () => {
+    const [picked] = pickDecals([{ name: 'primary', items: [decal()] }], [0, 0, 0], 10);
+    expect(picked).toEqual({
+      albedo: 'res:/a.dds',
+      mask: 'res:/t.dds',
+      rows: [5, 0, 0, -4.5, 0, 2.5, 0, 0.5, 0, 0, 1.66667, 0.5],
+      axis: [1, 0, 0],
+    });
+  });
+
+  it('follows the rotation: a quarter turn about z puts the depth along y', () => {
+    const half = Math.SQRT1_2;
+    const [picked] = pickDecals(
+      [{ name: 'primary', items: [decal({ rotation: [0, 0, half, half] })] }],
+      [0, 0, 0],
+      10
+    );
+    expect(picked.axis.map((value) => Math.round(value * 1000) / 1000)).toEqual([0, 1, 0]);
+  });
+
+  it('sends a point on the rotated box to its texture coordinates', () => {
+    const half = Math.SQRT1_2;
+    const [picked] = pickDecals(
+      [{ name: 'primary', items: [decal({ rotation: [0, 0, half, half], position: [0, 0, 0] })] }],
+      [0, 0, 0],
+      1
+    );
+    const at = [0, 1, 0, 1];
+    const [x, y, z] = [0, 1, 2].map((row) =>
+      picked.rows.slice(row * 4, row * 4 + 4).reduce((sum, value, i) => sum + value * at[i], 0)
+    );
+    expect([x, y, z].map((value) => Math.round(value * 1000) / 1000)).toEqual([1, 0.5, 0.5]);
+  });
+
+  it('keeps only the plain set, and only decals with a position, a size and a shape', () => {
+    const sets = [
+      {
+        name: 'primary',
+        items: [decal(), decal({ position: undefined }), decal({ textures: [] })],
+      },
+      { name: 'capsuleerday_24', visibilityGroup: 'capsuleerday_24', items: [decal()] },
+    ];
+    expect(pickDecals(sets, [0, 0, 0], 1)).toHaveLength(1);
+  });
+
+  it('gives nothing for a hull without decals', () => {
+    expect(pickDecals([], [0, 0, 0], 1)).toEqual([]);
+  });
+});
+
+describe('readDecalSets', () => {
+  const names = [
+    'EveSOFDataHull',
+    'decalSets',
+    'EveSOFDataHullDecalSet',
+    'name',
+    'primary',
+    'items',
+    'EveSOFDataHullDecalSetItem',
+    'mark',
+    'indexBuffer',
+    'rotation',
+    'scaling',
+  ];
+  const id = (name) => names.indexOf(name);
+  const u16 = (value) => {
+    const out = Buffer.alloc(2);
+    out.writeUInt16LE(value);
+    return out;
+  };
+  const u32 = (value) => {
+    const out = Buffer.alloc(4);
+    out.writeUInt32LE(value);
+    return out;
+  };
+  const floats = (values) =>
+    Buffer.concat(
+      values.map((value) => {
+        const out = Buffer.alloc(4);
+        out.writeFloatLE(value);
+        return out;
+      })
+    );
+  const object = (className, ...members) => {
+    const body = Buffer.concat([u16(id(className)), ...members]);
+    return Buffer.concat([u32(1), u32(body.length), body]);
+  };
+  const file = (skip) => {
+    const item = object(
+      'EveSOFDataHullDecalSetItem',
+      u16(id('name')),
+      u16(id('mark')),
+      u16(id('indexBuffer')),
+      u32(skip),
+      Buffer.alloc(Math.min(skip, 8)),
+      u16(id('rotation')),
+      floats([0, 0, 0, 1]),
+      u16(id('scaling')),
+      floats([1, 2, 3])
+    );
+    const set = object(
+      'EveSOFDataHullDecalSet',
+      u16(id('name')),
+      u16(id('primary')),
+      u16(id('items')),
+      u32(1),
+      item
+    );
+    const hull = object('EveSOFDataHull', u16(id('decalSets')), u32(1), set);
+    return Buffer.concat([Buffer.alloc(8), table(names, 'latin1'), table([''], 'utf16le'), hull]);
+  };
+
+  it('reads the members after an index buffer it skips', () => {
+    const [set] = readDecalSets(file(8));
+    expect(set.name).toBe('primary');
+    expect(set.items[0]).toMatchObject({
+      name: 'mark',
+      rotation: [0, 0, 0, 1],
+      scaling: [1, 2, 3],
+    });
+  });
+
+  it('marks an item unreadable, without throwing, when a skip runs past the file', () => {
+    const [set] = readDecalSets(file(100000));
+    expect(set.items[0].rotation).toBeUndefined();
   });
 });

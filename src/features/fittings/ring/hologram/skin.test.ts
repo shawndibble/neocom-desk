@@ -62,6 +62,29 @@ describe('loadSkin', () => {
     );
   });
 
+  it("loads a hull's decal atlas with its boxes, and goes without it when it fails", async () => {
+    const items = [{ rows: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], axis: [1, 0, 0] }];
+    const withDecals = { ...index, decals: { mf4_t1: { file: 'mf4_t1.abc', items } } };
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('skins.json') ? json(withDecals) : { ok: true, blob: async () => new Blob() }
+    );
+    const { loadSkin } = await freshSkin();
+    const skin = await loadSkin(587, 2, new AbortController().signal);
+    expect(skin?.decals?.items).toEqual(items);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
+      'https://data.neocomdesk.com/hologram-skins/decals/mf4_t1.abc.webp'
+    );
+
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith('skins.json')) return json(withDecals);
+      if (url.includes('/decals/')) return { ok: false, status: 404 };
+      return { ok: true, blob: async () => new Blob() };
+    });
+    const failed = await (await freshSkin()).loadSkin(587, 2, new AbortController().signal);
+    expect(failed?.sets[0]).not.toBeNull();
+    expect(failed?.decals).toBeNull();
+  });
+
   it('is null for a type with no skin, or a hull whose parts do not match', async () => {
     fetchMock.mockResolvedValue(json(index));
     const { loadSkin } = await freshSkin();
