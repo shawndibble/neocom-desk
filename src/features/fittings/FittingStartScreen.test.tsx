@@ -649,6 +649,33 @@ describe('FittingStartScreen on a touch tablet', () => {
 });
 
 describe('FittingStartScreen in a dialog', () => {
+  it('leaves the search box unfocused on a touch screen, so the keyboard does not cover the list', async () => {
+    const realMatchMedia = window.matchMedia;
+    const spy = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => {
+      const list = realMatchMedia(query);
+      return query === '(pointer: coarse)' ? { ...list, matches: true } : list;
+    });
+    try {
+      render(
+        <MemoryRouter>
+          <FittingLibraryDialogs
+            open
+            onClose={vi.fn()}
+            workspace={makeWorkspace()}
+            catalogue={null}
+            characterId={7}
+            inGameKey={0}
+            isPhone
+            onStartHull={vi.fn()}
+          />
+        </MemoryRouter>
+      );
+      expect(await screen.findByRole('searchbox', { name: 'Search fittings' })).not.toHaveFocus();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('puts the cursor in the search box when its modal opens, so typing filters at once', async () => {
     render(
       <MemoryRouter>
