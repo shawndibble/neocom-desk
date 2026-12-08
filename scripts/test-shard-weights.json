@@ -1206,7 +1206,6 @@
   "src/features/fittings/hullFitCache.test.ts": 1,
   "src/features/fittings/hullFitService.test.ts": 1,
   "src/features/fittings/hullNames.test.ts": 1,
-  "src/features/fittings/HullPicker.test.tsx": 1,
   "src/features/fittings/ImplantFinder.test.tsx": 4,
   "src/features/fittings/ImplantSetControl.test.tsx": 1,
   "src/features/fittings/ImplantSetPicker.test.tsx": 2,

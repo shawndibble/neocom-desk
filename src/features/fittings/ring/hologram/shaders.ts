@@ -273,7 +273,7 @@ void main() {
 }`,
 ];
 
-export const MAX_DECALS = 8;
+export const MAX_DECALS = 16;
 
 export const skinShaders: Shaders = [
   `${common}

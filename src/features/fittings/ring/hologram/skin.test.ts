@@ -77,7 +77,10 @@ describe('loadSkin', () => {
 
   it("loads a hull's decal atlas with its boxes, and goes without it when it fails", async () => {
     const items = [{ rows: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], axis: [1, 0, 0] }];
-    const withDecals = { ...index, decals: { mf4_t1: { file: 'mf4_t1.abc', items } } };
+    const withDecals = {
+      ...index,
+      decals: { mf4_t1__minmatarbase: { file: 'mf4_t1__minmatarbase.abc', items } },
+    };
     fetchMock.mockImplementation(async (url: string) =>
       url.endsWith('skins.json') ? json(withDecals) : { ok: true, blob: async () => new Blob() }
     );
@@ -85,7 +88,7 @@ describe('loadSkin', () => {
     const skin = await loadSkin(587, 2, new AbortController().signal);
     expect(skin?.decals?.items).toEqual(items);
     expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
-      'https://data.neocomdesk.com/hologram-skins/decals/mf4_t1.abc.webp'
+      'https://data.neocomdesk.com/hologram-skins/decals/mf4_t1__minmatarbase.abc.webp'
     );
 
     fetchMock.mockImplementation(async (url: string) => {

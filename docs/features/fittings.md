@@ -4,17 +4,17 @@ Fitting = one hull + modules, charges, drones, fighters, cargo, under a name (GL
 
 ## Summary
 
-| Feature                | Route                                | Notes                                                               |
-| ---------------------- | ------------------------------------ | ------------------------------------------------------------------- |
-| Start screen (library) | `/ships/fittings`                    | search, grouped by hull, preview pane, New from hull, Import        |
-| Editor                 | `/ships/fittings/edit?f=<code>`      | Ring/List, Add panel, stats sections, header                        |
-| Load (Import)          | dialog / inline card                 | EFT, DNA, share code, eveship.fit, EVE Workbench, killmail, EVE XML |
-| My Fittings            | Dexie `fittings`, synced             | Save / Update / Save as new / rename / delete / notes               |
-| In-game Fittings       | ESI read + write                     | Save to EVE, overwrite = delete + create                            |
-| Export                 | editor menu                          | Share Link, EFT, multibuy, EVE XML, Manufacture Plan, Appraise      |
-| Compare                | `/ships/fittings/compare?f=&f=&f=`   | up to 3 Fittings, 2 CSVs                                            |
-| Shared view            | `/share/fitting?f=` (+ `/share/:id`) | read-only, no login, all skills V                                   |
-| Legacy redirects       | `/fittings/*`, `/skills/ships`       | permanent                                                           |
+| Feature                | Route                                | Notes                                                                    |
+| ---------------------- | ------------------------------------ | ------------------------------------------------------------------------ |
+| Start screen (library) | `/ships/fittings`                    | search, grouped by hull, preview pane, hulls matching the search, Import |
+| Editor                 | `/ships/fittings/edit?f=<code>`      | Ring/List, Add panel, stats sections, header                             |
+| Load (Import)          | dialog / inline card                 | EFT, DNA, share code, eveship.fit, EVE Workbench, killmail, EVE XML      |
+| My Fittings            | Dexie `fittings`, synced             | Save / Update / Save as new / rename / delete / notes                    |
+| In-game Fittings       | ESI read + write                     | Save to EVE, overwrite = delete + create                                 |
+| Export                 | editor menu                          | Share Link, EFT, multibuy, EVE XML, Manufacture Plan, Appraise           |
+| Compare                | `/ships/fittings/compare?f=&f=&f=`   | up to 3 Fittings, 2 CSVs                                                 |
+| Shared view            | `/share/fitting?f=` (+ `/share/:id`) | read-only, no login, all skills V                                        |
+| Legacy redirects       | `/fittings/*`, `/skills/ships`       | permanent                                                                |
 
 Scope gating: `/ships` and `/ships/fittings/compare` are UNGATED (`src/app/routeScopes.ts:104-111`); only In-game Fittings panel and Save to EVE gate on scope.
 
@@ -58,15 +58,15 @@ One list of every way into a Fitting: saved (My Fittings) + In-game rows.
 - A click, Enter or Space on a row opens it (in the Compare picker, picks it). Desktop (non-phone) page and Open dialog: preview pane beside list follows the hovered row (after a 150 ms rest) or the focused one, keeping the last when the pointer leaves. Phone and Compare picker: no preview (down-arrow cue only when no row menu).
 - Row menu (`useLibraryRowActions.tsx`, `fittings.libraryMenu`): Open, Compare with..., Duplicate (saved copy), Copy Fitting (EFT), Copy permanent link, Save to EVE..., Rename..., Delete.... Off in Compare picker (`rowMenus={false}`).
 - Preview pane (`FittingPreview.tsx`): hull, source, Open, Compare (disabled when too large), Rename, Delete (saved only); sections Skills ("You can fly this" / missing skills with add-to-Skill-Plan), Offense, Defense (DPS, EHP, CPU, PG, calibration, drone bandwidth), Notes (editable textarea, saved with Fitting, sent as description by Save to EVE, max chars). Unreadable saved Fitting: warning, only rename/delete.
-- Buttons: New from hull, Import... (hidden in some variants). A share-code error auto-opens Import.
+- Import icon button beside the source filter (the dialog variant swaps the list for the Load card). A share-code error auto-opens Import.
 - Starts downloading the dogma engine data on mount.
 - In-game states: `GrantBanner` (re-login for `esi-fittings.read_fittings.v1`), load-failed hint.
 - Variants: `page`, dialog (editor "Open a fitting"), Compare picker; `importInline` swaps list for Load card with Back.
 
-### New from hull (`HullPicker.tsx`, modal `NewFromHullDialog`)
+### New from a hull (the Start list's search, `NewHullPreview.tsx`)
 
-- Search hulls (placeholder "Vexor, Gila, heavy assault..."); prompt until query typed; no-match state.
-- Pick, then Start fitting (double-click starts at once).
+- Searching adds the matching hulls (at most 8) under a divider and a "New from hull" heading, each tagged New; only under the All sources filter, and only where `onStartHull` is given (the page and the editor's Open dialog, not the Compare picker). A click starts an empty fit.
+- The preview pane shows the hovered or focused hull: icon, class, fly status, Start empty fit.
 - Popular fits panel per hull (`PopularFitsPanel.tsx`): source tabs zKillboard / EVE Workbench.
   - zKillboard: recent hull losses with full fit (`@/lib/zkillboard` `fetchHullLosses` + ESI `getKillmail`), loss count, last seen, approx ISK value, Open.
   - EVE Workbench: fits from the R2 object `workbench-fits/<shipTypeId>.json` (GitHub Actions job `public-data-workbench-fits.yml`, every 12 h, `workbenchFits.ts`, checkpoint in R2 `workbench-fits-state/state.json`; no Firebase session), created age, price at default Trade Hub (partial price flag, unpriced count), out-of-date check against current game (`WorkbenchOutOfDate`, `workbenchSightings`), sighting badge.
@@ -91,7 +91,7 @@ Layout (`THREE_COLUMN_QUERY` 87.5rem, 1400px):
 
 ### Header (`FittingHeader.tsx`)
 
-- Fittings menu: New from a hull..., Import..., Open a fitting... (modal of the Start list), Compare.
+- Open button: the modal of the Start list (fittings, hulls matching a search, Import). Compare is in the kebab menu.
 - Fitting name with Rename; "Saved in My Fittings" badge; kebab "Fitting actions" (Export submenu, Compare).
 - Header badges: Alpha chip (`AlphaCloneChip`: Alpha OK / Omega only by skill caps, with tooltip listing blockers), Mastery chip (`MasteryChip`: hull Mastery tiers, hide completed, suggested note, total time), Missing skills chip (`MissingSkillsChip`: count + train time, opens skill list with add-to-plan).
 - Skill basis control (`SkillOverridesControl`): Own skills / All 0 / All V / Set levels... (per-skill overrides, search). Stats only; "can fly" still uses real skills.

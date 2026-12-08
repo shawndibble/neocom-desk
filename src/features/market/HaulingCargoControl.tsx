@@ -17,7 +17,8 @@ import {
   TextInput,
 } from '@/components/ui';
 import { buttonClassName } from '@/components/ui/buttonClassName';
-import { buildHullCatalogue, searchHulls } from '@/engine/fittings/hullCatalogue';
+import { searchHulls } from '@/engine/fittings/hullCatalogue';
+import { useHullCatalogue } from '@/features/fittings/useHullCatalogue';
 import { HOLD_KINDS, type CargoHold, type HoldKind } from '@/engine/market/cargoHolds';
 import { useFittingCatalogue } from '@/features/fittings/useFittingCatalogue';
 import { usePilotProfile } from '@/features/fittings/fittingPilotProfile';
@@ -218,13 +219,7 @@ function ShipTab({
   const { t } = useTranslation();
   const catalogue = useFittingCatalogue();
   const [query, setQuery] = useState('');
-  const hulls = useMemo(
-    () =>
-      catalogue === null
-        ? []
-        : buildHullCatalogue([...catalogue.groupsById.values()], catalogue.marketTypes),
-    [catalogue]
-  );
+  const hulls = useHullCatalogue(catalogue);
   const shown = useMemo(() => {
     const classes =
       query.trim() === ''

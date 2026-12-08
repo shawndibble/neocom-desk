@@ -322,7 +322,7 @@ export function pickLights(sets, centre, size) {
     ]);
 }
 
-const MAX_DECALS = 8;
+const MAX_DECALS = 16;
 const round5 = (value) => Math.round(value * 100000) / 100000 || 0;
 
 function rotationRows([x, y, z, w]) {
@@ -333,19 +333,70 @@ function rotationRows([x, y, z, w]) {
   ];
 }
 
-export function pickDecals(sets, centre, size) {
+const LOGO_SET_CLASS = 'EveSOFDataLogoSet';
+const LOGO_CLASS = 'EveSOFDataLogo';
+const LOGO_NAMES = ['Primary', 'Secondary', 'Tertiary', 'Marking_01', 'Marking_02'];
+const LOGO_USAGE = 6;
+
+export function parseFactionLogos(bytes) {
+  const { strings, dataStart } = stringTables(bytes);
+  const setClass = strings.indexOf(LOGO_SET_CLASS);
+  const logoClass = strings.indexOf(LOGO_CLASS);
+  if (setClass < 0 || logoClass < 0) return {};
+  for (let at = dataStart; at + 10 <= bytes.length; at++) {
+    const size = bytes.readUInt32LE(at + 4);
+    const isSet =
+      bytes.readUInt32LE(at) !== 0 &&
+      bytes.readUInt16LE(at + 8) === setClass &&
+      at + 8 + size <= bytes.length;
+    if (!isSet) continue;
+    const end = at + 8 + size;
+    const logos = {};
+    for (let member = at + 10; member + 10 <= end; member++) {
+      const length = bytes.readUInt32LE(member + 4);
+      const isLogo =
+        bytes.readUInt32LE(member) !== 0 &&
+        bytes.readUInt16LE(member + 8) === logoClass &&
+        member + 8 + length <= end;
+      if (!isLogo) continue;
+      const paths = [];
+      for (let word = member + 10; word + 2 <= member + 8 + length; word++) {
+        const path = strings[bytes.readUInt16LE(word)];
+        if (path?.startsWith('res:') && !paths.includes(path)) paths.push(path);
+      }
+      const albedo = paths.find((path) => path.endsWith('_a.dds'));
+      const mask = paths.find((path) => path.endsWith('_t.dds'));
+      const name = strings[bytes.readUInt16LE(member - 2)];
+      if (albedo && mask && name) logos[name] = { albedo, mask };
+      member += 7 + length;
+    }
+    if (Object.keys(logos).length > 0) return logos;
+  }
+  return {};
+}
+
+export function pickDecals(sets, centre, size, logos = {}) {
   const items = sets.find((set) => !set.visibilityGroup && /^primary/.test(set.name))?.items ?? [];
   return items
     .filter(
       (item) =>
         item.position && item.rotation?.length === 4 && item.scaling?.every((value) => value !== 0)
     )
-    .map((item) => ({
-      item,
-      albedo: item.textures?.find(({ name }) => name === 'DecalAlbedoMap')?.resFilePath,
-      mask: item.textures?.find(({ name }) => name === 'DecalTransparencyMap')?.resFilePath,
-    }))
+    .map((item) => {
+      const isLogo = item.usage === LOGO_USAGE;
+      const logo = isLogo ? logos[LOGO_NAMES[item.logoType ?? 0]] : undefined;
+      return {
+        item,
+        isLogo,
+        albedo:
+          logo?.albedo ?? item.textures?.find(({ name }) => name === 'DecalAlbedoMap')?.resFilePath,
+        mask:
+          logo?.mask ??
+          item.textures?.find(({ name }) => name === 'DecalTransparencyMap')?.resFilePath,
+      };
+    })
     .filter(({ albedo, mask }) => albedo && mask)
+    .sort((a, b) => Number(b.isLogo) - Number(a.isLogo))
     .slice(0, MAX_DECALS)
     .map(({ item, albedo, mask }) => {
       const rotation = rotationRows(item.rotation);

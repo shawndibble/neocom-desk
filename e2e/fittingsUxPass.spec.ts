@@ -1,16 +1,11 @@
 import type { Page } from '@playwright/test';
 import { test, expect, PHONE } from './support/testBase';
 import { signInAndGoto } from './support/authSeed';
+import { startRifterFit } from './support/startRifterFit';
 import { answerAnyType } from './support/universeTypes';
 
 async function openRifter(page: Page) {
-  const newFromHull = page.getByRole('button', { name: 'New from hull' });
-  const hullSearch = page.getByRole('searchbox', { name: 'Search hulls' });
-  await newFromHull.or(hullSearch).first().waitFor();
-  if (await newFromHull.isVisible()) await newFromHull.click();
-  await hullSearch.fill('Rifter');
-  await page.getByRole('button', { name: 'Rifter', exact: true }).click();
-  await page.getByRole('button', { name: 'Start empty fit' }).click();
+  await startRifterFit(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Rifter' })).toBeVisible();
 }
 

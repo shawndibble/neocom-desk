@@ -1,33 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { useTouchContext } from '@/lib/useMediaQuery';
 import { Modal } from '@/components/ui';
-import type { LoadedFitting } from '@/engine/fittings/load';
-import type { HullEntry } from '@/engine/fittings/hullCatalogue';
 import { FittingLoadCard } from './FittingLoadCard';
-import { HullPicker } from './HullPicker';
-import type { FittingCatalogue } from './useFittingCatalogue';
 import type { FittingLibrarySource } from './useFittingPicker';
-
-export function NewFromHullDialog({
-  open,
-  onClose,
-  catalogue,
-  onStart,
-  onOpenPopular,
-}: {
-  open: boolean;
-  onClose: () => void;
-  catalogue: FittingCatalogue | null;
-  onStart: (hull: HullEntry) => void;
-  onOpenPopular: (loaded: LoadedFitting) => Promise<void>;
-}) {
-  const { t } = useTranslation();
-  return (
-    <Modal open={open} onClose={onClose} title={t('fittings.start.newTitle')} placement="page">
-      <HullPicker catalogue={catalogue} onStart={onStart} onOpenPopular={onOpenPopular} />
-    </Modal>
-  );
-}
 
 export function ImportFittingCard({
   workspace,
