@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './support/testBase';
 import { signInAndGoto } from './support/authSeed';
+import { startRifterFit } from './support/startRifterFit';
 import { answerAnyType } from './support/universeTypes';
 
 async function openRifter(page: Page) {
-  await page.getByRole('searchbox', { name: 'Search fittings' }).fill('Rifter');
-  await page.locator('[data-row-id="hull:587"]').click();
+  await startRifterFit(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Rifter' })).toBeVisible();
 }
 

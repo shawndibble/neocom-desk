@@ -87,6 +87,9 @@ test.describe('Fittings — Load (EFT paste) at 390px', () => {
     const hull = page.locator('[data-row-id="hull:587"]');
     expect((await hull.boundingBox())!.height).toBeGreaterThanOrEqual(36);
     await hull.click();
+    const start = page.getByRole('button', { name: 'Start empty fit' });
+    expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+    await start.click();
 
     await expect(page.getByRole('heading', { level: 1, name: 'Rifter' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'List' })).toBeVisible();
