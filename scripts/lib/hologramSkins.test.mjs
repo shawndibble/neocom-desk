@@ -8,6 +8,7 @@ import {
   findEngines,
   pickLights,
   pickDecals,
+  pickCones,
   parseFactionLogos,
   partSets,
   skinSetName,
@@ -50,6 +51,22 @@ describe('parseFactionColors', () => {
       secondary: [0.568, 0.181, 0.044],
       tertiary: [0.243, 0.243, 0.204],
     });
+  });
+
+  it('adds the spotlight colours when the set has all three', () => {
+    const file = colorSetFile([
+      ['Primary', [1, 0, 0, 1]],
+      ['Secondary', [0, 1, 0, 1]],
+      ['Tertiary', [0, 0, 1, 1]],
+      ['PrimarySpotlight', [1, 0.5, 0.25, 1]],
+      ['SecondarySpotlight', [0.5, 0.5, 1, 1]],
+      ['TertiarySpotlight', [0.25, 1, 0.5, 1]],
+    ]);
+    expect(parseFactionColors(file).spotlight).toEqual([
+      [1, 0.5, 0.25],
+      [0.5, 0.5, 1],
+      [0.25, 1, 0.5],
+    ]);
   });
 
   it('is null for a file without the three colours', () => {
@@ -428,6 +445,35 @@ describe('readDecalSets', () => {
   it('marks an item unreadable, without throwing, when a skip runs past the file', () => {
     const [set] = readDecalSets(file(100000));
     expect(set.items[0].rotation).toBeUndefined();
+  });
+});
+
+describe('pickCones', () => {
+  it('turns the spotlight colour type into an index into the faction spotlight colours', () => {
+    const base = { transform: [6, 0, 0, 0, 0, 6, 0, 0, 0, 0, 20, 0, 0, 0, 0, 1] };
+    const items = [37, 38, 36, undefined].map((colorType) => ({ ...base, colorType }));
+    const picked = pickCones([{ name: 'primary', items }], [0, 0, 0], 100);
+    expect(picked.map((cone) => cone[6])).toEqual([1, 2, 0, 0]);
+  });
+
+  const matrix = (scale, at) => [scale[0], 0, 0, 0, 0, scale[1], 0, 0, 0, 0, scale[2], 0, ...at, 1];
+  const cone = (extra = {}) => ({
+    transform: matrix([6, 6, 20], [10, 20, 100]),
+    coneIntensity: [0.2],
+    ...extra,
+  });
+
+  it('puts the cone in the ring frame with its length and width', () => {
+    const picked = pickCones([{ name: 'primary', items: [cone()] }], [0, 0, 0], 100);
+    expect(picked).toEqual([[0.1, 0.2, 1, 0.2, 0.06, 0.2, 0]]);
+  });
+
+  it('skips a skin-only set and an item without a transform', () => {
+    const sets = [
+      { name: 'primary', visibilityGroup: 'event', items: [cone()] },
+      { name: 'primary', items: [{ coneIntensity: [1] }] },
+    ];
+    expect(pickCones(sets, [0, 0, 0], 100)).toEqual([]);
   });
 });
 

@@ -159,62 +159,62 @@ void main() {
 export const engineShaders: Shaders = [
   `${common}
 uniform vec4 engines[8];
+uniform vec4 cones[8];
+uniform vec3 coneHues[8];
 uniform float mode;
 out vec2 at;
 out float seed;
+out float seen;
+out float power;
+out vec3 coneHue;
 void main() {
   vec4 engine = engines[gl_InstanceID];
-  vec3 axis = vec3(0.0, 0.0, -1.0);
+  bool cone = mode > 1.5;
+  vec3 axis = vec3(0.0, 0.0, cone ? 1.0 : -1.0);
   vec3 toEye = normalize(eye - engine.xyz);
   vec3 side = normalize(cross(axis, toEye));
   vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
   vec3 point;
-  if (mode < 0.5) {
-    point = engine.xyz + axis * (corner.y * engine.w * 1.0 - engine.w * 0.3) + side * ((corner.x * 2.0 - 1.0) * engine.w * 0.9);
+  if (cone) {
+    point = engine.xyz + axis * corner.y * engine.w + side * ((corner.x * 2.0 - 1.0) * cones[gl_InstanceID].x);
     at = vec2(corner.x * 2.0 - 1.0, corner.y);
+    seen = 1.0;
   } else {
     vec3 up = normalize(cross(toEye, side));
-    point = engine.xyz + axis * engine.w * 0.1 + (side * (corner.x * 2.0 - 1.0) + up * (corner.y * 2.0 - 1.0)) * engine.w * 0.95;
+    point = engine.xyz + axis * engine.w * 0.1 + toEye * engine.w * 0.9 + (side * (corner.x * 2.0 - 1.0) + up * (corner.y * 2.0 - 1.0)) * engine.w * 1.3;
     at = corner * 2.0 - 1.0;
+    seen = smoothstep(-0.35, 0.15, dot(toEye, axis));
   }
   seed = float(gl_InstanceID);
+  power = cones[gl_InstanceID].y;
+  coneHue = coneHues[gl_InstanceID];
   gl_Position = project(point);
 }`,
   `${common}
 in vec2 at;
 in float seed;
+in float seen;
+in float power;
+in vec3 coneHue;
 uniform float mode;
 uniform float time;
 uniform float fill;
 out vec4 colour;
-
-float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float noise(vec2 p) {
-  vec2 cell = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(cell), hash(cell + vec2(1.0, 0.0)), f.x), mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), f.x), f.y);
-}
-
 void main() {
   vec3 hue;
-  float amount;
-  if (mode < 0.5) {
+  if (mode > 1.5) {
     float along = at.y;
-    float width = mix(1.0, 0.05, pow(along, 0.7));
-    float flicker = noise(vec2(at.x * 2.0 + seed * 7.0, along * 5.0 - time * 7.0));
-    amount = smoothstep(width, width * 0.2, abs(at.x)) * pow(1.0 - along, 1.6) * (0.7 + 0.6 * flicker);
-    hue = mix(vec3(0.85, 0.93, 1.0), vec3(0.45, 0.65, 1.0), smoothstep(0.0, 0.6, along));
+    float girth = mix(0.2, 1.0, along);
+    hue = coneHue * smoothstep(girth, girth * 0.1, abs(at.x)) * pow(1.0 - along, 1.3) * power * 1.5;
   } else {
-    amount = pow(max(0.0, 1.0 - length(at)), 1.4) * (0.9 + 0.2 * sin(time * 11.0 + seed * 3.0));
-    hue = vec3(0.7, 0.85, 1.0);
+    float halo = pow(max(0.0, 1.0 - length(at)), 2.2);
+    float pulse = 0.9 + 0.1 * sin(time * 1.6 + seed * 2.1);
+    hue = vec3(0.7, 0.82, 1.0) * halo * 0.32 * pulse * seen;
   }
-  colour = vec4(hue * amount * 1.4 * fill, 1.0);
+  colour = vec4(hue * fill, 1.0);
 }`,
 ];
+
 export const gridShaders: Shaders = [
   `${common}
 uniform float height;
