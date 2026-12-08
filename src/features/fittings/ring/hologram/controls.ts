@@ -4,8 +4,7 @@ export function addControls(
   element: HTMLElement,
   camera: Camera,
   onMove: () => void,
-  signal: AbortSignal,
-  wheelZoom = true
+  signal: AbortSignal
 ) {
   const pointers = new Map<
     number,
@@ -52,7 +51,6 @@ export function addControls(
     if (pointers.size > 1) event.preventDefault();
   });
   listen('wheel', (event) => {
-    if (!wheelZoom && !event.ctrlKey) return;
     event.preventDefault();
     camera.zoom(Math.exp(event.deltaY * (event.ctrlKey ? 0.01 : 0.0015)));
     onMove();

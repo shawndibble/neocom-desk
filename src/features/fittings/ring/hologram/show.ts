@@ -86,7 +86,7 @@ export async function showShip(
     if (visible) wake();
   });
   visibility.observe(canvas);
-  if (controls !== null) addControls(controls, camera, wake, signal, !compact);
+  if (controls !== null) addControls(controls, camera, wake, signal);
   signal.addEventListener('abort', () => {
     observer.disconnect();
     visibility.disconnect();
