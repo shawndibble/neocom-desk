@@ -139,7 +139,7 @@ void main() {
   float size = min(spot.w, 0.08) * 0.14;
   vec3 point = spot.xyz + toEye * size + (side * corner.x + up * corner.y) * size;
   float kind = look.x;
-  hue = kind == 1.0 ? vec3(1.0, 0.12, 0.08) : kind == 7.0 ? vec3(1.0, 0.55, 0.2) : vec3(1.0, 0.88, 0.7);
+  hue = kind == 1.0 ? vec3(1.0, 0.12, 0.08) : kind == 7.0 ? vec3(1.0, 0.7, 0.35) : vec3(0.78, 0.9, 1.0);
   float rate = look.y;
   level = rate <= 0.0 ? 0.55 : smoothstep(0.35, 0.65, 0.5 + 0.5 * sin(6.2832 * (time * rate * 2.0 + look.z)));
   at = corner;
@@ -170,11 +170,11 @@ void main() {
   vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
   vec3 point;
   if (mode < 0.5) {
-    point = engine.xyz + axis * (corner.y * engine.w * 2.6 - engine.w * 0.3) + side * ((corner.x * 2.0 - 1.0) * engine.w * 0.95);
+    point = engine.xyz + axis * (corner.y * engine.w * 1.0 - engine.w * 0.3) + side * ((corner.x * 2.0 - 1.0) * engine.w * 0.9);
     at = vec2(corner.x * 2.0 - 1.0, corner.y);
   } else {
     vec3 up = normalize(cross(toEye, side));
-    point = engine.xyz + (side * (corner.x * 2.0 - 1.0) + up * (corner.y * 2.0 - 1.0)) * engine.w * 1.5;
+    point = engine.xyz + (side * (corner.x * 2.0 - 1.0) + up * (corner.y * 2.0 - 1.0)) * engine.w * 1.9;
     at = corner * 2.0 - 1.0;
   }
   seed = float(gl_InstanceID);
@@ -207,11 +207,10 @@ void main() {
     float width = mix(1.0, 0.05, pow(along, 0.7));
     float flicker = noise(vec2(at.x * 2.0 + seed * 7.0, along * 5.0 - time * 7.0));
     amount = smoothstep(width, width * 0.2, abs(at.x)) * pow(1.0 - along, 1.6) * (0.7 + 0.6 * flicker);
-    hue = mix(vec3(1.0, 0.95, 0.8), vec3(1.0, 0.42, 0.12), smoothstep(0.0, 0.45, along));
-    hue = mix(hue, vec3(0.9, 0.15, 0.05), smoothstep(0.4, 1.0, along));
+    hue = mix(vec3(0.85, 0.93, 1.0), vec3(0.45, 0.65, 1.0), smoothstep(0.0, 0.6, along));
   } else {
-    amount = pow(max(0.0, 1.0 - length(at)), 2.2) * (0.9 + 0.2 * sin(time * 11.0 + seed * 3.0));
-    hue = vec3(1.0, 0.72, 0.42);
+    amount = pow(max(0.0, 1.0 - length(at)), 1.4) * (0.9 + 0.2 * sin(time * 11.0 + seed * 3.0));
+    hue = vec3(0.7, 0.85, 1.0);
   }
   colour = vec4(hue * amount * 1.4 * fill, 1.0);
 }`,
