@@ -41,7 +41,6 @@ import { FittingEditorHeader } from '@/features/fittings/FittingEditorHeader';
 import { FittingEditorLayout } from '@/features/fittings/FittingEditorLayout';
 import { useMakeItFitDialog } from '@/features/fittings/useMakeItFitDialog';
 import { useImproveDrawer } from '@/features/fittings/useImproveDrawer';
-import type { LibraryAction } from '@/features/fittings/FittingHeader';
 import { FittingStartScreen } from '@/features/fittings/FittingStartScreen';
 import type { StartHull } from '@/engine/fittings/hullCatalogue';
 import { FittingLibraryDialogs } from '@/features/fittings/FittingLibraryDialogs';
@@ -110,7 +109,7 @@ function FittingsPage() {
   const [moduleSlot, setModuleSlot] = useState<{ slot: FittingSlotKind; slotIndex: number } | null>(
     null
   );
-  const [library, setLibrary] = useState<LibraryAction | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [libraryOver, setLibraryOver] = useState<Fitting | null>(null);
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
   const characterName = useLiveQuery(
@@ -153,8 +152,8 @@ function FittingsPage() {
     edit,
   });
   useHullFit(context, fitting?.shipTypeId ?? null, true);
-  if (library !== null && fitting !== libraryOver) {
-    setLibrary(null);
+  if (libraryOpen && fitting !== libraryOver) {
+    setLibraryOpen(false);
     closeAdd();
   }
   const hullTypeId = fitting?.shipTypeId ?? null;
@@ -226,9 +225,9 @@ function FittingsPage() {
     openMutation,
   });
 
-  function openLibrary(action: LibraryAction) {
+  function openLibrary() {
     setLibraryOver(fitting);
-    setLibrary(action);
+    setLibraryOpen(true);
   }
 
   function previewAdd(f: Fitting, typeId: number, rack: CandidateRack): Fitting | null {
@@ -388,7 +387,7 @@ function FittingsPage() {
 
   const startHull = (hull: StartHull) =>
     void workspace.openFitting(newFitting(hull.typeId, hull.name));
-  const closeLibrary = () => setLibrary(null);
+  const closeLibrary = () => setLibraryOpen(false);
 
   if (fitting === null) {
     return (
@@ -500,7 +499,7 @@ function FittingsPage() {
               alphaInTabs={layoutAddMode === 'sheet'}
               share={editorShare}
               saved={saved}
-              onLibrary={openLibrary}
+              onOpenLibrary={openLibrary}
               onSavedToEve={() => setInGameFittingsKey((key) => key + 1)}
               onImprove={improve.open}
               unflyable={(gaps?.unusableModuleKeys.size ?? 0) > 0}
@@ -547,7 +546,7 @@ function FittingsPage() {
               characterName={characterName}
             />
             <FittingLibraryDialogs
-              library={library}
+              open={libraryOpen}
               onClose={closeLibrary}
               workspace={workspace}
               catalogue={catalogue}

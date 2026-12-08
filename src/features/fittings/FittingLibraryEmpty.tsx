@@ -21,13 +21,7 @@ function useFlownHull(): { hull: StartHull | null; settled: boolean } {
   return { hull: { typeId, name: type.name }, settled };
 }
 
-export function FittingLibraryEmpty({
-  onNewFromHull,
-  onStartHull,
-}: {
-  onNewFromHull: () => void;
-  onStartHull: (hull: StartHull) => void;
-}) {
+export function FittingLibraryEmpty({ onStartHull }: { onStartHull: (hull: StartHull) => void }) {
   const { t } = useTranslation();
   const { hull: flown, settled } = useFlownHull();
   return (
@@ -47,9 +41,6 @@ export function FittingLibraryEmpty({
                 {t('fittings.start.fitFlown', { ship: flown.name })}
               </Button>
             )}
-            <Button variant={flown ? 'ghost' : 'primary'} onClick={onNewFromHull}>
-              {t('fittings.start.newFromHull')}
-            </Button>
           </div>
         )
       }

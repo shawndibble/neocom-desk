@@ -83,11 +83,10 @@ test.describe('Fittings — Load (EFT paste) at 390px', () => {
     await answerAnyType(page);
     await page.setViewportSize(PHONE);
 
-    const newFromHull = page.getByRole('button', { name: 'New from hull' });
-    expect((await newFromHull.boundingBox())!.height).toBeGreaterThanOrEqual(36);
-    await newFromHull.click();
-    await page.getByRole('searchbox', { name: 'Search hulls' }).fill('Rifter');
-    await page.getByRole('button', { name: 'Rifter', exact: true }).click();
+    await page.getByRole('searchbox', { name: 'Search fittings' }).fill('Rifter');
+    const hull = page.locator('[data-row-id="hull:587"]');
+    expect((await hull.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+    await hull.click();
     const start = page.getByRole('button', { name: 'Start empty fit' });
     expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(36);
     await start.click();
