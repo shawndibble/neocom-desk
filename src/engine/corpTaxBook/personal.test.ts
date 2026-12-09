@@ -2710,7 +2710,7 @@ describe("overlayCorpBooks: an open day's own-Payee ore is owed as an estimate",
     ]);
   });
 
-  it("keeps ore the book has not placed at the refinery the pilot's own Assignment names, even when another refinery last yielded it", () => {
+  describe("ore the book has not placed, with a label on the pilot's Assignment", () => {
     const syl = (structureId: number, date: string) => ({
       ...observedToday(1),
       structureId,
@@ -2721,29 +2721,54 @@ describe("overlayCorpBooks: an open day's own-Payee ore is owed as an estimate",
       { typeId: ZEO, quantity: 30_000 },
       { typeId: SYL, quantity: 2_000 },
     ];
-    const live = entry({
-      date: TODAY,
-      oreLines,
-      freeOreLines: [],
-      allocations: [
-        {
-          id: 'a-today',
-          payeeId: 'bmw',
-          taxPct: 15,
-          oreLines,
-          status: 'outstanding',
-          label: 'Palomino Prospecting',
-        },
-      ],
+    const placed = (label: string | undefined, names: Record<number, string>) => {
+      const live = entry({
+        date: TODAY,
+        oreLines,
+        freeOreLines: [],
+        allocations: [
+          {
+            id: 'a-today',
+            payeeId: 'bmw',
+            taxPct: 15,
+            oreLines,
+            status: 'outstanding',
+            ...(label !== undefined ? { label } : {}),
+          },
+        ],
+      });
+      const b = withToday(null, {
+        observed: [...book().observed, observedToday(10_000), syl(1002, '2026-10-12')],
+        structureNames: names,
+      });
+      return ofToday(overlay([live], [b])).map((r) => [
+        r.structureId,
+        r.oreLines.map((l) => l.typeId),
+      ]);
+    };
+    const names = { 1000: 'Palomino Prospecting', 1002: 'SSG Qpef' };
+
+    it('stays at the refinery the label names, not the one that last yielded the ore', () => {
+      expect(placed('Palomino Prospecting', names)).toEqual([[1000, [ZEO, SYL]]]);
     });
-    const b = withToday(null, {
-      observed: [...book().observed, observedToday(10_000), syl(1002, '2026-10-12')],
-      structureNames: { 1000: 'Palomino Prospecting', 1002: 'SSG Qpef' },
+
+    it('reads a label and a refinery name that differ by the system prefix as one place', () => {
+      expect(
+        placed('Palomino Prospecting', { ...names, 1000: 'Ainsan - Palomino Prospecting' })
+      ).toEqual([[1000, [ZEO, SYL]]]);
+      expect(placed('Ainsan - Palomino Prospecting', names)).toEqual([[1000, [ZEO, SYL]]]);
     });
-    const rows = ofToday(overlay([live], [b]));
-    expect(rows.map((r) => [r.structureId, r.oreLines.map((l) => l.typeId)])).toEqual([
-      [1000, [ZEO, SYL]],
-    ]);
+
+    it('keeps the last-yielded refinery when the label names no refinery seen today', () => {
+      expect(placed('Somewhere Else', names)).toEqual([
+        [1000, [ZEO]],
+        [1002, [SYL]],
+      ]);
+      expect(placed(undefined, names)).toEqual([
+        [1000, [ZEO]],
+        [1002, [SYL]],
+      ]);
+    });
   });
 
   describe("when the book never recorded a refinery's system", () => {

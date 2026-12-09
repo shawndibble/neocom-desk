@@ -29,7 +29,7 @@ import type { FeederCoverage } from './coverage';
 import { activeDismissalFor, type Dismissal } from './dismissals';
 import type { FeederReadClock } from './feederHealth';
 import { settleOpenSet, type MinerSettlement } from './openSet';
-import { knownRefinery, observedEntryKey, yieldsOre } from './observed';
+import { knownRefinery, observedEntryKey, refineryNamedBy, yieldsOre } from './observed';
 import type { TaxRate, RateScope } from './rates';
 import type { Adjustment } from './adjustments';
 import type { DayPrices } from './valuation';
@@ -974,6 +974,7 @@ export function overlayCorpBooks(input: {
           isBilledStatus(a)
       );
       if (own.length === 0) continue;
+      const assignmentLabel = own.find((a) => a.label)?.label;
       const ofEntry = (e: PersonalEntry | undefined) =>
         e !== undefined && entryKey(e.characterId, e.date, e.solarSystemId) === key;
       const charges = p.open.filter((c) => ofEntry(c.entry));
@@ -1001,18 +1002,13 @@ export function overlayCorpBooks(input: {
         const history = inSystem
           .filter((o) => o.characterId === entry.characterId && o.date < entry.date)
           .sort((a, b) => b.date.localeCompare(a.date));
-        const named = own.find((a) => a.label)?.label?.trim();
-        const namedHere =
-          named === undefined
-            ? undefined
-            : seen.find((o) => {
-                const name = book.structureNames?.[o.structureId];
-                return name !== undefined && (named === name || named.endsWith(` - ${name}`));
-              })?.structureId;
+        const namedHere = refineryNamedBy(assignmentLabel, seen, book.structureNames);
         for (const line of left) {
           const to =
             seen.find((o) => yieldsOre(o, [line.typeId]))?.structureId ??
-            namedHere ??
+            (namedHere !== undefined && inSystem.some((o) => yieldsOre(o, [line.typeId]))
+              ? namedHere
+              : undefined) ??
             history.find((o) => yieldsOre(o, [line.typeId]))?.structureId ??
             knownRefinery(inSystem, [line.typeId]);
           byStructure.set(to, sumLines(byStructure.get(to) ?? [], [line]));
@@ -1029,9 +1025,7 @@ export function overlayCorpBooks(input: {
         const worth = computeAssignmentValue(lines, unitPrices, taxPct);
         const types = lines.map((l) => l.typeId);
         const label =
-          structureId === undefined
-            ? own.find((a) => a.label)?.label
-            : book.structureNames?.[structureId];
+          structureId === undefined ? assignmentLabel : book.structureNames?.[structureId];
         pushRow({
           ...(charge && value
             ? commonOf(p, charge, value)
