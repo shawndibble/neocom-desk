@@ -102,6 +102,21 @@ describe('KillLocationModal', () => {
     expect(rows[0]).toHaveAccessibleName(/Name 101/);
   });
 
+  it('shows a kill older than an hour as hours and minutes', async () => {
+    render(
+      <KillLocationModal
+        open
+        onClose={() => undefined}
+        title="Tama, last 24 hours"
+        zkillSystemId={30002813}
+        hulls={[{ groupId: 1201, kills: 2 }]}
+        locations={[location('Stargate (Sivala)', [kill(1, 90), kill(2, 45)])]}
+      />
+    );
+    expect(await screen.findByText(/^1h 30m ago/)).toBeInTheDocument();
+    expect(screen.getByText(/^45m ago/)).toBeInTheDocument();
+  });
+
   it('shows a section per location for the system, on-path gates first', async () => {
     render(
       <KillLocationModal
