@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '@/lib/cx';
+import { reportUsage } from '@/lib/reportUsage';
 import { useIsBelowDesktop } from '@/lib/useIsBelowDesktop';
 import { useIsNarrow } from '@/lib/useIsNarrow';
 import { ActiveFilterRow } from './ActiveFilterRow';
@@ -117,8 +118,22 @@ interface FilterBarProps<T> {
   pointerSurface?: 'row' | 'popover';
 }
 
+const FILTER_REPORT_GAP_MS = 3000;
+let lastFilterReport = 0;
+
 /** @summary A page's one filter row: search, view actions and a funnel that opens the filters (a box on desktop, a bottom sheet on a phone); active filters show as pills while it is closed. */
-export function FilterBar<T>(props: FilterBarProps<T>) {
+export function FilterBar<T>({ onChange, ...rest }: FilterBarProps<T>) {
+  const props: FilterBarProps<T> = {
+    ...rest,
+    onChange: (next) => {
+      const now = Date.now();
+      if (now - lastFilterReport > FILTER_REPORT_GAP_MS) {
+        lastFilterReport = now;
+        reportUsage('filter_changed', {});
+      }
+      onChange(next);
+    },
+  };
   const isNarrow = useIsNarrow();
   if (!isNarrow && props.pointerSurface === 'popover') return <FilterPopover {...props} />;
   if (!isNarrow) return <CollapsibleFilterRow {...props} />;

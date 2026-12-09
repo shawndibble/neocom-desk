@@ -1,3 +1,5 @@
+import { sizeBucket } from '@/lib/sizeBucket';
+import { reportUsage } from '@/lib/reportUsage';
 import { captureException } from '@sentry/react';
 import { dropCharacterHubEntry } from '@/features/market/tradeHubActions';
 import { clearBookCache } from '@/features/corp/taxBook/bookCache';
@@ -70,6 +72,7 @@ export async function removeCharacterAfterSync(
   if (syncConfigured) await deleteAlertGrantsBestEffort([characterId]);
   if (syncConfigured) await flushSync([characterId]);
   await removeCharacter(characterId);
+  reportUsage('character_removed', { characters: sizeBucket(await db.characters.count()) });
 }
 
 async function remainingCorporations(): Promise<Set<number>> {

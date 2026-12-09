@@ -157,10 +157,56 @@ describe('analytics privacy', () => {
     expect(JSON.stringify(sent)).not.toMatch(/example\.com|abc234|utm_source|gclid/);
   });
 
+  it('tags a pageview with the character bucket, display mode and app version', async () => {
+    vi.stubGlobal('window', {
+      location: { origin: 'https://neocomdesk.com' },
+      matchMedia: () => ({ matches: true }),
+    });
+    await init();
+    expect(posthog.capture).toHaveBeenCalledWith(
+      '$pageview',
+      expect.objectContaining({
+        page: '/ships',
+        characters: '0',
+        display_mode: 'standalone',
+        app_version: expect.any(String),
+      })
+    );
+  });
+
+  it('reports how long the page just left was open, on the page it names', async () => {
+    const { trackPageView } = await import('./analytics');
+    await trackPageView('/a');
+    await trackPageView('/b');
+    expect(posthog.capture).toHaveBeenCalledWith(
+      'page_left',
+      expect.objectContaining({ page: '/a', seconds: expect.any(Number) })
+    );
+  });
+
+  it('pins the address of an event to the page it names, not the one now open', async () => {
+    await init();
+    const sent = beforeSend()(result({ page: '/old', $current_url: 'https://neocomdesk.com/s/x' }));
+    expect(sent?.properties.$current_url).toBe('https://neocomdesk.com/old');
+  });
+
+  it('takes events from low-level code once the analytics module is loaded', async () => {
+    const { reportUsage } = await import('@/lib/reportUsage');
+    reportUsage('text_copied', {});
+    await import('./analytics');
+    reportUsage('text_copied', {});
+    await vi.waitFor(() =>
+      expect(posthog.capture).toHaveBeenCalledWith('text_copied', expect.anything())
+    );
+  });
+
   it('sends a feature event with only its typed properties', async () => {
     const { trackFeature } = await import('./analytics');
     await trackFeature('widget_added', { widget: 'wallet' });
-    expect(posthog.capture).toHaveBeenCalledWith('widget_added', { widget: 'wallet' });
+    expect(posthog.capture).toHaveBeenCalledWith(
+      'widget_added',
+      expect.objectContaining({ widget: 'wallet' })
+    );
   });
 });
 
@@ -195,7 +241,11 @@ describe('analytics switch', () => {
 
     await useAnalyticsEnabled.getState().setValue(true);
     await trackFeature('feeder_grant', { step: 'on' });
-    expect(posthog.capture).toHaveBeenCalledTimes(2);
+    expect(posthog.capture).toHaveBeenCalledWith(
+      'feeder_grant',
+      expect.objectContaining({ step: 'on' })
+    );
+    expect(posthog.capture).not.toHaveBeenCalledWith('page_left', expect.anything());
   });
 
   it('initialises once for many events', async () => {

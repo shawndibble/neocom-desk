@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { sizeBucket } from '@/lib/sizeBucket';
+import { reportUsage } from '@/lib/reportUsage';
 import { exportRows, type ExportFormat } from '@/lib/downloadCsv';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './DropdownMenu';
 import { Button } from './Button';
@@ -31,7 +33,10 @@ export function ExportTableItems<T>({ tableExport, onDone, onFailed }: ExportIte
   useEffect(() => onExportIntent?.(), [onExportIntent]);
   const select = (format: ExportFormat) => {
     run(tableExport, format).then(
-      (count) => onDone?.(format, count),
+      (count) => {
+        reportUsage('table_exported', { format, rows: sizeBucket(count) });
+        onDone?.(format, count);
+      },
       (error: unknown) => {
         console.error(t('common.tableExport.failed'), error);
         onFailed?.();

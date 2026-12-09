@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { reportUsage } from '@/lib/reportUsage';
 import type { BeforeInstallPromptEvent } from './installPromptRules';
 
 export const useInstallApp = create<{ deferredPrompt: BeforeInstallPromptEvent | null }>(() => ({
@@ -10,7 +11,10 @@ if (typeof window !== 'undefined') {
     event.preventDefault();
     useInstallApp.setState({ deferredPrompt: event as BeforeInstallPromptEvent });
   });
-  window.addEventListener('appinstalled', () => useInstallApp.setState({ deferredPrompt: null }));
+  window.addEventListener('appinstalled', () => {
+    useInstallApp.setState({ deferredPrompt: null });
+    reportUsage('app_installed', {});
+  });
 }
 
 export async function promptInstallApp(): Promise<void> {

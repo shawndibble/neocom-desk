@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { create } from 'zustand';
+import { reportUsage } from '@/lib/reportUsage';
 import { createLocalSetting } from '@/lib/useLocalSetting';
 
 export const NOTIFICATION_PERMISSION_PROMPT_KEY = 'notifications.permissionPrompt';
@@ -41,6 +42,7 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
   if (typeof Notification === 'undefined') return 'unsupported';
   try {
     const result = await Notification.requestPermission();
+    reportUsage('notification_permission', { outcome: result });
     return OUTCOMES.includes(result) ? result : readNotificationPermission();
   } catch {
     return readNotificationPermission();

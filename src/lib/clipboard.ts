@@ -1,3 +1,5 @@
+import { reportUsage } from './reportUsage';
+
 export type ClipboardWriter = (text: string) => Promise<void>;
 export type ClipboardReader = () => Promise<string>;
 
@@ -50,11 +52,11 @@ export function configureClipboardReader(customReader: ClipboardReader | null): 
 }
 
 export function writeToClipboard(text: string): Promise<void> {
-  return writer(text);
+  return writer(text).then(() => reportUsage('text_copied', {}));
 }
 
 export function writeToClipboardLater(text: Promise<string>): Promise<void> {
-  return laterWriter(text);
+  return laterWriter(text).then(() => reportUsage('text_copied', {}));
 }
 
 export function readFromClipboard(): Promise<string> {

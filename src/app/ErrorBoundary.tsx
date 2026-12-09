@@ -1,3 +1,4 @@
+import { reportUsage } from '@/lib/reportUsage';
 import { Component, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui';
@@ -95,6 +96,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
+    reportUsage('render_error', {});
     if (import.meta.env.DEV) console.error('Unhandled render error', error, info.componentStack);
   }
 

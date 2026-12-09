@@ -1,6 +1,8 @@
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '@/lib/cx';
+import { knownHostOf } from '@/lib/externalHost';
+import { reportUsage } from '@/lib/reportUsage';
 import { focusRingClassName, inlineLinkClassName, interactiveClassName } from './controlStyles';
 import { External } from './icons';
 
@@ -46,6 +48,7 @@ export function ExternalLink({
   mark = 'glyph',
   className,
   children,
+  onClick,
   ...anchorProps
 }: ExternalLinkProps) {
   const { t } = useTranslation();
@@ -53,6 +56,10 @@ export function ExternalLink({
     <a
       {...anchorProps}
       href={href}
+      onClick={(event) => {
+        reportUsage('external_link_clicked', { host: knownHostOf(href) });
+        onClick?.(event);
+      }}
       target="_blank"
       rel="noopener noreferrer"
       className={cx(VARIANT_CLASS[variant], className)}

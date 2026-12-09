@@ -1,6 +1,8 @@
 import type { CaptureResult, PostHog } from 'posthog-js';
 import { useAnalyticsEnabled } from './analyticsPref';
 import { whenPageIdle } from './analyticsIdle';
+import { setUsageSink } from '@/lib/reportUsage';
+import { sizeBucket } from '@/lib/sizeBucket';
 import type { FeatureEventName, FeatureEvents } from './featureEvents';
 
 export interface AnalyticsEnv {
@@ -21,7 +23,10 @@ export function isAnalyticsConfigured(env: AnalyticsEnv = import.meta.env): bool
   return env.MODE !== 'test' && Boolean(env.VITE_POSTHOG_KEY);
 }
 
+const MAX_PAGE_SECONDS = 1800;
+
 let currentPagePath: string | undefined;
+let pageEnteredAt = 0;
 
 function withoutPrivateKeys<T extends Record<string, unknown> | undefined>(bag: T): T {
   if (!bag) return bag;
@@ -30,12 +35,13 @@ function withoutPrivateKeys<T extends Record<string, unknown> | undefined>(bag: 
 
 function scrub(result: CaptureResult): CaptureResult {
   const properties = withoutPrivateKeys(result.properties);
-  if (currentPagePath === undefined) {
+  const page = typeof properties.page === 'string' ? properties.page : currentPagePath;
+  if (page === undefined) {
     delete properties.$current_url;
     delete properties.$pathname;
   } else {
-    properties.$current_url = pageLocationFor(window.location, currentPagePath);
-    properties.$pathname = currentPagePath;
+    properties.$current_url = pageLocationFor(window.location, page);
+    properties.$pathname = page;
   }
   return {
     ...result,
@@ -89,7 +95,7 @@ export function pageLocationFor(location: Pick<Location, 'origin'>, pagePath: st
   return location.origin + pagePath;
 }
 
-async function withAnalytics(send: (posthog: PostHog) => void): Promise<void> {
+async function withAnalytics(send: (posthog: PostHog) => void | Promise<void>): Promise<void> {
   if (!isAnalyticsConfigured()) return;
   await useAnalyticsEnabled.getState().hydrate();
   if (!useAnalyticsEnabled.getState().value) return;
@@ -97,25 +103,62 @@ async function withAnalytics(send: (posthog: PostHog) => void): Promise<void> {
   if (!useAnalyticsEnabled.getState().value) return;
   try {
     const posthog = await getAnalyticsInstance();
-    if (posthog) send(posthog);
+    if (posthog) await send(posthog);
   } catch {
     return;
   }
 }
 
-export function trackPageView(pagePath: string, pageTitle?: string): Promise<void> {
+async function countCharacters(): Promise<number> {
+  try {
+    const { db } = await import('@/db');
+    return await db.characters.count();
+  } catch {
+    return 0;
+  }
+}
+
+function displayMode(): 'standalone' | 'browser' {
+  return typeof window.matchMedia === 'function' &&
+    window.matchMedia('(display-mode: standalone)').matches
+    ? 'standalone'
+    : 'browser';
+}
+
+export async function trackPageView(pagePath: string, pageTitle?: string): Promise<void> {
+  const left = currentPagePath;
+  const now = Date.now();
+  const seconds = Math.min(MAX_PAGE_SECONDS, Math.round((now - pageEnteredAt) / 1000));
   currentPagePath = pagePath;
-  return withAnalytics((posthog) =>
-    posthog.capture('$pageview', {
-      page_path: pagePath,
-      page_title: pageTitle,
-    })
-  );
+  pageEnteredAt = now;
+  const leftPage =
+    left !== undefined && left !== pagePath
+      ? trackFeature('page_left', { page: left, seconds })
+      : Promise.resolve();
+  await Promise.all([
+    leftPage,
+    withAnalytics(async (posthog) => {
+      const characters = sizeBucket(await countCharacters());
+      posthog.capture('$pageview', {
+        page: pagePath,
+        page_path: pagePath,
+        page_title: pageTitle,
+        characters,
+        display_mode: displayMode(),
+        app_version: __APP_VERSION__,
+      });
+    }),
+  ]);
 }
 
 export function trackFeature<Name extends FeatureEventName>(
   name: Name,
   properties: FeatureEvents[Name]
 ): Promise<void> {
-  return withAnalytics((posthog) => posthog.capture(name, properties));
+  const page = currentPagePath;
+  return withAnalytics((posthog) => {
+    posthog.capture(name, { page, ...properties });
+  });
 }
+
+setUsageSink((name, properties) => void trackFeature(name, properties));

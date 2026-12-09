@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { cx } from '@/lib/cx';
+import { reportUsage } from '@/lib/reportUsage';
 import { rootFontScale } from '@/lib/fontScale';
 import { useScrollToRowKey } from '@/lib/useScrollToRowKey';
 import { useIsPhone } from '@/lib/useIsPhone';
@@ -110,6 +111,7 @@ export function DataTable<T>({
   const sort = controlledSort !== undefined ? controlledSort : internalSort;
   function setSort(next: DataTableSort) {
     if (controlledSort === undefined) setInternalSort(next);
+    reportUsage('table_sorted', { column: next.columnId, direction: next.direction });
     onSortChange?.(next);
   }
   const [groupExpanded, setGroupExpanded] = useState<Record<string, boolean>>({});

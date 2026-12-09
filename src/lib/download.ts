@@ -1,3 +1,5 @@
+import { reportUsage } from './reportUsage';
+
 export function downloadTextFile(
   filename: string,
   text: string,
@@ -7,6 +9,7 @@ export function downloadTextFile(
 }
 
 export function downloadBlob(filename: string, blob: Blob): void {
+  reportUsage('file_downloaded', { extension: filename.split('.').pop()?.toLowerCase() ?? '' });
   const url = URL.createObjectURL(blob);
   let anchor: HTMLAnchorElement | undefined;
   try {
