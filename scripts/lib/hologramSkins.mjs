@@ -403,11 +403,12 @@ export function pickDecals(sets, centre, size, logos = {}) {
     .map(({ item, albedo, mask, fresnel }) => {
       const rotation = rotationRows(item.rotation);
       const toLocal = [0, 1, 2].map((row) => [0, 1, 2].map((column) => rotation[column][row]));
+      const extent = item.scaling.map((value) => value * 2);
       const rows = toLocal.flatMap((axis, k) => [
-        ...axis.map((value) => round5((value * size) / item.scaling[k])),
+        ...axis.map((value) => round5((value * size) / extent[k])),
         round5(
           axis.reduce((sum, value, i) => sum + value * (centre[i] - item.position[i]), 0) /
-            item.scaling[k] +
+            extent[k] +
             0.5
         ),
       ]);
