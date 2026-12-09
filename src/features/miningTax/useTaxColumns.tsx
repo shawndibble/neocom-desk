@@ -250,7 +250,6 @@ export function useTaxColumns({
       },
       {
         id: 'payee',
-        headerCellClassName: 'sm:min-w-40',
         header: t('miningTax.payeeColumn'),
         render: (dr) => {
           const name = payeeDisplayName(dr);
