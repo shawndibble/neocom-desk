@@ -82,6 +82,7 @@ import {
 } from '@/features/miningTax/useTaxDialogs';
 import { useTranslation } from 'react-i18next';
 import { SegmentedControl } from '@/components/ui';
+import { payeeOptionsWith } from '@/features/miningTax/payeeOptions';
 
 const LinkPaymentDialog = lazy(() =>
   guarded(() => import('@/features/miningTax/LinkPaymentDialog')).then((m) => ({
@@ -276,13 +277,13 @@ export const TaxDialogsHost = memo(function TaxDialogsHost(props: TaxDialogsHost
   );
 
   function payeesWithRecordsOf(payeeIds: readonly (string | undefined)[]): PayeeRecord[] {
-    const extra = payeeIds.flatMap((id) =>
+    const held = payeeIds.flatMap((id) =>
       id !== undefined &&
       (duplicateAliases.has(id) || accounts.isArchived(id) || accounts.isBookOwned(id))
         ? (payeeById.get(id) ?? [])
         : []
     );
-    return extra.length > 0 ? [...pickablePayees, ...new Set(extra)] : pickablePayees;
+    return payeeOptionsWith(pickablePayees, held);
   }
 
   function suggestionFor(row: MoonMiningTaxRow) {

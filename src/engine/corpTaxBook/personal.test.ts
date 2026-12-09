@@ -2710,6 +2710,78 @@ describe("overlayCorpBooks: an open day's own-Payee ore is owed as an estimate",
     ]);
   });
 
+  describe('a moon ore and its variants', () => {
+    const placed = (mined: { typeId: number; quantity: number }[], seen: number) => {
+      const live = entry({
+        date: TODAY,
+        oreLines: mined,
+        freeOreLines: [],
+        allocations: [
+          { id: 'a-today', payeeId: 'bmw', taxPct: 15, oreLines: mined, status: 'outstanding' },
+        ],
+      });
+      const b = withToday(null, {
+        observed: [
+          ...book().observed,
+          { ...observedToday(1_000), oreLines: [{ typeId: seen, quantity: 1_000 }] },
+          {
+            ...observedToday(1),
+            structureId: 1002,
+            date: '2026-10-12',
+            oreLines: [{ typeId: SYL, quantity: 1_000 }],
+          },
+        ],
+        structureNames: { 1000: 'Palomino Prospecting', 1002: 'SSG Qpef' },
+      });
+      return ofToday(overlay([live], [b])).map((r) => [
+        r.structureId,
+        r.oreLines.map((l) => l.typeId),
+      ]);
+    };
+
+    it('places a variant no refinery has yielded at the refinery that yielded its base ore', () => {
+      expect(
+        placed(
+          [
+            { typeId: ZEO, quantity: 30_000 },
+            { typeId: BRIMFUL, quantity: 500 },
+          ],
+          ZEO
+        )
+      ).toEqual([[1000, [ZEO, BRIMFUL]]]);
+    });
+
+    const COESITE = 45492;
+    const BRIMFUL_COESITE = 46284;
+
+    it('places a base ore at the refinery that yielded its variant', () => {
+      expect(
+        placed(
+          [
+            { typeId: COESITE, quantity: 30_000 },
+            { typeId: BRIMFUL_COESITE, quantity: 500 },
+          ],
+          BRIMFUL_COESITE
+        )
+      ).toEqual([[1000, [COESITE, BRIMFUL_COESITE]]]);
+    });
+
+    it('still gives an ore of another base its own row', () => {
+      expect(
+        placed(
+          [
+            { typeId: ZEO, quantity: 30_000 },
+            { typeId: COESITE, quantity: 500 },
+          ],
+          ZEO
+        )
+      ).toEqual([
+        [1000, [ZEO]],
+        [undefined, [COESITE]],
+      ]);
+    });
+  });
+
   describe("ore the book has not placed, with a label on the pilot's Assignment", () => {
     const syl = (structureId: number, date: string) => ({
       ...observedToday(1),

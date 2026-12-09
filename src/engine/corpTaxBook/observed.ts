@@ -1,5 +1,6 @@
 import { isFiniteNumber } from '../guards';
 import type { ObservedMiningEntry, ObservedRow, OreLine } from './types';
+import { moonOreBaseOf } from './moonOreVariants';
 
 type Data = Record<string, unknown>;
 
@@ -147,7 +148,8 @@ export function groupObservedEntries(rows: readonly ObservedRow[]): ObservedMini
 }
 
 export function yieldsOre(o: ObservedMiningEntry, typeIds: readonly number[]): boolean {
-  return o.oreLines.some((l) => typeIds.includes(l.typeId));
+  const bases = new Set(typeIds.map(moonOreBaseOf));
+  return o.oreLines.some((l) => bases.has(moonOreBaseOf(l.typeId)));
 }
 
 function soleStructure(list: readonly ObservedMiningEntry[]): number | undefined {
