@@ -7,11 +7,11 @@ import type { WalletTransaction } from '@/esi/endpoints';
 import type { MarketOrder } from '@/esi/endpoints';
 import { ProductionRunsPanel } from './ProductionRunsPanel';
 
-const loadWalletTransactions = vi.hoisted(() => vi.fn());
+const loadWalletTransactionsHistory = vi.hoisted(() => vi.fn());
 const hasWalletScope = vi.hoisted(() => vi.fn());
 const loadWalletJournal = vi.hoisted(() => vi.fn());
 vi.mock('@/features/character/wallet', () => ({
-  loadWalletTransactions,
+  loadWalletTransactionsHistory,
   hasWalletScope,
   loadWalletJournal,
 }));
@@ -87,7 +87,7 @@ beforeEach(async () => {
   await db.productionLosses.clear();
   hasWalletScope.mockReset().mockResolvedValue(false);
   loadWalletJournal.mockReset().mockResolvedValue(null);
-  loadWalletTransactions.mockReset().mockResolvedValue(null);
+  loadWalletTransactionsHistory.mockReset().mockResolvedValue(null);
   loadOrders.mockReset().mockResolvedValue({ cached: null, needsReauth: false });
   scheduleSync.mockReset();
 });
@@ -313,7 +313,7 @@ describe('ProductionRunsPanel', () => {
 
   it('links a past sale via the Sold button and shows realized profit', async () => {
     await addRun();
-    loadWalletTransactions.mockResolvedValue({
+    loadWalletTransactionsHistory.mockResolvedValue({
       data: [txn()],
       fetchedAt: new Date(),
       fromCache: false,
@@ -436,7 +436,7 @@ describe('ProductionRunsPanel', () => {
       updatedAt: now,
     });
     await addRun();
-    loadWalletTransactions.mockResolvedValue({
+    loadWalletTransactionsHistory.mockResolvedValue({
       data: [txn()],
       fetchedAt: new Date(),
       fromCache: false,

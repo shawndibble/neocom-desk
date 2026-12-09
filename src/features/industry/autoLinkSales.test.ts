@@ -1,17 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db';
 import type { WalletTransaction } from '@/esi/endpoints';
-import { autoLinkMarketSales, autoSaleLinkId } from './autoLinkSales';
+import { autoLinkMarketSales } from './autoLinkSales';
 
 const mocks = vi.hoisted(() => ({
   loadWalletTransactionsHistory: vi.fn(),
   scheduleSync: vi.fn(),
+  removeSurplusSaleLinks: vi.fn(),
 }));
 
 vi.mock('@/features/character/wallet', () => ({
   loadWalletTransactionsHistory: mocks.loadWalletTransactionsHistory,
 }));
-vi.mock('@/sync', () => ({ scheduleSync: mocks.scheduleSync }));
+vi.mock('@/sync', () => ({
+  scheduleSync: mocks.scheduleSync,
+  removeSurplusSaleLinks: mocks.removeSurplusSaleLinks,
+}));
 
 const CHAR = 1;
 const T0 = Date.parse('2026-12-01T00:00:00Z');
@@ -66,9 +70,9 @@ describe('autoLinkMarketSales', () => {
     await seedRun('a');
     transactions([sale(7, 4)]);
 
-    expect(await autoLinkMarketSales(CHAR)).toBe(1);
+    await autoLinkMarketSales(CHAR);
 
-    expect(await db.productionSaleLinks.get(autoSaleLinkId(CHAR, 7, 'a'))).toMatchObject({
+    expect(await db.productionSaleLinks.get(`${CHAR}:auto:7:a`)).toMatchObject({
       runId: 'a',
       transactionId: 7,
       auto: true,
@@ -83,7 +87,7 @@ describe('autoLinkMarketSales', () => {
     transactions([sale(7, 4)]);
     await autoLinkMarketSales(CHAR);
 
-    expect(await autoLinkMarketSales(CHAR)).toBe(0);
+    await autoLinkMarketSales(CHAR);
     expect(await db.productionSaleLinks.count()).toBe(1);
   });
 
@@ -91,12 +95,12 @@ describe('autoLinkMarketSales', () => {
     await seedRun('a', { dismissedSaleTransactionIds: [7] });
     transactions([sale(7, 4)]);
 
-    expect(await autoLinkMarketSales(CHAR)).toBe(0);
+    await autoLinkMarketSales(CHAR);
     expect(await db.productionSaleLinks.count()).toBe(0);
   });
 
   it('does not read the wallet when there are no runs', async () => {
-    expect(await autoLinkMarketSales(CHAR)).toBe(0);
+    await autoLinkMarketSales(CHAR);
     expect(mocks.loadWalletTransactionsHistory).not.toHaveBeenCalled();
   });
 
@@ -104,6 +108,40 @@ describe('autoLinkMarketSales', () => {
     await seedRun('a');
     mocks.loadWalletTransactionsHistory.mockRejectedValue(new Error('offline'));
 
-    expect(await autoLinkMarketSales(CHAR)).toBe(0);
+    await expect(autoLinkMarketSales(CHAR)).resolves.toBeUndefined();
+  });
+
+  it('adds to an existing auto link instead of overwriting it when a run gains room', async () => {
+    await seedRun('a', { quantity: 6 });
+    transactions([sale(7, 10)]);
+    await autoLinkMarketSales(CHAR);
+    await db.productionRuns.update('a', { quantity: 10 });
+
+    await autoLinkMarketSales(CHAR);
+
+    expect((await db.productionSaleLinks.get(`${CHAR}:auto:7:a`))?.quantity).toBe(10);
+  });
+
+  it('removes the surplus when two devices linked the same sale to different runs', async () => {
+    await seedRun('a');
+    await seedRun('b', { loggedAt: T0 + 1000 });
+    transactions([sale(7, 4)]);
+    for (const runId of ['a', 'b']) {
+      await db.productionSaleLinks.put({
+        id: `${CHAR}:auto:7:${runId}`,
+        characterId: CHAR,
+        runId,
+        transactionId: 7,
+        auto: true,
+        quantity: 4,
+        unitPrice: 100,
+        linkedAt: T0,
+        updatedAt: T0,
+      });
+    }
+
+    await autoLinkMarketSales(CHAR);
+
+    expect(mocks.removeSurplusSaleLinks).toHaveBeenCalledWith(CHAR, [`${CHAR}:auto:7:b`]);
   });
 });

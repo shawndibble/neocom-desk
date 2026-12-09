@@ -6,7 +6,7 @@ import type {
   ProductionSaleLinkRecord,
 } from '@/db';
 import type { WalletTransaction } from '@/esi/endpoints';
-import { autoSaleLinks } from './autoSaleLinks';
+import { autoSaleLinks, surplusAutoLinkIds } from './autoSaleLinks';
 
 const DAY = 86_400_000;
 const T0 = Date.parse('2026-12-01T00:00:00Z');
@@ -128,11 +128,32 @@ describe('autoSaleLinks', () => {
     expect(result).toEqual([{ runId: 'a', transactionId: 1, quantity: 3, unitPrice: 100 }]);
   });
 
-  it('counts units already sold, watched or lost against a run', () => {
+  it('counts units already sold or lost against a run', () => {
     const result = match({
       runs: [run('a', { quantity: 10 })],
       transactions: [sale(1, 1, 10)],
       saleLinks: [link('a', 4)],
+      losses: [
+        {
+          id: 'x',
+          characterId: 1,
+          runId: 'a',
+          quantity: 3,
+          lostAt: T0,
+          createdAt: T0,
+          insurancePayout: 0,
+          updatedAt: T0,
+        },
+      ],
+    });
+
+    expect(result).toEqual([{ runId: 'a', transactionId: 1, quantity: 3, unitPrice: 100 }]);
+  });
+
+  it('leaves a run with a watched order to the watch, since its fills also hit the wallet', () => {
+    const result = match({
+      runs: [run('a'), run('b', { loggedAt: T0 + DAY })],
+      transactions: [sale(1, 2, 4)],
       orderWatches: [
         {
           id: 'w',
@@ -147,21 +168,9 @@ describe('autoSaleLinks', () => {
           updatedAt: T0,
         },
       ],
-      losses: [
-        {
-          id: 'x',
-          characterId: 1,
-          runId: 'a',
-          quantity: 1,
-          lostAt: T0,
-          createdAt: T0,
-          insurancePayout: 0,
-          updatedAt: T0,
-        },
-      ],
     });
 
-    expect(result).toEqual([{ runId: 'a', transactionId: 1, quantity: 3, unitPrice: 100 }]);
+    expect(result).toEqual([{ runId: 'b', transactionId: 1, quantity: 4, unitPrice: 100 }]);
   });
 
   it('never re-links a sale that is already linked, and only fills what is left of a split one', () => {
@@ -190,5 +199,42 @@ describe('autoSaleLinks', () => {
     expect(match({ runs: [run('a')], transactions: [sale(1, 1, 4)], saleLinks: links })).toEqual(
       []
     );
+  });
+});
+
+describe('surplusAutoLinkIds', () => {
+  const runs = [run('old'), run('new', { loggedAt: T0 + DAY })];
+
+  it('drops the newest-run auto link when two devices linked the same sale twice', () => {
+    const links = [
+      link('old', 4, { id: 'auto:old', transactionId: 1, auto: true }),
+      link('new', 4, { id: 'auto:new', transactionId: 1, auto: true }),
+    ];
+
+    expect(surplusAutoLinkIds({ runs, transactions: [sale(1, 2, 4)], saleLinks: links })).toEqual([
+      'auto:new',
+    ]);
+  });
+
+  it('keeps a sale split across runs whose parts add up', () => {
+    const links = [
+      link('old', 3, { id: 'a', transactionId: 1, auto: true }),
+      link('new', 1, { id: 'b', transactionId: 1, auto: true }),
+    ];
+
+    expect(surplusAutoLinkIds({ runs, transactions: [sale(1, 2, 4)], saleLinks: links })).toEqual(
+      []
+    );
+  });
+
+  it('never drops a link the pilot made by hand', () => {
+    const links = [
+      link('old', 4, { id: 'manual', transactionId: 1 }),
+      link('new', 4, { id: 'auto:new', transactionId: 1, auto: true }),
+    ];
+
+    expect(surplusAutoLinkIds({ runs, transactions: [sale(1, 2, 4)], saleLinks: links })).toEqual([
+      'auto:new',
+    ]);
   });
 });

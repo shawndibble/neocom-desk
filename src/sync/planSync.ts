@@ -229,22 +229,36 @@ export async function markProductionRunDeleted(characterId: number, runId: strin
 }
 
 export async function removeProductionSaleLink(characterId: number, linkId: string): Promise<void> {
-  const link = await db.productionSaleLinks.get(linkId);
-  if (link?.auto && link.transactionId !== undefined) {
-    const run = await db.productionRuns.get(link.runId);
-    if (run) {
-      const dismissed = new Set(run.dismissedSaleTransactionIds ?? []);
-      dismissed.add(link.transactionId);
+  const dismissedRun = await db.transaction(
+    'rw',
+    db.productionSaleLinks,
+    db.productionRuns,
+    async () => {
+      const link = await db.productionSaleLinks.get(linkId);
+      const run = link && (await db.productionRuns.get(link.runId));
+      if (!link || link.transactionId === undefined || !run) return false;
       await db.productionRuns.put({
         ...run,
-        dismissedSaleTransactionIds: [...dismissed],
+        dismissedSaleTransactionIds: [
+          ...new Set([...(run.dismissedSaleTransactionIds ?? []), link.transactionId]),
+        ],
         updatedAt: Date.now(),
       });
-      scheduleSync(characterId, { collections: [PRODUCTION_RUNS.remoteName] });
+      return true;
     }
-  }
+  );
+  if (dismissedRun) scheduleSync(characterId, { collections: [PRODUCTION_RUNS.remoteName] });
   await recordDeletion(characterId, linkId, PRODUCTION_SALE_LINKS, () =>
     db.productionSaleLinks.delete(linkId)
+  );
+}
+
+export async function removeSurplusSaleLinks(
+  characterId: number,
+  linkIds: string[]
+): Promise<void> {
+  await recordBulkDeletion(characterId, linkIds, PRODUCTION_SALE_LINKS, (ids) =>
+    db.productionSaleLinks.bulkDelete(ids)
   );
 }
 

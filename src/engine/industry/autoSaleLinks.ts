@@ -6,7 +6,6 @@ import type {
 } from '@/db';
 import type { WalletTransaction } from '@/esi/endpoints';
 import { parseInstant } from '../esiInstant';
-import { computeOrderFillQuantity } from './orderWatch';
 
 export interface AutoSaleLink {
   runId: string;
@@ -15,34 +14,45 @@ export interface AutoSaleLink {
   unitPrice: number;
 }
 
-function sum(values: Iterable<number>): number {
-  let total = 0;
-  for (const value of values) total += value;
-  return total;
-}
-
-export function autoSaleLinks(input: {
+interface AutoSaleLinkInput {
   runs: readonly ProductionRunRecord[];
   transactions: readonly WalletTransaction[];
   saleLinks: readonly ProductionSaleLinkRecord[];
   orderWatches: readonly ProductionOrderWatchRecord[];
   losses: readonly ProductionLossRecord[];
-}): AutoSaleLink[] {
-  const room = new Map<string, number>();
-  for (const run of input.runs) {
-    const taken =
-      sum(input.saleLinks.filter((l) => l.runId === run.id).map((l) => l.quantity)) +
-      sum(
-        input.orderWatches
-          .filter((w) => w.runId === run.id)
-          .map((w) => computeOrderFillQuantity(w.initialVolumeRemain, w.lastKnownVolumeRemain))
-      ) +
-      sum(input.losses.filter((l) => l.runId === run.id).map((l) => l.quantity));
-    room.set(run.id, Math.max(0, run.quantity - taken));
-  }
-  const runsOldestFirst = [...input.runs].sort(
-    (a, b) => a.loggedAt - b.loggedAt || a.id.localeCompare(b.id)
+}
+
+function quantityByKey<T>(
+  rows: readonly T[],
+  key: (row: T) => string,
+  quantity: (row: T) => number
+) {
+  const totals = new Map<string, number>();
+  for (const row of rows) totals.set(key(row), (totals.get(key(row)) ?? 0) + quantity(row));
+  return totals;
+}
+
+export function autoSaleLinks(input: AutoSaleLinkInput): AutoSaleLink[] {
+  const sold = quantityByKey(
+    input.saleLinks,
+    (l) => l.runId,
+    (l) => l.quantity
   );
+  const lost = quantityByKey(
+    input.losses,
+    (l) => l.runId,
+    (l) => l.quantity
+  );
+  const watched = new Set(input.orderWatches.map((w) => w.runId));
+  const room = new Map(
+    input.runs.map((run) => [
+      run.id,
+      Math.max(0, run.quantity - (sold.get(run.id) ?? 0) - (lost.get(run.id) ?? 0)),
+    ])
+  );
+  const runsOldestFirst = input.runs
+    .filter((run) => !watched.has(run.id))
+    .sort((a, b) => a.loggedAt - b.loggedAt || a.id.localeCompare(b.id));
 
   const linkedByTransaction = new Map<number, number>();
   for (const link of input.saleLinks) {
@@ -52,20 +62,18 @@ export function autoSaleLinks(input: {
       (linkedByTransaction.get(link.transactionId) ?? 0) + link.quantity
     );
   }
+  const removed = new Set(input.runs.flatMap((r) => r.dismissedSaleTransactionIds ?? []));
 
   const sales = input.transactions
-    .filter((t) => !t.is_buy && t.quantity > 0)
+    .filter((t) => !t.is_buy && t.quantity > 0 && !removed.has(t.transaction_id))
     .flatMap((t) => {
       const at = parseInstant(t.date);
       return at === null ? [] : [{ t, at }];
     })
     .sort((a, b) => a.at - b.at || a.t.transaction_id - b.t.transaction_id);
 
-  const removed = new Set(input.runs.flatMap((r) => r.dismissedSaleTransactionIds ?? []));
-
   const links: AutoSaleLink[] = [];
   for (const { t, at } of sales) {
-    if (removed.has(t.transaction_id)) continue;
     let unmatched = t.quantity - (linkedByTransaction.get(t.transaction_id) ?? 0);
     for (const run of runsOldestFirst) {
       if (unmatched <= 0) break;
@@ -83,4 +91,36 @@ export function autoSaleLinks(input: {
     }
   }
   return links;
+}
+
+export function surplusAutoLinkIds(input: {
+  runs: readonly ProductionRunRecord[];
+  transactions: readonly WalletTransaction[];
+  saleLinks: readonly ProductionSaleLinkRecord[];
+}): string[] {
+  const quantityOf = new Map(input.transactions.map((t) => [t.transaction_id, t.quantity]));
+  const loggedAt = new Map(input.runs.map((r) => [r.id, r.loggedAt]));
+  const byTransaction = new Map<number, ProductionSaleLinkRecord[]>();
+  for (const link of input.saleLinks) {
+    if (link.transactionId === undefined) continue;
+    byTransaction.set(link.transactionId, [...(byTransaction.get(link.transactionId) ?? []), link]);
+  }
+  const surplus: string[] = [];
+  for (const [transactionId, links] of byTransaction) {
+    const sale = quantityOf.get(transactionId);
+    if (sale === undefined) continue;
+    let linked = links.reduce((sum, l) => sum + l.quantity, 0);
+    const droppable = links
+      .filter((l) => l.auto)
+      .sort(
+        (a, b) =>
+          (loggedAt.get(b.runId) ?? 0) - (loggedAt.get(a.runId) ?? 0) || b.id.localeCompare(a.id)
+      );
+    for (const link of droppable) {
+      if (linked <= sale) break;
+      surplus.push(link.id);
+      linked -= link.quantity;
+    }
+  }
+  return surplus;
 }
