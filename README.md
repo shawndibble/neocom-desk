@@ -172,6 +172,9 @@ It never receives a refresh token except the opt-in grants listed in
 
    The functions refuse to deploy or start without it, so tokens minted for
    other EVE apps are rejected.
+   Optional: add `POSTHOG_KEY=<phc_ project key>` (and `POSTHOG_HOST` for the EU
+   region) to the same file to send anonymous backend usage events to PostHog.
+   Left unset, nothing is sent.
 
 6. Create the alerts encryption key. It is a secret holding 32 random bytes,
    base64-encoded:

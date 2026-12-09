@@ -1,4 +1,5 @@
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
+import { trackServer, type CallableGroup } from './serverAnalytics.js';
 
 export type CallableHandler = (request: CallableRequest<unknown>) => unknown;
 
@@ -7,7 +8,12 @@ export interface ActionGroup {
   route: CallableHandler;
 }
 
-export function createActionGroup(): ActionGroup {
+function errorCode(error: unknown): string {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' ? code : 'internal';
+}
+
+export function createActionGroup(group?: CallableGroup): ActionGroup {
   const handlers = new Map<string, CallableHandler>();
   return {
     register(name, handler) {
@@ -21,7 +27,30 @@ export function createActionGroup(): ActionGroup {
         typeof body === 'object' && body !== null ? (body as { action?: unknown }).action : null;
       const handler = typeof action === 'string' ? handlers.get(action) : undefined;
       if (!handler) throw new HttpsError('invalid-argument', 'Unknown action');
-      return handler({ ...request, data: (body as { data?: unknown }).data });
+      const report = (outcome: 'ok' | 'error', code: string) => {
+        if (group)
+          void trackServer('callable_action', { group, action: action as string, outcome, code });
+      };
+      try {
+        const result = handler({ ...request, data: (body as { data?: unknown }).data });
+        if (!(result instanceof Promise)) {
+          report('ok', 'ok');
+          return result;
+        }
+        return result.then(
+          (value: unknown) => {
+            report('ok', 'ok');
+            return value;
+          },
+          (error: unknown) => {
+            report('error', errorCode(error));
+            throw error;
+          }
+        );
+      } catch (error) {
+        report('error', errorCode(error));
+        throw error;
+      }
     },
   };
 }
