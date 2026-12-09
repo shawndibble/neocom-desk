@@ -5,9 +5,16 @@ import { useColumnVisibility } from '@/lib/columnVisibility';
 import { useUrlSort } from '@/lib/useUrlState';
 import type { DisplayRow } from '@/features/miningTax/groupRows';
 import { statusColumnWidthClass } from '@/features/miningTax/statusColumnWidth';
+import { characterColumnWidthClass } from '@/features/miningTax/characterColumnWidth';
+import {
+  dateColumnWidthClass,
+  MAX_ORE_ICONS,
+  oreColumnWidthClass,
+  type TaxColumnWidths,
+} from '@/features/miningTax/taxColumnWidths';
 import { expandCombinedRows } from '@/features/miningTax/groupRows';
 import { taxCsvColumns } from '@/features/miningTax/taxCsv';
-import { dateLabel, taxOwedOf } from '@/features/miningTax/taxRowFormat';
+import { dateLabel, oreTypeIdsOf, taxOwedOf } from '@/features/miningTax/taxRowFormat';
 import { statusLabel, useTaxColumns } from '@/features/miningTax/useTaxColumns';
 import { TAX_COLUMN_IDS, useVisibleTaxColumns } from './taxColumns';
 import { TAX_DEFAULT_SORT } from './useTaxUrlFilters';
@@ -48,14 +55,20 @@ export function useTaxTables({
 
   const showCharacterColumn = new Set(visibleRows.map((dr) => dr.row.characterId)).size > 1;
 
-  const statusWidthClass = useMemo(
-    () =>
-      statusColumnWidthClass(
+  const widths = useMemo<TaxColumnWidths>(
+    () => ({
+      character: characterColumnWidthClass(visibleRows.map((dr) => dr.row.characterName)),
+      date: dateColumnWidthClass(visibleRows.some((dr) => dr.groupMembers)),
+      ore: oreColumnWidthClass(
+        visibleRows.map((dr) => (dr.groupMembers ? MAX_ORE_ICONS : oreTypeIdsOf(dr).length))
+      ),
+      status: statusColumnWidthClass(
         visibleRows.map((dr) => ({
           text: dr.corp ? corpStateLabel(dr.corp) : statusLabel(t, dr.status),
           marked: dr.corp?.kind === 'row' && Boolean(dr.corp.view.overlap),
         }))
       ),
+    }),
     [visibleRows, corpStateLabel, t]
   );
 
@@ -68,7 +81,7 @@ export function useTaxTables({
     systemName,
     payeeDisplayName,
     corpStateLabel,
-    statusWidthClass,
+    widths,
   });
 
   const taxSort = useUrlSort(
