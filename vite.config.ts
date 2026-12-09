@@ -36,6 +36,7 @@ import {
   type BundleLike,
   type RenderedChunkLike,
 } from './src/app/lazyChunks.ts';
+import { chunkFileName } from './src/app/chunkFileName.ts';
 
 const { version, dependencies } = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf-8')
@@ -354,6 +355,7 @@ export default defineConfig({
         ],
       },
       output: {
+        chunkFileNames: chunkFileName,
         codeSplitting: {
           groups: [
             {
