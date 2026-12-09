@@ -4,6 +4,7 @@ import {
   parseFactionColors,
   surfaceOf,
   parseMaterial,
+  surfaceFromMaterial,
   tintBaseMetals,
   findEngines,
   pickLights,
@@ -185,6 +186,28 @@ describe('parseMaterial', () => {
 
   it('gives nothing for a file that does not have the layout', () => {
     expect(parseMaterial('x', Buffer.alloc(40))).toBeNull();
+  });
+});
+
+describe('surfaceFromMaterial', () => {
+  it('colours a metal by its fresnel, as gold keeps its colour there and not in the diffuse', () => {
+    const gold = surfaceFromMaterial({
+      diffuse: [0.0144, 0.011, 0.008],
+      fresnel: [0.991, 0.617, 0.3],
+      gloss: 0.819,
+    });
+    expect(gold.metal).toBe(1);
+    expect(gold.color[0]).toBeGreaterThan(0.9);
+    expect(gold.color[0]).toBeGreaterThan(gold.color[2] + 0.2);
+  });
+
+  it('keeps the diffuse colour of a paint that reflects less than it scatters', () => {
+    const ivory = surfaceFromMaterial({
+      diffuse: [0.78, 0.651, 0.514],
+      fresnel: [0.188, 0.202, 0.223],
+      gloss: 0.348,
+    });
+    expect(ivory.color).toEqual([0.893, 0.823, 0.739]);
   });
 });
 

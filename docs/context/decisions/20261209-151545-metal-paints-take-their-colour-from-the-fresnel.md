@@ -1,0 +1,6 @@
+# Scope decisions — Metal paints take their colour from the fresnel and keep a neutral light
+
+_Recorded 2026-12-09._
+
+- **A material's colour is, per channel, the larger of its diffuse and its fresnel scaled by how metallic it is (`surfaceFromMaterial` in `scripts/lib/hologramSkins.mjs`).** A metal keeps its colour in the fresnel: Carthum's `gold_burnished_polished` has a near-black diffuse and a gold fresnel, so reading the diffuse alone drew the Paladin's gold panels near-black, gold only where the sun's highlight hit. A matt paint, whose diffuse is stronger, keeps its colour unchanged. Polished steels brighten too. Rebake after changing it.
+- **The ring lights metal with its own colour under a near-neutral sun and sky (`shaders.ts`).** The nebula reflects as brightness only, and the sun and its highlight are near-white, so a blue sky and a yellow star do not tint the paint. A metal skips the desaturation and tan tint that matt paints get, takes extra saturation, keeps a quarter of its colour as diffuse, and its highlight takes its own colour. A matt paint keeps 30% of the sky reflection, which drew grey streaks across red paint. Tuned by eye on the Paladin against in-game screenshots.
