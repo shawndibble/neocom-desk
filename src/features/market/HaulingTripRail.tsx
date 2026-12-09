@@ -323,6 +323,15 @@ function FillRow({
   );
 }
 
+function FindInstantButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Button className="w-full" onClick={onClick}>
+      {t('market.hauling.fill.findInstant')}
+    </Button>
+  );
+}
+
 export function HaulingFillList({
   freeM3,
   status,
@@ -388,9 +397,7 @@ export function HaulingFillList({
         </p>
         {onFindInstant && (
           <>
-            <Button className="w-full" onClick={onFindInstant}>
-              {t('market.hauling.fill.findInstant')}
-            </Button>
+            <FindInstantButton onClick={onFindInstant} />
             <p className="text-xs text-text-dim">{t('market.hauling.fill.findInstantNote')}</p>
           </>
         )}
@@ -476,11 +483,7 @@ export function HaulingFillList({
             {t('market.hauling.fill.more')}
           </Button>
         )}
-        {onFindInstant && (
-          <Button className="w-full" onClick={onFindInstant}>
-            {t('market.hauling.fill.findInstant')}
-          </Button>
-        )}
+        {onFindInstant && <FindInstantButton onClick={onFindInstant} />}
         <div ref={endRef} aria-hidden="true" className="-mt-2" />
       </>
     );

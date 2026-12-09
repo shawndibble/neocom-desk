@@ -191,6 +191,34 @@ describe('planTrip', () => {
     expect(byId.get(3)!.quantity).toBeGreaterThan(0);
   });
 
+  it('ranks by density as before when the order slots are unknown', () => {
+    const plan = planTrip({
+      candidates: [
+        candidate({ typeId: 1, unitVolumeM3: 0.001, demandCapUnits: 100 }),
+        candidate({ typeId: 2, unitVolumeM3: 100, demandCapUnits: 5, expectedPrice: 1_000_000 }),
+      ],
+      holds: anyHold(1000),
+      budgetIsk: null,
+      fees: FEES,
+      overrides: NO_OVERRIDES,
+      orderSlots: null,
+    });
+    expect(plan.lines.every((l) => l.quantity > 0)).toBe(true);
+    expect(plan.binding).not.toBe('slots');
+  });
+
+  it('lists nothing when no order slot is free', () => {
+    const plan = planTrip({
+      candidates: [candidate({ typeId: 1 }), candidate({ typeId: 2, expectedPrice: 200 })],
+      holds: anyHold(1000),
+      budgetIsk: null,
+      fees: FEES,
+      overrides: NO_OVERRIDES,
+      orderSlots: 0,
+    });
+    expect(plan.lines.every((l) => l.quantity === 0 && l.limitedBy === 'slots')).toBe(true);
+  });
+
   it('counts a typed quantity against the free order slots', () => {
     const plan = planTrip({
       candidates: [candidate({ typeId: 1 }), candidate({ typeId: 2, expectedPrice: 200 })],
