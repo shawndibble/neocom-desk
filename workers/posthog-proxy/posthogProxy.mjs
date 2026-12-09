@@ -21,6 +21,30 @@ function cors(origin) {
   };
 }
 
+async function readCapped(request, limit) {
+  if (!request.body) return new Uint8Array();
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+
 const refuse = (status, extra = {}) => new Response(null, { status, headers: extra });
 
 export async function handleRequest(request, fetchFn = fetch) {
@@ -30,6 +54,9 @@ export async function handleRequest(request, fetchFn = fetch) {
   if (request.method === 'OPTIONS') return refuse(204, cors(origin));
   if (request.method !== 'GET' && request.method !== 'POST') return refuse(405);
   if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) return refuse(413);
+
+  const body = request.method === 'POST' ? await readCapped(request, MAX_BODY_BYTES) : undefined;
+  if (body === null) return refuse(413);
 
   const headers = new Headers();
   for (const name of FORWARDED_HEADERS) {
@@ -42,7 +69,7 @@ export async function handleRequest(request, fetchFn = fetch) {
     upstream = await fetchFn(target, {
       method: request.method,
       headers,
-      body: request.method === 'POST' ? request.body : undefined,
+      body,
     });
   } catch {
     return refuse(502, cors(origin));

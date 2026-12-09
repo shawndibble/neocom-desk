@@ -48,6 +48,28 @@ describe('posthog proxy', () => {
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
+  it('refuses a streamed body over the cap that declares no length', async () => {
+    const fetchFn = upstreamOk();
+    const chunk = new Uint8Array(64 * 1024);
+    const body = new ReadableStream({
+      pull(controller) {
+        controller.enqueue(chunk);
+      },
+    });
+    const res = await handleRequest(
+      new Request('https://t.example/e/', { method: 'POST', body, duplex: 'half' }),
+      fetchFn
+    );
+    expect(res.status).toBe(413);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('forwards a small body unchanged', async () => {
+    const fetchFn = upstreamOk();
+    await handleRequest(req('/e/', { body: '{"event":"x"}' }), fetchFn);
+    expect(new TextDecoder().decode(fetchFn.mock.calls[0][1].body)).toBe('{"event":"x"}');
+  });
+
   it('sends PostHog no cookie, no caller address and no referrer', async () => {
     const fetchFn = upstreamOk();
     await handleRequest(

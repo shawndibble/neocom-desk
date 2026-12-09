@@ -10,7 +10,7 @@ It serves only PostHog's capture paths (`/e/`, `/i/v0/e/`, `/batch/`, `/capture/
 origins. Everything it forwards is rebuilt from four headers (`content-type`,
 `content-encoding`, `accept`, `user-agent`): no cookie, referrer, origin, caller address
 or `x-forwarded-for` reaches PostHog, which matches the app's "no IP address" promise.
-The price is that PostHog's geo breakdown reads the Cloudflare edge, not the visitor.
+The app also sends `ip=0`, so PostHog records no address and has no country or city for an event.
 
 ## Setup (Shawn)
 
