@@ -29,7 +29,13 @@ import type { FeederCoverage } from './coverage';
 import { activeDismissalFor, type Dismissal } from './dismissals';
 import type { FeederReadClock } from './feederHealth';
 import { settleOpenSet, type MinerSettlement } from './openSet';
-import { knownRefinery, observedEntryKey, refineryNamedBy, yieldsOre } from './observed';
+import {
+  knownRefinery,
+  observedEntryKey,
+  refineryNamedBy,
+  refineryYielding,
+  yieldsMoonOreOf,
+} from './observed';
 import type { TaxRate, RateScope } from './rates';
 import type { Adjustment } from './adjustments';
 import type { DayPrices } from './valuation';
@@ -1003,13 +1009,16 @@ export function overlayCorpBooks(input: {
           .filter((o) => o.characterId === entry.characterId && o.date < entry.date)
           .sort((a, b) => b.date.localeCompare(a.date));
         const namedHere = refineryNamedBy(assignmentLabel, seen, book.structureNames);
+        const seenToday = new Set(seen.map((o) => o.structureId));
+        const atSeenToday = inSystem.filter((o) => seenToday.has(o.structureId));
         for (const line of left) {
           const to =
-            seen.find((o) => yieldsOre(o, [line.typeId]))?.structureId ??
-            (namedHere !== undefined && inSystem.some((o) => yieldsOre(o, [line.typeId]))
+            refineryYielding(seen, line.typeId) ??
+            refineryYielding(atSeenToday, line.typeId) ??
+            (namedHere !== undefined && inSystem.some((o) => yieldsMoonOreOf(o, [line.typeId]))
               ? namedHere
               : undefined) ??
-            history.find((o) => yieldsOre(o, [line.typeId]))?.structureId ??
+            refineryYielding(history, line.typeId) ??
             knownRefinery(inSystem, [line.typeId]);
           byStructure.set(to, sumLines(byStructure.get(to) ?? [], [line]));
         }

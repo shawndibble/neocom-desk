@@ -1,10 +1,8 @@
-export function payeeOptionsWith<P extends { id: string }>(
+export function pickerPayees<P extends { id: string }>(
   pickable: readonly P[],
-  held: readonly P[]
-): P[] {
+  current: readonly P[]
+): readonly P[] {
   const listed = new Set(pickable.map((p) => p.id));
-  const extra = held.filter(
-    (p, i) => !listed.has(p.id) && held.findIndex((q) => q.id === p.id) === i
-  );
-  return extra.length > 0 ? [...pickable, ...extra] : [...pickable];
+  const extra = new Map(current.filter((p) => !listed.has(p.id)).map((p) => [p.id, p]));
+  return extra.size > 0 ? [...pickable, ...extra.values()] : pickable;
 }
