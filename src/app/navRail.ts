@@ -5,6 +5,7 @@ import {
   type NavPage,
   type NavPagePath,
 } from './navDestinations';
+import { parseSwatch, type Swatch } from '@/components/ui/swatches';
 
 interface OwnedPath {
   readonly path: string;
@@ -80,6 +81,22 @@ export function parseHiddenNav(raw: unknown): string[] | null {
   const kept = knownPaths(raw, (path) => !NEVER_HIDDEN.has(path));
   const order = (path: string) => NAV_ORDER.get(path) ?? Number.MAX_SAFE_INTEGER;
   return kept && kept.sort((a, b) => order(a) - order(b));
+}
+
+export type NavColors = Readonly<Record<string, Swatch>>;
+
+const PAGE_PATHS: ReadonlySet<string> = new Set(
+  (NAV_PAGES as readonly NavPage[]).map((p) => p.path)
+);
+
+export function parseNavColors(raw: unknown): NavColors | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const colors: Record<string, Swatch> = {};
+  for (const [path, value] of Object.entries(raw)) {
+    const swatch = parseSwatch(value);
+    if (swatch !== null && PAGE_PATHS.has(path)) colors[path] = swatch;
+  }
+  return colors;
 }
 
 const RECENT_KEPT = 4;

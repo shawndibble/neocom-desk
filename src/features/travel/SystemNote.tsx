@@ -3,8 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/Popover';
 import { MenuItem } from '@/components/ui/RowActions';
 import { TextArea } from '@/components/ui/TextArea';
+import { SwatchPicker } from '@/components/ui/SwatchPicker';
+import { SWATCH_TEXT_CLASS, type Swatch } from '@/components/ui/swatches';
 import { Tooltip } from '@/components/ui/Tooltip';
 import * as Icon from '@/components/ui/icons';
+import { cx } from '@/lib/cx';
 import { formatDateOnly } from '@/lib/timestamp';
 import { useTimeZone } from '@/lib/timeFormat';
 import {
@@ -25,11 +28,19 @@ function NoteEditor({ systemId, name }: { systemId: number; name: string }) {
   const fieldId = useId();
   const note = useSystemNotes((s) => s.value[systemId]);
   const [draft, setDraft] = useState(note?.text ?? '');
+  const [color, setColor] = useState<Swatch | null>(note?.color ?? null);
 
   const draftRef = useRef(draft);
+  const colorRef = useRef(color);
   const save = useCallback(() => {
     const store = useSystemNotes.getState();
-    const next = withSystemNote(store.value, systemId, draftRef.current, Date.now());
+    const next = withSystemNote(
+      store.value,
+      systemId,
+      draftRef.current,
+      Date.now(),
+      colorRef.current
+    );
     if (next !== store.value) void store.setValue(next);
   }, [systemId]);
   useEffect(() => save, [save]);
@@ -53,6 +64,15 @@ function NoteEditor({ systemId, name }: { systemId: number; name: string }) {
         onBlur={save}
         className="text-sm"
       />
+      <SwatchPicker
+        label={t('travel.note.color', { name })}
+        value={color}
+        onChange={(next) => {
+          colorRef.current = next;
+          setColor(next);
+          save();
+        }}
+      />
       <p className="flex justify-between gap-2 text-xs text-text-dim tabular-nums">
         <span>{note && <NoteUpdated updatedAt={note.updatedAt} />}</span>
         <span>{t('travel.note.count', { length: draft.length, max: SYSTEM_NOTE_MAX_LENGTH })}</span>
@@ -73,7 +93,10 @@ export function SystemNote({ systemId, name }: { systemId: number; name: string 
           <button
             type="button"
             aria-label={t('travel.note.openLabel', { name })}
-            className="inline-flex items-center text-accent"
+            className={cx(
+              'inline-flex items-center',
+              note.color ? SWATCH_TEXT_CLASS[note.color] : 'text-accent'
+            )}
           >
             <Icon.SystemNote aria-hidden="true" />
           </button>

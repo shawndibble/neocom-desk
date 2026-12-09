@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canHide,
   parseHiddenNav,
+  parseNavColors,
   parseRecentNav,
   pushRecentNav,
   recentNavFor,
@@ -101,5 +102,31 @@ describe('recent views', () => {
   it('parses only known view paths from storage', () => {
     expect(parseRecentNav(['/market/orders', '/nowhere', 7])).toEqual(['/market/orders']);
     expect(parseRecentNav({})).toBeNull();
+  });
+});
+
+describe('parseNavColors', () => {
+  it('keeps a known swatch on a nav page', () => {
+    expect(parseNavColors({ '/market': 'teal', '/skills': 'pink' })).toEqual({
+      '/market': 'teal',
+      '/skills': 'pink',
+    });
+  });
+
+  it('drops unknown pages, views, unknown swatches and non-string values', () => {
+    expect(
+      parseNavColors({
+        '/nope': 'teal',
+        '/market/orders': 'teal',
+        '/market': 'chartreuse',
+        '/skills': 4,
+      })
+    ).toEqual({});
+  });
+
+  it('is null for anything that is not a plain object', () => {
+    expect(parseNavColors(null)).toBeNull();
+    expect(parseNavColors(['/market'])).toBeNull();
+    expect(parseNavColors('teal')).toBeNull();
   });
 });

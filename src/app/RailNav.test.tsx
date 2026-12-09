@@ -10,7 +10,7 @@ import { useCorpAccess } from '@/features/corp/useCorpAccess';
 import { useCommandPalette } from '@/features/commandPalette/store';
 import { DEFAULT_MOBILE_TABS, useMobileTabs } from '@/lib/mobileTabs';
 import { claimSessionHint, hintSeenCount, resetSessionHints, useHintCounts } from '@/lib/hintFlags';
-import { useHiddenNav, useRecentNav } from './navPreferences';
+import { useHiddenNav, useNavColors, useRecentNav } from './navPreferences';
 import { Layout } from './Layout';
 import { useSrpNavVisible } from '@/features/corp/srp/useSrpNavVisible';
 
@@ -73,6 +73,7 @@ beforeEach(async () => {
   useActiveCharacter.setState({ activeCharacterId: null, hydrated: true });
   useMobileTabs.setState({ value: DEFAULT_MOBILE_TABS, hydrated: true });
   useHiddenNav.setState({ value: [], hydrated: true });
+  useNavColors.setState({ value: {}, hydrated: true });
   useRecentNav.setState({ value: [], hydrated: true });
   useCommandPalette.setState({ open: false });
   useHintCounts.setState({ value: {}, hydrated: true });
@@ -408,6 +409,32 @@ describe('the rail', () => {
     expect(
       within(rail()).queryByRole('button', { name: 'Show Overview in navigation' })
     ).not.toBeInTheDocument();
+  });
+
+  it('colors a page icon from the rail editor, and only while the page is not the current one', async () => {
+    const user = userEvent.setup();
+    renderAt('/overview');
+
+    await user.click(within(rail()).getByRole('button', { name: 'Customize' }));
+    await user.click(within(rail()).getByRole('button', { name: 'Color for Mining' }));
+    await user.click(await screen.findByRole('radio', { name: 'Teal' }));
+    await waitFor(() => expect(useNavColors.getState().value).toEqual({ '/mining': 'teal' }));
+    await user.keyboard('{Escape}');
+
+    const icon = (name: string) => within(rail()).getByRole('link', { name }).querySelector('svg');
+    expect(icon('Mining')).toHaveClass('text-kind-planet-extraction');
+    expect(icon('Skills')).not.toHaveClass('text-kind-planet-extraction');
+
+    await user.click(within(rail()).getByRole('button', { name: 'Color for Mining' }));
+    await user.click(await screen.findByRole('radio', { name: 'No color' }));
+    await waitFor(() => expect(useNavColors.getState().value).toEqual({}));
+  });
+
+  it('keeps the current page on its accent, whatever color it was given', async () => {
+    useNavColors.setState({ value: { '/overview': 'pink' }, hydrated: true });
+    renderAt('/overview');
+    const link = within(rail()).getByRole('link', { name: 'Overview' });
+    expect(link.querySelector('svg')).not.toHaveClass('text-kind-contract-expiry');
   });
 
   it('hands focus to Done after Customize and back after Done, rather than dropping it to the page', async () => {

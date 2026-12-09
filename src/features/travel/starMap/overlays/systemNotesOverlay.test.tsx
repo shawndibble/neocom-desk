@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StarMapModel } from '@/engine/starMap/model';
 import { useSystemNotes } from '@/features/travel/systemNotes';
 import { StarMapContext, type MapTrip, type StarMapApi } from '../starMapContext';
+import { SWATCH_HEX } from '@/components/ui/swatches';
 import { TEXT_DIM } from '../canvasKit';
 import SystemNotesOverlay from './systemNotesOverlay';
 import type { MapView, OverlayFrame } from './types';
@@ -87,5 +88,34 @@ describe('SystemNotesOverlay', () => {
     } as MapView);
 
     expect(fills).toEqual([TEXT_DIM]);
+  });
+
+  it('draws a colored note in its swatch and an uncolored one in grey', () => {
+    useSystemNotes.setState({
+      value: {
+        [TAMA]: { text: 'camp', updatedAt: 1, color: 'pink' },
+        [JITA]: { text: 'market', updatedAt: 1 },
+      },
+      hydrated: true,
+    });
+    const frame = mount().at(-1)!;
+    const fills: string[] = [];
+    const ctx = {
+      fillStyle: '',
+      save: () => {},
+      restore: () => {},
+      translate: () => {},
+      scale: () => {},
+      fill: () => fills.push(ctx.fillStyle as string),
+    } as unknown as CanvasRenderingContext2D;
+    frame.draw!({
+      ctx,
+      size: { width: 100, height: 100 },
+      camera: { x: 0, y: 0, z: 0.25 },
+      model: {} as StarMapModel,
+      selectedId: null,
+      toScreen: () => ({ x: 50, y: 50 }),
+    } as MapView);
+    expect(fills).toEqual([TEXT_DIM, SWATCH_HEX.pink]);
   });
 });
