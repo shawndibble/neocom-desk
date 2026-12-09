@@ -108,7 +108,10 @@ export function ProductionRunEditModal({
                         quantity: link.quantity,
                         price: formatIsk(link.unitPrice),
                       })}
-                      {link.transactionId === undefined && ` (${t('industry.manualSale')})`}
+                      {link.contractId !== undefined && ` (${t('industry.contractSale')})`}
+                      {link.transactionId === undefined &&
+                        link.contractId === undefined &&
+                        ` (${t('industry.manualSale')})`}
                     </span>
                     <IconButton
                       size="sm"

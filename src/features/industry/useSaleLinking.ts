@@ -3,11 +3,13 @@ import { db, type ProductionOrderWatchRecord, type ProductionSaleLinkRecord } fr
 import { scheduleSync } from '@/sync';
 import { loadWalletTransactions } from '@/features/character/wallet';
 import { loadOrders } from '@/features/character/orders';
+import { loadSoldContractOffers } from './soldContractLoader';
+import type { SoldContractOffer } from '@/engine/industry/soldContracts';
 import type { MarketOrder, WalletTransaction } from '@/esi/endpoints';
 import { unmaskNumber } from '@/lib/numberMask';
 import { useRunDelete } from './useRunDelete';
 
-export type SaleLinkingPickerKind = 'sale' | 'watch';
+export type SaleLinkingPickerKind = 'sale' | 'watch' | 'contract';
 
 interface PickerState {
   runId: string;
@@ -44,12 +46,16 @@ export function useSaleLinking(
   const [pickerLoading, setPickerLoading] = useState(false);
   const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[] | null>(null);
   const [openOrders, setOpenOrders] = useState<MarketOrder[] | null>(null);
+  const [contractOffers, setContractOffers] = useState<SoldContractOffer[]>([]);
   const [manualSale, setManualSale] = useState<ManualSaleState | null>(null);
   const [refreshingRunId, setRefreshingRunId] = useState<string | null>(null);
   const runDelete = useRunDelete();
 
   const linkedTransactionIds = new Set(
     saleLinks.flatMap((l) => (l.transactionId !== undefined ? [l.transactionId] : []))
+  );
+  const linkedContractIds = new Set(
+    saleLinks.flatMap((l) => (l.contractId !== undefined ? [l.contractId] : []))
   );
   const watchedOrderIds = new Set(orderWatches.map((w) => w.orderId));
 
@@ -60,6 +66,10 @@ export function useSaleLinking(
       if (kind === 'sale') {
         const cached = await loadWalletTransactions(characterId);
         setWalletTransactions(cached?.data ?? []);
+      } else if (kind === 'contract') {
+        setContractOffers(
+          await loadSoldContractOffers(characterId, productTypeID, linkedContractIds)
+        );
       } else {
         const result = await loadOrders(characterId);
         setOpenOrders(result.cached?.data ?? []);
@@ -128,6 +138,24 @@ export function useSaleLinking(
         transactionId: txn.transaction_id,
         quantity: txn.quantity,
         unitPrice: txn.unit_price,
+        linkedAt: now,
+        updatedAt: now,
+      });
+      scheduleSync(characterId, { collections: ['productionSaleLinks'] });
+    } catch {}
+    closePicker();
+  }
+
+  async function linkContract(runId: string, offer: SoldContractOffer) {
+    const now = Date.now();
+    try {
+      await db.productionSaleLinks.add({
+        id: `${characterId}:contract:${offer.contractId}`,
+        characterId,
+        runId,
+        contractId: offer.contractId,
+        quantity: offer.quantity,
+        unitPrice: offer.unitPrice,
         linkedAt: now,
         updatedAt: now,
       });
@@ -206,6 +234,7 @@ export function useSaleLinking(
     pickerLoading,
     saleCandidates,
     watchCandidates,
+    contractOffers,
     manualSale,
     setManualSaleForm,
     refreshingRunId,
@@ -216,6 +245,7 @@ export function useSaleLinking(
     closeManualSale,
     saveManualSale,
     linkPastSale,
+    linkContract,
     watchOpenOrder,
     refreshWatches,
     confirmDeleteRun: (runId: string) => runDelete.confirmDeleteRun(characterId, runId),

@@ -309,6 +309,11 @@ export const ESI_REGISTRY = {
     scope: 'esi-contracts.read_character_contracts.v1',
     group: 'contracts',
   },
+  getCharacterContractBids: {
+    route: '/characters/{character_id}/contracts/{contract_id}/bids',
+    scope: 'esi-contracts.read_character_contracts.v1',
+    group: 'contracts',
+  },
   getPublicContractItems: {
     route: '/contracts/public/items/{contract_id}',
     scope: PUBLIC,

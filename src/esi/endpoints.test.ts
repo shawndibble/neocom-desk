@@ -33,6 +33,7 @@ import {
   getCharacterCalendarEvent,
   getCharacterContracts,
   getCharacterContractItems,
+  getCharacterContractBids,
   getCharacterOrders,
   getCharacterOrderHistory,
   getCharacterIndustryJobs,
@@ -1012,6 +1013,22 @@ describe('contracts', () => {
     expect(result.data).toEqual([
       { record_id: 1, type_id: 34, quantity: 100, is_included: true, is_singleton: false },
       { record_id: 2, type_id: 35, quantity: 1, is_included: false, is_singleton: false },
+    ]);
+  });
+});
+
+describe('contract bids', () => {
+  it('getCharacterContractBids returns the bids placed on a contract', async () => {
+    server.use(
+      authedJson(`/characters/${CHARACTER_ID}/contracts/777/bids`, [
+        { bid_id: 1, amount: 5_000_000, date_bid: '2026-12-01T10:00:00Z', bidder_id: 99 },
+      ])
+    );
+
+    const result = await getCharacterContractBids(CHARACTER_ID, 777);
+
+    expect(result.data).toEqual([
+      { bid_id: 1, amount: 5_000_000, date_bid: '2026-12-01T10:00:00Z', bidder_id: 99 },
     ]);
   });
 });

@@ -119,6 +119,7 @@ export function soldActionsColumn<Row extends ProductionRunSummary>(
       <SoldSplitButton
         onSold={() => void sale.openPicker(r.run.id, r.run.productTypeID, 'sale')}
         onWatch={() => void sale.openPicker(r.run.id, r.run.productTypeID, 'watch')}
+        onContract={() => void sale.openPicker(r.run.id, r.run.productTypeID, 'contract')}
         onManual={() => sale.openManualSale(r.run.id)}
         onLost={() => runLoss.openLoss(r)}
         losses={r.losses}

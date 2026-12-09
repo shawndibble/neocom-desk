@@ -81,6 +81,25 @@ export function getCharacterContractItems(
   });
 }
 
+export interface ContractBid {
+  bid_id: number;
+  amount: number;
+  date_bid: string;
+  bidder_id: number;
+}
+
+export function getCharacterContractBids(
+  characterId: number,
+  contractId: number,
+  options: EndpointOptions = {}
+): Promise<EsiResult<ContractBid[]>> {
+  return esiFetch<ContractBid[]>(`/characters/${characterId}/contracts/${contractId}/bids`, {
+    ...options,
+    characterId,
+    endpointId: 'getCharacterContractBids',
+  });
+}
+
 export function getCorporationContractItems(
   characterId: number,
   corporationId: number,
