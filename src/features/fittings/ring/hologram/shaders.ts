@@ -401,7 +401,7 @@ void main() {
   vec3 mirror = textureLod(nebula, reflect(-toEye, normal), roughness * 7.0).rgb;
   vec3 reflectance = mix(specularTint, vec3(1.0), fresnel) * (0.2 + 0.8 * gloss);
   float rim = pow(1.0 - facing, 3.0);
-  vec3 light = albedo * shade + mix(specularTint, vec3(1.0, 0.72, 0.36), 0.75) * highlight * 2.2 + toLinear(mix(mirror, vec3(dot(mirror, vec3(0.33))), 0.6)) * reflectance * 0.3 * cavity * mix(0.4, 1.0, lit) + vec3(0.3) * 0.08 * back * rim + vec3(0.3) * 0.08 * rim * back;
+  vec3 light = albedo * shade + mix(specularTint, vec3(1.0, 0.72, 0.36), 0.75) * highlight * 0.8 + toLinear(mix(mirror, vec3(dot(mirror, vec3(0.33))), 0.6)) * reflectance * 0.2 * cavity * mix(0.4, 1.0, lit) + vec3(0.3) * 0.08 * back * rim + vec3(0.3) * 0.08 * rim * back;
   float pulse = 0.78 + 0.22 * sin(time * 3.0 + hash(floor(point * 70.0)) * 6.28);
   light += pow(texel.a, 1.5) * pulse * vec3(4.0, 1.9, 0.6);
   float edge = smoothstep(0.035, 0.0, behind);
