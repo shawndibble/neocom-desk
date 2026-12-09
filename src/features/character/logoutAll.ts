@@ -1,4 +1,4 @@
-import { sizeBucket } from '@/app/featureEvents';
+import { sizeBucket } from '@/lib/sizeBucket';
 import { db } from '@/db';
 import { reportUsage } from '@/lib/reportUsage';
 import { signOutOfSync } from '@/sync';

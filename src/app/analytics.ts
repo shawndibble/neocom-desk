@@ -1,7 +1,8 @@
 import type { CaptureResult, PostHog } from 'posthog-js';
 import { useAnalyticsEnabled } from './analyticsPref';
 import { whenPageIdle } from './analyticsIdle';
-import { sizeBucket, type FeatureEventName, type FeatureEvents } from './featureEvents';
+import { sizeBucket } from '@/lib/sizeBucket';
+import type { FeatureEventName, FeatureEvents } from './featureEvents';
 
 export interface AnalyticsEnv {
   MODE?: string;

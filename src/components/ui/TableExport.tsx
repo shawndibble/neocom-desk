@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { sizeBucket } from '@/app/featureEvents';
+import { sizeBucket } from '@/lib/sizeBucket';
 import { reportUsage } from '@/lib/reportUsage';
 import { exportRows, type ExportFormat } from '@/lib/downloadCsv';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './DropdownMenu';

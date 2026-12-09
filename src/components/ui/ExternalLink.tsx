@@ -1,17 +1,10 @@
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '@/lib/cx';
+import { knownHostOf } from '@/lib/externalHost';
 import { reportUsage } from '@/lib/reportUsage';
 import { focusRingClassName, inlineLinkClassName, interactiveClassName } from './controlStyles';
 import { External } from './icons';
-
-function hostOf(href: string): string {
-  try {
-    return new URL(href, 'https://neocomdesk.com').hostname;
-  } catch {
-    return 'unknown';
-  }
-}
 
 export function ExternalMark({ className }: { className?: string }) {
   const { t } = useTranslation();
@@ -64,7 +57,7 @@ export function ExternalLink({
       {...anchorProps}
       href={href}
       onClick={(event) => {
-        reportUsage('external_link_clicked', { host: hostOf(href) });
+        reportUsage('external_link_clicked', { host: knownHostOf(href) });
         onClick?.(event);
       }}
       target="_blank"

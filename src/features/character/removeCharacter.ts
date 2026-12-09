@@ -1,4 +1,4 @@
-import { sizeBucket } from '@/app/featureEvents';
+import { sizeBucket } from '@/lib/sizeBucket';
 import { reportUsage } from '@/lib/reportUsage';
 import { captureException } from '@sentry/react';
 import { dropCharacterHubEntry } from '@/features/market/tradeHubActions';

@@ -3,7 +3,7 @@ import type { CharacterRecord } from '@/db';
 import { db } from '@/db';
 import { backfillAccountWideData, scheduleSync } from '@/sync';
 import { requestPersistenceOnce } from '@/lib/persistStorage';
-import { sizeBucket } from '@/app/featureEvents';
+import { sizeBucket } from '@/lib/sizeBucket';
 import { reportUsage } from '@/lib/reportUsage';
 
 export async function addCharacter(params: {
