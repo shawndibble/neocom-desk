@@ -15204,12 +15204,14 @@
         "limitedSales": "Limited by sales: some items stop at a realistic share of a week's sales.",
         "limitedSpace": "The hold is full; space is the limit.",
         "limitedBudget": "Your Max spend is the limit.",
-        "limitedSlots": "Your free order slots are the limit: items past them are left off.",
+        "limitedSlots": "Your free order slots are the limit: items past them are left off. Raise the Order slots number to list more.",
         "selectHint": "Select an item to see its price math."
       },
       "fill": {
         "title": "Fill the free space",
         "find": "Find items to fill it",
+        "findInstant": "Find items to sell instantly",
+        "findInstantNote": "Looks for items you can sell straight into buy orders at the destination. They need no order slot, so they work when your slots are used up.",
         "findNote": "Checks every category on this lane, in batches, for items that fit the free {{m3}} m³. Each batch makes many market requests, so it only runs when you ask.",
         "error": "Couldn't scan for more items.",
         "running": "Batch {{batch}} · {{m3}} m³ free",
@@ -15240,6 +15242,9 @@
       "fillHoldNothing": "No manual changes to reset",
       "orderSlots": "Order slots",
       "slotsFree": "{{free}} free of {{total}}",
+      "slotsEdit": "Edit the number of order slots to plan for",
+      "slotsFreeOf": "free of {{total}}",
+      "slotsPlanningMore": "You have {{free}} free right now. Planning for more means some of these orders wait until slots open up.",
       "loop": {
         "shapeLabel": "Trip shape",
         "shapes": {

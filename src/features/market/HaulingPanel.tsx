@@ -65,6 +65,7 @@ import {
   HaulingTripSummary,
 } from './HaulingTripRail';
 import { useHaulingBudget, useHaulingCargo } from './haulingCargo';
+import { plannedSlots, slotLimitAfterEdit, useHaulingSlotLimit } from './haulingSlotLimit';
 import {
   DEFAULT_HAULING_FILTER,
   useHaulingFilterPref,
@@ -302,7 +303,11 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
     params.maxprice
   );
   const fees = useHaulingFees(activeCharacterId);
-  const { slots: orderSlots, reload: reloadSlots } = useOrderSlots(activeCharacterId);
+  const { slots: actualSlots, reload: reloadSlots } = useOrderSlots(activeCharacterId);
+  const slotLimit = useHaulingSlotLimit((s) => s.value);
+  const setSlotLimit = useHaulingSlotLimit((s) => s.setValue);
+  useHydratedStore(useHaulingSlotLimit);
+  const orderSlots = plannedSlots(actualSlots, slotLimit);
   const loopPicker = useLoopColumnPicker();
   const listingSlots = instant ? null : orderSlots;
 
@@ -645,6 +650,10 @@ export function HaulingPanel({ onRefreshInfoChange }: HaulingPanelProps) {
         cargoValueAfterFill={fillOffer.cargoValueAfterFill}
         freeM3={freeM3}
         orderSlots={listingSlots}
+        actualFreeSlots={actualSlots?.free}
+        onSlotLimit={(typed) =>
+          void setSlotLimit(slotLimitAfterEdit(typed, actualSlots?.free ?? typed))
+        }
       />
       {fillOffered && (fill.requested || freeM3 >= 1) && (
         <HaulingFillList

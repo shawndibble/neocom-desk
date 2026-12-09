@@ -123,10 +123,10 @@ export function useHaulingFill({
     ).data ?? null;
 
   const { find: findFresh, more: findMore, reset: resetScan } = scan;
-  const find = () => {
+  const find = (runMode?: HaulMode) => {
     setUnticked(NO_IDS);
     setLastAdded(null);
-    findFresh();
+    findFresh(runMode);
   };
   const more = () => {
     setLastAdded(null);
@@ -166,6 +166,7 @@ export function useHaulingFill({
     find,
     more,
     stop: scan.stop,
+    fillMode: scan.mode,
     toggle,
     markAdded,
     reset,
@@ -276,7 +277,8 @@ export function useHaulingFillOffer(
     items,
     ticked: new Set(offerLines.filter((l) => !fill.unticked.has(l.typeId)).map((l) => l.typeId)),
     onToggle: fill.toggle,
-    onFind: fill.find,
+    onFind: () => fill.find(),
+    onFindInstant: fill.fillMode === 'instant' ? undefined : () => fill.find('instant'),
     onMore: fill.more,
     onStop: fill.stop,
     onAdd: add,
