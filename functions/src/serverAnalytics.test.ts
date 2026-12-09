@@ -38,6 +38,7 @@ describe('trackServer', () => {
         outcome: 'ok',
         code: 'ok',
         $process_person_profile: false,
+        $geoip_disable: true,
         $lib: 'neocom-desk-functions',
       },
     });
