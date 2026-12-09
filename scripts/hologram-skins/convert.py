@@ -91,7 +91,7 @@ def decal_colour(item, size):
     return (albedo * (1 - weight) + fresnel * weight).astype(np.uint8)
 
 
-def mask(path, size):
+def red_plane(path, size):
     _, bgra = decode(Path(path).read_bytes())
     return resized(bgra[:, :, 2], size)
 
@@ -104,7 +104,7 @@ def decals(manifest_path, out_dir):
         try:
             size = (CELL, CELL)
             cells = [
-                np.dstack([decal_colour(item, size), mask(item["mask"], size)])
+                np.dstack([decal_colour(item, size), red_plane(item["mask"], size)])
                 for item in entry["items"]
             ]
             Image.fromarray(np.vstack(cells), "RGBA").save(
