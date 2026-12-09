@@ -100,8 +100,7 @@ function MinerLines() {
     systemName: () => 'Efa',
     payeeDisplayName: () => t('miningTax.corpBook.payeeName', { corp: CORP_NAME }),
     corpStateLabel,
-    characterWidthClass: 'sm:w-28',
-    statusWidthClass: 'sm:w-32',
+    widths: { character: 'sm:w-28', date: 'sm:w-28', ore: 'sm:w-14', status: 'sm:w-32' },
   });
   return (
     <Panel padded={false}>

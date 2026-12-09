@@ -34,6 +34,7 @@ import type { CorpRowInfo } from '@/features/miningTax/corpBook/corpRows';
 import { displayPlaceLabel } from './assignmentLabel';
 import { OreIcon } from './OreIcon';
 import { PayeeCell } from './PayeeCell';
+import { MAX_ORE_ICONS, type TaxColumnWidths } from './taxColumnWidths';
 import { formatCount } from '@/lib/formatCount';
 import type { TaxColumnId } from './taxColumns';
 
@@ -62,8 +63,7 @@ interface UseTaxColumnsInput {
   systemName: (dr: DisplayRow) => string;
   payeeDisplayName: (dr: DisplayRow) => string;
   corpStateLabel: (corp: CorpRowInfo) => string;
-  characterWidthClass: string;
-  statusWidthClass: string;
+  widths: TaxColumnWidths;
 }
 
 export function useTaxColumns({
@@ -85,8 +85,7 @@ export function useTaxColumns({
   systemName,
   payeeDisplayName,
   corpStateLabel,
-  characterWidthClass,
-  statusWidthClass,
+  widths,
 }: UseTaxColumnsInput) {
   const { t } = useTranslation();
   return useMemo(() => {
@@ -123,7 +122,7 @@ export function useTaxColumns({
 
     const oreColumn: DataTableColumn<DisplayRow> = {
       id: 'ore',
-      headerCellClassName: 'sm:w-40',
+      headerCellClassName: widths.ore,
       header: t('miningTax.oreColumn'),
       render: (dr) =>
         withDayLines(
@@ -135,7 +134,7 @@ export function useTaxColumns({
           ) : (
             <span className="inline-flex items-center gap-0.5">
               {oreTypeIdsOf(dr)
-                .slice(0, 5)
+                .slice(0, MAX_ORE_ICONS)
                 .map((typeId) => (
                   <Tooltip key={typeId} content={typeNames?.get(typeId) ?? `#${typeId}`}>
                     <span tabIndex={0}>
@@ -186,7 +185,7 @@ export function useTaxColumns({
         ? [
             {
               id: 'character',
-              headerCellClassName: characterWidthClass,
+              headerCellClassName: widths.character,
               header: t('miningTax.characterColumn'),
               className: 'sm:truncate',
               render: (dr: DisplayRow) => (
@@ -200,7 +199,7 @@ export function useTaxColumns({
         : []),
       {
         id: 'date',
-        headerCellClassName: 'sm:w-36',
+        headerCellClassName: widths.date,
         header: t('miningTax.dateColumn'),
         headerTooltip: t('miningTax.dateEveHint'),
         className: 'whitespace-nowrap',
@@ -304,7 +303,7 @@ export function useTaxColumns({
       },
       {
         id: 'status',
-        headerCellClassName: statusWidthClass,
+        headerCellClassName: widths.status,
         align: isPhone ? undefined : 'right',
         className: 'sm:pr-3!',
         header: t('miningTax.statusColumn'),
@@ -380,7 +379,6 @@ export function useTaxColumns({
     systemName,
     payeeDisplayName,
     corpStateLabel,
-    characterWidthClass,
-    statusWidthClass,
+    widths,
   ]);
 }

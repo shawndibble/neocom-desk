@@ -25,10 +25,7 @@ export function PayeeCell({ name, label, isPhone }: PayeeCellProps) {
         </span>
         {label && (
           <span className="relative max-w-full min-w-0 truncate pl-3 text-text-dim">
-            <span aria-hidden="true" className="absolute left-1">
-              ·
-            </span>
-            <span className="sr-only"> · </span>
+            <span className="absolute left-1"> · </span>
             <HintText content={label} desktopOnly onlyWhenTruncated>
               {label}
             </HintText>
