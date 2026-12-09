@@ -15,7 +15,7 @@ describe('AnalyticsPanel', () => {
   it('is on by default and writes the device-local row when turned off', async () => {
     const user = userEvent.setup();
     render(<AnalyticsPanel />);
-    const box = await screen.findByRole('checkbox', { name: /send page views/i });
+    const box = await screen.findByRole('checkbox', { name: /send usage statistics/i });
     expect(box).toBeChecked();
 
     await user.click(box);
@@ -28,6 +28,8 @@ describe('AnalyticsPanel', () => {
   it('shows a stored off choice', async () => {
     await db.settings.put({ key: 'analyticsEnabled', value: false });
     render(<AnalyticsPanel />);
-    expect(await screen.findByRole('checkbox', { name: /send page views/i })).not.toBeChecked();
+    expect(
+      await screen.findByRole('checkbox', { name: /send usage statistics/i })
+    ).not.toBeChecked();
   });
 });

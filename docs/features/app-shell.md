@@ -184,7 +184,7 @@ After a real page change focus moves to the new page's `<h1>` without scrolling 
 
 ## Analytics (`src/app/analytics.ts`)
 
-Firebase Analytics (GA4) `page_view` on every route change, only when `VITE_FIREBASE_MEASUREMENT_ID` is set, not in tests, and `isSupported()` (`:24`; lazy-imported, kept out of the startup bundle by `bootImportGraph.test.ts`). `page_path` is the route _pattern_ (`pagePathFor`, so `/skills/plans/:planId`); the redirect-only path of a tabbed page is skipped (`isTabRedirectPath`). `page_location` is the full `window.location.href` including the query string (`:71`). Failures drop the event silently.
+PostHog (`posthog-js`, lazy-imported on first event) `$pageview` on every route change and `trackFeature(name, props)` for feature use, only when `VITE_POSTHOG_KEY` is set and not in tests, and only while the device-local `analyticsEnabled` switch is on. Anonymous (`person_profiles: 'never'`, no IP), with autocapture, session recording, surveys, flags and exception capture off. `page_path` is the route _pattern_ (`pagePathFor`, so `/skills/plans/:planId`); the redirect-only path of a tabbed page is skipped (`isTabRedirectPath`). A `before_send` pins `$current_url` and `$pathname` to that pattern and strips referrer, campaign and session-entry keys, so a Share Link id or query never leaves the device. Feature events are the typed list in `src/app/featureEvents.ts`; add a name there before calling `trackFeature`. Failures drop the event silently.
 
 ## Help & FAQ (`/help`, `src/routes/Help.tsx:15`)
 

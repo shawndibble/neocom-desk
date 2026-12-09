@@ -158,7 +158,7 @@ It never receives a refresh token except the opt-in grants listed in
    `VITE_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_APP_ID`,
    `_STORAGE_BUCKET`, `_MESSAGING_SENDER_ID`. For push notifications also
    generate a Web Push key pair (Project settings, Cloud Messaging) and set
-   `VITE_FIREBASE_VAPID_KEY`. `VITE_FIREBASE_MEASUREMENT_ID` (Google Analytics)
+   `VITE_FIREBASE_VAPID_KEY`. `VITE_POSTHOG_KEY` (PostHog usage analytics)
    and `VITE_SENTRY_DSN` are optional; leave them empty to disable both.
 4. Point the CLI at your project: edit `.firebaserc` and replace
    `neocom-desk` with your project ID (or run `firebase use --add`).
@@ -172,6 +172,9 @@ It never receives a refresh token except the opt-in grants listed in
 
    The functions refuse to deploy or start without it, so tokens minted for
    other EVE apps are rejected.
+   Optional: add `POSTHOG_KEY=<phc_ project key>` (and `POSTHOG_HOST` for the EU
+   region) to the same file to send anonymous backend usage events to PostHog.
+   Left unset, nothing is sent.
 
 6. Create the alerts encryption key. It is a secret holding 32 random bytes,
    base64-encoded:
