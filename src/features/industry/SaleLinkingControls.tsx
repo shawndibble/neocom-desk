@@ -14,7 +14,7 @@ import {
   Spinner,
 } from '@/components/ui';
 import * as Icon from '@/components/ui/icons';
-import type { MarketOrder, WalletTransaction } from '@/esi/endpoints';
+import type { MarketOrder } from '@/esi/endpoints';
 import type { ProductionLossRecord } from '@/db';
 import type { SaleLinking } from './useSaleLinking';
 import { SourcingInput } from './SourcingInput';
@@ -27,6 +27,7 @@ import { DialogFooter } from '@/components/ui/DialogFooter';
 export function SoldSplitButton({
   onSold,
   onWatch,
+  onContract,
   onManual,
   onLost,
   losses = [],
@@ -39,6 +40,7 @@ export function SoldSplitButton({
 }: {
   onSold: () => void;
   onWatch: () => void;
+  onContract: () => void;
   onManual: () => void;
   onLost: () => void;
   losses?: readonly ProductionLossRecord[];
@@ -67,6 +69,7 @@ export function SoldSplitButton({
             />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={onContract}>{t('industry.linkContract')}</DropdownMenuItem>
             <DropdownMenuItem onSelect={onWatch}>{t('industry.watchOpenOrder')}</DropdownMenuItem>
             <DropdownMenuItem onSelect={onManual}>{t('industry.manualSale')}</DropdownMenuItem>
             <DropdownMenuItem onSelect={onLost}>{t('industry.markAsLostMenu')}</DropdownMenuItem>
@@ -113,41 +116,55 @@ export function SoldSplitButton({
   );
 }
 
-function SalePicker({
-  candidates,
-  onLink,
+interface SaleOfferRow {
+  key: number;
+  quantity: number;
+  unitPrice: number;
+  at: string;
+  onLink: () => void;
+}
+
+function SaleOfferList({
+  rows,
+  emptyTitle,
+  note,
 }: {
-  candidates: WalletTransaction[];
-  onLink: (txn: WalletTransaction) => void;
+  rows: SaleOfferRow[];
+  emptyTitle: string;
+  note?: string;
 }) {
   const { t } = useTranslation();
   const timeZone = useTimeZone();
-  if (candidates.length === 0) {
-    return <EmptyState title={t('industry.noPastSalesToLink')} className="py-4" />;
-  }
   return (
-    <ul className="space-y-1">
-      {candidates.map((txn) => (
-        <li
-          key={txn.transaction_id}
-          className="flex items-center justify-between gap-2 rounded-xs border border-line px-2.5 py-1.5 text-[0.6875rem]"
-        >
-          <span>
-            {t('industry.linkedSaleRow', {
-              quantity: txn.quantity,
-              price: formatIsk(txn.unit_price),
-            })}
-            {' — '}
-            {formatIsk(txn.quantity * txn.unit_price)}
-            {' — '}
-            {formatDateOnly(new Date(txn.date), timeZone)}
-          </span>
-          <Button size="sm" onClick={() => onLink(txn)}>
-            {t('industry.link')}
-          </Button>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-2">
+      {note && <p className="text-[0.6875rem] text-text-dim">{note}</p>}
+      {rows.length === 0 ? (
+        <EmptyState title={emptyTitle} className="py-4" />
+      ) : (
+        <ul className="space-y-1">
+          {rows.map((row) => (
+            <li
+              key={row.key}
+              className="flex items-center justify-between gap-2 rounded-xs border border-line px-2.5 py-1.5 text-[0.6875rem]"
+            >
+              <span>
+                {t('industry.linkedSaleRow', {
+                  quantity: row.quantity,
+                  price: formatIsk(row.unitPrice),
+                })}
+                {' — '}
+                {formatIsk(row.quantity * row.unitPrice)}
+                {' — '}
+                {formatDateOnly(new Date(row.at), timeZone)}
+              </span>
+              <Button size="sm" onClick={row.onLink}>
+                {t('industry.link')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -203,9 +220,27 @@ export function SaleLinkingModals({ sale }: { sale: SaleLinking }) {
               <Spinner size="sm" label={t('common.loading')} />
             </div>
           ) : sale.picker.kind === 'sale' ? (
-            <SalePicker
-              candidates={sale.saleCandidates}
-              onLink={(txn) => void sale.linkPastSale(sale.picker!.runId, txn)}
+            <SaleOfferList
+              emptyTitle={t('industry.noPastSalesToLink')}
+              rows={sale.saleCandidates.map((txn) => ({
+                key: txn.transaction_id,
+                quantity: txn.quantity,
+                unitPrice: txn.unit_price,
+                at: txn.date,
+                onLink: () => void sale.linkPastSale(sale.picker!.runId, txn),
+              }))}
+            />
+          ) : sale.picker.kind === 'contract' ? (
+            <SaleOfferList
+              emptyTitle={t('industry.noContractsToLink')}
+              note={sale.contractLoad.incomplete ? t('industry.contractsIncomplete') : undefined}
+              rows={sale.contractLoad.offers.map((offer) => ({
+                key: offer.contractId,
+                quantity: offer.quantity,
+                unitPrice: offer.unitPrice,
+                at: offer.soldAt,
+                onLink: () => void sale.linkContract(sale.picker!.runId, offer),
+              }))}
             />
           ) : (
             <WatchPicker

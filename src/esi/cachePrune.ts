@@ -69,6 +69,11 @@ export const PRUNE_RULES: readonly PruneRule[] = [
     maxAgeMs: STATIC_RETENTION_MS,
     referencedBy: [{ listKey: 'contracts', idField: 'contract_id' }],
   },
+  {
+    pattern: /^contract-bids:(\d+)$/,
+    maxAgeMs: STATIC_RETENTION_MS,
+    referencedBy: [{ listKey: 'contracts', idField: 'contract_id' }],
+  },
   { pattern: /^share:/, maxAgeMs: SHARE_COPY_RETENTION_MS },
   { pattern: /^pilot-kills:\d+$/, maxAgeMs: PILOT_KILLS_RETENTION_MS },
   { pattern: /^pilot-id:.+$/, maxAgeMs: STATIC_RETENTION_MS },
