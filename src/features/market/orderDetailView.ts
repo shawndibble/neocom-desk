@@ -9,7 +9,6 @@ import type { OrderAdvice } from './orderAdvice';
 import type { HubBuyPrice, ReprocessingInput } from './orderExits';
 import type { PriceHistoryResult } from './priceHistory';
 import { stationPriceKey } from './stationPriceKey';
-import { doThisPrice, orderDoThis } from './orderDoThis';
 
 export type OrderDetailSnapshot = Pick<
   OpenOrdersPageSnapshot,
@@ -79,23 +78,11 @@ export function relistFees(
   return { salesTax: tax, brokerFee: row.floor.relist - row.costBasis.unitCost - tax };
 }
 
-export interface VerdictFigures {
-  copyPrice: number | null;
-  keepPerUnit: number | null;
-}
-
-export function verdictFigures(row: OpenOrderRow, advice: OrderAdvice): VerdictFigures {
-  const { verdict } = advice;
-  const copyPrice = doThisPrice(orderDoThis(row, advice));
-  const keepPerUnit =
-    row.isBuyOrder || !row.floor
-      ? null
-      : verdict?.kind === 'matchThem' && verdict.amount !== null
-        ? verdict.amount
-        : verdict?.kind === 'raisePrice'
-          ? row.price - row.floor.relist
-          : row.price - row.floor.fill;
-  return { copyPrice, keepPerUnit };
+export function keepPerUnit(row: OpenOrderRow, verdict: OrderAdvice['verdict']): number | null {
+  if (row.isBuyOrder || !row.floor) return null;
+  if (verdict?.kind === 'matchThem' && verdict.amount !== null) return verdict.amount;
+  if (verdict?.kind === 'raisePrice') return row.price - row.floor.relist;
+  return row.price - row.floor.fill;
 }
 
 export function assembleOrderDetailView(

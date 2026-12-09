@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   assembleOrderDetailView,
-  verdictFigures,
+  keepPerUnit,
   type OrderDetailCacheContents,
   type OrderDetailSnapshot,
 } from './orderDetailView';
@@ -351,8 +351,12 @@ describe('assembleOrderDetailView', () => {
   });
 });
 
-describe('verdictFigures', () => {
-  const call = (row: ReturnType<typeof openOrderRow>) => verdictFigures(row, adviseOrder(row));
+describe('Order Detail copy price and keep per unit', () => {
+  const figures = (row: ReturnType<typeof openOrderRow>, advice = adviseOrder(row)) => ({
+    copyPrice: doThisPrice(orderDoThis(row, advice)),
+    keepPerUnit: keepPerUnit(row, advice.verdict),
+  });
+  const call = (row: ReturnType<typeof openOrderRow>) => figures(row);
   const UNDERCUT = {
     problem: 'undercutStation' as const,
     problems: ['undercutStation' as const],
@@ -389,7 +393,6 @@ describe('verdictFigures', () => {
   it('copies the same one-tick undercut the row offers when there is no floor, and keeps nothing it cannot know', () => {
     const row = openOrderRow(UNDERCUT);
     expect(call(row)).toEqual({ copyPrice: 449.9, keepPerUnit: null });
-    expect(call(row).copyPrice).toBe(doThisPrice(orderDoThis(row)));
   });
 
   it('copies one tick over the rival bid for an outbid buy order', () => {
@@ -409,6 +412,6 @@ describe('verdictFigures', () => {
       ...adviseOrder(row),
       verdict: { kind: 'raisePrice' as const, amount: 200, price: null },
     };
-    expect(verdictFigures(row, advice).copyPrice).toBeNull();
+    expect(figures(row, advice).copyPrice).toBeNull();
   });
 });

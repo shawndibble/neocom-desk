@@ -21,6 +21,8 @@ import { historyPoint as buildHistoryPoint } from '@/engine/market/__fixtures__/
 import { characterModifiers, NO_CHARACTER_MODIFIERS } from '@/engine/industry/characterModifiers';
 import { loadMutaplasmids } from '@/sde/loadSde';
 import { resetMutaplasmidLookupForTests } from '@/features/abyssal/mutaplasmidData';
+import { WorkThroughContext } from './workThroughContext';
+import type { WorkThrough } from './useWorkThrough';
 
 const { NO_ABYSSAL } = vi.hoisted(() => ({
   NO_ABYSSAL: { attributeNames: {}, mutaplasmids: {}, abyssalTypeIds: [] as number[] },
@@ -844,6 +846,58 @@ describe('OrderDetailModal', () => {
         'Copy 449.90',
       ]);
     });
+
+    it.each([
+      [{ kind: 'price' as const, price: 449.8 }, ['Copy 449.80']],
+      [{ kind: 'noRival' as const }, []],
+    ])(
+      'copies the click-time book price, not the row price, while walking (%o)',
+      (preview, copies) => {
+        const workThrough: WorkThrough = {
+          running: true,
+          currentId: UNDERCUT_ROW.orderId,
+          queueCount: 1,
+          progress: { current: UNDERCUT_ROW, position: 1, total: 1 },
+          handled: new Map(),
+          notChangedIds: new Set(),
+          preview,
+          start: vi.fn(),
+          stop: vi.fn(),
+          next: vi.fn(),
+        };
+        render(
+          <WorkThroughContext.Provider
+            value={{ workThrough, canOpenInEve: () => false, manyOwners: false }}
+          >
+            <MemoryRouter>
+              <FakeItemActions actions={fakeItemActions()}>
+                <OrderDetailContent
+                  row={UNDERCUT_ROW}
+                  deep={null}
+                  loadingDeep={false}
+                  history={null}
+                  stationChecked
+                  stationsLoaded
+                  regionJumps={undefined}
+                  stationNameFor={(locationId) => `Station ${locationId}`}
+                  structureMarket={null}
+                  reprocessing={undefined}
+                  hubs={undefined}
+                  hubsFailed={false}
+                  relistFees={null}
+                  onCheckDeeper={vi.fn()}
+                  onClose={vi.fn()}
+                  walking
+                />
+              </FakeItemActions>
+            </MemoryRouter>
+          </WorkThroughContext.Provider>
+        );
+        expect(
+          screen.queryAllByRole('button', { name: /^Copy / }).map((b) => b.textContent)
+        ).toEqual(copies);
+      }
+    );
 
     it('names reprocessing as not built rather than estimating it', () => {
       renderModal({ row: UNDERCUT_ROW, stationChecked: true });
