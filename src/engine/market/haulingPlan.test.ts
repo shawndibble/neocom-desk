@@ -164,6 +164,33 @@ describe('planTrip', () => {
     expect(plan.binding).toBe('slots');
   });
 
+  it('spends scarce order slots on the items that earn the most, not the densest', () => {
+    const bulky = (typeId: number, expectedPrice: number) =>
+      candidate({
+        typeId,
+        unitVolumeM3: 100,
+        demandCapUnits: 5,
+        buyLadder: [{ price: 500_000, units: 100_000, orders: 1 }],
+        expectedPrice,
+      });
+    const plan = planTrip({
+      candidates: [
+        candidate({ typeId: 1, unitVolumeM3: 0.001, demandCapUnits: 100 }),
+        bulky(2, 1_000_000),
+        bulky(3, 1_100_000),
+      ],
+      holds: anyHold(1000),
+      budgetIsk: null,
+      fees: FEES,
+      overrides: NO_OVERRIDES,
+      orderSlots: 2,
+    });
+    const byId = new Map(plan.lines.map((l) => [l.typeId, l]));
+    expect(byId.get(1)).toMatchObject({ quantity: 0, limitedBy: 'slots' });
+    expect(byId.get(2)!.quantity).toBeGreaterThan(0);
+    expect(byId.get(3)!.quantity).toBeGreaterThan(0);
+  });
+
   it('counts a typed quantity against the free order slots', () => {
     const plan = planTrip({
       candidates: [candidate({ typeId: 1 }), candidate({ typeId: 2, expectedPrice: 200 })],

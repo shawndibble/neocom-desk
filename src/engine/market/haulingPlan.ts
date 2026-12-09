@@ -278,6 +278,13 @@ export function planTrip(input: PlanTripInput): TripPlan {
     }
   }
 
+  let slotsLeft =
+    input.orderSlots == null
+      ? Infinity
+      : input.orderSlots -
+        candidates.filter((c) => postsOrder(c) && (lines.get(c.typeId)?.quantity ?? 0) > 0).length;
+  const slotShare = slotsLeft > 0 && Number.isFinite(slotsLeft) ? 1 / slotsLeft : 0;
+
   const sized = auto.map((candidate) => {
     const supplyCap = profitableDepth(candidate, fees);
     const salesCap =
@@ -303,6 +310,9 @@ export function planTrip(input: PlanTripInput): TripPlan {
     if (remainingBudget !== null && remainingBudget > 0) {
       scarcity = Math.max(scarcity, atCap.cost / remainingBudget);
     }
+    if (postsOrder(candidate) && atCap.filled > 0) {
+      scarcity = Math.max(scarcity, slotShare);
+    }
     const score = scarcity > 0 ? atCap.profit / scarcity : atCap.profit;
     return {
       candidate,
@@ -313,11 +323,6 @@ export function planTrip(input: PlanTripInput): TripPlan {
   });
   sized.sort((a, b) => b.score - a.score);
 
-  let slotsLeft =
-    input.orderSlots == null
-      ? Infinity
-      : input.orderSlots -
-        candidates.filter((c) => postsOrder(c) && (lines.get(c.typeId)?.quantity ?? 0) > 0).length;
   for (const { candidate, cap, capLimit } of sized) {
     let quantity = cap;
     let limitedBy: QuantityLimit = capLimit;
