@@ -394,9 +394,7 @@ export function pickDecals(sets, centre, size, logos = {}) {
         mask:
           logo?.mask ??
           item.textures?.find(({ name }) => name === 'DecalTransparencyMap')?.resFilePath,
-        fresnel: isLogo
-          ? logo?.fresnel
-          : item.textures?.find(({ name }) => name === 'DecalFresnelMap')?.resFilePath,
+        fresnel: logo?.fresnel,
       };
     })
     .filter(({ albedo, mask }) => albedo && mask)

@@ -21,6 +21,7 @@ export interface ShownShip {
 }
 
 const SUPERSAMPLE = 2;
+const MAX_CANVAS = 2048;
 
 export async function showShip(
   canvas: HTMLCanvasElement,
@@ -78,7 +79,10 @@ export async function showShip(
   };
 
   const observer = new ResizeObserver(() => {
-    canvas.width = canvas.height = Math.round(canvas.clientWidth * SUPERSAMPLE);
+    canvas.width = canvas.height = Math.min(
+      MAX_CANVAS,
+      Math.round(canvas.clientWidth * SUPERSAMPLE)
+    );
     scene.draw(camera.eye, performance.now() / 1000);
     wake();
   });

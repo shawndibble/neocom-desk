@@ -208,7 +208,7 @@ for (const [hullName, picked] of Object.entries(decalPicks)) {
       items.push({
         albedo: await decalPath(albedo),
         mask: await decalPath(mask),
-        fresnel: fresnel ? await decalPath(fresnel) : null,
+        fresnel: fresnel ? await decalPath(fresnel).catch(() => null) : null,
       });
     decalManifest.push({ name: hullName, items });
   } catch (error) {

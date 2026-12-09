@@ -357,7 +357,7 @@ describe('pickDecals', () => {
     ]);
   });
 
-  it('carries a marking decal its fresnel map, and a logo its own', () => {
+  it('gives a logo its fresnel map and leaves a marking without one', () => {
     const marking = decal({
       textures: [...textures, { name: 'DecalFresnelMap', resFilePath: 'res:/f.dds' }],
     });
@@ -367,7 +367,7 @@ describe('pickDecals', () => {
     const base = { position: [0, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1] };
     const items = [marking, { name: 'primary_logo_right', usage: 6, ...base }];
     const picked = pickDecals([{ name: 'primary', items }], [0, 0, 0], 1, logos);
-    expect(picked.map(({ fresnel }) => fresnel)).toEqual(['res:/p_f.dds', 'res:/f.dds']);
+    expect(picked.map(({ fresnel }) => fresnel)).toEqual(['res:/p_f.dds', undefined]);
   });
 
   it('puts the logos before the markings', () => {
