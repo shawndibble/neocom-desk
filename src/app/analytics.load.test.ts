@@ -101,7 +101,6 @@ describe('analytics privacy', () => {
         person_profiles: 'never',
         save_referrer: false,
         save_campaign_params: false,
-        ip: false,
         respect_dnt: true,
       })
     );
@@ -119,6 +118,12 @@ describe('analytics privacy', () => {
     expect(sent?.properties.$current_url).toBe('https://neocomdesk.com/ships');
     expect(sent?.properties.$pathname).toBe('/ships');
     expect(JSON.stringify(sent)).not.toMatch(/abc234|Alice|#x/);
+  });
+
+  it('asks PostHog to skip the GeoIP lookup on every event', async () => {
+    await init();
+    const sent = beforeSend()(result({ $pathname: '/ships' }));
+    expect(sent?.properties.$geoip_disable).toBe(true);
   });
 
   it('strips the previous page path and the document title', async () => {
