@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { reportUsage } from '@/lib/reportUsage';
 import { Button } from './Button';
 import { NeedsConnection } from './NeedsConnection';
 
@@ -20,6 +22,7 @@ export function ReauthBanner({
   soleAction = false,
   compact = false,
 }: ReauthBannerProps) {
+  useEffect(() => reportUsage('reauth_prompted', {}), []);
   if (compact) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xs border border-line px-3 py-1.5">

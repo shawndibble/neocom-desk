@@ -1,4 +1,5 @@
 import { db } from '@/db';
+import { reportUsage } from './reportUsage';
 import { createSettingStore, type SettingStore } from './settingStore';
 
 const SYNCED_PREFIX = 'sync.';
@@ -38,6 +39,10 @@ export function createLocalSetting<T>(options: LocalSettingOptions<T>): LocalSet
     read: () => db.settings.get(key),
     write: async (value) => {
       await db.settings.put({ key, value });
+      reportUsage('setting_changed', {
+        setting: key,
+        ...(typeof value === 'boolean' ? { enabled: value } : {}),
+      });
     },
   });
 }

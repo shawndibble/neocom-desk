@@ -45,10 +45,15 @@ if (fs.existsSync(envFile)) {
 }
 
 const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-const ci = tryRun(npmCmd, ['ci'], { cwd: worktreePath, shell: process.platform === 'win32' });
-if (!ci.ok) {
-  printResult({ status: 'error', step: 'npm-ci', message: ci.stderr.trim().slice(-4000) });
-  process.exit(1);
+for (const dir of ['.', 'functions']) {
+  const ci = tryRun(npmCmd, ['ci'], {
+    cwd: path.join(worktreePath, dir),
+    shell: process.platform === 'win32',
+  });
+  if (!ci.ok) {
+    printResult({ status: 'error', step: 'npm-ci', message: ci.stderr.trim().slice(-4000) });
+    process.exit(1);
+  }
 }
 
 const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';

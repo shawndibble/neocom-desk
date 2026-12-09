@@ -1,6 +1,7 @@
 import { callerFromAuth, signedInCharacter, verifyAccessToken, type Caller } from './actorAuth.js';
 import { onCall, onRequest, HttpsError } from 'firebase-functions/v2/https';
 import { createActionGroup, type CallableHandler } from './callableRouter.js';
+import { trackServer } from './serverAnalytics.js';
 import { claimPlayerCharactersHandler } from './playerLayer.js';
 import { firestorePlayerLayerStore } from './playerLayerStore.js';
 import type { CallableAction } from './callableManifest.js';
@@ -396,7 +397,7 @@ export const mintFirebaseToken = onCall<{ accessToken?: unknown }>(
   }
 );
 
-const alertsActions = createActionGroup();
+const alertsActions = createActionGroup('alerts');
 const alertsAction = (name: CallableAction<'alerts'>, handler: CallableHandler): void => {
   alertsActions.register(name, handler);
 };
@@ -671,7 +672,7 @@ function callerOf(request: { auth?: { uid: string; token: Record<string, unknown
   return callerFromAuth(request.auth);
 }
 
-const communityActions = createActionGroup();
+const communityActions = createActionGroup('community');
 const communityAction = (name: CallableAction<'community'>, handler: CallableHandler): void => {
   communityActions.register(name, handler);
 };
@@ -849,7 +850,7 @@ const sharedPopsReadDeps = (): SharedPopsReadDeps => ({
   affiliations: sharedPopAffiliations,
 });
 
-const corpTaxBookActions = createActionGroup();
+const corpTaxBookActions = createActionGroup('corpTaxBook');
 const corpTaxBookAction = (name: CallableAction<'corpTaxBook'>, handler: CallableHandler): void => {
   corpTaxBookActions.register(name, handler);
 };
@@ -1121,6 +1122,17 @@ export const syncCorpTaxBooks = onSchedule(
     bookVersioned(async () => {
       const summary = await runScheduledCorpSyncs(corpSyncDeps(), esiSyncReader());
       logInfo('syncCorpTaxBooks finished', { ...summary });
+      await trackServer('corp_book_sync_run', {
+        grants: summary.grants,
+        synced: summary.synced,
+        skipped: summary.skipped,
+        stopped: summary.stopped,
+        budgetStopped: summary.budgetStopped,
+        feedersRead: summary.feeders.read,
+        feedersStale: summary.feeders.stale,
+        feedersSkipped: summary.feeders.skipped,
+        feedersDisconnected: summary.feeders.disconnected,
+      });
     })
 );
 
@@ -1376,7 +1388,7 @@ const vettingDeps = (): VettingDeps => ({
   logWarn,
 });
 
-const vettingActions = createActionGroup();
+const vettingActions = createActionGroup('vetting');
 const vettingAction = (name: CallableAction<'vetting'>, handler: CallableHandler): void => {
   vettingActions.register(name, handler);
 };

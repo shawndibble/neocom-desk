@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { cx } from '@/lib/cx';
 import { useFadeOnChange } from '@/lib/useFadeOnChange';
 import { useIsPhone } from '@/lib/useIsPhone';
+import { reportUsage } from '@/lib/reportUsage';
 import { useOverlayHistory } from '@/lib/useOverlayHistory';
 import { IconButton } from './IconButton';
 import { Close } from './icons';
@@ -58,6 +59,9 @@ export function SlideOver({
   const { t } = useTranslation();
   const isPhone = useIsPhone();
   useOverlayHistory(open, onClose, closeOnBack);
+  useEffect(() => {
+    if (open) reportUsage('dialog_opened', { kind: 'slideover' });
+  }, [open]);
   const opener = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     if (!open) return;

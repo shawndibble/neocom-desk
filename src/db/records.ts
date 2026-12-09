@@ -347,6 +347,9 @@ export interface ProductionSaleLinkRecord {
   characterId: number;
   runId: string;
   transactionId?: number;
+  auto?: boolean;
+  ignored?: boolean;
+  contractId?: number;
   quantity: number;
   unitPrice: number;
   linkedAt: number;

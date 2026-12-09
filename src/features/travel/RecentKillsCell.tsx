@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Spinner, plainTextActionClassName } from '@/components/ui';
 import type { KillTags, RecentKillLocation } from '@/engine/route/recentKills';
+import { formatDuration } from '@/lib/duration';
 import { zkillFailureKey } from '@/lib/zkillFailureKey';
 import { KillLocationModal } from './KillLocationModal';
 import type { RouteKillsCell } from './useRouteKills';
@@ -38,16 +39,17 @@ function LocationLine({
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const time = formatDuration(location.minutesSinceLast * 60);
   const text =
     location.name === null
       ? t('travel.kills.elsewhere', {
           count: location.count,
-          minutes: location.minutesSinceLast,
+          time,
         })
       : t('travel.kills.at', {
           count: location.count,
           location: location.name,
-          minutes: location.minutesSinceLast,
+          time,
         });
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">

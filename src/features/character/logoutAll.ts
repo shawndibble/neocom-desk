@@ -1,4 +1,6 @@
+import { sizeBucket } from '@/lib/sizeBucket';
 import { db } from '@/db';
+import { reportUsage } from '@/lib/reportUsage';
 import { signOutOfSync } from '@/sync';
 import { scheduleProjectionRebuild } from '@/features/notifications/projectionRebuildScheduler';
 import { unregisterProjectionRegistration } from '@/features/notifications/projectionUpload';
@@ -23,5 +25,6 @@ export async function logoutAllCharacters(
   if (syncConfigured) {
     await signOutOfSync(ids).catch(() => {});
   }
+  reportUsage('all_characters_logged_out', { characters: sizeBucket(ids.length) });
   return ids.length;
 }

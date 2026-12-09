@@ -10,8 +10,8 @@ import type { BlueprintCatalog } from './blueprintCatalog';
 import { ProductionLogPanel } from './ProductionLogPanel';
 import { FakeItemActions, fakeItemActions } from '@/features/market/__fixtures__/itemActions';
 
-const loadWalletTransactions = vi.hoisted(() => vi.fn());
-vi.mock('@/features/character/wallet', () => ({ loadWalletTransactions }));
+const loadWalletTransactionsHistory = vi.hoisted(() => vi.fn());
+vi.mock('@/features/character/wallet', () => ({ loadWalletTransactionsHistory }));
 
 const loadOrders = vi.hoisted(() => vi.fn());
 vi.mock('@/features/character/orders', () => ({ loadOrders }));
@@ -124,7 +124,7 @@ beforeEach(async () => {
   await db.productionRuns.clear();
   await db.productionSaleLinks.clear();
   await db.productionOrderWatches.clear();
-  loadWalletTransactions.mockReset().mockResolvedValue(null);
+  loadWalletTransactionsHistory.mockReset().mockResolvedValue(null);
   loadOrders.mockReset().mockResolvedValue({ cached: null, needsReauth: false });
 });
 
@@ -485,7 +485,7 @@ describe('ProductionLogPanel', () => {
 
   it("links a past sale directly from the runs table's Sold button", async () => {
     await addRun({ id: 'run-1' });
-    loadWalletTransactions.mockResolvedValue({
+    loadWalletTransactionsHistory.mockResolvedValue({
       data: [txn()],
       fetchedAt: new Date(),
       fromCache: false,

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useTranslation } from 'react-i18next';
 import { Toast } from '@/components/ui';
 import { OverviewEditContext, type OverviewEdit } from './editContext';
+import { reportUsage } from '@/lib/reportUsage';
 import { makeWidgetId } from './ids';
 import {
   addWidgetUndoable,
@@ -140,14 +141,17 @@ export function OverviewEditProvider({
         if (snapshot.current !== null) return;
         snapshot.current = snapshotLayout(layoutRef.current);
         setEditing(true);
+        reportUsage('board_customize', { step: 'started' });
       },
       done: () => {
         snapshot.current = null;
+        reportUsage('board_customize', { step: 'done' });
         setEditing(false);
         setToast((current) => (current?.inCustomize ? null : current));
       },
       cancel: () => {
         const before = snapshot.current;
+        reportUsage('board_customize', { step: 'cancelled' });
         snapshot.current = null;
         setEditing(false);
         setToast(null);
@@ -166,18 +170,27 @@ export function OverviewEditProvider({
         if (commitUndoable(result)) {
           const added = result?.layout.widgets.at(-1);
           if (added) flash(added.id);
+          reportUsage('widget_added', { widget: kind });
         }
       },
       remove: (id) => {
         planFocusAfterRemoval(id);
+        const removed = layoutRef.current.widgets.find((w) => w.id === id);
+        if (removed) reportUsage('widget_removed', { widget: removed.kind });
         if (!commitUndoable(removeWidgetUndoable(layoutRef.current, id))) {
           pendingFocus.current = null;
         }
       },
-      resize: (id, size) => void commitUndoable(resizeWidgetUndoable(layoutRef.current, id, size)),
+      resize: (id, size) => {
+        const resized = layoutRef.current.widgets.find((w) => w.id === id);
+        if (resized) reportUsage('widget_resized', { widget: resized.kind });
+        void commitUndoable(resizeWidgetUndoable(layoutRef.current, id, size));
+      },
       duplicate: (id) => {
         const result = duplicateWidgetUndoable(layoutRef.current, id, makeWidgetId);
         if (commitUndoable(result)) {
+          const original = layoutRef.current.widgets.find((w) => w.id === id);
+          if (original) reportUsage('widget_duplicated', { widget: original.kind });
           const copy = result?.layout.widgets[widgetIndex(id) + 1];
           if (copy) flash(copy.id);
         }

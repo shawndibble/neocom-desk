@@ -250,7 +250,7 @@ describe('Travel › Route Safety', () => {
       '2 player kills'
     );
     expect(
-      await uedama.findByText('2 kills at Stargate (Perimeter), last one 12 min ago')
+      await uedama.findByText('2 kills at Stargate (Perimeter), last one 12m ago')
     ).toBeInTheDocument();
     expect(uedama.getByText('On your route')).toBeInTheDocument();
     expect(uedama.getByText('Smartbombs involved')).toBeInTheDocument();

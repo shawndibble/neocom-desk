@@ -6,9 +6,12 @@
 dev`) — Shawn frequently has another agent working there at the same
   time, and editing it races with that. Branch into a sibling worktree
   first: `git worktree add ../neocom-desk.worktrees/<name> -b <branch> origin/develop` (or
-  `../neocom-desk-<short-name>`), then `npm ci` inside it — `node_modules`
-  isn't shared across worktrees. `scripts/next-ticket/setup-worktree.mjs`
-  does this automatically for the ticket loop. For cleanup or admin git
+  `../neocom-desk-<short-name>`), then `npm ci` inside it **and inside
+  `functions/`**, and copy the gitignored `.env` from the main checkout —
+  `node_modules` isn't shared across worktrees and the root `npm ci` skips
+  `functions/`, so its typecheck fails until you install there.
+  `scripts/next-ticket/setup-worktree.mjs` does all of this automatically for
+  the ticket loop; prefer it. For cleanup or admin git
   commands that must target the main repo, use `git -C <main-repo-path>
 ...` rather than `cd`, so the other agent's working tree isn't disturbed.
 - **Branches: PRs target `develop`; `main` is production.** Never open a PR against

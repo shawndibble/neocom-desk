@@ -23,6 +23,7 @@ import { guarded, preloadRouteChunk } from '@/app/routeChunks';
 import { useIndustryWorkspace } from '@/features/industry/useIndustryWorkspace';
 import { loadActivityFacilityDefaults } from '@/features/industry/facilityDefaults';
 import { IndustryHeader } from '@/features/industry/IndustryHeader';
+import { useAutoSaleLinks } from '@/features/industry/useAutoSaleLinks';
 import {
   buildPlansByMaterialTypeID,
   type BlueprintCatalogEntry,
@@ -153,6 +154,7 @@ export function Industry() {
     assumedTe,
     facilityDefaults,
   } = workspace;
+  useAutoSaleLinks(activeCharacterId);
   const { assumedMe } = pricingInputs;
   const [marketWideTrees, setMarketWideTrees] = useState<MarketWideTreeMap | null>(null);
   const {

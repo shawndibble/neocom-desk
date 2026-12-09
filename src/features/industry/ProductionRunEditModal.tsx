@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { db, type ProductionRunRecord } from '@/db';
 import { removeProductionOrderWatch, removeProductionSaleLink, scheduleSync } from '@/sync';
 import { Button, FieldError, IconButton, Modal } from '@/components/ui';
+import { Pill } from '@/components/ui/Pill';
 import { DialogFooter } from '@/components/ui/DialogFooter';
 import { InlineError } from '@/components/ui/InlineError';
 import { Field, Fields } from '@/components/ui/Fields';
@@ -103,12 +104,16 @@ export function ProductionRunEditModal({
                     key={link.id}
                     className="flex items-center justify-between gap-2 text-[0.6875rem]"
                   >
-                    <span>
+                    <span className="flex items-center gap-1.5">
                       {t('industry.linkedSaleRow', {
                         quantity: link.quantity,
                         price: formatIsk(link.unitPrice),
                       })}
-                      {link.transactionId === undefined && ` (${t('industry.manualSale')})`}
+                      {link.auto && <Pill outlined>{t('industry.autoLinked')}</Pill>}
+                      {link.contractId !== undefined && ` (${t('industry.contractSale')})`}
+                      {link.transactionId === undefined &&
+                        link.contractId === undefined &&
+                        ` (${t('industry.manualSale')})`}
                     </span>
                     <IconButton
                       size="sm"
@@ -144,6 +149,9 @@ export function ProductionRunEditModal({
                   </li>
                 ))}
               </ul>
+              {row.saleLinks.some((link) => link.auto) && (
+                <p className="text-[0.6875rem] text-text-dim">{t('industry.autoLinkedHint')}</p>
+              )}
             </div>
           )}
           <Button variant="danger" onClick={() => onDelete(row.run.id)}>

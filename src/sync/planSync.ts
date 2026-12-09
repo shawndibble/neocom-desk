@@ -229,8 +229,33 @@ export async function markProductionRunDeleted(characterId: number, runId: strin
 }
 
 export async function removeProductionSaleLink(characterId: number, linkId: string): Promise<void> {
+  const link = await db.productionSaleLinks.get(linkId);
+  if (link?.transactionId !== undefined) {
+    const now = Date.now();
+    await db.productionSaleLinks.put({
+      id: `${characterId}:ignored:${linkId}`,
+      characterId,
+      runId: '',
+      transactionId: link.transactionId,
+      ignored: true,
+      quantity: link.quantity,
+      unitPrice: link.unitPrice,
+      linkedAt: now,
+      updatedAt: now,
+    });
+    scheduleSync(characterId, { collections: [PRODUCTION_SALE_LINKS.remoteName] });
+  }
   await recordDeletion(characterId, linkId, PRODUCTION_SALE_LINKS, () =>
     db.productionSaleLinks.delete(linkId)
+  );
+}
+
+export async function deleteProductionSaleLinks(
+  characterId: number,
+  linkIds: string[]
+): Promise<void> {
+  await recordBulkDeletion(characterId, linkIds, PRODUCTION_SALE_LINKS, (ids) =>
+    db.productionSaleLinks.bulkDelete(ids)
   );
 }
 

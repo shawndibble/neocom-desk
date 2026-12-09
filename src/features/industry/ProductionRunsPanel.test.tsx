@@ -7,11 +7,11 @@ import type { WalletTransaction } from '@/esi/endpoints';
 import type { MarketOrder } from '@/esi/endpoints';
 import { ProductionRunsPanel } from './ProductionRunsPanel';
 
-const loadWalletTransactions = vi.hoisted(() => vi.fn());
+const loadWalletTransactionsHistory = vi.hoisted(() => vi.fn());
 const hasWalletScope = vi.hoisted(() => vi.fn());
 const loadWalletJournal = vi.hoisted(() => vi.fn());
 vi.mock('@/features/character/wallet', () => ({
-  loadWalletTransactions,
+  loadWalletTransactionsHistory,
   hasWalletScope,
   loadWalletJournal,
 }));
@@ -87,7 +87,7 @@ beforeEach(async () => {
   await db.productionLosses.clear();
   hasWalletScope.mockReset().mockResolvedValue(false);
   loadWalletJournal.mockReset().mockResolvedValue(null);
-  loadWalletTransactions.mockReset().mockResolvedValue(null);
+  loadWalletTransactionsHistory.mockReset().mockResolvedValue(null);
   loadOrders.mockReset().mockResolvedValue({ cached: null, needsReauth: false });
   scheduleSync.mockReset();
 });
@@ -313,7 +313,7 @@ describe('ProductionRunsPanel', () => {
 
   it('links a past sale via the Sold button and shows realized profit', async () => {
     await addRun();
-    loadWalletTransactions.mockResolvedValue({
+    loadWalletTransactionsHistory.mockResolvedValue({
       data: [txn()],
       fetchedAt: new Date(),
       fromCache: false,
@@ -342,6 +342,45 @@ describe('ProductionRunsPanel', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/500,000|500000/)).toBeInTheDocument();
+    });
+  });
+
+  it('ignores a past sale, lists it under Ignored sales, and can restore or link it', async () => {
+    await addRun();
+    loadWalletTransactionsHistory.mockResolvedValue({
+      data: [txn()],
+      fetchedAt: new Date(),
+      fromCache: false,
+      truncated: false,
+    });
+    const user = userEvent.setup();
+    renderPanel(null);
+    await expandRuns(user);
+
+    await user.click(await screen.findByRole('button', { name: 'Sold' }));
+    await user.click(await screen.findByRole('button', { name: 'Ignore' }));
+
+    await screen.findByText('Ignored sales');
+    expect(await db.productionSaleLinks.get(`${CHARACTER_ID}:ignored:txn:9001`)).toMatchObject({
+      ignored: true,
+      runId: '',
+      transactionId: 9001,
+      quantity: 5,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Restore' }));
+    await waitFor(async () => {
+      expect(await db.productionSaleLinks.count()).toBe(0);
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Ignore' }));
+    await screen.findByText('Ignored sales');
+    await user.click(screen.getByRole('button', { name: 'Link' }));
+    await waitFor(async () => {
+      const links = await db.productionSaleLinks.toArray();
+      expect(links).toHaveLength(1);
+      expect(links[0]).toMatchObject({ runId: 'run-1', transactionId: 9001, quantity: 5 });
+      expect(links[0].ignored).toBeUndefined();
     });
   });
 
@@ -436,7 +475,7 @@ describe('ProductionRunsPanel', () => {
       updatedAt: now,
     });
     await addRun();
-    loadWalletTransactions.mockResolvedValue({
+    loadWalletTransactionsHistory.mockResolvedValue({
       data: [txn()],
       fetchedAt: new Date(),
       fromCache: false,

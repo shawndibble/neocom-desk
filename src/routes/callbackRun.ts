@@ -1,4 +1,5 @@
 import type { NavigateFunction } from 'react-router-dom';
+import { reportUsage } from '@/lib/reportUsage';
 import { addCharacter } from '@/features/character/addCharacter';
 import { offerFinishSetup } from '@/features/character/finishSetup/finishSetupStore';
 import {
@@ -70,6 +71,7 @@ function runCallback(search: string, navigate: NavigateFunction): Promise<ErrorK
   const intent = state ? loginIntentFor(state) : undefined;
   if (intent?.kind === 'alerts') {
     const land = (alertsGrant: AlertsCallbackState['alertsGrant']) => {
+      reportUsage('alerts_grant', { step: alertsGrant.status });
       if (alertsGrant.status !== 'on') clearAlertsQueue();
       navigate(takeLoginReturnTo() ?? '/settings/notifications', {
         replace: true,
@@ -91,6 +93,7 @@ function runCallback(search: string, navigate: NavigateFunction): Promise<ErrorK
 
   if (intent?.kind === 'corpSync') {
     const land = (corpSyncGrant: CorpSyncCallbackState['corpSyncGrant']) => {
+      reportUsage('corp_sync_grant', { step: corpSyncGrant.status });
       navigate(takeLoginReturnTo() ?? '/corp/moons', {
         replace: true,
         state: { corpSyncGrant } satisfies CorpSyncCallbackState,
@@ -111,6 +114,7 @@ function runCallback(search: string, navigate: NavigateFunction): Promise<ErrorK
 
   if (intent?.kind === 'feederGrant') {
     const land = (feederGrant: FeederGrantCallbackState['feederGrant']) => {
+      reportUsage('feeder_grant', { step: feederGrant.status });
       navigate(takeLoginReturnTo() ?? '/corp/moons', {
         replace: true,
         state: { feederGrant } satisfies FeederGrantCallbackState,

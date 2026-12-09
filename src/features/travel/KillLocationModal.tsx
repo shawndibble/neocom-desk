@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal, TypeIcon } from '@/components/ui';
 import { focusRingInsetClassName, rowInteractiveClassName } from '@/components/ui/controlStyles';
 import { cx } from '@/lib/cx';
+import { formatDuration } from '@/lib/duration';
 import { Caret } from '@/components/ui/Disclosure';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { Pill } from '@/components/ui/Pill';
@@ -228,7 +229,7 @@ function KillRow({
           {value !== null && (
             <span className="block font-medium text-text">{formatIskCompact(value)} ISK</span>
           )}
-          {t('travel.kills.modal.minutesAgo', { minutes })} ·{' '}
+          {t('travel.kills.modal.minutesAgo', { time: formatDuration(minutes * 60) })} ·{' '}
           {t('travel.kills.modal.attackers', { count: attackerCount(group) })}
         </span>
         <Caret expanded={expanded} />
@@ -314,7 +315,9 @@ export function KillLocationModal({
       : total,
     allKills.length > 0
       ? t('travel.kills.modal.lastKill', {
-          minutes: minutesBefore(now, Math.max(...allKills.map((kill) => kill.time))),
+          time: formatDuration(
+            minutesBefore(now, Math.max(...allKills.map((kill) => kill.time))) * 60
+          ),
         })
       : null,
     allKills.some((kill) => kill.bubble) ? t('travel.kills.bubbles') : null,
