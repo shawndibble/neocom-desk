@@ -118,7 +118,6 @@ export const FULL_PRODUCTION_RUN: Required<ProductionRunRecord> = {
   loggedAt: UPDATED_AT - 5000,
   updatedAt: UPDATED_AT,
   sourceJobId: 987654,
-  dismissedSaleTransactionIds: [555],
   invention: {
     attempts: 5,
     runsPerCopy: 4,
@@ -136,6 +135,7 @@ export const FULL_PRODUCTION_SALE_LINK: Required<ProductionSaleLinkRecord> = {
   runId: 'run1',
   transactionId: 555,
   auto: true,
+  ignored: true,
   quantity: 4,
   unitPrice: 150_000,
   linkedAt: UPDATED_AT - 4000,

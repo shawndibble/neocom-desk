@@ -103,12 +103,12 @@ export async function removeProductionSaleLink(characterId: number, linkId: stri
   return removeProductionSaleLink(characterId, linkId);
 }
 
-export async function removeSurplusSaleLinks(
+export async function deleteProductionSaleLinks(
   characterId: number,
   linkIds: string[]
 ): Promise<void> {
-  const { removeSurplusSaleLinks } = await import('./planSync');
-  return removeSurplusSaleLinks(characterId, linkIds);
+  const { deleteProductionSaleLinks } = await import('./planSync');
+  return deleteProductionSaleLinks(characterId, linkIds);
 }
 
 export async function removeProductionLoss(characterId: number, lossId: string): Promise<void> {

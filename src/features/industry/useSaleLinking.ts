@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { db, type ProductionOrderWatchRecord, type ProductionSaleLinkRecord } from '@/db';
-import { scheduleSync } from '@/sync';
+import { deleteProductionSaleLinks, scheduleSync } from '@/sync';
 import { loadWalletTransactionsHistory } from '@/features/character/wallet';
 import { loadOrders } from '@/features/character/orders';
 import type { MarketOrder, WalletTransaction } from '@/esi/endpoints';
@@ -141,6 +141,45 @@ export function useSaleLinking(
     closePicker();
   }
 
+  async function ignoreSale(txn: WalletTransaction) {
+    const now = Date.now();
+    await db.productionSaleLinks.put({
+      id: `${characterId}:ignored:txn:${txn.transaction_id}`,
+      characterId,
+      runId: '',
+      transactionId: txn.transaction_id,
+      ignored: true,
+      quantity: txn.quantity,
+      unitPrice: txn.unit_price,
+      linkedAt: now,
+      updatedAt: now,
+    });
+    scheduleSync(characterId, { collections: ['productionSaleLinks'] });
+  }
+
+  async function restoreSale(marker: ProductionSaleLinkRecord) {
+    await deleteProductionSaleLinks(characterId, [marker.id]);
+  }
+
+  async function linkIgnoredSale(runId: string, marker: ProductionSaleLinkRecord) {
+    const now = Date.now();
+    try {
+      await db.productionSaleLinks.add({
+        id: `${characterId}:txn:${marker.transactionId}:${runId}`,
+        characterId,
+        runId,
+        transactionId: marker.transactionId,
+        quantity: marker.quantity,
+        unitPrice: marker.unitPrice,
+        linkedAt: now,
+        updatedAt: now,
+      });
+      await deleteProductionSaleLinks(characterId, [marker.id]);
+      scheduleSync(characterId, { collections: ['productionSaleLinks'] });
+    } catch {}
+    closePicker();
+  }
+
   async function watchOpenOrder(runId: string, order: MarketOrder) {
     const now = Date.now();
     try {
@@ -196,6 +235,15 @@ export function useSaleLinking(
             : [];
         })
       : [];
+  const ignoredCandidates =
+    picker?.kind === 'sale'
+      ? saleLinks.flatMap((marker) => {
+          const txn = (walletTransactions ?? []).find(
+            (t) => t.transaction_id === marker.transactionId
+          );
+          return marker.ignored && txn?.type_id === picker.productTypeID ? [{ marker, txn }] : [];
+        })
+      : [];
   const watchCandidates =
     picker?.kind === 'watch'
       ? (openOrders ?? []).filter(
@@ -210,6 +258,7 @@ export function useSaleLinking(
     picker,
     pickerLoading,
     saleCandidates,
+    ignoredCandidates,
     watchCandidates,
     manualSale,
     setManualSaleForm,
@@ -221,6 +270,9 @@ export function useSaleLinking(
     closeManualSale,
     saveManualSale,
     linkPastSale,
+    ignoreSale,
+    restoreSale,
+    linkIgnoredSale,
     watchOpenOrder,
     refreshWatches,
     confirmDeleteRun: (runId: string) => runDelete.confirmDeleteRun(characterId, runId),

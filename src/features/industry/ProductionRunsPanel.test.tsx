@@ -345,6 +345,45 @@ describe('ProductionRunsPanel', () => {
     });
   });
 
+  it('ignores a past sale, lists it under Ignored sales, and can restore or link it', async () => {
+    await addRun();
+    loadWalletTransactionsHistory.mockResolvedValue({
+      data: [txn()],
+      fetchedAt: new Date(),
+      fromCache: false,
+      truncated: false,
+    });
+    const user = userEvent.setup();
+    renderPanel(null);
+    await expandRuns(user);
+
+    await user.click(await screen.findByRole('button', { name: 'Sold' }));
+    await user.click(await screen.findByRole('button', { name: 'Ignore' }));
+
+    await screen.findByText('Ignored sales');
+    expect(await db.productionSaleLinks.get(`${CHARACTER_ID}:ignored:txn:9001`)).toMatchObject({
+      ignored: true,
+      runId: '',
+      transactionId: 9001,
+      quantity: 5,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Restore' }));
+    await waitFor(async () => {
+      expect(await db.productionSaleLinks.count()).toBe(0);
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Ignore' }));
+    await screen.findByText('Ignored sales');
+    await user.click(screen.getByRole('button', { name: 'Link' }));
+    await waitFor(async () => {
+      const links = await db.productionSaleLinks.toArray();
+      expect(links).toHaveLength(1);
+      expect(links[0]).toMatchObject({ runId: 'run-1', transactionId: 9001, quantity: 5 });
+      expect(links[0].ignored).toBeUndefined();
+    });
+  });
+
   it('hides the realized-profit breakdown trigger until something has sold', async () => {
     await addRun();
     const user = userEvent.setup();

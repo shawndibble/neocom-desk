@@ -2,7 +2,7 @@ import { captureException } from '@sentry/react';
 import { db } from '@/db';
 import { autoSaleLinks, surplusAutoLinkIds } from '@/engine/industry/autoSaleLinks';
 import { loadWalletTransactionsHistory } from '@/features/character/wallet';
-import { removeSurplusSaleLinks, scheduleSync } from '@/sync';
+import { deleteProductionSaleLinks, scheduleSync } from '@/sync';
 import { loadProductionRuns } from './useProductionLedger';
 
 function autoSaleLinkId(characterId: number, transactionId: number, runId: string): string {
@@ -21,7 +21,7 @@ export async function autoLinkMarketSales(characterId: number): Promise<void> {
       db.productionLosses.where('characterId').equals(characterId).toArray(),
     ]);
     const surplus = surplusAutoLinkIds({ runs, transactions, saleLinks: allLinks });
-    if (surplus.length > 0) await removeSurplusSaleLinks(characterId, surplus);
+    if (surplus.length > 0) await deleteProductionSaleLinks(characterId, surplus);
     const saleLinks = allLinks.filter((l) => !surplus.includes(l.id));
 
     const matches = autoSaleLinks({ runs, transactions, saleLinks, orderWatches, losses });

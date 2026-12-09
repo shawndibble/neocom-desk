@@ -183,10 +183,11 @@ describe('autoSaleLinks', () => {
     expect(result).toEqual([{ runId: 'a', transactionId: 2, quantity: 6, unitPrice: 100 }]);
   });
 
-  it('never auto-links a sale the user removed, to any run', () => {
+  it('never auto-links a sale the user ignored, to any run', () => {
     const result = match({
-      runs: [run('a', { dismissedSaleTransactionIds: [1] }), run('b', { loggedAt: T0 + DAY })],
+      runs: [run('a'), run('b', { loggedAt: T0 + DAY })],
       transactions: [sale(1, 2, 4), sale(2, 2, 4)],
+      saleLinks: [link('', 4, { transactionId: 1, ignored: true })],
     });
 
     expect(result).toEqual([{ runId: 'a', transactionId: 2, quantity: 4, unitPrice: 100 }]);

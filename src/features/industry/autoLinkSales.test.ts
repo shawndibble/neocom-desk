@@ -6,7 +6,7 @@ import { autoLinkMarketSales } from './autoLinkSales';
 const mocks = vi.hoisted(() => ({
   loadWalletTransactionsHistory: vi.fn(),
   scheduleSync: vi.fn(),
-  removeSurplusSaleLinks: vi.fn(),
+  deleteProductionSaleLinks: vi.fn(),
 }));
 
 vi.mock('@/features/character/wallet', () => ({
@@ -14,7 +14,7 @@ vi.mock('@/features/character/wallet', () => ({
 }));
 vi.mock('@/sync', () => ({
   scheduleSync: mocks.scheduleSync,
-  removeSurplusSaleLinks: mocks.removeSurplusSaleLinks,
+  deleteProductionSaleLinks: mocks.deleteProductionSaleLinks,
 }));
 
 const CHAR = 1;
@@ -91,12 +91,23 @@ describe('autoLinkMarketSales', () => {
     expect(await db.productionSaleLinks.count()).toBe(1);
   });
 
-  it('leaves a sale the user removed alone', async () => {
-    await seedRun('a', { dismissedSaleTransactionIds: [7] });
+  it('leaves a sale the user ignored alone', async () => {
+    await seedRun('a');
+    await db.productionSaleLinks.put({
+      id: `${CHAR}:ignored:txn:7`,
+      characterId: CHAR,
+      runId: '',
+      transactionId: 7,
+      ignored: true,
+      quantity: 4,
+      unitPrice: 100,
+      linkedAt: T0,
+      updatedAt: T0,
+    });
     transactions([sale(7, 4)]);
 
     await autoLinkMarketSales(CHAR);
-    expect(await db.productionSaleLinks.count()).toBe(0);
+    expect(await db.productionSaleLinks.where('runId').equals('a').count()).toBe(0);
   });
 
   it('does not read the wallet when there are no runs', async () => {
@@ -142,6 +153,6 @@ describe('autoLinkMarketSales', () => {
 
     await autoLinkMarketSales(CHAR);
 
-    expect(mocks.removeSurplusSaleLinks).toHaveBeenCalledWith(CHAR, [`${CHAR}:auto:7:b`]);
+    expect(mocks.deleteProductionSaleLinks).toHaveBeenCalledWith(CHAR, [`${CHAR}:auto:7:b`]);
   });
 });

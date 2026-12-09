@@ -62,10 +62,8 @@ export function autoSaleLinks(input: AutoSaleLinkInput): AutoSaleLink[] {
       (linkedByTransaction.get(link.transactionId) ?? 0) + link.quantity
     );
   }
-  const removed = new Set(input.runs.flatMap((r) => r.dismissedSaleTransactionIds ?? []));
-
   const sales = input.transactions
-    .filter((t) => !t.is_buy && t.quantity > 0 && !removed.has(t.transaction_id))
+    .filter((t) => !t.is_buy && t.quantity > 0)
     .flatMap((t) => {
       const at = parseInstant(t.date);
       return at === null ? [] : [{ t, at }];

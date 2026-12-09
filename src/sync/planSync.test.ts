@@ -1359,18 +1359,27 @@ describe('triggerSync: Production Log (#525)', () => {
     expect(remoteStore.get(PRODUCTION_SALE_LINKS_PATH)?.get('1:txn:1002')?.deleted).toBeFalsy();
   });
 
-  it('removing a wallet-sale link, auto or by hand, records its transaction as dismissed on the run', async () => {
+  it('removing a wallet-sale link replaces it with an ignore marker, but a manual sale just goes', async () => {
     await db.productionRuns.put(productionRun());
     await db.productionSaleLinks.put(
-      productionSaleLink({ id: '1:auto:1001:run1', transactionId: 1001, auto: true })
+      productionSaleLink({ id: '1:auto:1001:run-1', transactionId: 1001, auto: true })
     );
-    await db.productionSaleLinks.put(productionSaleLink({ id: '1:txn:1002', transactionId: 1002 }));
+    await db.productionSaleLinks.put(
+      productionSaleLink({ id: '1:manual:x', transactionId: undefined })
+    );
 
-    await removeProductionSaleLink(1, '1:auto:1001:run1');
-    await removeProductionSaleLink(1, '1:txn:1002');
+    await removeProductionSaleLink(1, '1:auto:1001:run-1');
+    await removeProductionSaleLink(1, '1:manual:x');
 
-    const run = await db.productionRuns.get(productionRun().id);
-    expect(run?.dismissedSaleTransactionIds).toEqual([1001, 1002]);
+    expect(await db.productionSaleLinks.get('1:auto:1001:run-1')).toBeUndefined();
+    expect(await db.productionSaleLinks.get('1:manual:x')).toBeUndefined();
+    expect(await db.productionSaleLinks.get('1:ignored:1:auto:1001:run-1')).toMatchObject({
+      ignored: true,
+      runId: '',
+      transactionId: 1001,
+      quantity: 5,
+    });
+    expect(await db.productionSaleLinks.count()).toBe(1);
   });
 
   it('pushes and removes an order watch', async () => {
