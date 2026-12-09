@@ -1,11 +1,19 @@
 import type { FeatureEventName, FeatureEvents } from '@/app/featureEvents';
 
+type UsageSink = <Name extends FeatureEventName>(
+  name: Name,
+  properties: FeatureEvents[Name]
+) => void;
+
+let sink: UsageSink | null = null;
+
+export function setUsageSink(next: UsageSink | null): void {
+  sink = next;
+}
+
 export function reportUsage<Name extends FeatureEventName>(
   name: Name,
   properties: FeatureEvents[Name]
 ): void {
-  void import('@/app/analytics').then(
-    (analytics) => analytics.trackFeature(name, properties),
-    () => undefined
-  );
+  sink?.(name, properties);
 }

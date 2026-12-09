@@ -190,6 +190,16 @@ describe('analytics privacy', () => {
     expect(sent?.properties.$current_url).toBe('https://neocomdesk.com/old');
   });
 
+  it('takes events from low-level code once the analytics module is loaded', async () => {
+    const { reportUsage } = await import('@/lib/reportUsage');
+    reportUsage('text_copied', {});
+    await import('./analytics');
+    reportUsage('text_copied', {});
+    await vi.waitFor(() =>
+      expect(posthog.capture).toHaveBeenCalledWith('text_copied', expect.anything())
+    );
+  });
+
   it('sends a feature event with only its typed properties', async () => {
     const { trackFeature } = await import('./analytics');
     await trackFeature('widget_added', { widget: 'wallet' });

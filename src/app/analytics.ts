@@ -1,6 +1,7 @@
 import type { CaptureResult, PostHog } from 'posthog-js';
 import { useAnalyticsEnabled } from './analyticsPref';
 import { whenPageIdle } from './analyticsIdle';
+import { setUsageSink } from '@/lib/reportUsage';
 import { sizeBucket } from '@/lib/sizeBucket';
 import type { FeatureEventName, FeatureEvents } from './featureEvents';
 
@@ -159,3 +160,5 @@ export function trackFeature<Name extends FeatureEventName>(
     posthog.capture(name, { page, ...properties });
   });
 }
+
+setUsageSink((name, properties) => void trackFeature(name, properties));
