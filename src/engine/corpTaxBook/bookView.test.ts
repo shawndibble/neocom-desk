@@ -506,6 +506,21 @@ describe('buildBookView with a feeder', () => {
     );
     expect(view.miners.map((m) => m.id)).toEqual(['solo:2']);
   });
+
+  it('shows a feeder refinery’s open day as Today’s mining, pending and not owed', () => {
+    const view = buildBookView(
+      input({
+        entries: [fed(2, '2026-09-18', 500)],
+        feeders: [{ corporationId: FEEDER, lastReadWellAt: '2026-09-12T00:00:00Z' }],
+      })
+    );
+    const miner = view.miners.find((m) => m.id === 'solo:2')!;
+    expect(miner.owed).toBe(0);
+    expect(miner.pending).toBe(50_000);
+    expect(
+      minerDetail(view, 'solo:2')!.days.map((d) => [d.date, d.status, d.owed, d.heldBy])
+    ).toEqual([['2026-09-18', 'not-billable', undefined, undefined]]);
+  });
 });
 
 describe('a held day says why (#6210)', () => {

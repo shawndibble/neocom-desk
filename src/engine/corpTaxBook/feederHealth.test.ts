@@ -163,6 +163,38 @@ describe('withholdUnreadFeederDays', () => {
     ).toEqual(['2:2026-10-18', '1:2026-10-10']);
   });
 
+  it('passes a feeder day that has not closed yet, read or not', () => {
+    const rows = [entry(1, '2026-10-20', 7), entry(2, '2026-10-20', 7)];
+    const feeders = [{ corporationId: 7, lastReadWellAt: '2026-10-12T00:00:00.000Z' }];
+    expect(withholdUnreadFeederDays(rows, { ...clock, bookCorporationId: 99, feeders })).toEqual(
+      rows
+    );
+    expect(
+      withholdUnreadFeederDays(rows, {
+        ...clock,
+        bookCorporationId: 99,
+        feeders: [{ corporationId: 7 }],
+      })
+    ).toEqual(rows);
+  });
+
+  it('withholds a day once it has closed until a read follows its grace', () => {
+    const rows = [entry(1, '2026-10-19', 7)];
+    const closed = { ...clock, bookCorporationId: 99 };
+    expect(
+      withholdUnreadFeederDays(rows, {
+        ...closed,
+        feeders: [{ corporationId: 7, lastReadWellAt: '2026-10-20T05:00:00.000Z' }],
+      })
+    ).toEqual([]);
+    expect(
+      withholdUnreadFeederDays(rows, {
+        ...closed,
+        feeders: [{ corporationId: 7, lastReadWellAt: '2026-10-20T07:00:00.000Z' }],
+      })
+    ).toEqual(rows);
+  });
+
   it('a feeder never read well has nothing Billable', () => {
     const rows = [entry(1, '2026-10-10', 7)];
     expect(
