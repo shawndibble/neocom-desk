@@ -33,6 +33,7 @@ import { CorpCorrectedAmount, CorpOverlapMark } from '@/features/miningTax/corpB
 import type { CorpRowInfo } from '@/features/miningTax/corpBook/corpRows';
 import { displayPlaceLabel } from './assignmentLabel';
 import { OreIcon } from './OreIcon';
+import { PayeeCell } from './PayeeCell';
 import { formatCount } from '@/lib/formatCount';
 import type { TaxColumnId } from './taxColumns';
 
@@ -187,7 +188,7 @@ export function useTaxColumns({
               id: 'character',
               headerCellClassName: characterWidthClass,
               header: t('miningTax.characterColumn'),
-              className: 'sm:truncate sm:whitespace-nowrap',
+              className: 'sm:truncate',
               render: (dr: DisplayRow) => (
                 <HintText content={dr.row.characterName} desktopOnly onlyWhenTruncated>
                   {dr.row.characterName}
@@ -249,6 +250,7 @@ export function useTaxColumns({
       },
       {
         id: 'payee',
+        headerCellClassName: 'sm:min-w-40',
         header: t('miningTax.payeeColumn'),
         render: (dr) => {
           const name = payeeDisplayName(dr);
@@ -257,24 +259,7 @@ export function useTaxColumns({
             systemName(dr),
             t('miningTax.corpBook.refineryNotRecorded')
           );
-          return (
-            <span className="block overflow-hidden">
-              <span className="-ml-3 flex flex-wrap">
-                <span className="max-w-full min-w-0 truncate pl-3">
-                  <HintText content={name} desktopOnly onlyWhenTruncated>
-                    {name}
-                  </HintText>
-                </span>
-                {label && (
-                  <span className="relative max-w-full min-w-0 truncate pl-3 text-text-dim before:absolute before:left-1 before:content-['·']">
-                    <HintText content={label} desktopOnly onlyWhenTruncated>
-                      {label}
-                    </HintText>
-                  </span>
-                )}
-              </span>
-            </span>
-          );
+          return <PayeeCell name={name} label={label} isPhone={isPhone} />;
         },
         sortValue: (dr) => payeeDisplayName(dr),
       },
@@ -322,6 +307,7 @@ export function useTaxColumns({
         id: 'status',
         headerCellClassName: statusWidthClass,
         align: isPhone ? undefined : 'right',
+        className: 'sm:pr-3!',
         header: t('miningTax.statusColumn'),
         stackEdge: 'end',
         render: (dr) =>

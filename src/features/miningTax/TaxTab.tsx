@@ -57,7 +57,8 @@ import type { MoonMiningTaxRow } from '@/features/miningTax/snapshot';
 import type { DisplayRow } from './groupRows';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { useIsPhone } from '@/lib/useIsPhone';
-import { useMediaQuery } from '@/lib/useMediaQuery';
+import { useElementWidth } from '@/lib/useElementWidth';
+import { rootFontScale } from '@/lib/fontScale';
 import { useRouteSnapshot } from '@/lib/useRouteSnapshot';
 import { useRefreshOnOreFormChange } from './oreForm';
 import { filterRowsByPayee } from './payeeFilter';
@@ -99,12 +100,16 @@ interface TaxTabProps {
 }
 
 const NO_LINKS: readonly PayeePaymentLink[] = [];
+const VALUE_COLUMN_MIN_REM = 60;
+const ORE_COLUMN_MIN_REM = 72;
 
 export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
-  const showOreColumn = useMediaQuery('(min-width: 87.5rem)');
-  const showValueColumn = useMediaQuery('(min-width: 64rem)') || isPhone;
+  const [tabRef, tabWidth] = useElementWidth();
+  const tabRem = tabWidth / (16 * rootFontScale());
+  const showOreColumn = tabRem >= ORE_COLUMN_MIN_REM;
+  const showValueColumn = tabRem >= VALUE_COLUMN_MIN_REM || isPhone;
   const { data, error, loading, activeCharacterId, refresh } = useRouteSnapshot(
     loadTaxSnapshot,
     undefined,
@@ -510,7 +515,7 @@ export function TaxTab({ tabBar, tabsId }: TaxTabProps) {
   );
 
   return (
-    <div className="space-y-4">
+    <div ref={tabRef} className="space-y-4">
       <TaxHeader
         fetchedAt={data?.fetchedAt}
         needsFirstPayee={needsFirstPayee}
