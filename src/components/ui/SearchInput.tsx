@@ -1,6 +1,7 @@
-import { forwardRef, useContext, type InputHTMLAttributes } from 'react';
+import { forwardRef, useContext, useRef, type InputHTMLAttributes } from 'react';
 import { cx } from '@/lib/cx';
 import { PRIMARY_SEARCH_ATTRIBUTE } from '@/lib/pageSearch';
+import { reportUsage } from '@/lib/reportUsage';
 import { useSingleKeyShortcuts } from '@/lib/singleKeyShortcuts';
 import * as Icon from './icons';
 import { controlHeightClassName, fieldBaseClassName } from './controlStyles';
@@ -14,9 +15,10 @@ interface SearchInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
 
 /** @summary The one search box: a magnifier and a fixed `md` height; use it for every filter-as-you-type field. */
 export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(function SearchInput(
-  { className = '', inputClassName, pageSearch = false, ...rest },
+  { className = '', inputClassName, pageSearch = false, onChange, onBlur, ...rest },
   ref
 ) {
+  const reported = useRef(false);
   const primary = useContext(PrimarySearchContext) || pageSearch;
   const shortcutsOn = useSingleKeyShortcuts((s) => s.value);
   const hint = primary && shortcutsOn;
@@ -38,6 +40,17 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
           hint ? 'peer pr-9 touch:pr-3' : 'pr-3',
           inputClassName
         )}
+        onChange={(event) => {
+          if (!reported.current) {
+            reported.current = true;
+            reportUsage('search_used', {});
+          }
+          onChange?.(event);
+        }}
+        onBlur={(event) => {
+          reported.current = false;
+          onBlur?.(event);
+        }}
         {...rest}
       />
       {hint && (

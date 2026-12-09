@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { reportUsage } from '@/lib/reportUsage';
 import { useOnline } from '@/stores/network';
 import { Button } from './Button';
 import { EmptyState } from './EmptyState';
@@ -17,6 +19,7 @@ interface LoadFailedStateProps {
 export function LoadFailedState({ title, hint, onRetry, className }: LoadFailedStateProps) {
   const { t } = useTranslation();
   const online = useOnline();
+  useEffect(() => reportUsage('load_failed', {}), []);
   return (
     <EmptyState
       role="alert"

@@ -1,5 +1,6 @@
 import { eyebrowClassName } from './eyebrowClassName';
 import { cx } from '@/lib/cx';
+import { reportUsage } from '@/lib/reportUsage';
 import {
   useCallback,
   useEffect,
@@ -126,6 +127,10 @@ export function Modal({
     setPortalContainer(element);
     element?.setAttribute('autofocus', '');
   }, []);
+
+  useEffect(() => {
+    if (open) reportUsage('dialog_opened', { kind: 'modal' });
+  }, [open]);
 
   useEffect(() => {
     const dialog = dialogRef.current;

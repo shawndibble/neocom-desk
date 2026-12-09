@@ -1,8 +1,17 @@
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '@/lib/cx';
+import { reportUsage } from '@/lib/reportUsage';
 import { focusRingClassName, inlineLinkClassName, interactiveClassName } from './controlStyles';
 import { External } from './icons';
+
+function hostOf(href: string): string {
+  try {
+    return new URL(href, 'https://neocomdesk.com').hostname;
+  } catch {
+    return 'unknown';
+  }
+}
 
 export function ExternalMark({ className }: { className?: string }) {
   const { t } = useTranslation();
@@ -46,6 +55,7 @@ export function ExternalLink({
   mark = 'glyph',
   className,
   children,
+  onClick,
   ...anchorProps
 }: ExternalLinkProps) {
   const { t } = useTranslation();
@@ -53,6 +63,10 @@ export function ExternalLink({
     <a
       {...anchorProps}
       href={href}
+      onClick={(event) => {
+        reportUsage('external_link_clicked', { host: hostOf(href) });
+        onClick?.(event);
+      }}
       target="_blank"
       rel="noopener noreferrer"
       className={cx(VARIANT_CLASS[variant], className)}

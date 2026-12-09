@@ -3,6 +3,8 @@ import type { CharacterRecord } from '@/db';
 import { db } from '@/db';
 import { backfillAccountWideData, scheduleSync } from '@/sync';
 import { requestPersistenceOnce } from '@/lib/persistStorage';
+import { sizeBucket } from '@/app/featureEvents';
+import { reportUsage } from '@/lib/reportUsage';
 
 export async function addCharacter(params: {
   code: string;
@@ -14,6 +16,11 @@ export async function addCharacter(params: {
   const firstEver = knownBefore.size === 0;
   if (firstEver) void requestPersistenceOnce().catch(() => undefined);
   if (knownBefore.has(character.characterId)) return { character, firstEver };
+  reportUsage('character_added', {
+    first: firstEver,
+    characters: sizeBucket(knownBefore.size + 1),
+    scopes: (await db.tokens.get(character.characterId))?.scopes.length ?? 0,
+  });
 
   try {
     if (await backfillAccountWideData(character.characterId)) {

@@ -1,3 +1,4 @@
+import { reportUsage } from '@/lib/reportUsage';
 import { DAY_MS } from '@/lib/age';
 import {
   connectFirestoreEmulator,
@@ -72,6 +73,7 @@ export async function saveShare(input: {
     createdAt: serverTimestamp(),
     expiresAt: Timestamp.fromMillis(expiresAt),
   });
+  reportUsage('share_link_created', { type: input.type });
   return expiresAt;
 }
 
