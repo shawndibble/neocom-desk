@@ -5,6 +5,7 @@ import { useColumnVisibility } from '@/lib/columnVisibility';
 import { useUrlSort } from '@/lib/useUrlState';
 import type { DisplayRow } from '@/features/miningTax/groupRows';
 import { statusColumnWidthClass } from '@/features/miningTax/statusColumnWidth';
+import { characterColumnWidthClass } from '@/features/miningTax/characterColumnWidth';
 import { expandCombinedRows } from '@/features/miningTax/groupRows';
 import { taxCsvColumns } from '@/features/miningTax/taxCsv';
 import { dateLabel, taxOwedOf } from '@/features/miningTax/taxRowFormat';
@@ -48,6 +49,11 @@ export function useTaxTables({
 
   const showCharacterColumn = new Set(visibleRows.map((dr) => dr.row.characterId)).size > 1;
 
+  const characterWidthClass = useMemo(
+    () => characterColumnWidthClass(visibleRows.map((dr) => dr.row.characterName)),
+    [visibleRows]
+  );
+
   const statusWidthClass = useMemo(
     () =>
       statusColumnWidthClass(
@@ -68,6 +74,7 @@ export function useTaxTables({
     systemName,
     payeeDisplayName,
     corpStateLabel,
+    characterWidthClass,
     statusWidthClass,
   });
 

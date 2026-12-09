@@ -100,6 +100,7 @@ function MinerLines() {
     systemName: () => 'Efa',
     payeeDisplayName: () => t('miningTax.corpBook.payeeName', { corp: CORP_NAME }),
     corpStateLabel,
+    characterWidthClass: 'sm:w-28',
     statusWidthClass: 'sm:w-32',
   });
   return (

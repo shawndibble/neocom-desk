@@ -61,6 +61,7 @@ interface UseTaxColumnsInput {
   systemName: (dr: DisplayRow) => string;
   payeeDisplayName: (dr: DisplayRow) => string;
   corpStateLabel: (corp: CorpRowInfo) => string;
+  characterWidthClass: string;
   statusWidthClass: string;
 }
 
@@ -83,6 +84,7 @@ export function useTaxColumns({
   systemName,
   payeeDisplayName,
   corpStateLabel,
+  characterWidthClass,
   statusWidthClass,
 }: UseTaxColumnsInput) {
   const { t } = useTranslation();
@@ -183,9 +185,14 @@ export function useTaxColumns({
         ? [
             {
               id: 'character',
-              headerCellClassName: 'sm:w-28',
+              headerCellClassName: characterWidthClass,
               header: t('miningTax.characterColumn'),
-              render: (dr: DisplayRow) => <span>{dr.row.characterName}</span>,
+              className: 'sm:truncate sm:whitespace-nowrap',
+              render: (dr: DisplayRow) => (
+                <HintText content={dr.row.characterName} desktopOnly onlyWhenTruncated>
+                  {dr.row.characterName}
+                </HintText>
+              ),
               sortValue: (dr: DisplayRow) => dr.row.characterName,
             } satisfies DataTableColumn<DisplayRow>,
           ]
@@ -243,7 +250,6 @@ export function useTaxColumns({
       {
         id: 'payee',
         header: t('miningTax.payeeColumn'),
-        className: 'sm:truncate',
         render: (dr) => {
           const name = payeeDisplayName(dr);
           const label = displayPlaceLabel(
@@ -252,10 +258,22 @@ export function useTaxColumns({
             t('miningTax.corpBook.refineryNotRecorded')
           );
           return (
-            <HintText content={label ? `${name} · ${label}` : name} desktopOnly onlyWhenTruncated>
-              {name}
-              {label && <span className="text-text-dim"> · {label}</span>}
-            </HintText>
+            <span className="block overflow-hidden">
+              <span className="-ml-3 flex flex-wrap">
+                <span className="max-w-full min-w-0 truncate pl-3">
+                  <HintText content={name} desktopOnly onlyWhenTruncated>
+                    {name}
+                  </HintText>
+                </span>
+                {label && (
+                  <span className="relative max-w-full min-w-0 truncate pl-3 text-text-dim before:absolute before:left-1 before:content-['·']">
+                    <HintText content={label} desktopOnly onlyWhenTruncated>
+                      {label}
+                    </HintText>
+                  </span>
+                )}
+              </span>
+            </span>
           );
         },
         sortValue: (dr) => payeeDisplayName(dr),
@@ -303,7 +321,7 @@ export function useTaxColumns({
       {
         id: 'status',
         headerCellClassName: statusWidthClass,
-        align: isPhone ? undefined : 'center',
+        align: isPhone ? undefined : 'right',
         header: t('miningTax.statusColumn'),
         stackEdge: 'end',
         render: (dr) =>
@@ -377,6 +395,7 @@ export function useTaxColumns({
     systemName,
     payeeDisplayName,
     corpStateLabel,
+    characterWidthClass,
     statusWidthClass,
   ]);
 }
