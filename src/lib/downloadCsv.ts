@@ -3,6 +3,7 @@ import { toCsv, csvFilename, exportFilename, slugifyForFilename, type CsvColumn 
 import { downloadBlob, downloadTextFile } from './download';
 import { writeToClipboard } from './clipboard';
 import { toTsv } from './tsv';
+import { captureEvent, logEvent } from '@/posthog';
 
 export type CsvSurface =
   | 'skills'
@@ -114,18 +115,20 @@ export async function exportRows<T>(
   switch (format) {
     case 'csv':
       downloadCsv(surface, rows, columns, now, truncated, qualifier);
-      return;
+      break;
     case 'clipboard':
       await writeToClipboard(toTsv(rows, columns));
-      return;
+      break;
     case 'xlsx':
       await downloadWorkbook(surface, [{ name: exportBase(surface, qualifier), rows, columns }], {
         now,
         truncated,
         qualifier,
       });
-      return;
+      break;
   }
+  captureEvent('data_exported', { format, surface, row_count: rows.length, truncated });
+  logEvent('info', 'data export completed', { format, surface, row_count: rows.length, truncated });
 }
 
 export interface WorkbookDownload {

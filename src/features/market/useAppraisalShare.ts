@@ -5,6 +5,7 @@ import {
 } from '@/engine/market/appraisalSnapshot';
 import { createShareLink, existingShareLink } from '@/features/share/shareStore';
 import { writeToClipboard } from '@/lib/clipboard';
+import { captureEvent } from '@/posthog';
 import type { AppraisalItem } from '@/engine/market/appraisal';
 import type { TradeHub } from '@/market/hubs';
 import type { AppraisalController } from './useAppraisal';
@@ -54,6 +55,7 @@ export function useAppraisalShare({
     if (!snapshot.ok) return;
     const reuseKey = appraisalSnapshotReuseKey(snapshot.value);
     let url = existingShareLink('appraisal', reuseKey);
+    const reusedLink = url !== null;
     if (url === null) {
       setShare({ status: 'saving' });
       try {
@@ -68,6 +70,11 @@ export function useAppraisalShare({
         return;
       }
     }
+    captureEvent('appraisal_shared', {
+      item_count: result.appraisal.items.length,
+      hub: hub.id,
+      reused_link: reusedLink,
+    });
     try {
       await writeToClipboard(url);
       setShare({ status: 'copied', url });

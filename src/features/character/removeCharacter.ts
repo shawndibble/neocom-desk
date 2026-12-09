@@ -17,6 +17,7 @@ import { refreshAppBadge } from '@/features/notifications/appBadge';
 import { deleteFeedForCharacter } from '@/features/notifications/feed';
 import { scheduleProjectionRebuild } from '@/features/notifications/projectionRebuildScheduler';
 import { unregisterProjectionRegistration } from '@/features/notifications/projectionUpload';
+import { captureEvent, resetIdentity } from '@/posthog';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useWaypointDestination } from '@/stores/waypointDestination';
 import {
@@ -139,7 +140,9 @@ export async function removeCharacter(characterId: number, syncPush = true): Pro
   await refreshAppBadge();
   await purgeCharacterCacheOrSuppress(characterId);
   const remaining = await db.characters.count();
+  captureEvent('character_removed', { remaining_characters: remaining });
   if (remaining === 0) {
+    resetIdentity();
     await purgeSharedStructureCache();
   }
   if (syncPush) {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Field, Fields, Panel, TextInput } from '@/components/ui';
 import { exportBackupToFile } from '@/backup/io';
+import { captureEvent, logEvent } from '@/posthog';
 import { ActionResult, SettingsHint } from '@/features/settings/settingsFields';
 
 export function ExportPanel() {
@@ -15,10 +16,13 @@ export function ExportPanel() {
     setStatus('exporting');
     try {
       await exportBackupToFile(password);
+      captureEvent('backup_exported');
+      logEvent('info', 'backup export completed');
       setPassword('');
       setStatus('done');
       setTimeout(() => setStatus('idle'), 2000);
     } catch {
+      logEvent('error', 'backup export failed');
       setStatus('error');
     }
   }

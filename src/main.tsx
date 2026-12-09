@@ -1,4 +1,5 @@
 import './instrument';
+import './posthog';
 import './app/bootShellPreload';
 
 import { StrictMode } from 'react';
@@ -15,6 +16,7 @@ import {
   reloadOnceForLostIdb,
 } from './app/idbConnectionLost';
 import { db } from './db';
+import { identifyStoredCharacter } from './posthog';
 import { isRouteChunkFailure } from './app/routeChunks';
 import { LANDING_SHELL_BACKSTOP_MS, releaseLandingShell } from './app/landingShell';
 import { installTranslateGuard } from './app/translateGuard';
@@ -68,6 +70,7 @@ function releaseAndReport(...args: Parameters<typeof reportError>) {
   });
 }
 setTimeout(releaseLandingShell, LANDING_SHELL_BACKSTOP_MS);
+void identifyStoredCharacter();
 
 createRoot(document.getElementById('root')!, {
   onCaughtError: releaseAndReport,

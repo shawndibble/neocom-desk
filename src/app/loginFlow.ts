@@ -14,6 +14,7 @@ import type { ScopeGroup } from '@/esi/registry';
 import type { AlertsExtraState } from '@/features/notifications/alertsGrant';
 import { readCustomizeSelection } from '@/features/permissions/customizeSelection';
 import { useActiveCharacter } from '@/stores/activeCharacter';
+import { captureEvent } from '@/posthog';
 import { assignLocation } from './navigation';
 import { currentRouterPath, isOnRoute } from './routerPath';
 import { loadGrantedScopes } from './grantedScopes';
@@ -51,6 +52,10 @@ async function defaultOnFill(): Promise<string[]> {
 export async function beginEveLogin(options: EveLoginOptions = {}): Promise<void> {
   const characterId = options.characterId ?? useActiveCharacter.getState().activeCharacterId;
   rememberThisPage();
+  captureEvent('eve_login_started', {
+    flow: 'grant_permissions',
+    scope_groups: options.groups ?? [],
+  });
   assignLocation(await startLogin(await requestedScopes(characterId, options.groups ?? [])));
 }
 
@@ -123,6 +128,7 @@ function forgetStrayLanding(): void {
 
 export async function beginAddCharacterLogin(): Promise<void> {
   forgetStrayLanding();
+  captureEvent('eve_login_started', { flow: 'add_character' });
   assignLocation(await startLogin(await requestedScopes(null, [])));
 }
 
@@ -131,6 +137,7 @@ export async function beginCustomizedAddCharacterLogin(
 ): Promise<void> {
   const scopes = [...new Set([...CORE_GRANT, ...groups.flatMap((group) => scopesForGroup(group))])];
   forgetStrayLanding();
+  captureEvent('eve_login_started', { flow: 'add_character_customized', scope_groups: groups });
   assignLocation(await startLogin(scopes));
 }
 
