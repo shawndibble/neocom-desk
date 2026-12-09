@@ -28,10 +28,10 @@ function NoteEditor({ systemId, name }: { systemId: number; name: string }) {
   const fieldId = useId();
   const note = useSystemNotes((s) => s.value[systemId]);
   const [draft, setDraft] = useState(note?.text ?? '');
-  const [color, setColor] = useState<Swatch | null>(note?.color ?? null);
+  const [picked, setPicked] = useState<Swatch | null | undefined>(undefined);
 
   const draftRef = useRef(draft);
-  const colorRef = useRef(color);
+  const colorRef = useRef<Swatch | null | undefined>(undefined);
   const save = useCallback(() => {
     const store = useSystemNotes.getState();
     const next = withSystemNote(
@@ -66,10 +66,10 @@ function NoteEditor({ systemId, name }: { systemId: number; name: string }) {
       />
       <SwatchPicker
         label={t('travel.note.color', { name })}
-        value={color}
+        value={picked === undefined ? (note?.color ?? null) : picked}
         onChange={(next) => {
           colorRef.current = next;
-          setColor(next);
+          setPicked(next);
           save();
         }}
       />

@@ -11,17 +11,6 @@ export const SWATCHES = [
 
 export type Swatch = (typeof SWATCHES)[number];
 
-export const SWATCH_TOKEN: Record<Swatch, string> = {
-  blue: 'calendar-event',
-  violet: 'mercenary-den',
-  pink: 'contract-expiry',
-  orange: 'industry-job',
-  gold: 'structure-fuel',
-  lime: 'order-expiry',
-  green: 'structure-timer',
-  teal: 'planet-extraction',
-};
-
 export const SWATCH_TEXT_CLASS: Record<Swatch, string> = {
   blue: 'text-kind-calendar-event',
   violet: 'text-kind-mercenary-den',
@@ -55,8 +44,6 @@ export const SWATCH_HEX: Record<Swatch, string> = {
   teal: '#6fdecd',
 };
 
-const KNOWN: ReadonlySet<unknown> = new Set(SWATCHES);
-
 export function parseSwatch(raw: unknown): Swatch | null {
-  return KNOWN.has(raw) ? (raw as Swatch) : null;
+  return SWATCHES.find((swatch) => swatch === raw) ?? null;
 }

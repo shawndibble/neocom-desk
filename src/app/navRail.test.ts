@@ -113,15 +113,14 @@ describe('parseNavColors', () => {
     });
   });
 
-  it('drops unknown pages, views, unknown swatches and non-string values', () => {
+  it('drops unknown swatches and non-string values, and keeps a page this build does not know', () => {
     expect(
       parseNavColors({
-        '/nope': 'teal',
-        '/market/orders': 'teal',
+        '/future-page': 'teal',
         '/market': 'chartreuse',
         '/skills': 4,
       })
-    ).toEqual({});
+    ).toEqual({ '/future-page': 'teal' });
   });
 
   it('is null for anything that is not a plain object', () => {

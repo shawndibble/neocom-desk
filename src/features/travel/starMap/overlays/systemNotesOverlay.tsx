@@ -19,13 +19,13 @@ export default function SystemNotesOverlay() {
   useHydratedStore(useSystemNotes);
   const notes = useSystemNotes((s) => s.value);
   const frame = useMemo<OverlayFrame | null>(() => {
-    const focusNotes = new Map(
-      Object.entries(notes).map(([id, note]) => [Number(id), noteHeadline(note.text, LINE_MAX)])
-    );
-    if (focusNotes.size === 0) return null;
-    const marks = Object.entries(notes).map(
-      ([id, note]) => [Number(id), note.color ? SWATCH_HEX[note.color] : TEXT_DIM] as const
-    );
+    const entries = Object.entries(notes).map(([id, note]) => ({
+      id: Number(id),
+      headline: noteHeadline(note.text, LINE_MAX),
+      fill: note.color ? SWATCH_HEX[note.color] : TEXT_DIM,
+    }));
+    if (entries.length === 0) return null;
+    const focusNotes = new Map(entries.map((entry) => [entry.id, entry.headline]));
     return {
       id: 'system-notes',
       order,
@@ -33,7 +33,7 @@ export default function SystemNotesOverlay() {
       draw: (view) => {
         const { ctx, toScreen } = view;
         const k = markScale(view);
-        for (const [id, fill] of marks) {
+        for (const { id, fill } of entries) {
           const p = toScreen(id);
           if (p)
             drawGlyph(ctx, Icon.SystemNote, p.x - OFFSET * k, p.y - OFFSET * k, SIZE * k, fill);

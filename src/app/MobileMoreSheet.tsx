@@ -107,7 +107,6 @@ export function MobileMoreSheet({
   const navBadge = useNavBadges();
   const tile = (page: NavPage, presentation: 'tile' | 'bar' = 'tile') => {
     const bar = presentation === 'bar';
-    const editable = editing;
     const hideable = canHide(page.path);
     const link = (
       <NavItem
@@ -116,12 +115,12 @@ export function MobileMoreSheet({
         label={t(page.labelKey)}
         locked={page.gating === 'scope' && locked.has(page.path)}
         presentation={presentation}
-        className={editable ? (bar ? 'pr-24' : 'pt-9') : undefined}
+        className={editing ? (bar ? 'pr-24' : 'pt-9') : undefined}
         onClick={onClose}
         {...navBadge(page.path)}
       />
     );
-    if (!editable) return link;
+    if (!editing) return link;
     const pageHidden = hiddenSet.has(page.path);
     return (
       <div key={page.path} className="relative">

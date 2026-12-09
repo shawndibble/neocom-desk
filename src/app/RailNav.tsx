@@ -114,7 +114,7 @@ interface RailPageProps {
   attention?: boolean;
 }
 
-const EDIT_BUTTON = 'md:size-6!';
+const EDIT_BUTTON_SIZE = 'md:size-6!';
 
 const RailPage = memo(function RailPage({
   page,
@@ -162,16 +162,16 @@ const RailPage = memo(function RailPage({
             aria-controls={listId}
             label={t('nav.pageViews', { page: label })}
             icon={<Caret expanded={open} />}
-            className={editing ? EDIT_BUTTON : undefined}
+            className={editing ? EDIT_BUTTON_SIZE : undefined}
           />
         )}
-        {editing && <NavColorPicker path={page.path} label={label} className={EDIT_BUTTON} />}
+        {editing && <NavColorPicker path={page.path} label={label} className={EDIT_BUTTON_SIZE} />}
         {editing && canHide(page.path) && (
           <NavHideToggle
             path={page.path}
             label={label}
             hidden={pageHidden}
-            className={EDIT_BUTTON}
+            className={EDIT_BUTTON_SIZE}
           />
         )}
       </div>

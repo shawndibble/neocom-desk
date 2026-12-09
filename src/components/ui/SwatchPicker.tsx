@@ -12,7 +12,7 @@ export interface SwatchPickerProps {
 }
 
 const CHIP =
-  'flex size-6 cursor-pointer items-center justify-center rounded-full border border-line-bright peer-checked:ring-2 peer-checked:ring-text peer-checked:ring-offset-1 peer-checked:ring-offset-panel peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent';
+  'flex size-6 touch:size-8 cursor-pointer items-center justify-center rounded-full border border-line-bright peer-checked:ring-2 peer-checked:ring-text peer-checked:ring-offset-1 peer-checked:ring-offset-panel peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent';
 
 export function SwatchPicker({ label, value, onChange, className }: SwatchPickerProps) {
   const { t } = useTranslation();

@@ -524,6 +524,20 @@ describe('the Recent row', () => {
 });
 
 describe('the More sheet editor', () => {
+  it('colors a page from the sheet', async () => {
+    setPhone(true);
+    renderAt('/overview');
+    const user = userEvent.setup();
+    const nav = screen.getByRole('navigation', { name: 'Mobile navigation' });
+    await user.click(within(nav).getByRole('button', { name: 'More' }));
+    const sheet = screen.getByRole('dialog', { name: 'More' });
+    await user.click(within(sheet).getByRole('button', { name: /hide or color pages/i }));
+
+    await user.click(within(sheet).getByRole('button', { name: 'Color for Mining' }));
+    await user.click(await screen.findByRole('radio', { name: 'Pink' }));
+    await waitFor(() => expect(useNavColors.getState().value).toEqual({ '/mining': 'pink' }));
+  });
+
   it('hides and shows pages on a phone too', async () => {
     setPhone(true);
     renderAt('/overview');
@@ -532,7 +546,7 @@ describe('the More sheet editor', () => {
     await user.click(within(nav).getByRole('button', { name: 'More' }));
     const sheet = screen.getByRole('dialog', { name: 'More' });
 
-    await user.click(within(sheet).getByRole('button', { name: /hide pages you don't use/i }));
+    await user.click(within(sheet).getByRole('button', { name: /hide or color pages/i }));
     await user.click(within(sheet).getByRole('button', { name: 'Show Mining in navigation' }));
     await waitFor(() => expect(useHiddenNav.getState().value).toEqual(['/mining']));
     const tile = within(sheet).getByRole('link', { name: /mining/i }).parentElement!;

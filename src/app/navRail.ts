@@ -6,6 +6,7 @@ import {
   type NavPagePath,
 } from './navDestinations';
 import { parseSwatch, type Swatch } from '@/components/ui/swatches';
+import { isPlainRecord } from '@/engine/guards';
 
 interface OwnedPath {
   readonly path: string;
@@ -85,16 +86,12 @@ export function parseHiddenNav(raw: unknown): string[] | null {
 
 export type NavColors = Readonly<Record<string, Swatch>>;
 
-const PAGE_PATHS: ReadonlySet<string> = new Set(
-  (NAV_PAGES as readonly NavPage[]).map((p) => p.path)
-);
-
 export function parseNavColors(raw: unknown): NavColors | null {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  if (!isPlainRecord(raw)) return null;
   const colors: Record<string, Swatch> = {};
   for (const [path, value] of Object.entries(raw)) {
     const swatch = parseSwatch(value);
-    if (swatch !== null && PAGE_PATHS.has(path)) colors[path] = swatch;
+    if (swatch !== null && path !== '__proto__') colors[path] = swatch;
   }
   return colors;
 }
