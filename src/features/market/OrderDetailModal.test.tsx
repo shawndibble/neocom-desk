@@ -780,7 +780,7 @@ describe('OrderDetailModal', () => {
       expect(screen.getByText('Lower price or wait out other sellers.')).toBeInTheDocument();
       expect(screen.queryByText('Do not chase this one')).not.toBeInTheDocument();
       expect(screen.getByText('Cheapest here').nextElementSibling).toHaveTextContent('450.00');
-      expect(screen.queryByRole('button', { name: /^Copy / })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Copy 449.90' })).toBeInTheDocument();
       expect(
         screen.getByText(
           'Link a build, or buy with this character, and we can work out what each way out is worth.'
@@ -838,9 +838,11 @@ describe('OrderDetailModal', () => {
       configureClipboard(null);
     });
 
-    it('offers no outbid suggestion for a sell order', () => {
+    it('offers the undercut, never an outbid bid, for a sell order with no floor', () => {
       renderModal({ row: UNDERCUT_ROW, stationChecked: true, deep: null });
-      expect(screen.queryByRole('button', { name: /^Copy / })).not.toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: /^Copy / }).map((b) => b.textContent)).toEqual([
+        'Copy 449.90',
+      ]);
     });
 
     it('names reprocessing as not built rather than estimating it', () => {

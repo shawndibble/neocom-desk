@@ -9,6 +9,7 @@ import type { OrderAdvice } from './orderAdvice';
 import type { HubBuyPrice, ReprocessingInput } from './orderExits';
 import type { PriceHistoryResult } from './priceHistory';
 import { stationPriceKey } from './stationPriceKey';
+import { doThisPrice, orderDoThis } from './orderDoThis';
 
 export type OrderDetailSnapshot = Pick<
   OpenOrdersPageSnapshot,
@@ -84,13 +85,8 @@ export interface VerdictFigures {
 }
 
 export function verdictFigures(row: OpenOrderRow, advice: OrderAdvice): VerdictFigures {
-  const { summary, verdict } = advice;
-  const copyPrice =
-    (verdict?.kind === 'raisePrice' || verdict?.kind === 'matchThem') && verdict.price !== null
-      ? verdict.price
-      : row.isBuyOrder && summary?.kind === 'outbid'
-        ? summary.suggestedPrice
-        : null;
+  const { verdict } = advice;
+  const copyPrice = doThisPrice(orderDoThis(row, advice));
   const keepPerUnit =
     row.isBuyOrder || !row.floor
       ? null

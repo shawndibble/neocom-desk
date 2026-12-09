@@ -11,6 +11,7 @@ import type { CharacterSkills } from './openOrdersModel';
 import { characterModifiers, NO_CHARACTER_MODIFIERS } from '@/engine/industry/characterModifiers';
 import { orderFloor } from '@/engine/market/orderFloor';
 import { adviseOrder } from './orderAdvice';
+import { doThisPrice, orderDoThis } from './orderDoThis';
 
 const JITA_SYSTEM = 30000142;
 const AMARR_SYSTEM = 30002187;
@@ -385,8 +386,10 @@ describe('verdictFigures', () => {
     expect(call(healthy)).toEqual({ copyPrice: null, keepPerUnit: 110 });
   });
 
-  it('never offers the cheapest rival as a price to type with no floor, and keeps nothing it cannot know', () => {
-    expect(call(openOrderRow(UNDERCUT))).toEqual({ copyPrice: null, keepPerUnit: null });
+  it('copies the same one-tick undercut the row offers when there is no floor, and keeps nothing it cannot know', () => {
+    const row = openOrderRow(UNDERCUT);
+    expect(call(row)).toEqual({ copyPrice: 449.9, keepPerUnit: null });
+    expect(call(row).copyPrice).toBe(doThisPrice(orderDoThis(row)));
   });
 
   it('copies one tick over the rival bid for an outbid buy order', () => {
