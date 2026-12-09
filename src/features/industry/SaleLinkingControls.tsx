@@ -28,6 +28,7 @@ import { DialogFooter } from '@/components/ui/DialogFooter';
 export function SoldSplitButton({
   onSold,
   onWatch,
+  onContract,
   onManual,
   onLost,
   losses = [],
@@ -40,6 +41,7 @@ export function SoldSplitButton({
 }: {
   onSold: () => void;
   onWatch: () => void;
+  onContract: () => void;
   onManual: () => void;
   onLost: () => void;
   losses?: readonly ProductionLossRecord[];
@@ -68,6 +70,7 @@ export function SoldSplitButton({
             />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={onContract}>{t('industry.linkContract')}</DropdownMenuItem>
             <DropdownMenuItem onSelect={onWatch}>{t('industry.watchOpenOrder')}</DropdownMenuItem>
             <DropdownMenuItem onSelect={onManual}>{t('industry.manualSale')}</DropdownMenuItem>
             <DropdownMenuItem onSelect={onLost}>{t('industry.markAsLostMenu')}</DropdownMenuItem>
@@ -114,48 +117,66 @@ export function SoldSplitButton({
   );
 }
 
-interface SaleRow {
+interface SaleOfferRow {
   key: number;
   quantity: number;
   unitPrice: number;
   at: string;
   onLink: () => void;
-  secondary: { label: string; onClick: () => void };
+  secondary?: { label: string; onClick: () => void };
 }
 
-function SaleRows({ rows, heading }: { rows: SaleRow[]; heading?: string }) {
+function SaleOfferList({
+  rows,
+  emptyTitle,
+  note,
+  heading,
+}: {
+  rows: SaleOfferRow[];
+  emptyTitle?: string;
+  note?: string;
+  heading?: string;
+}) {
   const { t } = useTranslation();
   const timeZone = useTimeZone();
-  if (rows.length === 0) return null;
   return (
-    <ul className="space-y-1">
-      {heading && <li className={eyebrowClassName}>{heading}</li>}
-      {rows.map((row) => (
-        <li
-          key={row.key}
-          className="flex items-center justify-between gap-2 rounded-xs border border-line px-2.5 py-1.5 text-[0.6875rem]"
-        >
-          <span>
-            {t('industry.linkedSaleRow', {
-              quantity: row.quantity,
-              price: formatIsk(row.unitPrice),
-            })}
-            {' — '}
-            {formatIsk(row.quantity * row.unitPrice)}
-            {' — '}
-            {formatDateOnly(new Date(row.at), timeZone)}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Button size="sm" onClick={row.secondary.onClick}>
-              {row.secondary.label}
-            </Button>
-            <Button size="sm" onClick={row.onLink}>
-              {t('industry.link')}
-            </Button>
-          </span>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-2">
+      {note && <p className="text-[0.6875rem] text-text-dim">{note}</p>}
+      {rows.length === 0 ? (
+        emptyTitle && <EmptyState title={emptyTitle} className="py-4" />
+      ) : (
+        <ul className="space-y-1">
+          {heading && <li className={eyebrowClassName}>{heading}</li>}
+          {rows.map((row) => (
+            <li
+              key={row.key}
+              className="flex items-center justify-between gap-2 rounded-xs border border-line px-2.5 py-1.5 text-[0.6875rem]"
+            >
+              <span>
+                {t('industry.linkedSaleRow', {
+                  quantity: row.quantity,
+                  price: formatIsk(row.unitPrice),
+                })}
+                {' — '}
+                {formatIsk(row.quantity * row.unitPrice)}
+                {' — '}
+                {formatDateOnly(new Date(row.at), timeZone)}
+              </span>
+              <span className="flex items-center gap-1.5">
+                {row.secondary && (
+                  <Button size="sm" onClick={row.secondary.onClick}>
+                    {row.secondary.label}
+                  </Button>
+                )}
+                <Button size="sm" onClick={row.onLink}>
+                  {t('industry.link')}
+                </Button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -166,7 +187,7 @@ function SalePicker({ sale, runId }: { sale: SaleLinking; runId: string }) {
   }
   return (
     <div className="space-y-3">
-      <SaleRows
+      <SaleOfferList
         rows={sale.saleCandidates.map((txn) => ({
           key: txn.transaction_id,
           quantity: txn.quantity,
@@ -176,7 +197,7 @@ function SalePicker({ sale, runId }: { sale: SaleLinking; runId: string }) {
           secondary: { label: t('industry.ignoreSale'), onClick: () => void sale.ignoreSale(txn) },
         }))}
       />
-      <SaleRows
+      <SaleOfferList
         heading={t('industry.ignoredSales')}
         rows={sale.ignoredCandidates.map(({ marker, txn }) => ({
           key: txn.transaction_id,
@@ -247,6 +268,18 @@ export function SaleLinkingModals({ sale }: { sale: SaleLinking }) {
             </div>
           ) : sale.picker.kind === 'sale' ? (
             <SalePicker sale={sale} runId={sale.picker.runId} />
+          ) : sale.picker.kind === 'contract' ? (
+            <SaleOfferList
+              emptyTitle={t('industry.noContractsToLink')}
+              note={sale.contractLoad.incomplete ? t('industry.contractsIncomplete') : undefined}
+              rows={sale.contractLoad.offers.map((offer) => ({
+                key: offer.contractId,
+                quantity: offer.quantity,
+                unitPrice: offer.unitPrice,
+                at: offer.soldAt,
+                onLink: () => void sale.linkContract(sale.picker!.runId, offer),
+              }))}
+            />
           ) : (
             <WatchPicker
               candidates={sale.watchCandidates}

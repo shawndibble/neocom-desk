@@ -16,10 +16,16 @@ export function dayClosesAt(date: string, graceHours: number = DEFAULT_GRACE_HOU
   ).toISOString();
 }
 
+export function isDayClosed(date: string, now: string, graceHours?: number): boolean {
+  return Date.parse(now) >= Date.parse(dayClosesAt(date, graceHours));
+}
+
 export function isDayBillable(date: string, clock: DayClosingClock): boolean {
   if (clock.lastSyncedAt === undefined) return false;
-  const closes = Date.parse(dayClosesAt(date, clock.graceHours));
-  return Date.parse(clock.now) >= closes && Date.parse(clock.lastSyncedAt) >= closes;
+  return (
+    isDayClosed(date, clock.now, clock.graceHours) &&
+    Date.parse(clock.lastSyncedAt) >= Date.parse(dayClosesAt(date, clock.graceHours))
+  );
 }
 
 export function isOpenDay(

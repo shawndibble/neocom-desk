@@ -110,7 +110,10 @@ export function ProductionRunEditModal({
                         price: formatIsk(link.unitPrice),
                       })}
                       {link.auto && <Pill outlined>{t('industry.autoLinked')}</Pill>}
-                      {link.transactionId === undefined && ` (${t('industry.manualSale')})`}
+                      {link.contractId !== undefined && ` (${t('industry.contractSale')})`}
+                      {link.transactionId === undefined &&
+                        link.contractId === undefined &&
+                        ` (${t('industry.manualSale')})`}
                     </span>
                     <IconButton
                       size="sm"

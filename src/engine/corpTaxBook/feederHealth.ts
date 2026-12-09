@@ -1,5 +1,5 @@
 import { DAY_MS } from '@/lib/age';
-import { DEFAULT_GRACE_HOURS, isDayBillable, lastBillableDate } from './billable';
+import { DEFAULT_GRACE_HOURS, isDayBillable, isDayClosed, lastBillableDate } from './billable';
 import {
   closePeriod,
   MAX_COVERAGE_BACKDATE_DAYS,
@@ -133,6 +133,7 @@ export function withholdUnreadFeederDays<
     if (source === undefined || source === clock.bookCorporationId) continue;
     const feeder = byCorp.get(source);
     if (!feeder) continue;
+    if (!isDayClosed(e.date, clock.now, clock.graceHours)) continue;
     const billable = isDayBillable(e.date, {
       now: clock.now,
       ...(feeder.lastReadWellAt !== undefined ? { lastSyncedAt: feeder.lastReadWellAt } : {}),

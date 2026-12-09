@@ -102,7 +102,7 @@ describe('pruneRuleFor', () => {
     expect(pruneRuleFor(key)?.maxAgeMs).toBe(AVOID_ROUTE_RETENTION_MS);
   });
 
-  it.each(['calendar:777', 'contract-items:200000001'])(
+  it.each(['calendar:777', 'contract-items:200000001', 'contract-bids:200000001'])(
     '%s is pruned only once its list no longer references it',
     (key) => {
       expect(pruneRuleFor(key)?.referencedBy).toBeDefined();
