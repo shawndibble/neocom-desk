@@ -262,3 +262,31 @@ describe('settleOpenSet: officer and member agree', () => {
     });
   });
 });
+
+describe('settleOpenSet: which Miners get a row', () => {
+  it('leaves out a grouped Miner who has never mined, paid or been noticed', () => {
+    const open = settleOpenSet(
+      officer({
+        entries: [row(1, '2026-08-10', 1000)],
+        miners: [
+          { id: 'solo:1', characterIds: [1], mainCharacterId: 1 },
+          { id: 'solo:9', characterIds: [9, 10], mainCharacterId: 9 },
+        ],
+      })
+    );
+    expect(open.minerIds).toEqual(['solo:1']);
+  });
+
+  it('keeps a closed Miner and one whose only record is a payment', () => {
+    const open = settleOpenSet(
+      officer({
+        miners: [
+          { id: 'solo:8', characterIds: [8], mainCharacterId: 8, closedAt: '2026-09-01T00:00:00Z' },
+          { id: 'solo:9', characterIds: [9], mainCharacterId: 9 },
+        ],
+        payments: [donation('p9', 'solo:9', 100)],
+      })
+    );
+    expect([...open.minerIds].sort()).toEqual(['solo:8', 'solo:9']);
+  });
+});

@@ -25,10 +25,13 @@ export function usableCheckpoint(
 }
 
 export function minerIdsOf(input: OpenSetInput, charges: readonly DayCharge[]): string[] {
-  const ids = new Set<string>(input.miners.map((m) => m.id));
+  const ids = new Set<string>();
   for (const c of charges) ids.add(c.minerId);
   for (const n of input.notices) ids.add(n.minerId);
   for (const p of input.payments) if (p.minerId) ids.add(p.minerId);
+  for (const a of input.adjustments ?? []) ids.add(a.minerId);
+  for (const d of input.disputes ?? []) ids.add(d.minerId);
+  for (const m of input.miners) if (m.closedAt) ids.add(m.id);
   return [...ids];
 }
 
