@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -122,16 +123,19 @@ interface SaleOfferRow {
   unitPrice: number;
   at: string;
   onLink: () => void;
+  secondary?: { label: string; onClick: () => void };
 }
 
 function SaleOfferList({
   rows,
   emptyTitle,
   note,
+  heading,
 }: {
   rows: SaleOfferRow[];
-  emptyTitle: string;
+  emptyTitle?: string;
   note?: string;
+  heading?: string;
 }) {
   const { t } = useTranslation();
   const timeZone = useTimeZone();
@@ -139,9 +143,10 @@ function SaleOfferList({
     <div className="space-y-2">
       {note && <p className="text-[0.6875rem] text-text-dim">{note}</p>}
       {rows.length === 0 ? (
-        <EmptyState title={emptyTitle} className="py-4" />
+        emptyTitle && <EmptyState title={emptyTitle} className="py-4" />
       ) : (
         <ul className="space-y-1">
+          {heading && <li className={eyebrowClassName}>{heading}</li>}
           {rows.map((row) => (
             <li
               key={row.key}
@@ -157,13 +162,55 @@ function SaleOfferList({
                 {' — '}
                 {formatDateOnly(new Date(row.at), timeZone)}
               </span>
-              <Button size="sm" onClick={row.onLink}>
-                {t('industry.link')}
-              </Button>
+              <span className="flex items-center gap-1.5">
+                {row.secondary && (
+                  <Button size="sm" onClick={row.secondary.onClick}>
+                    {row.secondary.label}
+                  </Button>
+                )}
+                <Button size="sm" onClick={row.onLink}>
+                  {t('industry.link')}
+                </Button>
+              </span>
             </li>
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+function SalePicker({ sale, runId }: { sale: SaleLinking; runId: string }) {
+  const { t } = useTranslation();
+  if (sale.saleCandidates.length === 0 && sale.ignoredCandidates.length === 0) {
+    return <EmptyState title={t('industry.noPastSalesToLink')} className="py-4" />;
+  }
+  return (
+    <div className="space-y-3">
+      <SaleOfferList
+        rows={sale.saleCandidates.map((txn) => ({
+          key: txn.transaction_id,
+          quantity: txn.quantity,
+          unitPrice: txn.unit_price,
+          at: txn.date,
+          onLink: () => void sale.linkPastSale(runId, txn),
+          secondary: { label: t('industry.ignoreSale'), onClick: () => void sale.ignoreSale(txn) },
+        }))}
+      />
+      <SaleOfferList
+        heading={t('industry.ignoredSales')}
+        rows={sale.ignoredCandidates.map(({ marker, txn }) => ({
+          key: txn.transaction_id,
+          quantity: marker.quantity,
+          unitPrice: marker.unitPrice,
+          at: txn.date,
+          onLink: () => void sale.linkIgnoredSale(runId, marker),
+          secondary: {
+            label: t('industry.restoreSale'),
+            onClick: () => void sale.restoreSale(marker),
+          },
+        }))}
+      />
     </div>
   );
 }
@@ -220,16 +267,7 @@ export function SaleLinkingModals({ sale }: { sale: SaleLinking }) {
               <Spinner size="sm" label={t('common.loading')} />
             </div>
           ) : sale.picker.kind === 'sale' ? (
-            <SaleOfferList
-              emptyTitle={t('industry.noPastSalesToLink')}
-              rows={sale.saleCandidates.map((txn) => ({
-                key: txn.transaction_id,
-                quantity: txn.quantity,
-                unitPrice: txn.unit_price,
-                at: txn.date,
-                onLink: () => void sale.linkPastSale(sale.picker!.runId, txn),
-              }))}
-            />
+            <SalePicker sale={sale} runId={sale.picker.runId} />
           ) : sale.picker.kind === 'contract' ? (
             <SaleOfferList
               emptyTitle={t('industry.noContractsToLink')}

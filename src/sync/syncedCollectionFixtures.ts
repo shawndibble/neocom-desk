@@ -134,6 +134,8 @@ export const FULL_PRODUCTION_SALE_LINK: Required<ProductionSaleLinkRecord> = {
   characterId: 1,
   runId: 'run1',
   transactionId: 555,
+  auto: true,
+  ignored: true,
   contractId: 888,
   quantity: 4,
   unitPrice: 150_000,

@@ -185,7 +185,7 @@ describe('restoring an existing-format backup file', () => {
       'payeeEntityId',
     ],
     productionRuns: ['sourceJobId', 'invention'],
-    productionSaleLinks: ['contractId'],
+    productionSaleLinks: ['auto', 'ignored', 'contractId'],
     buildPlans: ['costIndexOverridePct', 'productSalePrice', 'materialPricePct', 'invention'],
     payees: ['entityKind', 'defaultSystems', 'archivedAt'],
   };
