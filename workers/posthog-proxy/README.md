@@ -9,8 +9,9 @@ It serves only PostHog's capture paths (`/e/`, `/i/v0/e/`, `/batch/`, `/capture/
 `GET` and `POST`, bodies up to 256 KB, and answers the CORS preflight for the app's own
 origins. Everything it forwards is rebuilt from four headers (`content-type`,
 `content-encoding`, `accept`, `user-agent`): no cookie, referrer, origin, caller address
-or `x-forwarded-for` reaches PostHog, which matches the app's "no IP address" promise.
-The app also sends `ip=0`, so PostHog records no address and has no country or city for an event.
+or `x-forwarded-for` reaches PostHog. PostHog still sees a Cloudflare address, so the
+"no IP address" promise rests on PostHog: the project's "Discard client IP data" setting
+drops `$ip`, and the app sets `$geoip_disable` on every event so no country or city is added.
 
 ## Setup (Shawn)
 
