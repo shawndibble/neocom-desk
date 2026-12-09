@@ -11,7 +11,7 @@ const req = (data: unknown) => ({ data, auth: { uid: 'char:1' } }) as CallableRe
 
 describe('createActionGroup', () => {
   it('runs the named handler with the inner data and the original request fields', async () => {
-    const group = createActionGroup();
+    const group = createActionGroup('alerts');
     group.register('a', (r) => ({ got: r.data, uid: r.auth?.uid }));
     group.register('b', () => 'other');
     expect(await group.route(req({ action: 'a', data: { x: 1 } }))).toEqual({
@@ -21,7 +21,7 @@ describe('createActionGroup', () => {
   });
 
   it('returns the handler it registered, for a standalone export', () => {
-    const group = createActionGroup();
+    const group = createActionGroup('alerts');
     const handler = () => 1;
     expect(group.register('a', handler)).toBe(handler);
   });
@@ -29,7 +29,7 @@ describe('createActionGroup', () => {
   it.each([undefined, null, 'a', {}, { action: 7 }, { action: 'missing' }])(
     'rejects %j as invalid-argument',
     (body) => {
-      const group = createActionGroup();
+      const group = createActionGroup('alerts');
       group.register('a', () => 1);
       expect(() => group.route(req(body))).toThrow(
         expect.objectContaining({ code: 'invalid-argument', message: 'Unknown action' })
@@ -38,7 +38,7 @@ describe('createActionGroup', () => {
   );
 
   it('refuses a duplicate action name', () => {
-    const group = createActionGroup();
+    const group = createActionGroup('alerts');
     group.register('a', () => 1);
     expect(() => group.register('a', () => 2)).toThrow(/Duplicate/);
   });
@@ -88,10 +88,7 @@ describe('createActionGroup analytics', () => {
     });
   });
 
-  it('records nothing for a group with no name, or for an unknown action', () => {
-    const group = createActionGroup();
-    group.register('a', () => 1);
-    group.route(req({ action: 'a' }));
+  it('records nothing for an unknown action', () => {
     expect(() => createActionGroup('vetting').route(req({ action: 'x' }))).toThrow();
     expect(trackServer).not.toHaveBeenCalled();
   });

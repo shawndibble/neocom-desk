@@ -14,7 +14,7 @@ export interface AnalyticsEnv {
 const DEFAULT_HOST = 'https://us.i.posthog.com';
 
 const PRIVATE_KEYS =
-  /^(\$referrer|\$referring_domain|\$initial_.*|\$session_entry_.*|utm_.*|gclid|fbclid|msclkid)$/;
+  /^(\$referrer|\$referring_domain|\$initial_.*|\$session_entry_.*|\$prev_pageview_pathname|title|utm_.*|gclid|fbclid|msclkid)$/;
 
 export function isAnalyticsConfigured(env: AnalyticsEnv = import.meta.env): boolean {
   if (env.DEV && env.VITE_FIREBASE_EMULATORS === '1') return false;

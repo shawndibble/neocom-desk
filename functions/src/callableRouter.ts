@@ -1,5 +1,6 @@
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
-import { trackServer, type CallableGroup } from './serverAnalytics.js';
+import type { CallableGroup } from './callableManifest.js';
+import { trackServer } from './serverAnalytics.js';
 
 export type CallableHandler = (request: CallableRequest<unknown>) => unknown;
 
@@ -13,7 +14,7 @@ function errorCode(error: unknown): string {
   return typeof code === 'string' ? code : 'internal';
 }
 
-export function createActionGroup(group?: CallableGroup): ActionGroup {
+export function createActionGroup(group: CallableGroup): ActionGroup {
   const handlers = new Map<string, CallableHandler>();
   return {
     register(name, handler) {
@@ -28,8 +29,7 @@ export function createActionGroup(group?: CallableGroup): ActionGroup {
       const handler = typeof action === 'string' ? handlers.get(action) : undefined;
       if (!handler) throw new HttpsError('invalid-argument', 'Unknown action');
       const report = (outcome: 'ok' | 'error', code: string) => {
-        if (group)
-          void trackServer('callable_action', { group, action: action as string, outcome, code });
+        void trackServer('callable_action', { group, action: action as string, outcome, code });
       };
       try {
         const result = handler({ ...request, data: (body as { data?: unknown }).data });

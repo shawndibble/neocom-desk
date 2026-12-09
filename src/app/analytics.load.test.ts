@@ -121,6 +121,19 @@ describe('analytics privacy', () => {
     expect(JSON.stringify(sent)).not.toMatch(/abc234|Alice|#x/);
   });
 
+  it('strips the previous page path and the document title', async () => {
+    await init();
+    const sent = beforeSend()(
+      result({
+        $prev_pageview_pathname: '/s/abc234',
+        title: 'Fit: Alice Tengu',
+        page_title: 'Ships',
+      })
+    );
+    expect(JSON.stringify(sent)).not.toMatch(/abc234|Alice/);
+    expect(sent?.properties.page_title).toBe('Ships');
+  });
+
   it('strips referrers, campaign and session-entry addresses from properties and person sets', async () => {
     await init();
     const sent = beforeSend()(

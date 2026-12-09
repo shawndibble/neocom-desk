@@ -1,4 +1,4 @@
-export type CallableGroup = 'alerts' | 'community' | 'corpTaxBook' | 'vetting';
+import type { CallableGroup } from './callableManifest.js';
 
 export interface ServerEvents {
   callable_action: {
