@@ -455,10 +455,10 @@ describe('HaulingPanel trip rail', () => {
     expect(
       screen.getByRole('button', { name: /^Edit the number of order slots to plan for/ })
     ).toHaveTextContent('12');
-    expect(screen.getByText('free of 77')).toBeInTheDocument();
+    expect(screen.getByText('to list (77 in all)')).toBeInTheDocument();
     cleanup();
     renderPanel('from=jita&to=amarr&mode=instant');
-    expect(screen.queryByText('free of 77')).toBeNull();
+    expect(screen.queryByText('to list (77 in all)')).toBeNull();
   });
 
   it('lets the pilot plan for more order slots than are free, and says what that means', async () => {

@@ -15243,7 +15243,7 @@
       "orderSlots": "Order slots",
       "slotsFree": "{{free}} free of {{total}}",
       "slotsEdit": "Edit the number of order slots to plan for",
-      "slotsFreeOf": "free of {{total}}",
+      "slotsFreeOf": "to list ({{total}} in all)",
       "slotsPlanningMore": "You have {{free}} free right now. Planning for more means some of these orders wait until slots open up.",
       "loop": {
         "shapeLabel": "Trip shape",
