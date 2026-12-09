@@ -1,5 +1,6 @@
 import { isFiniteNumber } from '../guards';
 import type { ObservedMiningEntry, ObservedRow, OreLine } from './types';
+import { moonOreBaseOf } from './moonOreVariants';
 
 type Data = Record<string, unknown>;
 
@@ -150,6 +151,20 @@ export function yieldsOre(o: ObservedMiningEntry, typeIds: readonly number[]): b
   return o.oreLines.some((l) => typeIds.includes(l.typeId));
 }
 
+export function yieldsMoonOreOf(o: ObservedMiningEntry, typeIds: readonly number[]): boolean {
+  const bases = new Set(typeIds.map(moonOreBaseOf));
+  return o.oreLines.some((l) => bases.has(moonOreBaseOf(l.typeId)));
+}
+
+export function refineryYielding(
+  list: readonly ObservedMiningEntry[],
+  typeId: number
+): number | undefined {
+  return (
+    list.find((o) => yieldsOre(o, [typeId])) ?? list.find((o) => yieldsMoonOreOf(o, [typeId]))
+  )?.structureId;
+}
+
 function soleStructure(list: readonly ObservedMiningEntry[]): number | undefined {
   const ids = new Set(list.map((o) => o.structureId));
   return ids.size === 1 ? [...ids][0] : undefined;
@@ -159,8 +174,11 @@ export function knownRefinery(
   inSystem: readonly ObservedMiningEntry[],
   typeIds: readonly number[]
 ): number | undefined {
-  const yielded = inSystem.filter((o) => yieldsOre(o, typeIds));
-  return soleStructure(yielded) ?? soleStructure(inSystem);
+  const exact = inSystem.filter((o) => yieldsOre(o, typeIds));
+  if (exact.length > 0) return soleStructure(exact) ?? soleStructure(inSystem);
+  return (
+    soleStructure(inSystem.filter((o) => yieldsMoonOreOf(o, typeIds))) ?? soleStructure(inSystem)
+  );
 }
 
 const samePlace = (a: string, b: string) =>

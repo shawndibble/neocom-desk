@@ -11,6 +11,7 @@ import type { ObservedMiningEntry, ObservedRow } from './types';
 
 const ORE_A = 45490;
 const ORE_B = 45491;
+const BRIMFUL_A = 46280;
 const ATHANOR = 1_000_000_000_001;
 const TATARA = 1_000_000_000_002;
 
@@ -184,6 +185,14 @@ describe('knownRefinery', () => {
 
   it("is the system's only refinery when no mining ties the ore to one", () => {
     expect(knownRefinery([at(10, ORE_B)], [ORE_A])).toBe(10);
+  });
+
+  it('is the refinery that yielded a variant of the ore while none yielded the ore itself', () => {
+    expect(knownRefinery([at(10, BRIMFUL_A), at(20, ORE_B)], [ORE_A])).toBe(10);
+  });
+
+  it('prefers the one refinery that yielded the exact ore over one that yielded its variant', () => {
+    expect(knownRefinery([at(10, ORE_A), at(20, BRIMFUL_A)], [BRIMFUL_A])).toBe(20);
   });
 
   it('is unknown while the ore or the system leaves two refineries', () => {

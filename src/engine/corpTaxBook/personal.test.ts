@@ -18,6 +18,8 @@ const SYSTEM = 30003838;
 const ZEO = 45490;
 const SYL = 45491;
 const BRIMFUL = 46280;
+const COESITE = 45493;
+const BRIMFUL_COESITE = 46286;
 
 const NOW = '2026-10-18T14:00:00Z';
 const LATE = '2026-11-05T14:00:00Z';
@@ -2708,6 +2710,140 @@ describe("overlayCorpBooks: an open day's own-Payee ore is owed as an estimate",
       [1002, 'SSG Qpef', [[SYL, 2_000]]],
       [undefined, undefined, [[NEW_ORE, 500]]],
     ]);
+  });
+
+  describe('a moon ore and its variants', () => {
+    const placed = (mined: { typeId: number; quantity: number }[], seen: number) => {
+      const live = entry({
+        date: TODAY,
+        oreLines: mined,
+        freeOreLines: [],
+        allocations: [
+          { id: 'a-today', payeeId: 'bmw', taxPct: 15, oreLines: mined, status: 'outstanding' },
+        ],
+      });
+      const b = withToday(null, {
+        observed: [
+          ...book().observed,
+          { ...observedToday(1_000), oreLines: [{ typeId: seen, quantity: 1_000 }] },
+          {
+            ...observedToday(1),
+            structureId: 1002,
+            date: '2026-10-12',
+            oreLines: [{ typeId: SYL, quantity: 1_000 }],
+          },
+        ],
+        structureNames: { 1000: 'Palomino Prospecting', 1002: 'SSG Qpef' },
+      });
+      return ofToday(overlay([live], [b])).map((r) => [
+        r.structureId,
+        r.oreLines.map((l) => l.typeId),
+      ]);
+    };
+
+    it('places a variant no refinery has yielded at the refinery that yielded its base ore', () => {
+      expect(
+        placed(
+          [
+            { typeId: ZEO, quantity: 30_000 },
+            { typeId: BRIMFUL, quantity: 500 },
+          ],
+          ZEO
+        )
+      ).toEqual([[1000, [ZEO, BRIMFUL]]]);
+    });
+
+    it('places a base ore at the refinery that yielded its variant', () => {
+      expect(
+        placed(
+          [
+            { typeId: COESITE, quantity: 30_000 },
+            { typeId: BRIMFUL_COESITE, quantity: 500 },
+          ],
+          BRIMFUL_COESITE
+        )
+      ).toEqual([[1000, [COESITE, BRIMFUL_COESITE]]]);
+    });
+
+    it('keeps a variant at the refinery that yielded it exactly over one that yielded its base', () => {
+      const live = entry({
+        date: TODAY,
+        oreLines: [{ typeId: BRIMFUL, quantity: 500 }],
+        freeOreLines: [],
+        allocations: [
+          {
+            id: 'a-today',
+            payeeId: 'bmw',
+            taxPct: 15,
+            oreLines: [{ typeId: BRIMFUL, quantity: 500 }],
+            status: 'outstanding',
+          },
+        ],
+      });
+      const b = withToday(null, {
+        observed: [
+          ...book().observed,
+          {
+            ...observedToday(1),
+            structureId: 1002,
+            date: '2026-10-12',
+            oreLines: [{ typeId: BRIMFUL, quantity: 1_000 }],
+          },
+        ],
+      });
+      expect(ofToday(overlay([live], [b])).map((r) => r.structureId)).toEqual([1002]);
+    });
+
+    it("follows the pilot to today's refinery when another pilot's feed there shows the base ore", () => {
+      const mined = [
+        { typeId: ZEO, quantity: 30_000 },
+        { typeId: BRIMFUL_COESITE, quantity: 500 },
+      ];
+      const live = entry({
+        date: TODAY,
+        oreLines: mined,
+        freeOreLines: [],
+        allocations: [
+          { id: 'a-today', payeeId: 'bmw', taxPct: 15, oreLines: mined, status: 'outstanding' },
+        ],
+      });
+      const b = withToday(null, {
+        observed: [
+          ...book().observed,
+          observedToday(1_000),
+          {
+            ...observedToday(1),
+            characterId: 90000002,
+            oreLines: [{ typeId: COESITE, quantity: 1_000 }],
+          },
+          {
+            ...observedToday(1),
+            characterId: 90000002,
+            structureId: 1002,
+            date: '2026-10-12',
+            oreLines: [{ typeId: COESITE, quantity: 1_000 }],
+          },
+        ],
+      });
+      expect(
+        ofToday(overlay([live], [b])).map((r) => [r.structureId, r.oreLines.map((l) => l.typeId)])
+      ).toEqual([[1000, [ZEO, BRIMFUL_COESITE]]]);
+    });
+
+    it('still gives an ore of another base its own row', () => {
+      expect(
+        placed(
+          [
+            { typeId: ZEO, quantity: 30_000 },
+            { typeId: COESITE, quantity: 500 },
+          ],
+          ZEO
+        )
+      ).toEqual([
+        [1000, [ZEO]],
+        [undefined, [COESITE]],
+      ]);
+    });
   });
 
   describe("ore the book has not placed, with a label on the pilot's Assignment", () => {
