@@ -1359,6 +1359,20 @@ describe('triggerSync: Production Log (#525)', () => {
     expect(remoteStore.get(PRODUCTION_SALE_LINKS_PATH)?.get('1:txn:1002')?.deleted).toBeFalsy();
   });
 
+  it('removing an auto link records its transaction as dismissed on the run', async () => {
+    await db.productionRuns.put(productionRun());
+    await db.productionSaleLinks.put(
+      productionSaleLink({ id: '1:auto:1001:run1', transactionId: 1001, auto: true })
+    );
+    await db.productionSaleLinks.put(productionSaleLink({ id: '1:txn:1002', transactionId: 1002 }));
+
+    await removeProductionSaleLink(1, '1:auto:1001:run1');
+    await removeProductionSaleLink(1, '1:txn:1002');
+
+    const run = await db.productionRuns.get(productionRun().id);
+    expect(run?.dismissedSaleTransactionIds).toEqual([1001]);
+  });
+
   it('pushes and removes an order watch', async () => {
     await db.productionRuns.put(productionRun());
     await db.productionOrderWatches.put(productionOrderWatch());

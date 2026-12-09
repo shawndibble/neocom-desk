@@ -318,6 +318,7 @@ export interface ProductionRunRecord {
   updatedAt: number;
   sourceJobId?: number;
   invention?: InventionRunDetails;
+  dismissedSaleTransactionIds?: number[];
 }
 
 export interface NetWorthSnapshotRecord {
@@ -347,6 +348,7 @@ export interface ProductionSaleLinkRecord {
   characterId: number;
   runId: string;
   transactionId?: number;
+  auto?: boolean;
   quantity: number;
   unitPrice: number;
   linkedAt: number;

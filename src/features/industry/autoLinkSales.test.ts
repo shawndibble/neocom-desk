@@ -1,0 +1,109 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { db } from '@/db';
+import type { WalletTransaction } from '@/esi/endpoints';
+import { autoLinkMarketSales, autoSaleLinkId } from './autoLinkSales';
+
+const mocks = vi.hoisted(() => ({
+  loadWalletTransactionsHistory: vi.fn(),
+  scheduleSync: vi.fn(),
+}));
+
+vi.mock('@/features/character/wallet', () => ({
+  loadWalletTransactionsHistory: mocks.loadWalletTransactionsHistory,
+}));
+vi.mock('@/sync', () => ({ scheduleSync: mocks.scheduleSync }));
+
+const CHAR = 1;
+const T0 = Date.parse('2026-12-01T00:00:00Z');
+
+function sale(id: number, quantity: number): WalletTransaction {
+  return {
+    transaction_id: id,
+    date: '2026-12-03T00:00:00Z',
+    type_id: 587,
+    quantity,
+    unit_price: 100,
+    is_buy: false,
+    client_id: 1,
+    location_id: 1,
+    is_personal: true,
+    journal_ref_id: id,
+  } as WalletTransaction;
+}
+
+async function seedRun(id: string, over: Record<string, unknown> = {}) {
+  await db.productionRuns.put({
+    id,
+    characterId: CHAR,
+    buildPlanId: 'p',
+    productTypeID: 587,
+    quantity: 10,
+    materialCost: 0,
+    jobFee: 0,
+    totalCost: 0,
+    loggedAt: T0,
+    updatedAt: T0,
+    ...over,
+  });
+}
+
+function transactions(list: WalletTransaction[]) {
+  mocks.loadWalletTransactionsHistory.mockResolvedValue({ data: list });
+}
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+  await Promise.all([
+    db.productionRuns.clear(),
+    db.productionSaleLinks.clear(),
+    db.productionOrderWatches.clear(),
+    db.productionLosses.clear(),
+  ]);
+});
+
+describe('autoLinkMarketSales', () => {
+  it('stores a wallet sale as an auto link and syncs it', async () => {
+    await seedRun('a');
+    transactions([sale(7, 4)]);
+
+    expect(await autoLinkMarketSales(CHAR)).toBe(1);
+
+    expect(await db.productionSaleLinks.get(autoSaleLinkId(CHAR, 7, 'a'))).toMatchObject({
+      runId: 'a',
+      transactionId: 7,
+      auto: true,
+      quantity: 4,
+      unitPrice: 100,
+    });
+    expect(mocks.scheduleSync).toHaveBeenCalledWith(CHAR, { collections: ['productionSaleLinks'] });
+  });
+
+  it('adds nothing the second time', async () => {
+    await seedRun('a');
+    transactions([sale(7, 4)]);
+    await autoLinkMarketSales(CHAR);
+
+    expect(await autoLinkMarketSales(CHAR)).toBe(0);
+    expect(await db.productionSaleLinks.count()).toBe(1);
+  });
+
+  it('leaves a sale the user removed alone', async () => {
+    await seedRun('a', { dismissedSaleTransactionIds: [7] });
+    transactions([sale(7, 4)]);
+
+    expect(await autoLinkMarketSales(CHAR)).toBe(0);
+    expect(await db.productionSaleLinks.count()).toBe(0);
+  });
+
+  it('does not read the wallet when there are no runs', async () => {
+    expect(await autoLinkMarketSales(CHAR)).toBe(0);
+    expect(mocks.loadWalletTransactionsHistory).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed wallet read as no links instead of throwing', async () => {
+    await seedRun('a');
+    mocks.loadWalletTransactionsHistory.mockRejectedValue(new Error('offline'));
+
+    expect(await autoLinkMarketSales(CHAR)).toBe(0);
+  });
+});

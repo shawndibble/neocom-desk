@@ -229,6 +229,20 @@ export async function markProductionRunDeleted(characterId: number, runId: strin
 }
 
 export async function removeProductionSaleLink(characterId: number, linkId: string): Promise<void> {
+  const link = await db.productionSaleLinks.get(linkId);
+  if (link?.auto && link.transactionId !== undefined) {
+    const run = await db.productionRuns.get(link.runId);
+    if (run) {
+      const dismissed = new Set(run.dismissedSaleTransactionIds ?? []);
+      dismissed.add(link.transactionId);
+      await db.productionRuns.put({
+        ...run,
+        dismissedSaleTransactionIds: [...dismissed],
+        updatedAt: Date.now(),
+      });
+      scheduleSync(characterId, { collections: [PRODUCTION_RUNS.remoteName] });
+    }
+  }
   await recordDeletion(characterId, linkId, PRODUCTION_SALE_LINKS, () =>
     db.productionSaleLinks.delete(linkId)
   );

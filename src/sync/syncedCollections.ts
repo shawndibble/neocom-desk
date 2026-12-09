@@ -375,6 +375,9 @@ export const PRODUCTION_RUNS = defineEditableCollection<
     updatedAt: r.updatedAt,
     ...(r.sourceJobId !== undefined && { sourceJobId: r.sourceJobId }),
     ...(r.invention !== undefined && { invention: r.invention }),
+    ...(r.dismissedSaleTransactionIds !== undefined && {
+      dismissedSaleTransactionIds: r.dismissedSaleTransactionIds,
+    }),
     ownerHash,
     deleted: false,
   }),
@@ -391,6 +394,9 @@ export const PRODUCTION_RUNS = defineEditableCollection<
     updatedAt: r.updatedAt,
     ...(r.sourceJobId !== undefined && { sourceJobId: r.sourceJobId }),
     ...(r.invention !== undefined && { invention: r.invention }),
+    ...(r.dismissedSaleTransactionIds !== undefined && {
+      dismissedSaleTransactionIds: r.dismissedSaleTransactionIds,
+    }),
   }),
 });
 
@@ -409,6 +415,7 @@ export const PRODUCTION_SALE_LINKS = defineEditableCollection<
     characterId: r.characterId,
     runId: r.runId,
     ...(r.transactionId !== undefined ? { transactionId: r.transactionId } : {}),
+    ...(r.auto !== undefined ? { auto: r.auto } : {}),
     quantity: r.quantity,
     unitPrice: r.unitPrice,
     linkedAt: r.linkedAt,
@@ -421,6 +428,7 @@ export const PRODUCTION_SALE_LINKS = defineEditableCollection<
     characterId: r.characterId,
     runId: r.runId,
     ...(r.transactionId !== undefined ? { transactionId: r.transactionId } : {}),
+    ...(r.auto !== undefined ? { auto: r.auto } : {}),
     quantity: r.quantity,
     unitPrice: r.unitPrice,
     linkedAt: r.linkedAt,
