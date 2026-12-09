@@ -28,6 +28,8 @@ describe('AnalyticsPanel', () => {
   it('shows a stored off choice', async () => {
     await db.settings.put({ key: 'analyticsEnabled', value: false });
     render(<AnalyticsPanel />);
-    expect(await screen.findByRole('checkbox', { name: /send usage statistics/i })).not.toBeChecked();
+    expect(
+      await screen.findByRole('checkbox', { name: /send usage statistics/i })
+    ).not.toBeChecked();
   });
 });
