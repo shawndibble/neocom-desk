@@ -35,6 +35,7 @@ function withoutPrivateKeys<T extends Record<string, unknown> | undefined>(bag: 
 
 function scrub(result: CaptureResult): CaptureResult {
   const properties = withoutPrivateKeys(result.properties);
+  properties.$geoip_disable = true;
   const page = typeof properties.page === 'string' ? properties.page : currentPagePath;
   if (page === undefined) {
     delete properties.$current_url;
@@ -60,7 +61,6 @@ async function loadAnalytics(): Promise<PostHog | null> {
     api_host: import.meta.env.VITE_POSTHOG_HOST || DEFAULT_HOST,
     persistence: 'localStorage',
     person_profiles: 'never',
-    ip: false,
     respect_dnt: true,
     autocapture: false,
     rageclick: false,
