@@ -1,6 +1,9 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { IconButton, Tooltip } from '@/components/ui';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover';
+import { SwatchPicker } from '@/components/ui/SwatchPicker';
+import { SWATCH_TEXT_CLASS } from '@/components/ui/swatches';
 import * as Icon from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
 import { focusRingInsetClassName, interactiveClassName } from '@/components/ui/controlStyles';
@@ -10,7 +13,7 @@ import { warmRoute } from './routeWarm';
 import { preloadRouteChunk } from './routeChunks';
 import { NAV_ICON_BY_PATH } from './navIcons';
 import { navPlaceFor } from './navRail';
-import { toggleHiddenNav } from './navPreferences';
+import { setNavColor, toggleHiddenNav, useNavColors } from './navPreferences';
 import type { AppRoutePath } from './routeScopes';
 
 const NAV_LINK = `flex min-h-11 min-w-0 items-center gap-2 rounded-xs border border-transparent px-2 py-1.5 text-xs font-semibold tracking-widest uppercase md:min-h-0 ${interactiveClassName} ${focusRingInsetClassName}`;
@@ -84,6 +87,7 @@ export function NavItem({
   const Glyph = NAV_ICON_BY_PATH[to];
   const linkClass = tab ? mobileNavClass : tile ? tileClass : bar ? barClass : navClass;
   const isActive = navPlaceFor(location.pathname).pagePath === to;
+  const swatch = useNavColors((state) => state.value[to]);
   const link = (
     <Link
       to={to}
@@ -106,7 +110,7 @@ export function NavItem({
       {Glyph && (
         <Glyph
           aria-hidden="true"
-          className="shrink-0"
+          className={cx('shrink-0', swatch && !isActive && SWATCH_TEXT_CLASS[swatch])}
           size={tile ? Icon.ICON_SIZE.lg : bar ? Icon.ICON_SIZE.md : Icon.ICON_SIZE.sm}
         />
       )}
@@ -170,5 +174,35 @@ export function NavHideToggle({
       pressed={!hidden}
       onClick={() => toggleHiddenNav(path)}
     />
+  );
+}
+
+export function NavColorPicker({
+  path,
+  label,
+  className,
+}: {
+  path: string;
+  label: string;
+  className?: string;
+}) {
+  const { t } = useTranslation();
+  const swatch = useNavColors((state) => state.value[path]) ?? null;
+  const name = t('nav.colorFor', { page: label });
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <IconButton
+          variant="plain"
+          size="sm"
+          className={className}
+          icon={<Icon.ColorPick className={swatch ? SWATCH_TEXT_CLASS[swatch] : undefined} />}
+          label={name}
+        />
+      </PopoverTrigger>
+      <PopoverContent side="right" align="start" aria-label={name}>
+        <SwatchPicker label={name} value={swatch} onChange={(next) => setNavColor(path, next)} />
+      </PopoverContent>
+    </Popover>
   );
 }

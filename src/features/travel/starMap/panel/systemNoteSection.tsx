@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { textActionClassName } from '@/components/ui';
+import { SWATCH_TEXT_CLASS } from '@/components/ui/swatches';
+import { cx } from '@/lib/cx';
 import { Well } from '@/components/ui/Well';
 import * as Icon from '@/components/ui/icons';
 import { NoteUpdated, SystemNoteAnchor } from '@/features/travel/SystemNote';
@@ -17,7 +19,13 @@ function Note({ systemId, name }: { systemId: number; name: string }) {
   if (!note) return null;
   return (
     <Well className="flex gap-2 text-sm">
-      <Icon.SystemNote aria-hidden className="mt-0.5 shrink-0 text-text-dim" />
+      <Icon.SystemNote
+        aria-hidden
+        className={cx(
+          'mt-0.5 shrink-0',
+          note.color ? SWATCH_TEXT_CLASS[note.color] : 'text-text-dim'
+        )}
+      />
       <div className="min-w-0 flex-1">
         <p className="line-clamp-3 break-words whitespace-pre-line">{note.text}</p>
         <div className="flex items-center gap-2 text-xs text-text-dim">

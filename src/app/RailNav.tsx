@@ -41,7 +41,7 @@ import {
 } from './navDestinations';
 import { canHide, navPlaceFor, viewsByPage } from './navRail';
 import { useHiddenNav } from './navPreferences';
-import { NavHideToggle, NavItem } from './NavItem';
+import { NavColorPicker, NavHideToggle, NavItem } from './NavItem';
 
 const APPLE = isApplePlatform();
 const RAIL_GROUPS = railGroups();
@@ -114,6 +114,8 @@ interface RailPageProps {
   attention?: boolean;
 }
 
+const EDIT_BUTTON_SIZE = 'md:size-6!';
+
 const RailPage = memo(function RailPage({
   page,
   views,
@@ -145,7 +147,11 @@ const RailPage = memo(function RailPage({
           badge={badge}
           badgeLabelKey={badgeLabelKey}
           attention={attention}
-          className={cx('flex-1', editing && pageHidden && 'line-through')}
+          className={cx(
+            'flex-1',
+            editing && 'tracking-wider!',
+            editing && pageHidden && 'line-through'
+          )}
         />
         {shownViews.length > 0 && (
           <IconButton
@@ -156,10 +162,17 @@ const RailPage = memo(function RailPage({
             aria-controls={listId}
             label={t('nav.pageViews', { page: label })}
             icon={<Caret expanded={open} />}
+            className={editing ? EDIT_BUTTON_SIZE : undefined}
           />
         )}
+        {editing && <NavColorPicker path={page.path} label={label} className={EDIT_BUTTON_SIZE} />}
         {editing && canHide(page.path) && (
-          <NavHideToggle path={page.path} label={label} hidden={pageHidden} />
+          <NavHideToggle
+            path={page.path}
+            label={label}
+            hidden={pageHidden}
+            className={EDIT_BUTTON_SIZE}
+          />
         )}
       </div>
       {open && shownViews.length > 0 && (

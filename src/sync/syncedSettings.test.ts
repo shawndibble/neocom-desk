@@ -45,6 +45,7 @@ const PINNED_SYNCED_SETTING_KEYS: string[] = [
   'sync.miningTaxManualMoonOreTypeIds',
   'sync.miningTaxOreValueMode',
   'sync.miningTaxSurveyConnections',
+  'sync.navColors',
   'sync.navHidden',
   'sync.notificationFeedPrefs',
   'sync.oreRefiningStructureRate',

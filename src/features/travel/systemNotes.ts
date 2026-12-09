@@ -1,3 +1,4 @@
+import { parseSwatch, type Swatch } from '@/components/ui/swatches';
 import { createSyncedSetting } from '@/lib/useSyncedSetting';
 
 export const SYSTEM_NOTES_KEY = 'sync.systemNotes';
@@ -7,6 +8,7 @@ export const SYSTEM_NOTE_MAX_LENGTH = 500;
 export interface SystemNote {
   text: string;
   updatedAt: number;
+  color?: Swatch;
 }
 
 export type SystemNotes = Record<number, SystemNote>;
@@ -24,7 +26,8 @@ export function parseSystemNotes(raw: unknown): SystemNotes {
     }
     const trimmed = text.trim().slice(0, SYSTEM_NOTE_MAX_LENGTH);
     if (trimmed === '') continue;
-    notes[id] = { text: trimmed, updatedAt };
+    const color = parseSwatch((value as { color?: unknown }).color);
+    notes[id] = color ? { text: trimmed, updatedAt, color } : { text: trimmed, updatedAt };
   }
   return notes;
 }
@@ -33,7 +36,8 @@ export function withSystemNote(
   notes: SystemNotes,
   systemId: number,
   text: string,
-  now: number
+  now: number,
+  color?: Swatch | null
 ): SystemNotes {
   const next = text.trim().slice(0, SYSTEM_NOTE_MAX_LENGTH);
   const current = notes[systemId];
@@ -43,8 +47,13 @@ export function withSystemNote(
     delete rest[systemId];
     return rest;
   }
-  if (current?.text === next) return notes;
-  return { ...notes, [systemId]: { text: next, updatedAt: now } };
+  const nextColor = color === undefined ? current?.color : (color ?? undefined);
+  if (current?.text === next && current.color === nextColor) return notes;
+  const updatedAt = current?.text === next ? current.updatedAt : now;
+  return {
+    ...notes,
+    [systemId]: nextColor ? { text: next, updatedAt, color: nextColor } : { text: next, updatedAt },
+  };
 }
 
 export function noteFirstLine(text: string): string {

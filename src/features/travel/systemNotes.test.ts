@@ -35,6 +35,20 @@ describe('parseSystemNotes', () => {
     expect(parsed[30002813].text).toHaveLength(SYSTEM_NOTE_MAX_LENGTH);
   });
 
+  it('keeps a known color and drops an unknown one without losing the note', () => {
+    expect(
+      parseSystemNotes({
+        '1': { text: 'a', updatedAt: 1, color: 'pink' },
+        '2': { text: 'b', updatedAt: 1, color: 'chartreuse' },
+        '3': { text: 'c', updatedAt: 1, color: 7 },
+      })
+    ).toEqual({
+      1: { text: 'a', updatedAt: 1, color: 'pink' },
+      2: { text: 'b', updatedAt: 1 },
+      3: { text: 'c', updatedAt: 1 },
+    });
+  });
+
   it('reads anything that is not an object as no notes', () => {
     expect(parseSystemNotes([1, 2])).toEqual({});
     expect(parseSystemNotes(null)).toEqual({});
@@ -63,6 +77,35 @@ describe('withSystemNote', () => {
     const notes = { 1: { text: 'a', updatedAt: 1 } };
     expect(withSystemNote(notes, 1, 'a', 99)).toBe(notes);
     expect(withSystemNote(notes, 2, '', 99)).toBe(notes);
+  });
+});
+
+describe('withSystemNote color', () => {
+  it('adds a note with a color', () => {
+    expect(withSystemNote({}, 1, 'hi', 5, 'teal')).toEqual({
+      1: { text: 'hi', updatedAt: 5, color: 'teal' },
+    });
+  });
+
+  it('keeps the color when only the text changes, and the date when only the color does', () => {
+    const notes = { 1: { text: 'a', updatedAt: 1, color: 'teal' as const } };
+    expect(withSystemNote(notes, 1, 'b', 9)).toEqual({
+      1: { text: 'b', updatedAt: 9, color: 'teal' },
+    });
+    expect(withSystemNote(notes, 1, 'a', 9, 'pink')).toEqual({
+      1: { text: 'a', updatedAt: 1, color: 'pink' },
+    });
+  });
+
+  it('clears a color with null, and returns the same object when nothing changed', () => {
+    const notes = { 1: { text: 'a', updatedAt: 1, color: 'teal' as const } };
+    expect(withSystemNote(notes, 1, 'a', 9, null)).toEqual({ 1: { text: 'a', updatedAt: 1 } });
+    expect(withSystemNote(notes, 1, 'a', 9, 'teal')).toBe(notes);
+  });
+
+  it('drops the color with the note when the text is emptied', () => {
+    const notes = { 1: { text: 'a', updatedAt: 1, color: 'teal' as const } };
+    expect(withSystemNote(notes, 1, '', 9)).toEqual({});
   });
 });
 

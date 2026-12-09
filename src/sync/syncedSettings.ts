@@ -40,6 +40,7 @@ export const SYNCED_SETTING_KEYS: readonly string[] = [
   'sync.miningTaxManualMoonOreTypeIds',
   'sync.miningTaxOreValueMode',
   'sync.miningTaxSurveyConnections',
+  'sync.navColors',
   'sync.navHidden',
   'sync.notificationFeedPrefs',
   'sync.oreRefiningStructureRate',
