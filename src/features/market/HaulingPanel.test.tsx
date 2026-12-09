@@ -144,10 +144,13 @@ vi.mock('./useHaulingFillScan', async () => {
       fillInput = input;
       const lane = input.laneKey;
       const [asked, setAsked] = useState<string | null>(null);
+      const [askedMode, setAskedMode] = useState<string | null>(null);
       return {
         state: asked === lane ? fillState : { status: 'idle' },
-        find: () => {
-          fillFind();
+        mode: asked === lane && askedMode !== null ? askedMode : input.mode,
+        find: (runMode?: string) => {
+          fillFind(runMode);
+          setAskedMode(runMode ?? null);
           setAsked(lane);
         },
         more: () => {
@@ -448,11 +451,46 @@ describe('HaulingPanel trip rail', () => {
 
   it('shows the free order slots when listing, and not when selling into buy orders', () => {
     orderSlots = { free: 12, total: 77 };
+    useActiveCharacter.setState({ activeCharacterId: 7 });
     renderPanel();
-    expect(screen.getByText('12 free of 77')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /^Edit the number of order slots to plan for/ })
+    ).toHaveTextContent('12');
+    expect(screen.getByText('to list (77 in all)')).toBeInTheDocument();
     cleanup();
     renderPanel('from=jita&to=amarr&mode=instant');
-    expect(screen.queryByText('12 free of 77')).toBeNull();
+    expect(screen.queryByText('to list (77 in all)')).toBeNull();
+  });
+
+  it('lets the pilot plan for more order slots than are free, and says what that means', async () => {
+    const user = userEvent.setup();
+    orderSlots = { free: 12, total: 77 };
+    useActiveCharacter.setState({ activeCharacterId: 7 });
+    renderPanel();
+    expect(screen.queryByText(/You have 12 free right now/)).toBeNull();
+    await user.click(
+      screen.getByRole('button', { name: /^Edit the number of order slots to plan for/ })
+    );
+    const field = screen.getByRole('textbox', {
+      name: 'Edit the number of order slots to plan for',
+    });
+    await user.clear(field);
+    await user.type(field, '40{Enter}');
+    expect(
+      await screen.findByRole('button', { name: /^Edit the number of order slots to plan for/ })
+    ).toHaveTextContent('40');
+    expect(screen.getByText(/You have 12 free right now/)).toBeInTheDocument();
+  });
+
+  it('offers a fill that sells instantly, only while the page lists orders', async () => {
+    const user = userEvent.setup();
+    setCargo(1000);
+    renderPanel();
+    await user.click(screen.getByRole('button', { name: 'Find items to sell instantly' }));
+    expect(fillFind).toHaveBeenCalledWith('instant');
+    cleanup();
+    renderPanel('from=jita&to=amarr&mode=instant');
+    expect(screen.queryByRole('button', { name: 'Find items to sell instantly' })).toBeNull();
   });
 
   it('with no Cargo Space set, offers no fill', () => {
@@ -599,6 +637,21 @@ describe('HaulingPanel fill the free space', () => {
     expect(fillMore).toHaveBeenCalledOnce();
     expect(row(/Nitrogen Fuel Block/)).toBeInTheDocument();
     expect(screen.getByRole('status', { name: 'Batch 2 · 450 m³ free' })).toBeInTheDocument();
+  });
+
+  it('keeps the added rows when a fresh instant search replaces the scan rows', async () => {
+    const user = userEvent.setup();
+    setCargo(1000);
+    fillState = fillDone([FILL_ROW]);
+    renderPanel();
+    await user.click(screen.getByRole('button', { name: 'Find items to fill it' }));
+    await user.click(screen.getByRole('button', { name: /^Add 1/ }));
+
+    fillState = fillDone([]);
+    await user.click(screen.getByRole('button', { name: 'Find items to sell instantly' }));
+    expect(fillFind).toHaveBeenLastCalledWith('instant');
+    expect(row(/Nitrogen Fuel Block/)).toBeInTheDocument();
+    expect(screen.getByText('2 of 2 in the trip')).toBeInTheDocument();
   });
 
   it('says why it stopped, and offers Find more while the hold has room', async () => {

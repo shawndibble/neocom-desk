@@ -11,11 +11,13 @@ import { FILL_BATCH_CAP, type HaulingFillStopReason } from '@/engine/market/haul
 import { holdsCapacityM3, holdsUsedM3, type TripPlan } from '@/engine/market/haulingPlan';
 import { JumpsLink } from '@/features/route/JumpsLink';
 import { ROUTE_PREFERENCE_LABEL_KEYS } from '@/features/route/routePreferences';
+import { formatCount } from '@/lib/formatCount';
 import { formatIsk, formatIskCompactSigned } from '@/lib/isk';
 import { useStickyClearance } from '@/lib/useStickyClearance';
 import { BINDING_KEYS, formatTripM3, shownUsedM3, slotsFreeText } from './format';
 import type { OrderSlots } from './useOrderSlots';
 import { HaulingHoldMeters } from './HaulingHoldMeters';
+import { HaulingSlotCountEdit } from './HaulingSlotCountEdit';
 import { IskDelta } from '@/components/ui/IskDelta';
 import { iskTone, signedIsk } from '@/lib/signedIsk';
 import { Well } from '@/components/ui/Well';
@@ -94,6 +96,8 @@ export interface HaulingTripSummaryProps {
   cargoValueAfterFill: number | null;
   freeM3: number;
   orderSlots: OrderSlots | null;
+  actualFreeSlots?: number;
+  onSlotLimit?: (slots: number) => void;
 }
 
 function SummaryRow({ label, children }: { label: string; children: ReactNode }) {
@@ -115,6 +119,8 @@ export function HaulingTripSummary({
   cargoValueAfterFill,
   freeM3,
   orderSlots,
+  actualFreeSlots,
+  onSlotLimit,
 }: HaulingTripSummaryProps) {
   const { t } = useTranslation();
   const jumps = useHubJumps(fromSystemId, toSystemId);
@@ -207,13 +213,25 @@ export function HaulingTripSummary({
         )}
         {orderSlots && (
           <SummaryRow label={t('market.hauling.orderSlots')}>
-            {slotsFreeText(t, orderSlots)}
+            {onSlotLimit ? (
+              <>
+                <HaulingSlotCountEdit value={orderSlots.free} onCommit={onSlotLimit} />{' '}
+                {t('market.hauling.slotsFreeOf', { total: formatCount(orderSlots.total) })}
+              </>
+            ) : (
+              slotsFreeText(t, orderSlots)
+            )}
           </SummaryRow>
         )}
       </dl>
 
       {plan.binding !== null && (
         <p className="text-xs text-text-dim">{t(BINDING_KEYS[plan.binding])}</p>
+      )}
+      {orderSlots && actualFreeSlots !== undefined && orderSlots.free > actualFreeSlots && (
+        <p className="text-xs text-text-dim">
+          {t('market.hauling.slotsPlanningMore', { free: formatCount(actualFreeSlots) })}
+        </p>
       )}
     </div>
   );
@@ -259,6 +277,7 @@ export interface HaulingFillListProps {
   ticked: ReadonlySet<number>;
   onToggle: (typeId: number, ticked: boolean) => void;
   onFind: () => void;
+  onFindInstant?: () => void;
   onMore: () => void;
   onStop: () => void;
   onAdd: () => void;
@@ -304,6 +323,15 @@ function FillRow({
   );
 }
 
+function FindInstantButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Button className="w-full" onClick={onClick}>
+      {t('market.hauling.fill.findInstant')}
+    </Button>
+  );
+}
+
 export function HaulingFillList({
   freeM3,
   status,
@@ -319,6 +347,7 @@ export function HaulingFillList({
   ticked,
   onToggle,
   onFind,
+  onFindInstant,
   onMore,
   onStop,
   onAdd,
@@ -366,6 +395,12 @@ export function HaulingFillList({
         <p className="text-xs text-text-dim">
           {t('market.hauling.fill.findNote', { m3: formatTripM3(freeM3) })}
         </p>
+        {onFindInstant && (
+          <>
+            <FindInstantButton onClick={onFindInstant} />
+            <p className="text-xs text-text-dim">{t('market.hauling.fill.findInstantNote')}</p>
+          </>
+        )}
       </>
     );
   } else if (status === 'loading') {
@@ -448,6 +483,7 @@ export function HaulingFillList({
             {t('market.hauling.fill.more')}
           </Button>
         )}
+        {onFindInstant && <FindInstantButton onClick={onFindInstant} />}
         <div ref={endRef} aria-hidden="true" className="-mt-2" />
       </>
     );

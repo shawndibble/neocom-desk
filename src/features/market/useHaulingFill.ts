@@ -55,12 +55,14 @@ export function useHaulingFill({
 }: HaulingFillInput) {
   const fillKey = `${laneKey}:max${filters.maxUnitPrice ?? ''}`;
   const [addedIds, setAddedIds] = useState<ReadonlySet<number>>(NO_IDS);
+  const [addedScan, setAddedScan] = useState<readonly HaulingScanRow[]>(NO_ROWS);
   const [unticked, setUnticked] = useState<ReadonlySet<number>>(NO_IDS);
   const [lastAdded, setLastAdded] = useState<{ count: number; volumeM3: number } | null>(null);
   const [resetFor, setResetFor] = useState(fillKey);
   if (resetFor !== fillKey) {
     setResetFor(fillKey);
     setAddedIds(NO_IDS);
+    setAddedScan(NO_ROWS);
     setUnticked(NO_IDS);
     setLastAdded(null);
   }
@@ -100,8 +102,8 @@ export function useHaulingFill({
   const scanned = state.status === 'idle' ? null : state.rows;
   const rows = useMemo(() => viewOf(scanned ?? NO_ROWS), [viewOf, scanned]);
   const addedRows = useMemo(
-    () => (addedIds.size === 0 ? [] : rows.filter((r) => addedIds.has(r.typeId))),
-    [rows, addedIds]
+    () => (addedScan.length === 0 ? [] : viewOf(addedScan).filter((r) => addedIds.has(r.typeId))),
+    [viewOf, addedScan, addedIds]
   );
 
   const loadCategoryOf = useCallback(
@@ -123,10 +125,10 @@ export function useHaulingFill({
     ).data ?? null;
 
   const { find: findFresh, more: findMore, reset: resetScan } = scan;
-  const find = () => {
+  const find = (runMode?: HaulMode) => {
     setUnticked(NO_IDS);
     setLastAdded(null);
-    findFresh();
+    findFresh(runMode);
   };
   const more = () => {
     setLastAdded(null);
@@ -141,12 +143,18 @@ export function useHaulingFill({
     });
   const markAdded = (typeIds: readonly number[], volumeM3: number) => {
     setAddedIds((current) => new Set([...current, ...typeIds]));
+    const picked = new Set(typeIds);
+    setAddedScan((current) => [
+      ...current,
+      ...(scanned ?? NO_ROWS).filter((r) => picked.has(r.typeId)),
+    ]);
     setLastAdded({ count: typeIds.length, volumeM3 });
   };
   const reset = useCallback((): ReadonlySet<number> => {
     const dropped = addedRef.current;
     resetScan();
     setAddedIds(NO_IDS);
+    setAddedScan(NO_ROWS);
     setUnticked(NO_IDS);
     setLastAdded(null);
     return dropped;
@@ -166,6 +174,7 @@ export function useHaulingFill({
     find,
     more,
     stop: scan.stop,
+    fillMode: scan.mode,
     toggle,
     markAdded,
     reset,
@@ -276,7 +285,8 @@ export function useHaulingFillOffer(
     items,
     ticked: new Set(offerLines.filter((l) => !fill.unticked.has(l.typeId)).map((l) => l.typeId)),
     onToggle: fill.toggle,
-    onFind: fill.find,
+    onFind: () => fill.find(),
+    onFindInstant: fill.fillMode === 'instant' ? undefined : () => fill.find('instant'),
     onMore: fill.more,
     onStop: fill.stop,
     onAdd: add,
