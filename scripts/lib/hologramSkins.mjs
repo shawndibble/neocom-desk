@@ -337,6 +337,7 @@ const LOGO_SET_CLASS = 'EveSOFDataLogoSet';
 const LOGO_CLASS = 'EveSOFDataLogo';
 const LOGO_NAMES = ['Primary', 'Secondary', 'Tertiary', 'Marking_01', 'Marking_02'];
 const LOGO_USAGE = 6;
+const HALF_EXTENT_TO_WIDTH = 2;
 
 export function parseFactionLogos(bytes) {
   const { strings, dataStart } = stringTables(bytes);
@@ -403,11 +404,12 @@ export function pickDecals(sets, centre, size, logos = {}) {
     .map(({ item, albedo, mask, fresnel }) => {
       const rotation = rotationRows(item.rotation);
       const toLocal = [0, 1, 2].map((row) => [0, 1, 2].map((column) => rotation[column][row]));
+      const extent = item.scaling.map((value) => value * HALF_EXTENT_TO_WIDTH);
       const rows = toLocal.flatMap((axis, k) => [
-        ...axis.map((value) => round5((value * size) / item.scaling[k])),
+        ...axis.map((value) => round5((value * size) / extent[k])),
         round5(
           axis.reduce((sum, value, i) => sum + value * (centre[i] - item.position[i]), 0) /
-            item.scaling[k] +
+            extent[k] +
             0.5
         ),
       ]);

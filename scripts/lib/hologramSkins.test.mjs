@@ -291,12 +291,12 @@ describe('pickDecals', () => {
     ...extra,
   });
 
-  it('maps the decal box to texture coordinates in hull units', () => {
+  it('maps the decal box, whose scaling is a half-extent, to texture coordinates in hull units', () => {
     const [picked] = pickDecals([{ name: 'primary', items: [decal()] }], [0, 0, 0], 10);
     expect(picked).toEqual({
       albedo: 'res:/a.dds',
       mask: 'res:/t.dds',
-      rows: [5, 0, 0, -4.5, 0, 2.5, 0, 0.5, 0, 0, 1.66667, 0.5],
+      rows: [2.5, 0, 0, -2, 0, 1.25, 0, 0.5, 0, 0, 0.83333, 0.5],
       axis: [1, 0, 0],
     });
   });
@@ -322,7 +322,7 @@ describe('pickDecals', () => {
     const [x, y, z] = [0, 1, 2].map((row) =>
       picked.rows.slice(row * 4, row * 4 + 4).reduce((sum, value, i) => sum + value * at[i], 0)
     );
-    expect([x, y, z].map((value) => Math.round(value * 1000) / 1000)).toEqual([1, 0.5, 0.5]);
+    expect([x, y, z].map((value) => Math.round(value * 1000) / 1000)).toEqual([0.75, 0.5, 0.5]);
   });
 
   it('keeps only the plain set, and only decals with a position, a size and a shape', () => {
