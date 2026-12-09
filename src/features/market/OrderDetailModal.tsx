@@ -6,9 +6,9 @@ import { cx } from '@/lib/cx';
 import { useIsPhone } from '@/lib/useIsPhone';
 import { useNow } from '@/lib/useNow';
 import type { OpenOrderRow } from './openOrdersModel';
-import { adviseOrder } from './orderAdvice';
+import { doThisPrice, rowFixCall } from './orderDoThis';
 import { useOpenOrderDetail, type OrderDetail } from './useOrderDetail';
-import { verdictFigures, type OrderDetailSnapshot, type OrderDetailView } from './orderDetailView';
+import { keepPerUnit, type OrderDetailSnapshot, type OrderDetailView } from './orderDetailView';
 import { CopyPriceButton } from './CopyablePrice';
 import {
   deepScopeState,
@@ -114,11 +114,10 @@ export function OrderDetailContent({
       ? 'structure'
       : 'known';
 
-  const advice = adviseOrder(row);
-  const verdict = verdictFigures(row, advice);
-  const { keepPerUnit } = verdict;
+  const { advice, call } = rowFixCall(row);
+  const keep = keepPerUnit(row, advice.verdict);
   const walkPrice = useWalkCopyPrice(walking);
-  const copyPrice = verdict.copyPrice ?? walkPrice;
+  const copyPrice = walking && call.kind !== 'raisePrice' ? walkPrice : doThisPrice(call);
   const station =
     location === 'structure'
       ? structureStationScopeState(row, structureMarket)
@@ -177,10 +176,10 @@ export function OrderDetailContent({
             )}
             value={cheapestHere}
           />
-          {keepPerUnit !== null && (
+          {keep !== null && (
             <StatChip
               label={t('market.orders.detail.chipYouKeep')}
-              value={<IskDelta amount={keepPerUnit} />}
+              value={<IskDelta amount={keep} />}
             />
           )}
         </StatChips>
