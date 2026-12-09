@@ -562,6 +562,19 @@ describe('diffPriceAlertTriggered', () => {
     expect(diffPriceAlertTriggered(7, prev, next)).toEqual([]);
   });
 
+  it('fires again when the price leaves the target and crosses it again', () => {
+    const above = priceAlertSnapshot([priceAlertEntry({ typeId: 34, price: 6 })], T0);
+    const back = priceAlertSnapshot([priceAlertEntry({ typeId: 34, price: 4 })], T0 + FIVE_MIN);
+    const again = priceAlertSnapshot(
+      [priceAlertEntry({ typeId: 34, price: 7 })],
+      T0 + 2 * FIVE_MIN
+    );
+    expect(diffPriceAlertTriggered(7, above, back)).toEqual([]);
+    expect(diffPriceAlertTriggered(7, back, again)).toEqual([
+      expect.objectContaining({ typeId: 34, price: 7 }),
+    ]);
+  });
+
   it('fires for a target discovered already crossed (new to this poll)', () => {
     const prev = priceAlertSnapshot([], T0);
     const next = priceAlertSnapshot([priceAlertEntry({ typeId: 34, price: 6 })], T0 + FIVE_MIN);
