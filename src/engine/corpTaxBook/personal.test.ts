@@ -2710,6 +2710,42 @@ describe("overlayCorpBooks: an open day's own-Payee ore is owed as an estimate",
     ]);
   });
 
+  it("keeps ore the book has not placed at the refinery the pilot's own Assignment names, even when another refinery last yielded it", () => {
+    const syl = (structureId: number, date: string) => ({
+      ...observedToday(1),
+      structureId,
+      date,
+      oreLines: [{ typeId: SYL, quantity: 1_000 }],
+    });
+    const oreLines = [
+      { typeId: ZEO, quantity: 30_000 },
+      { typeId: SYL, quantity: 2_000 },
+    ];
+    const live = entry({
+      date: TODAY,
+      oreLines,
+      freeOreLines: [],
+      allocations: [
+        {
+          id: 'a-today',
+          payeeId: 'bmw',
+          taxPct: 15,
+          oreLines,
+          status: 'outstanding',
+          label: 'Palomino Prospecting',
+        },
+      ],
+    });
+    const b = withToday(null, {
+      observed: [...book().observed, observedToday(10_000), syl(1002, '2026-10-12')],
+      structureNames: { 1000: 'Palomino Prospecting', 1002: 'SSG Qpef' },
+    });
+    const rows = ofToday(overlay([live], [b]));
+    expect(rows.map((r) => [r.structureId, r.oreLines.map((l) => l.typeId)])).toEqual([
+      [1000, [ZEO, SYL]],
+    ]);
+  });
+
   describe("when the book never recorded a refinery's system", () => {
     const ore = (zeolites: number, brimful = 0) =>
       [

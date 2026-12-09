@@ -1001,9 +1001,18 @@ export function overlayCorpBooks(input: {
         const history = inSystem
           .filter((o) => o.characterId === entry.characterId && o.date < entry.date)
           .sort((a, b) => b.date.localeCompare(a.date));
+        const named = own.find((a) => a.label)?.label?.trim();
+        const namedHere =
+          named === undefined
+            ? undefined
+            : seen.find((o) => {
+                const name = book.structureNames?.[o.structureId];
+                return name !== undefined && (named === name || named.endsWith(` - ${name}`));
+              })?.structureId;
         for (const line of left) {
           const to =
             seen.find((o) => yieldsOre(o, [line.typeId]))?.structureId ??
+            namedHere ??
             history.find((o) => yieldsOre(o, [line.typeId]))?.structureId ??
             knownRefinery(inSystem, [line.typeId]);
           byStructure.set(to, sumLines(byStructure.get(to) ?? [], [line]));
