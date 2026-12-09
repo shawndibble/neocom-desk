@@ -337,6 +337,7 @@ const LOGO_SET_CLASS = 'EveSOFDataLogoSet';
 const LOGO_CLASS = 'EveSOFDataLogo';
 const LOGO_NAMES = ['Primary', 'Secondary', 'Tertiary', 'Marking_01', 'Marking_02'];
 const LOGO_USAGE = 6;
+const HALF_EXTENT_TO_WIDTH = 2;
 
 export function parseFactionLogos(bytes) {
   const { strings, dataStart } = stringTables(bytes);
@@ -366,8 +367,9 @@ export function parseFactionLogos(bytes) {
       }
       const albedo = paths.find((path) => path.endsWith('_a.dds'));
       const mask = paths.find((path) => path.endsWith('_t.dds'));
+      const fresnel = paths.find((path) => path.endsWith('_f.dds'));
       const name = strings[bytes.readUInt16LE(member - 2)];
-      if (albedo && mask && name) logos[name] = { albedo, mask };
+      if (albedo && mask && name) logos[name] = { albedo, mask, fresnel };
       member += 7 + length;
     }
     if (Object.keys(logos).length > 0) return logos;
@@ -393,22 +395,24 @@ export function pickDecals(sets, centre, size, logos = {}) {
         mask:
           logo?.mask ??
           item.textures?.find(({ name }) => name === 'DecalTransparencyMap')?.resFilePath,
+        fresnel: logo?.fresnel,
       };
     })
     .filter(({ albedo, mask }) => albedo && mask)
     .sort((a, b) => Number(b.isLogo) - Number(a.isLogo))
     .slice(0, MAX_DECALS)
-    .map(({ item, albedo, mask }) => {
+    .map(({ item, albedo, mask, fresnel }) => {
       const rotation = rotationRows(item.rotation);
       const toLocal = [0, 1, 2].map((row) => [0, 1, 2].map((column) => rotation[column][row]));
+      const extent = item.scaling.map((value) => value * HALF_EXTENT_TO_WIDTH);
       const rows = toLocal.flatMap((axis, k) => [
-        ...axis.map((value) => round5((value * size) / item.scaling[k])),
+        ...axis.map((value) => round5((value * size) / extent[k])),
         round5(
           axis.reduce((sum, value, i) => sum + value * (centre[i] - item.position[i]), 0) /
-            item.scaling[k] +
+            extent[k] +
             0.5
         ),
       ]);
-      return { albedo, mask, rows, axis: toLocal[0].map(round5) };
+      return { albedo, mask, fresnel, rows, axis: toLocal[0].map(round5) };
     });
 }

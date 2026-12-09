@@ -392,8 +392,11 @@ void main() {
   vec3 ambient = mix(vec3(0.04, 0.038, 0.04), vec3(0.1, 0.1, 0.1), sky);
   vec3 shade = (ambient + vec3(1.0, 0.88, 0.7) * 2.1 * pow(key, 1.4) + vec3(0.36, 0.35, 0.34) * 0.3 * fillLight) * mix(0.18, 1.0, cavity);
   float gloss = 1.0 - roughness;
+  vec2 grid = vec2(textureSize(normalMap, 0));
+  vec2 ddx = dFdx(at) * grid, ddy = dFdy(at) * grid;
+  float minified = max(0.0, 0.5 * log2(max(max(dot(ddx, ddx), dot(ddy, ddy)), 1e-8)) + 1.0);
   float shine = mix(90.0, 5.0, roughness);
-  float highlight = pow(max(dot(normal, normalize(keyDirection + toEye)), 0.0), shine) * (shine + 8.0) / 25.0 * key;
+  float highlight = pow(max(dot(normal, normalize(keyDirection + toEye)), 0.0), shine) * (shine + 8.0) / 25.0 * key / (1.0 + minified * 2.0);
   float fresnel = pow(1.0 - facing, 5.0);
   vec3 mirror = textureLod(nebula, reflect(-toEye, normal), roughness * 7.0).rgb;
   vec3 reflectance = mix(specularTint, vec3(1.0), fresnel) * (0.2 + 0.8 * gloss);

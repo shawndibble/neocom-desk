@@ -291,12 +291,12 @@ describe('pickDecals', () => {
     ...extra,
   });
 
-  it('maps the decal box to texture coordinates in hull units', () => {
+  it('maps the decal box, whose scaling is a half-extent, to texture coordinates in hull units', () => {
     const [picked] = pickDecals([{ name: 'primary', items: [decal()] }], [0, 0, 0], 10);
     expect(picked).toEqual({
       albedo: 'res:/a.dds',
       mask: 'res:/t.dds',
-      rows: [5, 0, 0, -4.5, 0, 2.5, 0, 0.5, 0, 0, 1.66667, 0.5],
+      rows: [2.5, 0, 0, -2, 0, 1.25, 0, 0.5, 0, 0, 0.83333, 0.5],
       axis: [1, 0, 0],
     });
   });
@@ -322,7 +322,7 @@ describe('pickDecals', () => {
     const [x, y, z] = [0, 1, 2].map((row) =>
       picked.rows.slice(row * 4, row * 4 + 4).reduce((sum, value, i) => sum + value * at[i], 0)
     );
-    expect([x, y, z].map((value) => Math.round(value * 1000) / 1000)).toEqual([1, 0.5, 0.5]);
+    expect([x, y, z].map((value) => Math.round(value * 1000) / 1000)).toEqual([0.75, 0.5, 0.5]);
   });
 
   it('keeps only the plain set, and only decals with a position, a size and a shape', () => {
@@ -355,6 +355,19 @@ describe('pickDecals', () => {
     expect(picked.map(({ albedo, mask }) => [albedo, mask])).toEqual([
       ['res:/s_a.dds', 'res:/s_t.dds'],
     ]);
+  });
+
+  it('gives a logo its fresnel map and leaves a marking without one', () => {
+    const marking = decal({
+      textures: [...textures, { name: 'DecalFresnelMap', resFilePath: 'res:/f.dds' }],
+    });
+    const logos = {
+      Primary: { albedo: 'res:/p_a.dds', mask: 'res:/p_t.dds', fresnel: 'res:/p_f.dds' },
+    };
+    const base = { position: [0, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1] };
+    const items = [marking, { name: 'primary_logo_right', usage: 6, ...base }];
+    const picked = pickDecals([{ name: 'primary', items }], [0, 0, 0], 1, logos);
+    expect(picked.map(({ fresnel }) => fresnel)).toEqual(['res:/p_f.dds', undefined]);
   });
 
   it('puts the logos before the markings', () => {
@@ -486,6 +499,7 @@ describe('parseFactionLogos', () => {
     'Marking_01',
     'res:/decal/logo_a.dds',
     'res:/decal/logo_t.dds',
+    'res:/decal/logo_f.dds',
     'res:/decal/stripe_a.dds',
     'res:/decal/stripe_t.dds',
   ];
@@ -517,6 +531,19 @@ describe('parseFactionLogos', () => {
     expect(parseFactionLogos(bytes)).toEqual({
       Primary: { albedo: 'res:/decal/logo_a.dds', mask: 'res:/decal/logo_t.dds' },
       Marking_01: { albedo: 'res:/decal/stripe_a.dds', mask: 'res:/decal/stripe_t.dds' },
+    });
+  });
+
+  it('reads the fresnel map a metallic logo takes its colour from', () => {
+    const bytes = file([
+      logo('Primary', ['res:/decal/logo_a.dds', 'res:/decal/logo_f.dds', 'res:/decal/logo_t.dds']),
+    ]);
+    expect(parseFactionLogos(bytes)).toEqual({
+      Primary: {
+        albedo: 'res:/decal/logo_a.dds',
+        mask: 'res:/decal/logo_t.dds',
+        fresnel: 'res:/decal/logo_f.dds',
+      },
     });
   });
 

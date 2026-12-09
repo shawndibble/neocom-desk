@@ -36,6 +36,8 @@ const SHADOW_UP: [number, number, number] = [
   KEY[0] * SHADOW_RIGHT[1] - KEY[1] * SHADOW_RIGHT[0],
 ];
 const BEHIND = 0.15;
+const CONE_LENGTH = 0.65;
+const CONE_WIDTH = 0.6;
 const GRID_CELL = 182;
 const GRID_DEPTH = 0.91;
 export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebula, grid }: Files) {
@@ -209,11 +211,11 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       select(programs.engine);
       gl.uniform4fv(
         programs.engine.uniform('engines'),
-        cones.map(([x, y, z, length]) => [x, y, z, length * 0.5]).flat()
+        cones.map(([x, y, z, length]) => [x, y, z, length * CONE_LENGTH]).flat()
       );
       gl.uniform4fv(
         programs.engine.uniform('cones'),
-        cones.map(([, , , , width, intensity]) => [width, intensity, 0, 0]).flat()
+        cones.map(([, , , , width, intensity]) => [width * CONE_WIDTH, intensity, 0, 0]).flat()
       );
       gl.uniform3fv(
         programs.engine.uniform('coneHues'),

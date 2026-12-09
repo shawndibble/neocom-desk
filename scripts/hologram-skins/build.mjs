@@ -204,8 +204,12 @@ const decalPath = async (resPath) => {
 for (const [hullName, picked] of Object.entries(decalPicks)) {
   try {
     const items = [];
-    for (const { albedo, mask } of picked)
-      items.push({ albedo: await decalPath(albedo), mask: await decalPath(mask) });
+    for (const { albedo, mask, fresnel } of picked)
+      items.push({
+        albedo: await decalPath(albedo),
+        mask: await decalPath(mask),
+        fresnel: fresnel ? await decalPath(fresnel).catch(() => null) : null,
+      });
     decalManifest.push({ name: hullName, items });
   } catch (error) {
     delete decalPicks[hullName];

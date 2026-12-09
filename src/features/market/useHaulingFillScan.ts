@@ -59,6 +59,7 @@ export function haulingFillScope(skipped: Iterable<number>): string {
 interface Run {
   laneKey: string;
   fresh: boolean;
+  mode: HaulMode;
 }
 
 interface Found {
@@ -71,7 +72,7 @@ interface Found {
 }
 
 export function useHaulingFillScan(input: HaulingFillScanInput) {
-  const { from, to, mode, maxUnitPrice, laneKey } = input;
+  const { from, to, mode: pageMode, maxUnitPrice, laneKey } = input;
   const latest = useRef(input);
   useEffect(() => {
     latest.current = input;
@@ -92,6 +93,7 @@ export function useHaulingFillScan(input: HaulingFillScanInput) {
   useEffect(() => {
     if (active === null) return;
     const press = active;
+    const { mode } = press;
     const controller = new AbortController();
     const { signal } = controller;
     if (press.fresh || found.current?.laneKey !== press.laneKey) {
@@ -190,10 +192,16 @@ export function useHaulingFillScan(input: HaulingFillScanInput) {
       controller.abort();
       stopRun.current = null;
     };
-  }, [active, from, to, mode, maxUnitPrice]);
+  }, [active, from, to, maxUnitPrice]);
 
-  const find = useCallback(() => setRun({ laneKey, fresh: true }), [laneKey]);
-  const more = useCallback(() => setRun({ laneKey, fresh: false }), [laneKey]);
+  const find = useCallback(
+    (runMode?: HaulMode) => setRun({ laneKey, fresh: true, mode: runMode ?? pageMode }),
+    [laneKey, pageMode]
+  );
+  const more = useCallback(
+    () => setRun((current) => ({ laneKey, fresh: false, mode: current?.mode ?? pageMode })),
+    [laneKey, pageMode]
+  );
   const stop = useCallback(() => {
     stopRun.current?.();
   }, []);
@@ -220,5 +228,5 @@ export function useHaulingFillScan(input: HaulingFillScanInput) {
       };
     }
   }
-  return { state, find, more, stop, reset };
+  return { state, find, more, stop, reset, mode: active?.mode ?? pageMode };
 }
