@@ -153,7 +153,8 @@ export function trackFeature<Name extends FeatureEventName>(
   name: Name,
   properties: FeatureEvents[Name]
 ): Promise<void> {
+  const page = currentPagePath;
   return withAnalytics((posthog) => {
-    posthog.capture(name, { page: currentPagePath, ...properties });
+    posthog.capture(name, { page, ...properties });
   });
 }

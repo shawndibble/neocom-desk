@@ -118,10 +118,10 @@ interface FilterBarProps<T> {
   pointerSurface?: 'row' | 'popover';
 }
 
-/** @summary A page's one filter row: search, view actions and a funnel that opens the filters (a box on desktop, a bottom sheet on a phone); active filters show as pills while it is closed. */
 const FILTER_REPORT_GAP_MS = 3000;
 let lastFilterReport = 0;
 
+/** @summary A page's one filter row: search, view actions and a funnel that opens the filters (a box on desktop, a bottom sheet on a phone); active filters show as pills while it is closed. */
 export function FilterBar<T>({ onChange, ...rest }: FilterBarProps<T>) {
   const props: FilterBarProps<T> = {
     ...rest,
