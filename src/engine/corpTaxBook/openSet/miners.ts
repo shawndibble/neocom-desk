@@ -31,6 +31,10 @@ export function minerIdsOf(input: OpenSetInput, charges: readonly DayCharge[]): 
   for (const p of input.payments) if (p.minerId) ids.add(p.minerId);
   for (const a of input.adjustments ?? []) ids.add(a.minerId);
   for (const d of input.disputes ?? []) ids.add(d.minerId);
+  for (const w of input.writeOffs ?? []) ids.add(w.minerId);
+  for (const d of input.dismissals) if (d.scope === 'miner') ids.add(d.targetId);
+  for (const id of input.checkpoints?.keys() ?? []) ids.add(id);
+  for (const id of input.minerPaidThrough?.keys() ?? []) ids.add(id);
   for (const m of input.miners) if (m.closedAt) ids.add(m.id);
   return [...ids];
 }

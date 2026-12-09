@@ -18,14 +18,16 @@ export function plannedNotices(view: BookView, rules: NoticeRules): NoticePlan[]
 }
 
 export function declinedGroupings(
-  view: Pick<BookView, 'miners'>,
+  view: Pick<BookView, 'input'>,
   answers: readonly GroupingAnswer[]
 ): GroupingAnswer[] {
   return answers.filter(
     (a) =>
       a.answer === 'declined' &&
       a.dismissedAt === undefined &&
-      !view.miners.some((m) => m.characterIds.length > 1 && m.characterIds.includes(a.characterId))
+      !view.input.miners.some(
+        (m) => m.characterIds.length > 1 && m.characterIds.includes(a.characterId)
+      )
   );
 }
 

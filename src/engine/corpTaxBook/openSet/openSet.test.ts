@@ -277,6 +277,60 @@ describe('settleOpenSet: which Miners get a row', () => {
     expect(open.minerIds).toEqual(['solo:1']);
   });
 
+  it('keeps a Miner whose only record is a write-off or a Miner dismissal', () => {
+    const open = settleOpenSet(
+      officer({
+        miners: [
+          { id: 'solo:7', characterIds: [7], mainCharacterId: 7 },
+          { id: 'solo:8', characterIds: [8], mainCharacterId: 8 },
+          { id: 'solo:9', characterIds: [9], mainCharacterId: 9 },
+        ],
+        writeOffs: [
+          { id: 'w7', minerId: 'solo:7', amount: 5, at: '2026-09-02T00:00:00Z', reason: 'x' },
+        ],
+        dismissals: [
+          {
+            id: 'd8',
+            scope: 'miner',
+            targetId: 'solo:8',
+            by: 9,
+            at: '2026-09-03T00:00:00Z',
+            reason: 'x',
+          },
+        ],
+      })
+    );
+    expect([...open.minerIds].sort()).toEqual(['solo:7', 'solo:8']);
+  });
+
+  it('keeps a Miner whose only record is an adjustment, a dispute or a paid-through', () => {
+    const only = (over: Partial<OpenSetInput>) =>
+      settleOpenSet(
+        officer({ miners: [{ id: 'solo:5', characterIds: [5], mainCharacterId: 5 }], ...over })
+      ).minerIds;
+    expect(
+      only({
+        adjustments: [
+          {
+            id: 'a',
+            minerId: 'solo:5',
+            date: '2026-09-01',
+            amount: 1,
+            reason: 'x',
+            by: 9,
+            at: NOW,
+          },
+        ],
+      })
+    ).toEqual(['solo:5']);
+    expect(
+      only({
+        disputes: [{ id: 'd', minerId: 'solo:5', date: '2026-09-01', lines: [], by: 5, at: NOW }],
+      })
+    ).toEqual(['solo:5']);
+    expect(only({ minerPaidThrough: new Map([['solo:5', '2026-08-31']]) })).toEqual(['solo:5']);
+  });
+
   it('keeps a closed Miner and one whose only record is a payment', () => {
     const open = settleOpenSet(
       officer({
