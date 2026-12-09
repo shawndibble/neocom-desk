@@ -3,7 +3,7 @@ import { EditableValue, TextInput } from '@/components/ui';
 import { useInPlaceEdit } from '@/lib/useInPlaceEdit';
 import { parseSlotCount } from './haulingSlotLimit';
 
-export function HaulingSlotLimit({
+export function HaulingSlotCountEdit({
   value,
   onCommit,
 }: {

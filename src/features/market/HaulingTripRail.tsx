@@ -17,7 +17,7 @@ import { useStickyClearance } from '@/lib/useStickyClearance';
 import { BINDING_KEYS, formatTripM3, shownUsedM3, slotsFreeText } from './format';
 import type { OrderSlots } from './useOrderSlots';
 import { HaulingHoldMeters } from './HaulingHoldMeters';
-import { HaulingSlotLimit } from './HaulingSlotLimit';
+import { HaulingSlotCountEdit } from './HaulingSlotCountEdit';
 import { IskDelta } from '@/components/ui/IskDelta';
 import { iskTone, signedIsk } from '@/lib/signedIsk';
 import { Well } from '@/components/ui/Well';
@@ -215,7 +215,7 @@ export function HaulingTripSummary({
           <SummaryRow label={t('market.hauling.orderSlots')}>
             {onSlotLimit ? (
               <>
-                <HaulingSlotLimit value={orderSlots.free} onCommit={onSlotLimit} />{' '}
+                <HaulingSlotCountEdit value={orderSlots.free} onCommit={onSlotLimit} />{' '}
                 {t('market.hauling.slotsFreeOf', { total: formatCount(orderSlots.total) })}
               </>
             ) : (
