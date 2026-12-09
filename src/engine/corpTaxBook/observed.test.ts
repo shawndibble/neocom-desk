@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   groupObservedEntries,
   knownRefinery,
+  refineryNamedBy,
   mergeObservedRows,
   observedRowKey,
   readObservedRow,
@@ -189,5 +190,31 @@ describe('knownRefinery', () => {
     expect(knownRefinery([at(10, ORE_A), at(20, ORE_A)], [ORE_A])).toBeUndefined();
     expect(knownRefinery([at(10, ORE_B), at(20, ORE_B)], [ORE_A])).toBeUndefined();
     expect(knownRefinery([], [ORE_A])).toBeUndefined();
+  });
+});
+
+describe('refineryNamedBy', () => {
+  const seen = (structureId: number): ObservedMiningEntry => ({
+    characterId: 1,
+    recordedCorporationId: 2,
+    structureId,
+    date: '2026-12-01',
+    solarSystemId: 3,
+    oreLines: [{ typeId: ORE_A, quantity: 10 }],
+  });
+  const names = { 10: 'Ainsan - Palomino Prospecting', 20: 'SSG Qpef' };
+
+  it('finds the refinery a label names, with or without the system prefix on either side', () => {
+    expect(refineryNamedBy('SSG Qpef', [seen(10), seen(20)], names)).toBe(20);
+    expect(refineryNamedBy('Palomino Prospecting', [seen(10), seen(20)], names)).toBe(10);
+    expect(refineryNamedBy('Ainsan - SSG Qpef', [seen(10), seen(20)], names)).toBe(20);
+    expect(refineryNamedBy(' Ainsan - Palomino Prospecting ', [seen(10)], names)).toBe(10);
+  });
+
+  it('is unknown when the label is blank or names no refinery seen', () => {
+    expect(refineryNamedBy(undefined, [seen(10)], names)).toBeUndefined();
+    expect(refineryNamedBy('  ', [seen(10)], names)).toBeUndefined();
+    expect(refineryNamedBy('Somewhere Else', [seen(10), seen(20)], names)).toBeUndefined();
+    expect(refineryNamedBy('SSG Qpef', [seen(10)], names)).toBeUndefined();
   });
 });

@@ -162,3 +162,19 @@ export function knownRefinery(
   const yielded = inSystem.filter((o) => yieldsOre(o, typeIds));
   return soleStructure(yielded) ?? soleStructure(inSystem);
 }
+
+const samePlace = (a: string, b: string) =>
+  a === b || a.endsWith(` - ${b}`) || b.endsWith(` - ${a}`);
+
+export function refineryNamedBy(
+  label: string | undefined,
+  seen: readonly ObservedMiningEntry[],
+  names: Readonly<Record<number, string>> | undefined
+): number | undefined {
+  const wanted = label?.trim();
+  if (!wanted) return undefined;
+  return seen.find((o) => {
+    const name = names?.[o.structureId]?.trim();
+    return name !== undefined && samePlace(wanted, name);
+  })?.structureId;
+}
