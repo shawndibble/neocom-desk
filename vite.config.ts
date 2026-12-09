@@ -36,6 +36,7 @@ import {
   type BundleLike,
   type RenderedChunkLike,
 } from './src/app/lazyChunks.ts';
+import { antivirusFlaggedUrls, chunkFileName } from './src/app/chunkFileName.ts';
 
 const { version, dependencies } = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf-8')
@@ -272,6 +273,12 @@ function lazyChunksPlugin() {
         );
       }
       const importMap = chunkImportMapping(bundle, '/');
+      const flagged = antivirusFlaggedUrls(Object.keys(bundle), importMap);
+      if (flagged.length > 0) {
+        throw new Error(
+          `lazyChunksPlugin: ${flagged.join(', ')} carries "miner", which antivirus heuristics block as a crypto miner (src/app/chunkFileName.ts)`
+        );
+      }
       const files = lazyChunkFiles(bundle, bootClosure(bundle, importMap));
       lazyChunkState.files = new Set(files);
       this.emitFile({
@@ -354,6 +361,7 @@ export default defineConfig({
         ],
       },
       output: {
+        chunkFileNames: chunkFileName,
         codeSplitting: {
           groups: [
             {

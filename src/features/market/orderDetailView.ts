@@ -78,28 +78,11 @@ export function relistFees(
   return { salesTax: tax, brokerFee: row.floor.relist - row.costBasis.unitCost - tax };
 }
 
-export interface VerdictFigures {
-  copyPrice: number | null;
-  keepPerUnit: number | null;
-}
-
-export function verdictFigures(row: OpenOrderRow, advice: OrderAdvice): VerdictFigures {
-  const { summary, verdict } = advice;
-  const copyPrice =
-    (verdict?.kind === 'raisePrice' || verdict?.kind === 'matchThem') && verdict.price !== null
-      ? verdict.price
-      : row.isBuyOrder && summary?.kind === 'outbid'
-        ? summary.suggestedPrice
-        : null;
-  const keepPerUnit =
-    row.isBuyOrder || !row.floor
-      ? null
-      : verdict?.kind === 'matchThem' && verdict.amount !== null
-        ? verdict.amount
-        : verdict?.kind === 'raisePrice'
-          ? row.price - row.floor.relist
-          : row.price - row.floor.fill;
-  return { copyPrice, keepPerUnit };
+export function keepPerUnit(row: OpenOrderRow, verdict: OrderAdvice['verdict']): number | null {
+  if (row.isBuyOrder || !row.floor) return null;
+  if (verdict?.kind === 'matchThem' && verdict.amount !== null) return verdict.amount;
+  if (verdict?.kind === 'raisePrice') return row.price - row.floor.relist;
+  return row.price - row.floor.fill;
 }
 
 export function assembleOrderDetailView(

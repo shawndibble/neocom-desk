@@ -213,9 +213,10 @@ export function parseMaterial(name, bytes) {
 export function surfaceFromMaterial({ diffuse, fresnel, gloss }) {
   const encode = (value) => round(Math.pow(Math.min(1, value), 1 / 2.2));
   const reflect = (fresnel[0] + fresnel[1] + fresnel[2]) / 3;
+  const metal = Math.min(1, Math.max(0, (reflect - 0.04) / 0.3));
   return {
-    color: diffuse.map(encode),
-    metal: round(Math.min(1, Math.max(0, (reflect - 0.04) / 0.3))),
+    color: diffuse.map((value, i) => encode(Math.max(value, fresnel[i] * metal))),
+    metal: round(metal),
     rough: round(1 - gloss),
   };
 }

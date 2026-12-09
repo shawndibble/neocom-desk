@@ -355,6 +355,7 @@ void main() {
   float cavity = smoothstep(0.08, 0.55, texel.r);
   vec3 grain = toLinear(vec3(pow(texel.r, 0.8))) * 1.45;
   vec3 base = toLinear(mix(vec3(dot(paint, vec3(0.33))), paint, 0.8) * mix(vec3(0.9), vec3(0.72, 0.62, 0.55), clamp((max(paint.r, max(paint.g, paint.b)) - min(paint.r, min(paint.g, paint.b))) * 2.0, 0.0, 1.0))) * grain;
+  base = mix(base, toLinear(clamp(mix(vec3(dot(paint, vec3(0.33))), paint, 1.6), 0.0, 1.0)) * grain, metal);
   vec3 faceNormal = normalize(smoothNormal);
   for (int i = 0; i < ${MAX_DECALS}; i++) {
     if (i >= decalCount) break;
@@ -366,7 +367,7 @@ void main() {
     base = mix(base, toLinear(mark.rgb) * 0.9, mark.a);
     metal *= 1.0 - mark.a;
   }
-  vec3 albedo = base * (1.0 - metal);
+  vec3 albedo = base * (1.0 - metal * 0.75);
   vec3 specularTint = mix(vec3(0.07), base, metal);
   vec3 normal = detailedNormal();
   vec3 toEye = normalize(eye - point);
@@ -390,7 +391,7 @@ void main() {
   float back = max(dot(normal, backDirection), 0.0);
   float sky = 0.5 + 0.5 * normal.y;
   vec3 ambient = mix(vec3(0.04, 0.038, 0.04), vec3(0.1, 0.1, 0.1), sky);
-  vec3 shade = (ambient + vec3(1.0, 0.88, 0.7) * 2.1 * pow(key, 1.4) + vec3(0.36, 0.35, 0.34) * 0.3 * fillLight) * mix(0.18, 1.0, cavity);
+  vec3 shade = (ambient + vec3(1.0, 0.97, 0.92) * 2.1 * pow(key, 1.4) + vec3(0.36, 0.35, 0.34) * 0.3 * fillLight) * mix(0.18, 1.0, cavity);
   float gloss = 1.0 - roughness;
   vec2 grid = vec2(textureSize(normalMap, 0));
   vec2 ddx = dFdx(at) * grid, ddy = dFdy(at) * grid;
@@ -401,7 +402,7 @@ void main() {
   vec3 mirror = textureLod(nebula, reflect(-toEye, normal), roughness * 7.0).rgb;
   vec3 reflectance = mix(specularTint, vec3(1.0), fresnel) * (0.2 + 0.8 * gloss);
   float rim = pow(1.0 - facing, 3.0);
-  vec3 light = albedo * shade + mix(specularTint, vec3(1.0, 0.72, 0.36), 0.75) * highlight * 2.2 + toLinear(mix(mirror, vec3(dot(mirror, vec3(0.33))), 0.6)) * reflectance * 0.3 * cavity * mix(0.4, 1.0, lit) + vec3(0.3) * 0.08 * back * rim + vec3(0.3) * 0.08 * rim * back;
+  vec3 light = albedo * shade + mix(specularTint, vec3(1.0, 0.96, 0.9), 0.75 * (1.0 - metal * 0.8)) * highlight * mix(0.5, 1.1, metal) + toLinear(vec3(dot(mirror, vec3(0.33)))) * reflectance * 0.1 * mix(0.3, 1.0, metal) * cavity * mix(0.4, 1.0, lit) + vec3(0.3) * 0.08 * back * rim + vec3(0.3) * 0.08 * rim * back;
   float pulse = 0.78 + 0.22 * sin(time * 3.0 + hash(floor(point * 70.0)) * 6.28);
   light += pow(texel.a, 1.5) * pulse * vec3(4.0, 1.9, 0.6);
   float edge = smoothstep(0.035, 0.0, behind);

@@ -33,6 +33,8 @@ import { CorpCorrectedAmount, CorpOverlapMark } from '@/features/miningTax/corpB
 import type { CorpRowInfo } from '@/features/miningTax/corpBook/corpRows';
 import { displayPlaceLabel } from './assignmentLabel';
 import { OreIcon } from './OreIcon';
+import { PayeeCell } from './PayeeCell';
+import { MAX_ORE_ICONS, type TaxColumnWidths } from './taxColumnWidths';
 import { formatCount } from '@/lib/formatCount';
 import type { TaxColumnId } from './taxColumns';
 
@@ -61,7 +63,7 @@ interface UseTaxColumnsInput {
   systemName: (dr: DisplayRow) => string;
   payeeDisplayName: (dr: DisplayRow) => string;
   corpStateLabel: (corp: CorpRowInfo) => string;
-  statusWidthClass: string;
+  widths: TaxColumnWidths;
 }
 
 export function useTaxColumns({
@@ -83,7 +85,7 @@ export function useTaxColumns({
   systemName,
   payeeDisplayName,
   corpStateLabel,
-  statusWidthClass,
+  widths,
 }: UseTaxColumnsInput) {
   const { t } = useTranslation();
   return useMemo(() => {
@@ -120,7 +122,7 @@ export function useTaxColumns({
 
     const oreColumn: DataTableColumn<DisplayRow> = {
       id: 'ore',
-      headerCellClassName: 'sm:w-40',
+      headerCellClassName: widths.ore,
       header: t('miningTax.oreColumn'),
       render: (dr) =>
         withDayLines(
@@ -132,7 +134,7 @@ export function useTaxColumns({
           ) : (
             <span className="inline-flex items-center gap-0.5">
               {oreTypeIdsOf(dr)
-                .slice(0, 5)
+                .slice(0, MAX_ORE_ICONS)
                 .map((typeId) => (
                   <Tooltip key={typeId} content={typeNames?.get(typeId) ?? `#${typeId}`}>
                     <span tabIndex={0}>
@@ -183,16 +185,21 @@ export function useTaxColumns({
         ? [
             {
               id: 'character',
-              headerCellClassName: 'sm:w-28',
+              headerCellClassName: widths.character,
               header: t('miningTax.characterColumn'),
-              render: (dr: DisplayRow) => <span>{dr.row.characterName}</span>,
+              className: 'sm:truncate',
+              render: (dr: DisplayRow) => (
+                <HintText content={dr.row.characterName} desktopOnly onlyWhenTruncated>
+                  {dr.row.characterName}
+                </HintText>
+              ),
               sortValue: (dr: DisplayRow) => dr.row.characterName,
             } satisfies DataTableColumn<DisplayRow>,
           ]
         : []),
       {
         id: 'date',
-        headerCellClassName: 'sm:w-36',
+        headerCellClassName: widths.date,
         header: t('miningTax.dateColumn'),
         headerTooltip: t('miningTax.dateEveHint'),
         className: 'whitespace-nowrap',
@@ -243,7 +250,6 @@ export function useTaxColumns({
       {
         id: 'payee',
         header: t('miningTax.payeeColumn'),
-        className: 'sm:truncate',
         render: (dr) => {
           const name = payeeDisplayName(dr);
           const label = displayPlaceLabel(
@@ -251,12 +257,7 @@ export function useTaxColumns({
             systemName(dr),
             t('miningTax.corpBook.refineryNotRecorded')
           );
-          return (
-            <HintText content={label ? `${name} · ${label}` : name} desktopOnly onlyWhenTruncated>
-              {name}
-              {label && <span className="text-text-dim"> · {label}</span>}
-            </HintText>
-          );
+          return <PayeeCell name={name} label={label} isPhone={isPhone} />;
         },
         sortValue: (dr) => payeeDisplayName(dr),
       },
@@ -302,8 +303,9 @@ export function useTaxColumns({
       },
       {
         id: 'status',
-        headerCellClassName: statusWidthClass,
-        align: isPhone ? undefined : 'center',
+        headerCellClassName: widths.status,
+        align: isPhone ? undefined : 'right',
+        className: 'sm:pr-3!',
         header: t('miningTax.statusColumn'),
         stackEdge: 'end',
         render: (dr) =>
@@ -377,6 +379,6 @@ export function useTaxColumns({
     systemName,
     payeeDisplayName,
     corpStateLabel,
-    statusWidthClass,
+    widths,
   ]);
 }
