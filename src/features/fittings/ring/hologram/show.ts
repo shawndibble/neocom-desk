@@ -20,6 +20,8 @@ export interface ShownShip {
   partCount: number;
 }
 
+const SUPERSAMPLE = 2;
+
 export async function showShip(
   canvas: HTMLCanvasElement,
   hologram: Hologram,
@@ -76,7 +78,7 @@ export async function showShip(
   };
 
   const observer = new ResizeObserver(() => {
-    canvas.width = canvas.height = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2));
+    canvas.width = canvas.height = Math.round(canvas.clientWidth * SUPERSAMPLE);
     scene.draw(camera.eye, performance.now() / 1000);
     wake();
   });

@@ -209,11 +209,11 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       select(programs.engine);
       gl.uniform4fv(
         programs.engine.uniform('engines'),
-        cones.map(([x, y, z, length]) => [x, y, z, length * 0.5]).flat()
+        cones.map(([x, y, z, length]) => [x, y, z, length * 0.65]).flat()
       );
       gl.uniform4fv(
         programs.engine.uniform('cones'),
-        cones.map(([, , , , width, intensity]) => [width, intensity, 0, 0]).flat()
+        cones.map(([, , , , width, intensity]) => [width * 0.6, intensity, 0, 0]).flat()
       );
       gl.uniform3fv(
         programs.engine.uniform('coneHues'),

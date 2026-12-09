@@ -40,11 +40,26 @@ def channel(path, default, size):
     return resized(plane, size)
 
 
+BEVEL_BLUR = 0.8
+BEVEL_GAIN = 2.0
+
+
+def softened(plane):
+    reach = int(np.ceil(BEVEL_BLUR * 3))
+    taps = np.exp(-np.arange(-reach, reach + 1) ** 2 / (2 * BEVEL_BLUR**2))
+    taps /= taps.sum()
+    tilt = plane.astype(np.float32) - 128
+    for axis in (0, 1):
+        padded = np.pad(tilt, [(reach, reach) if a == axis else (0, 0) for a in (0, 1)], mode="edge")
+        tilt = sum(w * np.take(padded, np.arange(i, i + tilt.shape[axis]), axis=axis) for i, w in enumerate(taps))
+    return np.clip(128 + tilt * BEVEL_GAIN, 0, 255).astype(np.uint8)
+
+
 def normal(path, size):
     kind, bgra = decode(Path(path).read_bytes())
     if kind != "bc5":
         return None
-    flat = np.dstack([bgra[:, :, 2], bgra[:, :, 1], np.full(bgra.shape[:2], 128, dtype=np.uint8)])
+    flat = np.dstack([softened(bgra[:, :, 2]), softened(bgra[:, :, 1]), np.full(bgra.shape[:2], 128, dtype=np.uint8)])
     return np.asarray(Image.fromarray(flat, "RGB").resize(size, Image.LANCZOS))
 
 
@@ -63,6 +78,19 @@ def colour(path, size):
     return np.asarray(Image.fromarray(rgb, "RGB").resize(size, Image.LANCZOS))
 
 
+METAL_FROM = 0.2
+METAL_RANGE = 0.2
+
+
+def decal_colour(item, size):
+    albedo = colour(item["albedo"], size).astype(np.float32)
+    if not item.get("fresnel"):
+        return albedo.astype(np.uint8)
+    fresnel = colour(item["fresnel"], size).astype(np.float32)
+    weight = np.clip((fresnel.mean(axis=2, keepdims=True) / 255 - METAL_FROM) / METAL_RANGE, 0, 1)
+    return (albedo * (1 - weight) + fresnel * weight).astype(np.uint8)
+
+
 def decals(manifest_path, out_dir):
     manifest = json.loads(Path(manifest_path).read_text())
     out = Path(out_dir)
@@ -71,7 +99,7 @@ def decals(manifest_path, out_dir):
         try:
             size = (CELL, CELL)
             cells = [
-                np.dstack([colour(item["albedo"], size), channel(item["mask"], 0, size)])
+                np.dstack([decal_colour(item, size), channel(item["mask"], 0, size)])
                 for item in entry["items"]
             ]
             Image.fromarray(np.vstack(cells), "RGBA").save(
