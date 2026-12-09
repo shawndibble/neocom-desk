@@ -39,16 +39,17 @@ function LocationLine({
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const time = formatDuration(location.minutesSinceLast * 60);
   const text =
     location.name === null
       ? t('travel.kills.elsewhere', {
           count: location.count,
-          time: formatDuration(location.minutesSinceLast * 60),
+          time,
         })
       : t('travel.kills.at', {
           count: location.count,
           location: location.name,
-          time: formatDuration(location.minutesSinceLast * 60),
+          time,
         });
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
