@@ -24,8 +24,12 @@ function salePrice(contract: Contract, bids: readonly ContractBid[] | undefined)
   return contract.price ?? 0;
 }
 
-function soldAt(contract: Contract): string {
+export function contractSoldAt(contract: Contract): string {
   return contract.date_completed ?? contract.date_issued;
+}
+
+export function holdsOnlyType(items: readonly ContractItem[], typeId: number): boolean {
+  return items.length > 0 && items.every((i) => i.is_included && i.type_id === typeId);
 }
 
 export function soldContractOffers(input: {
@@ -41,8 +45,8 @@ export function soldContractOffers(input: {
     if (!couldBeSoldContract(contract, input.characterId)) continue;
     if (input.linkedContractIds.has(contract.contract_id)) continue;
     const items = input.itemsByContract.get(contract.contract_id);
-    if (!items || items.length === 0) continue;
-    if (!items.every((i) => i.is_included && i.type_id === input.typeId)) continue;
+    if (!items) continue;
+    if (!holdsOnlyType(items, input.typeId)) continue;
     const price = salePrice(contract, input.bidsByContract.get(contract.contract_id));
     const quantity = items.reduce((sum, i) => sum + i.quantity, 0);
     if (price <= 0 || quantity <= 0) continue;
@@ -50,7 +54,7 @@ export function soldContractOffers(input: {
       contractId: contract.contract_id,
       quantity,
       unitPrice: price / quantity,
-      soldAt: soldAt(contract),
+      soldAt: contractSoldAt(contract),
     });
   }
   return offers.sort((a, b) => Date.parse(b.soldAt) - Date.parse(a.soldAt));

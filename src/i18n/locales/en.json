@@ -4080,6 +4080,7 @@
     "manualSale": "Manual / Private Sale",
     "linkContract": "Link a Sold Contract",
     "contractSale": "contract",
+    "contractsIncomplete": "Some contracts could not be read, so this list may be incomplete. Check that the contracts permission is granted, then reopen.",
     "noContractsToLink": "No unlinked finished contracts of only this item found. Only contracts you issued that hold nothing else are listed, and auctions are priced at their highest bid.",
     "manualSaleHint": "Record a disposal that isn't in your wallet history or open orders — gifted, sold privately, or reprocessed and sold as something else.",
     "manualSaleQuantityError": "Enter a whole quantity greater than 0.",

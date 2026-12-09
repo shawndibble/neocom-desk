@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { db, type ProductionOrderWatchRecord, type ProductionSaleLinkRecord } from '@/db';
 import { scheduleSync } from '@/sync';
 import { loadWalletTransactions } from '@/features/character/wallet';
 import { loadOrders } from '@/features/character/orders';
 import { loadSoldContractOffers } from './soldContractLoader';
 import type { SoldContractOffer } from '@/engine/industry/soldContracts';
+import type { SoldContractLoad } from './soldContractLoader';
 import type { MarketOrder, WalletTransaction } from '@/esi/endpoints';
 import { unmaskNumber } from '@/lib/numberMask';
 import { useRunDelete } from './useRunDelete';
@@ -29,6 +30,8 @@ export interface ManualSaleErrors {
   unitPrice: boolean;
 }
 
+const NO_CONTRACTS: SoldContractLoad = { offers: [], incomplete: false };
+
 const NO_MANUAL_ERRORS: ManualSaleErrors = { quantity: false, unitPrice: false };
 
 interface ManualSaleState {
@@ -46,7 +49,8 @@ export function useSaleLinking(
   const [pickerLoading, setPickerLoading] = useState(false);
   const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[] | null>(null);
   const [openOrders, setOpenOrders] = useState<MarketOrder[] | null>(null);
-  const [contractOffers, setContractOffers] = useState<SoldContractOffer[]>([]);
+  const [contractLoad, setContractLoad] = useState<SoldContractLoad>(NO_CONTRACTS);
+  const pickerRequest = useRef(0);
   const [manualSale, setManualSale] = useState<ManualSaleState | null>(null);
   const [refreshingRunId, setRefreshingRunId] = useState<string | null>(null);
   const runDelete = useRunDelete();
@@ -60,22 +64,27 @@ export function useSaleLinking(
   const watchedOrderIds = new Set(orderWatches.map((w) => w.orderId));
 
   async function openPicker(runId: string, productTypeID: number, kind: SaleLinkingPickerKind) {
+    const request = ++pickerRequest.current;
     setPicker({ runId, productTypeID, kind });
+    setContractLoad(NO_CONTRACTS);
     setPickerLoading(true);
     try {
       if (kind === 'sale') {
         const cached = await loadWalletTransactions(characterId);
-        setWalletTransactions(cached?.data ?? []);
+        if (request === pickerRequest.current) setWalletTransactions(cached?.data ?? []);
       } else if (kind === 'contract') {
-        setContractOffers(
-          await loadSoldContractOffers(characterId, productTypeID, linkedContractIds)
-        );
+        const load = await loadSoldContractOffers(characterId, productTypeID, linkedContractIds);
+        if (request === pickerRequest.current) setContractLoad(load);
       } else {
         const result = await loadOrders(characterId);
-        setOpenOrders(result.cached?.data ?? []);
+        if (request === pickerRequest.current) setOpenOrders(result.cached?.data ?? []);
+      }
+    } catch {
+      if (request === pickerRequest.current && kind === 'contract') {
+        setContractLoad({ offers: [], incomplete: true });
       }
     } finally {
-      setPickerLoading(false);
+      if (request === pickerRequest.current) setPickerLoading(false);
     }
   }
 
@@ -234,7 +243,7 @@ export function useSaleLinking(
     pickerLoading,
     saleCandidates,
     watchCandidates,
-    contractOffers,
+    contractLoad,
     manualSale,
     setManualSaleForm,
     refreshingRunId,
