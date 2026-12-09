@@ -20,7 +20,7 @@ import {
 } from './navDestinations';
 import { canHide, FOOTER_PAGES, recentNavFor, viewPathFor } from './navRail';
 import { useHiddenNav, useRecentNav } from './navPreferences';
-import { NavHideToggle, NavItem } from './NavItem';
+import { NavColorPicker, NavHideToggle, NavItem } from './NavItem';
 import { MoreSheetUpdateRow } from './MoreSheetUpdateRow';
 import { useSettingsNeedsAttention } from './settingsAttention';
 
@@ -107,7 +107,7 @@ export function MobileMoreSheet({
   const navBadge = useNavBadges();
   const tile = (page: NavPage, presentation: 'tile' | 'bar' = 'tile') => {
     const bar = presentation === 'bar';
-    const editable = editing && canHide(page.path);
+    const hideable = canHide(page.path);
     const link = (
       <NavItem
         key={page.path}
@@ -115,22 +115,31 @@ export function MobileMoreSheet({
         label={t(page.labelKey)}
         locked={page.gating === 'scope' && locked.has(page.path)}
         presentation={presentation}
-        className={editable ? (bar ? 'pr-12' : 'pt-9') : undefined}
+        className={editing ? (bar ? 'pr-24' : 'pt-9') : undefined}
         onClick={onClose}
         {...navBadge(page.path)}
       />
     );
-    if (!editable) return link;
+    if (!editing) return link;
     const pageHidden = hiddenSet.has(page.path);
     return (
       <div key={page.path} className="relative">
         {link}
-        <NavHideToggle
+        {hideable && (
+          <NavHideToggle
+            path={page.path}
+            label={t(page.labelKey)}
+            hidden={pageHidden}
+            className={
+              bar ? 'absolute top-1/2 right-0.5 -translate-y-1/2' : 'absolute top-0.5 left-0.5'
+            }
+          />
+        )}
+        <NavColorPicker
           path={page.path}
           label={t(page.labelKey)}
-          hidden={pageHidden}
           className={
-            bar ? 'absolute top-1/2 right-0.5 -translate-y-1/2' : 'absolute top-0.5 left-0.5'
+            bar ? 'absolute top-1/2 right-10 -translate-y-1/2' : 'absolute top-0.5 right-0.5'
           }
         />
       </div>

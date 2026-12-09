@@ -103,4 +103,35 @@ describe('SystemNote', () => {
       );
     });
   });
+
+  it('tints the indicator with the note color and saves a color picked in the editor', async () => {
+    const user = userEvent.setup();
+    await useSystemNotes
+      .getState()
+      .setValue({ 30002813: { text: 'camp', updatedAt: 1, color: 'teal' } });
+    render(<Row />);
+    const open = screen.getByRole('button', { name: 'Open your note on Tama' });
+    expect(open).toHaveClass('text-kind-planet-extraction');
+
+    await user.click(open);
+    expect(screen.getByRole('radio', { name: 'Teal' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Pink' }));
+    await waitFor(() => expect(useSystemNotes.getState().value[30002813]?.color).toBe('pink'));
+    expect(useSystemNotes.getState().value[30002813]?.updatedAt).toBe(1);
+
+    await user.click(screen.getByRole('radio', { name: 'No color' }));
+    await waitFor(() => expect(useSystemNotes.getState().value[30002813]?.color).toBeUndefined());
+  });
+
+  it('keeps a color picked before the first words are typed', async () => {
+    const user = userEvent.setup();
+    render(<Row />);
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    await user.click(screen.getByRole('radio', { name: 'Gold' }));
+    await user.type(screen.getByRole('textbox'), 'hi');
+    await user.click(document.body);
+    await waitFor(() =>
+      expect(useSystemNotes.getState().value[30002813]).toMatchObject({ text: 'hi', color: 'gold' })
+    );
+  });
 });

@@ -1,0 +1,7 @@
+# Scope decisions — Hauling plans for a pilot-set number of order slots, and fills by selling instantly
+
+_Recorded 2026-12-08._
+
+- **Order slots are scarce in the ranking, not only a cut-off.** When a Trip Plan posts sell orders, each order costs one share of the free slots in the same score as hold space and Max spend, so a few big-profit items beat many small dense ones. Before this, items were ranked by profit per m³ and the slot limit only truncated the list, which left a Mastodon nearly empty on Everything while one category filled it.
+- **The Trip rail's Order slots number is editable.** It starts at the free slots, and the pilot can plan for more (some orders then wait for slots to open) or fewer. The number is saved on this device for that Character only, so another Character plans from its own free slots. Typing the real free count back clears it. It reads "N to list (M in all)", and a line says how many are free right now whenever the number is above that. Capped at 1,000. One way only; Loop still shows the real free slots.
+- **Find items to sell instantly sits beside Find items to fill it.** On a Sell order page it runs the same fill scan in Sell now mode, so what it finds sells into buy orders at the destination and uses no slot. Its rows join the trip like any fill row, and keep their price math as Sell now. It is not offered when the page already sells into buy orders. Rows already added by an earlier fill stay in the trip when a later search replaces the scan.

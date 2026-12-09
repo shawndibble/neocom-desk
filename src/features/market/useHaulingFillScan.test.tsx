@@ -126,6 +126,20 @@ describe('haulingFillScope', () => {
 });
 
 describe('useHaulingFillScan', () => {
+  it('scans in the mode a run asks for, and Find more keeps that mode', async () => {
+    measure.mockReturnValue({ ...ROOMY, freeM3: 30_000 });
+    const { result } = renderFill();
+    expect(result.current.mode).toBe('list');
+    act(() => result.current.find('instant'));
+    await ready(result);
+    expect(runHaulingScan.mock.calls[0]![0].mode).toBe('instant');
+    expect(result.current.mode).toBe('instant');
+    runHaulingScan.mockClear();
+    act(() => result.current.more());
+    await ready(result);
+    expect(runHaulingScan.mock.calls[0]![0].mode).toBe('instant');
+  });
+
   it('stays idle and scans nothing until the user asks', () => {
     const { result } = renderFill();
     expect(result.current.state).toEqual({ status: 'idle' });

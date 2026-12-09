@@ -229,7 +229,7 @@ Footer page (not a setting: FAQ and Support left Settings, decision `20261002-14
 3. **Which pages are actually gated?** Whole-page: Assets, Mail, Clones, Contacts, Mining, LP Store (`src/app/routeScopes.ts:178-278,39`); all others degrade per panel.
 4. **Why exactly four phone tabs?** Equal-width split of a possibly 320 px viewport; fewer looks unfinished, more truncates labels; stored arrays of another length are discarded (`src/lib/mobileTabs.ts` header comment, `:43`, `:101`).
 5. **Does hiding a page remove it?** No: it stays in Go to; the page you are on is always shown; footer pages and Corporation can't be hidden (`src/app/navRail.ts:88,94`; string `nav.editHint`).
-6. **Does nav hiding sync?** Yes (`sync.navHidden`), Recent does not (`src/app/navPreferences.ts:14,20`).
+6. **Does nav hiding sync?** Yes (`sync.navHidden`, and page icon colors in `sync.navColors`), Recent does not (`src/app/navPreferences.ts:14,20`).
 7. **What triggers an app update and why not a banner?** Silent; applies only at boot (cold start or browser reload), behind the boot screen, never mid-session, so a reload never wipes in-progress input. Never reloads on `/callback` (`src/app/bootUpdate.ts`).
 8. **What if boot hangs?** After 10 s a Reload button appears; recovery promotes a waiting service worker, bounded 2 s per step (`src/app/BootScreen.tsx:12`, `bootRecovery.ts:26`).
 9. **Do shortcuts fire in text boxes or dialogs?** No: typing targets and open overlays suppress them; Ctrl/Cmd+K is the exception for typing targets but refuses to open over an open dialog (`src/app/useKeyboardShortcuts.ts:20`, `src/lib/shortcuts.ts:53`).

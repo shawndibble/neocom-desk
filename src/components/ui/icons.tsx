@@ -87,6 +87,7 @@ import { PencilSimple } from '@phosphor-icons/react/dist/csr/PencilSimple';
 import { Planet } from '@phosphor-icons/react/dist/csr/Planet';
 import { Play } from '@phosphor-icons/react/dist/csr/Play';
 import { Plus } from '@phosphor-icons/react/dist/csr/Plus';
+import { Palette } from '@phosphor-icons/react/dist/csr/Palette';
 import { Prohibit } from '@phosphor-icons/react/dist/csr/Prohibit';
 import { Question } from '@phosphor-icons/react/dist/csr/Question';
 import { Receipt } from '@phosphor-icons/react/dist/csr/Receipt';
@@ -321,6 +322,7 @@ export const NavMore = withWeight(DotsThree);
 export const Recent = withWeight(ClockCounterClockwise);
 export const NavShown = withWeight(Eye);
 export const NavHidden = withWeight(EyeSlash);
+export const ColorPick = withWeight(Palette);
 
 export const FormatBold = withWeight(TextB);
 export const FormatItalic = withWeight(TextItalic);

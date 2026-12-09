@@ -10,7 +10,7 @@ import { useTimeFormat } from '@/lib/timeFormat';
 import { useMobileTabs } from '@/lib/mobileTabs';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { subscribeToEsiAuthFailures } from '@/stores/authFailure';
-import { useHiddenNav, useRecentNav } from './navPreferences';
+import { useHiddenNav, useNavColors, useRecentNav } from './navPreferences';
 import { getAccessTokenReportingFailures } from './tokenProvider';
 import { ScopeGate } from './ScopeGate';
 import { TabRoute } from './TabRoute';
@@ -55,7 +55,7 @@ export function useAppStateHydration(): void {
 
   useHydratedStore(useMobileTabs);
 
-  useHydratedStore(useHiddenNav, useRecentNav, useHintCounts);
+  useHydratedStore(useHiddenNav, useNavColors, useRecentNav, useHintCounts);
 
   useEffect(() => subscribeToEsiAuthFailures(), []);
 }
