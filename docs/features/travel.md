@@ -165,14 +165,14 @@ One row: the trip time (`TripTimeLine.tsx`; "Pick a route ship" with none; " · 
 
 ### Route table (`RouteSystemsTable.tsx`)
 
-| Column                   | Content                                                                                                                                                                                            |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| System                   | Name; "Gank Chokepoint" tag with hint                                                                                                                                                              |
-| Sec.                     | `SecurityStatus` (card corner on phone)                                                                                                                                                            |
-| Region                   | Name, truncated with tooltip                                                                                                                                                                       |
-| Last hour                | Ship kills (heat colour `shipKillHeatColor`: stops 3 yellow / 6 orange / 10 red) · pod kills (red when > 0) · jumps; J-space shows N/A with info tooltip; "—" for unknown                          |
-| zKillboard (recentKills) | Count linking to `zkillboard.com/system/{id}`; on-path gate lines ("3 kills at Stargate (X), last one 32 min ago"), tags "Interdictor or HIC on the mail" (nullsec only) and "Smartbombs involved" |
-| Avoid                    | Button per middle row (not start/stops/already-avoided)                                                                                                                                            |
+| Column                   | Content                                                                                                                                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| System                   | Name; "Gank Chokepoint" tag with hint                                                                                                                                                           |
+| Sec.                     | `SecurityStatus` (card corner on phone)                                                                                                                                                         |
+| Region                   | Name, truncated with tooltip                                                                                                                                                                    |
+| Last hour                | Ship kills (heat colour `shipKillHeatColor`: stops 3 yellow / 6 orange / 10 red) · pod kills (red when > 0) · jumps; J-space shows N/A with info tooltip; "—" for unknown                       |
+| zKillboard (recentKills) | Count linking to `zkillboard.com/system/{id}`; on-path gate lines ("3 kills at Stargate (X), last one 32m ago"), tags "Interdictor or HIC on the mail" (nullsec only) and "Smartbombs involved" |
+| Avoid                    | Button per middle row (not start/stops/already-avoided)                                                                                                                                         |
 
 - Row expand: NPC kills count; zKillboard kill locations off the route ("elsewhere in the system" pool for unnamed planets/moons/belts/structures).
 - Quiet stretch fold header: "N systems, A → B, lowest X.X"; opens in place. Hole/bridge neighbours never fold; unknown/loading/J-space systems never fold.

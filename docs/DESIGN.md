@@ -1129,7 +1129,7 @@ one badges each high-slot tile whose module takes that hardpoint. Scope decision
   fit — it annotates the red figure it sits under, as "Over by" does, and a
   box there would outweigh the number it fixes (§6c).
   A third: Route Safety's kill count and kill-location lines ("3 player kills",
-  "3 kills at Stargate (X), last one 4 min ago") open the kills behind that
+  "3 kills at Stargate (X), last one 4m ago") open the kills behind that
   readout. The text is the figure, so it is a `plainTextActionClassName` button;
   a box around each of several readouts per row would outweigh the row.
   A fourth: a Payee's balance figure in Manage Payees opens that Payee's
