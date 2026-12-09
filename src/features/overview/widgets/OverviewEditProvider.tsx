@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useTranslation } from 'react-i18next';
 import { Toast } from '@/components/ui';
 import { OverviewEditContext, type OverviewEdit } from './editContext';
+import { trackFeature } from '@/app/analytics';
 import { makeWidgetId } from './ids';
 import {
   addWidgetUndoable,
@@ -166,10 +167,13 @@ export function OverviewEditProvider({
         if (commitUndoable(result)) {
           const added = result?.layout.widgets.at(-1);
           if (added) flash(added.id);
+          void trackFeature('widget_added', { widget: kind });
         }
       },
       remove: (id) => {
         planFocusAfterRemoval(id);
+        const removed = layoutRef.current.widgets.find((w) => w.id === id);
+        if (removed) void trackFeature('widget_removed', { widget: removed.kind });
         if (!commitUndoable(removeWidgetUndoable(layoutRef.current, id))) {
           pendingFocus.current = null;
         }

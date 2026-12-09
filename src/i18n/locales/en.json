@@ -16732,8 +16732,8 @@
     "updateFailed": "Could not check for a new version. Check your connection and try again.",
     "updatePending": "The update is still rolling out. Try again in a few minutes.",
     "analyticsTitle": "Analytics",
-    "analyticsLabel": "Send page views",
-    "analyticsHint": "Sends only the page name to Google Analytics. Never character, corporation or other IDs.",
+    "analyticsLabel": "Send usage statistics",
+    "analyticsHint": "Sends only the page name and the name of a feature you used to PostHog. Never character, corporation or other IDs.",
     "offline": {
       "hint": "Large reference files and app pages download when first needed, or in the background on Wi-Fi. Download everything to work offline.",
       "packsLabel": "Downloaded on this device",
@@ -16995,7 +16995,7 @@
         },
         "notes": {
           "push": "Push notifications, if on: this device's token, its character IDs, and the next 72 hours of alert text, so alerts arrive while the app is closed. The EVE token used to verify each character is discarded right after.",
-          "crashes": "Crash reports: the error, the page it happened on and the addresses of recent requests, which can include EVE character or item IDs. The app doesn't attach your IP address; request and response bodies are never captured; EVE tokens are stripped first. Usage statistics: each page you open is counted in Google Analytics by the page's name only, never an ID or a search, and not tied to your character. Turn this off in Settings › App & backup › Analytics.",
+          "crashes": "Crash reports: the error, the page it happened on and the addresses of recent requests, which can include EVE character or item IDs. The app doesn't attach your IP address; request and response bodies are never captured; EVE tokens are stripped first. Usage statistics: each page you open and each feature you use (adding a widget, turning on an alert or sync grant) is counted in PostHog by its name only, never an ID or a search, and not tied to your character. Turn this off in Settings › App & backup › Analytics.",
           "shareLinks": "Share Links: the appraisal, Fitting, D-Scan or Survey you shared (items, scan text, a Survey's location and notes, and the Character names of whoever started it or pasted a scan), under a random link ID with no account or Character ID. Anyone with the link can read it, and anyone with a Survey link can add scans. It stops working after 7 days and is then deleted automatically, up to a day later. It can't be deleted sooner.",
           "removal": "Removing a character clears it from this device only; adding it back restores its synced copy. That copy is deleted after 90 days with no device syncing it, or right away from Settings › Log out & delete › Delete all data.",
           "writes": "Writes to EVE, only when you act: opening a mail marks it read in EVE, answering a calendar invite sends your reply, Mail sends what you wrote through your account (so do Community invite mails and Pledge mails, once you press Send, and the result mail an SRP officer's Approve or Reject sends the pilot), saving a Fitting to EVE creates or replaces it there, Route Safety's Set waypoints in game replaces your autopilot waypoints, and Open in EVE opens a window in your client. Nothing else is ever written.",

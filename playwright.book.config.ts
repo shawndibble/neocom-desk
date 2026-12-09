@@ -41,7 +41,7 @@ export default defineConfig({
         VITE_FIREBASE_AUTH_DOMAIN: '',
         VITE_FIREBASE_PROJECT_ID: 'demo-neocom-desk',
         VITE_FIREBASE_APP_ID: '',
-        VITE_FIREBASE_MEASUREMENT_ID: '',
+        VITE_POSTHOG_KEY: '',
         VITE_SENTRY_DSN: '',
         VITE_FIREBASE_EMULATORS: '1',
       },
