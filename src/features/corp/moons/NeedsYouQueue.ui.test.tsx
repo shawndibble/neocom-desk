@@ -106,7 +106,11 @@ function renderQueue(
                       mail: { sent: 1, manualSent: 0, remindersStopped: false },
                     },
                   ],
-                  miners: [],
+                  miners: miners.map(({ id, characterIds, mainCharacterId }) => ({
+                    id,
+                    characterIds,
+                    mainCharacterId,
+                  })),
                   now: '2026-10-20T00:00:00Z',
                   declarations: [],
                   dismissals: [],
