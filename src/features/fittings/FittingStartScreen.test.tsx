@@ -36,6 +36,11 @@ const useEndpointsGrantedMock = vi.hoisted(() => vi.fn());
 vi.mock('@/app/useGrantedScopes', () => ({ useEndpointsGranted: useEndpointsGrantedMock }));
 const loadInGameFittingsMock = vi.hoisted(() => vi.fn());
 vi.mock('./inGameFittings', () => ({ loadInGameFittings: loadInGameFittingsMock }));
+vi.mock('./LazySaveToEveDialog', () => ({
+  LazySaveToEveDialog: ({ onSaved }: { onSaved: () => void }) => (
+    <button onClick={onSaved}>Finish save</button>
+  ),
+}));
 vi.mock('./popularFits', () => ({ usePopularFits: () => ({ ok: true, fits: [] }) }));
 vi.mock('./useHullFlyMarks', () => ({ useHullFlyMarks: () => null }));
 const loadCharacterShipMock = vi.hoisted(() => vi.fn());
@@ -355,6 +360,17 @@ describe('FittingStartScreen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'More actions for Kite' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Open' }));
     expect(workspace.openSaved).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }));
+  });
+
+  it('re-reads the In-game list after a row is saved to EVE', async () => {
+    renderScreen();
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for Kite' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Save to EVE' }));
+    const loads = loadInGameFittingsMock.mock.calls.length;
+
+    await userEvent.click(screen.getByRole('button', { name: 'Finish save' }));
+
+    await waitFor(() => expect(loadInGameFittingsMock).toHaveBeenCalledTimes(loads + 1));
   });
 
   it('Compare goes to the compare page with the fitting in ?f=', async () => {
