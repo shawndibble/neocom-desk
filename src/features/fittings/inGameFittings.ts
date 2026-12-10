@@ -21,8 +21,10 @@ export async function patchCachedInGameFittings(
   added: CharacterFitting,
   removedFittingId: number | undefined
 ): Promise<void> {
-  const row = (await readCachedEntries<CharacterFitting[]>(characterId, [KEY])).get(KEY);
-  if (!row) return;
-  const kept = row.value.filter((fitting) => fitting.fitting_id !== removedFittingId);
-  await writeCached(characterId, KEY, [...kept, added], row.fetchedAt);
+  try {
+    const row = (await readCachedEntries<CharacterFitting[]>(characterId, [KEY])).get(KEY);
+    if (!row) return;
+    const kept = row.value.filter((fitting) => fitting.fitting_id !== removedFittingId);
+    await writeCached(characterId, KEY, [...kept, added], row.fetchedAt);
+  } catch {}
 }

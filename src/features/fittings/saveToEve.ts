@@ -84,12 +84,10 @@ export async function saveFittingToEve(input: SaveToEveInput): Promise<SaveToEve
       overwriteError = messageOf(err);
     }
   }
-  try {
-    await patchCachedInGameFittings(
-      characterId,
-      { fitting_id: fittingId, ...payload },
-      overwriteError === null ? overwriteFittingId : undefined
-    );
-  } catch {}
+  await patchCachedInGameFittings(
+    characterId,
+    { fitting_id: fittingId, ...payload },
+    overwriteError === null ? overwriteFittingId : undefined
+  );
   return { ok: true, fittingId, overwriteError };
 }
