@@ -11,7 +11,7 @@ function Where() {
   return (
     <>
       <p>{`${pathname}${search}`}</p>
-      <output>{JSON.stringify(state)}</output>
+      <pre>{JSON.stringify(state)}</pre>
     </>
   );
 }
