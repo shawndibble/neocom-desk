@@ -1,7 +1,7 @@
 import { entityLinkClassName } from '@/components/ui/entityLinkClassName';
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Checkbox, IconButton, IskAmount, TypeIcon } from '@/components/ui';
+import { Button, Checkbox, Eyebrow, IconButton, IskAmount, TypeIcon } from '@/components/ui';
 import { ColumnPickerMenu } from '@/components/ui/ColumnPickerMenu';
 import { touchCheckboxLabelClassName } from '@/components/ui/controlStyles';
 import { DataTable, type DataTableColumn, type DataTableSort } from '@/components/ui/DataTable';
@@ -24,6 +24,7 @@ import { ItemContextMenu } from '@/features/market/ItemContextMenu';
 import { useCompareAttributes } from '@/features/market/useCompareAttributes';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 import { useIsPhone } from '@/lib/useIsPhone';
+import { cx } from '@/lib/cx';
 import { fixed1 } from '@/lib/fixedFormat';
 import type { Translate } from '@/lib/translate';
 import { fittingVariationsCsvColumns, swapChangeLabel } from './fittingVariationsCsv';
@@ -104,25 +105,31 @@ function differsFromFitted(attr: OwnAttributeRow, typeId: number, fittedTypeId: 
   return cell?.value !== fitted?.value || cell?.displayValue !== fitted?.displayValue;
 }
 
-function PhoneTile({ label, children }: { label: string; children: ReactNode }) {
+function PhoneTile({
+  label,
+  wide = false,
+  children,
+}: {
+  label: string;
+  wide?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="min-w-0">
-      <dt className="text-[0.625rem] leading-tight tracking-wide break-words text-text-dim uppercase">
+    <div className={cx('min-w-0', wide && 'col-span-2')}>
+      <Eyebrow as="dt" className="break-words">
         {label}
-      </dt>
-      <dd className="truncate text-xs">{children}</dd>
+      </Eyebrow>
+      <dd className="text-xs break-words">{children}</dd>
     </div>
   );
 }
 
 function PhoneTileGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mt-1.5 first:mt-0">
-      <h4 className="mb-0.5 text-[0.625rem] font-semibold tracking-wider text-accent uppercase">
-        {title}
-      </h4>
+    <div className="mt-2 border-t border-line pt-1.5 first:mt-0 first:border-t-0 first:pt-0">
+      <p className="mb-1 text-xs font-semibold text-text">{title}</p>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1">{children}</dl>
-    </section>
+    </div>
   );
 }
 
@@ -141,14 +148,19 @@ function PhoneChanges({
   foldAgainst: readonly StatChangeKey[];
   t: Translate;
 }) {
-  const own = ownRows.filter(
+  const isText = (attr: OwnAttributeRow) => attr.cells.get(row.typeId)?.displayValue !== undefined;
+  const changed = ownRows.filter(
     (attr) => attr.cells.has(row.typeId) && differsFromFitted(attr, row.typeId, fittedTypeId)
   );
+  const own = [...changed.filter((attr) => !isText(attr)), ...changed.filter(isText)];
   const folded = row.delta === null ? [] : foldedChanges(row.delta, foldAgainst);
   const fitChanges =
     row.delta === null
       ? []
       : statChanges(row.delta).filter((change) => columns.includes(change.key));
+  if (row.delta !== null && fitChanges.length === 0 && own.length === 0 && folded.length === 0) {
+    return null;
+  }
   return (
     <div className="rounded-xs border border-line bg-bg/40 px-2 py-1.5">
       {row.delta === null ? (
@@ -167,7 +179,7 @@ function PhoneChanges({
       {own.length > 0 && (
         <PhoneTileGroup title={t('fittings.variations.thisModule')}>
           {own.map((attr) => (
-            <PhoneTile key={attr.key} label={attr.name}>
+            <PhoneTile key={attr.key} label={attr.name} wide={isText(attr)}>
               <OwnAttributeCell row={attr} typeId={row.typeId} fittedTypeId={fittedTypeId} />
             </PhoneTile>
           ))}
@@ -177,6 +189,8 @@ function PhoneChanges({
     </div>
   );
 }
+
+const PHONE_SORT_COLUMNS = new Set(['name', 'fits', 'price']);
 
 const TIER_GROUPS: DataTableGroupBy<VariationRow> = {
   key: (row) => String(row.metaGroupId),
@@ -284,11 +298,12 @@ export function FittingVariationsPanel({
     ),
   };
 
+  const grouped = sort === null || !PHONE_SORT_COLUMNS.has(sort.columnId);
   const tierColumn: DataTableColumn<VariationRow> = {
     id: 'tier',
     header: t('fittings.variations.tier'),
     render: (row) =>
-      activeSort === null ? <span data-dense-omit>{row.metaGroupName}</span> : row.metaGroupName,
+      grouped ? <span data-dense-omit>{row.metaGroupName}</span> : row.metaGroupName,
   };
 
   const phoneChangesColumn: DataTableColumn<VariationRow> = {

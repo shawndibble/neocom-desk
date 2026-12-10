@@ -11,6 +11,8 @@ import type { SwapChange } from '@/engine/fittings/swapChanges';
 import type { UseCompareAttributesResult } from '@/features/market/useCompareAttributes';
 import { db } from '@/db';
 import { useHiddenVariationColumns } from './variationColumnsSetting';
+import { PHONE_QUERY } from '@/lib/useIsPhone';
+import { stubViewport } from '@/test/viewport';
 
 const NO_ATTRIBUTES: UseCompareAttributesResult = { loading: false, error: false, data: null };
 let attributes = NO_ATTRIBUTES;
@@ -292,5 +294,28 @@ describe('FittingVariationsPanel', () => {
   it('names the remove column without a raw placeholder', () => {
     renderPanel(DELTA_ROWS);
     expect(screen.getByRole('columnheader', { name: 'Remove' })).toBeInTheDocument();
+  });
+
+  describe('on a phone', () => {
+    it('lays each change out as a labelled tile under Your fit and This module', () => {
+      const restore = stubViewport(PHONE_QUERY);
+      attributes = ownStats({ [FITTED]: 10, 1: 12, 2: 9, 3: 10 });
+      renderPanel(DELTA_ROWS);
+      const card = within(rowOf('Beta II'));
+      expect(card.getByText('Your fit')).toBeInTheDocument();
+      expect(card.getByText('This module')).toBeInTheDocument();
+      expect(card.getAllByRole('term').map((term) => term.textContent)).toEqual(
+        expect.arrayContaining(['CPU used', 'Rate of fire'])
+      );
+      expect(screen.queryByRole('columnheader', { name: /CPU used/ })).not.toBeInTheDocument();
+      restore();
+    });
+
+    it('leaves out the change box for a variant that changes nothing', () => {
+      const restore = stubViewport(PHONE_QUERY);
+      renderPanel([row({ typeId: 5, name: 'Same I', delta: [], fits: true, canFly: true })]);
+      expect(within(rowOf('Same I')).queryByText('Your fit')).not.toBeInTheDocument();
+      restore();
+    });
   });
 });
