@@ -7,13 +7,6 @@ import {
   shipModelBytes,
 } from './shipModelFiles';
 
-const INDEX = {
-  hulls: { rifter: ['rifter_a', null, 'rifter_b'], slasher: ['rifter_a'] },
-  normals: { rifter_a: 'rifter_a.n' },
-  surfaces: { rifter_a: 'rifter_a.s' },
-  decals: { rifter__minmatar: { file: 'mark' } },
-};
-
 function stubFetch(responses: Record<string, unknown>) {
   const fetch = vi.fn(async (url: string) => {
     const key = Object.keys(responses).find((end) => url.endsWith(end));
@@ -29,36 +22,34 @@ afterEach(() => {
 });
 
 describe('fetchShipModelUrls', () => {
-  it('lists the index, every hull file and every skin file once', async () => {
-    stubFetch({ 'skins.json': INDEX, 'hologram-files.json': ['a.hull', 'b.webp'] });
+  it('lists every hull file once and no skin file', async () => {
+    const fetch = stubFetch({ 'hologram-files.json': ['a.hull', 'b.webp', 'a.hull'] });
 
     const urls = await fetchShipModelUrls();
 
-    expect(urls?.filter((url) => url.startsWith(HOLOGRAM_SKINS_URL))).toEqual([
-      `${HOLOGRAM_SKINS_URL}skins.json`,
-      `${HOLOGRAM_SKINS_URL}sets/rifter_a.webp`,
-      `${HOLOGRAM_SKINS_URL}sets/rifter_b.webp`,
-      `${HOLOGRAM_SKINS_URL}sets/rifter_a.n.webp`,
-      `${HOLOGRAM_SKINS_URL}sets/rifter_a.s.webp`,
-      `${HOLOGRAM_SKINS_URL}decals/mark.webp`,
+    expect(urls?.filter((url) => url.startsWith('/hologram/'))).toEqual([
+      '/hologram/a.hull',
+      '/hologram/b.webp',
     ]);
-    expect(urls).toEqual(expect.arrayContaining(['/hologram/a.hull', '/hologram/b.webp']));
     expect(urls?.filter((url) => url.endsWith('.dat'))).toHaveLength(1);
+    expect(urls?.some((url) => url.startsWith(HOLOGRAM_SKINS_URL))).toBe(false);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it('is null when a list cannot be read, and asks again next time', async () => {
-    stubFetch({ 'skins.json': INDEX });
+  it('is null when the list cannot be read, and asks again next time', async () => {
+    stubFetch({});
     await expect(fetchShipModelUrls()).resolves.toBeNull();
 
-    stubFetch({ 'skins.json': INDEX, 'hologram-files.json': [] });
+    stubFetch({ 'hologram-files.json': [] });
     await expect(fetchShipModelUrls()).resolves.not.toBeNull();
   });
 });
 
 describe('shipModelBytes', () => {
-  it('weighs a skin file well above a hull file, so a part-done download is not underestimated', () => {
-    const skin = shipModelBytes([`${HOLOGRAM_SKINS_URL}sets/a.webp`]);
-    expect(skin).toBeGreaterThan(5 * shipModelBytes(['/hologram/a.hull']));
+  it('grows with the number of files', () => {
+    expect(shipModelBytes(['/hologram/a.hull', '/hologram/b.hull'])).toBe(
+      2 * shipModelBytes(['/hologram/a.hull'])
+    );
   });
 });
 
