@@ -14,6 +14,17 @@ const mocks = vi.hoisted(() => ({
   cachedShipModelUrls: vi.fn<(files: readonly string[]) => Promise<Set<string>>>(
     async () => new Set<string>()
   ),
+  fetchItemIconUrls: vi.fn<() => Promise<string[] | null>>(async () => []),
+  cachedItemIconUrls: vi.fn<(files: readonly string[]) => Promise<Set<string>>>(
+    async () => new Set<string>()
+  ),
+  downloadItemIcon: vi.fn<(url: string) => Promise<void>>(async () => {}),
+}));
+vi.mock('./itemIcons', () => ({
+  fetchItemIconUrls: mocks.fetchItemIconUrls,
+  cachedItemIconUrls: mocks.cachedItemIconUrls,
+  downloadItemIcon: mocks.downloadItemIcon,
+  ITEM_ICON_BYTES: 10,
 }));
 vi.mock('@/features/fittings/ring/hologram/shipModelFiles', () => ({
   fetchShipModelUrls: mocks.fetchShipModelUrls,
@@ -105,7 +116,7 @@ describe('ship models', () => {
       total: 2,
       cached: 1,
     });
-    expect(status.shipModelsListed).toBe(true);
+    expect(status.unlisted).toEqual([]);
     expect(status.total).toBe(74 + 2);
   });
 
@@ -114,7 +125,7 @@ describe('ship models', () => {
     mocks.dogmaEngineAssetsCached.mockResolvedValue(false);
     mocks.fetchShipModelUrls.mockResolvedValueOnce(null);
     const status = await readOfflineStatus();
-    expect(status.shipModelsListed).toBe(false);
+    expect(status.unlisted).toEqual(['shipModels']);
     expect(status.total).toBe(74 + 1);
   });
 
@@ -146,6 +157,41 @@ describe('ship models without room', () => {
     mocks.fetchShipModelUrls.mockResolvedValueOnce(['/hologram/a.hull']);
     mocks.warmLazySde.mockResolvedValueOnce([]);
     await expect(downloadEverything(() => {})).resolves.toBe('no-space');
+    expect(mocks.warmUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe('item icons', () => {
+  const ICONS = ['/types/587/icon', '/types/2048/icon'];
+
+  it('lists them as a pack, and downloads them before the ship models', async () => {
+    vi.stubGlobal('navigator', { onLine: true });
+    mocks.cachedLazySdeFiles.mockResolvedValue(new Set());
+    mocks.dogmaEngineAssetsCached.mockResolvedValue(false);
+    mocks.fetchItemIconUrls.mockResolvedValueOnce(ICONS).mockResolvedValueOnce(ICONS);
+    mocks.fetchShipModelUrls
+      .mockResolvedValueOnce(['/hologram/a.hull'])
+      .mockResolvedValueOnce(['/hologram/a.hull']);
+    mocks.warmLazySde.mockResolvedValueOnce([]);
+    const status = await readOfflineStatus();
+    expect(status.packs.find((pack) => pack.id === 'itemIcons')).toMatchObject({ total: 2 });
+    await downloadEverything(() => {});
+    expect(mocks.downloadItemIcon.mock.calls.map(([url]) => url)).toEqual(ICONS);
+    expect(mocks.downloadItemIcon.mock.invocationCallOrder[1]).toBeLessThan(
+      mocks.warmUrl.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('still downloads them when only the ship models do not fit', async () => {
+    vi.stubGlobal('navigator', {
+      onLine: true,
+      storage: { estimate: async () => ({ usage: 50, quota: 100 }) },
+    });
+    mocks.fetchItemIconUrls.mockResolvedValueOnce(ICONS);
+    mocks.fetchShipModelUrls.mockResolvedValueOnce(['/hologram/a.hull']);
+    mocks.warmLazySde.mockResolvedValueOnce([]);
+    await expect(downloadEverything(() => {})).resolves.toBe('no-space');
+    expect(mocks.downloadItemIcon).toHaveBeenCalledTimes(2);
     expect(mocks.warmUrl).not.toHaveBeenCalled();
   });
 });

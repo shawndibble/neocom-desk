@@ -30,6 +30,8 @@ import {
   isLazyChunk,
   isShipSilhouette,
   isVersionedSdeData,
+  ITEM_ICON_CACHE,
+  offlineIconUrl,
 } from '@/lib/swRoutes';
 import { chunkKey, chunksToDelete, listMatchesBuild, parseLazyChunksJson } from '@/app/lazyChunks';
 
@@ -135,11 +137,17 @@ async function dropStaleChunks(): Promise<void> {
 self.addEventListener('activate', (event) => event.waitUntil(dropStaleChunks()));
 
 registerRoute(
-  ({ url }) => isEveTypeImage(url),
+  ({ url, request }) => isEveTypeImage(url) && request.cache !== 'no-store',
   new CacheFirst({
     cacheName: 'eve-type-images',
     plugins: [
       cacheOnly200,
+      {
+        handlerDidError: async ({ request }) => {
+          const icon = offlineIconUrl(new URL(request.url));
+          return icon ? caches.match(icon, { cacheName: ITEM_ICON_CACHE }) : undefined;
+        },
+      },
       new ExpirationPlugin({
         maxEntries: 3000,
         maxAgeSeconds: 30 * DAY_SECONDS,

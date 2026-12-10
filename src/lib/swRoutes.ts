@@ -1,3 +1,4 @@
+import { typeIconUrl } from '@/lib/eveImages';
 import { HOLOGRAM_SKINS_URL } from '@/features/fittings/ring/hologram/skinsUrl';
 
 const EVE_IMAGE_ORIGIN = 'https://images.evetech.net';
@@ -41,6 +42,13 @@ export function isShipSilhouette(url: URL, selfOrigin: string, baseUrl: string):
 
 export function isEveTypeImage(url: URL): boolean {
   return url.origin === EVE_IMAGE_ORIGIN && url.pathname.startsWith('/types/');
+}
+
+export const ITEM_ICON_CACHE = 'offline-item-icons';
+
+export function offlineIconUrl(url: URL): string | null {
+  const typeId = /^\/types\/(\d+)\/icon$/.exec(url.pathname)?.[1];
+  return url.origin === EVE_IMAGE_ORIGIN && typeId ? typeIconUrl(Number(typeId), 64) : null;
 }
 
 export function isEvePortraitImage(url: URL): boolean {

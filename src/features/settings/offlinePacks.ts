@@ -6,6 +6,7 @@ export const OFFLINE_PACK_IDS = [
   'planetary',
   'reference',
   'appPages',
+  'itemIcons',
   'shipModels',
 ] as const;
 export type OfflinePackId = (typeof OFFLINE_PACK_IDS)[number];

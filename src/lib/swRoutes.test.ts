@@ -8,6 +8,7 @@ import {
   isLazyChunk,
   isShipSilhouette,
   isVersionedSdeData,
+  offlineIconUrl,
 } from './swRoutes';
 
 const ORIGIN = 'https://neocomdesk.app';
@@ -50,6 +51,21 @@ describe('isEveTypeImage', () => {
     expect(isEveTypeImage(at('https://images.evetech.net/characters/1/portrait'))).toBe(false);
     expect(isEveTypeImage(at('https://esi.evetech.net/types/587/'))).toBe(false);
     expect(isEveTypeImage(at('/types/587/icon'))).toBe(false);
+  });
+});
+
+describe('offlineIconUrl', () => {
+  const stored = 'https://images.evetech.net/types/587/icon?size=64';
+
+  it('answers any icon size with the one stored size', () => {
+    expect(offlineIconUrl(at('https://images.evetech.net/types/587/icon?size=32'))).toBe(stored);
+    expect(offlineIconUrl(at(stored))).toBe(stored);
+  });
+
+  it('has nothing for renders, blueprint art or portraits', () => {
+    expect(offlineIconUrl(at('https://images.evetech.net/types/587/render?size=512'))).toBeNull();
+    expect(offlineIconUrl(at('https://images.evetech.net/types/688/bp?size=32'))).toBeNull();
+    expect(offlineIconUrl(at('https://images.evetech.net/characters/9/portrait'))).toBeNull();
   });
 });
 

@@ -171,13 +171,13 @@ export function OfflineDataPanel() {
                     { name: t('settings.offline.engineName') }
                   )}
                 </li>
-                {!status.shipModelsListed && (
-                  <li>
+                {status.unlisted.map((id) => (
+                  <li key={id}>
                     {t('settings.offline.engineLineMissing', {
-                      name: t('settings.offline.packs.shipModels'),
+                      name: t(`settings.offline.packs.${id}`),
                     })}
                   </li>
-                )}
+                ))}
               </ul>
             )}
           </Field>
