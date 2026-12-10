@@ -1,7 +1,7 @@
 import { formatCount } from '@/lib/formatCount';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { cx } from '@/lib/cx';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
@@ -17,6 +17,7 @@ import {
 import { Pill } from '@/components/ui/Pill';
 import { formatTimestamp } from '@/lib/timestamp';
 import { useTimeZone } from '@/lib/timeFormat';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { loadContractLocationName } from '@/features/character/contractLocationName';
 import { loadTypeNames } from '@/features/character/typeNames';
 import {
@@ -44,6 +45,7 @@ import { loadAbyssalContractValue, type AbyssalContractValue } from './abyssalVa
 import type { PriceSide } from '@/engine/miningTax/priceBasis';
 import { ContractPriceCheck, type PriceCheckRowModel } from './ContractPriceCheck';
 import { CopyContractIdButton } from './CopyContractIdButton';
+import { OpenAsFittingLink } from './OpenAsFittingLink';
 import { OpenInEveButton } from '@/features/openInEve/OpenInEveButton';
 import { formatSignedPercent, percentDirection, savingTone } from '@/lib/formatSignedPercent';
 import { formatContractIsk } from '@/lib/isk';
@@ -108,46 +110,26 @@ export function PublicContractDetailModal({
   const { hubId } = useHubFor('contracts');
   const hub = getTradeHub(hubId) ?? DEFAULT_TRADE_HUB;
   const isAbyssalType = useMutaplasmidLookup()?.isAbyssalType;
-  const [location, setLocation] = useState<string | null | undefined>(undefined);
-  const [items, setItems] = useState<ItemsState | null | undefined>(undefined);
+  const loadLocation = useCallback(
+    () => loadContractLocationName(characterId, locationId),
+    [characterId, locationId]
+  );
+  const location = useKeyedLoad(`${characterId}:${locationId}`, loadLocation).data;
   const [abyssalValue, setAbyssalValue] = useState<AbyssalContractValue | undefined>(undefined);
   const [abyssalOnlyFor, setAbyssalOnlyFor] = useState<number | null>(null);
   const abyssalOnly = abyssalOnlyFor === contractId;
 
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      setLocation(undefined);
-      const name = await loadContractLocationName(characterId, locationId);
-      if (!cancelled) setLocation(name);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [characterId, locationId]);
-
-  const [itemsAttempt, setItemsAttempt] = useState(0);
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      setItems(undefined);
-      const result = await loadPublicContractItems(contractId);
-      if (cancelled) return;
-      if (!result?.data) {
-        setItems(null);
-        return;
-      }
-      const outcome = result.data;
-      const typeNames =
-        outcome.kind === 'items'
-          ? await loadTypeNames(outcome.items.map((item) => item.type_id))
-          : new Map<number, string>();
-      if (!cancelled) setItems({ outcome, typeNames });
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [contractId, itemsAttempt]);
+  const loadItems = useCallback(async (): Promise<ItemsState> => {
+    const outcome = (await loadPublicContractItems(contractId))?.data;
+    if (!outcome) throw new Error('public contract items unavailable');
+    const typeNames =
+      outcome.kind === 'items'
+        ? await loadTypeNames(outcome.items.map((item) => item.type_id))
+        : new Map<number, string>();
+    return { outcome, typeNames };
+  }, [contractId]);
+  const itemsLoad = useKeyedLoad(String(contractId), loadItems);
+  const items = itemsLoad.status === 'failed' ? null : itemsLoad.data;
 
   const lines = useMemo(
     () =>
@@ -280,6 +262,10 @@ export function PublicContractDetailModal({
             id={contractId}
             name={t('contractDetail.openInEveName', { id: contractId })}
           />
+          <OpenAsFittingLink
+            contractId={contractId}
+            lines={items?.outcome.kind === 'items' ? items.outcome.items : undefined}
+          />
         </span>
       }
     >
@@ -304,7 +290,7 @@ export function PublicContractDetailModal({
         ) : items === null ? (
           <LoadFailedState
             title={t('common.loadFailed.publicContract')}
-            onRetry={() => setItemsAttempt((n) => n + 1)}
+            onRetry={itemsLoad.retry}
           />
         ) : items.outcome.kind === 'not-found' ? (
           <EmptyState

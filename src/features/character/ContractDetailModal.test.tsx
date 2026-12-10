@@ -58,6 +58,13 @@ vi.mock('@/features/abyssal/mutaplasmidData', async (importOriginal) => ({
   useMutaplasmidLookup: () => ({ isAbyssalType: (typeId: number) => typeId === 47832 }),
 }));
 
+const fittingLink = vi.hoisted(() => ({
+  contractFittingLocation: vi.fn<
+    (lines: readonly unknown[]) => Promise<{ pathname: string; search: string } | null>
+  >(async () => null),
+}));
+vi.mock('@/features/contracts/contractFittingLink', () => fittingLink);
+
 const snapshotMock = vi.hoisted(() => ({ loadHubSnapshotRange: vi.fn() }));
 vi.mock('@/features/market/hubSnapshot', () => snapshotMock);
 
@@ -300,6 +307,34 @@ describe('ContractDetailModal', () => {
     expect(screen.getByText('Finished (Contractor)')).toBeInTheDocument();
     expect(screen.getByText('Mero Otichoda')).toBeInTheDocument();
     expect(screen.getByText('18,205,203 ISK')).toBeInTheDocument();
+  });
+
+  it('offers Open as Fitting beside the header actions when the items are one fitted ship', async () => {
+    const items = [
+      { record_id: 1, type_id: 587, quantity: 1, is_included: true, is_singleton: true },
+      { record_id: 2, type_id: 2889, quantity: 3, is_included: true, is_singleton: false },
+    ];
+    server.use(
+      http.get(`${ESI_BASE_URL}/characters/${CHAR_ID}/contracts/12345/items`, () =>
+        HttpResponse.json(items)
+      )
+    );
+    fittingLink.contractFittingLocation.mockResolvedValue({
+      pathname: '/ships/fittings/edit',
+      search: '?f=CODE',
+    });
+    renderModal({
+      characterId: CHAR_ID,
+      contract: ITEM_EXCHANGE,
+      issuerName: 'Mero Otichoda',
+      onClose: () => {},
+    });
+    expect(await screen.findByRole('link', { name: 'Open as Fitting' })).toHaveAttribute(
+      'href',
+      '/ships/fittings/edit?f=CODE'
+    );
+    expect(fittingLink.contractFittingLocation).toHaveBeenLastCalledWith(items);
+    fittingLink.contractFittingLocation.mockResolvedValue(null);
   });
 
   it('opens a link from the description in a new tab, from a button', () => {

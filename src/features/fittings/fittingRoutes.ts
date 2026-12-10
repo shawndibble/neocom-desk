@@ -54,3 +54,22 @@ export function readCompareOrigin(state: unknown): FittingCompareOrigin | null {
     editedCode: optionalString(editedCode),
   };
 }
+
+export type FittingOrigin = 'contract';
+
+export interface FittingOriginState {
+  fittingOrigin: FittingOrigin;
+}
+
+export const CONTRACT_FITTING_ORIGIN: FittingOriginState = { fittingOrigin: 'contract' };
+
+export function readFittingOrigin(state: unknown): FittingOrigin | null {
+  if (typeof state !== 'object' || state === null) return null;
+  return (state as Record<string, unknown>).fittingOrigin === 'contract' ? 'contract' : null;
+}
+
+export function withoutFittingOrigin(state: unknown): Record<string, unknown> | null {
+  if (typeof state !== 'object' || state === null) return null;
+  const rest = Object.entries(state).filter(([key]) => key !== 'fittingOrigin');
+  return rest.length === 0 ? null : Object.fromEntries(rest);
+}

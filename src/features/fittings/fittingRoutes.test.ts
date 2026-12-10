@@ -10,6 +10,8 @@ import {
   fittingEditLocation,
   fittingsRedirect,
   readCompareOrigin,
+  readFittingOrigin,
+  CONTRACT_FITTING_ORIGIN,
 } from './fittingRoutes';
 import { SHIPS_TABS } from './shipsTabs';
 
@@ -100,5 +102,18 @@ describe('readCompareOrigin', () => {
       savedCode: undefined,
       editedCode: undefined,
     });
+  });
+});
+
+describe('readFittingOrigin', () => {
+  it('reads a Fitting inferred from a contract', () => {
+    expect(readFittingOrigin(CONTRACT_FITTING_ORIGIN)).toBe('contract');
+  });
+
+  it('ignores missing or foreign state', () => {
+    expect(readFittingOrigin(null)).toBeNull();
+    expect(readFittingOrigin('contract')).toBeNull();
+    expect(readFittingOrigin({ fittingOrigin: 'wallet' })).toBeNull();
+    expect(readFittingOrigin({ from: 'fitting-editor' })).toBeNull();
   });
 });
