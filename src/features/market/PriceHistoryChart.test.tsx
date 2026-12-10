@@ -1,8 +1,9 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { stubViewport } from '@/test/viewport';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import '@/i18n';
-import PriceHistoryChart, { HistoryTooltip } from './PriceHistoryChart';
+import PriceHistoryChart, { HistoryTooltip, type DaysOfStockLine } from './PriceHistoryChart';
+import { formatDateWithYear } from '@/lib/formatDateTick';
 import type { TooltipContentProps } from 'recharts';
 import userEvent from '@testing-library/user-event';
 import { db } from '@/db';
@@ -667,5 +668,119 @@ describe('legend filter', () => {
     expect(screen.getByText(/Orders:/)).toBeInTheDocument();
     expect(screen.queryByText(/Volume:/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Traded range:/)).not.toBeInTheDocument();
+  });
+});
+
+describe('days of stock', () => {
+  const stockLine = (over: Partial<DaysOfStockLine> = {}): DaysOfStockLine => ({
+    station: 'Jita 4-4',
+    region: 'The Forge',
+    shown: false,
+    onShownChange: () => {},
+    loading: false,
+    series: null,
+    ...over,
+  });
+  const recorded = {
+    band: 0.1,
+    from: '2026-08-02',
+    points: [{ date: '2026-08-02', units: 1200, soldPerDay: 200, days: 6 }],
+  };
+
+  it('is not offered when the chart is not at a Trade Hub', () => {
+    render(<PriceHistoryChart points={POINTS} itemName="Tritanium" />);
+    expect(screen.queryByText(/Days of stock/)).not.toBeInTheDocument();
+  });
+
+  it('is offered off, and turns on from its legend entry', async () => {
+    const onShownChange = vi.fn();
+    render(
+      <PriceHistoryChart
+        points={POINTS}
+        itemName="Tritanium"
+        daysOfStock={stockLine({ onShownChange })}
+      />
+    );
+    const toggle = screen.getByRole('button', { name: 'Days of stock (Jita 4-4)' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByText(/^from /)).not.toBeInTheDocument();
+    await userEvent.click(toggle);
+    expect(onShownChange).toHaveBeenCalledWith(true);
+  });
+
+  it('says when recording began once it is on', () => {
+    render(
+      <PriceHistoryChart
+        points={POINTS}
+        itemName="Tritanium"
+        daysOfStock={stockLine({ shown: true, series: recorded })}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Days of stock (Jita 4-4)' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.getByText(`from ${formatDateWithYear('2026-08-02')}`)).toBeInTheDocument();
+  });
+
+  it('says so when no day has been recorded yet', () => {
+    render(
+      <PriceHistoryChart
+        points={POINTS}
+        itemName="Tritanium"
+        daysOfStock={stockLine({ shown: true })}
+      />
+    );
+    expect(screen.getByText('no days recorded yet')).toBeInTheDocument();
+  });
+
+  it('is left alone by Hide all', async () => {
+    const onShownChange = vi.fn();
+    render(
+      <PriceHistoryChart
+        points={POINTS}
+        itemName="Tritanium"
+        daysOfStock={stockLine({ shown: true, series: recorded, onShownChange })}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Hide all' }));
+    expect(onShownChange).not.toHaveBeenCalled();
+  });
+
+  it('reads the day in the tooltip with the units and the sales behind it', () => {
+    const tooltip = (showsStock: boolean) => (
+      <HistoryTooltip
+        {...({} as TooltipContentProps)}
+        active
+        label="2026-08-02"
+        payload={
+          [
+            {
+              payload: {
+                date: '2026-08-02',
+                dateLabel: '2026-08-02',
+                range: undefined,
+                movingAverage: undefined,
+                comparison: {},
+                buy: {},
+                sell: {},
+                destroyed: undefined,
+                daysOfStock: recorded.points[0],
+              },
+            },
+          ] as never
+        }
+        comparisons={[]}
+        primaryAverageLabel="Average Price"
+        comparedAverageLabel={() => ''}
+        openLines={[]}
+        series="both"
+        showsStock={showsStock}
+      />
+    );
+    const { rerender } = render(tooltip(true));
+    expect(screen.getByText('Days of stock: 6 (1,200 listed, 200 sold a day)')).toBeInTheDocument();
+    rerender(tooltip(false));
+    expect(screen.queryByText(/Days of stock/)).not.toBeInTheDocument();
   });
 });

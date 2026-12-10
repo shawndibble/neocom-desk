@@ -1,3 +1,4 @@
+import type { DaysOfStockPoint } from '@/engine/market/daysOfStock';
 import type { MarketHistoryPoint } from '@/engine/market/priceHistory';
 import type { OpenPriceSide } from '@/engine/market/priceHistoryOpen';
 
@@ -10,6 +11,7 @@ export interface ChartRow extends Partial<Omit<MarketHistoryPoint, 'date'>> {
   buy: Readonly<Record<number, number>>;
   sell: Readonly<Record<number, number>>;
   destroyed: number | undefined;
+  daysOfStock?: DaysOfStockPoint;
 }
 
 export interface PlottedPrices {

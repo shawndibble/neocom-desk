@@ -1,4 +1,6 @@
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { HUB_STOCK_SHARD_COUNT, hubStockShardKey } from './hubStock.js';
 import { HubOrderFold, type HubOrder } from './hubOrderActivity.js';
 import { SNAPSHOT_HUBS } from './marketOpenPrices.js';
 import {
@@ -22,7 +24,7 @@ function fakeR2() {
       return body === undefined ? null : JSON.parse(body);
     },
     put: async (key: string, body: Buffer | string) => {
-      objects.set(key, body.toString());
+      objects.set(key, typeof body === 'string' ? body : gunzipSync(body).toString());
     },
   };
 }
@@ -108,5 +110,74 @@ describe('publishHubActivity', () => {
     const day = read(r2, hubActivityDayKey(JITA, '2026-12-02'));
     expect(day.pairs).toBe(1);
     expect(day.types).toEqual({});
+  });
+
+  describe('hub stock', () => {
+    const CLOSE = Date.parse('2026-12-02T23:45:06Z');
+    const OPEN = CLOSE + 30 * MINUTE_MS;
+    const stockKeys = (r2: ReturnType<typeof fakeR2>) =>
+      [...r2.objects.keys()].filter((key) => key.startsWith('hub-stock/'));
+
+    it('writes nothing while the day is still running', async () => {
+      const r2 = fakeR2();
+      await publishHubActivity(r2, snapshot(100), T0);
+      await publishHubActivity(r2, snapshot(60), T1);
+      expect(stockKeys(r2)).toEqual([]);
+    });
+
+    it("records the day's last snapshot once the next day's first one arrives", async () => {
+      const r2 = fakeR2();
+      await publishHubActivity(r2, snapshot(100), CLOSE);
+      await publishHubActivity(r2, snapshot(60), OPEN);
+      expect(stockKeys(r2)).toHaveLength(HUB_STOCK_SHARD_COUNT);
+      const shard = read(r2, hubStockShardKey(34));
+      expect(shard.types).toEqual({
+        '34': Object.fromEntries(
+          SNAPSHOT_HUBS.map((hub) => [hub.stationId, { '2026-12-02': 100 }])
+        ),
+      });
+      expect(shard.days[JITA]).toEqual({ '2026-12-02': 1425 });
+      expect(read(r2, hubStockShardKey(35))).toMatchObject({
+        days: { [JITA]: { '2026-12-02': 1425 } },
+        types: {},
+      });
+    });
+
+    it('records no day whose last snapshot was hours before its close', async () => {
+      const r2 = fakeR2();
+      await publishHubActivity(r2, snapshot(100), T0);
+      await publishHubActivity(r2, snapshot(60), OPEN);
+      expect(stockKeys(r2)).toEqual([]);
+    });
+
+    it('still records the activity when the stock shards cannot be written', async () => {
+      const r2 = fakeR2();
+      await publishHubActivity(r2, snapshot(100), CLOSE);
+      const failing = {
+        get: r2.get,
+        put: async (key: string, body: Buffer | string) => {
+          if (key.startsWith('hub-stock/')) throw new Error('R2 down');
+          await r2.put(key, body);
+        },
+      };
+      await expect(publishHubActivity(failing, snapshot(60), OPEN)).rejects.toThrow(/R2 down/);
+      expect(read(r2, hubActivityDayKey(JITA, '2026-12-03')).pairs).toBe(1);
+    });
+
+    it('still records the stock of the hubs that closed when another hub fails', async () => {
+      const r2 = fakeR2();
+      await publishHubActivity(r2, snapshot(100), CLOSE);
+      const failing = {
+        get: r2.get,
+        put: async (key: string, body: Buffer | string) => {
+          if (key === hubActivityStateKey(JITA)) throw new Error('R2 down');
+          await r2.put(key, body);
+        },
+      };
+      await expect(publishHubActivity(failing, snapshot(60), OPEN)).rejects.toThrow(/R2 down/);
+      expect(Object.keys(read(r2, hubStockShardKey(34)).types['34'])).toHaveLength(
+        SNAPSHOT_HUBS.length
+      );
+    });
   });
 });
