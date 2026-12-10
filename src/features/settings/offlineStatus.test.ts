@@ -24,11 +24,11 @@ vi.mock('./itemIcons', () => ({
   fetchItemIconUrls: mocks.fetchItemIconUrls,
   cachedItemIconUrls: mocks.cachedItemIconUrls,
   downloadItemIcon: mocks.downloadItemIcon,
-  ITEM_ICON_BYTES: 10,
+  itemIconBytes: (urls: readonly string[]) => urls.length * 5,
 }));
 vi.mock('@/features/fittings/ring/hologram/shipModelFiles', () => ({
   fetchShipModelUrls: mocks.fetchShipModelUrls,
-  SHIP_MODEL_BYTES: 1000,
+  shipModelBytes: (urls: readonly string[]) => urls.length * 1000,
   cachedShipModelUrls: mocks.cachedShipModelUrls,
 }));
 vi.mock('@/sde/warmLazySde', () => ({

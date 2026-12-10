@@ -12,7 +12,7 @@ import {
   SUBSYSTEM_CATEGORY_ID,
 } from '@/sde/categories';
 
-export const ITEM_ICON_BYTES = 40_500_000;
+const ICON_FILE_BYTES = 5_700;
 
 const ICON_TIMEOUT_MS = 30_000;
 const FITTING_CATEGORIES = new Set([
@@ -24,6 +24,10 @@ const FITTING_CATEGORIES = new Set([
   SUBSYSTEM_CATEGORY_ID,
   FIGHTER_CATEGORY_ID,
 ]);
+
+export function itemIconBytes(urls: readonly string[]): number {
+  return urls.length * ICON_FILE_BYTES;
+}
 
 export async function fetchItemIconUrls(): Promise<string[] | null> {
   try {

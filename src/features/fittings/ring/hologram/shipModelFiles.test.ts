@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HOLOGRAM_SKINS_URL } from './skinsUrl';
-import { cachedShipModelUrls, fetchShipModelUrls, resetShipModelUrls } from './shipModelFiles';
+import {
+  cachedShipModelUrls,
+  fetchShipModelUrls,
+  resetShipModelUrls,
+  shipModelBytes,
+} from './shipModelFiles';
 
 const INDEX = {
   hulls: { rifter: ['rifter_a', null, 'rifter_b'], slasher: ['rifter_a'] },
@@ -45,6 +50,13 @@ describe('fetchShipModelUrls', () => {
 
     stubFetch({ 'skins.json': INDEX, 'hologram-files.json': [] });
     await expect(fetchShipModelUrls()).resolves.not.toBeNull();
+  });
+});
+
+describe('shipModelBytes', () => {
+  it('weighs a skin file well above a hull file, so a part-done download is not underestimated', () => {
+    const skin = shipModelBytes([`${HOLOGRAM_SKINS_URL}sets/a.webp`]);
+    expect(skin).toBeGreaterThan(5 * shipModelBytes(['/hologram/a.hull']));
   });
 });
 

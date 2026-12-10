@@ -16780,7 +16780,7 @@
       "cancelled": "Download cancelled.",
       "needsConnection": "Connect to download.",
       "noServiceWorker": "Reload the app once to enable offline downloads.",
-      "noSpace": "Not enough browser storage for all the ship models and item icons. What fits was downloaded. Free up space, then download again.",
+      "noSpace": "Not enough browser storage for all the ship models and item icons. Free up space, then download again.",
       "complete": "Everything is saved on this device.",
       "failed_one": "{{count}} item could not be downloaded.",
       "failed_other": "{{count}} items could not be downloaded.",

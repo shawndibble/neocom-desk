@@ -11,13 +11,13 @@ import { runPool } from '@/lib/asyncPool';
 import {
   cachedShipModelUrls,
   fetchShipModelUrls,
-  SHIP_MODEL_BYTES,
+  shipModelBytes,
 } from '@/features/fittings/ring/hologram/shipModelFiles';
 import {
   cachedItemIconUrls,
   downloadItemIcon,
   fetchItemIconUrls,
-  ITEM_ICON_BYTES,
+  itemIconBytes,
 } from './itemIcons';
 import { cachedLazyChunks, fetchLazyChunkList } from '@/sde/lazyChunkList';
 import { dogmaEngineAssetsCached } from '@/features/fittings/dogmaEngineAssets';
@@ -27,7 +27,7 @@ const EXTRA_CONCURRENCY = 6;
 
 interface ExtraPack {
   id: OfflinePackId;
-  bytes: number;
+  bytes: (urls: readonly string[]) => number;
   list: () => Promise<string[] | null>;
   cached: (urls: readonly string[]) => Promise<Set<string>>;
   download: (url: string) => Promise<unknown>;
@@ -36,14 +36,14 @@ interface ExtraPack {
 const EXTRA_PACKS: readonly ExtraPack[] = [
   {
     id: 'itemIcons',
-    bytes: ITEM_ICON_BYTES,
+    bytes: itemIconBytes,
     list: fetchItemIconUrls,
     cached: cachedItemIconUrls,
     download: downloadItemIcon,
   },
   {
     id: 'shipModels',
-    bytes: SHIP_MODEL_BYTES,
+    bytes: shipModelBytes,
     list: fetchShipModelUrls,
     cached: cachedShipModelUrls,
     download: warmUrl,
@@ -131,8 +131,9 @@ export function cancelDownload(): void {
 async function hasRoomFor(pack: ExtraPack, urls: readonly string[]): Promise<boolean> {
   const estimate = await readStorageEstimate();
   if (!estimate || urls.length === 0) return true;
-  const missing = urls.length - (await pack.cached(urls)).size;
-  return estimate.quota - estimate.usage >= (pack.bytes * missing) / urls.length;
+  const held = await pack.cached(urls);
+  const missing = urls.filter((url) => !held.has(url));
+  return missing.length === 0 || estimate.quota - estimate.usage >= pack.bytes(missing);
 }
 
 async function downloadAll(
