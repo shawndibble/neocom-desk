@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const colors = { primary: [1, 0, 0], secondary: [0, 1, 0], tertiary: [0, 0, 1] };
+const colors = { glow: [1, 0, 0], materials: [] };
 const index = {
   types: { '587': ['mf4_t1', 'minmatarbase'], '9': ['gone', 'minmatarbase'] },
   hulls: { mf4_t1: ['mf4.abc', null], gone: ['x.def'] },
@@ -42,7 +42,7 @@ describe('loadSkin', () => {
     expect(skin?.sets[0]).not.toBeNull();
     expect(skin?.sets[1]).toBeNull();
     expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
-      'https://data.neocomdesk.com/hologram-skins/sets/mf4.abc.webp'
+      'https://data.neocomdesk.com/hologram-skins/v2/sets/mf4.abc.webp'
     );
   });
 
@@ -58,8 +58,34 @@ describe('loadSkin', () => {
     expect(skin?.sets[0]).not.toBeNull();
     expect(skin?.normals).toEqual([null, null]);
     expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
-      'https://data.neocomdesk.com/hologram-skins/sets/mf4.abc.n.webp'
+      'https://data.neocomdesk.com/hologram-skins/v2/sets/mf4.abc.n.webp'
     );
+  });
+
+  it("loads a part's surface map beside its set, and goes without it when it fails", async () => {
+    const withSurfaces = { ...index, surfaces: { 'mf4.abc': 'mf4.abc.s' } };
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('skins.json') ? json(withSurfaces) : { ok: true, blob: async () => new Blob() }
+    );
+    const { loadSkin } = await freshSkin();
+    const skin = await loadSkin(587, 2, new AbortController().signal);
+    expect(skin?.surfaces[0]).not.toBeNull();
+    expect(skin?.surfaces[1]).toBeNull();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
+      'https://data.neocomdesk.com/hologram-skins/v2/sets/mf4.abc.s.webp'
+    );
+  });
+
+  it("takes the sets a faction has of its own for a hull before the hull's plain ones", async () => {
+    const own = { ...index, hulls: { ...index.hulls, mf4_t1__minmatarbase: ['own.abc', null] } };
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('skins.json') ? json(own) : { ok: true, blob: async () => new Blob() }
+    );
+    const { loadSkin } = await freshSkin();
+    await loadSkin(587, 2, new AbortController().signal);
+    const urls = fetchMock.mock.calls.map(([url]) => url);
+    expect(urls).toContain('https://data.neocomdesk.com/hologram-skins/v2/sets/own.abc.webp');
+    expect(urls).not.toContain('https://data.neocomdesk.com/hologram-skins/v2/sets/mf4.abc.webp');
   });
 
   it('gives a hull its spotlight cones and has none for a hull without', async () => {
@@ -88,7 +114,7 @@ describe('loadSkin', () => {
     const skin = await loadSkin(587, 2, new AbortController().signal);
     expect(skin?.decals?.items).toEqual(items);
     expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
-      'https://data.neocomdesk.com/hologram-skins/decals/mf4_t1__minmatarbase.abc.webp'
+      'https://data.neocomdesk.com/hologram-skins/v2/decals/mf4_t1__minmatarbase.abc.webp'
     );
 
     fetchMock.mockImplementation(async (url: string) => {

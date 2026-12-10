@@ -10,7 +10,7 @@ const { values } = parseArgs({
   options: {
     dir: { type: 'string', default: '.cache/hologram-skins' },
     bucket: { type: 'string', default: 'neocom-snapshots' },
-    prefix: { type: 'string', default: 'hologram-skins' },
+    prefix: { type: 'string', default: 'hologram-skins/v2' },
     'dry-run': { type: 'boolean', default: false },
   },
 });
@@ -52,7 +52,7 @@ const names = [...(await listed('sets')), ...(await listed('decals'))];
 const queue = [...names];
 let uploaded = 0;
 await Promise.all(
-  Array.from({ length: 4 }, async () => {
+  Array.from({ length: 12 }, async () => {
     for (let name = queue.shift(); name !== undefined; name = queue.shift()) {
       const there =
         !values['dry-run'] &&

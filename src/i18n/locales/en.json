@@ -16772,7 +16772,7 @@
       "persistGranted": "Storage is now protected.",
       "atRisk": "Data not protected",
       "downloadLabel": "Download everything",
-      "downloadHint": "Downloads every file above now, even on mobile data or Data Saver. 3D models for every ship and the item icons are about 410 MB of it.",
+      "downloadHint": "Downloads every file above now, even on mobile data or Data Saver. The 3D hull of every ship and the item icons are about 90 MB of it. A ship's paint is kept once you have opened that ship online.",
       "downloadAction": "Download everything for offline",
       "starting": "Downloading…",
       "progress": "Downloading {{done}} of {{total}}…",
