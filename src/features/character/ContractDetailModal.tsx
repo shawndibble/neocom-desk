@@ -2,7 +2,7 @@ import { createNumberFormat } from '@/lib/numberLocale';
 import { formatCount } from '@/lib/formatCount';
 import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
 import { cx } from '@/lib/cx';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   DataTable,
@@ -29,6 +29,7 @@ import { ContractDescriptionLinks } from '@/features/contracts/ContractDescripti
 import { ContractPriceCheck } from '@/features/contracts/ContractPriceCheck';
 import { ContractTimeline } from '@/features/contracts/ContractTimeline';
 import { CopyContractIdButton } from '@/features/contracts/CopyContractIdButton';
+import { OpenAsFittingLink } from '@/features/contracts/OpenAsFittingLink';
 import { OpenInEveButton } from '@/features/openInEve/OpenInEveButton';
 import {
   CONTRACT_AVAILABILITY_KEY,
@@ -57,6 +58,7 @@ import { communityRequestPath } from '@/features/communities/communityStore';
 import { formatDuration } from '@/lib/duration';
 import { formatTimestamp } from '@/lib/timestamp';
 import { useNow } from '@/lib/useNow';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { contractStatusTone, isActiveContractStatus } from '@/engine/contracts/contractStatus';
 import { contractTimeline } from '@/engine/contracts/contractTimeline';
 import { courierDeliveryDeadlineMs } from '@/engine/contracts/courierDeadline';
@@ -108,6 +110,7 @@ async function loadLocationSystem(
 interface ItemsState {
   list: ContractItem[];
   typeNames: Map<number, string>;
+  notKept?: boolean;
 }
 
 const HAS_ITEMS = new Set<Contract['type']>(['item_exchange', 'auction']);
@@ -132,79 +135,58 @@ export function ContractDetailModal({
   const { hubId } = useHubFor('contracts');
   const hub = getTradeHub(hubId) ?? DEFAULT_TRADE_HUB;
   const isAbyssalType = useMutaplasmidLookup()?.isAbyssalType;
-  const [location, setLocation] = useState<LocationState | undefined>(undefined);
-  const [systems, setSystems] = useState<SystemsState | undefined>(undefined);
-  const [items, setItems] = useState<ItemsState | undefined>(undefined);
-  const [itemsFailed, setItemsFailed] = useState(false);
-  const [itemsAttempt, setItemsAttempt] = useState(0);
-  const [itemsNotKept, setItemsNotKept] = useState(false);
+  const startLocationId = contract.start_location_id;
+  const endLocationId = contract.end_location_id;
+  const loadLocation = useCallback(async (): Promise<LocationState> => {
+    const [start, end] = await Promise.all([
+      startLocationId ? loadContractLocationName(characterId, startLocationId) : null,
+      endLocationId ? loadContractLocationName(characterId, endLocationId) : null,
+    ]);
+    return { start, end };
+  }, [characterId, startLocationId, endLocationId]);
+  const locationKey = `${characterId}:${startLocationId ?? ''}:${endLocationId ?? ''}`;
+  const location = useKeyedLoad(locationKey, loadLocation).data;
 
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      setLocation(undefined);
-      setSystems(undefined);
-      const [start, end] = await Promise.all([
-        contract.start_location_id
-          ? loadContractLocationName(characterId, contract.start_location_id)
-          : Promise.resolve(null),
-        contract.end_location_id
-          ? loadContractLocationName(characterId, contract.end_location_id)
-          : Promise.resolve(null),
-      ]);
-      if (cancelled) return;
-      setLocation({ start, end });
-      const [startSystem, endSystem] = await Promise.all([
-        loadLocationSystem(characterId, contract.start_location_id, start),
-        contract.type === 'courier'
-          ? loadLocationSystem(characterId, contract.end_location_id, end)
-          : Promise.resolve(null),
-      ]);
-      if (!cancelled) setSystems({ start: startSystem, end: endSystem });
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [characterId, contract.type, contract.start_location_id, contract.end_location_id]);
+  const isCourier = contract.type === 'courier';
+  const loadSystems = useCallback(async (): Promise<SystemsState> => {
+    const [start, end] = await Promise.all([
+      loadLocationSystem(characterId, startLocationId, location?.start ?? null),
+      isCourier ? loadLocationSystem(characterId, endLocationId, location?.end ?? null) : null,
+    ]);
+    return { start, end };
+  }, [characterId, startLocationId, endLocationId, isCourier, location]);
+  const systems = useKeyedLoad(
+    location === undefined ? null : `${locationKey}:${isCourier}`,
+    loadSystems
+  ).data;
 
   const pastEsi = pastEsiWindow(contract);
-  useEffect(() => {
-    if (!HAS_ITEMS.has(contract.type)) return;
-    let cancelled = false;
-    void (async () => {
-      setItems(undefined);
-      setItemsFailed(false);
-      setItemsNotKept(false);
-      const outcome = await loadContractItemsDetailed(
-        characterId,
-        contract.contract_id,
-        corporationId
-      );
-      if (outcome.result === null) {
-        const kept =
-          corporationId === undefined
-            ? await archivedContractItems(characterId, contract.contract_id)
-            : null;
-        if (cancelled) return;
-        if (kept) {
-          const typeNames = await loadTypeNames(kept.map((item) => item.type_id));
-          if (!cancelled) setItems({ list: kept, typeNames });
-          return;
-        }
-        if (corporationId === undefined && outcome.failureStatus === 404 && pastEsi)
-          setItemsNotKept(true);
-        if (outcome.failureStatus === 404) setItems({ list: [], typeNames: new Map() });
-        else setItemsFailed(true);
-        return;
-      }
+  const contractId = contract.contract_id;
+  const loadItems = useCallback(async (): Promise<ItemsState> => {
+    const outcome = await loadContractItemsDetailed(characterId, contractId, corporationId);
+    if (outcome.result !== null) {
       const list = outcome.result.data;
-      const typeNames = await loadTypeNames(list.map((item) => item.type_id));
-      if (!cancelled) setItems({ list, typeNames });
-    })();
-    return () => {
-      cancelled = true;
+      return { list, typeNames: await loadTypeNames(list.map((item) => item.type_id)) };
+    }
+    const kept =
+      corporationId === undefined ? await archivedContractItems(characterId, contractId) : null;
+    if (kept) {
+      return { list: kept, typeNames: await loadTypeNames(kept.map((item) => item.type_id)) };
+    }
+    if (outcome.failureStatus !== 404) throw new Error('contract items unavailable');
+    return {
+      list: [],
+      typeNames: new Map(),
+      notKept: corporationId === undefined && pastEsi,
     };
-  }, [characterId, corporationId, contract.type, contract.contract_id, pastEsi, itemsAttempt]);
+  }, [characterId, corporationId, contractId, pastEsi]);
+  const itemsLoad = useKeyedLoad(
+    HAS_ITEMS.has(contract.type) ? `${characterId}:${corporationId ?? ''}:${contractId}` : null,
+    loadItems
+  );
+  const items = itemsLoad.data;
+  const itemsFailed = itemsLoad.status === 'failed';
+  const itemsNotKept = items?.notKept === true;
 
   const priceCheck = useOwnContractPriceCheck({
     contract,
@@ -285,7 +267,7 @@ export function ContractDetailModal({
         </span>
       }
       subtitle={
-        <span className="flex flex-wrap items-center gap-x-1">
+        <span className="flex flex-wrap items-center gap-x-1 gap-y-1">
           <span className="tabular-nums">{contract.contract_id}</span>
           <CopyContractIdButton contractId={contract.contract_id} />
           <OpenInEveButton
@@ -293,6 +275,7 @@ export function ContractDetailModal({
             id={contract.contract_id}
             name={t('contractDetail.openInEveName', { id: contract.contract_id })}
           />
+          <OpenAsFittingLink contractId={contract.contract_id} lines={items?.list} />
         </span>
       }
     >
@@ -387,7 +370,7 @@ export function ContractDetailModal({
             status={itemsFailed ? 'failed' : items === undefined ? 'busy' : 'ok'}
             title={t('common.couldntLoad')}
             hint={t('contracts.detailItemsFailedHint')}
-            onRetry={() => setItemsAttempt((n) => n + 1)}
+            onRetry={itemsLoad.retry}
             resetKey={contract.contract_id}
             busy={
               <div className="flex justify-center py-4">

@@ -1,7 +1,18 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { renameFittingById, resolveSaveTarget, saveFitting } from './myFittings';
 import { resolveCoalesce, resolveShareCodeChange } from './fittingShareSession';
+import {
+  continuesFitStep,
+  fitHistoryAvailability,
+  markForWrite,
+  readFitHistoryMark,
+  resolveFitHistoryTip,
+  withFitHistoryMark,
+  type FitHistoryMark,
+  type FitHistoryStep,
+  type FitHistoryWrite,
+} from './fittingHistory';
 import { useActiveCharacter } from '@/stores/activeCharacter';
 import { useUrlParam } from '@/lib/useUrlState';
 import { FITTING_EDIT_PATH, FITTINGS_PATH, fittingEditLocation } from './fittingRoutes';
@@ -46,6 +57,10 @@ export interface FittingWorkspace extends FittingEvaluation {
   openLoaded: (loaded: LoadedFitting) => Promise<void>;
   openFitting: (fitting: Fitting) => Promise<void>;
   edit: (change: FittingChange, coalesceKey?: string) => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  undo: () => void;
+  redo: () => void;
   implantBasis: ImplantBasis;
   canUseCloneBasis: boolean;
   setImplantSet: (implantSet: FittingImplantSet | undefined) => void;
@@ -70,17 +85,56 @@ export function useFittingWorkspace(): FittingWorkspace {
   const setShareCode = useCallback(
     (
       code: string,
-      { push = false, replaceEntry = false }: { push?: boolean; replaceEntry?: boolean } = {}
+      write: FitHistoryWrite,
+      { replaceEntry = false }: { replaceEntry?: boolean } = {}
     ) => {
       const now = locationRef.current;
       if (now.pathname === FITTING_EDIT_PATH && new URLSearchParams(now.search).get('f') === code)
         return;
+      const mark = markForWrite(readFitHistoryMark(now.state), write, crypto.randomUUID());
       void navigate(fittingEditLocation(code), {
-        replace: replaceEntry || (!push && now.pathname === FITTING_EDIT_PATH),
+        replace: replaceEntry || (write === 'amend' && now.pathname === FITTING_EDIT_PATH),
+        state: withFitHistoryMark(write === 'open' ? null : now.state, mark),
       });
     },
     [navigate]
   );
+  const navigationType = useNavigationType();
+  const historyMark = shareCode === null ? null : readFitHistoryMark(location.state);
+  const [seenEntry, setSeenEntry] = useState<{ key: string; tip: FitHistoryMark | null }>({
+    key: location.key,
+    tip: null,
+  });
+  if (seenEntry.key !== location.key) {
+    setSeenEntry({
+      key: location.key,
+      tip: resolveFitHistoryTip(seenEntry.tip, historyMark, navigationType),
+    });
+  }
+  const { canUndo, canRedo } = fitHistoryAvailability(historyMark, seenEntry.tip);
+  const unmarked = shareCode !== null && historyMark === null;
+  useEffect(() => {
+    if (!unmarked) return;
+    const now = locationRef.current;
+    void navigate(
+      { pathname: now.pathname, search: now.search, hash: now.hash },
+      {
+        replace: true,
+        state: withFitHistoryMark(now.state, markForWrite(null, 'open', crypto.randomUUID())),
+      }
+    );
+  }, [unmarked, navigate]);
+  const stepRef = useRef<FitHistoryStep | null>(null);
+  const sessionRef = useRef<string | null>(null);
+  const locationKey = location.key;
+  useEffect(() => {
+    const step = stepRef.current;
+    stepRef.current = null;
+    if (step === null || !continuesFitStep(step, { navigationType, shareCode, canUndo, canRedo }))
+      return;
+    stepRef.current = step;
+    void navigate(step.delta);
+  }, [locationKey, navigationType, shareCode, canUndo, canRedo, navigate]);
   const activeCharacterId = useActiveCharacter((state) => state.activeCharacterId);
 
   const [fitting, setFitting] = useState<Fitting | null>(null);
@@ -111,10 +165,15 @@ export function useFittingWorkspace(): FittingWorkspace {
     ownWriteRef.current = null;
     const pending = pendingOpenRef.current;
     pendingOpenRef.current = null;
+    const session = readFitHistoryMark(locationRef.current.state)?.session ?? null;
+    const sameSession = session !== null && session === sessionRef.current;
+    sessionRef.current = session;
+    const keptName = sameSession ? latestFittingRef.current?.name : undefined;
     const { isDifferentFitting, resetSavedId, adopted } = resolveShareCodeChange({
       ownWrite: own,
       pendingOpen: pending,
       shareCode,
+      sameSession,
     });
     if (isDifferentFitting) {
       launchPendingRef.current = null;
@@ -160,7 +219,7 @@ export function useFittingWorkspace(): FittingWorkspace {
         setFitting(null);
         return;
       }
-      const pendingName = pending?.code === shareCode ? pending.name : undefined;
+      const pendingName = pending?.code === shareCode ? pending.name : keptName;
       const fallbackName = pendingName ?? (await typeName(decoded.value.hullTypeId));
       if (cancelled) return;
       const opened = await withCheckedMutations(
@@ -218,7 +277,7 @@ export function useFittingWorkspace(): FittingWorkspace {
       if (encoded.ok) {
         if (encoded.payload !== shareCode)
           ownWriteRef.current = { code: encoded.payload, fitting: null };
-        setShareCode(encoded.payload, { push: true, replaceEntry });
+        setShareCode(encoded.payload, 'open', { replaceEntry });
       } else {
         latestFittingRef.current = loaded;
         setShareError(null);
@@ -233,7 +292,7 @@ export function useFittingWorkspace(): FittingWorkspace {
       const outcome = await loadFittingFromText(text);
       if (outcome.kind === 'share') {
         setLastLoad(null);
-        setShareCode(outcome.code, { push: true, replaceEntry });
+        setShareCode(outcome.code, 'open', { replaceEntry });
         return;
       }
       setLastLoad(outcome);
@@ -300,7 +359,7 @@ export function useFittingWorkspace(): FittingWorkspace {
         );
         lastWriteRef.current = nextRun;
         ownWriteRef.current = { code: encoded.payload, fitting: next };
-        setShareCode(encoded.payload, { push: !coalesce && history === 'push' });
+        setShareCode(encoded.payload, !coalesce && history === 'push' ? 'step' : 'amend');
       })();
     },
     [setShareCode, leaveShareCode]
@@ -309,6 +368,22 @@ export function useFittingWorkspace(): FittingWorkspace {
     (change: FittingChange, coalesceKey?: string) => applyEdit(change, { coalesceKey }),
     [applyEdit]
   );
+
+  const stepHistory = useCallback(
+    (delta: -1 | 1) => {
+      const from = new URLSearchParams(locationRef.current.search).get('f');
+      if (from === null || stepRef.current !== null) return;
+      stepRef.current = { delta, from };
+      void navigate(delta);
+    },
+    [navigate]
+  );
+  const undo = useCallback(() => {
+    if (canUndo) stepHistory(-1);
+  }, [canUndo, stepHistory]);
+  const redo = useCallback(() => {
+    if (canRedo) stepHistory(1);
+  }, [canRedo, stepHistory]);
 
   const canSave = activeCharacterId !== null && fitting !== null && !tooLargeToShare;
 
@@ -373,7 +448,7 @@ export function useFittingWorkspace(): FittingWorkspace {
       setSavedId(savedRecordId);
       setLastLoad(null);
       setTooLargeToShare(false);
-      setShareCode(record.code, { push: true });
+      setShareCode(record.code, 'open');
     },
     [setShareCode]
   );
@@ -434,6 +509,10 @@ export function useFittingWorkspace(): FittingWorkspace {
     openLoaded,
     openFitting,
     edit,
+    canUndo,
+    canRedo,
+    undo,
+    redo,
     implantBasis,
     canUseCloneBasis,
     setImplantSet,

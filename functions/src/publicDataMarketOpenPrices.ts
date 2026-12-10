@@ -63,6 +63,7 @@ export async function publishMarketOpenPrices(deps: PublicMarketOpenPricesDeps):
     rows,
     pairs: fold.size,
     stationPairs: stations.size,
+    heldSellOrders: stations.heldSellOrders,
   });
   const reason = implausibleReason(fold);
   if (reason) throw new Error(`Market open prices: nothing published (${reason})`);

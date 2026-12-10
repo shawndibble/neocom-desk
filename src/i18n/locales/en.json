@@ -315,6 +315,11 @@
       "confirmDelete": "Delete",
       "cancel": "Cancel"
     },
+    "origin": {
+      "contract": "Inferred from contract contents.",
+      "contractDetail": "EVE lists what a contract holds, not what was fitted: any of these modules may have been loose in the hold.",
+      "dismiss": "Dismiss"
+    },
     "load": {
       "title": "Load",
       "pasteLabel": "Link or text",
@@ -896,7 +901,13 @@
       "openFitting": "Open a fitting",
       "moreSave": "More save options",
       "moreActions": "Fitting actions",
-      "savedInMyFittings": "Saved in My Fittings"
+      "savedInMyFittings": "Saved in My Fittings",
+      "undo": "Undo",
+      "redo": "Redo",
+      "undoWithKeys": "Undo · {{keys}}",
+      "redoWithKeys": "Redo · {{keys}}",
+      "nothingToUndo": "No fit edit to undo",
+      "nothingToRedo": "No fit edit to redo"
     },
     "alpha": {
       "ok": "Alpha OK",
@@ -13039,6 +13050,7 @@
     "contractIdLabel": "Contract",
     "openInEveName": "contract {{id}}",
     "copyContractId": "Copy contract ID",
+    "openAsFitting": "Open as Fitting",
     "contractIdCopied": "Contract ID copied",
     "openLink": "Open {{host}}",
     "contentsHeading": "Everything on this contract",
@@ -15743,6 +15755,11 @@
       "orderCount": "Orders",
       "destroyed": "Destroyed per day",
       "destroyedTip": "Units of this item destroyed in killmails that day, on its own scale. Dropped items are not counted. Ends at the last full UTC day.",
+      "daysOfStockAt": "Days of stock ({{station}})",
+      "daysOfStockFrom": "from {{date}}",
+      "daysOfStockNone": "no days recorded yet",
+      "daysOfStockRow": "Days of stock: {{days}} ({{units}} listed, {{sold}} sold a day)",
+      "daysOfStockTip": "Units for sale at {{station}} within {{percent}}% of the best sell price at the day's close, divided by {{region}}'s {{window}}-day Sold/day. Earlier days were not recorded.",
       "volume": "Volume",
       "emptyTitle": "No price history",
       "emptyHint": "No market history for this item in this region yet.",
@@ -17629,9 +17646,11 @@
     "offNote": "Single-key shortcuts are off, so only Esc and the command palette key respond. Turn them on in Settings › Display.",
     "close": "Close the open dialog",
     "onPageTitle": "On a page",
-    "onPageHint": "These work inside text boxes too. Your browser's Back button undoes fitting edits.",
+    "onPageHint": "Saving and submitting work inside text boxes too. Undo and Redo step through fitting edits outside a text box, as your browser's Back and Forward buttons do; inside one they undo your typing.",
     "saveFitting": "Save the fitting (Fittings)",
     "saveFittingAsNew": "Save the fitting as a new copy (Fittings)",
+    "undoFitEdit": "Undo a fitting edit (Fittings)",
+    "redoFitEdit": "Redo a fitting edit (Fittings)",
     "cycleModuleState": "Step a focused Ring module through its states (Fittings)",
     "openInJanice": "Open the appraisal in Janice (Appraisal page)",
     "submitPaste": "Submit a pasted list or fit (any paste box)",

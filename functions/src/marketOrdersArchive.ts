@@ -7,6 +7,7 @@ import type { OpenPriceFold, StationPriceFold } from './marketOpenPrices.js';
 
 const REQUIRED_COLUMNS = ['is_buy_order', 'price', 'type_id', 'region_id'] as const;
 const LOCATION_COLUMN = 'location_id';
+const UNITS_COLUMN = 'volume_remain';
 
 export function parseIsBuy(value: string | undefined): boolean {
   const v = value?.toLowerCase();
@@ -46,6 +47,7 @@ async function foldRows(
 ): Promise<number> {
   let columns: Record<(typeof REQUIRED_COLUMNS)[number], number> | null = null;
   let location = -1;
+  let remain = -1;
   let count = 0;
   for await (const row of rows as AsyncIterable<string[]>) {
     if (!columns) {
@@ -63,6 +65,7 @@ async function foldRows(
           rows.destroy();
           throw new Error(`market-order snapshot is missing the ${LOCATION_COLUMN} column`);
         }
+        remain = row.indexOf(UNITS_COLUMN);
       }
       columns = {
         is_buy_order: found[0],
@@ -77,7 +80,13 @@ async function foldRows(
     const isBuy = parseIsBuy(row[columns.is_buy_order]);
     const price = Number(row[columns.price]);
     fold.add(Number(row[columns.region_id]), typeId, isBuy, price);
-    stations?.add(Number(row[location]), typeId, isBuy, price);
+    stations?.add(
+      Number(row[location]),
+      typeId,
+      isBuy,
+      price,
+      remain < 0 ? undefined : Number(row[remain])
+    );
   }
   return count;
 }
