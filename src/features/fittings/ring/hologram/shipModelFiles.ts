@@ -1,4 +1,5 @@
 import hologramDatUrl from '@eveshipfit/hologram/dist/hologram.dat?url';
+import { cachedUrls } from '@/lib/cachedUrls';
 import { registerTestReset } from '@/lib/testResets';
 import type { SkinIndex } from './skin';
 import { HOLOGRAM_CACHE, HOLOGRAM_INDEX_CACHE, HOLOGRAM_SKINS_URL } from './skinsUrl';
@@ -56,15 +57,6 @@ export function fetchShipModelUrls(): Promise<string[] | null> {
   return urls;
 }
 
-export async function cachedShipModelUrls(files: readonly string[]): Promise<Set<string>> {
-  if (typeof caches === 'undefined') return new Set();
-  try {
-    const held = await Promise.all(
-      [HOLOGRAM_CACHE, HOLOGRAM_INDEX_CACHE].map(async (name) => (await caches.open(name)).keys())
-    );
-    const keys = new Set(held.flat().map((request) => request.url));
-    return new Set(files.filter((file) => keys.has(new URL(file, location.href).href)));
-  } catch {
-    return new Set();
-  }
+export function cachedShipModelUrls(files: readonly string[]): Promise<Set<string>> {
+  return cachedUrls([HOLOGRAM_CACHE, HOLOGRAM_INDEX_CACHE], files);
 }

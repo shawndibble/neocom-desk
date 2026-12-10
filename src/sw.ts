@@ -24,7 +24,7 @@ import { readTimeZone } from '@/lib/timeFormat';
 import {
   isContractSnapshotObject,
   isEvePortraitImage,
-  isEveTypeImage,
+  isBrowsedTypeImage,
   isHologramAsset,
   isHologramIndex,
   isLazyChunk,
@@ -137,7 +137,7 @@ async function dropStaleChunks(): Promise<void> {
 self.addEventListener('activate', (event) => event.waitUntil(dropStaleChunks()));
 
 registerRoute(
-  ({ url, request }) => isEveTypeImage(url) && request.cache !== 'no-store',
+  ({ url, request }) => isBrowsedTypeImage(url, request.cache),
   new CacheFirst({
     cacheName: 'eve-type-images',
     plugins: [

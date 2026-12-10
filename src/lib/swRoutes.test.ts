@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   isContractSnapshotObject,
   isEvePortraitImage,
+  isBrowsedTypeImage,
   isEveTypeImage,
+  OFFLINE_PACK_FETCH_MODE,
   isHologramAsset,
   isHologramIndex,
   isLazyChunk,
@@ -51,6 +53,15 @@ describe('isEveTypeImage', () => {
     expect(isEveTypeImage(at('https://images.evetech.net/characters/1/portrait'))).toBe(false);
     expect(isEveTypeImage(at('https://esi.evetech.net/types/587/'))).toBe(false);
     expect(isEveTypeImage(at('/types/587/icon'))).toBe(false);
+  });
+});
+
+describe('isBrowsedTypeImage', () => {
+  const icon = at('https://images.evetech.net/types/587/icon?size=64');
+
+  it('leaves the offline download out of the browsing cache', () => {
+    expect(isBrowsedTypeImage(icon, 'default')).toBe(true);
+    expect(isBrowsedTypeImage(icon, OFFLINE_PACK_FETCH_MODE)).toBe(false);
   });
 });
 

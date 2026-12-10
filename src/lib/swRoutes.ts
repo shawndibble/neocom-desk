@@ -45,6 +45,11 @@ export function isEveTypeImage(url: URL): boolean {
 }
 
 export const ITEM_ICON_CACHE = 'offline-item-icons';
+export const OFFLINE_PACK_FETCH_MODE: RequestCache = 'no-store';
+
+export function isBrowsedTypeImage(url: URL, cacheMode: RequestCache): boolean {
+  return isEveTypeImage(url) && cacheMode !== OFFLINE_PACK_FETCH_MODE;
+}
 
 export function offlineIconUrl(url: URL): string | null {
   const typeId = /^\/types\/(\d+)\/icon$/.exec(url.pathname)?.[1];
