@@ -290,6 +290,22 @@ function lazyChunksPlugin() {
   };
 }
 
+const HOLOGRAM_DIR = 'node_modules/@eveshipfit/hologram/dist/hologram';
+
+function hologramFilesPlugin() {
+  return {
+    name: 'neocom-hologram-files',
+    apply: 'build' as const,
+    generateBundle(this: { emitFile: (file: object) => void }) {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'hologram-files.json',
+        source: JSON.stringify(readdirSync(HOLOGRAM_DIR).sort()),
+      });
+    },
+  };
+}
+
 function preloadGraphHashPlugin() {
   let root = '';
   let graph: Record<string, RenderedChunkLike> | undefined;
@@ -400,7 +416,7 @@ export default defineConfig({
     viteStaticCopy({
       targets: [
         {
-          src: 'node_modules/@eveshipfit/hologram/dist/hologram/*',
+          src: `${HOLOGRAM_DIR}/*`,
           dest: 'hologram',
           rename: { stripBase: true },
         },
@@ -455,6 +471,7 @@ export default defineConfig({
           '**/brand/**',
           '**/version.json',
           '**/lazy-chunks.json',
+          '**/hologram-files.json',
           '**/importmap.json',
         ],
         manifestTransforms: [
@@ -478,6 +495,7 @@ export default defineConfig({
     releaseFilePlugin(),
     shellGroupsPlugin(),
     lazyChunksPlugin(),
+    hologramFilesPlugin(),
     preloadGraphHashPlugin(),
   ],
   resolve: {

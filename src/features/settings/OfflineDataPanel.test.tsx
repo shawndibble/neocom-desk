@@ -27,6 +27,7 @@ const PARTIAL: OfflineStatus = {
     { id: 'market', total: 3, cached: 3, state: 'complete' },
   ],
   engine: false,
+  unlisted: [],
   total: 68,
   totalCached: 43,
 };
@@ -36,6 +37,7 @@ const FULL: OfflineStatus = {
     { id: 'market', total: 3, cached: 3, state: 'complete' },
   ],
   engine: true,
+  unlisted: [],
   total: 68,
   totalCached: 68,
 };

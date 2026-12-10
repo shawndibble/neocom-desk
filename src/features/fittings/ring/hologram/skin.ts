@@ -52,7 +52,7 @@ export interface Skin {
   decals: { atlas: ImageBitmap; items: SkinDecal[] } | null;
 }
 
-interface SkinIndex {
+export interface SkinIndex {
   types: Record<string, [hull: string, faction: string]>;
   hulls: Record<string, (string | null)[]>;
   engines?: Record<string, number[][]>;

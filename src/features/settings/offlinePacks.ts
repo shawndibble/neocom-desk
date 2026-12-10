@@ -6,6 +6,8 @@ export const OFFLINE_PACK_IDS = [
   'planetary',
   'reference',
   'appPages',
+  'itemIcons',
+  'shipModels',
 ] as const;
 export type OfflinePackId = (typeof OFFLINE_PACK_IDS)[number];
 
@@ -26,6 +28,11 @@ export interface PackSummary {
   state: PackState;
 }
 
+export function packSummary(id: OfflinePackId, total: number, cached: number): PackSummary {
+  const state: PackState = cached === total ? 'complete' : cached === 0 ? 'missing' : 'partial';
+  return { id, total, cached, state };
+}
+
 export function summarizePacks(
   files: readonly string[],
   cachedFiles: ReadonlySet<string>
@@ -41,9 +48,7 @@ export function summarizePacks(
   return OFFLINE_PACK_IDS.flatMap((id) => {
     const entry = counts.get(id);
     if (!entry) return [];
-    const state: PackState =
-      entry.cached === entry.total ? 'complete' : entry.cached === 0 ? 'missing' : 'partial';
-    return [{ id, ...entry, state }];
+    return [packSummary(id, entry.total, entry.cached)];
   });
 }
 
