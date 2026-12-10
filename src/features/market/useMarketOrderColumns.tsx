@@ -113,7 +113,7 @@ export function useMarketOrderColumns({
         width: '24ch',
         align: 'right',
         className: 'tabular-nums',
-        cardCorner: visibleOrderColumns.includes('location'),
+        cardCorner: visibleOrderColumns.includes(hideLocation ? 'quantity' : 'location'),
         render: (o) => (
           <>
             {myOrderIds.has(o.order_id) && <MyOrderMark t={t} />}
@@ -153,7 +153,14 @@ export function useMarketOrderColumns({
         align: 'right',
         className: 'tabular-nums whitespace-nowrap',
         stackAffix: { before: t('market.quantityAffix') },
-        render: (o) => formatVolume(o.volume_remain),
+        primary: hideLocation,
+        render: (o) =>
+          cards && hideLocation
+            ? t('market.sideSummary.units', {
+                count: o.volume_remain,
+                formatted: formatVolume(o.volume_remain),
+              })
+            : formatVolume(o.volume_remain),
         sortValue: (o) => o.volume_remain,
       },
       location: {
@@ -256,6 +263,7 @@ export function useMarketOrderColumns({
       baitReference,
       cards,
       locationSqueezed,
+      hideLocation,
       visibleOrderColumns,
       feeContext,
       timeZone,

@@ -67,6 +67,7 @@ export function CompareRegionsPicker({
   return (
     <MultiSelect
       label={t('market.priceHistory.compareRegions')}
+      triggerLabel={t('market.priceHistory.compareShort')}
       summary={`${selected.length} / ${MAX_COMPARE_REGIONS}`}
       triggerAriaLabel={t('market.priceHistory.compareButton', {
         count: selected.length,

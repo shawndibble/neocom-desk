@@ -20,7 +20,8 @@ function columnsFor(
   hideLocation: boolean,
   myOrderIds: ReadonlySet<number> = new Set(),
   feeContext: OrderFeeContext | null = CTX,
-  dropRepriced = false
+  dropRepriced = false,
+  cards = false
 ) {
   return renderHook(() =>
     useMarketOrderColumns({
@@ -35,7 +36,7 @@ function columnsFor(
         jumpsStatus: 'no-origin',
       },
       baitReference: null,
-      cards: false,
+      cards,
       locationSqueezed: false,
       hideLocation,
       feeContext,
@@ -59,7 +60,25 @@ describe('useMarketOrderColumns hideLocation', () => {
     expect(columns.baseColumns.map((c) => c.id)).toEqual(
       expect.arrayContaining(['price', 'quantity', 'expiry'])
     );
-    expect(columns.orderColumnsById.price.cardCorner).toBe(false);
+    expect(columns.orderColumnsById.price.cardCorner).toBe(true);
+    expect(columns.orderColumnsById.quantity.primary).toBe(true);
+  });
+
+  it('titles a single-station card with the units where the station name would be, price kept in the corner', () => {
+    const columns = columnsFor(true, new Set(), CTX, false, true);
+    expect(columns.orderColumnsById.price.cardCorner).toBe(true);
+    expect(columns.orderColumnsById.price.align).toBe('right');
+    expect(columns.orderColumnsById.quantity.primary).toBe(true);
+    render(
+      <div>{columns.orderColumnsById.quantity.render({ volume_remain: 59 } as RegionOrder)}</div>
+    );
+    expect(screen.getByText('market.sideSummary.units')).toBeInTheDocument();
+  });
+
+  it('leaves the station name titling the card in a multi-station book', () => {
+    const columns = columnsFor(false, new Set(), CTX, false, true);
+    expect(columns.orderColumnsById.quantity.primary).toBe(false);
+    expect(columns.orderColumnsById.location.primary).toBe(true);
   });
 
   it('never writes the rule into the stored column choice', () => {
