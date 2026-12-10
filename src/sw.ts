@@ -8,14 +8,14 @@ import {
   createHandlerBoundToURL,
 } from 'workbox-precaching';
 import { registerRoute, NavigationRoute } from 'workbox-routing';
-import { CacheFirst, StaleWhileRevalidate } from 'workbox-strategies';
+import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
 import {
   handleNotificationClick,
   urlFromNotificationData,
 } from '@/features/notifications/notificationClick';
-import { HOLOGRAM_SKINS_URL } from '@/features/fittings/ring/hologram/skinsUrl';
+import { HOLOGRAM_CACHE, HOLOGRAM_INDEX_CACHE } from '@/features/fittings/ring/hologram/skinsUrl';
 import { handlePush, type PushEnv } from '@/features/notifications/pushHandler';
 import { recordFeedEntry } from '@/features/notifications/feed';
 import { resolvePublicNames, resolvePushNames } from '@/features/notifications/pushNames';
@@ -25,6 +25,8 @@ import {
   isContractSnapshotObject,
   isEvePortraitImage,
   isEveTypeImage,
+  isHologramAsset,
+  isHologramIndex,
   isLazyChunk,
   isShipSilhouette,
   isVersionedSdeData,
@@ -75,18 +77,22 @@ registerRoute(
 );
 
 registerRoute(
-  ({ url }) =>
-    url.href.startsWith(`${HOLOGRAM_SKINS_URL}sets/`) ||
-    (url.origin === self.location.origin &&
-      (url.pathname.startsWith(`${scopePath}hologram/`) ||
-        (url.pathname.startsWith(`${scopePath}assets/`) && url.pathname.endsWith('.dat')))),
+  ({ url }) => isHologramAsset(url, self.location.origin, scopePath),
   new CacheFirst({
-    cacheName: 'hologram',
+    cacheName: HOLOGRAM_CACHE,
     plugins: [
       cacheOnly200,
       notHtml,
-      new ExpirationPlugin({ maxEntries: 900, purgeOnQuotaError: true }),
+      new ExpirationPlugin({ maxEntries: 3500, purgeOnQuotaError: true }),
     ],
+  })
+);
+
+registerRoute(
+  ({ url }) => isHologramIndex(url, self.location.origin, scopePath),
+  new NetworkFirst({
+    cacheName: HOLOGRAM_INDEX_CACHE,
+    plugins: [cacheOnly200, notHtml],
   })
 );
 

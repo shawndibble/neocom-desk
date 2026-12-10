@@ -36,30 +36,15 @@ export const LAZY_ASSET_TOTAL = LAZY_SDE_FILES.length + 1;
 
 const inFlight = new Map<string, Promise<boolean>>();
 
-function warmFile(file: string): Promise<boolean> {
-  const running = inFlight.get(file);
+export function warmUrl(url: string): Promise<boolean> {
+  const running = inFlight.get(url);
   if (running) return running;
   const started = (async () => {
-    const url = lazySdeFileUrl(file);
     if (await caches.match(url)) return true;
     const { ok } = await fetchWithIdleTimeout(url, { drain: true });
     return ok;
-  })().finally(() => inFlight.delete(file));
-  inFlight.set(file, started);
-  return started;
-}
-
-function warmChunk(file: string): Promise<boolean> {
-  const key = `chunk:${file}`;
-  const running = inFlight.get(key);
-  if (running) return running;
-  const started = (async () => {
-    const url = lazyChunkUrl(file);
-    if (await caches.match(url)) return true;
-    const { ok } = await fetchWithIdleTimeout(url, { drain: true });
-    return ok;
-  })().finally(() => inFlight.delete(key));
-  inFlight.set(key, started);
+  })().finally(() => inFlight.delete(url));
+  inFlight.set(url, started);
   return started;
 }
 
@@ -101,7 +86,7 @@ export async function warmLazySde(
       for (const file of files) {
         if (signal.cancelled || level() === 'none') return false;
         try {
-          if (!(await warmFile(file))) failed.push(file);
+          if (!(await warmUrl(lazySdeFileUrl(file)))) failed.push(file);
         } catch {
           failed.push(file);
         }
@@ -128,7 +113,7 @@ export async function warmLazySde(
       CHUNK_WARM_CONCURRENCY,
       async (file) => {
         try {
-          if (!(await warmChunk(file))) failed.push(file);
+          if (!(await warmUrl(lazyChunkUrl(file)))) failed.push(file);
         } catch {
           failed.push(file);
         }

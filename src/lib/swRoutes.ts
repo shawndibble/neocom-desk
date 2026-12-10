@@ -1,3 +1,5 @@
+import { HOLOGRAM_SKINS_URL } from '@/features/fittings/ring/hologram/skinsUrl';
+
 const EVE_IMAGE_ORIGIN = 'https://images.evetech.net';
 const SNAPSHOT_ORIGIN = 'https://data.neocomdesk.com';
 
@@ -52,5 +54,22 @@ export function isContractSnapshotObject(url: URL): boolean {
     url.origin === SNAPSHOT_ORIGIN &&
     (url.pathname.startsWith('/contract-offers/types/') ||
       url.pathname.startsWith('/courier-contracts/rows.'))
+  );
+}
+
+export function isHologramAsset(url: URL, selfOrigin: string, baseUrl: string): boolean {
+  if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}sets/`)) return true;
+  if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}decals/`)) return true;
+  if (url.origin !== selfOrigin) return false;
+  return (
+    url.pathname.startsWith(`${baseUrl}hologram/`) ||
+    (url.pathname.startsWith(`${baseUrl}assets/`) && url.pathname.endsWith('.dat'))
+  );
+}
+
+export function isHologramIndex(url: URL, selfOrigin: string, baseUrl: string): boolean {
+  return (
+    url.href === `${HOLOGRAM_SKINS_URL}skins.json` ||
+    (url.origin === selfOrigin && url.pathname === `${baseUrl}hologram-files.json`)
   );
 }

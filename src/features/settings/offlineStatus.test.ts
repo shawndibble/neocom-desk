@@ -9,11 +9,22 @@ const mocks = vi.hoisted(() => ({
   warmLazySde: vi.fn(),
   hasControllingServiceWorker: vi.fn(() => true),
   dogmaEngineAssetsCached: vi.fn<() => Promise<boolean>>(),
+  warmUrl: vi.fn<(url: string) => Promise<boolean>>(async () => true),
+  fetchShipModelUrls: vi.fn<() => Promise<string[] | null>>(async () => []),
+  cachedShipModelUrls: vi.fn<(files: readonly string[]) => Promise<Set<string>>>(
+    async () => new Set<string>()
+  ),
+}));
+vi.mock('@/features/fittings/ring/hologram/shipModelFiles', () => ({
+  fetchShipModelUrls: mocks.fetchShipModelUrls,
+  SHIP_MODEL_BYTES: 1000,
+  cachedShipModelUrls: mocks.cachedShipModelUrls,
 }));
 vi.mock('@/sde/warmLazySde', () => ({
   LAZY_ASSET_TOTAL: 74,
   cachedLazySdeFiles: mocks.cachedLazySdeFiles,
   warmLazySde: mocks.warmLazySde,
+  warmUrl: mocks.warmUrl,
   hasControllingServiceWorker: mocks.hasControllingServiceWorker,
 }));
 vi.mock('@/sde/lazyChunkList', () => ({
@@ -78,6 +89,64 @@ describe('readOfflineStatus with build chunks', () => {
     const status = await readOfflineStatus();
     expect(status.packs.some((pack) => pack.id === 'appPages')).toBe(false);
     expect(status.total).toBe(74);
+  });
+});
+
+describe('ship models', () => {
+  const SHIPS = ['/hologram/a.hull', '/hologram/b.hull'];
+
+  it('lists them as a pack and adds them to the totals', async () => {
+    mocks.cachedLazySdeFiles.mockResolvedValue(new Set());
+    mocks.dogmaEngineAssetsCached.mockResolvedValue(false);
+    mocks.fetchShipModelUrls.mockResolvedValueOnce(SHIPS);
+    mocks.cachedShipModelUrls.mockResolvedValueOnce(new Set([SHIPS[0]]));
+    const status = await readOfflineStatus();
+    expect(status.packs.find((pack) => pack.id === 'shipModels')).toMatchObject({
+      total: 2,
+      cached: 1,
+    });
+    expect(status.shipModelsListed).toBe(true);
+    expect(status.total).toBe(74 + 2);
+  });
+
+  it('counts them as missing when their list cannot be read', async () => {
+    mocks.cachedLazySdeFiles.mockResolvedValue(new Set());
+    mocks.dogmaEngineAssetsCached.mockResolvedValue(false);
+    mocks.fetchShipModelUrls.mockResolvedValueOnce(null);
+    const status = await readOfflineStatus();
+    expect(status.shipModelsListed).toBe(false);
+    expect(status.total).toBe(74 + 1);
+  });
+
+  it('downloads them after the rest, with one total from the start', async () => {
+    vi.stubGlobal('navigator', { onLine: true });
+    mocks.fetchShipModelUrls.mockResolvedValueOnce(SHIPS);
+    mocks.warmLazySde.mockImplementationOnce(async (_signal, options) => {
+      expect(mocks.warmUrl).not.toHaveBeenCalled();
+      options.onProgress(3, 3);
+      return [];
+    });
+    const progress: [number, number][] = [];
+    await downloadEverything((done, total) => progress.push([done, total]));
+    expect(mocks.warmUrl.mock.calls.map(([url]) => url)).toEqual(SHIPS);
+    expect(progress).toEqual([
+      [3, 5],
+      [4, 5],
+      [5, 5],
+    ]);
+  });
+});
+
+describe('ship models without room', () => {
+  it('skips them and says so', async () => {
+    vi.stubGlobal('navigator', {
+      onLine: true,
+      storage: { estimate: async () => ({ usage: 90, quota: 100 }) },
+    });
+    mocks.fetchShipModelUrls.mockResolvedValueOnce(['/hologram/a.hull']);
+    mocks.warmLazySde.mockResolvedValueOnce([]);
+    await expect(downloadEverything(() => {})).resolves.toBe('no-space');
+    expect(mocks.warmUrl).not.toHaveBeenCalled();
   });
 });
 

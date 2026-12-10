@@ -3,6 +3,8 @@ import {
   isContractSnapshotObject,
   isEvePortraitImage,
   isEveTypeImage,
+  isHologramAsset,
+  isHologramIndex,
   isLazyChunk,
   isShipSilhouette,
   isVersionedSdeData,
@@ -134,5 +136,24 @@ describe('isShipSilhouette', () => {
     expect(match('/images/ship-tree/faction/caldari.png')).toBe(false);
     expect(match('https://elsewhere.example/images/ship-tree/hull/cf6_t1.png')).toBe(false);
     expect(match('/images/ship-tree/hull/cf6_t1.png', '/app/')).toBe(false);
+  });
+});
+
+describe('hologram routes', () => {
+  const asset = (href: string) => isHologramAsset(at(href), ORIGIN, '/');
+  const index = (href: string) => isHologramIndex(at(href), ORIGIN, '/');
+
+  it('keeps hulls, the hull index, skin sets and decals', () => {
+    expect(asset('/hologram/a.hull')).toBe(true);
+    expect(asset('/assets/hologram-1.dat')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/sets/a.webp')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/decals/a.webp')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/skins.json')).toBe(false);
+  });
+
+  it('keeps the two file lists apart, since they change in place', () => {
+    expect(index('https://data.neocomdesk.com/hologram-skins/skins.json')).toBe(true);
+    expect(index('/hologram-files.json')).toBe(true);
+    expect(index('/hologram/a.hull')).toBe(false);
   });
 });

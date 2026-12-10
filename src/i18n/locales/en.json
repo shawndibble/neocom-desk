@@ -16752,7 +16752,8 @@
         "market": "Market data",
         "planetary": "Planetary Industry data",
         "reference": "Reference data",
-        "appPages": "App pages"
+        "appPages": "App pages",
+        "shipModels": "Ship models"
       },
       "packLine_one": "{{name}} ({{count}} file): {{cached}} of {{total}} downloaded",
       "packLine_other": "{{name}} ({{count}} files): {{cached}} of {{total}} downloaded",
@@ -16770,7 +16771,7 @@
       "persistGranted": "Storage is now protected.",
       "atRisk": "Data not protected",
       "downloadLabel": "Download everything",
-      "downloadHint": "Downloads every file above now, even on mobile data or Data Saver.",
+      "downloadHint": "Downloads every file above now, even on mobile data or Data Saver. 3D models for every ship are about 370 MB of it.",
       "downloadAction": "Download everything for offline",
       "starting": "Downloading…",
       "progress": "Downloading {{done}} of {{total}}…",
@@ -16778,6 +16779,7 @@
       "cancelled": "Download cancelled.",
       "needsConnection": "Connect to download.",
       "noServiceWorker": "Reload the app once to enable offline downloads.",
+      "noSpace": "Not enough browser storage for ship models. The rest was downloaded. Free up space, then download again.",
       "complete": "Everything is saved on this device.",
       "failed_one": "{{count}} item could not be downloaded.",
       "failed_other": "{{count}} items could not be downloaded.",

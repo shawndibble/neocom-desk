@@ -26,9 +26,10 @@ type Result =
   | { kind: 'failed'; count: number }
   | { kind: 'cancelled' }
   | { kind: 'noServiceWorker' }
+  | { kind: 'noSpace' }
   | null;
 
-const REFRESH_EVERY_FILES = 8;
+const REFRESH_STEPS = 50;
 
 export function OfflineDataPanel() {
   const { t } = useTranslation();
@@ -82,7 +83,7 @@ export function OfflineDataPanel() {
       outcome = await downloadEverything((done, total) => {
         if (!mounted.current) return;
         setRun({ phase: 'running', done, total });
-        if (done % REFRESH_EVERY_FILES === 0) void refresh();
+        if (done % Math.max(1, Math.ceil(total / REFRESH_STEPS)) === 0) void refresh();
       });
     } catch {}
     const after = await refresh();
@@ -94,9 +95,11 @@ export function OfflineDataPanel() {
         ? { kind: 'cancelled' }
         : outcome === 'no-service-worker'
           ? { kind: 'noServiceWorker' }
-          : missing > 0
-            ? { kind: 'failed', count: missing }
-            : { kind: 'complete' };
+          : outcome === 'no-space'
+            ? { kind: 'noSpace' }
+            : missing > 0
+              ? { kind: 'failed', count: missing }
+              : { kind: 'complete' };
     setResult(next);
     announce(
       next.kind === 'failed'
@@ -168,6 +171,13 @@ export function OfflineDataPanel() {
                     { name: t('settings.offline.engineName') }
                   )}
                 </li>
+                {!status.shipModelsListed && (
+                  <li>
+                    {t('settings.offline.engineLineMissing', {
+                      name: t('settings.offline.packs.shipModels'),
+                    })}
+                  </li>
+                )}
               </ul>
             )}
           </Field>
