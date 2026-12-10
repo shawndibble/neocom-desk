@@ -173,13 +173,13 @@ describe('hologram routes', () => {
   it('keeps hulls, the hull index, skin sets and decals', () => {
     expect(asset('/hologram/a.hull')).toBe(true);
     expect(asset('/assets/hologram-1.dat')).toBe(true);
-    expect(asset('https://data.neocomdesk.com/hologram-skins/sets/a.webp')).toBe(true);
-    expect(asset('https://data.neocomdesk.com/hologram-skins/decals/a.webp')).toBe(true);
-    expect(asset('https://data.neocomdesk.com/hologram-skins/skins.json')).toBe(false);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v2/sets/a.webp')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v2/decals/a.webp')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v2/skins.json')).toBe(false);
   });
 
   it('keeps the two file lists apart, since they change in place', () => {
-    expect(index('https://data.neocomdesk.com/hologram-skins/skins.json')).toBe(true);
+    expect(index('https://data.neocomdesk.com/hologram-skins/v2/skins.json')).toBe(true);
     expect(index('/hologram-files.json')).toBe(true);
     expect(index('/hologram/a.hull')).toBe(false);
   });
