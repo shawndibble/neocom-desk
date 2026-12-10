@@ -5,6 +5,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { gunzipSync } from 'node:zlib';
 import { readDecalSets, readSpotlightSets, readSpriteSets } from './blackLights.mjs';
 import { hullFrame, readEngines } from './boosters.mjs';
 import {
@@ -17,7 +18,9 @@ import {
   parseFactionLogos,
   SET_MAPS,
   spotlightColors,
-  parseFactionArea,
+  parseFactionAreas,
+  triangleAreas,
+  areaRuns,
   parseMaterial,
   UNKNOWN_SURFACE,
   partSets,
@@ -46,10 +49,20 @@ if (!values.hologram) {
 }
 
 const pipeline = (name) => import(pathToFileURL(resolve(values.hologram, 'pipeline', name)).href);
-const [{ readHull }, { readMesh, readAreas }, { readGr2 }, resources, sde] = await Promise.all([
+const [
+  { readHull },
+  { readMesh, readAreas },
+  { readGr2 },
+  { packHull },
+  { unpackHull },
+  resources,
+  sde,
+] = await Promise.all([
   pipeline('black.ts'),
   pipeline('mesh.ts'),
   pipeline('gr2.ts'),
+  pipeline('pack.ts'),
+  pipeline('../src/hull.ts'),
   pipeline('resources.ts'),
   pipeline('sde.ts'),
 ]);
@@ -79,7 +92,10 @@ const inserts = {};
 const engines = {};
 const lights = {};
 const cones = {};
+const HULL_STRIDE = 8;
 const hullDecals = {};
+const hullAreas = {};
+const hullAreaTypes = {};
 const factionLogos = {};
 const decalPicks = {};
 const sets = new Map();
@@ -122,6 +138,47 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
       problems.push(`${hullName}: a part has no albedo, so it stays unskinned`);
     }
     hullParts[hullName] = parts;
+    const typed = [...(hull.opaqueAreas ?? []), ...(hull.transparentAreas ?? [])];
+    const others = [...new Set(typed.map((area) => area.areaType ?? 0))].filter((type) => type > 0);
+    if (others.length > 0) {
+      try {
+        const marked = others.flatMap((type) => {
+          const only = (areas) => (areas ?? []).filter((area) => (area.areaType ?? 0) === type);
+          const part = readMesh(geometry, {
+            ...hull,
+            opaqueAreas: only(hull.opaqueAreas),
+            transparentAreas: only(hull.transparentAreas),
+          });
+          return [...part.parts.values()].flat().map((triangle) => ({
+            corners: triangle.map((vertex) => part.vertices[vertex].position),
+            type,
+          }));
+        });
+        const zipped = gunzipSync(packHull(mesh).bytes);
+        const shown = unpackHull(
+          zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength)
+        );
+        const corner = (i) => {
+          const at = shown.indices[i] * HULL_STRIDE;
+          return [shown.vertexData[at], shown.vertexData[at + 1], shown.vertexData[at + 2]];
+        };
+        const triangles = Array.from({ length: shown.indices.length / 3 }, (_, i) => [
+          corner(i * 3),
+          corner(i * 3 + 1),
+          corner(i * 3 + 2),
+        ]);
+        const found = triangleAreas(marked, triangles, shown.step);
+        if (found.some((type) => type > 0)) {
+          hullAreas[hullName] = areaRuns(
+            found,
+            shown.parts.map((part) => part.triangles)
+          );
+          hullAreaTypes[hullName] = [...new Set(found)].filter((type) => type > 0);
+        }
+      } catch (error) {
+        problems.push(`${hullName}: its areas could not be read (${error.message})`);
+      }
+    }
   } catch (error) {
     problems.push(`${hullName}: ${error.message}`);
   }
@@ -153,7 +210,8 @@ for (const faction of new Set(Object.values(types).map(([, name]) => name))) {
     const colors = parseFactionColors(bytes);
     factionLogos[faction] = parseFactionLogos(bytes);
     inserts[faction] = parseResPathInsert(bytes);
-    const area = parseFactionArea(bytes);
+    const areas = parseFactionAreas(bytes);
+    const area = areas[0];
     if (colors && area) {
       const spotlight = spotlightColors(colors);
       if (!colors[area.glow])
@@ -163,6 +221,19 @@ for (const faction of new Set(Object.values(types).map(([, name]) => name))) {
         glow: colors[area.glow] ?? [0, 0, 0],
         materials: await Promise.all(area.materials.map(readSurface)),
       };
+      const used = new Set(
+        Object.values(types)
+          .filter(([, name]) => name === faction)
+          .flatMap(([hull]) => hullAreaTypes[hull] ?? [])
+      );
+      for (const type of used) {
+        if (!areas[type]) continue;
+        factions[faction].areas ??= {};
+        factions[faction].areas[type] = {
+          glow: colors[areas[type].glow] ?? [0, 0, 0],
+          materials: await Promise.all(areas[type].materials.map(readSurface)),
+        };
+      }
     } else problems.push(`faction ${faction}: no ${colors ? 'materials' : 'colours'}`);
   } catch (error) {
     problems.push(`faction ${faction}: ${error.message}`);
@@ -310,6 +381,7 @@ await writeFile(
     cones,
     normals,
     surfaces: surfaceFiles,
+    areas: hullAreas,
     decals: decalEntries,
     factions,
   })

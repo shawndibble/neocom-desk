@@ -20,6 +20,8 @@ Each layer degrades on its own, so nothing breaks while you catch up:
   skin lists): the ring stays the hologram.
 - **Skin but a material file the build cannot read:** that material is drawn as plain grey and the build
   prints a `drawn as plain grey` line. A faction without a `Primary` area or a colour set gets no skin.
+- **Skin whose `areas` list does not fit the hull** (the package's hull and the skins were built from different
+  game builds): every area is painted with the `Primary` materials, so glass and sails take the hull's paint.
 - **Skin but a set's surface file is missing or fails to load:** that part is drawn with a plain surface
   (mid gloss, no paint, no dirt, no glow); a missing normal file leaves it flat.
 

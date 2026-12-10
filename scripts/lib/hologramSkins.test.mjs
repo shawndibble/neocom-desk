@@ -6,7 +6,9 @@ import {
   insertedPath,
   parseResPathInsert,
   spotlightColors,
-  parseFactionArea,
+  parseFactionAreas,
+  triangleAreas,
+  areaRuns,
   parseMaterial,
   UNKNOWN_SURFACE,
   findEngines,
@@ -252,7 +254,7 @@ describe('parseMaterial', () => {
   });
 });
 
-describe('parseFactionArea', () => {
+describe('parseFactionAreas', () => {
   function areaFile(areas) {
     const names = ['EveSOFDataAreaMaterial', 'colorType', 'material1', 'material2', 'material3'];
     names.push('material4');
@@ -283,24 +285,57 @@ describe('parseFactionArea', () => {
   const four = ['black_satin_matt', 'copper_brushed', 'brass_brushed', 'grey_steel_brushed'];
 
   it('reads the four materials of the Primary area, and glows in the Hull colour by default', () => {
-    expect(parseFactionArea(areaFile([{ area: 'Primary', materials: four }]))).toEqual({
-      materials: four,
-      glow: 'Hull',
+    expect(parseFactionAreas(areaFile([{ area: 'Primary', materials: four }]))).toEqual({
+      0: { materials: four, glow: 'Hull' },
     });
   });
 
-  it('takes the Primary area, not one that comes before it, and the colour type it names', () => {
+  it('reads every area by its type number, filling the slots a lesser area leaves out with its first', () => {
+    const glass = ['glass_a', 'glass_a', 'glass_a', 'glass_a'];
     const file = areaFile([
-      { area: 'Glass', materials: ['glass_caldari'], colorType: 13 },
+      { area: 'Glass', materials: ['glass_a'], colorType: 13 },
       { area: 'Primary', materials: four, colorType: 1 },
     ]);
-    expect(parseFactionArea(file)).toEqual({ materials: four, glow: 'Secondary' });
+    expect(parseFactionAreas(file)).toEqual({
+      0: { materials: four, glow: 'Secondary' },
+      1: { materials: glass, glow: 'Glass' },
+    });
   });
 
-  it('gives nothing for a faction whose Primary area lacks a material', () => {
-    expect(
-      parseFactionArea(areaFile([{ area: 'Primary', materials: four.slice(0, 3) }]))
-    ).toBeNull();
+  it('leaves out a Primary area that lacks a material', () => {
+    expect(parseFactionAreas(areaFile([{ area: 'Primary', materials: four.slice(0, 3) }]))).toEqual(
+      {}
+    );
+  });
+});
+
+describe('triangleAreas', () => {
+  const at = (x) => [
+    [x, 0, 0],
+    [x + 1, 0, 0],
+    [x, 1, 0],
+  ];
+
+  it('gives a triangle the type of the marked one it sits on, within rounding', () => {
+    const marked = [{ corners: at(10), type: 1 }];
+    expect(triangleAreas(marked, [at(0), at(10.05), at(20)], 0.1)).toEqual([0, 1, 0]);
+  });
+
+  it('takes the nearest marked triangle when two are in reach', () => {
+    const marked = [
+      { corners: at(10.15), type: 2 },
+      { corners: at(10.02), type: 3 },
+    ];
+    expect(triangleAreas(marked, [at(10)], 0.1)).toEqual([3]);
+  });
+});
+
+describe('areaRuns', () => {
+  it('lists each part as type and count pairs, in triangle order', () => {
+    expect(areaRuns([0, 0, 1, 0, 2, 2], [4, 2])).toEqual([
+      [0, 2, 1, 1, 0, 1],
+      [2, 2],
+    ]);
   });
 });
 

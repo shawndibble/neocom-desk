@@ -10,4 +10,5 @@ _Recorded 2026-12-10._
 - **A faction's own copy of a hull texture wins over the plain one,** by CCP's rule: a faction that names a `resPathInsert` gets `<folder>/<insert>/<file>_<insert>_<map>.dds` wherever that file exists. Mostly this is the material map, which is what gives a Tech 2, navy or pirate hull its own panel layout. Such a hull is listed in `skins.json` as `<hull>__<faction>`, and the client looks there before the plain hull.
 - **Decals reflect by their fresnel map,** the faction logo's own or the decal's, baked beside the colour in the atlas; it is no longer mixed into the decal's colour.
 - **The lighting was retuned with the model:** the studio sky is also the ambient light, the sun is a little brighter and its shadow is full, and the rim light and the darkening of cavities guessed from the albedo are gone. Paint, dust and the reflection fit use CCP's constants.
-- **Not drawn yet:** area types other than `Primary` (glass, sails, reactor) use the `Primary` materials, as the hull mesh comes in one piece per texture set; faction patterns, heat glow and the dust noise map are left out.
+- **Not drawn yet:** faction patterns, heat glow and the dust noise map are left out.
+- **Superseded in part** by `20261210-171719-the-ring-ship-is-lit-by-the-games.md`: the lighting, the tone curve, and the painting of areas other than `Primary`.
