@@ -15,6 +15,7 @@ import {
 } from '@/engine/fittings/fittingEdit';
 import type { LoadedFitting } from '@/engine/fittings/load';
 import type { Fitting, FittingStats } from '@/engine/fittings/types';
+import { CONTRACT_FITTING_ORIGIN, readFittingOrigin } from './fittingRoutes';
 import { useFittingWorkspace } from './useFittingWorkspace';
 
 const TYPES: Record<string, { name: string; groupID: number; volume: number }> = {
@@ -56,11 +57,13 @@ const RIFTER: Fitting = {
   cargo: [],
 };
 
-async function renderAt(fitting: Fitting) {
+async function renderAt(fitting: Fitting, state?: unknown) {
   const encoded = await encodeFittingShare(fittingToShareInput(fitting));
   if (!encoded.ok) throw new Error('encode failed');
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <MemoryRouter initialEntries={[`/ships/fittings?f=${encoded.payload}`]}>
+    <MemoryRouter
+      initialEntries={[{ pathname: '/ships/fittings', search: `?f=${encoded.payload}`, state }]}
+    >
       {children}
     </MemoryRouter>
   );
@@ -90,6 +93,22 @@ describe('useFittingWorkspace editing', () => {
     act(() => view.result.current.navigate(-1));
     await waitFor(() => expect(view.result.current.location.search).toBe(before));
     await waitFor(() => expect(view.result.current.workspace.fitting?.modules).toHaveLength(1));
+  });
+
+  it("keeps the Fitting's origin across its own edits and drops it for another Fitting", async () => {
+    const view = await renderAt(RIFTER, CONTRACT_FITTING_ORIGIN);
+    const before = view.result.current.location.search;
+
+    act(() => view.result.current.workspace.edit((f) => addModule(f, 'medium', 0, 438)));
+    await waitFor(() => expect(view.result.current.location.search).not.toBe(before));
+    expect(readFittingOrigin(view.result.current.location.state)).toBe('contract');
+
+    const edited = view.result.current.location.search;
+    await act(() =>
+      view.result.current.workspace.openFitting({ ...RIFTER, name: 'Another', modules: [] })
+    );
+    await waitFor(() => expect(view.result.current.location.search).not.toBe(edited));
+    expect(readFittingOrigin(view.result.current.location.state)).toBeNull();
   });
 
   it('applies two fast edits on top of each other, not both on the rendered Fitting', async () => {

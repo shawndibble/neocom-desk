@@ -75,17 +75,17 @@ function sortModules(modules: FittingModule[]): void {
   );
 }
 
-export function loadDnaFitting(dna: string, slotByTypeId: EftSlotLookup): LoadParts {
-  const [hull, ...entries] = dna.split(':').filter((part) => part !== '');
-  const hullTypeId = Number(hull);
-  if (!Number.isInteger(hullTypeId)) {
-    return {
-      hullTypeId: null,
-      unresolved: [unresolved(dna, { reason: 'unknown ship', kind: 'unknown-ship' })],
-    };
-  }
+export interface LooseItem {
+  typeId: number;
+  quantity: number;
+}
 
-  const problems: LoadWarning[] = [];
+export function placeLooseItems(
+  hullTypeId: number,
+  items: readonly LooseItem[],
+  slotByTypeId: EftSlotLookup,
+  problems: LoadWarning[] = []
+): LoadParts {
   const modules: FittingModule[] = [];
   const drones: FittingDrone[] = [];
   const cargo: FittingCargoItem[] = [];
@@ -98,14 +98,7 @@ export function loadDnaFitting(dna: string, slotByTypeId: EftSlotLookup): LoadPa
     subsystem: 0,
   };
 
-  for (const entry of entries) {
-    const [idPart, qtyPart] = entry.split(';');
-    const typeId = Number(idPart.replace(/_$/, ''));
-    const quantity = Number(qtyPart);
-    if (!Number.isInteger(typeId) || !Number.isInteger(quantity) || quantity < 1) {
-      problems.push(unresolved(entry, { reason: 'malformed item', kind: 'malformed-item' }));
-      continue;
-    }
+  for (const { typeId, quantity } of items) {
     const rack = slotByTypeId[typeId];
     if (rack === 'drone') {
       drones.push({ typeId, quantity, state: 'online' });
@@ -140,6 +133,31 @@ export function loadDnaFitting(dna: string, slotByTypeId: EftSlotLookup): LoadPa
     ...(fighters.length > 0 ? { fighters } : {}),
     unresolved: problems,
   };
+}
+
+export function loadDnaFitting(dna: string, slotByTypeId: EftSlotLookup): LoadParts {
+  const [hull, ...entries] = dna.split(':').filter((part) => part !== '');
+  const hullTypeId = Number(hull);
+  if (!Number.isInteger(hullTypeId)) {
+    return {
+      hullTypeId: null,
+      unresolved: [unresolved(dna, { reason: 'unknown ship', kind: 'unknown-ship' })],
+    };
+  }
+
+  const problems: LoadWarning[] = [];
+  const items: LooseItem[] = [];
+  for (const entry of entries) {
+    const [idPart, qtyPart] = entry.split(';');
+    const typeId = Number(idPart.replace(/_$/, ''));
+    const quantity = Number(qtyPart);
+    if (!Number.isInteger(typeId) || !Number.isInteger(quantity) || quantity < 1) {
+      problems.push(unresolved(entry, { reason: 'malformed item', kind: 'malformed-item' }));
+      continue;
+    }
+    items.push({ typeId, quantity });
+  }
+  return placeLooseItems(hullTypeId, items, slotByTypeId, problems);
 }
 
 export interface KillmailVictim {

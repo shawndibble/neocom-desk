@@ -68,6 +68,7 @@ import { useHullFit } from '@/features/fittings/useHullFit';
 import { catalogueTypeName, useFittingCatalogue } from '@/features/fittings/useFittingCatalogue';
 import { useFittingContext } from '@/features/fittings/fittingContext';
 import { useFittingWorkspace } from '@/features/fittings/useFittingWorkspace';
+import { FittingOriginNote } from '@/features/fittings/FittingOriginNote';
 import { useModuleVariations } from '@/features/fittings/useModuleVariations';
 import { useOverlayFitting } from '@/features/fittings/useOverlayFitting';
 import { useTargetProfiles } from '@/features/fittings/targetProfiles';
@@ -509,6 +510,7 @@ function FittingsPage() {
                 {t('fittings.load.tooLargeToShare')} {t('fittings.load.tooLargeToShareDraft')}
               </p>
             )}
+            <FittingOriginNote />
             {workspace.lastLoad?.kind === 'fitting' && <LoadWarnings load={workspace.lastLoad} />}
             <LiveStatus data-testid="fitting-added-status" announceKey={added.n}>
               {added.message}

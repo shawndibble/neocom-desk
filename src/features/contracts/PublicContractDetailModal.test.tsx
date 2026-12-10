@@ -19,6 +19,13 @@ vi.mock('@/features/bpcContracts/publicContractItems', () => ({
   loadPublicContractItems: (...args: unknown[]) => loadPublicContractItems(...args),
 }));
 
+const fittingLink = vi.hoisted(() => ({
+  contractFittingLocation: vi.fn<
+    (lines: readonly unknown[]) => Promise<{ pathname: string; search: string } | null>
+  >(async () => null),
+}));
+vi.mock('./contractFittingLink', () => fittingLink);
+
 const mutamarket = vi.hoisted(() => ({ getAbyssalEstimate: vi.fn() }));
 vi.mock('@/market/mutamarket', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/market/mutamarket')>()),
@@ -91,6 +98,30 @@ describe('PublicContractDetailModal — contents', () => {
     vi.clearAllMocks();
     configureClipboard(null);
     loadContractLocationName.mockResolvedValue('Jita IV - Moon 4 - Caldari Navy Assembly Plant');
+    fittingLink.contractFittingLocation.mockResolvedValue(null);
+  });
+
+  it('offers Open as Fitting beside the header actions when the items are one fitted ship', async () => {
+    const items = [item({ record_id: 1, type_id: 587 }), item({ record_id: 2, type_id: 2889 })];
+    showItems(items);
+    fittingLink.contractFittingLocation.mockResolvedValue({
+      pathname: '/ships/fittings/edit',
+      search: '?f=CODE',
+    });
+    renderModal();
+    expect(await screen.findByRole('link', { name: 'Open as Fitting' })).toHaveAttribute(
+      'href',
+      '/ships/fittings/edit?f=CODE'
+    );
+    expect(fittingLink.contractFittingLocation).toHaveBeenLastCalledWith(items);
+  });
+
+  it('has no Open as Fitting action when the items are not one fitted ship', async () => {
+    showItems([item({ record_id: 1 })]);
+    renderModal();
+    await itemRows();
+    await waitFor(() => expect(fittingLink.contractFittingLocation).toHaveBeenCalled());
+    expect(screen.queryByRole('link', { name: 'Open as Fitting' })).not.toBeInTheDocument();
   });
 
   it('shows one line per item, not one per hangar stack ESI happened to report', async () => {

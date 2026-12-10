@@ -315,6 +315,11 @@
       "confirmDelete": "Delete",
       "cancel": "Cancel"
     },
+    "origin": {
+      "contract": "Inferred from contract contents.",
+      "contractDetail": "EVE lists what a contract holds, not what was fitted: any of these modules may have been loose in the hold.",
+      "dismiss": "Dismiss"
+    },
     "load": {
       "title": "Load",
       "pasteLabel": "Link or text",
@@ -13045,6 +13050,7 @@
     "contractIdLabel": "Contract",
     "openInEveName": "contract {{id}}",
     "copyContractId": "Copy contract ID",
+    "openAsFitting": "Open as Fitting",
     "contractIdCopied": "Contract ID copied",
     "openLink": "Open {{host}}",
     "contentsHeading": "Everything on this contract",
