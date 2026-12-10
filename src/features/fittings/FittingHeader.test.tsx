@@ -123,6 +123,62 @@ describe('FittingHeader on desktop', () => {
   });
 });
 
+describe('FittingHeader Undo and Redo', () => {
+  const history = (
+    over: Partial<NonNullable<ComponentProps<typeof FittingHeader>['history']>>
+  ) => ({
+    canUndo: true,
+    canRedo: true,
+    onUndo: vi.fn(),
+    onRedo: vi.fn(),
+    ...over,
+  });
+
+  it('puts Undo then Redo first among the desktop actions, each naming its shortcut', async () => {
+    const onUndo = vi.fn();
+    const onRedo = vi.fn();
+    renderHeader({ history: history({ onUndo, onRedo }) });
+    const undo = screen.getByRole('button', { name: 'Undo · Ctrl Z' });
+    const redo = screen.getByRole('button', { name: 'Redo · Ctrl Shift Z' });
+    const open = screen.getByRole('button', { name: 'Open' });
+    expect(undo.compareDocumentPosition(redo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(redo.compareDocumentPosition(open) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const user = userEvent.setup();
+    await user.click(undo);
+    await user.click(redo);
+    expect(onUndo).toHaveBeenCalledOnce();
+    expect(onRedo).toHaveBeenCalledOnce();
+  });
+
+  it('greys a control with nothing to step to and ignores its press, keeping it focusable', async () => {
+    const onUndo = vi.fn();
+    renderHeader({ history: history({ canUndo: false, onUndo }) });
+    const undo = screen.getByRole('button', { name: 'Undo · Ctrl Z' });
+    expect(undo.getAttribute('aria-disabled')).toBe('true');
+    expect(undo.hasAttribute('disabled')).toBe(false);
+    await userEvent.setup().click(undo);
+    expect(onUndo).not.toHaveBeenCalled();
+    const redo = screen.getByRole('button', { name: 'Redo · Ctrl Shift Z' });
+    expect(redo.hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('offers both in the ⋮ menu below desktop, the unavailable one disabled', async () => {
+    const onUndo = vi.fn();
+    const onRedo = vi.fn();
+    renderHeader({ compact: true, history: history({ canRedo: false, onUndo, onRedo }) });
+    expect(screen.queryByRole('button', { name: /Undo/ })).toBeNull();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Fitting actions' }));
+    const redo = await screen.findByRole('menuitem', { name: 'Redo' });
+    expect(redo.getAttribute('aria-disabled')).toBe('true');
+    await user.click(screen.getByRole('menuitem', { name: 'Undo' }));
+    expect(onUndo).toHaveBeenCalledOnce();
+    expect(onRedo).not.toHaveBeenCalled();
+  });
+});
+
 describe('FittingHeader below desktop', () => {
   it('opens Improve from the ⋮ menu once the menu has closed and refocused its button', async () => {
     const trigger = () => screen.getByRole('button', { name: 'Fitting actions' });

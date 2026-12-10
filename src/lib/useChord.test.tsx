@@ -8,6 +8,43 @@ function Probe(props: { onChord: () => void; enabled?: boolean; shift?: boolean 
   return <input aria-label="field" />;
 }
 
+function YieldingProbe(props: { onChord: () => void; enabled?: boolean }) {
+  useChord('z', props.onChord, { enabled: props.enabled, yieldsToBrowser: true });
+  return <input aria-label="field" />;
+}
+
+const ctrlZ = () =>
+  new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, cancelable: true, bubbles: true });
+
+describe('useChord yielding to the browser', () => {
+  it('runs outside a text field and blocks the browser default', () => {
+    const onChord = vi.fn();
+    render(<YieldingProbe onChord={onChord} />);
+    const event = ctrlZ();
+    document.dispatchEvent(event);
+    expect(onChord).toHaveBeenCalledOnce();
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it("leaves the chord to a text field, so the field's own undo still works", () => {
+    const onChord = vi.fn();
+    const { getByLabelText } = render(<YieldingProbe onChord={onChord} />);
+    const event = ctrlZ();
+    getByLabelText('field').dispatchEvent(event);
+    expect(onChord).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('leaves the chord to the browser while disabled', () => {
+    const onChord = vi.fn();
+    render(<YieldingProbe onChord={onChord} enabled={false} />);
+    const event = ctrlZ();
+    document.dispatchEvent(event);
+    expect(onChord).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+  });
+});
+
 describe('useChord', () => {
   it('fires on Ctrl+S, from inside a text field, and blocks the browser default', async () => {
     const onChord = vi.fn();

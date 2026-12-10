@@ -218,6 +218,125 @@ describe('useFittingWorkspace — the editor has its own path', () => {
   });
 });
 
+describe('useFittingWorkspace Undo and Redo', () => {
+  type View = Awaited<ReturnType<typeof renderAt>>;
+  const moduleCount = (view: View) => view.result.current.workspace.fitting?.modules.length;
+
+  async function editAndLand(view: View, slotIndex: number) {
+    const before = view.result.current.location.search;
+    act(() => view.result.current.workspace.edit((f) => addModule(f, 'medium', slotIndex, 438)));
+    await waitFor(() => expect(view.result.current.location.search).not.toBe(before));
+  }
+
+  it('offers neither on a freshly opened Fitting, and Undo there stays in the editor', async () => {
+    const view = await renderAt(RIFTER);
+    const before = view.result.current.location;
+    expect(view.result.current.workspace.canUndo).toBe(false);
+    expect(view.result.current.workspace.canRedo).toBe(false);
+
+    act(() => view.result.current.workspace.undo());
+    act(() => view.result.current.workspace.redo());
+    expect(view.result.current.location.pathname).toBe(before.pathname);
+    expect(view.result.current.location.search).toBe(before.search);
+  });
+
+  it('Undo twice returns two module changes to the start, and Redo twice restores both', async () => {
+    const view = await renderAt(RIFTER);
+    await editAndLand(view, 0);
+    await editAndLand(view, 1);
+    expect(moduleCount(view)).toBe(3);
+    expect(view.result.current.workspace.canUndo).toBe(true);
+    expect(view.result.current.workspace.canRedo).toBe(false);
+
+    act(() => view.result.current.workspace.undo());
+    await waitFor(() => expect(moduleCount(view)).toBe(2));
+    expect(view.result.current.workspace.canRedo).toBe(true);
+    act(() => view.result.current.workspace.undo());
+    await waitFor(() => expect(moduleCount(view)).toBe(1));
+    expect(view.result.current.workspace.fitting?.modules).toEqual(RIFTER.modules);
+    expect(view.result.current.workspace.canUndo).toBe(false);
+
+    act(() => view.result.current.workspace.redo());
+    await waitFor(() => expect(moduleCount(view)).toBe(2));
+    act(() => view.result.current.workspace.redo());
+    await waitFor(() => expect(moduleCount(view)).toBe(3));
+    expect(view.result.current.workspace.canRedo).toBe(false);
+    expect(view.result.current.workspace.canUndo).toBe(true);
+  });
+
+  it('a fit edit made after an Undo drops the Redo steps', async () => {
+    const view = await renderAt(RIFTER);
+    await editAndLand(view, 0);
+    act(() => view.result.current.workspace.undo());
+    await waitFor(() => expect(view.result.current.workspace.canRedo).toBe(true));
+
+    await editAndLand(view, 1);
+    expect(view.result.current.workspace.canRedo).toBe(false);
+    expect(view.result.current.workspace.canUndo).toBe(true);
+  });
+
+  it("stays in step with the browser's Back and Forward", async () => {
+    const view = await renderAt(RIFTER);
+    await editAndLand(view, 0);
+
+    act(() => view.result.current.navigate(-1));
+    await waitFor(() => expect(moduleCount(view)).toBe(1));
+    expect(view.result.current.workspace.canUndo).toBe(false);
+    expect(view.result.current.workspace.canRedo).toBe(true);
+
+    act(() => view.result.current.navigate(1));
+    await waitFor(() => expect(moduleCount(view)).toBe(2));
+    expect(view.result.current.workspace.canUndo).toBe(true);
+    expect(view.result.current.workspace.canRedo).toBe(false);
+  });
+
+  it('a newly opened Fitting starts its own history: Undo never steps back into the last one', async () => {
+    const view = await renderAt(RIFTER);
+    await editAndLand(view, 0);
+    await act(() => view.result.current.workspace.openFitting({ ...RIFTER, modules: [] }));
+    await waitFor(() => expect(moduleCount(view)).toBe(0));
+    expect(view.result.current.workspace.canUndo).toBe(false);
+    expect(view.result.current.workspace.canRedo).toBe(false);
+  });
+
+  it('leaves the name alone, since renaming is not a fit edit', async () => {
+    const view = await renderAt(RIFTER);
+    await editAndLand(view, 0);
+    act(() => view.result.current.workspace.rename('Brawler'));
+
+    act(() => view.result.current.workspace.undo());
+    await waitFor(() => expect(moduleCount(view)).toBe(1));
+    expect(view.result.current.workspace.fitting?.name).toBe('Brawler');
+  });
+
+  it('keeps the saved record across an Undo, so Save still updates it', async () => {
+    useActiveCharacter.setState({ activeCharacterId: 7 });
+    await db.fittings.clear();
+    const view = await renderAt(RIFTER);
+    await act(() => view.result.current.workspace.save());
+    const savedId = view.result.current.workspace.savedId;
+    expect(savedId).not.toBeNull();
+    await editAndLand(view, 0);
+
+    act(() => view.result.current.workspace.undo());
+    await waitFor(() => expect(moduleCount(view)).toBe(1));
+    expect(view.result.current.workspace.savedId).toBe(savedId);
+  });
+
+  it('steps over an entry that shows the same fit (an opened dialog), so one Undo changes the fit', async () => {
+    const view = await renderAt(RIFTER);
+    await editAndLand(view, 0);
+    const { pathname, search, state } = view.result.current.location;
+    act(() => view.result.current.navigate(`${pathname}${search}&implants=1`, { state }));
+    await waitFor(() => expect(view.result.current.location.search).toContain('implants=1'));
+    expect(view.result.current.workspace.canUndo).toBe(true);
+
+    act(() => view.result.current.workspace.undo());
+    await waitFor(() => expect(moduleCount(view)).toBe(1));
+    expect(view.result.current.workspace.canUndo).toBe(false);
+  });
+});
+
 describe('useFittingWorkspace saving (My Fittings)', () => {
   beforeEach(async () => {
     await db.fittings.clear();

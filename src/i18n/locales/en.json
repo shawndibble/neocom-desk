@@ -896,7 +896,13 @@
       "openFitting": "Open a fitting",
       "moreSave": "More save options",
       "moreActions": "Fitting actions",
-      "savedInMyFittings": "Saved in My Fittings"
+      "savedInMyFittings": "Saved in My Fittings",
+      "undo": "Undo",
+      "redo": "Redo",
+      "undoWithKeys": "Undo · {{keys}}",
+      "redoWithKeys": "Redo · {{keys}}",
+      "nothingToUndo": "No fit edit to undo",
+      "nothingToRedo": "No fit edit to redo"
     },
     "alpha": {
       "ok": "Alpha OK",
@@ -17629,9 +17635,11 @@
     "offNote": "Single-key shortcuts are off, so only Esc and the command palette key respond. Turn them on in Settings › Display.",
     "close": "Close the open dialog",
     "onPageTitle": "On a page",
-    "onPageHint": "These work inside text boxes too. Your browser's Back button undoes fitting edits.",
+    "onPageHint": "Saving and submitting work inside text boxes too. Undo and Redo step through fitting edits outside a text box, as your browser's Back and Forward buttons do; inside one they undo your typing.",
     "saveFitting": "Save the fitting (Fittings)",
     "saveFittingAsNew": "Save the fitting as a new copy (Fittings)",
+    "undoFitEdit": "Undo a fitting edit (Fittings)",
+    "redoFitEdit": "Redo a fitting edit (Fittings)",
     "cycleModuleState": "Step a focused Ring module through its states (Fittings)",
     "openInJanice": "Open the appraisal in Janice (Appraisal page)",
     "submitPaste": "Submit a pasted list or fit (any paste box)",

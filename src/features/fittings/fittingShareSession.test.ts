@@ -24,6 +24,16 @@ describe('resolveShareCodeChange', () => {
     expect(decision).toEqual({ isDifferentFitting: true, resetSavedId: true, adopted: null });
   });
 
+  it('Undo, Redo, Back or Forward inside one editing session keeps savedId', () => {
+    const decision = resolveShareCodeChange({
+      ownWrite: null,
+      pendingOpen: null,
+      shareCode: 'new-code',
+      sameSession: true,
+    });
+    expect(decision).toEqual({ isDifferentFitting: true, resetSavedId: false, adopted: null });
+  });
+
   it('opening a saved Fitting (pending matches the new code) keeps savedId', () => {
     const decision = resolveShareCodeChange({
       ownWrite: null,
