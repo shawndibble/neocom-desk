@@ -65,6 +65,16 @@ describe('parseOpenPricesByType', () => {
     expect(parsed?.stations.get(AMARR)?.buy).toEqual([1, 2]);
   });
 
+  it('reads the near-best sell stock beside buy and sell, and keeps the prices when it is malformed', () => {
+    const stations = {
+      [JITA]: { ...DOC.stations[JITA], stock: [null, 40] },
+      [AMARR]: { ...DOC.stations[AMARR], stock: 'many' },
+    };
+    const parsed = parseOpenPricesByType({ ...DOC, stations });
+    expect(parsed?.stations.get(JITA)?.stock).toEqual([null, 40]);
+    expect(parsed?.stations.get(AMARR)).toEqual({ dates: DOC.dates, buy: [1, 2], sell: [3, 4] });
+  });
+
   it('skips a malformed series and rejects anything not shaped like a type object', () => {
     expect(
       parseOpenPricesByType({ ...DOC, stations: { ...DOC.stations, 1: { buy: ['x'], sell: [] } } })

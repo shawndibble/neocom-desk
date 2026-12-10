@@ -6,6 +6,7 @@ export interface OpenPriceSeries {
   dates: readonly string[];
   buy: readonly (number | null)[];
   sell: readonly (number | null)[];
+  stock?: readonly (number | null)[];
 }
 
 export interface OpenPricePoint {

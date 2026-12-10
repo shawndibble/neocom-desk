@@ -12,19 +12,25 @@ function volumes(perDay: number, days: number, end: string = DAY) {
 }
 
 describe('stockReadings', () => {
-  it('reads a recorded day the type was not listed on as nothing in stock', () => {
-    expect(
-      stockReadings({ '2026-12-10': 1425, '2026-12-11': 1430 }, { '2026-12-11': 500 })
-    ).toEqual([
+  const dates = ['2026-12-09', '2026-12-10', '2026-12-11'];
+
+  it('reads a recorded day with nothing listed as an empty shelf', () => {
+    expect(stockReadings({ dates, stock: [null, 0, 500] })).toEqual([
       { date: '2026-12-10', units: 0 },
       { date: '2026-12-11', units: 500 },
     ]);
   });
 
   it('has no reading for a day that was not recorded', () => {
-    expect(stockReadings({ '2026-12-11': 1425 }, { '2026-12-09': 40, '2026-12-11': 500 })).toEqual([
-      { date: '2026-12-11', units: 500 },
+    expect(stockReadings({ dates, stock: [40, null, 500] }).map((r) => r.date)).toEqual([
+      '2026-12-09',
+      '2026-12-11',
     ]);
+    expect(stockReadings({ dates, stock: [40] })).toHaveLength(1);
+  });
+
+  it('has no reading at all from a series stored before stock was recorded', () => {
+    expect(stockReadings({ dates })).toEqual([]);
   });
 });
 

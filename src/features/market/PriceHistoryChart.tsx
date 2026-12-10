@@ -54,7 +54,11 @@ import { chartOpenSideLabel, openSideLabel } from './priceHistoryLabels';
 import { priceHistoryCsvColumns, type PriceHistoryTableRow } from './priceHistoryCsv';
 import type { MarketHistoryPoint, MovingAveragePoint } from '@/engine/market/priceHistory';
 import { joinRegionAverages } from '@/engine/market/priceHistoryCompare';
-import { SOLD_PER_DAY_WINDOW_DAYS, type DaysOfStockPoint } from '@/engine/market/daysOfStock';
+import {
+  NEAR_BEST_BAND,
+  SOLD_PER_DAY_WINDOW_DAYS,
+  type DaysOfStockPoint,
+} from '@/engine/market/daysOfStock';
 import {
   joinOpenPrices,
   seriesShows,
@@ -79,7 +83,7 @@ export interface DaysOfStockLine {
   shown: boolean;
   onShownChange: (shown: boolean) => void;
   loading: boolean;
-  series: { band: number; from: string; points: readonly DaysOfStockPoint[] } | null;
+  series: { from: string; points: readonly DaysOfStockPoint[] } | null;
 }
 
 interface PriceHistoryChartProps {
@@ -993,7 +997,7 @@ export default function PriceHistoryChart({
                         content={t('market.priceHistory.daysOfStockTip', {
                           station: daysOfStock.station,
                           region: daysOfStock.region,
-                          percent: Math.round(daysOfStock.series.band * 100),
+                          percent: Math.round(NEAR_BEST_BAND * 100),
                           window: SOLD_PER_DAY_WINDOW_DAYS,
                         })}
                       />

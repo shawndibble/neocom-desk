@@ -47,9 +47,8 @@ import {
 } from '@/engine/market/priceHistoryOpen';
 import { loadMarketOpenPrices, type HubOpenPrices } from './marketOpenPrices';
 import { loadDestroyedPerDay, type DestroyedSeries } from './destroyedPerDay';
-import { loadHubStock, type HubStockSeries } from './hubStock';
-import { daysOfStock } from '@/engine/market/daysOfStock';
-import { useKeyedLoad, type AsyncLoad } from '@/lib/useAsyncLoad';
+import { daysOfStock, stockReadings } from '@/engine/market/daysOfStock';
+import { useKeyedLoad } from '@/lib/useAsyncLoad';
 import { COMPARED_HUBS, TRADE_HUBS, type ComparedHub } from '@/market/hubs';
 import { seriesChoiceLabel } from './priceHistoryLabels';
 import { usePriceHistoryRange } from './priceHistoryRangePref';
@@ -195,17 +194,7 @@ export function PriceHistoryPanel({
   const stockHub = COMPARED_HUBS.find(
     (hub) => hub.stationId === stockStationId && hub.regionId === regionId
   );
-  const stockShown = usePriceHistoryDaysOfStock((state) => state.value);
   useHydratedStore(usePriceHistoryDaysOfStock);
-  const stockStation = stockHub?.stationId;
-  const loadStock = useCallback(
-    async () => (stockStation === undefined ? null : loadHubStock(stockStation, typeId)),
-    [stockStation, typeId]
-  );
-  const stock = useKeyedLoad(
-    stockStation !== undefined && stockShown ? `stock:${stockStation}:${typeId}` : null,
-    loadStock
-  );
   const range = usePriceHistoryRange((state) => state.value);
   const setRange = usePriceHistoryRange((state) => state.setValue);
   useHydratedStore(usePriceHistoryRange);
@@ -284,7 +273,6 @@ export function PriceHistoryPanel({
         openMissing={openMissing}
         destroyed={destroyed}
         stockHub={stockHub}
-        stock={stock}
       />
     </>
   );
@@ -321,7 +309,6 @@ interface RangedHistoryProps {
   openMissing: ReadonlySet<number>;
   destroyed: DestroyedSeries | null;
   stockHub: ComparedHub | undefined;
-  stock: AsyncLoad<HubStockSeries | null>;
 }
 
 function RangedHistory({
@@ -338,27 +325,39 @@ function RangedHistory({
   openMissing,
   destroyed,
   stockHub,
-  stock,
 }: RangedHistoryProps) {
   const { t } = useTranslation();
   const stockShown = usePriceHistoryDaysOfStock((state) => state.value);
   const setStockShown = usePriceHistoryDaysOfStock((state) => state.setValue);
   const daysOfStockLine = useMemo<DaysOfStockLine | null>(() => {
     if (!stockHub) return null;
-    const recorded = stock.data ?? null;
+    const open = openSeries.get(primaryRegionId);
+    const readings = open?.stationId === stockHub.stationId ? stockReadings(open.series) : [];
     return {
       station: stockHub.stationLabel,
       region: stockHub.regionName,
       shown: stockShown,
       onShownChange: (shown) => void setStockShown(shown),
-      loading: stock.status === 'loading',
-      series: recorded && {
-        band: recorded.band,
-        from: recorded.from,
-        points: filterPriceHistoryRange(daysOfStock(recorded.readings, points), range, now),
-      },
+      loading: !open && !openMissing.has(primaryRegionId),
+      series:
+        readings.length === 0
+          ? null
+          : {
+              from: readings[0]!.date,
+              points: filterPriceHistoryRange(daysOfStock(readings, points), range, now),
+            },
     };
-  }, [stockHub, stock, stockShown, setStockShown, points, range, now]);
+  }, [
+    stockHub,
+    openSeries,
+    openMissing,
+    primaryRegionId,
+    stockShown,
+    setStockShown,
+    points,
+    range,
+    now,
+  ]);
   const series = usePriceHistorySeries((state) => state.value);
   const setSeries = usePriceHistorySeries((state) => state.setValue);
   useHydratedStore(usePriceHistorySeries);

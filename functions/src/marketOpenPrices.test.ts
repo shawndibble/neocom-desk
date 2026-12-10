@@ -3,6 +3,7 @@ import {
   MARKET_OPEN_PRICES_MAX_DAYS,
   OpenPriceFold,
   SNAPSHOT_HUBS,
+  NEAR_BEST_BAND,
   StationPriceFold,
   addDays,
   dateRange,
@@ -376,5 +377,107 @@ describe('shrunkRegion', () => {
   });
   it('regionCounts keys by region id', () => {
     expect(regionCounts(fold)).toEqual({ [FORGE]: 10, [DOMAIN]: 4 });
+  });
+});
+
+describe('near-best sell stock', () => {
+  const base = { typeId: 34 };
+  const stockOf = (f: StationPriceFold) =>
+    Object.fromEntries([...f.entries()].map((e) => [`${e.stationId}:${e.typeId}`, e.stock]));
+
+  it('sums the sell units priced within the band above the lowest sell, in any order', () => {
+    const f = new StationPriceFold(SNAPSHOT_HUBS);
+    f.add(JITA, 34, false, 110, 11);
+    f.add(JITA, 34, false, 105, 7);
+    f.add(JITA, 34, false, 100, 5);
+    f.add(JITA, 34, true, 99, 900);
+    expect(stockOf(f)).toEqual({ [`${JITA}:34`]: 23 });
+  });
+
+  it('leaves out a listing priced outside the band', () => {
+    const near = new StationPriceFold(SNAPSHOT_HUBS);
+    near.add(JITA, 34, false, 100, 5);
+    near.add(JITA, 34, false, 100 * (1 + NEAR_BEST_BAND), 7);
+    const withFar = new StationPriceFold(SNAPSHOT_HUBS);
+    withFar.add(JITA, 34, false, 1000, 1_000_000);
+    withFar.add(JITA, 34, false, 110.01, 400);
+    withFar.add(JITA, 34, false, 100, 5);
+    withFar.add(JITA, 34, false, 100 * (1 + NEAR_BEST_BAND), 7);
+    expect(stockOf(withFar)).toEqual({ [`${JITA}:34`]: 12 });
+    expect(stockOf(withFar)).toEqual(stockOf(near));
+  });
+
+  it('reads a station with buy orders only as nothing in stock', () => {
+    const f = new StationPriceFold(SNAPSHOT_HUBS);
+    f.add(JITA, 34, true, 5, 100);
+    f.add(AMARR, 34, false, 6, 3);
+    expect(stockOf(f)).toEqual({ [`${JITA}:34`]: 0, [`${AMARR}:34`]: 3 });
+  });
+
+  it('skips units that are not a positive number, without losing the price', () => {
+    const f = new StationPriceFold(SNAPSHOT_HUBS);
+    f.add(JITA, 34, false, 6, Number.NaN);
+    f.add(JITA, 34, false, 6.1, 4);
+    expect([...f.entries()]).toEqual([
+      { stationId: JITA, typeId: 34, buy: null, sell: 6, stock: 4 },
+    ]);
+  });
+
+  it('records no stock at all when the snapshot gave no units', () => {
+    const f = new StationPriceFold(SNAPSHOT_HUBS);
+    f.add(JITA, 34, false, 6);
+    expect('stock' in [...f.entries()][0]).toBe(false);
+    expect(groupByDocument(new Map([['2026-12-11', f]]))[0].days[0].stations[JITA]).toEqual({
+      buy: null,
+      sell: 6,
+    });
+  });
+
+  it('carries the stock into the day of each type', () => {
+    const f = new StationPriceFold(SNAPSHOT_HUBS);
+    f.add(JITA, 34, false, 6, 40);
+    expect(groupByDocument(new Map([['2026-12-11', f]]))[0].days[0].stations[JITA]).toEqual({
+      buy: null,
+      sell: 6,
+      stock: 40,
+    });
+  });
+
+  it('adds a stock series beside buy and sell, null on the days stored before it', () => {
+    const stored = mergeDays(base, null, [
+      { date: '2026-12-10', stations: { [JITA]: { buy: 5, sell: 6 } } },
+    ]);
+    expect(stored.stations[JITA]).toEqual({ buy: [5], sell: [6] });
+    const next = mergeDays(base, stored, [
+      { date: '2026-12-11', stations: { [JITA]: { buy: 5, sell: 6, stock: 40 } } },
+    ]);
+    expect(next.stations[JITA]).toEqual({ buy: [5, 5], sell: [6, 6], stock: [null, 40] });
+    expect(mergeDays(base, next, [])).toEqual(next);
+  });
+
+  it('reads a known station with no order on a recorded day as nothing in stock', () => {
+    const merged = mergeDays(base, null, [
+      { date: '2026-12-10', stations: { [AMARR]: { buy: 1, sell: 2 } } },
+      { date: '2026-12-11', stations: { [AMARR]: { buy: 1, sell: 2, stock: 9 } } },
+      { date: '2026-12-12', stations: { [JITA]: { buy: 5, sell: 6, stock: 40 } } },
+    ]);
+    expect(merged.stations[AMARR]).toEqual({
+      buy: [1, 1, null],
+      sell: [2, 2, null],
+      stock: [null, 9, 0],
+    });
+    expect(merged.stations[JITA].stock).toEqual([null, 0, 40]);
+    expect(mergeDays(base, merged, [])).toEqual(merged);
+  });
+
+  it('keeps a stock series of 400 days x 5 stations small', () => {
+    const stations = SNAPSHOT_HUBS.map((h) => h.stationId);
+    const days = dateRange('2025-09-14', '2026-10-17').map((date) => ({
+      date,
+      stations: Object.fromEntries(
+        stations.map((s) => [s, { buy: 1234567.89, sell: 1234567.99, stock: 123456789 }])
+      ),
+    }));
+    expect(JSON.stringify(mergeDays(base, null, days)).length).toBeLessThan(80_000);
   });
 });

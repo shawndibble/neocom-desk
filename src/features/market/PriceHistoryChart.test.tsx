@@ -682,7 +682,6 @@ describe('days of stock', () => {
     ...over,
   });
   const recorded = {
-    band: 0.1,
     from: '2026-08-02',
     points: [{ date: '2026-08-02', units: 1200, soldPerDay: 200, days: 6 }],
   };

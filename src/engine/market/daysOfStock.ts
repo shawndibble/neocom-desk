@@ -1,5 +1,8 @@
+import { NEAR_BEST_BAND } from '../../../functions/src/openPricesKeys';
 import { shiftUtcDate } from '../localDay';
 import { HAULING_THRESHOLDS } from './haulingMarket';
+
+export { NEAR_BEST_BAND };
 
 export const SOLD_PER_DAY_WINDOW_DAYS = HAULING_THRESHOLDS.historyDays;
 
@@ -13,13 +16,16 @@ export interface DaysOfStockPoint extends StockReading {
   days: number;
 }
 
-export function stockReadings(
-  recordedDays: Readonly<Record<string, unknown>>,
-  unitsByDay: Readonly<Record<string, number>>
-): StockReading[] {
-  return Object.keys(recordedDays)
-    .sort()
-    .map((date) => ({ date, units: unitsByDay[date] ?? 0 }));
+export function stockReadings(series: {
+  dates: readonly string[];
+  stock?: readonly (number | null)[];
+}): StockReading[] {
+  const readings: StockReading[] = [];
+  series.dates.forEach((date, i) => {
+    const units = series.stock?.[i];
+    if (typeof units === 'number' && Number.isFinite(units)) readings.push({ date, units });
+  });
+  return readings.sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export function daysOfStock(

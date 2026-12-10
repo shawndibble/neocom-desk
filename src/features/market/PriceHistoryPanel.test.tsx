@@ -6,7 +6,6 @@ import { db } from '@/db';
 import { PriceHistoryPanel } from './PriceHistoryPanel';
 import { loadPriceHistory } from './priceHistory';
 import { loadMarketOpenPrices } from './marketOpenPrices';
-import { loadHubStock } from './hubStock';
 import { usePriceHistoryDaysOfStock } from './priceHistoryDaysOfStockPref';
 import { usePriceHistorySeries, DEFAULT_PRICE_HISTORY_SERIES } from './priceHistorySeriesPref';
 import {
@@ -24,10 +23,6 @@ vi.mock('./priceHistory', () => ({
 
 vi.mock('./marketOpenPrices', () => ({
   loadMarketOpenPrices: vi.fn(async () => null),
-}));
-
-vi.mock('./hubStock', () => ({
-  loadHubStock: vi.fn(async () => null),
 }));
 
 vi.mock('./PriceHistoryChart', () => ({
@@ -83,7 +78,6 @@ vi.mock('./PriceHistoryChart', () => ({
 
 const mockedLoad = vi.mocked(loadPriceHistory);
 const mockedOpen = vi.mocked(loadMarketOpenPrices);
-const mockedStock = vi.mocked(loadHubStock);
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -95,7 +89,6 @@ beforeEach(async () => {
   usePriceHistorySeries.setState({ value: DEFAULT_PRICE_HISTORY_SERIES, hydrated: false });
   usePriceHistoryDaysOfStock.setState({ value: false, hydrated: false });
   mockedOpen.mockResolvedValue(null);
-  mockedStock.mockResolvedValue(null);
 });
 
 describe('PriceHistoryPanel', () => {
@@ -544,7 +537,6 @@ describe('days of stock', () => {
     );
     await screen.findByTestId('chart');
     expect(screen.queryByRole('button', { name: /stock/ })).not.toBeInTheDocument();
-    expect(mockedStock).not.toHaveBeenCalled();
   });
 
   it("is not offered for a station outside the chart's region", async () => {
@@ -562,12 +554,11 @@ describe('days of stock', () => {
     expect(screen.queryByRole('button', { name: /stock/ })).not.toBeInTheDocument();
   });
 
-  it('is offered off at a Trade Hub, and reads nothing until it is turned on', async () => {
+  it('has no series when the open prices carry no stock', async () => {
     mockedLoad.mockResolvedValue(history);
-    mockedStock.mockResolvedValue({
-      band: 0.1,
-      from: '2026-08-04',
-      readings: [{ date: '2026-08-04', units: 1000 }],
+    mockedOpen.mockResolvedValue({
+      stationId: JITA,
+      series: { dates: ['2026-08-03', '2026-08-04'], buy: [4, 4], sell: [5, 5] },
     });
     render(
       <PriceHistoryPanel
@@ -578,12 +569,35 @@ describe('days of stock', () => {
         stockStationId={JITA}
       />
     );
-    const toggle = await screen.findByRole('button', { name: 'stock Jita 4-4 off' });
-    expect(mockedStock).not.toHaveBeenCalled();
+    expect(await screen.findByRole('button', { name: 'stock Jita 4-4 off' })).toBeInTheDocument();
+  });
+
+  it('is offered off at a Trade Hub, from the open prices the panel already loads', async () => {
+    mockedLoad.mockResolvedValue(history);
+    mockedOpen.mockResolvedValue({
+      stationId: JITA,
+      series: {
+        dates: ['2026-08-03', '2026-08-04'],
+        buy: [4, 4],
+        sell: [5, 5],
+        stock: [null, 1000],
+      },
+    });
+    render(
+      <PriceHistoryPanel
+        regionId={10000002}
+        typeId={34}
+        itemName="Tritanium"
+        now={FIXED_NOW}
+        stockStationId={JITA}
+      />
+    );
+    const toggle = await screen.findByRole('button', {
+      name: 'stock Jita 4-4 off from 2026-08-04: 2026-08-04=5',
+    });
     await userEvent.click(toggle);
     expect(
       await screen.findByRole('button', { name: 'stock Jita 4-4 on from 2026-08-04: 2026-08-04=5' })
     ).toBeInTheDocument();
-    expect(mockedStock).toHaveBeenCalledWith(JITA, 34);
   });
 });
