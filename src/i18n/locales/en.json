@@ -15786,6 +15786,7 @@
       "summaryBuyMedian": "Median buy",
       "summarySellMedian": "Median sell",
       "compareRegions": "Compare regions",
+      "compareShort": "Compare",
       "compareButton": "Compare regions, {{count}} of {{max}} picked",
       "compareHubsGroup": "Trade hubs",
       "compareAllGroup": "All regions",
