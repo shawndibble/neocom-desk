@@ -9,7 +9,7 @@ export interface SkinMaterial {
 }
 
 export interface SkinColors {
-  materials: SkinMaterial[];
+  materials: [SkinMaterial, SkinMaterial, SkinMaterial, SkinMaterial];
   glow: Rgb;
   spotlight?: Rgb[];
 }
@@ -93,8 +93,8 @@ export async function loadSkin(
 ): Promise<Skin | null> {
   const skins = await loadIndex();
   const [hull, faction] = skins?.types[typeId] ?? [];
-  const names =
-    hull === undefined ? undefined : (skins?.hulls[`${hull}__${faction}`] ?? skins?.hulls[hull]);
+  const own = `${hull}__${faction}`;
+  const names = hull === undefined ? undefined : (skins?.hulls[own] ?? skins?.hulls[hull]);
   const colors = faction === undefined ? undefined : skins?.factions[faction];
   if (!names || !colors || names.length !== partCount) return null;
   const cache = new Map<string, Promise<ImageBitmap>>();
@@ -126,7 +126,7 @@ export async function loadSkin(
     });
   const wantedNormals = optional(normalFiles);
   const wantedSurfaces = optional(skins?.surfaces ?? {});
-  const decalEntry = skins?.decals?.[`${hull}__${faction}`];
+  const decalEntry = skins?.decals?.[own];
   const wantedDecals = decalEntry
     ? fetch(`${BASE}decals/${decalEntry.file}.webp`, { signal })
         .then((response) => (response.ok ? response.blob() : null))

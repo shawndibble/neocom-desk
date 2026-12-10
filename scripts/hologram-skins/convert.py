@@ -70,7 +70,8 @@ def normal(path, size):
 
 
 def sizeof(path):
-    height, width = header(Path(path).read_bytes())
+    data = Path(path).read_bytes()
+    height, width = decode(data)[1].shape[:2] if data[:4] == PNG else header(data)
     scale = min(1, LIMIT / max(width, height))
     return (max(1, round(width * scale)), max(1, round(height * scale)))
 

@@ -15,7 +15,8 @@ import {
   pickLights,
   parseFactionColors,
   parseFactionLogos,
-  parseColor,
+  SET_MAPS,
+  spotlightColors,
   parseFactionArea,
   parseMaterial,
   UNKNOWN_SURFACE,
@@ -126,21 +127,22 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
   }
 }
 
-const surfaces = new Map();
-async function readSurface(name) {
-  if (!surfaces.has(name)) {
-    let surface = UNKNOWN_SURFACE;
-    try {
-      const parsed = parseMaterial(
-        await open(`res:/dx9/model/spaceobjectfactory/materials/${name}.black`)
-      );
-      if (parsed) surface = parsed;
-      else problems.push(`material ${name}: unexpected layout, drawn as plain grey`);
-    } catch (error) {
-      problems.push(`material ${name}: ${error.message}, drawn as plain grey`);
-    }
-    surfaces.set(name, surface);
+async function loadSurface(name) {
+  try {
+    const parsed = parseMaterial(
+      await open(`res:/dx9/model/spaceobjectfactory/materials/${name}.black`)
+    );
+    if (parsed) return parsed;
+    problems.push(`material ${name}: unexpected layout, drawn as plain grey`);
+  } catch (error) {
+    problems.push(`material ${name}: ${error.message}, drawn as plain grey`);
   }
+  return UNKNOWN_SURFACE;
+}
+
+const surfaces = new Map();
+function readSurface(name) {
+  if (!surfaces.has(name)) surfaces.set(name, loadSurface(name));
   return surfaces.get(name);
 }
 
@@ -153,9 +155,12 @@ for (const faction of new Set(Object.values(types).map(([, name]) => name))) {
     inserts[faction] = parseResPathInsert(bytes);
     const area = parseFactionArea(bytes);
     if (colors && area) {
+      const spotlight = spotlightColors(colors);
+      if (!colors[area.glow])
+        problems.push(`faction ${faction}: no ${area.glow} colour, so no glow`);
       factions[faction] = {
-        ...colors,
-        glow: parseColor(bytes, area.glow) ?? [0, 0, 0],
+        ...(spotlight ? { spotlight } : {}),
+        glow: colors[area.glow] ?? [0, 0, 0],
         materials: await Promise.all(area.materials.map(readSurface)),
       };
     } else problems.push(`faction ${faction}: no ${colors ? 'materials' : 'colours'}`);
@@ -187,7 +192,7 @@ await mkdir(raw, { recursive: true });
 const manifest = [];
 for (const set of sets.values()) {
   const entry = { name: set.name };
-  for (const key of ['albedo', 'material', 'roughness', 'glow', 'paint', 'dirt', 'normal']) {
+  for (const key of SET_MAPS) {
     entry[key] = null;
     if (!set[key]) continue;
     try {

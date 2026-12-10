@@ -8,7 +8,8 @@ both, by hand, a few times a year at most. Nothing here is automated, and CI doe
 | Hull  | the turnable mesh, its normal maps, the backdrop and the type-to-hull index                                   | the `@eveshipfit/hologram` npm package, copied into the build at `/hologram/`              | bumping the package               |
 | Skin  | the albedo, material, gloss, paint-mask, dirt and glow textures, and each faction's materials and glow colour | `neocom-snapshots` R2 bucket under `hologram-skins/v2/`, served from `data.neocomdesk.com` | `scripts/hologram-skins/` (below) |
 
-Decision record: `docs/context/decisions/20261207-115454-the-fitting-ring-draws-its-ship-with-the.md`.
+Decision records: `docs/context/decisions/20261207-115454-the-fitting-ring-draws-its-ship-with-the.md`, and for the
+shading model and the file layout, which replace that record's, `docs/context/decisions/20261210-123812-the-ring-ship-is-shaded-by-ccps-own.md`.
 
 ## What a player sees while a layer is missing
 
@@ -19,6 +20,8 @@ Each layer degrades on its own, so nothing breaks while you catch up:
   skin lists): the ring stays the hologram.
 - **Skin but a material file the build cannot read:** that material is drawn as plain grey and the build
   prints a `drawn as plain grey` line. A faction without a `Primary` area or a colour set gets no skin.
+- **Skin but a set's surface file is missing or fails to load:** that part is drawn with a plain surface
+  (mid gloss, no paint, no dirt, no glow); a missing normal file leaves it flat.
 
 ## 1. The hull: bump the package
 
@@ -103,17 +106,16 @@ would drop every other ship's skin. Always upload the output of a full build.
 
 ## When CCP changes the texture format
 
-`scripts/hologram-skins/convert.py` decodes BC1, BC3, BC4, BC5 and BC7 with `texture2ddecoder`, and writes two
+`scripts/hologram-skins/convert.py` decodes BC1, BC3, BC4, BC5 and BC7 with `texture2ddecoder` (and a PNG, which a few decals are), and writes two
 WebPs per set at the albedo's own size, up to 2048 px: `<set>.<hash>.webp` (the AlbedoMap in colour, the MaterialMap in alpha) and `<set>.<hash>.s.webp` (RoughnessMap, PaintMaskMap, DirtMap and GlowMap in the four channels, lossless, listed under `surfaces`),
 and writes the client's NormalMap beside it as `<set>.<hash>.n.webp` (BC5, x and y, lossless, with the bevels softened by `BEVEL_BLUR` and `BEVEL_GAIN`). A new compression format
 fails loudly in that script, except for a normal map in another format, which would read wrong rather than fail.
-The build lists them in `normals` (set name to normal file); each normal file is hashed on its own bytes. The upload skips files already on R2, which is safe
+The build lists them in `normals` and `surfaces` (set name to file); each of those files is hashed on its own bytes, so its hash is not the set's. A one-channel map is read from the red channel. The upload skips files already on R2, which is safe
 because names carry a content hash.
 
-A decal's colour is its albedo blended toward its fresnel map by how reflective that map is (`METAL_FROM`, `METAL_RANGE`), because a metallic logo keeps its colour in the fresnel map.
+A decal's colour is its albedo and its reflectance is its fresnel map, the logo's own or else the decal's `DecalFresnelMap`; a decal with neither reflects like paint (`PLAIN_FRESNEL`).
 
-Decals are a second kind of file: `decals/<hull>__<faction>.<hash>.webp`, one atlas per hull and faction (256 px cells, colour plus mask),
-listed under `decals` in `skins.json` with each decal's box transform. `skins.json` keeps the old keys, so a client
-without decal support ignores them. The faction's logos (`primary_logo` and the other `usage` 6 decals) take their textures from the faction file's
+Decals are a second kind of file: `decals/<hull>__<faction>.<hash>.webp`, one atlas per hull and faction (each cell 512 by 256 px: colour plus mask on the left, fresnel on the right),
+listed under `decals` in `skins.json` with each decal's box transform. The faction's logos (`primary_logo` and the other `usage` 6 decals) take their textures from the faction file's
 `logoSet`, picked by the decal's `logoType`, which is why an atlas is per faction. A decal whose placement the reader
 cannot parse is left out; the build lists a hull whose decal textures cannot be read as a problem.

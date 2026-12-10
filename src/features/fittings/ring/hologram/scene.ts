@@ -158,10 +158,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.CULL_FACE);
     select(programs.skin);
-    const slots = Array.from(
-      { length: 4 },
-      (_, i) => colors!.materials[i] ?? colors!.materials[0]!
-    );
+    const slots = colors.materials;
     gl.uniform3fv(
       programs.skin.uniform('slotDiffuse'),
       slots.flatMap((slot) => slot.diffuse)

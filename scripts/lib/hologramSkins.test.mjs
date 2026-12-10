@@ -5,7 +5,7 @@ import {
   factionSet,
   insertedPath,
   parseResPathInsert,
-  parseColor,
+  spotlightColors,
   parseFactionArea,
   parseMaterial,
   UNKNOWN_SURFACE,
@@ -43,38 +43,36 @@ function colorSetFile(colors) {
 }
 
 describe('parseFactionColors', () => {
-  it('reads the primary, secondary and tertiary colours of a colour set', () => {
+  it('reads every colour of a colour set by name, brighter than white included', () => {
     const file = colorSetFile([
       ['Primary', [0.696, 0.345, 0.172, 1]],
-      ['Secondary', [0.568, 0.181, 0.044, 1]],
-      ['Tertiary', [0.243, 0.243, 0.204, 1]],
-      ['White', [1, 1, 1, 1]],
+      ['Hull', [1.573, 4.657, 4.842, 1]],
     ]);
     expect(parseFactionColors(file)).toEqual({
-      primary: [0.696, 0.345, 0.172],
-      secondary: [0.568, 0.181, 0.044],
-      tertiary: [0.243, 0.243, 0.204],
+      Primary: [0.696, 0.345, 0.172],
+      Hull: [1.573, 4.657, 4.842],
     });
   });
 
-  it('adds the spotlight colours when the set has all three', () => {
-    const file = colorSetFile([
-      ['Primary', [1, 0, 0, 1]],
-      ['Secondary', [0, 1, 0, 1]],
-      ['Tertiary', [0, 0, 1, 1]],
-      ['PrimarySpotlight', [1, 0.5, 0.25, 1]],
-      ['SecondarySpotlight', [0.5, 0.5, 1, 1]],
-      ['TertiarySpotlight', [0.25, 1, 0.5, 1]],
-    ]);
-    expect(parseFactionColors(file).spotlight).toEqual([
+  it('is null for a file without a colour set', () => {
+    const file = Buffer.concat([Buffer.alloc(8), table(['x'], 'latin1'), table([], 'utf16le')]);
+    expect(parseFactionColors(file)).toBeNull();
+  });
+});
+
+describe('spotlightColors', () => {
+  it('lists the three spotlight colours when the set has them all', () => {
+    const colors = {
+      PrimarySpotlight: [1, 0.5, 0.25],
+      SecondarySpotlight: [0.5, 0.5, 1],
+      TertiarySpotlight: [0.25, 1, 0.5],
+    };
+    expect(spotlightColors(colors)).toEqual([
       [1, 0.5, 0.25],
       [0.5, 0.5, 1],
       [0.25, 1, 0.5],
     ]);
-  });
-
-  it('is null for a file without the three colours', () => {
-    expect(parseFactionColors(colorSetFile([['Primary', [1, 0, 0, 1]]]))).toBeNull();
+    expect(spotlightColors({ PrimarySpotlight: [1, 0, 0] })).toBeNull();
   });
 });
 
@@ -303,17 +301,6 @@ describe('parseFactionArea', () => {
     expect(
       parseFactionArea(areaFile([{ area: 'Primary', materials: four.slice(0, 3) }]))
     ).toBeNull();
-  });
-});
-
-describe('parseColor', () => {
-  it('reads one named colour of the colour set, brighter than white included', () => {
-    const file = colorSetFile([
-      ['Primary', [0.7, 0, 0]],
-      ['Hull', [1.573, 4.657, 4.842]],
-    ]);
-    expect(parseColor(file, 'Hull')).toEqual([1.573, 4.657, 4.842]);
-    expect(parseColor(file, 'Glass')).toBeNull();
   });
 });
 

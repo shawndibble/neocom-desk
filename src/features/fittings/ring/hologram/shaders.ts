@@ -343,7 +343,11 @@ vec3 surroundings(vec3 direction, float roughness) {
 vec3 mirrored(vec3 fresnel, float roughness, float facing) {
   vec4 fit = (1.0 - roughness) * vec4(1.0417, 0.475, 0.01823, 0.25) + vec4(0.0, 0.0, -0.015625, 0.75);
   float grazing = min(fit.y, exp2(-9.28 * facing)) * fit.x + fit.z;
-  return mix(vec3(grazing), vec3(fit.w), fresnel);
+  return clamp(mix(vec3(grazing), vec3(fit.w), fresnel), 0.0, 1.0);
+}
+
+vec3 schlick(vec3 fresnel, float cosine) {
+  return fresnel + (1.0 - fresnel) * pow(1.0 - cosine, 5.0);
 }
 
 vec3 sheen(vec3 fresnel, float roughness, vec3 normal, vec3 toEye, vec3 toLight) {
@@ -355,8 +359,7 @@ vec3 sheen(vec3 fresnel, float roughness, vec3 normal, vec3 toEye, vec3 toLight)
   float vh = max(dot(toEye, halfway), 0.0);
   float k = min(1.545 - roughness, 1.0);
   float seen = 1.0 / (vh * vh * k + 1.1 - k);
-  vec3 edge = fresnel + (1.0 - fresnel) * pow(1.0 - vh, 5.0);
-  return edge * (a2 / (PI * spread * spread)) * seen;
+  return schlick(fresnel, vh) * (a2 / (PI * spread * spread)) * seen;
 }
 
 void main() {
@@ -430,7 +433,7 @@ void main() {
   float fillLight = max(dot(normal, fillDirection), 0.0);
   vec3 around = mirrored(fresnel, roughness, facing);
   float towards = max(dot(keyDirection, normalize(keyDirection + toEye)), 0.0);
-  vec3 scattered = 1.0 - (fresnel + (1.0 - fresnel) * pow(1.0 - towards, 5.0));
+  vec3 scattered = 1.0 - schlick(fresnel, towards);
   vec3 light = diffuse * (scattered * KEY_LIGHT * key + (1.0 - around) * (FILL_LIGHT * fillLight + surroundings(normal, 1.0) * mix(0.55, 1.0, lit)));
   light += sheen(fresnel, roughness, normal, toEye, keyDirection) * KEY_LIGHT * key;
   light += surroundings(reflect(-toEye, normal), roughness) * around * mix(0.45, 1.0, lit);

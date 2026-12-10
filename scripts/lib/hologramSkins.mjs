@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 
 const COLOR_SET_CLASS = 'EveSOFDataFactionColorSet';
 const COLOR_BYTES = 18;
-const SKIN_COLORS = ['Primary', 'Secondary', 'Tertiary'];
 const SPOTLIGHT_COLORS = ['PrimarySpotlight', 'SecondarySpotlight', 'TertiarySpotlight'];
 const FIRST_SPOTLIGHT_TYPE = 36;
+const round4 = (value) => Math.round(value * 10000) / 10000;
 
 function stringTables(bytes) {
   const tables = [];
@@ -30,20 +30,19 @@ export function parseFactionColors(bytes) {
       (size - 2) % COLOR_BYTES === 0;
     if (!isColorSet) continue;
     const colors = {};
-    const spotlights = {};
     for (let member = at + 10; member < at + 8 + size; member += COLOR_BYTES) {
-      const name = strings[bytes.readUInt16LE(member)];
-      const rgb = [0, 1, 2].map(
+      colors[strings[bytes.readUInt16LE(member)]] = [0, 1, 2].map(
         (channel) => Math.round(bytes.readFloatLE(member + 2 + channel * 4) * 1000) / 1000
       );
-      if (SPOTLIGHT_COLORS.includes(name)) spotlights[name] = rgb;
-      if (SKIN_COLORS.includes(name)) colors[name.toLowerCase()] = rgb;
     }
-    if (!SKIN_COLORS.every((name) => colors[name.toLowerCase()])) return null;
-    const spotlight = SPOTLIGHT_COLORS.map((name) => spotlights[name]);
-    return spotlight.every(Boolean) ? { ...colors, spotlight } : colors;
+    return colors;
   }
   return null;
+}
+
+export function spotlightColors(colors) {
+  const spotlight = SPOTLIGHT_COLORS.map((name) => colors[name]);
+  return spotlight.every(Boolean) ? spotlight : null;
 }
 
 export function skinSetName(albedoPath) {
@@ -90,7 +89,7 @@ export function insertedPath(path, insert) {
   return `${path.slice(0, folder + 1)}${insert}/${path.slice(folder + 1, stub)}_${insert}${path.slice(stub)}`;
 }
 
-const SET_MAPS = ['albedo', 'material', 'roughness', 'glow', 'paint', 'dirt', 'normal'];
+export const SET_MAPS = ['albedo', 'material', 'roughness', 'glow', 'paint', 'dirt', 'normal'];
 
 export function factionSet(set, insert, exists) {
   if (!insert) return set;
@@ -119,7 +118,7 @@ export function partSets(partKeys, areas) {
 
 const AREA_MATERIAL_CLASS = 'EveSOFDataAreaMaterial';
 const PRIMARY_AREA = 'Primary';
-const GLOW_COLOR_NAMES = [
+const COLOR_TYPE_NAMES = [
   'Primary',
   'Secondary',
   'Tertiary',
@@ -140,7 +139,7 @@ const GLOW_COLOR_NAMES = [
   'Killmark',
 ];
 
-const HULL_COLOR_TYPE = GLOW_COLOR_NAMES.indexOf('Hull');
+const HULL_COLOR_TYPE = COLOR_TYPE_NAMES.indexOf('Hull');
 
 export function parseFactionArea(bytes) {
   const { strings, dataStart } = stringTables(bytes);
@@ -169,30 +168,7 @@ export function parseFactionArea(bytes) {
     }
     const materials = ['1', '2', '3', '4'].map((slot) => slots[slot]);
     if (!materials.every(Boolean)) return null;
-    return { materials, glow: GLOW_COLOR_NAMES[colorType] ?? GLOW_COLOR_NAMES[HULL_COLOR_TYPE] };
-  }
-  return null;
-}
-
-export function parseColor(bytes, colorName) {
-  const { strings, dataStart } = stringTables(bytes);
-  const classId = strings.indexOf(COLOR_SET_CLASS);
-  if (classId < 0) return null;
-  for (let at = dataStart; at + 10 <= bytes.length; at++) {
-    const size = bytes.readUInt32LE(at + 4);
-    const isColorSet =
-      bytes.readUInt32LE(at) !== 0 &&
-      bytes.readUInt16LE(at + 8) === classId &&
-      at + 8 + size <= bytes.length &&
-      (size - 2) % COLOR_BYTES === 0;
-    if (!isColorSet) continue;
-    for (let member = at + 10; member < at + 8 + size; member += COLOR_BYTES) {
-      if (strings[bytes.readUInt16LE(member)] !== colorName) continue;
-      return [0, 1, 2].map(
-        (channel) => Math.round(bytes.readFloatLE(member + 2 + channel * 4) * 1000) / 1000
-      );
-    }
-    return null;
+    return { materials, glow: COLOR_TYPE_NAMES[colorType] ?? COLOR_TYPE_NAMES[HULL_COLOR_TYPE] };
   }
   return null;
 }
@@ -201,7 +177,6 @@ const PARAMETER_CLASS = 'EveSOFDataParameter';
 const PARAMETER_BYTES = 24;
 const UNSET_PARAMETER_BYTES = 6;
 const BRIGHTEST = 100;
-const round4 = (value) => Math.round(value * 10000) / 10000;
 
 export const UNKNOWN_SURFACE = {
   diffuse: [0.05, 0.05, 0.05],
@@ -288,16 +263,15 @@ const MAX_CONES = 8;
 
 export function pickCones(sets, centre, size) {
   const items = sets.find((set) => !set.visibilityGroup && /^primary/.test(set.name))?.items ?? [];
-  const round = (value) => Math.round(value * 10000) / 10000;
   return items
     .filter((item) => item.transform?.length === 16)
     .slice(0, MAX_CONES)
     .map(({ transform: m, coneIntensity, colorType }) => [
-      round((m[12] - centre[0]) / size),
-      round((m[13] - centre[1]) / size),
-      round((m[14] - centre[2]) / size),
-      round(m[10] / size),
-      round(m[0] / size),
+      round4((m[12] - centre[0]) / size),
+      round4((m[13] - centre[1]) / size),
+      round4((m[14] - centre[2]) / size),
+      round4(m[10] / size),
+      round4(m[0] / size),
       coneIntensity?.[0] ?? 0.2,
       Math.min(Math.max((colorType ?? FIRST_SPOTLIGHT_TYPE) - FIRST_SPOTLIGHT_TYPE, 0), 2),
     ]);
@@ -317,10 +291,8 @@ export function pickLights(sets, centre, size) {
     .sort((a, b) => b.maxScale[0] - a.maxScale[0])
     .slice(0, MAX_LIGHTS)
     .map((item) => [
-      ...item.position.map(
-        (value, axis) => Math.round(((value - centre[axis]) / size) * 10000) / 10000
-      ),
-      Math.round((item.maxScale[0] / size) * 10000) / 10000,
+      ...item.position.map((value, axis) => round4((value - centre[axis]) / size)),
+      round4(item.maxScale[0] / size),
       item.colorType ?? 0,
       item.blinkRate?.[0] ?? 0,
       item.blinkPhase?.[0] ?? 0,
