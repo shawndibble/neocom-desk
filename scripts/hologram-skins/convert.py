@@ -1,3 +1,4 @@
+import io
 import json
 import struct
 import sys
@@ -17,7 +18,13 @@ def header(data):
     return struct.unpack_from("<II", data, 12)
 
 
+PNG = b"\x89PNG"
+
+
 def decode(data):
+    if data[:4] == PNG:
+        rgba = np.asarray(Image.open(io.BytesIO(data)).convert("RGBA"))
+        return "png", np.ascontiguousarray(rgba[:, :, [2, 1, 0, 3]])
     height, width = header(data)
     fourcc = data[84:88]
     if fourcc == b"DX10":
@@ -35,9 +42,8 @@ def resized(plane, size):
 def channel(path, default, size):
     if path is None:
         return np.full((size[1], size[0]), default, dtype=np.uint8)
-    kind, bgra = decode(Path(path).read_bytes())
-    plane = bgra[:, :, 2] if kind == "bc4" else bgra[:, :, 1:4].astype(np.float32).mean(axis=2).astype(np.uint8)
-    return resized(plane, size)
+    _, bgra = decode(Path(path).read_bytes())
+    return resized(bgra[:, :, 2], size)
 
 
 BEVEL_BLUR = 0.8
@@ -70,6 +76,11 @@ def sizeof(path):
 
 
 CELL = 256
+MID_GREY = 128
+
+
+def albedo(path, size):
+    return colour(path, size) if path else np.full((size[1], size[0], 3), MID_GREY, dtype=np.uint8)
 
 
 def colour(path, size):
@@ -78,17 +89,13 @@ def colour(path, size):
     return np.asarray(Image.fromarray(rgb, "RGB").resize(size, Image.LANCZOS))
 
 
-METAL_FROM = 0.2
-METAL_RANGE = 0.2
+PLAIN_FRESNEL = 56
 
 
-def decal_colour(item, size):
-    albedo = colour(item["albedo"], size).astype(np.float32)
-    if not item.get("fresnel"):
-        return albedo.astype(np.uint8)
-    fresnel = colour(item["fresnel"], size).astype(np.float32)
-    weight = np.clip((fresnel.mean(axis=2, keepdims=True) / 255 - METAL_FROM) / METAL_RANGE, 0, 1)
-    return (albedo * (1 - weight) + fresnel * weight).astype(np.uint8)
+def decal_cell(item, size):
+    paint = np.dstack([colour(item["albedo"], size), red_plane(item["mask"], size)])
+    shine = colour(item["fresnel"], size) if item.get("fresnel") else np.full((size[1], size[0], 3), PLAIN_FRESNEL, dtype=np.uint8)
+    return np.hstack([paint, np.dstack([shine, np.full((size[1], size[0]), 255, dtype=np.uint8)])])
 
 
 def red_plane(path, size):
@@ -103,10 +110,7 @@ def decals(manifest_path, out_dir):
     for entry in manifest:
         try:
             size = (CELL, CELL)
-            cells = [
-                np.dstack([decal_colour(item, size), red_plane(item["mask"], size)])
-                for item in entry["items"]
-            ]
+            cells = [decal_cell(item, size) for item in entry["items"]]
             Image.fromarray(np.vstack(cells), "RGBA").save(
                 out / f"{entry['name']}.webp", "WEBP", lossless=True, quality=80, method=4, exact=True
             )
@@ -121,18 +125,19 @@ def main(manifest_path, out_dir):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     for entry in manifest:
-        first = next((entry[key] for key in ("albedo", "material", "roughness", "glow", "normal") if entry.get(key)), None)
+        first = next((entry[key] for key in ("albedo", "material", "roughness", "glow", "paint", "dirt", "normal") if entry.get(key)), None)
         if first is None:
             continue
         size = sizeof(first)
-        planes = [
-            channel(entry["albedo"], 128, size),
-            channel(entry["material"], 0, size),
+        paint = np.dstack([albedo(entry["albedo"], size), channel(entry["material"], 0, size)])
+        Image.fromarray(paint, "RGBA").save(out / f"{entry['name']}.webp", "WEBP", quality=82, method=6, exact=True)
+        surface = np.dstack([
             channel(entry["roughness"], 200, size),
+            channel(entry["paint"], 0, size),
+            channel(entry["dirt"], 0, size),
             channel(entry["glow"], 0, size),
-        ]
-        image = Image.fromarray(np.dstack(planes), "RGBA")
-        image.save(out / f"{entry['name']}.webp", "WEBP", quality=70, method=6, exact=True)
+        ])
+        Image.fromarray(surface, "RGBA").save(out / f"{entry['name']}.s.webp", "WEBP", lossless=True, quality=80, method=4, exact=True)
         flat = normal(entry["normal"], size) if entry.get("normal") else None
         if flat is not None:
             Image.fromarray(flat, "RGB").save(out / f"{entry['name']}.n.webp", "WEBP", lossless=True, quality=80, method=4)

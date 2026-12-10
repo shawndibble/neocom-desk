@@ -1,16 +1,17 @@
 import { HOLOGRAM_SKINS_URL } from './skinsUrl';
+type Rgb = [number, number, number];
+
 export interface SkinMaterial {
-  color: [number, number, number];
-  metal: number;
-  rough: number;
+  diffuse: Rgb;
+  fresnel: Rgb;
+  dust: Rgb;
+  gloss: number;
 }
 
 export interface SkinColors {
   materials: SkinMaterial[];
-  primary: [number, number, number];
-  secondary: [number, number, number];
-  tertiary: [number, number, number];
-  spotlight?: [number, number, number][];
+  glow: Rgb;
+  spotlight?: Rgb[];
 }
 
 export type Cone = [
@@ -39,11 +40,12 @@ export interface SkinDecal {
 }
 
 export function skinBitmaps(skin: Skin): (ImageBitmap | null | undefined)[] {
-  return [...skin.sets, ...skin.normals, skin.decals?.atlas];
+  return [...skin.sets, ...skin.surfaces, ...skin.normals, skin.decals?.atlas];
 }
 
 export interface Skin {
   sets: (ImageBitmap | null)[];
+  surfaces: (ImageBitmap | null)[];
   normals: (ImageBitmap | null)[];
   colors: SkinColors;
   engines: number[][];
@@ -59,6 +61,7 @@ interface SkinIndex {
   lights?: Record<string, Light[]>;
   cones?: Record<string, Cone[]>;
   normals?: Record<string, string>;
+  surfaces?: Record<string, string>;
   decals?: Record<string, { file: string; items: SkinDecal[] }>;
   factions: Record<string, SkinColors>;
 }
@@ -90,7 +93,8 @@ export async function loadSkin(
 ): Promise<Skin | null> {
   const skins = await loadIndex();
   const [hull, faction] = skins?.types[typeId] ?? [];
-  const names = hull === undefined ? undefined : skins?.hulls[hull];
+  const names =
+    hull === undefined ? undefined : (skins?.hulls[`${hull}__${faction}`] ?? skins?.hulls[hull]);
   const colors = faction === undefined ? undefined : skins?.factions[faction];
   if (!names || !colors || names.length !== partCount) return null;
   const cache = new Map<string, Promise<ImageBitmap>>();
@@ -111,14 +115,17 @@ export async function loadSkin(
   };
   const normalFiles = skins?.normals ?? {};
   const wanted = names.map((name) => (name === null ? null : image(name)));
-  const wantedNormals = names.map((name) => {
-    const file = name === null ? undefined : normalFiles[name];
-    if (file === undefined) return null;
-    return image(file).catch((error: unknown) => {
-      if (signal.aborted) throw error;
-      return null;
+  const optional = (files: Record<string, string>) =>
+    names.map((name) => {
+      const file = name === null ? undefined : files[name];
+      if (file === undefined) return null;
+      return image(file).catch((error: unknown) => {
+        if (signal.aborted) throw error;
+        return null;
+      });
     });
-  });
+  const wantedNormals = optional(normalFiles);
+  const wantedSurfaces = optional(skins?.surfaces ?? {});
   const decalEntry = skins?.decals?.[`${hull}__${faction}`];
   const wantedDecals = decalEntry
     ? fetch(`${BASE}decals/${decalEntry.file}.webp`, { signal })
@@ -133,12 +140,13 @@ export async function loadSkin(
           return null;
         })
     : Promise.resolve(null);
-  const [settled, settledNormals, [settledAtlas]] = await Promise.all([
+  const [settled, settledNormals, settledSurfaces, [settledAtlas]] = await Promise.all([
     Promise.allSettled(wanted),
     Promise.allSettled(wantedNormals),
+    Promise.allSettled(wantedSurfaces),
     Promise.allSettled([wantedDecals]),
   ]);
-  const all = [...settled, ...settledNormals, settledAtlas];
+  const all = [...settled, ...settledNormals, ...settledSurfaces, settledAtlas];
   const failed = all.find((result) => result.status === 'rejected');
   if (failed) {
     for (const result of all) if (result.status === 'fulfilled') result.value?.close();
@@ -148,9 +156,11 @@ export async function loadSkin(
     result.status === 'fulfilled' ? result.value : null;
   const sets = settled.map(bitmap);
   const normals = settledNormals.map(bitmap);
+  const surfaces = settledSurfaces.map(bitmap);
   const atlas = bitmap(settledAtlas);
   return {
     sets,
+    surfaces,
     normals,
     colors,
     engines: skins?.engines?.[hull ?? ''] ?? [],

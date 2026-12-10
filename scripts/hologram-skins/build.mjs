@@ -8,16 +8,17 @@ import { parseArgs } from 'node:util';
 import { readDecalSets, readSpotlightSets, readSpriteSets } from './blackLights.mjs';
 import { hullFrame, readEngines } from './boosters.mjs';
 import {
+  factionSet,
+  parseResPathInsert,
   pickDecals,
   pickCones,
   pickLights,
   parseFactionColors,
   parseFactionLogos,
-  parseFactionMaterials,
+  parseColor,
+  parseFactionArea,
   parseMaterial,
-  surfaceFromMaterial,
-  surfaceOf,
-  tintBaseMetals,
+  UNKNOWN_SURFACE,
   partSets,
 } from '../lib/hologramSkins.mjs';
 
@@ -59,7 +60,9 @@ if (build === undefined)
   throw new Error('No SDE yet: run `node pipeline/main.ts download` in the hologram checkout');
 const tables = await sde.readTables(await sde.downloadSde(sdeDir, values.server, build));
 const typeHulls = sde.typeHulls(tables);
-const open = resources.openResources(cacheDir, await resources.loadIndex(cacheDir, build));
+const index = await resources.loadIndex(cacheDir, build);
+const open = resources.openResources(cacheDir, index);
+const exists = (path) => index.has(path.toLowerCase());
 
 const only = values.only ? new Set(values.only.split(',')) : null;
 const types = {};
@@ -70,6 +73,8 @@ for (const [typeId, hullName] of typeHulls) {
 }
 
 const hulls = {};
+const hullParts = {};
+const inserts = {};
 const engines = {};
 const lights = {};
 const cones = {};
@@ -115,8 +120,7 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     if (parts.some((set) => set === null)) {
       problems.push(`${hullName}: a part has no albedo, so it stays unskinned`);
     }
-    for (const set of parts) if (set) sets.set(set.name, set);
-    hulls[hullName] = parts.map((set) => set?.name ?? null);
+    hullParts[hullName] = parts;
   } catch (error) {
     problems.push(`${hullName}: ${error.message}`);
   }
@@ -125,16 +129,15 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
 const surfaces = new Map();
 async function readSurface(name) {
   if (!surfaces.has(name)) {
-    let surface = surfaceOf(name);
+    let surface = UNKNOWN_SURFACE;
     try {
       const parsed = parseMaterial(
-        name,
         await open(`res:/dx9/model/spaceobjectfactory/materials/${name}.black`)
       );
-      if (parsed) surface = surfaceFromMaterial(parsed);
-      else problems.push(`material ${name}: unexpected layout, guessed from its name`);
+      if (parsed) surface = parsed;
+      else problems.push(`material ${name}: unexpected layout, drawn as plain grey`);
     } catch (error) {
-      problems.push(`material ${name}: ${error.message}, guessed from its name`);
+      problems.push(`material ${name}: ${error.message}, drawn as plain grey`);
     }
     surfaces.set(name, surface);
   }
@@ -147,17 +150,15 @@ for (const faction of new Set(Object.values(types).map(([, name]) => name))) {
     const bytes = await open(`res:/dx9/model/spaceobjectfactory/factions/${faction}.black`);
     const colors = parseFactionColors(bytes);
     factionLogos[faction] = parseFactionLogos(bytes);
-    const materials = parseFactionMaterials(bytes);
-    if (colors) {
+    inserts[faction] = parseResPathInsert(bytes);
+    const area = parseFactionArea(bytes);
+    if (colors && area) {
       factions[faction] = {
         ...colors,
-        materials: tintBaseMetals(
-          faction,
-          await Promise.all((materials ?? []).map(readSurface)),
-          colors.primary
-        ),
+        glow: parseColor(bytes, area.glow) ?? [0, 0, 0],
+        materials: await Promise.all(area.materials.map(readSurface)),
       };
-    } else problems.push(`faction ${faction}: no colours`);
+    } else problems.push(`faction ${faction}: no ${colors ? 'materials' : 'colours'}`);
   } catch (error) {
     problems.push(`faction ${faction}: ${error.message}`);
   }
@@ -171,13 +172,22 @@ for (const [hullName, faction] of Object.values(types)) {
   if (picked.length > 0) decalPicks[key] = picked;
 }
 
+for (const [hullName, faction] of Object.values(types)) {
+  const parts = hullParts[hullName];
+  if (!parts) continue;
+  const worn = parts.map((set) => set && factionSet(set, inserts[faction], exists));
+  const own = worn.some((set, i) => set !== parts[i]);
+  for (const set of worn) if (set) sets.set(set.name, set);
+  hulls[own ? `${hullName}__${faction}` : hullName] = worn.map((set) => set?.name ?? null);
+}
+
 const out = resolve(values.out);
 const raw = join(out, '.raw');
 await mkdir(raw, { recursive: true });
 const manifest = [];
 for (const set of sets.values()) {
   const entry = { name: set.name };
-  for (const key of ['albedo', 'material', 'roughness', 'glow', 'normal']) {
+  for (const key of ['albedo', 'material', 'roughness', 'glow', 'paint', 'dirt', 'normal']) {
     entry[key] = null;
     if (!set[key]) continue;
     try {
@@ -239,6 +249,7 @@ execFileSync(
 
 const hashed = new Map();
 const normals = {};
+const surfaceFiles = {};
 for (const { name } of manifest) {
   const file = join(out, 'sets', `${name}.webp`);
   const hash = createHash('md5')
@@ -247,14 +258,18 @@ for (const { name } of manifest) {
     .slice(0, 8);
   await rename(file, join(out, 'sets', `${name}.${hash}.webp`));
   hashed.set(name, `${name}.${hash}`);
-  const normalFile = join(out, 'sets', `${name}.n.webp`);
-  if (existsSync(normalFile)) {
-    const normalHash = createHash('md5')
-      .update(await readFile(normalFile))
+  for (const [suffix, files] of [
+    ['n', normals],
+    ['s', surfaceFiles],
+  ]) {
+    const extra = join(out, 'sets', `${name}.${suffix}.webp`);
+    if (!existsSync(extra)) continue;
+    const extraHash = createHash('md5')
+      .update(await readFile(extra))
       .digest('hex')
       .slice(0, 8);
-    await rename(normalFile, join(out, 'sets', `${name}.${normalHash}.n.webp`));
-    normals[`${name}.${hash}`] = `${name}.${normalHash}.n`;
+    await rename(extra, join(out, 'sets', `${name}.${extraHash}.${suffix}.webp`));
+    files[`${name}.${hash}`] = `${name}.${extraHash}.${suffix}`;
   }
 }
 const decalEntries = {};
@@ -289,6 +304,7 @@ await writeFile(
     lights,
     cones,
     normals,
+    surfaces: surfaceFiles,
     decals: decalEntries,
     factions,
   })

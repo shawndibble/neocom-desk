@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { readDecalSets } from '../hologram-skins/blackLights.mjs';
 import {
   parseFactionColors,
-  surfaceOf,
+  factionSet,
+  insertedPath,
+  parseResPathInsert,
+  parseColor,
+  parseFactionArea,
   parseMaterial,
-  surfaceFromMaterial,
-  tintBaseMetals,
+  UNKNOWN_SURFACE,
   findEngines,
   pickLights,
   pickDecals,
@@ -82,13 +85,85 @@ describe('textureSetOf', () => {
       { name: 'MaterialMap', resFilePath: 'res:/m.dds' },
       { name: 'DirtMap', resFilePath: 'res:/d.dds' },
     ]);
-    expect(set).toMatchObject({ material: 'res:/m.dds', roughness: null, glow: null });
+    expect(set).toMatchObject({
+      material: 'res:/m.dds',
+      roughness: null,
+      glow: null,
+      paint: null,
+      dirt: 'res:/d.dds',
+    });
     expect(set?.name).toMatch(/^mf4_t1-[0-9a-f]{6}$/);
     expect(textureSetOf([{ name: 'NormalMap', resFilePath: 'x' }])).toBeNull();
   });
 
   it('tells two albedos with the same file name apart', () => {
     expect(skinSetName('res:/a/x_a.dds')).not.toBe(skinSetName('res:/b/x_a.dds'));
+  });
+});
+
+describe('factionSet', () => {
+  const set = {
+    name: 'cf3_t2-0b2075',
+    albedo: 'res:/dx9/model/ship/caldari/frigate/cf3/cf3_t2_a.dds',
+    material: 'res:/dx9/model/ship/caldari/frigate/cf3/cf3_t2_m.dds',
+    roughness: null,
+  };
+  const own = 'res:/dx9/model/ship/caldari/frigate/cf3/ishukone/cf3_t2_ishukone_m.dds';
+
+  it('puts the faction in a folder and before the map letter of a path', () => {
+    expect(insertedPath(set.material, 'ishukone')).toBe(own);
+    expect(insertedPath('plain.dds', 'ishukone')).toBeNull();
+  });
+
+  it('swaps in the maps the faction has its own copy of, under a name of its own', () => {
+    const worn = factionSet(set, 'ishukone', (path) => path === own);
+    expect(worn).toEqual({ ...set, name: 'cf3_t2-0b2075-ishukone', material: own });
+  });
+
+  it('is the same set for a faction without an insert, or without files of its own', () => {
+    expect(factionSet(set, null, () => true)).toBe(set);
+    expect(factionSet(set, 'ishukone', () => false)).toBe(set);
+  });
+});
+
+describe('parseResPathInsert', () => {
+  function factionFile(members) {
+    const names = ['EveSOFDataFaction'];
+    const id = (text) => (names.includes(text) ? names.indexOf(text) : names.push(text) - 1);
+    const body = Buffer.alloc(members.length * 4);
+    members.forEach(([name, value], i) => {
+      body.writeUInt16LE(id(name), i * 4);
+      body.writeUInt16LE(id(value), i * 4 + 2);
+    });
+    const head = Buffer.alloc(10);
+    head.writeUInt32LE(1, 0);
+    head.writeUInt32LE(2 + body.length, 4);
+    return Buffer.concat([
+      Buffer.alloc(8),
+      table(names, 'latin1'),
+      table([], 'utf16le'),
+      head,
+      body,
+    ]);
+  }
+
+  it('reads the insert a faction names after its name and description', () => {
+    const file = factionFile([
+      ['name', 'ishukone'],
+      ['description', 'caldari'],
+      ['resPathInsert', 'ishukone'],
+      ['areaTypes', 'x'],
+    ]);
+    expect(parseResPathInsert(file)).toBe('ishukone');
+  });
+
+  it('is null for a faction without one', () => {
+    const file = factionFile([
+      ['name', 'soebase'],
+      ['description', 'soe'],
+      ['areaTypes', 'x'],
+    ]);
+    expect(parseResPathInsert(file)).toBeNull();
   });
 });
 
@@ -114,117 +189,131 @@ describe('partSets', () => {
   });
 });
 
-describe('surfaceOf', () => {
-  it('reads a dark brushed metal as dark, metallic and fairly rough', () => {
-    const surface = surfaceOf('grey_gunmetal_brushed');
-    expect(surface.metal).toBeGreaterThan(0.6);
-    expect(surface.color.every((channel) => channel < 0.4)).toBe(true);
-  });
-
-  it('reads an enamel as saturated paint with no metal', () => {
-    const red = surfaceOf('red_revolution_enamel');
-    const yellow = surfaceOf('yellow_industrial_enamel');
-    expect(red.metal).toBe(0);
-    expect(red.color[0]).toBeGreaterThan(red.color[1] * 2);
-    expect(yellow.color[0]).toBeGreaterThan(yellow.color[2] * 2);
-  });
-
-  it('makes polished surfaces glossier than matt ones', () => {
-    expect(surfaceOf('black_obsidian_polished').rough).toBeLessThan(
-      surfaceOf('white_bone_matt').rough
-    );
-  });
-
-  it('falls back to a neutral grey for a name it does not know', () => {
-    const surface = surfaceOf('sanshabase_blend_01');
-    expect(surface.color).toHaveLength(3);
-    expect(surface.metal).toBeGreaterThanOrEqual(0);
-  });
-
-  it('reads blued steel as a dark metal, not a saturated blue', () => {
-    const surface = surfaceOf('blue_bluedsteel_metallic');
-    expect(surface.metal).toBeGreaterThan(0.6);
-    expect(Math.max(...surface.color)).toBeLessThan(0.3);
-  });
-
-  it('reads rust as a mid-dark orange brown', () => {
-    const [red, green, blue] = surfaceOf('brown_rust_matt').color;
-    expect(red).toBeGreaterThan(green);
-    expect(green).toBeGreaterThan(blue);
-  });
-
-  it('reads gunmetal and darksteel as dark grey, not black, with darksteel the lighter', () => {
-    const gunmetal = surfaceOf('black_gunmetal_brushed').color;
-    const darksteel = surfaceOf('grey_darksteel_brushed').color;
-    expect(gunmetal[0]).toBeGreaterThan(0.15);
-    expect(darksteel[0]).toBeGreaterThan(gunmetal[0]);
-    expect(darksteel[0]).toBeLessThan(0.5);
-  });
-});
-
 describe('parseMaterial', () => {
-  function material(name, diffuse, fresnel, gloss) {
-    const start = 167 + name.length;
-    const bytes = Buffer.alloc(start + 120);
-    const put = (at, values) => values.forEach((value, i) => bytes.writeFloatLE(value, at + i * 4));
-    put(start, [...diffuse, 1]);
-    put(start + 32, [0.02, 0.02, 0.02, 1]);
-    put(start + 64, [...fresnel, 1]);
-    bytes.writeFloatLE(gloss, start + 96);
-    return bytes;
+  function materialFile(parameters) {
+    const names = ['EveSOFDataMaterial', 'EveSOFDataParameter', 'name', 'value'];
+    const objects = Object.entries(parameters).map(([name, values], i) => {
+      names.push(name);
+      const object = Buffer.alloc(values ? 32 : 14);
+      object.writeUInt32LE(i + 2, 0);
+      object.writeUInt32LE(values ? 24 : 6, 4);
+      object.writeUInt16LE(1, 8);
+      object.writeUInt16LE(2, 10);
+      object.writeUInt16LE(names.length - 1, 12);
+      if (!values) return object;
+      object.writeUInt16LE(3, 14);
+      [...values, 1].slice(0, 4).forEach((value, c) => object.writeFloatLE(value, 16 + c * 4));
+      return object;
+    });
+    return Buffer.concat([
+      Buffer.alloc(8),
+      table(names, 'latin1'),
+      table([], 'utf16le'),
+      ...objects,
+    ]);
   }
 
-  it('reads the diffuse colour, the fresnel colour and the gloss', () => {
+  it('reads the diffuse, fresnel and dust colours and the gloss as the file gives them', () => {
     const parsed = parseMaterial(
-      'brown_rust_matt',
-      material('brown_rust_matt', [0.133, 0.053, 0.023], [0.09, 0.058, 0.019], 0.273)
+      materialFile({
+        DiffuseColor: [0, 0, 0],
+        DustDiffuseColor: [0.025, 0.022, 0.018],
+        FresnelColor: [0.578, 0.434, 0.258],
+        Gloss: [0.5915, 0, 0],
+      })
     );
-    expect(parsed.diffuse[0]).toBeCloseTo(0.133, 3);
-    expect(parsed.fresnel[1]).toBeCloseTo(0.058, 3);
-    expect(parsed.gloss).toBeCloseTo(0.273, 3);
+    expect(parsed).toEqual({
+      diffuse: [0, 0, 0],
+      fresnel: [0.578, 0.434, 0.258],
+      dust: [0.025, 0.022, 0.018],
+      gloss: 0.5915,
+    });
   });
 
-  it('gives nothing for a file that does not have the layout', () => {
-    expect(parseMaterial('x', Buffer.alloc(40))).toBeNull();
+  it('reads a colour the file leaves out as black, and one brighter than white as it is', () => {
+    const parsed = parseMaterial(
+      materialFile({ DiffuseColor: [1.73, 8.35, 10], FresnelColor: null, Gloss: null })
+    );
+    expect(parsed).toMatchObject({ diffuse: [1.73, 8.35, 10], fresnel: [0, 0, 0], gloss: 0 });
+  });
+
+  it('gives a material without a dust colour the usual dust', () => {
+    const parsed = parseMaterial(
+      materialFile({
+        DiffuseColor: [0.1, 0.1, 0.1],
+        FresnelColor: [0.04, 0.04, 0.04],
+        Gloss: [0.5],
+      })
+    );
+    expect(parsed.dust).toEqual(UNKNOWN_SURFACE.dust);
+  });
+
+  it('gives nothing for a file without the three it needs', () => {
+    expect(parseMaterial(materialFile({ DiffuseColor: [0.1, 0.1, 0.1] }))).toBeNull();
+    expect(parseMaterial(Buffer.alloc(40))).toBeNull();
   });
 });
 
-describe('surfaceFromMaterial', () => {
-  it('colours a metal by its fresnel, as gold keeps its colour there and not in the diffuse', () => {
-    const gold = surfaceFromMaterial({
-      diffuse: [0.0144, 0.011, 0.008],
-      fresnel: [0.991, 0.617, 0.3],
-      gloss: 0.819,
+describe('parseFactionArea', () => {
+  function areaFile(areas) {
+    const names = ['EveSOFDataAreaMaterial', 'colorType', 'material1', 'material2', 'material3'];
+    names.push('material4');
+    const id = (name) => {
+      if (!names.includes(name)) names.push(name);
+      return names.indexOf(name);
+    };
+    const parts = areas.map(({ area, materials, colorType }, i) => {
+      const members = Buffer.alloc(materials.length * 4 + (colorType === undefined ? 0 : 6));
+      materials.forEach((material, slot) => {
+        members.writeUInt16LE(id(`material${slot + 1}`), slot * 4);
+        members.writeUInt16LE(id(material), slot * 4 + 2);
+      });
+      if (colorType !== undefined) {
+        members.writeUInt16LE(1, materials.length * 4);
+        members.writeUInt32LE(colorType, materials.length * 4 + 2);
+      }
+      const object = Buffer.alloc(12 + members.length);
+      object.writeUInt16LE(id(area), 0);
+      object.writeUInt32LE(i + 1, 2);
+      object.writeUInt32LE(2 + members.length, 6);
+      object.writeUInt16LE(0, 10);
+      members.copy(object, 12);
+      return object;
     });
-    expect(gold.metal).toBe(1);
-    expect(gold.color[0]).toBeGreaterThan(0.9);
-    expect(gold.color[0]).toBeGreaterThan(gold.color[2] + 0.2);
+    return Buffer.concat([Buffer.alloc(8), table(names, 'latin1'), table([], 'utf16le'), ...parts]);
+  }
+  const four = ['black_satin_matt', 'copper_brushed', 'brass_brushed', 'grey_steel_brushed'];
+
+  it('reads the four materials of the Primary area, and glows in the Hull colour by default', () => {
+    expect(parseFactionArea(areaFile([{ area: 'Primary', materials: four }]))).toEqual({
+      materials: four,
+      glow: 'Hull',
+    });
   });
 
-  it('keeps the diffuse colour of a paint that reflects less than it scatters', () => {
-    const ivory = surfaceFromMaterial({
-      diffuse: [0.78, 0.651, 0.514],
-      fresnel: [0.188, 0.202, 0.223],
-      gloss: 0.348,
-    });
-    expect(ivory.color).toEqual([0.893, 0.823, 0.739]);
+  it('takes the Primary area, not one that comes before it, and the colour type it names', () => {
+    const file = areaFile([
+      { area: 'Glass', materials: ['glass_caldari'], colorType: 13 },
+      { area: 'Primary', materials: four, colorType: 1 },
+    ]);
+    expect(parseFactionArea(file)).toEqual({ materials: four, glow: 'Secondary' });
+  });
+
+  it('gives nothing for a faction whose Primary area lacks a material', () => {
+    expect(
+      parseFactionArea(areaFile([{ area: 'Primary', materials: four.slice(0, 3) }]))
+    ).toBeNull();
   });
 });
 
-describe('tintBaseMetals', () => {
-  const dark = { color: [0.14, 0.14, 0.14], metal: 0.4, rough: 0.5 };
-  const paint = { color: [0.7, 0.07, 0.06], metal: 0, rough: 0.3 };
-  const primary = [0.7, 0.35, 0.17];
-
-  it('pulls a dark neutral metal toward the faction primary on a base faction', () => {
-    const [tinted] = tintBaseMetals('minmatarbase', [dark], primary);
-    expect(tinted.color[0]).toBeGreaterThan(tinted.color[2]);
-    expect(tinted.color[0]).toBeGreaterThan(0.25);
-  });
-
-  it('leaves saturated paints and non-base factions alone', () => {
-    expect(tintBaseMetals('minmatarbase', [paint], primary)).toEqual([paint]);
-    expect(tintBaseMetals('prospecting', [dark], primary)).toEqual([dark]);
+describe('parseColor', () => {
+  it('reads one named colour of the colour set, brighter than white included', () => {
+    const file = colorSetFile([
+      ['Primary', [0.7, 0, 0]],
+      ['Hull', [1.573, 4.657, 4.842]],
+    ]);
+    expect(parseColor(file, 'Hull')).toEqual([1.573, 4.657, 4.842]);
+    expect(parseColor(file, 'Glass')).toBeNull();
   });
 });
 
@@ -380,7 +469,7 @@ describe('pickDecals', () => {
     ]);
   });
 
-  it('gives a logo its fresnel map and leaves a marking without one', () => {
+  it('gives a logo the fresnel map of its faction and a marking its own', () => {
     const marking = decal({
       textures: [...textures, { name: 'DecalFresnelMap', resFilePath: 'res:/f.dds' }],
     });
@@ -390,7 +479,7 @@ describe('pickDecals', () => {
     const base = { position: [0, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1] };
     const items = [marking, { name: 'primary_logo_right', usage: 6, ...base }];
     const picked = pickDecals([{ name: 'primary', items }], [0, 0, 0], 1, logos);
-    expect(picked.map(({ fresnel }) => fresnel)).toEqual(['res:/p_f.dds', undefined]);
+    expect(picked.map(({ fresnel }) => fresnel)).toEqual(['res:/p_f.dds', 'res:/f.dds']);
   });
 
   it('puts the logos before the markings', () => {

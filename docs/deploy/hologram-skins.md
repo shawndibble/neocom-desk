@@ -3,10 +3,10 @@
 The Fitting Ring's centre ship has two data sources. A new ship (or a CCP retexture) needs one or
 both, by hand, a few times a year at most. Nothing here is automated, and CI does not do it.
 
-| Layer | What it is                                                                           | Where it lives                                                                          | Updated by                        |
-| ----- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------- |
-| Hull  | the turnable mesh, its normal maps, the backdrop and the type-to-hull index          | the `@eveshipfit/hologram` npm package, copied into the build at `/hologram/`           | bumping the package               |
-| Skin  | the albedo, material, roughness and glow textures, the faction colours and materials | `neocom-snapshots` R2 bucket under `hologram-skins/`, served from `data.neocomdesk.com` | `scripts/hologram-skins/` (below) |
+| Layer | What it is                                                                                                    | Where it lives                                                                             | Updated by                        |
+| ----- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------- |
+| Hull  | the turnable mesh, its normal maps, the backdrop and the type-to-hull index                                   | the `@eveshipfit/hologram` npm package, copied into the build at `/hologram/`              | bumping the package               |
+| Skin  | the albedo, material, gloss, paint-mask, dirt and glow textures, and each faction's materials and glow colour | `neocom-snapshots` R2 bucket under `hologram-skins/v2/`, served from `data.neocomdesk.com` | `scripts/hologram-skins/` (below) |
 
 Decision record: `docs/context/decisions/20261207-115454-the-fitting-ring-draws-its-ship-with-the.md`.
 
@@ -17,8 +17,8 @@ Each layer degrades on its own, so nothing breaks while you catch up:
 - **No hull for the type** (`hologram.ship(typeId)` is undefined): the ring shows CCP's static render.
 - **Hull but no skin** (the type is not in `skins.json`, or its hull has a different number of parts than the
   skin lists): the ring stays the hologram.
-- **Skin but an unknown faction or material:** it renders with the name-based colour guess in
-  `scripts/lib/hologramSkins.mjs` (`surfaceOf`) and the build prints a `guessed from its name` line.
+- **Skin but a material file the build cannot read:** that material is drawn as plain grey and the build
+  prints a `drawn as plain grey` line. A faction without a `Primary` area or a colour set gets no skin.
 
 ## 1. The hull: bump the package
 
@@ -65,9 +65,9 @@ game build has shipped** so the SDE and index are the new build's; the build rea
      map but have different albedos, so one texture set is picked for both. Look at that ship; fix by hand
      only if it is wrong.
    - `<hull>: a part has no albedo, so it stays unskinned`: that part stays hologram.
-   - `faction <name>: no colours` or `material <name>: ... guessed from its name`: a new faction or material.
-     If the guess looks wrong on the ship, add the name to `TONE_OVERRIDES` or the colour tables in
-     `scripts/lib/hologramSkins.mjs`, with a test in `hologramSkins.test.mjs`.
+   - `faction <name>: no colours` / `no materials`, or `material <name>: ... drawn as plain grey`: CCP changed
+     the layout of a faction or material file. Fix the reader (`parseFactionArea`, `parseColor`,
+     `parseMaterial` in `scripts/lib/hologramSkins.mjs`) with a test; never add a colour by hand.
 3. Look at the new ship. The quickest way is to serve `.cache/hologram-skins` locally, or upload (below) and open
    the ship on a page of an allowed origin. Compare with the in-game render (the SKINs tab of the Show Info
    window is a good reference): overall tone, the paint colours, and whether the glow lights are present.
@@ -78,7 +78,7 @@ game build has shipped** so the SDE and index are the new build's; the build rea
    node scripts/hologram-skins/upload.mjs
    ```
 
-   It writes `hologram-skins/sets/<name>.<hash>.webp` (immutable) and then `hologram-skins/skins.json`
+   It writes `hologram-skins/v2/sets/<name>.<hash>.webp` (immutable) and then `hologram-skins/v2/skins.json`
    (cached five minutes) to `neocom-snapshots`, through the logged-in wrangler session. Sets are content-hashed,
    so re-uploading unchanged ones is harmless, and a retextured set gets a new name. Old sets stay in the
    bucket and cost almost nothing; the lifecycle rules only purge `contract-offers/` and `courier-contracts/`.
@@ -95,16 +95,16 @@ would drop every other ship's skin. Always upload the output of a full build.
 
 - `skins.json` has the new type under `types` and its hull under `hulls`, and `engines` and `lights` entries for the hull (a hull with spotlights also has a `cones` entry, a hull without has none: position, length, width, intensity and a 0-2 index into the faction's `spotlight` colours) (empty is fine for a hull without boosters or lights; a hull that was never in them shows no flames or lights) (the array length must equal the
   hull's part count, or the client ignores the skin).
-- One ship from each faction family still looks right. The racial base factions (names ending in `base`)
-  tint their dark neutral metals with the faction primary colour (`tintBaseMetals`); if CCP adds a racial
-  faction under another naming scheme, its Tech 1 hulls will look near-black until it is added there.
+- One ship from each faction family still looks right against the in-game render. The colours are CCP's own:
+  the four materials of the faction's `Primary` area (diffuse, fresnel, dust, gloss), picked per pixel by the
+  MaterialMap, times the AlbedoMap. A ship that looks wrong is a reader or shader bug, not a value to tune.
 - The materials are read from `res:/dx9/model/spaceobjectfactory/materials/<name>.black`; a layout change in
   those files shows up as `unexpected layout` lines for every material.
 
 ## When CCP changes the texture format
 
-`scripts/hologram-skins/convert.py` decodes BC1, BC3, BC4, BC5 and BC7 with `texture2ddecoder`, and packs the
-albedo, material, roughness and glow into one WebP (the four channels) at the albedo's own size, up to 2048 px,
+`scripts/hologram-skins/convert.py` decodes BC1, BC3, BC4, BC5 and BC7 with `texture2ddecoder`, and writes two
+WebPs per set at the albedo's own size, up to 2048 px: `<set>.<hash>.webp` (the AlbedoMap in colour, the MaterialMap in alpha) and `<set>.<hash>.s.webp` (RoughnessMap, PaintMaskMap, DirtMap and GlowMap in the four channels, lossless, listed under `surfaces`),
 and writes the client's NormalMap beside it as `<set>.<hash>.n.webp` (BC5, x and y, lossless, with the bevels softened by `BEVEL_BLUR` and `BEVEL_GAIN`). A new compression format
 fails loudly in that script, except for a normal map in another format, which would read wrong rather than fail.
 The build lists them in `normals` (set name to normal file); each normal file is hashed on its own bytes. The upload skips files already on R2, which is safe
