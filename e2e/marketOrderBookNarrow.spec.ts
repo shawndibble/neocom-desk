@@ -123,6 +123,18 @@ function labelLines(cells: CellBox[], tolerance = 1): string[][] {
   return lines(cells, tolerance).map((line) => line.map((cell) => cell.label));
 }
 
+async function expectUnitsTitledCard(page: Page, row: { cells: CellBox[] }) {
+  expect(labelLines(row.cells, 8)).toEqual([
+    ['Qty', 'Price'],
+    ['Jumps', 'Sec', 'Expires'],
+  ]);
+  const card = page.locator(
+    `table[aria-label="Sell Orders"] tr[data-row-key="${SELL_ORDER.order_id}"]`
+  );
+  await expect(card.locator('td.dt-primary')).toHaveText(/\d units?$/);
+  await expect(card.locator('td.dt-corner')).toHaveText(/\d/);
+}
+
 async function expectCardMenu(page: Page, tableLabel: string, orderId: number) {
   const row = page.locator(`table[aria-label="${tableLabel}"] tr[data-row-key="${orderId}"]`);
   const more = await row.getByRole('button', { name: /^More actions/ }).boundingBox();
@@ -237,7 +249,7 @@ test.describe('Market Browser — order book stacked cards', () => {
     expect(lines(table.cells)).toHaveLength(1);
   });
 
-  test('with Location unticked, Price titles the card rather than doubling as its corner (390px)', async ({
+  test('with Location unticked, the units title the card and Price keeps its corner (390px)', async ({
     page,
   }) => {
     await page.setViewportSize(PHONE);
@@ -249,12 +261,7 @@ test.describe('Market Browser — order book stacked cards', () => {
     await page.getByRole('menuitemcheckbox', { name: 'Location' }).click();
     await page.keyboard.press('Escape');
 
-    const sell = await readRow(page, 'Sell Orders', SELL_ORDER.order_id);
-    expect(labelLines(sell.cells, 8)).toEqual([['Price'], ['Qty', 'Jumps', 'Sec', 'Expires']]);
-    const priceCell = page.locator(
-      `table[aria-label="Sell Orders"] tr[data-row-key="${SELL_ORDER.order_id}"] td.dt-primary`
-    );
-    await expect(priceCell).not.toHaveClass(/dt-corner/);
+    await expectUnitsTitledCard(page, await readRow(page, 'Sell Orders', SELL_ORDER.order_id));
   });
 
   test('Min. Volume, once ticked, rides on the buy card (390px)', async ({ page }) => {
@@ -273,12 +280,14 @@ test.describe('Market Browser — order book stacked cards', () => {
     }
   });
 
-  test('a single-station book drops Location: Price titles the card (390px)', async ({ page }) => {
+  test('a single-station book drops Location: the units title the card (390px)', async ({
+    page,
+  }) => {
     await page.setViewportSize(PHONE);
     await openTritanium(page, { singleStation: true });
 
     const sell = await readRow(page, 'Sell Orders', SELL_ORDER.order_id);
-    expect(labelLines(sell.cells, 8)).toEqual([['Price'], ['Qty', 'Jumps', 'Sec', 'Expires']]);
+    await expectUnitsTitledCard(page, sell);
     for (const cell of sell.cells) expect(cell.clipped, cell.label).toBe(false);
     await expectNoPageOverflow(page);
   });

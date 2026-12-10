@@ -241,8 +241,7 @@ describe('PriceHistoryPanel', () => {
     expect(await screen.findByTestId('chart')).toBeInTheDocument();
     expect(screen.getByTestId('chart')).toHaveTextContent('Tritanium: 2 points');
 
-    await user.click(screen.getByRole('combobox', { name: 'Range' }));
-    await user.click(await screen.findByRole('option', { name: '7 days' }));
+    await user.click(screen.getByRole('button', { name: '7 days' }));
     expect(screen.getByTestId('chart')).toHaveTextContent('Tritanium: 1 points');
   });
 
@@ -259,8 +258,7 @@ describe('PriceHistoryPanel', () => {
       <PriceHistoryPanel regionId={10000002} typeId={34} itemName="Tritanium" now={FIXED_NOW} />
     );
     expect(await screen.findByTestId('chart')).toBeInTheDocument();
-    await user.click(screen.getByRole('combobox', { name: 'Range' }));
-    await user.click(await screen.findByRole('option', { name: '7 days' }));
+    await user.click(screen.getByRole('button', { name: '7 days' }));
     unmount();
 
     usePriceHistoryRange.setState({ hydrated: false });
@@ -269,7 +267,10 @@ describe('PriceHistoryPanel', () => {
     );
     expect(await screen.findByTestId('chart')).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByRole('combobox', { name: 'Range' })).toHaveTextContent('7 days');
+      expect(screen.getByRole('button', { name: '7 days' })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      );
     });
     expect(screen.getByTestId('chart')).toHaveTextContent('Pyerite: 1 points');
     expect((await db.settings.get(PRICE_HISTORY_RANGE_KEY))?.value).toBe('7d');
@@ -322,8 +323,7 @@ describe('PriceHistoryPanel', () => {
       <PriceHistoryPanel regionId={10000002} typeId={34} itemName="Tritanium" now={FIXED_NOW} />
     );
     expect(await screen.findByTestId('chart')).toBeInTheDocument();
-    await user.click(screen.getByRole('combobox', { name: 'Range' }));
-    await user.click(await screen.findByRole('option', { name: '7 days' }));
+    await user.click(screen.getByRole('button', { name: '7 days' }));
     expect(screen.getByTestId('chart')).toHaveTextContent('5 ma points');
   });
 

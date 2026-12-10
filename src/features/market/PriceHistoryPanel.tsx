@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import {
   EmptyState,
   IskAmount,
+  SegmentedControl,
   Select,
   SelectContent,
   SelectItem,
@@ -366,8 +367,13 @@ function RangedHistory({
     return filterPriceHistoryRange(fullMovingAverage, range, now);
   }, [points, range, now]);
 
+  const rangeOptions = PRICE_HISTORY_RANGES.map((r) => ({
+    value: r,
+    label: t(`market.priceHistory.range${r}`),
+  }));
+
   return (
-    <div>
+    <div className="@container">
       <div className="flex flex-col gap-2 px-1 pt-2 pb-2">
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:flex sm:flex-wrap sm:gap-x-4">
           {summary ? (
@@ -411,7 +417,16 @@ function RangedHistory({
             <span className="text-text-dim">{t('market.priceHistory.summaryNone')}</span>
           )}
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+        <div className="grid grid-cols-[minmax(0,1fr)_8rem] gap-2 @2xl:flex @2xl:items-center @2xl:justify-end">
+          <SegmentedControl
+            label={t('market.priceHistory.range')}
+            options={rangeOptions}
+            value={range}
+            onChange={onRangeChange}
+            uppercase={false}
+            fill
+            className="col-span-2 whitespace-nowrap @2xl:order-last @2xl:inline-flex @2xl:w-fit @2xl:shrink-0"
+          />
           {compare && (
             <CompareRegionsPicker
               primaryRegionId={compare.picksPrimary ? 0 : primaryRegionId}
@@ -419,7 +434,7 @@ function RangedHistory({
               required={compare.picksPrimary}
               onChange={compare.onChange}
               regions={compare.regions}
-              className="w-full sm:w-auto"
+              className="w-full min-w-0 @2xl:w-auto"
             />
           )}
           <Select
@@ -429,7 +444,7 @@ function RangedHistory({
             <SelectTrigger
               size="md"
               aria-label={t('market.priceHistory.series')}
-              className="w-full sm:w-32"
+              className={cx('w-full min-w-0 @2xl:w-32', !compare && 'col-span-2')}
             >
               <SelectValue />
             </SelectTrigger>
@@ -437,25 +452,6 @@ function RangedHistory({
               {PRICE_SERIES_CHOICES.map((choice) => (
                 <SelectItem key={choice} value={choice}>
                   {seriesChoiceLabel(t, choice)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={range}
-            onValueChange={(value) => onRangeChange(value as PriceHistoryRange)}
-          >
-            <SelectTrigger
-              size="md"
-              aria-label={t('market.priceHistory.range')}
-              className="w-full sm:w-28"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {PRICE_HISTORY_RANGES.map((r) => (
-                <SelectItem key={r} value={r}>
-                  {t(`market.priceHistory.range${r}`)}
                 </SelectItem>
               ))}
             </SelectContent>

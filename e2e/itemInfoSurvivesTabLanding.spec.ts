@@ -33,10 +33,13 @@ test('a cold ?info= link to a bare tabbed path keeps its modal through the tab l
   await expect(modal).toBeVisible();
 
   await modal.getByRole('tab', { name: 'Market' }).click();
-  await modal.getByRole('combobox', { name: 'Range' }).click();
-  await page.getByRole('option', { name: '90 days' }).click();
+  const range = modal.getByRole('group', { name: 'Range' });
+  await range.getByRole('button', { name: '90 days' }).click();
 
-  await expect(modal.getByRole('combobox', { name: 'Range' })).toHaveText(/90 days/);
+  await expect(range.getByRole('button', { name: '90 days' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
   await expect(modal).toBeVisible();
   await expect(page).toHaveURL(/info=type-34/);
 });
