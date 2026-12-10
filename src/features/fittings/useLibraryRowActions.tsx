@@ -60,6 +60,7 @@ interface LibraryRowActionsOptions {
   onOpen: (row: LibraryRow) => void;
   onRename?: (row: Extract<LibraryRow, { source: 'saved' }>) => void;
   onDelete?: (row: Extract<LibraryRow, { source: 'saved' }>) => void;
+  onSavedToEve?: () => void;
 }
 
 export function useLibraryRowActions({
@@ -68,6 +69,7 @@ export function useLibraryRowActions({
   onOpen,
   onRename,
   onDelete,
+  onSavedToEve,
 }: LibraryRowActionsOptions): {
   itemsFor: (row: LibraryRow) => ReactNode;
   dialog: ReactNode;
@@ -255,7 +257,10 @@ export function useLibraryRowActions({
         characterId={characterId}
         fitting={saving.fitting}
         description={saving.description}
-        onSaved={() => setNotice(t('fittings.libraryMenu.savedToEve'))}
+        onSaved={() => {
+          setNotice(t('fittings.libraryMenu.savedToEve'));
+          onSavedToEve?.();
+        }}
       />
     ) : null;
 
