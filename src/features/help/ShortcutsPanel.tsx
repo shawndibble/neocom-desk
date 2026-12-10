@@ -100,6 +100,18 @@ export function ShortcutsPanel() {
           <Row label={t('shortcuts.saveFittingAsNew')}>
             <kbd className={KBD}>{modChordDisplayKey(apple, 'S', { shift: true })}</kbd>
           </Row>
+          <Row label={t('shortcuts.undoFitEdit')}>
+            <kbd className={KBD}>{modChordDisplayKey(apple, 'Z')}</kbd>
+          </Row>
+          <Row label={t('shortcuts.redoFitEdit')}>
+            <kbd className={KBD}>{modChordDisplayKey(apple, 'Z', { shift: true })}</kbd>
+            {!apple && (
+              <>
+                {' '}
+                <kbd className={KBD}>{modChordDisplayKey(apple, 'Y')}</kbd>
+              </>
+            )}
+          </Row>
           <Row label={t('shortcuts.cycleModuleState')}>
             <kbd className={KBD}>S</kbd>
           </Row>

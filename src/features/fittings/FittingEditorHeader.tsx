@@ -16,6 +16,8 @@ import type { FittingAlpha } from './useFittingAlpha';
 import type { FittingWorkspace } from './useFittingWorkspace';
 import type { useSavedFittingRecord } from './useSavedFittingRecord';
 import { useDocumentTitleName } from '@/app/documentTitleName';
+import { isApplePlatform } from '@/lib/shortcuts';
+import { useChord } from '@/lib/useChord';
 
 interface FittingEditorHeaderProps {
   workspace: FittingWorkspace;
@@ -63,6 +65,10 @@ export function FittingEditorHeader({
   const [saveAsNewOpen, setSaveAsNewOpen] = useState(false);
   const [saveAsNewName, setSaveAsNewName] = useState('');
   useDocumentTitleName(fitting.name);
+  const { canUndo, canRedo, undo, redo } = workspace;
+  useChord('z', undo, { enabled: canUndo, yieldsToBrowser: true });
+  useChord('z', redo, { shift: true, enabled: canRedo, yieldsToBrowser: true });
+  useChord('y', redo, { enabled: canRedo && !isApplePlatform(), yieldsToBrowser: true });
 
   return (
     <>
@@ -70,6 +76,7 @@ export function FittingEditorHeader({
         fitting={fitting}
         subtitle={subtitle}
         onRename={workspace.rename}
+        history={{ canUndo, canRedo, onUndo: undo, onRedo: redo }}
         onOpenLibrary={onOpenLibrary}
         onImprove={onImprove}
         unflyable={unflyable}

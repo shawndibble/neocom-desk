@@ -14,6 +14,7 @@ export interface ShareCodeChangeInput {
   ownWrite: OwnWrite | null;
   pendingOpen: PendingOpen | null;
   shareCode: string | null;
+  sameSession?: boolean;
 }
 
 export interface ShareCodeChangeDecision {
@@ -26,9 +27,10 @@ export function resolveShareCodeChange({
   ownWrite,
   pendingOpen,
   shareCode,
+  sameSession = false,
 }: ShareCodeChangeInput): ShareCodeChangeDecision {
   const isDifferentFitting = ownWrite?.code !== shareCode;
-  const resetSavedId = isDifferentFitting && pendingOpen?.code !== shareCode;
+  const resetSavedId = isDifferentFitting && pendingOpen?.code !== shareCode && !sameSession;
   const adopted = ownWrite?.code === shareCode ? ownWrite.fitting : null;
   return { isDifferentFitting, resetSavedId, adopted };
 }
