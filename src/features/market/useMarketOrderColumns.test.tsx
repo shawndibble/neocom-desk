@@ -1,8 +1,8 @@
 import { render, renderHook, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TFunction } from 'i18next';
 import type { RegionOrder } from '@/esi/endpoints';
-import { useMarketOrderColumns } from './useMarketOrderColumns';
+import { useMarketOrderColumns, type UseMarketOrderColumnsArgs } from './useMarketOrderColumns';
 import { useVisibleMarketOrderColumns } from './marketOrderColumns';
 import { DEFAULT_TIME_FORMAT, useTimeFormat } from '@/lib/timeFormat';
 import { formatDateOnly } from '@/lib/timestamp';
@@ -16,33 +16,35 @@ const CTX: OrderFeeContext = {
 };
 const t = ((key: string) => key) as unknown as TFunction;
 
-function columnsFor(
+function columnArgs(
   hideLocation: boolean,
   myOrderIds: ReadonlySet<number> = new Set(),
   feeContext: OrderFeeContext | null = CTX,
   dropRepriced = false,
   cards = false
-) {
-  return renderHook(() =>
-    useMarketOrderColumns({
-      t,
-      npcStationMap: new Map(),
-      solarSystemMap: new Map(),
-      myOrderIds,
-      jumpRangeFilter: {
-        status: 'ready',
-        allowed: null,
-        jumps: null,
-        jumpsStatus: 'no-origin',
-      },
-      baitReference: null,
-      cards,
-      locationSqueezed: false,
-      hideLocation,
-      feeContext,
-      dropRepriced,
-    })
-  ).result.current;
+): UseMarketOrderColumnsArgs {
+  return {
+    t,
+    npcStationMap: new Map(),
+    solarSystemMap: new Map(),
+    myOrderIds,
+    jumpRangeFilter: {
+      status: 'ready',
+      allowed: null,
+      jumps: null,
+      jumpsStatus: 'no-origin',
+    },
+    baitReference: null,
+    cards,
+    locationSqueezed: false,
+    hideLocation,
+    feeContext,
+    dropRepriced,
+  };
+}
+
+function columnsFor(...args: Parameters<typeof columnArgs>) {
+  return renderHook(() => useMarketOrderColumns(columnArgs(...args))).result.current;
 }
 
 describe('useMarketOrderColumns hideLocation', () => {
@@ -61,7 +63,7 @@ describe('useMarketOrderColumns hideLocation', () => {
       expect.arrayContaining(['price', 'quantity', 'expiry'])
     );
     expect(columns.orderColumnsById.price.cardCorner).toBe(true);
-    expect(columns.orderColumnsById.quantity.primary).toBe(true);
+    expect(columns.orderColumnsById.quantity.primary).toBe(false);
   });
 
   it('titles a single-station card with the units where the station name would be, price kept in the corner', () => {
@@ -69,10 +71,18 @@ describe('useMarketOrderColumns hideLocation', () => {
     expect(columns.orderColumnsById.price.cardCorner).toBe(true);
     expect(columns.orderColumnsById.price.align).toBe('right');
     expect(columns.orderColumnsById.quantity.primary).toBe(true);
-    render(
-      <div>{columns.orderColumnsById.quantity.render({ volume_remain: 59 } as RegionOrder)}</div>
-    );
-    expect(screen.getByText('market.sideSummary.units')).toBeInTheDocument();
+    const units = vi.fn((key: string) => key);
+    const titled = renderHook(() =>
+      useMarketOrderColumns({
+        ...columnArgs(true, new Set(), CTX, false, true),
+        t: units as unknown as TFunction,
+      })
+    ).result.current;
+    titled.orderColumnsById.quantity.render({ volume_remain: 1_500 } as RegionOrder);
+    expect(units).toHaveBeenCalledWith('market.sideSummary.units', {
+      count: 1_500,
+      formatted: '1,500',
+    });
   });
 
   it('leaves the station name titling the card in a multi-station book', () => {

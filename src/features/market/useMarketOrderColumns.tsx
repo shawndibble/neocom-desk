@@ -105,6 +105,11 @@ export function useMarketOrderColumns({
     [jumpRangeFilter]
   );
 
+  const cardTitle: MarketOrderColumnId = visibleOrderColumns.includes('location')
+    ? 'location'
+    : 'quantity';
+  const unitsTitleCard = cards && cardTitle === 'quantity';
+
   const orderColumnsById = useMemo<Record<MarketOrderColumnId, DataTableColumn<RegionOrder>>>(
     () => ({
       price: {
@@ -113,7 +118,7 @@ export function useMarketOrderColumns({
         width: '24ch',
         align: 'right',
         className: 'tabular-nums',
-        cardCorner: visibleOrderColumns.includes(hideLocation ? 'quantity' : 'location'),
+        cardCorner: visibleOrderColumns.includes(cardTitle),
         render: (o) => (
           <>
             {myOrderIds.has(o.order_id) && <MyOrderMark t={t} />}
@@ -153,9 +158,9 @@ export function useMarketOrderColumns({
         align: 'right',
         className: 'tabular-nums whitespace-nowrap',
         stackAffix: { before: t('market.quantityAffix') },
-        primary: hideLocation,
+        primary: unitsTitleCard,
         render: (o) =>
-          cards && hideLocation
+          unitsTitleCard
             ? t('market.sideSummary.units', {
                 count: o.volume_remain,
                 formatted: formatVolume(o.volume_remain),
@@ -263,7 +268,8 @@ export function useMarketOrderColumns({
       baitReference,
       cards,
       locationSqueezed,
-      hideLocation,
+      cardTitle,
+      unitsTitleCard,
       visibleOrderColumns,
       feeContext,
       timeZone,
