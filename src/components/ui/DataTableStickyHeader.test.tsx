@@ -4,7 +4,6 @@ import '@/i18n';
 import { PHONE_QUERY } from '@/lib/useIsPhone';
 import { stubViewport } from '@/test/viewport';
 import { DataTable, type DataTableColumn } from './DataTable';
-import { tableOffsetInScroller } from './useStickyTableHeader';
 
 interface Row {
   id: number;
@@ -156,45 +155,5 @@ describe('DataTable sticky header on a phone', () => {
     expect(screen.getByTestId('dt-sticky-header').style.background).not.toContain(
       'linear-gradient'
     );
-  });
-
-  it('offsets the pinned copy by the padding between a scroller and its table', () => {
-    phone(true);
-    HTMLElement.prototype.getBoundingClientRect = function () {
-      const rect = (top: number, left: number, height: number) =>
-        ({ top, height, bottom: top + height, left, right: left + 300, width: 300 }) as DOMRect;
-      if (this.tagName === 'THEAD') return rect(-50, 14, 30);
-      if (this.tagName === 'TABLE') return rect(-50, 14, 450);
-      return rect(0, 0, 0);
-    };
-    render(
-      <div style={{ overflowX: 'auto', overflowY: 'auto', padding: 14 }}>
-        <DataTable
-          label="Items"
-          columns={columns}
-          rows={rows}
-          rowKey={(r) => r.id}
-          responsive="table"
-        />
-      </div>
-    );
-    const copy = screen.getByTestId('dt-sticky-header');
-    expect(copy.style.left).toBe('0px');
-    expect(copy.style.paddingLeft).toBe('14px');
-    expect(copy.querySelector('table')?.style.marginLeft).toBe('0px');
-  });
-});
-
-describe('tableOffsetInScroller', () => {
-  it('is the padding before the table when the scroller is not scrolled', () => {
-    expect(tableOffsetInScroller(34, 20, 0, 0)).toBe(14);
-  });
-
-  it('adds back the distance scrolled so the offset is a position in the content', () => {
-    expect(tableOffsetInScroller(-46, 20, 0, 80)).toBe(14);
-  });
-
-  it('ignores the scroller border, which is outside its scrollport', () => {
-    expect(tableOffsetInScroller(35, 20, 1, 0)).toBe(14);
   });
 });

@@ -5,9 +5,6 @@ export interface StickyHeaderState {
   left: number;
   width: number;
   tableWidth: number;
-  tableOffset: number;
-  pinInset: number;
-  contentWidth: number;
   columnWidths: number[];
   scrollLeft: number;
   background: string;
@@ -53,15 +50,6 @@ function horizontalScroller(table: HTMLElement): HTMLElement | null {
   return null;
 }
 
-export function tableOffsetInScroller(
-  tableLeft: number,
-  scrollerLeft: number,
-  scrollerBorderLeft: number,
-  scrollLeft: number
-): number {
-  return Math.round(tableLeft - scrollerLeft - scrollerBorderLeft + scrollLeft);
-}
-
 function alphaOf(color: string): number {
   const match = /(?:\/\s*|^rgba\(.*,\s*)([\d.]+%?)\)$/.exec(color);
   if (!match) return 1;
@@ -97,23 +85,16 @@ export function useStickyTableHeader(
     if (headRect.top >= viewTop || tableRect.bottom - headRect.height <= viewTop) return null;
     if (scrollerRect && scrollerRect.bottom - headRect.height <= viewTop) return null;
     const hScroller = horizontalScroller(table);
-    const hRect = hScroller?.getBoundingClientRect();
-    const scrollLeft = hScroller?.scrollLeft ?? 0;
+    const hRect = (hScroller ?? table).getBoundingClientRect();
     return {
       top: Math.min(viewTop, tableRect.bottom - headRect.height),
-      left: hRect && hScroller ? hRect.left + hScroller.clientLeft : tableRect.left,
+      left: hRect.left,
       width: hScroller ? hScroller.clientWidth : table.offsetWidth,
       tableWidth: table.offsetWidth,
-      tableOffset:
-        hRect && hScroller
-          ? tableOffsetInScroller(tableRect.left, hRect.left, hScroller.clientLeft, scrollLeft)
-          : 0,
-      pinInset: hScroller ? parseFloat(getComputedStyle(hScroller).paddingLeft) || 0 : 0,
-      contentWidth: hScroller ? hScroller.scrollWidth : table.offsetWidth,
       columnWidths: Array.from(head.rows[0]?.cells ?? [])
         .filter((cell) => getComputedStyle(cell).display !== 'none')
         .map((cell) => cell.getBoundingClientRect().width),
-      scrollLeft,
+      scrollLeft: hScroller?.scrollLeft ?? 0,
       background: backgroundBehind(table),
       container: table.closest('dialog'),
     };
@@ -133,9 +114,6 @@ export function useStickyTableHeader(
           next.left === previous.left &&
           next.width === previous.width &&
           next.tableWidth === previous.tableWidth &&
-          next.tableOffset === previous.tableOffset &&
-          next.pinInset === previous.pinInset &&
-          next.contentWidth === previous.contentWidth &&
           next.scrollLeft === previous.scrollLeft &&
           next.container === previous.container &&
           next.columnWidths.join() === previous.columnWidths.join();
