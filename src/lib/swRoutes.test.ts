@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   isContractSnapshotObject,
   isEvePortraitImage,
+  isBrowsedTypeImage,
   isEveTypeImage,
+  OFFLINE_PACK_FETCH_MODE,
+  isHologramAsset,
+  isHologramIndex,
   isLazyChunk,
   isShipSilhouette,
   isVersionedSdeData,
+  offlineIconUrl,
 } from './swRoutes';
 
 const ORIGIN = 'https://neocomdesk.app';
@@ -48,6 +53,30 @@ describe('isEveTypeImage', () => {
     expect(isEveTypeImage(at('https://images.evetech.net/characters/1/portrait'))).toBe(false);
     expect(isEveTypeImage(at('https://esi.evetech.net/types/587/'))).toBe(false);
     expect(isEveTypeImage(at('/types/587/icon'))).toBe(false);
+  });
+});
+
+describe('isBrowsedTypeImage', () => {
+  const icon = at('https://images.evetech.net/types/587/icon?size=64');
+
+  it('leaves the offline download out of the browsing cache', () => {
+    expect(isBrowsedTypeImage(icon, 'default')).toBe(true);
+    expect(isBrowsedTypeImage(icon, OFFLINE_PACK_FETCH_MODE)).toBe(false);
+  });
+});
+
+describe('offlineIconUrl', () => {
+  const stored = 'https://images.evetech.net/types/587/icon?size=64';
+
+  it('answers any icon size with the one stored size', () => {
+    expect(offlineIconUrl(at('https://images.evetech.net/types/587/icon?size=32'))).toBe(stored);
+    expect(offlineIconUrl(at(stored))).toBe(stored);
+  });
+
+  it('has nothing for renders, blueprint art or portraits', () => {
+    expect(offlineIconUrl(at('https://images.evetech.net/types/587/render?size=512'))).toBeNull();
+    expect(offlineIconUrl(at('https://images.evetech.net/types/688/bp?size=32'))).toBeNull();
+    expect(offlineIconUrl(at('https://images.evetech.net/characters/9/portrait'))).toBeNull();
   });
 });
 
@@ -134,5 +163,24 @@ describe('isShipSilhouette', () => {
     expect(match('/images/ship-tree/faction/caldari.png')).toBe(false);
     expect(match('https://elsewhere.example/images/ship-tree/hull/cf6_t1.png')).toBe(false);
     expect(match('/images/ship-tree/hull/cf6_t1.png', '/app/')).toBe(false);
+  });
+});
+
+describe('hologram routes', () => {
+  const asset = (href: string) => isHologramAsset(at(href), ORIGIN, '/');
+  const index = (href: string) => isHologramIndex(at(href), ORIGIN, '/');
+
+  it('keeps hulls, the hull index, skin sets and decals', () => {
+    expect(asset('/hologram/a.hull')).toBe(true);
+    expect(asset('/assets/hologram-1.dat')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/sets/a.webp')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/decals/a.webp')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/skins.json')).toBe(false);
+  });
+
+  it('keeps the two file lists apart, since they change in place', () => {
+    expect(index('https://data.neocomdesk.com/hologram-skins/skins.json')).toBe(true);
+    expect(index('/hologram-files.json')).toBe(true);
+    expect(index('/hologram/a.hull')).toBe(false);
   });
 });
