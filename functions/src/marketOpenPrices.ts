@@ -1,3 +1,7 @@
+import { NEAR_BEST_BAND } from './openPricesKeys.js';
+
+export { NEAR_BEST_BAND };
+
 export const MARKET_OPEN_PRICES_MAX_DAYS = 400;
 
 export const MARKET_OPEN_PRICES_REGION_IDS: readonly number[] = [
@@ -11,11 +15,13 @@ const EVEREF_ORDERS_BASE = 'https://data.everef.net/market-orders/history';
 export interface OpenPrice {
   buy: number | null;
   sell: number | null;
+  stock?: number | null;
 }
 
 export interface OpenPriceSeries {
   buy: Array<number | null>;
   sell: Array<number | null>;
+  stock?: Array<number | null>;
 }
 
 export interface TypeOpenPrices {
@@ -193,13 +199,15 @@ export class StationPriceFold {
   private readonly stations: Set<number>;
   private readonly types: Set<number> | null;
   private readonly byStation = new Map<number, Map<number, PricePair>>();
+  private readonly nearBestSells = new Map<PricePair, number[]>();
+  private countsUnits = false;
 
   constructor(hubs: readonly SnapshotHub[], typeIds?: Iterable<number>) {
     this.stations = new Set(hubs.map((h) => h.stationId));
     this.types = typeIds ? new Set(typeIds) : null;
   }
 
-  add(locationId: number, typeId: number, isBuy: boolean, price: number): void {
+  add(locationId: number, typeId: number, isBuy: boolean, price: number, units?: number): void {
     if (!this.stations.has(locationId) || !Number.isInteger(typeId)) return;
     if (this.types && !this.types.has(typeId)) return;
     if (!Number.isFinite(price) || price <= 0) return;
@@ -218,6 +226,27 @@ export class StationPriceFold {
     } else if (pair[1] === null || price < pair[1]) {
       pair[1] = price;
     }
+    if (units === undefined) return;
+    this.countsUnits = true;
+    if (isBuy || !(units > 0) || price > pair[1]! * (1 + NEAR_BEST_BAND)) return;
+    const sells = this.nearBestSells.get(pair);
+    if (sells) sells.push(price, units);
+    else this.nearBestSells.set(pair, [price, units]);
+  }
+
+  private stock(pair: PricePair): number {
+    const sells = this.nearBestSells.get(pair);
+    if (!sells || pair[1] === null) return 0;
+    const limit = pair[1] * (1 + NEAR_BEST_BAND);
+    let units = 0;
+    for (let i = 0; i < sells.length; i += 2) if (sells[i] <= limit) units += sells[i + 1];
+    return units;
+  }
+
+  get heldSellOrders(): number {
+    let n = 0;
+    for (const sells of this.nearBestSells.values()) n += sells.length / 2;
+    return n;
   }
 
   get size(): number {
@@ -236,7 +265,12 @@ export class StationPriceFold {
 
   *entries(): IterableIterator<StationPrice> {
     for (const [stationId, station] of this.byStation) {
-      for (const [typeId, [buy, sell]] of station) yield { stationId, typeId, buy, sell };
+      for (const [typeId, pair] of station) {
+        const [buy, sell] = pair;
+        yield this.countsUnits
+          ? { stationId, typeId, buy, sell, stock: this.stock(pair) }
+          : { stationId, typeId, buy, sell };
+      }
     }
   }
 }
@@ -267,7 +301,9 @@ function pricesAt(stored: unknown, i: number): Map<string, OpenPrice> {
     const { buy: buys, sell: sells } = series as Record<string, unknown>;
     const buy = priceAt(buys, i);
     const sell = priceAt(sells, i);
-    if (buy !== null || sell !== null) out.set(id, { buy, sell });
+    const stock = priceAt((series as Record<string, unknown>).stock, i);
+    if (buy !== null || sell !== null)
+      out.set(id, stock === null ? { buy, sell } : { buy, sell, stock });
   }
   return out;
 }
@@ -278,12 +314,20 @@ function seriesOf(
 ): Record<string, OpenPriceSeries> {
   const ids = new Set<string>();
   for (const date of dates) for (const id of byDate.get(date)!.keys()) ids.add(id);
+  const counted = new Set(
+    dates.filter((d) => [...byDate.get(d)!.values()].some((p) => typeof p.stock === 'number'))
+  );
   const out: Record<string, OpenPriceSeries> = {};
   for (const id of [...ids].sort()) {
     out[id] = {
       buy: dates.map((d) => byDate.get(d)!.get(id)?.buy ?? null),
       sell: dates.map((d) => byDate.get(d)!.get(id)?.sell ?? null),
     };
+    if (counted.size > 0) {
+      out[id].stock = dates.map((d) =>
+        counted.has(d) ? (byDate.get(d)!.get(id)?.stock ?? 0) : null
+      );
+    }
   }
   return out;
 }
@@ -325,7 +369,10 @@ export function groupByDocument(
         }
         group.days.push(day);
       }
-      day.stations[String(e.stationId)] = { buy: e.buy, sell: e.sell };
+      day.stations[String(e.stationId)] =
+        e.stock === undefined
+          ? { buy: e.buy, sell: e.sell }
+          : { buy: e.buy, sell: e.sell, stock: e.stock };
     }
   }
   return [...groups.values()];

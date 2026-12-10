@@ -41,7 +41,7 @@ no app server. Two kinds of data:
   snapshot of the previous UTC day into the R2 shards `open-prices/shards/<typeId % 4096>.json`
   (`{ types: { <typeId>: … } }`, a few types each to keep R2 writes down; the old per-type
   `open-prices/<typeId>.json` is the read fallback): per type, every Trade Hub _station_'s highest buy and lowest sell for the day
-  (`{ typeId, dates, stations: { <stationId>: { buy, sell } } }`), up
+  (`{ typeId, dates, stations: { <stationId>: { buy, sell, stock } } }`; `stock` is the sell units within 10% of that lowest sell, `null` on days stored before it was recorded, the Days of stock line on Price History, decision `20261210-163630`), up
   to 400 days, public static file with no Firebase involved (`functions/src/marketOpenPrices.ts` holds the logic,
   `marketOrdersArchive.ts` the streaming fetch). The mining pricing reads the
   same objects, one per type it prices (`features/market/hubSnapshot.ts`); they

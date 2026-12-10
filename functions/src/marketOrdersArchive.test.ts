@@ -40,6 +40,23 @@ describe('foldOrdersCsv', () => {
     expect(stations.prices(60003760)).toEqual({ 34: [5.6, 6.0] });
   });
 
+  it("hands the station fold each order's remaining units", async () => {
+    const stations = new StationPriceFold(SNAPSHOT_HUBS, [34]);
+    await foldOrdersCsv(Readable.from([CSV]), new OpenPriceFold(), stations);
+    expect([...stations.entries()]).toEqual([
+      { stationId: 60003760, typeId: 34, buy: 5.6, sell: 6.0, stock: 10 },
+    ]);
+  });
+
+  it('still folds the prices of a snapshot without volume_remain, with no stock', async () => {
+    const csv = 'is_buy_order,price,type_id,region_id,location_id\nfalse,6,34,10000002,60003760\n';
+    const stations = new StationPriceFold(SNAPSHOT_HUBS, [34]);
+    await foldOrdersCsv(Readable.from([csv]), new OpenPriceFold(), stations);
+    const [entry] = [...stations.entries()];
+    expect(entry).toEqual({ stationId: 60003760, typeId: 34, buy: null, sell: 6 });
+    expect('stock' in entry).toBe(false);
+  });
+
   it('rejects a station fold when location_id is missing', async () => {
     const csv = 'is_buy_order,price,type_id,region_id\ntrue,1,34,10000002\n';
     await expect(

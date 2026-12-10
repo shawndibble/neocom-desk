@@ -47,14 +47,16 @@ import {
 } from '@/engine/market/priceHistoryOpen';
 import { loadMarketOpenPrices, type HubOpenPrices } from './marketOpenPrices';
 import { loadDestroyedPerDay, type DestroyedSeries } from './destroyedPerDay';
+import { daysOfStock, stockReadings } from '@/engine/market/daysOfStock';
 import { useKeyedLoad } from '@/lib/useAsyncLoad';
-import { TRADE_HUBS } from '@/market/hubs';
+import { COMPARED_HUBS, TRADE_HUBS, type ComparedHub } from '@/market/hubs';
 import { seriesChoiceLabel } from './priceHistoryLabels';
 import { usePriceHistoryRange } from './priceHistoryRangePref';
 import { usePriceHistorySeries } from './priceHistorySeriesPref';
+import { usePriceHistoryDaysOfStock } from './priceHistoryDaysOfStockPref';
 import { marketIskDecimals } from '@/lib/isk';
 import type { MarketRegionEntry } from '@/sde/marketTypes';
-import type { ComparedRegionSeries } from './PriceHistoryChart';
+import type { ComparedRegionSeries, DaysOfStockLine } from './PriceHistoryChart';
 import { CompareRegionsPicker } from './CompareRegionsPicker';
 import { useHydratedStore } from '@/lib/useHydratedStore';
 
@@ -80,6 +82,7 @@ interface PriceHistoryPanelProps {
   itemName: string;
   now?: Date;
   compare?: PriceHistoryCompare;
+  stockStationId?: number;
 }
 
 type RegionHistoryState =
@@ -168,6 +171,7 @@ export function PriceHistoryPanel({
   itemName,
   now: nowProp,
   compare,
+  stockStationId,
 }: PriceHistoryPanelProps) {
   const { t } = useTranslation();
   const tick = useNow();
@@ -187,6 +191,10 @@ export function PriceHistoryPanel({
   const { series: openSeries, missing: openMissing } = useOpenSeries(typeId, openRegionIds);
   const loadDestroyed = useCallback(() => loadDestroyedPerDay(typeId), [typeId]);
   const destroyed = useKeyedLoad(`destroyed:${typeId}`, loadDestroyed).data ?? null;
+  const stockHub = COMPARED_HUBS.find(
+    (hub) => hub.stationId === stockStationId && hub.regionId === regionId
+  );
+  useHydratedStore(usePriceHistoryDaysOfStock);
   const range = usePriceHistoryRange((state) => state.value);
   const setRange = usePriceHistoryRange((state) => state.setValue);
   useHydratedStore(usePriceHistoryRange);
@@ -264,6 +272,7 @@ export function PriceHistoryPanel({
         openSeries={openSeries}
         openMissing={openMissing}
         destroyed={destroyed}
+        stockHub={stockHub}
       />
     </>
   );
@@ -299,6 +308,7 @@ interface RangedHistoryProps {
   openSeries: ReadonlyMap<number, HubOpenPrices>;
   openMissing: ReadonlySet<number>;
   destroyed: DestroyedSeries | null;
+  stockHub: ComparedHub | undefined;
 }
 
 function RangedHistory({
@@ -314,8 +324,40 @@ function RangedHistory({
   openSeries,
   openMissing,
   destroyed,
+  stockHub,
 }: RangedHistoryProps) {
   const { t } = useTranslation();
+  const stockShown = usePriceHistoryDaysOfStock((state) => state.value);
+  const setStockShown = usePriceHistoryDaysOfStock((state) => state.setValue);
+  const daysOfStockLine = useMemo<DaysOfStockLine | null>(() => {
+    if (!stockHub) return null;
+    const open = openSeries.get(primaryRegionId);
+    const readings = open?.stationId === stockHub.stationId ? stockReadings(open.series) : [];
+    return {
+      station: stockHub.stationLabel,
+      region: stockHub.regionName,
+      shown: stockShown,
+      onShownChange: (shown) => void setStockShown(shown),
+      loading: !open && !openMissing.has(primaryRegionId),
+      series:
+        readings.length === 0
+          ? null
+          : {
+              from: readings[0]!.date,
+              points: filterPriceHistoryRange(daysOfStock(readings, points), range, now),
+            },
+    };
+  }, [
+    stockHub,
+    openSeries,
+    openMissing,
+    primaryRegionId,
+    stockShown,
+    setStockShown,
+    points,
+    range,
+    now,
+  ]);
   const series = usePriceHistorySeries((state) => state.value);
   const setSeries = usePriceHistorySeries((state) => state.setValue);
   useHydratedStore(usePriceHistorySeries);
@@ -470,6 +512,7 @@ function RangedHistory({
           series={series}
           openMissing={openMissing}
           destroyed={destroyed}
+          daysOfStock={daysOfStockLine}
         />
       </Suspense>
     </div>

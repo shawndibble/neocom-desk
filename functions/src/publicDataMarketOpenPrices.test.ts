@@ -60,6 +60,37 @@ describe('publishMarketOpenPrices', () => {
     expect(JSON.parse(stateBody as string).date).toBe(DATE);
   });
 
+  it('adds the near-best sell units to a shard stored before they were recorded', async () => {
+    const stored = {
+      types: {
+        '34': {
+          typeId: 34,
+          dates: ['2026-10-23'],
+          stations: { [JITA.stationId]: { buy: [5], sell: [7] } },
+        },
+      },
+    };
+    const withUnits: typeof foldSnapshotUrl = async (url, f, ua, stations) => {
+      await fold(2000)(url, f, ua);
+      stations?.add(JITA.stationId, 34, true, 5, 900);
+      stations?.add(JITA.stationId, 34, false, 7, 30);
+      stations?.add(JITA.stationId, 34, false, 7.5, 12);
+      stations?.add(JITA.stationId, 34, false, 70, 5000);
+      return 1;
+    };
+    const { d, put } = deps({
+      foldUrlImpl: withUnits,
+      get: async (key: string) => (key === 'open-prices/shards/34.json' ? stored : null),
+    });
+    await publishMarketOpenPrices(d);
+    const shard = JSON.parse(gunzipSync(put.mock.calls[0][1] as Buffer).toString());
+    expect(shard.types['34']).toEqual({
+      typeId: 34,
+      dates: ['2026-10-23', DATE],
+      stations: { [JITA.stationId]: { buy: [5, 5], sell: [7, 7], stock: [null, 42] } },
+    });
+  });
+
   it('exits early when the day is already published', async () => {
     const foldUrlImpl = vi.fn();
     const { d, put } = deps({ foldUrlImpl }, { date: DATE, regions: {} });
