@@ -52,7 +52,7 @@ export interface Skin {
   surfaces: (ImageBitmap | null)[];
   normals: (ImageBitmap | null)[];
   colors: SkinColors;
-  areas: number[][] | null;
+  areaRuns: number[][] | null;
   engines: number[][];
   lights: Light[];
   cones: Cone[];
@@ -169,7 +169,7 @@ export async function loadSkin(
     surfaces,
     normals,
     colors,
-    areas: skins?.areas?.[hull ?? ''] ?? null,
+    areaRuns: skins?.areas?.[hull ?? ''] ?? null,
     engines: skins?.engines?.[hull ?? ''] ?? [],
     lights: skins?.lights?.[hull ?? ''] ?? [],
     cones: skins?.cones?.[hull ?? ''] ?? [],

@@ -1,3 +1,5 @@
+import { sum } from '@/engine/math';
+
 export interface TriangleSource {
   triangles: Uint32Array;
   parts: number[];
@@ -11,7 +13,7 @@ export interface AreaDraw {
 
 function typesOf(runs: number[][] | null, parts: number[]): Uint8Array | null {
   if (runs?.length !== parts.length) return null;
-  const types = new Uint8Array(parts.reduce((sum, count) => sum + count, 0));
+  const types = new Uint8Array(sum(parts));
   let at = 0;
   for (const [part, run] of runs.entries()) {
     const end = at + parts[part]!;

@@ -8,6 +8,8 @@ import {
   spotlightColors,
   parseFactionAreas,
   triangleAreas,
+  hullTriangles,
+  areaTypesOf,
   areaRuns,
   parseMaterial,
   UNKNOWN_SURFACE,
@@ -327,6 +329,52 @@ describe('triangleAreas', () => {
       { corners: at(10.02), type: 3 },
     ];
     expect(triangleAreas(marked, [at(10)], 0.1)).toEqual([3]);
+  });
+});
+
+describe('triangleAreas across a cell edge', () => {
+  const at = (x) => [
+    [x, 0, 0],
+    [x, 0.003, 0],
+    [x, 0, 0.003],
+  ];
+
+  it('finds a marked triangle in the next cell, on the far side of zero', () => {
+    expect(triangleAreas([{ corners: at(-0.02), type: 1 }], [at(0.02)], 0.1)).toEqual([1]);
+  });
+
+  it('keeps the first marked of two on the same spot, and the hull where it is nearer', () => {
+    const marked = [
+      { corners: at(1), type: 0 },
+      { corners: at(1), type: 1 },
+      { corners: at(1.1), type: 1 },
+    ];
+    expect(triangleAreas(marked, [at(1.01), at(1.09)], 0.1)).toEqual([0, 1]);
+  });
+});
+
+describe('hullTriangles and areaTypesOf', () => {
+  it("reads each triangle's corners from eight numbers a vertex", () => {
+    const vertexData = new Float32Array(24);
+    vertexData.set([1, 2, 3], 0);
+    vertexData.set([4, 5, 6], 8);
+    vertexData.set([7, 8, 9], 16);
+    expect(hullTriangles({ indices: new Uint32Array([2, 0, 1]), vertexData })).toEqual([
+      [
+        [7, 8, 9],
+        [1, 2, 3],
+        [4, 5, 6],
+      ],
+    ]);
+  });
+
+  it("lists the types a hull's runs use, apart from the hull itself", () => {
+    expect(
+      areaTypesOf([
+        [0, 5, 1, 2],
+        [2, 1, 0, 3, 1, 1],
+      ])
+    ).toEqual([1, 2]);
   });
 });
 

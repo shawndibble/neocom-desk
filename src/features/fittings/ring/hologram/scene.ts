@@ -147,6 +147,10 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   let colors: Skin['colors'] | null = null;
   const partTriangles = hull.parts.map(({ triangles }) => triangles);
   let draws = areaDraws(partTriangles, null);
+  const paints = new Map<
+    number,
+    { diffuse: number[]; fresnel: number[]; dust: number[]; gloss: number[]; glow: number[] }
+  >();
   let fill = 0;
   let time = 0;
   let engines: number[][] = [];
@@ -161,29 +165,25 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.CULL_FACE);
     select(programs.skin);
-    const skin = colors;
+    const hullPaint = colors;
     let painted = -1;
     const paint = (type: number) => {
       if (type === painted) return;
       painted = type;
-      const { materials: slots, glow } = skin.areas?.[type] ?? skin;
-      gl.uniform3fv(
-        programs.skin.uniform('slotDiffuse'),
-        slots.flatMap((slot) => slot.diffuse)
-      );
-      gl.uniform3fv(
-        programs.skin.uniform('slotFresnel'),
-        slots.flatMap((slot) => slot.fresnel)
-      );
-      gl.uniform3fv(
-        programs.skin.uniform('slotDust'),
-        slots.flatMap((slot) => slot.dust)
-      );
-      gl.uniform1fv(
-        programs.skin.uniform('slotGloss'),
-        slots.map((slot) => slot.gloss)
-      );
-      gl.uniform3fv(programs.skin.uniform('glowColor'), glow);
+      const { materials, glow } = hullPaint.areas?.[type] ?? hullPaint;
+      const sent = paints.get(type) ?? {
+        diffuse: materials.flatMap((material) => material.diffuse),
+        fresnel: materials.flatMap((material) => material.fresnel),
+        dust: materials.flatMap((material) => material.dust),
+        gloss: materials.map((material) => material.gloss),
+        glow,
+      };
+      paints.set(type, sent);
+      gl.uniform3fv(programs.skin.uniform('slotDiffuse'), sent.diffuse);
+      gl.uniform3fv(programs.skin.uniform('slotFresnel'), sent.fresnel);
+      gl.uniform3fv(programs.skin.uniform('slotDust'), sent.dust);
+      gl.uniform1fv(programs.skin.uniform('slotGloss'), sent.gloss);
+      gl.uniform3fv(programs.skin.uniform('glowColor'), sent.glow);
     };
     gl.uniform1f(programs.skin.uniform('fill'), fill);
     gl.uniform1f(programs.skin.uniform('time'), time);
@@ -316,7 +316,8 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       skinNormals = skin.normals.map((image) => (image ? createTexture(gl, [image]) : null));
       skinSurfaces = skin.surfaces.map((image) => (image ? createTexture(gl, [image]) : null));
       colors = skin.colors;
-      draws = areaDraws(partTriangles, skin.areas, hull.source);
+      draws = areaDraws(partTriangles, skin.areaRuns, hull.source);
+      paints.clear();
       const decals =
         skin.decals &&
         skin.decals.items.length <= MAX_DECALS &&

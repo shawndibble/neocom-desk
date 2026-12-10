@@ -52,11 +52,11 @@ describe('loadSkin', () => {
       url.endsWith('skins.json') ? json(withAreas) : { ok: true, blob: async () => new Blob() }
     );
     const { loadSkin } = await freshSkin();
-    expect((await loadSkin(587, 2, new AbortController().signal))?.areas).toEqual([
+    expect((await loadSkin(587, 2, new AbortController().signal))?.areaRuns).toEqual([
       [0, 2, 1, 1],
       [],
     ]);
-    expect((await loadSkin(9, 1, new AbortController().signal))?.areas).toBeNull();
+    expect((await loadSkin(9, 1, new AbortController().signal))?.areaRuns).toBeNull();
   });
 
   it("loads a part's own normal map beside its set, and goes without it when it fails", async () => {

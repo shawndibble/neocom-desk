@@ -20,6 +20,8 @@ import {
   spotlightColors,
   parseFactionAreas,
   triangleAreas,
+  hullTriangles,
+  areaTypesOf,
   areaRuns,
   parseMaterial,
   UNKNOWN_SURFACE,
@@ -86,16 +88,36 @@ for (const [typeId, hullName] of typeHulls) {
   if (faction) types[typeId] = [hullName, faction];
 }
 
+function hullAreaRuns(hull, geometry, mesh) {
+  const areas = [...(hull.opaqueAreas ?? []), ...(hull.transparentAreas ?? [])];
+  if (areas.every((area) => (area.areaType ?? 0) === 0)) return null;
+  const marked = areas.toReversed().flatMap((area) => {
+    const part = readMesh(geometry, { ...hull, opaqueAreas: [area], transparentAreas: [] });
+    return [...part.parts.values()].flat().map((triangle) => ({
+      corners: triangle.map((vertex) => part.vertices[vertex].position),
+      type: area.areaType ?? 0,
+    }));
+  });
+  const zipped = gunzipSync(packHull(mesh).bytes);
+  const shown = unpackHull(
+    zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength)
+  );
+  const found = triangleAreas(marked, hullTriangles(shown), shown.step);
+  if (found.every((type) => type === 0)) return null;
+  return areaRuns(
+    found,
+    shown.parts.map((part) => part.triangles)
+  );
+}
+
 const hulls = {};
 const hullParts = {};
 const inserts = {};
 const engines = {};
 const lights = {};
 const cones = {};
-const HULL_STRIDE = 8;
 const hullDecals = {};
 const hullAreas = {};
-const hullAreaTypes = {};
 const factionLogos = {};
 const decalPicks = {};
 const sets = new Map();
@@ -138,46 +160,11 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
       problems.push(`${hullName}: a part has no albedo, so it stays unskinned`);
     }
     hullParts[hullName] = parts;
-    const typed = [...(hull.opaqueAreas ?? []), ...(hull.transparentAreas ?? [])];
-    const others = [...new Set(typed.map((area) => area.areaType ?? 0))].filter((type) => type > 0);
-    if (others.length > 0) {
-      try {
-        const marked = others.flatMap((type) => {
-          const only = (areas) => (areas ?? []).filter((area) => (area.areaType ?? 0) === type);
-          const part = readMesh(geometry, {
-            ...hull,
-            opaqueAreas: only(hull.opaqueAreas),
-            transparentAreas: only(hull.transparentAreas),
-          });
-          return [...part.parts.values()].flat().map((triangle) => ({
-            corners: triangle.map((vertex) => part.vertices[vertex].position),
-            type,
-          }));
-        });
-        const zipped = gunzipSync(packHull(mesh).bytes);
-        const shown = unpackHull(
-          zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength)
-        );
-        const corner = (i) => {
-          const at = shown.indices[i] * HULL_STRIDE;
-          return [shown.vertexData[at], shown.vertexData[at + 1], shown.vertexData[at + 2]];
-        };
-        const triangles = Array.from({ length: shown.indices.length / 3 }, (_, i) => [
-          corner(i * 3),
-          corner(i * 3 + 1),
-          corner(i * 3 + 2),
-        ]);
-        const found = triangleAreas(marked, triangles, shown.step);
-        if (found.some((type) => type > 0)) {
-          hullAreas[hullName] = areaRuns(
-            found,
-            shown.parts.map((part) => part.triangles)
-          );
-          hullAreaTypes[hullName] = [...new Set(found)].filter((type) => type > 0);
-        }
-      } catch (error) {
-        problems.push(`${hullName}: its areas could not be read (${error.message})`);
-      }
+    try {
+      const runs = hullAreaRuns(hull, geometry, mesh);
+      if (runs) hullAreas[hullName] = runs;
+    } catch (error) {
+      problems.push(`${hullName}: its areas could not be read (${error.message})`);
     }
   } catch (error) {
     problems.push(`${hullName}: ${error.message}`);
@@ -224,10 +211,15 @@ for (const faction of new Set(Object.values(types).map(([, name]) => name))) {
       const used = new Set(
         Object.values(types)
           .filter(([, name]) => name === faction)
-          .flatMap(([hull]) => hullAreaTypes[hull] ?? [])
+          .flatMap(([hull]) => areaTypesOf(hullAreas[hull] ?? []))
       );
       for (const type of used) {
-        if (!areas[type]) continue;
+        if (!areas[type]) {
+          problems.push(
+            `faction ${faction}: no area of type ${type}, so it takes the hull's paint`
+          );
+          continue;
+        }
         factions[faction].areas ??= {};
         factions[faction].areas[type] = {
           glow: colors[areas[type].glow] ?? [0, 0, 0],

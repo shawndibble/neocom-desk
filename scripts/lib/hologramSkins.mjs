@@ -140,7 +140,7 @@ const COLOR_TYPE_NAMES = [
 
 const HULL_COLOR_TYPE = COLOR_TYPE_NAMES.indexOf('Hull');
 
-export const AREA_TYPE_NAMES = [
+const AREA_TYPE_NAMES = [
   'Primary',
   'Glass',
   'Sails',
@@ -182,10 +182,9 @@ export function parseFactionAreas(bytes) {
         member += 6;
       } else break;
     }
-    const first = Object.values(slots)[0];
-    const materials = ['1', '2', '3', '4'].map(
-      (slot) => slots[slot] ?? (type > 0 ? first : undefined)
-    );
+    const named = ['1', '2', '3', '4'].map((slot) => slots[slot]);
+    const first = named.find(Boolean);
+    const materials = named.map((material) => material ?? (type > 0 ? first : undefined));
     if (!materials.every(Boolean)) continue;
     areas[type] = {
       materials,
@@ -234,6 +233,26 @@ export function triangleAreas(marked, triangles, step) {
   });
 }
 
+const HULL_STRIDE = 8;
+
+export function hullTriangles({ indices, vertexData }) {
+  const corner = (i) => {
+    const at = indices[i] * HULL_STRIDE;
+    return [vertexData[at], vertexData[at + 1], vertexData[at + 2]];
+  };
+  return Array.from({ length: indices.length / 3 }, (_, i) => [
+    corner(i * 3),
+    corner(i * 3 + 1),
+    corner(i * 3 + 2),
+  ]);
+}
+
+export function areaTypesOf(runs) {
+  return [...new Set(runs.flatMap((run) => run.filter((_, i) => i % 2 === 0)))].filter(
+    (type) => type > 0
+  );
+}
+
 export function areaRuns(types, parts) {
   let at = 0;
   return parts.map((count) => {
@@ -275,6 +294,7 @@ export function parseMaterial(bytes) {
     values[strings[bytes.readUInt16LE(at + 12)]] = [0, 1, 2].map((i) =>
       size === PARAMETER_BYTES ? round4(bytes.readFloatLE(at + 16 + i * 4)) : 0
     );
+    at += 7 + size;
   }
   const { DiffuseColor, FresnelColor, DustDiffuseColor, Gloss } = values;
   if (!DiffuseColor || !FresnelColor || !Gloss) return null;

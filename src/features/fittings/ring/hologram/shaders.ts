@@ -307,10 +307,14 @@ const vec3 PAINT_FRESNEL = vec3(0.039);
 const vec3 DUST_FRESNEL = vec3(0.019, 0.017, 0.014);
 const vec3 SUN_LIGHT = vec3(2.0) * 0.6667;
 const float AMBIENT_FLOOR = 0.12;
-const float FILL = 5.0;
-const float SHADE = 0.55;
+const float AMBIENT_GAIN = 5.0;
+const float MIRROR_FLOOR = 0.06;
+const float SHADOWED_SUN = 0.55;
 const float WRAP = 0.4;
 const float SHADOW_BLUR = 3.5;
+const int SHADOW_TAPS = 2;
+const float FILM_SEEN_SATURATION = 0.96;
+const float FILM_TONED_SATURATION = 0.93;
 const float BACKDROP_EXPOSURE = 1.5;
 const float MIRROR_LODS = 6.0;
 const float BACKDROP_LODS = 1.585;
@@ -351,7 +355,7 @@ vec3 surroundings(vec3 direction, float roughness) {
 
 vec3 film(vec3 light) {
   vec3 seen = TO_AP1 * light;
-  seen = mix(vec3(dot(seen, AP1_LUMA)), seen, 0.96);
+  seen = mix(vec3(dot(seen, AP1_LUMA)), seen, FILM_SEEN_SATURATION);
   float toeScale = 1.0 - FILM_TOE;
   float shoulderScale = 1.0 + FILM_WHITE_CLIP - FILM_SHOULDER;
   float bend = FILM_MATCH / toeScale - 1.0;
@@ -367,7 +371,7 @@ vec3 film(vec3 light) {
   vec3 along = clamp((stops - toeMatch) / (shoulderMatch - toeMatch), 0.0, 1.0);
   along = (3.0 - 2.0 * along) * along * along;
   vec3 toned = mix(toe, shoulder, along);
-  toned = mix(vec3(dot(toned, AP1_LUMA)), toned, 0.93);
+  toned = mix(vec3(dot(toned, AP1_LUMA)), toned, FILM_TONED_SATURATION);
   return clamp(FROM_AP1 * max(toned, 0.0), 0.0, 1.0);
 }
 
@@ -453,20 +457,20 @@ void main() {
   vec2 shadowAt = lp.xy * 0.5 + 0.5;
   float shadowRef = 0.5 - 0.5 * lp.z - 0.0008;
   float lit = 0.0;
-  for (int i = -2; i <= 2; i++) {
-    for (int j = -2; j <= 2; j++) {
-      lit += texture(shadowMap, vec3(shadowAt + vec2(float(i), float(j)) * (SHADOW_BLUR / 2048.0), shadowRef));
+  for (int i = -SHADOW_TAPS; i <= SHADOW_TAPS; i++) {
+    for (int j = -SHADOW_TAPS; j <= SHADOW_TAPS; j++) {
+      lit += texture(shadowMap, vec3(shadowAt + vec2(float(i), float(j)) * (SHADOW_BLUR / float(textureSize(shadowMap, 0).x)), shadowRef));
     }
   }
-  lit /= 25.0;
-  float key = max((dot(normal, keyDirection) + WRAP) / (1.0 + WRAP), 0.0) * mix(SHADE, 1.0, lit);
+  lit /= float((2 * SHADOW_TAPS + 1) * (2 * SHADOW_TAPS + 1));
+  float key = max((dot(normal, keyDirection) + WRAP) / (1.0 + WRAP), 0.0) * mix(SHADOWED_SUN, 1.0, lit);
   vec3 around = mirrored(fresnel, roughness, facing);
   float towards = max(dot(keyDirection, normalize(keyDirection + toEye)), 0.0);
   vec3 scattered = 1.0 - schlick(fresnel, towards);
-  vec3 ambient = (surroundings(normal, 1.0) + AMBIENT_FLOOR) / PI * FILL;
+  vec3 ambient = (surroundings(normal, 1.0) + AMBIENT_FLOOR) / PI * AMBIENT_GAIN;
   vec3 light = diffuse * (scattered * SUN_LIGHT * key + (1.0 - around) * ambient);
   light += sheen(fresnel, roughness, normal, toEye, keyDirection) * SUN_LIGHT * key;
-  light += (surroundings(reflect(-toEye, normal), roughness) + AMBIENT_FLOOR * 0.5) * around;
+  light += (surroundings(reflect(-toEye, normal), roughness) + MIRROR_FLOOR) * around;
 
   float pulse = 0.78 + 0.22 * sin(time * 3.0 + hash(floor(point * 70.0)) * 6.28);
   light += finish.a * pulse * glowColor;
