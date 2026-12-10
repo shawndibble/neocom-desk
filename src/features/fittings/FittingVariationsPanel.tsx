@@ -180,7 +180,7 @@ function PhoneChanges({
         <PhoneTileGroup title={t('fittings.variations.thisModule')}>
           {own.map((attr) => (
             <PhoneTile key={attr.key} label={attr.name} wide={isText(attr)}>
-              <OwnAttributeCell row={attr} typeId={row.typeId} fittedTypeId={fittedTypeId} />
+              <OwnAttributeCell row={attr} typeId={row.typeId} fittedTypeId={fittedTypeId} wrap />
             </PhoneTile>
           ))}
         </PhoneTileGroup>

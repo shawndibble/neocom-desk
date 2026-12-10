@@ -311,6 +311,17 @@ describe('FittingVariationsPanel', () => {
       restore();
     });
 
+    it('lets a long value wrap inside a tile while its difference stays in one piece', () => {
+      const restore = stubViewport(PHONE_QUERY);
+      attributes = ownStats({ [FITTED]: 10, 1: 12, 2: 9, 3: 10 });
+      renderPanel(DELTA_ROWS);
+      const own = rowOf('Beta II').querySelector('span.tabular-nums.break-words');
+      expect(own).not.toBeNull();
+      expect(own).not.toHaveClass('whitespace-nowrap');
+      expect(own?.querySelector('span')).toHaveClass('whitespace-nowrap');
+      restore();
+    });
+
     it('leaves out the change box for a variant that changes nothing', () => {
       const restore = stubViewport(PHONE_QUERY);
       renderPanel([row({ typeId: 5, name: 'Same I', delta: [], fits: true, canFly: true })]);
