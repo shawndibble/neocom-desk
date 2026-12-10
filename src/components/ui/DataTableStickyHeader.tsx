@@ -23,21 +23,28 @@ export function DataTableStickyHeader<T>({
         left: state.left,
         width: state.width,
         background: state.background,
+        paddingLeft: state.pinInset,
       }}
       className="pointer-events-auto fixed z-30 overflow-hidden border-b border-line"
     >
-      <table
-        className="text-xs"
-        style={{ width: state.tableWidth, tableLayout: 'fixed' }}
-        role="presentation"
-      >
-        <colgroup>
-          {state.columnWidths.map((width, i) => (
-            <col key={i} style={{ width }} />
-          ))}
-        </colgroup>
-        <DataTableHeader {...header} floating />
-      </table>
+      <div style={{ width: state.contentWidth - state.pinInset }}>
+        <table
+          className="text-xs"
+          style={{
+            width: state.tableWidth,
+            marginLeft: state.tableOffset - state.pinInset,
+            tableLayout: 'fixed',
+          }}
+          role="presentation"
+        >
+          <colgroup>
+            {state.columnWidths.map((width, i) => (
+              <col key={i} style={{ width }} />
+            ))}
+          </colgroup>
+          <DataTableHeader {...header} floating />
+        </table>
+      </div>
     </div>,
     state.container ?? document.body
   );
