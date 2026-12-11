@@ -1,4 +1,5 @@
 import { LIGHT_SAMPLES } from './gl';
+import { MAX_POINT_LIGHTS } from './pointLights';
 import { MAX_BONES, MAX_LIGHT_BONES } from './pose';
 
 export const MAX_LIGHTS = 64;
@@ -378,9 +379,14 @@ uniform vec3 decalAxes[${MAX_DECALS}];
 uniform float fill;
 uniform float reach;
 uniform float shadowReach;
+uniform int pointCount;
+uniform vec4 pointSpots[${MAX_POINT_LIGHTS}];
+uniform vec3 pointHues[${MAX_POINT_LIGHTS}];
 out vec4 colour;
 
 const float PI = 3.14159265;
+const float POINT_GAIN = 0.2;
+const float POINT_CORE = 8.0;
 const float PAINT_GLOSS = 0.4;
 const vec3 PAINT_FRESNEL = vec3(0.039);
 const vec3 DUST_FRESNEL = vec3(0.019, 0.017, 0.014);
@@ -442,6 +448,23 @@ vec3 sheen(vec3 fresnel, float roughness, vec3 normal, vec3 toEye, vec3 toLight)
   float k = min(1.545 - roughness, 1.0);
   float seen = 1.0 / (vh * vh * k + 1.1 - k);
   return schlick(fresnel, vh) * (a2 / (PI * spread * spread)) * seen;
+}
+
+vec3 pointLit(vec3 surface, vec3 normal) {
+  vec3 lit = vec3(0.0);
+  for (int i = 0; i < ${MAX_POINT_LIGHTS}; i++) {
+    if (i >= pointCount) break;
+    vec4 spot = pointSpots[i];
+    vec3 away = spot.xyz - point;
+    float span = dot(away, away);
+    float far = span / (spot.w * spot.w);
+    if (far >= 1.0 || span <= 0.0) continue;
+    vec3 toLight = away * inversesqrt(span);
+    float near = 1.0 - far;
+    float shed = near * near / (1.0 + POINT_CORE * far) * max(dot(normal, toLight), 0.0);
+    lit += pointHues[i] * shed;
+  }
+  return lit * surface * (POINT_GAIN / PI);
 }
 
 void main() {
@@ -518,6 +541,7 @@ void main() {
   vec3 light = diffuse * (scattered * SUN_LIGHT * key + (1.0 - around) * ambient);
   light += sheen(fresnel, roughness, normal, toEye, keyDirection) * SUN_LIGHT * key;
   light += (surroundings(reflect(-toEye, normal), roughness) + MIRROR_FLOOR) * around;
+  if (pointCount > 0) light += pointLit(diffuse + fresnel, normal);
 
   float pulse = 0.78 + 0.22 * sin(time * 3.0 + hash(floor(rest * 70.0)) * 6.28);
   light += finish.a * pulse * glowColor;

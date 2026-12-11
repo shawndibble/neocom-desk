@@ -79,6 +79,7 @@ export interface Skin {
   planes: PlaneSet<ImageBitmap>[];
   planeTints: number[][];
   effects: EffectSet<ImageBitmap>[];
+  pointLights: unknown;
 }
 
 interface SkinIndex {
@@ -96,6 +97,7 @@ interface SkinIndex {
   planes?: Record<string, PlaneSet<string>[]>;
   planeTints?: Record<string, number[][]>;
   effects?: { hulls: Record<string, EffectSet<string>[]>; groups: Record<string, string[]> };
+  pointLights?: Record<string, Record<string, unknown>>;
   factions: Record<string, SkinColors>;
 }
 
@@ -245,5 +247,6 @@ export async function loadSkin(
     planes,
     planeTints: planeTints ?? [],
     effects,
+    pointLights: skins?.pointLights?.[hull ?? '']?.[faction ?? ''],
   };
 }

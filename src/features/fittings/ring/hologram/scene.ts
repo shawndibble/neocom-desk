@@ -11,6 +11,7 @@ import { areaDraws } from './areaDraws';
 import { createEffectLayer } from './effectLayer';
 import type { Files } from './load';
 import { createPlaneLayer } from './planeLayer';
+import { packPointLights } from './pointLights';
 import type { Cone, Skin } from './skin';
 import { dropFloatingPieces, type ShownHull } from './floatingPieces';
 import { unpackMoves } from './moves';
@@ -446,6 +447,11 @@ export function createScene(
         gl.vertexAttribPointer(3, 1, gl.UNSIGNED_BYTE, false, 1, 0);
         poseSpins(spins, null);
       }
+      const pointLights = packPointLights(skin.pointLights);
+      gl.useProgram(programs.skin.program);
+      gl.uniform1i(programs.skin.uniform('pointCount'), pointLights.count);
+      gl.uniform4fv(programs.skin.uniform('pointSpots'), pointLights.spots);
+      gl.uniform3fv(programs.skin.uniform('pointHues'), pointLights.hues);
       planes.set(skin.planes, skin.planeTints);
       effects.set(skin.effects);
       renderShadow();

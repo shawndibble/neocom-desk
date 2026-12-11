@@ -6,7 +6,7 @@ const UBER = `${SHADERS}ubershader.fx`;
 const TWO_SIDED = `${SHADERS}ubershadertwosided.fx`;
 const FLARE = `${SHADERS}flarequad.fx`;
 const FACING = 'EveChildModifierCameraOrientedRotationConstrained';
-const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+export const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const DEFAULTS = {
   scaling: [1, 1, 1],
   translation: [0, 0, 0],
@@ -122,7 +122,7 @@ function assertSteady(curve, from, to) {
   }
 }
 
-function write(target, path, value, scale, offset) {
+export function write(target, path, value, scale, offset) {
   const [name, part] = path.split('.');
   const axis = part ? 'xyzw'.indexOf(part) : -1;
   const before = target[name];
@@ -136,14 +136,28 @@ function write(target, path, value, scale, offset) {
   return [target[name]].flat().some((part, i) => part !== [before].flat()[i]);
 }
 
-function everyNode(root) {
+export function everyNode(root, childrenOf = (node) => node.objects ?? []) {
   const nodes = [];
   const visit = (node) => {
     nodes.push(node);
-    (node.objects ?? []).forEach(visit);
+    childrenOf(node).forEach(visit);
   };
   visit(root);
   return nodes;
+}
+
+export function playedRange(set, plays) {
+  const whole = [0, Math.max(0, ...(set.curves ?? []).map(lastKey))];
+  const ranges = plays
+    .filter((play) => play.curveSetName === set.name)
+    .map((play) => {
+      if (!play.rangeName) return whole;
+      const range = (set.ranges ?? []).find((other) => other.name === play.rangeName);
+      return range && [range.startTime ?? 0, range.endTime ?? 0];
+    })
+    .filter(Boolean);
+  if (set.playOnLoad !== false) ranges.push(whole);
+  return ranges[0] ?? null;
 }
 
 export function restEffect(root, played = []) {
@@ -163,18 +177,9 @@ export function restEffect(root, played = []) {
   }
   let flickers = 0;
   for (const set of nodes.flatMap((node) => node.curveSets ?? [])) {
-    const whole = [0, Math.max(0, ...(set.curves ?? []).map(lastKey))];
-    const ranges = plays
-      .filter((play) => play.curveSetName === set.name)
-      .map((play) => {
-        if (!play.rangeName) return whole;
-        const range = (set.ranges ?? []).find((other) => other.name === play.rangeName);
-        return range && [range.startTime ?? 0, range.endTime ?? 0];
-      })
-      .filter(Boolean);
-    if (set.playOnLoad !== false) ranges.push(whole);
-    if (ranges.length === 0) continue;
-    const [from, to] = ranges[0];
+    const range = playedRange(set, plays);
+    if (!range) continue;
+    const [from, to] = range;
     const sources = new Set((set.bindings ?? []).map((binding) => binding.sourceObject));
     for (const curve of sources) {
       if (!curve) continue;
@@ -206,7 +211,7 @@ export function restEffect(root, played = []) {
   return { flickers };
 }
 
-function compose(scaling = DEFAULTS.scaling, rotation = DEFAULTS.rotation, translation) {
+export function compose(scaling = DEFAULTS.scaling, rotation = DEFAULTS.rotation, translation) {
   const [x, y, z, w] = rotation;
   const turn = [
     [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)],
@@ -220,15 +225,18 @@ function compose(scaling = DEFAULTS.scaling, rotation = DEFAULTS.rotation, trans
   ];
 }
 
-function multiply(a, b) {
+export function multiply(a, b) {
   return Array.from({ length: 16 }, (_, i) => {
     const [row, column] = [Math.floor(i / 4), i % 4];
     return [0, 1, 2, 3].reduce((sum, k) => sum + a[row * 4 + k] * b[k * 4 + column], 0);
   });
 }
 
-const rowOf = (matrix, row) => matrix.slice(row * 4, row * 4 + 3);
-const lengthOf = (vector) => Math.hypot(...vector);
+export const rowOf = (matrix, row) => matrix.slice(row * 4, row * 4 + 3);
+export const lengthOf = (vector) => Math.hypot(...vector);
+
+export const reachOf = (matrix) =>
+  (lengthOf(rowOf(matrix, 0)) + lengthOf(rowOf(matrix, 1)) + lengthOf(rowOf(matrix, 2))) / 3;
 
 function volume(matrix) {
   const [a, b, c] = [0, 1, 2].map((row) => rowOf(matrix, row));
@@ -342,8 +350,7 @@ export function effectDraws(root, placement = {}) {
         skipped.push('a turned flare');
         return;
       }
-      const reach =
-        (lengthOf(rowOf(parent, 0)) + lengthOf(rowOf(parent, 1)) + lengthOf(rowOf(parent, 2))) / 3;
+      const reach = reachOf(parent);
       if (brightness === 0 || across[0] * up[1] * reach === 0) return;
       flares.push({
         at: rowOf(world, 3),
@@ -464,9 +471,9 @@ export function effectEntries(picked, meshes, files, types, factionGroups) {
   return { effects: { hulls, groups }, problems };
 }
 
-const listed = (names) => `${names.length} hulls (${names.slice(0, 3).join(', ')})`;
+export const listed = (names) => `${names.length} hulls (${names.slice(0, 3).join(', ')})`;
 
-export async function pickEffects({ reader, picks, types, factionGroups }) {
+export async function pickEffects({ reader, picks, types, factionGroups, pointLit = [] }) {
   const picked = {};
   const left = new Map();
   const refused = new Map();
@@ -485,7 +492,8 @@ export async function pickEffects({ reader, picks, types, factionGroups }) {
         try {
           const draws = await reader.draws(controllers, item);
           for (const part of draws.skipped) note(left, part, hull);
-          if (draws.lights > 0) note(left, 'the light they cast on the hull', hull);
+          if (draws.lights > 0 && !pointLit.includes(hull))
+            note(left, 'the light they cast on the hull', hull);
           if (draws.flickers > 0) note(left, 'their flicker, held at its middle value', hull);
           if (draws.layers.length + draws.flares.length === 0) continue;
           picked[hull] ??= { centre, size, sets: [] };

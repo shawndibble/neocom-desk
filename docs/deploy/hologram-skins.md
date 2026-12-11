@@ -12,7 +12,7 @@ Decision records: `docs/context/decisions/20261207-115454-the-fitting-ring-draws
 shading model and the file layout, which replace that record's, `docs/context/decisions/20261210-123812-the-ring-ship-is-shaded-by-ccps-own.md`. The lighting, the tone curve and
 the painting of each hull area are in `docs/context/decisions/20261210-171719-the-ring-ship-is-lit-by-the-games.md`. The forcefields, haze and
 floodlight pools (CCP's plane sets) are in `docs/context/decisions/20261210-180848-the-ring-ship-draws-ccps-plane-sets.md`. The energy sheets, arcs and
-flares of the SoCT hulls (CCP's child effects) are in `docs/context/decisions/20261211-104650-the-ring-ship-draws-the-soct-hulls-energy.md`. The turning parts are in
+flares of the SoCT hulls (CCP's child effects) are in `docs/context/decisions/20261211-104650-the-ring-ship-draws-the-soct-hulls-energy.md`. The point lights on the hull are in `docs/context/decisions/20261211-124108-the-ring-ship-is-lit-by-its-own.md`. The turning parts are in
 `docs/context/decisions/20261210-211331-the-ring-ship-turns-the-hulls-spinning-parts.md`.
 
 ## What a player sees while a layer is missing
@@ -98,8 +98,9 @@ game build has shipped** so the SDE and index are the new build's; the build rea
      its class to `EFFECT_CLASSES` in `scripts/lib/hologramEffectFile.mjs` and its drawing to `effectDraws` in
      `scripts/lib/hologramEffects.mjs`, with tests and the shader's own maths; never a look made up for it.
    - `effects drawn without <part> on N hulls (<three of them>)`: the hulls are drawn, less that part. Expected
-     today for the four SoCT hulls: `the light they cast on the hull` and
-     `their flicker, held at its middle value`. Any other part on one of them is a regression.
+     today for the four SoCT hulls: `their flicker, held at its middle value`. Any other part on one of them
+     is a regression. `the light they cast on the hull` prints only for a hull that is not in
+     `POINT_LIT_HULLS`; the listed hulls' child-file lights arrive under `pointLights` instead.
    - `effects drawn in part on N hulls (<three of them>): <reason>`: one of a drawn hull's child files was
      refused whole, for that reason. None today.
    - `<hull>: its effects could not be read (...)`: the hull's list of child sets failed; its effects are left
@@ -149,6 +150,17 @@ would drop every other ship's skin. Always upload the output of a full build.
   `soctde1_t1`) and `effects.groups.soctbase` is `["primary", "soctbase_fx"]`; the files the layers name are in
   `effects/`. In the ring a pale blue sheet fills the ship's ring, its texture drifting, and thin arcs join the
   pylons.
+- `pointLights` has an entry for the Procurer (`oreba1_t1`), Skiff (`oreba1_t2`), Retriever (`oreba2_t1`),
+  Mackinaw (`oreba2_t2`), Covetor (`oreba3_t1`) and Hulk (`oreba3_t2`), and for the Praxis (`soctb1_t1`), Gnosis
+  (`soctbc1_t1`) and Sunesis (`soctde1_t1`), per faction; the Apotheosis (`soctf1_t1`) is listed but gets none,
+  as its lights are steered by a controller variable. Each entry is seven numbers a light (place and radius in the hull's normalised
+  space, then the colour as the game's shader gets it), at most 8 lights. In the ring the trench around a
+  Hulk's generator domes is lit pale blue and a Covetor's orange. The list of hulls is `POINT_LIT_HULLS` in
+  `scripts/hologram-skins/build.mjs`; the falloff and the one tuned gain are in
+  `docs/context/decisions/20261211-124108-the-ring-ship-is-lit-by-its-own.md`. Expected build lines:
+  `point lights left out on N hulls (<three of them>): <reason>` for parts of a child file that are not read,
+  for the dimmest lights past the cap, and for the Apotheosis (`a light driven by what the ship does`). A
+  partial build also prints `the hull is not in this build` for the listed hulls it skipped.
 - One ship from each faction family still looks right against the in-game render. The colours are CCP's own:
   the four materials of the faction's area for that part of the hull (`Primary`, or glass, sails, reactor and so on where `areas` lists them) (diffuse, fresnel, dust, gloss), picked per pixel by the
   MaterialMap, times the AlbedoMap. A ship that looks wrong is a reader or shader bug, not a value to tune.
@@ -216,3 +228,8 @@ of child files, each with the `group` that shows it, its `meshes` (position, nor
 vertex, in the hull's own normalised space), its `layers` (a range of a mesh, a 3×4 `frame`, the shader's
 colour, edge factors, texture transforms and scrolls, and two or three texture names) and its `flares` (place,
 size and light). `effects.groups.<faction>` lists the groups that faction shows.
+
+`pointLights.<hull>.<faction>` is a flat list, seven numbers a light: x, y, z and radius in the hull's normalised
+space (`(v − centre) / size`), then red, green and blue in linear light, already multiplied by brightness and
+radius as the game does. The client ignores an entry that is not a list of whole lights, and any light with a
+radius of zero or a colour that is negative or all zero.

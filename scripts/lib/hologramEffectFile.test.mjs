@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { EFFECT_CLASSES, parseEffectFile, parseFirst } from './hologramEffectFile.mjs';
+import { BlackReader } from './hologramBlack.mjs';
+import {
+  EFFECT_CLASSES,
+  parseEffectFile,
+  parseEffectParts,
+  parseFirst,
+} from './hologramEffectFile.mjs';
 
 const STRINGS = [
   '',
@@ -21,6 +27,10 @@ const STRINGS = [
   'display',
   'translation',
   'colour',
+  'lights',
+  'Tr2PointLight',
+  'radius',
+  'objects',
 ];
 const at = (text) => STRINGS.indexOf(text);
 
@@ -128,6 +138,113 @@ describe('parseEffectFile', () => {
       'the member EveChildContainer.colour'
     );
     expect(() => parseEffectFile(Buffer.alloc(32))).toThrow('not a .black file');
+  });
+});
+
+describe('parseEffectParts', () => {
+  it('steps over a class it does not know and reads what follows', () => {
+    const hidden = object(9, 'Unknown', f32(1, 2), object(42, 'Tr2CurveScalar'));
+    const [first, unknown, last] = parseEffectParts(
+      file(
+        object(
+          1,
+          'EveChildContainer',
+          text('curveSets'),
+          list(
+            object(2, 'TriCurveSet'),
+            hidden,
+            object(8, 'TriCurveSet', text('name'), text('root'))
+          )
+        )
+      )
+    ).curveSets;
+    expect(first).toEqual({ class: 'TriCurveSet' });
+    expect(unknown).toEqual({ class: 'Unknown', unread: true });
+    expect(last).toEqual({ class: 'TriCurveSet', name: 'root' });
+  });
+
+  it('steps over an object with a member it does not know', () => {
+    expect(parseEffectParts(file(tree(text('colour'), f32(1))))).toEqual({
+      class: 'EveChildContainer',
+      unread: true,
+    });
+  });
+
+  it('takes a pointer into a part it stepped over as unread', () => {
+    const hidden = object(9, 'Unknown', object(42, 'Tr2CurveScalar'));
+    const root = parseEffectParts(
+      file(
+        object(
+          1,
+          'EveChildContainer',
+          text('curveSets'),
+          list(
+            hidden,
+            object(
+              2,
+              'TriCurveSet',
+              text('bindings'),
+              list(binding(4, u32(42)), binding(5, u32(42)))
+            )
+          )
+        )
+      )
+    );
+    const [, set] = root.curveSets;
+    expect(set.bindings[0].sourceObject).toEqual({ unread: true });
+    expect(set.bindings[1].sourceObject).toBe(set.bindings[0].sourceObject);
+    expect(set.bindings.map((binding) => binding.scale)).toEqual([0.5, 0.5]);
+  });
+});
+
+describe('parseEffectParts on bytes that are not an object', () => {
+  const lamp = (id) => object(id, 'Tr2PointLight', text('radius'), f32(4));
+  const holder = (...lights) =>
+    object(1, 'EveChildContainer', text('lights'), list(...lights), text('name'), text('root'));
+
+  it('takes a pointer whose target is not an object as unread, never as a light', () => {
+    const root = parseEffectParts(
+      file(
+        object(
+          1,
+          'EveChildContainer',
+          text('objects'),
+          list(object(2, 'EveChildContainer', text('lights'), list(u32(77))))
+        )
+      )
+    );
+    expect(root.objects[0].lights).toEqual([{ unread: true }]);
+  });
+
+  it('takes an object that claims to run past the one that holds it as unread', () => {
+    const long = Buffer.concat([u32(5), u32(4000), text('Tr2PointLight')]);
+    const root = parseEffectParts(file(holder(long)));
+    expect(root).toEqual({ class: 'EveChildContainer', unread: true });
+  });
+
+  it('reads what follows a part it stepped over inside a list', () => {
+    const odd = object(5, 'Tr2PointLight', text('colour'), f32(1));
+    const root = parseEffectParts(file(holder(odd, lamp(6))));
+    expect(root.name).toBe('root');
+    expect(root.lights).toEqual([
+      { class: 'Tr2PointLight', unread: true },
+      { class: 'Tr2PointLight', radius: 4 },
+    ]);
+  });
+
+  it('keeps the bounds of the object it is in after a member inside it throws', () => {
+    const bytes = file(holder(lamp(6)));
+    const reader = new BlackReader(bytes, {
+      membersOf: (name) => EFFECT_CLASSES[name],
+      strict: true,
+      lenient: true,
+    });
+    const whole = reader.limit;
+    reader.value = () => {
+      throw new Error('stop');
+    };
+    expect(() => reader.object()).toThrow('stop');
+    expect(reader.limit).toBe(whole);
   });
 });
 

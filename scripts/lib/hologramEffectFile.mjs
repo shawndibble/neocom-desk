@@ -102,6 +102,7 @@ export const EFFECT_CLASSES = {
     noiseFrequency: 'float',
     noiseOctaves: 'uint',
     boneIndex: 'uint',
+    scaleBrightness: 'bool',
   },
   Tr2SpotLight: {
     name: 'string',
@@ -209,13 +210,27 @@ export const EFFECT_CLASSES = {
   Tr2SyncToAnimation: { mask: 'string' },
 };
 
-const strictReader = (bytes, classes) =>
-  new BlackReader(bytes, { membersOf: (name) => classes[name], strict: true, structs: STRUCTS });
+const strictReader = (bytes, classes, lenient = false) =>
+  new BlackReader(bytes, {
+    membersOf: (name) => classes[name],
+    strict: true,
+    structs: STRUCTS,
+    lenient,
+  });
 
-export function parseEffectFile(bytes, classes = EFFECT_CLASSES) {
+function assertBlack(bytes) {
   if (bytes.length < 16 || bytes.readUInt32LE(0) !== 0xb1acf11e)
     throw new Error('not a .black file');
+}
+
+export function parseEffectFile(bytes, classes = EFFECT_CLASSES) {
+  assertBlack(bytes);
   return strictReader(bytes, classes).object();
+}
+
+export function parseEffectParts(bytes, classes = EFFECT_CLASSES) {
+  assertBlack(bytes);
+  return strictReader(bytes, classes, true).object();
 }
 
 export function parseFirst(bytes, className, classes) {

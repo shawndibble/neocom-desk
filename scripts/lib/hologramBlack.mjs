@@ -1,4 +1,5 @@
 const SIZES = { string: 2, wstring: 2, uint: 4, float: 4, bool: 1 };
+const CLASS_NAME = /^[A-Z]\w*$/;
 
 export function stringTables(bytes) {
   const tables = [];
@@ -15,7 +16,7 @@ export const floatsAt = (bytes, at, count) =>
   Array.from({ length: count }, (_, i) => bytes.readFloatLE(at + i * 4));
 
 export class BlackReader {
-  constructor(bytes, { membersOf, strict = false, structs = {} }) {
+  constructor(bytes, { membersOf, strict = false, structs = {}, lenient = false }) {
     const { strings, dataStart } = stringTables(bytes);
     this.bytes = bytes;
     this.strings = strings;
@@ -23,6 +24,8 @@ export class BlackReader {
     this.membersOf = membersOf;
     this.strict = strict;
     this.structs = structs;
+    this.lenient = lenient;
+    this.limit = bytes.length;
     this.seen = new Map();
   }
 
@@ -82,7 +85,22 @@ export class BlackReader {
     if (this.seen.has(id)) return this.seen.get(id);
     const result = {};
     this.seen.set(id, result);
+    if (this.lenient && !this.startsObject()) return Object.assign(result, { unread: true });
     return this.body(result);
+  }
+
+  startsObject() {
+    if (this.offset + 6 > this.limit) return false;
+    const end = this.offset + 4 + this.bytes.readUInt32LE(this.offset);
+    return (
+      end <= this.limit && CLASS_NAME.test(this.strings[this.bytes.readUInt16LE(this.offset + 4)])
+    );
+  }
+
+  skipped(result, end) {
+    for (const name of Object.keys(result)) if (name !== 'class') delete result[name];
+    this.offset = end;
+    return Object.assign(result, { unread: true });
   }
 
   body(result) {
@@ -90,14 +108,29 @@ export class BlackReader {
     const className = this.string();
     const members = this.membersOf(className);
     if (this.strict) {
-      if (!members) throw new Error(`the class ${className} is not read`);
       result.class = className;
-      while (this.offset < end) {
-        const name = this.string();
-        if (!(name in members)) throw new Error(`the member ${className}.${name} is not read`);
-        result[name] = this.value(members[name]);
+      if (!members) {
+        if (this.lenient) return this.skipped(result, end);
+        throw new Error(`the class ${className} is not read`);
       }
-      if (this.offset !== end) throw new Error(`${className} does not end where it says`);
+      const outer = this.limit;
+      this.limit = end;
+      try {
+        while (this.offset < end) {
+          const name = this.string();
+          if (!(name in members)) {
+            if (this.lenient) break;
+            throw new Error(`the member ${className}.${name} is not read`);
+          }
+          result[name] = this.value(members[name]);
+        }
+      } finally {
+        this.limit = outer;
+      }
+      if (this.offset !== end) {
+        if (this.lenient) return this.skipped(result, end);
+        throw new Error(`${className} does not end where it says`);
+      }
       return result;
     }
     if (members) {
