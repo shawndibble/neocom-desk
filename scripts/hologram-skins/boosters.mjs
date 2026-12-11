@@ -25,9 +25,13 @@ export function hullFrame(hull) {
   };
 }
 
-export function boosterTriangles(hull, mesh) {
+function boosterAreas(hull) {
   const areas = [...(hull.opaqueAreas ?? []), ...(hull.transparentAreas ?? [])];
-  const boosters = areas.filter((area) => area.name === 'area_booster');
+  return areas.filter((area) => area.name === 'area_booster');
+}
+
+export function boosterTriangles(hull, mesh) {
+  const boosters = boosterAreas(hull);
   if (boosters.length === 0) return [];
   const groups = groupsOf(mesh);
   const topology = mesh.get('PrimaryTopology');
@@ -46,8 +50,9 @@ export function boosterTriangles(hull, mesh) {
   return triangles;
 }
 
-export function readEngines(readGr2, hull, geometry) {
-  const mesh = detailedMesh(readGr2(geometry).get('Meshes'));
+export function readEngines(file, hull) {
+  if (boosterAreas(hull).length === 0) return [];
+  const mesh = detailedMesh(file().get('Meshes'));
   const triangles = boosterTriangles(hull, mesh);
   if (triangles.length === 0) return [];
   const vertices = mesh

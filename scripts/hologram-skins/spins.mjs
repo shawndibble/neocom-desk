@@ -1,14 +1,11 @@
 import { boosterTriangles, detailedMesh } from './boosters.mjs';
-import { readControllers } from './blackLights.mjs';
 import {
   controllerLoops,
   decodeCurve,
-  hullSpins,
   LAYER_MASK,
-  spinEntry,
+  NO_TURNING_PARTS,
+  turningParts,
 } from '../lib/hologramSpins.mjs';
-
-export const MAX_SPINS = 16;
 
 const HEADER = 'CurveDataHeader_';
 const STILL_SCALES = new Set(['DaIdentity', 'DaConstant32f']);
@@ -47,37 +44,28 @@ export function createLoopReader(open, exists) {
   const known = new Map();
   const loopsOf = async (path) => {
     const file = path.replace(/\.red$/i, '.black');
-    return exists(file) ? controllerLoops(await open(file)) : { base: null, layer: null };
+    return exists(file) ? controllerLoops(await open(file)) : null;
   };
-  return async function playedLoops(hullBytes) {
-    const played = { base: null, layer: null };
-    for (const path of readControllers(hullBytes)) {
+  return async function playedLoops(paths) {
+    const played = { base: null, layer: null, missing: [] };
+    for (const path of paths) {
       if (!known.has(path)) known.set(path, loopsOf(path));
-      const { base, layer } = await known.get(path);
-      played.base ??= base;
-      played.layer ??= layer;
+      const loops = await known.get(path);
+      if (loops === null) played.missing.push(path);
+      played.base ??= loops?.base ?? null;
+      played.layer ??= loops?.layer ?? null;
     }
     return played;
   };
 }
 
-export function readSpins({
-  readGr2,
-  hull,
-  played,
-  geometry,
-  mesh,
-  show,
-  attached = [],
-  lights = [],
-}) {
-  if (!hull.isSkinned || (!played.base && !played.layer)) return {};
-  const file = readGr2(geometry);
-  const animations = file.get('Animations') ?? [];
+export function readSpins({ file, hull, played, mesh, shown, attached = [], lights = [] }) {
+  if (!hull.isSkinned || (!played.base && !played.layer)) return NO_TURNING_PARTS;
+  const animations = file().get('Animations') ?? [];
   const base = played.base ? readLoop(animations, played.base) : null;
   const layer = played.layer ? readLoop(animations, played.layer) : null;
-  if (!base && !layer) return {};
-  const bones = file
+  if (!base && !layer) return NO_TURNING_PARTS;
+  const bones = file()
     .get('Skeletons')[0]
     .get('Bones')
     .map((bone) => {
@@ -90,46 +78,20 @@ export function readSpins({
         layered: (bone.get('ExtendedData')?.get(LAYER_MASK)?.[0] ?? 0) !== 0,
       };
     });
-  const detailed = detailedMesh(file.get('Meshes'));
-  const bound = detailed
-    .get('BoneBindings')
-    .map((binding) => bones.findIndex((bone) => bone.name === binding.get('BoneName')));
-  const boneOf = detailed
-    .get('PrimaryVertexData')
-    .get('Vertices')
-    .map((vertex) => bound[vertex.get('BoneIndices')[0]]);
-  if (
-    boneOf.length !== mesh.vertices.length ||
-    boneOf.some((bone) => bone === undefined || bone < 0)
-  )
-    return { problem: 'its vertices name bones its skeleton does not have' };
-  const drawn = new Set();
-  for (const triangles of mesh.parts.values())
-    for (const triangle of triangles) for (const vertex of triangle) drawn.add(boneOf[vertex]);
-  const carrying = new Set(attached.map((index) => bound[index] ?? -1));
-  for (const triangle of boosterTriangles(hull, detailed))
-    for (const vertex of triangle) carrying.add(boneOf[vertex]);
-  const { spins, refused, held, follows } = hullSpins({
+  const detailed = detailedMesh(file().get('Meshes'));
+  return turningParts({
     bones,
+    bindings: detailed.get('BoneBindings').map((binding) => binding.get('BoneName')),
+    vertexBindings: detailed
+      .get('PrimaryVertexData')
+      .get('Vertices')
+      .map((vertex) => vertex.get('BoneIndices')[0]),
+    engineVertices: boosterTriangles(hull, detailed).flat(),
+    mesh,
+    shown,
     base,
     layer,
-    drawn,
-    size: mesh.size,
-    attached: [...carrying],
-    lights: lights.map((index) => (index === null ? null : (bound[index] ?? null))),
+    attached,
+    lights,
   });
-  if (refused) return { refused };
-  if ([...spins, ...follows].every((spin) => spin === null)) return { held };
-  const { entry, unclear, missing } = spinEntry(
-    spins,
-    mesh.vertices.map((vertex, i) => ({ ...vertex, bone: boneOf[i] })),
-    show(),
-    follows
-  );
-  if (!entry) return { held };
-  if (missing > 0) return { problem: `${missing} shown vertices are not in its mesh` };
-  if (unclear > 0) return { problem: `${unclear} vertices sit on two bones` };
-  if (entry.bones.length > MAX_SPINS)
-    return { problem: `${entry.bones.length} turning bones, more than ${MAX_SPINS}` };
-  return { entry, held };
 }

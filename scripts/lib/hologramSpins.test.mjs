@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
-  boneRuns,
   controllerLoops,
   curveValue,
   decodeCurve,
   fitSpin,
   hullSpins,
+  isStill,
+  MAX_SPINS,
   SPIN_FIT,
   spinEntry,
+  turningParts,
   vertexBones,
 } from './hologramSpins.mjs';
 
@@ -115,6 +117,8 @@ describe('curveValue', () => {
     const curve = { degree: 0, knots: [0, 1, 2], controls: [[1], [2], [3]] };
     expect(curveValue(curve, 0.9)).toEqual([1]);
     expect(curveValue(curve, 1.5)).toEqual([2]);
+    expect(curveValue(curve, 2)).toEqual([3]);
+    expect(curveValue(curve, 5)).toEqual([3]);
   });
 
   it('blends three controls of a degree 2 curve by its knots', () => {
@@ -153,7 +157,6 @@ describe('fitSpin', () => {
     );
     close(fit.axis, [0, 0, 1]);
     expect(fit.rate).toBeCloseTo(Math.PI, 4);
-    expect(fit.turns).toBeCloseTo(2, 3);
     close(fit.pivot, [3, 4, 9], 3);
   });
 
@@ -166,9 +169,11 @@ describe('fitSpin', () => {
     expect(fit.rate * fit.axis[1]).toBeCloseTo(-Math.PI / 2, 4);
   });
 
-  it('is still when nothing moves', () => {
-    const samples = spinSamples({ axis: [0, 0, 1], rate: 0, pivot: [1, 2, 3] });
-    expect(fitSpin(samples, [1, 2, 3], size)).toBe('still');
+  it('tells a part that never moves from one that does', () => {
+    const parked = spinSamples({ axis: [0, 0, 1], rate: 0, pivot: [1, 2, 3] });
+    const turning = spinSamples({ axis: [0, 0, 1], rate: 1, pivot: [1, 2, 3] });
+    expect(isStill(parked, [1, 2, 3], size)).toBe(true);
+    expect(isStill(turning, [1, 2, 3], size)).toBe(false);
   });
 
   it('refuses a turn whose rate is uneven beyond the tolerance', () => {
@@ -429,12 +434,144 @@ describe('hullSpins', () => {
   });
 });
 
+describe('turningParts', () => {
+  const identity = [0, 0, 0, 1];
+  const up = [0, 0, 1];
+  const parked = { degree: 0, knots: [], controls: [] };
+  const turn = (axis) => ({
+    degree: 1,
+    knots: Array.from({ length: 49 }, (_, i) => i / 12),
+    controls: Array.from({ length: 49 }, (_, i) => about(axis, (2 * Math.PI * i) / 48)),
+  });
+  const rotors = (count) =>
+    Array.from({ length: count }, (_, i) => ({
+      name: `Rotor${i}`,
+      parent: 0,
+      position: [i + 1, 0, 0],
+      orientation: identity,
+      layered: false,
+    }));
+  const hull = (count, shownAt = null) => {
+    const bones = [
+      { name: 'Root', parent: -1, position: [0, 0, 0], orientation: identity, layered: false },
+      ...rotors(count),
+    ];
+    const places = bones.map((_, i) => i);
+    const xs = shownAt ?? places;
+    return {
+      bones,
+      bindings: bones.map((bone) => bone.name),
+      vertexBindings: places,
+      mesh: {
+        size: 50,
+        vertices: places.map((x) => ({ position: [x, 0, 0], normal: up, uv: [0, 0] })),
+        parts: new Map([[0, [places]]]),
+      },
+      shown: () => ({
+        origin: [0, 0, 0],
+        step: 0.5,
+        vertices: xs.length,
+        vertexData: Float32Array.from(xs.flatMap((x) => [x, 0, 0, ...up, 0, 0])),
+      }),
+      base: {
+        duration: 4,
+        tracks: new Map(
+          bones.slice(1).map((bone) => [
+            bone.name,
+            {
+              orientation: turn([0, 0, 1]),
+              position: { degree: 0, knots: [], controls: [bone.position] },
+              scaled: false,
+            },
+          ])
+        ),
+      },
+      layer: null,
+    };
+  };
+
+  it('gives the entry of a hull whose parts turn, and nothing else', () => {
+    const found = turningParts(hull(2));
+    expect(found).toEqual({ entry: found.entry, refused: null, problem: null, held: 0 });
+    expect(found.entry.bones).toHaveLength(2);
+    expect(found.entry.vertices).toEqual([0, 1, 1, 1, 2, 1]);
+  });
+
+  it('has the same shape when nothing turns', () => {
+    const still = hull(2);
+    still.base.tracks = new Map([['Root', { orientation: parked, position: parked }]]);
+    expect(turningParts(still)).toEqual({ entry: null, refused: null, problem: null, held: 0 });
+  });
+
+  it('tells the hull whose parts move another way', () => {
+    const sliding = hull(2);
+    sliding.base.tracks.get('Rotor0').scaled = true;
+    expect(turningParts(sliding)).toEqual({
+      entry: null,
+      refused: 'Rotor0 changes size',
+      problem: null,
+      held: 0,
+    });
+  });
+
+  it('names the problem of vertices on bones the skeleton does not have', () => {
+    const problem = 'its vertices name bones its skeleton does not have';
+    expect(turningParts({ ...hull(2), bindings: ['Root', 'Rotor0', 'Gone'] }).problem).toBe(
+      problem
+    );
+    expect(turningParts({ ...hull(2), vertexBindings: [0, 1] }).problem).toBe(problem);
+    expect(turningParts({ ...hull(2), vertexBindings: [0, 1, 7] }).problem).toBe(problem);
+  });
+
+  it('names the problem of shown vertices its mesh lacks, even when no turning one is left', () => {
+    const problem = '1 shown vertices are not in its mesh';
+    expect(turningParts(hull(2, [0, 1, 2, 9]))).toEqual({
+      entry: null,
+      refused: null,
+      problem,
+      held: 0,
+    });
+    expect(turningParts(hull(2, [0, 9])).problem).toBe(problem);
+  });
+
+  it('keeps the count of held bones beside a problem', () => {
+    const found = turningParts({ ...hull(2, [0, 1, 2, 9]), attached: [2] });
+    expect(found.problem).toBe('1 shown vertices are not in its mesh');
+    expect(found.held).toBe(1);
+  });
+
+  it('holds the bones of the engine vertices', () => {
+    const found = turningParts({ ...hull(2), engineVertices: [1] });
+    expect(found.held).toBe(1);
+    expect(found.entry.bones).toHaveLength(1);
+  });
+
+  it('names the problem of more turning bones than the shaders hold', () => {
+    expect(turningParts(hull(MAX_SPINS + 1))).toEqual({
+      entry: null,
+      refused: null,
+      problem: `${MAX_SPINS + 1} turning bones, more than ${MAX_SPINS}`,
+      held: 0,
+    });
+    expect(turningParts(hull(MAX_SPINS)).entry.bones).toHaveLength(MAX_SPINS);
+  });
+
+  it('refuses a skeleton that lists a bone before the bone that carries it', () => {
+    const tangled = hull(2);
+    tangled.bones[1].parent = 2;
+    expect(() => turningParts(tangled)).toThrow('Rotor0 comes before the bone that carries it');
+    tangled.bones[1].parent = 1;
+    expect(() => turningParts(tangled)).toThrow('Rotor0 comes before the bone that carries it');
+  });
+});
+
 describe('controllerLoops', () => {
   const controller = (strings) => {
     const body = Buffer.from(strings.join('\0') + '\0', 'latin1');
-    const file = Buffer.alloc(14 + body.length);
+    const file = Buffer.alloc(14 + body.length + 6);
     file.writeUInt32LE(2 + body.length, 8);
     body.copy(file, 14);
+    file.writeUInt32LE(2, 14 + body.length);
     return file;
   };
 
@@ -516,16 +653,9 @@ describe('vertexBones', () => {
   });
 });
 
-describe('boneRuns', () => {
-  it('lists each run of vertices as a bone and a count', () => {
-    expect(boneRuns(Uint8Array.from([0, 0, 0, 2, 2, 0, 1]))).toEqual([0, 3, 2, 2, 0, 1, 1, 1]);
-    expect(boneRuns(new Uint8Array(0))).toEqual([]);
-  });
-});
-
 describe('spinEntry', () => {
   const up = [0, 0, 1];
-  const spin = (x) => ({ pivot: [x, 0, 0.123456], axis: [0, 0, 1], rate: 0.5, turns: 1 });
+  const spin = (x) => ({ pivot: [x, 0, 0.123456], axis: [0, 0, 1], rate: 0.5 });
   const source = [
     { position: [0, 0, 0], normal: up, uv: [0, 0], bone: 0 },
     { position: [1, 0, 0], normal: up, uv: [0, 0], bone: 2 },

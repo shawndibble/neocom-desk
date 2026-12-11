@@ -1,7 +1,8 @@
+import { fillRuns } from './areaDraws';
+
 export const MAX_SPINS = 16;
 
 const BONE_FIELDS = 7;
-const MAX_LIGHTS = 64;
 const TURN = 2 * Math.PI;
 
 export interface SpinEntry {
@@ -18,26 +19,14 @@ export interface Spins {
   rates: Float64Array;
 }
 
-function unpackRuns(runs: unknown, count: number, most: number): Uint8Array | null {
-  if (!Array.isArray(runs) || runs.length % 2 !== 0) return null;
-  const bones = new Uint8Array(most);
-  let at = 0;
-  for (let run = 0; run < runs.length; run += 2) {
-    const bone: unknown = runs[run];
-    const length: unknown = runs[run + 1];
-    if (!Number.isInteger(bone) || (bone as number) < 0 || (bone as number) > count) return null;
-    if (!Number.isInteger(length) || (length as number) < 0) return null;
-    if (at + (length as number) > most) return null;
-    bones.fill(bone as number, at, at + (length as number));
-    at += length as number;
-  }
-  return bones.subarray(0, at);
-}
-
-export function unpackSpins(entry: SpinEntry | null | undefined, vertices: number): Spins | null {
-  if (!entry || !Array.isArray(entry.bones) || !Array.isArray(entry.vertices)) return null;
+export function unpackSpins(
+  entry: SpinEntry | null | undefined,
+  vertices: number,
+  lights: number
+): Spins | null {
+  if (!entry || !Array.isArray(entry.bones)) return null;
   const count = entry.bones.length;
-  if (count === 0 || count > MAX_SPINS || entry.vertices.length % 2 !== 0) return null;
+  if (count === 0 || count > MAX_SPINS) return null;
   const pivots = new Float32Array((MAX_SPINS + 1) * 3);
   const turns = new Float32Array((MAX_SPINS + 1) * 4);
   const rates = new Float64Array(MAX_SPINS + 1);
@@ -48,10 +37,13 @@ export function unpackSpins(entry: SpinEntry | null | undefined, vertices: numbe
     turns.set(bone.slice(3, 6), (i + 1) * 4);
     rates[i + 1] = bone[6]!;
   }
-  const bones = unpackRuns(entry.vertices, count, vertices);
-  const lights = unpackRuns(entry.lights ?? [], count, MAX_LIGHTS);
-  if (bones?.length !== vertices || lights === null) return null;
-  return { bones, lights, pivots, turns, rates };
+  const bones = new Uint8Array(vertices);
+  const follows = new Uint8Array(lights);
+  if (!fillRuns(entry.vertices, bones, 0, vertices)) return null;
+  if (entry.lights !== undefined && !fillRuns(entry.lights, follows, 0, lights)) return null;
+  const listed = (bone: number) => bone <= count;
+  if (!bones.every(listed) || !follows.every(listed)) return null;
+  return { bones, lights: follows, pivots, turns, rates };
 }
 
 export function turnSpins({ turns, rates }: Spins, seconds: number | null): void {

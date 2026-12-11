@@ -1,4 +1,6 @@
 import { MAX_SPINS } from './spins';
+
+export const MAX_LIGHTS = 64;
 const common = `#version 300 es
 precision highp float;
 
@@ -152,8 +154,8 @@ void main() {
 ];
 export const lightShaders: Shaders = [
   `${common}
-uniform vec4 spots[64];
-uniform vec4 looks[64];
+uniform vec4 spots[${MAX_LIGHTS}];
+uniform vec4 looks[${MAX_LIGHTS}];
 uniform float time;
 uniform vec3 centre;
 uniform float size;
@@ -164,7 +166,8 @@ out float level;
 void main() {
   vec4 spot = spots[gl_InstanceID];
   vec3 look = looks[gl_InstanceID].xyz;
-  spot.xyz = (placedBy(spot.xyz * size + centre, int(looks[gl_InstanceID].w)) - centre) / size;
+  int follows = int(looks[gl_InstanceID].w);
+  if (follows > 0) spot.xyz = (placedBy(spot.xyz * size + centre, follows) - centre) / size;
   vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2.0 - 1.0;
   vec3 toEye = normalize(eye - spot.xyz);
   vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), toEye));

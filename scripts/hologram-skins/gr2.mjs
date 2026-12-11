@@ -103,10 +103,17 @@ export function createGr2Reader(unpackers) {
         return member && read(member, section, offset + member.offset);
       },
     });
-    const array = (type, count, first) =>
-      Array.from({ length: count }, (_, i) =>
+    const within = (count, size, first) => {
+      if (count === 0) return;
+      if (!first || count * size > sections[first.section].bytes.length - first.offset)
+        throw new Error('an array is longer than its file');
+    };
+    const array = (type, count, first) => {
+      within(count, type.size, first);
+      return Array.from({ length: count }, (_, i) =>
         struct(type, first.section, first.offset + i * type.size)
       );
+    };
     const read = ({ type, of, width }, section, offset) => {
       const { bytes } = sections[section];
       const number = numbers[type];
@@ -127,6 +134,7 @@ export function createGr2Reader(unpackers) {
           return array(typeAt(of), bytes.readUInt32LE(offset), target(after(4)));
         case ARRAY_OF_REFERENCES: {
           const first = target(after(4));
+          within(bytes.readUInt32LE(offset), pointerSize, first);
           return Array.from({ length: bytes.readUInt32LE(offset) }, (_, i) => {
             const element = target({
               section: first.section,

@@ -129,13 +129,21 @@ would drop every other ship's skin. Always upload the output of a full build.
 - The materials are read from `res:/dx9/model/spaceobjectfactory/materials/<name>.black`; a layout change in
   those files shows up as `unexpected layout` lines for every material.
 
-- The build's last summary line counts the hulls with turning parts (40 at the time of writing), those whose
-  parts move another way and stay still, and the turning bones held still because a spotlight, plane or engine
-  glow is attached to them (2). The last is expected, not a problem. `skins.json` lists the first under `spins`: per hull, `bones` (pivot,
-  axis, radians a second) and `vertices` (bone and count pairs over the hull's vertices), and `lights` where a
-  light rides a turning part (bone and count pairs over the hull's `lights`). The client ignores an
-  entry whose counts do not add up to the hull it has, so a package ahead of or behind the skins shows a still ship.
-  Open a Rifter or a Stabber and watch the rotors turn.
+- The build's last summary line counts the hulls with turning parts, those whose parts move another way and
+  stay still, and the turning bones held still because a drawn spotlight or an engine glow is attached to them.
+  The last is expected, not a problem. `skins.json` lists the first under `spins`: per hull, `bones` (pivot,
+  axis, radians a second), `vertices` (bone and count pairs over the hull's vertices), and `lights` where a
+  light rides a turning part (bone and count pairs over the hull's `lights`). The client ignores an entry whose
+  counts do not add up to the hull and the lights it has, so a package ahead of or behind the skins shows a
+  still ship. Open a Rifter or a Stabber and watch the rotors turn.
+- Problem lines about turning parts, each leaving that hull still and nothing else changed:
+  `its turning parts stay still (its vertices name bones its skeleton does not have)`,
+  `(N shown vertices are not in its mesh)`, `(N vertices sit on two bones)`,
+  `(N turning bones, more than 16)`; `its controller <path> is not among the client's files`; and
+  `its turning parts could not be read (...)` for a file the reader cannot follow (an animation curve format it
+  does not know, a curve with no data, a bone listed before the bone that carries it, an array longer than its
+  file, an unknown compression or member kind, a read past the end of the file). The reader is
+  `scripts/hologram-skins/gr2.mjs`; a new curve format goes in `scripts/lib/hologramSpins.mjs`.
 
 ## When CCP changes the texture format
 

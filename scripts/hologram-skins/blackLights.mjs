@@ -151,8 +151,11 @@ class Reader {
   }
 }
 
-export function readSpriteSets(bytes) {
-  const hull = new Reader(bytes).object();
+export function parseHull(bytes) {
+  return new Reader(bytes).object();
+}
+
+export function readSpriteSets(hull) {
   return (hull?.spriteSets ?? []).map((set) => ({
     name: set.name,
     skinned: set.skinned === true,
@@ -160,30 +163,20 @@ export function readSpriteSets(bytes) {
   }));
 }
 
-export function readControllers(bytes) {
-  const hull = new Reader(bytes).object();
+export function readControllers(hull) {
   return (hull?.controllers ?? []).flatMap((controller) => controller?.path ?? []);
 }
 
-export function readAttachedBones(bytes) {
-  const hull = new Reader(bytes).object();
-  return [hull?.spotlightSets, hull?.planeSets]
-    .flatMap((sets) => sets ?? [])
-    .filter((set) => set.skinned === true)
-    .flatMap((set) => (set.items ?? []).map((item) => item.boneIndex ?? 0));
-}
-
-export function readSpotlightSets(bytes) {
-  const hull = new Reader(bytes).object();
+export function readSpotlightSets(hull) {
   return (hull?.spotlightSets ?? []).map((set) => ({
     name: set.name,
+    skinned: set.skinned === true,
     visibilityGroup: set.visibilityGroup,
     items: set.items ?? [],
   }));
 }
 
-export function readDecalSets(bytes) {
-  const hull = new Reader(bytes).object();
+export function readDecalSets(hull) {
   return (hull?.decalSets ?? []).map((set) => ({
     name: set.name,
     visibilityGroup: set.visibilityGroup,
@@ -191,7 +184,6 @@ export function readDecalSets(bytes) {
   }));
 }
 
-export function readPlaneSets(bytes) {
-  const hull = new Reader(bytes).object();
+export function readPlaneSets(hull) {
   return (hull?.planeSets ?? []).map((set) => ({ ...set, items: set.items ?? [] }));
 }

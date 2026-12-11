@@ -1,4 +1,8 @@
+import { HULL_STRIDE, round4, round5, runLengths, stringTables } from './hologramSkins.mjs';
+
 const DEGREE = Math.PI / 180;
+
+export const MAX_SPINS = 16;
 
 export const SPIN_FIT = {
   angle: 0.25 * DEGREE,
@@ -13,7 +17,6 @@ const MIN_SAMPLES = 64;
 const MAX_SAMPLES = 4096;
 const MAX_UV = 15;
 const SAME_VERTEX = 1e-3;
-const HULL_STRIDE = 8;
 
 const SCALE_TABLE = [
   1.4142135, 0.70710677, 0.35355338, 0.35355338, 0.35355338, 0.17677669, 0.17677669, 0.17677669,
@@ -100,9 +103,9 @@ export function curveValue({ degree, knots, controls }, time) {
   if (knots.length === 0) return controls[0];
   const last = knots.length - 1;
   const at = Math.min(time, knots[last]);
-  let span = knots.findIndex((knot) => knot > at);
-  if (span < 0) span = last;
-  if (degree === 0) return controls[Math.max(0, span - 1)];
+  const after = knots.findIndex((knot) => knot > at);
+  const span = after < 0 ? last : after;
+  if (degree === 0) return controls[after < 0 ? last : Math.max(0, after - 1)];
   const clamp = (index) => Math.max(0, Math.min(last, index));
   const knot = (index) => knots[clamp(span - degree + index)];
   const points = [];
@@ -160,14 +163,16 @@ const inverse = ({ rotation, position }) => {
   return { rotation: back, position: scale(rotate(back, position), -1) };
 };
 
-export function fitSpin(samples, near, size) {
+export function isStill(samples, near, size) {
   const moved = (sample) => subtract(add(rotate(sample.rotation, near), sample.position), near);
-  const isStill = samples.every(
+  return samples.every(
     (sample) =>
       angleBetween(sample.rotation, IDENTITY.rotation) <= SPIN_FIT.stillAngle &&
       Math.hypot(...moved(sample)) <= SPIN_FIT.stillOffset * size
   );
-  if (isStill) return 'still';
+}
+
+export function fitSpin(samples, near, size) {
   const steps = samples.slice(1).map((sample, i) => {
     let step = multiply(sample.rotation, conjugate(samples[i].rotation));
     if (step[3] < 0) step = step.map((value) => -value);
@@ -200,7 +205,7 @@ export function fitSpin(samples, near, size) {
       angleBetween(sample.rotation, turn) <= slack && Math.hypot(...drift) <= SPIN_FIT.offset * size
     );
   });
-  return fits ? { pivot, axis, rate, turns } : null;
+  return fits ? { pivot, axis, rate } : null;
 }
 
 const isCurved = (curve) => curve.knots.length > 0;
@@ -211,8 +216,7 @@ const LAYER_LOOP = 'Layer1Loop';
 export const LAYER_MASK = 'TrackMaskLayer1';
 
 export function controllerLoops(bytes) {
-  const end = 12 + bytes.readUInt32LE(8);
-  const strings = new Set(bytes.toString('latin1', 14, end).split('\0'));
+  const strings = new Set(stringTables(bytes).strings);
   const plays = strings.has(PLAY_ACTION);
   return {
     base: plays && strings.has(BASE_LOOP) ? BASE_LOOP : null,
@@ -220,7 +224,13 @@ export function controllerLoops(bytes) {
   };
 }
 
+const STILL = { still: true };
+
 export function hullSpins({ bones, base, layer, drawn, size, attached = [], lights = [] }) {
+  bones.forEach((bone, index) => {
+    if (bone.parent >= index || bone.parent < -1)
+      throw new Error(`the bone ${bone.name} comes before the bone that carries it`);
+  });
   const loopOf = (bone) => (bone.layered && layer?.tracks.has(bone.name) ? layer : base);
   const trackOf = (bone) => loopOf(bone)?.tracks.get(bone.name);
   const local = (bone, time) => {
@@ -256,7 +266,7 @@ export function hullSpins({ bones, base, layer, drawn, size, attached = [], ligh
         })
         .map((link) => loopOf(link).duration)
     );
-    if (lengths.size === 0) return { fit: 'still' };
+    if (lengths.size === 0) return STILL;
     if (lengths.size > 1) return { refused: `${bone.name} follows loops of two lengths` };
     const [duration] = lengths;
     const bind = world(chain, (link) => ({ rotation: link.orientation, position: link.position }));
@@ -271,20 +281,21 @@ export function hullSpins({ bones, base, layer, drawn, size, attached = [], ligh
       const posed = world(chain, (link) => local(link, time));
       return { time, ...compose(bind, compose(start, compose(posed, unbind))) };
     });
-    const fit = fitSpin(samples, bind.position, size);
-    return fit === null ? { refused: `${bone.name} slides or turns unevenly` } : { fit };
+    if (isStill(samples, bind.position, size)) return STILL;
+    const spin = fitSpin(samples, bind.position, size);
+    return spin === null ? { refused: `${bone.name} slides or turns unevenly` } : { spin };
   };
   const spins = bones.map(() => null);
   for (const index of drawn) {
-    const { fit, refused } = motionOf(index);
+    const { spin, refused } = motionOf(index);
     if (refused) return { spins, refused, held: 0, follows: [] };
-    if (fit !== 'still') spins[index] = fit;
+    if (spin) spins[index] = spin;
   }
   const carrying = new Set();
   for (const bone of attached) for (let i = bone; i >= 0; i = bones[i].parent) carrying.add(i);
   const isHeld = (index) => {
     for (let i = index; i >= 0; i = bones[i].parent)
-      if (carrying.has(i) && motionOf(i).fit !== 'still') return true;
+      if (carrying.has(i) && !motionOf(i).still) return true;
     return false;
   };
   let held = 0;
@@ -295,8 +306,7 @@ export function hullSpins({ bones, base, layer, drawn, size, attached = [], ligh
   }
   const follows = lights.map((index) => {
     if (index === null || index < 0 || index >= bones.length || isHeld(index)) return null;
-    const { fit } = motionOf(index);
-    return fit && fit !== 'still' ? fit : null;
+    return motionOf(index).spin ?? null;
   });
   return { spins, refused: null, held, follows };
 }
@@ -333,23 +343,14 @@ export function vertexBones(source, { origin, step, vertices, vertexData }) {
   return { bones, unclear, missing };
 }
 
-export function boneRuns(bones) {
-  const runs = [];
-  for (const bone of bones) {
-    if (runs.at(-2) === bone) runs[runs.length - 1] += 1;
-    else runs.push(bone, 1);
-  }
-  return runs;
-}
-
-const rounded = (values, digits) => values.map((value) => Number(value.toFixed(digits)) + 0);
+const round6 = (value) => Math.round(value * 1000000) / 1000000 || 0;
 
 export function spinEntry(spins, source, shown, follows = []) {
   const rows = [];
   const numberOf = new Map();
   const number = (spin) => {
     if (!spin) return 0;
-    const row = [...rounded(spin.pivot, 4), ...rounded(spin.axis, 5), ...rounded([spin.rate], 6)];
+    const row = [...spin.pivot.map(round4), ...spin.axis.map(round5), round6(spin.rate)];
     const key = row.join(',');
     if (!numberOf.has(key)) {
       rows.push(row);
@@ -375,10 +376,67 @@ export function spinEntry(spins, source, shown, follows = []) {
         ? null
         : {
             bones: used.map((bone) => rows[bone - 1]),
-            vertices: boneRuns(found.bones.map((bone) => renumbered.get(bone) ?? 0)),
+            vertices: runLengths(found.bones.map((bone) => renumbered.get(bone) ?? 0)),
             ...(followed.some((bone) => bone > 0)
-              ? { lights: boneRuns(followed.map((bone) => renumbered.get(bone) ?? 0)) }
+              ? { lights: runLengths(followed.map((bone) => renumbered.get(bone) ?? 0)) }
               : {}),
           },
   };
+}
+
+export const NO_TURNING_PARTS = Object.freeze({
+  entry: null,
+  refused: null,
+  problem: null,
+  held: 0,
+});
+
+export function turningParts({
+  bones,
+  bindings,
+  vertexBindings,
+  engineVertices = [],
+  mesh,
+  shown,
+  base,
+  layer,
+  attached = [],
+  lights = [],
+}) {
+  const bound = bindings.map((name) => bones.findIndex((bone) => bone.name === name));
+  const boneOf = vertexBindings.map((binding) => bound[binding]);
+  if (
+    boneOf.length !== mesh.vertices.length ||
+    boneOf.some((bone) => bone === undefined || bone < 0)
+  )
+    return { ...NO_TURNING_PARTS, problem: 'its vertices name bones its skeleton does not have' };
+  const drawn = new Set();
+  for (const triangles of mesh.parts.values())
+    for (const triangle of triangles) for (const vertex of triangle) drawn.add(boneOf[vertex]);
+  const carrying = new Set(attached.map((index) => bound[index] ?? -1));
+  for (const vertex of engineVertices) carrying.add(boneOf[vertex]);
+  const { spins, refused, held, follows } = hullSpins({
+    bones,
+    base,
+    layer,
+    drawn,
+    size: mesh.size,
+    attached: [...carrying],
+    lights: lights.map((index) => (index === null ? null : (bound[index] ?? null))),
+  });
+  if (refused) return { ...NO_TURNING_PARTS, refused };
+  if ([...spins, ...follows].every((spin) => spin === null)) return { ...NO_TURNING_PARTS, held };
+  const { entry, unclear, missing } = spinEntry(
+    spins,
+    mesh.vertices.map((vertex, i) => ({ ...vertex, bone: boneOf[i] })),
+    shown(),
+    follows
+  );
+  const problem = [
+    missing > 0 && `${missing} shown vertices are not in its mesh`,
+    unclear > 0 && `${unclear} vertices sit on two bones`,
+    entry?.bones.length > MAX_SPINS &&
+      `${entry.bones.length} turning bones, more than ${MAX_SPINS}`,
+  ].find(Boolean);
+  return problem ? { ...NO_TURNING_PARTS, problem, held } : { ...NO_TURNING_PARTS, entry, held };
 }
