@@ -1,4 +1,5 @@
 import type { EffectSet } from './effects';
+import type { GlowSet } from './glows';
 import { HOLOGRAM_SKINS_URL } from './skinsUrl';
 import type { MoveEntry } from './moves';
 import type { SpinEntry } from './spins';
@@ -61,6 +62,7 @@ export function skinBitmaps(skin: Skin): (ImageBitmap | null | undefined)[] {
     skin.decals?.atlas,
     skin.occlusion?.map,
     ...skin.planes.flatMap((set) => set.maps),
+    ...skin.glows.flatMap((set) => set.maps),
     ...skin.effects.flatMap((set) => set.layers.flatMap((layer) => layer.maps)),
   ];
 }
@@ -89,6 +91,8 @@ export interface Skin {
   decals: { atlas: ImageBitmap; items: SkinDecal[] } | null;
   planes: PlaneSet<ImageBitmap>[];
   planeTints: number[][];
+  glows: GlowSet<ImageBitmap>[];
+  glowTints: number[][];
   effects: EffectSet<ImageBitmap>[];
   pointLights: unknown;
   occlusion: { map: ImageBitmap; vertices: number } | null;
@@ -108,6 +112,8 @@ interface SkinIndex {
   decals?: Record<string, { file: string; items: SkinDecal[] }>;
   planes?: Record<string, PlaneSet<string>[]>;
   planeTints?: Record<string, number[][]>;
+  glows?: Record<string, GlowSet<string>[]>;
+  glowTints?: Record<string, number[][]>;
   effects?: { hulls: Record<string, EffectSet<string>[]>; groups: Record<string, string[]> };
   pointLights?: Record<string, Record<string, unknown>>;
   occlusion?: Record<string, { file?: unknown; vertices?: unknown }>;
@@ -197,7 +203,9 @@ export async function loadSkin(
       : Promise.resolve(null);
   const planeTints = skins?.planeTints?.[own];
   const planeSets = planeTints ? (skins?.planes?.[hull ?? ''] ?? []) : [];
-  const planeFiles = [...new Set(planeSets.flatMap((set) => set.maps))];
+  const glowTints = skins?.glowTints?.[own];
+  const glowSets = glowTints ? (skins?.glows?.[hull ?? ''] ?? []) : [];
+  const planeFiles = [...new Set([...planeSets, ...glowSets].flatMap((set) => set.maps))];
   const wantedPlanes = planeFiles.map((file) => orNull(image(file, 'planes')));
   const shownGroups = skins?.effects?.groups[faction ?? ''] ?? [];
   const effectSets = (skins?.effects?.hulls[hull ?? ''] ?? []).filter((set) =>
@@ -246,11 +254,14 @@ export async function loadSkin(
   const atlas = bitmap(settledAtlas);
   const shadingMap = bitmap(settledOcclusion);
   const planeMaps = new Map(planeFiles.map((file, i) => [file, bitmap(settledPlanes[i]!)]));
-  const planes = planeSets.flatMap((set) => {
-    const maps = set.maps.flatMap((file) => planeMaps.get(file) ?? []);
-    return maps.length === set.maps.length ? [{ ...set, maps }] : [];
-  });
-  const shown = new Set(planes.flatMap((set) => set.maps));
+  const mapped = <Mapped extends { maps: string[] }>(sets: Mapped[]) =>
+    sets.flatMap((set) => {
+      const maps = set.maps.flatMap((file) => planeMaps.get(file) ?? []);
+      return maps.length === set.maps.length ? [{ ...set, maps }] : [];
+    });
+  const planes = mapped(planeSets);
+  const glows = mapped(glowSets);
+  const shown = new Set([...planes, ...glows].flatMap((set) => set.maps));
   for (const map of planeMaps.values()) if (map && !shown.has(map)) map.close();
   const effectMaps = new Map(effectFiles.map((file, i) => [file, bitmap(settledEffects[i]!)]));
   const effects = effectSets.map((set) => ({
@@ -276,6 +287,8 @@ export async function loadSkin(
     decals: atlas && decalEntry ? { atlas, items: decalEntry.items } : null,
     planes,
     planeTints: planeTints ?? [],
+    glows,
+    glowTints: glowTints ?? [],
     effects,
     pointLights: skins?.pointLights?.[hull ?? '']?.[faction ?? ''],
     occlusion:

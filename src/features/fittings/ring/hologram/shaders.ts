@@ -1,4 +1,5 @@
 import { LIGHT_SAMPLES } from './gl';
+import { MAX_GLOWS } from './glows';
 import { MAX_POINT_LIGHTS } from './pointLights';
 import { MAX_BONES, MAX_LIGHT_BONES } from './pose';
 
@@ -607,6 +608,85 @@ void main() {
   float seen = abs(dot(normalize(eye - point), normalize(facing)));
   vec3 light = texture(layer1, layerAt.xy).rgb * texture(layer2, layerAt.zw).rgb * texture(mask, maskAt).rgb;
   colour = vec4(light * hue * mix(1.0, seen, haze) * fill, ${PLANE_COVER});
+}`,
+];
+
+export const glowShaders: Shaders = [
+  `${common}
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+${spin}
+uniform vec3 centre;
+uniform float size;
+out vec3 rest;
+out vec3 restNormal;
+void main() {
+  rest = (position - centre) / size;
+  restNormal = normal;
+  gl_Position = project((placed(position) - centre) / size);
+}`,
+  `${common}
+in vec3 rest;
+in vec3 restNormal;
+uniform sampler2D mask;
+uniform sampler2D glow;
+uniform int count;
+uniform vec4 rows[${MAX_GLOWS * 3}];
+uniform vec4 looks[${MAX_GLOWS}];
+uniform vec4 moved[${MAX_GLOWS}];
+uniform vec3 hues[${MAX_GLOWS}];
+uniform float fill;
+out vec4 colour;
+
+const float TURN = 6.2831853;
+const float FACING = 0.35;
+const float GLOW_POWER = 2.4;
+
+vec3 boxed(int i, vec3 across) {
+  return vec3(dot(rows[i * 3].xyz, across), dot(rows[i * 3 + 1].xyz, across), dot(rows[i * 3 + 2].xyz, across));
+}
+
+vec2 spun(vec2 at, vec4 move) {
+  return vec2(move.z * at.x - move.w * at.y, move.w * at.x + move.z * at.y);
+}
+
+vec2 slidPlace(vec2 at, vec2 way, vec2 moving) {
+  return at + way * (moving - at);
+}
+
+void main() {
+  vec3 restX = dFdx(rest);
+  vec3 restY = dFdy(rest);
+  vec3 faceNormal = normalize(restNormal);
+  vec3 light = vec3(0.0);
+  for (int i = 0; i < ${MAX_GLOWS}; i++) {
+    if (i >= count) break;
+    vec3 box = boxed(i, rest) + vec3(rows[i * 3].w, rows[i * 3 + 1].w, rows[i * 3 + 2].w);
+    vec4 look = looks[i];
+    if (look.x < 0.5) box.x = max(box.x, 0.0);
+    if (any(lessThan(box, vec3(0.0))) || any(greaterThan(box, vec3(1.0)))) continue;
+    vec3 boxX = boxed(i, restX);
+    vec3 boxY = boxed(i, restY);
+    vec2 at = box.yz;
+    vec2 atX = boxX.yz;
+    vec2 atY = boxY.yz;
+    if (look.x > 0.5) {
+      vec2 around = box.yz * 2.0 - 1.0;
+      float sweep = 2.0 * look.y / (TURN * max(dot(around, around), 1e-6));
+      at = vec2((atan(around.y, around.x) / TURN + 0.5) * look.y, box.x);
+      atX = vec2((around.x * boxX.z - around.y * boxX.y) * sweep, boxX.x);
+      atY = vec2((around.x * boxY.z - around.y * boxY.y) * sweep, boxY.x);
+    } else if (dot(faceNormal, normalize(rows[i * 3].xyz)) > -FACING) {
+      continue;
+    }
+    float cover = textureGrad(mask, at, atX, atY).r;
+    if (look.x < 0.5) cover *= cover;
+    vec2 still = 1.0 - look.zw;
+    vec2 slid = spun(slidPlace(at, look.zw, moved[i].xy) - 0.5, moved[i]) + 0.5;
+    float level = textureGrad(glow, slid, spun(atX * still, moved[i]), spun(atY * still, moved[i])).r;
+    light += hues[i] * (pow(level, GLOW_POWER) * cover);
+  }
+  colour = vec4(light * fill, 0.0);
 }`,
 ];
 

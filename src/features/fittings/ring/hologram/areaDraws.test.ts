@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaDraws, fillRuns } from './areaDraws';
+import { areaDraws, fillRuns, shownRuns } from './areaDraws';
 
 describe('fillRuns', () => {
   it('fills a stretch from value and count pairs', () => {
@@ -68,5 +68,24 @@ describe('areaDraws', () => {
         { type: 1, first: 1, count: 2 },
       ],
     ]);
+  });
+});
+
+describe('shownRuns', () => {
+  it('joins the triangles of the parts that are shown into as few runs as they make', () => {
+    const draws = [
+      [
+        { type: 0, first: 0, count: 2 },
+        { type: 3, first: 2, count: 1 },
+      ],
+      [{ type: 0, first: 3, count: 4 }],
+      [{ type: 1, first: 7, count: 2 }],
+      [{ type: 0, first: 9, count: 1 }],
+    ];
+    expect(shownRuns(draws, [true, true, false, true])).toEqual([
+      { first: 0, count: 7 },
+      { first: 9, count: 1 },
+    ]);
+    expect(shownRuns(draws, [false, false, false, false])).toEqual([]);
   });
 });

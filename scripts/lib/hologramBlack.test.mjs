@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   parseHull,
   readChildSets,
+  readDecalSets,
   readHazeSets,
+  readPlaneSets,
   readControllers,
   readSpotlightSets,
   readSpriteSets,
@@ -16,6 +18,8 @@ const LISTS = new Set([
   'hazeSets',
   'items',
   'lights',
+  'decalSets',
+  'parameters',
 ]);
 
 function black(root) {
@@ -33,6 +37,7 @@ function black(root) {
   };
   const value = (name, content) => {
     if (LISTS.has(name)) return Buffer.concat([uint(content.length), ...content.map(object)]);
+    if (Array.isArray(content)) return Buffer.from(new Float32Array(content).buffer);
     if (typeof content === 'string') return index(content);
     if (typeof content === 'boolean') return Buffer.from([content ? 1 : 0]);
     return uint(content);
@@ -110,6 +115,131 @@ describe('a hull file', () => {
   it('keeps whether a sprite set is skinned, and its items', () => {
     expect(readSpriteSets(hull)).toEqual([
       { name: 'primary', skinned: true, items: [{ boneIndex: 1 }] },
+    ]);
+  });
+});
+
+describe('a glow decal', () => {
+  it('is read whole: its glow colour, and each parameter as a name and four numbers', () => {
+    const bytes = black([
+      'EveSOFDataHull',
+      {
+        name: 'oreba3_t2',
+        decalSets: [
+          item('EveSOFDataHullDecalSet', {
+            name: 'primary',
+            items: [
+              item('EveSOFDataHullDecalSetItem', {
+                name: 'GlowRotation_FU',
+                usage: 4,
+                glowColorType: 14,
+                boneIndex: 10,
+                parameters: [
+                  item('EveSOFDataParameter', {
+                    name: 'DecalTextureScaling',
+                    value: [0, 0.25, 0, 2.5],
+                  }),
+                  item('EveSOFDataParameter', { name: 'DecalTextureOffset' }),
+                ],
+                position: [0, -50.75, 57.5],
+                rotation: [0, 0, 0, 1],
+                scaling: [12.25, 14, 14],
+              }),
+            ],
+          }),
+        ],
+      },
+    ]);
+    expect(readDecalSets(parseHull(bytes))).toEqual([
+      {
+        name: 'primary',
+        visibilityGroup: undefined,
+        items: [
+          {
+            name: 'GlowRotation_FU',
+            usage: 4,
+            glowColorType: 14,
+            boneIndex: 10,
+            parameters: [
+              { name: 'DecalTextureScaling', value: [0, 0.25, 0, 2.5] },
+              { name: 'DecalTextureOffset' },
+            ],
+            position: [0, -50.75, 57.5],
+            rotation: [0, 0, 0, 1],
+            scaling: [12.25, 14, 14],
+          },
+        ],
+      },
+    ]);
+  });
+});
+
+describe('the members a glow decal brought', () => {
+  it('keep the logo a decal names when its glow colour is written first', () => {
+    const bytes = black([
+      'EveSOFDataHull',
+      {
+        name: 'abc4_t1',
+        decalSets: [
+          item('EveSOFDataHullDecalSet', {
+            name: 'primary',
+            items: [
+              item('EveSOFDataHullDecalSetItem', { usage: 6, glowColorType: 12, logoType: 2 }),
+            ],
+          }),
+        ],
+      },
+    ]);
+    expect(readDecalSets(parseHull(bytes))[0].items).toEqual([
+      { usage: 6, glowColorType: 12, logoType: 2 },
+    ]);
+  });
+
+  it('leave a plane item read as before', () => {
+    const bytes = black([
+      'EveSOFDataHull',
+      {
+        name: 'cb2_t1',
+        planeSets: [
+          item('EveSOFDataHullPlaneSet', {
+            name: 'field',
+            items: [
+              item('EveSOFDataHullPlaneSetItem', {
+                groupIndex: 3,
+                color: [1, 0.5, 0.25, 1],
+                position: [1, 2, 3],
+                boneIndex: 2,
+              }),
+            ],
+          }),
+        ],
+      },
+    ]);
+    expect(readPlaneSets(parseHull(bytes))[0].items).toEqual([
+      { groupIndex: 3, color: [1, 0.5, 0.25, 1], position: [1, 2, 3], boneIndex: 2 },
+    ]);
+  });
+
+  it('read four numbers as a value only on a parameter', () => {
+    const bytes = black([
+      'EveSOFDataHull',
+      {
+        name: 'cb2_t1',
+        decalSets: [
+          item('EveSOFDataHullDecalSet', {
+            name: 'primary',
+            items: [
+              item('EveSOFDataHullDecalSetItem', {
+                parameters: [item('EveSOFDataParameter', { name: 'a', value: [1, 2, 3, 4] })],
+                usage: 5,
+              }),
+            ],
+          }),
+        ],
+      },
+    ]);
+    expect(readDecalSets(parseHull(bytes))[0].items).toEqual([
+      { parameters: [{ name: 'a', value: [1, 2, 3, 4] }], usage: 5 },
     ]);
   });
 });

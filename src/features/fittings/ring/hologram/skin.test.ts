@@ -248,6 +248,49 @@ describe('loadSkin', () => {
     expect(untinted?.planeTints).toEqual([]);
   });
 
+  it("loads a hull's glow decals from the plane textures, sharing one with a plane set, coloured for the faction", async () => {
+    const field = { maps: ['white.dd', 'white.dd', 'soft.bb'], haze: 0, atlas: 1, items: [[1]] };
+    const rings = { maps: ['dashes.aa', 'pulse.bb'], items: [[1], [2]] };
+    const bar = { maps: ['bar.cc', 'white.dd'], items: [[3]] };
+    const lost = { maps: ['bar.cc', 'gone.ee'], items: [[4]] };
+    const tints = [[0.1, 0.2, 0.3]];
+    const withGlows = {
+      ...index,
+      planes: { mf4_t1: [field] },
+      planeTints: { mf4_t1__minmatarbase: [[1, 1, 1]] },
+      glows: { mf4_t1: [rings, bar, lost], gone: [rings] },
+      glowTints: { mf4_t1__minmatarbase: tints },
+    };
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith('skins.json')) return json(withGlows);
+      if (url.endsWith('gone.ee.webp')) return { ok: false, status: 404 };
+      return { ok: true, blob: async () => new Blob() };
+    });
+    const { loadSkin, skinBitmaps } = await freshSkin();
+    const skin = await loadSkin(587, 2, new AbortController().signal);
+    expect(skin?.glowTints).toEqual(tints);
+    expect(skin?.glows.map((set) => set.items)).toEqual([[[1], [2]], [[3]]]);
+    expect(skin?.glows[1]?.maps[1]).toBe(skin?.planes[0]?.maps[0]);
+    const urls = fetchMock.mock.calls.map(([url]) => url as string);
+    expect(urls.filter((url) => url.endsWith('/planes/white.dd.webp'))).toHaveLength(1);
+    expect(urls).toContain('https://data.neocomdesk.com/hologram-skins/v2/planes/dashes.aa.webp');
+    expect(skinBitmaps(skin!)).toEqual(expect.arrayContaining(skin!.glows[0]!.maps));
+
+    const uncoloured = await loadSkin(9, 1, new AbortController().signal);
+    expect(uncoloured?.glows).toEqual([]);
+    expect(uncoloured?.glowTints).toEqual([]);
+  });
+
+  it('has no glow decals for skins built before them', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('skins.json') ? json(index) : { ok: true, blob: async () => new Blob() }
+    );
+    const { loadSkin } = await freshSkin();
+    const skin = await loadSkin(587, 2, new AbortController().signal);
+    expect(skin?.glows).toEqual([]);
+    expect(skin?.glowTints).toEqual([]);
+  });
+
   it('has no planes for skins built before plane sets', async () => {
     fetchMock.mockImplementation(async (url: string) =>
       url.endsWith('skins.json') ? json(index) : { ok: true, blob: async () => new Blob() }

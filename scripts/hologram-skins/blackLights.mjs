@@ -71,7 +71,11 @@ const members = {
   translation: 3,
   lowestLodVisible: 'uint',
   buildFilter: 'uint',
+  glowColorType: 'uint',
 };
+
+const PARAMETER = 'EveSOFDataParameter';
+const parameterMembers = { name: 'string', value: 4 };
 
 const classes = new Set([
   'EveSOFDataHull',
@@ -93,7 +97,10 @@ const classes = new Set([
 
 export function parseHull(bytes) {
   return new BlackReader(bytes, {
-    membersOf: (name) => (classes.has(name) ? members : undefined),
+    membersOf: (name) => {
+      if (name === PARAMETER) return parameterMembers;
+      return classes.has(name) ? members : undefined;
+    },
   }).object();
 }
 
