@@ -9,7 +9,8 @@ both, by hand, a few times a year at most. Nothing here is automated, and CI doe
 | Skin  | the albedo, material, gloss, paint-mask, dirt and glow textures, and each faction's materials and glow colour | `neocom-snapshots` R2 bucket under `hologram-skins/v2/`, served from `data.neocomdesk.com` | `scripts/hologram-skins/` (below) |
 
 Decision records: `docs/context/decisions/20261207-115454-the-fitting-ring-draws-its-ship-with-the.md`, and for the
-shading model and the file layout, which replace that record's, `docs/context/decisions/20261210-123812-the-ring-ship-is-shaded-by-ccps-own.md`.
+shading model and the file layout, which replace that record's, `docs/context/decisions/20261210-123812-the-ring-ship-is-shaded-by-ccps-own.md`. The lighting, the tone curve and
+the painting of each hull area are in `docs/context/decisions/20261210-171719-the-ring-ship-is-lit-by-the-games.md`.
 
 ## What a player sees while a layer is missing
 
@@ -20,6 +21,8 @@ Each layer degrades on its own, so nothing breaks while you catch up:
   skin lists): the ring stays the hologram.
 - **Skin but a material file the build cannot read:** that material is drawn as plain grey and the build
   prints a `drawn as plain grey` line. A faction without a `Primary` area or a colour set gets no skin.
+- **Skin whose `areas` list does not fit the hull** (the package's hull and the skins were built from different
+  game builds): every area is painted with the `Primary` materials, so glass and sails take the hull's paint.
 - **Skin but a set's surface file is missing or fails to load:** that part is drawn with a plain surface
   (mid gloss, no paint, no dirt, no glow); a missing normal file leaves it flat.
 
@@ -68,12 +71,14 @@ game build has shipped** so the SDE and index are the new build's; the build rea
      map but have different albedos, so one texture set is picked for both. Look at that ship; fix by hand
      only if it is wrong.
    - `<hull>: a part has no albedo, so it stays unskinned`: that part stays hologram.
+   - `<hull>: its areas could not be read` or `faction <name>: no area of type <n>`: that hull's glass, sails or
+     reactor take the hull's paint.
    - `faction <name>: no colours` / `no materials`, or `material <name>: ... drawn as plain grey`: CCP changed
-     the layout of a faction or material file. Fix the reader (`parseFactionArea`, `parseColor`,
+     the layout of a faction or material file. Fix the reader (`parseFactionAreas`, `parseColor`,
      `parseMaterial` in `scripts/lib/hologramSkins.mjs`) with a test; never add a colour by hand.
 3. Look at the new ship. The quickest way is to serve `.cache/hologram-skins` locally, or upload (below) and open
-   the ship on a page of an allowed origin. Compare with the in-game render (the SKINs tab of the Show Info
-   window is a good reference): overall tone, the paint colours, and whether the glow lights are present.
+   the ship on a page of an allowed origin. Compare with the game's fitting window, whose scene the ring's light follows (Show Info is lit differently
+   and brighter): overall tone, the paint colours, and whether the glow lights are present.
 4. Upload:
 
    ```sh
@@ -99,7 +104,7 @@ would drop every other ship's skin. Always upload the output of a full build.
 - `skins.json` has the new type under `types` and its hull under `hulls`, and `engines` and `lights` entries for the hull (a hull with spotlights also has a `cones` entry, a hull without has none: position, length, width, intensity and a 0-2 index into the faction's `spotlight` colours) (empty is fine for a hull without boosters or lights; a hull that was never in them shows no flames or lights) (the array length must equal the
   hull's part count, or the client ignores the skin).
 - One ship from each faction family still looks right against the in-game render. The colours are CCP's own:
-  the four materials of the faction's `Primary` area (diffuse, fresnel, dust, gloss), picked per pixel by the
+  the four materials of the faction's area for that part of the hull (`Primary`, or glass, sails, reactor and so on where `areas` lists them) (diffuse, fresnel, dust, gloss), picked per pixel by the
   MaterialMap, times the AlbedoMap. A ship that looks wrong is a reader or shader bug, not a value to tune.
 - The materials are read from `res:/dx9/model/spaceobjectfactory/materials/<name>.black`; a layout change in
   those files shows up as `unexpected layout` lines for every material.

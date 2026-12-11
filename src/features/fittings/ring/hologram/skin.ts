@@ -8,9 +8,13 @@ export interface SkinMaterial {
   gloss: number;
 }
 
-export interface SkinColors {
+export interface AreaColors {
   materials: [SkinMaterial, SkinMaterial, SkinMaterial, SkinMaterial];
   glow: Rgb;
+}
+
+export interface SkinColors extends AreaColors {
+  areas?: Record<string, AreaColors>;
   spotlight?: Rgb[];
 }
 
@@ -48,6 +52,7 @@ export interface Skin {
   surfaces: (ImageBitmap | null)[];
   normals: (ImageBitmap | null)[];
   colors: SkinColors;
+  areaRuns: number[][] | null;
   engines: number[][];
   lights: Light[];
   cones: Cone[];
@@ -62,6 +67,7 @@ interface SkinIndex {
   cones?: Record<string, Cone[]>;
   normals?: Record<string, string>;
   surfaces?: Record<string, string>;
+  areas?: Record<string, number[][]>;
   decals?: Record<string, { file: string; items: SkinDecal[] }>;
   factions: Record<string, SkinColors>;
 }
@@ -163,6 +169,7 @@ export async function loadSkin(
     surfaces,
     normals,
     colors,
+    areaRuns: skins?.areas?.[hull ?? ''] ?? null,
     engines: skins?.engines?.[hull ?? ''] ?? [],
     lights: skins?.lights?.[hull ?? ''] ?? [],
     cones: skins?.cones?.[hull ?? ''] ?? [],
