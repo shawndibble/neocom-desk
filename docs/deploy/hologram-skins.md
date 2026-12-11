@@ -83,6 +83,9 @@ game build has shipped** so the SDE and index are the new build's; the build rea
      map but have different albedos, so one texture set is picked for both. Look at that ship; fix by hand
      only if it is wrong.
    - `<hull>: a part has no albedo, so it stays unskinned`: that part stays hologram.
+   - `<hull>: the skin lists N parts, the hull has M`: the skin's part list does not match the packaged hull, so
+     `loadSkin` rejects it and the ring stays the hologram. The build lists the parts the packer keeps (it drops
+     a part with no triangles, such as the carriers' empty booster area); none today.
    - `<hull>: its areas could not be read` or `faction <name>: no area of type <n>`: that hull's glass, sails or
      reactor take the hull's paint.
    - `<hull>: its turning parts stay still (...)`: a vertex sits on two bones, or the hull has more than 16
