@@ -17,12 +17,14 @@ import {
   gridShaders,
   hullShaders,
   engineShaders,
+  copyShaders,
   lightShaders,
   nebulaShaders,
   shadowShaders,
   MAX_DECALS,
   MAX_LIGHTS,
   skinShaders,
+  toneShaders,
 } from './shaders';
 const SHADOW_SIZE = 2048;
 const KEY: [number, number, number] = (() => {
@@ -56,6 +58,8 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     shadow: createProgram(gl, shadowShaders),
     engine: createProgram(gl, engineShaders),
     light: createProgram(gl, lightShaders),
+    tone: createProgram(gl, toneShaders),
+    copy: createProgram(gl, copyShaders),
   };
   const light = createLightBuffer(gl);
   const planes = createPlaneLayer(gl);
@@ -184,10 +188,16 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   let looks: number[] = [];
   let lightCount = 0;
   let space = 0;
+  const drawLight = ({ program }: Program) => {
+    gl.useProgram(program);
+    gl.bindTexture(gl.TEXTURE_2D, light.texture);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+  };
   const drawSkin = (select: (program: Program) => void) => {
     if (colors === null || fill <= 0) return;
+    light.bind();
     gl.enable(gl.DEPTH_TEST);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.CULL_FACE);
     select(programs.skin);
     const hullPaint = colors;
@@ -240,10 +250,15 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       }
     });
     gl.disable(gl.CULL_FACE);
+    gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
     planes.draw(select, time, fill * fill);
+    light.resolve();
+    light.resume();
+    gl.disable(gl.DEPTH_TEST);
+    drawLight(programs.tone);
+    gl.enable(gl.DEPTH_TEST);
     if (engines.length > 0) {
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
       gl.depthMask(false);
       select(programs.engine);
       gl.uniform4fv(programs.engine.uniform('engines'), engines.flat());
@@ -256,7 +271,6 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     }
     if (cones.length > 0) {
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
       gl.depthMask(false);
       select(programs.engine);
       gl.uniform4fv(
@@ -280,7 +294,6 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     }
     if (lightCount > 0) {
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
       gl.depthMask(false);
       select(programs.light);
       gl.uniform4fv(programs.light.uniform('spots'), spots);
@@ -292,6 +305,13 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       gl.disable(gl.BLEND);
     }
     gl.disable(gl.DEPTH_TEST);
+    light.resolve();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    drawLight(programs.copy);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.disable(gl.BLEND);
   };
   const draw = ({ position, view }: Eye, seconds = 0) => {
     time = seconds;

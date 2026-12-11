@@ -85,9 +85,19 @@ export function createLightBuffer(gl: WebGL2RenderingContext) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_NEAREST);
   gl.bindFramebuffer(gl.FRAMEBUFFER, meanFramebuffer);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, mean, 0);
+  const resolve = () => {
+    const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, framebuffer);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, resolveFramebuffer);
+    gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  };
   return {
     texture,
     mean,
+    resolve,
+    resume() {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+    },
     bind() {
       const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
       gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
@@ -117,9 +127,7 @@ export function createLightBuffer(gl: WebGL2RenderingContext) {
     },
     measure() {
       const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, framebuffer);
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, resolveFramebuffer);
-      gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      resolve();
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, resolveFramebuffer);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, meanFramebuffer);
       gl.blitFramebuffer(
