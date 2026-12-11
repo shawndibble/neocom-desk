@@ -3,10 +3,10 @@
 The Fitting Ring's centre ship has two data sources. A new ship (or a CCP retexture) needs one or
 both, by hand, a few times a year at most. Nothing here is automated, and CI does not do it.
 
-| Layer | What it is                                                                                                    | Where it lives                                                                             | Updated by                        |
-| ----- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------- |
-| Hull  | the turnable mesh, its normal maps, the backdrop and the type-to-hull index                                   | the `@eveshipfit/hologram` npm package, copied into the build at `/hologram/`              | bumping the package               |
-| Skin  | the albedo, material, gloss, paint-mask, dirt and glow textures, and each faction's materials and glow colour | `neocom-snapshots` R2 bucket under `hologram-skins/v2/`, served from `data.neocomdesk.com` | `scripts/hologram-skins/` (below) |
+| Layer | What it is                                                                                                                                           | Where it lives                                                                             | Updated by                        |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------- |
+| Hull  | the turnable mesh, its normal maps, the backdrop and the type-to-hull index                                                                          | the `@eveshipfit/hologram` npm package, copied into the build at `/hologram/`              | bumping the package               |
+| Skin  | the albedo, material, gloss, paint-mask, dirt and glow textures, the decal atlases, the plane textures, and each faction's materials and glow colour | `neocom-snapshots` R2 bucket under `hologram-skins/v2/`, served from `data.neocomdesk.com` | `scripts/hologram-skins/` (below) |
 
 Decision records: `docs/context/decisions/20261207-115454-the-fitting-ring-draws-its-ship-with-the.md`, and for the
 shading model and the file layout, which replace that record's, `docs/context/decisions/20261210-123812-the-ring-ship-is-shaded-by-ccps-own.md`. The lighting, the tone curve and
@@ -76,10 +76,14 @@ game build has shipped** so the SDE and index are the new build's; the build rea
    - `<hull>: a part has no albedo, so it stays unskinned`: that part stays hologram.
    - `<hull>: its areas could not be read` or `faction <name>: no area of type <n>`: that hull's glass, sails or
      reactor take the hull's paint.
-   - `<hull>: its plane sets could not be read`, `plane texture <path>: ...` or
-     `<hull>: a plane set lacks a texture, so it is not drawn`: that hull's forcefields or floodlight pools are
-     missing. A new texture format fails in `convert.py`; a new member of a plane set goes in `members` in
+   - `<hull>: its plane sets could not be read` or `<hull>: N plane sets/items could not be read`: the reader
+     met a member it does not know and left those sets or planes out. Add the member to `members` in
      `blackLights.mjs`.
+   - `plane texture <path>: ...`, `<hull>: a plane set lacks a texture, so it is not drawn` or
+     `<hull>: N plane sets name no texture, so are not drawn`: those forcefields or floodlight pools are missing.
+     A new texture format fails in `convert.py`.
+   - `<hull>__<faction>: the faction has no colours, so its planes are black`: fix the colour reader, as for
+     `faction <name>: no colours` below.
    - `faction <name>: no colours` / `no materials`, or `material <name>: ... drawn as plain grey`: CCP changed
      the layout of a faction or material file. Fix the reader (`parseFactionAreas`, `parseColor`,
      `parseMaterial` in `scripts/lib/hologramSkins.mjs`) with a test; never add a colour by hand.
@@ -98,7 +102,7 @@ game build has shipped** so the SDE and index are the new build's; the build rea
    so re-uploading unchanged ones is harmless, and a retextured set gets a new name. Old sets stay in the
    bucket and cost almost nothing; the lifecycle rules only purge `contract-offers/` and `courier-contracts/`.
 
-5. Open a ship in the ring on `dev.neocomdesk.com`. The service worker caches `sets/` cache-first by name and
+5. Open a ship in the ring on `dev.neocomdesk.com`. The service worker caches `sets/`, `decals/` and `planes/` cache-first by name and
    `skins.json` is always fetched, so a reload shows the new index.
 
 ### Never upload a partial build

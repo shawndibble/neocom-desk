@@ -1,56 +1,13 @@
 import { createHash } from 'node:crypto';
+import { COLOR_TYPE_NAMES, round4, round5, stringTables } from './hologramSkins.mjs';
 
 const VIDEO_USAGES = [2, 3];
 const HAZE_USAGE = 5;
 const MAX_PLANES = 256;
 const LUMA = [0.2126, 0.7152, 0.0722];
-const COLOR_TYPE_NAMES = [
-  'Primary',
-  'Secondary',
-  'Tertiary',
-  'Black',
-  'White',
-  'Yellow',
-  'Orange',
-  'Red',
-  'Blue',
-  'Green',
-  'Cyan',
-  'Fire',
-  'Hull',
-  'Glass',
-  'Reactor',
-  'Darkhull',
-  'Booster',
-  'Killmark',
-  'PrimaryLight',
-  'SecondaryLight',
-  'TertiaryLight',
-  'WhiteLight',
-  'PrimaryHologram',
-  'SecondaryHologram',
-  'TertiaryHologram',
-  'State0',
-  'State1',
-  'State2',
-  'State3',
-  'StateVulnerable',
-  'StateInvulnerable',
-  'PrimaryForcefield',
-  'SecondaryForcefield',
-  'PrimaryBanner',
-  'PrimaryFx',
-  'SecondaryFx',
-  'PrimarySpotlight',
-  'SecondarySpotlight',
-  'TertiarySpotlight',
-  'PrimaryBillboard',
-];
 const UNSET_COLORS = { PrimaryBillboard: [2.5, 2.5, 2.5] };
 const BLACK = [0, 0, 0];
 const round3 = (value) => Math.round(value * 1000) / 1000 || 0;
-const round4 = (value) => Math.round(value * 10000) / 10000 || 0;
-const round5 = (value) => Math.round(value * 100000) / 100000 || 0;
 
 function tintOf(item, sof6) {
   if (sof6)
@@ -77,16 +34,23 @@ export function pickPlanes(sets, centre, size, sof6) {
     return keys.indexOf(key);
   };
   let room = MAX_PLANES;
+  let unreadable = 0;
+  let unmapped = 0;
   const picked = [];
   for (const set of sets) {
+    if (set.unreadable) {
+      unreadable++;
+      continue;
+    }
+    if (set.visibilityGroup || set.skinned || VIDEO_USAGES.includes(set.usage ?? 0)) continue;
     const maps = [set.layer1MapResPath, set.layer2MapResPath, set.maskMapResPath];
-    const drawn =
-      !set.visibilityGroup &&
-      !set.skinned &&
-      !VIDEO_USAGES.includes(set.usage ?? 0) &&
-      maps.every(Boolean);
-    if (!drawn) continue;
-    const items = set.items
+    if (!maps.every(Boolean)) {
+      unmapped++;
+      continue;
+    }
+    const readable = set.items.filter((item) => !item.unreadable);
+    unreadable += set.items.length - readable.length;
+    const items = readable
       .filter((item) => item.position && item.scaling?.[0] && item.scaling[1])
       .slice(0, room)
       .map((item) => [
@@ -110,7 +74,7 @@ export function pickPlanes(sets, centre, size, sof6) {
       items,
     });
   }
-  return picked.length > 0 ? { sets: picked, tints } : null;
+  return { sets: picked, tints, unreadable, unmapped };
 }
 
 function saturated(color, saturation) {
@@ -130,16 +94,38 @@ export function planeTints(tints, colors, factionPlanes) {
   });
 }
 
+export function planeEntries(picks, files, types, factionColors, factionPlanes) {
+  const planes = {};
+  const tints = {};
+  const problems = [];
+  for (const [hull, { sets }] of Object.entries(picks)) {
+    const drawn = sets
+      .filter((set) => set.maps.every((resPath) => files.has(resPath)))
+      .map((set) => ({ ...set, maps: set.maps.map((resPath) => files.get(resPath)) }));
+    if (drawn.length < sets.length)
+      problems.push(`${hull}: a plane set lacks a texture, so it is not drawn`);
+    if (drawn.length > 0) planes[hull] = drawn;
+  }
+  for (const [hull, faction] of types) {
+    const key = `${hull}__${faction}`;
+    if (!planes[hull] || tints[key]) continue;
+    const colors = factionColors[faction];
+    if (!colors && picks[hull].tints.some((tint) => 'type' in tint))
+      problems.push(`${key}: the faction has no colours, so its planes are black`);
+    tints[key] = planeTints(picks[hull].tints, colors ?? {}, factionPlanes[faction] ?? {});
+  }
+  return { planes, tints, problems };
+}
+
 const FACTION_PLANE_CLASS = 'EveSOFDataFactionPlaneSet';
 const LARGEST_FACTION_PLANE = 64;
 
 export function parseFactionPlanes(bytes) {
-  const tableEnd = 12 + bytes.readUInt32LE(8);
-  const strings = bytes.toString('latin1', 14, tableEnd).split('\0');
+  const { strings, dataStart } = stringTables(bytes);
   const classId = strings.indexOf(FACTION_PLANE_CLASS);
   const planes = {};
   if (classId < 0) return planes;
-  for (let at = tableEnd + 4 + bytes.readUInt32LE(tableEnd); at + 10 <= bytes.length; at++) {
+  for (let at = dataStart; at + 10 <= bytes.length; at++) {
     const size = bytes.readUInt32LE(at + 4);
     const isPlane =
       bytes.readUInt32LE(at) !== 0 &&

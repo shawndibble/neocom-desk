@@ -1,3 +1,5 @@
+import { sum } from '@/engine/math';
+
 export const PLANE_FLOATS = 32;
 const TEXTURE_NUMBERS = 16;
 const FIRST_TEXTURE_NUMBER = 9;
@@ -13,7 +15,7 @@ export function packPlanes(
   sets: readonly { items: readonly number[][] }[],
   tints: readonly number[][]
 ): { data: Float32Array; runs: PlaneRun[] } {
-  const total = sets.reduce((sum, set) => sum + set.items.length, 0);
+  const total = sum(sets.map((set) => set.items.length));
   const data = new Float32Array(total * PLANE_FLOATS);
   const runs: PlaneRun[] = [];
   let first = 0;

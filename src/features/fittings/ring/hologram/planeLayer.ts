@@ -4,6 +4,7 @@ import { planeShaders } from './shaders';
 import type { Skin } from './skin';
 
 const ATTRIBUTES = PLANE_FLOATS / 4;
+const ATTRIBUTE_BYTES = 16;
 const BYTES = PLANE_FLOATS * 4;
 
 interface DrawnSet {
@@ -35,6 +36,7 @@ export function createPlaneLayer(gl: WebGL2RenderingContext) {
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
       drawn = sets.map((set, i) => {
+        const { first, count } = runs[i]!;
         const vertexArray = gl.createVertexArray();
         gl.bindVertexArray(vertexArray);
         for (let attribute = 0; attribute < ATTRIBUTES; attribute++) {
@@ -45,13 +47,13 @@ export function createPlaneLayer(gl: WebGL2RenderingContext) {
             gl.FLOAT,
             false,
             BYTES,
-            runs[i]!.first * BYTES + attribute * 16
+            first * BYTES + attribute * ATTRIBUTE_BYTES
           );
           gl.vertexAttribDivisor(attribute, 1);
         }
         return {
           vertexArray,
-          count: runs[i]!.count,
+          count,
           maps: set.maps.map(textureOf),
           haze: set.haze,
           atlas: Math.max(1, set.atlas),
@@ -81,6 +83,7 @@ export function createPlaneLayer(gl: WebGL2RenderingContext) {
       gl.bindVertexArray(null);
       gl.activeTexture(gl.TEXTURE0);
       gl.depthMask(true);
+      gl.blendFunc(gl.ONE, gl.ONE);
       gl.disable(gl.BLEND);
     },
   };

@@ -43,8 +43,8 @@ export interface SkinDecal {
   axis: number[];
 }
 
-export interface PlaneSet<Map> {
-  maps: Map[];
+export interface PlaneSet<Texture> {
+  maps: Texture[];
   haze: number;
   atlas: number;
   items: number[][];
@@ -136,42 +136,37 @@ export async function loadSkin(
     }
     return loaded;
   };
+  const orNull = <Loaded>(loading: Promise<Loaded>) =>
+    loading.catch((error: unknown) => {
+      if (signal.aborted) throw error;
+      return null;
+    });
   const normalFiles = skins?.normals ?? {};
   const wanted = names.map((name) => (name === null ? null : image(name)));
   const optional = (files: Record<string, string>) =>
     names.map((name) => {
       const file = name === null ? undefined : files[name];
       if (file === undefined) return null;
-      return image(file).catch((error: unknown) => {
-        if (signal.aborted) throw error;
-        return null;
-      });
+      return orNull(image(file));
     });
   const wantedNormals = optional(normalFiles);
   const wantedSurfaces = optional(skins?.surfaces ?? {});
   const decalEntry = skins?.decals?.[own];
   const wantedDecals = decalEntry
-    ? fetch(`${BASE}decals/${decalEntry.file}.webp`, { signal })
-        .then((response) => (response.ok ? response.blob() : null))
-        .then((blob) =>
-          blob
-            ? createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
-            : null
-        )
-        .catch((error: unknown) => {
-          if (signal.aborted) throw error;
-          return null;
-        })
+    ? orNull(
+        fetch(`${BASE}decals/${decalEntry.file}.webp`, { signal })
+          .then((response) => (response.ok ? response.blob() : null))
+          .then((blob) =>
+            blob
+              ? createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
+              : null
+          )
+      )
     : Promise.resolve(null);
   const planeTints = skins?.planeTints?.[own];
   const planeSets = planeTints ? (skins?.planes?.[hull ?? ''] ?? []) : [];
   const planeFiles = [...new Set(planeSets.flatMap((set) => set.maps))];
-  const wantedPlanes = planeFiles.map((file) =>
-    image(file, 'planes').catch((error: unknown) => {
-      if (signal.aborted) throw error;
-      return null;
-    })
-  );
+  const wantedPlanes = planeFiles.map((file) => orNull(image(file, 'planes')));
   const [settled, settledNormals, settledSurfaces, [settledAtlas], settledPlanes] =
     await Promise.all([
       Promise.allSettled(wanted),

@@ -3,6 +3,7 @@ import { readPlaneSets } from '../hologram-skins/blackLights.mjs';
 import {
   parseFactionPlanes,
   pickPlanes,
+  planeEntries,
   planeFileName,
   planeTints,
   planeTextures,
@@ -184,12 +185,28 @@ describe('pickPlanes', () => {
       { ...FIELD, skinned: true, items: [ITEM] },
       { ...FIELD, layer2MapResPath: '', items: [ITEM] },
     ];
-    expect(pickPlanes(sets, [0, 0, 0], 1, true)).toBeNull();
+    expect(pickPlanes(sets, [0, 0, 0], 1, true)).toEqual({
+      sets: [],
+      tints: [],
+      unreadable: 0,
+      unmapped: 1,
+    });
   });
 
   it('leaves out a plane without an area, and a set left empty by it', () => {
     const flat = { ...ITEM, scaling: [0, 8, 1] };
-    expect(pickPlanes([{ ...FIELD, items: [flat] }], [0, 0, 0], 1, true)).toBeNull();
+    expect(pickPlanes([{ ...FIELD, items: [flat] }], [0, 0, 0], 1, true).sets).toEqual([]);
+  });
+
+  it('skips a half-read set or item and counts them', () => {
+    const sets = [
+      { ...FIELD, unreadable: true, items: [ITEM] },
+      { ...FIELD, items: [ITEM, { ...ITEM, unreadable: true }] },
+    ];
+    const picked = pickPlanes(sets, [0, 0, 0], 1, true);
+    expect(picked.unreadable).toBe(2);
+    expect(picked.sets).toHaveLength(1);
+    expect(picked.sets[0].items).toHaveLength(1);
   });
 
   it('shares one tint between planes coloured alike and numbers the others', () => {
@@ -283,6 +300,48 @@ describe('planeTints', () => {
       [1, 0.5, 0.25],
       [0.1, 0.2, 0.3],
     ]);
+  });
+});
+
+describe('planeEntries', () => {
+  const set = (maps) => ({ maps, haze: 0, atlas: 1, items: [[0]] });
+  const files = new Map([['res:/a.dds', 'a.1']]);
+  const sof6 = { sets: [set(['res:/a.dds'])], tints: [{ type: 31, intensity: 2, saturation: 1 }] };
+  const older = { sets: [set(['res:/a.dds'])], tints: [{ group: 1, color: [1, 0, 0] }] };
+
+  it('names the hashed files and resolves each faction of a hull', () => {
+    const entries = planeEntries(
+      { h: sof6 },
+      files,
+      [
+        ['h', 'f'],
+        ['other', 'f'],
+      ],
+      { f: { PrimaryForcefield: [0.1, 0.2, 0.3] } },
+      {}
+    );
+    expect(entries.planes.h[0].maps).toEqual(['a.1']);
+    expect(entries.tints).toEqual({ h__f: [[0.2, 0.4, 0.6]] });
+    expect(entries.problems).toEqual([]);
+  });
+
+  it('drops a set whose texture was not converted and says so', () => {
+    const picks = { h: { sets: [set(['res:/a.dds']), set(['res:/b.dds'])], tints: [] } };
+    const entries = planeEntries(picks, files, [], {}, {});
+    expect(entries.planes.h).toHaveLength(1);
+    expect(entries.problems).toEqual(['h: a plane set lacks a texture, so it is not drawn']);
+  });
+
+  it("keeps an older hull's planes when the faction has no colours", () => {
+    const entries = planeEntries({ h: older }, files, [['h', 'f']], {}, { f: { 1: [0, 1, 0] } });
+    expect(entries.tints).toEqual({ h__f: [[0, 1, 0]] });
+    expect(entries.problems).toEqual([]);
+  });
+
+  it('draws an sof6 hull black and reports it when the faction has no colours', () => {
+    const entries = planeEntries({ h: sof6 }, files, [['h', 'f']], {}, {});
+    expect(entries.tints).toEqual({ h__f: [[0, 0, 0]] });
+    expect(entries.problems).toEqual(['h__f: the faction has no colours, so its planes are black']);
   });
 });
 
