@@ -1,8 +1,8 @@
 import type { Hologram } from '@eveshipfit/hologram';
-import { unpackHull, type Hull } from '@eveshipfit/hologram';
-import { dropFloatingPieces } from './floatingPieces';
+import { unpackHull } from '@eveshipfit/hologram';
+import { dropFloatingPieces, type ShownHull } from './floatingPieces';
 export interface Files {
-  hull: Hull;
+  hull: ShownHull;
   normalMaps: ImageBitmap[];
   nebula: ImageBitmap[];
   grid: ImageBitmap;

@@ -46,6 +46,19 @@ describe('loadSkin', () => {
     );
   });
 
+  it('gives the areas of the hull, and none for a hull that lists none', async () => {
+    const withAreas = { ...index, areas: { mf4_t1: [[0, 2, 1, 1], []] } };
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('skins.json') ? json(withAreas) : { ok: true, blob: async () => new Blob() }
+    );
+    const { loadSkin } = await freshSkin();
+    expect((await loadSkin(587, 2, new AbortController().signal))?.areaRuns).toEqual([
+      [0, 2, 1, 1],
+      [],
+    ]);
+    expect((await loadSkin(9, 1, new AbortController().signal))?.areaRuns).toBeNull();
+  });
+
   it("loads a part's own normal map beside its set, and goes without it when it fails", async () => {
     const withNormals = { ...index, normals: { 'mf4.abc': 'mf4.abc.n' } };
     fetchMock.mockImplementation(async (url: string) => {

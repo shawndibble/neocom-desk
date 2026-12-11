@@ -7,6 +7,7 @@ import {
   createTexture,
   type Program,
 } from './gl';
+import { areaDraws } from './areaDraws';
 import type { Files } from './load';
 import { createPlaneLayer } from './planeLayer';
 import type { Cone, Skin } from './skin';
@@ -23,7 +24,7 @@ import {
 } from './shaders';
 const SHADOW_SIZE = 2048;
 const KEY: [number, number, number] = (() => {
-  const raw = [-0.55, 0.8, 0.4];
+  const raw = [0.539, 0.539, 0.647];
   const length = Math.hypot(...raw);
   return raw.map((value) => value / length) as [number, number, number];
 })();
@@ -146,6 +147,12 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   let decalAxes: number[] = [];
   let decalCount = 0;
   let colors: Skin['colors'] | null = null;
+  const partTriangles = hull.parts.map(({ triangles }) => triangles);
+  let draws = areaDraws(partTriangles, null);
+  const paints = new Map<
+    number,
+    { diffuse: number[]; fresnel: number[]; dust: number[]; gloss: number[]; glow: number[] }
+  >();
   let fill = 0;
   let time = 0;
   let engines: number[][] = [];
@@ -160,24 +167,26 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.CULL_FACE);
     select(programs.skin);
-    const slots = colors.materials;
-    gl.uniform3fv(
-      programs.skin.uniform('slotDiffuse'),
-      slots.flatMap((slot) => slot.diffuse)
-    );
-    gl.uniform3fv(
-      programs.skin.uniform('slotFresnel'),
-      slots.flatMap((slot) => slot.fresnel)
-    );
-    gl.uniform3fv(
-      programs.skin.uniform('slotDust'),
-      slots.flatMap((slot) => slot.dust)
-    );
-    gl.uniform1fv(
-      programs.skin.uniform('slotGloss'),
-      slots.map((slot) => slot.gloss)
-    );
-    gl.uniform3fv(programs.skin.uniform('glowColor'), colors.glow);
+    const hullPaint = colors;
+    let painted = -1;
+    const paint = (type: number) => {
+      if (type === painted) return;
+      painted = type;
+      const { materials, glow } = hullPaint.areas?.[type] ?? hullPaint;
+      const sent = paints.get(type) ?? {
+        diffuse: materials.flatMap((material) => material.diffuse),
+        fresnel: materials.flatMap((material) => material.fresnel),
+        dust: materials.flatMap((material) => material.dust),
+        gloss: materials.map((material) => material.gloss),
+        glow,
+      };
+      paints.set(type, sent);
+      gl.uniform3fv(programs.skin.uniform('slotDiffuse'), sent.diffuse);
+      gl.uniform3fv(programs.skin.uniform('slotFresnel'), sent.fresnel);
+      gl.uniform3fv(programs.skin.uniform('slotDust'), sent.dust);
+      gl.uniform1fv(programs.skin.uniform('slotGloss'), sent.gloss);
+      gl.uniform3fv(programs.skin.uniform('glowColor'), sent.glow);
+    };
     gl.uniform1f(programs.skin.uniform('fill'), fill);
     gl.uniform1f(programs.skin.uniform('time'), time);
     gl.activeTexture(gl.TEXTURE3);
@@ -192,8 +201,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       gl.uniform3fv(programs.skin.uniform('decalAxes'), decalAxes);
     }
     gl.activeTexture(gl.TEXTURE0);
-    let first = 0;
-    hull.parts.forEach(({ triangles }, i) => {
+    draws.forEach((ranges, i) => {
       const texture = skinTextures[i];
       if (texture) {
         gl.activeTexture(gl.TEXTURE2);
@@ -202,9 +210,11 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
         gl.bindTexture(gl.TEXTURE_2D, skinSurfaces[i] ?? plainSurface);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, skinNormals[i] ?? textures.normalMaps[i]!);
-        gl.drawElements(gl.TRIANGLES, triangles * 3, gl.UNSIGNED_INT, first * 12);
+        for (const { type, first, count } of ranges) {
+          paint(type);
+          gl.drawElements(gl.TRIANGLES, count * 3, gl.UNSIGNED_INT, first * 12);
+        }
       }
-      first += triangles;
     });
     gl.disable(gl.CULL_FACE);
     planes.draw(select, time, fill * fill);
@@ -309,6 +319,8 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       skinNormals = skin.normals.map((image) => (image ? createTexture(gl, [image]) : null));
       skinSurfaces = skin.surfaces.map((image) => (image ? createTexture(gl, [image]) : null));
       colors = skin.colors;
+      draws = areaDraws(partTriangles, skin.areaRuns, hull.source);
+      paints.clear();
       const decals =
         skin.decals &&
         skin.decals.items.length <= MAX_DECALS &&

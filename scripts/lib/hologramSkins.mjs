@@ -117,7 +117,6 @@ export function partSets(partKeys, areas) {
 }
 
 const AREA_MATERIAL_CLASS = 'EveSOFDataAreaMaterial';
-const PRIMARY_AREA = 'Primary';
 const COLOR_TYPE_NAMES = [
   'Primary',
   'Secondary',
@@ -141,18 +140,35 @@ const COLOR_TYPE_NAMES = [
 
 const HULL_COLOR_TYPE = COLOR_TYPE_NAMES.indexOf('Hull');
 
-export function parseFactionArea(bytes) {
+const AREA_TYPE_NAMES = [
+  'Primary',
+  'Glass',
+  'Sails',
+  'Reactor',
+  'Darkhull',
+  'Wreck',
+  'Rock',
+  'Monument',
+  'Ornament',
+  'SimplePrimary',
+  'Turret',
+];
+
+export function parseFactionAreas(bytes) {
   const { strings, dataStart } = stringTables(bytes);
   const classId = strings.indexOf(AREA_MATERIAL_CLASS);
-  if (classId < 0) return null;
+  const areas = {};
+  if (classId < 0) return areas;
   for (let at = dataStart + 2; at + 10 <= bytes.length; at++) {
     const size = bytes.readUInt32LE(at + 4);
-    const isPrimaryArea =
+    const type = AREA_TYPE_NAMES.indexOf(strings[bytes.readUInt16LE(at - 2)]);
+    const isArea =
+      type >= 0 &&
+      !(type in areas) &&
       bytes.readUInt32LE(at) !== 0 &&
       bytes.readUInt16LE(at + 8) === classId &&
-      at + 8 + size <= bytes.length &&
-      strings[bytes.readUInt16LE(at - 2)] === PRIMARY_AREA;
-    if (!isPrimaryArea) continue;
+      at + 8 + size <= bytes.length;
+    if (!isArea) continue;
     const slots = {};
     let colorType = HULL_COLOR_TYPE;
     for (let member = at + 10; member + 4 <= at + 8 + size;) {
@@ -166,11 +182,88 @@ export function parseFactionArea(bytes) {
         member += 6;
       } else break;
     }
-    const materials = ['1', '2', '3', '4'].map((slot) => slots[slot]);
-    if (!materials.every(Boolean)) return null;
-    return { materials, glow: COLOR_TYPE_NAMES[colorType] ?? COLOR_TYPE_NAMES[HULL_COLOR_TYPE] };
+    const named = ['1', '2', '3', '4'].map((slot) => slots[slot]);
+    const first = named.find(Boolean);
+    const materials = named.map((material) => material ?? (type > 0 ? first : undefined));
+    if (!materials.every(Boolean)) continue;
+    areas[type] = {
+      materials,
+      glow: COLOR_TYPE_NAMES[colorType] ?? COLOR_TYPE_NAMES[HULL_COLOR_TYPE],
+    };
   }
-  return null;
+  return areas;
+}
+
+const AREA_REACH = 2;
+const AREA_CELL = 4;
+
+function centroid(corners) {
+  return [0, 1, 2].map((axis) => (corners[0][axis] + corners[1][axis] + corners[2][axis]) / 3);
+}
+
+export function triangleAreas(marked, triangles, step) {
+  const cell = step * AREA_CELL;
+  const cellOf = (point) => point.map((value) => Math.floor(value / cell));
+  const grid = new Map();
+  for (const { corners, type } of marked) {
+    const point = centroid(corners);
+    const key = cellOf(point).join(',');
+    if (!grid.has(key)) grid.set(key, []);
+    grid.get(key).push({ point, type });
+  }
+  return triangles.map((corners) => {
+    const point = centroid(corners);
+    const [x, y, z] = cellOf(point);
+    let nearest = (AREA_REACH * step) ** 2;
+    let found = 0;
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dz = -1; dz <= 1; dz++)
+          for (const other of grid.get(`${x + dx},${y + dy},${z + dz}`) ?? []) {
+            const distance = other.point.reduce(
+              (sum, value, axis) => sum + (value - point[axis]) ** 2,
+              0
+            );
+            if (distance < nearest) {
+              nearest = distance;
+              found = other.type;
+            }
+          }
+    return found;
+  });
+}
+
+const HULL_STRIDE = 8;
+
+export function hullTriangles({ indices, vertexData }) {
+  const corner = (i) => {
+    const at = indices[i] * HULL_STRIDE;
+    return [vertexData[at], vertexData[at + 1], vertexData[at + 2]];
+  };
+  return Array.from({ length: indices.length / 3 }, (_, i) => [
+    corner(i * 3),
+    corner(i * 3 + 1),
+    corner(i * 3 + 2),
+  ]);
+}
+
+export function areaTypesOf(runs) {
+  return [...new Set(runs.flatMap((run) => run.filter((_, i) => i % 2 === 0)))].filter(
+    (type) => type > 0
+  );
+}
+
+export function areaRuns(types, parts) {
+  let at = 0;
+  return parts.map((count) => {
+    const runs = [];
+    for (const type of types.slice(at, at + count)) {
+      if (runs.at(-2) === type) runs[runs.length - 1] += 1;
+      else runs.push(type, 1);
+    }
+    at += count;
+    return runs;
+  });
 }
 
 const PARAMETER_CLASS = 'EveSOFDataParameter';

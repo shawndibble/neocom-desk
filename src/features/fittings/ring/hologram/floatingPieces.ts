@@ -1,4 +1,9 @@
 import type { Hull } from '@eveshipfit/hologram';
+import type { TriangleSource } from './areaDraws';
+
+export interface ShownHull extends Hull {
+  source?: TriangleSource;
+}
 
 const FLOATING_TRIANGLES = 100;
 const FLOATING_GAP = 0.03;
@@ -18,7 +23,7 @@ function gap(a: Piece, b: Piece): number {
   return widest;
 }
 
-export function dropFloatingPieces(hull: Hull): Hull {
+export function dropFloatingPieces(hull: Hull): ShownHull {
   const { vertexData: data, indices, vertices } = hull;
   const welded = new Map<string, number>();
   const spot = new Array<number>(vertices);
@@ -74,6 +79,7 @@ export function dropFloatingPieces(hull: Hull): Hull {
   }
   if (floating.size === 0) return hull;
   const kept: number[] = [];
+  const from: number[] = [];
   const parts = hull.parts.map(() => ({ triangles: 0 }));
   let triangle = 0;
   hull.parts.forEach(({ triangles }, part) => {
@@ -81,8 +87,13 @@ export function dropFloatingPieces(hull: Hull): Hull {
       const base = triangle * 3;
       if (floating.has(root(spot[indices[base]!]!))) continue;
       kept.push(indices[base]!, indices[base + 1]!, indices[base + 2]!);
+      from.push(triangle);
       parts[part]!.triangles += 1;
     }
   });
-  return { ...hull, indices: Uint32Array.from(kept), parts };
+  const source = {
+    triangles: Uint32Array.from(from),
+    parts: hull.parts.map(({ triangles }) => triangles),
+  };
+  return { ...hull, indices: Uint32Array.from(kept), parts, source };
 }
