@@ -74,8 +74,9 @@ game build has shipped** so the SDE and index are the new build's; the build rea
    node scripts/hologram-skins/build.mjs --hologram ~/dev/hologram --out .cache/hologram-skins
    ```
 
-   About 20 minutes of converting textures, plus the recess shading: about 0.15 ms a vertex (a Hulk 3 s, a
-   Nyx 4 s), not yet timed over a full build. `.cache/` is gitignored.
+   About 20 minutes of converting textures, plus the recess shading: 0.15 to 0.25 ms a vertex (a Hulk
+   3 s, a Nyx 4 s, the largest hull `uw_mm01` 28 s). The 360 hulls hold 4.85 million triangles and 1.0 to 1.6
+   vertices a triangle, so expect it to add about 20 minutes; not yet timed over a full build. `.cache/` is gitignored.
 
 2. Read the problem lines it prints at the end:
    - `<hull>: an area pair shares a normal map and differs in albedo`: two areas of the hull share a normal

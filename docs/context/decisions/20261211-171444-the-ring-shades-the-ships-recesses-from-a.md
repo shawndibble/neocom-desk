@@ -2,6 +2,17 @@
 
 _Recorded 2026-12-11 · issue #7314._
 
+- **This does not meet the issue's criteria.** Three of them fail, measured (headless Chromium, SwiftShader):
+  - The Hulk trench gap is not closed. Its mean goes 77 to 70 against the owner's frame at 49, and its colour
+    does not move (hue 195, saturation 0.15 to 0.16 against 197 and 0.36). Occlusion is not its cause: the
+    trench floor is open to the sky. The cause is the level of the ring's ambient and sky reflection against
+    the game's dark scene.
+  - The Stratios bay with its forcefield on is about 30 percent over the game (100 against 75 to 77, from
+    110), because the forcefield sheet is drawn over the wall and is not shaded.
+  - Open plating darkens 3 to 7 percent on the Hawk, Dominix and Nyx, where the issue asks for open surfaces
+    unchanged.
+- **What it does do.** A bay wall with its planes off drops from 58 to 34 and loses its sky tint (saturation
+  0.27 to 0.10), and crevices between parts darken.
 - **The game has no occlusion texture for a hull; it darkens recesses on screen, and the ring had nothing in
   its place.** A hull's areas name seven maps (albedo, roughness, normal, paint mask, material, dirt, glow).
   The normal maps are two-channel (BC5), so no third channel hides there; the `_o` files a hull has are
@@ -26,14 +37,19 @@ _Recorded 2026-12-11 · issue #7314._
   (5 to 25 KB a hull); on a six-hull build every other key is byte for byte what it was and all 40 earlier
   files are identical. A skin without the key, a file that fails to load, or one baked for another vertex
   count draws as before.
-- **What it does and does not fix (headless Chromium, SwiftShader).** A bay wall with its planes off drops
-  from a mean of 58 to 34, and its bluish sky tint goes (saturation 0.27 to 0.10). With the forcefield
-  sheet on, the Stratios bay goes 110 to 100 against the game's 75 to 77: the sheet is drawn over the wall
-  and is not shaded, so most of that gap is the sheet's own brightness. The Hulk trench's mean goes 77 to 70
-  (owner's frame 49) and its colour does not move (hue 195, saturation 0.15 to 0.16 against 197 and 0.36): the
-  trench floor is open to the sky, so occlusion is not why it is pale; the ring's bright sky reflection and
-  ambient are. Open plating darkens too, because distant parts of a hull hide some of its sky: the brighter
-  half of the ship falls 3 to 7 percent on the Hawk, Dominix and Nyx (whole ship 4 to 7 percent).
+- **Known limits of the bake.** Only the front of a triangle blocks a ray, so a single-sided sheet seen from
+  behind hides nothing. Vertices at one place with one normal are welded and share a value; vertices at one
+  place with different normals are shaded apart, so a hard edge can step. The ray starts one position step
+  (the hull's longest side over 4095) off the surface, pulled toward the faces it belongs to; a coarse ball
+  stored in such steps comes out open all over. Point lights are not shaded. A hull without keyed parts is
+  baked against only the triangles the client keeps after dropping its floating pieces
+  (`dropFloatingPieces`, the client's own module); a hull with keyed parts is baked against all its
+  triangles, because the client decides those pieces from every pose of the loop, which the build does not
+  replay, so a hidden adrift piece on such a hull can still darken what is beside it. Which hulls that touches
+  has not been listed.
+- **Build cost.** 0.15 to 0.25 ms a vertex: the Hulk 3 s, the Nyx 4 s, `angt1_t1` (70,466 vertices) 12 s,
+  `uw_mm01` (113,709 vertices, the largest) 28 s. Over the 360 hulls (4.85 million triangles) that is about
+  20 minutes on top of a 20-minute build, estimated, not timed.
 - **Rules out** a screen-space pass (a depth target and a second pass on a phone), a per-pixel occlusion
   texture (the hulls' texture space is shared between parts, so one texel has many places), and tuning the
   strength by eye: the value is the measured open sky, applied at full strength as the game applies its own.

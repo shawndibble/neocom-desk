@@ -65,6 +65,16 @@ export function skinBitmaps(skin: Skin): (ImageBitmap | null | undefined)[] {
   ];
 }
 
+export function recessShading(
+  occlusion: Skin['occlusion'],
+  vertices: number,
+  tallest: number
+): ImageBitmap | null {
+  if (occlusion === null || occlusion.vertices !== vertices) return null;
+  const { map } = occlusion;
+  return map.height <= tallest && map.width * map.height >= vertices ? map : null;
+}
+
 export interface Skin {
   sets: (ImageBitmap | null)[];
   surfaces: (ImageBitmap | null)[];

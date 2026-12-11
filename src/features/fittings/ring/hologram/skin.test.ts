@@ -189,6 +189,17 @@ describe('loadSkin', () => {
     expect(without?.occlusion).toBeNull();
   });
 
+  it('draws recess shading only when it was made for the hull and the device can hold it', async () => {
+    const { recessShading } = await freshSkin();
+    const map = { width: 256, height: 40 } as ImageBitmap;
+    const occlusion = { map, vertices: 10000 };
+    expect(recessShading(occlusion, 10000, 4096)).toBe(map);
+    expect(recessShading(occlusion, 9999, 4096)).toBeNull();
+    expect(recessShading(occlusion, 10000, 32)).toBeNull();
+    expect(recessShading({ map, vertices: 20000 }, 20000, 4096)).toBeNull();
+    expect(recessShading(null, 10000, 4096)).toBeNull();
+  });
+
   it('has no recess shading for skins built before it', async () => {
     fetchMock.mockImplementation(async (url: string) =>
       url.endsWith('skins.json') ? json(index) : { ok: true, blob: async () => new Blob() }

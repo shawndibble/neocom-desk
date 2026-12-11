@@ -58,6 +58,7 @@ import {
 import { pickPointLights } from '../lib/hologramPointLights.mjs';
 import { occlusionRows, vertexOcclusion } from '../lib/hologramOcclusion.mjs';
 import { restPlaced } from '../lib/hologramMoves.mjs';
+import { dropFloatingPieces } from '../../src/features/fittings/ring/hologram/floatingPieces.ts';
 
 const USAGE = `Usage: node scripts/hologram-skins/build.mjs --hologram <checkout of EVEShipFit/hologram> [options]
 
@@ -261,6 +262,7 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
         problems.push(`${hullName}: its point lights could not be read (${error.message})`);
       }
     }
+    let moves = null;
     try {
       const played = await playedLoops(readControllers(sof()));
       for (const path of played.missing)
@@ -276,7 +278,8 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
       });
       heldBones += spins.held;
       if (spins.entry) hullSpins[hullName] = spins.entry;
-      if (spins.moves.entry) hullMoves[hullName] = spins.moves.entry;
+      moves = spins.moves.entry;
+      if (moves) hullMoves[hullName] = moves;
       if (spins.moves.looped > 0) loopedHulls += 1;
       if (spins.refused && !spins.moves.entry) otherwiseMoving += 1;
       if (spins.problem)
@@ -289,8 +292,12 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
       problems.push(`${hullName}: its turning parts could not be read (${error.message})`);
     }
     try {
-      const vertexData = restPlaced(hullMoves[hullName], shown().vertexData);
-      hullOcclusion[hullName] = vertexOcclusion({ ...shown(), vertexData }, shown().step);
+      const whole = shown();
+      const drawn = moves ? whole : dropFloatingPieces(whole);
+      hullOcclusion[hullName] = vertexOcclusion(
+        { ...drawn, vertexData: restPlaced(moves, whole.vertexData) },
+        whole.step
+      );
     } catch (error) {
       problems.push(`${hullName}: its recesses could not be shaded (${error.message})`);
     }
@@ -462,6 +469,7 @@ for (const [name, open] of Object.entries(hullOcclusion)) {
   occlusionManifest.push({ name, file, wide, high });
 }
 await writeFile(join(raw, 'occlusion.json'), JSON.stringify(occlusionManifest));
+await rm(join(out, 'occlusion'), { recursive: true, force: true });
 const { picked: effectDraws, problems: effectPickProblems } = await pickEffects({
   reader: effectReader,
   picks: effectPicks,

@@ -105,7 +105,57 @@ function squareOverhead(side, height) {
   return (4 / (2 * Math.PI)) * 2 * (x / root) * Math.atan(x / root);
 }
 
+function ball(radius, step, faceted) {
+  const SIDES = 8;
+  const RINGS = 6;
+  const snapped = (value) => Math.round(value / step) * step;
+  const at = (ring, side) => {
+    const tilt = (ring / RINGS) * Math.PI;
+    const turn = (side / SIDES) * 2 * Math.PI;
+    return [Math.sin(tilt) * Math.cos(turn), Math.cos(tilt), Math.sin(tilt) * Math.sin(turn)];
+  };
+  const faces = [];
+  for (let ring = 0; ring < RINGS; ring++)
+    for (let side = 0; side < SIDES; side++) {
+      const [a, b, c, d] = [
+        at(ring, side),
+        at(ring, side + 1),
+        at(ring + 1, side + 1),
+        at(ring + 1, side),
+      ];
+      if (ring > 0) faces.push([a, b, c]);
+      if (ring < RINGS - 1) faces.push([a, c, d]);
+    }
+  const vertices = [];
+  const triangles = faces.map((corners) => {
+    const middle = [0, 1, 2].map((axis) => corners.reduce((sum, corner) => sum + corner[axis], 0));
+    const placed = corners.map((corner) => corner.map((value) => snapped(value * radius)));
+    const [a, b, c] = placed;
+    const [e1, e2] = [b, c].map((corner) => corner.map((value, axis) => value - a[axis]));
+    const out =
+      (e1[1] * e2[2] - e1[2] * e2[1]) * middle[0] +
+      (e1[2] * e2[0] - e1[0] * e2[2]) * middle[1] +
+      (e1[0] * e2[1] - e1[1] * e2[0]) * middle[2];
+    const base = vertices.length;
+    placed.forEach((position, i) => vertices.push([position, faceted ? middle : corners[i]]));
+    return out > 0 ? [base, base + 1, base + 2] : [base, base + 2, base + 1];
+  });
+  return mesh(vertices, triangles);
+}
+
 describe('vertexOcclusion', () => {
+  it.each([
+    ['rounded', false],
+    ['faceted', true],
+  ])(
+    'leaves a coarse %s ball open all over, stored in steps the size of the bias',
+    (_, faceted) => {
+      const step = 200 / 4095;
+      const open = vertexOcclusion(ball(100, step, faceted), step);
+      expect(Math.min(...open)).toBeGreaterThanOrEqual(250);
+    }
+  );
+
   it('leaves a surface with nothing over it fully open', () => {
     expect([...vertexOcclusion(joined(floor(1)), BIAS)]).toEqual([255, 255, 255, 255]);
   });

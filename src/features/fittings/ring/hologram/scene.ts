@@ -12,7 +12,7 @@ import { createEffectLayer } from './effectLayer';
 import type { Files } from './load';
 import { createPlaneLayer } from './planeLayer';
 import { packPointLights } from './pointLights';
-import type { Cone, Skin } from './skin';
+import { recessShading, type Cone, type Skin } from './skin';
 import { dropFloatingPieces, type ShownHull } from './floatingPieces';
 import { unpackMoves } from './moves';
 import {
@@ -410,19 +410,16 @@ export function createScene(
         occlusionTexture,
       ])
         gl.deleteTexture(texture);
-      occlusionTexture =
-        skin.occlusion?.vertices === hull.vertices
-          ? createFlatTexture(gl, skin.occlusion.map)
-          : null;
+      const tallest = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+      const shading = recessShading(skin.occlusion, hull.vertices, tallest);
+      occlusionTexture = shading ? createFlatTexture(gl, shading) : null;
       skinTextures = skin.sets.map((image) => (image ? createTexture(gl, [image]) : null));
       skinNormals = skin.normals.map((image) => (image ? createTexture(gl, [image]) : null));
       skinSurfaces = skin.surfaces.map((image) => (image ? createTexture(gl, [image]) : null));
       colors = skin.colors;
       paints.clear();
       const decals =
-        skin.decals &&
-        skin.decals.items.length <= MAX_DECALS &&
-        skin.decals.atlas.height <= (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number)
+        skin.decals && skin.decals.items.length <= MAX_DECALS && skin.decals.atlas.height <= tallest
           ? skin.decals
           : null;
       decalTexture = decals ? createFlatTexture(gl, decals.atlas) : null;
