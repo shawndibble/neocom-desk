@@ -63,7 +63,7 @@ export function createPlaneLayer(gl: WebGL2RenderingContext) {
     draw(select: (program: Program) => void, time: number, fill: number) {
       if (drawn.length === 0) return;
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.blendFunc(gl.ONE_MINUS_DST_COLOR, gl.ONE);
       gl.depthMask(false);
       select(planes);
       gl.uniform1f(planes.uniform('time'), time);
