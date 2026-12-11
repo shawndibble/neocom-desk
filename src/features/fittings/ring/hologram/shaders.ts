@@ -1,3 +1,8 @@
+import { LIGHT_SAMPLES } from './gl';
+import { MAX_SPINS } from './spins';
+
+export const MAX_LIGHTS = 64;
+const PLANE_COVER = 0.5 / LIGHT_SAMPLES;
 const common = `#version 300 es
 precision highp float;
 
@@ -21,6 +26,67 @@ vec4 project(vec3 point) {
 }
 `;
 type Shaders = readonly [vertex: string, fragment: string];
+const spinOf = `
+uniform vec3 spinPivots[${MAX_SPINS + 1}];
+uniform vec4 spinTurns[${MAX_SPINS + 1}];
+
+vec3 turnedBy(vec3 arm, int index) {
+  vec4 turn = spinTurns[index];
+  float along = cos(turn.w);
+  return arm * along + cross(turn.xyz, arm) * sin(turn.w) + turn.xyz * dot(turn.xyz, arm) * (1.0 - along);
+}
+
+vec3 placedBy(vec3 position, int index) {
+  vec3 pivot = spinPivots[index];
+  return pivot + turnedBy(position - pivot, index);
+}
+`;
+const spin = `
+layout(location = 3) in float bone;
+${spinOf}
+vec3 turned(vec3 arm) {
+  return turnedBy(arm, int(bone));
+}
+
+vec3 placed(vec3 position) {
+  return placedBy(position, int(bone));
+}
+`;
+const film = `
+const float DISPLAY_GAMMA = 2.2;
+const float FILM_SEEN_SATURATION = 0.96;
+const float FILM_TONED_SATURATION = 0.93;
+const float FILM_SLOPE = 0.95;
+const float FILM_TOE = 0.285;
+const float FILM_SHOULDER = 0.99;
+const float FILM_WHITE_CLIP = 0.985;
+const float FILM_MATCH = 0.18;
+const mat3 TO_AP1 = mat3(0.6131, 0.0702, 0.0206, 0.3395, 0.9164, 0.1096, 0.0474, 0.0134, 0.8698);
+const mat3 FROM_AP1 = mat3(1.7051, -0.1303, -0.024, -0.6218, 1.1408, -0.129, -0.0833, -0.0105, 1.153);
+const vec3 AP1_LUMA = vec3(0.2722, 0.6741, 0.0537);
+
+vec3 film(vec3 light) {
+  vec3 seen = TO_AP1 * light;
+  seen = mix(vec3(dot(seen, AP1_LUMA)), seen, FILM_SEEN_SATURATION);
+  float toeScale = 1.0 - FILM_TOE;
+  float shoulderScale = 1.0 + FILM_WHITE_CLIP - FILM_SHOULDER;
+  float bend = FILM_MATCH / toeScale - 1.0;
+  float toeMatch = log(FILM_MATCH) / log(10.0) - 0.5 * log((1.0 + bend) / (1.0 - bend)) * (toeScale / FILM_SLOPE);
+  float straightMatch = (1.0 - FILM_TOE) / FILM_SLOPE - toeMatch;
+  float shoulderMatch = FILM_SHOULDER / FILM_SLOPE - straightMatch;
+  vec3 stops = log(max(seen, vec3(1e-10))) / log(10.0);
+  vec3 straight = FILM_SLOPE * (stops + straightMatch);
+  vec3 toe = 2.0 * toeScale / (1.0 + exp((-2.0 * FILM_SLOPE / toeScale) * (stops - toeMatch)));
+  vec3 shoulder = 1.0 + FILM_WHITE_CLIP - 2.0 * shoulderScale / (1.0 + exp((2.0 * FILM_SLOPE / shoulderScale) * (stops - shoulderMatch)));
+  toe = mix(straight, toe, lessThan(stops, vec3(toeMatch)));
+  shoulder = mix(straight, shoulder, greaterThan(stops, vec3(shoulderMatch)));
+  vec3 along = clamp((stops - toeMatch) / (shoulderMatch - toeMatch), 0.0, 1.0);
+  along = (3.0 - 2.0 * along) * along * along;
+  vec3 toned = mix(toe, shoulder, along);
+  toned = mix(vec3(dot(toned, AP1_LUMA)), toned, FILM_TONED_SATURATION);
+  return clamp(FROM_AP1 * max(toned, 0.0), 0.0, 1.0);
+}
+`;
 const fullScreen = `${common}
 out vec2 at;
 void main() {
@@ -61,14 +127,15 @@ export const hullShaders: Shaders = [
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 normal;
 layout(location = 2) in vec2 uv;
+${spin}
 uniform vec3 centre;
 uniform float size;
 out vec3 point;
 out vec3 smoothNormal;
 out vec2 at;
 void main() {
-  point = (position - centre) / size;
-  smoothNormal = normal;
+  point = (placed(position) - centre) / size;
+  smoothNormal = turned(normal);
   at = uv;
   gl_Position = project(point);
 }`,
@@ -103,6 +170,7 @@ export const shadowShaders: Shaders = [
   `#version 300 es
 precision highp float;
 layout(location = 0) in vec3 position;
+${spin}
 uniform vec3 centre;
 uniform float size;
 uniform float reach;
@@ -110,7 +178,7 @@ uniform vec3 shadowRight;
 uniform vec3 shadowUp;
 uniform vec3 keyDirection;
 void main() {
-  vec3 point = (position - centre) / size;
+  vec3 point = (placed(position) - centre) / size;
   vec3 lp = vec3(dot(point, shadowRight), dot(point, shadowUp), dot(point, keyDirection)) / (reach * 1.05);
   gl_Position = vec4(lp.xy, -lp.z, 1.0);
 }`,
@@ -123,21 +191,26 @@ void main() {
 ];
 export const lightShaders: Shaders = [
   `${common}
-uniform vec4 spots[64];
-uniform vec4 looks[64];
+uniform vec4 spots[${MAX_LIGHTS}];
+uniform vec4 looks[${MAX_LIGHTS}];
 uniform float time;
+uniform vec3 centre;
+uniform float size;
+${spinOf}
 out vec2 at;
 out vec3 hue;
 out float level;
 void main() {
   vec4 spot = spots[gl_InstanceID];
   vec3 look = looks[gl_InstanceID].xyz;
+  int follows = int(looks[gl_InstanceID].w);
+  if (follows > 0) spot.xyz = (placedBy(spot.xyz * size + centre, follows) - centre) / size;
   vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2.0 - 1.0;
   vec3 toEye = normalize(eye - spot.xyz);
   vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), toEye));
   vec3 up = cross(toEye, side);
-  float size = min(spot.w, 0.08) * 0.14;
-  vec3 point = spot.xyz + toEye * size + (side * corner.x + up * corner.y) * size;
+  float reach = min(spot.w, 0.08) * 0.14;
+  vec3 point = spot.xyz + toEye * reach + (side * corner.x + up * corner.y) * reach;
   float kind = look.x;
   hue = kind == 1.0 ? vec3(1.0, 0.12, 0.08) : kind == 7.0 ? vec3(1.0, 0.7, 0.35) : vec3(0.78, 0.9, 1.0);
   float rate = look.y;
@@ -264,20 +337,27 @@ export const skinShaders: Shaders = [
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 normal;
 layout(location = 2) in vec2 uv;
+${spin}
 uniform vec3 centre;
 uniform float size;
 out vec3 point;
+out vec3 rest;
 out vec3 smoothNormal;
+out vec3 restNormal;
 out vec2 at;
 void main() {
-  point = (position - centre) / size;
-  smoothNormal = normal;
+  point = (placed(position) - centre) / size;
+  rest = (position - centre) / size;
+  smoothNormal = turned(normal);
+  restNormal = normal;
   at = uv;
   gl_Position = project(point);
 }`,
   `${common}
 in vec3 point;
+in vec3 rest;
 in vec3 smoothNormal;
+in vec3 restNormal;
 in vec2 at;
 uniform sampler2D normalMap;
 uniform sampler2D skin;
@@ -313,19 +393,9 @@ const float SHADOWED_SUN = 0.55;
 const float WRAP = 0.4;
 const float SHADOW_BLUR = 3.5;
 const int SHADOW_TAPS = 2;
-const float FILM_SEEN_SATURATION = 0.96;
-const float FILM_TONED_SATURATION = 0.93;
 const float BACKDROP_EXPOSURE = 1.5;
 const float MIRROR_LODS = 6.0;
 const float BACKDROP_LODS = 1.585;
-const float FILM_SLOPE = 0.95;
-const float FILM_TOE = 0.285;
-const float FILM_SHOULDER = 0.99;
-const float FILM_WHITE_CLIP = 0.985;
-const float FILM_MATCH = 0.18;
-const mat3 TO_AP1 = mat3(0.6131, 0.0702, 0.0206, 0.3395, 0.9164, 0.1096, 0.0474, 0.0134, 0.8698);
-const mat3 FROM_AP1 = mat3(1.7051, -0.1303, -0.024, -0.6218, 1.1408, -0.129, -0.0833, -0.0105, 1.153);
-const vec3 AP1_LUMA = vec3(0.2722, 0.6741, 0.0537);
 const vec3 SCAN = vec3(0.35, 0.9, 1.3);
 
 float hash(vec3 cell) {
@@ -353,28 +423,6 @@ vec3 surroundings(vec3 direction, float roughness) {
   return toLinear(unshoulder(textureLod(nebula, direction, lod).rgb)) / BACKDROP_EXPOSURE;
 }
 
-vec3 film(vec3 light) {
-  vec3 seen = TO_AP1 * light;
-  seen = mix(vec3(dot(seen, AP1_LUMA)), seen, FILM_SEEN_SATURATION);
-  float toeScale = 1.0 - FILM_TOE;
-  float shoulderScale = 1.0 + FILM_WHITE_CLIP - FILM_SHOULDER;
-  float bend = FILM_MATCH / toeScale - 1.0;
-  float toeMatch = log(FILM_MATCH) / log(10.0) - 0.5 * log((1.0 + bend) / (1.0 - bend)) * (toeScale / FILM_SLOPE);
-  float straightMatch = (1.0 - FILM_TOE) / FILM_SLOPE - toeMatch;
-  float shoulderMatch = FILM_SHOULDER / FILM_SLOPE - straightMatch;
-  vec3 stops = log(max(seen, vec3(1e-10))) / log(10.0);
-  vec3 straight = FILM_SLOPE * (stops + straightMatch);
-  vec3 toe = 2.0 * toeScale / (1.0 + exp((-2.0 * FILM_SLOPE / toeScale) * (stops - toeMatch)));
-  vec3 shoulder = 1.0 + FILM_WHITE_CLIP - 2.0 * shoulderScale / (1.0 + exp((2.0 * FILM_SLOPE / shoulderScale) * (stops - shoulderMatch)));
-  toe = mix(straight, toe, lessThan(stops, vec3(toeMatch)));
-  shoulder = mix(straight, shoulder, greaterThan(stops, vec3(shoulderMatch)));
-  vec3 along = clamp((stops - toeMatch) / (shoulderMatch - toeMatch), 0.0, 1.0);
-  along = (3.0 - 2.0 * along) * along * along;
-  vec3 toned = mix(toe, shoulder, along);
-  toned = mix(vec3(dot(toned, AP1_LUMA)), toned, FILM_TONED_SATURATION);
-  return clamp(FROM_AP1 * max(toned, 0.0), 0.0, 1.0);
-}
-
 vec3 mirrored(vec3 fresnel, float roughness, float facing) {
   vec4 fit = (1.0 - roughness) * vec4(1.0417, 0.475, 0.01823, 0.25) + vec4(0.0, 0.0, -0.015625, 0.75);
   float grazing = min(fit.y, exp2(-9.28 * facing)) * fit.x + fit.z;
@@ -398,8 +446,8 @@ vec3 sheen(vec3 fresnel, float roughness, vec3 normal, vec3 toEye, vec3 toLight)
 }
 
 void main() {
-  float height = clamp(point.y / (2.0 * reach) + 0.5, 0.0, 1.0);
-  float local = height * 0.84 + hash(floor(point * 24.0)) * 0.16;
+  float height = clamp(rest.y / (2.0 * reach) + 0.5, 0.0, 1.0);
+  float local = height * 0.84 + hash(floor(rest * 24.0)) * 0.16;
   float front = mix(-0.08, 1.16, fill);
   float behind = front - local;
   if (behind < 0.0) discard;
@@ -429,10 +477,10 @@ void main() {
   fresnel = fresnel * clean + DUST_FRESNEL * dirt;
   gloss = mix(gloss, PAINT_GLOSS * finish.r, dirt);
 
-  vec3 faceNormal = normalize(smoothNormal);
+  vec3 faceNormal = normalize(restNormal);
   for (int i = 0; i < ${MAX_DECALS}; i++) {
     if (i >= decalCount) break;
-    vec4 at4 = vec4(point, 1.0);
+    vec4 at4 = vec4(rest, 1.0);
     vec3 box = vec3(dot(decalRows[i * 3], at4), dot(decalRows[i * 3 + 1], at4), dot(decalRows[i * 3 + 2], at4));
     if (any(lessThan(box, vec3(0.0))) || any(greaterThan(box, vec3(1.0)))) continue;
     if (abs(dot(faceNormal, decalAxes[i])) < 0.35) continue;
@@ -472,13 +520,13 @@ void main() {
   light += sheen(fresnel, roughness, normal, toEye, keyDirection) * SUN_LIGHT * key;
   light += (surroundings(reflect(-toEye, normal), roughness) + MIRROR_FLOOR) * around;
 
-  float pulse = 0.78 + 0.22 * sin(time * 3.0 + hash(floor(point * 70.0)) * 6.28);
+  float pulse = 0.78 + 0.22 * sin(time * 3.0 + hash(floor(rest * 70.0)) * 6.28);
   light += finish.a * pulse * glowColor;
   float rim = pow(1.0 - facing, 3.0);
   float edge = smoothstep(0.035, 0.0, behind);
   light += SCAN * edge * 1.1;
   light += SCAN * rim * 0.5 * smoothstep(0.85, 1.0, fill) * smoothstep(1.0, 0.9, fill);
-  colour = vec4(pow(film(light), vec3(1.0 / 2.2)), 1.0);
+  colour = vec4(light, 1.0);
 }`,
 ];
 
@@ -492,7 +540,7 @@ layout(location = 4) in vec4 layer1Transform;
 layout(location = 5) in vec4 layer2Transform;
 layout(location = 6) in vec4 layer1Scroll;
 layout(location = 7) in vec4 layer2Scroll;
-uniform float time;
+layout(location = 8) in vec4 scrolled;
 uniform float atlas;
 out vec3 point;
 out vec3 facing;
@@ -506,8 +554,8 @@ void main() {
   facing = vec3(row0.z, row1.z, row2.z);
   hue = tint.rgb;
   vec2 at = vec2(corner.x, 1.0 - corner.y);
-  layerAt.xy = layer1Scroll.xy * time + layer1Scroll.zw + at * layer1Transform.xy + layer1Transform.zw;
-  layerAt.zw = layer2Scroll.xy * time + layer2Scroll.zw + at * layer2Transform.xy + layer2Transform.zw;
+  layerAt.xy = scrolled.xy + layer1Scroll.zw + at * layer1Transform.xy + layer1Transform.zw;
+  layerAt.zw = scrolled.zw + layer2Scroll.zw + at * layer2Transform.xy + layer2Transform.zw;
   float row = floor(tint.w / atlas);
   maskAt = vec2(at.x + tint.w - row * atlas, at.y + row) / atlas;
   gl_Position = project(point);
@@ -525,14 +573,145 @@ uniform float haze;
 uniform float fill;
 out vec4 colour;
 
-const float DISPLAY_GAMMA = 2.2;
-const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
-
 void main() {
   float seen = abs(dot(normalize(eye - point), normalize(facing)));
   vec3 light = texture(layer1, layerAt.xy).rgb * texture(layer2, layerAt.zw).rgb * texture(mask, maskAt).rgb;
-  light *= hue * mix(1.0, seen, haze);
-  vec3 toned = min(light / (1.0 + dot(light, LUMA)), vec3(1.0));
-  colour = vec4(pow(toned, vec3(1.0 / DISPLAY_GAMMA)) * fill, 1.0);
+  colour = vec4(light * hue * mix(1.0, seen, haze) * fill, ${PLANE_COVER});
+}`,
+];
+
+const edgeLight = `
+uniform vec3 fresnel;
+
+float edgeLight(vec3 toEye, vec3 normal) {
+  float seen = clamp(dot(toEye, normal) - fresnel.z, 0.0, 1.0);
+  float power = pow(max(1.0 - seen, 0.0001), fresnel.x);
+  return fresnel.y < 0.0 ? (1.0 - min(power, 1.0)) * -fresnel.y : power * fresnel.y;
+}
+`;
+
+export const effectShaders: Shaders = [
+  `${common}
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+layout(location = 2) in vec2 uv;
+uniform mat3 frame;
+uniform vec3 origin;
+uniform float facing;
+uniform vec4 transforms[3];
+uniform vec2 offsets[3];
+${edgeLight}
+out vec3 point;
+out vec3 outward;
+out vec4 layerAt;
+out vec2 maskAt;
+out float edge;
+
+vec2 placed(int layer) {
+  vec4 transform = transforms[layer];
+  return uv * transform.zw + transform.xy + offsets[layer];
+}
+
+void main() {
+  vec3 local = position;
+  vec3 localNormal = normal;
+  if (facing > 0.5) {
+    vec3 toEye = eye - origin;
+    vec2 seen = vec2(dot(normalize(frame[0]), toEye), dot(normalize(frame[2]), toEye));
+    float reach = length(seen);
+    vec2 turn = reach > 0.0 ? seen / reach : vec2(0.0, 1.0);
+    mat3 turned = mat3(turn.y, 0.0, -turn.x, 0.0, 1.0, 0.0, turn.x, 0.0, turn.y);
+    local = turned * position;
+    localNormal = turned * normal;
+  }
+  point = frame * local + origin;
+  outward = normalize(frame * localNormal);
+  edge = edgeLight(normalize(eye - point), outward);
+  layerAt = vec4(placed(0), placed(1));
+  maskAt = placed(2);
+  gl_Position = project(point);
+}`,
+  `${common}
+in vec3 point;
+in vec3 outward;
+in vec4 layerAt;
+in vec2 maskAt;
+in float edge;
+uniform sampler2D layer1;
+uniform sampler2D layer2;
+uniform sampler2D mask;
+uniform vec3 tint;
+uniform float single;
+uniform float perVertex;
+uniform float fill;
+${edgeLight}
+out vec4 colour;
+
+void main() {
+  float lit = perVertex > 0.5 ? edge : edgeLight(normalize(eye - point), normalize(outward));
+  vec3 second = mix(texture(layer2, layerAt.zw).rgb, vec3(1.0), single);
+  vec3 light = texture(layer1, layerAt.xy).rgb * second * texture(mask, maskAt).rgb;
+  colour = vec4(light * tint * lit * fill, ${PLANE_COVER});
+}`,
+];
+
+export const flareShaders: Shaders = [
+  `${common}
+layout(location = 0) in vec4 place;
+layout(location = 1) in vec4 glow;
+out vec2 at;
+out vec3 hue;
+
+const float QUARTER_TURNS = 0.63661977;
+
+void main() {
+  at = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
+  vec3 seen = view * (place.xyz - eye);
+  float aim = asin(clamp(seen.z / length(seen), 0.0, 1.0)) * QUARTER_TURNS;
+  hue = glow.yzw * aim * aim;
+  seen.xy += (at - 0.5) * vec2(place.w, glow.x);
+  gl_Position = vec4(seen.xy * FOCAL, seen.z - 0.1, seen.z);
+}`,
+  `${common}
+in vec2 at;
+in vec3 hue;
+uniform float fill;
+out vec4 colour;
+
+void main() {
+  float reach = min(length(2.0 * (at - 0.5)), 1.0);
+  float glare = (1.0 / (reach + 0.001) - 0.999001) * 1.001;
+  colour = vec4(hue * glare * fill, ${PLANE_COVER});
+}`,
+];
+
+export const toneShaders: Shaders = [
+  fullScreen,
+  `${common}
+${film}
+uniform sampler2D light;
+out vec4 colour;
+
+const float SAMPLES = ${LIGHT_SAMPLES}.0;
+const float PLANE_COVER = ${PLANE_COVER};
+
+void main() {
+  vec4 here = texelFetch(light, ivec2(gl_FragCoord.xy), 0);
+  if (here.a <= 0.0) discard;
+  float hull = floor(here.a * SAMPLES + 0.25) / SAMPLES;
+  float sheet = max(here.a - hull, 0.0) / PLANE_COVER;
+  float lit = hull + sheet;
+  vec3 toned = pow(film(here.rgb / lit), vec3(1.0 / DISPLAY_GAMMA));
+  colour = vec4(toned * lit, hull + sheet * max(toned.r, max(toned.g, toned.b)));
+}`,
+];
+
+export const copyShaders: Shaders = [
+  fullScreen,
+  `${common}
+uniform sampler2D light;
+out vec4 colour;
+void main() {
+  colour = texelFetch(light, ivec2(gl_FragCoord.xy), 0);
 }`,
 ];

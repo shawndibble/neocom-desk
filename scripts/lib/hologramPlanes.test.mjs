@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readPlaneSets } from '../hologram-skins/blackLights.mjs';
+import { parseHull, readPlaneSets } from '../hologram-skins/blackLights.mjs';
 import {
   parseFactionPlanes,
   pickPlanes,
@@ -112,7 +112,7 @@ describe('readPlaneSets', () => {
       ['items', 'list', [item]],
     ]);
     const hull = blackObject(strings, 'EveSOFDataHull', [['planeSets', 'list', [set]]]);
-    const [read] = readPlaneSets(file(strings, hull));
+    const [read] = readPlaneSets(parseHull(file(strings, hull)));
     expect(read).toMatchObject({
       name: 'forcefields',
       layer1MapResPath: 'res:/a.dds',
@@ -129,7 +129,7 @@ describe('readPlaneSets', () => {
 
   it('gives nothing for a hull without plane sets', () => {
     const hull = blackObject(strings, 'EveSOFDataHull', []);
-    expect(readPlaneSets(file(strings, hull))).toEqual([]);
+    expect(readPlaneSets(parseHull(file(strings, hull)))).toEqual([]);
   });
 });
 

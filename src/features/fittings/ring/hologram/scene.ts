@@ -8,19 +8,24 @@ import {
   type Program,
 } from './gl';
 import { areaDraws } from './areaDraws';
+import { createEffectLayer } from './effectLayer';
 import type { Files } from './load';
 import { createPlaneLayer } from './planeLayer';
 import type { Cone, Skin } from './skin';
+import { turnSpins, unpackSpins, type Spins } from './spins';
 import {
   finishShaders,
   gridShaders,
   hullShaders,
   engineShaders,
+  copyShaders,
   lightShaders,
   nebulaShaders,
   shadowShaders,
   MAX_DECALS,
+  MAX_LIGHTS,
   skinShaders,
+  toneShaders,
 } from './shaders';
 const SHADOW_SIZE = 2048;
 const KEY: [number, number, number] = (() => {
@@ -54,9 +59,12 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     shadow: createProgram(gl, shadowShaders),
     engine: createProgram(gl, engineShaders),
     light: createProgram(gl, lightShaders),
+    tone: createProgram(gl, toneShaders),
+    copy: createProgram(gl, copyShaders),
   };
   const light = createLightBuffer(gl);
   const planes = createPlaneLayer(gl);
+  const effects = createEffectLayer(gl);
   const textures = {
     nebula: createTexture(gl, nebula),
     normalMaps: normalMaps.map((image) => createTexture(gl, [image])),
@@ -88,6 +96,9 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   gl.uniform1i(programs.skin.uniform('surface'), 6);
   gl.uniform3fv(programs.skin.uniform('shadowRight'), SHADOW_RIGHT);
   gl.uniform3fv(programs.skin.uniform('shadowUp'), SHADOW_UP);
+  gl.useProgram(programs.light.program);
+  gl.uniform3fv(programs.light.uniform('centre'), hull.centre);
+  gl.uniform1f(programs.light.uniform('size'), hull.size);
   gl.useProgram(programs.shadow.program);
   gl.uniform3fv(programs.shadow.uniform('centre'), hull.centre);
   gl.uniform1f(programs.shadow.uniform('size'), hull.size);
@@ -111,6 +122,24 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   gl.readBuffer(gl.NONE);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   const triangleCount = hull.parts.reduce((sum, { triangles }) => sum + triangles, 0);
+  const spinPrograms = [programs.hull, programs.skin, programs.shadow, programs.light].map(
+    (spun) => ({
+      program: spun.program,
+      pivots: spun.uniform('spinPivots'),
+      turns: spun.uniform('spinTurns'),
+    })
+  );
+  const boneBuffer = gl.createBuffer();
+  let spins: Spins | null = null;
+  let turning = false;
+  const poseSpins = (posed: Spins, seconds: number | null) => {
+    turnSpins(posed, seconds);
+    for (let i = 0; i < spinPrograms.length; i++) {
+      const spun = spinPrograms[i]!;
+      gl.useProgram(spun.program);
+      gl.uniform4fv(spun.turns, posed.turns);
+    }
+  };
   const renderShadow = () => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFramebuffer);
     gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
@@ -161,13 +190,15 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   let looks: number[] = [];
   let lightCount = 0;
   let space = 0;
-  const drawSkin = (select: (program: Program) => void) => {
-    if (colors === null || fill <= 0) return;
-    gl.enable(gl.DEPTH_TEST);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
+  const drawLight = ({ program }: Program) => {
+    gl.useProgram(program);
+    gl.bindTexture(gl.TEXTURE_2D, light.texture);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+  };
+  const drawPaint = (select: (program: Program) => void, hullPaint: Skin['colors']) => {
     gl.enable(gl.CULL_FACE);
     select(programs.skin);
-    const hullPaint = colors;
     let painted = -1;
     const paint = (type: number) => {
       if (type === painted) return;
@@ -217,24 +248,20 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       }
     });
     gl.disable(gl.CULL_FACE);
-    planes.draw(select, time, fill * fill);
+  };
+  const drawGlows = (select: (program: Program) => void) => {
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+    gl.depthMask(false);
     if (engines.length > 0) {
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
-      gl.depthMask(false);
       select(programs.engine);
       gl.uniform4fv(programs.engine.uniform('engines'), engines.flat());
       gl.uniform1f(programs.engine.uniform('time'), time);
       gl.uniform1f(programs.engine.uniform('fill'), fill * fill);
       gl.uniform1f(programs.engine.uniform('mode'), 1);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, engines.length);
-      gl.depthMask(true);
-      gl.disable(gl.BLEND);
     }
     if (cones.length > 0) {
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
-      gl.depthMask(false);
       select(programs.engine);
       gl.uniform4fv(
         programs.engine.uniform('engines'),
@@ -252,26 +279,47 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       gl.uniform1f(programs.engine.uniform('fill'), fill * fill);
       gl.uniform1f(programs.engine.uniform('mode'), 2);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, cones.length);
-      gl.depthMask(true);
-      gl.disable(gl.BLEND);
     }
     if (lightCount > 0) {
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
-      gl.depthMask(false);
       select(programs.light);
       gl.uniform4fv(programs.light.uniform('spots'), spots);
       gl.uniform4fv(programs.light.uniform('looks'), looks);
       gl.uniform1f(programs.light.uniform('time'), time);
       gl.uniform1f(programs.light.uniform('fill'), fill * fill);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, lightCount);
-      gl.depthMask(true);
-      gl.disable(gl.BLEND);
     }
+    gl.depthMask(true);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.disable(gl.BLEND);
+  };
+  const drawSkin = (select: (program: Program) => void) => {
+    if (colors === null || fill <= 0) return;
+    light.bind();
+    gl.enable(gl.DEPTH_TEST);
+    drawPaint(select, colors);
+    const scroll = turning ? time : 0;
+    planes.draw(select, scroll, fill * fill);
+    effects.draw(select, scroll, fill * fill);
+    light.resolve();
     gl.disable(gl.DEPTH_TEST);
+    drawLight(programs.tone);
+    gl.enable(gl.DEPTH_TEST);
+    drawGlows(select);
+    gl.disable(gl.DEPTH_TEST);
+    light.resolve();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    drawLight(programs.copy);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.disable(gl.BLEND);
   };
   const draw = ({ position, view }: Eye, seconds = 0) => {
     time = seconds;
+    if (spins !== null && turning) {
+      poseSpins(spins, seconds);
+      if (colors !== null) renderShadow();
+    }
     const select = ({ program, uniform }: Program) => {
       gl.useProgram(program);
       gl.uniform3fv(uniform('eye'), position);
@@ -301,18 +349,15 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     light.measure();
     gl.disable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
-    gl.useProgram(programs.finish.program);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, light.mean);
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, light.texture);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.bindTexture(gl.TEXTURE_2D, null);
+    drawLight(programs.finish);
     drawSkin(select);
   };
   return {
     draw,
-    setSkin(skin: Skin) {
+    setSkin(skin: Skin, turns: boolean) {
       for (const texture of [...skinTextures, ...skinNormals, ...skinSurfaces, decalTexture])
         gl.deleteTexture(texture);
       skinTextures = skin.sets.map((image) => (image ? createTexture(gl, [image]) : null));
@@ -333,11 +378,30 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       decalAxes = decals?.items.flatMap(({ axis }) => axis) ?? [];
       engines = skin.engines.slice(0, 8);
       cones = skin.cones.slice(0, 8);
-      const lights = skin.lights.slice(0, 64);
+      const lights = skin.lights.slice(0, MAX_LIGHTS);
       lightCount = lights.length;
       spots = lights.flatMap(([x, y, z, size]) => [x, y, z, size]);
       looks = lights.flatMap(([, , , , kind, rate, phase]) => [kind, rate, phase, 0]);
+      spins = unpackSpins(skin.spins, hull.vertices, lightCount);
+      turning = turns;
+      if (spins === null) {
+        gl.disableVertexAttribArray(3);
+      } else {
+        spins.lights.forEach((bone, light) => {
+          looks[light * 4 + 3] = bone;
+        });
+        gl.bindBuffer(gl.ARRAY_BUFFER, boneBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, spins.bones, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(3);
+        gl.vertexAttribPointer(3, 1, gl.UNSIGNED_BYTE, false, 1, 0);
+        for (const spun of spinPrograms) {
+          gl.useProgram(spun.program);
+          gl.uniform3fv(spun.pivots, spins.pivots);
+        }
+        poseSpins(spins, null);
+      }
       planes.set(skin.planes, skin.planeTints);
+      effects.set(skin.effects);
       renderShadow();
     },
     setFill(value: number) {

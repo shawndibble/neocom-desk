@@ -59,6 +59,17 @@ describe('loadSkin', () => {
     expect((await loadSkin(9, 1, new AbortController().signal))?.areaRuns).toBeNull();
   });
 
+  it('gives the turning parts of the hull, and none for a hull that lists none', async () => {
+    const spins = { bones: [[0, 0, 0, 0, 0, 1, 0.5]], vertices: [0, 3, 1, 2] };
+    const withSpins = { ...index, spins: { mf4_t1: spins } };
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('skins.json') ? json(withSpins) : { ok: true, blob: async () => new Blob() }
+    );
+    const { loadSkin } = await freshSkin();
+    expect((await loadSkin(587, 2, new AbortController().signal))?.spins).toEqual(spins);
+    expect((await loadSkin(9, 1, new AbortController().signal))?.spins).toBeNull();
+  });
+
   it("loads a part's own normal map beside its set, and goes without it when it fails", async () => {
     const withNormals = { ...index, normals: { 'mf4.abc': 'mf4.abc.n' } };
     fetchMock.mockImplementation(async (url: string) => {
@@ -187,6 +198,55 @@ describe('loadSkin', () => {
     const { loadSkin } = await freshSkin();
     const skin = await loadSkin(587, 2, new AbortController().signal);
     expect(skin?.planes).toEqual([]);
+  });
+
+  it('loads the effects of the groups the faction shows, each texture once', async () => {
+    const layer = (maps: string[]) => ({ mesh: 0, maps });
+    const shown = {
+      group: 'fx',
+      meshes: [],
+      flares: [[1]],
+      layers: [layer(['a.11', 'a.11', 'm.22']), layer(['a.11', 'gone.33'])],
+    };
+    const hidden = { group: 'event', meshes: [], flares: [], layers: [layer(['e.44'])] };
+    const withEffects = {
+      ...index,
+      effects: {
+        hulls: { mf4_t1: [shown, hidden], gone: [shown] },
+        groups: { minmatarbase: ['primary', 'fx'] },
+      },
+    };
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith('skins.json')) return json(withEffects);
+      if (url.endsWith('gone.33.webp')) return { ok: false, status: 404 };
+      return { ok: true, blob: async () => new Blob() };
+    });
+    const { loadSkin, skinBitmaps } = await freshSkin();
+    const skin = await loadSkin(587, 2, new AbortController().signal);
+    expect(skin?.effects).toHaveLength(1);
+    expect(skin?.effects[0]).toMatchObject({ group: 'fx', flares: [[1]] });
+    expect(skin?.effects[0]?.layers).toHaveLength(1);
+    const maps = skin?.effects[0]?.layers[0]?.maps ?? [];
+    expect(maps).toHaveLength(3);
+    expect(maps[0]).toBe(maps[1]);
+    expect(skinBitmaps(skin!)).toContain(maps[2]);
+    const urls = fetchMock.mock.calls.map(([url]) => url as string);
+    expect(urls.filter((url) => url.endsWith('/effects/a.11.webp'))).toHaveLength(1);
+    expect(urls.some((url) => url.includes('e.44'))).toBe(false);
+  });
+
+  it('has no effects for skins built before them, or a faction that shows none', async () => {
+    const unshown = {
+      ...index,
+      effects: { hulls: { mf4_t1: [{ group: 'fx', layers: [] }] }, groups: {} },
+    };
+    for (const served of [index, unshown]) {
+      fetchMock.mockImplementation(async (url: string) =>
+        url.endsWith('skins.json') ? json(served) : { ok: true, blob: async () => new Blob() }
+      );
+      const { loadSkin } = await freshSkin();
+      expect((await loadSkin(587, 2, new AbortController().signal))?.effects).toEqual([]);
+    }
   });
 
   it('is null for a type with no skin, or a hull whose parts do not match', async () => {

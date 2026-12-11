@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { areaDraws } from './areaDraws';
+import { areaDraws, fillRuns } from './areaDraws';
+
+describe('fillRuns', () => {
+  it('fills a stretch from value and count pairs', () => {
+    const into = new Uint8Array(6);
+    expect(fillRuns([4, 2, 0, 1, 9, 1], into, 1, 5)).toBe(true);
+    expect([...into]).toEqual([0, 4, 4, 0, 9, 0]);
+  });
+
+  it('refuses runs that do not cover the stretch exactly, or are not counts', () => {
+    const into = new Uint8Array(4);
+    expect(fillRuns([1, 3], into, 0, 4)).toBe(false);
+    expect(fillRuns([1, 5], into, 0, 4)).toBe(false);
+    expect(fillRuns([1, 4, 2], into, 0, 4)).toBe(false);
+    expect(fillRuns([1.5, 4], into, 0, 4)).toBe(false);
+    expect(fillRuns([1, -4], into, 0, 4)).toBe(false);
+    expect(fillRuns([256, 4], into, 0, 4)).toBe(false);
+    expect(fillRuns('1,4', into, 0, 4)).toBe(false);
+  });
+});
 
 describe('areaDraws', () => {
   it('draws each part whole as the hull area when the skin lists no areas', () => {

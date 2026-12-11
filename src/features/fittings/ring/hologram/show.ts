@@ -30,7 +30,7 @@ export async function showShip(
   { signal, controls = canvas, glide = true, onLost, compact = false }: ShowOptions
 ): Promise<ShownShip> {
   signal.throwIfAborted();
-  const gl = canvas.getContext('webgl2', { alpha: false, depth: true, antialias: true });
+  const gl = canvas.getContext('webgl2', { alpha: false, depth: false, antialias: false });
   if (gl === null) throw new Error('This browser has no WebGL 2');
   const free = () => gl.getExtension('WEBGL_lose_context')?.loseContext();
   signal.addEventListener('abort', free, { once: true });
@@ -106,8 +106,8 @@ export async function showShip(
         for (const bitmap of skinBitmaps(skin)) bitmap?.close();
         return;
       }
-      scene.setSkin(skin);
       alive = animate && !compact;
+      scene.setSkin(skin, alive);
       for (const bitmap of skinBitmaps(skin)) bitmap?.close();
       if (animate) {
         scene.setFill(0.0001);

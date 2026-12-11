@@ -6,14 +6,27 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { gunzipSync } from 'node:zlib';
-import { readDecalSets, readPlaneSets, readSpotlightSets, readSpriteSets } from './blackLights.mjs';
+import {
+  parseHull,
+  readChildSets,
+  readControllers,
+  readDecalSets,
+  readPlaneSets,
+  readSpotlightSets,
+  readSpriteSets,
+} from './blackLights.mjs';
 import { hullFrame, readEngines } from './boosters.mjs';
+import { createEffectReader } from './effects.mjs';
+import { createGr2Reader } from './gr2.mjs';
+import { createLoopReader, readSpins } from './spins.mjs';
 import {
   factionSet,
   parseResPathInsert,
   pickDecals,
   pickCones,
+  coneBones,
   pickLights,
+  lightBones,
   parseFactionColors,
   parseFactionLogos,
   SET_MAPS,
@@ -34,6 +47,13 @@ import {
   planeFileName,
   planeTextures,
 } from '../lib/hologramPlanes.mjs';
+import {
+  effectEntries,
+  effectMeshes,
+  effectTextures,
+  pickEffects,
+  parseFactionGroups,
+} from '../lib/hologramEffects.mjs';
 
 const USAGE = `Usage: node scripts/hologram-skins/build.mjs --hologram <checkout of EVEShipFit/hologram> [options]
 
@@ -58,23 +78,15 @@ if (!values.hologram) {
 }
 
 const pipeline = (name) => import(pathToFileURL(resolve(values.hologram, 'pipeline', name)).href);
-const [
-  { readHull },
-  { readMesh, readAreas },
-  { readGr2 },
-  { packHull },
-  { unpackHull },
-  resources,
-  sde,
-] = await Promise.all([
-  pipeline('black.ts'),
-  pipeline('mesh.ts'),
-  pipeline('gr2.ts'),
-  pipeline('pack.ts'),
-  pipeline('../src/hull.ts'),
-  pipeline('resources.ts'),
-  pipeline('sde.ts'),
-]);
+const [{ readHull }, { readMesh, readAreas }, { packHull }, { unpackHull }, resources, sde] =
+  await Promise.all([
+    pipeline('black.ts'),
+    pipeline('mesh.ts'),
+    pipeline('pack.ts'),
+    pipeline('../src/hull.ts'),
+    pipeline('resources.ts'),
+    pipeline('sde.ts'),
+  ]);
 
 const cacheDir = values['cache-dir'] ?? join(values.hologram, 'cache');
 const sdeDir = join(values.hologram, 'sde');
@@ -86,6 +98,12 @@ const typeHulls = sde.typeHulls(tables);
 const index = await resources.loadIndex(cacheDir, build);
 const open = resources.openResources(cacheDir, index);
 const exists = (path) => index.has(path.toLowerCase());
+const readGr2 = createGr2Reader({
+  ...(await pipeline('bitknit2.ts')),
+  ...(await pipeline('oodle1.ts')),
+});
+const playedLoops = createLoopReader(open, exists);
+const effectReader = createEffectReader(open, readGr2);
 
 const only = values.only ? new Set(values.only.split(',')) : null;
 const types = {};
@@ -95,7 +113,17 @@ for (const [typeId, hullName] of typeHulls) {
   if (faction) types[typeId] = [hullName, faction];
 }
 
-function hullAreaRuns(hull, geometry, mesh) {
+const once = (read) => {
+  let value;
+  return () => (value ??= read());
+};
+
+function shownHull(mesh) {
+  const zipped = gunzipSync(packHull(mesh).bytes);
+  return unpackHull(zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength));
+}
+
+function hullAreaRuns(hull, geometry, show) {
   const areas = [...(hull.opaqueAreas ?? []), ...(hull.transparentAreas ?? [])];
   if (areas.every((area) => (area.areaType ?? 0) === 0)) return null;
   const marked = areas.toReversed().flatMap((area) => {
@@ -105,10 +133,7 @@ function hullAreaRuns(hull, geometry, mesh) {
       type: area.areaType ?? 0,
     }));
   });
-  const zipped = gunzipSync(packHull(mesh).bytes);
-  const shown = unpackHull(
-    zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength)
-  );
+  const shown = show();
   const found = triangleAreas(marked, hullTriangles(shown), shown.step);
   if (found.every((type) => type === 0)) return null;
   return areaRuns(
@@ -125,11 +150,16 @@ const lights = {};
 const cones = {};
 const hullDecals = {};
 const hullAreas = {};
+const hullSpins = {};
+let otherwiseMoving = 0;
+let heldBones = 0;
 const factionLogos = {};
 const decalPicks = {};
 const planePicks = {};
 const factionColors = {};
 const factionPlanes = {};
+const effectPicks = {};
+const factionGroups = {};
 const sets = new Map();
 const problems = [];
 for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
@@ -138,22 +168,25 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     const hull = readHull(hullBytes);
     const geometry = await open(hull.geometryResFilePath);
     const mesh = readMesh(geometry, hull);
-    engines[hullName] = readEngines(readGr2, hull, geometry);
+    const file = once(() => readGr2(geometry));
+    const shown = once(() => shownHull(mesh));
+    const sof = once(() => parseHull(hullBytes));
+    engines[hullName] = readEngines(file, hull);
     const { centre, size } = hullFrame(hull);
     try {
-      const picked = pickCones(readSpotlightSets(hullBytes), centre, size);
+      const picked = pickCones(readSpotlightSets(sof()), centre, size);
       if (picked.length > 0) cones[hullName] = picked;
     } catch (error) {
       problems.push(`${hullName}: its spotlights could not be read (${error.message})`);
     }
     try {
-      lights[hullName] = pickLights(readSpriteSets(hullBytes), centre, size);
+      lights[hullName] = pickLights(readSpriteSets(sof()), centre, size);
     } catch (error) {
       lights[hullName] = [];
       problems.push(`${hullName}: its lights could not be read (${error.message})`);
     }
     try {
-      const picked = pickPlanes(readPlaneSets(hullBytes), centre, size, hull.sof6 === true);
+      const picked = pickPlanes(readPlaneSets(sof()), centre, size, hull.sof6 === true);
       if (picked.sets.length > 0) planePicks[hullName] = picked;
       if (picked.unreadable > 0)
         problems.push(`${hullName}: ${picked.unreadable} plane sets/items could not be read`);
@@ -165,7 +198,7 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
       problems.push(`${hullName}: its plane sets could not be read (${error.message})`);
     }
     try {
-      hullDecals[hullName] = { sets: readDecalSets(hullBytes), centre, size };
+      hullDecals[hullName] = { sets: readDecalSets(sof()), centre, size };
     } catch (error) {
       problems.push(`${hullName}: its decals could not be read (${error.message})`);
     }
@@ -183,10 +216,38 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     }
     hullParts[hullName] = parts;
     try {
-      const runs = hullAreaRuns(hull, geometry, mesh);
+      const runs = hullAreaRuns(hull, geometry, shown);
       if (runs) hullAreas[hullName] = runs;
     } catch (error) {
       problems.push(`${hullName}: its areas could not be read (${error.message})`);
+    }
+    try {
+      const sets = readChildSets(sof());
+      if (sets.length > 0)
+        effectPicks[hullName] = { sets, controllers: readControllers(sof()), centre, size };
+    } catch (error) {
+      problems.push(`${hullName}: its effects could not be read (${error.message})`);
+    }
+    try {
+      const played = await playedLoops(readControllers(sof()));
+      for (const path of played.missing)
+        problems.push(`${hullName}: its controller ${path} is not among the client's files`);
+      const spins = readSpins({
+        file,
+        hull,
+        played,
+        mesh,
+        shown,
+        attached: coneBones(readSpotlightSets(sof())),
+        lights: lightBones(readSpriteSets(sof())),
+      });
+      heldBones += spins.held;
+      if (spins.entry) hullSpins[hullName] = spins.entry;
+      if (spins.refused) otherwiseMoving += 1;
+      if (spins.problem)
+        problems.push(`${hullName}: its turning parts stay still (${spins.problem})`);
+    } catch (error) {
+      problems.push(`${hullName}: its turning parts could not be read (${error.message})`);
     }
   } catch (error) {
     problems.push(`${hullName}: ${error.message}`);
@@ -220,6 +281,7 @@ for (const faction of new Set(Object.values(types).map(([, name]) => name))) {
     factionLogos[faction] = parseFactionLogos(bytes);
     if (colors) factionColors[faction] = colors;
     factionPlanes[faction] = parseFactionPlanes(bytes);
+    factionGroups[faction] = parseFactionGroups(bytes);
     inserts[faction] = parseResPathInsert(bytes);
     const areas = parseFactionAreas(bytes);
     const area = areas[0];
@@ -319,17 +381,53 @@ for (const [hullName, picked] of Object.entries(decalPicks)) {
   }
 }
 await writeFile(join(raw, 'decals.json'), JSON.stringify(decalManifest));
-const planeManifest = [];
-for (const resPath of planeTextures(Object.values(planePicks))) {
+async function textureManifest(kind, paths) {
+  const listed = [];
+  for (const resPath of paths) {
+    try {
+      const file = join(raw, `${kind}_${listed.length}.dds`);
+      await writeFile(file, await open(resPath));
+      listed.push({ name: planeFileName(resPath), resPath, file });
+    } catch (error) {
+      problems.push(`${kind} texture ${resPath}: ${error.message}`);
+    }
+  }
+  await writeFile(join(raw, `${kind}s.json`), JSON.stringify(listed));
+  return listed;
+}
+
+async function textureFiles(kind, listed) {
+  const files = new Map();
+  for (const { name, resPath } of listed) {
+    if (!existsSync(join(out, `${kind}s`, `${name}.webp`))) {
+      problems.push(`${kind} texture ${resPath}: it could not be converted`);
+      continue;
+    }
+    files.set(resPath, await hashedFile(`${kind}s`, name));
+  }
+  return files;
+}
+
+const planeManifest = await textureManifest('plane', planeTextures(Object.values(planePicks)));
+const { picked: effectDraws, problems: effectPickProblems } = await pickEffects({
+  reader: effectReader,
+  picks: effectPicks,
+  types: Object.values(types),
+  factionGroups,
+});
+problems.push(...effectPickProblems);
+const drawnEffects = Object.values(effectDraws).flatMap((pick) =>
+  pick.sets.map((set) => set.draws)
+);
+const effectGeometry = new Map();
+for (const path of effectMeshes(drawnEffects)) {
   try {
-    const file = join(raw, `plane_${planeManifest.length}.dds`);
-    await writeFile(file, await open(resPath));
-    planeManifest.push({ name: planeFileName(resPath), resPath, file });
+    effectGeometry.set(path, await effectReader.mesh(path));
   } catch (error) {
-    problems.push(`plane texture ${resPath}: ${error.message}`);
+    problems.push(`effect mesh ${path}: ${error.message}`);
   }
 }
-await writeFile(join(raw, 'planes.json'), JSON.stringify(planeManifest));
+const effectManifest = await textureManifest('effect', effectTextures(drawnEffects));
 execFileSync(
   'uv',
   [
@@ -348,6 +446,8 @@ execFileSync(
     join(out, 'decals'),
     join(raw, 'planes.json'),
     join(out, 'planes'),
+    join(raw, 'effects.json'),
+    join(out, 'effects'),
   ],
   { stdio: ['ignore', 'ignore', 'inherit'], maxBuffer: 2 ** 28 }
 );
@@ -387,20 +487,22 @@ for (const { name } of decalManifest) {
     items: decalPicks[name].map(({ rows, axis }) => ({ rows, axis })),
   };
 }
-const planeFiles = new Map();
-for (const { name, resPath } of planeManifest) {
-  if (!existsSync(join(out, 'planes', `${name}.webp`))) {
-    problems.push(`plane texture ${resPath}: it could not be converted`);
-    continue;
-  }
-  planeFiles.set(resPath, await hashedFile('planes', name));
-}
+const planeFiles = await textureFiles('plane', planeManifest);
 const {
   planes,
   tints: planeColors,
   problems: planeProblems,
 } = planeEntries(planePicks, planeFiles, Object.values(types), factionColors, factionPlanes);
 problems.push(...planeProblems);
+const effectFiles = await textureFiles('effect', effectManifest);
+const { effects, problems: effectProblems } = effectEntries(
+  effectDraws,
+  effectGeometry,
+  effectFiles,
+  Object.values(types),
+  factionGroups
+);
+problems.push(...effectProblems);
 for (const [hull, parts] of Object.entries(hulls)) {
   hulls[hull] = parts.map((name) => (name === null ? null : (hashed.get(name) ?? null)));
 }
@@ -418,13 +520,18 @@ await writeFile(
     normals,
     surfaces: surfaceFiles,
     areas: hullAreas,
+    spins: hullSpins,
     decals: decalEntries,
     planes,
     planeTints: planeColors,
+    effects,
     factions,
   })
 );
 console.log(
   `${Object.keys(types).length} types, ${Object.keys(hulls).length} hulls, ${sets.size} texture sets, ${Object.keys(factions).length} factions`
+);
+console.log(
+  `${Object.keys(hullSpins).length} hulls with turning parts, ${otherwiseMoving} more whose parts move another way and stay still, ${heldBones} turning bones held still for what is attached to them`
 );
 for (const problem of problems) console.warn(problem);

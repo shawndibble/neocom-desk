@@ -11,19 +11,30 @@ export interface AreaDraw {
   count: number;
 }
 
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0;
+
+export function fillRuns(runs: unknown, into: Uint8Array, from: number, to: number): boolean {
+  if (!Array.isArray(runs) || runs.length % 2 !== 0) return false;
+  let at = from;
+  for (let i = 0; i < runs.length; i += 2) {
+    const value: unknown = runs[i];
+    const length: unknown = runs[i + 1];
+    if (!isCount(value) || value > 255 || !isCount(length) || at + length > to) return false;
+    into.fill(value, at, at + length);
+    at += length;
+  }
+  return at === to;
+}
+
 function typesOf(runs: number[][] | null, parts: number[]): Uint8Array | null {
   if (runs?.length !== parts.length) return null;
   const types = new Uint8Array(sum(parts));
   let at = 0;
   for (const [part, run] of runs.entries()) {
     const end = at + parts[part]!;
-    for (let i = 0; i < run.length; i += 2) {
-      const next = at + run[i + 1]!;
-      if (next > end) return null;
-      types.fill(run[i]!, at, next);
-      at = next;
-    }
-    if (at !== end) return null;
+    if (!fillRuns(run, types, at, end)) return null;
+    at = end;
   }
   return types;
 }

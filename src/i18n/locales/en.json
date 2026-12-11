@@ -8438,6 +8438,19 @@
       "ships_other": "{{count}} ships",
       "zkill": "War on zKillboard",
       "youDestroyed": "You destroyed"
+    },
+    "atWar": {
+      "label": "At war",
+      "active_one": "{{count}} active",
+      "active_other": "{{count}} active",
+      "pending_one": "{{count}} pending",
+      "pending_other": "{{count}} pending",
+      "both": "{{active}}, {{pending}}:",
+      "one": "{{part}}:",
+      "more_one": "+{{count}} more",
+      "more_other": "+{{count}} more",
+      "fewer": "Show fewer",
+      "listAge": "Open wars list updated {{age}}"
     }
   },
   "common": {

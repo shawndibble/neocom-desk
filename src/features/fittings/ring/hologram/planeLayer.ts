@@ -1,11 +1,12 @@
-import { createProgram, createTexture, type Program } from './gl';
-import { packPlanes, PLANE_FLOATS } from './planes';
+import { addingLight, createProgram, createTextureMemo, type Program } from './gl';
+import { packPlanes, PLANE_FLOATS, SCROLL_FLOATS, scrolled } from './planes';
 import { planeShaders } from './shaders';
 import type { Skin } from './skin';
 
 const ATTRIBUTES = PLANE_FLOATS / 4;
 const ATTRIBUTE_BYTES = 16;
 const BYTES = PLANE_FLOATS * 4;
+const SCROLL_BYTES = SCROLL_FLOATS * 4;
 
 interface DrawnSet {
   vertexArray: WebGLVertexArrayObject;
@@ -20,21 +21,23 @@ export function createPlaneLayer(gl: WebGL2RenderingContext) {
   gl.useProgram(planes.program);
   ['layer1', 'layer2', 'mask'].forEach((name, unit) => gl.uniform1i(planes.uniform(name), unit));
   const buffer = gl.createBuffer();
-  let textures: WebGLTexture[] = [];
+  const scrollBuffer = gl.createBuffer();
+  const textures = createTextureMemo(gl);
+  let rates: Float32Array = new Float32Array(0);
+  let offsets = new Float32Array(0);
   let drawn: DrawnSet[] = [];
   return {
     set(sets: Skin['planes'], tints: Skin['planeTints']) {
-      for (const texture of textures) gl.deleteTexture(texture);
+      textures.clear();
       for (const { vertexArray } of drawn) gl.deleteVertexArray(vertexArray);
-      const made = new Map<ImageBitmap, WebGLTexture>();
-      const textureOf = (image: ImageBitmap) => {
-        const texture = made.get(image) ?? createTexture(gl, [image]);
-        made.set(image, texture);
-        return texture;
-      };
-      const { data, runs } = packPlanes(sets, tints);
+      const packed = packPlanes(sets, tints);
+      const { runs } = packed;
+      rates = packed.rates;
+      offsets = new Float32Array(rates.length);
+      gl.bindBuffer(gl.ARRAY_BUFFER, scrollBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, offsets, gl.DYNAMIC_DRAW);
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, packed.data, gl.STATIC_DRAW);
       drawn = sets.map((set, i) => {
         const { first, count } = runs[i]!;
         const vertexArray = gl.createVertexArray();
@@ -51,24 +54,27 @@ export function createPlaneLayer(gl: WebGL2RenderingContext) {
           );
           gl.vertexAttribDivisor(attribute, 1);
         }
+        gl.bindBuffer(gl.ARRAY_BUFFER, scrollBuffer);
+        gl.enableVertexAttribArray(ATTRIBUTES);
+        gl.vertexAttribPointer(ATTRIBUTES, 4, gl.FLOAT, false, SCROLL_BYTES, first * SCROLL_BYTES);
+        gl.vertexAttribDivisor(ATTRIBUTES, 1);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         return {
           vertexArray,
           count,
-          maps: set.maps.map(textureOf),
+          maps: set.maps.map(textures.of),
           haze: set.haze,
           atlas: Math.max(1, set.atlas),
         };
       });
       gl.bindVertexArray(null);
-      textures = [...made.values()];
     },
     draw(select: (program: Program) => void, time: number, fill: number) {
       if (drawn.length === 0) return;
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE_MINUS_DST_COLOR, gl.ONE);
-      gl.depthMask(false);
+      addingLight(gl, true);
       select(planes);
-      gl.uniform1f(planes.uniform('time'), time);
+      gl.bindBuffer(gl.ARRAY_BUFFER, scrollBuffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, scrolled(offsets, rates, time));
       gl.uniform1f(planes.uniform('fill'), fill);
       for (const { vertexArray, count, maps, haze, atlas } of drawn) {
         for (let unit = 0; unit < maps.length; unit++) {
@@ -80,11 +86,7 @@ export function createPlaneLayer(gl: WebGL2RenderingContext) {
         gl.bindVertexArray(vertexArray);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
       }
-      gl.bindVertexArray(null);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.depthMask(true);
-      gl.blendFunc(gl.ONE, gl.ONE);
-      gl.disable(gl.BLEND);
+      addingLight(gl, false);
     },
   };
 }
