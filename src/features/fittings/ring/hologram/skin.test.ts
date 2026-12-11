@@ -166,6 +166,48 @@ describe('loadSkin', () => {
     expect(failed?.decals).toBeNull();
   });
 
+  it("loads a hull's recess shading with the vertices it was made for, and goes without it when it fails or is misshapen", async () => {
+    const shaded = { mf4_t1: { file: 'mf4_t1.aa', vertices: 120 }, gone: { file: 7 } };
+    const withOcclusion = { ...index, occlusion: shaded };
+    let failing = false;
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith('skins.json')) return json(withOcclusion);
+      if (failing && url.includes('/occlusion/')) return { ok: false, status: 404 };
+      return { ok: true, blob: async () => new Blob() };
+    });
+    const { loadSkin } = await freshSkin();
+    const skin = await loadSkin(587, 2, new AbortController().signal);
+    expect(skin?.occlusion?.vertices).toBe(120);
+    expect(skin?.occlusion?.map).toBeDefined();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
+      'https://data.neocomdesk.com/hologram-skins/v2/occlusion/mf4_t1.aa.webp'
+    );
+    expect((await loadSkin(9, 1, new AbortController().signal))?.occlusion).toBeNull();
+    failing = true;
+    const without = await loadSkin(587, 2, new AbortController().signal);
+    expect(without?.sets[0]).not.toBeNull();
+    expect(without?.occlusion).toBeNull();
+  });
+
+  it('draws recess shading only when it was made for the hull and the device can hold it', async () => {
+    const { recessShading } = await freshSkin();
+    const map = { width: 256, height: 40 } as ImageBitmap;
+    const occlusion = { map, vertices: 10000 };
+    expect(recessShading(occlusion, 10000, 4096)).toBe(map);
+    expect(recessShading(occlusion, 9999, 4096)).toBeNull();
+    expect(recessShading(occlusion, 10000, 32)).toBeNull();
+    expect(recessShading({ map, vertices: 20000 }, 20000, 4096)).toBeNull();
+    expect(recessShading(null, 10000, 4096)).toBeNull();
+  });
+
+  it('has no recess shading for skins built before it', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('skins.json') ? json(index) : { ok: true, blob: async () => new Blob() }
+    );
+    const { loadSkin } = await freshSkin();
+    expect((await loadSkin(587, 2, new AbortController().signal))?.occlusion).toBeNull();
+  });
+
   it("loads a hull's plane sets with each texture once, tinted for the faction", async () => {
     const field = {
       maps: ['caustics.aa', 'caustics.aa', 'soft.bb'],

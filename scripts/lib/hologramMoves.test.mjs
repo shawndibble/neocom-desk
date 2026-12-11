@@ -9,6 +9,7 @@ import {
   moveRow,
   moveUnit,
   movingParts,
+  restPlaced,
   rigidOf,
   slerp,
 } from './hologramMoves.mjs';
@@ -461,5 +462,57 @@ describe('movingParts', () => {
     const over = movingParts(hull(MAX_MOVES + 1, slides));
     expect(over.entry).toBeNull();
     expect(over.problem).toBe(`${MAX_MOVES + 1} moving bones, more than ${MAX_MOVES}`);
+  });
+});
+
+describe('restPlaced', () => {
+  const vertices = (rows) => Float32Array.from(rows.flat());
+
+  it('puts each vertex and its normal where its bone holds it at the start of the loop', () => {
+    const quarter = about([0, 1, 0], Math.PI / 2);
+    const turned = {
+      pivot: [1, 0, 0],
+      duration: 2,
+      steps: 60,
+      turn: [
+        [0, quarter],
+        [60, identity],
+      ],
+      shift: [
+        [0, [0, 0.5, 0]],
+        [60, [0, 3, 0]],
+      ],
+    };
+    const raised = {
+      pivot: [0, 0, 0],
+      duration: 0,
+      steps: 0,
+      turn: [[0, identity]],
+      shift: [[0, [0, 2, 0]]],
+    };
+    const unit = 0.01;
+    const entry = {
+      unit,
+      bones: [moveRow(turned, unit), moveRow(raised, unit)],
+      vertices: [0, 1, 1, 1, 2, 1],
+    };
+    const placed = restPlaced(
+      entry,
+      vertices([
+        [5, 5, 5, 0, 1, 0, 0.25, 0.75],
+        [2, 0, 0, 1, 0, 0, 0.5, 0.5],
+        [1, 1, 1, 0, 0, 1, 0, 0],
+      ])
+    );
+    close([...placed.subarray(0, 8)], [5, 5, 5, 0, 1, 0, 0.25, 0.75]);
+    close([...placed.subarray(8, 16)], [1, 0.5, -1, 0, 0, -1, 0.5, 0.5]);
+    close([...placed.subarray(16, 24)], [1, 3, 1, 0, 0, 1, 0, 0]);
+  });
+
+  it('leaves the vertices as bound for a hull without keyed parts, or a list that does not fit', () => {
+    const bound = vertices([[1, 2, 3, 0, 1, 0, 0, 0]]);
+    expect(restPlaced(null, bound)).toBe(bound);
+    expect(restPlaced({ unit: 1, bones: [], vertices: [1, 1] }, bound)).toBe(bound);
+    expect(restPlaced({ unit: 1, bones: [], vertices: [0, 2] }, bound)).toBe(bound);
   });
 });
