@@ -94,6 +94,57 @@ export function warsAgainst(
     .map(({ hit }) => hit);
 }
 
+export interface OpenWars {
+  active: number;
+  pending: number;
+  opponents: WarEntityIds[];
+}
+
+export function warPartyKey(party: WarEntityIds): string {
+  return party.allianceId !== undefined
+    ? `alliance:${party.allianceId}`
+    : `corporation:${party.corporationId ?? ''}`;
+}
+
+function partyIds(party: WarEntityIds): WarEntityIds {
+  return {
+    ...(party.corporationId === undefined ? {} : { corporationId: party.corporationId }),
+    ...(party.allianceId === undefined ? {} : { allianceId: party.allianceId }),
+  };
+}
+
+function opponentsIn(war: StoredWar, me: WarEntityIds): readonly WarEntityIds[] | null {
+  if (matches(war.aggressor, me)) return [war.defender, ...war.allies];
+  if (matches(war.defender, me) || war.allies.some((ally) => matches(ally, me))) {
+    return [war.aggressor];
+  }
+  return null;
+}
+
+export function openWarsOf(
+  wars: readonly StoredWar[],
+  me: WarEntityIds,
+  now: number
+): OpenWars | null {
+  const hits: { active: boolean; declared: number; opponents: readonly WarEntityIds[] }[] = [];
+  for (const war of wars) {
+    const status = warStatus(war, now);
+    if (status.kind === 'over') continue;
+    const opponents = opponentsIn(war, me);
+    if (opponents === null) continue;
+    hits.push({ active: status.kind === 'active', declared: war.declared, opponents });
+  }
+  if (hits.length === 0) return null;
+  hits.sort((a, b) => Number(b.active) - Number(a.active) || b.declared - a.declared);
+  const byKey = new Map<string, WarEntityIds>();
+  for (const party of hits.flatMap((hit) => hit.opponents)) {
+    const key = warPartyKey(party);
+    if (!byKey.has(key)) byKey.set(key, partyIds(party));
+  }
+  const active = hits.filter((hit) => hit.active).length;
+  return { active, pending: hits.length - active, opponents: [...byKey.values()] };
+}
+
 const isNum = (value: unknown): value is number =>
   typeof value === 'number' && !Number.isNaN(value);
 const optNum = (value: unknown): value is number | undefined => value === undefined || isNum(value);

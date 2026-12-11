@@ -2,6 +2,7 @@ import { formatCount } from '@/lib/formatCount';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AtWarFact } from '@/features/wars/AtWarFact';
 import { useAsyncLoad } from '@/lib/useAsyncLoad';
 import { allianceLogoUrl } from '@/lib/eveImages';
 import { allianceZkillUrl, fetchAllianceStats } from '@/lib/zkillboard';
@@ -101,6 +102,7 @@ export default function PublicInfoAllianceTab({ data }: PublicInfoAllianceTabPro
       <div className="grid gap-4 md:grid-cols-2">
         <div className="min-w-0 space-y-5 self-start">
           <dl className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
+            <AtWarFact allianceId={allianceId} />
             <dt className={termClassName}>{t('publicInfo.founder')}</dt>
             <dd>
               <PersonLink id={data.creator_id} name={name(data.creator_id)} />
