@@ -59,21 +59,21 @@ export const RATE_SCOPES: ReadonlySet<RateScope> = new Set(SCOPE_ORDER);
 export const num = (v: unknown): number | undefined => (isFiniteNumber(v) ? v : undefined);
 export const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
 
-const TARGET: Partial<Record<RateScope, [field: string, kind: 'number' | 'string']>> = {
-  feeder: ['feederId', 'number'],
-  'feeder-member': ['feederId', 'number'],
-  miner: ['minerId', 'string'],
-  moon: ['moonId', 'number'],
-  structure: ['structureId', 'number'],
-  record: ['recordKey', 'string'],
-};
+const TARGET = new Map<RateScope, [field: string, kind: 'number' | 'string']>([
+  ['feeder', ['feederId', 'number']],
+  ['feeder-member', ['feederId', 'number']],
+  ['miner', ['minerId', 'string']],
+  ['moon', ['moonId', 'number']],
+  ['structure', ['structureId', 'number']],
+  ['record', ['recordKey', 'string']],
+]);
 
 export function parseRate(v: unknown): TaxRate | null {
   if (!isRecord(v) || num(v.pct) === undefined) return null;
   const scope = v.scope as RateScope;
   if (!RATE_SCOPES.has(scope)) return null;
   if (scope !== 'record' && str(v.effectiveFrom) === undefined) return null;
-  const target = TARGET[scope];
+  const target = TARGET.get(scope);
   if (target) {
     const [field, kind] = target;
     if ((kind === 'number' ? num(v[field]) : str(v[field])) === undefined) return null;
