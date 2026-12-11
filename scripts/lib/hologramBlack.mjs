@@ -115,15 +115,18 @@ export class BlackReader {
       }
       const outer = this.limit;
       this.limit = end;
-      while (this.offset < end) {
-        const name = this.string();
-        if (!(name in members)) {
-          if (this.lenient) break;
-          throw new Error(`the member ${className}.${name} is not read`);
+      try {
+        while (this.offset < end) {
+          const name = this.string();
+          if (!(name in members)) {
+            if (this.lenient) break;
+            throw new Error(`the member ${className}.${name} is not read`);
+          }
+          result[name] = this.value(members[name]);
         }
-        result[name] = this.value(members[name]);
+      } finally {
+        this.limit = outer;
       }
-      this.limit = outer;
       if (this.offset !== end) {
         if (this.lenient) return this.skipped(result, end);
         throw new Error(`${className} does not end where it says`);

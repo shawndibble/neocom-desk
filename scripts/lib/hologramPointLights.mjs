@@ -14,7 +14,6 @@ import {
 import { COLOR_TYPE_NAMES, round4, round5 } from './hologramSkins.mjs';
 
 export const POINT_LIGHT_CAP = 8;
-const NUMBERS = 7;
 const SAMPLES = 64;
 const NOISE_MEAN = 0.5;
 const SAME = 1e-3;
@@ -24,6 +23,8 @@ const WHITE = [1, 1, 1, 1];
 const ORIGIN = [0, 0, 0];
 const NO_OFFSET = [0, 0, 0, 0];
 const OUTER_SCALE = 2;
+const OWN_SCALE = 1;
+const UNREAD_DRIVER = 'a light driven by a part of its file that is not read';
 
 const placedIn = (point, frame) =>
   rowOf(frame, 3).map(
@@ -33,15 +34,19 @@ const placedIn = (point, frame) =>
 const boned = (index) => index !== undefined && index !== NO_BONE;
 const brightnessOf = ({ light }) => Math.max(...light);
 
-function shining({ color = WHITE, brightness = 1, radius = 0, noiseAmplitude = 0 }, reach) {
+function shining(
+  { color = WHITE, brightness = 1, radius = 0, noiseAmplitude = 0, scaleBrightness = true },
+  reach = OWN_SCALE
+) {
   const wide = radius * reach;
-  const level = brightness * (noiseAmplitude === 0 ? 1 : NOISE_MEAN * noiseAmplitude) * wide;
+  const flicker = noiseAmplitude === 0 ? 1 : NOISE_MEAN * noiseAmplitude;
+  const level = brightness * flicker * (scaleBrightness ? wide : 1);
   return { radius: wide, light: color.slice(0, 3).map((value) => value * level) };
 }
 
 function sourceValue(binding, time, colors) {
   const source = binding.sourceObject;
-  if (source.unread) throw new Error('a light driven by a part of its file that is not read');
+  if (source.unread) throw new Error(UNREAD_DRIVER);
   if (source.class === INHERITS) {
     const color = colors[binding.sourceAttribute];
     if (!color)
@@ -84,12 +89,10 @@ function settled(light, bound, frame, colors) {
   return sum;
 }
 
-function holdsLights(node) {
-  return everyNode(node).some((part) => (part.lights ?? []).length > 0);
-}
+const partsOf = (root) => everyNode(root, (node) => (node.objects ?? []).filter(Boolean));
+const holdsLights = (node) => partsOf(node).some((part) => (part.lights ?? []).length > 0);
 
-export function restLights(root, placement = {}, played = [], colors = {}) {
-  const nodes = everyNode(root);
+function restDrivers(nodes, played) {
   const actions = nodes
     .flatMap((node) => node.controllers ?? [])
     .filter(Boolean)
@@ -104,20 +107,54 @@ export function restLights(root, placement = {}, played = [], colors = {}) {
       (action.curveSet?.bindings ?? []).map((binding) => binding?.destinationObject)
     )
   );
-  const sets = nodes.flatMap((node) => node.curveSets ?? []).filter((set) => set && !set.unread);
+  const every = nodes.flatMap((node) => node.curveSets ?? []).filter(Boolean);
+  const sets = every
+    .filter((set) => !set.unread)
+    .map((set) => ({
+      ...set,
+      curves: (set.curves ?? []).filter(Boolean),
+      bindings: (set.bindings ?? []).filter(Boolean),
+    }));
   const ranges = new Map(sets.map((set) => [set, playedRange(set, plays)]));
   const owners = new Map(
-    sets.toReversed().flatMap((set) => (set.curves ?? []).map((curve) => [curve, set]))
+    sets.toReversed().flatMap((set) => set.curves.map((curve) => [curve, set]))
   );
   const bound = sets.flatMap((set) => {
     const own = ranges.get(set);
-    const bindings = (set.bindings ?? []).filter((binding) => binding?.sourceObject);
     if (!own) return [];
-    return bindings.map((binding) => ({
-      binding,
-      range: ranges.get(owners.get(binding.sourceObject)) ?? own,
-    }));
+    return set.bindings
+      .filter((binding) => binding.sourceObject)
+      .map((binding) => ({
+        binding,
+        range: ranges.get(owners.get(binding.sourceObject)) ?? own,
+      }));
   });
+  const bindings = sets.flatMap((set) => set.bindings);
+  return {
+    bound,
+    steered,
+    blind: every.length > sets.length || bindings.some((binding) => binding.unread),
+    sourceless: new Set(
+      bindings
+        .filter((binding) => !binding.sourceObject)
+        .map((binding) => binding.destinationObject)
+    ),
+  };
+}
+
+function restLight(light, { bound, steered, blind, sourceless }, frame, colors) {
+  if (!light || light.unread) throw new Error('a light it could not read');
+  if (light.class !== 'Tr2PointLight') throw new Error('a spot light');
+  if (boned(light.boneIndex)) throw new Error('a light bound to a bone');
+  if (blind || sourceless.has(light)) throw new Error(UNREAD_DRIVER);
+  const own = bound.filter(({ binding }) => binding.destinationObject === light);
+  if (steered.has(light) || own.some(({ binding }) => steered.has(binding)))
+    throw new Error('a light driven by what the ship does');
+  return settled(light, own, frame, colors);
+}
+
+export function restLights(root, placement = {}, played = [], colors = {}) {
+  const drivers = restDrivers(partsOf(root), played);
   const lights = [];
   const skipped = new Set();
   const placed = {
@@ -143,14 +180,8 @@ export function restLights(root, placement = {}, played = [], colors = {}) {
         : compose(node.scaling, node.rotation, node.translation);
     const frame = multiply(local, parent);
     for (const light of node.lights ?? []) {
-      const own = bound.filter(({ binding }) => binding.destinationObject === light);
       try {
-        if (!light || light.unread) throw new Error('a light it could not read');
-        if (light.class !== 'Tr2PointLight') throw new Error('a spot light');
-        if (boned(light.boneIndex)) throw new Error('a light bound to a bone');
-        if (steered.has(light) || own.some(({ binding }) => steered.has(binding)))
-          throw new Error('a light driven by what the ship does');
-        const lit = settled(light, own, frame, colors);
+        const lit = restLight(light, drivers, frame, colors);
         if (lit.radius > 0 && brightnessOf(lit) > 0) lights.push(lit);
       } catch (error) {
         skipped.add(error.message);
@@ -160,6 +191,15 @@ export function restLights(root, placement = {}, played = [], colors = {}) {
   };
   walk(placed, IDENTITY);
   return { lights, skipped: [...skipped] };
+}
+
+function hazeSkipReason(item, light, name, colors) {
+  if (item.unreadable || !light || light.unreadable) return 'a haze light it could not read';
+  if (boned(item.boneIndex)) return 'a haze light bound to a bone';
+  if (item.boosterGainInfluence) return 'a haze light that follows the engines';
+  if ((light.saturation ?? 1) !== 1) return 'a haze light whose colour is thinned';
+  if (!colors[name]) return `a haze light of the faction colour ${name}, which the faction lacks`;
+  return null;
 }
 
 export function hazeLights(sets, colors, groups) {
@@ -176,26 +216,19 @@ export function hazeLights(sets, colors, groups) {
       const frame = compose(undefined, item.rotation, item.position);
       const scale = Math.max(...(item.scaling ?? [1]));
       for (const light of item.lights ?? []) {
-        if (item.unreadable || !light || light.unreadable)
-          skipped.add('a haze light it could not read');
-        else if (boned(item.boneIndex)) skipped.add('a haze light bound to a bone');
-        else if (item.boosterGainInfluence) skipped.add('a haze light that follows the engines');
-        else if ((light.saturation ?? 1) !== 1) skipped.add('a haze light whose colour is thinned');
-        else if (!colors[name])
-          skipped.add(`a haze light of the faction colour ${name}, which the faction lacks`);
-        else {
-          const lit = shining(
-            {
-              color: colors[name],
-              brightness: light.intensity ?? 1,
-              radius: (light.outerScaleMultiplier ?? OUTER_SCALE) * scale,
-              noiseAmplitude: light.noiseAmplitude ?? 0,
-            },
-            1
-          );
-          if (lit.radius > 0 && brightnessOf(lit) > 0)
-            lights.push({ at: placedIn(light.translation ?? ORIGIN, frame), ...lit });
+        const reason = hazeSkipReason(item, light, name, colors);
+        if (reason) {
+          skipped.add(reason);
+          continue;
         }
+        const lit = shining({
+          color: colors[name],
+          brightness: light.intensity ?? 1,
+          radius: (light.outerScaleMultiplier ?? OUTER_SCALE) * scale,
+          noiseAmplitude: light.noiseAmplitude ?? 0,
+        });
+        if (lit.radius > 0 && brightnessOf(lit) > 0)
+          lights.push({ at: placedIn(light.translation ?? ORIGIN, frame), ...lit });
       }
     }
   }
@@ -218,11 +251,14 @@ export function pointLightEntry(lights, centre, size) {
   const next = ranked[POINT_LIGHT_CAP];
   const same = (light) => brightnessOf(light) - brightnessOf(next) <= SAME * brightnessOf(next);
   if (next && !same(kept[0])) while (same(kept.at(-1))) kept.pop();
-  return kept.flatMap(({ at, radius, light }) => [
-    ...at.map((value, axis) => round5((value - centre[axis]) / size)),
-    round5(radius / size),
-    ...light.map(round4),
-  ]);
+  return {
+    dropped: ranked.length - kept.length,
+    entry: kept.flatMap(({ at, radius, light }) => [
+      ...at.map((value, axis) => round5((value - centre[axis]) / size)),
+      round5(radius / size),
+      ...light.map(round4),
+    ]),
+  };
 }
 
 export async function pickPointLights({
@@ -238,7 +274,10 @@ export async function pickPointLights({
   const note = (what, hull) => left.set(what, (left.get(what) ?? new Set()).add(hull));
   for (const hull of hulls) {
     const pick = picks[hull];
-    if (!pick) continue;
+    if (!pick) {
+      note('the hull is not in this build', hull);
+      continue;
+    }
     const factions = new Set(types.filter(([name]) => name === hull).map(([, faction]) => faction));
     for (const faction of factions) {
       const colors = factionColors[faction];
@@ -266,10 +305,9 @@ export async function pickPointLights({
           }
         }
       }
-      const entry = pointLightEntry(found, pick.centre, pick.size);
+      const { entry, dropped } = pointLightEntry(found, pick.centre, pick.size);
       if (entry.length > 0) (pointLights[hull] ??= {})[faction] = entry;
-      if (joinLights(found).length * NUMBERS > entry.length)
-        note(`the dimmest, past the ${POINT_LIGHT_CAP} a hull may carry`, hull);
+      if (dropped > 0) note(`the dimmest, past the ${POINT_LIGHT_CAP} a hull may carry`, hull);
     }
   }
   return {

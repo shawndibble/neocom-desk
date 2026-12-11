@@ -136,18 +136,18 @@ export function write(target, path, value, scale, offset) {
   return [target[name]].flat().some((part, i) => part !== [before].flat()[i]);
 }
 
-export function everyNode(root) {
+export function everyNode(root, childrenOf = (node) => node.objects ?? []) {
   const nodes = [];
   const visit = (node) => {
     nodes.push(node);
-    (node.objects ?? []).filter(Boolean).forEach(visit);
+    childrenOf(node).forEach(visit);
   };
   visit(root);
   return nodes;
 }
 
 export function playedRange(set, plays) {
-  const whole = [0, Math.max(0, ...(set.curves ?? []).filter(Boolean).map(lastKey))];
+  const whole = [0, Math.max(0, ...(set.curves ?? []).map(lastKey))];
   const ranges = plays
     .filter((play) => play.curveSetName === set.name)
     .map((play) => {
@@ -473,7 +473,7 @@ export function effectEntries(picked, meshes, files, types, factionGroups) {
 
 export const listed = (names) => `${names.length} hulls (${names.slice(0, 3).join(', ')})`;
 
-export async function pickEffects({ reader, picks, types, factionGroups }) {
+export async function pickEffects({ reader, picks, types, factionGroups, pointLit = [] }) {
   const picked = {};
   const left = new Map();
   const refused = new Map();
@@ -492,7 +492,8 @@ export async function pickEffects({ reader, picks, types, factionGroups }) {
         try {
           const draws = await reader.draws(controllers, item);
           for (const part of draws.skipped) note(left, part, hull);
-          if (draws.lights > 0) note(left, 'the light they cast on the hull', hull);
+          if (draws.lights > 0 && !pointLit.includes(hull))
+            note(left, 'the light they cast on the hull', hull);
           if (draws.flickers > 0) note(left, 'their flicker, held at its middle value', hull);
           if (draws.layers.length + draws.flares.length === 0) continue;
           picked[hull] ??= { centre, size, sets: [] };

@@ -629,6 +629,7 @@ describe('pickEffects', () => {
         ['shuttle', 'bare'],
       ],
       factionGroups: { base: ['primary', 'fx'], bare: ['primary'] },
+      pointLit: ['cruiser'],
     });
     expect(asked.map(([, path]) => path)).toEqual([
       'lit.red',
@@ -645,7 +646,7 @@ describe('pickEffects', () => {
     expect(problems).toEqual([
       'effects drawn without a Spark on 2 hulls (frigate, cruiser)',
       'effects drawn without a turned flare on 2 hulls (frigate, cruiser)',
-      'effects drawn without the light they cast on the hull on 2 hulls (frigate, cruiser)',
+      'effects drawn without the light they cast on the hull on 1 hulls (frigate)',
       'effects drawn without their flicker, held at its middle value on 2 hulls (frigate, cruiser)',
       'effects drawn in part on 1 hulls (frigate): the class Odd is not read',
       'effects not drawn on 1 hulls (barge): a Spark',

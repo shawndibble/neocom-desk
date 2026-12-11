@@ -102,6 +102,7 @@ export const EFFECT_CLASSES = {
     noiseFrequency: 'float',
     noiseOctaves: 'uint',
     boneIndex: 'uint',
+    scaleBrightness: 'bool',
   },
   Tr2SpotLight: {
     name: 'string',

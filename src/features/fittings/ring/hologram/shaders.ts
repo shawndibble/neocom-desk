@@ -456,9 +456,10 @@ vec3 pointLit(vec3 surface, vec3 normal) {
     if (i >= pointCount) break;
     vec4 spot = pointSpots[i];
     vec3 away = spot.xyz - point;
-    float far = dot(away, away) / (spot.w * spot.w);
-    if (far >= 1.0) continue;
-    vec3 toLight = normalize(away);
+    float span = dot(away, away);
+    float far = span / (spot.w * spot.w);
+    if (far >= 1.0 || span <= 0.0) continue;
+    vec3 toLight = away * inversesqrt(span);
     float near = 1.0 - far;
     float shed = near * near / (1.0 + POINT_CORE * far) * max(dot(normal, toLight), 0.0);
     lit += pointHues[i] * shed;

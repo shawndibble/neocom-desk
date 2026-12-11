@@ -6,6 +6,7 @@ import {
   POINT_LIGHT_CAP,
   restLights,
 } from './hologramPointLights.mjs';
+import { MAX_POINT_LIGHTS } from '../../src/features/fittings/ring/hologram/pointLights';
 
 const scalar = (name, ...points) => ({
   class: 'Tr2CurveScalar',
@@ -140,6 +141,46 @@ describe('restLights', () => {
     const lights = restLights(root, {}, LOOP).lights;
     expect(lights[0].light[0]).toBeCloseTo(10);
     expect(lights[1].light).toEqual(lights[0].light);
+  });
+
+  it('does not widen the light of a lamp that says its brightness is not scaled', () => {
+    const root = container({ lights: [point({ scaleBrightness: false })] });
+    const [lit] = restLights(root).lights;
+    expect(lit.radius).toBeCloseTo(10);
+    close(lit.light, [2, 1, 0.5]);
+  });
+
+  it('leaves out every light of a file with a curve set or a binding it could not read', () => {
+    const UNREAD = 'a light driven by a part of its file that is not read';
+    const lamp = point();
+    const lit = (curveSets) =>
+      restLights(container({ lights: [lamp], objects: [container({ curveSets })] }), {}, LOOP);
+    expect(lit([{ class: 'TriCurveSet', unread: true }])).toEqual({
+      lights: [],
+      skipped: [UNREAD],
+    });
+    const set = (bindings) => ({ class: 'TriCurveSet', name: 'NormalLoop', curves: [], bindings });
+    expect(lit([set([{ class: 'TriValueBinding', unread: true }])]).skipped).toEqual([UNREAD]);
+    expect(lit([set([null])]).lights).toHaveLength(1);
+  });
+
+  it('leaves out a light that a binding with no source writes to, and keeps the others', () => {
+    const lamp = point();
+    const other = point({ position: [5, 0, 0] });
+    const root = container({
+      lights: [lamp, other],
+      curveSets: [
+        {
+          class: 'TriCurveSet',
+          name: 'NormalLoop',
+          bindings: [bind(undefined, lamp, 'brightness')],
+        },
+      ],
+    });
+    const { lights, skipped } = restLights(root, {}, LOOP);
+    expect(lights).toHaveLength(1);
+    close(lights[0].at, [5, 0, 0]);
+    expect(skipped).toEqual(['a light driven by a part of its file that is not read']);
   });
 
   it('leaves out a light that is dark, hidden or on a part that turns to the camera', () => {
@@ -299,25 +340,42 @@ describe('pointLightEntry', () => {
   const lit = (level, x = 0) => ({ at: [x, 0, 0], radius: 10, light: [level, 0, level / 2] });
 
   it('writes each light in hull units, brightest first', () => {
-    expect(pointLightEntry([lit(1, 30), lit(4, 10)], [10, 0, 0], 20)).toEqual([
+    expect(pointLightEntry([lit(1, 30), lit(4, 10)], [10, 0, 0], 20).entry).toEqual([
       0, 0, 0, 0.5, 4, 0, 2, 1, 0, 0, 0.5, 1, 0, 0.5,
     ]);
   });
 
   it('joins lights that share a place and a reach into one', () => {
-    expect(pointLightEntry([lit(1, 5), lit(2, 5), lit(2, 6)], [0, 0, 0], 1)).toEqual([
+    expect(pointLightEntry([lit(1, 5), lit(2, 5), lit(2, 6)], [0, 0, 0], 1).entry).toEqual([
       5, 0, 0, 10, 3, 0, 1.5, 6, 0, 0, 10, 2, 0, 1,
     ]);
   });
 
-  it('keeps the brightest eight, and never a part of a group that is equally bright', () => {
-    const row = (levels) => levels.map((level, x) => lit(level, x));
-    const many = row([9, 9, 9, 9, 9, 9, 2, 2, 2, 2]);
-    expect(pointLightEntry(many, [0, 0, 0], 1)).toHaveLength(6 * 7);
-    const exact = row([9, 9, 9, 9, 9, 9, 2, 2, 1]);
-    expect(pointLightEntry(exact, [0, 0, 0], 1)).toHaveLength(POINT_LIGHT_CAP * 7);
-    const flood = row(Array.from({ length: 12 }, () => 5));
-    expect(pointLightEntry(flood, [0, 0, 0], 1)).toHaveLength(POINT_LIGHT_CAP * 7);
+  const row = (levels) => levels.map((level, x) => lit(level, x));
+  const kept = (levels) => {
+    const { entry, dropped } = pointLightEntry(row(levels), [0, 0, 0], 1);
+    return [entry.length / 7, dropped];
+  };
+
+  it('keeps the brightest eight and counts the rest', () => {
+    expect(kept([9, 9, 9, 9, 9, 9, 2, 2, 1])).toEqual([POINT_LIGHT_CAP, 1]);
+    expect(kept([3, 2, 1])).toEqual([3, 0]);
+  });
+
+  it('drops whole a group of equally bright lights that the cap would cut', () => {
+    expect(kept([9, 9, 9, 9, 9, 9, 2, 2, 2, 2])).toEqual([6, 4]);
+    expect(kept([9, 2, 2, 2, 2, 2, 2, 2, 2])).toEqual([1, 8]);
+  });
+
+  it('never empties a hull: the brightest group is cut at the cap when it alone passes it', () => {
+    const flood = Array.from({ length: 12 }, () => 5);
+    expect(kept(flood)).toEqual([POINT_LIGHT_CAP, 4]);
+    const { entry } = pointLightEntry(row(flood), [0, 0, 0], 1);
+    expect(entry.filter((_, i) => i % 7 === 0)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it('caps a hull at what the ring shader takes', () => {
+    expect(POINT_LIGHT_CAP).toBe(MAX_POINT_LIGHTS);
   });
 });
 
@@ -364,7 +422,10 @@ describe('pickPointLights', () => {
         orange: [0, 0, 0, 0.5, 6, 2, 0],
       },
     });
-    expect(problems).toEqual(['point lights left out on 1 hulls (hulk): a spot light']);
+    expect(problems).toEqual([
+      'point lights left out on 1 hulls (hulk): a spot light',
+      'point lights left out on 1 hulls (absent): the hull is not in this build',
+    ]);
   });
 
   it('reports a set or a file it could not read and lights the rest', async () => {
