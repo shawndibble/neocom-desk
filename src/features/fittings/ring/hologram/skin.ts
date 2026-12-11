@@ -59,9 +59,20 @@ export function skinBitmaps(skin: Skin): (ImageBitmap | null | undefined)[] {
     ...skin.surfaces,
     ...skin.normals,
     skin.decals?.atlas,
+    skin.occlusion?.map,
     ...skin.planes.flatMap((set) => set.maps),
     ...skin.effects.flatMap((set) => set.layers.flatMap((layer) => layer.maps)),
   ];
+}
+
+export function recessShading(
+  occlusion: Skin['occlusion'],
+  vertices: number,
+  tallest: number
+): ImageBitmap | null {
+  if (occlusion === null || occlusion.vertices !== vertices) return null;
+  const { map } = occlusion;
+  return map.height <= tallest && map.width * map.height >= vertices ? map : null;
 }
 
 export interface Skin {
@@ -80,6 +91,7 @@ export interface Skin {
   planeTints: number[][];
   effects: EffectSet<ImageBitmap>[];
   pointLights: unknown;
+  occlusion: { map: ImageBitmap; vertices: number } | null;
 }
 
 interface SkinIndex {
@@ -98,6 +110,7 @@ interface SkinIndex {
   planeTints?: Record<string, number[][]>;
   effects?: { hulls: Record<string, EffectSet<string>[]>; groups: Record<string, string[]> };
   pointLights?: Record<string, Record<string, unknown>>;
+  occlusion?: Record<string, { file?: unknown; vertices?: unknown }>;
   factions: Record<string, SkinColors>;
 }
 
@@ -175,6 +188,13 @@ export async function loadSkin(
           )
       )
     : Promise.resolve(null);
+  const shading = skins?.occlusion?.[hull ?? ''];
+  const shadingFile = typeof shading?.file === 'string' ? shading.file : null;
+  const shadedVertices = typeof shading?.vertices === 'number' ? shading.vertices : null;
+  const wantedOcclusion =
+    shadingFile !== null && shadedVertices !== null
+      ? orNull(image(shadingFile, 'occlusion'))
+      : Promise.resolve(null);
   const planeTints = skins?.planeTints?.[own];
   const planeSets = planeTints ? (skins?.planes?.[hull ?? ''] ?? []) : [];
   const planeFiles = [...new Set(planeSets.flatMap((set) => set.maps))];
@@ -187,15 +207,23 @@ export async function loadSkin(
     ...new Set(effectSets.flatMap((set) => set.layers.flatMap((layer) => layer.maps))),
   ];
   const wantedEffects = effectFiles.map((file) => orNull(image(file, 'effects')));
-  const [settled, settledNormals, settledSurfaces, [settledAtlas], settledPlanes, settledEffects] =
-    await Promise.all([
-      Promise.allSettled(wanted),
-      Promise.allSettled(wantedNormals),
-      Promise.allSettled(wantedSurfaces),
-      Promise.allSettled([wantedDecals]),
-      Promise.allSettled(wantedPlanes),
-      Promise.allSettled(wantedEffects),
-    ]);
+  const [
+    settled,
+    settledNormals,
+    settledSurfaces,
+    [settledAtlas],
+    settledPlanes,
+    settledEffects,
+    [settledOcclusion],
+  ] = await Promise.all([
+    Promise.allSettled(wanted),
+    Promise.allSettled(wantedNormals),
+    Promise.allSettled(wantedSurfaces),
+    Promise.allSettled([wantedDecals]),
+    Promise.allSettled(wantedPlanes),
+    Promise.allSettled(wantedEffects),
+    Promise.allSettled([wantedOcclusion]),
+  ]);
   const all = [
     ...settled,
     ...settledNormals,
@@ -203,6 +231,7 @@ export async function loadSkin(
     settledAtlas,
     ...settledPlanes,
     ...settledEffects,
+    settledOcclusion,
   ];
   const failed = all.find((result) => result.status === 'rejected');
   if (failed) {
@@ -215,6 +244,7 @@ export async function loadSkin(
   const normals = settledNormals.map(bitmap);
   const surfaces = settledSurfaces.map(bitmap);
   const atlas = bitmap(settledAtlas);
+  const shadingMap = bitmap(settledOcclusion);
   const planeMaps = new Map(planeFiles.map((file, i) => [file, bitmap(settledPlanes[i]!)]));
   const planes = planeSets.flatMap((set) => {
     const maps = set.maps.flatMap((file) => planeMaps.get(file) ?? []);
@@ -248,5 +278,7 @@ export async function loadSkin(
     planeTints: planeTints ?? [],
     effects,
     pointLights: skins?.pointLights?.[hull ?? '']?.[faction ?? ''],
+    occlusion:
+      shadingMap && shadedVertices !== null ? { map: shadingMap, vertices: shadedVertices } : null,
   };
 }

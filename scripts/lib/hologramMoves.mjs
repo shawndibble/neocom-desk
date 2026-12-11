@@ -1,4 +1,4 @@
-import { round4 } from './hologramSkins.mjs';
+import { HULL_STRIDE, round4 } from './hologramSkins.mjs';
 import {
   about,
   add,
@@ -219,6 +219,36 @@ const SHIFT_KEY = 4;
 const keyCount = (row) => row[5] + (row.length - ROW_HEAD - row[5] * TURN_KEY) / SHIFT_KEY;
 
 export const moveUnit = (size) => Number((size / SHIFT_STEPS).toPrecision(4));
+
+function restPlacing(row, shiftUnit) {
+  const shiftsFrom = ROW_HEAD + row[5] * TURN_KEY;
+  return {
+    pivot: row.slice(0, 3),
+    rotation: unit(row.slice(ROW_HEAD + 1, ROW_HEAD + TURN_KEY)),
+    shift: [1, 2, 3].map((field) => (row[shiftsFrom + field] ?? 0) * shiftUnit),
+  };
+}
+
+export function restPlaced(entry, vertexData) {
+  if (!entry) return vertexData;
+  const count = vertexData.length / HULL_STRIDE;
+  const placings = entry.bones.map((row) => restPlacing(row, entry.unit));
+  const placed = new Float32Array(vertexData);
+  let vertex = 0;
+  for (let run = 0; run < entry.vertices.length; run += 2) {
+    const placing = placings[entry.vertices[run] - 1];
+    const end = vertex + entry.vertices[run + 1];
+    if (end > count || (entry.vertices[run] > 0 && !placing)) return vertexData;
+    for (; placing && vertex < end; vertex++) {
+      const from = vertex * HULL_STRIDE;
+      const arm = subtract([...vertexData.subarray(from, from + 3)], placing.pivot);
+      placed.set(add(add(rotate(placing.rotation, arm), placing.pivot), placing.shift), from);
+      placed.set(rotate(placing.rotation, [...vertexData.subarray(from + 3, from + 6)]), from + 3);
+    }
+    vertex = end;
+  }
+  return vertex === count ? placed : vertexData;
+}
 
 export const NO_MOVING_PARTS = Object.freeze({
   entry: null,

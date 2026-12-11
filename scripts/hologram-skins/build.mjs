@@ -56,6 +56,9 @@ import {
   parseFactionGroups,
 } from '../lib/hologramEffects.mjs';
 import { pickPointLights } from '../lib/hologramPointLights.mjs';
+import { occlusionRows, vertexOcclusion } from '../lib/hologramOcclusion.mjs';
+import { restPlaced } from '../lib/hologramMoves.mjs';
+import { dropFloatingPieces } from '../../src/features/fittings/ring/hologram/floatingPieces.ts';
 
 const USAGE = `Usage: node scripts/hologram-skins/build.mjs --hologram <checkout of EVEShipFit/hologram> [options]
 
@@ -152,6 +155,7 @@ const lights = {};
 const cones = {};
 const hullDecals = {};
 const hullAreas = {};
+const hullOcclusion = {};
 const hullSpins = {};
 const hullMoves = {};
 let loopedHulls = 0;
@@ -263,6 +267,7 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
         problems.push(`${hullName}: its point lights could not be read (${error.message})`);
       }
     }
+    let moves = null;
     try {
       const played = await playedLoops(readControllers(sof()));
       for (const path of played.missing)
@@ -278,7 +283,8 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
       });
       heldBones += spins.held;
       if (spins.entry) hullSpins[hullName] = spins.entry;
-      if (spins.moves.entry) hullMoves[hullName] = spins.moves.entry;
+      moves = spins.moves.entry;
+      if (moves) hullMoves[hullName] = moves;
       if (spins.moves.looped > 0) loopedHulls += 1;
       if (spins.refused && !spins.moves.entry) otherwiseMoving += 1;
       if (spins.problem)
@@ -289,6 +295,16 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
       if (spins.moves.seams) problems.push(`${hullName}: ${spins.moves.seams}`);
     } catch (error) {
       problems.push(`${hullName}: its turning parts could not be read (${error.message})`);
+    }
+    try {
+      const whole = shown();
+      const drawn = moves ? whole : dropFloatingPieces(whole);
+      hullOcclusion[hullName] = vertexOcclusion(
+        { ...drawn, vertexData: restPlaced(moves, whole.vertexData) },
+        whole.step
+      );
+    } catch (error) {
+      problems.push(`${hullName}: its recesses could not be shaded (${error.message})`);
     }
   } catch (error) {
     problems.push(`${hullName}: ${error.message}`);
@@ -450,6 +466,15 @@ async function textureFiles(kind, listed) {
 }
 
 const planeManifest = await textureManifest('plane', planeTextures(Object.values(planePicks)));
+const occlusionManifest = [];
+for (const [name, open] of Object.entries(hullOcclusion)) {
+  const { wide, high, bytes } = occlusionRows(open);
+  const file = join(raw, `occlusion_${occlusionManifest.length}.bin`);
+  await writeFile(file, bytes);
+  occlusionManifest.push({ name, file, wide, high });
+}
+await writeFile(join(raw, 'occlusion.json'), JSON.stringify(occlusionManifest));
+await rm(join(out, 'occlusion'), { recursive: true, force: true });
 const { picked: effectDraws, problems: effectPickProblems } = await pickEffects({
   reader: effectReader,
   picks: effectPicks,
@@ -499,6 +524,8 @@ execFileSync(
     join(out, 'planes'),
     join(raw, 'effects.json'),
     join(out, 'effects'),
+    join(raw, 'occlusion.json'),
+    join(out, 'occlusion'),
   ],
   { stdio: ['ignore', 'ignore', 'inherit'], maxBuffer: 2 ** 28 }
 );
@@ -554,6 +581,17 @@ const { effects, problems: effectProblems } = effectEntries(
   factionGroups
 );
 problems.push(...effectProblems);
+const occlusion = {};
+for (const { name } of occlusionManifest) {
+  if (!existsSync(join(out, 'occlusion', `${name}.webp`))) {
+    problems.push(`${name}: its recess shading could not be written`);
+    continue;
+  }
+  occlusion[name] = {
+    file: await hashedFile('occlusion', name),
+    vertices: hullOcclusion[name].length,
+  };
+}
 for (const [hull, parts] of Object.entries(hulls)) {
   hulls[hull] = parts.map((name) => (name === null ? null : (hashed.get(name) ?? null)));
 }
@@ -578,6 +616,7 @@ await writeFile(
     planeTints: planeColors,
     effects,
     pointLights,
+    occlusion,
     factions,
   })
 );

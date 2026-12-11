@@ -20,18 +20,20 @@ async function put(folder, name) {
 }
 
 describe('skinFiles', () => {
-  it('lists the images of the sets, decals, planes and effects folders, and nothing else', async () => {
+  it('lists the images of the sets, decals, planes, effects and occlusion folders, and nothing else', async () => {
     await put('sets', 'hull.aa.webp');
     await put('sets', 'notes.txt');
     await put('decals', 'hull__faction.bb.webp');
     await put('planes', 'caustics-fa02c0.cc.webp');
     await put('effects', 'lightning-cb914d.dd.webp');
+    await put('occlusion', 'hull.ee.webp');
     await put('other', 'stray.webp');
     expect(await skinFiles(dir)).toEqual([
       'sets/hull.aa.webp',
       'decals/hull__faction.bb.webp',
       'planes/caustics-fa02c0.cc.webp',
       'effects/lightning-cb914d.dd.webp',
+      'occlusion/hull.ee.webp',
     ]);
   });
 

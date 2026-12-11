@@ -159,6 +159,20 @@ def main(manifest_path, out_dir):
         print(entry["name"], flush=True)
 
 
+def occlusion(manifest_path, out_dir):
+    manifest = json.loads(Path(manifest_path).read_text())
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    for entry in manifest:
+        try:
+            rows = np.frombuffer(Path(entry["file"]).read_bytes(), dtype=np.uint8).reshape(entry["high"], entry["wide"])
+            Image.fromarray(np.dstack([rows] * 3), "RGB").save(out / f"{entry['name']}.webp", "WEBP", lossless=True, quality=80, method=4)
+        except Exception as error:
+            print(f"occlusion {entry['name']}: {error}", file=sys.stderr, flush=True)
+            continue
+        print(entry["name"], flush=True)
+
+
 main(sys.argv[1], sys.argv[2])
 if len(sys.argv) > 4:
     decals(sys.argv[3], sys.argv[4])
@@ -166,3 +180,5 @@ if len(sys.argv) > 6:
     planes(sys.argv[5], sys.argv[6], "plane")
 if len(sys.argv) > 8:
     planes(sys.argv[7], sys.argv[8], "effect texture")
+if len(sys.argv) > 10:
+    occlusion(sys.argv[9], sys.argv[10])
