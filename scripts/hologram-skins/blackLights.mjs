@@ -142,6 +142,14 @@ export function readControllers(bytes) {
   return (hull?.controllers ?? []).flatMap((controller) => controller?.path ?? []);
 }
 
+export function readAttachedBones(bytes) {
+  const hull = new Reader(bytes).object();
+  return [hull?.spriteSets, hull?.spotlightSets, hull?.planeSets]
+    .flatMap((sets) => sets ?? [])
+    .filter((set) => set.skinned === true)
+    .flatMap((set) => (set.items ?? []).map((item) => item.boneIndex ?? 0));
+}
+
 export function readSpotlightSets(bytes) {
   const hull = new Reader(bytes).object();
   return (hull?.spotlightSets ?? []).map((set) => ({

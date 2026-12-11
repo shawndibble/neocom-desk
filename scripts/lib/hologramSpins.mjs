@@ -220,7 +220,7 @@ export function controllerLoops(bytes) {
   };
 }
 
-export function hullSpins({ bones, base, layer, drawn, size }) {
+export function hullSpins({ bones, base, layer, drawn, size, attached = [] }) {
   const loopOf = (bone) => (bone.layered && layer?.tracks.has(bone.name) ? layer : base);
   const trackOf = (bone) => loopOf(bone)?.tracks.get(bone.name);
   const local = (bone, time) => {
@@ -238,13 +238,16 @@ export function hullSpins({ bones, base, layer, drawn, size }) {
   };
   const world = (chain, pose) =>
     chain.reduceRight((outer, bone) => compose(outer, pose(bone)), IDENTITY);
-  const spins = bones.map(() => null);
-  for (const index of drawn) {
+  const motions = new Map();
+  const motionOf = (index) => {
+    if (!motions.has(index)) motions.set(index, measure(index));
+    return motions.get(index);
+  };
+  const measure = (index) => {
     const bone = bones[index];
     const chain = chainOf(index);
     const tracks = chain.map(trackOf).filter(Boolean);
-    if (tracks.some((track) => track.scaled))
-      return { spins, refused: `${bone.name} changes size` };
+    if (tracks.some((track) => track.scaled)) return { refused: `${bone.name} changes size` };
     const lengths = new Set(
       chain
         .filter((link) => {
@@ -253,8 +256,8 @@ export function hullSpins({ bones, base, layer, drawn, size }) {
         })
         .map((link) => loopOf(link).duration)
     );
-    if (lengths.size === 0) continue;
-    if (lengths.size > 1) return { spins, refused: `${bone.name} follows loops of two lengths` };
+    if (lengths.size === 0) return { fit: 'still' };
+    if (lengths.size > 1) return { refused: `${bone.name} follows loops of two lengths` };
     const [duration] = lengths;
     const bind = world(chain, (link) => ({ rotation: link.orientation, position: link.position }));
     const count = Math.max(
@@ -269,10 +272,27 @@ export function hullSpins({ bones, base, layer, drawn, size }) {
       return { time, ...compose(bind, compose(start, compose(posed, unbind))) };
     });
     const fit = fitSpin(samples, bind.position, size);
-    if (fit === null) return { spins, refused: `${bone.name} slides or turns unevenly` };
+    return fit === null ? { refused: `${bone.name} slides or turns unevenly` } : { fit };
+  };
+  const spins = bones.map(() => null);
+  for (const index of drawn) {
+    const { fit, refused } = motionOf(index);
+    if (refused) return { spins, refused, held: 0 };
     if (fit !== 'still') spins[index] = fit;
   }
-  return { spins, refused: null };
+  const carrying = new Set();
+  for (const bone of attached) for (let i = bone; i >= 0; i = bones[i].parent) carrying.add(i);
+  let held = 0;
+  for (let index = 0; index < spins.length; index++) {
+    if (spins[index] === null) continue;
+    for (let i = index; i >= 0; i = bones[i].parent) {
+      if (!carrying.has(i) || motionOf(i).fit === 'still') continue;
+      spins[index] = null;
+      held += 1;
+      break;
+    }
+  }
+  return { spins, refused: null, held };
 }
 
 export function vertexBones(source, { origin, step, vertices, vertexData }) {

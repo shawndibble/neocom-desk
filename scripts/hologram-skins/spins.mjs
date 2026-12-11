@@ -1,4 +1,4 @@
-import { detailedMesh } from './boosters.mjs';
+import { boosterTriangles, detailedMesh } from './boosters.mjs';
 import { readControllers } from './blackLights.mjs';
 import {
   controllerLoops,
@@ -61,7 +61,7 @@ export function createLoopReader(open, exists) {
   };
 }
 
-export function readSpins({ readGr2, hull, played, geometry, mesh, show }) {
+export function readSpins({ readGr2, hull, played, geometry, mesh, show, attached = [] }) {
   if (!hull.isSkinned || (!played.base && !played.layer)) return {};
   const file = readGr2(geometry);
   const animations = file.get('Animations') ?? [];
@@ -97,18 +97,28 @@ export function readSpins({ readGr2, hull, played, geometry, mesh, show }) {
   const drawn = new Set();
   for (const triangles of mesh.parts.values())
     for (const triangle of triangles) for (const vertex of triangle) drawn.add(boneOf[vertex]);
-  const { spins, refused } = hullSpins({ bones, base, layer, drawn, size: mesh.size });
+  const carrying = new Set(attached.map((index) => bound[index] ?? -1));
+  for (const triangle of boosterTriangles(hull, detailed))
+    for (const vertex of triangle) carrying.add(boneOf[vertex]);
+  const { spins, refused, held } = hullSpins({
+    bones,
+    base,
+    layer,
+    drawn,
+    size: mesh.size,
+    attached: [...carrying],
+  });
   if (refused) return { refused };
-  if (spins.every((spin) => spin === null)) return {};
+  if (spins.every((spin) => spin === null)) return { held };
   const { entry, unclear, missing } = spinEntry(
     spins,
     mesh.vertices.map((vertex, i) => ({ ...vertex, bone: boneOf[i] })),
     show()
   );
-  if (!entry) return {};
+  if (!entry) return { held };
   if (missing > 0) return { problem: `${missing} shown vertices are not in its mesh` };
   if (unclear > 0) return { problem: `${unclear} vertices sit on two bones` };
   if (entry.bones.length > MAX_SPINS)
     return { problem: `${entry.bones.length} turning bones, more than ${MAX_SPINS}` };
-  return { entry };
+  return { entry, held };
 }

@@ -308,6 +308,60 @@ describe('hullSpins', () => {
     close(spins[3].axis, [0, 1, 0]);
   });
 
+  it('holds still a turning bone that something is attached to, and the bones it carries', () => {
+    const all = { bones, base, layer: null, drawn: [0, 1, 2, 3], size: 50 };
+    const { spins, held } = hullSpins({ ...all, attached: [1] });
+    expect(spins[1]).toBeNull();
+    expect(spins[2]).toBeNull();
+    expect(spins[3]).not.toBeNull();
+    expect(held).toBe(2);
+  });
+
+  it('holds still the turning bone that carries the bone something is attached to', () => {
+    const all = { bones, base, layer: null, drawn: [0, 1, 2, 3], size: 50 };
+    const { spins, held } = hullSpins({ ...all, attached: [2] });
+    expect(spins[1]).toBeNull();
+    expect(spins[2]).toBeNull();
+    expect(spins[3]).not.toBeNull();
+    expect(held).toBe(2);
+  });
+
+  it('holds nothing for an attachment on a bone that does not move', () => {
+    const all = { bones, base, layer: null, drawn: [0, 1, 2, 3], size: 50 };
+    const { spins, held } = hullSpins({ ...all, attached: [0] });
+    expect(spins[1]).not.toBeNull();
+    expect(spins[3]).not.toBeNull();
+    expect(held).toBe(0);
+    expect(hullSpins(all).held).toBe(0);
+  });
+
+  it('holds nothing for an attachment on a bone whose curve never leaves its place', () => {
+    const parked = { degree: 1, knots: [0, 4], controls: [identity, identity] };
+    const loops = { duration: 4, tracks: new Map([...base.tracks, ['Root', track(parked)]]) };
+    const all = { bones, base: loops, layer: null, drawn: [0, 1, 2, 3], size: 50 };
+    const { spins, held } = hullSpins({ ...all, attached: [0] });
+    expect(spins[1]).not.toBeNull();
+    expect(held).toBe(0);
+  });
+
+  it('still refuses a hull whose attached bone moves another way', () => {
+    const sliding = {
+      degree: 1,
+      knots: [0, 4],
+      controls: [
+        [0, 2, 0],
+        [0, 9, 0],
+      ],
+    };
+    const loops = {
+      duration: 4,
+      tracks: new Map([...base.tracks, ['Blade', track(still, sliding)]]),
+    };
+    expect(
+      hullSpins({ bones, base: loops, layer: null, drawn: [2], size: 50, attached: [2] }).refused
+    ).toMatch(/Blade/);
+  });
+
   it('ignores a moving bone that owns no drawn vertex', () => {
     const sliding = {
       degree: 1,

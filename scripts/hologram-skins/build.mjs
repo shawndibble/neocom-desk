@@ -6,7 +6,12 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { gunzipSync } from 'node:zlib';
-import { readDecalSets, readSpotlightSets, readSpriteSets } from './blackLights.mjs';
+import {
+  readAttachedBones,
+  readDecalSets,
+  readSpotlightSets,
+  readSpriteSets,
+} from './blackLights.mjs';
 import { hullFrame, readEngines } from './boosters.mjs';
 import { createGr2Reader } from './gr2.mjs';
 import { createLoopReader, readSpins } from './spins.mjs';
@@ -127,6 +132,7 @@ const hullDecals = {};
 const hullAreas = {};
 const hullSpins = {};
 let otherwiseMoving = 0;
+let heldBones = 0;
 const factionLogos = {};
 const decalPicks = {};
 const sets = new Map();
@@ -183,7 +189,16 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
         );
       };
       const played = await playedLoops(hullBytes);
-      const spins = readSpins({ readGr2: readBones, hull, played, geometry, mesh, show });
+      const spins = readSpins({
+        readGr2: readBones,
+        hull,
+        played,
+        geometry,
+        mesh,
+        show,
+        attached: readAttachedBones(hullBytes),
+      });
+      heldBones += spins.held ?? 0;
       if (spins.entry) hullSpins[hullName] = spins.entry;
       if (spins.refused) otherwiseMoving += 1;
       if (spins.problem)
@@ -408,6 +423,6 @@ console.log(
   `${Object.keys(types).length} types, ${Object.keys(hulls).length} hulls, ${sets.size} texture sets, ${Object.keys(factions).length} factions`
 );
 console.log(
-  `${Object.keys(hullSpins).length} hulls with turning parts, ${otherwiseMoving} more whose parts move another way and stay still`
+  `${Object.keys(hullSpins).length} hulls with turning parts, ${otherwiseMoving} more whose parts move another way and stay still, ${heldBones} turning bones held still for what is attached to them`
 );
 for (const problem of problems) console.warn(problem);

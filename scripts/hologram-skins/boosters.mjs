@@ -25,21 +25,16 @@ export function hullFrame(hull) {
   };
 }
 
-export function readEngines(readGr2, hull, geometry) {
+export function boosterTriangles(hull, mesh) {
   const areas = [...(hull.opaqueAreas ?? []), ...(hull.transparentAreas ?? [])];
   const boosters = areas.filter((area) => area.name === 'area_booster');
   if (boosters.length === 0) return [];
-  const mesh = detailedMesh(readGr2(geometry).get('Meshes'));
   const groups = groupsOf(mesh);
   const topology = mesh.get('PrimaryTopology');
   const indices = [
     ...topology.get('Indices').map((index) => number(index, 'Int32')),
     ...topology.get('Indices16').map((index) => number(index, 'Int16') & 0xffff),
   ];
-  const vertices = mesh
-    .get('PrimaryVertexData')
-    .get('Vertices')
-    .map((vertex) => vertex.get('Position'));
   const triangles = [];
   for (const { index = 0, count = 1 } of boosters) {
     for (const { first, length } of groups.slice(index, index + count)) {
@@ -48,6 +43,17 @@ export function readEngines(readGr2, hull, geometry) {
       }
     }
   }
+  return triangles;
+}
+
+export function readEngines(readGr2, hull, geometry) {
+  const mesh = detailedMesh(readGr2(geometry).get('Meshes'));
+  const triangles = boosterTriangles(hull, mesh);
+  if (triangles.length === 0) return [];
+  const vertices = mesh
+    .get('PrimaryVertexData')
+    .get('Vertices')
+    .map((vertex) => vertex.get('Position'));
   const { centre, size } = hullFrame(hull);
   const round = (value) => Math.round(value * 10000) / 10000;
   return findEngines(vertices, triangles).map(({ position, radius }) => [
