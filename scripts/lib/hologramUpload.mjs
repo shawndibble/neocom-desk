@@ -2,7 +2,7 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const REQUIRED_FOLDER = 'sets';
-const FOLDERS = [REQUIRED_FOLDER, 'decals', 'planes'];
+const FOLDERS = [REQUIRED_FOLDER, 'decals', 'planes', 'effects'];
 
 export async function skinFiles(dir) {
   const names = [];

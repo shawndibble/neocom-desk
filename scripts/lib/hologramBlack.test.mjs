@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   parseHull,
+  readChildSets,
   readControllers,
   readSpotlightSets,
   readSpriteSets,
@@ -101,5 +102,30 @@ describe('a hull file', () => {
     expect(readSpriteSets(hull)).toEqual([
       { name: 'primary', skinned: true, items: [{ boneIndex: 1 }] },
     ]);
+  });
+});
+
+describe('readChildSets', () => {
+  it('keeps the items a ship on its own is built with, in the primary group unless named, past empty entries', () => {
+    const sets = readChildSets({
+      childSets: [
+        { items: [{ redFilePath: 'a.red' }, { redFilePath: 'b.red', buildFilter: 6 }] },
+        { visibilityGroup: 'fx', items: [{ redFilePath: 'c.red', buildFilter: 0xffffffff }] },
+        { items: [{ unreadable: true }] },
+        undefined,
+        { items: [undefined, { redFilePath: 'd.red' }] },
+      ],
+    });
+    expect(sets).toEqual([
+      { unreadable: false, visibilityGroup: 'primary', items: [{ redFilePath: 'a.red' }] },
+      {
+        unreadable: false,
+        visibilityGroup: 'fx',
+        items: [{ redFilePath: 'c.red', buildFilter: 0xffffffff }],
+      },
+      { unreadable: true, visibilityGroup: 'primary', items: [{ unreadable: true }] },
+      { unreadable: false, visibilityGroup: 'primary', items: [{ redFilePath: 'd.red' }] },
+    ]);
+    expect(readChildSets(undefined)).toEqual([]);
   });
 });

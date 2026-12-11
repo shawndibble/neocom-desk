@@ -8,6 +8,7 @@ import {
   type Program,
 } from './gl';
 import { areaDraws } from './areaDraws';
+import { createEffectLayer } from './effectLayer';
 import type { Files } from './load';
 import { createPlaneLayer } from './planeLayer';
 import type { Cone, Skin } from './skin';
@@ -63,6 +64,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   };
   const light = createLightBuffer(gl);
   const planes = createPlaneLayer(gl);
+  const effects = createEffectLayer(gl);
   const textures = {
     nebula: createTexture(gl, nebula),
     normalMaps: normalMaps.map((image) => createTexture(gl, [image])),
@@ -295,7 +297,9 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     light.bind();
     gl.enable(gl.DEPTH_TEST);
     drawPaint(select, colors);
-    planes.draw(select, time, fill * fill);
+    const scroll = turning ? time : 0;
+    planes.draw(select, scroll, fill * fill);
+    effects.draw(select, scroll, fill * fill);
     light.resolve();
     gl.disable(gl.DEPTH_TEST);
     drawLight(programs.tone);
@@ -397,6 +401,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
         poseSpins(spins, null);
       }
       planes.set(skin.planes, skin.planeTints);
+      effects.set(skin.effects);
       renderShadow();
     },
     setFill(value: number) {

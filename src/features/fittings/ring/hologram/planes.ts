@@ -5,6 +5,8 @@ const TEXTURE_NUMBERS = 16;
 const FIRST_TEXTURE_NUMBER = 9;
 const CELL = FIRST_TEXTURE_NUMBER + TEXTURE_NUMBERS;
 const TINT = CELL + 1;
+const SCROLLS = [17, 18, 21, 22];
+export const SCROLL_FLOATS = SCROLLS.length;
 
 export interface PlaneRun {
   first: number;
@@ -14,9 +16,10 @@ export interface PlaneRun {
 export function packPlanes(
   sets: readonly { items: readonly number[][] }[],
   tints: readonly number[][]
-): { data: Float32Array; runs: PlaneRun[] } {
+): { data: Float32Array; runs: PlaneRun[]; rates: Float32Array } {
   const total = sum(sets.map((set) => set.items.length));
   const data = new Float32Array(total * PLANE_FLOATS);
+  const rates = new Float32Array(total * SCROLL_FLOATS);
   const runs: PlaneRun[] = [];
   let first = 0;
   for (const { items } of sets) {
@@ -44,8 +47,17 @@ export function packPlanes(
         at
       );
       data.set(item.slice(FIRST_TEXTURE_NUMBER, CELL), at + 16);
+      rates.set(
+        SCROLLS.map((index) => item[index] ?? 0),
+        (first + i) * SCROLL_FLOATS
+      );
     });
     first += items.length;
   }
-  return { data, runs };
+  return { data, runs, rates };
+}
+
+export function scrolled(out: Float32Array, rates: Float32Array, time: number): Float32Array {
+  for (let i = 0; i < out.length; i++) out[i] = ((rates[i] ?? 0) * time) % 1;
+  return out;
 }

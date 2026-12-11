@@ -41,6 +41,34 @@ export function createTexture(gl: WebGL2RenderingContext, images: ImageBitmap[])
   if (anisotropic) gl.texParameteri(target, anisotropic.TEXTURE_MAX_ANISOTROPY_EXT, 8);
   return texture;
 }
+export function createTextureMemo(gl: WebGL2RenderingContext) {
+  let made = new Map<ImageBitmap, WebGLTexture>();
+  return {
+    clear() {
+      for (const texture of made.values()) gl.deleteTexture(texture);
+      made = new Map();
+    },
+    of(image: ImageBitmap): WebGLTexture {
+      const texture = made.get(image) ?? createTexture(gl, [image]);
+      made.set(image, texture);
+      return texture;
+    },
+  };
+}
+export function addingLight(gl: WebGL2RenderingContext, on: boolean) {
+  if (on) {
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.blendEquationSeparate(gl.FUNC_ADD, gl.MAX);
+    gl.depthMask(false);
+    return;
+  }
+  gl.bindVertexArray(null);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.depthMask(true);
+  gl.blendEquation(gl.FUNC_ADD);
+  gl.disable(gl.BLEND);
+}
 export function createPlainTexture(gl: WebGL2RenderingContext, rgba: number[]): WebGLTexture {
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
