@@ -1,6 +1,7 @@
 import { groupsOf, indicesOf } from './boosters.mjs';
-import { parseEffectFile } from '../lib/hologramEffectFile.mjs';
+import { parseEffectFile, parseEffectParts } from '../lib/hologramEffectFile.mjs';
 import { effectDraws, restActions, restEffect } from '../lib/hologramEffects.mjs';
+import { restLights } from '../lib/hologramPointLights.mjs';
 
 const PLAYS = 'Tr2ActionPlayCurveSet';
 const black = (path) => path.replace(/\.red$/i, '.black');
@@ -14,10 +15,18 @@ export function createEffectReader(open, readGr2) {
       .map(({ action }) => action)
       .filter((action) => action.class === PLAYS);
   };
+  const playedAtRest = async (controllers) => {
+    for (const path of controllers) if (!known.has(path)) known.set(path, playedBy(path));
+    return (await Promise.all(controllers.map((path) => known.get(path)))).flat();
+  };
   return {
+    async lights(controllers, item, colors) {
+      const played = await playedAtRest(controllers);
+      const root = parseEffectParts(await open(black(item.redFilePath)));
+      return restLights(root, item, played, colors);
+    },
     async draws(controllers, item) {
-      for (const path of controllers) if (!known.has(path)) known.set(path, playedBy(path));
-      const played = (await Promise.all(controllers.map((path) => known.get(path)))).flat();
+      const played = await playedAtRest(controllers);
       const root = parseEffectFile(await open(black(item.redFilePath)));
       const { flickers } = restEffect(root, played);
       return { ...effectDraws(root, item), flickers };

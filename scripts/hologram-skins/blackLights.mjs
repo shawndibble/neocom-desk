@@ -97,6 +97,40 @@ export function parseHull(bytes) {
   }).object();
 }
 
+const hazeMembers = {
+  ...members,
+  intensity: 'float',
+  saturation: 'float',
+  innerScaleMultiplier: 'float',
+  outerScaleMultiplier: 'float',
+  noiseAmplitude: 'float',
+  noiseFrequency: 'float',
+  noiseOctaves: 'uint',
+  lightProfilePath: 'wstring',
+  hazeType: 'uint',
+  hazeBrightness: 'float',
+  hazeFalloff: 'float',
+  sourceSize: 'float',
+  sourceBrightness: 'float',
+  boosterGainInfluence: 'bool',
+};
+
+const hazeClasses = new Set([
+  'EveSOFDataHullHazeSet',
+  'EveSOFDataHullHazeSetItem',
+  'EveSOFDataPointLightAttachment',
+]);
+
+export function readHazeSets(bytes) {
+  const hull = new BlackReader(bytes, {
+    membersOf: (name) => {
+      if (name === 'EveSOFDataHull') return members;
+      return hazeClasses.has(name) ? hazeMembers : undefined;
+    },
+  }).object();
+  return (hull?.hazeSets ?? []).filter(Boolean);
+}
+
 export function readSpriteSets(hull) {
   return (hull?.spriteSets ?? []).map((set) => ({
     name: set.name,

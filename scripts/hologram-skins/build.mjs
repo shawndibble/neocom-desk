@@ -9,6 +9,7 @@ import { gunzipSync } from 'node:zlib';
 import {
   parseHull,
   readChildSets,
+  readHazeSets,
   readControllers,
   readDecalSets,
   readPlaneSets,
@@ -54,6 +55,7 @@ import {
   pickEffects,
   parseFactionGroups,
 } from '../lib/hologramEffects.mjs';
+import { pickPointLights } from '../lib/hologramPointLights.mjs';
 
 const USAGE = `Usage: node scripts/hologram-skins/build.mjs --hologram <checkout of EVEShipFit/hologram> [options]
 
@@ -161,6 +163,19 @@ const planePicks = {};
 const factionColors = {};
 const factionPlanes = {};
 const effectPicks = {};
+const POINT_LIT_HULLS = [
+  'oreba1_t1',
+  'oreba1_t2',
+  'oreba2_t1',
+  'oreba2_t2',
+  'oreba3_t1',
+  'oreba3_t2',
+  'soctb1_t1',
+  'soctbc1_t1',
+  'soctde1_t1',
+  'soctf1_t1',
+];
+const lightPicks = {};
 const factionGroups = {};
 const sets = new Map();
 const problems = [];
@@ -229,6 +244,19 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
         effectPicks[hullName] = { sets, controllers: readControllers(sof()), centre, size };
     } catch (error) {
       problems.push(`${hullName}: its effects could not be read (${error.message})`);
+    }
+    if (POINT_LIT_HULLS.includes(hullName)) {
+      try {
+        lightPicks[hullName] = {
+          sets: readChildSets(sof()),
+          haze: readHazeSets(hullBytes),
+          controllers: readControllers(sof()),
+          centre,
+          size,
+        };
+      } catch (error) {
+        problems.push(`${hullName}: its point lights could not be read (${error.message})`);
+      }
     }
     try {
       const played = await playedLoops(readControllers(sof()));
@@ -424,6 +452,15 @@ const { picked: effectDraws, problems: effectPickProblems } = await pickEffects(
   factionGroups,
 });
 problems.push(...effectPickProblems);
+const { pointLights, problems: pointLightProblems } = await pickPointLights({
+  reader: effectReader,
+  picks: lightPicks,
+  hulls: POINT_LIT_HULLS,
+  types: Object.values(types),
+  factionGroups,
+  factionColors,
+});
+problems.push(...pointLightProblems);
 const drawnEffects = Object.values(effectDraws).flatMap((pick) =>
   pick.sets.map((set) => set.draws)
 );
@@ -534,6 +571,7 @@ await writeFile(
     planes,
     planeTints: planeColors,
     effects,
+    pointLights,
     factions,
   })
 );

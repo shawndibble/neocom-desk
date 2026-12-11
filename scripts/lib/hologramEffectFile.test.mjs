@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { EFFECT_CLASSES, parseEffectFile, parseFirst } from './hologramEffectFile.mjs';
+import {
+  EFFECT_CLASSES,
+  parseEffectFile,
+  parseEffectParts,
+  parseFirst,
+} from './hologramEffectFile.mjs';
 
 const STRINGS = [
   '',
@@ -128,6 +133,62 @@ describe('parseEffectFile', () => {
       'the member EveChildContainer.colour'
     );
     expect(() => parseEffectFile(Buffer.alloc(32))).toThrow('not a .black file');
+  });
+});
+
+describe('parseEffectParts', () => {
+  it('steps over a class it does not know and reads what follows', () => {
+    const hidden = object(9, 'Unknown', f32(1, 2), object(42, 'Tr2CurveScalar'));
+    const [first, unknown, last] = parseEffectParts(
+      file(
+        object(
+          1,
+          'EveChildContainer',
+          text('curveSets'),
+          list(
+            object(2, 'TriCurveSet'),
+            hidden,
+            object(8, 'TriCurveSet', text('name'), text('root'))
+          )
+        )
+      )
+    ).curveSets;
+    expect(first).toEqual({ class: 'TriCurveSet' });
+    expect(unknown).toEqual({ class: 'Unknown', unread: true });
+    expect(last).toEqual({ class: 'TriCurveSet', name: 'root' });
+  });
+
+  it('steps over an object with a member it does not know', () => {
+    expect(parseEffectParts(file(tree(text('colour'), f32(1))))).toEqual({
+      class: 'EveChildContainer',
+      unread: true,
+    });
+  });
+
+  it('takes a pointer into a part it stepped over as unread', () => {
+    const hidden = object(9, 'Unknown', object(42, 'Tr2CurveScalar'));
+    const root = parseEffectParts(
+      file(
+        object(
+          1,
+          'EveChildContainer',
+          text('curveSets'),
+          list(
+            hidden,
+            object(
+              2,
+              'TriCurveSet',
+              text('bindings'),
+              list(binding(4, u32(42)), binding(5, u32(42)))
+            )
+          )
+        )
+      )
+    );
+    const [, set] = root.curveSets;
+    expect(set.bindings[0].sourceObject).toEqual({ unread: true });
+    expect(set.bindings[1].sourceObject).toBe(set.bindings[0].sourceObject);
+    expect(set.bindings.map((binding) => binding.scale)).toEqual([0.5, 0.5]);
   });
 });
 

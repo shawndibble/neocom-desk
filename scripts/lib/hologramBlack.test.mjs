@@ -2,12 +2,21 @@ import { describe, expect, it } from 'vitest';
 import {
   parseHull,
   readChildSets,
+  readHazeSets,
   readControllers,
   readSpotlightSets,
   readSpriteSets,
 } from '../hologram-skins/blackLights.mjs';
 
-const LISTS = new Set(['controllers', 'spriteSets', 'spotlightSets', 'planeSets', 'items']);
+const LISTS = new Set([
+  'controllers',
+  'spriteSets',
+  'spotlightSets',
+  'planeSets',
+  'hazeSets',
+  'items',
+  'lights',
+]);
 
 function black(root) {
   const strings = [];
@@ -102,6 +111,42 @@ describe('a hull file', () => {
     expect(readSpriteSets(hull)).toEqual([
       { name: 'primary', skinned: true, items: [{ boneIndex: 1 }] },
     ]);
+  });
+});
+
+describe('readHazeSets', () => {
+  it('reads the lights each haze item carries, past the sets it does not look at', () => {
+    const bytes = black([
+      'EveSOFDataHull',
+      {
+        name: 'oreba3_t2',
+        spriteSets: [item('EveSOFDataHullSpriteSet', { name: 'primary' })],
+        hazeSets: [
+          item('EveSOFDataHullHazeSet', {
+            name: 'glow',
+            visibilityGroup: 'primary',
+            items: [
+              item('EveSOFDataHullHazeSetItem', {
+                colorType: 12,
+                boosterGainInfluence: true,
+                lights: [
+                  item('EveSOFDataPointLightAttachment', { noiseOctaves: 2 }),
+                  item('EveSOFDataPointLightAttachment'),
+                ],
+              }),
+            ],
+          }),
+        ],
+      },
+    ]);
+    expect(readHazeSets(bytes)).toEqual([
+      {
+        name: 'glow',
+        visibilityGroup: 'primary',
+        items: [{ colorType: 12, boosterGainInfluence: true, lights: [{ noiseOctaves: 2 }, {}] }],
+      },
+    ]);
+    expect(readHazeSets(black(['EveSOFDataHull', { name: 'bare' }]))).toEqual([]);
   });
 });
 

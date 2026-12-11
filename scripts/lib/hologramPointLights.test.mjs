@@ -1,0 +1,393 @@
+import { describe, expect, it } from 'vitest';
+import {
+  hazeLights,
+  pickPointLights,
+  pointLightEntry,
+  POINT_LIGHT_CAP,
+  restLights,
+} from './hologramPointLights.mjs';
+
+const scalar = (name, ...points) => ({
+  class: 'Tr2CurveScalar',
+  name,
+  keys: points.map(([time, value]) => ({
+    time,
+    value,
+    leftTangent: 0,
+    rightTangent: 0,
+    interpolation: 1,
+  })),
+});
+const bind = (sourceObject, destinationObject, destinationAttribute, rest = {}) => ({
+  class: 'TriValueBinding',
+  sourceObject,
+  sourceAttribute: 'currentValue',
+  destinationObject,
+  destinationAttribute,
+  ...rest,
+});
+const point = (over = {}) => ({
+  class: 'Tr2PointLight',
+  position: [0, 0, 0],
+  radius: 10,
+  color: [1, 0.5, 0.25, 1],
+  brightness: 2,
+  ...over,
+});
+const container = (over = {}) => ({ class: 'EveChildContainer', ...over });
+const LOOP = [{ class: 'Tr2ActionPlayCurveSet', curveSetName: 'NormalLoop' }];
+const close = (values, expected) =>
+  values.forEach((value, i) => expect(value).toBeCloseTo(expected[i], 4));
+
+describe('restLights', () => {
+  it('gives a still light its colour times its brightness and its radius, placed in the hull', () => {
+    const root = container({
+      objects: [
+        container({
+          translation: [1, 2, 3],
+          rotation: [0, 0, Math.SQRT1_2, Math.SQRT1_2],
+          lights: [point({ position: [4, 0, 0] })],
+        }),
+      ],
+    });
+    const { lights, skipped } = restLights(root, { translation: [10, 0, 0] });
+    expect(skipped).toEqual([]);
+    expect(lights).toHaveLength(1);
+    close(lights[0].at, [11, 6, 3]);
+    expect(lights[0].radius).toBeCloseTo(10);
+    close(lights[0].light, [20, 10, 5]);
+  });
+
+  it('halves a flickering light by its noise, and widens it with the frame it sits in', () => {
+    const root = container({
+      scaling: [2, 2, 2],
+      lights: [point({ noiseAmplitude: 0.25 })],
+    });
+    const [{ radius, light }] = restLights(root, { scaling: [3, 3, 3] }).lights;
+    expect(radius).toBe(30);
+    close(light, [2 * 0.125 * 30, 0.125 * 30, 0.5 * 0.125 * 30]);
+  });
+
+  it('colours a light by the faction colour it is bound to, and holds a pulse at its mean', () => {
+    const light = point({ color: [9, 9, 9, 1], brightness: 9 });
+    const pulse = scalar('pulse', [0, 0], [1, 1], [2, 1], [3, 0], [4, 0]);
+    const inherit = { class: 'EveChildInheritProperties' };
+    const root = container({
+      lights: [light],
+      curveSets: [
+        {
+          name: 'play_start',
+          bindings: [
+            { ...bind(inherit, light, 'color', { scale: 0.5 }), sourceAttribute: 'Reactor' },
+          ],
+        },
+        {
+          name: 'NormalLoop',
+          playOnLoad: false,
+          curves: [pulse],
+          bindings: [bind(pulse, light, 'brightness', { scale: 8 })],
+        },
+        {
+          name: 'Warp',
+          playOnLoad: false,
+          bindings: [bind(scalar('off', [0, 0]), light, 'brightness')],
+        },
+      ],
+    });
+    const [lit] = restLights(root, {}, LOOP, { Reactor: [2, 4, 6] }).lights;
+    close(lit.light, [1 * 4 * 10, 2 * 4 * 10, 3 * 4 * 10]);
+    expect(light.brightness).toBe(9);
+    expect(restLights(root, {}, [], { Reactor: [2, 4, 6] }).lights[0].light[0]).toBeCloseTo(90);
+  });
+
+  it('weighs a colour that changes with the pulse by the brightness it has then', () => {
+    const light = point();
+    const level = scalar('level', [0, 0], [1, 0], [1, 2], [2, 2]);
+    const red = scalar('r', [0, 0], [1, 0], [1, 1], [2, 1]);
+    const hue = { class: 'Tr2CurveColor', r: red, g: scalar('g', [0, 1]), b: scalar('b', [0, 0]) };
+    const root = container({
+      lights: [light],
+      curveSets: [
+        {
+          name: 'NormalLoop',
+          playOnLoad: false,
+          curves: [level, hue],
+          bindings: [bind(level, light, 'brightness'), bind(hue, light, 'color')],
+        },
+      ],
+    });
+    const [lit] = restLights(root, {}, LOOP).lights;
+    expect(lit.light[0]).toBeCloseTo(10, 0);
+    expect(lit.light[1]).toBeCloseTo(10, 0);
+    expect(lit.light[2]).toBe(0);
+  });
+
+  it('plays a curve another set owns over the time that set plays it', () => {
+    const [left, right] = [point(), point()];
+    const pulse = scalar('pulse', [0, 0], [2, 2]);
+    const loop = (light, curves) => ({
+      name: 'NormalLoop',
+      playOnLoad: false,
+      curves,
+      bindings: [bind(pulse, light, 'brightness')],
+    });
+    const root = container({
+      objects: [
+        container({ lights: [left], curveSets: [loop(left, [pulse])] }),
+        container({ lights: [right], curveSets: [loop(right)] }),
+      ],
+    });
+    const lights = restLights(root, {}, LOOP).lights;
+    expect(lights[0].light[0]).toBeCloseTo(10);
+    expect(lights[1].light).toEqual(lights[0].light);
+  });
+
+  it('leaves out a light that is dark, hidden or on a part that turns to the camera', () => {
+    const root = container({
+      objects: [
+        container({ lights: [point({ brightness: 0 })] }),
+        container({ lights: [point({ radius: 0 })] }),
+        container({ display: false, lights: [point()] }),
+        container({
+          transformModifiers: [{ class: 'EveChildModifierHalo' }],
+          objects: [container({ lights: [point()] })],
+        }),
+        container({ transformModifiers: [{ class: 'EveChildModifierHalo' }] }),
+      ],
+    });
+    expect(restLights(root)).toEqual({ lights: [], skipped: ['a light on a part that turns'] });
+  });
+
+  it('names what it cannot settle and keeps the lights it can', () => {
+    const [bound, boned, tinted, driven, odd] = [1, 2, 3, 4, 5].map(() => point());
+    boned.boneIndex = 2;
+    const scale = bind(scalar('one', [0, 1]), driven, 'brightness');
+    const root = container({
+      lights: [
+        point(),
+        bound,
+        boned,
+        tinted,
+        driven,
+        odd,
+        { class: 'Tr2SpotLight' },
+        { unread: true },
+      ],
+      objects: [{ class: 'EveChildParticleSystem', unread: true }],
+      curveSets: [
+        {
+          name: 'play_start',
+          bindings: [
+            bind({ unread: true }, bound, 'brightness'),
+            {
+              ...bind({ class: 'EveChildInheritProperties' }, tinted, 'color'),
+              sourceAttribute: 'Hull',
+            },
+            scale,
+            bind({ class: 'Tr2CurveScalarExpression' }, odd, 'brightness'),
+          ],
+        },
+      ],
+      controllers: [
+        {
+          variables: [{ name: 'Strength', defaultValue: 1 }],
+          stateMachines: [
+            {
+              states: [
+                {
+                  name: 'on',
+                  actions: [
+                    {
+                      class: 'Tr2ActionAnimateCurveSet',
+                      value: 'Strength',
+                      curveSet: { bindings: [bind(scalar('s', [0, 1]), scale, 'scale')] },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const { lights, skipped } = restLights(root, {}, [], {});
+    expect(lights).toHaveLength(1);
+    expect(skipped.toSorted()).toEqual(
+      [
+        'a light bound to a bone',
+        'a light driven by a part of its file that is not read',
+        'a light driven by what the ship does',
+        'a light it could not read',
+        'a light of the faction colour Hull, which the faction lacks',
+        'a spot light',
+        'a light driven by a Tr2CurveScalarExpression',
+        'whatever a part of its file that is not read lights',
+      ].toSorted()
+    );
+  });
+});
+
+const hazeSet = (over = {}) => ({
+  class: 'EveSOFDataHullHazeSet',
+  items: [
+    {
+      position: [0, 10, 100],
+      rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2],
+      scaling: [2, 5, 3],
+      colorType: 12,
+      lights: [{ translation: [0, 0, 4], intensity: 8, outerScaleMultiplier: 3 }, {}],
+    },
+  ],
+  ...over,
+});
+
+describe('hazeLights', () => {
+  const colors = { Hull: [1, 0.5, 0], Primary: [0, 0, 2] };
+
+  it('places each light of a shown haze set, as wide as its item and coloured by the faction', () => {
+    const { lights, skipped } = hazeLights([hazeSet()], colors, ['primary']);
+    expect(skipped).toEqual([]);
+    close(lights[0].at, [4, 10, 100]);
+    expect(lights[0].radius).toBe(15);
+    close(lights[0].light, [8 * 15, 4 * 15, 0]);
+    close(lights[1].at, [0, 10, 100]);
+    expect(lights[1].radius).toBe(10);
+    close(lights[1].light, [10, 5, 0]);
+  });
+
+  it('uses the primary colour and the primary group when the file names none', () => {
+    const bare = { items: [{ lights: [{}] }] };
+    expect(hazeLights([bare], colors, ['primary']).lights[0].light).toEqual([0, 0, 4]);
+    expect(hazeLights([hazeSet({ visibilityGroup: 'fx' })], colors, ['primary']).lights).toEqual(
+      []
+    );
+    expect(hazeLights([hazeSet({ visibilityGroup: 'fx' })], colors, ['fx']).lights).toHaveLength(2);
+  });
+
+  it('names the lights it leaves out', () => {
+    const item = (over, light = {}) => ({ colorType: 12, lights: [light], ...over });
+    const { lights, skipped } = hazeLights(
+      [
+        {
+          items: [
+            item({ boneIndex: 3 }),
+            item({ boosterGainInfluence: true }),
+            item({}, { saturation: 0.5 }),
+            item({ colorType: 14 }),
+            item({ unreadable: true }),
+            item({ boneIndex: 0xffffffff }),
+            undefined,
+          ],
+        },
+        { unreadable: true },
+      ],
+      colors,
+      ['primary']
+    );
+    expect(lights).toHaveLength(1);
+    expect(skipped.toSorted()).toEqual([
+      'a haze light bound to a bone',
+      'a haze light it could not read',
+      'a haze light of the faction colour Reactor, which the faction lacks',
+      'a haze light that follows the engines',
+      'a haze light whose colour is thinned',
+    ]);
+  });
+});
+
+describe('pointLightEntry', () => {
+  const lit = (level, x = 0) => ({ at: [x, 0, 0], radius: 10, light: [level, 0, level / 2] });
+
+  it('writes each light in hull units, brightest first', () => {
+    expect(pointLightEntry([lit(1, 30), lit(4, 10)], [10, 0, 0], 20)).toEqual([
+      0, 0, 0, 0.5, 4, 0, 2, 1, 0, 0, 0.5, 1, 0, 0.5,
+    ]);
+  });
+
+  it('joins lights that share a place and a reach into one', () => {
+    expect(pointLightEntry([lit(1, 5), lit(2, 5), lit(2, 6)], [0, 0, 0], 1)).toEqual([
+      5, 0, 0, 10, 3, 0, 1.5, 6, 0, 0, 10, 2, 0, 1,
+    ]);
+  });
+
+  it('keeps the brightest eight, and never a part of a group that is equally bright', () => {
+    const row = (levels) => levels.map((level, x) => lit(level, x));
+    const many = row([9, 9, 9, 9, 9, 9, 2, 2, 2, 2]);
+    expect(pointLightEntry(many, [0, 0, 0], 1)).toHaveLength(6 * 7);
+    const exact = row([9, 9, 9, 9, 9, 9, 2, 2, 1]);
+    expect(pointLightEntry(exact, [0, 0, 0], 1)).toHaveLength(POINT_LIGHT_CAP * 7);
+    const flood = row(Array.from({ length: 12 }, () => 5));
+    expect(pointLightEntry(flood, [0, 0, 0], 1)).toHaveLength(POINT_LIGHT_CAP * 7);
+  });
+});
+
+describe('pickPointLights', () => {
+  const reader = {
+    lights: async (controllers, item, colors) => {
+      if (item.redFilePath === 'broken.red') throw new Error('not a .black file');
+      return {
+        lights: [{ at: [0, 0, 0], radius: 5, light: colors.Reactor }],
+        skipped: item.redFilePath === 'spot.red' ? ['a spot light'] : [],
+      };
+    },
+  };
+  const pick = (over = {}) => ({
+    sets: [
+      { visibilityGroup: 'primary', items: [{ redFilePath: 'a.red' }] },
+      { visibilityGroup: 'fx', items: [{ redFilePath: 'spot.red' }] },
+    ],
+    haze: [],
+    controllers: [],
+    centre: [0, 0, 0],
+    size: 10,
+    ...over,
+  });
+
+  it('gives each listed hull its lights once for each faction that flies it', async () => {
+    const { pointLights, problems } = await pickPointLights({
+      reader,
+      picks: { hulk: pick(), other: pick(), bare: pick({ sets: [] }) },
+      hulls: ['hulk', 'bare', 'absent'],
+      types: [
+        ['hulk', 'blue'],
+        ['hulk', 'blue'],
+        ['hulk', 'orange'],
+        ['other', 'blue'],
+        ['bare', 'blue'],
+      ],
+      factionGroups: { blue: ['primary'], orange: ['primary', 'fx'] },
+      factionColors: { blue: { Reactor: [0, 0, 3] }, orange: { Reactor: [3, 1, 0] } },
+    });
+    expect(pointLights).toEqual({
+      hulk: {
+        blue: [0, 0, 0, 0.5, 0, 0, 3],
+        orange: [0, 0, 0, 0.5, 6, 2, 0],
+      },
+    });
+    expect(problems).toEqual(['point lights left out on 1 hulls (hulk): a spot light']);
+  });
+
+  it('reports a set or a file it could not read and lights the rest', async () => {
+    const { pointLights, problems } = await pickPointLights({
+      reader,
+      picks: {
+        hulk: pick({
+          sets: [
+            { visibilityGroup: 'primary', items: [{ redFilePath: 'broken.red' }] },
+            { visibilityGroup: 'primary', unreadable: true, items: [] },
+            { visibilityGroup: 'primary', items: [{ redFilePath: 'a.red' }] },
+          ],
+        }),
+      },
+      hulls: ['hulk'],
+      types: [['hulk', 'blue']],
+      factionGroups: { blue: ['primary'] },
+      factionColors: { blue: { Reactor: [0, 0, 3] } },
+    });
+    expect(pointLights.hulk.blue).toHaveLength(7);
+    expect(problems.toSorted()).toEqual([
+      'point lights left out on 1 hulls (hulk): a child set could not be read',
+      'point lights left out on 1 hulls (hulk): not a .black file',
+    ]);
+  });
+});
