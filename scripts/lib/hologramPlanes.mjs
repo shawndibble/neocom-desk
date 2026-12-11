@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { COLOR_TYPE_NAMES, round4, round5, stringTables } from './hologramSkins.mjs';
+import { stringTables } from './hologramBlack.mjs';
+import { COLOR_TYPE_NAMES, round4, round5 } from './hologramSkins.mjs';
 
 const VIDEO_USAGES = [2, 3];
 const HAZE_USAGE = 5;

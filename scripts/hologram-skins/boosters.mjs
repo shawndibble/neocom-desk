@@ -4,11 +4,19 @@ const MAX_TRIANGLES = 40_000;
 
 const number = (struct, name) => struct.get(name)[0];
 
-function groupsOf(mesh) {
+export function groupsOf(mesh) {
   return mesh
     .get('PrimaryTopology')
     .get('Groups')
     .map((group) => ({ first: number(group, 'TriFirst'), length: number(group, 'TriCount') }));
+}
+
+export function indicesOf(mesh) {
+  const topology = mesh.get('PrimaryTopology');
+  return [
+    ...topology.get('Indices').map((index) => number(index, 'Int32')),
+    ...topology.get('Indices16').map((index) => number(index, 'Int16') & 0xffff),
+  ];
 }
 
 export function detailedMesh(meshes) {
@@ -34,11 +42,7 @@ export function boosterTriangles(hull, mesh) {
   const boosters = boosterAreas(hull);
   if (boosters.length === 0) return [];
   const groups = groupsOf(mesh);
-  const topology = mesh.get('PrimaryTopology');
-  const indices = [
-    ...topology.get('Indices').map((index) => number(index, 'Int32')),
-    ...topology.get('Indices16').map((index) => number(index, 'Int16') & 0xffff),
-  ];
+  const indices = indicesOf(mesh);
   const triangles = [];
   for (const { index = 0, count = 1 } of boosters) {
     for (const { first, length } of groups.slice(index, index + count)) {

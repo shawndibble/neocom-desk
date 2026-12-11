@@ -1,3 +1,4 @@
+import type { EffectSet } from './effects';
 import { HOLOGRAM_SKINS_URL } from './skinsUrl';
 import type { MoveEntry } from './moves';
 import type { SpinEntry } from './spins';
@@ -59,6 +60,7 @@ export function skinBitmaps(skin: Skin): (ImageBitmap | null | undefined)[] {
     ...skin.normals,
     skin.decals?.atlas,
     ...skin.planes.flatMap((set) => set.maps),
+    ...skin.effects.flatMap((set) => set.layers.flatMap((layer) => layer.maps)),
   ];
 }
 
@@ -76,6 +78,7 @@ export interface Skin {
   decals: { atlas: ImageBitmap; items: SkinDecal[] } | null;
   planes: PlaneSet<ImageBitmap>[];
   planeTints: number[][];
+  effects: EffectSet<ImageBitmap>[];
 }
 
 interface SkinIndex {
@@ -92,6 +95,7 @@ interface SkinIndex {
   decals?: Record<string, { file: string; items: SkinDecal[] }>;
   planes?: Record<string, PlaneSet<string>[]>;
   planeTints?: Record<string, number[][]>;
+  effects?: { hulls: Record<string, EffectSet<string>[]>; groups: Record<string, string[]> };
   factions: Record<string, SkinColors>;
 }
 
@@ -173,15 +177,31 @@ export async function loadSkin(
   const planeSets = planeTints ? (skins?.planes?.[hull ?? ''] ?? []) : [];
   const planeFiles = [...new Set(planeSets.flatMap((set) => set.maps))];
   const wantedPlanes = planeFiles.map((file) => orNull(image(file, 'planes')));
-  const [settled, settledNormals, settledSurfaces, [settledAtlas], settledPlanes] =
+  const shownGroups = skins?.effects?.groups[faction ?? ''] ?? [];
+  const effectSets = (skins?.effects?.hulls[hull ?? ''] ?? []).filter((set) =>
+    shownGroups.includes(set.group)
+  );
+  const effectFiles = [
+    ...new Set(effectSets.flatMap((set) => set.layers.flatMap((layer) => layer.maps))),
+  ];
+  const wantedEffects = effectFiles.map((file) => orNull(image(file, 'effects')));
+  const [settled, settledNormals, settledSurfaces, [settledAtlas], settledPlanes, settledEffects] =
     await Promise.all([
       Promise.allSettled(wanted),
       Promise.allSettled(wantedNormals),
       Promise.allSettled(wantedSurfaces),
       Promise.allSettled([wantedDecals]),
       Promise.allSettled(wantedPlanes),
+      Promise.allSettled(wantedEffects),
     ]);
-  const all = [...settled, ...settledNormals, ...settledSurfaces, settledAtlas, ...settledPlanes];
+  const all = [
+    ...settled,
+    ...settledNormals,
+    ...settledSurfaces,
+    settledAtlas,
+    ...settledPlanes,
+    ...settledEffects,
+  ];
   const failed = all.find((result) => result.status === 'rejected');
   if (failed) {
     for (const result of all) if (result.status === 'fulfilled') result.value?.close();
@@ -200,6 +220,16 @@ export async function loadSkin(
   });
   const shown = new Set(planes.flatMap((set) => set.maps));
   for (const map of planeMaps.values()) if (map && !shown.has(map)) map.close();
+  const effectMaps = new Map(effectFiles.map((file, i) => [file, bitmap(settledEffects[i]!)]));
+  const effects = effectSets.map((set) => ({
+    ...set,
+    layers: set.layers.flatMap((layer) => {
+      const maps = layer.maps.flatMap((file) => effectMaps.get(file) ?? []);
+      return maps.length === layer.maps.length ? [{ ...layer, maps }] : [];
+    }),
+  }));
+  const lit = new Set(effects.flatMap((set) => set.layers.flatMap((layer) => layer.maps)));
+  for (const map of effectMaps.values()) if (map && !lit.has(map)) map.close();
   return {
     sets,
     surfaces,
@@ -214,5 +244,6 @@ export async function loadSkin(
     decals: atlas && decalEntry ? { atlas, items: decalEntry.items } : null,
     planes,
     planeTints: planeTints ?? [],
+    effects,
   };
 }

@@ -1,4 +1,5 @@
-import { HULL_STRIDE, round4, round5, runLengths, stringTables } from './hologramSkins.mjs';
+import { stringTables } from './hologramBlack.mjs';
+import { HULL_STRIDE, round4, round5, runLengths } from './hologramSkins.mjs';
 
 const DEGREE = Math.PI / 180;
 

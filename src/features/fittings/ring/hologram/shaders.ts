@@ -538,7 +538,7 @@ layout(location = 4) in vec4 layer1Transform;
 layout(location = 5) in vec4 layer2Transform;
 layout(location = 6) in vec4 layer1Scroll;
 layout(location = 7) in vec4 layer2Scroll;
-uniform float time;
+layout(location = 8) in vec4 scrolled;
 uniform float atlas;
 out vec3 point;
 out vec3 facing;
@@ -552,8 +552,8 @@ void main() {
   facing = vec3(row0.z, row1.z, row2.z);
   hue = tint.rgb;
   vec2 at = vec2(corner.x, 1.0 - corner.y);
-  layerAt.xy = layer1Scroll.xy * time + layer1Scroll.zw + at * layer1Transform.xy + layer1Transform.zw;
-  layerAt.zw = layer2Scroll.xy * time + layer2Scroll.zw + at * layer2Transform.xy + layer2Transform.zw;
+  layerAt.xy = scrolled.xy + layer1Scroll.zw + at * layer1Transform.xy + layer1Transform.zw;
+  layerAt.zw = scrolled.zw + layer2Scroll.zw + at * layer2Transform.xy + layer2Transform.zw;
   float row = floor(tint.w / atlas);
   maskAt = vec2(at.x + tint.w - row * atlas, at.y + row) / atlas;
   gl_Position = project(point);
@@ -575,6 +575,111 @@ void main() {
   float seen = abs(dot(normalize(eye - point), normalize(facing)));
   vec3 light = texture(layer1, layerAt.xy).rgb * texture(layer2, layerAt.zw).rgb * texture(mask, maskAt).rgb;
   colour = vec4(light * hue * mix(1.0, seen, haze) * fill, ${PLANE_COVER});
+}`,
+];
+
+const edgeLight = `
+uniform vec3 fresnel;
+
+float edgeLight(vec3 toEye, vec3 normal) {
+  float seen = clamp(dot(toEye, normal) - fresnel.z, 0.0, 1.0);
+  float power = pow(max(1.0 - seen, 0.0001), fresnel.x);
+  return fresnel.y < 0.0 ? (1.0 - min(power, 1.0)) * -fresnel.y : power * fresnel.y;
+}
+`;
+
+export const effectShaders: Shaders = [
+  `${common}
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+layout(location = 2) in vec2 uv;
+uniform mat3 frame;
+uniform vec3 origin;
+uniform float facing;
+uniform vec4 transforms[3];
+uniform vec2 offsets[3];
+${edgeLight}
+out vec3 point;
+out vec3 outward;
+out vec4 layerAt;
+out vec2 maskAt;
+out float edge;
+
+vec2 placed(int layer) {
+  vec4 transform = transforms[layer];
+  return uv * transform.zw + transform.xy + offsets[layer];
+}
+
+void main() {
+  vec3 local = position;
+  vec3 localNormal = normal;
+  if (facing > 0.5) {
+    vec3 toEye = eye - origin;
+    vec2 seen = vec2(dot(normalize(frame[0]), toEye), dot(normalize(frame[2]), toEye));
+    float reach = length(seen);
+    vec2 turn = reach > 0.0 ? seen / reach : vec2(0.0, 1.0);
+    mat3 turned = mat3(turn.y, 0.0, -turn.x, 0.0, 1.0, 0.0, turn.x, 0.0, turn.y);
+    local = turned * position;
+    localNormal = turned * normal;
+  }
+  point = frame * local + origin;
+  outward = normalize(frame * localNormal);
+  edge = edgeLight(normalize(eye - point), outward);
+  layerAt = vec4(placed(0), placed(1));
+  maskAt = placed(2);
+  gl_Position = project(point);
+}`,
+  `${common}
+in vec3 point;
+in vec3 outward;
+in vec4 layerAt;
+in vec2 maskAt;
+in float edge;
+uniform sampler2D layer1;
+uniform sampler2D layer2;
+uniform sampler2D mask;
+uniform vec3 tint;
+uniform float single;
+uniform float perVertex;
+uniform float fill;
+${edgeLight}
+out vec4 colour;
+
+void main() {
+  float lit = perVertex > 0.5 ? edge : edgeLight(normalize(eye - point), normalize(outward));
+  vec3 second = mix(texture(layer2, layerAt.zw).rgb, vec3(1.0), single);
+  vec3 light = texture(layer1, layerAt.xy).rgb * second * texture(mask, maskAt).rgb;
+  colour = vec4(light * tint * lit * fill, ${PLANE_COVER});
+}`,
+];
+
+export const flareShaders: Shaders = [
+  `${common}
+layout(location = 0) in vec4 place;
+layout(location = 1) in vec4 glow;
+out vec2 at;
+out vec3 hue;
+
+const float QUARTER_TURNS = 0.63661977;
+
+void main() {
+  at = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
+  vec3 seen = view * (place.xyz - eye);
+  float aim = asin(clamp(seen.z / length(seen), 0.0, 1.0)) * QUARTER_TURNS;
+  hue = glow.yzw * aim * aim;
+  seen.xy += (at - 0.5) * vec2(place.w, glow.x);
+  gl_Position = vec4(seen.xy * FOCAL, seen.z - 0.1, seen.z);
+}`,
+  `${common}
+in vec2 at;
+in vec3 hue;
+uniform float fill;
+out vec4 colour;
+
+void main() {
+  float reach = min(length(2.0 * (at - 0.5)), 1.0);
+  float glare = (1.0 / (reach + 0.001) - 0.999001) * 1.001;
+  colour = vec4(hue * glare * fill, ${PLANE_COVER});
 }`,
 ];
 
