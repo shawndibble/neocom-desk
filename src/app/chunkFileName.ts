@@ -11,3 +11,11 @@ export function antivirusFlaggedUrls(
   const urls = [...fileNames, ...Object.keys(importMap), ...Object.values(importMap)];
   return [...new Set(urls.filter((url) => /miner/i.test(url)))];
 }
+
+const ANTIVIRUS_MINER_KEY = /\bminer:\[/;
+
+export function antivirusFlaggedCode(bundle: Record<string, { code?: string }>): string[] {
+  return Object.entries(bundle)
+    .filter(([, item]) => item.code !== undefined && ANTIVIRUS_MINER_KEY.test(item.code))
+    .map(([fileName]) => fileName);
+}
