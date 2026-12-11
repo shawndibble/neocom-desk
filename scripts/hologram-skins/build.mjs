@@ -121,8 +121,8 @@ const once = (read) => {
   return () => (value ??= read());
 };
 
-function shownHull(mesh) {
-  const zipped = gunzipSync(packHull(mesh).bytes);
+function shownHull(packed) {
+  const zipped = gunzipSync(packed.bytes);
   return unpackHull(zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength));
 }
 
@@ -196,7 +196,8 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     const geometry = await open(hull.geometryResFilePath);
     const mesh = readMesh(geometry, hull);
     const file = once(() => readGr2(geometry));
-    const shown = once(() => shownHull(mesh));
+    const packed = packHull(mesh);
+    const shown = once(() => shownHull(packed));
     const sof = once(() => parseHull(hullBytes));
     engines[hullName] = readEngines(file, hull);
     const { centre, size } = hullFrame(hull);
@@ -242,12 +243,16 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
       problems.push(`${hullName}: its decals could not be read (${error.message})`);
     }
     const { sets: parts, ambiguous } = partSets(
-      [...mesh.parts.keys()],
+      packed.normalMaps,
       readAreas(hull).map((area, i) => ({
         normalMap: area.normalMap.toLowerCase(),
         textures: [...(hull.opaqueAreas ?? []), ...(hull.transparentAreas ?? [])][i]?.textures,
       }))
     );
+    if (parts.length !== shown().parts.length)
+      problems.push(
+        `${hullName}: the skin lists ${parts.length} parts, the hull has ${shown().parts.length}`
+      );
     if (ambiguous)
       problems.push(`${hullName}: an area pair shares a normal map and differs in albedo`);
     if (parts.some((set) => set === null)) {
