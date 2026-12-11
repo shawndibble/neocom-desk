@@ -9,6 +9,7 @@ import {
 } from './gl';
 import { areaDraws } from './areaDraws';
 import type { Files } from './load';
+import { createPlaneLayer } from './planeLayer';
 import type { Cone, Skin } from './skin';
 import {
   finishShaders,
@@ -55,6 +56,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     light: createProgram(gl, lightShaders),
   };
   const light = createLightBuffer(gl);
+  const planes = createPlaneLayer(gl);
   const textures = {
     nebula: createTexture(gl, nebula),
     normalMaps: normalMaps.map((image) => createTexture(gl, [image])),
@@ -215,6 +217,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       }
     });
     gl.disable(gl.CULL_FACE);
+    planes.draw(select, time, fill * fill);
     if (engines.length > 0) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
@@ -334,6 +337,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       lightCount = lights.length;
       spots = lights.flatMap(([x, y, z, size]) => [x, y, z, size]);
       looks = lights.flatMap(([, , , , kind, rate, phase]) => [kind, rate, phase, 0]);
+      planes.set(skin.planes, skin.planeTints);
       renderShadow();
     },
     setFill(value: number) {

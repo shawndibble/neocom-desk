@@ -73,6 +73,7 @@ export function isContractSnapshotObject(url: URL): boolean {
 export function isHologramAsset(url: URL, selfOrigin: string, baseUrl: string): boolean {
   if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}sets/`)) return true;
   if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}decals/`)) return true;
+  if (url.href.startsWith(`${HOLOGRAM_SKINS_URL}planes/`)) return true;
   if (url.origin !== selfOrigin) return false;
   return (
     url.pathname.startsWith(`${baseUrl}hologram/`) ||

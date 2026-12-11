@@ -4,9 +4,9 @@ const COLOR_SET_CLASS = 'EveSOFDataFactionColorSet';
 const COLOR_BYTES = 18;
 const SPOTLIGHT_COLORS = ['PrimarySpotlight', 'SecondarySpotlight', 'TertiarySpotlight'];
 const FIRST_SPOTLIGHT_TYPE = 36;
-const round4 = (value) => Math.round(value * 10000) / 10000;
+export const round4 = (value) => Math.round(value * 10000) / 10000 || 0;
 
-function stringTables(bytes) {
+export function stringTables(bytes) {
   const tables = [];
   let offset = 8;
   for (const encoding of ['latin1', 'utf16le']) {
@@ -117,7 +117,7 @@ export function partSets(partKeys, areas) {
 }
 
 const AREA_MATERIAL_CLASS = 'EveSOFDataAreaMaterial';
-const COLOR_TYPE_NAMES = [
+export const COLOR_TYPE_NAMES = [
   'Primary',
   'Secondary',
   'Tertiary',
@@ -136,7 +136,30 @@ const COLOR_TYPE_NAMES = [
   'Darkhull',
   'Booster',
   'Killmark',
+  'PrimaryLight',
+  'SecondaryLight',
+  'TertiaryLight',
+  'WhiteLight',
+  'PrimaryHologram',
+  'SecondaryHologram',
+  'TertiaryHologram',
+  'State0',
+  'State1',
+  'State2',
+  'State3',
+  'StateVulnerable',
+  'StateInvulnerable',
+  'PrimaryForcefield',
+  'SecondaryForcefield',
+  'PrimaryBanner',
+  'PrimaryFx',
+  'SecondaryFx',
+  'PrimarySpotlight',
+  'SecondarySpotlight',
+  'TertiarySpotlight',
+  'PrimaryBillboard',
 ];
+const GLOW_COLOR_TYPES = COLOR_TYPE_NAMES.slice(0, COLOR_TYPE_NAMES.indexOf('Killmark') + 1);
 
 const HULL_COLOR_TYPE = COLOR_TYPE_NAMES.indexOf('Hull');
 
@@ -188,7 +211,7 @@ export function parseFactionAreas(bytes) {
     if (!materials.every(Boolean)) continue;
     areas[type] = {
       materials,
-      glow: COLOR_TYPE_NAMES[colorType] ?? COLOR_TYPE_NAMES[HULL_COLOR_TYPE],
+      glow: GLOW_COLOR_TYPES[colorType] ?? COLOR_TYPE_NAMES[HULL_COLOR_TYPE],
     };
   }
   return areas;
@@ -393,7 +416,7 @@ export function pickLights(sets, centre, size) {
 }
 
 const MAX_DECALS = 16;
-const round5 = (value) => Math.round(value * 100000) / 100000 || 0;
+export const round5 = (value) => Math.round(value * 100000) / 100000 || 0;
 
 function rotationRows([x, y, z, w]) {
   return [
