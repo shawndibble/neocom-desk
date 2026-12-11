@@ -127,6 +127,55 @@ describe('loadSkin', () => {
     expect(failed?.decals).toBeNull();
   });
 
+  it("loads a hull's plane sets with each texture once, tinted for the faction", async () => {
+    const field = {
+      maps: ['caustics.aa', 'caustics.aa', 'soft.bb'],
+      haze: 0,
+      atlas: 1,
+      items: [[1]],
+    };
+    const haze = { maps: ['dirt.cc', 'white.dd', 'spot.ee'], haze: 1, atlas: 1, items: [[2]] };
+    const tints = [[0.25, 0.4, 0.35]];
+    const withPlanes = {
+      ...index,
+      planes: { mf4_t1: [field, haze], gone: [field] },
+      planeTints: { mf4_t1__minmatarbase: tints },
+    };
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith('skins.json')) return json(withPlanes);
+      if (url.endsWith('spot.ee.webp')) return { ok: false, status: 404 };
+      return { ok: true, blob: async () => new Blob() };
+    });
+    const closed = vi.fn();
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({ close: closed }))
+    );
+    const { loadSkin } = await freshSkin();
+    const skin = await loadSkin(587, 2, new AbortController().signal);
+    expect(skin?.planeTints).toEqual(tints);
+    expect(skin?.planes).toHaveLength(1);
+    expect(skin?.planes[0]).toMatchObject({ haze: 0, atlas: 1, items: [[1]] });
+    expect(skin?.planes[0]?.maps).toHaveLength(3);
+    expect(skin?.planes[0]?.maps[0]).toBe(skin?.planes[0]?.maps[1]);
+    const urls = fetchMock.mock.calls.map(([url]) => url as string);
+    expect(urls.filter((url) => url.endsWith('/planes/caustics.aa.webp'))).toHaveLength(1);
+    expect(closed).toHaveBeenCalledTimes(2);
+
+    const untinted = await loadSkin(9, 1, new AbortController().signal);
+    expect(untinted?.planes).toEqual([]);
+    expect(untinted?.planeTints).toEqual([]);
+  });
+
+  it('has no planes for skins built before plane sets', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('skins.json') ? json(index) : { ok: true, blob: async () => new Blob() }
+    );
+    const { loadSkin } = await freshSkin();
+    const skin = await loadSkin(587, 2, new AbortController().signal);
+    expect(skin?.planes).toEqual([]);
+  });
+
   it('is null for a type with no skin, or a hull whose parts do not match', async () => {
     fetchMock.mockResolvedValue(json(index));
     const { loadSkin } = await freshSkin();

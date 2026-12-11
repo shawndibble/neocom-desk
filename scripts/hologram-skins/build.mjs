@@ -5,7 +5,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { readDecalSets, readSpotlightSets, readSpriteSets } from './blackLights.mjs';
+import { readDecalSets, readPlaneSets, readSpotlightSets, readSpriteSets } from './blackLights.mjs';
 import { hullFrame, readEngines } from './boosters.mjs';
 import {
   factionSet,
@@ -22,6 +22,13 @@ import {
   UNKNOWN_SURFACE,
   partSets,
 } from '../lib/hologramSkins.mjs';
+import {
+  parseFactionPlanes,
+  pickPlanes,
+  planeFileName,
+  planeTextures,
+  planeTints,
+} from '../lib/hologramPlanes.mjs';
 
 const USAGE = `Usage: node scripts/hologram-skins/build.mjs --hologram <checkout of EVEShipFit/hologram> [options]
 
@@ -82,6 +89,9 @@ const cones = {};
 const hullDecals = {};
 const factionLogos = {};
 const decalPicks = {};
+const planePicks = {};
+const factionColors = {};
+const factionPlanes = {};
 const sets = new Map();
 const problems = [];
 for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
@@ -103,6 +113,12 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     } catch (error) {
       lights[hullName] = [];
       problems.push(`${hullName}: its lights could not be read (${error.message})`);
+    }
+    try {
+      const picked = pickPlanes(readPlaneSets(hullBytes), centre, size, hull.sof6 === true);
+      if (picked) planePicks[hullName] = picked;
+    } catch (error) {
+      problems.push(`${hullName}: its plane sets could not be read (${error.message})`);
     }
     try {
       hullDecals[hullName] = { sets: readDecalSets(hullBytes), centre, size };
@@ -152,6 +168,8 @@ for (const faction of new Set(Object.values(types).map(([, name]) => name))) {
     const bytes = await open(`res:/dx9/model/spaceobjectfactory/factions/${faction}.black`);
     const colors = parseFactionColors(bytes);
     factionLogos[faction] = parseFactionLogos(bytes);
+    if (colors) factionColors[faction] = colors;
+    factionPlanes[faction] = parseFactionPlanes(bytes);
     inserts[faction] = parseResPathInsert(bytes);
     const area = parseFactionArea(bytes);
     if (colors && area) {
@@ -232,6 +250,17 @@ for (const [hullName, picked] of Object.entries(decalPicks)) {
   }
 }
 await writeFile(join(raw, 'decals.json'), JSON.stringify(decalManifest));
+const planeManifest = [];
+for (const resPath of planeTextures(Object.values(planePicks))) {
+  try {
+    const file = join(raw, `plane_${planeManifest.length}.dds`);
+    await writeFile(file, await open(resPath));
+    planeManifest.push({ name: planeFileName(resPath), resPath, file });
+  } catch (error) {
+    problems.push(`plane texture ${resPath}: ${error.message}`);
+  }
+}
+await writeFile(join(raw, 'planes.json'), JSON.stringify(planeManifest));
 execFileSync(
   'uv',
   [
@@ -248,6 +277,8 @@ execFileSync(
     join(out, 'sets'),
     join(raw, 'decals.json'),
     join(out, 'decals'),
+    join(raw, 'planes.json'),
+    join(out, 'planes'),
   ],
   { stdio: ['ignore', 'ignore', 'inherit'], maxBuffer: 2 ** 28 }
 );
@@ -294,6 +325,38 @@ for (const { name } of decalManifest) {
     items: decalPicks[name].map(({ rows, axis }) => ({ rows, axis })),
   };
 }
+const planeFiles = new Map();
+for (const { name, resPath } of planeManifest) {
+  const file = join(out, 'planes', `${name}.webp`);
+  if (!existsSync(file)) {
+    problems.push(`plane texture ${resPath}: it could not be converted`);
+    continue;
+  }
+  const hash = createHash('md5')
+    .update(await readFile(file))
+    .digest('hex')
+    .slice(0, 8);
+  await rename(file, join(out, 'planes', `${name}.${hash}.webp`));
+  planeFiles.set(resPath, `${name}.${hash}`);
+}
+const planes = {};
+const planeColors = {};
+for (const [hullName, { sets: picked }] of Object.entries(planePicks)) {
+  const drawn = picked
+    .filter((set) => set.maps.every((resPath) => planeFiles.has(resPath)))
+    .map((set) => ({ ...set, maps: set.maps.map((resPath) => planeFiles.get(resPath)) }));
+  if (drawn.length < picked.length)
+    problems.push(`${hullName}: a plane set lacks a texture, so it is not drawn`);
+  if (drawn.length > 0) planes[hullName] = drawn;
+}
+for (const [hullName, faction] of Object.values(types)) {
+  if (!planes[hullName] || !factionColors[faction]) continue;
+  planeColors[`${hullName}__${faction}`] = planeTints(
+    planePicks[hullName].tints,
+    factionColors[faction],
+    factionPlanes[faction] ?? {}
+  );
+}
 for (const [hull, parts] of Object.entries(hulls)) {
   hulls[hull] = parts.map((name) => (name === null ? null : (hashed.get(name) ?? null)));
 }
@@ -311,6 +374,8 @@ await writeFile(
     normals,
     surfaces: surfaceFiles,
     decals: decalEntries,
+    planes,
+    planeTints: planeColors,
     factions,
   })
 );

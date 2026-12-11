@@ -121,6 +121,20 @@ def decals(manifest_path, out_dir):
         print(entry["name"], flush=True)
 
 
+def planes(manifest_path, out_dir):
+    manifest = json.loads(Path(manifest_path).read_text())
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    for entry in manifest:
+        try:
+            layer = colour(entry["file"], sizeof(entry["file"]))
+            Image.fromarray(layer, "RGB").save(out / f"{entry['name']}.webp", "WEBP", lossless=True, quality=80, method=4)
+        except Exception as error:
+            print(f"plane {entry['name']}: {error}", file=sys.stderr, flush=True)
+            continue
+        print(entry["name"], flush=True)
+
+
 def main(manifest_path, out_dir):
     manifest = json.loads(Path(manifest_path).read_text())
     out = Path(out_dir)
@@ -148,3 +162,5 @@ def main(manifest_path, out_dir):
 main(sys.argv[1], sys.argv[2])
 if len(sys.argv) > 4:
     decals(sys.argv[3], sys.argv[4])
+if len(sys.argv) > 6:
+    planes(sys.argv[5], sys.argv[6])
