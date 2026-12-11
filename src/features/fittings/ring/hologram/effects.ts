@@ -1,8 +1,11 @@
 import { sum } from '@/engine/math';
+import { scrolled } from './planes';
 
 export const EFFECT_VERTEX_FLOATS = 8;
 export const FLARE_FLOATS = 8;
 const FRAME_FLOATS = 9;
+const MAPS = 3;
+const MASK = 2;
 
 export interface EffectLayer<Texture> {
   mesh: number;
@@ -40,7 +43,9 @@ export interface PackedLayer<Texture> {
   color: Float32Array;
   fresnel: Float32Array;
   transforms: Float32Array;
-  scrolls: Float32Array;
+  rates: Float32Array;
+  rests: Float32Array;
+  offsets: Float32Array;
 }
 
 function volume([a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0, i = 0]: number[]): number {
@@ -91,7 +96,15 @@ export function packEffects<Texture>(sets: readonly EffectSet<Texture>[]): {
         color: Float32Array.from(layer.color),
         fresnel: Float32Array.from(layer.fresnel),
         transforms: Float32Array.from(layer.transforms),
-        scrolls: Float32Array.from(layer.scrolls),
+        rates: Float32Array.from(
+          { length: MAPS * 2 },
+          (_, i) => layer.scrolls[(i >> 1) * 4 + (i & 1)] ?? 0
+        ),
+        rests: Float32Array.from(
+          { length: MAPS * 2 },
+          (_, i) => layer.scrolls[(i >> 1) * 4 + 2 + (i & 1)] ?? 0
+        ),
+        offsets: new Float32Array(MAPS * 2),
       });
     }
   }
@@ -103,4 +116,21 @@ export function packEffects<Texture>(sets: readonly EffectSet<Texture>[]): {
     flares: Float32Array.from(flares.flatMap((flare) => flare.slice(0, FLARE_FLOATS))),
     flareCount: flares.length,
   };
+}
+
+export function layerOffsets(
+  {
+    rates,
+    rests,
+    offsets,
+    clamp,
+  }: Pick<PackedLayer<unknown>, 'rates' | 'rests' | 'offsets' | 'clamp'>,
+  time: number
+): Float32Array {
+  scrolled(offsets, rates, time);
+  for (let i = 0; i < offsets.length; i++) {
+    if (clamp && i >= MASK * 2) offsets[i] = (rates[i] ?? 0) * time;
+    offsets[i] = (offsets[i] ?? 0) + (rests[i] ?? 0);
+  }
+  return offsets;
 }

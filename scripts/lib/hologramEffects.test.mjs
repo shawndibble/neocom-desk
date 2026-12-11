@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { readChildSets } from '../hologram-skins/blackLights.mjs';
 import {
   curveValue,
+  EFFECT_VERTEX_CAP,
   effectDraws,
   effectEntries,
   effectEntry,
   effectMeshes,
   effectTextures,
   parseFactionGroups,
+  pickEffects,
   restActions,
   restEffect,
   scalarAt,
@@ -214,6 +215,32 @@ describe('restEffect', () => {
     other.controllers[0].stateMachines[0].states[0].actions.push({ class: 'Tr2ActionOverlay' });
     expect(() => restEffect(other, NORMAL)).toThrow('Tr2ActionOverlay');
   });
+
+  it('follows a chain of bindings however long, and refuses one that never settles', () => {
+    const one = scalar('One', [0, 1]);
+    const quad = { class: 'EveChildQuad', brightness: 0 };
+    const links = [bind(one, quad, 'brightness', { scale: 0 })];
+    for (let link = 0; link < 5; link++)
+      links.push(bind(one, links.at(-1), 'scale', { scale: link === 4 ? 2 : 0 }));
+    const chained = {
+      class: 'EveChildContainer',
+      curveSets: [{ name: 'chain', curves: [one], bindings: links }],
+    };
+    expect(restEffect(chained)).toEqual({ flickers: 0 });
+    expect(quad.brightness).toBe(2);
+    const grows = { class: 'Tr2CurveScalar', name: 'Grows', keys: [{ time: 0, value: 1 }] };
+    const loop = {
+      class: 'EveChildContainer',
+      curveSets: [
+        {
+          name: 'loop',
+          curves: [grows],
+          bindings: [bind(grows, grows.keys[0], 'value', { scale: 2 })],
+        },
+      ],
+    };
+    expect(() => restEffect(loop)).toThrow('its bindings never settle');
+  });
 });
 
 const uber = (over = {}) => ({
@@ -397,6 +424,17 @@ describe('effectDraws', () => {
       'a EveChildSmartLightSet',
     ]);
   });
+
+  it('leaves out a hidden mesh, and names an area drawn inside out', () => {
+    const hidden = meshNode([{ effect: uber() }]);
+    hidden.mesh.display = false;
+    const { layers, skipped } = effectDraws({
+      class: 'EveChildContainer',
+      objects: [hidden, meshNode([{ effect: uber(), reversed: true }, { effect: uber() }])],
+    });
+    expect(layers).toHaveLength(1);
+    expect(skipped).toEqual(['a mesh area drawn inside out']);
+  });
 });
 
 const layer = (over = {}) => ({
@@ -507,6 +545,114 @@ describe('effectEntries', () => {
       'cruiser: 1 effect layers lack a mesh or a texture, so are not drawn',
     ]);
   });
+
+  it('leaves out the set that takes a hull past the vertices it may carry', () => {
+    const big = (path, count) => [
+      path,
+      {
+        vertices: Array.from({ length: count }, () => GEOMETRY.get('res:/geo.gr2').vertices[0]),
+        indices: [0, 0, 0],
+        groups: [[0, 1]],
+      },
+    ];
+    const meshes = new Map([
+      big('res:/a.gr2', 3000),
+      big('res:/b.gr2', 1097),
+      big('res:/c.gr2', 96),
+    ]);
+    const set = (mesh) => ({
+      group: 'fx',
+      draws: { layers: [layer({ mesh, first: 0, count: 1 })], flares: [] },
+    });
+    const { effects, problems } = effectEntries(
+      {
+        frigate: {
+          centre: [0, 0, 0],
+          size: 1,
+          sets: [set('res:/a.gr2'), set('res:/b.gr2'), set('res:/c.gr2')],
+        },
+      },
+      meshes,
+      FILES,
+      [['frigate', 'base']],
+      { base: ['fx'] }
+    );
+    expect(EFFECT_VERTEX_CAP).toBe(4096);
+    expect(effects.hulls.frigate.map((entry) => entry.meshes[0].vertices.length / 8)).toEqual([
+      3000, 96,
+    ]);
+    expect(problems).toEqual([
+      'frigate: an effect set of 1097 vertices is left out, past the 4096 a hull may carry',
+    ]);
+  });
+});
+
+describe('pickEffects', () => {
+  const drawn = (over = {}) => ({
+    layers: [layer()],
+    flares: [],
+    skipped: [],
+    lights: 0,
+    flickers: 0,
+    ...over,
+  });
+  const pick = (...sets) => ({ sets, controllers: ['res:/c.red'], centre: [0, 0, 0], size: 1 });
+  const items = (visibilityGroup, ...paths) => ({
+    visibilityGroup,
+    items: paths.map((redFilePath) => ({ redFilePath })),
+  });
+
+  it('picks what a faction shows, and says what was left out of what it draws', async () => {
+    const asked = [];
+    const reader = {
+      async draws(controllers, item) {
+        asked.push([controllers, item.redFilePath]);
+        if (item.redFilePath === 'bad.red') throw new Error('the class Odd is not read');
+        if (item.redFilePath === 'dark.red') return drawn({ layers: [], skipped: ['a Spark'] });
+        return drawn({ lights: 2, flickers: 1, skipped: ['a Spark', 'a turned flare'] });
+      },
+    };
+    const { picked, problems } = await pickEffects({
+      reader,
+      picks: {
+        frigate: pick(items('fx', 'lit.red', 'bad.red'), items('hidden', 'unseen.red')),
+        cruiser: pick(items('primary', 'lit.red')),
+        barge: pick(items('primary', 'bad.red', 'dark.red')),
+        hauler: pick(items('primary', 'bad.red'), { ...items('primary'), unreadable: true }),
+        shuttle: pick(items('fx', 'lit.red')),
+      },
+      types: [
+        ['frigate', 'base'],
+        ['cruiser', 'base'],
+        ['barge', 'base'],
+        ['hauler', 'base'],
+        ['shuttle', 'bare'],
+      ],
+      factionGroups: { base: ['primary', 'fx'], bare: ['primary'] },
+    });
+    expect(asked.map(([, path]) => path)).toEqual([
+      'lit.red',
+      'bad.red',
+      'lit.red',
+      'bad.red',
+      'dark.red',
+      'bad.red',
+    ]);
+    expect(asked[0][0]).toEqual(['res:/c.red']);
+    expect(Object.keys(picked)).toEqual(['frigate', 'cruiser']);
+    expect(picked.frigate.sets).toHaveLength(1);
+    expect(picked.frigate.sets[0].group).toBe('fx');
+    expect(problems).toEqual([
+      'effects drawn without a Spark on 2 hulls (frigate, cruiser)',
+      'effects drawn without a turned flare on 2 hulls (frigate, cruiser)',
+      'effects drawn without the light they cast on the hull on 2 hulls (frigate, cruiser)',
+      'effects drawn without their flicker, held at its middle value on 2 hulls (frigate, cruiser)',
+      'effects drawn in part on 1 hulls (frigate): the class Odd is not read',
+      'effects not drawn on 1 hulls (barge): a Spark',
+      'effects not drawn on 2 hulls (barge, hauler): the class Odd is not read',
+      'effects not drawn on 1 hulls (hauler): a child set could not be read',
+    ]);
+  });
 });
 
 describe('parseFactionGroups', () => {
@@ -548,27 +694,5 @@ describe('parseFactionGroups', () => {
     const bytes = file(u32(77), u32(5), u32(7), u32(groups.length), groups, u32(0));
     expect(parseFactionGroups(bytes)).toEqual(['primary', 'soctbase_fx']);
     expect(parseFactionGroups(file(u32(0)))).toEqual([]);
-  });
-});
-
-describe('readChildSets', () => {
-  it('keeps the items a ship on its own is built with, in the primary group unless named', () => {
-    const sets = readChildSets({
-      childSets: [
-        { items: [{ redFilePath: 'a.red' }, { redFilePath: 'b.red', buildFilter: 6 }] },
-        { visibilityGroup: 'fx', items: [{ redFilePath: 'c.red', buildFilter: 0xffffffff }] },
-        { items: [{ unreadable: true }] },
-      ],
-    });
-    expect(sets).toEqual([
-      { unreadable: false, visibilityGroup: 'primary', items: [{ redFilePath: 'a.red' }] },
-      {
-        unreadable: false,
-        visibilityGroup: 'fx',
-        items: [{ redFilePath: 'c.red', buildFilter: 0xffffffff }],
-      },
-      { unreadable: true, visibilityGroup: 'primary', items: [{ unreadable: true }] },
-    ]);
-    expect(readChildSets(undefined)).toEqual([]);
   });
 });

@@ -540,7 +540,7 @@ layout(location = 4) in vec4 layer1Transform;
 layout(location = 5) in vec4 layer2Transform;
 layout(location = 6) in vec4 layer1Scroll;
 layout(location = 7) in vec4 layer2Scroll;
-uniform float time;
+layout(location = 8) in vec4 scrolled;
 uniform float atlas;
 out vec3 point;
 out vec3 facing;
@@ -554,8 +554,8 @@ void main() {
   facing = vec3(row0.z, row1.z, row2.z);
   hue = tint.rgb;
   vec2 at = vec2(corner.x, 1.0 - corner.y);
-  layerAt.xy = layer1Scroll.xy * time + layer1Scroll.zw + at * layer1Transform.xy + layer1Transform.zw;
-  layerAt.zw = layer2Scroll.xy * time + layer2Scroll.zw + at * layer2Transform.xy + layer2Transform.zw;
+  layerAt.xy = scrolled.xy + layer1Scroll.zw + at * layer1Transform.xy + layer1Transform.zw;
+  layerAt.zw = scrolled.zw + layer2Scroll.zw + at * layer2Transform.xy + layer2Transform.zw;
   float row = floor(tint.w / atlas);
   maskAt = vec2(at.x + tint.w - row * atlas, at.y + row) / atlas;
   gl_Position = project(point);
@@ -585,7 +585,7 @@ uniform vec3 fresnel;
 
 float edgeLight(vec3 toEye, vec3 normal) {
   float seen = clamp(dot(toEye, normal) - fresnel.z, 0.0, 1.0);
-  float power = pow(1.0 - seen, fresnel.x);
+  float power = pow(max(1.0 - seen, 0.0001), fresnel.x);
   return fresnel.y < 0.0 ? (1.0 - min(power, 1.0)) * -fresnel.y : power * fresnel.y;
 }
 `;
@@ -598,9 +598,8 @@ layout(location = 2) in vec2 uv;
 uniform mat3 frame;
 uniform vec3 origin;
 uniform float facing;
-uniform float time;
 uniform vec4 transforms[3];
-uniform vec4 scrolls[3];
+uniform vec2 offsets[3];
 ${edgeLight}
 out vec3 point;
 out vec3 outward;
@@ -610,8 +609,7 @@ out float edge;
 
 vec2 placed(int layer) {
   vec4 transform = transforms[layer];
-  vec4 scroll = scrolls[layer];
-  return uv * transform.zw + transform.xy + scroll.xy * time + scroll.zw;
+  return uv * transform.zw + transform.xy + offsets[layer];
 }
 
 void main() {

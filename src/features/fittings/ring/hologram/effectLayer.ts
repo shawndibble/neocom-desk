@@ -1,5 +1,11 @@
-import { EFFECT_VERTEX_FLOATS, FLARE_FLOATS, packEffects, type PackedLayer } from './effects';
-import { createProgram, createTexture, type Program } from './gl';
+import {
+  EFFECT_VERTEX_FLOATS,
+  FLARE_FLOATS,
+  layerOffsets,
+  packEffects,
+  type PackedLayer,
+} from './effects';
+import { addingLight, createProgram, createTextureMemo, type Program } from './gl';
 import { effectShaders, flareShaders } from './shaders';
 import type { Skin } from './skin';
 
@@ -9,7 +15,6 @@ const FLARE_BYTES = FLARE_FLOATS * FLOAT_BYTES;
 const INDEX_BYTES = 2;
 const MASK_UNIT = 2;
 const LAYER_UNIFORMS = [
-  'time',
   'fill',
   'frame',
   'origin',
@@ -17,7 +22,7 @@ const LAYER_UNIFORMS = [
   'tint',
   'fresnel',
   'transforms',
-  'scrolls',
+  'offsets',
   'single',
   'perVertex',
 ] as const;
@@ -57,18 +62,12 @@ export function createEffectLayer(gl: WebGL2RenderingContext) {
     gl.vertexAttribDivisor(attribute, 1);
   }
   gl.bindVertexArray(null);
-  let textures: WebGLTexture[] = [];
+  const textures = createTextureMemo(gl);
   let layers: PackedLayer<WebGLTexture>[] = [];
   let flareCount = 0;
   return {
     set(sets: Skin['effects']) {
-      for (const texture of textures) gl.deleteTexture(texture);
-      const made = new Map<ImageBitmap, WebGLTexture>();
-      const textureOf = (image: ImageBitmap) => {
-        const texture = made.get(image) ?? createTexture(gl, [image]);
-        made.set(image, texture);
-        return texture;
-      };
+      textures.clear();
       const packed = packEffects(sets);
       gl.bindVertexArray(meshArray);
       gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
@@ -79,20 +78,15 @@ export function createEffectLayer(gl: WebGL2RenderingContext) {
       gl.bufferData(gl.ARRAY_BUFFER, packed.flares, gl.STATIC_DRAW);
       layers = packed.layers.map((layer) => ({
         ...layer,
-        maps: [textureOf(layer.maps[0]), textureOf(layer.maps[1]), textureOf(layer.maps[2])],
+        maps: [textures.of(layer.maps[0]), textures.of(layer.maps[1]), textures.of(layer.maps[2])],
       }));
       flareCount = packed.flareCount;
-      textures = [...made.values()];
     },
     draw(select: (program: Program) => void, time: number, fill: number) {
       if (layers.length === 0 && flareCount === 0) return;
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
-      gl.blendEquationSeparate(gl.FUNC_ADD, gl.MAX);
-      gl.depthMask(false);
+      addingLight(gl, true);
       if (layers.length > 0) {
         select(mesh);
-        gl.uniform1f(at.time, time);
         gl.uniform1f(at.fill, fill);
         gl.bindVertexArray(meshArray);
         for (const layer of layers) {
@@ -110,7 +104,7 @@ export function createEffectLayer(gl: WebGL2RenderingContext) {
           gl.uniform3fv(at.tint, layer.color);
           gl.uniform3fv(at.fresnel, layer.fresnel);
           gl.uniform4fv(at.transforms, layer.transforms);
-          gl.uniform4fv(at.scrolls, layer.scrolls);
+          gl.uniform2fv(at.offsets, layerOffsets(layer, time));
           gl.uniform1f(at.single, layer.single);
           gl.uniform1f(at.perVertex, layer.twoSided ? 1 : 0);
           gl.drawElements(gl.TRIANGLES, layer.count, gl.UNSIGNED_SHORT, layer.first * INDEX_BYTES);
@@ -118,7 +112,6 @@ export function createEffectLayer(gl: WebGL2RenderingContext) {
         gl.bindSampler(MASK_UNIT, null);
         gl.frontFace(gl.CCW);
         gl.disable(gl.CULL_FACE);
-        gl.activeTexture(gl.TEXTURE0);
       }
       if (flareCount > 0) {
         select(flare);
@@ -126,10 +119,7 @@ export function createEffectLayer(gl: WebGL2RenderingContext) {
         gl.bindVertexArray(flareArray);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, flareCount);
       }
-      gl.bindVertexArray(null);
-      gl.depthMask(true);
-      gl.blendEquation(gl.FUNC_ADD);
-      gl.disable(gl.BLEND);
+      addingLight(gl, false);
     },
   };
 }

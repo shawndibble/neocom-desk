@@ -92,16 +92,25 @@ game build has shipped** so the SDE and index are the new build's; the build rea
      A new texture format fails in `convert.py`.
    - `<hull>__<faction>: the faction has no colours, so its planes are black`: fix the colour reader, as for
      `faction <name>: no colours` below.
-   - `effects not drawn on N hulls (<three of them>): <reason>`: expected, about twenty lines. The build draws a
-     child effect only when it can read the whole file and settle it at rest; the reason names the class, member,
-     shader or controller that stopped it. To draw one more kind, add its class to `EFFECT_CLASSES` in
-     `scripts/lib/hologramEffectFile.mjs` and its drawing to `effectDraws` in `scripts/lib/hologramEffects.mjs`,
-     with tests and the shader's own maths; never a look made up for it. A SoCT hull appearing in one of these
-     lines for a new reason is a regression.
-   - `<hull>: N flickering effect curves are held at their middle value`: expected for the four SoCT hulls.
+   - `effects not drawn on N hulls (<three of them>): <reason>`: expected, about twenty lines, and never one of
+     the four SoCT hulls. The build draws a child effect only when it can read the whole file and settle it at
+     rest; the reason names the class, member, shader or controller that stopped it. To draw one more kind, add
+     its class to `EFFECT_CLASSES` in `scripts/lib/hologramEffectFile.mjs` and its drawing to `effectDraws` in
+     `scripts/lib/hologramEffects.mjs`, with tests and the shader's own maths; never a look made up for it.
+   - `effects drawn without <part> on N hulls (<three of them>)`: the hulls are drawn, less that part. Expected
+     today for the four SoCT hulls: `the light they cast on the hull` and
+     `their flicker, held at its middle value`. Any other part on one of them is a regression.
+   - `effects drawn in part on N hulls (<three of them>): <reason>`: one of a drawn hull's child files was
+     refused whole, for that reason. None today.
+   - `<hull>: its effects could not be read (...)`: the hull's list of child sets failed; its effects are left
+     out and the rest of the hull is built.
+   - `<hull>: an effect set of N vertices is left out, past the 4096 a hull may carry`: the client indexes a
+     hull's effect meshes with 16 bits and `skins.json` carries them, so the build caps them. The largest hull
+     today carries 172 (the Gnosis).
    - `effect mesh <path>: ...`, `effect texture <path>: ...` or
-     `<hull>: N effect layers lack a mesh or a texture, so are not drawn`: part of an effect is missing. A new
-     texture format fails in `convert.py`.
+     `<hull>: N effect layers lack a mesh or a texture, so are not drawn`: part of an effect is missing. A
+     texture `convert.py` cannot decode prints `effect texture <name>: ...` on stderr during the build (a plane
+     texture prints `plane <name>: ...`), then `effect texture <path>: it could not be converted` in the list.
    - `faction <name>: no colours` / `no materials`, or `material <name>: ... drawn as plain grey`: CCP changed
      the layout of a faction or material file. Fix the reader (`parseFactionAreas`, `parseColor`,
      `parseMaterial` in `scripts/lib/hologramSkins.mjs`) with a test; never add a colour by hand.

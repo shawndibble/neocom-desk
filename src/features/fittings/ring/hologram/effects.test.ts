@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { EFFECT_VERTEX_FLOATS, packEffects, type EffectLayer, type EffectSet } from './effects';
+import {
+  EFFECT_VERTEX_FLOATS,
+  layerOffsets,
+  packEffects,
+  type EffectLayer,
+  type EffectSet,
+} from './effects';
 
 const vertex = (x: number) => [x, 0, 0, 0, 1, 0, 0.5, 0.5];
 const layer = (over: Partial<EffectLayer<string>> = {}): EffectLayer<string> => ({
@@ -62,7 +68,8 @@ describe('packEffects', () => {
       maps: ['a', 'b', 'm'],
     });
     expect(packed!.fresnel[1]).toBe(3);
-    expect(packed!.scrolls).toHaveLength(12);
+    expect([...packed!.rates].map((rate) => Math.round(rate * 100))).toEqual([0, -14, 0, 10, 0, 0]);
+    expect(packed!.offsets).toHaveLength(6);
     expect(packed!.transforms).toHaveLength(12);
     expect(packed!.color[0]).toBeCloseTo(0.2);
   });
@@ -90,5 +97,22 @@ describe('packEffects', () => {
     expect(packed.flareCount).toBe(2);
     expect([...packed.flares.slice(8, 11)]).toEqual([4, 5, 6]);
     expect(packEffects([])).toMatchObject({ layers: [], flareCount: 0 });
+  });
+});
+
+describe('layerOffsets', () => {
+  const packed = (over: Partial<EffectLayer<string>>) =>
+    packEffects([set({ layers: [layer(over)] })]).layers[0]!;
+
+  it('wraps each scroll to a part of a turn and adds where it rests', () => {
+    const drawn = packed({ scrolls: [0.5, 0.25, 0.125, 0, 0, 0, 0, 0.5, -0.5, 0, 0, 0] });
+    const offsets = layerOffsets(drawn, 7);
+    expect(offsets).toBe(drawn.offsets);
+    expect([...offsets]).toEqual([0.625, 0.75, 0, 0.5, -0.5, 0]);
+  });
+
+  it('lets a clamped mask run off its edge for good', () => {
+    const drawn = packed({ clamp: 1, scrolls: [0.5, 0, 0, 0, 0, 0, 0, 0, 0.5, 0, 0, 0] });
+    expect([...layerOffsets(drawn, 7)]).toEqual([0.5, 0, 0, 0, 3.5, 0]);
   });
 });

@@ -1,21 +1,11 @@
 import { createHash } from 'node:crypto';
+import { stringTables } from './hologramBlack.mjs';
 
 const COLOR_SET_CLASS = 'EveSOFDataFactionColorSet';
 const COLOR_BYTES = 18;
 const SPOTLIGHT_COLORS = ['PrimarySpotlight', 'SecondarySpotlight', 'TertiarySpotlight'];
 const FIRST_SPOTLIGHT_TYPE = 36;
 export const round4 = (value) => Math.round(value * 10000) / 10000 || 0;
-
-export function stringTables(bytes) {
-  const tables = [];
-  let offset = 8;
-  for (const encoding of ['latin1', 'utf16le']) {
-    const end = offset + 4 + bytes.readUInt32LE(offset);
-    tables.push(bytes.toString(encoding, offset + 6, end).split('\0'));
-    offset = end;
-  }
-  return { strings: tables[0], dataStart: offset };
-}
 
 export function parseFactionColors(bytes) {
   const { strings, dataStart } = stringTables(bytes);

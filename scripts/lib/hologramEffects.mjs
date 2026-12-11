@@ -1,4 +1,4 @@
-import { parseFirst } from './hologramEffectFile.mjs';
+import { MESH_AREAS, parseFirst } from './hologramEffectFile.mjs';
 import { round4, round5 } from './hologramSkins.mjs';
 
 const SHADERS = 'res:/graphics/effect/managed/space/specialfx/';
@@ -37,7 +37,9 @@ const QUIET_ACTIONS = ['Tr2ActionPlaySound', 'Tr2ActionPlayMeshAnimation', 'Tr2A
 const MAX_HOPS = 8;
 const SAMPLES = 16;
 const STEADY = 1e-3;
-const PASSES = 3;
+const MAX_PASSES = 16;
+export const EFFECT_VERTEX_CAP = 4096;
+const VERTEX_NUMBERS = 8;
 const TIME_PASSES = /^StateTime\(\)\s*>\s*[\d.]+$/;
 const COMPARES = /^(\w+)\s*(==|!=)\s*(-?[\d.]+)$/;
 
@@ -123,13 +125,15 @@ function assertSteady(curve, from, to) {
 function write(target, path, value, scale, offset) {
   const [name, part] = path.split('.');
   const axis = part ? 'xyzw'.indexOf(part) : -1;
+  const before = target[name];
   if (axis >= 0) {
-    target[name] = [...(target[name] ?? DEFAULTS[name])];
+    target[name] = [...(before ?? DEFAULTS[name])];
     target[name][axis] = value * scale + offset[0];
   } else if (Array.isArray(value)) {
-    const old = target[name] ?? DEFAULTS[name] ?? value;
+    const old = before ?? DEFAULTS[name] ?? value;
     target[name] = old.map((kept, i) => (i < value.length ? value[i] * scale + offset[i] : kept));
   } else target[name] = value * scale + offset[0];
+  return [target[name]].flat().some((part, i) => part !== [before].flat()[i]);
 }
 
 function everyNode(root) {
@@ -179,19 +183,25 @@ export function restEffect(root, played = []) {
     }
     steps.push({ set, time: from });
   }
-  for (let pass = 0; pass < PASSES; pass++) {
-    for (const { set, time } of steps) {
-      for (const binding of set.bindings ?? []) {
-        if (!binding.sourceObject || !binding.destinationObject) continue;
-        write(
-          binding.destinationObject,
-          binding.destinationAttribute ?? '',
-          curveValue(binding.sourceObject, time),
-          binding.scale ?? 1,
-          binding.offset ?? [0, 0, 0, 0]
-        );
-      }
-    }
+  const bound = steps.flatMap(({ set, time }) =>
+    (set.bindings ?? [])
+      .filter((binding) => binding.sourceObject && binding.destinationObject)
+      .map((binding) => ({ binding, time }))
+  );
+  const settle = () =>
+    bound.filter(({ binding, time }) =>
+      write(
+        binding.destinationObject,
+        binding.destinationAttribute ?? '',
+        curveValue(binding.sourceObject, time),
+        binding.scale ?? 1,
+        binding.offset ?? [0, 0, 0, 0]
+      )
+    ).length;
+  let pass = 0;
+  while (settle() > 0) {
+    pass += 1;
+    if (pass === MAX_PASSES) throw new Error('its bindings never settle');
   }
   return { flickers };
 }
@@ -232,7 +242,8 @@ function volume(matrix) {
 function uberLayer(area, effect) {
   const options = Object.fromEntries(effect.options ?? []);
   for (const [option, value] of Object.entries(options)) {
-    if (!DRAWN_OPTIONS[option]?.includes(value)) return `the shader option ${option}=${value}`;
+    if (!DRAWN_OPTIONS[option]?.includes(value))
+      throw new Error(`the shader option ${option}=${value}`);
   }
   const values = {
     ...UBER_DEFAULTS,
@@ -245,7 +256,7 @@ function uberLayer(area, effect) {
   const twoSided = effect.effectFilePath === TWO_SIDED;
   const single = !twoSided && options.DIFFUSE_MAP_COUNT === 'ONE';
   const wanted = single ? ['DiffuseMap1', 'MaskMap'] : ['DiffuseMap1', 'DiffuseMap2', 'MaskMap'];
-  if (!wanted.every((name) => maps[name])) return 'a layer that names no texture';
+  if (!wanted.every((name) => maps[name])) throw new Error('a layer that names no texture');
   const moved = !twoSided && options.MASK_TRANSFORM === 'ON';
   return {
     first: area.index ?? 0,
@@ -268,21 +279,26 @@ function uberLayer(area, effect) {
   };
 }
 
-const OTHER_AREAS = [
-  'opaqueAreas',
-  'decalAreas',
-  'depthAreas',
-  'transparentAreas',
-  'pickableAreas',
-  'mirrorAreas',
-  'decalNormalAreas',
-  'depthNormalAreas',
-  'opaquePrepassAreas',
-  'decalPrepassAreas',
-  'geometryEraserAreas',
-  'distortionAreas',
-  'flareAreas',
-];
+const OTHER_AREAS = MESH_AREAS.filter((list) => list !== 'additiveAreas');
+
+function meshLayers(mesh, skipped) {
+  if (mesh.display === false) return [];
+  const other = OTHER_AREAS.find((list) => (mesh[list] ?? []).length > 0);
+  if (other) skipped.push(`a mesh's ${other}`);
+  return (mesh.additiveAreas ?? []).flatMap((area) => {
+    if (area.display === false) return [];
+    const path = area.effect?.effectFilePath;
+    try {
+      if (path !== UBER && path !== TWO_SIDED) throw new Error(`the shader ${path}`);
+      if (area.reversed) throw new Error('a mesh area drawn inside out');
+      const layer = uberLayer(area, area.effect);
+      return layer.fresnel[1] === 0 ? [] : [{ ...layer, mesh: mesh.geometryResPath }];
+    } catch (error) {
+      skipped.push(error.message);
+      return [];
+    }
+  });
+}
 
 export function effectDraws(root, placement = {}) {
   const layers = [];
@@ -311,28 +327,9 @@ export function effectDraws(root, placement = {}) {
     }
     lights += (node.lights ?? []).length;
     if (node.class === 'EveChildMesh') {
-      const mesh = node.mesh ?? {};
-      const other = OTHER_AREAS.find((list) => (mesh[list] ?? []).length > 0);
-      if (other) skipped.push(`a mesh's ${other}`);
-      for (const area of mesh.additiveAreas ?? []) {
-        if (area.display === false) continue;
-        const path = area.effect?.effectFilePath;
-        if (path !== UBER && path !== TWO_SIDED) {
-          skipped.push(`the shader ${path}`);
-          continue;
-        }
-        const layer = uberLayer(area, area.effect);
-        if (typeof layer === 'string') {
-          skipped.push(layer);
-          continue;
-        }
-        if (layer.fresnel[1] === 0 || volume(world) === 0) continue;
-        layers.push({
-          ...layer,
-          mesh: mesh.geometryResPath,
-          facing: modifiers.length > 0,
-          frame: world,
-        });
+      for (const layer of meshLayers(node.mesh ?? {}, skipped)) {
+        if (volume(world) !== 0)
+          layers.push({ ...layer, facing: modifiers.length > 0, frame: world });
       }
     } else if (node.class === 'EveChildQuad') {
       if (node.effect?.effectFilePath !== FLARE) {
@@ -435,6 +432,7 @@ export function effectEntries(picked, meshes, files, types, factionGroups) {
   const hulls = {};
   const problems = [];
   for (const [hull, { centre, size, sets }] of Object.entries(picked)) {
+    let carried = 0;
     const entries = sets
       .map(({ group, draws }) => {
         const { entry, lost } = effectEntry(draws, meshes, files, centre, size);
@@ -442,6 +440,15 @@ export function effectEntries(picked, meshes, files, types, factionGroups) {
           problems.push(
             `${hull}: ${lost} effect layers lack a mesh or a texture, so are not drawn`
           );
+        const vertices =
+          entry.meshes.reduce((sum, mesh) => sum + mesh.vertices.length, 0) / VERTEX_NUMBERS;
+        if (carried + vertices > EFFECT_VERTEX_CAP) {
+          problems.push(
+            `${hull}: an effect set of ${vertices} vertices is left out, past the ${EFFECT_VERTEX_CAP} a hull may carry`
+          );
+          return { group, layers: [], flares: [] };
+        }
+        carried += vertices;
         return { group, ...entry };
       })
       .filter((entry) => entry.layers.length + entry.flares.length > 0);
@@ -455,4 +462,53 @@ export function effectEntries(picked, meshes, files, types, factionGroups) {
     );
   }
   return { effects: { hulls, groups }, problems };
+}
+
+const listed = (names) => `${names.length} hulls (${names.slice(0, 3).join(', ')})`;
+
+export async function pickEffects({ reader, picks, types, factionGroups }) {
+  const picked = {};
+  const left = new Map();
+  const refused = new Map();
+  const note = (notes, what, hull) => notes.set(what, (notes.get(what) ?? new Set()).add(hull));
+  for (const [hull, { sets, controllers, centre, size }] of Object.entries(picks)) {
+    const groups = new Set(
+      types.filter(([name]) => name === hull).flatMap(([, faction]) => factionGroups[faction] ?? [])
+    );
+    for (const set of sets) {
+      if (!groups.has(set.visibilityGroup)) continue;
+      if (set.unreadable) {
+        note(refused, 'a child set could not be read', hull);
+        continue;
+      }
+      for (const item of set.items) {
+        try {
+          const draws = await reader.draws(controllers, item);
+          for (const part of draws.skipped) note(left, part, hull);
+          if (draws.lights > 0) note(left, 'the light they cast on the hull', hull);
+          if (draws.flickers > 0) note(left, 'their flicker, held at its middle value', hull);
+          if (draws.layers.length + draws.flares.length === 0) continue;
+          picked[hull] ??= { centre, size, sets: [] };
+          picked[hull].sets.push({ group: set.visibilityGroup, draws });
+        } catch (error) {
+          note(refused, error.message, hull);
+        }
+      }
+    }
+  }
+  const lines = (notes, drawn, word) =>
+    [...notes].flatMap(([what, hulls]) => {
+      const names = [...hulls].filter((hull) => Boolean(picked[hull]) === drawn);
+      return names.length > 0 ? [word(listed(names), what)] : [];
+    });
+  const undrawn = (hulls, reason) => `effects not drawn on ${hulls}: ${reason}`;
+  return {
+    picked,
+    problems: [
+      ...lines(left, true, (hulls, part) => `effects drawn without ${part} on ${hulls}`),
+      ...lines(refused, true, (hulls, reason) => `effects drawn in part on ${hulls}: ${reason}`),
+      ...lines(left, false, undrawn),
+      ...lines(refused, false, undrawn),
+    ],
+  };
 }

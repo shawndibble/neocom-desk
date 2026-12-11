@@ -1,3 +1,5 @@
+import { BlackReader, floatsAt } from './hologramBlack.mjs';
+
 const CHILD = {
   name: 'string',
   display: 'bool',
@@ -12,31 +14,28 @@ const CHILD = {
   lights: 'list',
 };
 
-const AREAS = Object.fromEntries(
-  [
-    'opaqueAreas',
-    'decalAreas',
-    'depthAreas',
-    'transparentAreas',
-    'additiveAreas',
-    'pickableAreas',
-    'mirrorAreas',
-    'decalNormalAreas',
-    'depthNormalAreas',
-    'opaquePrepassAreas',
-    'decalPrepassAreas',
-    'geometryEraserAreas',
-    'distortionAreas',
-    'flareAreas',
-  ].map((name) => [name, 'list'])
-);
+export const MESH_AREAS = [
+  'opaqueAreas',
+  'decalAreas',
+  'depthAreas',
+  'transparentAreas',
+  'additiveAreas',
+  'pickableAreas',
+  'mirrorAreas',
+  'decalNormalAreas',
+  'depthNormalAreas',
+  'opaquePrepassAreas',
+  'decalPrepassAreas',
+  'geometryEraserAreas',
+  'distortionAreas',
+  'flareAreas',
+];
+const AREAS = Object.fromEntries(MESH_AREAS.map((name) => [name, 'list']));
 
 const CHANNEL = { name: 'string', keys: 'keys', timeOffset: 'float', timeScale: 'float' };
 const ENDS = { extrapolationBefore: 'uint', extrapolationAfter: 'uint' };
 
 const stringAt = (row, at, strings) => strings[row.readUInt16LE(at)];
-const floatsAt = (row, at, count) =>
-  Array.from({ length: count }, (_, i) => row.readFloatLE(at + i * 4));
 
 const STRUCTS = {
   options: {
@@ -210,97 +209,17 @@ export const EFFECT_CLASSES = {
   Tr2SyncToAnimation: { mask: 'string' },
 };
 
-const SIZES = { string: 2, wstring: 2, uint: 4, float: 4, bool: 1 };
-
-class EffectReader {
-  constructor(bytes, classes) {
-    this.bytes = bytes;
-    this.classes = classes;
-    this.offset = 8;
-    this.strings = this.table('latin1');
-    this.table('utf16le');
-    this.seen = new Map();
-  }
-
-  table(encoding) {
-    const end = this.offset + 4 + this.bytes.readUInt32LE(this.offset);
-    const strings = this.bytes.toString(encoding, this.offset + 6, end).split('\0');
-    this.offset = end;
-    return strings;
-  }
-
-  uint() {
-    this.offset += 4;
-    return this.bytes.readUInt32LE(this.offset - 4);
-  }
-
-  string() {
-    this.offset += 2;
-    return this.strings[this.bytes.readUInt16LE(this.offset - 2)];
-  }
-
-  rows({ size, read }) {
-    const count = this.uint();
-    this.offset += 2;
-    if (this.bytes.readUInt16LE(this.offset - 2) !== size)
-      throw new Error(`a row of ${this.bytes.readUInt16LE(this.offset - 2)} bytes, not ${size}`);
-    return Array.from({ length: count }, () => {
-      this.offset += size;
-      return read(this.bytes.subarray(this.offset - size, this.offset), this.strings);
-    });
-  }
-
-  value(kind) {
-    if (typeof kind === 'number') {
-      this.offset += kind * 4;
-      return floatsAt(this.bytes, this.offset - kind * 4, kind);
-    }
-    if (kind === 'object') return this.object();
-    if (kind === 'embed') return this.body();
-    if (kind === 'list') return Array.from({ length: this.uint() }, () => this.object());
-    if (STRUCTS[kind]) return this.rows(STRUCTS[kind]);
-    const at = this.offset;
-    this.offset += SIZES[kind];
-    if (kind === 'string') return this.strings[this.bytes.readUInt16LE(at)];
-    if (kind === 'float') return this.bytes.readFloatLE(at);
-    if (kind === 'uint') return this.bytes.readUInt32LE(at);
-    if (kind === 'bool') return this.bytes[at] !== 0;
-    return undefined;
-  }
-
-  object() {
-    const id = this.uint();
-    if (id === 0) return null;
-    if (this.seen.has(id)) return this.seen.get(id);
-    const result = {};
-    this.seen.set(id, result);
-    return this.body(result);
-  }
-
-  body(result = {}) {
-    const end = this.uint() + this.offset;
-    const className = this.string();
-    const members = this.classes[className];
-    if (!members) throw new Error(`the class ${className} is not read`);
-    result.class = className;
-    while (this.offset < end) {
-      const name = this.string();
-      if (!(name in members)) throw new Error(`the member ${className}.${name} is not read`);
-      result[name] = this.value(members[name]);
-    }
-    if (this.offset !== end) throw new Error(`${className} does not end where it says`);
-    return result;
-  }
-}
+const strictReader = (bytes, classes) =>
+  new BlackReader(bytes, { membersOf: (name) => classes[name], strict: true, structs: STRUCTS });
 
 export function parseEffectFile(bytes, classes = EFFECT_CLASSES) {
   if (bytes.length < 16 || bytes.readUInt32LE(0) !== 0xb1acf11e)
     throw new Error('not a .black file');
-  return new EffectReader(bytes, classes).object();
+  return strictReader(bytes, classes).object();
 }
 
 export function parseFirst(bytes, className, classes) {
-  const reader = new EffectReader(bytes, classes);
+  const reader = strictReader(bytes, classes);
   const classId = reader.strings.indexOf(className);
   if (classId < 0) return null;
   for (let at = reader.offset; at + 10 <= bytes.length; at++) {

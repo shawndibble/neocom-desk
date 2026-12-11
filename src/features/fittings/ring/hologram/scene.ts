@@ -297,8 +297,9 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     light.bind();
     gl.enable(gl.DEPTH_TEST);
     drawPaint(select, colors);
-    planes.draw(select, time, fill * fill);
-    effects.draw(select, time, fill * fill);
+    const scroll = turning ? time : 0;
+    planes.draw(select, scroll, fill * fill);
+    effects.draw(select, scroll, fill * fill);
     light.resolve();
     gl.disable(gl.DEPTH_TEST);
     drawLight(programs.tone);

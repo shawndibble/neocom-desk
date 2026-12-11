@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { packPlanes, PLANE_FLOATS } from './planes';
+import { packPlanes, PLANE_FLOATS, scrolled } from './planes';
 
 const plane = (
   over: Partial<Record<'at' | 'turn' | 'size', number[]>> = {},
@@ -84,6 +84,28 @@ describe('packPlanes', () => {
   });
 
   it('is empty without sets', () => {
-    expect(packPlanes([], [])).toEqual({ data: new Float32Array(0), runs: [] });
+    expect(packPlanes([], [])).toEqual({
+      data: new Float32Array(0),
+      runs: [],
+      rates: new Float32Array(0),
+    });
+  });
+
+  it('keeps how fast each plane scrolls its two layers', () => {
+    const { rates } = packPlanes([{ items: [plane()] }, { items: [plane()] }], []);
+    expect([...rates]).toEqual([9, 10, 13, 14, 9, 10, 13, 14]);
+  });
+});
+
+describe('scrolled', () => {
+  it('keeps only the part of a turn each scroll has reached, in the array it is given', () => {
+    const out = new Float32Array(3);
+    expect(scrolled(out, Float32Array.of(0.25, -0.5, 0), 5)).toBe(out);
+    expect([...out]).toEqual([0.25, -0.5, 0]);
+  });
+
+  it('stays exact after hours, where a single float of time would not', () => {
+    const [value] = scrolled(new Float32Array(1), Float32Array.of(0.5), 360000.5);
+    expect(value).toBeCloseTo(0.25, 6);
   });
 });

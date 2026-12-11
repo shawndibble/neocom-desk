@@ -114,11 +114,11 @@ describe('parseEffectFile', () => {
     expect(set.curves[1].x).toEqual({ class: 'Tr2CurveScalar' });
   });
 
-  it('gives the same object to everything that points at it, and null for nothing', () => {
+  it('gives the same object to everything that points at it, and nothing for nothing', () => {
     const [set] = parseEffectFile(file(tree())).curveSets;
     expect(set.bindings[0].sourceObject).toBe(set.curves[0]);
     expect(set.bindings[1].sourceObject).toBe(set.curves[0]);
-    expect(set.bindings[2].sourceObject).toBeNull();
+    expect(set.bindings[2].sourceObject).toBeUndefined();
     expect(set.bindings[0].scale).toBe(0.5);
   });
 

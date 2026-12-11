@@ -16,7 +16,7 @@ import {
   readSpriteSets,
 } from './blackLights.mjs';
 import { hullFrame, readEngines } from './boosters.mjs';
-import { createEffectReader, pickEffects } from './effects.mjs';
+import { createEffectReader } from './effects.mjs';
 import { createGr2Reader } from './gr2.mjs';
 import { createLoopReader, readSpins } from './spins.mjs';
 import {
@@ -51,6 +51,7 @@ import {
   effectEntries,
   effectMeshes,
   effectTextures,
+  pickEffects,
   parseFactionGroups,
 } from '../lib/hologramEffects.mjs';
 
@@ -220,14 +221,13 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     } catch (error) {
       problems.push(`${hullName}: its areas could not be read (${error.message})`);
     }
-    const childSets = readChildSets(sof());
-    if (childSets.length > 0)
-      effectPicks[hullName] = {
-        sets: childSets,
-        controllers: readControllers(sof()),
-        centre,
-        size,
-      };
+    try {
+      const sets = readChildSets(sof());
+      if (sets.length > 0)
+        effectPicks[hullName] = { sets, controllers: readControllers(sof()), centre, size };
+    } catch (error) {
+      problems.push(`${hullName}: its effects could not be read (${error.message})`);
+    }
     try {
       const played = await playedLoops(readControllers(sof()));
       for (const path of played.missing)
@@ -381,17 +381,34 @@ for (const [hullName, picked] of Object.entries(decalPicks)) {
   }
 }
 await writeFile(join(raw, 'decals.json'), JSON.stringify(decalManifest));
-const planeManifest = [];
-for (const resPath of planeTextures(Object.values(planePicks))) {
-  try {
-    const file = join(raw, `plane_${planeManifest.length}.dds`);
-    await writeFile(file, await open(resPath));
-    planeManifest.push({ name: planeFileName(resPath), resPath, file });
-  } catch (error) {
-    problems.push(`plane texture ${resPath}: ${error.message}`);
+async function textureManifest(kind, paths) {
+  const listed = [];
+  for (const resPath of paths) {
+    try {
+      const file = join(raw, `${kind}_${listed.length}.dds`);
+      await writeFile(file, await open(resPath));
+      listed.push({ name: planeFileName(resPath), resPath, file });
+    } catch (error) {
+      problems.push(`${kind} texture ${resPath}: ${error.message}`);
+    }
   }
+  await writeFile(join(raw, `${kind}s.json`), JSON.stringify(listed));
+  return listed;
 }
-await writeFile(join(raw, 'planes.json'), JSON.stringify(planeManifest));
+
+async function textureFiles(kind, listed) {
+  const files = new Map();
+  for (const { name, resPath } of listed) {
+    if (!existsSync(join(out, `${kind}s`, `${name}.webp`))) {
+      problems.push(`${kind} texture ${resPath}: it could not be converted`);
+      continue;
+    }
+    files.set(resPath, await hashedFile(`${kind}s`, name));
+  }
+  return files;
+}
+
+const planeManifest = await textureManifest('plane', planeTextures(Object.values(planePicks)));
 const { picked: effectDraws, problems: effectPickProblems } = await pickEffects({
   reader: effectReader,
   picks: effectPicks,
@@ -410,17 +427,7 @@ for (const path of effectMeshes(drawnEffects)) {
     problems.push(`effect mesh ${path}: ${error.message}`);
   }
 }
-const effectManifest = [];
-for (const resPath of effectTextures(drawnEffects)) {
-  try {
-    const file = join(raw, `effect_${effectManifest.length}.dds`);
-    await writeFile(file, await open(resPath));
-    effectManifest.push({ name: planeFileName(resPath), resPath, file });
-  } catch (error) {
-    problems.push(`effect texture ${resPath}: ${error.message}`);
-  }
-}
-await writeFile(join(raw, 'effects.json'), JSON.stringify(effectManifest));
+const effectManifest = await textureManifest('effect', effectTextures(drawnEffects));
 execFileSync(
   'uv',
   [
@@ -480,28 +487,14 @@ for (const { name } of decalManifest) {
     items: decalPicks[name].map(({ rows, axis }) => ({ rows, axis })),
   };
 }
-const planeFiles = new Map();
-for (const { name, resPath } of planeManifest) {
-  if (!existsSync(join(out, 'planes', `${name}.webp`))) {
-    problems.push(`plane texture ${resPath}: it could not be converted`);
-    continue;
-  }
-  planeFiles.set(resPath, await hashedFile('planes', name));
-}
+const planeFiles = await textureFiles('plane', planeManifest);
 const {
   planes,
   tints: planeColors,
   problems: planeProblems,
 } = planeEntries(planePicks, planeFiles, Object.values(types), factionColors, factionPlanes);
 problems.push(...planeProblems);
-const effectFiles = new Map();
-for (const { name, resPath } of effectManifest) {
-  if (!existsSync(join(out, 'effects', `${name}.webp`))) {
-    problems.push(`effect texture ${resPath}: it could not be converted`);
-    continue;
-  }
-  effectFiles.set(resPath, await hashedFile('effects', name));
-}
+const effectFiles = await textureFiles('effect', effectManifest);
 const { effects, problems: effectProblems } = effectEntries(
   effectDraws,
   effectGeometry,
