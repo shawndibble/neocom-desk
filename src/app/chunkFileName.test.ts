@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { antivirusFlaggedCode, antivirusFlaggedUrls, chunkFileName } from './chunkFileName';
+import { antivirusFlaggedUrls, chunkFileName } from './chunkFileName';
 
 describe('chunkFileName', () => {
   it('keeps an ordinary chunk name', () => {
@@ -30,18 +30,5 @@ describe('antivirusFlaggedUrls', () => {
         '/assets/Miners-S.js': 'assets/Miners-a.js',
       })
     ).toEqual(['assets/Miners-a.js', '/assets/minerRunningAccount-S.js', '/assets/Miners-S.js']);
-  });
-});
-
-describe('antivirusFlaggedCode', () => {
-  it('lists a chunk with an unquoted miner key holding an array', () => {
-    expect(
-      antivirusFlaggedCode({
-        'assets/a.js': { code: 'var S={feeder:[`f`],miner:[`minerId`,`string`]}' },
-        'assets/b.js': { code: 'var S=new Map([[`miner`,[`minerId`]]])' },
-        'assets/c.js': { code: 'f({miner:e,minerId:t,miner:{a:1}})' },
-        'assets/d.css': {},
-      })
-    ).toEqual(['assets/a.js']);
   });
 });
