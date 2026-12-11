@@ -8445,9 +8445,12 @@
       "active_other": "{{count}} active",
       "pending_one": "{{count}} pending",
       "pending_other": "{{count}} pending",
+      "both": "{{active}}, {{pending}}:",
+      "one": "{{part}}:",
       "more_one": "+{{count}} more",
       "more_other": "+{{count}} more",
-      "ageNote": "From the list of open wars, refreshed every 6 hours. A war declared since then, or a very old one, can be missing."
+      "fewer": "Show fewer",
+      "listAge": "Open wars list updated {{age}}"
     }
   },
   "common": {

@@ -100,7 +100,13 @@ export interface OpenWars {
   opponents: WarEntityIds[];
 }
 
-function idsOf(party: WarEntityIds): WarEntityIds {
+export function warPartyKey(party: WarEntityIds): string {
+  return party.allianceId !== undefined
+    ? `alliance:${party.allianceId}`
+    : `corporation:${party.corporationId ?? ''}`;
+}
+
+function partyIds(party: WarEntityIds): WarEntityIds {
   return {
     ...(party.corporationId === undefined ? {} : { corporationId: party.corporationId }),
     ...(party.allianceId === undefined ? {} : { allianceId: party.allianceId }),
@@ -130,16 +136,13 @@ export function openWarsOf(
   }
   if (hits.length === 0) return null;
   hits.sort((a, b) => Number(b.active) - Number(a.active) || b.declared - a.declared);
-  const seen = new Set<string>();
-  const opponents: WarEntityIds[] = [];
+  const byKey = new Map<string, WarEntityIds>();
   for (const party of hits.flatMap((hit) => hit.opponents)) {
-    const key = `${party.allianceId ?? ''}:${party.corporationId ?? ''}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    opponents.push(idsOf(party));
+    const key = warPartyKey(party);
+    if (!byKey.has(key)) byKey.set(key, partyIds(party));
   }
   const active = hits.filter((hit) => hit.active).length;
-  return { active, pending: hits.length - active, opponents };
+  return { active, pending: hits.length - active, opponents: [...byKey.values()] };
 }
 
 const isNum = (value: unknown): value is number =>

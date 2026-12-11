@@ -229,6 +229,17 @@ describe('openWarsOf', () => {
     expect(openWarsOf(wars, { corporationId: 5, allianceId: 77 }, NOW)?.active).toBe(1);
   });
 
+  it('lists an alliance once when one war names it with a corporation id too', () => {
+    const wars = [
+      war({ id: 1, aggressor: { allianceId: 300, iskDestroyed: 0, shipsKilled: 0 } }),
+      war({
+        id: 2,
+        aggressor: { corporationId: 5, allianceId: 300, iskDestroyed: 0, shipsKilled: 0 },
+      }),
+    ];
+    expect(openWarsOf(wars, me, NOW)?.opponents).toHaveLength(1);
+  });
+
   it('splits active from pending and lists active opponents first, once each', () => {
     const wars = [
       war({ id: 1, started: NOW + HOUR_MS, aggressor: party(500) }),

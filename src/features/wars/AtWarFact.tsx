@@ -1,64 +1,74 @@
-import { useCallback, useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DataAgeBadge } from '@/components/ui';
-import { inlineLinkClassName } from '@/components/ui/controlStyles';
-import { eyebrowClassName } from '@/components/ui/eyebrowClassName';
-import { openWarsOf, type WarEntityIds } from '@/engine/wars';
+import { textActionClassName } from '@/components/ui';
+import { openWarsOf, warPartyKey, type WarEntityIds } from '@/engine/wars';
+import { resolveNames } from '@/features/character/names';
+import { statusWordClassName } from '@/features/character/publicInfoStyles';
 import { AllianceLink, CorporationLink } from '@/features/entities';
-import { useAsyncLoad } from '@/lib/useAsyncLoad';
+import { formatAge } from '@/lib/age';
+import { useAsyncLoad, useKeyedLoad } from '@/lib/useAsyncLoad';
+import { useNow } from '@/lib/useNow';
 import { loadActiveWarsList } from './activeWars';
 import { partyEntity } from './partyEntity';
-import { usePartyName } from './usePartyName';
 
-export const AT_WAR_NAMED = 3;
+const NAMED = 3;
+const NO_NAMES: ReadonlyMap<number, string> = new Map();
 
-function Opponent({ party }: { party: WarEntityIds }) {
+function Opponent({ party, names }: { party: WarEntityIds; names: ReadonlyMap<number, string> }) {
   const entity = partyEntity(party);
-  const name = usePartyName(party);
-  if (entity === null) return <span>{name}</span>;
+  if (entity === null) return <span>—</span>;
   const Link = entity.kind === 'alliance' ? AllianceLink : CorporationLink;
-  return <Link id={entity.id}>{name}</Link>;
+  return <Link id={entity.id}>{names.get(entity.id) ?? `#${entity.id}`}</Link>;
 }
 
 export function AtWarFact({ corporationId, allianceId }: WarEntityIds) {
   const { t } = useTranslation();
-  const [now] = useState(() => Date.now());
+  const now = useNow();
+  const listId = useId();
   const [showAll, setShowAll] = useState(false);
-  const load = useCallback(() => loadActiveWarsList(), []);
-  const list = useAsyncLoad(load).data ?? null;
-  const hit = list === null ? null : openWarsOf(list.wars, { corporationId, allianceId }, now);
-  if (list === null || hit === null) return null;
+  const list = useAsyncLoad(loadActiveWarsList).data ?? null;
+  const wars = list === null ? null : openWarsOf(list.wars, { corporationId, allianceId }, now);
+  const shown = wars === null ? [] : showAll ? wars.opponents : wars.opponents.slice(0, NAMED);
+  const ids = shown.flatMap((party) => partyEntity(party)?.id ?? []).join(',');
+  const names =
+    useKeyedLoad(ids === '' ? null : ids, () => resolveNames(ids.split(',').map(Number))).data ??
+    NO_NAMES;
+  if (list === null || wars === null) return null;
 
-  const named = showAll ? hit.opponents : hit.opponents.slice(0, AT_WAR_NAMED);
-  const more = hit.opponents.length - named.length;
-  const counts = [
-    hit.active > 0 ? t('wars.atWar.active', { count: hit.active }) : null,
-    hit.pending > 0 ? t('wars.atWar.pending', { count: hit.pending }) : null,
-  ].filter((part) => part !== null);
+  const hidden = wars.opponents.length - NAMED;
+  const active = t('wars.atWar.active', { count: wars.active });
+  const pending = t('wars.atWar.pending', { count: wars.pending });
 
   return (
     <>
-      <dt className={`${eyebrowClassName} text-warning`}>{t('wars.atWar.label')}</dt>
-      <dd className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <span className="tabular-nums">{counts.join(', ')}</span>
-        <ul className="contents">
-          {named.map((party, index) => (
-            <li key={`${party.allianceId ?? ''}:${party.corporationId ?? ''}`} className="min-w-0">
-              <Opponent party={party} />
-              {index < named.length - 1 || more > 0 ? ',' : ''}
+      <dt className={`${statusWordClassName} text-warning`}>{t('wars.atWar.label')}</dt>
+      <dd className="min-w-0 space-y-1">
+        <p className="tabular-nums">
+          {wars.active > 0 && wars.pending > 0
+            ? t('wars.atWar.both', { active, pending })
+            : t('wars.atWar.one', { part: wars.active > 0 ? active : pending })}
+        </p>
+        <ul id={listId} className="flex flex-wrap gap-x-3 gap-y-1">
+          {shown.map((party) => (
+            <li key={warPartyKey(party)} className="min-w-0">
+              <Opponent party={party} names={names} />
             </li>
           ))}
         </ul>
-        {more > 0 && (
-          <button type="button" onClick={() => setShowAll(true)} className={inlineLinkClassName}>
-            {t('wars.atWar.more', { count: more })}
+        {hidden > 0 && (
+          <button
+            type="button"
+            aria-expanded={showAll}
+            aria-controls={listId}
+            onClick={() => setShowAll((open) => !open)}
+            className={textActionClassName('min-h-6 w-fit')}
+          >
+            {showAll ? t('wars.atWar.fewer') : t('wars.atWar.more', { count: hidden })}
           </button>
         )}
-        <DataAgeBadge
-          date={new Date(list.updatedAt)}
-          note={t('wars.atWar.ageNote')}
-          alwaysVisible
-        />
+        <p className="text-xs text-text-dim">
+          {t('wars.atWar.listAge', { age: formatAge(now - list.updatedAt, t) })}
+        </p>
       </dd>
     </>
   );
