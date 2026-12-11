@@ -218,6 +218,9 @@ Decals are a second kind of file: `decals/<hull>__<faction>.<hash>.webp`, one at
 listed under `decals` in `skins.json` with each decal's box transform. The faction's logos (`primary_logo` and the other `usage` 6 decals) take their textures from the faction file's
 `logoSet`, picked by the decal's `logoType`, which is why an atlas is per faction. A decal whose placement the reader
 cannot parse is left out; the build lists a hull whose decal textures cannot be read as a problem.
+Glow decals (`usage` 4 and 5: the barges' dashed dome rings and drone bay light bar, 1,705 at rest across 364 hull files) are not drawn:
+the reader does not parse their `glowColorType` and `parameters`, and they carry a `DecalGlowMap` in place of an albedo. See
+`docs/context/decisions/20261211-153524-the-barges-glow-decals-are-the-dome-rings.md`.
 
 Plane textures are a third kind of file: `planes/<name>-<path hash>.<content hash>.webp`, one per client texture
 whatever hulls use it (about 35), in colour, lossless, at the texture's own size. A set in `planes` names three of
