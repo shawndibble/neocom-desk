@@ -153,7 +153,11 @@ class Reader {
 
 export function readSpriteSets(bytes) {
   const hull = new Reader(bytes).object();
-  return (hull?.spriteSets ?? []).map((set) => ({ name: set.name, items: set.items ?? [] }));
+  return (hull?.spriteSets ?? []).map((set) => ({
+    name: set.name,
+    skinned: set.skinned === true,
+    items: set.items ?? [],
+  }));
 }
 
 export function readControllers(bytes) {
@@ -163,7 +167,7 @@ export function readControllers(bytes) {
 
 export function readAttachedBones(bytes) {
   const hull = new Reader(bytes).object();
-  return [hull?.spriteSets, hull?.spotlightSets, hull?.planeSets]
+  return [hull?.spotlightSets, hull?.planeSets]
     .flatMap((sets) => sets ?? [])
     .filter((set) => set.skinned === true)
     .flatMap((set) => (set.items ?? []).map((item) => item.boneIndex ?? 0));

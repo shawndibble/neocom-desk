@@ -317,6 +317,19 @@ describe('hullSpins', () => {
     expect(held).toBe(2);
   });
 
+  it('tells what each light follows: the turn of its bone, or nothing on a still or held bone', () => {
+    const all = { bones, base, layer: null, drawn: [0, 1], size: 50 };
+    const { follows, spins } = hullSpins({ ...all, lights: [0, 1, 2, 3, null] });
+    expect(follows[0]).toBeNull();
+    expect(follows[1]).toBe(spins[1]);
+    close(follows[2].pivot, [5, 0, 0], 3);
+    close(follows[3].axis, [0, 1, 0]);
+    expect(follows[4]).toBeNull();
+    const held = hullSpins({ ...all, lights: [1, 2, 3], attached: [2] });
+    expect(held.follows).toEqual([null, null, held.follows[2]]);
+    expect(held.follows[2]).not.toBeNull();
+  });
+
   it('holds still the turning bone that carries the bone something is attached to', () => {
     const all = { bones, base, layer: null, drawn: [0, 1, 2, 3], size: 50 };
     const { spins, held } = hullSpins({ ...all, attached: [2] });
@@ -528,6 +541,22 @@ describe('spinEntry', () => {
   it('numbers the turning bones from 1, one for bones that turn as one, and rounds them', () => {
     const { entry } = spinEntry([null, spin(9), spin(4), spin(4)], source, shown([0, 1, 2, 0]));
     expect(entry).toEqual({ bones: [[4, 0, 0.1235, 0, 0, 1, 0.5]], vertices: [0, 1, 1, 2, 0, 1] });
+  });
+
+  it('lists what each light follows as runs, and keeps a turn only a light follows', () => {
+    const spins = [null, spin(9), spin(4), spin(4)];
+    const { entry } = spinEntry(spins, source, shown([0, 1]), [null, spin(4), spin(4), spin(9)]);
+    expect(entry.bones).toEqual([
+      [9, 0, 0.1235, 0, 0, 1, 0.5],
+      [4, 0, 0.1235, 0, 0, 1, 0.5],
+    ]);
+    expect(entry.vertices).toEqual([0, 1, 2, 1]);
+    expect(entry.lights).toEqual([0, 1, 2, 2, 1, 1]);
+  });
+
+  it('lists no lights when none follows a turn', () => {
+    const { entry } = spinEntry([null, null, spin(4), null], source, shown([0, 1]), [null, null]);
+    expect(entry).toEqual({ bones: [[4, 0, 0.1235, 0, 0, 1, 0.5]], vertices: [0, 1, 1, 1] });
   });
 
   it('has no entry when no shown vertex turns', () => {

@@ -14,6 +14,19 @@ describe('unpackSpins', () => {
     expect(spins!.turns).toHaveLength((MAX_SPINS + 1) * 4);
   });
 
+  it('gives each light the bone it follows, and none where the entry lists none', () => {
+    const entry = { bones: [rotor, fan], vertices: [0, 5] };
+    expect([...unpackSpins({ ...entry, lights: [0, 2, 2, 1, 1, 1] }, 5)!.lights]).toEqual([
+      0, 0, 2, 1,
+    ]);
+    expect([...unpackSpins(entry, 5)!.lights]).toEqual([]);
+  });
+
+  it('is nothing when a light names a bone the entry does not list', () => {
+    expect(unpackSpins({ bones: [rotor], vertices: [0, 5], lights: [2, 1] }, 5)).toBeNull();
+    expect(unpackSpins({ bones: [rotor], vertices: [0, 5], lights: [1] }, 5)).toBeNull();
+  });
+
   it('is nothing without an entry', () => {
     expect(unpackSpins(null, 5)).toBeNull();
     expect(unpackSpins(undefined, 5)).toBeNull();

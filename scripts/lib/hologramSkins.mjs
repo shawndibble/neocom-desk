@@ -393,8 +393,10 @@ export function pickCones(sets, centre, size) {
     ]);
 }
 
-export function pickLights(sets, centre, size) {
-  const items = sets.find((set) => /^primary/.test(set.name))?.items ?? [];
+const primaryLights = (sets) => sets.find((set) => /^primary/.test(set.name));
+
+function shownLights(sets) {
+  const items = primaryLights(sets)?.items ?? [];
   const seen = new Set();
   return items
     .filter((item) => item.position && (item.maxScale?.[0] ?? 0) >= MIN_LIGHT_SCALE)
@@ -405,14 +407,22 @@ export function pickLights(sets, centre, size) {
       return true;
     })
     .sort((a, b) => b.maxScale[0] - a.maxScale[0])
-    .slice(0, MAX_LIGHTS)
-    .map((item) => [
-      ...item.position.map((value, axis) => round4((value - centre[axis]) / size)),
-      round4(item.maxScale[0] / size),
-      item.colorType ?? 0,
-      item.blinkRate?.[0] ?? 0,
-      item.blinkPhase?.[0] ?? 0,
-    ]);
+    .slice(0, MAX_LIGHTS);
+}
+
+export function lightBones(sets) {
+  const skinned = primaryLights(sets)?.skinned === true;
+  return shownLights(sets).map((item) => (skinned ? (item.boneIndex ?? 0) : null));
+}
+
+export function pickLights(sets, centre, size) {
+  return shownLights(sets).map((item) => [
+    ...item.position.map((value, axis) => round4((value - centre[axis]) / size)),
+    round4(item.maxScale[0] / size),
+    item.colorType ?? 0,
+    item.blinkRate?.[0] ?? 0,
+    item.blinkPhase?.[0] ?? 0,
+  ]);
 }
 
 const MAX_DECALS = 16;

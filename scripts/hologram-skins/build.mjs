@@ -22,6 +22,7 @@ import {
   pickDecals,
   pickCones,
   pickLights,
+  lightBones,
   parseFactionColors,
   parseFactionLogos,
   SET_MAPS,
@@ -220,6 +221,7 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
         mesh,
         show,
         attached: readAttachedBones(hullBytes),
+        lights: lightBones(readSpriteSets(hullBytes)),
       });
       heldBones += spins.held ?? 0;
       if (spins.entry) hullSpins[hullName] = spins.entry;

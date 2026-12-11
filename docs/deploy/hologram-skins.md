@@ -129,10 +129,11 @@ would drop every other ship's skin. Always upload the output of a full build.
 - The materials are read from `res:/dx9/model/spaceobjectfactory/materials/<name>.black`; a layout change in
   those files shows up as `unexpected layout` lines for every material.
 
-- The build's last summary line counts the hulls with turning parts (33 at the time of writing), those whose
-  parts move another way and stay still, and the turning bones held still because a light, spotlight, plane or
-  engine glow is attached to them (23). The last is expected, not a problem. `skins.json` lists the first under `spins`: per hull, `bones` (pivot,
-  axis, radians a second) and `vertices` (bone and count pairs over the hull's vertices). The client ignores an
+- The build's last summary line counts the hulls with turning parts (40 at the time of writing), those whose
+  parts move another way and stay still, and the turning bones held still because a spotlight, plane or engine
+  glow is attached to them (2). The last is expected, not a problem. `skins.json` lists the first under `spins`: per hull, `bones` (pivot,
+  axis, radians a second) and `vertices` (bone and count pairs over the hull's vertices), and `lights` where a
+  light rides a turning part (bone and count pairs over the hull's `lights`). The client ignores an
   entry whose counts do not add up to the hull it has, so a package ahead of or behind the skins shows a still ship.
   Open a Rifter or a Stabber and watch the rotors turn.
 

@@ -22,20 +22,30 @@ vec4 project(vec3 point) {
 }
 `;
 type Shaders = readonly [vertex: string, fragment: string];
-const spin = `
-layout(location = 3) in float bone;
+const spinOf = `
 uniform vec3 spinPivots[${MAX_SPINS + 1}];
 uniform vec4 spinTurns[${MAX_SPINS + 1}];
 
-vec3 turned(vec3 arm) {
-  vec4 turn = spinTurns[int(bone)];
+vec3 turnedBy(vec3 arm, int index) {
+  vec4 turn = spinTurns[index];
   float along = cos(turn.w);
   return arm * along + cross(turn.xyz, arm) * sin(turn.w) + turn.xyz * dot(turn.xyz, arm) * (1.0 - along);
 }
 
+vec3 placedBy(vec3 position, int index) {
+  vec3 pivot = spinPivots[index];
+  return pivot + turnedBy(position - pivot, index);
+}
+`;
+const spin = `
+layout(location = 3) in float bone;
+${spinOf}
+vec3 turned(vec3 arm) {
+  return turnedBy(arm, int(bone));
+}
+
 vec3 placed(vec3 position) {
-  vec3 pivot = spinPivots[int(bone)];
-  return pivot + turned(position - pivot);
+  return placedBy(position, int(bone));
 }
 `;
 const fullScreen = `${common}
@@ -145,18 +155,22 @@ export const lightShaders: Shaders = [
 uniform vec4 spots[64];
 uniform vec4 looks[64];
 uniform float time;
+uniform vec3 centre;
+uniform float size;
+${spinOf}
 out vec2 at;
 out vec3 hue;
 out float level;
 void main() {
   vec4 spot = spots[gl_InstanceID];
   vec3 look = looks[gl_InstanceID].xyz;
+  spot.xyz = (placedBy(spot.xyz * size + centre, int(looks[gl_InstanceID].w)) - centre) / size;
   vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2.0 - 1.0;
   vec3 toEye = normalize(eye - spot.xyz);
   vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), toEye));
   vec3 up = cross(toEye, side);
-  float size = min(spot.w, 0.08) * 0.14;
-  vec3 point = spot.xyz + toEye * size + (side * corner.x + up * corner.y) * size;
+  float reach = min(spot.w, 0.08) * 0.14;
+  vec3 point = spot.xyz + toEye * reach + (side * corner.x + up * corner.y) * reach;
   float kind = look.x;
   hue = kind == 1.0 ? vec3(1.0, 0.12, 0.08) : kind == 7.0 ? vec3(1.0, 0.7, 0.35) : vec3(0.78, 0.9, 1.0);
   float rate = look.y;

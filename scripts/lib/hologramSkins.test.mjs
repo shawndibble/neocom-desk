@@ -15,6 +15,7 @@ import {
   UNKNOWN_SURFACE,
   findEngines,
   pickLights,
+  lightBones,
   pickDecals,
   pickCones,
   parseFactionLogos,
@@ -451,6 +452,17 @@ describe('pickLights', () => {
   it('drops tiny and duplicate lights', () => {
     const sets = [{ name: 'primary', items: [light(1, 0.1), light(5, 3), light(5, 3)] }];
     expect(pickLights(sets, [0, 0, 0], 1)).toHaveLength(1);
+  });
+
+  it('names the bone of each picked light of a skinned set, in the order they are picked', () => {
+    const skinned = {
+      name: 'primary',
+      skinned: true,
+      items: [light(1, 2, { boneIndex: 3 }), light(2, 0.1, { boneIndex: 4 }), light(5, 6)],
+    };
+    expect(lightBones([skinned])).toEqual([0, 3]);
+    expect(lightBones([{ ...skinned, skinned: false }])).toEqual([null, null]);
+    expect(lightBones([{ name: 'police', skinned: true, items: [light(1, 3)] }])).toEqual([]);
   });
 
   it('gives nothing without a primary set', () => {

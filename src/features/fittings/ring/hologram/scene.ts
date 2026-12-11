@@ -89,6 +89,9 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   gl.uniform1i(programs.skin.uniform('surface'), 6);
   gl.uniform3fv(programs.skin.uniform('shadowRight'), SHADOW_RIGHT);
   gl.uniform3fv(programs.skin.uniform('shadowUp'), SHADOW_UP);
+  gl.useProgram(programs.light.program);
+  gl.uniform3fv(programs.light.uniform('centre'), hull.centre);
+  gl.uniform1f(programs.light.uniform('size'), hull.size);
   gl.useProgram(programs.shadow.program);
   gl.uniform3fv(programs.shadow.uniform('centre'), hull.centre);
   gl.uniform1f(programs.shadow.uniform('size'), hull.size);
@@ -112,11 +115,13 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   gl.readBuffer(gl.NONE);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   const triangleCount = hull.parts.reduce((sum, { triangles }) => sum + triangles, 0);
-  const spinPrograms = [programs.hull, programs.skin, programs.shadow].map((spun) => ({
-    program: spun.program,
-    pivots: spun.uniform('spinPivots'),
-    turns: spun.uniform('spinTurns'),
-  }));
+  const spinPrograms = [programs.hull, programs.skin, programs.shadow, programs.light].map(
+    (spun) => ({
+      program: spun.program,
+      pivots: spun.uniform('spinPivots'),
+      turns: spun.uniform('spinTurns'),
+    })
+  );
   const boneBuffer = gl.createBuffer();
   let spins: Spins | null = null;
   let turning = false;
@@ -359,8 +364,14 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       const lights = skin.lights.slice(0, 64);
       lightCount = lights.length;
       spots = lights.flatMap(([x, y, z, size]) => [x, y, z, size]);
-      looks = lights.flatMap(([, , , , kind, rate, phase]) => [kind, rate, phase, 0]);
       spins = unpackSpins(skin.spins, hull.vertices);
+      const followed = spins?.lights;
+      looks = lights.flatMap(([, , , , kind, rate, phase], i) => [
+        kind,
+        rate,
+        phase,
+        followed?.[i] ?? 0,
+      ]);
       if (spins === null) {
         gl.disableVertexAttribArray(3);
       } else {

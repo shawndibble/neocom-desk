@@ -61,7 +61,16 @@ export function createLoopReader(open, exists) {
   };
 }
 
-export function readSpins({ readGr2, hull, played, geometry, mesh, show, attached = [] }) {
+export function readSpins({
+  readGr2,
+  hull,
+  played,
+  geometry,
+  mesh,
+  show,
+  attached = [],
+  lights = [],
+}) {
   if (!hull.isSkinned || (!played.base && !played.layer)) return {};
   const file = readGr2(geometry);
   const animations = file.get('Animations') ?? [];
@@ -100,20 +109,22 @@ export function readSpins({ readGr2, hull, played, geometry, mesh, show, attache
   const carrying = new Set(attached.map((index) => bound[index] ?? -1));
   for (const triangle of boosterTriangles(hull, detailed))
     for (const vertex of triangle) carrying.add(boneOf[vertex]);
-  const { spins, refused, held } = hullSpins({
+  const { spins, refused, held, follows } = hullSpins({
     bones,
     base,
     layer,
     drawn,
     size: mesh.size,
     attached: [...carrying],
+    lights: lights.map((index) => (index === null ? null : (bound[index] ?? null))),
   });
   if (refused) return { refused };
-  if (spins.every((spin) => spin === null)) return { held };
+  if ([...spins, ...follows].every((spin) => spin === null)) return { held };
   const { entry, unclear, missing } = spinEntry(
     spins,
     mesh.vertices.map((vertex, i) => ({ ...vertex, bone: boneOf[i] })),
-    show()
+    show(),
+    follows
   );
   if (!entry) return { held };
   if (missing > 0) return { problem: `${missing} shown vertices are not in its mesh` };

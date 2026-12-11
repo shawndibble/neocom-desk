@@ -220,7 +220,7 @@ export function controllerLoops(bytes) {
   };
 }
 
-export function hullSpins({ bones, base, layer, drawn, size, attached = [] }) {
+export function hullSpins({ bones, base, layer, drawn, size, attached = [], lights = [] }) {
   const loopOf = (bone) => (bone.layered && layer?.tracks.has(bone.name) ? layer : base);
   const trackOf = (bone) => loopOf(bone)?.tracks.get(bone.name);
   const local = (bone, time) => {
@@ -277,22 +277,28 @@ export function hullSpins({ bones, base, layer, drawn, size, attached = [] }) {
   const spins = bones.map(() => null);
   for (const index of drawn) {
     const { fit, refused } = motionOf(index);
-    if (refused) return { spins, refused, held: 0 };
+    if (refused) return { spins, refused, held: 0, follows: [] };
     if (fit !== 'still') spins[index] = fit;
   }
   const carrying = new Set();
   for (const bone of attached) for (let i = bone; i >= 0; i = bones[i].parent) carrying.add(i);
+  const isHeld = (index) => {
+    for (let i = index; i >= 0; i = bones[i].parent)
+      if (carrying.has(i) && motionOf(i).fit !== 'still') return true;
+    return false;
+  };
   let held = 0;
   for (let index = 0; index < spins.length; index++) {
-    if (spins[index] === null) continue;
-    for (let i = index; i >= 0; i = bones[i].parent) {
-      if (!carrying.has(i) || motionOf(i).fit === 'still') continue;
-      spins[index] = null;
-      held += 1;
-      break;
-    }
+    if (spins[index] === null || !isHeld(index)) continue;
+    spins[index] = null;
+    held += 1;
   }
-  return { spins, refused: null, held };
+  const follows = lights.map((index) => {
+    if (index === null || index < 0 || index >= bones.length || isHeld(index)) return null;
+    const { fit } = motionOf(index);
+    return fit && fit !== 'still' ? fit : null;
+  });
+  return { spins, refused: null, held, follows };
 }
 
 export function vertexBones(source, { origin, step, vertices, vertexData }) {
@@ -338,10 +344,10 @@ export function boneRuns(bones) {
 
 const rounded = (values, digits) => values.map((value) => Number(value.toFixed(digits)) + 0);
 
-export function spinEntry(spins, source, shown) {
+export function spinEntry(spins, source, shown, follows = []) {
   const rows = [];
   const numberOf = new Map();
-  const numbered = spins.map((spin) => {
+  const number = (spin) => {
     if (!spin) return 0;
     const row = [...rounded(spin.pivot, 4), ...rounded(spin.axis, 5), ...rounded([spin.rate], 6)];
     const key = row.join(',');
@@ -350,12 +356,16 @@ export function spinEntry(spins, source, shown) {
       numberOf.set(key, rows.length);
     }
     return numberOf.get(key);
-  });
+  };
+  const numbered = spins.map(number);
+  const followed = follows.map(number);
   const found = vertexBones(
     source.map((vertex) => ({ ...vertex, bone: numbered[vertex.bone] })),
     shown
   );
-  const used = [...new Set(found.bones)].filter((bone) => bone > 0).sort((a, b) => a - b);
+  const used = [...new Set([...found.bones, ...followed])]
+    .filter((bone) => bone > 0)
+    .sort((a, b) => a - b);
   const renumbered = new Map(used.map((bone, i) => [bone, i + 1]));
   return {
     unclear: found.unclear,
@@ -366,6 +376,9 @@ export function spinEntry(spins, source, shown) {
         : {
             bones: used.map((bone) => rows[bone - 1]),
             vertices: boneRuns(found.bones.map((bone) => renumbered.get(bone) ?? 0)),
+            ...(followed.some((bone) => bone > 0)
+              ? { lights: boneRuns(followed.map((bone) => renumbered.get(bone) ?? 0)) }
+              : {}),
           },
   };
 }
