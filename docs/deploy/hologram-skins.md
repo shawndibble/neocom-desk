@@ -218,9 +218,13 @@ Decals are a second kind of file: `decals/<hull>__<faction>.<hash>.webp`, one at
 listed under `decals` in `skins.json` with each decal's box transform. The faction's logos (`primary_logo` and the other `usage` 6 decals) take their textures from the faction file's
 `logoSet`, picked by the decal's `logoType`, which is why an atlas is per faction. A decal whose placement the reader
 cannot parse is left out; the build lists a hull whose decal textures cannot be read as a problem.
-Glow decals (`usage` 4 and 5: the barges' dashed dome rings and drone bay light bar, 1,705 at rest across 364 hull files) are not drawn:
-the reader does not parse their `glowColorType` and `parameters`, and they carry a `DecalGlowMap` in place of an albedo. See
-`docs/context/decisions/20261211-153524-the-barges-glow-decals-are-the-dome-rings.md`.
+Glow decals (`usage` 4 cylindrical and 5 flat: the barges' dashed dome rings and drone bay light bar, 1,705 at rest across 364 hull files) are built for
+the hulls in `GLOW_DECAL_HULLS` (`scripts/hologram-skins/build.mjs`, the six barges and exhumers); add a hull name there to widen it. They are not in `decals`:
+`glows.<hull>` lists sets of two plane textures (the `DecalTransparencyMap`, then the `DecalGlowMap`, both in `planes/`) with 20 numbers a decal (the box
+transform, 1 for cylindrical, the mask's repeats, scroll x and y, turn, offset x and y, tint slot), and `glowTints.<hull>__<faction>` gives each slot's light
+(the faction colour named by `glowColorType`, times `DecalIntensityData`, squared for a flat decal). Sets with a `visibilityGroup` are left out, and a hull
+keeps at most 16. The client adds them as light over the hull (`glowLayer.ts`). See
+`docs/context/decisions/20261211-171835-glow-decals-draw-at-rest-on-the-six.md`.
 
 Plane textures are a third kind of file: `planes/<name>-<path hash>.<content hash>.webp`, one per client texture
 whatever hulls use it (about 35), in colour, lossless, at the texture's own size. A set in `planes` names three of

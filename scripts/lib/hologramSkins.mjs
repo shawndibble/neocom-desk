@@ -484,44 +484,50 @@ export function parseFactionLogos(bytes) {
   return {};
 }
 
+export const decalTexture = (item, name) =>
+  item.textures?.find((texture) => texture.name === name)?.resFilePath;
+
+export const isPlacedDecal = (item) =>
+  Boolean(item.position) &&
+  item.rotation?.length === 4 &&
+  item.scaling?.every((value) => value !== 0) === true;
+
+export function decalBox(item, centre, size) {
+  const rotation = rotationRows(item.rotation);
+  const toLocal = [0, 1, 2].map((row) => [0, 1, 2].map((column) => rotation[column][row]));
+  const extent = item.scaling.map((value) => value * HALF_EXTENT_TO_WIDTH);
+  const rows = toLocal.flatMap((axis, k) => [
+    ...axis.map((value) => round5((value * size) / extent[k])),
+    round5(
+      axis.reduce((sum, value, i) => sum + value * (centre[i] - item.position[i]), 0) / extent[k] +
+        0.5
+    ),
+  ]);
+  return { rows, axis: toLocal[0].map(round5) };
+}
+
 export function pickDecals(sets, centre, size, logos = {}) {
   const items = sets.find((set) => !set.visibilityGroup && /^primary/.test(set.name))?.items ?? [];
   return items
-    .filter(
-      (item) =>
-        item.position && item.rotation?.length === 4 && item.scaling?.every((value) => value !== 0)
-    )
+    .filter(isPlacedDecal)
     .map((item) => {
       const isLogo = item.usage === LOGO_USAGE;
       const logo = isLogo ? logos[LOGO_NAMES[item.logoType ?? 0]] : undefined;
       return {
         item,
         isLogo,
-        albedo:
-          logo?.albedo ?? item.textures?.find(({ name }) => name === 'DecalAlbedoMap')?.resFilePath,
-        mask:
-          logo?.mask ??
-          item.textures?.find(({ name }) => name === 'DecalTransparencyMap')?.resFilePath,
-        fresnel:
-          logo?.fresnel ??
-          item.textures?.find(({ name }) => name === 'DecalFresnelMap')?.resFilePath,
+        albedo: logo?.albedo ?? decalTexture(item, 'DecalAlbedoMap'),
+        mask: logo?.mask ?? decalTexture(item, 'DecalTransparencyMap'),
+        fresnel: logo?.fresnel ?? decalTexture(item, 'DecalFresnelMap'),
       };
     })
     .filter(({ albedo, mask }) => albedo && mask)
     .sort((a, b) => Number(b.isLogo) - Number(a.isLogo))
     .slice(0, MAX_DECALS)
-    .map(({ item, albedo, mask, fresnel }) => {
-      const rotation = rotationRows(item.rotation);
-      const toLocal = [0, 1, 2].map((row) => [0, 1, 2].map((column) => rotation[column][row]));
-      const extent = item.scaling.map((value) => value * HALF_EXTENT_TO_WIDTH);
-      const rows = toLocal.flatMap((axis, k) => [
-        ...axis.map((value) => round5((value * size) / extent[k])),
-        round5(
-          axis.reduce((sum, value, i) => sum + value * (centre[i] - item.position[i]), 0) /
-            extent[k] +
-            0.5
-        ),
-      ]);
-      return { albedo, mask, fresnel, rows, axis: toLocal[0].map(round5) };
-    });
+    .map(({ item, albedo, mask, fresnel }) => ({
+      albedo,
+      mask,
+      fresnel,
+      ...decalBox(item, centre, size),
+    }));
 }

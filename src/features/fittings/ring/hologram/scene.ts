@@ -9,6 +9,7 @@ import {
 } from './gl';
 import { areaDraws } from './areaDraws';
 import { createEffectLayer } from './effectLayer';
+import { createGlowLayer } from './glowLayer';
 import type { Files } from './load';
 import { createPlaneLayer } from './planeLayer';
 import { packPointLights } from './pointLights';
@@ -82,6 +83,7 @@ export function createScene(
   const light = createLightBuffer(gl);
   const planes = createPlaneLayer(gl);
   const effects = createEffectLayer(gl);
+  const glows = createGlowLayer(gl, hull);
   const textures = {
     nebula: createTexture(gl, nebula),
     normalMaps: normalMaps.map((image) => createTexture(gl, [image])),
@@ -152,7 +154,7 @@ export function createScene(
     turns: spun.uniform('boneTurns'),
     shifts: spun.uniform('boneShifts'),
   });
-  const spinPrograms = [programs.hull, programs.skin, programs.shadow].map(posedBy);
+  const spinPrograms = [programs.hull, programs.skin, programs.shadow, glows.program].map(posedBy);
   const lightProgram = posedBy(programs.light);
   const lightPose = stillPose(MAX_LIGHT_BONES);
   let lightBones = new Uint8Array(0);
@@ -336,6 +338,7 @@ export function createScene(
     gl.enable(gl.DEPTH_TEST);
     drawPaint(select, colors);
     const scroll = live.animating ? time : 0;
+    glows.draw(select, scroll, fill * fill, triangleCount);
     planes.draw(select, scroll, fill * fill);
     effects.draw(select, scroll, fill * fill);
     light.resolve();
@@ -453,6 +456,7 @@ export function createScene(
       gl.uniform4fv(programs.skin.uniform('pointSpots'), pointLights.spots);
       gl.uniform3fv(programs.skin.uniform('pointHues'), pointLights.hues);
       planes.set(skin.planes, skin.planeTints);
+      glows.set(skin.glows, skin.glowTints);
       effects.set(skin.effects);
       renderShadow();
       return reach;

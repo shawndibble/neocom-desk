@@ -71,6 +71,8 @@ const members = {
   translation: 3,
   lowestLodVisible: 'uint',
   buildFilter: 'uint',
+  glowColorType: 'uint',
+  value: 4,
 };
 
 const classes = new Set([
@@ -89,6 +91,7 @@ const classes = new Set([
   'EveSOFDataHullPlaneSetItem',
   'EveSOFDataHullChildSet',
   'EveSOFDataHullChildSetItem',
+  'EveSOFDataParameter',
 ]);
 
 export function parseHull(bytes) {

@@ -95,7 +95,7 @@ export function planeTints(tints, colors, factionPlanes) {
   });
 }
 
-export function planeEntries(picks, files, types, factionColors, factionPlanes) {
+export function planeEntries(picks, files, types, factionColors, factionPlanes, kind = 'plane') {
   const planes = {};
   const tints = {};
   const problems = [];
@@ -104,7 +104,7 @@ export function planeEntries(picks, files, types, factionColors, factionPlanes) 
       .filter((set) => set.maps.every((resPath) => files.has(resPath)))
       .map((set) => ({ ...set, maps: set.maps.map((resPath) => files.get(resPath)) }));
     if (drawn.length < sets.length)
-      problems.push(`${hull}: a plane set lacks a texture, so it is not drawn`);
+      problems.push(`${hull}: a ${kind} set lacks a texture, so it is not drawn`);
     if (drawn.length > 0) planes[hull] = drawn;
   }
   for (const [hull, faction] of types) {
@@ -112,7 +112,7 @@ export function planeEntries(picks, files, types, factionColors, factionPlanes) 
     if (!planes[hull] || tints[key]) continue;
     const colors = factionColors[faction];
     if (!colors && picks[hull].tints.some((tint) => 'type' in tint))
-      problems.push(`${key}: the faction has no colours, so its planes are black`);
+      problems.push(`${key}: the faction has no colours, so its ${kind}s are black`);
     tints[key] = planeTints(picks[hull].tints, colors ?? {}, factionPlanes[faction] ?? {});
   }
   return { planes, tints, problems };

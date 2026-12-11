@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   parseHull,
   readChildSets,
+  readDecalSets,
   readHazeSets,
   readControllers,
   readSpotlightSets,
@@ -16,6 +17,8 @@ const LISTS = new Set([
   'hazeSets',
   'items',
   'lights',
+  'decalSets',
+  'parameters',
 ]);
 
 function black(root) {
@@ -33,6 +36,7 @@ function black(root) {
   };
   const value = (name, content) => {
     if (LISTS.has(name)) return Buffer.concat([uint(content.length), ...content.map(object)]);
+    if (Array.isArray(content)) return Buffer.from(new Float32Array(content).buffer);
     if (typeof content === 'string') return index(content);
     if (typeof content === 'boolean') return Buffer.from([content ? 1 : 0]);
     return uint(content);
@@ -110,6 +114,61 @@ describe('a hull file', () => {
   it('keeps whether a sprite set is skinned, and its items', () => {
     expect(readSpriteSets(hull)).toEqual([
       { name: 'primary', skinned: true, items: [{ boneIndex: 1 }] },
+    ]);
+  });
+});
+
+describe('a glow decal', () => {
+  it('is read whole: its glow colour, and each parameter as a name and four numbers', () => {
+    const bytes = black([
+      'EveSOFDataHull',
+      {
+        name: 'oreba3_t2',
+        decalSets: [
+          item('EveSOFDataHullDecalSet', {
+            name: 'primary',
+            items: [
+              item('EveSOFDataHullDecalSetItem', {
+                name: 'GlowRotation_FU',
+                usage: 4,
+                glowColorType: 14,
+                boneIndex: 10,
+                parameters: [
+                  item('EveSOFDataParameter', {
+                    name: 'DecalTextureScaling',
+                    value: [0, 0.25, 0, 2.5],
+                  }),
+                  item('EveSOFDataParameter', { name: 'DecalTextureOffset' }),
+                ],
+                position: [0, -50.75, 57.5],
+                rotation: [0, 0, 0, 1],
+                scaling: [12.25, 14, 14],
+              }),
+            ],
+          }),
+        ],
+      },
+    ]);
+    expect(readDecalSets(parseHull(bytes))).toEqual([
+      {
+        name: 'primary',
+        visibilityGroup: undefined,
+        items: [
+          {
+            name: 'GlowRotation_FU',
+            usage: 4,
+            glowColorType: 14,
+            boneIndex: 10,
+            parameters: [
+              { name: 'DecalTextureScaling', value: [0, 0.25, 0, 2.5] },
+              { name: 'DecalTextureOffset' },
+            ],
+            position: [0, -50.75, 57.5],
+            rotation: [0, 0, 0, 1],
+            scaling: [12.25, 14, 14],
+          },
+        ],
+      },
     ]);
   });
 });

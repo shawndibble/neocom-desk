@@ -56,6 +56,7 @@ import {
   parseFactionGroups,
 } from '../lib/hologramEffects.mjs';
 import { pickPointLights } from '../lib/hologramPointLights.mjs';
+import { pickGlows } from '../lib/hologramGlows.mjs';
 
 const USAGE = `Usage: node scripts/hologram-skins/build.mjs --hologram <checkout of EVEShipFit/hologram> [options]
 
@@ -176,6 +177,15 @@ const POINT_LIT_HULLS = [
   'soctf1_t1',
 ];
 const lightPicks = {};
+const GLOW_DECAL_HULLS = [
+  'oreba1_t1',
+  'oreba1_t2',
+  'oreba2_t1',
+  'oreba2_t2',
+  'oreba3_t1',
+  'oreba3_t2',
+];
+const glowPicks = {};
 const factionGroups = {};
 const sets = new Map();
 const problems = [];
@@ -216,6 +226,14 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     }
     try {
       hullDecals[hullName] = { sets: readDecalSets(sof()), centre, size };
+      if (GLOW_DECAL_HULLS.includes(hullName)) {
+        const picked = pickGlows(hullDecals[hullName].sets, centre, size);
+        if (picked.sets.length > 0) glowPicks[hullName] = picked;
+        if (picked.dropped > 0)
+          problems.push(
+            `${hullName}: ${picked.dropped} glow decals past the most a hull may carry`
+          );
+      }
     } catch (error) {
       problems.push(`${hullName}: its decals could not be read (${error.message})`);
     }
@@ -444,7 +462,10 @@ async function textureFiles(kind, listed) {
   return files;
 }
 
-const planeManifest = await textureManifest('plane', planeTextures(Object.values(planePicks)));
+const planeManifest = await textureManifest(
+  'plane',
+  planeTextures([...Object.values(planePicks), ...Object.values(glowPicks)])
+);
 const { picked: effectDraws, problems: effectPickProblems } = await pickEffects({
   reader: effectReader,
   picks: effectPicks,
@@ -540,6 +561,12 @@ const {
   problems: planeProblems,
 } = planeEntries(planePicks, planeFiles, Object.values(types), factionColors, factionPlanes);
 problems.push(...planeProblems);
+const {
+  planes: glows,
+  tints: glowTints,
+  problems: glowProblems,
+} = planeEntries(glowPicks, planeFiles, Object.values(types), factionColors, {}, 'glow decal');
+problems.push(...glowProblems);
 const effectFiles = await textureFiles('effect', effectManifest);
 const { effects, problems: effectProblems } = effectEntries(
   effectDraws,
@@ -571,6 +598,8 @@ await writeFile(
     decals: decalEntries,
     planes,
     planeTints: planeColors,
+    glows,
+    glowTints,
     effects,
     pointLights,
     factions,
