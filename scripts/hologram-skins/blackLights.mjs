@@ -8,6 +8,7 @@ const members = {
   shader: 'string',
   resFilePath: 'string',
   visibilityGroup: 'string',
+  path: 'string',
   buildClass: 'uint',
   impactEffectType: 'uint',
   index: 'uint',
@@ -70,6 +71,7 @@ const classes = new Set([
   'EveSOFDataHull',
   'EveSOFDataHullArea',
   'EveSOFDataTexture',
+  'EveSOFDataHullController',
   'EveSOFDataHullSpriteSet',
   'EveSOFDataHullSpriteSetItem',
   'EveSOFDataHullSpotlightSet',
@@ -149,22 +151,32 @@ class Reader {
   }
 }
 
-export function readSpriteSets(bytes) {
-  const hull = new Reader(bytes).object();
-  return (hull?.spriteSets ?? []).map((set) => ({ name: set.name, items: set.items ?? [] }));
+export function parseHull(bytes) {
+  return new Reader(bytes).object();
 }
 
-export function readSpotlightSets(bytes) {
-  const hull = new Reader(bytes).object();
+export function readSpriteSets(hull) {
+  return (hull?.spriteSets ?? []).map((set) => ({
+    name: set.name,
+    skinned: set.skinned === true,
+    items: set.items ?? [],
+  }));
+}
+
+export function readControllers(hull) {
+  return (hull?.controllers ?? []).flatMap((controller) => controller?.path ?? []);
+}
+
+export function readSpotlightSets(hull) {
   return (hull?.spotlightSets ?? []).map((set) => ({
     name: set.name,
+    skinned: set.skinned === true,
     visibilityGroup: set.visibilityGroup,
     items: set.items ?? [],
   }));
 }
 
-export function readDecalSets(bytes) {
-  const hull = new Reader(bytes).object();
+export function readDecalSets(hull) {
   return (hull?.decalSets ?? []).map((set) => ({
     name: set.name,
     visibilityGroup: set.visibilityGroup,
@@ -172,7 +184,6 @@ export function readDecalSets(bytes) {
   }));
 }
 
-export function readPlaneSets(bytes) {
-  const hull = new Reader(bytes).object();
+export function readPlaneSets(hull) {
   return (hull?.planeSets ?? []).map((set) => ({ ...set, items: set.items ?? [] }));
 }

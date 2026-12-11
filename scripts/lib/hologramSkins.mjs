@@ -256,7 +256,7 @@ export function triangleAreas(marked, triangles, step) {
   });
 }
 
-const HULL_STRIDE = 8;
+export const HULL_STRIDE = 8;
 
 export function hullTriangles({ indices, vertexData }) {
   const corner = (i) => {
@@ -276,14 +276,19 @@ export function areaTypesOf(runs) {
   );
 }
 
+export function runLengths(values) {
+  const runs = [];
+  for (const value of values) {
+    if (runs.at(-2) === value) runs[runs.length - 1] += 1;
+    else runs.push(value, 1);
+  }
+  return runs;
+}
+
 export function areaRuns(types, parts) {
   let at = 0;
   return parts.map((count) => {
-    const runs = [];
-    for (const type of types.slice(at, at + count)) {
-      if (runs.at(-2) === type) runs[runs.length - 1] += 1;
-      else runs.push(type, 1);
-    }
+    const runs = runLengths(types.slice(at, at + count));
     at += count;
     return runs;
   });
@@ -377,24 +382,35 @@ const MIN_LIGHT_SCALE = 0.4;
 
 const MAX_CONES = 8;
 
-export function pickCones(sets, centre, size) {
-  const items = sets.find((set) => !set.visibilityGroup && /^primary/.test(set.name))?.items ?? [];
-  return items
+const primaryCones = (sets) =>
+  sets.find((set) => !set.visibilityGroup && /^primary/.test(set.name));
+
+const shownCones = (sets) =>
+  (primaryCones(sets)?.items ?? [])
     .filter((item) => item.transform?.length === 16)
-    .slice(0, MAX_CONES)
-    .map(({ transform: m, coneIntensity, colorType }) => [
-      round4((m[12] - centre[0]) / size),
-      round4((m[13] - centre[1]) / size),
-      round4((m[14] - centre[2]) / size),
-      round4(m[10] / size),
-      round4(m[0] / size),
-      coneIntensity?.[0] ?? 0.2,
-      Math.min(Math.max((colorType ?? FIRST_SPOTLIGHT_TYPE) - FIRST_SPOTLIGHT_TYPE, 0), 2),
-    ]);
+    .slice(0, MAX_CONES);
+
+export function coneBones(sets) {
+  if (primaryCones(sets)?.skinned !== true) return [];
+  return shownCones(sets).map((item) => item.boneIndex ?? 0);
 }
 
-export function pickLights(sets, centre, size) {
-  const items = sets.find((set) => /^primary/.test(set.name))?.items ?? [];
+export function pickCones(sets, centre, size) {
+  return shownCones(sets).map(({ transform: m, coneIntensity, colorType }) => [
+    round4((m[12] - centre[0]) / size),
+    round4((m[13] - centre[1]) / size),
+    round4((m[14] - centre[2]) / size),
+    round4(m[10] / size),
+    round4(m[0] / size),
+    coneIntensity?.[0] ?? 0.2,
+    Math.min(Math.max((colorType ?? FIRST_SPOTLIGHT_TYPE) - FIRST_SPOTLIGHT_TYPE, 0), 2),
+  ]);
+}
+
+const primaryLights = (sets) => sets.find((set) => /^primary/.test(set.name));
+
+function shownLights(sets) {
+  const items = primaryLights(sets)?.items ?? [];
   const seen = new Set();
   return items
     .filter((item) => item.position && (item.maxScale?.[0] ?? 0) >= MIN_LIGHT_SCALE)
@@ -405,14 +421,22 @@ export function pickLights(sets, centre, size) {
       return true;
     })
     .sort((a, b) => b.maxScale[0] - a.maxScale[0])
-    .slice(0, MAX_LIGHTS)
-    .map((item) => [
-      ...item.position.map((value, axis) => round4((value - centre[axis]) / size)),
-      round4(item.maxScale[0] / size),
-      item.colorType ?? 0,
-      item.blinkRate?.[0] ?? 0,
-      item.blinkPhase?.[0] ?? 0,
-    ]);
+    .slice(0, MAX_LIGHTS);
+}
+
+export function lightBones(sets) {
+  const skinned = primaryLights(sets)?.skinned === true;
+  return shownLights(sets).map((item) => (skinned ? (item.boneIndex ?? 0) : null));
+}
+
+export function pickLights(sets, centre, size) {
+  return shownLights(sets).map((item) => [
+    ...item.position.map((value, axis) => round4((value - centre[axis]) / size)),
+    round4(item.maxScale[0] / size),
+    item.colorType ?? 0,
+    item.blinkRate?.[0] ?? 0,
+    item.blinkPhase?.[0] ?? 0,
+  ]);
 }
 
 const MAX_DECALS = 16;

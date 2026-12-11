@@ -106,8 +106,8 @@ export async function showShip(
         for (const bitmap of skinBitmaps(skin)) bitmap?.close();
         return;
       }
-      scene.setSkin(skin);
       alive = animate && !compact;
+      scene.setSkin(skin, alive);
       for (const bitmap of skinBitmaps(skin)) bitmap?.close();
       if (animate) {
         scene.setFill(0.0001);

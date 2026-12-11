@@ -1,0 +1,97 @@
+import { boosterTriangles, detailedMesh } from './boosters.mjs';
+import {
+  controllerLoops,
+  decodeCurve,
+  LAYER_MASK,
+  NO_TURNING_PARTS,
+  turningParts,
+} from '../lib/hologramSpins.mjs';
+
+const HEADER = 'CurveDataHeader_';
+const STILL_SCALES = new Set(['DaIdentity', 'DaConstant32f']);
+
+const plain = (value) =>
+  typeof value[0] === 'number' ? value : value.map((item) => item.get(item.names()[0])[0]);
+
+function rawCurve(curve) {
+  const data = curve.get('CurveData');
+  if (!data) throw new Error('an animation curve has no data');
+  const header = data.names().find((name) => name.startsWith(HEADER));
+  const raw = { format: header.slice(HEADER.length), degree: data.get(header).get('Degree')[0] };
+  for (const name of data.names()) if (name !== header) raw[name] = plain(data.get(name));
+  return raw;
+}
+
+function readLoop(animations, name) {
+  const animation = animations.find((candidate) => candidate.get('Name') === name);
+  if (!animation) return null;
+  const tracks = new Map();
+  for (const group of animation.get('TrackGroups')) {
+    for (const track of group.get('TransformTracks')) {
+      const scale = track.get('ScaleShearCurve').get('CurveData');
+      const scaleFormat = scale?.names().find((member) => member.startsWith(HEADER));
+      tracks.set(track.get('Name'), {
+        orientation: decodeCurve(rawCurve(track.get('OrientationCurve'))),
+        position: decodeCurve(rawCurve(track.get('PositionCurve'))),
+        scaled: !STILL_SCALES.has(scaleFormat?.slice(HEADER.length)),
+      });
+    }
+  }
+  return { duration: animation.get('Duration')[0], tracks };
+}
+
+export function createLoopReader(open, exists) {
+  const known = new Map();
+  const loopsOf = async (path) => {
+    const file = path.replace(/\.red$/i, '.black');
+    return exists(file) ? controllerLoops(await open(file)) : null;
+  };
+  return async function playedLoops(paths) {
+    const played = { base: null, layer: null, missing: [] };
+    for (const path of paths) {
+      if (!known.has(path)) known.set(path, loopsOf(path));
+      const loops = await known.get(path);
+      if (loops === null) played.missing.push(path);
+      played.base ??= loops?.base ?? null;
+      played.layer ??= loops?.layer ?? null;
+    }
+    return played;
+  };
+}
+
+export function readSpins({ file, hull, played, mesh, shown, attached = [], lights = [] }) {
+  if (!hull.isSkinned || (!played.base && !played.layer)) return NO_TURNING_PARTS;
+  const animations = file().get('Animations') ?? [];
+  const base = played.base ? readLoop(animations, played.base) : null;
+  const layer = played.layer ? readLoop(animations, played.layer) : null;
+  if (!base && !layer) return NO_TURNING_PARTS;
+  const bones = file()
+    .get('Skeletons')[0]
+    .get('Bones')
+    .map((bone) => {
+      const { position, orientation } = bone.get('Transform');
+      return {
+        name: bone.get('Name'),
+        parent: bone.get('ParentIndex')[0],
+        position,
+        orientation,
+        layered: (bone.get('ExtendedData')?.get(LAYER_MASK)?.[0] ?? 0) !== 0,
+      };
+    });
+  const detailed = detailedMesh(file().get('Meshes'));
+  return turningParts({
+    bones,
+    bindings: detailed.get('BoneBindings').map((binding) => binding.get('BoneName')),
+    vertexBindings: detailed
+      .get('PrimaryVertexData')
+      .get('Vertices')
+      .map((vertex) => vertex.get('BoneIndices')[0]),
+    engineVertices: boosterTriangles(hull, detailed).flat(),
+    mesh,
+    shown,
+    base,
+    layer,
+    attached,
+    lights,
+  });
+}

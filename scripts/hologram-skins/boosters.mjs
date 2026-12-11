@@ -11,6 +11,11 @@ function groupsOf(mesh) {
     .map((group) => ({ first: number(group, 'TriFirst'), length: number(group, 'TriCount') }));
 }
 
+export function detailedMesh(meshes) {
+  const triangleCount = (mesh) => groupsOf(mesh).reduce((sum, { length }) => sum + length, 0);
+  return meshes.find((detailed) => triangleCount(detailed) <= MAX_TRIANGLES) ?? meshes.at(-1);
+}
+
 export function hullFrame(hull) {
   return {
     centre: hull.shapeEllipsoidCenter ?? hull.boundingSphere.slice(0, 3),
@@ -20,23 +25,20 @@ export function hullFrame(hull) {
   };
 }
 
-export function readEngines(readGr2, hull, geometry) {
+function boosterAreas(hull) {
   const areas = [...(hull.opaqueAreas ?? []), ...(hull.transparentAreas ?? [])];
-  const boosters = areas.filter((area) => area.name === 'area_booster');
+  return areas.filter((area) => area.name === 'area_booster');
+}
+
+export function boosterTriangles(hull, mesh) {
+  const boosters = boosterAreas(hull);
   if (boosters.length === 0) return [];
-  const meshes = readGr2(geometry).get('Meshes');
-  const triangleCount = (mesh) => groupsOf(mesh).reduce((sum, { length }) => sum + length, 0);
-  const mesh = meshes.find((detailed) => triangleCount(detailed) <= MAX_TRIANGLES) ?? meshes.at(-1);
   const groups = groupsOf(mesh);
   const topology = mesh.get('PrimaryTopology');
   const indices = [
     ...topology.get('Indices').map((index) => number(index, 'Int32')),
     ...topology.get('Indices16').map((index) => number(index, 'Int16') & 0xffff),
   ];
-  const vertices = mesh
-    .get('PrimaryVertexData')
-    .get('Vertices')
-    .map((vertex) => vertex.get('Position'));
   const triangles = [];
   for (const { index = 0, count = 1 } of boosters) {
     for (const { first, length } of groups.slice(index, index + count)) {
@@ -45,6 +47,18 @@ export function readEngines(readGr2, hull, geometry) {
       }
     }
   }
+  return triangles;
+}
+
+export function readEngines(file, hull) {
+  if (boosterAreas(hull).length === 0) return [];
+  const mesh = detailedMesh(file().get('Meshes'));
+  const triangles = boosterTriangles(hull, mesh);
+  if (triangles.length === 0) return [];
+  const vertices = mesh
+    .get('PrimaryVertexData')
+    .get('Vertices')
+    .map((vertex) => vertex.get('Position'));
   const { centre, size } = hullFrame(hull);
   const round = (value) => Math.round(value * 10000) / 10000;
   return findEngines(vertices, triangles).map(({ position, radius }) => [

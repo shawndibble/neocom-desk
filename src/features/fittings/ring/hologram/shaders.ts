@@ -1,3 +1,6 @@
+import { MAX_SPINS } from './spins';
+
+export const MAX_LIGHTS = 64;
 const common = `#version 300 es
 precision highp float;
 
@@ -21,6 +24,32 @@ vec4 project(vec3 point) {
 }
 `;
 type Shaders = readonly [vertex: string, fragment: string];
+const spinOf = `
+uniform vec3 spinPivots[${MAX_SPINS + 1}];
+uniform vec4 spinTurns[${MAX_SPINS + 1}];
+
+vec3 turnedBy(vec3 arm, int index) {
+  vec4 turn = spinTurns[index];
+  float along = cos(turn.w);
+  return arm * along + cross(turn.xyz, arm) * sin(turn.w) + turn.xyz * dot(turn.xyz, arm) * (1.0 - along);
+}
+
+vec3 placedBy(vec3 position, int index) {
+  vec3 pivot = spinPivots[index];
+  return pivot + turnedBy(position - pivot, index);
+}
+`;
+const spin = `
+layout(location = 3) in float bone;
+${spinOf}
+vec3 turned(vec3 arm) {
+  return turnedBy(arm, int(bone));
+}
+
+vec3 placed(vec3 position) {
+  return placedBy(position, int(bone));
+}
+`;
 const fullScreen = `${common}
 out vec2 at;
 void main() {
@@ -61,14 +90,15 @@ export const hullShaders: Shaders = [
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 normal;
 layout(location = 2) in vec2 uv;
+${spin}
 uniform vec3 centre;
 uniform float size;
 out vec3 point;
 out vec3 smoothNormal;
 out vec2 at;
 void main() {
-  point = (position - centre) / size;
-  smoothNormal = normal;
+  point = (placed(position) - centre) / size;
+  smoothNormal = turned(normal);
   at = uv;
   gl_Position = project(point);
 }`,
@@ -103,6 +133,7 @@ export const shadowShaders: Shaders = [
   `#version 300 es
 precision highp float;
 layout(location = 0) in vec3 position;
+${spin}
 uniform vec3 centre;
 uniform float size;
 uniform float reach;
@@ -110,7 +141,7 @@ uniform vec3 shadowRight;
 uniform vec3 shadowUp;
 uniform vec3 keyDirection;
 void main() {
-  vec3 point = (position - centre) / size;
+  vec3 point = (placed(position) - centre) / size;
   vec3 lp = vec3(dot(point, shadowRight), dot(point, shadowUp), dot(point, keyDirection)) / (reach * 1.05);
   gl_Position = vec4(lp.xy, -lp.z, 1.0);
 }`,
@@ -123,21 +154,26 @@ void main() {
 ];
 export const lightShaders: Shaders = [
   `${common}
-uniform vec4 spots[64];
-uniform vec4 looks[64];
+uniform vec4 spots[${MAX_LIGHTS}];
+uniform vec4 looks[${MAX_LIGHTS}];
 uniform float time;
+uniform vec3 centre;
+uniform float size;
+${spinOf}
 out vec2 at;
 out vec3 hue;
 out float level;
 void main() {
   vec4 spot = spots[gl_InstanceID];
   vec3 look = looks[gl_InstanceID].xyz;
+  int follows = int(looks[gl_InstanceID].w);
+  if (follows > 0) spot.xyz = (placedBy(spot.xyz * size + centre, follows) - centre) / size;
   vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2.0 - 1.0;
   vec3 toEye = normalize(eye - spot.xyz);
   vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), toEye));
   vec3 up = cross(toEye, side);
-  float size = min(spot.w, 0.08) * 0.14;
-  vec3 point = spot.xyz + toEye * size + (side * corner.x + up * corner.y) * size;
+  float reach = min(spot.w, 0.08) * 0.14;
+  vec3 point = spot.xyz + toEye * reach + (side * corner.x + up * corner.y) * reach;
   float kind = look.x;
   hue = kind == 1.0 ? vec3(1.0, 0.12, 0.08) : kind == 7.0 ? vec3(1.0, 0.7, 0.35) : vec3(0.78, 0.9, 1.0);
   float rate = look.y;
@@ -264,20 +300,27 @@ export const skinShaders: Shaders = [
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 normal;
 layout(location = 2) in vec2 uv;
+${spin}
 uniform vec3 centre;
 uniform float size;
 out vec3 point;
+out vec3 rest;
 out vec3 smoothNormal;
+out vec3 restNormal;
 out vec2 at;
 void main() {
-  point = (position - centre) / size;
-  smoothNormal = normal;
+  point = (placed(position) - centre) / size;
+  rest = (position - centre) / size;
+  smoothNormal = turned(normal);
+  restNormal = normal;
   at = uv;
   gl_Position = project(point);
 }`,
   `${common}
 in vec3 point;
+in vec3 rest;
 in vec3 smoothNormal;
+in vec3 restNormal;
 in vec2 at;
 uniform sampler2D normalMap;
 uniform sampler2D skin;
@@ -398,8 +441,8 @@ vec3 sheen(vec3 fresnel, float roughness, vec3 normal, vec3 toEye, vec3 toLight)
 }
 
 void main() {
-  float height = clamp(point.y / (2.0 * reach) + 0.5, 0.0, 1.0);
-  float local = height * 0.84 + hash(floor(point * 24.0)) * 0.16;
+  float height = clamp(rest.y / (2.0 * reach) + 0.5, 0.0, 1.0);
+  float local = height * 0.84 + hash(floor(rest * 24.0)) * 0.16;
   float front = mix(-0.08, 1.16, fill);
   float behind = front - local;
   if (behind < 0.0) discard;
@@ -429,10 +472,10 @@ void main() {
   fresnel = fresnel * clean + DUST_FRESNEL * dirt;
   gloss = mix(gloss, PAINT_GLOSS * finish.r, dirt);
 
-  vec3 faceNormal = normalize(smoothNormal);
+  vec3 faceNormal = normalize(restNormal);
   for (int i = 0; i < ${MAX_DECALS}; i++) {
     if (i >= decalCount) break;
-    vec4 at4 = vec4(point, 1.0);
+    vec4 at4 = vec4(rest, 1.0);
     vec3 box = vec3(dot(decalRows[i * 3], at4), dot(decalRows[i * 3 + 1], at4), dot(decalRows[i * 3 + 2], at4));
     if (any(lessThan(box, vec3(0.0))) || any(greaterThan(box, vec3(1.0)))) continue;
     if (abs(dot(faceNormal, decalAxes[i])) < 0.35) continue;
@@ -472,7 +515,7 @@ void main() {
   light += sheen(fresnel, roughness, normal, toEye, keyDirection) * SUN_LIGHT * key;
   light += (surroundings(reflect(-toEye, normal), roughness) + MIRROR_FLOOR) * around;
 
-  float pulse = 0.78 + 0.22 * sin(time * 3.0 + hash(floor(point * 70.0)) * 6.28);
+  float pulse = 0.78 + 0.22 * sin(time * 3.0 + hash(floor(rest * 70.0)) * 6.28);
   light += finish.a * pulse * glowColor;
   float rim = pow(1.0 - facing, 3.0);
   float edge = smoothstep(0.035, 0.0, behind);

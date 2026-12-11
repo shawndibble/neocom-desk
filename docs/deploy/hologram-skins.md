@@ -11,7 +11,8 @@ both, by hand, a few times a year at most. Nothing here is automated, and CI doe
 Decision records: `docs/context/decisions/20261207-115454-the-fitting-ring-draws-its-ship-with-the.md`, and for the
 shading model and the file layout, which replace that record's, `docs/context/decisions/20261210-123812-the-ring-ship-is-shaded-by-ccps-own.md`. The lighting, the tone curve and
 the painting of each hull area are in `docs/context/decisions/20261210-171719-the-ring-ship-is-lit-by-the-games.md`. The forcefields, haze and
-floodlight pools (CCP's plane sets) are in `docs/context/decisions/20261210-180848-the-ring-ship-draws-ccps-plane-sets.md`.
+floodlight pools (CCP's plane sets) are in `docs/context/decisions/20261210-180848-the-ring-ship-draws-ccps-plane-sets.md`. The turning parts are in
+`docs/context/decisions/20261210-211331-the-ring-ship-turns-the-hulls-spinning-parts.md`.
 
 ## What a player sees while a layer is missing
 
@@ -76,6 +77,10 @@ game build has shipped** so the SDE and index are the new build's; the build rea
    - `<hull>: a part has no albedo, so it stays unskinned`: that part stays hologram.
    - `<hull>: its areas could not be read` or `faction <name>: no area of type <n>`: that hull's glass, sails or
      reactor take the hull's paint.
+   - `<hull>: its turning parts stay still (...)`: a vertex sits on two bones, or the hull has more than 16
+     turning bones (`MAX_SPINS`, in `scripts/hologram-skins/spins.mjs` and `src/features/fittings/ring/hologram/spins.ts`).
+     `its turning parts could not be read`: CCP used a curve format the build does not decode; add it to
+     `decodeCurve` in `scripts/lib/hologramSpins.mjs` with a test.
    - `<hull>: its plane sets could not be read` or `<hull>: N plane sets/items could not be read`: the reader
      met a member it does not know and left those sets or planes out. Add the member to `members` in
      `blackLights.mjs`.
@@ -123,6 +128,22 @@ would drop every other ship's skin. Always upload the output of a full build.
   MaterialMap, times the AlbedoMap. A ship that looks wrong is a reader or shader bug, not a value to tune.
 - The materials are read from `res:/dx9/model/spaceobjectfactory/materials/<name>.black`; a layout change in
   those files shows up as `unexpected layout` lines for every material.
+
+- The build's last summary line counts the hulls with turning parts, those whose parts move another way and
+  stay still, and the turning bones held still because a drawn spotlight or an engine glow is attached to them.
+  The last is expected, not a problem. `skins.json` lists the first under `spins`: per hull, `bones` (pivot,
+  axis, radians a second), `vertices` (bone and count pairs over the hull's vertices), and `lights` where a
+  light rides a turning part (bone and count pairs over the hull's `lights`). The client ignores an entry whose
+  counts do not add up to the hull and the lights it has, so a package ahead of or behind the skins shows a
+  still ship. Open a Rifter or a Stabber and watch the rotors turn.
+- Problem lines about turning parts, each leaving that hull still and nothing else changed:
+  `its turning parts stay still (its vertices name bones its skeleton does not have)`,
+  `(N shown vertices are not in its mesh)`, `(N vertices sit on two bones)`,
+  `(N turning bones, more than 16)`; `its controller <path> is not among the client's files`; and
+  `its turning parts could not be read (...)` for a file the reader cannot follow (an animation curve format it
+  does not know, a curve with no data, a bone listed before the bone that carries it, an array longer than its
+  file, an unknown compression or member kind, a read past the end of the file). The reader is
+  `scripts/hologram-skins/gr2.mjs`; a new curve format goes in `scripts/lib/hologramSpins.mjs`.
 
 ## When CCP changes the texture format
 

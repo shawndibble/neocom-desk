@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readDecalSets } from '../hologram-skins/blackLights.mjs';
+import { parseHull, readDecalSets } from '../hologram-skins/blackLights.mjs';
 import {
   parseFactionColors,
   factionSet,
@@ -15,6 +15,9 @@ import {
   UNKNOWN_SURFACE,
   findEngines,
   pickLights,
+  lightBones,
+  coneBones,
+  runLengths,
   pickDecals,
   pickCones,
   parseFactionLogos,
@@ -428,6 +431,35 @@ describe('findEngines', () => {
   });
 });
 
+describe('coneBones', () => {
+  const cone = (extra = {}) => ({ transform: Array.from({ length: 16 }, () => 1), ...extra });
+
+  it('names the bone of each drawn spotlight of a skinned set, 0 where it names none', () => {
+    const drawn = { name: 'primary', skinned: true, items: [cone({ boneIndex: 3 }), {}, cone()] };
+    expect(coneBones([drawn])).toEqual([3, 0]);
+  });
+
+  it('names nothing for a set that is not skinned, or that the ring does not draw', () => {
+    const items = [cone({ boneIndex: 3 })];
+    expect(coneBones([{ name: 'primary', items }])).toEqual([]);
+    expect(coneBones([{ name: 'police', skinned: true, items }])).toEqual([]);
+    expect(
+      coneBones([
+        { name: 'primary', skinned: true, visibilityGroup: 'event', items },
+        { name: 'primary lit', items },
+      ])
+    ).toEqual([]);
+  });
+});
+
+describe('runLengths', () => {
+  it('lists each run as a value and a count', () => {
+    expect(runLengths([0, 0, 0, 2, 2, 0, 1])).toEqual([0, 3, 2, 2, 0, 1, 1, 1]);
+    expect(runLengths(Uint8Array.of(4, 4))).toEqual([4, 2]);
+    expect(runLengths([])).toEqual([]);
+  });
+});
+
 describe('pickLights', () => {
   const light = (x, scale, extra = {}) => ({
     position: [x, 0, 0],
@@ -451,6 +483,17 @@ describe('pickLights', () => {
   it('drops tiny and duplicate lights', () => {
     const sets = [{ name: 'primary', items: [light(1, 0.1), light(5, 3), light(5, 3)] }];
     expect(pickLights(sets, [0, 0, 0], 1)).toHaveLength(1);
+  });
+
+  it('names the bone of each picked light of a skinned set, in the order they are picked', () => {
+    const skinned = {
+      name: 'primary',
+      skinned: true,
+      items: [light(1, 2, { boneIndex: 3 }), light(2, 0.1, { boneIndex: 4 }), light(5, 6)],
+    };
+    expect(lightBones([skinned])).toEqual([0, 3]);
+    expect(lightBones([{ ...skinned, skinned: false }])).toEqual([null, null]);
+    expect(lightBones([{ name: 'police', skinned: true, items: [light(1, 3)] }])).toEqual([]);
   });
 
   it('gives nothing without a primary set', () => {
@@ -628,7 +671,7 @@ describe('readDecalSets', () => {
   };
 
   it('reads the members after an index buffer it skips', () => {
-    const [set] = readDecalSets(file(8));
+    const [set] = readDecalSets(parseHull(file(8)));
     expect(set.name).toBe('primary');
     expect(set.items[0]).toMatchObject({
       name: 'mark',
@@ -638,7 +681,7 @@ describe('readDecalSets', () => {
   });
 
   it('marks an item unreadable, without throwing, when a skip runs past the file', () => {
-    const [set] = readDecalSets(file(100000));
+    const [set] = readDecalSets(parseHull(file(100000)));
     expect(set.items[0].rotation).toBeUndefined();
   });
 });
