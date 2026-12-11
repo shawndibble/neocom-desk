@@ -65,6 +65,10 @@ const members = {
   phase: 1,
   dutyCycle: 1,
   blinkMode: 'uint',
+  redFilePath: 'string',
+  translation: 3,
+  lowestLodVisible: 'uint',
+  buildFilter: 'uint',
 };
 
 const classes = new Set([
@@ -81,6 +85,8 @@ const classes = new Set([
   'EveSOFDataDecalIndexBuffer',
   'EveSOFDataHullPlaneSet',
   'EveSOFDataHullPlaneSetItem',
+  'EveSOFDataHullChildSet',
+  'EveSOFDataHullChildSetItem',
 ]);
 
 class Reader {
@@ -165,6 +171,16 @@ export function readSpriteSets(hull) {
 
 export function readControllers(hull) {
   return (hull?.controllers ?? []).flatMap((controller) => controller?.path ?? []);
+}
+
+const STANDALONE = 1;
+
+export function readChildSets(hull) {
+  return (hull?.childSets ?? []).map((set) => ({
+    unreadable: set.unreadable === true || (set.items ?? []).some((item) => item.unreadable),
+    visibilityGroup: set.visibilityGroup ?? 'primary',
+    items: (set.items ?? []).filter((item) => (item.buildFilter ?? STANDALONE) & STANDALONE),
+  }));
 }
 
 export function readSpotlightSets(hull) {

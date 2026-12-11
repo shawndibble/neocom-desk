@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import { EFFECT_CLASSES, parseEffectFile, parseFirst } from './hologramEffectFile.mjs';
+
+const STRINGS = [
+  '',
+  'EveChildContainer',
+  'name',
+  'root',
+  'curveSets',
+  'TriCurveSet',
+  'curves',
+  'bindings',
+  'Tr2CurveScalar',
+  'keys',
+  'TriValueBinding',
+  'sourceObject',
+  'scale',
+  'Tr2CurveVector3',
+  'x',
+  'Unknown',
+  'display',
+  'translation',
+  'colour',
+];
+const at = (text) => STRINGS.indexOf(text);
+
+const u16 = (value) => {
+  const out = Buffer.alloc(2);
+  out.writeUInt16LE(value);
+  return out;
+};
+const u32 = (value) => {
+  const out = Buffer.alloc(4);
+  out.writeUInt32LE(value);
+  return out;
+};
+const f32 = (...values) => {
+  const out = Buffer.alloc(values.length * 4);
+  values.forEach((value, i) => out.writeFloatLE(value, i * 4));
+  return out;
+};
+const text = (value) => u16(at(value));
+
+function table(strings, encoding) {
+  const body = Buffer.from(strings.join('\0') + '\0', encoding);
+  const out = Buffer.alloc(6 + body.length);
+  out.writeUInt32LE(2 + body.length, 0);
+  body.copy(out, 6);
+  return out;
+}
+
+const embedded = (className, ...members) => {
+  const body = Buffer.concat([text(className), ...members]);
+  return Buffer.concat([u32(body.length), body]);
+};
+const object = (id, className, ...members) =>
+  Buffer.concat([u32(id), embedded(className, ...members)]);
+const list = (...objects) => Buffer.concat([u32(objects.length), ...objects]);
+const key = (time, value, interpolation) =>
+  Buffer.concat([f32(time, value, 0.5, 0.25), u16(0), Buffer.from([interpolation, 0])]);
+const keys = (...rows) => Buffer.concat([u32(rows.length), u16(20), ...rows]);
+
+function file(...body) {
+  return Buffer.concat([
+    u32(0xb1acf11e),
+    u32(1),
+    table(STRINGS, 'latin1'),
+    table([''], 'utf16le'),
+    ...body,
+  ]);
+}
+
+const curve = object(3, 'Tr2CurveScalar', text('keys'), keys(key(0, 1, 1), key(2, 3, 2)));
+const binding = (id, source) =>
+  object(id, 'TriValueBinding', text('sourceObject'), source, text('scale'), f32(0.5));
+const tree = (...extra) =>
+  object(
+    1,
+    'EveChildContainer',
+    text('name'),
+    text('root'),
+    text('display'),
+    Buffer.from([1]),
+    text('translation'),
+    f32(1, 2, 3),
+    text('curveSets'),
+    list(
+      object(
+        2,
+        'TriCurveSet',
+        text('curves'),
+        list(curve, object(6, 'Tr2CurveVector3', text('x'), embedded('Tr2CurveScalar'))),
+        text('bindings'),
+        list(binding(4, u32(3)), binding(5, u32(3)), binding(7, u32(0)))
+      )
+    ),
+    ...extra
+  );
+
+describe('parseEffectFile', () => {
+  it('reads strings, numbers, lists, key rows and curves held inside curves', () => {
+    const root = parseEffectFile(file(tree()));
+    expect(root).toMatchObject({
+      class: 'EveChildContainer',
+      name: 'root',
+      display: true,
+      translation: [1, 2, 3],
+    });
+    const [set] = root.curveSets;
+    expect(set.curves[0].keys).toEqual([
+      { time: 0, value: 1, leftTangent: 0.5, rightTangent: 0.25, interpolation: 1 },
+      { time: 2, value: 3, leftTangent: 0.5, rightTangent: 0.25, interpolation: 2 },
+    ]);
+    expect(set.curves[1].x).toEqual({ class: 'Tr2CurveScalar' });
+  });
+
+  it('gives the same object to everything that points at it, and null for nothing', () => {
+    const [set] = parseEffectFile(file(tree())).curveSets;
+    expect(set.bindings[0].sourceObject).toBe(set.curves[0]);
+    expect(set.bindings[1].sourceObject).toBe(set.curves[0]);
+    expect(set.bindings[2].sourceObject).toBeNull();
+    expect(set.bindings[0].scale).toBe(0.5);
+  });
+
+  it('refuses a class or a member it does not know, and a file that is not .black', () => {
+    expect(() => parseEffectFile(file(object(1, 'Unknown')))).toThrow('the class Unknown');
+    expect(() => parseEffectFile(file(tree(text('colour'), f32(1))))).toThrow(
+      'the member EveChildContainer.colour'
+    );
+    expect(() => parseEffectFile(Buffer.alloc(32))).toThrow('not a .black file');
+  });
+});
+
+describe('parseFirst', () => {
+  it('finds the first object of a class among bytes it does not read', () => {
+    const bytes = file(f32(7, 7, 7), Buffer.from([9]), curve, f32(7));
+    expect(parseFirst(bytes, 'Tr2CurveScalar', EFFECT_CLASSES).keys).toHaveLength(2);
+    expect(parseFirst(bytes, 'TriCurveSet', EFFECT_CLASSES)).toBeNull();
+    expect(parseFirst(bytes, 'Absent', EFFECT_CLASSES)).toBeNull();
+  });
+});

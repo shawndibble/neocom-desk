@@ -164,3 +164,5 @@ if len(sys.argv) > 4:
     decals(sys.argv[3], sys.argv[4])
 if len(sys.argv) > 6:
     planes(sys.argv[5], sys.argv[6])
+if len(sys.argv) > 8:
+    planes(sys.argv[7], sys.argv[8])

@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util';
 import { gunzipSync } from 'node:zlib';
 import {
   parseHull,
+  readChildSets,
   readControllers,
   readDecalSets,
   readPlaneSets,
@@ -15,6 +16,7 @@ import {
   readSpriteSets,
 } from './blackLights.mjs';
 import { hullFrame, readEngines } from './boosters.mjs';
+import { createEffectReader, pickEffects } from './effects.mjs';
 import { createGr2Reader } from './gr2.mjs';
 import { createLoopReader, readSpins } from './spins.mjs';
 import {
@@ -45,6 +47,12 @@ import {
   planeFileName,
   planeTextures,
 } from '../lib/hologramPlanes.mjs';
+import {
+  effectEntries,
+  effectMeshes,
+  effectTextures,
+  parseFactionGroups,
+} from '../lib/hologramEffects.mjs';
 
 const USAGE = `Usage: node scripts/hologram-skins/build.mjs --hologram <checkout of EVEShipFit/hologram> [options]
 
@@ -94,6 +102,7 @@ const readGr2 = createGr2Reader({
   ...(await pipeline('oodle1.ts')),
 });
 const playedLoops = createLoopReader(open, exists);
+const effectReader = createEffectReader(open, readGr2);
 
 const only = values.only ? new Set(values.only.split(',')) : null;
 const types = {};
@@ -148,6 +157,8 @@ const decalPicks = {};
 const planePicks = {};
 const factionColors = {};
 const factionPlanes = {};
+const effectPicks = {};
+const factionGroups = {};
 const sets = new Map();
 const problems = [];
 for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
@@ -209,6 +220,14 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     } catch (error) {
       problems.push(`${hullName}: its areas could not be read (${error.message})`);
     }
+    const childSets = readChildSets(sof());
+    if (childSets.length > 0)
+      effectPicks[hullName] = {
+        sets: childSets,
+        controllers: readControllers(sof()),
+        centre,
+        size,
+      };
     try {
       const played = await playedLoops(readControllers(sof()));
       for (const path of played.missing)
@@ -262,6 +281,7 @@ for (const faction of new Set(Object.values(types).map(([, name]) => name))) {
     factionLogos[faction] = parseFactionLogos(bytes);
     if (colors) factionColors[faction] = colors;
     factionPlanes[faction] = parseFactionPlanes(bytes);
+    factionGroups[faction] = parseFactionGroups(bytes);
     inserts[faction] = parseResPathInsert(bytes);
     const areas = parseFactionAreas(bytes);
     const area = areas[0];
@@ -372,6 +392,35 @@ for (const resPath of planeTextures(Object.values(planePicks))) {
   }
 }
 await writeFile(join(raw, 'planes.json'), JSON.stringify(planeManifest));
+const { picked: effectDraws, problems: effectPickProblems } = await pickEffects({
+  reader: effectReader,
+  picks: effectPicks,
+  types: Object.values(types),
+  factionGroups,
+});
+problems.push(...effectPickProblems);
+const drawnEffects = Object.values(effectDraws).flatMap((pick) =>
+  pick.sets.map((set) => set.draws)
+);
+const effectGeometry = new Map();
+for (const path of effectMeshes(drawnEffects)) {
+  try {
+    effectGeometry.set(path, await effectReader.mesh(path));
+  } catch (error) {
+    problems.push(`effect mesh ${path}: ${error.message}`);
+  }
+}
+const effectManifest = [];
+for (const resPath of effectTextures(drawnEffects)) {
+  try {
+    const file = join(raw, `effect_${effectManifest.length}.dds`);
+    await writeFile(file, await open(resPath));
+    effectManifest.push({ name: planeFileName(resPath), resPath, file });
+  } catch (error) {
+    problems.push(`effect texture ${resPath}: ${error.message}`);
+  }
+}
+await writeFile(join(raw, 'effects.json'), JSON.stringify(effectManifest));
 execFileSync(
   'uv',
   [
@@ -390,6 +439,8 @@ execFileSync(
     join(out, 'decals'),
     join(raw, 'planes.json'),
     join(out, 'planes'),
+    join(raw, 'effects.json'),
+    join(out, 'effects'),
   ],
   { stdio: ['ignore', 'ignore', 'inherit'], maxBuffer: 2 ** 28 }
 );
@@ -443,6 +494,22 @@ const {
   problems: planeProblems,
 } = planeEntries(planePicks, planeFiles, Object.values(types), factionColors, factionPlanes);
 problems.push(...planeProblems);
+const effectFiles = new Map();
+for (const { name, resPath } of effectManifest) {
+  if (!existsSync(join(out, 'effects', `${name}.webp`))) {
+    problems.push(`effect texture ${resPath}: it could not be converted`);
+    continue;
+  }
+  effectFiles.set(resPath, await hashedFile('effects', name));
+}
+const { effects, problems: effectProblems } = effectEntries(
+  effectDraws,
+  effectGeometry,
+  effectFiles,
+  Object.values(types),
+  factionGroups
+);
+problems.push(...effectProblems);
 for (const [hull, parts] of Object.entries(hulls)) {
   hulls[hull] = parts.map((name) => (name === null ? null : (hashed.get(name) ?? null)));
 }
@@ -464,6 +531,7 @@ await writeFile(
     decals: decalEntries,
     planes,
     planeTints: planeColors,
+    effects,
     factions,
   })
 );
