@@ -194,13 +194,9 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindTexture(gl.TEXTURE_2D, null);
   };
-  const drawSkin = (select: (program: Program) => void) => {
-    if (colors === null || fill <= 0) return;
-    light.bind();
-    gl.enable(gl.DEPTH_TEST);
+  const drawPaint = (select: (program: Program) => void, hullPaint: Skin['colors']) => {
     gl.enable(gl.CULL_FACE);
     select(programs.skin);
-    const hullPaint = colors;
     let painted = -1;
     const paint = (type: number) => {
       if (type === painted) return;
@@ -250,28 +246,20 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       }
     });
     gl.disable(gl.CULL_FACE);
+  };
+  const drawGlows = (select: (program: Program) => void) => {
+    gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
-    planes.draw(select, time, fill * fill);
-    light.resolve();
-    light.resume();
-    gl.disable(gl.DEPTH_TEST);
-    drawLight(programs.tone);
-    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(false);
     if (engines.length > 0) {
-      gl.enable(gl.BLEND);
-      gl.depthMask(false);
       select(programs.engine);
       gl.uniform4fv(programs.engine.uniform('engines'), engines.flat());
       gl.uniform1f(programs.engine.uniform('time'), time);
       gl.uniform1f(programs.engine.uniform('fill'), fill * fill);
       gl.uniform1f(programs.engine.uniform('mode'), 1);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, engines.length);
-      gl.depthMask(true);
-      gl.disable(gl.BLEND);
     }
     if (cones.length > 0) {
-      gl.enable(gl.BLEND);
-      gl.depthMask(false);
       select(programs.engine);
       gl.uniform4fv(
         programs.engine.uniform('engines'),
@@ -289,21 +277,30 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       gl.uniform1f(programs.engine.uniform('fill'), fill * fill);
       gl.uniform1f(programs.engine.uniform('mode'), 2);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, cones.length);
-      gl.depthMask(true);
-      gl.disable(gl.BLEND);
     }
     if (lightCount > 0) {
-      gl.enable(gl.BLEND);
-      gl.depthMask(false);
       select(programs.light);
       gl.uniform4fv(programs.light.uniform('spots'), spots);
       gl.uniform4fv(programs.light.uniform('looks'), looks);
       gl.uniform1f(programs.light.uniform('time'), time);
       gl.uniform1f(programs.light.uniform('fill'), fill * fill);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, lightCount);
-      gl.depthMask(true);
-      gl.disable(gl.BLEND);
     }
+    gl.depthMask(true);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.disable(gl.BLEND);
+  };
+  const drawSkin = (select: (program: Program) => void) => {
+    if (colors === null || fill <= 0) return;
+    light.bind();
+    gl.enable(gl.DEPTH_TEST);
+    drawPaint(select, colors);
+    planes.draw(select, time, fill * fill);
+    light.resolve();
+    gl.disable(gl.DEPTH_TEST);
+    drawLight(programs.tone);
+    gl.enable(gl.DEPTH_TEST);
+    drawGlows(select);
     gl.disable(gl.DEPTH_TEST);
     light.resolve();
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -348,13 +345,10 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
     light.measure();
     gl.disable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
-    gl.useProgram(programs.finish.program);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, light.mean);
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, light.texture);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.bindTexture(gl.TEXTURE_2D, null);
+    drawLight(programs.finish);
     drawSkin(select);
   };
   return {

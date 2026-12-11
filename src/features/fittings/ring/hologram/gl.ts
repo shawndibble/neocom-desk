@@ -1,4 +1,5 @@
 const MEAN_SIZE = 128;
+export const LIGHT_SAMPLES = 4;
 export interface Program {
   program: WebGLProgram;
   uniform: (name: string) => WebGLUniformLocation | null;
@@ -71,7 +72,7 @@ export function createFlatTexture(gl: WebGL2RenderingContext, image: ImageBitmap
 export function createLightBuffer(gl: WebGL2RenderingContext) {
   if (!gl.getExtension('EXT_color_buffer_float'))
     throw new Error('This browser cannot draw light brighter than white');
-  const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number);
+  const samples = Math.min(LIGHT_SAMPLES, gl.getParameter(gl.MAX_SAMPLES) as number);
   const framebuffer = gl.createFramebuffer();
   const resolveFramebuffer = gl.createFramebuffer();
   const texture = gl.createTexture();
@@ -90,14 +91,12 @@ export function createLightBuffer(gl: WebGL2RenderingContext) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, framebuffer);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, resolveFramebuffer);
     gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
   };
   return {
     texture,
     mean,
     resolve,
-    resume() {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-    },
     bind() {
       const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
       gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);

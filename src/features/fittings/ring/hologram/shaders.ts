@@ -1,6 +1,8 @@
+import { LIGHT_SAMPLES } from './gl';
 import { MAX_SPINS } from './spins';
 
 export const MAX_LIGHTS = 64;
+const PLANE_COVER = 0.5 / LIGHT_SAMPLES;
 const common = `#version 300 es
 precision highp float;
 
@@ -574,7 +576,7 @@ out vec4 colour;
 void main() {
   float seen = abs(dot(normalize(eye - point), normalize(facing)));
   vec3 light = texture(layer1, layerAt.xy).rgb * texture(layer2, layerAt.zw).rgb * texture(mask, maskAt).rgb;
-  colour = vec4(light * hue * mix(1.0, seen, haze) * fill, 1.0);
+  colour = vec4(light * hue * mix(1.0, seen, haze) * fill, ${PLANE_COVER});
 }`,
 ];
 
@@ -584,10 +586,18 @@ export const toneShaders: Shaders = [
 ${film}
 uniform sampler2D light;
 out vec4 colour;
+
+const float SAMPLES = ${LIGHT_SAMPLES}.0;
+const float PLANE_COVER = ${PLANE_COVER};
+
 void main() {
   vec4 here = texelFetch(light, ivec2(gl_FragCoord.xy), 0);
-  float cover = here.a > 0.0 ? here.a : 1.0;
-  colour = vec4(pow(film(here.rgb / cover), vec3(1.0 / DISPLAY_GAMMA)) * cover, here.a);
+  if (here.a <= 0.0) discard;
+  float hull = floor(here.a * SAMPLES + 0.25) / SAMPLES;
+  float sheet = max(here.a - hull, 0.0) / PLANE_COVER;
+  float lit = hull + sheet;
+  vec3 toned = pow(film(here.rgb / lit), vec3(1.0 / DISPLAY_GAMMA));
+  colour = vec4(toned * lit, hull + sheet * max(toned.r, max(toned.g, toned.b)));
 }`,
 ];
 
