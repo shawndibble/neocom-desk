@@ -144,6 +144,18 @@ would drop every other ship's skin. Always upload the output of a full build.
   does not know, a curve with no data, a bone listed before the bone that carries it, an array longer than its
   file, an unknown compression or member kind, a read past the end of the file). The reader is
   `scripts/hologram-skins/gr2.mjs`; a new curve format goes in `scripts/lib/hologramSpins.mjs`.
+- The same summary line counts the hulls with an idle pose or keyed parts and how many of those move.
+  `skins.json` lists them under `moves`: per hull, `unit`, `bones` (pivot, loop seconds, samples per loop, then
+  turn keys and shift keys), `vertices` and `lights` as for `spins`. The layout and tolerances are in
+  `docs/context/decisions/20261211-104816-the-ring-ship-draws-the-idle-pose-and.md`. A client that reads
+  `moves` prefers it to the hull's `spins` entry; an older client ignores it. Open a Hulk: the three domes
+  stand raised on the spine, the rotators under them turn and the eight pistons slide.
+- `<hull>: its idle pose and moving parts stay as bound (...)` leaves that hull as it was (its `spins` entry,
+  if any, still turns): `(<bone> changes size)`, `(<bone> is not bound where its skeleton puts it)` for a bone
+  bound with a scale, `(N vertices sit on two bones)`, `(N moving bones, more than 48)` (`MAX_MOVES` in
+  `scripts/lib/hologramMoves.mjs`, `MAX_BONES` in `src/features/fittings/ring/hologram/pose.ts`; raise both
+  together, and mind the light shader's uniform budget) and `(N keys, more than 1024)` (`MAX_KEYS`). Watch
+  the size of `skins.json` after a client build that adds animated hulls: `moves` was 44 KB gzipped when added.
 
 ## When CCP changes the texture format
 

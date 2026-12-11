@@ -43,6 +43,20 @@ describe('dropFloatingPieces', () => {
     expect(result.source).toEqual({ triangles: Uint32Array.from([0, 1]), parts: [3] });
   });
 
+  it('judges the pieces where it is told they are, and keeps the hull it was given', () => {
+    const hull = hullOf([
+      { at: [0, 0, 0], size: 50 },
+      { at: [52, 0, 0], size: 2 },
+      { at: [0, -40, 0], size: 2 },
+    ]);
+    const posed = Float32Array.from(hull.vertexData);
+    for (const vertex of [3, 4, 5]) posed[vertex * 8] = posed[vertex * 8]! + 40;
+    for (const vertex of [6, 7, 8]) posed[vertex * 8 + 1] = posed[vertex * 8 + 1]! + 39;
+    const result = dropFloatingPieces(hull, posed);
+    expect(result.source).toEqual({ triangles: Uint32Array.from([0, 2]), parts: [3] });
+    expect(result.vertexData).toBe(hull.vertexData);
+  });
+
   it('returns the same hull when nothing floats', () => {
     const hull = hullOf([
       { at: [0, 0, 0], size: 50 },

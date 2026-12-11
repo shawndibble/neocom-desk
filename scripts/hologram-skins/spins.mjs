@@ -6,9 +6,18 @@ import {
   NO_TURNING_PARTS,
   turningParts,
 } from '../lib/hologramSpins.mjs';
+import { movingParts, NO_MOVING_PARTS, rigidOf } from '../lib/hologramMoves.mjs';
 
 const HEADER = 'CurveDataHeader_';
 const STILL_SCALES = new Set(['DaIdentity', 'DaConstant32f']);
+const MASK = 'TrackMask';
+const NO_MOVES = { moves: NO_MOVING_PARTS };
+
+function otherMask(data) {
+  return (data?.names() ?? []).some(
+    (name) => name.startsWith(MASK) && name !== LAYER_MASK && (data.get(name)?.[0] ?? 0) !== 0
+  );
+}
 
 const plain = (value) =>
   typeof value[0] === 'number' ? value : value.map((item) => item.get(item.names()[0])[0]);
@@ -60,11 +69,12 @@ export function createLoopReader(open, exists) {
 }
 
 export function readSpins({ file, hull, played, mesh, shown, attached = [], lights = [] }) {
-  if (!hull.isSkinned || (!played.base && !played.layer)) return NO_TURNING_PARTS;
+  if (!hull.isSkinned || (!played.base && !played.layer))
+    return { ...NO_TURNING_PARTS, ...NO_MOVES };
   const animations = file().get('Animations') ?? [];
   const base = played.base ? readLoop(animations, played.base) : null;
   const layer = played.layer ? readLoop(animations, played.layer) : null;
-  if (!base && !layer) return NO_TURNING_PARTS;
+  if (!base && !layer) return { ...NO_TURNING_PARTS, ...NO_MOVES };
   const bones = file()
     .get('Skeletons')[0]
     .get('Bones')
@@ -76,10 +86,12 @@ export function readSpins({ file, hull, played, mesh, shown, attached = [], ligh
         position,
         orientation,
         layered: (bone.get('ExtendedData')?.get(LAYER_MASK)?.[0] ?? 0) !== 0,
+        masked: otherMask(bone.get('ExtendedData')),
+        placed: rigidOf(bone.get('InverseWorldTransform')),
       };
     });
   const detailed = detailedMesh(file().get('Meshes'));
-  return turningParts({
+  const parts = {
     bones,
     bindings: detailed.get('BoneBindings').map((binding) => binding.get('BoneName')),
     vertexBindings: detailed
@@ -93,5 +105,6 @@ export function readSpins({ file, hull, played, mesh, shown, attached = [], ligh
     layer,
     attached,
     lights,
-  });
+  };
+  return { ...turningParts(parts), moves: movingParts(parts) };
 }

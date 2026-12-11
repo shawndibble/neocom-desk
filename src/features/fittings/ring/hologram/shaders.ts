@@ -1,5 +1,5 @@
 import { LIGHT_SAMPLES } from './gl';
-import { MAX_SPINS } from './spins';
+import { MAX_BONES } from './pose';
 
 export const MAX_LIGHTS = 64;
 const PLANE_COVER = 0.5 / LIGHT_SAMPLES;
@@ -27,18 +27,16 @@ vec4 project(vec3 point) {
 `;
 type Shaders = readonly [vertex: string, fragment: string];
 const spinOf = `
-uniform vec3 spinPivots[${MAX_SPINS + 1}];
-uniform vec4 spinTurns[${MAX_SPINS + 1}];
+uniform vec4 boneTurns[${MAX_BONES + 1}];
+uniform vec3 boneShifts[${MAX_BONES + 1}];
 
 vec3 turnedBy(vec3 arm, int index) {
-  vec4 turn = spinTurns[index];
-  float along = cos(turn.w);
-  return arm * along + cross(turn.xyz, arm) * sin(turn.w) + turn.xyz * dot(turn.xyz, arm) * (1.0 - along);
+  vec4 turn = boneTurns[index];
+  return arm + 2.0 * cross(turn.xyz, cross(turn.xyz, arm) + turn.w * arm);
 }
 
 vec3 placedBy(vec3 position, int index) {
-  vec3 pivot = spinPivots[index];
-  return pivot + turnedBy(position - pivot, index);
+  return turnedBy(position, index) + boneShifts[index];
 }
 `;
 const spin = `

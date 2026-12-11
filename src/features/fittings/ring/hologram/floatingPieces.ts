@@ -23,8 +23,8 @@ function gap(a: Piece, b: Piece): number {
   return widest;
 }
 
-export function dropFloatingPieces(hull: Hull): ShownHull {
-  const { vertexData: data, indices, vertices } = hull;
+export function dropFloatingPieces(hull: Hull, data = hull.vertexData): ShownHull {
+  const { indices, vertices } = hull;
   const welded = new Map<string, number>();
   const spot = new Array<number>(vertices);
   for (let i = 0; i < vertices; i++) {

@@ -11,7 +11,10 @@ import { areaDraws } from './areaDraws';
 import type { Files } from './load';
 import { createPlaneLayer } from './planeLayer';
 import type { Cone, Skin } from './skin';
-import { turnSpins, unpackSpins, type Spins } from './spins';
+import { dropFloatingPieces, type ShownHull } from './floatingPieces';
+import { unpackMoves } from './moves';
+import { placedVertices, type Posed } from './pose';
+import { unpackSpins } from './spins';
 import {
   finishShaders,
   gridShaders,
@@ -48,7 +51,10 @@ const CONE_LENGTH = 0.65;
 const CONE_WIDTH = 0.6;
 const GRID_CELL = 182;
 const GRID_DEPTH = 0.91;
-export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebula, grid }: Files) {
+export function createScene(
+  gl: WebGL2RenderingContext,
+  { hull, whole, normalMaps, nebula, grid }: Files
+) {
   const programs = {
     nebula: createProgram(gl, nebulaShaders),
     hull: createProgram(gl, hullShaders),
@@ -119,23 +125,33 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   gl.drawBuffers([gl.NONE]);
   gl.readBuffer(gl.NONE);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  const triangleCount = hull.parts.reduce((sum, { triangles }) => sum + triangles, 0);
+  let pieces: ShownHull = hull;
+  let partTriangles = pieces.parts.map(({ triangles }) => triangles);
+  let triangleCount = partTriangles.reduce((sum, triangles) => sum + triangles, 0);
+  const showPieces = (next: ShownHull) => {
+    if (next.indices !== pieces.indices)
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, next.indices, gl.STATIC_DRAW);
+    pieces = next;
+    partTriangles = pieces.parts.map(({ triangles }) => triangles);
+    triangleCount = partTriangles.reduce((sum, triangles) => sum + triangles, 0);
+  };
   const spinPrograms = [programs.hull, programs.skin, programs.shadow, programs.light].map(
     (spun) => ({
       program: spun.program,
-      pivots: spun.uniform('spinPivots'),
-      turns: spun.uniform('spinTurns'),
+      turns: spun.uniform('boneTurns'),
+      shifts: spun.uniform('boneShifts'),
     })
   );
   const boneBuffer = gl.createBuffer();
-  let spins: Spins | null = null;
+  let spins: Posed | null = null;
   let turning = false;
-  const poseSpins = (posed: Spins, seconds: number | null) => {
-    turnSpins(posed, seconds);
+  const poseSpins = (posed: Posed, seconds: number | null) => {
+    posed.pose(seconds);
     for (let i = 0; i < spinPrograms.length; i++) {
       const spun = spinPrograms[i]!;
       gl.useProgram(spun.program);
       gl.uniform4fv(spun.turns, posed.turns);
+      gl.uniform3fv(spun.shifts, posed.shifts);
     }
   };
   const renderShadow = () => {
@@ -159,7 +175,7 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   const drawHull = (strength: number) => {
     gl.uniform1f(programs.hull.uniform('strength'), strength);
     let first = 0;
-    hull.parts.forEach(({ triangles }, i) => {
+    partTriangles.forEach((triangles, i) => {
       gl.bindTexture(gl.TEXTURE_2D, textures.normalMaps[i]!);
       gl.drawElements(gl.TRIANGLES, triangles * 3, gl.UNSIGNED_INT, first * 12);
       first += triangles;
@@ -174,7 +190,6 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   let decalAxes: number[] = [];
   let decalCount = 0;
   let colors: Skin['colors'] | null = null;
-  const partTriangles = hull.parts.map(({ triangles }) => triangles);
   let draws = areaDraws(partTriangles, null);
   const paints = new Map<
     number,
@@ -360,7 +375,6 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       skinNormals = skin.normals.map((image) => (image ? createTexture(gl, [image]) : null));
       skinSurfaces = skin.surfaces.map((image) => (image ? createTexture(gl, [image]) : null));
       colors = skin.colors;
-      draws = areaDraws(partTriangles, skin.areaRuns, hull.source);
       paints.clear();
       const decals =
         skin.decals &&
@@ -378,8 +392,13 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       lightCount = lights.length;
       spots = lights.flatMap(([x, y, z, size]) => [x, y, z, size]);
       looks = lights.flatMap(([, , , , kind, rate, phase]) => [kind, rate, phase, 0]);
-      spins = unpackSpins(skin.spins, hull.vertices, lightCount);
-      turning = turns;
+      const moves = unpackMoves(skin.moves, hull.vertices, lightCount);
+      spins = moves ?? unpackSpins(skin.spins, hull.vertices, lightCount);
+      turning = turns && spins !== null && spins.moving;
+      showPieces(
+        moves ? dropFloatingPieces(whole, placedVertices(moves, whole.vertexData, 8)) : hull
+      );
+      draws = areaDraws(partTriangles, skin.areaRuns, pieces.source);
       if (spins === null) {
         gl.disableVertexAttribArray(3);
       } else {
@@ -390,10 +409,6 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
         gl.bufferData(gl.ARRAY_BUFFER, spins.bones, gl.STATIC_DRAW);
         gl.enableVertexAttribArray(3);
         gl.vertexAttribPointer(3, 1, gl.UNSIGNED_BYTE, false, 1, 0);
-        for (const spun of spinPrograms) {
-          gl.useProgram(spun.program);
-          gl.uniform3fv(spun.pivots, spins.pivots);
-        }
         poseSpins(spins, null);
       }
       planes.set(skin.planes, skin.planeTints);

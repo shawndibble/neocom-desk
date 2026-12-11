@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+import { unpackMoves, type MoveEntry } from './moves';
+import { MAX_BONES, placedVertices, type Posed } from './pose';
+
+const HALF = Math.SQRT1_2;
+const held = [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 3, 0, 100, 0, 0];
+const piston = [0, 5, 0, 4, 120, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 60, 0, 200, 0, 120, 0, 0, 0];
+const flap = [5, 0, 0, 2, 60, 2, 0, 0, 0, 0, 1, 60, 0, 0, HALF, HALF, 0, 0, 0, 0];
+const jump = [
+  0, 0, 0, 1, 30, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 15, 0, 0, 0, 15, 300, 0, 0, 30, 300, 0, 0,
+];
+const entry = (bones: number[][], more: Partial<MoveEntry> = {}): MoveEntry => ({
+  unit: 0.01,
+  bones,
+  vertices: [0, 1, 1, 4],
+  ...more,
+});
+const close = (actual: ArrayLike<number>, expected: number[], digits = 5) =>
+  expected.forEach((value, i) => expect(actual[i]).toBeCloseTo(value, digits));
+
+function placed(moves: Posed, bone: number, point: number[]): number[] {
+  const single = { ...moves, bones: Uint8Array.of(bone) };
+  return [...placedVertices(single, Float32Array.from(point), 3)];
+}
+
+describe('unpackMoves', () => {
+  it('gives every vertex its bone and holds the first pose of each', () => {
+    const moves = unpackMoves(entry([held, piston], { vertices: [0, 2, 2, 1, 1, 2] }), 5, 0)!;
+    expect([...moves.bones]).toEqual([0, 0, 2, 1, 1]);
+    expect(moves.turns).toHaveLength((MAX_BONES + 1) * 4);
+    expect(moves.shifts).toHaveLength((MAX_BONES + 1) * 3);
+    close(placed(moves, 1, [1, 2, 3]), [2, 2, 3]);
+    close(placed(moves, 2, [1, 2, 3]), [1, 2, 3]);
+    close(placed(moves, 0, [1, 2, 3]), [1, 2, 3]);
+  });
+
+  it('moves only when a bone has a loop', () => {
+    expect(unpackMoves(entry([held]), 5, 0)!.moving).toBe(false);
+    expect(unpackMoves(entry([held, piston]), 5, 0)!.moving).toBe(true);
+  });
+
+  it('gives each light the bone it follows', () => {
+    const moves = unpackMoves(entry([held, piston], { lights: [0, 1, 2, 2] }), 5, 3)!;
+    expect([...moves.lights]).toEqual([0, 2, 2]);
+    expect(unpackMoves(entry([held], { lights: [0, 1] }), 5, 3)).toBeNull();
+    expect(unpackMoves(entry([held], { lights: [2, 3] }), 5, 3)).toBeNull();
+  });
+
+  it('is nothing without an entry, with no bones, or with more than the shaders hold', () => {
+    expect(unpackMoves(null, 5, 0)).toBeNull();
+    expect(unpackMoves(undefined, 5, 0)).toBeNull();
+    expect(unpackMoves(entry([]), 5, 0)).toBeNull();
+    const many = Array.from({ length: MAX_BONES + 1 }, () => held);
+    expect(unpackMoves(entry(many), 5, 0)).toBeNull();
+    expect(unpackMoves(entry(many.slice(1)), 5, 0)).not.toBeNull();
+  });
+
+  it('is nothing when the runs do not fit the hull it has, or name a bone it does not list', () => {
+    expect(unpackMoves(entry([held]), 6, 0)).toBeNull();
+    expect(unpackMoves(entry([held], { vertices: [0, 1, 2, 4] }), 5, 0)).toBeNull();
+  });
+
+  it('is nothing with a unit that is not a length', () => {
+    for (const unit of [0, -1, Number.NaN])
+      expect(unpackMoves(entry([held], { unit }), 5, 0)).toBeNull();
+  });
+
+  it('is nothing with a malformed bone', () => {
+    const broken = [
+      held.slice(0, 14),
+      [...held, 1],
+      held.with(5, 0),
+      held.with(10, 0),
+      held.with(6, 1),
+      held.with(3, 2),
+      piston.with(3, 0),
+      piston.with(15, 121),
+      piston.with(19, 50),
+      piston.with(4, 120.5),
+      piston.with(12, Number.NaN),
+    ];
+    for (const row of broken) expect(unpackMoves(entry([row]), 5, 0)).toBeNull();
+  });
+});
+
+describe('a posed move', () => {
+  it('slides a bone between its keys by the time within its loop', () => {
+    const moves = unpackMoves(entry([piston]), 5, 0)!;
+    moves.pose(1);
+    close(placed(moves, 1, [0, 5, 0]), [0, 6, 0]);
+    moves.pose(2);
+    close(placed(moves, 1, [0, 5, 0]), [0, 7, 0]);
+    moves.pose(4 + 3.5);
+    close(placed(moves, 1, [0, 5, 0]), [0, 5.5, 0]);
+  });
+
+  it('turns a bone about its pivot, evenly between its keys', () => {
+    const moves = unpackMoves(entry([flap]), 5, 0)!;
+    moves.pose(1);
+    close(placed(moves, 1, [6, 0, 0]), [5 + Math.cos(Math.PI / 4), Math.sin(Math.PI / 4), 0]);
+    close(placed(moves, 1, [5, 0, 0]), [5, 0, 0]);
+  });
+
+  it('jumps where two keys share a step', () => {
+    const moves = unpackMoves(entry([jump]), 5, 0)!;
+    moves.pose(0.49);
+    close(placed(moves, 1, [0, 0, 0]), [0, 0, 0]);
+    moves.pose(0.5);
+    close(placed(moves, 1, [0, 0, 0]), [3, 0, 0]);
+  });
+
+  it('holds the first pose when asked to, and a bone with no loop always', () => {
+    const moves = unpackMoves(entry([piston, held]), 5, 0)!;
+    moves.pose(2);
+    close(placed(moves, 2, [0, 0, 0]), [1, 0, 0]);
+    moves.pose(null);
+    close(placed(moves, 1, [0, 5, 0]), [0, 5, 0]);
+  });
+
+  it('stays in its loop however long the page has been open', () => {
+    const moves = unpackMoves(entry([piston]), 5, 0)!;
+    moves.pose(4e6 + 1);
+    close(placed(moves, 1, [0, 5, 0]), [0, 6, 0], 3);
+  });
+});

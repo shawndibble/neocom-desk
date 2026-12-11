@@ -141,6 +141,8 @@ const cones = {};
 const hullDecals = {};
 const hullAreas = {};
 const hullSpins = {};
+const hullMoves = {};
+let loopedHulls = 0;
 let otherwiseMoving = 0;
 let heldBones = 0;
 const factionLogos = {};
@@ -224,9 +226,19 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
       });
       heldBones += spins.held;
       if (spins.entry) hullSpins[hullName] = spins.entry;
-      if (spins.refused) otherwiseMoving += 1;
+      if (spins.moves.entry) hullMoves[hullName] = spins.moves.entry;
+      if (spins.moves.looped > 0) loopedHulls += 1;
+      if (spins.refused && !spins.moves.entry) otherwiseMoving += 1;
       if (spins.problem)
         problems.push(`${hullName}: its turning parts stay still (${spins.problem})`);
+      if (spins.moves.problem)
+        problems.push(
+          `${hullName}: its idle pose and moving parts stay as bound (${spins.moves.problem})`
+        );
+      else if (spins.moves.refused)
+        problems.push(
+          `${hullName}: its idle pose and moving parts stay as bound (${spins.moves.refused})`
+        );
     } catch (error) {
       problems.push(`${hullName}: its turning parts could not be read (${error.message})`);
     }
@@ -461,6 +473,7 @@ await writeFile(
     surfaces: surfaceFiles,
     areas: hullAreas,
     spins: hullSpins,
+    moves: hullMoves,
     decals: decalEntries,
     planes,
     planeTints: planeColors,
@@ -471,6 +484,6 @@ console.log(
   `${Object.keys(types).length} types, ${Object.keys(hulls).length} hulls, ${sets.size} texture sets, ${Object.keys(factions).length} factions`
 );
 console.log(
-  `${Object.keys(hullSpins).length} hulls with turning parts, ${otherwiseMoving} more whose parts move another way and stay still, ${heldBones} turning bones held still for what is attached to them`
+  `${Object.keys(hullSpins).length} hulls with turning parts, ${Object.keys(hullMoves).length} hulls with an idle pose or keyed parts (${loopedHulls} of them moving), ${otherwiseMoving} more whose parts move another way and stay still, ${heldBones} turning bones held still for what is attached to them`
 );
 for (const problem of problems) console.warn(problem);
