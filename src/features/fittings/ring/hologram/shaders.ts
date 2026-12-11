@@ -1,6 +1,8 @@
+import { LIGHT_SAMPLES } from './gl';
 import { MAX_SPINS } from './spins';
 
 export const MAX_LIGHTS = 64;
+const PLANE_COVER = 0.5 / LIGHT_SAMPLES;
 const common = `#version 300 es
 precision highp float;
 
@@ -48,6 +50,41 @@ vec3 turned(vec3 arm) {
 
 vec3 placed(vec3 position) {
   return placedBy(position, int(bone));
+}
+`;
+const film = `
+const float DISPLAY_GAMMA = 2.2;
+const float FILM_SEEN_SATURATION = 0.96;
+const float FILM_TONED_SATURATION = 0.93;
+const float FILM_SLOPE = 0.95;
+const float FILM_TOE = 0.285;
+const float FILM_SHOULDER = 0.99;
+const float FILM_WHITE_CLIP = 0.985;
+const float FILM_MATCH = 0.18;
+const mat3 TO_AP1 = mat3(0.6131, 0.0702, 0.0206, 0.3395, 0.9164, 0.1096, 0.0474, 0.0134, 0.8698);
+const mat3 FROM_AP1 = mat3(1.7051, -0.1303, -0.024, -0.6218, 1.1408, -0.129, -0.0833, -0.0105, 1.153);
+const vec3 AP1_LUMA = vec3(0.2722, 0.6741, 0.0537);
+
+vec3 film(vec3 light) {
+  vec3 seen = TO_AP1 * light;
+  seen = mix(vec3(dot(seen, AP1_LUMA)), seen, FILM_SEEN_SATURATION);
+  float toeScale = 1.0 - FILM_TOE;
+  float shoulderScale = 1.0 + FILM_WHITE_CLIP - FILM_SHOULDER;
+  float bend = FILM_MATCH / toeScale - 1.0;
+  float toeMatch = log(FILM_MATCH) / log(10.0) - 0.5 * log((1.0 + bend) / (1.0 - bend)) * (toeScale / FILM_SLOPE);
+  float straightMatch = (1.0 - FILM_TOE) / FILM_SLOPE - toeMatch;
+  float shoulderMatch = FILM_SHOULDER / FILM_SLOPE - straightMatch;
+  vec3 stops = log(max(seen, vec3(1e-10))) / log(10.0);
+  vec3 straight = FILM_SLOPE * (stops + straightMatch);
+  vec3 toe = 2.0 * toeScale / (1.0 + exp((-2.0 * FILM_SLOPE / toeScale) * (stops - toeMatch)));
+  vec3 shoulder = 1.0 + FILM_WHITE_CLIP - 2.0 * shoulderScale / (1.0 + exp((2.0 * FILM_SLOPE / shoulderScale) * (stops - shoulderMatch)));
+  toe = mix(straight, toe, lessThan(stops, vec3(toeMatch)));
+  shoulder = mix(straight, shoulder, greaterThan(stops, vec3(shoulderMatch)));
+  vec3 along = clamp((stops - toeMatch) / (shoulderMatch - toeMatch), 0.0, 1.0);
+  along = (3.0 - 2.0 * along) * along * along;
+  vec3 toned = mix(toe, shoulder, along);
+  toned = mix(vec3(dot(toned, AP1_LUMA)), toned, FILM_TONED_SATURATION);
+  return clamp(FROM_AP1 * max(toned, 0.0), 0.0, 1.0);
 }
 `;
 const fullScreen = `${common}
@@ -356,19 +393,9 @@ const float SHADOWED_SUN = 0.55;
 const float WRAP = 0.4;
 const float SHADOW_BLUR = 3.5;
 const int SHADOW_TAPS = 2;
-const float FILM_SEEN_SATURATION = 0.96;
-const float FILM_TONED_SATURATION = 0.93;
 const float BACKDROP_EXPOSURE = 1.5;
 const float MIRROR_LODS = 6.0;
 const float BACKDROP_LODS = 1.585;
-const float FILM_SLOPE = 0.95;
-const float FILM_TOE = 0.285;
-const float FILM_SHOULDER = 0.99;
-const float FILM_WHITE_CLIP = 0.985;
-const float FILM_MATCH = 0.18;
-const mat3 TO_AP1 = mat3(0.6131, 0.0702, 0.0206, 0.3395, 0.9164, 0.1096, 0.0474, 0.0134, 0.8698);
-const mat3 FROM_AP1 = mat3(1.7051, -0.1303, -0.024, -0.6218, 1.1408, -0.129, -0.0833, -0.0105, 1.153);
-const vec3 AP1_LUMA = vec3(0.2722, 0.6741, 0.0537);
 const vec3 SCAN = vec3(0.35, 0.9, 1.3);
 
 float hash(vec3 cell) {
@@ -394,28 +421,6 @@ vec3 toLinear(vec3 value) {
 vec3 surroundings(vec3 direction, float roughness) {
   float lod = roughness * MIRROR_LODS + BACKDROP_LODS;
   return toLinear(unshoulder(textureLod(nebula, direction, lod).rgb)) / BACKDROP_EXPOSURE;
-}
-
-vec3 film(vec3 light) {
-  vec3 seen = TO_AP1 * light;
-  seen = mix(vec3(dot(seen, AP1_LUMA)), seen, FILM_SEEN_SATURATION);
-  float toeScale = 1.0 - FILM_TOE;
-  float shoulderScale = 1.0 + FILM_WHITE_CLIP - FILM_SHOULDER;
-  float bend = FILM_MATCH / toeScale - 1.0;
-  float toeMatch = log(FILM_MATCH) / log(10.0) - 0.5 * log((1.0 + bend) / (1.0 - bend)) * (toeScale / FILM_SLOPE);
-  float straightMatch = (1.0 - FILM_TOE) / FILM_SLOPE - toeMatch;
-  float shoulderMatch = FILM_SHOULDER / FILM_SLOPE - straightMatch;
-  vec3 stops = log(max(seen, vec3(1e-10))) / log(10.0);
-  vec3 straight = FILM_SLOPE * (stops + straightMatch);
-  vec3 toe = 2.0 * toeScale / (1.0 + exp((-2.0 * FILM_SLOPE / toeScale) * (stops - toeMatch)));
-  vec3 shoulder = 1.0 + FILM_WHITE_CLIP - 2.0 * shoulderScale / (1.0 + exp((2.0 * FILM_SLOPE / shoulderScale) * (stops - shoulderMatch)));
-  toe = mix(straight, toe, lessThan(stops, vec3(toeMatch)));
-  shoulder = mix(straight, shoulder, greaterThan(stops, vec3(shoulderMatch)));
-  vec3 along = clamp((stops - toeMatch) / (shoulderMatch - toeMatch), 0.0, 1.0);
-  along = (3.0 - 2.0 * along) * along * along;
-  vec3 toned = mix(toe, shoulder, along);
-  toned = mix(vec3(dot(toned, AP1_LUMA)), toned, FILM_TONED_SATURATION);
-  return clamp(FROM_AP1 * max(toned, 0.0), 0.0, 1.0);
 }
 
 vec3 mirrored(vec3 fresnel, float roughness, float facing) {
@@ -521,7 +526,7 @@ void main() {
   float edge = smoothstep(0.035, 0.0, behind);
   light += SCAN * edge * 1.1;
   light += SCAN * rim * 0.5 * smoothstep(0.85, 1.0, fill) * smoothstep(1.0, 0.9, fill);
-  colour = vec4(pow(film(light), vec3(1.0 / 2.2)), 1.0);
+  colour = vec4(light, 1.0);
 }`,
 ];
 
@@ -568,14 +573,40 @@ uniform float haze;
 uniform float fill;
 out vec4 colour;
 
-const float DISPLAY_GAMMA = 2.2;
-const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
-
 void main() {
   float seen = abs(dot(normalize(eye - point), normalize(facing)));
   vec3 light = texture(layer1, layerAt.xy).rgb * texture(layer2, layerAt.zw).rgb * texture(mask, maskAt).rgb;
-  light *= hue * mix(1.0, seen, haze);
-  vec3 toned = min(light / (1.0 + dot(light, LUMA)), vec3(1.0));
-  colour = vec4(pow(toned, vec3(1.0 / DISPLAY_GAMMA)) * fill, 1.0);
+  colour = vec4(light * hue * mix(1.0, seen, haze) * fill, ${PLANE_COVER});
+}`,
+];
+
+export const toneShaders: Shaders = [
+  fullScreen,
+  `${common}
+${film}
+uniform sampler2D light;
+out vec4 colour;
+
+const float SAMPLES = ${LIGHT_SAMPLES}.0;
+const float PLANE_COVER = ${PLANE_COVER};
+
+void main() {
+  vec4 here = texelFetch(light, ivec2(gl_FragCoord.xy), 0);
+  if (here.a <= 0.0) discard;
+  float hull = floor(here.a * SAMPLES + 0.25) / SAMPLES;
+  float sheet = max(here.a - hull, 0.0) / PLANE_COVER;
+  float lit = hull + sheet;
+  vec3 toned = pow(film(here.rgb / lit), vec3(1.0 / DISPLAY_GAMMA));
+  colour = vec4(toned * lit, hull + sheet * max(toned.r, max(toned.g, toned.b)));
+}`,
+];
+
+export const copyShaders: Shaders = [
+  fullScreen,
+  `${common}
+uniform sampler2D light;
+out vec4 colour;
+void main() {
+  colour = texelFetch(light, ivec2(gl_FragCoord.xy), 0);
 }`,
 ];
