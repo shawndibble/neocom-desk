@@ -1482,6 +1482,7 @@ describe('FittingStatsSections — column and side panels', () => {
     }
     expect(screen.queryByRole('combobox', { name: 'Skills' })).toBeNull();
     expect(screen.queryByRole('checkbox', { name: 'Overheat all' })).toBeNull();
+    expect(screen.getByText('Mode picker')).toBeInTheDocument();
     const pilotTrigger = screen.getByRole('button', { name: /^Pilot/ });
     expect(pilotTrigger).toHaveTextContent(/^Pilot3 missing$/);
     expect(pilotTrigger).toHaveAttribute('aria-haspopup', 'dialog');
@@ -1507,7 +1508,7 @@ describe('FittingStatsSections — column and side panels', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
 
     const situation = within(await openPanel('Situation'));
-    expect(situation.getByText('Mode picker')).toBeInTheDocument();
+    expect(situation.queryByText('Mode picker')).toBeNull();
     expect(situation.getByRole('button', { name: 'Projected effects' })).toBeInTheDocument();
     expect(situation.getByRole('checkbox', { name: 'Overheat all' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Defense' }));
