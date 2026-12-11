@@ -259,6 +259,39 @@ void main() {
 
 export const MAX_DECALS = 16;
 
+const filmCurve = `const float FILM_SEEN_SATURATION = 0.96;
+const float FILM_TONED_SATURATION = 0.93;
+const float FILM_SLOPE = 0.95;
+const float FILM_TOE = 0.285;
+const float FILM_SHOULDER = 0.99;
+const float FILM_WHITE_CLIP = 0.985;
+const float FILM_MATCH = 0.18;
+const mat3 TO_AP1 = mat3(0.6131, 0.0702, 0.0206, 0.3395, 0.9164, 0.1096, 0.0474, 0.0134, 0.8698);
+const mat3 FROM_AP1 = mat3(1.7051, -0.1303, -0.024, -0.6218, 1.1408, -0.129, -0.0833, -0.0105, 1.153);
+const vec3 AP1_LUMA = vec3(0.2722, 0.6741, 0.0537);
+
+vec3 film(vec3 light) {
+  vec3 seen = TO_AP1 * light;
+  seen = mix(vec3(dot(seen, AP1_LUMA)), seen, FILM_SEEN_SATURATION);
+  float toeScale = 1.0 - FILM_TOE;
+  float shoulderScale = 1.0 + FILM_WHITE_CLIP - FILM_SHOULDER;
+  float bend = FILM_MATCH / toeScale - 1.0;
+  float toeMatch = log(FILM_MATCH) / log(10.0) - 0.5 * log((1.0 + bend) / (1.0 - bend)) * (toeScale / FILM_SLOPE);
+  float straightMatch = (1.0 - FILM_TOE) / FILM_SLOPE - toeMatch;
+  float shoulderMatch = FILM_SHOULDER / FILM_SLOPE - straightMatch;
+  vec3 stops = log(max(seen, vec3(1e-10))) / log(10.0);
+  vec3 straight = FILM_SLOPE * (stops + straightMatch);
+  vec3 toe = 2.0 * toeScale / (1.0 + exp((-2.0 * FILM_SLOPE / toeScale) * (stops - toeMatch)));
+  vec3 shoulder = 1.0 + FILM_WHITE_CLIP - 2.0 * shoulderScale / (1.0 + exp((2.0 * FILM_SLOPE / shoulderScale) * (stops - shoulderMatch)));
+  toe = mix(straight, toe, lessThan(stops, vec3(toeMatch)));
+  shoulder = mix(straight, shoulder, greaterThan(stops, vec3(shoulderMatch)));
+  vec3 along = clamp((stops - toeMatch) / (shoulderMatch - toeMatch), 0.0, 1.0);
+  along = (3.0 - 2.0 * along) * along * along;
+  vec3 toned = mix(toe, shoulder, along);
+  toned = mix(vec3(dot(toned, AP1_LUMA)), toned, FILM_TONED_SATURATION);
+  return clamp(FROM_AP1 * max(toned, 0.0), 0.0, 1.0);
+}`;
+
 export const skinShaders: Shaders = [
   `${common}
 layout(location = 0) in vec3 position;
@@ -313,19 +346,9 @@ const float SHADOWED_SUN = 0.55;
 const float WRAP = 0.4;
 const float SHADOW_BLUR = 3.5;
 const int SHADOW_TAPS = 2;
-const float FILM_SEEN_SATURATION = 0.96;
-const float FILM_TONED_SATURATION = 0.93;
 const float BACKDROP_EXPOSURE = 1.5;
 const float MIRROR_LODS = 6.0;
 const float BACKDROP_LODS = 1.585;
-const float FILM_SLOPE = 0.95;
-const float FILM_TOE = 0.285;
-const float FILM_SHOULDER = 0.99;
-const float FILM_WHITE_CLIP = 0.985;
-const float FILM_MATCH = 0.18;
-const mat3 TO_AP1 = mat3(0.6131, 0.0702, 0.0206, 0.3395, 0.9164, 0.1096, 0.0474, 0.0134, 0.8698);
-const mat3 FROM_AP1 = mat3(1.7051, -0.1303, -0.024, -0.6218, 1.1408, -0.129, -0.0833, -0.0105, 1.153);
-const vec3 AP1_LUMA = vec3(0.2722, 0.6741, 0.0537);
 const vec3 SCAN = vec3(0.35, 0.9, 1.3);
 
 float hash(vec3 cell) {
@@ -353,28 +376,7 @@ vec3 surroundings(vec3 direction, float roughness) {
   return toLinear(unshoulder(textureLod(nebula, direction, lod).rgb)) / BACKDROP_EXPOSURE;
 }
 
-vec3 film(vec3 light) {
-  vec3 seen = TO_AP1 * light;
-  seen = mix(vec3(dot(seen, AP1_LUMA)), seen, FILM_SEEN_SATURATION);
-  float toeScale = 1.0 - FILM_TOE;
-  float shoulderScale = 1.0 + FILM_WHITE_CLIP - FILM_SHOULDER;
-  float bend = FILM_MATCH / toeScale - 1.0;
-  float toeMatch = log(FILM_MATCH) / log(10.0) - 0.5 * log((1.0 + bend) / (1.0 - bend)) * (toeScale / FILM_SLOPE);
-  float straightMatch = (1.0 - FILM_TOE) / FILM_SLOPE - toeMatch;
-  float shoulderMatch = FILM_SHOULDER / FILM_SLOPE - straightMatch;
-  vec3 stops = log(max(seen, vec3(1e-10))) / log(10.0);
-  vec3 straight = FILM_SLOPE * (stops + straightMatch);
-  vec3 toe = 2.0 * toeScale / (1.0 + exp((-2.0 * FILM_SLOPE / toeScale) * (stops - toeMatch)));
-  vec3 shoulder = 1.0 + FILM_WHITE_CLIP - 2.0 * shoulderScale / (1.0 + exp((2.0 * FILM_SLOPE / shoulderScale) * (stops - shoulderMatch)));
-  toe = mix(straight, toe, lessThan(stops, vec3(toeMatch)));
-  shoulder = mix(straight, shoulder, greaterThan(stops, vec3(shoulderMatch)));
-  vec3 along = clamp((stops - toeMatch) / (shoulderMatch - toeMatch), 0.0, 1.0);
-  along = (3.0 - 2.0 * along) * along * along;
-  vec3 toned = mix(toe, shoulder, along);
-  toned = mix(vec3(dot(toned, AP1_LUMA)), toned, FILM_TONED_SATURATION);
-  return clamp(FROM_AP1 * max(toned, 0.0), 0.0, 1.0);
-}
-
+${filmCurve}
 vec3 mirrored(vec3 fresnel, float roughness, float facing) {
   vec4 fit = (1.0 - roughness) * vec4(1.0417, 0.475, 0.01823, 0.25) + vec4(0.0, 0.0, -0.015625, 0.75);
   float grazing = min(fit.y, exp2(-9.28 * facing)) * fit.x + fit.z;
@@ -525,11 +527,12 @@ uniform float haze;
 uniform float fill;
 out vec4 colour;
 
+${filmCurve}
+
 void main() {
   float seen = abs(dot(normalize(eye - point), normalize(facing)));
   vec3 light = texture(layer1, layerAt.xy).rgb * texture(layer2, layerAt.zw).rgb * texture(mask, maskAt).rgb;
   light *= hue * mix(1.0, seen, haze);
-  vec3 toned = min(light / (1.0 + dot(light, vec3(0.2126, 0.7152, 0.0722))), vec3(1.0));
-  colour = vec4(pow(toned, vec3(1.0 / 2.2)) * fill, 1.0);
+  colour = vec4(pow(film(light), vec3(1.0 / 2.2)) * fill, 1.0);
 }`,
 ];
