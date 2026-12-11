@@ -507,3 +507,58 @@ void main() {
   colour = vec4(pow(film(light), vec3(1.0 / 2.2)), 1.0);
 }`,
 ];
+
+export const planeShaders: Shaders = [
+  `${common}
+layout(location = 0) in vec4 row0;
+layout(location = 1) in vec4 row1;
+layout(location = 2) in vec4 row2;
+layout(location = 3) in vec4 tint;
+layout(location = 4) in vec4 layer1Transform;
+layout(location = 5) in vec4 layer2Transform;
+layout(location = 6) in vec4 layer1Scroll;
+layout(location = 7) in vec4 layer2Scroll;
+uniform float time;
+uniform float atlas;
+out vec3 point;
+out vec3 facing;
+out vec3 hue;
+out vec4 layerAt;
+out vec2 maskAt;
+void main() {
+  vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
+  vec4 local = vec4(corner - 0.5, 0.0, 1.0);
+  point = vec3(dot(row0, local), dot(row1, local), dot(row2, local));
+  facing = vec3(row0.z, row1.z, row2.z);
+  hue = tint.rgb;
+  vec2 at = vec2(corner.x, 1.0 - corner.y);
+  layerAt.xy = layer1Scroll.xy * time + layer1Scroll.zw + at * layer1Transform.xy + layer1Transform.zw;
+  layerAt.zw = layer2Scroll.xy * time + layer2Scroll.zw + at * layer2Transform.xy + layer2Transform.zw;
+  float row = floor(tint.w / atlas);
+  maskAt = vec2(at.x + tint.w - row * atlas, at.y + row) / atlas;
+  gl_Position = project(point);
+}`,
+  `${common}
+in vec3 point;
+in vec3 facing;
+in vec3 hue;
+in vec4 layerAt;
+in vec2 maskAt;
+uniform sampler2D layer1;
+uniform sampler2D layer2;
+uniform sampler2D mask;
+uniform float haze;
+uniform float fill;
+out vec4 colour;
+
+const float DISPLAY_GAMMA = 2.2;
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+void main() {
+  float seen = abs(dot(normalize(eye - point), normalize(facing)));
+  vec3 light = texture(layer1, layerAt.xy).rgb * texture(layer2, layerAt.zw).rgb * texture(mask, maskAt).rgb;
+  light *= hue * mix(1.0, seen, haze);
+  vec3 toned = min(light / (1.0 + dot(light, LUMA)), vec3(1.0));
+  colour = vec4(pow(toned, vec3(1.0 / DISPLAY_GAMMA)) * fill, 1.0);
+}`,
+];

@@ -3,14 +3,15 @@
 The Fitting Ring's centre ship has two data sources. A new ship (or a CCP retexture) needs one or
 both, by hand, a few times a year at most. Nothing here is automated, and CI does not do it.
 
-| Layer | What it is                                                                                                    | Where it lives                                                                             | Updated by                        |
-| ----- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------- |
-| Hull  | the turnable mesh, its normal maps, the backdrop and the type-to-hull index                                   | the `@eveshipfit/hologram` npm package, copied into the build at `/hologram/`              | bumping the package               |
-| Skin  | the albedo, material, gloss, paint-mask, dirt and glow textures, and each faction's materials and glow colour | `neocom-snapshots` R2 bucket under `hologram-skins/v2/`, served from `data.neocomdesk.com` | `scripts/hologram-skins/` (below) |
+| Layer | What it is                                                                                                                                           | Where it lives                                                                             | Updated by                        |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------- |
+| Hull  | the turnable mesh, its normal maps, the backdrop and the type-to-hull index                                                                          | the `@eveshipfit/hologram` npm package, copied into the build at `/hologram/`              | bumping the package               |
+| Skin  | the albedo, material, gloss, paint-mask, dirt and glow textures, the decal atlases, the plane textures, and each faction's materials and glow colour | `neocom-snapshots` R2 bucket under `hologram-skins/v2/`, served from `data.neocomdesk.com` | `scripts/hologram-skins/` (below) |
 
 Decision records: `docs/context/decisions/20261207-115454-the-fitting-ring-draws-its-ship-with-the.md`, and for the
 shading model and the file layout, which replace that record's, `docs/context/decisions/20261210-123812-the-ring-ship-is-shaded-by-ccps-own.md`. The lighting, the tone curve and
-the painting of each hull area are in `docs/context/decisions/20261210-171719-the-ring-ship-is-lit-by-the-games.md`. The turning parts are in
+the painting of each hull area are in `docs/context/decisions/20261210-171719-the-ring-ship-is-lit-by-the-games.md`. The forcefields, haze and
+floodlight pools (CCP's plane sets) are in `docs/context/decisions/20261210-180848-the-ring-ship-draws-ccps-plane-sets.md`. The turning parts are in
 `docs/context/decisions/20261210-211331-the-ring-ship-turns-the-hulls-spinning-parts.md`.
 
 ## What a player sees while a layer is missing
@@ -24,6 +25,8 @@ Each layer degrades on its own, so nothing breaks while you catch up:
   prints a `drawn as plain grey` line. A faction without a `Primary` area or a colour set gets no skin.
 - **Skin whose `areas` list does not fit the hull** (the package's hull and the skins were built from different
   game builds): every area is painted with the `Primary` materials, so glass and sails take the hull's paint.
+- **Skin without `planes` or `planeTints` for the hull, or a plane texture that fails to load:** that plane set
+  (a forcefield, its haze, a floodlight pool) is not drawn; the rest of the ship is unchanged.
 - **Skin but a set's surface file is missing or fails to load:** that part is drawn with a plain surface
   (mid gloss, no paint, no dirt, no glow); a missing normal file leaves it flat.
 
@@ -78,6 +81,14 @@ game build has shipped** so the SDE and index are the new build's; the build rea
      turning bones (`MAX_SPINS`, in `scripts/hologram-skins/spins.mjs` and `src/features/fittings/ring/hologram/spins.ts`).
      `its turning parts could not be read`: CCP used a curve format the build does not decode; add it to
      `decodeCurve` in `scripts/lib/hologramSpins.mjs` with a test.
+   - `<hull>: its plane sets could not be read` or `<hull>: N plane sets/items could not be read`: the reader
+     met a member it does not know and left those sets or planes out. Add the member to `members` in
+     `blackLights.mjs`.
+   - `plane texture <path>: ...`, `<hull>: a plane set lacks a texture, so it is not drawn` or
+     `<hull>: N plane sets name no texture, so are not drawn`: those forcefields or floodlight pools are missing.
+     A new texture format fails in `convert.py`.
+   - `<hull>__<faction>: the faction has no colours, so its planes are black`: fix the colour reader, as for
+     `faction <name>: no colours` below.
    - `faction <name>: no colours` / `no materials`, or `material <name>: ... drawn as plain grey`: CCP changed
      the layout of a faction or material file. Fix the reader (`parseFactionAreas`, `parseColor`,
      `parseMaterial` in `scripts/lib/hologramSkins.mjs`) with a test; never add a colour by hand.
@@ -91,12 +102,12 @@ game build has shipped** so the SDE and index are the new build's; the build rea
    node scripts/hologram-skins/upload.mjs
    ```
 
-   It writes `hologram-skins/v2/sets/<name>.<hash>.webp` (immutable) and then `hologram-skins/v2/skins.json`
+   It writes `hologram-skins/v2/sets/<name>.<hash>.webp`, `decals/` and `planes/` the same way (immutable) and then `hologram-skins/v2/skins.json`
    (cached five minutes) to `neocom-snapshots`, through the logged-in wrangler session. Sets are content-hashed,
    so re-uploading unchanged ones is harmless, and a retextured set gets a new name. Old sets stay in the
    bucket and cost almost nothing; the lifecycle rules only purge `contract-offers/` and `courier-contracts/`.
 
-5. Open a ship in the ring on `dev.neocomdesk.com`. The service worker caches `sets/` cache-first by name and
+5. Open a ship in the ring on `dev.neocomdesk.com`. The service worker caches `sets/`, `decals/` and `planes/` cache-first by name and
    `skins.json` is always fetched, so a reload shows the new index.
 
 ### Never upload a partial build
@@ -108,6 +119,10 @@ would drop every other ship's skin. Always upload the output of a full build.
 
 - `skins.json` has the new type under `types` and its hull under `hulls`, and `engines` and `lights` entries for the hull (a hull with spotlights also has a `cones` entry, a hull without has none: position, length, width, intensity and a 0-2 index into the faction's `spotlight` colours) (empty is fine for a hull without boosters or lights; a hull that was never in them shows no flames or lights) (the array length must equal the
   hull's part count, or the client ignores the skin).
+- A hull with hangars or drone bays (a Nyx, a Chimera, a Dominix) has a `planes` entry and each of its factions a
+  `planeTints.<hull>__<faction>` entry with one colour per tint; the files it names are in `planes/`. In the ring
+  the hangar openings glow in the faction's forcefield colour and the texture drifts. A hull whose only plane
+  sets are SKIN or event ones (the Orca) has neither entry, which is right.
 - One ship from each faction family still looks right against the in-game render. The colours are CCP's own:
   the four materials of the faction's area for that part of the hull (`Primary`, or glass, sails, reactor and so on where `areas` lists them) (diffuse, fresnel, dust, gloss), picked per pixel by the
   MaterialMap, times the AlbedoMap. A ship that looks wrong is a reader or shader bug, not a value to tune.
@@ -136,3 +151,7 @@ Decals are a second kind of file: `decals/<hull>__<faction>.<hash>.webp`, one at
 listed under `decals` in `skins.json` with each decal's box transform. The faction's logos (`primary_logo` and the other `usage` 6 decals) take their textures from the faction file's
 `logoSet`, picked by the decal's `logoType`, which is why an atlas is per faction. A decal whose placement the reader
 cannot parse is left out; the build lists a hull whose decal textures cannot be read as a problem.
+
+Plane textures are a third kind of file: `planes/<name>-<path hash>.<content hash>.webp`, one per client texture
+whatever hulls use it (about 35), in colour, lossless, at the texture's own size. A set in `planes` names three of
+them (the two layers and the mask).

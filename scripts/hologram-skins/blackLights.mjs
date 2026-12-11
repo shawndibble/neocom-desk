@@ -48,6 +48,23 @@ const members = {
   spriteIntensity: 1,
   coneTextureResPath: 'string',
   glowTextureResPath: 'string',
+  layer1MapResPath: 'string',
+  layer2MapResPath: 'string',
+  maskMapResPath: 'string',
+  atlasSize: 'uint',
+  atlasAspectRatio: 2,
+  color: 4,
+  intensity: 1,
+  saturation: 1,
+  layer1Transform: 4,
+  layer2Transform: 4,
+  layer1Scroll: 4,
+  layer2Scroll: 4,
+  maskMapAtlasIndex: 'uint',
+  rate: 1,
+  phase: 1,
+  dutyCycle: 1,
+  blinkMode: 'uint',
 };
 
 const classes = new Set([
@@ -62,6 +79,8 @@ const classes = new Set([
   'EveSOFDataHullDecalSet',
   'EveSOFDataHullDecalSetItem',
   'EveSOFDataDecalIndexBuffer',
+  'EveSOFDataHullPlaneSet',
+  'EveSOFDataHullPlaneSetItem',
 ]);
 
 class Reader {
@@ -166,4 +185,9 @@ export function readDecalSets(bytes) {
     visibilityGroup: set.visibilityGroup,
     items: set.items ?? [],
   }));
+}
+
+export function readPlaneSets(bytes) {
+  const hull = new Reader(bytes).object();
+  return (hull?.planeSets ?? []).map((set) => ({ ...set, items: set.items ?? [] }));
 }
