@@ -2,11 +2,11 @@ import { createHash } from 'node:crypto';
 
 const COLOR_SET_CLASS = 'EveSOFDataFactionColorSet';
 const COLOR_BYTES = 18;
-const SKIN_COLORS = ['Primary', 'Secondary', 'Tertiary'];
 const SPOTLIGHT_COLORS = ['PrimarySpotlight', 'SecondarySpotlight', 'TertiarySpotlight'];
 const FIRST_SPOTLIGHT_TYPE = 36;
+export const round4 = (value) => Math.round(value * 10000) / 10000 || 0;
 
-function stringTables(bytes) {
+export function stringTables(bytes) {
   const tables = [];
   let offset = 8;
   for (const encoding of ['latin1', 'utf16le']) {
@@ -30,20 +30,19 @@ export function parseFactionColors(bytes) {
       (size - 2) % COLOR_BYTES === 0;
     if (!isColorSet) continue;
     const colors = {};
-    const spotlights = {};
     for (let member = at + 10; member < at + 8 + size; member += COLOR_BYTES) {
-      const name = strings[bytes.readUInt16LE(member)];
-      const rgb = [0, 1, 2].map(
+      colors[strings[bytes.readUInt16LE(member)]] = [0, 1, 2].map(
         (channel) => Math.round(bytes.readFloatLE(member + 2 + channel * 4) * 1000) / 1000
       );
-      if (SPOTLIGHT_COLORS.includes(name)) spotlights[name] = rgb;
-      if (SKIN_COLORS.includes(name)) colors[name.toLowerCase()] = rgb;
     }
-    if (!SKIN_COLORS.every((name) => colors[name.toLowerCase()])) return null;
-    const spotlight = SPOTLIGHT_COLORS.map((name) => spotlights[name]);
-    return spotlight.every(Boolean) ? { ...colors, spotlight } : colors;
+    return colors;
   }
   return null;
+}
+
+export function spotlightColors(colors) {
+  const spotlight = SPOTLIGHT_COLORS.map((name) => colors[name]);
+  return spotlight.every(Boolean) ? spotlight : null;
 }
 
 export function skinSetName(albedoPath) {
@@ -65,8 +64,42 @@ export function textureSetOf(textures) {
     material: paths.MaterialMap ?? null,
     roughness: paths.RoughnessMap ?? null,
     glow: paths.GlowMap ?? null,
+    paint: paths.PaintMaskMap ?? null,
+    dirt: paths.DirtMap ?? null,
     normal: paths.NormalMap ?? null,
   };
+}
+
+const FACTION_STRINGS = ['name', 'description', 'resPathInsert'];
+
+export function parseResPathInsert(bytes) {
+  const { strings, dataStart } = stringTables(bytes);
+  for (let member = dataStart + 10; member + 4 <= bytes.length; member += 4) {
+    const name = strings[bytes.readUInt16LE(member)];
+    if (!FACTION_STRINGS.includes(name)) return null;
+    if (name === 'resPathInsert') return strings[bytes.readUInt16LE(member + 2)] || null;
+  }
+  return null;
+}
+
+export function insertedPath(path, insert) {
+  const folder = path.lastIndexOf('/');
+  const stub = path.lastIndexOf('_');
+  if (folder < 0 || stub < folder) return null;
+  return `${path.slice(0, folder + 1)}${insert}/${path.slice(folder + 1, stub)}_${insert}${path.slice(stub)}`;
+}
+
+export const SET_MAPS = ['albedo', 'material', 'roughness', 'glow', 'paint', 'dirt', 'normal'];
+
+export function factionSet(set, insert, exists) {
+  if (!insert) return set;
+  const swapped = { ...set };
+  for (const map of SET_MAPS) {
+    const path = set[map] && insertedPath(set[map], insert);
+    if (path && exists(path)) swapped[map] = path;
+  }
+  if (SET_MAPS.every((map) => swapped[map] === set[map])) return set;
+  return { ...swapped, name: `${set.name}-${insert}` };
 }
 
 export function partSets(partKeys, areas) {
@@ -84,156 +117,218 @@ export function partSets(partKeys, areas) {
 }
 
 const AREA_MATERIAL_CLASS = 'EveSOFDataAreaMaterial';
+export const COLOR_TYPE_NAMES = [
+  'Primary',
+  'Secondary',
+  'Tertiary',
+  'Black',
+  'White',
+  'Yellow',
+  'Orange',
+  'Red',
+  'Blue',
+  'Green',
+  'Cyan',
+  'Fire',
+  'Hull',
+  'Glass',
+  'Reactor',
+  'Darkhull',
+  'Booster',
+  'Killmark',
+  'PrimaryLight',
+  'SecondaryLight',
+  'TertiaryLight',
+  'WhiteLight',
+  'PrimaryHologram',
+  'SecondaryHologram',
+  'TertiaryHologram',
+  'State0',
+  'State1',
+  'State2',
+  'State3',
+  'StateVulnerable',
+  'StateInvulnerable',
+  'PrimaryForcefield',
+  'SecondaryForcefield',
+  'PrimaryBanner',
+  'PrimaryFx',
+  'SecondaryFx',
+  'PrimarySpotlight',
+  'SecondarySpotlight',
+  'TertiarySpotlight',
+  'PrimaryBillboard',
+];
+const GLOW_COLOR_TYPES = COLOR_TYPE_NAMES.slice(0, COLOR_TYPE_NAMES.indexOf('Killmark') + 1);
 
-export function parseFactionMaterials(bytes) {
+const HULL_COLOR_TYPE = COLOR_TYPE_NAMES.indexOf('Hull');
+
+const AREA_TYPE_NAMES = [
+  'Primary',
+  'Glass',
+  'Sails',
+  'Reactor',
+  'Darkhull',
+  'Wreck',
+  'Rock',
+  'Monument',
+  'Ornament',
+  'SimplePrimary',
+  'Turret',
+];
+
+export function parseFactionAreas(bytes) {
   const { strings, dataStart } = stringTables(bytes);
   const classId = strings.indexOf(AREA_MATERIAL_CLASS);
-  if (classId < 0) return null;
-  for (let at = dataStart; at + 10 <= bytes.length; at++) {
+  const areas = {};
+  if (classId < 0) return areas;
+  for (let at = dataStart + 2; at + 10 <= bytes.length; at++) {
     const size = bytes.readUInt32LE(at + 4);
-    const isMaterialSet =
+    const type = AREA_TYPE_NAMES.indexOf(strings[bytes.readUInt16LE(at - 2)]);
+    const isArea =
+      type >= 0 &&
+      !(type in areas) &&
       bytes.readUInt32LE(at) !== 0 &&
       bytes.readUInt16LE(at + 8) === classId &&
-      at + 8 + size <= bytes.length &&
-      (size - 2) % 4 === 0;
-    if (!isMaterialSet) continue;
+      at + 8 + size <= bytes.length;
+    if (!isArea) continue;
     const slots = {};
-    for (let member = at + 10; member < at + 8 + size; member += 4) {
-      const slot = /^material([1-4])$/.exec(strings[bytes.readUInt16LE(member)] ?? '');
-      if (slot) slots[slot[1]] = strings[bytes.readUInt16LE(member + 2)];
+    let colorType = HULL_COLOR_TYPE;
+    for (let member = at + 10; member + 4 <= at + 8 + size;) {
+      const name = strings[bytes.readUInt16LE(member)] ?? '';
+      const slot = /^material([1-4])$/.exec(name);
+      if (slot) {
+        slots[slot[1]] = strings[bytes.readUInt16LE(member + 2)];
+        member += 4;
+      } else if (name === 'colorType' && member + 6 <= at + 8 + size) {
+        colorType = bytes.readUInt32LE(member + 2);
+        member += 6;
+      } else break;
     }
-    const names = ['1', '2', '3', '4'].map((slot) => slots[slot]);
-    return names.every(Boolean) ? names : null;
-  }
-  return null;
-}
-
-const FAMILY_COLORS = {
-  black: [0.05, 0.05, 0.055],
-  blue: [0.1, 0.25, 0.7],
-  brass: [0.7, 0.55, 0.2],
-  brown: [0.4, 0.24, 0.12],
-  chrome: [0.8, 0.8, 0.82],
-  copper: [0.72, 0.4, 0.25],
-  gold: [0.85, 0.65, 0.2],
-  green: [0.15, 0.45, 0.2],
-  grey: [0.35, 0.36, 0.38],
-  orange: [0.9, 0.4, 0.08],
-  red: [0.7, 0.07, 0.06],
-  silver: [0.75, 0.76, 0.78],
-  white: [0.85, 0.85, 0.84],
-  yellow: [0.95, 0.7, 0.08],
-};
-const DARK_TONES = new Set([
-  'charcoal',
-  'deadstar',
-  'midnight',
-  'obsidian',
-  'onyx',
-  'darksteel',
-  'gunmetal',
-  'machine',
-  'graphite',
-  'darknavy',
-  'darkfrost',
-  'deepocean',
-  'pine',
-  'uranium',
-  'blood',
-  'berry',
-]);
-const PALE_TONES = new Set(['pale', 'ghost', 'ivory', 'bone', 'cold', 'frost', 'sand', 'dust']);
-const METAL_FINISHES = new Set(['metallic', 'polished', 'brushed']);
-const NEUTRAL_FAMILIES = new Set(['black', 'grey', 'chrome', 'silver', 'gold', 'copper', 'brass']);
-const FINISH_ROUGHNESS = {
-  polished: 0.15,
-  coated: 0.25,
-  enamel: 0.3,
-  metallic: 0.35,
-  brushed: 0.45,
-  matt: 0.75,
-};
-const TONE_OVERRIDES = {
-  bluedsteel: { color: [0.1, 0.13, 0.19], metal: 0.65 },
-  rust: { color: [0.5, 0.25, 0.11], metal: 0 },
-  gunmetal: { color: [0.24, 0.22, 0.21], metal: 0.65 },
-  darksteel: { color: [0.34, 0.32, 0.3], metal: 0.65 },
-};
-const FALLBACK = { color: [0.3, 0.3, 0.32], metal: 0.5, rough: 0.5 };
-
-const round = (value) => Math.round(value * 1000) / 1000;
-
-export function surfaceOf(materialName) {
-  const [family, tone, finish] = materialName.split('_');
-  const base = FAMILY_COLORS[family];
-  if (!base) return FALLBACK;
-  const override = TONE_OVERRIDES[tone];
-  if (override) {
-    return {
-      color: override.color,
-      metal: override.metal,
-      rough: FINISH_ROUGHNESS[finish] ?? 0.5,
+    const named = ['1', '2', '3', '4'].map((slot) => slots[slot]);
+    const first = named.find(Boolean);
+    const materials = named.map((material) => material ?? (type > 0 ? first : undefined));
+    if (!materials.every(Boolean)) continue;
+    areas[type] = {
+      materials,
+      glow: GLOW_COLOR_TYPES[colorType] ?? COLOR_TYPE_NAMES[HULL_COLOR_TYPE],
     };
   }
-  const lightness = DARK_TONES.has(tone) ? 0.45 : 1;
-  const colour = base.map((channel) => {
-    const toned = channel * lightness;
-    return PALE_TONES.has(tone) ? toned + (1 - toned) * 0.35 : toned;
-  });
-  const metallic = METAL_FINISHES.has(finish) || METAL_FINISHES.has(tone);
-  return {
-    color: colour.map(round),
-    metal: metallic ? (NEUTRAL_FAMILIES.has(family) ? 0.65 : 0.5) : 0,
-    rough: FINISH_ROUGHNESS[finish] ?? FINISH_ROUGHNESS[tone] ?? 0.5,
-  };
+  return areas;
 }
 
-const MATERIAL_HEADER = 167;
+const AREA_REACH = 2;
+const AREA_CELL = 4;
 
-export function parseMaterial(name, bytes) {
-  const start = MATERIAL_HEADER + name.length;
-  if (start + 100 > bytes.length) return null;
-  const read = (at, count) =>
-    Array.from({ length: count }, (_, i) => bytes.readFloatLE(at + i * 4));
-  const groups = [read(start, 4), read(start + 32, 4), read(start + 64, 4)];
-  if (
-    !groups.every((group) => group[3] === 1 && group.every((value) => value >= 0 && value <= 4))
-  ) {
-    return null;
+function centroid(corners) {
+  return [0, 1, 2].map((axis) => (corners[0][axis] + corners[1][axis] + corners[2][axis]) / 3);
+}
+
+export function triangleAreas(marked, triangles, step) {
+  const cell = step * AREA_CELL;
+  const cellOf = (point) => point.map((value) => Math.floor(value / cell));
+  const grid = new Map();
+  for (const { corners, type } of marked) {
+    const point = centroid(corners);
+    const key = cellOf(point).join(',');
+    if (!grid.has(key)) grid.set(key, []);
+    grid.get(key).push({ point, type });
   }
-  const gloss = bytes.readFloatLE(start + 96);
-  if (!(gloss >= 0 && gloss <= 1)) return null;
-  return {
-    diffuse: groups[0].slice(0, 3),
-    fresnel: groups[2].slice(0, 3),
-    gloss,
-  };
-}
-
-export function surfaceFromMaterial({ diffuse, fresnel, gloss }) {
-  const encode = (value) => round(Math.pow(Math.min(1, value), 1 / 2.2));
-  const reflect = (fresnel[0] + fresnel[1] + fresnel[2]) / 3;
-  const metal = Math.min(1, Math.max(0, (reflect - 0.04) / 0.3));
-  return {
-    color: diffuse.map((value, i) => encode(Math.max(value, fresnel[i] * metal))),
-    metal: round(metal),
-    rough: round(1 - gloss),
-  };
-}
-
-export function tintBaseMetals(factionName, materials, primary) {
-  if (!factionName.endsWith('base')) return materials;
-  const luma = (rgb) => (rgb[0] + rgb[1] + rgb[2]) / 3;
-  const bronze = primary.map((channel) => (channel * 0.5 + luma(primary) * 0.5) * 0.75);
-  return materials.map((material) => {
-    const spread = Math.max(...material.color) - Math.min(...material.color);
-    if (luma(material.color) > 0.3 || spread > 0.15) return material;
-    return {
-      color: material.color.map((channel, i) => round(channel * 0.25 + bronze[i] * 0.75)),
-      metal: Math.min(material.metal, 0.4),
-      rough: material.rough,
-    };
+  return triangles.map((corners) => {
+    const point = centroid(corners);
+    const [x, y, z] = cellOf(point);
+    let nearest = (AREA_REACH * step) ** 2;
+    let found = 0;
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dz = -1; dz <= 1; dz++)
+          for (const other of grid.get(`${x + dx},${y + dy},${z + dz}`) ?? []) {
+            const distance = other.point.reduce(
+              (sum, value, axis) => sum + (value - point[axis]) ** 2,
+              0
+            );
+            if (distance < nearest) {
+              nearest = distance;
+              found = other.type;
+            }
+          }
+    return found;
   });
+}
+
+const HULL_STRIDE = 8;
+
+export function hullTriangles({ indices, vertexData }) {
+  const corner = (i) => {
+    const at = indices[i] * HULL_STRIDE;
+    return [vertexData[at], vertexData[at + 1], vertexData[at + 2]];
+  };
+  return Array.from({ length: indices.length / 3 }, (_, i) => [
+    corner(i * 3),
+    corner(i * 3 + 1),
+    corner(i * 3 + 2),
+  ]);
+}
+
+export function areaTypesOf(runs) {
+  return [...new Set(runs.flatMap((run) => run.filter((_, i) => i % 2 === 0)))].filter(
+    (type) => type > 0
+  );
+}
+
+export function areaRuns(types, parts) {
+  let at = 0;
+  return parts.map((count) => {
+    const runs = [];
+    for (const type of types.slice(at, at + count)) {
+      if (runs.at(-2) === type) runs[runs.length - 1] += 1;
+      else runs.push(type, 1);
+    }
+    at += count;
+    return runs;
+  });
+}
+
+const PARAMETER_CLASS = 'EveSOFDataParameter';
+const PARAMETER_BYTES = 24;
+const UNSET_PARAMETER_BYTES = 6;
+const BRIGHTEST = 100;
+
+export const UNKNOWN_SURFACE = {
+  diffuse: [0.05, 0.05, 0.05],
+  fresnel: [0.04, 0.04, 0.04],
+  dust: [0.028, 0.024, 0.019],
+  gloss: 0.5,
+};
+
+export function parseMaterial(bytes) {
+  const { strings, dataStart } = stringTables(bytes);
+  const classId = strings.indexOf(PARAMETER_CLASS);
+  if (classId < 0) return null;
+  const values = {};
+  for (let at = dataStart; at + 8 + UNSET_PARAMETER_BYTES <= bytes.length; at++) {
+    const size = bytes.readUInt32LE(at + 4);
+    const isParameter =
+      bytes.readUInt32LE(at) !== 0 &&
+      (size === PARAMETER_BYTES || size === UNSET_PARAMETER_BYTES) &&
+      bytes.readUInt16LE(at + 8) === classId &&
+      at + 8 + size <= bytes.length;
+    if (!isParameter) continue;
+    values[strings[bytes.readUInt16LE(at + 12)]] = [0, 1, 2].map((i) =>
+      size === PARAMETER_BYTES ? round4(bytes.readFloatLE(at + 16 + i * 4)) : 0
+    );
+    at += 7 + size;
+  }
+  const { DiffuseColor, FresnelColor, DustDiffuseColor, Gloss } = values;
+  if (!DiffuseColor || !FresnelColor || !Gloss) return null;
+  const sane = [DiffuseColor, FresnelColor, Gloss].flat().every((v) => v >= 0 && v <= BRIGHTEST);
+  if (!sane) return null;
+  return {
+    diffuse: DiffuseColor,
+    fresnel: FresnelColor,
+    dust: DustDiffuseColor ?? UNKNOWN_SURFACE.dust,
+    gloss: Gloss[0],
+  };
 }
 
 const MAX_ENGINES = 8;
@@ -284,16 +379,15 @@ const MAX_CONES = 8;
 
 export function pickCones(sets, centre, size) {
   const items = sets.find((set) => !set.visibilityGroup && /^primary/.test(set.name))?.items ?? [];
-  const round = (value) => Math.round(value * 10000) / 10000;
   return items
     .filter((item) => item.transform?.length === 16)
     .slice(0, MAX_CONES)
     .map(({ transform: m, coneIntensity, colorType }) => [
-      round((m[12] - centre[0]) / size),
-      round((m[13] - centre[1]) / size),
-      round((m[14] - centre[2]) / size),
-      round(m[10] / size),
-      round(m[0] / size),
+      round4((m[12] - centre[0]) / size),
+      round4((m[13] - centre[1]) / size),
+      round4((m[14] - centre[2]) / size),
+      round4(m[10] / size),
+      round4(m[0] / size),
       coneIntensity?.[0] ?? 0.2,
       Math.min(Math.max((colorType ?? FIRST_SPOTLIGHT_TYPE) - FIRST_SPOTLIGHT_TYPE, 0), 2),
     ]);
@@ -313,10 +407,8 @@ export function pickLights(sets, centre, size) {
     .sort((a, b) => b.maxScale[0] - a.maxScale[0])
     .slice(0, MAX_LIGHTS)
     .map((item) => [
-      ...item.position.map(
-        (value, axis) => Math.round(((value - centre[axis]) / size) * 10000) / 10000
-      ),
-      Math.round((item.maxScale[0] / size) * 10000) / 10000,
+      ...item.position.map((value, axis) => round4((value - centre[axis]) / size)),
+      round4(item.maxScale[0] / size),
       item.colorType ?? 0,
       item.blinkRate?.[0] ?? 0,
       item.blinkPhase?.[0] ?? 0,
@@ -324,7 +416,7 @@ export function pickLights(sets, centre, size) {
 }
 
 const MAX_DECALS = 16;
-const round5 = (value) => Math.round(value * 100000) / 100000 || 0;
+export const round5 = (value) => Math.round(value * 100000) / 100000 || 0;
 
 function rotationRows([x, y, z, w]) {
   return [
@@ -396,7 +488,9 @@ export function pickDecals(sets, centre, size, logos = {}) {
         mask:
           logo?.mask ??
           item.textures?.find(({ name }) => name === 'DecalTransparencyMap')?.resFilePath,
-        fresnel: logo?.fresnel,
+        fresnel:
+          logo?.fresnel ??
+          item.textures?.find(({ name }) => name === 'DecalFresnelMap')?.resFilePath,
       };
     })
     .filter(({ albedo, mask }) => albedo && mask)

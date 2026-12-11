@@ -44,9 +44,9 @@ function seriesById(map: unknown, dates: string[]): Map<number, OpenPriceSeries>
   for (const [key, series] of Object.entries(map)) {
     const id = Number(key);
     if (!Number.isInteger(id) || !isRecord(series)) continue;
-    const { buy, sell } = series;
+    const { buy, sell, stock } = series;
     if (!isNumberOrNullArray(buy) || !isNumberOrNullArray(sell)) continue;
-    out.set(id, { dates, buy, sell });
+    out.set(id, isNumberOrNullArray(stock) ? { dates, buy, sell, stock } : { dates, buy, sell });
   }
   return out;
 }

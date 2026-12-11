@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db, type TokenRecord } from '@/db';
 import { EsiError, EsiOfflineError, EsiTimeoutError } from '@/esi/client';
 import type { Fitting } from '@/engine/fittings/types';
+import { readCached, writeCached } from '@/esi/cache';
+import type { CharacterFitting } from '@/esi/endpoints';
 
 const postCharacterFittingMock = vi.hoisted(() => vi.fn());
 const deleteCharacterFittingMock = vi.hoisted(() => vi.fn());
@@ -23,6 +25,51 @@ const FITTING: Fitting = {
 beforeEach(async () => {
   vi.clearAllMocks();
   await db.tokens.clear();
+});
+
+describe('saveFittingToEve and the cached in-game list', () => {
+  const OLD = { fitting_id: 7, name: 'Old', description: '', ship_type_id: 587, items: [] };
+  const save = (overwriteFittingId?: number) =>
+    saveFittingToEve({
+      characterId: 1,
+      fitting: FITTING,
+      name: 'PvP Rifter',
+      description: '',
+      overwriteFittingId,
+    });
+  const cachedIds = async () =>
+    (await readCached<CharacterFitting[]>(1, 'fittings:inGame'))?.map((f) => f.fitting_id);
+
+  beforeEach(async () => {
+    await db.esiCache.clear();
+    postCharacterFittingMock.mockResolvedValue({ data: { fitting_id: 42 } });
+    deleteCharacterFittingMock.mockResolvedValue({ data: null });
+  });
+
+  it('adds the new fitting and keeps the fetch time', async () => {
+    await writeCached(1, 'fittings:inGame', [OLD], 1000);
+    await save();
+    expect(await cachedIds()).toEqual([7, 42]);
+    expect((await db.esiCache.get([1, 'fittings:inGame']))?.fetchedAt).toBe(1000);
+  });
+
+  it('drops the replaced fitting', async () => {
+    await writeCached(1, 'fittings:inGame', [OLD], 1000);
+    await save(7);
+    expect(await cachedIds()).toEqual([42]);
+  });
+
+  it('keeps the old fitting when deleting it failed', async () => {
+    await writeCached(1, 'fittings:inGame', [OLD], 1000);
+    deleteCharacterFittingMock.mockRejectedValue(new EsiError(500, 'no', null));
+    await save(7);
+    expect(await cachedIds()).toEqual([7, 42]);
+  });
+
+  it('writes nothing when the list was never cached', async () => {
+    await save();
+    expect(await cachedIds()).toBeUndefined();
+  });
 });
 
 describe('saveFittingToEve', () => {

@@ -5,21 +5,35 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { readDecalSets, readSpotlightSets, readSpriteSets } from './blackLights.mjs';
+import { gunzipSync } from 'node:zlib';
+import { readDecalSets, readPlaneSets, readSpotlightSets, readSpriteSets } from './blackLights.mjs';
 import { hullFrame, readEngines } from './boosters.mjs';
 import {
+  factionSet,
+  parseResPathInsert,
   pickDecals,
   pickCones,
   pickLights,
   parseFactionColors,
   parseFactionLogos,
-  parseFactionMaterials,
+  SET_MAPS,
+  spotlightColors,
+  parseFactionAreas,
+  triangleAreas,
+  hullTriangles,
+  areaTypesOf,
+  areaRuns,
   parseMaterial,
-  surfaceFromMaterial,
-  surfaceOf,
-  tintBaseMetals,
+  UNKNOWN_SURFACE,
   partSets,
 } from '../lib/hologramSkins.mjs';
+import {
+  parseFactionPlanes,
+  pickPlanes,
+  planeEntries,
+  planeFileName,
+  planeTextures,
+} from '../lib/hologramPlanes.mjs';
 
 const USAGE = `Usage: node scripts/hologram-skins/build.mjs --hologram <checkout of EVEShipFit/hologram> [options]
 
@@ -44,10 +58,20 @@ if (!values.hologram) {
 }
 
 const pipeline = (name) => import(pathToFileURL(resolve(values.hologram, 'pipeline', name)).href);
-const [{ readHull }, { readMesh, readAreas }, { readGr2 }, resources, sde] = await Promise.all([
+const [
+  { readHull },
+  { readMesh, readAreas },
+  { readGr2 },
+  { packHull },
+  { unpackHull },
+  resources,
+  sde,
+] = await Promise.all([
   pipeline('black.ts'),
   pipeline('mesh.ts'),
   pipeline('gr2.ts'),
+  pipeline('pack.ts'),
+  pipeline('../src/hull.ts'),
   pipeline('resources.ts'),
   pipeline('sde.ts'),
 ]);
@@ -59,7 +83,9 @@ if (build === undefined)
   throw new Error('No SDE yet: run `node pipeline/main.ts download` in the hologram checkout');
 const tables = await sde.readTables(await sde.downloadSde(sdeDir, values.server, build));
 const typeHulls = sde.typeHulls(tables);
-const open = resources.openResources(cacheDir, await resources.loadIndex(cacheDir, build));
+const index = await resources.loadIndex(cacheDir, build);
+const open = resources.openResources(cacheDir, index);
+const exists = (path) => index.has(path.toLowerCase());
 
 const only = values.only ? new Set(values.only.split(',')) : null;
 const types = {};
@@ -69,13 +95,41 @@ for (const [typeId, hullName] of typeHulls) {
   if (faction) types[typeId] = [hullName, faction];
 }
 
+function hullAreaRuns(hull, geometry, mesh) {
+  const areas = [...(hull.opaqueAreas ?? []), ...(hull.transparentAreas ?? [])];
+  if (areas.every((area) => (area.areaType ?? 0) === 0)) return null;
+  const marked = areas.toReversed().flatMap((area) => {
+    const part = readMesh(geometry, { ...hull, opaqueAreas: [area], transparentAreas: [] });
+    return [...part.parts.values()].flat().map((triangle) => ({
+      corners: triangle.map((vertex) => part.vertices[vertex].position),
+      type: area.areaType ?? 0,
+    }));
+  });
+  const zipped = gunzipSync(packHull(mesh).bytes);
+  const shown = unpackHull(
+    zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength)
+  );
+  const found = triangleAreas(marked, hullTriangles(shown), shown.step);
+  if (found.every((type) => type === 0)) return null;
+  return areaRuns(
+    found,
+    shown.parts.map((part) => part.triangles)
+  );
+}
+
 const hulls = {};
+const hullParts = {};
+const inserts = {};
 const engines = {};
 const lights = {};
 const cones = {};
 const hullDecals = {};
+const hullAreas = {};
 const factionLogos = {};
 const decalPicks = {};
+const planePicks = {};
+const factionColors = {};
+const factionPlanes = {};
 const sets = new Map();
 const problems = [];
 for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
@@ -99,6 +153,18 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
       problems.push(`${hullName}: its lights could not be read (${error.message})`);
     }
     try {
+      const picked = pickPlanes(readPlaneSets(hullBytes), centre, size, hull.sof6 === true);
+      if (picked.sets.length > 0) planePicks[hullName] = picked;
+      if (picked.unreadable > 0)
+        problems.push(`${hullName}: ${picked.unreadable} plane sets/items could not be read`);
+      if (picked.unmapped > 0)
+        problems.push(
+          `${hullName}: ${picked.unmapped} plane sets name no texture, so are not drawn`
+        );
+    } catch (error) {
+      problems.push(`${hullName}: its plane sets could not be read (${error.message})`);
+    }
+    try {
       hullDecals[hullName] = { sets: readDecalSets(hullBytes), centre, size };
     } catch (error) {
       problems.push(`${hullName}: its decals could not be read (${error.message})`);
@@ -115,29 +181,34 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
     if (parts.some((set) => set === null)) {
       problems.push(`${hullName}: a part has no albedo, so it stays unskinned`);
     }
-    for (const set of parts) if (set) sets.set(set.name, set);
-    hulls[hullName] = parts.map((set) => set?.name ?? null);
+    hullParts[hullName] = parts;
+    try {
+      const runs = hullAreaRuns(hull, geometry, mesh);
+      if (runs) hullAreas[hullName] = runs;
+    } catch (error) {
+      problems.push(`${hullName}: its areas could not be read (${error.message})`);
+    }
   } catch (error) {
     problems.push(`${hullName}: ${error.message}`);
   }
 }
 
-const surfaces = new Map();
-async function readSurface(name) {
-  if (!surfaces.has(name)) {
-    let surface = surfaceOf(name);
-    try {
-      const parsed = parseMaterial(
-        name,
-        await open(`res:/dx9/model/spaceobjectfactory/materials/${name}.black`)
-      );
-      if (parsed) surface = surfaceFromMaterial(parsed);
-      else problems.push(`material ${name}: unexpected layout, guessed from its name`);
-    } catch (error) {
-      problems.push(`material ${name}: ${error.message}, guessed from its name`);
-    }
-    surfaces.set(name, surface);
+async function loadSurface(name) {
+  try {
+    const parsed = parseMaterial(
+      await open(`res:/dx9/model/spaceobjectfactory/materials/${name}.black`)
+    );
+    if (parsed) return parsed;
+    problems.push(`material ${name}: unexpected layout, drawn as plain grey`);
+  } catch (error) {
+    problems.push(`material ${name}: ${error.message}, drawn as plain grey`);
   }
+  return UNKNOWN_SURFACE;
+}
+
+const surfaces = new Map();
+function readSurface(name) {
+  if (!surfaces.has(name)) surfaces.set(name, loadSurface(name));
   return surfaces.get(name);
 }
 
@@ -147,17 +218,39 @@ for (const faction of new Set(Object.values(types).map(([, name]) => name))) {
     const bytes = await open(`res:/dx9/model/spaceobjectfactory/factions/${faction}.black`);
     const colors = parseFactionColors(bytes);
     factionLogos[faction] = parseFactionLogos(bytes);
-    const materials = parseFactionMaterials(bytes);
-    if (colors) {
+    if (colors) factionColors[faction] = colors;
+    factionPlanes[faction] = parseFactionPlanes(bytes);
+    inserts[faction] = parseResPathInsert(bytes);
+    const areas = parseFactionAreas(bytes);
+    const area = areas[0];
+    if (colors && area) {
+      const spotlight = spotlightColors(colors);
+      if (!colors[area.glow])
+        problems.push(`faction ${faction}: no ${area.glow} colour, so no glow`);
       factions[faction] = {
-        ...colors,
-        materials: tintBaseMetals(
-          faction,
-          await Promise.all((materials ?? []).map(readSurface)),
-          colors.primary
-        ),
+        ...(spotlight ? { spotlight } : {}),
+        glow: colors[area.glow] ?? [0, 0, 0],
+        materials: await Promise.all(area.materials.map(readSurface)),
       };
-    } else problems.push(`faction ${faction}: no colours`);
+      const used = new Set(
+        Object.values(types)
+          .filter(([, name]) => name === faction)
+          .flatMap(([hull]) => areaTypesOf(hullAreas[hull] ?? []))
+      );
+      for (const type of used) {
+        if (!areas[type]) {
+          problems.push(
+            `faction ${faction}: no area of type ${type}, so it takes the hull's paint`
+          );
+          continue;
+        }
+        factions[faction].areas ??= {};
+        factions[faction].areas[type] = {
+          glow: colors[areas[type].glow] ?? [0, 0, 0],
+          materials: await Promise.all(areas[type].materials.map(readSurface)),
+        };
+      }
+    } else problems.push(`faction ${faction}: no ${colors ? 'materials' : 'colours'}`);
   } catch (error) {
     problems.push(`faction ${faction}: ${error.message}`);
   }
@@ -171,13 +264,22 @@ for (const [hullName, faction] of Object.values(types)) {
   if (picked.length > 0) decalPicks[key] = picked;
 }
 
+for (const [hullName, faction] of Object.values(types)) {
+  const parts = hullParts[hullName];
+  if (!parts) continue;
+  const worn = parts.map((set) => set && factionSet(set, inserts[faction], exists));
+  const own = worn.some((set, i) => set !== parts[i]);
+  for (const set of worn) if (set) sets.set(set.name, set);
+  hulls[own ? `${hullName}__${faction}` : hullName] = worn.map((set) => set?.name ?? null);
+}
+
 const out = resolve(values.out);
 const raw = join(out, '.raw');
 await mkdir(raw, { recursive: true });
 const manifest = [];
 for (const set of sets.values()) {
   const entry = { name: set.name };
-  for (const key of ['albedo', 'material', 'roughness', 'glow', 'normal']) {
+  for (const key of SET_MAPS) {
     entry[key] = null;
     if (!set[key]) continue;
     try {
@@ -217,6 +319,17 @@ for (const [hullName, picked] of Object.entries(decalPicks)) {
   }
 }
 await writeFile(join(raw, 'decals.json'), JSON.stringify(decalManifest));
+const planeManifest = [];
+for (const resPath of planeTextures(Object.values(planePicks))) {
+  try {
+    const file = join(raw, `plane_${planeManifest.length}.dds`);
+    await writeFile(file, await open(resPath));
+    planeManifest.push({ name: planeFileName(resPath), resPath, file });
+  } catch (error) {
+    problems.push(`plane texture ${resPath}: ${error.message}`);
+  }
+}
+await writeFile(join(raw, 'planes.json'), JSON.stringify(planeManifest));
 execFileSync(
   'uv',
   [
@@ -233,47 +346,61 @@ execFileSync(
     join(out, 'sets'),
     join(raw, 'decals.json'),
     join(out, 'decals'),
+    join(raw, 'planes.json'),
+    join(out, 'planes'),
   ],
   { stdio: ['ignore', 'ignore', 'inherit'], maxBuffer: 2 ** 28 }
 );
 
-const hashed = new Map();
-const normals = {};
-for (const { name } of manifest) {
-  const file = join(out, 'sets', `${name}.webp`);
+async function hashedFile(folder, name, suffix = '') {
+  const file = join(out, folder, `${name}${suffix}.webp`);
   const hash = createHash('md5')
     .update(await readFile(file))
     .digest('hex')
     .slice(0, 8);
-  await rename(file, join(out, 'sets', `${name}.${hash}.webp`));
-  hashed.set(name, `${name}.${hash}`);
-  const normalFile = join(out, 'sets', `${name}.n.webp`);
-  if (existsSync(normalFile)) {
-    const normalHash = createHash('md5')
-      .update(await readFile(normalFile))
-      .digest('hex')
-      .slice(0, 8);
-    await rename(normalFile, join(out, 'sets', `${name}.${normalHash}.n.webp`));
-    normals[`${name}.${hash}`] = `${name}.${normalHash}.n`;
+  await rename(file, join(out, folder, `${name}.${hash}${suffix}.webp`));
+  return `${name}.${hash}${suffix}`;
+}
+
+const hashed = new Map();
+const normals = {};
+const surfaceFiles = {};
+for (const { name } of manifest) {
+  const set = await hashedFile('sets', name);
+  hashed.set(name, set);
+  for (const [suffix, files] of [
+    ['n', normals],
+    ['s', surfaceFiles],
+  ]) {
+    if (!existsSync(join(out, 'sets', `${name}.${suffix}.webp`))) continue;
+    files[set] = await hashedFile('sets', name, `.${suffix}`);
   }
 }
 const decalEntries = {};
 for (const { name } of decalManifest) {
-  const file = join(out, 'decals', `${name}.webp`);
-  if (!existsSync(file)) {
+  if (!existsSync(join(out, 'decals', `${name}.webp`))) {
     problems.push(`${name}: its decal atlas could not be built`);
     continue;
   }
-  const hash = createHash('md5')
-    .update(await readFile(file))
-    .digest('hex')
-    .slice(0, 8);
-  await rename(file, join(out, 'decals', `${name}.${hash}.webp`));
   decalEntries[name] = {
-    file: `${name}.${hash}`,
+    file: await hashedFile('decals', name),
     items: decalPicks[name].map(({ rows, axis }) => ({ rows, axis })),
   };
 }
+const planeFiles = new Map();
+for (const { name, resPath } of planeManifest) {
+  if (!existsSync(join(out, 'planes', `${name}.webp`))) {
+    problems.push(`plane texture ${resPath}: it could not be converted`);
+    continue;
+  }
+  planeFiles.set(resPath, await hashedFile('planes', name));
+}
+const {
+  planes,
+  tints: planeColors,
+  problems: planeProblems,
+} = planeEntries(planePicks, planeFiles, Object.values(types), factionColors, factionPlanes);
+problems.push(...planeProblems);
 for (const [hull, parts] of Object.entries(hulls)) {
   hulls[hull] = parts.map((name) => (name === null ? null : (hashed.get(name) ?? null)));
 }
@@ -289,7 +416,11 @@ await writeFile(
     lights,
     cones,
     normals,
+    surfaces: surfaceFiles,
+    areas: hullAreas,
     decals: decalEntries,
+    planes,
+    planeTints: planeColors,
     factions,
   })
 );

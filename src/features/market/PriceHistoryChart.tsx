@@ -41,10 +41,10 @@ import {
   GROUPED_NUMBER_Y_AXIS_WIDTH,
 } from '@/lib/chartAxis';
 import { formatCompactNumber } from '@/lib/compactNumber';
-import { formatDateTick } from '@/lib/formatDateTick';
+import { formatDateTick, formatDateWithYear } from '@/lib/formatDateTick';
 import { formatIsk, formatIskCompact, formatMarketIsk } from '@/lib/isk';
 import { useIsPhone } from '@/lib/useIsPhone';
-import { formatPriceRange, formatVolume } from './format';
+import { formatMeanCount, formatPriceRange, formatVolume } from './format';
 import {
   compareRegionStroke,
   openPriceStroke,
@@ -54,6 +54,11 @@ import { chartOpenSideLabel, openSideLabel } from './priceHistoryLabels';
 import { priceHistoryCsvColumns, type PriceHistoryTableRow } from './priceHistoryCsv';
 import type { MarketHistoryPoint, MovingAveragePoint } from '@/engine/market/priceHistory';
 import { joinRegionAverages } from '@/engine/market/priceHistoryCompare';
+import {
+  NEAR_BEST_BAND,
+  SOLD_PER_DAY_WINDOW_DAYS,
+  type DaysOfStockPoint,
+} from '@/engine/market/daysOfStock';
 import {
   joinOpenPrices,
   seriesShows,
@@ -72,6 +77,15 @@ export interface ComparedRegionSeries {
   points: readonly MovingAveragePoint[];
 }
 
+export interface DaysOfStockLine {
+  station: string;
+  region: string;
+  shown: boolean;
+  onShownChange: (shown: boolean) => void;
+  loading: boolean;
+  series: { from: string; points: readonly DaysOfStockPoint[] } | null;
+}
+
 interface PriceHistoryChartProps {
   points: MarketHistoryPoint[];
   itemName: string;
@@ -83,6 +97,7 @@ interface PriceHistoryChartProps {
   series?: PriceSeriesChoice;
   openMissing?: ReadonlySet<number>;
   destroyed?: DestroyedSeries | null;
+  daysOfStock?: DaysOfStockLine | null;
 }
 
 const NO_COMPARISONS: readonly ComparedRegionSeries[] = [];
@@ -111,6 +126,12 @@ const PLOT_MARGIN_RIGHT = 8;
 const AXIS_TICK = { fontSize: '0.6875rem', fill: 'var(--color-text-dim)' };
 
 const NO_HIDDEN: ReadonlySet<string> = new Set();
+
+const STOCK_KEY = 'daysOfStock';
+
+const STOCK_HIDDEN: ReadonlySet<string> = new Set([STOCK_KEY]);
+
+const STOCK_STROKE = { color: 'var(--color-text)', dash: '8 4', width: 1.5 };
 
 const openKey = (regionId: number, side: OpenPriceSide) => `${side}-${regionId}`;
 
@@ -142,6 +163,7 @@ export function HistoryTooltip({
   openLines,
   series,
   hidden = NO_HIDDEN,
+  showsStock = false,
 }: TooltipContentProps & {
   comparisons: readonly ComparedRegionSeries[];
   primaryAverageLabel: string;
@@ -149,6 +171,7 @@ export function HistoryTooltip({
   openLines: readonly OpenLine[];
   series: PriceSeriesChoice;
   hidden?: ReadonlySet<string>;
+  showsStock?: boolean;
 }): React.ReactElement | null {
   const { t } = useTranslation();
   if (!active || !payload || payload.length === 0) return null;
@@ -201,6 +224,15 @@ export function HistoryTooltip({
       {point.destroyed !== undefined && shows('destroyed') && (
         <p>
           {t('market.priceHistory.destroyed')}: {formatVolume(point.destroyed)}
+        </p>
+      )}
+      {showsStock && point.daysOfStock && (
+        <p>
+          {t('market.priceHistory.daysOfStockRow', {
+            days: formatMeanCount(point.daysOfStock.days),
+            units: formatVolume(point.daysOfStock.units),
+            sold: formatVolume(Math.round(point.daysOfStock.soldPerDay)),
+          })}
         </p>
       )}
       {drawn.map((c) => {
@@ -326,6 +358,7 @@ export default function PriceHistoryChart({
   series = 'both',
   openMissing = NO_MISSING,
   destroyed = null,
+  daysOfStock = null,
 }: PriceHistoryChartProps) {
   const { t } = useTranslation();
   const isPhone = useIsPhone();
@@ -402,8 +435,10 @@ export default function PriceHistoryChart({
     );
   }, [points, drawnComparisons, openPrices, openLines]);
 
+  const stockSeries = daysOfStock?.shown ? daysOfStock.series : null;
   const chartData = useMemo<ChartRow[]>(() => {
     const maByDate = new Map(movingAverage.map((p) => [p.date, p.average]));
+    const stockByDate = new Map(stockSeries?.points.map((p) => [p.date, p]));
     return joined.map(({ date, primary, averages, buy, sell }) => ({
       ...primary,
       date,
@@ -417,9 +452,22 @@ export default function PriceHistoryChart({
         destroyed && date >= destroyed.from && date <= destroyed.asOf
           ? (destroyed.counts.get(date) ?? 0)
           : undefined,
+      daysOfStock: stockByDate.get(date),
     }));
-  }, [joined, movingAverage, destroyed]);
+  }, [joined, movingAverage, destroyed, stockSeries]);
   const drawsDestroyed = chartData.some((row) => row.destroyed !== undefined);
+  const drawsStock = chartData.some((row) => row.daysOfStock !== undefined);
+  const stockFilter = useMemo<LegendFilter | null>(
+    () =>
+      daysOfStock && {
+        hidden: daysOfStock.shown ? NO_HIDDEN : STOCK_HIDDEN,
+        onHiddenChange: (next) => daysOfStock.onShownChange(!next.has(STOCK_KEY)),
+      },
+    [daysOfStock]
+  );
+  const stockLabel = daysOfStock
+    ? t('market.priceHistory.daysOfStockAt', { station: daysOfStock.station })
+    : '';
 
   const tableRows = useMemo<PriceHistoryTableRow[]>(
     () =>
@@ -625,6 +673,7 @@ export default function PriceHistoryChart({
       openLines={drawnOpenLines}
       series={series}
       hidden={hidden}
+      showsStock={drawsStock}
     />
   );
 
@@ -638,7 +687,7 @@ export default function PriceHistoryChart({
               syncId={SYNC_ID}
               margin={{
                 top: 8,
-                right: PLOT_MARGIN_RIGHT + ordersAxisWidth,
+                right: PLOT_MARGIN_RIGHT + (drawsStock ? 0 : ordersAxisWidth),
                 left: GROUPED_NUMBER_Y_AXIS_MARGIN_LEFT,
                 bottom: 0,
               }}
@@ -656,6 +705,18 @@ export default function PriceHistoryChart({
                     : formatIsk(value, priceDecimals)
                 }
               />
+              {drawsStock && (
+                <YAxis
+                  yAxisId={STOCK_KEY}
+                  orientation="right"
+                  hide={isPhone}
+                  stroke={STOCK_STROKE.color}
+                  tick={AXIS_TICK}
+                  width={ordersAxisWidth}
+                  domain={[0, 'auto']}
+                  tickFormatter={(value: number) => formatCompactNumber(value)}
+                />
+              )}
               <Tooltip content={historyTooltip} />
               {shows('range') && (
                 <Area
@@ -728,6 +789,19 @@ export default function PriceHistoryChart({
                     name={comparedAverageLabel(c)}
                   />
                 ) : null
+              )}
+              {drawsStock && (
+                <Line
+                  isAnimationActive={false}
+                  yAxisId={STOCK_KEY}
+                  type={CURVE_TYPE}
+                  dataKey={(row: ChartRow) => row.daysOfStock?.days}
+                  stroke={STOCK_STROKE.color}
+                  strokeWidth={STOCK_STROKE.width}
+                  strokeDasharray={STOCK_STROKE.dash}
+                  dot={false}
+                  name={stockLabel}
+                />
               )}
             </ComposedChart>
           </ResponsiveContainer>
@@ -894,6 +968,43 @@ export default function PriceHistoryChart({
                     />
                     <DataAgeBadge date={destroyedAsOfDate(destroyed)} />
                   </>
+                }
+              />
+            </li>
+          )}
+          {daysOfStock && stockFilter && (
+            <li>
+              <LegendItem
+                label={stockLabel}
+                shape="line"
+                color={STOCK_STROKE.color}
+                dash={STOCK_STROKE.dash}
+                width={STOCK_STROKE.width}
+                filterKey={STOCK_KEY}
+                filter={stockFilter}
+                note={
+                  daysOfStock.shown &&
+                  !daysOfStock.loading &&
+                  (daysOfStock.series ? (
+                    <>
+                      <span>
+                        {t('market.priceHistory.daysOfStockFrom', {
+                          date: formatDateWithYear(daysOfStock.series.from),
+                        })}
+                      </span>
+                      <InfoTooltip
+                        label={t('common.aboutLabel', { label: stockLabel })}
+                        content={t('market.priceHistory.daysOfStockTip', {
+                          station: daysOfStock.station,
+                          region: daysOfStock.region,
+                          percent: Math.round(NEAR_BEST_BAND * 100),
+                          window: SOLD_PER_DAY_WINDOW_DAYS,
+                        })}
+                      />
+                    </>
+                  ) : (
+                    <span>{t('market.priceHistory.daysOfStockNone')}</span>
+                  ))
                 }
               />
             </li>

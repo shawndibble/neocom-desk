@@ -848,6 +848,9 @@ export function Market() {
                             regionId={resolvedRegion.regionId}
                             typeId={selectedTypeId}
                             itemName={selectedItem?.name ?? ''}
+                            stockStationId={
+                              effectiveLocation.mode === 'hub' ? effectiveHub.stationId : undefined
+                            }
                             compare={
                               resolvedRegion.override || !marketRegions
                                 ? undefined

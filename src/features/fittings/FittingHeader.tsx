@@ -16,12 +16,13 @@ import {
   useOpenAfterMenu,
 } from '@/components/ui';
 import { MenuKindContext } from '@/components/ui/rowActionsContext';
-import { More, Rename } from '@/components/ui/icons';
+import { More, Redo, Rename, Undo } from '@/components/ui/icons';
 import { NOTICE_MS, useTimedToast } from '@/components/ui/useTimedToast';
 import type { AlphaBlocker } from '@/engine/fittings/alphaClone';
 import type { Fitting, FittingStats } from '@/engine/fittings/types';
 import type { Appraisal } from '@/engine/market/appraisal';
 import { writeToClipboard } from '@/lib/clipboard';
+import { isApplePlatform, modChordDisplayKey } from '@/lib/shortcuts';
 import { AlphaCloneChip, AlphaCloneMenuRow } from './AlphaCloneChip';
 import { FittingExportItems, FittingExportMenu, FittingExportNotice } from './FittingExportMenu';
 import { fittingStatsText } from './fittingStatsText';
@@ -38,8 +39,16 @@ interface HeaderBadges {
   mastery: { hullTypeId: number; hullName: string; characterId: number } | null;
 }
 
+export interface FittingHeaderHistory {
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+}
+
 interface FittingHeaderProps {
   fitting: Fitting;
+  history?: FittingHeaderHistory;
   subtitle: string;
   onOpenLibrary: () => void;
   onCompare: () => void;
@@ -89,6 +98,73 @@ function CopyStatsMenuItem({ copyStats }: { copyStats: ReturnType<typeof useCopy
   );
 }
 
+function HistoryButtons({ history }: { history: FittingHeaderHistory }) {
+  const { t } = useTranslation();
+  const apple = isApplePlatform();
+  return (
+    <div className="flex items-center gap-1">
+      <IconButton
+        icon={<Undo />}
+        label={t('fittings.header.undoWithKeys', { keys: modChordDisplayKey(apple, 'Z') })}
+        aria-keyshortcuts={apple ? 'Meta+Z' : 'Control+Z'}
+        aria-disabled={!history.canUndo || undefined}
+        onClick={history.onUndo}
+      />
+      <IconButton
+        icon={<Redo />}
+        label={t('fittings.header.redoWithKeys', {
+          keys: modChordDisplayKey(apple, 'Z', { shift: true }),
+        })}
+        aria-keyshortcuts={apple ? 'Meta+Shift+Z' : 'Control+Shift+Z Control+Y'}
+        aria-disabled={!history.canRedo || undefined}
+        onClick={history.onRedo}
+      />
+    </div>
+  );
+}
+
+function HistoryMenuItem({
+  available,
+  onSelect,
+  reason,
+  children,
+}: {
+  available: boolean;
+  onSelect: () => void;
+  reason: string;
+  children: ReactNode;
+}) {
+  if (available) return <DropdownMenuItem onSelect={onSelect}>{children}</DropdownMenuItem>;
+  return (
+    <MenuKindContext.Provider value="dropdown">
+      <DisabledMenuItem reason={reason}>{children}</DisabledMenuItem>
+    </MenuKindContext.Provider>
+  );
+}
+
+function HistoryMenuItems({ history }: { history: FittingHeaderHistory }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <HistoryMenuItem
+        available={history.canUndo}
+        onSelect={history.onUndo}
+        reason={t('fittings.header.nothingToUndo')}
+      >
+        {t('fittings.header.undo')}
+      </HistoryMenuItem>
+      <HistoryMenuItem
+        available={history.canRedo}
+        onSelect={history.onRedo}
+        reason={t('fittings.header.nothingToRedo')}
+      >
+        {t('fittings.header.redo')}
+      </HistoryMenuItem>
+      <DropdownMenuSeparator />
+    </>
+  );
+}
+
 function CompactFittingHeader({
   fitting,
   price,
@@ -102,7 +178,9 @@ function CompactFittingHeader({
   onRename,
   improveItem,
   onMenuCloseAutoFocus,
+  history,
 }: {
+  history?: FittingHeaderHistory;
   improveItem: ReactNode;
   onMenuCloseAutoFocus: (event: Event) => void;
   share?: EditorShare;
@@ -139,6 +217,7 @@ function CompactFittingHeader({
             className="min-w-56"
             onCloseAutoFocus={onMenuCloseAutoFocus}
           >
+            {history && <HistoryMenuItems history={history} />}
             <DropdownMenuItem onSelect={onRename}>{t('fittings.header.rename')}</DropdownMenuItem>
             {improveItem}
             <DropdownMenuSeparator />
@@ -191,6 +270,7 @@ export function FittingHeader({
   share,
   save,
   compact = false,
+  history,
 }: FittingHeaderProps) {
   const { t } = useTranslation();
   const [renaming, setRenaming] = useState(false);
@@ -280,6 +360,7 @@ export function FittingHeader({
           onRename={() => setRenaming(true)}
           improveItem={improveItem}
           onMenuCloseAutoFocus={improveMenu.onCloseAutoFocus}
+          history={history}
         />
         {renameModal}
       </>
@@ -292,6 +373,7 @@ export function FittingHeader({
         {identity}
         {context && <div className="flex flex-wrap items-center gap-3">{context}</div>}
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          {history && <HistoryButtons history={history} />}
           <Button onClick={onOpenLibrary}>{t('fittings.header.menu')}</Button>
           {onImprove && (
             <Button onClick={onImprove}>

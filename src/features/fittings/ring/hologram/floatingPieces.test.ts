@@ -40,6 +40,7 @@ describe('dropFloatingPieces', () => {
     const result = dropFloatingPieces(hull);
     expect(result.parts).toEqual([{ triangles: 2 }]);
     expect(result.indices.length).toBe(6);
+    expect(result.source).toEqual({ triangles: Uint32Array.from([0, 1]), parts: [3] });
   });
 
   it('returns the same hull when nothing floats', () => {

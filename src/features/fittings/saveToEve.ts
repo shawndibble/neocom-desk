@@ -3,6 +3,7 @@ import { EsiError, EsiTimeoutError, isOfflineFailure } from '@/esi/client';
 import { reportWriteAuthFailure } from '@/esi/writeAuthFailure';
 import { fittingToEsiFitting } from '@/engine/fittings/esiFittingMapper';
 import type { Fitting } from '@/engine/fittings/types';
+import { patchCachedInGameFittings } from './inGameFittings';
 
 export const IN_GAME_FITTING_NAME_MAX = 50;
 
@@ -83,5 +84,10 @@ export async function saveFittingToEve(input: SaveToEveInput): Promise<SaveToEve
       overwriteError = messageOf(err);
     }
   }
+  await patchCachedInGameFittings(
+    characterId,
+    { fitting_id: fittingId, ...payload },
+    overwriteError === null ? overwriteFittingId : undefined
+  );
   return { ok: true, fittingId, overwriteError };
 }

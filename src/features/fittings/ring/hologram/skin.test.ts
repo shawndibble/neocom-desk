@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const colors = { primary: [1, 0, 0], secondary: [0, 1, 0], tertiary: [0, 0, 1] };
+const colors = { glow: [1, 0, 0], materials: [] };
 const index = {
   types: { '587': ['mf4_t1', 'minmatarbase'], '9': ['gone', 'minmatarbase'] },
   hulls: { mf4_t1: ['mf4.abc', null], gone: ['x.def'] },
@@ -42,8 +42,21 @@ describe('loadSkin', () => {
     expect(skin?.sets[0]).not.toBeNull();
     expect(skin?.sets[1]).toBeNull();
     expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
-      'https://data.neocomdesk.com/hologram-skins/sets/mf4.abc.webp'
+      'https://data.neocomdesk.com/hologram-skins/v2/sets/mf4.abc.webp'
     );
+  });
+
+  it('gives the areas of the hull, and none for a hull that lists none', async () => {
+    const withAreas = { ...index, areas: { mf4_t1: [[0, 2, 1, 1], []] } };
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('skins.json') ? json(withAreas) : { ok: true, blob: async () => new Blob() }
+    );
+    const { loadSkin } = await freshSkin();
+    expect((await loadSkin(587, 2, new AbortController().signal))?.areaRuns).toEqual([
+      [0, 2, 1, 1],
+      [],
+    ]);
+    expect((await loadSkin(9, 1, new AbortController().signal))?.areaRuns).toBeNull();
   });
 
   it("loads a part's own normal map beside its set, and goes without it when it fails", async () => {
@@ -58,8 +71,34 @@ describe('loadSkin', () => {
     expect(skin?.sets[0]).not.toBeNull();
     expect(skin?.normals).toEqual([null, null]);
     expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
-      'https://data.neocomdesk.com/hologram-skins/sets/mf4.abc.n.webp'
+      'https://data.neocomdesk.com/hologram-skins/v2/sets/mf4.abc.n.webp'
     );
+  });
+
+  it("loads a part's surface map beside its set, and goes without it when it fails", async () => {
+    const withSurfaces = { ...index, surfaces: { 'mf4.abc': 'mf4.abc.s' } };
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('skins.json') ? json(withSurfaces) : { ok: true, blob: async () => new Blob() }
+    );
+    const { loadSkin } = await freshSkin();
+    const skin = await loadSkin(587, 2, new AbortController().signal);
+    expect(skin?.surfaces[0]).not.toBeNull();
+    expect(skin?.surfaces[1]).toBeNull();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
+      'https://data.neocomdesk.com/hologram-skins/v2/sets/mf4.abc.s.webp'
+    );
+  });
+
+  it("takes the sets a faction has of its own for a hull before the hull's plain ones", async () => {
+    const own = { ...index, hulls: { ...index.hulls, mf4_t1__minmatarbase: ['own.abc', null] } };
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('skins.json') ? json(own) : { ok: true, blob: async () => new Blob() }
+    );
+    const { loadSkin } = await freshSkin();
+    await loadSkin(587, 2, new AbortController().signal);
+    const urls = fetchMock.mock.calls.map(([url]) => url);
+    expect(urls).toContain('https://data.neocomdesk.com/hologram-skins/v2/sets/own.abc.webp');
+    expect(urls).not.toContain('https://data.neocomdesk.com/hologram-skins/v2/sets/mf4.abc.webp');
   });
 
   it('gives a hull its spotlight cones and has none for a hull without', async () => {
@@ -88,7 +127,7 @@ describe('loadSkin', () => {
     const skin = await loadSkin(587, 2, new AbortController().signal);
     expect(skin?.decals?.items).toEqual(items);
     expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
-      'https://data.neocomdesk.com/hologram-skins/decals/mf4_t1__minmatarbase.abc.webp'
+      'https://data.neocomdesk.com/hologram-skins/v2/decals/mf4_t1__minmatarbase.abc.webp'
     );
 
     fetchMock.mockImplementation(async (url: string) => {
@@ -99,6 +138,55 @@ describe('loadSkin', () => {
     const failed = await (await freshSkin()).loadSkin(587, 2, new AbortController().signal);
     expect(failed?.sets[0]).not.toBeNull();
     expect(failed?.decals).toBeNull();
+  });
+
+  it("loads a hull's plane sets with each texture once, tinted for the faction", async () => {
+    const field = {
+      maps: ['caustics.aa', 'caustics.aa', 'soft.bb'],
+      haze: 0,
+      atlas: 1,
+      items: [[1]],
+    };
+    const haze = { maps: ['dirt.cc', 'white.dd', 'spot.ee'], haze: 1, atlas: 1, items: [[2]] };
+    const tints = [[0.25, 0.4, 0.35]];
+    const withPlanes = {
+      ...index,
+      planes: { mf4_t1: [field, haze], gone: [field] },
+      planeTints: { mf4_t1__minmatarbase: tints },
+    };
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith('skins.json')) return json(withPlanes);
+      if (url.endsWith('spot.ee.webp')) return { ok: false, status: 404 };
+      return { ok: true, blob: async () => new Blob() };
+    });
+    const closed = vi.fn();
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({ close: closed }))
+    );
+    const { loadSkin } = await freshSkin();
+    const skin = await loadSkin(587, 2, new AbortController().signal);
+    expect(skin?.planeTints).toEqual(tints);
+    expect(skin?.planes).toHaveLength(1);
+    expect(skin?.planes[0]).toMatchObject({ haze: 0, atlas: 1, items: [[1]] });
+    expect(skin?.planes[0]?.maps).toHaveLength(3);
+    expect(skin?.planes[0]?.maps[0]).toBe(skin?.planes[0]?.maps[1]);
+    const urls = fetchMock.mock.calls.map(([url]) => url as string);
+    expect(urls.filter((url) => url.endsWith('/planes/caustics.aa.webp'))).toHaveLength(1);
+    expect(closed).toHaveBeenCalledTimes(2);
+
+    const untinted = await loadSkin(9, 1, new AbortController().signal);
+    expect(untinted?.planes).toEqual([]);
+    expect(untinted?.planeTints).toEqual([]);
+  });
+
+  it('has no planes for skins built before plane sets', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('skins.json') ? json(index) : { ok: true, blob: async () => new Blob() }
+    );
+    const { loadSkin } = await freshSkin();
+    const skin = await loadSkin(587, 2, new AbortController().signal);
+    expect(skin?.planes).toEqual([]);
   });
 
   it('is null for a type with no skin, or a hull whose parts do not match', async () => {

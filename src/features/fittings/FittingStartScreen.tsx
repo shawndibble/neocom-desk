@@ -294,6 +294,7 @@ export function FittingStartScreen({
     onOpen: open,
     onRename: (row) => setRenaming(row.record),
     onDelete: (row) => setDeleting(row.record),
+    onSavedToEve: () => void refreshInGame(),
   });
 
   const inGameStatus =

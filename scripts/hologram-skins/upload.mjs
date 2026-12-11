@@ -1,8 +1,8 @@
 import { execFile } from 'node:child_process';
-import { readdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { parseArgs } from 'node:util';
+import { skinFiles } from '../lib/hologramUpload.mjs';
 
 const run = promisify(execFile);
 
@@ -10,7 +10,7 @@ const { values } = parseArgs({
   options: {
     dir: { type: 'string', default: '.cache/hologram-skins' },
     bucket: { type: 'string', default: 'neocom-snapshots' },
-    prefix: { type: 'string', default: 'hologram-skins' },
+    prefix: { type: 'string', default: 'hologram-skins/v2' },
     'dry-run': { type: 'boolean', default: false },
   },
 });
@@ -39,20 +39,11 @@ function put(key, file, contentType, cacheControl) {
   );
 }
 
-const listed = async (folder) =>
-  (
-    await readdir(join(dir, folder), { withFileTypes: true }).catch((error) => {
-      if (folder === 'decals' && error.code === 'ENOENT') return [];
-      throw error;
-    })
-  )
-    .filter((entry) => entry.name.endsWith('.webp'))
-    .map((entry) => `${folder}/${entry.name}`);
-const names = [...(await listed('sets')), ...(await listed('decals'))];
+const names = await skinFiles(dir);
 const queue = [...names];
 let uploaded = 0;
 await Promise.all(
-  Array.from({ length: 4 }, async () => {
+  Array.from({ length: 12 }, async () => {
     for (let name = queue.shift(); name !== undefined; name = queue.shift()) {
       const there =
         !values['dry-run'] &&

@@ -1,16 +1,21 @@
 import { HOLOGRAM_SKINS_URL } from './skinsUrl';
+type Rgb = [number, number, number];
+
 export interface SkinMaterial {
-  color: [number, number, number];
-  metal: number;
-  rough: number;
+  diffuse: Rgb;
+  fresnel: Rgb;
+  dust: Rgb;
+  gloss: number;
 }
 
-export interface SkinColors {
-  materials: SkinMaterial[];
-  primary: [number, number, number];
-  secondary: [number, number, number];
-  tertiary: [number, number, number];
-  spotlight?: [number, number, number][];
+export interface AreaColors {
+  materials: [SkinMaterial, SkinMaterial, SkinMaterial, SkinMaterial];
+  glow: Rgb;
+}
+
+export interface SkinColors extends AreaColors {
+  areas?: Record<string, AreaColors>;
+  spotlight?: Rgb[];
 }
 
 export type Cone = [
@@ -38,18 +43,35 @@ export interface SkinDecal {
   axis: number[];
 }
 
+export interface PlaneSet<Texture> {
+  maps: Texture[];
+  haze: number;
+  atlas: number;
+  items: number[][];
+}
+
 export function skinBitmaps(skin: Skin): (ImageBitmap | null | undefined)[] {
-  return [...skin.sets, ...skin.normals, skin.decals?.atlas];
+  return [
+    ...skin.sets,
+    ...skin.surfaces,
+    ...skin.normals,
+    skin.decals?.atlas,
+    ...skin.planes.flatMap((set) => set.maps),
+  ];
 }
 
 export interface Skin {
   sets: (ImageBitmap | null)[];
+  surfaces: (ImageBitmap | null)[];
   normals: (ImageBitmap | null)[];
   colors: SkinColors;
+  areaRuns: number[][] | null;
   engines: number[][];
   lights: Light[];
   cones: Cone[];
   decals: { atlas: ImageBitmap; items: SkinDecal[] } | null;
+  planes: PlaneSet<ImageBitmap>[];
+  planeTints: number[][];
 }
 
 interface SkinIndex {
@@ -59,7 +81,11 @@ interface SkinIndex {
   lights?: Record<string, Light[]>;
   cones?: Record<string, Cone[]>;
   normals?: Record<string, string>;
+  surfaces?: Record<string, string>;
+  areas?: Record<string, number[][]>;
   decals?: Record<string, { file: string; items: SkinDecal[] }>;
+  planes?: Record<string, PlaneSet<string>[]>;
+  planeTints?: Record<string, number[][]>;
   factions: Record<string, SkinColors>;
 }
 
@@ -90,14 +116,15 @@ export async function loadSkin(
 ): Promise<Skin | null> {
   const skins = await loadIndex();
   const [hull, faction] = skins?.types[typeId] ?? [];
-  const names = hull === undefined ? undefined : skins?.hulls[hull];
+  const own = `${hull}__${faction}`;
+  const names = hull === undefined ? undefined : (skins?.hulls[own] ?? skins?.hulls[hull]);
   const colors = faction === undefined ? undefined : skins?.factions[faction];
   if (!names || !colors || names.length !== partCount) return null;
   const cache = new Map<string, Promise<ImageBitmap>>();
-  const image = (file: string) => {
-    let loaded = cache.get(file);
+  const image = (file: string, folder = 'sets') => {
+    let loaded = cache.get(`${folder}/${file}`);
     if (!loaded) {
-      loaded = fetch(`${BASE}sets/${file}.webp`, { signal })
+      loaded = fetch(`${BASE}${folder}/${file}.webp`, { signal })
         .then((response) => {
           if (!response.ok) throw new Error(`${file}: ${response.status}`);
           return response.blob();
@@ -105,40 +132,50 @@ export async function loadSkin(
         .then((blob) =>
           createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
         );
-      cache.set(file, loaded);
+      cache.set(`${folder}/${file}`, loaded);
     }
     return loaded;
   };
-  const normalFiles = skins?.normals ?? {};
-  const wanted = names.map((name) => (name === null ? null : image(name)));
-  const wantedNormals = names.map((name) => {
-    const file = name === null ? undefined : normalFiles[name];
-    if (file === undefined) return null;
-    return image(file).catch((error: unknown) => {
+  const orNull = <Loaded>(loading: Promise<Loaded>) =>
+    loading.catch((error: unknown) => {
       if (signal.aborted) throw error;
       return null;
     });
-  });
-  const decalEntry = skins?.decals?.[`${hull}__${faction}`];
+  const normalFiles = skins?.normals ?? {};
+  const wanted = names.map((name) => (name === null ? null : image(name)));
+  const optional = (files: Record<string, string>) =>
+    names.map((name) => {
+      const file = name === null ? undefined : files[name];
+      if (file === undefined) return null;
+      return orNull(image(file));
+    });
+  const wantedNormals = optional(normalFiles);
+  const wantedSurfaces = optional(skins?.surfaces ?? {});
+  const decalEntry = skins?.decals?.[own];
   const wantedDecals = decalEntry
-    ? fetch(`${BASE}decals/${decalEntry.file}.webp`, { signal })
-        .then((response) => (response.ok ? response.blob() : null))
-        .then((blob) =>
-          blob
-            ? createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
-            : null
-        )
-        .catch((error: unknown) => {
-          if (signal.aborted) throw error;
-          return null;
-        })
+    ? orNull(
+        fetch(`${BASE}decals/${decalEntry.file}.webp`, { signal })
+          .then((response) => (response.ok ? response.blob() : null))
+          .then((blob) =>
+            blob
+              ? createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
+              : null
+          )
+      )
     : Promise.resolve(null);
-  const [settled, settledNormals, [settledAtlas]] = await Promise.all([
-    Promise.allSettled(wanted),
-    Promise.allSettled(wantedNormals),
-    Promise.allSettled([wantedDecals]),
-  ]);
-  const all = [...settled, ...settledNormals, settledAtlas];
+  const planeTints = skins?.planeTints?.[own];
+  const planeSets = planeTints ? (skins?.planes?.[hull ?? ''] ?? []) : [];
+  const planeFiles = [...new Set(planeSets.flatMap((set) => set.maps))];
+  const wantedPlanes = planeFiles.map((file) => orNull(image(file, 'planes')));
+  const [settled, settledNormals, settledSurfaces, [settledAtlas], settledPlanes] =
+    await Promise.all([
+      Promise.allSettled(wanted),
+      Promise.allSettled(wantedNormals),
+      Promise.allSettled(wantedSurfaces),
+      Promise.allSettled([wantedDecals]),
+      Promise.allSettled(wantedPlanes),
+    ]);
+  const all = [...settled, ...settledNormals, ...settledSurfaces, settledAtlas, ...settledPlanes];
   const failed = all.find((result) => result.status === 'rejected');
   if (failed) {
     for (const result of all) if (result.status === 'fulfilled') result.value?.close();
@@ -148,14 +185,26 @@ export async function loadSkin(
     result.status === 'fulfilled' ? result.value : null;
   const sets = settled.map(bitmap);
   const normals = settledNormals.map(bitmap);
+  const surfaces = settledSurfaces.map(bitmap);
   const atlas = bitmap(settledAtlas);
+  const planeMaps = new Map(planeFiles.map((file, i) => [file, bitmap(settledPlanes[i]!)]));
+  const planes = planeSets.flatMap((set) => {
+    const maps = set.maps.flatMap((file) => planeMaps.get(file) ?? []);
+    return maps.length === set.maps.length ? [{ ...set, maps }] : [];
+  });
+  const shown = new Set(planes.flatMap((set) => set.maps));
+  for (const map of planeMaps.values()) if (map && !shown.has(map)) map.close();
   return {
     sets,
+    surfaces,
     normals,
     colors,
+    areaRuns: skins?.areas?.[hull ?? ''] ?? null,
     engines: skins?.engines?.[hull ?? ''] ?? [],
     lights: skins?.lights?.[hull ?? ''] ?? [],
     cones: skins?.cones?.[hull ?? ''] ?? [],
     decals: atlas && decalEntry ? { atlas, items: decalEntry.items } : null,
+    planes,
+    planeTints: planeTints ?? [],
   };
 }
