@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { unpackMoves, type MoveEntry } from './moves';
+import { shiftAt, turnAt, unpackMoves, type MoveEntry } from './moves';
 import { MAX_BONES, placedVertices, type Posed } from './pose';
 
 const HALF = Math.SQRT1_2;
@@ -121,5 +121,56 @@ describe('a posed move', () => {
     const moves = unpackMoves(entry([piston]), 5, 0)!;
     moves.pose(4e6 + 1);
     close(placed(moves, 1, [0, 5, 0]), [0, 6, 0], 3);
+  });
+});
+
+describe('turnAt', () => {
+  const keys = [0, 0, 0, 0, 1, 60, 0, 0, HALF, HALF, 60, 1, 0, 0, 0];
+  const turn = (at: number) => {
+    const out = new Float64Array(4);
+    turnAt(keys, 0, 3, at, out);
+    return out;
+  };
+
+  it('is the key at its step and the even turn between two keys', () => {
+    close(turn(0), [0, 0, 0, 1]);
+    close(turn(30), [0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8)]);
+  });
+
+  it('takes the later of two keys on one step, and holds the last key', () => {
+    close(turn(60), [1, 0, 0, 0]);
+    close(turn(90), [1, 0, 0, 0]);
+  });
+
+  it('turns the short way to a key written with the other sign', () => {
+    const out = new Float64Array(4);
+    turnAt([0, 0, 0, 0, 1, 10, 0, 0, -HALF, -HALF], 0, 2, 5, out);
+    close(out, [0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8)]);
+  });
+
+  it('goes straight between two keys too near to turn between', () => {
+    const out = new Float64Array(4);
+    turnAt([0, 0, 0, 0, 1, 10, 0, 0, 0.0002, 1], 0, 2, 5, out);
+    close(out, [0, 0, 0.0001, 1], 7);
+    expect(Math.hypot(...out)).toBeCloseTo(1, 12);
+  });
+});
+
+describe('shiftAt', () => {
+  const keys = [9, 0, 1, 2, 3, 10, 3, 2, 1, 10, 7, 7, 7];
+  const shift = (at: number) => {
+    const out = new Float64Array(3);
+    shiftAt(keys, 1, 3, at, out);
+    return out;
+  };
+
+  it('is the key at its step and the straight line between two keys', () => {
+    close(shift(0), [1, 2, 3]);
+    close(shift(5), [2, 2, 2]);
+  });
+
+  it('takes the later of two keys on one step, and holds the last key', () => {
+    close(shift(10), [7, 7, 7]);
+    close(shift(99), [7, 7, 7]);
   });
 });

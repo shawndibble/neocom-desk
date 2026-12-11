@@ -294,13 +294,34 @@ export function heldBones(bones, attached, isStillBone) {
   };
 }
 
-export function hullSpins({ bones, base, layer, drawn, size, attached = [], lights = [] }) {
-  const poses = skeletonPoses({ bones, base, layer });
+export function hullMotions({ bones, drawn, attached = [], lights = [], measure, heldAt }) {
   const motions = new Map();
   const motionOf = (index) => {
     if (!motions.has(index)) motions.set(index, measure(index));
     return motions.get(index);
   };
+  const values = bones.map(() => null);
+  for (const index of drawn) {
+    const { value, refused } = motionOf(index);
+    if (refused) return { values, refused, held: 0, follows: [] };
+    if (value) values[index] = value;
+  }
+  const isHeld = heldBones(bones, attached, (index) => motionOf(index).still === true);
+  let held = 0;
+  for (let index = 0; index < values.length; index++) {
+    if (values[index] === null || !isHeld(index)) continue;
+    values[index] = heldAt(motionOf(index));
+    held += 1;
+  }
+  const follows = lights.map((index) => {
+    if (index === null || index < 0 || index >= bones.length) return null;
+    return isHeld(index) ? heldAt(motionOf(index)) : (motionOf(index).value ?? null);
+  });
+  return { values, refused: null, held, follows };
+}
+
+export function hullSpins({ bones, base, layer, drawn, size, attached = [], lights = [] }) {
+  const poses = skeletonPoses({ bones, base, layer });
   const measure = (index) => {
     const bone = bones[index];
     const chain = poses.chainOf(index);
@@ -313,26 +334,17 @@ export function hullSpins({ bones, base, layer, drawn, size, attached = [], ligh
     const samples = loopSamples(poses, chain, duration);
     if (isStill(samples, bind.position, size)) return STILL;
     const spin = fitSpin(samples, bind.position, size);
-    return spin === null ? { refused: `${bone.name} slides or turns unevenly` } : { spin };
+    return spin === null ? { refused: `${bone.name} slides or turns unevenly` } : { value: spin };
   };
-  const spins = bones.map(() => null);
-  for (const index of drawn) {
-    const { spin, refused } = motionOf(index);
-    if (refused) return { spins, refused, held: 0, follows: [] };
-    if (spin) spins[index] = spin;
-  }
-  const isHeld = heldBones(bones, attached, (index) => motionOf(index).still === true);
-  let held = 0;
-  for (let index = 0; index < spins.length; index++) {
-    if (spins[index] === null || !isHeld(index)) continue;
-    spins[index] = null;
-    held += 1;
-  }
-  const follows = lights.map((index) => {
-    if (index === null || index < 0 || index >= bones.length || isHeld(index)) return null;
-    return motionOf(index).spin ?? null;
+  const { values, refused, held, follows } = hullMotions({
+    bones,
+    drawn,
+    attached,
+    lights,
+    measure,
+    heldAt: () => null,
   });
-  return { spins, refused: null, held, follows };
+  return { spins: values, refused, held, follows };
 }
 
 export function vertexBones(source, { origin, step, vertices, vertexData }) {
@@ -449,8 +461,23 @@ export function boundParts({
   };
 }
 
+export function listedParts(parts, bound, values, follows, row, limits) {
+  const { entry, unclear, missing } = partEntry(
+    values.map(row),
+    bound.source,
+    parts.shown(),
+    follows.map(row)
+  );
+  const problem = [
+    missing > 0 && `${missing} shown vertices are not in its mesh`,
+    unclear > 0 && `${unclear} vertices sit on two bones`,
+    ...(entry ? limits(entry) : []),
+  ].find(Boolean);
+  return { entry, problem: problem || null };
+}
+
 export function turningParts(parts) {
-  const { bones, mesh, shown, base, layer } = parts;
+  const { bones, mesh, base, layer } = parts;
   const bound = boundParts(parts);
   if (bound === null)
     return { ...NO_TURNING_PARTS, problem: 'its vertices name bones its skeleton does not have' };
@@ -465,12 +492,8 @@ export function turningParts(parts) {
   });
   if (refused) return { ...NO_TURNING_PARTS, refused };
   if ([...spins, ...follows].every((spin) => spin === null)) return { ...NO_TURNING_PARTS, held };
-  const { entry, unclear, missing } = spinEntry(spins, bound.source, shown(), follows);
-  const problem = [
-    missing > 0 && `${missing} shown vertices are not in its mesh`,
-    unclear > 0 && `${unclear} vertices sit on two bones`,
-    entry?.bones.length > MAX_SPINS &&
-      `${entry.bones.length} turning bones, more than ${MAX_SPINS}`,
-  ].find(Boolean);
+  const { entry, problem } = listedParts(parts, bound, spins, follows, spinRow, (found) => [
+    found.bones.length > MAX_SPINS && `${found.bones.length} turning bones, more than ${MAX_SPINS}`,
+  ]);
   return problem ? { ...NO_TURNING_PARTS, problem, held } : { ...NO_TURNING_PARTS, entry, held };
 }

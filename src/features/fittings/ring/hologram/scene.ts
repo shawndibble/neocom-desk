@@ -14,7 +14,17 @@ import { createPlaneLayer } from './planeLayer';
 import type { Cone, Skin } from './skin';
 import { dropFloatingPieces, type ShownHull } from './floatingPieces';
 import { unpackMoves } from './moves';
-import { placedVertices, type Posed } from './pose';
+import {
+  copyBones,
+  lightSlots,
+  liveness,
+  loopTimes,
+  MAX_LIGHT_BONES,
+  placedVertices,
+  posedReach,
+  stillPose,
+  type Posed,
+} from './pose';
 import { unpackSpins } from './spins';
 import {
   finishShaders,
@@ -108,7 +118,6 @@ export function createScene(
   gl.useProgram(programs.shadow.program);
   gl.uniform3fv(programs.shadow.uniform('centre'), hull.centre);
   gl.uniform1f(programs.shadow.uniform('size'), hull.size);
-  gl.uniform1f(programs.shadow.uniform('reach'), hull.radius / hull.size);
   gl.uniform3fv(programs.shadow.uniform('shadowRight'), SHADOW_RIGHT);
   gl.uniform3fv(programs.shadow.uniform('shadowUp'), SHADOW_UP);
   gl.uniform3fv(programs.shadow.uniform('keyDirection'), KEY);
@@ -137,16 +146,25 @@ export function createScene(
     partTriangles = pieces.parts.map(({ triangles }) => triangles);
     triangleCount = partTriangles.reduce((sum, triangles) => sum + triangles, 0);
   };
-  const spinPrograms = [programs.hull, programs.skin, programs.shadow, programs.light].map(
-    (spun) => ({
-      program: spun.program,
-      turns: spun.uniform('boneTurns'),
-      shifts: spun.uniform('boneShifts'),
-    })
-  );
+  const posedBy = (spun: Program) => ({
+    program: spun.program,
+    turns: spun.uniform('boneTurns'),
+    shifts: spun.uniform('boneShifts'),
+  });
+  const spinPrograms = [programs.hull, programs.skin, programs.shadow].map(posedBy);
+  const lightProgram = posedBy(programs.light);
+  const lightPose = stillPose(MAX_LIGHT_BONES);
+  let lightBones = new Uint8Array(0);
+  const setReach = (reach: number) => {
+    gl.useProgram(programs.shadow.program);
+    gl.uniform1f(programs.shadow.uniform('reach'), reach);
+    gl.useProgram(programs.skin.program);
+    gl.uniform1f(programs.skin.uniform('shadowReach'), reach);
+  };
+  setReach(hull.radius / hull.size);
   const boneBuffer = gl.createBuffer();
   let spins: Posed | null = null;
-  let turning = false;
+  let live = liveness(false, null);
   const poseSpins = (posed: Posed, seconds: number | null) => {
     posed.pose(seconds);
     for (let i = 0; i < spinPrograms.length; i++) {
@@ -155,6 +173,10 @@ export function createScene(
       gl.uniform4fv(spun.turns, posed.turns);
       gl.uniform3fv(spun.shifts, posed.shifts);
     }
+    copyBones(posed, lightBones, lightPose);
+    gl.useProgram(lightProgram.program);
+    gl.uniform4fv(lightProgram.turns, lightPose.turns);
+    gl.uniform3fv(lightProgram.shifts, lightPose.shifts);
   };
   const renderShadow = () => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFramebuffer);
@@ -312,7 +334,7 @@ export function createScene(
     light.bind();
     gl.enable(gl.DEPTH_TEST);
     drawPaint(select, colors);
-    const scroll = turning ? time : 0;
+    const scroll = live.animating ? time : 0;
     planes.draw(select, scroll, fill * fill);
     effects.draw(select, scroll, fill * fill);
     light.resolve();
@@ -331,7 +353,7 @@ export function createScene(
   };
   const draw = ({ position, view }: Eye, seconds = 0) => {
     time = seconds;
-    if (spins !== null && turning) {
+    if (spins !== null && live.posing) {
       poseSpins(spins, seconds);
       if (colors !== null) renderShadow();
     }
@@ -398,16 +420,25 @@ export function createScene(
       looks = lights.flatMap(([, , , , kind, rate, phase]) => [kind, rate, phase, 0]);
       const moves = unpackMoves(skin.moves, hull.vertices, lightCount);
       spins = moves ?? unpackSpins(skin.spins, hull.vertices, lightCount);
-      turning = turns && spins !== null && spins.moving;
-      showPieces(
-        moves ? dropFloatingPieces(whole, placedVertices(moves, whole.vertexData, 8)) : hull
-      );
+      live = liveness(turns, spins);
+      const placings = moves
+        ? loopTimes(moves).map((seconds) => {
+            moves.pose(seconds);
+            return placedVertices(moves, whole.vertexData, 8);
+          })
+        : null;
+      showPieces(placings ? dropFloatingPieces(whole, placings) : hull);
+      const reach =
+        Math.max(hull.radius, placings ? posedReach(placings, 8, hull.centre) : 0) / hull.size;
+      setReach(reach);
       draws = areaDraws(partTriangles, skin.areaRuns, pieces.source);
       if (spins === null) {
         gl.disableVertexAttribArray(3);
       } else {
-        spins.lights.forEach((bone, light) => {
-          looks[light * 4 + 3] = bone;
+        const followed = lightSlots(spins.lights);
+        lightBones = followed.bones;
+        followed.slots.forEach((slot, light) => {
+          looks[light * 4 + 3] = slot;
         });
         gl.bindBuffer(gl.ARRAY_BUFFER, boneBuffer);
         gl.bufferData(gl.ARRAY_BUFFER, spins.bones, gl.STATIC_DRAW);
@@ -418,6 +449,7 @@ export function createScene(
       planes.set(skin.planes, skin.planeTints);
       effects.set(skin.effects);
       renderShadow();
+      return reach;
     },
     setFill(value: number) {
       fill = value;

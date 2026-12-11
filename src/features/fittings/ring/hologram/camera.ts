@@ -10,16 +10,23 @@ export interface Eye {
   view: number[];
 }
 export class Camera {
-  readonly #nearest: number;
-  readonly #farthest: number;
+  #nearest = 0;
+  #farthest = 0;
+  #rest = 0;
   #target: readonly [number, number, number];
   #current: readonly [number, number, number];
   constructor(reach: number, glide = true) {
+    this.#target = [YAW, PITCH, 0];
+    this.refit(reach);
+    this.#current = glide ? [YAW + 0.8, PITCH + 0.2, this.#farthest] : this.#target;
+  }
+  refit(reach: number) {
     const rest = Math.log(DISTANCE * reach);
+    const [yaw, pitch, distance] = this.#target;
     this.#nearest = rest + Math.log(NEAREST);
     this.#farthest = rest + Math.log(FARTHEST);
-    this.#target = [YAW, PITCH, rest];
-    this.#current = glide ? [YAW + 0.8, PITCH + 0.2, this.#farthest] : this.#target;
+    this.#target = [yaw, pitch, distance + rest - this.#rest];
+    this.#rest = rest;
   }
   rotate(yaw: number, pitch: number) {
     const [oldYaw, oldPitch, distance] = this.#target;

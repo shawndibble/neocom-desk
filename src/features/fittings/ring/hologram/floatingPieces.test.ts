@@ -52,9 +52,34 @@ describe('dropFloatingPieces', () => {
     const posed = Float32Array.from(hull.vertexData);
     for (const vertex of [3, 4, 5]) posed[vertex * 8] = posed[vertex * 8]! + 40;
     for (const vertex of [6, 7, 8]) posed[vertex * 8 + 1] = posed[vertex * 8 + 1]! + 39;
-    const result = dropFloatingPieces(hull, posed);
+    const result = dropFloatingPieces(hull, [posed]);
     expect(result.source).toEqual({ triangles: Uint32Array.from([0, 2]), parts: [3] });
     expect(result.vertexData).toBe(hull.vertexData);
+  });
+
+  it('keeps a piece that any of the placings seats on the hull', () => {
+    const hull = hullOf([
+      { at: [0, 0, 0], size: 50 },
+      { at: [90, 0, 0], size: 2 },
+      { at: [0, -40, 0], size: 2 },
+      { at: [0, 0, 1], size: 50 },
+    ]);
+    const seated = Float32Array.from(hull.vertexData);
+    for (const vertex of [3, 4, 5]) seated[vertex * 8] = seated[vertex * 8]! - 38;
+    expect(dropFloatingPieces(hull, [hull.vertexData]).parts).toEqual([{ triangles: 2 }]);
+    const result = dropFloatingPieces(hull, [hull.vertexData, seated]);
+    expect(result.source).toEqual({ triangles: Uint32Array.from([0, 1, 3]), parts: [4] });
+  });
+
+  it('keeps as one piece what is joined as bound, though a placing pulls it apart', () => {
+    const hull = hullOf([
+      { at: [0, 0, 0], size: 50 },
+      { at: [50, 0, 0], size: 2 },
+      { at: [0, 0, 1], size: 50 },
+    ]);
+    const apart = Float32Array.from(hull.vertexData);
+    for (const vertex of [3, 4, 5]) apart[vertex * 8] = apart[vertex * 8]! + 40;
+    expect(dropFloatingPieces(hull, [apart])).toBe(hull);
   });
 
   it('returns the same hull when nothing floats', () => {

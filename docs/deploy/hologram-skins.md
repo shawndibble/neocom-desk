@@ -81,7 +81,7 @@ game build has shipped** so the SDE and index are the new build's; the build rea
    - `<hull>: its areas could not be read` or `faction <name>: no area of type <n>`: that hull's glass, sails or
      reactor take the hull's paint.
    - `<hull>: its turning parts stay still (...)`: a vertex sits on two bones, or the hull has more than 16
-     turning bones (`MAX_SPINS`, in `scripts/hologram-skins/spins.mjs` and `src/features/fittings/ring/hologram/spins.ts`).
+     turning bones (`MAX_SPINS`, in `scripts/lib/hologramSpins.mjs` and `src/features/fittings/ring/hologram/pose.ts`).
      `its turning parts could not be read`: CCP used a curve format the build does not decode; add it to
      `decodeCurve` in `scripts/lib/hologramSpins.mjs` with a test.
    - `<hull>: its plane sets could not be read` or `<hull>: N plane sets/items could not be read`: the reader
@@ -170,18 +170,26 @@ would drop every other ship's skin. Always upload the output of a full build.
   does not know, a curve with no data, a bone listed before the bone that carries it, an array longer than its
   file, an unknown compression or member kind, a read past the end of the file). The reader is
   `scripts/hologram-skins/gr2.mjs`; a new curve format goes in `scripts/lib/hologramSpins.mjs`.
-- The same summary line counts the hulls with an idle pose or keyed parts and how many of those move.
-  `skins.json` lists them under `moves`: per hull, `unit`, `bones` (pivot, loop seconds, samples per loop, then
-  turn keys and shift keys), `vertices` and `lights` as for `spins`. The layout and tolerances are in
+- The same summary line counts the hulls with an idle pose or keyed parts and how many of those move:
+  `N hulls with turning parts, M hulls with an idle pose or keyed parts (K of them moving), X more whose parts move another way and stay still, H turning bones held still for what is attached to them`.
+  `skins.json` lists the M under `moves`: per hull, `unit`, `bones` (pivot, loop seconds, samples per loop, the
+  number of turn keys, then the turn keys and the shift keys), `vertices` and `lights` as for `spins`. A hull
+  that only has an idle pose gets an entry too. The layout and tolerances are in
   `docs/context/decisions/20261211-104816-the-ring-ship-draws-the-idle-pose-and.md`. A client that reads
-  `moves` prefers it to the hull's `spins` entry; an older client ignores it. Open a Hulk: the three domes
-  stand raised on the spine, the rotators under them turn and the eight pistons slide.
+  `moves` prefers it to the hull's `spins` entry; an older client ignores it, and `spins` is kept for those
+  clients only. Open a Hulk: the three domes stand raised on the spine, the rotators under them turn and the
+  eight pistons slide.
 - `<hull>: its idle pose and moving parts stay as bound (...)` leaves that hull as it was (its `spins` entry,
-  if any, still turns): `(<bone> changes size)`, `(<bone> is not bound where its skeleton puts it)` for a bone
-  bound with a scale, `(N vertices sit on two bones)`, `(N moving bones, more than 48)` (`MAX_MOVES` in
-  `scripts/lib/hologramMoves.mjs`, `MAX_BONES` in `src/features/fittings/ring/hologram/pose.ts`; raise both
-  together, and mind the light shader's uniform budget) and `(N keys, more than 1024)` (`MAX_KEYS`). Watch
-  the size of `skins.json` after a client build that adds animated hulls: `moves` was 44 KB gzipped when added.
+  if any, still turns): `(<bone> changes size)`, `(<bone> follows loops of two lengths)`,
+  `(<bone> is not bound where its skeleton puts it)` for a bone bound with a scale or with no bind matrix,
+  `(N shown vertices are not in its mesh)`, `(N vertices sit on two bones)`,
+  `(N moving bones, more than 48)` (`MAX_MOVES` in `scripts/lib/hologramMoves.mjs`, `MAX_BONES` in
+  `src/features/fittings/ring/hologram/pose.ts`; raise both together and count the vertex shaders' uniforms
+  against WebGL 2's 256), `(N keys, more than 1024)` (`MAX_KEYS`) and `(they could not be read: ...)` for a
+  fault in the reading itself. Watch the size of `skins.json` after a client build that adds animated hulls:
+  `moves` was 45 KB gzipped when added.
+- `<hull>: <bones> ends its loop away from where it starts` is a note, not a fault: the hull has its entry and
+  the part snaps back once a loop, as CCP's loop does. Twelve hulls print it today.
 
 ## When CCP changes the texture format
 

@@ -1,5 +1,4 @@
-import { fillRuns } from './areaDraws';
-import { MAX_BONES, placeBone, stillPose, type Posed } from './pose';
+import { MAX_BONES, placeBone, stillPose, unpackRuns, type Posed } from './pose';
 
 const HEAD = 6;
 const TURN_KEY = 5;
@@ -45,10 +44,73 @@ function isRow(row: number[]): boolean {
   );
 }
 
-function keyBefore(data: Float64Array, from: number, count: number, size: number, at: number) {
+function keyBefore(data: ArrayLike<number>, from: number, count: number, size: number, at: number) {
   let key = 0;
   while (key + 1 < count && data[from + (key + 1) * size]! <= at) key += 1;
   return key;
+}
+
+const shareOf = (data: ArrayLike<number>, key: number, next: number, at: number) => {
+  const span = data[next]! - data[key]!;
+  return span > 0 ? Math.min(1, (at - data[key]!) / span) : 1;
+};
+
+export function turnAt(
+  data: ArrayLike<number>,
+  from: number,
+  count: number,
+  at: number,
+  out: Float64Array
+): void {
+  const key = from + keyBefore(data, from, count, TURN_KEY, at) * TURN_KEY;
+  const next = key + TURN_KEY;
+  let x = data[key + 1]!;
+  let y = data[key + 2]!;
+  let z = data[key + 3]!;
+  let w = data[key + 4]!;
+  if (next < from + count * TURN_KEY) {
+    const share = shareOf(data, key, next, at);
+    const cosine =
+      x * data[next + 1]! + y * data[next + 2]! + z * data[next + 3]! + w * data[next + 4]!;
+    const sign = cosine < 0 ? -1 : 1;
+    const near = Math.min(1, Math.abs(cosine));
+    let start = 1 - share;
+    let end = sign * share;
+    if (near <= STRAIGHT) {
+      const angle = Math.acos(near);
+      start = Math.sin((1 - share) * angle) / Math.sin(angle);
+      end = (sign * Math.sin(share * angle)) / Math.sin(angle);
+    }
+    x = x * start + data[next + 1]! * end;
+    y = y * start + data[next + 2]! * end;
+    z = z * start + data[next + 3]! * end;
+    w = w * start + data[next + 4]! * end;
+    const length = Math.hypot(x, y, z, w);
+    x /= length;
+    y /= length;
+    z /= length;
+    w /= length;
+  }
+  out[0] = x;
+  out[1] = y;
+  out[2] = z;
+  out[3] = w;
+}
+
+export function shiftAt(
+  data: ArrayLike<number>,
+  from: number,
+  count: number,
+  at: number,
+  out: Float64Array
+): void {
+  const key = from + keyBefore(data, from, count, SHIFT_KEY, at) * SHIFT_KEY;
+  const next = key + SHIFT_KEY;
+  const share = next < from + count * SHIFT_KEY ? shareOf(data, key, next, at) : 0;
+  for (let axis = 1; axis < SHIFT_KEY; axis++) {
+    const value = data[key + axis]!;
+    out[axis - 1] = share > 0 ? value + (data[next + axis]! - value) * share : value;
+  }
 }
 
 export function unpackMoves(
@@ -56,11 +118,11 @@ export function unpackMoves(
   vertices: number,
   lights: number
 ): Posed | null {
-  if (!entry || !Array.isArray(entry.bones)) return null;
+  const runs = unpackRuns(entry, MAX_BONES, vertices, lights, isRow);
+  if (!entry || runs === null) return null;
   const { unit } = entry;
+  if (!(Number.isFinite(unit) && unit > 0)) return null;
   const count = entry.bones.length;
-  if (count === 0 || count > MAX_BONES || !(Number.isFinite(unit) && unit > 0)) return null;
-  if (!entry.bones.every(isRow)) return null;
   const starts = new Int32Array(count + 1);
   entry.bones.forEach((row, i) => {
     starts[i + 1] = starts[i]! + row.length;
@@ -78,76 +140,41 @@ export function unpackMoves(
       for (let field = 1; field < 4; field++) data[start + at + field] = row[at + field]! * unit;
     }
   });
-  const bones = new Uint8Array(vertices);
-  const follows = new Uint8Array(lights);
-  if (!fillRuns(entry.vertices, bones, 0, vertices)) return null;
-  if (entry.lights !== undefined && !fillRuns(entry.lights, follows, 0, lights)) return null;
-  const listed = (bone: number) => bone <= count;
-  if (!bones.every(listed) || !follows.every(listed)) return null;
   const placed = stillPose();
+  const turn = new Float64Array(4);
+  const shift = new Float64Array(3);
   const pose = (seconds: number | null) => {
     for (let i = 0; i < count; i++) {
       const start = starts[i]!;
       const duration = data[start + 3]!;
       const turns = data[start + 5]!;
-      const turnsFrom = start + HEAD;
-      const shiftsFrom = turnsFrom + turns * TURN_KEY;
-      const shifts = (starts[i + 1]! - shiftsFrom) / SHIFT_KEY;
+      const shiftsFrom = start + HEAD + turns * TURN_KEY;
       const at =
         seconds === null || duration === 0
           ? 0
           : (((seconds % duration) + duration) % duration) * (data[start + 4]! / duration);
-
-      const turn = turnsFrom + keyBefore(data, turnsFrom, turns, TURN_KEY, at) * TURN_KEY;
-      let x = data[turn + 1]!;
-      let y = data[turn + 2]!;
-      let z = data[turn + 3]!;
-      let w = data[turn + 4]!;
-      if (turn + TURN_KEY < shiftsFrom) {
-        const next = turn + TURN_KEY;
-        const span = data[next]! - data[turn]!;
-        const share = span > 0 ? (at - data[turn]!) / span : 1;
-        const cosine =
-          x * data[next + 1]! + y * data[next + 2]! + z * data[next + 3]! + w * data[next + 4]!;
-        const sign = cosine < 0 ? -1 : 1;
-        const near = Math.min(1, Math.abs(cosine));
-        let from = 1 - share;
-        let to = sign * share;
-        if (near <= STRAIGHT) {
-          const angle = Math.acos(near);
-          from = Math.sin((1 - share) * angle) / Math.sin(angle);
-          to = (sign * Math.sin(share * angle)) / Math.sin(angle);
-        }
-        x = x * from + data[next + 1]! * to;
-        y = y * from + data[next + 2]! * to;
-        z = z * from + data[next + 3]! * to;
-        w = w * from + data[next + 4]! * to;
-        const length = Math.hypot(x, y, z, w);
-        x /= length;
-        y /= length;
-        z /= length;
-        w /= length;
-      }
-
-      const shift = shiftsFrom + keyBefore(data, shiftsFrom, shifts, SHIFT_KEY, at) * SHIFT_KEY;
-      let sx = data[shift + 1]!;
-      let sy = data[shift + 2]!;
-      let sz = data[shift + 3]!;
-      if (shift + SHIFT_KEY < starts[i + 1]!) {
-        const next = shift + SHIFT_KEY;
-        const span = data[next]! - data[shift]!;
-        const share = span > 0 ? (at - data[shift]!) / span : 1;
-        sx += (data[next + 1]! - sx) * share;
-        sy += (data[next + 2]! - sy) * share;
-        sz += (data[next + 3]! - sz) * share;
-      }
+      turnAt(data, start + HEAD, turns, at, turn);
+      shiftAt(data, shiftsFrom, (starts[i + 1]! - shiftsFrom) / SHIFT_KEY, at, shift);
       const px = data[start]!;
       const py = data[start + 1]!;
       const pz = data[start + 2]!;
-      placeBone(placed, i + 1, x, y, z, w, px, py, pz, px + sx, py + sy, pz + sz);
+      placeBone(
+        placed,
+        i + 1,
+        turn[0]!,
+        turn[1]!,
+        turn[2]!,
+        turn[3]!,
+        px,
+        py,
+        pz,
+        px + shift[0]!,
+        py + shift[1]!,
+        pz + shift[2]!
+      );
     }
   };
   pose(null);
-  const moving = entry.bones.some((row) => row[3]! > 0);
-  return { bones, lights: follows, ...placed, moving, pose };
+  const period = Math.max(...entry.bones.map((row) => row[3]!));
+  return { ...runs, ...placed, moving: period > 0, period, pose };
 }

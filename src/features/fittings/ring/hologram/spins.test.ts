@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_BONES } from './pose';
-import { MAX_SPINS, unpackSpins } from './spins';
+import { MAX_BONES, MAX_SPINS } from './pose';
+import { unpackSpins } from './spins';
 
 const rotor = [1, 2, 3, 0, 0, 1, 0.5];
 const fan = [4, 5, 6, 0, 1, 0, -2];

@@ -250,14 +250,10 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
       if (spins.refused && !spins.moves.entry) otherwiseMoving += 1;
       if (spins.problem)
         problems.push(`${hullName}: its turning parts stay still (${spins.problem})`);
-      if (spins.moves.problem)
-        problems.push(
-          `${hullName}: its idle pose and moving parts stay as bound (${spins.moves.problem})`
-        );
-      else if (spins.moves.refused)
-        problems.push(
-          `${hullName}: its idle pose and moving parts stay as bound (${spins.moves.refused})`
-        );
+      const unmoved = spins.moves.problem ?? spins.moves.refused;
+      if (unmoved)
+        problems.push(`${hullName}: its idle pose and moving parts stay as bound (${unmoved})`);
+      if (spins.moves.seams) problems.push(`${hullName}: ${spins.moves.seams}`);
     } catch (error) {
       problems.push(`${hullName}: its turning parts could not be read (${error.message})`);
     }

@@ -87,7 +87,7 @@ export function readSpins({ file, hull, played, mesh, shown, attached = [], ligh
         orientation,
         layered: (bone.get('ExtendedData')?.get(LAYER_MASK)?.[0] ?? 0) !== 0,
         masked: otherMask(bone.get('ExtendedData')),
-        placed: rigidOf(bone.get('InverseWorldTransform')),
+        placed: rigidOf(bone.get('InverseWorldTransform') ?? null),
       };
     });
   const detailed = detailedMesh(file().get('Meshes'));

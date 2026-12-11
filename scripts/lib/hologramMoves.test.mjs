@@ -33,6 +33,12 @@ const matrixOf = ({ rotation, position }, size = 1) => {
 };
 
 describe('rigidOf', () => {
+  it('is nothing for a bone with no matrix', () => {
+    expect(rigidOf(undefined)).toBeNull();
+    expect(rigidOf(null)).toBeNull();
+    expect(rigidOf([1, 0, 0])).toBeNull();
+  });
+
   it('reads the turn and the place of a matrix whose rows are the axes', () => {
     const placing = { rotation: about([0, 0, 1], Math.PI / 2), position: [1, 2, 3] };
     const read = rigidOf(matrixOf(placing));
@@ -205,6 +211,7 @@ const sliding = (from, to, duration) => ({
   knots: [0, duration / 2, duration],
   controls: [from, to, from],
 });
+const linear = (from, to, duration) => ({ degree: 1, knots: [0, duration], controls: [from, to] });
 const track = (orientation, position = parked) => ({ orientation, position, scaled: false });
 const bone = (name, parent, position, more = {}) => ({
   name,
@@ -298,14 +305,45 @@ describe('hullMoves', () => {
     expect(tracks[3]).toBeNull();
   });
 
-  it('holds still, at its bind pose, a moving bone that something is attached to', () => {
-    const { tracks, held, follows } = moves({ attached: [1, 3], lights: [1, 2, 0, null] });
+  it('holds a moving bone that something is attached to at its first idle pose', () => {
+    const { tracks, held, follows } = moves({ attached: [1, 4], lights: [1, 2, 4, null] });
     expect(tracks[1]).toBeNull();
-    expect(tracks[3]).toBeNull();
+    expect(tracks[4].duration).toBe(0);
+    expect(tracks[4].turn).toHaveLength(1);
+    close(tracks[4].shift[0][1], [0, 0, 3], 3);
     expect(held).toBe(2);
     expect(follows[0]).toBeNull();
     expect(follows[1]).toBe(tracks[2]);
-    expect(follows.slice(2)).toEqual([null, null]);
+    expect(follows[2]).toBe(tracks[4]);
+    expect(follows[3]).toBeNull();
+  });
+
+  it('does not hold what a posed part that never moves carries', () => {
+    const carried = bound([...bones, bone('Wheel', 3, [0, 2, 0])]);
+    const tracks = new Map([
+      ...base.tracks,
+      ['Wheel', track(turning([0, 0, 1], 1, 4), constant([0, 2, 0]))],
+    ]);
+    const found = hullMoves({
+      bones: carried,
+      base: { ...base, tracks },
+      layer: null,
+      drawn: new Set([0, 3, 5]),
+      size: 50,
+      attached: [3],
+    });
+    expect(found.held).toBe(0);
+    expect(found.tracks[3].duration).toBe(0);
+    expect(found.tracks[5].duration).toBe(4);
+  });
+
+  it('names a keyed bone whose loop ends away from where it starts', () => {
+    const open = new Map([
+      ...base.tracks,
+      ['Piston', track(parked, linear([0, 5, 0], [0, 7, 0], 4))],
+    ]);
+    expect(moves().seams).toEqual([]);
+    expect(moves({ base: { ...base, tracks: open } }).seams).toEqual(['Piston']);
   });
 
   it('refuses a hull with a bone whose size is animated, or bound at another size', () => {
@@ -369,6 +407,7 @@ describe('movingParts', () => {
 
   it('has no entry for a hull slice 1 already shows whole', () => {
     expect(movingParts(hull(2, turns))).toEqual({
+      seams: null,
       entry: null,
       refused: null,
       problem: null,
@@ -392,6 +431,29 @@ describe('movingParts', () => {
       entry: null,
       problem: expect.stringMatching(new RegExp(`^\\d+ keys, more than ${MAX_KEYS}$`)),
     });
+  });
+
+  it('names the problem, and does not throw, when the parts cannot be read', () => {
+    const broken = hull(1, slides);
+    broken.shown = () => {
+      throw new Error('no mesh');
+    };
+    expect(movingParts(broken)).toEqual({
+      seams: null,
+      entry: null,
+      refused: null,
+      problem: 'they could not be read: no mesh',
+      held: 0,
+      looped: 0,
+    });
+  });
+
+  it('names the bones whose loop ends away from where it starts, and still gives the entry', () => {
+    const open = (each) => [each.name, track(parked, linear(each.position, [9, 9, 0], 4))];
+    const found = movingParts(hull(1, open));
+    expect(found.entry.bones).toHaveLength(1);
+    expect(found.seams).toBe('Part0 ends its loop away from where it starts');
+    expect(movingParts(hull(1, slides)).seams).toBeNull();
   });
 
   it('names the problem of more moving bones than the shaders hold', () => {

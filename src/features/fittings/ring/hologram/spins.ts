@@ -1,7 +1,4 @@
-import { fillRuns } from './areaDraws';
-import { MAX_BONES, placeBone, stillPose, type Posed } from './pose';
-
-export const MAX_SPINS = Math.min(16, MAX_BONES);
+import { MAX_SPINS, placeBone, stillPose, unpackRuns, type Posed } from './pose';
 
 const BONE_FIELDS = 7;
 const TURN = 2 * Math.PI;
@@ -12,28 +9,26 @@ export interface SpinEntry {
   lights?: number[];
 }
 
+const isRow = (row: number[]) =>
+  Array.isArray(row) && row.length === BONE_FIELDS && row.every(Number.isFinite);
+
 export function unpackSpins(
   entry: SpinEntry | null | undefined,
   vertices: number,
   lights: number
 ): Posed | null {
-  if (!entry || !Array.isArray(entry.bones)) return null;
+  const runs = unpackRuns(entry, MAX_SPINS, vertices, lights, isRow);
+  if (!entry || runs === null) return null;
   const count = entry.bones.length;
-  if (count === 0 || count > MAX_SPINS) return null;
   const rows = new Float64Array(count * BONE_FIELDS);
+  let slowest = Infinity;
   for (let i = 0; i < count; i++) {
     const bone = entry.bones[i]!;
-    if (bone.length !== BONE_FIELDS || !bone.every(Number.isFinite)) return null;
     const length = Math.hypot(bone[3]!, bone[4]!, bone[5]!) || 1;
     rows.set(bone, i * BONE_FIELDS);
     for (let axis = 3; axis < 6; axis++) rows[i * BONE_FIELDS + axis] = bone[axis]! / length;
+    if (bone[6] !== 0) slowest = Math.min(slowest, Math.abs(bone[6]!));
   }
-  const bones = new Uint8Array(vertices);
-  const follows = new Uint8Array(lights);
-  if (!fillRuns(entry.vertices, bones, 0, vertices)) return null;
-  if (entry.lights !== undefined && !fillRuns(entry.lights, follows, 0, lights)) return null;
-  const listed = (bone: number) => bone <= count;
-  if (!bones.every(listed) || !follows.every(listed)) return null;
   const placed = stillPose();
   const pose = (seconds: number | null) => {
     for (let i = 0; i < count; i++) {
@@ -57,5 +52,6 @@ export function unpackSpins(
     }
   };
   pose(null);
-  return { bones, lights: follows, ...placed, moving: true, pose };
+  const period = Number.isFinite(slowest) ? TURN / slowest : 0;
+  return { ...runs, ...placed, moving: true, period, pose };
 }

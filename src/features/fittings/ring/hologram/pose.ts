@@ -1,4 +1,8 @@
+import { fillRuns } from './areaDraws';
+
 export const MAX_BONES = 48;
+export const MAX_SPINS = 16;
+export const MAX_LIGHT_BONES = 16;
 
 const TURN_FIELDS = 4;
 const SHIFT_FIELDS = 3;
@@ -9,13 +13,91 @@ export interface Posed {
   turns: Float32Array;
   shifts: Float32Array;
   moving: boolean;
+  period: number;
   pose: (seconds: number | null) => void;
 }
 
-export function stillPose(): Pick<Posed, 'turns' | 'shifts'> {
-  const turns = new Float32Array((MAX_BONES + 1) * TURN_FIELDS);
+export function stillPose(bones = MAX_BONES): Pick<Posed, 'turns' | 'shifts'> {
+  const turns = new Float32Array((bones + 1) * TURN_FIELDS);
   for (let i = TURN_FIELDS - 1; i < turns.length; i += TURN_FIELDS) turns[i] = 1;
-  return { turns, shifts: new Float32Array((MAX_BONES + 1) * SHIFT_FIELDS) };
+  return { turns, shifts: new Float32Array((bones + 1) * SHIFT_FIELDS) };
+}
+
+export function liveness(alive: boolean, posed: Pick<Posed, 'moving'> | null) {
+  return { animating: alive, posing: alive && posed !== null && posed.moving };
+}
+
+interface Runs {
+  bones: unknown;
+  vertices: unknown;
+  lights?: unknown;
+}
+
+export function unpackRuns(
+  entry: Runs | null | undefined,
+  most: number,
+  vertices: number,
+  lights: number,
+  isRow: (row: number[]) => boolean
+): Pick<Posed, 'bones' | 'lights'> | null {
+  if (!entry || !Array.isArray(entry.bones)) return null;
+  const rows = entry.bones as number[][];
+  if (rows.length === 0 || rows.length > most || !rows.every(isRow)) return null;
+  const bones = new Uint8Array(vertices);
+  const follows = new Uint8Array(lights);
+  if (!fillRuns(entry.vertices, bones, 0, vertices)) return null;
+  if (entry.lights !== undefined && !fillRuns(entry.lights, follows, 0, lights)) return null;
+  const listed = (bone: number) => bone <= rows.length;
+  if (!bones.every(listed) || !follows.every(listed)) return null;
+  return { bones, lights: follows };
+}
+
+export function lightSlots(follows: Uint8Array, most = MAX_LIGHT_BONES) {
+  const slots = new Uint8Array(follows.length);
+  const bones: number[] = [];
+  follows.forEach((bone, light) => {
+    if (bone === 0) return;
+    let slot = bones.indexOf(bone);
+    if (slot < 0 && bones.length < most) slot = bones.push(bone) - 1;
+    slots[light] = slot + 1;
+  });
+  return { slots, bones: Uint8Array.from(bones) };
+}
+
+export function copyBones(
+  from: Pick<Posed, 'turns' | 'shifts'>,
+  bones: Uint8Array,
+  into: Pick<Posed, 'turns' | 'shifts'>
+): void {
+  for (let slot = 0; slot < bones.length; slot++) {
+    const bone = bones[slot]!;
+    for (let field = 0; field < TURN_FIELDS; field++)
+      into.turns[(slot + 1) * TURN_FIELDS + field] = from.turns[bone * TURN_FIELDS + field]!;
+    for (let field = 0; field < SHIFT_FIELDS; field++)
+      into.shifts[(slot + 1) * SHIFT_FIELDS + field] = from.shifts[bone * SHIFT_FIELDS + field]!;
+  }
+}
+
+export const loopTimes = ({ period }: Pick<Posed, 'period'>): (number | null)[] =>
+  period > 0 ? [null, period / 3, (2 * period) / 3] : [null];
+
+export function posedReach(
+  placings: Float32Array[],
+  stride: number,
+  centre: ArrayLike<number>
+): number {
+  let reach = 0;
+  for (const placed of placings)
+    for (let i = 0; i < placed.length; i += stride)
+      reach = Math.max(
+        reach,
+        Math.hypot(
+          placed[i]! - centre[0]!,
+          placed[i + 1]! - centre[1]!,
+          placed[i + 2]! - centre[2]!
+        )
+      );
+  return reach;
 }
 
 export function placeBone(

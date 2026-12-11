@@ -1,5 +1,5 @@
 import { LIGHT_SAMPLES } from './gl';
-import { MAX_BONES } from './pose';
+import { MAX_BONES, MAX_LIGHT_BONES } from './pose';
 
 export const MAX_LIGHTS = 64;
 const PLANE_COVER = 0.5 / LIGHT_SAMPLES;
@@ -26,9 +26,9 @@ vec4 project(vec3 point) {
 }
 `;
 type Shaders = readonly [vertex: string, fragment: string];
-const spinOf = `
-uniform vec4 boneTurns[${MAX_BONES + 1}];
-uniform vec3 boneShifts[${MAX_BONES + 1}];
+const spinOf = (bones: number) => `
+uniform vec4 boneTurns[${bones + 1}];
+uniform vec3 boneShifts[${bones + 1}];
 
 vec3 turnedBy(vec3 arm, int index) {
   vec4 turn = boneTurns[index];
@@ -41,7 +41,7 @@ vec3 placedBy(vec3 position, int index) {
 `;
 const spin = `
 layout(location = 3) in float bone;
-${spinOf}
+${spinOf(MAX_BONES)}
 vec3 turned(vec3 arm) {
   return turnedBy(arm, int(bone));
 }
@@ -194,7 +194,7 @@ uniform vec4 looks[${MAX_LIGHTS}];
 uniform float time;
 uniform vec3 centre;
 uniform float size;
-${spinOf}
+${spinOf(MAX_LIGHT_BONES)}
 out vec2 at;
 out vec3 hue;
 out float level;
@@ -377,6 +377,7 @@ uniform vec4 decalRows[${MAX_DECALS * 3}];
 uniform vec3 decalAxes[${MAX_DECALS}];
 uniform float fill;
 uniform float reach;
+uniform float shadowReach;
 out vec4 colour;
 
 const float PI = 3.14159265;
@@ -499,7 +500,7 @@ void main() {
 
   vec3 keyDirection = normalize(vec3(0.539, 0.539, 0.647));
   vec3 offset = point + normal * 0.004;
-  vec3 lp = vec3(dot(offset, shadowRight), dot(offset, shadowUp), dot(offset, keyDirection)) / (reach * 1.05);
+  vec3 lp = vec3(dot(offset, shadowRight), dot(offset, shadowUp), dot(offset, keyDirection)) / (shadowReach * 1.05);
   vec2 shadowAt = lp.xy * 0.5 + 0.5;
   float shadowRef = 0.5 - 0.5 * lp.z - 0.0008;
   float lit = 0.0;
