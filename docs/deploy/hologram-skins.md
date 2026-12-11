@@ -30,6 +30,9 @@ Each layer degrades on its own, so nothing breaks while you catch up:
   (a forcefield, its haze, a floodlight pool) is not drawn; the rest of the ship is unchanged.
 - **Skin without `effects` (built before them), a hull or faction it does not list, or an effect texture that
   fails to load:** that effect, or that layer of it, is not drawn; the rest of the ship is unchanged.
+- **Skin without `occlusion` for the hull (built before it), a recess-shading file that fails to load, or one
+  baked for a different number of vertices than the package's hull:** the ship is drawn with no recess
+  shading, as before it existed; nothing else changes.
 - **Skin but a set's surface file is missing or fails to load:** that part is drawn with a plain surface
   (mid gloss, no paint, no dirt, no glow); a missing normal file leaves it flat.
 
@@ -71,7 +74,8 @@ game build has shipped** so the SDE and index are the new build's; the build rea
    node scripts/hologram-skins/build.mjs --hologram ~/dev/hologram --out .cache/hologram-skins
    ```
 
-   About 20 minutes, most of it converting textures. `.cache/` is gitignored.
+   About 20 minutes of converting textures, plus the recess shading: about 0.15 ms a vertex (a Hulk 3 s, a
+   Nyx 4 s), not yet timed over a full build. `.cache/` is gitignored.
 
 2. Read the problem lines it prints at the end:
    - `<hull>: an area pair shares a normal map and differs in albedo`: two areas of the hull share a normal
@@ -125,12 +129,12 @@ game build has shipped** so the SDE and index are the new build's; the build rea
    node scripts/hologram-skins/upload.mjs
    ```
 
-   It writes `hologram-skins/v2/sets/<name>.<hash>.webp`, `decals/`, `planes/` and `effects/` the same way (immutable) and then `hologram-skins/v2/skins.json`
+   It writes `hologram-skins/v2/sets/<name>.<hash>.webp`, `decals/`, `planes/`, `effects/` and `occlusion/` the same way (immutable) and then `hologram-skins/v2/skins.json`
    (cached five minutes) to `neocom-snapshots`, through the logged-in wrangler session. Sets are content-hashed,
    so re-uploading unchanged ones is harmless, and a retextured set gets a new name. Old sets stay in the
    bucket and cost almost nothing; the lifecycle rules only purge `contract-offers/` and `courier-contracts/`.
 
-5. Open a ship in the ring on `dev.neocomdesk.com`. The service worker caches `sets/`, `decals/`, `planes/` and `effects/` cache-first by name and
+5. Open a ship in the ring on `dev.neocomdesk.com`. The service worker caches `sets/`, `decals/`, `planes/`, `effects/` and `occlusion/` cache-first by name and
    `skins.json` is always fetched, so a reload shows the new index.
 
 ### Never upload a partial build
@@ -142,6 +146,10 @@ would drop every other ship's skin. Always upload the output of a full build.
 
 - `skins.json` has the new type under `types` and its hull under `hulls`, and `engines` and `lights` entries for the hull (a hull with spotlights also has a `cones` entry, a hull without has none: position, length, width, intensity and a 0-2 index into the faction's `spotlight` colours) (empty is fine for a hull without boosters or lights; a hull that was never in them shows no flames or lights) (the array length must equal the
   hull's part count, or the client ignores the skin).
+- Every hull has an `occlusion` entry whose `vertices` equals the hull's vertex count in the hologram package,
+  and its file is in `occlusion/`. A `its recesses could not be shaded` line in the build's problems means that
+  hull has none. In the ring a trench or bay is darker than the plating around it, and no strut, dome or
+  panel in the open is black.
 - A hull with hangars or drone bays (a Nyx, a Chimera, a Dominix) has a `planes` entry and each of its factions a
   `planeTints.<hull>__<faction>` entry with one colour per tint; the files it names are in `planes/`. In the ring
   the hangar openings glow in the faction's forcefield colour and the texture drifts. A hull whose only plane
@@ -231,6 +239,13 @@ of child files, each with the `group` that shows it, its `meshes` (position, nor
 vertex, in the hull's own normalised space), its `layers` (a range of a mesh, a 3×4 `frame`, the shader's
 colour, edge factors, texture transforms and scrolls, and two or three texture names) and its `flares` (place,
 size and light). `effects.groups.<faction>` lists the groups that faction shows.
+
+Recess shading is a fifth: `occlusion/<hull>.<hash>.webp`, one per hull (5 to 25 KB), lossless grey, 256 wide,
+one pixel a vertex in the hull's own vertex order (row by row, padded with white). A pixel is how much of the
+sky above that vertex the rest of the hull leaves open (white is all of it), measured with the hull's parts
+held where the ring first shows them. `occlusion.<hull>` is `{ file, vertices }`. The game has no such
+texture; it darkens recesses on screen each frame, and this stands in for that. See
+`docs/context/decisions/20261211-171444-the-ring-shades-the-ships-recesses-from-a.md`.
 
 `pointLights.<hull>.<faction>` is a flat list, seven numbers a light: x, y, z and radius in the hull's normalised
 space (`(v − centre) / size`), then red, green and blue in linear light, already multiplied by brightness and

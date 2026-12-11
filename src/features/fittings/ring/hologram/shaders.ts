@@ -339,17 +339,22 @@ layout(location = 2) in vec2 uv;
 ${spin}
 uniform vec3 centre;
 uniform float size;
+uniform sampler2D occlusionMap;
 out vec3 point;
 out vec3 rest;
 out vec3 smoothNormal;
 out vec3 restNormal;
 out vec2 at;
+out float open;
 void main() {
   point = (placed(position) - centre) / size;
   rest = (position - centre) / size;
   smoothNormal = turned(normal);
   restNormal = normal;
   at = uv;
+  ivec2 shaded = textureSize(occlusionMap, 0);
+  int spot = min(gl_VertexID, shaded.x * shaded.y - 1);
+  open = texelFetch(occlusionMap, ivec2(spot % shaded.x, spot / shaded.x), 0).r;
   gl_Position = project(point);
 }`,
   `${common}
@@ -358,6 +363,7 @@ in vec3 rest;
 in vec3 smoothNormal;
 in vec3 restNormal;
 in vec2 at;
+in float open;
 uniform sampler2D normalMap;
 uniform sampler2D skin;
 uniform sampler2D surface;
@@ -541,6 +547,7 @@ void main() {
   vec3 light = diffuse * (scattered * SUN_LIGHT * key + (1.0 - around) * ambient);
   light += sheen(fresnel, roughness, normal, toEye, keyDirection) * SUN_LIGHT * key;
   light += (surroundings(reflect(-toEye, normal), roughness) + MIRROR_FLOOR) * around;
+  light *= open;
   if (pointCount > 0) light += pointLit(diffuse + fresnel, normal);
 
   float pulse = 0.78 + 0.22 * sin(time * 3.0 + hash(floor(rest * 70.0)) * 6.28);

@@ -56,6 +56,8 @@ import {
   parseFactionGroups,
 } from '../lib/hologramEffects.mjs';
 import { pickPointLights } from '../lib/hologramPointLights.mjs';
+import { occlusionRows, vertexOcclusion } from '../lib/hologramOcclusion.mjs';
+import { restPlaced } from '../lib/hologramMoves.mjs';
 
 const USAGE = `Usage: node scripts/hologram-skins/build.mjs --hologram <checkout of EVEShipFit/hologram> [options]
 
@@ -152,6 +154,7 @@ const lights = {};
 const cones = {};
 const hullDecals = {};
 const hullAreas = {};
+const hullOcclusion = {};
 const hullSpins = {};
 const hullMoves = {};
 let loopedHulls = 0;
@@ -284,6 +287,12 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
       if (spins.moves.seams) problems.push(`${hullName}: ${spins.moves.seams}`);
     } catch (error) {
       problems.push(`${hullName}: its turning parts could not be read (${error.message})`);
+    }
+    try {
+      const vertexData = restPlaced(hullMoves[hullName], shown().vertexData);
+      hullOcclusion[hullName] = vertexOcclusion({ ...shown(), vertexData }, shown().step);
+    } catch (error) {
+      problems.push(`${hullName}: its recesses could not be shaded (${error.message})`);
     }
   } catch (error) {
     problems.push(`${hullName}: ${error.message}`);
@@ -445,6 +454,14 @@ async function textureFiles(kind, listed) {
 }
 
 const planeManifest = await textureManifest('plane', planeTextures(Object.values(planePicks)));
+const occlusionManifest = [];
+for (const [name, open] of Object.entries(hullOcclusion)) {
+  const { wide, high, bytes } = occlusionRows(open);
+  const file = join(raw, `occlusion_${occlusionManifest.length}.bin`);
+  await writeFile(file, bytes);
+  occlusionManifest.push({ name, file, wide, high });
+}
+await writeFile(join(raw, 'occlusion.json'), JSON.stringify(occlusionManifest));
 const { picked: effectDraws, problems: effectPickProblems } = await pickEffects({
   reader: effectReader,
   picks: effectPicks,
@@ -494,6 +511,8 @@ execFileSync(
     join(out, 'planes'),
     join(raw, 'effects.json'),
     join(out, 'effects'),
+    join(raw, 'occlusion.json'),
+    join(out, 'occlusion'),
   ],
   { stdio: ['ignore', 'ignore', 'inherit'], maxBuffer: 2 ** 28 }
 );
@@ -549,6 +568,17 @@ const { effects, problems: effectProblems } = effectEntries(
   factionGroups
 );
 problems.push(...effectProblems);
+const occlusion = {};
+for (const { name } of occlusionManifest) {
+  if (!existsSync(join(out, 'occlusion', `${name}.webp`))) {
+    problems.push(`${name}: its recess shading could not be written`);
+    continue;
+  }
+  occlusion[name] = {
+    file: await hashedFile('occlusion', name),
+    vertices: hullOcclusion[name].length,
+  };
+}
 for (const [hull, parts] of Object.entries(hulls)) {
   hulls[hull] = parts.map((name) => (name === null ? null : (hashed.get(name) ?? null)));
 }
@@ -573,6 +603,7 @@ await writeFile(
     planeTints: planeColors,
     effects,
     pointLights,
+    occlusion,
     factions,
   })
 );

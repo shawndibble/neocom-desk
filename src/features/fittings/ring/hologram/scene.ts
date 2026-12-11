@@ -58,6 +58,7 @@ const SHADOW_UP: [number, number, number] = [
   KEY[0] * SHADOW_RIGHT[1] - KEY[1] * SHADOW_RIGHT[0],
 ];
 const PLAIN_SURFACE = [200, 0, 0, 0];
+const OPEN_EVERYWHERE = [255, 255, 255, 255];
 const BEHIND = 0.15;
 const CONE_LENGTH = 0.65;
 const CONE_WIDTH = 0.6;
@@ -111,6 +112,7 @@ export function createScene(
   gl.uniform1i(programs.skin.uniform('shadowMap'), 4);
   gl.uniform1i(programs.skin.uniform('decals'), 5);
   gl.uniform1i(programs.skin.uniform('surface'), 6);
+  gl.uniform1i(programs.skin.uniform('occlusionMap'), 7);
   gl.uniform3fv(programs.skin.uniform('shadowRight'), SHADOW_RIGHT);
   gl.uniform3fv(programs.skin.uniform('shadowUp'), SHADOW_UP);
   gl.useProgram(programs.light.program);
@@ -210,6 +212,8 @@ export function createScene(
   let skinNormals: (WebGLTexture | null)[] = [];
   let skinSurfaces: (WebGLTexture | null)[] = [];
   const plainSurface = createPlainTexture(gl, PLAIN_SURFACE);
+  const openEverywhere = createPlainTexture(gl, OPEN_EVERYWHERE);
+  let occlusionTexture: WebGLTexture | null = null;
   let decalTexture: WebGLTexture | null = null;
   let decalRows: number[] = [];
   let decalAxes: number[] = [];
@@ -264,6 +268,8 @@ export function createScene(
     gl.bindTexture(gl.TEXTURE_2D, shadowTexture);
     gl.activeTexture(gl.TEXTURE5);
     gl.bindTexture(gl.TEXTURE_2D, decalTexture);
+    gl.activeTexture(gl.TEXTURE7);
+    gl.bindTexture(gl.TEXTURE_2D, occlusionTexture ?? openEverywhere);
     gl.uniform1i(programs.skin.uniform('decalCount'), decalCount);
     if (decalCount > 0) {
       gl.uniform4fv(programs.skin.uniform('decalRows'), decalRows);
@@ -396,8 +402,18 @@ export function createScene(
   return {
     draw,
     setSkin(skin: Skin, turns: boolean) {
-      for (const texture of [...skinTextures, ...skinNormals, ...skinSurfaces, decalTexture])
+      for (const texture of [
+        ...skinTextures,
+        ...skinNormals,
+        ...skinSurfaces,
+        decalTexture,
+        occlusionTexture,
+      ])
         gl.deleteTexture(texture);
+      occlusionTexture =
+        skin.occlusion?.vertices === hull.vertices
+          ? createFlatTexture(gl, skin.occlusion.map)
+          : null;
       skinTextures = skin.sets.map((image) => (image ? createTexture(gl, [image]) : null));
       skinNormals = skin.normals.map((image) => (image ? createTexture(gl, [image]) : null));
       skinSurfaces = skin.surfaces.map((image) => (image ? createTexture(gl, [image]) : null));

@@ -170,13 +170,14 @@ describe('hologram routes', () => {
   const asset = (href: string) => isHologramAsset(at(href), ORIGIN, '/');
   const index = (href: string) => isHologramIndex(at(href), ORIGIN, '/');
 
-  it('keeps hulls, the hull index, skin sets, decals, plane and effect textures', () => {
+  it('keeps hulls, the hull index, skin sets, decals, plane and effect textures and recess shading', () => {
     expect(asset('/hologram/a.hull')).toBe(true);
     expect(asset('/assets/hologram-1.dat')).toBe(true);
     expect(asset('https://data.neocomdesk.com/hologram-skins/v2/sets/a.webp')).toBe(true);
     expect(asset('https://data.neocomdesk.com/hologram-skins/v2/decals/a.webp')).toBe(true);
     expect(asset('https://data.neocomdesk.com/hologram-skins/v2/planes/a.webp')).toBe(true);
     expect(asset('https://data.neocomdesk.com/hologram-skins/v2/effects/a.webp')).toBe(true);
+    expect(asset('https://data.neocomdesk.com/hologram-skins/v2/occlusion/a.webp')).toBe(true);
     expect(asset('https://data.neocomdesk.com/hologram-skins/v2/skins.json')).toBe(false);
   });
 
