@@ -1,5 +1,5 @@
 import { DAY_MS, MINUTE_MS } from '@/lib/age';
-import { parseStoredWars, type StoredWar } from '@/engine/wars';
+import { parseStoredWars, type StoredWar, type StoredWars } from '@/engine/wars';
 
 export const ACTIVE_WARS_R2_URL = 'https://data.neocomdesk.com/active-wars/wars.json';
 const R2_READ_TIMEOUT_MS = 20_000;
@@ -33,20 +33,27 @@ async function readList(): Promise<void> {
   if (fromR2 !== null) lastRead = { at: Date.now(), data: fromR2 };
 }
 
-export function freshActiveWars(data: unknown, now: number): readonly StoredWar[] {
+function freshList(data: unknown, now: number): StoredWars | null {
   const stored = parseStoredWars(data);
-  if (stored === null || now - stored.updatedAt > ACTIVE_WARS_STALE_AFTER_MS) return NONE;
-  return stored.wars;
+  return stored === null || now - stored.updatedAt > ACTIVE_WARS_STALE_AFTER_MS ? null : stored;
 }
 
-export async function loadActiveWars(): Promise<readonly StoredWar[]> {
+export function freshActiveWars(data: unknown, now: number): readonly StoredWar[] {
+  return freshList(data, now)?.wars ?? NONE;
+}
+
+export async function loadActiveWarsList(): Promise<StoredWars | null> {
   if (lastRead === null || Date.now() - lastRead.at >= ACTIVE_WARS_REREAD_MS) {
     reading ??= readList().finally(() => {
       reading = null;
     });
     await reading;
   }
-  return freshActiveWars(lastRead?.data, Date.now());
+  return freshList(lastRead?.data, Date.now());
+}
+
+export async function loadActiveWars(): Promise<readonly StoredWar[]> {
+  return (await loadActiveWarsList())?.wars ?? NONE;
 }
 
 export function resetActiveWarsCache(): void {

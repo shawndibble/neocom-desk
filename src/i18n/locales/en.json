@@ -8438,6 +8438,16 @@
       "ships_other": "{{count}} ships",
       "zkill": "War on zKillboard",
       "youDestroyed": "You destroyed"
+    },
+    "atWar": {
+      "label": "At war",
+      "active_one": "{{count}} active",
+      "active_other": "{{count}} active",
+      "pending_one": "{{count}} pending",
+      "pending_other": "{{count}} pending",
+      "more_one": "+{{count}} more",
+      "more_other": "+{{count}} more",
+      "ageNote": "From the list of open wars, refreshed every 6 hours. A war declared since then, or a very old one, can be missing."
     }
   },
   "common": {

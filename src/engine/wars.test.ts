@@ -1,6 +1,7 @@
 import { HOUR_MS } from '@/lib/age';
 import { describe, expect, it } from 'vitest';
 import {
+  openWarsOf,
   parseEsiWar,
   parseStoredWars,
   warsAgainst,
@@ -199,3 +200,49 @@ describe('parseEsiWar', () => {
     expect(parseEsiWar({ ...esi, declared: 'nope' })).toBeNull();
   });
 });
+
+describe('openWarsOf', () => {
+  it('is null when the entity is in no open war', () => {
+    expect(openWarsOf([war()], { corporationId: 999 }, NOW)).toBeNull();
+    expect(openWarsOf([war({ finished: NOW - HOUR_MS })], me, NOW)).toBeNull();
+  });
+
+  it('counts a war the entity declared and names the defender and its allies', () => {
+    const hit = openWarsOf([war({ allies: [{ allianceId: 300 }] })], { corporationId: 100 }, NOW);
+    expect(hit).toEqual({
+      active: 1,
+      pending: 0,
+      opponents: [{ corporationId: 200 }, { allianceId: 300 }],
+    });
+  });
+
+  it('names the aggressor for a defender and for an ally', () => {
+    const wars = [war({ allies: [{ corporationId: 400 }] })];
+    expect(openWarsOf(wars, me, NOW)?.opponents).toEqual([{ corporationId: 100 }]);
+    expect(openWarsOf(wars, { corporationId: 400 }, NOW)?.opponents).toEqual([
+      { corporationId: 100 },
+    ]);
+  });
+
+  it('matches a corporation through its alliance', () => {
+    const wars = [war({ defender: { allianceId: 77, iskDestroyed: 0, shipsKilled: 0 } })];
+    expect(openWarsOf(wars, { corporationId: 5, allianceId: 77 }, NOW)?.active).toBe(1);
+  });
+
+  it('splits active from pending and lists active opponents first, once each', () => {
+    const wars = [
+      war({ id: 1, started: NOW + HOUR_MS, aggressor: party(500) }),
+      war({ id: 2, aggressor: party(600) }),
+      war({ id: 3, declared: NOW - HOUR_MS, started: undefined, aggressor: party(600) }),
+    ];
+    expect(openWarsOf(wars, me, NOW)).toEqual({
+      active: 1,
+      pending: 2,
+      opponents: [{ corporationId: 600 }, { corporationId: 500 }],
+    });
+  });
+});
+
+function party(corporationId: number) {
+  return { corporationId, iskDestroyed: 0, shipsKilled: 0 };
+}
