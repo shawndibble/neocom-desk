@@ -59,6 +59,17 @@ describe('loadSkin', () => {
     expect((await loadSkin(9, 1, new AbortController().signal))?.areaRuns).toBeNull();
   });
 
+  it('gives the turning parts of the hull, and none for a hull that lists none', async () => {
+    const spins = { bones: [[0, 0, 0, 0, 0, 1, 0.5]], vertices: [0, 3, 1, 2] };
+    const withSpins = { ...index, spins: { mf4_t1: spins } };
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith('skins.json') ? json(withSpins) : { ok: true, blob: async () => new Blob() }
+    );
+    const { loadSkin } = await freshSkin();
+    expect((await loadSkin(587, 2, new AbortController().signal))?.spins).toEqual(spins);
+    expect((await loadSkin(9, 1, new AbortController().signal))?.spins).toBeNull();
+  });
+
   it("loads a part's own normal map beside its set, and goes without it when it fails", async () => {
     const withNormals = { ...index, normals: { 'mf4.abc': 'mf4.abc.n' } };
     fetchMock.mockImplementation(async (url: string) => {

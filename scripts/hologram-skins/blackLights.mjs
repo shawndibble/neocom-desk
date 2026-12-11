@@ -8,6 +8,7 @@ const members = {
   shader: 'string',
   resFilePath: 'string',
   visibilityGroup: 'string',
+  path: 'string',
   buildClass: 'uint',
   impactEffectType: 'uint',
   index: 'uint',
@@ -53,6 +54,7 @@ const classes = new Set([
   'EveSOFDataHull',
   'EveSOFDataHullArea',
   'EveSOFDataTexture',
+  'EveSOFDataHullController',
   'EveSOFDataHullSpriteSet',
   'EveSOFDataHullSpriteSetItem',
   'EveSOFDataHullSpotlightSet',
@@ -133,6 +135,11 @@ class Reader {
 export function readSpriteSets(bytes) {
   const hull = new Reader(bytes).object();
   return (hull?.spriteSets ?? []).map((set) => ({ name: set.name, items: set.items ?? [] }));
+}
+
+export function readControllers(bytes) {
+  const hull = new Reader(bytes).object();
+  return (hull?.controllers ?? []).flatMap((controller) => controller?.path ?? []);
 }
 
 export function readSpotlightSets(bytes) {

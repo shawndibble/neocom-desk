@@ -10,6 +10,7 @@ import {
 import { areaDraws } from './areaDraws';
 import type { Files } from './load';
 import type { Cone, Skin } from './skin';
+import { turnSpins, unpackSpins, type Spins } from './spins';
 import {
   finishShaders,
   gridShaders,
@@ -109,6 +110,23 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   gl.readBuffer(gl.NONE);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   const triangleCount = hull.parts.reduce((sum, { triangles }) => sum + triangles, 0);
+  const spinPrograms = [programs.hull, programs.skin, programs.shadow].map((spun) => ({
+    program: spun.program,
+    pivots: spun.uniform('spinPivots'),
+    turns: spun.uniform('spinTurns'),
+  }));
+  const boneBuffer = gl.createBuffer();
+  let spins: Spins | null = null;
+  let turning = false;
+  const sendSpins = (pivots: boolean) => {
+    if (spins === null) return;
+    for (let i = 0; i < spinPrograms.length; i++) {
+      const spun = spinPrograms[i]!;
+      gl.useProgram(spun.program);
+      if (pivots) gl.uniform3fv(spun.pivots, spins.pivots);
+      gl.uniform4fv(spun.turns, spins.turns);
+    }
+  };
   const renderShadow = () => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFramebuffer);
     gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
@@ -269,6 +287,11 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
   };
   const draw = ({ position, view }: Eye, seconds = 0) => {
     time = seconds;
+    if (spins !== null && turning) {
+      turnSpins(spins, seconds);
+      sendSpins(false);
+      if (colors !== null) renderShadow();
+    }
     const select = ({ program, uniform }: Program) => {
       gl.useProgram(program);
       gl.uniform3fv(uniform('eye'), position);
@@ -334,7 +357,24 @@ export function createScene(gl: WebGL2RenderingContext, { hull, normalMaps, nebu
       lightCount = lights.length;
       spots = lights.flatMap(([x, y, z, size]) => [x, y, z, size]);
       looks = lights.flatMap(([, , , , kind, rate, phase]) => [kind, rate, phase, 0]);
+      spins = unpackSpins(skin.spins, hull.vertices);
+      if (spins === null) {
+        gl.disableVertexAttribArray(3);
+      } else {
+        gl.bindBuffer(gl.ARRAY_BUFFER, boneBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, spins.bones, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(3);
+        gl.vertexAttribPointer(3, 1, gl.UNSIGNED_BYTE, false, 1, 0);
+        sendSpins(true);
+      }
       renderShadow();
+    },
+    setTurning(on: boolean) {
+      turning = on;
+      if (spins === null || on) return;
+      turnSpins(spins, null);
+      sendSpins(false);
+      if (colors !== null) renderShadow();
     },
     setFill(value: number) {
       fill = value;

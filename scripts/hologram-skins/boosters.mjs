@@ -11,6 +11,11 @@ function groupsOf(mesh) {
     .map((group) => ({ first: number(group, 'TriFirst'), length: number(group, 'TriCount') }));
 }
 
+export function detailedMesh(meshes) {
+  const triangleCount = (mesh) => groupsOf(mesh).reduce((sum, { length }) => sum + length, 0);
+  return meshes.find((detailed) => triangleCount(detailed) <= MAX_TRIANGLES) ?? meshes.at(-1);
+}
+
 export function hullFrame(hull) {
   return {
     centre: hull.shapeEllipsoidCenter ?? hull.boundingSphere.slice(0, 3),
@@ -24,9 +29,7 @@ export function readEngines(readGr2, hull, geometry) {
   const areas = [...(hull.opaqueAreas ?? []), ...(hull.transparentAreas ?? [])];
   const boosters = areas.filter((area) => area.name === 'area_booster');
   if (boosters.length === 0) return [];
-  const meshes = readGr2(geometry).get('Meshes');
-  const triangleCount = (mesh) => groupsOf(mesh).reduce((sum, { length }) => sum + length, 0);
-  const mesh = meshes.find((detailed) => triangleCount(detailed) <= MAX_TRIANGLES) ?? meshes.at(-1);
+  const mesh = detailedMesh(readGr2(geometry).get('Meshes'));
   const groups = groupsOf(mesh);
   const topology = mesh.get('PrimaryTopology');
   const indices = [

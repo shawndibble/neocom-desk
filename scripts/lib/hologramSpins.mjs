@@ -1,0 +1,351 @@
+const DEGREE = Math.PI / 180;
+
+export const SPIN_FIT = {
+  angle: 0.25 * DEGREE,
+  hold: 0.05,
+  offset: 0.0001,
+  stillAngle: 0.05 * DEGREE,
+  stillOffset: 0.0002,
+};
+
+const SAMPLES_A_SECOND = 30;
+const MIN_SAMPLES = 64;
+const MAX_SAMPLES = 4096;
+const MAX_UV = 15;
+const SAME_VERTEX = 1e-3;
+const HULL_STRIDE = 8;
+
+const SCALE_TABLE = [
+  1.4142135, 0.70710677, 0.35355338, 0.35355338, 0.35355338, 0.17677669, 0.17677669, 0.17677669,
+  -1.4142135, -0.70710677, -0.35355338, -0.35355338, -0.35355338, -0.17677669, -0.17677669,
+  -0.17677669,
+];
+const OFFSET_TABLE = [
+  -0.70710677, -0.35355338, -0.53033006, -0.17677669, 0.17677669, -0.17677669, -0.088388346, 0.0,
+  0.70710677, 0.35355338, 0.53033006, 0.17677669, -0.17677669, 0.17677669, 0.088388346, -0.0,
+];
+
+const split = (flat, size) =>
+  Array.from({ length: flat.length / size }, (_, i) => flat.slice(i * size, i * size + size));
+
+function truncatedFloat(bits) {
+  const bytes = Buffer.alloc(4);
+  bytes.writeUInt32LE((bits << 16) >>> 0);
+  return bytes.readFloatLE(0);
+}
+
+function packedQuaternions(raw, wide) {
+  const max = wide ? 32767 : 127;
+  const top = max + 1;
+  const shift = wide ? 15 : 7;
+  const [select] = raw.ScaleOffsetTableEntries;
+  const scales = [0, 1, 2, 3].map((i) => SCALE_TABLE[(select >> (i * 4)) & 15] / max);
+  const offsets = [0, 1, 2, 3].map((i) => OFFSET_TABLE[(select >> (i * 4)) & 15]);
+  const count = raw.KnotsControls.length / 4;
+  return {
+    knots: raw.KnotsControls.slice(0, count).map((value) => value / raw.OneOverKnotScale[0]),
+    controls: split(raw.KnotsControls.slice(count), 3).map(([a, b, c]) => {
+      const dropped = (((b & top) >> shift) << 1) | (c >> shift);
+      const kept = [1, 2, 3].map((step) => (dropped + step) & 3);
+      const q = [0, 0, 0, 0];
+      [a, b, c].forEach((value, i) => {
+        q[kept[i]] = (value & max) * scales[kept[i]] + offsets[kept[i]];
+      });
+      const rest = Math.sqrt(Math.max(0, 1 - q.reduce((sum, value) => sum + value * value, 0)));
+      q[dropped] = a & top ? -rest : rest;
+      return q;
+    }),
+  };
+}
+
+function scaledPositions(raw, lanes) {
+  const count = raw.KnotsControls.length / (lanes + 1);
+  const scale = raw.OneOverKnotScaleTrunc ? truncatedFloat(raw.OneOverKnotScaleTrunc[0]) : 1;
+  const along = (values) =>
+    [0, 1, 2].map(
+      (axis) => values[lanes === 1 ? 0 : axis] * raw.ControlScales[axis] + raw.ControlOffsets[axis]
+    );
+  return {
+    knots: raw.KnotsControls.slice(0, count).map((value) => value / scale),
+    controls: split(raw.KnotsControls.slice(count), lanes).map(along),
+  };
+}
+
+const DECODERS = {
+  DaIdentity: () => ({ knots: [], controls: [] }),
+  DaConstant32f: (raw) => ({ knots: [], controls: [raw.Controls] }),
+  D3Constant32f: (raw) => ({ knots: [], controls: [raw.Controls] }),
+  D4Constant32f: (raw) => ({ knots: [], controls: [raw.Controls] }),
+  DaK32fC32f: (raw) => ({
+    knots: raw.Knots,
+    controls: split(raw.Controls, raw.Controls.length / raw.Knots.length),
+  }),
+  D4nK16uC15u: (raw) => packedQuaternions(raw, true),
+  D4nK8uC7u: (raw) => packedQuaternions(raw, false),
+  D3I1K32fC32f: (raw) => scaledPositions(raw, 1),
+  D3I1K16uC16u: (raw) => scaledPositions(raw, 1),
+  D3I1K8uC8u: (raw) => scaledPositions(raw, 1),
+  D3K16uC16u: (raw) => scaledPositions(raw, 3),
+  D3K8uC8u: (raw) => scaledPositions(raw, 3),
+};
+
+export function decodeCurve(raw) {
+  const decode = DECODERS[raw.format];
+  if (!decode) throw new Error(`an animation curve of format ${raw.format} cannot be read`);
+  return { degree: raw.degree, ...decode(raw) };
+}
+
+export function curveValue({ degree, knots, controls }, time) {
+  if (controls.length === 0) return null;
+  if (knots.length === 0) return controls[0];
+  const last = knots.length - 1;
+  const at = Math.min(time, knots[last]);
+  let span = knots.findIndex((knot) => knot > at);
+  if (span < 0) span = last;
+  if (degree === 0) return controls[Math.max(0, span - 1)];
+  const clamp = (index) => Math.max(0, Math.min(last, index));
+  const knot = (index) => knots[clamp(span - degree + index)];
+  const points = [];
+  for (let j = 0; j <= degree; j++) {
+    const control = controls[clamp(span - degree + j)];
+    const flip = j > 0 && control.length === 4 && dot(control, points[0]) < 0;
+    points.push(flip ? control.map((value) => -value) : control.slice());
+  }
+  for (let round = 1; round <= degree; round++) {
+    for (let j = degree; j >= round; j--) {
+      const low = knot(j - 1);
+      const high = knot(j + degree - round);
+      const share = high > low ? (at - low) / (high - low) : 0;
+      points[j] = points[j].map((value, i) => (1 - share) * points[j - 1][i] + share * value);
+    }
+  }
+  return points[degree];
+}
+
+const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
+const cross = (a, b) => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+const add = (a, b) => a.map((value, i) => value + b[i]);
+const subtract = (a, b) => a.map((value, i) => value - b[i]);
+const scale = (a, by) => a.map((value) => value * by);
+const multiply = (a, b) => [
+  a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+  a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+  a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+  a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+];
+const conjugate = ([x, y, z, w]) => [-x, -y, -z, w];
+const unit = (values) => {
+  const length = Math.hypot(...values) || 1;
+  return values.map((value) => value / length);
+};
+function rotate(q, v) {
+  const u = [q[0], q[1], q[2]];
+  const first = add(cross(u, v), scale(v, q[3]));
+  return add(v, scale(cross(u, first), 2));
+}
+const angleBetween = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(dot(a, b))));
+const about = (axis, angle) => [...scale(axis, Math.sin(angle / 2)), Math.cos(angle / 2)];
+
+const IDENTITY = { rotation: [0, 0, 0, 1], position: [0, 0, 0] };
+const compose = (outer, inner) => ({
+  rotation: unit(multiply(outer.rotation, inner.rotation)),
+  position: add(rotate(outer.rotation, inner.position), outer.position),
+});
+const inverse = ({ rotation, position }) => {
+  const back = conjugate(rotation);
+  return { rotation: back, position: scale(rotate(back, position), -1) };
+};
+
+export function fitSpin(samples, near, size) {
+  const moved = (sample) => subtract(add(rotate(sample.rotation, near), sample.position), near);
+  const isStill = samples.every(
+    (sample) =>
+      angleBetween(sample.rotation, IDENTITY.rotation) <= SPIN_FIT.stillAngle &&
+      Math.hypot(...moved(sample)) <= SPIN_FIT.stillOffset * size
+  );
+  if (isStill) return 'still';
+  const steps = samples.slice(1).map((sample, i) => {
+    let step = multiply(sample.rotation, conjugate(samples[i].rotation));
+    if (step[3] < 0) step = step.map((value) => -value);
+    const sine = Math.hypot(step[0], step[1], step[2]);
+    return { angle: 2 * Math.atan2(sine, step[3]), axis: unit(step.slice(0, 3)) };
+  });
+  const sum = steps.reduce((total, step) => add(total, scale(step.axis, step.angle)), [0, 0, 0]);
+  if (Math.hypot(...sum) < SPIN_FIT.angle) return null;
+  const axis = unit(sum);
+  const angles = [0];
+  for (const step of steps)
+    angles.push(angles.at(-1) + step.angle * Math.sign(dot(step.axis, axis)));
+  const span = samples.at(-1).time - samples[0].time;
+  const rate = angles.at(-1) / span;
+  let widest = 0;
+  angles.forEach((angle, i) => {
+    if (Math.abs(Math.sin(angle / 2)) > Math.abs(Math.sin(angles[widest] / 2))) widest = i;
+  });
+  const flat = subtract(samples[widest].position, scale(axis, dot(axis, samples[widest].position)));
+  const across = scale(add(flat, scale(cross(axis, flat), 1 / Math.tan(angles[widest] / 2))), 0.5);
+  const pivot = add(across, scale(axis, dot(axis, near)));
+  const slack = Math.max(SPIN_FIT.angle, Math.abs(rate) * SPIN_FIT.hold);
+  const turns = angles.at(-1) / (2 * Math.PI);
+  const whole = Math.round(turns);
+  if (whole === 0 || Math.abs(turns - whole) * 2 * Math.PI > slack) return null;
+  const fits = samples.every((sample) => {
+    const turn = about(axis, rate * (sample.time - samples[0].time));
+    const drift = subtract(add(rotate(sample.rotation, pivot), sample.position), pivot);
+    return (
+      angleBetween(sample.rotation, turn) <= slack && Math.hypot(...drift) <= SPIN_FIT.offset * size
+    );
+  });
+  return fits ? { pivot, axis, rate, turns } : null;
+}
+
+const isCurved = (curve) => curve.knots.length > 0;
+
+const PLAY_ACTION = 'Tr2ActionPlayMeshAnimation';
+const BASE_LOOP = 'NormalLoop';
+const LAYER_LOOP = 'Layer1Loop';
+export const LAYER_MASK = 'TrackMaskLayer1';
+
+export function controllerLoops(bytes) {
+  const end = 12 + bytes.readUInt32LE(8);
+  const strings = new Set(bytes.toString('latin1', 14, end).split('\0'));
+  const plays = strings.has(PLAY_ACTION);
+  return {
+    base: plays && strings.has(BASE_LOOP) ? BASE_LOOP : null,
+    layer: plays && strings.has(LAYER_LOOP) && strings.has(LAYER_MASK) ? LAYER_LOOP : null,
+  };
+}
+
+export function hullSpins({ bones, base, layer, drawn, size }) {
+  const loopOf = (bone) => (bone.layered && layer?.tracks.has(bone.name) ? layer : base);
+  const trackOf = (bone) => loopOf(bone)?.tracks.get(bone.name);
+  const local = (bone, time) => {
+    const track = trackOf(bone);
+    if (!track) return { rotation: bone.orientation, position: bone.position };
+    return {
+      rotation: unit(curveValue(track.orientation, time) ?? IDENTITY.rotation),
+      position: curveValue(track.position, time) ?? IDENTITY.position,
+    };
+  };
+  const chainOf = (index) => {
+    const chain = [];
+    for (let i = index; i >= 0; i = bones[i].parent) chain.push(bones[i]);
+    return chain;
+  };
+  const world = (chain, pose) =>
+    chain.reduceRight((outer, bone) => compose(outer, pose(bone)), IDENTITY);
+  const spins = bones.map(() => null);
+  for (const index of drawn) {
+    const bone = bones[index];
+    const chain = chainOf(index);
+    const tracks = chain.map(trackOf).filter(Boolean);
+    if (tracks.some((track) => track.scaled))
+      return { spins, refused: `${bone.name} changes size` };
+    const lengths = new Set(
+      chain
+        .filter((link) => {
+          const track = trackOf(link);
+          return track && (isCurved(track.orientation) || isCurved(track.position));
+        })
+        .map((link) => loopOf(link).duration)
+    );
+    if (lengths.size === 0) continue;
+    if (lengths.size > 1) return { spins, refused: `${bone.name} follows loops of two lengths` };
+    const [duration] = lengths;
+    const bind = world(chain, (link) => ({ rotation: link.orientation, position: link.position }));
+    const count = Math.max(
+      MIN_SAMPLES,
+      Math.min(MAX_SAMPLES, Math.ceil(duration * SAMPLES_A_SECOND))
+    );
+    const start = inverse(world(chain, (link) => local(link, 0)));
+    const unbind = inverse(bind);
+    const samples = Array.from({ length: count + 1 }, (_, i) => {
+      const time = (duration * i) / count;
+      const posed = world(chain, (link) => local(link, time));
+      return { time, ...compose(bind, compose(start, compose(posed, unbind))) };
+    });
+    const fit = fitSpin(samples, bind.position, size);
+    if (fit === null) return { spins, refused: `${bone.name} slides or turns unevenly` };
+    if (fit !== 'still') spins[index] = fit;
+  }
+  return { spins, refused: null };
+}
+
+export function vertexBones(source, { origin, step, vertices, vertexData }) {
+  const keyOf = (position) =>
+    position.map((value, axis) => Math.round((value - origin[axis]) / step)).join(',');
+  const places = new Map();
+  for (const vertex of source) {
+    const key = keyOf(vertex.position);
+    if (!places.has(key)) places.set(key, []);
+    places.get(key).push(vertex);
+  }
+  const bones = new Uint8Array(vertices);
+  let unclear = 0;
+  let missing = 0;
+  for (let i = 0; i < vertices; i++) {
+    const row = Array.from(vertexData.subarray(i * HULL_STRIDE, (i + 1) * HULL_STRIDE));
+    const candidates = places.get(keyOf(row.slice(0, 3)));
+    if (!candidates) {
+      missing += 1;
+      continue;
+    }
+    const nearest = new Map();
+    for (const { normal, uv, bone } of candidates) {
+      const rest = [...normal, ...uv.map((value) => Math.max(-MAX_UV, Math.min(MAX_UV, value)))];
+      const distance = rest.reduce((sum, value, j) => sum + (value - row[3 + j]) ** 2, 0);
+      nearest.set(bone, Math.min(nearest.get(bone) ?? Infinity, distance));
+    }
+    const ranked = [...nearest].sort((a, b) => a[1] - b[1]);
+    bones[i] = ranked[0][0];
+    if (ranked.length > 1 && ranked[1][1] - ranked[0][1] < SAME_VERTEX) unclear += 1;
+  }
+  return { bones, unclear, missing };
+}
+
+export function boneRuns(bones) {
+  const runs = [];
+  for (const bone of bones) {
+    if (runs.at(-2) === bone) runs[runs.length - 1] += 1;
+    else runs.push(bone, 1);
+  }
+  return runs;
+}
+
+const rounded = (values, digits) => values.map((value) => Number(value.toFixed(digits)) + 0);
+
+export function spinEntry(spins, source, shown) {
+  const rows = [];
+  const numberOf = new Map();
+  const numbered = spins.map((spin) => {
+    if (!spin) return 0;
+    const row = [...rounded(spin.pivot, 4), ...rounded(spin.axis, 5), ...rounded([spin.rate], 6)];
+    const key = row.join(',');
+    if (!numberOf.has(key)) {
+      rows.push(row);
+      numberOf.set(key, rows.length);
+    }
+    return numberOf.get(key);
+  });
+  const found = vertexBones(
+    source.map((vertex) => ({ ...vertex, bone: numbered[vertex.bone] })),
+    shown
+  );
+  const used = [...new Set(found.bones)].filter((bone) => bone > 0).sort((a, b) => a - b);
+  const renumbered = new Map(used.map((bone, i) => [bone, i + 1]));
+  return {
+    unclear: found.unclear,
+    missing: found.missing,
+    entry:
+      used.length === 0
+        ? null
+        : {
+            bones: used.map((bone) => rows[bone - 1]),
+            vertices: boneRuns(found.bones.map((bone) => renumbered.get(bone) ?? 0)),
+          },
+  };
+}

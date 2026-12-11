@@ -8,6 +8,8 @@ import { parseArgs } from 'node:util';
 import { gunzipSync } from 'node:zlib';
 import { readDecalSets, readSpotlightSets, readSpriteSets } from './blackLights.mjs';
 import { hullFrame, readEngines } from './boosters.mjs';
+import { createGr2Reader } from './gr2.mjs';
+import { createLoopReader, readSpins } from './spins.mjs';
 import {
   factionSet,
   parseResPathInsert,
@@ -79,6 +81,11 @@ const typeHulls = sde.typeHulls(tables);
 const index = await resources.loadIndex(cacheDir, build);
 const open = resources.openResources(cacheDir, index);
 const exists = (path) => index.has(path.toLowerCase());
+const readBones = createGr2Reader({
+  ...(await pipeline('bitknit2.ts')),
+  ...(await pipeline('oodle1.ts')),
+});
+const playedLoops = createLoopReader(open, exists);
 
 const only = values.only ? new Set(values.only.split(',')) : null;
 const types = {};
@@ -118,6 +125,8 @@ const lights = {};
 const cones = {};
 const hullDecals = {};
 const hullAreas = {};
+const hullSpins = {};
+let otherwiseMoving = 0;
 const factionLogos = {};
 const decalPicks = {};
 const sets = new Map();
@@ -165,6 +174,22 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
       if (runs) hullAreas[hullName] = runs;
     } catch (error) {
       problems.push(`${hullName}: its areas could not be read (${error.message})`);
+    }
+    try {
+      const show = () => {
+        const zipped = gunzipSync(packHull(mesh).bytes);
+        return unpackHull(
+          zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength)
+        );
+      };
+      const played = await playedLoops(hullBytes);
+      const spins = readSpins({ readGr2: readBones, hull, played, geometry, mesh, show });
+      if (spins.entry) hullSpins[hullName] = spins.entry;
+      if (spins.refused) otherwiseMoving += 1;
+      if (spins.problem)
+        problems.push(`${hullName}: its turning parts stay still (${spins.problem})`);
+    } catch (error) {
+      problems.push(`${hullName}: its turning parts could not be read (${error.message})`);
     }
   } catch (error) {
     problems.push(`${hullName}: ${error.message}`);
@@ -374,11 +399,15 @@ await writeFile(
     normals,
     surfaces: surfaceFiles,
     areas: hullAreas,
+    spins: hullSpins,
     decals: decalEntries,
     factions,
   })
 );
 console.log(
   `${Object.keys(types).length} types, ${Object.keys(hulls).length} hulls, ${sets.size} texture sets, ${Object.keys(factions).length} factions`
+);
+console.log(
+  `${Object.keys(hullSpins).length} hulls with turning parts, ${otherwiseMoving} more whose parts move another way and stay still`
 );
 for (const problem of problems) console.warn(problem);

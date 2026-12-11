@@ -10,7 +10,8 @@ both, by hand, a few times a year at most. Nothing here is automated, and CI doe
 
 Decision records: `docs/context/decisions/20261207-115454-the-fitting-ring-draws-its-ship-with-the.md`, and for the
 shading model and the file layout, which replace that record's, `docs/context/decisions/20261210-123812-the-ring-ship-is-shaded-by-ccps-own.md`. The lighting, the tone curve and
-the painting of each hull area are in `docs/context/decisions/20261210-171719-the-ring-ship-is-lit-by-the-games.md`.
+the painting of each hull area are in `docs/context/decisions/20261210-171719-the-ring-ship-is-lit-by-the-games.md`. The turning parts are in
+`docs/context/decisions/20261210-211331-the-ring-ship-turns-the-hulls-spinning-parts.md`.
 
 ## What a player sees while a layer is missing
 
@@ -73,6 +74,10 @@ game build has shipped** so the SDE and index are the new build's; the build rea
    - `<hull>: a part has no albedo, so it stays unskinned`: that part stays hologram.
    - `<hull>: its areas could not be read` or `faction <name>: no area of type <n>`: that hull's glass, sails or
      reactor take the hull's paint.
+   - `<hull>: its turning parts stay still (...)`: a vertex sits on two bones, or the hull has more than 16
+     turning bones (`MAX_SPINS`, in `scripts/hologram-skins/spins.mjs` and `src/features/fittings/ring/hologram/spins.ts`).
+     `its turning parts could not be read`: CCP used a curve format the build does not decode; add it to
+     `decodeCurve` in `scripts/lib/hologramSpins.mjs` with a test.
    - `faction <name>: no colours` / `no materials`, or `material <name>: ... drawn as plain grey`: CCP changed
      the layout of a faction or material file. Fix the reader (`parseFactionAreas`, `parseColor`,
      `parseMaterial` in `scripts/lib/hologramSkins.mjs`) with a test; never add a colour by hand.
@@ -108,6 +113,12 @@ would drop every other ship's skin. Always upload the output of a full build.
   MaterialMap, times the AlbedoMap. A ship that looks wrong is a reader or shader bug, not a value to tune.
 - The materials are read from `res:/dx9/model/spaceobjectfactory/materials/<name>.black`; a layout change in
   those files shows up as `unexpected layout` lines for every material.
+
+- The build's last summary line counts the hulls with turning parts (41 at the time of writing) and those whose
+  parts move another way and stay still. `skins.json` lists the first under `spins`: per hull, `bones` (pivot,
+  axis, radians a second) and `vertices` (bone and count pairs over the hull's vertices). The client ignores an
+  entry whose counts do not add up to the hull it has, so a package ahead of or behind the skins shows a still ship.
+  Open a Rifter or a Stabber and watch the rotors turn.
 
 ## When CCP changes the texture format
 

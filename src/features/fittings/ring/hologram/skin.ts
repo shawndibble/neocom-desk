@@ -1,4 +1,5 @@
 import { HOLOGRAM_SKINS_URL } from './skinsUrl';
+import type { SpinEntry } from './spins';
 type Rgb = [number, number, number];
 
 export interface SkinMaterial {
@@ -53,6 +54,7 @@ export interface Skin {
   normals: (ImageBitmap | null)[];
   colors: SkinColors;
   areaRuns: number[][] | null;
+  spins: SpinEntry | null;
   engines: number[][];
   lights: Light[];
   cones: Cone[];
@@ -68,6 +70,7 @@ interface SkinIndex {
   normals?: Record<string, string>;
   surfaces?: Record<string, string>;
   areas?: Record<string, number[][]>;
+  spins?: Record<string, SpinEntry>;
   decals?: Record<string, { file: string; items: SkinDecal[] }>;
   factions: Record<string, SkinColors>;
 }
@@ -170,6 +173,7 @@ export async function loadSkin(
     normals,
     colors,
     areaRuns: skins?.areas?.[hull ?? ''] ?? null,
+    spins: skins?.spins?.[hull ?? ''] ?? null,
     engines: skins?.engines?.[hull ?? ''] ?? [],
     lights: skins?.lights?.[hull ?? ''] ?? [],
     cones: skins?.cones?.[hull ?? ''] ?? [],
