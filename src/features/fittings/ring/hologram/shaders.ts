@@ -528,13 +528,9 @@ out vec4 colour;
 const float DISPLAY_GAMMA = 2.2;
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
-vec3 lightOf(sampler2D map, vec2 at) {
-  return pow(texture(map, at).rgb, vec3(DISPLAY_GAMMA));
-}
-
 void main() {
   float seen = abs(dot(normalize(eye - point), normalize(facing)));
-  vec3 light = lightOf(layer1, layerAt.xy) * lightOf(layer2, layerAt.zw) * lightOf(mask, maskAt);
+  vec3 light = texture(layer1, layerAt.xy).rgb * texture(layer2, layerAt.zw).rgb * texture(mask, maskAt).rgb;
   light *= hue * mix(1.0, seen, haze);
   vec3 toned = min(light / (1.0 + dot(light, LUMA)), vec3(1.0));
   colour = vec4(pow(toned, vec3(1.0 / DISPLAY_GAMMA)) * fill, 1.0);
