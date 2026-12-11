@@ -7,7 +7,7 @@ import {
   createTexture,
   type Program,
 } from './gl';
-import { areaDraws } from './areaDraws';
+import { areaDraws, shownRuns, type TriangleRun } from './areaDraws';
 import { createEffectLayer } from './effectLayer';
 import { createGlowLayer } from './glowLayer';
 import type { Files } from './load';
@@ -218,6 +218,7 @@ export function createScene(
   let decalCount = 0;
   let colors: Skin['colors'] | null = null;
   let draws = areaDraws(partTriangles, null);
+  let glowRuns: TriangleRun[] = [];
   const paints = new Map<
     number,
     { diffuse: number[]; fresnel: number[]; dust: number[]; gloss: number[]; glow: number[] }
@@ -338,7 +339,7 @@ export function createScene(
     gl.enable(gl.DEPTH_TEST);
     drawPaint(select, colors);
     const scroll = live.animating ? time : 0;
-    glows.draw(select, scroll, fill * fill, triangleCount);
+    glows.draw(select, scroll, fill * fill, glowRuns);
     planes.draw(select, scroll, fill * fill);
     effects.draw(select, scroll, fill * fill);
     light.resolve();
@@ -436,6 +437,10 @@ export function createScene(
         Math.max(hull.radius, placings ? posedReach(placings, 8, hull.centre) : 0) / hull.size;
       setReach(reach);
       draws = areaDraws(partTriangles, skin.areaRuns, pieces.source);
+      glowRuns = shownRuns(
+        draws,
+        skinTextures.map((texture) => texture !== null)
+      );
       if (spins === null) {
         gl.disableVertexAttribArray(3);
       } else {

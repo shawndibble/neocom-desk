@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_GLOWS, moveGlows, packGlows } from './glows';
+import { MAX_GLOWS, moveGlows, packGlows, slidPlace } from './glows';
 
 const BOX = [2, 0, 0, 0.5, 0, 4, 0, 0.5, 0, 0, 8, 0.5];
 const glow = (
@@ -118,5 +118,24 @@ describe('moveGlows', () => {
 
   it('writes into the same array every time', () => {
     expect(moveGlows(set!, 1)).toBe(moveGlows(set!, 2));
+  });
+});
+
+describe('slidPlace', () => {
+  it('reads the glow map where the game does: still, at the moving place, or mirrored about it', () => {
+    expect(slidPlace(0.3, 0, 0.9)).toBe(0.3);
+    expect(slidPlace(0.3, 1, 0.9)).toBeCloseTo(0.9, 6);
+    expect(slidPlace(0.3, -1, 0.9)).toBeCloseTo(-0.3, 6);
+  });
+
+  it('ignores the offset on an axis that does not scroll, as the game does', () => {
+    const [set] = packGlows(
+      [{ maps: ['mask', 'glow'], items: [glow({ offset: [0.4, 0.6] })] }],
+      TINTS
+    );
+    const moved = moveGlows(set!, 3);
+    expect([...set!.looks.slice(2, 4)]).toEqual([0, 0]);
+    expect(slidPlace(0.3, set!.looks[2]!, moved[0]!)).toBe(0.3);
+    expect(slidPlace(0.7, set!.looks[3]!, moved[1]!)).toBe(0.7);
   });
 });

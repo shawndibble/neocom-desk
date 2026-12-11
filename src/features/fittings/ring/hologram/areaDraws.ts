@@ -57,3 +57,18 @@ export function areaDraws(
     return draws;
   });
 }
+
+export type TriangleRun = Pick<AreaDraw, 'first' | 'count'>;
+
+export function shownRuns(draws: readonly AreaDraw[][], shown: readonly boolean[]): TriangleRun[] {
+  const runs: TriangleRun[] = [];
+  draws.forEach((ranges, part) => {
+    if (!shown[part]) return;
+    for (const { first, count } of ranges) {
+      const last = runs.at(-1);
+      if (last && last.first + last.count === first) last.count += count;
+      else runs.push({ first, count });
+    }
+  });
+  return runs;
+}

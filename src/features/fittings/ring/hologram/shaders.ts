@@ -643,6 +643,10 @@ vec2 spun(vec2 at, vec4 move) {
   return vec2(move.z * at.x - move.w * at.y, move.w * at.x + move.z * at.y);
 }
 
+vec2 slidPlace(vec2 at, vec2 way, vec2 moving) {
+  return at + way * (moving - at);
+}
+
 void main() {
   vec3 restX = dFdx(rest);
   vec3 restY = dFdy(rest);
@@ -670,8 +674,8 @@ void main() {
     }
     float cover = textureGrad(mask, at, atX, atY).r;
     if (look.x < 0.5) cover *= cover;
-    vec2 still = 1.0 - abs(look.zw);
-    vec2 slid = spun(at + look.zw * (moved[i].xy - at) - 0.5, moved[i]) + 0.5;
+    vec2 still = 1.0 - look.zw;
+    vec2 slid = spun(slidPlace(at, look.zw, moved[i].xy) - 0.5, moved[i]) + 0.5;
     float level = textureGrad(glow, slid, spun(atX * still, moved[i]), spun(atY * still, moved[i])).r;
     light += hues[i] * (pow(level, GLOW_POWER) * cover);
   }

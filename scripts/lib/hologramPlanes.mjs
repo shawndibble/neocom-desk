@@ -23,7 +23,7 @@ function tintOf(item, sof6) {
   };
 }
 
-export function pickPlanes(sets, centre, size, sof6) {
+export function tintSlots() {
   const tints = [];
   const keys = [];
   const slot = (tint) => {
@@ -34,6 +34,11 @@ export function pickPlanes(sets, centre, size, sof6) {
     }
     return keys.indexOf(key);
   };
+  return { tints, slot };
+}
+
+export function pickPlanes(sets, centre, size, sof6) {
+  const { tints, slot } = tintSlots();
   let room = MAX_PLANES;
   let unreadable = 0;
   let unmapped = 0;

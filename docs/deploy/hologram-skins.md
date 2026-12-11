@@ -222,8 +222,8 @@ Glow decals (`usage` 4 cylindrical and 5 flat: the barges' dashed dome rings and
 the hulls in `GLOW_DECAL_HULLS` (`scripts/hologram-skins/build.mjs`, the six barges and exhumers); add a hull name there to widen it. They are not in `decals`:
 `glows.<hull>` lists sets of two plane textures (the `DecalTransparencyMap`, then the `DecalGlowMap`, both in `planes/`) with 20 numbers a decal (the box
 transform, 1 for cylindrical, the mask's repeats, scroll x and y, turn, offset x and y, tint slot), and `glowTints.<hull>__<faction>` gives each slot's light
-(the faction colour named by `glowColorType`, times `DecalIntensityData`, squared for a flat decal). Sets with a `visibilityGroup` are left out, and a hull
-keeps at most 16. The client adds them as light over the hull (`glowLayer.ts`). See
+(the faction colour named by `glowColorType`, times `DecalIntensityData`, squared for a flat decal). Sets with a `visibilityGroup` and decals in a mirrored box (a negative `scaling`) are left out, and a hull
+keeps at most 16; the build lists both as problems. The client adds them as light over the hull (`glowLayer.ts`). See
 `docs/context/decisions/20261211-171835-glow-decals-draw-at-rest-on-the-six.md`.
 
 Plane textures are a third kind of file: `planes/<name>-<path hash>.<content hash>.webp`, one per client texture

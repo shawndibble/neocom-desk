@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GLOW_FLOATS, MAX_GLOWS, pickGlows } from './hologramGlows.mjs';
 import { planeEntries, planeTextures } from './hologramPlanes.mjs';
+import * as client from '../../src/features/fittings/ring/hologram/glows.ts';
 
 const maps = (name) => [
   { name: 'DecalGlowMap', resFilePath: `res:/${name}_g.dds` },
@@ -41,6 +42,25 @@ const bar = (extra = {}) => ({
 const primary = (items) => [{ name: 'primary', items }];
 
 describe('pickGlows', () => {
+  it('holds as many decals, of as many numbers, as the ring reads', () => {
+    expect([MAX_GLOWS, GLOW_FLOATS]).toEqual([client.MAX_GLOWS, client.GLOW_FLOATS]);
+  });
+
+  it('leaves out a mirrored box, whose lit side the ring would get wrong, and counts it', () => {
+    const picked = pickGlows(
+      [
+        {
+          name: 'primary',
+          items: [bar({ scaling: [-1, 1, 1] }), ring({ scaling: [2, 4, -6] }), ring()],
+        },
+      ],
+      [0, 0, 0],
+      1
+    );
+    expect(picked.mirrored).toBe(2);
+    expect(picked.sets.flatMap((set) => set.items)).toHaveLength(1);
+  });
+
   it('writes a ring as its box, its kind, its repeats, its scroll and turn rates, its offset and its tint', () => {
     const picked = pickGlows(primary([ring()]), [0, 0, 0], 10);
     expect(picked.sets).toEqual([
@@ -111,7 +131,12 @@ describe('pickGlows', () => {
   });
 
   it('gives nothing for a hull without glow decals', () => {
-    expect(pickGlows([], [0, 0, 0], 1)).toEqual({ sets: [], tints: [], dropped: 0 });
+    expect(pickGlows([], [0, 0, 0], 1)).toEqual({
+      sets: [],
+      tints: [],
+      dropped: 0,
+      mirrored: 0,
+    });
   });
 });
 

@@ -233,6 +233,10 @@ for (const hullName of new Set(Object.values(types).map(([hull]) => hull))) {
           problems.push(
             `${hullName}: ${picked.dropped} glow decals past the most a hull may carry`
           );
+        if (picked.mirrored > 0)
+          problems.push(
+            `${hullName}: ${picked.mirrored} glow decals in a mirrored box, so they are not drawn`
+          );
       }
     } catch (error) {
       problems.push(`${hullName}: its decals could not be read (${error.message})`);

@@ -1,3 +1,4 @@
+import { tintSlots } from './hologramPlanes.mjs';
 import { decalBox, decalTexture, isPlacedDecal, round4 } from './hologramSkins.mjs';
 
 const CYLINDRICAL_USAGE = 4;
@@ -10,19 +11,11 @@ const parameterOf = (item, name) =>
   item.parameters?.find((parameter) => parameter?.name === name)?.value ?? [];
 
 export function pickGlows(sets, centre, size) {
-  const tints = [];
-  const keys = [];
-  const slot = (tint) => {
-    const key = JSON.stringify(tint);
-    if (!keys.includes(key)) {
-      keys.push(key);
-      tints.push(tint);
-    }
-    return keys.indexOf(key);
-  };
+  const { tints, slot } = tintSlots();
   const picked = [];
   let room = MAX_GLOWS;
   let dropped = 0;
+  let mirrored = 0;
   for (const set of sets) {
     if (set.visibilityGroup) continue;
     for (const item of set.items) {
@@ -31,6 +24,10 @@ export function pickGlows(sets, centre, size) {
       if (item.unreadable || !isPlacedDecal(item)) continue;
       const maps = [decalTexture(item, 'DecalTransparencyMap'), decalTexture(item, 'DecalGlowMap')];
       if (!maps.every(Boolean)) continue;
+      if (item.scaling.some((value) => value < 0)) {
+        mirrored++;
+        continue;
+      }
       if (room === 0) {
         dropped++;
         continue;
@@ -57,5 +54,5 @@ export function pickGlows(sets, centre, size) {
       else picked.push({ maps, items: [row] });
     }
   }
-  return { sets: picked, tints, dropped };
+  return { sets: picked, tints, dropped, mirrored };
 }

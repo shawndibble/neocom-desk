@@ -4,6 +4,7 @@ import {
   readChildSets,
   readDecalSets,
   readHazeSets,
+  readPlaneSets,
   readControllers,
   readSpotlightSets,
   readSpriteSets,
@@ -169,6 +170,76 @@ describe('a glow decal', () => {
           },
         ],
       },
+    ]);
+  });
+});
+
+describe('the members a glow decal brought', () => {
+  it('keep the logo a decal names when its glow colour is written first', () => {
+    const bytes = black([
+      'EveSOFDataHull',
+      {
+        name: 'abc4_t1',
+        decalSets: [
+          item('EveSOFDataHullDecalSet', {
+            name: 'primary',
+            items: [
+              item('EveSOFDataHullDecalSetItem', { usage: 6, glowColorType: 12, logoType: 2 }),
+            ],
+          }),
+        ],
+      },
+    ]);
+    expect(readDecalSets(parseHull(bytes))[0].items).toEqual([
+      { usage: 6, glowColorType: 12, logoType: 2 },
+    ]);
+  });
+
+  it('leave a plane item read as before', () => {
+    const bytes = black([
+      'EveSOFDataHull',
+      {
+        name: 'cb2_t1',
+        planeSets: [
+          item('EveSOFDataHullPlaneSet', {
+            name: 'field',
+            items: [
+              item('EveSOFDataHullPlaneSetItem', {
+                groupIndex: 3,
+                color: [1, 0.5, 0.25, 1],
+                position: [1, 2, 3],
+                boneIndex: 2,
+              }),
+            ],
+          }),
+        ],
+      },
+    ]);
+    expect(readPlaneSets(parseHull(bytes))[0].items).toEqual([
+      { groupIndex: 3, color: [1, 0.5, 0.25, 1], position: [1, 2, 3], boneIndex: 2 },
+    ]);
+  });
+
+  it('read four numbers as a value only on a parameter', () => {
+    const bytes = black([
+      'EveSOFDataHull',
+      {
+        name: 'cb2_t1',
+        decalSets: [
+          item('EveSOFDataHullDecalSet', {
+            name: 'primary',
+            items: [
+              item('EveSOFDataHullDecalSetItem', {
+                parameters: [item('EveSOFDataParameter', { name: 'a', value: [1, 2, 3, 4] })],
+                usage: 5,
+              }),
+            ],
+          }),
+        ],
+      },
+    ]);
+    expect(readDecalSets(parseHull(bytes))[0].items).toEqual([
+      { parameters: [{ name: 'a', value: [1, 2, 3, 4] }], usage: 5 },
     ]);
   });
 });

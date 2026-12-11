@@ -1,5 +1,5 @@
 export const MAX_GLOWS = 16;
-const GLOW_FLOATS = 20;
+export const GLOW_FLOATS = 20;
 const ROW_FLOATS = 12;
 const [KIND, REPEATS, SCROLL_X, SCROLL_Y, TURN, OFFSET_X, OFFSET_Y, TINT] = [
   12, 13, 14, 15, 16, 17, 18, 19,
@@ -25,7 +25,9 @@ const isDecal = (item: readonly number[]) =>
   item.length === GLOW_FLOATS && item.every((value) => Number.isFinite(value));
 
 const isHue = (tint: readonly number[] | undefined): tint is number[] =>
-  tint !== undefined && tint.length >= 3 && tint.slice(0, 3).every((value) => isFinite(value));
+  tint !== undefined &&
+  tint.length >= 3 &&
+  tint.slice(0, 3).every((value) => Number.isFinite(value));
 
 export function packGlows<Texture>(
   sets: readonly GlowSet<Texture>[],
@@ -64,6 +66,8 @@ export function packGlows<Texture>(
   }
   return packed;
 }
+
+export const slidPlace = (at: number, way: number, moved: number) => at + way * (moved - at);
 
 const wrapped = (value: number) => value - Math.floor(value);
 
