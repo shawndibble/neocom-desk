@@ -11,6 +11,15 @@ _Recorded 2026-12-11 · issue #7314._
     110), because the forcefield sheet is drawn over the wall and is not shaded.
   - Open plating darkens 3 to 7 percent on the Hawk, Dominix and Nyx, where the issue asks for open surfaces
     unchanged.
+- **Finely detailed hulls darken far more.** The Rifter (`mf4_t1`, 37,910 triangles) loses 16 to 18 percent of
+  its whole-ship mean from two angles, the brighter half 15 to 17 percent. This is its geometry, not a fault
+  of the bake: its faces agree with their normals (99.6 percent), it has no floating pieces, and casting from
+  the middle of each face gives a lower figure than the vertices do (0.375 open by area against 0.405), so
+  the darkening is not spread from creases across open plates. Only 21 percent of its surface is three
+  quarters open; the rest is trusses, layered plates and what lies under them. Of 32 hulls sampled, those
+  with a mean under 0.45 or more than a fifth of their vertices under one eighth open are the Rifter, Omen
+  (`ac4_t1`), Stabber, Leshak, Avatar and the three Upwell structures tried (Raitaru, Astrahus, Keepstar);
+  the plainer hulls sit at 0.53 to 0.73.
 - **What it does do.** A bay wall with its planes off drops from 58 to 34 and loses its sky tint (saturation
   0.27 to 0.10), and crevices between parts darken.
 - **The game has no occlusion texture for a hull; it darkens recesses on screen, and the ring had nothing in
